@@ -127,9 +127,11 @@ const textOf = (c) => {
   return chunkText.get(c.file);
 };
 const holdersOf = (marker) => chunks.filter((c) => textOf(c).includes(marker));
-// A testid marker is matched as the minified string literal, quotes included, so a renamed testid that merely starts
-// with it ("relic-sloth") is not mistaken for it. A minifier that changes its quoting finds it nowhere and fails.
-const testidHoldersOf = (testid) => holdersOf(`"${testid}"`);
+// A marker is matched as a minified string literal, its quotes included, so a renamed testid that merely starts with it
+// ("relic-sloth") is not mistaken for it. Any of the three JS quotes counts: Rolldown's Oxc minifier (Vite 8) writes
+// most string literals as template literals, `relic-slot`, where esbuild wrote "relic-slot".
+const quotedHoldersOf = (marker) => chunks.filter((c) => ['"', "'", '`'].some((q) => textOf(c).includes(`${q}${marker}${q}`)));
+const testidHoldersOf = (testid) => quotedHoldersOf(testid);
 const panelChunks = new Set();
 let lazyBad = 0;
 for (const marker of LAZY_PANEL_MARKERS) {
@@ -159,7 +161,7 @@ if (panelChunks.size > 1) {
 // chunk after its one use was gone.
 const DRAGON_MARKERS = ['crafty:dragon-chunk'];
 for (const marker of DRAGON_MARKERS) {
-  const holders = holdersOf(`"${marker}"`);
+  const holders = quotedHoldersOf(marker);
   if (bootChunk && holders.includes(bootChunk)) {
     console.error(`✘ dragon: "${marker}" is in the BOOT chunk (${bootChunk.file}) — render/BossEntity.jsx is statically imported again`);
     failed = true;
@@ -178,7 +180,7 @@ for (const marker of DRAGON_MARKERS) {
 // the seam having been deleted (the probe would then find no door).
 const LOOKBOOK_SEAM_MARKERS = ['lookbook: stand() before the player body exists'];
 for (const marker of LOOKBOOK_SEAM_MARKERS) {
-  const holders = holdersOf(`"${marker}"`);
+  const holders = quotedHoldersOf(marker);
   if (bootChunk && holders.includes(bootChunk)) {
     console.error(`✘ lookbook seam: "${marker}" is in the BOOT chunk (${bootChunk.file}) — render/lookbookSeam.js is statically imported again`);
     failed = true;
@@ -196,7 +198,7 @@ for (const marker of LOOKBOOK_SEAM_MARKERS) {
 // it; PRESENT in exactly one other chunk proves the split happened rather than the root having been deleted.
 const NIGHT_MARKERS = ['crafty:night-chunk'];
 for (const marker of NIGHT_MARKERS) {
-  const holders = holdersOf(`"${marker}"`);
+  const holders = quotedHoldersOf(marker);
   if (bootChunk && holders.includes(bootChunk)) {
     console.error(`✘ night: "${marker}" is in the BOOT chunk (${bootChunk.file}); src/night/night.js is statically imported`);
     failed = true;
@@ -226,7 +228,7 @@ const ON_DEMAND_MARKERS = [
 const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.jsx', marker: 'experimental-webgl' }];
 let onDemandSeen = 0;
 for (const { module, marker } of ON_DEMAND_MARKERS) {
-  const holders = holdersOf(`"${marker}"`);
+  const holders = quotedHoldersOf(marker);
   if (bootChunk && holders.includes(bootChunk)) {
     console.error(`✘ room in index: "${marker}" (${module}) is in the BOOT chunk (${bootChunk.file}); a static import pulled it back`);
     failed = true;
@@ -238,7 +240,7 @@ for (const { module, marker } of ON_DEMAND_MARKERS) {
   }
 }
 for (const { module, marker } of DEV_ONLY_MARKERS) {
-  const holders = holdersOf(`"${marker}"`);
+  const holders = quotedHoldersOf(marker);
   if (holders.length) {
     console.error(`✘ room in index: "${marker}" (${module}) is in ${holders.map((c) => c.file).join(', ')}; the DEV-only module ships`);
     failed = true;

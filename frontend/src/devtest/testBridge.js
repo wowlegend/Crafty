@@ -4,7 +4,10 @@
 
 let registry = {};
 
-export function registerTestHook(name, fn) { registry[name] = fn; }
+// The guard and the annotation keep every registration out of the production bundle: with DEV false the body is empty, and
+// the annotation lets the bundler drop each call site with its arrow argument (bundle-budget.mjs fails on a shipped name).
+/* @__NO_SIDE_EFFECTS__ */
+export function registerTestHook(name, fn) { if (import.meta.env?.DEV) registry[name] = fn; }
 export function callTestHook(name, ...args) {
   return Object.prototype.hasOwnProperty.call(registry, name) ? registry[name](...args) : undefined;
 }

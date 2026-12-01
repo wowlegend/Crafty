@@ -19,6 +19,35 @@
 
 ---
 
+## 2026-12-01 (dependency refresh, part 1: the build tools) — [KEVIN] "update all", then "get them all merged"
+
+Kevin, after a review of how current the stack is: *"update all"*, then *"Install them"* for the newer packages, then
+*"just keep going autonomously and get them all merged"*. This is the first of the units that answer it; each lands
+through its own PR on a green `ci ok`. Every version installed was published at least five days before install.
+
+541. **Vite 6 -> 8.4 (Rolldown and Oxc), plugin-react 4 -> 6, Vitest 4 -> 5.1, jsdom 29 -> 31, jest-dom 6 -> 8, Babel
+     parser and traverse 7 -> 8.1.** The suite needed no test change beyond the two config-shape gates below.
+542. **The console drop moved from `esbuild.drop` to the build minifier** (`build.rolldownOptions.output.minify.compress`,
+     build command only). Vite 8 ignores the `esbuild` block when Oxc runs, so left alone the drop would have silently
+     stopped. `vite-console-drop.test.js` now reads the minifier's flags and also refuses any transform-level drop.
+543. **The vendor split moved from `manualChunks` to `codeSplitting` groups with priorities.** Under Rolldown the old
+     function produced ONE 3.6 MB `r3f` chunk: a matched module's dependencies join its group, so three and rapier went
+     with r3f. With rapier 30, three 20, r3f 10 the three chunks are separate again; `bundle-budget.mjs` reads them.
+544. **Test hooks are a no-op outside DEV, and `registerTestHook` is annotated `@__NO_SIDE_EFFECTS__`.** Rollup had
+     dropped every registration because the registry was never read in production; Rolldown kept all 72, which
+     `bundle-budget.mjs` caught. Now none ships (the census and its keydown control both pass).
+545. **The bundle census matches any JS quote.** Oxc writes most string literals as template literals, so the
+     `"marker"` matcher found `controls-panel` in no chunk. It now accepts `"`, `'` and a backtick around the exact
+     literal; renaming the marker still turns it red.
+546. **plugin-react takes no `include`.** In v6 it becomes Oxc's refresh filter, and the glob form sent every `.json`
+     import through the JS parser (four suites failed on their fixtures). The default covers `.js` and `.jsx`.
+547. **Not moved, and why.** eslint 10: eslint-plugin-react 7.37.5, its latest, still peers on `^9.7`.
+     `@dimforge/rapier3d-compat` 0.21: `@react-three/rapier` 2.2.0, its latest, pins 0.19.2 exactly and the two must
+     match (`supply-chain.test.js`). Both move when their dependents do.
+548. **The `[::1]` port case may skip on a kernel without IPv6, never under CI.** The cloud container this ran in has no
+     IPv6 at all (`listen ::1` -> EAFNOSUPPORT), so the commit tier could not pass there on any change that selects
+     the test, and `--no-verify` is barred. The case still runs wherever `CI` is set, so a runner that loses IPv6 fails.
+
 ## 2026-11-05 (PR #88, flaky e2e specs) — [LOOP] element zones and burns run on world time
 
 `land/2026-11-05-flaky-e2e-specs` (PR #88): the cloud session's eight commits on main `1735ec26` (an Opus 5.5 session

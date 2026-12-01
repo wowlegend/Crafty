@@ -26,29 +26,9 @@ function preloadGameIcons() {
 // The config is a FUNCTION so `esbuild.drop` can depend on it — see the block below for why that matters.
 export default defineConfig(({ command }) => ({
     plugins: [
-        react({
-            include: '**/*.{js,jsx}',
-        }),
+        react(),
         preloadGameIcons(),
     ],
-    esbuild: {
-        // BUILD ONLY. Top-level `esbuild` options apply to the dev server's transform as well, so
-        // `drop: ['console']` was stripping every console call out of the DEV bundle too — and the dev
-        // server is what almost every instrument in this repo actually drives.
-        //
-        // MEASURED 2026-08-12 on a dev server at :4245, before the fix: `curl /src/ui/ErrorBoundary.jsx`
-        // returned 11,888 bytes containing ZERO occurrences of `console.error`, and `/src/MenuSystem.jsx`
-        // zero of `console.warn`. Not inferred from the docs — fetched from the running server.
-        //
-        // What was silently blind: every probe's `page.on('console')` crash filter (they run against
-        // the DEV server), the console-error collectors in height-fog-instancing.spec.js and
-        // perf-siege.spec.js, the ErrorBoundary's own `console.error` on a crash, and every `console.warn`
-        // a fallback path emits. Each of those reports PASS by finding no errors, over a stream that had
-        // been emptied at build time — this repo's signature defect, wired into the build config.
-        //
-        // Production still drops them: that is what `command === 'build'` covers.
-        drop: command === 'build' ? ['console', 'debugger'] : [],
-    },
     server: {
         port: 3000,
         open: true,
@@ -65,18 +45,25 @@ export default defineConfig(({ command }) => ({
         // Suppress chunk size warnings: 3D games (Three.js, Rapier) inherently produce large bundles.
         // For zero-stutter gameplay, we intentionally want these loaded upfront.
         chunkSizeWarningLimit: 4000,
-        rollupOptions: {
+        rolldownOptions: {
             output: {
-                // M6 #20: peel the big STABLE leaf libs out of the app entry chunk. These still load
-                // upfront (no dynamic import -> no gameplay stutter, the zero-stutter intent above holds),
-                // but an app-code deploy no longer busts the multi-MB vendor bytes, the browser fetches
-                // them in parallel, and they stay warm in cache across deploys. react/react-dom are left
-                // unbucketed on purpose (Rollup auto-shares them) to avoid react-split init-order issues.
-                manualChunks(id) {
-                    if (!id.includes('node_modules')) return;
-                    if (id.includes('@dimforge')) return 'rapier';
-                    if (id.includes('@react-three') || id.includes('/postprocessing')) return 'r3f';
-                    if (id.includes('/three/') || id.includes('three-stdlib')) return 'three';
+                // Console and debugger calls are dropped by the BUILD's minifier only. A transform-level drop would
+                // also reach the dev server, which almost every instrument in this repo drives, and every probe that
+                // reads the console would report clean over a stream emptied at transform time
+                // (tests/scripts/vite-console-drop.test.js).
+                minify: command === 'build' ? { compress: { dropConsole: true, dropDebugger: true } } : undefined,
+                // Peel the big STABLE leaf libs out of the app entry chunk. They still load upfront (no dynamic
+                // import, so no gameplay stutter), but an app-code deploy no longer busts the multi-MB vendor
+                // bytes and the browser fetches them in parallel. Each group names its packages exactly and
+                // carries a priority: Rolldown pulls a matched module's dependencies into its group, so without
+                // priorities three and rapier land inside r3f (measured on Vite 8.4 / Rolldown: one 3.6 MB chunk).
+                // react/react-dom stay unbucketed so the bundler shares them and their init order is untouched.
+                codeSplitting: {
+                    groups: [
+                        { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/, priority: 30 },
+                        { name: 'three', test: /node_modules[\\/](three|three-stdlib)[\\/]/, priority: 20 },
+                        { name: 'r3f', test: /node_modules[\\/](@react-three[\\/][^\\/]+|postprocessing)[\\/]/, priority: 10 },
+                    ],
                 },
             },
         },

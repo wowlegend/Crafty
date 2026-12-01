@@ -31,13 +31,13 @@ const read = (rel) => readFileSync(resolve(FRONTEND, rel), 'utf8');
 describe('M6 #20 bundle code-split (manualChunks vendor split, zero-stutter preserved)', () => {
   const viteConfig = read('vite.config.js');
 
-  it('vite.config defines a manualChunks vendor split', () => {
-    expect(viteConfig).toMatch(/manualChunks/);
-    expect(viteConfig).toMatch(/rollupOptions/);
+  it('vite.config defines a codeSplitting vendor split (Rolldown, Vite 8)', () => {
+    expect(viteConfig).toMatch(/codeSplitting/);
+    expect(viteConfig).toMatch(/rolldownOptions/);
   });
 
   it('peels the big stable leaf libs into their own chunks (three + rapier + r3f)', () => {
-    expect(viteConfig).toMatch(/['"]three['"]/);      // three core -> 'three' chunk
+    expect(viteConfig).toMatch(/name: ['"]three['"]/); // three core -> 'three' chunk
     expect(viteConfig).toMatch(/@dimforge/);          // Rapier physics -> 'rapier' chunk
     expect(viteConfig).toMatch(/@react-three/);       // R3F ecosystem -> 'r3f' chunk
   });
