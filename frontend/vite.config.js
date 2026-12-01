@@ -75,6 +75,11 @@ export default defineConfig(({ command }) => ({
         // For zero-stutter gameplay, we intentionally want these loaded upfront.
         chunkSizeWarningLimit: 4000,
         rolldownOptions: {
+            // n8ao 2.x (a dependency of @react-three/postprocessing 3.2, which the game never mounts: DECISIONS
+            // 2026-10-28 item 29) declares no `sideEffects` and parses a 44 KB JSON of network weights at module top
+            // level, so without this rule the whole package ships in the r3f chunk unused. Nothing imports it but
+            // that package's N8AO component.
+            treeshake: { moduleSideEffects: [{ test: /node_modules[\\/]n8ao[\\/]/, sideEffects: false }] },
             output: {
                 minify: buildMinify(command),
                 // Peel the big STABLE leaf libs out of the app entry chunk. They still load upfront (no dynamic

@@ -326,8 +326,10 @@ if (iconChunks.size === 1) {
 
 // NO N8AO (DECISIONS 2026-10-28 item 29): the ambient-occlusion pass was deleted on its measured GPU cost. Two
 // strings only n8ao's own code carries, an internal transparency mode and a line of its shader, so any chunk that has
-// either ships the pass again, whoever imports it (our code, or a vendor's wrapper pulled into the r3f chunk).
-const N8AO_MARKERS = ['transparencyDWTrueDepth', 'uniform sampler2D bluenoise'];
+// either ships the pass again, whoever imports it (our code, or a vendor's wrapper pulled into the r3f chunk). The
+// third is the architecture name inside the network weights n8ao 2.x parses at module scope (checked against 2.1.0):
+// they ship without the pass unless vite.config.js marks the package free of side effects.
+const N8AO_MARKERS = ['transparencyDWTrueDepth', 'uniform sampler2D bluenoise', 'attention-v3-pilot'];
 const n8aoHolders = chunks.filter((c) => N8AO_MARKERS.some((m) => textOf(c).includes(m)));
 if (n8aoHolders.length) {
   console.error(`✘ n8ao: its code is in ${n8aoHolders.map((c) => c.file).join(', ')}; the deleted ambient-occlusion pass ships again`);

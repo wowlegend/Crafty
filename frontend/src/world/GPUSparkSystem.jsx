@@ -230,10 +230,10 @@ export const GPUSparkSystem = () => {
   return (
     <instancedMesh ref={meshRef} args={[null, null, MAX_SPARKS]} frustumCulled={false}>
       <planeGeometry args={[0.07, 0.07]} />
+      {/* Constructor args keep `uniforms` as the material's own object; the JSX prop is merged into a copy (R3F 9.8),
+          and the .value writes in useFrame would never reach the GPU. */}
       <shaderMaterial
-        vertexShader={vertexShader}
-        fragmentShader={fragmentShader}
-        uniforms={uniforms}
+        args={[{ vertexShader, fragmentShader, uniforms }]}
         transparent
         depthWrite={false}
         blending={THREE.AdditiveBlending}
