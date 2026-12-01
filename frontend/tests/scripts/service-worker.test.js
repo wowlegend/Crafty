@@ -12,7 +12,7 @@ import { serviceWorker } from '../../vite.config.js';
 //
 // Sited in tests/scripts/ although its subject is behaviour, as kill-test-procs.test.js is: it has to read sw.js to run
 // it (a worker script cannot be imported as a module), and a gate that reads a file joins the frozen source-grep
-// population. No assertion reads the worker's source; each is on what the worker or the plugin does.
+// population. No assertion greps the worker's source; each is on what the worker or the plugin does.
 
 const ORIGIN = 'https://crafty.test';
 const SOURCE = readFileSync(new URL('../../src/pwa/sw.js', import.meta.url), 'utf8');
@@ -217,7 +217,7 @@ describe('service worker — what a build precaches', () => {
   const emit = (fileNames, { content = {}, ...opts } = {}) => {
     const emitted = [];
     const bundle = Object.fromEntries(fileNames.map((f) => [f, f.endsWith('.js') ? { fileName: f, code: content[f] ?? f } : { fileName: f, source: content[f] ?? f }]));
-    serviceWorker(opts).generateBundle.call({ emitFile: (f) => emitted.push(f) }, {}, bundle);
+    serviceWorker(opts).generateBundle.handler.call({ emitFile: (f) => emitted.push(f) }, {}, bundle);
     const [file] = emitted;
     const header = file.source.slice(0, file.source.indexOf('\n'));
     return { file, ...JSON.parse(header.replace('self.__CRAFTY_SW__ = ', '').replace(/;$/, '')) };
@@ -229,7 +229,7 @@ describe('service worker — what a build precaches', () => {
   it('precaches the fonts loaded at boot, so an offline start has its UI fonts, and not the CJK ones', () => {
     const { precache } = emit(BUILT);
     const cjk = readFileSync(new URL('../../src/i18n/cjkFonts.js', import.meta.url), 'utf8');
-    const all = readdirSync(new URL('../../public/fonts', import.meta.url)).map((f) => `/fonts/${f}`);
+    const all = readdirSync(new URL('../../public/fonts', import.meta.url)).filter((f) => /\.(woff2?|ttf|otf)$/.test(f)).map((f) => `/fonts/${f}`);
     const lazy = all.filter((f) => cjk.includes(`'${f}'`));
     expect(lazy.length, 'control: the CJK faces are found in the folder').toBeGreaterThan(0);
     expect(precache.filter((f) => f.startsWith('/fonts/')).sort()).toEqual(all.filter((f) => !lazy.includes(f)).sort());
@@ -247,7 +247,8 @@ describe('service worker — what a build precaches', () => {
 
   it('a renamed file gives a new version, and the same files the same one', () => {
     expect(emit(BUILT).version).toBe(emit([...BUILT].reverse()).version);
-    expect(emit(BUILT.map((f) => f.replace('index-a', 'index-z'))).version).not.toBe(emit(BUILT).version);
+    const renamed = BUILT.map((f) => f.replace('index-a', 'index-b'));
+    expect(emit(renamed, { content: { 'assets/index-b.js': 'assets/index-a.js' } }).version, 'the same bytes under a new name').not.toBe(emit(BUILT).version);
   });
 
   // The page and the public files keep their names across deploys; a version of names alone would leave the new copy
@@ -265,6 +266,18 @@ describe('service worker — what a build precaches', () => {
       expect(emit(BUILT, { publicDir, publicFiles: ['/icon.png'] }).version, 'control: the same bytes, the same version').toBe(before.version);
       writeFileSync(join(dir, 'icon.png'), 'v2');
       expect(emit(BUILT, { publicDir, publicFiles: ['/icon.png'] }).version).not.toBe(before.version);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it('a changed worker gives a new version, so it never installs into the cache the old one serves', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'crafty-sw-'));
+    try {
+      const workerSource = join(dir, 'sw.js');
+      writeFileSync(workerSource, 'one');
+      const first = emit(BUILT, { workerSource });
+      expect(emit(BUILT, { workerSource }).version, 'control: the same worker, the same version').toBe(first.version);
+      writeFileSync(workerSource, 'two');
+      expect(emit(BUILT, { workerSource }).version).not.toBe(first.version);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
