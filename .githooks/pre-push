@@ -54,7 +54,7 @@ fi
 # pipeline starts never see it. Pinned by the PRODUCER cases in tests/scripts/artifact-currency-scope.test.js.
 export PUSH_RANGES="$RANGES"
 
-# Node 24.2+ first: below it every gate's import.meta.main guard is undefined and each gate would pass unrun.
+# Node 24.15+ first: below it a gate's import.meta.main guard or the test toolchain (jsdom 31) does not run.
 node "$REPO_ROOT/frontend/scripts/ci/node-floor.mjs" || exit 1
 
 # ── mutation-proof trailer ──────────────────────────────────────────────────────

@@ -86,7 +86,7 @@ export const STANCE_CAPS = Object.freeze(deriveStanceCaps());
 
 /** What the shipped roster broke when this module loaded, or null. The caps above are already the clamped ones. */
 export const STANCE_ROSTER_VIOLATION = STANCE_CAPS.violation;
-// A production build drops every console call (vite.config.js esbuild.drop), so this reaches dev and tests only; the
+// A production build drops every console call (the build minifier's drop in vite.config.js), so this reaches dev and tests only; the
 // roster gate is what keeps a broken roster from shipping.
 if (STANCE_ROSTER_VIOLATION) console.error(STANCE_ROSTER_VIOLATION);
 

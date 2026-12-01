@@ -19,6 +19,25 @@
 
 ---
 
+## 2026-12-01 (dependency refresh, the review of part 1) — [LOOP] fixes the fresh review of PR #91 asked for
+
+PR #91 (part 1) merged green; its fresh review (`/code-review xhigh` of the range) finished after, and these land with
+part 2's PR.
+
+556. **The `index` ceiling is 666,900 B, not 668,700 B** (supersedes item 549's figure; the measure stays item 549's).
+     Item 549 took the old ceiling's headroom from a stale `actualAtWrite`: on the same source Vite 6's index chunk was
+     647,989 B, so the 652,500 B ceiling of the 2026-10-31 ruling (item 282) left 4,511 B, and the boot set's 662,417 B
+     plus those 4,511 B is 666,928 B, rounded down. Item 282's rule, that growth is offset rather than raised, stands
+     over the new measure. Part of the +14,428 B is not the minifier but chunk glue, measured on this build: the
+     runtime chunk (779 B), the shared chunks' export lists (about 1.5 KB) and the import lists that bind them (about
+     2.4 KB). A refactor that gives a boot module one more lazy importer can split out another shared chunk and add its
+     glue; that counts against the ceiling like code. `bundle-budget.mjs` also now fails when the walk from the entry misses one of the three vendor
+     chunks it imports (its import matcher no longer fits the output), when fewer than two worker chunks were scanned
+     for console calls, and when its call matcher misses a call in the minifier's shape; the test-hook control reads
+     the boot set. Each was mutated and went red. `node-floor.test.js` holds the script's floor to `engines.node`
+     (red at `>=24.2.0`). The `esbuild.drop` case in `vite-console-drop.test.js` is deleted: Vite 8 ignores the
+     `esbuild` block (item 542), so it asserted on an option that does nothing.
+
 ## 2026-12-01 (dependency refresh, part 3: the offline copy) — [KEVIN] "update all" asked for an offline service worker
 
 Part of the same request ("an offline service worker" was one of the upgrades the review offered and Kevin took). One PR.
@@ -47,13 +66,18 @@ Part of the same request ("a faster mesher" was one of the upgrades the review o
      the byte.** `world/mesher.js` now indexes the block array by stride in the mask pass, writes corners straight into
      typed scratch buffers that live as long as the worker and double when a chunk needs more, and copies each array out
      at the exact length (the worker transfers the buffers, so a view of the scratch would take it with it). Each
-     corner's AO is decoded from the key instead of sampled again (closes QUEUE:R2.10). Measured with
-     `scripts/bench/mesher-bench.mjs` against main's mesher: 4.1 -> 1.7 ms a chunk on the fixture terrain, and 7.7 ->
-     2.2 ms on 144 chunks of the worker's own terrain (caves, trees, water; 326,624 quads), identical output on every
-     chunk. The new gate `mesher-output-pin-gates.test.js` pins a digest of every array, its type and length, taken
-     from main's mesher before the rewrite, and checks the arrays survive a transfer. Mutations, each red: views of the
-     scratch instead of copies, growth that drops what was written, the diagonal test inverted, the shore face dropped,
-     and the AO slot table permuted (also red in two merge-key cases).
+     corner's AO is decoded from the key instead of sampled again (closes QUEUE:R2.10). Measured against main's
+     mesher: 4.1 -> 1.7 ms a chunk on the 144 fixture chunks of `scripts/bench/mesher-bench.mjs`, and 7.7 -> 2.2 ms
+     on 144 chunks of the worker's own terrain (caves, trees, water; 326,624 quads) through a scratch harness that
+     copied `terrain.worker.js` to export its chunk generator (not committed: the worker does not export it), with
+     identical output on every chunk. A chunk that grows the scratch past 16,384 quads gives it back once meshed, so
+     one dense chunk does not keep tens of MB for the worker's life (216 B a quad); every other chunk keeps it. The new
+     gate `mesher-output-pin-gates.test.js` pins a digest of every array, its type and length, over fixtures built in
+     the test from a seeded generator (so terrain tuning cannot move it), taken from main's mesher before the rewrite;
+     it checks that a fixture outgrows the starting scratch, that the arrays survive a transfer and that the scratch
+     shrinks after an outsized chunk. Mutations, each red: views of the scratch instead of copies, growth that drops
+     what was written, the diagonal test inverted, the shore face dropped, the AO slot table permuted (also red in two
+     merge-key cases), no shrink, and a starting scratch the fixtures never outgrow.
 554. **No worker pool for the terrain.** `terrain.worker.js` is stateful: it owns the chunk and biome maps and the edit
      sequence stamps that order a re-mesh against the edit that caused it, so several workers would each need the whole
      world and a protocol to keep them in step. Item 553 cuts the one worker's meshing to under a third of its cost,

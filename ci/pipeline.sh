@@ -102,7 +102,7 @@ step() { # step <name> <cmd...>
 
 cd "$APP"
 
-# Node 24.2+ before any step: below it every gate's import.meta.main guard is undefined and each gate passes unrun.
+# Node 24.15+ before any step: below it a gate's import.meta.main guard or the test toolchain (jsdom 31) does not run.
 node scripts/ci/node-floor.mjs || exit 1
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────────────

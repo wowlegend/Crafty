@@ -1,6 +1,6 @@
-// mesher.js — the greedy voxel mesher, extracted VERBATIM from terrain.worker.js (2026-08-05).
+// mesher.js — the greedy voxel mesher, in a module of its own apart from terrain.worker.js.
 //
-// WHY IT MOVED. The worker has zero exports and assigns `self.onmessage` at module scope
+// WHY IT IS HERE. The worker has zero exports and assigns `self.onmessage` at module scope
 // (`terrain.worker.js:38`), so under vitest's `environment: 'node'` importing it throws before any test
 // can run — `self` is undefined. The mesher was therefore UNREACHABLE from a test, and every claim about
 // its geometry (quad counts, winding, UV mapping, AO) rested on reading it. Four queued items depend on
@@ -12,7 +12,7 @@
 // CCW-from-outside on all six faces because `Terrain.jsx` renders `FrontSide` — a CW face is invisible,
 // which is how the terrain once went see-through (see .claude/rules/voxel-mesher.md).
 import { cornerAO } from './vertexAO.js';
-import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, voxelIndex, columnIndex } from './chunkLayout.js';
+import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex, columnIndex } from './chunkLayout.js';
 
 // 32-bit: the key needs 26 bits (8 type + 2 dir + 8 AO + 8 biome). It was 16-bit while the key was only
 // type + dir, which is exactly why AO and biome could not be in it.
@@ -26,7 +26,12 @@ const CORNER_SV = [-1, -1, 1, 1];
 // so meshing a chunk allocates nothing per quad. The result is copied out at the exact length, because the worker
 // transfers each array's buffer and a view of the scratch would take the scratch with it
 // (tests/gates/mesher-output-pin-gates.test.js holds the output to the byte; scripts/bench/mesher-bench.mjs times it).
-let quadCap = 4096;
+/** @internal The scratch capacity a worker starts with, and returns to after an outsized chunk (tests read it). */
+export const START_QUADS = 4096;
+// A dense chunk (caves, a player's lattice) can need tens of thousands of quads; past this many the buffers go back to
+// START_QUADS after that chunk, so one such chunk does not keep tens of MB for the worker's life (216 B a quad).
+const KEEP_QUADS = 16384;
+let quadCap = START_QUADS;
 let posBuf = new Float32Array(quadCap * 12);
 let nrmBuf = new Float32Array(quadCap * 12);
 let colBuf = new Float32Array(quadCap * 12);
@@ -34,19 +39,26 @@ let uvBuf = new Float32Array(quadCap * 8);
 let aoBuf = new Float32Array(quadCap * 4);
 let idxBuf = new Uint32Array(quadCap * 6);
 
+function resize(cap, keep) {
+  const next = (buf, per) => { const out = new buf.constructor(cap * per); if (keep) out.set(buf); return out; };
+  posBuf = next(posBuf, 12);
+  nrmBuf = next(nrmBuf, 12);
+  colBuf = next(colBuf, 12);
+  uvBuf = next(uvBuf, 8);
+  aoBuf = next(aoBuf, 4);
+  idxBuf = next(idxBuf, 6);
+  quadCap = cap;
+}
+
 function ensureQuads(quads) {
   if (quads <= quadCap) return;
   let cap = quadCap;
   while (cap < quads) cap *= 2;
-  const grow = (buf, per) => { const next = new buf.constructor(cap * per); next.set(buf); return next; };
-  posBuf = grow(posBuf, 12);
-  nrmBuf = grow(nrmBuf, 12);
-  colBuf = grow(colBuf, 12);
-  uvBuf = grow(uvBuf, 8);
-  aoBuf = grow(aoBuf, 4);
-  idxBuf = grow(idxBuf, 6);
-  quadCap = cap;
+  resize(cap, true);
 }
+
+/** @internal How many quads the scratch buffers hold now (tests read it). */
+export const scratchQuads = () => quadCap;
 
 // A merged quad's four corners, c0..c3, for each face direction ([d][dirFlag - 1]), as which end of the quad's u and v
 // extents each corner sits at: 0 is the low end (cu or cv), 1 the high end (cu + w or cv + h). The orders are the
@@ -90,8 +102,8 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
   //  - biome: one merged quad spanning a biome border took ONE tint, so borders snapped to quad rectangles
   //    and disagreed with the per-column grass blades on top (QUEUE R1.1). The old read took the column off
   //    corner c0, which for four of six directions lies OUTSIDE the quad.
-  // The face's column is the SOLID block's, which is inside the chunk by construction (getBlock returns 0
-  // outside it, and a face needs a solid side).
+  // The face's column is the SOLID block's, which is inside the chunk by construction (the mask pass reads a layer
+  // outside the chunk as air, and a face needs a solid side).
   function faceKey(d, q, cu, cv, face) {
     const dirFlag = face >> 8;
     const ad = dirFlag === 1 ? q + 1 : q;
@@ -117,9 +129,9 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
     const sizeD = d === 1 ? CHUNK_HEIGHT : CHUNK_SIZE;
     const sizeU = u === 1 ? CHUNK_HEIGHT : CHUNK_SIZE;
     const sizeV = v === 1 ? CHUNK_HEIGHT : CHUNK_SIZE;
-    // The block-array strides of one step along d, u and v (chunkLayout.js: x fastest, then z, then y). The mask pass
+    // The block-array strides of one step along d, u and v, from chunkLayout.js's one definition. The mask pass
     // indexes the array directly: u and v stay inside the chunk, and only the two layers q and q + 1 can leave it.
-    const strideOf = (axis) => (axis === 0 ? 1 : axis === 1 ? CHUNK_AREA : CHUNK_SIZE);
+    const strideOf = (axis) => voxelIndex(axis === 0 ? 1 : 0, axis === 1 ? 1 : 0, axis === 2 ? 1 : 0);
     const sd = strideOf(d), su = strideOf(u), sv = strideOf(v);
 
     // Slice boundary q between voxel coordinate q and q+1 along axis d
@@ -289,7 +301,7 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
     }
   }
 
-  return {
+  const out = {
     positions: posBuf.slice(0, quads * 12),
     normals: nrmBuf.slice(0, quads * 12),
     colors: colBuf.slice(0, quads * 12),
@@ -297,4 +309,6 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
     indices: idxBuf.slice(0, quads * 6),
     ao: aoBuf.slice(0, quads * 4)
   };
+  if (quadCap > KEEP_QUADS) resize(START_QUADS, false);
+  return out;
 }
