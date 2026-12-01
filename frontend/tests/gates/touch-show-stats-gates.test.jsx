@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, act, within, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, act, within, waitFor, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { getInput } from '../../src/input/inputState.js';
 import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
@@ -57,6 +57,12 @@ function pressRoar(id) {
   return raised;
 }
 
+// The App's intervals (the chest proximity poll, among others) keep firing after a test unless it is unmounted, and the
+// one that fires after the file's jsdom is torn down throws "window is not defined". Testing Library unmounts on its own
+// only where vitest's globals are on, which this config leaves off. Unmounting clears intervals, not the one-shot
+// timers the App sets, so the first-session tips (two toasts, 1.6 s and 8.6 s after spawn) are marked as already shown.
+afterEach(() => { cleanup(); });
+
 describe('Show Stats on touch, through the real App', () => {
   it('with the readout on, every action press reaches the game and the roar rises', async () => {
     Element.prototype.setPointerCapture = function () {};
@@ -64,6 +70,7 @@ describe('Show Stats on touch, through the real App', () => {
     window.HTMLMediaElement.prototype.pause = function () {};
     const App = (await import('../../src/App.jsx')).default;
     useGameStore.setState({ unlockedTalents: { [ROAR.talent]: 1 } });
+    localStorage.setItem('crafty_onboarded', '1');
     render(<App />);
     act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
     fireEvent.pointerUp(await screen.findByTestId('touch-tap-to-play'));
