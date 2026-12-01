@@ -6,12 +6,16 @@ import { serviceWorker } from '../../vite.config.js';
 // The offline copy: src/pwa/sw.js run as the browser runs it (one global scope, its own event listeners), over a Cache
 // API that keeps real Response objects in maps, and a network that answers from a table or is down. The build half
 // runs the plugin's own generateBundle over a bundle of file names.
+//
+// Sited in tests/scripts/ although its subject is behaviour, as kill-test-procs.test.js is: it has to read sw.js to run
+// it (a worker script cannot be imported as a module), and a gate that reads a file joins the frozen source-grep
+// population. It never greps the source; every assertion is on what the worker does.
 
 const ORIGIN = 'https://crafty.test';
 const SOURCE = readFileSync(new URL('../../src/pwa/sw.js', import.meta.url), 'utf8');
 const abs = (u) => new URL(typeof u === 'string' ? u : u.url, ORIGIN).href;
 
-function cacheStorage() {
+function cacheStorage({ full = false } = {}) {
   const stores = new Map();
   const open = async (name) => {
     if (!stores.has(name)) {
@@ -19,7 +23,10 @@ function cacheStorage() {
       stores.set(name, {
         entries: m,
         match: async (req) => m.get(abs(req))?.clone(),
-        put: async (req, res) => { m.set(abs(req), res); },
+        put: async (req, res) => {
+          if (full) throw new DOMException('quota', 'QuotaExceededError');
+          m.set(abs(req), res);
+        },
       });
     }
     return stores.get(name);
@@ -39,10 +46,11 @@ function cacheStorage() {
 // A worker with the given precache list, and a network that serves `files` (path -> body) while `online.up` is true.
 function worker({ version = 'v2', precache = ['/'], files = {}, caches = cacheStorage() } = {}) {
   const listeners = {};
-  const online = { up: true, fetched: [] };
-  const fetch = async (req) => {
+  const online = { up: true, fetched: [], modes: {} };
+  const fetch = async (req, init) => {
     const path = new URL(abs(req)).pathname;
     online.fetched.push(path);
+    online.modes[path] = init?.cache;
     if (!online.up) throw new TypeError('Failed to fetch');
     return path in files ? new Response(files[path], { status: 200 }) : new Response('missing', { status: 404 });
   };
@@ -51,7 +59,7 @@ function worker({ version = 'v2', precache = ['/'], files = {}, caches = cacheSt
     location: { origin: ORIGIN },
     addEventListener: (type, fn) => { listeners[type] = fn; },
   };
-  runInNewContext(SOURCE, { self, caches, fetch, URL, Response, Error, TypeError, Promise });
+  runInNewContext(SOURCE, { self, caches, fetch, URL, Response, Error, TypeError, DOMException, Promise });
   const lifecycle = async (type) => {
     let done;
     listeners[type]({ waitUntil: (p) => { done = p; } });
@@ -67,7 +75,8 @@ function worker({ version = 'v2', precache = ['/'], files = {}, caches = cacheSt
     });
     if (!responded) return null;
     const res = await responded;
-    await Promise.all(later);
+    // Work the worker hands to waitUntil may hand on more; wait until none is added.
+    for (let n = -1; n !== later.length;) { n = later.length; await Promise.all(later); }
     return res;
   };
   return { caches, online, lifecycle, request };
@@ -86,15 +95,25 @@ describe('service worker — install and activate', () => {
     expect([...held.keys()].map((u) => new URL(u).pathname).sort()).toEqual([...precache].sort());
   });
 
-  it('copies a file an older version already holds, and fetches the page fresh', async () => {
+  it('copies a built chunk an older version already holds, and fetches the page and icons fresh', async () => {
     const caches = cacheStorage();
     const old = await caches.open('crafty-precache-v1');
     await old.put('/assets/three-b.js', new Response('three'));
     await old.put('/', new Response('old page'));
+    await old.put('/icon-192.png', new Response('old icon'));
     const w = worker({ precache, files, caches });
     await w.lifecycle('install');
     expect(w.online.fetched.sort()).toEqual(['/', '/assets/index-a.js', '/icon-192.png']);
-    expect(await text(await w.caches.stores.get('crafty-precache-v2').match('/'))).toBe('page');
+    const held = w.caches.stores.get('crafty-precache-v2');
+    expect(await text(await held.match('/'))).toBe('page');
+    expect(await text(await held.match('/icon-192.png')), 'a changed icon keeps its name, so the old copy would stick').toBe('icon');
+  });
+
+  // The page has just downloaded most chunks into the HTTP cache; 'reload' would download them all a second time.
+  it('lets a built chunk come from the HTTP cache, and revalidates the files that keep their names', async () => {
+    const w = worker({ precache, files });
+    await w.lifecycle('install');
+    expect(w.online.modes).toEqual({ '/': 'no-cache', '/assets/index-a.js': 'default', '/assets/three-b.js': 'default', '/icon-192.png': 'no-cache' });
   });
 
   it('fails the install when a listed file is missing, so no half precache is used', async () => {
@@ -114,17 +133,19 @@ describe('service worker — install and activate', () => {
 });
 
 describe('service worker — serving', () => {
-  const precache = ['/', '/assets/index-a.js'];
-  const files = { '/': 'page v2', '/assets/index-a.js': 'app', '/fonts/latin.woff2': 'font', '/music/day.mp3': 'mp3' };
+  const precache = ['/', '/assets/index-a.js', '/icon-192.png'];
+  const files = { '/': 'page v2', '/assets/index-a.js': 'app', '/assets/later-b.js': 'later', '/icon-192.png': 'icon', '/fonts/cjk.woff2': 'font', '/music/day.mp3': 'mp3' };
   const installed = async (opts = {}) => { const w = worker({ precache, files, ...opts }); await w.lifecycle('install'); w.online.fetched = []; return w; };
 
-  it('the page comes from the network while online, and that copy is kept', async () => {
+  // A page fetched later may belong to a newer deploy, whose chunks this version does not hold: kept, it would open
+  // offline and fail to load them.
+  it('the page comes from the network while online; offline it is the page this version installed', async () => {
     const w = await installed();
     files['/'] = 'page v3';
     try {
       expect(await text(await w.request('/', { mode: 'navigate' }))).toBe('page v3');
       w.online.up = false;
-      expect(await text(await w.request('/', { mode: 'navigate' }))).toBe('page v3');
+      expect(await text(await w.request('/', { mode: 'navigate' }))).toBe('page v2');
     } finally { files['/'] = 'page v2'; }
   });
 
@@ -142,9 +163,23 @@ describe('service worker — serving', () => {
 
   it('another file of the site is kept on first use and served offline after', async () => {
     const w = await installed();
-    expect(await text(await w.request('/fonts/latin.woff2'))).toBe('font');
+    expect(await text(await w.request('/fonts/cjk.woff2'))).toBe('font');
     w.online.up = false;
-    expect(await text(await w.request('/fonts/latin.woff2'))).toBe('font');
+    expect(await text(await w.request('/fonts/cjk.woff2'))).toBe('font');
+  });
+
+  it('a precached icon is served offline on its first request', async () => {
+    const w = await installed();
+    w.online.up = false;
+    expect(await text(await w.request('/icon-192.png'))).toBe('icon');
+  });
+
+  it('a file the network delivered still reaches the page when the cache cannot take it', async () => {
+    const w = await installed();
+    const full = worker({ precache, files, caches: cacheStorage({ full: true }) });
+    expect(await text(await full.request('/assets/later-b.js'))).toBe('later');
+    expect(await text(await full.request('/fonts/cjk.woff2'))).toBe('font');
+    expect(await text(await w.request('/assets/later-b.js')), 'control: the same request with room in the cache').toBe('later');
   });
 
   it('range requests, other sites, other methods and the worker itself pass straight through', async () => {
@@ -167,6 +202,14 @@ describe('service worker — what a build precaches', () => {
     return { file, ...JSON.parse(header.replace('self.__CRAFTY_SW__ = ', '').replace(/;$/, '')) };
   };
   const BUILT = ['index.html', 'assets/index-a.js', 'assets/three-b.js', 'assets/BossEntity-c.js', 'assets/terrain.worker-d.js', 'assets/index-e.css'];
+
+  it('precaches the fonts fonts.css loads at boot, so an offline start has its UI fonts', () => {
+    const { precache } = emit(BUILT);
+    const css = readFileSync(new URL('../../src/theme/fonts.css', import.meta.url), 'utf8');
+    const loaded = [...css.matchAll(/url\(['"]?(\/fonts\/[^'")]+)/g)].map((m) => m[1]);
+    expect(loaded.length, 'control: fonts.css loads fonts').toBeGreaterThan(0);
+    for (const f of loaded) expect(precache).toContain(f);
+  });
 
   it('emits /sw.js listing the page, every file under assets/ and the icons, ahead of the worker source', () => {
     const { file, precache } = emit(BUILT);
