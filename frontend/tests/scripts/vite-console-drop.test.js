@@ -57,12 +57,6 @@ describe('the vite config drops console in production only', () => {
     expect(dropOf('serve', 'worker')).toEqual([]);
   });
 
-  it('no transform-level esbuild drop is configured, which would reach the dev server', () => {
-    for (const command of ['build', 'serve']) {
-      expect(resolve(command).esbuild?.drop, `${command}: esbuild.drop is back`).toBeUndefined();
-    }
-  });
-
   it('the rest of the config survives being a function (build output is still configured)', () => {
     // Converting an object config to a function is an easy place to drop half the file on the floor.
     const built = resolve('build');

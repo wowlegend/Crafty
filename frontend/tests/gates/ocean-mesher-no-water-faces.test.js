@@ -13,8 +13,9 @@ import { generateMesh } from '../../src/world/mesher.js';
  * operand order, hoist it into a helper, invert it — and the gate goes red on correct code, while a
  * genuinely broken guard that happens to keep the literal stays green.
  *
- * `generateMesh` is PURE (`(cx, cz, blocks, biomeIds)`, no noise fields, no store — its own header says
- * so) and was moved to `mesher.js` in 2026-08 specifically so it could be tested behaviourally. Nothing
+ * `generateMesh` depends on its arguments alone (`(cx, cz, blocks, biomeIds)`, no noise fields, no store; its scratch
+ * buffers carry nothing from one call to the next, mesher-output-pin-gates.test.js) and lives in `mesher.js` so it
+ * can be tested behaviourally. Nothing
  * had taken that up. It does now: the mesh is generated from a synthetic column containing water and the
  * OUTPUT is inspected.
  *

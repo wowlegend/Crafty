@@ -7,7 +7,8 @@ let registry = {};
 // The guard and the annotation keep every registration out of the production bundle: with DEV false the body is empty, and
 // the annotation lets the bundler drop each call site with its arrow argument (bundle-budget.mjs fails on a shipped name).
 // The annotation also holds where DEV is true, so a BUNDLED dev build (`vite build --mode development`) registers no hook
-// and `__craftyTest.list()` is empty there; every harness drives the dev server, which serves modules unbundled.
+// and `__craftyTest.list()` is empty there; every harness that calls `__craftyTest` drives the dev server, which serves
+// modules unbundled.
 /* @__NO_SIDE_EFFECTS__ */
 export function registerTestHook(name, fn) { if (import.meta.env?.DEV) registry[name] = fn; }
 export function callTestHook(name, ...args) {

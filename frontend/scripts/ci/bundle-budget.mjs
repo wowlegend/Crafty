@@ -45,11 +45,9 @@ const BUDGETS = [
   // a lazy chunk fetched on `?lookbook=1` only (DECISIONS 2026-10-31 item 282), held by its marker check below. It holds
   // the build tools' batched edits, their edit order and the Delete Tool beside the pools with lifetimes: lane L6 met this
   // ceiling, did not raise it, and cut dead code to fit (DECISIONS 2026-10-31 item 279, which supersedes item 278's raise).
-  // Since Vite 8 the figure is every app chunk the entry loads at boot, not `index-*.js` alone, and the ceiling sits
-  // the old ceiling's 6,268 B of headroom over the 662,417 B that boot set measures, rounded up: the same source grew
-  // 14,428 B under Rolldown's minifier while the whole boot download shrank by 10.6 KB gzipped (DECISIONS 2026-12-01
-  // item 549). Code growth still meets item 279's rule.
-  { name: 'index', max: 668_700, actualAtWrite: 662_417 },
+  // The figure is every app chunk the entry loads at boot, not `index-*.js` alone: Rolldown gives a module the entry
+  // shares with a lazy chunk a chunk of its own, and that chunk still loads at boot (DECISIONS 2026-12-01 items 549, 556).
+  { name: 'index', max: 666_900, actualAtWrite: 662_417 },
   { name: 'three', max: 740_000, actualAtWrite: 680_700 },
 ];
 
@@ -86,6 +84,8 @@ const textOf = (c) => {
 // followed (a paren comes between the keyword and the path). Every "absent from the BOOT chunk" check below reads this
 // whole set, because a module the entry shares with a lazy chunk loads at boot from a chunk of its own.
 const VENDOR_CHUNKS = ['three', 'rapier', 'r3f'];
+// terrain.worker.js and the AI worker, each bundled to `<name>.worker-<hash>.js`.
+const MIN_WORKER_CHUNKS = 2;
 const bootChunk = findChunk('index');
 const bootSet = new Set();
 for (const queue = bootChunk ? [bootChunk] : []; queue.length;) {
@@ -101,6 +101,13 @@ const bootApp = [...bootSet].filter((c) => !VENDOR_CHUNKS.some((v) => c.file.sta
 const inBoot = (holders) => holders.filter((c) => bootSet.has(c));
 
 let failed = false;
+// The entry imports the three vendor chunks statically, so a walk that did not reach all three has stopped matching the
+// import syntax the bundler writes, and every boot-set figure below would read the entry chunk alone.
+const unreached = VENDOR_CHUNKS.filter((v) => ![...bootSet].some((c) => c.file.startsWith(`${v}-`)));
+if (unreached.length) {
+  console.error(`✘ boot set: the walk from the entry did not reach ${unreached.join(', ')}; its import matcher no longer fits the build's output`);
+  failed = true;
+}
 const kb = (n) => `${(n / 1024).toFixed(1)}KB`;
 
 console.log(`bundle-budget: ${chunks.length} chunks in build/assets\n`);
@@ -373,7 +380,7 @@ if (mergeHolders.length) {
 // registerTestHook; a name computed at the call is refused, so none can leave the census. A registration that survives
 // minification is a call whose first argument is the quoted name, `f("readMobs",`; that shape, not the bare word, is
 // matched, because two names are also ordinary strings in shipping code ("start" in react-dom, "viewmodel" as a scene
-// name). The control finds `addEventListener("keydown",` in the boot chunk by the same matcher, so a minifier that
+// name). The control finds `addEventListener("keydown",` in the app code at boot by the same matcher, so a minifier that
 // quotes or calls differently fails here instead of passing every name. The bridge's window global is matched bare.
 // Not checked: a test seam exposed some other way than registerTestHook or window.__craftyTest.
 const SRC_DIR = resolve(HERE, '../../src');
@@ -389,7 +396,7 @@ for (const rel of readdirSync(SRC_DIR, { recursive: true })) {
   }
 }
 const quotedFirstArg = (name) => new RegExp(`\\(\\s*(["'\`])${name.replace(/\$/g, '\\$')}\\1\\s*,`);
-const hookControl = bootChunk && quotedFirstArg('keydown').test(textOf(bootChunk));
+const hookControl = bootApp.some((c) => quotedFirstArg('keydown').test(textOf(c)));
 const shippedHooks = chunks.flatMap((c) => [...hookNames].filter((n) => quotedFirstArg(n).test(textOf(c))).map((n) => `${n} (${c.file})`));
 const bridgeHolders = chunks.filter((c) => textOf(c).includes('__craftyTest'));
 if (computedHooks.length) {
@@ -413,18 +420,29 @@ if (computedHooks.length) {
 // bundle and the worker bundles alike, and only for a build. A call is `console.<name>(`; the app and worker chunks must
 // hold none. The control is the r3f chunk's own `console.error` (React's reportError fallback, a reference, never a
 // call): a scan that finds `console.` in no chunk reads nothing, and fails here instead of passing every chunk.
-const consoleCalls = chunks
-  .filter((c) => !VENDOR_CHUNKS.some((v) => c.file.startsWith(`${v}-`)))
-  .flatMap((c) => [...textOf(c).matchAll(/\bconsole\.\w+\(/g)].map((m) => `${m[0]} (${c.file})`));
+const appChunks = chunks.filter((c) => !VENDOR_CHUNKS.some((v) => c.file.startsWith(`${v}-`)));
+const workerChunks = appChunks.filter((c) => /\.worker-[\w-]+\.js$/.test(c.file));
+const CONSOLE_CALL = /\bconsole\.\w+\(/g;
+const consoleCalls = appChunks
+  .flatMap((c) => [...textOf(c).matchAll(CONSOLE_CALL)].map((m) => `${m[0]} (${c.file})`));
+// The minifier drops the vendor chunks' calls too, so no built chunk holds a call to test the matcher on: a call in the
+// shape the minifier writes stands in for one.
+const callMatcherWorks = [...'a&&console.warn(`x`),b()'.matchAll(CONSOLE_CALL)].length === 1;
 const consoleControl = chunks.some((c) => VENDOR_CHUNKS.some((v) => c.file.startsWith(`${v}-`)) && /\bconsole\./.test(textOf(c)));
 if (!consoleControl) {
   console.error(`✘ console drop: no vendor chunk mentions \`console.\`, so the scan cannot see a console call`);
+  failed = true;
+} else if (!callMatcherWorks) {
+  console.error('✘ console drop: the call matcher does not match `console.warn(`, so the scan cannot see a console call');
+  failed = true;
+} else if (workerChunks.length < MIN_WORKER_CHUNKS) {
+  console.error(`✘ console drop: ${workerChunks.length} worker chunk(s) in build/assets, expected at least ${MIN_WORKER_CHUNKS} (terrain, ai), so the scan did not read the workers`);
   failed = true;
 } else if (consoleCalls.length) {
   console.error(`✘ console drop: ${consoleCalls.length} console call(s) ship in app or worker chunks: ${consoleCalls.slice(0, 5).join(', ')}`);
   failed = true;
 } else {
-  console.log(`✓ console drop: no console call in the ${chunks.length - VENDOR_CHUNKS.length} app and worker chunks (control matched)`);
+  console.log(`✓ console drop: no console call in the ${appChunks.length} app chunks, ${workerChunks.length} of them workers (control matched)`);
 }
 
 if (failed) {

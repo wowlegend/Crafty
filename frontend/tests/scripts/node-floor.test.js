@@ -23,6 +23,13 @@ describe('node-floor: a Node without import.meta.main stops the gates instead of
     expect(judge().status).toBe(0);
   });
 
+  // npm and Vercel read package.json's engines, the hooks and CI read the script: the two floors must be one number.
+  it("is the floor package.json's engines declares", () => {
+    const declared = JSON.parse(readFileSync(resolve(ROOT, 'frontend/package.json'), 'utf8')).engines.node.match(/>=\s*(\d+\.\d+\.\d+)/)?.[1];
+    expect(declared, 'engines.node has no >= lower bound').toBeTruthy();
+    expect(judge('--as', '0.0.0').stderr.match(/below (\d+\.\d+\.\d+)/)?.[1]).toBe(declared);
+  });
+
   it('runs before the first gate in the pipeline and before the gates the hooks call directly', () => {
     const pipeline = readFileSync(resolve(ROOT, 'ci/pipeline.sh'), 'utf8');
     const floorAt = pipeline.indexOf('scripts/ci/node-floor.mjs');

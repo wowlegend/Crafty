@@ -242,7 +242,7 @@ export function mipVerdict(reading, { size, layers, chain }) {
 
 /**
  * EVERY SHADER PROGRAM LINKS. three reports a failed link with console.error, and the production build drops every
- * console call (vite.config.js `drop`), so the bundle Vercel ships can lose its sea with this file's console channel
+ * console call (the build minifier's `drop` in vite.config.js), so the bundle Vercel ships can lose its sea with this file's console channel
  * silent. The context is asked instead: installProgramRecorder remembers every program linkProgram sees, and
  * readProgramLinks asks each one for LINK_STATUS. A program three deletes before the read is asked as it is deleted,
  * because a deleted program has no status. Both are serialized into the page, so neither may reference anything
