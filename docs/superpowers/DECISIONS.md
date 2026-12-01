@@ -19,6 +19,27 @@
 
 ---
 
+## 2026-12-01 (dependency refresh, part 2: the mesher) — [KEVIN] "update all" asked for a faster mesher
+
+Part of the same request ("a faster mesher" was one of the upgrades the review offered and Kevin took). One PR.
+
+553. **The greedy mesher writes into scratch buffers and reads its AO out of the merge key; its output is unchanged to
+     the byte.** `world/mesher.js` now indexes the block array by stride in the mask pass, writes corners straight into
+     typed scratch buffers that live as long as the worker and double when a chunk needs more, and copies each array out
+     at the exact length (the worker transfers the buffers, so a view of the scratch would take it with it). Each
+     corner's AO is decoded from the key instead of sampled again (closes QUEUE:R2.10). Measured with
+     `scripts/bench/mesher-bench.mjs` against main's mesher: 4.1 -> 1.7 ms a chunk on the fixture terrain, and 7.7 ->
+     2.2 ms on 144 chunks of the worker's own terrain (caves, trees, water; 326,624 quads), identical output on every
+     chunk. The new gate `mesher-output-pin-gates.test.js` pins a digest of every array, its type and length, taken
+     from main's mesher before the rewrite, and checks the arrays survive a transfer. Mutations, each red: views of the
+     scratch instead of copies, growth that drops what was written, the diagonal test inverted, the shore face dropped,
+     and the AO slot table permuted (also red in two merge-key cases).
+554. **No worker pool for the terrain.** `terrain.worker.js` is stateful: it owns the chunk and biome maps and the edit
+     sequence stamps that order a re-mesh against the edit that caused it, so several workers would each need the whole
+     world and a protocol to keep them in step. Item 553 cuts the one worker's meshing to under a third of its cost,
+     off the main thread already; a pool would add that protocol for less. Revisit only if a profile on a real device
+     shows the worker queue as the bottleneck.
+
 ## 2026-12-01 (dependency refresh, part 1: the build tools) — [KEVIN] "update all", then "get them all merged"
 
 Kevin, after a review of how current the stack is: *"update all"*, then *"Install them"* for the newer packages, then

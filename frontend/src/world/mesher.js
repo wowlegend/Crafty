@@ -6,18 +6,13 @@
 // its geometry (quad counts, winding, UV mapping, AO) rested on reading it. Four queued items depend on
 // measuring exactly those things.
 //
-// This is a PURE MOVE. `generateMesh` was verified to touch nothing in the worker's module scope except
-// the reusable `mask` buffer (moved with it) and the imported `cornerAO` — no noise fields, no biome
-// table, no height function, no `self`, no postMessage. The worker now imports it and calls it at the
-// same two sites.
-//
 // The mesher merges coplanar faces on a KEY that carries everything a face's appearance depends on —
 // `blockType | dir << 8 | cornerAO << 10 | biome << 18` (built inline in the mask pass) — and emits 4
 // unindexed verts + 2 tris per merged quad, returning transferable typed arrays. Winding is
 // CCW-from-outside on all six faces because `Terrain.jsx` renders `FrontSide` — a CW face is invisible,
 // which is how the terrain once went see-through (see .claude/rules/voxel-mesher.md).
 import { cornerAO } from './vertexAO.js';
-import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex, columnIndex } from './chunkLayout.js';
+import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, voxelIndex, columnIndex } from './chunkLayout.js';
 
 // 32-bit: the key needs 26 bits (8 type + 2 dir + 8 AO + 8 biome). It was 16-bit while the key was only
 // type + dir, which is exactly why AO and biome could not be in it.
@@ -27,14 +22,46 @@ const mask = new Uint32Array(4096);
 const CORNER_SU = [-1, 1, 1, -1];
 const CORNER_SV = [-1, -1, 1, 1];
 
+// The vertices are written into scratch buffers that live as long as the worker and double when a chunk needs more,
+// so meshing a chunk allocates nothing per quad. The result is copied out at the exact length, because the worker
+// transfers each array's buffer and a view of the scratch would take the scratch with it
+// (tests/gates/mesher-output-pin-gates.test.js holds the output to the byte; scripts/bench/mesher-bench.mjs times it).
+let quadCap = 4096;
+let posBuf = new Float32Array(quadCap * 12);
+let nrmBuf = new Float32Array(quadCap * 12);
+let colBuf = new Float32Array(quadCap * 12);
+let uvBuf = new Float32Array(quadCap * 8);
+let aoBuf = new Float32Array(quadCap * 4);
+let idxBuf = new Uint32Array(quadCap * 6);
+
+function ensureQuads(quads) {
+  if (quads <= quadCap) return;
+  let cap = quadCap;
+  while (cap < quads) cap *= 2;
+  const grow = (buf, per) => { const next = new buf.constructor(cap * per); next.set(buf); return next; };
+  posBuf = grow(posBuf, 12);
+  nrmBuf = grow(nrmBuf, 12);
+  colBuf = grow(colBuf, 12);
+  uvBuf = grow(uvBuf, 8);
+  aoBuf = grow(aoBuf, 4);
+  idxBuf = grow(idxBuf, 6);
+  quadCap = cap;
+}
+
+// A merged quad's four corners, c0..c3, for each face direction ([d][dirFlag - 1]), as which end of the quad's u and v
+// extents each corner sits at: 0 is the low end (cu or cv), 1 the high end (cu + w or cv + h). The orders are the
+// CCW-from-outside windings of .claude/rules/voxel-mesher.md §1; +Y and -Y differ, as they must.
+const CORNER_ENDS = [
+  [[0, 0, 1, 0, 1, 1, 0, 1], [0, 1, 1, 1, 1, 0, 0, 0]], // +X, -X (u = Y, v = Z)
+  [[1, 0, 1, 1, 0, 1, 0, 0], [1, 0, 0, 0, 0, 1, 1, 1]], // +Y, -Y (u = Z, v = X)
+  [[0, 0, 1, 0, 1, 1, 0, 1], [1, 0, 0, 0, 0, 1, 1, 1]], // +Z, -Z (u = X, v = Y)
+];
+const NORMALS = [[1, 0, 0, -1, 0, 0], [0, 1, 0, 0, -1, 0], [0, 0, 1, 0, 0, -1]];
+// The key's slot (faceKey's k, in CORNER_SU / CORNER_SV order) of the corner at u end hiU and v end hiV, by hiU * 2 + hiV.
+const KEY_CORNER = [0, 3, 1, 2];
+
 export function generateMesh(cx, cz, blocks, biomeIds) {
-  const positions = [];
-  const normals = [];
-  const colors = [];
-  const uvs = [];
-  const indices = [];
-  const ao = []; // S1 vertex AO: per-corner 0..3 occlusion baked here, read as the `aAO` attribute in Terrain.jsx
-  let indexOffset = 0;
+  let quads = 0;
 
   // Helper to read blocks safely with boundary culling
   function getBlock(bx, by, bz) {
@@ -90,6 +117,10 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
     const sizeD = d === 1 ? CHUNK_HEIGHT : CHUNK_SIZE;
     const sizeU = u === 1 ? CHUNK_HEIGHT : CHUNK_SIZE;
     const sizeV = v === 1 ? CHUNK_HEIGHT : CHUNK_SIZE;
+    // The block-array strides of one step along d, u and v (chunkLayout.js: x fastest, then z, then y). The mask pass
+    // indexes the array directly: u and v stay inside the chunk, and only the two layers q and q + 1 can leave it.
+    const strideOf = (axis) => (axis === 0 ? 1 : axis === 1 ? CHUNK_AREA : CHUNK_SIZE);
+    const sd = strideOf(d), su = strideOf(u), sv = strideOf(v);
 
     // Slice boundary q between voxel coordinate q and q+1 along axis d
     for (let q = -1; q < sizeD; q++) {
@@ -101,26 +132,15 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
       // X and Z already use the full 4096, where this is a no-op.
       mask.fill(0, 0, sizeU * sizeV);
 
+      const hasA = q >= 0;
+      const hasB = q + 1 < sizeD;
       // Populate mask for this slice boundary
       for (let cv = 0; cv < sizeV; cv++) {
         for (let cu = 0; cu < sizeU; cu++) {
           // Resolve A (voxels at q) and B (voxels at q+1) along direction d
-          let blockA = 0;
-          let blockB = 0;
-
-          if (d === 0) {
-            // d = X, u = Y, v = Z
-            blockA = getBlock(q, cu, cv);
-            blockB = getBlock(q + 1, cu, cv);
-          } else if (d === 1) {
-            // d = Y, u = Z, v = X
-            blockA = getBlock(cv, q, cu);
-            blockB = getBlock(cv, q + 1, cu);
-          } else {
-            // d = Z, u = X, v = Y
-            blockA = getBlock(cu, cv, q);
-            blockB = getBlock(cu, cv, q + 1);
-          }
+          const at = cu * su + cv * sv + q * sd;
+          const blockA = hasA ? blocks[at] : 0;
+          const blockB = hasB ? blocks[at + sd] : 0;
 
           // Evaluate face culling rules
           const aIsSolid = blockA > 0 && blockA !== 9;
@@ -184,120 +204,52 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
             }
           }
 
-          // Map quad coordinates, normals and CCW winding indices based on axis
-          let c0, c1, c2, c3;
-          let normalVector;
+          ensureQuads(quads + 1);
+          const vb = quads * 4;
 
-          if (d === 0) {
-            // Axis X: width is along Y (u), height is along Z (v)
-            const y = cu;
-            const z = cv;
-            normalVector = dirFlag === 1 ? [1, 0, 0] : [-1, 0, 0];
-
-            if (dirFlag === 1) {
-              // Right (+X)
-              const x = q;
-              c0 = [x + 1, y, z];
-              c1 = [x + 1, y + w, z];
-              c2 = [x + 1, y + w, z + h];
-              c3 = [x + 1, y, z + h];
-            } else {
-              // Left (-X)
-              const x = q + 1;
-              c0 = [x, y, z + h];
-              c1 = [x, y + w, z + h];
-              c2 = [x, y + w, z];
-              c3 = [x, y, z];
-            }
-          } else if (d === 1) {
-            // Axis Y: width is along Z (u), height is along X (v)
-            const x = cv;
-            const z = cu;
-            normalVector = dirFlag === 1 ? [0, 1, 0] : [0, -1, 0];
-
-            if (dirFlag === 1) {
-              // Top (+Y)
-              const y = q;
-              c0 = [x, y + 1, z + w];
-              c1 = [x + h, y + 1, z + w];
-              c2 = [x + h, y + 1, z];
-              c3 = [x, y + 1, z];
-            } else {
-              // Bottom (-Y)
-              const y = q + 1;
-              c0 = [x, y, z + w];
-              c1 = [x, y, z];
-              c2 = [x + h, y, z];
-              c3 = [x + h, y, z + w];
-            }
-          } else {
-            // Axis Z: width is along X (u), height is along Y (v)
-            const x = cu;
-            const y = cv;
-            normalVector = dirFlag === 1 ? [0, 0, 1] : [0, 0, -1];
-
-            if (dirFlag === 1) {
-              // Front (+Z)
-              const z = q;
-              c0 = [x, y, z + 1];
-              c1 = [x + w, y, z + 1];
-              c2 = [x + w, y + h, z + 1];
-              c3 = [x, y + h, z + 1];
-            } else {
-              // Back (-Z)
-              const z = q + 1;
-              c0 = [x + w, y, z];
-              c1 = [x, y, z];
-              c2 = [x, y + h, z];
-              c3 = [x + w, y + h, z];
-            }
+          // The quad's four corners, CCW from outside (CORNER_ENDS). Every face of the slice lies in the plane
+          // d = q + 1: a +d face is the far side of the voxel at q, a -d face the near side of the voxel at q + 1.
+          //
+          // S1 vertex AO (0fps per-corner, baked at mesh time): each corner's level 0..3, from the 3 outward-side
+          // occluders (2 edge-adjacent + the diagonal) in the AIR layer in front of the face, goes into the `aAO`
+          // attribute (read in Terrain.jsx). The levels are read out of the merge key, not sampled again: every cell
+          // the quad covers has the same four corner levels (faceKey), and the quad's corner at a given (u, v) end is
+          // that same corner of the cell there, so the key already holds it. Capture-deterministic (static voxels).
+          // The mesher emits no water face, so no corner here is water's (asserted in mesher-geometry-gates.test.js,
+          // which is what keeps the shader's guards deleted).
+          const ends = CORNER_ENDS[d][dirFlag - 1];
+          const plane = q + 1;
+          for (let k = 0; k < 4; k++) {
+            const hiU = ends[2 * k], hiV = ends[2 * k + 1];
+            const U = hiU ? cu + w : cu;
+            const V = hiV ? cv + h : cv;
+            const p = (vb + k) * 3;
+            if (d === 0) { posBuf[p] = plane; posBuf[p + 1] = U; posBuf[p + 2] = V; }
+            else if (d === 1) { posBuf[p] = V; posBuf[p + 1] = plane; posBuf[p + 2] = U; }
+            else { posBuf[p] = U; posBuf[p + 1] = V; posBuf[p + 2] = plane; }
+            aoBuf[vb + k] = (val >> (10 + 2 * KEY_CORNER[hiU * 2 + hiV])) & 3;
           }
-
-          // S1 vertex AO (0fps per-corner, baked at mesh time): for each emitted corner sample the 3
-          // outward-side occluders (2 edge-adjacent + the diagonal) in the AIR layer (d = aoAd) and bake
-          // an AO level 0..3 into the `aAO` attribute (read in Terrain.jsx). Water faces carry AO 3 (no
-          // occlusion). Generic across all 6 face dirs: each corner's (u,v) comes from its world coords
-          // (u=(d+1)%3, v=(d+2)%3) so no per-winding special-casing. Capture-deterministic (static voxels).
-          const aoAd = dirFlag === 1 ? q + 1 : q; // the air-side d-layer in front of the face
-          const aoSolid = (uc, vc) => occluderAt(d, aoAd, uc, vc);
-          // The `if (blockType === 9) { ao.push(3); continue; }` that used to open this loop was dead.
-          // Every branch writing to `mask` above guards on `!== 9` (a solid's blockA/blockB), and
-          // `blockType` is decoded straight out of `mask`, so 9 cannot reach here — W2 moved the water
-          // surface to Ocean.jsx's Gerstner plane and the mesher stopped emitting water faces entirely.
-          // The invariant is asserted in mesher.test.js rather than left to be re-derived from the mask
-          // branches, because that is what makes deleting the downstream shader guards safe.
-          for (const C of [c0, c1, c2, c3]) {
-            const gu = C[u], gv = C[v];
-            const su = gu === cu ? -1 : 1, nu = gu === cu ? cu : cu + w - 1;
-            const sv = gv === cv ? -1 : 1, nv = gv === cv ? cv : cv + h - 1;
-            ao.push(cornerAO(aoSolid(nu + su, nv), aoSolid(nu, nv + sv), aoSolid(nu + su, nv + sv)));
-          }
-          const aoBase = ao.length - 4;
           // 0fps anisotropy fix: split the quad along the diagonal whose endpoints are BRIGHTER in sum. The
           // default split c0-c2 drags a single dark corner along the diagonal into a band across half the
           // face; splitting c1-c3 instead keeps the darkening in the corner's own triangle.
-          const flipDiagonal = ao[aoBase] + ao[aoBase + 2] < ao[aoBase + 1] + ao[aoBase + 3];
+          const flipDiagonal = aoBuf[vb] + aoBuf[vb + 2] < aoBuf[vb + 1] + aoBuf[vb + 3];
 
-          positions.push(...c0, ...c1, ...c2, ...c3);
-          normals.push(...normalVector, ...normalVector, ...normalVector, ...normalVector);
-
-          // color.r = blockType (vertexColor read by the terrain shader).
-          // color.g = BIOME ID (Q14) — the channel this comment used to call "now unused". The attribute
-          //   was already 3-wide with two channels free, so per-vertex biome costs ZERO extra bytes and
-          //   no second attribute. `biomeIds` is per COLUMN, hence indexed by x/z only. Absent (an older
-          //   caller, or a chunk meshed before the ids existed) -> 0, which the tint table maps to a real
-          //   biome rather than to garbage.
-          // color.b = unused; reserved for a per-face block-light level. The face's texture layer is NOT
-          //   baked here: the terrain's vertex stage derives it from the normal (world/materialGrammar.js).
-          // The biome comes out of the merge KEY (`faceKey`), so every cell this quad covers has it — the
-          // quad cannot straddle a border. It used to be read off corner c0, which for four of six face
-          // directions is a column OUTSIDE the quad (QUEUE R1.1).
-          colors.push(
-            blockType, biomeId, 0,
-            blockType, biomeId, 0,
-            blockType, biomeId, 0,
-            blockType, biomeId, 0
-          );
+          const n = (dirFlag === 1 ? 0 : 3);
+          const normal = NORMALS[d];
+          for (let k = 0; k < 4; k++) {
+            const p = (vb + k) * 3;
+            nrmBuf[p] = normal[n]; nrmBuf[p + 1] = normal[n + 1]; nrmBuf[p + 2] = normal[n + 2];
+            // color.r = blockType (vertexColor read by the terrain shader).
+            // color.g = BIOME ID (Q14): per-vertex biome in the 3-wide attribute's free channel, so it costs ZERO
+            //   extra bytes and no second attribute. `biomeIds` is per COLUMN, hence indexed by x/z only. Absent (an
+            //   older caller, or a chunk meshed before the ids existed) -> 0, which the tint table maps to a real
+            //   biome rather than to garbage.
+            // color.b = unused; reserved for a per-face block-light level. The face's texture layer is NOT
+            //   baked here: the terrain's vertex stage derives it from the normal (world/materialGrammar.js).
+            // The biome comes out of the merge KEY (`faceKey`), so every cell this quad covers has it — the
+            // quad cannot straddle a border (QUEUE R1.1).
+            colBuf[p] = blockType; colBuf[p + 1] = biomeId; colBuf[p + 2] = 0;
+          }
 
           // Tiled UVs. The rect must match the quad's WORLD edges in the SAME orientation or the texture
           // stretches by w/h across every merged face.
@@ -310,39 +262,39 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
           // On every side face `v` must also rise with world Y, so a tile's row 0 is each block's bottom and
           // a side tile's top rows (a turf lip) sit at each block's top. X faces walk c0->c1 up world Y,
           // so that edge takes `v`.
+          const t = vb * 2;
           if (d === 1 && dirFlag === 1) {
-            uvs.push(0, 0, 0, h, w, h, w, 0); // +Y: c0->c1 spans h, c0->c3 spans w
+            // +Y: c0->c1 spans h, c0->c3 spans w
+            uvBuf[t] = 0; uvBuf[t + 1] = 0; uvBuf[t + 2] = 0; uvBuf[t + 3] = h; uvBuf[t + 4] = w; uvBuf[t + 5] = h; uvBuf[t + 6] = w; uvBuf[t + 7] = 0;
           } else if (d === 0) {
-            uvs.push(0, 0, 0, w, h, w, h, 0); // ±X: c0->c1 climbs Y by w (v), c0->c3 runs Z by h (u)
+            // ±X: c0->c1 climbs Y by w (v), c0->c3 runs Z by h (u)
+            uvBuf[t] = 0; uvBuf[t + 1] = 0; uvBuf[t + 2] = 0; uvBuf[t + 3] = w; uvBuf[t + 4] = h; uvBuf[t + 5] = w; uvBuf[t + 6] = h; uvBuf[t + 7] = 0;
           } else {
-            uvs.push(0, 0, w, 0, w, h, 0, h); // the rest: c0->c1 spans w, c0->c3 spans h
+            // the rest: c0->c1 spans w, c0->c3 spans h
+            uvBuf[t] = 0; uvBuf[t + 1] = 0; uvBuf[t + 2] = w; uvBuf[t + 3] = 0; uvBuf[t + 4] = w; uvBuf[t + 5] = h; uvBuf[t + 6] = 0; uvBuf[t + 7] = h;
           }
 
           // Both splits keep the corners' cyclic order, so both stay CCW-from-outside.
+          const i = quads * 6;
           if (flipDiagonal) {
-            indices.push(
-              indexOffset, indexOffset + 1, indexOffset + 3,
-              indexOffset + 1, indexOffset + 2, indexOffset + 3
-            );
+            idxBuf[i] = vb; idxBuf[i + 1] = vb + 1; idxBuf[i + 2] = vb + 3;
+            idxBuf[i + 3] = vb + 1; idxBuf[i + 4] = vb + 2; idxBuf[i + 5] = vb + 3;
           } else {
-            indices.push(
-              indexOffset, indexOffset + 1, indexOffset + 2,
-              indexOffset, indexOffset + 2, indexOffset + 3
-            );
+            idxBuf[i] = vb; idxBuf[i + 1] = vb + 1; idxBuf[i + 2] = vb + 2;
+            idxBuf[i + 3] = vb; idxBuf[i + 4] = vb + 2; idxBuf[i + 5] = vb + 3;
           }
-          indexOffset += 4;
+          quads++;
         }
       }
     }
   }
 
   return {
-    positions: new Float32Array(positions),
-    normals: new Float32Array(normals),
-    colors: new Float32Array(colors),
-    uvs: new Float32Array(uvs),
-    indices: new Uint32Array(indices),
-    ao: new Float32Array(ao)
+    positions: posBuf.slice(0, quads * 12),
+    normals: nrmBuf.slice(0, quads * 12),
+    colors: colBuf.slice(0, quads * 12),
+    uvs: uvBuf.slice(0, quads * 8),
+    indices: idxBuf.slice(0, quads * 6),
+    ao: aoBuf.slice(0, quads * 4)
   };
 }
-
