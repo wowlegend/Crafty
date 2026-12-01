@@ -41,7 +41,8 @@ function tap(el) {
 
 // The App's intervals (the chest proximity poll, among others) keep firing after a test unless it is unmounted, and the
 // one that fires after the file's jsdom is torn down throws "window is not defined". Testing Library unmounts on its own
-// only where vitest's globals are on, which this config leaves off.
+// only where vitest's globals are on, which this config leaves off. Unmounting clears intervals, not the one-shot
+// timers the App sets, so the first-session tips (two toasts, 1.6 s and 8.6 s after spawn) are marked as already shown.
 afterEach(() => { cleanup(); });
 
 describe('touch on the controls over the live game, through the real App', () => {
@@ -50,6 +51,7 @@ describe('touch on the controls over the live game, through the real App', () =>
     window.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
     window.HTMLMediaElement.prototype.pause = function () {};
     const App = (await import('../../src/App.jsx')).default;
+    localStorage.setItem('crafty_onboarded', '1');
     render(<App />);
     act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
     fireEvent.pointerUp(await screen.findByTestId('touch-tap-to-play'));
@@ -65,14 +67,13 @@ describe('touch on the controls over the live game, through the real App', () =>
     const gear = await screen.findByTestId('hud-settings');
     cancelled.gear = tap(gear.querySelector('svg') || gear);
 
-    // Victory and the lost context are covering surfaces (ui/panelState.js coveringSurfaceUp), so the router stands down
-    // for them before it asks touchOwnership's selector: these two cases stay green with the selector's `[aria-modal]`
-    // gone, and go red only when the covering-surface gate lets the touch through as well.
     await act(async () => { useGameStore.setState({ victoryPending: true }); });
     const keep = await screen.findByRole('button', { name: /keep exploring/i });
     cancelled.keepExploring = tap(keep);
     await act(async () => { useGameStore.setState({ victoryPending: false }); });
 
+    // The lost-context panel is a covering surface (ui/panelState.js coveringSurfaceUp), so the router stands down for it
+    // before it asks touchOwnership's selector, and the selector's `[aria-modal]` is its second guard.
     await act(async () => { useGameStore.setState({ isWebGLContextLost: true }); });
     const lostPanel = await screen.findByTestId('context-loss-panel');
     cancelled.contextLossPanel = tap(lostPanel.querySelector('p') || lostPanel);

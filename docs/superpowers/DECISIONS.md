@@ -78,7 +78,9 @@ Part of the same request ("an offline service worker" was one of the upgrades th
      version now digests the page, every built file and every precached public file, and the plugin runs after Vite has
      written `index.html` (it refuses a bundle without one). Activation also drops the runtime cache's copies of
      precached files, which would otherwise hide this version's icon behind an older one. Five more cases, each red under
-     its mutation. Two findings the review marked as already there before this change are registry rows: the page waits
+     its mutation. A third review moved the hook to `order: 'post'`, so it digests chunks after Vite rewrites their
+     preload lists, and added the worker's own source to the version, so a new worker never installs into the cache the
+     old one is serving. Two findings the second review marked as already there before this change are registry rows: the page waits
      on a stalled network with no timeout, and a 5xx or a captive portal's page is passed to the player though an
      installed page is held.
 

@@ -59,7 +59,8 @@ function pressRoar(id) {
 
 // The App's intervals (the chest proximity poll, among others) keep firing after a test unless it is unmounted, and the
 // one that fires after the file's jsdom is torn down throws "window is not defined". Testing Library unmounts on its own
-// only where vitest's globals are on, which this config leaves off.
+// only where vitest's globals are on, which this config leaves off. Unmounting clears intervals, not the one-shot
+// timers the App sets, so the first-session tips (two toasts, 1.6 s and 8.6 s after spawn) are marked as already shown.
 afterEach(() => { cleanup(); });
 
 describe('Show Stats on touch, through the real App', () => {
@@ -69,6 +70,7 @@ describe('Show Stats on touch, through the real App', () => {
     window.HTMLMediaElement.prototype.pause = function () {};
     const App = (await import('../../src/App.jsx')).default;
     useGameStore.setState({ unlockedTalents: { [ROAR.talent]: 1 } });
+    localStorage.setItem('crafty_onboarded', '1');
     render(<App />);
     act(() => { useGameStore.setState({ isSpawnChunkLoaded: true }); });
     fireEvent.pointerUp(await screen.findByTestId('touch-tap-to-play'));
