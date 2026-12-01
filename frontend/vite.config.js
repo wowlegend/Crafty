@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -26,9 +26,12 @@ function preloadGameIcons() {
 
 // The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is
 // the page, every file the bundle wrote under assets/ (lazy chunks and workers included), and the files of public/ a
-// page shows at once. The music is not precached: an <audio> element streams it in Range requests, which pass through.
-// The version is a digest of that list, so a deploy that changes any file name starts a new precache.
-const PRECACHE_PUBLIC = ['/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
+// page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, and the manifest and
+// icons. The CJK fonts load only once a player picks that language, and the music streams in Range requests that pass
+// through, so neither is precached. The version is a digest of that list, so a deploy that changes any file name starts
+// a new precache.
+const BOOT_FONTS = [...readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').matchAll(/url\(['"]?(\/fonts\/[^'")]+)['"]?\)/g)].map((m) => m[1]);
+const PRECACHE_PUBLIC = [...BOOT_FONTS, '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
 export function serviceWorker() {
     return {
         name: 'crafty:service-worker',
@@ -36,6 +39,8 @@ export function serviceWorker() {
         generateBundle(_options, bundle) {
             const built = Object.keys(bundle).filter((f) => f.startsWith('assets/')).sort().map((f) => `/${f}`);
             if (built.length === 0) throw new Error('crafty:service-worker: the bundle wrote nothing under assets/');
+            const absent = PRECACHE_PUBLIC.filter((f) => !existsSync(new URL(`./public${f}`, import.meta.url)));
+            if (absent.length) throw new Error(`crafty:service-worker: public/ has no ${absent.join(', ')}, so the install would fail`);
             const precache = ['/', ...built, ...PRECACHE_PUBLIC];
             const version = createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 12);
             const source = readFileSync(new URL('./src/pwa/sw.js', import.meta.url), 'utf8');

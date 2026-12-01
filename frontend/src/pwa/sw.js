@@ -1,26 +1,33 @@
 // The service worker, so a returning player can start the game offline. vite.config.js (`crafty:service-worker`) emits
 // it as /sw.js in a production build, behind one line that sets `self.__CRAFTY_SW__` to this build's version and the
 // files to precache: the page, every built chunk and stylesheet (the lazy ones too, so a panel opened offline still
-// loads), and the manifest and icons.
+// loads), the latin fonts the page loads at boot, and the manifest and icons.
 //
-// The page is network-first, so a deploy reaches the player on their next load whenever they are online; the copy kept
-// here is only for when the network fails. Built chunks have the hash of their content in their name and never change,
-// so they are served from the cache first. Any other file of this site (the latin fonts, the CJK fonts once a player
-// has picked that language) is served from the cache and refreshed in the background. Range requests (the music, which
-// an <audio> element streams in parts) and other sites pass straight through: a partial response cannot be cached.
+// The page is network-first, so a deploy reaches the player on their next load whenever they are online. Offline they
+// get the page this version installed, never one fetched later: a later page may belong to a newer deploy whose chunks
+// this version does not hold. Built chunks have the hash of their content in their name and never change, so they are
+// served from the cache first. Any other file of this site (the CJK fonts once a player has picked that language, and
+// the precached fonts and icons) is served from the cache and refreshed in the background. Range requests (the music,
+// which an <audio> element streams in parts) and other sites pass straight through: a partial response cannot be cached.
 const { version, precache } = self.__CRAFTY_SW__;
 const PRECACHE = `crafty-precache-${version}`;
 const RUNTIME = 'crafty-runtime';
 const PAGE = '/';
+const hashed = (url) => url.startsWith('/assets/');
 
-// A file an earlier version already holds is copied across rather than downloaded again: a deploy that changed only the
-// app code leaves three, rapier and r3f where they were. The page is always fetched fresh.
+// A failed write leaves the file uncached; the response the network gave still reaches the page.
+const keep = (cacheName, request, res) => caches.open(cacheName).then((cache) => cache.put(request, res)).catch(() => {});
+
+// A built chunk an earlier version already holds is copied across rather than downloaded again: a deploy that changed
+// only the app code leaves three, rapier and r3f where they were. Chunks may come from the HTTP cache, which the page has
+// just filled with most of them; their names change with their content, so no copy there can be stale. The page, the
+// fonts and the icons keep their names across deploys, so they are fetched again, revalidated against the server.
 async function install() {
   const cache = await caches.open(PRECACHE);
   await Promise.all(precache.map(async (url) => {
-    const held = url === PAGE ? undefined : await caches.match(url);
+    const held = hashed(url) ? await caches.match(url) : undefined;
     if (held) return cache.put(url, held);
-    const res = await fetch(url, { cache: 'reload' });
+    const res = await fetch(url, { cache: hashed(url) ? 'default' : 'no-cache' });
     if (!res.ok) throw new Error(`precache ${url}: ${res.status}`);
     return cache.put(url, res);
   }));
@@ -34,34 +41,30 @@ async function activate() {
   }
 }
 
-async function page(request, waitUntil) {
+async function page(request) {
   try {
-    const res = await fetch(request);
-    if (res.ok && new URL(request.url).pathname === PAGE) {
-      const copy = res.clone();
-      waitUntil(caches.open(PRECACHE).then((cache) => cache.put(PAGE, copy)));
-    }
-    return res;
+    return await fetch(request);
   } catch (err) {
-    const held = await caches.match(PAGE);
+    const held = await (await caches.open(PRECACHE)).match(PAGE);
     if (held) return held;
     throw err;
   }
 }
 
-async function chunk(request) {
+async function chunk(request, waitUntil) {
   const held = await caches.match(request);
   if (held) return held;
   const res = await fetch(request);
-  if (res.ok) await (await caches.open(PRECACHE)).put(request, res.clone());
+  if (res.ok) waitUntil(keep(PRECACHE, request, res.clone()));
   return res;
 }
 
+// The runtime copy is looked at first because it is the one refreshed on every use; the precache's copy of a font or
+// icon is the one this version installed.
 async function staleWhileRevalidate(request, waitUntil) {
-  const cache = await caches.open(RUNTIME);
-  const held = await cache.match(request);
-  const fresh = fetch(request).then(async (res) => {
-    if (res.ok && res.status === 200) await cache.put(request, res.clone());
+  const held = (await (await caches.open(RUNTIME)).match(request)) ?? (await caches.match(request));
+  const fresh = fetch(request).then((res) => {
+    if (res.ok && res.status === 200) waitUntil(keep(RUNTIME, request, res.clone()));
     return res;
   });
   if (held) {
@@ -79,7 +82,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname === '/sw.js') return;
-  if (request.mode === 'navigate') event.respondWith(page(request, waitUntil));
-  else if (url.pathname.startsWith('/assets/')) event.respondWith(chunk(request));
+  if (request.mode === 'navigate') event.respondWith(page(request));
+  else if (hashed(url.pathname)) event.respondWith(chunk(request, waitUntil));
   else event.respondWith(staleWhileRevalidate(request, waitUntil));
 });

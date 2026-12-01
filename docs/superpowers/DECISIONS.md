@@ -57,6 +57,14 @@ Part of the same request ("an offline service worker" was one of the upgrades th
      plugin over a bundle of names; seven mutations, each red. `prod-smoke.mjs` now proves it in the production build
      on CI: once the other checks are done it confirms the precache holds every listed file, stops the server, opens the
      page again and requires it to come from the worker and boot (`offlineVerdict`, two mutations red).
+     The review of that first version found five faults, fixed before it merged. Offline, the page is now the one this
+     version installed: a page fetched later may belong to a newer deploy whose chunks this version does not hold. The
+     precached manifest, icons and fonts are served from the precache (they were looked up in the runtime cache only).
+     The latin fonts `fonts.css` loads at boot are precached, read from that file so the two cannot drift, and a build
+     fails if a listed public file is missing. The install lets a built chunk come from the HTTP cache, which the page has
+     just filled (`cache: 'reload'` downloaded the whole bundle twice), and revalidates only the files that keep their
+     names; it copies across only built chunks, so a changed icon is not held over. A failed cache write no longer turns
+     a delivered file into a network error. Six more cases, each red on the first version.
 
 ## 2026-12-01 (dependency refresh, part 2: the mesher) — [KEVIN] "update all" asked for a faster mesher
 
