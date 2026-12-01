@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, act, within, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, act, within, waitFor, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { getInput } from '../../src/input/inputState.js';
 import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
@@ -56,6 +56,11 @@ function pressRoar(id) {
   if (screen.queryByTestId('touch-aspect-roar')) fireEvent.pointerUp(screen.getByTestId('touch-aspects'));
   return raised;
 }
+
+// The App's intervals (the chest proximity poll, among others) keep firing after a test unless it is unmounted, and the
+// one that fires after the file's jsdom is torn down throws "window is not defined". Testing Library unmounts on its own
+// only where vitest's globals are on, which this config leaves off.
+afterEach(() => { cleanup(); });
 
 describe('Show Stats on touch, through the real App', () => {
   it('with the readout on, every action press reaches the game and the roar rises', async () => {

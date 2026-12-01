@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { getInput } from '../../src/input/inputState.js';
 
@@ -38,6 +38,11 @@ function tap(el) {
   el.dispatchEvent(end);
   return start.defaultPrevented || end.defaultPrevented;
 }
+
+// The App's intervals (the chest proximity poll, among others) keep firing after a test unless it is unmounted, and the
+// one that fires after the file's jsdom is torn down throws "window is not defined". Testing Library unmounts on its own
+// only where vitest's globals are on, which this config leaves off.
+afterEach(() => { cleanup(); });
 
 describe('touch on the controls over the live game, through the real App', () => {
   it('the gear, Respawn, Keep exploring and the context-loss panel keep their touches; the world does not', async () => {
