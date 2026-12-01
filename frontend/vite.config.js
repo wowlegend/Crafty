@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -44,6 +45,11 @@ export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLI
     return {
         name: 'crafty:service-worker',
         apply: 'build',
+        // Read from disk rather than imported, so a watch build would not otherwise rebuild when they change.
+        buildStart() {
+            this.addWatchFile(fileURLToPath(workerSource));
+            for (const f of publicFiles) this.addWatchFile(fileURLToPath(inPublic(f)));
+        },
         generateBundle: { order: 'post', handler(_options, bundle) {
             const built = Object.keys(bundle).filter((f) => f.startsWith('assets/')).sort().map((f) => `/${f}`);
             if (built.length === 0) throw new Error('crafty:service-worker: the bundle wrote nothing under assets/');
@@ -51,12 +57,13 @@ export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLI
             const absent = publicFiles.filter((f) => !existsSync(inPublic(f)));
             if (absent.length) throw new Error(`crafty:service-worker: public/ has no ${absent.join(', ')}, so the install would fail`);
             const precache = ['/', ...built, ...publicFiles];
-            const digest = createHash('sha256').update(precache.join('\n'));
+            const meta = { precache };
+            const digest = createHash('sha256').update(JSON.stringify(meta));
             for (const f of ['index.html', ...built.map((u) => u.slice(1))]) digest.update(`\n${f}\n`).update(bundle[f].code ?? bundle[f].source);
             for (const f of publicFiles) digest.update(`\n${f}\n`).update(readFileSync(inPublic(f)));
             const source = readFileSync(workerSource, 'utf8');
             const version = digest.update('\nsw.js\n').update(source).digest('hex').slice(0, 12);
-            this.emitFile({ type: 'asset', fileName: 'sw.js', source: `self.__CRAFTY_SW__ = ${JSON.stringify({ version, precache })};\n${source}` });
+            this.emitFile({ type: 'asset', fileName: 'sw.js', source: `self.__CRAFTY_SW__ = ${JSON.stringify({ version, ...meta })};\n${source}` });
         } },
     };
 }
