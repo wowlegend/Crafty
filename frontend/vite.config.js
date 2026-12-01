@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -26,18 +26,35 @@ function preloadGameIcons() {
 
 // The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is
 // the page, every file the bundle wrote under assets/ (lazy chunks and workers included), and the files of public/ a
-// page shows at once. The music is not precached: an <audio> element streams it in Range requests, which pass through.
-// The version is a digest of that list, so a deploy that changes any file name starts a new precache.
-const PRECACHE_PUBLIC = ['/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
-export function serviceWorker() {
+// page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, and the manifest and
+// icons. The CJK fonts load only once a player picks that language, and the music streams in Range requests that pass
+// through, so neither is precached.
+//
+// The version is a digest of that list and of every byte in it: the page, the icons and the manifest keep their names
+// across deploys, so a digest of names alone would leave a changed page or icon behind an unchanged /sw.js, and the
+// browser would never install the new copy. `enforce: 'post'` runs this after Vite has written index.html into the
+// bundle, so the page's bytes are there to digest.
+const PUBLIC = new URL('./public', import.meta.url);
+const fontsCss = readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const BOOT_FONTS = [...new Set([...fontsCss.matchAll(/url\(\s*['"]?(\/fonts\/[^'")\s]+)/g)].map((m) => m[1]))];
+const PRECACHE_PUBLIC = [...BOOT_FONTS, '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
+export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLIC } = {}) {
+    const inPublic = (f) => new URL(`.${f}`, `${publicDir.href.replace(/\/?$/, '/')}`);
     return {
         name: 'crafty:service-worker',
         apply: 'build',
+        enforce: 'post',
         generateBundle(_options, bundle) {
             const built = Object.keys(bundle).filter((f) => f.startsWith('assets/')).sort().map((f) => `/${f}`);
             if (built.length === 0) throw new Error('crafty:service-worker: the bundle wrote nothing under assets/');
-            const precache = ['/', ...built, ...PRECACHE_PUBLIC];
-            const version = createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 12);
+            if (!bundle['index.html']) throw new Error('crafty:service-worker: the bundle holds no index.html yet, so the page cannot be versioned');
+            const absent = publicFiles.filter((f) => !existsSync(inPublic(f)));
+            if (absent.length) throw new Error(`crafty:service-worker: public/ has no ${absent.join(', ')}, so the install would fail`);
+            const precache = ['/', ...built, ...publicFiles];
+            const digest = createHash('sha256').update(precache.join('\n'));
+            for (const f of ['index.html', ...built.map((u) => u.slice(1))]) digest.update(`\n${f}\n`).update(bundle[f].code ?? bundle[f].source);
+            for (const f of publicFiles) digest.update(`\n${f}\n`).update(readFileSync(inPublic(f)));
+            const version = digest.digest('hex').slice(0, 12);
             const source = readFileSync(new URL('./src/pwa/sw.js', import.meta.url), 'utf8');
             this.emitFile({ type: 'asset', fileName: 'sw.js', source: `self.__CRAFTY_SW__ = ${JSON.stringify({ version, precache })};\n${source}` });
         },

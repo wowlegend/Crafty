@@ -97,7 +97,7 @@ describe('greedy mesher — output pinned to the byte', () => {
       meshes.push(fresh.generateMesh(0, 0, blocks, biomeIds));
     }
     meshes.push(fresh.generateMesh(0, 0, rubbleChunk(41).blocks, undefined));
-    // Meshing the same chunk twice in a row must not leak one call's scratch into the next.
+    // A chunk meshed again after other, larger ones gives its first output: no call's scratch leaks into a later one.
     meshes.push(fresh.generateMesh(2, -2, hillChunk(2).blocks, hillChunk(2).biomeIds));
     expect(digest(meshes)).toBe('db1cc8483738fba8d1fc4cc04150209ff6ae7b3c78848d771888c668d16ea909');
   });
