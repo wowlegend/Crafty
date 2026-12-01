@@ -10,16 +10,16 @@ const ROOT = resolve(__dirname, '../../..');
 const judge = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
 
 describe('node-floor: a Node without import.meta.main stops the gates instead of letting them pass unrun', () => {
-  it('refuses every version below 24.2.0', () => {
-    for (const v of ['24.1.9', '24.0.0', '23.11.0', '22.12.0', 'garbage']) {
+  it('refuses every version below 24.15.0', () => {
+    for (const v of ['24.14.9', '24.11.0', '24.2.0', '24.1.9', '24.0.0', '23.11.0', '22.12.0', 'garbage']) {
       const r = judge('--as', v);
       expect(r.status, `${v} passed the floor`).toBe(1);
-      expect(r.stderr).toMatch(/below 24\.2\.0/);
+      expect(r.stderr).toMatch(/below 24\.15\.0/);
     }
   });
 
-  it('passes 24.2.0 and everything after it, and the Node running this suite', () => {
-    for (const v of ['24.2.0', '24.2.1', '24.13.0', '25.0.0']) expect(judge('--as', v).status, v).toBe(0);
+  it('passes 24.15.0 and everything after it, and the Node running this suite', () => {
+    for (const v of ['24.15.0', '24.15.1', '24.23.0', '25.0.0']) expect(judge('--as', v).status, v).toBe(0);
     expect(judge().status).toBe(0);
   });
 

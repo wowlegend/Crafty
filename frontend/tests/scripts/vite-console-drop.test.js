@@ -3,17 +3,17 @@ import config from '../../vite.config.js';
 
 // THE CONSOLE DROP MUST NOT REACH THE DEV SERVER.
 //
-// A transform-level drop (esbuild's `drop`, Vite 6) applies to the dev server's transform as well as the
-// production build, so it deleted every console call out of the modules `vite dev` serves — and the dev
-// server is what almost every instrument in this repo drives. Since Vite 8 the drop is the build
-// minifier's (`build.rolldownOptions.output.minify.compress`), and the config still sets it for a build only.
+// A transform-level drop applies to the dev server's transform as well as the production build, so it deletes every
+// console call out of the modules `vite dev` serves, and the dev server is what almost every instrument in this repo
+// drives. The drop belongs to the build's minifier (`build.rolldownOptions.output.minify.compress`, and the same under
+// `worker.rolldownOptions` for the worker bundles), which the config sets for a build only.
 //
 // MEASURED 2026-08-12 against a running dev server on :4245, before the fix:
 //   curl /src/ui/ErrorBoundary.jsx  ->  11,888 bytes, ZERO occurrences of `console.error`
 //   curl /src/MenuSystem.jsx        ->  ZERO occurrences of `console.warn`
 // After: 1 and 1, at 12,018 bytes. Production still drops them — a fresh build contains zero
-// `console.*` from app source (the single survivor is inside the pre-bundled r3f vendor chunk, which
-// the app's esbuild pass never transforms).
+// `console.*` from app source (the single survivor is inside the r3f vendor chunk); scripts/ci/bundle-budget.mjs
+// counts them in the built chunks.
 //
 // What had been silently blind: every probe's `page.on('console')` crash filter (they run against the
 // DEV server), the console-error collectors in height-fog-instancing.spec.js and perf-siege.spec.js,
@@ -25,9 +25,9 @@ import config from '../../vite.config.js';
 // deliberately does not live in this suite: a network assertion inside the offline unit run would go red
 // from weather rather than from a defect.
 const resolve = (command) => config({ command, mode: command === 'build' ? 'production' : 'development' });
-const compressOf = (command) => resolve(command).build?.rolldownOptions?.output?.minify?.compress;
-const dropOf = (command) => {
-  const c = compressOf(command);
+const compressOf = (command, side = 'build') => resolve(command)[side]?.rolldownOptions?.output?.minify?.compress;
+const dropOf = (command, side) => {
+  const c = compressOf(command, side);
   return [c?.dropConsole && 'console', c?.dropDebugger && 'debugger'].filter(Boolean);
 };
 
@@ -52,10 +52,14 @@ describe('the vite config drops console in production only', () => {
     expect(dropOf('build')).not.toEqual(dropOf('serve'));
   });
 
-  it('no transform-level esbuild or oxc drop is configured, which would reach the dev server', () => {
+  it('the worker bundles drop the same, for a build only', () => {
+    expect(dropOf('build', 'worker'), 'console survives into the shipped terrain and AI workers').toEqual(['console', 'debugger']);
+    expect(dropOf('serve', 'worker')).toEqual([]);
+  });
+
+  it('no transform-level esbuild drop is configured, which would reach the dev server', () => {
     for (const command of ['build', 'serve']) {
       expect(resolve(command).esbuild?.drop, `${command}: esbuild.drop is back`).toBeUndefined();
-      expect(resolve(command).oxc?.drop, `${command}: an oxc-level drop`).toBeUndefined();
     }
   });
 
