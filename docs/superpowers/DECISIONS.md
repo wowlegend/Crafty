@@ -19,6 +19,14 @@
 
 ---
 
+## 2026-12-01 (dependency refresh, part 4: framer-motion) — [KEVIN] "update all"
+
+557. **framer-motion 12.43 -> 14.14** (with motion-dom 14.14 and motion-utils 14.7, both published before 2026-11-14).
+     The app uses only `m`, `LazyMotion`, `domAnimation`, `AnimatePresence` and `useIsPresent`, unchanged in 14. On the
+     same source the app code at boot is 4.0 KB smaller (662,651 -> 658,584 B, the boot set `bundle-budget.mjs` sums), the full-motion
+     census still finds no drag or projection code in any chunk, and the unit suite passes unchanged (6,375). lucide
+     1.x is not in this unit: an icon set is a look change, so it waits with the engine bump for frames a person views.
+
 ## 2026-12-01 (dependency refresh, the review of part 1) — [LOOP] fixes the fresh review of PR #91 asked for
 
 PR #91 (part 1) merged green; its fresh review (`/code-review xhigh` of the range) finished after, and these land with
