@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import config from '../../vite.config.js';
 
-// `esbuild.drop` MUST NOT REACH THE DEV SERVER.
+// THE CONSOLE DROP MUST NOT REACH THE DEV SERVER.
 //
-// Top-level `esbuild` options in a Vite config apply to the dev server's transform as well as the
-// production build, so `drop: ['console', 'debugger']` was deleting every console call out of the
-// modules `vite dev` serves — and the dev server is what almost every instrument in this repo drives.
+// A transform-level drop (esbuild's `drop`, Vite 6) applies to the dev server's transform as well as the
+// production build, so it deleted every console call out of the modules `vite dev` serves — and the dev
+// server is what almost every instrument in this repo drives. Since Vite 8 the drop is the build
+// minifier's (`build.rolldownOptions.output.minify.compress`), and the config still sets it for a build only.
 //
 // MEASURED 2026-08-12 against a running dev server on :4245, before the fix:
 //   curl /src/ui/ErrorBoundary.jsx  ->  11,888 bytes, ZERO occurrences of `console.error`
@@ -24,6 +25,11 @@ import config from '../../vite.config.js';
 // deliberately does not live in this suite: a network assertion inside the offline unit run would go red
 // from weather rather than from a defect.
 const resolve = (command) => config({ command, mode: command === 'build' ? 'production' : 'development' });
+const compressOf = (command) => resolve(command).build?.rolldownOptions?.output?.minify?.compress;
+const dropOf = (command) => {
+  const c = compressOf(command);
+  return [c?.dropConsole && 'console', c?.dropDebugger && 'debugger'].filter(Boolean);
+};
 
 describe('the vite config drops console in production only', () => {
   it('is a FUNCTION of the command, which is the only way to distinguish the two', () => {
@@ -32,18 +38,25 @@ describe('the vite config drops console in production only', () => {
   });
 
   it('drops console and debugger for a production BUILD', () => {
-    const drop = resolve('build').esbuild?.drop || [];
+    const drop = dropOf('build');
     expect(drop, 'console survives into the shipped bundle').toContain('console');
     expect(drop, 'debugger statements survive into the shipped bundle').toContain('debugger');
   });
 
   it('drops NOTHING when serving, so the harnesses can see the console', () => {
-    const drop = resolve('serve').esbuild?.drop || [];
+    const drop = dropOf('serve');
     expect(drop, 'the dev server is stripping console again — every console-reading probe goes silently blind').toEqual([]);
   });
 
   it('the two branches genuinely differ — otherwise one of the assertions above is decorative', () => {
-    expect(resolve('build').esbuild?.drop).not.toEqual(resolve('serve').esbuild?.drop);
+    expect(dropOf('build')).not.toEqual(dropOf('serve'));
+  });
+
+  it('no transform-level esbuild or oxc drop is configured, which would reach the dev server', () => {
+    for (const command of ['build', 'serve']) {
+      expect(resolve(command).esbuild?.drop, `${command}: esbuild.drop is back`).toBeUndefined();
+      expect(resolve(command).oxc?.drop, `${command}: an oxc-level drop`).toBeUndefined();
+    }
   });
 
   it('the rest of the config survives being a function (build output is still configured)', () => {
@@ -51,7 +64,7 @@ describe('the vite config drops console in production only', () => {
     const built = resolve('build');
     expect(built.build?.outDir, 'the build output directory went missing in the conversion').toBe('build');
     expect(built.plugins?.length, 'the react plugin went missing in the conversion').toBeGreaterThan(0);
-    expect(typeof built.build?.rollupOptions?.output?.manualChunks,
-      'the manualChunks splitter went missing — the vendor chunks would collapse into the app entry').toBe('function');
+    expect(built.build?.rolldownOptions?.output?.codeSplitting?.groups?.map((g) => g.name),
+      'the vendor split went missing — the vendor chunks would collapse into the app entry').toEqual(['rapier', 'three', 'r3f']);
   });
 });

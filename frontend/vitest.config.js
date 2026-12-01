@@ -2,9 +2,10 @@ import { defineConfig, configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  // plugin-react supplies the automatic JSX runtime under test (mirrors vite.config.js);
-  // without it, esbuild's classic transform throws "React is not defined" in .jsx tests.
-  plugins: [react({ include: '**/*.{js,jsx}' })],
+  // plugin-react supplies the automatic JSX runtime under test (mirrors vite.config.js); without it the
+  // transform throws "React is not defined" in .jsx tests. No `include`: plugin-react 6 turns it into Oxc's
+  // refresh filter, and the glob form sent .json imports through the JS parser (a PARSE_ERROR on every fixture).
+  plugins: [react()],
   test: {
     environment: 'node',
     include: ['tests/**/*.test.{js,jsx}', 'src/**/*.test.{js,jsx}'],
