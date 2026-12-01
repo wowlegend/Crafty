@@ -65,6 +65,9 @@ describe('touch on the controls over the live game, through the real App', () =>
     const gear = await screen.findByTestId('hud-settings');
     cancelled.gear = tap(gear.querySelector('svg') || gear);
 
+    // Victory and the lost context are covering surfaces (ui/panelState.js coveringSurfaceUp), so the router stands down
+    // for them before it asks touchOwnership's selector: these two cases stay green with the selector's `[aria-modal]`
+    // gone, and go red only when the covering-surface gate lets the touch through as well.
     await act(async () => { useGameStore.setState({ victoryPending: true }); });
     const keep = await screen.findByRole('button', { name: /keep exploring/i });
     cancelled.keepExploring = tap(keep);
