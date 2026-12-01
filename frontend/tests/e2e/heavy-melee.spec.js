@@ -123,7 +123,7 @@ test.describe('heavy melee', () => {
       await page.waitForTimeout(120);
       const after = await read();
       const [down, up] = await page.evaluate(() => window.__heavyLog.splice(0));
-      return { press: down.hp - up.hp, release: up.hp - after.hp, heldMs: Math.round(up.t - down.t), after, form: [down.form, up.form] };
+      return { press: down.hp - up.hp, release: up.hp - after.hp, heldMs: Math.round(up.t - down.t), downAt: Math.round(down.t), after, form: [down.form, up.form] };
     };
 
     await page.mouse.move(640, 360);
@@ -179,7 +179,52 @@ test.describe('heavy melee', () => {
     await page.waitForTimeout(400); // past the light swing's 300 ms cooldown
     // The FULL hold: past the hold threshold and the whole charge.
     await aim();
+    // What every frame of the full hold could drop the charge on (Components: lost input, a covering surface, a form, a
+    // dodge, a hit taken, death), recorded as it changes, with the longest frame gap: a release that throws nothing
+    // names its cause in the failure instead of leaving it to be guessed.
+    await page.evaluate(() => {
+      const trace = { changes: [], maxGapMs: 0, frames: 0 };
+      window.__fullTrace = trace;
+      let last = performance.now(), prev = '';
+      const tick = () => {
+        if (window.__fullTrace !== trace) return;
+        const now = performance.now();
+        trace.maxGapMs = Math.max(trace.maxGapMs, Math.round(now - last));
+        trace.frames += 1;
+        last = now;
+        const st = window.useGameStore.getState();
+        const input = window.__craftyTest.call('readIntents');
+        const sig = JSON.stringify({ active: !!input.active, dodge: !!input.dodge, alive: st.isAlive, form: !!st.beastFormActive,
+          hit: st.lastHitDir?.t ?? null, lock: !!document.pointerLockElement, lost: !!st.isWebGLContextLost,
+          victory: !!st.victoryPending, conflict: !!st.slotConflict,
+          open: Object.keys(st).filter((k) => /Open$/.test(k) && st[k] === true) });
+        if (sig !== prev) trace.changes.push({ at: Math.round(now), ...JSON.parse(sig) });
+        prev = sig;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    // And where the hold's main-thread time went: the functions with the most self time under a CPU profile, so a
+    // stall inside the hold is named, not inferred from a hold that read seconds long.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Profiler.enable');
+    await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
+    await cdp.send('Profiler.start');
     r.full = await hold(HEAVY_HOLD_MS + HEAVY_CHARGE_MS + 200);
+    const { profile } = await cdp.send('Profiler.stop');
+    await cdp.detach();
+    r.full.trace = await page.evaluate(() => { const t = window.__fullTrace; window.__fullTrace = null; return t; });
+    {
+      const self = new Map();
+      const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+      const at = (i) => profile.timeDeltas[i] / 1000;
+      profile.samples.forEach((id, i) => {
+        const f = byId.get(id).callFrame;
+        const name = `${f.functionName || '(anon)'} ${f.url.split('/').pop().split('?')[0]}:${f.lineNumber + 1}`;
+        self.set(name, (self.get(name) || 0) + at(i));
+      });
+      r.full.hot = [...self].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([n, ms]) => `${Math.round(ms)}ms ${n}`);
+    }
     // R9.3 (review #8): T tapped DURING a mouse hold. Its keyup used to release the charge the MOUSE held (early: the
     // mouse's own release then threw nothing). And a T tapped LATE in the hold — as a real key lands under load —
     // swung its own light tap, whose 300 ms cooldown then silently ate the charged release (found by this case going
