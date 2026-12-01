@@ -34,21 +34,23 @@ function preloadGameIcons() {
 // The version is a digest of that list, of every byte in it and of the worker itself: the page, the icons and the
 // manifest keep their names across deploys, so a digest of names alone would leave a changed page or icon behind an
 // unchanged /sw.js, and the browser would never install the new copy; and a new worker must not write into the cache
-// the old one is still serving. The hook runs last (`order: 'post'`), after Vite has written index.html and rewritten
-// each chunk's preload list, so the bytes digested are the bytes shipped.
+// the old one is still serving. The hook runs last (`order: 'post'`): in Vite 8.4 / Rolldown, vite:build-html writes
+// index.html and vite:build-import-analysis rewrites each chunk's preload list in plain generateBundle hooks, so only an
+// ordered hook digests the bytes shipped.
 const PUBLIC = new URL('./public', import.meta.url);
 const fontsCss = readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const BOOT_FONTS = [...new Set([...fontsCss.matchAll(/url\(\s*(?:'(\/fonts\/[^']+)'|"(\/fonts\/[^"]+)"|(\/fonts\/[^)\s]+))\s*\)/g)].map((m) => m[1] ?? m[2] ?? m[3]))];
 const PRECACHE_PUBLIC = [...BOOT_FONTS, '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
 export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLIC, workerSource = new URL('./src/pwa/sw.js', import.meta.url) } = {}) {
     const inPublic = (f) => new URL(`.${f}`, `${publicDir.href.replace(/\/?$/, '/')}`);
+    const onDisk = (p) => (p instanceof URL ? fileURLToPath(p) : p);
     return {
         name: 'crafty:service-worker',
         apply: 'build',
         // Read from disk rather than imported, so a watch build would not otherwise rebuild when they change.
         buildStart() {
-            this.addWatchFile(fileURLToPath(workerSource));
-            for (const f of publicFiles) this.addWatchFile(fileURLToPath(inPublic(f)));
+            this.addWatchFile(onDisk(workerSource));
+            for (const f of publicFiles) this.addWatchFile(onDisk(inPublic(f)));
         },
         generateBundle: { order: 'post', handler(_options, bundle) {
             const built = Object.keys(bundle).filter((f) => f.startsWith('assets/')).sort().map((f) => `/${f}`);
@@ -57,13 +59,16 @@ export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLI
             const absent = publicFiles.filter((f) => !existsSync(inPublic(f)));
             if (absent.length) throw new Error(`crafty:service-worker: public/ has no ${absent.join(', ')}, so the install would fail`);
             const precache = ['/', ...built, ...publicFiles];
-            const meta = { precache };
-            const digest = createHash('sha256').update(JSON.stringify(meta));
-            for (const f of ['index.html', ...built.map((u) => u.slice(1))]) digest.update(`\n${f}\n`).update(bundle[f].code ?? bundle[f].source);
-            for (const f of publicFiles) digest.update(`\n${f}\n`).update(readFileSync(inPublic(f)));
             const source = readFileSync(workerSource, 'utf8');
-            const version = digest.update('\nsw.js\n').update(source).digest('hex').slice(0, 12);
-            this.emitFile({ type: 'asset', fileName: 'sw.js', source: `self.__CRAFTY_SW__ = ${JSON.stringify({ version, ...meta })};\n${source}` });
+            const emitted = (version) => `self.__CRAFTY_SW__ = ${JSON.stringify({ version, precache })};\n${source}`;
+            // Each part goes in with its name and length, so no bytes can move from one file into the next unseen; the
+            // emitted text goes in with the version left blank, so nothing in /sw.js changes without the version.
+            const digest = createHash('sha256');
+            const part = (name, bytes) => digest.update(`${name}\n${Buffer.byteLength(bytes)}\n`).update(bytes);
+            for (const f of ['index.html', ...built.map((u) => u.slice(1))]) part(f, bundle[f].code ?? bundle[f].source);
+            for (const f of publicFiles) part(f, readFileSync(inPublic(f)));
+            part('sw.js', emitted(''));
+            this.emitFile({ type: 'asset', fileName: 'sw.js', source: emitted(digest.digest('hex').slice(0, 12)) });
         } },
     };
 }
