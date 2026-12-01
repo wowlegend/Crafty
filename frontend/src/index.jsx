@@ -63,6 +63,7 @@ import { handNodeCount } from './render/viewmodel.js';
 import { worldNow } from './game/worldClock.js';
 import { _roots, addEffect } from '@react-three/fiber';
 import { loadNightWhenBuilt } from './night/nightLoader.js';
+import { registerServiceWorker } from './pwa/registerServiceWorker.js';
 
 applyThemeVars(); // write --ui-* onto :root before first paint
 
@@ -113,9 +114,11 @@ async function bootLookbookPage() {
   boot(installLookbookSeam);
 }
 
-// A player's page boots in this same run.
+// A player's page boots in this same run, and only a player's page keeps an offline copy: the lookbook probe measures
+// frames, and a service worker's downloads in the background would be one more thing running beside them.
 if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)) {
   bootLookbookPage();
 } else {
   boot(null);
+  registerServiceWorker();
 }

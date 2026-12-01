@@ -19,6 +19,26 @@
 
 ---
 
+## 2026-12-01 (dependency refresh, part 3: the offline copy) — [KEVIN] "update all" asked for an offline service worker
+
+Part of the same request ("an offline service worker" was one of the upgrades the review offered and Kevin took). One PR.
+
+555. **A returning player can start the game offline: a hand-written service worker, emitted by the build.**
+     `src/pwa/sw.js` is the worker; the `crafty:service-worker` plugin in `vite.config.js` emits it as `/sw.js` behind
+     one line naming this build's version (a digest of the file list) and its precache: the page, every file the bundle
+     wrote under `assets/` (lazy chunks and workers too) and the manifest and icons. The page is network-first, so a
+     deploy reaches an online player on their next load; built chunks are cache-first (their names carry their hash);
+     other files of the site are served from a runtime cache and refreshed behind; Range requests (the music) and other
+     sites pass through. A new version waits until no page of the old one is open (no skipWaiting), so a running game
+     never loses the chunks it still lazy-loads, and copies from the old precache what it already holds. It registers
+     after the load event, in production builds only, and not on a `?lookbook=1` page, whose frames are measured.
+     No Workbox or vite-plugin-pwa: about 90 lines do what this game needs, with no new dependency to keep current.
+     Gates: `tests/scripts/service-worker.test.js` runs the worker's own source over a Cache API of maps (install,
+     the copy from an older version, a missing file failing the install, activate's pruning, each fetch route) and the
+     plugin over a bundle of names; seven mutations, each red. `prod-smoke.mjs` now proves it in the production build
+     on CI: once the other checks are done it confirms the precache holds every listed file, stops the server, opens the
+     page again and requires it to come from the worker and boot (`offlineVerdict`, two mutations red).
+
 ## 2026-12-01 (dependency refresh, part 2: the mesher) — [KEVIN] "update all" asked for a faster mesher
 
 Part of the same request ("a faster mesher" was one of the upgrades the review offered and Kevin took). One PR.

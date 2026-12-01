@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -22,6 +24,26 @@ function preloadGameIcons() {
     };
 }
 
+// The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is
+// the page, every file the bundle wrote under assets/ (lazy chunks and workers included), and the files of public/ a
+// page shows at once. The music is not precached: an <audio> element streams it in Range requests, which pass through.
+// The version is a digest of that list, so a deploy that changes any file name starts a new precache.
+const PRECACHE_PUBLIC = ['/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
+export function serviceWorker() {
+    return {
+        name: 'crafty:service-worker',
+        apply: 'build',
+        generateBundle(_options, bundle) {
+            const built = Object.keys(bundle).filter((f) => f.startsWith('assets/')).sort().map((f) => `/${f}`);
+            if (built.length === 0) throw new Error('crafty:service-worker: the bundle wrote nothing under assets/');
+            const precache = ['/', ...built, ...PRECACHE_PUBLIC];
+            const version = createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 12);
+            const source = readFileSync(new URL('./src/pwa/sw.js', import.meta.url), 'utf8');
+            this.emitFile({ type: 'asset', fileName: 'sw.js', source: `self.__CRAFTY_SW__ = ${JSON.stringify({ version, precache })};\n${source}` });
+        },
+    };
+}
+
 // Console and debugger calls are dropped by the BUILD's minifier only. A transform-level drop would also reach the dev
 // server, which almost every instrument in this repo drives, and every probe that reads the console would report clean
 // over a stream emptied at transform time (tests/scripts/vite-console-drop.test.js). Vite bundles web workers in a pass
@@ -34,6 +56,7 @@ export default defineConfig(({ command }) => ({
     plugins: [
         react(),
         preloadGameIcons(),
+        serviceWorker(),
     ],
     server: {
         port: 3000,
