@@ -687,6 +687,9 @@ if (import.meta.main) {
       const keys = name ? await (await caches.open(name)).keys() : [];
       return { active: true, precached: keys.map((r) => new URL(r.url).pathname + new URL(r.url).search) };
     });
+    // Leave the page first: a request the server is still answering when it stops (the music streams in parts) fails
+    // mid-transfer and reports a console error that says nothing about the offline copy.
+    await page.goto('about:blank');
     await shutdown();
     const down = await fetch(url).then(() => false, () => true);
     if (!down) errors.push('offline: COULD NOT CHECK — the server still answered after it was stopped');
