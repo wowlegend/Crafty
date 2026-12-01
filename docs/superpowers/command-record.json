@@ -4,8 +4,8 @@
     "stands": {
       "live": "Live",
       "green": "All green",
-      "alt": "The game's world is live for players, and every check is green. Work is pausing, as you asked, once our review tool's two runs on chunks 5 and 6 are done.",
-      "caption": "Live for everyone, every check green, and pausing as you asked: 1 November 2026."
+      "alt": "The game is live for players, and every check is green. On 1 December the build tools, the mesher, an offline copy and framer-motion were brought to current and merged; the engine bump waits for your eye on frames.",
+      "caption": "Live for everyone, every check green, tools brought to current: 1 December 2026."
     },
     "better": {
       "sub": "Since you handed over on 27 October.",
@@ -58,6 +58,13 @@
       "title": "What landed",
       "sub": "Every merged change since 27 October, plus a few direct ones. Days are UTC.",
       "rows": [
+        { "day": "2026-12-01", "rows": [
+          { "pr": 95, "text": "Engine bump (three 0.187, R3F 9.8, React 19.3) is open, waiting for you to look at frames.", "src": "gh pr view 95 (open, head claude/project-thread-nz9jmr); DECISIONS 2026-12-01 part 5 items 558-560 (on PR #95); registry TRIAGE:engine-bump-frames (LANE:kevin)" },
+          { "pr": 94, "text": "The offline copy's version covers every byte it ships.", "src": "gh pr view 94: merged 22:10:24Z (main b6f49ceb); ci ok success on b6f49ceb; Production deploy success (gh api deployments)" },
+          { "pr": 93, "text": "framer-motion 14: the menus' motion library is current, and boot is 4 KB smaller.", "src": "gh pr view 93: merged 21:15:57Z (main 3163319a); DECISIONS 2026-12-01 item 557; ci ok success on 3163319a; Production deploy success" },
+          { "pr": 92, "text": "The game starts offline once you have played it, and the world mesher runs 3.5 times faster.", "src": "gh pr view 92: merged 20:48:25Z (main 96d5437a); DECISIONS 2026-12-01 items 553 (mesher, output pinned to the byte) and 555 (service worker); ci ok success on 96d5437a; Production deploy 8208169517 success 20:48:45Z" },
+          { "pr": 91, "text": "The build tools are current: Vite 8, Vitest 5 and the rest.", "src": "gh pr view 91: merged 19:35:48Z (main e592d9a0); DECISIONS 2026-12-01 part 1" }
+        ] },
         { "day": "2026-11-01", "rows": [
           { "pr": 83, "text": "First Night groundwork: its own download, lights and siege rules; nothing to play yet.", "src": "gh pr view 83: merged 21:36:23Z (main 39786876, the merge of main e0dd84d4 into the lane), title 'the First Night, phase 2a: room in index, the store, bus and night-chunk seams, the lights and the siege director, pure (W3-A PR C)'; DECISIONS (W3-A PR C) items 495-499, 520 and 526-535 (U1 the store, bus and night chunk; L1 the lights, pure; N4 the siege director, pure, read by nothing in the game until N5); CI 41352873725 and CodeQL 41352873507 success on 39786876; Production deploy 7479471625 success 21:36:49Z (gh api deployments)" },
           { "pr": 83, "text": "Sieges will come from land: both bearings are picked together, never the sea beside land.", "src": "DECISIONS (W3-A PR C) items 529 and 530 (the bearings judged as a set: the 180/225/270 land arc read 162 of 500 nights from the sea before, 0 after; a bearing with no land is a widened sector, flagged, only when no land pair exists); open for N5: a flagged sector that finds no land, and a widened sector beside the land wave (the W3-A task script's N5 block)" },
@@ -253,8 +260,9 @@
     },
     "next": {
       "title": "In flight and next",
-      "sub": "Crafty is pausing, as you asked: only the review tool's work still runs. When work resumes, the First Night leads.",
+      "sub": "Your 1 December ask, to bring every dependency to current, is merged except the engine bump, which waits on frames. When work resumes, the First Night leads.",
       "rows": [
+        { "lane": "Deps", "text": "Engine bump open for your look at frames; WebGPU is a plan to follow it.", "state": "queued", "src": "gh pr view 95 (open); docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md (on PR #95); registry TRIAGE:engine-bump-frames, TRIAGE:webgpu-renderer" },
         { "lane": "W3-A", "text": "Next: the First Night's siege, waves that march on your Hearth.", "state": "paused", "src": "Kevin 2026-11-01 ~16:55Z, session-truth st-ff875c79c259: 'land all and wrap up the currently ongoing crafty works. then Crafty works to take a natural pause'; memory/ACTIVE_PLAN.md 'Paused' block: PR C stopped after phase 2a (PR #83, main 39786876); next units N5, then N6a, V2, U3, B1, R1 and J1; N5 carries beat (b)'s wave-identity fix and two sector notes (docs/superpowers/plans/2026-11-01-w3a-first-night-tasks.md, 'Owed with N5'); registry LANE:W3-A (open, HIGH)" },
         { "lane": "L13", "text": "Rock and load fixes landed; one check on two wait times is left.", "state": "queued", "src": "gh pr view 82 (merged 19:34:17Z); DECISIONS (lane L13 part 2) item 513: 13 of the lane's 14 rows closed; registry REVIEW:l4:gate-reach-round1 (MED, open, LANE:L13-stuck-in-solid-remainder): a spawn wait of 3.3 s and a resume hold of 6.5 s still pass every spec; round 3's two new findings are backlog rows REVIEW:l13:stuck-rescue-reads-unstreamed-chunk and REVIEW:l13:near-search-form-through-shared-edge (LOW)" },
         { "lane": "Review", "text": "Our own deep review tool, built your way, is being checked before it runs.", "state": "in flight", "src": "session-truth st-6cf50e67db4a (21:50Z: sovereign review v1 round 3, Workflow wf_44276777-0d8, fixes its round-2 static review, then a static and dynamic re-review) and memory project_sovereign_review.md (Kevin chose option 2: ship v1 on the evidence now and tune it in real runs; no cloud credits; xhigh effort by default); an AB lane lands it, so its files are not in this repo" },
