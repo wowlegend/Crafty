@@ -4,7 +4,7 @@ import {
   isFatalMessage, seamVerdict, LOOKBOOK_SEAM_METHODS,
   installArrayTextureRecorder, readBlockTextureArray, mipVerdict,
   WATCHED_PROGRAMS, OCEAN_STAGE, installProgramRecorder, readProgramLinks, programVerdict,
-  chainVerdict, CHAIN_PRESENT, CHAIN_ABSENT,
+  chainVerdict, CHAIN_PRESENT, CHAIN_ABSENT, offlineVerdict,
 } from '../../scripts/ci/prod-smoke.mjs';
 import { installLookbookSeam, _resetLookbookForTest } from '../../src/render/lookbookSeam.js';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
@@ -598,5 +598,24 @@ describe('prod-smoke: the post chain the production build renders', () => {
     }
     expect(chainVerdict(back, HIGH)).toMatchObject({ ok: false, control: false });
     expect(chainVerdict({ contexts: [ctx([2549, 1647], KEPT)] }, HIGH).line).toMatch(/at tier high/);
+  });
+});
+
+describe('prod-smoke: the game boots offline from the service worker', () => {
+  const expected = ['/', '/assets/index-a.js', '/assets/three-b.js'];
+  const good = { active: true, precached: [...expected, '/assets/old.js'], expected, booted: true, fromWorker: true };
+
+  it('passes a full precache and a page that booted from the worker with the server gone', () => {
+    expect(offlineVerdict(good)).toMatchObject({ ok: true });
+  });
+  it('fails each way the offline copy can be missing', () => {
+    expect(offlineVerdict({ ...good, active: false }).line).toMatch(/no service worker became active/);
+    expect(offlineVerdict({ ...good, precached: ['/'] }).line).toMatch(/lacks 2 of 3 files \(\/assets\/index-a\.js, \/assets\/three-b\.js\)/);
+    expect(offlineVerdict({ ...good, fromWorker: false }).line).toMatch(/did not come from the service worker/);
+    expect(offlineVerdict({ ...good, booted: false }).line).toMatch(/did not boot/);
+    for (const k of ['active', 'fromWorker', 'booted']) expect(offlineVerdict({ ...good, [k]: false }).ok).toBe(false);
+  });
+  it('cannot pass on an empty list', () => {
+    expect(offlineVerdict({ ...good, expected: [] })).toMatchObject({ ok: false, control: true });
   });
 });

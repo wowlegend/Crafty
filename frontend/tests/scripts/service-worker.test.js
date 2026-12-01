@@ -1,0 +1,189 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { serviceWorker } from '../../vite.config.js';
+
+// The offline copy: src/pwa/sw.js run as the browser runs it (one global scope, its own event listeners), over a Cache
+// API that keeps real Response objects in maps, and a network that answers from a table or is down. The build half
+// runs the plugin's own generateBundle over a bundle of file names.
+
+const ORIGIN = 'https://crafty.test';
+const SOURCE = readFileSync(new URL('../../src/pwa/sw.js', import.meta.url), 'utf8');
+const abs = (u) => new URL(typeof u === 'string' ? u : u.url, ORIGIN).href;
+
+function cacheStorage() {
+  const stores = new Map();
+  const open = async (name) => {
+    if (!stores.has(name)) {
+      const m = new Map();
+      stores.set(name, {
+        entries: m,
+        match: async (req) => m.get(abs(req))?.clone(),
+        put: async (req, res) => { m.set(abs(req), res); },
+      });
+    }
+    return stores.get(name);
+  };
+  return {
+    stores,
+    open,
+    keys: async () => [...stores.keys()],
+    delete: async (name) => stores.delete(name),
+    match: async (req) => {
+      for (const s of stores.values()) { const hit = await s.match(req); if (hit) return hit; }
+      return undefined;
+    },
+  };
+}
+
+// A worker with the given precache list, and a network that serves `files` (path -> body) while `online.up` is true.
+function worker({ version = 'v2', precache = ['/'], files = {}, caches = cacheStorage() } = {}) {
+  const listeners = {};
+  const online = { up: true, fetched: [] };
+  const fetch = async (req) => {
+    const path = new URL(abs(req)).pathname;
+    online.fetched.push(path);
+    if (!online.up) throw new TypeError('Failed to fetch');
+    return path in files ? new Response(files[path], { status: 200 }) : new Response('missing', { status: 404 });
+  };
+  const self = {
+    __CRAFTY_SW__: { version, precache },
+    location: { origin: ORIGIN },
+    addEventListener: (type, fn) => { listeners[type] = fn; },
+  };
+  runInNewContext(SOURCE, { self, caches, fetch, URL, Response, Error, TypeError, Promise });
+  const lifecycle = async (type) => {
+    let done;
+    listeners[type]({ waitUntil: (p) => { done = p; } });
+    await done;
+  };
+  const request = async (path, { mode = 'cors', method = 'GET', headers = {} } = {}) => {
+    let responded = null;
+    const later = [];
+    listeners.fetch({
+      request: { url: abs(path), method, mode, headers: new Headers(headers) },
+      respondWith: (p) => { responded = p; },
+      waitUntil: (p) => { later.push(p); },
+    });
+    if (!responded) return null;
+    const res = await responded;
+    await Promise.all(later);
+    return res;
+  };
+  return { caches, online, lifecycle, request };
+}
+
+const text = async (res) => (res ? res.text() : null);
+
+describe('service worker — install and activate', () => {
+  const precache = ['/', '/assets/index-a.js', '/assets/three-b.js', '/icon-192.png'];
+  const files = { '/': 'page', '/assets/index-a.js': 'app', '/assets/three-b.js': 'three', '/icon-192.png': 'icon' };
+
+  it('precaches every listed file', async () => {
+    const w = worker({ precache, files });
+    await w.lifecycle('install');
+    const held = w.caches.stores.get('crafty-precache-v2').entries;
+    expect([...held.keys()].map((u) => new URL(u).pathname).sort()).toEqual([...precache].sort());
+  });
+
+  it('copies a file an older version already holds, and fetches the page fresh', async () => {
+    const caches = cacheStorage();
+    const old = await caches.open('crafty-precache-v1');
+    await old.put('/assets/three-b.js', new Response('three'));
+    await old.put('/', new Response('old page'));
+    const w = worker({ precache, files, caches });
+    await w.lifecycle('install');
+    expect(w.online.fetched.sort()).toEqual(['/', '/assets/index-a.js', '/icon-192.png']);
+    expect(await text(await w.caches.stores.get('crafty-precache-v2').match('/'))).toBe('page');
+  });
+
+  it('fails the install when a listed file is missing, so no half precache is used', async () => {
+    const w = worker({ precache: [...precache, '/assets/gone.js'], files });
+    await expect(w.lifecycle('install')).rejects.toThrow(/gone\.js: 404/);
+  });
+
+  it("activating drops older versions' precaches and keeps the runtime cache", async () => {
+    const caches = cacheStorage();
+    await caches.open('crafty-precache-v1');
+    await caches.open('crafty-runtime');
+    const w = worker({ precache, files, caches });
+    await w.lifecycle('install');
+    await w.lifecycle('activate');
+    expect([...caches.stores.keys()].sort()).toEqual(['crafty-precache-v2', 'crafty-runtime']);
+  });
+});
+
+describe('service worker — serving', () => {
+  const precache = ['/', '/assets/index-a.js'];
+  const files = { '/': 'page v2', '/assets/index-a.js': 'app', '/fonts/latin.woff2': 'font', '/music/day.mp3': 'mp3' };
+  const installed = async (opts = {}) => { const w = worker({ precache, files, ...opts }); await w.lifecycle('install'); w.online.fetched = []; return w; };
+
+  it('the page comes from the network while online, and that copy is kept', async () => {
+    const w = await installed();
+    files['/'] = 'page v3';
+    try {
+      expect(await text(await w.request('/', { mode: 'navigate' }))).toBe('page v3');
+      w.online.up = false;
+      expect(await text(await w.request('/', { mode: 'navigate' }))).toBe('page v3');
+    } finally { files['/'] = 'page v2'; }
+  });
+
+  it('offline, any page of the site opens the kept page', async () => {
+    const w = await installed();
+    w.online.up = false;
+    expect(await text(await w.request('/?lang=zh', { mode: 'navigate' }))).toBe('page v2');
+  });
+
+  it('a built chunk comes from the cache without touching the network', async () => {
+    const w = await installed();
+    expect(await text(await w.request('/assets/index-a.js'))).toBe('app');
+    expect(w.online.fetched).toEqual([]);
+  });
+
+  it('another file of the site is kept on first use and served offline after', async () => {
+    const w = await installed();
+    expect(await text(await w.request('/fonts/latin.woff2'))).toBe('font');
+    w.online.up = false;
+    expect(await text(await w.request('/fonts/latin.woff2'))).toBe('font');
+  });
+
+  it('range requests, other sites, other methods and the worker itself pass straight through', async () => {
+    const w = await installed();
+    expect(await w.request('/music/day.mp3', { headers: { range: 'bytes=0-' } })).toBeNull();
+    expect(await w.request('https://elsewhere.test/x.js')).toBeNull();
+    expect(await w.request('/api', { method: 'POST' })).toBeNull();
+    expect(await w.request('/sw.js')).toBeNull();
+    expect(await w.request('/assets/index-a.js'), 'control: a chunk is answered').not.toBeNull();
+  });
+});
+
+describe('service worker — what a build precaches', () => {
+  const emit = (fileNames) => {
+    const emitted = [];
+    const bundle = Object.fromEntries(fileNames.map((f) => [f, { fileName: f }]));
+    serviceWorker().generateBundle.call({ emitFile: (f) => emitted.push(f) }, {}, bundle);
+    const [file] = emitted;
+    const header = file.source.slice(0, file.source.indexOf('\n'));
+    return { file, ...JSON.parse(header.replace('self.__CRAFTY_SW__ = ', '').replace(/;$/, '')) };
+  };
+  const BUILT = ['index.html', 'assets/index-a.js', 'assets/three-b.js', 'assets/BossEntity-c.js', 'assets/terrain.worker-d.js', 'assets/index-e.css'];
+
+  it('emits /sw.js listing the page, every file under assets/ and the icons, ahead of the worker source', () => {
+    const { file, precache } = emit(BUILT);
+    expect(file.fileName).toBe('sw.js');
+    expect(file.source.endsWith(SOURCE)).toBe(true);
+    expect(precache[0]).toBe('/');
+    for (const f of BUILT.filter((n) => n.startsWith('assets/'))) expect(precache).toContain(`/${f}`);
+    expect(precache).toContain('/manifest.webmanifest');
+    expect(precache).not.toContain('/index.html');
+  });
+
+  it('a renamed file gives a new version, and the same files the same one', () => {
+    expect(emit(BUILT).version).toBe(emit([...BUILT].reverse()).version);
+    expect(emit(BUILT.map((f) => f.replace('index-a', 'index-z'))).version).not.toBe(emit(BUILT).version);
+  });
+
+  it('refuses a bundle with nothing under assets/', () => {
+    expect(() => emit(['index.html'])).toThrow(/nothing under assets/);
+  });
+});

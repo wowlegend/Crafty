@@ -433,6 +433,23 @@ export function chainVerdict(report, { present = CHAIN_PRESENT, absent = CHAIN_A
   return { ok: true, line: `post chain at tier high: [${labels.join(', ')}]${absent.length ? `; none of ${absent.join(', ')}` : ''}` };
 }
 
+/**
+ * THE OFFLINE COPY — the last check, because it stops the server. The player's page registered /sw.js
+ * (src/pwa/registerServiceWorker.js) at its load; by now its install has precached the list the build wrote into
+ * build/sw.js. The server is killed, the page is opened again, and it must boot through the worker with no server
+ * there at all. PURE: the verdict on that reading.
+ */
+export function offlineVerdict({ active, precached, expected, booted, fromWorker }) {
+  const fail = (why, control = false) => ({ ok: false, control, line: `offline: ${why}` });
+  if (!Array.isArray(expected) || expected.length === 0) return fail('COULD NOT CHECK — build/sw.js lists nothing to precache', true);
+  if (!active) return fail('no service worker became active on the player page');
+  const missing = expected.filter((u) => !(precached || []).includes(u));
+  if (missing.length) return fail(`the precache lacks ${missing.length} of ${expected.length} files (${missing.slice(0, 3).join(', ')})`);
+  if (!fromWorker) return fail('with the server stopped, the page did not come from the service worker');
+  if (!booted) return fail('with the server stopped, the page came from the service worker but the game did not boot');
+  return { ok: true, line: `offline: all ${expected.length} precached files held, and the page booted from the worker with the server stopped` };
+}
+
 /** PURE: is this console/page message worth failing over? */
 export function isFatalMessage(text) {
   if (!text) return false;
@@ -658,6 +675,26 @@ if (import.meta.main) {
     const cv = chainVerdict(chainRead.report, { tier: chainRead.tier });
     console.log(`prod-smoke: ${cv.line}`);
     if (!cv.ok) errors.push(cv.control ? `${cv.line} (world built: ${worldBuilt}; ${staged})` : cv.line);
+
+    // THE OFFLINE COPY — see offlineVerdict. The server is stopped here, so this stays last.
+    const header = readFileSync(resolve(dist, 'sw.js'), 'utf8').split('\n')[0];
+    const expected = JSON.parse(header.replace(/^self\.__CRAFTY_SW__ = /, '').replace(/;$/, '')).precache;
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    const held = await page.evaluate(async () => {
+      const ready = await Promise.race([navigator.serviceWorker?.ready, new Promise((r) => setTimeout(() => r(null), 60000))]);
+      if (!ready?.active) return { active: false, precached: [] };
+      const name = (await caches.keys()).find((n) => n.startsWith('crafty-precache-'));
+      const keys = name ? await (await caches.open(name)).keys() : [];
+      return { active: true, precached: keys.map((r) => new URL(r.url).pathname + new URL(r.url).search) };
+    });
+    await shutdown();
+    const down = await fetch(url).then(() => false, () => true);
+    if (!down) errors.push('offline: COULD NOT CHECK — the server still answered after it was stopped');
+    const again = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => null);
+    const booted = await page.waitForSelector('canvas, [data-testid="title-diorama"]', { state: 'attached', timeout: 45000 }).then(() => true, () => false);
+    const ov = offlineVerdict({ ...held, expected, booted, fromWorker: again?.fromServiceWorker() === true });
+    console.log(`prod-smoke: ${ov.line}`);
+    if (!ov.ok) errors.push(ov.line);
   } catch (e) {
     errors.push(`threw: ${e && e.message ? e.message : e}`);
   } finally {

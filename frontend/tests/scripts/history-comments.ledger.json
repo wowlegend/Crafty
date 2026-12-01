@@ -68,7 +68,6 @@
     "src/world/bossSystem.js": 3,
     "src/world/farField.js": 2,
     "src/world/heightAt.js": 1,
-    "src/world/mesher.js": 2,
     "src/world/mobFloorProbe.js": 1,
     "src/world/proceduralTextures.js": 1,
     "src/world/shrineShape.js": 1,

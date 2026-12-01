@@ -32,6 +32,7 @@ Lane task tables live in their PRs and plans. T6 and T22 (done), and T11 and T14
 |---|---|---|
 | T7 | iPad: WebKit probe of the PROD build, frames opened | lookbook iPad frames DONE (`docs/superpowers/masterpiece-2026-10/evidence`); `ipad-probe.mjs` itself still unrun (registry `ACTIVE_PLAN:T7`, backlog) |
 | T23 | Deep audit follow-through: the critic's leads (healer, skeleton arrows, camera in rock) and the corners no hunter read | open, paused: the twelve fix lanes landed; what is left is the rows naming lane `ACTIVE_PLAN:T23` |
+| T24 | The dependency refresh Kevin asked for on 2026-12-01 ("update all", then "get them all merged"; DECISIONS 2026-12-01 parts 1 to 3) | in flight, a cloud thread on branch `claude/project-thread-nz9jmr`: PR #91 the build tools (Vite 8 and the rest); then the mesher rewrite and the offline service worker in one PR; then framer-motion 14. Held for Kevin's eye on lookbook frames before and after: the engine bump (three, R3F, postprocessing, React) and lucide 1.x; WebGPU is a plan, not a merge |
 
 **Paused, and where each resumes** (no new lane starts; the review tool's runs below are the one thing still due):
 - **W3-A, the First Night** (`LANE:W3-A`, branch `feat/w3a-first-night`, task script
