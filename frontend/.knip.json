@@ -4,6 +4,7 @@
     "src/index.jsx!",
     "src/workers/ai.worker.js!",
     "src/world/terrain.worker.js!",
+    "src/pwa/sw.js!",
     "tests/**/*.{test,spec}.{js,jsx}",
     "scripts/**/*.{js,mjs}"
   ],

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { getInput } from '../../src/input/inputState.js';
 
@@ -39,6 +39,11 @@ function tap(el) {
   return start.defaultPrevented || end.defaultPrevented;
 }
 
+// The App's intervals (the chest proximity poll, among others) keep firing after a test unless it is unmounted, and the
+// one that fires after the file's jsdom is torn down throws "window is not defined". Testing Library unmounts on its own
+// only where vitest's globals are on, which this config leaves off.
+afterEach(() => { cleanup(); });
+
 describe('touch on the controls over the live game, through the real App', () => {
   it('the gear, Respawn, Keep exploring and the context-loss panel keep their touches; the world does not', async () => {
     Element.prototype.setPointerCapture = function () {};
@@ -60,6 +65,9 @@ describe('touch on the controls over the live game, through the real App', () =>
     const gear = await screen.findByTestId('hud-settings');
     cancelled.gear = tap(gear.querySelector('svg') || gear);
 
+    // Victory and the lost context are covering surfaces (ui/panelState.js coveringSurfaceUp), so the router stands down
+    // for them before it asks touchOwnership's selector: these two cases stay green with the selector's `[aria-modal]`
+    // gone, and go red only when the covering-surface gate lets the touch through as well.
     await act(async () => { useGameStore.setState({ victoryPending: true }); });
     const keep = await screen.findByRole('button', { name: /keep exploring/i });
     cancelled.keepExploring = tap(keep);
