@@ -48,7 +48,9 @@ const BUDGETS = [
   // The figure is every app chunk the entry loads at boot, not `index-*.js` alone: Rolldown gives a module the entry
   // shares with a lazy chunk a chunk of its own, and that chunk still loads at boot (DECISIONS 2026-12-01 items 549, 556).
   { name: 'index', max: 666_900, actualAtWrite: 662_417 },
-  { name: 'three', max: 740_000, actualAtWrite: 680_700 },
+  // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
+  // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
+  { name: 'three', max: 805_000, actualAtWrite: 744_971 },
 ];
 
 // These must never end up in the same chunk as each other, or every app edit busts the vendor cache.
