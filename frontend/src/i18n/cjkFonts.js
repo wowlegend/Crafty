@@ -4,10 +4,11 @@
 // ready. No-op in non-browser (test) envs lacking FontFace.
 let _loaded = false;
 let _inflight = null; // dedupes concurrent calls WITHOUT claiming success — see loadCjkFonts
+/** @internal Test seam: reads the success latch. */
 export function _cjkLoadedForTest() { return _loaded; }
-/** Test-only: the module singleton would otherwise carry a latch between cases. */
+/** @internal Test seam: the module singleton would otherwise carry a latch between cases. */
 export function _resetCjkForTest() { _loaded = false; _inflight = null; }
-/** Test-only: the denominator for the concurrency assertion, so it cannot silently check zero. */
+/** @internal Test seam: the denominator for the concurrency assertion, so it cannot silently check zero. */
 export function FACE_COUNT_FOR_TEST() { return FACES.length; }
 
 const FACES = [
