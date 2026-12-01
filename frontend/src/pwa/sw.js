@@ -34,11 +34,15 @@ async function install() {
 }
 
 // The new version takes over once no page of the old one is open (no skipWaiting), so a running game never meets a
-// cache that has lost the chunks it still lazy-loads. Older versions' precaches go then.
+// cache that has lost the chunks it still lazy-loads. Older versions' precaches go then, and so do the runtime copies
+// of the files this version precached: the runtime copy is looked at first, and one fetched under an older version
+// would hide the icon or manifest this version installed.
 async function activate() {
   for (const name of await caches.keys()) {
     if (name.startsWith('crafty-precache-') && name !== PRECACHE) await caches.delete(name);
   }
+  const runtime = await caches.open(RUNTIME);
+  await Promise.all(precache.map((url) => runtime.delete(url)));
 }
 
 async function page(request) {

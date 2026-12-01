@@ -44,7 +44,7 @@ Part of the same request ("an offline service worker" was one of the upgrades th
 
 555. **A returning player can start the game offline: a hand-written service worker, emitted by the build.**
      `src/pwa/sw.js` is the worker; the `crafty:service-worker` plugin in `vite.config.js` emits it as `/sw.js` behind
-     one line naming this build's version (a digest of the file list) and its precache: the page, every file the bundle
+     one line naming this build's version (a digest of the precache list and of every byte in it) and its precache: the page, every file the bundle
      wrote under `assets/` (lazy chunks and workers too) and the manifest and icons. The page is network-first, so a
      deploy reaches an online player on their next load; built chunks are cache-first (their names carry their hash);
      other files of the site are served from a runtime cache and refreshed behind; Range requests (the music) and other
@@ -65,6 +65,14 @@ Part of the same request ("an offline service worker" was one of the upgrades th
      just filled (`cache: 'reload'` downloaded the whole bundle twice), and revalidates only the files that keep their
      names; it copies across only built chunks, so a changed icon is not held over. A failed cache write no longer turns
      a delivered file into a network error. Six more cases, each red on the first version.
+     A second review found the version was still a digest of names only: the page, icons and manifest keep their names,
+     so a deploy that changed only them emitted a byte-identical `/sw.js` and players offline kept the old copies. The
+     version now digests the page, every built file and every precached public file, and the plugin runs after Vite has
+     written `index.html` (it refuses a bundle without one). Activation also drops the runtime cache's copies of
+     precached files, which would otherwise hide this version's icon behind an older one. Five more cases, each red under
+     its mutation. Two findings the review marked as already there before this change are registry rows: the page waits
+     on a stalled network with no timeout, and a 5xx or a captive portal's page is passed to the player though an
+     installed page is held.
 
 ## 2026-12-01 (dependency refresh, part 2: the mesher) — [KEVIN] "update all" asked for a faster mesher
 
