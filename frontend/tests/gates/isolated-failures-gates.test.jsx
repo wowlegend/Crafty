@@ -28,7 +28,7 @@ import { ISOLATED_PREFIX } from '../e2e/_isolatedFailures.js';
 //    both, and the win still lands (the presence cases first: the same path with effects that log are seen by the spy,
 //    so a silent run means silence and not a blind spy);
 //  - the DEV counter an e2e or a probe reads (window.__isolatedFailures) rises once per failure. The production build
-//    drops console calls (vite.config.js esbuild.drop), so the counter is DEV only: there is no console to report to.
+//    drops console calls (vite.config.js, the build's minifier), so the counter is DEV only: there is no console to report to.
 //
 // Mutation-Proof: scripts/dev/mutate.sh on this file, receipts in the commit.
 

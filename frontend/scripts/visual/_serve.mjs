@@ -55,7 +55,7 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 export function viteArgv(port, preview = false, outDir = null) {
   const base = preview ? ['vite', 'preview'] : ['vite'];
   // `outDir` (preview only): serve a build kept elsewhere — the power A/B's other arm (scripts/dev/power-ab.sh
-  // --build-dir) — instead of build/. `vite preview --outDir <dir>` (vite 6.4.5 `vite preview --help`).
+  // --build-dir) — instead of build/. `vite preview --outDir <dir>` (vite 8.4.0 `vite preview --help`).
   const out = preview && outDir ? ['--outDir', String(outDir)] : [];
   return [...base, '--port', String(port), '--strictPort', '--no-open', ...out];
 }

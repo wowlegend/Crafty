@@ -11,13 +11,15 @@
  * `dist/` would glob nothing and pass forever, which is how vacuous gates are born).
  *
  * It asserts two things:
- *   1. Each known chunk stays within its byte budget (catches a dependency blowing up the bundle).
- *   2. three / rapier / r3f stay in SEPARATE chunks (the cache-stability property manualChunks exists for).
+ *   1. Each known chunk stays within its byte budget (catches a dependency blowing up the bundle). The `index` budget
+ *      is the app code that loads at boot: the entry chunk and every app chunk it imports statically, followed
+ *      transitively (Rolldown emits modules the entry shares with lazy chunks as chunks of their own).
+ *   2. three / rapier / r3f stay in SEPARATE chunks (the cache-stability property the codeSplitting groups exist for).
  *
  * MUTATION-PROOF (a gate you have not seen fail is not a gate):
- *   Add `import * as THREE from 'three'` to an entry module, rebuild → manualChunks buckets the pulled
+ *   Add `import * as THREE from 'three'` to an entry module, rebuild → the codeSplitting groups bucket the pulled
  *   three modules into the `three` chunk, which blows its budget → RED.
- *   Remove `manualChunks` from vite.config.js, rebuild → the split assertion → RED.
+ *   Remove `codeSplitting` from vite.config.js, rebuild → the split assertion → RED.
  *   Point OUT_DIR at a non-existent dir → "no chunks found" → RED (it fails loud instead of passing empty).
  */
 import { readdirSync, statSync, existsSync, readFileSync } from 'node:fs';
@@ -68,6 +70,32 @@ if (chunks.length === 0) {
 /** vite emits `<name>-<hash>.js`; match on the name prefix. */
 const findChunk = (name) => chunks.find((c) => c.file.startsWith(`${name}-`));
 
+// Each chunk is read ONCE, lazily, and kept: the per-marker scans below would otherwise re-read every chunk (the 2.2 MB
+// rapier one too) once per marker (review #8, R9.9).
+const chunkText = new Map();
+const textOf = (c) => {
+  if (!chunkText.has(c.file)) chunkText.set(c.file, readFileSync(join(OUT_DIR, c.file), 'utf8'));
+  return chunkText.get(c.file);
+};
+
+// THE BOOT SET: the entry chunk and every chunk it imports statically, followed transitively. A dynamic `import(` is not
+// followed (a paren comes between the keyword and the path). Every "absent from the BOOT chunk" check below reads this
+// whole set, because a module the entry shares with a lazy chunk loads at boot from a chunk of its own.
+const VENDOR_CHUNKS = ['three', 'rapier', 'r3f'];
+const bootChunk = findChunk('index');
+const bootSet = new Set();
+for (const queue = bootChunk ? [bootChunk] : []; queue.length;) {
+  const c = queue.pop();
+  if (bootSet.has(c)) continue;
+  bootSet.add(c);
+  for (const m of textOf(c).matchAll(/\b(?:from|import)\s*["'`]\.\/([\w.-]+\.js)["'`]/g)) {
+    const dep = chunks.find((d) => d.file === m[1]);
+    if (dep) queue.push(dep);
+  }
+}
+const bootApp = [...bootSet].filter((c) => !VENDOR_CHUNKS.some((v) => c.file.startsWith(`${v}-`)));
+const inBoot = (holders) => holders.filter((c) => bootSet.has(c));
+
 let failed = false;
 const kb = (n) => `${(n / 1024).toFixed(1)}KB`;
 
@@ -84,19 +112,21 @@ for (const { name, max, actualAtWrite } of BUDGETS) {
     continue;
   }
   if (!chunk) {
-    console.error(`✘ ${name}: MISSING. Expected a \`${name}-*.js\` chunk — did manualChunks change?`);
+    console.error(`✘ ${name}: MISSING. Expected a \`${name}-*.js\` chunk — did the codeSplitting groups change?`);
     failed = true;
     continue;
   }
-  const drift = chunk.bytes - actualAtWrite;
+  const bytes = name === 'index' ? bootApp.reduce((n, c) => n + c.bytes, 0) : chunk.bytes;
+  const label = name === 'index' ? `index (app code at boot, ${bootApp.length} chunks)` : name;
+  const drift = bytes - actualAtWrite;
   const sign = drift >= 0 ? '+' : '';
-  if (chunk.bytes > max) {
+  if (bytes > max) {
     console.error(
-      `✘ ${name}: ${kb(chunk.bytes)} EXCEEDS budget ${kb(max)} (${sign}${kb(drift)} since the budget was set)`,
+      `✘ ${label}: ${kb(bytes)} EXCEEDS budget ${kb(max)} (${sign}${kb(drift)} since the budget was set)`,
     );
     failed = true;
   } else {
-    console.log(`✓ ${name}: ${kb(chunk.bytes)} / ${kb(max)} (${sign}${kb(drift)})`);
+    console.log(`✓ ${label}: ${kb(bytes)} / ${kb(max)} (${sign}${kb(drift)})`);
   }
 }
 
@@ -118,26 +148,18 @@ if (splitMissing.length) {
 // having been deleted, and one chunk means one request. A second STATIC importer of any panel module would pull it
 // back into the boot chunk; this is what sees that.
 const LAZY_PANEL_MARKERS = ['relic-slot', 'progression-panel']; // GamePanels, SpellUpgradePanel
-const bootChunk = findChunk('index');
-// Each chunk is read ONCE, lazily, and kept: the per-marker scan re-read every chunk (the 2.2 MB rapier one too) once
-// per marker (review #8, R9.9).
-const chunkText = new Map();
-const textOf = (c) => {
-  if (!chunkText.has(c.file)) chunkText.set(c.file, readFileSync(join(OUT_DIR, c.file), 'utf8'));
-  return chunkText.get(c.file);
-};
 const holdersOf = (marker) => chunks.filter((c) => textOf(c).includes(marker));
 // A marker is matched as a minified string literal, its quotes included, so a renamed testid that merely starts with it
-// ("relic-sloth") is not mistaken for it. Any of the three JS quotes counts: Rolldown's Oxc minifier (Vite 8) writes
-// most string literals as template literals, `relic-slot`, where esbuild wrote "relic-slot".
+// ("relic-sloth") is not mistaken for it. Any of the three JS quotes counts: the minifier writes most string literals
+// as template literals, `relic-slot`.
 const quotedHoldersOf = (marker) => chunks.filter((c) => ['"', "'", '`'].some((q) => textOf(c).includes(`${q}${marker}${q}`)));
 const testidHoldersOf = (testid) => quotedHoldersOf(testid);
 const panelChunks = new Set();
 let lazyBad = 0;
 for (const marker of LAZY_PANEL_MARKERS) {
   const holders = testidHoldersOf(marker);
-  if (bootChunk && holders.includes(bootChunk)) {
-    console.error(`✘ lazy panels: "${marker}" is in the BOOT chunk (${bootChunk.file}) — a panel is statically imported again`);
+  if (inBoot(holders).length) {
+    console.error(`✘ lazy panels: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}) — a panel is statically imported again`);
     failed = true; lazyBad++;
   } else if (holders.length !== 1) {
     console.error(`✘ lazy panels: "${marker}" found in ${holders.length} chunk(s) — expected exactly one lazy panel chunk`);
@@ -150,7 +172,7 @@ if (panelChunks.size > 1) {
   console.error(`✘ lazy panels: the panels are split across ${panelChunks.size} chunks (${[...panelChunks].join(', ')}) — one import, one chunk`);
   failed = true;
 } else if (panelChunks.size === 1 && lazyBad === 0) {
-  console.log(`✓ lazy panels: ${LAZY_PANEL_MARKERS.length} panel markers only in ${[...panelChunks][0]}, none in the boot chunk`);
+  console.log(`✓ lazy panels: ${LAZY_PANEL_MARKERS.length} panel markers only in ${[...panelChunks][0]}, none at boot`);
 }
 
 // THE LAZY DRAGON (DECISIONS 2026-10-30 item 121): the Shadow Dragon's code is its own chunk, downloaded when a fight
@@ -162,14 +184,14 @@ if (panelChunks.size > 1) {
 const DRAGON_MARKERS = ['crafty:dragon-chunk'];
 for (const marker of DRAGON_MARKERS) {
   const holders = quotedHoldersOf(marker);
-  if (bootChunk && holders.includes(bootChunk)) {
-    console.error(`✘ dragon: "${marker}" is in the BOOT chunk (${bootChunk.file}) — render/BossEntity.jsx is statically imported again`);
+  if (inBoot(holders).length) {
+    console.error(`✘ dragon: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}) — render/BossEntity.jsx is statically imported again`);
     failed = true;
   } else if (holders.length !== 1) {
     console.error(`✘ dragon: "${marker}" found in ${holders.length} chunk(s) — expected exactly one lazy dragon chunk`);
     failed = true;
   } else {
-    console.log(`✓ dragon: ${DRAGON_MARKERS.length} marker only in ${holders[0].file}, none in the boot chunk`);
+    console.log(`✓ dragon: ${DRAGON_MARKERS.length} marker only in ${holders[0].file}, none at boot`);
   }
 }
 
@@ -181,14 +203,14 @@ for (const marker of DRAGON_MARKERS) {
 const LOOKBOOK_SEAM_MARKERS = ['lookbook: stand() before the player body exists'];
 for (const marker of LOOKBOOK_SEAM_MARKERS) {
   const holders = quotedHoldersOf(marker);
-  if (bootChunk && holders.includes(bootChunk)) {
-    console.error(`✘ lookbook seam: "${marker}" is in the BOOT chunk (${bootChunk.file}) — render/lookbookSeam.js is statically imported again`);
+  if (inBoot(holders).length) {
+    console.error(`✘ lookbook seam: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}) — render/lookbookSeam.js is statically imported again`);
     failed = true;
   } else if (holders.length !== 1) {
     console.error(`✘ lookbook seam: "${marker}" found in ${holders.length} chunk(s) — expected exactly one lazy seam chunk`);
     failed = true;
   } else {
-    console.log(`✓ lookbook seam: ${LOOKBOOK_SEAM_MARKERS.length} marker only in ${holders[0].file}, none in the boot chunk`);
+    console.log(`✓ lookbook seam: ${LOOKBOOK_SEAM_MARKERS.length} marker only in ${holders[0].file}, none at boot`);
   }
 }
 
@@ -199,14 +221,14 @@ for (const marker of LOOKBOOK_SEAM_MARKERS) {
 const NIGHT_MARKERS = ['crafty:night-chunk'];
 for (const marker of NIGHT_MARKERS) {
   const holders = quotedHoldersOf(marker);
-  if (bootChunk && holders.includes(bootChunk)) {
-    console.error(`✘ night: "${marker}" is in the BOOT chunk (${bootChunk.file}); src/night/night.js is statically imported`);
+  if (inBoot(holders).length) {
+    console.error(`✘ night: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/night/night.js is statically imported`);
     failed = true;
   } else if (holders.length !== 1) {
     console.error(`✘ night: "${marker}" found in ${holders.length} chunk(s); expected exactly one lazy night chunk`);
     failed = true;
   } else {
-    console.log(`✓ night: ${NIGHT_MARKERS.length} marker only in ${holders[0].file}, none in the boot chunk`);
+    console.log(`✓ night: ${NIGHT_MARKERS.length} marker only in ${holders[0].file}, none at boot`);
   }
 }
 
@@ -229,8 +251,8 @@ const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.jsx', marker: 'experimental
 let onDemandSeen = 0;
 for (const { module, marker } of ON_DEMAND_MARKERS) {
   const holders = quotedHoldersOf(marker);
-  if (bootChunk && holders.includes(bootChunk)) {
-    console.error(`✘ room in index: "${marker}" (${module}) is in the BOOT chunk (${bootChunk.file}); a static import pulled it back`);
+  if (inBoot(holders).length) {
+    console.error(`✘ room in index: "${marker}" (${module}) is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); a static import pulled it back`);
     failed = true;
   } else if (holders.length !== 1) {
     console.error(`✘ room in index: "${marker}" (${module}) found in ${holders.length} chunk(s); expected exactly one lazy chunk`);
@@ -245,7 +267,7 @@ for (const { module, marker } of DEV_ONLY_MARKERS) {
     console.error(`✘ room in index: "${marker}" (${module}) is in ${holders.map((c) => c.file).join(', ')}; the DEV-only module ships`);
     failed = true;
   } else if (onDemandSeen === ON_DEMAND_MARKERS.length) {
-    console.log(`✓ room in index: ${ON_DEMAND_MARKERS.length} on-demand markers each in one lazy chunk, none in the boot chunk; ${DEV_ONLY_MARKERS.length} DEV-only marker in none of ${chunks.length} chunks`);
+    console.log(`✓ room in index: ${ON_DEMAND_MARKERS.length} on-demand markers each in one lazy chunk, none at boot; ${DEV_ONLY_MARKERS.length} DEV-only marker in none of ${chunks.length} chunks`);
   }
 }
 
@@ -258,8 +280,8 @@ const iconChunks = new Set();
 let iconBad = 0;
 for (const marker of GAME_ICON_MARKERS) {
   const holders = holdersOf(marker);
-  if (bootChunk && holders.includes(bootChunk)) {
-    console.error(`✘ lazy icons: game-icon path data "${marker}" is in the BOOT chunk (${bootChunk.file}); gameIcons.js is statically imported again`);
+  if (inBoot(holders).length) {
+    console.error(`✘ lazy icons: game-icon path data "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); gameIcons.js is statically imported again`);
     failed = true; iconBad++;
   } else if (holders.length !== 1) {
     console.error(`✘ lazy icons: game-icon path data "${marker}" found in ${holders.length} chunk(s); expected exactly one lazy icon chunk`);
@@ -272,7 +294,7 @@ if (iconChunks.size > 1) {
   console.error(`✘ lazy icons: the baked set is split across ${iconChunks.size} chunks (${[...iconChunks].join(', ')})`);
   failed = true;
 } else if (iconChunks.size === 1 && iconBad === 0) {
-  console.log(`✓ lazy icons: ${GAME_ICON_MARKERS.length} game-icon markers only in ${[...iconChunks][0]}, none in the boot chunk`);
+  console.log(`✓ lazy icons: ${GAME_ICON_MARKERS.length} game-icon markers only in ${[...iconChunks][0]}, none at boot`);
 }
 
 // PRELOADED GAME ICONS: the title button's sword is a game icon, due 0.9 s into the menu's fade-in. Lazy alone, its
@@ -381,6 +403,24 @@ if (computedHooks.length) {
   failed = true;
 } else {
   console.log(`✓ test hooks: none of ${hookNames.size} registered names, nor window.__craftyTest, in ${chunks.length} chunks (control matched)`);
+}
+
+// NO CONSOLE CALL SHIPS FROM OUR CODE: vite.config.js drops console and debugger in the build's minifier, for the main
+// bundle and the worker bundles alike, and only for a build. A call is `console.<name>(`; the app and worker chunks must
+// hold none. The control is the r3f chunk's own `console.error` (React's reportError fallback, a reference, never a
+// call): a scan that finds `console.` in no chunk reads nothing, and fails here instead of passing every chunk.
+const consoleCalls = chunks
+  .filter((c) => !VENDOR_CHUNKS.some((v) => c.file.startsWith(`${v}-`)))
+  .flatMap((c) => [...textOf(c).matchAll(/\bconsole\.\w+\(/g)].map((m) => `${m[0]} (${c.file})`));
+const consoleControl = chunks.some((c) => VENDOR_CHUNKS.some((v) => c.file.startsWith(`${v}-`)) && /\bconsole\./.test(textOf(c)));
+if (!consoleControl) {
+  console.error(`✘ console drop: no vendor chunk mentions \`console.\`, so the scan cannot see a console call`);
+  failed = true;
+} else if (consoleCalls.length) {
+  console.error(`✘ console drop: ${consoleCalls.length} console call(s) ship in app or worker chunks: ${consoleCalls.slice(0, 5).join(', ')}`);
+  failed = true;
+} else {
+  console.log(`✓ console drop: no console call in the ${chunks.length - VENDOR_CHUNKS.length} app and worker chunks (control matched)`);
 }
 
 if (failed) {

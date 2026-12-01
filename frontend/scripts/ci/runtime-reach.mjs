@@ -27,8 +27,8 @@
  * some shard (its first range is the whole function, with its call count). So deleting a system's mount turns the job
  * red even when the module keeps other importers (ElementZoneSystem.jsx keeps two). V8 names a function by its
  * declaration, a named function expression, or the const or property it is the value of, so `memo(() => ...)` is
- * anonymous and an entry names `memo(function XRender() {})` instead; the dev server's esbuild renames a name declared
- * twice in a file (`const X = memo(function X() {})` is served as `X2`), so an entry's name is declared once.
+ * anonymous and an entry names `memo(function XRender() {})` instead; an entry's name is declared once in its file
+ * (never `const X = memo(function X() {})`), so the match does not depend on how a dev transform treats a shadowed name.
  * tests/scripts/runtime-reach-merge.test.js checks both rules against the source, offline.
  *
  * TWO JOBS, ONE REPORT (deep audit 2026-10-30, AUDIT:debt:runtime-reach-per-shard). The e2e suite runs in 8 shards

@@ -47,6 +47,27 @@ through its own PR on a green `ci ok`. Every version installed was published at 
 548. **The `[::1]` port case may skip on a kernel without IPv6, never under CI.** The cloud container this ran in has no
      IPv6 at all (`listen ::1` -> EAFNOSUPPORT), so the commit tier could not pass there on any change that selects
      the test, and `--no-verify` is barred. The case still runs wherever `CI` is set, so a runner that loses IPv6 fails.
+549. **The `index` budget counts the app code that loads at boot, not one file, and its ceiling rises to 668,700 B.**
+     The fresh review of the range (`/code-review xhigh da0cd895..d63f866a`) found that Rolldown emits the modules the
+     entry shares with lazy chunks as chunks of their own (`useGameStore`, `tokens`, `perfectDodge`, `hudTicker`, the
+     runtime), all modulepreloaded, so `index-*.js` alone fell to 578,753 B and the budget read only part of boot.
+     `bundle-budget.mjs` now follows the entry's static imports and sums the app chunks among them, and every "absent
+     at boot" marker check reads that whole set (mutation: a static import of render/BossEntity.jsx in the store turns
+     the dragon check red; it passed before). Measured on the same source: the app code at boot is 662,417 B, against
+     647,989 B in Vite 6's single index chunk (+14,428 B raw, +3.4 KB gzip), while the whole boot download (app,
+     three, r3f, rapier) is 10.3 KB smaller raw and 10.6 KB smaller gzipped. The growth is the new minifier's output
+     for unchanged code, so the ceiling moves to the new measure plus the 6,268 B of headroom the old one left, in a
+     commit of its own; item 279's rule stands for code growth.
+550. **Node 24.15 is the floor** (`engines.node`, `node-floor.mjs` and its test). jsdom 31 declares
+     `^22.22.2 || ^24.15.0 || >=26`, and @babel/parser 8 `>=24.11.0`; CI's `node-version: 24` already resolves above it.
+551. **The console drop covers the worker bundles too, and the built chunks are counted.** Vite 8 bundles workers in a
+     pass that reads `worker.rolldownOptions`, so the drop is set there as well (build only). `bundle-budget.mjs` now
+     fails on any `console.<name>(` in an app or worker chunk, with the r3f chunk's own `console.error` reference as its
+     control. Mutations: a `console.warn` in terrain.worker.js ships once the worker drop is removed, and 22 calls ship
+     once the main drop is removed; both go red.
+552. **Item 548 is a recorded exception to "never weaken to pass", kept narrow.** The skip applies only where `::1`
+     cannot be bound at all and `CI` is unset; on every CI run the case runs. Without it a change that stages the test
+     cannot be committed from a container without IPv6, since `--no-verify` is barred.
 
 ## 2026-11-05 (PR #88, flaky e2e specs) — [LOOP] element zones and burns run on world time
 

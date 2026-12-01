@@ -9,7 +9,7 @@ const FRONTEND = resolve(HERE, '../..');
 const read = (rel) => readFileSync(resolve(FRONTEND, rel), 'utf8');
 
 // M6 #20 repo-health: the production bundle was ONE 4.35MB monolith (React+Three+Rapier+drei+
-// postprocessing+app all in the entry chunk). manualChunks vendor-splitting does NOT lazy-load (all
+// postprocessing+app all in the entry chunk). The vendor split (Rolldown codeSplitting groups) does NOT lazy-load (all
 // chunks still load upfront via modulepreload -> the deliberate zero-stutter intent is preserved) but
 // peels the big STABLE leaf libs (three, rapier, the r3f ecosystem) into cache-stable chunks so an
 // app-code deploy no longer busts the multi-MB vendor bytes + the browser downloads them in parallel.
@@ -28,7 +28,7 @@ const read = (rel) => readFileSync(resolve(FRONTEND, rel), 'utf8');
  *
  * Mutation-Proof: 3 mutations, recorded on the commit.
  */
-describe('M6 #20 bundle code-split (manualChunks vendor split, zero-stutter preserved)', () => {
+describe('M6 #20 bundle code-split (codeSplitting vendor groups, zero-stutter preserved)', () => {
   const viteConfig = read('vite.config.js');
 
   it('vite.config defines a codeSplitting vendor split (Rolldown, Vite 8)', () => {
