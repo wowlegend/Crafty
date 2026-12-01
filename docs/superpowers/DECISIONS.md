@@ -19,6 +19,35 @@
 
 ---
 
+## 2026-12-01 (dependency refresh, part 5: the engine) — [KEVIN] "update all"; frames and merge are Kevin's
+
+558. **three 0.172 -> 0.187, R3F 9.5 -> 9.8, React 19.2.9 -> 19.3.1, @react-three/postprocessing 3.0 -> 3.2,
+     postprocessing 6.39.5 -> 6.39.6 (still pinned exactly), lucide-react 0.439 -> 1.81**, each published at least five
+     days before install. This unit changes what the player sees, so its PR waits for Kevin to look at lookbook frames
+     and is not merged by the loop. Three things moved with it:
+     - **R3F 9.8 merges a `uniforms` prop into a copy.** `applyProps` now assigns each entry of a ShaderMaterial's
+       `uniforms` into the material's own object, so a component that keeps its uniforms object and writes `.value` on
+       it each frame no longer reaches the GPU. `GPUSparkSystem.jsx` and `LightMotes.jsx` did that; both now pass the
+       object through the constructor `args`, and `shader-uniforms-reach-gates.test.jsx` mounts the spark system and
+       requires `uTime` to advance on the material itself (red on the old JSX).
+     - **n8ao is marked free of side effects.** @react-three/postprocessing 3.2 depends on n8ao 2.1, which declares no
+       `sideEffects` and parses 44 KB of network weights at module scope, so the weights shipped in the r3f chunk with
+       nothing using them (the AO pass stays deleted, item 29). A `treeshake.moduleSideEffects` rule in
+       `vite.config.js` takes them out: r3f 773,241 -> 728,198 B, every other chunk moved by under 1 KB (renamed
+       bindings). `bundle-budget.mjs` adds the weights' architecture name to the n8ao markers, so the rule is held:
+       without it the census is red on the r3f chunk.
+     - **The three ceiling rises** (item 559).
+559. **The `three` ceiling is 805,000 B** (from 740,000). three 0.187 makes the chunk 73,708 B larger than 0.172 did on
+     the same app source (671,263 -> 744,971 B; by source map the chunk is three's own code but for about 2 KB of
+     three-stdlib and 11 KB of unmapped glue, as before). The ceiling is that measure plus the ~8% headroom the other
+     budgets keep. It is a vendor's growth taken with the bump Kevin asked for, recorded here as a raise, not a fix.
+560. **WebGPU is a plan, not code, in this refresh.** `docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md` says
+     what the WebGPU renderer with its WebGL 2 fallback takes in Crafty today (10 shader files to TSL, 7 post-processing
+     files to three's node `PostProcessing`, the drei mounts, the probes) and the order: behind `?renderer=webgpu`, one
+     step per green PR, the flag-off path unchanged until the default flips, which is Kevin's to judge on frames and
+     his devices. It starts after this unit's frames are looked at, because the node materials move between three
+     releases. Registry row `TRIAGE:webgpu-renderer`.
+
 ## 2026-12-01 (dependency refresh, part 4: framer-motion) — [KEVIN] "update all"
 
 557. **framer-motion 12.43 -> 14.14** (with motion-dom 14.14 and motion-utils 14.7, both published before 2026-11-14).
