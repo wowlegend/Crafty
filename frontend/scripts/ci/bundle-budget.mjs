@@ -45,7 +45,11 @@ const BUDGETS = [
   // a lazy chunk fetched on `?lookbook=1` only (DECISIONS 2026-10-31 item 282), held by its marker check below. It holds
   // the build tools' batched edits, their edit order and the Delete Tool beside the pools with lifetimes: lane L6 met this
   // ceiling, did not raise it, and cut dead code to fit (DECISIONS 2026-10-31 item 279, which supersedes item 278's raise).
-  { name: 'index', max: 652_500, actualAtWrite: 646_232 },
+  // Since Vite 8 the figure is every app chunk the entry loads at boot, not `index-*.js` alone, and the ceiling sits
+  // the old ceiling's 6,268 B of headroom over the 662,417 B that boot set measures, rounded up: the same source grew
+  // 14,428 B under Rolldown's minifier while the whole boot download shrank by 10.6 KB gzipped (DECISIONS 2026-12-01
+  // item 549). Code growth still meets item 279's rule.
+  { name: 'index', max: 668_700, actualAtWrite: 662_417 },
   { name: 'three', max: 740_000, actualAtWrite: 680_700 },
 ];
 
