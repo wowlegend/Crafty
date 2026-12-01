@@ -281,6 +281,17 @@ describe('service worker — what a build precaches', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
+  // Vite's own build-import-analysis rewrites each chunk's preload list in a plain generateBundle; only an ordered hook
+  // runs after it, so only then is the version a digest of the bytes shipped.
+  it('runs after every unordered generateBundle, and watches the files it reads from disk', () => {
+    const plugin = serviceWorker();
+    expect(plugin.generateBundle.order).toBe('post');
+    const watched = [];
+    plugin.buildStart.call({ addWatchFile: (f) => watched.push(f) });
+    expect(watched.some((f) => f.endsWith('/src/pwa/sw.js')), 'the worker source').toBe(true);
+    expect(watched.some((f) => f.endsWith('/public/icon-192.png')), 'a precached public file').toBe(true);
+  });
+
   it('refuses a public file that is not there, which would fail every install', () => {
     expect(() => emit(BUILT, { publicFiles: ['/icon-192.png', '/renamed-icon.png'] })).toThrow(/public\/ has no \/renamed-icon\.png/);
     expect(() => emit(BUILT, { publicFiles: ['/icon-192.png'] }), 'control: a file that is there').not.toThrow();
