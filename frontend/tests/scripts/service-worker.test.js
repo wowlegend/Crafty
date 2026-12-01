@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { serviceWorker } from '../../vite.config.js';
 
@@ -281,15 +281,36 @@ describe('service worker — what a build precaches', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  // Vite's own build-import-analysis rewrites each chunk's preload list in a plain generateBundle; only an ordered hook
-  // runs after it, so only then is the version a digest of the bytes shipped.
-  it('runs after every unordered generateBundle, and watches the files it reads from disk', () => {
+  // In Vite 8.4 / Rolldown, vite:build-import-analysis rewrites each chunk's preload list in a plain generateBundle; only
+  // an ordered hook runs after it, so only then is the version a digest of the bytes shipped.
+  it('runs after every unordered generateBundle, and watches every file it reads from disk', () => {
     const plugin = serviceWorker();
     expect(plugin.generateBundle.order).toBe('post');
-    const watched = [];
-    plugin.buildStart.call({ addWatchFile: (f) => watched.push(f) });
-    expect(watched.some((f) => f.endsWith('/src/pwa/sw.js')), 'the worker source').toBe(true);
-    expect(watched.some((f) => f.endsWith('/public/icon-192.png')), 'a precached public file').toBe(true);
+    const watched = new Set();
+    plugin.buildStart.call({ addWatchFile: (f) => watched.add(f) });
+    const expected = ['src/pwa/sw.js', ...emit(BUILT).precache.filter((f) => f !== '/' && !f.startsWith('/assets/')).map((f) => `public${f}`)]
+      .map((f) => fileURLToPath(new URL(`../../${f}`, import.meta.url)));
+    expect(expected.length, 'control: the worker and the public files').toBeGreaterThan(5);
+    expect([...watched].sort()).toEqual(expected.sort());
+  });
+
+  it('takes the worker as a path or a URL', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'crafty-sw-'));
+    try {
+      const workerSource = join(dir, 'sw.js');
+      writeFileSync(workerSource, 'one');
+      const watched = [];
+      expect(() => serviceWorker({ workerSource }).buildStart.call({ addWatchFile: (f) => watched.push(f) })).not.toThrow();
+      expect(watched).toContain(workerSource);
+      expect(emit(BUILT, { workerSource: pathToFileURL(workerSource) }).version).toBe(emit(BUILT, { workerSource }).version);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it('bytes moved from the page into the next file give a new version', () => {
+    const files = ['index.html', 'assets/a.js'];
+    const seam = '\nassets/a.js\n';
+    expect(emit(files, { content: { 'index.html': 'p', 'assets/a.js': `q${seam}r` } }).version)
+      .not.toBe(emit(files, { content: { 'index.html': `p${seam}q`, 'assets/a.js': 'r' } }).version);
   });
 
   it('refuses a public file that is not there, which would fail every install', () => {
