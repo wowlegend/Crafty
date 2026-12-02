@@ -12,7 +12,6 @@ import { siegeParams } from '../game/dayNight.js';
 import { zoneTier } from '../world/zoneTier.js';
 import { weightedPick } from '../game/spawnWeights';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes';
-import { creatureForSpawn } from '../game/creatures.js';
 import { sightings } from '../game/fieldGuide.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { runSpawnPlacement } from './spawnPlacement.js';
@@ -45,11 +44,12 @@ export const SpawnerSystem = () => {
     let type = forceType;
     if (!type) {
       // The creature roster is placed by the lands of the column (game/creatures.js), ahead of the generic pick, which
-      // never rolls a creature (their weight is 0).
-      type = creatureForSpawn({
+      // never rolls a creature (their weight is 0). The pick is on the store once the creature chunk is in
+      // (creatures/creatureChunk.js); before then only the generic pick runs.
+      type = store.creatureSpawn?.({
         biome: surfaceBlockAt(x, z).biome, isDay: store.isDay, rolls: [Math.random(), Math.random()],
         liveTypes: store.isDay ? undefined : new Set(mobsQuery.entities.map((e) => e.type)),
-      });
+      }) ?? null;
     }
     if (!type) {
       // M3b: at night the hostile-spawn bias ramps with nightCount (siegeParams);

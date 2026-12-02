@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useMemo } from 'react';
+import React, { useRef, useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html, Outlines } from '@react-three/drei';
 import * as THREE from 'three';
@@ -20,9 +20,11 @@ import { mobTones, HOSTILE_EYE } from './mobTones.js';
 import { drawnFeatures } from '../night/eliteLook.js';
 import { featureColor } from '../game/mobFeatures.js';
 import { VILLAGER_GREETINGS } from '../game/villagerGreetings.js';
-import { CREATURES } from '../game/creatures.js';
 import { useT } from '../i18n/i18n.js';
-import { CreatureBody } from './CreatureBody.jsx';
+
+// A roster creature's body comes with the roster's chunk (creatures/creatureChunk.js), not the boot bundle: no creature
+// spawns before that chunk is in, so the body's own fetch is the only wait, and nothing is drawn while it runs.
+const CreatureBody = lazy(() => import('./CreatureBody.jsx').then((m) => ({ default: m.CreatureBody })));
 
 // How a roster creature moves its body: a hop while it walks, and for the floating ones a slow hover.
 const HOP_M = 0.07;
@@ -47,7 +49,7 @@ const MobModel = React.memo(({ entity }) => {
   const mobConfig = MOB_TYPES[entity.type] || MOB_TYPES.pig;
   // A roster creature (game/creatures.js) draws its own body; everything around the body (the look, the flinch, the
   // dissolve) is the mob's.
-  const creature = mobConfig.creature ? CREATURES[entity.type] : null;
+  const creature = mobConfig.creature ? mobConfig : null;
   // S2-B3-M6: HYBRIDS carry their own parametric dims/legMode on the ENTITY (no MOB_TYPES entry);
   // every pre-M6 entity lacks these fields, so the fallback chain changes nothing for baselines.
   const [bodyW, bodyH, bodyD] = entity.bodySize || mobConfig.bodySize;
@@ -268,7 +270,9 @@ const MobModel = React.memo(({ entity }) => {
       <group ref={modelRef}>
         {creature ? (
           <group ref={hopRef}>
-            <CreatureBody type={entity.type} outline={!!q.charOutline} />
+            <Suspense fallback={null}>
+              <CreatureBody type={entity.type} outline={!!q.charOutline} />
+            </Suspense>
           </group>
         ) : (<>
         {/* Body */}

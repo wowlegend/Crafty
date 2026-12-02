@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Panel, Icon, Button } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -7,10 +7,12 @@ import { CREATURES } from '../game/creatures.js';
 import { creaturePortrait } from '../game/creatureShape.js';
 import { guideState } from '../game/fieldGuide.js';
 import { lineKey } from '../i18n/creatureStrings.js';
+import { loadCreatures } from '../creatures/creatureLoader.js';
 
 // The Journal's Creatures tab: the roster as a field guide. A creature the world has not shown the player is a shadow
 // with no name; a seen one has its name, portrait and story; a bound one is marked so. An on-demand panel, so it rides
-// the lazy panel chunk (ui/panels/lazyPanels.js).
+// the lazy panel chunk (ui/panels/lazyPanels.js). Its words come with the creature chunk (creatures/creatureChunk.js),
+// which it fetches on open in case the world has not brought it yet; until then it shows only its close button.
 const ELEMENTS = ['fire', 'ice', 'lightning', 'arcane'];
 const ELEMENT_TEXT = { fire: 'text-spell-fire', ice: 'text-spell-ice', lightning: 'text-spell-lightning', arcane: 'text-spell-arcane' };
 
@@ -65,6 +67,8 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
   const t = useT();
   useGameStore((s) => s.locale);
   const guide = useGameStore((s) => s.fieldGuide);
+  const ready = useGameStore((s) => s.creaturesReady);
+  useEffect(() => { loadCreatures().catch(() => {}); }, []);
   const [element, setElement] = useState('fire');
   const shown = useMemo(() => CREATURE_DEFS.filter((d) => d.el === element), [element]);
   const [picked, setPicked] = useState(null);
@@ -86,16 +90,19 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
         <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink flex-none">
           <div className="flex items-center gap-3 min-w-0">
             <Icon name="eye" size={26} className="text-accent flex-none" />
-            <span className="font-display text-xxl tracking-wide">{t('panel.fieldGuide')}</span>
-            <span className="text-[11px] text-text-muted tabular-nums truncate" data-testid="field-guide-count">
-              {t('fieldGuide.count', { seen: guide.seen.length, bound: guide.bound.length, total: CREATURE_DEFS.length })}
-            </span>
+            {ready && <span className="font-display text-xxl tracking-wide">{t('panel.fieldGuide')}</span>}
+            {ready && (
+              <span className="text-[11px] text-text-muted tabular-nums truncate" data-testid="field-guide-count">
+                {t('fieldGuide.count', { seen: guide.seen.length, bound: guide.bound.length, total: CREATURE_DEFS.length })}
+              </span>
+            )}
           </div>
           <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-9 h-9">
             <Icon name="close" size={18} />
           </Button>
         </div>
 
+        {ready && (<>
         <div role="tablist" className="flex gap-1 px-5 pt-4 flex-none">
           {ELEMENTS.map((el) => (
             <button key={el} type="button" role="tab" aria-selected={el === element} data-testid={`field-guide-element-${el}`}
@@ -132,6 +139,7 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
         <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset flex-none">
           {t('panel.footer.fieldGuide')}
         </div>
+        </>)}
       </Panel>
     </Modal>
   );

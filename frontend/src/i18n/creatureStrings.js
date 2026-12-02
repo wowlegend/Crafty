@@ -1,17 +1,19 @@
-// creatureStrings.js — the creature roster's words for the Field Guide (ui/FieldGuidePanel.jsx), in each locale. English
-// comes from the roster itself (game/creatureRoster.js), so a blurb is written once; the zh-CN table is by hand. A
-// creature's name is its mob noun (mob.<id>.one), which i18n/strings.js derives from MOB_TYPES.
+// creatureStrings.js — the creature roster's words (names, the Field Guide, the evolution notice), in each locale. English
+// comes from the roster itself (game/creatureRoster.js), so a name or blurb is written once; the zh-CN table is by hand.
+// The creature chunk merges them (creatures/creatureChunk.js), so the boot bundle carries none of them; only the Journal's
+// tab label, which shows before the chunk is in, lives in i18n/strings.js.
 import { CREATURE_DEFS } from '../game/creatureRoster.js';
 
 const LINE_KEY = (line) => line.toLowerCase().replace(/ line$/, '');
 
-export const CREATURE_STRINGS_EN = Object.freeze({
+const EN = {
+  // A creature's name is its mob noun, the word on its nametag, as i18n/strings.js derives the others' from MOB_TYPES.
+  ...Object.fromEntries(CREATURE_DEFS.flatMap((d) => [[`mob.${d.id}.one`, d.name], [`mob.${d.id}.other`, `${d.name}s`]])),
   ...Object.fromEntries(CREATURE_DEFS.flatMap((d) => [
     [`creature.${d.id}.blurb`, d.blurb],
     ...(d.title ? [[`creature.${d.id}.title`, d.title]] : []),
   ])),
   ...Object.fromEntries([...new Set(CREATURE_DEFS.filter((d) => !d.legend).map((d) => d.line))].map((l) => [`creature.line.${LINE_KEY(l)}`, l])),
-  'panel.tab.creatures': 'Creatures',
   'panel.fieldGuide': 'Field Guide',
   'panel.footer.fieldGuide': 'Strike a creature to rouse it, weaken it, then Soulbind it',
   'fieldGuide.count': '{seen} seen · {bound} bound of {total}',
@@ -32,9 +34,9 @@ export const CREATURE_STRINGS_EN = Object.freeze({
   'element.lightning': 'Lightning',
   'element.arcane': 'Arcane',
   'notice.creatureEvolved': '{from} evolved into {to}!',
-});
+};
 
-export const CREATURE_STRINGS_ZH = Object.freeze({
+const ZH = {
   // Chinese has one plural form, so each creature's two nouns are the same word.
   ...Object.fromEntries(Object.entries({
     scorchnewt: '灼岩蝾', slagrunner: '熔渣奔蜥', calderox: '炉心蜥王',
@@ -87,7 +89,6 @@ export const CREATURE_STRINGS_ZH = Object.freeze({
   'creature.line.bell': '铃系',
   'creature.line.rune': '符文系',
   'creature.line.vault': '宝库系',
-  'panel.tab.creatures': '生灵',
   'panel.fieldGuide': '野外图鉴',
   'panel.footer.fieldGuide': '先攻击生灵将它激怒，削弱它，再用灵缚收服',
   'fieldGuide.count': '已见 {seen} · 已收服 {bound} / 共 {total}',
@@ -108,7 +109,10 @@ export const CREATURE_STRINGS_ZH = Object.freeze({
   'element.lightning': '雷',
   'element.arcane': '奥术',
   'notice.creatureEvolved': '{from}进化成了{to}！',
-});
+};
+
+/** The roster's lines, en and zh-CN together, for night/nightStrings.js mergeStrings. */
+export const CREATURE_STRINGS = Object.freeze({ en: EN, 'zh-CN': ZH });
 
 /** The i18n key of a creature line's name. */
 export const lineKey = (line) => `creature.line.${LINE_KEY(line)}`;

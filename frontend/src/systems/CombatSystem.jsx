@@ -10,7 +10,7 @@ import { isPlayerSource, isDirectPlayerHit, attributionSource } from '../combat/
 import { sparkFor, hitKnockback, deathBurst } from '../game/mobHitFx';
 import { emitMobKill } from '../game/mobKillBus.js';
 import { killXP } from '../game/killReward.js';
-import { provokeCreature } from '../game/creatures.js';
+import { provokeCreature } from '../game/mobTypes.js';
 import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
 import { hitstopForHit } from '../game/hitstop.js';
 import { riposteDamage } from '../game/perfectDodge.js';

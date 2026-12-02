@@ -35,7 +35,6 @@ import { installAutosave } from './game/autosave';
 import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.js';
 import { installSquadPersistence } from './world/squadPersistence.js';
-import { installCreatureEvolution } from './world/creatureEvolution.js';
 import { useDayNightClock } from './game/useDayNightClock';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.js';
 import { requestGameLock } from './input/pointerLock.js';
@@ -199,7 +198,6 @@ function GameApp({ experienceSystem }) {
   // The bound squad's roster and its bodies kept as one, and the bodies rebuilt at the player from the loaded world's
   // roster (world/squadPersistence.js). Installed after the boot's load, so its first rebuild is the loaded squad.
   useEffect(() => installSquadPersistence(useGameStore), []);
-  useEffect(() => installCreatureEvolution(useGameStore), []);
 
   useEffect(() => installAutosave(useGameStore, {
     save: () => saveWorldInPlay(useGameStore.getState),

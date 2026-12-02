@@ -1,6 +1,6 @@
 // fieldGuide.js — what the player has met of the creature roster (ui/FieldGuidePanel.jsx): the creatures seen in the
 // wild and those bound to the squad. A world's own record, kept in its save's progression slice beside the squad. Pure.
-import { CREATURE_IDS, isCreature } from './creatures.js';
+import { CREATURE_TYPES as CREATURE_IDS, isCreatureType as isCreature } from './creatureIds.js';
 
 /** A world that has met no creature. */
 export const EMPTY_GUIDE = Object.freeze({ seen: Object.freeze([]), bound: Object.freeze([]) });
