@@ -13,6 +13,7 @@ import { zoneTier } from '../world/zoneTier.js';
 import { weightedPick } from '../game/spawnWeights';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes';
 import { creatureForSpawn } from '../game/creatures.js';
+import { sightings } from '../game/fieldGuide.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { runSpawnPlacement } from './spawnPlacement.js';
 import { spawnGroundAt } from '../game/mobFloor.js';
@@ -188,6 +189,9 @@ export const SpawnerSystem = () => {
           ecs.remove(entity);
         }
       }
+      // The creatures the player has come near enough to see go into the Field Guide (game/fieldGuide.js).
+      const seen = sightings(store.fieldGuide, mobsQuery.entities, playerX, playerZ);
+      if (seen.length) store.noteCreatures(seen, []);
       // Written only when it changes: the music subscribes to it, and an unchanged write would re-render that provider.
       const hostiles = countLiveHostiles(mobsQuery.entities);
       if (store.activeHostilesCount !== hostiles) store.setActiveHostilesCount(hostiles);

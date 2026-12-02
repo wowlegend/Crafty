@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 function install() {
-  const state = { squad: [], addNotification: vi.fn(), triggerGPUSparks: vi.fn() };
+  const state = { squad: [], addNotification: vi.fn(), triggerGPUSparks: vi.fn(), noteCreatures: vi.fn() };
   const store = { getState: () => state, setState: (p) => Object.assign(state, p) };
   off = installCreatureEvolution(store);
   return state;
@@ -44,6 +44,7 @@ describe('a squad creature evolving', () => {
     expect(s.squad).toEqual([{ type: 'slagrunner' }]);
     expect(s.addNotification).toHaveBeenCalledWith('notice.creatureEvolved', 'reward', expect.objectContaining({ vars: expect.any(Object) }));
     expect(s.triggerGPUSparks).toHaveBeenCalledTimes(1);
+    expect(s.noteCreatures.mock.calls).toEqual([[[], ['scorchnewt']], [[], ['slagrunner']]]);
   });
 
   it('counts no victory a hazard makes, and nothing for a mob that is no creature', () => {
