@@ -7,6 +7,9 @@ import { TALENT_LIMITS } from '../../src/game/talentTree.js';
 import { TRANSFORM_CAM_SEC } from '../../src/game/transformCam.js';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
 
+// The game's charge module as the dev server serves it to the page (a URL there, not a path here).
+const CHARGE_MODULE_URL = '/src/game/heavyAttack.js';
+
 // HEAVY MELEE THROUGH A REAL MOUSE HOLD (plan 2026-09-23-crafty-heavy-melee, Task 4).
 //
 // tests/gates/heavy-melee-gates proves the state machine; the wiring in Components.jsx (the press on the attack verb,
@@ -83,12 +86,12 @@ test.describe('heavy melee', () => {
     // the time on the same clock the charge uses (performance.now). The first draft read between the press and the
     // release through page.evaluate; on a loaded machine one round trip took over a second, and the "half-charged"
     // control was held 1348 ms — a full charge. Nothing crosses the page boundary inside a hold now.
-    await page.evaluate(async (mid) => {
+    await page.evaluate(async ({ mid, chargeUrl }) => {
       const zombie = () => window.__craftyTest.call('readMobs').find((e) => e.id === mid);
       // The game's own charge module, the instance the dev server gave the game (no query: Vite serves a source module
       // at its path), so each event also records the charge the game is about to read: held, and ready on the event's
       // own time (heavyAttack inputTime). `heldAfter`, read once the game's handler has run, shows it is that instance.
-      const charge = await import('/src/game/heavyAttack.js');
+      const charge = await import(/* @vite-ignore */ chargeUrl);
       window.__heavyLog = [];
       // `mid` is re-pointed (window.__heavyMob) when the beast phase swaps in a fresh brute; `form` is read on the event.
       window.__heavyMob = mid;
@@ -102,7 +105,7 @@ test.describe('heavy melee', () => {
       };
       window.addEventListener('mousedown', log('down'), { capture: true });
       window.addEventListener('mouseup', log('up'), { capture: true });
-    }, id);
+    }, { mid: id, chargeUrl: CHARGE_MODULE_URL });
     const read = () => page.evaluate((mid) => {
       const call = (n) => window.__craftyTest.call(n);
       const cur = window.__heavyMob ?? mid; // the beast phase swaps in a fresh brute
