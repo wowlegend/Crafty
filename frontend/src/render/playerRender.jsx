@@ -4,7 +4,7 @@
 // are HDR colours the composer's bloom carries (render/viewmodel.js).
 import React, { useRef, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Outlines } from '@react-three/drei';
+import { Outlines } from './Outlines.jsx';
 import * as THREE from 'three';
 import { SPELL_COLORS } from '../GameSystems';
 import { fillRibbonIndices } from '../combat/ribbonIndices.js';

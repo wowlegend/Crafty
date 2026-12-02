@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html, Outlines } from '@react-three/drei';
+import { Html } from '@react-three/drei';
+import { Outlines } from './Outlines.jsx';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';

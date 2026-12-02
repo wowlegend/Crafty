@@ -104,6 +104,14 @@
      three's own conversion would (every enumerable setting copied) with `max(light, albedo * floor)` before fog, the
      floor read by material reference and the key carrying it, as item 576. Gate:
      `tests/gates/value-floor-node-gates.test.js`. Boot 660,139 B.
+578. **Every ink outline draws under the flag** (`render/outlineNode.jsx`). drei's `<Outlines>` draws its hull with a
+     ShaderMaterial, so no mob, boss, prop, spell or gauntlet had its ink line under the WebGPU renderer. The game's
+     seven users now import `render/Outlines.jsx`, which renders drei's by default and the node twin once the renderer
+     installs it: the same creased hull and pushed clip-space vertex as drei 10.7.9's default mode, its values under
+     drei's `uniforms` names, so the feedback grammar, the dev bridge and the form tint find and write them as before.
+     One node graph serves every outline, its values read by material reference (item 576), so the scene compiles one
+     outline program, not one per outline. Gate: `tests/gates/outline-node-gates.test.jsx`, which also mounts the
+     component through R3F's reconciler. Boot 660,243 B.
 
 ## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
 
