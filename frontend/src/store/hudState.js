@@ -113,6 +113,7 @@ export const HUD_CALLABLE_KEYS = [
   'setShowChestInterface',
   'setActiveChestCoords',
   'setShowCredits',
+  'setShowFieldGuide',
   // requestPointerLock is deliberately NOT here. This list means "called UNCONDITIONALLY, so it must be
   // a function"; GameScene installs requestPointerLock on mount and every caller guards with
   // `if (gameState.requestPointerLock)`, so undefined is a supported state. Adding it made the existing

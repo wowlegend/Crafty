@@ -42,6 +42,9 @@ function Detail({ def, state, t }) {
     return <div className="text-text-muted text-sm text-center py-4">{t('fieldGuide.unseen')}</div>;
   }
   const lands = t(`fieldGuide.lands.${c.element}`);
+  const where = c.legend ? t('fieldGuide.whereNight', { lands }) : t('fieldGuide.where', { lands });
+  const next = c.evolvesTo ? t('fieldGuide.evolves', { name: t(`mob.${c.evolvesTo}.one`), n: c.evolveWins })
+    : c.legend ? t('fieldGuide.legendary') : t('fieldGuide.final');
   return (
     <div className="flex gap-4 items-start">
       <div className="flex-none bg-slot rounded-md border-chrome border-ink p-1"><Portrait def={def} size={112} /></div>
@@ -54,10 +57,8 @@ function Detail({ def, state, t }) {
           {t(`element.${c.element}`)} · {c.legend ? t(`creature.${def.id}.title`) : `${t(lineKey(c.line))} · ${t('fieldGuide.stage', { n: c.stage })}`}
         </div>
         <div className="text-xs text-text-muted leading-snug">{t(`creature.${def.id}.blurb`)}</div>
-        <div className="text-[11px] text-text-muted">{t(c.legend ? 'fieldGuide.whereNight' : 'fieldGuide.where', { lands })}</div>
-        <div className="text-[11px] text-text-muted">
-          {c.evolvesTo ? t('fieldGuide.evolves', { name: t(`mob.${c.evolvesTo}.one`), n: c.evolveWins }) : t(c.legend ? 'fieldGuide.legendary' : 'fieldGuide.final')}
-        </div>
+        <div className="text-[11px] text-text-muted">{where}</div>
+        <div className="text-[11px] text-text-muted">{next}</div>
       </div>
     </div>
   );
