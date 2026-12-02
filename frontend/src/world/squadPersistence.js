@@ -16,8 +16,8 @@ const REBUILD_M = FOLLOW_RING.max + 1;
 const CENTRE_OVER_FEET = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius;
 let minted = 0;
 
-/** Whether two rosters hold the same creatures in the same order. */
-const sameRoster = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((e, i) => e.type === b[i].type);
+/** Whether two rosters hold the same creatures in the same order, with the same victories. */
+const sameRoster = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((e, i) => e.type === b[i].type && (e.wins || 0) === (b[i].wins || 0));
 
 /**
  * The ally entity for a roster entry at `position` (a THREE.Vector3, the spawn contract MobModel reads): a hybrid as its
@@ -31,6 +31,7 @@ function allyFor(entry, id, position) {
   delete e.isMob;
   e.isAlly = true;
   e.baseType = entry.type;
+  if (entry.wins) e.creatureWins = entry.wins;
   return e;
 }
 
