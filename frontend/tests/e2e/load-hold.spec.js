@@ -108,7 +108,11 @@ async function loadAndSample(position) {
 /** In the page: ask the store for the golem until the Player loop's frame swap runs on it, and read what it did. A form
  *  entered from the store rather than the roar is ended by the transform state machine's timer on the next frame, and
  *  when that lands before the Player's syncFormSwap has queued the swap, the swap never runs; that ask is made again,
- *  up to 5 times. An ask ran when the golem's capsule was swapped in or the player was told there is no room. */
+ *  up to 5 times. An ask ran when the golem's capsule was set on the player's collider or the player was told there is
+ *  no room. The capsule is caught where it is set (the collider's setShape, wrapped for the ask), not only read once a
+ *  frame: the form ends on the frame its swap runs, and the base shape can come back before this page's frame callback
+ *  reads the collider (PR #95 CI, R3F 9.8.2: golem set 290 ms into an ask and the base back at 315 ms, both before the
+ *  first callback). */
 async function askGolem({ roof, noRoom }) {
   const frame = () => new Promise((r) => requestAnimationFrame(r));
   const s = () => window.useGameStore.getState();
@@ -117,10 +121,13 @@ async function askGolem({ roof, noRoom }) {
   const log = [];
   let f = 0, t0 = performance.now();
   const at = () => Math.round(performance.now() - t0);
-  const proto = Object.getPrototypeOf(s().playerRigidBodyRef.current.collider(0));
+  const player = s().playerRigidBodyRef.current.collider(0);
+  const proto = Object.getPrototypeOf(player);
   const setShape = proto.setShape;
+  let golemSet = false;
   proto.setShape = function (shape) {
     log.push({ f, at: at(), shape: [shape?.halfHeight, shape?.radius] });
+    if (this.handle === player.handle && Math.abs(shape?.halfHeight - 0.7) < 1e-3 && Math.abs(shape?.radius - 0.5) < 1e-3) golemSet = true;
     return setShape.call(this, shape);
   };
   const unsubscribe = window.useGameStore.subscribe((st, pv) => {
@@ -129,7 +136,7 @@ async function askGolem({ roof, noRoom }) {
   try {
     for (let attempt = 1; attempt <= 5; attempt++) {
       const mark = window.__e2eNotices.length;
-      f = 0; t0 = performance.now(); log.length = 0;
+      f = 0; t0 = performance.now(); log.length = 0; golemSet = false;
       if (!s().enterBeastForm('arcane')) return { why: 'SETUP: the store refused the golem (dead, or already in a form)' };
       let golem = false, maxTop = -Infinity;
       for (let i = 0; i < 30; i++) {
@@ -142,6 +149,7 @@ async function askGolem({ roof, noRoom }) {
       }
       if (s().beastFormActive) s().exitBeastForm();
       for (let i = 0; i < 5; i++) await frame();
+      golem = golem || golemSet;
       const said = window.__e2eNotices.slice(mark).some((n) => n.includes(noRoom));
       if (golem || said) {
         const c = s().playerRigidBodyRef.current.collider(0);
