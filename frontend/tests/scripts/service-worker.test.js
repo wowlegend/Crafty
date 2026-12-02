@@ -245,7 +245,7 @@ describe('service worker — what a build precaches', () => {
     expect(precache).not.toContain('/index.html');
   });
 
-  // three's WebGPU build ships only to a page opened with ?renderer=webgpu (render/rendererBackend.js); precaching it
+  // three's WebGPU build ships only to a page opened with ?renderer=webgpu (render/webgpuRenderer.js); precaching it
   // would download it into every player's offline copy.
   it("does not precache the chunk built from three's WebGPU build, and precaches every other chunk", () => {
     const gpu = 'assets/three.webgpu-f.js';

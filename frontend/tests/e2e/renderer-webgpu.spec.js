@@ -3,7 +3,7 @@ import { PNG } from 'pngjs';
 import { bootDev, startPlay } from './_boot.js';
 
 // THE WEBGPU PLAN'S STEP 1 (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md): with `?renderer=webgpu` the
-// Canvas is drawn by three's WebGPURenderer, built by render/rendererBackend.js's async factory. CI's Chromium has no
+// Canvas is drawn by three's WebGPURenderer, built by render/webgpuRenderer.js's async factory. CI's Chromium has no
 // GPU, so the renderer runs on its own WebGL 2 backend there: the path a browser without WebGPU takes. This holds the
 // first question the plan asks of step 1: does the game come up, play, and draw with an async renderer?
 //

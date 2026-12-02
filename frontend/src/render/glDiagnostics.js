@@ -81,7 +81,7 @@ export function trackRenderer(gl) {
  */
 export function trackedRenderer() {
   if (!_gl) return 'unknown';
-  // three's WebGPURenderer (render/rendererBackend.js, `?renderer=webgpu`) has no WebGL string to read: its canvas
+  // three's WebGPURenderer (render/webgpuRenderer.js, `?renderer=webgpu`) has no WebGL string to read: its canvas
   // context is a GPUCanvasContext, or one its WebGL 2 fallback backend owns. Which backend drew is the useful fact.
   if (_gl.isWebGPURenderer) return _gl.backend?.isWebGPUBackend ? 'WebGPU' : 'WebGPU renderer (WebGL 2 backend)';
   if (_renderer === null || _renderer === 'unknown') _renderer = rendererString(_gl.getContext());
