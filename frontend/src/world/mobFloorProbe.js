@@ -11,45 +11,35 @@ import { columnFaces, floorInColumn } from '../game/mobFloor.js';
 
 /**
  * The nearest hit's time of impact along `ray` within `maxToi`, from the world's query or from a collider made since the
- * last step, or null. The colliders listed are terrain (fixed), so the world's flags need not be re-applied to them;
- * `filter`, when given, still is. A collider removed since it was listed (a chunk re-meshed twice between steps) is skipped.
+ * last step, or null. The colliders listed are terrain (fixed), so the world's flags and `excludeBody` need not be
+ * re-applied to them. A collider removed since it was listed (a chunk re-meshed twice between steps) is skipped.
  */
-function castToi(world, ray, maxToi, solid, flags, excludeBody, filter, unindexed) {
-  const hit = world.castRay(ray, maxToi, solid, flags, undefined, undefined, excludeBody, filter);
-  let best = hit ? hit.timeOfImpact : null;
-  const extra = unindexed && unindexed();
-  if (!extra || extra.length === 0) return best;
-  for (const c of extra) {
-    if (!c.isValid() || (filter && !filter(c))) continue;
-    const toi = c.castRay(ray, best ?? maxToi, solid); // -1 on a miss
-    if (toi >= 0 && (best === null || toi < best)) best = toi;
+function castToi(world, ray, maxToi, solid, flags, excludeBody, unindexed) {
+  const hit = world.castRay(ray, maxToi, solid, flags, undefined, undefined, excludeBody);
+  let best = hit ? hit.timeOfImpact : maxToi;
+  for (const c of unindexed?.() ?? []) {
+    // Collider.castRay answers -1 on a miss, and only a hit nearer than its max otherwise.
+    const toi = c.isValid() ? c.castRay(ray, best, solid) : -1;
+    if (toi >= 0) best = toi;
   }
-  return best;
+  return best < maxToi ? best : null;
 }
 
 /**
  * (x, z) -> the height of the first solid surface down from y = 255 | null (nothing there). Dynamic bodies (block
- * debris) and the player's own body are not surfaces. One reusable Ray and filter: this is the hottest physics call in
- * the game (AI height grids, leg IK, weather particles, XP orbs and loot all read it).
+ * debris) and the player's own body, whatever its type, are not surfaces: the world's query excludes every collider of
+ * the body it is handed. One reusable Ray: this is the hottest physics call in the game (AI height grids, leg IK, weather
+ * particles, XP orbs and loot all read it).
  *   unindexed    () => the colliders made since the last step (placedCells.unindexed), or undefined
  *   playerBody   () => the player's rigid body, or undefined
  */
 export function makeMobGroundProbe(rapier, world, unindexed, playerBody) {
-  let playerHandle;
-  const filter = (collider) => {
-    if (playerHandle === undefined) return true;
-    const parent = collider.parent();
-    return !parent || parent.handle !== playerHandle;
-  };
   const ray = new rapier.Ray({ x: 0, y: 255, z: 0 }, { x: 0, y: -1, z: 0 });
   return (x, z) => {
-    const body = playerBody?.();
-    playerHandle = body?.handle;
     // +0.1 so the ray does not fall exactly between voxel seams.
     ray.origin.x = x + 0.1;
-    ray.origin.y = 255;
     ray.origin.z = z + 0.1;
-    const toi = castToi(world, ray, 300, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, body, filter, unindexed);
+    const toi = castToi(world, ray, 300, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerBody?.(), unindexed);
     return toi === null ? null : 255 - toi;
   };
 }
@@ -71,7 +61,7 @@ export function makeMobFloorProbe(rapier, world, unindexed) {
   // ONE cast function for every query: the column's x/z are set on the shared ray before the walk.
   const castDown = (y) => {
     ray.origin.y = y;
-    const toi = castToi(world, ray, y + 512, false, onlyFixed, undefined, undefined, unindexed);
+    const toi = castToi(world, ray, y + 512, false, onlyFixed, undefined, unindexed);
     return toi === null ? null : y - toi;
   };
   return (x, z, feet, clearance, reach) => {

@@ -106,3 +106,22 @@ describe('the mob probes in the window between a chunk re-mesh and the next worl
     expect(() => floorAt(14.4, 6.4, GROUND)).not.toThrow();
   });
 });
+
+describe('the column top and the player', () => {
+  it('the player\'s own body is never the top, whatever its type, and anyone else\'s is', () => {
+    world.step();
+    cells.afterStep();
+    // A kinematic capsule over (10, 10): EXCLUDE_DYNAMIC does not drop it, so only the probe's own exclusion can.
+    const make = () => {
+      const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(10.1, GROUND + 1, 10.1));
+      world.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.4), body);
+      return body;
+    };
+    const player = make();
+    world.step();
+    const top = makeMobGroundProbe(RAPIER, world, () => cells.unindexed(), () => player);
+    expect(top(10, 10), 'the probe stopped on the player\'s own capsule').toBeCloseTo(GROUND, 3);
+    const noPlayer = makeMobGroundProbe(RAPIER, world, () => cells.unindexed(), () => undefined);
+    expect(noPlayer(10, 10), 'SETUP: the capsule is not over the column, so the case measures nothing').toBeGreaterThan(GROUND + 1);
+  });
+});
