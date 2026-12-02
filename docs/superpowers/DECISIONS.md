@@ -52,6 +52,13 @@
      no GPU. The haze and the sea's Fresnel and glint go in `setupOutput`, before fog, where the GLSL put them. Measured
      on the merge with main at 26e34a86: boot 659,463 B, 7,880 B under item 564's ceiling. Looks wait for lookbook
      frames on a real GPU.
+570. **The grass sways and bends under the flag too** (`render/grassNodeMaterial.js`; `OptimizedGrassSystem.jsx` draws
+     with the material the factory installs, and `GrassWindDriver` writes whichever is active through
+     `userData.shader.uniforms`). The node material does three's instancing itself (`setupPosition`), so the sway and
+     the bend go into the blade-local position before the blade's matrix, as the GLSL's `begin_vertex` does, and the
+     matrix is bound once; with a `positionNode` three would apply the matrix first and the translation read would bind
+     it a second time. The card normal bends toward world up as S9b's does. Gate:
+     `tests/gates/grass-node-material-gates.test.js`. Boot 659,495 B.
 
 ## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
 

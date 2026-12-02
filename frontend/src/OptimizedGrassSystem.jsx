@@ -136,6 +136,12 @@ grassMaterial.onBeforeCompile = (shader) => {
   grassMaterial.userData.shader = shader;
 };
 
+// Which material the blades draw with: render/webgpuRenderer.js installs render/grassNodeMaterial.js's twin after init,
+// before the Canvas mounts. Either one carries its uniforms in `userData.shader.uniforms` under the same names.
+let activeGrassMaterial = grassMaterial;
+export function setGrassMaterial(material) { activeGrassMaterial = material; }
+export const currentGrassMaterial = () => activeGrassMaterial;
+
 /**
  * The ONE driver for the grass shader's shared uniforms. Mount it exactly once (Terrain.jsx), NOT
  * per chunk.
@@ -151,7 +157,7 @@ grassMaterial.onBeforeCompile = (shader) => {
  */
 export const GrassWindDriver = React.memo(() => {
   useFrame((state) => {
-    const shader = grassMaterial.userData.shader;
+    const shader = activeGrassMaterial.userData.shader;
     if (!shader) return; // material not compiled yet (no grass on screen)
 
     // PHASE C, FIRST CONVERSION: SUPPRESSION -> SUBSTITUTION. This used to pin the wind clock to a hard
@@ -259,7 +265,7 @@ export const OptimizedGrassSystem = ({ blockPositions = [] }) => {
   return (
     <group>
       {grassCount > 0 && (
-        <instancedMesh ref={grassMeshRef} args={[null, grassMaterial, grassCount]} receiveShadow>
+        <instancedMesh ref={grassMeshRef} args={[null, activeGrassMaterial, grassCount]} receiveShadow>
           {/* M4 #5: a READABLE stylized tuft (was 0.1x0.18 -- sub-perceptual specks). 0.4 wide x 0.7 tall
               billboard, DoubleSide, wind-swayed at the top by the shader. Bold-flat (flat blade, the S1 palette). */}
           <planeGeometry args={[0.4, 0.7]} />
