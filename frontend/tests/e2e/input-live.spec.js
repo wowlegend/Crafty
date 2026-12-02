@@ -134,7 +134,22 @@ test.describe('the victory screen on desktop', () => {
     expect((await readState(page)).victoryPending, 'a click on the scrim dismissed the victory screen').toBe(true);
 
     // Keep exploring answers the click.
-    await page.getByTestId('victory-keep-exploring').click({ timeout: 15000 });
+    await page.getByTestId('victory-keep-exploring').click({ timeout: 15000 }).catch(async (e) => {
+      // Where the button is drawn, what the pointer would hit at its centre, and its panel's transform and opacity, read
+      // twice half a second apart: a panel whose entrance never settles says so here.
+      const look = () => page.evaluate(() => {
+        const b = document.querySelector('[data-testid="victory-keep-exploring"]');
+        const r = b.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        const panel = b.closest('[data-testid="victory-overlay"]')?.firstElementChild;
+        const cs = panel ? getComputedStyle(panel) : null;
+        return { box: [r.x, r.y, r.width, r.height].map(Math.round), hit: hit?.dataset?.testid || hit?.tagName,
+          transform: cs?.transform, opacity: cs?.opacity, overlayOpacity: getComputedStyle(b.closest('[data-testid="victory-overlay"]')).opacity };
+      });
+      const first = await look();
+      await page.waitForTimeout(500);
+      throw new Error(`${e.message}\nthe button as drawn: ${JSON.stringify(first)}, then ${JSON.stringify(await look())}`);
+    });
     await expect.poll(async () => { last = await readState(page); return last.victoryPending; }, { timeout: 10000 }).toBe(false)
       .catch(() => { throw new Error(`Keep exploring did not dismiss the victory screen: ${JSON.stringify(last)}`); });
   });
