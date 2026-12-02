@@ -296,7 +296,11 @@ test.describe('mob floor', () => {
       return { top: s.getMobGroundLevel(cx, cz), under: s.getMobFloor(cx, cz, ground), onRoof: s.getMobFloor(cx, cz, roofY + 1) };
     }, { cx: site.cx, cz: site.cz, ground, roofY });
     expect(probe.top, 'control: the top probe reads the roof').toBeCloseTo(roofY + 1, 2);
-    expect(probe.under, 'under the roof, the floor is the ground').toBeCloseTo(ground, 2);
+    // Read again 2 s on, for the failure only: an answer that changes says the collider was mid-swap, one that holds says
+    // the probe reads this column wrong.
+    const later = Math.abs(probe.under - ground) < 0.005 ? null : await page.waitForTimeout(2000).then(() => page.evaluate(
+      ({ cx, cz, ground }) => window.useGameStore.getState().getMobFloor(cx, cz, ground), { cx: site.cx, cz: site.cz, ground }));
+    expect(probe.under, `under the roof, the floor is the ground (site ${site.cx}, ${site.cz}, roof underside ${roofY}; 2 s later: ${later})`).toBeCloseTo(ground, 2);
     expect(probe.onRoof, 'standing on the roof, the floor is the roof').toBeCloseTo(roofY + 1, 2);
 
     // 5. A zombie spawned under the roof, sampled as the real reply loop snaps it: a recorder in the page takes one sample

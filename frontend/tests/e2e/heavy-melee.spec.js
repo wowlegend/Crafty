@@ -181,8 +181,8 @@ test.describe('heavy melee', () => {
     await aim();
     // What every frame of the full hold could drop the charge on (Components: lost input, a covering surface, a form, a
     // dodge, a hit taken, death) and what could swap the handlers holding it (the camera, the quality tier, the mouse
-    // pair's own counters), recorded as it changes, with the longest frame gap: a release that throws nothing names its
-    // cause in the failure instead of leaving it to be guessed.
+    // pair's own counters, the programs linked), recorded as it changes, with the longest frame gap: a release that throws
+    // nothing names its cause in the failure instead of leaving it to be guessed.
     await page.evaluate(() => {
       const trace = { changes: [], maxGapMs: 0, frames: 0 };
       window.__fullTrace = trace;
@@ -200,7 +200,9 @@ test.describe('heavy melee', () => {
           victory: !!st.victoryPending, conflict: !!st.slotConflict,
           open: Object.keys(st).filter((k) => /Open$/.test(k) && st[k] === true),
           // A re-run of the input effect installs fresh mouse handlers, whose counters start again at 0.
-          cam: window.__threeCamera?.uuid?.slice(0, 8), tier: st.qualityTier, mouse: window.__craftyTest.call('readCompatMouse') });
+          cam: window.__threeCamera?.uuid?.slice(0, 8), tier: st.qualityTier, mouse: window.__craftyTest.call('readCompatMouse'),
+          // Programs linked so far: a rise inside the hold is a shader compiled mid-hold, the stall the profile names.
+          programs: window.__craftyTest.call('readPostFx')?.programs ?? null });
         if (sig !== prev) trace.changes.push({ at: Math.round(now), ...JSON.parse(sig) });
         prev = sig;
         requestAnimationFrame(tick);
