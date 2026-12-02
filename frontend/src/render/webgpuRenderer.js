@@ -21,6 +21,8 @@ import { setValueFloorInstaller } from './valueFloor.js';
 import { installValueFloorNode } from './valueFloorNode.js';
 import { setOutlinesComponent } from './Outlines.jsx';
 import { NodeOutlines } from './outlineNode.jsx';
+import { setTextComponent } from './Text.jsx';
+import { CanvasTextComponent } from './canvasText.jsx';
 
 /**
  * R3F's async `gl` factory under `?renderer=webgpu` (render/rendererBackend.js). GameScene imports this module
@@ -43,5 +45,6 @@ export async function createWebGPURenderer(defaults, options) {
   setMoteMaterialFactory(createMoteNodeMaterial);
   setValueFloorInstaller(installValueFloorNode);
   setOutlinesComponent(NodeOutlines);
+  setTextComponent(CanvasTextComponent);
   return renderer;
 }
