@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { NeutralToneMapping } from 'three';
+import { ACESFilmicToneMapping, NeutralToneMapping } from 'three';
 
 const built = [];
 vi.mock('three/webgpu', () => ({
@@ -19,7 +19,7 @@ vi.mock('three/webgpu', () => ({
   },
 }));
 
-const { rendererFromSearch, createWebGPURenderer } = await import('./rendererBackend.js');
+const { rendererFromSearch, createWebGPURenderer, configureCreatedRenderer } = await import('./rendererBackend.js');
 
 describe('the renderer flag', () => {
   it('reads webgpu only for renderer=webgpu, and webgl for everything else', () => {
@@ -43,8 +43,18 @@ describe('the WebGPU renderer factory', () => {
     expect(r.params).toEqual({ canvas, antialias: false, alpha: false });
   });
 
-  it('tone maps with Neutral itself, since the post chain that does it on WebGL is not mounted', async () => {
-    const r = await createWebGPURenderer({ canvas: {} }, {});
-    expect(r.toneMapping).toBe(NeutralToneMapping);
+});
+
+describe('the created renderer', () => {
+  it('a WebGPURenderer tone maps with Neutral, over the ACESFilmic R3F wrote, since the post chain is not mounted', () => {
+    const gl = { isWebGPURenderer: true, toneMapping: ACESFilmicToneMapping };
+    configureCreatedRenderer(gl);
+    expect(gl.toneMapping).toBe(NeutralToneMapping);
+  });
+
+  it('a WebGLRenderer is left as R3F and the post chain set it', () => {
+    const gl = { toneMapping: ACESFilmicToneMapping };
+    configureCreatedRenderer(gl);
+    expect(gl.toneMapping).toBe(ACESFilmicToneMapping);
   });
 });

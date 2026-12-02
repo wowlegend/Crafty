@@ -1,5 +1,6 @@
 import React, { Suspense, useMemo, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import { NeutralToneMapping } from 'three';
 import { useGameStore } from './store/useGameStore';
 import { Preload, PerformanceMonitor } from '@react-three/drei';
 import { PointerLook } from './render/PointerLook';
@@ -39,7 +40,7 @@ import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
 import { FrameStats } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
-import { RENDERER, createWebGPURenderer } from './render/rendererBackend.js';
+import { RENDERER, createWebGPURenderer, configureCreatedRenderer } from './render/rendererBackend.js';
 import { paceFor } from './render/canvasPace.js';
 import { usePixelBudgetDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
 import { ComposerPixelRatioSync, PostTierDriver, GodRays, Bloom } from './render/postFx.jsx';
@@ -319,8 +320,8 @@ export const GameScene = React.memo(function GameSceneRender({
           camera.rotation.order = 'YXZ';
           camera.rotation.set(0, 0, 0);
           camera.lookAt(0, 30, -100);
-          // NOTE: tone mapping is controlled by the <ToneMapping> EFFECT in the composer
-          // (the EffectComposer overrides gl.toneMapping), so it is intentionally not set here.
+          // On WebGL tone mapping is the <ToneMapping> EFFECT in the composer (the EffectComposer overrides
+          // gl.toneMapping); only a WebGPURenderer, which has no composer yet, gets it here (configureCreatedRenderer).
 
           if (typeof window !== 'undefined') {
             window.__threeScene = scene;
@@ -339,8 +340,15 @@ export const GameScene = React.memo(function GameSceneRender({
             lost: () => onContextLost({ setLost }),
             restored: () => onContextRestored(gl, { setLost }),
           });
-          // DEV-only: which renderer and backend drew (tests/e2e/renderer-webgpu.spec.js reads it).
-          if (import.meta.env.DEV) registerTestHook('readRenderer', () => trackedRenderer());
+          configureCreatedRenderer(gl);
+          // DEV-only: which renderer and backend drew, and the tone mapping left on it after R3F's configure
+          // (tests/e2e/renderer-webgpu.spec.js reads both).
+          if (import.meta.env.DEV) {
+            registerTestHook('readRenderer', () => ({
+              backend: trackedRenderer(),
+              neutralToneMapping: gl.toneMapping === NeutralToneMapping,
+            }));
+          }
           if (import.meta.env.DEV && !gl.isWebGPURenderer) {
             // DEV-only: the context-loss e2e loses and restores THIS canvas's context the way the browser would. The
             // extension is taken now, while the context is alive (getExtension on a lost context returns null). A
@@ -518,7 +526,9 @@ export const GameScene = React.memo(function GameSceneRender({
           {/* pmndrs postprocessing is WebGL only: under `?renderer=webgpu` the chain is rebuilt on three's node
               PostProcessing in the WebGPU plan's step 3, and until then the renderer tone maps (rendererBackend.js). */}
           {RENDERER === 'webgl' && <PostFX sunMesh={sunMesh} withGodRays={withGodRays} />}
-          <Preload all />
+          {/* drei's Preload compiles through WebGLRenderer.compile and renders a WebGL cube target; three's
+              WebGPURenderer has neither in that form. */}
+          {RENDERER === 'webgl' && <Preload all />}
         </Suspense>
 
         {/* Its own boundary: the readout is lazy (ui/panels/lazyPanels.js), and a suspend in the scene's boundary would
