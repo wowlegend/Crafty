@@ -20,17 +20,18 @@ import * as THREE from 'three';
 import { isCaptureMode, makeSeededRandom } from '../devtest/captureMode.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { skyFrameRef } from './mood.js';
-import { FIREFLY_COLOR, FIREFLY_OPACITY, MOTE_MIN_PRESENCE, motePresence, moteNearFadeGlsl } from './motePresence.js';
+import { FIREFLY_OPACITY, MOTE_MIN_PRESENCE, motePresence, moteNearFadeGlsl } from './motePresence.js';
+import { MOTE_BOX, makeMoteMaterial } from './moteMaterial.js';
 
 // Mote count is supplied by the caller from the active quality tier (`TIERS[tier].moteCount`
 // in quality.js): low 36 / med 80 / high 140. Fill-rate scales with count, so low-end
 // devices get a sparse layer and high-end gets the full signature cloud.
 const DEFAULT_COUNT = 140;
 
-// The motes occupy a box centred on the camera. WIDTH/HEIGHT/DEPTH = half-extents (metres).
+// The motes occupy a box centred on the camera (render/moteMaterial.js MOTE_BOX, half-extents in metres).
 // Motion is a slow upward drift + a small lateral sway, wrapped within the box so the cloud
 // is steady-state (no spawn/despawn pops). The box follows the camera each frame.
-const BOX = { w: 46, h: 26, d: 46 };
+const BOX = MOTE_BOX;
 
 // Capture: a fixed phase (seconds) at which the frozen frame is sampled. Chosen so the
 // motes are spread through their drift cycle (a flattering, full-looking still) rather than
@@ -40,68 +41,6 @@ const CAPTURE_TIME = 11.0;
 // Drift speeds (m/s and rad/s) — deliberately SLOW so motes read as ambient dust, not snow.
 const RISE_MIN = 0.18, RISE_SPAN = 0.42;     // vertical rise speed range
 const SWAY_FREQ_MIN = 0.10, SWAY_FREQ_SPAN = 0.35; // lateral sway frequency range
-const SWAY_AMP = 1.6;                          // lateral sway amplitude (m)
-
-// Vertex shader: GPU billboarding (camera-facing quad) + slow drift, all wrapped in the box.
-// `aSeed` packs the per-mote base position; `aPhase` packs (riseSpeed, swayFreq, swayPhase,
-// twinkleSeed). The box origin (camera position) arrives via `uOrigin`. Motion uses `uTime`.
-const vertexShader = /* glsl */ `
-  uniform float uTime;
-  uniform vec3 uOrigin;
-  uniform vec3 uBox;        // half-extents (w,h,d)
-  uniform float uScale;     // base quad scale (mood/tier-driven)
-  attribute vec3 aSeed;     // base position within [-box, +box]
-  attribute vec4 aPhase;    // x=riseSpeed y=swayFreq z=swayPhase w=twinkleSeed
-  varying float vTwinkle;
-  varying float vNear;
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    float rise = aPhase.x;
-    float swayFreq = aPhase.y;
-    float swayPhase = aPhase.z;
-
-    // Vertical rise, wrapped within the box height so the layer is steady-state.
-    float boxH2 = uBox.y * 2.0;
-    float y = aSeed.y + uTime * rise;
-    y = mod(y + uBox.y, boxH2) - uBox.y;   // wrap into [-h, +h]
-
-    // Gentle lateral sway so the cloud breathes (no straight-line march).
-    float sway = sin(uTime * swayFreq + swayPhase) * ${SWAY_AMP.toFixed(3)};
-    float swayZ = cos(uTime * swayFreq * 0.7 + swayPhase) * ${(SWAY_AMP * 0.6).toFixed(3)};
-
-    vec3 worldCenter = uOrigin + vec3(aSeed.x + sway, y, aSeed.z + swayZ);
-
-    // Soft twinkle (intensity oscillation) so motes shimmer subtly.
-    vTwinkle = 0.55 + 0.45 * sin(uTime * (0.6 + aPhase.w) + aPhase.w * 9.0);
-
-    // GPU billboard: place the instance centre in view space, then offset by the quad
-    // corner so the quad always faces the camera. Per-mote size variance (0.6..1.4x) off
-    // the twinkle seed gives depth — a few big soft bokeh motes among smaller ones.
-    float sizeVar = 0.6 + aPhase.w * 0.8;
-    vec4 mv = modelViewMatrix * vec4(worldCenter, 1.0);
-    vNear = ${moteNearFadeGlsl('length(mv.xyz)')};
-    mv.xyz += position * uScale * sizeVar;
-    gl_Position = projectionMatrix * mv;
-  }
-`;
-
-// Fragment shader: a soft round additive dot, twinkle-modulated, faded near the camera (vNear). Radial feather (no
-// hard quad edge) keeps a mote reading as a glow, not a square.
-const fragmentShader = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uOpacity;
-  varying float vTwinkle;
-  varying float vNear;
-  varying vec2 vUv;
-  void main() {
-    float d = distance(vUv, vec2(0.5));
-    float a = smoothstep(0.5, 0.0, d);     // soft round falloff (bokeh dot)
-    a = a * a;                               // tighten the core
-    vec3 col = uColor * (1.1 + vTwinkle * 1.0);
-    gl_FragColor = vec4(col, a * uOpacity * vNear * (0.6 + vTwinkle * 0.4));
-  }
-`;
 
 export function LightMotes({ count = DEFAULT_COUNT }) {
   const { camera } = useThree();
@@ -126,19 +65,11 @@ export function LightMotes({ count = DEFAULT_COUNT }) {
     return [s, p];
   }, [count]);
 
-  const uniforms = useMemo(() => ({
-    uTime: { value: 0 },
-    uOrigin: { value: new THREE.Vector3() },
-    uBox: { value: new THREE.Vector3(BOX.w, BOX.h, BOX.d) },
-    // KNOB (mote SIZE): base world-space quad scale (0.5 plane * this). Per-mote variance
-    // (0.6..1.4x) applied in the vertex shader for depth. ~2.2 reads as soft warm BOKEH at
-    // the 20-40m distances of the diorama view (verified live against the bright explore sky
-    // — smaller is invisible because additive over a bright sky needs area to register).
-    // Lower for finer dust, raise for chunkier orbs. THIS is the main "presence" lever.
-    uScale: { value: 2.2 },
-    uColor: { value: new THREE.Color(FIREFLY_COLOR) },
-    uOpacity: { value: 0 },
-  }), []);
+  // The classic ShaderMaterial, or its node twin under the WebGPU renderer (render/moteMaterial.js); either keeps its
+  // uniforms as `material.uniforms` under the same names, so the frame loop below writes both alike.
+  const material = useMemo(() => makeMoteMaterial(), []);
+  useEffect(() => () => material.dispose(), [material]);
+  const { uniforms } = material;
 
   // DEV-only read for the e2e: the live mesh and its compiled source, so a mesh that ignores the presence or a shader
   // without the fade is seen in the running game, where the pure gates cannot look.
@@ -148,7 +79,9 @@ export function LightMotes({ count = DEFAULT_COUNT }) {
       const mesh = meshRef.current;
       return mesh ? {
         visible: mesh.visible, opacity: uniforms.uOpacity.value,
-        nearFade: mesh.material.vertexShader.includes(moteNearFadeGlsl('length(mv.xyz)')),
+        // The compiled GLSL's fade; the node twin's is read from its built program by its gate.
+        nearFade: typeof mesh.material.vertexShader === 'string'
+          ? mesh.material.vertexShader.includes(moteNearFadeGlsl('length(mv.xyz)')) : undefined,
       } : null;
     });
     return () => registerTestHook('readMotes', () => null);
@@ -177,15 +110,7 @@ export function LightMotes({ count = DEFAULT_COUNT }) {
   return (
     <instancedMesh ref={meshRef} args={[null, null, count]} frustumCulled={false} renderOrder={2}>
       <planeGeometry args={[0.5, 0.5]} />
-      {/* Constructor args keep `uniforms` as the material's own object; the JSX prop is merged into a copy (R3F 9.8),
-          and the .value writes in useFrame would never reach the GPU. */}
-      <shaderMaterial
-        args={[{ vertexShader, fragmentShader, uniforms }]}
-        transparent
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-        side={THREE.DoubleSide}
-      />
+      <primitive object={material} attach="material" />
     </instancedMesh>
   );
 }

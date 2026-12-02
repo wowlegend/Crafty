@@ -86,6 +86,11 @@
      `render/webgpuRenderer.js` through the player's module split `world/Blocks.js` into a chunk of its own and added
      1,419 B to boot, measured; through the small module it adds 34 B. Gate:
      `tests/gates/ribbon-node-material-gates.test.js`. Boot 659,802 B.
+575. **The fireflies draw under the flag** (`render/moteNodeMaterial.js`). The light motes' classic material, its
+     shaders and its box move out of `LightMotes.jsx` into `render/moteMaterial.js` behind a factory, as the ribbon's
+     did, and the component takes `material.uniforms` from whichever is installed. Its dev read keeps checking the
+     compiled GLSL for the near-camera fade and reports nothing under the node twin, whose fade its gate reads from the
+     built program: `tests/gates/mote-node-material-gates.test.js`. Boot 660,072 B.
 
 ## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
 
