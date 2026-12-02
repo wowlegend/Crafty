@@ -29,7 +29,15 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
   const frames = () => page.evaluate(() => window.__craftyTest.call('readFrameloop')?.frames ?? null);
   const f0 = await frames();
   expect(f0, 'SETUP: the frame counter hook is not there').not.toBeNull();
-  await expect.poll(frames, { message: 'no frame was drawn in 20 s under the WebGPU renderer', timeout: 20000 }).toBeGreaterThan(f0 + 10);
+  // The rate is logged either way: on CI's software renderer this path compiles every node material on its first
+  // frames, and how slowly it draws there is the measure steps 2 and 3 are judged against.
+  const t0 = Date.now();
+  try {
+    await expect.poll(frames, { message: 'no frame was drawn in 20 s under the WebGPU renderer', timeout: 20000 }).toBeGreaterThan(f0 + 10);
+  } finally {
+    const f1 = await frames().catch(() => null);
+    console.log(`[renderer-webgpu] frames after spawn: ${f0} -> ${f1} in ${Date.now() - t0} ms`);
+  }
 
   // The canvas is not blank: real tonal range in a screenshot of three's canvas alone. The HUD (hotbar, crosshair,
   // the minimap's 2D canvas) is drawn over it during play and would give a black world tonal range, so every element
