@@ -83,14 +83,22 @@ test.describe('heavy melee', () => {
     // the time on the same clock the charge uses (performance.now). The first draft read between the press and the
     // release through page.evaluate; on a loaded machine one round trip took over a second, and the "half-charged"
     // control was held 1348 ms — a full charge. Nothing crosses the page boundary inside a hold now.
-    await page.evaluate((mid) => {
+    await page.evaluate(async (mid) => {
       const zombie = () => window.__craftyTest.call('readMobs').find((e) => e.id === mid);
+      // The game's own charge module, the instance the dev server gave the game (no query: Vite serves a source module
+      // at its path), so each event also records the charge the game is about to read: held, and ready on the event's
+      // own time (heavyAttack inputTime). `heldAfter`, read once the game's handler has run, shows it is that instance.
+      const charge = await import('/src/game/heavyAttack.js');
       window.__heavyLog = [];
       // `mid` is re-pointed (window.__heavyMob) when the beast phase swaps in a fresh brute; `form` is read on the event.
       window.__heavyMob = mid;
-      const log = (ev) => () => {
-        const m = window.__craftyTest.call('readMobs').find((e) => e.id === window.__heavyMob);
-        window.__heavyLog.push({ ev, t: performance.now(), hp: m?.health ?? null, form: window.useGameStore.getState().beastFormActive });
+      const log = (ev) => (e) => {
+        const m = window.__craftyTest.call('readMobs').find((x) => x.id === window.__heavyMob);
+        const entry = { ev, t: performance.now(), hp: m?.health ?? null, form: window.useGameStore.getState().beastFormActive,
+          ts: Math.round(e.timeStamp), held: charge.isHeavyHeld(), readyOnInput: charge.isHeavyReady(e.timeStamp),
+          live: !!window.__craftyTest.call('readIntents').active, lock: !!document.pointerLockElement };
+        setTimeout(() => { entry.heldAfter = charge.isHeavyHeld(); }, 0);
+        window.__heavyLog.push(entry);
       };
       window.addEventListener('mousedown', log('down'), { capture: true });
       window.addEventListener('mouseup', log('up'), { capture: true });
@@ -123,7 +131,9 @@ test.describe('heavy melee', () => {
       await page.waitForTimeout(120);
       const after = await read();
       const [down, up] = await page.evaluate(() => window.__heavyLog.splice(0));
-      return { press: down.hp - up.hp, release: up.hp - after.hp, heldMs: Math.round(up.t - down.t), downAt: Math.round(down.t), after, form: [down.form, up.form] };
+      // What the game read at each event: the hold on the inputs' own times, and the charge as the lift found it.
+      const input = { heldOnInputMs: up.ts - down.ts, down: { heldAfter: down.heldAfter, live: down.live }, up: { held: up.held, readyOnInput: up.readyOnInput, live: up.live, lock: up.lock } };
+      return { press: down.hp - up.hp, release: up.hp - after.hp, heldMs: Math.round(up.t - down.t), downAt: Math.round(down.t), after, form: [down.form, up.form], input };
     };
 
     await page.mouse.move(640, 360);
