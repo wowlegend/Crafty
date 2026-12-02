@@ -128,11 +128,26 @@ async function drainDuringCharge({ left, ms }) {
   const frame = () => new Promise((r) => requestAnimationFrame(r));
   const S = () => window.useGameStore.getState();
   const t0 = performance.now();
-  while (!S().beastCharging && !S().beastFormActive) {
-    if (performance.now() - t0 > 30000) return { why: 'SETUP: R held on a full bar never started the charge' };
-    await frame();
+  const at = () => Math.round(performance.now() - t0);
+  const seen = [];
+  const moved = [];
+  const unsubscribe = window.useGameStore.subscribe((s, p) => {
+    if (s.beastCharging !== p.beastCharging || s.beastFormActive !== p.beastFormActive) {
+      moved.push({ at: at(), charging: s.beastCharging, form: s.beastFormActive });
+    }
+  });
+  try {
+    while (!S().beastCharging && !S().beastFormActive) {
+      if (performance.now() - t0 > 30000) return { why: 'SETUP: R held on a full bar never started the charge' };
+      await frame();
+      seen.push(at());
+    }
+  } finally {
+    unsubscribe();
   }
-  if (S().beastFormActive) return { why: 'SETUP: the form committed before the drain (one frame outlasted the charge window)' };
+  if (S().beastFormActive) {
+    return { why: `SETUP: the form committed before the drain (one frame outlasted the charge window); the store moved at ${JSON.stringify(moved)}, this loop's last frames ran at ${JSON.stringify(seen.slice(-8))} ms` };
+  }
   window.useGameStore.setState({ ember: left });
   const t1 = performance.now();
   let n = 0, form = false;
