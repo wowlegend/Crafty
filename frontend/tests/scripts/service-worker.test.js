@@ -214,9 +214,9 @@ describe('service worker — serving', () => {
 
 describe('service worker — what a build precaches', () => {
   // A bundle as Rolldown hands it to generateBundle: chunks carry `code`, assets `source`.
-  const emit = (fileNames, { content = {}, ...opts } = {}) => {
+  const emit = (fileNames, { content = {}, modules = {}, ...opts } = {}) => {
     const emitted = [];
-    const bundle = Object.fromEntries(fileNames.map((f) => [f, f.endsWith('.js') ? { fileName: f, code: content[f] ?? f } : { fileName: f, source: content[f] ?? f }]));
+    const bundle = Object.fromEntries(fileNames.map((f) => [f, f.endsWith('.js') ? { fileName: f, code: content[f] ?? f, moduleIds: modules[f] ?? [`/app/src/${f}`] } : { fileName: f, source: content[f] ?? f }]));
     serviceWorker(opts).generateBundle.handler.call({ emitFile: (f) => emitted.push(f) }, {}, bundle);
     const [file] = emitted;
     const header = file.source.slice(0, file.source.indexOf('\n'));
@@ -243,6 +243,15 @@ describe('service worker — what a build precaches', () => {
     for (const f of BUILT.filter((n) => n.startsWith('assets/'))) expect(precache).toContain(`/${f}`);
     expect(precache).toContain('/manifest.webmanifest');
     expect(precache).not.toContain('/index.html');
+  });
+
+  // three's WebGPU build ships only to a page opened with ?renderer=webgpu (render/webgpuRenderer.js); precaching it
+  // would download it into every player's offline copy.
+  it("does not precache the chunk built from three's WebGPU build, and precaches every other chunk", () => {
+    const gpu = 'assets/three.webgpu-f.js';
+    const { precache } = emit([...BUILT, gpu], { modules: { [gpu]: ['/app/node_modules/three/build/three.webgpu.js'] } });
+    expect(precache).not.toContain(`/${gpu}`);
+    for (const f of BUILT.filter((n) => n.startsWith('assets/'))) expect(precache, 'control: the other chunks').toContain(`/${f}`);
   });
 
   it('a renamed file gives a new version, and the same files the same one', () => {

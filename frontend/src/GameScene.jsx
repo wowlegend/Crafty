@@ -1,5 +1,6 @@
 import React, { Suspense, useMemo, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import { NeutralToneMapping } from 'three';
 import { useGameStore } from './store/useGameStore';
 import { Preload, PerformanceMonitor } from '@react-three/drei';
 import { PointerLook } from './render/PointerLook';
@@ -38,7 +39,8 @@ import { CaptureClockTicker } from './devtest/CaptureClockTicker.jsx';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
 import { FrameStats } from './ui/panels/lazyPanels.js';
-import { watchContextLoss, trackRenderer } from './render/glDiagnostics.js';
+import { watchContextLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
+import { WEBGPU, configureCreatedRenderer } from './render/rendererBackend.js';
 import { paceFor } from './render/canvasPace.js';
 import { usePixelBudgetDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
 import { ComposerPixelRatioSync, PostTierDriver, GodRays, Bloom } from './render/postFx.jsx';
@@ -154,6 +156,15 @@ export const PostFX = React.memo(function PostFX({ sunMesh, withGodRays }) {
     </EffectComposer>
   );
 });
+
+// The renderer's construction options. Built once: R3F reads `gl` only when it creates the renderer.
+const GL_OPTIONS = {
+  antialias: false, // Post-processing handles AA
+  alpha: false,
+  depth: true,
+  stencil: false,
+  powerPreference: 'high-performance',
+};
 
 /** False until `value` is first true, then true for the life of the component (React's derived-state pattern). */
 function useLatch(value) {
@@ -296,13 +307,9 @@ export const GameScene = React.memo(function GameSceneRender({
         // so every leg is capped and the cap applies after the budget.
         dpr={e2eDpr(isPerfProbe() ? PROBE_DPR : isCaptureMode ? [1, CAPTURE_DPR_CAP] : budgetDpr)}
         className="w-full h-full"
-        gl={{
-          antialias: false, // Post-processing handles AA
-          alpha: false,
-          depth: true,
-          stencil: false,
-          powerPreference: "high-performance"
-        }}
+        // `?renderer=webgpu` (render/rendererBackend.js): the same options, given to three's WebGPURenderer by an async
+        // factory R3F awaits, fetched only then. Without the flag R3F builds its WebGLRenderer from them, as always.
+        gl={WEBGPU ? (defaults) => import('./render/webgpuRenderer.js').then((m) => m.createWebGPURenderer(defaults, GL_OPTIONS)) : GL_OPTIONS}
         camera={{
           fov: 75,
           near: 0.1,
@@ -313,8 +320,8 @@ export const GameScene = React.memo(function GameSceneRender({
           camera.rotation.order = 'YXZ';
           camera.rotation.set(0, 0, 0);
           camera.lookAt(0, 30, -100);
-          // NOTE: tone mapping is controlled by the <ToneMapping> EFFECT in the composer
-          // (the EffectComposer overrides gl.toneMapping), so it is intentionally not set here.
+          // On WebGL tone mapping is the <ToneMapping> EFFECT in the composer (the EffectComposer overrides
+          // gl.toneMapping); only a WebGPURenderer, which has no composer yet, gets it here (configureCreatedRenderer).
 
           if (typeof window !== 'undefined') {
             window.__threeScene = scene;
@@ -333,9 +340,19 @@ export const GameScene = React.memo(function GameSceneRender({
             lost: () => onContextLost({ setLost }),
             restored: () => onContextRestored(gl, { setLost }),
           });
+          configureCreatedRenderer(gl);
+          // DEV-only: which renderer and backend drew, and the tone mapping left on it after R3F's configure
+          // (tests/e2e/renderer-webgpu.spec.js reads both).
           if (import.meta.env.DEV) {
+            registerTestHook('readRenderer', () => ({
+              backend: trackedRenderer(),
+              neutralToneMapping: gl.toneMapping === NeutralToneMapping,
+            }));
+          }
+          if (import.meta.env.DEV && !gl.isWebGPURenderer) {
             // DEV-only: the context-loss e2e loses and restores THIS canvas's context the way the browser would. The
-            // extension is taken now, while the context is alive (getExtension on a lost context returns null).
+            // extension is taken now, while the context is alive (getExtension on a lost context returns null). A
+            // WebGPURenderer's context has no WebGL extensions.
             const lose = gl.getContext().getExtension('WEBGL_lose_context');
             registerTestHook('webglContext', (op) => {
               if (!lose) return false;
@@ -506,8 +523,12 @@ export const GameScene = React.memo(function GameSceneRender({
               This prop stays on its own merits: a redundant buffer is still redundant.
 
               To revert: delete the prop. Tests/scripts/effect-chain-cost pins it and will red. */}
-          <PostFX sunMesh={sunMesh} withGodRays={withGodRays} />
-          <Preload all />
+          {/* pmndrs postprocessing is WebGL only: under `?renderer=webgpu` the chain is rebuilt on three's node
+              PostProcessing in the WebGPU plan's step 3, and until then the renderer tone maps (rendererBackend.js). */}
+          {!WEBGPU && <PostFX sunMesh={sunMesh} withGodRays={withGodRays} />}
+          {/* drei's Preload compiles through WebGLRenderer.compile and renders a WebGL cube target; three's
+              WebGPURenderer has neither in that form. */}
+          {!WEBGPU && <Preload all />}
         </Suspense>
 
         {/* Its own boundary: the readout is lazy (ui/panels/lazyPanels.js), and a suspend in the scene's boundary would

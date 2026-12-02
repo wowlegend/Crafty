@@ -38,6 +38,9 @@ function preloadGameIcons() {
 // index.html and vite:build-import-analysis rewrites each chunk's preload list in plain generateBundle hooks, so only an
 // ordered hook digests the bytes shipped.
 const PUBLIC = new URL('./public', import.meta.url);
+// three's WebGPU build (three/webgpu, render/rendererBackend.js) and the TSL module it imports, lazy and opt-in: kept out
+// of the `three` vendor chunk below, which loads at boot, and out of the precache.
+const THREE_WEBGPU = /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl)\.js$/;
 const fontsCss = readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const BOOT_FONTS = [...new Set([...fontsCss.matchAll(/url\(\s*(?:'(\/fonts\/[^']+)'|"(\/fonts\/[^"]+)"|(\/fonts\/[^)\s]+))\s*\)/g)].map((m) => m[1] ?? m[2] ?? m[3]))];
 const PRECACHE_PUBLIC = [...BOOT_FONTS, '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
@@ -53,7 +56,10 @@ export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLI
             for (const f of publicFiles) this.addWatchFile(onDisk(inPublic(f)));
         },
         generateBundle: { order: 'post', handler(_options, bundle) {
-            const built = Object.keys(bundle).filter((f) => f.startsWith('assets/')).sort().map((f) => `/${f}`);
+            // three's WebGPU build is fetched only by a page opened with ?renderer=webgpu (render/rendererBackend.js): left
+            // out, so it is not downloaded into every player's offline copy.
+            const optIn = (f) => (bundle[f].moduleIds ?? []).some((id) => THREE_WEBGPU.test(id));
+            const built = Object.keys(bundle).filter((f) => f.startsWith('assets/') && !optIn(f)).sort().map((f) => `/${f}`);
             if (built.length === 0) throw new Error('crafty:service-worker: the bundle wrote nothing under assets/');
             if (!bundle['index.html']) throw new Error('crafty:service-worker: the bundle holds no index.html yet, so the page cannot be versioned');
             const absent = publicFiles.filter((f) => !existsSync(inPublic(f)));
@@ -121,7 +127,7 @@ export default defineConfig(({ command }) => ({
                 codeSplitting: {
                     groups: [
                         { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/, priority: 30 },
-                        { name: 'three', test: /node_modules[\\/](three|three-stdlib)[\\/]/, priority: 20 },
+                        { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id), priority: 20 },
                         { name: 'r3f', test: /node_modules[\\/](@react-three[\\/][^\\/]+|postprocessing)[\\/]/, priority: 10 },
                     ],
                 },
