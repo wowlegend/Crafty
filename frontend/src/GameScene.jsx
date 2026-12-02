@@ -40,7 +40,7 @@ import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
 import { FrameStats } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
-import { RENDERER, createWebGPURenderer, configureCreatedRenderer } from './render/rendererBackend.js';
+import { WEBGPU, configureCreatedRenderer } from './render/rendererBackend.js';
 import { paceFor } from './render/canvasPace.js';
 import { usePixelBudgetDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
 import { ComposerPixelRatioSync, PostTierDriver, GodRays, Bloom } from './render/postFx.jsx';
@@ -308,8 +308,8 @@ export const GameScene = React.memo(function GameSceneRender({
         dpr={e2eDpr(isPerfProbe() ? PROBE_DPR : isCaptureMode ? [1, CAPTURE_DPR_CAP] : budgetDpr)}
         className="w-full h-full"
         // `?renderer=webgpu` (render/rendererBackend.js): the same options, given to three's WebGPURenderer by an async
-        // factory R3F awaits. Without the flag R3F builds its WebGLRenderer from them, as always.
-        gl={RENDERER === 'webgpu' ? (defaults) => createWebGPURenderer(defaults, GL_OPTIONS) : GL_OPTIONS}
+        // factory R3F awaits, fetched only then. Without the flag R3F builds its WebGLRenderer from them, as always.
+        gl={WEBGPU ? (defaults) => import('./render/webgpuRenderer.js').then((m) => m.createWebGPURenderer(defaults, GL_OPTIONS)) : GL_OPTIONS}
         camera={{
           fov: 75,
           near: 0.1,
@@ -525,10 +525,10 @@ export const GameScene = React.memo(function GameSceneRender({
               To revert: delete the prop. Tests/scripts/effect-chain-cost pins it and will red. */}
           {/* pmndrs postprocessing is WebGL only: under `?renderer=webgpu` the chain is rebuilt on three's node
               PostProcessing in the WebGPU plan's step 3, and until then the renderer tone maps (rendererBackend.js). */}
-          {RENDERER === 'webgl' && <PostFX sunMesh={sunMesh} withGodRays={withGodRays} />}
+          {!WEBGPU && <PostFX sunMesh={sunMesh} withGodRays={withGodRays} />}
           {/* drei's Preload compiles through WebGLRenderer.compile and renders a WebGL cube target; three's
               WebGPURenderer has neither in that form. */}
-          {RENDERER === 'webgl' && <Preload all />}
+          {!WEBGPU && <Preload all />}
         </Suspense>
 
         {/* Its own boundary: the readout is lazy (ui/panels/lazyPanels.js), and a suspend in the scene's boundary would

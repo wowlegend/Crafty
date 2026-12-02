@@ -245,7 +245,7 @@ for (const marker of NIGHT_MARKERS) {
   }
 }
 
-// THREE'S WEBGPU BUILD (render/rendererBackend.js, `?renderer=webgpu`; DECISIONS 2026-12-02 item 563): a dynamic import
+// THREE'S WEBGPU BUILD (render/webgpuRenderer.js, `?renderer=webgpu`; DECISIONS 2026-12-02 item 563): a dynamic import
 // that only the flag reaches, of three.webgpu.js and the TSL module (three.tsl.js) it imports. Each marker is an error
 // message only one of the two carries, which survives minification. PRESENT in some chunk proves the import is built
 // (the check is not reading an app without it); ABSENT from the boot set proves no vendor group or static import pulled

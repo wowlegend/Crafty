@@ -18,8 +18,9 @@ Under the flag, until steps 2 and 3:
 
 ## Gates, red first
 
-1. `src/render/rendererBackend.test.js`: the flag reads `webgpu` only for `renderer=webgpu`; the factory imports
-   `three/webgpu`, awaits `init()` before returning, and sets Neutral tone mapping. Red: the module does not exist.
+1. `src/render/rendererBackend.test.js`: the flag is on only for `renderer=webgpu`, and a WebGPURenderer is left with
+   Neutral tone mapping after R3F's configure; `src/render/webgpuRenderer.test.js`: the factory awaits `init()` before
+   returning. Red: the modules do not exist.
 2. `tests/scripts/service-worker.test.js`: a chunk built from three's WebGPU build is not precached, and a control
    chunk is. Red: the plugin precaches every chunk.
 3. `scripts/ci/bundle-budget.mjs`: three's WebGPU build is in some chunk (denominator), and that chunk is in no boot
@@ -31,7 +32,8 @@ Under the flag, until steps 2 and 3:
 
 ## Build
 
-- `src/render/rendererBackend.js`: `rendererFromSearch`, `RENDERER`, `createWebGPURenderer`.
+- `src/render/rendererBackend.js` (boot): `isWebGPUSearch`, `WEBGPU`, `configureCreatedRenderer`.
+- `src/render/webgpuRenderer.js` (lazy, fetched under the flag): `createWebGPURenderer`.
 - `GameScene.jsx`: the `gl` prop is the factory under the flag; `PostFX` is not mounted; the context-loss test hook
   is registered only for a WebGLRenderer.
 - `glDiagnostics.js`: names the WebGPU backends.
