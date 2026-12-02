@@ -155,6 +155,10 @@ test('a storm strike lights the sky and the ground, lets go, and thunders; under
   const sky = await ab('sky');
   const ground = await ab('ground');
   const S = sky.at(-1), G = ground.at(-1);
+  // The storm's own next strike held past the let-go shot. Each planted strike set it 4-18 s of world time on; released,
+  // the world runs on wall time, and on a renderer drawing a frame every few seconds it can come due inside the shot.
+  // The assertion below still names one apart.
+  await call('holdNextStrike', FREEZE_MS);
   await page.evaluate(() => window.useGameStore.setState({ hitstopUntil: performance.now() }));
   // LET GO: the world running again, the last strike 5 s of world time past, nothing planted.
   const after = await shot('sky', null);

@@ -35,6 +35,10 @@ export function LightningDriver() {
     // `agoMs` plants the strike that far in the past, so a spec that freezes the world clock can hold the flash at
     // its peak: a 360 ms flash is shorter than one screenshot round trip.
     registerTestHook('strikeLightning', (agoMs = 0) => { force.current = Number(agoMs) || 0; });
+    // `holdMs` puts the storm's next natural strike that far off in world time, so a spec's shot after it releases a
+    // freeze cannot meet one: released, the world runs on wall time, and a renderer drawing a frame every few seconds
+    // lets the 4-18 s schedule come due inside one shot.
+    registerTestHook('holdNextStrike', (holdMs) => { nextAt.current = worldNow() + Number(holdMs); });
     registerTestHook('readLightning', () => ({
       flash: lightningFlashRef.current,
       nextIn: nextAt.current === null ? null : nextAt.current - worldNow(),
