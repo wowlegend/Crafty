@@ -151,7 +151,7 @@ test.describe('mob floor', () => {
     const usable = headings.filter((h) => h.open >= openM);
     if (!usable.length) {
       return { setup: `no heading keeps its ground below the flight line for ${openM} m (open, by heading: ` +
-        `${headings.map((h) => h.open.toFixed(1)).join(', ')}; eye ${oy.toFixed(2)})` };
+        `${headings.map((h) => h.open.toFixed(1)).join(', ')}; eye ${oy.toFixed(2)} at x ${ox.toFixed(2)}, z ${oz.toFixed(2)})` };
     }
     const h = usable.find((u) => u.nearMob > mobClearM) || usable.reduce((b, u) => (u.nearMob > b.nearMob ? u : b));
 
