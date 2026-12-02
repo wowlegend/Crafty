@@ -7,7 +7,7 @@ import { RigidBody, TrimeshCollider, useRapier, useAfterPhysicsStep } from '@rea
 import TerrainWorker from './terrain.worker.js?worker';
 import { BlockParticleSystem } from './BlockParticleSystem';
 import { OptimizedGrassSystem, GrassWindDriver } from '../OptimizedGrassSystem';
-import { terrainMaterial } from './terrainMaterial.js';
+import { activeTerrainMaterial } from './terrainMaterial.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { GameMethods } from '../GameMethods';
 import { getInput } from '../input/inputState';
@@ -112,7 +112,7 @@ const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCell
     return (
         <group position={[cx * CHUNK_SIZE, 0, cz * CHUNK_SIZE]}>
             {opaqueGeometry && (
-                <mesh geometry={opaqueGeometry} material={terrainMaterial} castShadow receiveShadow />
+                <mesh geometry={opaqueGeometry} material={activeTerrainMaterial()} castShadow receiveShadow />
             )}
             <RigidBody type="fixed" colliders={false}>
                 <TrimeshCollider ref={trimeshRef} args={[meshData.positions, meshData.indices]} />
@@ -459,7 +459,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         // cycle, so the land hazes toward the horizon of this hour; a re-sample with no cycle would be noon's. Read
         // now, never retained.
         const frame = skyFrameRef.current;
-        const opaqueShader = terrainMaterial.userData.shader;
+        const opaqueShader = activeTerrainMaterial().userData.shader;
         if (opaqueShader) {
             opaqueShader.uniforms.mood.value = mood;
             opaqueShader.uniforms.skyHorizon.value.copy(frame.skyHorizon); // S2 aerial haze target
@@ -479,7 +479,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     useEffect(() => {
         if (!import.meta.env.DEV) return;
         registerTestHook('readTerrainSky', () => {
-            const u = terrainMaterial.userData.shader?.uniforms;
+            const u = activeTerrainMaterial().userData.shader?.uniforms;
             return u ? { sunDir: u.uSunDir.value.toArray(), aoFloor: u.uAoFloor.value.toArray(), skyHorizon: u.skyHorizon.value.toArray() } : null;
         });
     }, []);

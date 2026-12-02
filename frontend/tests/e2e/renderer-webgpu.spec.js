@@ -20,6 +20,9 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
   expect(renderer.backend, 'the flag did not reach the Canvas: the game drew with its WebGLRenderer').toMatch(/^WebGPU/);
   // R3F's first configure writes ACESFilmic over the renderer's tone mapping; onCreated sets Neutral after it.
   expect(renderer.neutralToneMapping, 'the world is not tone mapped with Neutral under the WebGPU renderer').toBe(true);
+  // Step 2's first file: the chunks draw with the terrain's node material (world/terrainNodeMaterial.js), which the
+  // factory installs before the Canvas mounts, not the classic one whose shader patch this renderer drops.
+  expect(renderer.terrainMaterial, 'the chunks draw with the classic terrain material under the WebGPU renderer').toBe('terrain (node)');
 
   await startPlay(page);
   await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 })
@@ -57,4 +60,8 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
     /TypeError|is not a function|is not defined|Rendered (more|fewer) hooks|Maximum update depth|setTranslation|Cannot read prop/.test(e)
   );
   expect(fatal, `runtime errors under the WebGPU renderer:\n${errors.join('\n') || '(none)'}`).toEqual([]);
+  // A node program that fails to compile or link (three's WebGL 2 backend logs "WebGLProgram: Shader Error") draws
+  // nothing: the terrain's would leave the world without ground.
+  const shaderErrors = errors.filter((e) => /Shader Error/.test(e));
+  expect(shaderErrors, `a node program failed to compile under the WebGPU renderer:\n${shaderErrors.join('\n')}`).toEqual([]);
 });

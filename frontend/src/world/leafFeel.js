@@ -21,17 +21,17 @@ export const LEAF_LAYER = BLOCK_ID.leaves;
 export const SWAY_AMP = 0.04;
 /** Radians of phase per metre. A 1 m step moves both components' phases by this, so neighbours differ by at most
  *  SWAY_AMP x this x sqrt(2) (0.21 x SWAY_AMP) — a merged quad cannot shear. */
-const SWAY_K = 0.15;
+export const SWAY_K = 0.15;
 /** Radians per second: two slow, unrelated rates so the motion never reads as a metronome. */
-const SWAY_W = [1.3, 0.9];
+export const SWAY_W = [1.3, 0.9];
 
 /** How strongly a back-lit leaf glows, the lobe's tightness, and the warm tint of light through a leaf. */
 export const LEAF_TRANSLUCENCY = 0.55;
-const BACK_POWER = 3;
-const LEAF_SUN = [1.0, 0.9, 0.65];
+export const BACK_POWER = 3;
+export const LEAF_SUN = [1.0, 0.9, 0.65];
 /** The sun heights the translucency fades between: none at DAY_LO and below, full at DAY_HI and above. */
-const DAY_LO = -0.05;
-const DAY_HI = 0.15;
+export const DAY_LO = -0.05;
+export const DAY_HI = 0.15;
 
 /** JS twin of the vertex sway: the [dx, dz] a leaf vertex at world (x, y, z) moves at time t (seconds). */
 /** @internal The JS twin of a shader formula, for its parity test. */

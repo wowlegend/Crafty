@@ -192,7 +192,9 @@ describe('the far field is drawn, from the real world, hazed like the terrain (w
   });
   it('R3.7: ONE danger-mood grade, spliced after the albedo by both materials — no seam in the boss fight', () => {
     expect(carriersOf(/\$\{LAND_GRADE_GLSL\}/).sort()).toEqual(['world/FarField.jsx', 'world/terrainMaterial.js']);
-    expect(carriersOf(/coolGrey = vec3\(/), 'a hand-typed copy of the grade is back').toEqual(['render/landGrade.js']);
+    // The WebGPU renderer's node twin (render/landNodes.js) builds the same grade from landGrade.js's constants.
+    expect(carriersOf(/coolGrey = vec3\(/), 'a hand-typed copy of the grade is back').toEqual(['render/landGrade.js', 'render/landNodes.js']);
+    expect(carriersOf(/LAND_COOL_GREY/).sort(), 'the node twin types its own grey').toEqual(['render/landGrade.js', 'render/landNodes.js']);
     expect(carriersOf(/'#include <color_fragment>',\s*`#include <color_fragment>\s*\$\{LAND_GRADE_GLSL\}/)).toEqual(['world/FarField.jsx']);
     expect(carriersOf(/shader\.uniforms\.mood\.value = moodRef\.current;/)).toEqual(['world/FarField.jsx']);
   });
@@ -264,7 +266,8 @@ describe('the ore glow is spliced into the near terrain only (weak, structural)'
     expect(carriersOf(/\$\{ORE_GLOW_GLSL\.decl\}/)).toEqual(['world/terrainMaterial.js']);
   });
   it('nothing else — the far field included — imports the ore glow', () => {
-    expect(carriersOf(/from '\.\/oreGlow\.js'|from '\.\.\/world\/oreGlow\.js'/)).toEqual(['world/terrainMaterial.js']);
+    // The terrain's node material (the WebGPU renderer's) is the near terrain too.
+    expect(carriersOf(/from '\.\/oreGlow\.js'|from '\.\.\/world\/oreGlow\.js'/)).toEqual(['world/terrainMaterial.js', 'world/terrainNodeMaterial.js']);
   });
   // LEAF SWAY + TRANSLUCENCY (plan 2026-09-23-crafty-leaf-sway-translucency, Task 2; leaf-feel-gates drives the maths).
   // Mutation-Proof (mutate.sh), each observed RED: S3 the sway dropped from the <begin_vertex> splice; S4 the
@@ -275,6 +278,6 @@ describe('the ore glow is spliced into the near terrain only (weak, structural)'
     expect(carriersOf(/\$\{ORE_GLOW_GLSL\.apply\}\s*\$\{LEAF_GLSL\.fragment\}/)).toEqual(['world/terrainMaterial.js']);
   });
   it('nothing else — the far field included — imports the leaf terms', () => {
-    expect(carriersOf(/from '\.\/leafFeel\.js'|from '\.\.\/world\/leafFeel\.js'/)).toEqual(['world/terrainMaterial.js']);
+    expect(carriersOf(/from '\.\/leafFeel\.js'|from '\.\.\/world\/leafFeel\.js'/)).toEqual(['world/terrainMaterial.js', 'world/terrainNodeMaterial.js']);
   });
 });

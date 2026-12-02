@@ -47,6 +47,7 @@ import { ComposerPixelRatioSync, PostTierDriver, GodRays, Bloom } from './render
 import { getViewmodel } from './render/viewmodel.js';
 import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.js';
 import { registerTestHook } from './devtest/testBridge.js';
+import { activeTerrainMaterial } from './world/terrainMaterial.js';
 import { FrameStall } from './devtest/FrameStall.jsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { onContextLost, onContextRestored } from './game/contextRecovery.js';
@@ -347,6 +348,7 @@ export const GameScene = React.memo(function GameSceneRender({
             registerTestHook('readRenderer', () => ({
               backend: trackedRenderer(),
               neutralToneMapping: gl.toneMapping === NeutralToneMapping,
+              terrainMaterial: activeTerrainMaterial().name || activeTerrainMaterial().type,
             }));
           }
           if (import.meta.env.DEV && !gl.isWebGPURenderer) {
