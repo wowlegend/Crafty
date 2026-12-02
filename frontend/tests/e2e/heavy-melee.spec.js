@@ -113,6 +113,18 @@ test.describe('heavy melee', () => {
       };
       window.addEventListener('mousedown', log('down'), { capture: true });
       window.addEventListener('mouseup', log('up'), { capture: true });
+      // NO MOUSE-LOOK while measuring. The case aims the camera itself (aim(), below) and the real mouse never moves
+      // after the first page.mouse.move, yet CI run 19d11b76 (shard 4, two attempts) caught the full hold's lift
+      // 73 degrees off the brute that its press had faced (aimDeg), and the heavy swung at nothing. 73 degrees is
+      // 637 px at the look's 0.002 rad/px: the pointer's whole x, 640, as a move the headless browser reported under
+      // pointer lock between the press and the lift. The swing is under test here, not the look (input-live and the
+      // pointer-look gates own that), so every move is recorded and kept from the game's one mousemove listener
+      // (pointerLook.js, on document: a capture listener on window runs first and stops it there).
+      window.__heavyMoves = [];
+      window.addEventListener('mousemove', (e) => {
+        window.__heavyMoves.push({ t: Math.round(performance.now()), dx: e.movementX, dy: e.movementY, trusted: e.isTrusted });
+        e.stopImmediatePropagation();
+      }, { capture: true });
     }, { mid: id, chargeUrl: CHARGE_MODULE_URL });
     const read = () => page.evaluate((mid) => {
       const call = (n) => window.__craftyTest.call(n);
@@ -141,9 +153,9 @@ test.describe('heavy melee', () => {
       await page.mouse.up();
       await page.waitForTimeout(120);
       const after = await read();
-      const [down, up] = await page.evaluate(() => window.__heavyLog.splice(0));
+      const [[down, up], moves] = await page.evaluate(() => [window.__heavyLog.splice(0), window.__heavyMoves.splice(0)]);
       // What the game read at each event: the hold on the inputs' own times, and the charge as the lift found it.
-      const input = { heldOnInputMs: up.ts - down.ts, down: { heldAfter: down.heldAfter, live: down.live }, up: { held: up.held, readyOnInput: up.readyOnInput, live: up.live, lock: up.lock, heldAfter: up.heldAfter, hpAfter: up.hpAfter, aimDeg: up.aimDeg }, downAimDeg: down.aimDeg };
+      const input = { heldOnInputMs: up.ts - down.ts, down: { heldAfter: down.heldAfter, live: down.live }, up: { held: up.held, readyOnInput: up.readyOnInput, live: up.live, lock: up.lock, heldAfter: up.heldAfter, hpAfter: up.hpAfter, aimDeg: up.aimDeg }, downAimDeg: down.aimDeg, moves };
       return { press: down.hp - up.hp, release: up.hp - after.hp, heldMs: Math.round(up.t - down.t), downAt: Math.round(down.t), after, form: [down.form, up.form], input };
     };
 
