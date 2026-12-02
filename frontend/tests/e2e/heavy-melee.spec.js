@@ -100,7 +100,15 @@ test.describe('heavy melee', () => {
         const entry = { ev, t: performance.now(), hp: m?.health ?? null, form: window.useGameStore.getState().beastFormActive,
           ts: Math.round(e.timeStamp), held: charge.isHeavyHeld(), readyOnInput: charge.isHeavyReady(e.timeStamp),
           live: !!window.__craftyTest.call('readIntents').active, lock: !!document.pointerLockElement };
-        setTimeout(() => { entry.heldAfter = charge.isHeavyHeld(); }, 0);
+        // The horizontal angle, degrees, between the camera's look and the brute: the swing's cone is measured on it.
+        const cam = window.__threeCamera;
+        const look = cam.getWorldDirection(cam.position.clone());
+        entry.aimDeg = m ? Math.round(Math.abs(Math.atan2(look.x * (m.z - cam.position.z) - look.z * (m.x - cam.position.x),
+          look.x * (m.x - cam.position.x) + look.z * (m.z - cam.position.z))) * 180 / Math.PI) : null;
+        setTimeout(() => {
+          entry.heldAfter = charge.isHeavyHeld();
+          entry.hpAfter = window.__craftyTest.call('readMobs').find((x) => x.id === window.__heavyMob)?.health ?? null;
+        }, 0);
         window.__heavyLog.push(entry);
       };
       window.addEventListener('mousedown', log('down'), { capture: true });
@@ -135,7 +143,7 @@ test.describe('heavy melee', () => {
       const after = await read();
       const [down, up] = await page.evaluate(() => window.__heavyLog.splice(0));
       // What the game read at each event: the hold on the inputs' own times, and the charge as the lift found it.
-      const input = { heldOnInputMs: up.ts - down.ts, down: { heldAfter: down.heldAfter, live: down.live }, up: { held: up.held, readyOnInput: up.readyOnInput, live: up.live, lock: up.lock } };
+      const input = { heldOnInputMs: up.ts - down.ts, down: { heldAfter: down.heldAfter, live: down.live }, up: { held: up.held, readyOnInput: up.readyOnInput, live: up.live, lock: up.lock, heldAfter: up.heldAfter, hpAfter: up.hpAfter, aimDeg: up.aimDeg }, downAimDeg: down.aimDeg };
       return { press: down.hp - up.hp, release: up.hp - after.hp, heldMs: Math.round(up.t - down.t), downAt: Math.round(down.t), after, form: [down.form, up.form], input };
     };
 
