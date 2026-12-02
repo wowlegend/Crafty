@@ -41,6 +41,17 @@
      explain, and the GLSL is unchanged token for token. Measured with `vite build`: 662,929 B at boot, 4,256 B under
      main at 46e77850; merged with main at 26e34a86 (the roster's lazy beast avatar, item 566), 659,389 B. The ceiling
      stays where item 564 put it.
+569. **The far horizon and the sea draw their own look under the flag too, each as a node material the renderer factory
+     installs** (`world/farFieldNodeMaterial.js`, `render/oceanNodeMaterial.js`; `FarField.jsx` and `Ocean.jsx` build
+     their material through a factory that `render/webgpuRenderer.js` swaps after `init()`, and with the flag off they
+     build the same classic material as before). The far field keeps the hole over every loaded chunk (`maskNode`), the
+     mood grade, the cloud shade and the haze; the sea keeps its Gerstner waves, foam, sky Fresnel and key glint. The
+     sea's wave terms are one function that runs on TSL nodes or on plain numbers, so
+     `tests/gates/ocean-node-material-gates.test.js` holds them against `gerstnerDisplace` and `gerstnerNormal`, as
+     `ocean-gpu-waves-gates` holds the GLSL; both materials are also built by three's GLSL and WGSL node builders with
+     no GPU. The haze and the sea's Fresnel and glint go in `setupOutput`, before fog, where the GLSL put them. Measured
+     on the merge with main at 26e34a86: boot 659,463 B, 7,880 B under item 564's ceiling. Looks wait for lookbook
+     frames on a real GPU.
 
 ## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
 
