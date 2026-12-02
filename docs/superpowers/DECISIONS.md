@@ -119,6 +119,18 @@
      outline, redrawn only when the game writes a new label or colour. Its face is the browser's sans-serif where
      troika's is Roboto, a difference the step's frames will show. Gate: `tests/gates/canvas-text-gates.test.jsx`.
      Boot 660,348 B.
+580. **The post chain runs under the flag** (`render/nodePostFx.jsx`, the plan's step 3, first part). GameScene's
+     PostFX is pmndrs postprocessing, which is WebGL only, so under the flag the frame had no grade, bloom, SMAA or
+     vignette, and no hands, which ViewmodelPass draws inside that composer. GameScene now mounts a slot
+     (`render/postFxSlot.jsx`) that the WebGPU renderer fills with the same chain on three's node RenderPipeline, in
+     its order: the world, then the hands into the same target without a clear; the saturation and brightness and
+     contrast grade, written term for term from postprocessing 6.39's shaders and driven from the sky frame each frame;
+     bloom taken from the ungraded frame and added, its spike from the shared `bloomIntensityNow` (the one capture
+     guard stays in `BloomSpikeDriver.jsx`); SMAA; Neutral tone mapping; the vignette; then sRGB, with the pipeline's
+     own output transform off so nothing is tone mapped twice. Not yet matched: three's bloom blurs with its own mip
+     chain where pmndrs' mipmap blur has a 0.85 radius, which needs a real-GPU look (registry
+     `TRIAGE:webgpu-post-frames`); the sun's shafts come next. Gate: `tests/gates/node-post-fx-gates.test.jsx`, which
+     reads both built programs. Boot 660,549 B.
 
 ## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
 

@@ -38,7 +38,7 @@ tests from `frontend/`.** The cwd drifts and resets after a compaction: never ca
 Stack (versions in `frontend/package.json`): React 19, R3F, Vite, Rapier, zustand, miniplex; JavaScript, npm.
 
 <!-- BEGIN MEASURED (regenerate: node frontend/scripts/ci/measure.mjs --write) -->
-- **Size (measured):** **471 source files / 52,746 LOC** in `frontend/src`, plus 178 colocated tests.
+- **Size (measured):** **473 source files / 52,897 LOC** in `frontend/src`, plus 178 colocated tests.
 - **Files ≥ 900 LOC (3):** `src/Components.jsx` 1690 · `src/store/useGameStore.jsx` 1434 · `src/QuestSystem.jsx` 1003. `doc-currency` checks the list exactly and the
   numbers within ±10%; regenerate before trusting one: `node frontend/scripts/ci/measure.mjs --write`.
 <!-- END MEASURED -->

@@ -41,6 +41,7 @@ import { FrameCap, governorBounds } from './render/FrameCap.jsx';
 import { FrameStats } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU, configureCreatedRenderer } from './render/rendererBackend.js';
+import { NodePostFxSlot } from './render/postFxSlot.jsx';
 import { paceFor } from './render/canvasPace.js';
 import { usePixelBudgetDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
 import { ComposerPixelRatioSync, PostTierDriver, GodRays, Bloom } from './render/postFx.jsx';
@@ -527,7 +528,7 @@ export const GameScene = React.memo(function GameSceneRender({
               To revert: delete the prop. Tests/scripts/effect-chain-cost pins it and will red. */}
           {/* pmndrs postprocessing is WebGL only: under `?renderer=webgpu` the chain is rebuilt on three's node
               PostProcessing in the WebGPU plan's step 3, and until then the renderer tone maps (rendererBackend.js). */}
-          {!WEBGPU && <PostFX sunMesh={sunMesh} withGodRays={withGodRays} />}
+          {WEBGPU ? <NodePostFxSlot /> : <PostFX sunMesh={sunMesh} withGodRays={withGodRays} />}
           {/* drei's Preload compiles through WebGLRenderer.compile and renders a WebGL cube target; three's
               WebGPURenderer has neither in that form. */}
           {!WEBGPU && <Preload all />}
