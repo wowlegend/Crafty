@@ -245,6 +245,39 @@ for (const marker of NIGHT_MARKERS) {
   }
 }
 
+// THREE'S WEBGPU BUILD (render/rendererBackend.js, `?renderer=webgpu`; DECISIONS 2026-12-02 item 563): a dynamic import
+// that only the flag reaches, of three.webgpu.js and the TSL module (three.tsl.js) it imports. Each marker is an error
+// message only one of the two carries, which survives minification. PRESENT in some chunk proves the import is built
+// (the check is not reading an app without it); ABSENT from the boot set proves no vendor group or static import pulled
+// it into what every player downloads (the `three` group once took three.tsl.js: +201 KB at boot); ABSENT from the
+// built service worker's precache proves the offline copy does not fetch it either.
+const WEBGPU_MARKERS = ['WGSLNodeBuilder:', 'TSL: Invalid layout type.'];
+{
+  const swFile = join(OUT_DIR, '..', 'sw.js');
+  const precache = existsSync(swFile) ? JSON.parse(readFileSync(swFile, 'utf8').split('\n')[0].replace(/^self\.__CRAFTY_SW__ = /, '').replace(/;$/, '')).precache : null;
+  let bad = 0;
+  const seen = new Set();
+  for (const marker of WEBGPU_MARKERS) {
+    const holders = holdersOf(marker);
+    holders.forEach((c) => seen.add(c.file));
+    if (holders.length === 0) {
+      console.error(`✘ webgpu: "${marker}" is in no chunk; three's WebGPU build is not built, so nothing here reads it`);
+      bad += 1;
+    } else if (inBoot(holders).length) {
+      console.error(`✘ webgpu: "${marker}" is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); every player would download it`);
+      bad += 1;
+    } else if (!precache) {
+      console.error('✘ webgpu: build/sw.js is missing or has no precache line, so the offline copy cannot be checked');
+      bad += 1;
+    } else if (holders.some((c) => precache.includes(`/assets/${c.file}`))) {
+      console.error(`✘ webgpu: the offline copy precaches "${marker}" (${holders.map((c) => c.file).join(', ')})`);
+      bad += 1;
+    }
+  }
+  if (bad) failed = true;
+  else console.log(`✓ webgpu: ${WEBGPU_MARKERS.length} markers of three's WebGPU build only in ${[...seen].join(', ')}, none at boot or in the precache`);
+}
+
 // ROOM IN THE BOOT CHUNK (W3-A C0, DECISIONS 2026-11-01 (W3-A PR C) item 480): code nothing needs before the world is
 // built, moved out of the boot chunk so the First Night's index units fit under the ceiling, which is never raised. The
 // boss bar (a fight only) and the Show Stats readout (F3 or Settings only) ride the lazy panel chunk
