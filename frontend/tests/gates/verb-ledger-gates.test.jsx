@@ -131,12 +131,14 @@ beforeAll(async () => {
 }, 60000);
 afterAll(async () => { setActive(false); await r?.unmount(); vi.restoreAllMocks(); });
 
+/** False for the streamer's mesh requests for other chunks: the test never delivers them, and never counts them. */
+const forThisChunk = (m) => !(m.type === 'generate' && !(m.payload.cx === CX && m.payload.cz === CZ));
 /** The worker's queued messages, delivered in order, each reply dispatched to every listener inside act. */
 async function pump() {
   const out = [];
   while (H.inbox.length) {
     const m = H.inbox.shift();
-    if (m.type === 'generate' && !(m.payload.cx === CX && m.payload.cz === CZ)) continue;
+    if (!forThisChunk(m)) continue;
     const rs = asWorker(() => { workerOnMessage({ data: m }); return replies.splice(0); });
     out.push(...rs);
     await act(async () => { for (const rep of rs) for (const fn of [...H.live.listeners]) fn({ data: rep }); });
@@ -148,7 +150,7 @@ async function pumpUntil(stop) {
   const out = [];
   while (H.inbox.length && !stop(H.inbox[0])) {
     const m = H.inbox.shift();
-    if (m.type === 'generate' && !(m.payload.cx === CX && m.payload.cz === CZ)) continue;
+    if (!forThisChunk(m)) continue;
     const rs = asWorker(() => { workerOnMessage({ data: m }); return replies.splice(0); });
     out.push(...rs);
     await act(async () => { for (const rep of rs) for (const fn of [...H.live.listeners]) fn({ data: rep }); });
@@ -453,7 +455,7 @@ describe('a world mounted again over the same worker keeps the cell it places so
     aimAtTop(c);
     const place = await click(2);
     expect(place.verb, 'SETUP: the click on the top face did not place').toBe('place');
-    expect(H.inbox.map((m) => m.type), 'SETUP: the mesh request is not ahead of the placement in the worker\'s queue').toEqual(['generate', 'edit_cells']);
+    expect(H.inbox.filter(forThisChunk).map((m) => m.type), 'SETUP: the mesh request is not ahead of the placement in the worker\'s queue').toEqual(['generate', 'edit_cells']);
     const early = await pumpUntil((m) => m.type === 'edit_cells');
     expect(stamps(early), 'SETUP: the early mesh is not stamped with the worker\'s last seq').toEqual([workerSeq]);
     await r.step(2);
