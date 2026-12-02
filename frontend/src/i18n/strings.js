@@ -2,6 +2,7 @@
 // every en key (enforced by tests/i18n/i18n.test.js). Keep keys stable —
 // user-facing copy goes through t(key), never hardcoded.
 import { MOB_TYPES } from '../game/mobTypes.js';
+import { CREATURE_STRINGS_EN, CREATURE_STRINGS_ZH } from './creatureStrings.js';
 
 // A creature's English name is the word on its nametag, MOB_TYPES[type].displayName, so renaming it in the registry
 // renames it in every English quest (game/questText.js). Its plural adds "s" except where English does not. The zh-CN
@@ -15,6 +16,7 @@ const ENGLISH_MOB_NOUNS = Object.fromEntries(Object.entries(MOB_TYPES).flatMap((
 export const STRINGS = {
   en: {
     ...ENGLISH_MOB_NOUNS,
+    ...CREATURE_STRINGS_EN,
     'ui.inventory': 'Inventory',
     'ui.equip': 'Equip',
     'ui.unequip': 'Unequip',
@@ -333,6 +335,7 @@ export const STRINGS = {
     'credits.built_with': 'Built with React and Three.js.',
   },
   'zh-CN': {
+    ...CREATURE_STRINGS_ZH,
     'ui.inventory': '背包',
     'ui.equip': '装备',
     'ui.unequip': '卸下',
