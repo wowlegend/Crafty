@@ -35,7 +35,7 @@ import { mineTarget } from './buildTarget.js';
 import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.js';
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
 import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.js';
-import { makeMobFloorProbe } from './mobFloorProbe.js';
+import { makeMobFloorProbe, makeMobGroundProbe } from './mobFloorProbe.js';
 
 const worker = new TerrainWorker();
 worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed } });
@@ -573,37 +573,15 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     // Provide ground level approximation for NPCs via top-down physics raycast
     useEffect(() => {
         useGameStore.getState().setGetGeneratedChunks(loadedChunkSet);
-        
-        // S2-B2-pre-M2 perf (STATE-REVIEW-2026-06-10 #2): ONE reusable Ray + ONE persistent filter
-        // closure. This is the hottest physics call in the game — AI height grids, leg IK, weather
-        // particles, XP orbs and loot drops all route here; the previous per-call `new rapier.Ray`
-        // + closure allocation was the dominant steady-state GC source (~2k calls/frame worst-case
-        // siege-rainstorm). Probe semantics unchanged (same origin height, dir, toi, jitter).
-        let probePlayerHandle;
-        const probeFilter = (collider) => {
-            if (probePlayerHandle === undefined) return true;
-            const parent = collider.parent();
-            return !parent || parent.handle !== probePlayerHandle;
-        };
-        const probeRay = new rapier.Ray({ x: 0, y: 255, z: 0 }, { x: 0, y: -1, z: 0 });
 
-        useGameStore.getState().setGetMobGroundLevel((x, z) => {
-            const playerRigidBody = useGameStore.getState().playerRigidBodyRef?.current;
-            probePlayerHandle = playerRigidBody?.handle;
-            // Jitter the coordinates slightly by +0.1 to avoid falling directly between voxel seams
-            probeRay.origin.x = x + 0.1;
-            probeRay.origin.y = 255;
-            probeRay.origin.z = z + 0.1;
-            const hit = world.castRay(probeRay, 300, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, playerRigidBody, probeFilter);
-            if (hit) {
-                return 255 - hit.timeOfImpact; // #72: this rapier build exposes timeOfImpact; legacy hit.toi is always undefined
-            }
-            return null;
-        });
+        // Both probes also read the colliders made since the last world step, so a chunk re-meshed between steps still
+        // has ground (world/mobFloorProbe.js).
+        const unindexed = () => placedCells.unindexed();
+        useGameStore.getState().setGetMobGroundLevel(makeMobGroundProbe(rapier, world, unindexed, () => useGameStore.getState().playerRigidBodyRef?.current));
 
         // The mob FLOOR probe beside it (review #6, R7.1): the column top above is a roof or a tree canopy wherever
         // there is one, so every mob mover snaps and plans on the floor under its feet instead.
-        useGameStore.getState().setGetMobFloor(makeMobFloorProbe(rapier, world));
+        useGameStore.getState().setGetMobFloor(makeMobFloorProbe(rapier, world, unindexed));
 
         // The `checkCollision` registration that stood here was DELETED 2026-08-11. It built a filtered
         // downward Rapier ray and published it to the store, and NOTHING ever read it -- a wire to nowhere
@@ -615,7 +593,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             useGameStore.getState().setGetMobGroundLevel(null);
             useGameStore.getState().setGetMobFloor(null);
         };
-    }, [rapier, world]);
+    }, [rapier, world, placedCells]);
 
     // Progressive chunk loading
     useEffect(() => {

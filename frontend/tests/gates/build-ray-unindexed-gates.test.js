@@ -21,8 +21,8 @@ import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
  *   - a right click on the ground, then a second build ray before any step, aims at the first click's cell, nearer than the
  *     ground; the world's own query in the same window still reads the ground (the window is open in the run);
  *   - a chunk's trimesh made since the last step (registry landed) in front of the ground is what the ray hits.
- * BLIND SPOT: the camera stands in for the Player's (a fixed eye over a still body); the mob floor probe
- * (world/mobFloorProbe.js) reads the world's query alone and is not changed here.
+ * BLIND SPOT: the camera stands in for the Player's (a fixed eye over a still body). The mob ground and floor probes
+ * (world/mobFloorProbe.js) read the same colliders; tests/gates/ground-probes-unindexed-gates.test.js holds them.
  */
 
 beforeAll(async () => {
