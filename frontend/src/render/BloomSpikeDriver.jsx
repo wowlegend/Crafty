@@ -12,8 +12,27 @@ import { isCaptureMode } from '../devtest/captureMode';
 // Capture-safe: never spikes in capture (deterministic baseline). Extracted VERBATIM from GameScene.jsx
 // (v6 de-monolith A2.3); behavior unchanged. The live BloomEffect is reached via the composer context
 // (ref-on-<Bloom> crashes the tree in @react-three/postprocessing@3.0.4 — circular-JSON on reconcile).
-const BLOOM_BASE = 0.95;
+export const BLOOM_BASE = 0.95;
 const BLOOM_PEAK = 2.4;
+
+/**
+ * PURE. The bloom intensity for this frame from last frame's: the peak easing to the base across the spike's window
+ * (seeded by triggerBloomSpike, ~80 ms), then settling back.
+ */
+export function stepBloomIntensity(current, remainingMs) {
+  if (remainingMs > 0) return BLOOM_BASE + (BLOOM_PEAK - BLOOM_BASE) * Math.min(1, remainingMs / 80);
+  if (current === BLOOM_BASE) return current;
+  const next = THREE.MathUtils.lerp(current, BLOOM_BASE, 0.25);
+  return Math.abs(next - BLOOM_BASE) < 0.01 ? BLOOM_BASE : next;
+}
+
+/** This frame's bloom intensity from the store's spike, never spiked in capture (no spells in capture states). Both
+ *  renderers' bloom take it (render/nodePostFx.jsx under the WebGPU one). */
+export function bloomIntensityNow(current) {
+  if (isCaptureMode()) return BLOOM_BASE;
+  const until = useGameStore.getState().bloomSpikeUntil || 0;
+  return stepBloomIntensity(current, until - performance.now());
+}
 
 /**
  * PURE. The BloomEffect the composer is rendering NOW. Resolved every frame (a handful of passes and effects), never
@@ -36,22 +55,8 @@ export const BloomSpikeDriver = () => {
   useFrame(() => {
     const fx = liveBloom(ctx && ctx.composer);
     if (!fx) return;
-    if (isCaptureMode()) {
-      // Deterministic baseline in capture — never spike (no spells in capture states).
-      if (fx.intensity !== BLOOM_BASE) fx.intensity = BLOOM_BASE;
-      return;
-    }
-    const until = useGameStore.getState().bloomSpikeUntil || 0;
-    const remaining = until - performance.now();
-    if (remaining > 0) {
-      // Ease from peak -> base across the window (window seeded by triggerBloomSpike, ~80ms).
-      const t = Math.min(1, remaining / 80);
-      fx.intensity = BLOOM_BASE + (BLOOM_PEAK - BLOOM_BASE) * t;
-    } else if (fx.intensity !== BLOOM_BASE) {
-      // Settle smoothly back to baseline once the window has elapsed.
-      fx.intensity = THREE.MathUtils.lerp(fx.intensity, BLOOM_BASE, 0.25);
-      if (Math.abs(fx.intensity - BLOOM_BASE) < 0.01) fx.intensity = BLOOM_BASE;
-    }
+    const next = bloomIntensityNow(fx.intensity);
+    if (fx.intensity !== next) fx.intensity = next;
   });
   return null;
 };

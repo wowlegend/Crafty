@@ -42,6 +42,8 @@ const NodeOutlinesStub = () => null;
 vi.mock('./outlineNode.jsx', () => ({ NodeOutlines: NodeOutlinesStub }));
 const CanvasTextStub = () => null;
 vi.mock('./canvasText.jsx', () => ({ CanvasTextComponent: CanvasTextStub }));
+const NodePostStub = () => null;
+vi.mock('./nodePostFx.jsx', () => ({ NodePostFX: NodePostStub }));
 
 const { createWebGPURenderer } = await import('./webgpuRenderer.js');
 const { activeTerrainMaterial, setActiveTerrainMaterial, terrainMaterial } = await import('../world/terrainMaterial.js');
@@ -56,6 +58,7 @@ const { moteMaterialFactory, setMoteMaterialFactory } = await import('./moteMate
 const { valueFloorInstaller, setValueFloorInstaller } = await import('./valueFloor.js');
 const { outlinesComponent, setOutlinesComponent } = await import('./Outlines.jsx');
 const { textComponent, setTextComponent } = await import('./Text.jsx');
+const { nodePostFx, setNodePostFx } = await import('./postFxSlot.jsx');
 
 describe('the WebGPU renderer factory', () => {
   it("returns three's WebGPURenderer only once init() has finished, with R3F's defaults and the game's options", async () => {
@@ -159,5 +162,11 @@ describe('the WebGPU renderer factory', () => {
     setTextComponent(classic);
     await createWebGPURenderer({ canvas: {} }, {});
     expect(textComponent(), 'every nametag would be a blank quad: troika draws through onBeforeCompile').toBe(CanvasTextStub);
+  });
+
+  it('installs the node post chain before it returns', async () => {
+    setNodePostFx(null);
+    await createWebGPURenderer({ canvas: {} }, {});
+    expect(nodePostFx(), 'no grade, bloom, anti-aliasing or hands: pmndrs postprocessing is WebGL only').toBe(NodePostStub);
   });
 });

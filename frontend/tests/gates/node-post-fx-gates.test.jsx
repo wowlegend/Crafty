@@ -1,0 +1,247 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import React from 'react';
+import * as W from 'three/webgpu';
+
+vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
+// The component's pipeline records what it is given and asked to do: drawing needs a GPU.
+const pipelines = [];
+vi.mock('three/webgpu', async (importOriginal) => {
+  const actual = await importOriginal();
+  class RecordingPipeline {
+    constructor(renderer, outputNode) {
+      Object.assign(this, { renderer, outputNode, outputColorTransform: true, renders: [], disposed: false });
+      pipelines.push(this);
+    }
+    render() { this.renders.push(this.outputNode); }
+    dispose() { this.disposed = true; }
+  }
+  return { ...actual, RenderPipeline: RecordingPipeline };
+});
+const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
+const {
+  buildNodePostChain, driveNodePost, WorldAndHandsPassNode, NodePostFX,
+} = await import('../../src/render/nodePostFx.jsx');
+const { BLOOM_BASE, stepBloomIntensity, bloomIntensityNow } = await import('../../src/render/BloomSpikeDriver.jsx');
+const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
+const { useGameStore } = await import('../../src/store/useGameStore');
+const { BLOOM_THRESHOLD } = await import('../../src/render/hdrGain.js');
+const { mountR3F } = await import('./_r3f.jsx');
+const { NodePostFxSlot, setNodePostFx, nodePostFx } = await import('../../src/render/postFxSlot.jsx');
+const { skyFrameRef } = await import('../../src/render/mood');
+
+/**
+ * THE POST CHAIN UNDER THE WEBGPU RENDERER (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, step 3).
+ * GameScene's PostFX is pmndrs postprocessing, WebGL only: under the flag the frame had no grade, no bloom, no SMAA, no
+ * vignette, and no hands, which ViewmodelPass draws inside that composer. render/nodePostFx.jsx is the chain on three's
+ * node RenderPipeline. No GPU here: the chain's two programs (the composed frame before SMAA, and the output after it)
+ * are built by three's GLSL (WebGL 2 backend) and WGSL (WebGPU) node builders and read, and the world pass draws into
+ * a renderer that records what it was asked to draw.
+ */
+
+const viewmodel = () => ({ hands: new W.Group(), scene: new W.Scene(), camera: new W.PerspectiveCamera() });
+const chain = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel());
+const built = {};
+beforeAll(async () => {
+  for (const [lang, Builder] of [['glsl', W.GLSLNodeBuilder], ['wgsl', W.WGSLNodeBuilder]]) {
+    for (const key of ['composed', 'output']) {
+      const m = new W.NodeMaterial();
+      m.fragmentNode = chain[key];
+      built[`${lang}-${key}`] = await buildNodeMesh(Builder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene());
+    }
+  }
+});
+
+// A uniform as the program names it: bare in GLSL's blocks, `object.` in WGSL's.
+const U = (name) => `(?:object\\.)?${name}`;
+const V3 = (s) => `vec3(?:<f32>)?\\(\\s*${s}\\s*\\)`;
+const ALL = (s) => `vec3(?:<f32>)?\\(\\s*${s},\\s*${s},\\s*${s}\\s*\\)`;
+
+// `if (u > 0) { k = (above); } else { k = (below); }`, as both builders write a select on a uniform.
+const branches = (u, above, below) => new RegExp(
+  `if \\(\\s*\\(\\s*${u} > 0\\.0\\s*\\)\\s*\\)\\s*\\{\\s*\\w+ = \\(\\s*${above}\\s*\\);\\s*\\}\\s*else\\s*\\{\\s*\\w+ = \\(\\s*${below}\\s*\\);\\s*\\}`,
+);
+
+const nodesOf = (root, test) => {
+  const out = [];
+  root.traverse((n) => { if (test(n)) out.push(n); });
+  return out;
+};
+
+describe('the composed frame (before SMAA)', () => {
+  for (const lang of ['glsl', 'wgsl']) {
+    it(`${lang}: builds with nothing logged, from the world pass and the bloom, and grades as postprocessing 6.39 does`, () => {
+      const b = built[`${lang}-composed`];
+      expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+      const textures = boundTextures(b, 'fragment');
+      expect(textures, 'the composed frame reads the world pass and the bloom, and nothing else').toHaveLength(2);
+      expect(textures).toContain(chain.world.renderTarget.texture);
+      const f = b.fragment;
+      // HueSaturationEffect at hue 0: each channel pulled off the mean by 1 - 1/(1.001 - s) (or -s), clamped to 1.
+      expect(f).toMatch(branches(U('saturation'), `1\\.0 - \\(\\s*1\\.0 / \\(\\s*1\\.001 - ${U('saturation')}\\s*\\)\\s*\\)`, `- ${U('saturation')}`));
+      expect(f).toMatch(new RegExp(`min\\(\\s*\\(\\s*(\\w+)\\.xyz \\+ \\(\\s*\\(\\s*${V3('\\(\\s*\\(\\s*\\(\\s*\\1\\.xyz\\.x \\+ \\1\\.xyz\\.y\\s*\\) \\+ \\1\\.xyz\\.z\\s*\\) / 3\\.0\\s*\\)')} - \\1\\.xyz\\s*\\) \\* ${V3('\\w+')}\\s*\\)\\s*\\),\\s*${ALL('1\\.0')}\\s*\\)`));
+      // BrightnessContrastEffect: (c + brightness - 0.5) scaled by 1 / (1 - contrast) (or 1 + contrast), plus 0.5;
+      // then Bloom's composite adds the bloom.
+      expect(f).toMatch(branches(U('contrast'), `1\\.0 / \\(\\s*1\\.0 - ${U('contrast')}\\s*\\)`, `1\\.0 \\+ ${U('contrast')}`));
+      expect(f).toMatch(new RegExp(`\\+ ${V3(`\\(\\s*${U('brightness')} - 0\\.5\\s*\\)`)}\\s*\\) \\* ${V3('\\w+')}\\s*\\) \\+ ${ALL('0\\.5')}\\s*\\) \\+ \\w+\\.xyz\\s*\\),\\s*1\\.0\\s*\\)`));
+    });
+  }
+
+  it('bloom is taken from the ungraded world, at the composer\'s threshold, smoothing and base intensity', () => {
+    const [bloom] = nodesOf(chain.composed, (n) => n.constructor.name === 'BloomNode');
+    expect(bloom).toBe(chain.bloom);
+    expect(bloom.inputNode.value ?? bloom.inputNode.node?.value).toBe(chain.world.renderTarget.texture);
+    expect([bloom.threshold.value, bloom.smoothWidth.value, bloom.strength.value]).toEqual([BLOOM_THRESHOLD, 0.25, BLOOM_BASE]);
+  });
+});
+
+describe('the output (after SMAA)', () => {
+  for (const lang of ['glsl', 'wgsl']) {
+    it(`${lang}: builds with nothing logged, tone maps the anti-aliased frame with Neutral, then vignettes, then sRGB`, () => {
+      const b = built[`${lang}-output`];
+      expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+      const [aa] = nodesOf(chain.output, (n) => n.constructor.name === 'SMAANode');
+      expect(boundTextures(b, 'fragment'), 'the output reads only the anti-aliased frame').toEqual([aa.getTextureNode().value]);
+      // VignetteEffect, default technique: color *= smoothstep(0.8, offset * 0.799, d * (darkness + offset)), written
+      // with its edges rising, on the tone-mapped colour.
+      expect(b.fragment).toMatch(new RegExp(`\\w+\\(\\s*\\w+\\.xyz,[^;]*\\)\\.xyz \\* ${V3(`\\(\\s*1\\.0 - smoothstep\\(\\s*\\(\\s*${U('vignetteOffset')} \\* 0\\.799\\s*\\),\\s*0\\.8,\\s*\\(\\s*distance\\(\\s*\\w+,\\s*vec2(?:<f32>)?\\(\\s*0\\.5,\\s*0\\.5\\s*\\)\\s*\\) \\* \\(\\s*${U('vignetteDarkness')} \\+ ${U('vignetteOffset')}\\s*\\)\\s*\\)\\s*\\)\\s*\\)`)}`));
+    });
+  }
+
+  it('is SMAA over the composed frame, Neutral tone mapping, and the output transform to sRGB with no second tone map', () => {
+    const [aa] = nodesOf(chain.output, (n) => n.constructor.name === 'SMAANode');
+    expect(nodesOf(aa.textureNode, () => true)).toContain(chain.composed);
+    const maps = nodesOf(chain.output, (n) => n.isToneMappingNode || n.constructor.name === 'ToneMappingNode');
+    expect(maps.map((n) => n.getToneMapping())).toEqual([W.NeutralToneMapping]);
+    const [out] = nodesOf(chain.output, (n) => n.isRenderOutputNode || n.constructor.name === 'RenderOutputNode');
+    expect([out.getToneMapping(), out.outputColorSpace]).toEqual([W.NoToneMapping, W.SRGBColorSpace]);
+  });
+});
+
+/** A renderer that records each draw: what was drawn, into which target, and whether it cleared first. */
+function recordingRenderer() {
+  let target = null;
+  const r = {
+    draws: [], autoClear: true, autoClearColor: true, autoClearDepth: true, autoClearStencil: true,
+    transparent: true, opaque: true, lighting: null, contextNode: null, mrt: null,
+    getOutputRenderTarget: () => null,
+    getDrawingBufferSize: (v) => v.set(640, 360),
+    getRenderTarget: () => target,
+    setRenderTarget: (t) => { target = t; },
+    getMRT: () => r.mrt,
+    setMRT: (m) => { r.mrt = m; },
+    render: (scene, camera) => r.draws.push({ scene, camera, target, autoClear: r.autoClear }),
+  };
+  return r;
+}
+
+describe('the world and the hands', () => {
+  it('draws the world, then the hands into the same target without clearing it, and leaves the renderer as it was', () => {
+    const vm = viewmodel();
+    vm.hands.add(new W.Object3D());
+    const world = new W.Scene();
+    const camera = new W.PerspectiveCamera();
+    const pass = new WorldAndHandsPassNode(world, camera, vm);
+    const r = recordingRenderer();
+    const screen = { name: 'screen' };
+    r.setRenderTarget(screen);
+    pass.updateBefore({ renderer: r });
+    expect(r.draws.map((d) => [d.scene, d.camera, d.target])).toEqual([[world, camera, pass.renderTarget], [vm.scene, vm.camera, pass.renderTarget]]);
+    expect(r.draws[1].autoClear, 'the hands would wipe the world').toBe(false);
+    expect([r.getRenderTarget(), r.autoClear]).toEqual([screen, true]);
+  });
+
+  it('with no hands mounted, draws the world alone', () => {
+    const vm = viewmodel();
+    const pass = new WorldAndHandsPassNode(new W.Scene(), new W.PerspectiveCamera(), vm);
+    const r = recordingRenderer();
+    pass.updateBefore({ renderer: r });
+    expect(r.draws).toHaveLength(1);
+  });
+});
+
+describe('the drivers', () => {
+  it('a frame takes the published grade and steps the bloom from last frame\'s, as GameScene\'s drivers write pmndrs\' effects', () => {
+    const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel());
+    const seen = [];
+    driveNodePost(c, { saturation: 0.12, brightness: -0.03, contrast: 0.2 }, (last) => { seen.push(last); return 2.4; });
+    const u = c.uniforms;
+    expect([u.saturation.value, u.brightness.value, u.contrast.value]).toEqual([0.12, -0.03, 0.2]);
+    expect([seen, c.bloom.strength.value]).toEqual([[BLOOM_BASE], 2.4]);
+    driveNodePost(c, { saturation: 0, brightness: 0, contrast: 0 }, (last) => { seen.push(last); return last; });
+    expect(seen).toEqual([BLOOM_BASE, 2.4]);
+  });
+
+  it('the spike peaks, eases to the base across its window, then settles', () => {
+    expect(stepBloomIntensity(BLOOM_BASE, 80)).toBeCloseTo(2.4, 9);
+    expect(stepBloomIntensity(BLOOM_BASE, 40)).toBeCloseTo((BLOOM_BASE + 2.4) / 2, 9);
+    expect(stepBloomIntensity(2.4, 0)).toBeCloseTo(2.4 + (BLOOM_BASE - 2.4) * 0.25, 9);
+    expect(stepBloomIntensity(BLOOM_BASE + 0.005, 0)).toBe(BLOOM_BASE);
+  });
+
+  it('the store\'s spike drives it, and capture never spikes', () => {
+    const before = useGameStore.getState().bloomSpikeUntil;
+    try {
+      useGameStore.setState({ bloomSpikeUntil: performance.now() + 60 });
+      expect(bloomIntensityNow(BLOOM_BASE)).toBeGreaterThan(BLOOM_BASE);
+      enterCaptureMode();
+      expect(bloomIntensityNow(2.4)).toBe(BLOOM_BASE);
+    } finally {
+      exitCaptureMode();
+      useGameStore.setState({ bloomSpikeUntil: before });
+    }
+  });
+});
+
+describe('the slot', () => {
+  it('GameScene\'s slot mounts nothing until the WebGPU renderer installs the chain', async () => {
+    const before = nodePostFx();
+    const Chain = () => <group name="node-post" />;
+    const mount = async () => {
+      const h = await mountR3F(<NodePostFxSlot />);
+      const found = !!h.three().scene.getObjectByName('node-post');
+      await h.unmount();
+      return found;
+    };
+    expect(await mount()).toBe(false);
+    setNodePostFx(Chain);
+    try {
+      expect(await mount()).toBe(true);
+    } finally {
+      setNodePostFx(before);
+    }
+  });
+});
+
+describe('the component', () => {
+  it('draws the frame through the chain, after this frame\'s grade, in place of R3F\'s own render, and frees it when it goes', async () => {
+    pipelines.length = 0;
+    const h = await mountR3F(<NodePostFX />);
+    const [p, ...more] = pipelines;
+    expect(more).toEqual([]);
+    expect(p.renderer).toBe(h.three().gl);
+    expect(p.outputColorTransform, 'the renderer would tone map and encode a second time').toBe(false);
+    const grade = skyFrameRef.current.grade;
+    const saved = { ...grade };
+    try {
+      Object.assign(grade, { saturation: 0.21, brightness: 0.04, contrast: 0.1 });
+      await h.step(2);
+      expect(p.renders).toHaveLength(2);
+      const [world] = nodesOf(p.outputNode, (n) => n instanceof WorldAndHandsPassNode);
+      expect(world.camera).toBe(h.three().camera);
+      const swapped = new W.PerspectiveCamera();
+      h.three().set({ camera: swapped });
+      await h.step();
+      expect(world.camera, 'a camera made default after the chain was built is not drawn from').toBe(swapped);
+      expect(world.scene).toBe(h.three().scene);
+      const [sat] = nodesOf(p.outputNode, (n) => n.name === 'saturation');
+      expect(sat.value).toBe(0.21);
+      // R3F skips its own render while a frame callback holds a priority above 0.
+      expect(h.three().internal.priority).toBeGreaterThan(0);
+    } finally {
+      Object.assign(grade, saved);
+    }
+    await h.unmount();
+    expect(p.disposed).toBe(true);
+  });
+});
