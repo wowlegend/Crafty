@@ -13,13 +13,16 @@
 export const LAND_DESAT_DUSK = 0.18;
 export const LAND_DESAT_OBSIDIAN = 0.54;
 export const LAND_DESAT_MAX = 0.75;
+/** The cool grey the land desaturates toward: its luminance times these per channel, and the luminance weights. */
+export const LAND_COOL_GREY = Object.freeze([0.92, 0.96, 1.06]);
+export const LAND_LUMA = Object.freeze([0.299, 0.587, 0.114]);
 
 export function landGradeGlsl() {
   return `
         float danger = clamp(mood, 0.0, 2.0);
-        float moodLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        float moodLum = dot(diffuseColor.rgb, vec3(${LAND_LUMA.join(', ')}));
         float desat = danger <= 1.0 ? danger * ${LAND_DESAT_DUSK.toFixed(2)} : ${LAND_DESAT_DUSK.toFixed(2)} + (danger - 1.0) * ${LAND_DESAT_OBSIDIAN.toFixed(2)};
-        vec3 coolGrey = vec3(moodLum * 0.92, moodLum * 0.96, moodLum * 1.06);
+        vec3 coolGrey = vec3(${LAND_COOL_GREY.map((k) => `moodLum * ${k.toFixed(2)}`).join(', ')});
         diffuseColor.rgb = mix(diffuseColor.rgb, coolGrey, clamp(desat, 0.0, ${LAND_DESAT_MAX.toFixed(2)}));
 `;
 }

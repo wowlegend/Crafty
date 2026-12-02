@@ -24,8 +24,8 @@ export const ORE_GLOW = Object.freeze({ iron: 0.35, gold: 0.8, diamond: 1.25 });
 export const NUGGET_CHROMA = Object.freeze([0.08, 0.18]);
 
 /** The sun heights (uSunDir.y) the glow fades between: none at SUN_UP and above, full at SUN_DOWN and below. */
-const SUN_UP = 0.1;
-const SUN_DOWN = -0.15;
+export const SUN_UP = 0.1;
+export const SUN_DOWN = -0.15;
 
 const smoothstep = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));

@@ -21,7 +21,8 @@ import { faceLayerGlsl, TEXTURE_LAYER_COUNT } from './materialGrammar.js';
 // The textures are baked on the first compile, not at import: Terrain.jsx imports this module before it spawns the
 // terrain worker, so a bake here would hold the main thread ahead of the worker instead of running beside it.
 let baked = null;
-function bakedTextures() {
+/** The block texture array and the ore glow array, baked once on first use and shared by both terrain materials. */
+export function terrainTextures() {
     if (!baked) {
         const voxelTextures = sharedVoxelTextures(); // the ONE block texture array (the far field averages the same one)
         // The nuggets' glow, baked from the array's level 0 and mipped on its own.
@@ -40,8 +41,17 @@ export const terrainMaterial = new THREE.MeshStandardMaterial({
     side: THREE.FrontSide
 });
 
+// Which material the chunks draw with. The classic one, unless the renderer factory has installed the node material
+// (`?renderer=webgpu`, render/webgpuRenderer.js), which it does before the Canvas mounts, so no chunk ever draws with
+// the other. Terrain.jsx reads it at render and in its frame loop.
+let active = terrainMaterial;
+export const activeTerrainMaterial = () => active;
+export function setActiveTerrainMaterial(material) {
+    active = material;
+}
+
 const compileShader = (shader) => {
-    const { voxelTextures, oreGlowTex } = bakedTextures();
+    const { voxelTextures, oreGlowTex } = terrainTextures();
     shader.uniforms.mood = { value: 0.0 }; // 0 explore, 1 dusk, 2 obsidian (spec §4)
     shader.uniforms.voxelTextures = { value: voxelTextures };
     shader.uniforms.skyHorizon = { value: new THREE.Color(0.6, 0.75, 0.9) }; // S2 aerial-perspective haze target (set per-frame from the sky frame, skyFrameRef)

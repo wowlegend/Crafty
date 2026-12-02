@@ -18,7 +18,11 @@ vi.mock('three/webgpu', () => ({
   },
 }));
 
+const nodeTerrain = { name: 'terrain (node)' };
+vi.mock('../world/terrainNodeMaterial.js', () => ({ createTerrainNodeMaterial: () => nodeTerrain }));
+
 const { createWebGPURenderer } = await import('./webgpuRenderer.js');
+const { activeTerrainMaterial, setActiveTerrainMaterial, terrainMaterial } = await import('../world/terrainMaterial.js');
 
 describe('the WebGPU renderer factory', () => {
   it("returns three's WebGPURenderer only once init() has finished, with R3F's defaults and the game's options", async () => {
@@ -28,5 +32,12 @@ describe('the WebGPU renderer factory', () => {
     expect(r).toBe(built[0]);
     expect(r.ready, 'R3F needs an initialised renderer: it configures and renders it as soon as the promise settles').toBe(true);
     expect(r.params).toEqual({ canvas, antialias: false, alpha: false });
+  });
+
+  it('installs the terrain node material before it returns', async () => {
+    setActiveTerrainMaterial(terrainMaterial);
+    expect(activeTerrainMaterial()).toBe(terrainMaterial);
+    await createWebGPURenderer({ canvas: {} }, {});
+    expect(activeTerrainMaterial(), 'the chunks would draw with the classic material, whose shader patch this renderer drops').toBe(nodeTerrain);
   });
 });
