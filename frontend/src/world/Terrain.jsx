@@ -14,7 +14,7 @@ import { getInput } from '../input/inputState';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { frameElapsed } from '../devtest/captureClock.js';
-import { Outlines } from '@react-three/drei';
+import { Outlines } from '../render/Outlines.jsx';
 import { OUTLINE } from '../render/characterStyle';
 import { TIERS } from '../render/quality';
 import { renderDistanceFor } from '../render/tierGovernor.js';

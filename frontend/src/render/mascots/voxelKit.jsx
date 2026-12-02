@@ -2,7 +2,7 @@
 // renders with the EXACT same character look (toon body + fresnel rim + drei inverted-hull outline at
 // screen-px thickness, matching how mobs render). Keeping them here keeps the mascot files apples-to-apples.
 import { forwardRef } from 'react';
-import { Outlines } from '@react-three/drei';
+import { Outlines } from '../Outlines.jsx';
 import { MobToonMaterial } from '../MobToonMaterial';
 import { OUTLINE, RIM } from '../characterStyle';
 

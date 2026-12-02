@@ -1,0 +1,101 @@
+import React, { useRef, useState, useLayoutEffect, useEffect } from 'react';
+import { useThree } from '@react-three/fiber';
+import { MeshBasicNodeMaterial } from 'three/webgpu';
+import { materialReference, vec4, normalize, positionLocal, normalLocal, modelViewMatrix, cameraProjectionMatrix } from 'three/tsl';
+import * as THREE from 'three';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+// The ink outline for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
+// 2026-12-01-webgpu-renderer-plan.md, step 2). That renderer draws no ShaderMaterial, so drei's <Outlines> hull is
+// written here again, its material as nodes: drei 10.7.9's default mode (screenspace=false), which pushes each vertex
+// out along its clip-space normal by `thickness` pixels of the drawing buffer, back faces only. Only the WebGPU path
+// imports this module (render/webgpuRenderer.js), so three's node build stays out of the boot bundle.
+
+// One node graph for every outline: its values are read by material reference, which three points at the drawn
+// material before each draw, so every outline in the scene shares one program instead of compiling its own.
+const ref = (name, type) => materialReference(`uniforms.${name}.value`, type);
+const clipPosition = cameraProjectionMatrix.mul(modelViewMatrix).mul(vec4(positionLocal, 1));
+const clipNormal = cameraProjectionMatrix.mul(modelViewMatrix).mul(vec4(normalLocal, 0));
+const offset = normalize(clipNormal.xy).mul(ref('thickness', 'float')).div(ref('size', 'vec2')).mul(clipPosition.w).mul(2);
+const OUTLINE_VERTEX = vec4(clipPosition.xy.add(offset), clipPosition.zw);
+const OUTLINE_FRAGMENT = vec4(ref('color', 'color'), ref('opacity', 'float'));
+
+/**
+ * The outline's node material. Its values are `material.uniforms`, under drei's names and in a classic material's
+ * shape, which the feedback grammar, the dev bridge and the gauntlets' form tint find and write as they do drei's.
+ */
+export function createOutlineNodeMaterial() {
+  const material = new MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false });
+  material.vertexNode = OUTLINE_VERTEX;
+  material.fragmentNode = OUTLINE_FRAGMENT;
+  material.uniforms = {
+    color: { value: new THREE.Color('black') },
+    opacity: { value: 1 },
+    thickness: { value: 0.05 },
+    size: { value: new THREE.Vector2() },
+  };
+  material.name = 'ink outline (node)';
+  return material;
+}
+
+/**
+ * drei's <Outlines>, as the game uses it, on the node material: a group placed in the outlined mesh holds a hull mesh
+ * on the parent's geometry with its normals creased at `angle` (an instanced hull shares the parent's instance matrix).
+ */
+export function NodeOutlines({
+  color = 'black', opacity = 1, transparent = false, toneMapped = true, polygonOffset = false, polygonOffsetFactor = 0,
+  renderOrder = 0, thickness = 0.05, angle = Math.PI, ...props
+}) {
+  const ref = useRef(null);
+  const [material] = useState(createOutlineNodeMaterial);
+  const { gl } = useThree();
+  const last = useRef({ angle: 0, geometry: null });
+
+  useLayoutEffect(() => {
+    const group = ref.current;
+    const parent = group?.parent;
+    if (!parent?.geometry) return;
+    if (last.current.angle === angle && last.current.geometry === parent.geometry) return;
+    last.current = { angle, geometry: parent.geometry };
+    const old = group.children[0];
+    if (old) {
+      if (angle) old.geometry.dispose();
+      group.remove(old);
+    }
+    const geometry = angle ? toCreasedNormals(parent.geometry, angle) : parent.geometry;
+    let mesh;
+    if (parent.isInstancedMesh) {
+      mesh = new THREE.InstancedMesh(geometry, material, parent.count);
+      mesh.instanceMatrix = parent.instanceMatrix;
+    } else {
+      mesh = new THREE.Mesh(geometry, material);
+    }
+    group.add(mesh);
+  });
+
+  useLayoutEffect(() => {
+    const mesh = ref.current?.children[0];
+    if (!mesh) return;
+    mesh.renderOrder = renderOrder;
+    const u = material.uniforms;
+    u.thickness.value = thickness;
+    u.color.value.set(color);
+    u.opacity.value = opacity;
+    gl.getDrawingBufferSize(u.size.value);
+    Object.assign(material, { transparent, toneMapped, polygonOffset, polygonOffsetFactor });
+  });
+
+  useEffect(() => {
+    const group = ref.current;
+    return () => {
+      const mesh = group?.children[0];
+      if (mesh) {
+        if (last.current.angle) mesh.geometry.dispose();
+        group.remove(mesh);
+      }
+      material.dispose();
+    };
+  }, [material]);
+
+  return <group ref={ref} {...props} />;
+}

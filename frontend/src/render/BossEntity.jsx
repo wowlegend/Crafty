@@ -3,7 +3,7 @@
 // freeze (if (isCaptureMode()) { ... } before the bossPositionRef movement) is preserved verbatim.
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Outlines } from '@react-three/drei';
+import { Outlines } from './Outlines.jsx';
 import * as THREE from 'three';
 // The boss's body light and each fireball's light mount with them: from the fixed light pool (render/lightPool.jsx).
 import { PooledLight } from './lightPool.jsx';
