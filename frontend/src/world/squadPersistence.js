@@ -44,13 +44,15 @@ function allyFor(entry, id, position) {
  * writes; the ECS's allies are its bodies. Every way the ECS squad changes (a bind, a fusion, the cap's release) is an
  * add or a remove on the allies query, and each writes the roster; a world load (the store's worldLoadedAt, and at
  * install, which follows the boot's load) rebuilds the bodies from the roster at the player. An entry whose type is not
- * known yet waits, still on the roster, and joins at the player when the store's creaturesReady turns on. Returns the
- * uninstall.
+ * known yet waits, still on the roster, and joins at the player when the store's creaturesReady turns on; `onWaiting`
+ * is called when a rebuild leaves any waiting, to fetch what they wait for. Returns the uninstall.
  * @param {{ getState: () => object, setState: (p: object) => void, subscribe: (fn: (s: object, prev: object) => void) => () => void }} store
+ * @param {{ onWaiting?: () => void }} [opts]
  */
-export function installSquadPersistence(store) {
+export function installSquadPersistence(store, { onWaiting } = {}) {
   let rebuilding = false;
   let waiting = [];
+  let rebuilt = new Set();
   // A remove is announced before the entity leaves the query (miniplex 2.0), so the one leaving is left out here.
   const sync = (leaving = null) => {
     if (rebuilding) return;
@@ -83,11 +85,20 @@ export function installSquadPersistence(store) {
     const { squad } = store.getState();
     waiting = squad.filter((e) => !buildable(e));
     place(squad.filter(buildable));
+    rebuilt = new Set(alliesQuery.entities);
+    if (waiting.length) onWaiting?.();
   };
+  // The cap (the snare gate, Components.jsx, and the release, game/allegiance.js releaseOverCap) counts bodies, so a
+  // bind made while saved creatures waited could fill their slots, and the release would then take the weakest, often
+  // the saved creatures. The saved squad comes first: the binds made since, newest first, give their slots back.
   const joinWaiting = () => {
     const ready = waiting.filter(buildable);
     if (!ready.length) return;
     waiting = waiting.filter((e) => !buildable(e));
+    const cap = store.getState().getVerbMods?.().squadCap ?? Infinity;
+    const since = alliesQuery.entities.filter((e) => !rebuilt.has(e));
+    const over = alliesQuery.entities.length + ready.length - cap;
+    if (over > 0) for (const e of since.slice(-over).reverse()) ecs.remove(e);
     place(ready);
     sync();
   };
