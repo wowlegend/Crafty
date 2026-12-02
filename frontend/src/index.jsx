@@ -63,6 +63,7 @@ import { handNodeCount } from './render/viewmodel.js';
 import { worldNow } from './game/worldClock.js';
 import { _roots, addEffect } from '@react-three/fiber';
 import { loadNightWhenBuilt } from './night/nightLoader.js';
+import { loadCreatures } from './creatures/creatureLoader.js';
 import { registerServiceWorker } from './pwa/registerServiceWorker.js';
 
 applyThemeVars(); // write --ui-* onto :root before first paint
@@ -105,6 +106,8 @@ function boot(installLookbookSeam) {
   startGame(ReactDOM.createRoot(document.getElementById('root')));
   // The First Night's chunk, fetched once that world is built (night/nightLoader.js).
   loadNightWhenBuilt();
+  // The creature roster's chunk, fetched the same way (creatures/creatureLoader.js).
+  loadNightWhenBuilt(useGameStore, loadCreatures);
 }
 
 // A `?lookbook=1` page boots when the seam's chunk arrives; if that fetch fails the page stops with the error, and only

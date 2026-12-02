@@ -6,7 +6,8 @@ const box = (p, s, c = 'a', r = [0, 0, 0]) => ({ p, s, c, r });
 
 describe('the box maths', () => {
   it('is the identity at no rotation', () => {
-    expect(eulerMatrix([0, 0, 0])).toEqual([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    // + 0 reads -0 as 0: toEqual tells the two apart, and the identity's zeros come out signed.
+    expect(eulerMatrix([0, 0, 0]).map((v) => v + 0)).toEqual([1, 0, 0, 0, 1, 0, 0, 0, 1]);
   });
 
   it('turns a quarter about Y as Three does: +X goes to -Z', () => {

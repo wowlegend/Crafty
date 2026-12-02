@@ -2,7 +2,6 @@
 // every en key (enforced by tests/i18n/i18n.test.js). Keep keys stable —
 // user-facing copy goes through t(key), never hardcoded.
 import { MOB_TYPES } from '../game/mobTypes.js';
-import { CREATURE_STRINGS_EN, CREATURE_STRINGS_ZH } from './creatureStrings.js';
 
 // A creature's English name is the word on its nametag, MOB_TYPES[type].displayName, so renaming it in the registry
 // renames it in every English quest (game/questText.js). Its plural adds "s" except where English does not. The zh-CN
@@ -16,7 +15,6 @@ const ENGLISH_MOB_NOUNS = Object.fromEntries(Object.entries(MOB_TYPES).flatMap((
 export const STRINGS = {
   en: {
     ...ENGLISH_MOB_NOUNS,
-    ...CREATURE_STRINGS_EN,
     'ui.inventory': 'Inventory',
     'ui.equip': 'Equip',
     'ui.unequip': 'Unequip',
@@ -261,7 +259,7 @@ export const STRINGS = {
     'controls.hint': 'Controls',
     'controls.short.attack': 'Attack', 'controls.short.use': 'Cast', 'controls.short.character': 'Character',
     'controls.short.journal': 'Journal', 'controls.short.all': 'All controls',
-    'panel.tab.gear': 'Gear', 'panel.tab.spells': 'Spells', 'panel.tab.talents': 'Talents', 'panel.tab.quests': 'Quests', 'panel.tab.feats': 'Achievements',
+    'panel.tab.gear': 'Gear', 'panel.tab.spells': 'Spells', 'panel.tab.talents': 'Talents', 'panel.tab.quests': 'Quests', 'panel.tab.feats': 'Achievements', 'panel.tab.creatures': 'Creatures',
     'ui.character': 'Character', 'ui.journal': 'Journal',
     // The keys a panel's footer and a hint name are keys KEY_MAP binds (tests/gates/taught-keys-gates.test.jsx).
     'panel.footer.gear': 'Press Tab or Esc to close • Click gear to equip • Hover to inspect • Click equipped gear to unequip',
@@ -335,7 +333,6 @@ export const STRINGS = {
     'credits.built_with': 'Built with React and Three.js.',
   },
   'zh-CN': {
-    ...CREATURE_STRINGS_ZH,
     'ui.inventory': '背包',
     'ui.equip': '装备',
     'ui.unequip': '卸下',
@@ -556,7 +553,7 @@ export const STRINGS = {
     'controls.hint': '操作说明',
     'controls.short.attack': '攻击', 'controls.short.use': '施法', 'controls.short.character': '角色',
     'controls.short.journal': '日志', 'controls.short.all': '全部操作',
-    'panel.tab.gear': '装备', 'panel.tab.spells': '法术', 'panel.tab.talents': '天赋', 'panel.tab.quests': '任务', 'panel.tab.feats': '成就',
+    'panel.tab.gear': '装备', 'panel.tab.spells': '法术', 'panel.tab.talents': '天赋', 'panel.tab.quests': '任务', 'panel.tab.feats': '成就', 'panel.tab.creatures': '生灵',
     'ui.character': '角色', 'ui.journal': '日志',
     'panel.footer.gear': '按 Tab 或 Esc 关闭 • 点击装备以穿戴 • 悬停查看详情 • 点击已穿戴的装备以卸下',
     'panel.footer.spells': '按 Tab 或 Esc 关闭 • 右键施放所选法术',

@@ -7,6 +7,7 @@
 // evolves after enough victories at the player's side.
 import { CREATURE_DEFS } from './creatureRoster.js';
 import { shapeBounds } from './creatureShape.js';
+import { MOB_TYPES } from './mobTypes.js';
 
 /** Which element's creatures a biome holds (world/climate.js biome names). */
 export const BIOME_ELEMENT = Object.freeze({
@@ -77,9 +78,12 @@ export const CREATURE_MOB_TYPES = Object.freeze(Object.fromEntries(CREATURE_IDS.
   const def = CREATURE_DEFS.find((d) => d.id === id);
   return [id, Object.freeze({
     bank: 8, color: def.pal.a, health: c.health, speed: c.speed, damage: c.damage, xp: c.xp, passive: true,
-    bodySize: c.bodySize, headSize: [0, 0, 0], weight: 0, displayName: c.name, creature: true,
+    bodySize: c.bodySize, headSize: [0, 0, 0], weight: 0, displayName: c.name, creature: true, float: c.float,
   })];
 })));
+
+/** Add the roster to MOB_TYPES, once the creature chunk is in (creatures/creatureChunk.js). */
+export const registerCreatureTypes = () => Object.assign(MOB_TYPES, CREATURE_MOB_TYPES);
 
 /** The element a biome's creatures belong to, or null where none live (water, an unknown biome). */
 export const elementForBiome = (biome) => BIOME_ELEMENT[biome] ?? null;
@@ -127,15 +131,4 @@ export function creatureForSpawn({ biome, isDay, rolls, liveTypes = new Set() })
   if (rolls[0] >= LEGEND_NIGHT_CHANCE) return null;
   const legend = pickCreature(element, rolls[1], { night: true });
   return liveTypes.has(legend) ? null : legend;
-}
-
-/**
- * A calm creature struck turns on its attacker: it stops being passive (so the AI hunts, the hostile count hears it and
- * Soulbind, which only takes a fighting foe, can bind it) and is aggroed at once. True when it was roused.
- */
-export function provokeCreature(entity) {
-  if (!entity || !entity.passive || entity.isAlly || !isCreature(entity.type)) return false;
-  entity.passive = false;
-  entity.isAggro = true;
-  return true;
 }

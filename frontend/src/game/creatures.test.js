@@ -1,9 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import {
   CREATURES, CREATURE_IDS, CREATURE_MOB_TYPES, STAGE_SIZE_M, BIOME_ELEMENT, isCreature, pickCreature,
-  evolutionAfter, elementForBiome, creatureForSpawn, CREATURE_DAY_SHARE, LEGEND_NIGHT_CHANCE, provokeCreature,
+  evolutionAfter, elementForBiome, creatureForSpawn, CREATURE_DAY_SHARE, LEGEND_NIGHT_CHANCE, registerCreatureTypes,
 } from './creatures.js';
-import { MOB_TYPES } from './mobTypes.js';
+import { MOB_TYPES, provokeCreature } from './mobTypes.js';
 
 const ELEMENTS = ['fire', 'ice', 'lightning', 'arcane'];
 
@@ -46,7 +46,9 @@ describe('the wave-one roster', () => {
 });
 
 describe('creatures as mobs', () => {
-  it('registers every creature in MOB_TYPES, calm and out of the generic spawn pick', () => {
+  it('registers every creature in MOB_TYPES when the chunk installs, calm and out of the generic spawn pick', () => {
+    expect(CREATURE_IDS.filter((id) => id in MOB_TYPES), 'a creature is in MOB_TYPES before the chunk installs').toEqual([]);
+    registerCreatureTypes();
     for (const id of CREATURE_IDS) {
       expect(MOB_TYPES[id], id).toEqual(CREATURE_MOB_TYPES[id]);
       expect(MOB_TYPES[id].passive, id).toBe(true);
@@ -127,6 +129,8 @@ describe('a spawn in the wild', () => {
 });
 
 describe('rousing a creature', () => {
+  beforeAll(registerCreatureTypes);
+
   it('turns a calm creature struck into a fighting foe, once', () => {
     const e = { type: 'coilet', passive: true, isAggro: false };
     expect(provokeCreature(e)).toBe(true);
