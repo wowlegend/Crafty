@@ -27,53 +27,30 @@ const PLANE = 220;      // metres covered (re-centred under the camera each fram
 const SEG = 96;         // subdivisions per axis (vertex density for the wave detail)
 const CAPTURE_TIME = 4.0; // frozen wave phase in capture (flattering mid-swell)
 
-export function Ocean() {
-  const meshRef = useRef();
-  const { camera } = useThree();
-  const geo = useMemo(() => new THREE.PlaneGeometry(PLANE, PLANE, SEG, SEG), []);
-  // Tropical water. NOTE WHAT CHANGED AND WHY IT MATTERS: this used to set `vertexColors: true` and
-  // write the foam factor into the vertex COLOUR as (crest, crest, crest). three's standard chain does
-  // `diffuseColor.rgb *= vColor` (color_fragment.glsl.js), so away from a crest that colour is (0,0,0)
-  // and the entire diffuse term was being multiplied to BLACK. What reached the screen was almost
-  // purely `emissive`, which is not multiplied by vColor — which is exactly why the old comment could
-  // say the surface "reads vivid teal at ANY lighting angle". It was not toon shading. The ocean simply
-  // was not lit, so no lighting angle could change it.
-  //
-  // The vertex colour is gone (foam is computed in the vertex shader from the same waves) and the diffuse
-  // survives — so the sea takes the sun, the mood grade and the time of day like everything else does.
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({
+// The classic ocean material: three's standard material with the waves and the hour's light patched into its GLSL. Its
+// uniforms are `userData.shader.uniforms`, the names render/oceanNodeMaterial.js's twin uses, so the frame loop writes
+// either material the same way.
+//
+// Tropical water. NOTE WHAT CHANGED AND WHY IT MATTERS: this used to set `vertexColors: true` and
+// write the foam factor into the vertex COLOUR as (crest, crest, crest). three's standard chain does
+// `diffuseColor.rgb *= vColor` (color_fragment.glsl.js), so away from a crest that colour is (0,0,0)
+// and the entire diffuse term was being multiplied to BLACK. What reached the screen was almost
+// purely `emissive`, which is not multiplied by vColor — which is exactly why the old comment could
+// say the surface "reads vivid teal at ANY lighting angle". It was not toon shading. The ocean simply
+// was not lit, so no lighting angle could change it.
+//
+// The vertex colour is gone (foam is computed in the vertex shader from the same waves) and the diffuse
+// survives — so the sea takes the sun, the mood grade and the time of day like everything else does.
+function makeOceanMaterial({ time }) {
+  const mat = new THREE.MeshStandardMaterial({
     ...OCEAN_SURFACE, flatShading: false, transparent: true, opacity: 0.93,
-  }), []);
-  // The wave clock and the plane's world centre, read by the vertex shader. The shader samples the waves
-  // at the UNDISPLACED grid point (position is never written back), so nothing compounds frame to frame.
-  const oceanUniforms = useMemo(() => ({ uTime: { value: CAPTURE_TIME }, uCenter: { value: new THREE.Vector2() } }), []);
-  // The hour's light for the foam, the sky Fresnel and the glint (render/oceanLook.js), from the published sky frame.
-  const lookUniforms = useMemo(() => oceanLookUniforms(), []);
-
-  // prop-attached geometry + material are not auto-disposed by R3F -> dispose on unmount
-  useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
-
-  useFrame((state) => {
-    const mesh = meshRef.current; if (!mesh) return;
-    writeOceanLight(lookUniforms, skyFrameRef.current);
-    const cx = Math.round(camera.position.x), cz = Math.round(camera.position.z);
-    // B8: the plane only COVERS ~110m around the camera, so skip its render (and, since 9860eaa9, its
-    // vertex-shader wave pass — the CPU loop is gone) when no water column is within reach — deep inland / inside an inland cave, where the plane
-    // is fully buried under terrain (invisible) yet used to burn ~14% of the frame budget and render through
-    // cave walls. Always on in capture so the visual baselines stay byte-identical (a live-play perf gate).
-    const visible = isCaptureMode() || oceanVisibleNear(cx, cz, sampleSurfaceY);
-    mesh.visible = visible;
-    if (!visible) return;
-    oceanUniforms.uTime.value = isCaptureMode() ? CAPTURE_TIME : state.clock.elapsedTime;
-    // snap the plane centre to the camera's XZ (so it always covers the view); keep it at SEA_LEVEL.
-    mesh.position.set(cx, SEA_LEVEL, cz);
-    oceanUniforms.uCenter.value.set(cx, cz);
   });
-
-  const onBeforeCompile = useMemo(() => (shader) => {
-    shader.uniforms.uTime = oceanUniforms.uTime;
-    shader.uniforms.uCenter = oceanUniforms.uCenter;
-    Object.assign(shader.uniforms, lookUniforms);
+  // The wave clock and the plane's world centre, read by the vertex shader, and the hour's light for the foam, the
+  // sky Fresnel and the glint (render/oceanLook.js). The shader samples the waves at the UNDISPLACED grid point
+  // (position is never written back), so nothing compounds frame to frame.
+  const uniforms = { uTime: { value: time }, uCenter: { value: new THREE.Vector2() }, ...oceanLookUniforms() };
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
     // The waves, on the GPU. The plane is rotated -90deg about X, so local (x, y) is world (x, -z): sample
     // at the world point, then map the displacement and the normal back into plane-local axes. The normal
     // is computed first because three includes beginnormal_vertex before begin_vertex.
@@ -98,8 +75,42 @@ export function Ocean() {
   vFoam = min(1.0, gCrest * 0.85 + gSlope * 0.5);`
       );
     shader.fragmentShader = patchOceanFragment(shader.fragmentShader);
-  }, [oceanUniforms, lookUniforms]);
-  mat.onBeforeCompile = onBeforeCompile;
+  };
+  mat.userData.shader = { uniforms };
+  return mat;
+}
+
+let makeMaterial = makeOceanMaterial;
+/** Which material the ocean draws with: render/webgpuRenderer.js installs the node one after init, before mount. */
+export function setOceanMaterialFactory(make) { makeMaterial = make; }
+export const oceanMaterialFactory = () => makeMaterial;
+
+export function Ocean() {
+  const meshRef = useRef();
+  const { camera } = useThree();
+  const geo = useMemo(() => new THREE.PlaneGeometry(PLANE, PLANE, SEG, SEG), []);
+  const mat = useMemo(() => makeMaterial({ time: CAPTURE_TIME }), []);
+  const oceanUniforms = mat.userData.shader.uniforms;
+
+  // prop-attached geometry + material are not auto-disposed by R3F -> dispose on unmount
+  useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
+
+  useFrame((state) => {
+    const mesh = meshRef.current; if (!mesh) return;
+    writeOceanLight(oceanUniforms, skyFrameRef.current);
+    const cx = Math.round(camera.position.x), cz = Math.round(camera.position.z);
+    // B8: the plane only COVERS ~110m around the camera, so skip its render (and, since 9860eaa9, its
+    // vertex-shader wave pass — the CPU loop is gone) when no water column is within reach — deep inland / inside an inland cave, where the plane
+    // is fully buried under terrain (invisible) yet used to burn ~14% of the frame budget and render through
+    // cave walls. Always on in capture so the visual baselines stay byte-identical (a live-play perf gate).
+    const visible = isCaptureMode() || oceanVisibleNear(cx, cz, sampleSurfaceY);
+    mesh.visible = visible;
+    if (!visible) return;
+    oceanUniforms.uTime.value = isCaptureMode() ? CAPTURE_TIME : state.clock.elapsedTime;
+    // snap the plane centre to the camera's XZ (so it always covers the view); keep it at SEA_LEVEL.
+    mesh.position.set(cx, SEA_LEVEL, cz);
+    oceanUniforms.uCenter.value.set(cx, cz);
+  });
 
   return (
     <mesh ref={meshRef} geometry={geo} material={mat} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1} frustumCulled={false} />

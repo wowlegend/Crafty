@@ -3,6 +3,8 @@ import { setActiveTerrainMaterial } from '../world/terrainMaterial.js';
 import { createTerrainNodeMaterial } from '../world/terrainNodeMaterial.js';
 import { setFarFieldMaterialFactory } from '../world/FarField.jsx';
 import { createFarFieldNodeMaterial } from '../world/farFieldNodeMaterial.js';
+import { setOceanMaterialFactory } from './Ocean.jsx';
+import { createOceanNodeMaterial } from './oceanNodeMaterial.js';
 
 /**
  * R3F's async `gl` factory under `?renderer=webgpu` (render/rendererBackend.js). GameScene imports this module
@@ -16,5 +18,6 @@ export async function createWebGPURenderer(defaults, options) {
   await renderer.init();
   setActiveTerrainMaterial(createTerrainNodeMaterial());
   setFarFieldMaterialFactory(createFarFieldNodeMaterial);
+  setOceanMaterialFactory(createOceanNodeMaterial);
   return renderer;
 }
