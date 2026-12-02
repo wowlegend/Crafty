@@ -69,6 +69,23 @@ async function stageZombie() {
   return { id: m.id, isDay: s.isDay };
 }
 
+/** In the page: on the click's own mousedown, turn the camera to the staged zombie again, in a capture listener on window
+ *  that runs before the game's handler. Under pointer lock a move is a look, and between an aim and the next press the
+ *  view can turn with no move this spec makes (talents.spec.js, THE CLICK'S AIM IS SET ON ITS OWN MOUSEDOWN; registry
+ *  REVIEW:e2e-flakes:stray-look-after-aim). window.__emberAim records the facing the press found, for a failure. */
+function aimOnMousedown(id) {
+  const cam = window.__threeCamera;
+  const r = (v) => Math.round(v * 100) / 100;
+  window.__emberAim = null;
+  window.addEventListener('mousedown', () => {
+    const d = new cam.position.constructor();
+    cam.getWorldDirection(d);
+    const m = window.__craftyTest.call('readMobs').find((e) => e.id === id);
+    if (m) cam.lookAt(m.x, m.y + 0.8, m.z);
+    window.__emberAim = { found: [r(d.x), r(d.y), r(d.z)], zombie: Boolean(m) };
+  }, { capture: true, once: true });
+}
+
 /** In the page: set the time of day and let the frames the day/night hooks run on go by. */
 async function setTime(t) {
   const frame = () => new Promise((r) => requestAnimationFrame(r));
@@ -305,13 +322,16 @@ test.describe('ember', () => {
     const day = await page.evaluate(stageZombie);
     expect(day.why, day.why).toBeUndefined();
     expect(day.isDay, 'SETUP: the day kill is not by day').toBe(true);
+    await page.evaluate(aimOnMousedown, day.id);
     await page.mouse.move(640, 400);
     await page.mouse.click(640, 400);
+    const aimed = await page.evaluate(() => window.__emberAim);
+    expect(aimed, 'SETUP: the click\'s mousedown never reached the window').not.toBeNull();
     const dead = (id) => page.evaluate((mid) => {
       const m = window.__craftyTest.call('readMobs').find((e) => e.id === mid);
       return !m || m.health <= 0;
     }, id);
-    await expect.poll(() => dead(day.id), { message: `the click did not kill the staged zombie (gates ${JSON.stringify(refused)})`, timeout: 20000 }).toBe(true);
+    await expect.poll(() => dead(day.id), { message: `the click did not kill the staged zombie (gates ${JSON.stringify(refused)}; aim at the press ${JSON.stringify(aimed)})`, timeout: 20000 }).toBe(true);
     await expect.poll(async () => (await S()).ember, { message: 'a day kill by the player did not fill the bar by the Husk\'s bank' }).toBe(SEED + ZOMBIE);
     await expect(bar, 'the bar on the HUD did not rise with the kill').toContainText(`${ROAR_COST}/${EMBER_MAX}`);
 
