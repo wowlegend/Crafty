@@ -88,6 +88,14 @@ function makeFarMaterial(maskTex, maskOrigin) {
   return mat;
 }
 
+// Which factory makes the far field's material: the classic one above, unless the renderer factory has installed the
+// node twin (`?renderer=webgpu`, render/webgpuRenderer.js), which it does before the Canvas mounts.
+let makeMaterial = makeFarMaterial;
+export function setFarFieldMaterialFactory(make) {
+  makeMaterial = make;
+}
+export const farFieldMaterialFactory = () => makeMaterial;
+
 export function FarField({ renderDistance }) {
   const means = useMemo(() => layerMeanLinear(sharedVoxelTextures()), []);
   const geo = useMemo(() => {
@@ -105,7 +113,7 @@ export function FarField({ renderDistance }) {
     tex.needsUpdate = true;
     return { data, tex, origin: new THREE.Vector2() };
   }, []);
-  const mat = useMemo(() => makeFarMaterial(mask.tex, mask.origin), [mask]);
+  const mat = useMemo(() => makeMaterial(mask.tex, mask.origin), [mask]);
   const builtFor = useRef(null); // `${cx},${cz},${renderDistance}` of the geometry on the GPU
   const maskFor = useRef(null); // `${version},${chunkX},${chunkZ}` of the mask on the GPU
   useEffect(() => () => { geo.dispose(); mat.dispose(); mask.tex.dispose(); }, [geo, mat, mask]);
@@ -150,5 +158,7 @@ export function FarField({ renderDistance }) {
     geo.computeBoundingSphere();
   });
 
-  return <mesh geometry={geo} material={mat} frustumCulled={false} receiveShadow={false} castShadow={false} />;
+  // The node twin dims the sun under clouds through its received shadow, which three builds only on a mesh that receives
+  // shadows; the classic patch dims the direct light itself, so it keeps the shadow lookup off.
+  return <mesh geometry={geo} material={mat} frustumCulled={false} receiveShadow={!!mat.receivedShadowNode} castShadow={false} />;
 }
