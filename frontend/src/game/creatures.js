@@ -110,3 +110,32 @@ export function evolutionAfter(type, wins) {
   if (!c || !c.evolvesTo || !(wins >= c.evolveWins)) return null;
   return c.evolvesTo;
 }
+
+// Of the spawns the day makes, the share that are creatures; the rest are the ordinary mobs. By night a spawn
+// in an element's lands is the element's legendary this rarely, while none of it walks the world.
+export const CREATURE_DAY_SHARE = 0.4;
+export const LEGEND_NIGHT_CHANCE = 0.015;
+
+/**
+ * The creature a spawn at a column of `biome` makes, or null for the ordinary pick. `rolls` are two numbers in [0, 1):
+ * whether it is a creature, then which. `liveTypes` holds the types alive now, so a legendary walks once at a time.
+ */
+export function creatureForSpawn({ biome, isDay, rolls, liveTypes = new Set() }) {
+  const element = elementForBiome(biome);
+  if (!element) return null;
+  if (isDay) return rolls[0] < CREATURE_DAY_SHARE ? pickCreature(element, rolls[1]) : null;
+  if (rolls[0] >= LEGEND_NIGHT_CHANCE) return null;
+  const legend = pickCreature(element, rolls[1], { night: true });
+  return liveTypes.has(legend) ? null : legend;
+}
+
+/**
+ * A calm creature struck turns on its attacker: it stops being passive (so the AI hunts, the hostile count hears it and
+ * Soulbind, which only takes a fighting foe, can bind it) and is aggroed at once. True when it was roused.
+ */
+export function provokeCreature(entity) {
+  if (!entity || !entity.passive || entity.isAlly || !isCreature(entity.type)) return false;
+  entity.passive = false;
+  entity.isAggro = true;
+  return true;
+}
