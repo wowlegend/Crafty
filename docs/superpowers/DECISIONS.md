@@ -61,6 +61,15 @@
      asserts the same wider net stays false. CI run on `04fc2d0f` is green on every shard. Ember, combat-stance,
      input-live and lookbook-seam reds seen along the way were setup on slow runners (green on other runs of the same
      app code, unchanged here). The PR still waits for Kevin's frames.
+562. **The engine bump merged on Kevin's word, ahead of his frames** ([KEVIN] 2026-12-02 "Merge it, I'll look later"),
+     superseding item 558's "waits for Kevin to look at lookbook frames". PR #95 landed at `cb494ebe` on a green
+     `ci ok` (run 46918467426) and Vercel Production deployed it. Two test instruments were fixed on the way rather than
+     loosened: ember's drain is armed before R is pressed (the page round trip outlived the 0.45 s anticipation), and
+     lookbook-seam's read-only check no longer stringifies a rapier body through a ref (circular JSON); it now also
+     counts store writes. Four cases passed only on Playwright's retry in that run (ember:222, forge:143, mob-floor:177
+     and :227); the common suspect is shader programs linking mid-play on CI's software renderer since three 0.187. Each
+     is a `LANE:flakes` row, with the shader stalls as their own row, and `TRIAGE:engine-bump-frames` now asks Kevin for
+     the look after the merge.
 
 ## 2026-12-01 (dependency refresh, part 4: framer-motion) — [KEVIN] "update all"
 
