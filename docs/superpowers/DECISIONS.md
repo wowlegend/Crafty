@@ -21,7 +21,7 @@
 
 ## 2026-12-02 (WebGPU step 2: the terrain) — [KEVIN] "Finish all things on your plan", "And then keep going"; merge is Kevin's
 
-565. **Under `?renderer=webgpu` the terrain draws its own look, as a node material.** three's `WebGPURenderer` does not
+567. **Under `?renderer=webgpu` the terrain draws its own look, as a node material.** three's `WebGPURenderer` does not
      run `onBeforeCompile`, so step 1 drew every chunk as raw vertex colours (block id in red, biome in green).
      `world/terrainNodeMaterial.js` is the land written in TSL from the same constants as the GLSL (texture array at
      the face's layer, mood grade, de-tile, AO toward the sky-coloured floor, biome tint, leaf sway and translucency,
@@ -34,12 +34,33 @@
      GLSL and WGSL node builders in node, with no GPU, and reads the programs; `renderer-webgpu.spec.js` asserts the
      material and no shader error under the flag on CI. Looks wait for lookbook frames on a real GPU, which this session
      lacks. Task script `docs/superpowers/plans/2026-12-02-webgpu-step2-terrain-tasks.md`.
-566. **The boot bundle stops shipping the land shader's comments, and step 2 fits the ceiling by that cut.** Step 2
+568. **The boot bundle stops shipping the land shader's comments, and step 2 fits the ceiling by that cut.** Step 2
      added 469 B to the boot app code (the constants the lazy node material reads are now exported across the chunk
      boundary), over item 564's 667,343 B. `world/terrainMaterial.js` wrote its explanations as `//` lines inside its
      GLSL template literals, which ship verbatim: about 4.9 KB. They now sit as JS comments above the patches they
      explain, and the GLSL is unchanged token for token. Measured with `vite build`: 662,929 B at boot, 4,256 B under
-     main. The ceiling stays where item 564 put it.
+     main at 46e77850; merged with main at 26e34a86 (the roster's lazy beast avatar, item 566), 659,389 B. The ceiling
+     stays where item 564 put it.
+
+## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
+
+565. **The four next pieces of the original roster ship together (PR #99): a squad skill per creature, a starter choice,
+     a bound legendary's crest on its element's beast form, and the bound creatures' parade on the title screen.**
+     Each is the roster's own: the skills, the crest table and the parade ride the creature chunk
+     (`creatures/creatureChunk.js` hands `creatureSkillStep`, `legendCrest` and `creatureParade` to the store), so a
+     world that never meets a creature downloads none of them. The starter is offered in the Journal's Creatures tab, not
+     a panel of its own, and its toast waits for the first creature seen, which a capture's world never spawns, so no
+     capture guard was added (the ratchet stays where it was).
+566. **The beast avatar is its own chunk, fetched as the player mounts** (`Components.jsx`, `React.lazy` behind
+     `PanelBoundary`), offsetting the roster's boot growth under item 556's ceiling as item 282's rule asks, not raising
+     it. The roster's hooks left in boot (the squad tick's skill step, the starter's adoption in
+     `world/squadPersistence.js`, the crest's draw in `BeastAvatar.jsx`, the guide's offer test) and the chunk glue
+     Rolldown added for the modules the creature chunk now shares with the entry took the boot set from 666,742 B on
+     main to about 667,700 B, 800 B over; moving the crest table and the parade into the creature chunk cut it to about
+     667,450 B, and no further cut in the roster's own code closed the rest. The avatar renders only in beast form, and
+     the mount's fetch is in long before a first transform; a failed fetch renders nothing in its place (the boundary),
+     so the transform still works without its look. Measured on this build, merged with main at 46e77850: the boot set
+     is 663,683 B, 3,660 B under the ceiling as item 564 left it (667,343 B).
 
 ## 2026-12-01 (dependency refresh, part 5: the engine) — [KEVIN] "update all"; frames and merge are Kevin's
 

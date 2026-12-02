@@ -60,6 +60,8 @@ export function SquadAISystem() {
       const victim = mobsQuery.entities.find((e) => e.id === at.targetId);
       if (victim) victim.isAggro = true; // the siege notices (persists through the worker)
     }
+    // The squad creatures' own skills (creatures/creatureSkillRunner.js), once the creature chunk has set the step.
+    store.creatureSkillStep?.();
   });
   return null;
 }
