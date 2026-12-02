@@ -4,18 +4,21 @@ import { registerCreatureTypes, creatureForSpawn } from '../game/creatures.js';
 import { CREATURE_STRINGS } from '../i18n/creatureStrings.js';
 import { mergeStrings } from '../night/nightStrings.js';
 import { installCreatureEvolution } from '../world/creatureEvolution.js';
+import { CreatureBody } from '../render/CreatureBody.jsx';
+import { setCreatureBody } from '../render/creatureBodySlot.js';
 
 let installed = false;
 
 /**
- * Add the roster to the game: its MOB_TYPES entries, its lines in each locale, its evolution rules, and the spawner's
- * creature pick on the store, then mark the store creaturesReady (world/squadPersistence.js places a loaded squad's
- * creatures then). Installs once; a second call only returns the marker.
+ * Add the roster to the game: its MOB_TYPES entries, its body for MobModel, its lines in each locale, its evolution
+ * rules and the spawner's creature pick on the store, then mark the store creaturesReady (world/squadPersistence.js
+ * places a loaded squad's creatures then). Installs once; a second call only returns the marker.
  * @param {{ getState: () => object, setState: (p: object) => void }} store
  */
 export function installCreatures(store) {
   if (!installed) {
     installed = true;
+    setCreatureBody(CreatureBody);
     registerCreatureTypes();
     mergeStrings(CREATURE_STRINGS);
     installCreatureEvolution(store);

@@ -2,7 +2,7 @@ import { useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { ecs, mobsQuery } from '../ecs/world';
+import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { sweepExpiredCorpses } from './corpseSweep.js';
 import { countLiveHostiles } from './hostileCount.js';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.js';
@@ -48,7 +48,8 @@ export const SpawnerSystem = () => {
       // (creatures/creatureChunk.js); before then only the generic pick runs.
       type = store.creatureSpawn?.({
         biome: surfaceBlockAt(x, z).biome, isDay: store.isDay, rolls: [Math.random(), Math.random()],
-        liveTypes: store.isDay ? undefined : new Set(mobsQuery.entities.map((e) => e.type)),
+        // A legendary walks once: wild, or bound in the squad.
+        liveTypes: store.isDay ? undefined : new Set([...mobsQuery.entities, ...alliesQuery.entities].map((e) => e.type)),
       }) ?? null;
     }
     if (!type) {

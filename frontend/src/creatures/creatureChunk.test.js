@@ -6,6 +6,8 @@ import { CREATURE_DEFS } from '../game/creatureRoster.js';
 import { CREATURE_TYPES } from '../game/creatureIds.js';
 import { CREATURE_IDS, creatureForSpawn } from '../game/creatures.js';
 import { CREATURE_STRINGS } from '../i18n/creatureStrings.js';
+import { creatureBody } from '../render/creatureBodySlot.js';
+import { CreatureBody } from '../render/CreatureBody.jsx';
 
 describe('the creature chunk', () => {
   it('the boot\'s id list is the roster\'s, in its order', () => {
@@ -20,7 +22,9 @@ describe('the creature chunk', () => {
 
     const state = {};
     const store = { getState: () => state, setState: (p) => Object.assign(state, p) };
+    expect(creatureBody(), 'MobModel has a creature body before the chunk').toBeNull();
     expect(installCreatures(store)).toEqual({ chunk: 'crafty:creature-chunk' });
+    expect(creatureBody(), 'the chunk did not hand MobModel the creature body').toBe(CreatureBody);
     expect(CREATURE_IDS.filter((id) => !MOB_TYPES[id]?.creature), 'a creature is not a mob type after the chunk').toEqual([]);
     expect([STRINGS.en['mob.scorchnewt.one'], STRINGS.en['mob.scorchnewt.other'], STRINGS['zh-CN']['mob.scorchnewt.one']])
       .toEqual(['Scorchnewt', 'Scorchnewts', '灼岩蝾']);
