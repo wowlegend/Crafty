@@ -59,6 +59,13 @@
      matrix is bound once; with a `positionNode` three would apply the matrix first and the translation read would bind
      it a second time. The card normal bends toward world up as S9b's does. Gate:
      `tests/gates/grass-node-material-gates.test.js`. Boot 659,495 B.
+571. **The sky dome draws under the flag** (`render/skyDomeNodeMaterial.js`; `render/skyDome.js` makes its dome through
+     a factory the WebGPU path replaces). WebGPURenderer draws no `ShaderMaterial`, so the dome was missing there, not
+     merely plainer. The node material is the GLSL term for term: the gradient, the sun's glow and disc, the twilight
+     stars and the moon behind the same `uStar` branch, and the clouds of the shared field (`landNodes.js`
+     `cloudNoiseNode`, now shared with the land's cloud shadow). GLSL's reversed `smoothstep` edges are written as
+     `1 - smoothstep`, which WGSL defines. Its uniforms keep the classic names, so `Atmosphere.jsx` writes either. Gate:
+     `tests/gates/sky-dome-node-material-gates.test.js`. Boot 659,576 B.
 
 ## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
 

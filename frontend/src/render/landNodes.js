@@ -59,9 +59,12 @@ const cfNoise = (p) => {
 };
 
 /** render/cloudField.js cloudGlsl's cloudNoise, cloudDensity and cloudPlane, in that order of use. */
+export function cloudNoiseNode(p) {
+  return cfNoise(p).mul(0.65).add(cfNoise(p.mul(2.3).add(vec2(17, 9))).mul(0.35));
+}
+
 export function cloudDensityNode(p, params = CLOUD_PARAMS) {
-  const n = cfNoise(p).mul(0.65).add(cfNoise(p.mul(2.3).add(vec2(17, 9))).mul(0.35));
-  return smoothstep(params.threshold - params.softness, params.threshold + params.softness, n);
+  return smoothstep(params.threshold - params.softness, params.threshold + params.softness, cloudNoiseNode(p));
 }
 
 export function cloudPlaneNode(origin, dir, time, params = CLOUD_PARAMS) {
