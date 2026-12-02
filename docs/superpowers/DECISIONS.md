@@ -19,6 +19,26 @@
 
 ---
 
+## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
+
+563. **The four next pieces of the original roster ship together (PR #99): a squad skill per creature, a starter choice,
+     a bound legendary's crest on its element's beast form, and the bound creatures' parade on the title screen.**
+     Each is the roster's own: the skills, the crest table and the parade ride the creature chunk
+     (`creatures/creatureChunk.js` hands `creatureSkillStep`, `legendCrest` and `creatureParade` to the store), so a
+     world that never meets a creature downloads none of them. The starter is offered in the Journal's Creatures tab, not
+     a panel of its own, and its toast waits for the first creature seen, which a capture's world never spawns, so no
+     capture guard was added (the ratchet stays where it was).
+564. **The beast avatar is its own chunk, fetched as the player mounts** (`Components.jsx`, `React.lazy` behind
+     `PanelBoundary`), offsetting the roster's boot growth under item 556's ceiling as item 282's rule asks, not raising
+     it. The roster's hooks left in boot (the squad tick's skill step, the starter's adoption in
+     `world/squadPersistence.js`, the crest's draw in `BeastAvatar.jsx`, the guide's offer test) and the chunk glue
+     Rolldown added for the modules the creature chunk now shares with the entry took the boot set from 666,742 B on
+     main to about 667,700 B, 800 B over; moving the crest table and the parade into the creature chunk cut it to about
+     667,450 B, and no further cut in the roster's own code closed the rest. The avatar renders only in beast form, and
+     the mount's fetch is in long before a first transform; a failed fetch renders nothing in its place (the boundary),
+     so the transform still works without its look. Measured on this build: the boot set is 663,247 B (647.7 KB), 3,653 B
+     under the ceiling.
+
 ## 2026-12-01 (dependency refresh, part 5: the engine) — [KEVIN] "update all"; frames and merge are Kevin's
 
 558. **three 0.172 -> 0.187, R3F 9.5 -> 9.8, React 19.2.9 -> 19.3.1, @react-three/postprocessing 3.0 -> 3.2,
