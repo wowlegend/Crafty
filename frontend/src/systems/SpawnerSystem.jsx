@@ -12,6 +12,8 @@ import { siegeParams } from '../game/dayNight.js';
 import { zoneTier } from '../world/zoneTier.js';
 import { weightedPick } from '../game/spawnWeights';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes';
+import { creatureForSpawn } from '../game/creatures.js';
+import { surfaceBlockAt } from '../world/climate.js';
 import { runSpawnPlacement } from './spawnPlacement.js';
 import { spawnGroundAt } from '../game/mobFloor.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
@@ -40,6 +42,14 @@ export const SpawnerSystem = () => {
 
     const mobTypeKeys = Object.keys(MOB_TYPES);
     let type = forceType;
+    if (!type) {
+      // The creature roster is placed by the lands of the column (game/creatures.js), ahead of the generic pick, which
+      // never rolls a creature (their weight is 0).
+      type = creatureForSpawn({
+        biome: surfaceBlockAt(x, z).biome, isDay: store.isDay, rolls: [Math.random(), Math.random()],
+        liveTypes: store.isDay ? undefined : new Set(mobsQuery.entities.map((e) => e.type)),
+      });
+    }
     if (!type) {
       // M3b: at night the hostile-spawn bias ramps with nightCount (siegeParams);
       // day stays the calm baseline (this branch only fires when !store.isDay).

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   CREATURES, CREATURE_IDS, CREATURE_MOB_TYPES, STAGE_SIZE_M, BIOME_ELEMENT, isCreature, pickCreature,
-  evolutionAfter, elementForBiome,
+  evolutionAfter, elementForBiome, creatureForSpawn, CREATURE_DAY_SHARE, LEGEND_NIGHT_CHANCE, provokeCreature,
 } from './creatures.js';
 import { MOB_TYPES } from './mobTypes.js';
 
@@ -109,5 +109,38 @@ describe('evolution', () => {
         expect(CREATURES[c.evolvesTo].stage, id).toBe(c.stage + 1);
       }
     }
+  });
+});
+
+describe('a spawn in the wild', () => {
+  it('is a creature of its lands for the day share of rolls, and the ordinary pick otherwise', () => {
+    expect(CREATURES[creatureForSpawn({ biome: 'snow', isDay: true, rolls: [0, 0.5] })].element).toBe('ice');
+    expect(creatureForSpawn({ biome: 'snow', isDay: true, rolls: [CREATURE_DAY_SHARE, 0.5] })).toBeNull();
+    expect(creatureForSpawn({ biome: 'ocean', isDay: true, rolls: [0, 0.5] })).toBeNull();
+  });
+
+  it('is the lands\' legendary by night, rarely, and never while it already walks', () => {
+    expect(creatureForSpawn({ biome: 'desert', isDay: false, rolls: [0, 0.5] })).toBe('ashwhale');
+    expect(creatureForSpawn({ biome: 'desert', isDay: false, rolls: [LEGEND_NIGHT_CHANCE, 0.5] })).toBeNull();
+    expect(creatureForSpawn({ biome: 'desert', isDay: false, rolls: [0, 0.5], liveTypes: new Set(['ashwhale']) })).toBeNull();
+  });
+});
+
+describe('rousing a creature', () => {
+  it('turns a calm creature struck into a fighting foe, once', () => {
+    const e = { type: 'coilet', passive: true, isAggro: false };
+    expect(provokeCreature(e)).toBe(true);
+    expect([e.passive, e.isAggro]).toEqual([false, true]);
+    expect(provokeCreature(e)).toBe(false);
+  });
+
+  it('leaves the Boar, a squad creature and nothing at all alone', () => {
+    const boar = { type: 'pig', passive: true };
+    expect(provokeCreature(boar)).toBe(false);
+    expect(boar.passive).toBe(true);
+    const ally = { type: 'coilet', passive: true, isAlly: true };
+    expect(provokeCreature(ally)).toBe(false);
+    expect(ally.passive).toBe(true);
+    expect(provokeCreature(null)).toBe(false);
   });
 });

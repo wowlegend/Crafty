@@ -20,7 +20,13 @@ import { mobTones, HOSTILE_EYE } from './mobTones.js';
 import { drawnFeatures } from '../night/eliteLook.js';
 import { featureColor } from '../game/mobFeatures.js';
 import { VILLAGER_GREETINGS } from '../game/villagerGreetings.js';
+import { CREATURES } from '../game/creatures.js';
 import { useT } from '../i18n/i18n.js';
+import { CreatureBody } from './CreatureBody.jsx';
+
+// How a roster creature moves its body: a hop while it walks, and for the floating ones a slow hover.
+const HOP_M = 0.07;
+const HOVER_M = 0.1;
 
 // MobModel + HealthBar — the mob render cluster, extracted BYTE-EXACT from SimplifiedNPCSystem.jsx
 // (S3-M6 NPC de-monolith). NPCSystem imports MobModel.
@@ -36,8 +42,12 @@ const MobModel = React.memo(({ entity }) => {
   const syncedOnce = useRef(false);
   const coverAuraRef = useRef();
   const modelRef = useRef();
-  
+  const hopRef = useRef();
+
   const mobConfig = MOB_TYPES[entity.type] || MOB_TYPES.pig;
+  // A roster creature (game/creatures.js) draws its own body; everything around the body (the look, the flinch, the
+  // dissolve) is the mob's.
+  const creature = mobConfig.creature ? CREATURES[entity.type] : null;
   // S2-B3-M6: HYBRIDS carry their own parametric dims/legMode on the ENTITY (no MOB_TYPES entry);
   // every pre-M6 entity lacks these fields, so the fallback chain changes nothing for baselines.
   const [bodyW, bodyH, bodyD] = entity.bodySize || mobConfig.bodySize;
@@ -211,7 +221,12 @@ const MobModel = React.memo(({ entity }) => {
     const time = isCaptureMode() ? 0 : wnow * 0.01; // the WORLD clock: legs hold through a hitstop
     const speed = velocity * 15;
     const swing = speed > 0.05 ? Math.sin(time) * 0.6 : 0;
-    
+    if (hopRef.current) {
+      hopRef.current.position.y = (speed > 0.05 ? Math.abs(Math.sin(time)) * HOP_M : 0)
+        + (creature.float ? (1 + Math.sin(time * 0.25)) * HOVER_M : 0);
+      return;
+    }
+
     if ((entity.legMode ? entity.legMode !== 'spider' : entity.type !== 'spider')) {
       if (legRefs.current[0]) legRefs.current[0].rotation.x = swing;
       if (legRefs.current[1]) legRefs.current[1].rotation.x = -swing;
@@ -251,6 +266,11 @@ const MobModel = React.memo(({ entity }) => {
     // name: what the lookbook's frame() counts as a mob drawn in view (render/lookbookSeam.js)
     <group ref={groupRef} name="mob" position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
       <group ref={modelRef}>
+        {creature ? (
+          <group ref={hopRef}>
+            <CreatureBody type={entity.type} outline={!!q.charOutline} />
+          </group>
+        ) : (<>
         {/* Body */}
         <mesh castShadow receiveShadow position={[0, bodyH / 2, 0]}>
           <boxGeometry args={[bodyW, bodyH, bodyD]} />
@@ -325,6 +345,7 @@ const MobModel = React.memo(({ entity }) => {
             {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
           </mesh>
         ))}
+        </>)}
         {/* Dynamic cover-seeking shield aura — ALWAYS mounted, toggled transiently in useFrame.
             Review-fix (4-lens convergent, 2026-06-10): isCoverSeeking is a worker-MUTATED entity
             field; reading it in render JSX only worked pre-memo because every combat hit happened
