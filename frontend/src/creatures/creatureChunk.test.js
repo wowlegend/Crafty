@@ -21,7 +21,7 @@ describe('the creature chunk', () => {
     expect(STRINGS.en['panel.tab.creatures'], 'the Journal tab has no label before the chunk').toBe('Creatures');
 
     const state = {};
-    const store = { getState: () => state, setState: (p) => Object.assign(state, p) };
+    const store = { getState: () => state, setState: (p) => Object.assign(state, p), subscribe: () => () => {} };
     expect(creatureBody(), 'MobModel has a creature body before the chunk').toBeNull();
     expect(installCreatures(store)).toEqual({ chunk: 'crafty:creature-chunk' });
     expect(creatureBody(), 'the chunk did not hand MobModel the creature body').toBe(CreatureBody);
