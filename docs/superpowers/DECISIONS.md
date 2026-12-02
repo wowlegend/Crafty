@@ -47,6 +47,20 @@
      step per green PR, the flag-off path unchanged until the default flips, which is Kevin's to judge on frames and
      his devices. It starts after this unit's frames are looked at, because the node materials move between three
      releases. Registry row `TRIAGE:webgpu-renderer`.
+561. **A beast form's collider swap no longer waits on React's commit; two of Kevin's rulings went with it.** Under R3F
+     9.8 a store write commits after the next frame, not before it, so the `activeBeastForm` effect that queued the swap
+     ran a frame late: the chaos harness (which models "after this frame, before the next") lost cells on seed 1 and
+     load-hold's golem case read the base capsule. `Components.jsx` now runs one idempotent `syncFormSwap` from both the
+     effect and a `setTimeout(0)` off `useGameStore.subscribe`, whichever comes first, which keeps the old timing under
+     both R3F versions; a `MessageChannel` was rejected because `postMessage` is barred from the player's import closure
+     by the voidhand-noremesh gate. Holding R3F at 9.5 instead was tried and reverted: light-pool went red under 9.5 with
+     three 0.187. Kevin ruled (2026-12-02, [KEVIN]): **keep the chaos `cellsDeleted` floor at 250**, so the fix had to
+     keep the harness's numbers rather than move the floor; and **change the load-hold golem test** to record the
+     golem capsule where `setShape` sets it, not only by sampling once a frame, since a form entered through the store
+     ends on its first frame by design (`beastTransform.js`, `activeSince` is set only by the roar). The ceiling case
+     asserts the same wider net stays false. CI run on `04fc2d0f` is green on every shard. Ember, combat-stance,
+     input-live and lookbook-seam reds seen along the way were setup on slow runners (green on other runs of the same
+     app code, unchanged here). The PR still waits for Kevin's frames.
 
 ## 2026-12-01 (dependency refresh, part 4: framer-motion) — [KEVIN] "update all"
 
