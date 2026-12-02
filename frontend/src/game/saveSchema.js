@@ -283,7 +283,7 @@ export function splitTombstone(saveData, paidQuestIds = []) {
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'talentPoints', 'unlockedTalents', 'coins',
-  'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad',
+  'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide',
   'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
@@ -368,6 +368,8 @@ export function buildSaveData(state, { position } = {}) {
       emberBuildDay: state.emberBuildDay,
       // The bound squad's roster (game/squadRoster.js): the types, never the positions; it comes back at the player.
       squad: state.squad,
+      // The creatures this world has seen and bound (game/fieldGuide.js).
+      fieldGuide: state.fieldGuide,
     },
     game_state: {
       ...tomb.game_state,

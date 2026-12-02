@@ -84,7 +84,7 @@ describe('a panel closed by the player asks for the pointer once it is gone', ()
       cleanup();
     }
     console.log(`[close-relock] ${rows.length} panels by their close control: ${JSON.stringify(rows.map((r) => [r.flag, r.asks]))}`);
-    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(13);
+    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(14);
     expect(rows.filter((r) => !r.controls || !r.closed).map((r) => r.flag), 'SETUP: no close control found, or it did not close its panel').toEqual([]);
     expect(rows.filter((r) => r.asks !== 1).map((r) => `${r.flag}: ${r.asks} requests`), 'closed by its own control, the pointer was not asked for once').toEqual([]);
   });
@@ -99,7 +99,7 @@ describe('a panel closed by the player asks for the pointer once it is gone', ()
       rows.push({ flag, closed: !useGameStore.getState()[flag], asks: asks.mock.calls.length });
       cleanup();
     }
-    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(13);
+    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(14);
     expect(rows.filter((r) => !r.closed).map((r) => r.flag), 'SETUP: Esc did not close the panel').toEqual([]);
     expect(rows.filter((r) => r.asks !== 1).map((r) => `${r.flag}: ${r.asks} requests`), 'closed by Esc, the pointer was not asked for once').toEqual([]);
   });

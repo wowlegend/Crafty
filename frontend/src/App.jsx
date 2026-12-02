@@ -35,6 +35,7 @@ import { installAutosave } from './game/autosave';
 import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.js';
 import { installSquadPersistence } from './world/squadPersistence.js';
+import { loadCreatures } from './creatures/creatureLoader.js';
 import { useDayNightClock } from './game/useDayNightClock';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.js';
 import { requestGameLock } from './input/pointerLock.js';
@@ -196,8 +197,9 @@ function GameApp({ experienceSystem }) {
   // closing it saves a pending one at once. It saves only a world in play (game/worldBoot.js saveWorldInPlay). As the
   // page goes it leaves the tab a note naming its world, so a refresh continues it (game/worldBoot.js leaveTabNote).
   // The bound squad's roster and its bodies kept as one, and the bodies rebuilt at the player from the loaded world's
-  // roster (world/squadPersistence.js). Installed after the boot's load, so its first rebuild is the loaded squad.
-  useEffect(() => installSquadPersistence(useGameStore), []);
+  // roster (world/squadPersistence.js). Installed after the boot's load, so its first rebuild is the loaded squad. Saved
+  // creatures wait for the roster's chunk, so a squad holding any fetches it at once rather than after the world builds.
+  useEffect(() => installSquadPersistence(useGameStore, { onWaiting: () => { loadCreatures().catch(() => {}); } }), []);
 
   useEffect(() => installAutosave(useGameStore, {
     save: () => saveWorldInPlay(useGameStore.getState),

@@ -11,9 +11,9 @@ import { PANEL_FLAGS } from '../../src/ui/panelState.js';
 afterEach(cleanup);
 
 describe('the panel groups', () => {
-  it('Character is gear, spells, talents; Journal is quests, feats; every tab flag is a real panel flag', () => {
+  it('Character is gear, spells, talents; Journal is quests, feats, creatures; every tab flag is a real panel flag', () => {
     expect(PANEL_GROUPS.character.map((t) => t.id)).toEqual(['gear', 'spells', 'talents']);
-    expect(PANEL_GROUPS.journal.map((t) => t.id)).toEqual(['quests', 'feats']);
+    expect(PANEL_GROUPS.journal.map((t) => t.id)).toEqual(['quests', 'feats', 'creatures']);
     for (const tab of Object.values(PANEL_GROUPS).flat()) expect(PANEL_FLAGS, `${tab.flag} is not a panel flag`).toContain(tab.flag);
   });
 
@@ -21,6 +21,7 @@ describe('the panel groups', () => {
     expect(toggleGroupTarget('character', {})).toBe('showInventory');
     expect(toggleGroupTarget('character', { showSpellUpgrades: true })).toBeNull();
     expect(toggleGroupTarget('journal', { showAchievements: true })).toBeNull();
+    expect(toggleGroupTarget('journal', { showFieldGuide: true }), 'the Creatures tab does not close the Journal').toBeNull();
     expect(toggleGroupTarget('journal', { showInventory: true }), 'Character open does not count as Journal').toBe('showQuestLog');
     expect(openTab('character', { showMagic: true })).toBe('spells');
     expect(openTab('journal', {})).toBeNull();

@@ -19,6 +19,7 @@ import { getBeastForm } from '../game/beasts.js';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
 import { liveSquad } from '../game/squadRoster.js';
+import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
 import { hitDirection } from '../game/damageDirection.js';
 import { hurtStopMs } from '../game/hurtFeel.js';
@@ -843,6 +844,10 @@ export const useGameStore = create((set, get) => ({
     showAchievements: false,
     setShowAchievements: (show) => set((state) => ({ showAchievements: typeof show === 'function' ? show(state.showAchievements) : show })),
 
+    // The Journal's Creatures tab (ui/FieldGuidePanel.jsx).
+    showFieldGuide: false,
+    setShowFieldGuide: (show) => set((state) => ({ showFieldGuide: typeof show === 'function' ? show(state.showFieldGuide) : show })),
+
     isDay: true,
 
     // M3b night siege: nightCount (nights entered/survived) is the ONE source of
@@ -897,6 +902,15 @@ export const useGameStore = create((set, get) => ({
     // slice. The ECS holds the bodies; world/squadPersistence.js writes this on every bind, fusion and release, and
     // rebuilds the bodies from it at the player when a world loads.
     squad: [],
+    // The creatures this world has seen and bound (game/fieldGuide.js), the Field Guide's record, saved beside the squad.
+    fieldGuide: EMPTY_GUIDE,
+    // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, and whether the roster is in.
+    creatureSpawn: null,
+    creaturesReady: false,
+    noteCreatures: (seen, bound) => set((s) => {
+        const fieldGuide = noteInGuide(s.fieldGuide, seen, bound);
+        return fieldGuide === s.fieldGuide ? s : { fieldGuide };
+    }),
     accrueBuildEmber: () => set((s) => {
         const r = accrueBuild(s.ember, s.emberBuildDay, s.nightCount, s.isDay);
         return r.ember === s.ember && r.record === s.emberBuildDay ? s : { ember: r.ember, emberBuildDay: r.record };
@@ -1198,6 +1212,8 @@ export const useGameStore = create((set, get) => ({
             // The save's own squad, and none when it holds none: a squad belongs to its world, so the session's never
             // crosses into another (a save from before the roster had its squad dropped by the load that wrote it).
             const squad = liveSquad(prog?.squad);
+            // The save's own Field Guide, and an empty one when it holds none, for the squad's reason.
+            const fieldGuide = liveGuide(prog?.fieldGuide);
             // The save's own shrine record, and none when it holds none: the facts of another world never count here.
             const shrines = liveShrines(saveData.game_state?.shrines);
 
@@ -1256,6 +1272,7 @@ export const useGameStore = create((set, get) => ({
                 ember,
                 emberBuildDay,
                 squad,
+                fieldGuide,
                 reachedShrines: shrines.reached,
                 rewardedShrines: shrines.rewarded,
                 chests,

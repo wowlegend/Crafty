@@ -3,6 +3,7 @@
 // takes [key, weight] entries as params and does NOT import this (no coupling). Each entry's
 // `weight` (default 1 via `?? 1` at the spawner) biases the weighted pick; `legMode` (only on
 // the variety-pass trio) reaches MobModel for the spider/quad gait.
+
 export const MOB_TYPES = {
   pig: { bank: 8, color: '#ffc0cb', health: 50, speed: 1.5, damage: 0, xp: 10, passive: true, bodySize: [1.0, 0.8, 1.4], headSize: [0.7, 0.7, 0.7], displayName: 'Boar' },
   cow: { bank: 8, color: '#8B4513', health: 80, speed: 1.2, damage: 0, xp: 15, passive: true, bodySize: [1.2, 1.0, 1.6], headSize: [0.8, 0.8, 0.6], displayName: 'Ox' },
@@ -19,6 +20,8 @@ export const MOB_TYPES = {
   // greens/greys/purples) + a jagged back-crest silhouette (mobFeatures). Mid-tier biped hostile; reuses
   // the generic hostile AI (data-driven spawn via MOB_TYPES + spawnWeights).
   emberhusk: { bank: 16, color: '#9A3B2A', health: 95, speed: 2.3, damage: 13, xp: 32, passive: false, bodySize: [0.85, 1.55, 0.55], headSize: [0.7, 0.65, 0.7], weight: 0.8, displayName: 'Ember Husk' },
+  // The creature roster's entries join this table when the creature chunk installs (game/creatures.js
+  // registerCreatureTypes): calm until struck, placed by biome rather than by these weights.
 };
 
 /**
@@ -35,4 +38,15 @@ export function mobEntity(type, id, position, rotation = 0, moveTimer = 0) {
     targetX: position.x, targetZ: position.z, rotation, moveTimer,
     isMoving: false, isAggro: false, lastAttackTime: 0, knockback: null, lastHit: 0,
   };
+}
+
+/**
+ * A calm creature struck turns on its attacker: it stops being passive (so the AI hunts, the hostile count hears it and
+ * Soulbind, which only takes a fighting foe, can bind it) and is aggroed at once. True when it was roused.
+ */
+export function provokeCreature(entity) {
+  if (!entity || !entity.passive || entity.isAlly || !MOB_TYPES[entity.type]?.creature) return false;
+  entity.passive = false;
+  entity.isAggro = true;
+  return true;
 }

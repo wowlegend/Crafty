@@ -9,14 +9,25 @@
 import { MOB_TYPES } from './mobTypes.js';
 import { HYBRIDS } from './hybrids.js';
 import { isBindable } from './allegiance.js';
+import { isCreatureType } from './creatureIds.js';
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-/** A type a squad can hold: a hybrid, or a mob type a bind accepts. */
-const allyType = (type) => typeof type === 'string' && (own(HYBRIDS, type) || (own(MOB_TYPES, type) && isBindable(type)));
+/** A type a squad can hold: a hybrid, a creature (whose type registers with the creature chunk), or a mob type a bind accepts. */
+const allyType = (type) => typeof type === 'string' && (own(HYBRIDS, type) || isCreatureType(type) || (own(MOB_TYPES, type) && isBindable(type)));
 
-/** The roster of `allies` (ECS ally entities): one `{ type }` each, in their order. */
+// A roster creature's victories toward its evolution (game/creatures.js): an ally carries them as creatureWins, a save's
+// entry as wins; anything but a whole count above nought is none.
+const winsOf = (a) => {
+  const w = a.creatureWins ?? a.wins;
+  return Number.isInteger(w) && w > 0 ? w : 0;
+};
+
+/** The roster of `allies` (ECS ally entities, or a save's entries): one `{ type }` each, in their order, with `wins` where it has any. */
 export function rosterOf(allies) {
-  return allies.filter((a) => a && allyType(a.type)).map((a) => ({ type: a.type }));
+  return allies.filter((a) => a && allyType(a.type)).map((a) => {
+    const wins = winsOf(a);
+    return wins ? { type: a.type, wins } : { type: a.type };
+  });
 }
 
 /** A save's roster, kept to the entries a squad can hold; anything else is no squad. */

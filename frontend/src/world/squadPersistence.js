@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { ecs, alliesQuery } from '../ecs/world';
 import { rosterOf } from '../game/squadRoster.js';
 import { HYBRIDS, hybridAlly } from '../game/hybrids.js';
-import { mobEntity } from '../game/mobTypes.js';
+import { MOB_TYPES, mobEntity } from '../game/mobTypes.js';
 import { FOLLOW_RING } from '../game/squadAI.js';
 import { groundForMover } from '../game/mobFloor.js';
 import { BASE_CAPSULE } from '../game/beasts.js';
@@ -16,8 +16,12 @@ const REBUILD_M = FOLLOW_RING.max + 1;
 const CENTRE_OVER_FEET = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius;
 let minted = 0;
 
-/** Whether two rosters hold the same creatures in the same order. */
-const sameRoster = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((e, i) => e.type === b[i].type);
+/** Whether two rosters hold the same creatures in the same order, with the same victories. */
+const sameRoster = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((e, i) => e.type === b[i].type && (e.wins || 0) === (b[i].wins || 0));
+
+// Whether a roster entry's body can be made yet: a creature's type joins MOB_TYPES only once the creature chunk is in
+// (creatures/creatureChunk.js), which comes after the world's first chunk, so a loaded squad of creatures waits for it.
+const buildable = (entry) => Boolean(HYBRIDS[entry.type] || MOB_TYPES[entry.type]);
 
 /**
  * The ally entity for a roster entry at `position` (a THREE.Vector3, the spawn contract MobModel reads): a hybrid as its
@@ -31,6 +35,7 @@ function allyFor(entry, id, position) {
   delete e.isMob;
   e.isAlly = true;
   e.baseType = entry.type;
+  if (entry.wins) e.creatureWins = entry.wins;
   return e;
 }
 
@@ -38,26 +43,30 @@ function allyFor(entry, id, position) {
  * The squad's two owners, kept as one (deep audit 2026-10-30, lane L3). The store's `squad` is the roster the save
  * writes; the ECS's allies are its bodies. Every way the ECS squad changes (a bind, a fusion, the cap's release) is an
  * add or a remove on the allies query, and each writes the roster; a world load (the store's worldLoadedAt, and at
- * install, which follows the boot's load) rebuilds the bodies from the roster at the player. Returns the uninstall.
+ * install, which follows the boot's load) rebuilds the bodies from the roster at the player. An entry whose type is not
+ * known yet waits, still on the roster, and joins at the player when the store's creaturesReady turns on; `onWaiting`
+ * is called when a rebuild leaves any waiting, to fetch what they wait for. Returns the uninstall.
  * @param {{ getState: () => object, setState: (p: object) => void, subscribe: (fn: (s: object, prev: object) => void) => () => void }} store
+ * @param {{ onWaiting?: () => void }} [opts]
  */
-export function installSquadPersistence(store) {
+export function installSquadPersistence(store, { onWaiting } = {}) {
   let rebuilding = false;
+  let waiting = [];
+  let rebuilt = new Set();
   // A remove is announced before the entity leaves the query (miniplex 2.0), so the one leaving is left out here.
   const sync = (leaving = null) => {
     if (rebuilding) return;
-    const roster = rosterOf(alliesQuery.entities.filter((e) => e !== leaving));
+    const roster = [...rosterOf(alliesQuery.entities.filter((e) => e !== leaving)), ...waiting];
     if (!sameRoster(roster, store.getState().squad)) store.setState({ squad: roster });
   };
-  const rebuild = () => {
+  const place = (entries) => {
     rebuilding = true;
     try {
-      for (const a of [...alliesQuery.entities]) ecs.remove(a);
-      const { squad, playerPosition, getMobFloor, getMobGroundLevel } = store.getState();
+      const { playerPosition, getMobFloor, getMobGroundLevel } = store.getState();
       const p = playerPosition || { x: 0, y: 18, z: 0 };
       const feet = p.y - CENTRE_OVER_FEET;
-      squad.forEach((entry, i) => {
-        const angle = (i / squad.length) * Math.PI * 2;
+      entries.forEach((entry, i) => {
+        const angle = (i / entries.length) * Math.PI * 2;
         const x = p.x + Math.cos(angle) * REBUILD_M, z = p.z + Math.sin(angle) * REBUILD_M;
         const floor = groundForMover(getMobFloor, getMobGroundLevel, x, z, feet, true);
         ecs.add(allyFor(entry, `ally_${++minted}`, new Vector3(x, (Number.isFinite(floor) ? floor : feet) + 0.5, z)));
@@ -66,9 +75,39 @@ export function installSquadPersistence(store) {
       rebuilding = false;
     }
   };
+  const rebuild = () => {
+    rebuilding = true;
+    try {
+      for (const a of [...alliesQuery.entities]) ecs.remove(a);
+    } finally {
+      rebuilding = false;
+    }
+    const { squad } = store.getState();
+    waiting = squad.filter((e) => !buildable(e));
+    place(squad.filter(buildable));
+    rebuilt = new Set(alliesQuery.entities);
+    if (waiting.length) onWaiting?.();
+  };
+  // The cap (the snare gate, Components.jsx, and the release, game/allegiance.js releaseOverCap) counts bodies, so a
+  // bind made while saved creatures waited could fill their slots, and the release would then take the weakest, often
+  // the saved creatures. The saved squad comes first: the binds made since, newest first, give their slots back.
+  const joinWaiting = () => {
+    const ready = waiting.filter(buildable);
+    if (!ready.length) return;
+    waiting = waiting.filter((e) => !buildable(e));
+    const cap = store.getState().getVerbMods?.().squadCap ?? Infinity;
+    const since = alliesQuery.entities.filter((e) => !rebuilt.has(e));
+    const over = alliesQuery.entities.length + ready.length - cap;
+    if (over > 0) for (const e of since.slice(-over).reverse()) ecs.remove(e);
+    place(ready);
+    sync();
+  };
   rebuild();
   const offAdded = alliesQuery.onEntityAdded.subscribe(() => sync());
   const offRemoved = alliesQuery.onEntityRemoved.subscribe((e) => sync(e));
-  const offLoad = store.subscribe((s, prev) => { if (s.worldLoadedAt !== prev.worldLoadedAt) rebuild(); });
+  const offLoad = store.subscribe((s, prev) => {
+    if (s.worldLoadedAt !== prev.worldLoadedAt) rebuild();
+    else if (s.creaturesReady && !prev.creaturesReady) joinWaiting();
+  });
   return () => { offAdded(); offRemoved(); offLoad(); };
 }
