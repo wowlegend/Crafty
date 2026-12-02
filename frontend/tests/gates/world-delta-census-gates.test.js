@@ -100,11 +100,12 @@ describe('R2.6 census — every useFrame that takes a delta decided: frozen worl
       'world/SquadAISystem.jsx', 'world/ElementZoneSystem.jsx', 'world/HurlSystem.jsx', 'world/SnareTetherSystem.jsx',
       'systems/XPOrbSystem.jsx', 'systems/LootSystem.jsx', 'systems/EnemyProjectileSystem.jsx', 'systems/AIWorkerSystem.jsx',
     ]) expect(world.has(f), `${f} runs through a freeze`).toBe(true);
-    // ...and the REAL-time side is exactly the four with a reason at their call site: the player controller (it
-    // freezes its own motion), the sky's mood lerp, the weather, and the physics debris — Rapier bodies whose
-    // step is not paused, so freezing their lifetime alone left them tumbling AND living longer (R4.2).
+    // ...and the REAL-time side is exactly the five with a reason at their call site: the player controller (it
+    // freezes its own motion), the sky's mood lerp, the weather, the physics debris — Rapier bodies whose
+    // step is not paused, so freezing their lifetime alone left them tumbling AND living longer (R4.2) — and the
+    // title screen's creature parade, which runs where no world is running to freeze.
     expect(sites.filter((s) => s.via === 'realDelta').map((s) => s.file).sort()).toEqual(
-      ['Components.jsx', 'render/Atmosphere.jsx', 'render/WeatherSystem.jsx', 'world/BlockParticleSystem.jsx'],
+      ['Components.jsx', 'render/Atmosphere.jsx', 'render/CreatureParade.jsx', 'render/WeatherSystem.jsx', 'world/BlockParticleSystem.jsx'],
     );
     // AIWorkerSystem carries TWO frame loops: the mob bridge and the hub-NPC routine (review #3, R4.6), both frozen.
     expect(sites.filter((s) => s.file === 'systems/AIWorkerSystem.jsx' && s.via === 'worldDelta').length).toBe(2);
@@ -201,7 +202,8 @@ describe('worldNow — the WORLD clock does not advance through a freeze (QUEUE 
 
   it('the worker, the telegraph and the dragon read it (weak, structural)', () => {
     // + the storm lightning (2026-09-26): a hitstop holds a flash and a thunder in flight like the rest of the world.
-    expect(carriersOf(/const now = worldNow\(\);/).sort()).toEqual(['render/BossEntity.jsx', 'render/LightningDriver.jsx', 'systems/AIWorkerSystem.jsx']);
+    // + the squad creatures' skills: a stun's end and a burn's ticks hold through a hitstop like the mob they land on.
+    expect(carriersOf(/const now = worldNow\(\);/).sort()).toEqual(['creatures/creatureSkillRunner.js', 'render/BossEntity.jsx', 'render/LightningDriver.jsx', 'systems/AIWorkerSystem.jsx']);
     expect(carriersOf(/entity\.windupUntil && wnow < entity\.windupUntil/)).toEqual(['render/MobModel.jsx']);
     expect(carriersOf(/performance\.now\(\) < entity\.windupUntil/), 'a wall-clock windup read is back').toEqual([]);
     expect(carriersOf(/telegraphUntil: worldNow\(\) \+ LAVA_WINDUP_MS/)).toEqual(['render/BossEntity.jsx']);

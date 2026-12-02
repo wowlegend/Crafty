@@ -100,6 +100,11 @@ export function BeastAvatar() {
   const { camera } = useThree();
 
   const parts = active ? beastAvatarParts(element) : null;
+  // A bound legendary of this form's element marks it with its crest (render/legendCrests.js, published on the store by
+  // the creature chunk): the same array for as long as it is bound, so the selector settles.
+  const crest = useGameStore((s) => (active ? s.legendCrest?.(element, s.fieldGuide?.bound) ?? null : null));
+  // The crest's boxes follow the form's own, so the body's keep their keys and refs; a crest box carries its colour.
+  const boxes = useMemo(() => (active ? [...beastAvatarParts(element).boxes, ...(crest || [])] : null), [active, element, crest]);
   const spheres = useMemo(() => (active ? beastAvatarSpheres(beastAvatarParts(element)) : null), [active, element]);
 
   // Publish the avatar's own group so a capture fixture can frame from WHERE IT RENDERS.
@@ -117,7 +122,6 @@ export function BeastAvatar() {
   useLayoutEffect(() => {
     const g = groupRef.current, p = partsRef.current;
     if (!active || !g || !p || !spheres) return;
-    const boxes = beastAvatarParts(element).boxes;
     boxes.forEach((b, i) => {
       const m = boxRefs.current[i];
       if (!m) return;
@@ -136,7 +140,7 @@ export function BeastAvatar() {
       hideNearEye(burst, g, p, (e) => Math.hypot(e.x - spheres.core.pos[0], e.y - spheres.core.pos[1], e.z - spheres.core.pos[2])
         - BURST_RADIUS * burst.scale.x);
     }
-  }, [active, element, spheres]);
+  }, [active, element, spheres, boxes]);
   const chargeEl = charging && !active ? elementForSpell(activeSpell) : null;
   const chargeColor = chargeEl ? beastAvatarParts(chargeEl)?.glowColor : null;
 
@@ -211,11 +215,14 @@ export function BeastAvatar() {
         <group ref={groupRef} position={[0, FEET_OFFSET, 0]}>
           {/* the parts at the form's own feet: the frame sets their lift with the entrance's scale */}
           <group ref={partsRef}>
-            {/* (1) SILHOUETTE — dark-ink toon body + element rim (toneMapped, crisp) */}
-            {parts.boxes.map((b, i) => (
-              <mesh key={i} ref={(m) => { boxRefs.current[i] = m; }} position={b.pos} rotation={b.rot} castShadow>
+            {/* (1) SILHOUETTE — dark-ink toon body + element rim (toneMapped, crisp); a bound legendary's crest box
+                unlit in its own colour, so the bloom lifts it off the dark body */}
+            {boxes.map((b, i) => (
+              <mesh key={i} ref={(m) => { boxRefs.current[i] = m; }} position={b.pos} rotation={b.rot} castShadow={!b.color}>
                 <boxGeometry args={b.size} />
-                <MobToonMaterial color={parts.bodyColor} rimColor={parts.glowColor} rimStrength={1.15 * GLOW * parts.rimBoost} />
+                {b.color
+                  ? <meshBasicMaterial color={b.color} toneMapped={false} />
+                  : <MobToonMaterial color={parts.bodyColor} rimColor={parts.glowColor} rimStrength={1.15 * GLOW * parts.rimBoost} />}
               </mesh>
             ))}
 

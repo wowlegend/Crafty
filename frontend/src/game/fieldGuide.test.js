@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EMPTY_GUIDE, SEEN_M, liveGuide, noteInGuide, guideState, sightings } from './fieldGuide.js';
+import { EMPTY_GUIDE, SEEN_M, liveGuide, noteInGuide, guideState, sightings, starterOffered } from './fieldGuide.js';
 
 describe('the field guide\'s record', () => {
   it('notes a sighting and a bind, in roster order, and a bound creature as seen', () => {
@@ -30,5 +30,13 @@ describe('a sighting', () => {
     const mobs = [at('coilet', 3, 4), at('coilet', 1, 1), at('frostkit', SEEN_M + 1, 0), at('zombie', 0, 0), at('runekit', 2, 0, 0)];
     expect(sightings(EMPTY_GUIDE, mobs, 0, 0)).toEqual(['coilet']);
     expect(sightings(noteInGuide(EMPTY_GUIDE, ['coilet']), mobs, 0, 0)).toEqual([]);
+  });
+
+  it('offers a first creature to a world that has bound none and has no squad, and to no other', () => {
+    expect(starterOffered(EMPTY_GUIDE, [])).toBe(true);
+    expect(starterOffered(EMPTY_GUIDE, undefined)).toBe(true);
+    expect(starterOffered(EMPTY_GUIDE, [{ type: 'zombie' }]), 'a squad of bound mobs was offered a starter').toBe(false);
+    expect(starterOffered(noteInGuide(EMPTY_GUIDE, [], ['rimelet']), []), 'a world that once bound a creature was offered another').toBe(false);
+    expect(starterOffered(noteInGuide(EMPTY_GUIDE, ['coilet']), []), 'a sighting took the offer away').toBe(true);
   });
 });

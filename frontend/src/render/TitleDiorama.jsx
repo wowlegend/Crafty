@@ -9,7 +9,7 @@
 // field (the LightMotes signature, scaled to the diorama box) rather than the full GPU pool — the
 // diorama frames only ~28 of them and never moves the camera box, so a per-mesh group is cheap and
 // keeps the canvas free of the gameplay mood/quality dependencies.
-import React, { useRef } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MascotCraftyHero } from './mascots/MascotCraftyHero';
@@ -18,6 +18,7 @@ import { e2eDpr } from '../devtest/e2eDpr.js';
 import { CaptureClockTicker } from '../devtest/CaptureClockTicker.jsx';
 import { useGameStore } from '../store/useGameStore';
 import { FrameCap } from './FrameCap.jsx';
+import { loadCreatures } from '../creatures/creatureLoader.js';
 
 const SUN = '#FFE9C2', SKY = '#7FC9E0', GROUND = '#4A7A4A'; // warm magic-hour bounce
 
@@ -140,6 +141,11 @@ export function TitleDiorama() {
   // capture re-renders this and restores its capture mode exactly ('demand', uncapped).
   const capture = useGameStore((s) => s.isCaptureMode);
   const frameCap = useGameStore((s) => s.frameCap);
+  // The bound creatures' stroll behind the hero rides the creature chunk (render/CreatureParade.jsx), fetched here once a
+  // creature is bound, so only a world that has bound one pays for it.
+  const bound = useGameStore((s) => s.fieldGuide?.bound);
+  const Parade = useGameStore((s) => s.creatureParade);
+  useEffect(() => { if (bound?.length) loadCreatures().catch(() => {}); }, [bound?.length]);
   const capped = !capture && frameCap > 0;
   return (
     <div data-testid="title-diorama" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
@@ -172,6 +178,9 @@ export function TitleDiorama() {
         <group scale={0.95} position={[0, 0.9, 0]}>
           <MascotCraftyHero />
         </group>
+        {/* only once a creature is bound, which a capture's fresh world never has, so the menu's baseline frame stays
+            the hero alone */}
+        {Parade && bound?.length > 0 && <Parade bound={bound} />}
         {/* a simple warm ground plinth so the hero stands on the Hearth, not in a void */}
         <mesh position={[0, -0.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[4.2, 32]} />
