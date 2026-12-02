@@ -8,12 +8,14 @@ import { CreatureBody } from '../render/CreatureBody.jsx';
 import { setCreatureBody } from '../render/creatureBodySlot.js';
 import { makeCreatureSkillRunner } from './creatureSkillRunner.js';
 import { installStarterOffer } from './starterOffer.js';
+import { legendCrest } from '../render/legendCrests.js';
+import { CreatureParade } from '../render/CreatureParade.jsx';
 
 let installed = false;
 
 /**
  * Add the roster to the game: its MOB_TYPES entries, its body for MobModel, its lines in each locale, its evolution
- * rules, and the spawner's creature pick and the squad's skill step on the store, then mark the store creaturesReady
+ * rules, and the spawner's creature pick, the squad's skill step, the legendaries' crests and the title's parade on the store, then mark the store creaturesReady
  * (world/squadPersistence.js places a loaded squad's creatures then), and offer a world with no creature its first one.
  * Installs once; a second call only returns the marker.
  * @param {{ getState: () => object, setState: (p: object) => void, subscribe: (fn: (s: object) => void) => () => void }} store
@@ -25,7 +27,7 @@ export function installCreatures(store) {
     registerCreatureTypes();
     mergeStrings(CREATURE_STRINGS);
     installCreatureEvolution(store);
-    store.setState({ creatureSpawn: creatureForSpawn, creatureSkillStep: makeCreatureSkillRunner(store), creaturesReady: true });
+    store.setState({ creatureSpawn: creatureForSpawn, creatureSkillStep: makeCreatureSkillRunner(store), legendCrest, creatureParade: CreatureParade, creaturesReady: true });
     installStarterOffer(store);
   }
   return { chunk: 'crafty:creature-chunk' };

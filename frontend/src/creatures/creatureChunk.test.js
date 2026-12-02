@@ -8,6 +8,8 @@ import { CREATURE_IDS, creatureForSpawn } from '../game/creatures.js';
 import { CREATURE_STRINGS } from '../i18n/creatureStrings.js';
 import { creatureBody } from '../render/creatureBodySlot.js';
 import { CreatureBody } from '../render/CreatureBody.jsx';
+import { legendCrest } from '../render/legendCrests.js';
+import { CreatureParade } from '../render/CreatureParade.jsx';
 
 describe('the creature chunk', () => {
   it('the boot\'s id list is the roster\'s, in its order', () => {
@@ -29,8 +31,8 @@ describe('the creature chunk', () => {
     expect([STRINGS.en['mob.scorchnewt.one'], STRINGS.en['mob.scorchnewt.other'], STRINGS['zh-CN']['mob.scorchnewt.one']])
       .toEqual(['Scorchnewt', 'Scorchnewts', '灼岩蝾']);
     expect(Object.keys(CREATURE_STRINGS.en).filter((k) => !(k in STRINGS.en && k in STRINGS['zh-CN'])), 'a creature line was not merged').toEqual([]);
-    expect(state, 'the chunk did not hand the store the spawner\'s pick and the squad\'s skills')
-      .toEqual({ creatureSpawn: creatureForSpawn, creatureSkillStep: expect.any(Function), creaturesReady: true });
+    expect(state, 'the chunk did not hand the store the spawner\'s pick, the squad\'s skills and the crests')
+      .toEqual({ creatureSpawn: creatureForSpawn, creatureSkillStep: expect.any(Function), legendCrest, creatureParade: CreatureParade, creaturesReady: true });
 
     delete state.creaturesReady;
     expect(installCreatures(store), 'a second install did not return the marker').toEqual({ chunk: 'crafty:creature-chunk' });
