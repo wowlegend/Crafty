@@ -112,27 +112,48 @@ async function loadAndSample(position) {
 async function askGolem({ roof, noRoom }) {
   const frame = () => new Promise((r) => requestAnimationFrame(r));
   const s = () => window.useGameStore.getState();
-  for (let attempt = 1; attempt <= 5; attempt++) {
-    const mark = window.__e2eNotices.length;
-    if (!s().enterBeastForm('arcane')) return { why: 'SETUP: the store refused the golem (dead, or already in a form)' };
-    let golem = false, maxTop = -Infinity;
-    for (let i = 0; i < 30; i++) {
-      await frame();
-      const rb = s().playerRigidBodyRef.current;
-      const c = rb.collider(0);
-      if (Math.abs(c.halfHeight() - 0.7) < 1e-3 && Math.abs(c.radius() - 0.5) < 1e-3) golem = true;
-      maxTop = Math.max(maxTop, rb.translation().y + c.halfHeight() + c.radius());
+  // What a failed ask says: each change of the store's form and each capsule set on a collider, by the drawn frame this
+  // ask had waited for (f) and the ms since it began, so a swap that ran and was undone before the frame was read shows.
+  const log = [];
+  let f = 0, t0 = performance.now();
+  const at = () => Math.round(performance.now() - t0);
+  const proto = Object.getPrototypeOf(s().playerRigidBodyRef.current.collider(0));
+  const setShape = proto.setShape;
+  proto.setShape = function (shape) {
+    log.push({ f, at: at(), shape: [shape?.halfHeight, shape?.radius] });
+    return setShape.call(this, shape);
+  };
+  const unsubscribe = window.useGameStore.subscribe((st, pv) => {
+    if (st.activeBeastForm !== pv.activeBeastForm) log.push({ f, at: at(), form: st.activeBeastForm });
+  });
+  try {
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const mark = window.__e2eNotices.length;
+      f = 0; t0 = performance.now(); log.length = 0;
+      if (!s().enterBeastForm('arcane')) return { why: 'SETUP: the store refused the golem (dead, or already in a form)' };
+      let golem = false, maxTop = -Infinity;
+      for (let i = 0; i < 30; i++) {
+        await frame();
+        f += 1;
+        const rb = s().playerRigidBodyRef.current;
+        const c = rb.collider(0);
+        if (Math.abs(c.halfHeight() - 0.7) < 1e-3 && Math.abs(c.radius() - 0.5) < 1e-3) golem = true;
+        maxTop = Math.max(maxTop, rb.translation().y + c.halfHeight() + c.radius());
+      }
+      if (s().beastFormActive) s().exitBeastForm();
+      for (let i = 0; i < 5; i++) await frame();
+      const said = window.__e2eNotices.slice(mark).some((n) => n.includes(noRoom));
+      if (golem || said) {
+        const c = s().playerRigidBodyRef.current.collider(0);
+        return { attempt, golem, said, capsule: [c.halfHeight(), c.radius()].map((v) => Math.round(v * 1000) / 1000),
+          overRoof: roof === null ? null : +(maxTop - roof).toFixed(3) };
+      }
     }
-    if (s().beastFormActive) s().exitBeastForm();
-    for (let i = 0; i < 5; i++) await frame();
-    const said = window.__e2eNotices.slice(mark).some((n) => n.includes(noRoom));
-    if (golem || said) {
-      const c = s().playerRigidBodyRef.current.collider(0);
-      return { attempt, golem, said, capsule: [c.halfHeight(), c.radius()].map((v) => Math.round(v * 1000) / 1000),
-        overRoof: roof === null ? null : +(maxTop - roof).toFixed(3) };
-    }
+    return { why: `SETUP: in 5 asks the Player loop never ran the golem's swap (the form ended each time before it was queued); the last ask: ${JSON.stringify(log.slice(0, 40))}` };
+  } finally {
+    proto.setShape = setShape;
+    unsubscribe();
   }
-  return { why: 'SETUP: in 5 asks the Player loop never ran the golem\'s swap (the form ended each time before it was queued)' };
 }
 
 test.describe('the Player loop\'s load and form wiring', () => {
