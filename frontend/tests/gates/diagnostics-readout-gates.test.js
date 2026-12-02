@@ -115,6 +115,13 @@ describe('the GL renderer string', () => {
     canvas.dispatchEvent(new Event('webglcontextrestored'));
     expect(trackedRenderer(), 'a restore must re-read the GPU name').toBe('ANGLE (AMD, Radeon Pro 5500M)');
   });
+  it("names three's WebGPURenderer by the backend it drew with, not 'unknown' from a WebGPU canvas context", () => {
+    const gpu = { isWebGPURenderer: true, backend: { isWebGPUBackend: true }, getContext: () => ({}), getPixelRatio: () => 1, domElement: { width: 10, height: 10 } };
+    trackRenderer(gpu);
+    expect(trackedRenderer()).toBe('WebGPU');
+    trackRenderer({ ...gpu, backend: { isWebGLBackend: true } });
+    expect(trackedRenderer(), 'the fallback backend, on a browser with no WebGPU').toBe('WebGPU renderer (WebGL 2 backend)');
+  });
   it('glInfo reports the tracked renderer, the pixel ratio IN FORCE and the canvas size; null before a renderer exists', () => {
     expect(glInfo()).toBeNull();
     const ctx = fakeCtx({ unmasked: ANGLE_METAL });
