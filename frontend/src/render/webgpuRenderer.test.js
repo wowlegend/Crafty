@@ -36,6 +36,8 @@ const createRibbonNode = () => ({ name: 'sword ribbon (node)' });
 vi.mock('./ribbonNodeMaterial.js', () => ({ createRibbonNodeMaterial: createRibbonNode }));
 const createMoteNode = () => ({ name: 'light motes (node)' });
 vi.mock('./moteNodeMaterial.js', () => ({ createMoteNodeMaterial: createMoteNode }));
+const installFloorNode = (m) => m;
+vi.mock('./valueFloorNode.js', () => ({ installValueFloorNode: installFloorNode }));
 
 const { createWebGPURenderer } = await import('./webgpuRenderer.js');
 const { activeTerrainMaterial, setActiveTerrainMaterial, terrainMaterial } = await import('../world/terrainMaterial.js');
@@ -47,6 +49,7 @@ const { sparkMaterialFactory, setSparkMaterialFactory } = await import('../world
 const { mobToonMaterialClass, setMobToonMaterialClass } = await import('./MobToonMaterial.jsx');
 const { ribbonMaterialFactory, setRibbonMaterialFactory } = await import('./ribbonMaterial.js');
 const { moteMaterialFactory, setMoteMaterialFactory } = await import('./moteMaterial.js');
+const { valueFloorInstaller, setValueFloorInstaller } = await import('./valueFloor.js');
 
 describe('the WebGPU renderer factory', () => {
   it("returns three's WebGPURenderer only once init() has finished, with R3F's defaults and the game's options", async () => {
@@ -127,5 +130,13 @@ describe('the WebGPU renderer factory', () => {
     expect(moteMaterialFactory()).toBe(classic);
     await createWebGPURenderer({ canvas: {} }, {});
     expect(moteMaterialFactory(), 'no firefly would show at night: this renderer draws no ShaderMaterial').toBe(createMoteNode);
+  });
+
+  it('installs the hands\' value floor node twin before it returns', async () => {
+    const classic = (m) => m;
+    setValueFloorInstaller(classic);
+    expect(valueFloorInstaller()).toBe(classic);
+    await createWebGPURenderer({ canvas: {} }, {});
+    expect(valueFloorInstaller(), 'the gauntlets would go black at midnight: this renderer runs no onBeforeCompile').toBe(installFloorNode);
   });
 });
