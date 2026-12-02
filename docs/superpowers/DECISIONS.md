@@ -73,6 +73,14 @@
      glow. It leaves the instanced mesh's matrices unread, as the GLSL did: three's instancing would bind four vec4s per
      spark that nothing reads, past WebGPU's eight vertex buffers beside the quad and the five burst attributes. Gate:
      `tests/gates/spark-node-material-gates.test.js`. Boot 659,714 B.
+573. **Mobs keep their rim and hit flash under the flag** (`render/mobToonNodeMaterial.js`; `MobToonMaterial.jsx`
+     registers its element's class through a setter the WebGPU path calls, so every mob, the beast and the mascots get
+     the node twin). It is `installRim`'s patch as nodes, with its uniforms in `userData.rim` under the same names, so
+     the feedback grammar, `MobToonMaterial` and the dev bridge write and read either. The flash whitens the band facing
+     the scene's first directional light, the key, as the GLSL's `directionalLights[0]` did. One difference, named: the
+     GLSL added both terms after tone mapping, at the program's end; here they go in after fog, and the renderer's tone
+     mapping runs once on the frame after them, so the rim reads a little softer on the brightest mobs. Lookbook frames
+     judge it. Gate: `tests/gates/mob-toon-node-material-gates.test.js`. Boot 659,768 B.
 
 ## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
 

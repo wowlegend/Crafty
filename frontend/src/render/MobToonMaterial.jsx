@@ -16,6 +16,15 @@ class MobToonMaterialImpl extends MeshToonMaterial {
 }
 extend({ MobToonMaterialImpl });
 
+// WebGPURenderer does not run onBeforeCompile, so the rim and the flash would be lost: render/webgpuRenderer.js
+// registers the node twin (render/mobToonNodeMaterial.js) under the same element before the scene mounts.
+let impl = MobToonMaterialImpl;
+export function setMobToonMaterialClass(Impl) {
+  impl = Impl;
+  extend({ MobToonMaterialImpl: Impl });
+}
+export const mobToonMaterialClass = () => impl;
+
 export function MobToonMaterial({ color, rimStrength = RIM.strength, rimColor, ...props }) {
   return (
     <mobToonMaterialImpl
