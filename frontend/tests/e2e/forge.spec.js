@@ -163,12 +163,15 @@ test.describe('the Forge', () => {
     // 2. WALK INTO REACH on a held W, steering at Mara where she stands (she walks a small circle by day).
     await page.evaluate(clearHostiles, 80);
     await startPlayActive(page);
+    // The distance before W goes down: the walk's own first read comes an evaluate's round trip after the press, and on
+    // CI's software renderer the player had already walked most of the way by then (from 2.8 m, five frames).
+    const start = await page.evaluate(faceMara);
     await page.keyboard.down('w');
     const walk = await page.evaluate(walkTo, { stopAt: TALK_RANGE - 1.5, maxFrames: 900, capMs: test.info().timeout || 240000 });
     await release(page, 'w');
     expect(walk.why, walk.why).toBeUndefined();
     expect(walk.to, `W held did not walk the player to Mara: ${JSON.stringify(walk)}`).toBeLessThanOrEqual(TALK_RANGE - 1.5);
-    expect(walk.from - walk.to, `the player did not move: ${JSON.stringify(walk)}`).toBeGreaterThan(3);
+    expect(start - walk.to, `the player did not move from ${start} m: ${JSON.stringify(walk)}`).toBeGreaterThan(3);
     expect(walk.settled, `SETUP: the player did not stop in reach when W was let go: ${JSON.stringify(walk)}`).toBeLessThan(TALK_RANGE);
 
     // 3. G OPENS THE FORGE CARD.
