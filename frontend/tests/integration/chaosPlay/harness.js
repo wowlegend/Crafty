@@ -23,7 +23,7 @@
 //    answer to a batched edit reaches the main thread half the trimesh lag later (rounded up: the reply is posted before
 //    the meshes), so a click can land between an edit and its answer; a load drops the answers still owed, as the
 //    page's reload does (registry REVIEW:l6:edit-answer-lost-at-reload);
-//  - a form swap through the store (enterBeastForm / exitBeastForm) and Components.jsx's activeBeastForm effect;
+//  - a form swap through the store (enterBeastForm / exitBeastForm) and Components.jsx's activeBeastForm sync (syncFormSwap);
 //  - a save written by buildSaveData and loaded by the store's loadWorldData, its worker answered as terrain.worker.js
 //    answers it and its wipe done as Terrain.jsx does it.
 //
@@ -437,8 +437,9 @@ export function recovered(S, spot) {
   S.clip = null;
 }
 
-// Components.jsx: the activeBeastForm effect queues an enter for the frame and restores the base shape at once on exit,
-// placed where it fits; the frame consumes the queued enter immediately before its sweep, placed where it fits or refused.
+// Components.jsx: syncFormSwap, run after the frame that changed the form and before the next one,
+// queues an enter for the frame and restores the base shape at once on exit, placed where it fits; the frame consumes the
+// queued enter immediately before its sweep, placed where it fits or refused.
 const FORM_SWAP = {
   effect(S) {
     const form = useGameStore.getState().activeBeastForm;
@@ -457,7 +458,7 @@ const FORM_SWAP = {
     if (!enterFormFitted(S.world, RAPIER, S.p.body, target, { unindexed: S.cells.unindexed() })) {
       useGameStore.getState().exitBeastForm();
       S.stats.swapsRefused++;
-      S.effectDue = true; // React runs the activeBeastForm effect after this frame
+      S.effectDue = true; // syncFormSwap runs after this frame
     }
   },
 };

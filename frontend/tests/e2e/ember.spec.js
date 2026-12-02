@@ -122,18 +122,38 @@ async function backAtHead({ eyeM, bobM }) {
   return true;
 }
 
-/** In the page: once the roar's charge is seen, the bar is drained to `left` (another verb's spend), and the frames run
- *  on past the charge window. Returns what the charge did. */
-async function drainDuringCharge({ left, ms }) {
+/** In the page, before R goes down: the moment the store says the roar's charge has begun, the bar is drained to `left`
+ *  (another verb's spend). It is armed before the key so that no round trip sits between the charge starting and the
+ *  drain: on CI the evaluate that followed the key could start after the whole 0.45 s window had passed and the form
+ *  had committed (run 46908996696: the form was already on when the evaluate began, no frame or store move seen). */
+function armDrain({ left }) {
+  const st = window.useGameStore;
+  const drain = { at: null, formAtDrain: null };
+  const unsubscribe = st.subscribe((s, p) => {
+    if (drain.at !== null || !s.beastCharging || p.beastCharging) return;
+    drain.at = performance.now();
+    drain.formAtDrain = s.beastFormActive;
+    unsubscribe();
+    st.setState({ ember: left });
+  });
+  window.__e2eDrain = drain;
+  window.__e2eDrainOff = unsubscribe;
+}
+
+/** In the page, after R goes down: waits for the armed drain, then runs the frames on past the charge window. Returns
+ *  what the charge did. */
+async function drainDuringCharge({ ms }) {
   const frame = () => new Promise((r) => requestAnimationFrame(r));
   const S = () => window.useGameStore.getState();
+  const drain = window.__e2eDrain;
+  if (!drain) return { why: 'SETUP: the drain was never armed (armDrain)' };
   const t0 = performance.now();
-  while (!S().beastCharging && !S().beastFormActive) {
-    if (performance.now() - t0 > 30000) return { why: 'SETUP: R held on a full bar never started the charge' };
+  while (drain.at === null) {
+    if (S().beastFormActive) return { why: 'SETUP: the form committed with no charge seen by the store' };
+    if (performance.now() - t0 > 30000) { window.__e2eDrainOff(); return { why: 'SETUP: R held on a full bar never started the charge' }; }
     await frame();
   }
-  if (S().beastFormActive) return { why: 'SETUP: the form committed before the drain (one frame outlasted the charge window)' };
-  window.useGameStore.setState({ ember: left });
+  if (drain.formAtDrain) return { why: 'SETUP: the form was already on when the charge began' };
   const t1 = performance.now();
   let n = 0, form = false;
   while (performance.now() - t1 < ms || n < 10) {
@@ -270,8 +290,9 @@ test.describe('ember', () => {
     // one short before the commit: no form, nothing taken, and the notice.
     await page.evaluate((v) => window.useGameStore.setState({ ember: v }), ROAR_COST);
     mark = await noticeMark(page);
+    await page.evaluate(armDrain, { left: ROAR_COST - 1 });
     await page.keyboard.down('r');
-    const drained = await page.evaluate(drainDuringCharge, { left: ROAR_COST - 1, ms: Math.round(ANTICIPATION_SEC * 1000) + 800 });
+    const drained = await page.evaluate(drainDuringCharge, { ms: Math.round(ANTICIPATION_SEC * 1000) + 800 });
     await release(page, 'r');
     expect(drained.why, drained.why).toBeUndefined();
     expect(drained.form, `a roar whose bar was drained during its charge still transformed: ${JSON.stringify(drained)}`).toBe(false);

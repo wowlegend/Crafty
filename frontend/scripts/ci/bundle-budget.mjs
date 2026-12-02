@@ -48,7 +48,9 @@ const BUDGETS = [
   // The figure is every app chunk the entry loads at boot, not `index-*.js` alone: Rolldown gives a module the entry
   // shares with a lazy chunk a chunk of its own, and that chunk still loads at boot (DECISIONS 2026-12-01 items 549, 556).
   { name: 'index', max: 666_900, actualAtWrite: 662_417 },
-  { name: 'three', max: 740_000, actualAtWrite: 680_700 },
+  // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
+  // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
+  { name: 'three', max: 805_000, actualAtWrite: 744_971 },
 ];
 
 // These must never end up in the same chunk as each other, or every app edit busts the vendor cache.
@@ -326,8 +328,10 @@ if (iconChunks.size === 1) {
 
 // NO N8AO (DECISIONS 2026-10-28 item 29): the ambient-occlusion pass was deleted on its measured GPU cost. Two
 // strings only n8ao's own code carries, an internal transparency mode and a line of its shader, so any chunk that has
-// either ships the pass again, whoever imports it (our code, or a vendor's wrapper pulled into the r3f chunk).
-const N8AO_MARKERS = ['transparencyDWTrueDepth', 'uniform sampler2D bluenoise'];
+// either ships the pass again, whoever imports it (our code, or a vendor's wrapper pulled into the r3f chunk). The
+// third is the architecture name inside the network weights n8ao 2.x parses at module scope (checked against 2.1.0):
+// they ship without the pass unless vite.config.js marks the package free of side effects.
+const N8AO_MARKERS = ['transparencyDWTrueDepth', 'uniform sampler2D bluenoise', 'attention-v3-pilot'];
 const n8aoHolders = chunks.filter((c) => N8AO_MARKERS.some((m) => textOf(c).includes(m)));
 if (n8aoHolders.length) {
   console.error(`✘ n8ao: its code is in ${n8aoHolders.map((c) => c.file).join(', ')}; the deleted ambient-occlusion pass ships again`);
