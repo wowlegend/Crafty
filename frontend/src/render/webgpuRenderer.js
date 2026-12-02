@@ -9,6 +9,8 @@ import { setGrassMaterial } from '../OptimizedGrassSystem.jsx';
 import { createGrassNodeMaterial } from './grassNodeMaterial.js';
 import { setSkyDomeMaterialFactory } from './skyDome.js';
 import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.js';
+import { setSparkMaterialFactory } from '../world/GPUSparkSystem.jsx';
+import { createSparkNodeMaterial } from '../world/sparkNodeMaterial.js';
 
 /**
  * R3F's async `gl` factory under `?renderer=webgpu` (render/rendererBackend.js). GameScene imports this module
@@ -25,5 +27,6 @@ export async function createWebGPURenderer(defaults, options) {
   setOceanMaterialFactory(createOceanNodeMaterial);
   setGrassMaterial(createGrassNodeMaterial());
   setSkyDomeMaterialFactory(createSkyDomeNodeMaterial);
+  setSparkMaterialFactory(createSparkNodeMaterial);
   return renderer;
 }

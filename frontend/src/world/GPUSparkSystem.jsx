@@ -77,8 +77,25 @@ const fragmentShader = `
   }
 `;
 
-// Alternative material using standard shaders but custom compilation is very nice, 
-// but direct ShaderMaterial with doubleSide and additive blending is the gold standard for embers.
+/** The sparks' WebGL material: its one uniform, `uTime`, is the material's own object, which the frame loop writes. */
+function makeClassicSparkMaterial() {
+  return new THREE.ShaderMaterial({
+    vertexShader,
+    fragmentShader,
+    uniforms: { uTime: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+}
+
+// WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.js installs the node twin (world/sparkNodeMaterial.js)
+// here before the scene mounts.
+let makeMaterial = makeClassicSparkMaterial;
+export function setSparkMaterialFactory(make) { makeMaterial = make; }
+export const sparkMaterialFactory = () => makeMaterial;
+
 export const GPUSparkSystem = () => {
   const meshRef = useRef(null);
   const clockRef = useRef(new THREE.Clock());
@@ -96,9 +113,8 @@ export const GPUSparkSystem = () => {
     ];
   }, []);
 
-  const uniforms = useMemo(() => ({
-    uTime: { value: 0 }
-  }), []);
+  const material = useMemo(() => makeMaterial(), []);
+  useEffect(() => () => material.dispose(), [material]);
 
   // Programmatic attribute binding on mount
   useLayoutEffect(() => {
@@ -223,22 +239,14 @@ export const GPUSparkSystem = () => {
     if (meshRef.current) {
       // Dev capture-determinism: pin the ember clock so any in-flight sparks hold a
       // frozen frame across capture runs. Inert in normal gameplay — live elapsed time.
-      uniforms.uTime.value = isCaptureMode() ? 0 : clockRef.current.getElapsedTime();
+      material.uniforms.uTime.value = isCaptureMode() ? 0 : clockRef.current.getElapsedTime();
     }
   });
 
   return (
     <instancedMesh ref={meshRef} args={[null, null, MAX_SPARKS]} frustumCulled={false}>
       <planeGeometry args={[0.07, 0.07]} />
-      {/* Constructor args keep `uniforms` as the material's own object; the JSX prop is merged into a copy (R3F 9.8),
-          and the .value writes in useFrame would never reach the GPU. */}
-      <shaderMaterial
-        args={[{ vertexShader, fragmentShader, uniforms }]}
-        transparent
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-        side={THREE.DoubleSide}
-      />
+      <primitive object={material} attach="material" />
     </instancedMesh>
   );
 };
