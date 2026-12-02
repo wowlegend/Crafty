@@ -19,6 +19,28 @@
 
 ---
 
+## 2026-12-02 (WebGPU step 2: the terrain) — [KEVIN] "Finish all things on your plan", "And then keep going"; merge is Kevin's
+
+565. **Under `?renderer=webgpu` the terrain draws its own look, as a node material.** three's `WebGPURenderer` does not
+     run `onBeforeCompile`, so step 1 drew every chunk as raw vertex colours (block id in red, biome in green).
+     `world/terrainNodeMaterial.js` is the land written in TSL from the same constants as the GLSL (texture array at
+     the face's layer, mood grade, de-tile, AO toward the sky-coloured floor, biome tint, leaf sway and translucency,
+     ore glow, cloud shadows, aerial haze); `render/landNodes.js` holds the grade, haze and cloud field as TSL for the
+     far field next. Both load only with the WebGPU chunk. `world/terrainMaterial.js` names the live material
+     (`activeTerrainMaterial`); the factory installs the node one after `init()`, before the Canvas mounts, and with
+     the flag off the chunks draw the same object as before. One recorded difference: the cloud shade dims the sun
+     through `receivedShadowNode`, where the GLSL dimmed every light's direct term, so a lantern under a cloud is no
+     longer dimmed. Gates: `tests/gates/terrain-node-material-gates.test.js` builds a real chunk mesh with three's own
+     GLSL and WGSL node builders in node, with no GPU, and reads the programs; `renderer-webgpu.spec.js` asserts the
+     material and no shader error under the flag on CI. Looks wait for lookbook frames on a real GPU, which this session
+     lacks. Task script `docs/superpowers/plans/2026-12-02-webgpu-step2-terrain-tasks.md`.
+566. **The boot bundle stops shipping the land shader's comments, and step 2 fits the ceiling by that cut.** Step 2
+     added 469 B to the boot app code (the constants the lazy node material reads are now exported across the chunk
+     boundary), over item 564's 667,343 B. `world/terrainMaterial.js` wrote its explanations as `//` lines inside its
+     GLSL template literals, which ship verbatim: about 4.9 KB. They now sit as JS comments above the patches they
+     explain, and the GLSL is unchanged token for token. Measured with `vite build`: 662,929 B at boot, 4,256 B under
+     main. The ceiling stays where item 564 put it.
+
 ## 2026-12-01 (dependency refresh, part 5: the engine) — [KEVIN] "update all"; frames and merge are Kevin's
 
 558. **three 0.172 -> 0.187, R3F 9.5 -> 9.8, React 19.2.9 -> 19.3.1, @react-three/postprocessing 3.0 -> 3.2,
