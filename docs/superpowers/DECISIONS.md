@@ -98,6 +98,12 @@
      could have drawn with the rim. The rim values are now read through material references, which three points at the
      drawn material before each draw, and the key carries the rim. `tests/gates/_nodeBuild.js` `referenceValue` reads a
      built program's reference as that per-draw update does; the gate draws a second mob with the first's program.
+577. **The hands keep their night value floor under the flag** (`render/valueFloorNode.js`). The floor's classic patch
+     and its installer move out of `render/viewmodel.js` into `render/valueFloor.js`, which the viewmodel re-exports, so
+     `render/webgpuRenderer.js` can install the twin without the viewmodel's passes. The twin makes the node material
+     three's own conversion would (every enumerable setting copied) with `max(light, albedo * floor)` before fog, the
+     floor read by material reference and the key carrying it, as item 576. Gate:
+     `tests/gates/value-floor-node-gates.test.js`. Boot 660,139 B.
 
 ## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
 
