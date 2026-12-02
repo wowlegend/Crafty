@@ -112,6 +112,13 @@
      One node graph serves every outline, its values read by material reference (item 576), so the scene compiles one
      outline program, not one per outline. Gate: `tests/gates/outline-node-gates.test.jsx`, which also mounts the
      component through R3F's reconciler. Boot 660,243 B.
+579. **Nametags read under the flag** (`render/canvasText.jsx`). drei's `<Text>` is troika's SDF glyphs, drawn by an
+     `onBeforeCompile` patch the WebGPU renderer does not run, so every mob's nametag would have been a blank quad.
+     `render/Nametags.jsx` takes `<Text>` from `render/Text.jsx`, drei's by default; the WebGPU renderer installs a
+     label drawn into a canvas on a plane, with no shader of its own: the same font size in metres, anchor and
+     outline, redrawn only when the game writes a new label or colour. Its face is the browser's sans-serif where
+     troika's is Roboto, a difference the step's frames will show. Gate: `tests/gates/canvas-text-gates.test.jsx`.
+     Boot 660,348 B.
 
 ## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
 

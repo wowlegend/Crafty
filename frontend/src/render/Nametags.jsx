@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Billboard, Text } from '@react-three/drei';
+import { Billboard } from '@react-three/drei';
+import { Text } from './Text.jsx';
 import { mobsQuery, alliesQuery } from '../ecs/world';
 import { nametagFor } from '../game/nametagData.js';
 import { nametagY } from '../night/eliteLook.js';
