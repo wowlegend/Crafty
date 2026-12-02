@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as W from 'three/webgpu';
 import { MobToonNodeMaterial } from '../../src/render/mobToonNodeMaterial.js';
 import { installRim, getToonGradient } from '../../src/render/characterStyle.js';
-import { buildNodeMesh } from './_nodeBuild.js';
+import { buildNodeMesh, referenceValue } from './_nodeBuild.js';
 
 /**
  * THE MOBS' RIM AND HIT FLASH UNDER THE WEBGPU RENDERER (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md,
@@ -31,8 +31,6 @@ beforeAll(async () => {
   built.noKey = await buildNodeMesh(W.WGSLNodeBuilder, bare, sceneWith(bare, { key: false }));
 });
 
-const boundNodes = (b) => b.builder.getBindings().flatMap((g) => g.bindings).flatMap((x) => (x.uniforms ?? []).map((u) => u.nodeUniform?.node)).filter(Boolean);
-
 describe('the mob toon node material', () => {
   it('is the classic toon\'s two bands, its rim uniforms under installRim\'s names and defaults', () => {
     expect(material.isMeshToonNodeMaterial).toBe(true);
@@ -53,11 +51,26 @@ describe('the mob toon node material', () => {
       expect(built[name].fragment.length).toBeGreaterThan(0);
     });
 
-    it(`${name.toUpperCase()}: the fragment program reads the rim and the flash`, () => {
-      const bound = boundNodes(built[name]);
-      for (const [k, node] of Object.entries(material.userData.rim)) expect(bound, `${k} is not bound`).toContain(node);
+    it(`${name.toUpperCase()}: the program reads the rim and the flash of whichever mob it draws`, () => {
+      // Two mobs share the program; the second's flash and rim must reach the GPU when it is drawn, not the first's.
+      const other = new MobToonNodeMaterial();
+      other.userData.rim.uFlash.value = 0.8;
+      other.userData.rim.uRimPower.value = 3.5;
+      other.userData.rim.uRimStrength.value = 0.25;
+      other.userData.rim.uRimColor.value.set('#ff0000');
+      expect(other.customProgramCacheKey()).toBe(material.customProgramCacheKey());
+      for (const [k, v] of Object.entries(other.userData.rim)) {
+        const read = referenceValue(built[name], `userData.rim.${k}.value`, other);
+        expect(read, `${k} is not read from the drawn mob`).toBe(v.value);
+        expect(referenceValue(built[name], `userData.rim.${k}.value`, material), k).toBe(material.userData.rim[k].value);
+      }
     });
   }
+
+  it('never shares a program with a plain toon, either way', () => {
+    // A plain toon drawn with the rim program would glow; a mob drawn with a plain toon's would neither glow nor flash.
+    expect(material.customProgramCacheKey()).not.toBe(new W.MeshToonNodeMaterial().customProgramCacheKey());
+  });
 
   it('flashes only the band facing the key light, and all of it with no key light', () => {
     // The lit-band test is a step on the key light's direction: one more step in the program with the key than without.
