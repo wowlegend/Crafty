@@ -191,17 +191,24 @@ export const Player = ({ isWorldBuilt }) => {
     };
   }, []);
 
-  // S2-B1-M1: enqueue a one-shot collider swap when the (single-writer) activeBeastForm transitions.
-  // Rare transition -> game-loop-isolation-safe to subscribe reactively. The mount run is skipped
-  // (collider already at base); null -> restore BASE_CAPSULE, a form -> that form's capsule. The swap
-  // is consumed inside useFrame so it is atomic with the Rapier sweep and never runs under capture.
-  const activeBeastForm = useGameStore((s) => s.activeBeastForm);
-  const didFormMount = useRef(false);
-  useEffect(() => {
-    if (!didFormMount.current) { didFormMount.current = true; return; }
-    if (activeBeastForm) {
+  // S2-B1-M1: enqueue a one-shot collider swap when the (single-writer) activeBeastForm transitions, once per change
+  // (formSeenRef holds the form last acted on; the mount's form is taken as seen, the collider being made at the base
+  // shape). Null -> restore BASE_CAPSULE, a form -> that form's capsule. The swap is consumed inside useFrame so it is
+  // atomic with the Rapier sweep and never runs under capture.
+  //
+  // It must run after the frame that changed the form and before the next one, and two routes call it, whichever comes
+  // first: React's effect, when React commits, and a timeout the store's change sets. The timeout is there because R3F
+  // 9.8 commits after the next frame, and a form the transform state machine ends on that frame (any form entered from
+  // the store rather than the roar) ended before its swap was queued. A form set and cleared before either runs is never
+  // seen, as one React render would not have seen it.
+  const formSeenRef = useRef(useGameStore.getState().activeBeastForm);
+  const syncFormSwap = () => {
+    const form = useGameStore.getState().activeBeastForm;
+    if (form === formSeenRef.current) return;
+    formSeenRef.current = form;
+    if (form) {
       // ENTER: queue the swap -> consumed in useFrame so it is ATOMIC with the Rapier sweep.
-      pendingFormSwapRef.current = BEAST_FORMS[activeBeastForm] || BASE_CAPSULE;
+      pendingFormSwapRef.current = BEAST_FORMS[form] || BASE_CAPSULE;
     } else {
       // EXIT/restore: back to base IMPERATIVELY here -- NOT via the useFrame queue, which sits
       // behind the dead-window early-return (a queued restore would not drain until manual respawn,
@@ -212,7 +219,22 @@ export const Player = ({ isWorldBuilt }) => {
       roarPaidRef.current = 0; // a form that ended before its swap ran: its price stays spent, as any ended form's does
       if (rigidBodyRef.current) restoreBaseFitted(world, rapier, rigidBodyRef.current, controllerRef.current, { unindexed: GameMethods.placedCells?.unindexed() });
     }
-  }, [activeBeastForm]);
+  };
+  const syncFormSwapRef = useRef(syncFormSwap);
+  syncFormSwapRef.current = syncFormSwap;
+  const activeBeastForm = useGameStore((s) => s.activeBeastForm);
+  useEffect(() => { syncFormSwapRef.current(); }, [activeBeastForm]);
+  useEffect(() => {
+    let timer = null;
+    const unsubscribe = useGameStore.subscribe((state, prev) => {
+      if (timer !== null || state.activeBeastForm === prev.activeBeastForm) return;
+      timer = setTimeout(() => { timer = null; syncFormSwapRef.current(); }, 0);
+    });
+    return () => {
+      unsubscribe();
+      if (timer !== null) clearTimeout(timer);
+    };
+  }, []);
 
   // Safe-respawn coordinator: when player isAlive transitions from false to true, teleport player back to safe spawn coordinates
   const isAlive = useGameStore(state => state.isAlive);
@@ -1457,8 +1479,8 @@ export const Player = ({ isWorldBuilt }) => {
     // and NEVER runs under the visual-capture harness (capture early-returns at the top of useFrame).
     // setShape preserves the collider handle/index/groups -> no re-bind, ZERO voxel edits. The new capsule is placed
     // where it fits (game/formFit.js), so this frame's sweep starts clear; where nothing near fits any more (a block
-    // placed since the roar's commit checked), the form is refused. (EXIT/restore is done imperatively in the
-    // activeBeastForm effect -- it must drain even while the dead-window early-return is active.)
+    // placed since the roar's commit checked), the form is refused. (EXIT/restore is done imperatively by
+    // syncFormSwap -- it must run even while the dead-window early-return is active.)
     if (pendingFormSwapRef.current && rapier && controllerRef.current) {
       const target = pendingFormSwapRef.current;
       pendingFormSwapRef.current = null;

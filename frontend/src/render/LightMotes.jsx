@@ -177,10 +177,10 @@ export function LightMotes({ count = DEFAULT_COUNT }) {
   return (
     <instancedMesh ref={meshRef} args={[null, null, count]} frustumCulled={false} renderOrder={2}>
       <planeGeometry args={[0.5, 0.5]} />
+      {/* Constructor args keep `uniforms` as the material's own object; the JSX prop is merged into a copy (R3F 9.8),
+          and the .value writes in useFrame would never reach the GPU. */}
       <shaderMaterial
-        vertexShader={vertexShader}
-        fragmentShader={fragmentShader}
-        uniforms={uniforms}
+        args={[{ vertexShader, fragmentShader, uniforms }]}
         transparent
         depthWrite={false}
         blending={THREE.AdditiveBlending}

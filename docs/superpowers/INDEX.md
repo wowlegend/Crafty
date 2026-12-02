@@ -57,6 +57,8 @@ Beside them: `CLAUDE.md` (the one instruction file), `memory/ARCHITECTURE.md` (t
   capture or `Baseline-Review:` step in them is void (DECISIONS 2026-10-28, W1-H item 1).
 - **Registry v2** (2026-10-31): `docs/superpowers/plans/2026-10-31-registry-v2.md` is the record of the registry's
   review and cleanup, for Kevin; its design is `docs/superpowers/specs/2026-10-31-registry-v2-design.md`.
+- **The WebGPU renderer** (2026-12-01): `docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md` is what the WebGPU
+  renderer with its WebGL 2 fallback takes and in what order (DECISIONS 2026-12-01 item 560). Nothing in it is built.
 - **Older plans still here** (2026-06 to 2026-09) are shipped and kept only because source, a test or a canonical doc
   cites them. `2026-06-15-crafty-world-purpose-sota.md` is the design source the SOTA initiative registers.
 
