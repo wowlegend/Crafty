@@ -43,4 +43,6 @@ describe('beastAvatarParts', () => {
     expect(h.ice).toBe(Math.min(...Object.values(h))); // the bull brute is the LOWEST, heaviest-grounded mass
     expect(h.fire).toBe(Math.max(...Object.values(h))); // the reared DRAGON towers tallest
   });
+
 });
+

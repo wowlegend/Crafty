@@ -6,7 +6,7 @@ import { CREATURES, isCreature, evolutionAfter } from '../game/creatures.js';
 import { t } from '../i18n/i18n.js';
 
 // The burst an evolution goes off in, by the creature's element (the beast forms' glows, render/beastAvatarParts.js).
-const ELEMENT_SPARK = Object.freeze({ fire: '#FF6A2C', ice: '#6FC8FF', lightning: '#FFE066', arcane: '#B36BFF' });
+export const ELEMENT_SPARK = Object.freeze({ fire: '#FF6A2C', ice: '#6FC8FF', lightning: '#FFE066', arcane: '#B36BFF' });
 
 /**
  * The ally a squad creature becomes when it evolves into `next`: the evolved type's body and stats where it stood, whole,

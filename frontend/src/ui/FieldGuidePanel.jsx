@@ -5,9 +5,10 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { CREATURE_DEFS } from '../game/creatureRoster.js';
 import { CREATURES } from '../game/creatures.js';
 import { creaturePortrait } from '../game/creatureShape.js';
-import { guideState } from '../game/fieldGuide.js';
+import { guideState, starterOffered } from '../game/fieldGuide.js';
 import { lineKey } from '../i18n/creatureStrings.js';
 import { loadCreatures } from '../creatures/creatureLoader.js';
+import { adoptCreature } from '../world/squadPersistence.js';
 
 // The Journal's Creatures tab: the roster as a field guide. A creature the world has not shown the player is a shadow
 // with no name; a seen one has its name, portrait and story; a bound one is marked so. An on-demand panel, so it rides
@@ -59,8 +60,44 @@ function Detail({ def, state, t }) {
         <div className="text-xs text-text-muted leading-snug">{t(`creature.${def.id}.blurb`)}</div>
         <div className="text-[11px] text-text-muted">{where}</div>
         <div className="text-[11px] text-text-muted">{next}</div>
+        <div className="text-[11px] text-text" data-testid="field-guide-skill">{t('fieldGuide.skill', { skill: t(`creature.${def.id}.skill`) })}</div>
       </div>
     </div>
+  );
+}
+
+// The four first stages a world with no creature yet is offered (game/fieldGuide.js starterOffered), one of each element.
+const STARTERS = CREATURE_DEFS.filter((d) => d.starter);
+
+function StarterChoice({ t, onChosen }) {
+  const choose = (id) => {
+    if (!adoptCreature(useGameStore, id)) return;
+    const s = useGameStore.getState();
+    s.noteCreatures?.([], [id]);
+    s.addNotification?.(t('notice.starterJoined', { name: t(`mob.${id}.one`) }), 'success');
+    onChosen();
+  };
+  return (
+    <Panel variant="inset" bg="bg-slot" className="p-3 flex flex-col gap-3" data-testid="starter-choice">
+      <div>
+        <div className="font-display text-lg text-text">{t('starter.title')}</div>
+        <div className="text-xs text-text-muted">{t('starter.hint')}</div>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {STARTERS.map((d) => {
+          const c = CREATURES[d.id];
+          return (
+            <div key={d.id} className="flex flex-col items-center gap-1 rounded-md border-chrome border-ink bg-panel-inset p-2" data-testid={`starter-${d.id}`}>
+              <Portrait def={d} size={72} />
+              <span className="font-display text-sm text-text">{t(`mob.${d.id}.one`)}</span>
+              <span className={`text-[10px] uppercase tracking-wider ${ELEMENT_TEXT[c.element]}`}>{t(`element.${c.element}`)}</span>
+              <span className="text-[10px] text-text-muted text-center leading-snug flex-1">{t(`creature.${d.id}.skill`)}</span>
+              <Button size="sm" onClick={() => choose(d.id)} data-testid={`starter-choose-${d.id}`}>{t('starter.choose')}</Button>
+            </div>
+          );
+        })}
+      </div>
+    </Panel>
   );
 }
 
@@ -69,6 +106,7 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
   useGameStore((s) => s.locale);
   const guide = useGameStore((s) => s.fieldGuide);
   const ready = useGameStore((s) => s.creaturesReady);
+  const squad = useGameStore((s) => s.squad);
   useEffect(() => { loadCreatures().catch(() => {}); }, []);
   const [element, setElement] = useState('fire');
   const shown = useMemo(() => CREATURE_DEFS.filter((d) => d.el === element), [element]);
@@ -116,6 +154,7 @@ export const FieldGuidePanel = React.memo(({ onClose }) => {
         </div>
 
         <div className="overflow-y-auto px-5 py-4 flex flex-col gap-4">
+          {starterOffered(guide, squad) && <StarterChoice t={t} onChosen={onClose} />}
           <Panel variant="inset" bg="bg-slot" className="p-3" data-testid="field-guide-detail">
             <Detail def={current} state={guideState(guide, current.id)} t={t} />
           </Panel>

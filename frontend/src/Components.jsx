@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useCallback, useSyncExternalStore } from 'react';
+import React, { useRef, useEffect, useState, useCallback, useSyncExternalStore, lazy, Suspense } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { GameMethods } from './GameMethods';
 import * as THREE from 'three';
@@ -13,7 +13,10 @@ import { makeTransformState, decideTransform } from './game/beastTransform.js';
 import { canAfford, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from './game/ember.js';
 import { TRANSFORM_CAM_SEC, transformCamPose } from './game/transformCam.js';
 import { markFollowView } from './render/followView.js';
-import { BeastAvatar } from './render/BeastAvatar';
+import { PanelBoundary } from './ui/panels/lazyPanels.js';
+// The beast's body is its own chunk, out of the boot download: the player's mount fetches it, long before a first
+// transform can show it, and a failed fetch costs the form's look, not the form.
+const BeastAvatar = lazy(() => import('./render/BeastAvatar').then((m) => ({ default: m.BeastAvatar })));
 import { StableMagicHands } from './render/playerRender';
 import { ViewmodelLayer } from './render/ViewmodelLayer.jsx';
 import { makeVoidhandState, decideVoidhand, PHANTOM_BLOCK_COLORS } from './game/voidhand.js';
@@ -1655,7 +1658,7 @@ export const Player = ({ isWorldBuilt }) => {
         <group ref={playerVisualAnchorRef} />
         {/* S2-B1-M7b: the visible beast (self-gates on beastFormActive -> nothing as human). At the
             player (RigidBody child); revealed by the M7a transform-cam. */}
-        <BeastAvatar />
+        <PanelBoundary><Suspense fallback={null}><BeastAvatar /></Suspense></PanelBoundary>
         <PhantomBlockSystem />
         {/* SquadAISystem and ElementZoneSystem render null — pure logic, so their parent is irrelevant
             and moving them would be churn. PhantomBlockSystem must STAY: it orbits the player's origin
