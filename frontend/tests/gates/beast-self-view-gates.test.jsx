@@ -21,7 +21,7 @@ import * as THREE from 'three';
  */
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('./_r3f.jsx');
-const { beastAvatarParts, boxDistance, SELF_CLEARANCE_M, FIRST_PERSON_M, BEAST_AVATAR_ELEMENTS, formLift } = await import('../../src/render/beastAvatarParts.js');
+const { beastAvatarParts, boxDistance, SELF_CLEARANCE_M, FIRST_PERSON_M, BEAST_AVATAR_ELEMENTS, formLift, legendCrest, CREST_LEGEND } = await import('../../src/render/beastAvatarParts.js');
 const { BeastAvatar, FEET_OFFSET } = await import('../../src/render/BeastAvatar.jsx');
 const { EYE_HEIGHT_M, EYE_BOB_M } = await import('../../src/combat/swingOrigin.js');
 const { transformCamPose } = await import('../../src/game/transformCam.js');
@@ -331,3 +331,27 @@ function boxesGroup(scene) {
   scene.traverse((o) => { if (!g && o.isMesh && o.geometry.type === 'BoxGeometry') g = o.parent; });
   return g;
 }
+
+describe('a bound legendary\'s crest on the form (beastAvatarParts.js legendCrest)', () => {
+  it.each(BEAST_AVATAR_ELEMENTS)('%s: draws with the beast at the reveal\'s hold, and nothing of it draws or writes depth in first person', async (el) => {
+    const legend = CREST_LEGEND[el];
+    useGameStore.setState({ fieldGuide: { seen: [legend], bound: [legend] } });
+    try {
+      const cam = await mountForm(el);
+      const boxes = beastAvatarParts(el).boxes.length + legendCrest(el, [legend]).length;
+      const fwd = [Math.sin(0.7), 0, Math.cos(0.7)];
+      await at(cam, transformCamPose([0, 0, 0], fwd, 0.5).position);
+      const hold = partReadings(r.three().scene, cam).filter((x) => x.type === 'BoxGeometry');
+      expect(hold.length, `SETUP: ${el}: the crest was not mounted`).toBe(boxes);
+      expect(hold.filter((x) => !x.drawn).length, `${el}: at the reveal's hold a box of the beast or its crest is hidden`).toBe(0);
+      markFollowView(true);
+      await at(cam, [0, EYE_HEIGHT_M, 0]);
+      const parts = partReadings(r.three().scene, cam);
+      expect(parts.filter((x) => x.drawn).map((x) => `${x.type} ${x.d.toFixed(2)} m`), `${el}: drawn in first person`).toEqual([]);
+      expect(parts.filter((x) => x.mesh.material.depthWrite).length, `${el}: a hidden part writes depth`).toBe(0);
+    } finally {
+      useGameStore.setState({ fieldGuide: { seen: [], bound: [] } });
+    }
+  });
+});
+

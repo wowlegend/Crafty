@@ -5,7 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import { MobToonMaterial } from './MobToonMaterial';
 import {
   beastAvatarParts, beastAvatarSpheres, boxDistance, sphereDistance, nearEye, haloRadius,
-  SELF_CLEARANCE_M, FEET_OFFSET, BEAST_GLOW, EYE_LOCAL_Y, formLift,
+  SELF_CLEARANCE_M, FEET_OFFSET, BEAST_GLOW, EYE_LOCAL_Y, formLift, legendCrest,
 } from './beastAvatarParts.js';
 import { followHoldsView } from './followView.js';
 import { elementForSpell } from '../game/beasts.js';
@@ -91,6 +91,7 @@ export function BeastAvatar() {
   const groupRef = useRef();
   const partsRef = useRef();
   const boxRefs = useRef([]);
+  const crestRefs = useRef([]);
   const coreRef = useRef();
   const haloRef = useRef();
   const burstRef = useRef();
@@ -100,6 +101,9 @@ export function BeastAvatar() {
   const { camera } = useThree();
 
   const parts = active ? beastAvatarParts(element) : null;
+  // A bound legendary of this form's element marks it with its crest (beastAvatarParts.js legendCrest): the same array
+  // for as long as it is bound, so the selector settles.
+  const crest = useGameStore((s) => (active ? legendCrest(element, s.fieldGuide?.bound) : null));
   const spheres = useMemo(() => (active ? beastAvatarSpheres(beastAvatarParts(element)) : null), [active, element]);
 
   // Publish the avatar's own group so a capture fixture can frame from WHERE IT RENDERS.
@@ -124,6 +128,12 @@ export function BeastAvatar() {
       m.userData.writesDepth = true;
       hideNearEye(m, g, p, (e) => boxDistance(b, e.x, e.y, e.z));
     });
+    (crest || []).forEach((b, i) => {
+      const m = crestRefs.current[i];
+      if (!m) return;
+      m.userData.writesDepth = true;
+      hideNearEye(m, g, p, (e) => boxDistance(b, e.x, e.y, e.z));
+    });
     const core = coreRef.current;
     if (core) {
       hideNearEye(core, g, p, (e) => sphereDistance(spheres.core, e.x, e.y, e.z));
@@ -136,7 +146,7 @@ export function BeastAvatar() {
       hideNearEye(burst, g, p, (e) => Math.hypot(e.x - spheres.core.pos[0], e.y - spheres.core.pos[1], e.z - spheres.core.pos[2])
         - BURST_RADIUS * burst.scale.x);
     }
-  }, [active, element, spheres]);
+  }, [active, element, spheres, crest]);
   const chargeEl = charging && !active ? elementForSpell(activeSpell) : null;
   const chargeColor = chargeEl ? beastAvatarParts(chargeEl)?.glowColor : null;
 
@@ -216,6 +226,14 @@ export function BeastAvatar() {
               <mesh key={i} ref={(m) => { boxRefs.current[i] = m; }} position={b.pos} rotation={b.rot} castShadow>
                 <boxGeometry args={b.size} />
                 <MobToonMaterial color={parts.bodyColor} rimColor={parts.glowColor} rimStrength={1.15 * GLOW * parts.rimBoost} />
+              </mesh>
+            ))}
+
+            {/* a bound legendary's crest: unlit, in its own colours, so the bloom lifts it off the dark body */}
+            {crest && crest.map((b, i) => (
+              <mesh key={`crest${i}`} ref={(m) => { crestRefs.current[i] = m; }} position={b.pos} rotation={b.rot}>
+                <boxGeometry args={b.size} />
+                <meshBasicMaterial color={b.color} toneMapped={false} />
               </mesh>
             ))}
 
