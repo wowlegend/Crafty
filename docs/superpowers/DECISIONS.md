@@ -131,6 +131,16 @@
      chain where pmndrs' mipmap blur has a 0.85 radius, which needs a real-GPU look (registry
      `TRIAGE:webgpu-post-frames`); the sun's shafts come next. Gate: `tests/gates/node-post-fx-gates.test.jsx`, which
      reads both built programs. Boot 660,549 B.
+581. **The sun's shafts are cast under the flag** (`render/nodePostFx.jsx`, step 3, second part). GameScene's GodRays is
+     postprocessing's GodRaysEffect; the node chain now casts the same shafts once a tier has asked for them (the same
+     sticky latch, so `NodePostFX` builds its chain a second time, once, and frees the first): the sun drawn alone on
+     black by a stand-in that shares its mesh, so the sun never leaves the world's scene, kept where its depth is no
+     further than the world's (the hands included), blurred, stepped toward the sun `godRaySamples` times with
+     GodRaysMaterial's density, decay, weight, exposure and clamp, and screened onto the frame before the grade, all at
+     half the frame's size as GodRaysEffect draws them. Both renderers read the terms from `render/sunShafts.js`. The
+     gate is the tier's and the horizon's, as `applyPostTier`'s, and it skips every stage's render work. GodRays' Kawase
+     blur (KernelSize.SMALL at a quarter of the frame) is three's gaussian at a matching spread, which the frames will
+     judge (registry `TRIAGE:webgpu-shafts-frames`). Gate: `tests/gates/node-sun-shafts-gates.test.jsx`. Boot 660,615 B.
 
 ## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
 
