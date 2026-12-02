@@ -1,7 +1,6 @@
-import { MeshStandardNodeMaterial } from 'three/webgpu';
 import {
   Fn, attribute, varying, uniform, uniformArray, array, texture, uv, vec3, vec4, float, int, sin, pow, fract, floor,
-  dot, max, mix, clamp, select, smoothstep, normalize, abs, positionGeometry, positionLocal, positionView, normalLocal,
+  dot, max, mix, clamp, select, smoothstep, normalize, abs, positionGeometry, positionLocal, normalLocal,
   modelWorldMatrix, cameraPosition, materialColor, materialEmissive,
 } from 'three/tsl';
 import * as THREE from 'three';
@@ -13,7 +12,7 @@ import { sunDirRef, cloudCoverRef } from '../render/mood.js';
 import { oreGlowTable, GLOW_LAYERS, SUN_UP, SUN_DOWN } from './oreGlow.js';
 import { LEAF_LAYER, SWAY_AMP, SWAY_K, SWAY_W, LEAF_TRANSLUCENCY, BACK_POWER, LEAF_SUN, DAY_LO, DAY_HI } from './leafFeel.js';
 import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable } from './materialGrammar.js';
-import { landGradeNode, aerialNode, cloudShadeNode } from '../render/landNodes.js';
+import { landGradeNode, cloudShadeNode, HazedStandardNodeMaterial } from '../render/landNodes.js';
 
 // The terrain's land material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 2). That renderer does not run onBeforeCompile, so world/terrainMaterial.js's
@@ -26,20 +25,6 @@ import { landGradeNode, aerialNode, cloudShadeNode } from '../render/landNodes.j
 // shadow-casting light, and the sun is the one. The GLSL dimmed every light's direct term, a lantern's included.
 
 const LEAF = float(LEAF_LAYER);
-
-class TerrainNodeMaterial extends MeshStandardNodeMaterial {
-  constructor(u) {
-    super({ ...TERRAIN_SURFACE, side: THREE.FrontSide });
-    this.terrainUniforms = u;
-  }
-
-  // The aerial haze goes on the lit colour before fog, where the GLSL puts it (after opaque_fragment).
-  setupOutput(builder, outputNode) {
-    const { skyHorizon } = this.terrainUniforms;
-    const hazed = aerialNode(outputNode.rgb, positionView.length(), skyHorizon);
-    return super.setupOutput(builder, vec4(hazed, outputNode.a));
-  }
-}
 
 /** A new terrain node material. Its uniforms are `userData.shader.uniforms`, under the classic material's names. */
 export function createTerrainNodeMaterial() {
@@ -117,7 +102,7 @@ export function createTerrainNodeMaterial() {
     return e;
   });
 
-  const material = new TerrainNodeMaterial(u);
+  const material = new HazedStandardNodeMaterial({ ...TERRAIN_SURFACE, side: THREE.FrontSide }, u.skyHorizon);
   material.vertexColors = false;
   material.positionNode = positionLocal.add(select(isLeafV, sway, vec3(0)));
   material.colorNode = albedo();

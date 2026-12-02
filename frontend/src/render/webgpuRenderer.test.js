@@ -20,9 +20,12 @@ vi.mock('three/webgpu', () => ({
 
 const nodeTerrain = { name: 'terrain (node)' };
 vi.mock('../world/terrainNodeMaterial.js', () => ({ createTerrainNodeMaterial: () => nodeTerrain }));
+const createFarNode = () => ({ name: 'far field (node)' });
+vi.mock('../world/farFieldNodeMaterial.js', () => ({ createFarFieldNodeMaterial: createFarNode }));
 
 const { createWebGPURenderer } = await import('./webgpuRenderer.js');
 const { activeTerrainMaterial, setActiveTerrainMaterial, terrainMaterial } = await import('../world/terrainMaterial.js');
+const { farFieldMaterialFactory, setFarFieldMaterialFactory } = await import('../world/FarField.jsx');
 
 describe('the WebGPU renderer factory', () => {
   it("returns three's WebGPURenderer only once init() has finished, with R3F's defaults and the game's options", async () => {
@@ -39,5 +42,13 @@ describe('the WebGPU renderer factory', () => {
     expect(activeTerrainMaterial()).toBe(terrainMaterial);
     await createWebGPURenderer({ canvas: {} }, {});
     expect(activeTerrainMaterial(), 'the chunks would draw with the classic material, whose shader patch this renderer drops').toBe(nodeTerrain);
+  });
+
+  it('installs the far field node material factory before it returns', async () => {
+    const classic = () => null;
+    setFarFieldMaterialFactory(classic);
+    expect(farFieldMaterialFactory()).toBe(classic);
+    await createWebGPURenderer({ canvas: {} }, {});
+    expect(farFieldMaterialFactory(), 'the far horizon would draw with the classic patch, which this renderer drops').toBe(createFarNode);
   });
 });
