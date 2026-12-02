@@ -59,6 +59,7 @@ function Detail({ def, state, t }) {
         <div className="text-xs text-text-muted leading-snug">{t(`creature.${def.id}.blurb`)}</div>
         <div className="text-[11px] text-text-muted">{where}</div>
         <div className="text-[11px] text-text-muted">{next}</div>
+        <div className="text-[11px] text-text" data-testid="field-guide-skill">{t('fieldGuide.skill', { skill: t(`creature.${def.id}.skill`) })}</div>
       </div>
     </div>
   );

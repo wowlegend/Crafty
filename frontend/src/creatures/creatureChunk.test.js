@@ -29,7 +29,8 @@ describe('the creature chunk', () => {
     expect([STRINGS.en['mob.scorchnewt.one'], STRINGS.en['mob.scorchnewt.other'], STRINGS['zh-CN']['mob.scorchnewt.one']])
       .toEqual(['Scorchnewt', 'Scorchnewts', '灼岩蝾']);
     expect(Object.keys(CREATURE_STRINGS.en).filter((k) => !(k in STRINGS.en && k in STRINGS['zh-CN'])), 'a creature line was not merged').toEqual([]);
-    expect(state).toEqual({ creatureSpawn: creatureForSpawn, creaturesReady: true });
+    expect(state, 'the chunk did not hand the store the spawner\'s pick and the squad\'s skills')
+      .toEqual({ creatureSpawn: creatureForSpawn, creatureSkillStep: expect.any(Function), creaturesReady: true });
 
     delete state.creaturesReady;
     expect(installCreatures(store), 'a second install did not return the marker').toEqual({ chunk: 'crafty:creature-chunk' });

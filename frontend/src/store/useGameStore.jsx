@@ -904,8 +904,10 @@ export const useGameStore = create((set, get) => ({
     squad: [],
     // The creatures this world has seen and bound (game/fieldGuide.js), the Field Guide's record, saved beside the squad.
     fieldGuide: EMPTY_GUIDE,
-    // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, and whether the roster is in.
+    // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
+    // step world/SquadAISystem.jsx calls each squad tick), and whether the roster is in.
     creatureSpawn: null,
+    creatureSkillStep: null,
     creaturesReady: false,
     noteCreatures: (seen, bound) => set((s) => {
         const fieldGuide = noteInGuide(s.fieldGuide, seen, bound);
