@@ -47,7 +47,9 @@ const BUDGETS = [
   // ceiling, did not raise it, and cut dead code to fit (DECISIONS 2026-10-31 item 279, which supersedes item 278's raise).
   // The figure is every app chunk the entry loads at boot, not `index-*.js` alone: Rolldown gives a module the entry
   // shares with a lazy chunk a chunk of its own, and that chunk still loads at boot (DECISIONS 2026-12-01 items 549, 556).
-  { name: 'index', max: 666_900, actualAtWrite: 662_417 },
+  // The `?renderer=webgpu` flag's boot residue, 443 B once its factory went lazy, is added to the ceiling, which keeps
+  // the 158 B main had left (DECISIONS 2026-12-02 item 564).
+  { name: 'index', max: 667_343, actualAtWrite: 667_185 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
   // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
   { name: 'three', max: 805_000, actualAtWrite: 744_971 },

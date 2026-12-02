@@ -83,6 +83,12 @@
      the factory's unit test, the precache case, bundle-budget's WebGPU markers, the diagnostics readout naming the
      backend, and `renderer-webgpu.spec.js`, which boots the flag on CI's GPU-less Chromium (three's WebGL 2 backend).
      Task script `docs/superpowers/plans/2026-12-02-webgpu-step1-tasks.md`.
+564. **The boot app ceiling rises 443 B, to 667,343 B, for the WebGPU flag** (bundle-budget's `index`). With the
+     creature roster merged, main's boot set measured 666,742 B, 158 B under the 666,900 B ceiling, and step 1 added
+     639 B to it. Moving the factory and its dynamic import into a lazy module (`render/webgpuRenderer.js`) and reading
+     the flag with one regex cut that to 443 B: the flag, the lazy import and its preload list, the tone-mapping call and
+     the readout's backend name. That is the least the flag costs at boot, so the ceiling takes it and keeps main's
+     158 B, giving no lane new room. Item 279's rule stands for everything else: a lane meets the ceiling by cutting.
 
 ## 2026-12-01 (dependency refresh, part 4: framer-motion) — [KEVIN] "update all"
 
