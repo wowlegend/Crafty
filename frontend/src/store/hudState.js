@@ -47,6 +47,8 @@ export const selectHudState = (state) => ({
   showTradingInterface: state.showTradingInterface,
   showQuestLog: state.showQuestLog,
   showControls: state.showControls,
+  showFieldGuide: state.showFieldGuide,
+  setShowFieldGuide: state.setShowFieldGuide,
   showWorldManager: state.showWorldManager,
   setShowWorldManager: state.setShowWorldManager,
   selectedVillager: state.selectedVillager,

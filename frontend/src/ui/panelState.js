@@ -22,7 +22,7 @@
 export const PANEL_FLAGS = [
   'showInventory', 'showForge', 'showMagic', 'showBuildingTools', 'showSettings',
   'showChestInterface', 'showTradingInterface', 'showWorldManager', 'showCredits', 'showQuestLog', 'showControls',
-  'showSpellUpgrades', 'showAchievements',
+  'showSpellUpgrades', 'showAchievements', 'showFieldGuide',
 ];
 
 /**

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { eulerMatrix, linearRgb, flattenParts, shapeBounds, creatureArrays, GLOW_KEYS } from './creatureShape.js';
+import { eulerMatrix, linearRgb, flattenParts, shapeBounds, creatureArrays, GLOW_KEYS, creaturePortrait } from './creatureShape.js';
 import { CREATURE_DEFS } from './creatureRoster.js';
 
 const box = (p, s, c = 'a', r = [0, 0, 0]) => ({ p, s, c, r });
@@ -86,5 +86,28 @@ describe('the roster', () => {
 
   it('marks the glow keys', () => {
     expect([...GLOW_KEYS].sort()).toEqual(['G', 'g', 'h', 'v', 'w']);
+  });
+});
+
+describe('a creature\'s portrait', () => {
+  it('draws every creature as faces that fit its frame, nearest last', () => {
+    for (const def of CREATURE_DEFS) {
+      const { viewBox, faces } = creaturePortrait(def);
+      const [x, y, w, h] = viewBox.split(' ').map(Number);
+      expect(w > 0 && h > 0, def.id).toBe(true);
+      expect(faces.length, def.id).toBeGreaterThan(10);
+      for (const f of faces) {
+        expect(f.fill, def.id).toMatch(/^#[0-9a-f]{6}$/);
+        for (const p of f.points.split(' ')) {
+          const [px, py] = p.split(',').map(Number);
+          expect(px >= x && px <= x + w && py >= y && py <= y + h, def.id).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('shows a box no more than three of its faces', () => {
+    const one = { id: 'one', pal: { a: '#808080' }, parts: [{ p: [0, 0, 0], s: [1, 1, 1], c: 'a' }] };
+    expect(creaturePortrait(one).faces).toHaveLength(3);
   });
 });

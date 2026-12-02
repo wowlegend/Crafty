@@ -128,3 +128,61 @@ export function creatureArrays(def) {
     spinners: groups.map((g, i) => ({ ...g, toon: pick(i, false), glow: pick(i, true) })),
   };
 }
+
+// The Field Guide's portrait view: a three-quarter look down on the creature's front-left, and the light it is shaded by
+// (in view space, from over the viewer's shoulder), so a flat card reads the body as the toon mesh does.
+const PORTRAIT_YAW = -0.6;
+const PORTRAIT_PITCH = 0.35;
+const PORTRAIT_LIGHT = [0.35, 0.8, 0.5];
+const PORTRAIT_AMBIENT = 0.45;
+
+const shade = (hex, k) => {
+  const n = parseInt(String(hex).slice(1), 16);
+  const ch = (u) => Math.round(Math.min(255, u * k)).toString(16).padStart(2, '0');
+  return `#${ch((n >> 16) & 255)}${ch((n >> 8) & 255)}${ch(n & 255)}`;
+};
+
+/**
+ * `def` drawn flat for a card (ui/FieldGuidePanel.jsx): each box's faces that face the viewer, projected, shaded and
+ * ordered back to front, as { viewBox, faces: [{ points, fill }] } for an SVG. Glowing parts are unshaded, as they are
+ * unlit in the world.
+ */
+export function creaturePortrait(def) {
+  const { boxes, groups } = flattenParts(def);
+  const poses = groups.map((g) => ({ R: eulerMatrix(g.r), p: g.p }));
+  const V = mul3(eulerMatrix([PORTRAIT_PITCH, 0, 0]), eulerMatrix([0, PORTRAIT_YAW, 0]));
+  const len = Math.hypot(...PORTRAIT_LIGHT);
+  const L = PORTRAIT_LIGHT.map((u) => u / len);
+  const world = (bx, v) => {
+    if (bx.group < 0) return v;
+    const g = poses[bx.group];
+    const w = apply3(g.R, v);
+    return [w[0] + g.p[0], w[1] + g.p[1], w[2] + g.p[2]];
+  };
+  const faces = [];
+  const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+  for (const bx of boxes) {
+    const toView = bx.group < 0 ? mul3(V, bx.R) : mul3(V, mul3(poses[bx.group].R, bx.R));
+    for (const [c0, c1, c2, c3, nrm] of FACES) {
+      const n = apply3(toView, nrm);
+      if (n[2] <= 1e-6) continue;
+      const pts = [c0, c1, c2, c3].map((s) => apply3(V, world(bx, bx.corner(...s))));
+      const glow = GLOW_KEYS.has(bx.c);
+      const hex = def.pal[bx.c] || (bx.c === 'w' ? '#ffffff' : '#ff00ff');
+      const k = glow ? 1 : PORTRAIT_AMBIENT + (1 - PORTRAIT_AMBIENT) * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      for (const q of pts) {
+        lo[0] = Math.min(lo[0], q[0]); hi[0] = Math.max(hi[0], q[0]);
+        lo[1] = Math.min(lo[1], -q[1]); hi[1] = Math.max(hi[1], -q[1]);
+      }
+      faces.push({
+        depth: pts.reduce((s, q) => s + q[2], 0) / 4,
+        points: pts.map((q) => `${q[0].toFixed(3)},${(-q[1]).toFixed(3)}`).join(' '),
+        fill: shade(hex, k),
+      });
+    }
+  }
+  faces.sort((a, b) => a.depth - b.depth);
+  const pad = 0.04 * Math.max(hi[0] - lo[0], hi[1] - lo[1]);
+  const viewBox = [lo[0] - pad, lo[1] - pad, hi[0] - lo[0] + 2 * pad, hi[1] - lo[1] + 2 * pad].map((u) => u.toFixed(3)).join(' ');
+  return { viewBox, faces: faces.map(({ points, fill }) => ({ points, fill })) };
+}

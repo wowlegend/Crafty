@@ -17,6 +17,7 @@ import {
   ChestInventoryPanel,
   AchievementsPanel,
   ControlsPanel,
+  FieldGuidePanel,
 } from './ui/panels/lazyPanels.js';
 import { Icon, Button } from './ui/primitives/index.js';
 import { PanelTabs } from './ui/PanelTabs.jsx';
@@ -173,6 +174,16 @@ export function MenuSystem({
               gameState={gameState}
               onClose={() => {
                 gameState.setShowInventory(false);
+                enterPlay();
+              }}
+            />
+          </Suspense>
+        )}
+        {gameState.showFieldGuide && (
+          <Suspense key="FieldGuidePanel" fallback={null}>
+            <FieldGuidePanel
+              onClose={() => {
+                gameState.setShowFieldGuide(false);
                 enterPlay();
               }}
             />
