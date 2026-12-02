@@ -380,7 +380,8 @@ describe('AIWorkerSystem wiring (weak, structural — the chase above drives the
     expect(carriersOf(/snapMob\(entity, store\.getMobFloor, store\.getMobGroundLevel, worldNow\(\)\)/)).toEqual(['systems/AIWorkerSystem.jsx']);
     expect(carriersOf(/mobGridsAt\(e\.position\.x, e\.position\.z, e\.position\.y - 0\.5, getMobFloor, store\.getMobGroundLevel\)/)).toEqual(['systems/AIWorkerSystem.jsx']);
     expect(carriersOf(/drainKnockback\(mobsQuery\.entities, false, useGameStore\.getState\(\)\.getMobFloor\)/)).toEqual(['systems/AIWorkerSystem.jsx']);
-    expect(carriersOf(/setGetMobFloor\(makeMobFloorProbe\(rapier, world\)\)/)).toEqual(['world/Terrain.jsx']);
+    expect(carriersOf(/setGetMobFloor\(makeMobFloorProbe\(rapier, world, unindexed\)\)/)).toEqual(['world/Terrain.jsx']);
+    expect(carriersOf(/setGetMobGroundLevel\(makeMobGroundProbe\(rapier, world, unindexed, /)).toEqual(['world/Terrain.jsx']);
     expect(carriersOf(/groundForMover\(store\.getMobFloor, store\.getMobGroundLevel, m\.x, m\.z, feet, true\)/)).toEqual(['world/SquadAISystem.jsx']);
     expect(carriersOf(/store\.getMobFloor\(worldX, worldZ, entity\.position\.y - 0\.5\)/)).toEqual(['render/MobModel.jsx']);
     expect(carriersOf(/projectileGrounded\(p, probes\.getMobFloor, probes\.getMobGroundLevel\)/)).toEqual(['EnhancedMagicSystem.jsx']);
