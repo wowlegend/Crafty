@@ -15,6 +15,8 @@ import { setMobToonMaterialClass } from './MobToonMaterial.jsx';
 import { MobToonNodeMaterial } from './mobToonNodeMaterial.js';
 import { setRibbonMaterialFactory } from './ribbonMaterial.js';
 import { createRibbonNodeMaterial } from './ribbonNodeMaterial.js';
+import { setMoteMaterialFactory } from './moteMaterial.js';
+import { createMoteNodeMaterial } from './moteNodeMaterial.js';
 
 /**
  * R3F's async `gl` factory under `?renderer=webgpu` (render/rendererBackend.js). GameScene imports this module
@@ -34,5 +36,6 @@ export async function createWebGPURenderer(defaults, options) {
   setSparkMaterialFactory(createSparkNodeMaterial);
   setMobToonMaterialClass(MobToonNodeMaterial);
   setRibbonMaterialFactory(createRibbonNodeMaterial);
+  setMoteMaterialFactory(createMoteNodeMaterial);
   return renderer;
 }
