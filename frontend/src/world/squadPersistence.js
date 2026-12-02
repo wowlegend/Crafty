@@ -39,6 +39,28 @@ function allyFor(entry, id, position) {
   return e;
 }
 
+/** Where a squad member stands at `turn` (0 to 1) of the way round the player, as `state` (the store's) has them. */
+function standing(state, turn) {
+  const { playerPosition, getMobFloor, getMobGroundLevel } = state;
+  const p = playerPosition || { x: 0, y: 18, z: 0 };
+  const feet = p.y - CENTRE_OVER_FEET;
+  const angle = turn * Math.PI * 2;
+  const x = p.x + Math.cos(angle) * REBUILD_M, z = p.z + Math.sin(angle) * REBUILD_M;
+  const floor = groundForMover(getMobFloor, getMobGroundLevel, x, z, feet, true);
+  return new Vector3(x, (Number.isFinite(floor) ? floor : feet) + 0.5, z);
+}
+
+/**
+ * A creature of `type` joins the squad at the player, as a bind would leave it (the starter a new world offers,
+ * ui/FieldGuidePanel.jsx). Its type must be known (the creature chunk in); the squad's sync writes the roster and the
+ * evolution watch marks it bound. Returns the new ally, or null for a type not known yet.
+ * @param {{ getState: () => object }} store
+ */
+export function adoptCreature(store, type) {
+  if (!buildable({ type })) return null;
+  return ecs.add(allyFor({ type }, `ally_${++minted}`, standing(store.getState(), 0)));
+}
+
 /**
  * The squad's two owners, kept as one (deep audit 2026-10-30, lane L3). The store's `squad` is the roster the save
  * writes; the ECS's allies are its bodies. Every way the ECS squad changes (a bind, a fusion, the cap's release) is an
@@ -62,15 +84,8 @@ export function installSquadPersistence(store, { onWaiting } = {}) {
   const place = (entries) => {
     rebuilding = true;
     try {
-      const { playerPosition, getMobFloor, getMobGroundLevel } = store.getState();
-      const p = playerPosition || { x: 0, y: 18, z: 0 };
-      const feet = p.y - CENTRE_OVER_FEET;
-      entries.forEach((entry, i) => {
-        const angle = (i / entries.length) * Math.PI * 2;
-        const x = p.x + Math.cos(angle) * REBUILD_M, z = p.z + Math.sin(angle) * REBUILD_M;
-        const floor = groundForMover(getMobFloor, getMobGroundLevel, x, z, feet, true);
-        ecs.add(allyFor(entry, `ally_${++minted}`, new Vector3(x, (Number.isFinite(floor) ? floor : feet) + 0.5, z)));
-      });
+      const state = store.getState();
+      entries.forEach((entry, i) => ecs.add(allyFor(entry, `ally_${++minted}`, standing(state, i / entries.length))));
     } finally {
       rebuilding = false;
     }
