@@ -31,9 +31,6 @@ const LEGEND_CRESTS = {
   arcane: crest('orrery', halo(6, 0.42, 2.06, ['#fff2c8', '#8fd0ff', '#c58bff'])),
 };
 
-/** The legendary whose crest each form wears, by element. */
-export const CREST_LEGEND = Object.freeze(Object.fromEntries(Object.entries(LEGEND_CRESTS).map(([el, c]) => [el, c.legend])));
-
 /** The crest boxes `element`'s form wears when `bound` (the Field Guide's bound ids) holds its legendary, else null. */
 export function legendCrest(element, bound) {
   const c = LEGEND_CRESTS[element];
