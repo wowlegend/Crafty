@@ -91,6 +91,13 @@
      did, and the component takes `material.uniforms` from whichever is installed. Its dev read keeps checking the
      compiled GLSL for the near-camera fade and reports nothing under the node twin, whose fade its gate reads from the
      built program: `tests/gates/mote-node-material-gates.test.js`. Boot 660,072 B.
+576. **Every mob flashes on its own under the flag** (`render/mobToonNodeMaterial.js`, supersedes item 573's
+     uniform nodes). three's WebGPU renderer shares one program among materials whose cache keys match, and a node made
+     in `setupOutput` is not in that key: every MobToonNodeMaterial shared the first one's rim and flash uniforms, so a
+     hit on one mob would have flashed another and left the struck one dark, and a plain toon with the same settings
+     could have drawn with the rim. The rim values are now read through material references, which three points at the
+     drawn material before each draw, and the key carries the rim. `tests/gates/_nodeBuild.js` `referenceValue` reads a
+     built program's reference as that per-draw update does; the gate draws a second mob with the first's program.
 
 ## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
 

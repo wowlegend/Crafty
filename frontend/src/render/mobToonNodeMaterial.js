@@ -1,5 +1,5 @@
 import { MeshToonNodeMaterial } from 'three/webgpu';
-import { uniform, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection } from 'three/tsl';
+import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection } from 'three/tsl';
 import * as THREE from 'three';
 import { getToonGradient, RIM } from './characterStyle.js';
 
@@ -11,8 +11,13 @@ import { getToonGradient, RIM } from './characterStyle.js';
 
 /**
  * A toon node material with the shared two-band gradient and installRim's rim and flash. Its uniforms are
- * `userData.rim`, under installRim's names, as nodes whose `.value` MobToonMaterial, the feedback grammar and the dev
- * bridge write and read as they do the classic ones.
+ * `userData.rim`, under installRim's names and in its shape, whose `.value` MobToonMaterial, the feedback grammar and
+ * the dev bridge write and read as they do the classic ones.
+ *
+ * three shares one program among materials whose cache keys match, and a node made in setupOutput is not in that key.
+ * So the program reads each value through a material reference, which three points at the drawn material before each
+ * draw, as it does a toon's colour: every mob shares the one program and flashes on its own. The key carries the rim,
+ * so no plain toon ever draws with this program, nor this material with a plain toon's.
  *
  * The GLSL added both after fog, at the very end of the program, so they go in after setupOutput's fog here; the
  * renderer's tone mapping comes after them in this pipeline (it runs once on the frame), where the GLSL's came before.
@@ -22,16 +27,24 @@ export class MobToonNodeMaterial extends MeshToonNodeMaterial {
     super();
     this.gradientMap = getToonGradient();
     this.userData.rim = {
-      uRimColor: uniform(new THREE.Color(RIM.color)),
-      uRimPower: uniform(RIM.power),
-      uRimStrength: uniform(RIM.strength),
-      uFlash: uniform(0),
+      uRimColor: { value: new THREE.Color(RIM.color) },
+      uRimPower: { value: RIM.power },
+      uRimStrength: { value: RIM.strength },
+      uFlash: { value: 0 },
     };
+  }
+
+  customProgramCacheKey() {
+    return `${super.customProgramCacheKey()}|mobToonRim`;
   }
 
   setupOutput(builder, outputNode) {
     const out = super.setupOutput(builder, outputNode);
-    const { uRimColor, uRimPower, uRimStrength, uFlash } = this.userData.rim;
+    const ref = (name, type) => materialReference(`userData.rim.${name}.value`, type);
+    const uRimColor = ref('uRimColor', 'color');
+    const uRimPower = ref('uRimPower', 'float');
+    const uRimStrength = ref('uRimStrength', 'float');
+    const uFlash = ref('uFlash', 'float');
     const rimDot = float(1).sub(clamp(dot(normalize(normalView), positionViewDirection), 0, 1));
     const lit = out.rgb.add(uRimColor.mul(pow(rimDot, uRimPower)).mul(uRimStrength));
     // The band facing the key light: the scene's first directional light, as the GLSL's directionalLights[0]. With none,

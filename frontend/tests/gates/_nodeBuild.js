@@ -61,3 +61,17 @@ export function boundTextures(built, stage) {
     .filter((b) => b.isSampledTexture && b.texture && new RegExp(`\\b${b.name}\\b`).test(code))
     .map((b) => b.texture);
 }
+
+/**
+ * The value the built program's material reference to `property` holds when three draws `material` with that program.
+ * three shares one program among materials whose cache keys match, and before each draw its NodeFrame points every
+ * reference at the drawn material and updates it (updateReference, then update), as here. Undefined when the program
+ * has no such reference.
+ */
+export function referenceValue(built, property, material) {
+  const ref = built.builder.updateNodes.find((n) => n.isMaterialReferenceNode && n.property === property);
+  if (!ref) return undefined;
+  ref.updateReference({ material, object: null });
+  ref.update();
+  return ref.node.value;
+}
