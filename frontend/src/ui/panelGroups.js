@@ -15,6 +15,7 @@ export const PANEL_GROUPS = Object.freeze({
   journal: Object.freeze([
     { id: 'quests', flag: 'showQuestLog', labelKey: 'panel.tab.quests' },
     { id: 'feats', flag: 'showAchievements', labelKey: 'panel.tab.feats' },
+    { id: 'creatures', flag: 'showFieldGuide', labelKey: 'panel.tab.creatures' },
   ]),
 });
 

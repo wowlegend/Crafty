@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { globSync } from 'node:fs';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
+import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
 import { classifyKeys, tallyKinds, deadKeys } from '../../src/i18n/keyReachability.js';
 
 // The night chunk's lines join STRINGS at run time (night/night.js installNight, through mergeStrings). They are merged
@@ -12,6 +13,8 @@ import { classifyKeys, tallyKinds, deadKeys } from '../../src/i18n/keyReachabili
 // lives only in the night's table resolves, and is classified like any other, and a night line whose text clashes with a
 // shipped one throws here as it would in the game (DECISIONS 2026-11-01 (W3-A PR C) item 533).
 const NIGHT_MERGED = mergeStrings(NIGHT_STRINGS);
+// The creature roster's chunk merges its lines the same way (creatures/creatureChunk.js installCreatures).
+const CREATURES_MERGED = mergeStrings(CREATURE_STRINGS);
 
 // EVERY t() CALL SITE RESOLVES TO A REAL KEY.
 //
@@ -68,6 +71,10 @@ describe('i18n key resolution', () => {
     const night = Object.keys(NIGHT_STRINGS.en);
     expect(NIGHT_MERGED, 'a night line was not merged into the table this gate reads').toEqual(night);
     expect(night.filter((k) => !(k in STRINGS.en && k in STRINGS['zh-CN'])), 'a night line is missing from the merged table').toEqual([]);
+  });
+
+  it('reads the table with the creature chunk\'s lines merged in, every one of them', () => {
+    expect(CREATURES_MERGED, 'a creature line was not merged into the table this gate reads').toEqual(Object.keys(CREATURE_STRINGS.en));
   });
 
   it('every static t() key exists in the en dictionary', () => {

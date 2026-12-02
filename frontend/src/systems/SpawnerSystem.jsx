@@ -2,7 +2,7 @@ import { useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { ecs, mobsQuery } from '../ecs/world';
+import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { sweepExpiredCorpses } from './corpseSweep.js';
 import { countLiveHostiles } from './hostileCount.js';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.js';
@@ -12,6 +12,8 @@ import { siegeParams } from '../game/dayNight.js';
 import { zoneTier } from '../world/zoneTier.js';
 import { weightedPick } from '../game/spawnWeights';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes';
+import { sightings } from '../game/fieldGuide.js';
+import { surfaceBlockAt } from '../world/climate.js';
 import { runSpawnPlacement } from './spawnPlacement.js';
 import { spawnGroundAt } from '../game/mobFloor.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
@@ -40,6 +42,16 @@ export const SpawnerSystem = () => {
 
     const mobTypeKeys = Object.keys(MOB_TYPES);
     let type = forceType;
+    if (!type) {
+      // The creature roster is placed by the lands of the column (game/creatures.js), ahead of the generic pick, which
+      // never rolls a creature (their weight is 0). The pick is on the store once the creature chunk is in
+      // (creatures/creatureChunk.js); before then only the generic pick runs.
+      type = store.creatureSpawn?.({
+        biome: surfaceBlockAt(x, z).biome, isDay: store.isDay, rolls: [Math.random(), Math.random()],
+        // A legendary walks once: wild, or bound in the squad.
+        liveTypes: store.isDay ? undefined : new Set([...mobsQuery.entities, ...alliesQuery.entities].map((e) => e.type)),
+      }) ?? null;
+    }
     if (!type) {
       // M3b: at night the hostile-spawn bias ramps with nightCount (siegeParams);
       // day stays the calm baseline (this branch only fires when !store.isDay).
@@ -178,6 +190,9 @@ export const SpawnerSystem = () => {
           ecs.remove(entity);
         }
       }
+      // The creatures the player has come near enough to see go into the Field Guide (game/fieldGuide.js).
+      const seen = sightings(store.fieldGuide, mobsQuery.entities, playerX, playerZ);
+      if (seen.length) store.noteCreatures(seen, []);
       // Written only when it changes: the music subscribes to it, and an unchanged write would re-render that provider.
       const hostiles = countLiveHostiles(mobsQuery.entities);
       if (store.activeHostilesCount !== hostiles) store.setActiveHostilesCount(hostiles);
