@@ -81,6 +81,11 @@
      GLSL added both terms after tone mapping, at the program's end; here they go in after fog, and the renderer's tone
      mapping runs once on the frame after them, so the rim reads a little softer on the brightest mobs. Lookbook frames
      judge it. Gate: `tests/gates/mob-toon-node-material-gates.test.js`. Boot 659,768 B.
+574. **The sword's swing trail draws under the flag** (`render/ribbonNodeMaterial.js`). The ribbon's classic material
+     and its factory move out of `playerRender.jsx` into `render/ribbonMaterial.js`: installing the twin from
+     `render/webgpuRenderer.js` through the player's module split `world/Blocks.js` into a chunk of its own and added
+     1,419 B to boot, measured; through the small module it adds 34 B. Gate:
+     `tests/gates/ribbon-node-material-gates.test.js`. Boot 659,802 B.
 
 ## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
 

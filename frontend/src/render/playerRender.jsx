@@ -13,6 +13,7 @@ import { BLOCK_TYPES } from '../world/Blocks';
 import { useGameStore } from '../store/useGameStore';
 import { OUTLINE } from './characterStyle';
 import { MagicWand } from './spellVfx';
+import { makeRibbonMaterial } from './ribbonMaterial.js';
 import { heavyChargeLevel } from '../game/heavyAttack.js';
 import { worldDelta } from '../game/worldClock.js';
 import { handSwing, slashSweep } from '../game/meleeString.js';
@@ -127,41 +128,9 @@ const ProceduralRibbonTrail = ({ rightHandRef, isSwinging, weaponType }) => {
     }
   }, [weaponType]);
 
-  const uniforms = useMemo(() => ({
-    uColor: { value: uColor }
-  }), [uColor]);
+  const material = useMemo(() => makeRibbonMaterial(uColor), [uColor]);
 
-  const material = useMemo(() => {
-    return new THREE.ShaderMaterial({
-      uniforms,
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 uColor;
-        varying vec2 vUv;
-        void main() {
-          // Linear trail length fade (U axis)
-          float alpha = vUv.x * 0.45;
-          // Soft feathered edges along width (V axis) via sine curve
-          alpha *= sin(vUv.y * 3.14159265);
-          // Glowing hot core center highlight
-          vec3 finalColor = mix(vec3(1.0), uColor, 1.0 - sin(vUv.y * 3.14159265));
-          gl_FragColor = vec4(finalColor, alpha);
-        }
-      `,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide
-    });
-  }, [uniforms]);
-
-  // prop-attached ShaderMaterial -> dispose on unmount + on swap (weapon equip/unequip/change)
+  // prop-attached material -> dispose on unmount + on swap (weapon equip/unequip/change)
   useEffect(() => () => material.dispose(), [material]);
 
   useFrame((state) => {
