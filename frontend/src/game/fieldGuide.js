@@ -43,3 +43,9 @@ export function sightings(guide, mobs, x, z) {
   }
   return out;
 }
+
+/**
+ * Whether a world is offered a first creature (ui/FieldGuidePanel.jsx): it has bound none and its squad (the store's
+ * roster) is empty. Derived, so the offer needs no save of its own: the one chosen is bound, and the offer is gone.
+ */
+export const starterOffered = (guide, squad) => !!guide && guide.bound.length === 0 && (!Array.isArray(squad) || squad.length === 0);
