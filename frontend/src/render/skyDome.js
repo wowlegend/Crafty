@@ -10,7 +10,7 @@ import { MOON_NOON } from './keyLight.js';
 // A 3-stop gradient skydome (horizon -> mid -> top) + soft sun glow. Always drawn
 // behind everything (depthTest/Write off, renderOrder -1, fog off) and follows the
 // camera so the sky reads as infinite. Colours are mood-driven (set each frame).
-export function makeSkyDomeMaterial() {
+function makeClassicSkyDome() {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     uniforms: {
@@ -96,3 +96,8 @@ export function makeSkyDomeMaterial() {
     `,
   });
 }
+
+let makeDome = makeClassicSkyDome;
+/** Which dome material Atmosphere builds: render/webgpuRenderer.js installs the node one after init, before mount. */
+export function setSkyDomeMaterialFactory(make) { makeDome = make; }
+export function makeSkyDomeMaterial() { return makeDome(); }
