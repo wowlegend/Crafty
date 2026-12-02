@@ -21,7 +21,8 @@ import * as THREE from 'three';
  */
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('./_r3f.jsx');
-const { beastAvatarParts, boxDistance, SELF_CLEARANCE_M, FIRST_PERSON_M, BEAST_AVATAR_ELEMENTS, formLift, legendCrest, CREST_LEGEND } = await import('../../src/render/beastAvatarParts.js');
+const { beastAvatarParts, boxDistance, SELF_CLEARANCE_M, FIRST_PERSON_M, BEAST_AVATAR_ELEMENTS, formLift } = await import('../../src/render/beastAvatarParts.js');
+const { legendCrest, CREST_LEGEND } = await import('../../src/render/legendCrests.js');
 const { BeastAvatar, FEET_OFFSET } = await import('../../src/render/BeastAvatar.jsx');
 const { EYE_HEIGHT_M, EYE_BOB_M } = await import('../../src/combat/swingOrigin.js');
 const { transformCamPose } = await import('../../src/game/transformCam.js');
@@ -332,10 +333,10 @@ function boxesGroup(scene) {
   return g;
 }
 
-describe('a bound legendary\'s crest on the form (beastAvatarParts.js legendCrest)', () => {
+describe('a bound legendary\'s crest on the form (render/legendCrests.js, through the store as the creature chunk hands it)', () => {
   it.each(BEAST_AVATAR_ELEMENTS)('%s: draws with the beast at the reveal\'s hold, and nothing of it draws or writes depth in first person', async (el) => {
     const legend = CREST_LEGEND[el];
-    useGameStore.setState({ fieldGuide: { seen: [legend], bound: [legend] } });
+    useGameStore.setState({ fieldGuide: { seen: [legend], bound: [legend] }, legendCrest });
     try {
       const cam = await mountForm(el);
       const boxes = beastAvatarParts(el).boxes.length + legendCrest(el, [legend]).length;
@@ -350,7 +351,7 @@ describe('a bound legendary\'s crest on the form (beastAvatarParts.js legendCres
       expect(parts.filter((x) => x.drawn).map((x) => `${x.type} ${x.d.toFixed(2)} m`), `${el}: drawn in first person`).toEqual([]);
       expect(parts.filter((x) => x.mesh.material.depthWrite).length, `${el}: a hidden part writes depth`).toBe(0);
     } finally {
-      useGameStore.setState({ fieldGuide: { seen: [], bound: [] } });
+      useGameStore.setState({ fieldGuide: { seen: [], bound: [] }, legendCrest: null });
     }
   });
 });

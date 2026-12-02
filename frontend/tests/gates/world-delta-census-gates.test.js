@@ -100,11 +100,12 @@ describe('R2.6 census — every useFrame that takes a delta decided: frozen worl
       'world/SquadAISystem.jsx', 'world/ElementZoneSystem.jsx', 'world/HurlSystem.jsx', 'world/SnareTetherSystem.jsx',
       'systems/XPOrbSystem.jsx', 'systems/LootSystem.jsx', 'systems/EnemyProjectileSystem.jsx', 'systems/AIWorkerSystem.jsx',
     ]) expect(world.has(f), `${f} runs through a freeze`).toBe(true);
-    // ...and the REAL-time side is exactly the four with a reason at their call site: the player controller (it
-    // freezes its own motion), the sky's mood lerp, the weather, and the physics debris — Rapier bodies whose
-    // step is not paused, so freezing their lifetime alone left them tumbling AND living longer (R4.2).
+    // ...and the REAL-time side is exactly the five with a reason at their call site: the player controller (it
+    // freezes its own motion), the sky's mood lerp, the weather, the physics debris — Rapier bodies whose
+    // step is not paused, so freezing their lifetime alone left them tumbling AND living longer (R4.2) — and the
+    // title screen's creature parade, which runs where no world is running to freeze.
     expect(sites.filter((s) => s.via === 'realDelta').map((s) => s.file).sort()).toEqual(
-      ['Components.jsx', 'render/Atmosphere.jsx', 'render/WeatherSystem.jsx', 'world/BlockParticleSystem.jsx'],
+      ['Components.jsx', 'render/Atmosphere.jsx', 'render/CreatureParade.jsx', 'render/WeatherSystem.jsx', 'world/BlockParticleSystem.jsx'],
     );
     // AIWorkerSystem carries TWO frame loops: the mob bridge and the hub-NPC routine (review #3, R4.6), both frozen.
     expect(sites.filter((s) => s.file === 'systems/AIWorkerSystem.jsx' && s.via === 'worldDelta').length).toBe(2);
