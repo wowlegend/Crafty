@@ -107,8 +107,8 @@ async function loadAndSample(position) {
 
 /** In the page: ask the store for the golem until the Player loop's frame swap runs on it, and read what it did. A form
  *  entered from the store rather than the roar is ended by the transform state machine's timer on the next frame, and
- *  when that lands before React's activeBeastForm effect has queued the swap, the swap never runs; that ask is made
- *  again, up to 5 times. An ask ran when the golem's capsule was swapped in or the player was told there is no room. */
+ *  when that lands before the Player's syncFormSwap has queued the swap, the swap never runs; that ask is made again,
+ *  up to 5 times. An ask ran when the golem's capsule was swapped in or the player was told there is no room. */
 async function askGolem({ roof, noRoom }) {
   const frame = () => new Promise((r) => requestAnimationFrame(r));
   const s = () => window.useGameStore.getState();
