@@ -16,8 +16,10 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
   const readRenderer = () => page.evaluate(() => window.__craftyTest.call('readRenderer') ?? null);
   await expect.poll(readRenderer, { message: 'SETUP: the Canvas was never created (no renderer tracked in 60 s)', timeout: 60000 }).not.toBeNull();
   const renderer = await readRenderer();
-  console.log(`[renderer-webgpu] renderer: ${renderer}`);
-  expect(renderer, 'the flag did not reach the Canvas: the game drew with its WebGLRenderer').toMatch(/^WebGPU/);
+  console.log(`[renderer-webgpu] renderer: ${JSON.stringify(renderer)}`);
+  expect(renderer.backend, 'the flag did not reach the Canvas: the game drew with its WebGLRenderer').toMatch(/^WebGPU/);
+  // R3F's first configure writes ACESFilmic over the renderer's tone mapping; onCreated sets Neutral after it.
+  expect(renderer.neutralToneMapping, 'the world is not tone mapped with Neutral under the WebGPU renderer').toBe(true);
 
   await startPlay(page);
   await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 })
@@ -29,8 +31,11 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
   expect(f0, 'SETUP: the frame counter hook is not there').not.toBeNull();
   await expect.poll(frames, { message: 'no frame was drawn in 20 s under the WebGPU renderer', timeout: 20000 }).toBeGreaterThan(f0 + 10);
 
-  // The canvas is not blank: real tonal range in a screenshot, as smoke.spec.js reads the WebGL canvas.
-  const png = PNG.sync.read(await page.locator('canvas').first().screenshot());
+  // The canvas is not blank: real tonal range in a screenshot of three's canvas alone. The HUD (hotbar, crosshair,
+  // the minimap's 2D canvas) is drawn over it during play and would give a black world tonal range, so every element
+  // but three's canvas (three marks it with data-engine) is hidden for the shot.
+  await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas[data-engine] { visibility: visible !important; }' });
+  const png = PNG.sync.read(await page.locator('canvas[data-engine]').screenshot());
   let min = 255;
   let max = 0;
   for (let i = 0; i < png.data.length; i += 4) {

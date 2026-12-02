@@ -16,14 +16,20 @@ export const RENDERER = typeof window === 'undefined' ? 'webgl' : rendererFromSe
  * R3F's async `gl` factory for the flag. three's WebGPU build is a dynamic import so it is fetched only here: the
  * default path never downloads it (vite.config.js keeps it out of the boot `three` chunk and out of the precache).
  * R3F 9.8 configures and renders the renderer as soon as the promise settles, so init() is awaited first.
- *
- * Neutral tone mapping is set on the renderer because the post chain that applies it on WebGL (GameScene's PostFX,
- * pmndrs postprocessing, WebGL only) is not mounted under this renderer until the plan's step 3.
  */
 export async function createWebGPURenderer(defaults, options) {
   const { WebGPURenderer } = await import('three/webgpu');
   const renderer = new WebGPURenderer({ ...defaults, ...options });
   await renderer.init();
-  renderer.toneMapping = NeutralToneMapping;
   return renderer;
+}
+
+/**
+ * GameScene's onCreated calls this with the renderer R3F has configured. A WebGPURenderer tone maps with Neutral, the
+ * operator the WebGL post chain (GameScene's PostFX, pmndrs postprocessing, WebGL only) applies, since that chain is
+ * not mounted under it until the plan's step 3. It is set here and not in the factory: R3F 9.8's first configure
+ * writes ACESFilmic over a factory renderer's tone mapping (no `flat` prop), and re-writes it only when `flat` changes.
+ */
+export function configureCreatedRenderer(gl) {
+  if (gl.isWebGPURenderer) gl.toneMapping = NeutralToneMapping;
 }

@@ -72,11 +72,13 @@
      the look after the merge.
 563. **WebGPU step 1: three's `WebGPURenderer` behind `?renderer=webgpu`** ([KEVIN] 2026-12-02 "Finish all things on your
      plan"; a WebGPU merge to main waits for his yes). `render/rendererBackend.js` reads the flag once and gives R3F an
-     async `gl` factory that imports `three/webgpu`, awaits `init()` and sets Neutral tone mapping. Without the flag
-     nothing changes: the `three` group leaves out `three.webgpu.js` and `three.tsl.js` (with tsl inside, the boot `three`
-     chunk grew 201 KB), the service worker skips the lazy WebGPU chunk (612 KB), and the boot set grew 3 KB (the
-     factory and the flag). Under the flag, until steps 2 and 3, the pmndrs post chain is not mounted, so no bloom,
-     grade, SMAA, god rays, vignette or first-person hands, and a `ShaderMaterial` draws as three maps it. Gates:
+     async `gl` factory that imports `three/webgpu` and awaits `init()`; onCreated then sets Neutral tone mapping (R3F's
+     first configure writes ACESFilmic over a factory renderer's). Without the flag the renderer is the same, but the
+     boot set grows 3 KB: 2.5 KB in the `three` chunk, core exports the WebGPU chunk imports and so no longer
+     tree-shaken, and 0.5 KB of app code. The `three` group leaves out `three.webgpu.js` and `three.tsl.js` (with tsl
+     inside, the boot `three` chunk grew 201 KB), and the service worker skips the lazy WebGPU chunk (612 KB). Under the
+     flag, until steps 2 and 3, the pmndrs post chain and drei's `Preload` are not mounted, so no bloom, grade, SMAA,
+     god rays, vignette or first-person hands, and a `ShaderMaterial` draws as three maps it. Gates:
      the factory's unit test, the precache case, bundle-budget's WebGPU markers, the diagnostics readout naming the
      backend, and `renderer-webgpu.spec.js`, which boots the flag on CI's GPU-less Chromium (three's WebGL 2 backend).
      Task script `docs/superpowers/plans/2026-12-02-webgpu-step1-tasks.md`.
