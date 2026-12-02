@@ -230,11 +230,22 @@ test('lookbook seam: night() reads the night from the live store and writes noth
   expect(await page.evaluate(() => typeof window.__craftyLookbook.night), 'the seam has no night()').toBe('function');
   const read = (cycle) => page.evaluate((c) => {
     window.__craftyLookbook.setCycle(c);
+    // The store's data, deep: plain objects, arrays and Sets by value. Anything else (a ref's rapier body, a three
+    // object) by its constructor's name only: such a value links back to itself (a RigidBody's colliderSet), so it
+    // cannot be stringified, and it is not data night() could write.
+    const plain = (v) => v === null || typeof v !== 'object' || Array.isArray(v) || v instanceof Set
+      || [Object.prototype, null].includes(Object.getPrototypeOf(v));
+    const data = (st) => JSON.stringify(Object.keys(st).filter((k) => typeof st[k] !== 'function').map((k) => [k, st[k]]),
+      (key, v) => (v instanceof Set ? [...v] : plain(v) ? v : `[${v.constructor?.name ?? 'object'}]`));
     const s = window.useGameStore.getState();
-    const before = JSON.stringify(Object.keys(s).filter((k) => typeof s[k] !== 'function').map((k) => [k, s[k]]), (key, v) => (v instanceof Set ? [...v] : v));
-    const n = window.__craftyLookbook.night();
+    const before = data(s);
+    let writes = 0;
+    const unsubscribe = window.useGameStore.subscribe(() => { writes += 1; });
+    let n;
+    try { n = window.__craftyLookbook.night(); } finally { unsubscribe(); }
     const after = window.useGameStore.getState();
-    const same = before === JSON.stringify(Object.keys(after).filter((k) => typeof after[k] !== 'function').map((k) => [k, after[k]]), (key, v) => (v instanceof Set ? [...v] : v));
+    // No write at all (a set, even of the same values, tells the store's listeners), and every key holds the same data.
+    const same = writes === 0 && after === s && before === data(after);
     const own = (k) => (after[k] === undefined ? null : after[k]);
     return {
       n, same,
