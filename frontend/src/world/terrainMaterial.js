@@ -66,14 +66,17 @@ const compileShader = (shader) => {
     shader.uniforms.uOreGlow = { value: oreGlowUniform };
     shader.uniforms.uOreGlowTex = { value: oreGlowTex };
 
-    // Vertex Shader: forwards land varyings (blockType, world height/pos, AO) to the fragment.
+    // Vertex Shader: forwards land varyings (blockType, world height/pos, AO) to the fragment. The GLSL here carries
+    // no comments, because a template's text ships in the boot bundle; they are on the JS side instead.
+    // vBiome: the biome id (color.g), flat because it is per column and never interpolated. aAO: the vertex AO factor
+    // 0..3 (the mesher's cornerAO), forwarded to vAO. vWorldPos: the world position, for the de-tile's per-cell value.
     shader.vertexShader = `
         flat varying float vBlockType;
-        flat varying float vBiome; // Q14 biome id (color.g) — flat: per-column, never interpolated
+        flat varying float vBiome;
         varying float vWorldY;
-        attribute float aAO; // S1 vertex AO factor 0..3 (mesher cornerAO), forwarded to vAO
+        attribute float aAO;
         varying float vAO;
-        varying vec3 vWorldPos; // S(tex) de-tile: world position for per-cell value variation
+        varying vec3 vWorldPos;
         ${LEAF_GLSL.vertexDecl}
         ${FACE_GLSL.vertexDecl}
         #ifndef USE_UV
@@ -82,101 +85,88 @@ const compileShader = (shader) => {
         ${shader.vertexShader}
     `;
 
+    // The biome id rides in colour g, the channel the mesher leaves free; vAO (0..3) becomes the fragment's diffuse
+    // multiplier.
     shader.vertexShader = shader.vertexShader.replace(
         'void main() {',
         `
         void main() {
             vBlockType = color.r;
-            vBiome = color.g; // Q14: biome id, baked into the free channel by the mesher
-            vAO = aAO; // S1 vertex AO 0..3 -> fragment diffuse multiplier
+            vBiome = color.g;
+            vAO = aAO;
             vUv = uv;
             ${FACE_GLSL.vertex}
 `
     );
 
+    // vWorldY drives the land's aerial-perspective grade. LEAF SWAY (EXTERNAL-BASELINE-R2 #2; world/leafFeel.js): leaves
+    // only, phase from the WORLD position so a merged canopy moves as a mass; vWorldPos stays the rest position, so the
+    // de-tile jitter does not crawl.
     shader.vertexShader = shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
         #include <begin_vertex>
-        vWorldY = (modelMatrix * vec4(position, 1.0)).y; // world height (drives the land aerial-perspective grade)
-        vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz; // S(tex) de-tile: world cell for per-cell value variation
-        // LEAF SWAY (EXTERNAL-BASELINE-R2 #2; world/leafFeel.js): leaves-only, phase from WORLD position so a merged
-        // canopy moves as a mass. vWorldPos above stays the rest position (the de-tile jitter must not crawl).
+        vWorldY = (modelMatrix * vec4(position, 1.0)).y;
+        vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
         ${LEAF_GLSL.vertex}
         `
     );
 
     // Fragment Shader: land albedo (texture-array sample + linear decode), de-tile jitter, vertex AO,
-    // danger-mood grade, and the distance aerial-perspective haze.
+    // danger-mood grade, and the distance aerial-perspective haze. skyHorizon (S2): the haze colour, the sky's horizon,
+    // set per frame. uAoFloor (S11): the colour a fully occluded corner reads as (the sky's hue at a fixed luminance).
     shader.fragmentShader = `
         precision highp sampler2DArray;
         uniform sampler2DArray voxelTextures;
         uniform float mood;
-        uniform vec3 skyHorizon; // S2 aerial-perspective haze colour (= sky horizon, set per-frame from mood)
-        uniform vec3 uAoFloor;   // S11 the colour a fully-occluded corner reads as (sky HUE, fixed luminance)
+        uniform vec3 skyHorizon;
+        uniform vec3 uAoFloor;
         flat varying float vBlockType;
-        flat varying float vBiome; // Q14 biome id from the vertex stage
+        flat varying float vBiome;
         ${FACE_GLSL.fragmentDecl}
         ${TINT_GLSL.decl}
         ${CLOUD_SHADOW_GLSL.decl}
         ${ORE_GLOW_GLSL.decl}
         varying float vWorldY;
-        varying float vAO; // S1 vertex AO 0..3 from the mesher (diffuse darkening in concave corners)
-        varying vec3 vWorldPos; // S(tex) de-tile: world position for per-cell value variation
+        varying float vAO;
+        varying vec3 vWorldPos;
         #ifndef USE_UV
         varying vec2 vUv;
         #endif
         ${shader.fragmentShader}
     `;
 
+    // The land's albedo, in order:
+    // - layerIndex: the block type rounded to the nearest integer, so interpolation drift cannot truncate it to layer 0.
+    //   It stays the block type, which the ore glow and the leaf feel key on; the biome tint keys on texLayer, the tile
+    //   this face shows (world/materialGrammar.js: a block's top, side or underside layer).
+    // - The tile, sampled from its array layer at the raw vUv, NOT fract(vUv): the texture wraps REPEAT, and fract makes
+    //   the UV derivative jump at every block edge, where the GPU would pick the smallest mip and draw a grid line.
+    // - The array (a CompressedArrayTexture of plain RGBA8 levels) stores sRGB bytes at every mip and is sampled through a
+    //   custom sampler2DArray (material.colorSpace is a no-op), so it is decoded to linear here, upstream of lighting.
+    // - The danger-mood grade (spec §4): cooler and less saturated toward dusk, near-monochrome at obsidian. The
+    //   arithmetic lives in render/landGrade.js; the far field grades by the same lines.
+    // - De-tile (world/detile.js tileValueOffset's twin): a per-world-cell value jitter, bounded +/-0.08, flat (no normal
+    //   map), static per cell so captures are deterministic. No water guard: the mesher emits no water faces
+    //   (mesher-geometry-gates.test.js); a water face reaching this material needs a guard here first.
+    // - S1 vertex AO (aAO 0..3, the mesher's cornerAO): darkens concave corners before lighting, toward a floor that is
+    //   a COLOUR: a contact shadow is lit by the sky, so a crevice at noon is blue and at dusk warm. Its luminance is held
+    //   at 0.55 in every mood (aoFloorColor); multiplying by the sky colour directly would crush crevices to black at
+    //   dusk and night.
+    // - BIOME TINT: six of ten biomes share surfaceBlock 1. The multiplier arrives luminance-normalised, so it shifts hue
+    //   without darkening; the index is clamped against a corrupt attribute; only the natural surface tiles take it
+    //   (world/terrainTint.js), and the array and the clamp are sized from BIOME_NAMES.
     shader.fragmentShader = shader.fragmentShader.replace(
         '#include <color_fragment>',
         `
-        float layerIndex = floor(vBlockType + 0.5); // Round to nearest integer to prevent floating-point interpolation drift/truncation to layer 0
-        
-        // The tile this face shows (world/materialGrammar.js): a block's top, side or underside layer. layerIndex
-        // stays the block type, which the ore glow and the leaf feel key on; the biome tint keys on texLayer.
+        float layerIndex = floor(vBlockType + 0.5);
         ${FACE_GLSL.fragment}
-        // Sample the tile from its array layer. Raw vUv, NOT fract(vUv): the texture wraps REPEAT, and fract
-        // makes the UV derivative jump at every block edge, where the GPU would then pick the smallest mip
-        // and draw a grid line around every block.
         vec4 texColor = texture(voxelTextures, vec3(vUv.x, vUv.y, texLayer));
-        
-        // Set the diffuse color to the sampled texture (before lighting calculations).
-        // The block texture array (a CompressedArrayTexture of plain RGBA8 levels) stores sRGB-display bytes at
-        // every mip level, and is sampled through a custom sampler2DArray (so material.colorSpace is a no-op).
-        // Decode to linear here, upstream of lighting, so PBR + the renderer's sRGB output are correct.
         diffuseColor = vec4(diffuse * pow(texColor.rgb, vec3(2.2)), texColor.a);
-
-        // Danger-mood grade (spec §4): terrain cools + desaturates toward dusk, near-monochrome
-        // at obsidian. The arithmetic lives in render/landGrade.js — the far field grades by the SAME lines.
         ${LAND_GRADE_GLSL}
-
-        // S(tex) de-tile: subtle per-world-cell value jitter (mirrors world/detile.js tileValueOffset) so a
-        // field of one block type stops reading as stamped identical tiles. Bounded +/-0.08, flat (no normal
-        // map). Static world cell -> capture-deterministic. No water guard: the mesher emits no water faces,
-        // which mesher-geometry-gates.test.js asserts (water above, beside, under and pocketed in stone, no
-        // vertex typed 9); a water face reaching this material needs a guard here first.
         float dh = sin(floor(vWorldPos.x) * 12.989 + floor(vWorldPos.y) * 78.233 + floor(vWorldPos.z) * 37.719) * 43758.5453;
         diffuseColor.rgb *= (1.0 + (fract(dh) - 0.5) * 0.16);
-
-        // S1 vertex ambient occlusion: per-corner AO (aAO 0..3 from the mesher cornerAO) darkens concave
-        // corners / crevices / under-overhangs so the voxel terrain reads with FORM (soft contact-shadow)
-        // instead of flat-shaded-per-face. Applied to the albedo BEFORE lighting. Static geometry attribute
-        // -> capture-deterministic.
-        // The floor is a COLOUR, not a grey scalar: a contact shadow is lit by the sky, so a
-        // crevice at noon is blue and at dusk is warm — the single cheapest thing that stops voxel AO
-        // reading as dirt. Its LUMINANCE is held at 0.55 in every mood (see aoFloorColor):
-        // multiplying by the sky colour directly would crush crevices toward black at dusk and at night,
-        // which is the opposite of the intent. Static vAO attribute + a mood-driven uniform that snaps
-        // with mood -> capture-deterministic, same contract as skyHorizon two terms below.
         diffuseColor.rgb *= mix(uAoFloor, vec3(1.0), clamp(vAO / 3.0, 0.0, 1.0));
-
-        // BIOME TINT. Six of ten biomes share surfaceBlock 1, so without it they read alike at ground level.
-        // The multiplier arrives luminance-normalised from the CPU, so this shifts HUE without darkening —
-        // one multiply, no branch, no texture fetch. Index clamped: a corrupt attribute must not read out of
-        // bounds. Only the natural surface tiles take it, keyed by the tile the face shows
-        // (world/terrainTint.js); the array and the clamp are sized from BIOME_NAMES.
         ${TINT_GLSL.apply}
         `
     );
@@ -204,17 +194,15 @@ const compileShader = (shader) => {
         `
     );
 
+    // S2 aerial perspective (non-water LAND): distant terrain hazes toward the sky-horizon colour so far mountains read
+    // as atmospheric DEPTH, not a dark wall (the height fog only fogs LOW areas, so tall distant terrain never faded).
+    // Pure view distance plus a gentle desaturation, so captures are deterministic (the camera is pinned and skyHorizon
+    // snaps with mood). The arithmetic and its tunables live in render/aerialPerspective.js; the far field hazes by the
+    // same lines.
     shader.fragmentShader = shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
         #include <opaque_fragment>
-
-        // S2 aerial perspective (non-water LAND): distant terrain hazes toward the sky-horizon colour so far
-        // mountains read as atmospheric DEPTH, not an oppressive dark wall (complements the height-fog, which
-        // only fogs LOW areas, so tall distant terrain never faded). Pure view-distance + a gentle distance
-        // desaturation -> capture-deterministic (camera pinned in capture; skyHorizon snaps with mood). Tunables:
-        // the 38->165 distance band + the 0.22 desat / 0.55 haze strengths (eyeball explore/hearth/landmark).
-        // The arithmetic lives in render/aerialPerspective.js — the far field hazes by the SAME lines.
         ${AERIAL_GLSL}
         `
     );
