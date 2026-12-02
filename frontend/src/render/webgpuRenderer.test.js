@@ -28,6 +28,8 @@ const nodeGrass = { name: 'grass (node)' };
 vi.mock('./grassNodeMaterial.js', () => ({ createGrassNodeMaterial: () => nodeGrass }));
 const nodeSky = { name: 'sky dome (node)' };
 vi.mock('./skyDomeNodeMaterial.js', () => ({ createSkyDomeNodeMaterial: () => nodeSky }));
+const createSparkNode = () => ({ name: 'sparks (node)' });
+vi.mock('../world/sparkNodeMaterial.js', () => ({ createSparkNodeMaterial: createSparkNode }));
 
 const { createWebGPURenderer } = await import('./webgpuRenderer.js');
 const { activeTerrainMaterial, setActiveTerrainMaterial, terrainMaterial } = await import('../world/terrainMaterial.js');
@@ -35,6 +37,7 @@ const { farFieldMaterialFactory, setFarFieldMaterialFactory } = await import('..
 const { oceanMaterialFactory, setOceanMaterialFactory } = await import('./Ocean.jsx');
 const { currentGrassMaterial, setGrassMaterial } = await import('../OptimizedGrassSystem.jsx');
 const { makeSkyDomeMaterial, setSkyDomeMaterialFactory } = await import('./skyDome.js');
+const { sparkMaterialFactory, setSparkMaterialFactory } = await import('../world/GPUSparkSystem.jsx');
 
 describe('the WebGPU renderer factory', () => {
   it("returns three's WebGPURenderer only once init() has finished, with R3F's defaults and the game's options", async () => {
@@ -83,5 +86,13 @@ describe('the WebGPU renderer factory', () => {
     expect(makeSkyDomeMaterial()).toBe(classic);
     await createWebGPURenderer({ canvas: {} }, {});
     expect(makeSkyDomeMaterial(), 'the dome would not draw: this renderer draws no ShaderMaterial').toBe(nodeSky);
+  });
+
+  it('installs the spark node material factory before it returns', async () => {
+    const classic = () => null;
+    setSparkMaterialFactory(classic);
+    expect(sparkMaterialFactory()).toBe(classic);
+    await createWebGPURenderer({ canvas: {} }, {});
+    expect(sparkMaterialFactory(), 'hits and spells would throw no sparks: this renderer draws no ShaderMaterial').toBe(createSparkNode);
   });
 });

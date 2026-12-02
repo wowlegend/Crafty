@@ -66,6 +66,13 @@
      `cloudNoiseNode`, now shared with the land's cloud shadow). GLSL's reversed `smoothstep` edges are written as
      `1 - smoothstep`, which WGSL defines. Its uniforms keep the classic names, so `Atmosphere.jsx` writes either. Gate:
      `tests/gates/sky-dome-node-material-gates.test.js`. Boot 659,576 B.
+572. **Hits and spells throw sparks under the flag** (`world/sparkNodeMaterial.js`; `GPUSparkSystem.jsx` makes its
+     material through a factory the WebGPU path replaces, and keeps it as its own object so the frame loop's `uTime`
+     write reaches it). The node material is the GLSL term for term: the ballistic flight from the burst attributes,
+     the quad shrinking with the life left, the dead spark sent out of the clip volume, the hue-preserving additive
+     glow. It leaves the instanced mesh's matrices unread, as the GLSL did: three's instancing would bind four vec4s per
+     spark that nothing reads, past WebGPU's eight vertex buffers beside the quad and the five burst attributes. Gate:
+     `tests/gates/spark-node-material-gates.test.js`. Boot 659,714 B.
 
 ## 2026-12-02 (the creature roster, built out) — [KEVIN] "So keep going and build it out fully"; "You ship the designs as you decide best. Keep shipping"
 

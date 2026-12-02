@@ -5,7 +5,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
  * A uniform a component writes each frame must be the one its material draws with. Since @react-three/fiber 9.8 the
  * `uniforms` JSX prop is merged into the material's own object, entry by entry (`{ ...uniform }` for a new name), so a
  * component that keeps its own `uniforms` and writes `.value` on it each frame writes to a copy the GPU never sees: the
- * sparks would freeze at their first frame. The material is built from constructor args, which keep the object.
+ * sparks would freeze at their first frame. The material is the factory's own object (world/GPUSparkSystem.jsx), which keeps it.
  * The motes' copy of this check is in mote-presence-gates (opacity follows the presence).
  */
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
