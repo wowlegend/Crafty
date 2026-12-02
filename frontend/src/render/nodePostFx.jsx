@@ -1,23 +1,29 @@
 import { useEffect, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { RenderPipeline, PassNode } from 'three/webgpu';
+import { RenderPipeline, PassNode, RTTNode } from 'three/webgpu';
 import {
-  uniform, vec2, vec3, vec4, float, uv, distance, smoothstep, min, select, toneMapping, toneMappingExposure, renderOutput,
+  Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, step, select, nodeObject,
+  toneMapping, toneMappingExposure, renderOutput,
 } from 'three/tsl';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
+import GaussianBlurNode from 'three/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { smaa } from 'three/examples/jsm/tsl/display/SMAANode.js';
 import * as THREE from 'three';
 import { getViewmodel } from './viewmodel.js';
 import { skyFrameRef } from './mood';
 import { BLOOM_THRESHOLD } from './hdrGain.js';
 import { BLOOM_BASE, bloomIntensityNow } from './BloomSpikeDriver.jsx';
+import { SUN_SHAFTS } from './sunShafts.js';
+import { TIERS } from './quality.js';
+import { useGameStore } from '../store/useGameStore';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 3). GameScene's PostFX is pmndrs postprocessing, which is WebGL only; this is
 // the same chain on three's node RenderPipeline, in its order: the hands drawn over the world, the colour grade, bloom
-// taken from the ungraded frame and added, SMAA, Neutral tone mapping, the vignette, then sRGB. Each grade is
-// postprocessing 6.39's shader written as nodes, term for term. The sun's shafts are not in it yet. Only the WebGPU
-// path imports this module (render/webgpuRenderer.js), so three's node build stays out of the boot bundle.
+// taken from the ungraded frame and added, SMAA, Neutral tone mapping, the vignette, then sRGB, with the sun's shafts
+// screened onto the frame before the grade once a tier has asked for them. Each grade is postprocessing 6.39's shader
+// written as nodes, term for term. Only the WebGPU path imports this module (render/webgpuRenderer.js), so three's node
+// build stays out of the boot bundle.
 
 /** HueSaturationEffect at hue 0 (its hue matrix is then the identity): pulls each channel off the mean, clamped to 1. */
 export function hueSaturationNode(color, saturation) {
@@ -66,6 +72,117 @@ export class WorldAndHandsPassNode extends PassNode {
   }
 }
 
+// GodRaysEffect's resolution scale: the sun, its blur and the shafts are drawn at half the frame's size.
+const SHAFT_SCALE = 0.5;
+// GodRays' blur is a Kawase pass at KernelSize.SMALL ({0, 1, 2, 2, 3}), drawn at half the shafts' size. Each round's four
+// bilinear taps at (k + 0.5) texels add about (k + 0.5)^2 + 0.25 to the variance on each axis: 28.5 in all, a spread of
+// 5.3 texels there. three's gaussian draws a spread of (1 + sigma) / 3 texels, so this sigma matches it.
+const SHAFT_BLUR_SIGMA = 15;
+
+/** A node whose render work runs only while `gate` is above 0, as GatedGodRaysEffect skips its passes at night. */
+const gated = (Base) => class extends Base {
+  updateBefore(frame) {
+    if (this.gate.value > 0) return super.updateBefore(frame);
+    return undefined;
+  }
+};
+const GatedRTT = gated(RTTNode);
+const GatedBlur = gated(GaussianBlurNode);
+
+const _clear = new THREE.Color();
+
+/** The sun alone, drawn from the world's camera onto black, with its own depth, which the light tests against the
+ *  world's: GodRaysEffect's light pass. It draws a stand-in that shares the sun's geometry and material, placed where
+ *  the sun stands this frame, so the sun itself never leaves the world's scene. */
+export class SunPassNode extends PassNode {
+  constructor(sun, camera, gate) {
+    super(PassNode.COLOR, new THREE.Scene(), camera);
+    this.sun = sun;
+    this.gate = gate;
+    this.stand = new THREE.Mesh(sun.geometry, sun.material);
+    this.stand.matrixAutoUpdate = false;
+    this.stand.frustumCulled = false;
+    this.scene.add(this.stand);
+    this.setResolutionScale(SHAFT_SCALE);
+  }
+
+  updateBefore(frame) {
+    if (this.gate.value <= 0) return;
+    const { sun, stand } = this;
+    sun.updateWorldMatrix(true, false);
+    stand.matrix.copy(sun.matrixWorld);
+    stand.visible = sun.visible;
+    const { renderer } = frame;
+    renderer.getClearColor(_clear);
+    const alpha = renderer.getClearAlpha();
+    renderer.setClearColor(0x000000, 0);
+    try {
+      super.updateBefore(frame);
+    } finally {
+      renderer.setClearColor(_clear, alpha);
+    }
+  }
+}
+
+/** postprocessing's SCREEN blend at `opacity`: dst + src - min(dst * src, 1), mixed over dst. */
+export function screenBlendNode(dst, src, opacity) {
+  return mix(dst, dst.add(src).sub(min(dst.mul(src), vec3(1))), opacity);
+}
+
+/** GodRaysMaterial: `samples` steps from each texel toward the sun, each `decay` times the last, summed and clamped. */
+export function sunShaftsNode(map, sunUv, samples) {
+  return Fn(() => {
+    const coord = uv().toVar();
+    const delta = sunUv.sub(coord).mul(float(SUN_SHAFTS.density).div(samples.toFloat())).toConst();
+    const fall = float(1).toVar();
+    const sum = vec4(0).toVar();
+    Loop({ start: int(0), end: samples, type: 'int', condition: '<' }, () => {
+      coord.addAssign(delta);
+      sum.addAssign(map.sample(coord).mul(fall.mul(SUN_SHAFTS.weight)));
+      fall.mulAssign(SUN_SHAFTS.decay);
+    });
+    return clamp(sum.mul(SUN_SHAFTS.exposure), 0, SUN_SHAFTS.clampMax);
+  })();
+}
+
+/** GodRaysEffect as nodes: the sun where nothing nearer stands, blurred, cast toward the viewer. `on` is its gate. */
+export function buildSunShafts(world, sun, camera) {
+  const u = {
+    on: uniform(0).setName('shaftsOn'),
+    samples: uniform(60, 'int').setName('shaftSamples'),
+    sunUv: uniform(new THREE.Vector2(0.5, 0.5)).setName('sunUv'),
+  };
+  const sunPass = new SunPassNode(sun, camera, u.on);
+  const shown = sunPass.getTextureNode('output').rgb.mul(step(sunPass.getTextureNode('depth').r, world.getTextureNode('depth').r));
+  const light = new GatedRTT(nodeObject(vec4(shown, 1)), null, null, { resolutionScale: SHAFT_SCALE });
+  light.gate = u.on;
+  const blur = new GatedBlur(light, null, SHAFT_BLUR_SIGMA, { resolutionScale: SHAFT_SCALE });
+  blur.gate = u.on;
+  const rays = new GatedRTT(nodeObject(sunShaftsNode(blur.getTextureNode(), u.sunUv, u.samples)), null, null, { resolutionScale: SHAFT_SCALE });
+  rays.gate = u.on;
+  return { sunPass, light, blur, rays, uniforms: u };
+}
+
+const _sunAt = new THREE.Vector3();
+const clampUv = (v) => Math.min(Math.max(v, -1), 2);
+
+/** Where the sun stands on screen, in the chain's uvs (y runs down, as three lays out its quad: getScreenPosition),
+ *  clamped to [-1, 2] as GodRaysEffect clamps it. */
+export function sunScreenUv(sun, camera, out) {
+  sun.updateWorldMatrix(true, false);
+  _sunAt.setFromMatrixPosition(sun.matrixWorld).project(camera);
+  return out.set(clampUv((_sunAt.x + 1) / 2), clampUv(1 - (_sunAt.y + 1) / 2));
+}
+
+/** One frame of PostTierDriver for the shafts: on when the tier casts them and the sun is up, at the tier's samples. */
+export function driveSunShafts(shafts, q, sunAboveHorizon, camera) {
+  const u = shafts.uniforms;
+  u.on.value = q.godRays && sunAboveHorizon ? 1 : 0;
+  if (q.godRaySamples > 0) u.samples.value = q.godRaySamples;
+  shafts.sunPass.camera = camera;
+  if (u.on.value > 0) sunScreenUv(shafts.sunPass.sun, camera, u.sunUv.value);
+}
+
 /** The chain's live values: what GameScene's PostFX drivers write onto pmndrs' effects. */
 export function makeNodePostUniforms() {
   return {
@@ -77,19 +194,22 @@ export function makeNodePostUniforms() {
   };
 }
 
-/** PURE apart from the nodes it makes. The chain's output node and the nodes the drivers write. */
-export function buildNodePostChain(scene, camera, viewmodel = getViewmodel()) {
+/** PURE apart from the nodes it makes. The chain's output node and the nodes the drivers write. With `sun`, the sun's
+ *  shafts are screened onto the frame before the grade, where GameScene's GodRays sits. */
+export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), sun = null) {
   const u = makeNodePostUniforms();
   const world = new WorldAndHandsPassNode(scene, camera, viewmodel);
   const frame = world.getTextureNode('output');
-  const graded = brightnessContrastNode(hueSaturationNode(frame.rgb, u.saturation), u.brightness, u.contrast);
+  const shafts = sun ? buildSunShafts(world, sun, camera) : null;
+  const lit = shafts ? screenBlendNode(frame.rgb, shafts.rays.rgb, shafts.uniforms.on) : frame.rgb;
+  const graded = brightnessContrastNode(hueSaturationNode(lit, u.saturation), u.brightness, u.contrast);
   // pmndrs' Bloom reads the pass's input, the frame before the grade, and its composite adds onto the graded colour.
   const glow = bloom(frame, BLOOM_BASE, 0, BLOOM_THRESHOLD);
   glow.smoothWidth.value = 0.25;
   const composed = vec4(graded.add(glow.rgb), 1);
   const mapped = toneMapping(THREE.NeutralToneMapping, toneMappingExposure, smaa(composed).rgb).rgb;
   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
-  return { output, composed, world, bloom: glow, uniforms: u };
+  return { output, composed, world, bloom: glow, shafts, uniforms: u };
 }
 
 /** PURE. One frame of the drivers: the grade from the published sky frame, and the bloom's intensity, which is given
@@ -103,12 +223,19 @@ export function driveNodePost(chain, grade, bloomIntensity) {
   s.value = bloomIntensity(s.value);
 }
 
-/** GameScene mounts this in place of PostFX under the WebGPU renderer; it renders the frame (priority 1). */
-export function NodePostFX() {
+/** GameScene mounts this in place of PostFX under the WebGPU renderer, with PostFX's props: the sun mesh, and whether a
+ *  tier has yet asked for its shafts. The chain is built again, once, when they first can be cast. */
+export function NodePostFX({ sunMesh = null, withGodRays = false }) {
+  const sun = withGodRays ? sunMesh : null;
+  return <NodePostChain key={sun ? sun.uuid : 'no-shafts'} sun={sun} />;
+}
+
+/** The chain, built once per mount; it renders the frame (priority 1). */
+function NodePostChain({ sun }) {
   const get = useThree((s) => s.get);
   const [chain] = useState(() => {
     const { gl, scene, camera } = get();
-    const c = buildNodePostChain(scene, camera);
+    const c = buildNodePostChain(scene, camera, getViewmodel(), sun);
     const pipeline = new RenderPipeline(gl, c.output);
     pipeline.outputColorTransform = false;
     return { ...c, pipeline };
@@ -118,6 +245,10 @@ export function NodePostFX() {
     // The scene's camera as R3F's own render reads it, each frame.
     chain.world.camera = state.camera;
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
+    if (chain.shafts) {
+      const st = useGameStore.getState();
+      driveSunShafts(chain.shafts, TIERS[st.qualityTier] || TIERS.low, st.sunAboveHorizon, state.camera);
+    }
     chain.pipeline.render();
   }, 1);
   return null;
