@@ -1,9 +1,14 @@
 # WebGPU renderer, with WebGL as the fallback: the plan
 
 Kevin took "a WebGPU renderer with WebGL fallback" as one of the 2026-12-01 upgrades. This page says what that
-takes in Crafty as it stands, what order it goes in, and what has to be true before it lands. Nothing here is built
-yet. It starts only once the engine bump (three 0.187, R3F 9.8) has merged and its frames have been looked at, because
-three's WebGPU renderer and its node materials move fast between releases.
+takes in Crafty as it stands, what order it goes in, and what has to be true before it lands. It started once
+the engine bump (three 0.187, R3F 9.8) had merged, because three's WebGPU renderer and its node materials move fast
+between releases.
+
+**Where it stands (2026-12-03).** Step 1 landed in PR #98, steps 2 and 3 in PR #101, all behind the flag. Step 4 has
+begun: the e2e suite runs under the flag in `.github/workflows/webgpu-e2e.yml` (DECISIONS 2026-12-03 item 582). Still
+to do in step 4: the probes (`passTimer.js`, the GPU-cost probe, the lookbook's capture) and real WebGPU on a GPU
+runner, which is a paid runner.
 
 ## What three gives us
 
