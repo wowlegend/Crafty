@@ -100,19 +100,22 @@ describe('the outline component', () => {
     await h.unmount();
   });
 
-  it('the game\'s <Outlines> draws drei\'s hull until the WebGPU renderer installs the node one', async () => {
+  // The node hull is drawn only in a canvas the WebGPU renderer draws: the title screen's diorama is a WebGL canvas that
+  // stays up through the world build, and a WebGLRenderer cannot compile a node material (it threw on every frame).
+  it('the game\'s <Outlines> draws the node hull only in a WebGPU canvas, once that renderer installs it', async () => {
     const dreiDefault = outlinesComponent();
-    const mount = async () => {
-      const h = await mountR3F(<mesh><boxGeometry /><meshBasicMaterial /><Outlines thickness={2} /></mesh>);
+    const mount = async (webgpu) => {
+      const h = await mountR3F(<mesh><boxGeometry /><meshBasicMaterial /><Outlines thickness={2} /></mesh>, { webgpu });
       const [hull] = hullsIn(h.three().scene);
       const node = hull.material.isNodeMaterial === true;
       await h.unmount();
       return node;
     };
-    expect(await mount()).toBe(false);
+    expect([await mount(false), await mount(true)]).toEqual([false, false]);
     setOutlinesComponent(NodeOutlines);
     try {
-      expect(await mount()).toBe(true);
+      expect(await mount(true)).toBe(true);
+      expect(await mount(false), 'a WebGL canvas would get a node hull it cannot compile').toBe(false);
     } finally {
       setOutlinesComponent(dreiDefault);
     }

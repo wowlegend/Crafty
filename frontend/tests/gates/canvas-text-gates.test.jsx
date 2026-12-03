@@ -106,19 +106,20 @@ describe('the text component', () => {
     expect(freed).toHaveBeenCalled();
   });
 
-  it('the game\'s <Text> is drei\'s until the WebGPU renderer installs the canvas one', async () => {
+  it('the game\'s <Text> is the canvas one only in a WebGPU canvas, once that renderer installs it', async () => {
     const dreiDefault = textComponent();
-    const mount = async () => {
+    const mount = async (webgpu) => {
       const ref = React.createRef();
-      const h = await mountR3F(<Text ref={ref} fontSize={0.34}>wolf</Text>);
+      const h = await mountR3F(<Text ref={ref} fontSize={0.34}>wolf</Text>, { webgpu });
       const out = ref.current instanceof CanvasText ? 'canvas' : ref.current?.name;
       await h.unmount();
       return out;
     };
-    expect(await mount()).toBe('drei-text');
+    expect([await mount(false), await mount(true)]).toEqual(['drei-text', 'drei-text']);
     setTextComponent(CanvasTextComponent);
     try {
-      expect(await mount()).toBe('canvas');
+      expect(await mount(true)).toBe('canvas');
+      expect(await mount(false), 'a WebGL canvas draws troika\'s text, which it can').toBe('drei-text');
     } finally {
       setTextComponent(dreiDefault);
     }
