@@ -19,6 +19,18 @@
 
 ---
 
+## 2026-12-03 (WebGPU step 4: the suite under the flag) — [KEVIN] "whats latest? keep going"; merge is Kevin's
+
+582. **The whole e2e suite runs a second time under `?renderer=webgpu`, in its own workflow, not a required check.**
+     Step 4 of the plan asks for the probes and e2e under both backends. `E2E_RENDERER=webgpu` makes the e2e fixture
+     (`tests/e2e/_fixtures.js`) open every game page through `tests/e2e/_renderer.js`'s `withRenderer`, so a spec that
+     navigates by its own path is under the flag too, and each test prints which renderer drew it, read off the page.
+     `.github/workflows/webgpu-e2e.yml` runs the 8 shards that way and fails a shard where a test was drawn by any
+     renderer but WebGPU's. It is not in `ci ok`'s needs: the flag is off for every player until step 5, so a spec that
+     fails under it is step-5 work, not a broken main; making it required is step 5's own decision. It runs on a change
+     to the renderer's seams, on main, and by hand. The repo is public, so its minutes cost nothing. The runner has no
+     GPU, so it proves the WebGL 2 fallback; real WebGPU on a GPU runner is a paid runner and stays Kevin's call.
+
 ## 2026-12-02 (WebGPU step 2: the terrain) — [KEVIN] "Finish all things on your plan", "And then keep going"; merge is Kevin's
 
 567. **Under `?renderer=webgpu` the terrain draws its own look, as a node material.** three's `WebGPURenderer` does not

@@ -1,0 +1,104 @@
+name: e2e under WebGPU
+
+# STEP 4 OF THE WEBGPU PLAN (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md): the whole e2e suite, run under
+# three's WebGPURenderer (`?renderer=webgpu`) instead of the game's WebGLRenderer. tests/e2e/_fixtures.js opens every
+# game page under the flag when E2E_RENDERER=webgpu, and prints which renderer drew each test. The runner's Chromium has
+# no GPU, so the renderer draws on its own WebGL 2 backend: the path a browser without WebGPU takes, which step 5 needs
+# to hold every shard before the flag becomes the default.
+#
+# NOT A REQUIRED CHECK. `ci ok` (ci.yml) is main's one required context and this workflow is not in its needs: the
+# flag is off for every player until step 5, so a spec that fails here is work for that step, not a broken main. It runs
+# when a change touches the renderer's seams, on main, and by hand.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/webgpu-e2e.yml'
+      - 'frontend/src/render/**'
+      - 'frontend/src/world/*NodeMaterial.js'
+      - 'frontend/src/GameScene.jsx'
+      - 'frontend/tests/e2e/_fixtures.js'
+      - 'frontend/tests/e2e/_renderer.js'
+      - 'frontend/package-lock.json'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/webgpu-e2e.yml'
+      - 'frontend/src/render/**'
+      - 'frontend/src/world/*NodeMaterial.js'
+      - 'frontend/src/GameScene.jsx'
+      - 'frontend/tests/e2e/_fixtures.js'
+      - 'frontend/tests/e2e/_renderer.js'
+      - 'frontend/package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webgpu-e2e-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  e2e-webgpu:
+    name: e2e under WebGPU ${{ matrix.shard }}/8
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      E2E_RENDERER: webgpu
+      COVERAGE: '0' # runtime reach is ci.yml's report; this run is about the renderer
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # As ci.yml's e2e job, for the same reason: the lockfile is resolved on macOS.
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E under WebGPU
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run test:e2e -- --shard=${{ matrix.shard }}/8 --grep-invert="@local-only" 2>&1 | tee test-results-e2e.log
+
+      # The denominator: which renderer drew each test, read off the page by the fixture. A test drawn by the WebGL
+      # renderer means the flag never reached its canvas, and its pass says nothing about WebGPU.
+      - name: Which renderer drew
+        if: always()
+        shell: bash
+        run: |
+          test -s test-results-e2e.log || { echo "no e2e log: the suite never ran"; exit 1; }
+          grep -F '[e2e-renderer]' test-results-e2e.log | sed -E 's/.* drawn by //' | sort | uniq -c
+          wrong=$(grep -F '[e2e-renderer]' test-results-e2e.log | grep -vE 'drawn by (WebGPU|unread)' || true)
+          if [ -n "$wrong" ]; then echo "drawn by another renderer under E2E_RENDERER=webgpu:"; echo "$wrong"; exit 1; fi
+          grep -qF '[e2e-renderer]' test-results-e2e.log || { echo "no test printed its renderer: the fixture's read is broken"; exit 1; }
+
+      - name: Flaky-spec report
+        if: always()
+        run: node scripts/ci/flaky-report.mjs
+
+      - uses: actions/upload-artifact@v7
+        if: failure() || cancelled()
+        with:
+          name: webgpu-traces-shard-${{ matrix.shard }}
+          path: |
+            frontend/test-results/
+            frontend/test-results-e2e.log
+          retention-days: 7
+          if-no-files-found: warn
