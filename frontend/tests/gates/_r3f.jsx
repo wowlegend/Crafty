@@ -20,9 +20,11 @@ import * as THREE from 'three';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-/** A renderer with the surface R3F's configure and render touch, drawing nothing. */
-function fakeRenderer(canvas) {
+/** A renderer with the surface R3F's configure and render touch, drawing nothing. `webgpu` flags it as three's
+ *  WebGPURenderer does, for a component that draws differently by the renderer of its own canvas. */
+function fakeRenderer(canvas, webgpu) {
   return {
+    ...(webgpu ? { isWebGPURenderer: true } : {}),
     domElement: canvas, shadowMap: { enabled: false, type: THREE.PCFShadowMap }, xr: null,
     outputColorSpace: THREE.SRGBColorSpace, toneMapping: THREE.NoToneMapping, toneMappingExposure: 1,
     setPixelRatio() {}, getPixelRatio: () => 1, setSize() {}, render() {}, dispose() {},
@@ -34,14 +36,15 @@ function fakeRenderer(canvas) {
 /**
  * Mount `element` in an R3F root. Returns { store, three(), step(n, dt), unmount() }. `step` advances the root's clock by
  * `dt` seconds per frame (default 1/60) and runs `n` frames (default 1); every useFrame sees exactly that delta.
+ * `webgpu: true` mounts it in a canvas whose renderer reads as three's WebGPURenderer.
  */
-export async function mountR3F(element, { width = 800, height = 600 } = {}) {
+export async function mountR3F(element, { width = 800, height = 600, webgpu = false } = {}) {
   const { createRoot, advance, act, extend } = await import('@react-three/fiber');
   extend(THREE);
   const canvas = document.createElement('canvas');
   const root = createRoot(canvas);
   await act(async () => {
-    await root.configure({ gl: () => fakeRenderer(canvas), frameloop: 'never', size: { width, height, top: 0, left: 0 }, events: undefined });
+    await root.configure({ gl: () => fakeRenderer(canvas, webgpu), frameloop: 'never', size: { width, height, top: 0, left: 0 }, events: undefined });
   });
   let store = null;
   await act(async () => { store = root.render(element); });

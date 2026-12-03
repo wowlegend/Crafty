@@ -6,6 +6,7 @@
 import { MeshToonMaterial } from 'three';
 import { extend } from '@react-three/fiber';
 import { getToonGradient, installRim, RIM } from './characterStyle';
+import { useWebGPUCanvas } from './webgpuCanvas.js';
 
 class MobToonMaterialImpl extends MeshToonMaterial {
   constructor() {
@@ -14,21 +15,21 @@ class MobToonMaterialImpl extends MeshToonMaterial {
     installRim(this); // strength overridable per-instance via userData.rim
   }
 }
-extend({ MobToonMaterialImpl });
-
 // WebGPURenderer does not run onBeforeCompile, so the rim and the flash would be lost: render/webgpuRenderer.js
-// registers the node twin (render/mobToonNodeMaterial.js) under the same element before the scene mounts.
-let impl = MobToonMaterialImpl;
+// registers the node twin (render/mobToonNodeMaterial.js) as the WebGPU canvas's element before the scene mounts.
+extend({ MobToonMaterialImpl, MobToonTwinMaterialImpl: MobToonMaterialImpl });
+let twin = MobToonMaterialImpl;
 export function setMobToonMaterialClass(Impl) {
-  impl = Impl;
-  extend({ MobToonMaterialImpl: Impl });
+  twin = Impl;
+  extend({ MobToonTwinMaterialImpl: Impl });
 }
 /** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
-export const mobToonMaterialClass = () => impl;
+export const mobToonMaterialClass = () => twin;
 
 export function MobToonMaterial({ color, rimStrength = RIM.strength, rimColor, ...props }) {
+  const Material = useWebGPUCanvas() ? 'mobToonTwinMaterialImpl' : 'mobToonMaterialImpl';
   return (
-    <mobToonMaterialImpl
+    <Material
       attach="material"
       color={color}
       onUpdate={(self) => {
