@@ -20,8 +20,9 @@ vi.mock('three/webgpu', async (importOriginal) => {
 });
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
-  buildNodePostChain, driveNodePost, WorldAndHandsPassNode, NodePostFX,
+  buildNodePostChain, driveNodePost, WorldAndHandsPassNode, NodePostFX, readNodePostFx, nodePostBuilds,
 } = await import('../../src/render/nodePostFx.jsx');
+const { callTestHook } = await import('../../src/devtest/testBridge.js');
 const { BLOOM_BASE, stepBloomIntensity, bloomIntensityNow } = await import('../../src/render/BloomSpikeDriver.jsx');
 const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
@@ -243,5 +244,36 @@ describe('the component', () => {
     }
     await h.unmount();
     expect(p.disposed).toBe(true);
+  });
+});
+
+// The post-fx e2e (post-fx-once, light-pool) reads readPostFx; under the WebGPU renderer pmndrs' composer is not mounted,
+// so the node chain answers it, with three's counts from where the WebGPU renderer keeps them.
+describe('the e2e read', () => {
+  it('reports the chain\'s builds, its shafts\' gate, its bloom threshold and three\'s counts, and null for what it has not', () => {
+    const gl = { info: { memory: { textures: 7, programs: 3 } } };
+    expect(readNodePostFx(chain, gl, { bloom: 2, godRays: 0 })).toEqual({
+      builds: { bloom: 2, godRays: 0 }, godRays: null, bloomMipmap: null, bloomThreshold: BLOOM_THRESHOLD, passes: null,
+      textures: 7, programs: 3,
+    });
+    const lit = { ...chain, shafts: { uniforms: { on: { value: 1 } } } };
+    expect(readNodePostFx(lit, gl).godRays).toBe(true);
+    lit.shafts.uniforms.on.value = 0;
+    expect(readNodePostFx(lit, gl).godRays).toBe(false);
+    expect(readNodePostFx(chain, { info: { memory: { textures: 1 } } }).programs, 'a renderer with no program count reads as null, not as a number').toBe(null);
+  });
+
+  it('a mounted chain counts its build and answers readPostFx', async () => {
+    const before = { ...nodePostBuilds };
+    const h = await mountR3F(<NodePostFX />);
+    try {
+      expect(nodePostBuilds).toEqual({ bloom: before.bloom + 1, godRays: before.godRays });
+      const r = callTestHook('readPostFx');
+      expect(r, 'the node chain did not register readPostFx').toBeTruthy();
+      expect(r.builds).toEqual(nodePostBuilds);
+      expect(r.bloomThreshold).toBe(BLOOM_THRESHOLD);
+    } finally {
+      await h.unmount();
+    }
   });
 });

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as W from 'three/webgpu';
 import { createMoteNodeMaterial } from '../../src/render/moteNodeMaterial.js';
 import { makeMoteMaterial } from '../../src/render/moteMaterial.js';
-import { MOTE_NEAR } from '../../src/render/motePresence.js';
+import { nodeProgramFadesNear } from '../../src/render/motePresence.js';
 import { buildNodeMesh } from './_nodeBuild.js';
 
 /**
@@ -35,8 +35,6 @@ beforeAll(async () => {
 });
 
 const boundNodes = (b) => b.builder.getBindings().flatMap((g) => g.bindings).flatMap((x) => (x.uniforms ?? []).map((u) => u.nodeUniform?.node)).filter(Boolean);
-const num = (n) => String(n).replace('.', '\\.');
-
 describe('the light motes node material', () => {
   it('is the classic motes\' additive, double-sided, depth-quiet glow, with the classic uniforms under the same names', () => {
     expect([material.transparent, material.depthWrite, material.blending, material.side]).toEqual([true, false, W.AdditiveBlending, W.DoubleSide]);
@@ -68,8 +66,8 @@ describe('the light motes node material', () => {
 
     it(`${name.toUpperCase()}: a mote fades out as it nears the camera, over the shared near range`, () => {
       // MOTE_NEAR's two edges, in a smoothstep on the eye distance, so a mote never sits on the lens.
-      const re = new RegExp(`smoothstep\\s*\\(\\s*${num(MOTE_NEAR[0])}\\d*\\s*,\\s*${num(MOTE_NEAR[1])}\\d*`);
-      expect(built[name].vertex, 'no near-camera fade').toMatch(re);
+      // The same matcher the running game's readMotes applies to the program three built for the live mesh.
+      expect(nodeProgramFadesNear(built[name].vertex), `no near-camera fade:\n${built[name].vertex}`).toBe(true);
     });
   }
 });

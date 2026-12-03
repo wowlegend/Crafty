@@ -7,13 +7,16 @@
 // the new size on its next shadow render; the projection is refreshed here because pierced shadow-camera-* props
 // never refresh it.
 
-/** Drop `shadow`'s render target (three re-allocates it at the current mapSize), refresh its projection, and ask for a
- *  render: the shadow renders on demand now (render/shadowSchedule.js), so a dropped map would otherwise stay empty
+/** Drop `shadow`'s render target under the WebGL renderer (three re-allocates it at the current mapSize), refresh its
+ *  projection, and ask for a render: the shadow renders on demand now (render/shadowSchedule.js), so a dropped map would otherwise stay empty
  *  until the next scheduled render. */
-export function resetShadowForConfig(shadow) {
+export function resetShadowForConfig(shadow, renderer = null) {
   if (!shadow) return false;
   const had = !!shadow.map;
-  if (shadow.map) {
+  // three's WebGPU renderer (`?renderer=webgpu`) keeps the target on the light's ShadowNode and sizes it from mapSize at
+  // every shadow render (ShadowNode.renderShadow, three 0.187), so it has no stale target to drop; dropping it would
+  // free the node's own target and leave `shadow.map` null while the node keeps drawing into it.
+  if (shadow.map && !renderer?.isWebGPURenderer) {
     shadow.map.dispose();
     shadow.map = null;
   }

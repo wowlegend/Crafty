@@ -66,7 +66,7 @@ describe('the terrain node material', () => {
     // The block id and the biome ride in the colour attribute; the material must not multiply the albedo by them.
     expect(material.vertexColors).toBe(false);
     const u = material.userData.shader?.uniforms;
-    expect(Object.keys(u ?? {}).sort()).toEqual(['mood', 'skyHorizon', 'uAoFloor', 'uCloudCover', 'uSunDir', 'uTime'].sort());
+    expect(Object.keys(u ?? {}).sort()).toEqual(['mood', 'skyHorizon', 'uAoFloor', 'uCloudCover', 'uOreGlow', 'uSunDir', 'uTime'].sort());
     expect(u.skyHorizon.value.isColor && u.uAoFloor.value.isColor && u.uSunDir.value.isVector3).toBe(true);
   });
 
@@ -99,6 +99,25 @@ describe('the terrain node material', () => {
     expect(bound, 'the program does not bind the node userData.shader.uniforms.mood names').toContain(mood);
     mood.value = 1.5;
     expect(mood.value).toBe(1.5);
+  });
+
+  // tests/e2e/ore-glow.spec.js switches the glow off by zeroing uOreGlow's table in place, under either renderer.
+  it('a write into userData.shader.uniforms.uOreGlow in place reaches the ore glow array the fragment binds, at its next update', () => {
+    const table = material.userData.shader.uniforms.uOreGlow?.value;
+    expect(table, 'the node material does not name its ore glow table uOreGlow').toBeInstanceOf(Float32Array);
+    const gold = BLOCK_ID.gold;
+    expect(table[gold], 'gold has no glow in the table').toBeGreaterThan(0);
+    // The nodes three refreshes at each render: a uniform array is one, which is how the table reaches the GPU.
+    const nodes = built.glsl.builder.updateNodes.filter((n) => n.isArrayBufferNode);
+    const bound = nodes.find((n) => n.array === table);
+    expect(bound, 'no uniform array the program refreshes reads the uOreGlow table').toBeTruthy();
+    const shipped = Float32Array.from(table);
+    table.fill(0);
+    bound.update();
+    expect(bound.value[gold * 4], 'zeroing the table in place did not reach the bound buffer').toBe(0);
+    table.set(shipped);
+    bound.update();
+    expect(bound.value[gold * 4]).toBe(shipped[gold]);
   });
 });
 
