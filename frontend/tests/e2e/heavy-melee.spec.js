@@ -7,6 +7,9 @@ import { TALENT_LIMITS } from '../../src/game/talentTree.js';
 import { TRANSFORM_CAM_SEC } from '../../src/game/transformCam.js';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
 
+// The game's charge module as the dev server serves it to the page (a URL there, not a path here).
+const CHARGE_MODULE_URL = '/src/game/heavyAttack.js';
+
 // HEAVY MELEE THROUGH A REAL MOUSE HOLD (plan 2026-09-23-crafty-heavy-melee, Task 4).
 //
 // tests/gates/heavy-melee-gates proves the state machine; the wiring in Components.jsx (the press on the attack verb,
@@ -83,18 +86,46 @@ test.describe('heavy melee', () => {
     // the time on the same clock the charge uses (performance.now). The first draft read between the press and the
     // release through page.evaluate; on a loaded machine one round trip took over a second, and the "half-charged"
     // control was held 1348 ms — a full charge. Nothing crosses the page boundary inside a hold now.
-    await page.evaluate((mid) => {
+    await page.evaluate(async ({ mid, chargeUrl }) => {
       const zombie = () => window.__craftyTest.call('readMobs').find((e) => e.id === mid);
+      // The game's own charge module, the instance the dev server gave the game (no query: Vite serves a source module
+      // at its path), so each event also records the charge the game is about to read: held, and ready on the event's
+      // own time (heavyAttack inputTime). `heldAfter`, read once the game's handler has run, shows it is that instance.
+      const charge = await import(/* @vite-ignore */ chargeUrl);
       window.__heavyLog = [];
       // `mid` is re-pointed (window.__heavyMob) when the beast phase swaps in a fresh brute; `form` is read on the event.
       window.__heavyMob = mid;
-      const log = (ev) => () => {
-        const m = window.__craftyTest.call('readMobs').find((e) => e.id === window.__heavyMob);
-        window.__heavyLog.push({ ev, t: performance.now(), hp: m?.health ?? null, form: window.useGameStore.getState().beastFormActive });
+      const log = (ev) => (e) => {
+        const m = window.__craftyTest.call('readMobs').find((x) => x.id === window.__heavyMob);
+        const entry = { ev, t: performance.now(), hp: m?.health ?? null, form: window.useGameStore.getState().beastFormActive,
+          ts: Math.round(e.timeStamp), held: charge.isHeavyHeld(), readyOnInput: charge.isHeavyReady(e.timeStamp),
+          live: !!window.__craftyTest.call('readIntents').active, lock: !!document.pointerLockElement };
+        // The horizontal angle, degrees, between the camera's look and the brute: the swing's cone is measured on it.
+        const cam = window.__threeCamera;
+        const look = cam.getWorldDirection(cam.position.clone());
+        entry.aimDeg = m ? Math.round(Math.abs(Math.atan2(look.x * (m.z - cam.position.z) - look.z * (m.x - cam.position.x),
+          look.x * (m.x - cam.position.x) + look.z * (m.z - cam.position.z))) * 180 / Math.PI) : null;
+        setTimeout(() => {
+          entry.heldAfter = charge.isHeavyHeld();
+          entry.hpAfter = window.__craftyTest.call('readMobs').find((x) => x.id === window.__heavyMob)?.health ?? null;
+        }, 0);
+        window.__heavyLog.push(entry);
       };
       window.addEventListener('mousedown', log('down'), { capture: true });
       window.addEventListener('mouseup', log('up'), { capture: true });
-    }, id);
+      // NO MOUSE-LOOK while measuring. The case aims the camera itself (aim(), below) and the real mouse never moves
+      // after the first page.mouse.move, yet CI run 19d11b76 (shard 4, two attempts) caught the full hold's lift
+      // 73 degrees off the brute that its press had faced (aimDeg), and the heavy swung at nothing. 73 degrees is
+      // 637 px at the look's 0.002 rad/px: the pointer's whole x, 640, as a move the headless browser reported under
+      // pointer lock between the press and the lift. The swing is under test here, not the look (input-live and the
+      // pointer-look gates own that), so every move is recorded and kept from the game's one mousemove listener
+      // (pointerLook.js, on document: a capture listener on window runs first and stops it there).
+      window.__heavyMoves = [];
+      window.addEventListener('mousemove', (e) => {
+        window.__heavyMoves.push({ t: Math.round(performance.now()), dx: e.movementX, dy: e.movementY, trusted: e.isTrusted });
+        e.stopImmediatePropagation();
+      }, { capture: true });
+    }, { mid: id, chargeUrl: CHARGE_MODULE_URL });
     const read = () => page.evaluate((mid) => {
       const call = (n) => window.__craftyTest.call(n);
       const cur = window.__heavyMob ?? mid; // the beast phase swaps in a fresh brute
@@ -122,8 +153,10 @@ test.describe('heavy melee', () => {
       await page.mouse.up();
       await page.waitForTimeout(120);
       const after = await read();
-      const [down, up] = await page.evaluate(() => window.__heavyLog.splice(0));
-      return { press: down.hp - up.hp, release: up.hp - after.hp, heldMs: Math.round(up.t - down.t), downAt: Math.round(down.t), after, form: [down.form, up.form] };
+      const [[down, up], moves] = await page.evaluate(() => [window.__heavyLog.splice(0), window.__heavyMoves.splice(0)]);
+      // What the game read at each event: the hold on the inputs' own times, and the charge as the lift found it.
+      const input = { heldOnInputMs: up.ts - down.ts, down: { heldAfter: down.heldAfter, live: down.live }, up: { held: up.held, readyOnInput: up.readyOnInput, live: up.live, lock: up.lock, heldAfter: up.heldAfter, hpAfter: up.hpAfter, aimDeg: up.aimDeg }, downAimDeg: down.aimDeg, moves };
+      return { press: down.hp - up.hp, release: up.hp - after.hp, heldMs: Math.round(up.t - down.t), downAt: Math.round(down.t), after, form: [down.form, up.form], input };
     };
 
     await page.mouse.move(640, 360);
