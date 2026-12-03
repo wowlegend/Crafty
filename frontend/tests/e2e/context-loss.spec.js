@@ -1,6 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { PNG } from 'pngjs';
 import { bootDev, startPlayActive } from './_boot.js';
+import { rendererFromEnv } from './_renderer.js';
 
 // A LOST WEBGL CONTEXT HAS A WAY BACK, AND THE WAY BACK LANDS IN THE SAME WORLD (plan 2026-10-27-crafty-steady-cool,
 // item e).
@@ -91,13 +92,23 @@ test('a lost context shows the panel; a restore clears it and draws again; a tap
   const dark = await liveness();
   expect(dark.moved, `SETUP: the LOST canvas still changes between shots — the instrument cannot tell frozen from drawing: ${JSON.stringify(dark)}`).toBeLessThan(LIVE);
   await page.evaluate(() => window.__craftyTest.call('webglContext', 'restore'));
-  // The panel clears once three has drawn since the restore (game/contextRecovery.js whenDrawnAgain): a frame, not an event.
-  await expect(panel, 'the panel stayed after the context came back').toHaveCount(0, { timeout: 30000 });
-  await page.waitForTimeout(1000);
-  const back = await liveness();
-  console.log(`context-loss: canvas liveness lit ${JSON.stringify(lit)} · lost ${JSON.stringify(dark)} · restored ${JSON.stringify(back)}`);
-  expect(back.moved, `the canvas did not draw after the restore — it is frozen: ${JSON.stringify({ lit, dark, back })}`).toBeGreaterThan(LIVE);
-  expect(back.range, `the canvas reads blank after the restore: ${JSON.stringify({ lit, dark, back })}`).toBeGreaterThan(20);
+  if (rendererFromEnv() === 'webgpu') {
+    // three r187's WebGPURenderer skips every render once its device is lost (game/contextRecovery.js onContextRestored),
+    // so a restore brings nothing back: the panel must stay up as the way back, which the reload below takes.
+    await page.waitForTimeout(3000);
+    await expect(panel, 'under WebGPU the panel went though nothing can draw again').toBeVisible();
+    const still = await liveness();
+    console.log(`context-loss (webgpu): canvas liveness lit ${JSON.stringify(lit)} · lost ${JSON.stringify(dark)} · after restore ${JSON.stringify(still)}`);
+    expect(still.moved, `under WebGPU the canvas moved after the restore, so it can draw again: ${JSON.stringify(still)}`).toBeLessThan(LIVE);
+  } else {
+    // The panel clears once three has drawn since the restore (game/contextRecovery.js whenDrawnAgain): a frame, not an event.
+    await expect(panel, 'the panel stayed after the context came back').toHaveCount(0, { timeout: 30000 });
+    await page.waitForTimeout(1000);
+    const back = await liveness();
+    console.log(`context-loss: canvas liveness lit ${JSON.stringify(lit)} · lost ${JSON.stringify(dark)} · restored ${JSON.stringify(back)}`);
+    expect(back.moved, `the canvas did not draw after the restore — it is frozen: ${JSON.stringify({ lit, dark, back })}`).toBeGreaterThan(LIVE);
+    expect(back.range, `the canvas reads blank after the restore: ${JSON.stringify({ lit, dark, back })}`).toBeGreaterThan(20);
+  }
 
   // Lose it again and take the way back: the world must be the one that was being played — its progress, the blocks its
   // player placed, and where the player stood (review 2026-10-27 HIGH 2: coins alone came back; the edits and the
