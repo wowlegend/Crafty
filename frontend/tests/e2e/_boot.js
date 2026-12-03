@@ -125,7 +125,14 @@ export async function startPlayActive(page, { worldTimeout = WORLD_TIMEOUT_MS, t
       throw new Error(`SETUP: the world never built (isSpawnChunkLoaded) within ${worldTimeout} ms — ${e.message}`);
     });
   await pinSuiteTier(page);
+  await holdActive(page);
+}
 
+/** Re-assert the input gate until it HOLDS, and throw naming it if it never does. startPlayActive ends with this; a spec
+ *  that is about to read a transition off the live gate (an unlock, say) calls it again first, because the world-ready
+ *  lock request is a 100 ms timer set on the render after the world builds, and on a runner busy building the world
+ *  its refusal can land after startPlayActive has returned. */
+export async function holdActive(page) {
   // Two consecutive live reads 250ms apart = 250ms of held gate, which outlives the ~100ms refusal.
   // One read cannot distinguish "set" from "about to be cleared" — that is the whole defect.
   let held = 0;
