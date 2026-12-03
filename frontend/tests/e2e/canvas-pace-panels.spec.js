@@ -1,5 +1,5 @@
 import { test, expect } from './_fixtures.js';
-import { bootDev, startPlayActive } from './_boot.js';
+import { bootDev, startPlayActive, holdActive } from './_boot.js';
 
 // THE CANVAS PACES DOWN BEHIND A PANEL AND IN AN UNFOCUSED WINDOW, NEVER UNDER CAPTURE
 // (plan 2026-10-27-crafty-steady-cool, item g).
@@ -64,6 +64,11 @@ test('30 fps behind a panel, 10 unfocused, 60 otherwise, and never paced under c
   // `pointerlockchange` the browser fires after the player's ESC; Components' handler reads pointerLockElement (null),
   // drops the active gate, and App decides on that transition — the same path a real ESC takes from there. App opens the
   // pause panel only once the game has started, which the harness's forcePlay deliberately does not mark.
+  // App opens the pause panel on the gate's true -> false transition, so the gate must be live at the unlock. The
+  // world-ready lock refusal can clear it after startPlayActive returned (CI: 'no pause panel' with the gate already
+  // down), so it is held again here, and its value at the unlock is in the report.
+  await holdActive(page);
+  const activeBeforeUnlock = await page.evaluate(() => window.__craftyTest.call('readIntents').active);
   await page.evaluate(() => window.useGameStore.getState().markGameStarted());
   await page.evaluate(() => document.dispatchEvent(new Event('pointerlockchange')));
   const paused = await page.waitForFunction(() => !!document.querySelector('[role="dialog"][aria-label="Settings"]'), null, { timeout: 10000 })
@@ -89,7 +94,7 @@ test('30 fps behind a panel, 10 unfocused, 60 otherwise, and never paced under c
   await settle();
   const capture = await loop();
 
-  const where = JSON.stringify({ open, inventory, closed, achievements, achievementsOpen, blurred, refocused, stats, statsShown, unlockedActive, paused, capture });
+  const where = JSON.stringify({ open, inventory, closed, achievements, achievementsOpen, blurred, refocused, stats, statsShown, activeBeforeUnlock, unlockedActive, paused, capture });
   console.log(`canvas-pace-panels: ${where}`);
   expect(inventory, `not paced behind the inventory: ${where}`).toEqual({ loop: 'demand', fps: 30 });
   expect(closed, `still paced after the inventory closed: ${where}`).toEqual({ loop: 'demand', fps: 60 });

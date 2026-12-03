@@ -19,7 +19,7 @@
 // pointer-lock refusal. It proves that GIVEN a gate that gets cleared, this helper re-asserts it and
 // refuses to return until it holds — and that given a world that never builds, it never forces play.
 import { describe, it, expect } from 'vitest';
-import { startPlayActive, startPlay, bootDev } from '../e2e/_boot.js';
+import { startPlayActive, startPlay, bootDev, holdActive } from '../e2e/_boot.js';
 
 /** A fake game whose `active` gate behaves like the real one: forcePlay sets it, and the first
  *  `clobbers` writes are immediately undone — the world-ready pointer-lock refusal, in miniature. */
@@ -30,6 +30,7 @@ function makeGame({ clobbers = 0, forcePlayWorks = true } = {}) {
   const calls = [];
   const win = {
     __craftyTest: {
+      clear() { active = false; }, // a refusal that lands later, on its own
       call(name, arg) {
         calls.push(arg === undefined ? name : `${name}:${arg}`);
         if (name === 'setQualityTier') return undefined;
@@ -133,6 +134,31 @@ describe('startPlayActive', () => {
     await expect(
       startPlayActive(makePage(makeGame(), { worldBuilds: false }), { worldTimeout: 240000, testInfo: info })
     ).rejects.toThrow(/^SETUP: the world never built/);
+  });
+});
+
+// A gate held when startPlayActive returned can still be cleared later: the world-ready lock request is a 100 ms timer
+// set on the render after the world builds, so on a runner busy building the world the refusal can land seconds after
+// the helper has returned. A spec that is about to read a transition off a live gate holds it again first.
+describe('holdActive', () => {
+  it('leaves a gate that holds alone (presence control)', async () => {
+    const game = makeGame();
+    await startPlayActive(makePage(game));
+    await holdActive(makePage(game));
+    expect(game.stats().forcePlays, 'a live gate was forced again').toBe(1);
+  });
+  it('re-asserts a gate a late refusal cleared after startPlayActive returned', async () => {
+    const game = makeGame();
+    const page = makePage(game);
+    await startPlayActive(page);
+    game.win.__craftyTest.clear();
+    expect(game.stats().active, 'SETUP of this case: the late refusal did not clear the gate').toBe(false);
+    await holdActive(page);
+    expect(game.stats().active, 'returned on a gate the late refusal cleared').toBe(true);
+  });
+  it('throws NAMING the gate when it can never be held', async () => {
+    const game = makeGame({ forcePlayWorks: false });
+    await expect(holdActive(makePage(game))).rejects.toThrow(/active never held/);
   });
 });
 
