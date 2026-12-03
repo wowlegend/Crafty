@@ -150,6 +150,7 @@ describe('the world and the hands', () => {
     expect(r.draws.map((d) => [d.scene, d.camera, d.target])).toEqual([[world, camera, pass.renderTarget], [vm.scene, vm.camera, pass.renderTarget]]);
     expect(r.draws[1].autoClear, 'the hands would wipe the world').toBe(false);
     expect([r.getRenderTarget(), r.autoClear]).toEqual([screen, true]);
+    expect(pass.handDraws, 'the hands\' draw was not counted').toBe(1);
   });
 
   it('with no hands mounted, draws the world alone', () => {
@@ -158,6 +159,7 @@ describe('the world and the hands', () => {
     const r = recordingRenderer();
     pass.updateBefore({ renderer: r });
     expect(r.draws).toHaveLength(1);
+    expect(pass.handDraws, 'a frame with no hands counted a hands\' draw').toBe(0);
   });
 });
 
@@ -254,7 +256,7 @@ describe('the e2e read', () => {
     const gl = { info: { memory: { textures: 7, programs: 3 } } };
     expect(readNodePostFx(chain, gl, { bloom: 2, godRays: 0 })).toEqual({
       builds: { bloom: 2, godRays: 0 }, godRays: null, bloomMipmap: null, bloomThreshold: BLOOM_THRESHOLD, passes: null,
-      textures: 7, programs: 3,
+      handDraws: chain.world.handDraws, textures: 7, programs: 3,
     });
     const lit = { ...chain, shafts: { uniforms: { on: { value: 1 } } } };
     expect(readNodePostFx(lit, gl).godRays).toBe(true);

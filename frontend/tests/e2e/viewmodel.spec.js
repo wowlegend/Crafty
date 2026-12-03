@@ -44,6 +44,9 @@ test('the live composer runs the viewmodel pass right after the world on every f
     let calls = 0;
     const inner = vm.pass.render;
     vm.pass.render = function counted(...a) { calls += 1; return inner.apply(this, a); };
+    // Under the WebGPU renderer the hands are drawn by the node chain's world pass, which counts its draws (null under WebGL).
+    const handDraws = () => call('readPostFx')?.handDraws ?? null;
+    const h0 = handDraws();
     const f0 = drawn();
     const t0 = performance.now();
     try {
@@ -59,7 +62,7 @@ test('the live composer runs the viewmodel pass right after the world on every f
     const key = vm.rig.key.position.clone().normalize().applyQuaternion(q);
     const world = call('readSkyLight');
     return {
-      passes: call('readPostFx').passes, drawn: f1 - f0, calls, enabled: vm.pass.enabled, hands,
+      passes: call('readPostFx').passes, handDraws: h0 === null ? null : handDraws() - h0, drawn: f1 - f0, calls, enabled: vm.pass.enabled, hands,
       aspect: vm.camera.aspect, canvasAspect: cam.aspect, skyUp: sky.y, key: key.toArray(), worldKey: world ? world.keyDir : null,
       pitch: cam.rotation.x, lost: window.useGameStore.getState().isWebGLContextLost,
       alive: window.useGameStore.getState().isAlive,
