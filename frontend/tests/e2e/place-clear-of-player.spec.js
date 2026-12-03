@@ -1,6 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { installWorldHold } from './_worldHold.js';
+import { installVoidResetCount } from './_voidReset.js';
 import { surfaceBlockAt } from '../../src/world/climate.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
 
@@ -283,13 +284,14 @@ function armClick({ yaw, pitch }) {
 /** Real W, A, S or D held from `from` until the body is WALK_STOP_M away or WALK_FRAMES frames are drawn, the camera
  *  level and facing -z; metres covered. */
 async function walk(page, code, from) {
-  await page.evaluate(({ x, y, z }) => {
+  const resetsBefore = await page.evaluate(({ x, y, z }) => {
     const rb = window.useGameStore.getState().playerRigidBodyRef.current;
     rb.setTranslation({ x, y, z }, true);
     rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
     const cam = window.__threeCamera;
     cam.position.set(x, y + 0.67, z);
     cam.rotation.order = 'YXZ'; cam.rotation.y = 0; cam.rotation.x = 0; cam.updateMatrixWorld();
+    return window.__e2eVoidResets;
   }, from);
   await page.evaluate(frames, 3);
   await page.keyboard.down(KEYS[code]);
@@ -306,10 +308,15 @@ async function walk(page, code, from) {
   }), { x: from.x, z: from.z, stopM: WALK_STOP_M, maxFrames: WALK_FRAMES });
   await page.keyboard.up(KEYS[code]);
   await page.evaluate(frames, 3);
-  const t = await page.evaluate(() => window.useGameStore.getState().playerRigidBodyRef.current.translation());
+  const { t, resets } = await page.evaluate(() => ({
+    t: window.useGameStore.getState().playerRigidBodyRef.current.translation(),
+    resets: window.__e2eVoidResets,
+  }));
   const m = Math.round(Math.hypot(t.x - from.x, t.z - from.z) * 100) / 100;
-  // A walk this long is the void-fall reset to the origin, not a step: read as a pass it would hide a trap.
-  if (m > 20) throw new Error(`SETUP: ${code} ended ${m} m from the spot at ${JSON.stringify([t.x, t.y, t.z])}: the player was reset, not walked`);
+  // The void-fall reset carries the body to the spawn hold, a long way from here: read as a walk it would hide a trap.
+  // Told by the reset itself (_voidReset.js), not by the distance, which a late key-up on a slow runner also stretches.
+  if (!Number.isFinite(resetsBefore) || !Number.isFinite(resets)) throw new Error('SETUP: the void-reset count was never installed (page.addInitScript(installVoidResetCount))');
+  if (resets > resetsBefore) throw new Error(`SETUP: ${code} ended ${m} m from the spot at ${JSON.stringify([t.x, t.y, t.z])}: the player fell into the void and was reset, not walked`);
   return m;
 }
 
@@ -319,6 +326,7 @@ test.describe('placing beside the player at the shore', () => {
   test('a burst of real clicks around the player never shuts them in a block, and a block an old save holds round the camera lets them go', async ({ page }) => {
     await page.addInitScript(installWorldHold);
     await page.addInitScript(installNoticeLog);
+    await page.addInitScript(installVoidResetCount);
     await bootDev(page);
     await startPlayActive(page);
     await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.GameMethods?.castBuildRay
