@@ -81,10 +81,15 @@ describe('the composed frame (before SMAA)', () => {
       // HueSaturationEffect at hue 0: each channel pulled off the mean by 1 - 1/(1.001 - s) (or -s), clamped to 1.
       expect(f).toMatch(branches(U('saturation'), `1\\.0 - \\(\\s*1\\.0 / \\(\\s*1\\.001 - ${U('saturation')}\\s*\\)\\s*\\)`, `- ${U('saturation')}`));
       expect(f).toMatch(new RegExp(`min\\(\\s*\\(\\s*(\\w+)\\.xyz \\+ \\(\\s*\\(\\s*${V3('\\(\\s*\\(\\s*\\(\\s*\\1\\.xyz\\.x \\+ \\1\\.xyz\\.y\\s*\\) \\+ \\1\\.xyz\\.z\\s*\\) / 3\\.0\\s*\\)')} - \\1\\.xyz\\s*\\) \\* ${V3('\\w+')}\\s*\\)\\s*\\),\\s*${ALL('1\\.0')}\\s*\\)`));
-      // BrightnessContrastEffect: (c + brightness - 0.5) scaled by 1 / (1 - contrast) (or 1 + contrast), plus 0.5;
-      // then Bloom's composite adds the bloom.
+      // BrightnessContrastEffect: (c + brightness - 0.5) scaled by 1 / (1 - contrast) (or 1 + contrast), plus 0.5, on the
+      // sRGB-encoded colour (its inputColorSpace, so its EffectPass encodes before it and decodes after); then Bloom's
+      // composite adds the bloom to the linear result.
       expect(f).toMatch(branches(U('contrast'), `1\\.0 / \\(\\s*1\\.0 - ${U('contrast')}\\s*\\)`, `1\\.0 \\+ ${U('contrast')}`));
-      expect(f).toMatch(new RegExp(`\\+ ${V3(`\\(\\s*${U('brightness')} - 0\\.5\\s*\\)`)}\\s*\\) \\* ${V3('\\w+')}\\s*\\) \\+ ${ALL('0\\.5')}\\s*\\) \\+ \\w+\\.xyz\\s*\\),\\s*1\\.0\\s*\\)`));
+      const fnNamed = (body) => f.match(new RegExp(`(\\w+) \\(\\s*(?:vec3 color|color : vec3<f32>)\\s*\\)[^{]*\\{\\s*return ${body}`))?.[1];
+      const encode = fnNamed(`mix\\(\\s*\\(\\s*\\(\\s*pow\\(\\s*color,\\s*${V3('0\\.41666')}\\s*\\) \\* ${V3('1\\.055')}`);
+      const decode = fnNamed(`mix\\(\\s*pow\\(\\s*\\(\\s*\\(\\s*color \\* ${V3('0\\.9478672986')}\\s*\\) \\+ ${V3('0\\.0521327014')}`);
+      expect([encode, decode], 'the sRGB encode and decode are both in the program').toEqual([expect.any(String), expect.any(String)]);
+      expect(f).toMatch(new RegExp(`${decode}\\(\\s*\\(\\s*\\(\\s*\\(\\s*${encode}\\(\\s*min\\([^;]*\\) \\+ ${V3(`\\(\\s*${U('brightness')} - 0\\.5\\s*\\)`)}\\s*\\) \\* ${V3('\\w+')}\\s*\\) \\+ ${ALL('0\\.5')}\\s*\\)\\s*\\) \\+ \\w+\\.xyz\\s*\\),\\s*1\\.0\\s*\\)`));
     });
   }
 

@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RenderPipeline, PassNode, RTTNode } from 'three/webgpu';
 import {
   Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, step, select, nodeObject,
-  toneMapping, toneMappingExposure, renderOutput,
+  toneMapping, toneMappingExposure, renderOutput, sRGBTransferOETF, sRGBTransferEOTF,
 } from 'three/tsl';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import GaussianBlurNode from 'three/examples/jsm/tsl/display/GaussianBlurNode.js';
@@ -34,10 +34,12 @@ export function hueSaturationNode(color, saturation) {
   return min(color.add(diff.mul(k)), vec3(1));
 }
 
-/** BrightnessContrastEffect. */
+/** BrightnessContrastEffect, on the sRGB-encoded colour: postprocessing 6.39.6 gives that effect an sRGB inputColorSpace,
+ *  so its EffectPass encodes the linear frame before it and decodes it after (EffectPass's integrateEffect). Applied to
+ *  the linear frame instead, its brightness lifts black to about 0.064 linear, and the ink outlines go grey. */
 export function brightnessContrastNode(color, brightness, contrast) {
   const k = select(contrast.greaterThan(0), float(1).div(float(1).sub(contrast)), float(1).add(contrast));
-  return color.add(vec3(brightness.sub(0.5))).mul(k).add(vec3(0.5));
+  return sRGBTransferEOTF(sRGBTransferOETF(color).add(vec3(brightness.sub(0.5))).mul(k).add(vec3(0.5)));
 }
 
 /** VignetteEffect's default technique. Its smoothstep runs from 0.8 down to offset * 0.799, written the way WGSL
