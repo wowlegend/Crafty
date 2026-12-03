@@ -20,7 +20,7 @@ vi.mock('three/webgpu', async (importOriginal) => {
 });
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
-  buildNodePostChain, driveNodePost, WorldAndHandsPassNode, NodePostFX, readNodePostFx, nodePostBuilds,
+  buildNodePostChain, driveNodePost, WorldAndHandsPassNode, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
 } = await import('../../src/render/nodePostFx.jsx');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
 const { BLOOM_BASE, stepBloomIntensity, bloomIntensityNow } = await import('../../src/render/BloomSpikeDriver.jsx');
@@ -263,7 +263,29 @@ describe('the e2e read', () => {
     expect(readNodePostFx(chain, { info: { memory: { textures: 1 } } }).programs, 'a renderer with no program count reads as null, not as a number').toBe(null);
   });
 
-  it('a mounted chain counts its build and answers readPostFx', async () => {
+  it('reads the world pass\'s target as the composer\'s input, beside the canvas and the ratio, as composer-dpr reads them', () => {
+    const gl = { domElement: { width: 1280, height: 800 }, getPixelRatio: () => 1.25 };
+    const win = { innerWidth: 1024, innerHeight: 640, devicePixelRatio: 2 };
+    const world = { renderTarget: { width: 1280, height: 800 } };
+    expect(readNodeComposerSize({ world }, gl, win)).toEqual({
+      input: [1280, 800], canvas: [1280, 800], pixelRatio: 1.25, css: [1024, 640], devicePixelRatio: 2,
+    });
+    expect(readNodeComposerSize({ world: {} }, gl, win).input).toBe(null);
+  });
+
+  it('the world pass sizes its target to the renderer\'s drawing buffer before it draws', () => {
+    const pass = chain.world;
+    const renderer = {
+      getDrawingBufferSize: (v) => v.set(600, 450),
+      getRenderTarget: () => null, setRenderTarget() {}, getMRT: () => null, setMRT() {}, render() {},
+      autoClear: true, getClearColor: (c) => c, getClearAlpha: () => 1, setClearColor() {}, setClearAlpha() {},
+      getOutputRenderTarget: () => null, setOutputRenderTarget() {},
+    };
+    try { pass.updateBefore({ renderer }); } catch { /* the stub renderer cannot draw; the sizing comes first */ }
+    expect([pass.renderTarget.width, pass.renderTarget.height]).toEqual([600, 450]);
+  });
+
+  it('a mounted chain counts its build and answers readPostFx and readComposerSize', async () => {
     const before = { ...nodePostBuilds };
     const h = await mountR3F(<NodePostFX />);
     try {
@@ -272,6 +294,7 @@ describe('the e2e read', () => {
       expect(r, 'the node chain did not register readPostFx').toBeTruthy();
       expect(r.builds).toEqual(nodePostBuilds);
       expect(r.bloomThreshold).toBe(BLOOM_THRESHOLD);
+      expect(callTestHook('readComposerSize'), 'the node chain did not register readComposerSize').toBeTruthy();
     } finally {
       await h.unmount();
     }

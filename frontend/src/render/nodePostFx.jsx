@@ -247,6 +247,19 @@ export function readNodePostFx(chain, gl, builds = nodePostBuilds) {
   };
 }
 
+/** PURE. render/postFx.jsx readComposerSize's read, from the node chain: its input is the world pass's target, which three
+ *  sizes to the renderer's drawing buffer before each draw (PassNode.updateBefore). */
+export function readNodeComposerSize(chain, gl, win) {
+  const rt = chain?.world?.renderTarget;
+  return {
+    input: rt ? [rt.width, rt.height] : null,
+    canvas: [gl.domElement.width, gl.domElement.height],
+    pixelRatio: gl.getPixelRatio(),
+    css: [win.innerWidth, win.innerHeight],
+    devicePixelRatio: win.devicePixelRatio,
+  };
+}
+
 /** GameScene mounts this in place of PostFX under the WebGPU renderer, with PostFX's props: the sun mesh, and whether a
  *  tier has yet asked for its shafts. The chain is built again, once, when they first can be cast. */
 export function NodePostFX({ sunMesh = null, withGodRays = false }) {
@@ -269,8 +282,9 @@ function NodePostChain({ sun }) {
   useEffect(() => () => chain.pipeline.dispose(), [chain]);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    // DEV-only: the post-fx e2e's read (tests/e2e/post-fx-once, light-pool), from this chain.
+    // DEV-only: the post-fx e2e's reads (tests/e2e/post-fx-once, light-pool, composer-dpr), from this chain.
     registerTestHook('readPostFx', () => readNodePostFx(chain, get().gl));
+    registerTestHook('readComposerSize', () => readNodeComposerSize(chain, get().gl, window));
   }, [chain, get]);
   useFrame((state) => {
     // The scene's camera as R3F's own render reads it, each frame.
