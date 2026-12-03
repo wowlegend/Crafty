@@ -25,12 +25,15 @@ export function onContextLost({ setLost, doc = document }) {
  * GameScene's `webglcontextrestored` handler. three re-creates its GPU state on the same event, and the sun's shadow map
  * comes back EMPTY: it renders on demand (render/shadowSchedule.js), so with a still camera and nothing moving nothing
  * asked for one and the world stood unshadowed (review 2026-10-27, steady-cool LOW 6). Ask for one, then clear the loss
- * once three has drawn (whenDrawnAgain).
- * @param {{ info: { render: { frame: number } } }} gl the WebGLRenderer
+ * once three has drawn (whenDrawnAgain). A WebGPURenderer never draws after a loss, so for one the loss stays.
+ * @param {{ info: { render: { frame: number } }, isWebGPURenderer?: boolean }} gl the renderer
  * @param {{ setLost: (lost: boolean) => void, raf?: (fn: () => void) => void }} deps
  * @returns {() => void} cancel the wait for a frame
  */
 export function onContextRestored(gl, { setLost, raf }) {
+  // three r187's WebGPURenderer marks its device lost on the first loss (Renderer._onDeviceLost) and skips every render
+  // after it, restore or not: nothing will draw again, so the loss stays up and the panel's reload is the way back.
+  if (gl?.isWebGPURenderer) return () => {};
   markShadowWorldChanged();
   return whenDrawnAgain(gl, () => setLost(false), raf);
 }

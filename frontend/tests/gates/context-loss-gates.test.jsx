@@ -243,6 +243,17 @@ describe('onContextRestored: a shadow render is asked for, and the loss clears o
     q.shift()();
     expect(setLost).toHaveBeenCalledWith(false);
   });
+
+  // three's WebGPURenderer does not come back from a lost device: a restore must leave the panel's reload in place.
+  it('under a WebGPURenderer, a restore leaves the loss up however many frames are counted', () => {
+    const gl = { isWebGPURenderer: true, info: { render: { frame: 0 } } };
+    const setLost = vi.fn();
+    const q = [];
+    onContextRestored(gl, { setLost, raf: (fn) => q.push(fn) });
+    gl.info.render.frame = 3;
+    while (q.length) q.shift()();
+    expect(setLost, 'the loss cleared under a renderer that will not draw again').not.toHaveBeenCalled();
+  });
 });
 
 const realLoadWorldData = useGameStore.getState().loadWorldData;
