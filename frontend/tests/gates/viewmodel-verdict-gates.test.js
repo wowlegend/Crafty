@@ -63,6 +63,16 @@ describe('the viewmodel e2e verdict', () => {
       .toEqual(["the sky on the hands is not the world's up in this view", "the key on the hands is not the world's key in this view"]);
   });
 
+  // Under the WebGPU renderer the node chain reads no passes and never calls the pmndrs pass: it counts the hands' draws.
+  it('under the node chain, judges the hands by the world pass\'s count of their draws, and fails a frame without them', () => {
+    const node = { ...reading({ passes: null }), calls: 0, handDraws: FRAMES };
+    expect(lines(node)).toEqual([]);
+    expect(lines({ ...node, handDraws: 0 })).toEqual([`the node chain drew ${FRAMES} frames and the hands on 0`]);
+    expect(lines({ ...node, handDraws: null }), 'a WebGL reading with no passes is still judged by its passes')
+      .toContain("the composer's first pass is not its RenderPass");
+    expect(lines(reading({ turned: false, passes: null, enabled: true })).length, 'the light checks still run beside the count').toBeGreaterThan(0);
+  });
+
   it('a reading that cannot judge the hands is SETUP, never a pass and never a fault in them', () => {
     const lost = viewmodelVerdict(reading({ lost: true }));
     expect(lost.map((f) => [f.setup, f.line])).toEqual([[true, 'SETUP: the WebGL context was lost']]);

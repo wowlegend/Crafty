@@ -53,6 +53,8 @@ export class WorldAndHandsPassNode extends PassNode {
   constructor(scene, camera, viewmodel) {
     super(PassNode.COLOR, scene, camera);
     this.viewmodel = viewmodel;
+    // How many times the hands have been drawn over the world: viewmodel.spec's count of the hands' draws per frame.
+    this.handDraws = 0;
   }
 
   updateBefore(frame) {
@@ -66,6 +68,7 @@ export class WorldAndHandsPassNode extends PassNode {
     renderer.autoClear = false;
     try {
       renderer.render(scene, camera);
+      this.handDraws += 1;
     } finally {
       renderer.setRenderTarget(target);
       renderer.autoClear = autoClear;
@@ -231,7 +234,8 @@ export const nodePostBuilds = { bloom: 0, godRays: 0 };
 /**
  * PURE. render/postFx.jsx readPostFx's read, from the node chain: what the chain has and the WebGL chain's read names
  * alike, and null where the node chain has no such thing. It has no pass list (the hands are drawn inside the world's
- * pass) and no tier toggle on the bloom's mip blur, so `passes` and `bloomMipmap` are null. Programs and textures are
+ * pass, and `handDraws` counts those draws) and no tier toggle on the bloom's mip blur, so `passes` and `bloomMipmap`
+ * are null. Programs and textures are
  * three's own counts, which the WebGPU renderer keeps under info.memory.
  */
 export function readNodePostFx(chain, gl, builds = nodePostBuilds) {
@@ -242,6 +246,7 @@ export function readNodePostFx(chain, gl, builds = nodePostBuilds) {
     bloomMipmap: null,
     bloomThreshold: chain ? chain.bloom.threshold.value : null,
     passes: null,
+    handDraws: chain?.world ? chain.world.handDraws : null,
     textures: mem ? mem.textures : null,
     programs: mem && Number.isFinite(mem.programs) ? mem.programs : null,
   };
