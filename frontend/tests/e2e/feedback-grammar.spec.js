@@ -74,7 +74,8 @@ async function placeMob(page, distance, type) {
 }
 
 /** The pixels of a 240 x 240 clip around the mob's centre: danger-red (the U1 tone-map predicate), ink (the rest
- *  outline: the presence twin), white, and the body's green; and the 40 x 40 interior's mean luminance. */
+ *  outline: the presence twin), white, and the body's green; the 40 x 40 interior's mean luminance; and the darkest
+ *  pixel's, which tells an outline lifted off black from one that was not drawn. */
 async function shoot(page, id) {
   const at = await page.evaluate((mid) => {
     const m = window.__craftyTest.call('readMobs').find((x) => x.id === mid);
@@ -84,7 +85,7 @@ async function shoot(page, id) {
     return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
   }, id);
   const png = PNG.sync.read(await page.screenshot({ clip: { x: Math.max(0, at.x - 120), y: Math.max(0, at.y - 120), width: 240, height: 240 } }));
-  let danger = 0, ink = 0, white = 0, green = 0, sum = 0, n = 0;
+  let danger = 0, ink = 0, white = 0, green = 0, sum = 0, n = 0, darkest = 1;
   const half = 20 * (png.width / 240);
   for (let y = 0; y < png.height; y++) {
     for (let x = 0; x < png.width; x++) {
@@ -93,12 +94,13 @@ async function shoot(page, id) {
       const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
       if (r > 0.6 && g < 0.35 && b < 0.3) danger += 1;
       if (lum < 0.08) ink += 1;
+      if (lum < darkest) darkest = lum;
       if (r > 0.9 && g > 0.9 && b > 0.9) white += 1;
       if (g > 0.15 && g > 1.3 * r && g > 1.3 * b) green += 1;
       if (Math.abs(x - png.width / 2) < half && Math.abs(y - png.height / 2) < half) { sum += lum; n += 1; }
     }
   }
-  return { danger, ink, white, green, interior: sum / n };
+  return { danger, ink, white, green, interior: sum / n, darkest };
 }
 
 const settle = (page) => page.evaluate(async () => { for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r)); });
@@ -129,7 +131,8 @@ test.describe('the feedback grammar', () => {
       expect(p.active && p.alive && p.frozen && p.mob && p.near === 0, why).toBe(true);
       const rest = await shoot(page, id);
       const restLook = await look();
-      expect(rest.ink, `presence: the rest outline is on screen (yaw ${yawDeg})`).toBeGreaterThanOrEqual(200);
+      expect(rest.ink, `presence: the rest outline is on screen (yaw ${yawDeg}): ${JSON.stringify({ ...rest, ...restLook })}`)
+        .toBeGreaterThanOrEqual(200);
       expect(restLook.toon, 'the denominator: the zombie\'s toon parts were read').toBeGreaterThanOrEqual(6);
       expect(restLook.hulls, 'and its hulls').toBeGreaterThanOrEqual(6);
 

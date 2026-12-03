@@ -57,13 +57,14 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
   })));
   // A mob's LIVE look, read from the materials mounted on the scene (the feedback-grammar E2E): the meshes whose world
   // position lies within 1.6 m across and 3 m up of the entity, so a spec clears other mobs first. `rim` and `outline`
-  // are the first toon rim colour and the first drei hull colour (linear rgb), `rimStrength` the weakest rim, `emissive`
-  // the brightest emitted toon emissive, `toon` and `hulls` the denominators. Read-only.
+  // are the first toon rim colour and the first drei hull colour (linear rgb), `hullPx` that hull's thickness and size,
+  // `rimStrength` the weakest rim, `emissive` the brightest emitted toon emissive, `toon` and `hulls` the denominators.
+  // Read-only.
   registerTestHook('readMobLook', (id) => {
     const e = mobsQuery.entities.find((m) => m.id === id);
     const scene = window.__threeScene;
     if (!e || !scene) return null;
-    const out = { toon: 0, hulls: 0, rim: null, rimStrength: Infinity, outline: null, emissive: 0, uFlash: 0, lastHit: e.lastHit || 0 };
+    const out = { toon: 0, hulls: 0, rim: null, rimStrength: Infinity, outline: null, hullPx: null, emissive: 0, uFlash: 0, lastHit: e.lastHit || 0 };
     const at = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } };
     scene.traverse((o) => {
       const m = o.material;
@@ -74,7 +75,11 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
       if (Math.hypot(at.x - e.position.x, at.z - e.position.z) > 1.6 || at.y < e.position.y - 1 || at.y > e.position.y + 3) return;
       if (m.uniforms?.thickness) {
         out.hulls += 1;
-        if (!out.outline) out.outline = m.uniforms.color.value.toArray();
+        if (!out.outline) {
+          out.outline = m.uniforms.color.value.toArray();
+          // The hull's push in drawing-buffer pixels and the buffer size it divides by: a size of 0 sends it to infinity.
+          out.hullPx = [m.uniforms.thickness.value, ...(m.uniforms.size?.value?.toArray?.() ?? [])];
+        }
       } else if (m.userData?.rim) {
         out.toon += 1;
         if (!out.rim) out.rim = m.userData.rim.uRimColor.value.toArray();
