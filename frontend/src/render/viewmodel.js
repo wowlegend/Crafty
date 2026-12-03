@@ -9,7 +9,7 @@ import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
 import { TIERS } from './quality.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
 import { ELEMENT_COLOR } from './beastAvatarParts.js';
-import { HAND_VALUE_FLOOR, installValueFloor } from './valueFloor.js';
+import { installValueFloor } from './valueFloor.js';
 
 /**
  * fov: vertical degrees, fixed, so the main camera's speed FOV (75 to 85) does not stretch the hands.
@@ -263,7 +263,7 @@ export function handAnchors(aspect, fov = VIEWMODEL.fov, out = { right: new THRE
   return out;
 }
 
-export { HAND_VALUE_FLOOR, installValueFloor };
+export { installValueFloor };
 
 /**
  * The ember gauntlets. plate: the game's ember gold (theme/tokens.js UI.ember, a shade deeper so a sunlit plate does

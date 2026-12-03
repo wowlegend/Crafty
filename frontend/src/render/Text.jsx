@@ -9,6 +9,7 @@ export function setTextComponent(C) {
   Impl = C;
 }
 
+/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const textComponent = () => Impl;
 
 export const Text = forwardRef(function Text(props, ref) {

@@ -140,6 +140,7 @@ grassMaterial.onBeforeCompile = (shader) => {
 // before the Canvas mounts. Either one carries its uniforms in `userData.shader.uniforms` under the same names.
 let activeGrassMaterial = grassMaterial;
 export function setGrassMaterial(material) { activeGrassMaterial = material; }
+/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const currentGrassMaterial = () => activeGrassMaterial;
 
 /**

@@ -94,6 +94,7 @@ let makeMaterial = makeFarMaterial;
 export function setFarFieldMaterialFactory(make) {
   makeMaterial = make;
 }
+/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const farFieldMaterialFactory = () => makeMaterial;
 
 export function FarField({ renderDistance }) {
