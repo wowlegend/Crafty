@@ -62,6 +62,7 @@ const readState = (page) => page.evaluate(() => {
     overlay: !!document.querySelector('[data-testid="victory-overlay"]'),
     locked: !!document.pointerLockElement,
     exits: window.__lockStandIn.exits,
+    requests: window.__lockStandIn.requests,
     active: window.__craftyTest.call('readIntents').active,
     showSettings: s.showSettings,
     worldNow: window.__craftyTest.call('worldNow'),
@@ -84,6 +85,16 @@ test.describe('the victory screen on desktop', () => {
       standIn.lock = () => {
         locked = document.body;
         document.dispatchEvent(new Event('pointerlockchange'));
+      };
+      // The app's own requests go to the stand-in too. A real lock the browser granted (the world-ready auto-lock, inside
+      // the user activation a Playwright evaluate opens) would sit behind the stand-in, which neither reports nor
+      // releases it, and a locked pointer's events carry the lock point, not the click's: under the WebGPU renderer
+      // Playwright's hit check found the scrim, not Keep exploring, three tries of three (run 47174026155, shard 5/8).
+      standIn.requests = 0;
+      Element.prototype.requestPointerLock = function requestPointerLock() {
+        standIn.requests += 1;
+        standIn.lock();
+        return Promise.resolve();
       };
       window.__lockStandIn = standIn;
     });
