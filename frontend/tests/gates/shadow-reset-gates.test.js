@@ -40,6 +40,19 @@ describe('resetShadowForConfig', () => {
     expect(cam.projectionMatrix.elements[0], 'the frustum is still the old tier').not.toBe(before);
     expect(cam.projectionMatrix.elements[0]).toBeCloseTo(2 / 144, 9);
   });
+  it('under the WebGPU renderer the target is kept, since its ShadowNode sizes it at each shadow render, and a render is still asked for', () => {
+    const light = new THREE.DirectionalLight();
+    let disposed = 0;
+    const target = { width: 512, height: 512, dispose: () => { disposed++; } };
+    light.shadow.map = target;
+    light.shadow.needsUpdate = false;
+    expect(resetShadowForConfig(light.shadow, { isWebGPURenderer: true })).toBe(true);
+    expect(light.shadow.map, 'the node renderer\'s own target was dropped').toBe(target);
+    expect(disposed, 'the node renderer\'s own target was freed under it').toBe(0);
+    expect(light.shadow.needsUpdate).toBe(true);
+    resetShadowForConfig(light.shadow, { isWebGPURenderer: false });
+    expect(light.shadow.map, 'a WebGL renderer kept the stale target').toBeNull();
+  });
   it('no target yet (before the first shadow render) and no shadow at all are no-ops', () => {
     const light = new THREE.DirectionalLight();
     expect(resetShadowForConfig(light.shadow)).toBe(false);

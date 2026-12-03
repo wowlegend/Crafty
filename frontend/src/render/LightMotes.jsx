@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import { isCaptureMode, makeSeededRandom } from '../devtest/captureMode.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { skyFrameRef } from './mood.js';
-import { FIREFLY_OPACITY, MOTE_MIN_PRESENCE, motePresence, moteNearFadeGlsl } from './motePresence.js';
+import { FIREFLY_OPACITY, MOTE_MIN_PRESENCE, motePresence, moteNearFadeGlsl, nodeProgramFadesNear } from './motePresence.js';
 import { MOTE_BOX, makeMoteMaterial } from './moteMaterial.js';
 
 // Mote count is supplied by the caller from the active quality tier (`TIERS[tier].moteCount`
@@ -43,7 +43,7 @@ const RISE_MIN = 0.18, RISE_SPAN = 0.42;     // vertical rise speed range
 const SWAY_FREQ_MIN = 0.10, SWAY_FREQ_SPAN = 0.35; // lateral sway frequency range
 
 export function LightMotes({ count = DEFAULT_COUNT }) {
-  const { camera } = useThree();
+  const { camera, gl, scene } = useThree();
   const meshRef = useRef(null);
   const clockRef = useRef(new THREE.Clock());
 
@@ -75,17 +75,28 @@ export function LightMotes({ count = DEFAULT_COUNT }) {
   // without the fade is seen in the running game, where the pure gates cannot look.
   useEffect(() => {
     if (!import.meta.env.DEV) return undefined;
+    // The node twin has no source of its own: its fade is read from the program three built for this mesh, which
+    // three hands back asynchronously, so the first read starts it and a later read reports it (undefined until then;
+    // readSkyLight, which carries this read, is synchronous).
+    let nodeFade;
+    const readNodeFade = (mesh) => {
+      if (nodeFade !== undefined || typeof gl.debug?.getShaderAsync !== 'function') return;
+      nodeFade = null;
+      gl.debug.getShaderAsync(scene, camera, mesh).then(
+        (built) => { nodeFade = nodeProgramFadesNear(built.vertexShader); },
+        () => { nodeFade = undefined; },
+      );
+    };
     registerTestHook('readMotes', () => {
       const mesh = meshRef.current;
-      return mesh ? {
-        visible: mesh.visible, opacity: uniforms.uOpacity.value,
-        // The compiled GLSL's fade; the node twin's is read from its built program by its gate.
-        nearFade: typeof mesh.material.vertexShader === 'string'
-          ? mesh.material.vertexShader.includes(moteNearFadeGlsl('length(mv.xyz)')) : undefined,
-      } : null;
+      if (!mesh) return null;
+      let nearFade;
+      if (typeof mesh.material.vertexShader === 'string') nearFade = mesh.material.vertexShader.includes(moteNearFadeGlsl('length(mv.xyz)'));
+      else if (mesh.material.isNodeMaterial) { readNodeFade(mesh); nearFade = nodeFade ?? undefined; }
+      return { visible: mesh.visible, opacity: uniforms.uOpacity.value, nearFade };
     });
     return () => registerTestHook('readMotes', () => null);
-  }, [uniforms]);
+  }, [uniforms, gl, scene, camera]);
 
   useLayoutEffect(() => {
     const mesh = meshRef.current;

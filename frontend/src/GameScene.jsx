@@ -353,11 +353,12 @@ export const GameScene = React.memo(function GameSceneRender({
               terrainMaterial: activeTerrainMaterial().name || activeTerrainMaterial().type,
             }));
           }
-          if (import.meta.env.DEV && !gl.isWebGPURenderer) {
+          if (import.meta.env.DEV) {
             // DEV-only: the context-loss e2e loses and restores THIS canvas's context the way the browser would. The
-            // extension is taken now, while the context is alive (getExtension on a lost context returns null). A
-            // WebGPURenderer's context has no WebGL extensions.
-            const lose = gl.getContext().getExtension('WEBGL_lose_context');
+            // extension is taken now, while the context is alive (getExtension on a lost context returns null). Under
+            // the WebGPU renderer it is its WebGL 2 backend's context; a real WebGPU device has none to lose this way.
+            const ctx = gl.isWebGPURenderer ? gl.backend?.gl : gl.getContext();
+            const lose = ctx?.getExtension?.('WEBGL_lose_context') ?? null;
             registerTestHook('webglContext', (op) => {
               if (!lose) return false;
               if (op === 'lose') lose.loseContext();

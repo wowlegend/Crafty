@@ -182,8 +182,8 @@ export function Atmosphere({ shadowConfig }) {
   // A LAYOUT effect: it runs in the same commit that applied the new mapSize and extents, before any frame can render.
   // A passive effect could let one rAF draw the new viewport over the old target — the bug, for a frame (review #11).
   useLayoutEffect(() => {
-    resetShadowForConfig(sunRef.current?.shadow);
-  }, [mapW, mapH, cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far]);
+    resetShadowForConfig(sunRef.current?.shadow, gl);
+  }, [gl, mapW, mapH, cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far]);
   // THE SHADOW RENDERS ON DEMAND (render/shadowSchedule.js; plan 2026-10-27-crafty-steady-cool item h): three skips a
   // light whose shadow.autoUpdate and needsUpdate are both false; the useFrame below sets needsUpdate when one is due.
   const shadowSched = useMemo(createShadowSchedule, []);

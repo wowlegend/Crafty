@@ -16,6 +16,7 @@ import { BLOOM_BASE, bloomIntensityNow } from './BloomSpikeDriver.jsx';
 import { SUN_SHAFTS } from './sunShafts.js';
 import { TIERS } from './quality.js';
 import { useGameStore } from '../store/useGameStore';
+import { registerTestHook } from '../devtest/testBridge.js';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 3). GameScene's PostFX is pmndrs postprocessing, which is WebGL only; this is
@@ -223,6 +224,29 @@ export function driveNodePost(chain, grade, bloomIntensity) {
   s.value = bloomIntensity(s.value);
 }
 
+/** How many chains this page has built, and how many with the sun's shafts: render/postFx.jsx postFxBuilds' counterpart,
+ *  read by the post-fx e2e as its bloom and godRays constructions. */
+export const nodePostBuilds = { bloom: 0, godRays: 0 };
+
+/**
+ * PURE. render/postFx.jsx readPostFx's read, from the node chain: what the chain has and the WebGL chain's read names
+ * alike, and null where the node chain has no such thing. It has no pass list (the hands are drawn inside the world's
+ * pass) and no tier toggle on the bloom's mip blur, so `passes` and `bloomMipmap` are null. Programs and textures are
+ * three's own counts, which the WebGPU renderer keeps under info.memory.
+ */
+export function readNodePostFx(chain, gl, builds = nodePostBuilds) {
+  const mem = gl?.info?.memory;
+  return {
+    builds: { ...builds },
+    godRays: chain?.shafts ? chain.shafts.uniforms.on.value > 0 : null,
+    bloomMipmap: null,
+    bloomThreshold: chain ? chain.bloom.threshold.value : null,
+    passes: null,
+    textures: mem ? mem.textures : null,
+    programs: mem && Number.isFinite(mem.programs) ? mem.programs : null,
+  };
+}
+
 /** GameScene mounts this in place of PostFX under the WebGPU renderer, with PostFX's props: the sun mesh, and whether a
  *  tier has yet asked for its shafts. The chain is built again, once, when they first can be cast. */
 export function NodePostFX({ sunMesh = null, withGodRays = false }) {
@@ -236,11 +260,18 @@ function NodePostChain({ sun }) {
   const [chain] = useState(() => {
     const { gl, scene, camera } = get();
     const c = buildNodePostChain(scene, camera, getViewmodel(), sun);
+    nodePostBuilds.bloom += 1;
+    if (c.shafts) nodePostBuilds.godRays += 1;
     const pipeline = new RenderPipeline(gl, c.output);
     pipeline.outputColorTransform = false;
     return { ...c, pipeline };
   });
   useEffect(() => () => chain.pipeline.dispose(), [chain]);
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    // DEV-only: the post-fx e2e's read (tests/e2e/post-fx-once, light-pool), from this chain.
+    registerTestHook('readPostFx', () => readNodePostFx(chain, get().gl));
+  }, [chain, get]);
   useFrame((state) => {
     // The scene's camera as R3F's own render reads it, each frame.
     chain.world.camera = state.camera;

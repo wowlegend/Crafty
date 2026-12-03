@@ -40,7 +40,9 @@ export function createTerrainNodeMaterial() {
   const biomeCount = BIOME_TINT.length / 3;
   const biomeTint = uniformArray(Array.from({ length: biomeCount }, (_, i) => new THREE.Vector3().fromArray(BIOME_TINT, i * 3)), 'vec3');
   const tintMask = uniformArray(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT)), 'float');
-  const oreGlowK = uniformArray(Array.from(oreGlowTable(TEXTURE_LAYER_COUNT)), 'float');
+  // A Float32Array, as the classic material's uOreGlow is: the node copies it into its buffer at every render, so a write
+  // into it in place reaches the next frame (tests/e2e/ore-glow.spec.js switches the glow off and on that way).
+  const oreGlowK = uniformArray(oreGlowTable(TEXTURE_LAYER_COUNT), 'float');
   const faceLayer = array(Array.from(faceLayerTable, (v) => float(v)));
 
   // VERTEX. The mesher writes the block id to colour r and the biome id to g (per column, never interpolated: flat).
@@ -109,7 +111,7 @@ export function createTerrainNodeMaterial() {
   material.emissiveNode = emissive();
   const shade = cloudShadeNode(worldPos, u.uSunDir, u.uTime, u.uCloudCover);
   material.receivedShadowNode = Fn(([shadow]) => shadow.mul(shade));
-  material.userData.shader = { uniforms: u };
+  material.userData.shader = { uniforms: { ...u, uOreGlow: { value: oreGlowK.array } } };
   material.name = 'terrain (node)';
   return material;
 }
