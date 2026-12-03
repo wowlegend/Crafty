@@ -32,7 +32,8 @@ vi.mock('@react-three/rapier', () => {
 });
 const { mountR3F } = await import('./_r3f.jsx');
 const { ViewmodelLayer } = await import('../../src/render/ViewmodelLayer.jsx');
-const { getViewmodel, handNodeCount, HAND_VALUE_FLOOR, ViewmodelCamera, HAND_SHADE } = await import('../../src/render/viewmodel.js');
+const { getViewmodel, handNodeCount, ViewmodelCamera, HAND_SHADE } = await import('../../src/render/viewmodel.js');
+const { HAND_VALUE_FLOOR } = await import('../../src/render/valueFloor.js');
 const { skyFrameRef, lightningFlashRef } = await import('../../src/render/mood.js');
 const { TIERS } = await import('../../src/render/quality.js');
 const { CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');

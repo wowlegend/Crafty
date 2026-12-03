@@ -7,6 +7,7 @@ import { Outlines as DreiOutlines } from '@react-three/drei';
 
 let Impl = DreiOutlines;
 export function setOutlinesComponent(C) { Impl = C; }
+/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const outlinesComponent = () => Impl;
 
 /** The outline of the mesh it is placed in, by whichever component is installed. */

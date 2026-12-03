@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import {
   VIEWMODEL, squashDepth, ViewmodelCamera, ViewmodelPass, getViewmodel, HAND_ANCHORS, handAnchors, HAND_REST_ROT, oneDepthCopy,
-  GAUNTLET_PARTS, HAND_VALUE_FLOOR, installValueFloor, GAUNTLET, makeGauntletMaterials, makeHeldMaterial, mirrorSkyLight,
+  GAUNTLET_PARTS, installValueFloor, GAUNTLET, makeGauntletMaterials, makeHeldMaterial, mirrorSkyLight,
   makeHandLightRig, mirrorPointLights, lightAtEye, HAND_POINT_LIGHTS,
 } from '../../src/render/viewmodel.js';
 import { getToonGradient } from '../../src/render/characterStyle.js';
+import { HAND_VALUE_FLOOR } from '../../src/render/valueFloor.js';
 import { RenderPass, EffectPass } from 'postprocessing';
 import { UI } from '../../src/theme/tokens.js';
 

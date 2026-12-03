@@ -19,7 +19,8 @@ vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-
 // drei's own build reaches a second copy of R3F, whose hooks see no Canvas; the ink outline draws nothing here anyway.
 vi.mock('@react-three/drei', () => ({ Outlines: () => null }));
 const { mountR3F } = await import('./_r3f.jsx');
-const { ViewmodelCamera, handAnchors, HAND_REST_ROT, GAUNTLET_PARTS, VIEWMODEL, HAND_VALUE_FLOOR } = await import('../../src/render/viewmodel.js');
+const { ViewmodelCamera, handAnchors, HAND_REST_ROT, GAUNTLET_PARTS, VIEWMODEL } = await import('../../src/render/viewmodel.js');
+const { HAND_VALUE_FLOOR } = await import('../../src/render/valueFloor.js');
 const { swingPose, swingFit, chargePose, chargeFit, castPose, frameScale, fistShareInFrame, CHARGE, CAST, FIST_SHARE_MIN } = await import('../../src/render/handPose.js');
 /** Halfway through the cast (the Player holds attackType 'spell' 150 ms, render/playerRender.jsx CAST_S). */
 const CAST_MID_S = 0.075;

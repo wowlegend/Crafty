@@ -8,6 +8,7 @@ export function setNodePostFx(C) {
   Impl = C;
 }
 
+/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const nodePostFx = () => Impl;
 
 export function NodePostFxSlot(props) {

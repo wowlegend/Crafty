@@ -94,6 +94,7 @@ function makeClassicSparkMaterial() {
 // here before the scene mounts.
 let makeMaterial = makeClassicSparkMaterial;
 export function setSparkMaterialFactory(make) { makeMaterial = make; }
+/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const sparkMaterialFactory = () => makeMaterial;
 
 export const GPUSparkSystem = () => {

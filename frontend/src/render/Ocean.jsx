@@ -83,6 +83,7 @@ function makeOceanMaterial({ time }) {
 let makeMaterial = makeOceanMaterial;
 /** Which material the ocean draws with: render/webgpuRenderer.js installs the node one after init, before mount. */
 export function setOceanMaterialFactory(make) { makeMaterial = make; }
+/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const oceanMaterialFactory = () => makeMaterial;
 
 export function Ocean() {

@@ -23,6 +23,7 @@ export function setMobToonMaterialClass(Impl) {
   impl = Impl;
   extend({ MobToonMaterialImpl: Impl });
 }
+/** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const mobToonMaterialClass = () => impl;
 
 export function MobToonMaterial({ color, rimStrength = RIM.strength, rimColor, ...props }) {
