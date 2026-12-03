@@ -9,7 +9,16 @@
 export async function bootDev(page, { withErrors = false, path = '/' } = {}) {
   const errors = [];
   if (withErrors) {
-    page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    // A page error's message names no frame, and the dev bundle's stack is the only way to find the thrower from a CI
+    // log: each distinct message's stack is printed once, beside the entry the spec asserts on.
+    const printed = new Set();
+    page.on('pageerror', (e) => {
+      errors.push(`pageerror: ${e.message}`);
+      if (!printed.has(e.message)) {
+        printed.add(e.message);
+        console.log(`[pageerror] ${e.message}\n${(e.stack || '(no stack)').split('\n').slice(0, 12).join('\n')}`);
+      }
+    });
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(`console.error: ${m.text()}`);
     });
