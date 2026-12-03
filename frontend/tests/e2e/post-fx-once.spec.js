@@ -63,8 +63,15 @@ test('after a warm-up, 20 tier steps and 4 horizon flips construct no effect and
   console.log(`post-fx-once: builds ${JSON.stringify(warm.builds)} -> ${JSON.stringify(after.builds)}, textures ${warm.textures} -> ${after.textures}, programs ${warm.programs} -> ${after.programs}`);
 
   // PRESENCE: the toggles really followed the tier (the steps were not no-ops), or nothing here was exercised.
-  expect(toggles.some((t) => t.startsWith('low:mip=false')), `SETUP: Bloom's mipmap blur was never off at low: ${where}`).toBe(true);
-  expect(toggles.some((t) => t.startsWith('med:mip=true')), `SETUP: Bloom's mipmap blur was never on at med: ${where}`).toBe(true);
+  if (warm.bloomMipmap === null && warm.passes === null) {
+    // The WebGPU renderer's node chain (render/nodePostFx.jsx readNodePostFx) has no pmndrs Bloom and so no mip toggle:
+    // the part of it a tier step changes is the sun's shafts (low casts none, med does by day).
+    expect(toggles.some((t) => /^low:.*rays=false$/.test(t)), `SETUP: the node chain's shafts were never off at low: ${where}`).toBe(true);
+    expect(toggles.some((t) => /^med:.*rays=true$/.test(t)), `SETUP: the node chain's shafts were never on at med: ${where}`).toBe(true);
+  } else {
+    expect(toggles.some((t) => t.startsWith('low:mip=false')), `SETUP: Bloom's mipmap blur was never off at low: ${where}`).toBe(true);
+    expect(toggles.some((t) => t.startsWith('med:mip=true')), `SETUP: Bloom's mipmap blur was never on at med: ${where}`).toBe(true);
+  }
 
   expect(after.builds.bloom - warm.builds.bloom, `bloom constructions rose across 20 tier steps: ${where}`).toBe(0);
   expect(after.builds.godRays - warm.builds.godRays, `godRays constructions rose across 20 tier steps and 4 horizon flips: ${where}`).toBe(0);
