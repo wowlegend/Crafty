@@ -10,6 +10,10 @@ row; a keyword read of the older cursors found two more, now rows too. A full re
 autonomy, Kevin reviews one page, the Command Record (`docs/superpowers/command-record.html`, published at
 https://claude.ai/artifact/AdWhiwq9utxaUdUQBEcfCA).
 
+**Resumed for Kevin's own asks (2026-12-01 on):** the dependency refresh, the creature roster and the WebGPU renderer
+(row T24 below; STATUS section 3). The First Night and the rest of the paused work below still resume from where it
+says.
+
 **The pause (Kevin, 2026-11-01 ~16:55Z):** "when v1 is ready, run it on chunks 5 and 6. and then land all and wrap up
 the currently ongoing crafty works. then Crafty works to take a natural pause." So: no new lane starts. What was in
 flight has landed on main `39786876` (L13 part 2 as PR #82, W3-A PR C phase 2a as PR #83), and this cursor, STATUS,
@@ -32,7 +36,7 @@ Lane task tables live in their PRs and plans. T6 and T22 (done), and T11 and T14
 |---|---|---|
 | T7 | iPad: WebKit probe of the PROD build, frames opened | lookbook iPad frames DONE (`docs/superpowers/masterpiece-2026-10/evidence`); `ipad-probe.mjs` itself still unrun (registry `ACTIVE_PLAN:T7`, backlog) |
 | T23 | Deep audit follow-through: the critic's leads (healer, skeleton arrows, camera in rock) and the corners no hunter read | open, paused: the twelve fix lanes landed; what is left is the rows naming lane `ACTIVE_PLAN:T23` |
-| T24 | The dependency refresh Kevin asked for on 2026-12-01 ("update all", then "get them all merged"; DECISIONS 2026-12-01 parts 1 to 5) | merged on green CI and deployed: PR #91 the build tools, #92 the mesher and the offline service worker, #93 framer-motion 14, #94 the offline copy's last review fixes, #95 the engine bump (main cb494ebe, 2026-12-02, merged on Kevin's word ahead of his frames, item 562; registry `TRIAGE:engine-bump-frames`). Now: the WebGPU renderer, step 1 behind `?renderer=webgpu` built on PR #98 (item 563), merged only on Kevin's yes (`TRIAGE:webgpu-renderer`); next: four e2e cases that pass only on retry since the bump (`REVIEW:engine-bump:*`) |
+| T24 | The dependency refresh Kevin asked for on 2026-12-01 ("update all", then "get them all merged"; DECISIONS 2026-12-01 parts 1 to 5) | merged on green CI and deployed: PR #91 the build tools, #92 the mesher and the offline service worker, #93 framer-motion 14, #94 the offline copy's last review fixes, #95 the engine bump (main cb494ebe, 2026-12-02, merged on Kevin's word ahead of his frames, item 562; registry `TRIAGE:engine-bump-frames`). The WebGPU renderer behind `?renderer=webgpu` (`TRIAGE:webgpu-renderer`), each step merged on Kevin's yes: step 1 PR #98 (item 563), steps 2 and 3 PR #101 (the shaders and the node post chain, items 567 to 581), step 4 PR #102 (the suite run a second time under the flag, item 582; main 855af771, live 2026-12-04 13:40Z). Next, before step 5 (the default) can be asked for: `REVIEW:webgpu:context-restore` (a lost context never comes back under WebGPU), the retry-only cases under the flag (`REVIEW:webgpu-step4:retried`), `REVIEW:webgpu:low-tier-bloom`; step 5 itself needs Kevin's frames on his devices (item 583) |
 
 **Paused, and where each resumes** (no new lane starts; the review tool's runs below are the one thing still due):
 - **W3-A, the First Night** (`LANE:W3-A`, branch `feat/w3a-first-night`, task script

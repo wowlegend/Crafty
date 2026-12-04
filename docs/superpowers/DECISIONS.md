@@ -30,6 +30,17 @@
      fails under it is step-5 work, not a broken main; making it required is step 5's own decision. It runs on a change
      to the renderer's seams, on main, and by hand. The repo is public, so its minutes cost nothing. The runner has no
      GPU, so it proves the WebGL 2 fallback; real WebGPU on a GPU runner is a paid runner and stays Kevin's call.
+583. **Step 4 merged (PR #102, main 855af771, on Kevin's "Merge it" 2026-12-04); step 5, the default, is not yet asked
+     for.** The fourth run of the suite under the flag (run 47187884214) went green on all 8 shards. Three things stand
+     between it and the plan's step-5 bar ("the fallback path holds every e2e shard, the lookbook frames match, and the
+     frame time on Kevin's devices is no worse"): a lost graphics context never comes back under WebGPU, since three
+     r187's `WebGPURenderer` skips every render once its device is lost, so the panel's reload is the only way back
+     (`REVIEW:webgpu:context-restore`; under WebGL the game draws again with no reload); seven cases pass under the flag
+     only on a retry (`REVIEW:webgpu-step4:retried`), with the runner's software GL at 0.6 to 2.5 frames a second
+     (`REVIEW:webgpu-step4:slow-frames`); and the low tier pays the full mip-blur bloom (`REVIEW:webgpu:low-tier-bloom`).
+     Those are worked first; the step-5 PR then carries frames before and after for Kevin, and the default changes only
+     on his look on his own devices. No threshold was loosened to turn a shard green: the node grade was wrong
+     (brightness and contrast now apply to the sRGB-encoded colour, as postprocessing 6.39.6's `inputColorSpace` has it).
 
 ## 2026-12-02 (WebGPU step 2: the terrain) — [KEVIN] "Finish all things on your plan", "And then keep going"; merge is Kevin's
 
