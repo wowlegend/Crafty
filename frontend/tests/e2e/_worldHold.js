@@ -24,7 +24,8 @@
 
 /** Installed into the page, before boot (page.addInitScript; page functions are serialised and close over nothing):
  *  defines window.__e2eHoldWorld({ capMs }), which freezes the world at once and leaves window.__e2eWorldHold, whose
- *  release() ends the freeze and returns { capMs, heldMs, lapsed, frames, longestFrameMs }. */
+ *  release() ends the freeze once it has held a drawn frame, and resolves to { capMs, heldMs, lapsed, frames,
+ *  longestFrameMs }. */
 export const installWorldHold = () => {
   window.__e2eHoldWorld = ({ capMs }) => {
     const store = window.useGameStore;
@@ -42,7 +43,17 @@ export const installWorldHold = () => {
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
-    hold.release = () => {
+    // A frame, or a second if no frame comes (a starved page still reaches the cap and says so).
+    const nextFrame = () => new Promise((r) => {
+      const id = setTimeout(r, 1000);
+      requestAnimationFrame(() => { clearTimeout(id); r(); });
+    });
+    hold.release = async () => {
+      // A runner drawing a frame a second can take every read inside one frame interval, so the freeze would end
+      // having held no drawn frame (frames 0 at heldMs 105 to 472 on many CI runs). The freeze is kept until the frame
+      // loop has drawn one inside it: this rAF, queued after the counter's, runs after it in the same frame. A freeze
+      // that something else ended stops the counter (done), and is reported as it stands.
+      while (hold.frames === 0 && !hold.done && performance.now() - start < capMs) await nextFrame();
       const t = performance.now();
       const until = store.getState().hitstopUntil;
       if (t < until) store.setState({ hitstopUntil: t }); // the timed freeze's end, reached now (the next frame stops counting)

@@ -42,6 +42,10 @@
 //   M8 the open bypasses the store's action (hitstopUntil written, no start) -> RED: all six holdWorld cases, the open's
 //      "the world clock jumped" among them
 //   M9 the longest frame measured from the open, never per frame -> RED: the release, the cap
+// The release that waits for a drawn frame (2026-12-04, REVIEW:e2e-flakes:quest-text-no-frame-while-held): the old
+// helper -> RED, "a release taken before any frame was drawn"; the wait deleted -> the same; the wait blind to a freeze
+// another writer ended (no `done` check) -> RED, "a freeze something else ended", at the 20 s timeout; a comment edit
+// -> SURVIVED.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { installWorldHold } from '../e2e/_worldHold.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -194,11 +198,11 @@ describe('holdWorld: the freeze holds until the spec lets go, under the test\'s 
     });
   }
 
-  it('release ends it and reports the span and the frames drawn inside it; the world clock carries on from where it stood', () => {
+  it('release ends it and reports the span and the frames drawn inside it; the world clock carries on from where it stood', async () => {
     const { openedAt, pass } = play(MAIN, holdWorld(TEST_MS));
     pass(MAIN.rtMs); // the release's own round trip
     const releasedAt = clock;
-    const out = window.__e2eWorldHold.release();
+    const out = await window.__e2eWorldHold.release();
     expect(out).toEqual({ capMs: TEST_MS, heldMs: Math.round(releasedAt - openedAt), lapsed: false,
       frames: Math.floor((releasedAt - openedAt) / MAIN.frameMs), longestFrameMs: MAIN.frameMs });
     const drawnAt = pass(MAIN.frameMs); // the first frame after the release
@@ -207,7 +211,35 @@ describe('holdWorld: the freeze holds until the spec lets go, under the test\'s 
     expect(worldNow(), 'the world clock jumped at the release').toBe(openedAt + (drawnAt - releasedAt));
   });
 
-  it('the cap is real: a freeze that outlives it lapses, and release says so with the span it actually held', () => {
+  it('a release taken before any frame was drawn keeps the freeze until the frame loop draws one inside it', async () => {
+    // CI's software GL draws about a frame a second, and quest-text's reads all fit inside one frame interval: its
+    // release came 105 to 472 ms after the open with no frame drawn, so the hold reported frames 0 on many runs.
+    const pass = pageClock(1000);
+    const openedAt = clock;
+    holdWorld(TEST_MS)();
+    pass(105); // every read taken, no frame yet
+    let out = null;
+    const released = window.__e2eWorldHold.release().then((o) => { out = o; });
+    await Promise.resolve();
+    expect(out, 'the release ended the freeze with no frame drawn inside it').toBeNull();
+    expect(worldTimeScale(clock, useGameStore.getState().hitstopUntil), 'the world thawed before the release returned').toBe(0);
+    const drawnAt = pass(1000); // the first frame: the counter's callback, then the release's
+    await released;
+    expect(out).toEqual({ capMs: TEST_MS, heldMs: Math.round(clock - openedAt), lapsed: false, frames: 1, longestFrameMs: 1000 });
+    expect(drawnAt - openedAt).toBe(1000);
+    expect(worldTimeScale(clock + 1, useGameStore.getState().hitstopUntil), 'the release left the world frozen').toBe(1);
+  });
+
+  it('a freeze something else ended before any frame is reported at once, frames 0, never waited on', async () => {
+    const pass = pageClock(1000);
+    holdWorld(TEST_MS)();
+    pass(50);
+    useGameStore.setState({ hitstopUntil: clock }); // ended by another writer
+    pass(1000); // the counter's first frame finds it over and stops
+    expect(await window.__e2eWorldHold.release()).toMatchObject({ frames: 0, lapsed: true });
+  });
+
+  it('the cap is real: a freeze that outlives it lapses, and release says so with the span it actually held', async () => {
     const pass = pageClock(300);
     const openedAt = clock;
     holdWorld(5000)();
@@ -217,7 +249,7 @@ describe('holdWorld: the freeze holds until the spec lets go, under the test\'s 
     expect(worldTimeScale(clock, useGameStore.getState().hitstopUntil), 'still frozen AT the cap').toBe(1);
     pass(1000);
     // Frames at +300 .. +4800 were drawn inside it (16); the one at +5100, and every one after, outside it.
-    expect(window.__e2eWorldHold.release()).toEqual({ capMs: 5000, heldMs: 5000, lapsed: true, frames: 16, longestFrameMs: 300 });
+    expect(await window.__e2eWorldHold.release()).toEqual({ capMs: 5000, heldMs: 5000, lapsed: true, frames: 16, longestFrameMs: 300 });
     expect(clock - openedAt).toBe(6000);
   });
 
