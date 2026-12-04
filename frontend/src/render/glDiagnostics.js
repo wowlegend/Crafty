@@ -62,6 +62,29 @@ export function watchContextLoss(canvas, store, handlers = {}) {
   };
 }
 
+/**
+ * A lost WebGPU device, under three's WebGPURenderer, reaches the same handlers as a lost WebGL context. three r187 hears
+ * the GPUDevice's `lost` promise and calls `renderer.onDeviceLost`; no canvas event fires, so the canvas listener above
+ * never hears it, and the game froze with no panel. This wraps that hook: three's own handler still runs first (it stops
+ * the renders), then the loss is counted and `handlers.lost` (or the store flag) runs. The WebGL 2 backend calls the same
+ * hook from its own `webglcontextlost` listener, which the canvas listener hears too, so a loss reported as WebGL is left
+ * to it and not counted twice. A WebGLRenderer has no such hook and is left as it is. Returns a detach function.
+ */
+export function watchDeviceLoss(gl, store, handlers = {}) {
+  if (!gl?.isWebGPURenderer || typeof gl.onDeviceLost !== 'function') return () => {};
+  const three = gl.onDeviceLost;
+  let live = true;
+  gl.onDeviceLost = function onDeviceLost(info) {
+    three.call(this, info);
+    if (!live || info?.api !== 'WebGPU') return;
+    _losses += 1;
+    console.error('WebGPU device lost detected in GameScene!');
+    if (handlers.lost) handlers.lost();
+    else store.getState().setIsWebGLContextLost(true);
+  };
+  return () => { live = false; };
+}
+
 /** WebGL context losses seen this session. */
 export function contextLossCount() {
   return _losses;

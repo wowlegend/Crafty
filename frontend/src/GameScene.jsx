@@ -39,7 +39,7 @@ import { CaptureClockTicker } from './devtest/CaptureClockTicker.jsx';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
 import { FrameStats } from './ui/panels/lazyPanels.js';
-import { watchContextLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
+import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU, configureCreatedRenderer } from './render/rendererBackend.js';
 import { NodePostFxSlot } from './render/postFxSlot.jsx';
 import { paceFor } from './render/canvasPace.js';
@@ -343,6 +343,10 @@ export const GameScene = React.memo(function GameSceneRender({
             lost: () => onContextLost({ setLost }),
             restored: () => onContextRestored(gl, { setLost }),
           });
+          // A real WebGPU device fires no canvas event when it is lost: three r187 reports it only through
+          // renderer.onDeviceLost, and never restores it. Without this the game froze with no panel; with it the same
+          // panel offers its save and reload into this world. There is no restore leg, as three has none to hear.
+          watchDeviceLoss(gl, useGameStore, { lost: () => onContextLost({ setLost }) });
           configureCreatedRenderer(gl);
           // DEV-only: which renderer and backend drew, and the tone mapping left on it after R3F's configure
           // (tests/e2e/renderer-webgpu.spec.js reads both).
@@ -363,6 +367,13 @@ export const GameScene = React.memo(function GameSceneRender({
               if (!lose) return false;
               if (op === 'lose') lose.loseContext();
               else lose.restoreContext();
+              return true;
+            });
+            // DEV-only: the device-loss e2e reports a lost WebGPU device the way three's WebGPU backend does
+            // (device.lost resolving into renderer.onDeviceLost). A browser gives a page no way to lose its own device.
+            registerTestHook('loseWebGPUDevice', () => {
+              if (!gl.isWebGPURenderer) return false;
+              gl.onDeviceLost({ api: 'WebGPU', message: 'e2e', reason: 'unknown', originalEvent: null });
               return true;
             });
           }
