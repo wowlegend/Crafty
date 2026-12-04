@@ -1,6 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { installMotionSampler, restorePageClock, judgeMotion } from './_motionSample.js';
+import { startCpuProfile, longestBusyRun } from './_cpuProfile.js';
 
 // A PANEL STILL ANIMATES AFTER LAZYMOTION (W2-L, reset item 14's remainder; DECISIONS 2026-10-30).
 //
@@ -27,6 +28,12 @@ import { installMotionSampler, restorePageClock, judgeMotion } from './_motionSa
 // stretches the springs' crossing of their ends (about 125 ms) to 6 s and their settling (about 350 ms) to 17 s: ten
 // frames fall in the crossing at the slowest cadence seen (620 ms), dozens at a normal one. The clock is put
 // back by the sampler when it finishes and by this spec in a finally; the transition the app asks for is unchanged.
+//
+// WHAT THE MAIN THREAD DID WHILE NO FRAME CAME. Under ?renderer=webgpu, CI run 47349790550's first attempt drew no frame
+// for 5.2 s after the click (samples at 1035 ms, then 6231 ms; every 100 to 300 ms under WebGL on the same sha), and read
+// the fade as a jump. A CPU profile from the click to the sampler's end, with three's linked-program count before and
+// after, is printed on every attempt (tests/e2e/_cpuProfile.js): its longest busy stretch names what ran, and a gap with
+// no busy stretch to match was spent off the main thread. Printed only; the verdict below never reads it.
 //
 // A series too short to judge, or an element that never appeared, is a SETUP failure naming what was seen, never a
 // verdict on the transition.
@@ -55,15 +62,30 @@ test('the talents panel animates in: its card takes a drawn value strictly betwe
   await expect(page.getByTestId('inventory-modal'), 'SETUP: Tab did not open Character').toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId('panel-tab-talents'), 'SETUP: Character has no Talents tab').toBeVisible();
 
+  const programs = () => page.evaluate(() => window.__craftyTest.call('readPostFx')?.programs ?? null).catch(() => null);
+  const programsBefore = await programs();
+  let profiler = { stop: async () => null };
   try {
     // Armed before the click, so the insertion is seen as it happens (and the clock is slowed from that moment).
     await page.evaluate(installMotionSampler, { testid: 'progression-panel', deadlineMs: 120000, clockFactor: CLOCK_FACTOR });
+    profiler = await startCpuProfile(page);
     await page.getByTestId('panel-tab-talents').click();
     await expect(page.getByTestId('progression-panel'), 'SETUP: the Talents tab did not open the Talents page').toBeVisible({ timeout: 30000 });
     await page.waitForFunction(() => window.__motionSamples?.done === true, null, { timeout: 150000 })
       .catch((e) => { throw new Error(`SETUP: the sampler never finished (the end state was not held for three drawn frames): ${e.message}`); });
   } finally {
+    const profile = await profiler.stop();
     await page.evaluate(restorePageClock).catch(() => {});
+    try {
+      const run = longestBusyRun(profile);
+      const frames = await page.evaluate(() => window.__motionSamples?.frames ?? []).catch(() => []);
+      const gap = frames.reduce((g, f, i) => (i && f.t - frames[i - 1].t > g.ms ? { ms: f.t - frames[i - 1].t, at: frames[i - 1].t } : g), { ms: 0, at: 0 });
+      console.log(`lazy-motion: longest frame gap ${gap.ms} ms after ${gap.at} ms; programs ${programsBefore} -> ${await programs()}; `
+        + (run ? `longest busy run ${run.ms} ms at +${run.atMs} ms (${run.samples} samples): ${run.hot.join(' | ')}; stack ${run.stack.join(' < ')}`
+          : 'no CPU profile'));
+    } catch (e) {
+      console.log(`lazy-motion: the profile could not be read: ${e.message}`);
+    }
   }
 
   const { frames, target } = await page.evaluate(() => window.__motionSamples);
