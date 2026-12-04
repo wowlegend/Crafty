@@ -41,6 +41,14 @@
      Those are worked first; the step-5 PR then carries frames before and after for Kevin, and the default changes only
      on his look on his own devices. No threshold was loosened to turn a shard green: the node grade was wrong
      (brightness and contrast now apply to the sRGB-encoded colour, as postprocessing 6.39.6's `inputColorSpace` has it).
+584. **A lost WebGPU device gets the save-and-reload panel; drawing again with no reload is deferred.** Under a real
+     WebGPU device three r187 hears a loss only through `device.lost`, which it hands to `renderer.onDeviceLost`, and no
+     canvas event fires, so the game froze with no panel (`REVIEW:webgpu:device-loss-no-panel`, fixed in 59d09b78:
+     `watchDeviceLoss` wraps that handler and hands the loss to the same `onContextLost`). three r187 has no restore path
+     after a device loss (its default handler only sets a flag that skips every later render), so an in-place restore
+     would mean building a new renderer and handing it to R3F mid-game, a larger change than the plan's step-5 bar
+     needs. The panel's save and reload lands the player in the same world under either backend, which is why
+     `REVIEW:webgpu:context-restore` drops to LOW rather than blocking step 5; it stays open for that rebuild.
 
 ## 2026-12-02 (WebGPU step 2: the terrain) — [KEVIN] "Finish all things on your plan", "And then keep going"; merge is Kevin's
 
