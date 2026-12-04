@@ -4,8 +4,8 @@
     "stands": {
       "live": "Live",
       "green": "All green",
-      "alt": "The game is live for players, and every check is green. On 1 and 2 December the build tools, the mesher, an offline copy, framer-motion and the 3D engine were brought to current and merged; your look at frames of the engine is still owed.",
-      "caption": "Live for everyone, every check green, tools and engine brought to current: 2 December 2026."
+      "alt": "The game is live for players, and every check is green. Since 1 December the build tools, the mesher, an offline copy, framer-motion and the 3D engine were brought to current, an original creature roster shipped, and the WebGPU renderer reached step 4 of 5 behind a flag; your look at frames of the engine is still owed.",
+      "caption": "Live for everyone, every check green; WebGPU at step 4 of 5, behind a flag: 4 December 2026."
     },
     "better": {
       "sub": "Since you handed over on 27 October.",
@@ -39,7 +39,7 @@
         { "pic": "rock", "tag": "Done", "state": "ok", "lines": ["Rock and load", "fixes, part two"] }
       ],
       "alt": "Done: a Start clicked before the world is built now shows a still caption. On desktop, holding C with a right click places a block beside a chest. The First Night's groundwork is in, with nothing to play yet, and the second part of the rock and load fixes has landed. No game work is being built now: Crafty is pausing, as you asked, and the First Night's siege comes next. iPhone and iPad sound fixes still need your ears.",
-      "caption": "Every game change in flight has landed; Crafty now pauses, as you asked. Next: the First Night's siege."
+      "caption": "These landed before the November pause. Work resumed 1 December; the First Night's siege still waits."
     },
     "you": {
       "cols": [
@@ -58,7 +58,18 @@
       "title": "What landed",
       "sub": "Every merged change since 27 October, plus a few direct ones. Days are UTC.",
       "rows": [
+        { "day": "2026-12-04", "rows": [
+          { "pr": 102, "text": "WebGPU step 4: every test also runs under the WebGPU renderer, still behind its flag.", "src": "gh api pulls/102: merged 13:39:52Z (main 855af771, fast-forward); ci ok success on 855af771; WebGPU workflow run 47187884214 all 8 shards success; Production deploy 8287098325 success 13:40:09Z (gh api deployments); DECISIONS 2026-12-03 items 582, 583" }
+        ] },
+        { "day": "2026-12-03", "rows": [
+          { "pr": 101, "text": "WebGPU steps 2 and 3: the world keeps its look under the flag.", "src": "gh api pulls/101: merged 15:35:43Z (main 81590de9); DECISIONS 2026-12-02 (WebGPU step 2) items 567-581; Production deploy success (gh api deployments)" },
+          { "pr": 100, "text": "Tests that passed only on a retry now pass first time.", "src": "gh api pulls/100: merged 12:15:14Z (main e80e5d96); Production deploy success (gh api deployments)" }
+        ] },
         { "day": "2026-12-02", "rows": [
+          { "pr": 99, "text": "Creatures gain squad skills, a starter companion, legendary crests and a menu parade.", "src": "gh api pulls/99: merged 20:33:10Z (main 26e34a86); DECISIONS 2026-12-02 (the creature roster, built out)" },
+          { "pr": 98, "text": "WebGPU step 1: three's WebGPU renderer runs behind ?renderer=webgpu.", "src": "gh api pulls/98: merged 19:37:29Z (main 46e77850); DECISIONS item 563" },
+          { "pr": 96, "text": "An original creature roster that spawns by its lands and evolves.", "src": "gh api pulls/96: merged 17:38:13Z (main b7f48f61)" },
+          { "pr": 97, "text": "Records: the engine bump merged and live.", "src": "gh api pulls/97: merged 16:27:51Z (main 08ab91e8)" },
           { "pr": 95, "text": "The engine is current: three 0.187, R3F 9.8, React 19.3; your frames look is owed.", "src": "gh pr view 95: merged (main cb494ebe, fast-forward); ci ok success on cb494ebe (run 46918467426); Production deploy success 16:05:45Z (gh api deployments); DECISIONS 2026-12-01 part 5 items 558-562; registry TRIAGE:engine-bump-frames (LANE:kevin)" }
         ] },
         { "day": "2026-12-01", "rows": [
@@ -262,9 +273,9 @@
     },
     "next": {
       "title": "In flight and next",
-      "sub": "Your 1 December ask, to bring every dependency to current, is merged and live. WebGPU step 1 is built behind a flag and waits on your yes. When work resumes, the First Night leads.",
+      "sub": "WebGPU step 4 is merged and live, behind its flag. Before step 5 makes it the default: a lost context that never comes back, seven retry-only tests, and your frames on your devices.",
       "rows": [
-        { "lane": "Deps", "text": "WebGPU step 1 waits on your yes, behind a flag. Four tests need retries.", "state": "in flight", "src": "PR #98; docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md; DECISIONS items 562, 563; registry TRIAGE:webgpu-renderer, TRIAGE:engine-bump-frames, REVIEW:engine-bump:shader-link-stalls and four REVIEW:engine-bump:* flake rows" },
+        { "lane": "WebGPU", "text": "Next: after a lost context, draw again under WebGPU without a reload.", "state": "in flight", "src": "DECISIONS 2026-12-03 item 583; registry REVIEW:webgpu:context-restore (MED, open), REVIEW:webgpu-step4:retried, REVIEW:webgpu-step4:slow-frames, REVIEW:webgpu:low-tier-bloom; plan docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md step 5; TRIAGE:webgpu-renderer" },
         { "lane": "W3-A", "text": "Next: the First Night's siege, waves that march on your Hearth.", "state": "paused", "src": "Kevin 2026-11-01 ~16:55Z, session-truth st-ff875c79c259: 'land all and wrap up the currently ongoing crafty works. then Crafty works to take a natural pause'; memory/ACTIVE_PLAN.md 'Paused' block: PR C stopped after phase 2a (PR #83, main 39786876); next units N5, then N6a, V2, U3, B1, R1 and J1; N5 carries beat (b)'s wave-identity fix and two sector notes (docs/superpowers/plans/2026-11-01-w3a-first-night-tasks.md, 'Owed with N5'); registry LANE:W3-A (open, HIGH)" },
         { "lane": "L13", "text": "Rock and load fixes landed; one check on two wait times is left.", "state": "queued", "src": "gh pr view 82 (merged 19:34:17Z); DECISIONS (lane L13 part 2) item 513: 13 of the lane's 14 rows closed; registry REVIEW:l4:gate-reach-round1 (MED, open, LANE:L13-stuck-in-solid-remainder): a spawn wait of 3.3 s and a resume hold of 6.5 s still pass every spec; round 3's two new findings are backlog rows REVIEW:l13:stuck-rescue-reads-unstreamed-chunk and REVIEW:l13:near-search-form-through-shared-edge (LOW)" },
         { "lane": "Review", "text": "Our own deep review tool, built your way, is being checked before it runs.", "state": "in flight", "src": "session-truth st-6cf50e67db4a (21:50Z: sovereign review v1 round 3, Workflow wf_44276777-0d8, fixes its round-2 static review, then a static and dynamic re-review) and memory project_sovereign_review.md (Kevin chose option 2: ship v1 on the evidence now and tune it in real runs; no cloud credits; xhigh effort by default); an AB lane lands it, so its files are not in this repo" },
@@ -274,10 +285,10 @@
     },
     "health": {
       "title": "Health",
-      "sub": "Read 1 November, 21:58 UTC; the count is made when the page is written.",
+      "sub": "Read 4 December, 13:55 UTC; the count is made when the page is written.",
       "rows": [
-        { "label": "Checks", "text": "All checks passed on the newest change, as read at 21:58 UTC.", "src": "gh run list --branch main read 21:58Z: CI run 41352873725 success on 39786876 (created 21:36:24Z) and CodeQL run 41352873507 success on 39786876; check-runs on 39786876: ci ok success, Analyze (javascript-typescript) and Analyze (actions) success; the PR's full suite before the merge: run 41340767610 success on ba46dc03; git ls-remote origin main is 39786876; gh pr list: 1 open, #78, a Dependabot dev-dependency bump with ci ok success" },
-        { "label": "Live site", "text": "The live game is that newest change, from 21:36 UTC, as read at 21:58.", "src": "gh api deployments read 21:58Z (Production 7479471625, sha 39786876, success 21:36:49Z); curl crafty-sand and crafty-game at 21:58Z: both serve assets/index-C1Ha1d97.js, 647,459 B, the size DECISIONS (W3-A PR C) item 535 measured for this merge built outside any checkout; no local build made here, so the match is of size and file name only" }
+        { "label": "Checks", "text": "All checks passed on the newest change, as read at 13:55 UTC.", "src": "gh api check-runs on 855af771 read 13:55Z: ci ok success, every e2e (playwright) shard success, Analyze and CodeQL success; e2e under WebGPU run 47187884214 all 8 shards success; gh api branches/main is 855af771; gh api pulls?state=open: none" },
+        { "label": "Live site", "text": "The live game is that newest change, from 13:40 UTC, as read at 13:55.", "src": "gh api deployments read 13:55Z: Production 8287098325, sha 855af771, success 13:40:09Z" }
       ]
     },
     "waiting": {
