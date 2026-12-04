@@ -249,9 +249,9 @@ test.describe('ore glow', () => {
     const noon = await pair(0.5);
     const night = await pair(0.0);
     await page.screenshot({ path: test.info().outputPath('ore-glow-night.png') });
-    const end = await page.evaluate(() => {
+    const end = await page.evaluate(async () => {
       const s = window.useGameStore.getState();
-      return { hold: window.__e2eWorldHold.release(), alive: s.isAlive, hp: s.playerHealth, boost: s.weatherMoodBoost, stormWrites: window.__oreGlowStormWrites, eye: window.__threeCamera.position.toArray() };
+      return { hold: await window.__e2eWorldHold.release(), alive: s.isAlive, hp: s.playerHealth, boost: s.weatherMoodBoost, stormWrites: window.__oreGlowStormWrites, eye: window.__threeCamera.position.toArray() };
     });
     const where = JSON.stringify({ noon, night, held, end });
     const f1 = (x) => x.toFixed(1);
