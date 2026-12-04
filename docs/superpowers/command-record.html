@@ -274,6 +274,8 @@ h4 { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.8rem; letter-spacing
 <p class="dsub">Every merged change since 27 October, plus a few direct ones. Days are UTC.</p>
 <h4>Fri 4 Dec</h4>
 <ul class="rows">
+<li><span class="lead"><a href="https://github.com/wowlegend/Crafty/pull/104">#104</a></span><span>Frozen-world tests wait for one drawn frame; the Talents stall is now profiled.</span></li>
+<li><span class="lead"><a href="https://github.com/wowlegend/Crafty/pull/103">#103</a></span><span>A lost WebGPU device shows the save-and-reload panel instead of freezing.</span></li>
 <li><span class="lead"><a href="https://github.com/wowlegend/Crafty/pull/102">#102</a></span><span>WebGPU step 4: every test also runs under the WebGPU renderer, still behind its flag.</span></li>
 </ul>
 <h4>Thu 3 Dec</h4>
@@ -496,9 +498,9 @@ h4 { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.8rem; letter-spacing
 </section>
 <section class="dsec" aria-labelledby="d-next">
 <h3 id="d-next">In flight and next</h3>
-<p class="dsub">WebGPU step 4 is merged and live, behind its flag. Before step 5 makes it the default: a lost context that never comes back, seven retry-only tests, and your frames on your devices.</p>
+<p class="dsub">WebGPU step 4 is merged and live, behind its flag. A lost device now gets the reload panel; most retry-only tests are slow-runner flakes. Step 5, the default, waits on your frames on your devices.</p>
 <ul class="rows t3">
-<li><span class="lead">WebGPU</span><span>Next: fix the WebGPU tests that pass only on a retry.</span><span class="tail"><span class="pill pill-run">in flight</span> </span></li>
+<li><span class="lead">WebGPU</span><span>Next: catch the Talents freeze under WebGPU on its next test run.</span><span class="tail"><span class="pill pill-run">in flight</span> </span></li>
 <li><span class="lead">W3-A</span><span>Next: the First Night's siege, waves that march on your Hearth.</span><span class="tail"><span class="pill pill-idle">paused</span> </span></li>
 <li><span class="lead">L13</span><span>Rock and load fixes landed; one check on two wait times is left.</span><span class="tail"><span class="pill pill-idle">queued</span> </span></li>
 <li><span class="lead">Review</span><span>Our own deep review tool, built your way, is being checked before it runs.</span><span class="tail"><span class="pill pill-run">in flight</span> </span></li>
@@ -508,11 +510,11 @@ h4 { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.8rem; letter-spacing
 </section>
 <section class="dsec" aria-labelledby="d-health">
 <h3 id="d-health">Health</h3>
-<p class="dsub">Read 4 December, 13:55 UTC; the count is made when the page is written.</p>
+<p class="dsub">Read 4 December, 16:17 UTC; the count is made when the page is written.</p>
 <ul class="rows wide">
-<li><span class="lead">Checks</span><span>All checks passed on the newest change, as read at 13:55 UTC.</span></li>
-<li><span class="lead">Live site</span><span>The live game is that newest change, from 13:40 UTC, as read at 13:55.</span></li>
-<li><span class="lead">Open work</span><span>366 open: 6 high, 53 medium, 307 low; 19 wait on you; 576 closed.</span></li>
+<li><span class="lead">Checks</span><span>All checks passed on the newest change, as read at 16:17 UTC.</span></li>
+<li><span class="lead">Live site</span><span>The live game is that newest change, from 16:15 UTC, as read at 16:17.</span></li>
+<li><span class="lead">Open work</span><span>367 open: 6 high, 53 medium, 308 low; 19 wait on you; 576 closed.</span></li>
 </ul>
 </section>
 <section class="dsec" aria-labelledby="d-waiting">
