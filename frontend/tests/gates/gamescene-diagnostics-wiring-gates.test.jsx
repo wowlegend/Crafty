@@ -24,6 +24,9 @@ import { render, cleanup, act } from '@testing-library/react';
  *   G6 the capActive prop dropped -> the same test
  *   G7 showStats ignored (FrameStats always mounted) -> "mounts the readout only with Show Stats on"
  *   I0 identity (a comment edit in GameScene.jsx) SURVIVED.
+ *   G8 watchDeviceLoss(...) deleted from onCreated -> "under WebGPU, a lost device reaches the same recovery"
+ *   G9 plausible-wrong: watchDeviceLoss wired with no lost handler (the flag set, the pointer never released) -> the same
+ *   I1 identity (a comment edit by the device-loss wiring) SURVIVED.
  *
  * THE SEAM IN onCreated: glDiagnostics owns the listeners and game/contextRecovery.js the recovery (a loss releases a
  * locked pointer, and a restore clears the loss only once three has drawn); the first test pins that both still act.
@@ -131,6 +134,32 @@ describe('GameScene wires the diagnostics', () => {
       h.gl.info.render.frame = 1; // three draws
       flush();
       expect(useGameStore.getState().isWebGLContextLost, 'a drawn frame after the restore did not clear the flag').toBe(false);
+    } finally {
+      delete document.pointerLockElement;
+      delete document.exitPointerLock;
+    }
+  });
+
+  it('under WebGPU, a lost device reaches the same recovery as a lost context', () => {
+    // three r187's WebGPU backend reports a lost device only by calling renderer.onDeviceLost; no canvas event fires.
+    const three = vi.fn();
+    h.gl.isWebGPURenderer = true;
+    h.gl.onDeviceLost = three;
+    const exitPointerLock = vi.fn();
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => h.gl.domElement });
+    document.exitPointerLock = exitPointerLock;
+    try {
+      render(<GameScene isWorldBuilt showStats={false} />);
+      expect(h.created, 'the Canvas stub never called onCreated — nothing below is measured').toBe(1);
+      expect(h.gl.onDeviceLost, 'GameScene left three\'s device-loss handler unwrapped').not.toBe(three);
+      h.gl.onDeviceLost({ api: 'WebGPU', message: 'gate', reason: 'unknown' });
+      expect(three, 'three\'s own handler no longer runs: its lost flag stops the render loop drawing into a dead device')
+        .toHaveBeenCalledTimes(1);
+      expect(gl.contextLossCount(), 'a lost device was not counted for the readout').toBe(1);
+      expect(useGameStore.getState().isWebGLContextLost, 'a lost device left the panel down: the game froze with no way back')
+        .toBe(true);
+      expect(exitPointerLock, 'a lost device left the pointer locked: a desktop player cannot click the way back')
+        .toHaveBeenCalledTimes(1);
     } finally {
       delete document.pointerLockElement;
       delete document.exitPointerLock;

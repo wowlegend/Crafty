@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import {
   rendererString,
   watchContextLoss,
+  watchDeviceLoss,
   contextLossCount,
   trackRenderer,
   glInfo,
@@ -154,6 +155,48 @@ describe('the context-loss listener counts every loss, keeps the context restora
     detach();
     canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
     expect(contextLossCount(), 'a detached listener still counted').toBe(2);
+  });
+});
+
+describe('a lost WebGPU device reaches the same way back as a lost WebGL context', () => {
+  // three r187's WebGPURenderer hears a lost GPUDevice on device.lost and calls renderer.onDeviceLost; no canvas event
+  // fires, so the canvas listener above never hears it. Its WebGL 2 backend calls the same hook from its own
+  // webglcontextlost listener, which the canvas listener does hear (and counts).
+  const renderer = (calls) => ({ isWebGPURenderer: true, onDeviceLost: (info) => calls.push(info.api) });
+
+  it('a WebGPU device loss runs three\'s own handler, counts the loss and calls the recovery\'s lost', () => {
+    const three = [];
+    const lost = [];
+    const gl = renderer(three);
+    const detach = watchDeviceLoss(gl, useGameStore, { lost: () => lost.push(1) });
+    gl.onDeviceLost({ api: 'WebGPU', message: 'gpu reset', reason: 'unknown' });
+    expect(three, 'three\'s own handler, which stops its renders, was not called').toEqual(['WebGPU']);
+    expect(contextLossCount()).toBe(1);
+    expect(lost, 'the recovery never heard the lost device, so no panel shows').toEqual([1]);
+    detach();
+    gl.onDeviceLost({ api: 'WebGPU', message: 'again' });
+    expect([three.length, contextLossCount(), lost.length], 'a detached watch still counted').toEqual([2, 1, 1]);
+  });
+
+  it('with no handlers a WebGPU device loss flags the store, as a WebGL loss does', () => {
+    const gl = renderer([]);
+    watchDeviceLoss(gl, useGameStore);
+    gl.onDeviceLost({ api: 'WebGPU', message: 'gpu reset' });
+    expect(useGameStore.getState().isWebGLContextLost).toBe(true);
+  });
+
+  it('the WebGL 2 backend\'s loss is left to the canvas listener, so it is not counted twice', () => {
+    const lost = [];
+    const gl = renderer([]);
+    watchDeviceLoss(gl, useGameStore, { lost: () => lost.push(1) });
+    gl.onDeviceLost({ api: 'WebGL', message: 'context lost' });
+    expect([contextLossCount(), lost.length]).toEqual([0, 0]);
+  });
+
+  it('a WebGLRenderer, which has no device, is left as it is', () => {
+    const gl = { onDeviceLost: undefined };
+    watchDeviceLoss(gl, useGameStore, { lost: () => {} })();
+    expect(gl.onDeviceLost).toBeUndefined();
   });
 });
 
