@@ -1477,9 +1477,9 @@ As of 2026-10-28 ~05:30Z, compiled from session-truth (st- ids, `.state/session-
 in production since 13:40Z, `ci ok` green on it. Since 2026-12-01, all as PRs fast-forwarded onto main on Kevin's word:
 the dependency refresh (#91 to #95, DECISIONS 2026-12-01 parts 1 to 5), the original creature roster (#96, #99), and
 the WebGPU renderer behind `?renderer=webgpu` through step 4 of 5 (#98 step 1, #101 steps 2 and 3, #102 step 4,
-DECISIONS items 563, 567 to 583), with #100 fixing retry-only tests. Step 5, the default, waits on three rows
-(`REVIEW:webgpu:context-restore`, `REVIEW:webgpu-step4:retried`, `REVIEW:webgpu:low-tier-bloom`) and on Kevin's
-frames on his own devices (item 583). The First Night (W3-A at N5) still resumes from the cursor's "Paused" block.
+DECISIONS items 563, 567 to 583), with #100 fixing retry-only tests. Step 5, the default, waits on two rows
+(`REVIEW:webgpu-step4:retried`, `REVIEW:webgpu:low-tier-bloom`) and on Kevin's frames on his own devices (item 583);
+a lost WebGPU device now gets the save-and-reload panel, and drawing again with no reload is deferred (item 584). The First Night (W3-A at N5) still resumes from the cursor's "Paused" block.
 
 **2026-11-01 — Crafty is pausing, by Kevin's order.** He asked that what was in flight land, that the ongoing work be
 wrapped up, and that Crafty then take a natural pause (`memory/ACTIVE_PLAN.md` quotes him). Main is `39786876`, live
