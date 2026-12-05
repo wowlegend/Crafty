@@ -19,6 +19,30 @@
 
 ---
 
+## 2026-12-05 (WebGPU: the slow feedback-grammar spec) — [KEVIN] "Fix the slow test"; merge is Kevin's
+
+588. **feedback-grammar.spec.js no longer spends 60 frames per case on dissolves that mostly never start, and its real
+     click runs the page's clock at a tenth, so CI's software renderer no longer makes it read a stall as a missing
+     flash.** main's WebGPU run of d0b7ca1 (47543450876) was cancelled at 40 minutes on shard 3/8: the three cases
+     took eight failed tries and one pass, 2.3 to 4.5 minutes each. Timed and CPU-profiled runs on this branch (47554343290 to 47559188624,
+     a temporary workflow since deleted) found the frames themselves: under the WebGPU renderer's WebGL 2 backend a frame
+     there took up to 13 s, the longest main-thread runs were native work waiting on the software GPU (the profile's
+     "(program)"), and three's program count did not move, so no shader compile and no game code filled them. WebGL
+     frames ran the same way, shorter and rarer. Two costs were the spec's own. (a) `placeMob` waited a fixed 60 frames
+     for death dissolves, 15 to 70 s a case, though no staging in those runs killed anything; it now waits until every
+     mob it killed has left the ECS (systems/corpseSweep.js), and not at all when it killed none. (b) The real-click
+     case judged in real time: the look spends a stamp it first reads more than a second after the hit
+     (render/feedbackGrammar.js hitSequence), and the second frame after a hit came 0.8 to 7.8 s later (47558072669),
+     so the case failed whatever the wiring. As lazy-motion's sampler does (item 587), the case now slows
+     performance.now to a tenth from the click until its sample ends, so a one-second frame reads as 100 ms; a strike
+     whose second frame still came over a second of that clock after the hit is not judged, and a fresh zombie is
+     staged and struck, three strikes at most (registry `REVIEW:e2e-flakes:feedback-grammar-real-click-no-flash`
+     asked for that distinction). It samples until 12 frames past the hit, not 45 frames. The flash's length and the
+     second's rule stay the unit gate's (hit-sequence-gates). On 47559188624 the spec passed with no retry 3 of 3
+     times under each renderer, 2.1 to 5.7 minutes against about 4 minutes a case on main, and a mutant that zeroes the
+     rim's flash went RED under both, an identity mutant surviving. The WebGPU workflow now also runs when this spec
+     changes. No time limit or retry count changed.
+
 ## 2026-12-05 (WebGPU: the Talents stall) — [KEVIN] "Dig into Talents freeze"; merge is Kevin's
 
 587. **There is no Talents freeze in the game: lazy-motion failed under `?renderer=webgpu` because its sampler went

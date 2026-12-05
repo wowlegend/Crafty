@@ -8,8 +8,9 @@ name: e2e under WebGPU
 #
 # NOT A REQUIRED CHECK. `ci ok` (ci.yml) is main's one required context and this workflow is not in its needs: the
 # flag is off for every player until step 5, so a spec that fails here is work for that step, not a broken main. It runs
-# when a change touches the renderer's seams, on main, and by hand; and when lazy-motion changes, because its first
-# pass in three runs here is what step 5 waits on (registry REVIEW:webgpu:talents-open-stall).
+# when a change touches the renderer's seams, on main, and by hand; and when lazy-motion or feedback-grammar changes,
+# because their first passes in three runs here are what step 5 waits on (registry REVIEW:webgpu:talents-open-stall,
+# REVIEW:webgpu-step4:feedback-grammar).
 on:
   push:
     branches: [main]
@@ -22,6 +23,7 @@ on:
       - 'frontend/tests/e2e/_renderer.js'
       - 'frontend/tests/e2e/_motionSample.js'
       - 'frontend/tests/e2e/lazy-motion.spec.js'
+      - 'frontend/tests/e2e/feedback-grammar.spec.js'
       - 'frontend/package-lock.json'
   pull_request:
     branches: [main]
@@ -34,6 +36,7 @@ on:
       - 'frontend/tests/e2e/_renderer.js'
       - 'frontend/tests/e2e/_motionSample.js'
       - 'frontend/tests/e2e/lazy-motion.spec.js'
+      - 'frontend/tests/e2e/feedback-grammar.spec.js'
       - 'frontend/package-lock.json'
   workflow_dispatch:
 
