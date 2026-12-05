@@ -288,36 +288,48 @@ test.describe('the feedback grammar', () => {
   // lasts is the unit gate's (hit-sequence-gates): on a software renderer a frame can outlast the whole 70 ms.
   test('a real click flashes the struck mob for one beat', async ({ page }) => {
     let id = await stageZombie(page, 2.5);
+    // WHY THE PAGE'S CLOCK IS SLOWED (as lazy-motion's sampler does, DECISIONS item 587). The look spends a stamp it first
+    // reads more than a second after the hit (feedbackGrammar.js hitSequence: a mob drawn late does not replay its
+    // flash), and on CI's software renderer the second frame after a hit came 0.8 to 7.8 s later (run 47558072669), so
+    // a real-time strike there often showed no flash, whatever the wiring. So from the click until the sample ends, performance.now
+    // (the hit's stamp, the look's clock and the samples' t) runs at CLOCK of real time: a one-second frame reads as
+    // 100 ms, as on the devices the rule is for. The 70 ms flash and the second's rule are the unit gate's
+    // (hit-sequence-gates); this proves a real click reaches the struck mob's rim.
+    const CLOCK = 0.1;
     // Sampled once per animation frame from before the click until 12 frames after the hit (45 at most): 12 frames
-    // outlast the 70 ms flash on any frame rate, and each frame spared is up to seconds on CI's software renderer.
+    // outlast the slowed flash at any frame rate, and each frame spared is up to seconds on CI's software renderer.
     const strike = async (mid) => {
-      await page.evaluate((m) => {
+      await page.evaluate(([m, k]) => {
         window.__fgRows = [];
         window.__fgDone = false;
         const rows = window.__fgRows;
+        const real = performance.now.bind(performance);
+        const base = real();
+        performance.now = () => base + (real() - base) * k;
         const step = () => {
           const l = window.__craftyTest.call('readMobLook', m);
           if (l) rows.push({ t: performance.now(), f: l.uFlash, hit: l.lastHit });
           const hit = l ? l.lastHit : 0;
           const since = hit ? rows.filter((r) => r.t >= hit).length : 0;
           if (rows.length < 45 && since < 12) requestAnimationFrame(step);
-          else window.__fgDone = true;
+          else { delete performance.now; window.__fgDone = true; }
         };
         requestAnimationFrame(step);
-      }, mid);
-      await page.mouse.down();
-      await page.mouse.up();
-      await page.waitForFunction(() => window.__fgDone, null, { timeout: 30000 });
+      }, [mid, CLOCK]);
+      try {
+        await page.mouse.down();
+        await page.mouse.up();
+        await page.waitForFunction(() => window.__fgDone, null, { timeout: 30000 });
+      } finally {
+        await page.evaluate(() => { if (Object.prototype.hasOwnProperty.call(performance, 'now')) delete performance.now; });
+      }
       return page.evaluate(() => window.__fgRows);
     };
     // A FRAME A SECOND LATE IS A STALL, NOT A MISSING FLASH (registry REVIEW:e2e-flakes:feedback-grammar-real-click-no-flash).
-    // The look spends a stamp it first reads more than a second after the hit (feedbackGrammar.js hitSequence), and a
-    // frame of CI's software renderer can take 1 to 13 s, so a strike whose next frames came that late cannot flash. The
-    // look reads the stamp by the second frame sampled after it; when that frame came over STALL_MS after the hit (a
-    // quarter second short of the look's second, for the frame's own work after the sample), the strike is not judged
-    // and a fresh zombie is staged and struck, three strikes at most. A strike drawn in time with no flash fails; three
-    // stalled strikes fail SETUP.
-    const STALL_MS = 750;
+    // The look has read the stamp by the second frame sampled after it (the sampler and the game's loop keep their
+    // order from frame to frame), so when that frame came over a second of the page's clock after the hit, even slowed,
+    // the stamp was spent unseen: that strike is not judged and a fresh zombie is staged and struck, three strikes at
+    // most. A strike drawn in time with no flash fails; three stalled strikes fail SETUP.
     const stalled = [];
     let judged = null;
     await page.mouse.move(640, 400);
@@ -330,12 +342,13 @@ test.describe('the feedback grammar', () => {
       expect(stamp, `SETUP: the click struck nothing (${JSON.stringify(pre)})`).toBeGreaterThan(0);
       const after = rows.filter((r) => r.t >= stamp);
       expect(after.length, 'SETUP: at least 4 frames sampled after the hit').toBeGreaterThanOrEqual(4);
-      if (after[1].t - stamp > STALL_MS) stalled.push(Math.round(after[1].t - stamp));
+      if (after[1].t - stamp > 1000) stalled.push(Math.round(after[1].t - stamp));
       else judged = { after, stamp };
     }
-    expect(judged, `SETUP: each strike's second frame came late (${stalled.join(', ')} ms after the hit)`).not.toBeNull();
+    expect(judged, `SETUP: each strike's second frame came over a second after the hit (${stalled.join(', ')} ms)`).not.toBeNull();
     if (stalled.length) console.log(`[real-click] judged the strike after ${stalled.length} stalled: ${stalled.join(', ')} ms`);
     const { after, stamp } = judged;
+    console.log(`[real-click] frames after the hit, page ms: ${after.map((r) => Math.round(r.t - stamp)).join(', ')}`);
     const flash = after.filter((r) => r.f > 0);
     expect(flash.length, `a flash frame after the hit: ${JSON.stringify(after.slice(0, 8))}`).toBeGreaterThanOrEqual(1);
     expect(after.at(-1).f, `the flash ended within the sample: ${JSON.stringify(after.map((r) => [Math.round(r.t - stamp), r.f]))}`).toBe(0);
