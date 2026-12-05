@@ -3,19 +3,22 @@
 // Kept out of the spec so a unit gate can drive both halves (tests/gates/motion-sample-gates.test.jsx): the sampler
 // against the real talents panel in jsdom, the verdict against series whose answer is known by construction.
 //
-// WHAT IS SAMPLED, per drawn frame: the card's inline scale and y and the dialog's computed opacity. framer-motion runs
-// scale and y from JavaScript against the clock it reads with performance.now() (the springs cross from their start to
-// their end in about 125 ms and settle, y overshooting, in about 350 ms, however few frames were drawn) and hands opacity to the Web Animations API.
+// WHAT IS SAMPLED, per drawn frame: the card's computed scale and y and the dialog's computed opacity. In Chromium
+// motion-dom 14 runs both on the Web Animations API: opacity as its own animation, and scale and y composed into one
+// transform animation on the card, whose start it sets from performance.now(). The card's INLINE transform holds its
+// initial value until that animation ends, so only the computed value shows the spring on the way. In jsdom, which has
+// no Web Animations API, framer-motion runs them from JavaScript and the computed value is the inline one.
 //
-// WHY THE PAGE'S CLOCK IS SLOWED. CI's software-rendered frames land 130 to 620 ms apart, and the first attempt of the
-// spec on CI read scale 0.9 at 921 ms and 1 at 1539 ms: the spring fit between two frames and no frame was drawn between
-// its ends. So the sampler, at the moment it sees the panel inserted, replaces performance.now with a clock that runs at
-// `clockFactor` of real time (0.02: a fiftieth), continuous at the switch. framer-motion reads performance.now() on every
-// frame of its loop, so the crossing now takes 6 s of real time and the settle 17 s, and a frame drawn in the first
-// window shows a value between the ends: ten of them at the slowest cadence seen, 620 ms. A second attempt slowed the document timeline with CDP Animation.setPlaybackRate instead, to
-// stretch the opacity fade; on CI the fade then made almost no progress in two minutes (opacity 0.012 after 6765 frames),
-// so that route was dropped. The fade is not slowed here: it is read when a frame happens to fall in it, and the verdict
-// does not need it. The sampler puts the clock back when it finishes, and the spec puts it back again in a finally.
+// WHY THE PAGE'S CLOCK IS SLOWED. CI's software-rendered frames land 130 to 620 ms apart, and a spring of about 350 ms
+// or a fade of 300 ms fits between two of them: the verdict then reads a jump. So from the moment the panel is
+// inserted the sampler slows both clocks the panel's motion runs on, to `clockFactor` of real time (0.02: a fiftieth):
+// performance.now, which framer-motion's own loop and its animations' start times read, and the playback rate of every
+// browser animation on the card and the dialog, which run on the document timeline that performance.now does not
+// reach. Both together, so the start framer-motion stamps and the time the browser plays agree. A spring of 350 ms then
+// lasts 17 s and a fade of 300 ms 15 s, and dozens of frames fall inside them at CI's slowest cadence. CDP's
+// Animation.setPlaybackRate is not used: it slows the whole document timeline, and when it was tried on CI the fade made
+// almost no progress in two minutes (opacity 0.012 after 6765 frames). The sampler puts both back when it finishes,
+// and the spec puts the clock back again in a finally.
 //
 // THE START IS READ AT INSERTION, by a MutationObserver, which runs before the first paint: it is the `initial` state the
 // element was rendered with, whatever the first drawn frame shows.
@@ -23,10 +26,11 @@
 /** In the page (Playwright serialises this function: it closes over nothing). Arms a sampler that waits for the element
  *  with `data-testid=testid`, takes its parent (the card, a motion element) and its dialog ancestor, and records
  *  `{ t, scale, y, opacity }` at insertion and on every frame after, until the end state has been read `settleFrames`
- *  times running or `deadlineMs` of real time has passed. With `clockFactor` below 1 it slows performance.now from the
- *  insertion until it finishes. The result is on window.__motionSamples: { frames, done, target, clockFactor }. */
+ *  times running or `deadlineMs` of real time has passed. With `clockFactor` below 1 it slows performance.now and the
+ *  card's and dialog's own animations from the insertion until it finishes. The result is on window.__motionSamples:
+ *  { frames, done, target, clockFactor, animationsSlowed }. */
 export function installMotionSampler({ testid, endScale = 1, endY = 0, endOpacity = 1, settleFrames = 3, deadlineMs = 30000, clockFactor = 1 }) {
-  const out = { frames: [], done: false, target: null, startedAt: Date.now(), clockFactor };
+  const out = { frames: [], done: false, target: null, startedAt: Date.now(), clockFactor, animationsSlowed: 0 };
   window.__motionSamples = out;
   let card = null;
   let dialog = null;
@@ -36,18 +40,48 @@ export function installMotionSampler({ testid, endScale = 1, endY = 0, endOpacit
     const base = real();
     performance.now = () => base + (real() - base) * clockFactor;
   };
-  const read = () => {
-    const tf = card.style.transform || '';
+  // The card's transform as drawn: the computed value, which follows a running Web Animation; the inline value does not
+  // (motion-dom 14 runs scale and y as one WAAPI transform animation and writes the inline transform only at its end).
+  // Chromium computes a matrix; jsdom hands back the declared string, read like the inline one.
+  const transformOf = (el) => {
+    const computed = getComputedStyle(el).transform || '';
+    const m = /^matrix(3d)?\(([^)]*)\)$/.exec(computed.trim());
+    if (m) {
+      const v = m[2].split(',').map(Number);
+      return m[1] ? { scale: Math.hypot(v[0], v[1]), y: v[13] } : { scale: Math.hypot(v[0], v[1]), y: v[5] };
+    }
+    const tf = computed && computed !== 'none' ? computed : el.style.transform || '';
     const scale = /scale\(\s*([-\d.e]+)/.exec(tf);
     const y = /translateY\(\s*([-\d.e]+)px/.exec(tf);
-    return {
-      t: Date.now() - out.startedAt,
-      scale: scale ? Number(scale[1]) : 1,
-      y: y ? Number(y[1]) : 0,
-      opacity: dialog ? Number(getComputedStyle(dialog).opacity) : NaN,
-    };
+    return { scale: scale ? Number(scale[1]) : 1, y: y ? Number(y[1]) : 0 };
   };
-  const finish = () => { out.done = true; restoreClock(); };
+  const read = () => ({
+    t: Date.now() - out.startedAt,
+    ...transformOf(card),
+    opacity: dialog ? Number(getComputedStyle(dialog).opacity) : NaN,
+  });
+  // The browser's own animations of the card and the dialog play at `clockFactor` too: performance.now does not reach
+  // them, they run on the document timeline. Swept on a timer, not on frames: the timeline only advances when a frame
+  // is drawn, and on CI the main thread sits idle between frames, so an animation created in one frame is slowed before
+  // the next one moves it. Changing playbackRate keeps an animation's current time, so nothing jumps.
+  const slowed = new Set();
+  const slowAnimations = () => {
+    for (const el of [card, dialog]) {
+      if (!el || typeof el.getAnimations !== 'function') continue;
+      for (const a of el.getAnimations()) {
+        if (a.playbackRate !== clockFactor) a.playbackRate = clockFactor;
+        slowed.add(a);
+      }
+    }
+    out.animationsSlowed = slowed.size;
+  };
+  let sweep = 0;
+  const finish = () => {
+    out.done = true;
+    clearInterval(sweep);
+    for (const a of slowed) if (a.playState !== 'idle') a.playbackRate = 1;
+    restoreClock();
+  };
   let settled = 0;
   const frame = () => {
     if (out.done) return;
@@ -66,7 +100,10 @@ export function installMotionSampler({ testid, endScale = 1, endY = 0, endOpacit
     dialog = panel.closest('[role="dialog"]');
     const name = (e) => (e ? `${e.tagName.toLowerCase()}.${String(e.className).split(/\s+/)[0] || ''}` : 'none');
     out.target = `card ${name(card)}, dialog ${name(dialog)}`;
-    if (clockFactor < 1) slowClock();
+    if (clockFactor < 1) {
+      slowClock();
+      sweep = setInterval(slowAnimations, 4);
+    }
     out.frames.push(read()); // the start: before any frame is drawn
     requestAnimationFrame(frame);
   });

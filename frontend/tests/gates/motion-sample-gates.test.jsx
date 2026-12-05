@@ -16,11 +16,12 @@ import { SpellUpgradePanel } from '../../src/ui/SpellUpgradePanel.jsx';
 // The CI FAILURE is reproduced: the thread is blocked between frames so that they land 600 ms apart, as they did on the
 // runner, and the same panel reads as a jump at normal pace and as an animation at the sampler's slowed clock.
 //
-// WHAT THIS DOES NOT CHECK: Chromium. The sampler reads the inline `transform` framer-motion writes and the dialog's
-// computed opacity, the same in jsdom and in a browser, but jsdom has no Web Animations API (framer-motion fades opacity
-// from JavaScript here) and no CDP, so that the slowed document timeline stretches the real fade, whether a real browser
-// draws frames dense enough on a CI runner, and that the talents tab opens by a real click, are the spec's. jsdom has no
-// compositor, so nothing here says the transition looks right.
+// WHAT THIS DOES NOT CHECK: Chromium. jsdom has no Web Animations API, so framer-motion runs the card's transform and
+// the dialog's opacity from JavaScript here and the computed transform the sampler reads is the inline one. In a
+// browser both run as Web Animations (the card's inline transform does not move until the end), so that the computed
+// read follows them, that slowing their playback stretches them, whether a real browser draws frames dense enough on
+// a CI runner, and that the talents tab opens by a real click, are the spec's. jsdom has no compositor, so nothing here
+// says the transition looks right.
 //
 // Mutation-Proof: see the commit trailer.
 
