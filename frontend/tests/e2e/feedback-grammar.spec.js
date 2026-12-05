@@ -24,12 +24,45 @@ async function stageZombie(page, distance) {
   return placeMob(page, distance, 'zombie');
 }
 
+// DIAGNOSTIC (to be removed): where each case's wall time goes.
+function watchFrames() {
+  let prev = 0;
+  const step = (t) => {
+    if (prev) { (window.__fgGaps ||= []).push(t - prev); if (window.__fgGaps.length > 4000) window.__fgGaps.shift(); }
+    prev = t;
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+let fgT0 = 0, fgLast = 0;
+async function lap(page, label) {
+  const f = await Promise.race([
+    page.evaluate(() => {
+      const g = window.__fgGaps || []; window.__fgGaps = [];
+      const r = window.__craftyTest?.call?.('readRenderer') ?? null;
+      return { n: g.length, max: Math.round(Math.max(0, ...g)), med: Math.round([...g].sort((a, b) => a - b)[g.length >> 1] || 0),
+        over1s: g.filter((x) => x > 1000).length, mobs: window.__craftyTest?.call?.('readMobs')?.length ?? null,
+        info: r ? JSON.stringify(r).slice(0, 160) : null };
+    }),
+    new Promise((r) => setTimeout(() => r(null), 20000)),
+  ]).catch((e) => ({ err: e.message.slice(0, 80) }));
+  const now = Date.now();
+  if (!fgT0) { fgT0 = now; fgLast = now; }
+  console.log(`[fg-time] ${label} +${((now - fgLast) / 1000).toFixed(1)} s (at ${((now - fgT0) / 1000).toFixed(1)} s) ${JSON.stringify(f)}`);
+  fgLast = now;
+}
+
 async function bootGame(page) {
+  fgT0 = Date.now(); fgLast = fgT0;
   await page.addInitScript(holdWeatherCycle);
+  await page.addInitScript(watchFrames);
   await bootDev(page);
+  await lap(page, 'bootDev');
   await startPlayActive(page);
+  await lap(page, 'startPlayActive');
   await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.GameMethods?.damageMob
     && window.useGameStore.getState().spawnMob && window.__threeScene, null, { timeout: 60000 });
+  await lap(page, 'hooks up');
   expect(await page.evaluate(() => window.__weatherCyclesHeld ?? 0), 'SETUP: WeatherSystem\'s 90 s weather cycle was not held')
     .toBeGreaterThan(0);
 }
@@ -48,17 +81,21 @@ function holdWeatherCycle() {
 }
 
 async function placeMob(page, distance, type) {
-  return page.evaluate(async ([dist, kind]) => {
+  const out = await page.evaluate(async ([dist, kind]) => {
     const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const T = [performance.now()];
     while (Date.now() - (window.useGameStore.getState()._spawnTime || 0) < 5500) await frame();
+    T.push(performance.now());
     const s = window.useGameStore.getState();
     window.useGameStore.setState({ isAlive: true, playerHealth: s.maxHealth });
     s.setTimeOfDay(0.5);
     const cam = window.__threeCamera;
     for (const m of window.__craftyTest.call('readMobs')) {
-      if (!m.role && Math.hypot(m.x - cam.position.x, m.z - cam.position.z) < 24) window.GameMethods.damageMob(m.id, 99999, 'physical', 'ally');
+      if (!m.role && Math.hypot(m.x - cam.position.x, m.z - cam.position.z) < 24) { window.GameMethods.damageMob(m.id, 99999, 'physical', 'ally'); T.killed = (T.killed || 0) + 1; }
     }
+    T.push(performance.now());
     for (let i = 0; i < 60; i++) await frame(); // the death dissolves end
+    T.push(performance.now());
     const d = new cam.position.constructor();
     cam.getWorldDirection(d); d.y = 0; d.normalize();
     const gx = cam.position.x + d.x * dist, gz = cam.position.z + d.z * dist;
@@ -68,9 +105,14 @@ async function placeMob(page, distance, type) {
     const mob = window.__craftyTest.call('readMobs').find((m) => !before.has(m.id));
     s.triggerHitstop(200000);
     if (mob) window.__craftyTest.call('faceMob', mob.id, 0);
+    T.push(performance.now());
     for (let i = 0; i < 4; i++) await frame();
-    return mob ? mob.id : null;
+    T.push(performance.now());
+    return { id: mob ? mob.id : null, ms: T.slice(1).map((t, i) => Math.round(t - T[i])), killed: T.killed || 0 };
   }, [distance, type]);
+  console.log(`[fg-time] placeMob ${type}: wait-spawn, kill, 60 frames, spawn, 4 frames = ${out.ms.join(', ')} ms; killed ${out.killed}`);
+  await lap(page, 'placeMob');
+  return out.id;
 }
 
 /** The pixels of a 240 x 240 clip around the mob's centre: danger-red (the U1 tone-map predicate), ink (the rest
@@ -126,10 +168,12 @@ test.describe('the feedback grammar', () => {
       await page.evaluate(([mid, y]) => window.__craftyTest.call('faceMob', mid, y), [id, yawDeg]);
       await page.evaluate((mid) => window.__craftyTest.call('plantWindup', mid, -1), id); // a windup long past: rest
       await settle(page);
+      await lap(page, `rest settle ${yawDeg}`);
       const p = await pre();
       const why = `SETUP (yaw ${yawDeg}): ${JSON.stringify(p)}`;
       expect(p.active && p.alive && p.frozen && p.mob && p.near === 0, why).toBe(true);
       const rest = await shoot(page, id);
+      await lap(page, `rest shot ${yawDeg}`);
       const restLook = await look();
       expect(rest.ink, `presence: the rest outline is on screen (yaw ${yawDeg}): ${JSON.stringify({ ...rest, ...restLook })}`)
         .toBeGreaterThanOrEqual(200);
@@ -138,8 +182,10 @@ test.describe('the feedback grammar', () => {
 
       await page.evaluate(([mid, ms]) => window.__craftyTest.call('plantWindup', mid, ms), [id, 0.2 * WINDUP_MS]);
       await settle(page);
+      await lap(page, `windup settle ${yawDeg}`);
       const held = await shoot(page, id);
       const hot = await look();
+      await lap(page, `windup shot ${yawDeg}`);
       expect(p.tier, 'the suite runs the iPad\'s low tier').toBe('low');
       expect(hot.rimStrength, 'the rim is lit on the low tier').toBe(RIM.strength);
       expect(hot.outline[0], `the live hull heats toward danger (yaw ${yawDeg}): ${JSON.stringify(hot.outline)}`).toBeGreaterThan(3 * hot.outline[1]);
@@ -192,6 +238,7 @@ test.describe('the feedback grammar', () => {
       }
       return null;
     }, id);
+    await lap(page, 'pick');
     expect(pick, 'SETUP: no time of day put the key light to the side of the boar').not.toBeNull();
     const yaw = pick.yaw;
     await settle(page);
@@ -210,6 +257,7 @@ test.describe('the feedback grammar', () => {
     await page.evaluate(() => window.__craftyTest.call('passesOff', ['bloom']));
     await settle(page);
     const rest = await grab();
+    await lap(page, 'bloom off, rest grab');
     await page.evaluate((mid) => window.__craftyTest.call('holdHit', mid, true), id);
     // Every frame of the held shot takes over a second, as CI's SwiftShader frames sometimes do: a stamp the look reads
     // more than a second old is spent (feedbackGrammar.js hitSequence), so a hold that stamps after the frame's render
@@ -227,6 +275,7 @@ test.describe('the feedback grammar', () => {
     await settle(page);
     const hit = await grab();
     await page.evaluate(() => { window.__fgSlowFrames = false; });
+    await lap(page, 'slow frames, hit grab');
     const l = await page.evaluate((mid) => window.__craftyTest.call('readMobLook', mid), id);
     await page.evaluate((mid) => window.__craftyTest.call('holdHit', mid, false), id);
     await page.evaluate(() => window.__craftyTest.call('passesOff', []));
@@ -290,6 +339,7 @@ test.describe('the feedback grammar', () => {
     await page.mouse.down();
     await page.mouse.up();
     await page.waitForFunction(() => window.__fgRows.length >= 45, null, { timeout: 30000 });
+    await lap(page, 'click, 45 rows');
     const rows = await page.evaluate(() => window.__fgRows);
     const stamp = rows.reduce((m, r) => Math.max(m, r.hit), 0);
     const pre = await page.evaluate(() => ({ active: window.__craftyTest.call('readIntents').active, alive: window.useGameStore.getState().isAlive }));
