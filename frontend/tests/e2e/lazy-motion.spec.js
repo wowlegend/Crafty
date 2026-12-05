@@ -19,21 +19,23 @@ import { startCpuProfile, longestBusyRun } from './_cpuProfile.js';
 // frames; judgeMotion then wants the end reached AND at least one drawn value strictly between start and end. A panel that
 // jumps from its initial state to its end between two frames, or never leaves it, is red.
 //
-// WHY THE PAGE'S CLOCK IS SLOWED TO A FIFTIETH (clockFactor), from the panel's appearance until the sampler is done.
-// Two CI runs, each at this spec's first attempt, are the evidence. At normal pace the frames were drawn 616, 921,
-// 1539, 1670 and 2042 ms after the panel appeared (a software-rendered world: 130 to 620 ms a frame) and read scale 0.9,
-// 0.9, 1, 1, 1: framer-motion's spring runs against performance.now(), so a 350 ms spring fit in the 618 ms between two
-// frames and no value between the ends was ever drawn. With the document timeline slowed through CDP instead, to stretch
-// the fade, the fade barely moved (opacity 0.012 after 6765 frames, two minutes). Slowing the clock framer-motion reads
-// stretches the springs' crossing of their ends (about 125 ms) to 6 s and their settling (about 350 ms) to 17 s: ten
-// frames fall in the crossing at the slowest cadence seen (620 ms), dozens at a normal one. The clock is put
-// back by the sampler when it finishes and by this spec in a finally; the transition the app asks for is unchanged.
+// WHY THE PANEL'S MOTION IS SLOWED TO A FIFTIETH (clockFactor), from the panel's appearance until the sampler is done.
+// CI's software-rendered frames land 130 to 620 ms apart, and the card's spring (about 350 ms) and the dialog's fade
+// (300 ms) each fit between two of them, so at normal pace the verdict reads a jump. The sampler slows performance.now
+// and the playback of the card's and dialog's own Web Animations together (tests/e2e/_motionSample.js says why both):
+// the spring then lasts about 17 s and the fade 15 s. Both are put back by the sampler when it finishes and the clock
+// again by this spec in a finally; the transition the app asks for is unchanged.
 //
-// WHAT THE MAIN THREAD DID WHILE NO FRAME CAME. Under ?renderer=webgpu, CI run 47349790550's first attempt drew no frame
-// for 5.2 s after the click (samples at 1035 ms, then 6231 ms; every 100 to 300 ms under WebGL on the same sha), and read
-// the fade as a jump. A CPU profile from the click to the sampler's end, with three's linked-program count before and
-// after, is printed on every attempt (tests/e2e/_cpuProfile.js): its longest busy stretch names what ran, and a gap with
-// no busy stretch to match was spent off the main thread. Printed only; the verdict below never reads it.
+// WHY THE CARD IS READ FROM ITS COMPUTED STYLE. framer-motion 14 runs the card's scale and y as one Web Animation of
+// its transform and writes the inline transform only at the end, so an inline read saw 0.9 until the end and then 1 on
+// every CI run since the upgrade (DECISIONS item 557), and the verdict rested on the fade alone. Under ?renderer=webgpu
+// the software frames are slower, and a fade that fell between two frames read as a jump: that, not a stall in the
+// game, is why this spec failed there (DECISIONS item 587).
+//
+// WHAT THE MAIN THREAD DID WHILE NO FRAME CAME. A CPU profile from the click to the sampler's end, with three's
+// linked-program count before and after, is printed on every attempt (tests/e2e/_cpuProfile.js). On CI it shows gaps
+// of 3.7 to 5.8 s between frames under both renderers with the main thread idle and no program linked: that time is
+// spent off the main thread, by the runner's software GPU. Printed only; the verdict below never reads it.
 //
 // A series too short to judge, or an element that never appeared, is a SETUP failure naming what was seen, never a
 // verdict on the transition.
@@ -88,11 +90,11 @@ test('the talents panel animates in: its card takes a drawn value strictly betwe
     }
   }
 
-  const { frames, target } = await page.evaluate(() => window.__motionSamples);
+  const { frames, target, animationsSlowed } = await page.evaluate(() => window.__motionSamples);
   const verdict = judgeMotion(frames);
   const r = (v, k) => Math.round(v * k) / k;
   const seen = JSON.stringify(frames.slice(0, 14).map((f) => [f.t, r(f.scale, 1000), r(f.y, 10), r(f.opacity, 1000)]));
-  console.log(`lazy-motion: ${verdict.kind}: ${verdict.why}; sampled ${target}; first frames [t ms, scale, y, opacity]: ${seen}`);
+  console.log(`lazy-motion: ${verdict.kind}: ${verdict.why}; sampled ${target}; browser animations slowed ${animationsSlowed}; first frames [t ms, scale, y, opacity]: ${seen}`);
   if (verdict.kind === 'setup') throw new Error(`SETUP: ${verdict.why}; first frames ${seen}`);
   expect(verdict.kind, `the Talents panel does not animate: ${verdict.why}; sampled ${target}; first frames [t ms, scale, y, opacity]: ${seen}`).toBe('ok');
 });
