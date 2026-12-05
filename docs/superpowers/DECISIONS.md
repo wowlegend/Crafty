@@ -19,6 +19,24 @@
 
 ---
 
+## 2026-12-05 (WebGPU: the shafts' blur) — [KEVIN] "Fix the god-rays blur"; merge is Kevin's
+
+586. **Under `?renderer=webgpu` the sun's shafts are blurred as far as GameScene's GodRays blurs them: three's gaussian
+     at sigma 0.5, at the light's size. This supersedes item 581's sigma 15 at half the light's size.** Item 581 matched
+     the node blur to a Kawase pass it read as `KernelSize.SMALL` = {0, 1, 2, 2, 3} at a quarter of the frame, and to a
+     gaussian spread of (1 + sigma) / 3 texels. All three were wrong against the installed sources (postprocessing
+     6.39.6, three r187): SMALL is {0, 1, 1} ({0, 1, 2, 2, 3} is LARGE, the slip item 585 also corrected);
+     GodRaysEffect.setSize hands its KawaseBlurPass the effect's own resolution, so the blur draws at half the frame,
+     with taps (k + 0.5) texels of the full frame out; and three's `GaussianBlurNode` spreads by (3 + 2 sigma) / 3
+     texels of its target, whose `resolutionScale` is of its input, so 0.5 put it at a quarter of the frame. Together
+     the node blur spread the sun by about 43 frame texels where GodRays spreads it by 2.5, about 17 times wider. At
+     sigma 0.5 and scale 1 it spreads by 2.54 to 2.58. The gate now runs both blurs on one axis of a 1280-texel frame,
+     sizes, offsets and weights read off the effect GameScene mounts and off the node blur's built GLSL and WGSL, and
+     holds the spreads within 5% for sun discs of radius 3, 8 and 20 (`tests/gates/node-sun-shafts-gates.test.jsx`).
+     It is a model of the passes, not a drawn frame: whether the shafts look the same stays
+     `TRIAGE:webgpu-shafts-frames` (lookbook frames under both renderers on a real GPU). The flag is off for every
+     player, so nobody sees the change until step 5.
+
 ## 2026-12-04 (WebGPU: the low tier's bloom) — [LOOP] Kevin's "keep going"; merge is Kevin's
 
 585. **Under `?renderer=webgpu` the low tier keeps three's `BloomNode`: it costs about what the WebGL low tier's

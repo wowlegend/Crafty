@@ -24,6 +24,8 @@ const {
 } = await import('../../src/render/nodePostFx.jsx');
 const { SUN_SHAFTS } = await import('../../src/render/sunShafts.js');
 const { TIERS } = await import('../../src/render/quality.js');
+const { GatedGodRaysEffect } = await import('../../src/render/postFx.jsx');
+const THREE = await import('three');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { mountR3F } = await import('./_r3f.jsx');
 const { act } = await import('@react-three/fiber');
@@ -104,9 +106,8 @@ describe('the programs', () => {
     });
   }
 
-  it('the blur takes the light at half its size, and every stage is drawn at half the frame\'s', () => {
+  it('the blur takes the light, and the sun, the light and the shafts are drawn at half the frame\'s size', () => {
     expect(shafts.blur.textureNode).toBe(shafts.light);
-    expect([shafts.blur.sigma, shafts.blur.resolutionScale]).toEqual([15, 0.5]);
     expect([shafts.sunPass.getResolutionScale(), shafts.light.getResolutionScale(), shafts.rays.getResolutionScale()]).toEqual([0.5, 0.5, 0.5]);
   });
 
@@ -119,6 +120,117 @@ describe('the programs', () => {
     expect(plain.shafts).toBeNull();
     expect(nodesOf(plain.composed, (n) => n instanceof SunPassNode)).toEqual([]);
   });
+});
+
+/**
+ * HOW FAR THE BLUR SPREADS THE SUN, against GameScene's GodRays. Neither chain can be drawn here, so each is run on one
+ * axis of a frame W texels wide: both blurs are separable (a Kawase round's four diagonal taps are the product of two
+ * two-tap rows), and a texture read is bilinear and clamped, as both renderers sample. Each target is a row of cells
+ * `cell` frame texels wide; a pass fills each cell with the weighted sum of reads of the target before it at the cell's
+ * centre plus each tap's offset. The sun is a disc of radius r frame texels, point-sampled at each chain's own light
+ * size. The spread a blur adds is the variance of its output less that of its light. Every size, offset and weight is
+ * read off the objects the game builds: GodRays' from postprocessing's effect after setSize, the node blur's from its
+ * built program and its texel size.
+ */
+const FRAME_W = 1280;
+const read = (cells, cell, x) => {
+  const f = x / cell - 0.5;
+  const i = Math.floor(f);
+  const t = f - i;
+  const at = (k) => cells[Math.min(Math.max(k, 0), cells.length - 1)];
+  return at(i) * (1 - t) + at(i + 1) * t;
+};
+const pass = (src, { cell, taps }) => {
+  const out = new Float64Array(Math.round(FRAME_W / cell));
+  for (let j = 0; j < out.length; j += 1) {
+    const c = (j + 0.5) * cell;
+    out[j] = taps.reduce((sum, [offset, w]) => sum + w * read(src.cells, src.cell, c + offset), 0);
+  }
+  return { cells: out, cell };
+};
+const variance = ({ cells, cell }) => {
+  let m0 = 0; let m1 = 0; let m2 = 0;
+  cells.forEach((v, i) => { const x = (i + 0.5) * cell; m0 += v; m1 += v * x; m2 += v * x * x; });
+  return m2 / m0 - (m1 / m0) ** 2;
+};
+const sunDisc = (cell, centre, r) => {
+  const cells = new Float64Array(Math.round(FRAME_W / cell));
+  cells.forEach((_, i) => { cells[i] = Math.abs((i + 0.5) * cell - centre) <= r ? 1 : 0; });
+  return { cells, cell };
+};
+/** The variance a chain of passes adds to a sun disc, averaged over where the disc falls between cells. */
+const spreadAdded = (lightCell, passes, r) => {
+  let sum = 0;
+  const N = 16;
+  for (let k = 0; k < N; k += 1) {
+    const light = sunDisc(lightCell, FRAME_W / 2 + (k / N) * 4, r);
+    sum += variance(passes.reduce(pass, light)) - variance(light);
+  }
+  return sum / N;
+};
+
+/** GameScene's GodRays, as it mounts it (`<GodRays sun={sunMesh} {...SUN_SHAFTS} blur />`), as passes. */
+function godRaysBlur() {
+  const fx = new GatedGodRaysEffect(new THREE.PerspectiveCamera(), new THREE.Mesh(new THREE.SphereGeometry(13), new THREE.MeshBasicMaterial()), { ...SUN_SHAFTS, blur: true });
+  try {
+    fx.setSize(FRAME_W, 720);
+    const { blurPass } = fx;
+    const m = blurPass.blurMaterial;
+    const texel = m.uniforms.texelSize.value;
+    const scale = m.uniforms.scale.value;
+    const cell = FRAME_W / blurPass.resolution.width;
+    // convolution.kawase.vert: dUv = (texelSize.xy * kernel + texelSize.zw) * scale, in uv; times W, in frame texels.
+    const passes = [...m.kernelSequence].map((k) => {
+      const d = (texel.x * k + texel.z) * scale * FRAME_W;
+      return { cell, taps: [[-d, 0.5], [d, 0.5]] };
+    });
+    return { lightCell: FRAME_W / fx.renderTargetLight.width, passes, on: blurPass.enabled };
+  } finally {
+    fx.dispose();
+  }
+}
+
+/** The node chain's blur, as passes: its taps and weights read from its built horizontal program. */
+async function nodeBlur(Builder) {
+  const { light, blur, sunPass } = shafts;
+  const m = new W.NodeMaterial();
+  m.fragmentNode = shafts.rays.node;
+  await buildNodeMesh(Builder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene()); // sets the blur's materials up
+  const b = await buildNodeMesh(Builder, new W.Mesh(new W.PlaneGeometry(2, 2), blur._hMaterial), new W.Scene());
+  expect(b.logged).toEqual([]);
+  const f = b.fragment;
+  const w = '([0-9.e-]+)';
+  const centre = f.match(new RegExp(`= \\(\\s*\\w+ \\* vec4(?:<f32>)?\\(\\s*${w}\\s*\\)\\s*\\);`));
+  const pairs = [...f.matchAll(new RegExp(`\\* vec2(?:<f32>)?\\(\\s*${w}\\s*\\)\\s*\\)\\s*\\);[\\s\\S]*?\\* vec4(?:<f32>)?\\(\\s*${w}\\s*\\)`, 'g'))];
+  expect(centre, 'no centre tap in the blur').not.toBeNull();
+  expect(pairs.length, 'no side taps in the blur').toBeGreaterThan(0);
+  // GaussianBlurNode sizes itself to its input when it runs (updateBefore: setSize(map.image.width, ...)); its offsets
+  // are counted in texels of its own target, the uniform the program multiplies each tap's index by.
+  light.setSize(FRAME_W, 720);
+  blur.setSize(light.renderTarget.width, light.renderTarget.height);
+  const step = blur._invSize.value.x * FRAME_W;
+  const taps = [[0, +centre[1]], ...pairs.flatMap(([, i, wt]) => [[+i * step, +wt], [-i * step, +wt]])];
+  expect(taps.reduce((s, [, x]) => s + x, 0)).toBeCloseTo(1, 6);
+  return { lightCell: 1 / sunPass.getResolutionScale(), passes: [{ cell: step, taps }] };
+}
+
+describe('the blur', () => {
+  for (const [lang, Builder] of [['glsl', W.GLSLNodeBuilder], ['wgsl', W.WGSLNodeBuilder]]) {
+    it(`${lang}: spreads the sun as far as GameScene's GodRays does, within 5%`, async () => {
+      const gl = godRaysBlur();
+      expect(gl.on, 'GodRays blurs its light').toBe(true);
+      const node = await nodeBlur(Builder);
+      for (const r of [3, 8, 20]) {
+        const want = spreadAdded(gl.lightCell, gl.passes, r);
+        const got = spreadAdded(node.lightCell, node.passes, r);
+        const ratio = Math.sqrt(got / want);
+        expect(ratio, `sun radius ${r}: GodRays adds a spread of ${Math.sqrt(want).toFixed(2)} frame texels, the node blur ${Math.sqrt(Math.max(got, 0)).toFixed(2)}`)
+          .toBeGreaterThan(0.95);
+        expect(ratio, `sun radius ${r}: GodRays adds a spread of ${Math.sqrt(want).toFixed(2)} frame texels, the node blur ${Math.sqrt(got).toFixed(2)}`)
+          .toBeLessThan(1.05);
+      }
+    });
+  }
 });
 
 /** A renderer that records each draw, the clear colour it drew with, and the target. */
