@@ -21,19 +21,22 @@
 
 ## 2026-12-04 (WebGPU: the low tier's bloom) — [LOOP] Kevin's "keep going"; merge is Kevin's
 
-585. **Under `?renderer=webgpu` the low tier keeps three's `BloomNode`: it already costs no more than the WebGL low
-     tier's Kawase bloom, so no cheaper node twin is built.** `REVIEW:webgpu:low-tier-bloom` assumed the node chain's
+585. **Under `?renderer=webgpu` the low tier keeps three's `BloomNode`: it costs about what the WebGL low tier's
+     Kawase bloom costs, so no cheaper node twin is built.** `REVIEW:webgpu:low-tier-bloom` assumed the node chain's
      mip blur was the dear one. Counted from the sources (three r187 `tsl/display/BloomNode.js`, postprocessing 6.39.6
      `BloomEffect` with `mipmapBlur` off, as `quality.js`'s low tier sets it), in taps and writes at the bloom's half
-     resolution: `BloomNode` runs a half-res high-pass, five mips that each halve the last with a separable blur of
-     radius 6, 10, 14, 18, 22 (7, 11, 15, 19, 23 bilinear taps a pass, H and V), and a composite of the five, about 28
-     taps and 4.7 target writes over 12 passes. The WebGL low tier runs `LuminancePass` at full resolution (4
-     half-res equivalents of taps and writes) and `KawaseBlurPass` at `KernelSize.LARGE`, 7 passes of 4 taps at half
-     resolution, about 32 taps and 11 writes over 8 passes. The node bloom is no dearer in taps and cheaper in
-     bandwidth; it has four more passes, and six of its blur passes run at an eighth of the screen's width or less. This is
-     arithmetic, not a timing: a GPU timing of either chain needs a real GPU (the CI runner has none), and the
-     frame time on Kevin's devices is already step 5's bar (item 583), which would catch a bloom that costs more than
-     this count says.
+     resolution: `BloomNode` runs a half-res high-pass, five mips (the first at the high-pass's size, each after it half
+     the last) with a separable blur of radius 6, 10, 14, 18, 22 (7, 11, 15, 19, 23 bilinear taps a pass, H and V),
+     and a composite of the five, about 28 taps and 4.7 target writes over 12 passes. The WebGL low tier runs
+     `LuminancePass` at full resolution (4 half-res equivalents of taps and writes) and `KawaseBlurPass` at
+     `KernelSize.LARGE`, whose kernel sequence is {0, 1, 2, 2, 3}: 5 passes of 4 taps at half resolution and a copy,
+     about 25 taps and 10 writes over 7 passes. The node bloom reads about an eighth more taps and writes under half as
+     much; it has five more passes, and six of its blur passes run at an eighth of the screen's width or less. Neither
+     side is clearly dearer, so a twin would buy nothing this count can promise. This is arithmetic, not a timing: a
+     GPU timing of either chain needs a real GPU (the CI runner has none), and the frame time on Kevin's devices is
+     already step 5's bar (item 583), which would catch a bloom that costs more than this count says. The first draft
+     of this item, before merge, read `KernelSize.LARGE` as the seven-pass `VERY_LARGE` preset and so called the node
+     bloom no dearer in taps; checked against postprocessing 6.39.6's `kernelPresets` on 2026-12-05.
 
 ## 2026-12-03 (WebGPU step 4: the suite under the flag) — [KEVIN] "whats latest? keep going"; merge is Kevin's
 
