@@ -19,6 +19,27 @@
 
 ---
 
+## 2026-12-05 (WebGPU: the Talents stall) — [KEVIN] "Dig into Talents freeze"; merge is Kevin's
+
+587. **There is no Talents freeze in the game: lazy-motion failed under `?renderer=webgpu` because its sampler went
+     blind to the card's spring with framer-motion 14 (item 557), and it now reads the computed transform and slows the
+     panel's Web Animations too.** The CPU profile PR #104 added printed, on both WebGPU runs of b6f27165 (47529721162,
+     47532230412) and the WebGL run of the same sha (47529721121): frame gaps of 3.9, 5.8 and 3.7 s after the panel had
+     faded in, the main thread's longest busy stretch 94, 384 and 179 ms, and three's program count unchanged (65, 69,
+     97). So the gaps are spent off the main thread, by the runner's software GPU, under either renderer, and no shader
+     compile or game code runs in them (registry `REVIEW:w2d:ci-page-stalls` keeps that CI-only family). The failures
+     are the spec's: every lazy-motion line read here, in seven CI runs since the upgrade, says "scale on 0, y on 0".
+     motion-dom 14 composes the card's scale and y into one Web Animation of its transform (its transform groups, absent
+     from 12.43), sets that animation's start from performance.now() and writes the inline transform only when it ends,
+     so the inline read saw 0.9 and then 1, and the slowed performance.now did not slow what the browser played. The
+     verdict rested on the dialog's 300 ms fade alone, and WebGPU's slower software frames (300 to 500 ms apart) stepped
+     over it on the first attempt in 4 of the 6 WebGPU runs read (47187884214, 47345977037, 47349790550, 47354511122;
+     only 47349790550's had a long gap, and the two that passed caught the fade by chance). The sampler
+     (`tests/e2e/_motionSample.js`) now reads the card's computed transform, which follows a running Web Animation, and
+     sets the playback rate of the card's and dialog's own animations to the same fiftieth as the clock, swept every 4
+     ms so each is slowed before the next frame moves it. The verdict and the spec's assertion are unchanged. The WebGPU
+     workflow now also runs when lazy-motion or its sampler changes, so this PR's run reads it there.
+
 ## 2026-12-05 (WebGPU: the shafts' blur) — [KEVIN] "Fix the god-rays blur"; merge is Kevin's
 
 586. **Under `?renderer=webgpu` the sun's shafts are blurred as far as GameScene's GodRays blurs them: three's gaussian
