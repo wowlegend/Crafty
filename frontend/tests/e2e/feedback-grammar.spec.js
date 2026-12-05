@@ -33,16 +33,22 @@ function watchFrames() {
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+  try {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) window.__fgLongest = Math.max(window.__fgLongest || 0, e.duration);
+    }).observe({ type: 'longtask', buffered: true });
+  } catch { /* no longtask timing */ }
 }
 let fgT0 = 0, fgLast = 0;
 async function lap(page, label) {
   const f = await Promise.race([
     page.evaluate(() => {
       const g = window.__fgGaps || []; window.__fgGaps = [];
-      const r = window.__craftyTest?.call?.('readRenderer') ?? null;
+      const busy = Math.round(window.__fgLongest || 0); window.__fgLongest = 0;
+      let programs = null;
+      try { programs = window.__craftyTest?.call?.('readPostFx')?.programs ?? null; } catch { /* not up */ }
       return { n: g.length, max: Math.round(Math.max(0, ...g)), med: Math.round([...g].sort((a, b) => a - b)[g.length >> 1] || 0),
-        over1s: g.filter((x) => x > 1000).length, mobs: window.__craftyTest?.call?.('readMobs')?.length ?? null,
-        info: r ? JSON.stringify(r).slice(0, 160) : null };
+        over1s: g.filter((x) => x > 1000).length, busy, programs, mobs: window.__craftyTest?.call?.('readMobs')?.length ?? null };
     }),
     new Promise((r) => setTimeout(() => r(null), 20000)),
   ]).catch((e) => ({ err: e.message.slice(0, 80) }));
