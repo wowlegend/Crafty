@@ -1,6 +1,5 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
-import { startCpuProfile, longestBusyRun } from './_cpuProfile.js';
 import { PNG } from 'pngjs';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
 import { RIM } from '../../src/render/characterStyle.js';
@@ -25,56 +24,12 @@ async function stageZombie(page, distance) {
   return placeMob(page, distance, 'zombie');
 }
 
-// DIAGNOSTIC (to be removed): where each case's wall time goes.
-function watchFrames() {
-  let prev = 0;
-  const step = (t) => {
-    if (prev) { (window.__fgGaps ||= []).push(t - prev); if (window.__fgGaps.length > 4000) window.__fgGaps.shift(); }
-    prev = t;
-    requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-  try {
-    new PerformanceObserver((list) => {
-      for (const e of list.getEntries()) window.__fgLongest = Math.max(window.__fgLongest || 0, e.duration);
-    }).observe({ type: 'longtask', buffered: true });
-  } catch { /* no longtask timing */ }
-}
-let fgT0 = 0, fgLast = 0, fgProf = null;
-async function lap(page, label) {
-  if (fgProf) {
-    const run = longestBusyRun(await fgProf.stop());
-    if (run && run.ms > 1000) console.log(`[fg-busy] ${label}: ${run.ms} ms at ${run.atMs} ms; hot ${run.hot.slice(0, 6).join(' | ')}; stack ${run.stack.join(' < ')}`);
-  }
-  fgProf = await startCpuProfile(page);
-  const f = await Promise.race([
-    page.evaluate(() => {
-      const g = window.__fgGaps || []; window.__fgGaps = [];
-      const busy = Math.round(window.__fgLongest || 0); window.__fgLongest = 0;
-      let programs = null;
-      try { programs = window.__craftyTest?.call?.('readPostFx')?.programs ?? null; } catch { /* not up */ }
-      return { n: g.length, max: Math.round(Math.max(0, ...g)), med: Math.round([...g].sort((a, b) => a - b)[g.length >> 1] || 0),
-        over1s: g.filter((x) => x > 1000).length, busy, programs, mobs: window.__craftyTest?.call?.('readMobs')?.length ?? null };
-    }),
-    new Promise((r) => setTimeout(() => r(null), 20000)),
-  ]).catch((e) => ({ err: e.message.slice(0, 80) }));
-  const now = Date.now();
-  if (!fgT0) { fgT0 = now; fgLast = now; }
-  console.log(`[fg-time] ${label} +${((now - fgLast) / 1000).toFixed(1)} s (at ${((now - fgT0) / 1000).toFixed(1)} s) ${JSON.stringify(f)}`);
-  fgLast = now;
-}
-
 async function bootGame(page) {
-  fgT0 = Date.now(); fgLast = fgT0; fgProf = null;
   await page.addInitScript(holdWeatherCycle);
-  await page.addInitScript(watchFrames);
   await bootDev(page);
-  await lap(page, 'bootDev');
   await startPlayActive(page);
-  await lap(page, 'startPlayActive');
   await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.GameMethods?.damageMob
     && window.useGameStore.getState().spawnMob && window.__threeScene, null, { timeout: 60000 });
-  await lap(page, 'hooks up');
   expect(await page.evaluate(() => window.__weatherCyclesHeld ?? 0), 'SETUP: WeatherSystem\'s 90 s weather cycle was not held')
     .toBeGreaterThan(0);
 }
@@ -93,11 +48,9 @@ function holdWeatherCycle() {
 }
 
 async function placeMob(page, distance, type) {
-  const out = await page.evaluate(async ([dist, kind]) => {
+  return page.evaluate(async ([dist, kind]) => {
     const frame = () => new Promise((r) => requestAnimationFrame(r));
-    const T = [performance.now()];
     while (Date.now() - (window.useGameStore.getState()._spawnTime || 0) < 5500) await frame();
-    T.push(performance.now());
     const s = window.useGameStore.getState();
     window.useGameStore.setState({ isAlive: true, playerHealth: s.maxHealth });
     s.setTimeOfDay(0.5);
@@ -109,10 +62,8 @@ async function placeMob(page, distance, type) {
         killed.push(m.id);
       }
     }
-    T.killed = killed.length;
-    T.push(performance.now());
     // The death dissolves end: a killed mob leaves the ECS when its dissolve does (systems/corpseSweep.js), so the wait
-    // is on that and not on a frame count. Sixty frames of CI's software renderer were 15 to 70 s, spent whether or not
+    // is on that, not on a frame count. Sixty frames of CI's software renderer took 15 to 70 s, spent whether or not
     // anything had died, and most stagings kill nothing.
     const t0 = performance.now();
     while (killed.length && performance.now() - t0 < 20000) {
@@ -120,7 +71,6 @@ async function placeMob(page, distance, type) {
       const live = new Set(window.__craftyTest.call('readMobs').map((m) => m.id));
       if (!killed.some((mid) => live.has(mid))) break;
     }
-    T.push(performance.now());
     const d = new cam.position.constructor();
     cam.getWorldDirection(d); d.y = 0; d.normalize();
     const gx = cam.position.x + d.x * dist, gz = cam.position.z + d.z * dist;
@@ -130,14 +80,9 @@ async function placeMob(page, distance, type) {
     const mob = window.__craftyTest.call('readMobs').find((m) => !before.has(m.id));
     s.triggerHitstop(200000);
     if (mob) window.__craftyTest.call('faceMob', mob.id, 0);
-    T.push(performance.now());
     for (let i = 0; i < 4; i++) await frame();
-    T.push(performance.now());
-    return { id: mob ? mob.id : null, ms: T.slice(1).map((t, i) => Math.round(t - T[i])), killed: T.killed || 0 };
+    return mob ? mob.id : null;
   }, [distance, type]);
-  console.log(`[fg-time] placeMob ${type}: wait-spawn, kill, dissolves, spawn, 4 frames = ${out.ms.join(', ')} ms; killed ${out.killed}`);
-  await lap(page, 'placeMob');
-  return out.id;
 }
 
 /** The pixels of a 240 x 240 clip around the mob's centre: danger-red (the U1 tone-map predicate), ink (the rest
@@ -193,12 +138,10 @@ test.describe('the feedback grammar', () => {
       await page.evaluate(([mid, y]) => window.__craftyTest.call('faceMob', mid, y), [id, yawDeg]);
       await page.evaluate((mid) => window.__craftyTest.call('plantWindup', mid, -1), id); // a windup long past: rest
       await settle(page);
-      await lap(page, `rest settle ${yawDeg}`);
       const p = await pre();
       const why = `SETUP (yaw ${yawDeg}): ${JSON.stringify(p)}`;
       expect(p.active && p.alive && p.frozen && p.mob && p.near === 0, why).toBe(true);
       const rest = await shoot(page, id);
-      await lap(page, `rest shot ${yawDeg}`);
       const restLook = await look();
       expect(rest.ink, `presence: the rest outline is on screen (yaw ${yawDeg}): ${JSON.stringify({ ...rest, ...restLook })}`)
         .toBeGreaterThanOrEqual(200);
@@ -207,10 +150,8 @@ test.describe('the feedback grammar', () => {
 
       await page.evaluate(([mid, ms]) => window.__craftyTest.call('plantWindup', mid, ms), [id, 0.2 * WINDUP_MS]);
       await settle(page);
-      await lap(page, `windup settle ${yawDeg}`);
       const held = await shoot(page, id);
       const hot = await look();
-      await lap(page, `windup shot ${yawDeg}`);
       expect(p.tier, 'the suite runs the iPad\'s low tier').toBe('low');
       expect(hot.rimStrength, 'the rim is lit on the low tier').toBe(RIM.strength);
       expect(hot.outline[0], `the live hull heats toward danger (yaw ${yawDeg}): ${JSON.stringify(hot.outline)}`).toBeGreaterThan(3 * hot.outline[1]);
@@ -263,7 +204,6 @@ test.describe('the feedback grammar', () => {
       }
       return null;
     }, id);
-    await lap(page, 'pick');
     expect(pick, 'SETUP: no time of day put the key light to the side of the boar').not.toBeNull();
     const yaw = pick.yaw;
     await settle(page);
@@ -282,7 +222,6 @@ test.describe('the feedback grammar', () => {
     await page.evaluate(() => window.__craftyTest.call('passesOff', ['bloom']));
     await settle(page);
     const rest = await grab();
-    await lap(page, 'bloom off, rest grab');
     await page.evaluate((mid) => window.__craftyTest.call('holdHit', mid, true), id);
     // Every frame of the held shot takes over a second, as CI's SwiftShader frames sometimes do: a stamp the look reads
     // more than a second old is spent (feedbackGrammar.js hitSequence), so a hold that stamps after the frame's render
@@ -300,7 +239,6 @@ test.describe('the feedback grammar', () => {
     await settle(page);
     const hit = await grab();
     await page.evaluate(() => { window.__fgSlowFrames = false; });
-    await lap(page, 'slow frames, hit grab');
     const l = await page.evaluate((mid) => window.__craftyTest.call('readMobLook', mid), id);
     await page.evaluate((mid) => window.__craftyTest.call('holdHit', mid, false), id);
     await page.evaluate(() => window.__craftyTest.call('passesOff', []));
@@ -349,32 +287,55 @@ test.describe('the feedback grammar', () => {
   // frame: a flash frame after the hit, and the flash over within the sample. It proves the wiring; how long the flash
   // lasts is the unit gate's (hit-sequence-gates): on a software renderer a frame can outlast the whole 70 ms.
   test('a real click flashes the struck mob for one beat', async ({ page }) => {
-    const id = await stageZombie(page, 2.5);
-    expect(id, 'SETUP: the spawner placed no zombie 2.5 m ahead').not.toBeNull();
-    const strike = async () => {
-      await page.evaluate((mid) => {
+    let id = await stageZombie(page, 2.5);
+    // Sampled once per animation frame from before the click until 12 frames after the hit (45 at most): 12 frames
+    // outlast the 70 ms flash on any frame rate, and each frame spared is up to seconds on CI's software renderer.
+    const strike = async (mid) => {
+      await page.evaluate((m) => {
         window.__fgRows = [];
+        window.__fgDone = false;
+        const rows = window.__fgRows;
         const step = () => {
-          const l = window.__craftyTest.call('readMobLook', mid);
-          if (l) window.__fgRows.push({ t: performance.now(), f: l.uFlash, hit: l.lastHit });
-          if (window.__fgRows.length < 45) requestAnimationFrame(step);
+          const l = window.__craftyTest.call('readMobLook', m);
+          if (l) rows.push({ t: performance.now(), f: l.uFlash, hit: l.lastHit });
+          const hit = l ? l.lastHit : 0;
+          const since = hit ? rows.filter((r) => r.t >= hit).length : 0;
+          if (rows.length < 45 && since < 12) requestAnimationFrame(step);
+          else window.__fgDone = true;
         };
         requestAnimationFrame(step);
-      }, id);
-      await lap(page, 'before click');
+      }, mid);
       await page.mouse.down();
       await page.mouse.up();
-      await page.waitForFunction(() => window.__fgRows.length >= 45, null, { timeout: 30000 });
-      await lap(page, 'click, 45 rows');
+      await page.waitForFunction(() => window.__fgDone, null, { timeout: 30000 });
       return page.evaluate(() => window.__fgRows);
     };
+    // A FRAME A SECOND LATE IS A STALL, NOT A MISSING FLASH (registry REVIEW:e2e-flakes:feedback-grammar-real-click-no-flash).
+    // The look spends a stamp it first reads more than a second after the hit (feedbackGrammar.js hitSequence), and a
+    // frame of CI's software renderer can take 1 to 13 s, so a strike whose next frames came that late cannot flash. The
+    // look reads the stamp by the second frame sampled after it; when that frame came over STALL_MS after the hit (a
+    // quarter second short of the look's second, for the frame's own work after the sample), the strike is not judged
+    // and a fresh zombie is staged and struck, three strikes at most. A strike drawn in time with no flash fails; three
+    // stalled strikes fail SETUP.
+    const STALL_MS = 750;
+    const stalled = [];
+    let judged = null;
     await page.mouse.move(640, 400);
-    const rows = await strike();
-    const stamp = rows.reduce((m, r) => Math.max(m, r.hit), 0);
-    const pre = await page.evaluate(() => ({ active: window.__craftyTest.call('readIntents').active, alive: window.useGameStore.getState().isAlive }));
-    expect(stamp, `SETUP: the click struck nothing (${JSON.stringify(pre)})`).toBeGreaterThan(0);
-    const after = rows.filter((r) => r.t >= stamp);
-    expect(after.length, 'SETUP: at least 4 frames sampled after the hit').toBeGreaterThanOrEqual(4);
+    for (let n = 0; n < 3 && !judged; n++) {
+      if (n > 0) id = await placeMob(page, 2.5, 'zombie');
+      expect(id, 'SETUP: the spawner placed no zombie 2.5 m ahead').not.toBeNull();
+      const rows = await strike(id);
+      const stamp = rows.reduce((m, r) => Math.max(m, r.hit), 0);
+      const pre = await page.evaluate(() => ({ active: window.__craftyTest.call('readIntents').active, alive: window.useGameStore.getState().isAlive }));
+      expect(stamp, `SETUP: the click struck nothing (${JSON.stringify(pre)})`).toBeGreaterThan(0);
+      const after = rows.filter((r) => r.t >= stamp);
+      expect(after.length, 'SETUP: at least 4 frames sampled after the hit').toBeGreaterThanOrEqual(4);
+      if (after[1].t - stamp > STALL_MS) stalled.push(Math.round(after[1].t - stamp));
+      else judged = { after, stamp };
+    }
+    expect(judged, `SETUP: each strike's second frame came late (${stalled.join(', ')} ms after the hit)`).not.toBeNull();
+    if (stalled.length) console.log(`[real-click] judged the strike after ${stalled.length} stalled: ${stalled.join(', ')} ms`);
+    const { after, stamp } = judged;
     const flash = after.filter((r) => r.f > 0);
     expect(flash.length, `a flash frame after the hit: ${JSON.stringify(after.slice(0, 8))}`).toBeGreaterThanOrEqual(1);
     expect(after.at(-1).f, `the flash ended within the sample: ${JSON.stringify(after.map((r) => [Math.round(r.t - stamp), r.f]))}`).toBe(0);
