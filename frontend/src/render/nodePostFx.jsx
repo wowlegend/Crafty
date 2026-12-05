@@ -80,10 +80,12 @@ export class WorldAndHandsPassNode extends PassNode {
 
 // GodRaysEffect's resolution scale: the sun, its blur and the shafts are drawn at half the frame's size.
 const SHAFT_SCALE = 0.5;
-// GodRays' blur is a Kawase pass at KernelSize.SMALL ({0, 1, 2, 2, 3}), drawn at half the shafts' size. Each round's four
-// bilinear taps at (k + 0.5) texels add about (k + 0.5)^2 + 0.25 to the variance on each axis: 28.5 in all, a spread of
-// 5.3 texels there. three's gaussian draws a spread of (1 + sigma) / 3 texels, so this sigma matches it.
-const SHAFT_BLUR_SIGMA = 15;
+// GodRays' blur (postprocessing 6.39.6) is a KawaseBlurPass at KernelSize.SMALL, kernels {0, 1, 1}, drawn at the shafts'
+// size with taps (k + 0.5) texels of the FULL frame out, since GodRaysEffect.setSize hands it the frame's size. It
+// spreads the sun by 2.5 frame texels. three r187's gaussian spreads by (3 + 2 sigma) / 3 texels of its own target, and
+// its resolutionScale is of its input, so it runs at the light's size (scale 1) and this sigma lands within 2% of the
+// Kawase pass. node-sun-shafts-gates measures both chains.
+const SHAFT_BLUR_SIGMA = 0.5;
 
 /** A node whose render work runs only while `gate` is above 0, as GatedGodRaysEffect skips its passes at night. */
 const gated = (Base) => class extends Base {
@@ -162,7 +164,7 @@ export function buildSunShafts(world, sun, camera) {
   const shown = sunPass.getTextureNode('output').rgb.mul(step(sunPass.getTextureNode('depth').r, world.getTextureNode('depth').r));
   const light = new GatedRTT(nodeObject(vec4(shown, 1)), null, null, { resolutionScale: SHAFT_SCALE });
   light.gate = u.on;
-  const blur = new GatedBlur(light, null, SHAFT_BLUR_SIGMA, { resolutionScale: SHAFT_SCALE });
+  const blur = new GatedBlur(light, null, SHAFT_BLUR_SIGMA, { resolutionScale: 1 });
   blur.gate = u.on;
   const rays = new GatedRTT(nodeObject(sunShaftsNode(blur.getTextureNode(), u.sunUv, u.samples)), null, null, { resolutionScale: SHAFT_SCALE });
   rays.gate = u.on;
