@@ -1,5 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
+import { startCpuProfile, longestBusyRun } from './_cpuProfile.js';
 import { PNG } from 'pngjs';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
 import { RIM } from '../../src/render/characterStyle.js';
@@ -39,8 +40,13 @@ function watchFrames() {
     }).observe({ type: 'longtask', buffered: true });
   } catch { /* no longtask timing */ }
 }
-let fgT0 = 0, fgLast = 0;
+let fgT0 = 0, fgLast = 0, fgProf = null;
 async function lap(page, label) {
+  if (fgProf) {
+    const run = longestBusyRun(await fgProf.stop());
+    if (run && run.ms > 1000) console.log(`[fg-busy] ${label}: ${run.ms} ms at ${run.atMs} ms; hot ${run.hot.slice(0, 6).join(' | ')}; stack ${run.stack.join(' < ')}`);
+  }
+  fgProf = await startCpuProfile(page);
   const f = await Promise.race([
     page.evaluate(() => {
       const g = window.__fgGaps || []; window.__fgGaps = [];
@@ -59,7 +65,7 @@ async function lap(page, label) {
 }
 
 async function bootGame(page) {
-  fgT0 = Date.now(); fgLast = fgT0;
+  fgT0 = Date.now(); fgLast = fgT0; fgProf = null;
   await page.addInitScript(holdWeatherCycle);
   await page.addInitScript(watchFrames);
   await bootDev(page);
@@ -213,29 +219,6 @@ test.describe('the feedback grammar', () => {
       const change = Math.abs(held.interior - rest.interior) / rest.interior;
       expect(change, `the body's interior kept its light (yaw ${yawDeg}): ${rest.interior.toFixed(3)} -> ${held.interior.toFixed(3)}`).toBeLessThan(0.1);
     }
-    // DIAGNOSTIC (to be removed): what a 240 x 240 shot costs, by route.
-    const at = await page.evaluate((mid) => {
-      const m = window.__craftyTest.call('readMobs').find((x) => x.id === mid);
-      const cam = window.__threeCamera;
-      const v = new cam.position.constructor(m.x, m.y + 0.8, m.z).project(cam);
-      const r = document.querySelector('canvas').getBoundingClientRect();
-      return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
-    }, id);
-    const clip = { x: Math.max(0, at.x - 120), y: Math.max(0, at.y - 120), width: 240, height: 240 };
-    const cdp = await page.context().newCDPSession(page);
-    for (const [name, run] of [
-      ['default', () => page.screenshot({ clip })],
-      ['caret initial', () => page.screenshot({ clip, caret: 'initial' })],
-      ['cdp', () => cdp.send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: 1 } })],
-      ['cdp fast', () => cdp.send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: 1 }, optimizeForSpeed: true })],
-      ['default again', () => page.screenshot({ clip })],
-      ['cdp again', () => cdp.send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: 1 } })],
-    ]) {
-      await lap(page, `before ${name}`);
-      const t = Date.now();
-      await run();
-      console.log(`[fg-shot] ${name} ${Date.now() - t} ms`);
-    }
     await page.evaluate(() => window.useGameStore.setState({ hitstopUntil: performance.now() }));
   });
 
@@ -378,6 +361,7 @@ test.describe('the feedback grammar', () => {
         };
         requestAnimationFrame(step);
       }, id);
+      await lap(page, 'before click');
       await page.mouse.down();
       await page.mouse.up();
       await page.waitForFunction(() => window.__fgRows.length >= 45, null, { timeout: 30000 });
@@ -385,21 +369,8 @@ test.describe('the feedback grammar', () => {
       return page.evaluate(() => window.__fgRows);
     };
     await page.mouse.move(640, 400);
-    let rows = await strike();
-    let stamp = rows.reduce((m, r) => Math.max(m, r.hit), 0);
-    // A FRAME A SECOND LATE IS A STALL, NOT A MISSING FLASH (registry REVIEW:e2e-flakes:feedback-grammar-real-click-no-flash).
-    // A stamp the look first reads more than a second after the hit is spent by design (feedbackGrammar.js hitSequence),
-    // and under ?renderer=webgpu the first hit's frame on CI's software GL compiles the contact effects' programs for 4
-    // to 10 s. So when no frame came within a second of the hit and none flashed, the page stalled and the case strikes
-    // once more, the programs now built, and judges that hit. A hit drawn within the second and not flashed fails.
-    const first = rows.find((r) => r.t >= stamp);
-    if (stamp > 0 && first && first.t - stamp > 1000 && !rows.some((r) => r.t >= stamp && r.f > 0)) {
-      console.log(`[fg-stall] no frame for ${Math.round(first.t - stamp)} ms after the first hit: struck again`);
-      const spent = stamp;
-      rows = await strike();
-      stamp = rows.reduce((m, r) => Math.max(m, r.hit), 0);
-      expect(stamp, 'SETUP: the second click struck nothing').toBeGreaterThan(spent);
-    }
+    const rows = await strike();
+    const stamp = rows.reduce((m, r) => Math.max(m, r.hit), 0);
     const pre = await page.evaluate(() => ({ active: window.__craftyTest.call('readIntents').active, alive: window.useGameStore.getState().isAlive }));
     expect(stamp, `SETUP: the click struck nothing (${JSON.stringify(pre)})`).toBeGreaterThan(0);
     const after = rows.filter((r) => r.t >= stamp);
