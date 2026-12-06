@@ -3,10 +3,6 @@ import { bootDev, startPlayActive } from './_boot.js';
 import { holdWeatherCycle, weatherCyclesHeld } from './_weatherHold.js';
 import { installPageProgress } from './_pageProgress.js';
 import { TOAST_MS } from '../../src/ui/notifications.js';
-import { diagInit, diagDump } from './_diagTimeline.js';
-
-test.beforeEach(async ({ page }) => { await page.addInitScript(diagInit); });
-test.afterEach(async ({ page }, info) => { await diagDump(page, `${info.title.slice(0, 40)} #${info.retry} ${info.status}`); });
 
 // THE HUD AT REST, in a browser (the HUD lane's task script, A2; OPEN_ITEMS:OI-55). jsdom has no layout, so
 // tests/gates/hud-at-rest-gates.test.jsx can say what renders and never where; this reads the rects.
@@ -48,9 +44,9 @@ const TOUCH_AT_REST = ['touch-joystick', 'touch-pause', 'touch-action', 'touch-c
 
 /** HOW LONG THE PAGE IS WAITED ON, in its own progress (_pageProgress.js): a read waits for its notices `ticks` of the
  *  page's 1 s interval and `frames` drawn frames, both; a notice must leave `leftTicks` ticks and `frames` frames after
- *  its life's timer has had its turn. On a page drawing at speed these are the 8 s and the 9 s the wall budgets gave. On
- *  CI's software renderer under the WebGPU renderer a toast stood 5 to 29 s against its 4 s life, and the 15 s wall wait
- *  read a stalled page as a notice that never left (DECISIONS 2026-12-06 item 589). */
+ *  its life's timer has had its turn. On a page drawing at speed a read waits 8 s and a notice gets about 10 s. On CI's
+ *  software renderer under the WebGPU renderer a toast stood 5 to 29 s against its 4 s life, and a wall-time wait read a
+ *  stalled page as a notice that never left (DECISIONS 2026-12-06 item 589). */
 const PAGE_BUDGET = { ticks: 8, frames: 10, leftTicks: 5 };
 
 /** In the page, in ONE task once every `extra` element and every notice in `keys` is on screen (PAGE_BUDGET at most): the HUD

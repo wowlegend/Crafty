@@ -24,6 +24,10 @@ on:
       - 'frontend/tests/e2e/_motionSample.js'
       - 'frontend/tests/e2e/lazy-motion.spec.js'
       - 'frontend/tests/e2e/feedback-grammar.spec.js'
+      - 'frontend/tests/e2e/dusk-warning.spec.js'
+      - 'frontend/tests/e2e/hud-at-rest.spec.js'
+      - 'frontend/tests/e2e/_pageProgress.js'
+      - 'frontend/tests/e2e/_weatherHold.js'
       - 'frontend/package-lock.json'
   pull_request:
     branches: [main]
@@ -37,6 +41,10 @@ on:
       - 'frontend/tests/e2e/_motionSample.js'
       - 'frontend/tests/e2e/lazy-motion.spec.js'
       - 'frontend/tests/e2e/feedback-grammar.spec.js'
+      - 'frontend/tests/e2e/dusk-warning.spec.js'
+      - 'frontend/tests/e2e/hud-at-rest.spec.js'
+      - 'frontend/tests/e2e/_pageProgress.js'
+      - 'frontend/tests/e2e/_weatherHold.js'
       - 'frontend/package-lock.json'
   workflow_dispatch:
 

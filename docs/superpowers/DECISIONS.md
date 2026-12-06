@@ -19,6 +19,30 @@
 
 ---
 
+## 2026-12-06 (WebGPU: dusk-warning and hud-at-rest) — [KEVIN] "Fix the 2 tests"; merge is Kevin's
+
+589. **dusk-warning.spec.js and hud-at-rest.spec.js no longer judge in wall seconds: they count the page's own 1 s
+     ticks and drawn frames, and hud-at-rest holds the weather clear. Neither failure was a game bug.** main's WebGPU
+     run of 1b1dcf8 (47611063173) failed both on every try: dusk-warning saw no dusk toast within 20 s of the edge (and
+     once no second toast after a night), and hud-at-rest's two desktop cases read "the notices never left" at its 15 s
+     wait, once with the weather's storm toast among the staged notices. Timed runs on this branch (47633965392,
+     47635167210, 47636684524, a temporary workflow since deleted) found the cause: under the WebGPU renderer's WebGL 2
+     backend on CI's software GPU the page drew a frame every 1 to 8 s and its timers ran up to 20 s late, at times
+     starving while frames still came. The day clock and the dusk watcher are 1 s intervals, so the clock ran short of
+     the edge in 20 s and a 2.5 s night could pass with no poll to re-arm the watcher; a toast leaves on a 4 s timer and
+     then plays its exit on frames, and stood 5 to 29 s. The hud case also outlived WeatherSystem's 90 s wall-time cycle,
+     which raises its storm toast through a held world. So: (a) `_pageProgress.js` counts the page's own 1 s interval
+     (every timer due earlier has run by then) and waits on ticks and frames both; (b) dusk-warning judges the warning
+     3 clock ticks past each edge and holds its windows and the night 6 page ticks, because the clock stops while the
+     player is down; (c) hud-at-rest's reads, its wait for notices to leave (now per notice, from when it was first seen)
+     and its ember marks wait on page ticks and frames, and the weather cycle is held as feedback-grammar does
+     (`_weatherHold.js`, shared). On 47636684524 both specs passed with no retry under each renderer, 2 WebGL and 3
+     WebGPU runs. On 33795e2's mutant run, under each renderer, DuskWarning never re-arming at night and warning on
+     every poll each went RED, an identity mutant surviving; a notice that never leaves ends hud-at-rest's wait in 10
+     page ticks with a SETUP naming it, its identity mutant surviving. The WebGPU workflow now also runs when these specs
+     or their helpers change. No time limit or retry count changed. Seen, not changed: WeatherSystem's cycle runs on
+     wall time through pause and hitstop.
+
 ## 2026-12-05 (WebGPU: the slow feedback-grammar spec) — [KEVIN] "Fix the slow test"; merge is Kevin's
 
 588. **feedback-grammar.spec.js no longer spends 60 frames per case on dissolves that mostly never start, and its real
