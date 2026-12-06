@@ -98,10 +98,7 @@ test.describe('ore glow', () => {
       expect(c.placed, `SETUP: the ${c.block} cell holds ${c.placed}, not ${idForBlock(c.block)}: ${JSON.stringify(row.cells)}`).toBe(idForBlock(c.block));
     }
 
-    // Each face's centre on screen, and the mean luminance of a square of half-side PATCH there, from one screenshot of
-    // the box round the three squares. The squares' pixels are the same in it as in a whole-page shot; taking the whole
-    // page cost a software-rendered page 5 to 7 s a shot on CI (2026-12-06), where the spec ran past its 480 s budget
-    // twice (WebGPU run 47638538666).
+    // Each face's centre on screen, and the mean luminance of a square of half-side PATCH there, from one screenshot.
     const PATCH = 12;
     // Where a shot's wall time goes, printed per pair: the drawn frames it waits for, and the screenshot.
     const spent = { frames: 0, screenshot: 0 };
@@ -114,14 +111,10 @@ test.describe('ore glow', () => {
           return { block: c.block, x: Math.round((p.x + 1) / 2 * window.innerWidth), y: Math.round((1 - p.y) / 2 * window.innerHeight) };
         });
       }, row);
-      const vp = page.viewportSize();
-      const xs = centres.map((c) => c.x), ys = centres.map((c) => c.y);
-      const x0 = Math.max(0, Math.min(...xs) - PATCH), y0 = Math.max(0, Math.min(...ys) - PATCH);
-      const clip = { x: x0, y: y0, width: Math.min(vp.width, Math.max(...xs) + PATCH) - x0, height: Math.min(vp.height, Math.max(...ys) + PATCH) - y0 };
       const ts = Date.now();
-      const png = await page.screenshot({ clip });
+      const png = await page.screenshot();
       spent.screenshot += Date.now() - ts;
-      return page.evaluate(async ({ b64, centres, R, clip }) => {
+      return page.evaluate(async ({ b64, centres, R }) => {
         const img = new Image();
         img.src = `data:image/png;base64,${b64}`;
         await img.decode();
@@ -131,13 +124,13 @@ test.describe('ore glow', () => {
         g.drawImage(img, 0, 0);
         const out = {};
         for (const c of centres) {
-          const px = g.getImageData(c.x - clip.x - R, c.y - clip.y - R, 2 * R, 2 * R).data;
+          const px = g.getImageData(c.x - R, c.y - R, 2 * R, 2 * R).data;
           let sum = 0;
           for (let i = 0; i < px.length; i += 4) sum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
           out[c.block] = sum / (px.length / 4);
         }
         return { lum: out, centres };
-      }, { b64: png.toString('base64'), centres, R: PATCH, clip });
+      }, { b64: png.toString('base64'), centres, R: PATCH });
     };
     // THE GLOW ON AND OFF, IN ONE LIGHTING STATE. Every chunk shares one material whose uOreGlow uniform IS the
     // module's Float32Array (world/terrainMaterial.js), and three re-uploads a float-array uniform each time it binds the
