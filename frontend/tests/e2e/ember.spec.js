@@ -356,8 +356,11 @@ test.describe('ember', () => {
     const night = await page.evaluate(stageZombie);
     expect(night.why, night.why).toBeUndefined();
     expect(night.isDay, 'SETUP: the night kill is not at night').toBe(false);
+    await page.evaluate(aimOnMousedown, night.id);
     await page.mouse.click(640, 400);
-    await expect.poll(() => dead(night.id), { message: `the click did not kill the night zombie (gates ${JSON.stringify(await S())})`, timeout: 20000 }).toBe(true);
+    const nightAim = await page.evaluate(() => window.__emberAim);
+    expect(nightAim, 'SETUP: the night click\'s mousedown never reached the window').not.toBeNull();
+    await expect.poll(() => dead(night.id), { message: `the click did not kill the night zombie (gates ${JSON.stringify(await S())}; aim at the press ${JSON.stringify(nightAim)})`, timeout: 20000 }).toBe(true);
     await page.waitForTimeout(500);
     expect((await S()).ember, 'a night kill filled the bar').toBe(NIGHT_SEED);
     await expect(bar).toContainText(`${NIGHT_SEED}/${EMBER_MAX}`);
