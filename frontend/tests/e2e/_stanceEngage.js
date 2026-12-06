@@ -12,7 +12,7 @@
 // a long frame (src/game/combatStance.test.js drives one 3.5 s frame through stanceFrame).
 
 /** Installed into the page before boot (page.addInitScript; page functions are serialised and close over nothing):
- *  defines window.__stanceEngage(id, medianMs, wallMs), which resolves { ok, ms, gameS } once the stance is engaged at
+ *  defines window.__stanceEngage(id, medianMs, wallMs), which resolves { ok, ms, gameS, gap } once the stance is engaged at
  *  full weight, else { ok: false, budgetS, trace } once the game budget is spent, or the same with `stalled: true` and
  *  the game time reached when the wall bound ran out first. trace rows are [wall ms, game s, w, engaged, husk gap m]. */
 export const installStanceEngage = () => {
@@ -31,8 +31,9 @@ export const installStanceEngage = () => {
       const ms = performance.now() - t0;
       const g = st ? st.atS + st.stepS - g0 : ms / 1000;
       const m = call('readMobs').find((x) => x.id === id), c = window.__threeCamera.position;
-      trace.push([Math.round(ms), +g.toFixed(2), st ? +st.w.toFixed(2) : 'no readStance', st?.engaged, m ? +Math.hypot(m.x - c.x, m.z - c.z).toFixed(2) : 'gone']);
-      if (st && st.engaged === true && st.w === 1) return { ok: true, ms: Math.round(ms), gameS: +g.toFixed(2) };
+      const gap = m ? +Math.hypot(m.x - c.x, m.z - c.z).toFixed(2) : 'gone';
+      trace.push([Math.round(ms), +g.toFixed(2), st ? +st.w.toFixed(2) : 'no readStance', st?.engaged, gap]);
+      if (st && st.engaged === true && st.w === 1) return { ok: true, ms: Math.round(ms), gameS: +g.toFixed(2), gap };
       if (g > budgetS) return { ok: false, budgetS, trace: kept() };
       if (ms > wallMs) return { ok: false, stalled: true, budgetS, gameS: +g.toFixed(2), ms: Math.round(ms), trace: kept() };
     }

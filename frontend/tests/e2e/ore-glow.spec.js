@@ -156,6 +156,7 @@ test.describe('ore glow', () => {
     };
     // on, off, on again: the glow is the on/off difference; the second on bounds the drift between shots.
     const pair = async (frac) => {
+      const t0 = Date.now();
       await page.evaluate((f) => window.useGameStore.getState().setTimeOfDay(f), frac);
       // SETTLE, MEASURED: the sky and the sun ease on real time, at whatever rate this renderer draws — a fixed 2.5 s
       // left a noon "on" shot 25 darker on every face than the "off" after it (2026-10-27). Glow on, until stone and
@@ -173,6 +174,7 @@ test.describe('ore glow', () => {
       const on = await shot(frac, true);
       const off = await shot(frac, false);
       const on2 = await shot(frac, true);
+      console.log(`[ore-glow] time ${frac}: settled after ${settling.length + 1} shots, ${settling.length + 4} in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
       return { on, off, on2 };
     };
     // THE CAMERA, pinned before any shot. The first-person hands (mounted in the viewmodel scene, which the composer

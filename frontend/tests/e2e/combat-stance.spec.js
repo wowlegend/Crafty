@@ -74,6 +74,13 @@ const APPLIED_TOL = 0.1;
 // was fed (`travel`) cannot see that: a stance that feeds next to nothing leaves a free body going all of it.
 const FED_FLOOR = RETREAT / 2;
 const CAUGHT_GAP_M = 2.6;
+// WHERE THE HELD S AND W CASES STAGE THE HUSK. The aggro'd husk walks in at 3 m/s (speed 2.0 x the chase multiplier
+// 1.5, game/mobMovement.js) while the player stands for the engage, and closes on a held retreat at only 1 m/s, so the
+// chase is judged on the frames between the hold's first and the catch. From 5 m, every CI attempt at a median frame of
+// 547 ms or longer (each frame a capped 0.25 s step) left no such frame: 5 of 5 under WebGPU on 2026-12-06, while the
+// one at 19 ms judged five. 8 m keeps chase room at that step, and the walked paths the survey reads for flatness are
+// 8 m long, which a retreat at 2 m/s for the 4 s the catch then takes stays within.
+const CHASE_SPAWN_M = 8;
 // A STRAFE CHASE IS STILL JUDGED ONLY AT A FAST FRAME, now for the MOB's reason, not the player's. Within one frame the
 // player moves in a straight line, so a tangential step L at gap g grew the gap by about L²/2g: a leak of STRAFE² · Δ /
 // (2g) m/s (measured locally at Δ = 247 ms, 2026-10-27: the gap grew from 3.2 to 6.05 m while every target held the
@@ -135,9 +142,10 @@ function installStanceHelpers() {
     },
     // THE STAND POINT is where the player stands when this runs: the spawn, on the hearth platform (a 15 x 15 m flat
     // pad, world/homeAnchor.js) inside rolling ground. Every case is staged from it (home()), so a husk 5-6.5 m away is
-    // on the player's own level in every direction. The paths the cases WALK leave the pad, so each heading's paths are
+    // on the player's own level in every direction; one `chaseM` away (the held S and W cases) is on it only at some
+    // headings, so that level is surveyed too. The paths the cases WALK leave the pad, so each heading's paths are
     // surveyed: flat ones (every floor within one block) let that case's chase be judged; others are reported unjudged.
-    async prepare() {
+    async prepare(chaseM) {
       H.heal();
       store().setTimeOfDay?.(0.5);
       H.killHostiles(40);
@@ -153,7 +161,7 @@ function installStanceHelpers() {
         const back = H.line(c, f, -8, 0), ahead = H.line(c, f, 0, 8), right = H.line(c, r, 0, 18), back22 = H.line(c, f, -22, 0);
         survey.push({
           k, yaw, any: true, back: flat(back), ahead: flat(ahead), right: flat(right), back22: flat(back22),
-          lv5: level(f, 5), lvm5: level(f, -5), lv65: level(f, 6.5),
+          lv5: level(f, 5), lv65: level(f, 6.5), lvChase: level(f, chaseM), lvmChase: level(f, -chaseM),
           note: `${k * 45}deg back ${back[0]}..${back[1]} ahead ${ahead[0]}..${ahead[1]} right ${right[0]}..${right[1]} back22 ${back22[0]}..${back22[1]}`,
         });
       }
@@ -370,7 +378,7 @@ test.describe('combat stance', () => {
       && window.useGameStore.getState().spawnMob && window.useGameStore.getState().getMobFloor, null, { timeout: 60000 })
       .catch((e) => { throw new Error(`SETUP: the mob hooks, camera and spawner never came up — ${e.message}`); });
 
-    const prep = await page.evaluate(() => window.__stanceSpec.prepare());
+    const prep = await page.evaluate((m) => window.__stanceSpec.prepare(m), CHASE_SPAWN_M);
     expect(prep.why, prep.why).toBeUndefined();
     console.log(`combat-stance: stand floor ${prep.floor}; ${prep.survey.map((h) => h.note).join('; ')}`);
     const fi = await page.evaluate(() => window.__stanceSpec.frameInterval(30));
@@ -407,9 +415,9 @@ test.describe('combat stance', () => {
       const en = await page.evaluate(({ id, ms, wallMs }) => window.__stanceEngage(id, ms, wallMs), { id: sp.id, ms: fi.median, wallMs: HOLD_WALL_MS });
       expect(en.stalled, `SETUP: ${label}: the game advanced ${en.gameS} s in ${en.ms} ms waiting for the stance to engage, short of its ${en.budgetS} s — [ms, gameS, w, engaged, gap] ${JSON.stringify(en.trace)}`).not.toBe(true);
       expect(en.ok, `${label}: the stance never engaged with an aggro'd husk ${dist} m ${where} in ${en.budgetS} s of game time — [ms, gameS, w, engaged, gap] ${JSON.stringify(en.trace)}`).toBe(true);
-      return sp.id;
+      return { id: sp.id, engaged: { gap: en.gap, gameS: en.gameS, from: dist } };
     };
-    const caught = async (code, id, label, judgeChase, { strafe = false } = {}) => {
+    const caught = async (code, { id, engaged }, label, judgeChase, { strafe = false } = {}) => {
       const r = await page.evaluate(({ code, id, catchS, wallMs }) => window.__stanceSpec.hold(code, id, { catchS, wallMs }), { code, id, catchS: SETTLE_MS / 1000 + 0.25, wallMs: HOLD_WALL_MS });
       expect(r.stalled, `SETUP: ${label}: the game advanced ${r.gameS} s in ${r.wallMs} ms of holding, short of the hold's 8 s`).toBe(false);
       const tr = travel(r.samples);
@@ -425,11 +433,12 @@ test.describe('combat stance', () => {
       expect(j.worstAppliedAway, `${label}: the velocity fed to the body left the husk at ${j.worstAppliedAway} m/s while the target said ${j.worstAway} (cap ${RETREAT}; ${j.applied} settled frames)`).toBeLessThanOrEqual(RETREAT + APPLIED_TOL);
       if (strafe) expect(j.worstAppliedTan, `${label}: the velocity fed to the body circled at ${j.worstAppliedTan} m/s (cap ${STRAFE}; ${j.applied} settled frames)`).toBeLessThanOrEqual(STRAFE + APPLIED_TOL);
       const ch = chase(caughtFrames(r.samples));
-      chaseNotes.push(`${label}: ${j.judged} frames judged, worst away ${j.worstAway} (applied ${j.worstAppliedAway} over ${j.applied}), retreat ${ch.retreat} m/s, closest ${ch.gapMin} m in ${ch.gameS} s of game time (${ch.spanMs} ms, worst frame ${ch.worstFrameMs} ms), chase ${judgeChase ? 'judged' : 'not judged'}`);
+      const room = `engaged ${engaged.gap} m off after ${engaged.gameS} s of game time from ${engaged.from} m; ${r.samples[0]?.gap?.toFixed(2)} m off at the hold's first frame`;
+      chaseNotes.push(`${label}: ${room}; ${j.judged} frames judged, worst away ${j.worstAway} (applied ${j.worstAppliedAway} over ${j.applied}), retreat ${ch.retreat} m/s, closest ${ch.gapMin} m in ${ch.gameS} s of game time (${ch.spanMs} ms, worst frame ${ch.worstFrameMs} ms), chase ${judgeChase ? 'judged' : 'not judged'}`);
       if (judgeChase) {
         expect(ch.gapMin, `${label}: the husk never caught up in ${ch.gameS} s of game time (closest ${ch.gapMin} m) — [ms, gameS, gap, bodySpeed, w] ${JSON.stringify(ch.trace)}`).toBeLessThanOrEqual(CAUGHT_GAP_M);
         if (!strafe) {
-          expect(ch.retreat, `SETUP: ${label}: no frame at full weight moved the body (${r.samples.length} sampled)`).not.toBeNull();
+          expect(ch.retreat, `SETUP: ${label}: no frame at full weight moved the body before the husk caught up (${r.samples.length} sampled; ${room})`).not.toBeNull();
           expect(ch.retreat, `${label}: the body left the husk at ${ch.retreat} m/s of game time — [ms, gameS, gap, bodySpeed, w] ${JSON.stringify(ch.trace)}`).toBeLessThanOrEqual(2.3);
         }
       }
@@ -450,21 +459,21 @@ test.describe('combat stance', () => {
 
     // 1. Engages, and 2. a held S with the husk ahead is caught.
     {
-      const h = heading('case 2', 'lv5', 'back');
-      const id = await stageAndEngage('ahead', 5, 'case 1', h.yaw);
-      await caught('KeyS', id, 'case 2: a held S (husk ahead)', h.judge);
+      const h = heading('case 2', 'lvChase', 'back');
+      const staged = await stageAndEngage('ahead', CHASE_SPAWN_M, 'case 1', h.yaw);
+      await caught('KeyS', staged, 'case 2: a held S (husk ahead)', h.judge);
     }
     // 2b. A held W, facing away from a husk BEHIND: the away-from-threat axis, not the camera's backward one.
     {
-      const h = heading('case 2b', 'lvm5', 'ahead');
-      const id = await stageAndEngage('behind', 5, 'case 2b', h.yaw);
-      await caught('KeyW', id, 'case 2b: a held W walked away from an aggro\'d husk behind', h.judge);
+      const h = heading('case 2b', 'lvmChase', 'ahead');
+      const staged = await stageAndEngage('behind', CHASE_SPAWN_M, 'case 2b', h.yaw);
+      await caught('KeyW', staged, 'case 2b: a held W walked away from an aggro\'d husk behind', h.judge);
     }
     // 2c. A held D with the husk ahead: a straight world-line strafe whose away component grows as it passes.
     {
       const h = heading('case 2c', 'lv5', 'right', STRAFE_CHASE_MAX_INTERVAL_MS);
-      const id = await stageAndEngage('ahead', 5, 'case 2c', h.yaw);
-      await caught('KeyD', id, 'case 2c: a strafe outran an aggro\'d husk', h.judge, { strafe: true });
+      const staged = await stageAndEngage('ahead', 5, 'case 2c', h.yaw);
+      await caught('KeyD', staged, 'case 2c: a strafe outran an aggro\'d husk', h.judge, { strafe: true });
     }
 
     // 3. THE CONTROL: the husk dies, the stance leaves, and the controller's target IS moveVector's output, bit for bit.
