@@ -1,0 +1,50 @@
+name: combat-stance and ore-glow (temporary diagnostic)
+
+# TEMPORARY: combat-stance.spec.js with the husk staged farther, and ore-glow.spec.js's shot timing, under both
+# renderers. Deleted before the branch lands.
+on:
+  push:
+    branches: ['claude/project-thread-ks61a7']
+    paths:
+      - '.github/workflows/stance-glow-diag.yml'
+      - 'frontend/tests/e2e/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stance-glow-diag-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  diag:
+    name: diag ${{ matrix.renderer }} ${{ matrix.rep }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        renderer: [webgl, webgpu]
+        rep: [1, 2, 3]
+        exclude:
+          - renderer: webgl
+            rep: 3
+    env:
+      E2E_RENDERER: ${{ matrix.renderer == 'webgpu' && 'webgpu' || '' }}
+      COVERAGE: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx vitest run tests/gates/stance-engage-wait-gates.test.js
+      - run: npx playwright install --with-deps chromium
+      - name: combat-stance, combat-touch and ore-glow, no retries
+        run: npx playwright test tests/e2e/combat-stance.spec.js tests/e2e/combat-touch.spec.js tests/e2e/ore-glow.spec.js --retries=0 --reporter=list
