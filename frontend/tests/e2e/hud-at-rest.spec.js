@@ -1,5 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
+import { holdWeatherCycle, weatherCyclesHeld } from './_weatherHold.js';
+import { TOAST_MS } from '../../src/ui/notifications.js';
 import { diagInit, diagDump } from './_diagTimeline.js';
 
 test.beforeEach(async ({ page }) => { await page.addInitScript(diagInit); });
@@ -43,7 +45,14 @@ const CENTRE_BOX = 48;
 const TOUCH_AT_REST = ['touch-joystick', 'touch-pause', 'touch-action', 'touch-cast', 'touch-dodge', 'touch-jump', 'touch-panels',
   'touch-aspects', 'touch-spells'];
 
-/** In the page, in ONE task once every `extra` element and every notice in `keys` is on screen (8 s at most): the HUD
+/** HOW LONG THE PAGE IS WAITED ON, in its own progress: a wait ends unanswered only once BOTH so many ms and so many drawn
+ *  frames have passed. On CI's software renderer under the WebGPU renderer the page drew a frame every 1 to 8 s, its
+ *  timers fired up to 20 s late, and a toast stood 5 to 29 s against its 4 s life (DECISIONS 2026-12-06 item 589), so a
+ *  wall budget alone read a stalled page as a notice that never showed or never left. On a page drawing at speed the ms
+ *  decide, as the wall budgets did: a notice shows within `readMs` and leaves within `leftMs` past its life. */
+const PAGE_BUDGET = { frames: 10, readMs: 8000, leftMs: 5000 };
+
+/** In the page, in ONE task once every `extra` element and every notice in `keys` is on screen (PAGE_BUDGET at most): the HUD
  *  rects for `ids`, each `optional` element that is on screen (the notice surfaces), the box at the screen's centre, on
  *  touch the touch controls a player sees at rest (the joystick's ring and every hit target the touch layer draws; the
  *  full-screen tap-to-play is not one: it shows only before play), and every notice shown (where: the stack or the boss
@@ -51,17 +60,19 @@ const TOUCH_AT_REST = ['touch-joystick', 'touch-pause', 'touch-action', 'touch-c
  *  a notice is read the moment it shows: its 4 s run from when it was raised, and the page can stall for seconds in CI.
  *  `plate`: the nameplate the real aim cone raised (window.__hudPlate) is raised again whenever something has cleared it
  *  while the reader waits, and the reader says how often, because the nameplate can clear while the world is held. */
-async function readPage({ ids, optional, extra, keys, touch, plate, centre }) {
+async function readPage({ ids, optional, extra, keys, touch, plate, centre, budget }) {
   const t0 = performance.now();
   let reraised = 0;
+  let frames = 0;
   const shown = (k) => document.querySelector(`[data-notification-key="${k}"]`);
   const present = () => extra.every((id) => document.querySelector(`[data-testid="${id}"]`)) && keys.every(shown);
-  while (!present() && performance.now() - t0 < 8000) {
+  while (!present() && (performance.now() - t0 < budget.readMs || frames < budget.frames)) {
     if (plate && !window.useGameStore.getState().targetEntity && window.__hudPlate) {
       window.useGameStore.setState({ targetEntity: window.__hudPlate });
       reraised += 1;
     }
-    await new Promise((r) => setTimeout(r, 16));
+    await new Promise((r) => requestAnimationFrame(r));
+    frames += 1;
   }
   const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, right: r.right, bottom: r.bottom, w: r.width, h: r.height }; };
   const hud = ids.map((id) => {
@@ -89,17 +100,29 @@ async function readPage({ ids, optional, extra, keys, touch, plate, centre }) {
 
 /** In the page: the ember bar's price marks (ui/EmberBar.jsx) read against the bar's own track: each mark's cost, whether
  *  it is lit, where its centre sits along the track (0 at the track's left edge, 1 at its right), and whether it lies on
- *  screen inside the bar. null when the bar is not drawn. */
-function readEmberMarks() {
-  const bar = document.querySelector('[data-testid="ember-bar"]');
-  if (!bar) return null;
-  const b = bar.getBoundingClientRect();
-  return [...bar.querySelectorAll('[data-testid="ember-mark"]')].map((el) => {
-    const r = el.getBoundingClientRect(), t = el.parentElement.getBoundingClientRect();
-    return { cost: Number(el.getAttribute('data-cost')), lit: el.getAttribute('data-lit') === 'true',
-      at: (r.x + r.width / 2 - t.x) / t.width, px: t.width,
-      shown: r.width > 0 && r.height > 0 && r.x >= b.x - 0.5 && r.right <= b.right + 0.5 && r.y >= b.y - 0.5 && r.bottom <= b.bottom + 0.5 };
-  });
+ *  screen inside the bar. null when the bar is not drawn. With `want`, read again each frame until that many marks show
+ *  or `budget` (PAGE_BUDGET) has passed. */
+async function readEmberMarks({ want = null, budget = null } = {}) {
+  const read = () => {
+    const bar = document.querySelector('[data-testid="ember-bar"]');
+    if (!bar) return null;
+    const b = bar.getBoundingClientRect();
+    return [...bar.querySelectorAll('[data-testid="ember-mark"]')].map((el) => {
+      const r = el.getBoundingClientRect(), t = el.parentElement.getBoundingClientRect();
+      return { cost: Number(el.getAttribute('data-cost')), lit: el.getAttribute('data-lit') === 'true',
+        at: (r.x + r.width / 2 - t.x) / t.width, px: t.width,
+        shown: r.width > 0 && r.height > 0 && r.x >= b.x - 0.5 && r.right <= b.right + 0.5 && r.y >= b.y - 0.5 && r.bottom <= b.bottom + 0.5 };
+    });
+  };
+  let marks = read();
+  const t0 = performance.now();
+  let frames = 0;
+  while (want != null && marks?.length !== want && (performance.now() - t0 < budget.leftMs || frames < budget.frames)) {
+    await new Promise((r) => requestAnimationFrame(r));
+    frames += 1;
+    marks = read();
+  }
+  return marks;
 }
 
 const intersects = (a, b) => !(a.right <= b.x || b.right <= a.x || a.bottom <= b.y || b.bottom <= a.y);
@@ -111,9 +134,11 @@ const pairs = (list) => {
 
 /** Enter play and wait until the HUD's vitals are on screen (forcePlay re-asserted, as hud-layout.spec.js does). The
  *  first-session onboarding toasts (App.jsx, 1.6 s and 8.6 s after the world builds, on real timers a held world does not
- *  stop) are marked seen, so the only toast in a notice state is the staged one. */
+ *  stop) are marked seen, and the weather is held clear (_weatherHold.js: its storm toast comes on a 90 s wall timer a
+ *  held world does not stop either), so the only toast in a notice state is the staged one. */
 async function enterPlayWithHud(page, touch) {
   await page.addInitScript(() => { try { localStorage.setItem('crafty_onboarded', '1'); } catch { /* the stack guard names any toast that shows */ } });
+  await page.addInitScript(holdWeatherCycle);
   await bootDev(page);
   await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 })
     .catch((e) => { throw new Error(`SETUP: the world never built — ${e.message}`); });
@@ -125,6 +150,7 @@ async function enterPlayWithHud(page, touch) {
     attached = await page.evaluate(() => !!document.querySelector('[data-testid="stat-health"]'));
   }
   if (!attached) throw new Error('SETUP: the in-game HUD never mounted after forcePlay');
+  expect(await weatherCyclesHeld(page), 'SETUP: WeatherSystem\'s 90 s weather cycle was not held').toBeGreaterThan(0);
   // The ember bar shows only with ember banked (ui/EmberBar.jsx) and the coin count only with coins (HUD.jsx
   // CoinReadout); bank both, so the layout read includes them.
   await page.evaluate(() => { window.useGameStore.setState({ ember: 25 }); window.useGameStore.getState().addCoins(120); });
@@ -189,7 +215,8 @@ const FIRST_SESSION_IDS = ['controls-card', 'controls-hint'];
  *  (readPage): [seen, missing, reraised, the notices shown, the keys that never showed, when it read]. */
 async function layout(page, touch, extra = [], { plate = false, keys = [] } = {}) {
   const { hud, controls, reraised, notices, late, at } = await page.evaluate(readPage,
-    { ids: [...RECT_IDS, ...extra], optional: [...NOTICE_IDS, ...FIRST_SESSION_IDS], extra, keys, touch, plate, centre: CENTRE_BOX });
+    { ids: [...RECT_IDS, ...extra], optional: [...NOTICE_IDS, ...FIRST_SESSION_IDS], extra, keys, touch, plate, centre: CENTRE_BOX,
+      budget: PAGE_BUDGET });
   const missing = hud.filter((r) => r.missing || !(r.w > 0 && r.h > 0)).map((r) => r.id);
   const seen = hud.filter((r) => !r.missing && r.w > 0 && r.h > 0);
   if (touch) missing.push(...TOUCH_AT_REST.filter((id) => !controls.some((c) => c.id === id)));
@@ -230,13 +257,34 @@ async function raiseTarget(page) {
   throw new Error(`SETUP: no nameplate rose for a brute in three spawns: ${JSON.stringify(last)}`);
 }
 
-/** Wait until no notice is on screen (each lives 4 s), else SETUP, naming what stayed. */
-async function noNotices(page, why) {
-  await page.waitForFunction(() => !document.querySelector('[data-notification-key]'), null, { timeout: 15000, polling: 100 })
-    .catch(async () => {
-      const up = await page.evaluate(() => [...document.querySelectorAll('[data-notification-key]')].map((el) => el.textContent));
-      throw new Error(`SETUP: the notices never left ${why}: ${JSON.stringify(up)}`);
+/** In the page: resolve null once no notice is on screen, or the notices still up once one has stood PAGE_BUDGET past
+ *  its life (TOAST_MS, then its exit on frames), counted from when this wait first saw it, so a notice raised earlier is
+ *  given no less than its due. */
+async function noticesLeft({ life, budget }) {
+  const seen = new Map(); // notification id -> { at: first seen, over: frames drawn since its life ran out }
+  for (;;) {
+    const up = [...document.querySelectorAll('[data-notification-key]')];
+    if (!up.length) return null;
+    const now = performance.now();
+    for (const el of up) if (!seen.has(el.dataset.notificationId)) seen.set(el.dataset.notificationId, { at: now, over: 0 });
+    const stuck = up.filter((el) => {
+      const s = seen.get(el.dataset.notificationId);
+      return now - s.at >= life + budget.leftMs && s.over >= budget.frames;
     });
+    if (stuck.length) {
+      return up.map((el) => { const s = seen.get(el.dataset.notificationId);
+        return { text: el.textContent, upMs: Math.round(now - s.at), framesPastLife: s.over }; });
+    }
+    await new Promise((r) => requestAnimationFrame(r));
+    const t = performance.now();
+    for (const s of seen.values()) if (t - s.at >= life) s.over += 1;
+  }
+}
+
+/** Wait until no notice is on screen, else SETUP, naming what stayed, how long and over how many frames. */
+async function noNotices(page, why) {
+  const stayed = await page.evaluate(noticesLeft, { life: TOAST_MS, budget: PAGE_BUDGET });
+  if (stayed) throw new Error(`SETUP: the notices never left ${why}: ${JSON.stringify(stayed)}`);
 }
 
 /** Raise `list` ([key, type, opts]) through the store's addNotification in one task, in that order, on an empty screen
@@ -277,7 +325,7 @@ for (const vp of [
         const shown = notices.map((n) => `${n.where}:${n.key}`);
         console.log(`hud-at-rest ${vp.name} ${state}: ${seen.length} rects ${fmt(seen)}${reraised ? `; the nameplate raised again ${reraised}x` : ''}; notices ${JSON.stringify(shown)}`);
         expect(missing, `SETUP: HUD elements or touch controls not on screen at ${vp.name}, ${state}`).toEqual([]);
-        expect.soft(late, `notices raised for ${state} at ${vp.name} never showed within 8 s`).toEqual([]);
+        expect.soft(late, `notices raised for ${state} at ${vp.name} never showed within the page budget (${JSON.stringify(PAGE_BUDGET)})`).toEqual([]);
         if (want) {
           expect.soft(want.some((w) => JSON.stringify(w) === JSON.stringify(shown)),
             `the notices shown at ${vp.name}, ${state}: ${JSON.stringify(shown)}, wanted one of ${JSON.stringify(want)}`).toBe(true);
@@ -314,9 +362,8 @@ for (const vp of [
       expect(none, `a fresh profile's ember bar carries price marks at ${vp.name}`).toEqual([]);
       await page.evaluate(() => window.useGameStore.setState((st) => ({ ember: 30,
         unlockedTalents: { ...st.unlockedTalents, voidhand_grasp: 1, elemancer_imbue: 1, soulbind_snare: 1, wildheart_roar: 1 } })));
-      let marks = null;
-      await expect.poll(async () => { marks = await page.evaluate(readEmberMarks); return marks?.length; }, { timeout: 5000 }).toBe(5)
-        .catch(() => { throw new Error(`the ember bar does not mark the five unlocked prices at ${vp.name}: ${JSON.stringify(marks)}`); });
+      const marks = await page.evaluate(readEmberMarks, { want: 5, budget: PAGE_BUDGET });
+      if (marks?.length !== 5) throw new Error(`the ember bar does not mark the five unlocked prices at ${vp.name}: ${JSON.stringify(marks)}`);
       console.log(`hud-at-rest ${vp.name} ember marks: ${JSON.stringify(marks.map((m) => [m.cost, m.lit, +m.at.toFixed(3), Math.round(m.px)]))}`);
       expect(marks.map((m) => [m.cost, m.lit]), `the ember marks' prices or lit states at ${vp.name}`)
         .toEqual([[25, true], [30, true], [35, false], [50, false], [100, false]]);
