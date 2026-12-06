@@ -23,14 +23,13 @@ defaults:
 
 jobs:
   diag:
-    name: diag webgpu shard ${{ matrix.shard }}/8 rep ${{ matrix.rep }}
+    name: diag webgpu ember rep ${{ matrix.rep }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [2, 6]
-        rep: [1, 2]
+        rep: [1, 2, 3]
     env:
       E2E_RENDERER: webgpu
       COVERAGE: '0'
@@ -43,5 +42,5 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - name: the shard, no retries
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/8 --grep-invert="@local-only" --retries=0 --reporter=list
+      - name: ember's one-bar case, three times, no retries
+        run: npx playwright test tests/e2e/ember.spec.js --grep "one bar" --repeat-each=3 --retries=0 --reporter=list
