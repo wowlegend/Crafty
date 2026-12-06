@@ -8,8 +8,8 @@ name: e2e under WebGPU
 #
 # NOT A REQUIRED CHECK. `ci ok` (ci.yml) is main's one required context and this workflow is not in its needs: the
 # flag is off for every player until step 5, so a spec that fails here is work for that step, not a broken main. It runs
-# when a change touches the renderer's seams, on main, and by hand; and when lazy-motion or feedback-grammar changes,
-# because their first passes in three runs here are what step 5 waits on (registry REVIEW:webgpu:talents-open-stall,
+# when a change touches the renderer's seams, on main, and by hand; and when a spec fixed for this run changes (the
+# paths below), because first passes here are what step 5 waits on (registry REVIEW:webgpu:talents-open-stall,
 # REVIEW:webgpu-step4:feedback-grammar).
 on:
   push:
@@ -28,6 +28,10 @@ on:
       - 'frontend/tests/e2e/hud-at-rest.spec.js'
       - 'frontend/tests/e2e/_pageProgress.js'
       - 'frontend/tests/e2e/_weatherHold.js'
+      - 'frontend/tests/e2e/combat-stance.spec.js'
+      - 'frontend/tests/e2e/_stanceEngage.js'
+      - 'frontend/tests/e2e/ember.spec.js'
+      - 'frontend/tests/e2e/ore-glow.spec.js'
       - 'frontend/package-lock.json'
   pull_request:
     branches: [main]
@@ -45,6 +49,10 @@ on:
       - 'frontend/tests/e2e/hud-at-rest.spec.js'
       - 'frontend/tests/e2e/_pageProgress.js'
       - 'frontend/tests/e2e/_weatherHold.js'
+      - 'frontend/tests/e2e/combat-stance.spec.js'
+      - 'frontend/tests/e2e/_stanceEngage.js'
+      - 'frontend/tests/e2e/ember.spec.js'
+      - 'frontend/tests/e2e/ore-glow.spec.js'
       - 'frontend/package-lock.json'
   workflow_dispatch:
 

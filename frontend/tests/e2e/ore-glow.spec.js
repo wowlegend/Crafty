@@ -100,6 +100,8 @@ test.describe('ore glow', () => {
 
     // Each face's centre on screen, and the mean luminance of a square of half-side PATCH there, from one screenshot.
     const PATCH = 12;
+    // Where a shot's wall time goes, printed per pair: the drawn frames it waits for, and the screenshot.
+    const spent = { frames: 0, screenshot: 0 };
     const measure = async () => {
       const centres = await page.evaluate(({ cells, ax }) => {
         const cam = window.__threeCamera;
@@ -109,7 +111,9 @@ test.describe('ore glow', () => {
           return { block: c.block, x: Math.round((p.x + 1) / 2 * window.innerWidth), y: Math.round((1 - p.y) / 2 * window.innerHeight) };
         });
       }, row);
+      const ts = Date.now();
       const png = await page.screenshot();
+      spent.screenshot += Date.now() - ts;
       return page.evaluate(async ({ b64, centres, R }) => {
         const img = new Image();
         img.src = `data:image/png;base64,${b64}`;
@@ -151,11 +155,15 @@ test.describe('ore glow', () => {
       await page.evaluate((f) => window.useGameStore.getState().setTimeOfDay(f), frac);
       const found = await glow(on);
       expect(found, 'SETUP: no terrain material with a uOreGlow table in the scene').toBe(true);
+      const tf = Date.now();
       await frames(6);
+      spent.frames += Date.now() - tf;
       return (await measure()).lum;
     };
     // on, off, on again: the glow is the on/off difference; the second on bounds the drift between shots.
     const pair = async (frac) => {
+      const t0 = Date.now();
+      spent.frames = 0; spent.screenshot = 0;
       await page.evaluate((f) => window.useGameStore.getState().setTimeOfDay(f), frac);
       // SETTLE, MEASURED: the sky and the sun ease on real time, at whatever rate this renderer draws — a fixed 2.5 s
       // left a noon "on" shot 25 darker on every face than the "off" after it (2026-10-27). Glow on, until stone and
@@ -173,6 +181,8 @@ test.describe('ore glow', () => {
       const on = await shot(frac, true);
       const off = await shot(frac, false);
       const on2 = await shot(frac, true);
+      const sec = (ms) => (ms / 1000).toFixed(1);
+      console.log(`[ore-glow] time ${frac}: settled after ${settling.length + 1} shots, ${settling.length + 4} in ${sec(Date.now() - t0)} s (6 drawn frames a shot: ${sec(spent.frames)} s; screenshots: ${sec(spent.screenshot)} s)`);
       return { on, off, on2 };
     };
     // THE CAMERA, pinned before any shot. The first-person hands (mounted in the viewmodel scene, which the composer
