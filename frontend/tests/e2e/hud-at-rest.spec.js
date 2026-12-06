@@ -1,5 +1,9 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
+import { diagInit, diagDump } from './_diagTimeline.js';
+
+test.beforeEach(async ({ page }) => { await page.addInitScript(diagInit); });
+test.afterEach(async ({ page }, info) => { await diagDump(page, `${info.title.slice(0, 40)} #${info.retry} ${info.status}`); });
 
 // THE HUD AT REST, in a browser (the HUD lane's task script, A2; OPEN_ITEMS:OI-55). jsdom has no layout, so
 // tests/gates/hud-at-rest-gates.test.jsx can say what renders and never where; this reads the rects.

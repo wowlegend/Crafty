@@ -2,6 +2,10 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
+import { diagInit, diagDump } from './_diagTimeline.js';
+
+test.beforeEach(async ({ page }) => { await page.addInitScript(diagInit); });
+test.afterEach(async ({ page }, info) => { await diagDump(page, `${info.title.slice(0, 40)} #${info.retry} ${info.status}`); });
 
 // THE DUSK WARNING: ONCE PER DUSK, CLEAR OF THE DIAL, IN THE PLAYER'S LANGUAGE (STATUS G-ledger 38/a; the HUD lane's
 // task script, A4). The day clock is set just short of the dusk window and left to RUN into it at its real rate (the
