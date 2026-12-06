@@ -1,0 +1,50 @@
+name: dusk and hud timing (temporary diagnostic)
+
+# TEMPORARY: what frames, timers, the day clock and the toasts did in dusk-warning.spec.js and hud-at-rest.spec.js's
+# desktop cases under both renderers. Deleted before the branch lands.
+on:
+  push:
+    branches: ['claude/project-thread-ks61a7']
+    paths:
+      - '.github/workflows/dusk-hud-diag.yml'
+      - 'frontend/tests/e2e/**'
+      - 'frontend/src/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dusk-hud-diag-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  diag:
+    name: diag ${{ matrix.renderer }} ${{ matrix.rep }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        renderer: [webgl, webgpu]
+        rep: [1, 2, 3]
+        exclude:
+          - renderer: webgl
+            rep: 3
+    env:
+      E2E_RENDERER: ${{ matrix.renderer == 'webgpu' && 'webgpu' || '' }}
+      COVERAGE: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: dusk-warning and hud-at-rest desktop, no retries
+        run: npx playwright test tests/e2e/dusk-warning.spec.js tests/e2e/hud-at-rest.spec.js --grep "dusk warning|desktop" --retries=0 --reporter=list
