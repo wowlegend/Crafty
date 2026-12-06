@@ -3,6 +3,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 import { PNG } from 'pngjs';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
 import { RIM } from '../../src/render/characterStyle.js';
+import { holdWeatherCycle, weatherCyclesHeld } from './_weatherHold.js';
 
 // THE FEEDBACK GRAMMAR IN THE RUNNING GAME (plan docs/superpowers/plans/2026-10-27-crafty-feedback-grammar.md M1;
 // W3-A PR A F1). tests/gates/edge-telegraph-gates.test.js proves the pure decision (render/feedbackGrammar.js mobLook);
@@ -30,21 +31,8 @@ async function bootGame(page) {
   await startPlayActive(page);
   await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.GameMethods?.damageMob
     && window.useGameStore.getState().spawnMob && window.__threeScene, null, { timeout: 60000 });
-  expect(await page.evaluate(() => window.__weatherCyclesHeld ?? 0), 'SETUP: WeatherSystem\'s 90 s weather cycle was not held')
+  expect(await weatherCyclesHeld(page), 'SETUP: WeatherSystem\'s 90 s weather cycle was not held')
     .toBeGreaterThan(0);
-}
-
-/** In the page, before it loads: the weather stays clear. WeatherSystem's 90 s interval (render/WeatherSystem.jsx, the
- *  page's one 90 s interval) starts a storm on wall time: its rain streaks, its darker grade (weatherMoodBoost) and its
- *  toast, and on a slow runner one landed between a case's rest shot and its held shot (the interior dimmed 0.342 ->
- *  0.296). That interval is registered with nothing to run, and each one held is counted for the SETUP read above. */
-function holdWeatherCycle() {
-  const realSetInterval = window.setInterval;
-  window.setInterval = function heldWeather(fn, ms, ...args) {
-    if (ms !== 90000) return realSetInterval(fn, ms, ...args);
-    window.__weatherCyclesHeld = (window.__weatherCyclesHeld ?? 0) + 1;
-    return realSetInterval(() => {}, ms);
-  };
 }
 
 async function placeMob(page, distance, type) {
