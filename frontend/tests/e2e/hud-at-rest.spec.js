@@ -1,6 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { holdWeatherCycle, weatherCyclesHeld } from './_weatherHold.js';
+import { installPageProgress } from './_pageProgress.js';
 import { TOAST_MS } from '../../src/ui/notifications.js';
 import { diagInit, diagDump } from './_diagTimeline.js';
 
@@ -45,12 +46,12 @@ const CENTRE_BOX = 48;
 const TOUCH_AT_REST = ['touch-joystick', 'touch-pause', 'touch-action', 'touch-cast', 'touch-dodge', 'touch-jump', 'touch-panels',
   'touch-aspects', 'touch-spells'];
 
-/** HOW LONG THE PAGE IS WAITED ON, in its own progress: a wait ends unanswered only once BOTH so many ms and so many drawn
- *  frames have passed. On CI's software renderer under the WebGPU renderer the page drew a frame every 1 to 8 s, its
- *  timers fired up to 20 s late, and a toast stood 5 to 29 s against its 4 s life (DECISIONS 2026-12-06 item 589), so a
- *  wall budget alone read a stalled page as a notice that never showed or never left. On a page drawing at speed the ms
- *  decide, as the wall budgets did: a notice shows within `readMs` and leaves within `leftMs` past its life. */
-const PAGE_BUDGET = { frames: 10, readMs: 8000, leftMs: 5000 };
+/** HOW LONG THE PAGE IS WAITED ON, in its own progress (_pageProgress.js): a read waits for its notices `ticks` of the
+ *  page's 1 s interval and `frames` drawn frames, both; a notice must leave `leftTicks` ticks and `frames` frames after
+ *  its life's timer has had its turn. On a page drawing at speed these are the 8 s and the 9 s the wall budgets gave. On
+ *  CI's software renderer under the WebGPU renderer a toast stood 5 to 29 s against its 4 s life, and the 15 s wall wait
+ *  read a stalled page as a notice that never left (DECISIONS 2026-12-06 item 589). */
+const PAGE_BUDGET = { ticks: 8, frames: 10, leftTicks: 5 };
 
 /** In the page, in ONE task once every `extra` element and every notice in `keys` is on screen (PAGE_BUDGET at most): the HUD
  *  rects for `ids`, each `optional` element that is on screen (the notice surfaces), the box at the screen's centre, on
@@ -61,19 +62,17 @@ const PAGE_BUDGET = { frames: 10, readMs: 8000, leftMs: 5000 };
  *  `plate`: the nameplate the real aim cone raised (window.__hudPlate) is raised again whenever something has cleared it
  *  while the reader waits, and the reader says how often, because the nameplate can clear while the world is held. */
 async function readPage({ ids, optional, extra, keys, touch, plate, centre, budget }) {
-  const t0 = performance.now();
   let reraised = 0;
-  let frames = 0;
   const shown = (k) => document.querySelector(`[data-notification-key="${k}"]`);
   const present = () => extra.every((id) => document.querySelector(`[data-testid="${id}"]`)) && keys.every(shown);
-  while (!present() && (performance.now() - t0 < budget.readMs || frames < budget.frames)) {
+  await window.__pageWait(() => {
+    if (present()) return true;
     if (plate && !window.useGameStore.getState().targetEntity && window.__hudPlate) {
       window.useGameStore.setState({ targetEntity: window.__hudPlate });
       reraised += 1;
     }
-    await new Promise((r) => requestAnimationFrame(r));
-    frames += 1;
-  }
+    return false;
+  }, budget);
   const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, right: r.right, bottom: r.bottom, w: r.width, h: r.height }; };
   const hud = ids.map((id) => {
     const el = document.querySelector(`[data-testid="${id}"]`);
@@ -114,14 +113,9 @@ async function readEmberMarks({ want = null, budget = null } = {}) {
         shown: r.width > 0 && r.height > 0 && r.x >= b.x - 0.5 && r.right <= b.right + 0.5 && r.y >= b.y - 0.5 && r.bottom <= b.bottom + 0.5 };
     });
   };
-  let marks = read();
-  const t0 = performance.now();
-  let frames = 0;
-  while (want != null && marks?.length !== want && (performance.now() - t0 < budget.leftMs || frames < budget.frames)) {
-    await new Promise((r) => requestAnimationFrame(r));
-    frames += 1;
-    marks = read();
-  }
+  if (want == null) return read();
+  let marks = null;
+  await window.__pageWait(() => { marks = read(); return marks?.length === want; }, budget);
   return marks;
 }
 
@@ -139,6 +133,7 @@ const pairs = (list) => {
 async function enterPlayWithHud(page, touch) {
   await page.addInitScript(() => { try { localStorage.setItem('crafty_onboarded', '1'); } catch { /* the stack guard names any toast that shows */ } });
   await page.addInitScript(holdWeatherCycle);
+  await page.addInitScript(installPageProgress);
   await bootDev(page);
   await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 })
     .catch((e) => { throw new Error(`SETUP: the world never built — ${e.message}`); });
@@ -257,27 +252,28 @@ async function raiseTarget(page) {
   throw new Error(`SETUP: no nameplate rose for a brute in three spawns: ${JSON.stringify(last)}`);
 }
 
-/** In the page: resolve null once no notice is on screen, or the notices still up once one has stood PAGE_BUDGET past
- *  its life (TOAST_MS, then its exit on frames), counted from when this wait first saw it, so a notice raised earlier is
- *  given no less than its due. */
+/** In the page: resolve null once no notice is on screen, or the notices still up once one has stood `leftTicks` ticks
+ *  and `frames` frames past the tick by which its life's timer (TOAST_MS) has certainly run, counted from when this wait
+ *  first saw it, so a notice raised earlier is given no less than its due. */
 async function noticesLeft({ life, budget }) {
-  const seen = new Map(); // notification id -> { at: first seen, over: frames drawn since its life ran out }
+  const progress = window.__pageProgress;
+  const lifeTicks = Math.ceil(life / 1000) + 1;
+  const seen = new Map(); // notification id -> { tick: the tick it was first seen at, over: frames drawn since its life ran }
+  const up = () => [...document.querySelectorAll('[data-notification-key]')];
+  const stuck = () => {
+    const now = up();
+    for (const el of now) if (!seen.has(el.dataset.notificationId)) seen.set(el.dataset.notificationId, { tick: progress.ticks, over: 0 });
+    return now.some((el) => { const s = seen.get(el.dataset.notificationId);
+      return progress.ticks - s.tick >= lifeTicks + budget.leftTicks && s.over >= budget.frames; });
+  };
   for (;;) {
-    const up = [...document.querySelectorAll('[data-notification-key]')];
-    if (!up.length) return null;
-    const now = performance.now();
-    for (const el of up) if (!seen.has(el.dataset.notificationId)) seen.set(el.dataset.notificationId, { at: now, over: 0 });
-    const stuck = up.filter((el) => {
-      const s = seen.get(el.dataset.notificationId);
-      return now - s.at >= life + budget.leftMs && s.over >= budget.frames;
-    });
-    if (stuck.length) {
-      return up.map((el) => { const s = seen.get(el.dataset.notificationId);
-        return { text: el.textContent, upMs: Math.round(now - s.at), framesPastLife: s.over }; });
+    if (!up().length) return null;
+    if (stuck()) {
+      return up().map((el) => { const s = seen.get(el.dataset.notificationId);
+        return { text: el.textContent, ticks: progress.ticks - s.tick, framesPastLife: s.over }; });
     }
     await new Promise((r) => requestAnimationFrame(r));
-    const t = performance.now();
-    for (const s of seen.values()) if (t - s.at >= life) s.over += 1;
+    for (const s of seen.values()) if (progress.ticks - s.tick >= lifeTicks) s.over += 1;
   }
 }
 
