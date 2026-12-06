@@ -2,6 +2,7 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
+import { installPageProgress, pageTicks } from './_pageProgress.js';
 import { diagInit, diagDump } from './_diagTimeline.js';
 
 test.beforeEach(async ({ page }) => { await page.addInitScript(diagInit); });
@@ -20,16 +21,17 @@ test.afterEach(async ({ page }, info) => { await diagDump(page, `${info.title.sl
 // other and not with the wall: on CI's software renderer under the WebGPU renderer that thread was held up to 20 s, the
 // 20 s wait for the first warning ran out with the clock short of the edge, and a 2.5 s night passed with no poll to
 // re-arm the watcher (DECISIONS 2026-12-06 item 589). So the warning is judged once the clock has run TICKS_TO_WARN ticks
-// into the window (the watcher has polled in it by then), a second warning is looked for over TICKS_HELD more ticks, and
-// the night lasts TICKS_HELD ticks.
+// into the window (the watcher has polled in it by then), and a second warning is looked for, and the night held, over
+// TICKS_HELD ticks of the page's own 1 s interval (_pageProgress.js), which the watcher's interval keeps step with: the
+// clock itself stops while the player is down, and a night raises the siege.
 // NOT RUN LOCALLY (no local e2e): its browser mutants (the dedupe off and the watcher fired twice; the stack back over the
 // dial) are argued from tests/gates/notification-channel-gates.test.jsx and the jsdom cases there.
 
 const DUSK_EDGE = HALF_CYCLE_UNITS * 0.82; // dayPhase.isDuskApproaching: the last 18% of the day half
 /** Clock ticks past the edge by which the warning must have shown: the watcher polls once a tick, so two polls in the window. */
 const TICKS_TO_WARN = 3;
-/** Clock ticks still in the window over which a second warning would land (the 6 s this case waited at the clock's own
- *  rate), and the ticks a night lasts, over which the watcher polls at night and re-arms. */
+/** Page ticks still in the window over which a second warning would land (the 6 s this case waited), and the ticks a
+ *  night lasts, over which the watcher polls at night and re-arms. */
 const TICKS_HELD = 6;
 /** A SETUP guard only, on wall time: a clock that cannot run this far in it is not running (paused, frozen, not built). */
 const CLOCK_GUARD_MS = 180000;
@@ -51,18 +53,20 @@ const installToastLog = (page) => page.evaluate(() => {
 
 const duskToasts = (page) => page.evaluate(() => window.__toastLog.filter((x) => x.key === 'notice.dusk'));
 
-const readClock = (page) => page.evaluate(() => ({ gameTime: window.useGameStore.getState().gameTime, isDay: window.useGameStore.getState().isDay }));
-
-/** Wait until the day clock reads at least `units`, else SETUP naming where it stood. */
-const clockTo = (page, units, why) => expect.poll(async () => (await readClock(page)).gameTime,
-  { timeout: CLOCK_GUARD_MS, message: `SETUP: the day clock never ran to ${units} ${why}` }).toBeGreaterThanOrEqual(units);
+/** The clock and what gates it, so a clock that stopped says why (useDayNightClock: alive, input live, not frozen). */
+const readClock = (page) => page.evaluate(() => {
+  const s = window.useGameStore.getState();
+  return { gameTime: s.gameTime, isDay: s.isDay, isAlive: s.isAlive };
+});
 
 /** Wait until more than `count` dusk toasts were logged, or the clock has run TICKS_TO_WARN ticks past `edge`; then the
  *  toasts and the clock, so a missing warning is judged with the ticks it had. */
 async function warnedBy(page, count, edge) {
   const by = edge + TICKS_TO_WARN * GAME_UNITS_PER_SECOND;
   await expect.poll(async () => (await duskToasts(page)).length > count || (await readClock(page)).gameTime >= by,
-    { timeout: CLOCK_GUARD_MS, message: `SETUP: the day clock never ran to ${by}, ${TICKS_TO_WARN} ticks past the dusk edge` }).toBe(true);
+    { timeout: CLOCK_GUARD_MS }).toBe(true).catch(async () => {
+    throw new Error(`SETUP: the day clock never ran to ${by}, ${TICKS_TO_WARN} ticks past the dusk edge: ${JSON.stringify(await readClock(page))}`);
+  });
   return { toasts: await duskToasts(page), clock: await readClock(page) };
 }
 
@@ -73,6 +77,7 @@ const toDusk = (page, dayStart) => page.evaluate(({ at }) => {
 
 test('the dusk warning shows once, clear of the dial, and in Chinese with zh-CN selected', async ({ page }) => {
   test.setTimeout(300000);
+  await page.addInitScript(installPageProgress);
   await bootDev(page);
   await startPlayActive(page);
   await expect.poll(() => page.evaluate(() => !!document.querySelector('[data-testid="day-phase-dial"]')),
@@ -84,11 +89,11 @@ test('the dusk warning shows once, clear of the dial, and in Chinese with zh-CN 
   expect(first.toasts.length, `no dusk toast ${TICKS_TO_WARN} clock ticks past the edge: clock ${JSON.stringify(first.clock)}`).toBeGreaterThan(0);
   const boxes = await page.evaluate(() => {
     const r = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, right: b.right, bottom: b.bottom }; };
-    return { toast: r('[data-notification-key="notice.dusk"]'), dial: r('[data-testid="day-phase-dial"]'), clock: window.useGameStore.getState().gameTime };
+    return { toast: r('[data-notification-key="notice.dusk"]'), dial: r('[data-testid="day-phase-dial"]') };
   });
-  await clockTo(page, boxes.clock + TICKS_HELD * GAME_UNITS_PER_SECOND, 'inside the window'); // a second warning would land here
+  await pageTicks(page, TICKS_HELD, 'inside the window'); // a second warning would land here
   const en = await duskToasts(page);
-  const state = await page.evaluate(() => ({ gameTime: window.useGameStore.getState().gameTime, isDay: window.useGameStore.getState().isDay }));
+  const state = await readClock(page);
   console.log(`dusk-warning en: ${en.length} dusk toast(s) ${JSON.stringify(en.map((x) => x.text))}; boxes ${JSON.stringify(boxes)}; clock now ${JSON.stringify(state)}`);
   expect(state.isDay, `SETUP: the clock left the day before the window was watched (${JSON.stringify(state)})`).toBe(true);
   expect(en.map((x) => x.text)).toEqual([STRINGS.en['notice.dusk']]);
@@ -98,13 +103,13 @@ test('the dusk warning shows once, clear of the dial, and in Chinese with zh-CN 
 
   // A night re-arms the watcher; then zh-CN and the next day's dusk.
   await page.evaluate((night) => window.useGameStore.setState({ gameTime: night, isDay: false }), HALF_CYCLE_UNITS * 1.5);
-  await clockTo(page, HALF_CYCLE_UNITS * 1.5 + TICKS_HELD * GAME_UNITS_PER_SECOND, 'through the night');
+  await pageTicks(page, TICKS_HELD, 'through the night');
   await page.evaluate(() => window.useGameStore.getState().setLocale('zh-CN'));
   await toDusk(page, HALF_CYCLE_UNITS * 2);
   const second = await warnedBy(page, en.length, HALF_CYCLE_UNITS * 2 + DUSK_EDGE);
   expect(second.toasts.length, `no second dusk toast ${TICKS_TO_WARN} clock ticks past the next edge, after a night: clock ${JSON.stringify(second.clock)}`)
     .toBeGreaterThan(en.length);
-  await clockTo(page, second.clock.gameTime + TICKS_HELD * GAME_UNITS_PER_SECOND, 'inside the second window');
+  await pageTicks(page, TICKS_HELD, 'inside the second window');
   const all = await duskToasts(page);
   console.log(`dusk-warning zh-CN: ${all.length - en.length} dusk toast(s) ${JSON.stringify(all.slice(en.length).map((x) => x.text))}`);
   expect(all.slice(en.length).map((x) => x.text)).toEqual([STRINGS['zh-CN']['notice.dusk']]);
