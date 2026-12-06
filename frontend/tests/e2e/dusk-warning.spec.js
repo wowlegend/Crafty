@@ -3,10 +3,6 @@ import { bootDev, startPlayActive } from './_boot.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
 import { installPageProgress, pageTicks } from './_pageProgress.js';
-import { diagInit, diagDump } from './_diagTimeline.js';
-
-test.beforeEach(async ({ page }) => { await page.addInitScript(diagInit); });
-test.afterEach(async ({ page }, info) => { await diagDump(page, `${info.title.slice(0, 40)} #${info.retry} ${info.status}`); });
 
 // THE DUSK WARNING: ONCE PER DUSK, CLEAR OF THE DIAL, IN THE PLAYER'S LANGUAGE (STATUS G-ledger 38/a; the HUD lane's
 // task script, A4). The day clock is set just short of the dusk window and left to RUN into it at its real rate (the
@@ -16,21 +12,18 @@ test.afterEach(async ({ page }, info) => { await diagDump(page, `${info.title.sl
 //   1. exactly one dusk toast in the window, and none of anything else carrying the dusk key;
 //   2. the toast's box does not intersect the day-phase dial's;
 //   3. in zh-CN the next dusk's toast reads the Chinese string, once.
-// COUNTED IN THE CLOCK'S OWN TICKS, not wall seconds. The clock (game/useDayNightClock.js) and the watcher (ui/DuskWarning.jsx)
-// are each a 1 s setInterval, and a page whose thread is held runs each once when it frees, so they keep step with each
-// other and not with the wall: on CI's software renderer under the WebGPU renderer that thread was held up to 20 s, the
-// 20 s wait for the first warning ran out with the clock short of the edge, and a 2.5 s night passed with no poll to
-// re-arm the watcher (DECISIONS 2026-12-06 item 589). So the warning is judged once the clock has run TICKS_TO_WARN ticks
+// COUNTED IN THE PAGE'S OWN TICKS, not wall seconds. The clock (game/useDayNightClock.js) and the watcher
+// (ui/DuskWarning.jsx) are each a 1 s setInterval, and a page whose thread is held runs each once when it frees, so they
+// keep step with each other and not with the wall: on CI's software renderer under the WebGPU renderer that thread is
+// held up to 20 s (DECISIONS 2026-12-06 item 589). So the warning is judged once the clock has run TICKS_TO_WARN ticks
 // into the window (the watcher has polled in it by then), and a second warning is looked for, and the night held, over
-// TICKS_HELD ticks of the page's own 1 s interval (_pageProgress.js), which the watcher's interval keeps step with: the
-// clock itself stops while the player is down, and a night raises the siege.
-// NOT RUN LOCALLY (no local e2e): its browser mutants (the dedupe off and the watcher fired twice; the stack back over the
-// dial) are argued from tests/gates/notification-channel-gates.test.jsx and the jsdom cases there.
+// TICKS_HELD ticks of the page's own 1 s interval (_pageProgress.js): the clock itself stops while the player is down,
+// and a night raises the siege.
 
 const DUSK_EDGE = HALF_CYCLE_UNITS * 0.82; // dayPhase.isDuskApproaching: the last 18% of the day half
 /** Clock ticks past the edge by which the warning must have shown: the watcher polls once a tick, so two polls in the window. */
 const TICKS_TO_WARN = 3;
-/** Page ticks still in the window over which a second warning would land (the 6 s this case waited), and the ticks a
+/** Page ticks still in the window over which a second warning would land (6 s on a page at speed), and the ticks a
  *  night lasts, over which the watcher polls at night and re-arms. */
 const TICKS_HELD = 6;
 /** A SETUP guard only, on wall time: a clock that cannot run this far in it is not running (paused, frozen, not built). */

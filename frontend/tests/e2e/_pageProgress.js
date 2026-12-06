@@ -3,8 +3,7 @@
 // still came (DECISIONS 2026-12-06 item 589). A toast leaves on a timer (TOAST_MS) and then plays its exit on frames;
 // the day clock and the dusk watcher are 1 s intervals. So a wait here ends unanswered only once the page has run BOTH
 // so many ticks of its own 1 s interval (every timer due before then has had its turn: the browser runs timers in
-// the order they fall due) and drawn so many frames. On a page drawing at speed a tick is a second, as the wall budgets
-// these replace were.
+// the order they fall due) and drawn so many frames. On a page drawing at speed a tick is a second.
 
 /** In the page, before it loads (page.addInitScript; page functions are serialised and close over nothing):
  *  window.__pageProgress.ticks, counted by a 1 s interval, and window.__pageWait(ready, { ticks, frames }), which reads
