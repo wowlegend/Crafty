@@ -1,7 +1,7 @@
 name: combat-stance and ore-glow (temporary diagnostic)
 
 # TEMPORARY: combat-stance.spec.js with the husk staged farther, and ore-glow.spec.js's shot timing, in the WebGPU
-# shards that run them (1/8 and 6/8), as the e2e-under-WebGPU workflow runs them, twice, with no retries. Deleted before
+# shards that run them (combat-stance in 1/8, ore-glow in 6/8, ember in 2/8), as the e2e-under-WebGPU workflow runs them, twice, with no retries. Deleted before
 # the branch lands.
 on:
   push:
@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 6]
+        shard: [2, 6]
         rep: [1, 2]
     env:
       E2E_RENDERER: webgpu
