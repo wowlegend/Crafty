@@ -19,6 +19,34 @@
 
 ---
 
+## 2026-12-06 (WebGPU: combat-stance, ember, ore-glow) — [KEVIN] "Once 110 merged, you keep going"; merge is Kevin's
+
+590. **combat-stance.spec.js stages its held S and W husk 8 m off, and ember.spec.js aims its night click on the
+     click's own mousedown; ore-glow.spec.js is measured, not fixed. None of the three was a game bug.** After item
+     589 merged, main's WebGPU runs still failed three specs. (a) combat-stance case 2 read "SETUP: no frame at full
+     weight moved the body (2 sampled)" on every attempt whose median frame was 547 ms or longer (5 of 5: runs
+     47611063173 and 47642438524), and passed at 19 to 25 ms. The aggro'd husk walks in at 3 m/s (speed 2.0 x the
+     chase multiplier 1.5) while the player stands for the engage, and closes on a held retreat at only 1 m/s, so from
+     5 m a slow page's 0.25 s steps spent the gap to the 2.6 m catch before the hold's first frame, leaving no chase to
+     judge (registry REVIEW:e2e-flakes:stance-short-hold, whose acceptance names this fix). Cases 2 and 2b now stage at
+     8 m on a heading the survey finds level there, and each case logs its gap at the engage and at the hold's first
+     frame. On this branch (temporary workflow, deleted before landing) the spec passed 7 of 7 with no retry, among
+     them WebGPU shard 1/8 at a 1,363 ms median frame, where case 2 began its hold 5.49 m off and judged 13 frames.
+     The verdicts are unchanged: the husk must catch the held key and the body must leave it at 2.3 m/s or less.
+     (b) ember's night kill clicked with no aim at the press, which its day kill already sets in a capture listener
+     on the mousedown (registry REVIEW:e2e-flakes:stray-look-after-aim); main's WebGPU run 47668491335 failed it 3 of
+     3 with every gate held. With the same aim, the case passed 10 of 10 times it reached the night kill (9 of them
+     run alone, three jobs of three); the night verdict (a kill adds nothing at night) is unchanged. Once, in shard
+     2/8, the case ran out of its 240 s budget earlier, waiting for the camera after the form; that is not changed
+     here. (c) ore-glow ran
+     past its 480 s budget twice in run 47638538666. Each pair now logs its shots and where their time went: on
+     WebGPU shard 6/8 a pair took 54 to 105 s, the light settled in the fewest shots the rule allows (3), and the
+     screenshots took 29 to 45 s of it. A screenshot clipped to the three squares read the same pixels and cost the
+     same, so it was reverted; no time limit or threshold changed, and the timeout stays a flake row (it reopens
+     STATUS:G-ledger:28, which asked for one if it ever timed out). start-before-built's "page did not drain input"
+     (WebGL shard 7, 3 of 3 on PR #110 once) is REVIEW:start-stall:caption-page-still-stalls, the page's own stall
+     under the pointer-lock flood: game behaviour, left alone here.
+
 ## 2026-12-06 (WebGPU: dusk-warning and hud-at-rest) — [KEVIN] "Fix the 2 tests"; merge is Kevin's
 
 589. **dusk-warning.spec.js and hud-at-rest.spec.js no longer judge in wall seconds: they count the page's own 1 s
