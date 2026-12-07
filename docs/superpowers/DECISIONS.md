@@ -19,6 +19,27 @@
 
 ---
 
+## 2026-12-07 (WebGPU: place-clear-of-player) — [KEVIN] "Keep going"
+
+592. **place-clear-of-player.spec.js draws its canvas at a quarter of its CSS size and reads the old save's block in the
+     page on every drawn frame; nothing in the game changed.** Item 591 left it past its 300 s on slow WebGPU runners. A
+     CPU profile of its four baseline walks (CI run 47891358470, removed again) put them at 158 s on a slow runner
+     against 22 s on a fast one, the main thread busy in native code, the frames over the sea costing per drawn pixel.
+     Nothing in the case reads a pixel (clicks and the build ray go by CSS coordinates and the camera), so it lowers the
+     suite's cap (`E2E_DPR_CAP`, 0.5) to 0.25 with `test.use({ e2eDprCap: 0.25 })`, a 320x200 buffer; no limit or
+     threshold moved. That exposed a race the slow frames had hidden: the stuck-in-rock watch runs on every frame in
+     play, the held world's included (Components.jsx hands it the frame's own step; only the move is scaled by the
+     hold), so it stands the player clear three readings after the old save's block lands, and the node poll a second
+     apart missed the closure ("never closed in its collider", 1 of 3 alone). The closure is now read in the page on
+     every drawn frame (giving up only after 30 frames and 30 s both), and the standing clear is counted from it, under
+     the hold, within the same 60 frames; the step-1 probe's SETUP now prints the last answer and how many came.
+     Mutant: the watch returning null at once fails the case on "still held the player 60 frames after it closed round
+     them" (CI run 47898737223). Runs with the cap, no retries: the whole shard 6/8 passed 5 of 5 and the spec alone 3
+     of 6 in 1.5 to 1.8 min; of the other three, one was the poll miss fixed above, one page drew no frame for over four
+     minutes in its first walk and one probe got no ground in 60 s (both likely the stalls of
+     `REVIEW:w2d:ci-page-stalls`). melee-string failed one shard run on its dodge window (untouched). Row:
+     `REVIEW:webgpu-step4:melee-light-place`.
+
 ## 2026-12-07 (WebGPU: heavy-melee, light-script, place-clear-of-player) — [KEVIN] "Fix them", then "Yes, merge once green"
 
 591. **heavy-melee.spec.js freezes its beast phase afresh, and light-script.spec.js waits in drawn frames and checks

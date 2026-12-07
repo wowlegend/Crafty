@@ -2,7 +2,6 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { installWorldHold } from './_worldHold.js';
 import { installVoidResetCount } from './_voidReset.js';
-import { startCpuProfile, longestBusyRun } from './_cpuProfile.js';
 import { surfaceBlockAt } from '../../src/world/climate.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
 
@@ -349,8 +348,9 @@ async function walk(page, code, from) {
 
 // THE CANVAS AT A QUARTER OF ITS CSS SIZE, not the suite's half (tests/e2e/_fixtures.js E2E_DPR_CAP): nothing here reads
 // a pixel, the clicks and the build ray go by CSS coordinates and the camera, and SwiftShader's cost is per drawn pixel.
-// Over the sea this case's frames came 3 to 15 s apart on slow WebGPU runners (2026-12-07) and its walks ran it out of
-// its budget.
+// Over the sea this case's frames came 3 to 15 s apart on slow WebGPU runners and its walks ran it out of its budget:
+// its four baseline walks took 158 s on one, 22 s on a fast one (CI run 47891358470). At 0.25 it passed in 1.5 to 1.8
+// min alone and in every whole-shard run (CI runs 47893285709, 47898737223; DECISIONS item 592).
 test.use({ e2eDprCap: 0.25 });
 
 test.describe('placing beside the player at the shore', () => {
@@ -379,7 +379,6 @@ test.describe('placing beside the player at the shore', () => {
     let spot = null;
     let baseline = null;
     const tried = [];
-    const diagProfiler = await startCpuProfile(page);
     for (const c of candidates) {
       const from = { x: c.x + 0.5, y: c.top + 0.96, z: c.z + 0.5 };
       const staged = await page.evaluate(standAt, { ...from, y: c.top + 1.2, capMs });
@@ -399,25 +398,6 @@ test.describe('placing beside the player at the shore', () => {
       for (const code of Object.keys(KEYS)) walks[code] = await walk(page, code, from);
       tried.push({ ...c, ground, walks });
       if (Object.values(walks).every((m) => m >= WALK_MIN_M)) { spot = { ...c, from }; baseline = walks; break; }
-    }
-    {
-      const profile = await diagProfiler.stop();
-      if (profile) {
-        const byId = new Map(profile.nodes.map((n) => [n.id, n]));
-        const self = new Map();
-        let busy = 0, total = 0;
-        for (let i = 0; i < profile.samples.length; i++) {
-          const dt = (profile.timeDeltas[i + 1] ?? 0) / 1000;
-          const f = byId.get(profile.samples[i]).callFrame;
-          const name = `${f.functionName || '(anon)'} ${(f.url || '').split('/').pop().split('?')[0]}:${(f.lineNumber ?? -1) + 1}`;
-          total += dt;
-          if (f.functionName !== '(idle)') busy += dt;
-          self.set(name, (self.get(name) || 0) + dt);
-        }
-        const top = [...self].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([n, v]) => `${Math.round(v)}ms ${n}`);
-        console.log(`[place-clear diag] step 1 profile: ${Math.round(total)} ms, busy ${Math.round(busy)} ms; top self: ${top.join(' | ')}`);
-        console.log(`[place-clear diag] longest busy run ${JSON.stringify(longestBusyRun(profile, { top: 12, depth: 12 }))}`);
-      }
     }
     expect(spot, `SETUP: no beach column had the generated ground and a metre's walk each way before any click (tried ${JSON.stringify(tried)})`).not.toBeNull();
     console.log(`[place-clear] beach column ${spot.x}, ${spot.z} (top ${spot.top}, pillar along ${spot.along}); baseline walks ${JSON.stringify(baseline)}`);
