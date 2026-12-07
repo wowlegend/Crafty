@@ -284,6 +284,7 @@ function armClick({ yaw, pitch }) {
 /** Real W, A, S or D held from `from` until the body is WALK_STOP_M away or WALK_FRAMES frames are drawn, the camera
  *  level and facing -z; metres covered. */
 async function walk(page, code, from) {
+  const t0 = Date.now();
   const resetsBefore = await page.evaluate(({ x, y, z }) => {
     const rb = window.useGameStore.getState().playerRigidBodyRef.current;
     rb.setTranslation({ x, y, z }, true);
@@ -294,25 +295,29 @@ async function walk(page, code, from) {
     return window.__e2eVoidResets;
   }, from);
   await page.evaluate(frames, 3);
+  const settled = Date.now();
   await page.keyboard.down(KEYS[code]);
-  await page.evaluate(({ x, z, stopM, maxFrames }) => new Promise((resolve) => {
+  const held = await page.evaluate(({ x, z, stopM, maxFrames }) => new Promise((resolve) => {
     const rb = window.useGameStore.getState().playerRigidBodyRef.current;
     let drawn = 0;
     const tick = () => {
       const t = rb.translation();
       drawn += 1;
-      if (Math.hypot(t.x - x, t.z - z) >= stopM || drawn >= maxFrames) resolve();
+      if (Math.hypot(t.x - x, t.z - z) >= stopM || drawn >= maxFrames) resolve(drawn);
       else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }), { x: from.x, z: from.z, stopM: WALK_STOP_M, maxFrames: WALK_FRAMES });
   await page.keyboard.up(KEYS[code]);
+  const lifted = Date.now();
   await page.evaluate(frames, 3);
   const { t, resets } = await page.evaluate(() => ({
     t: window.useGameStore.getState().playerRigidBodyRef.current.translation(),
     resets: window.__e2eVoidResets,
   }));
   const m = Math.round(Math.hypot(t.x - from.x, t.z - from.z) * 100) / 100;
+  // Where a walk's wall time goes: the case has run past its budget on CI's software GPU in these walks.
+  console.log(`[place-clear] walk ${code}: ${m} m, ${held} frames held · ms: set ${settled - t0}, held ${lifted - settled}, after ${Date.now() - lifted}`);
   // The void-fall reset carries the body to the spawn hold, a long way from here: read as a walk it would hide a trap.
   // Told by the reset itself (_voidReset.js), not by the distance, which a late key-up on a slow runner also stretches.
   if (!Number.isFinite(resetsBefore) || !Number.isFinite(resets)) throw new Error('SETUP: the void-reset count was never installed (page.addInitScript(installVoidResetCount))');

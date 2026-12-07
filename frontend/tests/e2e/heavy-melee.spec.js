@@ -309,6 +309,13 @@ test.describe('heavy melee', () => {
         ember: 100,
         unlockedTalents: { ...s.unlockedTalents, wildheart_roar: 1, wildheart_endurance: endurance },
       });
+      // A FRESH FREEZE FOR THIS PHASE, the only one after the first whose frames run with the brute in reach (the roar,
+      // the reveal camera). The first freeze is 120 s of real time, and under WebGPU on CI's software GPU the phases
+      // before this one outran it (2026-12-06, all three attempts: the cross phase already read unfrozen, and once the
+      // fresh brute, free, killed the player before the roar could commit). Through the store's one writer, where a
+      // burst still in force stretches only to its own start + ms: so ms is counted from that start.
+      const g = window.useGameStore.getState(), now = performance.now();
+      g.triggerHitstop(g.hitstopUntil > now ? now - g.hitstopStart + 120000 : 120000);
       return window.__heavyMob;
     }, { mid: id, endurance: TALENT_LIMITS.wildheart_endurance });
     // THE FORM IS ESTABLISHED, NOT RACED. A form lasts FORM_DURATION_SEC of REAL time (beastTransform.js, on R3F's
