@@ -325,52 +325,62 @@ async function walk(page, code, from) {
   return m;
 }
 
+/** Boot into play with the world held, then find a beach column where the player walks a metre each way before anything
+ *  is done to it (THE PRESENCE): `{ spot, baseline, capMs }`. Each case below pays this once. */
+async function bootAtShore(page) {
+  await page.addInitScript(installWorldHold);
+  await page.addInitScript(installNoticeLog);
+  await page.addInitScript(installVoidResetCount);
+  const bootAt = Date.now();
+  await bootDev(page);
+  await startPlayActive(page);
+  console.log(`[place-clear] in play ${Math.round((Date.now() - bootAt) / 1000)} s after the boot began`);
+  await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.GameMethods?.castBuildRay
+    && window.GameMethods?.castWorldRay && window.GameMethods?.damageMob && window.useGameStore.getState().getMobGroundLevel, null, { timeout: 60000 })
+    .catch((e) => { throw new Error(`SETUP: the build ray, ground probe and camera never came up — ${e.message}`); });
+  const capMs = test.info().timeout || 300000;
+
+  // 1. A BEACH COLUMN, AND THE PRESENCE. Stood over it under the held world until its colliders stream in, then put on
+  // the ground the probe finds there (the capsule's centre 0.96 m over the top, as it rests); from there the player must
+  // walk a metre each way before any click, or the next column is tried (a cactus or a tree can stand in the way).
+  const candidates = shoreColumns(4);
+  expect(candidates.length, `SETUP: no beach column one block over the sea within 80 m of ${JSON.stringify(KEVIN)}`).toBeGreaterThan(0);
+  await page.evaluate(() => window.useGameStore.setState((st) => ({ selectedBlock: 'grass', buildingMode: 'single', buildSize: 1,
+    inventory: { ...st.inventory, blocks: { ...st.inventory.blocks, grass: 64 } } })));
+  let spot = null;
+  let baseline = null;
+  const tried = [];
+  for (const c of candidates) {
+    const from = { x: c.x + 0.5, y: c.top + 0.96, z: c.z + 0.5 };
+    const staged = await page.evaluate(standAt, { ...from, y: c.top + 1.2, capMs });
+    expect(staged.why, staged.why).toBeUndefined();
+    let ground = null;
+    await expect.poll(async () => {
+      ground = await page.evaluate(probeGround, { x: from.x, z: from.z, along: c.along });
+      return !!ground && ground.every((g) => g !== null);
+    }, { message: `SETUP: the colliders around the beach column ${c.x}, ${c.z} never streamed in (probe ${JSON.stringify(ground)})`, timeout: 60000 }).toBe(true);
+    if (!ground.every((g) => Math.abs(g - c.top) < 0.01)) { tried.push({ ...c, ground }); continue; }
+    await page.evaluate(standAt, { ...from, capMs });
+    await page.evaluate(() => window.__e2eWorldHold.release());
+    await page.evaluate(sweepHostiles);
+    const walks = {};
+    for (const code of Object.keys(KEYS)) walks[code] = await walk(page, code, from);
+    tried.push({ ...c, ground, walks });
+    if (Object.values(walks).every((m) => m >= WALK_MIN_M)) { spot = { ...c, from }; baseline = walks; break; }
+  }
+  expect(spot, `SETUP: no beach column had the generated ground and a metre's walk each way before any click (tried ${JSON.stringify(tried)})`).not.toBeNull();
+  console.log(`[place-clear] beach column ${spot.x}, ${spot.z} (top ${spot.top}, pillar along ${spot.along}); baseline walks ${JSON.stringify(baseline)}`);
+  return { spot, baseline, capMs };
+}
+
+// TWO CASES, ONE CLAIM EACH, each with its own boot and presence walks: run as one, the burst's and the old save's
+// fifteen walks of up to seven drawn frames each did not fit one budget on CI's software GPU (frames 3 to 15 s apart:
+// both WebGPU runs of shard 6/8 on 2026-12-07 ran out in the walks).
 test.describe('placing beside the player at the shore', () => {
   test.setTimeout(300000);
 
-  test('a burst of real clicks around the player never shuts them in a block, and a block an old save holds round the camera lets them go', async ({ page }) => {
-    await page.addInitScript(installWorldHold);
-    await page.addInitScript(installNoticeLog);
-    await page.addInitScript(installVoidResetCount);
-    const bootAt = Date.now();
-    await bootDev(page);
-    await startPlayActive(page);
-    console.log(`[place-clear] in play ${Math.round((Date.now() - bootAt) / 1000)} s after the boot began`);
-    await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.GameMethods?.castBuildRay
-      && window.GameMethods?.castWorldRay && window.GameMethods?.damageMob && window.useGameStore.getState().getMobGroundLevel, null, { timeout: 60000 })
-      .catch((e) => { throw new Error(`SETUP: the build ray, ground probe and camera never came up — ${e.message}`); });
-    const capMs = test.info().timeout || 300000;
-
-    // 1. A BEACH COLUMN, AND THE PRESENCE. Stood over it under the held world until its colliders stream in, then put on
-    // the ground the probe finds there (the capsule's centre 0.96 m over the top, as it rests); from there the player must
-    // walk a metre each way before any click, or the next column is tried (a cactus or a tree can stand in the way).
-    const candidates = shoreColumns(4);
-    expect(candidates.length, `SETUP: no beach column one block over the sea within 80 m of ${JSON.stringify(KEVIN)}`).toBeGreaterThan(0);
-    await page.evaluate(() => window.useGameStore.setState((st) => ({ selectedBlock: 'grass', buildingMode: 'single', buildSize: 1,
-      inventory: { ...st.inventory, blocks: { ...st.inventory.blocks, grass: 64 } } })));
-    let spot = null;
-    let baseline = null;
-    const tried = [];
-    for (const c of candidates) {
-      const from = { x: c.x + 0.5, y: c.top + 0.96, z: c.z + 0.5 };
-      const staged = await page.evaluate(standAt, { ...from, y: c.top + 1.2, capMs });
-      expect(staged.why, staged.why).toBeUndefined();
-      let ground = null;
-      await expect.poll(async () => {
-        ground = await page.evaluate(probeGround, { x: from.x, z: from.z, along: c.along });
-        return !!ground && ground.every((g) => g !== null);
-      }, { message: `SETUP: the colliders around the beach column ${c.x}, ${c.z} never streamed in (probe ${JSON.stringify(ground)})`, timeout: 60000 }).toBe(true);
-      if (!ground.every((g) => Math.abs(g - c.top) < 0.01)) { tried.push({ ...c, ground }); continue; }
-      await page.evaluate(standAt, { ...from, capMs });
-      await page.evaluate(() => window.__e2eWorldHold.release());
-      await page.evaluate(sweepHostiles);
-      const walks = {};
-      for (const code of Object.keys(KEYS)) walks[code] = await walk(page, code, from);
-      tried.push({ ...c, ground, walks });
-      if (Object.values(walks).every((m) => m >= WALK_MIN_M)) { spot = { ...c, from }; baseline = walks; break; }
-    }
-    expect(spot, `SETUP: no beach column had the generated ground and a metre's walk each way before any click (tried ${JSON.stringify(tried)})`).not.toBeNull();
-    console.log(`[place-clear] beach column ${spot.x}, ${spot.z} (top ${spot.top}, pillar along ${spot.along}); baseline walks ${JSON.stringify(baseline)}`);
+  test('a burst of real clicks around the player never shuts them in a block', async ({ page }) => {
+    const { spot, baseline, capMs } = await bootAtShore(page);
 
     // 2. THE BURST. Forward is +along: a block on the ground ahead, one on top of it, a level right-click at the pillar's
     // face (the eye's cell), one straight down (the feet's cell), the pillar mined away, a block placed behind and mined.
@@ -427,6 +437,10 @@ test.describe('placing beside the player at the shore', () => {
       const m = await walk(page, code, after);
       expect(m, `after the burst, ${code} walked ${m} m (baseline ${baseline[code]} m): the player is held (${JSON.stringify(await page.evaluate(readHold))})`).toBeGreaterThanOrEqual(WALK_MIN_M);
     }
+  });
+
+  test('a block an old save holds round the camera lets the player go', async ({ page }) => {
+    const { spot, capMs } = await bootAtShore(page);
 
     // 5. A SAVE FROM BEFORE THE FIX: a block around the camera, written as a load writes a save's placed blocks.
     await page.evaluate(standAt, { ...spot.from, capMs });

@@ -177,6 +177,8 @@ async function shootCard(page, label, away) {
     const clip = { x: Math.round(r.x + r.width * 0.2), y: Math.round(r.y + r.height * 0.2), width: Math.max(4, Math.floor(r.width * 0.6)), height: Math.max(3, Math.floor(r.height * 0.6)) };
     const png = PNG.sync.read(await page.screenshot({ clip }));
     const ms = { face: faced - t0, clear: cleared - faced, shot: Date.now() - cleared };
+    // Nothing mounts a card between the read and here, so a card still up after the screenshot was up during it.
+    if (!(await call(page, 'greyCardShown'))) throw new Error(`SETUP: ${label}: the card was gone by the end of the screenshot, so the shot read what is behind it — ${fmt({ ms, ...card.rect })}`);
     const ch = [[], [], []];
     for (let i = 0; i < png.width * png.height; i++) for (let c = 0; c < 3; c++) ch[c].push(png.data[i * 4 + c]);
     const median = ch.map((a) => a.sort((x, y) => x - y)[a.length >> 1]);
