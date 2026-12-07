@@ -19,6 +19,30 @@
 
 ---
 
+## 2026-12-07 (WebGPU: heavy-melee, light-script, place-clear-of-player) — [KEVIN] "Fix them", then "Yes, merge once green"
+
+591. **heavy-melee.spec.js freezes its beast phase afresh, and light-script.spec.js waits in drawn frames and checks
+     its grey card was still up when shot; place-clear-of-player.spec.js only prints where its time goes. Neither fix
+     is to the game.** After item 590 merged, main's WebGPU runs still failed these three. (a) heavy-melee (PR #111's
+     run, shard 4/8): the case's one 120 s freeze ran out before the beast phase on a slow page, so the fresh brute ran
+     free and once killed the player before the roar could commit. The phase now starts its own freeze through the
+     store's one writer (`triggerHitstop`), and each phase prints its wall time; it passed both whole-shard runs (45 and
+     48 s). (b) light-script had three wall-clock faults: the storm read waited 10 s and found mood 0.048 with the boost
+     taken back by WeatherSystem's 90 s tick; the clear read waited 10 s and found mood 0.206; and the DEV grey card
+     dropped itself 30 s after it was mounted while one screenshot took 32 s, so the away card read the ground behind it
+     (screen L 0.267 against the model's 0.362). The weather cycle is now held (`_weatherHold.js`, as feedback-grammar
+     and hud-at-rest hold it), both mood waits count drawn frames, the card lives 600 drawn frames
+     (`src/render/Atmosphere.jsx`, a DEV test hook), and the spec stops with a SETUP when the card is gone after its
+     screenshot (mutant: a 4-frame lifetime stops it there). It passed both whole-shard runs after the card fix (2.3 and
+     3.2 min); the light verdicts and their 0.03 bounds are unchanged. (c) place-clear-of-player is NOT fixed. Its one
+     case runs up to fifteen walks of up to seven drawn frames each, and at 3 to 15 s a frame it ran out of its 300 s in
+     the walks on both whole-shard runs, with no wrong reading. Split into two cases (the burst; the old save's block),
+     the burst case passed 3 of 4 but the old-save case, run without the burst before it, failed 2 of 3 in new ways (the
+     player dead at the release once; once the body a metre off before the block's collider closed, under the freeze),
+     so the split was reverted and the case stays as it was, printing each walk's time. Seen in the same shards and
+     not changed: light-pool timed out at 300 s 3 of 4 times (shard 5/8; it already passed only on retry on main) and
+     panels failed "B did not open Build" once (shard 6/8). Row: `REVIEW:webgpu-step4:melee-light-place`.
+
 ## 2026-12-06 (WebGPU: combat-stance, ember, ore-glow) — [KEVIN] "Once 110 merged, you keep going"; merge is Kevin's
 
 590. **combat-stance.spec.js stages its held S and W husk 8 m off, and ember.spec.js aims its night click on the
