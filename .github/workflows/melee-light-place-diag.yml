@@ -71,4 +71,4 @@ jobs:
         run: |
           set +e
           npm run test:e2e -- tests/e2e/place-clear-of-player.spec.js -g "old save" --retries=0 --reporter=list 2>&1 | tee out.txt
-          grep -q 'never closed in its collider within 120 drawn frames' out.txt && echo 'MUTANT RED as expected' || { echo 'MUTANT SURVIVED'; exit 1; }
+          grep -q 'never closed in its collider in 30 drawn frames and 30 s' out.txt && echo 'MUTANT RED as expected' || { echo 'MUTANT SURVIVED'; exit 1; }
