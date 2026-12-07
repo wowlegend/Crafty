@@ -4,6 +4,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 import { displayed, stoneFaceUnder, oklch } from '../gates/_lightModel.js';
 import { judgeDawnRead } from '../gates/_dawnRead.js';
 import { KEY_S } from '../../src/render/colourScript.js';
+import { holdWeatherCycle, weatherCyclesHeld } from './_weatherHold.js';
 
 // THE LIGHT SCRIPT, LIVED.
 //
@@ -81,17 +82,16 @@ async function skyAt(page, timeOfDay, label) {
   return clearRead(page, 'readSkyLight', label);
 }
 
-/** Pin the weather clear, wait for the smoothed mood to settle, then read `hook`. Two tries: a 90 s weather flip can
- *  land inside the window, and the read is only taken while the boost is still the pinned 0. */
+/** Pin the weather clear, wait for the smoothed mood to settle, then read `hook`. Two tries, and the read is only taken
+ *  while the boost is still the pinned 0. The wait is counted in drawn frames, because the mood eases per frame: under
+ *  WebGPU on CI's software GPU a 10 s wall wait ended at mood 0.206 (2026-12-07). */
 async function clearRead(page, hook, label) {
   let last = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     await call(page, 'setWeatherMoodBoost', 0);
-    const t0 = Date.now();
-    while (Date.now() - t0 < 10000) {
+    for (let drawn = 0; drawn < 120; drawn += await frames(page, 2)) {
       last = await call(page, 'readSkyLight');
       if (last && last.mood < 0.02) break;
-      await page.waitForTimeout(150);
     }
     if (last && last.mood < 0.02 && last.weatherBoost === 0) return hook === 'readSkyLight' ? last : call(page, hook);
   }
@@ -195,8 +195,14 @@ async function shootCard(page, label, away) {
 
 test('the light script in the running game: a sun key at noon, a moon key at midnight, the stars, the shadow map, and the grey card', async ({ page }) => {
   test.setTimeout(420000);
+  // THE WEATHER CYCLE HELD (_weatherHold.js): its 90 s wall-time tick writes the same boost the reads below pin, and on
+  // CI's software GPU the case outlives several ticks; the storm read found the pinned 0.85 back at 0 (2026-12-06).
+  await page.addInitScript(holdWeatherCycle);
+  const bootAt = Date.now();
   await bootDev(page);
   await startPlayActive(page);
+  expect(await weatherCyclesHeld(page), 'SETUP: WeatherSystem\'s 90 s weather cycle was not held').toBeGreaterThan(0);
+  console.log(`[light-script] in play ${Math.round((Date.now() - bootAt) / 1000)} s after the boot began`);
 
   // PRESENCE, at noon: the key is the sun, aimed down the sun's own direction, and lit.
   const noon = await skyAt(page, 0.5, 'noon');
@@ -263,18 +269,16 @@ test('the light script in the running game: a sun key at noon, a moon key at mid
   }
 
   // THE OVERLAY, once: a storm hides the stars. Then the weather is reset.
-  // The wait is counted in drawn frames, as dawn's below, because the mood eases per frame: under WebGPU on CI's
-  // software GPU a 10 s wall wait ended at mood 0.048 (2026-12-06). And the weather's own 90 s tick writes the same
-  // boost: that read found it back at 0, so a boost the tick took back is pinned again, and the re-pins are reported.
+  // The wait is counted in drawn frames, as clearRead's, because the mood eases per frame: under WebGPU on CI's software
+  // GPU a 10 s wall wait ended at mood 0.048 (2026-12-06).
   try {
     await call(page, 'setWeatherMoodBoost', 0.85);
-    let storm = null, repinned = 0;
+    let storm = null;
     for (let drawn = 0; drawn < 120; drawn += await frames(page, 2)) {
       storm = await call(page, 'readSkyLight');
       if (storm && storm.mood > 0.8) break;
-      if (storm && storm.weatherBoost !== 0.85) { repinned += 1; await call(page, 'setWeatherMoodBoost', 0.85); }
     }
-    const atStorm = fmt({ ...storm, repinned, ...(await preconditions(page)) });
+    const atStorm = fmt({ ...storm, ...(await preconditions(page)) });
     console.log(`[light-script] storm at midnight ${atStorm}`);
     expect(storm?.mood, `SETUP: the storm boost never raised the mood — ${atStorm}`).toBeGreaterThan(0.8);
     expect(storm.stars, `storm: the stars still show through the overlay — ${atStorm}`).toBeLessThan(0.3);

@@ -1,9 +1,8 @@
 name: heavy-melee, light-script and place-clear (temporary diagnostic)
 
-# TEMPORARY: heavy-melee.spec.js with the beast phase's fresh freeze, light-script.spec.js with the storm wait counted
-# in frames and each grey card's wall time printed, and place-clear-of-player.spec.js with each walk's wall time
-# printed, under WebGPU as the e2e-under-WebGPU workflow runs them, twice each, with no retries. Deleted before the
-# branch lands.
+# TEMPORARY: the WebGPU shards that run heavy-melee.spec.js (4/8), light-script.spec.js (5/8) and
+# place-clear-of-player.spec.js (6/8), whole, as the e2e-under-WebGPU workflow runs them, twice each, with no retries:
+# in a shard each spec runs where it runs in the suite (heavy-melee first, cold). Deleted before the branch lands.
 on:
   push:
     branches: ['claude/project-thread-ks61a7']
@@ -24,13 +23,13 @@ defaults:
 
 jobs:
   diag:
-    name: diag webgpu ${{ matrix.spec }} rep ${{ matrix.rep }}
+    name: diag webgpu shard ${{ matrix.shard }}/8 rep ${{ matrix.rep }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        spec: [heavy-melee, light-script, place-clear-of-player]
+        shard: [4, 5, 6]
         rep: [1, 2]
     env:
       E2E_RENDERER: webgpu
@@ -44,5 +43,5 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - name: the spec, twice, no retries
-        run: npx playwright test tests/e2e/${{ matrix.spec }}.spec.js --repeat-each=2 --retries=0 --reporter=list
+      - name: the shard, no retries
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/8 --grep-invert="@local-only" --retries=0 --reporter=list
