@@ -2,6 +2,7 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { installWorldHold } from './_worldHold.js';
 import { installVoidResetCount } from './_voidReset.js';
+import { startCpuProfile, longestBusyRun } from './_cpuProfile.js';
 import { surfaceBlockAt } from '../../src/world/climate.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
 
@@ -351,6 +352,7 @@ test.describe('placing beside the player at the shore', () => {
     let spot = null;
     let baseline = null;
     const tried = [];
+    const diagProfiler = await startCpuProfile(page);
     for (const c of candidates) {
       const from = { x: c.x + 0.5, y: c.top + 0.96, z: c.z + 0.5 };
       const staged = await page.evaluate(standAt, { ...from, y: c.top + 1.2, capMs });
@@ -368,6 +370,25 @@ test.describe('placing beside the player at the shore', () => {
       for (const code of Object.keys(KEYS)) walks[code] = await walk(page, code, from);
       tried.push({ ...c, ground, walks });
       if (Object.values(walks).every((m) => m >= WALK_MIN_M)) { spot = { ...c, from }; baseline = walks; break; }
+    }
+    {
+      const profile = await diagProfiler.stop();
+      if (profile) {
+        const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+        const self = new Map();
+        let busy = 0, total = 0;
+        for (let i = 0; i < profile.samples.length; i++) {
+          const dt = (profile.timeDeltas[i + 1] ?? 0) / 1000;
+          const f = byId.get(profile.samples[i]).callFrame;
+          const name = `${f.functionName || '(anon)'} ${(f.url || '').split('/').pop().split('?')[0]}:${(f.lineNumber ?? -1) + 1}`;
+          total += dt;
+          if (f.functionName !== '(idle)') busy += dt;
+          self.set(name, (self.get(name) || 0) + dt);
+        }
+        const top = [...self].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([n, v]) => `${Math.round(v)}ms ${n}`);
+        console.log(`[place-clear diag] step 1 profile: ${Math.round(total)} ms, busy ${Math.round(busy)} ms; top self: ${top.join(' | ')}`);
+        console.log(`[place-clear diag] longest busy run ${JSON.stringify(longestBusyRun(profile, { top: 12, depth: 12 }))}`);
+      }
     }
     expect(spot, `SETUP: no beach column had the generated ground and a metre's walk each way before any click (tried ${JSON.stringify(tried)})`).not.toBeNull();
     console.log(`[place-clear] beach column ${spot.x}, ${spot.z} (top ${spot.top}, pillar along ${spot.along}); baseline walks ${JSON.stringify(baseline)}`);

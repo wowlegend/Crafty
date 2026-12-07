@@ -1,0 +1,50 @@
+name: place-clear-of-player (temporary diagnostic)
+
+# TEMPORARY: place-clear-of-player.spec.js under WebGPU, in its whole shard (6/8) and alone, twice each, with no
+# retries, and a CPU profile of its baseline walks. Deleted before the branch lands.
+on:
+  push:
+    branches: ['claude/project-thread-ks61a7']
+    paths:
+      - '.github/workflows/place-clear-diag.yml'
+      - 'frontend/tests/e2e/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: place-clear-diag-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  diag:
+    name: diag webgpu ${{ matrix.what }} rep ${{ matrix.rep }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [shard, alone]
+        rep: [1, 2]
+    env:
+      E2E_RENDERER: webgpu
+      COVERAGE: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: the shard, no retries
+        if: matrix.what == 'shard'
+        run: npm run test:e2e -- --shard=6/8 --grep-invert="@local-only" --retries=0 --reporter=list
+      - name: the spec alone, no retries
+        if: matrix.what == 'alone'
+        run: npm run test:e2e -- tests/e2e/place-clear-of-player.spec.js --retries=0 --reporter=list
