@@ -326,6 +326,12 @@ async function walk(page, code, from) {
   return m;
 }
 
+// THE CANVAS AT A QUARTER OF ITS CSS SIZE, not the suite's half (tests/e2e/_fixtures.js E2E_DPR_CAP): nothing here reads
+// a pixel, the clicks and the build ray go by CSS coordinates and the camera, and SwiftShader's cost is per drawn pixel.
+// Over the sea this case's frames came 3 to 15 s apart on slow WebGPU runners (2026-12-07) and its walks ran it out of
+// its budget.
+test.use({ e2eDprCap: 0.25 });
+
 test.describe('placing beside the player at the shore', () => {
   test.setTimeout(300000);
 
