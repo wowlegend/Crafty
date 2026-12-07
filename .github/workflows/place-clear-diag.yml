@@ -30,6 +30,9 @@ jobs:
       matrix:
         what: [shard, alone]
         rep: [1, 2, 3]
+        include:
+          - what: mutant
+            rep: 1
     env:
       E2E_RENDERER: webgpu
       COVERAGE: '0'
@@ -48,3 +51,15 @@ jobs:
       - name: the spec alone, no retries
         if: matrix.what == 'alone'
         run: npm run test:e2e -- tests/e2e/place-clear-of-player.spec.js --retries=0 --reporter=list
+      - name: the mutant, the stuck-in-rock watch never stands the player clear, must fail on the new verdict
+        if: matrix.what == 'mutant'
+        run: |
+          sed -i 's/^export function stuckInRock(watch, world, rapier, body, stepSec, probe, unindexed) {$/&\n  return null;/' src/game/stuckInRock.js
+          grep -n -A1 '^export function stuckInRock' src/game/stuckInRock.js
+          set +e
+          npm run test:e2e -- tests/e2e/place-clear-of-player.spec.js --retries=0 --reporter=list > mutant.log 2>&1
+          code=$?
+          cat mutant.log
+          test $code -ne 0 || { echo 'MUTANT SURVIVED'; exit 1; }
+          grep -q 'still held the player 60 frames after it closed round them' mutant.log || { echo 'MUTANT DIED ELSEWHERE'; exit 1; }
+          echo 'MUTANT RED on the new verdict'

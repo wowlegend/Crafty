@@ -142,22 +142,43 @@ function sweepHostiles() {
   return swept;
 }
 
-/** In the page: drawn frames until the capsule no longer reaches into the cell `x_y_z` with the world running, at most
- *  `maxFrames`: the count, or null. */
-function framesUntilClear({ cell, maxFrames }) {
+/** In the page, on every drawn frame: first until the block written at `cell` closes round the eye (a world ray from the
+ *  camera meets a collider within 0.7 m every way), giving up only once both `minWaitFrames` frames and `minWaitMs` have
+ *  passed; then, counting from that frame, until the capsule no longer reaches into the cell, at most `maxFrames` frames.
+ *  Resolves to { closedOn, at (the body at the closure, and whether the capsule reached into the cell), clearOn (frames
+ *  after the closure, or null) }, or { closedOn: null, frames, ms, last } when the block never closed. */
+function boxedThenClear({ cell, maxFrames, minWaitFrames, minWaitMs }) {
   const [x, y, z] = cell.split('_').map(Number);
+  const dirs = { up: [0, 1, 0], down: [0, -1, 0], n: [0, 0, -1], s: [0, 0, 1], w: [-1, 0, 0], e: [1, 0, 0] };
+  const round = (v) => Math.round(v * 100) / 100;
+  const read = () => {
+    const rb = window.useGameStore.getState().playerRigidBodyRef?.current;
+    const t = rb.translation(), c = rb.collider(0), hh = c.halfHeight();
+    const dx = Math.max(x - t.x, 0, t.x - (x + 1)), dz = Math.max(z - t.z, 0, t.z - (z + 1));
+    const dy = Math.max(y - (t.y + hh), 0, (t.y - hh) - (y + 1));
+    const eye = window.__threeCamera.position;
+    const eyeRays = {};
+    for (const [name, d] of Object.entries(dirs)) {
+      const h = window.GameMethods.castWorldRay({ x: eye.x, y: eye.y, z: eye.z }, { x: d[0], y: d[1], z: d[2] }, 4);
+      eyeRays[name] = h ? round(h.toi) : null;
+    }
+    return { body: [round(t.x), round(t.y), round(t.z)], inBody: Math.hypot(dx, dy, dz) < c.radius(), eyeRays };
+  };
   return new Promise((resolve) => {
-    let n = 0;
+    const start = performance.now();
+    let n = 0, closedOn = null, at = null;
     const tick = () => {
       n += 1;
-      const s = window.useGameStore.getState();
-      const rb = s.playerRigidBodyRef?.current;
-      const t = rb.translation(), c = rb.collider(0), hh = c.halfHeight();
-      const dx = Math.max(x - t.x, 0, t.x - (x + 1)), dz = Math.max(z - t.z, 0, t.z - (z + 1));
-      const dy = Math.max(y - (t.y + hh), 0, (t.y - hh) - (y + 1));
-      if (Math.hypot(dx, dy, dz) >= c.radius() && performance.now() >= s.hitstopUntil) resolve(n);
-      else if (n >= maxFrames) resolve(null);
-      else requestAnimationFrame(tick);
+      const now = read();
+      if (closedOn === null) {
+        if (Object.values(now.eyeRays).every((d) => d !== null && d < 0.7)) { closedOn = n; at = now; }
+        else if (n >= minWaitFrames && performance.now() - start >= minWaitMs) {
+          resolve({ closedOn: null, frames: n, ms: Math.round(performance.now() - start), last: now });
+          return;
+        }
+      } else if (!now.inBody) { resolve({ closedOn, at, clearOn: n - closedOn }); return; }
+      else if (n - closedOn >= maxFrames) { resolve({ closedOn, at, clearOn: null }); return; }
+      requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
@@ -363,11 +384,13 @@ test.describe('placing beside the player at the shore', () => {
       const from = { x: c.x + 0.5, y: c.top + 0.96, z: c.z + 0.5 };
       const staged = await page.evaluate(standAt, { ...from, y: c.top + 1.2, capMs });
       expect(staged.why, staged.why).toBeUndefined();
-      let ground = null;
+      let ground = null, answers = 0;
       await expect.poll(async () => {
         ground = await page.evaluate(probeGround, { x: from.x, z: from.z, along: c.along });
+        answers += 1;
         return !!ground && ground.every((g) => g !== null);
-      }, { message: `SETUP: the colliders around the beach column ${c.x}, ${c.z} never streamed in (probe ${JSON.stringify(ground)})`, timeout: 60000 }).toBe(true);
+      }, { timeout: 60000 }).toBe(true)
+        .catch((e) => { throw new Error(`SETUP: the colliders around the beach column ${c.x}, ${c.z} never streamed in: the page answered ${answers} probes, the last ${JSON.stringify(ground)} — ${e.message.split('\n')[0]}`); });
       if (!ground.every((g) => Math.abs(g - c.top) < 0.01)) { tried.push({ ...c, ground }); continue; }
       await page.evaluate(standAt, { ...from, capMs });
       await page.evaluate(() => window.__e2eWorldHold.release());
@@ -467,19 +490,19 @@ test.describe('placing beside the player at the shore', () => {
       return { cell: cell.join('_') };
     }, spot.from);
     expect(boxed.why, boxed.why).toBeUndefined();
-    let box = null;
-    await expect.poll(async () => {
-      box = await page.evaluate(readHold);
-      return Object.values(box.eyeRays).every((d) => d !== null && d < 0.7);
-    }, { message: `SETUP: the block written around the camera never closed in its collider (${JSON.stringify(box)})`, timeout: 30000 }).toBe(true);
-    expect(box.inBody, `SETUP: the block written around the camera is not inside the body (${JSON.stringify(box)})`).toContain(boxed.cell);
-    // Released, the stuck-in-rock watch stands the capsule clear of the block within CLEAR_FRAMES: beside it, the nearest
-    // open spot a straight move through open cells reaches, or on the column's top where none is (game/formFit.js).
+    // THE CLOSURE IS READ IN THE PAGE ON EVERY DRAWN FRAME, AND THE STANDING CLEAR COUNTED FROM IT, UNDER THE HOLD. The
+    // stuck-in-rock watch runs on every frame in play, the held world's included (the Player loop hands it the frame's own
+    // step; only the move is scaled by the hold), so it stands the player clear three readings after the block's collider
+    // lands: a poll from node, a second apart, missed the closure on a runner drawing frames that fast (2026-12-07). Clear
+    // of it: beside it, the nearest open spot a straight move through open cells reaches, or on the column's top where
+    // none is (game/formFit.js).
+    const boxedRun = await page.evaluate(boxedThenClear, { cell: boxed.cell, maxFrames: CLEAR_FRAMES, minWaitFrames: 30, minWaitMs: 30000 });
+    expect(boxedRun.closedOn, `SETUP: the block written around the camera never closed in its collider (${JSON.stringify(boxedRun)})`).not.toBeNull();
+    expect(boxedRun.at.inBody, `SETUP: the block written around the camera is not inside the body (${JSON.stringify(boxedRun)})`).toBe(true);
     await page.evaluate(() => window.__e2eWorldHold.release());
-    const clearOn = await page.evaluate(framesUntilClear, { cell: boxed.cell, maxFrames: CLEAR_FRAMES });
     const clear = await page.evaluate(readHold);
-    console.log(`[place-clear] stood clear of the block ${boxed.cell} on frame ${clearOn} of ${CLEAR_FRAMES}: ${JSON.stringify(clear)}`);
-    expect(clearOn, `the block written around the camera still held the player ${CLEAR_FRAMES} frames after the release (${JSON.stringify(clear)})`).not.toBeNull();
+    console.log(`[place-clear] the block ${boxed.cell} closed round the eye on frame ${boxedRun.closedOn}, stood clear ${boxedRun.clearOn} of ${CLEAR_FRAMES} frames later: ${JSON.stringify({ closed: boxedRun.at, clear })}`);
+    expect(boxedRun.clearOn, `the block written around the camera still held the player ${CLEAR_FRAMES} frames after it closed round them (${JSON.stringify({ boxedRun, clear })})`).not.toBeNull();
     expect(clear.inBody, `a placed block is still inside the body once it was stood clear (${JSON.stringify(clear)})`).toEqual([]);
     const freed = { x: clear.body[0], y: clear.body[1], z: clear.body[2] };
     // Stood beside the block, the player walks a metre every way but into it: the block the save holds is a block, and it
