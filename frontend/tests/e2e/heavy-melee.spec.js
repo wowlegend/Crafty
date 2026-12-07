@@ -46,8 +46,12 @@ test.describe('heavy melee', () => {
   test.setTimeout(240000);
 
   test('a charged release hits for HEAVY_MULT x the tap and staggers; a half-charged one (the control) throws nothing', async ({ page }) => {
+    // Seconds into the case at each phase's end, printed: under WebGPU on CI it has run past its budget, cold and warm.
+    const t0 = Date.now(), wall = {};
+    const mark = (phase) => { wall[phase] = Math.round((Date.now() - t0) / 100) / 10; console.log(`[heavy-melee] ${phase} done at ${wall[phase]} s`); };
     await bootDev(page);
     await startPlayActive(page);
+    mark('play');
     await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.GameMethods?.damageMob, null, { timeout: 60000 });
 
     // A brute 2.5 m along the camera's facing (the camera creeps toward it through the freeze — a held hit shake —
@@ -160,6 +164,7 @@ test.describe('heavy melee', () => {
     };
 
     await page.mouse.move(640, 360);
+    mark('staged');
     const r = { start: await read() };
     expect(r.start.dist > 0.8 && r.start.dist < 3.5, `SETUP: the brute is not in front, in reach — ${JSON.stringify(r.start)}`).toBe(true);
     // WARM-UP. The page's FIRST swing stalls the main thread (measured: a 490 ms hold read 2602 ms on the game's own
@@ -195,6 +200,7 @@ test.describe('heavy melee', () => {
     // bounds are both reported: the press handler stamps its charge between t0 and t1, so the true hold lies in
     // [t2 - t1, t2 - t0]. The FULL hold below is the real mouse, and J3 proves that path reaches the listener.
     await aim();
+    mark('warm');
     r.half = await page.evaluate(({ ms, mid }) => {
       const hp = () => window.__craftyTest.call('readMobs').find((e) => e.id === mid)?.health ?? null;
       const opts = { button: 0, bubbles: true, cancelable: true };
@@ -248,7 +254,9 @@ test.describe('heavy melee', () => {
     await cdp.send('Profiler.enable');
     await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
     await cdp.send('Profiler.start');
+    mark('half');
     r.full = await hold(HEAVY_HOLD_MS + HEAVY_CHARGE_MS + 200);
+    mark('full');
     const { profile } = await cdp.send('Profiler.stop');
     await cdp.detach();
     r.full.trace = await page.evaluate(() => { const t = window.__fullTrace; window.__fullTrace = null; return t; });
@@ -297,6 +305,7 @@ test.describe('heavy melee', () => {
     // store-called enterBeastForm starts no transform timer, so the form ends on the first tick at which the canvas
     // clock reads past the form's length (at once, in a page that has run that long) and the hold tests the human sword.
     // A FRESH brute, frozen where the first stood: the first one is nearly spent, and the roar's burst lands on it.
+    mark('cross');
     r.beastId = await page.evaluate(({ mid, endurance }) => {
       const s = window.useGameStore.getState();
       const at = window.__heavySpawn;
@@ -422,6 +431,7 @@ test.describe('heavy melee', () => {
     await page.keyboard.up('r'); // Playwright's own key state; the roar intent is already down (inert either way)
     await page.waitForTimeout(120);
     r.beast.after = await read();
+    mark('beast');
     await page.evaluate(() => { Math.random = window.__heavyRandom; });
 
     const where = JSON.stringify(r);

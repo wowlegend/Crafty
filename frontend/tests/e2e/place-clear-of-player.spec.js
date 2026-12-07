@@ -332,8 +332,10 @@ test.describe('placing beside the player at the shore', () => {
     await page.addInitScript(installWorldHold);
     await page.addInitScript(installNoticeLog);
     await page.addInitScript(installVoidResetCount);
+    const bootAt = Date.now();
     await bootDev(page);
     await startPlayActive(page);
+    console.log(`[place-clear] in play ${Math.round((Date.now() - bootAt) / 1000)} s after the boot began`);
     await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.GameMethods?.castBuildRay
       && window.GameMethods?.castWorldRay && window.GameMethods?.damageMob && window.useGameStore.getState().getMobGroundLevel, null, { timeout: 60000 })
       .catch((e) => { throw new Error(`SETUP: the build ray, ground probe and camera never came up — ${e.message}`); });
