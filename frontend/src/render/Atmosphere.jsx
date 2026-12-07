@@ -256,10 +256,12 @@ export function Atmosphere({ shadowConfig }) {
     // no shadow, 3 m ahead of the camera on the horizontal and 0.8 m below it: about 15 deg under the camera's horizon, clear of the bottom HUD. It is drawn last and its depth test always
     // passes, so a hill or a tree in front cannot cover it (lighting does not depend on either).
     // `readGreyCard` mounts it, waits three frames, and returns its screen rect with the LIVE rig it is lit by; the card
-    // STAYS until `clearGreyCard` (the spec calls it in a finally, after its screenshot), or 30 s, whichever is first.
-    let card = null, cardTimer = 0;
+    // STAYS until `clearGreyCard` (the spec calls it in a finally, after its screenshot), or CARD_FRAMES drawn frames,
+    // whichever is first. Counted in frames, not seconds: on CI's software GPU one screenshot has taken 32 s, longer
+    // than a wall-time lifetime, and the shot then read the ground behind a card already gone.
+    const CARD_FRAMES = 600;
+    let card = null;
     const dropCard = () => {
-      clearTimeout(cardTimer);
       if (!card) return;
       scene.remove(card);
       card.geometry.dispose();
@@ -285,7 +287,13 @@ export function Atmosphere({ shadowConfig }) {
       card.frustumCulled = false;
       card.position.copy(camera.position).addScaledVector(fwd, 3).add(new THREE.Vector3(0, -0.8, 0));
       scene.add(card);
-      cardTimer = setTimeout(dropCard, 30000);
+      const mine = card, born = framesRef.current;
+      const expire = () => {
+        if (card !== mine) return;
+        if (framesRef.current - born >= CARD_FRAMES) dropCard();
+        else requestAnimationFrame(expire);
+      };
+      requestAnimationFrame(expire);
       try {
         const start = framesRef.current, t0 = performance.now();
         await new Promise((resolve, reject) => {
@@ -321,6 +329,7 @@ export function Atmosphere({ shadowConfig }) {
         mood: moodRef.current, weatherBoost: st.weatherMoodBoost, tier: st.qualityTier,
       };
     });
+    registerTestHook('greyCardShown', () => card !== null);
     registerTestHook('clearGreyCard', () => { dropCard(); return true; });
     // THE DOME SAMPLER (the painted moon's horizon mask is GLSL, so no node test can run it). The dome's OWN material, rendered alone on THIS renderer into a 4x4 target through a 2 deg view along
     // `dir` from the dome's centre, with the given uniforms set for that one render and restored after. Resolves to the mean

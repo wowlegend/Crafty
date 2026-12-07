@@ -1,14 +1,15 @@
 name: heavy-melee, light-script and place-clear (temporary diagnostic)
 
-# TEMPORARY: the WebGPU shards that run heavy-melee.spec.js (4/8), light-script.spec.js (5/8) and
-# place-clear-of-player.spec.js (6/8), whole, as the e2e-under-WebGPU workflow runs them, twice each, with no retries:
-# in a shard each spec runs where it runs in the suite (heavy-melee first, cold). Deleted before the branch lands.
+# TEMPORARY: the WebGPU shards that run light-script.spec.js (5/8) and place-clear-of-player.spec.js (6/8), whole, as
+# the e2e-under-WebGPU workflow runs them, twice each, with no retries, and one mutant run of light-script. Deleted
+# before the branch lands.
 on:
   push:
     branches: ['claude/project-thread-ks61a7']
     paths:
       - '.github/workflows/melee-light-place-diag.yml'
       - 'frontend/tests/e2e/**'
+      - 'frontend/src/render/Atmosphere.jsx'
 
 permissions:
   contents: read
@@ -29,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [4, 5, 6]
+        shard: [5, 6]
         rep: [1, 2]
     env:
       E2E_RENDERER: webgpu
@@ -45,3 +46,32 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: the shard, no retries
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/8 --grep-invert="@local-only" --retries=0 --reporter=list
+
+  # The grey card's lifetime cut to 4 drawn frames, so it is gone before the screenshot ends: light-script must stop
+  # with "the card was gone by the end of the screenshot". This copy of the source is the runner's own.
+  mutant:
+    name: mutant card dropped before the shot, light-script ${{ matrix.rep }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1]
+    env:
+      E2E_RENDERER: webgpu
+      COVERAGE: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: sed -i 's/const CARD_FRAMES = 600;/const CARD_FRAMES = 4;/' src/render/Atmosphere.jsx && grep -n 'CARD_FRAMES = 4;' src/render/Atmosphere.jsx
+      - name: light-script alone, no retries, must stop on the card
+        run: |
+          set +e
+          npm run test:e2e -- tests/e2e/light-script.spec.js --retries=0 --reporter=list 2>&1 | tee out.txt
+          grep -q 'the card was gone by the end of the screenshot' out.txt && echo 'MUTANT RED as expected' || { echo 'MUTANT SURVIVED'; exit 1; }
