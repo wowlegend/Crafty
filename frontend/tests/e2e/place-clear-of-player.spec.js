@@ -59,6 +59,9 @@ const WALK_MIN_M = 1;
 // (tests/gates/player-placement-gates.test.jsx, mutation-proven there). A frame's step is its time, up to 0.25 s, so 60
 // drawn frames are at least half a second of play at any rate up to 120 Hz.
 const CLEAR_FRAMES = 60;
+// The worker's re-mesh and the collider's swap behind a block written as a load writes one: a placing click's lands
+// within 30 drawn frames (watchClick's bound below).
+const CLOSE_FRAMES = 120;
 const KEYS = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd' };
 const WALK_DIRS = { KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0] }; // x, z of each key's walk, facing -z
 
@@ -454,11 +457,15 @@ test.describe('placing beside the player at the shore', () => {
       return { cell: cell.join('_') };
     }, spot.from);
     expect(boxed.why, boxed.why).toBeUndefined();
+    // Waited in drawn frames, not seconds: run first after a boot, this edit's re-mesh has kept a slow page from answering
+    // one read in 30 s (WebGPU shard 6/8, 2026-12-07).
     let box = null;
-    await expect.poll(async () => {
+    const closed = (b) => !!b?.eyeRays && Object.values(b.eyeRays).every((d) => d !== null && d < 0.7);
+    for (let drawn = 0; drawn < CLOSE_FRAMES && !closed(box); drawn += 2) {
       box = await page.evaluate(readHold);
-      return Object.values(box.eyeRays).every((d) => d !== null && d < 0.7);
-    }, { message: `SETUP: the block written around the camera never closed in its collider (${JSON.stringify(box)})`, timeout: 30000 }).toBe(true);
+      if (!closed(box)) await page.evaluate(frames, 2);
+    }
+    expect(closed(box), `SETUP: the block written around the camera never closed in its collider within ${CLOSE_FRAMES} drawn frames (${JSON.stringify(box)})`).toBe(true);
     expect(box.inBody, `SETUP: the block written around the camera is not inside the body (${JSON.stringify(box)})`).toContain(boxed.cell);
     // Released, the stuck-in-rock watch stands the capsule clear of the block within CLEAR_FRAMES: beside it, the nearest
     // open spot a straight move through open cells reaches, or on the column's top where none is (game/formFit.js).

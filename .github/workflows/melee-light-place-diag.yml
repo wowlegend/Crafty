@@ -30,8 +30,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [5, 6]
-        rep: [1, 2]
+        shard: [6]
+        rep: [1, 2, 3]
     env:
       E2E_RENDERER: webgpu
       COVERAGE: '0'
@@ -47,16 +47,11 @@ jobs:
       - name: the shard, no retries
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/8 --grep-invert="@local-only" --retries=0 --reporter=list
 
-  # The grey card's lifetime cut to 4 drawn frames, so it is gone before the screenshot ends: light-script must stop
-  # with "the card was gone by the end of the screenshot". This copy of the source is the runner's own.
+  # The block "an old save holds" never written: the old-save case must stop on its frame-counted SETUP wait.
   mutant:
-    name: mutant card dropped before the shot, light-script ${{ matrix.rep }}
+    name: mutant old-save block never written
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        rep: [1]
     env:
       E2E_RENDERER: webgpu
       COVERAGE: '0'
@@ -69,9 +64,11 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: sed -i 's/const CARD_FRAMES = 600;/const CARD_FRAMES = 4;/' src/render/Atmosphere.jsx && grep -n 'CARD_FRAMES = 4;' src/render/Atmosphere.jsx
-      - name: light-script alone, no retries, must stop on the card
+      - run: |
+          sed -i "s/blockType: 1 } });/blockType: 0 } });/; s/.set(cell.join('_'), 1));/.set(cell.join('_'), 0));/" tests/e2e/place-clear-of-player.spec.js
+          grep -n "blockType: 0 } });" tests/e2e/place-clear-of-player.spec.js && grep -n ".set(cell.join('_'), 0));" tests/e2e/place-clear-of-player.spec.js
+      - name: the old-save case alone, no retries, must stop on the wait
         run: |
           set +e
-          npm run test:e2e -- tests/e2e/light-script.spec.js --retries=0 --reporter=list 2>&1 | tee out.txt
-          grep -q 'the card was gone by the end of the screenshot' out.txt && echo 'MUTANT RED as expected' || { echo 'MUTANT SURVIVED'; exit 1; }
+          npm run test:e2e -- tests/e2e/place-clear-of-player.spec.js -g "old save" --retries=0 --reporter=list 2>&1 | tee out.txt
+          grep -q 'never closed in its collider within 120 drawn frames' out.txt && echo 'MUTANT RED as expected' || { echo 'MUTANT SURVIVED'; exit 1; }
