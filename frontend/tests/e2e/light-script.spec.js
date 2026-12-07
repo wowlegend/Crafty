@@ -121,6 +121,7 @@ async function faceTheKey(page, label, away = false) {
  *  low agreed within 0.006 at three facings, noon and midnight. The tier the game had is restored after. */
 async function greyCard(page, label, { away = false, timeOfDay, key } = {}) {
   const priorTier = await page.evaluate(() => window.useGameStore.getState().qualityTier);
+  const tierAt = Date.now();
   await call(page, 'setQualityTier', 'low');
   try {
     // THE WEATHER CAN FLIP INSIDE THE READ: the card waits three frames and the screenshot comes after, and a 90 s storm
@@ -134,13 +135,18 @@ async function greyCard(page, label, { away = false, timeOfDay, key } = {}) {
     // still be inside the key the read is about (night: s <= KEY_S.night; day: s >= KEY_S.day). The clock only moves
     // forward from the set time and s is monotonic there, so a read in the key after the shot was in it during the shot.
     let last = null;
+    // Where a card's wall time goes, printed with it: CI's software GPU has spent 20 s to 140 s on one card.
+    const spent = { tierMs: Date.now() - tierAt, tries: [] };
     for (let attempt = 0; attempt < 2; attempt++) {
+      const t0 = Date.now();
       await page.evaluate((t) => window.__craftyTest.call('setTimeOfDay', t), timeOfDay);
       await frames(page, 2);
       last = await shootCard(page, label, away);
+      last.spent = spent;
       const after = await call(page, 'readSkyLight');
       const s = Math.sin(2 * Math.PI * (after?.cycle ?? NaN));
       const inKey = key === 'night' ? s <= KEY_S.night : s >= KEY_S.day;
+      spent.tries.push({ ms: Date.now() - t0, ...last.ms });
       if (last.weatherBoost === 0 && after?.weatherBoost === 0 && after.mood < 0.02 && inKey) return last;
       last.weatherAfter = { mood: after?.mood, weatherBoost: after?.weatherBoost, cycle: after?.cycle, s, key, inKey };
     }
@@ -154,10 +160,13 @@ async function greyCard(page, label, { away = false, timeOfDay, key } = {}) {
 /** One grey-card read: face the key, pin the weather, mount the card, shoot its inner 60%, and model it. */
 async function shootCard(page, label, away) {
   { // one read, scoped so its locals cannot leak into the retry loop above
+    const t0 = Date.now();
     await frames(page, 3);
     await faceTheKey(page, label, away);
+    const faced = Date.now();
     await call(page, 'setWeatherMoodBoost', 0);
     const card = await clearRead(page, 'readGreyCard', label);
+    const cleared = Date.now();
     if (card.tier !== 'low') throw new Error(`SETUP: ${label}: the tier governor stepped off low (${card.tier}) before the card was read`);
     const where = fmt({ label, rect: card.rect, mood: card.mood, weatherBoost: card.weatherBoost, tier: card.tier, ...(await preconditions(page)) });
     const vp = page.viewportSize();
@@ -167,6 +176,7 @@ async function shootCard(page, label, away) {
     // The inner 60% of the card's rect, so its edges (SMAA, the quad's projection) never enter the sample.
     const clip = { x: Math.round(r.x + r.width * 0.2), y: Math.round(r.y + r.height * 0.2), width: Math.max(4, Math.floor(r.width * 0.6)), height: Math.max(3, Math.floor(r.height * 0.6)) };
     const png = PNG.sync.read(await page.screenshot({ clip }));
+    const ms = { face: faced - t0, clear: cleared - faced, shot: Date.now() - cleared };
     const ch = [[], [], []];
     for (let i = 0; i < png.width * png.height; i++) for (let c = 0; c < 3; c++) ch[c].push(png.data[i * 4 + c]);
     const median = ch.map((a) => a.sort((x, y) => x - y)[a.length >> 1]);
@@ -178,7 +188,7 @@ async function shootCard(page, label, away) {
     const diffuseOnly = oklch(displayed(stoneFaceUnder(card.frame, { normal: UP, keyDir: card.frame.keyDir }), card.frame.grade));
     return {
       screen, model, diffuseOnly, median, pixels: png.width * png.height, where, frame: card.frame, viewDir: card.viewDir,
-      weatherBoost: card.weatherBoost,
+      weatherBoost: card.weatherBoost, ms,
     };
   }
 }
@@ -197,7 +207,7 @@ test('the light script in the running game: a sun key at noon, a moon key at mid
   expect(noon.keyIntensity, `noon: the key is unlit — ${atNoon}`).toBeGreaterThan(1);
 
   const cardNoon = await greyCard(page, 'noon', { timeOfDay: 0.5, key: 'day' });
-  console.log(`[light-script] grey card at noon: screen ${fmt(cardNoon.screen)} model ${fmt(cardNoon.model)} (diffuse only ${fmt(cardNoon.diffuseOnly)}) view ${fmt(cardNoon.viewDir)} median ${cardNoon.median} over ${cardNoon.pixels} px`);
+  console.log(`[light-script] grey card at noon: screen ${fmt(cardNoon.screen)} model ${fmt(cardNoon.model)} (diffuse only ${fmt(cardNoon.diffuseOnly)}) view ${fmt(cardNoon.viewDir)} median ${cardNoon.median} over ${cardNoon.pixels} px · wall ${JSON.stringify(cardNoon.spent)}`);
   expect(cardNoon.screen.C, `noon: the card does not read grey on screen, so the clip is not the card — ${cardNoon.where}`).toBeLessThanOrEqual(0.03);
   expect(Math.abs(cardNoon.screen.L - cardNoon.model.L), `noon: model L ${cardNoon.model.L.toFixed(3)} vs screen ${cardNoon.screen.L.toFixed(3)} — ${cardNoon.where}`).toBeLessThanOrEqual(0.03);
   expect(Math.abs(cardNoon.screen.C - cardNoon.model.C), `noon: model C ${cardNoon.model.C.toFixed(3)} vs screen ${cardNoon.screen.C.toFixed(3)} — ${cardNoon.where}`).toBeLessThanOrEqual(0.02);
@@ -221,14 +231,14 @@ test('the light script in the running game: a sun key at noon, a moon key at mid
   expect(noon.motes?.visible, `noon: motes drawn by day — ${atNoon}`).toBe(false);
 
   const cardNight = await greyCard(page, 'midnight', { timeOfDay: 0.0, key: 'night' });
-  console.log(`[light-script] grey card at midnight: screen ${fmt(cardNight.screen)} model ${fmt(cardNight.model)} (diffuse only ${fmt(cardNight.diffuseOnly)}) view ${fmt(cardNight.viewDir)} median ${cardNight.median} over ${cardNight.pixels} px`);
+  console.log(`[light-script] grey card at midnight: screen ${fmt(cardNight.screen)} model ${fmt(cardNight.model)} (diffuse only ${fmt(cardNight.diffuseOnly)}) view ${fmt(cardNight.viewDir)} median ${cardNight.median} over ${cardNight.pixels} px · wall ${JSON.stringify(cardNight.spent)}`);
   expect(Math.abs(cardNight.screen.L - cardNight.model.L), `midnight: model L ${cardNight.model.L.toFixed(3)} vs screen ${cardNight.screen.L.toFixed(3)} — ${cardNight.where}`).toBeLessThanOrEqual(0.03);
   expect(Math.abs(cardNight.screen.C - cardNight.model.C), `midnight: model C ${cardNight.model.C.toFixed(3)} vs screen ${cardNight.screen.C.toFixed(3)} — ${cardNight.where}`).toBeLessThanOrEqual(0.02);
   // THE ABSOLUTE NIGHT BOUNDS, on the screen, read with the camera turned AWAY from the moon: facing it, the specular
   // lifts the card about L 0.07, enough to hold a too-dark night exposure (1.15: screen 0.331 against a diffuse 0.273)
   // above 0.30. Away, the specular is about 0.01 and the bound means what B2 means.
   const cardAway = await greyCard(page, 'midnight, away from the moon', { away: true, timeOfDay: 0.0, key: 'night' });
-  console.log(`[light-script] grey card at midnight, away from the moon: screen ${fmt(cardAway.screen)} model ${fmt(cardAway.model)} (diffuse only ${fmt(cardAway.diffuseOnly)}) view ${fmt(cardAway.viewDir)} median ${cardAway.median} over ${cardAway.pixels} px`);
+  console.log(`[light-script] grey card at midnight, away from the moon: screen ${fmt(cardAway.screen)} model ${fmt(cardAway.model)} (diffuse only ${fmt(cardAway.diffuseOnly)}) view ${fmt(cardAway.viewDir)} median ${cardAway.median} over ${cardAway.pixels} px · wall ${JSON.stringify(cardAway.spent)}`);
   expect(Math.abs(cardAway.screen.L - cardAway.model.L), `midnight, away: model L ${cardAway.model.L.toFixed(3)} vs screen ${cardAway.screen.L.toFixed(3)} — ${cardAway.where}`).toBeLessThanOrEqual(0.03);
   expect(cardAway.screen.L, `midnight: the moonlit stone is black on screen (L ${cardAway.screen.L.toFixed(3)}) — ${cardAway.where}`).toBeGreaterThanOrEqual(0.30);
   expect(cardAway.screen.C, `midnight: the moonlit stone is navy on screen (C ${cardAway.screen.C.toFixed(3)}) — ${cardAway.where}`).toBeLessThanOrEqual(0.07);
@@ -253,16 +263,18 @@ test('the light script in the running game: a sun key at noon, a moon key at mid
   }
 
   // THE OVERLAY, once: a storm hides the stars. Then the weather is reset.
+  // The wait is counted in drawn frames, as dawn's below, because the mood eases per frame: under WebGPU on CI's
+  // software GPU a 10 s wall wait ended at mood 0.048 (2026-12-06). And the weather's own 90 s tick writes the same
+  // boost: that read found it back at 0, so a boost the tick took back is pinned again, and the re-pins are reported.
   try {
     await call(page, 'setWeatherMoodBoost', 0.85);
-    const t0 = Date.now();
-    let storm = null;
-    while (Date.now() - t0 < 10000) {
+    let storm = null, repinned = 0;
+    for (let drawn = 0; drawn < 120; drawn += await frames(page, 2)) {
       storm = await call(page, 'readSkyLight');
       if (storm && storm.mood > 0.8) break;
-      await page.waitForTimeout(150);
+      if (storm && storm.weatherBoost !== 0.85) { repinned += 1; await call(page, 'setWeatherMoodBoost', 0.85); }
     }
-    const atStorm = fmt({ ...storm, ...(await preconditions(page)) });
+    const atStorm = fmt({ ...storm, repinned, ...(await preconditions(page)) });
     console.log(`[light-script] storm at midnight ${atStorm}`);
     expect(storm?.mood, `SETUP: the storm boost never raised the mood — ${atStorm}`).toBeGreaterThan(0.8);
     expect(storm.stars, `storm: the stars still show through the overlay — ${atStorm}`).toBeLessThan(0.3);
