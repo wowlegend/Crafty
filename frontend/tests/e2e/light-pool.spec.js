@@ -22,6 +22,11 @@ import { bootDev, startPlayActive } from './_boot.js';
 //   E2 the chest beacon back on a raw <pointLight> (Terrain.jsx)            -> RED expected: "the point-light count changed"
 //   E3 the impact light back on a raw <pointLight ref={lightRef}> (spellVfx) -> RED expected: "programs changed"
 //   E0 identity (a comment edit in lightPool.jsx)                           -> must SURVIVE
+// A QUARTER-SIZE CANVAS. The spec reads no pixel, only counts (programs, point lights, pool requests), and on slow WebGPU
+// runners its rounds ran 5 to 43 s at the suite's 0.5 cap and it outlived its 300 s budget (CI run 48085400027; PR #113's
+// run 48056345441, shard 5/8, 3 of 3); a program's link does not depend on the buffer's size.
+test.use({ e2eDprCap: 0.25 });
+
 test('20 casts and chest spawns leave renderer.info.programs and the point-light count unchanged', async ({ page }) => {
   test.setTimeout(300000);
   const t0 = Date.now();
@@ -34,55 +39,90 @@ test('20 casts and chest spawns leave renderer.info.programs and the point-light
   const gov = await page.evaluate(() => window.__craftyTest.call('readGovernor'));
   expect(gov.settled, `SETUP: the governor did not settle — the tier could move mid-run: ${JSON.stringify(gov)}`).toBe(true);
 
-  const pointLights = () => page.evaluate(() => {
-    let n = 0;
-    window.__threeScene.traverse((o) => { if (o.isPointLight) n += 1; });
-    return n;
-  });
   const programs = () => page.evaluate(() => window.__craftyTest.call('readPostFx').programs);
-  const cast = async () => {
-    await page.evaluate(() => { const s = window.useGameStore.getState(); s.setMana(s.maxMana); });
-    await page.keyboard.press('KeyF');
-    await page.waitForTimeout(700);
-  };
   const chests = (n) => page.evaluate((count) => {
     const p = window.useGameStore.getState().playerPosition;
     const list = Array.from({ length: count }, (_, i) => ({ id: `e2e-chest-${i}`, position: [p.x + 3 + i, p.y, p.z + 3], opened: false }));
     window.useGameStore.setState({ treasureChestsList: list });
   }, n);
+  // A wait of `ms` wall time AND `frames` drawn frames: a mount or a shader link happens on a drawn frame, and a runner
+  // that takes seconds over one can let a wall-time wait end before any frame drew.
+  const settle = (ms, frames) => page.evaluate(async ({ ms, frames }) => {
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const t0 = performance.now();
+    let n = 0;
+    while (n < frames || performance.now() - t0 < ms) { await frame(); n++; }
+    return n;
+  }, { ms, frames });
+  // ONE CAST, READ IN THE PAGE. The projectile is pushed when the key goes down (castSpell), and a fireball that meets
+  // the ground can burst inside the first frame, so the cast is found by its id in the live list OR the spent record
+  // (readSpentProjectiles), never by the live list alone at a wall-time instant: at a quarter-size canvas no read 700 ms
+  // after the press found a live one (0 of 20, CI run 48085400027), and on slower runners 6 to 16 of 20 did. The reads
+  // come two drawn frames after the cast is seen and at least 700 ms after the press (the cast cooldown is 333 ms), in
+  // one page task, so the point-light count is read with the cast's light requested from the pool.
+  const castAndRead = async () => {
+    const before = await page.evaluate(() => {
+      const s = window.useGameStore.getState();
+      s.setMana(s.maxMana);
+      const ids = [...window.__craftyTest.call('readProjectiles'), ...window.__craftyTest.call('readSpentProjectiles')].map((p) => p.id);
+      return Math.max(-1, ...ids);
+    });
+    await page.keyboard.press('KeyF');
+    return page.evaluate(async ({ before, seekFrames }) => {
+      const call = (n) => window.__craftyTest.call(n);
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      const out = () => [...call('readProjectiles'), ...call('readSpentProjectiles')].some((p) => p.id > before);
+      const t0 = performance.now();
+      let frames = 0;
+      let seenOn = out() ? 0 : null;
+      let requests = call('readLightPool').requests;
+      while ((seenOn === null && frames < seekFrames) || (seenOn !== null && frames < seenOn + 2) || performance.now() - t0 < 700) {
+        await frame();
+        frames++;
+        if (seenOn === null && out()) seenOn = frames;
+        requests = Math.max(requests, call('readLightPool').requests);
+      }
+      let lights = 0;
+      window.__threeScene.traverse((o) => { if (o.isPointLight) lights += 1; });
+      return { seen: seenOn !== null, frames, requests, lights, ms: Math.round(performance.now() - t0) };
+    }, { before, seekFrames: 10 });
+  };
 
   // WARM-UP: one of everything, so every first-use program has linked.
   const tWarm = Date.now();
-  await cast();
+  await castAndRead();
   await chests(3);
-  await page.waitForTimeout(1500);
+  await settle(1500, 5);
   await chests(0);
-  await page.waitForTimeout(1500);
+  await settle(1500, 5);
   const p0 = await programs();
-  const l0 = await pointLights();
+  const l0 = await page.evaluate(() => {
+    let n = 0;
+    window.__threeScene.traverse((o) => { if (o.isPointLight) n += 1; });
+    return n;
+  });
   expect(p0, 'SETUP: readPostFx reports no program count').toBeGreaterThan(0);
   phase.warm = Date.now() - tWarm;
-  const rounds = [];
 
   const samples = [];
+  const rounds = [];
   let projectilesSeen = 0;
   let requestsPeak = 0;
   for (let i = 0; i < 20; i++) {
     const tRound = Date.now();
     if (i % 4 === 0) await chests(i % 8 === 0 ? 4 : 0);
-    await cast();
-    projectilesSeen += (await page.evaluate(() => window.__craftyTest.call('readProjectiles').length)) > 0 ? 1 : 0;
-    requestsPeak = Math.max(requestsPeak, (await page.evaluate(() => window.__craftyTest.call('readLightPool'))).requests);
-    samples.push(await pointLights());
-    rounds.push(Date.now() - tRound);
-    console.log(`[light-pool] round ${i} ${rounds[i]} ms (boot ${phase.boot}, warm-up ${phase.warm})`);
+    const r = await castAndRead();
+    projectilesSeen += r.seen ? 1 : 0;
+    requestsPeak = Math.max(requestsPeak, r.requests);
+    samples.push(r.lights);
+    rounds.push(`${Date.now() - tRound}/${r.frames}`);
   }
   await chests(0);
-  await page.waitForTimeout(1500);
+  await settle(1500, 5);
   const p1 = await programs();
   const where = JSON.stringify({ p0, p1, l0, samples, projectilesSeen, requestsPeak });
   console.log(`light-pool: ${where}`);
-  console.log(`[light-pool] phases ms ${JSON.stringify({ ...phase, rounds, total: Date.now() - t0 })}`);
+  console.log(`[light-pool] boot ${phase.boot} ms, warm-up ${phase.warm} ms, rounds (ms/frames) ${rounds.join(' ')}, total ${Date.now() - t0} ms`);
 
   // PRESENCE: the casts and the chests really happened, or nothing above was exercised.
   expect(projectilesSeen, `SETUP: no cast produced a projectile — the F key never cast: ${where}`).toBeGreaterThan(0);

@@ -29,10 +29,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [shard5, shard8, pool-alone, pool-quarter, chevron-alone]
-        rep: [1, 2]
+        what: [shard5, pool-alone]
+        rep: [1, 2, 3]
         include:
-          - what: chevron-mutant
+          - what: pool-mutant
             rep: 1
     env:
       E2E_RENDERER: webgpu
@@ -64,6 +64,12 @@ jobs:
       - name: windup-chevron alone
         if: matrix.what == 'chevron-alone'
         run: npm run test:e2e -- tests/e2e/windup-chevron.spec.js --retries=0 --reporter=list
+      - name: light-pool, F never pressed (mutant; must go RED on the presence check)
+        if: matrix.what == 'pool-mutant'
+        run: |
+          sed -i "s|    await page.keyboard.press('KeyF');|    await Promise.resolve();|" tests/e2e/light-pool.spec.js
+          grep -c "keyboard.press('KeyF')" tests/e2e/light-pool.spec.js || true
+          if npm run test:e2e -- tests/e2e/light-pool.spec.js --retries=0 --reporter=list; then echo "MUTANT SURVIVED"; exit 1; else echo "MUTANT KILLED"; fi
       - name: windup-chevron, the hold ended before the release (mutant; must go RED on the lapsed check)
         if: matrix.what == 'chevron-mutant'
         run: |
