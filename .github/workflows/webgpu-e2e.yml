@@ -35,6 +35,8 @@ on:
       - 'frontend/tests/e2e/heavy-melee.spec.js'
       - 'frontend/tests/e2e/light-script.spec.js'
       - 'frontend/tests/e2e/place-clear-of-player.spec.js'
+      - 'frontend/tests/e2e/windup-chevron.spec.js'
+      - 'frontend/tests/e2e/light-pool.spec.js'
       - 'frontend/package-lock.json'
   pull_request:
     branches: [main]
@@ -59,6 +61,8 @@ on:
       - 'frontend/tests/e2e/heavy-melee.spec.js'
       - 'frontend/tests/e2e/light-script.spec.js'
       - 'frontend/tests/e2e/place-clear-of-player.spec.js'
+      - 'frontend/tests/e2e/windup-chevron.spec.js'
+      - 'frontend/tests/e2e/light-pool.spec.js'
       - 'frontend/package-lock.json'
   workflow_dispatch:
 
