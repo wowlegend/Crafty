@@ -19,6 +19,27 @@
 
 ---
 
+## 2026-12-08 (WebGPU: windup-chevron and light-pool) — [KEVIN] "Fix them"
+
+593. **windup-chevron.spec.js holds the world until its last read, and light-pool.spec.js reads each cast in the page,
+     in drawn frames, at a quarter-size canvas; nothing in the game changed.** Both failed 3 of 3 on PR #113's WebGPU
+     run (48056345441). windup-chevron froze the world with one `triggerHitstop(60000)`, and on that runner each try
+     outlived it (frames ran up to 8 s apart): the world thawed, the zombie walked up to the player, and the chevron read
+     24 degrees for a zombie behind, 148 for one ahead, or the zombie ahead stood under the camera. It now holds the world
+     with `_worldHold.js` (capped at the test's timeout, ended by `release()` after the last read, as item 591's specs
+     do), checks the hold did not lapse, and prints each mob's status in its failure messages; one passing run held the
+     world 71 s. light-pool outlived its 300 s: its rounds ran 5 to 43 s at the suite's 0.5 cap. Its presence check also
+     raced the clock: it read the live projectiles 700 ms after the F press, and a fireball can burst inside one frame,
+     so 0 to 3 of 20 casts were found (0 of 20 at a quarter-size canvas, where frames are quicker). Each cast is now
+     found by its id in `readProjectiles` or `readSpentProjectiles`, and read in one page task two drawn frames after it
+     shows and at least 700 ms after the press (the cooldown is 333 ms); the warm-up and final settles need 5 drawn
+     frames as well as 1.5 s, so a program that links late is counted before p0; and the canvas draws at
+     `e2eDprCap: 0.25`, as the spec reads only counts. No limit or threshold moved. Mutants: the hold ended before the
+     release fails windup-chevron on "the world hold ran out before the last read" (CI run 48085400027); F never
+     pressed fails light-pool on "no cast produced a projectile" (CI run 48089872414). Runs, no retries, under WebGPU:
+     windup-chevron 2 of 2 alone and 2 of 2 in shard 8/8; light-pool 3 of 3 alone, 20 of 20 casts found each time, and
+     3 of 3 in shard 5/8. In those shard runs lookbook-seam failed 2 of 3 and hud-ticker 1 of 3, untouched here. Row: `REVIEW:webgpu-step4:chevron-light-pool`.
+
 ## 2026-12-07 (WebGPU: place-clear-of-player) — [KEVIN] "Keep going"
 
 592. **place-clear-of-player.spec.js draws its canvas at a quarter of its CSS size and reads the old save's block in the
