@@ -1,5 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
+import { installWorldHold } from './_worldHold.js';
 
 // A CHEVRON FOR A WINDUP YOU CANNOT SEE (docs/superpowers/plans/2026-10-27-crafty-combat-stance.md, Task 7).
 //
@@ -8,10 +9,14 @@ import { bootDev, startPlayActive } from './_boot.js';
 // re-render. This drives the running game: the layer MOUNTED in the HUD, the real camera's projection, the world clock a
 // windup is stamped on, and the chevron's rect against the HUD controls it must not cover.
 //
-// STAGING. The world is frozen (triggerHitstop(60000)), so the AI worker never ticks: a zombie neither winds up on its
-// own nor strikes, and a planted windup (plantWindup, the perfect-dodge hook) holds. The spec then waits until wall
-// time has run more than 2.5 s past the world clock: a layer that read performance.now() instead of worldNow() (C4)
-// would then see a windup due 2 s out on the world clock as already expired, so C4 is killable here and nowhere else.
+// STAGING. The world is held still for the whole spec (_worldHold.js: capped at the test's timeout, ended by release()
+// after the last read), so the AI worker never ticks: a zombie neither winds up on its own nor strikes, and a planted
+// windup (plantWindup, the perfect-dodge hook) holds. A freeze sized in advance (60 s) ran out mid-spec on a slow
+// WebGPU runner (PR #113's run 48056345441, shard 8/8, 3 of 3): the zombie walked up to the player, and the chevron
+// read 24 degrees for one behind, 148 for one ahead, or the zombie ahead stood under the camera. The spec then waits
+// until wall time has run more than 2.5 s past the world clock: a layer that read performance.now() instead of
+// worldNow() (C4) would then see a windup due 2 s out on the world clock as already expired, so C4 is killable here
+// and nowhere else.
 //
 // CASES, in this order: (2) a zombie 2 m behind and NO windup: no chevron; (1) the same zombie with a planted windup:
 // exactly one chevron, pointing behind, inside the viewport and clear of the hotbar, every [data-hud-interactive] and
@@ -64,13 +69,14 @@ function installChevronHelpers() {
       return Number.isFinite(y) ? y : null;
     },
     async frames(n) { for (let i = 0; i < n; i++) await frame(); },
-    // Freeze the world, then wait until wall time has run > 2.5 s past the world clock (see the header).
-    async freeze() {
+    // Hold the world still, then wait until wall time has run > 2.5 s past the world clock (see the header).
+    async freeze(capMs) {
+      if (!window.__e2eHoldWorld) return { why: 'SETUP: the world hold was never installed (page.addInitScript(installWorldHold))' };
       H.heal();
       store().setTimeOfDay?.(0.5);
       H.killHostiles(40);
       H.setView(H.yaw, 0);
-      store().triggerHitstop(60000);
+      window.__e2eHoldWorld({ capMs });
       const t0 = performance.now();
       while (performance.now() - call('worldNow') <= 2500 && performance.now() - t0 < 12000) await frame();
       const gap = performance.now() - call('worldNow');
@@ -133,6 +139,7 @@ test.describe('windup chevron', () => {
 
   test('a windup behind gets a chevron clear of the HUD; none for no windup or one in view; a pitched-up view gets one at the top', async ({ page }) => {
     await page.addInitScript(installChevronHelpers);
+    await page.addInitScript(installWorldHold);
     await bootDev(page);
     await startPlayActive(page);
     await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.GameMethods?.damageMob
@@ -145,7 +152,8 @@ test.describe('windup chevron', () => {
     });
 
     try {
-      const fz = await page.evaluate(() => window.__chevronSpec.freeze());
+      const fz = await page.evaluate((capMs) => window.__chevronSpec.freeze(capMs), test.info().timeout || 420000);
+      expect(fz.why, fz.why).toBeUndefined();
       expect(fz.gap, `SETUP: wall time ran only ${fz.gap} ms past the world clock in 12 s of freeze — the freeze did not hold`).toBeGreaterThan(2500);
       expect(fz.left, `SETUP: the freeze has only ${fz.left} ms left`).toBeGreaterThan(20000);
 
@@ -164,7 +172,7 @@ test.describe('windup chevron', () => {
       const one = await page.evaluate(() => window.__chevronSpec.waitChevrons(30, (c) => c.on.length > 0));
       const st1 = await page.evaluate((id) => window.__chevronSpec.status(id), sp.id);
       expect(one.on.length, `a windup 2 m behind got ${one.on.length} chevrons in ${one.frames} frames, not 1 — ${JSON.stringify(st1)}`).toBe(1);
-      expect(Math.abs(one.on[0].angle), `the chevron for a windup behind points at ${one.on[0].angle} degrees`).toBeGreaterThanOrEqual(160);
+      expect(Math.abs(one.on[0].angle), `the chevron for a windup behind points at ${one.on[0].angle} degrees — ${JSON.stringify(st1)}`).toBeGreaterThanOrEqual(160);
       expect(one.on[0].mob).toBe(String(sp.id));
       const clear1 = await page.evaluate((r) => window.__chevronSpec.clearOf(r), one.on[0].rect);
       console.log(`windup-chevron: case 1 chevron at ${JSON.stringify(one.on[0].rect)}; checked against ${JSON.stringify(clear1.counts)}`);
@@ -182,7 +190,8 @@ test.describe('windup chevron', () => {
       // At level pitch a zombie 2.5 m ahead sits low in the frame (the eye is about 1.7 m over its feet), so the view
       // tips down a little to put it well inside the 0.94 on-screen band.
       const p3 = await page.evaluate(async (id) => { const H = window.__chevronSpec; H.setView(H.yaw, -0.25); await H.frames(2); return H.project(id); }, ah.id);
-      expect(p3 && p3.z < 1 && Math.abs(p3.x) < 0.9 && Math.abs(p3.y) < 0.9, `SETUP: the zombie ahead is not on screen — ndc ${JSON.stringify(p3)}`).toBe(true);
+      const st3 = await page.evaluate((id) => window.__chevronSpec.status(id), ah.id);
+      expect(p3 && p3.z < 1 && Math.abs(p3.x) < 0.9 && Math.abs(p3.y) < 0.9, `SETUP: the zombie ahead is not on screen — ndc ${JSON.stringify(p3)} ${JSON.stringify(st3)}`).toBe(true);
       await page.evaluate((id) => window.__chevronSpec.plant(id, 2000), ah.id);
       const inView = await page.evaluate(() => window.__chevronSpec.waitChevrons(10, () => false));
       expect(inView.on.length, `a windup in view (ndc ${JSON.stringify(p3)}) got a chevron — ${JSON.stringify(inView.on)}`).toBe(0);
@@ -201,12 +210,17 @@ test.describe('windup chevron', () => {
       expect(Math.abs(pitched.held - pitched.pitch), `SETUP: the pitch did not hold (set ${pitched.pitch}, read ${pitched.held})`).toBeLessThan(0.02);
       const top = await page.evaluate(() => window.__chevronSpec.waitChevrons(30, (c) => c.on.length > 0));
       expect(top.on.length, `a windup above a pitched-up view (ndc ${JSON.stringify(pitched.ndc)}) got ${top.on.length} chevrons, not 1`).toBe(1);
-      expect(Math.abs(top.on[0].angle), `the pitched-up chevron is not top-centre: ${top.on[0].angle} degrees`).toBeLessThanOrEqual(20);
+      const st4 = await page.evaluate((id) => window.__chevronSpec.status(id), ah.id);
+      expect(Math.abs(top.on[0].angle), `the pitched-up chevron is not top-centre: ${top.on[0].angle} degrees — ${JSON.stringify(st4)}`).toBeLessThanOrEqual(20);
       const clear4 = await page.evaluate((r) => window.__chevronSpec.clearOf(r), top.on[0].rect);
       console.log(`windup-chevron: case 4 chevron at ${JSON.stringify(top.on[0].rect)} (pitch ${pitched.pitch})`);
       expect(clear4.inside, `the top chevron left the viewport — ${JSON.stringify(top.on[0].rect)}`).toBe(true);
       expect(clear4.hits.filter((h) => h.sel === '[data-testid="hud-compass"]'), `the top chevron covers the compass — ${JSON.stringify(clear4.hits)}`).toEqual([]);
       expect(clear4.hits, `the top chevron covers a HUD control — ${JSON.stringify(clear4.hits)}`).toEqual([]);
+
+      const hold = await page.evaluate(() => window.__e2eWorldHold.release());
+      console.log(`[windup-chevron] world held ${hold.heldMs} ms over ${hold.frames} drawn frames (longest ${hold.longestFrameMs} ms, cap ${hold.capMs}, lapsed ${hold.lapsed})`);
+      expect(hold.lapsed, `SETUP: the world hold ran out before the last read: ${JSON.stringify(hold)}`).toBe(false);
     } finally {
       await page.evaluate(() => { window.__chevronSpec?.setView(window.__chevronSpec.yaw, 0); window.__chevronSpec?.thaw(); }).catch(() => {});
     }

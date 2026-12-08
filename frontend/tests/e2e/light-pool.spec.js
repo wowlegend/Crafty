@@ -24,8 +24,11 @@ import { bootDev, startPlayActive } from './_boot.js';
 //   E0 identity (a comment edit in lightPool.jsx)                           -> must SURVIVE
 test('20 casts and chest spawns leave renderer.info.programs and the point-light count unchanged', async ({ page }) => {
   test.setTimeout(300000);
+  const t0 = Date.now();
+  const phase = {};
   await bootDev(page);
   await startPlayActive(page);
+  phase.boot = Date.now() - t0;
   await page.evaluate(() => window.__craftyTest.call('setQualityTier', 'high'));
   await page.evaluate(() => { window.__craftyTest.call('governorSignal', 'decline'); window.__craftyTest.call('governorSignal', 'decline'); });
   const gov = await page.evaluate(() => window.__craftyTest.call('readGovernor'));
@@ -49,6 +52,7 @@ test('20 casts and chest spawns leave renderer.info.programs and the point-light
   }, n);
 
   // WARM-UP: one of everything, so every first-use program has linked.
+  const tWarm = Date.now();
   await cast();
   await chests(3);
   await page.waitForTimeout(1500);
@@ -57,22 +61,28 @@ test('20 casts and chest spawns leave renderer.info.programs and the point-light
   const p0 = await programs();
   const l0 = await pointLights();
   expect(p0, 'SETUP: readPostFx reports no program count').toBeGreaterThan(0);
+  phase.warm = Date.now() - tWarm;
+  const rounds = [];
 
   const samples = [];
   let projectilesSeen = 0;
   let requestsPeak = 0;
   for (let i = 0; i < 20; i++) {
+    const tRound = Date.now();
     if (i % 4 === 0) await chests(i % 8 === 0 ? 4 : 0);
     await cast();
     projectilesSeen += (await page.evaluate(() => window.__craftyTest.call('readProjectiles').length)) > 0 ? 1 : 0;
     requestsPeak = Math.max(requestsPeak, (await page.evaluate(() => window.__craftyTest.call('readLightPool'))).requests);
     samples.push(await pointLights());
+    rounds.push(Date.now() - tRound);
+    console.log(`[light-pool] round ${i} ${rounds[i]} ms (boot ${phase.boot}, warm-up ${phase.warm})`);
   }
   await chests(0);
   await page.waitForTimeout(1500);
   const p1 = await programs();
   const where = JSON.stringify({ p0, p1, l0, samples, projectilesSeen, requestsPeak });
   console.log(`light-pool: ${where}`);
+  console.log(`[light-pool] phases ms ${JSON.stringify({ ...phase, rounds, total: Date.now() - t0 })}`);
 
   // PRESENCE: the casts and the chests really happened, or nothing above was exercised.
   expect(projectilesSeen, `SETUP: no cast produced a projectile — the F key never cast: ${where}`).toBeGreaterThan(0);
