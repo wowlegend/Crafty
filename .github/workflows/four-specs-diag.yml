@@ -76,7 +76,7 @@ jobs:
               sed -i '/    claims -= 1;/{n;d}' src/ui/hudTicker.js
               grep -n -A2 "claims -= 1;" src/ui/hudTicker.js; SPEC=hud-ticker; WANT='under Unlimited' ;;
             mutant-forge-no-w)
-              sed -i "s|    await page.keyboard.down('w');|    // W never held (mutant)|; s|stopAt: TALK_RANGE - 1.5, maxFrames: 900,|stopAt: TALK_RANGE - 1.5, maxFrames: 60,|" tests/e2e/forge.spec.js
+              sed -i "s|    await page.keyboard.down('w');|    // W never held (mutant)|; s|stopAt: TALK_RANGE - 3, maxFrames: 900,|stopAt: TALK_RANGE - 3, maxFrames: 60,|" tests/e2e/forge.spec.js
               grep -n "W never held (mutant)\|maxFrames: 60," tests/e2e/forge.spec.js; SPEC=forge; WANT='W held did not walk the player to Mara' ;;
             mutant-renderer-frames)
               sed -i 's|    frames.current += 1; // one per R3F frame drawn|    // frames not counted (mutant)|' src/render/FrameCap.jsx
