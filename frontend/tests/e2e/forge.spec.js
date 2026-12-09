@@ -104,12 +104,20 @@ function faceMara() {
   return Math.hypot(dx, dz);
 }
 
-/** In the page, with W held: steer at Mara where she stands every drawn frame until the camera is within `stopAt`, then
- *  in that same frame let W go and hold the world (_worldHold.js), which stops the player's own motion from the next
- *  frame, Mara's circle with it, and every hostile, until the spec releases it once G has opened the card. The press is
- *  the real key. Its release is dispatched here (the game's own keyup handler takes it, as heavy-melee.spec.js's
- *  in-page T and R are taken) and the hold is here because a CI frame can be a 0.25 s step of a 14 m/s walk: a keyup
- *  sent back from Playwright, or one sent here with no hold, lands after the player has walked metres past her. */
+/** In the page, with W held: steer at Mara where she stands every drawn frame until the player will be within `stopAt`
+ *  after the step already taken, then in that same frame let W go and hold the world (_worldHold.js), which stops the
+ *  player's own motion from the next frame, Mara's circle with it, and every hostile, until the spec releases it once G
+ *  has opened the card. The press is the real key. Its release is dispatched here (the game's own keyup handler takes
+ *  it, as heavy-melee.spec.js's in-page T and R are taken) and the hold is here because a CI frame can be a 0.25 s step
+ *  of a 14 m/s walk: a keyup sent back from Playwright, or one sent here with no hold, lands after the player has walked
+ *  metres past her.
+ *
+ *  ONE STEP IS ALREADY TAKEN WHEN THE CAMERA IS READ. The Player's frame moves the body by setting its next kinematic
+ *  translation, which the physics step applies after the camera has followed the body where it stood (Components.jsx,
+ *  moveKinematic, then the camera's lerp to translation()), so the body is a frame's walk ahead of the camera, and the
+ *  hold does not take that step back. On main's WebGPU run 48202035922 (shard 3/8) the walk came 11.8 m in 4 frames,
+ *  read 0.1 m from Mara, and settled 4.05 m past her. So W goes when the distance less the last frame's step is within
+ *  `stopAt`. */
 async function walkTo({ stopAt, maxFrames, capMs }) {
   const frame = () => new Promise((r) => requestAnimationFrame(r));
   const cam = window.__threeCamera;
@@ -121,13 +129,20 @@ async function walkTo({ stopAt, maxFrames, capMs }) {
     return Math.hypot(dx, dz);
   };
   const from = face();
-  let d = from, n = 0;
-  while (d > stopAt && n < maxFrames) { await frame(); d = face(); n++; }
+  let d = from, step = 0, n = 0;
+  while (d - step > stopAt && n < maxFrames) {
+    await frame();
+    const next = face();
+    step = Math.max(0, d - next);
+    d = next;
+    n++;
+  }
+  const reached = d - step <= stopAt;
   window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true }));
   if (!window.__e2eHoldWorld) return { why: 'SETUP: the world hold was never installed (page.addInitScript(installWorldHold))' };
   window.__e2eHoldWorld({ capMs });
   for (let i = 0; i < 3; i++) await frame();
-  return { from, to: d, settled: face(), frames: n, active: window.__craftyTest.call('readIntents').active, alive: window.useGameStore.getState().isAlive };
+  return { from, to: d, step, reached, settled: face(), frames: n, active: window.__craftyTest.call('readIntents').active, alive: window.useGameStore.getState().isAlive };
 }
 
 const read = (page) => page.evaluate(() => {
@@ -170,9 +185,10 @@ test.describe('the Forge', () => {
     const walk = await page.evaluate(walkTo, { stopAt: TALK_RANGE - 1.5, maxFrames: 900, capMs: test.info().timeout || 240000 });
     await release(page, 'w');
     expect(walk.why, walk.why).toBeUndefined();
-    expect(walk.to, `W held did not walk the player to Mara: ${JSON.stringify(walk)}`).toBeLessThanOrEqual(TALK_RANGE - 1.5);
-    expect(start - walk.to, `the player did not move from ${start} m: ${JSON.stringify(walk)}`).toBeGreaterThan(3);
-    expect(walk.settled, `SETUP: the player did not stop in reach when W was let go: ${JSON.stringify(walk)}`).toBeLessThan(TALK_RANGE);
+    console.log(`[forge] walk ${JSON.stringify(walk)}`);
+    expect(walk.reached, `W held did not walk the player to Mara in ${walk.frames} drawn frames: ${JSON.stringify(walk)}`).toBe(true);
+    expect(start - walk.settled, `the player did not move from ${start} m: ${JSON.stringify(walk)}`).toBeGreaterThan(3);
+    expect(walk.settled, `the player did not stop in reach when W was let go: ${JSON.stringify(walk)}`).toBeLessThan(TALK_RANGE);
 
     // 3. G OPENS THE FORGE CARD.
     await page.evaluate(clearHostiles, 80);

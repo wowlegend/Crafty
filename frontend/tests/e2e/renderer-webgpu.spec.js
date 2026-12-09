@@ -34,13 +34,25 @@ test('?renderer=webgpu: three’s WebGPURenderer draws the world, play starts an
   expect(f0, 'SETUP: the frame counter hook is not there').not.toBeNull();
   // The rate is logged either way: on CI's software renderer this path compiles every node material on its first
   // frames, and how slowly it draws there is the measure steps 2 and 3 are judged against.
-  const t0 = Date.now();
-  try {
-    await expect.poll(frames, { message: 'no frame was drawn in 20 s under the WebGPU renderer', timeout: 20000 }).toBeGreaterThan(f0 + 10);
-  } finally {
-    const f1 = await frames().catch(() => null);
-    console.log(`[renderer-webgpu] frames after spawn: ${f0} -> ${f1} in ${Date.now() - t0} ms`);
-  }
+  //
+  // COUNTED AGAINST THE PAGE'S OWN FRAMES, NOT ONLY THE CLOCK. The cap's loop renders on the page's animation frames,
+  // and on a slow WebGPU runner those came a second apart: 16 renders in 17.8 s, short of the 10 asked for in 20 s
+  // (main's WebGPU run 48202035922, shard 7/8), while the renderer was drawing on every frame it was given. So the wait
+  // gives up after 20 s AND 40 animation frames of the page: a renderer that stopped drawing still fails it, because the
+  // page's frames run on without it.
+  const advance = await page.evaluate(async ({ f0, ms, pageFrames }) => {
+    const read = () => window.__craftyTest.call('readFrameloop')?.frames ?? null;
+    const t0 = performance.now();
+    let n = 0, f = read();
+    while (!(f > f0 + 10) && (n < pageFrames || performance.now() - t0 < ms)) {
+      await new Promise((r) => requestAnimationFrame(r));
+      n++;
+      f = read();
+    }
+    return { f0, f1: f, pageFrames: n, ms: Math.round(performance.now() - t0) };
+  }, { f0, ms: 20000, pageFrames: 40 });
+  console.log(`[renderer-webgpu] frames after spawn: ${advance.f0} -> ${advance.f1} in ${advance.ms} ms over ${advance.pageFrames} page frames`);
+  expect(advance.f1, `fewer than 10 frames were drawn under the WebGPU renderer in 20 s and 40 page frames: ${JSON.stringify(advance)}`).toBeGreaterThan(f0 + 10);
 
   // The canvas is not blank: real tonal range in a screenshot of three's canvas alone. The HUD (hotbar, crosshair,
   // the minimap's 2D canvas) is drawn over it during play and would give a black world tonal range, so every element
