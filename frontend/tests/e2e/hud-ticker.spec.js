@@ -29,9 +29,19 @@ test('the compass follows the camera under the cap and under Unlimited, and the 
       return orig((t) => { counts[m] = (counts[m] || 0) + 1; fn(t); });
     };
   });
+  // WAITS COUNT DRAWN FRAMES AS WELL AS WALL TIME. On a slow WebGPU runner frames came seconds apart, and a 2000 ms
+  // window under Unlimited saw no frame at all, so it counted no HUD rAF and failed the SETUP check (PR #114's
+  // diagnostic run 48089872414, shard 5/8). Each wait here ends after `ms` AND `frames` animation frames; the frames are
+  // counted by a loop this spec registers, which the instrument files under 'other', never under a HUD module.
+  const settle = (ms, frames) => page.evaluate(async ({ ms, frames }) => {
+    const t0 = performance.now();
+    let n = 0;
+    while (n < frames || performance.now() - t0 < ms) { await new Promise((r) => requestAnimationFrame(r)); n++; }
+    return { frames: n, ms: Math.round(performance.now() - t0) };
+  }, { ms, frames });
   await bootDev(page);
   await startPlayActive(page);
-  await page.waitForTimeout(2000);
+  await settle(2000, 3);
   await page.evaluate(() => {
     const el = document.querySelector('[data-testid="compass-track"]');
     window.__compassWrites = 0;
@@ -52,31 +62,35 @@ test('the compass follows the camera under the cap and under Unlimited, and the 
         const cam = window.__threeCamera;
         cam.lookAt(cam.position.x + x, cam.position.y, cam.position.z + z);
       }, [dx, dz]);
-      await page.waitForTimeout(600);
+      await settle(600, 3);
     }
     return (await page.evaluate(() => window.__compassWrites)) - before;
   };
-  const hudRafOver = async (ms) => {
-    const a = await page.evaluate(() => ({ ...window.__rafBySource }));
-    await page.waitForTimeout(ms);
-    const b = await page.evaluate(() => ({ ...window.__rafBySource }));
-    const hud = ['HUD.jsx', 'ui/Compass.jsx', 'ui/AbilityBar.jsx', 'ui/hudTicker.js'].reduce((n, k) => n + ((b[k] || 0) - (a[k] || 0)), 0);
-    return { hud, all: b };
-  };
+  // The HUD's rAF callbacks over a window of `ms` AND `frames` animation frames, read in one evaluate so the window is
+  // exactly the frames counted.
+  const hudRafOver = (ms, frames) => page.evaluate(async ({ ms, frames }) => {
+    const a = { ...window.__rafBySource };
+    const t0 = performance.now();
+    let n = 0;
+    while (n < frames || performance.now() - t0 < ms) { await new Promise((r) => requestAnimationFrame(r)); n++; }
+    const b = { ...window.__rafBySource };
+    const hud = ['HUD.jsx', 'ui/Compass.jsx', 'ui/AbilityBar.jsx', 'ui/hudTicker.js'].reduce((s, k) => s + ((b[k] || 0) - (a[k] || 0)), 0);
+    return { hud, frames: n, ms: Math.round(performance.now() - t0), all: b };
+  }, { ms, frames });
 
   // Under the default 60 cap: the compass follows, and no HUD module runs its own rAF (FrameCap ticks it).
   const capped = await page.evaluate(() => window.__craftyTest.call('readFrameloop'));
   expect(capped.loop, `SETUP: the default cap is not on: ${JSON.stringify(capped)}`).toBe('demand');
   const cappedWrites = await turnAndCount();
-  const cappedRaf = await hudRafOver(2000);
+  const cappedRaf = await hudRafOver(2000, 20);
 
   // Unlimited: FrameCap's loop stops; the ticker must fall back to its own rAF (F10).
   await page.evaluate(() => window.useGameStore.getState().setFrameCap(0));
-  await page.waitForTimeout(800);
+  await settle(800, 3);
   const free = await page.evaluate(() => window.__craftyTest.call('readFrameloop'));
   expect(free.loop, `SETUP: Unlimited did not take: ${JSON.stringify(free)}`).toBe('always');
   const freeWrites = await turnAndCount();
-  const freeRaf = await hudRafOver(2000);
+  const freeRaf = await hudRafOver(2000, 20);
   await page.evaluate(() => window.useGameStore.getState().setFrameCap(60));
 
   const where = JSON.stringify({ cappedWrites, freeWrites, cappedRaf, freeRaf });

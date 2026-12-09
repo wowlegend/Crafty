@@ -45,8 +45,29 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const offBearing = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
 
+// WAITS COUNT DRAWN FRAMES AS WELL AS WALL TIME. A pose, a stand, a look, clear() and the dragon's flight each take
+// effect on a frame the Player or the boss system draws, and on a slow WebGPU runner frames came seconds apart: a wait
+// of 1200 ms read the camera still at the pose after clear(), and one of 2000 ms read the released dragon 0.499 m from
+// where it was held (PR #114's diagnostic run 48089872414, shard 5/8, 2 of 3 reps). So a hold is read after `ms` AND
+// `frames` drawn frames, and a change is waited for until it shows, giving up only after both.
+const settle = (page, ms, frames) => page.evaluate(async ({ ms, frames }) => {
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  const t0 = performance.now();
+  let n = 0;
+  while (n < frames || performance.now() - t0 < ms) { await frame(); n++; }
+  return n;
+}, { ms, frames });
+
+// A QUARTER-SIZE CANVAS. The spec reads no pixel: it reads the camera, the body, the scene graph, the store and the
+// readout's text, and the readout's DPR is compared with the live renderer's, whatever it is. Alone on a slow WebGPU
+// runner it outlived its 240 s at the suite's 0.5 cap (this branch's diagnostic run 48282452948), and frames come
+// quicker on a smaller buffer (light-pool.spec.js, DECISIONS item 593). Each phase prints when it ended.
+test.use({ e2eDprCap: 0.25 });
+
 test('lookbook seam: absent without the parameter; pose pins the live camera, setCycle moves the sun, Show Stats reads the live renderer and counts a real context loss', async ({ page }) => {
   test.setTimeout(WORLD_TIMEOUT_MS + 150000);
+  const t0 = Date.now();
+  const phase = (name) => console.log(`[lookbook-seam] ${name} at ${Date.now() - t0} ms`);
 
   // 1. Closed without the parameter.
   await bootDev(page);
@@ -75,6 +96,7 @@ test('lookbook seam: absent without the parameter; pose pins the live camera, se
     await page.waitForTimeout(250);
   }
   expect(held, 'SETUP: the seam\'s play() never held the input gate live').toBeGreaterThanOrEqual(2);
+  phase('world built, input live');
 
   // 2. The pose pins the live camera and holds; the hands unmount; clear() hands it back. The hands live in the
   // viewmodel scene (render/viewmodel.js), so they are counted there through the seam, not on the camera.
@@ -85,20 +107,30 @@ test('lookbook seam: absent without the parameter; pose pins the live camera, se
   const free = await cam();
   expect(free.nodes, `SETUP: no hands mounted before the pose, so their leaving cannot be seen: ${JSON.stringify(free)}`).toBeGreaterThan(0);
   await page.evaluate((p) => window.__craftyLookbook.pose(p), HEARTH);
-  await page.waitForTimeout(800);
+  await settle(page, 800, 3);
   const posed = await cam();
   expect(dist(posed.p, HEARTH.position), `the camera did not move to the pose: ${JSON.stringify({ free, posed })}`).toBeLessThan(0.01);
-  await page.waitForTimeout(1200);
+  await settle(page, 1200, 5);
   const later = await cam();
   expect(dist(later.p, HEARTH.position), `the pose did not HOLD — the follow-cam pulled it back: ${JSON.stringify({ posed, later })}`).toBeLessThan(0.01);
   expect(later.nodes, `the hands stayed mounted while posed (${free.nodes} nodes free, ${later.nodes} posed)`).toBe(0);
 
-  await page.evaluate(() => window.__craftyLookbook.clear());
-  await page.waitForTimeout(1200);
-  const back = await cam();
+  // Waited for until the camera has left the pose and the hands are back, giving up after 1200 ms and 30 drawn frames.
+  const back = await page.evaluate(async ({ pose, ms, frames }) => {
+    window.__craftyLookbook.clear();
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const read = () => ({ p: window.__threeCamera.position.toArray(), nodes: window.__craftyLookbook.info().handNodes });
+    const t0 = performance.now();
+    let n = 0, r = read();
+    while (!(Math.hypot(r.p[0] - pose[0], r.p[1] - pose[1], r.p[2] - pose[2]) > 5 && r.nodes > 0) && (n < frames || performance.now() - t0 < ms)) {
+      await frame(); n++; r = read();
+    }
+    return { ...r, frames: n, ms: Math.round(performance.now() - t0) };
+  }, { pose: HEARTH.position, ms: 1200, frames: 30 });
   expect(dist(back.p, HEARTH.position), `clear() did not hand the camera back to the player: ${JSON.stringify(back)}`).toBeGreaterThan(5);
   // More than while posed, not equal to before: the held item can change the hands' node count between reads.
   expect(back.nodes, `the hands did not come back after clear() (${later.nodes} posed, ${back.nodes} after)`).toBeGreaterThan(later.nodes);
+  phase(`pose held and cleared (clear() seen in ${back.frames} frames, ${back.ms} ms)`);
 
   // 2b. The eye level. Four metres due south of where the body rests is open plains (scripts/visual/_lookbook.mjs,
   // the walking clips' bearing), so the stand lands on ground, not inside a tree.
@@ -107,14 +139,14 @@ test('lookbook seam: absent without the parameter; pose pins the live camera, se
   expect(home, 'SETUP: the seam reads no player body').not.toBeNull();
   const spot = [home[0], home[1] + 0.5, home[2] + 4];
   await lb('stand', { position: spot });
-  await page.waitForTimeout(1000);
+  await settle(page, 1000, 5);
   const stood = await lb('info');
   expect(flat(stood.body, spot), `stand() did not move the live body: ${JSON.stringify({ home, spot, body: stood.body })}`).toBeLessThan(0.25);
   for (const heading of [90, 270]) {
     await lb('look', { heading, pitch: 0 });
-    await page.waitForTimeout(800);
+    await settle(page, 800, 5);
     const h = (await lb('info')).heading;
-    expect(offBearing(h, heading), `look() faced ${heading} and the camera faces ${h} 800 ms later: the Player rig turned it`).toBeLessThan(1);
+    expect(offBearing(h, heading), `look() faced ${heading} and the camera faces ${h} 800 ms and 5 drawn frames later: the Player rig turned it`).toBeLessThan(1);
   }
   const spawned = await page.evaluate(() => {
     const s = window.useGameStore.getState();
@@ -135,6 +167,7 @@ test('lookbook seam: absent without the parameter; pose pins the live camera, se
   expect(left, 'clearHostiles() reported a removal but the zombie is still in the ECS').toBe(false);
   expect(await page.evaluate(() => window.useGameStore.getState().totalXP), 'clearing granted XP, as a kill does').toBe(xp);
   await lb('stand', { position: home });
+  phase('stand, look and clearHostiles');
 
   // 2c. The dragon (DECISIONS 2026-10-30 item 122): dragon() wakes it through the boss system's lookbook spawn (only on a
   // ?lookbook=1 page), its lazy chunk mounts the 'crafty:dragon-chunk' group in the live scene, and the hold keeps it
@@ -153,15 +186,25 @@ test('lookbook seam: absent without the parameter; pose pins the live camera, se
   await page.waitForFunction(() => !!window.__threeScene?.getObjectByName('crafty:dragon-chunk'), null, { timeout: 30000 }).catch(() => {});
   const woke = await dragonGroup();
   expect(woke, `the dragon's chunk never mounted its group in the live scene: ${JSON.stringify((await lb('info')).dragon)}`).not.toBeNull();
-  await page.waitForTimeout(1500);
+  await settle(page, 1500, 5);
   const heldDragon = await dragonGroup();
   expect(dist(heldDragon.at, dragonAt), `the held dragon moved: ${JSON.stringify({ dragonAt, heldDragon })}`).toBeLessThan(0.01);
   expect((await lb('info')).dragon).toMatchObject({ active: true, hold: 'rest' });
-  await lb('dragon', { pose: null });
-  await page.waitForTimeout(2000);
-  const flying = await dragonGroup();
+  // Released, waited for until it has flown off the held spot, giving up after 2000 ms and 60 drawn frames.
+  const flying = await page.evaluate(async ({ from, ms, frames }) => {
+    window.__craftyLookbook.dragon({ pose: null });
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const at = () => window.__threeScene?.getObjectByName('crafty:dragon-chunk')?.children[0]?.position.toArray() ?? null;
+    const t0 = performance.now();
+    let n = 0, p = at();
+    while (!(p && Math.hypot(p[0] - from[0], p[1] - from[1], p[2] - from[2]) > 0.5) && (n < frames || performance.now() - t0 < ms)) {
+      await frame(); n++; p = at();
+    }
+    return { at: p, frames: n, ms: Math.round(performance.now() - t0) };
+  }, { from: dragonAt, ms: 2000, frames: 60 });
   expect(dist(flying.at, dragonAt), `released, the dragon did not move, so the hold read nothing: ${JSON.stringify(flying)}`).toBeGreaterThan(0.5);
   await page.evaluate(() => window.useGameStore.getState().suspendBossEncounter());
+  phase(`dragon held and released (flew in ${flying.frames} frames, ${flying.ms} ms)`);
 
   // 3. The time of day, read back from the running sky.
   await page.evaluate(() => window.__craftyLookbook.setCycle(0.75));
@@ -175,10 +218,11 @@ test('lookbook seam: absent without the parameter; pose pins the live camera, se
   const day = await page.evaluate(() => ({ sun: window.useGameStore.getState().sunAboveHorizon, cycle: window.__craftyLookbook.info().cycle }));
   expect(day.sun, `setCycle(0.30) — early afternoon — left the sun below the horizon: ${JSON.stringify(day)}`).toBe(true);
 
+  phase('setCycle');
   // 4. The readout, against the live renderer.
   const readout = async () => page.evaluate(() => document.querySelector('[data-testid="frame-stats"]')?.textContent ?? null);
   await page.keyboard.press('F3');
-  await page.waitForTimeout(1500);
+  await settle(page, 1500, 3);
   const shown = await readout();
   const info = await page.evaluate(() => window.__craftyLookbook.info());
   expect(shown, 'the Show Stats readout is not on screen after F3').not.toBeNull();

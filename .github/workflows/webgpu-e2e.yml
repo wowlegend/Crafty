@@ -37,6 +37,10 @@ on:
       - 'frontend/tests/e2e/place-clear-of-player.spec.js'
       - 'frontend/tests/e2e/windup-chevron.spec.js'
       - 'frontend/tests/e2e/light-pool.spec.js'
+      - 'frontend/tests/e2e/lookbook-seam.spec.js'
+      - 'frontend/tests/e2e/hud-ticker.spec.js'
+      - 'frontend/tests/e2e/forge.spec.js'
+      - 'frontend/tests/e2e/renderer-webgpu.spec.js'
       - 'frontend/package-lock.json'
   pull_request:
     branches: [main]
@@ -63,6 +67,10 @@ on:
       - 'frontend/tests/e2e/place-clear-of-player.spec.js'
       - 'frontend/tests/e2e/windup-chevron.spec.js'
       - 'frontend/tests/e2e/light-pool.spec.js'
+      - 'frontend/tests/e2e/lookbook-seam.spec.js'
+      - 'frontend/tests/e2e/hud-ticker.spec.js'
+      - 'frontend/tests/e2e/forge.spec.js'
+      - 'frontend/tests/e2e/renderer-webgpu.spec.js'
       - 'frontend/package-lock.json'
   workflow_dispatch:
 
