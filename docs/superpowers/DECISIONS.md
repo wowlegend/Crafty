@@ -19,6 +19,30 @@
 
 ---
 
+## 2026-12-09 (WebGPU: lookbook-seam, hud-ticker, forge, renderer-webgpu) — [KEVIN] "Keep going", "Fix those two next"
+
+594. **lookbook-seam.spec.js, hud-ticker.spec.js and renderer-webgpu.spec.js wait in drawn frames as well as time, and
+     forge.spec.js lets W go a frame's step early; nothing in the game changed.** Each failed on slow WebGPU runners,
+     where frames came seconds apart. lookbook-seam read the camera 1200 ms after `clear()` and the released dragon
+     2000 ms after its release, and saw the camera still posed or the dragon 0.499 m off its spot (diagnostic run
+     48089872414, shard 5/8, 2 of 3); hud-ticker's 2000 ms window under Unlimited drew no frame, so it counted no HUD
+     rAF (1 of 3). Their waits now end after their time AND a count of drawn frames, and `clear()` and the release are
+     polled in the page until the change shows, giving up only after both; hud-ticker's windows are 20 frames and at
+     least 2 s, counted by a loop the instrument files under `other`. renderer-webgpu asked for 10 renders in 20 s and
+     got 16 in 17.8 s on main's run 48202035922 (shard 7/8, passed on retry): its wait now also runs 40 of the page's
+     own animation frames, so a renderer that stops drawing still fails. forge read the camera 0.1 m from Mara on that
+     run (shard 3/8) and settled 4.05 m past her: the Player moves the body by its next kinematic translation, which the
+     physics step applies after the camera has followed the body (Components.jsx), so the body is a frame's walk ahead
+     of what the spec reads. W now goes when the distance less the last frame's step is within 1 m of Mara, near the
+     middle of the 4 m reach on either side of her, since the step after varies (a 3.4 m step was followed by 0.9 m in
+     run 48282452948); its walk checks read where the player settled. lookbook-seam (which outlived its 240 s once alone)
+     and forge read no pixel and draw at `e2eDprCap: 0.25`; lookbook-seam prints its phases. No limit or threshold moved.
+     Mutants, each red on its own message (run 48285973133): `clear()` a no-op, the dragon's release ignored, FrameCap
+     never claiming the HUD ticker, the ticker not restarting its rAF on release, W never held with 60 frames to walk,
+     FrameCap's frame count not counted. Runs, no retries, under WebGPU (run 48285973133): each spec alone 2 of 2, and
+     shards 3/8, 5/8 and 7/8 2 of 2 each. quest-text.spec.js:54 failed once in shard 7/8 of run 48282452948, untouched
+     here. The four specs join webgpu-e2e.yml's paths. Row: `REVIEW:webgpu-step4:seam-ticker-forge-renderer`.
+
 ## 2026-12-08 (WebGPU: windup-chevron and light-pool) — [KEVIN] "Fix them"
 
 593. **windup-chevron.spec.js holds the world until its last read, and light-pool.spec.js reads each cast in the page,
