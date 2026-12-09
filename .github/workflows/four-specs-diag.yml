@@ -1,0 +1,90 @@
+name: lookbook-seam, hud-ticker, forge and renderer-webgpu (temporary diagnostic)
+
+# TEMPORARY: the four specs under WebGPU in their shards (3/8, 5/8, 7/8) and alone, twice each, with no retries, and one
+# mutant per changed wait or assertion, each of which must go RED. Deleted before the branch lands.
+on:
+  push:
+    branches: ['claude/project-thread-ks61a7']
+    paths:
+      - '.github/workflows/four-specs-diag.yml'
+      - 'frontend/tests/e2e/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: four-specs-diag-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  diag:
+    name: diag webgpu ${{ matrix.what }} rep ${{ matrix.rep }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [shard3, shard5, shard7, lookbook-seam, hud-ticker, forge, renderer-webgpu]
+        rep: [1, 2]
+        include:
+          - { what: mutant-lookbook-clear, rep: 1 }
+          - { what: mutant-lookbook-dragon, rep: 1 }
+          - { what: mutant-hud-claim, rep: 1 }
+          - { what: mutant-hud-release, rep: 1 }
+          - { what: mutant-forge-no-w, rep: 1 }
+          - { what: mutant-renderer-frames, rep: 1 }
+    env:
+      E2E_RENDERER: webgpu
+      COVERAGE: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: a shard, no retries
+        if: startsWith(matrix.what, 'shard')
+        run: npm run test:e2e -- --shard=${MATRIX_WHAT#shard}/8 --grep-invert="@local-only" --retries=0 --reporter=list
+        env:
+          MATRIX_WHAT: ${{ matrix.what }}
+      - name: one spec alone, no retries
+        if: "!startsWith(matrix.what, 'shard') && !startsWith(matrix.what, 'mutant')"
+        run: npm run test:e2e -- tests/e2e/${{ matrix.what }}.spec.js --retries=0 --reporter=list
+      - name: a mutant (must go RED)
+        if: startsWith(matrix.what, 'mutant')
+        env:
+          MATRIX_WHAT: ${{ matrix.what }}
+        run: |
+          case "$MATRIX_WHAT" in
+            mutant-lookbook-clear)
+              sed -i 's|    clear: () => { setPose(null); },|    clear: () => {},|' src/render/lookbookSeam.js
+              grep -n "clear: () => {}," src/render/lookbookSeam.js; SPEC=lookbook-seam; WANT='clear() did not hand the camera back' ;;
+            mutant-lookbook-dragon)
+              sed -i 's|if (pose === null) { setLookbookDragonHold(null); return null; }|if (pose === null) { return null; }|' src/render/lookbookSeam.js
+              grep -n "if (pose === null) { return null; }" src/render/lookbookSeam.js; SPEC=lookbook-seam; WANT='released, the dragon did not move' ;;
+            mutant-hud-claim)
+              sed -i 's|const release = drivesHud ? claimHudTick() : null;|const release = null;|' src/render/FrameCap.jsx
+              grep -n "const release = null;" src/render/FrameCap.jsx; SPEC=hud-ticker; WANT='HUD rAF callbacks under the cap' ;;
+            mutant-hud-release)
+              sed -i '/    claims -= 1;/{n;d}' src/ui/hudTicker.js
+              grep -n -A2 "claims -= 1;" src/ui/hudTicker.js; SPEC=hud-ticker; WANT='under Unlimited' ;;
+            mutant-forge-no-w)
+              sed -i "s|    await page.keyboard.down('w');|    // W never held (mutant)|; s|stopAt: TALK_RANGE - 1.5, maxFrames: 900,|stopAt: TALK_RANGE - 1.5, maxFrames: 60,|" tests/e2e/forge.spec.js
+              grep -n "W never held (mutant)\|maxFrames: 60," tests/e2e/forge.spec.js; SPEC=forge; WANT='W held did not walk the player to Mara' ;;
+            mutant-renderer-frames)
+              sed -i 's|    frames.current += 1; // one per R3F frame drawn|    // frames not counted (mutant)|' src/render/FrameCap.jsx
+              grep -n "frames not counted (mutant)" src/render/FrameCap.jsx; SPEC=renderer-webgpu; WANT='fewer than 10 frames were drawn' ;;
+          esac
+          set +e
+          npm run test:e2e -- tests/e2e/$SPEC.spec.js --retries=0 --reporter=list 2>&1 | tee mutant.log
+          code=${PIPESTATUS[0]}
+          set -e
+          if [ "$code" = "0" ]; then echo "MUTANT SURVIVED"; exit 1; fi
+          if grep -q "$WANT" mutant.log; then echo "MUTANT KILLED with: $WANT"; else echo "MUTANT RED, but not on: $WANT"; exit 1; fi
