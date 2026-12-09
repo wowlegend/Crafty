@@ -117,7 +117,10 @@ function faceMara() {
  *  moveKinematic, then the camera's lerp to translation()), so the body is a frame's walk ahead of the camera, and the
  *  hold does not take that step back. On main's WebGPU run 48202035922 (shard 3/8) the walk came 11.8 m in 4 frames,
  *  read 0.1 m from Mara, and settled 4.05 m past her. So W goes when the distance less the last frame's step is within
- *  `stopAt`. */
+ *  `stopAt`. That step is a guess, since frames vary: on this branch's diagnostic run 48282452948 a 3.4 m step was
+ *  followed by 0.9 m, and the player settled 4.9 m short. So `stopAt` is 1 m, near the middle of the 4 m reach on
+ *  either side of Mara (walking past her is still in reach), and the canvas is drawn at a quarter size so a frame is a
+ *  shorter step. */
 async function walkTo({ stopAt, maxFrames, capMs }) {
   const frame = () => new Promise((r) => requestAnimationFrame(r));
   const cam = window.__threeCamera;
@@ -154,6 +157,9 @@ const read = (page) => page.evaluate(() => {
 
 test.describe('the Forge', () => {
   test.setTimeout(240000);
+  // A QUARTER-SIZE CANVAS: the spec reads no pixel (the card is DOM, the rest is the store and the mobs), and a shorter
+  // frame is a shorter step of the walk into Mara's reach (walkTo).
+  test.use({ e2eDprCap: 0.25 });
 
   test('walk to Mara, press G, buy the Iron Sword: the hand hits harder; a purchase short of coins says so; C opens nothing', async ({ page }) => {
     await page.addInitScript(installWorldHold);
@@ -182,7 +188,7 @@ test.describe('the Forge', () => {
     // CI's software renderer the player had already walked most of the way by then (from 2.8 m, five frames).
     const start = await page.evaluate(faceMara);
     await page.keyboard.down('w');
-    const walk = await page.evaluate(walkTo, { stopAt: TALK_RANGE - 1.5, maxFrames: 900, capMs: test.info().timeout || 240000 });
+    const walk = await page.evaluate(walkTo, { stopAt: TALK_RANGE - 3, maxFrames: 900, capMs: test.info().timeout || 240000 });
     await release(page, 'w');
     expect(walk.why, walk.why).toBeUndefined();
     console.log(`[forge] walk ${JSON.stringify(walk)}`);
