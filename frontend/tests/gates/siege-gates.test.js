@@ -51,10 +51,12 @@ describe('night siege state (single dangerLevel authority)', () => {
       'a night-driven dangerLevel write is back; it stomps an active boss at the transition').toEqual([]);
   });
 
-  it('nightCount comes from the store, and the survival hook does NOT bump it', () => {
+  it('the siege notice takes its night from the clock\'s nightfall event, and the survival hook does NOT bump it', () => {
     const src = read('world/survivalSystem.js');
-    // Read at the nightfall edge (getState), so the notice numbers the night the clock counted.
-    expect(src, 'nightCount is no longer read from the store').toMatch(/siegeWarning\(\s*useGameStore\.getState\(\)\.nightCount\s*\)/);
+    // The notice numbers the night the clock's crossing counted: setGameTime emits nightfall with the bumped
+    // nightCount, and a load (which flips isDay but crosses nothing) raises no notice (W3-A N5, item 596).
+    expect(src, 'the siege notice no longer takes its number from the clock\'s nightfall event')
+      .toMatch(/on\(EVENTS\.nightfall,\s*\(night\)\s*=>\s*notify\(siegeWarning\(night\)/);
     // B2f: the hook used to advance the ratchet from a reactive isDay edge, which cannot tell a real
     // nightfall from a LOAD — so resuming a night save added a phantom siege night on every reload. The
     // assertion is that it stays out of the ratchet. Repo-wide, because the bump coming back anywhere

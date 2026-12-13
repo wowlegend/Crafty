@@ -24,7 +24,8 @@ describe('the mob-variety pass: the registry contract (LIVE)', () => {
     const at = { x: 1, y: 2, z: 3 };
     expect(mobEntity('skitterling', 1, at).legMode, 'the skitterling\'s entity lost its spider legs').toBe('spider');
     expect('legMode' in mobEntity('zombie', 2, at), 'a type with no legMode got one').toBe(false);
-    expect(src).toMatch(/ecs\.add\(mobEntity\(type, /);
+    // spawnMob builds the entity with mobEntity, then adds that one (a siege tag may be merged in between: item 596).
+    expect(src).toMatch(/const mob = mobEntity\(type, [\s\S]{0,240}?ecs\.add\(mob\)/);
   });
   it('spawning is WEIGHTED — the brute carries a low weight + the spawner uses weightedPick', () => {
     expect(MOB_TYPES.moss_brute.weight).toBe(0.25);

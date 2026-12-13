@@ -28,7 +28,10 @@ export const SpawnerSystem = () => {
   const nextId = useRef(0);
   const _npcSpawned = useRef(false); // M-NPCS.2: spawn the static hub NPCs exactly once
 
-  const spawnMob = (x, z, forceType = null, explicitY = null) => {
+  // `opts.tag` is merged onto the new mob before it enters the world (so a renderer that reads a field at mount sees it),
+  // and `opts.onAdd(entity)` hears the mob that was placed: the siege director (night/siegeRun.js) tags and tracks its
+  // waves this way. The return stays a boolean, since dev and test callers hand it across page.evaluate.
+  const spawnMob = (x, z, forceType = null, explicitY = null, opts = null) => {
     const store = useGameStore.getState();
     let y = explicitY;
     if (y === null) {
@@ -71,8 +74,11 @@ export const SpawnerSystem = () => {
 
     // Explicit-Y placement (visual-capture fixtures) faces the mob toward +Z so the
     // camera, posed on the +Z side, sees the front (eyes). Gameplay spawns stay random.
-    ecs.add(mobEntity(type, nextId.current++, new THREE.Vector3(x, y + 0.5, z),
-      explicitY !== null ? 0 : Math.random() * Math.PI * 2, Math.random() * 3));
+    const mob = mobEntity(type, nextId.current++, new THREE.Vector3(x, y + 0.5, z),
+      explicitY !== null ? 0 : Math.random() * Math.PI * 2, Math.random() * 3);
+    if (opts?.tag) Object.assign(mob, opts.tag);
+    ecs.add(mob);
+    opts?.onAdd?.(mob);
     return true;
   };
 
@@ -138,7 +144,8 @@ export const SpawnerSystem = () => {
       // byte-stable (otherwise mobs pop in at random chunk positions during the
       // capture settle window -> run-to-run jitter). Companion to the setInterval
       // spawner gate above. No-op in normal gameplay.
-      if (!isCaptureMode() && store.getGeneratedChunks && store.getGeneratedChunks().size > 0) {
+      // The siege holds this refill from its horn until its last wave stands (night/siegeRun.js).
+      if (!isCaptureMode() && !store.siege?.placing && store.getGeneratedChunks && store.getGeneratedChunks().size > 0) {
         const activeMobs = mobsQuery.entities.filter(e => e.health > 0).length;
         // M3b: the night siege raises the max-mob cap with nightCount (siegeParams);
         // day holds the calm baseline (siegeParams(0).maxMobs === DAY_MAX_MOBS).

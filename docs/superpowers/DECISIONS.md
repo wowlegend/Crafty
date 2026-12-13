@@ -19,6 +19,42 @@
 
 ---
 
+## 2026-12-13 (W3-A N5) — [LOOP] the siege runs: waves placed by identity, marchers on the Hearth, the horn on the crossing
+
+596. **N5 lands as `src/night/siegeRun.js`, a plain module in the night chunk, not a `SiegeDirectorSystem.jsx`.** The
+     director needs no render tree: `installNight` starts it, it hears the bus's `nightfall` and `dawn`, and a 1 Hz timer
+     on the world clock (skipped while the world is held; it adds no capture guard, because a capture sets the clock by
+     `setState`, which crosses nothing, so no siege starts under one) launches the waves the clock has reached,
+     places at most 3 a second under the night's cap (the horn's clearance retires the day's far, idle mobs through the
+     dissolve when there is no room, and a wave waits rather than stand past the cap), tags each member (`siegeRole`,
+     `siegeWave`, `elite`, the captain's health scaled) and writes `{ night, bearings, wave, captainId, members,
+     placing }` to the store. `spawnMob` takes an `opts` of `{ tag, onAdd }` and still returns a boolean, because dev
+     and e2e callers hand its result across `page.evaluate`. The marchers' anchors cross to the worker as `marchX` and
+     `marchZ` (main-thread owned, like `staggerUntil`), and the worker's non-aggro branch walks to them with the local A*
+     in place of the wander; aggro still outranks the march. The ambient refill holds while `siege.placing`. The horn,
+     the chime and the numbered notice ride the bus events, never the `isDay` edge a load also flips. The LANDED probe
+     names the new file.
+     **The objective changes (supersedes item 499's "else on the player").** With no light within 32 m of the player the
+     siege now marches on the lit Hearth, and on the player only when no Hearth is lit. The night is about the home: a
+     player off exploring should come back to a siege at the door, not have it follow them, and beat (b) already stood
+     the player 32 m out expecting the march on the Hearth. **The ring is about the Hearth's pad (the origin), 20 to
+     30 m out**, where the spec measures it. **The lone-land rule** (owed by the task script): a widened sea sector that
+     finds no ground sends its member from the land sector, marked `fallback`; a test drives it with land at 180
+     degrees only. The widened sector sharing the land wave's side (static F6) is accepted: a wave from the sea against
+     two from one side, and the sea one is the rarer case.
+     **Beat (b) counts the wave by identity** (`siege.members`), so an ambient hostile can never be read as the wave.
+     The N5 reds leave `AWAITS`; beat (b) still waits on U3's wedge, so CI skips it until U3.
+     **Mutation-proven:** the lone-land branch removed, the cap clamp removed, `marchX` dropped from the payload, and the
+     old `isDay`-edge notice restored: each goes red (`siegeRun.test.js`, `mob-charge-loop-gates.test.js`,
+     `notification-channel-gates`, `siege-gates`). The notice gate now also asserts that the `isDay` edge alone (a load
+     into night) raises nothing.
+     **Reflection.** This cloud session has no browser (the Playwright download is refused), so the e2e beats this unit
+     owes ran nowhere before the PR: N5 is proven by the real worker loop and a driven director, and the lived check is
+     beat (b) once U3 lands. The process fix, in this PR: no CI job ran the awaiting beats, so a unit that landed could
+     leave a beat it owns unrun anywhere. `.github/workflows/first-night-awaiting.yml` now runs every beat under
+     `FIRST_NIGHT_AWAITING=1` on a PR that touches the night's code or its spec (not a required check: a red there is
+     the unit's work, read in its log).
+
 ## 2026-12-13 (autonomy, priorities, and the pause lifted) — [KEVIN] "keep going on everything for Crafty autonomously. Don't ask me for merge permissions"; "Go in that order"
 
 595. **Kevin's priorities are written into `CLAUDE.md` ("Priorities and pace"), and the 2026-11-01 pause is over.** His

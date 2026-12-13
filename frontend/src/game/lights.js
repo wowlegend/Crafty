@@ -1,8 +1,8 @@
 // lights.js — the First Night's lights, pure (W3-A task script, unit L1): the lit Hearth, the placed lanterns and the
 // shrines W3-B relights. One home for the three rules that read them: no natural hostile spawns within the ward of a
 // light, a fall rises at the lit light nearest it, and the siege marches on the lit light nearest the player when one is
-// in reach, else on the player. Derived on every call from the store's own fields, never saved: a lantern's state is its
-// block, the Hearth's is hearthLit and its flame.
+// in reach, else on the lit Hearth, else on the player. Derived on every call from the store's own fields, never saved:
+// a lantern's state is its block, the Hearth's is hearthLit and its flame.
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 
 /** The ward's radius, metres: no natural hostile spawns within it of a lit light (the lantern brief's R). */
@@ -26,7 +26,8 @@ export function litLights({ hearthLit, hearthFlame, lanterns }, shrines = []) {
 
 const d2 = (x, z, l) => (l.x - x) ** 2 + (l.z - z) ** 2;
 
-/** Is (x, z) within `r` metres of a light? Squared distances against r squared. */
+/** Is (x, z) within `r` metres of a light? Squared distances against r squared. @internal the ward is N2's (W3-A), which
+ *  makes the spawner read it; until then only its tests do. */
 export function isWarded(x, z, lights, r = WARD_RADIUS_M) {
   return lights.some((l) => d2(x, z, l) <= r * r);
 }
@@ -42,8 +43,11 @@ export function nearestLit(x, z, lights) {
   return best;
 }
 
-/** What the siege marches on: the lit light nearest the player when it is within `reach`, else the player. */
+/** What the siege marches on: the lit light nearest the player when it is within `reach`, else the lit Hearth, else the
+ *  player. The Hearth is the home the night threatens, so a player out of reach of every light does not pull the siege
+ *  off it (DECISIONS 2026-12-13 item 596). */
 export function objectiveFor(player, lights, reach = OBJECTIVE_REACH_M) {
   const near = nearestLit(player.x, player.z, lights);
-  return near && d2(player.x, player.z, near) <= reach * reach ? near : { kind: 'player', x: player.x, z: player.z };
+  if (near && d2(player.x, player.z, near) <= reach * reach) return near;
+  return lights.find((l) => l.kind === 'hearth') || { kind: 'player', x: player.x, z: player.z };
 }
