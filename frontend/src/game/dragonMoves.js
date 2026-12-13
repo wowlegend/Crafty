@@ -12,6 +12,7 @@
 // only on its mark. A decal that showed one place while the move landed on another would teach the player the wrong
 // dodge.
 import { bossTierStats } from './bossTier.js';
+import { shrineWard } from './frontier.js';
 
 /** The moves and their numbers. Tuned only with a DECISIONS entry. */
 export const DRAGON_MOVES = Object.freeze({
@@ -55,17 +56,19 @@ export function roarFalloff(d) {
 }
 
 const TRICKS = new Map();
-/** The tricks a tier knows, read once per tier (bossTierStats builds a fresh stats object each call). */
-function tricksOf(tier) {
-  let t = TRICKS.get(tier);
-  if (!t) { t = Object.freeze([...bossTierStats(tier).tricks]); TRICKS.set(tier, t); }
+/** The tricks a tier knows under the lit shrines' ward, read once per pair (bossTierStats builds a fresh stats object each
+ *  call). The ward counts past three alike, so the key does too. */
+function tricksOf(tier, shrinesLit) {
+  const key = `${tier}|${shrineWard(shrinesLit)}`;
+  let t = TRICKS.get(key);
+  if (!t) { t = Object.freeze([...bossTierStats(tier, { shrinesLit }).tricks]); TRICKS.set(key, t); }
   return t;
 }
 
 /** The context a step reads, written into `out` (a frame loop hands the same object every frame). */
-export function dragonCtx({ bossTier, phase, player, playerAlive, invincible, groundY, damage }, out = {}) {
+export function dragonCtx({ bossTier, shrinesLit = 0, phase, player, playerAlive, invincible, groundY, damage }, out = {}) {
   out.phase = phase;
-  out.tricks = tricksOf(bossTier);
+  out.tricks = tricksOf(bossTier, shrinesLit);
   out.player = player;
   out.playerAlive = playerAlive;
   out.invincible = invincible;

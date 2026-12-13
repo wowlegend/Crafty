@@ -130,7 +130,7 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
     }, []);
 
     // The move machine's context, written in place each frame (game/dragonMoves.js dragonCtx).
-    const ctxInRef = useRef({ bossTier: 0, phase: 0, player: { x: 0, y: 0, z: 0 }, playerAlive: true, invincible: false, groundY: 0, damage: 0 });
+    const ctxInRef = useRef({ bossTier: 0, shrinesLit: 0, phase: 0, player: { x: 0, y: 0, z: 0 }, playerAlive: true, invincible: false, groundY: 0, damage: 0 });
     const ctxRef = useRef({});
 
     // THE GROUND DECALS (render/dragonTelegraphs.js): one mesh per shape, always mounted, one shown at a time while a
@@ -389,6 +389,7 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
         const s = useGameStore.getState();
         const cin = ctxInRef.current;
         cin.bossTier = bossTier;
+        cin.shrinesLit = s.litShrines?.length || 0;
         cin.phase = bossPhase;
         cin.player.x = playerX; cin.player.y = camera.position.y - PLAYER_EYE_M; cin.player.z = playerZ;
         cin.playerAlive = s.isAlive !== false;

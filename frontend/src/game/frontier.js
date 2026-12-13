@@ -14,6 +14,17 @@ export const SHRINE_START_M = 9;
 /** A fall nearest a lit shrine rises this far south of its crystal, off the 11 m plinth. */
 export const SHRINE_RISE_M = 8;
 
+/** The dragon answers the light: each lit shrine, up to SHRINE_WARD_MAX, takes SHRINE_WARD_HP of its health away (as
+ *  harder hits, game/bossTier.js wardedDamage) and one of its tricks. Three caps it, so the ward is a reason to relight a
+ *  few shrines before the lair and never a way to skip the fight. */
+export const SHRINE_WARD_MAX = 3;
+export const SHRINE_WARD_HP = 0.10;
+
+/** How many lit shrines ward the dragon: the count, clamped to 0..SHRINE_WARD_MAX; anything not a count gives 0. */
+export function shrineWard(n) {
+  return Number.isFinite(n) && n > 0 ? Math.min(SHRINE_WARD_MAX, Math.floor(n)) : 0;
+}
+
 /** Where a shrine key's crystal stands on the ground plane (the landmark's own centre, world/shrines.js), or null for
  *  anything that is not a key. */
 export function shrinePoint(key) {
