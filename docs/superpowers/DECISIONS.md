@@ -19,6 +19,25 @@
 
 ---
 
+## 2026-12-13 (autonomy, priorities, and the pause lifted) — [KEVIN] "keep going on everything for Crafty autonomously. Don't ask me for merge permissions"; "Go in that order"
+
+595. **Kevin's priorities are written into `CLAUDE.md` ("Priorities and pace"), and the 2026-11-01 pause is over.** His
+     words (2026-12-13): maximal agentic autonomy and minimal manual burdens; no redundant or extra-conservative caution;
+     "Graphics, visual beauty, UI, anything visual is top most important", then gameplay, performance, music and sound
+     effects and every other element, toward a SOTA and future-proof game; weigh Unreal, Unity, the latest three.js or
+     other assets and tooling; RSI reflections as the work goes, so the repo's improvement flywheel keeps turning; revise
+     or delete anything as judged best. Before this, the autonomy half lived only in the Standing principle (items 14
+     and 16) and "visuals first" lived nowhere the session loads (it was in plans and specs, not `CLAUDE.md`), so a
+     session read every row as equal. Merging changes: items 562 to 594 waited on Kevin's word to merge; from now a PR
+     merges on its green `ci ok` with no word from him (his standing rule since 2026-12-13), and the Landing section says
+     so. Work only his hands can do stays on his list and nothing waits on it. The order he approved: the WebGPU tests
+     still failing (another thread), then W3-A from N5 (`feat/w3a-first-night` is not on GitHub; PR C phase 2a is on
+     main as PR #83, so W3-A resumes from main), then the other HIGH rows. One home: the priorities are in `CLAUDE.md`
+     only; `game-code.md` keeps its looks procedure and points nowhere else.
+     **Reflection.** The cost of the old rule was visible in the records: items 588 to 594 each ended "merge is
+     Kevin's" and a thread sat idle for hours per PR. A rule that only Kevin could unblock should have been a question
+     to him once, early, not a wait per PR; the RSI line now makes that kind of fix part of every landing.
+
 ## 2026-12-09 (WebGPU: lookbook-seam, hud-ticker, forge, renderer-webgpu) — [KEVIN] "Keep going", "Fix those two next"
 
 594. **lookbook-seam.spec.js, hud-ticker.spec.js and renderer-webgpu.spec.js wait in drawn frames as well as time, and
