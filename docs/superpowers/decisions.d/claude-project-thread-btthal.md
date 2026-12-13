@@ -377,3 +377,13 @@ D+39. **No dungeon room under home** (`world/dungeonStamp.js` `roomOverlapsHome`
       guardians live and read "floor Infinity at every height" in the origin room. Reflection: a hash's fixed point at
       the origin is the one cell every player meets; any placement hash in the world gets a test at 0,0. Process fix:
       `.claude/rules/game-code.md` names it.
+
+D+40. **The refill keeps the table's tier floor before the table is in, and a failed zh-CN fetch can be retried**
+      (`game/mobTypes.js` `minTier`, `systems/spawnMob.js`, `i18n/strings.js`). Until the night chunk publishes its
+      group placer, the refill picks a type alone from every hostile weight, so the first seconds of a game could stand
+      a moss brute 44 m from the Hearth (the e2e encounter-groups kid-safety check, under WebGPU). The brute now carries
+      `minTier: 1`, the encounter table's lowest brute row, the lone pick filters by it, and `encounters.test.js` holds
+      every row to its members' floors. Separately, a zh-CN fetch that rejected stayed cached, so Chinese could not be
+      picked again until a reload: a failure is now forgotten and the flip stays in English. Reflection: a fallback
+      that runs only until a lazy chunk lands is live code in every session's first seconds and needs the same rules as
+      the path that replaces it. Process fix: the `game-code.md` placement-hash rule now names the fallback too.

@@ -64,4 +64,5 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   proof that nothing still promised depends on what was cut.
 - **A placement hash meets home.** Any hash that places something in the world (rooms, shrines, ores, camps) is tested
   at chunk 0,0 and against every stamp that runs after it there (the Hearth plinth, the hub pads): `sin(0)` is 0, so a
-  `frac(sin(...))` hash fires at the origin, the one place every player stands (DECISIONS D+39 of #123).
+  `frac(sin(...))` hash fires at the origin, the one place every player stands (DECISIONS D+39 of #123). A fallback that runs until a lazy chunk lands (the lone
+  refill pick before the encounter table) keeps the same rules as the path that replaces it (D+40).

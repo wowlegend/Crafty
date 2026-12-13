@@ -40,6 +40,20 @@ describe('the zh-CN table loads on the flip, not at boot', () => {
     expect(useGameStore.getState().locale).toBe('en');
   });
 
+  it('a failed fetch leaves English and the next pick of Chinese fetches again', async () => {
+    vi.doMock('../../src/i18n/zhStrings.js', () => { throw new Error('offline'); });
+    const { useGameStore, loadZhStrings } = await fresh();
+    useGameStore.getState().setLocale('zh-CN');
+    await expect(loadZhStrings()).rejects.toThrow();
+    await Promise.resolve();
+    expect(useGameStore.getState().locale).toBe('en');
+    vi.doUnmock('../../src/i18n/zhStrings.js');
+    useGameStore.getState().setLocale('zh-CN');
+    await loadZhStrings();
+    await Promise.resolve();
+    expect(useGameStore.getState().locale).toBe('zh-CN');
+  });
+
   it('a line a chunk merged before the table arrived keeps its text', async () => {
     const { STRINGS, loadZhStrings } = await fresh();
     STRINGS['zh-CN']['ui.inventory'] = 'kept';

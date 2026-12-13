@@ -77,9 +77,12 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     if (creature) return creature;
     // At night the hostile bias ramps with nightCount and the spawn point's zone tier (siegeParams); a weighted pick,
     // so a 220 hp brute does not roll like a husk.
-    const keys = Object.keys(MOB_TYPES);
+    // Until the night chunk's encounter table is in, the refill picks alone; it keeps the table's tier floor, so the
+    // first seconds of a game cannot stand a brute beside the Hearth.
+    const tier = zoneTier(x, z);
+    const keys = Object.keys(MOB_TYPES).filter((k) => (MOB_TYPES[k].minTier ?? 0) <= tier);
     const entriesFor = (ks) => ks.map((k) => [k, MOB_TYPES[k].weight ?? 1]);
-    if (!store.isDay && rng() < siegeParams(store.nightCount, zoneTier(x, z)).hostileChance) {
+    if (!store.isDay && rng() < siegeParams(store.nightCount, tier).hostileChance) {
       return weightedPick(entriesFor(keys.filter((k) => !MOB_TYPES[k].passive)), rng());
     }
     return weightedPick(entriesFor(keys), rng());

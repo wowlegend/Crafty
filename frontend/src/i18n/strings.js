@@ -347,6 +347,10 @@ export function loadZhStrings() {
     const table = STRINGS['zh-CN'];
     for (const [k, v] of Object.entries(ZH_STRINGS)) if (!(k in table)) table[k] = v;
     zhLoaded = true;
+  }, (err) => {
+    // A failed fetch (offline, a deploy that replaced the chunk) is forgotten, so the next pick of Chinese tries again.
+    zhLoad = null;
+    throw err;
   });
   return zhLoad;
 }

@@ -138,6 +138,26 @@ describe('the spawn door (W3-A N2)', () => {
 
 // The door's verdict on a hostile, placing nothing (the DEV hook ambientAttempts reads it for beat (g)): the same ward
 // and kindle calm as a game spawn, the same pick, no budget spent and nothing added.
+describe('the refill\'s own pick keeps the tier floor', () => {
+  // Before the night chunk's encounter table is in, the refill picks alone, and a brute stood beside the Hearth (CI, the
+  // e2e encounter-groups kid-safety check).
+  const picks = (x, z, isDay) => {
+    const w = world({ isDay, nightCount: 3, rng: seeded(7) });
+    for (let i = 0; i < 3000; i++) w.spawnMob(x, z);
+    return new Set(w.added.map((e) => e.type));
+  };
+
+  it('stands no moss brute at zone tier 0, by day or by night', () => {
+    expect(picks(...FAR, true).has('moss_brute')).toBe(false);
+    expect(picks(...FAR, false).has('moss_brute')).toBe(false);
+    expect(picks(...FAR, false).has('zombie')).toBe(true);
+  });
+
+  it('stands one past the first ring', () => {
+    expect(picks(300, 0, false).has('moss_brute')).toBe(true);
+  });
+});
+
 describe('hostileAt: where the door would stand a hostile, placing nothing', () => {
   const LANTERN = { x: 60, y: 10, z: 0 };
   it('answers [x, z] for a hostile on open ground at night, and spends no budget and adds nothing', () => {
