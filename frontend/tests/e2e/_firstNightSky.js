@@ -3,8 +3,10 @@
 // 2026-11-01 (W3-A PR C) item 492). Pure, so tests/gates/first-night-sky-gates.test.js drives it on logs whose answer is
 // known by construction.
 //
-// A log is the sky's own clock read every drawn frame: `{ at }` in ms and `cycle`, the fraction of the day the frame was
-// drawn at (render/Atmosphere.jsx readSkyLight). A cut is the clock moving further in one frame than the fastest pan, the
+// A log is the sky's own clock read every drawn frame: `{ at }` in ms, the time the GAME drew the frame (render/
+// Atmosphere.jsx readSkyLight `drawnAt`; the page's own clock was the read's time, and a frame drawn after the read in
+// one page tick and before it in the next put two drawn frames' pan into one page frame's time), and `cycle`, the
+// fraction of the day the frame was drawn at. A cut is the clock moving further in one frame than the fastest pan, the
 // rush's rate over that frame's time (twice it, and 6 units, for the frame's jitter), so a slow page's pan never reads as
 // a cut and a cut on a fast page always does. A wrap from the end of a cycle to its start is a step of a few units.
 
