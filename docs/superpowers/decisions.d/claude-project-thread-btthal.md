@@ -201,3 +201,12 @@ D+19. **Every game panel fits the screen it opens on** (AUDIT:replica-1101:4-ui-
       Reflection: the e2e specs asserted toBeVisible, which Playwright satisfies off-screen, so a panel could pass
       while unreachable; the new e2e reads rects. Process fix: a panel reached only by a lived rect check is the
       pattern, written into the spec's own header.
+
+D+20. **A tap on a bag tile acts on what the item is** (AUDIT:ultra-1101:4-ui-1). A tap on a potion made it the build
+      block and closed the bag, and Use was drawn only on hover, so a touch player (who starts with two Health Potions
+      and a Mana Potion) could not drink one, and a keyboard player could not reach Use either. Now gear is worn, a
+      potion is drunk, a placeable block is selected and closes the bag, and anything else (a Dragon Scale) only shows
+      its card with the bag open; Use is drawn at rest. Gates: `tests/integration/inventory-consume.test.jsx` (T1 to
+      T3 red) and a touch e2e at 1180x820 in `tests/e2e/touch-controls.spec.js` that taps the potion with a finger.
+      Reflection: one click handler served three kinds of item with the action of one; an item's tap now asks what the
+      item is, the way the forge and the gear slots already did.

@@ -165,3 +165,37 @@ test.describe('B7 — the touch joystick knob renders a visible fill + border', 
     await expect(page.getByText('Show Stats (F3)'), 'Settings opened in the store but its panel did not draw').toBeVisible({ timeout: 15000 });
   });
 });
+
+// A FINGER DRINKS A POTION FROM THE BAG (AUDIT:ultra-1101:4-ui-1). A tap on a potion's tile made it the build block and
+// closed the bag, and Use showed only on hover, which a finger has none of. At an iPad's 1180x820 the bag opens, the
+// Health Potion's tile is tapped as a finger taps (Playwright's touchscreen), and the player is healed, one potion is
+// spent, the build block is unchanged and the bag stays open. tests/integration/inventory-consume.test.jsx holds the
+// same rule on the panel in jsdom.
+test.describe('the bag on an iPad', () => {
+  test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
+  test('a tap on a Health Potion drinks it and leaves the bag open', async ({ page }) => {
+    test.setTimeout(240000);
+    await bootDev(page);
+    await startPlayActive(page);
+    await page.evaluate(() => {
+      const s = window.useGameStore.getState();
+      window.useGameStore.setState({ playerHealth: 10, maxHealth: 100, selectedBlock: 'dirt',
+        inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, 'Health Potion': 2 } } });
+    });
+    await page.evaluate(() => window.__craftyTest.call('openModal', 'inventory'));
+    const tile = page.locator('[data-testid="inventory-modal"] [title="Health Potion"]');
+    await tile.waitFor({ state: 'visible', timeout: 45000 });
+    await tile.tap({ timeout: 30000 });
+    const read = () => page.evaluate(() => {
+      const s = window.useGameStore.getState();
+      return { health: s.playerHealth, left: s.inventory.blocks['Health Potion'], block: s.selectedBlock,
+        open: !!document.querySelector('[data-testid="inventory-modal"]') };
+    });
+    let last = null;
+    await expect.poll(async () => { last = await read(); return last.left; }, { timeout: 5000 }).toBe(1)
+      .catch(() => { throw new Error(`a tap on the Health Potion did not drink it: ${JSON.stringify(last)}`); });
+    // Health at least the potion's 30 over 10: calm regeneration may add to it while the poll waits.
+    expect({ ...last, healed: last.health >= 40 }, 'the tap drank the potion but did more than that, or healed less')
+      .toEqual({ ...last, healed: true, left: 1, block: 'dirt', open: true });
+  });
+});
