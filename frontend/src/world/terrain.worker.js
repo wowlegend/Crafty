@@ -15,6 +15,8 @@ import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
 import { grassTops, columnTops } from './grassField.js';
 import { generateMesh } from './mesher.js';
+import { chunkColumns, meshSmoothChunk, groundMask, clearGround } from './smoothChunk.js';
+import { GROUND_SMOOTH } from './groundMode.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex, chunkOf } from './chunkLayout.js';
 
 // Constants: the chunk geometry and the block layout are chunkLayout.js's (R7.2/R7.3).
@@ -34,6 +36,16 @@ const chunks = new Map();
 // second array would have broken every one of them — a parallel map is the smaller blast radius.
 const biomeChunks = new Map();
 const chunkModifications = new Map();
+// Smooth ground (World W2, `?ground=smooth`, world/groundMode.js). With it on, every chunk also keeps its ground mask
+// (one bit a cell: which cells are natural ground, world/smoothChunk.js) and its apron columns' surface, both evicted in
+// lockstep with `chunks`. A chunk's smooth surface reads one cell into each neighbour, so the worker builds the blocks of
+// all eight neighbours before it meshes a chunk, and keeps a chunk's blocks while it or any neighbour is loaded
+// (`loadedKeys`): a seam is then meshed from the same cells on both sides, whatever order chunks arrive in. Off, none of
+// this runs and the worker posts exactly what it did before.
+let smoothGround = false;
+const groundChunks = new Map();
+const columnChunks = new Map();
+const loadedKeys = new Set();
 // The `seq` of the last placement edit applied (world/placeAtHit.js numbers each through world/placedCellColliders.js).
 // Every mesh posted after it holds that edit and every earlier one, since messages are handled in order; the main thread
 // retires a placed cell's stand-in collider only on a mesh of its chunk stamped at or past the cell's seq.
@@ -53,12 +65,20 @@ function seedWorld(seed) {
   ({ noise2D, noise3D } = makeWorldNoise(worldSeed));
   chunks.clear();
   biomeChunks.clear();
+  clearSmooth();
+}
+
+function clearSmooth() {
+  groundChunks.clear();
+  columnChunks.clear();
 }
 
 self.onmessage = function(e) {
   const { type, payload } = e.data;
 
   if (type === 'init') {
+    smoothGround = !!payload && payload.ground === GROUND_SMOOTH;
+    loadedKeys.clear(); // a new worker's game has loaded nothing yet
     seedWorld(payload && payload.seed);
     self.postMessage({ type: 'init_done' });
   }
@@ -66,45 +86,13 @@ self.onmessage = function(e) {
     const { cx, cz } = payload;
     const key = `${cx}_${cz}`;
     
-    let blocks;
-    if (chunks.has(key)) {
-      blocks = chunks.get(key);
-    } else {
+    let blocks = chunks.get(key);
+    if (!blocks) {
       blocks = generateChunkData(cx, cz);
       chunks.set(key, blocks);
     }
-    
-    // Generate mesh from blocks
-    const meshData = generateMesh(cx, cz, blocks, biomeChunks.get(key));
-
-    // M4 #5: scan each column's TOP block (highest non-air) -> a sparse list of grass-top world
-    // positions for the wind-grass overlay (OptimizedGrassSystem). Gen-time read of `blocks` only --
-    // NO extra mesh work, NO re-mesh. The plain array is structured-cloned (not transferred).
-    const { topCodes, topYs } = columnTops(blocks, getIndex, CHUNK_SIZE, CHUNK_HEIGHT);
-    const gTops = grassTops(topCodes, topYs, CHUNK_SIZE, cx * CHUNK_SIZE, cz * CHUNK_SIZE, { stride: 2, cap: 50 }, biomeChunks.get(key));
-
-    // Transfer buffers back to main thread
-    self.postMessage({
-      type: 'chunk_mesh',
-      payload: {
-        cx, cz,
-        positions: meshData.positions,
-        normals: meshData.normals,
-        colors: meshData.colors,
-        uvs: meshData.uvs,
-        indices: meshData.indices,
-        ao: meshData.ao,
-        grassTops: gTops,
-        editSeq: lastEditSeq
-      }
-    }, [
-      meshData.positions.buffer,
-      meshData.normals.buffer,
-      meshData.colors.buffer,
-      meshData.uvs.buffer,
-      meshData.indices.buffer,
-      meshData.ao.buffer
-    ]);
+    if (smoothGround) loadedKeys.add(key);
+    postChunkMesh(cx, cz, key, blocks);
   }
   // A removal's block_broken carries back who asked for it (`source`) and what they are owed in place of the block
   // (`drop`), so the main thread pays, counts and sounds the block this broke, never a click that broke nothing
@@ -122,6 +110,7 @@ self.onmessage = function(e) {
         self.postMessage({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, x, y, z, prevBlock), source, drop } });
       }
       postChunkMesh(cx, cz, key, blocks);
+      if (smoothGround) for (const [ncx, ncz] of seamNeighbours(cx, cz, x, z)) remeshIfLoaded(ncx, ncz);
     }
   }
   // A batch of cell edits (world/cellEdits.js): a cell changes only into the other kind, so a block fills only air or
@@ -142,6 +131,12 @@ self.onmessage = function(e) {
       const key = `${cx}_${cz}`;
       const blocks = chunkBlocks(cx, cz, key);
       named.set(key, { cx, cz, blocks });
+      if (smoothGround) {
+        for (const [ncx, ncz] of seamNeighbours(cx, cz, c.x - cx * CHUNK_SIZE, c.z - cz * CHUNK_SIZE)) {
+          const nkey = `${ncx}_${ncz}`;
+          if (loadedKeys.has(nkey) && !named.has(nkey)) named.set(nkey, { cx: ncx, cz: ncz, blocks: chunks.get(nkey) });
+        }
+      }
       const x = c.x - cx * CHUNK_SIZE, z = c.z - cz * CHUNK_SIZE;
       const index = getIndex(x, c.y, z);
       const prevBlock = blocks[index];
@@ -156,8 +151,13 @@ self.onmessage = function(e) {
   }
   else if (type === 'unload') {
     const { cx, cz } = payload;
-    chunks.delete(`${cx}_${cz}`);
-    biomeChunks.delete(`${cx}_${cz}`); // evict in LOCKSTEP with chunks, or the parallel map is a leak
+    if (smoothGround) {
+      // A chunk's blocks stay while a loaded neighbour's surface still reads its edge cells.
+      loadedKeys.delete(`${cx}_${cz}`);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!neighbourLoaded(cx + dx, cz + dz)) dropChunk(`${cx + dx}_${cz + dz}`);
+    } else {
+      dropChunk(`${cx}_${cz}`);
+    }
   }
   else if (type === 'load_modifications') {
     const { modifications } = payload;
@@ -166,6 +166,7 @@ self.onmessage = function(e) {
     chunkModifications.clear();
     chunks.clear();
     biomeChunks.clear(); // same lockstep as the delete above
+    clearSmooth();
 
     if (Array.isArray(modifications)) {
       for (const [cx, cz, index, blockType] of modifications) {
@@ -182,6 +183,20 @@ self.onmessage = function(e) {
 
 const getIndex = voxelIndex;
 
+/** A chunk's blocks and everything kept beside them, evicted in LOCKSTEP, or a parallel map is a leak. */
+function dropChunk(key) {
+  chunks.delete(key);
+  biomeChunks.delete(key);
+  groundChunks.delete(key);
+  columnChunks.delete(key);
+}
+
+/** Whether chunk (cx, cz) or one of its eight neighbours is loaded. */
+function neighbourLoaded(cx, cz) {
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (loadedKeys.has(`${cx + dx}_${cz + dz}`)) return true;
+  return false;
+}
+
 /** The chunk's voxels, generated (with the player's edits replayed) the first time an edit reaches it. */
 function chunkBlocks(cx, cz, key) {
   let blocks = chunks.get(key);
@@ -195,6 +210,8 @@ function chunkBlocks(cx, cz, key) {
 /** One voxel edit: written, and kept in the chunk's edit table. */
 function writeVoxel(cx, cz, x, y, z, blocks, index, blockType) {
   blocks[index] = blockType;
+  const ground = groundChunks.get(`${cx}_${cz}`);
+  if (ground) clearGround(ground, index);
   const modKey = `${cx}_${cz}`;
   if (!chunkModifications.has(modKey)) {
     chunkModifications.set(modKey, new Map());
@@ -217,7 +234,7 @@ function brokenBlock(cx, cz, x, y, z, prevBlock) {
 /** An edited chunk's re-mesh, with its wind-grass tops (an edit refreshes them as generation makes them), stamped with
  *  the last placement seq applied. */
 function postChunkMesh(cx, cz, key, blocks) {
-  const meshData = generateMesh(cx, cz, blocks, biomeChunks.get(key));
+  const meshData = smoothGround ? smoothChunkMesh(cx, cz, key, blocks) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
   const { topCodes, topYs } = columnTops(blocks, getIndex, CHUNK_SIZE, CHUNK_HEIGHT);
   const gTops = grassTops(topCodes, topYs, CHUNK_SIZE, cx * CHUNK_SIZE, cz * CHUNK_SIZE, { stride: 2, cap: 50 }, biomeChunks.get(key));
   self.postMessage({
@@ -241,6 +258,50 @@ function postChunkMesh(cx, cz, key, blocks) {
     meshData.indices.buffer,
     meshData.ao.buffer
   ]);
+}
+
+/** The chunk's mesh with smooth ground (world/smoothChunk.js), read from its own blocks and its eight neighbours'. */
+function smoothChunkMesh(cx, cz, key, blocks) {
+  const sources = [];
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const nkey = `${cx + dx}_${cz + dz}`;
+      const nb = dx === 0 && dz === 0 ? blocks : chunkBlocks(cx + dx, cz + dz, nkey);
+      const ground = groundChunks.get(nkey);
+      sources.push(ground ? { blocks: nb, ground } : null);
+    }
+  }
+  const columns = columnsOf(cx, cz, key);
+  const { mesh } = meshSmoothChunk({
+    cx, cz, blocks, ground: groundChunks.get(key), biomeIds: biomeChunks.get(key), columns,
+    chunkAt: (dx, dz) => sources[(dz + 1) * 3 + (dx + 1)], generateMesh,
+  });
+  return mesh;
+}
+
+/** The chunk's apron columns (world/smoothChunk.js chunkColumns), kept while the chunk is. */
+function columnsOf(cx, cz, key) {
+  let columns = columnChunks.get(key);
+  if (!columns) {
+    columns = chunkColumns(noise2D, cx, cz);
+    columnChunks.set(key, columns);
+  }
+  return columns;
+}
+
+/** The chunks whose apron holds chunk-local column (x, z): the ones across each edge and corner it touches. */
+function seamNeighbours(cx, cz, x, z) {
+  const dxs = x === 0 ? [0, -1] : x === CHUNK_SIZE - 1 ? [0, 1] : [0];
+  const dzs = z === 0 ? [0, -1] : z === CHUNK_SIZE - 1 ? [0, 1] : [0];
+  const out = [];
+  for (const dz of dzs) for (const dx of dxs) if (dx !== 0 || dz !== 0) out.push([cx + dx, cz + dz]);
+  return out;
+}
+
+/** Re-mesh a loaded chunk; one the game has not loaded has no mesh to correct. */
+function remeshIfLoaded(cx, cz) {
+  const key = `${cx}_${cz}`;
+  if (loadedKeys.has(key) && chunks.has(key)) postChunkMesh(cx, cz, key, chunks.get(key));
 }
 
 /** Where inside its chunk a dungeon is centred. Shared with the radius derivation below. */
@@ -299,7 +360,9 @@ function isDungeonChunk(dcx, dcz) {
   return (hash - Math.floor(hash)) < 0.025; // 2.5% chance per chunk
 }
 
-function stampStructures(blocks, cx, cz) {
+/** Writes the dungeons; with `terrainPass`, clears each cell written there too, so a wall that matches the rock it
+ *  replaced is still a cube and not ground. */
+function stampStructures(blocks, cx, cz, terrainPass) {
   if (DUNGEON_BLUEPRINT.length === 0) {
     initDungeonBlueprint();
   }
@@ -327,6 +390,7 @@ function stampStructures(blocks, cx, cz) {
 
           if (lx >= 0 && lx < CHUNK_SIZE && lz >= 0 && lz < CHUNK_SIZE && ay >= 0 && ay < CHUNK_HEIGHT) {
             blocks[getIndex(lx, ay, lz)] = blockType;
+            if (terrainPass) terrainPass[getIndex(lx, ay, lz)] = 0;
           }
         }
       }
@@ -476,9 +540,11 @@ function generateChunkData(cx, cz) {
 
   // 2. Smooth Deep Caves via 3D Cellular Automata (below Y < 20)
   applyCellularAutomata(blocks);
+  // The terrain pass ends here: with smooth ground on, its bytes are what natural ground is (world/smoothChunk.js).
+  const terrainPass = smoothGround ? blocks.slice() : null;
 
   // 3. Stamp Asynchronous Blueprint Structures (Cobblestone Dungeon chambers)
-  stampStructures(blocks, cx, cz);
+  stampStructures(blocks, cx, cz, terrainPass);
 
   // 4. Spawn Cavern Wooden Support Arch Beams (inside tunnels)
   spawnSupportBeams(blocks, cx, cz);
@@ -643,16 +709,21 @@ function generateChunkData(cx, cz) {
   //     timing/constraints as stampHomeAnchor (after foliage, before player-mod replay). NO-RE-MESH.
   stampHub(blocks, cx, cz);
 
+  // Natural ground is what the terrain pass left and nothing after it touched; an edit below takes its cell from it.
+  const ground = terrainPass ? groundMask(blocks, terrainPass) : null;
+
   // 6. Apply late player in-game block modifications over the chunk data
   const modKey = `${cx}_${cz}`;
   if (chunkModifications.has(modKey)) {
     const mods = chunkModifications.get(modKey);
     for (const [idx, type] of mods.entries()) {
       blocks[idx] = type;
+      if (ground) clearGround(ground, idx);
     }
   }
 
   biomeChunks.set(`${cx}_${cz}`, biomeIds);
+  if (ground) groundChunks.set(`${cx}_${cz}`, ground);
   return blocks;
 }
 

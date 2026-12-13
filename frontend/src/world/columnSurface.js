@@ -3,7 +3,7 @@
 // both read a column through this, so the ground the player walks on and the ground the horizon draws cannot disagree.
 // Pure: the caller passes its own seeded noise2D (world/worldNoise.js).
 import { pickBiome } from './biomeTable.js';
-import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanSurfaceY } from './oceanProfile.js';
+import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanSurfaceY, oceanGroundY } from './oceanProfile.js';
 import { computeHeight } from './heightAt.js';
 
 // THE ALTITUDE LINES (World W1). The wild lands' ranges climb to about y 200; a peak of grass and broadleaf trees reads
@@ -33,12 +33,14 @@ export function aboveTreeLine(surfaceY, n) {
 }
 
 /**
- * One column's surface: { surfaceY, surfaceBlock, secondaryBlock, biome (the pickBiome result, with its name), n,
+ * One column's surface: { surfaceY, groundY (the unfloored height), surfaceBlock, secondaryBlock, biome (the pickBiome result, with its name), n,
  * continent, moisture, temperature }. The beach override and the altitude lines are applied here, once.
  */
 export function columnSurface(noise2D, worldX, worldZ) {
   const { continent, moisture, temperature, n, baseHeight } = computeHeight(noise2D, worldX, worldZ);
   const surfaceY = continent < OCEAN_CONTINENT_THRESHOLD ? oceanSurfaceY(baseHeight, n, continent) : Math.floor(baseHeight);
+  // The ground before it is floored to a cell (surfaceY is its floor): the smooth ground passes through it (World W2).
+  const groundY = continent < OCEAN_CONTINENT_THRESHOLD ? oceanGroundY(baseHeight, n, continent) : baseHeight;
   const snowCap = surfaceY >= BEACH_BAND_TOP && surfaceY >= wanderedLine(SNOW_LINE, n);
   // Above the snow line the air is cold whatever the lowland's climate: the column IS the snow biome (its tint, its
   // ambience, its creatures), so a jungle range's cap is not snow dyed green.
@@ -54,5 +56,5 @@ export function columnSurface(noise2D, worldX, worldZ) {
     surfaceBlock = STONE;
     secondaryBlock = STONE;
   }
-  return { surfaceY, surfaceBlock, secondaryBlock, biome, n, continent, moisture, temperature };
+  return { surfaceY, groundY, surfaceBlock, secondaryBlock, biome, n, continent, moisture, temperature };
 }
