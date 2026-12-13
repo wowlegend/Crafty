@@ -40,7 +40,7 @@ import { installSquadPersistence } from './world/squadPersistence.js';
 import { loadCreatures } from './creatures/creatureLoader.js';
 import { useDayNightClock } from './game/useDayNightClock';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.js';
-import { requestGameLock } from './input/pointerLock.js';
+import { requestGameLock, notePress } from './input/pointerLock.js';
 import { ON_WORLD_TEXT } from './ui/onWorldText.js';
 
 // DEV-only lazy import: in prod `import.meta.env.DEV` is statically false, so the
@@ -64,6 +64,16 @@ function App() {
     const ric = window.requestIdleCallback;
     const id = ric ? ric(prefetchPanels, { timeout: 8000 }) : setTimeout(prefetchPanels, 4000);
     return () => (ric ? window.cancelIdleCallback(id) : clearTimeout(id));
+  }, []);
+  // The latest press, finger, mouse, pen or key, decides whether a lock may be asked (input/pointerLock.js notePress).
+  useEffect(() => {
+    const opts = { capture: true, passive: true };
+    window.addEventListener('pointerdown', notePress, opts);
+    window.addEventListener('keydown', notePress, opts);
+    return () => {
+      window.removeEventListener('pointerdown', notePress, opts);
+      window.removeEventListener('keydown', notePress, opts);
+    };
   }, []);
   return (
     <MotionProvider>

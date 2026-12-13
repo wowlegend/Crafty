@@ -224,3 +224,36 @@ test('each thumb button answers at every edge it draws', async ({ page }) => {
   });
   expect(misses, 'a drawn thumb button has an edge that takes no tap').toEqual([]);
 });
+
+// A FINGER NEVER ASKS FOR THE POINTER LOCK (REVIEW:start-stall:touch-start-auto-lock). A real tap on Start, then the
+// world built and the auto-lock's moment passed (App.jsx, 100 ms after the spawn chunk): no request reaches the browser.
+// The touch fixture refuses an ungestured request, but this counts every request, granted or not. On the same
+// touch-capable page a mouse Start still asks, so a trackpad keeps mouse-look (input/pointerLock.js notePress).
+const countLockRequests = () => {
+  window.__lockAsks = 0;
+  const wrap = Element.prototype.requestPointerLock;
+  if (typeof wrap !== 'function') return;
+  Element.prototype.requestPointerLock = function requestPointerLock(...args) {
+    window.__lockAsks += 1;
+    return wrap.apply(this, args);
+  };
+};
+for (const how of ['tap', 'mouse']) {
+  test(`a ${how} on Start ${how === 'tap' ? 'asks for no pointer lock' : 'still asks for the pointer lock'} on a touch device`, async ({ page }) => {
+    test.setTimeout(180000);
+    await page.addInitScript(countLockRequests);
+    await bootDev(page);
+    const start = page.getByTestId('title-start');
+    await expect(start, 'SETUP: the title shows no Start').toBeVisible({ timeout: 60000 });
+    if (how === 'tap') await start.tap({ timeout: 30000 });
+    else {
+      const box = await start.boundingBox({ timeout: 30000 });
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    }
+    await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 });
+    await page.waitForTimeout(2000);
+    const asks = await page.evaluate(() => window.__lockAsks);
+    if (how === 'tap') expect(asks, 'a finger on Start asked for the pointer lock').toBe(0);
+    else expect(asks, 'a mouse on Start on a touch device asked for no pointer lock').toBeGreaterThan(0);
+  });
+}
