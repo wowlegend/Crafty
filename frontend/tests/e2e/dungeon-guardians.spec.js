@@ -93,8 +93,9 @@ test.describe('dungeon guardians', () => {
     }, STAMP_MODULE_URL);
     expect(r.why, r.why).toBeUndefined();
     // The worker stamped the room where the main thread looks for it: stone floor at 13 beside the altar, the altar a step up.
-    expect(r.floor, `no room floor at 13 where dungeonSiteNear put the room ${JSON.stringify(r.site)}`).toBe(13);
-    expect(r.altarTop, 'the altar is not where the room\'s centre is').toBe(14);
+    // Both are read off a Rapier ray, which lands a few millionths off the face (13.0000005 on CI).
+    expect(r.floor, `no room floor at 13 where dungeonSiteNear put the room ${JSON.stringify(r.site)}`).toBeCloseTo(13, 3);
+    expect(r.altarTop, 'the altar is not where the room\'s centre is').toBeCloseTo(14, 3);
     expect(r.early, 'guardians stood while the player was still on the surface').toBe(0);
     expect(r.guardians.length, `no dungeon spawn with the player in the room ${JSON.stringify(r.site)}`).toBeGreaterThan(0);
     expect(r.groups.length, `the room's guardians came as more than one group: ${r.groups}`).toBe(1);

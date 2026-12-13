@@ -973,10 +973,17 @@ async function placeLantern(page, { red }) {
   await holdActive(page);
   const mark = await noticeMark(page);
   const before = await page.evaluate(() => window.__craftyTest.call('readCompatMouse'));
+  // A refusal raises its text through addNotification with no notice key, so the DOM log above never holds it.
+  const raised = await raisedMark(page);
   await page.mouse.click(640, 400, { button: 'right' });
+  const bagAfterClick = await page.evaluate(() => window.useGameStore.getState().inventory.blocks.lantern ?? 0);
   const placed = await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 1, null, { timeout: 5000 })
     .then(() => true, () => false);
-  const why = placed ? '' : await page.evaluate(() => {
+  // Not a pass: whether the worker's answer came late tells a slow edit from a click that never paid.
+  const late = placed ? null : await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 1, null, { timeout: 15000 })
+    .then(() => 'arrived within 20 s', () => 'not by 20 s');
+  const why = placed ? '' : `, ${bagAfterClick} in the bag just after the click, the lantern ${late}, `
+    + `raised ${JSON.stringify(await raisedSince(page, raised))}` + await page.evaluate(() => {
     const s = window.useGameStore.getState();
     const ray = window.GameMethods?.castBuildRay?.();
     return ` (gate ${window.__craftyTest.call('readIntents').active ? 'live' : 'shut'}, selected ${s.selectedBlock}, `
