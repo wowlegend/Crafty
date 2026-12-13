@@ -23,11 +23,6 @@ const red = (unit, check, reason) => Object.freeze({ unit, check, reason });
 
 /** Each awaiting beat's reds, in the order the beat reaches its checks. */
 export const AWAITS = Object.freeze({
-  a: Object.freeze([
-    red('D2', 'cold', /^the brazier is lit at Start \(intensity [\d.]+\)/),
-    red('D2', 'kindle', /^G 2 m from the brazier lit no cold brazier: intensity [\d.]+ before the press/),
-    red('D2', 'lit', /^the store does not say the Hearth went from cold to lit with the kindle \(hearthLit true before the press, true after\)/),
-  ]),
   e: Object.freeze([
     red('D3', 'payoff', /^the payoff is not one dawn notice and then the lantern line: \[/),
     red('D3', 'swell', /^no bloom swell after the kill/),

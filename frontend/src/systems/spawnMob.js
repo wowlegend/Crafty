@@ -8,7 +8,9 @@
 // - The cap: a game spawn never takes the live count past siegeParams' maxMobs at the player's zone tier.
 // - The ward: a natural spawn (ambient, boot) never puts a hostile within a lit light's ward (game/lights.js); the
 //   siege and the kindle are the night's own and are admitted.
-// - The kindle window spawns passives only.
+// - The kindle window: while the Hearth is cold (a fresh profile before its kindle, W3-A D2), a natural spawn places
+//   only passives within KINDLE_CALM_M of the brazier, so the first minute is the player's to walk to it. The kindle's
+//   own two husks come through the `kindle` source.
 // Each game spawn is written to a 64-entry log (`recent()`), which the e2e and the lookbook seam read. It returns the
 // new mob's id, which starts at 1 so it is always truthy, or null.
 import * as THREE from 'three';
@@ -19,8 +21,11 @@ import { weightedPick } from '../game/spawnWeights.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { spawnGroundAt } from '../game/mobFloor.js';
 import { litLights, isWarded } from '../game/lights.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 
 export const SPAWNS_PER_SECOND = 3;
+/** Around a cold Hearth, no natural hostile nearer than this, metres from the brazier. */
+export const KINDLE_CALM_M = 32;
 const LOG_SIZE = 64;
 const NATURAL = new Set(['ambient', 'boot']);
 const UNBUDGETED = new Set(['boot']);
@@ -102,9 +107,9 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     const type = forceType || creature || pickType(store, x, z);
     const config = MOB_TYPES[type];
     if (!config) return null; // an unknown key spawns nothing, rather than an undefined mob (a NaN cascade)
-    if (source && !config.passive) {
-      if (source === 'kindle') return null;
-      if (NATURAL.has(source) && isWarded(x, z, litLights(store))) return null;
+    if (source && !config.passive && NATURAL.has(source)) {
+      if (isWarded(x, z, litLights(store))) return null;
+      if (store.hearthLit === false && Math.hypot(x - HEARTH_BRAZIER.x, z - HEARTH_BRAZIER.z) < KINDLE_CALM_M) return null;
     }
     // Explicit-Y placement (visual-capture fixtures) faces the mob toward +Z, so the camera posed on the +Z side sees
     // its front; game spawns face anywhere.
