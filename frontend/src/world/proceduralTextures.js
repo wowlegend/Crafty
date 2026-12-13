@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { BLOCK_NAME } from './blockIds.js';
-import { FACE_VARIANTS, LIP_TEXELS, TEXTURE_LAYER_COUNT, variantLayer } from './materialGrammar.js';
+import { BLOCK_ID } from './blockIds.js';
+import { FACE_VARIANTS, LIP_TEXELS, TEXTURE_LAYER_COUNT, TILE_TEXELS, variantLayer } from './materialGrammar.js';
 
-const SIZE = 32;
+const SIZE = TILE_TEXELS;
+const BLOCK_STONE = BLOCK_ID.stone;
 
 // Ore tiles (layers 10..13): each nugget's BLOCK_TYPES colour and the seed its clusters are placed by.
 export const ORE_TILES = Object.freeze([
@@ -11,29 +12,37 @@ export const ORE_TILES = Object.freeze([
   Object.freeze({ layer: 12, seed: 44, r: 252, g: 238, b: 75 }), // gold    #FCEE4B
   Object.freeze({ layer: 13, seed: 57, r: 79, g: 208, b: 231 }), // diamond #4FD0E7
 ]);
-/** A nugget's rim is its colour times this. */
-const ORE_SHADE = 0.78;
-const oreColour = (o) => [o.r, o.g, o.b];
-const oreShade = (o) => [o.r, o.g, o.b].map((c) => Math.round(c * ORE_SHADE));
 
 const tones = (...list) => Object.freeze(list.map((t) => Object.freeze(t)));
 /**
- * The solid sRGB tones each material is painted in, named in the order its painter uses them. Every texel of a
- * layer is exactly one of its material's tones; the proportions are set so each layer keeps the linear mean the
- * light and colour work was tuned against. Stone tones stay grey (r = g, b - r <= 3) so the ore glow's chroma mask
- * (world/oreGlow.js) reads them as matrix.
+ * The sRGB keys each material is painted between, shade to light. A painter blends between them continuously; the
+ * bake then scales the layer so its linear mean is LAYER_MEANS', so these set the hues and the contrast, not the value.
  */
 export const MATERIAL_TONES = Object.freeze({
-  grass: tones([86, 124, 53], [65, 105, 40], [104, 146, 62]), // base, shade, light
-  dirt: tones([151, 109, 77], [115, 88, 66], [170, 126, 90]), // base, shade, light
-  stone: tones([104, 104, 107], [132, 132, 135], [78, 78, 81]), // base, light, crack
-  sand: tones([200, 180, 128], [216, 196, 140], [184, 164, 116]), // base, light, shade
-  snow: tones([240, 242, 252], [220, 230, 246], [250, 252, 255]), // base, drift, glint
-  wood: tones([93, 64, 55], [75, 50, 40], [110, 78, 62]), // core, ring, light
-  leaves: tones([46, 125, 50], [36, 95, 40], [64, 150, 66]), // base, shade, lit
-  cactus: tones([46, 125, 50], [35, 95, 40], [230, 230, 160]), // base, ridge, spine
-  cobblestone: tones([74, 74, 76], [118, 118, 120], [140, 140, 142]), // mortar, cobble, cobble light
-  glass: tones([214, 232, 244], [236, 248, 255], [244, 250, 255]), // pane, sheen, frame
+  grass: tones([58, 98, 36], [86, 124, 53], [122, 160, 70]), // shade, base, light
+  dirt: tones([124, 92, 68], [151, 109, 77], [178, 134, 96]),
+  stone: tones([84, 84, 87], [108, 108, 111], [138, 138, 141]),
+  sand: tones([182, 160, 112], [204, 184, 132], [222, 204, 150]),
+  snow: tones([206, 220, 242], [238, 242, 252], [252, 253, 255]),
+  wood: tones([76, 50, 40], [96, 66, 55], [120, 86, 66]),
+  leaves: tones([30, 84, 38], [52, 126, 52], [96, 168, 74]),
+  cactus: tones([36, 98, 42], [52, 132, 56], [236, 232, 170]), // shade, base, spine
+  cobblestone: tones([86, 86, 88], [112, 112, 114], [150, 150, 152]), // mortar, cobble, lit cobble
+  glass: tones([206, 226, 240], [228, 244, 254], [244, 250, 255]), // pane, sheen, frame
+});
+
+/**
+ * Each sampled layer's linear mean (r, g, b), as the light and colour work was tuned against it: the far field's
+ * colour (farField.js layerMeanLinear), the biome tint, the grass blades' match to their turf and the light rig read
+ * these, so a repaint keeps them and changes only structure. Measured on the tone-grammar tiles of DECISIONS
+ * 2026-10-28 item 25, which sit within 5.5% luminance of the 2026-10-28 reference.
+ */
+const LAYER_MEANS = Object.freeze({
+  1: [0.07521, 0.18216, 0.02556], 2: [0.28255, 0.14262, 0.06853], 3: [0.16108, 0.16108, 0.1707],
+  4: [0.58845, 0.46716, 0.22079], 5: [0.84092, 0.87103, 0.96297], 6: [0.08761, 0.03748, 0.02531],
+  7: [0.02219, 0.1828, 0.02623], 8: [0.06886, 0.22153, 0.04574], 10: [0.12261, 0.12261, 0.12936],
+  11: [0.30639, 0.238, 0.20762], 12: [0.37864, 0.34776, 0.14267], 13: [0.13481, 0.28526, 0.33641],
+  14: [0.16513, 0.16513, 0.17136], 15: [0.75249, 0.8613, 0.94005], 18: [0.08761, 0.03748, 0.02531],
 });
 
 /** What each side variant is made of: its lip's material over its body's (world/materialGrammar.js FACE_VARIANTS). */
@@ -55,22 +64,6 @@ export const LAYER_TILING = Object.freeze([
   ...FACE_VARIANTS.map((v) => (VARIANT_PARTS[v.name].lip ? 'lip' : 'periodic')),
 ]);
 
-/**
- * Every tone a layer may contain: its material's; for an ore the stone tones plus its nugget colour and rim; for a
- * face variant its parents' tones.
- */
-/** @internal Exported for the tests that enumerate it. */
-export function declaredTones(layer) {
-  const ore = ORE_TILES.find((o) => o.layer === layer);
-  if (ore) return [...MATERIAL_TONES.stone, oreColour(ore), oreShade(ore)];
-  const variant = FACE_VARIANTS.find((v) => variantLayer(v.name) === layer);
-  if (variant) {
-    const { lip, body } = VARIANT_PARTS[variant.name];
-    return [...(lip ? MATERIAL_TONES[lip] : []), ...MATERIAL_TONES[body]];
-  }
-  return [...(MATERIAL_TONES[BLOCK_NAME[layer]] || [])];
-}
-
 // An integer hash to [0, 1), so a pattern is the same on every platform and every build.
 function hash(x, y, seed) {
   let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(seed | 0, 0x9e3779b1);
@@ -78,133 +71,250 @@ function hash(x, y, seed) {
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const smooth = (t) => t * t * (3 - 2 * t);
+const smoothstep = (a, b, t) => smooth(clamp01((t - a) / (b - a)));
+const mod = (a, n) => ((a % n) + n) % n;
 /** Value noise on a lattice whose cells divide the tile, so it wraps seamlessly at the tile's edges. */
 function lattice(x, y, cellX, cellY, seed) {
   const nx = SIZE / cellX, ny = SIZE / cellY;
   const gx = (x + 0.5) / cellX, gy = (y + 0.5) / cellY;
   const ix = Math.floor(gx), iy = Math.floor(gy);
   const sx = smooth(gx - ix), sy = smooth(gy - iy);
-  const at = (a, b) => hash(a % nx, b % ny, seed);
+  const at = (a, b) => hash(mod(a, nx), mod(b, ny), seed);
   const lo = at(ix, iy) + (at(ix + 1, iy) - at(ix, iy)) * sx;
   const hi = at(ix, iy + 1) + (at(ix + 1, iy + 1) - at(ix, iy + 1)) * sx;
   return lo + (hi - lo) * sy;
 }
-const field = (fn) => Float64Array.from({ length: SIZE * SIZE }, (_, i) => fn(i % SIZE, Math.floor(i / SIZE)));
-/** Two octaves (8 and 4 texel cells): blobs a few texels across, never per-texel static. */
-const blobs = (seed) => field((x, y) => 0.6 * lattice(x, y, 8, 8, seed) + 0.4 * lattice(x, y, 4, 4, seed + 1));
-/**
- * Splits a field into bands by rank: the lowest `shares[0]` of its texels are band 0, and so on. Ranking, not a
- * threshold, so each band's share of the tile is exact and the layer's mean colour is set by the shares.
- */
-function bands(f, shares) {
-  const order = Array.from(f.keys()).sort((a, b) => f[a] - f[b] || a - b);
-  const out = new Uint8Array(f.length);
-  let at = 0;
-  shares.forEach((share, k) => {
-    const n = k === shares.length - 1 ? f.length - at : Math.round(share * f.length);
-    for (let i = 0; i < n; i++) out[order[at + i]] = k;
-    at += n;
-  });
-  return out;
-}
-const pick = (palette, ids) => (i) => palette[ids[i]];
-
-/** Stone: chunky light and base facets, cut by one-texel cracks where a facet ends (`cracks` false for the ores'
- *  matrix, whose brighter nuggets would leave a crack darker than the tile's dark floor). */
-function stonePainter(cracks = true) {
-  const [base, light, crack] = MATERIAL_TONES.stone;
-  const facet = bands(blobs(5), [0.68, 0.32]);
-  const at = (x, y) => facet[(y % SIZE) * SIZE + (x % SIZE)];
-  return (i) => {
-    const x = i % SIZE, y = Math.floor(i / SIZE);
-    const edge = at(x, y) > at(x + 1, y) || at(x, y) > at(x, y + 1);
-    if (cracks && edge && hash(x, y, 7) < 0.75) return crack;
-    return at(x, y) ? light : base;
-  };
-}
-
-/** Each sampled layer's painter: texel index (x + y * 32) -> one of its declared tones. */
-function painters() {
-  const T = MATERIAL_TONES;
-  const stone = stonePainter();
-  const matrix = stonePainter(false);
-  const p = {};
-  p[1] = pick([T.grass[1], T.grass[0], T.grass[2]], bands(blobs(1), [0.5, 0.4, 0.1]));
-  p[2] = pick([T.dirt[1], T.dirt[0], T.dirt[2]], bands(blobs(3), [0.3, 0.6, 0.1]));
-  p[3] = stone;
-  // Wind ripples: a diagonal wave whose period divides the tile, bent by low-frequency noise.
-  p[4] = pick([T.sand[2], T.sand[0], T.sand[1]],
-    bands(field((x, y) => Math.sin((2 * Math.PI * (2 * x + y)) / SIZE + 2 * Math.PI * 0.5 * lattice(x, y, 8, 8, 9))), [0.25, 0.5, 0.25]));
-  const drift = bands(blobs(11), [0.24, 0.76]);
-  p[5] = (i) => {
-    if (!drift[i]) return T.snow[1];
-    return hash(i % SIZE, Math.floor(i / SIZE), 13) > 0.965 ? T.snow[2] : T.snow[0];
-  };
-  // End grain: a ring-tone rim, then rings around a light pith.
-  p[6] = (i) => {
-    const x = i % SIZE, y = Math.floor(i / SIZE);
-    if (x < 2 || y < 2 || x > SIZE - 3 || y > SIZE - 3) return T.wood[1];
-    const d = Math.hypot(x - 15.5, y - 15.5) + (lattice(x, y, 8, 8, 15) - 0.5) * 1.5;
-    if (d < 2) return T.wood[2];
-    return d % 3 < 1.1 ? T.wood[1] : T.wood[0];
-  };
-  p[7] = pick([T.leaves[1], T.leaves[0], T.leaves[2]], bands(blobs(17), [0.4, 0.48, 0.12]));
-  // Vertical ridges every 8 texels (placed so the tile's seam falls between two), spines staggered between them.
-  p[8] = (i) => {
-    const x = i % SIZE, y = Math.floor(i / SIZE);
-    if ((x + 4) % 8 < 2) return T.cactus[1];
-    if (x % 8 === 1 && y % 2 === (x >> 3) % 2) return T.cactus[2];
-    return T.cactus[0];
-  };
-  // Nuggets: clusters two or three texels across, the ore's colour inside a rim of its shade, over the stone matrix.
-  const NUGGET_SHARES = { 10: [0.68, 0.1, 0.22], 11: [0.69, 0.1, 0.21], 12: [0.69, 0.1, 0.21], 13: [0.69, 0.1, 0.21] };
-  for (const ore of ORE_TILES) {
-    const nug = bands(field((x, y) => 0.7 * lattice(x, y, 4, 4, ore.seed) + 0.3 * lattice(x, y, 2, 2, ore.seed + 1)), NUGGET_SHARES[ore.layer]);
-    p[ore.layer] = (i) => (nug[i] === 2 ? oreColour(ore) : nug[i] === 1 ? oreShade(ore) : matrix(i));
+/** Octaves of lattice noise from `cell` texels down, each half the cell and half the weight; 0..1, mean near 0.5. */
+function fbm(x, y, cell, octaves, seed, stretchY = 1) {
+  let sum = 0, norm = 0, w = 1;
+  for (let o = 0; o < octaves && cell >= 1; o++, cell /= 2, w *= 0.5) {
+    sum += w * lattice(x, y, cell, Math.min(SIZE, cell * stretchY), seed + o * 7);
+    norm += w;
   }
-  // Rounded cobbles in a running bond, some rounder than others so the courses do not read as bricks, with mortar
-  // between them and each cobble one of two tones.
-  p[14] = (i) => {
-    const x = i % SIZE, y = Math.floor(i / SIZE);
-    const row = y >> 3;
-    const u = (x + (row % 2) * 4) % SIZE;
-    const cell = u >> 3;
-    const corner = hash(cell, row, 23) > 0.5 ? 5 : 4;
-    const fx = Math.abs((u % 8) - 3.5), fy = Math.abs((y % 8) - 3.5);
-    if (fx > 3 || fy > 3 || fx + fy > corner) return T.cobblestone[0];
-    return hash(cell, row, 19) > 0.15 ? T.cobblestone[2] : T.cobblestone[1];
+  return sum / norm;
+}
+/** Spreads noise that clusters near 0.5 over 0..1. */
+const contrast = (f, k) => clamp01(0.5 + (f - 0.5) * k);
+
+/**
+ * Jittered cells on an n x n grid that wraps with the tile: for a texel, its nearest feature point's cell, the
+ * distances to the nearest and second-nearest points, and the offset from the nearest. `d2 - d1` is the distance
+ * to the cell's edge, so cobbles, facets and leaves get soft rims.
+ */
+function cells(x, y, n, seed, jitter = 0.8) {
+  const c = SIZE / n;
+  const px = x + 0.5, py = y + 0.5;
+  const cx = Math.floor(px / c), cy = Math.floor(py / c);
+  let d1 = Infinity, d2 = Infinity, id = 0, ox = 0, oy = 0;
+  for (let j = -1; j <= 1; j++) {
+    for (let i = -1; i <= 1; i++) {
+      const gx = cx + i, gy = cy + j;
+      const wx = mod(gx, n), wy = mod(gy, n);
+      const fx = (gx + 0.5 + (hash(wx, wy, seed) - 0.5) * jitter) * c;
+      const fy = (gy + 0.5 + (hash(wx, wy, seed + 1) - 0.5) * jitter) * c;
+      const d = Math.hypot(px - fx, py - fy);
+      if (d < d1) { d2 = d1; d1 = d; id = wy * n + wx; ox = px - fx; oy = py - fy; } else if (d < d2) d2 = d;
+    }
+  }
+  return { id, d1, d2, edge: d2 - d1, ox, oy };
+}
+
+// The light every painted relief is shaded by: from the upper left, as a storybook paints it. Texture rows run up the
+// block (a side face's v rises with world Y), so +y is up.
+const LIGHT = (() => { const v = [-0.55, 0.6, 0.58], l = Math.hypot(...v); return v.map((c) => c / l); })();
+/** The shading of a height field at a texel relative to flat ground: >1 on slopes facing the light, <1 away. */
+function relief(height, x, y, strength) {
+  const dx = (height(x + 1, y) - height(x - 1, y)) * 0.5 * strength;
+  const dy = (height(x, y + 1) - height(x, y - 1)) * 0.5 * strength;
+  const n = [-dx, -dy, 1], len = Math.hypot(...n);
+  return Math.max(0.35, (n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]) / len / LIGHT[2]);
+}
+
+// Colours are mixed in linear light, the space the shader shades in.
+const DECODE = Float64Array.from({ length: 256 }, (_, v) => Math.pow(v / 255, 2.2));
+const encode = (linear) => Math.round(Math.pow(clamp01(linear), 1 / 2.2) * 255);
+const lin = (rgb) => rgb.map((v) => DECODE[v]);
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const scale = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+/** A colour along a material's shade -> base -> light ramp, t in 0..1. */
+function ramp(material, t) {
+  const [shade, base, light] = MATERIAL_TONES[material].map(lin);
+  return t < 0.5 ? mix(shade, base, t * 2) : mix(base, light, (t - 0.5) * 2);
+}
+
+/** Stone: broad rock faces a third of a block across, each its own grey, broken by soft strata and a fine grain, with
+ *  a faint seam and a low bevel lit from the upper left. Grey by construction (the bake writes stone as c, c, c + 3),
+ *  so the ore glow's chroma mask never fires on it. `lift` raises the darkest grey: an ore's matrix is the upper part
+ *  of the ramp, so its bright nuggets never leave a seam reading as a hole. */
+function stonePainter(seed, seam, lift = 0) {
+  const h = (x, y) => smoothstep(0, 9, cells(x, y, 3, seed, 1).edge) + 0.4 * fbm(x, y, 16, 2, seed + 9);
+  return (x, y) => {
+    const c = cells(x, y, 3, seed, 1);
+    const face = 0.35 + 0.35 * hash(c.id, 0, seed + 2);
+    const strata = fbm(x, y, 16, 3, seed + 5, 0.25) - 0.5;
+    const grain = fbm(x, y, 4, 2, seed + 7) - 0.5;
+    const t = lift + (1 - lift) * clamp01(face + strata * 0.8 + grain * 0.35);
+    const rim = seam ? 0.8 + 0.2 * smoothstep(0, 2, c.edge) : 1;
+    return scale(ramp('stone', t), rim * Math.max(0.85, relief(h, x, y, 1.2)));
   };
-  // Bark: vertical furrows, long in v and narrow in u, wrapping both ways because a trunk is a stack of blocks.
-  p[variantLayer('wood_side')] = pick([T.wood[1], T.wood[0], T.wood[2]],
-    bands(field((x, y) => 0.7 * lattice(x, y, 4, 16, 31) + 0.3 * lattice(x, y, 2, 8, 32)), [0.4, 0.48, 0.12]));
-  // A side wall: its body's tile below, its lip's tile in the top LIP_TEXELS rows, and in about a third of the
-  // columns the lip runs one or two rows further down.
-  const lipped = (lip, body, seed) => (i) => {
-    const x = i % SIZE, y = Math.floor(i / SIZE);
-    const drip = hash(x, 0, seed);
-    const lipFrom = SIZE - LIP_TEXELS - (drip < 0.15 ? 2 : drip < 0.35 ? 1 : 0);
-    return y >= lipFrom ? lip(i) : body(i);
+}
+
+/** Each sampled layer's painter: texel (x, y) -> linear rgb. */
+function painters() {
+  const p = {};
+  // Grass: broad soft patches of shade and light, crossed by short upright strokes, so it reads as turf, not felt.
+  p[1] = (x, y) => {
+    const patch = fbm(x, y, 16, 3, 101);
+    const tuft = fbm(x, y, 8, 2, 103) - 0.5;
+    const stroke = lattice(x, y, 2, 4, 107) - 0.5;
+    return ramp('grass', contrast(0.5 + (patch - 0.5) * 0.6 + tuft * 0.7 + stroke * 0.4, 1.7));
   };
-  p[variantLayer('grass_side')] = lipped(p[1], p[2], 37);
-  // Under bright snow a stone crack would be the tile's darkest texel by far, so the body is the uncracked matrix.
-  p[variantLayer('snow_side')] = lipped(p[5], matrix, 41);
-  // A pane in a two-texel frame, crossed by a diagonal sheen.
-  p[15] = (i) => {
-    const x = i % SIZE, y = Math.floor(i / SIZE);
-    if (x < 2 || y < 2 || x > SIZE - 3 || y > SIZE - 3) return T.glass[2];
-    return Math.abs(((x + y) % SIZE) - SIZE / 2) < 2.5 ? T.glass[1] : T.glass[0];
+  // Dirt: soft clods and a few lit pebbles, each with its shadow below.
+  const pebble = (x, y) => { const c = cells(x, y, 8, 211, 0.9); return smoothstep(3.2, 1.2, c.d1) * (hash(c.id, 1, 213) < 0.45 ? 1 : 0); };
+  p[2] = (x, y) => {
+    const t = contrast(fbm(x, y, 8, 3, 201), 1.6);
+    const k = pebble(x, y);
+    return scale(mix(ramp('dirt', t), ramp('dirt', 0.92), k * 0.8), Math.max(0.82, relief(pebble, x, y, 0.9)));
+  };
+  p[3] = stonePainter(301, true);
+  // Sand: wind ripples whose period divides the tile, bent by low-frequency noise, with a fine grain.
+  p[4] = (x, y) => {
+    const wave = Math.sin((2 * Math.PI * (2 * x + y) * 2) / SIZE + 2 * Math.PI * 0.6 * lattice(x, y, 16, 16, 401));
+    return ramp('sand', contrast(0.5 + 0.3 * wave + (fbm(x, y, 4, 2, 403) - 0.5) * 0.5, 1.2));
+  };
+  // Snow: soft drifts, blue in their hollows, and a rare glint.
+  p[5] = (x, y) => {
+    const drift = contrast(fbm(x, y, 16, 3, 501), 1.7);
+    const glint = hash(x, y, 503) > 0.992 ? 1 : 0;
+    return glint ? ramp('snow', 1) : ramp('snow', 0.15 + drift * 0.75);
+  };
+  // End grain: a bark-tone rim, then soft rings around a light pith.
+  p[6] = (x, y) => {
+    if (x < 4 || y < 4 || x > SIZE - 5 || y > SIZE - 5) return lin(MATERIAL_TONES.wood[0]);
+    const d = Math.hypot(x - (SIZE - 1) / 2, y - (SIZE - 1) / 2) + (lattice(x, y, 16, 16, 601) - 0.5) * 3;
+    if (d < 3.5) return ramp('wood', 1);
+    const ring = 0.5 + 0.5 * Math.cos((2 * Math.PI * d) / 6);
+    return ramp('wood', 0.2 + 0.6 * ring);
+  };
+  // Leaves: two layers of rounded leaf clusters, the upper drawn over the lower, each a dome lit from the upper left,
+  // over shaded gaps; two sizes so the clusters do not line up like scales.
+  const clump = (x, y, n, seed, r) => { const c = cells(x, y, n, seed, 1); return { c, k: smoothstep(0, 3, c.edge) * smoothstep(r, r * 0.4, c.d1) }; };
+  const leafTop = (x, y) => {
+    const a = clump(x, y, 4, 701, 13), b = clump(x, y, 6, 709, 8);
+    return b.k > 0.35 ? { k: b.k, id: b.c.id + 100 } : a.k > b.k ? { k: a.k * 0.85, id: a.c.id } : { k: b.k, id: b.c.id + 100 };
+  };
+  const leafHeight = (x, y) => leafTop(x, y).k;
+  p[7] = (x, y) => {
+    const { k, id } = leafTop(x, y);
+    const tone = 0.5 + 0.35 * hash(id, 3, 703);
+    const t = clamp01(0.25 + k * (tone - 0.25) + (fbm(x, y, 8, 2, 705) - 0.5) * 0.25);
+    return scale(ramp('leaves', t), Math.max(0.72, relief(leafHeight, x, y, 3)));
+  };
+  // Cactus: rounded ribs every quarter tile (the seam falls in a groove), spines staggered along each crest.
+  const RIB = SIZE / 4;
+  p[8] = (x, y) => {
+    const rib = 0.5 + 0.5 * Math.cos((2 * Math.PI * (x + 0.5)) / RIB);
+    const crest = Math.abs(mod(x + 0.5, RIB) - RIB / 2) < 1;
+    if (crest && mod(y + 3 + (RIB / 2) * (Math.floor((x + RIB / 2) / RIB) % 2), RIB) < 2) return ramp('cactus', 1);
+    return ramp('cactus', Math.min(0.5, 0.08 + 0.38 * rib + (fbm(x, y, 8, 2, 801) - 0.5) * 0.12));
+  };
+  // Ores: soft stone with nuggets, each a hard-edged rounded lump in the ore's colour, darker at its rim and lit at
+  // its upper left. The edge is hard so every nugget texel reads as nugget to the glow's chroma mask.
+  // The share of cells that hold a nugget, set so each ore keeps its mean hue (LAYER_MEANS scales value only).
+  const NUGGET_SHARE = { 10: 0.65, 11: 0.75, 12: 0.5, 13: 0.66 };
+  // How far up the stone ramp an ore's matrix starts: higher under brighter nuggets.
+  const MATRIX_LIFT = { 10: 0.3, 11: 0.4, 12: 0.6, 13: 0.4 };
+  for (const ore of ORE_TILES) {
+    const matrix = stonePainter(301 + ore.layer, false, MATRIX_LIFT[ore.layer]);
+    // Coal's lumps carry a faint warmth, so they read as coal rather than as a darker patch of the grey matrix.
+    const colour = lin(ore.r === ore.g && ore.g === ore.b ? [ore.r + 4, ore.g, ore.b - 4] : [ore.r, ore.g, ore.b]);
+    const nug = (x, y) => {
+      const c = cells(x, y, 8, ore.seed, 0.9);
+      return hash(c.id, 5, ore.seed) < NUGGET_SHARE[ore.layer] ? smoothstep(4.6, 0, c.d1) : 0;
+    };
+    p[ore.layer] = (x, y) => {
+      const k = nug(x, y);
+      if (k <= 0.12) return matrix(x, y);
+      const lit = relief(nug, x, y, 2.5);
+      return scale(colour, clamp01(0.72 + 0.28 * smooth(clamp01((k - 0.12) / 0.5))) * Math.min(Math.max(lit, 0.9), 1.15));
+    };
+  }
+  // Cobbles: rounded stones of uneven size in dark mortar, each its own grey, domed and lit from the upper left.
+  const dome = (x, y) => Math.sqrt(smoothstep(1.2, 7, cells(x, y, 4, 1401, 0.7).edge));
+  p[14] = (x, y) => {
+    const c = cells(x, y, 4, 1401, 0.7);
+    if (c.edge < 1.2) return ramp('cobblestone', 0.2 + 0.12 * fbm(x, y, 4, 2, 1403));
+    const tone = 0.45 + 0.4 * hash(c.id, 7, 1405) + (fbm(x, y, 8, 2, 1407) - 0.5) * 0.3;
+    return scale(ramp('cobblestone', clamp01(tone)), Math.max(0.75, relief(dome, x, y, 6)));
+  };
+  // Bark: long vertical furrows, wrapping both ways because a trunk is a stack of blocks.
+  const furrow = (x, y) => fbm(x, y, 8, 3, 1801, 4);
+  p[variantLayer('wood_side')] = (x, y) => scale(ramp('wood', contrast(furrow(x, y), 1.7)), Math.max(0.85, relief(furrow, x, y, 8)));
+  // A pane in a frame, crossed by two soft diagonal sheens.
+  p[15] = (x, y) => {
+    if (x < 4 || y < 4 || x > SIZE - 5 || y > SIZE - 5) return lin(MATERIAL_TONES.glass[2]);
+    const u = mod(x + y, SIZE);
+    const sheen = Math.max(smoothstep(6, 0, Math.abs(u - SIZE / 2)), 0.6 * smoothstep(3, 0, Math.abs(u - SIZE / 2 - 10)));
+    return mix(lin(MATERIAL_TONES.glass[0]), lin(MATERIAL_TONES.glass[1]), sheen);
   };
   return p;
+}
+
+/** Layers whose grey texels (r = g in linear light) are written c, c, c + 3: the stone, and the ores' stone matrix,
+ *  which the ore glow's chroma mask must never light. */
+const GREY = new Set([BLOCK_STONE, ...ORE_TILES.map((o) => o.layer)]);
+
+/** Paints one layer into linear rgb, scaled per channel to its LAYER_MEANS (ores keep their hue: one scale). */
+function paintLayer(paint, layer) {
+  const out = new Float64Array(SIZE * SIZE * 3);
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) out.set(paint(x, y), (y * SIZE + x) * 3);
+  }
+  const target = LAYER_MEANS[layer];
+  if (!target) return out;
+  // An ore's matrix stays stone's grey; only its nuggets are scaled, so the layer's luminance meets its mean while
+  // the nuggets keep their hue. One scale for the whole layer would darken the matrix under bright nuggets. The
+  // nugget share (NUGGET_SHARE) sets the mean hue.
+  const lumOf = (i) => 0.2126 * out[i] + 0.7152 * out[i + 1] + 0.0722 * out[i + 2];
+  if (ORE_TILES.some((o) => o.layer === layer)) {
+    let grey = 0, nugget = 0;
+    for (let i = 0; i < out.length; i += 3) (out[i] === out[i + 1] ? (grey += lumOf(i)) : (nugget += lumOf(i)));
+    const want = 0.2126 * target[0] + 0.7152 * target[1] + 0.0722 * target[2];
+    const k = nugget > 0 ? Math.min(1.3, Math.max(0.6, (want * SIZE * SIZE - grey) / nugget)) : 1;
+    for (let i = 0; i < out.length; i += 3) {
+      if (out[i] !== out[i + 1]) for (let c = 0; c < 3; c++) out[i + c] = Math.min(1, out[i + c] * k);
+    }
+    return out;
+  }
+  // Clamping at 1 lowers a mean, so the scale is found by a few passes rather than one division.
+  for (let pass = 0; pass < 4; pass++) {
+    const mean = [0, 0, 0];
+    for (let i = 0; i < out.length; i++) mean[i % 3] += out[i] / (SIZE * SIZE);
+    const lum = (m) => 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2];
+    const k = layer === BLOCK_STONE ? [lum(target) / lum(mean)].flatMap((v) => [v, v, v]) : target.map((t, c) => t / mean[c]);
+    for (let i = 0; i < out.length; i++) out[i] = Math.min(1, out[i] * k[i % 3]);
+  }
+  return out;
+}
+
+/** The side variants: a parent's painted tile below, another's in the top LIP_TEXELS rows, with a wavy edge that
+ *  runs a few rows lower in places and a soft shadow on the body just under it. */
+function lipped(lipTile, bodyTile, seed, shadow) {
+  return (x, y) => {
+    const edge = SIZE - LIP_TEXELS - Math.round(4 * lattice(x, 0, 8, SIZE, seed) * smoothstep(0.2, 1, lattice(x, 0, 4, SIZE, seed + 1)));
+    const at = (tile) => { const i = (y * SIZE + x) * 3; return [tile[i], tile[i + 1], tile[i + 2]]; };
+    if (y >= edge) return scale(at(lipTile), y === edge ? 0.86 : 1);
+    return scale(at(bodyTile), 1 - shadow * smoothstep(5, 0, edge - 1 - y));
+  };
 }
 
 // The terrain shader decodes a texel with pow(rgb, 2.2) and the far field averages tiles the same way
 // (farField.js layerMeanLinear), so a mip texel must be the mean in THAT linear light. The GPU's generateMipmap
 // averages the stored bytes instead, which darkens every high-contrast tile at distance: at the 1x1 level,
 // leaves -3%, cobblestone -10%, gold ore -15%, coal and the snow side -16% in luminance, and the near terrain would no
-// longer meet the far field.
-const DECODE = Float64Array.from({ length: 256 }, (_, v) => Math.pow(v / 255, 2.2));
-const encode = (linear) => Math.round(Math.pow(linear, 1 / 2.2) * 255);
+// longer meet the far field. DECODE and encode are the painters' own 2.2 pair.
 
 /**
  * The full mip chain of a square RGBA layer stack, each level the linear-light box mean of the level-0 texels it
@@ -238,6 +348,32 @@ export function linearLightMipChain(data, size, layers) {
   return chain;
 }
 
+/** Anisotropic taps on a GPU: what keeps ground at a grazing angle sharp. three caps it at the device's maximum. */
+export const ANISOTROPY = 8;
+
+/**
+ * PURE. Whether a GL renderer string names a software rasteriser (SwiftShader, llvmpipe, softpipe, Microsoft's Basic
+ * Render Driver): Chrome falls back to one on a blocklisted or absent GPU, and every e2e spec runs on SwiftShader.
+ */
+export function isSoftwareRasteriser(renderer) {
+  return typeof renderer === 'string' && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+}
+
+/**
+ * Fit the block array's filtering to the renderer that draws it. A software rasteriser runs every anisotropic tap on
+ * the CPU: at 8 taps a grazing, fully textured frame costs about twice what trilinear alone does (SwiftShader, 640x400:
+ * 10.4 ms against 5.4 ms; NEAREST was 4.7), so it gets trilinear alone and keeps its frame rate. A GPU keeps
+ * ANISOTROPY. Called once the renderer is known (GameScene's onCreated); re-uploads only if the value changes.
+ */
+export function fitFilteringToRenderer(texture, renderer) {
+  const want = isSoftwareRasteriser(renderer) ? 1 : ANISOTROPY;
+  if (texture && texture.anisotropy !== want) {
+    texture.anisotropy = want;
+    texture.needsUpdate = true;
+  }
+  return want;
+}
+
 let shared = null;
 /**
  * THE block texture array the game renders with — built once, read by the terrain material and by the far field
@@ -258,8 +394,22 @@ export function createProceduralVoxelTextures() {
     const o = (layer * size * size + i) * 4;
     data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = 255;
   };
-  for (const [layer, paint] of Object.entries(painters())) {
-    for (let i = 0; i < size * size; i++) setPixel(Number(layer), i, paint(i));
+  const tiles = {};
+  for (const [layer, paint] of Object.entries(painters())) tiles[layer] = paintLayer(paint, Number(layer));
+  tiles[variantLayer('grass_side')] = paintLayer(lipped(tiles[1], tiles[2], 1601, 0.32), variantLayer('grass_side'));
+  // Under bright snow a stone seam would be the tile's darkest texel by far, so the body is stone without seams and
+  // with its darkest greys lifted, at stone's mean.
+  const snowBody = paintLayer(stonePainter(1703, false, 0.6), BLOCK_STONE);
+  tiles[variantLayer('snow_side')] = paintLayer(lipped(tiles[5], snowBody, 1701, 0.04), variantLayer('snow_side'));
+  for (const [layer, tile] of Object.entries(tiles)) {
+    const grey = GREY.has(Number(layer));
+    for (let i = 0; i < size * size; i++) {
+      const c = [tile[i * 3], tile[i * 3 + 1], tile[i * 3 + 2]];
+      if (grey && c[0] === c[1]) {
+        const v = encode(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
+        setPixel(Number(layer), i, [v, v, Math.min(255, v + 3)]);
+      } else setPixel(Number(layer), i, c.map(encode));
+    }
   }
   // Layer 9, water: never sampled (the mesher emits no water faces; the far field colours water from its own
   // constant), painted only so the layer is not blank.
@@ -276,16 +426,15 @@ export function createProceduralVoxelTextures() {
   );
   texture.image.data = data; // level 0, where the far field reads its per-layer means
 
-  // Up close NEAREST, the pixel-art voxel look. Without a mip chain every distant face samples one texel of a
-  // 32x32 tile per screen pixel, and leaves and stone sparkle and crawl as the camera moves, which no
-  // post-process AA can fix. NEAREST within a level keeps texels crisp where they are still about a pixel wide;
-  // LINEAR between levels hides the step from one level to the next.
-  // No anisotropy: three r172 skips it whenever magFilter is Nearest (WebGLTextures.js setTextureParameters),
-  // so grazing ground reaches the small mips sooner than it would with a linear mag filter.
+  // Painted surfaces, filtered smoothly up close and trilinearly at distance (DECISIONS 2026-12-13, the look:
+  // storybook voxel and its V1, which supersede the NEAREST pixel look). Anisotropy keeps ground seen at a grazing
+  // angle from eye height sharp instead of dropping to a small mip a few blocks out; three caps it at the device's
+  // maximum.
   // REPEAT is load-bearing: the terrain sampler reads raw vUv (no fract), so the derivative is continuous
   // across block edges and the GPU does not pick the smallest mip at every seam.
-  texture.minFilter = THREE.NearestMipmapLinearFilter;
-  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = ANISOTROPY;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.generateMipmaps = false;

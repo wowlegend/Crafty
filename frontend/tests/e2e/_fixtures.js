@@ -48,6 +48,13 @@ const readCanvases = (page) =>
         return null;
       }
     })(),
+    blockAnisotropy: (() => {
+      try {
+        return window.__craftyTest?.call('readRenderer')?.blockAnisotropy ?? null;
+      } catch {
+        return null;
+      }
+    })(),
   }));
 
 // A TOUCH CONTEXT GRANTS NO POINTER LOCK THAT NO GESTURE ASKED FOR (DECISIONS 2026-10-31 item 377). Pointer Lock 2.0
@@ -127,7 +134,9 @@ export const test = base.extend({
     try {
       const canvases = await Promise.race([readCanvases(page), new Promise((r) => setTimeout(() => r(null), 5000))]);
       const shown = canvases === null ? 'unread (the page did not answer in 5 s)' : canvases.ratios.join(' ') || 'none';
-      console.log(`[e2e-dpr] cap ${e2eDprCap ?? 'off'} · ${testInfo.title.slice(0, 60)} · canvases ${shown}`);
+      // And the block array's anisotropy (world/proceduralTextures.js fitFilteringToRenderer): 1 on SwiftShader.
+      const aniso = canvases?.blockAnisotropy == null ? '' : ` · block anisotropy ${canvases.blockAnisotropy}`;
+      console.log(`[e2e-dpr] cap ${e2eDprCap ?? 'off'} · ${testInfo.title.slice(0, 60)} · canvases ${shown}${aniso}`);
       // Under E2E_RENDERER the denominator is which renderer drew, read off the page: a flag that never reached the
       // canvas would otherwise pass the whole suite on the WebGL renderer it was meant to replace.
       if (renderer) console.log(`[e2e-renderer] asked ${renderer} · ${testInfo.title.slice(0, 60)} · drawn by ${canvases?.backend ?? 'unread'}`);

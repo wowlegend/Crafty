@@ -181,6 +181,7 @@ describe('prod-smoke: the block texture mip chain reaches the GPU', () => {
   const layerBytes = dims.size * dims.size * 4;
   const DRAWN = Array.from({ length: dims.layers }, (_, l) => source.image.data.subarray(l * layerBytes, (l + 1) * layerBytes))
     .filter((slice) => slice.some((b) => b !== 0)).length;
+  const LEVELS = Math.log2(dims.size) + 1;
   const CHAIN_BYTES = source.mipmaps.reduce((sum, m) => sum + m.data.length, 0).toLocaleString('en-US');
 
   /** Upload each texture into one fake context through the recorder, then read the block array back. */
@@ -204,7 +205,7 @@ describe('prod-smoke: the block texture mip chain reaches the GPU', () => {
     const v = mipVerdict(reading, expected);
     expect(v.ok, v.line).toBe(true);
     expect(DRAWN, 'SETUP: every layer but air is drawn').toBe(dims.layers - 1);
-    expect(v.line).toBe(`block texture mips: 6 levels on the GPU (NEAREST_MIPMAP_LINEAR), every level filled in all ${DRAWN} drawn layers, all ${CHAIN_BYTES} bytes equal the chain the source builds`);
+    expect(v.line).toBe(`block texture mips: ${LEVELS} levels on the GPU (LINEAR_MIPMAP_LINEAR), every level filled in all ${DRAWN} drawn layers, all ${CHAIN_BYTES} bytes equal the chain the source builds`);
     expect(restored).toBe(true);
   });
 
@@ -225,7 +226,7 @@ describe('prod-smoke: the block texture mip chain reaches the GPU', () => {
     const cut = [source.mipmaps[0]];
     const v = mipVerdict(gpu([withMips(cut)]).reading, { ...expected, chain: cut });
     expect(v.ok).toBe(false);
-    expect(v.line).toBe('block texture mips: 1 level(s) on the GPU; a full chain for 32 px tiles is 6');
+    expect(v.line).toBe(`block texture mips: 1 level(s) on the GPU; a full chain for ${dims.size} px tiles is ${LEVELS}`);
   });
 
   it('levels allocated and never filled fail as EMPTY, at level 1', () => {

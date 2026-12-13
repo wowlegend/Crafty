@@ -120,6 +120,10 @@ test('a hunt names the creature on screen: a saved Zombie Slayer reads "Defeat 1
         const gx = cam.position.x - Math.sin(yaw) * 2.5, gz = cam.position.z - Math.cos(yaw) * 2.5;
         const floor = s.getMobFloor(gx, gz, cam.position.y - 1.6);
         if (round === 0) tried.push(floor === Infinity ? 'wall' : floor);
+        // The first three sweeps take only ground within a metre of the player's feet: a zombie on a floor metres below
+        // stands 2.5 m out but beyond the swing's reach, and the click aimed at it missed (main's run 49102514940).
+        const level = Number.isFinite(floor) && Math.abs(floor - (cam.position.y - 1.6)) <= 1;
+        if (round < 3 && !level) continue;
         const before = new Set(window.__craftyTest.call('readMobs').map((e) => e.id));
         if (Number.isFinite(floor)) s.spawnMob(gx, gz, 'zombie', floor);
         else s.spawnMob(gx, gz, 'zombie');
@@ -140,7 +144,8 @@ test('a hunt names the creature on screen: a saved Zombie Slayer reads "Defeat 1
       const live = window.__craftyTest.call('readMobs').find((e) => e.id === m.id);
       if (live) cam.lookAt(live.x, live.y + 0.8, live.z);
       const st = window.useGameStore.getState();
-      window.__clickAim.atDown = { hp: live ? live.health : null, active: window.__craftyTest.call('readIntents').active, alive: st.isAlive };
+      const reach = live ? Math.round(Math.hypot(live.x - cam.position.x, live.y + 0.8 - cam.position.y, live.z - cam.position.z) * 100) / 100 : null;
+      window.__clickAim.atDown = { hp: live ? live.health : null, active: window.__craftyTest.call('readIntents').active, alive: st.isAlive, reach };
     }, { capture: true, once: true });
     return { id: m.id };
   }, test.info().timeout || 360000);
@@ -151,10 +156,21 @@ test('a hunt names the creature on screen: a saved Zombie Slayer reads "Defeat 1
   const atDown = await page.evaluate(() => window.__clickAim.atDown);
   expect(atDown, 'SETUP: the click\'s mousedown never reached the window').not.toBeNull();
   expect({ active: atDown.active, alive: atDown.alive }, `SETUP: on the click's own mousedown a swing could not land (${JSON.stringify(atDown)})`).toEqual({ active: true, alive: true });
-  await expect.poll(() => page.evaluate((id) => {
-    const m = window.__craftyTest.call('readMobs').find((e) => e.id === id);
-    return !m || m.health <= 0;
-  }, z.id), { message: `the click did not kill the 1-HP zombie (${JSON.stringify(atDown)})`, timeout: 20000 }).toBe(true);
+  // Read in the page each frame, giving up only after 20 s AND 30 drawn frames: a swing lands on a drawn frame.
+  const kill = await page.evaluate((id) => new Promise((resolve) => {
+    const t0 = performance.now();
+    const f0 = window.__craftyTest.call('readFrameloop')?.frames ?? 0;
+    const tick = () => {
+      const m = window.__craftyTest.call('readMobs').find((e) => e.id === id);
+      const frames = (window.__craftyTest.call('readFrameloop')?.frames ?? 0) - f0;
+      const ms = Math.round(performance.now() - t0);
+      if (!m || m.health <= 0) resolve({ dead: true, frames, ms });
+      else if (ms > 20000 && frames > 30) resolve({ dead: false, frames, ms, hp: m.health });
+      else requestAnimationFrame(tick);
+    };
+    tick();
+  }), z.id);
+  expect(kill.dead, `the click did not kill the 1-HP zombie (${JSON.stringify({ atDown, kill })})`).toBe(true);
   await expect.poll(() => page.evaluate(readHunt), { message: 'the kill did not finish the saved hunt (and claim it) under its own id and counter key', timeout: 20000 })
     .toEqual({ active: null, claimed: true, zombies: 10 });
 
