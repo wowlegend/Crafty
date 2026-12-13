@@ -554,6 +554,9 @@ export const useGameStore = create((set, get) => ({
     rewardedShrines: [],
     reachShrine: (key) => set((s) => (s.reachedShrines.includes(key) ? s : { reachedShrines: [...s.reachedShrines, key] })),
     rewardShrine: (key) => set((s) => (s.rewardedShrines.includes(key) ? s : { rewardedShrines: [...s.rewardedShrines, key] })),
+    // The shrines relit (W3-B), chunk keys: each is a light (game/lights.js).
+    litShrines: [],
+    lightShrine: (key) => set((s) => (s.litShrines.includes(key) ? s : { litShrines: [...s.litShrines, key] })),
 
     // damageMob / checkMobCollision DELETED 2026-08-11 along with their setters: a write-only mirror of
     // the GameMethods singleton that all eleven live consumers actually read. Two publication mechanisms
@@ -1287,6 +1290,7 @@ export const useGameStore = create((set, get) => ({
                 fieldGuide,
                 reachedShrines: shrines.reached,
                 rewardedShrines: shrines.rewarded,
+                litShrines: shrines.lit,
                 chests,
                 maxHealth,
                 maxMana,
