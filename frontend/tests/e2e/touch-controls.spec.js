@@ -199,3 +199,28 @@ test.describe('the bag on an iPad', () => {
       .toEqual({ ...last, healed: true, left: 1, block: 'dirt', open: true });
   });
 });
+
+// EVERY EDGE OF A DRAWN THUMB BUTTON TAKES A TAP (AUDIT:ultra-1101:4-ui-3). The action, cast, jump and dodge hit-targets
+// sat below and right of the buttons drawn over them, so 11 to 40% of each drawn button took no tap and a tap there fell
+// through to the world. Both layers now read one rectangle (ui/thumbCluster.js; tests/gates/touch-layout-gates.test.jsx
+// holds that). Here, in a real browser, a point 3 px inside each edge of each drawn button lands on its own hit-target.
+test('each thumb button answers at every edge it draws', async ({ page }) => {
+  test.setTimeout(180000);
+  await enterTouchPlay(page, '[data-testid="touch-action"]');
+  const misses = await page.evaluate(() => {
+    const out = [];
+    for (const id of ['action', 'cast', 'jump', 'dodge']) {
+      const glyph = document.querySelector(`[data-testid="touch-${id}-glyph"]`);
+      const hit = document.querySelector(`[data-testid="touch-${id}"]`);
+      if (!glyph || !hit) { out.push(`${id}: not drawn (${!!glyph}, ${!!hit})`); continue; }
+      const r = glyph.getBoundingClientRect();
+      const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+      for (const [name, x, y] of [['left', r.left + 3, cy], ['right', r.right - 3, cy], ['top', cx, r.top + 3], ['bottom', cx, r.bottom - 3]]) {
+        const at = document.elementFromPoint(x, y);
+        if (at !== hit) out.push(`${id} ${name} edge (${Math.round(x)}, ${Math.round(y)}) lands on ${at?.getAttribute('data-testid') || at?.tagName || 'nothing'}`);
+      }
+    }
+    return out;
+  });
+  expect(misses, 'a drawn thumb button has an edge that takes no tap').toEqual([]);
+});
