@@ -17,7 +17,10 @@ export const SMOOTH_SHARPNESS = 4;
 /** A vertex whose colour b exceeds this is smooth ground. */
 export const SMOOTH_MARK = 0.5;
 
-/** The JS twin of the GLSL weights: the share of the x, y and z projections at a surface normal. */
+/**
+ * The JS twin of the GLSL weights: the share of the x, y and z projections at a surface normal.
+ * @internal the gates' oracle for the generated weight formula.
+ */
 export function smoothWeightsOf([nx, ny, nz]) {
   const len = Math.hypot(nx, ny, nz) || 1;
   const w = [nx, ny, nz].map((c) => Math.abs(c / len) ** SMOOTH_SHARPNESS);
@@ -25,7 +28,10 @@ export function smoothWeightsOf([nx, ny, nz]) {
   return w.map((c) => c / sum);
 }
 
-/** The layers a smooth vertex of `block` shows: its top tile up the y projection, its underside tile on the sides. */
+/**
+ * The layers a smooth vertex of `block` shows: its top tile up the y projection, its underside tile on the sides.
+ * @internal the gates' oracle for the generated FACE_LAYER lookups.
+ */
 export function smoothLayersOf(block) {
   const b = Math.min(BLOCK_LAYER_COUNT - 1, Math.max(0, Math.round(block)));
   return { top: faceLayer(b, FACE_ROLE.top), side: faceLayer(b, FACE_ROLE.bottom) };
