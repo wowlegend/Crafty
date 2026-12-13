@@ -310,16 +310,16 @@ function Landmark({ type, baseY, lit = false }) {
                     <Cube key={i} position={p.position} size={p.size} color={SHRINE_PAL[p.tone]} castShadow={false} />
                 ))}
                 {/* the crystal: cold until relit, ember after; real-play only */}
-                {!isCaptureMode() && (lit
-                    ? <Emissive position={[0, top + 1, 0]} size={3.0} color={LIT_EMBER} intensity={7.0} />
-                    : <Emissive position={[0, top + 1, 0]} size={2.4} color="#9FB4CC" intensity={0.9} />)}
-                {!isCaptureMode() && lit && (
-                    <mesh position={[0, top + 4 + LIT_BEAM_M / 2, 0]}>
-                        <cylinderGeometry args={[1.6, 2.4, LIT_BEAM_M, 12, 1, true]} />
-                        <meshBasicMaterial color={LIT_EMBER} transparent opacity={0.22} depthWrite={false} toneMapped={false} fog={false}
-                            side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
-                    </mesh>
-                )}
+                {!isCaptureMode() && (lit ? (
+                    <>
+                        <Emissive position={[0, top + 1, 0]} size={3.0} color={LIT_EMBER} intensity={7.0} />
+                        <mesh position={[0, top + 4 + LIT_BEAM_M / 2, 0]}>
+                            <cylinderGeometry args={[1.6, 2.4, LIT_BEAM_M, 12, 1, true]} />
+                            <meshBasicMaterial color={LIT_EMBER} transparent opacity={0.22} depthWrite={false} toneMapped={false} fog={false}
+                                side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
+                        </mesh>
+                    </>
+                ) : <Emissive position={[0, top + 1, 0]} size={2.4} color="#9FB4CC" intensity={0.9} />)}
             </group>
         );
     }

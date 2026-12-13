@@ -8,7 +8,8 @@ import { emit, EVENTS } from '../game/eventBus.js';
 import { runIsolatedEffects } from '../game/isolatedEffects.js';
 import { LEGACY_ONBOARDED_KEY } from '../game/prologueFlags.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
-import { LEND_NOTICE, lendPatch } from './hearthLend.js';
+import { EMBER_MAX } from '../game/ember.js';
+import { LEND_NOTICE } from './hearthLend.js';
 
 /** The bloom swell when the fire takes, ms. */
 export const KINDLE_SWELL_MS = 650;
@@ -85,7 +86,7 @@ export const kindleBeat = Object.freeze([
     store.getState().spendTalentPoint?.('wildheart_roar');
   }],
   ['lend', ({ store }) => {
-    store.setState(lendPatch());
+    store.setState({ ember: EMBER_MAX });
     store.getState().addNotification?.(LEND_NOTICE, 'success');
     watchLentRoar(store);
   }],

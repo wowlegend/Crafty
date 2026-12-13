@@ -250,6 +250,24 @@ for (const marker of NIGHT_MARKERS) {
   }
 }
 
+// THE zh-CN TABLE (i18n/zhStrings.js, DECISIONS item D+39): its ~16 KB of lines are a chunk fetched on the flip to zh-CN
+// (i18n/strings.js loadZhStrings), never at boot. The marker is a line only the table carries: ABSENT from the boot set
+// proves no static import pulled the table back into what every player downloads; PRESENT in exactly one other chunk
+// proves the table is built rather than deleted.
+const ZH_MARKERS = ['\u57fa\u4e8e React \u4e0e Three.js \u6784\u5efa\u3002'];
+for (const marker of ZH_MARKERS) {
+  const holders = quotedHoldersOf(marker);
+  if (inBoot(holders).length) {
+    console.error(`✘ zh-CN: its table's line is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/i18n/zhStrings.js is statically imported`);
+    failed = true;
+  } else if (holders.length !== 1) {
+    console.error(`✘ zh-CN: its table's line found in ${holders.length} chunk(s); expected exactly one lazy zh-CN chunk`);
+    failed = true;
+  } else {
+    console.log(`✓ zh-CN: ${ZH_MARKERS.length} marker only in ${holders[0].file}, none at boot`);
+  }
+}
+
 // THREE'S WEBGPU BUILD (render/webgpuRenderer.js, `?renderer=webgpu`; DECISIONS 2026-12-02 item 563): a dynamic import
 // that only the flag reaches, of three.webgpu.js and the TSL module (three.tsl.js) it imports. Each marker is an error
 // message only one of the two carries, which survives minification. PRESENT in some chunk proves the import is built
