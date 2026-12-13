@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameSounds } from '../SoundManager';
 import { useGameStore } from '../store/useGameStore';
+import { playerPoint } from '../game/playerPoint.js';
 import { ecs } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { isCaptureMode } from '../devtest/captureMode';
@@ -38,7 +39,7 @@ export const LootSystem = () => {
       return;
     }
     const store = useGameStore.getState();
-    const playerPos = camera.position;
+    const playerPos = playerPoint(camera.position); // the body's eye: a form's camera is behind it
     const groundYAt = (x, z, y) => floorUnderPoint(store.getMobFloor, store.getMobGroundLevel, x, z, y);
 
     // The pool's bound: past it the drops out of reach are banked at once and any the player is standing in are collected in

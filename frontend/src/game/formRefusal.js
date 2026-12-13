@@ -5,9 +5,13 @@
 
 import { TRANSFORM_CAM_SEC } from './transformCam.js';
 
-/** Cut a running transform camera to its return phase (the roar released early, or its form refused). */
+/** Cut a running transform camera to its return (the roar released early, or its form refused). */
 export function cutTransformCam(tc) {
-  if (tc && tc.active) tc.t = Math.max(tc.t, 0.78 * TRANSFORM_CAM_SEC);
+  if (!tc || !tc.active) return;
+  // A view already held behind the body (W3-A B1) returns from where it is; a reveal jumps to its own return.
+  if (tc.phase === 'held') { tc.phase = 'return'; tc.back = 0; return; }
+  if (tc.phase === 'return') return;
+  tc.t = Math.max(tc.t, 0.78 * TRANSFORM_CAM_SEC);
 }
 
 /**

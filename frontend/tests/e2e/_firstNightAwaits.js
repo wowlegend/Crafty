@@ -28,11 +28,6 @@ export const AWAITS = Object.freeze({
     red('D2', 'kindle', /^G 2 m from the brazier lit no cold brazier: intensity [\d.]+ before the press/),
     red('D2', 'lit', /^the store does not say the Hearth went from cold to lit with the kindle \(hearthLit true before the press, true after\)/),
   ]),
-  c: Object.freeze([
-    red('B1', 'held', /^the camera is back at the eye at [\d.]+ s of a [\d.]+ s form/),
-    red('B1', 'return', /^the camera was not held to the form's end/),
-    red('B1', 'eye', /^playerPosition left the body by [\d.]+ m during the form/),
-  ]),
   e: Object.freeze([
     red('D3', 'payoff', /^the payoff is not one dawn notice and then the lantern line: \[/),
     red('D3', 'swell', /^no bloom swell after the kill/),
@@ -173,7 +168,7 @@ export const LANDED = Object.freeze({
       return Array.isArray(out) && out.some((p) => p.id === 'siege:0');
     },
   },
-  B1: { says: 'src/game/playerPoint.js exports steadyEye', probe: (r) => r.exports('src/game/playerPoint.js', 'steadyEye') },
+  B1: { says: 'src/game/playerPoint.js exports playerPoint', probe: (r) => r.exports('src/game/playerPoint.js', 'playerPoint') },
   V2: { says: 'src/game/vitality.js exports isCalm', probe: (r) => r.exports('src/game/vitality.js', 'isCalm') },
   N6a: {
     says: 'followSkyClock follows a 60-unit tick at the rush rate instead of cutting to it',
