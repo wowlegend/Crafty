@@ -26,6 +26,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readLanding, describeLanding } from './land.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../../..');
@@ -204,6 +205,21 @@ export function prLine(pr) {
   return `#${pr.number} ${pr.title} (${pr.headRefName}) ${verdict}`;
 }
 
+/**
+ * PURE: a REST pull and its `ci ok` check runs, in the shape prLine reads. REST, because GitHub's GraphQL (`gh pr
+ * list`) is refused in cloud sessions; a `land:` label shows the PR's place in the landing queue.
+ */
+export function restPr(pull, checkRuns) {
+  const newest = [...(checkRuns || [])].sort((a, b) => String(b.started_at).localeCompare(String(a.started_at)))[0];
+  const land = (pull.labels || []).map((l) => l.name).filter((n) => n.startsWith('land:'));
+  return {
+    number: pull.number,
+    title: land.length ? `${pull.title} [${land.join(', ')}]` : pull.title,
+    headRefName: pull.head.ref,
+    statusCheckRollup: newest ? [{ name: 'ci ok', status: String(newest.status).toUpperCase(), conclusion: newest.conclusion && String(newest.conclusion).toUpperCase() }] : [],
+  };
+}
+
 /** PURE: the newest Production deployment whose newest status is `success`. */
 export function liveProduction(deployments) {
   const ok = (deployments || []).find((d) => d.state === 'success');
@@ -290,9 +306,17 @@ export async function report(root = ROOT) {
   }
 
   if (inGit.ok) {
-    const prs = ghJson(['pr', 'list', '--state=open', '--limit=30', '--json', 'number,title,headRefName,statusCheckRollup'], root);
-    if (!prs.ok) lines.push(`open PRs    unknown: ${prs.why}`);
-    else lines.push(`open PRs    ${prs.data.length}`, ...prs.data.map((pr) => `  ${prLine(pr)}`));
+    const pulls = slug ? ghJson(['api', `repos/${slug}/pulls?state=open&per_page=30`], root) : { ok: false, why: 'no GitHub remote' };
+    if (!pulls.ok) lines.push(`open PRs    unknown: ${pulls.why}`);
+    else {
+      const prs = pulls.data.map((p) => restPr(p, ghJson(['api', `repos/${slug}/commits/${p.head.sha}/check-runs?check_name=ci%20ok&per_page=20`], root).data?.check_runs));
+      lines.push(`open PRs    ${prs.length}`, ...prs.map((pr) => `  ${prLine(pr)}`));
+      try {
+        lines.push(...describeLanding(readLanding(slug)).map((l) => l.replace(/^lock {8}/, 'landing     lock ').replace(/^queue {7}/, '            queue ')));
+      } catch (e) {
+        lines.push(`landing     unknown: ${e.message.split('\n')[0]}`);
+      }
+    }
 
     const base = git(['rev-parse', '--verify', '--quiet', 'origin/main']).ok ? 'origin/main' : 'main';
     const trees = parseWorktrees(git(['worktree', 'list', '--porcelain']).out || '');
