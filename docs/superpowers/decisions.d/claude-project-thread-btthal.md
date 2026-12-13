@@ -330,16 +330,7 @@ D+36. **A finger never asks for the pointer lock** (REVIEW:start-stall:touch-sta
       Reflection: the ruling named one caller, the auto-lock; the check sits at the one function every caller goes
       through, so a new caller cannot miss it.
 
-D+37. **A tap works Pause, a hotbar slot and the Settings gear while the other thumb holds the stick**
-      (AUDIT:replica-1101:4-ui-16). They acted on the click, and a tap's click never comes while another finger is
-      down (Chromium cancels the tap; iOS's recognizer fails). They now act on a touch's lift through
-      `src/ui/liftOrClick.js`, which swallows that lift's own ghost click in the capture phase (the reason Pause chose
-      the click: the resume overlay mounted under the finger took it as a resume), while a mouse or a key still acts
-      on the click. Gates: `src/ui/liftOrClick.test.js` (G1 to G3 red) and a two-finger e2e that holds a raw touch on
-      the joystick through CDP while a second finger taps a slot and Pause. Reflection: the ghost-click guard had been
-      bought by giving up the lift; a guard that swallows the one click keeps both.
-
-D+38. **The Ember Prologue is the kindle's lent fire, not a scripted director** (MASTERPIECE:the-first-minute; supersedes
+D+37. **The Ember Prologue is the kindle's lent fire, not a scripted director** (MASTERPIECE:the-first-minute; supersedes
       the first-minute plan's D5 to D10, `docs/superpowers/plans/2026-10-27-crafty-first-minute.md`: a reducer, a
       250 ms director, a coach panel, a held clock and a Skip). W3-A D2 already built most of that fight: a fresh
       profile meets a cold Hearth, Pike asks for it lit, the kindle gifts the Primal Roar and sends two ember husks up
@@ -357,7 +348,7 @@ D+38. **The Ember Prologue is the kindle's lent fire, not a scripted director** 
       that resumes an old plan reads the code it would add to first. Process fix: `.claude/rules/registry.md` ("Lanes
       are rows") now says so.
 
-D+39. **zh-CN's lines are a chunk fetched on the flip, not part of every boot** (`i18n/zhStrings.js`, `i18n/strings.js`
+D+38. **zh-CN's lines are a chunk fetched on the flip, not part of every boot** (`i18n/zhStrings.js`, `i18n/strings.js`
       `loadZhStrings`, store `setLocale`). Joining the relight, the quest spine and the first minute to #123 put the boot
       0.2 KB over its ceiling. The cut came from what every English player downloaded and never read: the 16 KB zh-CN
       table. The boot is now 639.5 KB of 653.2 KB (13.6 KB less than before the join). `setLocale('zh-CN')` waits for
@@ -369,4 +360,8 @@ D+39. **zh-CN's lines are a chunk fetched on the flip, not part of every boot** 
       capture guard (the ledger allows Terrain.jsx eight), and has the kindle's lend write its key as a literal
       (`store-keys-declared`). Reflection: the lane's nine commits each passed their hook, but two checks whose
       subject is the whole tree went red only on the merge. Process fix: `.claude/rules/gates-and-probes.md` rule 11
-      (a local branch runs the whole unit suite before it joins a PR).
+      (a local branch runs the whole unit suite before it joins a PR). The same CI run withdrew one lane change: a tap
+      on Pause or a hotbar slot while the thumb holds the stick (AUDIT:replica-1101:4-ui-16), acted on the finger's
+      lift, did nothing in its own e2e three times in three, so its code, unit test and spec leave this PR and the row
+      stays open until a run shows which pointer events a two-finger CDP tap delivers. Its quest-text sibling was a
+      spec whose save predates Pike's story, which now leads the tracker's line: the save marks the story told.
