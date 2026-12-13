@@ -117,7 +117,8 @@ export function createSiegeDirector(deps) {
         mob.health = mob.maxHealth;
       }
       tracks.set(mob.id, null);
-      placed.push({ id: mob.id, wave: wave.index, role: member.role, fallback });
+      // Where it was placed, kept: a marcher is off its ring within seconds, so this is the only record of its sector.
+      placed.push({ id: mob.id, wave: wave.index, role: member.role, fallback, x: mob.position.x, z: mob.position.z });
     }
     queue = waiting;
     const s = getState().siege;
@@ -157,7 +158,8 @@ export function createSiegeDirector(deps) {
       release();
       const s = getState();
       plan = planNight({ night, zoneTier: zoneTier(HOME.x, HOME.z), seed: s.worldSeed, landScore: deps.landScore });
-      setState({ siege: { night, bearings: plan.sectors.map((c) => c.bearing), wave: 0, captainId: null, members: [], placing: true } });
+      setState({ siege: { night, bearings: plan.sectors.map((c) => c.bearing), halfAngles: plan.sectors.map((c) => c.halfAngle),
+        wave: 0, captainId: null, members: [], placing: true } });
       clearRoom(plan.waves[0].members.length);
     },
     dawn() {

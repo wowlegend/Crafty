@@ -1,3 +1,17 @@
+## 2026-12-13 (W3-A, PR #119's first browser run) — [LOOP] the wave's sector by its placement, and Chromium installed without Microsoft's apt source
+
+D+5. **Beat (b) reads wave 1's sector from where each member was placed, not where it stands.** The first CI run read
+     the wave about 5 s after placement, by which time both marchers had walked off the 20 to 30 m ring toward the
+     Hearth: 0 of 2 in the sector, and the march then had no wave to read. The siege now keeps each member's placement
+     (`x`, `z` in `siege.members`) and the plan's sector half-angles (`siege.halfAngles`); beat (b) waits for the wave,
+     stands square at once, checks the sector against the placements and the plan's own half-angle, samples the march,
+     and reads the compass wedge last (the wedge points along the bearing wherever the player stands). Mutation-proven:
+     the placement record dropped, the half-angles dropped (`siegeRun.test.js`).
+     **CI's Chromium install no longer reads the runner image's Microsoft apt source.** A shard failed in 35 s on a 403
+     from `packages.microsoft.com` during `playwright install --with-deps`, a source the suite never needs.
+     `ci/install-chromium.sh` removes that source on Actions and retries the install three times; every e2e workflow
+     calls it. **Reflection:** one shared install step, so the next runner-image change is fixed in one file.
+
 ## 2026-12-13 (W3-A U3) — [LOOP] the siege and the cold Hearth on the compass, pinned when behind
 
 D+4. **The compass shows each bearing a siege comes from, and the Hearth's brazier while it is cold, and keeps both on
@@ -20,18 +34,23 @@ D+4. **The compass shows each bearing a siege comes from, and the Hearth's brazi
 
 ## 2026-12-13 (W3-A V2) — [LOOP] health comes back on calm
 
-D+3. **Health regenerates once the player is calm: 3 HP every 0.5 s (6 HP a second), after 4 s of world time with no
-     hit and no engaged stance.** `game/vitality.js` holds the rule (`isCalm`, `regenStep`), pure; a 2 Hz timer in
-     `GameSystems.jsx`, beside the mana regeneration and held with the world the same way, applies it through
-     `healPlayer`. The store's `lastHurtAt` (stamped in world time by `damagePlayer`) is the clock, so a hit restarts it
-     and a pause or a hitstop does not count toward it; a dead player gains nothing; the HUD bar's 300 ms width
-     transition eases each step. Why: the First Night has no potion economy, and without this the second wave met a
-     player the first had already spent. Beat (d) has no red left, so it now runs in the required e2e suite.
-     **Mutation-proven** with `scripts/dev/mutate.sh`: the calm check dropped, the world hold dropped, and the dead-player
-     guard dropped each go red (`pause-holds-timers-gates`, `vitality.test.js`).
-     **Reflection.** Every e2e spec that reads the player's health now runs with regeneration on; the ones that compare
-     against a reading taken at the start (`pause-freezes-world`'s strike watch, `perfect-dodge`) measure a fall, which
-     regeneration cannot fake, and `the-cut` already expects a full bar. CI on this PR is the check.
+D+3. **Health regenerates once the player is calm: 6 HP a second of world time, after 4 s of world time with no hit
+     and no engaged stance.** `game/vitality.js` holds the rule (`regenTick`, and `isCalm` for the LANDED probe), pure;
+     a 2 Hz timer in `GameSystems.jsx`, beside the mana regeneration and held with the world the same way, applies it
+     through `healPlayer`. Each tick credits the calm world time since the last one (a tick that straddles the 4 s mark
+     only its part after it, at most 2 s a tick, the fraction carried), so the rate holds however late the timer fires.
+     The store's `lastHurtAt` (stamped in world time by `damagePlayer`) is the clock, so a hit restarts it and a pause or
+     a hitstop does not count toward it; a held tick forgets its stamp, so the release credits nothing for the hold; a
+     dead player gains nothing; the HUD bar's 300 ms width transition eases each step. Why: the First Night has no
+     potion economy, and without this the second wave met a player the first had already spent. Beat (d) has no red
+     left, so it runs in the required e2e suite, and reads its clock in world seconds with both clocks in a red.
+     **Mutation-proven** with `scripts/dev/mutate.sh`: the calm check dropped, the straddle credited whole, the span cap
+     dropped, a fixed step per tick, the carry dropped, the world hold dropped (a held tick still stamping), and the
+     dead-player guard dropped each go red (`pause-holds-timers-gates`, `vitality.test.js`).
+     **Reflection and process fix.** The first cut gave a fixed 3 HP a tick; on CI's software GPU the 500 ms timer came
+     every 1 to 2 s, so beat (d) read 2.2 HP a second where the rule said 6 (and 0 under WebGPU). A rate tied to a
+     timer's count is only as true as the timer, which no unit test with fake timers can show.
+     `.claude/rules/game-code.md` (loaded on every `frontend/src/` edit) now says a timer credits elapsed world time.
 
 ## 2026-12-13 (W3-A N6a) — [LOOP] the captain's kill breaks the siege, the night rushes to dawn, and the sky pans it
 
