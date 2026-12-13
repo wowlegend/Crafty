@@ -3,7 +3,8 @@
 Run with Blender's Python module (pip package `bpy`, Blender 5.3; no GPU needed) and npx on the path:
     python3 -I frontend/scripts/art/build-character.py <who> frontend/src/render/models/<file>.glb [preview.png]
 where <who> is a hub NPC role (smith, merchant, guide or healer: world/npcSpawn.js HUB_NPCS, file hub-<role>),
-bonepicker (the wild skeleton, file mob-bonepicker) or emberhusk (the smouldering husk, file mob-emberhusk).
+bonepicker (the wild skeleton, file mob-bonepicker), emberhusk (the smouldering husk, file mob-emberhusk) or ox (the
+grazing ox, mob type cow, file mob-ox, on a four-legged rig).
 
 The export is then quantized (QUANTIZE below): normals, colours and skin weights as normalized integers, which three's
 GLTFLoader reads through KHR_mesh_quantization, a third smaller. Positions stay float: quantized positions are
@@ -97,6 +98,14 @@ LOOKS = {
         'mesh': 'mob-emberhusk', 'scale': 1.15, 'foot': -0.6, 'clips': 'bones',
         'char': '#5A4741', 'ash': '#857669', 'rag': '#5C3A2C', 'claw': '#1E1A1A',
         'eye': '#140E0E', 'glow': '#FF5A1A',
+    },
+    # The Ox (mob type cow): a stocky, shaggy-shouldered ox on four legs, horns swept up and out (game/mobFeatures.js
+    # gives the box ox the same), a pale muzzle. It is drawn at the box ox's size (body 1.2 x 1.0 x 1.6 m on 0.6 m
+    # legs) on a four-legged rig: the same eight bones, the arms as its forelegs and the spine run along its back.
+    'ox': {
+        'mesh': 'mob-ox', 'scale': 1.0, 'foot': -0.6, 'clips': 'quad', 'rig': 'quad',
+        'coat': '#8B5A34', 'mane': '#5E3A22', 'muzzle': '#E2C9A6', 'horn': '#EDE3C8', 'hoof': '#3A2C24',
+        'eye': '#1C1A22', 'nose': '#4A2E26',
     },
 }
 
@@ -409,7 +418,33 @@ def build_emberhusk(b, f, g):
     f.block((0, -0.29, 1.2), (0.22, 0.02, 0.04), L['eye'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)  # the mouth
 
 
-BUILDERS = {'emberhusk': build_emberhusk, 'bonepicker': build_bonepicker, 'smith': build_smith, 'merchant': build_merchant, 'guide': build_guide, 'healer': build_healer}
+def build_ox(b, f):
+    """The Ox: a deep barrel of a body with a shaggy darker hump over the shoulders, four sturdy legs on dark hooves, a
+    heavy head carried low and forward with a pale muzzle, horns swept up and out, and a tufted tail. Blender's -Y is
+    its front, so the head is at -Y; the feet stand at the rig's foot."""
+    L = b.look
+    coat, mane = L['coat'], L['mane']
+    b.block((0, 0.1, 0.62), (1.1, 1.5, 0.92), coat, 'spine', bevel=0.3, top=1.18, foot=0.8)  # the barrel
+    b.block((0, -0.42, 0.98), (1.06, 0.62, 0.42), mane, 'spine', bevel=0.4, top=1.2, foot=0.85)  # the shoulder hump
+    b.block((0, 0.62, 0.66), (1.0, 0.5, 0.84), coat, 'hips', bevel=0.35, top=1.15, foot=0.8)  # the rump
+    b.block((0, 0.9, 0.62), (0.1, 0.1, 0.5), coat, 'hips', bevel=0.4, rot_x=-0.35)  # the tail
+    b.block((0, 0.99, 0.36), (0.16, 0.14, 0.18), mane, 'hips', bevel=0.45)  # its tuft
+    for side, x in (('L', 0.36), ('R', -0.36)):
+        for bone, y in ((f'arm_{side}', -0.42), (f'leg_{side}', 0.58)):
+            b.block((x, y, -0.1), (0.26, 0.28, 0.6), coat if bone.startswith('leg') else mane, bone, bevel=0.35, foot=0.75)
+            b.block((x, y - 0.02, -0.44), (0.28, 0.3, 0.14), L['hoof'], bone, bevel=0.35)
+    # The head, low and forward, with a pale muzzle, horns swept up and out, and ears.
+    b.block((0, -0.98, 0.88), (0.62, 0.56, 0.58), coat, 'head', bevel=0.3, top=1.15, foot=0.85)
+    b.block((0, -1.3, 0.74), (0.5, 0.26, 0.36), L['muzzle'], 'head', bevel=0.4, top=1.08)
+    for side in (1, -1):
+        b.block((side * 0.36, -0.94, 1.12), (0.3, 0.13, 0.12), L['horn'], 'head', bevel=0.45, top=1.1, foot=0.85)
+        b.block((side * 0.52, -0.94, 1.27), (0.1, 0.1, 0.26), L['horn'], 'head', bevel=0.45, top=1.2)
+        b.block((side * 0.38, -0.86, 0.94), (0.18, 0.08, 0.12), mane, 'head', bevel=0.45)  # an ear
+        f.block((side * 0.2, -1.265, 0.98), (0.1, 0.02, 0.09), L['eye'], 'head', bevel=0.45, top=1.0, foot=1.0, warm=0)
+        f.block((side * 0.11, -1.44, 0.76), (0.07, 0.02, 0.06), L['nose'], 'head', bevel=0.45, top=1.0, foot=1.0, warm=0)
+
+
+BUILDERS = {'ox': build_ox, 'emberhusk': build_emberhusk, 'bonepicker': build_bonepicker, 'smith': build_smith, 'merchant': build_merchant, 'guide': build_guide, 'healer': build_healer}
 
 
 RIG = {
@@ -425,13 +460,28 @@ RIG = {
 }
 
 
-def build_rig(meshes):
+QUAD_RIG = {
+    # The four-legged rig: the same eight names, so render/characterInstance.js needs nothing new. The spine runs
+    # along the back to the shoulders (-Y), the arms are the forelegs, the legs the hind legs, the hips the rump.
+    'root': ((0, 0, FOOT_Z), (0, 0, FOOT_Z + 0.2), None),
+    'hips': ((0, 0.55, 0.6), (0, 0.55, 0.75), 'root'),
+    'spine': ((0, 0.55, 0.62), (0, -0.6, 0.62), 'hips'),
+    'head': ((0, -0.72, 0.86), (0, -1.25, 0.8), 'spine'),
+    'arm_L': ((0.36, -0.42, 0.28), (0.36, -0.42, -0.5), 'spine'),
+    'arm_R': ((-0.36, -0.42, 0.28), (-0.36, -0.42, -0.5), 'spine'),
+    'leg_L': ((0.36, 0.58, 0.28), (0.36, 0.58, -0.5), 'hips'),
+    'leg_R': ((-0.36, 0.58, 0.28), (-0.36, 0.58, -0.5), 'hips'),
+}
+RIGS = {'biped': RIG, 'quad': QUAD_RIG}
+
+
+def build_rig(meshes, rig=RIG):
     arm_data = bpy.data.armatures.new('rig')
     arm = bpy.data.objects.new('rig', arm_data)
     bpy.context.scene.collection.objects.link(arm)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode='EDIT')
-    for name, (h, t, parent) in RIG.items():
+    for name, (h, t, parent) in rig.items():
         eb = arm_data.edit_bones.new(name)
         eb.head, eb.tail = Vector(h), Vector(t)
         if parent:
@@ -618,10 +668,53 @@ def key_bones_death(arm):
     ])
 
 
+def key_quad_walk(arm):
+    """A 1 s trot: the legs move in diagonal pairs (the near foreleg with the far hind leg), the body rolls a little and
+    dips at each footfall, the head nods with the stride."""
+    action = bpy.data.actions.new('walk')
+    action.use_fake_user = True
+    arm.animation_data.action = action
+    pb = arm.pose.bones
+    for f in range(0, WALK_FRAMES + 1, 2):
+        ph = f / WALK_FRAMES * 2 * math.pi
+        stride = math.sin(ph)
+        pb['arm_L'].rotation_euler = (math.radians(-24) * stride, 0, 0)
+        pb['leg_R'].rotation_euler = (math.radians(-24) * stride, 0, 0)
+        pb['arm_R'].rotation_euler = (math.radians(24) * stride, 0, 0)
+        pb['leg_L'].rotation_euler = (math.radians(24) * stride, 0, 0)
+        pb['spine'].rotation_euler = (0, math.radians(2.5) * stride, 0)
+        pb['head'].rotation_euler = (math.radians(4) * math.cos(2 * ph), 0, 0)
+        pb['hips'].location = (0, 0.025 * abs(math.cos(ph)) - 0.0125, 0)
+        for name in ('arm_L', 'arm_R', 'leg_L', 'leg_R', 'spine', 'head'):
+            pb[name].keyframe_insert('rotation_euler', frame=f)
+        pb['hips'].keyframe_insert('location', frame=f)
+    return action
+
+
+def key_quad_idle(arm):
+    """A 4 s graze: the head dips to the grass and comes up chewing, a breath lifts the barrel, the tail swings with the
+    rump. The loop has no seam."""
+    action = bpy.data.actions.new('idle')
+    action.use_fake_user = True
+    arm.animation_data.action = action
+    pb = arm.pose.bones
+    for f in range(0, IDLE_FRAMES + 1, 4):
+        t = f / IDLE_FRAMES
+        graze = 0.5 - 0.5 * math.cos(2 * math.pi * t)  # 0 up, 1 down at the loop's middle
+        breath = math.sin(4 * math.pi * t)
+        pb['head'].rotation_euler = (math.radians(38) * graze, math.radians(6) * math.sin(2 * math.pi * t), 0)
+        pb['spine'].rotation_euler = (math.radians(1.2) * breath, 0, 0)
+        pb['hips'].rotation_euler = (0, math.radians(2) * math.sin(2 * math.pi * t), 0)
+        for name in ('head', 'spine', 'hips'):
+            pb[name].keyframe_insert('rotation_euler', frame=f)
+    return action
+
+
 CLIPS = {
     'npc': (key_walk, key_idle),
     # The combat clips follow the looping two, so the hub folk's files (which have none) build as before.
     'bones': (key_bones_walk, key_bones_idle, key_bones_windup, key_bones_strike, key_bones_hit, key_bones_death),
+    'quad': (key_quad_walk, key_quad_idle),
 }
 
 
@@ -690,7 +783,7 @@ def main():
         meshes.append(g.finish(f'{name}-glow'))
     else:
         g.bm.free()
-    arm = build_rig(meshes)
+    arm = build_rig(meshes, RIGS[look.get('rig', 'biped')])
     # A larger figure is the same rig scaled on its root node, its feet put back where its kind stands.
     k = look.get('scale', 1.0)
     arm.scale = (k, k, k)
