@@ -10,7 +10,7 @@ import { layerStats, chromaOf } from '../world/_textureStats.js';
 import BEFORE from '../world/material-before-2026-10-28.json';
 
 /**
- * THE PAINTED GRAMMAR (DECISIONS 2026-12-13 item 595), on the texture array the game renders with: each sampled layer
+ * THE PAINTED GRAMMAR (DECISIONS 2026-12-13 item 599), on the texture array the game renders with: each sampled layer
  * is painted, with continuous colour, not a few flat tones and not per-texel static; tiles that should wrap do; and
  * each layer keeps the linear mean colour it had before the 2026-10-28 repaint, so the far field, the biome tint, the
  * grass blades' match to their turf and the light rig keep their inputs.
