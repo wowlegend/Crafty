@@ -19,8 +19,11 @@ natural slope.
   foliage, stamps, dungeons or edits). The worker keeps the terrain pass's bytes per chunk to tell.
 - **The field.** Every cell has a value s, solid > 0. Smooth solid is +0.5, anything else -0.5, except at a column's
   natural top, where the top cell and the one above take `H - (y + 0.5)` with `H = baseHeight + 0.5`: the surface
-  passes through H exactly, so the ground follows the continuous height, not its floor. Under a cube (a trunk, a
-  placed block) `H` is pinned to the top cell's top, so the ground meets the cube flush.
+  passes through H exactly, so the ground follows the continuous height, not its floor. (As built in U1: every cell of
+  an unedited column takes `H - (y + 0.5)`, clamped to ±1, so crossings across a slope land on the ground too.) Cubes
+  are air to the ground; the cube mesher sinks a cube's sides one cell into the ground where it stands on smooth
+  ground, so a trunk or a placed block never stands on a gap. (U1 first pinned H under a cube; a pin moves only the
+  one column, and the four cells around the cube's foot average it away, so it lifted the ground 0.1 of 0.4.)
 - **The mesh.** Naive surface nets over s (one vertex per cell corner group with a sign change, at the mean of its edge
   crossings), with an apron of one cell read from the neighbour chunk or, if it is not built, from the height
   function. Cubes are greedy-meshed as now, minus every smooth cell. One geometry per chunk; `color.b` = 1 marks a

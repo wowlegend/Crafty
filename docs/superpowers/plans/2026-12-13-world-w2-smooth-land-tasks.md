@@ -11,7 +11,7 @@ Gate first: `tests/gates/smooth-mesher-gates.test.js`, red with the module absen
 2. Every triangle winds CCW from outside: its geometric normal points from solid to air (sample s along it).
 3. Watertight inside the chunk: every interior edge is shared by exactly two triangles.
 4. A cell removed (dug) under the surface makes a hollow: the surface over that cell drops below the old `H`.
-5. A cube cell over the top pins `H` to the top cell's top: the surface under the cube is at y + 1 within 0.05.
+5. A cube cell is air to the ground: the ground under a trunk keeps its own height (the foot is U2's, in the cube mesher).
 6. Two neighbouring chunks meshed with their aprons put identical vertices on the shared face (no crack).
 7. Output arrays are exact-length copies (transferable), and `color.b` is 1 on every vertex.
 Then: `scripts/bench/mesher-bench.mjs` gains a smooth case; record ms per chunk in the PR.
@@ -21,7 +21,8 @@ Then: `scripts/bench/mesher-bench.mjs` gains a smooth case; record ms per chunk 
 Gate first: a worker test (the stand-in `self` harness of `world-seed-gates`) that a chunk posted with the switch on
 carries smooth vertices and no cube face on natural ground, and with it off is byte-identical to today
 (`mesher-output-pin-gates`).
-1. Keep the terrain pass's bytes per chunk; derive the smooth mask; pass both meshers their cells.
+1. Keep the terrain pass's bytes per chunk; derive the smooth mask; pass both meshers their cells. A cube standing on
+   smooth ground has its side faces carried one cell down (its foot), with a gate that no cube stands on a gap.
 2. Apron from the neighbour's blocks when built, else from `columnSurface`.
 3. A natural edit at a chunk edge re-meshes the neighbour too.
 
