@@ -883,6 +883,8 @@ export const useGameStore = create((set, get) => ({
     startDawnRush: () => set((s) => (s.isDay || s.dawnRush ? s : { dawnRush: { night: s.nightCount, startedAt: s.gameTime } })),
     // Light the cold Hearth (night/kindle.js runKindle), published by the night chunk when it installs; null before.
     kindleHearth: null,
+    // Relight a doused Hearth (night/hearthFlame.js relightHearth), published by the night chunk when it installs.
+    relightHearth: null,
 
     // EMBER (game/ember.js): the one Aspect meter. Day kills fill it (useEmberAccrual, App), day placements fill it up
     // to the day's allowance (accrueBuildEmber, world/placeAtHit.js), the four verbs spend it, dawn empties it

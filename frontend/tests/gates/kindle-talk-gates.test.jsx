@@ -65,6 +65,24 @@ describe('the kindle on the talk verb', () => {
   });
 });
 
+describe('the relight of a doused Hearth (H1)', () => {
+  it('within KINDLE_RANGE and calm, the press relights it once the chunk arrives; mid-fight it is an ordinary talk', async () => {
+    const relight = vi.fn();
+    const kindle = vi.fn();
+    useGameStore.setState({ hearthLit: true, hearthFlame: 0, relightHearth: relight, kindleHearth: kindle,
+      lastHurtAt: worldNow() - (CALM_REGEN_MS - 500) });
+    at(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z + KINDLE_RANGE - 0.2);
+    expect(talkToNearest(S()), 'relit mid-fight').toBe('chest');
+    expect(loadNight).not.toHaveBeenCalled();
+    useGameStore.setState({ lastHurtAt: worldNow() - (CALM_REGEN_MS + 500) });
+    expect(talkToNearest(S())).toBe('kindle');
+    arrive();
+    await flush();
+    expect(relight).toHaveBeenCalledTimes(1);
+    expect(kindle, 'a doused Hearth ran the cold Hearth\'s kindle').not.toHaveBeenCalled();
+  });
+});
+
 describe('the healer mends only when calm', () => {
   it('refuses within CALM_REGEN_MS of a landed hit and says why once the night chunk arrives, and mends after it', async () => {
     const notes = [];

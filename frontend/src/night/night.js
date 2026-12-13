@@ -7,6 +7,7 @@ import { registerVoices } from '../SoundManager.jsx';
 import { startSiegeDirector } from './siegeRun.js';
 import { makeGroupPlacer } from './groupPlacement.js';
 import { runKindle } from './kindle.js';
+import { relightHearth } from './hearthFlame.js';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
 import { Vector3 } from 'three';
@@ -27,6 +28,7 @@ export function installNight() {
       const dir = useGameStore.getState().gameCamera?.getWorldDirection?.(new Vector3());
       return runKindle({ store: useGameStore, forward: { x: dir?.x ?? 0, z: dir?.z ?? -1 } });
     },
+    relightHearth: () => relightHearth(useGameStore),
     ambientGroups: makeGroupPlacer({
       getState: useGameStore.getState,
       spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
