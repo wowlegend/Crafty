@@ -195,8 +195,8 @@ const MIPMAP_MIN_FILTERS = new Map([
 ]);
 
 /**
- * PURE: the verdict on a readBlockTextureArray reading. Fails unless the GPU holds a full chain (6 levels for 32 px
- * tiles, derived from the tile size so a chain cut short in the source fails too), samples it through a mipmap
+ * PURE: the verdict on a readBlockTextureArray reading. Fails unless the GPU holds a full chain (log2 of the tile size
+ * plus one levels, derived from the tile size so a chain cut short in the source fails too), samples it through a mipmap
  * minify filter, has every level filled in every layer whose level 0 is drawn, and holds exactly the bytes the
  * source builds. `expected` is { size, layers, chain }, the chain being createProceduralVoxelTextures().mipmaps.
  */

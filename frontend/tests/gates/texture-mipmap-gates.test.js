@@ -5,7 +5,7 @@ import { layerMeanLinear } from '../../src/world/farField.js';
 /**
  * Distant terrain stops sparkling, without changing its colour.
  *
- * Without a mip chain every distant face samples one texel of a 32x32 tile per screen pixel, so leaves and stone
+ * Without a mip chain every distant face samples one texel of a tile per screen pixel, so leaves and stone
  * sparkle and crawl in motion. Two ways to build the chain look alike in a still frame and differ in tone:
  *   - the GPU's generateMipmap averages the STORED sRGB bytes, which darkens every high-contrast tile at distance
  *     (at the 1x1 level the snow side and coal by about 16%, gold ore 15%, cobblestone 10%, leaves 3%), and leaves
@@ -63,8 +63,10 @@ describe('the block texture mip chain is the linear-light mean of the tiles', ()
         }
       }
     }
-    // Every layer of the array x (16^2 + 8^2 + 4^2 + 2^2 + 1^2) texels: levels 1-5 of a 32 x 32 tile.
-    expect(checked).toBe(LAYERS * (256 + 64 + 16 + 4 + 1));
+    // Every layer of the array x every texel of levels 1 to log2(SIZE), derived from the tile size.
+    let below = 0;
+    for (let n = SIZE >> 1; n >= 1; n >>= 1) below += n * n;
+    expect(checked).toBe(LAYERS * below);
     expect(rawWouldDiffer, 'SETUP: no texel where byte-space and linear-light means differ, so this cannot fail').toBeGreaterThan(500);
     expect(misses.slice(0, 5), `${misses.length} mip texels are not the linear-light mean of their block`).toEqual([]);
   });

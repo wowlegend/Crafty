@@ -94,4 +94,24 @@ describe('layerStats on layers with known statistics', () => {
     expect(layerStats(deep, 2).lum).toBeCloseTo(0.7152, 6);
     expect(layerStats(deep, 1).lum).toBe(0);
   });
+
+  it('luminance steps: a smooth wave steps little between neighbours, per-texel static as much as four apart', () => {
+    // A grey wave along u, one period across the tile: every neighbour step is small next to a step four texels long.
+    const wave = layerStats(stack((x) => { const v = Math.round(120 + 60 * Math.sin((2 * Math.PI * x) / SIZE)); return [v, v, v]; }), 0);
+    expect(wave.stepV).toBe(0);
+    expect(wave.stepU).toBeGreaterThan(0);
+    expect(wave.stepRatio).toBeLessThan(0.3);
+    expect(wave.sharpShare).toBe(0);
+    // Static: each texel an independent grey, so a neighbour is as different as anything else.
+    let h = 7;
+    const rand = () => { h = (Math.imul(h, 1103515245) + 12345) >>> 0; return h / 4294967296; };
+    const noise = layerStats(stack(() => { const v = Math.round(60 + 160 * rand()); return [v, v, v]; }), 0);
+    expect(noise.stepRatio).toBeGreaterThan(0.9);
+    expect(noise.sharpShare).toBeGreaterThan(0.5);
+    // A hard split down the middle: one sharp step per row, and the seam steps the same.
+    const halves = layerStats(stack((x) => (x < SIZE / 2 ? [60, 60, 60] : [200, 200, 200])), 0);
+    expect(halves.sharpShare).toBe(SIZE / (2 * (SIZE - 1) * SIZE));
+    expect(halves.wrapStepU).toBeCloseTo(halves.stepU * (SIZE - 1), 9);
+    expect(halves.wrapStepV).toBe(0);
+  });
 });
