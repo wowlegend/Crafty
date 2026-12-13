@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
-  registryCounts, registryLines, registryView, cursorSummary, mainLine, productionNote, parseWorktrees, ciVerdict, prLine, liveProduction,
+  registryCounts, registryLines, registryView, cursorSummary, mainLine, productionNote, parseWorktrees, ciVerdict, prLine, restPr, liveProduction,
 } from '../../scripts/dev/orient.mjs';
 
 // Sited in tests/scripts/: the subject is a tooling script. The pure parts are driven with fixtures whose answers are
@@ -145,6 +145,17 @@ describe('orient — PRs and the live deployment', () => {
     expect(prLine(pr([{ name: 'gates', conclusion: 'SUCCESS', status: 'COMPLETED' }, { name: 'ci ok', conclusion: 'FAILURE', status: 'COMPLETED' }]))).toBe('#7 T (b) ci ok: failure');
     expect(prLine(pr([{ name: 'ci ok', status: 'IN_PROGRESS' }]))).toBe('#7 T (b) ci ok: in_progress');
     expect(prLine(pr([]))).toBe('#7 T (b) ci ok: no check yet');
+  });
+
+  it('a REST pull reads as the newest ci ok run, with its landing label', () => {
+    const pull = { number: 7, title: 'T', head: { ref: 'b' }, labels: [{ name: 'looks' }, { name: 'land:queued' }] };
+    const runs = [
+      { status: 'completed', conclusion: 'failure', started_at: '2026-12-13T10:00:00Z' },
+      { status: 'in_progress', conclusion: null, started_at: '2026-12-13T11:00:00Z' },
+    ];
+    expect(prLine(restPr(pull, runs))).toBe('#7 T [land:queued] (b) ci ok: in_progress');
+    expect(prLine(restPr({ ...pull, labels: [] }, [runs[0]]))).toBe('#7 T (b) ci ok: failure');
+    expect(prLine(restPr(pull, []))).toBe('#7 T [land:queued] (b) ci ok: no check yet');
   });
 
   it('the live sha is the newest deployment whose status is success', () => {

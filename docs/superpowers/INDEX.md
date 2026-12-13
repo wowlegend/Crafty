@@ -19,6 +19,7 @@
 | `memory/ACTIVE_PLAN.md` | The cursor: the command session's live task table and the next step |
 | `memory/registry.jsonl` | The one home for open work; its schema, lanes and close rules are `.claude/rules/registry.md`, and closed is final |
 | `docs/superpowers/DECISIONS.md` | The decision record; a reversal is a new dated entry naming the one it supersedes |
+| `docs/superpowers/decisions.d/` | A lane's decisions before it lands, one file per branch, numbered into DECISIONS by `land.mjs prepare` (its README has the format) |
 | `memory/STATUS.md` | Where the project stands; its section 2 and G-ledger are the record the registry was harvested from |
 | `docs/superpowers/INDEX.md` | This map |
 
