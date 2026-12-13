@@ -32,9 +32,13 @@ const FACE_REMAPS = Object.freeze([
   Object.freeze({ block: 'snow', role: 'bottom', to: 'stone' }),
 ]);
 
+/** Texels along a block tile's edge (world/proceduralTextures.js). Painted surfaces need enough texels for a soft
+ *  edge and a brush stroke to read at arm's length under linear magnification. */
+export const TILE_TEXELS = 64;
+
 /** The rows at the top of a side variant's tile that are always its lip (turf, snow): about a fifth of the block, so
  *  the lip still reads at 8 m. */
-export const LIP_TEXELS = 6;
+export const LIP_TEXELS = 12;
 
 /** The grammar for an id space: its layer counts and the face table, indexed block * 3 + role. Throws on a block the
  *  grammar names that the id space lacks: a typed array drops a write at a NaN index without a word. */

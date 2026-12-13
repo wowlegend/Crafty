@@ -19,6 +19,221 @@
 
 ---
 
+## 2026-12-13 (W3-A, PR #119's first browser run) — [LOOP] the wave's sector by its placement, and Chromium installed without Microsoft's apt source
+
+606. **Beat (b) reads wave 1's sector from where each member was placed, not where it stands.** The first CI run read
+     the wave about 5 s after placement, by which time both marchers had walked off the 20 to 30 m ring toward the
+     Hearth: 0 of 2 in the sector, and the march then had no wave to read. The siege now keeps each member's placement
+     (`x`, `z` in `siege.members`) and the plan's sector half-angles (`siege.halfAngles`); beat (b) waits for the wave,
+     stands square at once, checks the sector against the placements and the plan's own half-angle, samples the march,
+     and reads the compass wedge last (the wedge points along the bearing wherever the player stands). Mutation-proven:
+     the placement record dropped, the half-angles dropped (`siegeRun.test.js`).
+     **CI's Chromium install no longer reads the runner image's Microsoft apt source.** A shard failed in 35 s on a 403
+     from `packages.microsoft.com` during `playwright install --with-deps`, a source the suite never needs.
+     `ci/install-chromium.sh` removes that source on Actions and retries the install three times; every e2e workflow
+     calls it. **Reflection:** one shared install step, so the next runner-image change is fixed in one file.
+
+## 2026-12-13 (W3-A U3) — [LOOP] the siege and the cold Hearth on the compass, pinned when behind
+
+605. **The compass shows each bearing a siege comes from, and the Hearth's brazier while it is cold, and keeps both on
+     the strip when they are behind the player.** `ui/compassMarkers.js` adds `siege:<n>` from `store.siege.bearings`
+     (at most two, `bearingCount`), read as directions from the Hearth rather than places, so the wedge points the same
+     way wherever the player stands; and, while `hearthLit` is false, a `hearth` marker at `HEARTH_BRAZIER` in HOME's
+     place (the evening's errand is to kindle it; both sit within 3.4 m of each other, so showing both only stacked two
+     labels). `ui/compassLayout.js` ranks siege and hearth first and holds a `PINNED_KINDS` marker that is out of view
+     at the nearer edge, 4 px in, with `pinned` naming the side; `ui/Compass.jsx` draws the siege pip as a wedge and
+     writes a chevron (a fixed-width cell, so the label's measured width never moves) toward the turn. Why: a threat
+     behind the player was dropped from the strip, which is where a player looks to learn which way the night comes
+     from. Beat (b) has no red left, so it now runs in the required e2e suite.
+     **Mutation-proven** with `scripts/dev/mutate.sh`: pinning dropped, every pin sent to one edge, siege not ranked
+     first, no siege markers, the cold Hearth never shown, and the slot cap dropped each go red (`compassLayout.test.js`,
+     `compass-markers-gates`).
+     **Reflection and process fix.** A marker the layout places but the pool has no slot for is silently not drawn, and
+     only a browser would notice; U3 had to add slots in a third file for the first two to matter. `compass-render-gates`
+     now renders the pool and asserts every kind `COMPASS_PRIORITY` ranks has as many pips as the marker builder can
+     emit, and every pinned kind its chevron cell (mutation-proven: the hearth slot removed, the chevron cell removed).
+
+## 2026-12-13 (W3-A V2) — [LOOP] health comes back on calm
+
+604. **Health regenerates once the player is calm: 6 HP a second of world time, after 4 s of world time with no hit
+     and no engaged stance.** `game/vitality.js` holds the rule (`regenTick`, and `isCalm` for the LANDED probe), pure;
+     a 2 Hz timer in `GameSystems.jsx`, beside the mana regeneration and held with the world the same way, applies it
+     through `healPlayer`. Each tick credits the calm world time since the last one (a tick that straddles the 4 s mark
+     only its part after it, at most 2 s a tick, the fraction carried), so the rate holds however late the timer fires.
+     The store's `lastHurtAt` (stamped in world time by `damagePlayer`) is the clock, so a hit restarts it and a pause or
+     a hitstop does not count toward it; a held tick forgets its stamp, so the release credits nothing for the hold; a
+     dead player gains nothing; the HUD bar's 300 ms width transition eases each step. Why: the First Night has no
+     potion economy, and without this the second wave met a player the first had already spent. Beat (d) has no red
+     left, so it runs in the required e2e suite, and reads its clock in world seconds with both clocks in a red.
+     **Mutation-proven** with `scripts/dev/mutate.sh`: the calm check dropped, the straddle credited whole, the span cap
+     dropped, a fixed step per tick, the carry dropped, the world hold dropped (a held tick still stamping), and the
+     dead-player guard dropped each go red (`pause-holds-timers-gates`, `vitality.test.js`).
+     **Reflection and process fix.** The first cut gave a fixed 3 HP a tick; on CI's software GPU the 500 ms timer came
+     every 1 to 2 s, so beat (d) read 2.2 HP a second where the rule said 6 (and 0 under WebGPU). A rate tied to a
+     timer's count is only as true as the timer, which no unit test with fake timers can show.
+     `.claude/rules/game-code.md` (loaded on every `frontend/src/` edit) now says a timer credits elapsed world time.
+
+## 2026-12-13 (W3-A N6a) — [LOOP] the captain's kill breaks the siege, the night rushes to dawn, and the sky pans it
+
+603. **The captain's kill breaks the siege on the kill bus, at once.** `siegeRun.js`'s director hears `mobKill`; when the
+     dead mob is `siege.captainId` it releases the marchers' anchors, ends placing, marks the siege `broken`, emits
+     `siegeBroken` and calls `startDawnRush()` (that action's first caller). It does this in the handler, not on its
+     1 Hz timer, because a kill usually lands in a hitstop, which holds that timer; a broken siege launches and marches
+     no more until dawn ends it. **The clock rushes:** `dayNight.js` `clockStep` gives the 1 Hz ticker 60 units a tick
+     while `dawnRush` is set at night (`DAWN_RUSH_UNITS_PER_SECOND`), clamped to land on the dawn, so setGameTime sees one
+     crossing and ends the rush there; from wave 3 (380 of the night's 600 units) day comes in 4 ticks, inside beat
+     (e)'s 6 s. **The sky pans:** `followSkyClock` takes the clock's rate, its snap scaled to two of that rate's ticks,
+     and Atmosphere passes the rush rate while `dawnRush` is set. The N6a reds leave `AWAITS`.
+     **Found by the unit's own probe, not the task script:** the tick that ends the rush also clears `dawnRush`, so the
+     sky, up to one rush tick behind, would have been told the base rate on the dawn's own frame and cut there. The sky
+     clock now carries the rush rate until it has caught the clock (`carry`); an ordinary jump after that still cuts.
+     **Mutation-proven:** the rush call dropped from the kill, the clamp to the dawn dropped, the ticker's step fixed at
+     the base rate, and Atmosphere's rate fixed at the base: each goes red (`siegeRun.test.js`, `skyClock.test.js`,
+     `daynight-clock-gates`, `sky-clock-gates`); the base-rate sky makes 4 cuts in a rush, the rush rate 0.
+     **Reflection and process fix.** In N5 a `git checkout --` meant to undo a mutant wiped an uncommitted edit; the
+     repo already had `scripts/dev/mutate.sh`, which owns its backup and restores, but CLAUDE.md pointed at a manual
+     `cp`. CLAUDE.md now names the script, and `.claude/settings.json` denies `git checkout -- *` and `git restore *`,
+     which discard uncommitted work.
+
+## 2026-12-13 (W3-A N5) — [LOOP] the siege runs: waves placed by identity, marchers on the Hearth, the horn on the crossing
+
+602. **N5 lands as `src/night/siegeRun.js`, a plain module in the night chunk, not a `SiegeDirectorSystem.jsx`.** The
+     director needs no render tree: `installNight` starts it, it hears the bus's `nightfall` and `dawn`, and a 1 Hz timer
+     on the world clock (skipped while the world is held; it adds no capture guard, because a capture sets the clock by
+     `setState`, which crosses nothing, so no siege starts under one) launches the waves the clock has reached,
+     places at most 3 a second under the night's cap (the horn's clearance retires the day's far, idle mobs through the
+     dissolve when there is no room, and a wave waits rather than stand past the cap), tags each member (`siegeRole`,
+     `siegeWave`, `elite`, the captain's health scaled) and writes `{ night, bearings, wave, captainId, members,
+     placing }` to the store. `spawnMob` takes an `opts` of `{ tag, onAdd }` and still returns a boolean, because dev
+     and e2e callers hand its result across `page.evaluate`. The marchers' anchors cross to the worker as `marchX` and
+     `marchZ` (main-thread owned, like `staggerUntil`), and the worker's non-aggro branch walks to them with the local A*
+     in place of the wander; aggro still outranks the march. The ambient refill holds while `siege.placing`. The horn,
+     the chime and the numbered notice ride the bus events, never the `isDay` edge a load also flips. The LANDED probe
+     names the new file.
+     **The objective changes (supersedes item 499's "else on the player").** With no light within 32 m of the player the
+     siege now marches on the lit Hearth, and on the player only when no Hearth is lit. The night is about the home: a
+     player off exploring should come back to a siege at the door, not have it follow them, and beat (b) already stood
+     the player 32 m out expecting the march on the Hearth. **The ring is about the Hearth's pad (the origin), 20 to
+     30 m out**, where the spec measures it. **The lone-land rule** (owed by the task script): a widened sea sector that
+     finds no ground sends its member from the land sector, marked `fallback`; a test drives it with land at 180
+     degrees only. The widened sector sharing the land wave's side (static F6) is accepted: a wave from the sea against
+     two from one side, and the sea one is the rarer case.
+     **Beat (b) counts the wave by identity** (`siege.members`), so an ambient hostile can never be read as the wave.
+     The N5 reds leave `AWAITS`; beat (b) still waits on U3's wedge, so CI skips it until U3.
+     **Mutation-proven:** the lone-land branch removed, the cap clamp removed, `marchX` dropped from the payload, and the
+     old `isDay`-edge notice restored: each goes red (`siegeRun.test.js`, `mob-charge-loop-gates.test.js`,
+     `notification-channel-gates`, `siege-gates`). The notice gate now also asserts that the `isDay` edge alone (a load
+     into night) raises nothing.
+     **Reflection.** This cloud session has no browser (the Playwright download is refused), so the e2e beats this unit
+     owes ran nowhere before the PR: N5 is proven by the real worker loop and a driven director, and the lived check is
+     beat (b) once U3 lands. The process fix, in this PR: no CI job ran the awaiting beats, so a unit that landed could
+     leave a beat it owns unrun anywhere. `.github/workflows/first-night-awaiting.yml` now runs every beat under
+     `FIRST_NIGHT_AWAITING=1` on a PR that touches the night's code or its spec (not a required check: a red there is
+     the unit's work, read in its log).
+
+607. **Landing reflection: the first merge under the queue was refused by a hook, and `prepare` called it a conflict.**
+     Merging main into #119 left a registry row twice (registry-dedupe) and then the commit-msg gate asked the merge
+     commit for a mutation proof of three gate edits that main had already proven in its own commits (a4d91ac3).
+     `prepare` printed "Conflicts:" over an empty list. The process fix, in this PR: `prepare` now tells a refused
+     merge commit from a conflict and prints the hook's verdict lines, and the commit-msg gate no longer asks a merge
+     for a proof of gate files it stages exactly as MERGE_HEAD has them (`carried`, unit-tested and mutation-proven).
+     A gate edited during the merge still owes its own proof.
+
+## 2026-12-13 (WebGPU: the specs main passed only on retry) — [KEVIN] "keep going on everything for Crafty autonomously"; "Go in that order"
+
+601. **forge.spec.js, quest-text.spec.js and the DEV `readGreyCard` hook (light-script) wait in drawn frames or read
+     the body, and light-pool.spec.js logs what moved its program count; nothing a player sees changed.** Main's WebGPU
+     run 49102514940 was green in all 8 shards with five specs passing only on retry. forge read Mara's distance from
+     the camera, a frame's step behind the body, and settled 4.01 m past her after reading 0.6 m; its walk is now judged
+     from the body's `nextTranslation()`, and in the no-retry diagnostic (run 49110687690) the settled distance matched
+     the read within 0.02 m in 3 of 3 (0.56, 3.05, 2.26 m). quest-text's 1-HP zombie could stand on any floor 2.5 m out,
+     metres below the swing's reach; its first three sweeps now take ground within a metre of the feet, the click's
+     reach is logged, and the kill is read in the page for 20 s AND 30 drawn frames: 3 of 3, and a mutant aiming the
+     click away went red on "the click did not kill". `readGreyCard` rejected after 20 s with 2 of its 3 frames; it now
+     gives up after 20 s AND 10 page ticks: 2 of 3, the third reaching both grey cards and then timing out at 7.2 min
+     against 3.0 and 3.1 min (`REVIEW:w2d:ci-page-stalls`). light-pool passed 3 of 3; in one, the program count rose
+     75 to 79 for three rounds with the same mobs, chests and 5 point lights, then fell back. three r187's LightsNode
+     keys lights by id and castShadow only, so the pool's intensity-0 parking does not re-link; the source of the 4 is
+     open as `REVIEW:webgpu:light-pool-program-drift`. ember:239 is a page stall (frames 6.9 s apart).
+     Reflection: point 7 of gates-and-probes held up. Each fix named its number before the run (settled against read,
+     the click's reach, frames before rejecting), which is how light-pool's logging turned a red count into a lead. A second one: merging main under the lock
+     left this PR's edited registry row beside its old copy (registry-dedupe failed `ci ok`), so after `land.mjs
+     prepare` run `node frontend/scripts/ci/registry-dedupe.mjs` before pushing; prepare could run it itself.
+
+## 2026-12-13 (The look: engine, art direction and the visual roadmap) — [KEVIN] "Graphics, visual beauty, UI, anything visual is top most important", "decide whatever is best. Free to change / delete anything in the past, including my decisions too"
+
+599. **Crafty stays on three.js, moves its look from pixel-art voxels to "storybook voxel", and starts with painted
+     block surfaces.** Kevin asked (2026-12-13) whether Unity, Unreal or newer three.js and tools are needed for a
+     Zelda-like, beautiful RPG, told the session to judge by today's tools rather than by earlier rounds (which weaker
+     models ran), and freed it to overturn any past decision, his own included. Research of 13 Dec 2026, on vendor
+     pages and release notes:
+     - **three.js r187** (30 Oct 2026) is current. WebGPURenderer is production-ready with an automatic WebGL 2
+       fallback; r183 to r187 added better WebGPU shadows and storage textures, the LightProbeGrid GI addon, FSR and
+       TAA upscaling, and SunLight cascaded shadows. Crafty is on `three ^0.187.0` with the WebGPU path behind
+       `?renderer=webgpu` (items 580-594).
+     - **Unity 6** exports to the web with WebGPU support still partial, baked GI only, and an empty 3D URP build near
+       11 MB before any game; moving means a C# rewrite of 53k lines.
+     - **Unreal** has had no web export since HTML5 left in 4.24; Pixel Streaming means paid servers per player, which
+       the money bright line rules out.
+     - **Godot** exports to the web through its WebGL 2 Compatibility renderer only, and C# cannot be exported there.
+     - **The beautiful AI-built browser RPGs** are three.js games with authored or generated models and painted
+       surfaces (for example Meng To's three.js RPG, whose characters Claude generated through an image-to-3D service,
+       and The Lost Storm, a three.js isometric ARPG built with agents). Their look comes from art direction and
+       assets, not from the engine.
+     **Verdict:** no engine moves. A port would cost months and the web reach, for an engine whose web output is weaker
+     than three.js r187's. The gap between Crafty and those games is art: 32 px pixel-art tiles magnified NEAREST, box
+     characters with no models (no `GLTFLoader` in `src/`), cube trees and a heavy HUD.
+     **What earlier rounds concluded, and what changed.** Unity was turned down around 2026-06-20 on a premise that does
+     not hold (KEVIN-REVIEW-BATCH.md:405); Unreal and Godot were never assessed. The S1 north star (2026-05-30) asked for
+     "a warm, hand-crafted voxel world, not raw Minecraft cubes", with Hytale and Fortnite as references, and Kevin asked
+     for "never generic-voxel, never AI-slop" and "make everything visually STUNNING". The bold-flat lock then chose
+     NEAREST texels, no PBR and solid tones, and items 20 (NEAREST magnification kept "for the pixel look") and 25-27
+     (2-4 clustered solid tones per 32 px tile) refined it. Pixel art against painted surfaces was never weighed: the
+     frames show the result reads as Minecraft, which is the look the north star rejected.
+     **Art direction: storybook voxel.** Blocks stay the build grammar and the world stays a voxel world; surfaces,
+     characters, foliage and light become painted and authored, in the class of Hytale and Dragon Quest Builders.
+     The coherence pillars still bound every addition. **Supersedes** item 20's NEAREST magnification and item 25's
+     two-to-four solid tones; item 25's frozen means and item 26's face variants stand (they keep the far field, biome
+     tint, grass blades and ore glow on their inputs), and item 27 stands. The bold-flat lock's "no PBR" stays for now:
+     V4 decides it on frames.
+     **The roadmap, visuals first:** V1 painted block surfaces at higher resolution with smooth filtering (this entry's
+     first PR); V2 authored characters and NPCs as glTF (CC0 packs or models built in the repo; GLTFLoader and its
+     loader path are a new code path, recorded when they land); V3 trees and plants with rounded, painted canopies;
+     V4 light (WebGPU as the default, which the WebGPU lane owns; LightProbeGrid GI, ambient occlusion, fog and grade on
+     frames); V5 sky and water; V6 a lighter HUD. **Assets:** free and CC0 sources or models made in the repo; a hosted
+     AI 3D service (Meshy, Tripo, Rodin) needs an account and credits, so it waits on Kevin's word, and open-weight
+     image-to-3D needs a 24 GB GPU this project does not have.
+     **Kevin's working preference** is item 595's ("Priorities and pace" in `CLAUDE.md`): a look change lands on the
+     session's own frames and gates; his real-device frames are welcome evidence, never a gate the work waits on.
+     Rows: `LANE:storybook-voxel` and `REVIEW:storybook-voxel:v1-painted-blocks` to `v6-lighter-hud`.
+600. **V1 lands: block tiles are painted at 64 px and sampled LINEAR, trilinear between mips, anisotropy 8**
+     (`frontend/src/world/proceduralTextures.js`, `TILE_TEXELS` and `LIP_TEXELS` in `materialGrammar.js`). Every layer
+     is painted with continuous colour in linear light (stone faces and strata, domed cobbles in mortar, layered leaf
+     clusters lit from the upper left, turf with tufts, dirt with lit pebbles, sand ripples, snow drifts, bark that
+     runs up the trunk, ore nuggets as lit lumps on a grey matrix) and then scaled to the linear mean the light and
+     colour work was tuned on, so the far field, biome tint, grass blades and ore glow keep their inputs; an ore scales
+     only its nuggets, so its matrix stays the grey the glow's mask ignores. **Gates:** the tone-grammar cases of
+     `material-grammar-gates` become a painted grammar (at least 10 colours a layer where the old grammar held 2 to 6;
+     a neighbour step at most 0.7 of a four-texel step, where per-texel static sits near 1; seams as luminance steps;
+     the frozen means, no black holes, the glow on nuggets only, side variants reading as their parents, bark grain up
+     the trunk), each mutation-proven (the commit's trailer). **Cost:** the array is 64 x 64 x 19 (424,840 B with its
+     chain, from 103,740 B) and one bake at load; the GPU fetch per fragment is unchanged. **Seen on:** the CPU diorama
+     only (`frontend/scripts/visual/tile-preview.mjs`, written for this, before and after). The eye-level lookbook
+     frames on a real GPU are owed: `REVIEW:storybook-voxel:v1-painted-blocks` stays open until they are read.
+     **Reflection (RSI).** The look stayed locked in pixel art for six months because each round's frames were read
+     against the last round's, never against the north star ("not raw Minecraft cubes"); and this session could not
+     shoot the lookbook at all. **Process fix, in this PR:** `game-code.md` sends a session with no GPU to the CPU
+     preview, before and after, rather than a blind repaint or a stall; and V2-V6 each close only on frames read against
+     the storybook reference, not against the last frame.
+     **A software rasteriser gets trilinear alone.** The first CI run of V1 failed `ember.spec.js` 3/3: its frames on
+     SwiftShader already ran up to 4.7 s on main, and 8 anisotropic taps on the CPU doubled the cost of a textured
+     frame (640x400, a grazing plane: 10.4 ms against 5.4 ms trilinear, 4.7 ms NEAREST; the tile size made no
+     difference). `fitFilteringToRenderer` drops anisotropy to 1 when the GL renderer names a software rasteriser
+     (SwiftShader, llvmpipe, Microsoft's Basic Render Driver), which is also the player whose browser has no GPU; a
+     GPU keeps 8. Every e2e test's `[e2e-dpr]` line now prints the block anisotropy it ran with. **Reflection:** a
+     per-pixel change was pushed without timing it on the rasteriser CI uses; the microbenchmark that found this takes
+     a minute (a local Chromium with SwiftShader runs here: `@sparticuz/chromium`, outside the repo).
+
 ## 2026-12-13 (WebGPU: place-clear-of-player closes) — [KEVIN] "Look into place-clear"
 
 598. **place-clear-of-player.spec.js stays as it is, and `REVIEW:webgpu-step4:melee-light-place` closes on its own

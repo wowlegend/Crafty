@@ -84,7 +84,9 @@ test('20 casts and chest spawns leave renderer.info.programs and the point-light
       }
       let lights = 0;
       window.__threeScene.traverse((o) => { if (o.isPointLight) lights += 1; });
-      return { seen: seenOn !== null, frames, requests, lights, ms: Math.round(performance.now() - t0) };
+      const programs = call('readPostFx').programs;
+      const mobs = call('readMobs').filter((m) => m.health > 0).map((m) => m.type).sort().join(',');
+      return { seen: seenOn !== null, frames, requests, lights, ms: Math.round(performance.now() - t0), programs, mobs };
     }, { before, seekFrames: 10 });
   };
 
@@ -115,14 +117,14 @@ test('20 casts and chest spawns leave renderer.info.programs and the point-light
     projectilesSeen += r.seen ? 1 : 0;
     requestsPeak = Math.max(requestsPeak, r.requests);
     samples.push(r.lights);
-    rounds.push(`${Date.now() - tRound}/${r.frames}`);
+    rounds.push(`${Date.now() - tRound}/${r.frames}/${r.programs}[${r.mobs}]`);
   }
   await chests(0);
   await settle(1500, 5);
   const p1 = await programs();
   const where = JSON.stringify({ p0, p1, l0, samples, projectilesSeen, requestsPeak });
   console.log(`light-pool: ${where}`);
-  console.log(`[light-pool] boot ${phase.boot} ms, warm-up ${phase.warm} ms, rounds (ms/frames) ${rounds.join(' ')}, total ${Date.now() - t0} ms`);
+  console.log(`[light-pool] boot ${phase.boot} ms, warm-up ${phase.warm} ms, rounds (ms/frames/programs[live mobs]) ${rounds.join(' ')}, total ${Date.now() - t0} ms`);
 
   // PRESENCE: the casts and the chests really happened, or nothing above was exercised.
   expect(projectilesSeen, `SETUP: no cast produced a projectile — the F key never cast: ${where}`).toBeGreaterThan(0);

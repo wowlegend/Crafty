@@ -50,6 +50,7 @@ import { getViewmodel } from './render/viewmodel.js';
 import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.js';
 import { registerTestHook } from './devtest/testBridge.js';
 import { activeTerrainMaterial } from './world/terrainMaterial.js';
+import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.js';
 import { FrameStall } from './devtest/FrameStall.jsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { onContextLost, onContextRestored } from './game/contextRecovery.js';
@@ -355,6 +356,7 @@ export const GameScene = React.memo(function GameSceneRender({
               backend: trackedRenderer(),
               neutralToneMapping: gl.toneMapping === NeutralToneMapping,
               terrainMaterial: activeTerrainMaterial().name || activeTerrainMaterial().type,
+              blockAnisotropy: sharedVoxelTextures().anisotropy,
             }));
           }
           if (import.meta.env.DEV) {
@@ -379,6 +381,7 @@ export const GameScene = React.memo(function GameSceneRender({
           }
           // The renderer the readout and the lookbook seam (render/lookbookSeam.js) report: GL renderer, dpr in force.
           trackRenderer(gl);
+          fitFilteringToRenderer(sharedVoxelTextures(), trackedRenderer()); // a software rasteriser drops anisotropy
         }}
       >
         <CaptureClockTicker />
