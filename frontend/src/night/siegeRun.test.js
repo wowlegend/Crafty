@@ -14,10 +14,12 @@ const wrap = (d) => ((d + 540) % 360) - 180;
 const bearingOf = (e) => deg(Math.atan2(e.position.x, -e.position.z));
 const fromHearth = (e) => Math.hypot(e.position.x, e.position.z);
 
-function world({ night = 1, refuse = () => false, landScore = () => 3, day = [], player = { x: 0, z: 0 }, worldBlocks = new Map() } = {}) {
+function world({ night = 1, refuse = () => false, landScore = () => 3, day = [], player = { x: 0, z: 0 }, worldBlocks = new Map(), flameDrain } = {}) {
   let seed = 7;
   const rng = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-  const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: 42, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [], worldBlocks };
+  const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: 42, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [], worldBlocks,
+    notes: [], addNotification: (m) => state.notes.push(m) };
+  const flames = [];
   const mobs = [...day];
   const sent = [];
   const lends = [];
@@ -25,8 +27,9 @@ function world({ night = 1, refuse = () => false, landScore = () => 3, day = [],
   let t = 0;
   const director = createSiegeDirector({
     getState: () => state,
-    setState: (patch) => Object.assign(state, patch),
+    setState: (patch) => { if ('hearthFlame' in patch) flames.push(patch.hearthFlame); Object.assign(state, patch); },
     mobs: () => mobs,
+    flameDrain,
     spawn: (x, z, type, tag) => {
       if (refuse(x, z)) return null;
       const e = { id: nextId++, type, position: { x, y: 50, z }, health: 20, maxHealth: 20, ...tag };
@@ -41,7 +44,7 @@ function world({ night = 1, refuse = () => false, landScore = () => 3, day = [],
     lend: (n) => lends.push([n, sent.filter(([name]) => name === EVENTS.siegeWave).map(([, , wave]) => wave)]),
   });
   const at = (units) => { state.gameTime = HALF_CYCLE_UNITS + units; t = units * 400; director.tick(); };
-  return { director, state, mobs, sent, lends, at, night };
+  return { director, state, mobs, sent, lends, at, night, flames };
 }
 const siegeMobs = (w) => w.mobs.filter((e) => e.siegeRole);
 
@@ -285,5 +288,62 @@ describe('the Hearth\'s lend is asked once a night, on wave 3\'s first placement
     v.state.siege = { ...v.state.siege, broken: true };
     for (let u = 10; u <= WAVE_UNITS[2] + 10; u += 10) v.at(u);
     expect(v.lends).toEqual([]);
+  });
+});
+
+describe('the Hearth\'s flame (H1)', () => {
+  const onBrazier = (w, n) => {
+    for (const e of siegeMobs(w).slice(0, n)) { e.position.x = HEARTH_BRAZIER.x + 1; e.position.z = HEARTH_BRAZIER.z; }
+  };
+  // A tick every unit of game time is 0.4 s of world time here, so 75 units are the 30 s two marchers take.
+  const run = (w, from, to) => { for (let u = from; u <= to; u++) w.at(u); };
+
+  it('two marchers left on the brazier douse it in 30 s, written to the store in quarters and once at 0, with a line', () => {
+    const w = world({ player: { x: 80, z: 0 } });
+    w.director.nightfall(1);
+    w.at(0);
+    onBrazier(w, 2);
+    run(w, 1, 74);
+    expect(w.state.hearthFlame, 'out before 30 s').toBeGreaterThan(0);
+    run(w, 75, 76);
+    expect(w.flames).toEqual([0.75, 0.5, 0.25, 0]);
+    expect(w.state.notes).toEqual(['notice.hearthDoused']);
+    // Doused, the Hearth leaves the lit lights: the siege no longer marches on it.
+    w.at(WAVE_UNITS[1]);
+    const second = siegeMobs(w).filter((e) => e.siegeWave === 1);
+    expect(second.length, 'SETUP: wave 2 placed no one').toBeGreaterThan(0);
+    for (const e of second) expect([e.marchX, e.marchZ]).toEqual([80, 0]);
+  });
+
+  it('marchers off the brazier, a dead one, or the bet switched off drain nothing', () => {
+    const w = world({ player: { x: 80, z: 0 } });
+    w.director.nightfall(1);
+    w.at(0);
+    run(w, 1, 120);
+    expect(w.flames, 'marchers on their ring drained it').toEqual([]);
+    onBrazier(w, 2);
+    for (const e of siegeMobs(w).slice(0, 2)) e.health = 0;
+    run(w, 121, 240);
+    expect(w.flames, 'dead marchers drained it').toEqual([]);
+    const off = world({ player: { x: 80, z: 0 }, flameDrain: 0 });
+    off.director.nightfall(1);
+    off.at(0);
+    onBrazier(off, 2);
+    run(off, 1, 120);
+    expect(off.flames).toEqual([]);
+  });
+
+  it('a relight from elsewhere is the flame from then on', () => {
+    const w = world({ player: { x: 80, z: 0 } });
+    w.director.nightfall(1);
+    w.at(0);
+    onBrazier(w, 2);
+    run(w, 1, 40);
+    expect(w.state.hearthFlame).toBe(0.5);
+    w.state.hearthFlame = 1;
+    run(w, 41, 50);
+    expect(w.state.hearthFlame, 'the director wrote over the relight').toBe(1);
+    run(w, 51, 60);
+    expect(w.state.hearthFlame).toBe(0.75);
   });
 });

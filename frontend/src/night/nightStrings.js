@@ -7,7 +7,7 @@ import { LOCALES } from '../i18n/i18n.js';
 
 /**
  * The night's lines, en and zh-CN together, merged when the chunk installs (night/night.js). The units that speak add
- * theirs here (D2's kindle, R1's lend, D3's dawn). D2's Pike line and healer refusal are raised after their callers
+ * theirs here (D2's kindle, R1's lend, H1's flame, D3's dawn). D2's Pike line and healer refusal are raised after their callers
  * await loadNight(), so they live here too. A line a player can need before the chunk arrives (it is fetched once
  * the world is built) belongs in i18n/strings.js instead, or its caller awaits night/nightLoader.js loadNight() first,
  * since t() of a key not yet merged shows the key itself.
@@ -18,12 +18,16 @@ export const NIGHT_STRINGS = {
     'notice.kindled': 'The Hearth burns. Its fire wakes the Primal Roar in you. Something stirs on the ridge.',
     'notice.lightHearth': 'Old Pike: the Hearth has gone cold. Light it before dark: stand by the brazier and Talk (G).',
     'notice.healerBusy': '{who} cannot mend you mid-fight. Come back when the fighting stops.',
+    'notice.hearthDoused': 'The Hearth is out. Clear the brazier, then Talk (G) to light it again.',
+    'notice.hearthRelit': 'The Hearth burns again.',
   },
   'zh-CN': {
     'notice.hearthLends': '炉火借你一身火力。按住 R。',
     'notice.kindled': '火塘燃起。炉火唤醒了你体内的原始咆哮。山脊上有东西在动。',
     'notice.lightHearth': '老派克：火塘熄了。天黑前把它点燃：站到火盆旁对话（G）。',
     'notice.healerBusy': '{who} 无法在战斗中为你疗伤。等战斗平息再来。',
+    'notice.hearthDoused': '火塘熄灭了。清开火盆旁的敌人，再对话（G）重新点燃。',
+    'notice.hearthRelit': '火塘重新燃起。',
   },
 };
 

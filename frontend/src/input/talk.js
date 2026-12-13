@@ -18,19 +18,23 @@ export const KINDLE_RANGE = 3;
 let kindling = false;
 
 /**
- * The kindle, when the Hearth is cold and the player stands within KINDLE_RANGE of its brazier: it wins over a villager
- * and a chest. The beat lives in the night chunk, so this awaits it (night/nightLoader.js, which installs it once): a
+ * The kindle, when the Hearth is cold (or doused, and the player calm) and the player stands within KINDLE_RANGE of its
+ * brazier: it wins over a villager and a chest. The beat lives in the night chunk, so this awaits it (night/nightLoader.js, which installs it once): a
  * press before the chunk arrives kindles once it does, and a second press meanwhile starts nothing more. True when the
  * press was the kindle's.
  */
 export function kindleIfNear(store) {
-  if (store.hearthLit !== false) return false;
+  const cold = store.hearthLit === false;
+  // A doused Hearth (W3-A H1) relights the same way, but only when calm: not with the siege still on the brazier.
+  const doused = store.hearthLit === true && !(store.hearthFlame > 0);
+  if (!cold && !doused) return false;
   const p = playerPoint(store.gameCamera?.position);
   if (!p || Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) > KINDLE_RANGE) return false;
+  if (doused && !isCalm(getStance(), store.lastHurtAt, worldNow())) return false;
   if (!kindling) {
     kindling = true;
     loadNight()
-      .then(() => useGameStore.getState().kindleHearth?.())
+      .then(() => { const s = useGameStore.getState(); return cold ? s.kindleHearth?.() : s.relightHearth?.(); })
       .catch(() => {})
       .finally(() => { kindling = false; });
   }
@@ -52,7 +56,7 @@ export function nearestVillager(x, z) {
 /**
  * Talk to the nearest villager, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * gives a hint, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
- * beside the player instead. Returns what happened: 'kindle' (the cold Hearth, W3-A D2) | 'forge' | 'trade' (a panel opened) | 'heal' |
+ * beside the player instead. Returns what happened: 'kindle' (the cold or doused Hearth, W3-A D2 and H1) | 'forge' | 'trade' (a panel opened) | 'heal' |
  * 'busy' (the healer, mid-fight) | 'hint' | 'chest' | null (nothing near).
  */
 export function talkToNearest(store) {
