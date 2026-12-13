@@ -618,10 +618,10 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
   }
   const captain = await page.evaluate((id) => window.__craftyTest.call('readMobs').find((m) => m.id === id) ?? null, captainId);
   presence(captain && captain.health > 0, `the captain ${captainId} is not a live mob`);
-  // Stand 2.5 m south of him at 1 HP and kill him with a real left click, aimed on its own mousedown (the camera can
-  // turn between an aim and a click; tests/e2e/talents.spec.js measured it); then watch the sky every frame.
-  await stand(page, { x: captain.x, z: captain.z + 2.5, heading: 0 });
-  await page.evaluate(armAimAt, { id: captainId, apex: SWING_APEX_OVER_BODY_M });
+  // At 1 HP, then 2.5 m south of where he stands now and killed with a real left click, aimed on its own mousedown (the
+  // camera can turn between an aim and a click; tests/e2e/talents.spec.js measured it); then watch the sky every frame.
+  // The stand comes last and the click two frames after it: he hunts the player, and closes 2.5 m in well under a
+  // second, so a stand taken before the rest found him on top of the player by the click.
   await page.evaluate((id) => {
     const e = window.__craftyTest.call('readMobs').find((m) => m.id === id);
     if (e && e.health > 1) window.GameMethods.damageMob(id, e.health - 1, 'physical', 'ally'); // to 1 HP: the click kills
@@ -637,6 +637,15 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
     };
     requestAnimationFrame(step);
   });
+  const near = await page.evaluate((id) => {
+    const m = window.__craftyTest.call('readMobs').find((e) => e.id === id);
+    return m ? { x: m.x, z: m.z + 2.5, heading: 0 } : null;
+  }, captainId);
+  presence(near, `the captain ${captainId} left the world before the stand`);
+  const stood = await page.evaluate(standAt, near);
+  presence(!stood.why, stood.why);
+  await page.evaluate(armAimAt, { id: captainId, apex: SWING_APEX_OVER_BODY_M });
+  await page.evaluate(frames, 2);
   await page.mouse.click(640, 400);
   const aim = await page.evaluate(() => window.__fnAim);
   presence(aim?.found && aim.inCone && aim.active, `SETUP: on the click's own mousedown the captain was not in the swing's reach: ${JSON.stringify(aim)}`);
