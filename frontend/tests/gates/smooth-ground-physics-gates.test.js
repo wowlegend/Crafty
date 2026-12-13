@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { mineTarget } from '../../src/world/buildTarget.js';
-import { smoothHitCell } from '../../src/world/smoothHit.js';
+import { smoothHitCell, setSmoothGround } from '../../src/world/smoothHit.js';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { makeMobGroundProbe, makeMobFloorProbe } from '../../src/world/mobFloorProbe.js';
@@ -28,6 +28,7 @@ let world;
 let noise2D;
 
 beforeAll(async () => {
+  setSmoothGround(true);
   await RAPIER.init();
   const posted = [];
   let handler;
@@ -46,6 +47,7 @@ beforeAll(async () => {
   world.createCollider(RAPIER.ColliderDesc.trimesh(mesh.positions, mesh.indices), body);
   world.step();
 });
+afterAll(() => setSmoothGround(false));
 
 /** The natural top cell of world column (x, z). */
 const topOf = (x, z) => columnSurface(noise2D, x, z).surfaceY;
@@ -164,6 +166,23 @@ function facesAbove(x, z, above) {
     y -= 0.01;
   }
 }
+
+describe('on cube ground the hit rules are the cubes\' own', () => {
+  // The verbs take a hit inside a cell to mean that cell (the e2e harness places a roof by its cells' centres:
+  // mob-floor.spec.js, ore-glow.spec.js). With smooth ground off nothing may read such a hit as smooth ground.
+  it('a hit at a cell\'s centre places in that cell and names it for mining', async () => {
+    setSmoothGround(false);
+    try {
+      const centre = { hitPoint: new THREE.Vector3(3.5, 80.5, -4.5), normal: { x: 0, y: 1, z: 0 }, direction: new THREE.Vector3(0, -1, 0) };
+      expect(smoothHitCell(centre.hitPoint, centre.normal, 1, new Map()), 'cube ground read a hit as smooth').toBeNull();
+      let sent = null;
+      await placeAtHit(centre, { editCells: (edit, done) => { sent = edit.cells; done([]); } });
+      expect(sent.map(({ x, y, z }) => ({ x, y, z }))).toEqual([{ x: 3, y: 80, z: -5 }]);
+    } finally {
+      setSmoothGround(true);
+    }
+  });
+});
 
 describe('a mob on smooth ground', () => {
   it('stands on the ground in the open and under a canopy, not on the canopy', () => {
