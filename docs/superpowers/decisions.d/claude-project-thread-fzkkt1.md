@@ -18,7 +18,8 @@ D+2. **A look judge scores each run against the storybook board and main's last 
      on it.** `frontend/scripts/visual/look-judge.mjs` (pure half `_lookJudge.mjs`) gives each valid eye and hero frame
      OKLab statistics (lightness, contrast, chroma, crushed and blown shares, per-texel noise) and CLIP's zero-shot
      storybook score (Xenova/clip-vit-base-patch32 on the CPU through `@huggingface/transformers`, installed `--no-save`
-     in the judge job only: about 750 MB with onnxruntime, so not a game dependency). A PR regresses when the storybook
+     in the judge job only, which also brings `sharp` for the published sheet: about 750 MB with onnxruntime, so
+     neither is a game dependency, and `.knip.json` lists both under `ignoreDependencies`). A PR regresses when the storybook
      median falls more than 0.05 against main's frames or a frame gains a defect its main twin lacked; one frame's
      score drop is named to read, not failed, since CLIP moves with the live world. The board itself is
      `docs/superpowers/specs/2026-12-13-storybook-look-reference.md` (in words: a public repo cannot carry other
