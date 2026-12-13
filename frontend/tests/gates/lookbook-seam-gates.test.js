@@ -167,7 +167,7 @@ describe('pinTier: the tier the frames are judged at holds for the page', () => 
       expect(win.__craftyLookbook.info().tierPin).toBe('high');
       expect(() => win.__craftyLookbook.pinTier('ultra')).toThrow(TypeError);
     } finally {
-      useGameStore.setState({ setQualityTier: setter, tierPin: undefined, qualityTier: 'low' });
+      useGameStore.setState({ setQualityTier: setter, qualityTier: 'low' });
     }
   });
 });
