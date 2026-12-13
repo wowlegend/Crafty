@@ -10,6 +10,7 @@
 // 0.941 / 0.955. By day at tier 0 it is 0.611 against 0.703: near the Hearth days are calmer, with no brute, no hound
 // pack and no elite. An ambient group has at most 3 members, the spike guard's limit.
 import { MOB_TYPES } from '../game/mobTypes.js';
+import { ELITE_RANKS } from '../game/eliteRank.js';
 
 const row = (id, contexts, tiers, weight, members) => Object.freeze({
   id, contexts: Object.freeze(contexts), tiers: Object.freeze(tiers), weight,
@@ -51,11 +52,6 @@ export const ENCOUNTERS = Object.freeze([
 /** Stat multipliers by zone tier 0..4. Tier 0 is the identity, so near-spawn play and the capture showcases are unchanged. */
 const TIER_HP = Object.freeze([1, 1.15, 1.3, 1.45, 1.6]);
 const TIER_DAMAGE = Object.freeze([1, 1.1, 1.2, 1.3, 1.4]);
-/** An elite's multipliers on top of its tier's. XP does not scale with tier, because loot already does. */
-const ELITE = Object.freeze({
-  ember: Object.freeze({ hp: 1.6, damage: 1.15, xp: 2 }),
-  captain: Object.freeze({ hp: 2.4, damage: 1.25, xp: 3 }),
-});
 /** At most this many elites live at once; past it an elite roll spawns as a normal mob. */
 export const ELITE_ALIVE_CAP = 4;
 const ELITE_MIN_TIER = 2;
@@ -141,7 +137,7 @@ export function memberShare({ context, zoneTier = 0, hostileBias = 0 }) {
 export function scaledStats(type, zoneTier = 0, rank = null) {
   const base = MOB_TYPES[type];
   const t = tierOf(zoneTier);
-  const e = ELITE[rank] || { hp: 1, damage: 1, xp: 1 };
+  const e = ELITE_RANKS[rank] || { hp: 1, damage: 1, xp: 1 };
   return {
     health: Math.round(base.health * TIER_HP[t] * e.hp),
     damage: Math.round(base.damage * TIER_DAMAGE[t] * e.damage),
