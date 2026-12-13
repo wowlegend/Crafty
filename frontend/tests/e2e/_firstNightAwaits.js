@@ -37,10 +37,6 @@ export const AWAITS = Object.freeze({
     red('B1', 'return', /^the camera was not held to the form's end/),
     red('B1', 'eye', /^playerPosition left the body by [\d.]+ m during the form/),
   ]),
-  d: Object.freeze([
-    red('V2', 'regen', /^no regeneration: 0\.0 HP\/s from 4\.1 s/),
-    red('V2', 'restart', /^after a hit at 3 s health held to [\d.]+ s and did not come back/),
-  ]),
   e: Object.freeze([
     red('D3', 'payoff', /^the payoff is not one dawn notice and then the lantern line: \[/),
     red('D3', 'swell', /^no bloom swell after the kill/),
