@@ -55,12 +55,14 @@ describe('the ward\'s arithmetic', () => {
 
 describe('the move machine reads the ward', () => {
   it('its ctx hands the tricks the lit shrines left, one frozen list per tier and ward', () => {
-    const a = dragonCtx({ bossTier: 1, shrinesLit: 1 }, {}).tricks;
+    const a = dragonCtx({ bossTier: 0, shrinesLit: 1 }, {}).tricks;
     expect([...a].sort()).toEqual(['fireball', 'lava']);
     expect(Object.isFrozen(a)).toBe(true);
-    expect(dragonCtx({ bossTier: 1, shrinesLit: 1 }, {}).tricks, 'one list per tier and ward').toBe(a);
-    expect(dragonCtx({ bossTier: 1, shrinesLit: 5 }, {}).tricks).toEqual([]);
-    expect([...dragonCtx({ bossTier: 1 }, {}).tricks].sort(), 'no ward given is no ward').toEqual(['fireball', 'lava', 'summon']);
+    expect(dragonCtx({ bossTier: 0, shrinesLit: 1 }, {}).tricks, 'one list per tier and ward').toBe(a);
+    expect(dragonCtx({ bossTier: 0, shrinesLit: 5 }, {}).tricks).toEqual([]);
+    expect([...dragonCtx({ bossTier: 0 }, {}).tricks].sort(), 'no ward given is no ward').toEqual(['fireball', 'lava', 'summon']);
+    // A return's learned moves are not the ward's to take.
+    expect([...dragonCtx({ bossTier: 2, shrinesLit: 3 }, {}).tricks].sort()).toEqual(['diveBomb', 'tailSweep']);
   });
 });
 

@@ -27,13 +27,19 @@ export const DRAGON_MOVES = Object.freeze({
   // starts, so its ring is the one warning, and the cast only holds every other move off while it forms.
   lava: Object.freeze({ windupMs: 750, cooldownMs: 5200, parryable: false, phases: Object.freeze([2]), placeAtStart: true }),
   summon: Object.freeze({ windupMs: 700, radius: 7, cooldownMs: 8500, parryable: false, phases: Object.freeze([2]) }),
+  // A returning dragon's (game/bossTier.js tricks). The dive-bomb marks where the player stands, flies down onto the mark
+  // through its windup (`flyToAim`) and lands there: it hits within `radius` of the mark and `reachY` of its height. The
+  // tail sweep turns its back on the player and sweeps everything within `radius` except the quarter ahead of it, so
+  // stepping round to its front is the dodge, as stepping out of a bite's arc is.
+  diveBomb: Object.freeze({ windupMs: 1100, radius: 4, reachY: 3, cooldownMs: 9000, parryable: false, phases: Object.freeze([0]), flyToAim: true }),
+  tailSweep: Object.freeze({ windupMs: 600, radius: 6, arc: (3 * Math.PI) / 2, cooldownMs: 7000, parryable: true, phases: Object.freeze([1, 2]) }),
 });
 
 /** The moves every tier has; a tier's tricks (game/bossTier.js) are the rest it knows. */
 export const CORE_MOVES = Object.freeze(['diveBite', 'bite', 'roar']);
 
 /** The order a free dragon picks its next move in. */
-const PRIORITY = Object.freeze(['diveBite', 'bite', 'roar', 'lava', 'summon', 'fireball']);
+const PRIORITY = Object.freeze(['diveBite', 'diveBomb', 'bite', 'tailSweep', 'roar', 'lava', 'summon', 'fireball']);
 
 /** How far above or below the dragon a bite still reaches (it bites what is in front of its jaw, not under its belly in
  *  flight). */
@@ -44,6 +50,13 @@ const BITE_REACH_Y = 3.5;
 const ROAR_DAMAGE_MULT = 1.3;
 const ROAR_PUSH = 36;
 const ROAR_LIFT = 14;
+/** The dive-bomb's damage over the dragon's base hit, and its shove out from the mark; the tail sweep's shove out from the
+ *  dragon. */
+const DIVE_BOMB_DAMAGE_MULT = 1.5;
+const DIVE_BOMB_PUSH = 28;
+const DIVE_BOMB_LIFT = 10;
+const SWEEP_PUSH = 24;
+const SWEEP_LIFT = 8;
 /** How far over the aimed-at feet the fireball bursts: the height of a standing player's chest. */
 export const FIREBALL_BURST_UP = 1.1;
 
@@ -55,13 +68,22 @@ export function roarFalloff(d) {
   return 1 - 0.6 * (Math.max(0, d) / r);
 }
 
+/** What the returns learn on top of their tier's tricks, one more each: the first (Risen) the dive-bomb, the second (Risen
+ *  II) the tail sweep, and every later one both. The ward never takes these: the shrines answer the first dragon's tricks,
+ *  and a return stays a harder fight. Kept here, in the dragon's lazy chunk, not in game/bossTier.js, which boots. */
+const LEARNED = ['diveBomb', 'tailSweep'];
+
 const TRICKS = new Map();
 /** The tricks a tier knows under the lit shrines' ward, read once per pair (bossTierStats builds a fresh stats object each
  *  call). The ward counts past three alike, so the key does too. */
 function tricksOf(tier, shrinesLit) {
   const key = `${tier}|${shrineWard(shrinesLit)}`;
   let t = TRICKS.get(key);
-  if (!t) { t = Object.freeze([...bossTierStats(tier, { shrinesLit }).tricks]); TRICKS.set(key, t); }
+  if (!t) {
+    const s = bossTierStats(tier, { shrinesLit });
+    t = Object.freeze([...s.tricks, ...LEARNED.slice(0, s.tier)]);
+    TRICKS.set(key, t);
+  }
   return t;
 }
 
@@ -93,6 +115,23 @@ export function biteLands(name, rec, p) {
   return Math.abs(wrapAngle(Math.atan2(p.x - rec.position.x, p.z - rec.position.z) - rec.aimHeading)) <= m.arc / 2;
 }
 
+/** Whether a dive-bomb aimed at `at` (the feet it aimed at) lands on a player standing at `p`. */
+export function diveBombLands(at, p) {
+  const m = DRAGON_MOVES.diveBomb;
+  return Math.hypot(p.x - at.x, p.z - at.z) <= m.radius && Math.abs(p.y - at.y) <= m.reachY;
+}
+
+/** Whether a tail sweep winding up on `rec` lands on a player at `p`: within its radius and BITE_REACH_Y of the dragon,
+ *  and inside its arc about the way the dragon faces through it (aimHeading, its back to where the player stood). */
+export function sweepLands(rec, p) {
+  const m = DRAGON_MOVES.tailSweep;
+  const d = flat(rec, p);
+  if (!(d <= m.radius) || Math.abs(p.y - rec.position.y) > BITE_REACH_Y) return false;
+  if (d < 1e-6) return true;
+  const behind = rec.aimHeading + Math.PI;
+  return Math.abs(wrapAngle(Math.atan2(p.x - rec.position.x, p.z - rec.position.z) - behind)) <= m.arc / 2;
+}
+
 /** Whether a fireball aimed at `at` (the feet it aimed at) hits a player standing at `p` when it bursts. */
 export function fireballLands(at, p) {
   const m = DRAGON_MOVES.fireball;
@@ -107,6 +146,10 @@ function intent(name, rec, ctx) {
     return biteLands(name, rec, ctx.player);
   }
   if (name === 'roar') return ctx.playerAlive && !ctx.invincible && roarFalloff(flat(rec, ctx.player)) > 0;
+  if (name === 'tailSweep') return ctx.playerAlive && !ctx.invincible && sweepLands(rec, ctx.player);
+  if (name === 'diveBomb') {
+    return ctx.playerAlive && !ctx.invincible && diveBombLands({ x: rec.aimX, y: rec.aimY, z: rec.aimZ }, ctx.player);
+  }
   return true;
 }
 
@@ -121,6 +164,7 @@ function canStart(name, rec, ctx, now) {
     return flat(rec, ctx.player) <= m.reach && Math.abs(ctx.player.y - rec.position.y) <= BITE_REACH_Y;
   }
   if (name === 'roar') return roarFalloff(flat(rec, ctx.player)) > 0;
+  if (name === 'tailSweep') return flat(rec, ctx.player) <= m.radius && Math.abs(ctx.player.y - rec.position.y) <= BITE_REACH_Y;
   return true;
 }
 
@@ -138,6 +182,8 @@ export function windUp(name, rec, aim, until) {
   const p = rec.position;
   rec.aimX = aim.x; rec.aimY = aim.y; rec.aimZ = aim.z;
   rec.aimHeading = Math.atan2(aim.x - p.x, aim.z - p.z);
+  // The sweep is a turn of the tail: the dragon faces away from the player to make it.
+  if (name === 'tailSweep') rec.aimHeading = wrapAngle(rec.aimHeading + Math.PI);
   const ev = { type: 'windup', move: name, until, at: { x: p.x, z: p.z } };
   if (name === 'bite' || name === 'diveBite') {
     ev.radius = m.reach;
@@ -145,7 +191,11 @@ export function windUp(name, rec, aim, until) {
     ev.heading = rec.aimHeading;
   } else if (name === 'roar' || name === 'summon') {
     ev.radius = m.radius;
-  } else if (name === 'fireball') {
+  } else if (name === 'tailSweep') {
+    ev.radius = m.radius;
+    ev.arc = m.arc;
+    ev.heading = wrapAngle(rec.aimHeading + Math.PI);
+  } else if (name === 'fireball' || name === 'diveBomb') {
     ev.at = { x: aim.x, z: aim.z };
     ev.radius = m.radius;
   } else if (name === 'lava') {
@@ -207,15 +257,21 @@ function resolve(name, rec, ctx) {
     return [{ type: 'summon', at: [{ x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r }, { x: p.x - Math.cos(a) * r, z: p.z - Math.sin(a) * r }] }];
   }
   if (!intent(name, rec, ctx)) return [{ type: 'whiff', move: name }];
+  if (name === 'diveBomb') return shove(name, ctx, rec.aimX, rec.aimZ, DIVE_BOMB_DAMAGE_MULT, DIVE_BOMB_PUSH, DIVE_BOMB_LIFT);
+  if (name === 'tailSweep') return shove(name, ctx, rec.position.x, rec.position.z, 1, SWEEP_PUSH, SWEEP_LIFT);
   if (name === 'roar') {
-    const d = flat(rec, ctx.player);
-    const f = roarFalloff(d);
-    const nx = d > 1e-6 ? (ctx.player.x - rec.position.x) / d : 1;
-    const nz = d > 1e-6 ? (ctx.player.z - rec.position.z) / d : 0;
-    return [{ type: 'strike', move: 'roar', damage: ctx.damage * ROAR_DAMAGE_MULT * f,
-      knockback: { x: nx * ROAR_PUSH * f, y: ROAR_LIFT * f, z: nz * ROAR_PUSH * f } }];
+    const f = roarFalloff(flat(rec, ctx.player));
+    return shove(name, ctx, rec.position.x, rec.position.z, ROAR_DAMAGE_MULT * f, ROAR_PUSH * f, ROAR_LIFT * f);
   }
   return [{ type: 'strike', move: name, damage: ctx.damage, knockback: null }];
+}
+
+/** A strike of `mult` times the base hit that throws the player out from (x, z), `push` across and `lift` up. */
+function shove(move, ctx, x, z, mult, push, lift) {
+  const dx = ctx.player.x - x, dz = ctx.player.z - z;
+  const d = Math.hypot(dx, dz);
+  const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0;
+  return [{ type: 'strike', move, damage: ctx.damage * mult, knockback: { x: nx * push, y: lift, z: nz * push } }];
 }
 
 /**
