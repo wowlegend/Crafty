@@ -31,6 +31,7 @@ import { DAY_LENGTH_SECONDS } from '../../src/game/dayNight.js';
  *   S3 plausible-wrong: a world change waits for the rate cap         -> RED expected (the two-frame case)
  *   S4 the sun step ignored                                          -> RED expected (the static-scene sun case)
  *   S5 the centre check ignored                                      -> RED expected (the centre case)
+ *   S7 the centre's height ignored                                   -> RED (the height case; this branch's commit)
  *   S6 shadowReset no longer forces an update                        -> RED expected
  *   S0 identity (a comment edit)                                     -> must SURVIVE
  */
@@ -78,6 +79,13 @@ describe('shadowDue', () => {
     shadowDue(s, frame({ now: 0 }));
     expect(shadowDue(s, frame({ now: 10, centre: { x: 0.07, z: 0 } })), 'inside the 30 Hz window').toBe(false);
     expect(shadowDue(s, frame({ now: 40, centre: { x: 0.07, z: 0 } }))).toBe(true);
+  });
+
+  it('a frustum centre that only changed HEIGHT renders too (a climb moves the map up the light ray)', () => {
+    const s = createShadowSchedule();
+    shadowDue(s, frame({ now: 0, centre: { x: 0, y: 64, z: 0 } }));
+    expect(shadowDue(s, frame({ now: 40, centre: { x: 0, y: 64, z: 0 } })), 'nothing moved').toBe(false);
+    expect(shadowDue(s, frame({ now: 80, centre: { x: 0, y: 68, z: 0 } }))).toBe(true);
   });
 
   it('a world change renders IMMEDIATELY, even inside the 30 Hz window (a placed block shows within two frames)', () => {
