@@ -1,0 +1,127 @@
+import { describe, it, expect } from 'vitest';
+import { makeSpawnMob, SPAWNS_PER_SECOND } from './spawnMob.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { siegeParams } from '../game/dayNight.js';
+import { MOB_TYPES } from '../game/mobTypes.js';
+
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A flat world at height 10 and a fake clock, driven only through the spawnMob that the store would publish. */
+function world({ hearthLit = true, isDay = true, nightCount = 0, rng = () => 0.5 } = {}) {
+  const added = [];
+  let t = 0;
+  const state = { isDay, nightCount, hearthLit, hearthFlame: 1, lanterns: [], getMobGroundLevel: () => 10, getMobFloor: null };
+  const door = makeSpawnMob({
+    getState: () => state,
+    add: (e) => added.push(e),
+    liveCount: () => added.filter((e) => e.health > 0).length,
+    liveTypes: () => added.map((e) => e.type),
+    player: () => ({ x: 0, z: 0 }),
+    now: () => t,
+    rng,
+  });
+  return { ...door, added, state, at: (ms) => { t = ms; } };
+}
+
+const FAR = [40, 0];
+const NEAR_HEARTH = [HEARTH_BRAZIER.x + 3, HEARTH_BRAZIER.z];
+
+describe('the spawn door (W3-A N2)', () => {
+  it('returns the new mob\'s id, always truthy, and null when nothing is placed', () => {
+    const w = world();
+    const id = w.spawnMob(...FAR, 'zombie');
+    expect(id).toBeGreaterThanOrEqual(1);
+    expect(w.added[0].id).toBe(id);
+    expect(w.spawnMob(...FAR, 'no_such_type')).toBeNull();
+    w.state.getMobGroundLevel = () => null;
+    expect(w.spawnMob(...FAR, 'zombie')).toBeNull();
+    expect(w.takeId()).toBe(id + 1);
+  });
+
+  it('holds one budget of 3 a second across every game source, and none on a dev placement', () => {
+    const w = world({ isDay: false, nightCount: 1 });
+    expect(w.spawnMob(...FAR, 'zombie', null, { source: 'ambient' })).not.toBeNull();
+    expect(w.spawnMob(...FAR, 'zombie', null, { source: 'siege' })).not.toBeNull();
+    expect(w.spawnMob(...FAR, 'zombie', null, { source: 'ambient' })).not.toBeNull();
+    expect(w.spawnMob(...FAR, 'zombie', null, { source: 'siege' })).toBeNull();
+    expect(w.spawnMob(...FAR, 'zombie')).not.toBeNull();
+    w.at(500);
+    expect(w.spawnMob(...FAR, 'zombie', null, { source: 'siege' })).not.toBeNull();
+    expect(w.spawnMob(...FAR, 'zombie', null, { source: 'siege' })).toBeNull();
+    w.at(1500);
+    for (let i = 0; i < SPAWNS_PER_SECOND; i++) expect(w.spawnMob(...FAR, 'zombie', null, { source: 'siege' })).not.toBeNull();
+    expect(w.spawnMob(...FAR, 'zombie', null, { source: 'ambient' })).toBeNull();
+  });
+
+  it('keeps a hostile out of a lit light\'s ward for a natural spawn, and lets the siege in', () => {
+    const w = world();
+    expect(w.spawnMob(...NEAR_HEARTH, 'zombie', null, { source: 'ambient' })).toBeNull();
+    expect(w.spawnMob(...NEAR_HEARTH, 'zombie', null, { source: 'boot' })).toBeNull();
+    expect(w.spawnMob(...NEAR_HEARTH, 'pig', null, { source: 'ambient' })).not.toBeNull();
+    expect(w.spawnMob(...NEAR_HEARTH, 'zombie', null, { source: 'siege' })).not.toBeNull();
+    w.at(2000);
+    w.state.hearthLit = false;
+    expect(w.spawnMob(...NEAR_HEARTH, 'zombie', null, { source: 'ambient' })).not.toBeNull();
+  });
+
+  it('lets the kindle window bring passives only', () => {
+    const w = world();
+    expect(w.spawnMob(...FAR, 'zombie', null, { source: 'kindle' })).toBeNull();
+    expect(w.spawnMob(...FAR, 'cow', null, { source: 'kindle' })).not.toBeNull();
+  });
+
+  it('never takes the live count past the cap, the boot ring included', () => {
+    const w = world();
+    const cap = siegeParams(0, 0).maxMobs;
+    let placed = 0;
+    for (let i = 0; i < cap + 6; i++) if (w.spawnMob(40 + i, 0, 'pig', null, { source: 'boot' }) !== null) placed += 1;
+    expect(placed).toBe(cap);
+    w.at(5000);
+    expect(w.spawnMob(...FAR, 'pig', null, { source: 'ambient' })).toBeNull();
+    w.added[0].health = 0;
+    expect(w.spawnMob(...FAR, 'pig', null, { source: 'ambient' })).not.toBeNull();
+  });
+
+  it('logs every game spawn, the last 64, and no dev placement', () => {
+    const w = world();
+    w.spawnMob(...FAR, 'zombie');
+    for (let i = 0; i < 70; i++) {
+      w.at(i * 1000);
+      w.added.forEach((e) => { e.health = 0; });
+      w.spawnMob(40 + i, 0, 'pig', null, { source: 'ambient' });
+    }
+    const log = w.recent();
+    expect(log).toHaveLength(64);
+    expect(log[0]).toMatchObject({ source: 'ambient', type: 'pig', x: 46, isDay: true, tier: 0 });
+    expect(log.at(-1).x).toBe(109);
+  });
+
+  it('draws the night\'s hostile share and its cap from siegeParams', () => {
+    const w = (t) => MOB_TYPES[t].weight ?? 1;
+    const types = Object.keys(MOB_TYPES);
+    const weightShare = types.filter((t) => !MOB_TYPES[t].passive).reduce((s, t) => s + w(t), 0)
+      / types.reduce((s, t) => s + w(t), 0);
+    const share = (isDay, nightCount) => {
+      const v = world({ isDay, nightCount, rng: seeded(nightCount + 1) });
+      for (let i = 0; i < 20000; i++) v.spawnMob(...FAR);
+      return v.added.filter((e) => !MOB_TYPES[e.type].passive).length / v.added.length;
+    };
+    expect(Math.abs(share(true, 3) - weightShare)).toBeLessThan(0.015);
+    for (const n of [1, 4]) {
+      const h = siegeParams(n, 0).hostileChance;
+      expect(Math.abs(share(false, n) - (h + (1 - h) * weightShare)), `night ${n}`).toBeLessThan(0.015);
+    }
+    const night = world({ isDay: false, nightCount: 3 });
+    let placed = 0;
+    for (let i = 0; i < 60; i++) if (night.spawnMob(40 + i, 0, 'pig', null, { source: 'boot' }) !== null) placed += 1;
+    expect(placed).toBe(siegeParams(3, 0).maxMobs);
+  });
+});

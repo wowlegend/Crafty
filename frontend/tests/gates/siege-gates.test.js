@@ -102,21 +102,8 @@ describe('night siege state (single dangerLevel authority)', () => {
 
 describe('night siege wired into the spawn system', () => {
   const files = sourceFiles();
-  // Read separately, not concatenated: A1.3 moved the spawn wiring out of the host, and a gate that
-  // joins both files cannot notice the next move either.
-  const spawner = read('systems/SpawnerSystem.jsx');
-
-  it('SpawnerSystem imports the pure siegeParams helper', () => {
-    expect(spawner, 'the spawn system no longer imports siegeParams')
-      .toMatch(/import\s*\{[^}]*\bsiegeParams\b[^}]*\}\s*from\s*'\.\.?\/game\/dayNight\.js'/);
-  });
-
-  it('both siege knobs are DRIVEN by siegeParams(store.nightCount), in SpawnerSystem', () => {
-    expect(spawner, 'the hostile bias is no longer driven by siegeParams')
-      .toMatch(/siegeParams\(store\.nightCount[^;]*\)\.hostileChance\b/);
-    expect(spawner, 'the mob cap is no longer driven by siegeParams')
-      .toMatch(/siegeParams\(store\.nightCount[^;]*\)\.maxMobs\b/);
-  });
+  // The two knobs are driven, not grepped: src/systems/spawnMob.test.js spawns through the door at night and by day and
+  // reads the hostile share and the cap that siegeParams sets.
 
   it('the hardcoded difficulty literals stay gone from ALL of src/', () => {
     // Scoped to two files before. A literal knob comes back wherever someone is working, not where the

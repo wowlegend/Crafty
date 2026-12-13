@@ -26,8 +26,8 @@ export function litLights({ hearthLit, hearthFlame, lanterns }, shrines = []) {
 
 const d2 = (x, z, l) => (l.x - x) ** 2 + (l.z - z) ** 2;
 
-/** Is (x, z) within `r` metres of a light? Squared distances against r squared. @internal the ward is N2's (W3-A), which
- *  makes the spawner read it; until then only its tests do. */
+/** Is (x, z) within `r` metres of a light? Squared distances against r squared. The spawn door's ward reads it
+ *  (systems/spawnMob.js). */
 export function isWarded(x, z, lights, r = WARD_RADIUS_M) {
   return lights.some((l) => d2(x, z, l) <= r * r);
 }

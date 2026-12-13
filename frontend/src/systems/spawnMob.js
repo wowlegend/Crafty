@@ -1,0 +1,126 @@
+// spawnMob.js — the one door a mob enters the world by (W3-A N2, encounters-siege plan Moves B and C).
+//
+// SpawnerSystem publishes the spawnMob this makes on the store. A caller that names a source (ambient, boot, siege,
+// kindle, dungeon, shrine) is a game spawn and meets four rules; a caller that names none is a dev, test or fixture
+// placement and meets none, because those stage a scene on purpose.
+// - One budget: at most SPAWNS_PER_SECOND game spawns a second, whatever their source, so a siege and the refill can
+//   never stack into a spike. The boot ring is the exception: it fills an empty world once, bounded by the cap.
+// - The cap: a game spawn never takes the live count past siegeParams' maxMobs at the player's zone tier.
+// - The ward: a natural spawn (ambient, boot) never puts a hostile within a lit light's ward (game/lights.js); the
+//   siege and the kindle are the night's own and are admitted.
+// - The kindle window spawns passives only.
+// Each game spawn is written to a 64-entry log (`recent()`), which the e2e and the lookbook seam read. It returns the
+// new mob's id, which starts at 1 so it is always truthy, or null.
+import * as THREE from 'three';
+import { MOB_TYPES, mobEntity } from '../game/mobTypes.js';
+import { siegeParams } from '../game/dayNight.js';
+import { zoneTier } from '../world/zoneTier.js';
+import { weightedPick } from '../game/spawnWeights.js';
+import { surfaceBlockAt } from '../world/climate.js';
+import { spawnGroundAt } from '../game/mobFloor.js';
+import { litLights, isWarded } from '../game/lights.js';
+
+export const SPAWNS_PER_SECOND = 3;
+const LOG_SIZE = 64;
+const NATURAL = new Set(['ambient', 'boot']);
+const UNBUDGETED = new Set(['boot']);
+
+/**
+ * @param {object} deps
+ * @param {() => object} deps.getState the store's state
+ * @param {(e: object) => void} deps.add enters an entity into the world
+ * @param {() => number} deps.liveCount the mobs alive now
+ * @param {() => Iterable<string>} deps.liveTypes the types alive now, wild and bound (a legendary walks once)
+ * @param {() => {x: number, z: number}} deps.player where the player's body is
+ * @param {() => number} [deps.now] milliseconds
+ * @param {() => number} [deps.rng]
+ */
+export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now = () => performance.now(), rng = Math.random }) {
+  let nextId = 1;
+  let tokens = SPAWNS_PER_SECOND;
+  let filledAt = null;
+  const log = [];
+
+  const refill = () => {
+    const t = now();
+    if (filledAt !== null) tokens = Math.min(SPAWNS_PER_SECOND, tokens + ((t - filledAt) / 1000) * SPAWNS_PER_SECOND);
+    filledAt = t;
+  };
+
+  /** Where a sourced spawn is refused before any ground is probed: the budget and the cap. */
+  const refusedUpFront = (source, store) => {
+    if (!UNBUDGETED.has(source)) {
+      refill();
+      if (tokens < 1) return true;
+    }
+    const p = player();
+    const tier = zoneTier(p.x, p.z);
+    const { maxMobs } = siegeParams(store.isDay ? 0 : store.nightCount, tier);
+    return liveCount() >= maxMobs;
+  };
+
+  const pickType = (store, x, z) => {
+    // The creature roster is placed by the lands of the column (game/creatures.js), ahead of the generic pick, which
+    // never rolls a creature (their weight is 0). The pick is on the store once the creature chunk is in
+    // (creatures/creatureChunk.js); before then only the generic pick runs.
+    const creature = store.creatureSpawn?.({
+      biome: surfaceBlockAt(x, z).biome, isDay: store.isDay, rolls: [rng(), rng()],
+      liveTypes: store.isDay ? undefined : new Set(liveTypes()),
+    }) ?? null;
+    if (creature) return creature;
+    // At night the hostile bias ramps with nightCount and the spawn point's zone tier (siegeParams); a weighted pick,
+    // so a 220 hp brute does not roll like a husk.
+    const keys = Object.keys(MOB_TYPES);
+    const entriesFor = (ks) => ks.map((k) => [k, MOB_TYPES[k].weight ?? 1]);
+    if (!store.isDay && rng() < siegeParams(store.nightCount, zoneTier(x, z)).hostileChance) {
+      return weightedPick(entriesFor(keys.filter((k) => !MOB_TYPES[k].passive)), rng());
+    }
+    return weightedPick(entriesFor(keys), rng());
+  };
+
+  /**
+   * Place a mob at (x, z): of `forceType`, else picked; at `explicitY`, else on the ground. `opts.tag` is merged onto it
+   * before it enters the world, `opts.onAdd(entity)` hears it, and `opts.source` makes it a game spawn. Returns its id,
+   * or null.
+   */
+  function spawnMob(x, z, forceType = null, explicitY = null, opts = null) {
+    const store = getState();
+    const source = opts?.source ?? null;
+    if (source && refusedUpFront(source, store)) return null;
+    let y = explicitY;
+    if (y === null) {
+      if (!store.getMobGroundLevel) return null;
+      // Ground only: never on or under a canopy, a roof or a bridge (R7.9b; game/mobFloor.js).
+      y = spawnGroundAt(store.getMobFloor, store.getMobGroundLevel, x, z);
+      if (y === null || Number.isNaN(y)) return null;
+    }
+    const type = forceType || pickType(store, x, z);
+    const config = MOB_TYPES[type];
+    if (!config) return null; // an unknown key spawns nothing, rather than an undefined mob (a NaN cascade)
+    if (source && !config.passive) {
+      if (source === 'kindle') return null;
+      if (NATURAL.has(source) && isWarded(x, z, litLights(store))) return null;
+    }
+    // Explicit-Y placement (visual-capture fixtures) faces the mob toward +Z, so the camera posed on the +Z side sees
+    // its front; game spawns face anywhere.
+    const mob = mobEntity(type, nextId++, new THREE.Vector3(x, y + 0.5, z),
+      explicitY !== null ? 0 : rng() * Math.PI * 2, rng() * 3);
+    if (opts?.tag) Object.assign(mob, opts.tag);
+    add(mob);
+    opts?.onAdd?.(mob);
+    if (source) {
+      if (!UNBUDGETED.has(source)) tokens -= 1;
+      log.push({ t: now(), source, id: mob.id, type, x, z, elite: mob.elite ?? null, tier: zoneTier(x, z), isDay: !!store.isDay });
+      if (log.length > LOG_SIZE) log.shift();
+    }
+    return mob.id;
+  }
+
+  return {
+    spawnMob,
+    /** An id from the same series, for an entity placed another way (the hub NPCs). */
+    takeId: () => nextId++,
+    /** The last 64 game spawns, oldest first. */
+    recent: () => log.slice(),
+  };
+}
