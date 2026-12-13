@@ -32,3 +32,15 @@ D+4. **Next is Kevin's pick, smooth land.** Asked to choose between blocky land 
      **Reflection:** this lane spent its first hour on a browser that could not be installed here; the next world
      session should start from CPU probes kept in the repo (`REVIEW:world-w1:cpu-vista-tool`) and leave the look
      verdict to the real-GPU lookbook, instead of rebuilding throwaway scripts.
+
+D+5. **The far horizon is its own chunk.** W1 put 2.7 KB of app code at boot over the `index` ceiling (the far
+     field's second ring and its time-slicing, and the wilder height formula the store's shared chunk carries). The
+     ceiling is never raised, and main sat 0.2 KB under it, so the bytes had to leave boot: `world/FarFieldSlot.jsx`
+     mounts `FarField` through `React.lazy` behind the panels' boundary, with the windup chevrons' bounded retries.
+     The horizon draws nothing needed before the near chunks exist, and its 6.4 KB chunk is precached. Boot app code
+     measured 648.3 KB of 651.7 KB, 3.2 KB under, which also returns room to the lanes queued behind. The bundle
+     budget now holds the far field's mesh name, `far-field`, out of the boot set (seen red with a static import
+     added back). **Reflection:** this lane measured CPU and GPU cost but never ran the bundle budget before pushing;
+     `npm run build` passed and only CI's fast tier read the ceiling. The process fix is a row
+     (`REVIEW:world-w1:prepush-bundle-budget`): the pre-push hook runs the bundle budget when `frontend/src` changed,
+     so a lane meets its ceiling before its queue turn.
