@@ -11,6 +11,8 @@ import { makeGroupPlacer } from './groupPlacement.js';
 import { runKindle } from './kindle.js';
 import { relightHearth } from './hearthFlame.js';
 import { startDawnPayoff } from './dawnPayoff.js';
+import { makeDungeonGuardians } from './dungeonGuardians.js';
+import { isWorldFrozenNow } from '../game/worldClock.js';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
 import { Vector3 } from 'three';
@@ -42,6 +44,13 @@ export function installNight() {
       mobs: () => mobsQuery.entities,
     }),
   });
+  // The cobblestone rooms' guardians, checked once a second; a paused or hit-stopped world holds them, like the siege.
+  const guardians = makeDungeonGuardians({
+    player: () => useGameStore.getState().playerPosition,
+    spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
+    mobs: () => mobsQuery.entities,
+  });
+  setInterval(() => { if (!isWorldFrozenNow()) guardians.tick(); }, 1000);
   // The chunk's name, an inline literal only this chunk carries: scripts/ci/bundle-budget.mjs finds it here and nowhere
   // in the boot chunk.
   return { chunk: 'crafty:night-chunk' };
