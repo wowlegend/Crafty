@@ -356,3 +356,17 @@ D+38. **The Ember Prologue is the kindle's lent fire, not a scripted director** 
       canvas. Reflection: a five-week-old plan had ten design rows for a fight the game had since mostly built; a lane
       that resumes an old plan reads the code it would add to first. Process fix: `.claude/rules/registry.md` ("Lanes
       are rows") now says so.
+
+D+39. **zh-CN's lines are a chunk fetched on the flip, not part of every boot** (`i18n/zhStrings.js`, `i18n/strings.js`
+      `loadZhStrings`, store `setLocale`). Joining the relight, the quest spine and the first minute to #123 put the boot
+      0.2 KB over its ceiling. The cut came from what every English player downloaded and never read: the 16 KB zh-CN
+      table. The boot is now 639.5 KB of 653.2 KB (13.6 KB less than before the join). `setLocale('zh-CN')` waits for
+      the table and then flips, so no frame shows English under a Chinese locale. Once the table is fetched, the flip
+      is immediate, and a flip back to en that comes first wins. A line a chunk merged before the table arrived keeps
+      its text. Vitest loads the table before every file (`tests/_support/zhStrings.setup.js`), as the game has it a
+      moment after the flip. Gates: `bundle-budget` (a line only the table carries is absent from the boot set and in
+      exactly one chunk) and `tests/i18n/lazy-zh.test.js`. The same commit makes the relit shrine's ember and beam one
+      capture guard (the ledger allows Terrain.jsx eight), and has the kindle's lend write its key as a literal
+      (`store-keys-declared`). Reflection: the lane's nine commits each passed their hook, but two checks whose
+      subject is the whole tree went red only on the merge. Process fix: `.claude/rules/gates-and-probes.md` rule 11
+      (a local branch runs the whole unit suite before it joins a PR).

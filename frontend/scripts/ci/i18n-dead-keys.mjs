@@ -59,7 +59,7 @@ if (import.meta.main) {
   } else {
     console.log(`\n  DEAD (${r.dead.length}) — reached by no literal call, no dynamic prefix, no data table, no test:`);
     for (const k of r.dead) console.log(`    ${k}`);
-    console.log('\n  Remove from BOTH locales in src/i18n/strings.js. A key here is safe by construction,');
+    console.log('\n  Remove from BOTH locales: src/i18n/strings.js and src/i18n/zhStrings.js. A key here is safe by construction,');
     console.log('  not by inspection — which is the whole difference from the pipeline this replaces.');
   }
 }

@@ -33,6 +33,7 @@ import { BLOCK_ID } from '../world/blockIds.js';
 import { lanternsIn } from '../world/lanternIndex.js';
 import { worldNow } from '../game/worldClock.js';
 import { EVENTS, emit } from '../game/eventBus.js';
+import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.js';
 
 // How long ONE attacker must wait before it can damage the player again. This was an inline 500 applied
 // to a single global timestamp, which made it a world-wide budget rather than a per-attacker cooldown —
@@ -72,6 +73,8 @@ const effectiveWith = (level, equipment) => computeEffective(levelAttributes(lev
 // getVerbMods is read every frame by the verb sites; the fold is redone only when the talent map or the relic tiers (each
 // replaced on every change, never mutated) or the relic changes, so a frame allocates nothing. Frozen, since every
 // caller shares it.
+// The locale last asked for: a flip to zh-CN waits for its lines, and a flip back to en meanwhile must win.
+let wantLocale = 'en';
 let _verbModsKey = { talents: undefined, relic: undefined, tiers: undefined, mods: null };
 function verbModsFor(unlockedTalents, relic, relicTiers) {
   const k = _verbModsKey;
@@ -204,6 +207,14 @@ export const useGameStore = create((set, get) => ({
     locale: 'en',
     setLocale: (loc) => {
       const next = loc === 'zh-CN' ? 'zh-CN' : 'en';
+      // zh-CN's lines are their own chunk (i18n/strings.js loadZhStrings): the flip waits for them, so no frame shows
+      // English under a Chinese locale; once fetched, it is immediate. A later flip back to en wins over a late fetch.
+      if (next === 'zh-CN' && !zhStringsLoaded()) {
+        wantLocale = next;
+        loadZhStrings().then(() => { if (wantLocale === 'zh-CN') get().setLocale('zh-CN'); });
+        return;
+      }
+      wantLocale = next;
       set({ locale: next });
       // M6 #5: keep <html lang> in sync (was static 'en' -> wrong for screen readers/SEO under zh-CN).
       // The locale values are valid BCP-47 codes; harmless under capture (the attr is invisible).

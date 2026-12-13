@@ -154,6 +154,11 @@ still pass if the feature were simply deleted; if the answer is "everything", yo
    (the cut, the overshoot) throws on the pass if built eagerly: beat (e)'s sky line read `cut.du` with no cut and
    crashed 3/3 on a passing rush. Pass the line as a function (`ctx.red(check, ok, () => ...)`, `presence(ok, () =>
    ...)` take one) whenever it names such a value.
+11. **A LOCAL BRANCH RUNS THE WHOLE UNIT SUITE BEFORE IT JOINS A PR.** The commit hook runs only the tests that import a
+   staged file, so a check whose subject is the tree (the capture-guard ledger, the store's declared keys) never runs
+   on a branch that CI has not seen. Nine commits on a local lane passed their hooks and still broke two such checks,
+   found only when the lane was merged into its PR (DECISIONS item D+39). Before `git merge` of a local branch into a
+   PR branch, run `npm run test:unit` from `frontend/` on the merge.
 
 ## Where things go
 
