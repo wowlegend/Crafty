@@ -54,7 +54,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: bash ../ci/install-chromium.sh
 
       - name: The First Night, every beat
         run: npx playwright test tests/e2e/first-night.spec.js --workers=1 --reporter=line
