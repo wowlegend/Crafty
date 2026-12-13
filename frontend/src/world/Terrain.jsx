@@ -179,7 +179,7 @@ const TargetOutline = () => {
             // #72 sweep fix: `timeOfImpact`, not the legacy `toi` (undefined -> NaN target ->
             // the block-target outline never resolved a real voxel).
             const hitPoint = rayStart.clone().add(direction.multiplyScalar(hit.timeOfImpact));
-            const cell = mineTarget(hitPoint, direction, useGameStore.getState());
+            const cell = mineTarget(hitPoint, direction, useGameStore.getState(), hit.normal);
             meshRef.current.position.set(cell.x + 0.5, cell.y + 0.5, cell.z + 0.5);
             meshRef.current.visible = true;
         } else {
