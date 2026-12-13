@@ -57,8 +57,10 @@ D+2. **The first authored mob: the wild skeleton is drawn as the Bonepicker, and
      (`render/characterModels.js`, `render/CharacterBody.jsx`, `scripts/art/build-character.py`). **The lazy chunk:**
      the body, its instance code (`render/characterInstance.js`: SkeletonUtils, the clip blend) and three's
      GLTFLoader now load together on the first model, through `loadCharacter` in `CharacterBody.jsx`; only the URL
-     table and the cache stay at boot. The boot app code went from 652.1 KB (over its 651.7 KB budget with the mob
-     wired) to 650.4 KB, so the budget is not raised. **Gates:** `characterModels.test.js` reads the Bonepicker's file
+     table and the cache stay at boot. On the main of the time the boot app code went from 652.1 KB (over its 651.7 KB
+     budget with the mob wired) to 650.4 KB. #119 then landed 203 B under the ceiling, so V2's boot wiring (the model
+     table, its five URLs and MobModel's choice, 1,299 B, which MobModel needs synchronously) takes the ceiling to
+     668,642 B in its own commit, keeping main's 203 B. **Gates:** `characterModels.test.js` reads the Bonepicker's file
      like the four NPCs' (2.5 to 3 m tall, feet 0.6 m under the origin, its glow part in front of the head and out of
      the outline) and which characters draw a model (a wild skeleton yes; an ally, a hybrid and a zombie no), each
      mutation-proven; `forge.spec.js` step 1c spawns a skeleton in the booted game and reads its three parts.
