@@ -318,24 +318,17 @@ async function walk(page, code, from) {
   await page.evaluate(frames, 3);
   const settled = Date.now();
   await page.keyboard.down(KEYS[code]);
-  // THE KEY GOES UP IN THE FRAME THE WALK ENDS, dispatched in the page to the game's own keyup listener (Components.jsx,
-  // on window; forge.spec.js lets W go the same way), then again from Playwright to keep its key state true. Sent back
-  // from Playwright alone it landed a round trip later, and on a slow WebGPU runner that was more frames of a 14 m/s
-  // walk: walks ended up to 24 m off their spot with frames 3 to 15 s apart, and the case ran out of its 300 s (PR #115's
-  // run 48296479845, shard 6/8, 3 of 3; main's run 49102514940 on the same code passed with walks of 3 to 10 m).
-  const held = await page.evaluate(({ x, z, stopM, maxFrames, code, key }) => new Promise((resolve) => {
+  const held = await page.evaluate(({ x, z, stopM, maxFrames }) => new Promise((resolve) => {
     const rb = window.useGameStore.getState().playerRigidBodyRef.current;
     let drawn = 0;
     const tick = () => {
       const t = rb.translation();
       drawn += 1;
-      if (Math.hypot(t.x - x, t.z - z) >= stopM || drawn >= maxFrames) {
-        window.dispatchEvent(new KeyboardEvent('keyup', { code, key, bubbles: true }));
-        resolve(drawn);
-      } else requestAnimationFrame(tick);
+      if (Math.hypot(t.x - x, t.z - z) >= stopM || drawn >= maxFrames) resolve(drawn);
+      else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  }), { x: from.x, z: from.z, stopM: WALK_STOP_M, maxFrames: WALK_FRAMES, code, key: KEYS[code] });
+  }), { x: from.x, z: from.z, stopM: WALK_STOP_M, maxFrames: WALK_FRAMES });
   await page.keyboard.up(KEYS[code]);
   const lifted = Date.now();
   await page.evaluate(frames, 3);
