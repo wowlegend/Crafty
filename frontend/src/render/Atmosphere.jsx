@@ -112,17 +112,25 @@ installHeightFog();
  * straight line. Quantising the centre to whole-texel steps means the map slides in discrete jumps and
  * the edges stay put between them. It is one multiply and two rounds per frame.
  *
- * @param {{x:number,z:number}} pos      the player's world position (transient read at the call site)
+ * HEIGHT. The centre sits at the player's height, not y=0: the frustum is a box along the light ray, so a centre on
+ * the ground plane slides the box down that ray, and at a low sun the ground the player stands on (28 to 90 m up)
+ * falls outside the low tier's +-40 m, where a fragment reads as lit. The height snaps in whole SHADOW_Y_STEP steps
+ * so a jump or a one-block step does not move the map.
+ *
+ * @param {{x:number,y?:number,z:number}} pos  the player's world position (transient read at the call site)
  * @param {number} extent                half-width of the ortho frustum, world units
  * @param {number} mapSize               shadow map resolution in texels
- * @returns {{x:number,z:number}}        the snapped centre
+ * @returns {{x:number,y:number,z:number}} the snapped centre
  */
+export const SHADOW_Y_STEP = 4;
 export function snapShadowCentre(pos, extent, mapSize) {
-  if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return { x: 0, z: 0 };
+  if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return { x: 0, y: 0, z: 0 };
+  const y = Number.isFinite(pos.y) ? Math.round(pos.y / SHADOW_Y_STEP) * SHADOW_Y_STEP : 0;
   const unitsPerTexel = (extent * 2) / Math.max(1, mapSize);
-  if (!Number.isFinite(unitsPerTexel) || unitsPerTexel <= 0) return { x: pos.x, z: pos.z };
+  if (!Number.isFinite(unitsPerTexel) || unitsPerTexel <= 0) return { x: pos.x, y, z: pos.z };
   return {
     x: Math.round(pos.x / unitsPerTexel) * unitsPerTexel,
+    y,
     z: Math.round(pos.z / unitsPerTexel) * unitsPerTexel,
   };
 }
@@ -156,19 +164,20 @@ export const SUN_HORIZON_EPS = 0.02;
  * (QUEUE.md B1) a drop-in: an arc changes this vector, and the shadow sweeps for free. The caller passes the sky
  * frame's KEY direction (the moon's at night), not the sun's.
  *
- * @param {{x:number,z:number}} centre  texel-snapped frustum centre (the player)
+ * @param {{x:number,y?:number,z:number}} centre  texel-snapped frustum centre (the player)
  * @param {number[]|null} sunPos        the light's direction, e.g. [-55, 48, -52] (magnitude ignored)
  * @returns {{x:number,y:number,z:number}}
  */
 export function sunWorldPosition(centre, sunPos) {
   const c = centre && Number.isFinite(centre.x) ? centre : { x: 0, z: 0 };
+  const cy = Number.isFinite(c.y) ? c.y : 0;
   const v = Array.isArray(sunPos) && sunPos.length === 3 && sunPos.every(Number.isFinite)
     ? sunPos
     : [SUN_OFFSET.x, SUN_OFFSET.y, SUN_OFFSET.z];
   const len = Math.hypot(v[0], v[1], v[2]) || 1;
   return {
     x: c.x + (v[0] / len) * SUN_DISTANCE,
-    y: (v[1] / len) * SUN_DISTANCE,   // absolute: terrain height must not tilt the shadow direction
+    y: cy + (v[1] / len) * SUN_DISTANCE, // the target's height too, so the light-to-target vector stays the direction
     z: c.z + (v[2] / len) * SUN_DISTANCE,
   };
 }
@@ -214,7 +223,7 @@ export function Atmosphere({ shadowConfig }) {
   // exactly how the shadowed region ended up pinned to spawn. three.js only updates a target's
   // matrixWorld if it is in the scene graph, so it is added here rather than just assigned.
   const sunTarget = useMemo(() => new THREE.Object3D(), []);
-  const shadowCentreRef = useRef({ x: 0, z: 0 });
+  const shadowCentreRef = useRef({ x: 0, y: 0, z: 0 });
   const sunAboveHorizonRef = useRef(true);
   const fillRef = useRef();
   const hemiRef = useRef();
@@ -394,7 +403,7 @@ export function Atmosphere({ shadowConfig }) {
       // writers to one property is how the first version of this change silently did nothing.
       const c = snapShadowCentre(st.playerPosition, shadowConfig.extent, shadowConfig.mapSize?.[0] ?? 1024);
       shadowCentreRef.current = c;
-      sunTarget.position.set(c.x, 0, c.z);
+      sunTarget.position.set(c.x, c.y, c.z);
       sunTarget.updateMatrixWorld();
     }
     // W4-T8: the storm sky-darken boost is FORCED to 0 in capture. The weather state machine still ticks
