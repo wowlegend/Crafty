@@ -219,7 +219,7 @@ export function startSiegeDirector() {
     mobs: () => mobsQuery.entities,
     spawn: (x, z, type, tag) => {
       let added = null;
-      store.getState().spawnMob?.(x, z, type, null, { tag, onAdd: (m) => { added = m; } });
+      store.getState().spawnMob?.(x, z, type, null, { source: 'siege', tag, onAdd: (m) => { added = m; } });
       return added;
     },
     player: () => store.getState().playerPosition || { x: 0, z: 0 },

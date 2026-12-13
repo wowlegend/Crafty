@@ -532,6 +532,7 @@ export const useGameStore = create((set, get) => ({
     playSpatialSound: null, // render/SpatialAudioController.jsx
     requestPointerLock: null, // GameScene.jsx: the canvas's lock request
     spawnMob: null, // systems/SpawnerSystem.jsx
+    recentSpawns: null, // systems/SpawnerSystem.jsx: the last 64 game spawns (systems/spawnMob.js)
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
     spawnDeterministicCast: null, // EnhancedMagicSystem.jsx, for the visual fixtures (devtest/devBridge.js)

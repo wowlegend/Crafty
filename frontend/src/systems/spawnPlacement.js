@@ -1,6 +1,6 @@
 // spawnPlacement.js — the mob spawn-placement loop, extracted from SpawnerSystem as a pure seam so
 // its termination bound is testable. Picks random points inside the loaded candidate chunks and asks
-// `trySpawn(x, z)` to place a mob, keeping only points in the visible-safe distance band [28, 85] from
+// `trySpawn(x, z)` (an id, or null) to place a mob, keeping only points in the visible-safe distance band [28, 85] from
 // the player. Bounded by maxAttempts so a single tick can never stall the frame.
 //
 // attempts counts EVERY pick (in-range or not). An earlier version incremented attempts only after an
@@ -26,7 +26,7 @@ export function runSpawnPlacement({ candidateChunks, spawnCount, maxAttempts, pl
 
     // Only spawn if not too close (avoid visible spawning) and not too far.
     if (dist >= 28 && dist <= 85) {
-      if (trySpawn(x, z)) spawned++;
+      if (trySpawn(x, z) != null) spawned++;
     }
   }
   return spawned;

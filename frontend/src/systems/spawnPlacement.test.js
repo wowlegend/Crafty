@@ -59,4 +59,14 @@ describe('runSpawnPlacement — maxAttempts bounds TOTAL picks, not just in-rang
       playerX: 0, playerZ: 0, rng: () => 0.5, trySpawn: () => true,
     })).toBe(0);
   });
+
+  it('counts a placement by its id, even an id of 0, and a refusal (null) not at all', () => {
+    const answers = [null, 0, null, 7];
+    let k = 0;
+    expect(runSpawnPlacement({
+      candidateChunks: ['3_2'], spawnCount: 2, maxAttempts: 10,
+      playerX: 0, playerZ: 0, rng: () => 0.5, trySpawn: () => answers[k++],
+    })).toBe(2);
+    expect(k).toBe(4);
+  });
 });
