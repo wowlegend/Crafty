@@ -69,6 +69,7 @@ export const DESCRIPTIONS = {
   'registry-dedupe': 'a `memory/registry.jsonl` id a merge left twice (`registry-dedupe.mjs` collapses it)',
   'unit + static gates': 'the whole vitest suite: `tests/**` and colocated `src/**/*.test.js`',
   'vitest related': 'a staged change that breaks a unit test statically importing it',
+  'registry-harvest': 'a registry row past the schema (a title over 160 characters) or a source item with no row, staged; no unit test imports the registry, so `vitest related` never reads it',
   build: 'broken JSX or imports',
   'bundle byte budget': 'a chunk past its byte ceiling',
 };

@@ -40,7 +40,8 @@ export function createOutlineNodeMaterial() {
 
 /**
  * drei's <Outlines>, as the game uses it, on the node material: a group placed in the outlined mesh holds a hull mesh
- * on the parent's geometry with its normals creased at `angle` (an instanced hull shares the parent's instance matrix).
+ * on the parent's geometry with its normals creased at `angle` (an instanced hull shares the parent's instance matrix, a
+ * skinned hull its skeleton).
  */
 export function NodeOutlines({
   color = 'black', opacity = 1, transparent = false, toneMapped = true, polygonOffset = false, polygonOffsetFactor = 0,
@@ -67,6 +68,10 @@ export function NodeOutlines({
     if (parent.isInstancedMesh) {
       mesh = new THREE.InstancedMesh(geometry, material, parent.count);
       mesh.instanceMatrix = parent.instanceMatrix;
+    } else if (parent.isSkinnedMesh) {
+      // A skinned parent (a hub NPC's authored body): the hull rides the same bones, so it follows the pose.
+      mesh = new THREE.SkinnedMesh(geometry, material);
+      mesh.bind(parent.skeleton, parent.bindMatrix);
     } else {
       mesh = new THREE.Mesh(geometry, material);
     }
