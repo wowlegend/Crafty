@@ -11,6 +11,8 @@ export const DECAL_GEOMETRY = Object.freeze({
   ring: Object.freeze([0.9, 1, 64]),
   disc: Object.freeze([1, 40]),
   arc: Object.freeze([1, 32, -DRAGON_MOVES.bite.arc / 2, DRAGON_MOVES.bite.arc]),
+  // The tail sweep's: a sector of its (wider) arc, centred the same way.
+  sweep: Object.freeze([1, 48, -DRAGON_MOVES.tailSweep.arc / 2, DRAGON_MOVES.tailSweep.arc]),
 });
 
 /**
@@ -27,7 +29,10 @@ export function decalFor(ev, boss) {
     case 'roar':
     case 'summon':
       return { shape: 'ring', x: boss.x, z: boss.z, radius: ev.radius };
+    case 'tailSweep':
+      return { shape: 'sweep', x: boss.x, z: boss.z, radius: ev.radius, heading: ev.heading };
     case 'fireball':
+    case 'diveBomb':
       return { shape: 'disc', x: ev.at.x, z: ev.at.z, radius: ev.radius };
     default:
       return null;
@@ -51,5 +56,5 @@ export function decalSpin(heading) {
 export function placeDecal(obj, d, y) {
   obj.position.set(d.x, y, d.z);
   obj.scale.setScalar(d.radius);
-  obj.rotation.set(-Math.PI / 2, 0, d.shape === 'arc' ? decalSpin(d.heading) : 0);
+  obj.rotation.set(-Math.PI / 2, 0, d.shape === 'arc' || d.shape === 'sweep' ? decalSpin(d.heading) : 0);
 }

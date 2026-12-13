@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { runSpawnPlacement } from './spawnPlacement.js';
+import { runSpawnPlacement, spawnPick, spawnCandidates } from './spawnPlacement.js';
 
 // A cycling deterministic rng driving a fixed pick pattern. Each spawn iteration consumes three rng
 // values: [chunk-pick, x-fraction, z-fraction]. With candidateChunks ['3_2', '0_0'] and the player at
@@ -68,5 +68,17 @@ describe('runSpawnPlacement — maxAttempts bounds TOTAL picks, not just in-rang
       playerX: 0, playerZ: 0, rng: () => 0.5, trySpawn: () => answers[k++],
     })).toBe(2);
     expect(k).toBe(4);
+  });
+});
+
+describe('spawnPick and spawnCandidates: the refill\'s pick, which the DEV hook ambientAttempts makes too', () => {
+  it('picks a point in the chosen chunk and keeps it only in the band [28, 85] m from the player', () => {
+    expect(spawnPick(['3_2'], 0, 0, () => 0.5)).toEqual({ x: 56, z: 40 });
+    expect(spawnPick(['0_0'], 0, 0, () => 0.5), 'too near is seen popping in').toBeNull();
+    expect(spawnPick(['10_10'], 0, 0, () => 0.5), 'too far is culled').toBeNull();
+  });
+  it('picks among the loaded chunks 20 to 90 m off, or every loaded one when none is', () => {
+    expect(spawnCandidates(['0_0', '3_2', '10_10'], 0, 0)).toEqual(['3_2']);
+    expect(spawnCandidates(['0_0', '10_10'], 0, 0)).toEqual(['0_0', '10_10']);
   });
 });

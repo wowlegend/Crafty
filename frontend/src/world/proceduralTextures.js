@@ -1,16 +1,19 @@
 import * as THREE from 'three';
-import { BLOCK_ID } from './blockIds.js';
-import { FACE_VARIANTS, LIP_TEXELS, TEXTURE_LAYER_COUNT, TILE_TEXELS, variantLayer } from './materialGrammar.js';
+import { BLOCK_ID, BLOCK_NAME } from './blockIds.js';
+import { BLOCK_LAYER_COUNT, FACE_VARIANTS, LIP_TEXELS, TEXTURE_LAYER_COUNT, TILE_TEXELS, variantLayer } from './materialGrammar.js';
 
 const SIZE = TILE_TEXELS;
 const BLOCK_STONE = BLOCK_ID.stone;
 
-// Ore tiles (layers 10..13): each nugget's BLOCK_TYPES colour and the seed its clusters are placed by.
+// Ore tiles: each nugget's BLOCK_TYPES colour, the seed its clusters are placed by, the share of cells that hold a
+// nugget (set so each ore keeps its mean hue: LAYER_MEANS scales value only) and how far up the stone ramp its matrix
+// starts (higher under brighter nuggets). The layer is the block's id.
+const ore = (name, seed, [r, g, b], share, lift) => Object.freeze({ name, layer: BLOCK_ID[name], seed, r, g, b, share, lift });
 export const ORE_TILES = Object.freeze([
-  Object.freeze({ layer: 10, seed: 21, r: 47, g: 47, b: 47 }), // coal    #2F2F2F
-  Object.freeze({ layer: 11, seed: 33, r: 216, g: 175, b: 147 }), // iron    #D8AF93
-  Object.freeze({ layer: 12, seed: 44, r: 252, g: 238, b: 75 }), // gold    #FCEE4B
-  Object.freeze({ layer: 13, seed: 57, r: 79, g: 208, b: 231 }), // diamond #4FD0E7
+  ore('coal', 21, [47, 47, 47], 0.65, 0.3), // #2F2F2F
+  ore('iron', 33, [216, 175, 147], 0.75, 0.4), // #D8AF93
+  ore('gold', 44, [252, 238, 75], 0.5, 0.6), // #FCEE4B
+  ore('diamond', 57, [79, 208, 231], 0.66, 0.4), // #4FD0E7
 ]);
 
 const tones = (...list) => Object.freeze(list.map((t) => Object.freeze(t)));
@@ -29,6 +32,8 @@ export const MATERIAL_TONES = Object.freeze({
   cactus: tones([36, 98, 42], [52, 132, 56], [236, 232, 170]), // shade, base, spine
   cobblestone: tones([86, 86, 88], [112, 112, 114], [150, 150, 152]), // mortar, cobble, lit cobble
   glass: tones([206, 226, 240], [228, 244, 254], [244, 250, 255]), // pane, sheen, frame
+  // The frame is grey (c, c, c + 3, as stone is written), so the glow's chroma mask lights the panes and never the iron.
+  lantern: tones([74, 74, 77], [226, 124, 40], [255, 238, 186]), // iron, amber pane, flame
 });
 
 /**
@@ -38,12 +43,14 @@ export const MATERIAL_TONES = Object.freeze({
  * 2026-10-28 item 25, which sit within 5.5% luminance of the 2026-10-28 reference.
  */
 const LAYER_MEANS = Object.freeze({
-  1: [0.07521, 0.18216, 0.02556], 2: [0.28255, 0.14262, 0.06853], 3: [0.16108, 0.16108, 0.1707],
-  4: [0.58845, 0.46716, 0.22079], 5: [0.84092, 0.87103, 0.96297], 6: [0.08761, 0.03748, 0.02531],
-  7: [0.02219, 0.1828, 0.02623], 8: [0.06886, 0.22153, 0.04574], 10: [0.12261, 0.12261, 0.12936],
-  11: [0.30639, 0.238, 0.20762], 12: [0.37864, 0.34776, 0.14267], 13: [0.13481, 0.28526, 0.33641],
-  14: [0.16513, 0.16513, 0.17136], 15: [0.75249, 0.8613, 0.94005], 18: [0.08761, 0.03748, 0.02531],
+  grass: [0.07521, 0.18216, 0.02556], dirt: [0.28255, 0.14262, 0.06853], stone: [0.16108, 0.16108, 0.1707],
+  sand: [0.58845, 0.46716, 0.22079], snow: [0.84092, 0.87103, 0.96297], wood: [0.08761, 0.03748, 0.02531],
+  leaves: [0.02219, 0.1828, 0.02623], cactus: [0.06886, 0.22153, 0.04574], coal: [0.12261, 0.12261, 0.12936],
+  iron: [0.30639, 0.238, 0.20762], gold: [0.37864, 0.34776, 0.14267], diamond: [0.13481, 0.28526, 0.33641],
+  cobblestone: [0.16513, 0.16513, 0.17136], glass: [0.75249, 0.8613, 0.94005], wood_side: [0.08761, 0.03748, 0.02531],
 });
+/** A layer's name: its block's (world/blockIds.js), or its face variant's (world/materialGrammar.js). */
+const layerName = (layer) => BLOCK_NAME[layer] ?? FACE_VARIANTS[layer - BLOCK_LAYER_COUNT]?.name;
 
 /** What each side variant is made of: its lip's material over its body's (world/materialGrammar.js FACE_VARIANTS). */
 const VARIANT_PARTS = Object.freeze({
@@ -55,12 +62,13 @@ const VARIANT_PARTS = Object.freeze({
 /**
  * How a layer must tile: 'periodic' wraps seamlessly in both axes (a face merged over many blocks repeats it);
  * 'lip' wraps along u only, since every block of a stacked wall shows its own lip; 'framed' has a one-tone border
- * (glass, the wood end grain); 'unused' is never sampled (air; water, whose surface the ocean owns).
+ * (glass, the wood end grain, the lantern); 'unused' is never sampled (air; water, whose surface the ocean owns).
+ * Any block not named here is periodic, so a new block needs a line here only when it is framed or unsampled.
  */
+const BLOCK_TILING = Object.freeze({ water: 'unused', wood: 'framed', glass: 'framed', lantern: 'framed' });
 /** @internal Exported for the tests that enumerate it. */
 export const LAYER_TILING = Object.freeze([
-  'unused', 'periodic', 'periodic', 'periodic', 'periodic', 'periodic', 'framed', 'periodic', 'periodic', 'unused',
-  'periodic', 'periodic', 'periodic', 'periodic', 'periodic', 'framed',
+  ...Array.from({ length: BLOCK_LAYER_COUNT }, (_, id) => (id === 0 ? 'unused' : BLOCK_TILING[BLOCK_NAME[id]] ?? 'periodic')),
   ...FACE_VARIANTS.map((v) => (VARIANT_PARTS[v.name].lip ? 'lip' : 'periodic')),
 ]);
 
@@ -222,17 +230,13 @@ function painters() {
   };
   // Ores: soft stone with nuggets, each a hard-edged rounded lump in the ore's colour, darker at its rim and lit at
   // its upper left. The edge is hard so every nugget texel reads as nugget to the glow's chroma mask.
-  // The share of cells that hold a nugget, set so each ore keeps its mean hue (LAYER_MEANS scales value only).
-  const NUGGET_SHARE = { 10: 0.65, 11: 0.75, 12: 0.5, 13: 0.66 };
-  // How far up the stone ramp an ore's matrix starts: higher under brighter nuggets.
-  const MATRIX_LIFT = { 10: 0.3, 11: 0.4, 12: 0.6, 13: 0.4 };
   for (const ore of ORE_TILES) {
-    const matrix = stonePainter(301 + ore.layer, false, MATRIX_LIFT[ore.layer]);
+    const matrix = stonePainter(301 + ore.layer, false, ore.lift);
     // Coal's lumps carry a faint warmth, so they read as coal rather than as a darker patch of the grey matrix.
     const colour = lin(ore.r === ore.g && ore.g === ore.b ? [ore.r + 4, ore.g, ore.b - 4] : [ore.r, ore.g, ore.b]);
     const nug = (x, y) => {
       const c = cells(x, y, 8, ore.seed, 0.9);
-      return hash(c.id, 5, ore.seed) < NUGGET_SHARE[ore.layer] ? smoothstep(4.6, 0, c.d1) : 0;
+      return hash(c.id, 5, ore.seed) < ore.share ? smoothstep(4.6, 0, c.d1) : 0;
     };
     p[ore.layer] = (x, y) => {
       const k = nug(x, y);
@@ -259,6 +263,24 @@ function painters() {
     const sheen = Math.max(smoothstep(6, 0, Math.abs(u - SIZE / 2)), 0.6 * smoothstep(3, 0, Math.abs(u - SIZE / 2 - 10)));
     return mix(lin(MATERIAL_TONES.glass[0]), lin(MATERIAL_TONES.glass[1]), sheen);
   };
+  // The lantern: an iron frame with a base and a cap band, two thin mullions, and amber panes lit from within by a
+  // flame that stands a little below the middle, a teardrop narrowing upward; the pane darkens toward the iron and its
+  // glass carries a faint ripple. The iron stays grey, so only the light glows.
+  const iron = lin(MATERIAL_TONES.lantern[0]);
+  const deep = scale(lin(MATERIAL_TONES.lantern[1]), 0.42);
+  p[BLOCK_ID.lantern] = (x, y) => {
+    if (x < 4 || y < 4 || x > SIZE - 5 || y > SIZE - 5) return iron;
+    if (y < 10 || y > SIZE - 11) return scale(iron, y < 10 ? 0.9 + 0.02 * (y - 4) : 1.02 - 0.02 * (y - (SIZE - 10)));
+    const mullion = Math.min(Math.abs(x - 21.5), Math.abs(x - 41.5));
+    const c = (SIZE - 1) / 2, fy = 27;
+    const rise = clamp01((y - fy) / 22);
+    const d = Math.hypot((x - c) / (0.55 - 0.3 * rise), (y - fy) * (y < fy ? 1.5 : 1)) / 22;
+    const ripple = (fbm(x, y, 8, 2, 1601) - 0.5) * 0.16;
+    const edge = Math.min(x - 4, SIZE - 5 - x, y - 10, SIZE - 11 - y);
+    const pane = mix(deep, lin(MATERIAL_TONES.lantern[1]), smoothstep(0, 9, edge) * (0.7 + 0.3 * smoothstep(1.2, 0, d - 0.6)));
+    const lit = mix(pane, lin(MATERIAL_TONES.lantern[2]), smooth(clamp01(1.15 - d + ripple)));
+    return mullion < 1 ? iron : mullion < 2 ? mix(iron, lit, 0.5) : lit;
+  };
   return p;
 }
 
@@ -272,11 +294,11 @@ function paintLayer(paint, layer) {
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) out.set(paint(x, y), (y * SIZE + x) * 3);
   }
-  const target = LAYER_MEANS[layer];
+  const target = LAYER_MEANS[layerName(layer)];
   if (!target) return out;
   // An ore's matrix stays stone's grey; only its nuggets are scaled, so the layer's luminance meets its mean while
   // the nuggets keep their hue. One scale for the whole layer would darken the matrix under bright nuggets. The
-  // nugget share (NUGGET_SHARE) sets the mean hue.
+  // nugget share (ORE_TILES `share`) sets the mean hue.
   const lumOf = (i) => 0.2126 * out[i] + 0.7152 * out[i + 1] + 0.0722 * out[i + 2];
   if (ORE_TILES.some((o) => o.layer === layer)) {
     let grey = 0, nugget = 0;

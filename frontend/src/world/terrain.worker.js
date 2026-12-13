@@ -3,7 +3,7 @@ import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
 import { stampHomeAnchor, stampHub } from './homeAnchor.js';
 import { SEA_LEVEL, BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanSurfaceY, seaFillsCell } from './oceanProfile.js';
 import { pickBiome, BIOME_ID } from './biomeTable.js';
-import { stampChunkRadius, blueprintHalfExtent } from './dungeonStamp.js';
+import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y } from './dungeonStamp.js';
 import { applyCaveCA } from './caveCA.js';
 // How many y layers the cave CA covers. Caves are a below-y20 feature; smoothing above that would chew
 // at the surface silhouette.
@@ -239,8 +239,6 @@ function postChunkMesh(cx, cz, key, blocks) {
   ]);
 }
 
-/** Where inside its chunk a dungeon is centred. Shared with the radius derivation below. */
-const DUNGEON_CENTRE_OFFSET = 8;
 const DUNGEON_BLUEPRINT = [];
 
 function initDungeonBlueprint() {
@@ -290,11 +288,6 @@ function initDungeonBlueprint() {
   }
 }
 
-function isDungeonChunk(dcx, dcz) {
-  const hash = Math.sin(dcx * 12.9898 + dcz * 78.233) * 43758.5453;
-  return (hash - Math.floor(hash)) < 0.025; // 2.5% chance per chunk
-}
-
 function stampStructures(blocks, cx, cz) {
   if (DUNGEON_BLUEPRINT.length === 0) {
     initDungeonBlueprint();
@@ -310,7 +303,7 @@ function stampStructures(blocks, cx, cz) {
     for (let dcz = cz - r; dcz <= cz + r; dcz++) {
       if (isDungeonChunk(dcx, dcz)) {
         const dCenterX = dcx * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
-        const dCenterY = 12; // deep level Y = 12
+        const dCenterY = DUNGEON_FLOOR_Y - 1; // the stone floor layer
         const dCenterZ = dcz * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
 
         for (const [dx, dy, dz, blockType] of DUNGEON_BLUEPRINT) {
@@ -698,6 +691,7 @@ const BLOCK_COLORS = {
   15: toLinear('#F0F8FF'), // Glass (renders OPAQUE for now -- see blockIds.js; true transparency needs a
   //                          second transparent draw pass, tracked as a follow-up. Correct identity beats
   //                          a silent substitution to stone.)
+  16: toLinear('#F2A93B'), // Lantern: debris in its flame's amber
   255: [1, 1, 1]
 };
 

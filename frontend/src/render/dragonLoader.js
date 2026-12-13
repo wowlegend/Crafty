@@ -22,6 +22,9 @@ const dragonLoader = makeDragonLoader(() => import('./BossEntity.jsx'));
 /** Start downloading the dragon without waiting. */
 export const preloadDragon = () => dragonLoader.preload();
 
+/** The dragon is drawn while its fight is on, and after the kill while it collapses (the store's dragonDying). */
+export const dragonMounted = ({ bossActive, dragonDying }) => !!(bossActive || dragonDying);
+
 /** A fight the save restored is on from the first frame, so its chunk is wanted at mount, not at an arrival. */
 export const shouldPreloadAtMount = (state) => state?.bossActive === true;
 

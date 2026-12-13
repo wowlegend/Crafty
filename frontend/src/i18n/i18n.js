@@ -17,9 +17,21 @@ export function tIn(locale, key, vars) {
   return interpolate(raw, vars);
 }
 
-/** Translate `key` for the current store locale. Fallback: locale -> en -> key. */
+/** The touch device's lines (i18n/touchStrings.js), keyed as the lines they replace; null until that chunk loads, and
+ *  it loads only on a touch device. */
+let touch = null;
+export function setTouchStrings(tables) { touch = tables; }
+/** A touch device loads its own lines for copy that names a keyboard key; a desktop never fetches the chunk. */
+export function loadTouchStrings(isTouch) {
+  return isTouch ? import('./touchStrings.js').then((m) => setTouchStrings(m.TOUCH_STRINGS)) : null;
+}
+
+/** Translate `key` for the current store locale. Fallback: locale -> en -> key. On a touch device a line that names a
+ *  keyboard key or a mouse button reads its touch line instead, in the same locale (falling back as tIn does). */
 export function t(key, vars) {
-  return tIn(useGameStore.getState().locale || 'en', key, vars);
+  const locale = useGameStore.getState().locale || 'en';
+  const alt = touch && (touch[locale] || touch.en);
+  return alt && key in alt ? interpolate(alt[key], vars) : tIn(locale, key, vars);
 }
 
 /** React hook: re-renders the component on locale change and returns a bound t. */

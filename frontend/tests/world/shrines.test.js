@@ -33,3 +33,16 @@ describe('nearestLandmark — deterministic nearest shrine to the player', () =>
     expect(r.dist).toBeCloseTo(min, 5);
   });
 });
+
+describe('nearestLandmark skips what it is told to (a relit shrine, W3-B)', () => {
+  it('passes over the nearest by its key and finds the next one out', () => {
+    const first = nearestLandmark(0, 0, 16);
+    expect(first, 'SETUP: no landmark within 16 chunks').toBeTruthy();
+    const key = `${first.cx}_${first.cz}`;
+    const next = nearestLandmark(0, 0, 16, (k) => k === key);
+    expect(next, 'SETUP: only one landmark within 16 chunks').toBeTruthy();
+    expect(`${next.cx}_${next.cz}`).not.toBe(key);
+    expect(next.dist).toBeGreaterThanOrEqual(first.dist);
+    expect(nearestLandmark(0, 0, 16, () => false)).toEqual(first);
+  });
+});

@@ -35,3 +35,17 @@ describe('the hotbar tells a last block from none', () => {
     expect(dimmed('stone') && dimmed('wood'), 'an empty slot is not dimmed').toBe(true);
   });
 });
+
+// THE HOTBAR TEACHES NO KEY IT DOES NOT HAVE. Digits 1 to 4 pick spells and 5 to 9 do nothing (input/InputManager.jsx,
+// game/keyMap.js); a block is picked by the wheel or a click. A slot numbered 1 to 9 taught a binding that did not
+// exist (AUDIT:replica-1101:4-ui-20), so a slot draws its swatch and its count, and no other number.
+describe('the hotbar names no key', () => {
+  it('no slot draws a number but its count', () => {
+    render(<GameUI gameState={hud({ grass: 5 })} />);
+    for (const b of HOTBAR_BLOCKS) {
+      const s = slot(b);
+      const numbers = [...s.querySelectorAll('span')].filter((e) => !e.hasAttribute('data-hotbar-count') && /\d/.test(e.textContent));
+      expect(numbers.map((e) => e.textContent), `slot ${b} draws a key number`).toEqual([]);
+    }
+  });
+});

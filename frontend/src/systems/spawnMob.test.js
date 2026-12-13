@@ -135,3 +135,38 @@ describe('the spawn door (W3-A N2)', () => {
     expect(placed).toBe(siegeParams(3, 0).maxMobs);
   });
 });
+
+// The door's verdict on a hostile, placing nothing (the DEV hook ambientAttempts reads it for beat (g)): the same ward
+// and kindle calm as a game spawn, the same pick, no budget spent and nothing added.
+describe('hostileAt: where the door would stand a hostile, placing nothing', () => {
+  const LANTERN = { x: 60, y: 10, z: 0 };
+  it('answers [x, z] for a hostile on open ground at night, and spends no budget and adds nothing', () => {
+    const w = world({ isDay: false, nightCount: 1, rng: () => 0.01 });
+    for (let i = 0; i < 10; i++) expect(w.hostileAt(...FAR)).toEqual(FAR);
+    expect(w.added).toEqual([]);
+    for (let i = 0; i < SPAWNS_PER_SECOND; i++) expect(w.spawnMob(...FAR, 'zombie', null, { source: 'ambient' }), 'the verdicts spent the budget').not.toBeNull();
+  });
+  it('answers null inside a lantern\'s ward, at its edge too, and [x, z] just outside it', () => {
+    const w = world({ isDay: false, nightCount: 1, rng: () => 0.01 });
+    w.state.lanterns = [LANTERN];
+    expect(w.hostileAt(LANTERN.x + 0.5 + 8, 0.5)).toBeNull();
+    expect(w.hostileAt(LANTERN.x + 0.5 + 15.9, 0.5)).toBeNull();
+    expect(w.hostileAt(LANTERN.x + 0.5 + 16.2, 0.5)).toEqual([LANTERN.x + 0.5 + 16.2, 0.5]);
+    w.state.lanterns = [];
+    expect(w.hostileAt(LANTERN.x + 0.5 + 8, 0.5), 'with the lantern mined the ground is open again').toEqual([LANTERN.x + 0.5 + 8, 0.5]);
+  });
+  it('answers null for the cold Hearth\'s calm, for a passive pick, and where no ground answers; the siege is not warded', () => {
+    const w = world({ hearthLit: false, isDay: false, nightCount: 1, rng: () => 0.01 });
+    expect(w.hostileAt(HEARTH_BRAZIER.x + 10, HEARTH_BRAZIER.z)).toBeNull();
+    const day = world({ isDay: true, rng: () => 0.01 });
+    const pickedPassive = MOB_TYPES[Object.keys(MOB_TYPES).find((k) => MOB_TYPES[k].passive)];
+    expect(pickedPassive, 'SETUP: no passive mob type').toBeTruthy();
+    const passives = Array.from({ length: 200 }, (_, i) => world({ isDay: true, rng: seeded(i) }).hostileAt(...FAR));
+    expect(passives.some((v) => v === null), 'a day of picks never picked a passive').toBe(true);
+    day.state.getMobGroundLevel = () => null;
+    expect(day.hostileAt(...FAR)).toBeNull();
+    const siege = world({ isDay: false, nightCount: 1, rng: () => 0.01 });
+    expect(siege.hostileAt(...NEAR_HEARTH, 'siege')).toEqual(NEAR_HEARTH);
+    expect(siege.hostileAt(...NEAR_HEARTH, 'ambient')).toBeNull();
+  });
+});

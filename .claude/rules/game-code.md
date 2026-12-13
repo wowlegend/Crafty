@@ -29,6 +29,10 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
 - **The engine core** (greedy mesher, block texture array, Rapier KCC, A* worker, audio occlusion, day/night, chunk
   dispose) is what the deployed game runs on: a replacement lands when it measures better on the same scenes (frame
   time, memory, e2e, lookbook), not on taste.
+- **A table over block ids or texture layers is keyed by block name and derived from `BLOCK_NAME`**
+  (`world/blockIds.js`), never by a number kept in step by hand: a new block moves the face variants up, and a numeric
+  key then points at another layer with no error (DECISIONS 2026-12-13 item D+15; `world/proceduralTextures.js` is the
+  pattern: `BLOCK_TILING`, `LAYER_MEANS`, `ORE_TILES`).
 - **P4 engineering constraints** (`docs/superpowers/specs/crafty-coherence-pillars.md`): no mid-combat re-mesh; input
   through the intent abstraction, never `pointerLockElement`. Break one only with a measurement showing the iPad-class
   frame budget, or input parity, still holds, recorded in DECISIONS.

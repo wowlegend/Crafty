@@ -42,6 +42,7 @@ import {
   lookbookHandPose, lookbookPassesOff, lookbookDragonHold, _resetLookbookStateForTest,
 } from './lookbookState.js';
 import { WINDUP_MS } from '../game/attackTelegraph.js';
+import { forgeOffers, canAfford } from '../game/forge.js';
 import { Vector3 } from 'three';
 
 let _passTimer = null; // the page-wide handle from render/passTimer.js, once the probe asked for timings
@@ -491,7 +492,7 @@ export function installLookbookSeam(win, {
       return { mobs, spells };
     },
     /** The night as the store holds it, for the First Night probe (scripts/visual/first-night.mjs): the clock, the
-     *  vitals, the ember bar, and the night's own fields, each null while the store holds none (they arrive with W3-A
+     *  vitals, the ember bar, the economy, and the night's own fields, each null while the store holds none (they arrive with W3-A
      *  U1). Night fields come back as copies, so writing the answer cannot reach the store. Read-only. */
     night: () => {
       const s = store.getState();
@@ -512,6 +513,10 @@ export function installLookbookSeam(win, {
         dawnRush: copy(s.dawnRush),
         lastNightfall: copy(s.lastNightfall),
         lastHurtAt: copy(s.lastHurtAt),
+        // The first hour's economy (W3-A E1): the level, the coins, and each Forge offer the player can pay for now.
+        level: s.level,
+        coins: s.coins,
+        forgeAffordable: forgeOffers(s).filter((o) => canAfford(s, o)).map((o) => o.id),
       };
     },
     /** What the probe records per shot. */

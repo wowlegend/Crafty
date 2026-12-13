@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { create } from 'zustand';
-import { kindleBeat, runKindle, kindleSites, KINDLE_HUSKS, KINDLE_HUSK_M, KINDLE_SWELL_MS } from './kindle.js';
+import { kindleBeat, runKindle, kindleSites, KINDLE_HUSKS, KINDLE_HUSK_M, KINDLE_SWELL_MS, EMBER_SLEEPS_NOTICE } from './kindle.js';
+import { EMBER_MAX } from '../game/ember.js';
+import { LEND_NOTICE } from './hearthLend.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { on, EVENTS } from '../game/eventBus.js';
 import { canUnlockTalent, respecTalents } from '../game/talentTree.js';
@@ -10,7 +12,7 @@ import { LEGACY_ONBOARDED_KEY } from '../game/prologueFlags.js';
 function store(init = {}) {
   const placed = [];
   const s = create((set, get) => ({
-    hearthLit: false, hearthFlame: 1, talentPoints: 0, unlockedTalents: {},
+    hearthLit: false, hearthFlame: 1, talentPoints: 0, unlockedTalents: {}, ember: 0, beastFormActive: false,
     notices: [], bloom: null,
     addNotification: (m) => set({ notices: [...get().notices, m] }),
     triggerBloomSpike: (ms) => set({ bloom: ms }),
@@ -26,7 +28,7 @@ afterEach(() => { localStorage.clear(); });
 
 describe('the kindle (W3-A D2)', () => {
   it('runs its steps in order, each once', () => {
-    expect(kindleBeat.map(([name]) => name)).toEqual(['notice', 'lit', 'swell', 'voice', 'gift', 'husks', 'onboarded']);
+    expect(kindleBeat.map(([name]) => name)).toEqual(['notice', 'lit', 'swell', 'voice', 'gift', 'lend', 'husks', 'onboarded']);
   });
 
   it('lights a cold Hearth: lit, the swell, the voice, the roar as a refundable gift, two husks, the profile onboarded', () => {
@@ -38,7 +40,8 @@ describe('the kindle (W3-A D2)', () => {
     const st = s.getState();
     expect(st.hearthLit).toBe(true);
     expect(st.hearthFlame).toBe(1);
-    expect(st.notices).toEqual(['notice.kindled']);
+    expect(st.notices).toEqual(['notice.kindled', LEND_NOTICE]);
+    expect(st.ember, 'the husks on the ridge are not met with the fire for the roar').toBe(EMBER_MAX);
     expect(st.bloom).toBe(KINDLE_SWELL_MS);
     expect(voice).toHaveBeenCalledTimes(1);
     expect(st.unlockedTalents.wildheart_roar).toBe(1);
@@ -47,6 +50,21 @@ describe('the kindle (W3-A D2)', () => {
     expect(placed.map((p) => p.type)).toEqual([...KINDLE_HUSKS]);
     expect(placed.every((p) => p.opts.source === 'kindle' && p.opts.group === 'kindle#1')).toBe(true);
     expect(localStorage.getItem(LEGACY_ONBOARDED_KEY)).toBe('1');
+  });
+
+  it('the lent fire: the first form that ends says once how the bar fills again', () => {
+    const { s } = store();
+    runKindle({ store: s, forward: { x: 0, z: -1 } });
+    const lines = () => s.getState().notices.filter((n) => n === EMBER_SLEEPS_NOTICE).length;
+    s.setState({ ember: 40 });
+    expect(lines(), 'the line came before any form').toBe(0);
+    s.setState({ beastFormActive: true });
+    expect(lines(), 'the line came as the form began').toBe(0);
+    s.setState({ beastFormActive: false });
+    expect(lines()).toBe(1);
+    s.setState({ beastFormActive: true });
+    s.setState({ beastFormActive: false });
+    expect(lines(), 'the line came again on a later form').toBe(1);
   });
 
   it('kindles once: a Hearth already lit is left alone', () => {

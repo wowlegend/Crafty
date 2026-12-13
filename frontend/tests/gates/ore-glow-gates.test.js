@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { sharedVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
-import { ORE_GLOW, oreGlowTable, nuggetMask, nightFactor, oreGlowGlsl, oreGlowTexture, GLOW_LAYERS } from '../../src/world/oreGlow.js';
+import { ORE_GLOW, BLOCK_GLOW, oreGlowTable, nuggetMask, nightFactor, oreGlowGlsl, oreGlowTexture, GLOW_LAYERS } from '../../src/world/oreGlow.js';
 
 /**
  * EMISSIVE ORES (plan 2026-09-23-crafty-emissive-ores, Task 1; EXTERNAL-BASELINE-R2 #3).
@@ -52,13 +52,14 @@ const emissiveFactors = (glsl) => {
   return out;
 };
 
-describe('the glow table: only iron, gold and diamond, in rising order', () => {
+describe('the glow table: iron, gold and diamond in rising order, and the lantern', () => {
   const t = oreGlowTable(LAYERS);
-  it('is sized from the texture array and zero off the ore layers — coal included', () => {
+  it('is sized from the texture array and zero off the glowing layers — coal included', () => {
     expect(t.length).toBe(LAYERS);
     for (let l = 0; l < LAYERS; l++) {
-      if (![BLOCK_ID.iron, BLOCK_ID.gold, BLOCK_ID.diamond].includes(l)) expect(t[l], `layer ${l}`).toBe(0);
+      if (![BLOCK_ID.iron, BLOCK_ID.gold, BLOCK_ID.diamond, BLOCK_ID.lantern].includes(l)) expect(t[l], `layer ${l}`).toBe(0);
     }
+    expect(t[BLOCK_ID.lantern], 'the lantern\'s pane glows past the bloom threshold').toBeGreaterThanOrEqual(1);
     expect(t[BLOCK_ID.coal], 'coal is not luminous').toBe(0);
   });
   it('0 < iron < gold < diamond', () => {
@@ -82,6 +83,15 @@ describe('the nugget mask, over the REAL tile bytes', () => {
       expect(lit / nuggets.length, `${name}: ${lit} of ${nuggets.length} nuggets lit`).toBeGreaterThan(0.95);
     });
   }
+  it('the lantern: its iron frame masks to 0 on every texel, and its pane, more than half the tile, to >= 0.9', () => {
+    const px = texels(BLOCK_ID.lantern);
+    const iron = px.filter(isMatrix);
+    const pane = px.filter((p) => !isMatrix(p));
+    expect(iron.length, 'SETUP: the lantern has a frame').toBeGreaterThan(SIZE * 4 * 3);
+    for (const p of iron) expect(nuggetMask(...p), `iron texel ${p}`).toBe(0);
+    const lit = pane.filter((p) => nuggetMask(...p) >= 0.9).length;
+    expect(lit, `${lit} of ${SIZE * SIZE} texels glow`).toBeGreaterThan(0.5 * SIZE * SIZE);
+  });
   it('stone (3) and coal (10) mask to 0 on every texel', () => {
     for (const layer of [BLOCK_ID.stone, BLOCK_ID.coal]) {
       const px = texels(layer);
@@ -125,10 +135,11 @@ describe('the glow map: baked from level 0, mipped on its own', () => {
     return { fresh: fresh / (n * n), old: old / (n * n) };
   };
 
-  it('holds exactly the glowing layers, as one run, sampled like the block array with a level for each of its levels', () => {
-    const glowing = [BLOCK_ID.iron, BLOCK_ID.gold, BLOCK_ID.diamond];
-    expect(glowing.map((id) => id - GLOW_LAYERS.first)).toEqual([0, 1, 2]);
-    expect(GLOW_LAYERS.count).toBe(glowing.length);
+  it('holds the run from the first glowing layer to the last, sampled like the block array with a level for each of its levels', () => {
+    const glowing = Object.keys(BLOCK_GLOW).map((name) => BLOCK_ID[name]);
+    expect(GLOW_LAYERS.first).toBe(Math.min(...glowing));
+    expect(GLOW_LAYERS.first + GLOW_LAYERS.count - 1).toBe(Math.max(...glowing));
+    expect(glowing, 'SETUP: the lantern is not in the run').toContain(BLOCK_ID.lantern);
     expect([glow.image.width, glow.image.height, glow.image.depth]).toEqual([SIZE, SIZE, GLOW_LAYERS.count]);
     // prod-smoke finds the block array on the GPU as the one TEXTURE_2D_ARRAY of its dimensions.
     expect(glow.image.depth, 'the glow map has the block array\'s dimensions: prod-smoke could not tell them apart').not.toBe(LAYERS);
@@ -138,21 +149,24 @@ describe('the glow map: baked from level 0, mipped on its own', () => {
     for (const k of ['minFilter', 'magFilter', 'wrapS', 'wrapT']) expect(glow[k], k).toBe(tex[k]);
   });
 
-  it('level 0 is the tile\'s linear colour times its nugget mask, texel by texel', () => {
+  it('level 0 is the tile\'s linear colour times its nugget mask, texel by texel, and black on a layer that does not glow', () => {
     const d = glow.image.data, src = tex.image.data;
-    let checked = 0;
+    const glows = oreGlowTable(LAYERS);
+    let checked = 0, black = 0;
     for (let g = 0; g < GLOW_LAYERS.count; g++) {
       const l = GLOW_LAYERS.first + g;
+      if (!(glows[l] > 0)) black++;
       for (let i = 0; i < SIZE * SIZE; i++) {
         const o = (l * SIZE * SIZE + i) * 4, w = (g * SIZE * SIZE + i) * 4;
-        const m = nuggetMask(src[o], src[o + 1], src[o + 2]);
+        const m = glows[l] > 0 ? nuggetMask(src[o], src[o + 1], src[o + 2]) : 0;
         for (let c = 0; c < 3; c++) {
           expect(Math.abs(dec(d[w + c]) - dec(src[o + c]) * m), `layer ${l} texel ${i} channel ${c}`).toBeLessThan(0.006);
         }
         checked++;
       }
     }
-    expect(checked).toBe(3 * SIZE * SIZE);
+    expect(checked).toBe(GLOW_LAYERS.count * SIZE * SIZE);
+    expect(black, 'SETUP: the run holds no layer that does not glow (cobblestone and glass lie between diamond and the lantern)').toBe(2);
   });
 
   it('every level keeps each ore\'s level-0 mean glow, where the old per-texel mask moves by 20% or more at some level', () => {

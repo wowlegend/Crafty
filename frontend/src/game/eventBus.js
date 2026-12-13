@@ -33,6 +33,8 @@ export const EVENTS = Object.freeze({
   siegeBroken: 'siegeBroken',
   /** () — the cold Hearth took fire (W3-A D2, night/kindle.js). */
   kindle: 'kindle',
+  /** () — a Forge purchase went through (store buyForgeOffer). */
+  forgeBought: 'forgeBought',
 });
 
 const EMPTY = Object.freeze([]);

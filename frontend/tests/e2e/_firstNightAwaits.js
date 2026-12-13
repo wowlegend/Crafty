@@ -22,25 +22,7 @@ export const BEATS = Object.freeze(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
 const red = (unit, check, reason) => Object.freeze({ unit, check, reason });
 
 /** Each awaiting beat's reds, in the order the beat reaches its checks. */
-export const AWAITS = Object.freeze({
-  f: Object.freeze([
-    red('L2', 'slot', /^no lantern slot on the hotbar: block 16 is not in the game/),
-    red('L2', 'place', /^a real right click with the lantern selected placed none: there was no lantern slot to select/),
-    red('N8', 'near', /^a death 12 m from the lantern and [\d.]+ m from the Hearth rose [\d.]+ m from the lantern/),
-    red('L2', 'hearth', /^no lantern stands, so a death nearer the Hearth cannot tell the nearest light from any lantern/),
-    red('L2', 'mine', /^no lantern in the store's index to mine \(it holds 0\)/),
-    red('L2', 'fallback', /^no lantern was placed and mined, so a death beside its place cannot show the fallback/),
-  ]),
-  g: Object.freeze([
-    red('L3', 'forge', /^the Forge sells no lantern: buyForgeOffer\(goods:lantern\) answered stale/),
-    red('L2', 'slot', /^no lantern slot on the hotbar: block 16 is not in the game/),
-    red('L2', 'place', /^a real right click with the lantern selected placed none: there was no lantern slot to select/),
-    red('N2', 'hook', /^no ambientAttempts hook to drive the ambient spawner/),
-    red('N2', 'ward', /^no attempts to read the ward by: no ambientAttempts hook/),
-    red('L2', 'mine', /^no lantern in the store's index to mine \(it holds 0\)/),
-    red('N2', 'open', /^no attempts to read the open ground by: no ambientAttempts hook/),
-  ]),
-});
+export const AWAITS = Object.freeze({});
 
 /** The units a beat's reds wait for, in order of first mention. */
 export const unitsOf = (reds) => [...new Set((reds || []).map((x) => x.unit))];
