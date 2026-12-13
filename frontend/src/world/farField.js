@@ -121,7 +121,7 @@ export function layerMeanLinear(texture) {
   return out;
 }
 
-/** One column of the far field: its height (the surface top, plus canopy) and linear colour. `s` is a surfaceBlockAt result. */
+/** One column of the far field: its height (the ground, plus canopy) and linear colour. `s` is a surfaceBlockAt result. */
 export function farColumn(s, means) {
   if (s.isWater) {
     return { y: SEA_LEVEL - FAR_WATER_SINK, r: FAR_WATER_LINEAR[0], g: FAR_WATER_LINEAR[1], b: FAR_WATER_LINEAR[2] };
@@ -136,7 +136,10 @@ export function farColumn(s, means) {
   const bare = aboveTreeLine(s.surfaceY, s.n ?? 0.5);
   const cov = !bare && carriesCanopy(s.surfaceBlock, s.biome) ? (FAR_CANOPY[s.biome] || 0) : 0;
   const c = [0, 1, 2].map((k) => ground[k] * gt[k] * (1 - cov) + leaves[k] * tint[k] * cov);
-  return { y: s.surfaceY + 1 + cov * FAR_CANOPY_HEIGHT, r: c[0], g: c[1], b: c[2] };
+  // The ground as the smooth surface draws it (World W2: through groundY + 0.5 at a column's centre), so the far hills
+  // are as smooth as the near ones and meet them without a step; a sampler with no groundY reads its top cell's face.
+  const groundTop = s.groundY === undefined ? s.surfaceY + 1 : s.groundY + 0.5;
+  return { y: groundTop + cov * FAR_CANOPY_HEIGHT, r: c[0], g: c[1], b: c[2] };
 }
 
 /**

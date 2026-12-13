@@ -29,8 +29,9 @@ export function seedClimate(seed) {
 // The column comes from world/columnSurface.js, the same function the worker fills its voxels from (beach, rock and
 // snow lines included). `n` rides along so the far field can find the tree line the worker used.
 export function surfaceBlockAt(worldX, worldZ) {
-  const { surfaceBlock, surfaceY, biome, n } = columnSurface(noise2D, worldX, worldZ);
-  return { surfaceBlock, surfaceY, isWater: isSeaColumn(surfaceY), biome: biome.name, n }; // biome: the far field colours by it
+  const { surfaceBlock, surfaceY, groundY, biome, n } = columnSurface(noise2D, worldX, worldZ);
+  // biome: the far field colours by it; groundY: the continuous ground height it stands on
+  return { surfaceBlock, surfaceY, groundY, isWater: isSeaColumn(surfaceY), biome: biome.name, n };
 }
 
 /**
