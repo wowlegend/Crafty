@@ -4,6 +4,8 @@
 // index-<hash>.js, which scripts/ci/bundle-budget.mjs cannot tell from the boot chunk.
 import { NIGHT_STRINGS, mergeStrings } from './nightStrings.js';
 import { registerVoices } from '../SoundManager.jsx';
+import { NIGHT_VOICES, installNightVoices } from './voices.js';
+import { on } from '../game/eventBus.js';
 import { startSiegeDirector } from './siegeRun.js';
 import { makeGroupPlacer } from './groupPlacement.js';
 import { runKindle } from './kindle.js';
@@ -13,14 +15,16 @@ import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
 import { Vector3 } from 'three';
 
-// The night's synth voices, registered into the sound bank when the chunk installs; S1 adds its windup voices here. The
-// night's lines live beside their merge, in night/nightStrings.js.
-const NIGHT_VOICES = {};
-
 /** Install the night; called once per page by night/nightLoader.js. Returns the chunk's handle. */
 export function installNight() {
   mergeStrings(NIGHT_STRINGS);
   registerVoices(NIGHT_VOICES);
+  installNightVoices({
+    on,
+    play: (voice, at, distance, jitter) => useGameStore.getState().playSpatialSound?.(voice, at, 1, distance, jitter),
+    listener: () => useGameStore.getState().gameCamera?.position ?? useGameStore.getState().playerPosition,
+    mobs: () => mobsQuery.entities,
+  });
   startSiegeDirector();
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });

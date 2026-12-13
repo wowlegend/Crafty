@@ -1,12 +1,11 @@
 import { EVENTS, on } from '../game/eventBus.js';
 
-/** Each bus event that has a sound, and the voice (audio/synthVoices.js VOICES) it plays. */
+/** Each bus event that has a sound, and the voice (audio/synthVoices.js VOICES) it plays. The night's moments (the kindle,
+ *  the windups, a wave, the dawn swell) are voiced by the night chunk, night/voices.js. */
 export const EVENT_VOICES = Object.freeze({
   [EVENTS.levelUp]: 'levelUp',
   [EVENTS.reward]: 'fanfare',
   [EVENTS.victory]: 'victory',
-  // The kindle borrows the dawn chime until S1 gives the night its own voices.
-  [EVENTS.kindle]: 'dawnChime',
 });
 
 /** Subscribe `play(voice)` to every event in EVENT_VOICES; returns one unsubscribe for all of them. */
