@@ -19,6 +19,26 @@
 
 ---
 
+## 2026-12-13 (W3-A U3) — [LOOP] the siege and the cold Hearth on the compass, pinned when behind
+
+599. **The compass shows each bearing a siege comes from, and the Hearth's brazier while it is cold, and keeps both on
+     the strip when they are behind the player.** `ui/compassMarkers.js` adds `siege:<n>` from `store.siege.bearings`
+     (at most two, `bearingCount`), read as directions from the Hearth rather than places, so the wedge points the same
+     way wherever the player stands; and, while `hearthLit` is false, a `hearth` marker at `HEARTH_BRAZIER` in HOME's
+     place (the evening's errand is to kindle it; both sit within 3.4 m of each other, so showing both only stacked two
+     labels). `ui/compassLayout.js` ranks siege and hearth first and holds a `PINNED_KINDS` marker that is out of view
+     at the nearer edge, 4 px in, with `pinned` naming the side; `ui/Compass.jsx` draws the siege pip as a wedge and
+     writes a chevron (a fixed-width cell, so the label's measured width never moves) toward the turn. Why: a threat
+     behind the player was dropped from the strip, which is where a player looks to learn which way the night comes
+     from. Beat (b) has no red left, so it now runs in the required e2e suite.
+     **Mutation-proven** with `scripts/dev/mutate.sh`: pinning dropped, every pin sent to one edge, siege not ranked
+     first, no siege markers, the cold Hearth never shown, and the slot cap dropped each go red (`compassLayout.test.js`,
+     `compass-markers-gates`).
+     **Reflection and process fix.** A marker the layout places but the pool has no slot for is silently not drawn, and
+     only a browser would notice; U3 had to add slots in a third file for the first two to matter. `compass-render-gates`
+     now renders the pool and asserts every kind `COMPASS_PRIORITY` ranks has as many pips as the marker builder can
+     emit, and every pinned kind its chevron cell (mutation-proven: the hearth slot removed, the chevron cell removed).
+
 ## 2026-12-13 (W3-A V2) — [LOOP] health comes back on calm
 
 598. **Health regenerates once the player is calm: 3 HP every 0.5 s (6 HP a second), after 4 s of world time with no

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { markersNow, CARDINALS } from '../../src/ui/compassMarkers.js';
+import { markersNow, CARDINALS, SIEGE_SLOTS } from '../../src/ui/compassMarkers.js';
+import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 import { bearingTo } from '../../src/ui/compassLayout.js';
 import { nearestLandmark } from '../../src/world/shrines.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
@@ -66,11 +67,37 @@ describe('the compass markers', () => {
     expect(list.filter((x) => x.kind === 'chest').map((x) => x.text)).toEqual(['Chest 20m']);
   });
 
+  it("the siege: one marker on each of the store's bearings, read as directions; none without a siege", () => {
+    const pp = { x: 40, y: 50, z: -10 };
+    const siege = { night: 1, bearings: [0, Math.PI / 2] };
+    const list = markersNow({ siege, hearthLit: true }, pp, NO_PROPS, fresh()).filter((x) => x.kind === 'siege');
+    expect(list.map((x) => x.id)).toEqual(['siege:0', 'siege:1']);
+    expect(list.map((x) => x.bearing)).toEqual([0, Math.PI / 2]);
+    expect(list[0].text).toBe('SIEGE');
+    expect(markersNow({ siege: null }, pp, NO_PROPS, fresh()).some((x) => x.kind === 'siege'), 'a siege marker with no siege').toBe(false);
+    const many = { bearings: Array.from({ length: SIEGE_SLOTS + 2 }, (_, i) => i) };
+    expect(markersNow({ siege: many }, pp, NO_PROPS, fresh()).filter((x) => x.kind === 'siege')).toHaveLength(SIEGE_SLOTS);
+  });
+
+  it('a cold Hearth is marked at its brazier in place of HOME; a lit one is not', () => {
+    const pp = { x: 30, y: 50, z: 40 };
+    const cold = byId(markersNow({ hearthLit: false }, pp, NO_PROPS, fresh()));
+    expect(cold.home, 'HOME shown beside the cold Hearth').toBeUndefined();
+    expect(cold.hearth.text).toBe(`HEARTH ${Math.round(Math.hypot(HEARTH_BRAZIER.x - 30, HEARTH_BRAZIER.z - 40))}m`);
+    expect(cold.hearth.bearing).toBeCloseTo(bearingTo(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z, 30, 40), 9);
+    const lit = byId(markersNow({ hearthLit: true }, pp, NO_PROPS, fresh()));
+    expect(lit.hearth, 'a lit Hearth is marked').toBeUndefined();
+    expect(lit.home).toBeTruthy();
+  });
+
   it('in zh-CN every label reads in Chinese', () => {
     useGameStore.setState({ locale: 'zh-CN' });
     const m = byId(markersNow({}, { x: 30, y: 50, z: 40 }, NO_PROPS, fresh()));
     expect(m.home.text).toBe('家 50米');
     expect(m['cardinal:compass.n'].text).toBe('北');
     expect(m.blight.text).toMatch(/^凋敝之心 \d+米$/);
+    const cold = byId(markersNow({ hearthLit: false, siege: { bearings: [0] } }, { x: 30, y: 50, z: 40 }, NO_PROPS, fresh()));
+    expect(cold.hearth.text).toMatch(/^火塘 \d+米$/);
+    expect(cold['siege:0'].text).toBe('围攻');
   });
 });

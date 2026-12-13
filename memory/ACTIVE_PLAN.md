@@ -54,7 +54,7 @@ Where each resumes:
   landing. With that, the wrap-up is complete.
 
 **Next:** W3-A N5 (item 596; the siege runs, marches and is heard) N6a (item 597; the captain's kill rushes the
-night to dawn) and V2 (item 598; health on calm) are in review; then U3, B1, R1 and J1. The look (storybook voxel, V1-V6) and the visual quick wins
+night to dawn) V2 (item 598; health on calm) and U3 (item 599; the siege and the cold Hearth on the compass) are in review; then B1, R1 and J1. The look (storybook voxel, V1-V6) and the visual quick wins
 are the graphics lane's; land the review tool's chunk 5 and 6 findings
 when they come. Each lane brief names a lane-private scratch directory
 for every file it writes and then reads (AB episode 1224), and a lane reports leftover processes read-only; the sweep
