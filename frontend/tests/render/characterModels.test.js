@@ -8,7 +8,11 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
   HUB_NPC_MODEL_URLS, MOB_MODEL_URLS, characterModelUrl, characterModel, loadCharacterModel, _resetCharacterModels,
 } from '../../src/render/characterModels.js';
-import { makeCharacterInstance, stepCharacter, WALK_MPS } from '../../src/render/characterInstance.js';
+import {
+  combatPose, HIT_MS, makeCharacterInstance, stepCharacter, WALK_MPS,
+} from '../../src/render/characterInstance.js';
+import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
+import { DEATH_DISSOLVE_MS } from '../../src/game/deathFx.js';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
 import { mobEntity } from '../../src/game/mobTypes.js';
 
@@ -19,8 +23,11 @@ const SMITH = fileOf('hub-smith');
 // 0.6 under its origin, render/MobModel.jsx) and how tall it is (the Bonepicker fills the skeleton box's 2.7 m).
 const MODELS = [
   ...ROLES.map((role) => ({ name: `hub-${role}`, foot: -0.5, tall: [2.0, 2.5] })),
-  { name: 'mob-bonepicker', foot: -0.6, tall: [2.5, 3.0], glow: true },
+  { name: 'mob-bonepicker', foot: -0.6, tall: [2.5, 3.0], glow: true, fights: true },
 ];
+const BONEPICKER = fileOf('mob-bonepicker');
+// The clips a fighter carries, and each one's length in seconds.
+const COMBAT = { windup: 0.5, strike: 1 / 3, hit: 0.25, death: 0.5 };
 
 function parse(file) {
   const bytes = readFileSync(file);
@@ -41,7 +48,7 @@ const bone = (inst, name) => {
   return b;
 };
 
-describe.each(MODELS)('the $name model file', ({ name, foot, tall, glow }) => {
+describe.each(MODELS)('the $name model file', ({ name, foot, tall, glow, fights }) => {
   const FILE = fileOf(name);
   it('is a skinned, painted, two-clip body within its budget', async () => {
     expect(statSync(FILE).size).toBeLessThan(320_000);
@@ -63,6 +70,11 @@ describe.each(MODELS)('the $name model file', ({ name, foot, tall, glow }) => {
     const clips = Object.fromEntries(gltf.animations.map((a) => [a.name, a]));
     expect(clips.idle?.duration).toBeCloseTo(4, 1);
     expect(clips.walk?.duration).toBeCloseTo(1, 1);
+    // A fighter also carries its combat clips; the hub folk carry none.
+    for (const [clip, seconds] of Object.entries(COMBAT)) {
+      if (fights) expect(clips[clip]?.duration, clip).toBeCloseTo(seconds, 1);
+      else expect(clips[clip], clip).toBeUndefined();
+    }
   });
 
   it('ships quantized: normals, colour and skin weights as normalized integers, positions as floats', async () => {
@@ -127,9 +139,10 @@ describe.each(MODELS)('the $name model file', ({ name, foot, tall, glow }) => {
     for (let i = 0; i < si.count; i++) expect(['head', 'spine']).toContain(names[sw.getX(i) > 0.5 ? si.getX(i) : si.getY(i)]);
   });
 
-  it('loops without a seam: each clip ends on the pose it starts on', async () => {
+  it('loops without a seam: each looping clip ends on the pose it starts on', async () => {
     const gltf = await parse(FILE);
-    for (const clip of gltf.animations) {
+    // idle and walk loop; a combat clip plays once (a windup ends coiled, a death on the ground).
+    for (const clip of gltf.animations.filter((a) => a.name === 'idle' || a.name === 'walk')) {
       for (const track of clip.tracks) {
         const size = track.getValueSize();
         const v = track.values;
@@ -228,5 +241,63 @@ describe('an instance', () => {
     stepCharacter(inst, 0, WALK_MPS);
     expect(bone(inst, 'head').quaternion.angleTo(q)).toBeLessThan(1e-6);
     expect(inst.walkWeight).toBe(0);
+  });
+});
+
+describe('a fight on the Bonepicker', () => {
+  const out = { clip: '', t: 0 };
+  const pose = (e, now = 10_000, wnow = 50_000, strikeMs = 333) => {
+    const p = combatPose(e, now, wnow, strikeMs, out);
+    return p && { clip: p.clip, t: +p.t.toFixed(3) };
+  };
+
+  it('takes its clip from the stamps the mob render reads: death, then a hit, then the windup, then the strike', () => {
+    expect(pose(null)).toBe(null);
+    expect(pose({})).toBe(null);
+    // The windup runs on the world clock; halfway through it the clip is halfway.
+    expect(pose({ windupUntil: 50_000 + WINDUP_MS / 2 })).toEqual({ clip: 'windup', t: 0.5 });
+    // The worker stamps lastAttackTime as it strikes: the strike clip plays for its length after that.
+    expect(pose({ lastAttackTime: 50_000 - 100 })).toEqual({ clip: 'strike', t: 0.3 });
+    expect(pose({ lastAttackTime: 50_000 - 400 })).toBe(null);
+    // A model with no strike clip strikes with its whole body only (render/MobModel.jsx).
+    expect(pose({ lastAttackTime: 50_000 - 100 }, 10_000, 50_000, 0)).toBe(null);
+    // A hit, on the wall clock, wins over the windup it lands in.
+    expect(pose({ lastHit: 10_000 - HIT_MS / 4, windupUntil: 50_100 })).toEqual({ clip: 'hit', t: 0.25 });
+    expect(pose({ lastHit: 10_000 - HIT_MS, windupUntil: 50_100 }).clip).toBe('windup');
+    // Dying wins over everything, across the dissolve.
+    expect(pose({ dyingUntil: 10_000 + DEATH_DISSOLVE_MS / 4, lastHit: 9_990 })).toEqual({ clip: 'death', t: 0.75 });
+  });
+
+  it('raises the pick over its shoulder as the windup runs, brings it down in the strike, and folds up as it dies', async () => {
+    const gltf = await parse(BONEPICKER);
+    const inst = makeCharacterInstance(gltf);
+    for (let i = 0; i < 10; i++) stepCharacter(inst, 1 / 30, 0);
+    const idleArm = bone(inst, 'arm_R').quaternion.clone();
+    const idleHips = bone(inst, 'hips').position.y;
+    const arm = () => bone(inst, 'arm_R').quaternion.angleTo(idleArm);
+    // The pick arm's bone hangs down; the windup turns it back and up past the horizontal (about 2.9 radians).
+    stepCharacter(inst, 1 / 30, 0, { clip: 'windup', t: 0.05 });
+    expect(arm()).toBeLessThan(0.4);
+    stepCharacter(inst, 1 / 30, 0, { clip: 'windup', t: 1 });
+    expect(arm()).toBeGreaterThan(2.5);
+    // A third of the way through the strike the pick is down in front: the arm turned forward of where it hung.
+    stepCharacter(inst, 1 / 30, 0, { clip: 'strike', t: 0.375 });
+    expect(arm()).toBeGreaterThan(1.0);
+    expect(arm()).toBeLessThan(2.0);
+    // The death drops the hips by a good part of the leg.
+    stepCharacter(inst, 1 / 30, 0, { clip: 'death', t: 1 });
+    expect(idleHips - bone(inst, 'hips').position.y).toBeGreaterThan(0.3);
+    // The fight over, idle holds again.
+    stepCharacter(inst, 1 / 30, 0, null);
+    expect(arm()).toBeLessThan(0.2);
+    expect(Math.abs(bone(inst, 'hips').position.y - idleHips)).toBeLessThan(0.05);
+  });
+
+  it('a model with no combat clips ignores a fight pose and keeps breathing', async () => {
+    const inst = makeCharacterInstance(await parse(SMITH));
+    expect(Object.keys(inst.combat)).toEqual([]);
+    expect(inst.strikeMs).toBe(0);
+    stepCharacter(inst, 1 / 30, 0, { clip: 'windup', t: 1 });
+    expect(inst.idle.getEffectiveWeight()).toBe(1);
   });
 });

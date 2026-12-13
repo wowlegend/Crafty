@@ -6,19 +6,20 @@ import { MobToonMaterial } from './MobToonMaterial';
 import { OUTLINE } from './characterStyle';
 import { HOSTILE_EYE } from './mobTones.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { worldDelta } from '../game/worldClock.js';
-import { makeCharacterInstance, stepCharacter } from './characterInstance.js';
+import { worldDelta, worldNow } from '../game/worldClock.js';
+import { combatPose, makeCharacterInstance, stepCharacter } from './characterInstance.js';
 
 // An authored character body (render/characterModels.js), drawn inside MobModel in place of the box body, so it keeps
 // every look the mob render writes into its materials: the contact flash and edge, the flinch, the death dissolve. The
 // skinned meshes wear the mobs' toon material, lit by their painted vertex colour; the body also wears the ink outline,
 // which follows the skin, and the face paint does not. A hostile's glowing eyes are drawn unlit in the box mob's eye
 // colour, and only while `eyes` is set. Its bones come from the model's own copy (one for each mounted character), and
-// they play idle and walk by how fast the body moves over the ground. This module is a lazy chunk with three's
+// they play idle and walk by how fast the body moves over the ground, and a fight's clips (windup, strike, hit, death)
+// from the stamps on its `entity` where the model carries them. This module is a lazy chunk with three's
 // GLTFLoader: render/characterModels.js fetches it with the first model (loadCharacter).
 const _at = new THREE.Vector3();
 
-export const CharacterBody = React.memo(({ gltf, outline, eyes = false }) => {
+export const CharacterBody = React.memo(({ gltf, outline, eyes = false, entity = null }) => {
   const inst = useMemo(() => {
     const i = makeCharacterInstance(gltf);
     // The meshes are drawn below as JSX so they can wear the toon material; their bones stay in the copied tree.
@@ -43,7 +44,8 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = false }) => {
     if (!last.current) last.current = { x: 0, z: 0 };
     last.current.x = _at.x;
     last.current.z = _at.z;
-    stepCharacter(inst, dt, mps);
+    // The entity is the mob's live record (read here, never subscribed): its stamps say which clip holds.
+    stepCharacter(inst, dt, mps, combatPose(entity, performance.now(), worldNow(), inst.strikeMs, inst.pose));
   });
 
   return (
