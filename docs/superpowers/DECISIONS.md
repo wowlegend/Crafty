@@ -19,24 +19,33 @@
 
 ---
 
-## 2026-12-13 (WebGPU: place-clear-of-player closes) — [KEVIN] "Look into place-clear"
+## 2026-12-13 (the landing queue) — [KEVIN] "keep going on everything for Crafty autonomously. Don't ask me for merge permissions"; "How are you handling any merge conflicts between the parallel sessions ... Do we have one for Crafty?"
 
-596. **place-clear-of-player.spec.js stays as it is, and `REVIEW:webgpu-step4:melee-light-place` closes on its own
-     criterion: main's WebGPU runs 48202035922 (48be8807) and 49102514940 (bc5386ac) both passed it first try.** Its
-     one failure since, PR #115's run 48296479845 (shard 6/8, 3 of 3 at 300 s), was a runner where the whole shard ran
-     about 2x slower than main's and frames came 3 to 15 s apart. A fix was tried and reverted: the walk's keyup
-     dispatched in the page in the frame the walk ends, on the theory that Playwright's keyup landing a round trip
-     late added frames of a 14 m/s walk. The no-retry diagnostic (run 49104904241) passed it in shard 6/8 3 of 3 (rep 2
-     failed only on melee-string's dodge window, untouched) and alone 2 of 3, and the mutant (the stuck-in-rock watch never freeing the player) went red on its own verdict;
-     but walks still ended 6 to 14 m off held for 1 or 2 frames, as before, because the overshoot is one long frame's
-     step, not the key's lag. The alone failure hung in `page.evaluate(armClick)` mid-burst with frames 10 to 18 s
-     apart: the page's main thread was not answering, which is `REVIEW:w2d:ci-page-stalls`, not this spec. Process:
-     `.claude/rules/gates-and-probes.md` point 7, a flake fix lands only if its diagnostic moved the number it claims
-     to move. Main's WebGPU run 49102514940 was green in all 8 shards, retrying quest-text:54, light-pool:30,
-     light-script:198, forge:164 and ember:239; those are the next lane, `REVIEW:webgpu-step4:retried`.
-     Reflection: the first push of this PR failed `doc-currency` on CLAUDE.md's byte ceiling, and a sibling session had
-     landed item 595 meanwhile; `node frontend/scripts/ci/doc-currency.mjs` runs without node_modules, so it runs
-     before any push that touches CLAUDE.md, and main is fetched before an item number is taken.
+596. **Parallel sessions land one at a time, oldest-queued first, through `frontend/scripts/dev/land.mjs`.** Several
+     sessions now work lanes at once (three cloud threads and Kevin's own accounts). Main was never wrong (it moves
+     only by a fast-forward to a sha whose `ci ok` passed), but each landing made every other ready PR merge main and
+     wait for CI again, and nothing said whose turn it was. GitHub's own merge queue is offered only to repositories
+     owned by an organization, and its merge commits would also break the rule that main is the exact sha CI passed;
+     a workflow that lands PRs itself would push with the Actions token, whose pushes start no CI. So the lock is a
+     label any session can set over the REST API it already has: `land:landing` on the one PR landing now,
+     `land:queued` on the PRs waiting, served by when they queued. `claim` takes the lock or queues (exit 3), with a
+     re-read four seconds later so that two claims at once leave one holder; a lock older than 120 minutes is stale
+     and may be taken; `--jump` lets a fix for a red main skip the queue, never a held lock. `finish` checks that
+     `ci ok` concluded `success` on HEAD and that main has not moved before it pushes, so a session that ignores the
+     lock costs the holder a re-run, not a wrong main. `npm run orient` now reads open PRs over REST (GraphQL is
+     refused in cloud sessions, so it printed "unknown" there) and prints the lock and the queue.
+
+597. **DECISIONS items are numbered at landing, from a per-branch fragment.** On 2026-12-13 PRs #116 and #117 both
+     wrote item 595 and #119 wrote 596 while open together: every PR inserted at the top of the same file and chose
+     the next number on its branch. A lane now writes its entry in `docs/superpowers/decisions.d/<branch>.md` with
+     items `D+1`, `D+2` and cites them as `item D+1`; `land.mjs prepare`, under the lock and after merging main, puts
+     the entry on top with the next free numbers and replaces the placeholders in the records the branch changed,
+     leaving any written inside backticks, as this sentence's are. The registry already merges by union
+     (`.gitattributes`). The cursor, STATUS and the Command Record are prose that every lane edits on the same lines,
+     so they change only under the lock, after `prepare`. This entry is the first folded that way; its first dry
+     run renumbered the format's own description in CLAUDE.md, which is why code spans are skipped. PRs opened
+     before it keep their hand-written numbers; the one that lands second renumbers by hand while it holds the lock.
+
 ## 2026-12-13 (autonomy, priorities, and the pause lifted) — [KEVIN] "keep going on everything for Crafty autonomously. Don't ask me for merge permissions"; "Go in that order"
 
 595. **Kevin's priorities are written into `CLAUDE.md` ("Priorities and pace"), and the 2026-11-01 pause is over.** His
