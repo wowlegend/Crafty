@@ -8,9 +8,15 @@
 // rush's rate over that frame's time (twice it, and 6 units, for the frame's jitter), so a slow page's pan never reads as
 // a cut and a cut on a fast page always does. A wrap from the end of a cycle to its start is a step of a few units.
 
+// A frame is one the GAME drew, not one the page's own requestAnimationFrame saw: a paced canvas (render/canvasPace.js,
+// FrameCap) draws every few page frames, and read on the page's frames a whole drawn frame's pan landed in one page
+// frame's time and read as a cut. An entry that carries the game's frame count (readSkyLight `frame`) and repeats the
+// one before it is that same drawn frame read again, and is dropped; the first read of a frame is the nearest to its draw.
+
 /** Each frame's step: its time in seconds, how far the sky's clock moved in units, and the most a pan could move it. */
 export function skySteps(log, cycleUnits, rate) {
-  const sky = (log || []).filter((f) => Number.isFinite(f.cycle));
+  const sky = (log || []).filter((f, i, all) => Number.isFinite(f.cycle)
+    && !(Number.isFinite(f.frame) && i > 0 && all[i - 1].frame === f.frame));
   return sky.slice(1).map((f, i) => {
     const dt = (f.at - sky[i].at) / 1000;
     let du = (f.cycle - sky[i].cycle) * cycleUnits;
