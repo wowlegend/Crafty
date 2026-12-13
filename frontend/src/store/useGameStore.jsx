@@ -182,10 +182,7 @@ export const useGameStore = create((set, get) => ({
     // Device-gated render quality tier (spec §8). Default 'low' = conservative;
     // App.jsx selects up at startup via selectTier(readDeviceSignals()).
     qualityTier: 'low',
-    // A tier pinned by the lookbook seam (render/lookbookSeam.js pinTier), else null. While pinned, no boot pick, governor
-    // step or hook moves the tier: the look is judged at the tier the player's own device runs, not the CI runner's.
-    tierPin: null,
-    setQualityTier: (tier) => set((s) => (s.tierPin ? {} : { qualityTier: tier })),
+    setQualityTier: (tier) => set({ qualityTier: tier }),
     // The boot tier on a coarse pointer (phone, iPad), else null: a runtime tier step never moves the render distance
     // there (render/tierGovernor.js renderDistanceFor). Written once at boot by App.
     renderDistancePin: null,

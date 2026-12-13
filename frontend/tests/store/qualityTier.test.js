@@ -3,7 +3,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { TIERS } from '../../src/render/quality.js';
 
 describe('store qualityTier', () => {
-  beforeEach(() => { useGameStore.setState({ tierPin: null }); useGameStore.getState().setQualityTier('low'); });
+  beforeEach(() => useGameStore.getState().setQualityTier('low'));
 
   // READ THE DECLARED INITIAL STATE, NOT THE ONE beforeEach JUST SET.
   //
@@ -21,14 +21,5 @@ describe('store qualityTier', () => {
   it('setQualityTier updates the field', () => {
     useGameStore.getState().setQualityTier('high');
     expect(useGameStore.getState().qualityTier).toBe('high');
-  });
-
-  it('a pinned tier holds against every setQualityTier (boot pick, governor, hooks) until unpinned', () => {
-    useGameStore.setState({ tierPin: 'high', qualityTier: 'high' });
-    useGameStore.getState().setQualityTier('low');
-    expect(useGameStore.getState().qualityTier).toBe('high');
-    useGameStore.setState({ tierPin: null });
-    useGameStore.getState().setQualityTier('med');
-    expect(useGameStore.getState().qualityTier).toBe('med');
   });
 });
