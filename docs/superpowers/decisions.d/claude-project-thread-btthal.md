@@ -126,3 +126,28 @@ D+14. **The quest spine: Pike's story from the gate to the dragon** (`night/ques
       stay as they are beside it; folding them into the spine is `REVIEW:w3a-spine:journal-bounties`. **Reflection and
       process fix.** The tracker is the place a player looks for "what now", so the spine leads it when collapsed
       instead of adding a second widget; every new player-facing goal goes through the tracker, not beside it.
+
+D+15. **The slow-motion killing blow** (`game/slowMo.js`, `game/worldClock.js`, `world/bossSystem.js`; Shadow Dragon
+      plan Unit 6). After the kill's 160 ms hitstop the world runs at 0.15x and ramps back to full speed over 600 ms,
+      through the one world clock, so every system slows together and the clock never runs backwards (it loses exactly
+      the freeze plus 255 ms). No hitstop is taken during a ramp, at most one ramp in 10 s, none with the juice dial at
+      0. The slain dragon stays mounted (`dragonDying`) through it and collapses on the world's clock, so the fall
+      plays in slow motion; the encounter, its music and its save end on the kill as before. The plan's capture-mode
+      argument is dropped: no capture fixture kills the dragon, and the capture-guard ratchet holds.
+      **The dragon's model, rig and clips are the graphics thread's** (Blender pipeline, #124's loader), so
+      `W3B:dragon-unit5-rig`'s voxel-box rig is not built; the flight, the AI, the moves, health and spawning stay
+      gameplay's. The look reads these states from `bossCombat` (`game/bossCombat.js`), all times on `worldNow()`:
+      - **flight (glide, flap, hover):** `airborne` (more than 3 m above the ground under it); phase 0 circles and
+        dives, phases 1 and 2 fight low. Speed and climb are the mesh's own frame-to-frame motion; there is no
+        velocity field, so glide against flap is the look's call from that motion.
+      - **windup, per move:** `move` names it (`bite`, `diveBite`, `fireball`, `roar`, `lava`, `summon`); the windup
+        ends at `windupUntil` for the parryable bites, `castUntil` for the rest. Progress is
+        `windupRamp(now, until, DRAGON_MOVES[move].windupMs)` (`game/attackTelegraph.js`).
+      - **release (breath, bite, roar going off):** `released` and `releasedAt`, set when a windup resolves (a strike or
+        a whiff). A windup a dodge cancelled sets neither.
+      - **hit (flinch):** `hitAt`, set by every hit that costs it health.
+      - **staggered, knocked down:** `staggerUntil`, `knockdownUntil`; `immuneUntil` after the knockdown.
+      - **death:** `dyingAt`, the world ms the collapse began; it runs `SLOWMO.ms`, then the dragon unmounts.
+      **Reflection and process fix.** The plan was written for a box rig this game no longer wants; its gameplay half
+      still stood. A plan unit that names a look is split at lane start into what the play needs and what the art
+      owns, and the art half goes to the graphics lane as a list of states and fields, as here.

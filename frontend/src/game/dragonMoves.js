@@ -238,6 +238,7 @@ export function stepDragon(rec, ctx, now) {
     if (!(until > 0)) { rec.move = null; rec.windupUntil = 0; rec.castUntil = 0; return NO_EVENTS; }
     if (now < until) return NO_EVENTS;
     rec.move = null; rec.windupUntil = 0; rec.castUntil = 0;
+    rec.released = name; rec.releasedAt = now;
     return resolve(name, rec, ctx);
   }
   for (const name of PRIORITY) if (canStart(name, rec, ctx, now)) return start(name, rec, ctx, now);

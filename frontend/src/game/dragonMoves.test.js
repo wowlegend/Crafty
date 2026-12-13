@@ -37,6 +37,20 @@ describe('the bite', () => {
     expect(stepDragon(rec, ctx, 519).some((e) => e.type === 'strike')).toBe(false);
     expect(stepDragon(rec, ctx, 520)).toContainEqual(expect.objectContaining({ type: 'strike', move: 'bite', damage: 25 }));
   });
+  it('the record says which move went off and when, for the look\'s clips; a cancelled windup says nothing', () => {
+    const rec = recAt(); const ctx = at(3);
+    stepDragon(rec, ctx, 0);
+    stepDragon(rec, ctx, 519);
+    expect(rec.released).toBe(null);
+    stepDragon(rec, ctx, 520);
+    expect(rec.released).toBe('bite');
+    expect(rec.releasedAt).toBe(520);
+    const cut = recAt();
+    stepDragon(cut, ctx, 0);
+    cut.windupUntil = 0;
+    stepDragon(cut, ctx, 600);
+    expect(cut.released).toBe(null);
+  });
   it('a bite whose target left reach whiffs', () => {
     const rec = recAt();
     stepDragon(rec, at(3), 0);
