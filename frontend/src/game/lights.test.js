@@ -14,7 +14,7 @@ describe('litLights', () => {
     expect(litLights({ ...lit, hearthFlame: 0 }), 'a doused Hearth is a light').toEqual([]);
     expect(litLights({ ...lit, hearthFlame: 0.25 }).map((l) => l.kind), 'a low flame is no light').toEqual(['hearth']);
     expect(litLights({ ...lit, hearthLit: false, lanterns: [{ x: 10, y: 52, z: -3 }] }), 'a lantern is not at its cell\'s centre')
-      .toEqual([{ kind: 'lantern', x: 10.5, z: -2.5 }]);
+      .toEqual([{ kind: 'lantern', x: 10.5, z: -2.5, y: 52 }]);
     expect(litLights({ ...lit, hearthLit: false }, [{ x: 160, z: 80 }]), 'a lit shrine is not a light').toEqual([{ kind: 'shrine', x: 160, z: 80 }]);
     expect(litLights({}), 'a state with no fields lights anything').toEqual([]);
   });

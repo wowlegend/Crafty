@@ -12,14 +12,15 @@ export const OBJECTIVE_REACH_M = 32;
 
 /**
  * The lit lights, [{ kind, x, z }]: the Hearth at its brazier while it is lit with flame above 0, each placed lantern at
- * its cell's centre, and each of `shrines` (W3-B fills them from litShrines, as world positions).
- * @param {{ hearthLit?: boolean, hearthFlame?: number, lanterns?: ReadonlyArray<{x: number, z: number}> }} state the store's
+ * its cell's centre with `y`, the floor it stands on (a respawn beside it reads that: game/spawnPlacement.js), and each
+ * of `shrines` (W3-B fills them from litShrines, as world positions).
+ * @param {{ hearthLit?: boolean, hearthFlame?: number, lanterns?: ReadonlyArray<{x: number, y?: number, z: number}> }} state the store's
  * @param {ReadonlyArray<{x: number, z: number}>} [shrines]
  */
 export function litLights({ hearthLit, hearthFlame, lanterns }, shrines = []) {
   const out = [];
   if (hearthLit === true && hearthFlame > 0) out.push({ kind: 'hearth', x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z });
-  for (const c of lanterns || []) out.push({ kind: 'lantern', x: c.x + 0.5, z: c.z + 0.5 });
+  for (const c of lanterns || []) out.push({ kind: 'lantern', x: c.x + 0.5, z: c.z + 0.5, y: c.y });
   for (const s of shrines) out.push({ kind: 'shrine', x: s.x, z: s.z });
   return out;
 }

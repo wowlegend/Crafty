@@ -24,7 +24,8 @@ import { ViewmodelLayer } from './render/ViewmodelLayer.jsx';
 import { makeVoidhandState, decideVoidhand, PHANTOM_BLOCK_COLORS } from './game/voidhand.js';
 import { buildCooldownMirror } from './game/cooldownMirror.js';
 import { footstepTypeAt } from './world/climate.js';
-import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, spawnCornerGround, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.js';
+import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, anchorGround, spawnHold, respawnAnchor, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.js';
+import { litLights } from './game/lights.js';
 import { makeStuckWatch, stuckInRock } from './game/stuckInRock.js';
 import { moveSpeed, jumpVelocity, applyGravity, moveVector, VAULT_VELOCITY, GLUE_VELOCITY } from './game/locomotion.js';
 import { coyoteOk, bufferOk, COYOTE_TIME, JUMP_BUFFER } from './game/gameFeel.js';
@@ -130,7 +131,7 @@ export const Player = ({ isWorldBuilt }) => {
   const prevImbueRef = useRef(false);
   const spawnProbeWaitRef = useRef(0); // KEVIN-FIX C1: the bounded spawn-probe wait, in seconds (game/spawnPlacement.js)
   const resumeWaitRef = useRef(0); // seconds the resumed save has been held (game/spawnPlacement.js resolveResumeSpawn)
-  const blindFollowRef = useRef({ left: 0 }); // the spawn's blind drop, followed (game/spawnPlacement.js followBlindDrop)
+  const blindFollowRef = useRef({ left: 0, anchor: null }); // the spawn's blind drop, followed (game/spawnPlacement.js followBlindDrop)
   const stuckWatchRef = useRef(makeStuckWatch()); // the stuck-in-rock recovery's readings (game/stuckInRock.js)
   const fuseSMRef = useRef(makeFuseState()); // S2-B3-M6: the FUSE channel state
   const prevSnareRef = useRef(false);
@@ -159,7 +160,8 @@ export const Player = ({ isWorldBuilt }) => {
   }, [world]);
 
   const spawnPosSet = useRef(false);
-  const spawnRefs = { placed: spawnPosSet, probeWait: spawnProbeWaitRef }; // game/spawnPlacement.js returnToSpawn
+  const spawnAnchorRef = useRef(null); // the light a respawn rises at, or null for the origin (game/spawnPlacement.js respawnAnchor)
+  const spawnRefs = { placed: spawnPosSet, probeWait: spawnProbeWaitRef, anchor: spawnAnchorRef }; // game/spawnPlacement.js returnToSpawn
 
   const lastCastTime = useRef(0);
   const CAST_COOLDOWN = 333;
@@ -255,8 +257,13 @@ export const Player = ({ isWorldBuilt }) => {
     // persist through the death screen into the respawned run.
     if (!isAlive && lastAliveRef.current) resetInput();
     if (isAlive && !lastAliveRef.current) {
-      // KEVIN-FIX C1 (the respawn deadlock): chunk streaming keys on the CAMERA, so it goes to the origin with the body.
-      returnToSpawn(world, rigidBodyRef.current, camera, EYE_HEIGHT_M, spawnRefs);
+      // KEVIN-FIX C1 (the respawn deadlock): chunk streaming keys on the CAMERA, so it goes to the spawn with the body.
+      // The body has lain where it fell through the death screen (the frozen branch of the frame loop), so that is the
+      // fall the lit light nearest it is read from.
+      const body = rigidBodyRef.current;
+      const fell = body?.translation();
+      const anchor = fell ? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) : null;
+      returnToSpawn(world, body, camera, EYE_HEIGHT_M, spawnRefs, anchor);
     }
     lastAliveRef.current = isAlive;
   }, [isAlive]);
@@ -1123,12 +1130,14 @@ export const Player = ({ isWorldBuilt }) => {
       // game/spawnPlacement.js (spawnCornerGround, resolveSpawnGround). KEVIN-FIX C1. The placed blocks of the
       // column are not read on their own: that read counted a mined cell as ground and stood the player a block too
       // low, inside it.
+      // A respawn at a light stands on the column beside it (game/spawnPlacement.js anchorGround), and waits over it.
+      const anchor = spawnAnchorRef.current;
       const probeAvailable = !!store.getMobGroundLevel;
-      const physicsY = probeAvailable ? spawnCornerGround(store.getMobGroundLevel) : null;
-      const spawn = resolveSpawnGround(null, physicsY, spawnProbeWaitRef.current, probeAvailable, delta);
+      const ground = probeAvailable ? anchorGround(store.getMobGroundLevel, anchor) : null;
+      const spawn = resolveSpawnGround(null, ground ? ground.y : null, spawnProbeWaitRef.current, probeAvailable, delta);
       if (spawn.incFails) spawnProbeWaitRef.current += delta;
       if (spawn.retry) {
-        rigidBodyRef.current.setTranslation({ x: 0, y: SPAWN_FREEZE_Y, z: 0 }, true);
+        rigidBodyRef.current.setTranslation(spawnHold(anchor), true);
         rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
         return; // Wait for next frame (the streamer is loading origin chunks)
       }
@@ -1138,7 +1147,7 @@ export const Player = ({ isWorldBuilt }) => {
       // that answers, before any blind drop, clear of every column the body's capsule reaches in the shape it has now: a
       // beast form outlives the void guard's reset (game/spawnPlacement.js spawnSpot).
       const capsule = rigidBodyRef.current.collider(0);
-      const at = spawnSpot(spawn, probeAvailable ? store.getMobGroundLevel : null, { halfHeight: capsule.halfHeight(), radius: capsule.radius() });
+      const at = spawnSpot(spawn, probeAvailable ? store.getMobGroundLevel : null, { halfHeight: capsule.halfHeight(), radius: capsule.radius() }, anchor ? (ground || anchor) : undefined);
       placeBody(world, rigidBodyRef.current, { x: at.x, y: at.y, z: at.z });
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
 
@@ -1146,7 +1155,8 @@ export const Player = ({ isWorldBuilt }) => {
       camera.position.set(at.x, at.y + EYE_HEIGHT_M, at.z);
 
       spawnPosSet.current = true;
-      if (at.blind) blindFollowRef.current.left = SPAWN_PROBE_MAX_SEC; // dropped over a corner that never answered: followed as long again
+      spawnAnchorRef.current = null; // spent: the next spawn without a light is the origin's
+      if (at.blind) Object.assign(blindFollowRef.current, { left: SPAWN_PROBE_MAX_SEC, anchor }); // dropped over ground that never answered: followed as long again
       return;
     }
 
@@ -1160,8 +1170,10 @@ export const Player = ({ isWorldBuilt }) => {
       let standAt = null;
       if (blindFollowRef.current.left > 0) {
         const c = body.collider(0);
-        const y = followBlindDrop(blindFollowRef.current, store.getMobGroundLevel ? spawnCornerGround(store.getMobGroundLevel) : null, currentTrans, c.halfHeight() + c.radius(), delta);
-        if (y !== null) standAt = { x: 0, y, z: 0 };
+        const follow = blindFollowRef.current;
+        const ground = store.getMobGroundLevel ? anchorGround(store.getMobGroundLevel, follow.anchor) : null;
+        const y = followBlindDrop(follow, ground ? ground.y : null, currentTrans, c.halfHeight() + c.radius(), delta, spawnHold(follow.anchor));
+        if (y !== null) standAt = { x: ground.x, y, z: ground.z };
       }
       if (!standAt) standAt = stuckInRock(stuckWatchRef.current, world, rapier, body, delta, store.getMobGroundLevel, GameMethods.placedCells?.unindexed());
       if (standAt) {
