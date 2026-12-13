@@ -9,7 +9,7 @@ import { installNoticeLog, isHornKey } from '../../scripts/visual/_firstNight.mj
 import { BEATS, AWAITS, compareReds, redLine, unitsOf } from './_firstNightAwaits.js';
 import { respawnCases, caseHolds, roseRight, distances } from './_firstNightRespawn.js';
 import { marches, READINGS } from './_firstNightMarch.js';
-import { skySteps, firstCut, medianFrameSec } from './_firstNightSky.js';
+import { skySteps, firstCut, medianFrameSec, slowestReadableFrameSec } from './_firstNightSky.js';
 import { settledAfter, paidRate, ticksToDay } from './_firstNightClock.js';
 
 // THE FIRST NIGHT, PLAYED (the W3-A task script's U0: docs/superpowers/plans/2026-11-01-w3a-first-night-tasks.md; the
@@ -778,7 +778,7 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
   const steps = skySteps(sky, CYCLE_UNITS, RUSH_UNITS_PER_SEC);
   if (rushed) {
     const median = medianFrameSec(steps);
-    presence(sky.length >= 10 && median !== null && median <= 0.25,
+    presence(sky.length >= 10 && median !== null && median <= slowestReadableFrameSec(RUSH_UNITS_PER_SEC),
       `the page drew ${sky.length} frames with the sky's own clock, one every ${median?.toFixed(2)} s, through the rush: too few or too slow to tell a cut from a pan`);
   }
   const cut = firstCut(steps);

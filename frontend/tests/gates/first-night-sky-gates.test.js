@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { skySteps, firstCut, medianFrameSec } from '../e2e/_firstNightSky.js';
+import { skySteps, firstCut, medianFrameSec, slowestReadableFrameSec } from '../e2e/_firstNightSky.js';
 
 /**
  * WHAT BEAT (e) COUNTS AS A CUT IN THE SKY (tests/e2e/first-night.spec.js (e) through tests/e2e/_firstNightSky.js;
@@ -7,13 +7,15 @@ import { skySteps, firstCut, medianFrameSec } from '../e2e/_firstNightSky.js';
  * followed rush also does on a page drawing a few frames a second. Driven here on logs of the sky's clock at 60 and at
  * 5 frames a second: a followed rush is never a cut, a 60-unit snap always is, and a wrap past the cycle's end is not.
  *
- * Mutation-Proof: via scripts/dev/mutate.sh, 3 tests, each observed RED:
+ * Mutation-Proof: via scripts/dev/mutate.sh, 4 tests, each observed RED:
  *   S1 plausible-wrong: the pan's bound fixed at a 60 fps frame's (no frame time) -> "a followed rush is never a cut"
  *   S2 the wrap dropped -> both tests (the rush's log crosses the cycle's end too)
  *   S3 plausible-wrong: a cut read only above 60 units (the snap's own size) -> "a 60-unit snap is a cut"
  *   I0 identity (a comment edit in _firstNightSky.js) SURVIVED.
  *   P1 the repeated drawn frame kept -> "a rush the game draws at 4 frames a second ... is not a cut"
  *   P2 every entry after the first dropped as a repeat -> that test and the 60/5 fps rush
+ *   B1 the readable bound without the jitter margin (0.45 s) -> "on the slowest readable frame ..."
+ *   B2 the bound read against one rate a second, not two (0.9 s) -> the same test
  *
  * NOT CHECKED HERE: the sky in the game (N6a builds the followed rush; the beat reads it there).
  */
@@ -55,6 +57,14 @@ describe('a cut in the sky', () => {
     expect(medianFrameSec(rush)).toBeCloseTo(0.25, 6);
     const snap = skySteps(paced((f) => (f === 6 ? 60 + RATE / 4 : RATE / 4)), UNITS, RATE);
     expect(firstCut(snap)?.du, 'a snap drawn at 4 fps is still a cut').toBeCloseTo(60 + RATE / 4, 6);
+  });
+
+  it('on the slowest readable frame one rush tick in one frame is still a cut, and just past it a tick reads as a pan', () => {
+    const slowest = slowestReadableFrameSec(RATE);
+    expect(slowest).toBeCloseTo(0.4, 6);
+    const tickAt = (dt) => firstCut(skySteps([{ at: 0, cycle: 0.5 }, { at: dt * 1000, cycle: 0.5 + RATE / UNITS }], UNITS, RATE));
+    expect(tickAt(slowest)?.du, 'a tick on the slowest readable frame is a cut').toBeCloseTo(RATE, 6);
+    expect(tickAt(slowest + 0.06), 'just past the bound a tick is a pan: the bound is the edge, not below it').toBeNull();
   });
 
   it('a 60-unit snap is a cut at either rate, and a wrap past the cycle\'s end is not a cut', () => {
