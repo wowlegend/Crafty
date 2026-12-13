@@ -698,6 +698,7 @@ const BLOCK_COLORS = {
   15: toLinear('#F0F8FF'), // Glass (renders OPAQUE for now -- see blockIds.js; true transparency needs a
   //                          second transparent draw pass, tracked as a follow-up. Correct identity beats
   //                          a silent substitution to stone.)
+  16: toLinear('#F2A93B'), // Lantern: debris in its flame's amber
   255: [1, 1, 1]
 };
 

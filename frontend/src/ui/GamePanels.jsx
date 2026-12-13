@@ -10,6 +10,7 @@ import { getItemRarity } from '../data/items.js';
 import { getItemSlot, getWeaponBaseDamage } from '../game/equipment.js';
 import { relicByName, relicTier } from '../game/relics.js';
 import { isForgeMaterial } from '../game/forge.js';
+import { WARD_RADIUS_M } from '../game/lights.js';
 import { idForBlock } from '../world/blockIds.js';
 import { MAX_SIZE } from '../game/buildFootprint.js';
 import { relicEffectText, TIER_NUMERAL } from './relicText.js';
@@ -95,6 +96,7 @@ function itemUse(t, itemName) {
     // The consumable registry, so the XP gems read as consumables, not as blocks.
     if (isConsumable(itemName)) return t('inspect.consumable');
     if (itemName === 'chest') return t('inspect.chest');
+    if (itemName === 'lantern') return t('inspect.lantern', { m: WARD_RADIUS_M });
     // A voxel the place verb puts in the world (world/blockIds.js); Leather and the like have none.
     if (idForBlock(itemName) !== null) return isForgeMaterial(itemName) ? t('inspect.blockForge') : t('inspect.block');
     return t('inspect.noUse');

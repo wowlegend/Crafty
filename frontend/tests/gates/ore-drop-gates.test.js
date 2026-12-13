@@ -48,7 +48,7 @@ describe('S6 Slice 3 — mined ore drops its item', () => {
       inventory: { blocks: {}, tools: {}, magic: {} }, coins: 0, equipment: { weapon, relic: 'Ember Fang' }, relicTiers: { 'Ember Fang': tier },
     })));
     const priced = new Set(states.flatMap((s) => forgeOffers(s).flatMap((o) => Object.keys(o.price.blocks))));
-    expect([...priced].sort(), 'the Forge prices in a different set of blocks; re-read what this gate walks').toEqual(['diamond', 'gold', 'iron', 'sand', 'stone', 'wood']);
+    expect([...priced].sort(), 'the Forge prices in a different set of blocks; re-read what this gate walks').toEqual(['coal', 'diamond', 'gold', 'iron', 'sand', 'stone', 'wood']);
     for (const key of priced) {
       expect(idForBlock(key), `'${key}' is in a Forge price but the engine cannot place/produce it`).not.toBeNull();
     }
