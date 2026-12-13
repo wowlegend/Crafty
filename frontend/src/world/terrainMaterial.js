@@ -6,7 +6,7 @@
 // (tests/gates/terrain-shader-patch-gates.test.js). Terrain.jsx draws every chunk with this material and writes its
 // per-frame uniforms through userData.shader.
 import * as THREE from 'three';
-import { BIOME_TINT, AO_FLOOR } from './biomeTable.js';
+import { BIOME_TINT, AO_FLOOR, BIOME_NAMES } from './biomeTable.js';
 import { TERRAIN_SURFACE } from './terrainSurface.js';
 import { biomeTintGlsl, biomeTintMask } from './terrainTint.js';
 import { sharedVoxelTextures } from './proceduralTextures.js';
@@ -17,6 +17,7 @@ import { landGradeGlsl } from '../render/landGrade.js';
 import { oreGlowTable, oreGlowGlsl, oreGlowTexture } from './oreGlow.js';
 import { leafFeelGlsl } from './leafFeel.js';
 import { faceLayerGlsl, TEXTURE_LAYER_COUNT } from './materialGrammar.js';
+import { smoothSurfaceGlsl } from './smoothSurface.js';
 
 // The textures are baked on the first compile, not at import: Terrain.jsx imports this module before it spawns the
 // terrain worker, so a bake here would hold the main thread ahead of the worker instead of running beside it.
@@ -79,6 +80,7 @@ const compileShader = (shader) => {
         varying vec3 vWorldPos;
         ${LEAF_GLSL.vertexDecl}
         ${FACE_GLSL.vertexDecl}
+        ${SMOOTH_GLSL.vertexDecl}
         #ifndef USE_UV
         varying vec2 vUv;
         #endif
@@ -96,6 +98,7 @@ const compileShader = (shader) => {
             vAO = aAO;
             vUv = uv;
             ${FACE_GLSL.vertex}
+            ${SMOOTH_GLSL.vertex}
 `
     );
 
@@ -124,6 +127,7 @@ const compileShader = (shader) => {
         flat varying float vBlockType;
         flat varying float vBiome;
         ${FACE_GLSL.fragmentDecl}
+        ${SMOOTH_GLSL.fragmentDecl}
         ${TINT_GLSL.decl}
         ${CLOUD_SHADOW_GLSL.decl}
         ${ORE_GLOW_GLSL.decl}
@@ -146,6 +150,9 @@ const compileShader = (shader) => {
     //   custom sampler2DArray (material.colorSpace is a no-op), so it is decoded to linear here, upstream of lighting.
     // - The danger-mood grade (spec §4): cooler and less saturated toward dusk, near-monochrome at obsidian. The
     //   arithmetic lives in render/landGrade.js; the far field grades by the same lines.
+    // - SMOOTH GROUND (world/smoothSurface.js): a fragment whose vertex carries colour b 1 replaces the face's tile with
+    //   three world-space projections, blended by the normal and tinted per projection; the block face's de-tile and tint
+    //   are off there, since a per-cell step would draw the voxel grid back onto a slope.
     // - De-tile (world/detile.js tileValueOffset's twin): a per-world-cell value jitter, bounded +/-0.08, flat (no normal
     //   map), static per cell so captures are deterministic. No water guard: the mesher emits no water faces
     //   (mesher-geometry-gates.test.js); a water face reaching this material needs a guard here first.
@@ -161,13 +168,24 @@ const compileShader = (shader) => {
         `
         float layerIndex = floor(vBlockType + 0.5);
         ${FACE_GLSL.fragment}
+        ${SMOOTH_GLSL.gradients}
         vec4 texColor = texture(voxelTextures, vec3(vUv.x, vUv.y, texLayer));
-        diffuseColor = vec4(diffuse * pow(texColor.rgb, vec3(2.2)), texColor.a);
+        vec3 landRgb = pow(texColor.rgb, vec3(2.2));
+        float smoothGround = 0.0;
+        if (${SMOOTH_GLSL.mark}) {
+            ${SMOOTH_GLSL.weights}
+            ${SMOOTH_GLSL.project}
+            ${SMOOTH_BLEND}
+            smoothGround = 1.0;
+        }
+        diffuseColor = vec4(diffuse * landRgb, texColor.a);
         ${LAND_GRADE_GLSL}
         float dh = sin(floor(vWorldPos.x) * 12.989 + floor(vWorldPos.y) * 78.233 + floor(vWorldPos.z) * 37.719) * 43758.5453;
-        diffuseColor.rgb *= (1.0 + (fract(dh) - 0.5) * 0.16);
+        diffuseColor.rgb *= (1.0 + (fract(dh) - 0.5) * 0.16 * (1.0 - smoothGround));
         diffuseColor.rgb *= mix(uAoFloor, vec3(1.0), clamp(vAO / 3.0, 0.0, 1.0));
-        ${TINT_GLSL.apply}
+        if (smoothGround < 0.5) {
+            ${TINT_GLSL.apply}
+        }
         `
     );
 
@@ -226,6 +244,20 @@ const biomeTintMaskUniform = biomeTintMask(TEX_LAYERS);
 const ORE_GLOW_GLSL = oreGlowGlsl(TEX_LAYERS);
 const LEAF_GLSL = leafFeelGlsl();
 const FACE_GLSL = faceLayerGlsl();
+const SMOOTH_GLSL = smoothSurfaceGlsl();
+// The three projections blended by their weights, each tinted by the biome when its own tile takes the tint (a grass
+// top does, its dirt underside does not), so the tint fades with the turf instead of switching at a line; the block
+// face's own tint is skipped below. The block index the ore glow and the leaf feel read becomes air's (neither): a
+// smooth face has no tile coordinates for the nugget mask, and leaves are never smooth ground.
+const SMOOTH_BLEND = [
+    `vec3 smoothTint = uBiomeTint[int(clamp(vBiome, 0.0, ${(BIOME_NAMES.length - 1).toFixed(1)}))];`,
+    `float smoothUpTint = uBiomeTintMask[int(clamp(smoothUp, 0.0, ${(TEX_LAYERS - 1).toFixed(1)}))];`,
+    `float smoothSideTint = uBiomeTintMask[int(clamp(smoothSide, 0.0, ${(TEX_LAYERS - 1).toFixed(1)}))];`,
+    'vec3 smoothSideRgb = (smoothX * smoothW.x + smoothZ * smoothW.z) * mix(vec3(1.0), smoothTint, smoothSideTint);',
+    'landRgb = smoothSideRgb + smoothY * smoothW.y * mix(vec3(1.0), smoothTint, smoothUpTint);',
+    'texColor.a = 1.0;',
+    'layerIndex = 0.0;',
+].join('\n');
 const oreGlowUniform = oreGlowTable(TEX_LAYERS);
 
 terrainMaterial.onBeforeCompile = (shader) => {

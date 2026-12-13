@@ -256,7 +256,7 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
             //   extra bytes and no second attribute. `biomeIds` is per COLUMN, hence indexed by x/z only. Absent (an
             //   older caller, or a chunk meshed before the ids existed) -> 0, which the tint table maps to a real
             //   biome rather than to garbage.
-            // color.b = unused; reserved for a per-face block-light level. The face's texture layer is NOT
+            // color.b = 0: a block face. Smooth ground writes 1 there (world/smoothSurface.js). The face's texture layer is NOT
             //   baked here: the terrain's vertex stage derives it from the normal (world/materialGrammar.js).
             // The biome comes out of the merge KEY (`faceKey`), so every cell this quad covers has it — the
             // quad cannot straddle a border (QUEUE R1.1).
