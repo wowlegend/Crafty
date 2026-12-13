@@ -292,9 +292,21 @@ function main(argv) {
   if (cmd === 'prepare') {
     const pr = holdOrDie(repo);
     if (git('status', '--porcelain')) throw new Error('the tree has uncommitted changes; commit or stash them first');
-    const merged = sh('git', ['merge', '--no-edit', 'origin/main'], { allowFail: true });
-    if (merged === null) {
-      console.log(`main does not merge cleanly into #${pr.number}. Conflicts:\n${git('diff', '--name-only', '--diff-filter=U')}\nResolve them, commit the merge, then run prepare again.`);
+    let mergeError = null;
+    try {
+      execFileSync('git', ['merge', '--no-edit', 'origin/main'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (e) {
+      // The hook's verdict lines start with a cross; the last lines of its output are only advice.
+      const out = `${e.stdout || ''}\n${e.stderr || ''}`.replace(/\x1b\[[0-9;]*m/g, '');
+      const verdicts = out.split('\n').filter((l) => /^\s*\u2716/.test(l));
+      mergeError = (verdicts.length ? verdicts : out.trim().split('\n').slice(-3)).join('\n');
+    }
+    if (mergeError !== null) {
+      // A merge with no conflicted file failed in a commit hook: say which, or the list below reads empty.
+      const conflicts = git('diff', '--name-only', '--diff-filter=U');
+      console.log(conflicts
+        ? `main does not merge cleanly into #${pr.number}. Conflicts:\n${conflicts}\nResolve them, commit the merge, then run prepare again.`
+        : `main merged into #${pr.number} without conflicts, but the merge commit was refused: ${mergeError}\nThe merge is staged: fix what the hook names, commit it, then run prepare again.`);
       return 1;
     }
     const r = foldInTree();

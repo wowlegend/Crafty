@@ -110,3 +110,10 @@ D+1. **N5 lands as `src/night/siegeRun.js`, a plain module in the night chunk, n
      `FIRST_NIGHT_AWAITING=1` on a PR that touches the night's code or its spec (not a required check: a red there is
      the unit's work, read in its log).
 
+D+6. **Landing reflection: the first merge under the queue was refused by a hook, and `prepare` called it a conflict.**
+     Merging main into #119 left a registry row twice (registry-dedupe) and then the commit-msg gate asked the merge
+     commit for a mutation proof of three gate edits that main had already proven in its own commits (a4d91ac3).
+     `prepare` printed "Conflicts:" over an empty list. The process fix, in this PR: `prepare` now tells a refused
+     merge commit from a conflict and prints the hook's verdict lines, and the commit-msg gate no longer asks a merge
+     for a proof of gate files it stages exactly as MERGE_HEAD has them (`carried`, unit-tested and mutation-proven).
+     A gate edited during the merge still owes its own proof.
