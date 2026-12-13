@@ -19,6 +19,21 @@
 
 ---
 
+## 2026-12-13 (W3-A V2) — [LOOP] health comes back on calm
+
+598. **Health regenerates once the player is calm: 3 HP every 0.5 s (6 HP a second), after 4 s of world time with no
+     hit and no engaged stance.** `game/vitality.js` holds the rule (`isCalm`, `regenStep`), pure; a 2 Hz timer in
+     `GameSystems.jsx`, beside the mana regeneration and held with the world the same way, applies it through
+     `healPlayer`. The store's `lastHurtAt` (stamped in world time by `damagePlayer`) is the clock, so a hit restarts it
+     and a pause or a hitstop does not count toward it; a dead player gains nothing; the HUD bar's 300 ms width
+     transition eases each step. Why: the First Night has no potion economy, and without this the second wave met a
+     player the first had already spent. Beat (d) has no red left, so it now runs in the required e2e suite.
+     **Mutation-proven** with `scripts/dev/mutate.sh`: the calm check dropped, the world hold dropped, and the dead-player
+     guard dropped each go red (`pause-holds-timers-gates`, `vitality.test.js`).
+     **Reflection.** Every e2e spec that reads the player's health now runs with regeneration on; the ones that compare
+     against a reading taken at the start (`pause-freezes-world`'s strike watch, `perfect-dodge`) measure a fall, which
+     regeneration cannot fake, and `the-cut` already expects a full bar. CI on this PR is the check.
+
 ## 2026-12-13 (W3-A N6a) — [LOOP] the captain's kill breaks the siege, the night rushes to dawn, and the sky pans it
 
 597. **The captain's kill breaks the siege on the kill bus, at once.** `siegeRun.js`'s director hears `mobKill`; when the

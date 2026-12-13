@@ -7,7 +7,9 @@ import { Panel } from './ui/primitives/Panel.jsx';
 import { Button } from './ui/primitives/Button.jsx';
 import { MAGIC } from './theme/tokens.js';
 import { useT } from './i18n/i18n.js';
-import { isWorldFrozenNow } from './game/worldClock.js';
+import { isWorldFrozenNow, worldNow } from './game/worldClock.js';
+import { getStance } from './game/combatStance.js';
+import { isCalm, regenStep, REGEN_PERIOD_MS } from './game/vitality.js';
 import { EVENTS, emit } from './game/eventBus.js';
 
 
@@ -83,6 +85,19 @@ export const GameSystemsProvider = ({ children }) => {
             }
         }, 1000);
         return () => clearInterval(manaRegenTimer.current);
+    }, []);
+
+    // Health comes back on calm (game/vitality.js, W3-A V2): 3 HP every 0.5 s once no threat is near and no hit has
+    // landed for 4 s of world time. Held with the world, like the mana above.
+    useEffect(() => {
+        const id = setInterval(() => {
+            if (isWorldFrozenNow()) return;
+            const state = useGameStore.getState();
+            if (!isCalm(getStance(), state.lastHurtAt, worldNow())) return;
+            const hp = regenStep(state);
+            if (hp > 0) state.healPlayer(hp);
+        }, REGEN_PERIOD_MS);
+        return () => clearInterval(id);
     }, []);
 
     const value = {
