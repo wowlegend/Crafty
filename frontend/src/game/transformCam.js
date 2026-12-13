@@ -58,3 +58,74 @@ export function transformCamPose(playerPos, forward, progress) {
     lookAt: [lerp(fpvLook[0], tpvLook[0], f), lerp(fpvLook[1], tpvLook[1], f), lerp(fpvLook[2], tpvLook[2], f)],
   };
 }
+
+// THE HELD VIEW (W3-A B1). A beast form is played in third person: once the reveal has pulled back (the envelope's
+// top), the camera holds a boom behind the body until the form ends, then comes back to the eye in RETURN_SEC. The boom
+// carries the camera's own yaw and pitch (mouse look keeps working; no lookAt), so the crosshair still points where the
+// player looks, and it hangs from the anchor's interpolated world point rather than the stepped body, so the avatar
+// holds still in frame. Its length is the reveal's own distance from its look-at point, so the hand-over is seamless.
+
+/** Where the reveal hands over to the held view: the envelope's top, as a fraction of the window. */
+export const REVEAL_TOP = 0.30;
+/** The held view's boom, metres from the aim point: the reveal's own pose's distance from its look-at point. */
+export const BOOM_DIST_M = Math.hypot(MAX_DIST, REVEAL_Y - BODY_Y);
+/** The aim point over the body's centre, metres: the reveal's look-at height. */
+export const BOOM_AIM_Y = BODY_Y;
+/** How far in front of a wall the boom stops, metres, so the near plane does not cut into it. */
+export const BOOM_WALL_GAP_M = 0.25;
+/** From the held view back to the eye, seconds. */
+export const RETURN_SEC = 0.3;
+
+/**
+ * advanceTransformCam(tc, dt, holding) -> tc (mutated): one frame of the transform camera's phases. `tc` is
+ * { active, t, phase } ('reveal', 'held' or 'return'; a missing phase reads as 'reveal'), `holding` whether a form is
+ * charging or worn. The reveal runs as before; reaching its top while holding, it holds; the held view lasts while
+ * holding and then returns over RETURN_SEC. A reveal that is not holding at its top (a charge released early) plays its
+ * own return, as before.
+ */
+export function advanceTransformCam(tc, dt, holding) {
+  if (!tc.active) return tc;
+  const phase = tc.phase || 'reveal';
+  if (phase === 'held') {
+    if (!holding) { tc.phase = 'return'; tc.back = 0; }
+    return tc;
+  }
+  if (phase === 'return') {
+    tc.back = (tc.back || 0) + dt;
+    if (tc.back >= RETURN_SEC) { tc.active = false; tc.phase = 'reveal'; tc.back = 0; }
+    return tc;
+  }
+  const top = REVEAL_TOP * TRANSFORM_CAM_SEC;
+  const before = tc.t;
+  tc.t += dt;
+  if (holding && before <= top && tc.t >= top) {
+    tc.t = top;
+    tc.phase = 'held';
+  } else if (tc.t >= TRANSFORM_CAM_SEC) {
+    tc.active = false;
+  }
+  return tc;
+}
+
+/** The held view's blend toward the eye, 1 while held and falling to 0 over the return; null in the reveal. */
+export function heldBlend(tc) {
+  if (!tc.active) return null;
+  if (tc.phase === 'held') return 1;
+  if (tc.phase === 'return') return 1 - smooth((tc.back || 0) / RETURN_SEC);
+  return null;
+}
+
+/**
+ * heldPose(eye, aim, dir, f, wallAt, out) -> out: the camera's place in the held view, blended toward the eye by f
+ * (f = 1 the boom, f = 0 exactly `eye`). The boom stands BOOM_DIST_M back along the view direction `dir` (a unit
+ * vector, the camera's own facing) from `aim`, pulled in to BOOM_WALL_GAP_M short of `wallAt` (the distance a ray from
+ * `aim` back along the boom met something, or null for none), and never nearer the aim than 0.
+ */
+export function heldPose(eye, aim, dir, f, wallAt, out) {
+  const room = wallAt == null ? BOOM_DIST_M : Math.max(0, Math.min(BOOM_DIST_M, wallAt - BOOM_WALL_GAP_M));
+  const k = clamp01(f);
+  out.x = lerp(eye.x, aim.x - dir.x * room, k);
+  out.y = lerp(eye.y, aim.y - dir.y * room, k);
+  out.z = lerp(eye.z, aim.z - dir.z * room, k);
+  return out;
+}

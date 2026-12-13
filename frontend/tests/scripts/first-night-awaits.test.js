@@ -36,7 +36,7 @@ const PIECES = Object.freeze({
   D2: { 'src/night/kindle.js': 'export const kindleBeat = [];\n' },
   N5: { 'src/night/siegeRun.js': 'export function startSiegeDirector() { return () => {}; }\n' },
   U3: { 'src/ui/compassLayout.js': 'export const layoutCompass = (markers) => markers.map((m) => ({ id: m.id, x: 0 }));\n' },
-  B1: { 'src/game/playerPoint.js': 'export function steadyEye(body) { return body; }\n' },
+  B1: { 'src/game/playerPoint.js': 'export function playerPoint(fallback) { return fallback; }\n' },
   V2: { 'src/game/vitality.js': 'export const isCalm = () => true;\n' },
   N6a: {
     'src/render/skyClock.js': 'export const makeSkyClock = () => ({ t: null });\n'

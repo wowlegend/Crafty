@@ -2,6 +2,7 @@ import { useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
+import { playerPoint } from '../game/playerPoint.js';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { sweepExpiredCorpses } from './corpseSweep.js';
 import { countLiveHostiles } from './hostileCount.js';
@@ -136,8 +137,9 @@ export const SpawnerSystem = () => {
     // A held world spawns and culls nothing; the check runs on the first live frame after.
     if (now - lastSpawnCheck.current >= 1000 && !isWorldFrozen()) {
       lastSpawnCheck.current = now;
-      const playerX = camera.position.x;
-      const playerZ = camera.position.z;
+      const here = playerPoint(camera.position); // the body's eye: a form's camera is behind it
+      const playerX = here.x;
+      const playerZ = here.z;
 
       // Dynamic spawning based on loaded chunks.
       // Dev capture mode: suppress this per-frame spawner so capture frames are

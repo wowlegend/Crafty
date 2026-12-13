@@ -11,7 +11,8 @@ import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from '
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.js';
 import { makeTransformState, decideTransform } from './game/beastTransform.js';
 import { canAfford, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from './game/ember.js';
-import { TRANSFORM_CAM_SEC, transformCamPose } from './game/transformCam.js';
+import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, BOOM_AIM_Y } from './game/transformCam.js';
+import { setPlayerPoint, clearPlayerPoint } from './game/playerPoint.js';
 import { markFollowView } from './render/followView.js';
 import { PanelBoundary } from './ui/panels/lazyPanels.js';
 // The beast's body is its own chunk, out of the boot download: the player's mount fetches it, long before a first
@@ -48,6 +49,8 @@ const barPays = (cost) => canAfford(useGameStore.getState().ember, cost);
 
 // music-motif v2: the stinger rarity guards (a stinger repeats no sooner than this)
 const MOTIF_COOLDOWN_SEC = 10;
+// The held view's ease toward its boom, per second (W3-A B1): fast enough that the boom reads as fixed to the avatar.
+const HELD_DAMP_PER_S = 25;
 let _lastWildheartMotif = -Infinity;
 let _lastVoidhandMotif = -Infinity;
 import { ecs, alliesQuery, mobsQuery } from './ecs/world';
@@ -134,7 +137,10 @@ export const Player = ({ isWorldBuilt }) => {
   const prevGrabRef = useRef(false);
   // S2-B1-M7a: the third-person transform-cam window. { active, t (sec elapsed), fwd (facing captured
   // at roar-start so the behind-shot is stable) }. Started on the SM 'startCharge', applied in useFrame.
-  const transformCamRef = useRef({ active: false, t: 0, fwd: [0, 0, -1] });
+  const transformCamRef = useRef({ active: false, t: 0, fwd: [0, 0, -1], phase: 'reveal', back: 0 });
+  // The held view's scratch (B1): the eye, the aim, the view direction, the boom's target and its wall ray, reused
+  // every frame so the hot path allocates nothing.
+  const heldScratch = useRef(null);
 
   // Initialize Rapier Kinematic Character Controller
   useEffect(() => {
@@ -190,6 +196,7 @@ export const Player = ({ isWorldBuilt }) => {
     }
     useGameStore.setState({ playerRigidBodyRef: rigidBodyRef, playerVisualAnchorRef });
     return () => {
+      clearPlayerPoint();
       useGameStore.setState({ playerRigidBodyRef: null, playerVisualAnchorRef: null });
     };
   }, []);
@@ -703,6 +710,7 @@ export const Player = ({ isWorldBuilt }) => {
     if (isCaptureMode()) {
       const { position, lookAt } = getCaptureOpts().camera;
       const { camera } = state;
+      clearPlayerPoint();
       camera.position.set(position[0], position[1], position[2]);
       camera.up.set(0, 1, 0);
       camera.lookAt(lookAt[0], lookAt[1], lookAt[2]);
@@ -720,9 +728,13 @@ export const Player = ({ isWorldBuilt }) => {
     // manual save see the hero-shot camera, not the body; the mobs' senses read the body (render/lookbookSeam.js).
     const lookPose = lookbookPose();
     if (lookPose) {
+      clearPlayerPoint();
       applyLookbookPose(state.camera, lookPose);
       return;
     }
+    // Where the player is for the systems that follow them (game/playerPoint.js): the body's eye, not the camera,
+    // which a beast form holds behind the body.
+    setPlayerPoint(rigidBodyRef.current.translation());
 
     // Wake up physics body
     rigidBodyRef.current.wakeUp();
@@ -777,7 +789,7 @@ export const Player = ({ isWorldBuilt }) => {
         camera.getWorldDirection(d);
         d.y = 0;
         if (d.lengthSq() > 1e-6) d.normalize(); else d.set(0, 0, -1);
-        transformCamRef.current = { active: true, t: 0, fwd: [d.x, 0, d.z] };
+        transformCamRef.current = { active: true, t: 0, fwd: [d.x, 0, d.z], phase: 'reveal', back: 0 };
         st.setBeastCharging(true); // M7c: beat-1 anticipation begins
       } else if (action === 'enter') {
         // UNLEASH: the bar is spent only on a real transform (enterBeastForm returns false when it rejects: already in a
@@ -1590,10 +1602,33 @@ export const Player = ({ isWorldBuilt }) => {
     // sets its own pose at M7d.) FPV combat aim/hit-reg is untouched — camera-only, ~1.2s.
     const tc = transformCamRef.current;
     if (tc.active) {
-      tc.t += delta;
-      if (tc.t >= TRANSFORM_CAM_SEC) {
-        tc.active = false; // window done -> FPV resumes (next branch, this same frame)
-      } else {
+      // W3-A B1: a form is held in third person. The reveal (below) pulls back as before; at its top, while a form is
+      // charging or worn, the view holds a boom behind the body (game/transformCam.js) until the form ends, then comes
+      // back to the eye. A transient store read (Game-Loop Isolation).
+      const hold = useGameStore.getState();
+      advanceTransformCam(tc, delta, hold.beastFormActive || hold.beastCharging);
+      const f = heldBlend(tc);
+      if (f !== null) {
+        const h = heldScratch.current || (heldScratch.current = { eye: { x: 0, y: 0, z: 0 }, aim: new THREE.Vector3(), dir: new THREE.Vector3(),
+          to: { x: 0, y: 0, z: 0 }, ray: new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }) });
+        h.eye.x = translation.x; h.eye.y = translation.y + EYE_HEIGHT_M; h.eye.z = translation.z;
+        // The aim hangs from the anchor's interpolated world point (the avatar's), not the stepped body.
+        const anchor = playerVisualAnchorRef.current;
+        if (anchor) anchor.getWorldPosition(h.aim); else h.aim.set(translation.x, translation.y, translation.z);
+        h.aim.y += BOOM_AIM_Y;
+        camera.getWorldDirection(h.dir);
+        // One ray a frame from the aim back along the boom: a wall or the ground pulls it in.
+        h.ray.origin.x = h.aim.x; h.ray.origin.y = h.aim.y; h.ray.origin.z = h.aim.z;
+        h.ray.dir.x = -h.dir.x; h.ray.dir.y = -h.dir.y; h.ray.dir.z = -h.dir.z;
+        const wall = world.castRay(h.ray, 8, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined,
+          rigidBodyRef.current, filterPredicate);
+        heldPose(h.eye, h.aim, h.dir, f, wall ? wall.timeOfImpact : null, h.to);
+        // Damped by elapsed time, so the boom's ease is the same at 60 Hz and 120 Hz.
+        const k = 1 - Math.exp(-HELD_DAMP_PER_S * delta);
+        camera.position.x += (h.to.x - camera.position.x) * k;
+        camera.position.y += (h.to.y - camera.position.y) * k;
+        camera.position.z += (h.to.z - camera.position.z) * k;
+      } else if (tc.active) {
         const pose = transformCamPose([translation.x, translation.y, translation.z], tc.fwd, tc.t / TRANSFORM_CAM_SEC);
         camera.position.x = THREE.MathUtils.lerp(camera.position.x, pose.position[0], 0.85);
         camera.position.y = THREE.MathUtils.lerp(camera.position.y, pose.position[1], 0.85);
@@ -1639,6 +1674,9 @@ export const Player = ({ isWorldBuilt }) => {
   // The same for a lookbook hero pose (render/lookbookSeam.js): an elevated shot with the hands in the corner would
   // misrepresent the frame. An eye pose keeps them. Changes only when the probe poses or clears, never per frame.
   const lookbookOn = useSyncExternalStore(subscribeLookbook, lookbookHidesHands);
+  // And while a beast form is worn: the view holds behind the body (W3-A B1), where hands in the corner would be no one's.
+  // Changes only at a form's start and end, never per frame.
+  const inForm = useGameStore((s) => s.beastFormActive);
 
   return (
     <group>
@@ -1680,7 +1718,7 @@ export const Player = ({ isWorldBuilt }) => {
       {/* The hands live in the viewmodel scene, not on the camera: the composer draws them after the world with their
           own FOV and depth range, so they never sink into a wall and cast no shadow (render/viewmodel.js). */}
       <ViewmodelLayer>
-        {!inCapture && !lookbookOn && (
+        {!inCapture && !lookbookOn && !inForm && (
           <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
         )}
       </ViewmodelLayer>
