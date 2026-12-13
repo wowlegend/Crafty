@@ -20,6 +20,7 @@ import { HEARTH_Y } from '../world/homeAnchor.js';
 import { FEET_OFFSET } from '../render/BeastAvatar.jsx';
 import { GameMethods } from '../GameMethods';
 import { applyFusion } from '../game/hybrids';
+import { MOB_TYPES } from '../game/mobTypes';
 import { getLiveZones } from '../world/ElementZoneSystem';
 import { spawnZone, clearZones } from '../game/elementZones';
 import { loadPanels } from '../ui/panels/lazyPanels.js';
@@ -92,6 +93,15 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
       }
     });
     return out;
+  });
+  // Draw a mob as the box body even where its type has an authored model (render/characterModels.js): a mob given a body
+  // size of its own keeps the box, and this one is its type's own size, so the box is the type's box. The specs that read
+  // the box look's hulls and rims (feedback-grammar) stage their mob with it. Returns whether the mob was found.
+  registerTestHook('boxBody', (id) => {
+    const e = mobsQuery.entities.find((m) => m.id === id);
+    if (!e || !MOB_TYPES[e.type]) return false;
+    e.bodySize = [...MOB_TYPES[e.type].bodySize];
+    return true;
   });
   // Turn a mob to face the game camera, then by `yawDeg`, and copy the pose on the next frame (snapSync), so a held
   // world shows it at a known angle (the feedback-grammar E2E shoots the edge head-on and turned). Returns its rotation.

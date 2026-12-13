@@ -131,6 +131,8 @@ if [ "$TIER" = "commit" ]; then
   STAGED_LIST="$(mktemp "${TMPDIR:-/tmp}/crafty-staged-XXXXXX")" || STAGED_LIST=""
   if [ -n "$STAGED_LIST" ] && ! staged_frontend_files "$ROOT" >| "$STAGED_LIST"; then rm -f "$STAGED_LIST"; fi
   step "vitest related (the unit tests that statically import a staged file)" node scripts/ci/related-tests.mjs --staged-list "$STAGED_LIST"
+  # A registry row is data no unit test imports, so `vitest related` never reads one; its schema check is 0.2 s.
+  step "registry-harvest (every registry row passes the schema, every source item has a row)" node scripts/ci/registry-harvest.mjs --check
   rm -f "$STAGED_LIST"
 fi
 if [ "$TIER" = "certify" ] || [ "$TIER" = "fast" ]; then

@@ -66,6 +66,9 @@ async function placeMob(page, distance, type) {
     const before = new Set(window.__craftyTest.call('readMobs').map((m) => m.id));
     s.spawnMob(gx, gz, kind, gy);
     const mob = window.__craftyTest.call('readMobs').find((m) => !before.has(m.id));
+    // The box body, before its first render: the zombie and the boar draw authored models otherwise, and this reads the
+    // box look's hulls and rims.
+    if (mob && !window.__craftyTest.call('boxBody', mob.id)) return null;
     s.triggerHitstop(200000);
     if (mob) window.__craftyTest.call('faceMob', mob.id, 0);
     for (let i = 0; i < 4; i++) await frame();

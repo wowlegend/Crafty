@@ -19,7 +19,7 @@ import { worldDelta } from '../game/worldClock.js';
 import { handSwing, slashSweep } from '../game/meleeString.js';
 import { lookbookHandPose, lookbookHandPoseKind, subscribeLookbook } from './lookbookState.js';
 import {
-  GAUNTLET, GAUNTLET_PARTS, HAND_REST_ROT, VIEWMODEL, handAnchors, installValueFloor, makeGauntletMaterials, makeHeldMaterial, stepFormTint,
+  GAUNTLET, GAUNTLET_PARTS, HAND_REST_ROT, gauntletGeometry, VIEWMODEL, handAnchors, installValueFloor, makeGauntletMaterials, makeHeldMaterial, stepFormTint,
 } from './viewmodel.js';
 import { frameScale, swingPose, swingFit, chargePose, chargeFit, castPose } from './handPose.js';
 
@@ -205,13 +205,12 @@ const ProceduralRibbonTrail = ({ rightHandRef, isSwinging, weaponType }) => {
   );
 };
 
-/** One ember gauntlet, in the fist's frame: the boxes of render/viewmodel.js GAUNTLET_PARTS, which the anchor gate
- *  projects to keep each fist in frame. */
+/** One ember gauntlet, in the fist's frame: the rounded boxes of render/viewmodel.js GAUNTLET_PARTS, which the anchor
+ *  gate projects to keep each fist in frame. */
 const Gauntlet = ({ mats, children }) => (
   <>
     {GAUNTLET_PARTS.map((p) => (
-      <mesh key={p.name} position={p.pos} material={mats[p.mat]}>
-        <boxGeometry args={p.size} />
+      <mesh key={p.name} position={p.pos} material={mats[p.mat]} geometry={gauntletGeometry()[p.name]}>
         {p.outline && <Outlines thickness={GLOVE_OUTLINE_T} color={GAUNTLET.ink} toneMapped={false} />}
       </mesh>
     ))}
