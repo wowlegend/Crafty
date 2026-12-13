@@ -15,7 +15,7 @@ import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
 import { grassTops, columnTops } from './grassField.js';
 import { generateMesh } from './mesher.js';
-import { chunkColumns, meshSmoothChunk, groundMask, clearGround } from './smoothChunk.js';
+import { chunkColumns, meshSmoothChunk, groundMask, clearGround, liftBlades } from './smoothChunk.js';
 import { GROUND_SMOOTH } from './groundMode.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex, chunkOf } from './chunkLayout.js';
 
@@ -236,7 +236,7 @@ function brokenBlock(cx, cz, x, y, z, prevBlock) {
 function postChunkMesh(cx, cz, key, blocks) {
   const meshData = smoothGround ? smoothChunkMesh(cx, cz, key, blocks) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
   const { topCodes, topYs } = columnTops(blocks, getIndex, CHUNK_SIZE, CHUNK_HEIGHT);
-  const gTops = grassTops(topCodes, topYs, CHUNK_SIZE, cx * CHUNK_SIZE, cz * CHUNK_SIZE, { stride: 2, cap: 50 }, biomeChunks.get(key));
+  const gTops = standOnGround(grassTops(topCodes, topYs, CHUNK_SIZE, cx * CHUNK_SIZE, cz * CHUNK_SIZE, { stride: 2, cap: 50 }, biomeChunks.get(key)), cx, cz, key, blocks);
   self.postMessage({
     type: 'chunk_mesh',
     payload: {
@@ -258,6 +258,12 @@ function postChunkMesh(cx, cz, key, blocks) {
     meshData.indices.buffer,
     meshData.ao.buffer
   ]);
+}
+
+/** Grass blades stood on the smooth ground (world/smoothChunk.js liftBlades); with cubes, the top cell's face is the ground. */
+function standOnGround(blades, cx, cz, key, blocks) {
+  if (!smoothGround) return blades;
+  return liftBlades(blades, { columns: columnsOf(cx, cz, key), blocks, ground: groundChunks.get(key), originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE });
 }
 
 /** The chunk's mesh with smooth ground (world/smoothChunk.js), read from its own blocks and its eight neighbours'. */

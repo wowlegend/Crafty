@@ -28,6 +28,9 @@ const LIMIT = 1;
 // cell is solid to the field as it is to mining and placing, even where H falls on its centre.
 const EPS = 1e-3;
 
+/** A column's ground height as the field draws it: H kept inside its top cell and the one above (see EPS). */
+export const groundHeight = (surface, top) => Math.min(top + 1.5 - EPS, Math.max(top + 0.5 + EPS, surface));
+
 /** The index of sample (x, y, z), x and z from -APRON to CHUNK_SIZE - 1 + APRON. */
 export const fieldIndex = (x, y, z) => (y * SPAN + (z + APRON)) * SPAN + (x + APRON);
 
@@ -49,7 +52,7 @@ export function buildField({ kind, surface, topY, out, height = CHUNK_HEIGHT }) 
     for (let x = -APRON; x < CHUNK_SIZE + APRON; x++) {
       const c = (z + APRON) * SPAN + (x + APRON);
       const top = topY[c];
-      const h = Math.min(top + 1.5 - EPS, Math.max(top + 0.5 + EPS, surface[c]));
+      const h = groundHeight(surface[c], top);
       for (let y = 0; y < height; y++) {
         const i = fieldIndex(x, y, z);
         const solid = kind[i] === SMOOTH;
