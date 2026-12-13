@@ -732,7 +732,7 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
     const step = () => {
       const sky = window.__craftyTest.call('readSkyLight');
       const s = window.useGameStore.getState();
-      log.push({ at: performance.now(), cycle: sky?.cycle ?? null, day: s.isDay, bloomAhead: (s.bloomSpikeUntil || 0) - performance.now() });
+      log.push({ at: performance.now(), cycle: sky?.cycle ?? null, frame: sky?.frame ?? null, day: s.isDay, bloomAhead: (s.bloomSpikeUntil || 0) - performance.now() });
       if (!window.__fnSkyDone) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);

@@ -7,11 +7,13 @@ import { skySteps, firstCut, medianFrameSec } from '../e2e/_firstNightSky.js';
  * followed rush also does on a page drawing a few frames a second. Driven here on logs of the sky's clock at 60 and at
  * 5 frames a second: a followed rush is never a cut, a 60-unit snap always is, and a wrap past the cycle's end is not.
  *
- * Mutation-Proof: via scripts/dev/mutate.sh, 2 tests, each observed RED:
+ * Mutation-Proof: via scripts/dev/mutate.sh, 3 tests, each observed RED:
  *   S1 plausible-wrong: the pan's bound fixed at a 60 fps frame's (no frame time) -> "a followed rush is never a cut"
  *   S2 the wrap dropped -> both tests (the rush's log crosses the cycle's end too)
  *   S3 plausible-wrong: a cut read only above 60 units (the snap's own size) -> "a 60-unit snap is a cut"
  *   I0 identity (a comment edit in _firstNightSky.js) SURVIVED.
+ *   P1 the repeated drawn frame kept -> "a rush the game draws at 4 frames a second ... is not a cut"
+ *   P2 every entry after the first dropped as a repeat -> that test and the 60/5 fps rush
  *
  * NOT CHECKED HERE: the sky in the game (N6a builds the followed rush; the beat reads it there).
  */
@@ -35,6 +37,24 @@ describe('a cut in the sky', () => {
       expect(firstCut(steps), `a followed rush is never a cut (${fps} fps)`).toBeNull();
       expect(medianFrameSec(steps)).toBeCloseTo(1 / fps, 6);
     }
+  });
+
+  it('a rush the game draws at 4 frames a second, read on the page\'s 60, is not a cut; a snap there still is', () => {
+    // The page's requestAnimationFrame runs at 60 and reads the sky each time; the paced game canvas draws every 15th.
+    const paced = (step) => {
+      const out = [];
+      let u = 1100, frame = 0;
+      for (let i = 0; i <= 60 * 3; i++) {
+        if (i % 15 === 0) { frame += 1; u += step(frame); }
+        out.push({ at: (i * 1000) / 60, cycle: (((u % UNITS) + UNITS) % UNITS) / UNITS, frame });
+      }
+      return out;
+    };
+    const rush = skySteps(paced(() => RATE / 4), UNITS, RATE);
+    expect(firstCut(rush), 'a followed rush drawn at 4 fps is never a cut').toBeNull();
+    expect(medianFrameSec(rush)).toBeCloseTo(0.25, 6);
+    const snap = skySteps(paced((f) => (f === 6 ? 60 + RATE / 4 : RATE / 4)), UNITS, RATE);
+    expect(firstCut(snap)?.du, 'a snap drawn at 4 fps is still a cut').toBeCloseTo(60 + RATE / 4, 6);
   });
 
   it('a 60-unit snap is a cut at either rate, and a wrap past the cycle\'s end is not a cut', () => {
