@@ -1,81 +1,128 @@
-## 2026-12-13 (W3-A B1 to D3) — [LOOP] the beast held in view, the lend, groups at the door, the cold Hearth, the siege on the build, the flame, the dawn
+## 2026-12-13 (W3-A L2, L3, N8) — [LOOP] the lantern, its price at the Forge, and the respawn at the nearest light
 
-D+1. **B1: the beast form is held in third person, not revealed and dropped.** The roar's reveal used to pull back for
-     1.2 s and return to the eye for the rest of the form. Now, at the reveal's top, a boom holds behind the body until
-     the form ends, then returns in 0.3 s (`game/transformCam.js`: reveal, held, return). The boom keeps the camera's
-     own yaw and pitch, so mouse look and the crosshair work; one ray a frame pulls it short of a wall. The player's
-     point moves off the camera onto the body (`game/playerPoint.js`), read by the tracker, the orbs, the loot magnet
-     and the spawner, so a camera behind the body moves nothing in the world. Why: the form the player just became was
-     never seen again. Beat (c) gates.
+D+1. **L2: the lantern is block 16** (`world/blockIds.js`, `world/Blocks.js`): an iron frame round amber panes lit by
+     a teardrop flame, painted on the block array (`world/proceduralTextures.js`), glowing at night through the
+     terrain's glow term (`world/oreGlow.js` `BLOCK_GLOW`, 1.6, past the bloom threshold) while its iron masks to 0.
+     Each placed lantern asks the light pool for a warm light at its cell's centre (`render/LanternLights.jsx`); low
+     tier has two pool lights, so a ring of lanterns lights its nearest two and glows on the rest. Why: the night's
+     build verb needs a light the player makes. The glow map now spans iron to the lantern, with cobblestone and glass
+     baked black between. Closes `REVIEW:w2k:hand-kept-layer-tables`: the tiling and mean tables are keyed by name and
+     derived from `BLOCK_NAME`, and each ore's nugget share and lift sit on its `ORE_TILES` row, so id 16 took no hand
+     table edit. The old numeric key 18 for the bark side would have pointed at the snow side once the variants moved up.
 
-D+2. **R1: the Hearth lends the roar once, on night 1's third wave** (`night/hearthLend.js`): with the roar learned, the
-     Hearth lit and the bar not full, the bar fills and "The Hearth lends you its fire. Hold R." shows. Asked on wave 3's
-     first placement, once a night. Why: the first night's climax should be the beast, and a new player's bar is rarely
-     full by then. Beat (h) gates.
+D+2. **The lantern takes diamond's hotbar slot.** The bar has nine slots; placing a diamond spends what the Forge's
+     Diamond Sword and relic tiers take, and the lantern is the night's build verb. Diamond stays in the bag.
 
-D+3. **J1: the scripted night (`scripts/visual/first-night.mjs`) runs on every night PR on CI's software GL**, beside the
-     awaiting beats, with its report in the log; not required. It waited on a machine with a GPU. Its verdict (does the
-     night read as a siege to someone who has not seen it) is still owed: `REVIEW:w3a-first-night:j1-verdict`.
+D+3. **L3: Mara's Forge sells a lantern for 2 coal, 1 iron and 20 coins** (`game/forge.js` GOODS); short of any, the
+     purchase is refused and nothing changes. Coal becomes a Forge material, so the inspector says so. Beat (g)'s
+     Forge check gates; its ward checks wait on N2's `ambientAttempts` hook. The 16 m ward's readability (a ring while
+     a lantern is held) waits on a real-GPU night frame: `REVIEW:w3a-l2:lantern-night-look`.
 
-D+4. **N1: the encounter table** (`night/encounters.js`, `pickEncounter`): rows on the post-Cut roster, tier scaling,
-     elites from tier 2, the hostile bias kept meaningful by two passive night rows (nights 1 to 3 read 0.927, 0.942,
-     0.957 against the per-type pick's 0.926, 0.941, 0.955). **Deviation:** the creature roster keeps its own pick by
-     the lands of a column, ahead of the table, so the table picks per anchor, not per column.
+D+4. **N8: a death rises at the lit light nearest the fall** (`game/spawnPlacement.js` `respawnAnchor`,
+     `besideLightGround`; the Player's respawn in `Components.jsx`). The body lies where it fell through the death
+     screen, so that point is read. The Hearth is the origin plinth: a fall nearest it, or with no light lit, rises at
+     the origin corner as before. A fall nearest a lantern rises on the column beside it whose ground is nearest the
+     lantern's floor, sides before corners, never on the lantern. The hold, the camera, the wait, the blind fallback and
+     the followed drop all take the anchor; the void guard still goes to the origin. Beat (f) has no red left and gates.
+     **Deviation:** the plan's rout (siege mobs within 16 m flee for 8 s) is not built, because the mob AI has no flee
+     state; it is `REVIEW:w3a-n8:siege-rout-at-respawn`, and the 5 s respawn protection guards until then.
+     **Reflection and process fix.** Two lessons. (1) A table keyed by a number that another table also numbers breaks
+     silently when ids move; the layer tables are now keyed by name, the grammar gate reads its painted set off the
+     tiling table, and `.claude/rules/game-code.md` says a new per-layer table is keyed by name, from this PR. (2) A
+     mutant showed one L2 edit (the lantern in the grey set) changed nothing, so it was dropped: running the mutant
+     before keeping an edit finds dead code as well as weak gates. The plan named a field (`routUntil`) as if the AI had
+     it; a unit that leans on a field the code lacks now opens a row for it at lane start, not at landing.
 
-D+5. **N2: one door for every mob** (`systems/spawnMob.js`): a caller that names a source meets one 3-a-second budget,
-     the cap (`siegeParams` at the player's tier; it now bounds the boot ring, which had placed 20 against 16), the
-     ward (no ambient or boot hostile within 16 m of a lit light) and a 64-entry log. **Deviations:** the boot ring is
-     capped but not budgeted, since it fills an empty world once; the kindle source admits hostiles, with a 32 m calm
-     zone around the cold Hearth instead (D2); elites only at tier 2 and above.
+D+5. **N2: the beat reads the real spawner through `ambientAttempts`** (`systems/spawnMob.js` `hostileAt`,
+     `wardedFromNature`; `systems/spawnPlacement.js` `spawnCandidates`, `spawnPick`; `systems/SpawnerSystem.jsx`). The
+     ward check is one function shared by the live spawn and a dry run that spends no budget and adds no mob, and the
+     candidate band (20 to 90 m chunks, picked 28 to 85 m) is pure, so the hook and the night draw from the same ground.
+     With N2 and N8 in, the awaits list is empty: beats (f) and (g) gate in CI's required e2e. **Reflection and process
+     fix.** (1) The first gate put its lantern inside the lit Hearth's ward, so it proved the Hearth, not the lantern; a
+     ward gate now places its light well outside every other light's radius, as `ambient-attempts-gates` does. (2)
+     Landing #123, `prepare`'s fold renumbered the `item D+n` examples inside `land.mjs` and its test, and the fold
+     commit failed its own unit test. The fold now renumbers only `foldTargets`, which leaves out the two files that
+     teach the notation, proven by a mutant. (3) CodeQL failed #123 on a RegExp built from a dev tool's argument
+     (`boot-bytes.mjs --match`); it is a substring now. A dev script reads its arguments as data, never as a pattern.
+     (4) #123's required e2e went red three ways after the fold, each a test reading wall time the game does not run on:
+     heavy-melee waited for the camera at the head when the held view (B1) keeps it behind the body; the First Night's
+     beats (c), (d) and (e) read 1 s, a regen rate and 6 s of wall clock on a page drawing a frame every few hundred
+     ms. They now read the held view's pose, stepped sim time and frames (`_firstNightClock.js`, with its own mutants),
+     paid regen time, and day-clock ticks. A beat that times anything states which clock it reads; a wall-clock
+     deadline in an e2e needs a reason in its comment. The worn form also hid the hands by unmounting them, so every
+     form change recompiled their shaders mid-fight; they are hidden in place now.
 
-D+6. **N3: the world's mobs arrive in groups from the table** (`night/groupPlacement.js`, published as
-     `store.ambientGroups`): leader first, within 3 m of the anchor, through the door. **Deviations:** before the night
-     chunk arrives the per-type pick still runs, so a boot ring that runs first stands singles; a group that waits a
-     tick takes the tier of the anchor it is placed at.
+D+6. **S1: the night has its own voices** (`night/voices.js`, installed by `night/night.js`). Each hostile archetype
+     winds up with its own synth voice at the mob (both husks share one): at most three sounding at once, nearest the
+     listener first, one voice not again within 300 ms, so a siege is a few clear tells. The kindle flares at the
+     Hearth's brazier instead of borrowing the dawn chime; each later wave calls once from where its marchers stand,
+     the nightfall horn calling the first; the dawn swells under the chime. `WINDUP_MS` stays 380. All of it rides the
+     night chunk, so the boot chunk is unchanged. The mix by ear stays Kevin's (STATUS #44). **Reflection and process
+     fix.** A sound that must answer an event within 100 ms cannot be timed off frames on CI, so the dev bridge now
+     stamps each windup as the bus delivers it (`readWindups`) and the e2e reads both sides on the page clock. The
+     same pattern applies to any later "X within N ms of Y" check: stamp both at their source, never at a frame.
 
-D+7. **N6b: an elite cannot be bound and pays its rank's XP** (`game/eliteRank.js`, `allegiance.js canBind`). The snare's
-     filter in `Components.jsx` has no unit seam; the converter refuses an elite under it either way.
+D+7. **E1: the first hour's economy is measured, not guessed** (`scripts/visual/first-night.mjs --until level5`). The
+     scripted run plays past dawn to level 5 (or 25 minutes) and reports ember at the horn and at wave 3, seconds to
+     levels 2 and 5, coins at dawn and at level 5, and the first Forge offer the player could pay for, in a non-required
+     CI job's log. A field never reached is null and said so; a field the seam never gave fails the run. **Reflection
+     and process fix.** The played night (J1) stood still for ten minutes on CI and then a contact-sheet crash hid even
+     that, so the run carried no evidence of why. Every scripted run now prints a trace each 10 s and its report before
+     any picture, and a picture the renderer refuses is a note, not a crash: a long probe reports as it goes.
 
-D+8. **C0b: the spell effects move out of the boot chunk** (`render/magicWand.jsx` keeps the wand; `spellVfx` loads on
-     demand, marker `crafty:spell-vfx`): index went from 651.7 KB to 641.4 KB, the room D2 to D3 needed under a ceiling
-     that does not rise. A cast before the chunk arrives draws nothing and still deals its damage.
+D+8. **N9: the cobblestone rooms get guardians** (`world/dungeonStamp.js`, `night/dungeonGuard.js`). The worker has
+     stamped a sealed room with an altar in 2.5% of chunks since S8, and nothing ever stood in one. The room test now
+     lives in one module the worker and the main thread both import. Within 20 m of a room and below y 26 the dungeon
+     group (guard, then warden from tier 2) stands on its floor through the spawn door, once a session. The plan's
+     `anchorMode: 'camp'` is dropped: the walls hold the guardians, and an anchor costs each a floor grid per AI tick.
 
-D+9. **D2: the Hearth starts cold, and the player kindles it.** A new world's Hearth is unlit (`prologueFlags.js`); G
-     within 3 m lights it (`night/kindle.js`, through `talk.js`), with Pike's line and the brazier's light; hostiles keep
-     32 m off a cold Hearth (`KINDLE_CALM_M`). **Deviations:** the Pike and healer lines live in `NIGHT_STRINGS` and
-     their callers await `loadNight()` (this supersedes the task script's `i18n/strings.js` plan, which would have put
-     them in the boot chunk); a world made through WorldManager and a failed load both start lit, so no old save meets a
-     cold Hearth; the kindle's voice borrows the dawn chime. Beat (a) gates.
+D+9. **CI: on a pull request the WebGPU shards run two at a time** (`.github/workflows/webgpu-e2e.yml` `max-parallel`).
+     **Reflection and process fix.** #123's required e2e failed beats (b) and (e) on timing presence checks ("the page
+     did not answer in 5 s", a frame every 0.93 s) while eight WebGPU software-render shards ran beside it, all on the
+     same runner pool. A non-required suite must not starve a required one: the WebGPU shards are capped on PRs, which
+     took the frame interval to 0.31 s. Beat (e)'s aim then failed on its own: it aimed by `lookAt` from a camera that
+     had not followed the body, at a captain that had walked onto the player. An e2e aims from the body at where its
+     target stands on the input event itself, never at where it stood before a wait. Once the aim held, the beat
+     reached its dawn and crashed on its own red line: the sky check built "the sky cut ... ${cut.du}" before the
+     verdict, and a passing rush has no cut. `red()` and `presence()` take the line as a function now, read only on a
+     red. Both lessons are rules 9 and 10 in `.claude/rules/gates-and-probes.md`.
 
-D+10. **N7: the siege remembers the player's build.** `world/blockRecord.js recordPlaced` keeps placed blocks in order
-     (delete then set, so a re-placed key is newest); `night/buildMemory.js buildAnchor` gives the centroid of the newest
-     48 placed blocks within 12 m of each other, 6 at least, within reach of the Hearth. The director reads it at
-     nightfall and at each wave's launch, and marchers aim at the nearer of the lights and the build. **Deviation:** the
-     module lives in `night/`, not `game/`, and the ordering is in `placeAtHit.js` through `blockRecord.js`, not in
-     `Terrain.jsx`. Why: a siege that ignores what the player built makes building pointless on the one night it counts.
+D+10. **R1: a relit shrine is a light the world keeps** (`game/frontier.js`, `game/lights.js`, `game/saveSchema.js`).
+     It joins the lit lights with its own radius, 48 m, wide enough to clear the spawner's 28 m floor round a player on
+     the plinth, and a fall nearest it rises 8 m south of its crystal, off the plinth. The record is the store's
+     `litShrines`, saved as `lit` in the shrine record beside `reached` and `rewarded`. The relight plan
+     (2026-10-27-crafty-relight-frontier.md) proposed its own sanctuary check; reusing the lights list means the ward,
+     the respawn and the night's sense of light are one rule.
 
-D+11. **H1: the Hearth's flame drains while marchers stand at it, and relights.** `night/hearthFlame.js`: 1/60 a second
-     per marcher within 3 m, shown in quarters, the store written only when the quarter changes; at 0 the Hearth is
-     doused, with its line; G within reach relights it, only when calm. **Deviation:** a director-level unit test drives
-     it in place of the task script's e2e. Whether the drain earns its place, kept or cut, is owed on two lived nights:
-     `REVIEW:w3a-first-night:h1-flame-verdict`.
+D+11. **R2: hold the light at a frontier shrine** (`night/shrineHold.js`, `night/shrineHoldRun.js`,
+      `night/shrineHoldViews.jsx`). Talk at an unlit shrine's crystal (within 9 m) starts a 45 s hold: two waves of up
+      to four hostiles come from 16 to 20 m out, an ember ring marks 12 m and a bar fills. Leaving the ring for 3 s, or
+      falling, fails it; holding to the end lights the shrine and dissolves what is left, unrewarded. Refused while the
+      dragon is awake. It places through the spawn door (source `shrine`), and room is made with the siege's
+      `hornClearance`, not the plan's own `pickRoomToFree`; ambient refill pauses while it runs. No capture-mode check:
+      the capture-guards ratchet holds, and a capture fixture never presses Talk at a shrine.
 
-D+12. **D3: the dawn pays off** (`night/dawnPayoff.js`, on the dawn event): the Hearth's line (held or out), a swell, a
-     flare of sparks at the brazier, every hostile within 40 m sent out to 56 m (each march target cleared after 8 s only
-     if unchanged), and 2 s later the lantern hint. **Deviation:** the Hearth's lines are not `notice.dawn*` keys and the
-     lantern line waits 2 s, because beat (e) counts exactly one `notice.dawn*` line, the dawn reward's. Beat (e) gates.
+D+12. **R3: a relit shrine burns ember under a column of light** (`Terrain.jsx` `Landmark`). Its crystal turns from cold
+      #9FB4CC to ember #FFB347, brighter and larger, under an additive beam 160 m tall seen across the frontier; the far
+      beacon skips lit shrines (`world/shrines.js` `nearestLandmark` takes a skip). Real-play only. The real-GPU frame
+      is owed to the look judge.
 
-D+13. **Beats (b) and (d) read the world's clock, not the wall's** (PR #119's second CI run). After main's painted
-     tiles merged in, CI's software renderer stalled for seconds at a time: (d)'s 7 s of wall readings ended after 2 to 3
-     s of world time, and (b)'s marchers stepped almost nothing in 15 s of wall. (d) hits and reads in one page task
-     until the span of world time has passed; (b) reads every 5 s of the world's stepped time (each frame's advance,
-     capped as every mover's step is). No threshold or timeout changed.
-     **Reflection and process fixes.** Three gaps found while landing, each fixed where it bit: (1) `land.mjs prepare`
-     said "Conflicts:" over an empty list when the merge was clean but a hook refused its commit, and the commit hook
-     asked a merge for mutation proof of gate edits it only carried in from main: prepare now prints the hook's
-     verdicts, and a merge owes nothing for a file exactly as the merged-in branch has it (item 607). (2) prepare
-     renumbered `item D+1` only in Markdown and JSON, so #119's N5 citation stayed `D+1` in `lights.js`: it now
-     renumbers citations in code comments too, never a bare `D+1`. (3) Making room under the boot ceiling took a scratch
-     source-map script; it is kept as `frontend/scripts/dev/boot-bytes.mjs` (bytes per source file in the boot set,
-     no new dependency). The timing lesson: a beat that times gameplay in wall seconds measures the renderer, not the
-     game; `.claude/rules/gates-and-probes.md` should say so, and does from this PR.
+D+13. **R4: lit shrines weaken the dragon** (`game/bossTier.js` `wardedDamage`, `WARD_STRIPS`). Each lit shrine, up to
+      three, makes the player's hits land as on a dragon with 10% less health, and takes a trick: the skeletons it
+      calls, then the lava, then the fireball. The bar reads "Weakened by N lit shrines". The plan put the ward on the
+      max health; it is on the hits, so every saved health, phase threshold and bar stays the tier's, and a shrine lit
+      between visits to a begun fight needs no rescale. The plan's tricks (summon, quake, knockback) predate the dragon
+      rework. **Reflection and process fix.** The i18n reachability gate missed a key chosen by a ternary of two
+      literals; a key picked at run time goes in a data table, which the gate reads.
+
+D+14. **The quest spine: Pike's story from the gate to the dragon** (`night/questSpine.js`, `night/questSpineRun.js`,
+      `night/questSpineViews.jsx`). Six beats, each handed out and paid by a named villager: Old Pike a kill at the
+      gate, Mara a Forge purchase, Wren a dawn, Pike a lit shrine, Bram the siege's captain, Pike the dragon. Talk shows
+      a card that does not take the pointer; a second Talk within 15 s takes the beat, so a stray G never commits the
+      player and no panel juggles pointer lock. A met beat pays XP and coins at hand-in; a beat that already stands (a
+      shrine lit, the dragon down) is met on accept. It rides the night chunk and reaches boot code through the store's
+      `spineTalk` and `spineViews`, as the shrine hold does, so the boot chunk does not grow. It saves as
+      `questState.spine`; a save that claimed `first_blood` resumes at the Forge beat. The quest log and its bounties
+      stay as they are beside it; folding them into the spine is `REVIEW:w3a-spine:journal-bounties`. **Reflection and
+      process fix.** The tracker is the place a player looks for "what now", so the spine leads it when collapsed
+      instead of adding a second widget; every new player-facing goal goes through the tracker, not beside it.
