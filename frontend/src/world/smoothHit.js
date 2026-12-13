@@ -10,6 +10,16 @@
 // to it, and the top steps up to the air over it, unless the player's own edits (store.worldBlocks: a placed block, or 0
 // where one was mined) say the cell is not what generation left.
 import { surfaceBlockAt } from './climate.js';
+import { groundMode, GROUND_SMOOTH } from './groundMode.js';
+
+// On cube ground every hit is on a face, and a hit read off a face (a verb handed a point inside a cell, as the e2e
+// harness hands place()) means that cell; only the page's smooth ground changes the rule.
+let smoothGround = groundMode() === GROUND_SMOOTH;
+
+/** @internal the gates switch the ground the page would read from its address. */
+export function setSmoothGround(on) {
+  smoothGround = Boolean(on);
+}
 
 const AXIS = 0.999;
 const ON_BOUNDARY = 1e-3;
@@ -27,10 +37,10 @@ function onFace(p, n) {
  * @param {?{x:number,y:number,z:number}} normal the surface normal there
  * @param {-1|1} side -1 for the cell behind the surface (mining), 1 for the cell in front of it (placing)
  * @param {Map<string, number>} [worldBlocks] the player's edits, keyed `x_y_z` (store.worldBlocks)
- * @returns {?{x:number,y:number,z:number}} the cell, or null when the hit is on a cube's face and the face rules hold
+ * @returns {?{x:number,y:number,z:number}} the cell, or null on cube ground or a cube's face, where the face rules hold
  */
 export function smoothHitCell(hitPoint, normal, side, worldBlocks) {
-  if (!normal || onFace(hitPoint, normal)) return null;
+  if (!smoothGround || !normal || onFace(hitPoint, normal)) return null;
   const k = side * 0.5;
   const x = Math.floor(hitPoint.x + normal.x * k);
   const z = Math.floor(hitPoint.z + normal.z * k);
