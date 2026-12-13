@@ -1,5 +1,5 @@
 import { test, expect } from './_fixtures.js';
-import { bootDev, startPlayActive } from './_boot.js';
+import { bootDev, startPlayActive, holdActive } from './_boot.js';
 import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
 import { HALF_CYCLE_UNITS, CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
@@ -704,9 +704,21 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   const { hit: two, out: restart } = await hitThenSample(5, null, 6500);
   const moved = restart.find((h) => h.health !== two.health);
   const last = restart[restart.length - 1];
+  // What holds a regeneration, read at the end when there was none to see: the bar's top, the stance, the last hurt, the
+  // nearest hostile and the world's hold (c25b628f, shard 3: the restart held 3/3 with no reading of why).
+  const held = moved ? '' : await page.evaluate(() => {
+    const s = window.useGameStore.getState();
+    const c = window.__threeCamera.position;
+    const t = window.__craftyTest;
+    const near = t.call('readMobs').filter((m) => m.health > 0 && !m.passive)
+      .map((m) => Math.hypot(m.x - c.x, m.z - c.z)).sort((a, b) => a - b)[0];
+    return `; held by: max ${s.maxHealth}, alive ${s.isAlive}, stance ${JSON.stringify(t.call('readStance'))}, last hurt `
+      + `${s.lastHurtAt == null ? 'none' : `${((t.call('worldNow') - s.lastHurtAt) / 1000).toFixed(1)} world s ago`}, `
+      + `nearest hostile ${near == null ? 'none' : `${near.toFixed(1)} m`}`;
+  });
   red('restart', Boolean(moved) && at(moved, two) >= 3.9 && last.health > two.health, moved && at(moved, two) < 3.9
     ? `after a hit at 3 s health moved ${at(moved, two).toFixed(1)} s after it: the clock did not restart`
-    : `after a hit at 3 s health held to ${at(last, two).toFixed(1)} s and did not come back (${two.health} -> ${last.health}); [world s, wall s, health]: ${trace(restart, two)}`);
+    : `after a hit at 3 s health held to ${at(last, two).toFixed(1)} s and did not come back (${two.health} -> ${last.health}); [world s, wall s, health]: ${trace(restart, two)}${held}`);
 });
 
 beat('e', 'captain: his kill by a real click brings day within 6 s, the rush with no sky cut, the reward once, the payoff, the swell', async (page, { red, standIn }) => {
@@ -919,7 +931,7 @@ beat('h', 'lend: on night 1 a lit Hearth fills the bar to 100 as wave 3 is place
     : `no wave 3 on night 2 to refuse the lend at: the store holds ${JSON.stringify(two.night.siege)}`);
 });
 
-// --- the lantern, for (f) and (g): chosen on the hotbar by a real click, placed by a real right click, mined by a left ---
+// --- the lantern, for (f) and (g): chosen on the hotbar by the real wheel, placed by a real right click, mined by a left ---
 
 async function placeLantern(page, { red }) {
   presence((await page.locator('[data-hotbar-block]').count()) > 0, 'the hotbar shows no slot at all: no lantern slot could be read');
@@ -929,13 +941,30 @@ async function placeLantern(page, { red }) {
     return null;
   }
   await page.evaluate(() => { const s = window.useGameStore.getState(); if (!(s.inventory.blocks.lantern > 0)) s.addToInventory('lantern', 1); });
-  await slot.click();
+  // Chosen by the wheel, a notch at a time, as a desktop player with a locked pointer chooses: a DOM click on the slot
+  // under a locked pointer is no player's input, and on CI it was intercepted by the canvas, or went through and the right
+  // click after it placed none (c25b628f, shard 3, (f) and (g) 3/3). The wheel, like the click, needs the live gate.
+  const picked = () => page.evaluate(() => window.useGameStore.getState().selectedBlock);
+  await page.mouse.move(640, 400);
+  await holdActive(page);
+  for (let i = 0; i < 12 && (await picked()) !== 'lantern'; i++) {
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(150); // past the stepper's 80 ms gesture gap: each notch is its own gesture, one slot
+  }
+  presence((await picked()) === 'lantern', `the wheel never reached the lantern slot (selected ${JSON.stringify(await picked())})`);
   await stand(page, { x: LANTERN_STAND[0], z: LANTERN_STAND[1], heading: 0, pitch: -50 });
   await page.evaluate(frames, 10);
+  await holdActive(page);
   await page.mouse.click(640, 400, { button: 'right' });
   const placed = await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 1, null, { timeout: 5000 })
     .then(() => true, () => false);
-  if (!red('place', placed, 'a real right click with the lantern selected placed none')) return null;
+  const why = placed ? '' : await page.evaluate(() => {
+    const s = window.useGameStore.getState();
+    const ray = window.GameMethods?.castBuildRay?.();
+    return ` (gate ${window.__craftyTest.call('readIntents').active ? 'live' : 'shut'}, selected ${s.selectedBlock}, `
+      + `${s.inventory.blocks.lantern ?? 0} in the bag, the build ray ${ray ? `on ${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : 'on nothing'})`;
+  });
+  if (!red('place', placed, `a real right click with the lantern selected placed none${why}`)) return null;
   return (await page.evaluate(readNight)).lanterns[0];
 }
 
