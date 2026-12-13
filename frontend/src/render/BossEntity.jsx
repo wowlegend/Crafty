@@ -93,6 +93,8 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
     const tierPhases = useMemo(() => bossTierStats(bossTier).phases, [bossTier]);
     const meshRef = useRef();
     const headMatRef = useRef();
+    // The box head's own material: the box and the authored body are both up while the body's shaders build.
+    const boxHeadMatRef = useRef();
     const { camera } = useThree();
 
     // Inverted-hull contour outline gate (matches mob/prop pattern). The boss keeps its
@@ -113,9 +115,11 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
     // membership transition, never per frame, so Game-Loop-Isolation holds: a boss hit is a rare event, not a
     // per-frame one.
     const [isFlashing, setIsFlashing] = useState(false);
-    // The authored dragon (render/dragonModel.js) replaces the box parts once it loads; the box draws until then, and
-    // stays if the load fails.
+    // The authored dragon (render/dragonModel.js) replaces the box parts once it loads and its shaders are built; the
+    // box draws until then, and stays if the load fails.
     const [model, setModel] = useState(dragonModel);
+    const [bodyReady, setBodyReady] = useState(false);
+    const markBodyReady = useCallback(() => setBodyReady(true), []);
     useEffect(() => {
         if (model) return undefined;
         let live = true;
@@ -307,7 +311,9 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
             } else if (decalRef.current.mesh) {
                 showDecal(null, 0, 0);
             }
-            glowHead(headMatRef.current, isFlashing, held || hold === 'fireball' ? HOLD_RAMP : 0);
+            const ramp = held || hold === 'fireball' ? HOLD_RAMP : 0;
+            glowHead(headMatRef.current, isFlashing, ramp);
+            glowHead(boxHeadMatRef.current, isFlashing, ramp);
             return;
         }
 
@@ -442,7 +448,9 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
             else decal.mesh.material.opacity = decalOpacity(now, decal.until, decal.windupMs);
         }
         const moveDef = rec.move ? DRAGON_MOVES[rec.move] : null;
-        glowHead(headMatRef.current, isFlashing, moveDef ? windupRamp(now, rec.windupUntil || rec.castUntil, moveDef.windupMs) : 0);
+        const ramp = moveDef ? windupRamp(now, rec.windupUntil || rec.castUntil, moveDef.windupMs) : 0;
+        glowHead(headMatRef.current, isFlashing, ramp);
+        glowHead(boxHeadMatRef.current, isFlashing, ramp);
 
         // --- Step 3: High-Performance Visual Bullets Solver Loops ---
 
@@ -569,7 +577,7 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
         <group name="crafty:dragon-chunk">
             {/* --- Dragon Core 3D Mesh Representation --- */}
             <group ref={meshRef} position={bossPositionRef.current} rotation={BOSS_REST.rotation}>
-                {model ? (
+                {model && (
                     <model.Body
                         gltf={model.gltf}
                         outline={!!charOutline}
@@ -579,8 +587,10 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
                         glowIntensity={HEAD_REST_GLOW}
                         headMatRef={headMatRef}
                         holdRamp={HOLD_RAMP}
+                        onReady={markBodyReady}
                     />
-                ) : (
+                )}
+                {!bodyReady && (
                     <>
                     {/* Torso */}
                     <mesh castShadow receiveShadow>
@@ -599,7 +609,7 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
                     <mesh castShadow receiveShadow position={[0, 1.4, 1.8]}>
                         <boxGeometry args={[1.4, 1.4, 2]} />
                         <meshStandardMaterial
-                            ref={headMatRef}
+                            ref={boxHeadMatRef}
                             roughness={0.15}
                             metalness={0.9}
                             color={bodyColor}
