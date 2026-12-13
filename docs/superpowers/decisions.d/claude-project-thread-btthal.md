@@ -190,3 +190,14 @@ D+18. **On a touch device no line names a key the tablet lacks** (AUDIT:replica-
       key-reachability gate called dead and which cost 1.8 KB at boot; copy that only one device class reads belongs
       in a chunk only that class loads. Process fix: the gate executes the loader on both device classes, and the
       table no longer installs itself on import, so a test can load it more than once.
+
+D+19. **Every game panel fits the screen it opens on** (AUDIT:replica-1101:4-ui-1). Settings was about 1,100 px tall
+      inside a root that clips, so at 1280x800, on an iPad (1180x820) and on a landscape phone (844x390) Resume Game,
+      Manage Worlds (the only way to load or switch a world) and Credits (the CC BY attribution) sat off-screen with
+      nothing to scroll. Inventory, Magic, Building Tools and Settings now share the pattern the Quest Log and
+      Controls panels already had: a card capped at 90% of the viewport, header and footer fixed, the body taking the
+      rest and scrolling. Gates: `tests/gates/panel-fit-gates.test.jsx` reads the rendered structure (F1 to F3 red),
+      and `tests/e2e/panel-overflow.spec.js` clicks Resume Game at the three sizes in a real browser on CI.
+      Reflection: the e2e specs asserted toBeVisible, which Playwright satisfies off-screen, so a panel could pass
+      while unreachable; the new e2e reads rects. Process fix: a panel reached only by a lived rect check is the
+      pattern, written into the spec's own header.
