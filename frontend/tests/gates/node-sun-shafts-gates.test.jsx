@@ -22,7 +22,8 @@ const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
   buildNodePostChain, SunPassNode, sunScreenUv, driveSunShafts, NodePostFX,
 } = await import('../../src/render/nodePostFx.jsx');
-const { SUN_SHAFTS } = await import('../../src/render/sunShafts.js');
+const { SUN_SHAFTS, SHAFTS_HIGH } = await import('../../src/render/sunShafts.js');
+const { skyFrameRef } = await import('../../src/render/mood.js');
 const { TIERS } = await import('../../src/render/quality.js');
 const { GatedGodRaysEffect } = await import('../../src/render/postFx.jsx');
 const THREE = await import('three');
@@ -332,7 +333,8 @@ describe('the drivers', () => {
     driveSunShafts(c.shafts, TIERS.high, false, camera);
     expect(u.on.value, 'no shafts below the horizon').toBe(0);
     driveSunShafts(c.shafts, TIERS.low, true, camera);
-    expect(u.on.value, 'the low tier casts none').toBe(0);
+    expect(u.on.value, 'the low tier casts none').toBe(0);    driveSunShafts(c.shafts, TIERS.med, true, camera, 0.35);
+    expect(u.on.value, 'the shafts blend at the strength the sun height gives, as the WebGL chain does').toBe(0.35);
   });
 });
 
@@ -346,6 +348,7 @@ describe('the component', () => {
       return <NodePostFX {...p} />;
     }
     const before = useGameStore.getState();
+    const sunY = skyFrameRef.current.sunDir[1];
     const h = await mountR3F(<Host />);
     // The shafts' last stage, the one the frame reads: the sun pass and the blur sit inside its program, out of reach of
     // a walk of the output's nodes.
@@ -362,14 +365,19 @@ describe('the component', () => {
       const [rays] = shaftsIn(pipelines[1]);
       expect(rays).toBeDefined();
       useGameStore.setState({ qualityTier: 'med', sunAboveHorizon: true });
+      skyFrameRef.current.sunDir[1] = 0.07;
       await h.step();
       expect(pipelines[1].renders).toBe(1);
-      expect(rays.gate.value).toBe(1);
+      expect(rays.gate.value, 'golden hour casts full shafts').toBe(1);
+      skyFrameRef.current.sunDir[1] = 0.54;
+      await h.step();
+      expect(rays.gate.value, "noon blends them at the sun height's strength").toBeCloseTo(SHAFTS_HIGH, 6);
       useGameStore.setState({ sunAboveHorizon: false });
       await h.step();
       expect(rays.gate.value).toBe(0);
     } finally {
       useGameStore.setState({ qualityTier: before.qualityTier, sunAboveHorizon: before.sunAboveHorizon });
+      skyFrameRef.current.sunDir[1] = sunY;
       await h.unmount();
     }
     expect(pipelines[1].disposed).toBe(true);
