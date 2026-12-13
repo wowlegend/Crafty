@@ -45,6 +45,9 @@ const THREE_WEBGPU = /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl)\.
 // Rolldown pulls a grouped module's imports into its group, so one of them in the `three` group would carry the whole
 // WebGPU build into the boot chunk with it.
 const THREE_TSL_ADDON = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]tsl[\\/]/;
+// three's GLTFLoader, fetched when the first hub NPC with an authored body mounts (render/hubNpcModels.js): out of the
+// `three` group, which loads at boot, so its 40 KB load with the model and not before the title screen.
+const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]loaders[\\/]GLTFLoader\.js$/;
 const fontsCss = readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const BOOT_FONTS = [...new Set([...fontsCss.matchAll(/url\(\s*(?:'(\/fonts\/[^']+)'|"(\/fonts\/[^"]+)"|(\/fonts\/[^)\s]+))\s*\)/g)].map((m) => m[1] ?? m[2] ?? m[3]))];
 const PRECACHE_PUBLIC = [...BOOT_FONTS, '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
@@ -131,7 +134,7 @@ export default defineConfig(({ command }) => ({
                 codeSplitting: {
                     groups: [
                         { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/, priority: 30 },
-                        { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !THREE_TSL_ADDON.test(id), priority: 20 },
+                        { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !THREE_TSL_ADDON.test(id) && !THREE_GLTF_LOADER.test(id), priority: 20 },
                         { name: 'r3f', test: /node_modules[\\/](@react-three[\\/][^\\/]+|postprocessing)[\\/]/, priority: 10 },
                     ],
                 },

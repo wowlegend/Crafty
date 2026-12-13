@@ -23,6 +23,8 @@ import { featureColor } from '../game/mobFeatures.js';
 import { VILLAGER_GREETINGS } from '../game/villagerGreetings.js';
 import { useT } from '../i18n/i18n.js';
 import { creatureBody } from './creatureBodySlot.js';
+import { hubNpcModelUrl, hubNpcModel, loadHubNpcModel } from './hubNpcModels.js';
+import { HubNpcBody } from './HubNpcBody.jsx';
 
 // How a roster creature moves its body: a hop while it walks, and for the floating ones a slow hover.
 const HOP_M = 0.07;
@@ -76,6 +78,16 @@ const MobModel = React.memo(({ entity }) => {
     l.visit = (child) => { if (child.material) applyMobLook(child.material, l); };
     return l;
   }, []);
+
+  // A hub NPC with an authored body (render/hubNpcModels.js) draws it once loaded; until then, or if it fails, the box.
+  const npcModelUrl = hubNpcModelUrl(entity);
+  const [npcModel, setNpcModel] = useState(() => (npcModelUrl ? hubNpcModel(npcModelUrl) : null));
+  useEffect(() => {
+    if (!npcModelUrl || npcModel) return undefined;
+    let live = true;
+    loadHubNpcModel(npcModelUrl).then((gltf) => { if (live && gltf) setNpcModel(gltf); });
+    return () => { live = false; };
+  }, [npcModelUrl, npcModel]);
 
   const [dialogue, setDialogue] = useState(null);
 
@@ -272,6 +284,8 @@ const MobModel = React.memo(({ entity }) => {
           <group ref={hopRef}>
             {CreatureBody && <CreatureBody type={entity.type} outline={!!q.charOutline} />}
           </group>
+        ) : npcModel ? (
+          <HubNpcBody gltf={npcModel} outline={!!q.charOutline} />
         ) : (<>
         {/* Body */}
         <mesh castShadow receiveShadow position={[0, bodyH / 2, 0]}>
