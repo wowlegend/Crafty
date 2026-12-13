@@ -15,4 +15,5 @@ D+1. **place-clear-of-player.spec.js stays as it is, and `REVIEW:webgpu-step4:me
      light-script:198, forge:164 and ember:239; those are the next lane, `REVIEW:webgpu-step4:retried`.
      Reflection: the first push of this PR failed `doc-currency` on CLAUDE.md's byte ceiling, and a sibling session had
      landed item 595 meanwhile; `node frontend/scripts/ci/doc-currency.mjs` runs without node_modules, so it runs
-     before any push that touches CLAUDE.md; item numbers now come at landing (`land.mjs`).
+     before any push that touches CLAUDE.md; item numbers now come at landing (`land.mjs`),
+     though registry-harvest's S5 still refuses `item D+n` in a `closedBy`, so this row closes on `PR #118`.
