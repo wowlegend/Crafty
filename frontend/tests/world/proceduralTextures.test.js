@@ -5,7 +5,7 @@ import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { TEXTURE_LAYER_COUNT, FACE_VARIANTS } from '../../src/world/materialGrammar.js';
 
 // The invariants the terrain relies on: layer index == block code, square REPEAT tiles, and the filtering that keeps
-// texels crisp up close and stops them sparkling at distance.
+// painted surfaces smooth up close and stops them sparkling at distance.
 describe('procedural voxel textures — the invariants the terrain relies on', () => {
   const tex = createProceduralVoxelTextures();
 
@@ -64,9 +64,10 @@ describe('procedural voxel textures — the invariants the terrain relies on', (
     expect(tex.image.width).toBeGreaterThan(0);
   });
 
-  it('is mipmapped: NEAREST up close, NEAREST within a mip level and LINEAR between levels at distance', () => {
-    expect(tex.magFilter).toBe(THREE.NearestFilter);
-    expect(tex.minFilter).toBe(THREE.NearestMipmapLinearFilter);
+  it('is mipmapped and painted: LINEAR up close, trilinear at distance, with anisotropy for grazing ground', () => {
+    expect(tex.magFilter).toBe(THREE.LinearFilter);
+    expect(tex.minFilter).toBe(THREE.LinearMipmapLinearFilter);
+    expect(tex.anisotropy).toBeGreaterThan(1);
     // The chain is built here, so the GPU must not rebuild it from the bytes.
     expect(tex.generateMipmaps).toBe(false);
     const size = tex.image.width;
