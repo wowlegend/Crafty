@@ -18,6 +18,10 @@
  * imported at all, which is why nobody had ever run this.
  */
 
+import { HEARTH_RADIUS, HUB_PAD } from './homeAnchor.js';
+import { HUB_BUILDINGS } from './hubLayout.js';
+import { CHUNK_SIZE } from './chunkLayout.js';
+
 /**
  * PURE: the half-extent, in chunks, that a stamp of `halfExtent` blocks centred at `centreOffset`
  * inside a `chunkSize` chunk can reach.
@@ -51,11 +55,27 @@ export const DUNGEON_CENTRE_OFFSET = 8;
 /** The room's floor surface: the stone floor is the layer below it. A guardian's feet stand here. */
 export const DUNGEON_FLOOR_Y = 13;
 
-/** PURE: whether chunk (dcx, dcz) holds a dungeon (2.5% of chunks). The worker stamps by it and the main thread finds
- *  rooms by it, so the two cannot disagree about where a room is. */
+/** The room's half-extent in blocks: the worker's blueprint is centred on the altar and reaches 6 either way. */
+export const DUNGEON_HALF_EXTENT = 6;
+
+/** PURE: whether a room centred in chunk (dcx, dcz) would overlap the Hearth plinth or a hub building's pad. Both are
+ *  stamped after the dungeons and fill every air block below HEARTH_Y with stone, so a room there is solid rock: no
+ *  floor for a guardian and nothing to find. The hash puts a room at the origin chunk (sin 0 is 0). Today every pad
+ *  lies in the four chunks the plinth already rules out; the pads are counted so a wider outpost keeps its rooms clear. */
+export function roomOverlapsHome(dcx, dcz, buildings = HUB_BUILDINGS) {
+  const x = dcx * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
+  const z = dcz * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
+  const r = DUNGEON_HALF_EXTENT;
+  const overlaps = (cx, cz, half) => Math.abs(x - cx) <= r + half && Math.abs(z - cz) <= r + half;
+  if (overlaps(0, 0, HEARTH_RADIUS)) return true;
+  return buildings.some((b) => overlaps(b.pos[0], b.pos[1], HUB_PAD));
+}
+
+/** PURE: whether chunk (dcx, dcz) holds a dungeon (2.5% of chunks, none under home). The worker stamps by it and the
+ *  main thread finds rooms by it, so the two cannot disagree about where a room is. */
 export function isDungeonChunk(dcx, dcz) {
   const hash = Math.sin(dcx * 12.9898 + dcz * 78.233) * 43758.5453;
-  return (hash - Math.floor(hash)) < 0.025;
+  return (hash - Math.floor(hash)) < 0.025 && !roomOverlapsHome(dcx, dcz);
 }
 
 /**

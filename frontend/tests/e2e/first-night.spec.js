@@ -679,6 +679,16 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
       await new Promise((r) => setTimeout(r, 100));
       out.push(read());
     }
+    // And on past the span for one regeneration tick and a half of wall time (REGEN_PERIOD_MS, 500): the span is often
+    // crossed by a stall, and the first reading after it ran before the regeneration's own timer, which credits the
+    // stalled world time (up to MAX_SPAN_MS) on its next tick. Ending there read a stall as a held clock (c25b628f and
+    // 295902b4, shard 3: the restart ended within a reading of a 4-5 s jump, 3/3, the stance calm and the last hurt 7 s
+    // back; a 55 that rose by exactly the 2 s cap, 12 HP, between two calls).
+    const crossed = performance.now();
+    while (performance.now() - crossed < 750) {
+      await new Promise((r) => setTimeout(r, 100));
+      out.push(read());
+    }
     return { hit, out };
   }, [amount, from, span, toFull]);
   const { hit: first, out: calm } = await hitThenSample(10, 60, 14000, true);
@@ -944,17 +954,25 @@ async function placeLantern(page, { red }) {
   // Chosen by the wheel, a notch at a time, as a desktop player with a locked pointer chooses: a DOM click on the slot
   // under a locked pointer is no player's input, and on CI it was intercepted by the canvas, or went through and the right
   // click after it placed none (c25b628f, shard 3, (f) and (g) 3/3). The wheel, like the click, needs the live gate.
+  // The notches are counted from the slot selected now, each sent and waited for before the next: on CI a notch sent
+  // while the last was unread overshot the lantern (295902b4: one run stopped on sand, one on stone).
   const picked = () => page.evaluate(() => window.useGameStore.getState().selectedBlock);
   await page.mouse.move(640, 400);
   await holdActive(page);
-  for (let i = 0; i < 12 && (await picked()) !== 'lantern'; i++) {
-    await page.mouse.wheel(0, 120);
-    await page.waitForTimeout(150); // past the stepper's 80 ms gesture gap: each notch is its own gesture, one slot
+  const slots = await page.evaluate(() => [...document.querySelectorAll('[data-hotbar-block]')].map((el) => el.getAttribute('data-hotbar-block')));
+  for (let i = 0; i < slots.length && (await picked()) !== 'lantern'; i++) {
+    const from = await picked();
+    const ahead = (slots.indexOf('lantern') - slots.indexOf(from) + slots.length) % slots.length;
+    await page.mouse.wheel(0, ahead <= slots.length / 2 ? 120 : -120);
+    await page.waitForFunction((was) => window.useGameStore.getState().selectedBlock !== was, from, { timeout: 3000 }).catch(() => {});
+    await page.waitForTimeout(120); // past the stepper's 80 ms gesture gap: the next notch is its own gesture, one slot
   }
-  presence((await picked()) === 'lantern', `the wheel never reached the lantern slot (selected ${JSON.stringify(await picked())})`);
+  presence((await picked()) === 'lantern', `the wheel never reached the lantern slot (selected ${JSON.stringify(await picked())}, slots ${slots.join(' ')})`);
   await stand(page, { x: LANTERN_STAND[0], z: LANTERN_STAND[1], heading: 0, pitch: -50 });
   await page.evaluate(frames, 10);
   await holdActive(page);
+  const mark = await noticeMark(page);
+  const before = await page.evaluate(() => window.__craftyTest.call('readCompatMouse'));
   await page.mouse.click(640, 400, { button: 'right' });
   const placed = await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 1, null, { timeout: 5000 })
     .then(() => true, () => false);
@@ -962,8 +980,9 @@ async function placeLantern(page, { red }) {
     const s = window.useGameStore.getState();
     const ray = window.GameMethods?.castBuildRay?.();
     return ` (gate ${window.__craftyTest.call('readIntents').active ? 'live' : 'shut'}, selected ${s.selectedBlock}, `
-      + `${s.inventory.blocks.lantern ?? 0} in the bag, the build ray ${ray ? `on ${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : 'on nothing'})`;
-  });
+      + `${s.inventory.blocks.lantern ?? 0} in the bag, the build ray ${ray ? `on ${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : 'on nothing'}, `;
+  }) + `the press read ${JSON.stringify({ before, after: await page.evaluate(() => window.__craftyTest.call('readCompatMouse')) })}, `
+    + `notices ${JSON.stringify(await noticesSince(page, mark))})`;
   if (!red('place', placed, `a real right click with the lantern selected placed none${why}`)) return null;
   return (await page.evaluate(readNight)).lanterns[0];
 }

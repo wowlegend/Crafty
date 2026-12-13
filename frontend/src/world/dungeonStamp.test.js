@@ -3,8 +3,11 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  stampChunkRadius, blueprintHalfExtent, isDungeonChunk, dungeonSiteNear, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y,
+  stampChunkRadius, blueprintHalfExtent, isDungeonChunk, dungeonSiteNear, roomOverlapsHome, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y,
+  DUNGEON_HALF_EXTENT,
 } from './dungeonStamp.js';
+import { HEARTH_RADIUS, HUB_PAD } from './homeAnchor.js';
+import { HUB_BUILDINGS } from './hubLayout.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CHUNK = 16;
@@ -116,12 +119,51 @@ describe('the worker uses the derivation rather than a hardcoded neighbourhood',
 // same function. The oracle below is the formula as the worker carried it before the move, so a changed hash would move
 // every room in every world without anything else failing.
 describe('isDungeonChunk and dungeonSiteNear — where the rooms are', () => {
-  const oracle = (dcx, dcz) => {
+  const hashed = (dcx, dcz) => {
     const hash = Math.sin(dcx * 12.9898 + dcz * 78.233) * 43758.5453;
     return (hash - Math.floor(hash)) < 0.025;
   };
+  // Home is checked here from the stamps' own numbers, not through roomOverlapsHome, so a wrong overlap test fails.
+  const underHome = (dcx, dcz) => {
+    const x = dcx * CHUNK + CENTRE;
+    const z = dcz * CHUNK + CENTRE;
+    for (let dx = -DUNGEON_HALF_EXTENT; dx <= DUNGEON_HALF_EXTENT; dx++) {
+      for (let dz = -DUNGEON_HALF_EXTENT; dz <= DUNGEON_HALF_EXTENT; dz++) {
+        const bx = x + dx;
+        const bz = z + dz;
+        if (Math.abs(bx) <= HEARTH_RADIUS && Math.abs(bz) <= HEARTH_RADIUS) return true;
+        if (HUB_BUILDINGS.some((b) => Math.abs(bx - b.pos[0]) <= HUB_PAD && Math.abs(bz - b.pos[1]) <= HUB_PAD)) return true;
+      }
+    }
+    return false;
+  };
+  const oracle = (dcx, dcz) => hashed(dcx, dcz) && !underHome(dcx, dcz);
 
-  it('isDungeonChunk matches the worker\'s original formula on a 128x128 chunk grid', () => {
+  it('the hash puts a room at the origin, under the Hearth plinth, and isDungeonChunk refuses it', () => {
+    expect(hashed(0, 0)).toBe(true);
+    expect(underHome(0, 0)).toBe(true);
+    expect(roomOverlapsHome(0, 0)).toBe(true);
+    expect(isDungeonChunk(0, 0)).toBe(false);
+    expect(dungeonSiteNear(8.5, 8.5, CHUNK)).toBeNull();
+  });
+
+  it('roomOverlapsHome agrees block by block with the Hearth and hub pad footprints', () => {
+    for (let cx = -4; cx <= 4; cx++) {
+      for (let cz = -4; cz <= 4; cz++) {
+        expect(roomOverlapsHome(cx, cz), `chunk ${cx},${cz}`).toBe(underHome(cx, cz));
+      }
+    }
+  });
+
+  it('roomOverlapsHome rules out a room under a hub pad away from the plinth', () => {
+    // Chunk 2,2's room spans 34..46; a building at 40,40 puts its pad inside it, one at 60,60 does not.
+    expect(roomOverlapsHome(2, 2, [{ pos: [40, 40] }])).toBe(true);
+    expect(roomOverlapsHome(2, 2, [{ pos: [60, 60] }])).toBe(false);
+    expect(roomOverlapsHome(2, 2, [{ pos: [46 + HUB_PAD, 40] }])).toBe(true);
+    expect(roomOverlapsHome(2, 2, [{ pos: [47 + HUB_PAD, 40] }])).toBe(false);
+  });
+
+  it('isDungeonChunk matches the worker\'s original formula, less the rooms under home, on a 128x128 chunk grid', () => {
     let rooms = 0;
     for (let cx = -64; cx < 64; cx++) {
       for (let cz = -64; cz < 64; cz++) {

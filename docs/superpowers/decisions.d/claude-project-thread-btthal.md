@@ -365,3 +365,15 @@ D+38. **zh-CN's lines are a chunk fetched on the flip, not part of every boot** 
       lift, did nothing in its own e2e three times in three, so its code, unit test and spec leave this PR and the row
       stays open until a run shows which pointer events a two-finger CDP tap delivers. Its quest-text sibling was a
       spec whose save predates Pike's story, which now leads the tracker's line: the save marks the story told.
+
+D+39. **No dungeon room under home** (`world/dungeonStamp.js` `roomOverlapsHome`). The room hash gives chunk 0,0 a
+      room (sin 0 is 0), and the Hearth plinth and the hub pads, stamped after the dungeons, fill everything below
+      HEARTH_Y with stone, so the nearest room to every new player was solid rock: no floor for a guardian, nothing to
+      find. `isDungeonChunk` now refuses a room whose square (centre ±6) meets the plinth (±HEARTH_RADIUS) or a hub pad
+      (±HUB_PAD); the worker and the main thread share it, so neither looks there. Today the four chunks round the
+      origin are the only ones lost; the pads are counted so a wider outpost keeps its rooms clear. Gate:
+      `dungeonStamp.test.js` checks the overlap block by block against the stamps' own numbers and holds the rest of
+      the grid to the original hash. Found by `dungeon-guardians.spec`, which first ran when the w3c join made the
+      guardians live and read "floor Infinity at every height" in the origin room. Reflection: a hash's fixed point at
+      the origin is the one cell every player meets; any placement hash in the world gets a test at 0,0. Process fix:
+      `.claude/rules/game-code.md` names it.
