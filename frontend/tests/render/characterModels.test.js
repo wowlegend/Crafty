@@ -25,6 +25,9 @@ const MODELS = [
   ...ROLES.map((role) => ({ name: `hub-${role}`, foot: -0.5, tall: [2.0, 2.5] })),
   { name: 'mob-bonepicker', foot: -0.6, tall: [2.5, 3.0], glow: true, fights: true },
   { name: 'mob-emberhusk', foot: -0.6, tall: [2.4, 3.0], glow: true, fights: true },
+  { name: 'mob-husk', foot: -0.6, tall: [2.2, 2.6], glow: true, fights: true },
+  // The Moss Brute looms half again the Bonepicker's height, as the box brute's 2 m body and head do.
+  { name: 'mob-mossbrute', foot: -0.6, tall: [3.0, 3.6], glow: true, fights: true },
   // The Ox stands on four legs at the box ox's size: a 1.0 m body on 0.6 m legs, its horns above.
   { name: 'mob-ox', foot: -0.6, tall: [1.7, 2.2] },
   // The Boar is the Ox's build a fifth smaller, at the box pig's size; the Duskhound stands on long legs, ears up.
@@ -187,7 +190,7 @@ describe('which characters draw a model', () => {
   });
 
   it('a wild mob of a type with a model draws it; a bound one, a hybrid and a mob type with no model keep the box', () => {
-    expect(Object.keys(MOB_MODEL_URLS)).toEqual(['skeleton', 'emberhusk', 'duskhound', 'cow', 'pig']);
+    expect(Object.keys(MOB_MODEL_URLS)).toEqual(['skeleton', 'zombie', 'emberhusk', 'moss_brute', 'duskhound', 'cow', 'pig']);
     const at = (type, extra = {}) => ({ ...mobEntity(type, 1, new THREE.Vector3()), ...extra });
     expect(characterModelUrl(at('skeleton'))).toBe(MOB_MODEL_URLS.skeleton);
     expect(characterModelUrl(at('skeleton', { elite: 'ember' }))).toBe(MOB_MODEL_URLS.skeleton);
@@ -201,10 +204,11 @@ describe('which characters draw a model', () => {
     expect(MOB_MODEL_URLS.emberhusk).not.toBe(MOB_MODEL_URLS.skeleton);
     expect(characterModelUrl(at('cow'))).toBe(MOB_MODEL_URLS.cow);
     expect(characterModelUrl(at('pig'))).toBe(MOB_MODEL_URLS.pig);
-    expect(new Set(Object.values(MOB_MODEL_URLS)).size).toBe(5);
+    expect(new Set(Object.values(MOB_MODEL_URLS)).size).toBe(7);
     expect(characterModelUrl(at('spider'))).toBeNull();
     expect(characterModelUrl(at('emberhusk', { isAlly: true }))).toBeNull();
-    expect(characterModelUrl(at('zombie'))).toBeNull();
+    expect(characterModelUrl(at('zombie'))).toBe(MOB_MODEL_URLS.zombie);
+    expect(characterModelUrl(at('skitterling'))).toBeNull();
     expect(characterModelUrl(at('villager'))).toBeNull();
   });
 });
@@ -385,5 +389,26 @@ describe('a fight on the Duskhound', () => {
     expect(rest.hips - hips(), 'it falls').toBeGreaterThan(0.25);
     stepCharacter(inst, 1 / 30, 0, null);
     expect(Math.abs(hips() - rest.hips)).toBeLessThan(0.05);
+  });
+});
+
+describe('the Husk shambles', () => {
+  it('holds its arms out in front as it stands and as it walks', async () => {
+    const inst = makeCharacterInstance(await parse(fileOf('mob-husk')));
+    const reach = (name) => {
+      inst.root.updateMatrixWorld(true);
+      const b = bone(inst, name);
+      return b.localToWorld(new THREE.Vector3(0, 0.5, 0)).z - b.getWorldPosition(new THREE.Vector3()).z;
+    };
+    for (const action of [inst.idle, inst.walk]) {
+      for (const a of [inst.idle, inst.walk]) a.setEffectiveWeight(a === action ? 1 : 0);
+      for (const t of [0, 0.3, 0.6]) {
+        action.time = t * action.getClip().duration;
+        inst.mixer.update(0);
+        // Half a metre down the arm, the hand is well out in front of the shoulder (its front is +Z).
+        expect(reach('arm_L'), `${action.getClip().name} ${t}`).toBeGreaterThan(0.35);
+        expect(reach('arm_R'), `${action.getClip().name} ${t}`).toBeGreaterThan(0.35);
+      }
+    }
   });
 });

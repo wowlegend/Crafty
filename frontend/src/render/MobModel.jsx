@@ -78,8 +78,8 @@ const MobModel = React.memo(({ entity }) => {
     return l;
   }, []);
 
-  // A character with an authored body (render/characterModels.js: the hub NPCs, the Bonepicker) draws it once loaded; until
-  // then, or if it fails, the box.
+  // A character with an authored body (render/characterModels.js: the hub NPCs and the mob types in its table) draws it once
+  // loaded; until then, or if it fails, the box.
   const bodyModelUrl = characterModelUrl(entity);
   const [bodyModel, setBodyModel] = useState(() => (bodyModelUrl ? characterModel(bodyModelUrl) : null));
   useEffect(() => {
