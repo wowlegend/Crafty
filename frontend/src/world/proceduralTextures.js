@@ -348,6 +348,32 @@ export function linearLightMipChain(data, size, layers) {
   return chain;
 }
 
+/** Anisotropic taps on a GPU: what keeps ground at a grazing angle sharp. three caps it at the device's maximum. */
+export const ANISOTROPY = 8;
+
+/**
+ * PURE. Whether a GL renderer string names a software rasteriser (SwiftShader, llvmpipe, softpipe, Microsoft's Basic
+ * Render Driver): Chrome falls back to one on a blocklisted or absent GPU, and every e2e spec runs on SwiftShader.
+ */
+export function isSoftwareRasteriser(renderer) {
+  return typeof renderer === 'string' && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+}
+
+/**
+ * Fit the block array's filtering to the renderer that draws it. A software rasteriser runs every anisotropic tap on
+ * the CPU: at 8 taps a grazing, fully textured frame costs about twice what trilinear alone does (SwiftShader, 640x400:
+ * 10.4 ms against 5.4 ms; NEAREST was 4.7), so it gets trilinear alone and keeps its frame rate. A GPU keeps
+ * ANISOTROPY. Called once the renderer is known (GameScene's onCreated); re-uploads only if the value changes.
+ */
+export function fitFilteringToRenderer(texture, renderer) {
+  const want = isSoftwareRasteriser(renderer) ? 1 : ANISOTROPY;
+  if (texture && texture.anisotropy !== want) {
+    texture.anisotropy = want;
+    texture.needsUpdate = true;
+  }
+  return want;
+}
+
 let shared = null;
 /**
  * THE block texture array the game renders with — built once, read by the terrain material and by the far field
@@ -408,7 +434,7 @@ export function createProceduralVoxelTextures() {
   // across block edges and the GPU does not pick the smallest mip at every seam.
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
-  texture.anisotropy = 8;
+  texture.anisotropy = ANISOTROPY;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.generateMipmaps = false;
