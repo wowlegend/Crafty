@@ -63,7 +63,15 @@ test.describe('dungeon guardians', () => {
       // High over the room while its chunk streams in: above GUARD_BELOW_Y, so nothing is due yet.
       const floorAt = () => store.getState().getMobFloor(site.x + 3, site.z, DUNGEON_FLOOR_Y + 0.5);
       const loaded = await hold(site.x + 3, 140, site.z, 60000, () => Number.isFinite(floorAt()));
-      if (!loaded) return { why: `SETUP: the room's chunk never gave a floor (${floorAt()})`, site };
+      if (!loaded) {
+        // What the column reads instead: its top, and the floor from feet at a few heights, and where the body is held.
+        const g = store.getState();
+        const top = g.getMobGroundLevel?.(site.x + 3, site.z);
+        const floors = [13.5, 16, 20, 30, 45].map((y) => [y, String(g.getMobFloor(site.x + 3, site.z, y))]);
+        const body = rb.translation();
+        return { why: `SETUP: the room's chunk never gave a floor (${floorAt()}); the column's top ${top}, floors by feet `
+          + `${JSON.stringify(floors)}, the body at ${[body.x, body.y, body.z].map((v) => v.toFixed(1))}, the room at ${site.x},${site.z}`, site };
+      }
       const floor = floorAt();
       const altarTop = store.getState().getMobFloor(site.x, site.z, DUNGEON_FLOOR_Y + 1.5);
       const early = dungeonSince(tStart).length;
