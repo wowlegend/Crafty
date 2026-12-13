@@ -2,8 +2,8 @@
 
 Run with Blender's Python module (pip package `bpy`, Blender 5.3; no GPU needed) and npx on the path:
     python3 -I frontend/scripts/art/build-character.py <who> frontend/src/render/models/<file>.glb [preview.png]
-where <who> is a hub NPC role (smith, merchant, guide or healer: world/npcSpawn.js HUB_NPCS, file hub-<role>) or
-bonepicker (the wild skeleton, file mob-bonepicker).
+where <who> is a hub NPC role (smith, merchant, guide or healer: world/npcSpawn.js HUB_NPCS, file hub-<role>),
+bonepicker (the wild skeleton, file mob-bonepicker) or emberhusk (the smouldering husk, file mob-emberhusk).
 
 The export is then quantized (QUANTIZE below): normals, colours and skin weights as normalized integers, which three's
 GLTFLoader reads through KHR_mesh_quantization, a third smaller. Positions stay float: quantized positions are
@@ -11,7 +11,7 @@ rescaled through the inverse bind matrices, so the ink outline, which pushes the
 skinning, would be drawn as thick as that scale.
 
 The model is soft voxel: bevelled blocks with painted vertex colour (a top light, a cool foot, a warm crown), skinned
-rigidly to an eight-bone rig (named without dots, which three's loader rewrites), with two looping clips, `idle` (4 s) and `walk` (1 s); the Bonepicker also carries four combat clips (`windup`,
+rigidly to an eight-bone rig (named without dots, which three's loader rewrites), with two looping clips, `idle` (4 s) and `walk` (1 s); the wild mobs also carry four combat clips (`windup`,
 `strike`, `hit`, `death`: render/characterInstance.js plays them). The game draws it with its own toon material (render/CharacterBody.jsx),
 so the file carries geometry, COLOR_0, the skin and the clips, and no material: two skinned meshes, the body
 (outlined) and its face paint (not outlined), named hub-<role> and hub-<role>-face. Blender is Z-up and faces -Y here; the
@@ -89,6 +89,14 @@ LOOKS = {
         'mesh': 'mob-bonepicker', 'scale': 1.17, 'foot': -0.6, 'clips': 'bones',
         'bone': '#EDE6D0', 'cloth': '#3E3646', 'rust': '#8E7A6C', 'wood': '#8A6239', 'eye': '#1E1A1C',
         'glow': '#FF2A1A',
+    },
+    # The Ember Husk (mob type emberhusk): a body burnt to char that still smoulders, hunched, long in the arm, with
+    # an ember heart glowing through its split chest and embers in its eyes, in the scorched rags it died in. It stands as
+    # tall as the Bonepicker and fights with the same clips (its claws in place of the pick).
+    'emberhusk': {
+        'mesh': 'mob-emberhusk', 'scale': 1.15, 'foot': -0.6, 'clips': 'bones',
+        'char': '#5A4741', 'ash': '#857669', 'rag': '#5C3A2C', 'claw': '#1E1A1A',
+        'eye': '#140E0E', 'glow': '#FF5A1A',
     },
 }
 
@@ -355,7 +363,53 @@ def build_bonepicker(b, f, g):
     f.block((0, -0.292, 1.18), (0.3, 0.02, 0.025), L['eye'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)  # the teeth
 
 
-BUILDERS = {'bonepicker': build_bonepicker, 'smith': build_smith, 'merchant': build_merchant, 'guide': build_guide, 'healer': build_healer}
+def build_emberhusk(b, f, g):
+    """The Ember Husk: a charred, hunched body under a three-spiked crown, its shoulders ash-grey where the fire burnt hottest, scorched rags
+    at the hips and one shoulder, long arms ending in black claws, an ember heart glowing through a split in the chest
+    with cracks running from it, and ember eyes in dark sockets. `g` is the glow, drawn unlit while it is hostile (always, for a husk)."""
+    L = b.look
+    char, ash, rag = L['char'], L['ash'], L['rag']
+    # Char is dark, so its paint runs over a wider range of value and warmth than cloth or bone: a glowing warm crown
+    # to a cold, sooty foot, or it reads as one flat black.
+    burnt = {'top': 1.45, 'foot': 0.6, 'warm': 0.9}
+    for side, x in (('L', 0.16), ('R', -0.16)):
+        leg = f'leg_{side}'
+        b.block((x, 0.0, 0.04), (0.19, 0.2, 0.44), char, leg, bevel=0.35, **burnt)
+        b.block((x, 0.0, -0.29), (0.16, 0.17, 0.3), char, leg, bevel=0.35, **burnt)
+        b.block((x, -0.06, -0.44), (0.2, 0.3, 0.12), shade(char, 0.8), leg, bevel=0.35, **burnt)
+    b.block((0, 0.0, 0.3), (0.5, 0.3, 0.2), char, 'hips', bevel=0.35, **burnt)
+    # The rags at the hips: a scorched wrap, burnt dark at its hem.
+    b.block((0, 0.0, 0.26), (0.56, 0.36, 0.2), rag, 'hips', bevel=0.35, top=1.2, foot=0.55)
+    # The torso, hunched forward over its hips, and its ash-grey shoulders.
+    b.block((0, -0.04, 0.72), (0.58, 0.38, 0.62), char, 'spine', bevel=0.3, rot_x=0.18, **burnt)
+    b.block((0, 0.02, 1.02), (0.74, 0.36, 0.16), ash, 'spine', bevel=0.4, top=1.15)
+    b.block((0.2, 0.0, 1.0), (0.32, 0.42, 0.22), rag, 'spine', bevel=0.4, foot=0.8)  # a rag over the left shoulder
+    # The ember heart shows through a split in the chest; thin cracks run up and down from it.
+    f.block((0.02, -0.246, 0.76), (0.16, 0.02, 0.16), L['eye'], 'spine', bevel=0.45, top=1.0, foot=1.0, warm=0)
+    g.block((0.02, -0.256, 0.76), (0.1, 0.02, 0.1), L['glow'], 'spine', bevel=0.45, top=1.0, foot=1.0, warm=0)
+    for x, z, h in ((-0.04, 0.92, 0.14), (0.07, 0.6, 0.14)):
+        g.block((x, -0.248, z), (0.03, 0.02, h), L['glow'], 'spine', bevel=0.4, top=1.0, foot=1.0, warm=0)
+    for side, x in (('L', 0.47), ('R', -0.47)):
+        arm = f'arm_{side}'
+        b.block((x, 0, 0.82), (0.16, 0.17, 0.38), char, arm, bevel=0.35, **burnt)
+        b.block((x, 0, 0.48), (0.13, 0.14, 0.36), char, arm, bevel=0.35, **burnt)
+        b.block((x, -0.02, 0.24), (0.17, 0.19, 0.14), shade(char, 0.85), arm, bevel=0.35, **burnt)
+        for dx in (-0.04, 0.04):  # black claws
+            b.block((x + dx, -0.06, 0.13), (0.04, 0.05, 0.14), L['claw'], arm, bevel=0.35, top=1.3, foot=0.8)
+    # The head, low between the shoulders, with an ash crown, dark sockets and ember eyes, and a burnt jaw.
+    b.block((0, -0.04, 1.1), (0.14, 0.14, 0.12), shade(char, 0.9), 'head', bevel=0.4, **burnt)
+    b.block((0, -0.06, 1.33), (0.48, 0.48, 0.44), char, 'head', bevel=0.3, **burnt)
+    # Its charred crown (game/mobFeatures.js gives the husk the same three spikes): centre tallest, ash-tipped.
+    for x, h in ((-0.15, 0.2), (0.0, 0.3), (0.15, 0.2)):
+        b.block((x, -0.04, 1.55 + h / 2 - 0.02), (0.1, 0.12, h), char, 'head', bevel=0.35, top=1.7, foot=0.8, warm=0.9)
+    b.block((0, -0.12, 1.13), (0.34, 0.3, 0.1), shade(char, 0.85), 'head', bevel=0.35, **burnt)
+    for x in (0.11, -0.11):
+        f.block((x, -0.302, 1.37), (0.14, 0.02, 0.1), L['eye'], 'head', bevel=0.45, top=1.0, foot=1.0, warm=0)
+        g.block((x, -0.314, 1.365), (0.07, 0.02, 0.045), L['glow'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)
+    f.block((0, -0.29, 1.2), (0.22, 0.02, 0.04), L['eye'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)  # the mouth
+
+
+BUILDERS = {'emberhusk': build_emberhusk, 'bonepicker': build_bonepicker, 'smith': build_smith, 'merchant': build_merchant, 'guide': build_guide, 'healer': build_healer}
 
 
 RIG = {
@@ -627,7 +681,7 @@ def main():
     look = LOOKS[who]
     name = look.get('mesh', f'hub-{who}')
     b, f, g = Builder(look), Builder(look), Builder(look)
-    if who == 'bonepicker':
+    if who in ('bonepicker', 'emberhusk'):
         BUILDERS[who](b, f, g)
     else:
         BUILDERS[who](b, f)
@@ -650,7 +704,14 @@ def main():
             p.location = (0, 0, 0)
         clip(arm)
     if shot:
+        # The still shows the idle pose, whichever clip was keyed last; the export's own choice is put back after.
+        last = arm.animation_data.action
+        for p in arm.pose.bones:
+            p.rotation_euler = (0, 0, 0)
+            p.location = (0, 0, 0)
+        arm.animation_data.action = bpy.data.actions.get('idle', last)
         preview(shot, meshes, k)
+        arm.animation_data.action = last
     bpy.ops.object.select_all(action='DESELECT')
     for o in [*meshes, arm]:
         o.select_set(True)
