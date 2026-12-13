@@ -82,6 +82,12 @@ function HoldBarSlot() {
   return Bar ? <Bar /> : null;
 }
 
+// The quest spine's dialogue card (W3-B): the night chunk's (night/questSpineViews.jsx), mounted only while it shows.
+function SpineCardSlot() {
+  const Card = useGameStore((s) => (s.spineCard ? s.spineViews?.Card : null));
+  return Card ? <Card /> : null;
+}
+
 // The coin count: the coin and the number on the world, no panel (DECISIONS 2026-10-29 item 99). A store subscription
 // is Game-Loop-Isolation-safe here (HUD is declarative, not a useFrame system). Gated on coins > 0 so the default-zero
 // wallet renders NOTHING. On desktop it sits left of the Settings gear; on touch the Pause button takes that place
@@ -438,6 +444,7 @@ export function HUD({
       <MusicPlayer />
       <DamageDirection />
       <HoldBarSlot />
+      <SpineCardSlot />
       <WindupChevronsSlot />{/* combat-stance Task 7: a chevron at the edge for a windup off screen; ticker-driven, refs only */}
       <UISounds />
       <AspectHintToast live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />

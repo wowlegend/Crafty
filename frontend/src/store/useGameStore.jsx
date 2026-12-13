@@ -302,6 +302,7 @@ export const useGameStore = create((set, get) => ({
             Object.assign(patch, { maxHealth, maxMana, playerHealth: Math.min(state.playerHealth, maxHealth), mana: Math.min(state.mana, maxMana) });
         }
         set(patch);
+        emit(EVENTS.forgeBought);
         return r;
     },
     isPlayerInvincible: () => false,
@@ -557,6 +558,13 @@ export const useGameStore = create((set, get) => ({
     // The shrines relit (W3-B), chunk keys: each is a light (game/lights.js).
     litShrines: [],
     lightShrine: (key) => set((s) => (s.litShrines.includes(key) ? s : { litShrines: [...s.litShrines, key] })),
+    // The quest spine's record { index, accepted, done } (night/questSpine.js), saved in questState.spine; the night chunk
+    // keeps it safe and moves it (night/questSpineRun.js). spineCard is the dialogue card's line while it shows; spineTalk
+    // and spineViews are the chunk's, null until it installs.
+    questSpine: null,
+    spineCard: null,
+    spineTalk: null,
+    spineViews: null,
 
     // damageMob / checkMobCollision DELETED 2026-08-11 along with their setters: a write-only mirror of
     // the GameMethods singleton that all eleven live consumers actually read. Two publication mechanisms
@@ -1314,6 +1322,8 @@ export const useGameStore = create((set, get) => ({
                 // log is a fresh log, its key null (a new world's: buildSaveData writes `state.questState || null`) or
                 // absent (a save from before the log): never the session's, which is the world loaded before.
                 questState: liveQuestState(saveData.questState ?? null, owed.claimedQuestIds),
+                questSpine: saveData.questState?.spine && typeof saveData.questState.spine === 'object' ? saveData.questState.spine : null,
+                spineCard: null,
                 worldLoadedAt: (state.worldLoadedAt || 0) + 1,
             };
         });

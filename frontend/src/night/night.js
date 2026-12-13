@@ -5,7 +5,7 @@
 import { NIGHT_STRINGS, mergeStrings } from './nightStrings.js';
 import { registerVoices } from '../SoundManager.jsx';
 import { NIGHT_VOICES, installNightVoices } from './voices.js';
-import { on } from '../game/eventBus.js';
+import { on, EVENTS } from '../game/eventBus.js';
 import { startSiegeDirector } from './siegeRun.js';
 import { makeGroupPlacer } from './groupPlacement.js';
 import { runKindle } from './kindle.js';
@@ -14,6 +14,9 @@ import { startDawnPayoff } from './dawnPayoff.js';
 import { makeDungeonGuardians } from './dungeonGuardians.js';
 import { makeShrineHold } from './shrineHoldRun.js';
 import { HoldRing, HoldBar } from './shrineHoldViews.jsx';
+import { makeQuestSpine } from './questSpineRun.js';
+import { currentBeat } from './questSpine.js';
+import { SpineCard, SpineObjective } from './questSpineViews.jsx';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
@@ -64,6 +67,11 @@ export function installNight() {
   });
   useGameStore.setState({ holdShrine: (site) => hold.begin(site), holdViews: { Ring: HoldRing, Bar: HoldBar } });
   setInterval(() => { if (!isWorldFrozenNow()) hold.tick(); }, 250);
+  // The quest spine (W3-B): the Hearth's people tell the story; a Talk to a villager asks it first (input/talk.js), and
+  // its card and objective mount through the boot chunk's slots.
+  const spine = makeQuestSpine({ getState: useGameStore.getState, setState: useGameStore.setState, on, events: EVENTS, now: () => performance.now() });
+  useGameStore.setState({ spineTalk: spine.talk, spineViews: { Card: SpineCard, Objective: SpineObjective, open: (sp) => !!currentBeat(sp) } });
+  useGameStore.subscribe(spine.onStore);
   // The chunk's name, an inline literal only this chunk carries: scripts/ci/bundle-budget.mjs finds it here and nowhere
   // in the boot chunk.
   return { chunk: 'crafty:night-chunk' };
