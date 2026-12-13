@@ -1,0 +1,41 @@
+name: lookbook on a real GPU
+
+# Measurement round: which free GitHub-hosted runner gives Chromium a hardware renderer.
+on:
+  push:
+    branches: [claude/project-thread-fzkkt1]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  probe:
+    name: GPU probe ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-14, windows-2025, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install chromium chromium-headless-shell
+      - name: Probe
+        run: node scripts/visual/runner-gpu-probe.mjs --json gpu-probe-${{ matrix.os }}.json
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: gpu-probe-${{ matrix.os }}
+          path: frontend/gpu-probe-*.json
