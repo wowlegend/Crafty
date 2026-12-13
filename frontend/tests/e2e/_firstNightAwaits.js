@@ -23,9 +23,6 @@ const red = (unit, check, reason) => Object.freeze({ unit, check, reason });
 
 /** Each awaiting beat's reds, in the order the beat reaches its checks. */
 export const AWAITS = Object.freeze({
-  f: Object.freeze([
-    red('N8', 'near', /^a death 12 m from the lantern and [\d.]+ m from the Hearth rose [\d.]+ m from the lantern/),
-  ]),
   g: Object.freeze([
     red('N2', 'hook', /^no ambientAttempts hook to drive the ambient spawner/),
     red('N2', 'ward', /^no attempts to read the ward by: no ambientAttempts hook/),
