@@ -4,19 +4,23 @@ import * as THREE from 'three';
 import { Outlines } from './Outlines.jsx';
 import { MobToonMaterial } from './MobToonMaterial';
 import { OUTLINE } from './characterStyle';
+import { HOSTILE_EYE } from './mobTones.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { worldDelta } from '../game/worldClock.js';
-import { makeHubNpcInstance, stepHubNpc } from './hubNpcModels.js';
+import { makeCharacterInstance, stepCharacter } from './characterInstance.js';
 
-// A hub NPC's authored body (render/hubNpcModels.js), drawn inside MobModel in place of the box villager, so it keeps
+// An authored character body (render/characterModels.js), drawn inside MobModel in place of the box body, so it keeps
 // every look the mob render writes into its materials: the contact flash and edge, the flinch, the death dissolve. The
 // skinned meshes wear the mobs' toon material, lit by their painted vertex colour; the body also wears the ink outline,
-// which follows the skin, and the face paint does not. Its bones come from the model's own copy (one a mounted NPC), and they play idle and walk by how fast the body
-// moves over the ground.
+// which follows the skin, and the face paint does not. A hostile's glowing eyes are drawn unlit in the box mob's eye
+// colour, and only while `eyes` is set. Its bones come from the model's own copy (one for each mounted character), and
+// they play idle and walk by how fast the body moves over the ground. This module is a lazy chunk with three's
+// GLTFLoader: render/characterModels.js fetches it with the first model (loadCharacter).
 const _at = new THREE.Vector3();
 
-export const HubNpcBody = React.memo(({ gltf, outline }) => {
+export const CharacterBody = React.memo(({ gltf, outline, eyes = false }) => {
   const inst = useMemo(() => {
-    const i = makeHubNpcInstance(gltf);
+    const i = makeCharacterInstance(gltf);
     // The meshes are drawn below as JSX so they can wear the toon material; their bones stay in the copied tree.
     for (const { mesh } of i.meshes) mesh.removeFromParent();
     return i;
@@ -39,14 +43,26 @@ export const HubNpcBody = React.memo(({ gltf, outline }) => {
     if (!last.current) last.current = { x: 0, z: 0 };
     last.current.x = _at.x;
     last.current.z = _at.z;
-    stepHubNpc(inst, dt, mps);
+    stepCharacter(inst, dt, mps);
   });
 
   return (
     // name: what a test or the lookbook finds an authored body by
-    <group ref={rootRef} name="hub-npc-body">
+    <group ref={rootRef} name="character-body">
       <primitive object={inst.root} />
-      {inst.meshes.map(({ mesh, outline: inked }) => (
+      {inst.meshes.map(({ mesh, part, outline: inked }) => (part === 'glow' ? (
+        eyes && (
+          <skinnedMesh
+            key={mesh.name}
+            name={mesh.name}
+            geometry={mesh.geometry}
+            skeleton={mesh.skeleton}
+            onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
+          >
+            <meshBasicMaterial color={HOSTILE_EYE} />
+          </skinnedMesh>
+        )
+      ) : (
         <skinnedMesh
           key={mesh.name}
           name={mesh.name}
@@ -59,7 +75,13 @@ export const HubNpcBody = React.memo(({ gltf, outline }) => {
           <MobToonMaterial color="#ffffff" vertexColors />
           {outline && inked && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
         </skinnedMesh>
-      ))}
+      )))}
     </group>
   );
 });
+
+/** Load the model at `url`: the glTF, and this component to draw it (render/characterModels.js caches the pair). */
+export async function loadCharacter(url) {
+  const gltf = await new GLTFLoader().loadAsync(url);
+  return { gltf, Body: CharacterBody };
+}

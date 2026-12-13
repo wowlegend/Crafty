@@ -45,7 +45,7 @@ const THREE_WEBGPU = /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl)\.
 // Rolldown pulls a grouped module's imports into its group, so one of them in the `three` group would carry the whole
 // WebGPU build into the boot chunk with it.
 const THREE_TSL_ADDON = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]tsl[\\/]/;
-// three's GLTFLoader, fetched when the first hub NPC with an authored body mounts (render/hubNpcModels.js): out of the
+// three's GLTFLoader, fetched with the first authored character body (render/CharacterBody.jsx, lazy): out of the
 // `three` group, which loads at boot, so its 40 KB load with the model and not before the title screen.
 const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]loaders[\\/]GLTFLoader\.js$/;
 const fontsCss = readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');

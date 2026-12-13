@@ -5,7 +5,7 @@ D+1. **V2 starts: the four hub NPCs are drawn as authored, rigged, animated mode
      CC0 sites (Kenney, Quaternius, Poly Pizza) are not reachable from the cloud sessions that do this work, and the npm
      packages that repack such models are small, young and of unverified provenance, so the models are made here:
      **Blender 5.3 runs headless as its Python module** (the `bpy` wheel from PyPI, installed in a throwaway venv; no
-     GPU needed: Cycles renders a preview on the CPU in seconds). `frontend/scripts/art/build-hub-npc.py` builds the
+     GPU needed: Cycles renders a preview on the CPU in seconds). `frontend/scripts/art/build-character.py` builds the
      model from code: soft-voxel blocks (bevelled, three segments) with painted vertex colour (a light top, a cool
      foot, a warm crown, sRGB converted to linear), skinned rigidly to an eight-bone rig, with two looping clips
      (`idle` 4 s: a breath, a slow look left and right; `walk` 1 s: a two-step stride), and exports one GLB with no
@@ -15,7 +15,7 @@ D+1. **V2 starts: the four hub NPCs are drawn as authored, rigged, animated mode
      Old Pike the Warden (moss cloak with its hood down, long grey beard, a pike taller than he is) and Sister Wren
      (dusty-blue robe to the ankle, cream apron, white headscarf, a satchel of herbs).
      Blender is an authoring tool, not a dependency: CI never runs it, and the GLB is committed beside its script.
-     **In the game** (`render/hubNpcModels.js`, `render/HubNpcBody.jsx`): MobModel draws a hub NPC whose role has a
+     **In the game** (`render/characterModels.js`, `render/CharacterBody.jsx`): MobModel draws a hub NPC whose role has a
      model with that body once it loads, and the box villager until then or if the load fails (warned once, never
      retried). The body wears the mobs' own toon material with vertex colour, so every look MobModel writes into its
      materials (the contact flash, the flinch, the dissolve) reaches it; the ink outline follows the skin, on WebGL
@@ -25,14 +25,14 @@ D+1. **V2 starts: the four hub NPCs are drawn as authored, rigged, animated mode
      body's ground speed in world metres a world second, at a rate that keeps the stride on the ground. The GLB is
      imported as a URL, so the build hashes it under `assets/` and the offline copy precaches it; three's GLTFLoader
      is kept out of the boot `three` chunk (`THREE_GLTF_LOADER` in `vite.config.js`), so its 44 KB load with the model.
-     **Gates:** `tests/render/hubNpcModels.test.js` parses the GLB with three's own loader (skinned, painted with more
+     **Gates:** `tests/render/characterModels.test.js` parses the GLB with three's own loader (skinned, painted with more
      than 40 tones, under 6,000 vertices and 320 KB, eight bones, both clips; feet 0.5 m under the origin, 2 to 2.5 m
      tall, the face on +Z; clips loop without a seam; the outline on the body and not the face), and steps an instance
      (own bones; idle stands, the walk swings the legs and fades out; a frozen world holds). Each case is
      mutation-proven (the commit's trailer), for each of the four files; every hub NPC role has its own model.
      `tests/e2e/forge.spec.js` step 1b reads, in the booted game, that the four hub NPCs are drawn as their own
      authored bodies and Mara's has both meshes, her head turning over drawn frames; CI runs it.
-     **Seen on:** Cycles renders of the model and the real component (HubNpcBody with MobToonMaterial and Outlines)
+     **Seen on:** Cycles renders of the model and the real component (CharacterBody with MobToonMaterial and Outlines)
      drawn by three in a software browser, idle and walking (Mara; the other three on Cycles renders, front and back).
      Eye-level frames in the world on a real GPU are owed, so `REVIEW:storybook-voxel:v2-authored-characters` stays
      open; its next step is a mob. The four models add about 1 MB to the offline copy, loaded only when the hub draws
@@ -42,3 +42,27 @@ D+1. **V2 starts: the four hub NPCs are drawn as authored, rigged, animated mode
      sRGB hex values went into a linear attribute: both were caught only by looking at a render, not by any number. A
      look change now has a render this session can read before anything lands, for characters as for tiles
      (`tile-preview.mjs`): the build script's optional third argument writes a front and back preview.
+
+D+2. **The first authored mob: the wild skeleton is drawn as the Bonepicker, and the character body loads in its own
+     lazy chunk.** The same builder (`build-character.py bonepicker`) makes a gaunt ossuary scavenger 2.7 m tall (bone
+     limbs, a ribcage with the gaps painted dark, a torn dusk mantle, a rusted pick, a skull with sunken sockets) on the
+     same eight-bone rig with its own clips (a jerky walk, an idle that tilts the head), scaled from the NPC rig so one
+     skeleton and one loader serve both. Its eyes are a third skinned part (`-glow`), drawn in `HOSTILE_EYE` with an
+     unlit material and only when MobModel's own `hasHostileEyes` says so, so the hostile tell keeps one source of
+     truth. Only a wild skeleton draws it: a bound ally, a hybrid (`bodySize`, `legMode`) and any mob type without a
+     model keep the box body, and an elite keeps its elite features over the model. The skeleton went first, not the
+     zombie, because 37 e2e reads use the zombie as the workhorse mob, several by its box body's pixels (the toon
+     band count, the flinch tint); no e2e reads the skeleton's box. The zombie model (the Husk) waits for a lane that
+     moves those reads to the model on CI. **The rename:** the NPC-only names became the character's
+     (`render/characterModels.js`, `render/CharacterBody.jsx`, `scripts/art/build-character.py`). **The lazy chunk:**
+     the body, its instance code (`render/characterInstance.js`: SkeletonUtils, the clip blend) and three's
+     GLTFLoader now load together on the first model, through `loadCharacter` in `CharacterBody.jsx`; only the URL
+     table and the cache stay at boot. The boot app code went from 652.1 KB (over its 651.7 KB budget with the mob
+     wired) to 650.4 KB, so the budget is not raised. **Gates:** `characterModels.test.js` reads the Bonepicker's file
+     like the four NPCs' (2.5 to 3 m tall, feet 0.6 m under the origin, its glow part in front of the head and out of
+     the outline) and which characters draw a model (a wild skeleton yes; an ally, a hybrid and a zombie no), each
+     mutation-proven; `forge.spec.js` step 1c spawns a skeleton in the booted game and reads its three parts.
+     **Reflection (RSI).** Wiring the mob put the boot bundle 0.4 KB over budget; the first instinct was to raise the
+     budget in its own commit, which the gate allows. Splitting the chunk took ten minutes and left boot smaller than
+     before the mob, so a budget overrun now gets one look at what could load later before anyone raises the number.
+
