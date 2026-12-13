@@ -161,6 +161,8 @@ describe('StableMagicHands, stepped through R3F', () => {
     // Each gauntlet's outlined parts (render/viewmodel.js GAUNTLET_PARTS), and the held block's own outline.
     const gauntletOutlines = 2 * GAUNTLET_PARTS.filter((p) => p.outline).length;
     expect(cores.length, 'SETUP: the two gauntlets\' cores').toBe(2);
+    // The gauntlets draw the rounded parts (render/viewmodel.js gauntletGeometry), not boxes.
+    expect(cores.every((m) => m.geometry.type === 'RoundedBoxGeometry'), 'a gauntlet part is drawn as a sharp box').toBe(true);
     const held = outlines.filter((o) => !GAUNTLET_PARTS.some((p) => o.parent.parent.geometry.parameters.width === p.size[0]
       && o.parent.parent.geometry.parameters.depth === p.size[2]));
     expect(held.length, 'SETUP: the held block\'s outline').toBe(1);
