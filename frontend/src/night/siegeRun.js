@@ -230,7 +230,8 @@ export function startSiegeDirector() {
     lend: (night) => {
       const s = store.getState();
       if (!lendsRoar({ ...s, night })) return;
-      store.setState(lendPatch());
+      const { ember } = lendPatch();
+      store.setState({ ember });
       s.addNotification?.(LEND_NOTICE, 'success');
     },
   });

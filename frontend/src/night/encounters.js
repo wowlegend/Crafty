@@ -113,7 +113,8 @@ export function pickEncounter({ context, zoneTier = 0, rng = Math.random, passiv
   return { id: chosen.id, members };
 }
 
-/** The expected hostile share of the members `pickEncounter` spawns in `context` at `zoneTier` under `hostileBias`. */
+/** The expected hostile share of the members `pickEncounter` spawns in `context` at `zoneTier` under `hostileBias`.
+ *  @internal the table's own tests hold it to the kid-safety band and to today's night shares. */
 export function memberShare({ context, zoneTier = 0, hostileBias = 0 }) {
   const expect = (rows) => {
     const w = rows.reduce((s, r) => s + r.weight, 0);

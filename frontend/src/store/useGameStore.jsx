@@ -533,6 +533,7 @@ export const useGameStore = create((set, get) => ({
     requestPointerLock: null, // GameScene.jsx: the canvas's lock request
     spawnMob: null, // systems/SpawnerSystem.jsx
     recentSpawns: null, // systems/SpawnerSystem.jsx: the last 64 game spawns (systems/spawnMob.js)
+    ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
     spawnDeterministicCast: null, // EnhancedMagicSystem.jsx, for the visual fixtures (devtest/devBridge.js)
