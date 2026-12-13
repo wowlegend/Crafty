@@ -6,8 +6,10 @@ import { NIGHT_STRINGS, mergeStrings } from './nightStrings.js';
 import { registerVoices } from '../SoundManager.jsx';
 import { startSiegeDirector } from './siegeRun.js';
 import { makeGroupPlacer } from './groupPlacement.js';
+import { runKindle } from './kindle.js';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
+import { Vector3 } from 'three';
 
 // The night's synth voices, registered into the sound bank when the chunk installs; S1 adds its windup voices here. The
 // night's lines live beside their merge, in night/nightStrings.js.
@@ -18,8 +20,13 @@ export function installNight() {
   mergeStrings(NIGHT_STRINGS);
   registerVoices(NIGHT_VOICES);
   startSiegeDirector();
-  // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer.
+  // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer. The cold Hearth's
+  // kindle (input/talk.js awaits this chunk for it) puts its husks ahead of where the camera looks.
   useGameStore.setState({
+    kindleHearth: () => {
+      const dir = useGameStore.getState().gameCamera?.getWorldDirection?.(new Vector3());
+      return runKindle({ store: useGameStore, forward: { x: dir?.x ?? 0, z: dir?.z ?? -1 } });
+    },
     ambientGroups: makeGroupPlacer({
       getState: useGameStore.getState,
       spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,

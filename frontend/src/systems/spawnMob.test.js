@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makeSpawnMob, SPAWNS_PER_SECOND } from './spawnMob.js';
+import { makeSpawnMob, SPAWNS_PER_SECOND, KINDLE_CALM_M } from './spawnMob.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { siegeParams } from '../game/dayNight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
@@ -67,15 +67,25 @@ describe('the spawn door (W3-A N2)', () => {
     expect(w.spawnMob(...NEAR_HEARTH, 'zombie', null, { source: 'boot' })).toBeNull();
     expect(w.spawnMob(...NEAR_HEARTH, 'pig', null, { source: 'ambient' })).not.toBeNull();
     expect(w.spawnMob(...NEAR_HEARTH, 'zombie', null, { source: 'siege' })).not.toBeNull();
+    // A doused Hearth (lit, its flame at 0: H1) wards nothing.
     w.at(2000);
-    w.state.hearthLit = false;
+    w.state.hearthFlame = 0;
     expect(w.spawnMob(...NEAR_HEARTH, 'zombie', null, { source: 'ambient' })).not.toBeNull();
   });
 
-  it('lets the kindle window bring passives only', () => {
-    const w = world();
-    expect(w.spawnMob(...FAR, 'zombie', null, { source: 'kindle' })).toBeNull();
-    expect(w.spawnMob(...FAR, 'cow', null, { source: 'kindle' })).not.toBeNull();
+  it('keeps a cold Hearth calm until the kindle: no natural hostile within KINDLE_CALM_M of it, and the kindle\'s own admitted', () => {
+    const cold = world({ hearthLit: false });
+    const inside = [HEARTH_BRAZIER.x + KINDLE_CALM_M - 2, HEARTH_BRAZIER.z];
+    const outside = [HEARTH_BRAZIER.x + KINDLE_CALM_M + 2, HEARTH_BRAZIER.z];
+    expect(cold.spawnMob(...inside, 'zombie', null, { source: 'ambient' })).toBeNull();
+    expect(cold.spawnMob(...inside, 'zombie', null, { source: 'boot' })).toBeNull();
+    expect(cold.spawnMob(...inside, 'cow', null, { source: 'ambient' })).not.toBeNull();
+    expect(cold.spawnMob(...outside, 'zombie', null, { source: 'ambient' })).not.toBeNull();
+    expect(cold.spawnMob(...inside, 'emberhusk', null, { source: 'kindle' })).not.toBeNull();
+    // Lit, the same point past the ward meets no calm rule: the window is the cold Hearth's alone.
+    const lit = world({ hearthLit: true });
+    cold.at(5000);
+    expect(lit.spawnMob(...inside, 'zombie', null, { source: 'ambient' })).not.toBeNull();
   });
 
   it('never takes the live count past the cap, the boot ring included', () => {

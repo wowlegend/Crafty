@@ -5,6 +5,8 @@ export const EVENT_VOICES = Object.freeze({
   [EVENTS.levelUp]: 'levelUp',
   [EVENTS.reward]: 'fanfare',
   [EVENTS.victory]: 'victory',
+  // The kindle borrows the dawn chime until S1 gives the night its own voices.
+  [EVENTS.kindle]: 'dawnChime',
 });
 
 /** Subscribe `play(voice)` to every event in EVENT_VOICES; returns one unsubscribe for all of them. */

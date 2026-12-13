@@ -31,6 +31,8 @@ export const EVENTS = Object.freeze({
   siegeWave: 'siegeWave',
   /** (night: number, captainId: number) — the captain fell and the siege broke (W3-A N6a). */
   siegeBroken: 'siegeBroken',
+  /** () — the cold Hearth took fire (W3-A D2, night/kindle.js). */
+  kindle: 'kindle',
 });
 
 const EMPTY = Object.freeze([]);
