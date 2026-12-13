@@ -1719,8 +1719,12 @@ export const Player = ({ isWorldBuilt }) => {
       {/* The hands live in the viewmodel scene, not on the camera: the composer draws them after the world with their
           own FOV and depth range, so they never sink into a wall and cast no shadow (render/viewmodel.js). */}
       <ViewmodelLayer>
-        {!inCapture && !lookbookOn && !inForm && (
-          <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
+        {/* A worn form hides the hands rather than unmounting them: a remount compiles their programs again at the form's
+            end, a hitch of a second on a software GPU, just as the view comes back to the eye. */}
+        {!inCapture && !lookbookOn && (
+          <group visible={!inForm}>
+            <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
+          </group>
         )}
       </ViewmodelLayer>
     </group>
