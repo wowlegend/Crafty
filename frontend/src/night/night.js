@@ -4,6 +4,7 @@
 // index-<hash>.js, which scripts/ci/bundle-budget.mjs cannot tell from the boot chunk.
 import { NIGHT_STRINGS, mergeStrings } from './nightStrings.js';
 import { registerVoices } from '../SoundManager.jsx';
+import { startSiegeDirector } from './siegeRun.js';
 
 // The night's synth voices, registered into the sound bank when the chunk installs; S1 adds its windup voices here. The
 // night's lines live beside their merge, in night/nightStrings.js.
@@ -13,6 +14,7 @@ const NIGHT_VOICES = {};
 export function installNight() {
   mergeStrings(NIGHT_STRINGS);
   registerVoices(NIGHT_VOICES);
+  startSiegeDirector();
   // The chunk's name, an inline literal only this chunk carries: scripts/ci/bundle-budget.mjs finds it here and nowhere
   // in the boot chunk.
   return { chunk: 'crafty:night-chunk' };

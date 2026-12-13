@@ -301,7 +301,20 @@ self.onmessage = function(e) {
         isAggro = false;
         chargeAt = 0; // a charge does not survive losing the player; a later engagement starts fresh
         moveTimer -= delta;
-        if (moveTimer <= 0) {
+        if (entity.marchX != null && entity.marchZ != null) {
+          // A siege marcher's idle goal is its anchor, which the main thread's director moves (night/siegeRun.js).
+          targetX = entity.marchX;
+          targetZ = entity.marchZ;
+          isMoving = true;
+          if (heightGrid && heightGrid.length === 81) {
+            const { gx, gz } = steerGoalCell(targetX, targetZ, x, z);
+            const path = findLocalPath(heightGrid, 4, 4, gx, gz);
+            if (path && path.length > 1) {
+              targetX = cellCentre(path[1][0], gridOrigin(x));
+              targetZ = cellCentre(path[1][1], gridOrigin(z));
+            }
+          }
+        } else if (moveTimer <= 0) {
           // The re-roll is a PURE function in game/mobWander.js. It lived here, and this file assigns
           // self.onmessage at module scope, so importing it under vitest throws -- the logic was
           // untestable and the bug (an identical sequence on every re-roll, i.e. one heading forever)

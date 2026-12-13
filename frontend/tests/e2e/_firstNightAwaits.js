@@ -29,12 +29,8 @@ export const AWAITS = Object.freeze({
     red('D2', 'lit', /^the store does not say the Hearth went from cold to lit with the kindle \(hearthLit true before the press, true after\)/),
   ]),
   b: Object.freeze([
-    red('N5', 'siege', /^no siege at the crossing: the store holds null/),
     red('U3', 'wedge', /^facing the bearing, the compass wedge is not drawn/),
     red('U3', 'pinned', /^with the bearing behind the player, the compass wedge is not drawn/),
-    red('N5', 'sector', /^no wave-1 hostile came from the siege's bearing: no bearing to read/),
-    red('N5', 'march', /^no wave-1 hostile marched on the Hearth/),
-    red('N5', 'horn', /^the horn sounded 1 time at the crossing and 1 time on a load into night/),
   ]),
   c: Object.freeze([
     red('B1', 'held', /^the camera is back at the eye at [\d.]+ s of a [\d.]+ s form/),
@@ -46,7 +42,6 @@ export const AWAITS = Object.freeze({
     red('V2', 'restart', /^after a hit at 3 s health held to [\d.]+ s and did not come back/),
   ]),
   e: Object.freeze([
-    red('N5', 'captain', /^no siege, so no captain at wave 3: the store holds null/),
     red('N6a', 'day', /^the captain's kill did not bring day within 6 s/),
     red('N6a', 'sky', /^no dawn rush to read: the sky log never saw day/),
     red('N6a', 'reward', /^the dawn reward is not counted once for night 1 \(lastRewardedNight 0\)/),
@@ -71,10 +66,8 @@ export const AWAITS = Object.freeze({
     red('N2', 'open', /^no attempts to read the open ground by: no ambientAttempts hook/),
   ]),
   h: Object.freeze([
-    red('N5', 'wave3', /^no siege, so no wave 3 to lend at: the store holds null/),
     red('R1', 'lend', /^wave 3 of night 1 left the bar at 40, not 100/),
     red('R1', 'line', /^the lend's line showed 0 times/),
-    red('N5', 'night2', /^no wave 3 on night 2 to refuse the lend at/),
   ]),
 });
 
@@ -182,7 +175,7 @@ const EMPTY_FORGE_STATE = Object.freeze({ inventory: { blocks: {}, tools: {}, ma
 /** What shows each unit has landed (the task script, docs/superpowers/plans/2026-11-01-w3a-first-night-tasks.md). */
 export const LANDED = Object.freeze({
   D2: { says: 'src/night/kindle.js exports kindleBeat', probe: (r) => r.exports('src/night/kindle.js', 'kindleBeat') },
-  N5: { says: 'src/night/SiegeDirectorSystem.jsx exports SiegeDirectorSystem', probe: (r) => r.exports('src/night/SiegeDirectorSystem.jsx', 'SiegeDirectorSystem') },
+  N5: { says: 'src/night/siegeRun.js exports startSiegeDirector', probe: (r) => r.exports('src/night/siegeRun.js', 'startSiegeDirector') },
   U3: {
     says: 'layoutCompass keeps a siege marker that is behind the player (pinned to the edge, not dropped)',
     probe: async (r) => {

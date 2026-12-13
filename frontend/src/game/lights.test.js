@@ -66,7 +66,7 @@ describe('nearestLit', () => {
 });
 
 describe('objectiveFor', () => {
-  it('is the lit light nearest the player within 32 m, else the player', () => {
+  it('is the lit light nearest the player within 32 m, else (with no Hearth lit) the player', () => {
     expect(OBJECTIVE_REACH_M).toBe(32);
     const player = { x: 0, z: 0 };
     expect(objectiveFor(player, []), 'with no lights the objective is not the player').toEqual({ kind: 'player', x: 0, z: 0 });
@@ -75,5 +75,14 @@ describe('objectiveFor', () => {
     expect(objectiveFor(player, [at(32.1, 0)]), 'a light 32.1 m off is the objective').toEqual({ kind: 'player', x: 0, z: 0 });
     const far = at(0, 50);
     expect(objectiveFor(player, [far], 60), 'a wider reach is not read').toBe(far);
+  });
+
+  it('with no light in reach, a lit Hearth is the objective: the siege comes for home, not for a player out of it', () => {
+    const hearth = { kind: 'hearth', x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z };
+    const away = { x: 60, z: 0 };
+    expect(objectiveFor(away, [hearth, at(-40, 0)])).toBe(hearth);
+    const lantern = at(58, 0);
+    expect(objectiveFor(away, [hearth, lantern]), 'a light within reach of the player still outranks the Hearth').toBe(lantern);
+    expect(objectiveFor(away, [at(-40, 0)]), 'a cold Hearth is no light: then the player').toEqual({ kind: 'player', x: 60, z: 0 });
   });
 });

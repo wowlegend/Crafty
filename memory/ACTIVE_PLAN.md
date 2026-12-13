@@ -53,7 +53,8 @@ Where each resumes:
   6-audio-scene-rest are pending (registry `AUDIT:replica-1101:chunks-5-6`), and their findings land in their own small
   landing. With that, the wrap-up is complete.
 
-**Next:** W3-A N5 (its brief first), then N6a, V2, U3, B1, R1 and J1; land the review tool's chunk 5 and 6 findings
+**Next:** W3-A N5 is in review (item 596; the siege runs, marches and is heard); then N6a, V2, U3, B1, R1 and J1, with
+the visual quick wins beside them (visuals first, item 595); land the review tool's chunk 5 and 6 findings
 when they come. Each lane brief names a lane-private scratch directory
 for every file it writes and then reads (AB episode 1224), and a lane reports leftover processes read-only; the sweep
 is the command session's (DECISIONS 2026-11-01 item 536).

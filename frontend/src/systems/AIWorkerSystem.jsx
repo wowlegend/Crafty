@@ -224,7 +224,7 @@ export const AIWorkerSystem = () => {
     const getMobFloor = store.getMobFloor;
     const mobsData = mobsQuery.entities.filter(e => e && e.health > 0 && !e.isStatic).map(e => {
       let grids = { heightGrid: null, sightGrid: null };
-      if (!e.passive && e.isAggro) {
+      if (!e.passive && (e.isAggro || Number.isFinite(e.marchX))) {
         // The one grid framing (game/localPath.js, review #4 R5.1), of FLOORS as the mob's feet see them — a roof
         // over a column is not a wall in it (review #6, R7.1) — and the sight grid beside it, which keeps a wall's
         // true top where the floor says Infinity.

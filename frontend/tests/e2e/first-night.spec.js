@@ -290,10 +290,15 @@ async function toWaveThree(page, n) {
   return { came, night: await page.evaluate(readNight) };
 }
 
-/** The living hostiles not in `seen`, with each one's place, distance and compass bearing from the Hearth. */
-const newHostiles = (seen) => window.__craftyTest.call('readMobs')
-  .filter((m) => !m.passive && m.health > 0 && !seen.includes(m.id))
-  .map((m) => ({ id: m.id, x: m.x, z: m.z, r: Math.hypot(m.x, m.z), bearing: (Math.atan2(m.x, -m.z) * 180) / Math.PI }));
+/** The living members of siege wave `wave` (0-based) as the director recorded them in the store's siege, each with its
+ *  place, distance and compass bearing from the Hearth. By identity, so a day mob the ambient spawner placed is never
+ *  counted as the wave. */
+const waveMembers = (wave) => {
+  const ids = (window.useGameStore.getState().siege?.members || []).filter((m) => m.wave === wave).map((m) => m.id);
+  return window.__craftyTest.call('readMobs')
+    .filter((m) => m.health > 0 && ids.includes(m.id))
+    .map((m) => ({ id: m.id, x: m.x, z: m.z, r: Math.hypot(m.x, m.z), bearing: (Math.atan2(m.x, -m.z) * 180) / Math.PI }));
+};
 
 /** Where each of `ids` stands now: its distance to the Hearth and to the player, by id. */
 const distancesOf = (ids) => {
@@ -401,7 +406,6 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   await enterPlay(page);
   await page.evaluate(clearHostiles, 60);
   const mark = await raisedMark(page);
-  const seen = await page.evaluate(() => window.__craftyTest.call('readMobs').map((m) => m.id));
   // 10 units before dusk, by the store's own clock writer (a set inside the day half crosses nothing), then the ticker.
   await crossInto(page, HALF_CYCLE_UNITS, 10, false, 'night 1');
   await page.waitForTimeout(3000);
@@ -437,11 +441,11 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   }
   presence(stoodSquare !== null, `SETUP: no column with a floor square to the bearing, ${STAND_OFF_M}-${STAND_OFF_M + 6} m out (${squares.length} tried)`);
   await page.evaluate(frames, 10);
-  const placed = await page.evaluate(newHostiles, seen);
+  const placed = await page.evaluate(waveMembers, 0);
   const fromBearing = placed.filter((m) => m.r >= 20 && Math.abs(wrapDeg(m.bearing - deg(bearing))) <= SECTOR_DEG);
-  red('sector', sieged && fromBearing.length >= 2 && fromBearing.length >= 0.75 * placed.length,
+  red('sector', sieged && placed.length >= 2 && fromBearing.length === placed.length,
     `no wave-1 hostile came from the siege's bearing: ${sieged
-      ? `${fromBearing.length} of ${placed.length} new hostiles within ${SECTOR_DEG} degrees of ${deg(bearing).toFixed(0)} and 20 m out`
+      ? `${fromBearing.length} of the wave's ${placed.length} within ${SECTOR_DEG} degrees of ${deg(bearing).toFixed(0)} and 20 m out`
       : 'no bearing to read (the store holds no siege)'}`);
   let wave = sieged ? fromBearing.map((m) => m.id) : [];
   if (!sieged) {

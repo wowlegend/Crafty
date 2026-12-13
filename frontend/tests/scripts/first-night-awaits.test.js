@@ -34,7 +34,7 @@ const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 /** Each unit's piece, as small as its probe reads it: the files a fixture tree holds for that unit alone. */
 const PIECES = Object.freeze({
   D2: { 'src/night/kindle.js': 'export const kindleBeat = [];\n' },
-  N5: { 'src/night/SiegeDirectorSystem.jsx': 'export function SiegeDirectorSystem() { return null; }\n' },
+  N5: { 'src/night/siegeRun.js': 'export function startSiegeDirector() { return () => {}; }\n' },
   U3: { 'src/ui/compassLayout.js': 'export const layoutCompass = (markers) => markers.map((m) => ({ id: m.id, x: 0 }));\n' },
   B1: { 'src/game/playerPoint.js': 'export function steadyEye(body) { return body; }\n' },
   V2: { 'src/game/vitality.js': 'export const isCalm = () => true;\n' },
