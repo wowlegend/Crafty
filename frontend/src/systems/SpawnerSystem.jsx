@@ -61,7 +61,9 @@ export const SpawnerSystem = () => {
           const distance = 30 + Math.random() * 20;
           const x = Math.cos(angle) * distance;
           const z = Math.sin(angle) * distance;
-          spawnMob(x, z, null, null, BOOT);
+          // In groups from the encounter table once the night's chunk has published its placer; alone until then.
+          if (state.ambientGroups) state.ambientGroups.place(x, z, BOOT);
+          else spawnMob(x, z, null, null, BOOT);
         }
         // M-NPCS.2: spawn the 4 static hub NPCs ONCE (non-capture path — line 164 returns under capture,
         // so they never appear in the deterministic baselines). They reuse the mob render, and the minimap
@@ -138,6 +140,16 @@ export const SpawnerSystem = () => {
           // Bounded placement loop (extracted to systems/spawnPlacement.js so its termination is
           // testable): maxAttempts caps TOTAL picks, so a candidate set skewed entirely too-near or
           // too-far can never spin the frame.
+          // Groups from the encounter table (night/groupPlacement.js) once the night's chunk is in: up to 3 groups and
+          // 3 members a tick, a group that does not fit this tick waiting whole for the next, cut only by the cap.
+          const groups = store.ambientGroups;
+          let used = 0;
+          const tryGroup = (x, z) => {
+            if (used >= spawnCount) return null;
+            const n = groups.place(x, z, { source: 'ambient', tickLeft: 3 - used, capFree: mobsNeeded - used });
+            if (n != null) used += n;
+            return n;
+          };
           runSpawnPlacement({
             candidateChunks,
             spawnCount,
@@ -145,7 +157,7 @@ export const SpawnerSystem = () => {
             playerX,
             playerZ,
             rng: Math.random,
-            trySpawn: (x, z) => spawnMob(x, z, null, null, AMBIENT),
+            trySpawn: groups ? tryGroup : (x, z) => spawnMob(x, z, null, null, AMBIENT),
           });
         }
       }

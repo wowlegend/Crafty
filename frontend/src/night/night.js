@@ -5,6 +5,9 @@
 import { NIGHT_STRINGS, mergeStrings } from './nightStrings.js';
 import { registerVoices } from '../SoundManager.jsx';
 import { startSiegeDirector } from './siegeRun.js';
+import { makeGroupPlacer } from './groupPlacement.js';
+import { useGameStore } from '../store/useGameStore';
+import { mobsQuery } from '../ecs/world';
 
 // The night's synth voices, registered into the sound bank when the chunk installs; S1 adds its windup voices here. The
 // night's lines live beside their merge, in night/nightStrings.js.
@@ -15,6 +18,14 @@ export function installNight() {
   mergeStrings(NIGHT_STRINGS);
   registerVoices(NIGHT_VOICES);
   startSiegeDirector();
+  // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer.
+  useGameStore.setState({
+    ambientGroups: makeGroupPlacer({
+      getState: useGameStore.getState,
+      spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
+      mobs: () => mobsQuery.entities,
+    }),
+  });
   // The chunk's name, an inline literal only this chunk carries: scripts/ci/bundle-budget.mjs finds it here and nowhere
   // in the boot chunk.
   return { chunk: 'crafty:night-chunk' };

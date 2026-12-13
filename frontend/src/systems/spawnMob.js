@@ -59,14 +59,16 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     return liveCount() >= maxMobs;
   };
 
+  // The creature roster is placed by the lands of the column (game/creatures.js), ahead of the generic pick, which never
+  // rolls a creature (their weight is 0). The pick is on the store once the creature chunk is in
+  // (creatures/creatureChunk.js); before then only the generic pick runs.
+  const pickCreature = (store, x, z) => store.creatureSpawn?.({
+    biome: surfaceBlockAt(x, z).biome, isDay: store.isDay, rolls: [rng(), rng()],
+    liveTypes: store.isDay ? undefined : new Set(liveTypes()),
+  }) ?? null;
+
   const pickType = (store, x, z) => {
-    // The creature roster is placed by the lands of the column (game/creatures.js), ahead of the generic pick, which
-    // never rolls a creature (their weight is 0). The pick is on the store once the creature chunk is in
-    // (creatures/creatureChunk.js); before then only the generic pick runs.
-    const creature = store.creatureSpawn?.({
-      biome: surfaceBlockAt(x, z).biome, isDay: store.isDay, rolls: [rng(), rng()],
-      liveTypes: store.isDay ? undefined : new Set(liveTypes()),
-    }) ?? null;
+    const creature = pickCreature(store, x, z);
     if (creature) return creature;
     // At night the hostile bias ramps with nightCount and the spawn point's zone tier (siegeParams); a weighted pick,
     // so a 220 hp brute does not roll like a husk.
@@ -80,13 +82,16 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
 
   /**
    * Place a mob at (x, z): of `forceType`, else picked; at `explicitY`, else on the ground. `opts.tag` is merged onto it
-   * before it enters the world, `opts.onAdd(entity)` hears it, and `opts.source` makes it a game spawn. Returns its id,
-   * or null.
+   * before it enters the world, `opts.onAdd(entity)` hears it, and `opts.source` makes it a game spawn (`opts.group`
+   * names its group in the log). With `opts.creatureOnly` it places only what the creature roster picks here, if
+   * anything. Returns its id, or null.
    */
   function spawnMob(x, z, forceType = null, explicitY = null, opts = null) {
     const store = getState();
     const source = opts?.source ?? null;
     if (source && refusedUpFront(source, store)) return null;
+    const creature = opts?.creatureOnly ? pickCreature(store, x, z) : null;
+    if (opts?.creatureOnly && !creature) return null;
     let y = explicitY;
     if (y === null) {
       if (!store.getMobGroundLevel) return null;
@@ -94,7 +99,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
       y = spawnGroundAt(store.getMobFloor, store.getMobGroundLevel, x, z);
       if (y === null || Number.isNaN(y)) return null;
     }
-    const type = forceType || pickType(store, x, z);
+    const type = forceType || creature || pickType(store, x, z);
     const config = MOB_TYPES[type];
     if (!config) return null; // an unknown key spawns nothing, rather than an undefined mob (a NaN cascade)
     if (source && !config.passive) {
@@ -110,7 +115,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     opts?.onAdd?.(mob);
     if (source) {
       if (!UNBUDGETED.has(source)) tokens -= 1;
-      log.push({ t: now(), source, id: mob.id, type, x, z, elite: mob.elite ?? null, tier: zoneTier(x, z), isDay: !!store.isDay });
+      log.push({ t: now(), source, group: opts.group ?? null, id: mob.id, type, x, z, elite: mob.elite ?? null, tier: zoneTier(x, z), isDay: !!store.isDay });
       if (log.length > LOG_SIZE) log.shift();
     }
     return mob.id;
