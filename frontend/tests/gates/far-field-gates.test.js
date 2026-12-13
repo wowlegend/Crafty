@@ -9,6 +9,7 @@ import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { SEA_LEVEL, WAVES } from '../../src/world/oceanProfile.js';
 import { carriersOf, sourceTexts } from './_srcWalk.js';
+import { farFieldMaterialFactory } from '../../src/world/FarField.jsx';
 
 /**
  * THE FAR HORIZON — a heightfield ring beyond the loaded chunks (spec 2026-09-22-crafty-far-horizon-design,
@@ -222,7 +223,7 @@ describe('the far field is drawn, from the real world, hazed like the terrain (w
     expect(rebuild, 'the rebuild allocates again').not.toMatch(/\bnew\b|setAttribute\(|setIndex\(/);
     // flatShading derives normals from screen-space derivatives: computing them is pure waste (review #4, R5.9).
     expect(rebuild, 'normals computed for a flat-shaded material again').not.toMatch(/computeVertexNormals\(/);
-    expect(carriersOf(/flatShading: true/)).toContain('world/FarField.jsx');
+    expect(farFieldMaterialFactory()(null, null).flatShading, 'the far field\'s material is flat-shaded').toBe(true);
     // ...and the ONE texture array: nothing builds a second copy just to average it.
     expect(carriersOf(/createProceduralVoxelTextures\(/)).toEqual(['world/proceduralTextures.js']);
   });
