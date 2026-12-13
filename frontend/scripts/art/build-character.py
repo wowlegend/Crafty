@@ -107,6 +107,21 @@ LOOKS = {
         'coat': '#8B5A34', 'mane': '#5E3A22', 'muzzle': '#E2C9A6', 'horn': '#EDE3C8', 'hoof': '#3A2C24',
         'eye': '#1C1A22', 'nose': '#4A2E26',
     },
+    # The Boar (mob type pig): a bristly russet boar with a dark crest down its back, a pale snout and curling tusks,
+    # drawn on the Ox's rig a fifth smaller, at the box pig's size, rooting where the Ox grazes.
+    'boar': {
+        'mesh': 'mob-boar', 'scale': 0.8, 'foot': -0.6, 'clips': 'quad', 'rig': 'quad',
+        'coat': '#8A5638', 'crest': '#3E2A20', 'snout': '#D79A88', 'tusk': '#F1E8D2', 'hoof': '#2E241E',
+        'eye': '#1C1A22', 'nose': '#4A2A26',
+    },
+    # The Duskhound (mob type duskhound): a lean, long-legged hound the colour of dusk, a dark mane of spikes over its
+    # shoulders, a pale chest ruff, pricked ears and a bushy tail, cold violet eyes that glow, and bared fangs. It runs on
+    # a narrower four-legged rig than the Ox, and fights in its own clips: a crouch, a lunge, a flinch, a fall.
+    'duskhound': {
+        'mesh': 'mob-duskhound', 'scale': 1.0, 'foot': -0.6, 'clips': 'hound', 'rig': 'hound',
+        'fur': '#4E4058', 'mane': '#2A2232', 'ruff': '#9A8CA6', 'fang': '#EFE8DA', 'claw': '#1C1820',
+        'eye': '#120E16', 'nose': '#0E0C10', 'glow': '#C49BFF',
+    },
 }
 
 
@@ -444,7 +459,70 @@ def build_ox(b, f):
         f.block((side * 0.11, -1.44, 0.76), (0.07, 0.02, 0.06), L['nose'], 'head', bevel=0.45, top=1.0, foot=1.0, warm=0)
 
 
-BUILDERS = {'ox': build_ox, 'emberhusk': build_emberhusk, 'bonepicker': build_bonepicker, 'smith': build_smith, 'merchant': build_merchant, 'guide': build_guide, 'healer': build_healer}
+def build_boar(b, f):
+    """The Boar: a round, deep body higher at the shoulder, a dark bristle crest from the nape down the spine, short
+    legs on dark trotters, a wedge of a head with a pale snout disc, two tusks curling up, small ears and a thin tail.
+    Drawn in the Ox's frame (its legs on the rig's leg points) and scaled down as a whole."""
+    L = b.look
+    coat, crest = L['coat'], L['crest']
+    b.block((0, 0.05, 0.6), (1.04, 1.4, 0.9), coat, 'spine', bevel=0.4, top=1.2, foot=0.78)  # the body
+    b.block((0, -0.36, 0.86), (0.98, 0.6, 0.6), coat, 'spine', bevel=0.4, top=1.2, foot=0.85)  # the high shoulders
+    b.block((0, 0.6, 0.6), (0.94, 0.46, 0.76), coat, 'hips', bevel=0.42, top=1.15, foot=0.8)  # the rump
+    for i, (y, z, h) in enumerate(((-0.62, 1.18, 0.26), (-0.36, 1.2, 0.24), (-0.1, 1.12, 0.2), (0.16, 1.06, 0.16))):
+        b.block((0, y, z), (0.2, 0.26, h), crest, 'spine', bevel=0.4, top=1.25, foot=0.9)  # the bristle crest
+    b.block((0, 0.84, 0.72), (0.06, 0.06, 0.3), coat, 'hips', bevel=0.4, rot_x=-0.5)  # the thin tail
+    b.block((0, 0.9, 0.56), (0.1, 0.08, 0.12), crest, 'hips', bevel=0.45)  # its tuft
+    for side, x in (('L', 0.36), ('R', -0.36)):
+        for bone, y in ((f'arm_{side}', -0.42), (f'leg_{side}', 0.58)):
+            b.block((x, y, -0.08), (0.24, 0.26, 0.58), coat, bone, bevel=0.35, foot=0.72)
+            b.block((x, y - 0.02, -0.44), (0.26, 0.28, 0.14), L['hoof'], bone, bevel=0.35)
+    # The head, a wedge carried low, the snout disc, the tusks curling up from the jaw, the ears.
+    b.block((0, -0.96, 0.8), (0.66, 0.6, 0.62), coat, 'head', bevel=0.35, top=1.15, foot=0.85)
+    b.block((0, -1.28, 0.7), (0.44, 0.3, 0.36), coat, 'head', bevel=0.4, top=1.1, foot=0.9)
+    b.block((0, -1.44, 0.7), (0.36, 0.06, 0.3), L['snout'], 'head', bevel=0.45, top=1.06)
+    for side in (1, -1):
+        b.block((side * 0.22, -1.24, 0.6), (0.07, 0.08, 0.16), L['tusk'], 'head', bevel=0.45, top=1.15, foot=0.9)
+        b.block((side * 0.25, -1.27, 0.71), (0.06, 0.07, 0.1), L['tusk'], 'head', bevel=0.45, top=1.2, rot_x=-0.5)
+        b.block((side * 0.3, -0.78, 1.14), (0.16, 0.08, 0.22), crest, 'head', bevel=0.4, rot_x=0.35)  # an ear
+        f.block((side * 0.2, -1.265, 0.94), (0.09, 0.02, 0.08), L['eye'], 'head', bevel=0.45, top=1.0, foot=1.0, warm=0)
+        f.block((side * 0.09, -1.48, 0.7), (0.06, 0.02, 0.09), L['nose'], 'head', bevel=0.45, top=1.0, foot=1.0, warm=0)
+
+
+def build_duskhound(b, f, g):
+    """The Duskhound: a deep chest and a tucked waist on long legs, a mane of dark spikes over the shoulders, a pale ruff
+    under the throat, a long head with a narrow muzzle and bared fangs, tall pricked ears, a bushy tail held out, black
+    claws, and violet eyes glowing in dark sockets. `g` is the glow, drawn unlit (a hostile)."""
+    L = b.look
+    fur, mane, ruff = L['fur'], L['mane'], L['ruff']
+    b.block((0, -0.36, 0.64), (0.6, 0.66, 0.72), fur, 'spine', bevel=0.38, top=1.25, foot=0.8)  # the deep chest
+    b.block((0, 0.12, 0.66), (0.46, 0.56, 0.48), fur, 'spine', bevel=0.4, top=1.2, foot=0.8)  # the tucked waist
+    b.block((0, 0.56, 0.66), (0.52, 0.42, 0.56), fur, 'hips', bevel=0.4, top=1.2, foot=0.8)  # the haunch
+    b.block((0, -0.62, 0.54), (0.42, 0.24, 0.5), ruff, 'spine', bevel=0.4, top=1.15, foot=0.85)  # the chest ruff
+    for y, z, h in ((-0.6, 1.08, 0.28), (-0.4, 1.1, 0.3), (-0.2, 1.03, 0.24), (0.0, 0.96, 0.18)):
+        b.block((0, y, z), (0.16, 0.18, h), mane, 'spine', bevel=0.35, top=1.35, foot=0.9, rot_x=0.45)  # the mane spikes
+    b.block((0, 0.98, 0.86), (0.2, 0.7, 0.22), fur, 'hips', bevel=0.45, top=1.25, foot=0.85, rot_x=0.45)  # the tail
+    b.block((0, 1.3, 1.02), (0.16, 0.2, 0.16), ruff, 'hips', bevel=0.45, top=1.1)  # its pale tip
+    for side, x in (('L', 0.24), ('R', -0.24)):
+        for bone, y in ((f'arm_{side}', -0.42), (f'leg_{side}', 0.58)):
+            hind = bone.startswith('leg')
+            b.block((x, y + (0.04 if hind else 0), 0.14), (0.22, 0.3 if hind else 0.22, 0.56), fur, bone, bevel=0.4, foot=0.8)
+            b.block((x, y, -0.25), (0.16, 0.17, 0.38), shade(fur, 0.9), bone, bevel=0.35, foot=0.75)
+            b.block((x, y - 0.04, -0.45), (0.18, 0.24, 0.1), shade(fur, 0.8), bone, bevel=0.4)  # the paw
+            b.block((x, y - 0.17, -0.46), (0.14, 0.05, 0.06), L['claw'], bone, bevel=0.35)  # the black claws
+    # The head on its neck: the skull, the long narrow muzzle, the lower jaw a little open with the fangs, the ears.
+    b.block((0, -0.8, 0.92), (0.32, 0.3, 0.34), fur, 'head', bevel=0.4, top=1.2, foot=0.85)  # the neck
+    b.block((0, -1.0, 1.06), (0.48, 0.42, 0.4), fur, 'head', bevel=0.35, top=1.2, foot=0.85)
+    b.block((0, -1.32, 1.0), (0.24, 0.42, 0.18), fur, 'head', bevel=0.4, top=1.15, foot=0.9)  # the muzzle
+    b.block((0, -1.28, 0.86), (0.2, 0.36, 0.08), shade(fur, 0.85), 'head', bevel=0.4)  # the lower jaw
+    for side in (1, -1):
+        b.block((side * 0.15, -0.94, 1.34), (0.12, 0.08, 0.3), mane, 'head', bevel=0.35, top=1.3, rot_x=0.2)  # an ear
+        b.block((side * 0.08, -1.46, 0.9), (0.04, 0.04, 0.1), L['fang'], 'head', bevel=0.4, top=1.1)  # a fang
+        f.block((side * 0.13, -1.212, 1.12), (0.12, 0.02, 0.07), L['eye'], 'head', bevel=0.45, top=1.0, foot=1.0, warm=0)
+        g.block((side * 0.13, -1.224, 1.12), (0.06, 0.02, 0.04), L['glow'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)
+    f.block((0, -1.535, 1.04), (0.1, 0.02, 0.08), L['nose'], 'head', bevel=0.45, top=1.0, foot=1.0, warm=0)
+
+
+BUILDERS = {'duskhound': build_duskhound, 'boar': build_boar, 'ox': build_ox, 'emberhusk': build_emberhusk, 'bonepicker': build_bonepicker, 'smith': build_smith, 'merchant': build_merchant, 'guide': build_guide, 'healer': build_healer}
 
 
 RIG = {
@@ -460,19 +538,23 @@ RIG = {
 }
 
 
-QUAD_RIG = {
-    # The four-legged rig: the same eight names, so render/characterInstance.js needs nothing new. The spine runs
-    # along the back to the shoulders (-Y), the arms are the forelegs, the legs the hind legs, the hips the rump.
-    'root': ((0, 0, FOOT_Z), (0, 0, FOOT_Z + 0.2), None),
-    'hips': ((0, 0.55, 0.6), (0, 0.55, 0.75), 'root'),
-    'spine': ((0, 0.55, 0.62), (0, -0.6, 0.62), 'hips'),
-    'head': ((0, -0.72, 0.86), (0, -1.25, 0.8), 'spine'),
-    'arm_L': ((0.36, -0.42, 0.28), (0.36, -0.42, -0.5), 'spine'),
-    'arm_R': ((-0.36, -0.42, 0.28), (-0.36, -0.42, -0.5), 'spine'),
-    'leg_L': ((0.36, 0.58, 0.28), (0.36, 0.58, -0.5), 'hips'),
-    'leg_R': ((-0.36, 0.58, 0.28), (-0.36, 0.58, -0.5), 'hips'),
-}
-RIGS = {'biped': RIG, 'quad': QUAD_RIG}
+def quad_rig(x=0.36):
+    """The four-legged rig: the same eight names, so render/characterInstance.js needs nothing new. The spine runs along
+    the back to the shoulders (-Y), the arms are the forelegs, the legs the hind legs, the hips the rump; `x` is how far
+    each leg stands out from the middle."""
+    return {
+        'root': ((0, 0, FOOT_Z), (0, 0, FOOT_Z + 0.2), None),
+        'hips': ((0, 0.55, 0.6), (0, 0.55, 0.75), 'root'),
+        'spine': ((0, 0.55, 0.62), (0, -0.6, 0.62), 'hips'),
+        'head': ((0, -0.72, 0.86), (0, -1.25, 0.8), 'spine'),
+        'arm_L': ((x, -0.42, 0.28), (x, -0.42, -0.5), 'spine'),
+        'arm_R': ((-x, -0.42, 0.28), (-x, -0.42, -0.5), 'spine'),
+        'leg_L': ((x, 0.58, 0.28), (x, 0.58, -0.5), 'hips'),
+        'leg_R': ((-x, 0.58, 0.28), (-x, 0.58, -0.5), 'hips'),
+    }
+
+
+RIGS = {'biped': RIG, 'quad': quad_rig(), 'hound': quad_rig(0.24)}
 
 
 def build_rig(meshes, rig=RIG):
@@ -710,11 +792,79 @@ def key_quad_idle(arm):
     return action
 
 
+def key_hound_idle(arm):
+    """A 4 s prowl in place: the head carried low sweeps one way and the other, sniffing, the chest heaves with its
+    breath, the haunch shifts and the tail with it. The loop has no seam."""
+    action = bpy.data.actions.new('idle')
+    action.use_fake_user = True
+    arm.animation_data.action = action
+    pb = arm.pose.bones
+    for f in range(0, IDLE_FRAMES + 1, 4):
+        t = f / IDLE_FRAMES
+        ph = 2 * math.pi * t
+        pb['head'].rotation_euler = (math.radians(8) + math.radians(5) * math.sin(4 * ph), math.radians(20) * math.sin(ph), 0)
+        pb['spine'].rotation_euler = (math.radians(1.6) * math.sin(3 * ph), 0, 0)
+        pb['hips'].rotation_euler = (0, math.radians(4) * math.sin(ph + 0.8), 0)
+        for name in ('head', 'spine', 'hips'):
+            pb[name].keyframe_insert('rotation_euler', frame=f)
+    return action
+
+
+# The Duskhound's stance between its looping clips is its rest: every fight clip starts and ends there.
+HOUND_CROUCH = ({'spine': (12, 0, 0), 'head': (10, 0, 0), 'arm_L': (14, 0, 0), 'arm_R': (14, 0, 0),
+                 'leg_L': (-30, 0, 0), 'leg_R': (-30, 0, 0)}, {'hips': (0, -0.16, 0)})
+
+
+def key_hound_windup(arm):
+    """The windup, 12 frames scrubbed across the game's windup: the hound sinks onto its haunches, the chest drops, the
+    head goes low and level with the ground, the hind legs gather under it. The coiled crouch is the warning."""
+    half = ({k: tuple(v / 2 for v in r) for k, r in HOUND_CROUCH[0].items()}, {'hips': (0, -0.08, 0)})
+    return key_poses(arm, 'windup', [(0, {}, {}), (6, *half), (12, *HOUND_CROUCH)])
+
+
+def key_hound_strike(arm):
+    """The strike, 8 frames played once as the windup ends: the hound springs, the forelegs reach out in front, the hind
+    legs kick out behind, the chest rises and the head drives forward to bite; then it lands back at rest."""
+    return key_poses(arm, 'strike', [
+        (0, *HOUND_CROUCH),
+        (3, {'spine': (-14, 0, 0), 'head': (-6, 0, 0), 'arm_L': (-62, 0, 0), 'arm_R': (-56, 0, 0),
+             'leg_L': (40, 0, 0), 'leg_R': (36, 0, 0)}, {'hips': (0, 0.14, 0)}),
+        (5, {'spine': (-6, 0, 0), 'head': (4, 0, 0), 'arm_L': (-30, 0, 0), 'arm_R': (-26, 0, 0),
+             'leg_L': (18, 0, 0), 'leg_R': (16, 0, 0)}, {'hips': (0, 0.06, 0)}),
+        (8, {'spine': (0, 0, 0), 'head': (0, 0, 0), 'arm_L': (0, 0, 0), 'arm_R': (0, 0, 0),
+             'leg_L': (0, 0, 0), 'leg_R': (0, 0, 0)}, {'hips': (0, 0, 0)}),
+    ])
+
+
+def key_hound_hit(arm):
+    """The hit, 6 frames across the flinch: the head jerks up and away, the chest rears back, the forelegs brace, then it
+    settles."""
+    return key_poses(arm, 'hit', [
+        (0, {}, {}),
+        (2, {'head': (-28, 16, 0), 'spine': (-10, 0, 0), 'arm_L': (-18, 0, 0), 'arm_R': (-14, 0, 0)}, {'hips': (0, -0.05, 0)}),
+        (4, {'head': (-8, -5, 0), 'spine': (-3, 0, 0), 'arm_L': (-5, 0, 0), 'arm_R': (-4, 0, 0)}, {'hips': (0, -0.02, 0)}),
+        (6, {'head': (0, 0, 0), 'spine': (0, 0, 0), 'arm_L': (0, 0, 0), 'arm_R': (0, 0, 0)}, {'hips': (0, 0, 0)}),
+    ])
+
+
+def key_hound_death(arm):
+    """The death, 12 frames across the dissolve: the legs give way and the hound rolls onto its side, the legs going
+    out stiff, the head dropping to the ground."""
+    return key_poses(arm, 'death', [
+        (0, {}, {}),
+        (4, {'hips': (0, 0, 24), 'spine': (8, 0, 0), 'head': (18, 0, 0), 'arm_L': (-10, 0, 10), 'arm_R': (-10, 0, 10),
+             'leg_L': (12, 0, 10), 'leg_R': (12, 0, 10)}, {'hips': (0, -0.14, 0)}),
+        (12, {'hips': (0, 0, 80), 'spine': (12, 0, 0), 'head': (34, 0, 18), 'arm_L': (-28, 0, 22), 'arm_R': (-34, 0, 22),
+              'leg_L': (26, 0, 22), 'leg_R': (30, 0, 22)}, {'hips': (0, -0.34, 0)}),
+    ])
+
+
 CLIPS = {
     'npc': (key_walk, key_idle),
     # The combat clips follow the looping two, so the hub folk's files (which have none) build as before.
     'bones': (key_bones_walk, key_bones_idle, key_bones_windup, key_bones_strike, key_bones_hit, key_bones_death),
     'quad': (key_quad_walk, key_quad_idle),
+    'hound': (key_quad_walk, key_hound_idle, key_hound_windup, key_hound_strike, key_hound_hit, key_hound_death),
 }
 
 
@@ -774,7 +924,7 @@ def main():
     look = LOOKS[who]
     name = look.get('mesh', f'hub-{who}')
     b, f, g = Builder(look), Builder(look), Builder(look)
-    if who in ('bonepicker', 'emberhusk'):
+    if 'glow' in look:
         BUILDERS[who](b, f, g)
     else:
         BUILDERS[who](b, f)

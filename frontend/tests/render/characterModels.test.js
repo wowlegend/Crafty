@@ -27,6 +27,9 @@ const MODELS = [
   { name: 'mob-emberhusk', foot: -0.6, tall: [2.4, 3.0], glow: true, fights: true },
   // The Ox stands on four legs at the box ox's size: a 1.0 m body on 0.6 m legs, its horns above.
   { name: 'mob-ox', foot: -0.6, tall: [1.7, 2.2] },
+  // The Boar is the Ox's build a fifth smaller, at the box pig's size; the Duskhound stands on long legs, ears up.
+  { name: 'mob-boar', foot: -0.6, tall: [1.3, 1.7] },
+  { name: 'mob-duskhound', foot: -0.6, tall: [1.8, 2.2], glow: true, fights: true },
 ];
 const BONEPICKER = fileOf('mob-bonepicker');
 // The clips a fighter carries, and each one's length in seconds.
@@ -101,14 +104,15 @@ describe.each(MODELS)('the $name model file', ({ name, foot, tall, glow, fights 
     expect(box.min.y).toBeLessThan(foot + 0.02);
     expect(box.max.y - box.min.y).toBeGreaterThan(tall[0]);
     expect(box.max.y - box.min.y).toBeLessThan(tall[1]);
-    // The face is on +Z, where the box villager's eyes are: the eye paint (the darkest tone) sits in front.
+    // The face is on +Z, where the box villager's eyes are: the eye paint (the darkest tone) in its upper half sits in
+    // front (below that a four-legged body has dark hooves under it, front and back).
     let darkZ = 0;
     let n = 0;
     for (const mesh of skinnedMeshes(gltf.scene)) {
       const pos = mesh.geometry.getAttribute('position');
       const col = mesh.geometry.getAttribute('color');
       for (let i = 0; i < pos.count; i++) {
-        if (pos.getY(i) > 0.8 && col.getX(i) + col.getY(i) + col.getZ(i) < 0.08) { darkZ += pos.getZ(i); n++; }
+        if (pos.getY(i) > (box.min.y + box.max.y) / 2 && col.getX(i) + col.getY(i) + col.getZ(i) < 0.08) { darkZ += pos.getZ(i); n++; }
       }
     }
     expect(n).toBeGreaterThan(0);
@@ -124,18 +128,21 @@ describe.each(MODELS)('the $name model file', ({ name, foot, tall, glow, fights 
       byName[name].mesh.skeleton.bones.map((b) => b.name),
     );
     // A hostile's glowing eyes are their own unlit part, in front of its face; a hub NPC has none. The glow may hold
-    // more than the eyes (the Ember Husk's heart burns in its chest), so the eyes are read as the glow up in the head.
+    // more than the eyes (the Ember Husk's heart burns in its chest), so the eyes are read as the glow on the head bone.
     expect(inst.meshes.filter((m) => m.part === 'glow').map((m) => m.mesh.name)).toEqual(glow ? [`${name}-glow`] : []);
     if (glow) {
       const g = byName[`${name}-glow`];
       expect(g.outline).toBe(false);
       const pos = g.mesh.geometry.getAttribute('position');
+      const gi = g.mesh.geometry.getAttribute('skinIndex');
+      const gw = g.mesh.geometry.getAttribute('skinWeight');
+      const head = g.mesh.skeleton.bones.findIndex((b) => b.name === 'head');
       let eyes = 0, z = 0;
       for (let i = 0; i < pos.count; i++) {
-        if (pos.getY(i) > 1.2) eyes += 1; // up in the head
+        if ((gw.getX(i) > 0.5 ? gi.getX(i) : gi.getY(i)) === head) eyes += 1; // it turns with the head
         z += pos.getZ(i);
       }
-      expect(eyes / pos.count, 'the glow up in the head, the eyes').toBeGreaterThan(0.3);
+      expect(eyes / pos.count, 'the glow on the head, the eyes').toBeGreaterThan(0.3);
       expect(z / pos.count).toBeGreaterThan(0.3); // on its front
     }
     // The face paint sits on the head: every one of its vertices is skinned to the head or the spine (the buckle).
@@ -179,18 +186,23 @@ describe('which characters draw a model', () => {
     expect(characterModelUrl(null)).toBeNull();
   });
 
-  it('a wild Bonepicker, Ember Husk or Ox draws its model; a bound one, a hybrid and a mob type with no model keep the box', () => {
-    expect(Object.keys(MOB_MODEL_URLS)).toEqual(['skeleton', 'emberhusk', 'cow']);
+  it('a wild mob of a type with a model draws it; a bound one, a hybrid and a mob type with no model keep the box', () => {
+    expect(Object.keys(MOB_MODEL_URLS)).toEqual(['skeleton', 'emberhusk', 'duskhound', 'cow', 'pig']);
     const at = (type, extra = {}) => ({ ...mobEntity(type, 1, new THREE.Vector3()), ...extra });
     expect(characterModelUrl(at('skeleton'))).toBe(MOB_MODEL_URLS.skeleton);
     expect(characterModelUrl(at('skeleton', { elite: 'ember' }))).toBe(MOB_MODEL_URLS.skeleton);
     expect(characterModelUrl(at('skeleton', { isAlly: true }))).toBeNull();
     expect(characterModelUrl(at('skeleton', { bodySize: [1, 1, 1] }))).toBeNull();
-    expect(characterModelUrl(at('skeleton', { legMode: 'quad' }))).toBeNull();
+    // A hybrid carries its own body size and gait; the Duskhound's own gait (game/mobTypes.js) is no hybrid's.
+    expect(characterModelUrl(at('skeleton', { bodySize: [1.5, 1.3, 1.9], legMode: 'quad' }))).toBeNull();
+    expect(at('duskhound').legMode).toBe('quad');
+    expect(characterModelUrl(at('duskhound'))).toBe(MOB_MODEL_URLS.duskhound);
     expect(characterModelUrl(at('emberhusk'))).toBe(MOB_MODEL_URLS.emberhusk);
     expect(MOB_MODEL_URLS.emberhusk).not.toBe(MOB_MODEL_URLS.skeleton);
     expect(characterModelUrl(at('cow'))).toBe(MOB_MODEL_URLS.cow);
-    expect(characterModelUrl(at('pig'))).toBeNull();
+    expect(characterModelUrl(at('pig'))).toBe(MOB_MODEL_URLS.pig);
+    expect(new Set(Object.values(MOB_MODEL_URLS)).size).toBe(5);
+    expect(characterModelUrl(at('spider'))).toBeNull();
     expect(characterModelUrl(at('emberhusk', { isAlly: true }))).toBeNull();
     expect(characterModelUrl(at('zombie'))).toBeNull();
     expect(characterModelUrl(at('villager'))).toBeNull();
@@ -345,5 +357,33 @@ describe('the Ox on four legs', () => {
     at(inst, inst.idle, d / 2);
     const down = along(inst, 'head').y;
     expect(up - down, 'the muzzle drops as it grazes').toBeGreaterThan(0.15);
+  });
+});
+
+describe('a fight on the Duskhound', () => {
+  const HOUND = fileOf('mob-duskhound');
+  const along = (inst, name) => {
+    inst.root.updateMatrixWorld(true);
+    return bone(inst, name).localToWorld(new THREE.Vector3(0, 0.5, 0));
+  };
+
+  it('crouches with its hind legs gathered as the windup runs, springs with its forelegs out, and falls as it dies', async () => {
+    const inst = makeCharacterInstance(await parse(HOUND));
+    for (let i = 0; i < 10; i++) stepCharacter(inst, 1 / 30, 0);
+    const hips = () => (inst.root.updateMatrixWorld(true), bone(inst, 'hips').getWorldPosition(new THREE.Vector3()).y);
+    const rest = { hips: hips(), fore: along(inst, 'arm_L').z, hind: along(inst, 'leg_L').z };
+    // The crouch: the haunch sinks and the hind feet come forward under the body (its front is +Z).
+    stepCharacter(inst, 1 / 30, 0, { clip: 'windup', t: 1 });
+    expect(rest.hips - hips(), 'the haunch sinks').toBeGreaterThan(0.1);
+    expect(along(inst, 'leg_L').z - rest.hind, 'the hind legs gather').toBeGreaterThan(0.15);
+    // The spring, three frames in: the forelegs reach out in front and the body rises off the crouch.
+    stepCharacter(inst, 1 / 30, 0, { clip: 'strike', t: 0.375 });
+    expect(along(inst, 'arm_L').z - rest.fore, 'the forelegs reach').toBeGreaterThan(0.2);
+    expect(hips()).toBeGreaterThan(rest.hips);
+    // The fall: the body goes down to the ground.
+    stepCharacter(inst, 1 / 30, 0, { clip: 'death', t: 1 });
+    expect(rest.hips - hips(), 'it falls').toBeGreaterThan(0.25);
+    stepCharacter(inst, 1 / 30, 0, null);
+    expect(Math.abs(hips() - rest.hips)).toBeLessThan(0.05);
   });
 });
