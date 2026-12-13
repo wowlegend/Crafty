@@ -1,0 +1,237 @@
+import { describe, it, expect } from 'vitest';
+import { createSiegeDirector, PLACE_PER_TICK, RING_M } from './siegeRun.js';
+import { WAVE_UNITS, CAPTAIN_SCALE, waveSizes } from './siegeDirector.js';
+import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
+import { EVENTS } from '../game/eventBus.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+
+// THE SIEGE, RUN (W3-A task script, unit N5): the director over a fake world. Each case drives nightfall and the 1 Hz
+// tick as the game does, and reads what the world and the store hold, never the director's insides.
+const deg = (rad) => (rad * 180) / Math.PI;
+const wrap = (d) => ((d + 540) % 360) - 180;
+// The Hearth's pad is about the origin; the brazier stands on it, a little off centre.
+const bearingOf = (e) => deg(Math.atan2(e.position.x, -e.position.z));
+const fromHearth = (e) => Math.hypot(e.position.x, e.position.z);
+
+function world({ night = 1, refuse = () => false, landScore = () => 3, day = [], player = { x: 0, z: 0 } } = {}) {
+  let seed = 7;
+  const rng = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: 42, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [] };
+  const mobs = [...day];
+  const sent = [];
+  let nextId = 1000;
+  let t = 0;
+  const director = createSiegeDirector({
+    getState: () => state,
+    setState: (patch) => Object.assign(state, patch),
+    mobs: () => mobs,
+    spawn: (x, z, type, tag) => {
+      if (refuse(x, z)) return null;
+      const e = { id: nextId++, type, position: { x, y: 50, z }, health: 20, maxHealth: 20, ...tag };
+      mobs.push(e);
+      return e;
+    },
+    player: () => player,
+    now: () => t,
+    rng,
+    landScore,
+    emit: (name, ...args) => sent.push([name, ...args]),
+  });
+  const at = (units) => { state.gameTime = HALF_CYCLE_UNITS + units; t = units * 400; director.tick(); };
+  return { director, state, mobs, sent, at, night };
+}
+const siegeMobs = (w) => w.mobs.filter((e) => e.siegeRole);
+
+describe('the siege at nightfall and its first wave', () => {
+  it('nightfall writes the siege with its bearings, and the first tick places wave 1 in its sector on the ring, tagged', () => {
+    const w = world();
+    w.director.nightfall(1);
+    expect(w.state.siege).toMatchObject({ night: 1, wave: 0, placing: true, members: [] });
+    expect(w.state.siege.bearings).toHaveLength(1);
+    w.at(0);
+    const placed = siegeMobs(w);
+    expect(placed).toHaveLength(waveSizes(1)[0]);
+    const b = deg(w.state.siege.bearings[0]);
+    for (const e of placed) {
+      expect(Math.abs(wrap(bearingOf(e) - b)), 'within the land sector, 30 degrees').toBeLessThanOrEqual(30 + 1e-6);
+      expect(fromHearth(e)).toBeGreaterThanOrEqual(RING_M.near - 1e-6);
+      expect(fromHearth(e)).toBeLessThanOrEqual(RING_M.far + 1e-6);
+      expect(e).toMatchObject({ siegeRole: 'wave', siegeWave: 0, elite: null });
+    }
+    expect(w.state.siege.members.map((m) => m.id)).toEqual(placed.map((e) => e.id));
+    // Each member's placement is kept (a marcher is off its ring in seconds), and the plan's half-angle beside its bearing.
+    expect(w.state.siege.members.map((m) => [m.x, m.z])).toEqual(placed.map((e) => [e.position.x, e.position.z]));
+    expect(w.state.siege.halfAngles).toEqual([Math.PI / 6]);
+    expect(w.state.siege.wave).toBe(1);
+    expect(w.sent).toEqual([[EVENTS.siegeWave, 1, 1, placed.map((e) => e.id)]]);
+  });
+
+  it('places at most three a second, and the rest of a wave on the ticks after', () => {
+    const w = world({ night: 9 });
+    w.director.nightfall(9);
+    const size = waveSizes(9)[0];
+    expect(size).toBeGreaterThan(PLACE_PER_TICK);
+    w.at(0);
+    expect(siegeMobs(w)).toHaveLength(PLACE_PER_TICK);
+    w.at(1);
+    expect(siegeMobs(w)).toHaveLength(Math.min(size, 2 * PLACE_PER_TICK));
+  });
+
+  it('never stands the world past the night\'s cap: the horn retires the day\'s far, idle mobs through the dissolve', () => {
+    const cap = siegeParams(1, 0).maxMobs;
+    const day = Array.from({ length: cap }, (_, k) => ({ id: k, type: 'cow', position: { x: 60 + k, y: 50, z: 0 }, health: 10, maxHealth: 10 }));
+    day[0].isAggro = true;
+    day[1].position.x = 5; // too near the player to retire
+    const w = world({ day });
+    w.director.nightfall(1);
+    w.at(0);
+    const alive = w.mobs.filter((e) => e.health > 0).length;
+    expect(alive).toBeLessThanOrEqual(cap);
+    expect(siegeMobs(w)).toHaveLength(2);
+    const retired = w.mobs.filter((e) => e.health === 0);
+    expect(retired.every((e) => e.dyingUntil > 0), 'retired through the death dissolve').toBe(true);
+    expect(retired.some((e) => e.id === 0 || e.id === 1), 'never the aggro mob or the one beside the player').toBe(false);
+  });
+});
+
+describe('the cap when the horn can free nothing', () => {
+  it('a full world near the player holds the wave back rather than stand past the cap, and places it when room comes', () => {
+    const cap = siegeParams(1, 0).maxMobs;
+    const day = Array.from({ length: cap }, (_, k) => ({ id: k, type: 'cow', position: { x: 4 + (k % 5), y: 50, z: k }, health: 10, maxHealth: 10 }));
+    const w = world({ day });
+    w.director.nightfall(1);
+    w.at(0);
+    expect(siegeMobs(w), 'every day mob is within 30 m of the player: none may be retired').toHaveLength(0);
+    expect(w.mobs.filter((e) => e.health > 0).length).toBe(cap);
+    expect(w.state.siege.placing).toBe(true);
+    day[0].health = 0;
+    day[1].health = 0;
+    w.at(1);
+    expect(siegeMobs(w)).toHaveLength(2);
+  });
+});
+
+describe('the waves on the night\'s clock, and the captain', () => {
+  it('launches each wave once at its unit, the captain first in wave 3 with its health scaled, and then stops placing', () => {
+    const w = world();
+    w.director.nightfall(1);
+    for (let u = 0; u <= WAVE_UNITS[2] + 10; u += 10) w.at(u);
+    const placed = siegeMobs(w);
+    expect(placed).toHaveLength(waveSizes(1).reduce((a, b) => a + b, 0));
+    const captain = placed.find((e) => e.siegeRole === 'captain');
+    expect(captain).toMatchObject({ siegeWave: 2, elite: 'captain', maxHealth: Math.round(20 * CAPTAIN_SCALE.firstNight) });
+    expect(captain.health).toBe(captain.maxHealth);
+    expect(w.state.siege.captainId).toBe(captain.id);
+    expect(w.state.siege).toMatchObject({ wave: 3, placing: false });
+    const waves = w.sent.filter(([n]) => n === EVENTS.siegeWave).map(([, , wave]) => wave);
+    expect(waves).toEqual([1, 2, 3]);
+  });
+
+  it('a held clock launches nothing more', () => {
+    const w = world();
+    w.director.nightfall(1);
+    w.at(0);
+    const n = siegeMobs(w).length;
+    w.at(0);
+    w.at(0);
+    expect(siegeMobs(w)).toHaveLength(n);
+  });
+});
+
+describe('the march', () => {
+  it('every marcher\'s anchor is the lit Hearth, with the player out of reach of it', () => {
+    const w = world({ player: { x: 80, z: 0 } });
+    w.director.nightfall(1);
+    w.at(0);
+    for (const e of siegeMobs(w)) expect([e.marchX, e.marchZ]).toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
+  });
+
+  it('dawn releases the marchers and ends the siege; a load that nulls the siege ends it on the next tick', () => {
+    const w = world();
+    w.director.nightfall(1);
+    w.at(0);
+    w.director.dawn();
+    expect(w.state.siege).toBe(null);
+    for (const e of siegeMobs(w)) expect(e.marchX).toBeUndefined();
+
+    const l = world();
+    l.director.nightfall(1);
+    l.at(0);
+    l.state.siege = null;
+    l.at(10);
+    for (const e of siegeMobs(l)) expect(e.marchX).toBeUndefined();
+    l.at(WAVE_UNITS[1] + 1);
+    expect(siegeMobs(l)).toHaveLength(waveSizes(1)[0]);
+  });
+});
+
+describe('the lone-land rule', () => {
+  it('a widened sea sector that finds no ground sends its wave from the land sector, logged as a fallback', () => {
+    // Land under 180 degrees only; every other probe and every placement off that side is refused.
+    const land = (b) => (Math.abs(wrap(deg(b) - 180)) < 1 ? 3 : 0);
+    const refuse = (x, z) => Math.abs(wrap(deg(Math.atan2(x, -z)) - 180)) > 31;
+    const w = world({ night: 3, landScore: land, refuse });
+    w.director.nightfall(3);
+    const sea = w.director.plan.sectors.findIndex((s) => s.fallback);
+    expect(sea, 'night 3 has two bearings, one of them sea').toBeGreaterThanOrEqual(0);
+    for (let u = 0; u <= WAVE_UNITS[1] + 10; u += 10) w.at(u);
+    const wave2 = w.state.siege.members.filter((m) => m.wave === 1);
+    expect(wave2.length, 'wave 2 is placed, not stranded until dawn').toBe(waveSizes(3)[1]);
+    expect(wave2.every((m) => m.fallback)).toBe(true);
+    expect(w.state.siege.members.filter((m) => m.wave === 0).every((m) => !m.fallback)).toBe(true);
+  });
+});
+
+describe('the captain\'s kill breaks the siege (W3-A N6a)', () => {
+  const toCaptain = () => {
+    const w = world();
+    let rushes = 0;
+    w.state.startDawnRush = () => { rushes += 1; w.state.dawnRush = { night: 1, startedAt: w.state.gameTime }; };
+    w.director.nightfall(1);
+    for (const u of [0, 1, 180, 181, 380, 381, 382]) w.at(u);
+    const captain = w.mobs.find((e) => e.id === w.state.siege.captainId);
+    return { w, captain, rushes: () => rushes };
+  };
+
+  it('breaks at once on the kill, with no tick between (a kill lands in a hitstop, which holds the timer)', () => {
+    const { w, captain, rushes } = toCaptain();
+    expect(captain, 'SETUP: wave 3 placed no captain').toBeTruthy();
+    const marchers = siegeMobs(w).filter((e) => e.health > 0 && e.id !== captain.id);
+    expect(marchers.some((e) => Number.isFinite(e.marchX)), 'SETUP: no marcher held an anchor').toBe(true);
+    w.sent.length = 0;
+    captain.health = 0;
+    w.director.kill(captain);
+    expect(rushes(), 'the dawn rush did not start').toBe(1);
+    expect(w.sent).toEqual([[EVENTS.siegeBroken, 1, captain.id]]);
+    expect(w.state.siege).toMatchObject({ broken: true, placing: false });
+    expect(marchers.every((e) => e.marchX === undefined && e.marchZ === undefined), 'the broken siege still marches').toBe(true);
+  });
+
+  it('a broken siege places and marches no more, and a second kill of the captain changes nothing', () => {
+    const { w, captain, rushes } = toCaptain();
+    captain.health = 0;
+    w.director.kill(captain);
+    const count = w.mobs.length;
+    w.sent.length = 0;
+    w.at(383);
+    w.director.kill(captain);
+    expect(w.mobs.length).toBe(count);
+    expect(siegeMobs(w).some((e) => Number.isFinite(e.marchX))).toBe(false);
+    expect(w.sent).toEqual([]);
+    expect(rushes()).toBe(1);
+  });
+
+  it('any other kill, and a kill with no siege, leave the night as it is', () => {
+    const { w, captain, rushes } = toCaptain();
+    const other = siegeMobs(w).find((e) => e.id !== captain.id);
+    other.health = 0;
+    w.director.kill(other);
+    w.director.kill(null);
+    w.director.kill({ id: 99999 });
+    expect(rushes()).toBe(0);
+    expect(w.state.siege.broken).toBeFalsy();
+    w.director.dawn();
+    w.director.kill(captain);
+    expect(rushes()).toBe(0);
+  });
+});

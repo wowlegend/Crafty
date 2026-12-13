@@ -224,6 +224,45 @@ describe.each(HOLDS)('the player stats provider, held by $name', ({ hold, releas
   });
 });
 
+// Health is credited by the WORLD time each tick covers (game/vitality.js), so these drive the world clock with the
+// timers, a frame every 100 ms, as the game's frame loop does. A tick's first reading after a hold credits nothing.
+const live = (ms) => { for (let t = 0; t < ms; t += 100) { advance(100); tickWorldClock(); } };
+
+describe.each(HOLDS)('health on calm (W3-A V2), held by $name', ({ hold, release }) => {
+  it('health comes back on calm in play, holds while the world is held, and comes back again on release', async () => {
+    tickWorldClock();
+    useGameStore.setState({ playerHealth: 40, maxHealth: 100, isAlive: true, lastHurtAt: null });
+    await mountStatsProvider();
+    live(1500);
+    expect(useGameStore.getState().playerHealth, 'health never came back in a calm play (6 HP a second)').toBe(46);
+    hold();
+    live(5000);
+    expect(useGameStore.getState().playerHealth, 'health came back while the world was held').toBe(46);
+    release();
+    live(1500);
+    expect(useGameStore.getState().playerHealth, 'health did not come back after the release, or the hold was paid').toBe(52);
+  });
+});
+
+describe('health on calm (W3-A V2): the 4 s after a hit', () => {
+  it('flat for 4 s of world time after a hit, then back; a hit at 3 s restarts the clock; the dead gain nothing', async () => {
+    const { worldNow } = await import('../../src/game/worldClock.js');
+    tickWorldClock();
+    useGameStore.setState({ playerHealth: 50, maxHealth: 100, isAlive: true, lastHurtAt: worldNow() });
+    await mountStatsProvider();
+    live(3500);
+    expect(useGameStore.getState().playerHealth, 'health came back inside 4 s of a hit').toBe(50);
+    useGameStore.setState({ lastHurtAt: worldNow() }); // a second hit, 3.5 s after the first
+    live(3500);
+    expect(useGameStore.getState().playerHealth, 'the second hit did not restart the clock').toBe(50);
+    live(1000);
+    expect(useGameStore.getState().playerHealth, 'health never came back after 4 s of calm').toBeGreaterThan(50);
+    useGameStore.setState({ isAlive: false, playerHealth: 20 });
+    live(5000);
+    expect(useGameStore.getState().playerHealth, 'a dead player regenerated').toBe(20);
+  });
+});
+
 describe('the player stats provider', () => {
   // The store holds no hunger (tests/store/hungerCut.test.js), so this reads what a starvation timer would spend:
   // health. Mana starts empty, so the provider's own regen interval, which sat beside the hunger one, shows the

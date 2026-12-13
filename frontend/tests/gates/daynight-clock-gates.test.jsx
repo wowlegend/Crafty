@@ -63,6 +63,17 @@ describe('day/night clock — pause, determinism and loop isolation, driven', ()
     unmount();
   });
 
+  it('steps the base rate, and 60 units a tick during a dawn rush, landing on the dawn (W3-A N6a)', () => {
+    const { unmount } = render(<Host />);
+    world = { gameTime: 900, isDay: false, dawnRush: null };
+    vi.advanceTimersByTime(1000);
+    expect(setGameTime.mock.calls[0][0](900)).toBe(900 + dayNight.GAME_UNITS_PER_SECOND);
+    world = { gameTime: 1160, isDay: false, dawnRush: { night: 1, startedAt: 980 } };
+    vi.advanceTimersByTime(1000);
+    expect(setGameTime.mock.calls[1][0](1160), 'the rush tick overshot the dawn or was not taken').toBe(1200);
+    unmount();
+  });
+
   it('ticks once per second, not faster', () => {
     const { unmount } = render(<Host />);
     vi.advanceTimersByTime(3000);

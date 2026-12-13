@@ -5,8 +5,8 @@
 import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { subscribeHudTick } from './hudTicker.js';
-import { layoutCompass } from './compassLayout.js';
-import { markersNow, CARDINALS, NPC_SLOTS, CHEST_SLOTS } from './compassMarkers.js';
+import { layoutCompass, PINNED_KINDS } from './compassLayout.js';
+import { markersNow, CARDINALS, NPC_SLOTS, CHEST_SLOTS, SIEGE_SLOTS } from './compassMarkers.js';
 import { Icon } from './primitives/index.js';
 import { useHudMode } from './hudLayout.js';
 
@@ -15,6 +15,8 @@ const FOV = Math.PI; // the half of the horizon ahead
 // The pool: every slot a marker can occupy, with its kind's look. Colours are gameplay data (inline colour allowed).
 const KIND_LOOK = {
   cardinal: { color: '#E2E8F0', icon: null },
+  siege: { color: '#F97316', icon: 'zombie' },
+  hearth: { color: '#F59E0B', icon: 'fire' },
   boss: { color: '#F43F5E', icon: 'dragon' },
   home: { color: '#FBBF24', icon: 'home' },
   shrine: { color: '#46E0FF', icon: 'rune' },
@@ -24,12 +26,25 @@ const KIND_LOOK = {
 };
 const SLOTS = [
   ...CARDINALS.map(([key]) => ({ id: `cardinal:${key}`, kind: 'cardinal' })),
+  ...Array.from({ length: SIEGE_SLOTS }, (_, i) => ({ id: `siege:${i}`, kind: 'siege' })),
+  { id: 'hearth', kind: 'hearth' },
   { id: 'boss', kind: 'boss' }, { id: 'home', kind: 'home' }, { id: 'shrine', kind: 'shrine' }, { id: 'blight', kind: 'blight' },
   ...Array.from({ length: NPC_SLOTS }, (_, i) => ({ id: `npc:${i}`, kind: 'npc' })),
   ...Array.from({ length: CHEST_SLOTS }, (_, i) => ({ id: `chest:${i}`, kind: 'chest' })),
 ];
 
-/** The pool, rendered once: every slot's label (icon and text) and pip, hidden until the ticker places it. */
+// The turn a pinned marker asks for, by the edge it is held at (compassLayout.js).
+const CHEVRON = { left: '\u2039', right: '\u203A' };
+// The siege's pip is a wedge pointing down at the strip's centre line; the rest are dots, and HOME and the Blight Heart
+// diamonds.
+const WEDGE = { clipPath: 'polygon(0 0, 100% 0, 50% 100%)' };
+const pipShape = (kind) => {
+  if (kind === 'siege') return '-ml-[6px] w-3 h-2.5';
+  return `-ml-[3px] w-1.5 h-1.5 ${kind === 'home' || kind === 'blight' ? 'rotate-45' : 'rounded-full'}`;
+};
+
+/** The pool, rendered once: every slot's label (icon and text) and pip, hidden until the ticker places it. A pinned
+ *  kind's label has a fixed-width chevron cell, so turning the chevron on or off never changes the measured width. */
 const CompassSlots = React.memo(({ setRef }) => SLOTS.map((slot) => {
   const look = KIND_LOOK[slot.kind];
   const cardinal = slot.kind === 'cardinal';
@@ -38,12 +53,13 @@ const CompassSlots = React.memo(({ setRef }) => SLOTS.map((slot) => {
       <div ref={(n) => setRef(slot.id, 'label', n)} data-compass-label={slot.kind} data-compass-id={slot.id}
         className={`absolute left-0 ${cardinal ? 'top-0.5' : 'top-0'} flex items-center gap-0.5 whitespace-nowrap leading-none`}
         style={{ visibility: 'hidden', color: look.color, textShadow: '0 1px 2px rgb(var(--ui-ink))' }}>
+        {PINNED_KINDS.has(slot.kind) && <span ref={(n) => setRef(slot.id, 'chevron', n)} data-compass-chevron className="w-1.5 flex-none text-center text-[10px] font-bold" />}
         {look.icon && <Icon name={look.icon} size={10} className="flex-none" />}
         <span ref={(n) => setRef(slot.id, 'text', n)} className={`${cardinal ? 'text-[10px] tracking-wider' : 'text-[9px]'} font-bold tabular-nums`} />
       </div>
       <div ref={(n) => setRef(slot.id, 'pip', n)} data-compass-pip={slot.kind}
-        className={`absolute left-0 bottom-1 -ml-[3px] w-1.5 h-1.5 ${cardinal ? 'opacity-50' : ''} ${slot.kind === 'home' || slot.kind === 'blight' ? 'rotate-45' : 'rounded-full'}`}
-        style={{ visibility: 'hidden', background: look.color }} />
+        className={`absolute left-0 bottom-1 ${pipShape(slot.kind)} ${cardinal ? 'opacity-50' : ''}`}
+        style={{ visibility: 'hidden', background: look.color, ...(slot.kind === 'siege' ? WEDGE : null) }} />
     </React.Fragment>
   );
 }));
@@ -107,6 +123,8 @@ export const Compass = React.memo(({ treasureChests, bossSystem }) => {
         if (w.pipShown !== !!pip) { w.pipShown = !!pip; s.pip.style.visibility = pip ? 'visible' : 'hidden'; }
         if (label && w.label !== label) { w.label = label; s.label.style.transform = label; }
         if (w.labelShown !== !!label) { w.labelShown = !!label; s.label.style.visibility = label ? 'visible' : 'hidden'; }
+        const chevron = (p && CHEVRON[p.pinned]) || '';
+        if (s.chevron && w.chevron !== chevron) { w.chevron = chevron; s.chevron.textContent = chevron; }
       }
     };
     tick();
@@ -116,7 +134,7 @@ export const Compass = React.memo(({ treasureChests, bossSystem }) => {
 
   // One ref setter for the life of the component, handed to the memoized slots, so a re-render of the compass (its props
   // change identity with every App render) never re-renders them: React 19 re-applies an icon's innerHTML on every
-  // render, a write of what is already there in each of the 15 game-icon slots.
+  // render, a write of what is already there in each of the 18 game-icon slots.
   const setRef = useRef((id, part, node) => {
     const s = slotRefs.current[id] || (slotRefs.current[id] = {});
     s[part] = node;

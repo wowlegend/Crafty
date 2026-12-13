@@ -1,27 +1,19 @@
-import { useEffect, useRef } from 'react';
-import { useGameStore } from '../store/useGameStore';
+import { useEffect } from 'react';
 import { useGameSounds } from '../SoundManager';
+import { EVENTS, on } from '../game/eventBus.js';
 
 /**
- * DayNightAudio — the one-shot AUDIO punctuation for the day/night TRANSITION beats (pairs with the
- * nightfall and dawn notices + the gradual DAY/NIGHT music shift). On day->night it sounds an ominous siege
- * HORN (the night siege begins — the beat the onboarding nudge promises); on night->day a bright dawn
- * CHIME (you survived). Mirrors HeartbeatAudio/UISounds: a tiny store-watcher that fires a sound on a
- * low-frequency edge (a reactive read on isDay -> Game-Loop-safe). No sound on mount (the ref seeds to the
- * initial phase). Capture-safe: the clock is frozen under capture so isDay never flips -> this never fires;
- * audio is null there anyway; the component renders nothing.
+ * DayNightAudio — the one-shot audio for the day/night crossings: the siege horn at nightfall and the dawn chime at dawn.
+ * Both ride the bus events the clock emits on a real crossing (store setGameTime), never the isDay edge, which a load
+ * into night also flips: a load must not sound the horn (W3-A N5). Renders nothing.
  */
 export default function DayNightAudio() {
-  const isDay = useGameStore((s) => s.isDay);
   const { playSiegeHorn, playDawnChime } = useGameSounds();
-  const prevIsDay = useRef(isDay);
 
   useEffect(() => {
-    if (prevIsDay.current === isDay) return;          // identity-churn re-runs are no-ops (no edge)
-    if (prevIsDay.current && !isDay) playSiegeHorn?.();      // day -> night: the siege begins
-    else if (!prevIsDay.current && isDay) playDawnChime?.(); // night -> day: you survived
-    prevIsDay.current = isDay;
-  }, [isDay, playSiegeHorn, playDawnChime]);
+    const offs = [on(EVENTS.nightfall, () => playSiegeHorn?.()), on(EVENTS.dawn, () => playDawnChime?.())];
+    return () => { for (const off of offs) off(); };
+  }, [playSiegeHorn, playDawnChime]);
 
   return null;
 }

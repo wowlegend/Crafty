@@ -3,6 +3,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
 import { HALF_CYCLE_UNITS, CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
+import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 import { installNoticeLog, isHornKey } from '../../scripts/visual/_firstNight.mjs';
 import { BEATS, AWAITS, compareReds, redLine, unitsOf } from './_firstNightAwaits.js';
 import { respawnCases, caseHolds, roseRight, distances } from './_firstNightRespawn.js';
@@ -259,6 +260,7 @@ async function stand(page, at) {
 
 async function enterPlay(page) {
   await page.addInitScript(installNoticeLog);
+  await page.addInitScript(installSimClock, MAX_FRAME_STEP_SEC * 1000);
   await bootDev(page);
   await startPlayActive(page);
   await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.__threeScene
@@ -290,10 +292,38 @@ async function toWaveThree(page, n) {
   return { came, night: await page.evaluate(readNight) };
 }
 
-/** The living hostiles not in `seen`, with each one's place, distance and compass bearing from the Hearth. */
-const newHostiles = (seen) => window.__craftyTest.call('readMobs')
-  .filter((m) => !m.passive && m.health > 0 && !seen.includes(m.id))
-  .map((m) => ({ id: m.id, x: m.x, z: m.z, r: Math.hypot(m.x, m.z), bearing: (Math.atan2(m.x, -m.z) * 180) / Math.PI }));
+/** The living members of siege wave `wave` (0-based) as the director recorded them in the store's siege, each with its
+ *  place, distance and compass bearing from the Hearth. By identity, so a day mob the ambient spawner placed is never
+ *  counted as the wave. */
+const waveMembers = (wave) => {
+  // Where each was PLACED, as the siege recorded it (night/siegeRun.js): a marcher is off its ring within seconds.
+  const live = new Set(window.__craftyTest.call('readMobs').filter((m) => m.health > 0).map((m) => m.id));
+  return (window.useGameStore.getState().siege?.members || [])
+    .filter((m) => m.wave === wave && live.has(m.id))
+    .map((m) => ({ id: m.id, x: m.x, z: m.z, r: Math.hypot(m.x, m.z), bearing: (Math.atan2(m.x, -m.z) * 180) / Math.PI }));
+};
+
+/**
+ * The seconds the world has STEPPED its movers, and the frames it drew to do it, since the page loaded: each drawn
+ * frame adds the world clock's advance, capped at game/frameStep.js's MAX_FRAME_STEP_SEC as every mover's step is. CI's
+ * software renderer can draw a frame seconds long; the world takes it as one capped step, so a march timed in wall
+ * seconds there reads a fraction of the walking it means to. Init script: `capMs` is the cap in ms.
+ */
+function installSimClock(capMs) {
+  window.__fnSim = { s: 0, frames: 0 };
+  let last = null;
+  const tick = () => {
+    let now = null;
+    try { now = window.__craftyTest?.call('worldNow') ?? null; } catch { now = null; }
+    if (typeof now === 'number') {
+      if (last !== null) { window.__fnSim.s += Math.min(Math.max(0, now - last), capMs) / 1000; window.__fnSim.frames += 1; }
+      last = now;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+const readSim = () => ({ ...window.__fnSim, wall: performance.now() });
 
 /** Where each of `ids` stands now: its distance to the Hearth and to the player, by id. */
 const distancesOf = (ids) => {
@@ -310,7 +340,12 @@ const distancesOf = (ids) => {
 const readWedge = () => {
   const track = document.querySelector('[data-testid="compass-track"]')?.getBoundingClientRect();
   const pip = document.querySelector('[data-compass-pip="siege"]');
-  if (!track || !pip || getComputedStyle(pip).visibility === 'hidden' || getComputedStyle(pip).display === 'none') return null;
+  if (!track || !pip || getComputedStyle(pip).visibility === 'hidden' || getComputedStyle(pip).display === 'none') {
+    // Why it is not drawn, so a red says which: no strip (the HUD is down: dead, or input not live), or no bearing.
+    const s = window.useGameStore.getState();
+    return { none: { strip: !!track, pip: !!pip, alive: s.isAlive !== false, active: window.__craftyTest.call('readIntents').active === true,
+      bearings: s.siege?.bearings ?? null, hp: s.playerHealth } };
+  }
   const r = pip.getBoundingClientRect();
   const x = r.left + r.width / 2 - track.left;
   return { off: (x / track.width - 0.5) * 180, x, width: track.width, atEdge: x <= 12 || x >= track.width - 12 };
@@ -401,10 +436,12 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   await enterPlay(page);
   await page.evaluate(clearHostiles, 60);
   const mark = await raisedMark(page);
-  const seen = await page.evaluate(() => window.__craftyTest.call('readMobs').map((m) => m.id));
   // 10 units before dusk, by the store's own clock writer (a set inside the day half crosses nothing), then the ticker.
   await crossInto(page, HALF_CYCLE_UNITS, 10, false, 'night 1');
-  await page.waitForTimeout(3000);
+  // Wave 1 is placed on the siege's first ticks after the horn (once a second, 3 a tick): wait for it, then stand square
+  // at once, so the march is read from the ring and not from wherever the wave has walked to meanwhile.
+  await page.waitForFunction(() => (window.useGameStore.getState().siege?.members || []).filter((m) => m.wave === 0).length >= 2,
+    null, { timeout: 10000 }).catch(() => {});
   const night = await page.evaluate(readNight);
   presence(night.nightCount === 1, `the crossing did not count night 1: ${JSON.stringify(night)}`);
   const crossingHorns = (await raisedSince(page, mark)).filter(isHornKey).length;
@@ -415,15 +452,10 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
     standIn('a bearing of 0 (north) for the wedge, the stand and wave 1');
     bearing = 0;
   }
-  // The wedge, ahead and then behind.
-  await face(page, bearing);
-  const ahead = await page.evaluate(readWedge);
-  red('wedge', ahead !== null && Math.abs(ahead.off) <= 2,
-    `facing the bearing, the compass wedge is ${ahead === null ? 'not drawn' : `${ahead.off.toFixed(1)} degrees off it`}`);
-  await face(page, bearing + Math.PI);
-  const behind = await page.evaluate(readWedge);
-  red('pinned', behind !== null && behind.atEdge,
-    `with the bearing behind the player, the compass wedge is ${behind === null ? 'not drawn' : `${behind.x.toFixed(0)} px into a ${behind.width.toFixed(0)} px strip, not pinned at an edge`}`);
+  // The sector is the plan's own (a widened sea sector is wider than a land one): the store carries it.
+  const halfAngle = night.siege?.halfAngles?.[0];
+  const sectorDeg = Number.isFinite(halfAngle) ? deg(halfAngle) : SECTOR_DEG;
+  const placed = await page.evaluate(waveMembers, 0);
   // Stand square to the bearing, where a hunter turns to the player and a marcher keeps on to the Hearth: the first
   // column with a floor, STAND_OFF_M or a little more out, on either side, within 6 degrees of square.
   const squares = [];
@@ -436,14 +468,12 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
     if (!s.why) { stoodSquare = s.at; break; }
   }
   presence(stoodSquare !== null, `SETUP: no column with a floor square to the bearing, ${STAND_OFF_M}-${STAND_OFF_M + 6} m out (${squares.length} tried)`);
-  await page.evaluate(frames, 10);
-  const placed = await page.evaluate(newHostiles, seen);
-  const fromBearing = placed.filter((m) => m.r >= 20 && Math.abs(wrapDeg(m.bearing - deg(bearing))) <= SECTOR_DEG);
-  red('sector', sieged && fromBearing.length >= 2 && fromBearing.length >= 0.75 * placed.length,
+  const fromBearing = placed.filter((m) => m.r >= 20 - 0.5 && Math.abs(wrapDeg(m.bearing - deg(bearing))) <= sectorDeg + 0.5);
+  red('sector', sieged && placed.length >= 2 && fromBearing.length === placed.length,
     `no wave-1 hostile came from the siege's bearing: ${sieged
-      ? `${fromBearing.length} of ${placed.length} new hostiles within ${SECTOR_DEG} degrees of ${deg(bearing).toFixed(0)} and 20 m out`
+      ? `${fromBearing.length} of the wave's ${placed.length} placed within ${sectorDeg.toFixed(0)} degrees of ${deg(bearing).toFixed(0)} and 20 m out (placed at ${JSON.stringify(placed.map((m) => [m.id, +m.bearing?.toFixed(0), +m.r?.toFixed(1)]))})`
       : 'no bearing to read (the store holds no siege)'}`);
-  let wave = sieged ? fromBearing.map((m) => m.id) : [];
+  let wave = sieged ? placed.map((m) => m.id) : [];
   if (!sieged) {
     // 28 m out: inside the ground streamed around the stand (two chunks at the suite's low tier; 50 m out had none).
     standIn('two husks placed 28 m out on that bearing by the store\'s spawnMob, as wave 1');
@@ -451,17 +481,31 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
     wave = await page.evaluate(placeHostiles, { at: [[p.x - 2, p.z], [p.x + 2, p.z]], type: 'zombie' });
     presence(wave.length > 0, 'SETUP: spawnMob placed no stand-in husk 28 m out');
   }
-  // Read every 5 s for 20 s: what counts as a march is tests/e2e/_firstNightMarch.js marches, gated on its own.
+  // Read every 5 s for 20 s: what counts as a march is tests/e2e/_firstNightMarch.js marches, gated on its own. The first
+  // reading is at once; the wedge is read in the first interval, while the player stands where the wave cannot reach.
   const samples = [await page.evaluate(distancesOf, wave)];
+  const sims = [await page.evaluate(readSim)];
+  // The wedge, ahead and then behind (the compass reads the bearing as a direction, so where the player stands is moot).
+  await face(page, bearing);
+  const ahead = await page.evaluate(readWedge);
+  red('wedge', !ahead.none && Math.abs(ahead.off) <= 2,
+    `facing the bearing, the compass wedge is ${ahead.none ? `not drawn ${JSON.stringify(ahead.none)}` : `${ahead.off.toFixed(1)} degrees off it`}`);
+  await face(page, bearing + Math.PI);
+  const behind = await page.evaluate(readWedge);
+  red('pinned', !behind.none && behind.atEdge,
+    `with the bearing behind the player, the compass wedge is ${behind.none ? `not drawn ${JSON.stringify(behind.none)}` : `${behind.x.toFixed(0)} px into a ${behind.width.toFixed(0)} px strip, not pinned at an edge`}`);
+  // Every 5 s of the world's stepped time (installSimClock), the time a marcher walks on; a world that steps nothing for
+  // 12 s of wall is read anyway, and the red then shows the frames it drew.
   for (let k = 1; k < READINGS; k++) {
-    await page.waitForTimeout(5000);
+    await page.waitForFunction(([s0, at]) => window.__fnSim.s - s0 >= at, [sims[0].s, k * 5], { timeout: 12000 }).catch(() => {});
     samples.push(await page.evaluate(distancesOf, wave));
+    sims.push(await page.evaluate(readSim));
   }
   const rows = wave.map((id) => ({ id, at: samples.map((s) => s[id] ?? null) }));
   const marched = rows.filter((m) => marches(m.at));
   red('march', wave.length > 0 && marched.length >= Math.ceil(wave.length / 2),
     `no wave-1 hostile marched on the Hearth (10 m closer to it in 20 s, closing at every 5 s step, and ending nearer it than the player): ${JSON.stringify(rows.map((m) => [m.id,
-      m.at.map((s) => s && [+s.dH.toFixed(1), +s.dP.toFixed(1)])]))}`);
+      m.at.map((s) => s && [+s.dH.toFixed(1), +s.dP.toFixed(1)])]))}; [stepped s, frames, wall s] at each reading: ${JSON.stringify(sims.map((t) => [+(t.s - sims[0].s).toFixed(1), t.frames - sims[0].frames, +((t.wall - sims[0].wall) / 1000).toFixed(1)]))}`);
   // Never on a load: back to day by the store's own phase write, then the live world saved and loaded into night 1.
   await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0.5));
   await page.waitForFunction(() => window.useGameStore.getState().isDay === true, null, { timeout: 5000 })
@@ -544,44 +588,51 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0.5));
   await page.evaluate(clearHostiles, 40);
   // (d) presses no verb: its subject is the calm clock. The hits come through damagePlayer, the action every attack calls.
-  const hit = (amount) => page.evaluate((a) => {
-    const s = window.useGameStore.getState();
-    const c = window.__threeCamera.position;
-    s.damagePlayer(a, 'zombie', [c.x + 1, c.y, c.z]);
-    return { at: performance.now(), health: window.useGameStore.getState().playerHealth };
-  }, amount);
-  const sample = (ms) => page.evaluate(async (span) => {
-    const out = [];
-    const t0 = performance.now();
-    while (performance.now() - t0 < span) {
-      out.push({ at: performance.now(), health: window.useGameStore.getState().playerHealth });
-      await new Promise((r) => setTimeout(r, 100));
+  // The hit and the readings after it run in ONE page task: between two evaluates CI's software renderer can stall for
+  // seconds, and a reading that came only after the stall would have no early calm to read. `from` sets the health in
+  // the same task, for the same reason: a regeneration already running (no hit yet, so the calm clock is long past 4 s)
+  // would add whatever the page took between a set and a hit.
+  // The readings run until `span` ms of WORLD time has passed, the clock regeneration runs on (game/vitality.js): a span
+  // of wall time read until a stall ended early, its last readings unread. The wall cap only bounds a world that is held.
+  const hitThenSample = (amount, from, span) => page.evaluate(async ([a, h, ms]) => {
+    const now = () => window.__craftyTest.call('worldNow');
+    const read = () => ({ at: now(), wall: performance.now(), health: window.useGameStore.getState().playerHealth });
+    if (h != null) window.useGameStore.setState({ playerHealth: h });
+    if (a > 0) {
+      const c = window.__threeCamera.position;
+      window.useGameStore.getState().damagePlayer(a, 'zombie', [c.x + 1, c.y, c.z]);
     }
-    return out;
-  }, ms);
-  await page.evaluate(() => window.useGameStore.setState({ playerHealth: 60 }));
-  const first = await hit(10);
+    const hit = read();
+    const out = [];
+    while (now() - hit.at < ms && performance.now() - hit.wall < 45000) {
+      await new Promise((r) => setTimeout(r, 100));
+      out.push(read());
+    }
+    return { hit, out };
+  }, [amount, from, span]);
+  const { hit: first, out: calm } = await hitThenSample(10, 60, 7000);
   presence(first.health === 50, `the hit did not land (health ${first.health} after 10 from 60): no clock to read`);
-  const calm = await sample(7000);
+  // Calm is counted in WORLD time (game/vitality.js; the task script's "4 s or more of world time"): a page whose frames
+  // run long carries its world clock a frame behind the wall, and a pause holds it. Each reading is in world seconds;
+  // the trace in a red gives both clocks, so a world that was held is seen as held.
   const at = (h, from = first) => (h.at - from.at) / 1000;
+  const trace = (list, from) => JSON.stringify(list.filter((_, i) => i % 5 === 0).map((h) => [+at(h, from).toFixed(1), +((h.wall - from.wall) / 1000).toFixed(1), h.health]));
   const early = calm.filter((h) => at(h) < 3.9);
+  presence(early.length > 0, `the page drew nothing for the first 3.9 s after the hit (its first reading came at ${calm[0] ? at(calm[0]).toFixed(1) : '?'} s): no early calm to read`);
   const flatEarly = early.length > 0 && early.every((h) => h.health === 50);
   const a = calm.find((h) => at(h) >= 4.1), b = calm[calm.length - 1];
   const rate = a && b && at(b) > at(a) ? (b.health - a.health) / (at(b) - at(a)) : 0;
   red('regen', flatEarly && rate >= 5, !flatEarly
     ? `health moved before 4 s of calm: ${JSON.stringify(early.map((h) => [+at(h).toFixed(1), h.health]))}`
-    : `no regeneration: ${rate.toFixed(1)} HP/s from 4.1 s to ${b ? at(b).toFixed(1) : '?'} s of calm (health ${a?.health} -> ${b?.health})`);
+    : `no regeneration: ${rate.toFixed(1)} HP/s from 4.1 s to ${b ? at(b).toFixed(1) : '?'} s of calm (health ${a?.health} -> ${b?.health}); [world s, wall s, health]: ${trace(calm, first)}`);
   // The restart: a fresh hit, then another 3 s later; nothing comes back until 4 s after the second, then it does.
-  await page.evaluate(() => window.useGameStore.setState({ playerHealth: 60 }));
-  await hit(5);
-  await page.waitForTimeout(3000);
-  const two = await hit(5);
-  const restart = await sample(5500);
+  await hitThenSample(5, 60, 3000);
+  const { hit: two, out: restart } = await hitThenSample(5, null, 6500);
   const moved = restart.find((h) => h.health !== two.health);
   const last = restart[restart.length - 1];
   red('restart', Boolean(moved) && at(moved, two) >= 3.9 && last.health > two.health, moved && at(moved, two) < 3.9
     ? `after a hit at 3 s health moved ${at(moved, two).toFixed(1)} s after it: the clock did not restart`
-    : `after a hit at 3 s health held to ${at(last, two).toFixed(1)} s and did not come back (${two.health} -> ${last.health})`);
+    : `after a hit at 3 s health held to ${at(last, two).toFixed(1)} s and did not come back (${two.health} -> ${last.health}); [world s, wall s, health]: ${trace(restart, two)}`);
 });
 
 beat('e', 'captain: his kill by a real click brings day within 6 s, the rush with no sky cut, the reward once, the payoff, the swell', async (page, { red, standIn }) => {
@@ -597,10 +648,10 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
   }
   const captain = await page.evaluate((id) => window.__craftyTest.call('readMobs').find((m) => m.id === id) ?? null, captainId);
   presence(captain && captain.health > 0, `the captain ${captainId} is not a live mob`);
-  // Stand 2.5 m south of him at 1 HP and kill him with a real left click, aimed on its own mousedown (the camera can
-  // turn between an aim and a click; tests/e2e/talents.spec.js measured it); then watch the sky every frame.
-  await stand(page, { x: captain.x, z: captain.z + 2.5, heading: 0 });
-  await page.evaluate(armAimAt, { id: captainId, apex: SWING_APEX_OVER_BODY_M });
+  // At 1 HP, then 2.5 m south of where he stands now and killed with a real left click, aimed on its own mousedown (the
+  // camera can turn between an aim and a click; tests/e2e/talents.spec.js measured it); then watch the sky every frame.
+  // The stand comes last and the click two frames after it: he hunts the player, and closes 2.5 m in well under a
+  // second, so a stand taken before the rest found him on top of the player by the click.
   await page.evaluate((id) => {
     const e = window.__craftyTest.call('readMobs').find((m) => m.id === id);
     if (e && e.health > 1) window.GameMethods.damageMob(id, e.health - 1, 'physical', 'ally'); // to 1 HP: the click kills
@@ -616,6 +667,15 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
     };
     requestAnimationFrame(step);
   });
+  const near = await page.evaluate((id) => {
+    const m = window.__craftyTest.call('readMobs').find((e) => e.id === id);
+    return m ? { x: m.x, z: m.z + 2.5, heading: 0 } : null;
+  }, captainId);
+  presence(near, `the captain ${captainId} left the world before the stand`);
+  const stood = await page.evaluate(standAt, near);
+  presence(!stood.why, stood.why);
+  await page.evaluate(armAimAt, { id: captainId, apex: SWING_APEX_OVER_BODY_M });
+  await page.evaluate(frames, 2);
   await page.mouse.click(640, 400);
   const aim = await page.evaluate(() => window.__fnAim);
   presence(aim?.found && aim.inCone && aim.active, `SETUP: on the click's own mousedown the captain was not in the swing's reach: ${JSON.stringify(aim)}`);
@@ -623,7 +683,14 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
     .catch(() => { throw new Error(`PRESENCE: a real left click on the captain at 1 HP, in the swing's reach, did not kill him: ${JSON.stringify(aim)}`); });
   const killedAt = Date.now();
   const dayCame = await page.waitForFunction(() => window.useGameStore.getState().isDay === true, null, { timeout: 6000 }).then(() => true, () => false);
-  red('day', dayCame && Date.now() - killedAt <= 6000, 'the captain\'s kill did not bring day within 6 s');
+  // When day did not come, what the night held: whether the kill broke the siege, the rush, the clock and its gate.
+  const held = dayCame ? null : await page.evaluate((id) => {
+    const s = window.useGameStore.getState();
+    return { siege: s.siege && { captainId: s.siege.captainId, killed: id, broken: !!s.siege.broken }, dawnRush: s.dawnRush, gameTime: s.gameTime,
+      active: window.__craftyTest.call('readIntents').active === true, alive: s.isAlive,
+      shown: Object.keys(s).filter((k) => /^show/.test(k) && s[k] === true), hitstopMs: Math.round((s.hitstopUntil || 0) - performance.now()) };
+  }, captainId);
+  red('day', dayCame && Date.now() - killedAt <= 6000, `the captain's kill did not bring day within 6 s${held ? ` ${JSON.stringify(held)}` : ''}`);
   await page.waitForTimeout(3000);
   const log = await page.evaluate(() => { window.__fnSkyDone = true; return window.__fnSky; });
   const sky = log.filter((f) => Number.isFinite(f.cycle));

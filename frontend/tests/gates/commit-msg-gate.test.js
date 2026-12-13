@@ -40,6 +40,15 @@ describe('commit-msg gate — what owes a proof', () => {
     expect(r.satisfied).toBe(true);
   });
 
+  it('a merge owes nothing for the gates it brings in exactly as the merged-in branch has them', () => {
+    const gate = 'frontend/tests/gates/existing.test.js';
+    expect(owedProof({ assertionEdits: [gate], carried: [gate] }).owes).toBe(false);
+    expect(owedProof({ added: [gate], carried: [gate] }).owes).toBe(false);
+    const own = owedProof({ assertionEdits: [gate, 'frontend/tests/gates/mine.test.js'], carried: [gate] });
+    expect(own.owes).toBe(true);
+    expect(own.rewritten).toEqual(['frontend/tests/gates/mine.test.js']);
+  });
+
   it('a commit with NOTHING staged owes nothing', () => {
     expect(owedProof({}).owes).toBe(false);
   });

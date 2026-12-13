@@ -1,21 +1,25 @@
 // compassMarkers.js — what the compass shows this frame (the HUD lane's task script, decision 4): the eight cardinals,
 // the boss while one is up, HOME at the Hearth, the nearest shrine, the Blight Heart, the hub NPCs (villagers in the ECS
-// mob query, read live, never a store copy) and unopened chests nearby. Each marker carries its bearing and its
+// mob query, read live, never a store copy), unopened chests nearby, each bearing a siege comes from while one runs
+// (store.siege.bearings, directions from the Hearth, so they read the same wherever the player stands) and the Hearth's
+// brazier while it is cold, in HOME's place, since kindling it is the evening's errand. Each marker carries its bearing and its
 // label through t(); compassLayout.js decides where it sits. Not React: ui/Compass.jsx calls it on the HUD ticker.
 import { mobsQuery } from '../ecs/world';
 import { nearestLandmark } from '../world/shrines.js';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { t } from '../i18n/i18n.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { bearingTo, npcShortName } from './compassLayout.js';
 
 export const CARDINALS = [['compass.n', 0], ['compass.ne', 45], ['compass.e', 90], ['compass.se', 135], ['compass.s', 180],
   ['compass.sw', -135], ['compass.w', -90], ['compass.nw', -45]];
 // Hide a destination while standing on it, and far chests and NPCs, which are not where the player is going.
-const HIDE_WITHIN_M = { home: 6, shrine: 8, blight: 12 };
+const HIDE_WITHIN_M = { home: 6, hearth: 3, shrine: 8, blight: 12 };
 const CHEST_RANGE_M = 80;
 const NPC_RANGE_M = 60;
 export const NPC_SLOTS = 6;
 export const CHEST_SLOTS = 6;
+export const SIEGE_SLOTS = 2; // a night's waves come from at most two bearings (night/siegeDirector.js bearingCount)
 const SHRINE_SCAN_MS = 750; // nearestLandmark scans a chunk grid; the player cannot outrun a shrine in under a second
 
 const EMPTY_SET = new Set();
@@ -23,7 +27,8 @@ const EMPTY_SET = new Set();
 /**
  * The markers to show this frame: [{ id, kind, bearing, text }]. `pp` is the player's position, `props` what the HUD
  * hands the compass ({ bossActive, chests, openedChestIds }), `shrineCache` an object the caller keeps between frames
- * (start it empty: the first call scans). Slot ids: `cardinal:<key>`, boss, home, shrine, blight, `npc:<n>`, `chest:<n>`.
+ * (start it empty: the first call scans). Slot ids: `cardinal:<key>`, `siege:<n>`, hearth, boss, home, shrine, blight,
+ * `npc:<n>`, `chest:<n>`.
  */
 export function markersNow(state, pp, props, shrineCache) {
   const out = [];
@@ -34,7 +39,12 @@ export function markersNow(state, pp, props, shrineCache) {
   };
   const bossPos = props.bossActive && state.getBossPosition ? state.getBossPosition() : null;
   if (bossPos) dest('boss', bossPos[0], bossPos[2], 'compass.boss', -1);
-  dest('home', 0, 0, 'compass.home', HIDE_WITHIN_M.home);
+  const bearings = state.siege?.bearings || [];
+  for (let i = 0; i < bearings.length && i < SIEGE_SLOTS; i++) {
+    if (Number.isFinite(bearings[i])) out.push({ id: `siege:${i}`, kind: 'siege', bearing: bearings[i], text: t('compass.siege') });
+  }
+  if (state.hearthLit === false) dest('hearth', HEARTH_BRAZIER.x, HEARTH_BRAZIER.z, 'compass.hearth', HIDE_WITHIN_M.hearth);
+  else dest('home', 0, 0, 'compass.home', HIDE_WITHIN_M.home);
   const now = performance.now();
   if (shrineCache.at === undefined || now - shrineCache.at > SHRINE_SCAN_MS) {
     shrineCache.at = now;

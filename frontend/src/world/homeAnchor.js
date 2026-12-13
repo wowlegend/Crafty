@@ -29,8 +29,7 @@ export const HEARTH_FIRE = Object.freeze({ color: '#FFB050', intensity: 1.6, dis
 
 /**
  * Where the brazier stands on the pad, world x and z (world/Terrain.jsx HomeAnchorRender's brazier group): the Hearth as
- * a light (game/lights.js). @internal game/lights.js reads it, and no game code runs that module before W3-A's D2, N2 and
- * N8, the first of which points the brazier group here too.
+ * a light (game/lights.js), which the siege marches on (night/siegeRun.js).
  */
 export const HEARTH_BRAZIER = Object.freeze({ x: 2.4, z: 2.4 });
 

@@ -1,6 +1,6 @@
 // siegeDirector.js — the siege's rules, pure (W3-A task script, unit N4; the encounters-siege plan's Move C). N5's
-// SiegeDirectorSystem runs them on the world clock and places what they plan through the store's spawnMob; nothing
-// here touches the store, the world or a clock. Everything is derived from the night's number, the zone tier and the
+// director (night/siegeRun.js) runs them on the world clock and places what they plan through the store's spawnMob;
+// nothing here touches the store, the world or a clock. Everything is derived from the night's number, the zone tier and the
 // world, so nothing about a siege is saved: a reload mid-night ends it (no mob is saved), and the same night in the same
 // world plans the same siege.
 import { HALF_CYCLE_UNITS, CYCLE_UNITS } from '../game/dayNight.js';
@@ -13,7 +13,7 @@ const BASE = [2, 2, 3];
 const GROWTH = [0.5, 0.75, 1.0];
 /** No wave holds more than this many. */
 export const WAVE_CAP = 10;
-/** The hub's four static NPCs, which the spawner's alive count includes. */
+/** The hub's four static NPCs, which the spawner's alive count includes. @internal the cap claim's test reads it. */
 export const HUB_SLOTS = 4;
 /** The captain's health, x its type's: night 1's is gentle. */
 export const CAPTAIN_SCALE = Object.freeze({ firstNight: 1.6, later: 2.4 });

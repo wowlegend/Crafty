@@ -1,0 +1,68 @@
+name: First Night, awaiting beats
+
+# THE FIRST NIGHT'S AWAITING BEATS, RUN (DECISIONS 2026-12-13 item D+1). tests/e2e/first-night.spec.js skips a beat that
+# still waits on a W3-A unit, so the e2e job never runs it; with FIRST_NIGHT_AWAITING=1 every beat runs, each awaiting
+# one red exactly as tests/e2e/_firstNightAwaits.js records. Before this workflow nothing ran them, so a unit that landed
+# its piece of a beat (N5's siege in beat b) proved it nowhere but in a session with a browser, and the cloud session
+# has none. NOT A REQUIRED CHECK: `ci ok` (ci.yml) does not need it; a red here is the unit's work to finish, read in the
+# run's log (each beat prints the reds it recorded).
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/first-night-awaiting.yml'
+      - 'frontend/src/night/**'
+      - 'frontend/src/game/lights.js'
+      - 'frontend/src/game/mobStateSync.js'
+      - 'frontend/src/workers/ai.worker.js'
+      - 'frontend/src/systems/SpawnerSystem.jsx'
+      - 'frontend/src/systems/AIWorkerSystem.jsx'
+      - 'frontend/tests/e2e/first-night.spec.js'
+      - 'frontend/tests/e2e/_firstNight*.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: first-night-awaiting-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  first-night:
+    name: first night (awaiting beats)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      FIRST_NIGHT_AWAITING: '1'
+      COVERAGE: '0'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # As ci.yml's e2e job, for the same reason: the lockfile is resolved on macOS.
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Install Playwright browsers
+        run: bash ../ci/install-chromium.sh
+
+      - name: The First Night, every beat
+        run: npx playwright test tests/e2e/first-night.spec.js --workers=1 --reporter=line
+
+      - uses: actions/upload-artifact@v7
+        if: failure() || cancelled()
+        with:
+          name: first-night-traces
+          path: frontend/test-results/
+          retention-days: 7
+          if-no-files-found: ignore

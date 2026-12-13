@@ -7,6 +7,7 @@ import { TOAST_MS } from '../../src/ui/notifications.js';
 import DuskWarning from '../../src/ui/DuskWarning.jsx';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { useSurvivalMode } from '../../src/world/survivalSystem.js';
+import { EVENTS, emit } from '../../src/game/eventBus.js';
 
 // ONE NOTIFICATION CHANNEL, driven through the REAL hook that publishes addNotification to the store (the HUD lane's
 // task script, decision 5): the same news twice inside one toast's life shows once, and a dictionary key renders in the
@@ -75,7 +76,9 @@ describe('the notification channel', () => {
     const sent = [];
     useGameStore.setState({ addNotification: (msg, type, o) => sent.push([msg, type, o?.vars]), nightCount: 3, lastRewardedNight: 3 });
     const { rerender } = renderHook(({ day }) => useSurvivalMode(day), { initialProps: { day: true } });
-    rerender({ day: false });
+    rerender({ day: false }); // the isDay edge alone is what a load into night looks like: no notice
+    expect(sent, 'a load into night raised the siege notice').toEqual([]);
+    act(() => emit(EVENTS.nightfall, 3, 0)); // the clock's crossing
     expect(sent).toEqual([['notice.siege.intensifies', 'danger', { n: 3 }]]);
     rerender({ day: true }); // night 3 already rewarded: the plain dawn notice
     expect(sent[1]).toEqual(['notice.dawn', 'warn', undefined]);
