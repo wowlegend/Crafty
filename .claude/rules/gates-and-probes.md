@@ -132,6 +132,12 @@ still pass if the feature were simply deleted; if the answer is "everything", yo
 6. **Open the image.** A green jsdom suite passed a PAUSED overlay rendering dark-brown-on-black. Rendered
    output is judged by looking at it.
 
+7. **A FLAKE FIX LANDS ONLY IF ITS DIAGNOSTIC MOVED THE NUMBER IT CLAIMS TO MOVE.** Before a fix for a slow-runner
+   failure lands, name the reading it should change (walk metres, frames waited, ms per phase) and read it in the
+   no-retry diagnostic against the failing run. Pass counts alone mislead: a slow runner fails one rep in three
+   whatever the fix. place-clear's in-page keyup (DECISIONS item 595) passed 5 of 6 runs yet walks still overshot
+   6 to 14 m, one frame's step, so it was reverted rather than landed as a fix that fixed nothing.
+
 ## Where things go
 
 - **`tests/gates/**` — behavioural gates.** Adding one requires a `Mutation-Proof:` trailer
