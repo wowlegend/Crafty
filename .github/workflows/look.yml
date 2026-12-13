@@ -23,7 +23,7 @@ on:
       - 'frontend/scripts/visual/**'
       - 'frontend/package-lock.json'
   push:
-    branches: [main, claude/project-thread-fzkkt1]
+    branches: [main]
     paths: *look_paths
   workflow_dispatch:
 

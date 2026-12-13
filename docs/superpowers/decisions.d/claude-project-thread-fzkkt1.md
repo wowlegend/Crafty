@@ -53,3 +53,11 @@ D+5. **Reflection (RSI).** Visuals were declared first, yet the loop that judges
      is this item; `look.yml` runs on every visual PR; `land.mjs` will not land a regressed look unread; `CLAUDE.md`
      says no look lands unseen. And the GitHub Actions free pool (20 jobs, five of them macOS) is shared with the 16
      e2e shards a PR starts, which held this probe in the queue for about 25 minutes: a look run waits behind e2e.
+
+D+6. **What the first high-tier frames show (run 49137949937, `refs/look/f4cd3d5c`, read by eye).** All 28 frames
+     valid at tier high on Metal. V1 holds: block faces read soft and painted, with no magnified pixel grid. The rest of
+     the board is still far: the first-person hands are two orange box arms that fill about a third of every eye frame,
+     trees are cube trunks under cube canopies, and the at-rest HUD carries a stack of three toasts, a quest pill, a
+     compass bar and a nine-slot hotbar. CLIP scored those frames 0.86-0.99 "storybook", so it catches a look getting
+     worse, not a look being wrong: the session that lands a visual change still reads the frames, which is why the
+     sheet exists. The hands are V2's (`REVIEW:storybook-voxel:v2-authored-characters`) and the clutter V6's.
