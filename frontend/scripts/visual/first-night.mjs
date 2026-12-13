@@ -199,7 +199,7 @@ async function main() {
       if (n.siege?.captainId != null) captainSeen = n.siege.captainId;
       if (captainSeen !== null && !mobs.some((m) => m.id === captainSeen)) {
         report.log.push({ beat: 'captain', t: now });
-        await page.screenshot({ path: join(OUT, 'hero.jpg'), type: 'jpeg', quality: 88 });
+        await grab(page, 'hero.jpg', 88, report);
         captainSeen = null;
       }
       // The beast: held while the eye is 3 m or more off the body (the third-person view), timed on the run's clock.
@@ -214,8 +214,7 @@ async function main() {
       if (now - lastFrame >= FRAME_EVERY_S) {
         lastFrame = now;
         const file = `frames/${String(report.frames.length).padStart(3, '0')}-${Math.floor(now / 60)}m${String(Math.floor(now % 60)).padStart(2, '0')}s.jpg`;
-        await page.screenshot({ path: join(OUT, file), type: 'jpeg', quality: 80 });
-        report.frames.push({ file, t: +now.toFixed(1), isDay: n.isDay, health: n.health, hostilesNear: i.hostiles?.within8m ?? null });
+        if (await grab(page, file, 80, report)) report.frames.push({ file, t: +now.toFixed(1), isDay: n.isDay, health: n.health, hostilesNear: i.hostiles?.within8m ?? null });
       }
 
       // The player.
@@ -265,7 +264,7 @@ async function main() {
       await delay(TICK_MS);
     }
     for (const k of [...keys]) await hold(k, false);
-    if (!existsSync(join(OUT, 'hero.jpg'))) await page.screenshot({ path: join(OUT, 'hero.jpg'), type: 'jpeg', quality: 88 });
+    if (!existsSync(join(OUT, 'hero.jpg'))) await grab(page, 'hero.jpg', 88, report);
     report.pressure = { lowestHealth: +p.lowest.toFixed(3), hitsTaken: p.hits, engagedSec: +p.engagedSec.toFixed(1), flameLow: p.flameLow, flameAtDawn: p.flameAtDawn, flameOff: FLAME_OFF, deaths: p.deaths };
     report.verdict = firstNightVerdict({ log: report.log, pressure: report.pressure });
     report.economy = economy.close();
@@ -284,6 +283,22 @@ async function main() {
     return report.verdict.ok ? EXIT.pass : EXIT.miss;
   } finally {
     if (server) await server.shutdown(live); else await live?.close().catch(() => {});
+  }
+}
+
+/**
+ * One eye-level picture, or a note when the renderer refuses it. A software renderer under CI can answer
+ * Page.captureScreenshot with a protocol error; the frames are evidence beside the verdict, which is read from the
+ * game's state, so a refused picture must never end the run (REVIEW:first-night:j1-screenshot-protocol). True when written.
+ */
+async function grab(page, file, quality, report) {
+  try {
+    await page.screenshot({ path: join(OUT, file), type: 'jpeg', quality, timeout: 10_000 });
+    return true;
+  } catch (e) {
+    report.refusedPictures = (report.refusedPictures ?? 0) + 1;
+    if (report.refusedPictures === 1) report.notes.push(`the renderer refused a picture (${e.message.split('\n')[0].slice(0, 160)}); the verdict stands on the game's state`);
+    return false;
   }
 }
 
