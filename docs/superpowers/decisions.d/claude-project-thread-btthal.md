@@ -178,3 +178,15 @@ D+17. **The title names no key, and neither does the hotbar** (W3-C; the reset p
       every hotbar slot. **Reflection and process fix.** Both were copy that described an input instead of the game;
       the boot chunk had 126 bytes of room and these deletions give some back for the touch copy that follows, so a
       W3-C unit that adds strings first takes out a string nobody needs.
+
+D+18. **On a touch device no line names a key the tablet lacks** (AUDIT:replica-1101:4-ui-21). The chest prompt, the
+      four Aspect unlock toasts, the villager's chest line and the panel footers told an iPad player to press G, R,
+      Tab or Esc, or to right-click. A touch device now lazily loads `src/i18n/touchStrings.js` (App.jsx calls
+      `loadTouchStrings(isTouchDevice())`), and `t()` reads those eleven lines from it, in both locales: what a finger
+      does (the Aspect ring, the Talk button), or nothing where the line was only keys, and an empty footer collapses
+      (`empty:hidden`). A desktop never loads the table, so the boot chunk shrank (650.9 KB of 651.7 KB). Gate:
+      `tests/gates/touch-copy-gates.test.js` (T1 a touch line naming G, T2 t() ignoring the table, T3 the loader
+      ignoring the device: all red). Reflection: the first cut added `.touch` keys to the boot string table, which the
+      key-reachability gate called dead and which cost 1.8 KB at boot; copy that only one device class reads belongs
+      in a chunk only that class loads. Process fix: the gate executes the loader on both device classes, and the
+      table no longer installs itself on import, so a test can load it more than once.

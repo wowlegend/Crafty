@@ -67,7 +67,7 @@ export const QuestLog = React.memo(({ quests = [], onClose }) => {
                 </div>
 
                 {/* Footer Tip */}
-                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset flex-none">
+                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset flex-none empty:hidden">
                     {t('panel.footer.journal')}
                 </div>
             </Panel>
