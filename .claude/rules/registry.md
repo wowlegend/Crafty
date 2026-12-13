@@ -55,6 +55,8 @@ HEAD's commit date (S10), so it takes new rows, not old ones moved in), `LANE:ba
 ear, money, sign-ins, external sends, decisions reserved to him). A plan or fix lane gets its own row. A lane row
 closes only when no open row names it (S4). Nothing ties a PR's landing to its lane row: the landing change moves or
 closes the lane's leftovers and closes the lane row (advisory; a lane row left open after its PR lands is not seen).
+A lane that resumes a dated plan greps the code each of its rows would add before building the row: the game may have
+built most of it since (DECISIONS item D+24).
 
 ## Closing a row
 

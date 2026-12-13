@@ -15,6 +15,7 @@ import { LOCALES } from '../i18n/i18n.js';
 export const NIGHT_STRINGS = {
   en: {
     'notice.hearthLends': 'The Hearth lends you its fire. Hold R.',
+    'notice.emberSleeps': 'The Hearth\'s fire is spent. Fell foes by day and build to fill your ember again.',
     'notice.kindled': 'The Hearth burns. Its fire wakes the Primal Roar in you. Something stirs on the ridge.',
     'notice.lightHearth': 'Old Pike: the Hearth has gone cold. Light it before dark: stand by the brazier and Talk (G).',
     'notice.healerBusy': '{who} cannot mend you mid-fight. Come back when the fighting stops.',
@@ -75,6 +76,7 @@ export const NIGHT_STRINGS = {
   },
   'zh-CN': {
     'notice.hearthLends': '炉火借你一身火力。按住 R。',
+    'notice.emberSleeps': '炉火之力已用尽。白天击败敌人、动手建造，余烬会重新积满。',
     'notice.kindled': '火塘燃起。炉火唤醒了你体内的原始咆哮。山脊上有东西在动。',
     'notice.lightHearth': '老派克：火塘熄了。天黑前把它点燃：站到火盆旁对话（G）。',
     'notice.healerBusy': '{who} 无法在战斗中为你疗伤。等战斗平息再来。',

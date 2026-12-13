@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { t, setTouchStrings, loadTouchStrings } from '../../src/i18n/i18n.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { TOUCH_STRINGS } from '../../src/i18n/touchStrings.js';
+import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // ON A TOUCH DEVICE NO LINE NAMES A KEY THE TABLET LACKS (AUDIT:replica-1101:4-ui-21). The chest prompt, the Aspect
@@ -9,13 +10,18 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 // right-click. A touch device loads i18n/touchStrings.js (App.jsx), and t() then reads each of those lines from it: what
 // a finger does (the Aspect ring, the Talk button) or, where the line was only keys, nothing. A desktop never loads it.
 //
+// The night chunk's lines that name a key (the Hearth's lend, its lighting, the shrine hold, the quest spine's take) are
+// read the same way, with the chunk's table merged as night/night.js merges it when it installs.
+//
 // BLIND SPOT: the strings are read through the real t() with the real table installed, not off a mounted panel on a
 // real iPad; that App calls loadTouchStrings(isTouchDevice()) at import is held by review.
 const KEYS = [
   'chest.pressG', 'villager.greet.chests',
   'notice.aspect.roar', 'notice.aspect.grab', 'notice.aspect.snare', 'notice.aspect.imbue',
   'panel.footer.gear', 'panel.footer.spells', 'panel.footer.build', 'panel.footer.settings', 'panel.footer.journal',
+  'notice.hearthLends', 'notice.lightHearth', 'notice.hearthDoused', 'notice.holdLeft', 'notice.holdFell', 'spine.takeHint',
 ];
+mergeStrings(NIGHT_STRINGS);
 /** A keyboard key, a mouse button or a hover, in either language. */
 const KEYBOARD = /\b(press|hover|right-click|left-click|click)\b|\b(G|R|V|X|Z|B|J|U|Tab|Esc)\b|按\s*\{?[A-Za-z]|右键|左键|悬停|\{key\}/i;
 

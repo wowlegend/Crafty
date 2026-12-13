@@ -239,3 +239,21 @@ D+23. **A tap works Pause, a hotbar slot and the Settings gear while the other t
       on the click. Gates: `src/ui/liftOrClick.test.js` (G1 to G3 red) and a two-finger e2e that holds a raw touch on
       the joystick through CDP while a second finger taps a slot and Pause. Reflection: the ghost-click guard had been
       bought by giving up the lift; a guard that swallows the one click keeps both.
+
+D+24. **The Ember Prologue is the kindle's lent fire, not a scripted director** (MASTERPIECE:the-first-minute; supersedes
+      the first-minute plan's D5 to D10, `docs/superpowers/plans/2026-10-27-crafty-first-minute.md`: a reducer, a
+      250 ms director, a coach panel, a held clock and a Skip). W3-A D2 already built most of that fight: a fresh
+      profile meets a cold Hearth, Pike asks for it lit, the kindle gifts the Primal Roar and sends two ember husks up
+      the ridge. What was missing was the beast itself: the roar costs a full ember bar, the bar starts empty, and two
+      husks bank 32, so a new player held a roar they could not use until night 1's wave 3. The kindle now lends its
+      fire (`night/kindle.js` 'lend', R1's `lendPatch`): the bar reads full with "The Hearth lends you its fire. Hold
+      R.", and the first form that ends says once how the bar fills again ("Fell foes by day and build"). The day
+      lasts 480 s, so no clock hold is needed, and nothing is scripted that a Skip would have to undo. Gates:
+      `src/night/kindle.test.js` (the bar full after the kindle, the line once on the first form's end, never before);
+      e2e: first-night beat (a) holds a real R after the kindle and reads the beast. The night chunk's six lines that
+      name a key (the lend, the cold and doused Hearth, the shrine hold's two, the quest spine's take) now read the
+      Talk button and the Aspect ring on touch (`i18n/touchStrings.js`, gated in `touch-copy-gates`). The title's
+      golden-hour island (the same row's other half) is a look question for the graphics thread, which owns the title
+      canvas. Reflection: a five-week-old plan had ten design rows for a fight the game had since mostly built; a lane
+      that resumes an old plan reads the code it would add to first. Process fix: `.claude/rules/registry.md` ("Lanes
+      are rows") now says so.
