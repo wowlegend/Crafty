@@ -35,3 +35,10 @@ export function medianFrameSec(steps) {
   const dts = steps.map((s) => s.dt).sort((a, b) => a - b);
   return dts[Math.floor(dts.length / 2)];
 }
+
+/**
+ * The slowest median frame, in seconds, on which a rush can still be read: the smallest cut the beat must see, one rush
+ * tick landed in one frame (`rate` units), still exceeds the pan bound there (rate > 2 * rate * dt + 6), with 0.05 s
+ * under that for the frame's jitter. 0.40 s at the rush's 60 units a second.
+ */
+export const slowestReadableFrameSec = (rate) => (rate - 6) / (2 * rate) - 0.05;
