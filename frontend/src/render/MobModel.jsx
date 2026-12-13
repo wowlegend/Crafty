@@ -293,7 +293,7 @@ const MobModel = React.memo(({ entity }) => {
             {CreatureBody && <CreatureBody type={entity.type} outline={!!q.charOutline} />}
           </group>
         ) : bodyModel ? (<>
-          <bodyModel.Body gltf={bodyModel.gltf} outline={!!q.charOutline} eyes={hasHostileEyes(entity, mobConfig)} />
+          <bodyModel.Body gltf={bodyModel.gltf} outline={!!q.charOutline} eyes={hasHostileEyes(entity, mobConfig)} entity={entity} />
           {/* The authored body draws its own silhouette; an elite's crest and a captain's banner still join it. */}
           {features.filter((f) => f.elite).map(featureMesh)}
         </>) : (<>

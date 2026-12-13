@@ -205,7 +205,8 @@ describe('worldNow — the WORLD clock does not advance through a freeze (QUEUE 
     // + the squad creatures' skills: a stun's end and a burn's ticks hold through a hitstop like the mob they land on.
     // + the health regeneration (W3-A V2): calm is counted and health credited in world time, so a hold heals nothing.
     expect(carriersOf(/const now = worldNow\(\);/).sort()).toEqual(['GameSystems.jsx', 'creatures/creatureSkillRunner.js', 'render/BossEntity.jsx', 'render/LightningDriver.jsx', 'systems/AIWorkerSystem.jsx']);
-    expect(carriersOf(/entity\.windupUntil && wnow < entity\.windupUntil/)).toEqual(['render/MobModel.jsx']);
+    // + the rigged bodies' combat clips (V3): the windup clip scrubs on the same world clock as the telegraph.
+    expect(carriersOf(/entity\.windupUntil && wnow < entity\.windupUntil/).sort()).toEqual(['render/MobModel.jsx', 'render/characterInstance.js']);
     expect(carriersOf(/performance\.now\(\) < entity\.windupUntil/), 'a wall-clock windup read is back').toEqual([]);
     expect(carriersOf(/telegraphUntil: worldNow\(\) \+ LAVA_WINDUP_MS/)).toEqual(['render/BossEntity.jsx']);
   });

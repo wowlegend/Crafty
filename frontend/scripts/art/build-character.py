@@ -11,7 +11,8 @@ rescaled through the inverse bind matrices, so the ink outline, which pushes the
 skinning, would be drawn as thick as that scale.
 
 The model is soft voxel: bevelled blocks with painted vertex colour (a top light, a cool foot, a warm crown), skinned
-rigidly to an eight-bone rig (named without dots, which three's loader rewrites), with two looping clips: `idle` (4 s) and `walk` (1 s). The game draws it with its own toon material (render/CharacterBody.jsx),
+rigidly to an eight-bone rig (named without dots, which three's loader rewrites), with two looping clips, `idle` (4 s) and `walk` (1 s); the Bonepicker also carries four combat clips (`windup`,
+`strike`, `hit`, `death`: render/characterInstance.js plays them). The game draws it with its own toon material (render/CharacterBody.jsx),
 so the file carries geometry, COLOR_0, the skin and the clips, and no material: two skinned meshes, the body
 (outlined) and its face paint (not outlined), named hub-<role> and hub-<role>-face. Blender is Z-up and faces -Y here; the
 exporter writes glTF Y-up facing +Z, the direction the mob render's head and eyes face. The origin is 0.5 m above the
@@ -483,7 +484,91 @@ def key_bones_idle(arm):
     return action
 
 
-CLIPS = {'npc': (key_walk, key_idle), 'bones': (key_bones_walk, key_bones_idle)}
+def key_poses(arm, name, poses):
+    """An action from a few held poses: `poses` is [(frame, {bone: (x, y, z) degrees}, {bone: (x, y, z) metres})].
+    Every bone any pose names is keyed in every pose (at rest where a pose leaves it out), so no channel drifts between
+    keys. In the bone's own frame: an arm or leg (pointing down) swings back on +X and toward -X world on +Z; the spine
+    and head nod forward on +X; the hips' +Y location is up."""
+    action = bpy.data.actions.new(name)
+    action.use_fake_user = True
+    arm.animation_data.action = action
+    pb = arm.pose.bones
+    rot_bones = sorted({b for _, r, _ in poses for b in r})
+    loc_bones = sorted({b for _, _, l in poses for b in l})
+    for frame, rots, locs in poses:
+        for b in rot_bones:
+            pb[b].rotation_euler = tuple(math.radians(v) for v in rots.get(b, (0, 0, 0)))
+            pb[b].keyframe_insert('rotation_euler', frame=frame)
+        for b in loc_bones:
+            pb[b].location = locs.get(b, (0, 0, 0))
+            pb[b].keyframe_insert('location', frame=frame)
+    return action
+
+
+# The Bonepicker's stance between its looping clips: the pick arm held a little forward, as idle starts.
+BONES_REST = {'arm_R': (-8, 0, 3), 'arm_L': (0, 0, -3)}
+
+
+def key_bones_windup(arm):
+    """The windup, 12 frames that the game scrubs across its windup (game/attackTelegraph.js WINDUP_MS), not played on
+    a clock: from rest, the pick swings back and up over the shoulder, the backbone arches back, the free arm reaches
+    forward to balance and the right foot steps back. Readable from across the fight: the raised pick is the warning."""
+    coiled = {'arm_R': (160, 0, 24), 'arm_L': (-35, 0, -12), 'spine': (-14, -10, 0), 'head': (-12, 0, 0),
+              'leg_L': (-14, 0, 0), 'leg_R': (16, 0, 0), 'hips': (0, 6, 0)}
+    return key_poses(arm, 'windup', [
+        (0, BONES_REST, {}),
+        (6, {'arm_R': (95, 0, 14), 'arm_L': (-20, 0, -8), 'spine': (-7, -5, 0), 'head': (-6, 0, 0),
+             'leg_L': (-8, 0, 0), 'leg_R': (9, 0, 0), 'hips': (0, 3, 0)}, {'hips': (0, -0.03, 0)}),
+        (12, coiled, {'hips': (0, -0.06, 0)}),
+    ])
+
+
+def key_bones_strike(arm):
+    """The strike, 8 frames (a third of a second) played once when the windup ends: the pick comes over and down in
+    front by frame 3, the backbone folds into it, then it eases back to rest."""
+    return key_poses(arm, 'strike', [
+        (0, {'arm_R': (160, 0, 24), 'arm_L': (-35, 0, -12), 'spine': (-14, -10, 0), 'head': (-12, 0, 0),
+             'leg_L': (-14, 0, 0), 'leg_R': (16, 0, 0), 'hips': (0, 6, 0)}, {'hips': (0, -0.06, 0)}),
+        (3, {'arm_R': (-75, 0, 6), 'arm_L': (25, 0, -16), 'spine': (26, 8, 0), 'head': (14, 0, 0),
+             'leg_L': (-20, 0, 0), 'leg_R': (12, 0, 0), 'hips': (0, -6, 0)}, {'hips': (0, -0.1, 0)}),
+        (5, {'arm_R': (-60, 0, 5), 'arm_L': (18, 0, -12), 'spine': (20, 6, 0), 'head': (10, 0, 0),
+             'leg_L': (-16, 0, 0), 'leg_R': (10, 0, 0), 'hips': (0, -4, 0)}, {'hips': (0, -0.08, 0)}),
+        (8, BONES_REST, {}),
+    ])
+
+
+def key_bones_hit(arm):
+    """The hit, 6 frames that the game scrubs across the 250 ms flinch: the skull snaps back and to the side, the ribs
+    rock back, both arms fling out loose, then it all settles to rest. The whole-body tilt toward the blow is the
+    game's (render/MobModel.jsx); this is the rattle inside it."""
+    return key_poses(arm, 'hit', [
+        (0, BONES_REST, {}),
+        (2, {'head': (-26, 12, 14), 'spine': (-16, 6, 0), 'arm_L': (-10, 0, -38), 'arm_R': (12, 0, 38),
+             'leg_L': (6, 0, 0), 'leg_R': (-4, 0, 0)}, {}),
+        (4, {'head': (-8, -6, -6), 'spine': (-5, -2, 0), 'arm_L': (-4, 0, -14), 'arm_R': (-2, 0, 14),
+             'leg_L': (2, 0, 0), 'leg_R': (-1, 0, 0)}, {}),
+        (6, BONES_REST, {}),
+    ])
+
+
+def key_bones_death(arm):
+    """The death, 12 frames that the game scrubs across its death dissolve (game/deathFx.js): the bones give way, the
+    knees buckle and the hips drop, the backbone folds forward, the skull lolls off to one side and the arms drop
+    wide, the pick falling slack, all while the game shrinks and spins the body away."""
+    return key_poses(arm, 'death', [
+        (0, BONES_REST, {}),
+        (4, {'leg_L': (-30, 0, 8), 'leg_R': (-24, 0, -8), 'spine': (18, 0, 6), 'head': (16, 18, 22),
+             'arm_L': (-6, 0, -30), 'arm_R': (-20, 0, 30), 'hips': (10, 0, 0)}, {'hips': (0, -0.16, 0)}),
+        (12, {'leg_L': (-70, 0, 20), 'leg_R': (-62, 0, -18), 'spine': (42, 0, 12), 'head': (30, 34, 48),
+              'arm_L': (-18, 0, -62), 'arm_R': (-40, 0, 58), 'hips': (24, 0, 0)}, {'hips': (0, -0.42, 0)}),
+    ])
+
+
+CLIPS = {
+    'npc': (key_walk, key_idle),
+    # The combat clips follow the looping two, so the hub folk's files (which have none) build as before.
+    'bones': (key_bones_walk, key_bones_idle, key_bones_windup, key_bones_strike, key_bones_hit, key_bones_death),
+}
 
 
 def preview(path, objs, k=1.0):
@@ -559,12 +644,11 @@ def main():
     arm.animation_data_create()
     for p in arm.pose.bones:
         p.rotation_mode = 'XYZ'
-    walk_clip, idle_clip = CLIPS[look.get('clips', 'npc')]
-    walk_clip(arm)
-    for p in arm.pose.bones:
-        p.rotation_euler = (0, 0, 0)
-        p.location = (0, 0, 0)
-    idle_clip(arm)
+    for clip in CLIPS[look.get('clips', 'npc')]:
+        for p in arm.pose.bones:
+            p.rotation_euler = (0, 0, 0)
+            p.location = (0, 0, 0)
+        clip(arm)
     if shot:
         preview(shot, meshes, k)
     bpy.ops.object.select_all(action='DESELECT')
