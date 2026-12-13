@@ -2,8 +2,9 @@
 // underside can read different tiles (bark on a trunk's sides, a turf lip over dirt on a grass block's sides).
 //
 // The terrain's vertex stage derives a face's role from its normal and reads the layer from a const table generated
-// here (faceLayerGlsl), so the shader and the node gates read one table. Nothing is baked into the mesh: colors.b is
-// left free for the block-light level the lantern's light field will write there.
+// here (faceLayerGlsl), so the shader and the node gates read one table. Nothing is baked into the mesh. colors.b is 0
+// on a block face and 1 on smooth ground (world/smoothSurface.js); a block-light level, when the lantern's light field
+// writes one, needs a channel of its own or an encoding that keeps that mark.
 //
 // Layer index == block code for ids 0..BLOCK_LAYER_COUNT - 1; the face variants sit above the id space, so a new
 // block id moves them up by one with no edit here.

@@ -211,7 +211,7 @@ describe('the face grammar: which layer each face of each block shows', () => {
     const all = Object.values(glsl).join('\n');
     expect(all).toMatch(/\bnormal\.y\b/);
     expect(all).toMatch(/\bcolor\.r\b/);
-    expect(all, 'colour.b is the block-light channel').not.toMatch(/\bcolor\.b\b/);
+    expect(all, 'colour.b marks smooth ground (world/smoothSurface.js), never a block face\'s layer').not.toMatch(/\bcolor\.b\b/);
     expect(all).not.toContain('`');
   });
 
