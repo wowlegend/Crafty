@@ -24,6 +24,7 @@ import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from 
 import { hitDirection } from '../game/damageDirection.js';
 import { hurtStopMs } from '../game/hurtFeel.js';
 import { stackHitstop } from '../game/hitstop.js';
+import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.js';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.js';
 import { voxelIndex } from '../world/chunkLayout.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.js';
@@ -471,12 +472,26 @@ export const useGameStore = create((set, get) => ({
     hitstopFrozenTotal: 0,
     triggerHitstop: (ms) => {
         const cur = get();
+        // A freeze inside the killing blow's slow motion would cut it short; none is taken until the ramp ends.
+        if (slowMoBlocksHitstop(performance.now(), cur.slowMoStart)) return;
         const next = stackHitstop({ until: cur.hitstopUntil, start: cur.hitstopStart }, performance.now(), ms);
         if (next.until !== cur.hitstopUntil || next.start !== cur.hitstopStart) {
             const banked = next.start !== cur.hitstopStart ? Math.max(0, cur.hitstopUntil - cur.hitstopStart) : 0;
             set({ hitstopUntil: next.until, hitstopStart: next.start, hitstopFrozenTotal: (cur.hitstopFrozenTotal || 0) + banked });
         }
     },
+
+    // The killing blow's slow motion (game/slowMo.js): the ramp in force starts at slowMoStart (0: none), and every
+    // earlier ramp's lost world time is banked in slowMoLostTotal, as the hitstop banks its bursts.
+    slowMoStart: 0,
+    slowMoLostTotal: 0,
+    triggerSlowMo: (at) => {
+        const cur = get();
+        set({ slowMoStart: at, slowMoLostTotal: (cur.slowMoLostTotal || 0) + slowMoLost(at, cur.slowMoStart) });
+    },
+    // The slain dragon stays drawn, collapsing, through the slow motion (render/BossEntity.jsx's dying pose), after
+    // the encounter itself has ended.
+    dragonDying: false,
 
     // S1-D-M1: Transient bloom-spike. Spell impacts set this to `performance.now() + ms`;
     // a useFrame consumer in the EffectComposer drives the Bloom effect's intensity up

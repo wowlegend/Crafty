@@ -16,6 +16,7 @@ import { bossTierStats } from '../game/bossTier.js';
 import { bossCombat, resetBossCombat } from '../game/bossCombat.js';
 import { stepDragon, dragonCtx, DRAGON_MOVES, windUp, dragonYaw, launchFireball, stepFireball } from '../game/dragonMoves.js';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.js';
+import { dragonCollapse } from '../game/slowMo.js';
 import { destroyVoxelsInRadius } from '../world/bossSmash.js';
 import { windupRamp } from '../game/attackTelegraph.js';
 import { bossCaptureReset, BOSS_REST } from '../game/captureRest.js';
@@ -87,7 +88,7 @@ const FIREBALL_MARK_OPACITY = 0.75;
 const BURST_LOG = 8;
 
 
-export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, bossHealth, bossTier = 0 }) => {
+export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionRef, bossPhase, bossHealth, bossTier = 0 }) => {
     // C3: a returning dragon's per-phase speed and damage are its TIER's (game/bossTier.js); tier 0 is BOSS_CONFIG.
     const tierPhases = useMemo(() => bossTierStats(bossTier).phases, [bossTier]);
     const meshRef = useRef();
@@ -237,9 +238,36 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
         setEffects(prev => ({ ...prev, lavaZones: [...lavaZonesRef.current] }));
     }, []);
 
+    // The world ms the kill was first drawn at, while the slain dragon collapses (null otherwise).
+    const dyingAtRef = useRef(null);
+
     useFrame((state, rawDelta) => {
         // Hitstop holds the WORLD, the boss included: its flight, pitch and fireballs take no step while frozen.
         const delta = worldDelta(rawDelta);
+        // The kill: the encounter has ended but the dragon is still drawn, falling on the world's clock, so the
+        // collapse plays in the killing blow's slow motion. Nothing steps, flies or fires, and nothing can target it.
+        if (dying && !bossActive && bossPositionRef?.current && meshRef.current) {
+            if (fireballsRef.current.length > 0 || lavaZonesRef.current.length > 0) {
+                fireballsRef.current = [];
+                lavaZonesRef.current = [];
+                setEffects({ fireballs: [], lavaZones: [] });
+            }
+            bossCombat.active = false;
+            bossCombat.move = null;
+            if (dyingAtRef.current === null) dyingAtRef.current = worldNow();
+            bossCombat.dyingAt = dyingAtRef.current;
+            const k = dragonCollapse(worldNow() - dyingAtRef.current);
+            const [bx, by, bz] = bossPositionRef.current;
+            const gy = useGameStore.getState().getMobGroundLevel?.(bx, bz);
+            const floor = Number.isFinite(gy) ? gy + 1.5 : by;
+            const mesh = meshRef.current;
+            // It falls toward the ground below it, never up into the air.
+            mesh.position.set(bx, by - Math.max(0, by - floor) * k.fall, bz);
+            mesh.rotation.x = k.pitch;
+            poseWings(leftWingRef.current, rightWingRef.current, k.wingZ);
+            return;
+        }
+        dyingAtRef.current = null;
         if (!bossActive || !bossPositionRef?.current || !meshRef.current) {
             // Clean up any remaining visual effects if boss becomes inactive
             if (fireballsRef.current.length > 0 || lavaZonesRef.current.length > 0) {
@@ -541,7 +569,7 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
         poseWings(leftWingRef.current, rightWingRef.current, 0.2 + Math.sin(state.clock.elapsedTime * flapSpeed) * 0.4);
     });
 
-    if (!bossActive || !bossPositionRef?.current) return null;
+    if (!(bossActive || dying) || !bossPositionRef?.current) return null;
 
     const phase = tierPhases[bossPhase] || tierPhases[0];
 

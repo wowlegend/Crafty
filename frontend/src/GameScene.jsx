@@ -28,7 +28,7 @@ import { EnhancedMagicSystem } from './EnhancedMagicSystem';
 import { NPCSystem } from './SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
-import { LazyDragon } from './render/dragonLoader.js';
+import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { GPUSparkSystem } from './world/GPUSparkSystem';
 import { ElementZoneRenderSystem } from './world/ElementZoneRenderSystem';
 import { isPerfProbe } from './devtest/perfProbe';
@@ -196,6 +196,7 @@ export const GameScene = React.memo(function GameSceneRender({
   // (a mount toggle that flips only during capture setup, never in the hot loop).
   const captureStudio = useGameStore((s) => s.captureStudio);
   const qualityTier = useGameStore((s) => s.qualityTier);
+  const dragonDying = useGameStore((s) => s.dragonDying);
   // (sunAboveHorizon is no longer subscribed here: it used to re-render this scene to mount/unmount the GodRays pass at
   // every dawn and dusk. render/postFx.jsx PostTierDriver now reads it transiently and gates the built-once effect.)
   const frameCap = useGameStore((s) => s.frameCap);
@@ -506,9 +507,10 @@ export const GameScene = React.memo(function GameSceneRender({
 
             <Nametags />
 
-            {bossActive && (
+            {dragonMounted({ bossActive, dragonDying }) && (
               <LazyDragon
                 bossActive={bossActive}
+                dying={dragonDying}
                 bossPositionRef={bossPositionRef}
                 bossPhase={bossPhase}
                 bossHealth={bossHealth}
