@@ -105,7 +105,7 @@ describe('a reached shrine and an opened shrine chest survive a reload', () => {
     expect(useGameStore.getState().rewardedShrines, 'opening the shrine\'s chest did not record it').toEqual([KEY]);
     expect(objective(view), 'the tracker did not move on to the Blight Heart').toMatch(/Blight Heart/);
     save();
-    expect(worldSaves.readWorld(ID).game_state.shrines, 'the save does not hold the shrine record').toEqual({ reached: [KEY], rewarded: [KEY] });
+    expect(worldSaves.readWorld(ID).game_state.shrines, 'the save does not hold the shrine record').toEqual({ reached: [KEY], rewarded: [KEY], lit: [] });
 
     view = page(AT_SHRINE);
     expect(useGameStore.getState()._sessionWorldId, 'SETUP: the reload did not boot the saved world').toBe(ID);
@@ -146,7 +146,7 @@ describe('a reached shrine and an opened shrine chest survive a reload', () => {
     poll();
     expect(shrineChests(), 'SETUP: the chest did not spawn').toHaveLength(1);
     save();
-    expect(worldSaves.readWorld(ID).game_state.shrines, 'a shut chest was recorded as its reward taken').toEqual({ reached: [KEY], rewarded: [] });
+    expect(worldSaves.readWorld(ID).game_state.shrines, 'a shut chest was recorded as its reward taken').toEqual({ reached: [KEY], rewarded: [], lit: [] });
     page(AT_SHRINE);
     poll();
     poll();
@@ -212,5 +212,21 @@ describe('Pilgrimage is credited from the shrines this world has reached, whenev
     poll(); gather();
     poll(); gather();
     expect(pilgrimDone(), 'Pilgrimage completed other than once').toBe(1);
+  });
+});
+
+describe('a relit shrine stays lit across a reload (W3-B)', () => {
+  it('light, save, reload: the record and the light it makes come back', async () => {
+    const { litLights } = await import('../../src/game/lights.js');
+    page(AT_SHRINE, { boot: false });
+    act(() => { useGameStore.getState().lightShrine(KEY); });
+    save();
+    expect(worldSaves.readWorld(ID).game_state.shrines.lit, 'the save dropped the relit shrine').toEqual([KEY]);
+    page(AT_SHRINE);
+    const s = useGameStore.getState();
+    expect(s._sessionWorldId, 'SETUP: the reload did not boot the saved world').toBe(ID);
+    expect(s.litShrines, 'the reload forgot the relit shrine').toEqual([KEY]);
+    expect(litLights(s).some((l) => l.kind === 'shrine' && l.x === shrine.worldX && l.z === shrine.worldZ),
+      'the reloaded shrine is not a light at its crystal').toBe(true);
   });
 });

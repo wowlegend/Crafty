@@ -7,6 +7,7 @@ import { placeBody, CONTROLLER_OFFSET } from './kinematicMove.js';
 import { resetStance } from './stanceState.js';
 import { chunkOf } from '../world/chunkLayout.js';
 import { nearestLit } from './lights.js';
+import { SHRINE_RISE_M } from './frontier.js';
 
 export const SPAWN_FREEZE_Y = 120;      // hold in the sky until the world builds / on void-fall
 // THE SPAWN'S WAIT FOR ITS GROUND IS TIME, NOT FRAMES. Chunk streaming follows the camera (world/Terrain.jsx): two
@@ -84,7 +85,9 @@ export function spawnHold(anchor) {
 /** The light a fall at (x, z) rises at ({ kind, x, z, y? }), or null for the origin spawn. */
 export function respawnAnchor(x, z, lights) {
   const near = nearestLit(x, z, lights);
-  return near && near.kind !== 'hearth' ? near : null;
+  if (!near || near.kind === 'hearth') return null;
+  // A shrine's crystal stands on an 11 m plinth: the fall rises on the ground beside it.
+  return near.kind === 'shrine' ? { ...near, z: near.z + SHRINE_RISE_M } : near;
 }
 
 // blockGroundY: highest placed-block y at origin, or null. physicsY: raycast ground, or null.

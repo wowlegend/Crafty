@@ -214,12 +214,13 @@ const SHRINE_KEY = /^-?\d+_-?\d+$/;
 const shrineKeys = (v) => (Array.isArray(v) ? [...new Set(v.filter((k) => typeof k === 'string' && SHRINE_KEY.test(k)))] : []);
 
 /**
- * A save's shrine record: the shrines its world has reached and the shrines whose reward chest has been opened, each a
- * list of chunk keys. A save from before the record, or one holding anything else, has reached none. Pure.
- * @returns {{ reached: string[], rewarded: string[] }}
+ * A save's shrine record: the shrines its world has reached, the shrines whose reward chest has been opened and the
+ * shrines relit (W3-B), each a list of chunk keys. A save from before the record, or one holding anything else, has
+ * reached none and lit none. Pure.
+ * @returns {{ reached: string[], rewarded: string[], lit: string[] }}
  */
 export function liveShrines(shrines) {
-  return { reached: shrineKeys(shrines?.reached), rewarded: shrineKeys(shrines?.rewarded) };
+  return { reached: shrineKeys(shrines?.reached), rewarded: shrineKeys(shrines?.rewarded), lit: shrineKeys(shrines?.lit) };
 }
 
 /**
@@ -284,7 +285,7 @@ export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'talentPoints', 'unlockedTalents', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide',
-  'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines',
+  'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
 ]);
@@ -385,7 +386,7 @@ export function buildSaveData(state, { position } = {}) {
       // Whether the Hearth has been kindled (W3-A). A save from before the field loads it lit (store loadWorldData).
       hearthLit: state.hearthLit,
       // The frontier shrines this world has reached, and those whose reward chest has been opened (QuestSystem.jsx).
-      shrines: { reached: state.reachedShrines, rewarded: state.rewardedShrines },
+      shrines: { reached: state.reachedShrines, rewarded: state.rewardedShrines, lit: state.litShrines },
       // A-bis B2g: the boss FIGHT survives a reload too, not just the win. gameWon alone only stopped a
       // slain dragon respawning; a fight in progress was hook-local React state, so a refresh at 5% HP
       // restored the dragon to all 700. Phase is not stored — it re-derives from health on load.

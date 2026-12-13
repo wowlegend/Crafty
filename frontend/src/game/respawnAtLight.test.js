@@ -4,6 +4,7 @@ import {
   SPAWN_FREEZE_Y, SPAWN_FALLBACK_Y, SPAWN_PROBE_MAX_SEC,
 } from './spawnPlacement.js';
 import { litLights } from './lights.js';
+import { SHRINE_RISE_M } from './frontier.js';
 import { BASE_CAPSULE, BEAST_FORMS } from './beasts.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 
@@ -31,6 +32,11 @@ describe('respawnAnchor: the lit light nearest the fall', () => {
   it('picks the nearer of two lanterns, not the first placed', () => {
     const far = { x: 10, y: 50, z: 7 };
     expect(respawnAnchor(52, 7, litLights({ ...lit, lanterns: [far, LANTERN] }))).toMatchObject({ x: 40.5, z: 7.5 });
+  });
+  it('rises on the ground 8 m south of a lit shrine\'s crystal nearest the fall, off its plinth (W3-B)', () => {
+    const a = respawnAnchor(150, 60, litLights({ ...lit, litShrines: ['9_4'] }));
+    expect(a).toMatchObject({ kind: 'shrine', x: 152, z: 72 + SHRINE_RISE_M });
+    expect(SHRINE_RISE_M, 'the rise is on the 11 m plinth').toBeGreaterThan(5.5);
   });
   it('reads a mined lantern as gone: the index the store keeps is the light list', () => {
     expect(respawnAnchor(52, 7, litLights({ ...lit, lanterns: [] }))).toBeNull();
