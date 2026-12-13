@@ -3,6 +3,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
 import { HALF_CYCLE_UNITS, CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
+import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 import { installNoticeLog, isHornKey } from '../../scripts/visual/_firstNight.mjs';
 import { BEATS, AWAITS, compareReds, redLine, unitsOf } from './_firstNightAwaits.js';
 import { respawnCases, caseHolds, roseRight, distances } from './_firstNightRespawn.js';
@@ -259,6 +260,7 @@ async function stand(page, at) {
 
 async function enterPlay(page) {
   await page.addInitScript(installNoticeLog);
+  await page.addInitScript(installSimClock, MAX_FRAME_STEP_SEC * 1000);
   await bootDev(page);
   await startPlayActive(page);
   await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.__threeScene
@@ -300,6 +302,28 @@ const waveMembers = (wave) => {
     .filter((m) => m.wave === wave && live.has(m.id))
     .map((m) => ({ id: m.id, x: m.x, z: m.z, r: Math.hypot(m.x, m.z), bearing: (Math.atan2(m.x, -m.z) * 180) / Math.PI }));
 };
+
+/**
+ * The seconds the world has STEPPED its movers, and the frames it drew to do it, since the page loaded: each drawn
+ * frame adds the world clock's advance, capped at game/frameStep.js's MAX_FRAME_STEP_SEC as every mover's step is. CI's
+ * software renderer can draw a frame seconds long; the world takes it as one capped step, so a march timed in wall
+ * seconds there reads a fraction of the walking it means to. Init script: `capMs` is the cap in ms.
+ */
+function installSimClock(capMs) {
+  window.__fnSim = { s: 0, frames: 0 };
+  let last = null;
+  const tick = () => {
+    let now = null;
+    try { now = window.__craftyTest?.call('worldNow') ?? null; } catch { now = null; }
+    if (typeof now === 'number') {
+      if (last !== null) { window.__fnSim.s += Math.min(Math.max(0, now - last), capMs) / 1000; window.__fnSim.frames += 1; }
+      last = now;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+const readSim = () => ({ ...window.__fnSim, wall: performance.now() });
 
 /** Where each of `ids` stands now: its distance to the Hearth and to the player, by id. */
 const distancesOf = (ids) => {
@@ -460,7 +484,7 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   // Read every 5 s for 20 s: what counts as a march is tests/e2e/_firstNightMarch.js marches, gated on its own. The first
   // reading is at once; the wedge is read in the first interval, while the player stands where the wave cannot reach.
   const samples = [await page.evaluate(distancesOf, wave)];
-  const firstAt = Date.now();
+  const sims = [await page.evaluate(readSim)];
   // The wedge, ahead and then behind (the compass reads the bearing as a direction, so where the player stands is moot).
   await face(page, bearing);
   const ahead = await page.evaluate(readWedge);
@@ -470,15 +494,18 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   const behind = await page.evaluate(readWedge);
   red('pinned', !behind.none && behind.atEdge,
     `with the bearing behind the player, the compass wedge is ${behind.none ? `not drawn ${JSON.stringify(behind.none)}` : `${behind.x.toFixed(0)} px into a ${behind.width.toFixed(0)} px strip, not pinned at an edge`}`);
+  // Every 5 s of the world's stepped time (installSimClock), the time a marcher walks on; a world that steps nothing for
+  // 12 s of wall is read anyway, and the red then shows the frames it drew.
   for (let k = 1; k < READINGS; k++) {
-    await page.waitForTimeout(Math.max(0, firstAt + k * 5000 - Date.now()));
+    await page.waitForFunction(([s0, at]) => window.__fnSim.s - s0 >= at, [sims[0].s, k * 5], { timeout: 12000 }).catch(() => {});
     samples.push(await page.evaluate(distancesOf, wave));
+    sims.push(await page.evaluate(readSim));
   }
   const rows = wave.map((id) => ({ id, at: samples.map((s) => s[id] ?? null) }));
   const marched = rows.filter((m) => marches(m.at));
   red('march', wave.length > 0 && marched.length >= Math.ceil(wave.length / 2),
     `no wave-1 hostile marched on the Hearth (10 m closer to it in 20 s, closing at every 5 s step, and ending nearer it than the player): ${JSON.stringify(rows.map((m) => [m.id,
-      m.at.map((s) => s && [+s.dH.toFixed(1), +s.dP.toFixed(1)])]))}`);
+      m.at.map((s) => s && [+s.dH.toFixed(1), +s.dP.toFixed(1)])]))}; [stepped s, frames, wall s] at each reading: ${JSON.stringify(sims.map((t) => [+(t.s - sims[0].s).toFixed(1), t.frames - sims[0].frames, +((t.wall - sims[0].wall) / 1000).toFixed(1)]))}`);
   // Never on a load: back to day by the store's own phase write, then the live world saved and loaded into night 1.
   await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0.5));
   await page.waitForFunction(() => window.useGameStore.getState().isDay === true, null, { timeout: 5000 })
@@ -561,31 +588,37 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0.5));
   await page.evaluate(clearHostiles, 40);
   // (d) presses no verb: its subject is the calm clock. The hits come through damagePlayer, the action every attack calls.
-  const hit = (amount) => page.evaluate((a) => {
-    const s = window.useGameStore.getState();
-    const c = window.__threeCamera.position;
-    s.damagePlayer(a, 'zombie', [c.x + 1, c.y, c.z]);
-    return { at: window.__craftyTest.call('worldNow'), wall: performance.now(), health: window.useGameStore.getState().playerHealth };
-  }, amount);
-  const sample = (ms) => page.evaluate(async (span) => {
-    const out = [];
-    const t0 = performance.now();
-    while (performance.now() - t0 < span) {
-      out.push({ at: window.__craftyTest.call('worldNow'), wall: performance.now(), health: window.useGameStore.getState().playerHealth });
-      await new Promise((r) => setTimeout(r, 100));
+  // The hit and the readings after it run in ONE page task: between two evaluates CI's software renderer can stall for
+  // seconds, and a reading that came only after the stall would have no early calm to read. `from` sets the health in
+  // the same task, for the same reason: a regeneration already running (no hit yet, so the calm clock is long past 4 s)
+  // would add whatever the page took between a set and a hit.
+  // The readings run until `span` ms of WORLD time has passed, the clock regeneration runs on (game/vitality.js): a span
+  // of wall time read until a stall ended early, its last readings unread. The wall cap only bounds a world that is held.
+  const hitThenSample = (amount, from, span) => page.evaluate(async ([a, h, ms]) => {
+    const now = () => window.__craftyTest.call('worldNow');
+    const read = () => ({ at: now(), wall: performance.now(), health: window.useGameStore.getState().playerHealth });
+    if (h != null) window.useGameStore.setState({ playerHealth: h });
+    if (a > 0) {
+      const c = window.__threeCamera.position;
+      window.useGameStore.getState().damagePlayer(a, 'zombie', [c.x + 1, c.y, c.z]);
     }
-    return out;
-  }, ms);
-  await page.evaluate(() => window.useGameStore.setState({ playerHealth: 60 }));
-  const first = await hit(10);
+    const hit = read();
+    const out = [];
+    while (now() - hit.at < ms && performance.now() - hit.wall < 45000) {
+      await new Promise((r) => setTimeout(r, 100));
+      out.push(read());
+    }
+    return { hit, out };
+  }, [amount, from, span]);
+  const { hit: first, out: calm } = await hitThenSample(10, 60, 7000);
   presence(first.health === 50, `the hit did not land (health ${first.health} after 10 from 60): no clock to read`);
-  const calm = await sample(7000);
   // Calm is counted in WORLD time (game/vitality.js; the task script's "4 s or more of world time"): a page whose frames
   // run long carries its world clock a frame behind the wall, and a pause holds it. Each reading is in world seconds;
   // the trace in a red gives both clocks, so a world that was held is seen as held.
   const at = (h, from = first) => (h.at - from.at) / 1000;
   const trace = (list, from) => JSON.stringify(list.filter((_, i) => i % 5 === 0).map((h) => [+at(h, from).toFixed(1), +((h.wall - from.wall) / 1000).toFixed(1), h.health]));
   const early = calm.filter((h) => at(h) < 3.9);
+  presence(early.length > 0, `the page drew nothing for the first 3.9 s after the hit (its first reading came at ${calm[0] ? at(calm[0]).toFixed(1) : '?'} s): no early calm to read`);
   const flatEarly = early.length > 0 && early.every((h) => h.health === 50);
   const a = calm.find((h) => at(h) >= 4.1), b = calm[calm.length - 1];
   const rate = a && b && at(b) > at(a) ? (b.health - a.health) / (at(b) - at(a)) : 0;
@@ -593,11 +626,8 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
     ? `health moved before 4 s of calm: ${JSON.stringify(early.map((h) => [+at(h).toFixed(1), h.health]))}`
     : `no regeneration: ${rate.toFixed(1)} HP/s from 4.1 s to ${b ? at(b).toFixed(1) : '?'} s of calm (health ${a?.health} -> ${b?.health}); [world s, wall s, health]: ${trace(calm, first)}`);
   // The restart: a fresh hit, then another 3 s later; nothing comes back until 4 s after the second, then it does.
-  await page.evaluate(() => window.useGameStore.setState({ playerHealth: 60 }));
-  await hit(5);
-  await page.waitForTimeout(3000);
-  const two = await hit(5);
-  const restart = await sample(6500);
+  await hitThenSample(5, 60, 3000);
+  const { hit: two, out: restart } = await hitThenSample(5, null, 6500);
   const moved = restart.find((h) => h.health !== two.health);
   const last = restart[restart.length - 1];
   red('restart', Boolean(moved) && at(moved, two) >= 3.9 && last.health > two.health, moved && at(moved, two) < 3.9
