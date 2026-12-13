@@ -164,6 +164,10 @@ const withHeldQuests = (questState, held) => {
   return { ...base, quests: [...(Array.isArray(base.quests) ? base.quests : []), ...held] };
 };
 
+// The quest spine (night/questSpine.js) rides in the quest log's record as `spine`. The store holds it apart from the log
+// the quest hook mirrors, so it joins here; a world with no spine record writes the log as it was.
+const withSpine = (questState, spine) => (isPlainObject(spine) ? { ...(isPlainObject(questState) ? questState : {}), spine } : questState);
+
 // Inventory keys no build spends any more: the crystal currency and the wand it bought (DECISIONS 2026-10-28 W1-H item
 // 6), the pickaxe, a weapon below the sword every profile holds, whose line the Forge's blades replace (2026-10-29
 // item 66), and the five foods, whose use was to fill the hunger meter that left the game (2026-10-29 item 72). They
@@ -286,6 +290,7 @@ export const PERSISTED_KEYS = Object.freeze([
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'talentPoints', 'unlockedTalents', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide',
   'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
+  'questSpine',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
 ]);
@@ -343,7 +348,7 @@ export function buildSaveData(state, { position } = {}) {
     },
     // S2a: quest progress + achievements mirror (the gameplay hook keeps Sets in
     // working state and mirrors them to arrays here, so this is already JSON-safe).
-    questState: withHeldQuests(state.questState || null, tomb.quests),
+    questState: withSpine(withHeldQuests(state.questState || null, tomb.quests), state.questSpine),
     progression: {
       ...tomb.progression,
       level: state.level,

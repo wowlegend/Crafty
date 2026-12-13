@@ -85,8 +85,8 @@ export function nearestVillager(x, z) {
  * Talk to the nearest villager, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * gives a hint, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
  * beside the player instead. Returns what happened: 'kindle' (the cold or doused Hearth, W3-A D2 and H1) | 'forge' | 'trade' (a panel opened) | 'heal' |
- * 'busy' (the healer, mid-fight) | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | null (nothing
- * near).
+ * 'busy' (the healer, mid-fight) | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | 'spine' (the quest spine's
+ * beat, night/questSpineRun.js) | null (nothing near).
  */
 export function talkToNearest(store) {
   if (kindleIfNear(store)) return 'kindle';
@@ -100,6 +100,11 @@ export function talkToNearest(store) {
   // A snapshot, not the live entity: the selection is store state, and the entity's fields are the frame loop's.
   store.setSelectedVillager({ id: villager.id, type: villager.type, role: villager.role, npcName: villager.npcName, position: [p.x, p.y, p.z] });
   const who = villager.npcName || 'The villager';
+  // The quest spine (night/questSpineRun.js) answers first when the story stands at this villager's beat: an offer, a
+  // take or a hand-in is the whole Talk; an open beat shows its reminder and lets the villager's own action follow, except
+  // Pike's, whose hint the reminder replaces.
+  const told = store.spineTalk?.(villager.role, who);
+  if (told === 'took' || (told === 'wait' && villager.role === 'guide')) return 'spine';
   if (villager.role === 'smith') {
     store.setShowForge(true);
     return 'forge';
