@@ -41,7 +41,7 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
 - **Swapping a body.** A change to which body a mob type or NPC draws (the box, an authored model in
   `render/characterModels.js`) also reads every e2e that stages that type (`grep -ln "'<type>'" frontend/tests/e2e`) and
   checks the ones that read the body's materials or pixels: they read one body, and the unit suite cannot see them
-  (DECISIONS, the feedback-grammar box staging).
+  (DECISIONS item D+1).
 - **ECS.** miniplex is a narrow slice (mobs, loot, XP, grass, the minimap and compass, nametags, element zones, hurl, squad AI:
   `grep -rln "ecs/world" frontend/src | grep -v test`), not the whole architecture. The store owns persisted state.
 - **Design language** (S1-C bold-flat, 2026-06-01). Tokens: `src/theme/tokens.js` to `src/theme/cssVars.js`
