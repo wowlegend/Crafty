@@ -210,3 +210,14 @@ D+20. **A tap on a bag tile acts on what the item is** (AUDIT:ultra-1101:4-ui-1)
       T3 red) and a touch e2e at 1180x820 in `tests/e2e/touch-controls.spec.js` that taps the potion with a finger.
       Reflection: one click handler served three kinds of item with the action of one; an item's tap now asks what the
       item is, the way the forge and the gear slots already did.
+
+D+21. **The right thumb's buttons take a tap wherever they are drawn** (AUDIT:ultra-1101:4-ui-3). The action, cast,
+      jump and dodge hit-targets sat below and right of the buttons drawn over them (action 84 under 92 px, cast 64
+      under 68), so 11 to 40% of each drawn button took no tap and the tap fell through to the world. Both layers now
+      read one rectangle, `src/ui/thumbCluster.js`. The glyphs took the hit-targets' rectangles, not the reverse:
+      drawing the hit-targets at the glyphs' size overlapped the Aspect ring and the spell opener in 48 viewport
+      pairs, iPads included, so the drawn buttons are 4 to 8 px smaller. Gates:
+      `tests/gates/touch-layout-gates.test.jsx` holds each glyph to its hit-target in every viewport (L21, L22 red),
+      and a touch e2e reads the element under a point 3 px inside each edge of each drawn button. Reflection: two
+      files described one rectangle, and a comment said they mirrored; the fix makes one value both read, the shape
+      the spell row already had.

@@ -72,15 +72,16 @@ import { vp, VIEWPORTS } from './_touchViewports.js';
 //   L14 a transform on the jump's hit-target   L15 a margin on the cast's   L16 a transform on the overlay layer
 //   L18 src/ui/GameHud.jsx: the gear grows to 48 px   L19 its row moves to top-2   L20 a margin class on the gear
 //   L0 identity (a comment edit in src/input/aspectWheel.js) SURVIVED, as it must.
+// AUDIT:ultra-1101:4-ui-3, each observed RED: L21 src/ui/TouchControls.jsx: the action hit-target back at its own 84 px
+//   L22 src/ui/TouchControlsSurface.jsx: the jump glyph drawn 8 px right of the cluster's rectangle
 //
 // BLIND SPOTS, stated: this is geometry, not hit-testing — stacking order, pointer-events and a real browser's CSS
 // engine are tests/e2e/touch-hold.spec.js's "every control owns its own centre". Of the HUD it models only the
 // interactive controls of the top-right band (on touch: the Settings gear; the coin and XP readouts, the quest toasts and
 // the minimap there are pointer-events none). It does not model the top-left quest tracker (interactive, but sized by its
 // content, so no fixed rectangle can be honest about it), the hotbar, the on-screen keyboard, or Safari's toolbar
-// animating mid-play. The glyph layer is checked only for the spell row (its glyphs must sit on its hit-targets, since
-// both now read one viewport-dependent anchor); the action / cast / jump / dodge glyphs are drawn at their own (larger)
-// rectangles and are not checked here.
+// animating mid-play. The glyph layer is checked for the spell row and the right thumb's action / cast / jump / dodge:
+// each glyph must sit on its hit-target exactly (both read one anchor, or one rectangle in ui/thumbCluster.js).
 
 vi.mock('../../src/input/touchDevice', async (orig) => ({
   ...(await orig()),
@@ -337,6 +338,8 @@ function setViewport(v) {
 
 // The spell row's glyphs and their hit-targets: both read one viewport-dependent anchor, so the two layers must agree.
 const SPELL_GLYPH_PAIRS = [['touch-spells', 'touch-spells-glyph'], ...SPELL_ORDER.map((id) => [`touch-spell-${id}`, `spell-glyph-${id}`])];
+// The right thumb's four buttons: the glyph and the hit-target read one rectangle (ui/thumbCluster.js; AUDIT:ultra-1101:4-ui-3).
+const THUMB_GLYPH_PAIRS = ['action', 'cast', 'jump', 'dodge'].map((id) => [`touch-${id}`, `touch-${id}-glyph`]);
 
 /** Every control of the live overlay rendered into `v`, everything open: { controls: [{ name, style }], glyphDrift }. */
 function renderUniverse(v) {
@@ -362,7 +365,7 @@ function renderUniverse(v) {
     controls.push({ name: nameOf(el), style });
   }
   const glyphDrift = [];
-  for (const [hitId, glyphId] of SPELL_GLYPH_PAIRS) {
+  for (const [hitId, glyphId] of [...SPELL_GLYPH_PAIRS, ...THUMB_GLYPH_PAIRS]) {
     const hitStyle = reactProps(screen.getByTestId(hitId)).style;
     const glyphStyle = reactProps(screen.getByTestId(glyphId)).style;
     for (const k of GEOMETRY_KEYS) if (hitStyle[k] !== glyphStyle[k]) glyphDrift.push(`${v.name} :: ${glyphId}.${k} ${glyphStyle[k]} vs ${hitStyle[k]}`);
@@ -504,9 +507,9 @@ describe('F1 — no two touch controls overlap, in any viewport', () => {
     expect(placed.inward.every((name) => /landscape/.test(name)), `a portrait viewport moved the spell row: ${placed.inward}`).toBe(true);
   });
 
-  it('the spell row\'s glyphs sit exactly on its hit-targets, in every viewport (both layers read one anchor)', () => {
-    const compared = universes.length * SPELL_GLYPH_PAIRS.length;
-    expect(compared, 'no glyph was compared').toBe(VIEWPORTS.length * (1 + SPELL_ORDER.length));
+  it('the spell row\'s and the thumb cluster\'s glyphs sit exactly on their hit-targets, in every viewport', () => {
+    const compared = universes.length * (SPELL_GLYPH_PAIRS.length + THUMB_GLYPH_PAIRS.length);
+    expect(compared, 'no glyph was compared').toBe(VIEWPORTS.length * (1 + SPELL_ORDER.length + 4));
     expect(universes.flatMap((u) => u.glyphDrift)).toEqual([]);
   });
 
