@@ -1,0 +1,93 @@
+## 2026-12-13 (W3-A U3) — [LOOP] the siege and the cold Hearth on the compass, pinned when behind
+
+D+4. **The compass shows each bearing a siege comes from, and the Hearth's brazier while it is cold, and keeps both on
+     the strip when they are behind the player.** `ui/compassMarkers.js` adds `siege:<n>` from `store.siege.bearings`
+     (at most two, `bearingCount`), read as directions from the Hearth rather than places, so the wedge points the same
+     way wherever the player stands; and, while `hearthLit` is false, a `hearth` marker at `HEARTH_BRAZIER` in HOME's
+     place (the evening's errand is to kindle it; both sit within 3.4 m of each other, so showing both only stacked two
+     labels). `ui/compassLayout.js` ranks siege and hearth first and holds a `PINNED_KINDS` marker that is out of view
+     at the nearer edge, 4 px in, with `pinned` naming the side; `ui/Compass.jsx` draws the siege pip as a wedge and
+     writes a chevron (a fixed-width cell, so the label's measured width never moves) toward the turn. Why: a threat
+     behind the player was dropped from the strip, which is where a player looks to learn which way the night comes
+     from. Beat (b) has no red left, so it now runs in the required e2e suite.
+     **Mutation-proven** with `scripts/dev/mutate.sh`: pinning dropped, every pin sent to one edge, siege not ranked
+     first, no siege markers, the cold Hearth never shown, and the slot cap dropped each go red (`compassLayout.test.js`,
+     `compass-markers-gates`).
+     **Reflection and process fix.** A marker the layout places but the pool has no slot for is silently not drawn, and
+     only a browser would notice; U3 had to add slots in a third file for the first two to matter. `compass-render-gates`
+     now renders the pool and asserts every kind `COMPASS_PRIORITY` ranks has as many pips as the marker builder can
+     emit, and every pinned kind its chevron cell (mutation-proven: the hearth slot removed, the chevron cell removed).
+
+## 2026-12-13 (W3-A V2) — [LOOP] health comes back on calm
+
+D+3. **Health regenerates once the player is calm: 3 HP every 0.5 s (6 HP a second), after 4 s of world time with no
+     hit and no engaged stance.** `game/vitality.js` holds the rule (`isCalm`, `regenStep`), pure; a 2 Hz timer in
+     `GameSystems.jsx`, beside the mana regeneration and held with the world the same way, applies it through
+     `healPlayer`. The store's `lastHurtAt` (stamped in world time by `damagePlayer`) is the clock, so a hit restarts it
+     and a pause or a hitstop does not count toward it; a dead player gains nothing; the HUD bar's 300 ms width
+     transition eases each step. Why: the First Night has no potion economy, and without this the second wave met a
+     player the first had already spent. Beat (d) has no red left, so it now runs in the required e2e suite.
+     **Mutation-proven** with `scripts/dev/mutate.sh`: the calm check dropped, the world hold dropped, and the dead-player
+     guard dropped each go red (`pause-holds-timers-gates`, `vitality.test.js`).
+     **Reflection.** Every e2e spec that reads the player's health now runs with regeneration on; the ones that compare
+     against a reading taken at the start (`pause-freezes-world`'s strike watch, `perfect-dodge`) measure a fall, which
+     regeneration cannot fake, and `the-cut` already expects a full bar. CI on this PR is the check.
+
+## 2026-12-13 (W3-A N6a) — [LOOP] the captain's kill breaks the siege, the night rushes to dawn, and the sky pans it
+
+D+2. **The captain's kill breaks the siege on the kill bus, at once.** `siegeRun.js`'s director hears `mobKill`; when the
+     dead mob is `siege.captainId` it releases the marchers' anchors, ends placing, marks the siege `broken`, emits
+     `siegeBroken` and calls `startDawnRush()` (that action's first caller). It does this in the handler, not on its
+     1 Hz timer, because a kill usually lands in a hitstop, which holds that timer; a broken siege launches and marches
+     no more until dawn ends it. **The clock rushes:** `dayNight.js` `clockStep` gives the 1 Hz ticker 60 units a tick
+     while `dawnRush` is set at night (`DAWN_RUSH_UNITS_PER_SECOND`), clamped to land on the dawn, so setGameTime sees one
+     crossing and ends the rush there; from wave 3 (380 of the night's 600 units) day comes in 4 ticks, inside beat
+     (e)'s 6 s. **The sky pans:** `followSkyClock` takes the clock's rate, its snap scaled to two of that rate's ticks,
+     and Atmosphere passes the rush rate while `dawnRush` is set. The N6a reds leave `AWAITS`.
+     **Found by the unit's own probe, not the task script:** the tick that ends the rush also clears `dawnRush`, so the
+     sky, up to one rush tick behind, would have been told the base rate on the dawn's own frame and cut there. The sky
+     clock now carries the rush rate until it has caught the clock (`carry`); an ordinary jump after that still cuts.
+     **Mutation-proven:** the rush call dropped from the kill, the clamp to the dawn dropped, the ticker's step fixed at
+     the base rate, and Atmosphere's rate fixed at the base: each goes red (`siegeRun.test.js`, `skyClock.test.js`,
+     `daynight-clock-gates`, `sky-clock-gates`); the base-rate sky makes 4 cuts in a rush, the rush rate 0.
+     **Reflection and process fix.** In N5 a `git checkout --` meant to undo a mutant wiped an uncommitted edit; the
+     repo already had `scripts/dev/mutate.sh`, which owns its backup and restores, but CLAUDE.md pointed at a manual
+     `cp`. CLAUDE.md now names the script, and `.claude/settings.json` denies `git checkout -- *` and `git restore *`,
+     which discard uncommitted work.
+
+## 2026-12-13 (W3-A N5) — [LOOP] the siege runs: waves placed by identity, marchers on the Hearth, the horn on the crossing
+
+D+1. **N5 lands as `src/night/siegeRun.js`, a plain module in the night chunk, not a `SiegeDirectorSystem.jsx`.** The
+     director needs no render tree: `installNight` starts it, it hears the bus's `nightfall` and `dawn`, and a 1 Hz timer
+     on the world clock (skipped while the world is held; it adds no capture guard, because a capture sets the clock by
+     `setState`, which crosses nothing, so no siege starts under one) launches the waves the clock has reached,
+     places at most 3 a second under the night's cap (the horn's clearance retires the day's far, idle mobs through the
+     dissolve when there is no room, and a wave waits rather than stand past the cap), tags each member (`siegeRole`,
+     `siegeWave`, `elite`, the captain's health scaled) and writes `{ night, bearings, wave, captainId, members,
+     placing }` to the store. `spawnMob` takes an `opts` of `{ tag, onAdd }` and still returns a boolean, because dev
+     and e2e callers hand its result across `page.evaluate`. The marchers' anchors cross to the worker as `marchX` and
+     `marchZ` (main-thread owned, like `staggerUntil`), and the worker's non-aggro branch walks to them with the local A*
+     in place of the wander; aggro still outranks the march. The ambient refill holds while `siege.placing`. The horn,
+     the chime and the numbered notice ride the bus events, never the `isDay` edge a load also flips. The LANDED probe
+     names the new file.
+     **The objective changes (supersedes item 499's "else on the player").** With no light within 32 m of the player the
+     siege now marches on the lit Hearth, and on the player only when no Hearth is lit. The night is about the home: a
+     player off exploring should come back to a siege at the door, not have it follow them, and beat (b) already stood
+     the player 32 m out expecting the march on the Hearth. **The ring is about the Hearth's pad (the origin), 20 to
+     30 m out**, where the spec measures it. **The lone-land rule** (owed by the task script): a widened sea sector that
+     finds no ground sends its member from the land sector, marked `fallback`; a test drives it with land at 180
+     degrees only. The widened sector sharing the land wave's side (static F6) is accepted: a wave from the sea against
+     two from one side, and the sea one is the rarer case.
+     **Beat (b) counts the wave by identity** (`siege.members`), so an ambient hostile can never be read as the wave.
+     The N5 reds leave `AWAITS`; beat (b) still waits on U3's wedge, so CI skips it until U3.
+     **Mutation-proven:** the lone-land branch removed, the cap clamp removed, `marchX` dropped from the payload, and the
+     old `isDay`-edge notice restored: each goes red (`siegeRun.test.js`, `mob-charge-loop-gates.test.js`,
+     `notification-channel-gates`, `siege-gates`). The notice gate now also asserts that the `isDay` edge alone (a load
+     into night) raises nothing.
+     **Reflection.** This cloud session has no browser (the Playwright download is refused), so the e2e beats this unit
+     owes ran nowhere before the PR: N5 is proven by the real worker loop and a driven director, and the lived check is
+     beat (b) once U3 lands. The process fix, in this PR: no CI job ran the awaiting beats, so a unit that landed could
+     leave a beat it owns unrun anywhere. `.github/workflows/first-night-awaiting.yml` now runs every beat under
+     `FIRST_NIGHT_AWAITING=1` on a PR that touches the night's code or its spec (not a required check: a red there is
+     the unit's work, read in its log).
+

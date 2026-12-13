@@ -1,6 +1,6 @@
 name: First Night, awaiting beats
 
-# THE FIRST NIGHT'S AWAITING BEATS, RUN (DECISIONS 2026-12-13 item 596). tests/e2e/first-night.spec.js skips a beat that
+# THE FIRST NIGHT'S AWAITING BEATS, RUN (DECISIONS 2026-12-13 item D+1). tests/e2e/first-night.spec.js skips a beat that
 # still waits on a W3-A unit, so the e2e job never runs it; with FIRST_NIGHT_AWAITING=1 every beat runs, each awaiting
 # one red exactly as tests/e2e/_firstNightAwaits.js records. Before this workflow nothing ran them, so a unit that landed
 # its piece of a beat (N5's siege in beat b) proved it nowhere but in a session with a browser, and the cloud session

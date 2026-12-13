@@ -19,98 +19,52 @@
 
 ---
 
-## 2026-12-13 (W3-A U3) — [LOOP] the siege and the cold Hearth on the compass, pinned when behind
+## 2026-12-13 (WebGPU: place-clear-of-player closes) — [KEVIN] "Look into place-clear"
 
-599. **The compass shows each bearing a siege comes from, and the Hearth's brazier while it is cold, and keeps both on
-     the strip when they are behind the player.** `ui/compassMarkers.js` adds `siege:<n>` from `store.siege.bearings`
-     (at most two, `bearingCount`), read as directions from the Hearth rather than places, so the wedge points the same
-     way wherever the player stands; and, while `hearthLit` is false, a `hearth` marker at `HEARTH_BRAZIER` in HOME's
-     place (the evening's errand is to kindle it; both sit within 3.4 m of each other, so showing both only stacked two
-     labels). `ui/compassLayout.js` ranks siege and hearth first and holds a `PINNED_KINDS` marker that is out of view
-     at the nearer edge, 4 px in, with `pinned` naming the side; `ui/Compass.jsx` draws the siege pip as a wedge and
-     writes a chevron (a fixed-width cell, so the label's measured width never moves) toward the turn. Why: a threat
-     behind the player was dropped from the strip, which is where a player looks to learn which way the night comes
-     from. Beat (b) has no red left, so it now runs in the required e2e suite.
-     **Mutation-proven** with `scripts/dev/mutate.sh`: pinning dropped, every pin sent to one edge, siege not ranked
-     first, no siege markers, the cold Hearth never shown, and the slot cap dropped each go red (`compassLayout.test.js`,
-     `compass-markers-gates`).
-     **Reflection and process fix.** A marker the layout places but the pool has no slot for is silently not drawn, and
-     only a browser would notice; U3 had to add slots in a third file for the first two to matter. `compass-render-gates`
-     now renders the pool and asserts every kind `COMPASS_PRIORITY` ranks has as many pips as the marker builder can
-     emit, and every pinned kind its chevron cell (mutation-proven: the hearth slot removed, the chevron cell removed).
+598. **place-clear-of-player.spec.js stays as it is, and `REVIEW:webgpu-step4:melee-light-place` closes on its own
+     criterion: main's WebGPU runs 48202035922 (48be8807) and 49102514940 (bc5386ac) both passed it first try.** Its
+     one failure since, PR #115's run 48296479845 (shard 6/8, 3 of 3 at 300 s), was a runner where the whole shard ran
+     about 2x slower than main's and frames came 3 to 15 s apart. A fix was tried and reverted: the walk's keyup
+     dispatched in the page in the frame the walk ends, on the theory that Playwright's keyup landing a round trip
+     late added frames of a 14 m/s walk. The no-retry diagnostic (run 49104904241) passed it in shard 6/8 3 of 3 (rep 2
+     failed only on melee-string's dodge window, untouched) and alone 2 of 3, and the mutant (the stuck-in-rock watch never freeing the player) went red on its own verdict;
+     but walks still ended 6 to 14 m off held for 1 or 2 frames, as before, because the overshoot is one long frame's
+     step, not the key's lag. The alone failure hung in `page.evaluate(armClick)` mid-burst with frames 10 to 18 s
+     apart: the page's main thread was not answering, which is `REVIEW:w2d:ci-page-stalls`, not this spec. Process:
+     `.claude/rules/gates-and-probes.md` point 7, a flake fix lands only if its diagnostic moved the number it claims
+     to move. Main's WebGPU run 49102514940 was green in all 8 shards, retrying quest-text:54, light-pool:30,
+     light-script:198, forge:164 and ember:239; those are the next lane, `REVIEW:webgpu-step4:retried`.
+     Reflection: the first push of this PR failed `doc-currency` on CLAUDE.md's byte ceiling, and a sibling session had
+     landed item 595 meanwhile; `node frontend/scripts/ci/doc-currency.mjs` runs without node_modules, so it runs
+     before any push that touches CLAUDE.md; item numbers now come at landing (`land.mjs`),
+     though registry-harvest's S5 still refuses `item D+n` in a `closedBy`, so this row closes on `PR #118`.
 
-## 2026-12-13 (W3-A V2) — [LOOP] health comes back on calm
+## 2026-12-13 (the landing queue) — [KEVIN] "keep going on everything for Crafty autonomously. Don't ask me for merge permissions"; "How are you handling any merge conflicts between the parallel sessions ... Do we have one for Crafty?"
 
-598. **Health regenerates once the player is calm: 3 HP every 0.5 s (6 HP a second), after 4 s of world time with no
-     hit and no engaged stance.** `game/vitality.js` holds the rule (`isCalm`, `regenStep`), pure; a 2 Hz timer in
-     `GameSystems.jsx`, beside the mana regeneration and held with the world the same way, applies it through
-     `healPlayer`. The store's `lastHurtAt` (stamped in world time by `damagePlayer`) is the clock, so a hit restarts it
-     and a pause or a hitstop does not count toward it; a dead player gains nothing; the HUD bar's 300 ms width
-     transition eases each step. Why: the First Night has no potion economy, and without this the second wave met a
-     player the first had already spent. Beat (d) has no red left, so it now runs in the required e2e suite.
-     **Mutation-proven** with `scripts/dev/mutate.sh`: the calm check dropped, the world hold dropped, and the dead-player
-     guard dropped each go red (`pause-holds-timers-gates`, `vitality.test.js`).
-     **Reflection.** Every e2e spec that reads the player's health now runs with regeneration on; the ones that compare
-     against a reading taken at the start (`pause-freezes-world`'s strike watch, `perfect-dodge`) measure a fall, which
-     regeneration cannot fake, and `the-cut` already expects a full bar. CI on this PR is the check.
+596. **Parallel sessions land one at a time, oldest-queued first, through `frontend/scripts/dev/land.mjs`.** Several
+     sessions now work lanes at once (three cloud threads and Kevin's own accounts). Main was never wrong (it moves
+     only by a fast-forward to a sha whose `ci ok` passed), but each landing made every other ready PR merge main and
+     wait for CI again, and nothing said whose turn it was. GitHub's own merge queue is offered only to repositories
+     owned by an organization, and its merge commits would also break the rule that main is the exact sha CI passed;
+     a workflow that lands PRs itself would push with the Actions token, whose pushes start no CI. So the lock is a
+     label any session can set over the REST API it already has: `land:landing` on the one PR landing now,
+     `land:queued` on the PRs waiting, served by when they queued. `claim` takes the lock or queues (exit 3), with a
+     re-read four seconds later so that two claims at once leave one holder; a lock older than 120 minutes is stale
+     and may be taken; `--jump` lets a fix for a red main skip the queue, never a held lock. `finish` checks that
+     `ci ok` concluded `success` on HEAD and that main has not moved before it pushes, so a session that ignores the
+     lock costs the holder a re-run, not a wrong main. `npm run orient` now reads open PRs over REST (GraphQL is
+     refused in cloud sessions, so it printed "unknown" there) and prints the lock and the queue.
 
-## 2026-12-13 (W3-A N6a) — [LOOP] the captain's kill breaks the siege, the night rushes to dawn, and the sky pans it
-
-597. **The captain's kill breaks the siege on the kill bus, at once.** `siegeRun.js`'s director hears `mobKill`; when the
-     dead mob is `siege.captainId` it releases the marchers' anchors, ends placing, marks the siege `broken`, emits
-     `siegeBroken` and calls `startDawnRush()` (that action's first caller). It does this in the handler, not on its
-     1 Hz timer, because a kill usually lands in a hitstop, which holds that timer; a broken siege launches and marches
-     no more until dawn ends it. **The clock rushes:** `dayNight.js` `clockStep` gives the 1 Hz ticker 60 units a tick
-     while `dawnRush` is set at night (`DAWN_RUSH_UNITS_PER_SECOND`), clamped to land on the dawn, so setGameTime sees one
-     crossing and ends the rush there; from wave 3 (380 of the night's 600 units) day comes in 4 ticks, inside beat
-     (e)'s 6 s. **The sky pans:** `followSkyClock` takes the clock's rate, its snap scaled to two of that rate's ticks,
-     and Atmosphere passes the rush rate while `dawnRush` is set. The N6a reds leave `AWAITS`.
-     **Found by the unit's own probe, not the task script:** the tick that ends the rush also clears `dawnRush`, so the
-     sky, up to one rush tick behind, would have been told the base rate on the dawn's own frame and cut there. The sky
-     clock now carries the rush rate until it has caught the clock (`carry`); an ordinary jump after that still cuts.
-     **Mutation-proven:** the rush call dropped from the kill, the clamp to the dawn dropped, the ticker's step fixed at
-     the base rate, and Atmosphere's rate fixed at the base: each goes red (`siegeRun.test.js`, `skyClock.test.js`,
-     `daynight-clock-gates`, `sky-clock-gates`); the base-rate sky makes 4 cuts in a rush, the rush rate 0.
-     **Reflection and process fix.** In N5 a `git checkout --` meant to undo a mutant wiped an uncommitted edit; the
-     repo already had `scripts/dev/mutate.sh`, which owns its backup and restores, but CLAUDE.md pointed at a manual
-     `cp`. CLAUDE.md now names the script, and `.claude/settings.json` denies `git checkout -- *` and `git restore *`,
-     which discard uncommitted work.
-
-## 2026-12-13 (W3-A N5) — [LOOP] the siege runs: waves placed by identity, marchers on the Hearth, the horn on the crossing
-
-596. **N5 lands as `src/night/siegeRun.js`, a plain module in the night chunk, not a `SiegeDirectorSystem.jsx`.** The
-     director needs no render tree: `installNight` starts it, it hears the bus's `nightfall` and `dawn`, and a 1 Hz timer
-     on the world clock (skipped while the world is held; it adds no capture guard, because a capture sets the clock by
-     `setState`, which crosses nothing, so no siege starts under one) launches the waves the clock has reached,
-     places at most 3 a second under the night's cap (the horn's clearance retires the day's far, idle mobs through the
-     dissolve when there is no room, and a wave waits rather than stand past the cap), tags each member (`siegeRole`,
-     `siegeWave`, `elite`, the captain's health scaled) and writes `{ night, bearings, wave, captainId, members,
-     placing }` to the store. `spawnMob` takes an `opts` of `{ tag, onAdd }` and still returns a boolean, because dev
-     and e2e callers hand its result across `page.evaluate`. The marchers' anchors cross to the worker as `marchX` and
-     `marchZ` (main-thread owned, like `staggerUntil`), and the worker's non-aggro branch walks to them with the local A*
-     in place of the wander; aggro still outranks the march. The ambient refill holds while `siege.placing`. The horn,
-     the chime and the numbered notice ride the bus events, never the `isDay` edge a load also flips. The LANDED probe
-     names the new file.
-     **The objective changes (supersedes item 499's "else on the player").** With no light within 32 m of the player the
-     siege now marches on the lit Hearth, and on the player only when no Hearth is lit. The night is about the home: a
-     player off exploring should come back to a siege at the door, not have it follow them, and beat (b) already stood
-     the player 32 m out expecting the march on the Hearth. **The ring is about the Hearth's pad (the origin), 20 to
-     30 m out**, where the spec measures it. **The lone-land rule** (owed by the task script): a widened sea sector that
-     finds no ground sends its member from the land sector, marked `fallback`; a test drives it with land at 180
-     degrees only. The widened sector sharing the land wave's side (static F6) is accepted: a wave from the sea against
-     two from one side, and the sea one is the rarer case.
-     **Beat (b) counts the wave by identity** (`siege.members`), so an ambient hostile can never be read as the wave.
-     The N5 reds leave `AWAITS`; beat (b) still waits on U3's wedge, so CI skips it until U3.
-     **Mutation-proven:** the lone-land branch removed, the cap clamp removed, `marchX` dropped from the payload, and the
-     old `isDay`-edge notice restored: each goes red (`siegeRun.test.js`, `mob-charge-loop-gates.test.js`,
-     `notification-channel-gates`, `siege-gates`). The notice gate now also asserts that the `isDay` edge alone (a load
-     into night) raises nothing.
-     **Reflection.** This cloud session has no browser (the Playwright download is refused), so the e2e beats this unit
-     owes ran nowhere before the PR: N5 is proven by the real worker loop and a driven director, and the lived check is
-     beat (b) once U3 lands. The process fix, in this PR: no CI job ran the awaiting beats, so a unit that landed could
-     leave a beat it owns unrun anywhere. `.github/workflows/first-night-awaiting.yml` now runs every beat under
-     `FIRST_NIGHT_AWAITING=1` on a PR that touches the night's code or its spec (not a required check: a red there is
-     the unit's work, read in its log).
+597. **DECISIONS items are numbered at landing, from a per-branch fragment.** On 2026-12-13 PRs #116 and #117 both
+     wrote item 595 and #119 wrote 596 while open together: every PR inserted at the top of the same file and chose
+     the next number on its branch. A lane now writes its entry in `docs/superpowers/decisions.d/<branch>.md` with
+     items `D+1`, `D+2` and cites them as `item D+1`; `land.mjs prepare`, under the lock and after merging main, puts
+     the entry on top with the next free numbers and replaces the placeholders in the records the branch changed,
+     leaving any written inside backticks, as this sentence's are. The registry already merges by union
+     (`.gitattributes`). The cursor, STATUS and the Command Record are prose that every lane edits on the same lines,
+     so they change only under the lock, after `prepare`. This entry is the first folded that way; its first dry
+     run renumbered the format's own description in CLAUDE.md, which is why code spans are skipped. PRs opened
+     before it keep their hand-written numbers; the one that lands second renumbers by hand while it holds the lock.
 
 ## 2026-12-13 (autonomy, priorities, and the pause lifted) — [KEVIN] "keep going on everything for Crafty autonomously. Don't ask me for merge permissions"; "Go in that order"
 

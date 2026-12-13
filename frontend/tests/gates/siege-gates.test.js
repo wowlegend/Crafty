@@ -54,7 +54,7 @@ describe('night siege state (single dangerLevel authority)', () => {
   it('the siege notice takes its night from the clock\'s nightfall event, and the survival hook does NOT bump it', () => {
     const src = read('world/survivalSystem.js');
     // The notice numbers the night the clock's crossing counted: setGameTime emits nightfall with the bumped
-    // nightCount, and a load (which flips isDay but crosses nothing) raises no notice (W3-A N5, item 596).
+    // nightCount, and a load (which flips isDay but crosses nothing) raises no notice (W3-A N5, item D+1).
     expect(src, 'the siege notice no longer takes its number from the clock\'s nightfall event')
       .toMatch(/on\(EVENTS\.nightfall,\s*\(night\)\s*=>\s*notify\(siegeWarning\(night\)/);
     // B2f: the hook used to advance the ratchet from a reactive isDay edge, which cannot tell a real

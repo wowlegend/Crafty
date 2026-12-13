@@ -45,7 +45,7 @@ export function nearestLit(x, z, lights) {
 
 /** What the siege marches on: the lit light nearest the player when it is within `reach`, else the lit Hearth, else the
  *  player. The Hearth is the home the night threatens, so a player out of reach of every light does not pull the siege
- *  off it (DECISIONS 2026-12-13 item 596). */
+ *  off it (DECISIONS 2026-12-13 item D+1). */
 export function objectiveFor(player, lights, reach = OBJECTIVE_REACH_M) {
   const near = nearestLit(player.x, player.z, lights);
   if (near && d2(player.x, player.z, near) <= reach * reach) return near;

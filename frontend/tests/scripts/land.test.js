@@ -1,0 +1,120 @@
+import { describe, it, expect } from 'vitest';
+import { landingState, claimDecision, nextItem, fragmentMap, renumber, insertEntry, foldAll, fragmentName, LOCK, QUEUED, STALE_MINUTES } from '../../scripts/dev/land.mjs';
+
+// The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
+// becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
+
+const NOW = Date.parse('2026-12-13T12:00:00Z');
+const ago = (min) => new Date(NOW - min * 60_000).toISOString();
+const pr = (number, labels, since = {}) => ({ number, title: `pr ${number}`, labels, since });
+
+describe('landingState', () => {
+  it('the earliest lock label holds; a later one is a contender; the queue runs oldest first', () => {
+    const s = landingState([
+      pr(5, [QUEUED], { [QUEUED]: ago(5) }),
+      pr(9, [LOCK], { [LOCK]: ago(3) }),
+      pr(7, [LOCK], { [LOCK]: ago(10) }),
+      pr(4, [QUEUED], { [QUEUED]: ago(30) }),
+      pr(3, []),
+    ], NOW);
+    expect(s.holder.number).toBe(7);
+    expect(s.holder.stale).toBe(false);
+    expect(s.contenders.map((p) => p.number)).toEqual([9]);
+    expect(s.queue.map((p) => p.number)).toEqual([4, 5]);
+  });
+
+  it(`a lock older than ${STALE_MINUTES} minutes is stale`, () => {
+    expect(landingState([pr(7, [LOCK], { [LOCK]: ago(STALE_MINUTES + 1) })], NOW).holder.stale).toBe(true);
+    expect(landingState([pr(7, [LOCK], { [LOCK]: ago(STALE_MINUTES - 1) })], NOW).holder.stale).toBe(false);
+  });
+});
+
+describe('claimDecision', () => {
+  const state = (prs) => landingState(prs, NOW);
+  it('waits behind a live lock and reports its place', () => {
+    const d = claimDecision(state([pr(7, [LOCK], { [LOCK]: ago(10) }), pr(4, [QUEUED], { [QUEUED]: ago(30) })]), 8);
+    expect(d).toMatchObject({ act: 'wait', position: 2 });
+  });
+  it('a free lock goes to the first in the queue, not to a later PR', () => {
+    const s = state([pr(4, [QUEUED], { [QUEUED]: ago(30) }), pr(8, [QUEUED], { [QUEUED]: ago(2) })]);
+    expect(claimDecision(s, 8).act).toBe('wait');
+    expect(claimDecision(s, 4).act).toBe('take');
+  });
+  it('--jump skips the queue but never a live lock', () => {
+    expect(claimDecision(state([pr(4, [QUEUED], { [QUEUED]: ago(30) })]), 8, { jump: true }).act).toBe('take');
+    expect(claimDecision(state([pr(7, [LOCK], { [LOCK]: ago(10) })]), 8, { jump: true }).act).toBe('wait');
+  });
+  it('a stale lock may be taken, and names whose', () => {
+    expect(claimDecision(state([pr(7, [LOCK], { [LOCK]: ago(STALE_MINUTES + 5) })]), 8)).toEqual({ act: 'take', stale: 7 });
+  });
+  it('the holder is told it holds', () => {
+    expect(claimDecision(state([pr(7, [LOCK], { [LOCK]: ago(1) })]), 7).act).toBe('held');
+  });
+});
+
+const RECORD = `# Crafty — Decision Record
+
+> header
+
+---
+
+## 2026-12-09 (older) — [KEVIN] "x"
+
+594. **the last one.**
+     1. a nested list that is not an item
+
+593. **before it.**
+`;
+
+const FRAGMENT = `## 2026-12-13 (the landing queue) — [KEVIN] "y"
+
+D+1. **one PR lands at a time.** See item D+2.
+
+D+2. **numbers are given at landing.**
+`;
+
+describe('the DECISIONS fold', () => {
+  it('nextItem is one past the largest number that opens a line', () => {
+    expect(nextItem(RECORD)).toBe(595);
+  });
+
+  it('a fragment maps D+1.. to the next numbers and refuses a real number or a gap', () => {
+    expect(fragmentMap(FRAGMENT, 595)).toEqual({ 1: 595, 2: 596 });
+    expect(() => fragmentMap('## h\n\n595. **x**\n', 595)).toThrow(/real number/);
+    expect(() => fragmentMap('## h\n\nD+1. a\n\nD+3. b\n', 595)).toThrow(/D\+1, D\+2/);
+    expect(() => fragmentMap('## h\n\nD+1. a, see D+4\n', 595)).toThrow(/D\+4 names no item/);
+    expect(() => fragmentMap('D+1. a\n', 595)).toThrow(/heading/);
+  });
+
+  it('renumber replaces only the placeholders it maps', () => {
+    expect(renumber('item D+1 and D+2; ID+1 and D+9 stay', { 1: 595, 2: 596 })).toBe('item 595 and 596; ID+1 and D+9 stay');
+  });
+
+  it('a placeholder in a code span describes the format and is left as written', () => {
+    expect(renumber('write items `D+1`, `D+2` and cite `item D+1`; this is item D+1', { 1: 595, 2: 596 })).toBe('write items `D+1`, `D+2` and cite `item D+1`; this is item 595');
+    expect(fragmentMap('## h\n\nD+1. **a**, cite as `item D+7`\n', 595)).toEqual({ 1: 595 });
+  });
+
+  it('the entry goes above the newest dated heading, below the header', () => {
+    const out = insertEntry(RECORD, '## new\n\n595. x');
+    expect(out.indexOf('> header')).toBeLessThan(out.indexOf('## new'));
+    expect(out.indexOf('## new')).toBeLessThan(out.indexOf('## 2026-12-09'));
+  });
+
+  it('two fragments open at once get distinct numbers, the later-named on top', () => {
+    const { text, maps } = foldAll(RECORD, [
+      { name: 'b.md', text: '## 2026-12-13 (b)\n\nD+1. **b one.**\n' },
+      { name: 'a.md', text: FRAGMENT },
+    ]);
+    expect(maps).toEqual([{ name: 'a.md', map: { 1: 595, 2: 596 } }, { name: 'b.md', map: { 1: 597 } }]);
+    expect(text).toMatch(/^595\. \*\*one PR lands at a time\.\*\* See item 596\.$/m);
+    expect(text).toMatch(/^597\. \*\*b one\.\*\*$/m);
+    expect(text.indexOf('(b)')).toBeLessThan(text.indexOf('(the landing queue)'));
+    expect(text).not.toMatch(/D\+\d/);
+    expect(nextItem(text)).toBe(598);
+  });
+
+  it('a branch name becomes a safe file name', () => {
+    expect(fragmentName('claude/project-thread-dlkw9e')).toBe('claude-project-thread-dlkw9e.md');
+  });
+});
