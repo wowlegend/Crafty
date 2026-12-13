@@ -44,3 +44,36 @@ D+5. **The far horizon is its own chunk.** W1 put 2.7 KB of app code at boot ove
      `npm run build` passed and only CI's fast tier read the ceiling. The process fix is a row
      (`REVIEW:world-w1:prepush-bundle-budget`): the pre-push hook runs the bundle budget when `frontend/src` changed,
      so a lane meets its ceiling before its queue turn.
+
+D+6. **Natural ground meshes smooth, behind `?ground=smooth`; placed blocks stay cubes.** The worker keeps a
+     ground bitmask per chunk (which cells are natural ground, not player-built), and a naive surface-nets mesher
+     (`world/smoothMesher.js`) draws those cells as one smooth surface whose height is clamped inside each column's
+     top cell (from top+0.5 to top+1.5), so it never floats over air or sinks into a dug hole. Everything else
+     (placed blocks, trunks, ores the player exposes) keeps the greedy cube mesher, and both feed one Rapier trimesh.
+     Neighbour chunks' edges are read from the worker's own prefetched columns, not a synthetic guess, so seams
+     close. The vertex colour's blue channel marks smooth vertices, so the material paints them by triplanar
+     projection (turf on flats, earth on slopes) and turns off the cube-only de-tiling, tint and ore glow there.
+     Measured on seed 12345: generate + mesh 13.6 ms per chunk smooth against 8.9 ms cubes, a remesh after a dig
+     5.3 ms against 4.6 ms, and 3,140 vertices against 8,853. It ships behind the flag until real-GPU frames and
+     the e2e suite run with it on (`REVIEW:world-w2:default-on`). The mesher rides in the worker, but the hit and
+     paint code is at boot: app code at boot measured 651.3 KB of the 651.7 KB ceiling, so the next boot addition
+     has to move something out first.
+
+D+7. **The game reads the smooth ground, not the cubes under it.** Three places assumed the ground was a cube
+     top. Grass blades now stand on the smooth height where they are drawn (worst 10.8 cm off over 126 blades,
+     typically under 3 cm) and vanish from a column the player has dug. Mining and placing aim at the cell the ray
+     meant: on smooth ground 60 of 143 hits picked the air cell above the ground; `world/smoothHit.js` steps to the
+     natural top unless an edit says otherwise, and cube faces keep their exact rule. The far field stands on the
+     same continuous ground height (`climate.surfaceBlockAt` returns `groundY`), so the near ring meets it.
+     Mobs needed nothing: their floor probes already read the collider.
+
+D+8. **Smooth land walks at least as freely as the cubes.** A KCC gate walks 25 starts in 8 directions for 2 s on
+     a 5x5-chunk patch, cubes and smooth: in the larger sample 145 of 392 walks stalled on cubes and 55 on smooth
+     (the cube steps were the stalls). About 12% of the smooth area is steeper than the controller's 45 degree
+     climb, and the walk gate shows it does not trap the player; a climb limit mutant survives for that reason.
+
+D+9. **Reflection.** PR #126's second CI failure was a registry row whose `area` was not a real one, which this
+     lane had first read as the shallow clone's harvest noise. Only the "not an ancestor" check is clone noise; a
+     registry-harvest failure is otherwise a real defect. The process fix rides in this PR: the registry rule
+     (`.claude/rules/registry.md`) now says so beside the area list, and every W2 row below was checked with the
+     harvest gate before the push.
