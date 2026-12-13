@@ -9,16 +9,24 @@ generated or absent, and history lives in git and `docs/superpowers/DECISIONS.md
 ## Standing principle (Kevin, DECISIONS 2026-10-28 items 14 and 16)
 
 Crafty was built by far weaker models. **Nothing is locked:** the game, architecture, design and every element may be
-changed or deleted as the command session judges best, with full autonomy. Ask Kevin nothing unless absolutely needed,
-never for a merge (item 595); install any tool that helps. A decision stands while it earns its place; reverse it with a
-new dated DECISIONS entry naming the one it supersedes. A lock label in a dated plan binds nothing. Kevin reviews one
-page, the Command Record (`docs/superpowers/command-record.html`): an eli5 glance on top, a terse record below
-(DECISIONS 2026-10-31 items 280, 281), refreshed at every landing. Keep the public face and the docs SOTA.
+changed or deleted as the command session judges best, with full autonomy. Ask Kevin nothing unless absolutely
+needed; install any tool that helps. A decision stands while it earns its place; reverse it with a new dated DECISIONS
+entry naming the one it supersedes. A lock label in a dated plan binds nothing. Kevin reviews one page, the Command
+Record (`docs/superpowers/command-record.html`): an eli5 glance on top, a terse record below (DECISIONS 2026-10-31
+items 280, 281), refreshed at every landing. Keep the public face and the docs SOTA.
 
 **Record every non-routine decision in DECISIONS with its reason** (Kevin, 2026-10-27): a hard delete of a referenced
 file, a new dependency, an external send he approved, a reversal. A large player-facing deletion also records the lived
 or e2e proof that nothing still promised depends on what was cut. Archive a doc rather than delete it: a retired doc
 stays reachable by a commit or tag that DECISIONS names.
+
+## Priorities and pace (Kevin, DECISIONS 2026-12-13 item 595)
+
+"Maximal agentic autonomy and minimal manual burdens", no needless caution. A PR merges on green `ci ok`; never
+ask. Work only his hands can do goes on his Command Record list; never wait on it. **Visuals first** (graphics,
+beauty, UI), then gameplay, performance, sound: a SOTA, future-proof game. The engine (R3F, Unity, Unreal) is chosen by
+what looks and measures best. **RSI at every landing:** a reflection in its DECISIONS item, and the process fix (rule,
+gate, hook, script) in the same PR or the next.
 
 ## Bright lines, and what stays Kevin's
 
@@ -74,12 +82,10 @@ CI runs the heavy suites.
 
 ## Browser and test-process hygiene (Kevin, 2026-07-13)
 
-Anything you launch, you kill: close the browser in a `finally`, kill the vite process group. A lane reports what is
-left read-only (`pgrep`, `lsof`): the subagent signal guard denies a lane `sh frontend/scripts/dev/kill-test-procs.sh`,
-which the command session runs from its main thread after each lane returns, never while another lane runs heavy work
-(DECISIONS 2026-11-01 item 536). A run that binds a port can leave a tab in Kevin's browser that you cannot see: say
-"a local run bound port N; I cannot see whether a tab was left", never "all clean". `cmux close-surface` is denied.
-Measure load (`uptime`) before blaming a gate. Detail: `.claude/rules/gates-and-probes.md`.
+Anything you launch, you kill: close the browser in a `finally`, kill the vite process group. A lane reports leftovers
+read-only (`pgrep`, `lsof`); the sweep (`kill-test-procs.sh`) is the command session's, after each lane (item 536).
+Never say "all clean" after a run that bound a port. Measure load (`uptime`) before blaming a gate. Detail, with the
+tab and `cmux` rules: `.claude/rules/gates-and-probes.md`.
 
 ## Invariants, each with its enforcer
 
@@ -96,15 +102,13 @@ Measure load (`uptime`) before blaming a gate. Detail: `.claude/rules/gates-and-
   (real-input e2e, a live probe); read a gate's denominator, not its tick.
 - **Claims about CI, the deploy or any remote are observed in the same turn** (`npm run orient`). A registry row's
   `file:line` is a hypothesis until resolved against HEAD. A deferral is a registry row, never a TODO.
-- **Edits:** read the exact lines and confirm the target state first; AST-safe on `.js/.jsx` (Edit, never `sed`),
-  whole code, never `// ... rest of code`; stage files by name; commit in small verified units. Before a commit, read
-  the staged diff for debug output and secrets; after a JSX or module-structure change, `npm run build` first (no hook
-  builds). A rule that keeps being broken gets a gate, hook or deny rule, not more prose.
-- **Rules that load at the moment of use**, when you touch a path they name; read the one that applies before you
-  start: `.claude/rules/game-code.md` (`frontend/src/`: looks, capture guards, the Player loop, engine core, P4, design
-  language), `.claude/rules/gates-and-probes.md` (tests and scripts: denominators, gate first, probe ports, the
-  compositor, every gate and where it runs), `.claude/rules/input-and-pointer-lock.md`, `.claude/rules/physics.md`,
-  `.claude/rules/voxel-mesher.md`, `.claude/rules/registry.md` (a row's fields, lanes and how it closes).
+- **Edits:** read the exact lines first; AST-safe on `.js/.jsx` (Edit, never `sed`), whole code; stage files by
+  name; commit in small verified units. Before a commit, read the staged diff for debug output and secrets; after a
+  JSX or module-structure change, `npm run build` first (no hook builds). A rule that keeps being broken gets a gate, hook or deny rule, not more prose.
+- **Rules that load at the moment of use** (`.claude/rules/`), when you touch a path they name; read the one that
+  applies first: `game-code.md` (`frontend/src/`: looks, capture guards, the Player loop, engine core, design
+  language), `gates-and-probes.md` (tests, scripts, every gate and where it runs), `input-and-pointer-lock.md`,
+  `physics.md`, `voxel-mesher.md`, `registry.md` (a row's fields, lanes and how it closes).
 
 ## Building and judging
 
@@ -120,7 +124,6 @@ its row; a spec claim reality falsifies is corrected in the same unit.
 A commit runs the static gates and the unit tests that import a staged file; a push runs opsec-scan and the gates that
 read the pushed range; CI runs every gate and the e2e shards on the exact sha, and its `ci ok` is the verdict (DECISIONS
 2026-10-28 items 23, 24). The generated table of every gate and where it runs is in `.claude/rules/gates-and-probes.md`.
-The lookbook is read by a person; no gate runs it.
 
 ## Where state lives
 
