@@ -46,7 +46,7 @@ tests from `frontend/`.** The cwd drifts and resets after a compaction: never ca
 Stack (versions in `frontend/package.json`): React 19, R3F, Vite, Rapier, zustand, miniplex; JavaScript, npm.
 
 <!-- BEGIN MEASURED (regenerate: node frontend/scripts/ci/measure.mjs --write) -->
-- **Size (measured):** **476 source files / 53,426 LOC** in `frontend/src`, plus 179 colocated tests.
+- **Size (measured):** **476 source files / 53,480 LOC** in `frontend/src`, plus 180 colocated tests.
 - **Files ≥ 900 LOC (3):** `src/Components.jsx` 1690 · `src/store/useGameStore.jsx` 1434 · `src/QuestSystem.jsx` 1003. `doc-currency` checks the list exactly and the
   numbers within ±10%; regenerate before trusting one: `node frontend/scripts/ci/measure.mjs --write`.
 <!-- END MEASURED -->
@@ -94,8 +94,8 @@ tab and `cmux` rules: `.claude/rules/gates-and-probes.md`.
 - **No emoji in `frontend/src/`** (write `\u{}` escapes): `frontend/tests/gates/static-gates.test.js`.
 - **Comments say why**, only when the code cannot (a constraint, an external fact with its version, an ordering
   invariant); no history or mutation receipts in code (item 15). Enforcer: review.
-- **A new gate, or a changed assertion, is mutation-proven:** break the behaviour, see it go red, restore from a `cp`
-  backup, state it in a `Mutation-Proof:` trailer (`mutation-proof-trailer`). A source grep is not a gate (`gate-shape`).
+- **A new gate, or a changed assertion, is mutation-proven:** break the behaviour, see it go red under `dev/mutate.sh`
+  (it restores), state it in a `Mutation-Proof:` trailer (`mutation-proof-trailer`). A source grep is not a gate (`gate-shape`).
 - **Never weaken to pass:** no skip, widened timeout or loosened threshold; change a wrong test with the reason in the
   commit body. Enforcer: review.
 - **A green gate is not a lived result:** test behaviour, not implementation; prove the entry point runs in the game

@@ -178,3 +178,57 @@ describe('the lone-land rule', () => {
     expect(w.state.siege.members.filter((m) => m.wave === 0).every((m) => !m.fallback)).toBe(true);
   });
 });
+
+describe('the captain\'s kill breaks the siege (W3-A N6a)', () => {
+  const toCaptain = () => {
+    const w = world();
+    let rushes = 0;
+    w.state.startDawnRush = () => { rushes += 1; w.state.dawnRush = { night: 1, startedAt: w.state.gameTime }; };
+    w.director.nightfall(1);
+    for (const u of [0, 1, 180, 181, 380, 381, 382]) w.at(u);
+    const captain = w.mobs.find((e) => e.id === w.state.siege.captainId);
+    return { w, captain, rushes: () => rushes };
+  };
+
+  it('breaks at once on the kill, with no tick between (a kill lands in a hitstop, which holds the timer)', () => {
+    const { w, captain, rushes } = toCaptain();
+    expect(captain, 'SETUP: wave 3 placed no captain').toBeTruthy();
+    const marchers = siegeMobs(w).filter((e) => e.health > 0 && e.id !== captain.id);
+    expect(marchers.some((e) => Number.isFinite(e.marchX)), 'SETUP: no marcher held an anchor').toBe(true);
+    w.sent.length = 0;
+    captain.health = 0;
+    w.director.kill(captain);
+    expect(rushes(), 'the dawn rush did not start').toBe(1);
+    expect(w.sent).toEqual([[EVENTS.siegeBroken, 1, captain.id]]);
+    expect(w.state.siege).toMatchObject({ broken: true, placing: false });
+    expect(marchers.every((e) => e.marchX === undefined && e.marchZ === undefined), 'the broken siege still marches').toBe(true);
+  });
+
+  it('a broken siege places and marches no more, and a second kill of the captain changes nothing', () => {
+    const { w, captain, rushes } = toCaptain();
+    captain.health = 0;
+    w.director.kill(captain);
+    const count = w.mobs.length;
+    w.sent.length = 0;
+    w.at(383);
+    w.director.kill(captain);
+    expect(w.mobs.length).toBe(count);
+    expect(siegeMobs(w).some((e) => Number.isFinite(e.marchX))).toBe(false);
+    expect(w.sent).toEqual([]);
+    expect(rushes()).toBe(1);
+  });
+
+  it('any other kill, and a kill with no siege, leave the night as it is', () => {
+    const { w, captain, rushes } = toCaptain();
+    const other = siegeMobs(w).find((e) => e.id !== captain.id);
+    other.health = 0;
+    w.director.kill(other);
+    w.director.kill(null);
+    w.director.kill({ id: 99999 });
+    expect(rushes()).toBe(0);
+    expect(w.state.siege.broken).toBeFalsy();
+    w.director.dawn();
+    w.director.kill(captain);
+    expect(rushes()).toBe(0);
+  });
+});

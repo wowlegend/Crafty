@@ -19,6 +19,28 @@
 
 ---
 
+## 2026-12-13 (W3-A N6a) — [LOOP] the captain's kill breaks the siege, the night rushes to dawn, and the sky pans it
+
+597. **The captain's kill breaks the siege on the kill bus, at once.** `siegeRun.js`'s director hears `mobKill`; when the
+     dead mob is `siege.captainId` it releases the marchers' anchors, ends placing, marks the siege `broken`, emits
+     `siegeBroken` and calls `startDawnRush()` (that action's first caller). It does this in the handler, not on its
+     1 Hz timer, because a kill usually lands in a hitstop, which holds that timer; a broken siege launches and marches
+     no more until dawn ends it. **The clock rushes:** `dayNight.js` `clockStep` gives the 1 Hz ticker 60 units a tick
+     while `dawnRush` is set at night (`DAWN_RUSH_UNITS_PER_SECOND`), clamped to land on the dawn, so setGameTime sees one
+     crossing and ends the rush there; from wave 3 (380 of the night's 600 units) day comes in 4 ticks, inside beat
+     (e)'s 6 s. **The sky pans:** `followSkyClock` takes the clock's rate, its snap scaled to two of that rate's ticks,
+     and Atmosphere passes the rush rate while `dawnRush` is set. The N6a reds leave `AWAITS`.
+     **Found by the unit's own probe, not the task script:** the tick that ends the rush also clears `dawnRush`, so the
+     sky, up to one rush tick behind, would have been told the base rate on the dawn's own frame and cut there. The sky
+     clock now carries the rush rate until it has caught the clock (`carry`); an ordinary jump after that still cuts.
+     **Mutation-proven:** the rush call dropped from the kill, the clamp to the dawn dropped, the ticker's step fixed at
+     the base rate, and Atmosphere's rate fixed at the base: each goes red (`siegeRun.test.js`, `skyClock.test.js`,
+     `daynight-clock-gates`, `sky-clock-gates`); the base-rate sky makes 4 cuts in a rush, the rush rate 0.
+     **Reflection and process fix.** In N5 a `git checkout --` meant to undo a mutant wiped an uncommitted edit; the
+     repo already had `scripts/dev/mutate.sh`, which owns its backup and restores, but CLAUDE.md pointed at a manual
+     `cp`. CLAUDE.md now names the script, and `.claude/settings.json` denies `git checkout -- *` and `git restore *`,
+     which discard uncommitted work.
+
 ## 2026-12-13 (W3-A N5) — [LOOP] the siege runs: waves placed by identity, marchers on the Hearth, the horn on the crossing
 
 596. **N5 lands as `src/night/siegeRun.js`, a plain module in the night chunk, not a `SiegeDirectorSystem.jsx`.** The
