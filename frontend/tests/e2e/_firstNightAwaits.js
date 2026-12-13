@@ -23,10 +23,6 @@ const red = (unit, check, reason) => Object.freeze({ unit, check, reason });
 
 /** Each awaiting beat's reds, in the order the beat reaches its checks. */
 export const AWAITS = Object.freeze({
-  e: Object.freeze([
-    red('D3', 'payoff', /^the payoff is not one dawn notice and then the lantern line: \[/),
-    red('D3', 'swell', /^no bloom swell after the kill/),
-  ]),
   f: Object.freeze([
     red('L2', 'slot', /^no lantern slot on the hotbar: block 16 is not in the game/),
     red('L2', 'place', /^a real right click with the lantern selected placed none: there was no lantern slot to select/),

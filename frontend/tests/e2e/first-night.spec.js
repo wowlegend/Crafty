@@ -52,8 +52,8 @@ import { skySteps, firstCut, medianFrameSec } from './_firstNightSky.js';
 // U3), whose centre sits within 12 px of the strip's edge when the bearing is behind; the hotbar slot
 // `[data-hotbar-block="lantern"]` (L2); the Forge offer `goods:lantern`, bought through the store's `buyForgeOffer` that
 // the Forge's Buy button calls (L3; forge.spec.js drives the card itself by real clicks); the notification keys
-// `notice.siege.*` (the horn), `notice.hearthLends` (R1) and the dawn payoff's `notice.dawn*` then a key naming the
-// lantern (D3), counted once per notice by the stack's `data-notification-id`; and the DEV hook `ambientAttempts(n)`
+// `notice.siege.*` (the horn), `notice.hearthLends` (R1) and the dawn's one `notice.dawn*` (its reward) then the
+// payoff's key naming the lantern (D3), counted once per notice by the stack's `data-notification-id`; and the DEV hook `ambientAttempts(n)`
 // (N2-N3), which runs the ambient spawner's own attempt n times from the player's live position, places nothing (so the
 // mob cap and the 3-per-second budget are not spent), and returns one entry per attempt: the [x, z] it would place a
 // hostile at, or null where the attempt places none. A unit that builds one under another name changes the reader here,

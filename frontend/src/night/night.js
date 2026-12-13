@@ -8,6 +8,7 @@ import { startSiegeDirector } from './siegeRun.js';
 import { makeGroupPlacer } from './groupPlacement.js';
 import { runKindle } from './kindle.js';
 import { relightHearth } from './hearthFlame.js';
+import { startDawnPayoff } from './dawnPayoff.js';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
 import { Vector3 } from 'three';
@@ -21,6 +22,8 @@ export function installNight() {
   mergeStrings(NIGHT_STRINGS);
   registerVoices(NIGHT_VOICES);
   startSiegeDirector();
+  // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
+  startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });
   // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer. The cold Hearth's
   // kindle (input/talk.js awaits this chunk for it) puts its husks ahead of where the camera looks.
   useGameStore.setState({

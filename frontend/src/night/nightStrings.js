@@ -20,6 +20,9 @@ export const NIGHT_STRINGS = {
     'notice.healerBusy': '{who} cannot mend you mid-fight. Come back when the fighting stops.',
     'notice.hearthDoused': 'The Hearth is out. Clear the brazier, then Talk (G) to light it again.',
     'notice.hearthRelit': 'The Hearth burns again.',
+    'notice.hearthHeld': 'The Hearth held through the night.',
+    'notice.hearthOut': 'You came through the night, but the Hearth is out.',
+    'notice.lanternHint': 'Mara can forge you a lantern: light your own ground before the next dusk.',
   },
   'zh-CN': {
     'notice.hearthLends': '炉火借你一身火力。按住 R。',
@@ -28,6 +31,9 @@ export const NIGHT_STRINGS = {
     'notice.healerBusy': '{who} 无法在战斗中为你疗伤。等战斗平息再来。',
     'notice.hearthDoused': '火塘熄灭了。清开火盆旁的敌人，再对话（G）重新点燃。',
     'notice.hearthRelit': '火塘重新燃起。',
+    'notice.hearthHeld': '火塘守住了整整一夜。',
+    'notice.hearthOut': '你熬过了这一夜，但火塘已经熄灭。',
+    'notice.lanternHint': '玛拉能为你打一盏灯笼：在下一个黄昏前照亮你自己的地盘。',
   },
 };
 
