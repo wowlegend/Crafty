@@ -138,6 +138,13 @@ still pass if the feature were simply deleted; if the answer is "everything", yo
    whatever the fix. place-clear's in-page keyup (DECISIONS item 598) passed 5 of 6 runs yet walks still overshot
    6 to 14 m, one frame's step, so it was reverted rather than landed as a fix that fixed nothing.
 
+8. **TIME GAMEPLAY ON THE GAME'S CLOCK, NEVER THE WALL'S.** CI's software renderer can draw a frame seconds long; the
+   world takes it as one step capped at `game/frameStep.js`'s MAX_FRAME_STEP_SEC, so 20 s of wall can hold a fraction
+   of a second of walking. First-night beats (b) and (d) timed a march and a regeneration in wall seconds and failed
+   3/3 once frames slowed (DECISIONS 2026-12-13 item D+13): wait on `worldNow` for a timer the
+   world credits, on stepped time (each frame's world advance, capped) for anything that moves, and print both clocks
+   and the frames drawn in the red. Run a set-then-act in ONE page task: two evaluates can straddle a stall.
+
 ## Where things go
 
 - **`tests/gates/**` — behavioural gates.** Adding one requires a `Mutation-Proof:` trailer
