@@ -9,12 +9,11 @@ generated or absent, and history lives in git and `docs/superpowers/DECISIONS.md
 ## Standing principle (Kevin, DECISIONS 2026-10-28 items 14 and 16)
 
 Crafty was built by far weaker models. **Nothing is locked:** the game, architecture, design and every element may be
-changed or deleted as the command session judges best, with full autonomy. Ask Kevin nothing unless absolutely
-needed (never a merge: a green PR merges as Landing says, Kevin 2026-12-13, item 595); install any tool that helps;
-leave him only the steps that are his by hand (below), and never wait on one. A decision stands while it earns its place; reverse it with a new dated DECISIONS
-entry naming the one it supersedes. A lock label in a dated plan binds nothing. Kevin reviews one page, the Command
-Record (`docs/superpowers/command-record.html`): an eli5 glance on top, a terse record below (DECISIONS 2026-10-31
-items 280, 281), refreshed at every landing. Keep the public face and the docs SOTA.
+changed or deleted as the command session judges best, with full autonomy. Ask Kevin nothing unless absolutely needed,
+never for a merge (item 595); install any tool that helps. A decision stands while it earns its place; reverse it with a
+new dated DECISIONS entry naming the one it supersedes. A lock label in a dated plan binds nothing. Kevin reviews one
+page, the Command Record (`docs/superpowers/command-record.html`): an eli5 glance on top, a terse record below
+(DECISIONS 2026-10-31 items 280, 281), refreshed at every landing. Keep the public face and the docs SOTA.
 
 **Record every non-routine decision in DECISIONS with its reason** (Kevin, 2026-10-27): a hard delete of a referenced
 file, a new dependency, an external send he approved, a reversal. A large player-facing deletion also records the lived
