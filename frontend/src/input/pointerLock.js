@@ -16,6 +16,21 @@ export function releasePointerLock(doc = document) {
   if (typeof doc.exitPointerLock === 'function') doc.exitPointerLock();
 }
 
+// A FINGER NEVER ASKS FOR THE LOCK (REVIEW:start-stall:touch-start-auto-lock; DECISIONS 2026-10-31 item 381). A touch
+// player has no pointer to lock, and on a touch Chromium with the API (Chrome Android 144+) a lock asked while a Start
+// tap's activation is still live is granted, after which a tap's pointerdown carries 0,0. So the latest press decides:
+// a touch press asks for nothing; a mouse, a pen (an iPad's trackpad is a mouse) or a key asks as before.
+let lastPressKind = null;
+
+/**
+ * Record the latest press: its pointerType, or null for a key. App installs this on window, in the capture phase, for
+ * pointerdown and keydown, so it runs before any handler that asks for the lock.
+ * @param {PointerEvent | KeyboardEvent} e
+ */
+export function notePress(e) {
+  lastPressKind = e && typeof e.pointerType === 'string' && e.pointerType ? e.pointerType : null;
+}
+
 /**
  * Ask for the pointer on the game canvas, through the requester GameScene installs in the store (it targets the canvas
  * and handles a refusal). With no requester GameScene is not mounted, there is no game canvas, and nothing else is
@@ -29,5 +44,6 @@ export function releasePointerLock(doc = document) {
  */
 export function requestGameLock(state) {
   if (blockingSurfaceUp(state)) return;
+  if (lastPressKind === 'touch') return;
   if (typeof state?.requestPointerLock === 'function') state.requestPointerLock();
 }

@@ -221,3 +221,12 @@ D+21. **The right thumb's buttons take a tap wherever they are drawn** (AUDIT:ul
       and a touch e2e reads the element under a point 3 px inside each edge of each drawn button. Reflection: two
       files described one rectangle, and a comment said they mirrored; the fix makes one value both read, the shape
       the spell row already had.
+
+D+22. **A finger never asks for the pointer lock** (REVIEW:start-stall:touch-start-auto-lock, as item 381 ruled).
+      Every path that asks (the Start tap, App's world-ready auto-lock, a re-lock) now goes through one check in
+      `input/pointerLock.js`: the latest press decides, and after a touch press nothing asks; after a mouse, a pen (an
+      iPad's trackpad) or a key every path asks as before. App records the press in the capture phase, before any
+      handler that asks. Gates: `src/input/pointerLock.test.js` (K1 to K3 red) and a touch e2e that counts every lock
+      request after a real tap on Start (none) and after a mouse click on the same touch page (at least one).
+      Reflection: the ruling named one caller, the auto-lock; the check sits at the one function every caller goes
+      through, so a new caller cannot miss it.
