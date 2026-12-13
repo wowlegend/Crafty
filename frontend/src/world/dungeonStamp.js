@@ -45,3 +45,36 @@ export function blueprintHalfExtent(blueprint) {
   }
   return m;
 }
+
+/** Where inside its chunk a dungeon is centred, in blocks. */
+export const DUNGEON_CENTRE_OFFSET = 8;
+/** The room's floor surface: the stone floor is the layer below it. A guardian's feet stand here. */
+export const DUNGEON_FLOOR_Y = 13;
+
+/** PURE: whether chunk (dcx, dcz) holds a dungeon (2.5% of chunks). The worker stamps by it and the main thread finds
+ *  rooms by it, so the two cannot disagree about where a room is. */
+export function isDungeonChunk(dcx, dcz) {
+  const hash = Math.sin(dcx * 12.9898 + dcz * 78.233) * 43758.5453;
+  return (hash - Math.floor(hash)) < 0.025;
+}
+
+/**
+ * PURE: the dungeon room nearest (x, z) among its own chunk and the eight round it, or null. `x` and `z` are the room's
+ * centre in world units (the middle of the altar block); `cx` and `cz` its chunk.
+ */
+export function dungeonSiteNear(x, z, chunkSize = 16) {
+  const pcx = Math.floor(x / chunkSize);
+  const pcz = Math.floor(z / chunkSize);
+  let best = null;
+  let bestD = Infinity;
+  for (let cx = pcx - 1; cx <= pcx + 1; cx++) {
+    for (let cz = pcz - 1; cz <= pcz + 1; cz++) {
+      if (!isDungeonChunk(cx, cz)) continue;
+      const sx = cx * chunkSize + DUNGEON_CENTRE_OFFSET + 0.5;
+      const sz = cz * chunkSize + DUNGEON_CENTRE_OFFSET + 0.5;
+      const d = Math.hypot(sx - x, sz - z);
+      if (d < bestD) { bestD = d; best = { x: sx, z: sz, cx, cz }; }
+    }
+  }
+  return best;
+}
