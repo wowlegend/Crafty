@@ -114,6 +114,21 @@ LOOKS = {
         'coat': '#8A5638', 'crest': '#3E2A20', 'snout': '#D79A88', 'tusk': '#F1E8D2', 'hoof': '#2E241E',
         'eye': '#1C1A22', 'nose': '#4A2A26',
     },
+    # The Husk (mob type zombie): a shambling, moss-grey dead farmhand, arms reaching out in front, in a torn shirt and
+    # patched trousers, one boot gone, sunken eyes with a sickly green glow. It fights in the Bonepicker's clips.
+    'husk': {
+        'mesh': 'mob-husk', 'scale': 1.1, 'foot': -0.6, 'clips': 'shamble',
+        'skin': '#8A9A72', 'shirt': '#6A6E58', 'trousers': '#4E4A5A', 'patch': '#7A5A3A', 'boot': '#3A2E26',
+        'eye': '#141A10', 'mouth': '#2A1E1A', 'glow': '#B6F25A',
+    },
+    # The Moss Brute (mob type moss_brute): a hulking, stooped giant of stone and earth grown over with moss, huge
+    # arms that hang to its knees, a small head sunk between boulder shoulders crowned with moss and a fern, amber eyes
+    # deep in its brow. It stands half again as tall as the Bonepicker and fights in the same clips.
+    'mossbrute': {
+        'mesh': 'mob-mossbrute', 'scale': 1.5, 'foot': -0.6, 'clips': 'bones',
+        'stone': '#7C7A72', 'moss': '#4E7A3A', 'earth': '#5A4634', 'fern': '#7AA84A', 'eye': '#16120C',
+        'glow': '#FFB43A',
+    },
     # The Duskhound (mob type duskhound): a lean, long-legged hound the colour of dusk, a dark mane of spikes over its
     # shoulders, a pale chest ruff, pricked ears and a bushy tail, cold violet eyes that glow, and bared fangs. It runs on
     # a narrower four-legged rig than the Ox, and fights in its own clips: a crouch, a lunge, a flinch, a fall.
@@ -459,6 +474,72 @@ def build_ox(b, f):
         f.block((side * 0.11, -1.44, 0.76), (0.07, 0.02, 0.06), L['nose'], 'head', bevel=0.45, top=1.0, foot=1.0, warm=0)
 
 
+def build_husk(b, f, g):
+    """The Husk: a thin, stooped body in a torn shirt and patched trousers, one bare foot, long arms (the clip holds them
+    out in front), a lolling head with sunken eyes glowing green, a slack dark mouth and a few strands of hair."""
+    L = b.look
+    skin, shirt = L['skin'], L['shirt']
+    for side, x in (('L', 0.17), ('R', -0.17)):
+        leg = f'leg_{side}'
+        b.block((x, 0.0, 0.02), (0.25, 0.28, 0.52), L['trousers'], leg, bevel=0.28, foot=0.7)
+        if side == 'L':
+            b.block((x, -0.04, -0.37), (0.29, 0.38, 0.24), L['boot'], leg, bevel=0.32, top=1.2)
+        else:
+            b.block((x, 0.0, -0.33), (0.18, 0.2, 0.2), skin, leg, bevel=0.35)  # the bare shin
+            b.block((x, -0.06, -0.45), (0.2, 0.32, 0.1), shade(skin, 0.9), leg, bevel=0.35)
+    b.block((0.14, -0.15, 0.08), (0.12, 0.02, 0.14), L['patch'], 'leg_L', bevel=0.4)  # a patch on the knee
+    b.block((0, 0.0, 0.3), (0.52, 0.3, 0.18), L['trousers'], 'hips', bevel=0.3)
+    b.block((0, -0.03, 0.7), (0.56, 0.34, 0.6), shirt, 'spine', bevel=0.28, rot_x=0.14, top=1.15, foot=0.75)
+    b.block((0.12, -0.2, 0.62), (0.2, 0.02, 0.16), skin, 'spine', bevel=0.4, rot_x=0.14)  # a rip, the skin showing
+    b.block((0, 0.02, 1.0), (0.62, 0.3, 0.12), shade(shirt, 0.9), 'spine', bevel=0.4)  # the hunched shoulders
+    for side, x in (('L', 0.45), ('R', -0.45)):
+        arm = f'arm_{side}'
+        b.block((x, 0, 0.82), (0.22, 0.25, 0.34), shirt, arm, bevel=0.3)
+        b.block((x, 0, 0.5), (0.15, 0.16, 0.38), skin, arm, bevel=0.35)
+        b.block((x, -0.02, 0.27), (0.19, 0.21, 0.14), shade(skin, 0.95), arm, bevel=0.4)
+    b.block((0, -0.04, 1.08), (0.18, 0.16, 0.12), shade(skin, 0.9), 'head', bevel=0.4)
+    b.block((0, -0.06, 1.34), (0.52, 0.5, 0.48), skin, 'head', bevel=0.3, top=1.08, foot=0.85)
+    for x, z in ((-0.14, 1.6), (0.05, 1.62), (0.18, 1.59)):
+        b.block((x, 0.02, z), (0.06, 0.18, 0.06), L['trousers'], 'head', bevel=0.4)  # strands of hair
+    for x in (0.12, -0.12):
+        f.block((x, -0.312, 1.38), (0.14, 0.02, 0.12), L['eye'], 'head', bevel=0.45, top=1.0, foot=1.0, warm=0)
+        g.block((x, -0.324, 1.375), (0.06, 0.02, 0.05), L['glow'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)
+    f.block((0.02, -0.31, 1.2), (0.18, 0.02, 0.08), L['mouth'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)
+
+
+def build_mossbrute(b, f, g):
+    """The Moss Brute: thick stone legs, a barrel of earth for a body under boulder shoulders, moss over the back and
+    shoulders, arms like tree trunks ending in great stone fists, a small head sunk low with moss and a fern on top, and
+    amber eyes in a heavy brow."""
+    L = b.look
+    stone, moss, earth = L['stone'], L['moss'], L['earth']
+    for side, x in (('L', 0.18), ('R', -0.18)):
+        leg = f'leg_{side}'
+        b.block((x, 0.0, 0.0), (0.32, 0.34, 0.5), stone, leg, bevel=0.3, foot=0.7)
+        b.block((x, -0.04, -0.38), (0.36, 0.42, 0.24), shade(stone, 0.85), leg, bevel=0.32)
+    b.block((0, 0.0, 0.32), (0.62, 0.42, 0.22), earth, 'hips', bevel=0.35)
+    b.block((0, 0.0, 0.66), (0.72, 0.5, 0.56), earth, 'spine', bevel=0.35, rot_x=0.2, top=1.15, foot=0.8)  # the body
+    for side in (1, -1):
+        b.block((side * 0.34, 0.04, 1.0), (0.42, 0.5, 0.36), stone, 'spine', bevel=0.3, top=1.25, foot=0.85)  # a shoulder
+        b.block((side * 0.34, 0.08, 1.2), (0.38, 0.42, 0.1), moss, 'spine', bevel=0.45, top=1.25)
+    b.block((0, 0.2, 0.86), (0.6, 0.18, 0.46), moss, 'spine', bevel=0.4, top=1.25, foot=0.85)  # moss down its back
+    for side, x in (('L', 0.54), ('R', -0.54)):
+        arm = f'arm_{side}'
+        b.block((x, 0, 0.78), (0.3, 0.32, 0.44), stone, arm, bevel=0.3)
+        b.block((x, 0, 0.44), (0.26, 0.28, 0.36), shade(stone, 0.92), arm, bevel=0.3)
+        b.block((x, -0.02, 0.17), (0.36, 0.38, 0.26), shade(stone, 0.85), arm, bevel=0.32, top=1.2)  # the fist
+        b.block((x, 0.06, 0.9), (0.32, 0.12, 0.2), moss, arm, bevel=0.45)
+    b.block((0, -0.12, 1.22), (0.4, 0.36, 0.36), stone, 'head', bevel=0.3, top=1.15, foot=0.85)
+    b.block((0, -0.1, 1.42), (0.44, 0.38, 0.1), moss, 'head', bevel=0.45, top=1.25)  # the moss crown
+    for dx, rot in ((-0.06, 0.3), (0.06, -0.2)):
+        b.block((dx, -0.05, 1.56), (0.06, 0.05, 0.24), L['fern'], 'head', bevel=0.4, rot_x=rot, top=1.3)  # a fern
+    b.block((0, -0.31, 1.3), (0.36, 0.06, 0.07), shade(stone, 0.8), 'head', bevel=0.4)  # the heavy brow
+    for x in (0.09, -0.09):
+        f.block((x, -0.302, 1.25), (0.1, 0.02, 0.07), L['eye'], 'head', bevel=0.45, top=1.0, foot=1.0, warm=0)
+        g.block((x, -0.314, 1.25), (0.05, 0.02, 0.035), L['glow'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)
+    f.block((0, -0.302, 1.12), (0.18, 0.02, 0.04), L['eye'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)  # the mouth
+
+
 def build_boar(b, f):
     """The Boar: a round, deep body higher at the shoulder, a dark bristle crest from the nape down the spine, short
     legs on dark trotters, a wedge of a head with a pale snout disc, two tusks curling up, small ears and a thin tail.
@@ -522,7 +603,7 @@ def build_duskhound(b, f, g):
     f.block((0, -1.535, 1.04), (0.1, 0.02, 0.08), L['nose'], 'head', bevel=0.45, top=1.0, foot=1.0, warm=0)
 
 
-BUILDERS = {'duskhound': build_duskhound, 'boar': build_boar, 'ox': build_ox, 'emberhusk': build_emberhusk, 'bonepicker': build_bonepicker, 'smith': build_smith, 'merchant': build_merchant, 'guide': build_guide, 'healer': build_healer}
+BUILDERS = {'husk': build_husk, 'mossbrute': build_mossbrute, 'duskhound': build_duskhound, 'boar': build_boar, 'ox': build_ox, 'emberhusk': build_emberhusk, 'bonepicker': build_bonepicker, 'smith': build_smith, 'merchant': build_merchant, 'guide': build_guide, 'healer': build_healer}
 
 
 RIG = {
@@ -792,6 +873,49 @@ def key_quad_idle(arm):
     return action
 
 
+SHAMBLE_ARMS = {'arm_L': (-78, 0, -6), 'arm_R': (-72, 0, 6)}  # held out in front, a little apart
+
+
+def key_shamble_walk(arm):
+    """A 1 s shamble: one leg drags (the bare-footed one steps short), the body lurches side to side over it, the arms
+    stay out in front and bob, the head lolls."""
+    action = bpy.data.actions.new('walk')
+    action.use_fake_user = True
+    arm.animation_data.action = action
+    pb = arm.pose.bones
+    for f in range(0, WALK_FRAMES + 1, 2):
+        ph = f / WALK_FRAMES * 2 * math.pi
+        stride = math.sin(ph)
+        pb['leg_L'].rotation_euler = (math.radians(26) * stride, 0, 0)
+        pb['leg_R'].rotation_euler = (math.radians(-14) * stride, 0, math.radians(-3))
+        pb['arm_L'].rotation_euler = (math.radians(SHAMBLE_ARMS['arm_L'][0] + 6 * math.sin(ph * 2)), 0, math.radians(-6))
+        pb['arm_R'].rotation_euler = (math.radians(SHAMBLE_ARMS['arm_R'][0] + 6 * math.sin(ph * 2 + 1)), 0, math.radians(6))
+        pb['spine'].rotation_euler = (math.radians(10), math.radians(5) * stride, math.radians(7) * stride)
+        pb['head'].rotation_euler = (math.radians(6), 0, math.radians(-12) * stride)
+        pb['hips'].location = (0, 0.035 * abs(math.cos(ph)) - 0.0175, 0)
+        for name in ('leg_L', 'leg_R', 'arm_L', 'arm_R', 'spine', 'head'):
+            pb[name].keyframe_insert('rotation_euler', frame=f)
+        pb['hips'].keyframe_insert('location', frame=f)
+    return action
+
+
+def key_shamble_idle(arm):
+    """A 4 s sway on the spot, arms out in front: the body rocks, the head lolls one way and back, the arms drift."""
+    action = bpy.data.actions.new('idle')
+    action.use_fake_user = True
+    arm.animation_data.action = action
+    pb = arm.pose.bones
+    for f in range(0, IDLE_FRAMES + 1, 4):
+        ph = f / IDLE_FRAMES * 2 * math.pi
+        pb['arm_L'].rotation_euler = (math.radians(SHAMBLE_ARMS['arm_L'][0] + 5 * math.sin(ph)), 0, math.radians(-6))
+        pb['arm_R'].rotation_euler = (math.radians(SHAMBLE_ARMS['arm_R'][0] + 5 * math.sin(ph + 1.2)), 0, math.radians(6))
+        pb['spine'].rotation_euler = (math.radians(8) + math.radians(2) * math.sin(2 * ph), 0, math.radians(4) * math.sin(ph))
+        pb['head'].rotation_euler = (math.radians(6), math.radians(6) * math.sin(ph), math.radians(16) * math.sin(ph + 0.5))
+        for name in ('arm_L', 'arm_R', 'spine', 'head'):
+            pb[name].keyframe_insert('rotation_euler', frame=f)
+    return action
+
+
 def key_hound_idle(arm):
     """A 4 s prowl in place: the head carried low sweeps one way and the other, sniffing, the chest heaves with its
     breath, the haunch shifts and the tail with it. The loop has no seam."""
@@ -864,6 +988,8 @@ CLIPS = {
     # The combat clips follow the looping two, so the hub folk's files (which have none) build as before.
     'bones': (key_bones_walk, key_bones_idle, key_bones_windup, key_bones_strike, key_bones_hit, key_bones_death),
     'quad': (key_quad_walk, key_quad_idle),
+    # The Husk shambles with its arms out and fights in the Bonepicker's clips.
+    'shamble': (key_shamble_walk, key_shamble_idle, key_bones_windup, key_bones_strike, key_bones_hit, key_bones_death),
     'hound': (key_quad_walk, key_hound_idle, key_hound_windup, key_hound_strike, key_hound_hit, key_hound_death),
 }
 
