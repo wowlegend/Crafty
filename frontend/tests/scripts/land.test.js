@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { landingState, claimDecision, nextItem, fragmentMap, renumber, insertEntry, foldAll, fragmentName, LOCK, QUEUED, STALE_MINUTES } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, LOCK, QUEUED, STALE_MINUTES } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -88,6 +88,13 @@ describe('the DECISIONS fold', () => {
 
   it('renumber replaces only the placeholders it maps', () => {
     expect(renumber('item D+1 and D+2; ID+1 and D+9 stay', { 1: 595, 2: 596 })).toBe('item 595 and 596; ID+1 and D+9 stay');
+  });
+
+  it('in code, a citation is renumbered and arithmetic on a D is not', () => {
+    const map = { 1: 602, 2: 603, 3: 604 };
+    expect(renumberCited('// the siege (item D+1)\nconst n = D+1;', map)).toBe('// the siege (item 602)\nconst n = D+1;');
+    expect(renumberCited(' * items D+1, D+2 and D+3 say why', map)).toBe(' * items 602, 603 and 604 say why');
+    expect(renumberCited('see item D+9', map)).toBe('see item D+9');
   });
 
   it('a placeholder in a code span describes the format and is left as written', () => {

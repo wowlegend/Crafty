@@ -111,6 +111,14 @@ export function renumber(text, map) {
   return outsideCode(text, (t) => t.replace(PLACEHOLDER, (whole, k) => (map[k] !== undefined ? String(map[k]) : whole)));
 }
 
+/**
+ * PURE: in code, only a citation is renumbered: `item D+1`, `items D+1 and D+2`, `items D+1, D+2 or D+3`. A bare D+1 in
+ * code may be arithmetic on a variable named D, so it stays as written.
+ */
+export function renumberCited(text, map) {
+  return text.replace(/\bitems? D\+\d+(?:(?:,| and| or|, and) D\+\d+)*/g, (cite) => renumber(cite, map));
+}
+
 /** PURE: put an entry at the top of the record (before the newest dated heading), newest first as the file runs. */
 export function insertEntry(decisions, entry) {
   const at = decisions.search(/^## /m);
@@ -218,16 +226,17 @@ export function foldInTree(root = ROOT) {
   writeFileSync(record, text);
   for (const name of names) unlinkSync(join(dir, name));
   const changed = [DECISIONS, ...names.map((n) => `${FRAGMENT_DIR}/${n}`)];
-  // The branch's own refs: `item D+1` in its registry rows, cursor or specs. Only one fragment's map can apply there.
+  // The branch's own refs: `item D+1` in its registry rows, cursor, specs, and the comments of its code. Only one fragment's map can apply there.
   const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root });
   const own = maps.find((m) => m.name === fragmentName(branch)) || (maps.length === 1 ? maps[0] : null);
   if (own) {
     const touched = (sh('git', ['diff', '--name-only', '--diff-filter=AM', 'origin/main', '--'], { cwd: root, allowFail: true }) || '').split('\n').filter(Boolean);
     for (const rel of touched) {
       const abs = join(root, rel);
-      if (rel === DECISIONS || rel.startsWith(`${FRAGMENT_DIR}/`) || !existsSync(abs) || !/\.(md|jsonl|json|html|txt)$/.test(rel)) continue;
+      const code = /\.(m?js|cjs|jsx)$/.test(rel);
+      if (rel === DECISIONS || rel.startsWith(`${FRAGMENT_DIR}/`) || !existsSync(abs) || !(code || /\.(md|jsonl|json|html|txt)$/.test(rel))) continue;
       const before = readFileSync(abs, 'utf8');
-      const after = renumber(before, own.map);
+      const after = code ? renumberCited(before, own.map) : renumber(before, own.map);
       if (after !== before) {
         writeFileSync(abs, after);
         changed.push(rel);
