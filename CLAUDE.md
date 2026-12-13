@@ -57,12 +57,12 @@ surface) · `bash ../ci/pipeline.sh --tier=certify` (CI's offline steps).
 
 ## Landing: how a change reaches main
 
-Main deploys to the live site (Vercel) on every push and is branch-protected: required check `ci ok` (strict, admins
-included), no force push or deletion. Every lane is a branch and a PR. Merge main into the branch (a merge commit,
-never a squash) and push: the PR's CI runs once, on that exact sha. When `ci ok` is green there and main has not moved,
-fast-forward main to it (`git merge --ff-only`) and push; GitHub marks the PR merged. If main moved, merge it in again
-and re-run. A change with no PR uses a `land/<date>` branch the same way. Green means a completed run concluded
-`success`; `cancelled` and `timed_out` are not green.
+Main deploys to the live site (Vercel) on every push; it is branch-protected (required check `ci ok`, strict). Every lane
+is a branch and a PR; sessions land one at a time, oldest-queued first, by `frontend/scripts/dev/land.mjs` (its header
+is the manual). Decisions go in `docs/superpowers/decisions.d/<branch>.md` as items `D+1`, `D+2`, numbered at landing;
+registry rows are appended; the cursor, STATUS and Command Record change only under the lock. Then `land.mjs claim`
+(exit 3: queued, claim later), `prepare` (merges main, folds the fragment, pushes), and once `ci ok` concluded
+`success` on that sha, `finish` (fast-forwards main).
 
 ## Review and models (Kevin, 2026-10-27)
 
