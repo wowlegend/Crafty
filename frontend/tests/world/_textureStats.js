@@ -15,6 +15,10 @@ const luminance = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
  *   wrapChangeV the same across the v seam; wrapChange covers both seams.
  * - meanLinear: the mean decoded colour; lum: its luminance; minLum: the darkest texel's luminance.
  * - border: the tones on the tile's outer ring.
+ * - stepU / stepV: the mean luminance step between horizontal / vertical non-wrapping neighbours, over the layer's mean
+ *   luminance; wrapStepU / wrapStepV the same across the u / v seam; sharpShare: the fraction of non-wrapping pairs
+ *   whose step is more than 0.25 of the mean (a hard edge, or per-texel static); stepRatio: the mean step between
+ *   neighbours over the mean step between texels four apart, along both axes (near 1 for per-texel static).
  */
 export function layerStats(texture, layer) {
   const { width: size, data } = texture.image;
@@ -51,7 +55,36 @@ export function layerStats(texture, layer) {
   for (let x = 0; x < size; x++) if (tone(x, size - 1) !== tone(x, 0)) wrapV += 1;
   const pairs = (size - 1) * size;
 
+  // Luminance steps between neighbours, as a fraction of the layer's mean luminance: how a painted tile varies, where
+  // the counts above only say whether two texels differ at all.
+  const lumAt = (x, y) => { const t = tone(x, y); return luminance(decode((t >> 16) & 255), decode((t >> 8) & 255), decode(t & 255)); };
+  const meanLum = luminance(...meanLinear);
+  let stepU = 0, stepV = 0, wrapStepU = 0, wrapStepV = 0, sharp = 0;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (x < size - 1) { const d = Math.abs(lumAt(x, y) - lumAt(x + 1, y)) / meanLum; stepU += d; if (d > 0.25) sharp += 1; }
+      if (y < size - 1) { const d = Math.abs(lumAt(x, y) - lumAt(x, y + 1)) / meanLum; stepV += d; if (d > 0.25) sharp += 1; }
+    }
+    wrapStepU += Math.abs(lumAt(size - 1, y) - lumAt(0, y)) / meanLum;
+  }
+  for (let x = 0; x < size; x++) wrapStepV += Math.abs(lumAt(x, size - 1) - lumAt(x, 0)) / meanLum;
+  // Painted variation is smooth: a neighbour differs far less than a texel four away. Per-texel static differs as
+  // much from its neighbour as from anything, so the ratio nears 1.
+  let near = 0, far = 0;
+  for (let a = 0; a < size; a++) {
+    for (let b = 0; b + 4 < size; b++) {
+      near += Math.abs(lumAt(b, a) - lumAt(b + 1, a)) + Math.abs(lumAt(a, b) - lumAt(a, b + 1));
+      far += Math.abs(lumAt(b, a) - lumAt(b + 4, a)) + Math.abs(lumAt(a, b) - lumAt(a, b + 4));
+    }
+  }
+
   return {
+    stepU: stepU / pairs,
+    stepV: stepV / pairs,
+    wrapStepU: wrapStepU / size,
+    wrapStepV: wrapStepV / size,
+    sharpShare: sharp / (2 * pairs),
+    stepRatio: far > 0 ? near / far : 0,
     distinct: tones.size,
     tones,
     sameNeighbour: 1 - (diffU + diffV) / (2 * pairs),
