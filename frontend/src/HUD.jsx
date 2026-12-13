@@ -307,6 +307,7 @@ export const Encounter = ({ bossSystem, notifications }) => {
       bossMaxHealth={bossSystem.bossMaxHealth}
       bossPhase={bossSystem.bossPhase}
       bossTier={bossSystem.bossTier}
+      shrinesLit={bossSystem.shrinesLit || 0}
       width={bossWidth(mode)}
       compact={compactBoss(mode)}
       call={inBar ? line : null}

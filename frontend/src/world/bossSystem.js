@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
-import { bossTierStats, bossCanReturn, bossNameKey, BOSS_BASE_LEVEL } from '../game/bossTier.js';
+import { bossTierStats, bossCanReturn, bossNameKey, wardedDamage, BOSS_BASE_LEVEL } from '../game/bossTier.js';
+import { shrineWard } from '../game/frontier.js';
 import { blightHeartSite } from './blightHeart.js';
 import { HITSTOP } from '../game/trauma.js';
 import { applyBossDamage, runBossKillEffects } from '../game/bossKill.js';
@@ -55,6 +56,8 @@ export const useBossSystem = (playerLevel) => {
     const bossTier = useGameStore((s) => s.bossTier || 0);
     const worldLoadedAt = useGameStore((s) => s.worldLoadedAt);
     const stats = useMemo(() => bossTierStats(bossTier), [bossTier]);
+    // The lit shrines that ward the dragon (game/frontier.js shrineWard): its hits land harder and the bar says why.
+    const shrinesLit = useGameStore((s) => shrineWard(s.litShrines?.length));
     const bossMaxHealth = stats.health;
     // Derived from the health, never stored (game/bossPersistence.js phaseForHealth). A phase the player's damage crosses
     // into is announced by damageBoss, so a load or a spawn at a phase's health announces nothing.
@@ -195,7 +198,7 @@ export const useBossSystem = (playerLevel) => {
         const s = useGameStore.getState();
         if (!s.bossActive || !(s.bossHealth > 0)) return;
         const max = bossTierStats(s.bossTier || 0).health;
-        const dealt = bossDamage(amount, source, bossCombat, worldNow());
+        const dealt = wardedDamage(bossDamage(amount, source, bossCombat, worldNow()), s.litShrines?.length);
         const health = applyBossDamage(s.bossHealth, dealt).newHealth;
         writeEncounter({ health });
         const was = phaseForHealth(s.bossHealth, max);
@@ -307,6 +310,6 @@ export const useBossSystem = (playerLevel) => {
     return {
         bossActive, bossHealth, bossMaxHealth, bossPositionRef,
         bossDefeated, bossPhase, damageBoss,
-        bossTier, bossName: stats.name,
+        bossTier, bossName: stats.name, shrinesLit,
     };
 };
