@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 // A MODULE LEFT OUT OF PRODUCTION KNIP'S PROJECT LEAVES IT THE MOMENT THE GAME IMPORTS IT (DECISIONS 2026-11-01 (W3-A PR C)
 // item 499). `.knip.json` lists, as `!src/<file>!`, the src modules no shipped code imports: tooling's (brand.js, the key
-// reachability table, the contrast maths, detile) and code a later unit wires in (the First Night's lights, game/lights.js,
-// until D2, N2 or N8 reads it). Left in the list after the game imports a module, the exception would hide that module's
+// reachability table, the contrast maths, detile) and code a later unit wires in (the First Night's lights and siege
+// rules left the list when N5's director imported them). Left in the list after the game imports a module, the exception would hide that module's
 // dead exports from production knip for good, so this fails, naming the importer, once any non-test src file imports a
 // listed module. It reads files by their nature (a config and the import graph), so it lives in tests/scripts.
 // NOT CHECKED HERE: a bare (package) import, and an import built from a variable.
@@ -58,7 +58,7 @@ describe('production knip\'s exclusions', () => {
 
   it('lists only modules no shipped code imports', () => {
     const list = excluded();
-    expect(list.length, 'the exclusions were not read from .knip.json').toBeGreaterThanOrEqual(5);
+    expect(list.length, 'the exclusions were not read from .knip.json').toBeGreaterThanOrEqual(4);
     expect(list.every((p) => existsSync(join(APP, p))), `an exclusion names a file that does not exist: ${list}`).toBe(true);
     const all = edges();
     const imported = list.flatMap((p) => all.filter(([, b]) => b === p).map(([a]) => `${p} <- ${a}`));

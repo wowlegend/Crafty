@@ -116,8 +116,9 @@ function faceMara() {
  *  translation, which the physics step applies after the camera has followed the body where it stood (Components.jsx,
  *  moveKinematic, then the camera's lerp to translation()), so the body is a frame's walk ahead of the camera, and the
  *  hold does not take that step back. On main's WebGPU run 48202035922 (shard 3/8) the walk came 11.8 m in 4 frames,
- *  read 0.1 m from Mara, and settled 4.05 m past her. So W goes when the distance less the last frame's step is within
- *  `stopAt`. That step is a guess, since frames vary: on this branch's diagnostic run 48282452948 a 3.4 m step was
+ *  read 0.1 m from Mara, and settled 4.05 m past her; on main's run 49102514940 (shard 3/8) the camera read 0.6 m after
+ *  a 2.55 m step and the player settled 4.01 m past. So the distance is read from the body's next translation, where the
+ *  hold leaves it, and W goes when that distance less the last frame's step is within `stopAt`. That step is a guess, since frames vary: on this branch's diagnostic run 48282452948 a 3.4 m step was
  *  followed by 0.9 m, and the player settled 4.9 m short. So `stopAt` is 1 m, near the middle of the 4 m reach on
  *  either side of Mara (walking past her is still in reach), and the canvas is drawn at a quarter size so a frame is a
  *  shorter step. */
@@ -131,11 +132,20 @@ async function walkTo({ stopAt, maxFrames, capMs }) {
     cam.rotation.order = 'YXZ'; cam.rotation.x = 0; cam.rotation.y = Math.atan2(-dx, -dz); cam.updateMatrixWorld();
     return Math.hypot(dx, dz);
   };
-  const from = face();
+  // The walk is judged where the body is going, not where the camera is: nextTranslation is the move the Player gave the
+  // body this frame (Components.jsx reads it the same way), a frame ahead of the camera's lerp to translation().
+  const body = () => {
+    const m = window.__craftyTest.call('readMobs').find((e) => e.role === 'smith' && e.health > 0);
+    const t = window.useGameStore.getState().playerRigidBodyRef.current.nextTranslation();
+    return m ? Math.hypot(m.x - t.x, m.z - t.z) : Infinity;
+  };
+  face();
+  const from = body();
   let d = from, step = 0, n = 0;
   while (d - step > stopAt && n < maxFrames) {
     await frame();
-    const next = face();
+    face();
+    const next = body();
     step = Math.max(0, d - next);
     d = next;
     n++;

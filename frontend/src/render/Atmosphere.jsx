@@ -19,6 +19,7 @@ import { cloudTint } from './cloudField.js';
 import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.js';
 import { frameElapsed } from '../devtest/captureClock.js';
 import { realDelta } from '../game/worldClock.js';
+import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
 import { resetShadowForConfig } from './shadowReset.js';
 import { TERRAIN_SURFACE } from '../world/terrainSurface.js';
 import { registerTestHook, callTestHook } from '../devtest/testBridge.js';
@@ -304,11 +305,15 @@ export function Atmosphere({ shadowConfig }) {
       };
       requestAnimationFrame(expire);
       try {
+        // Gives up only after 20 s AND 10 page ticks: on a CI software renderer the scene's frames came 7 to 10 s apart,
+        // and 20 s alone saw 2 of the 3 it waits for.
         const start = framesRef.current, t0 = performance.now();
+        let ticks = 0;
         await new Promise((resolve, reject) => {
           const tick = () => {
+            ticks += 1;
             if (framesRef.current - start >= 3) resolve();
-            else if (performance.now() - t0 > 20000) reject(new Error(`readGreyCard: ${framesRef.current - start} frame(s) in 20 s`));
+            else if (performance.now() - t0 > 20000 && ticks > 10) reject(new Error(`readGreyCard: ${framesRef.current - start} frame(s) in ${Math.round(performance.now() - t0)} ms and ${ticks} page ticks`));
             else requestAnimationFrame(tick);
           };
           tick();
@@ -424,7 +429,9 @@ export function Atmosphere({ shadowConfig }) {
     // stepped once a second (the dawn key popped three times on its way up). followSkyClock moves toward it every frame.
     // Capture resets the sky clock, so a return to play snaps to the game clock instead of panning from before capture.
     if (cap) resetSkyClock(skyClock);
-    const cycle = cap ? captureCycle(st) : liveCycle(followSkyClock(skyClock, st.gameTime, delta));
+    // During the dawn rush (the captain's kill, W3-A N6a) the clock steps 60 units a tick: the sky follows at that rate.
+    const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
+    const cycle = cap ? captureCycle(st) : liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     cycleRef.current = cycle;
     const m = sampleMood(moodRef.current, cycle);
     publishSkyFrame(m); // THE copy every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)

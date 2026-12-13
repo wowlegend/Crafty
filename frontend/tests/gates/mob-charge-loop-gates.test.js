@@ -233,3 +233,45 @@ describe('the charge latch across other branches', () => {
     expect(b.chargeAt, 'a latched charge survived breaking off to seek cover').toBe(0);
   });
 });
+
+// THE MARCH (W3-A N5): the siege director writes a marcher's anchor on the entity (marchX, marchZ, main-thread owned),
+// the payload carries it, and the worker's non-aggro branch walks to it instead of wandering. Through the real loop,
+// because a field the payload drops or the worker ignores leaves the marcher wandering, which no pure test sees.
+describe('a siege marcher walks to its anchor, not its wander', () => {
+  const husk = (over = {}) => ({
+    id: 'husk-1', passive: false, type: 'zombie',
+    position: { x: 40, y: PY, z: 0 },
+    isAggro: false, isMoving: false, targetX: 40, targetZ: 0,
+    lastAttackTime: 0, windupUntil: 0, damage: 10, moveTimer: 0,
+    speed: 1.2, rotation: 0, health: 20, maxHealth: 20,
+    ...over,
+  });
+  const far = () => [400, PY, 400];
+
+  it('out of the player\'s sense, a marcher closes on its anchor every tick and arrives', () => {
+    const e = husk({ marchX: 0, marchZ: 0 });
+    let last = Math.hypot(e.position.x, e.position.z);
+    let closedEveryTick = true;
+    run([e], { ticks: 400, dt: 0.1, player: far, captureSeed: 'march', onTick: () => {
+      const d = Math.hypot(e.position.x, e.position.z);
+      if (d > 0.2 && d >= last) closedEveryTick = false;
+      last = d;
+    } });
+    expect(closedEveryTick, 'a marcher that stalls or turns away is wandering').toBe(true);
+    expect(Math.hypot(e.position.x, e.position.z), 'a marcher 40 m out with 48 m of walking arrives').toBeLessThan(0.5);
+    expect(e.isAggro, 'nothing in sense: it marched, it did not chase').toBe(false);
+  });
+
+  it('control: the same mob with no anchor wanders, it does not walk to the Hearth', () => {
+    const e = husk();
+    run([e], { ticks: 400, dt: 0.1, player: far, captureSeed: 'march' });
+    expect(Math.hypot(e.position.x, e.position.z)).toBeGreaterThan(20);
+  });
+
+  it('a marcher the player comes near turns to the player: the march is the idle goal, aggro outranks it', () => {
+    const e = husk({ marchX: 0, marchZ: 0 });
+    run([e], { ticks: 3, dt: 0.1, player: () => [44, PY, 0], captureSeed: 'march' });
+    expect(e.isAggro).toBe(true);
+    expect(e.targetX, 'it steers at the player, not the anchor').toBeGreaterThan(40);
+  });
+});

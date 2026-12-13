@@ -14,37 +14,50 @@
 // cut, not a pan: the sky snaps to it.
 import { GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
 
-/** A step larger than this (game units) is a jump, never followed: two ticks' worth. */
+/** A step larger than this (game units) is a jump, never followed: two ticks' worth (at the clock's own rate; a dawn
+ *  rush's snap is two of its ticks). @internal the sky-clock gate reads it; followSkyClock scales it by the rate. */
 export const SKY_CLOCK_SNAP = 2 * GAME_UNITS_PER_SECOND;
 
-/** A fresh sky clock. `t` is the game time the sky last rendered at; null = not yet following (snap next frame). */
+/**
+ * A fresh sky clock. `t` is the game time the sky last rendered at; null = not yet following (snap next frame). `carry`
+ * is a faster rate the sky keeps until it has caught the game clock (0 = none): the tick that ends a dawn rush lands up
+ * to one rush step ahead of the sky, and the sky pans the rest at the rush's rate rather than cut to it.
+ */
 export function makeSkyClock() {
-  return { t: null };
+  return { t: null, carry: 0 };
 }
 
 /** Forget the followed time, so the next frame snaps to the game clock (capture renders a declared fraction instead). */
 export function resetSkyClock(clock) {
   clock.t = null;
+  clock.carry = 0;
   return clock;
 }
 
 /**
  * Advance `clock` one frame of `dt` real seconds toward `gameTime` and return the game time the sky renders at.
- * A non-finite or non-number `gameTime` is returned as it is (render/mood.js liveCycle maps it to noon) and resets the
- * clock.
+ * `rate` is the game clock's rate, units a second: GAME_UNITS_PER_SECOND, or the dawn rush's (game/dayNight.js
+ * DAWN_RUSH_UNITS_PER_SECOND, which render/Atmosphere.jsx passes while `dawnRush` is set). The snap scales with it, so
+ * a rush's 60-unit ticks are followed, not cut to. A non-finite or non-number `gameTime` is returned as it is
+ * (render/mood.js liveCycle maps it to noon) and resets the clock.
  */
-export function followSkyClock(clock, gameTime, dt) {
+export function followSkyClock(clock, gameTime, dt, rate = GAME_UNITS_PER_SECOND) {
   if (typeof gameTime !== 'number' || !Number.isFinite(gameTime)) {
     clock.t = null;
+    clock.carry = 0;
     return gameTime;
   }
+  const r = Math.max(Number.isFinite(rate) && rate > 0 ? rate : GAME_UNITS_PER_SECOND, clock.carry || 0);
   const gap = clock.t === null ? Infinity : gameTime - clock.t;
-  if (gap > SKY_CLOCK_SNAP) {
+  if (gap > 2 * r) {
     clock.t = gameTime; // the first frame, or a jump forward: a cut
   } else {
     // Following. A step BACKWARDS lands at once too: the clamp to the game clock takes it, so there is no backwards pan.
-    const step = Number.isFinite(dt) && dt > 0 ? dt * Math.max(GAME_UNITS_PER_SECOND, gap) : 0;
+    const step = Number.isFinite(dt) && dt > 0 ? dt * Math.max(r, gap) : 0;
     clock.t = Math.min(gameTime, clock.t + step);
   }
+  // The rush rate is carried while the clock rushes, and after it only until the sky has caught the clock.
+  const rushing = Number.isFinite(rate) && rate > GAME_UNITS_PER_SECOND;
+  clock.carry = r > GAME_UNITS_PER_SECOND && (rushing || clock.t < gameTime) ? r : 0;
   return clock.t;
 }

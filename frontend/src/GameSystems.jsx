@@ -7,7 +7,9 @@ import { Panel } from './ui/primitives/Panel.jsx';
 import { Button } from './ui/primitives/Button.jsx';
 import { MAGIC } from './theme/tokens.js';
 import { useT } from './i18n/i18n.js';
-import { isWorldFrozenNow } from './game/worldClock.js';
+import { isWorldFrozenNow, worldNow } from './game/worldClock.js';
+import { getStance } from './game/combatStance.js';
+import { regenTick, REGEN_PERIOD_MS } from './game/vitality.js';
 import { EVENTS, emit } from './game/eventBus.js';
 
 
@@ -83,6 +85,25 @@ export const GameSystemsProvider = ({ children }) => {
             }
         }, 1000);
         return () => clearInterval(manaRegenTimer.current);
+    }, []);
+
+    // Health comes back on calm (game/vitality.js, W3-A V2): 6 HP a second of world time once no threat is near and no
+    // hit has landed for 4 s of world time, credited by the world time each tick covers. Held with the world, like the
+    // mana above: a held tick credits nothing and the next one counts from the release.
+    useEffect(() => {
+        let last = null;
+        let carry = 0;
+        const id = setInterval(() => {
+            if (isWorldFrozenNow()) { last = null; return; }
+            const now = worldNow();
+            const state = useGameStore.getState();
+            const r = regenTick(carry, { now, last, lastHurtAt: state.lastHurtAt, stance: getStance(),
+                isAlive: state.isAlive, playerHealth: state.playerHealth, maxHealth: state.maxHealth });
+            last = now;
+            carry = r.carry;
+            if (r.hp > 0) state.healPlayer(r.hp);
+        }, REGEN_PERIOD_MS);
+        return () => clearInterval(id);
     }, []);
 
     const value = {

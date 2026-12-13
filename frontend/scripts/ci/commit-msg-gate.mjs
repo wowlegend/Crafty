@@ -39,14 +39,24 @@ export function stripComments(msg) {
 /**
  * PURE: given the staged file lists and the message, what does this commit owe?
  * `assertionEdits` is the subset of `modified` whose diff touched assertions — computed by the caller so
- * this stays testable without a repo.
+ * this stays testable without a repo. `carried` lists the files a merge stages exactly as the merged-in
+ * branch has them: their proof is in that branch's own commits, and the merge proved nothing new.
  */
-export function owedProof({ added = [], assertionEdits = [], message = '' }) {
-  const isGate = (f) => GATE_PATHS.some((re) => re.test(f));
+export function owedProof({ added = [], assertionEdits = [], carried = [], message = '' }) {
+  const isGate = (f) => GATE_PATHS.some((re) => re.test(f)) && !carried.includes(f);
   const newGates = added.filter(isGate);
   const rewritten = assertionEdits.filter(isGate);
   const owes = newGates.length + rewritten.length > 0;
   return { owes, newGates, rewritten, satisfied: !owes || TRAILER.test(stripComments(message)) };
+}
+
+/** The staged files whose blob is the one MERGE_HEAD has: what a merge brings in untouched. */
+function carriedByMerge(files) {
+  const blob = (spec) => {
+    try { return git(['rev-parse', '--verify', '--quiet', spec]).trim(); } catch { return null; }
+  };
+  if (!blob('MERGE_HEAD')) return [];
+  return files.filter((f) => { const theirs = blob(`MERGE_HEAD:${f}`); return theirs !== null && theirs === blob(`:${f}`); });
 }
 
 function main() {
@@ -71,7 +81,7 @@ function main() {
     .filter((f) => touchesAssertions(git(['diff', '--cached', '-U0', '--', f])));
 
   const message = readFileSync(msgPath, 'utf8');
-  const r = owedProof({ added, assertionEdits, message });
+  const r = owedProof({ added, assertionEdits, carried: carriedByMerge([...added, ...assertionEdits]), message });
   if (!r.owes || r.satisfied) return;
 
   console.error('\n✖ commit-msg: this commit changes a GATE but states no proof that it can fail.\n');

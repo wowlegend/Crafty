@@ -1,0 +1,238 @@
+// siegeRun.js — the siege, run (W3-A task script, unit N5). The rules are night/siegeDirector.js's, pure; this runs them
+// on the world clock: at nightfall it plans the night, clears room with the horn, and then once a second launches the
+// waves the clock has reached, places their members in their sectors (at most 3 a second, never past the night's mob
+// cap), tags them, and moves every marcher's anchor, which the AI worker walks to (workers/ai.worker.js). At dawn the
+// siege ends and its marchers are released. Nothing here is saved: a load mid-night carries no siege (the store's
+// loadWorldData nulls it), and the director drops its plan when it sees that.
+import { useGameStore } from '../store/useGameStore';
+import { mobsQuery } from '../ecs/world';
+import { EVENTS, on, emit } from '../game/eventBus.js';
+import { siegeParams } from '../game/dayNight.js';
+import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
+import { litLights, objectiveFor } from '../game/lights.js';
+import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
+import { surfaceBlockAt } from '../world/climate.js';
+import { zoneTier } from '../world/zoneTier.js';
+import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, marchStep } from './siegeDirector.js';
+
+/** Members placed a second, across every wave (the spawner's own refill rate). */
+export const PLACE_PER_TICK = 3;
+/** A member stands this far from the Hearth, metres: inside the ground streamed around a player at home. */
+export const RING_M = Object.freeze({ near: 20, far: 30 });
+/** Tries at one sector per member per tick before it waits for the next tick (the ground may still be streaming). */
+const TRIES = 8;
+/** The Hearth's pad is stamped about the world's origin (world/homeAnchor.js): the siege's centre and its compass. */
+const HOME = Object.freeze({ x: 0, z: 0 });
+
+/** Where a member of a wave stands: a point in `sector` on the ring about the Hearth, or null after TRIES refusals. */
+function placeIn(sector, rng, tryAt) {
+  for (let k = 0; k < TRIES; k++) {
+    const angle = sector.bearing + (rng() * 2 - 1) * sector.halfAngle;
+    const r = RING_M.near + rng() * (RING_M.far - RING_M.near);
+    const x = HOME.x + r * Math.sin(angle);
+    const z = HOME.z - r * Math.cos(angle);
+    const mob = tryAt(x, z);
+    if (mob) return mob;
+  }
+  return null;
+}
+
+/**
+ * A siege director over `deps` (the game's own by default; tests pass theirs): { getState, setState, mobs, spawn(x, z,
+ * type, tag) -> entity | null, player() -> {x, z}, now(), rng(), landScore, emit }. Returns { nightfall(night),
+ * dawn(), tick(), kill(entity) }, each idempotent where the clock can repeat it.
+ */
+export function createSiegeDirector(deps) {
+  const { getState, setState, mobs, spawn, player, now, rng, emit: send } = deps;
+  let plan = null;
+  let prevUnits = -1;
+  let queue = []; // { wave, member } awaiting a place, in plan order
+  const tracks = new Map(); // id -> marchStep track
+
+  const release = () => {
+    for (const e of mobs()) {
+      if (!tracks.has(e.id)) continue;
+      delete e.marchX;
+      delete e.marchZ;
+    }
+    tracks.clear();
+    plan = null;
+    queue = [];
+    prevUnits = -1;
+  };
+
+  const alive = () => {
+    let n = 0;
+    for (const e of mobs()) if (e.health > 0) n++;
+    return n;
+  };
+
+  const cap = () => {
+    const p = player();
+    const s = getState();
+    return siegeParams(s.nightCount, zoneTier(p.x, p.z)).maxMobs;
+  };
+
+  /** Retire the day's mobs least in play until `need` slots are free (the horn's clearance; through the dissolve). */
+  const clearRoom = (need) => {
+    const p = player();
+    const list = [...mobs()].map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic, isAggro: e.isAggro,
+      siegeRole: e.siegeRole, health: e.health }));
+    const ids = new Set(hornClearance(list, { px: p.x, pz: p.z, free: cap() - alive(), need }));
+    if (!ids.size) return;
+    const until = performance.now() + DEATH_DISSOLVE_MS;
+    for (const e of mobs()) {
+      if (!ids.has(e.id)) continue;
+      e.health = 0;
+      e.dyingUntil = until;
+    }
+  };
+
+  const writeSiege = (patch) => setState({ siege: { ...getState().siege, ...patch } });
+
+  const place = () => {
+    const room = Math.min(PLACE_PER_TICK, queue.length);
+    if (room > 0 && cap() - alive() < room) clearRoom(room);
+    let budget = Math.min(room, cap() - alive());
+    const placed = [];
+    const waiting = [];
+    for (const item of queue) {
+      if (budget <= 0) { waiting.push(item); continue; }
+      const { wave, member } = item;
+      const own = plan.sectors[wave.bearingIndex];
+      const tag = { siegeRole: member.role, siegeWave: wave.index, elite: member.elite };
+      const tryAt = (x, z) => spawn(x, z, member.type, tag);
+      let mob = placeIn(own, rng, tryAt);
+      let fallback = own.fallback;
+      // The lone-land rule: a widened sea sector that finds no ground sends its member from the land sector instead.
+      if (!mob && own.fallback) {
+        const land = plan.sectors.find((s) => !s.fallback);
+        if (land) mob = placeIn(land, rng, tryAt);
+        fallback = true;
+      }
+      if (!mob) { waiting.push(item); continue; }
+      budget -= 1;
+      if (member.scale !== 1) {
+        mob.maxHealth = Math.round(mob.maxHealth * member.scale);
+        mob.health = mob.maxHealth;
+      }
+      tracks.set(mob.id, null);
+      // Where it was placed, kept: a marcher is off its ring within seconds, so this is the only record of its sector.
+      placed.push({ id: mob.id, wave: wave.index, role: member.role, fallback, x: mob.position.x, z: mob.position.z });
+    }
+    queue = waiting;
+    const s = getState().siege;
+    const placing = queue.length > 0 || (s?.wave ?? 0) < plan.waves.length;
+    if (!placed.length && s?.placing === placing) return;
+    const captain = placed.find((m) => m.role === 'captain');
+    writeSiege({
+      members: [...(s?.members || []), ...placed],
+      captainId: captain ? captain.id : s?.captainId ?? null,
+      placing,
+    });
+    const byWave = new Map();
+    for (const m of placed) byWave.set(m.wave, [...(byWave.get(m.wave) || []), m.id]);
+    for (const [w, ids] of byWave) send(EVENTS.siegeWave, plan.night, w + 1, ids);
+  };
+
+  const march = () => {
+    const s = getState();
+    const p = player();
+    const objective = objectiveFor(p, litLights(s));
+    const t = now();
+    const seen = new Set();
+    for (const e of mobs()) {
+      if (!tracks.has(e.id)) continue;
+      if (!(e.health > 0)) continue;
+      seen.add(e.id);
+      const next = marchStep(tracks.get(e.id), { x: e.position.x, z: e.position.z, now: t, objective, player: p });
+      tracks.set(e.id, next);
+      e.marchX = next.anchorX;
+      e.marchZ = next.anchorZ;
+    }
+    for (const id of tracks.keys()) if (!seen.has(id)) tracks.delete(id);
+  };
+
+  return {
+    nightfall(night) {
+      release();
+      const s = getState();
+      plan = planNight({ night, zoneTier: zoneTier(HOME.x, HOME.z), seed: s.worldSeed, landScore: deps.landScore });
+      setState({ siege: { night, bearings: plan.sectors.map((c) => c.bearing), halfAngles: plan.sectors.map((c) => c.halfAngle),
+        wave: 0, captainId: null, members: [], placing: true } });
+      clearRoom(plan.waves[0].members.length);
+    },
+    dawn() {
+      release();
+      setState({ siege: null });
+    },
+    tick() {
+      const s = getState();
+      if (!plan) return;
+      if (!s.siege || s.siege.night !== plan.night || s.isDay) {
+        release();
+        if (s.siege) setState({ siege: null });
+        return;
+      }
+      if (s.siege.broken) return; // the captain fell: no more waves, no more march, until dawn
+      const units = unitsIntoNight(s.gameTime);
+      const launched = waveLaunchesBetween(plan, prevUnits, units);
+      prevUnits = Math.max(prevUnits, units);
+      for (const i of launched) for (const member of plan.waves[i].members) queue.push({ wave: plan.waves[i], member });
+      if (launched.length) writeSiege({ wave: Math.max(...launched) + 1, placing: true });
+      place();
+      march();
+    },
+    /**
+     * A mob died (the kill bus). The captain's death breaks the siege here, synchronously: a kill usually lands in a
+     * hitstop, which holds the 1 Hz timer, and the dawn rush should start on the blow (W3-A N6a). The marchers lose
+     * their anchors and go back to their own ways; the clock then rushes to dawn (game/dayNight.js clockStep).
+     */
+    kill(entity) {
+      const s = getState();
+      if (!plan || !s.siege || s.siege.broken || entity?.id == null || entity.id !== s.siege.captainId) return;
+      release();
+      queue = [];
+      writeSiege({ broken: true, placing: false });
+      send(EVENTS.siegeBroken, s.siege.night, entity.id);
+      s.startDawnRush?.();
+    },
+    /** @internal the plan in force, for tests. */
+    get plan() { return plan; },
+  };
+}
+
+/** Run the siege in the game: called once by installNight. Returns the stop. */
+export function startSiegeDirector() {
+  const store = useGameStore;
+  const director = createSiegeDirector({
+    getState: store.getState,
+    setState: store.setState,
+    mobs: () => mobsQuery.entities,
+    spawn: (x, z, type, tag) => {
+      let added = null;
+      store.getState().spawnMob?.(x, z, type, null, { tag, onAdd: (m) => { added = m; } });
+      return added;
+    },
+    player: () => store.getState().playerPosition || { x: 0, z: 0 },
+    now: worldNow,
+    rng: Math.random,
+    landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),
+    emit,
+  });
+  const offs = [
+    on(EVENTS.nightfall, (night) => director.nightfall(night)),
+    on(EVENTS.dawn, () => director.dawn()),
+    on(EVENTS.mobKill, (type, position, source, entity) => director.kill(entity)),
+  ];
+  // No capture guard (game-code.md adds none): a capture sets the clock by setState, which crosses nothing, so no
+  // siege starts under one; a paused or hit-stopped world holds the waves.
+  const timer = setInterval(() => {
+    if (isWorldFrozenNow()) return;
+    director.tick();
+  }, 1000);
+  return () => {
+    clearInterval(timer);
+    for (const off of offs) off();
+  };
+}

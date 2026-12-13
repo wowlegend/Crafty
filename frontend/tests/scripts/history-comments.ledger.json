@@ -70,7 +70,6 @@
     "src/world/heightAt.js": 1,
     "src/world/proceduralTextures.js": 1,
     "src/world/shrineShape.js": 1,
-    "src/world/survivalSystem.js": 1,
     "src/world/terrain.worker.js": 1
   }
 }

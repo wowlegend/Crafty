@@ -4,6 +4,7 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { siegeWarning } from '../game/dayNight.js';
+import { EVENTS, on } from '../game/eventBus.js';
 import { resolveDawn } from './dawnSurvival.js';
 
 // The nightfall and dawn notices go to the one notification channel (ui/notifications.js) as dictionary keys.
@@ -14,17 +15,11 @@ export const useSurvivalMode = (isDay) => {
     // (SimplifiedNPCSystem -> siegeParams) reads the same value; this hook reads it at the edge only (getState).
     const prevIsDay = useRef(true);
 
-    useEffect(() => {
-        if (prevIsDay.current && !isDay) {
-            // Night falls: surface a NUMBERED + tiered warning so the siege has a readable ladder + a
-            // survival score. B2f: this hook NO LONGER writes nightCount — the siege ratchet is advanced
-            // solely by the clock (setGameTime -> crossedIntoNight). It used to call incrementNight() on
-            // this reactive isDay-edge, which fired on a LOAD too (loadWorldData flips isDay), silently
-            // adding a phantom siege night per reload. nightCount is already correct here (setGameTime
-            // bumped it in the same tick that flipped isDay).
-            notify(siegeWarning(useGameStore.getState().nightCount), 'danger');
-        }
+    // Night falls: a NUMBERED, tiered warning, so the siege has a readable ladder. On the clock's nightfall event, never
+    // the isDay edge, which a load into night also flips (W3-A N5): the night it names is the one the crossing counted.
+    useEffect(() => on(EVENTS.nightfall, (night) => notify(siegeWarning(night), 'danger')), []);
 
+    useEffect(() => {
         if (!prevIsDay.current && isDay) {
             // This edge fires on a load as well as a dawn, so nothing that must happen only at a real dawn belongs here
             // (the ember bar empties in setGameTime, on the clock's crossing).
