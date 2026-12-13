@@ -30,6 +30,10 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   frame budget, or input parity, still holds, recorded in DECISIONS.
 - **Frame cost.** Every new render or physics feature states its cost story: pooled, capped, tier-gated, no
   allocation in the hot path. Measure the change against a baseline when in doubt. Derive values; do not bake them.
+- **Timers credit elapsed world time, never a fixed amount a tick.** A `setInterval` fires late when frames run long
+  (on CI's software GPU a 500 ms timer came every 1 to 2 s), so a rate applied per tick runs at a fraction of its
+  number; read `worldNow()`, credit the span since the last tick (capped, so a stall is not paid in one lump), and
+  forget the last stamp while the world is held (`game/vitality.js` `regenTick`, DECISIONS item D+3).
 - **ECS.** miniplex is a narrow slice (mobs, loot, XP, grass, the minimap and compass, nametags, element zones, hurl, squad AI:
   `grep -rln "ecs/world" frontend/src | grep -v test`), not the whole architecture. The store owns persisted state.
 - **Design language** (S1-C bold-flat, 2026-06-01). Tokens: `src/theme/tokens.js` to `src/theme/cssVars.js`

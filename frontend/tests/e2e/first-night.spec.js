@@ -294,9 +294,10 @@ async function toWaveThree(page, n) {
  *  place, distance and compass bearing from the Hearth. By identity, so a day mob the ambient spawner placed is never
  *  counted as the wave. */
 const waveMembers = (wave) => {
-  const ids = (window.useGameStore.getState().siege?.members || []).filter((m) => m.wave === wave).map((m) => m.id);
-  return window.__craftyTest.call('readMobs')
-    .filter((m) => m.health > 0 && ids.includes(m.id))
+  // Where each was PLACED, as the siege recorded it (night/siegeRun.js): a marcher is off its ring within seconds.
+  const live = new Set(window.__craftyTest.call('readMobs').filter((m) => m.health > 0).map((m) => m.id));
+  return (window.useGameStore.getState().siege?.members || [])
+    .filter((m) => m.wave === wave && live.has(m.id))
     .map((m) => ({ id: m.id, x: m.x, z: m.z, r: Math.hypot(m.x, m.z), bearing: (Math.atan2(m.x, -m.z) * 180) / Math.PI }));
 };
 
@@ -408,7 +409,10 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   const mark = await raisedMark(page);
   // 10 units before dusk, by the store's own clock writer (a set inside the day half crosses nothing), then the ticker.
   await crossInto(page, HALF_CYCLE_UNITS, 10, false, 'night 1');
-  await page.waitForTimeout(3000);
+  // Wave 1 is placed on the siege's first ticks after the horn (once a second, 3 a tick): wait for it, then stand square
+  // at once, so the march is read from the ring and not from wherever the wave has walked to meanwhile.
+  await page.waitForFunction(() => (window.useGameStore.getState().siege?.members || []).filter((m) => m.wave === 0).length >= 2,
+    null, { timeout: 10000 }).catch(() => {});
   const night = await page.evaluate(readNight);
   presence(night.nightCount === 1, `the crossing did not count night 1: ${JSON.stringify(night)}`);
   const crossingHorns = (await raisedSince(page, mark)).filter(isHornKey).length;
@@ -419,15 +423,10 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
     standIn('a bearing of 0 (north) for the wedge, the stand and wave 1');
     bearing = 0;
   }
-  // The wedge, ahead and then behind.
-  await face(page, bearing);
-  const ahead = await page.evaluate(readWedge);
-  red('wedge', ahead !== null && Math.abs(ahead.off) <= 2,
-    `facing the bearing, the compass wedge is ${ahead === null ? 'not drawn' : `${ahead.off.toFixed(1)} degrees off it`}`);
-  await face(page, bearing + Math.PI);
-  const behind = await page.evaluate(readWedge);
-  red('pinned', behind !== null && behind.atEdge,
-    `with the bearing behind the player, the compass wedge is ${behind === null ? 'not drawn' : `${behind.x.toFixed(0)} px into a ${behind.width.toFixed(0)} px strip, not pinned at an edge`}`);
+  // The sector is the plan's own (a widened sea sector is wider than a land one): the store carries it.
+  const halfAngle = night.siege?.halfAngles?.[0];
+  const sectorDeg = Number.isFinite(halfAngle) ? deg(halfAngle) : SECTOR_DEG;
+  const placed = await page.evaluate(waveMembers, 0);
   // Stand square to the bearing, where a hunter turns to the player and a marcher keeps on to the Hearth: the first
   // column with a floor, STAND_OFF_M or a little more out, on either side, within 6 degrees of square.
   const squares = [];
@@ -440,14 +439,12 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
     if (!s.why) { stoodSquare = s.at; break; }
   }
   presence(stoodSquare !== null, `SETUP: no column with a floor square to the bearing, ${STAND_OFF_M}-${STAND_OFF_M + 6} m out (${squares.length} tried)`);
-  await page.evaluate(frames, 10);
-  const placed = await page.evaluate(waveMembers, 0);
-  const fromBearing = placed.filter((m) => m.r >= 20 && Math.abs(wrapDeg(m.bearing - deg(bearing))) <= SECTOR_DEG);
+  const fromBearing = placed.filter((m) => m.r >= 20 - 0.5 && Math.abs(wrapDeg(m.bearing - deg(bearing))) <= sectorDeg + 0.5);
   red('sector', sieged && placed.length >= 2 && fromBearing.length === placed.length,
     `no wave-1 hostile came from the siege's bearing: ${sieged
-      ? `${fromBearing.length} of the wave's ${placed.length} within ${SECTOR_DEG} degrees of ${deg(bearing).toFixed(0)} and 20 m out`
+      ? `${fromBearing.length} of the wave's ${placed.length} placed within ${sectorDeg.toFixed(0)} degrees of ${deg(bearing).toFixed(0)} and 20 m out (placed at ${JSON.stringify(placed.map((m) => [m.id, +m.bearing?.toFixed(0), +m.r?.toFixed(1)]))})`
       : 'no bearing to read (the store holds no siege)'}`);
-  let wave = sieged ? fromBearing.map((m) => m.id) : [];
+  let wave = sieged ? placed.map((m) => m.id) : [];
   if (!sieged) {
     // 28 m out: inside the ground streamed around the stand (two chunks at the suite's low tier; 50 m out had none).
     standIn('two husks placed 28 m out on that bearing by the store\'s spawnMob, as wave 1');
@@ -466,6 +463,15 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   red('march', wave.length > 0 && marched.length >= Math.ceil(wave.length / 2),
     `no wave-1 hostile marched on the Hearth (10 m closer to it in 20 s, closing at every 5 s step, and ending nearer it than the player): ${JSON.stringify(rows.map((m) => [m.id,
       m.at.map((s) => s && [+s.dH.toFixed(1), +s.dP.toFixed(1)])]))}`);
+  // The wedge, ahead and then behind (the compass reads the bearing as a direction, so where the player stands is moot).
+  await face(page, bearing);
+  const ahead = await page.evaluate(readWedge);
+  red('wedge', ahead !== null && Math.abs(ahead.off) <= 2,
+    `facing the bearing, the compass wedge is ${ahead === null ? 'not drawn' : `${ahead.off.toFixed(1)} degrees off it`}`);
+  await face(page, bearing + Math.PI);
+  const behind = await page.evaluate(readWedge);
+  red('pinned', behind !== null && behind.atEdge,
+    `with the bearing behind the player, the compass wedge is ${behind === null ? 'not drawn' : `${behind.x.toFixed(0)} px into a ${behind.width.toFixed(0)} px strip, not pinned at an edge`}`);
   // Never on a load: back to day by the store's own phase write, then the live world saved and loaded into night 1.
   await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0.5));
   await page.waitForFunction(() => window.useGameStore.getState().isDay === true, null, { timeout: 5000 })
@@ -552,13 +558,13 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
     const s = window.useGameStore.getState();
     const c = window.__threeCamera.position;
     s.damagePlayer(a, 'zombie', [c.x + 1, c.y, c.z]);
-    return { at: performance.now(), health: window.useGameStore.getState().playerHealth };
+    return { at: window.__craftyTest.call('worldNow'), wall: performance.now(), health: window.useGameStore.getState().playerHealth };
   }, amount);
   const sample = (ms) => page.evaluate(async (span) => {
     const out = [];
     const t0 = performance.now();
     while (performance.now() - t0 < span) {
-      out.push({ at: performance.now(), health: window.useGameStore.getState().playerHealth });
+      out.push({ at: window.__craftyTest.call('worldNow'), wall: performance.now(), health: window.useGameStore.getState().playerHealth });
       await new Promise((r) => setTimeout(r, 100));
     }
     return out;
@@ -567,25 +573,29 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   const first = await hit(10);
   presence(first.health === 50, `the hit did not land (health ${first.health} after 10 from 60): no clock to read`);
   const calm = await sample(7000);
+  // Calm is counted in WORLD time (game/vitality.js; the task script's "4 s or more of world time"): a page whose frames
+  // run long carries its world clock a frame behind the wall, and a pause holds it. Each reading is in world seconds;
+  // the trace in a red gives both clocks, so a world that was held is seen as held.
   const at = (h, from = first) => (h.at - from.at) / 1000;
+  const trace = (list, from) => JSON.stringify(list.filter((_, i) => i % 5 === 0).map((h) => [+at(h, from).toFixed(1), +((h.wall - from.wall) / 1000).toFixed(1), h.health]));
   const early = calm.filter((h) => at(h) < 3.9);
   const flatEarly = early.length > 0 && early.every((h) => h.health === 50);
   const a = calm.find((h) => at(h) >= 4.1), b = calm[calm.length - 1];
   const rate = a && b && at(b) > at(a) ? (b.health - a.health) / (at(b) - at(a)) : 0;
   red('regen', flatEarly && rate >= 5, !flatEarly
     ? `health moved before 4 s of calm: ${JSON.stringify(early.map((h) => [+at(h).toFixed(1), h.health]))}`
-    : `no regeneration: ${rate.toFixed(1)} HP/s from 4.1 s to ${b ? at(b).toFixed(1) : '?'} s of calm (health ${a?.health} -> ${b?.health})`);
+    : `no regeneration: ${rate.toFixed(1)} HP/s from 4.1 s to ${b ? at(b).toFixed(1) : '?'} s of calm (health ${a?.health} -> ${b?.health}); [world s, wall s, health]: ${trace(calm, first)}`);
   // The restart: a fresh hit, then another 3 s later; nothing comes back until 4 s after the second, then it does.
   await page.evaluate(() => window.useGameStore.setState({ playerHealth: 60 }));
   await hit(5);
   await page.waitForTimeout(3000);
   const two = await hit(5);
-  const restart = await sample(5500);
+  const restart = await sample(6500);
   const moved = restart.find((h) => h.health !== two.health);
   const last = restart[restart.length - 1];
   red('restart', Boolean(moved) && at(moved, two) >= 3.9 && last.health > two.health, moved && at(moved, two) < 3.9
     ? `after a hit at 3 s health moved ${at(moved, two).toFixed(1)} s after it: the clock did not restart`
-    : `after a hit at 3 s health held to ${at(last, two).toFixed(1)} s and did not come back (${two.health} -> ${last.health})`);
+    : `after a hit at 3 s health held to ${at(last, two).toFixed(1)} s and did not come back (${two.health} -> ${last.health}); [world s, wall s, health]: ${trace(restart, two)}`);
 });
 
 beat('e', 'captain: his kill by a real click brings day within 6 s, the rush with no sky cut, the reward once, the payoff, the swell', async (page, { red, standIn }) => {

@@ -224,26 +224,29 @@ describe.each(HOLDS)('the player stats provider, held by $name', ({ hold, releas
   });
 });
 
+// Health is credited by the WORLD time each tick covers (game/vitality.js), so these drive the world clock with the
+// timers, a frame every 100 ms, as the game's frame loop does. A tick's first reading after a hold credits nothing.
+const live = (ms) => { for (let t = 0; t < ms; t += 100) { advance(100); tickWorldClock(); } };
+
 describe.each(HOLDS)('health on calm (W3-A V2), held by $name', ({ hold, release }) => {
   it('health comes back on calm in play, holds while the world is held, and comes back again on release', async () => {
+    tickWorldClock();
     useGameStore.setState({ playerHealth: 40, maxHealth: 100, isAlive: true, lastHurtAt: null });
     await mountStatsProvider();
-    advance(1000);
-    expect(useGameStore.getState().playerHealth, 'health never came back in a calm play').toBe(46);
+    live(1500);
+    expect(useGameStore.getState().playerHealth, 'health never came back in a calm play (6 HP a second)').toBe(46);
     hold();
-    advance(5000);
+    live(5000);
     expect(useGameStore.getState().playerHealth, 'health came back while the world was held').toBe(46);
     release();
-    advance(1000);
-    expect(useGameStore.getState().playerHealth, 'health did not come back after the release').toBe(52);
+    live(1500);
+    expect(useGameStore.getState().playerHealth, 'health did not come back after the release, or the hold was paid').toBe(52);
   });
 });
 
 describe('health on calm (W3-A V2): the 4 s after a hit', () => {
   it('flat for 4 s of world time after a hit, then back; a hit at 3 s restarts the clock; the dead gain nothing', async () => {
     const { worldNow } = await import('../../src/game/worldClock.js');
-    // The world clock moves with the frames, so a frame every 100 ms carries it with the timers.
-    const live = (ms) => { for (let t = 0; t < ms; t += 100) { advance(100); tickWorldClock(); } };
     tickWorldClock();
     useGameStore.setState({ playerHealth: 50, maxHealth: 100, isAlive: true, lastHurtAt: worldNow() });
     await mountStatsProvider();

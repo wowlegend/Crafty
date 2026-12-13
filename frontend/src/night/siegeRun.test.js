@@ -59,6 +59,9 @@ describe('the siege at nightfall and its first wave', () => {
       expect(e).toMatchObject({ siegeRole: 'wave', siegeWave: 0, elite: null });
     }
     expect(w.state.siege.members.map((m) => m.id)).toEqual(placed.map((e) => e.id));
+    // Each member's placement is kept (a marcher is off its ring in seconds), and the plan's half-angle beside its bearing.
+    expect(w.state.siege.members.map((m) => [m.x, m.z])).toEqual(placed.map((e) => [e.position.x, e.position.z]));
+    expect(w.state.siege.halfAngles).toEqual([Math.PI / 6]);
     expect(w.state.siege.wave).toBe(1);
     expect(w.sent).toEqual([[EVENTS.siegeWave, 1, 1, placed.map((e) => e.id)]]);
   });
