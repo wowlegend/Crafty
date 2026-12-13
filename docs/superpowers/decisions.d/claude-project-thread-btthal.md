@@ -168,3 +168,13 @@ D+16. **Each return of the dragon learns a move** (`game/dragonMoves.js`; Shadow
       fix.** The first draft put the learned moves on the tier record the boot chunk carries and the size gate caught
       it; a fact only the lazy dragon reads belongs in the lazy dragon, so the move machine now owns what a tier
       learns and `bossTier.js` keeps only what boots (the name, the health, the ward).
+
+D+17. **The title names no key, and neither does the hotbar** (W3-C; the reset plan's row 47;
+      `AUDIT:replica-1101:4-ui-20`). The title's keyboard hint strip is deleted on every input: the title is the pitch,
+      and the HUD's controls card teaches the keys at the moment of play, on a keyboard only. Its five `hint.*` keys
+      leave both string tables. The hotbar's slot numbers 1 to 9 are deleted: digits 1 to 4 pick spells and 5 to 9 do
+      nothing, so the numbers taught a binding that did not exist; a block is picked by the wheel or a click, and a slot
+      draws its swatch and its count. The gates read the rendered title on desktop and touch, the string tables, and
+      every hotbar slot. **Reflection and process fix.** Both were copy that described an input instead of the game;
+      the boot chunk had 126 bytes of room and these deletions give some back for the touch copy that follows, so a
+      W3-C unit that adds strings first takes out a string nobody needs.
