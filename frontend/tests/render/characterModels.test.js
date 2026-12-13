@@ -24,6 +24,7 @@ const SMITH = fileOf('hub-smith');
 const MODELS = [
   ...ROLES.map((role) => ({ name: `hub-${role}`, foot: -0.5, tall: [2.0, 2.5] })),
   { name: 'mob-bonepicker', foot: -0.6, tall: [2.5, 3.0], glow: true, fights: true },
+  { name: 'mob-emberhusk', foot: -0.6, tall: [2.4, 3.0], glow: true, fights: true },
 ];
 const BONEPICKER = fileOf('mob-bonepicker');
 // The clips a fighter carries, and each one's length in seconds.
@@ -120,15 +121,19 @@ describe.each(MODELS)('the $name model file', ({ name, foot, tall, glow, fights 
     expect(byName[`${name}-face`].mesh.skeleton.bones.map((b) => b.name)).toEqual(
       byName[name].mesh.skeleton.bones.map((b) => b.name),
     );
-    // A hostile's glowing eyes are their own unlit part, in front of its face; a hub NPC has none.
+    // A hostile's glowing eyes are their own unlit part, in front of its face; a hub NPC has none. The glow may hold
+    // more than the eyes (the Ember Husk's heart burns in its chest), so the eyes are read as the glow up in the head.
     expect(inst.meshes.filter((m) => m.part === 'glow').map((m) => m.mesh.name)).toEqual(glow ? [`${name}-glow`] : []);
     if (glow) {
       const g = byName[`${name}-glow`];
       expect(g.outline).toBe(false);
       const pos = g.mesh.geometry.getAttribute('position');
-      let y = 0, z = 0;
-      for (let i = 0; i < pos.count; i++) { y += pos.getY(i); z += pos.getZ(i); }
-      expect(y / pos.count).toBeGreaterThan(1.2); // up in the head
+      let eyes = 0, z = 0;
+      for (let i = 0; i < pos.count; i++) {
+        if (pos.getY(i) > 1.2) eyes += 1; // up in the head
+        z += pos.getZ(i);
+      }
+      expect(eyes / pos.count, 'the glow up in the head, the eyes').toBeGreaterThan(0.3);
       expect(z / pos.count).toBeGreaterThan(0.3); // on its front
     }
     // The face paint sits on the head: every one of its vertices is skinned to the head or the spine (the buckle).
@@ -172,14 +177,17 @@ describe('which characters draw a model', () => {
     expect(characterModelUrl(null)).toBeNull();
   });
 
-  it('a wild Bonepicker draws its model; a bound one, a hybrid and a mob type with no model keep the box', () => {
-    expect(Object.keys(MOB_MODEL_URLS)).toEqual(['skeleton']);
+  it('a wild Bonepicker or Ember Husk draws its model; a bound one, a hybrid and a mob type with no model keep the box', () => {
+    expect(Object.keys(MOB_MODEL_URLS)).toEqual(['skeleton', 'emberhusk']);
     const at = (type, extra = {}) => ({ ...mobEntity(type, 1, new THREE.Vector3()), ...extra });
     expect(characterModelUrl(at('skeleton'))).toBe(MOB_MODEL_URLS.skeleton);
     expect(characterModelUrl(at('skeleton', { elite: 'ember' }))).toBe(MOB_MODEL_URLS.skeleton);
     expect(characterModelUrl(at('skeleton', { isAlly: true }))).toBeNull();
     expect(characterModelUrl(at('skeleton', { bodySize: [1, 1, 1] }))).toBeNull();
     expect(characterModelUrl(at('skeleton', { legMode: 'quad' }))).toBeNull();
+    expect(characterModelUrl(at('emberhusk'))).toBe(MOB_MODEL_URLS.emberhusk);
+    expect(MOB_MODEL_URLS.emberhusk).not.toBe(MOB_MODEL_URLS.skeleton);
+    expect(characterModelUrl(at('emberhusk', { isAlly: true }))).toBeNull();
     expect(characterModelUrl(at('zombie'))).toBeNull();
     expect(characterModelUrl(at('villager'))).toBeNull();
   });
