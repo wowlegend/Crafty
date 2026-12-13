@@ -4,11 +4,13 @@ import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
 import { HALF_CYCLE_UNITS, CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
 import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
+import { MAX_SPAN_MS } from '../../src/game/vitality.js';
 import { installNoticeLog, isHornKey } from '../../scripts/visual/_firstNight.mjs';
 import { BEATS, AWAITS, compareReds, redLine, unitsOf } from './_firstNightAwaits.js';
 import { respawnCases, caseHolds, roseRight, distances } from './_firstNightRespawn.js';
 import { marches, READINGS } from './_firstNightMarch.js';
 import { skySteps, firstCut, medianFrameSec } from './_firstNightSky.js';
+import { settledAfter, paidRate, ticksToDay } from './_firstNightClock.js';
 
 // THE FIRST NIGHT, PLAYED (the W3-A task script's U0: docs/superpowers/plans/2026-11-01-w3a-first-night-tasks.md; the
 // brief's acceptance 1; DECISIONS 2026-11-01 (W3-A PR C) items 482 and 485-492). Eight beats, each its own test of 120 s
@@ -68,10 +70,12 @@ import { skySteps, firstCut, medianFrameSec } from './_firstNightSky.js';
 
 const OPT_IN = process.env.FIRST_NIGHT_AWAITING === '1';
 const BEAT_BUDGET_MS = 120000;
+const RETURN_FRAMES = 8; // (c): the return is RETURN_SEC of easing and the follow's own lerp, a few frames at any rate
 const REVEAL_SEC = 1.2; // the task script's B1 window: the held view from 1.2 s, fixed here so B1's rewrite cannot move it
 const SECTOR_DEG = 30; // a wave placed "from one bearing": within this of it, 20 m or more out
 const STAND_OFF_M = 32; // where (b) stands, square to the bearing: past every aggro range (game/mobArchetypes.js, 28 at most)
 const ATTEMPTS = 200;
+const DAY_TICKS = 6; // (e): the captain's kill brings day within 6 s, 6 of the day clock's 1 s ticks
 const RUSH_UNITS_PER_SEC = 60; // the task script's N6a: the dawn rush steps the clock 60 units a 1 s tick
 
 const BRAZIER = [2.4, HEARTH_Y + 0.5, 2.4]; // Terrain.jsx HomeAnchorRender: the brazier group on the plinth
@@ -545,7 +549,8 @@ beat('c', 'beast: a real R on a full bar holds the camera behind the body for th
       const c = window.__threeCamera;
       const e = c.matrixWorld.elements;
       if (t) log.push({ at: performance.now(), form: !!s.beastFormActive, cam: c.position.toArray(), body: [t.x, t.y, t.z],
-        fwd: [-e[8], -e[10]], pp: s.playerPosition ? [s.playerPosition.x, s.playerPosition.z] : null });
+        fwd: [-e[8], -e[10]], pp: s.playerPosition ? [s.playerPosition.x, s.playerPosition.z] : null,
+        sim: window.__fnSim?.s ?? null, n: window.__fnSim?.frames ?? null });
       if (!window.__fnFramesDone) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -557,7 +562,10 @@ beat('c', 'beast: a real R on a full bar holds the camera behind the body for th
   await page.keyboard.up('r');
   await page.waitForFunction(() => window.useGameStore.getState().beastFormActive === false, null, { timeout: (roarSec + 4) * 1000 })
     .catch(() => { throw new Error(`PRESENCE: the beast form did not end within ${roarSec + 4} s of a ${roarSec} s roar`); });
-  await page.waitForTimeout(1500);
+  // Past the return's reading: 1 s of world time and RETURN_FRAMES frames after the form's end, and some to spare.
+  const ended = await page.evaluate(() => ({ ...window.__fnSim }));
+  await page.waitForFunction(({ s, frames, n }) => window.__fnSim.s - s >= 1.5 && window.__fnSim.frames - frames >= n,
+    { s: ended.s, frames: ended.frames, n: RETURN_FRAMES + 4 }, { timeout: 30000 }).catch(() => {});
   const log = await page.evaluate(() => { window.__fnFramesDone = true; return window.__fnFrames; });
   const start = log.find((f) => f.form);
   const end = [...log].reverse().find((f) => f.form);
@@ -576,10 +584,16 @@ beat('c', 'beast: a real R on a full bar holds the camera behind the body for th
   red('held', held.length > 0 && !lost, lost
     ? `the camera is back at the eye at ${s(lost).toFixed(2)} s of a ${roarSec} s form (${behind(lost).m.toFixed(2)} m from the body)`
     : 'no frame inside the form after the reveal');
-  const after = log.filter((f) => f.at > end.at && (f.at - end.at) / 1000 >= 1);
-  const home = after[0] ? Math.hypot(after[0].cam[0] - after[0].body[0], after[0].cam[1] - (after[0].body[1] + EYE_HEIGHT_M), after[0].cam[2] - after[0].body[2]) : null;
+  // "1 s after" is 1 s of the world's stepped time (installSimClock) and RETURN_FRAMES drawn frames: CI's software
+  // renderer can draw one frame seconds long, and the return is a few frames of easing, so a wall second there can hold
+  // a single frame. On a real device a second is 60 frames.
+  const back = settledAfter(log, end, 1, RETURN_FRAMES);
+  const home = back ? Math.hypot(back.cam[0] - back.body[0], back.cam[1] - (back.body[1] + EYE_HEIGHT_M), back.cam[2] - back.body[2]) : null;
+  presence(end.sim !== null && log.some((f) => f.at > end.at), `the frame log has no world clock or no frame after the form (${log.length} frames)`);
   red('return', heldBehind(end) && home !== null && home < 0.3, heldBehind(end)
-    ? `1 s after the form ended the camera is ${home?.toFixed(2)} m from the eye`
+    ? (home === null
+      ? `the page drew no frame 1 s of world time and ${RETURN_FRAMES} frames after the form ended, in the ${log.filter((f) => f.at > end.at).length} it drew`
+      : `1 s of world time and ${RETURN_FRAMES} frames after the form ended the camera is ${home.toFixed(2)} m from the eye`)
     : `the camera was not held to the form's end (${behind(end).m.toFixed(2)} m from the body at its last frame), so there is no return from a held view to read`);
   const drift = log.filter((f) => f.form && f.pp).map((f) => flat(f.pp, [f.body[0], f.body[2]]));
   red('eye', drift.length > 0 && Math.max(...drift) <= 1, `playerPosition left the body by ${Math.max(0, ...drift).toFixed(2)} m during the form (${drift.length} frames)`);
@@ -598,7 +612,7 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   // of wall time read until a stall ended early, its last readings unread. The wall cap only bounds a world that is held.
   const hitThenSample = (amount, from, span) => page.evaluate(async ([a, h, ms]) => {
     const now = () => window.__craftyTest.call('worldNow');
-    const read = () => ({ at: now(), wall: performance.now(), health: window.useGameStore.getState().playerHealth });
+    const read = () => ({ at: now(), wall: performance.now(), health: window.useGameStore.getState().playerHealth, max: window.useGameStore.getState().maxHealth });
     if (h != null) window.useGameStore.setState({ playerHealth: h });
     if (a > 0) {
       const c = window.__threeCamera.position;
@@ -612,7 +626,7 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
     }
     return { hit, out };
   }, [amount, from, span]);
-  const { hit: first, out: calm } = await hitThenSample(10, 60, 7000);
+  const { hit: first, out: calm } = await hitThenSample(10, 60, 14000);
   presence(first.health === 50, `the hit did not land (health ${first.health} after 10 from 60): no clock to read`);
   // Calm is counted in WORLD time (game/vitality.js; the task script's "4 s or more of world time"): a page whose frames
   // run long carries its world clock a frame behind the wall, and a pause holds it. Each reading is in world seconds;
@@ -622,11 +636,14 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   const early = calm.filter((h) => at(h) < 3.9);
   presence(early.length > 0, `the page drew nothing for the first 3.9 s after the hit (its first reading came at ${calm[0] ? at(calm[0]).toFixed(1) : '?'} s): no early calm to read`);
   const flatEarly = early.length > 0 && early.every((h) => h.health === 50);
-  const a = calm.find((h) => at(h) >= 4.1), b = calm[calm.length - 1];
-  const rate = a && b && at(b) > at(a) ? (b.health - a.health) / (at(b) - at(a)) : 0;
-  red('regen', flatEarly && rate >= 5, !flatEarly
+  // Read between ticks, for the time the game pays (tests/e2e/_firstNightClock.js paidRate): off the window's ends, a
+  // rate on CI's late timers was a tick short at one end and read a third low.
+  const { rate, paid, a, b, changed } = paidRate(calm, first, 4.1, MAX_SPAN_MS);
+  red('regen', flatEarly && rate !== null && rate >= 5, !flatEarly
     ? `health moved before 4 s of calm: ${JSON.stringify(early.map((h) => [+at(h).toFixed(1), h.health]))}`
-    : `no regeneration: ${rate.toFixed(1)} HP/s from 4.1 s to ${b ? at(b).toFixed(1) : '?'} s of calm (health ${a?.health} -> ${b?.health}); [world s, wall s, health]: ${trace(calm, first)}`);
+    : rate === null
+      ? `no regeneration to read: the health changed ${changed} times after 4.1 s of calm, over ${paid.toFixed(1)} s of paid world time (2 s or more reads a rate); [world s, wall s, health]: ${trace(calm, first)}`
+      : `no regeneration: ${rate.toFixed(1)} HP/s over ${paid.toFixed(1)} s of paid calm from ${at(a).toFixed(1)} s (health ${a.health} -> ${b.health}); [world s, wall s, health]: ${trace(calm, first)}`);
   // The restart: a fresh hit, then another 3 s later; nothing comes back until 4 s after the second, then it does.
   await hitThenSample(5, 60, 3000);
   const { hit: two, out: restart } = await hitThenSample(5, null, 6500);
@@ -660,6 +677,11 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
   }, captainId);
   const mark = await noticeMark(page);
   await page.evaluate(() => {
+    // Each step of the day clock, and whether it was day before it, so the ticks up to the dawn can be counted.
+    const clock = window.__fnClockLog = [];
+    window.useGameStore.subscribe((s, p) => { if (s.gameTime !== p.gameTime) clock.push({ at: performance.now(), gameTime: s.gameTime, dayBefore: p.isDay }); });
+  });
+  await page.evaluate(() => {
     const log = window.__fnSky = [];
     const step = () => {
       const sky = window.__craftyTest.call('readSkyLight');
@@ -683,8 +705,12 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
   presence(aim?.found && aim.inCone && aim.active, `SETUP: on the click's own mousedown the captain was not in the swing's reach: ${JSON.stringify(aim)}`);
   await page.waitForFunction((id) => !window.__craftyTest.call('readMobs').some((m) => m.id === id && m.health > 0), captainId, { timeout: 5000 })
     .catch(() => { throw new Error(`PRESENCE: a real left click on the captain at 1 HP, in the swing's reach, did not kill him: ${JSON.stringify(aim)}`); });
-  const killedAt = Date.now();
-  const dayCame = await page.waitForFunction(() => window.useGameStore.getState().isDay === true, null, { timeout: 6000 }).then(() => true, () => false);
+  // "Within 6 s" is 6 of the day clock's own 1 s ticks (game/useDayNightClock.js), counted from the kill: CI's software
+  // renderer fires a 1 s interval every 1 to 2 s, and a hitstop skips the tick it covers, so 6 wall seconds there held as
+  // few as 3 ticks of a rush that takes 4. On a real device a tick is a second.
+  const killedAt = await page.evaluate(() => performance.now());
+  const dayCame = await page.waitForFunction(() => window.useGameStore.getState().isDay === true, null, { timeout: 30000 }).then(() => true, () => false);
+  const ticks = ticksToDay(await page.evaluate(() => window.__fnClockLog), killedAt);
   // When day did not come, what the night held: whether the kill broke the siege, the rush, the clock and its gate.
   const held = dayCame ? null : await page.evaluate((id) => {
     const s = window.useGameStore.getState();
@@ -692,7 +718,9 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
       active: window.__craftyTest.call('readIntents').active === true, alive: s.isAlive,
       shown: Object.keys(s).filter((k) => /^show/.test(k) && s[k] === true), hitstopMs: Math.round((s.hitstopUntil || 0) - performance.now()) };
   }, captainId);
-  red('day', dayCame && Date.now() - killedAt <= 6000, `the captain's kill did not bring day within 6 s${held ? ` ${JSON.stringify(held)}` : ''}`);
+  red('day', dayCame && ticks <= DAY_TICKS, dayCame
+    ? `the captain's kill brought day on the ${ticks}th tick of the day clock after it, past ${DAY_TICKS}`
+    : `the captain's kill did not bring day within 30 s${held ? ` ${JSON.stringify(held)}` : ''}`);
   await page.waitForTimeout(3000);
   const log = await page.evaluate(() => { window.__fnSkyDone = true; return window.__fnSky; });
   const sky = log.filter((f) => Number.isFinite(f.cycle));
