@@ -10,6 +10,7 @@ import { buildFootprint } from '../game/buildFootprint.js';
 import { CHUNK_HEIGHT } from './chunkLayout.js';
 import { GOODS } from '../game/forge.js';
 import { notifyDenied } from '../ui/denyToast.js';
+import { recordPlaced } from './blockRecord.js';
 
 // The blocks only Mara's Forge makes: their refusal says where more come from.
 const FORGED = new Set(GOODS.map((g) => g.give));
@@ -139,9 +140,7 @@ export function placeAtHit(h, { editCells, playPlace, cells: solidCells }) {
 
         const kept = recordable.map((i) => paid[i]);
         if (kept.length) {
-            const newBlocks = new Map(s.worldBlocks);
-            for (const c of kept) newBlocks.set(`${c.x}_${c.y}_${c.z}`, numericType);
-            s.setWorldBlocks(newBlocks);
+            s.setWorldBlocks(recordPlaced(s.worldBlocks, kept.map((c) => `${c.x}_${c.y}_${c.z}`), numericType));
         }
 
         // The chest's identity lives in the `chests` Map; its voxel is wood (world/blockIds.js BLOCK_ALIAS).

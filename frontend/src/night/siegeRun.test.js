@@ -4,6 +4,7 @@ import { WAVE_UNITS, CAPTAIN_SCALE, waveSizes } from './siegeDirector.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 import { EVENTS } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { recordPlaced } from '../world/blockRecord.js';
 
 // THE SIEGE, RUN (W3-A task script, unit N5): the director over a fake world. Each case drives nightfall and the 1 Hz
 // tick as the game does, and reads what the world and the store hold, never the director's insides.
@@ -13,10 +14,10 @@ const wrap = (d) => ((d + 540) % 360) - 180;
 const bearingOf = (e) => deg(Math.atan2(e.position.x, -e.position.z));
 const fromHearth = (e) => Math.hypot(e.position.x, e.position.z);
 
-function world({ night = 1, refuse = () => false, landScore = () => 3, day = [], player = { x: 0, z: 0 } } = {}) {
+function world({ night = 1, refuse = () => false, landScore = () => 3, day = [], player = { x: 0, z: 0 }, worldBlocks = new Map() } = {}) {
   let seed = 7;
   const rng = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-  const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: 42, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [] };
+  const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: 42, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [], worldBlocks };
   const mobs = [...day];
   const sent = [];
   const lends = [];
@@ -146,6 +147,23 @@ describe('the march', () => {
     w.director.nightfall(1);
     w.at(0);
     for (const e of siegeMobs(w)) expect([e.marchX, e.marchZ]).toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
+  });
+
+  it('a build of six blocks near the player draws the march off the Hearth, read again at each wave launch', () => {
+    const player = { x: 30, z: 0 };
+    const w = world({ player });
+    w.director.nightfall(1);
+    w.at(0);
+    for (const e of siegeMobs(w)) expect([e.marchX, e.marchZ], 'no build yet').toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
+    // Six blocks in a row at x 30..35, z 4: read at the next wave's launch, not before it.
+    w.state.worldBlocks = recordPlaced(w.state.worldBlocks, Array.from({ length: 6 }, (_, i) => `${30 + i}_10_4`), 3);
+    w.at(1);
+    for (const e of siegeMobs(w)) expect(e.marchX, 'the build was read between launches').toBe(HEARTH_BRAZIER.x);
+    // The next wave's members are new marchers, so their first step is straight at the objective the launch read.
+    w.at(WAVE_UNITS[1]);
+    const second = siegeMobs(w).filter((e) => e.siegeWave === 1);
+    expect(second.length, 'SETUP: wave 2 placed no one').toBeGreaterThan(0);
+    for (const e of second) expect([e.marchX, e.marchZ]).toEqual([33, 4.5]);
   });
 
   it('dawn releases the marchers and ends the siege; a load that nulls the siege ends it on the next tick', () => {
