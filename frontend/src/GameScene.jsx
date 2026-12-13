@@ -317,7 +317,8 @@ export const GameScene = React.memo(function GameSceneRender({
         camera={{
           fov: 75,
           near: 0.1,
-          far: 500,
+          // Past the horizon ring (world/farField.js HORIZON_OUTER, 2.6 km): the wild lands' ranges stand that far off.
+          far: 3000,
           position: [0, 30, 0]
         }}
         onCreated={({ gl, camera, scene }) => {

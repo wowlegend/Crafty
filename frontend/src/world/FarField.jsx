@@ -6,16 +6,18 @@
 // generated lines as the terrain: the danger-mood grade (render/landGrade.js), the cloud shadows
 // (render/cloudField.js) and the aerial haze (render/aerialPerspective.js) — so where the loaded terrain meets
 // it there is no change of treatment to read as a seam, least of all in the boss fight (QUEUE R3.7).
-// Flat-shaded vertex colours: bold-flat, no textures at 400 m.
+// Flat-shaded vertex colours: bold-flat, no textures at 400 m. TWO rings (World W1): the near ring to FAR_OUTER, and
+// the horizon ring from there to HORIZON_OUTER (2.6 km), where the wild lands' ranges stand over the haze.
 //
 // HOLE-PUNCHED by the loaded chunks (QUEUE R3.9): the ring sits at the true surface and its fragment shader
 // discards over every chunk Terrain has on screen (world/loadedChunks.js), read as a 64x64 R8 mask around the
 // player. So real terrain and its impostor never overlap, and there is no sink to get wrong.
 //
-// Rebuilt ONLY when the player crosses a FAR_RECENTRE cell (snapCentre), never per frame — the geometry is a
-// pure function of that cell, so the ring does not swim and a capture (pinned player) is deterministic. A
-// rebuild refills ONE persistent set of buffers; the index is built once (QUEUE R3.10). The mask is rebuilt
-// only when the loaded set's version or the player's chunk changes.
+// Rebuilt ONLY when the player crosses a FAR_RECENTRE cell (HORIZON_RECENTRE for the horizon ring; snapCentre), never
+// per frame — the geometry is a pure function of that cell, so a ring does not swim and a capture (pinned player)
+// settles to one picture. A rebuild runs a few rows a frame into back buffers and is published whole (stepRing), so it
+// never costs one frame the whole sampling; the index is built once (QUEUE R3.10). The mask is rebuilt only when the
+// loaded set's version or the player's chunk changes.
 // Game-Loop-Isolation: the player position is a transient read in useFrame, never a subscription.
 import { useMemo, useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -25,7 +27,8 @@ import { surfaceBlockAt } from './climate.js';
 import { sharedVoxelTextures } from './proceduralTextures.js';
 import { TERRAIN_SURFACE } from './terrainSurface.js';
 import {
-  farFieldVertices, farFieldIndex, farInnerRadius, snapCentre, layerMeanLinear, FAR_OUTER, FAR_RINGS, FAR_SECTORS,
+  farFieldVertexSteps, farFieldIndex, farInnerRadius, snapCentre, layerMeanLinear, FAR_OUTER, FAR_RINGS, FAR_SECTORS,
+  FAR_SKIRT, HORIZON_OUTER, HORIZON_RECENTRE, HORIZON_RINGS, HORIZON_SECTORS, horizonInnerRadius,
 } from './farField.js';
 import { LOADED_MASK_SIZE, buildLoadedMask, loadedMaskGlsl, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.js';
 import { aerialGlsl } from '../render/aerialPerspective.js';
@@ -39,7 +42,9 @@ const LAND_GRADE_GLSL = landGradeGlsl();
 const CLOUD_SHADOW_GLSL = cloudShadowGlsl();
 const LOADED_MASK_GLSL = loadedMaskGlsl();
 
-function makeFarMaterial(maskTex, maskOrigin) {
+// The horizon ring (farField.js HORIZON_*) is the same material with another hole: not the loaded chunks (it lies past
+// them all) but the disk the near ring covers, round the near ring's centre, so the two rings never draw the same land.
+function makeFarMaterial(maskTex, maskOrigin, hole = null) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: TERRAIN_SURFACE.metalness });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.skyHorizon = { value: new THREE.Color(0.6, 0.75, 0.9) };
@@ -49,6 +54,7 @@ function makeFarMaterial(maskTex, maskOrigin) {
     shader.uniforms.uCloudCover = { value: cloudCoverRef.current };
     shader.uniforms.uLoadedMask = { value: maskTex };
     shader.uniforms.uMaskOrigin = { value: maskOrigin };
+    if (hole) shader.uniforms.uHole = { value: hole }; // xy the near ring's centre, z its radius
     shader.vertexShader = 'varying vec3 vWorldPos;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
@@ -59,13 +65,17 @@ function makeFarMaterial(maskTex, maskOrigin) {
       'uniform float mood;',
       'uniform sampler2D uLoadedMask;',
       'uniform vec2 uMaskOrigin;',
+      hole ? 'uniform vec3 uHole;' : '',
       'varying vec3 vWorldPos;',
       CLOUD_SHADOW_GLSL.decl,
       shader.fragmentShader,
     ].join('\n')
       .replace(
         '#include <clipping_planes_fragment>',
-        `#include <clipping_planes_fragment>
+        hole
+          ? `#include <clipping_planes_fragment>
+        if (distance(vWorldPos.xz, uHole.xy) < uHole.z) discard;`
+          : `#include <clipping_planes_fragment>
         ${LOADED_MASK_GLSL}`,
       )
       .replace(
@@ -97,31 +107,98 @@ export function setFarFieldMaterialFactory(make) {
 /** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const farFieldMaterialFactory = () => makeMaterial;
 
+// Rows of the horizon ring built per frame: about 1.5k columns, a few milliseconds on an iPad, so a rebuild (once per
+// 256 m walked) spreads over some 25 frames and never lands in one. The near ring builds 10 rows a frame.
+const HORIZON_ROWS_PER_FRAME = 7;
+const NEAR_ROWS_PER_FRAME = 10;
+
+function ringGeometry(rings, sectors, skirt) {
+  const rows = skirt > 0 ? rings + 1 : rings;
+  const g = new THREE.BufferGeometry();
+  const n = rows * sectors * 3;
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n), 3));
+  g.setIndex(new THREE.BufferAttribute(farFieldIndex(rows, sectors), 1));
+  g.setDrawRange(0, 0); // nothing to draw until the first build
+  // Back buffers the rows are built into over several frames; copied to the GPU arrays only when the ring is whole,
+  // so a half-built ring is never drawn.
+  g.userData.back = { positions: new Float32Array(n), colors: new Float32Array(n) };
+  return g;
+}
+
+/**
+ * One step of a ring's rebuild, called every frame: starts a build when (cx, cz, r0) names a ring the job is neither
+ * showing nor building, runs `job.rowsPerFrame` rows of it, and when the last row is done publishes the ring and calls
+ * `job.onPublish(cx, cz)` with the centre it was built for. `job` holds the ring's fixed configuration (rings, sectors,
+ * skirt, r1, sample, means) and its state; nothing is allocated on a frame that starts no build.
+ */
+function stepRing(job, geo, cx, cz, r0) {
+  const showing = job.shown && job.shown.cx === cx && job.shown.cz === cz && job.shown.r0 === r0;
+  const building = job.next && job.next.cx === cx && job.next.cz === cz && job.next.r0 === r0;
+  if (!showing && !building) {
+    job.next = { cx, cz, r0 };
+    job.steps = farFieldVertexSteps({
+      cx, cz, r0, r1: job.r1, rings: job.rings, sectors: job.sectors, skirt: job.skirt, sample: job.sample, means: job.means,
+      out: geo.userData.back,
+    });
+  }
+  if (!job.steps) return;
+  for (let k = 0; k < job.rowsPerFrame; k++) {
+    if (!job.steps.next().done) continue;
+    job.steps = null;
+    job.shown = job.next;
+    job.next = null;
+    const position = geo.getAttribute('position'), color = geo.getAttribute('color');
+    position.array.set(geo.userData.back.positions);
+    color.array.set(geo.userData.back.colors);
+    position.needsUpdate = true;
+    color.needsUpdate = true;
+    geo.setDrawRange(0, Infinity);
+    // No computeVertexNormals: the material is flatShading, which derives the normal from screen-space
+    // derivatives and never reads the attribute (review #4, R5.9 — it looped ~6k vertices per re-centre).
+    geo.computeBoundingSphere();
+    job.onPublish?.(job.shown.cx, job.shown.cz);
+    return;
+  }
+}
+
 export function FarField({ renderDistance }) {
   const means = useMemo(() => layerMeanLinear(sharedVoxelTextures()), []);
-  const geo = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    const n = FAR_RINGS * FAR_SECTORS * 3;
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n), 3));
-    g.setIndex(new THREE.BufferAttribute(farFieldIndex(FAR_RINGS, FAR_SECTORS), 1));
-    g.setDrawRange(0, 0); // nothing to draw until the first build
-    return g;
-  }, []);
+  const geo = useMemo(() => ringGeometry(FAR_RINGS, FAR_SECTORS, FAR_SKIRT), []);
+  const horizonGeo = useMemo(() => ringGeometry(HORIZON_RINGS, HORIZON_SECTORS, 0), []);
   const mask = useMemo(() => {
     const data = new Uint8Array(LOADED_MASK_SIZE * LOADED_MASK_SIZE);
     const tex = new THREE.DataTexture(data, LOADED_MASK_SIZE, LOADED_MASK_SIZE, THREE.RedFormat, THREE.UnsignedByteType);
     tex.needsUpdate = true;
     return { data, tex, origin: new THREE.Vector2() };
   }, []);
+  // The hole the horizon ring leaves for the near ring: the near ring's centre and its outer radius, less a metre so a
+  // sliver of overlap, never a gap, sits under the near ring's skirt. Set from the near ring the GPU holds, so the hole
+  // moves exactly when that ring does.
+  const hole = useMemo(() => new THREE.Vector3(0, 0, 0), []);
   const mat = useMemo(() => makeMaterial(mask.tex, mask.origin), [mask]);
-  const builtFor = useRef(null); // `${cx},${cz},${renderDistance}` of the geometry on the GPU
+  const horizonMat = useMemo(() => makeMaterial(mask.tex, mask.origin, hole), [mask, hole]);
+  const nearJob = useRef(null);
+  const horizonJob = useRef(null);
+  if (!nearJob.current) {
+    nearJob.current = {
+      rings: FAR_RINGS, sectors: FAR_SECTORS, skirt: FAR_SKIRT, r1: FAR_OUTER, sample: surfaceBlockAt, means,
+      rowsPerFrame: NEAR_ROWS_PER_FRAME, onPublish: (cx, cz) => hole.set(cx, cz, FAR_OUTER - 1),
+    };
+    horizonJob.current = {
+      rings: HORIZON_RINGS, sectors: HORIZON_SECTORS, skirt: 0, r1: HORIZON_OUTER, sample: surfaceBlockAt, means,
+      rowsPerFrame: HORIZON_ROWS_PER_FRAME,
+    };
+  }
   const maskFor = useRef(null); // `${version},${chunkX},${chunkZ}` of the mask on the GPU
-  useEffect(() => () => { geo.dispose(); mat.dispose(); mask.tex.dispose(); }, [geo, mat, mask]);
+  useEffect(() => () => {
+    geo.dispose(); horizonGeo.dispose(); mat.dispose(); horizonMat.dispose(); mask.tex.dispose();
+  }, [geo, horizonGeo, mat, horizonMat, mask]);
 
   useFrame((state) => {
-    const shader = mat.userData.shader;
-    if (shader) {
+    for (const m of [mat, horizonMat]) {
+      const shader = m.userData.shader;
+      if (!shader) continue;
       // The published sky frame's horizon, not a no-cycle re-sample (the noon horizon).
       shader.uniforms.skyHorizon.value.copy(skyFrameRef.current.skyHorizon);
       shader.uniforms.mood.value = moodRef.current;
@@ -143,23 +220,17 @@ export function FarField({ renderDistance }) {
     }
 
     const c = snapCentre(p.x, p.z);
-    const key = `${c.x},${c.z},${renderDistance}`;
-    if (builtFor.current === key) return;
-    builtFor.current = key;
-    const position = geo.getAttribute('position'), color = geo.getAttribute('color');
-    farFieldVertices({
-      cx: c.x, cz: c.z, r0: farInnerRadius(renderDistance), r1: FAR_OUTER, sample: surfaceBlockAt, means,
-      out: { positions: position.array, colors: color.array },
-    });
-    position.needsUpdate = true;
-    color.needsUpdate = true;
-    geo.setDrawRange(0, Infinity);
-    // No computeVertexNormals: the material is flatShading, which derives the normal from screen-space
-    // derivatives and never reads the attribute (review #4, R5.9 — it looped ~6k vertices per re-centre).
-    geo.computeBoundingSphere();
+    stepRing(nearJob.current, geo, c.x, c.z, farInnerRadius(renderDistance));
+    const h = snapCentre(p.x, p.z, HORIZON_RECENTRE);
+    stepRing(horizonJob.current, horizonGeo, h.x, h.z, horizonInnerRadius());
   });
 
   // The node twin dims the sun under clouds through its received shadow, which three builds only on a mesh that receives
   // shadows; the classic patch dims the direct light itself, so it keeps the shadow lookup off.
-  return <mesh geometry={geo} material={mat} frustumCulled={false} receiveShadow={!!mat.receivedShadowNode} castShadow={false} />;
+  return (
+    <>
+      <mesh geometry={geo} material={mat} frustumCulled={false} receiveShadow={!!mat.receivedShadowNode} castShadow={false} />
+      <mesh geometry={horizonGeo} material={horizonMat} frustumCulled={false} receiveShadow={!!horizonMat.receivedShadowNode} castShadow={false} />
+    </>
+  );
 }

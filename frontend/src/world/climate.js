@@ -1,12 +1,11 @@
 // Main-thread climate sampler (World — locomotion-audio interleave). Uses the SAME seeded noise
 // (world/worldNoise.js) as terrain.worker.js so the main thread can know the player's biome/surface — for
-// surface-keyed footstep audio, biome-ambient music, and landmark base-Y. The surface FORMULA is
-// imported from the shared world/heightAt.js (single source — NO hand-copied mirror; this file's
-// copy drifted once: it kept a stale, shallower base-height formula while the worker deepened its
-// relief, mis-placing landmarks + mis-keying footstep/ambience). Reuses pickBiome + the ocean consts.
-import { pickBiome } from './biomeTable.js';
-import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanSurfaceY, isSeaColumn } from './oceanProfile.js';
-import { computeHeight } from './heightAt.js';
+// surface-keyed footstep audio, biome-ambient music, and landmark base-Y. The surface comes from the shared
+// world/columnSurface.js, which reads world/heightAt.js computeHeight (single source — NO hand-copied mirror; this
+// file's copy drifted once: it kept a stale, shallower base-height formula while the worker deepened its relief,
+// mis-placing landmarks + mis-keying footstep/ambience).
+import { isSeaColumn } from './oceanProfile.js';
+import { columnSurface } from './columnSurface.js';
 import { makeWorldNoise } from './worldNoise.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
 
@@ -27,13 +26,11 @@ export function seedClimate(seed) {
 }
 
 // The gen surface block at a world column (ignores player edits + the Hearth stamp — see the plan).
+// The column comes from world/columnSurface.js, the same function the worker fills its voxels from (beach, rock and
+// snow lines included). `n` rides along so the far field can find the tree line the worker used.
 export function surfaceBlockAt(worldX, worldZ) {
-  const { continent, moisture, temperature, n, baseHeight } = computeHeight(noise2D, worldX, worldZ);
-  const surfaceY = continent < OCEAN_CONTINENT_THRESHOLD ? oceanSurfaceY(baseHeight, n, continent) : Math.floor(baseHeight);
-  const biome = pickBiome(temperature, moisture, continent);
-  let { surfaceBlock } = biome;
-  if (surfaceY < BEACH_BAND_TOP) surfaceBlock = 4; // beach (matches the worker's override)
-  return { surfaceBlock, surfaceY, isWater: isSeaColumn(surfaceY), biome: biome.name }; // biome: the far field colours by it
+  const { surfaceBlock, surfaceY, biome, n } = columnSurface(noise2D, worldX, worldZ);
+  return { surfaceBlock, surfaceY, isWater: isSeaColumn(surfaceY), biome: biome.name, n }; // biome: the far field colours by it
 }
 
 /**
