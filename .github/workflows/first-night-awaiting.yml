@@ -66,3 +66,47 @@ jobs:
           path: frontend/test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # THE FIRST NIGHT, PLAYED (W3-A J1's scripted night). scripts/visual/first-night.mjs plays ten minutes on the production
+  # build as a fresh player, by a bot on real input, and judges each beat on time and the pressure in band. A hosted
+  # runner has no GPU, so it runs on software GL (--allow-software): the beats and the pressure numbers hold, the frame
+  # rate does not. The report is printed to the log, since the run's artifacts are not readable from every session. Not a
+  # required check: J1 is a judgement point, recorded in DECISIONS from this log.
+  played:
+    name: first night (played, J1)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Install Playwright browsers
+        run: bash ../ci/install-chromium.sh
+
+      - name: Build
+        run: npm run build
+
+      - name: The First Night, played
+        run: |
+          set +e
+          node scripts/visual/first-night.mjs --allow-software --out "$RUNNER_TEMP/first-night"
+          code=$?
+          echo "first-night.mjs exit $code"
+          cat "$RUNNER_TEMP/first-night/first-night.json" 2>/dev/null || echo "no first-night.json"
+          exit $code
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: first-night-played
+          path: ${{ runner.temp }}/first-night/
+          retention-days: 14
+          if-no-files-found: ignore
