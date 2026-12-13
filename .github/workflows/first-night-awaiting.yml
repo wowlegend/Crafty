@@ -19,6 +19,9 @@ on:
       - 'frontend/src/systems/AIWorkerSystem.jsx'
       - 'frontend/tests/e2e/first-night.spec.js'
       - 'frontend/tests/e2e/_firstNight*.js'
+      - 'frontend/scripts/visual/first-night.mjs'
+      - 'frontend/scripts/visual/_firstNight.mjs'
+      - 'frontend/src/render/lookbookSeam.js'
   workflow_dispatch:
 
 permissions:
@@ -110,3 +113,32 @@ jobs:
           path: ${{ runner.temp }}/first-night/
           retention-days: 14
           if-no-files-found: ignore
+
+  # THE FIRST HOUR'S ECONOMY, MEASURED (W3-A E1). The same bot plays on past dawn until level 5 (or 25 minutes) and
+  # prints the economy: ember at the horn and wave 3, seconds to levels 2 and 5, coins at dawn and at level 5, the first
+  # Forge offer it could pay for. A DECISIONS item keeps or retunes the day-1 numbers from this log. Red only when a field
+  # was never measured; a field never reached is a measurement. Not a required check.
+  economy:
+    name: first night economy (E1)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Install Playwright browsers
+        run: bash ../ci/install-chromium.sh
+
+      - name: Build
+        run: npm run build
+
+      - name: The first hour, to level 5
+        run: node scripts/visual/first-night.mjs --allow-software --until level5 --out "$RUNNER_TEMP/first-hour"

@@ -83,8 +83,10 @@ describe('an item that is not gear says what it is for', () => {
     ['Iron Nugget', 'Nothing in the game uses it yet.'],
     ['Spider Eye', 'Nothing in the game uses it yet.'],
     ['stone', 'A block to build with, and a price Mara\'s Forge takes.'],
-    ['coal', 'A block to build with.'],
+    ['coal', 'A block to build with, and a price Mara\'s Forge takes.'],
+    ['cobblestone', 'A block to build with.'],
     ['chest', 'A storage chest: place it and keep items in it.'],
+    ['lantern', 'A light: place it, and nothing wild spawns within 16 m of it at night.'],
     ['Health Potion', 'Consumable: restores health or mana.'],
     ['Star Fragment', 'Consumable: use it from your inventory.'],
   ];

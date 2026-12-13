@@ -9,6 +9,7 @@ import { readSnareState } from '../game/snareChannel';
 import { getStance, readMoveTarget } from '../game/combatStance.js';
 import { readString } from '../game/meleeString.js';
 import { worldNow } from '../game/worldClock.js';
+import { EVENTS, on } from '../game/eventBus.js';
 import { isCaptureMode, enterCaptureMode, exitCaptureMode } from './captureMode.js';
 import { resetCaptureClock, stepCaptureFrames, captureFrameIndex, setCaptureFrame } from './captureClock.js';
 import { registerTestHook, installTestBridge } from './testBridge.js';
@@ -47,6 +48,14 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
   // mirror, so a latched intent — a Shift pressed with a panel open that spends itself as a roll the
   // moment lock returns — was unobservable from any test. Read-only; DEV-only like the whole bridge.
   registerTestHook('readIntents', () => ({ ...getInput() }));
+  // Every windup the bus delivers, stamped on the page clock: the night-voices E2E times a windup's voice against the
+  // moment its windup started, which only the bus knows (a frame can be hundreds of ms on CI). The last 50; a copy.
+  const windups = [];
+  on(EVENTS.windupStart, (type, at, entity) => {
+    windups.push({ at: performance.now(), type, id: entity?.id ?? null, pos: [...at] });
+    if (windups.length > 50) windups.shift();
+  });
+  registerTestHook('readWindups', () => windups.map((w) => ({ ...w, pos: [...w.pos] })));
   // Read the live mobs (ECS authority, not the damped render group). The world-hitstop E2E needs to see
   // a knockback impulse HELD across a freeze and spent after it, and the ECS is otherwise unreachable
   // from a page. Read-only; a copy, so a spec cannot mutate an entity through it.

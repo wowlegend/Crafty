@@ -295,7 +295,12 @@ const HomeAnchorRender = () => {
 const LANDMARK_PAL = { stone: '#8A8A8A', dark: '#5A5A5A', accent: '#6B4A2F' };
 // B3: the shrine palette — stone/dark + a warm-gold CRYSTAL heart (the lit focal block the quests reference).
 const SHRINE_PAL = { stone: '#8A8A8A', dark: '#5A5A5A', crystal: '#E0B468' };
-function Landmark({ type, baseY }) {
+// A relit shrine (W3-B): its crystal burns ember, and a column of its light stands over it for good, seen across the
+// frontier. An unlit one is a cold crystal that waits to be held (night/shrineHold.js). The column is additive and
+// unfogged, the same make as FarBeacon's guiding beam, so the two read as one language of light.
+const LIT_EMBER = '#FFB347';
+const LIT_BEAM_M = 160;
+function Landmark({ type, baseY, lit = false }) {
     const top = Math.max(baseY + 58, 104); // S8d: taller wayfinding silhouette -- reads as a far-off landmark (was +46/92); clears fog (Y56) + valley mist
     const h = top - baseY;
     if (type === 0) { // B3 Shrine: stepped altar plinth + 4 framing pillars + canopy lintel + a warm crystal heart
@@ -304,7 +309,17 @@ function Landmark({ type, baseY }) {
                 {shrineParts(baseY, top).map((p, i) => (
                     <Cube key={i} position={p.position} size={p.size} color={SHRINE_PAL[p.tone]} castShadow={false} />
                 ))}
-                {!isCaptureMode() && <Emissive position={[0, top + 1, 0]} size={2.6} color="#F5D76E" intensity={5.0} />}{/* the shrine's lit beacon (warm gold); real-play only */}
+                {/* the crystal: cold until relit, ember after; real-play only */}
+                {!isCaptureMode() && (lit
+                    ? <Emissive position={[0, top + 1, 0]} size={3.0} color={LIT_EMBER} intensity={7.0} />
+                    : <Emissive position={[0, top + 1, 0]} size={2.4} color="#9FB4CC" intensity={0.9} />)}
+                {!isCaptureMode() && lit && (
+                    <mesh position={[0, top + 4 + LIT_BEAM_M / 2, 0]}>
+                        <cylinderGeometry args={[1.6, 2.4, LIT_BEAM_M, 12, 1, true]} />
+                        <meshBasicMaterial color={LIT_EMBER} transparent opacity={0.22} depthWrite={false} toneMapped={false} fog={false}
+                            side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
+                    </mesh>
+                )}
             </group>
         );
     }
@@ -332,12 +347,13 @@ function Landmark({ type, baseY }) {
     );
 }
 const LandmarksRender = ({ chunks }) => {
+    const lit = useGameStore((s) => s.litShrines);
     const marks = [];
     for (const key in chunks) {
         const { cx, cz } = chunks[key];
         const site = landmarkAt(cx, cz); // null off the hash and off land: the finder leads to exactly these (shrines.js)
         if (!site) continue;
-        marks.push(<group key={key} position={[site.worldX, 0, site.worldZ]}><Landmark type={site.type} baseY={site.surfaceY} /></group>);
+        marks.push(<group key={key} position={[site.worldX, 0, site.worldZ]}><Landmark type={site.type} baseY={site.surfaceY} lit={lit.includes(`${cx}_${cz}`)} /></group>);
     }
     return <group>{marks}</group>;
 };
@@ -359,6 +375,11 @@ function BlightMonolith({ baseY }) {
         </group>
     );
 }
+// The ring of a hold at a shrine (W3-B): the night chunk's (night/shrineHoldViews.jsx), mounted only while one is live.
+const HoldRingSlot = () => {
+    const Ring = useGameStore((s) => (s.shrineHold ? s.holdViews?.Ring : null));
+    return Ring ? <Ring /> : null;
+};
 const BlightHeartRender = ({ chunks }) => {
     const { cx: bcx, cz: bcz } = blightHeartChunk();
     let loaded = false;
@@ -403,7 +424,9 @@ const FarBeacon = () => {
             const x = pp.x + dx * f, z = pp.z + dz * f;
             for (const r of [core, halo]) { if (r.current) { r.current.visible = vis; r.current.position.set(x, baseY, z); } }
         };
-        const s = nearestLandmark(pp.x, pp.z, 16);
+        // The guide leads on to the next shrine still dark: a relit one stands in its own column of light.
+        const lit = useGameStore.getState().litShrines;
+        const s = nearestLandmark(pp.x, pp.z, 16, lit.length ? (k) => lit.includes(k) : null);
         if (s) place(shrine, shrineHalo, s.worldX, s.worldZ, 95);
         else for (const r of [shrine, shrineHalo]) if (r.current) r.current.visible = false;
         const bh = blightHeartSite();
@@ -795,6 +818,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <HomeAnchorRender />
             <HubRender />
             <LandmarksRender chunks={chunks} />
+            <HoldRingSlot />
             <BlightHeartRender chunks={chunks} />
             <FarBeacon />
         </group>

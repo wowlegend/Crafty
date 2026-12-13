@@ -10,6 +10,7 @@ import { heavyChargeLevel } from '../game/heavyAttack';
 import { ANTICIPATION_SEC } from '../game/beastTransform';
 import { chargeFraction, chargeRingDeg, CHARGE_SWEEPS } from '../input/touchHold';
 import { useSpellAnchorRight } from '../input/useSpellAnchor';
+import { THUMB_CLUSTER } from './thumbCluster.js';
 
 // M3a: the panel-access tray openers (lucide, tintable) keyed by registry id -> the live overlay
 // drives togglePanel on tap; this surface only draws the glyphs (grid icon always; openers when open).
@@ -208,20 +209,20 @@ export default function TouchControlsSurface({ trayOpen = false, wheelOpen = fal
                       borderRadius: '50%', background: GOLD, border: `4px solid ${INK}`, boxShadow: '0 3px 10px rgba(0,0,0,0.55)' }} />
       </div>
       {/* bottom-right thumb cluster: primary (attack/mine/interact) + cast + jump */}
-      <div style={BTN({ right: 'calc(env(safe-area-inset-right,0px) + 26px)', bottom: '12%', width: 92, height: 92 })}>
+      <div data-testid="touch-action-glyph" style={BTN(THUMB_CLUSTER.action)}>
         <Sword size={46} strokeWidth={2.4} color={GLYPH} />
         {/* Phase 0c: the heavy's charge ring — the action button is held to charge it. */}
         <div ref={heavyRingRef} data-testid="touch-charge-heavy" style={CHARGE_RING} />
       </div>
-      <div style={BTN({ right: 'calc(env(safe-area-inset-right,0px) + 132px)', bottom: '10%', width: 68, height: 68 })}>
+      <div data-testid="touch-cast-glyph" style={BTN(THUMB_CLUSTER.cast)}>
         <Zap size={34} strokeWidth={2.4} color={GLYPH} />
       </div>
       {/* M3 #6: touch DODGE (above cast) -- dispatches the same dodge intent as Shift; the roll/i-frames
           state machine already runs in Components. A dash glyph evokes the evade-roll. */}
-      <div style={BTN({ right: 'calc(env(safe-area-inset-right,0px) + 132px)', bottom: 'calc(10% + 90px)', width: 60, height: 60 })}>
+      <div data-testid="touch-dodge-glyph" style={BTN(THUMB_CLUSTER.dodge)}>
         <Wind size={30} strokeWidth={2.4} color={GLYPH} />
       </div>
-      <div style={BTN({ right: 'calc(env(safe-area-inset-right,0px) + 44px)', bottom: 'calc(12% + 104px)', width: 64, height: 64 })}>
+      <div data-testid="touch-jump-glyph" style={BTN(THUMB_CLUSTER.jump)}>
         <ChevronUp size={38} strokeWidth={3} color={GLYPH} />
       </div>
       {/* Pause (top-right, offset LEFT of the GameHud settings gear at right-4) */}

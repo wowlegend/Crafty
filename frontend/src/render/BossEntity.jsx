@@ -16,6 +16,7 @@ import { bossTierStats } from '../game/bossTier.js';
 import { bossCombat, resetBossCombat } from '../game/bossCombat.js';
 import { stepDragon, dragonCtx, DRAGON_MOVES, windUp, dragonYaw, launchFireball, stepFireball } from '../game/dragonMoves.js';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.js';
+import { dragonCollapse } from '../game/slowMo.js';
 import { destroyVoxelsInRadius } from '../world/bossSmash.js';
 import { windupRamp } from '../game/attackTelegraph.js';
 import { bossCaptureReset, BOSS_REST } from '../game/captureRest.js';
@@ -59,7 +60,8 @@ const HEAD_AHEAD_M = 2.6;
 const HEAD_UP_M = 1.4;
 const HIPS_BEHIND_M = 2;
 // The damage sources a hit reports (attribution in the DEV console; store/useGameStore.jsx damagePlayer).
-const STRIKE_SOURCE = { bite: 'Shadow Dragon Bite', diveBite: 'Shadow Dragon Dive', roar: 'Shadow Dragon Shockwave' };
+const STRIKE_SOURCE = { bite: 'Shadow Dragon Bite', diveBite: 'Shadow Dragon Dive', roar: 'Shadow Dragon Shockwave',
+    diveBomb: 'Shadow Dragon Dive-Bomb', tailSweep: 'Shadow Dragon Tail' };
 // The lookbook's tells (render/lookbookSeam.js DRAGON_POSES) are held this far through their windup, and drawn this far
 // from the dragon toward the camera when the tell marks the ground where the player stands.
 const HOLD_RAMP = 0.7;
@@ -87,7 +89,7 @@ const FIREBALL_MARK_OPACITY = 0.75;
 const BURST_LOG = 8;
 
 
-export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, bossHealth, bossTier = 0 }) => {
+export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionRef, bossPhase, bossHealth, bossTier = 0 }) => {
     // C3: a returning dragon's per-phase speed and damage are its TIER's (game/bossTier.js); tier 0 is BOSS_CONFIG.
     const tierPhases = useMemo(() => bossTierStats(bossTier).phases, [bossTier]);
     const meshRef = useRef();
@@ -130,7 +132,7 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
     }, []);
 
     // The move machine's context, written in place each frame (game/dragonMoves.js dragonCtx).
-    const ctxInRef = useRef({ bossTier: 0, phase: 0, player: { x: 0, y: 0, z: 0 }, playerAlive: true, invincible: false, groundY: 0, damage: 0 });
+    const ctxInRef = useRef({ bossTier: 0, shrinesLit: 0, phase: 0, player: { x: 0, y: 0, z: 0 }, playerAlive: true, invincible: false, groundY: 0, damage: 0 });
     const ctxRef = useRef({});
 
     // THE GROUND DECALS (render/dragonTelegraphs.js): one mesh per shape, always mounted, one shown at a time while a
@@ -138,8 +140,10 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
     const decalRingRef = useRef();
     const decalDiscRef = useRef();
     const decalArcRef = useRef();
+    const decalSweepRef = useRef();
     const decalRef = useRef({ mesh: null, until: 0, windupMs: 0, pose: null });
-    const decalMesh = (shape) => (shape === 'ring' ? decalRingRef.current : shape === 'disc' ? decalDiscRef.current : decalArcRef.current);
+    const decalMesh = (shape) => (shape === 'ring' ? decalRingRef.current : shape === 'disc' ? decalDiscRef.current
+        : shape === 'sweep' ? decalSweepRef.current : decalArcRef.current);
     const showDecal = (d, until, windupMs) => {
         const cur = decalRef.current;
         if (cur.mesh) cur.mesh.visible = false;
@@ -166,7 +170,8 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
                 airborne: r.airborne, pinned: r.pinned, position: { ...r.position }, now: worldNow(),
                 aim: { x: r.aimX, y: r.aimY, z: r.aimZ, heading: r.aimHeading },
                 facing: meshRef.current ? meshRef.current.rotation.y : null,
-                decal: m && m.visible ? { shape: m === decalRingRef.current ? 'ring' : m === decalDiscRef.current ? 'disc' : 'arc',
+                decal: m && m.visible ? { shape: m === decalRingRef.current ? 'ring' : m === decalDiscRef.current ? 'disc'
+                    : m === decalSweepRef.current ? 'sweep' : 'arc',
                     radius: m.scale.x, opacity: m.material.opacity, colour: `#${m.material.color.getHexString()}`, at: m.position.toArray() } : null,
                 fireballs: fireballsRef.current.map((f) => ({ at: { ...f.flight.at }, left: f.flight.left })),
                 bursts: { count: burstsRef.current.count, log: burstsRef.current.log.slice() },
@@ -237,9 +242,36 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
         setEffects(prev => ({ ...prev, lavaZones: [...lavaZonesRef.current] }));
     }, []);
 
+    // The world ms the kill was first drawn at, while the slain dragon collapses (null otherwise).
+    const dyingAtRef = useRef(null);
+
     useFrame((state, rawDelta) => {
         // Hitstop holds the WORLD, the boss included: its flight, pitch and fireballs take no step while frozen.
         const delta = worldDelta(rawDelta);
+        // The kill: the encounter has ended but the dragon is still drawn, falling on the world's clock, so the
+        // collapse plays in the killing blow's slow motion. Nothing steps, flies or fires, and nothing can target it.
+        if (dying && !bossActive && bossPositionRef?.current && meshRef.current) {
+            if (fireballsRef.current.length > 0 || lavaZonesRef.current.length > 0) {
+                fireballsRef.current = [];
+                lavaZonesRef.current = [];
+                setEffects({ fireballs: [], lavaZones: [] });
+            }
+            bossCombat.active = false;
+            bossCombat.move = null;
+            if (dyingAtRef.current === null) dyingAtRef.current = worldNow();
+            bossCombat.dyingAt = dyingAtRef.current;
+            const k = dragonCollapse(worldNow() - dyingAtRef.current);
+            const [bx, by, bz] = bossPositionRef.current;
+            const gy = useGameStore.getState().getMobGroundLevel?.(bx, bz);
+            const floor = Number.isFinite(gy) ? gy + 1.5 : by;
+            const mesh = meshRef.current;
+            // It falls toward the ground below it, never up into the air.
+            mesh.position.set(bx, by - Math.max(0, by - floor) * k.fall, bz);
+            mesh.rotation.x = k.pitch;
+            poseWings(leftWingRef.current, rightWingRef.current, k.wingZ);
+            return;
+        }
+        dyingAtRef.current = null;
         if (!bossActive || !bossPositionRef?.current || !meshRef.current) {
             // Clean up any remaining visual effects if boss becomes inactive
             if (fireballsRef.current.length > 0 || lavaZonesRef.current.length > 0) {
@@ -325,7 +357,15 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
         }
 
         const downed = rec.staggerUntil > now || rec.knockdownUntil > now;
-        if (rec.pinned || rec.move) {
+        // Seconds of world time to its mark for a move that flies there, else 0.
+        let arriveIn = 0;
+        if (!rec.pinned && rec.move && DRAGON_MOVES[rec.move].flyToAim) {
+            // The dive-bomb: down onto the mark its windup showed, paced to land as the windup ends, whatever the tier's
+            // flight speed, so the body comes down where the disc said.
+            targetX = rec.aimX; targetZ = rec.aimZ;
+            targetY = rec.aimY + LANDED_Y;
+            arriveIn = Math.max((rec.castUntil - now) / 1000, 1e-3);
+        } else if (rec.pinned || rec.move) {
             // Pinned by a test, or holding still through a windup, so the tell stays where it was read.
             targetX = bx; targetZ = bz;
         } else if (downed) {
@@ -353,11 +393,11 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
         }
 
         // Interpolate 3D position smoothly towards coordinates targets
-        const moveSpeed = phase.speed * delta;
         const tdx = targetX - bx;
         const tdz = targetZ - bz;
         const tdy = rec.pinned ? 0 : targetY - by;
         const tdist = Math.sqrt(tdx * tdx + tdz * tdz);
+        const moveSpeed = (arriveIn > 0 ? tdist / arriveIn : phase.speed) * delta;
 
         let nextX = bx;
         let nextZ = bz;
@@ -365,7 +405,7 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
             nextX = bx + (tdx / tdist) * Math.min(moveSpeed, tdist);
             nextZ = bz + (tdz / tdist) * Math.min(moveSpeed, tdist);
         }
-        const nextY = by + tdy * delta * 2.0; // Smooth vertical interpolation
+        const nextY = by + tdy * (arriveIn > 0 ? Math.min(1, delta / arriveIn) : delta * 2.0); // Smooth vertical interpolation
 
         bossPositionRef.current = [nextX, nextY, nextZ];
         meshRef.current.position.set(nextX, nextY, nextZ);
@@ -389,6 +429,7 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
         const s = useGameStore.getState();
         const cin = ctxInRef.current;
         cin.bossTier = bossTier;
+        cin.shrinesLit = s.litShrines?.length || 0;
         cin.phase = bossPhase;
         cin.player.x = playerX; cin.player.y = camera.position.y - PLAYER_EYE_M; cin.player.z = playerZ;
         cin.playerAlive = s.isAlive !== false;
@@ -416,6 +457,11 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
                 destroyVoxelsInRadius(new THREE.Vector3(ev.at.x, playerGroundY, ev.at.z), 5.0, Math.floor(Math.random() * 5) + 4);
             } else if (ev.type === 'summon') {
                 for (const p of ev.at) s.spawnMob?.(p.x, p.z, 'skeleton');
+            }
+            if ((ev.type === 'strike' || ev.type === 'whiff') && ev.move === 'diveBomb') {
+                // The dive-bomb lands whether or not it caught the player: the ground breaks at its mark.
+                s.triggerCameraShake?.(1.6);
+                destroyVoxelsInRadius(new THREE.Vector3(rec.aimX, rec.aimY, rec.aimZ), DRAGON_MOVES.diveBomb.radius, Math.floor(Math.random() * 4) + 3);
             }
             if ((ev.type === 'strike' || ev.type === 'whiff') && ev.move === 'roar') {
                 // The roar happened whether or not it reached the player: the camera shakes (the trauma model, which
@@ -540,7 +586,7 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
         poseWings(leftWingRef.current, rightWingRef.current, 0.2 + Math.sin(state.clock.elapsedTime * flapSpeed) * 0.4);
     });
 
-    if (!bossActive || !bossPositionRef?.current) return null;
+    if (!(bossActive || dying) || !bossPositionRef?.current) return null;
 
     const phase = tierPhases[bossPhase] || tierPhases[0];
 
@@ -649,6 +695,10 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
             </mesh>
             <mesh ref={decalArcRef} visible={false} renderOrder={2}>
                 <circleGeometry args={DECAL_GEOMETRY.arc} />
+                <meshBasicMaterial color={DECAL_COLOR} transparent opacity={0} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh ref={decalSweepRef} visible={false} renderOrder={2}>
+                <circleGeometry args={DECAL_GEOMETRY.sweep} />
                 <meshBasicMaterial color={DECAL_COLOR} transparent opacity={0} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
             </mesh>
 

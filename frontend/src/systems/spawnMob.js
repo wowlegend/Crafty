@@ -85,6 +85,12 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     return weightedPick(entriesFor(keys), rng());
   };
 
+  /** Whether a natural source (ambient, boot) is kept from standing a hostile at (x, z): a lit light's ward, or the
+   *  calm round a cold Hearth. The siege and the kindle are the night's own and are never kept out. */
+  const wardedFromNature = (store, x, z, source) => NATURAL.has(source)
+    && (isWarded(x, z, litLights(store))
+      || (store.hearthLit === false && Math.hypot(x - HEARTH_BRAZIER.x, z - HEARTH_BRAZIER.z) < KINDLE_CALM_M));
+
   /**
    * Place a mob at (x, z): of `forceType`, else picked; at `explicitY`, else on the ground. `opts.tag` is merged onto it
    * before it enters the world, `opts.onAdd(entity)` hears it, and `opts.source` makes it a game spawn (`opts.group`
@@ -107,10 +113,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     const type = forceType || creature || pickType(store, x, z);
     const config = MOB_TYPES[type];
     if (!config) return null; // an unknown key spawns nothing, rather than an undefined mob (a NaN cascade)
-    if (source && !config.passive && NATURAL.has(source)) {
-      if (isWarded(x, z, litLights(store))) return null;
-      if (store.hearthLit === false && Math.hypot(x - HEARTH_BRAZIER.x, z - HEARTH_BRAZIER.z) < KINDLE_CALM_M) return null;
-    }
+    if (source && !config.passive && wardedFromNature(store, x, z, source)) return null;
     // Explicit-Y placement (visual-capture fixtures) faces the mob toward +Z, so the camera posed on the +Z side sees
     // its front; game spawns face anywhere.
     const mob = mobEntity(type, nextId++, new THREE.Vector3(x, y + 0.5, z),
@@ -126,8 +129,25 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     return mob.id;
   }
 
+  /**
+   * The door's verdict on a hostile at (x, z) for `source`, placing nothing and spending no budget: [x, z] when a game
+   * spawn there would stand a hostile (ground under it, a hostile picked as the door picks, and not kept out by the
+   * ward or the kindle calm), else null. The budget and the cap are left out because they say when, not where. The DEV
+   * hook ambientAttempts reads it (systems/SpawnerSystem.jsx), so beat (g) reads the ward the door applies.
+   */
+  function hostileAt(x, z, source = 'ambient') {
+    const store = getState();
+    if (!store.getMobGroundLevel) return null;
+    const y = spawnGroundAt(store.getMobFloor, store.getMobGroundLevel, x, z);
+    if (y === null || Number.isNaN(y)) return null;
+    const config = MOB_TYPES[pickCreature(store, x, z) || pickType(store, x, z)];
+    if (!config || config.passive || wardedFromNature(store, x, z, source)) return null;
+    return [x, z];
+  }
+
   return {
     spawnMob,
+    hostileAt,
     /** An id from the same series, for an entity placed another way (the hub NPCs). */
     takeId: () => nextId++,
     /** The last 64 game spawns, oldest first. */

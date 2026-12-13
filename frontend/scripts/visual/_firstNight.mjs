@@ -152,6 +152,49 @@ export function firstNightVerdict({ log, pressure }) {
   return { ok: all.every((v) => v.ok), beats, pressure: press, lines };
 }
 
+/**
+ * The first hour's economy (W3-A E1), each field a measurement the run must make: the ember bar at the first horn and at
+ * wave 3, real seconds to levels 2 and 5, coins at the first dawn and at level 5, and the first Forge offer the player
+ * could pay for. A field a run never reached is `null` (said so in its line); a field it read as nothing (a seam without
+ * the value) stays undefined, and that is a miss: the runner is then measuring nothing.
+ */
+export const ECONOMY_FIELDS = Object.freeze(['emberAtHorn', 'emberAtWave3', 'secToLevel2', 'secToLevel5', 'coinsAtDawn', 'coinsAtLevel5', 'firstForgeOffer']);
+
+/**
+ * PURE but stateful: the economy's first readings over a run. `tick({ t, n }, beats)` takes the seam's night() at `t`
+ * real seconds and the beats tickBeats found on that tick; `close()` marks each field never reached as null and returns
+ * the fields. Each field keeps its first reading.
+ */
+export function makeEconomy() {
+  const f = {};
+  const first = (k, v) => { if (!(k in f)) f[k] = v; };
+  return {
+    tick({ t, n }, beats = []) {
+      const at = +Number(t).toFixed(1);
+      for (const b of beats) {
+        if (b.beat === 'horn') first('emberAtHorn', n.ember);
+        if (b.beat === 'wave' && b.wave === 3) first('emberAtWave3', n.ember);
+        if (b.beat === 'dawn') first('coinsAtDawn', n.coins);
+      }
+      if (n.level >= 2) first('secToLevel2', at);
+      if (n.level >= 5) { first('secToLevel5', at); first('coinsAtLevel5', n.coins); }
+      if (n.forgeAffordable?.length) first('firstForgeOffer', { id: n.forgeAffordable[0], t: at });
+    },
+    close() {
+      for (const k of ECONOMY_FIELDS) first(k, null);
+      return { ...f };
+    },
+  };
+}
+
+/** The economy's report: `ok` only when every field was measured (a value, or null for never reached). */
+export function economyReport(fields) {
+  const missing = ECONOMY_FIELDS.filter((k) => fields?.[k] === undefined);
+  const show = (v) => (v === null ? 'not reached' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+  const lines = ECONOMY_FIELDS.map((k) => `${fields?.[k] === undefined ? 'MISS' : 'ok  '} economy ${k}: ${fields?.[k] === undefined ? 'never measured' : show(fields[k])}`);
+  return { ok: missing.length === 0, missing, lines };
+}
+
 const DEG = Math.PI / 180;
 const wrapDeg = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 

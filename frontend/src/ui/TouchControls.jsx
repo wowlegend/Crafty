@@ -16,6 +16,8 @@ import { handleTouchMove, handleTouchEnd, MOVE_KEYS } from '../input/touchHandle
 import { TRAY_PANELS, activateTrayRow } from './touchTray';
 import TouchControlsSurface from './TouchControlsSurface';
 import { coveringSurfaceUp } from './panelState.js';
+import { THUMB_CLUSTER } from './thumbCluster.js';
+import { liftOrClick } from './liftOrClick.js';
 
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Capture-safe + desktop-inert
@@ -262,10 +264,10 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
         // B7: the hit-target MUST mirror the visible Pause glyph (TouchControlsSurface `right: 64, 46x46`).
         // It used to sit at `right: 8` -- disjoint from its glyph AND on top of the GameHud Settings gear
         // (right-4), so tapping the glyph did nothing and tapping Settings paused the game.
-        // It pauses on the click, not the lift. Pausing on the lift mounts the full-screen resume overlay under the
-        // finger, and the click the browser sends after the lift is hit-tested there, so it resumed play at once
-        // wherever that click could take the pointer lock (CI's Chromium).
-        <button data-touch-btn onClick={() => setActive(false)} aria-label={t('a11y.pause')} data-testid="touch-pause"
+        // It pauses on a finger's lift (ui/liftOrClick.js): a click never comes while the other thumb holds the stick.
+        // The lift swallows its own ghost click, which the resume overlay mounted under the finger would otherwise take
+        // as a resume.
+        <button data-touch-btn {...liftOrClick(() => setActive(false))} aria-label={t('a11y.pause')} data-testid="touch-pause"
           style={{ ...hit, top: 'calc(env(safe-area-inset-top,0px) + 10px)', right: 64, width: 46, height: 46 }} />
       )}
       {active && (
@@ -285,18 +287,18 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
           }}
           {...releaseHandlers((e) => { if (actionClaim.free(e.pointerId)) useGameStore.getState().releasePrimary?.('touch', e.timeStamp); })}
           onContextMenu={noMenu}
-          style={{ ...hit, right: 'calc(env(safe-area-inset-right,0px) + 26px)', bottom: '11%', width: 84, height: 84 }} />
+          style={{ ...hit, ...THUMB_CLUSTER.action }} />
       )}
       {active && (
         <button data-touch-btn onPointerUp={() => dispatch(2)} aria-label={t('a11y.cast')} data-testid="touch-cast"
-          style={{ ...hit, right: 'calc(env(safe-area-inset-right,0px) + 124px)', bottom: '9%', width: 64, height: 64 }} />
+          style={{ ...hit, ...THUMB_CLUSTER.cast }} />
       )}
       {active && (
         <button data-touch-btn aria-label={t('a11y.jump')} data-testid="touch-jump"
           onPointerDown={() => setIntent('jump', true)}
           onPointerUp={() => setIntent('jump', false)}
           onPointerLeave={() => setIntent('jump', false)}
-          style={{ ...hit, right: 'calc(env(safe-area-inset-right,0px) + 40px)', bottom: 'calc(11% + 96px)', width: 60, height: 60 }} />
+          style={{ ...hit, ...THUMB_CLUSTER.jump }} />
       )}
       {active && (
         // M3 #6: touch DODGE -- edge-triggered (the dodge state machine in Components consumes the intent,
@@ -310,7 +312,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
             setIntent('dodge', true);
             setTimeout(() => setIntent('dodge', false), TAP_HOLD_MS);
           }}
-          style={{ ...hit, right: 'calc(env(safe-area-inset-right,0px) + 124px)', bottom: 'calc(9% + 86px)', width: 60, height: 60 }} />
+          style={{ ...hit, ...THUMB_CLUSTER.dodge }} />
       )}
 
       {/* M3a panel-access tray: grid icon toggles the column; each opener toggles its panel or talks, and yields control
