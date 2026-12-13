@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { GameMethods } from './GameMethods';
 import * as THREE from 'three';
 import { solveMeleeDamage } from './utils/combat';
+import { canBind } from './game/allegiance.js';
 import { getWeaponBaseDamage } from './game/equipment.js';
 import { worldTimeScale, hitstopForHit } from './game/hitstop.js';
 import { realDelta, worldNow } from './game/worldClock.js';
@@ -918,10 +919,10 @@ export const Player = ({ isWorldBuilt }) => {
         const sFrom = steadyEye(rigidBodyRef.current.translation(), new THREE.Vector3());
         // A wider snare (Wide Snare, Snare Knot) widens the aim cone; Communion raises the share of health a target binds at.
         const candidates = GameMethods.checkMobsInMeleeCone(sFrom, sDir, SNARE_RANGE, vmods.snareArc) || [];
-        // nearest snareable: weakened (at or under snareHpFrac of its health), hostile (not passive; villager converter-blocked too)
+        // nearest snareable: weakened (at or under snareHpFrac of its health), hostile and bindable (no elite, no villager)
         let best = null, bestD = Infinity;
         for (const e of candidates) {
-          if (!e || e.passive || e.health <= 0 || e.health > vmods.snareHpFrac * e.maxHealth) continue;
+          if (!e || e.passive || !canBind(e) || e.health <= 0 || e.health > vmods.snareHpFrac * e.maxHealth) continue;
           const dx = e.position.x - sFrom.x, dz = e.position.z - sFrom.z;
           const d = dx * dx + dz * dz;
           if (d < bestD) { bestD = d; best = e; }
