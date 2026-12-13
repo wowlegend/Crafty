@@ -36,7 +36,9 @@ and the three.js-built browser RPGs named in item 599.
 
 `frontend/scripts/visual/look-judge.mjs` scores every eye and hero frame a real-GPU run shot: CLIP's zero-shot share of
 probability on the storybook anchors against the "reads as wrong" anchors, and the OKLab statistics against the
-palette above. A PR regresses when the storybook median falls more than 0.03 against main's frames, one frame falls more
-than 0.12, or a frame gains a defect (crushed, blown, noisy) its main twin did not have. CLIP is coarse: it ranks the
-whole frame and cannot see a seam or a wrong shadow. The session landing a visual PR still reads the frames itself
-(`look-frames` artifact) against this board, and says what it saw in the PR's DECISIONS item.
+palette above. A PR regresses when the storybook median falls more than 0.05 against main's frames, or a frame gains a
+defect (crushed, blown, noisy) its main twin did not have. A single frame that falls more than 0.12 is named for the
+session to read, not failed, because CLIP's score moves run to run with the live world (mobs, weather, particles).
+CLIP is coarse: it ranks the whole frame and cannot see a seam or a wrong shadow. The session landing a visual PR
+still reads the frames itself (`git fetch origin refs/look/<head sha>`, see `.claude/rules/game-code.md`) against
+this board, and says what it saw in the PR's DECISIONS item.

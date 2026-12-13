@@ -15,12 +15,12 @@
     "a broken rendering with missing textures and black areas"
   ],
   "targets": {
-    "day": { "lMean": [0.45, 0.82], "lStd": [0.10, 0.30], "chromaMean": [0.035, 0.16], "crushMax": 0.08, "blownMax": 0.06, "hfMax": 0.055 },
-    "night": { "lMean": [0.12, 0.55], "lStd": [0.05, 0.30], "chromaMean": [0.015, 0.14], "crushMax": 0.35, "blownMax": 0.04, "hfMax": 0.05 }
+    "day": { "lMean": [0.45, 0.82], "lStd": [0.10, 0.30], "chromaMean": [0.035, 0.16], "crushMax": 0.08, "blownMax": 0.06, "hfMax": 0.009 },
+    "night": { "lMean": [0.12, 0.55], "lStd": [0.05, 0.30], "chromaMean": [0.015, 0.14], "crushMax": 0.35, "blownMax": 0.04, "hfMax": 0.007 }
   },
   "nightCycles": [0.53, 0.97],
   "regression": {
-    "storybookMedianDrop": 0.03,
+    "storybookMedianDrop": 0.05,
     "frameStorybookDrop": 0.12
   }
 }

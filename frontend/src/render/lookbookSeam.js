@@ -266,6 +266,13 @@ export function installLookbookSeam(win, {
       store.getState().setTimeOfDay(timeOfDayForCycle(cycle));
       return cycleOf(store.getState().gameTime);
     },
+    /** Pin the quality tier ('low' | 'med' | 'high') for the page's life; returns the tier in force. A slow GPU runner
+     *  would otherwise boot or step down to low, and its frames would judge a look the player's device never draws. */
+    pinTier: (tier) => {
+      if (!['low', 'med', 'high'].includes(tier)) throw new TypeError(`pinTier: "${tier}" is not a tier`);
+      store.setState({ tierPin: tier, qualityTier: tier });
+      return store.getState().qualityTier;
+    },
     /** Make input live without pointer lock (headless Chromium refuses it), as the DEV forcePlay hook does. */
     play: () => { setActive(true); return getActive(); },
     /** Move the player's body to { position: [x, y, z] } and stop it. Returns where the body is now. */
@@ -530,6 +537,7 @@ export function installLookbookSeam(win, {
         isAlive: s.isAlive,
         health: s.playerHealth,
         tier: s.qualityTier,
+        tierPin: s.tierPin ?? null,
         frameCap: s.frameCap,
         contextLosses: contextLosses(),
         gl: glInfo(),

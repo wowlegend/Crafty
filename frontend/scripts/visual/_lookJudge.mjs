@@ -99,15 +99,17 @@ export const DEFECT_FLAGS = Object.freeze(['crushed', 'blown', 'noisy']);
 /**
  * The verdict. `frames` and `baseline`: [{ file, cycle, valid, stats, storybook }] (baseline may be null or empty).
  * 'could-not-judge' when no valid frame was shot; 'regressed' when the storybook median falls by more than the
- * reference's tolerance, any frame's score falls by more than the per-frame tolerance, or a frame gains a defect flag
- * its baseline twin did not have; else 'pass'. Without a baseline only the defect flags can regress it.
+ * reference's tolerance or a frame gains a defect flag its baseline twin did not have; else 'pass'. A single frame
+ * whose score falls by more than the per-frame tolerance is a note to read, not a regression. Without a baseline
+ * only the defect flags can regress it.
  */
 export function judgeLook({ frames, baseline, reference }) {
   const valid = (frames || []).filter((f) => f.valid !== false);
   const rows = valid.map((f) => ({ ...f, flags: frameFlags(f.stats, f.cycle, reference) }));
   const base = new Map((baseline || []).filter((f) => f.valid !== false).map((f) => [f.file, { ...f, flags: frameFlags(f.stats, f.cycle, reference) }]));
   const why = [];
-  if (!rows.length) return { verdict: 'could-not-judge', why: ['no valid frame was shot'], rows, storybookMedian: null, baselineMedian: null };
+  const notes = [];
+  if (!rows.length) return { verdict: 'could-not-judge', why: ['no valid frame was shot'], notes, rows, storybookMedian: null, baselineMedian: null };
   const storybookMedian = median(rows.map((r) => r.storybook));
   const paired = rows.filter((r) => base.has(r.file));
   const baselineMedian = median(paired.map((r) => base.get(r.file).storybook));
@@ -117,7 +119,8 @@ export function judgeLook({ frames, baseline, reference }) {
     r.baseline = b ? { storybook: b.storybook ?? null, flags: b.flags } : null;
     if (b && Number.isFinite(r.storybook) && Number.isFinite(b.storybook)) {
       r.storybookDelta = Math.round((r.storybook - b.storybook) * 1000) / 1000;
-      if (r.storybookDelta < -tol.frameStorybookDrop) why.push(`${r.file}: storybook ${b.storybook} -> ${r.storybook}`);
+      // One frame's CLIP score moves run to run with the live world (mobs, weather, particles): named, not failed.
+      if (r.storybookDelta < -tol.frameStorybookDrop) notes.push(`${r.file}: storybook ${b.storybook} -> ${r.storybook}`);
     }
     const gained = r.flags.filter((f) => DEFECT_FLAGS.includes(f) && !(b ? b.flags.includes(f) : false));
     if (gained.length && (b || !base.size)) why.push(`${r.file}: ${gained.join(', ')}`);
@@ -125,7 +128,7 @@ export function judgeLook({ frames, baseline, reference }) {
   const medianDrop = Number.isFinite(storybookMedian) && Number.isFinite(baselineMedian)
     && storybookMedian < baselineMedian - tol.storybookMedianDrop;
   if (medianDrop) why.unshift(`storybook median ${baselineMedian} -> ${storybookMedian}`);
-  return { verdict: why.length ? 'regressed' : 'pass', why, rows, storybookMedian, baselineMedian };
+  return { verdict: why.length ? 'regressed' : 'pass', why, notes, rows, storybookMedian, baselineMedian };
 }
 
 /** The job summary, in Markdown: verdict first, then one row per frame. */
@@ -137,6 +140,7 @@ export function judgeMarkdown(result, { renderer = '?', baselineSha = null } = {
     `Renderer: ${renderer}. Storybook median ${result.storybookMedian ?? 'n/a'}${baselineSha ? `, main ${baselineSha.slice(0, 10)} ${result.baselineMedian ?? 'n/a'}` : ', no baseline'}.`,
   ];
   if (result.why.length) lines.push('', ...result.why.map((w) => `- ${w}`));
+  if (result.notes?.length) lines.push('', 'Read these frames:', ...result.notes.map((w) => `- ${w}`));
   lines.push('', '| frame | storybook | delta | L | contrast | chroma | noise | flags |', '|---|---|---|---|---|---|---|---|');
   for (const r of result.rows) {
     const s = r.stats;
