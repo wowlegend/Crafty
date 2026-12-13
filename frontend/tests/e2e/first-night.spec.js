@@ -94,7 +94,7 @@ const onBearing = (bearing, r) => ({ x: r * Math.sin(bearing), z: -r * Math.cos(
 
 /** The instrument's failure, never a beat's red: it can see what the beat needs. */
 function presence(ok, why) {
-  if (!ok) throw new Error(`PRESENCE: ${why}`);
+  if (!ok) throw new Error(`PRESENCE: ${typeof why === 'function' ? why() : why}`);
 }
 
 const declared = [];
@@ -102,6 +102,7 @@ const declared = [];
 /**
  * One beat. Listed in AWAITS: skipped unless opted in, then run to its end with every red recorded, and compared with
  * the record. Not listed: a gate, stopping at its first red. `body(page, ctx)`: `ctx.red(check, ok, why)` returns `ok`;
+ * `why` may be a function, read only on a red, for a line that names values that exist only when the check fails;
  * `ctx.standIn(what)` carries an awaiting beat past a red it just recorded.
  */
 function beat(id, title, body) {
@@ -118,7 +119,7 @@ function beat(id, title, body) {
     const ctx = {
       red(check, ok, why) {
         if (ok) return true;
-        const line = redLine(id, check, why);
+        const line = redLine(id, check, typeof why === 'function' ? why() : why);
         if (!awaits) throw new Error(line);
         reds.push(line);
         console.log(`[first-night] ${line}`);
@@ -756,9 +757,9 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
       `the page drew ${sky.length} frames with the sky's own clock, one every ${median?.toFixed(2)} s, through the rush: too few or too slow to tell a cut from a pan`);
   }
   const cut = firstCut(steps);
-  red('sky', rushed && !cut, rushed
+  red('sky', rushed && !cut, () => (rushed
     ? `the sky cut during the rush: its clock moved ${cut.du.toFixed(0)} units in one ${cut.dt.toFixed(2)} s frame, where a pan moves ${cut.pan.toFixed(0)} at most`
-    : `no dawn rush to read: the sky log never saw day (${log.length} frames)`);
+    : `no dawn rush to read: the sky log never saw day (${log.length} frames)`));
   const after = await page.evaluate(readNight);
   red('reward', after.lastRewardedNight === 1, `the dawn reward is not counted once for night 1 (lastRewardedNight ${after.lastRewardedNight})`);
   const keys = await noticesSince(page, mark);
