@@ -21,7 +21,7 @@
 
 ## 2026-12-13 (The look: engine, art direction and the visual roadmap) — [KEVIN] "Graphics, visual beauty, UI, anything visual is top most important", "decide whatever is best. Free to change / delete anything in the past, including my decisions too"
 
-595. **Crafty stays on three.js, moves its look from pixel-art voxels to "storybook voxel", and starts with painted
+598. **Crafty stays on three.js, moves its look from pixel-art voxels to "storybook voxel", and starts with painted
      block surfaces.** Kevin asked (2026-12-13) whether Unity, Unreal or newer three.js and tools are needed for a
      Zelda-like, beautiful RPG, told the session to judge by today's tools rather than by earlier rounds (which weaker
      models ran), and freed it to overturn any past decision, his own included. Research of 13 Dec 2026, on vendor
@@ -62,11 +62,47 @@
      frames); V5 sky and water; V6 a lighter HUD. **Assets:** free and CC0 sources or models made in the repo; a hosted
      AI 3D service (Meshy, Tripo, Rodin) needs an account and credits, so it waits on Kevin's word, and open-weight
      image-to-3D needs a 24 GB GPU this project does not have.
-     **Kevin's working preference, in his words (2026-12-13):** "Don't wait for anything that really needs my manual
-     steps", "maximal agentic autonomy and minimal manual burdens", "No redundant / extra conservative claude -
-     safetyism". A look change lands on the session's own frames and gates; his real-device frames are welcome
-     evidence, never a gate the work waits on.
+     **Kevin's working preference** is item 595's ("Priorities and pace" in `CLAUDE.md`): a look change lands on the
+     session's own frames and gates; his real-device frames are welcome evidence, never a gate the work waits on.
      Rows: `LANE:storybook-voxel` and `REVIEW:storybook-voxel:v1-painted-blocks` to `v6-lighter-hud`.
+599. **V1 lands: block tiles are painted at 64 px and sampled LINEAR, trilinear between mips, anisotropy 8**
+     (`frontend/src/world/proceduralTextures.js`, `TILE_TEXELS` and `LIP_TEXELS` in `materialGrammar.js`). Every layer
+     is painted with continuous colour in linear light (stone faces and strata, domed cobbles in mortar, layered leaf
+     clusters lit from the upper left, turf with tufts, dirt with lit pebbles, sand ripples, snow drifts, bark that
+     runs up the trunk, ore nuggets as lit lumps on a grey matrix) and then scaled to the linear mean the light and
+     colour work was tuned on, so the far field, biome tint, grass blades and ore glow keep their inputs; an ore scales
+     only its nuggets, so its matrix stays the grey the glow's mask ignores. **Gates:** the tone-grammar cases of
+     `material-grammar-gates` become a painted grammar (at least 10 colours a layer where the old grammar held 2 to 6;
+     a neighbour step at most 0.7 of a four-texel step, where per-texel static sits near 1; seams as luminance steps;
+     the frozen means, no black holes, the glow on nuggets only, side variants reading as their parents, bark grain up
+     the trunk), each mutation-proven (the commit's trailer). **Cost:** the array is 64 x 64 x 19 (424,840 B with its
+     chain, from 103,740 B) and one bake at load; the GPU fetch per fragment is unchanged. **Seen on:** the CPU diorama
+     only (`frontend/scripts/visual/tile-preview.mjs`, written for this, before and after). The eye-level lookbook
+     frames on a real GPU are owed: `REVIEW:storybook-voxel:v1-painted-blocks` stays open until they are read.
+     **Reflection (RSI).** The look stayed locked in pixel art for six months because each round's frames were read
+     against the last round's, never against the north star ("not raw Minecraft cubes"); and this session could not
+     shoot the lookbook at all. **Process fix, in this PR:** `game-code.md` sends a session with no GPU to the CPU
+     preview, before and after, rather than a blind repaint or a stall; and V2-V6 each close only on frames read against
+     the storybook reference, not against the last frame.
+
+## 2026-12-13 (autonomy, priorities, and the pause lifted) — [KEVIN] "keep going on everything for Crafty autonomously. Don't ask me for merge permissions"; "Go in that order"
+
+595. **Kevin's priorities are written into `CLAUDE.md` ("Priorities and pace"), and the 2026-11-01 pause is over.** His
+     words (2026-12-13): maximal agentic autonomy and minimal manual burdens; no redundant or extra-conservative caution;
+     "Graphics, visual beauty, UI, anything visual is top most important", then gameplay, performance, music and sound
+     effects and every other element, toward a SOTA and future-proof game; weigh Unreal, Unity, the latest three.js or
+     other assets and tooling; RSI reflections as the work goes, so the repo's improvement flywheel keeps turning; revise
+     or delete anything as judged best. Before this, the autonomy half lived only in the Standing principle (items 14
+     and 16) and "visuals first" lived nowhere the session loads (it was in plans and specs, not `CLAUDE.md`), so a
+     session read every row as equal. Merging changes: items 562 to 594 waited on Kevin's word to merge; from now a PR
+     merges on its green `ci ok` with no word from him (his standing rule since 2026-12-13), and the Landing section says
+     so. Work only his hands can do stays on his list and nothing waits on it. The order he approved: the WebGPU tests
+     still failing (another thread), then W3-A from N5 (`feat/w3a-first-night` is not on GitHub; PR C phase 2a is on
+     main as PR #83, so W3-A resumes from main), then the other HIGH rows. One home: the priorities are in `CLAUDE.md`
+     only; `game-code.md` keeps its looks procedure and points nowhere else.
+     **Reflection.** The cost of the old rule was visible in the records: items 588 to 594 each ended "merge is
+     Kevin's" and a thread sat idle for hours per PR. A rule that only Kevin could unblock should have been a question
+     to him once, early, not a wait per PR; the RSI line now makes that kind of fix part of every landing.
 
 ## 2026-12-09 (WebGPU: lookbook-seam, hud-ticker, forge, renderer-webgpu) — [KEVIN] "Keep going", "Fix those two next"
 
