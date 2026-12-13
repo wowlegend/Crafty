@@ -3,10 +3,16 @@
 // The strip shows the half of the horizon ahead: a bearing `fov / 2` either side of the heading maps to the strip's
 // edges. Labels are wider than their pips, so two markers a few degrees apart (HOME and an NPC at the Hearth) would print
 // one label over the other. Each label is placed in priority order, and a later one whose box would come within GAP_PX
-// of a placed label yields: its label is hidden, its pip stays, so the direction is still shown.
+// of a placed label yields: its label is hidden, its pip stays, so the direction is still shown. A pinned kind (the
+// siege's bearing, the cold Hearth) is never dropped: out of view it sits at the nearer edge, its side in `pinned`, so a
+// threat behind the player still says which way to turn.
 
 /** Marker kinds, most important first: a later kind's label yields to an earlier one's. */
-export const COMPASS_PRIORITY = Object.freeze(['boss', 'home', 'shrine', 'blight', 'npc', 'chest', 'cardinal']);
+export const COMPASS_PRIORITY = Object.freeze(['siege', 'hearth', 'boss', 'home', 'shrine', 'blight', 'npc', 'chest', 'cardinal']);
+/** Kinds kept on the strip when out of view, pinned to the nearer edge. */
+export const PINNED_KINDS = Object.freeze(new Set(['siege', 'hearth']));
+/** How far in from the edge a pinned pip's centre sits, px: the pip is 6 px wide, so it stays whole on the strip. */
+export const PIN_INSET_PX = 4;
 /** The least clear space between two shown labels, px. */
 export const GAP_PX = 4;
 
@@ -24,8 +30,9 @@ export const npcShortName = (name) => String(name ?? '').split(' the ')[0];
 
 /**
  * Lay out `markers` ([{ id, kind, bearing, labelWidth }]) on a strip `stripPx` wide facing `heading` with a field of
- * view `fov` (radians). Returns the markers in view, in priority order, as [{ id, kind, x, labelX, labelVisible }]:
- * `x` is the pip's position, `labelX` the label's centre, clamped so the label stays on the strip.
+ * view `fov` (radians). Returns the markers in view, and the pinned kinds out of it, in priority order, as
+ * [{ id, kind, x, labelX, labelVisible, pinned }]: `x` is the pip's position, `labelX` the label's centre, clamped so the
+ * label stays on the strip, `pinned` 'left' or 'right' for a marker held at an edge, else null.
  */
 export function layoutCompass(markers, { heading, fov, stripPx, gap = GAP_PX }) {
   const half = fov / 2;
@@ -36,17 +43,19 @@ export function layoutCompass(markers, { heading, fov, stripPx, gap = GAP_PX }) 
   const inView = [];
   for (const m of markers) {
     const diff = wrapAngle(m.bearing - heading);
-    if (!(Math.abs(diff) < half)) continue;
-    const x = (diff / half) * (stripPx / 2) + stripPx / 2;
+    const ahead = Math.abs(diff) < half;
+    if (!ahead && !PINNED_KINDS.has(m.kind)) continue;
+    const pinned = ahead ? null : diff < 0 ? 'left' : 'right';
+    const x = ahead ? (diff / half) * (stripPx / 2) + stripPx / 2 : pinned === 'left' ? PIN_INSET_PX : stripPx - PIN_INSET_PX;
     const w = Math.max(0, m.labelWidth || 0);
     const labelX = Math.min(Math.max(x, w / 2), stripPx - w / 2);
-    inView.push({ id: m.id, kind: m.kind, x, labelX, w, order: inView.length });
+    inView.push({ id: m.id, kind: m.kind, x, labelX, w, pinned, order: inView.length });
   }
   inView.sort((a, b) => rank(a.kind) - rank(b.kind) || a.order - b.order);
   const placed = [];
   return inView.map((m) => {
     const clear = placed.every((p) => Math.abs(p.labelX - m.labelX) >= (p.w + m.w) / 2 + gap);
     if (clear) placed.push(m);
-    return { id: m.id, kind: m.kind, x: m.x, labelX: m.labelX, labelVisible: clear };
+    return { id: m.id, kind: m.kind, x: m.x, labelX: m.labelX, labelVisible: clear, pinned: m.pinned };
   });
 }

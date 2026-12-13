@@ -28,10 +28,6 @@ export const AWAITS = Object.freeze({
     red('D2', 'kindle', /^G 2 m from the brazier lit no cold brazier: intensity [\d.]+ before the press/),
     red('D2', 'lit', /^the store does not say the Hearth went from cold to lit with the kindle \(hearthLit true before the press, true after\)/),
   ]),
-  b: Object.freeze([
-    red('U3', 'wedge', /^facing the bearing, the compass wedge is not drawn/),
-    red('U3', 'pinned', /^with the bearing behind the player, the compass wedge is not drawn/),
-  ]),
   c: Object.freeze([
     red('B1', 'held', /^the camera is back at the eye at [\d.]+ s of a [\d.]+ s form/),
     red('B1', 'return', /^the camera was not held to the form's end/),

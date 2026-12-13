@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { layoutCompass, wrapAngle, bearingTo, npcShortName, GAP_PX } from './compassLayout.js';
+import { layoutCompass, wrapAngle, bearingTo, npcShortName, GAP_PX, COMPASS_PRIORITY, PINNED_KINDS, PIN_INSET_PX } from './compassLayout.js';
 
 const DEG = Math.PI / 180;
 const STRIP = 280;
@@ -84,5 +84,33 @@ describe('the compass layout', () => {
     expect(npcShortName('Mara the Smith')).toBe('Mara');
     expect(npcShortName('Old Pike the Warden')).toBe('Old Pike');
     expect(npcShortName('Sister Wren')).toBe('Sister Wren');
+  });
+});
+
+describe('pinned markers (the siege, the cold Hearth)', () => {
+  it('a siege bearing behind the player is pinned to the nearer edge with its side; a chest behind is still dropped', () => {
+    const out = layoutCompass([
+      { id: 'siege:0', kind: 'siege', bearing: 170 * DEG, labelWidth: 30 },
+      { id: 'siege:1', kind: 'siege', bearing: -100 * DEG, labelWidth: 30 },
+      { id: 'chest:0', kind: 'chest', bearing: 180 * DEG, labelWidth: 30 },
+    ], VIEW);
+    const by = Object.fromEntries(out.map((m) => [m.id, m]));
+    expect(by['chest:0'], 'a chest behind is shown').toBeUndefined();
+    expect(by['siege:0'].pinned).toBe('right');
+    expect(by['siege:0'].x).toBeGreaterThanOrEqual(STRIP - PIN_INSET_PX - 0.001);
+    expect(by['siege:1'].pinned).toBe('left');
+    expect(by['siege:1'].x).toBeLessThanOrEqual(PIN_INSET_PX + 0.001);
+  });
+
+  it('a siege bearing ahead sits on its bearing, unpinned, and ranks first', () => {
+    const out = layoutCompass([
+      { id: 'boss', kind: 'boss', bearing: 0, labelWidth: 30 },
+      { id: 'siege:0', kind: 'siege', bearing: 0, labelWidth: 30 },
+    ], VIEW);
+    expect(out.map((m) => m.id)).toEqual(['siege:0', 'boss']);
+    expect(out[0].pinned).toBe(null);
+    expect(out[0].x).toBeCloseTo(STRIP / 2, 6);
+    expect(COMPASS_PRIORITY[0]).toBe('siege');
+    expect(PINNED_KINDS.has('hearth')).toBe(true);
   });
 });
