@@ -66,3 +66,15 @@ D+2. **The first authored mob: the wild skeleton is drawn as the Bonepicker, and
      budget in its own commit, which the gate allows. Splitting the chunk took ten minutes and left boot smaller than
      before the mob, so a budget overrun now gets one look at what could load later before anyone raises the number.
 
+D+3. **The five character models ship quantized (KHR_mesh_quantization), 1.26 MB down to 826 KB, positions kept
+     float.** `build-character.py` now runs gltf-transform's `quantize` (pinned `@gltf-transform/cli@4.5.1`, MIT, by
+     three.js's glTF maintainer, run with npx as an authoring tool like Blender, not a dependency) on its export:
+     normals and colours as 8-bit normalized integers, skin weights as 8-bit. Positions stay float because quantized
+     positions are dequantized through the inverse bind matrices, and the ink outline (drei's skinned hull on WebGL,
+     the node outline on WebGPU) pushes the skin along its normals before skinning, so it would be drawn as thick as
+     that scale; positions quantized too saved 4 % more. three's GLTFLoader reads the normalized attributes, and
+     three r187's WebGPU backend pads an 8-bit VEC3 to `snorm8x4` (`WebGPUAttributeUtils`). All five rebuild
+     byte-identical through the script. **Gate:** each model file is under 200 KB, with normal, colour and weight
+     arrays normalized integers and positions float (mutation: the unquantized healer and a position-quantized one
+     each go red). Real-GPU frames of a quantized body are still owed with V2's.
+

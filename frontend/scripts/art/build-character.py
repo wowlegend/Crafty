@@ -1,8 +1,14 @@
-"""Build a hub NPC as an authored, rigged, animated glTF (storybook-voxel V2).
+"""Build a character as an authored, rigged, animated glTF (storybook-voxel V2).
 
-Run with Blender's Python module (pip package `bpy`, Blender 5.3; no GPU needed):
-    python3 -I frontend/scripts/art/build-character.py <role> frontend/src/render/models/hub-<role>.glb [preview.png]
-where <role> is smith, merchant, guide or healer (world/npcSpawn.js HUB_NPCS).
+Run with Blender's Python module (pip package `bpy`, Blender 5.3; no GPU needed) and npx on the path:
+    python3 -I frontend/scripts/art/build-character.py <who> frontend/src/render/models/<file>.glb [preview.png]
+where <who> is a hub NPC role (smith, merchant, guide or healer: world/npcSpawn.js HUB_NPCS, file hub-<role>) or
+bonepicker (the wild skeleton, file mob-bonepicker).
+
+The export is then quantized (QUANTIZE below): normals, colours and skin weights as normalized integers, which three's
+GLTFLoader reads through KHR_mesh_quantization, a third smaller. Positions stay float: quantized positions are
+rescaled through the inverse bind matrices, so the ink outline, which pushes the skin out along its normals before
+skinning, would be drawn as thick as that scale.
 
 The model is soft voxel: bevelled blocks with painted vertex colour (a top light, a cool foot, a warm crown), skinned
 rigidly to an eight-bone rig (named without dots, which three's loader rewrites), with two looping clips: `idle` (4 s) and `walk` (1 s). The game draws it with its own toon material (render/CharacterBody.jsx),
@@ -12,6 +18,7 @@ exporter writes glTF Y-up facing +Z, the direction the mob render's head and eye
 feet because the hub NPC stands at its ground plus 0.5 (systems/SpawnerSystem.jsx).
 """
 import math
+import subprocess
 import sys
 
 import bpy  # first: bpy puts bmesh and mathutils on the path
@@ -22,6 +29,9 @@ FPS = 24
 IDLE_FRAMES = 96  # a 4 s loop: one breath cycle is 2 s, the head's look is 4 s
 WALK_FRAMES = 24  # a 1 s stride; the game scales its rate to the walking speed
 FOOT_Z = -0.5
+# gltf-transform (MIT, Don McCurdy, the three.js glTF maintainer), pinned so a rebuild is byte-identical.
+QUANTIZE = ['npx', '--yes', '@gltf-transform/cli@4.5.1', 'quantize', '--pattern', '{NORMAL,COLOR_*,WEIGHTS_*,JOINTS_*}',
+            '--quantize-normal', '8', '--quantize-color', '8']
 
 
 def srgb(hexstr):
@@ -566,6 +576,7 @@ def main():
         export_animation_mode='ACTIONS', export_force_sampling=True, export_optimize_animation_size=True, export_skins=True, export_def_bones=False,
         export_texcoords=False, export_normals=True,
     )
+    subprocess.run([*QUANTIZE, out, out], check=True, stdout=subprocess.DEVNULL)
     print('built', out, 'verts', sum(len(o.data.vertices) for o in meshes),
           'tris', sum(len(p.vertices) - 2 for o in meshes for p in o.data.polygons))
 

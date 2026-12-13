@@ -65,6 +65,20 @@ describe.each(MODELS)('the $name model file', ({ name, foot, tall, glow }) => {
     expect(clips.walk?.duration).toBeCloseTo(1, 1);
   });
 
+  it('ships quantized: normals, colour and skin weights as normalized integers, positions as floats', async () => {
+    // KHR_mesh_quantization, as build-character.py writes it: a third smaller, read by three's own loader. Positions
+    // stay float because quantized ones are rescaled through the bind matrices, which would scale the ink outline too.
+    expect(statSync(FILE).size).toBeLessThan(200_000);
+    for (const mesh of skinnedMeshes((await parse(FILE)).scene)) {
+      const g = mesh.geometry;
+      expect(g.getAttribute('position').array).toBeInstanceOf(Float32Array);
+      for (const [attr, type] of [['normal', Int8Array], ['color', Uint8Array], ['skinWeight', Uint8Array]]) {
+        expect(g.getAttribute(attr).array, `${mesh.name} ${attr}`).toBeInstanceOf(type);
+        expect(g.getAttribute(attr).normalized, `${mesh.name} ${attr}`).toBe(true);
+      }
+    }
+  });
+
   it('stands on its feet where its kind stands, as tall as its kind, facing +Z', async () => {
     const gltf = await parse(FILE);
     const box = new THREE.Box3().setFromObject(gltf.scene);
