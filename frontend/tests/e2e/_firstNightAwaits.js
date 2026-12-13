@@ -22,13 +22,7 @@ export const BEATS = Object.freeze(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
 const red = (unit, check, reason) => Object.freeze({ unit, check, reason });
 
 /** Each awaiting beat's reds, in the order the beat reaches its checks. */
-export const AWAITS = Object.freeze({
-  g: Object.freeze([
-    red('N2', 'hook', /^no ambientAttempts hook to drive the ambient spawner/),
-    red('N2', 'ward', /^no attempts to read the ward by: no ambientAttempts hook/),
-    red('N2', 'open', /^no attempts to read the open ground by: no ambientAttempts hook/),
-  ]),
-});
+export const AWAITS = Object.freeze({});
 
 /** The units a beat's reds wait for, in order of first mention. */
 export const unitsOf = (reds) => [...new Set((reds || []).map((x) => x.unit))];

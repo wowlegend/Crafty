@@ -11,9 +11,9 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { siegeParams } from '../game/dayNight.js';
 import { zoneTier } from '../world/zoneTier.js';
 import { sightings } from '../game/fieldGuide.js';
-import { runSpawnPlacement } from './spawnPlacement.js';
+import { runSpawnPlacement, spawnCandidates, spawnPick } from './spawnPlacement.js';
+import { registerTestHook } from '../devtest/testBridge.js';
 import { makeSpawnMob } from './spawnMob.js';
-import { CHUNK_SIZE } from '../world/chunkLayout.js';
 import { isWorldFrozen, isWorldFrozenNow } from '../game/worldClock.js';
 
 // SpawnerSystem -- the boot ring, the 1 Hz ambient refill, the one-time hub NPCs and the distance cull. Every mob enters
@@ -44,6 +44,22 @@ export const SpawnerSystem = () => {
     });
   }
   const { spawnMob } = door.current;
+
+  // DEV: the ambient refill's own pick, `n` times from the player's live position, placing nothing and spending no
+  // budget: [x, z] where the door would stand a hostile, else null (first-night.spec.js beat (g) reads the ward by it).
+  useEffect(() => {
+    registerTestHook('ambientAttempts', (n) => {
+      const store = useGameStore.getState();
+      const here = playerPoint(camera.position);
+      const loaded = store.getGeneratedChunks ? Array.from(store.getGeneratedChunks()) : [];
+      if (!loaded.length) return [];
+      const chunks = spawnCandidates(loaded, here.x, here.z);
+      return Array.from({ length: n }, () => {
+        const at = spawnPick(chunks, here.x, here.z, Math.random);
+        return at && door.current.hostileAt(at.x, at.z, 'ambient');
+      });
+    });
+  }, [camera]);
 
   useEffect(() => {
     useGameStore.setState({ spawnMob, recentSpawns: door.current.recent });
@@ -122,20 +138,7 @@ export const SpawnerSystem = () => {
         if (activeMobs < maxMobs) {
           const mobsNeeded = maxMobs - activeMobs;
           const spawnCount = Math.min(mobsNeeded, 3); // Spawn up to 3 per tick to prevent spikes
-          const loadedChunkKeys = Array.from(store.getGeneratedChunks());
-
-          // Pre-filter chunks whose center distance to the player is in [20, 90]
-          let candidateChunks = loadedChunkKeys.filter(key => {
-            const [cx, cz] = key.split('_').map(Number);
-            const centerX = cx * CHUNK_SIZE + CHUNK_SIZE / 2;
-            const centerZ = cz * CHUNK_SIZE + CHUNK_SIZE / 2;
-            const chunkDist = Math.sqrt((centerX - playerX) ** 2 + (centerZ - playerZ) ** 2);
-            return chunkDist >= 20 && chunkDist <= 90;
-          });
-
-          if (candidateChunks.length === 0) {
-            candidateChunks = loadedChunkKeys;
-          }
+          const candidateChunks = spawnCandidates(Array.from(store.getGeneratedChunks()), playerX, playerZ);
 
           // Bounded placement loop (extracted to systems/spawnPlacement.js so its termination is
           // testable): maxAttempts caps TOTAL picks, so a candidate set skewed entirely too-near or
