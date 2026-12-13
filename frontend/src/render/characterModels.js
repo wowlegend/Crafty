@@ -1,6 +1,6 @@
 // Authored character bodies (storybook-voxel V2): rigged, animated glTF models built in the repo by
 // scripts/art/build-character.py (Blender 5.3 as a Python module), drawn by render/CharacterBody.jsx in place of the box
-// body: the four hub NPCs, and the Bonepicker, the Ember Husk and the Ox among the mobs. Each file is imported as a URL, so the build hashes it under
+// body: the four hub NPCs, and the Bonepicker, the Ember Husk, the Duskhound, the Ox and the Boar among the mobs. Each file is imported as a URL, so the build hashes it under
 // assets/ and the offline copy precaches it. A character with no model, or whose model failed to load, keeps the box.
 // This module is all of it that loads at boot: which character draws which model, and the shared load. The body, its
 // animation and three's GLTFLoader are one lazy chunk (render/CharacterBody.jsx), fetched with the first model.
@@ -11,6 +11,8 @@ import healerUrl from './models/hub-healer.glb?url';
 import bonepickerUrl from './models/mob-bonepicker.glb?url';
 import emberhuskUrl from './models/mob-emberhusk.glb?url';
 import oxUrl from './models/mob-ox.glb?url';
+import boarUrl from './models/mob-boar.glb?url';
+import duskhoundUrl from './models/mob-duskhound.glb?url';
 
 /** The model of each hub NPC role (world/npcSpawn.js HUB_NPCS) that has one. */
 export const HUB_NPC_MODEL_URLS = Object.freeze({
@@ -18,17 +20,19 @@ export const HUB_NPC_MODEL_URLS = Object.freeze({
 });
 
 /** The model of each mob type (game/mobTypes.js MOB_TYPES) that has one. */
-export const MOB_MODEL_URLS = Object.freeze({ skeleton: bonepickerUrl, emberhusk: emberhuskUrl, cow: oxUrl });
+export const MOB_MODEL_URLS = Object.freeze({
+  skeleton: bonepickerUrl, emberhusk: emberhuskUrl, duskhound: duskhoundUrl, cow: oxUrl, pig: boarUrl,
+});
 
 /**
  * The model URL for a mob entity, or null for the box: a hub NPC by its role, a wild mob by its type. A bound ally keeps
  * the box, whose colour carries the bind's jade re-tint (Components.jsx); so does a hybrid, whose body size and gait are
- * its own.
+ * its own (game/hybrids.js gives every hybrid a body size; a gait alone is a mob type's own, as the Duskhound's is).
  */
 export function characterModelUrl(entity) {
   if (!entity) return null;
   if (entity.isNPC) return HUB_NPC_MODEL_URLS[entity.role] || null;
-  if (entity.isAlly || entity.bodySize || entity.legMode) return null;
+  if (entity.isAlly || entity.bodySize) return null;
   return MOB_MODEL_URLS[entity.type] || null;
 }
 
