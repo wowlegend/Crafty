@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { landingState, claimDecision, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, LOCK, QUEUED, STALE_MINUTES } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, foldTargets, LOCK, QUEUED, STALE_MINUTES } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -123,5 +123,23 @@ describe('the DECISIONS fold', () => {
 
   it('a branch name becomes a safe file name', () => {
     expect(fragmentName('claude/project-thread-dlkw9e')).toBe('claude-project-thread-dlkw9e.md');
+  });
+});
+
+describe('foldTargets', () => {
+  it('renumbers the branch refs but never the files that teach the notation', () => {
+    const touched = [
+      'docs/superpowers/DECISIONS.md',
+      'docs/superpowers/decisions.d/x.md',
+      'memory/registry.jsonl',
+      'frontend/src/game/lights.js',
+      'frontend/scripts/dev/land.mjs',
+      'frontend/tests/scripts/land.test.js',
+      'frontend/public/a.png',
+    ];
+    expect(foldTargets(touched)).toEqual([
+      { rel: 'memory/registry.jsonl', code: false },
+      { rel: 'frontend/src/game/lights.js', code: true },
+    ]);
   });
 });

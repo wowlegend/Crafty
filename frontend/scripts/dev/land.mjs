@@ -216,6 +216,17 @@ function holdOrDie(repo) {
   return pr;
 }
 
+/** Files that teach the D+n notation with live examples: renumbering them would turn the manual into one landing's numbers. */
+export const NOTATION_FILES = Object.freeze(['frontend/scripts/dev/land.mjs', 'frontend/tests/scripts/land.test.js']);
+
+/** PURE: of the branch's touched paths, the ones whose own refs a fold renumbers, and whether each is code. */
+export function foldTargets(touched) {
+  return touched
+    .filter((rel) => rel !== DECISIONS && !rel.startsWith(`${FRAGMENT_DIR}/`) && !NOTATION_FILES.includes(rel))
+    .map((rel) => ({ rel, code: /\.(m?js|cjs|jsx)$/.test(rel) }))
+    .filter(({ rel, code }) => code || /\.(md|jsonl|json|html|txt)$/.test(rel));
+}
+
 export function foldInTree(root = ROOT) {
   const dir = join(root, FRAGMENT_DIR);
   const names = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.md') && n !== 'README.md') : [];
@@ -231,10 +242,9 @@ export function foldInTree(root = ROOT) {
   const own = maps.find((m) => m.name === fragmentName(branch)) || (maps.length === 1 ? maps[0] : null);
   if (own) {
     const touched = (sh('git', ['diff', '--name-only', '--diff-filter=AM', 'origin/main', '--'], { cwd: root, allowFail: true }) || '').split('\n').filter(Boolean);
-    for (const rel of touched) {
+    for (const { rel, code } of foldTargets(touched)) {
       const abs = join(root, rel);
-      const code = /\.(m?js|cjs|jsx)$/.test(rel);
-      if (rel === DECISIONS || rel.startsWith(`${FRAGMENT_DIR}/`) || !existsSync(abs) || !(code || /\.(md|jsonl|json|html|txt)$/.test(rel))) continue;
+      if (!existsSync(abs)) continue;
       const before = readFileSync(abs, 'utf8');
       const after = code ? renumberCited(before, own.map) : renumber(before, own.map);
       if (after !== before) {
