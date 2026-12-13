@@ -399,13 +399,16 @@ export const Inventory = ({ onClose }) => {
                                         key={type}
                                         onMouseEnter={() => setHoveredItem(type)}
                                         onMouseLeave={() => setHoveredItem(null)}
-                                        onClick={() => {
-                                            if (isEquip) {
-                                                handleEquip(type);
-                                            } else {
+                                        onClick={(e) => {
+                                            // A tap acts on what the item is: gear is worn, a potion is drunk, a block
+                                            // becomes the build block. Anything else (a gem, a forge material) only
+                                            // shows its card, so a tap never selects an item that cannot be placed.
+                                            if (isEquip) handleEquip(type);
+                                            else if (isConsumable(type)) handleConsume(e, type);
+                                            else if (idForBlock(type) !== null) {
                                                 gameState.setSelectedBlock(type);
                                                 onClose();
-                                            }
+                                            } else setHoveredItem(type);
                                         }}
                                         className="relative group cursor-pointer"
                                         title={type}
@@ -422,7 +425,7 @@ export const Inventory = ({ onClose }) => {
 
                                         {/* Consumable "Use" overlay button */}
                                         {isConsumable(type) && (
-                                            <div className="absolute top-0.5 right-0.5 hidden group-hover:block z-10">
+                                            <div className="absolute top-0.5 right-0.5 z-10">
                                                 <Button
                                                     variant="primary"
                                                     size={null}
