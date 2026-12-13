@@ -125,7 +125,7 @@ jobs:
       # conditions that make it skip prod-smoke (only the exact `false` / `true`, as pipeline.sh reads them).
       - name: Install Playwright Chromium (prod-smoke)
         if: needs.changes.outputs.code != 'false' && needs.changes.outputs.certified != 'true'
-        run: npx playwright install --with-deps chromium
+        run: bash ../ci/install-chromium.sh
 
       # THE PIPELINE, not a copy of it. These steps used to be listed here AND, differently, in
       # .githooks/pre-push -- two independently-maintained descriptions of "the build". They disagreed,
@@ -203,7 +203,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: bash ../ci/install-chromium.sh
 
       # --grep-invert @local-only excludes the perf probes, which the policy note at the foot of this
       # file has always excluded — perf-siege was sitting in this job in violation of it. The exclusion
