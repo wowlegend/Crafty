@@ -316,7 +316,12 @@ const distancesOf = (ids) => {
 const readWedge = () => {
   const track = document.querySelector('[data-testid="compass-track"]')?.getBoundingClientRect();
   const pip = document.querySelector('[data-compass-pip="siege"]');
-  if (!track || !pip || getComputedStyle(pip).visibility === 'hidden' || getComputedStyle(pip).display === 'none') return null;
+  if (!track || !pip || getComputedStyle(pip).visibility === 'hidden' || getComputedStyle(pip).display === 'none') {
+    // Why it is not drawn, so a red says which: no strip (the HUD is down: dead, or input not live), or no bearing.
+    const s = window.useGameStore.getState();
+    return { none: { strip: !!track, pip: !!pip, alive: s.isAlive !== false, active: window.__craftyTest.call('readIntents').active === true,
+      bearings: s.siege?.bearings ?? null, hp: s.playerHealth } };
+  }
   const r = pip.getBoundingClientRect();
   const x = r.left + r.width / 2 - track.left;
   return { off: (x / track.width - 0.5) * 180, x, width: track.width, atEdge: x <= 12 || x >= track.width - 12 };
@@ -452,10 +457,21 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
     wave = await page.evaluate(placeHostiles, { at: [[p.x - 2, p.z], [p.x + 2, p.z]], type: 'zombie' });
     presence(wave.length > 0, 'SETUP: spawnMob placed no stand-in husk 28 m out');
   }
-  // Read every 5 s for 20 s: what counts as a march is tests/e2e/_firstNightMarch.js marches, gated on its own.
+  // Read every 5 s for 20 s: what counts as a march is tests/e2e/_firstNightMarch.js marches, gated on its own. The first
+  // reading is at once; the wedge is read in the first interval, while the player stands where the wave cannot reach.
   const samples = [await page.evaluate(distancesOf, wave)];
+  const firstAt = Date.now();
+  // The wedge, ahead and then behind (the compass reads the bearing as a direction, so where the player stands is moot).
+  await face(page, bearing);
+  const ahead = await page.evaluate(readWedge);
+  red('wedge', !ahead.none && Math.abs(ahead.off) <= 2,
+    `facing the bearing, the compass wedge is ${ahead.none ? `not drawn ${JSON.stringify(ahead.none)}` : `${ahead.off.toFixed(1)} degrees off it`}`);
+  await face(page, bearing + Math.PI);
+  const behind = await page.evaluate(readWedge);
+  red('pinned', !behind.none && behind.atEdge,
+    `with the bearing behind the player, the compass wedge is ${behind.none ? `not drawn ${JSON.stringify(behind.none)}` : `${behind.x.toFixed(0)} px into a ${behind.width.toFixed(0)} px strip, not pinned at an edge`}`);
   for (let k = 1; k < READINGS; k++) {
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(Math.max(0, firstAt + k * 5000 - Date.now()));
     samples.push(await page.evaluate(distancesOf, wave));
   }
   const rows = wave.map((id) => ({ id, at: samples.map((s) => s[id] ?? null) }));
@@ -463,15 +479,6 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   red('march', wave.length > 0 && marched.length >= Math.ceil(wave.length / 2),
     `no wave-1 hostile marched on the Hearth (10 m closer to it in 20 s, closing at every 5 s step, and ending nearer it than the player): ${JSON.stringify(rows.map((m) => [m.id,
       m.at.map((s) => s && [+s.dH.toFixed(1), +s.dP.toFixed(1)])]))}`);
-  // The wedge, ahead and then behind (the compass reads the bearing as a direction, so where the player stands is moot).
-  await face(page, bearing);
-  const ahead = await page.evaluate(readWedge);
-  red('wedge', ahead !== null && Math.abs(ahead.off) <= 2,
-    `facing the bearing, the compass wedge is ${ahead === null ? 'not drawn' : `${ahead.off.toFixed(1)} degrees off it`}`);
-  await face(page, bearing + Math.PI);
-  const behind = await page.evaluate(readWedge);
-  red('pinned', behind !== null && behind.atEdge,
-    `with the bearing behind the player, the compass wedge is ${behind === null ? 'not drawn' : `${behind.x.toFixed(0)} px into a ${behind.width.toFixed(0)} px strip, not pinned at an edge`}`);
   // Never on a load: back to day by the store's own phase write, then the live world saved and loaded into night 1.
   await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0.5));
   await page.waitForFunction(() => window.useGameStore.getState().isDay === true, null, { timeout: 5000 })
@@ -637,7 +644,14 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
     .catch(() => { throw new Error(`PRESENCE: a real left click on the captain at 1 HP, in the swing's reach, did not kill him: ${JSON.stringify(aim)}`); });
   const killedAt = Date.now();
   const dayCame = await page.waitForFunction(() => window.useGameStore.getState().isDay === true, null, { timeout: 6000 }).then(() => true, () => false);
-  red('day', dayCame && Date.now() - killedAt <= 6000, 'the captain\'s kill did not bring day within 6 s');
+  // When day did not come, what the night held: whether the kill broke the siege, the rush, the clock and its gate.
+  const held = dayCame ? null : await page.evaluate((id) => {
+    const s = window.useGameStore.getState();
+    return { siege: s.siege && { captainId: s.siege.captainId, killed: id, broken: !!s.siege.broken }, dawnRush: s.dawnRush, gameTime: s.gameTime,
+      active: window.__craftyTest.call('readIntents').active === true, alive: s.isAlive,
+      shown: Object.keys(s).filter((k) => /^show/.test(k) && s[k] === true), hitstopMs: Math.round((s.hitstopUntil || 0) - performance.now()) };
+  }, captainId);
+  red('day', dayCame && Date.now() - killedAt <= 6000, `the captain's kill did not bring day within 6 s${held ? ` ${JSON.stringify(held)}` : ''}`);
   await page.waitForTimeout(3000);
   const log = await page.evaluate(() => { window.__fnSkyDone = true; return window.__fnSky; });
   const sky = log.filter((f) => Number.isFinite(f.cycle));
