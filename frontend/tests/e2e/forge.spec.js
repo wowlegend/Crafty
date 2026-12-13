@@ -113,7 +113,9 @@ async function readAuthoredBodies(n) {
     const meshes = [];
     let head = null;
     b.traverse((o) => {
-      if (o.isSkinnedMesh && !o.userData.outlineHull) meshes.push(o.name);
+      // An ink-outline hull (drei's under WebGL, the node twin's under WebGPU) is a skinned mesh placed inside the
+      // mesh it outlines; a model's own meshes have no mesh above them.
+      if (o.isSkinnedMesh && !o.parent?.parent?.isMesh) meshes.push(o.name);
       if (!head && o.isBone && o.name === 'head') head = o;
     });
     const model = meshes.find((m) => !/-(face|glow)$/.test(m)) || '(none)';
@@ -254,7 +256,7 @@ test.describe('the Forge', () => {
       window.__threeScene.traverse((o) => {
         if (meshes || o.name !== 'character-body') return;
         const names = [];
-        o.traverse((c) => { if (c.isSkinnedMesh && !c.userData.outlineHull) names.push(c.name); });
+        o.traverse((c) => { if (c.isSkinnedMesh && !c.parent?.parent?.isMesh) names.push(c.name); });
         if (names.includes('mob-bonepicker')) meshes = names.sort();
       });
       return meshes;
