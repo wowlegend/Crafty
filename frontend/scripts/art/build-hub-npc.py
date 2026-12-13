@@ -1,7 +1,8 @@
 """Build a hub NPC as an authored, rigged, animated glTF (storybook-voxel V2).
 
 Run with Blender's Python module (pip package `bpy`, Blender 5.3; no GPU needed):
-    python3 -I frontend/scripts/art/build-hub-npc.py smith frontend/public/models/hub-smith.glb [preview.png]
+    python3 -I frontend/scripts/art/build-hub-npc.py <role> frontend/src/render/models/hub-<role>.glb [preview.png]
+where <role> is smith, merchant, guide or healer (world/npcSpawn.js HUB_NPCS).
 
 The model is soft voxel: bevelled blocks with painted vertex colour (a top light, a cool foot, a warm crown), skinned
 rigidly to an eight-bone rig (named without dots, which three's loader rewrites), with two looping clips: `idle` (4 s) and `walk` (1 s). The game draws it with its own toon material (render/HubNpcBody.jsx),
@@ -53,7 +54,22 @@ LOOKS = {
     'smith': {
         'skin': '#E2A57E', 'hair': '#9C3F22', 'shirt': '#E6D6B4', 'apron': '#7A5230', 'trousers': '#4B536A',
         'boots': '#3B2A1E', 'belt': '#2E2219', 'buckle': '#D8A33E', 'eye': '#1C1A22', 'brow': '#6E2A17',
-        'blush': '#E88C7A', 'tool': 'hammer', 'braid': True,
+        'blush': '#E88C7A',
+    },
+    'merchant': {
+        'skin': '#DDA07A', 'hair': '#6B3F22', 'shirt': '#D9B25A', 'vest': '#3F6B4A', 'trousers': '#6A4A33',
+        'boots': '#3B2A1E', 'belt': '#2E2219', 'buckle': '#D8A33E', 'purse': '#8B5A2B', 'hat': '#7A4E2A',
+        'band': '#B5483A', 'eye': '#1C1A22', 'brow': '#4E2C17', 'blush': '#E3846E',
+    },
+    'guide': {
+        'skin': '#D4A07C', 'hair': '#C9C5BC', 'tunic': '#6B5A3A', 'cloak': '#4E5E3A', 'trousers': '#4A4238',
+        'boots': '#2F241C', 'belt': '#2E2219', 'buckle': '#B8BEC6', 'shaft': '#7A5A38', 'steel': '#A3ADB8',
+        'tassel': '#B5483A', 'eye': '#1C1A22', 'brow': '#9E9A92', 'blush': '#E09078',
+    },
+    'healer': {
+        'skin': '#E8B48E', 'hair': '#7A4A2A', 'robe': '#6F8FA6', 'apron': '#EDE3CC', 'sash': '#9A6A4A',
+        'scarf': '#F2EEE4', 'satchel': '#8B5A3A', 'leaf': '#5E8C4A', 'boots': '#4A3426', 'eye': '#1C1A22',
+        'brow': '#5E3820', 'blush': '#EE9484',
     },
 }
 
@@ -120,52 +136,164 @@ class Builder:
         return obj
 
 
+def legs(b, trousers, boots):
+    """Legs and boots (bones leg_L, leg_R): the legs swing from the hip at z 0.25."""
+    for side, x in (('L', 0.17), ('R', -0.17)):
+        bone = f'leg_{side}'
+        b.block((x, 0.0, 0.0), (0.27, 0.3, 0.5), trousers, bone, bevel=0.25)
+        b.block((x, -0.04, -0.37), (0.31, 0.4, 0.26), boots, bone, bevel=0.32, top=1.2)
+
+
+def bare_arms(b, sleeve, skin):
+    """Arms (arm_L, arm_R hang from the shoulder at z 1.0): rolled sleeves, bare forearms, hands."""
+    for side, x in (('L', 0.5), ('R', -0.5)):
+        bone = f'arm_{side}'
+        b.block((x, 0, 0.84), (0.26, 0.3, 0.34), sleeve, bone, bevel=0.3)
+        b.block((x, 0, 0.73), (0.28, 0.32, 0.1), shade(sleeve, 0.9), bone, bevel=0.35)  # the roll
+        b.block((x, 0, 0.5), (0.22, 0.25, 0.38), skin, bone, bevel=0.3)
+        b.block((x, -0.01, 0.26), (0.24, 0.27, 0.16), shade(skin, 0.95), bone, bevel=0.4)
+
+
+def sleeved_arms(b, sleeve, cuff, skin, width=0.27):
+    """Arms in full sleeves to a turned cuff, then the hand."""
+    for side, x in (('L', 0.5), ('R', -0.5)):
+        bone = f'arm_{side}'
+        b.block((x, 0, 0.68), (width, width + 0.04, 0.66), sleeve, bone, bevel=0.3)
+        b.block((x, 0, 0.37), (width + 0.03, width + 0.07, 0.09), cuff, bone, bevel=0.35)
+        b.block((x, -0.01, 0.25), (0.23, 0.26, 0.15), skin, bone, bevel=0.4)
+
+
+def head(b, skin):
+    """The neck (head bone, from z 1.06) and a big storybook head."""
+    b.block((0, 0, 1.06), (0.26, 0.24, 0.12), shade(skin, 0.9), 'head', bevel=0.3)
+    b.block((0, 0, 1.38), (0.64, 0.6, 0.6), skin, 'head', bevel=0.26, top=1.08, foot=0.9, warm=0.5)
+
+
+def face(f, L, blush=True, brow_z=1.5):
+    """Eyes with a catchlight, brows, blush and a nose, painted on the head's front (-Y) and not outlined."""
+    for x in (0.14, -0.14):
+        f.block((x, -0.3, 1.38), (0.09, 0.02, 0.12), L['eye'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)
+        f.block((x + 0.012, -0.31, 1.41), (0.03, 0.01, 0.03), srgb('#F4F1EA'), 'head', bevel=0.3, top=1, foot=1,
+                warm=0)  # the catchlight
+        f.block((x, -0.3, brow_z), (0.14, 0.02, 0.04), L['brow'], 'head', bevel=0.4, warm=0)
+        if blush:
+            f.block((x * 1.45, -0.302, 1.29), (0.1, 0.01, 0.05), L['blush'], 'head', bevel=0.4, warm=0)
+    f.block((0, -0.32, 1.33), (0.08, 0.06, 0.09), shade(L['skin'], 1.02), 'head', bevel=0.4)  # the nose
+
+
 def build_smith(b, f):
     """`b` is the body, which wears the ink outline; `f` is the face paint, which does not (an outline round an eye
     or a brow reads as spectacles)."""
     L = b.look
-    # Legs and boots (bones leg_L, leg_R): the legs swing from the hip at z 0.25.
-    for side, x in (('L', 0.17), ('R', -0.17)):
-        bone = f'leg_{side}'
-        b.block((x, 0.0, 0.0), (0.27, 0.3, 0.5), L['trousers'], bone, bevel=0.25)
-        b.block((x, -0.04, -0.37), (0.31, 0.4, 0.26), L['boots'], bone, bevel=0.32, top=1.2)
+    legs(b, L['trousers'], L['boots'])
     # Torso (spine): shirt, the leather apron over its front, a belt with a brass buckle.
     b.block((0, 0, 0.66), (0.74, 0.46, 0.78), L['shirt'], 'spine', bevel=0.22)
     b.block((0, -0.245, 0.48), (0.6, 0.06, 0.9), L['apron'], 'spine', bevel=0.35, top=1.18, foot=0.78)
     b.block((0, -0.255, 0.98), (0.34, 0.05, 0.14), L['apron'], 'spine', bevel=0.35)  # the bib
     b.block((0, -0.02, 0.33), (0.78, 0.58, 0.12), L['belt'], 'spine', bevel=0.3, top=1.3)  # over the apron
     f.block((0, -0.315, 0.33), (0.13, 0.04, 0.1), L['buckle'], 'spine', bevel=0.25, top=1.35, foot=0.95)
-    # Arms (arm_L, arm_R hang from the shoulder at z 1.0): rolled sleeves, bare forearms, hands.
-    for side, x in (('L', 0.5), ('R', -0.5)):
-        bone = f'arm_{side}'
-        b.block((x, 0, 0.84), (0.26, 0.3, 0.34), L['shirt'], bone, bevel=0.3)
-        b.block((x, 0, 0.73), (0.28, 0.32, 0.1), shade(L['shirt'], 0.9), bone, bevel=0.35)  # the roll
-        b.block((x, 0, 0.5), (0.22, 0.25, 0.38), L['skin'], bone, bevel=0.3)
-        b.block((x, -0.01, 0.26), (0.24, 0.27, 0.16), shade(L['skin'], 0.95), bone, bevel=0.4)
+    bare_arms(b, L['shirt'], L['skin'])
     # The smith's hammer, gripped in the right hand, head forward.
     hx = -0.5
     b.block((hx, -0.16, 0.27), (0.08, 0.56, 0.08), srgb('#8A6239'), 'arm_R', bevel=0.4, top=1.15)
     b.block((hx, -0.44, 0.27), (0.17, 0.15, 0.3), srgb('#5E6672'), 'arm_R', bevel=0.16, top=1.35, foot=0.75)
     b.block((hx, -0.44, 0.27), (0.19, 0.17, 0.06), srgb('#3E444D'), 'arm_R', bevel=0.3)  # the band
-    # Head (head bone, neck at z 1.06): a big storybook head, hair cap and fringe, braid down the back, face paint.
-    b.block((0, 0, 1.06), (0.26, 0.24, 0.12), shade(L['skin'], 0.9), 'head', bevel=0.3)  # the neck
-    b.block((0, 0, 1.38), (0.64, 0.6, 0.6), L['skin'], 'head', bevel=0.26, top=1.08, foot=0.9, warm=0.5)
+    # Head: hair cap and fringe, a braid down the back.
+    head(b, L['skin'])
     b.block((0, 0.04, 1.62), (0.7, 0.66, 0.2), L['hair'], 'head', bevel=0.4, top=1.2)
     b.block((0, 0.28, 1.4), (0.7, 0.14, 0.52), L['hair'], 'head', bevel=0.35)
     for x in (0.33, -0.33):
         b.block((x, 0.06, 1.44), (0.08, 0.5, 0.34), L['hair'], 'head', bevel=0.4)
     b.block((0.12, -0.27, 1.6), (0.34, 0.12, 0.14), L['hair'], 'head', bevel=0.45, rot_x=0.2)  # the fringe
-    if L.get('braid'):
-        for i, z in enumerate((1.22, 1.08, 0.95)):
-            b.block((0, 0.38 + i * 0.02, z), (0.17 - i * 0.02, 0.15, 0.16), L['hair'], 'head', bevel=0.45)
-        b.block((0, 0.42, 0.85), (0.1, 0.1, 0.06), L['buckle'], 'head', bevel=0.4)  # a brass tie
-    for x in (0.14, -0.14):
-        f.block((x, -0.3, 1.38), (0.09, 0.02, 0.12), L['eye'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)
-        f.block((x + 0.012, -0.31, 1.41), (0.03, 0.01, 0.03), srgb('#F4F1EA'), 'head', bevel=0.3, top=1, foot=1,
-                warm=0)  # the catchlight
-        f.block((x, -0.3, 1.5), (0.14, 0.02, 0.04), L['brow'], 'head', bevel=0.4, warm=0)
-        f.block((x * 1.45, -0.302, 1.29), (0.1, 0.01, 0.05), L['blush'], 'head', bevel=0.4, warm=0)
-    f.block((0, -0.32, 1.33), (0.08, 0.06, 0.09), shade(L['skin'], 1.02), 'head', bevel=0.4)  # the nose
+    for i, z in enumerate((1.22, 1.08, 0.95)):
+        b.block((0, 0.38 + i * 0.02, z), (0.17 - i * 0.02, 0.15, 0.16), L['hair'], 'head', bevel=0.45)
+    b.block((0, 0.42, 0.85), (0.1, 0.1, 0.06), L['buckle'], 'head', bevel=0.4)  # a brass tie
+    face(f, L)
+
+
+def build_merchant(b, f):
+    """Bram the Trader: stout, a green waistcoat over a mustard shirt, a broad hat, a full beard, a coin purse."""
+    L = b.look
+    legs(b, L['trousers'], L['boots'])
+    # A deep, round torso: the shirt, and the waistcoat's two fronts (open on a strip of shirt) and its back.
+    b.block((0, -0.02, 0.64), (0.8, 0.58, 0.8), L['shirt'], 'spine', bevel=0.3)
+    for x in (0.21, -0.21):
+        b.block((x, -0.3, 0.66), (0.3, 0.07, 0.74), L['vest'], 'spine', bevel=0.3, top=1.18)
+    b.block((0, 0.27, 0.66), (0.78, 0.07, 0.74), L['vest'], 'spine', bevel=0.3, top=1.18)
+    for z in (0.88, 0.7, 0.52):
+        f.block((0.12, -0.34, z), (0.05, 0.02, 0.05), L['buckle'], 'spine', bevel=0.4, top=1.2, foot=1.0)
+    b.block((0, -0.04, 0.3), (0.86, 0.66, 0.12), L['belt'], 'spine', bevel=0.3, top=1.3)
+    f.block((0, -0.38, 0.3), (0.13, 0.04, 0.1), L['buckle'], 'spine', bevel=0.25, top=1.35, foot=0.95)
+    b.block((0.33, -0.3, 0.17), (0.17, 0.13, 0.2), L['purse'], 'spine', bevel=0.45, top=1.2)  # the coin purse
+    f.block((0.33, -0.375, 0.23), (0.08, 0.02, 0.04), L['buckle'], 'spine', bevel=0.4, top=1.2, foot=1.0)
+    sleeved_arms(b, L['shirt'], shade(L['shirt'], 0.88), L['skin'], width=0.28)
+    head(b, L['skin'])
+    # A full beard and moustache (outlined: they are the body's shape, not paint), short hair at the sides.
+    b.block((0, -0.2, 1.2), (0.58, 0.26, 0.26), L['hair'], 'head', bevel=0.42, top=1.12)
+    b.block((0, -0.3, 1.27), (0.3, 0.08, 0.07), shade(L['hair'], 0.9), 'head', bevel=0.45)
+    for x in (0.31, -0.31):
+        b.block((x, 0.04, 1.36), (0.08, 0.5, 0.3), L['hair'], 'head', bevel=0.4)
+    b.block((0, 0.26, 1.4), (0.66, 0.12, 0.36), L['hair'], 'head', bevel=0.35)
+    # The broad hat: brim, crown and a red band.
+    b.block((0, 0, 1.7), (0.96, 0.92, 0.07), L['hat'], 'head', bevel=0.3, top=1.2)
+    b.block((0, 0.02, 1.83), (0.6, 0.56, 0.24), L['hat'], 'head', bevel=0.3, top=1.18)
+    b.block((0, 0.02, 1.75), (0.63, 0.59, 0.07), L['band'], 'head', bevel=0.35)
+    face(f, L, brow_z=1.52)
+
+
+def build_guide(b, f):
+    """Old Pike the Warden: a tall old soldier in a moss cloak with its hood down, a long grey beard, his pike."""
+    L = b.look
+    legs(b, L['trousers'], L['boots'])
+    b.block((0, 0, 0.66), (0.72, 0.46, 0.8), L['tunic'], 'spine', bevel=0.22)
+    b.block((0, -0.05, 0.27), (0.74, 0.5, 0.18), L['tunic'], 'spine', bevel=0.3, top=1.05)  # the skirt of the tunic
+    b.block((0, -0.02, 0.4), (0.76, 0.52, 0.1), L['belt'], 'spine', bevel=0.3, top=1.3)
+    f.block((0, -0.285, 0.4), (0.12, 0.04, 0.08), L['buckle'], 'spine', bevel=0.25, top=1.35, foot=0.95)
+    # The cloak: a back panel to the knee and the hood rolled on the shoulders.
+    b.block((0, 0.27, 0.55), (0.84, 0.08, 1.06), L['cloak'], 'spine', bevel=0.3, top=1.15, foot=0.72)
+    b.block((0, 0.08, 1.02), (0.86, 0.6, 0.16), L['cloak'], 'spine', bevel=0.4, top=1.2)
+    sleeved_arms(b, L['tunic'], L['cloak'], L['skin'])
+    # The pike, upright in the right hand: shaft, a steel head and a red tassel.
+    px = -0.5
+    b.block((px, -0.05, 0.62), (0.07, 0.07, 2.16), L['shaft'], 'arm_R', bevel=0.4, top=1.15, foot=0.8)
+    b.block((px, -0.05, 1.8), (0.06, 0.14, 0.24), L['steel'], 'arm_R', bevel=0.2, top=1.35, foot=0.85)
+    b.block((px, -0.05, 1.66), (0.1, 0.1, 0.06), L['tassel'], 'arm_R', bevel=0.4)
+    head(b, L['skin'])
+    # A long grey beard down the chest, a moustache, a bald crown ringed with grey hair, heavy brows (in the paint).
+    b.block((0, -0.22, 1.13), (0.5, 0.22, 0.36), L['hair'], 'head', bevel=0.42, top=1.12)
+    b.block((0, -0.27, 0.9), (0.32, 0.14, 0.22), L['hair'], 'head', bevel=0.45, top=1.05, foot=0.85)
+    b.block((0, -0.3, 1.27), (0.34, 0.08, 0.07), shade(L['hair'], 0.92), 'head', bevel=0.45)
+    for x in (0.31, -0.31):
+        b.block((x, 0.06, 1.42), (0.08, 0.48, 0.32), L['hair'], 'head', bevel=0.4)
+    b.block((0, 0.27, 1.42), (0.66, 0.1, 0.34), L['hair'], 'head', bevel=0.35)
+    face(f, L, blush=False, brow_z=1.5)
+
+
+def build_healer(b, f):
+    """Sister Wren: a dusty-blue robe to the ankle with a cream apron, a white headscarf, a satchel of herbs."""
+    L = b.look
+    legs(b, L['robe'], L['boots'])
+    # The robe's skirt hangs from the hips, so it sways with them and the legs step under it.
+    b.block((0, 0, 0.06), (0.7, 0.5, 0.56), L['robe'], 'hips', bevel=0.3, top=1.05, foot=0.8)
+    b.block((0, 0, 0.66), (0.7, 0.44, 0.78), L['robe'], 'spine', bevel=0.22)
+    b.block((0, -0.24, 0.36), (0.5, 0.06, 0.96), L['apron'], 'spine', bevel=0.35, top=1.15, foot=0.82)
+    f.block((0, -0.275, 0.62), (0.12, 0.02, 0.12), L['leaf'], 'spine', bevel=0.45, top=1.15, foot=0.95)
+    b.block((0, -0.02, 0.4), (0.74, 0.5, 0.08), L['sash'], 'spine', bevel=0.3, top=1.2)
+    # The satchel at her left hip, hung from the sash, a sprig of herbs at its flap.
+    b.block((0.33, -0.08, 0.28), (0.12, 0.3, 0.26), L['satchel'], 'spine', bevel=0.35, top=1.2)
+    b.block((0.33, -0.23, 0.38), (0.06, 0.04, 0.08), L['leaf'], 'spine', bevel=0.4)
+    sleeved_arms(b, L['robe'], L['apron'], L['skin'], width=0.26)
+    head(b, L['skin'])
+    # The headscarf: a cap, the back and the sides, a fringe of brown hair showing in front.
+    b.block((0, 0.03, 1.62), (0.72, 0.68, 0.22), L['scarf'], 'head', bevel=0.4, top=1.12)
+    b.block((0, 0.27, 1.34), (0.72, 0.14, 0.64), L['scarf'], 'head', bevel=0.35, top=1.1, foot=0.85)
+    for x in (0.34, -0.34):
+        b.block((x, 0.04, 1.38), (0.08, 0.56, 0.5), L['scarf'], 'head', bevel=0.4)
+    b.block((0, -0.27, 1.6), (0.5, 0.1, 0.08), L['hair'], 'head', bevel=0.45)
+    face(f, L, brow_z=1.51)
+
+
+BUILDERS = {'smith': build_smith, 'merchant': build_merchant, 'guide': build_guide, 'healer': build_healer}
 
 
 RIG = {
@@ -304,7 +432,7 @@ def main():
     s.render.fps = FPS
     s.frame_start, s.frame_end = 0, IDLE_FRAMES
     b, f = Builder(LOOKS[who]), Builder(LOOKS[who])
-    build_smith(b, f)
+    BUILDERS[who](b, f)
     body = b.finish(f'hub-{who}')
     face = f.finish(f'hub-{who}-face')
     arm = build_rig([body, face])

@@ -22,8 +22,8 @@ import { SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
 // toast. The world is held
 // (_worldHold.js) twice: from the frame the walk reaches Mara until the card is up, and from the zombie's staging until
 // the kill is read.
-// (1b) Mara is drawn as her authored body (storybook-voxel V2, render/HubNpcBody.jsx): one model in the scene, its body
-// and its face paint skinned, and her head turning over drawn frames as the idle clip plays.
+// (1b) The four hub NPCs are drawn as their authored bodies (storybook-voxel V2, render/HubNpcBody.jsx), each its own
+// model; Mara's has its body and its face paint skinned, and her head turns over drawn frames as the idle clip plays.
 //
 // WHAT THIS DOES NOT CHECK: the touch tray's Talk button in a browser (tests/gates/forge-panel-gates.test.jsx drives
 // activateTrayRow against the real store), the relic line and the goods in a browser (the same gate, and
@@ -98,24 +98,32 @@ async function stage({ start }) {
 
 /** In the page: turn the camera level and toward Mara where she stands now; returns the distance to her. */
 /**
- * In the page: the hub NPCs drawn with an authored body (render/HubNpcBody.jsx), their skinned meshes, and how far the
- * first one's head bone turns over `n` drawn frames (its idle clip plays on the world clock).
+ * In the page: the hub NPCs drawn with an authored body (render/HubNpcBody.jsx), each one's model (its body mesh's
+ * name), Mara's skinned meshes, and how far her head bone turns over `n` drawn frames (her idle clip plays on the world
+ * clock).
  */
 async function readAuthoredBodies(n) {
   const frame = () => new Promise((r) => requestAnimationFrame(r));
   const bodies = [];
   window.__threeScene.traverse((o) => { if (o.name === 'hub-npc-body') bodies.push(o); });
-  if (bodies.length === 0) return { bodies: 0 };
-  const meshes = [];
-  let head = null;
-  bodies[0].traverse((o) => {
-    if (o.isSkinnedMesh) meshes.push(o.name);
-    if (!head && o.isBone && o.name === 'head') head = o;
-  });
-  if (!head) return { bodies: bodies.length, meshes, why: 'the body has no head bone' };
-  const q0 = head.quaternion.clone();
+  const models = [];
+  let mara = null;
+  for (const b of bodies) {
+    const meshes = [];
+    let head = null;
+    b.traverse((o) => {
+      if (o.isSkinnedMesh) meshes.push(o.name);
+      if (!head && o.isBone && o.name === 'head') head = o;
+    });
+    models.push(meshes.find((m) => !m.endsWith('-face')) || '(none)');
+    if (meshes.includes('hub-smith')) mara = { meshes: meshes.sort(), head };
+  }
+  models.sort();
+  if (!mara) return { bodies: bodies.length, models, why: 'no body is Mara\'s' };
+  if (!mara.head) return { bodies: bodies.length, models, meshes: mara.meshes, why: 'her body has no head bone' };
+  const q0 = mara.head.quaternion.clone();
   for (let i = 0; i < n; i++) await frame();
-  return { bodies: bodies.length, meshes: meshes.sort(), turned: +head.quaternion.angleTo(q0).toFixed(4) };
+  return { bodies: bodies.length, models, meshes: mara.meshes, turned: +mara.head.quaternion.angleTo(q0).toFixed(4) };
 }
 
 function faceMara() {
@@ -214,12 +222,14 @@ test.describe('the Forge', () => {
     await page.evaluate(frames, 10);
     expect((await read(page)).forge, `G opened the Forge from ${far} m away`).toBe(false);
 
-    // 1b. MARA IS DRAWN AS HER AUTHORED BODY, and it moves: her model loads after the scene mounts, so it is waited for.
-    await page.waitForFunction(() => { let n = 0; window.__threeScene.traverse((o) => { if (o.name === 'hub-npc-body') n++; }); return n > 0; }, null, { timeout: 30000 })
+    // 1b. THE HUB NPCS ARE DRAWN AS THEIR AUTHORED BODIES, and Mara's moves: the models load after the scene mounts,
+    // so all four are waited for.
+    await page.waitForFunction(() => { let n = 0; window.__threeScene.traverse((o) => { if (o.name === 'hub-npc-body') n++; }); return n >= 4; }, null, { timeout: 30000 })
       .catch(() => {});
     const body = await page.evaluate(readAuthoredBodies, 30);
     console.log(`[forge] authored body ${JSON.stringify(body)}`);
-    expect(body.bodies, `Mara is not drawn as her authored body: ${JSON.stringify(body)}`).toBe(1);
+    expect(body.models, `the hub NPCs are not each drawn as their own authored body: ${JSON.stringify(body)}`)
+      .toEqual(['hub-guide', 'hub-healer', 'hub-merchant', 'hub-smith']);
     expect(body.meshes, 'her body and face paint are not both drawn').toEqual(['hub-smith', 'hub-smith-face']);
     expect(body.turned, `her head held still over 30 drawn frames: the idle clip is not playing (${JSON.stringify(body)})`).toBeGreaterThan(0.001);
 

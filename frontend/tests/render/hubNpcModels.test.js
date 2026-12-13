@@ -10,7 +10,9 @@ import {
 } from '../../src/render/hubNpcModels.js';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
 
-const SMITH = new URL('../../src/render/models/hub-smith.glb', import.meta.url);
+const ROLES = ['smith', 'merchant', 'guide', 'healer'];
+const fileOf = (role) => new URL(`../../src/render/models/hub-${role}.glb`, import.meta.url);
+const SMITH = fileOf('smith');
 
 function parse(file) {
   const bytes = readFileSync(file);
@@ -31,10 +33,11 @@ const bone = (inst, name) => {
   return b;
 };
 
-describe('the smith model file', () => {
+describe.each(ROLES)('the %s model file', (role) => {
+  const FILE = fileOf(role);
   it('is a skinned, painted, two-clip body within its budget', async () => {
-    expect(statSync(SMITH).size).toBeLessThan(320_000);
-    const gltf = await parse(SMITH);
+    expect(statSync(FILE).size).toBeLessThan(320_000);
+    const gltf = await parse(FILE);
     const mesh = skinnedMesh(gltf.scene);
     expect(mesh).toBeTruthy();
     const g = mesh.geometry;
@@ -54,8 +57,8 @@ describe('the smith model file', () => {
     expect(clips.walk?.duration).toBeCloseTo(1, 1);
   });
 
-  it('stands on its feet half a metre under its origin, about 2.3 m tall, facing +Z', async () => {
-    const gltf = await parse(SMITH);
+  it('stands on its feet half a metre under its origin, 2 to 2.5 m tall, facing +Z', async () => {
+    const gltf = await parse(FILE);
     const box = new THREE.Box3().setFromObject(gltf.scene);
     // The hub NPC stands at its ground + 0.5 (systems/SpawnerSystem.jsx).
     expect(box.min.y).toBeGreaterThan(-0.52);
@@ -77,15 +80,15 @@ describe('the smith model file', () => {
   });
 
   it('wears the ink outline on its body and not on its face paint, and both ride one skeleton', async () => {
-    const inst = makeHubNpcInstance(await parse(SMITH));
+    const inst = makeHubNpcInstance(await parse(FILE));
     const byName = Object.fromEntries(inst.meshes.map((m) => [m.mesh.name, m]));
-    expect(byName['hub-smith']?.outline).toBe(true);
-    expect(byName['hub-smith-face']?.outline).toBe(false);
-    expect(byName['hub-smith-face'].mesh.skeleton.bones.map((b) => b.name)).toEqual(
-      byName['hub-smith'].mesh.skeleton.bones.map((b) => b.name),
+    expect(byName[`hub-${role}`]?.outline).toBe(true);
+    expect(byName[`hub-${role}-face`]?.outline).toBe(false);
+    expect(byName[`hub-${role}-face`].mesh.skeleton.bones.map((b) => b.name)).toEqual(
+      byName[`hub-${role}`].mesh.skeleton.bones.map((b) => b.name),
     );
     // The face paint sits on the head: every one of its vertices is skinned to the head or the spine (the buckle).
-    const face = byName['hub-smith-face'].mesh;
+    const face = byName[`hub-${role}-face`].mesh;
     const names = face.skeleton.bones.map((b) => b.name);
     const si = face.geometry.getAttribute('skinIndex');
     const sw = face.geometry.getAttribute('skinWeight');
@@ -93,7 +96,7 @@ describe('the smith model file', () => {
   });
 
   it('loops without a seam: each clip ends on the pose it starts on', async () => {
-    const gltf = await parse(SMITH);
+    const gltf = await parse(FILE);
     for (const clip of gltf.animations) {
       for (const track of clip.tracks) {
         const size = track.getValueSize();
@@ -112,10 +115,14 @@ describe('the smith model file', () => {
 });
 
 describe('which NPCs draw a model', () => {
-  it('Mara the Smith does; a hub NPC with no model and a wild villager keep the box', () => {
-    const at = (role) => makeNpcEntity(HUB_NPCS.find((n) => n.role === role), 1, 0);
-    expect(hubNpcModelUrl(at('smith'))).toBe(HUB_NPC_MODEL_URLS.smith);
-    expect(hubNpcModelUrl(at('merchant'))).toBeNull();
+  it('every hub NPC does, each its own; a role with no model and a wild villager keep the box', () => {
+    const at = (npc) => makeNpcEntity(npc, 1, 0);
+    expect(HUB_NPCS.map((n) => n.role).sort()).toEqual([...ROLES].sort());
+    expect(Object.keys(HUB_NPC_MODEL_URLS).sort()).toEqual([...ROLES].sort());
+    const urls = HUB_NPCS.map((n) => hubNpcModelUrl(at(n)));
+    for (const url of urls) expect(url).toBeTruthy();
+    expect(new Set(urls).size).toBe(HUB_NPCS.length);
+    expect(hubNpcModelUrl(at({ role: 'bard', name: 'Nobody', color: '#888888', glyph: '?' }))).toBeNull();
     expect(hubNpcModelUrl({ type: 'villager', role: 'smith' })).toBeNull();
     expect(hubNpcModelUrl(null)).toBeNull();
   });
