@@ -878,6 +878,9 @@ export const useGameStore = create((set, get) => ({
     lastNightfall: null,
     // The siege in progress as its director holds it ({ night, bearings, wave, captainId, ... }), or null.
     siege: null,
+    // The hold at a frontier shrine in progress (night/shrineHoldRun.js), { key, x, y, z, startedAt,
+    // durationMs, outsideSince }, or null. Per session: a load ends it.
+    shrineHold: null,
     // The Hearth's flame, 0 to 1, in quarter steps (H1's director writes it, at each quarter and at 0).
     hearthFlame: 1,
     // The dawn rush the captain's death starts, { night, startedAt } (gameTime), or null: the clock runs to day, and the
@@ -888,6 +891,10 @@ export const useGameStore = create((set, get) => ({
     kindleHearth: null,
     // Relight a doused Hearth (night/hearthFlame.js relightHearth), published by the night chunk when it installs.
     relightHearth: null,
+    // Start a hold at a frontier shrine (night/shrineHoldRun.js begin), and the hold's ring and bar
+    // (night/shrineHoldViews.jsx), published by the night chunk when it installs; null before.
+    holdShrine: null,
+    holdViews: null,
 
     // EMBER (game/ember.js): the one Aspect meter. Day kills fill it (useEmberAccrual, App), day placements fill it up
     // to the day's allowance (accrueBuildEmber, world/placeAtHit.js), the four verbs spend it, dawn empties it
@@ -1258,6 +1265,7 @@ export const useGameStore = create((set, get) => ({
                 // crossing a nightfall records is never a load.
                 lastNightfall: null,
                 siege: null,
+                shrineHold: null,
                 dawnRush: null,
                 hearthFlame: 1,
                 worldSeed,

@@ -126,8 +126,9 @@ export const SpawnerSystem = () => {
       // byte-stable (otherwise mobs pop in at random chunk positions during the
       // capture settle window -> run-to-run jitter). Companion to the setInterval
       // spawner gate above. No-op in normal gameplay.
-      // The siege holds this refill from its horn until its last wave stands (night/siegeRun.js).
-      if (!isCaptureMode() && !store.siege?.placing && store.getGeneratedChunks && store.getGeneratedChunks().size > 0) {
+      // The siege holds this refill from its horn until its last wave stands (night/siegeRun.js), and a shrine hold for
+      // its whole length (night/shrineHoldRun.js): the room each cleared for its waves stays theirs.
+      if (!isCaptureMode() && !store.siege?.placing && !store.shrineHold && store.getGeneratedChunks && store.getGeneratedChunks().size > 0) {
         const activeMobs = countLiving(mobsQuery.entities);
         // M3b: the night siege raises the max-mob cap with nightCount (siegeParams);
         // day holds the calm baseline (siegeParams(0).maxMobs === DAY_MAX_MOBS).

@@ -9,6 +9,9 @@ import { isCalm } from '../game/vitality.js';
 import { getStance } from '../game/combatStance.js';
 import { worldNow } from '../game/worldClock.js';
 import { playerPoint } from '../game/playerPoint.js';
+import { landmarkAt } from '../world/shrines.js';
+import { SHRINE_START_M } from '../game/frontier.js';
+import { chunkOf } from '../world/chunkLayout.js';
 
 /** How near a villager must stand, in metres on the ground plane, to be talked to. */
 export const TALK_RANGE = 4;
@@ -41,6 +44,31 @@ export function kindleIfNear(store) {
   return true;
 }
 
+/** The unlit frontier shrine (a type-0 landmark, world/shrines.js) whose crystal stands within SHRINE_START_M of (x, z),
+ *  as { key, x, y, z } with y the ground its ring lies on, or null. */
+export function unlitShrineNear(x, z, lit = []) {
+  const pcx = chunkOf(x), pcz = chunkOf(z);
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const site = landmarkAt(pcx + dx, pcz + dz);
+      if (!site || site.type !== 0 || Math.hypot(site.worldX - x, site.worldZ - z) > SHRINE_START_M) continue;
+      const key = `${site.cx}_${site.cz}`;
+      if (!lit.includes(key)) return { key, x: site.worldX, y: site.surfaceY + 0.15, z: site.worldZ };
+    }
+  }
+  return null;
+}
+
+/** The hold at an unlit shrine in reach (W3-B): the rules and the waves live in the night chunk, so this awaits it.
+ *  True when the press was the hold's. */
+function holdIfNear(store) {
+  const p = playerPoint(store.gameCamera?.position);
+  const site = p ? unlitShrineNear(p.x, p.z, store.litShrines) : null;
+  if (!site) return false;
+  loadNight().then(() => useGameStore.getState().holdShrine?.(site)).catch(() => {});
+  return true;
+}
+
 /** The nearest living villager within TALK_RANGE of (x, z), read live from the ECS, or null. */
 export function nearestVillager(x, z) {
   let nearest = null;
@@ -57,13 +85,17 @@ export function nearestVillager(x, z) {
  * Talk to the nearest villager, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * gives a hint, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
  * beside the player instead. Returns what happened: 'kindle' (the cold or doused Hearth, W3-A D2 and H1) | 'forge' | 'trade' (a panel opened) | 'heal' |
- * 'busy' (the healer, mid-fight) | 'hint' | 'chest' | null (nothing near).
+ * 'busy' (the healer, mid-fight) | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | null (nothing
+ * near).
  */
 export function talkToNearest(store) {
   if (kindleIfNear(store)) return 'kindle';
   const cam = store.gameCamera;
   const villager = cam ? nearestVillager(cam.position.x, cam.position.z) : null;
-  if (!villager) return store.openNearbyChest?.() ? 'chest' : null;
+  if (!villager) {
+    if (store.openNearbyChest?.()) return 'chest';
+    return holdIfNear(store) ? 'hold' : null;
+  }
   const p = villager.position;
   // A snapshot, not the live entity: the selection is store state, and the entity's fields are the frame loop's.
   store.setSelectedVillager({ id: villager.id, type: villager.type, role: villager.role, npcName: villager.npcName, position: [p.x, p.y, p.z] });

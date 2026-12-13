@@ -204,7 +204,8 @@ describe('worldNow — the WORLD clock does not advance through a freeze (QUEUE 
     // + the storm lightning (2026-09-26): a hitstop holds a flash and a thunder in flight like the rest of the world.
     // + the squad creatures' skills: a stun's end and a burn's ticks hold through a hitstop like the mob they land on.
     // + the health regeneration (W3-A V2): calm is counted and health credited in world time, so a hold heals nothing.
-    expect(carriersOf(/const now = worldNow\(\);/).sort()).toEqual(['GameSystems.jsx', 'creatures/creatureSkillRunner.js', 'render/BossEntity.jsx', 'render/LightningDriver.jsx', 'systems/AIWorkerSystem.jsx']);
+    // + the shrine hold's bar (W3-B R2): its fill is the hold's world time, so a hitstop holds the bar with the hold.
+    expect(carriersOf(/const now = worldNow\(\);/).sort()).toEqual(['GameSystems.jsx', 'creatures/creatureSkillRunner.js', 'night/shrineHoldViews.jsx', 'render/BossEntity.jsx', 'render/LightningDriver.jsx', 'systems/AIWorkerSystem.jsx']);
     expect(carriersOf(/entity\.windupUntil && wnow < entity\.windupUntil/)).toEqual(['render/MobModel.jsx']);
     expect(carriersOf(/performance\.now\(\) < entity\.windupUntil/), 'a wall-clock windup read is back').toEqual([]);
     expect(carriersOf(/telegraphUntil: worldNow\(\) \+ LAVA_WINDUP_MS/)).toEqual(['render/BossEntity.jsx']);
