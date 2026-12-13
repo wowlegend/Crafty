@@ -250,7 +250,7 @@ for (const marker of NIGHT_MARKERS) {
   }
 }
 
-// THE zh-CN TABLE (i18n/zhStrings.js, DECISIONS item D+39): its ~16 KB of lines are a chunk fetched on the flip to zh-CN
+// THE zh-CN TABLE (i18n/zhStrings.js, DECISIONS item D+38): its ~16 KB of lines are a chunk fetched on the flip to zh-CN
 // (i18n/strings.js loadZhStrings), never at boot. The marker is a line only the table carries: ABSENT from the boot set
 // proves no static import pulled the table back into what every player downloads; PRESENT in exactly one other chunk
 // proves the table is built rather than deleted.
