@@ -52,7 +52,8 @@ const BUDGETS = [
   // The authored characters' boot wiring, 1,299 B (the model table and MobModel's choice; the bodies load lazily), is
   // added too, keeping the 203 B main had left (item D+2).
   // The Ember Husk and Ox entries in that table, and the rounded gauntlets' geometry, 242 B, are added the same way.
-  { name: 'index', max: 668_884, actualAtWrite: 668_681 },
+  // The authored dragon's entry in the boss chunk's preload list, 66 B (the body and GLTFLoader load lazily), likewise.
+  { name: 'index', max: 668_950, actualAtWrite: 668_932 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
   // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
   { name: 'three', max: 805_000, actualAtWrite: 744_971 },
