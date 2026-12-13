@@ -40,8 +40,8 @@ export function bossNameKey(tier) {
   return { key: n === 1 ? 'boss.dragonRisen' : 'boss.dragon' };
 }
 
-/** The moves beyond the core three (game/dragonMoves.js CORE_MOVES) a tier knows: the one list the move machine reads
- *  for them, so a return can learn a move and a lit shrine can take one away (tricks.filter). */
+/** The moves beyond the core three (game/dragonMoves.js CORE_MOVES) a tier knows, so a lit shrine can take one away
+ *  (tricks.filter); the move machine adds what each return learns (game/dragonMoves.js LEARNED). */
 const BASE_TRICKS = Object.freeze(['fireball', 'lava', 'summon']);
 /** The tricks the lit shrines take, in order: the first takes the skeletons it calls, the second the lava, the third the
  *  fireball, which leaves the core three (bite, dive, roar). */

@@ -151,3 +151,20 @@ D+15. **The slow-motion killing blow** (`game/slowMo.js`, `game/worldClock.js`, 
       **Reflection and process fix.** The plan was written for a box rig this game no longer wants; its gameplay half
       still stood. A plan unit that names a look is split at lane start into what the play needs and what the art
       owns, and the art half goes to the graphics lane as a list of states and fields, as here.
+
+D+16. **Each return of the dragon learns a move** (`game/dragonMoves.js`; Shadow Dragon plan Unit 8). The first return
+      (Risen) learns the **dive-bomb**: in the circling phase it marks where the player stands with a 4 m disc, flies
+      down onto the mark through a 1.1 s windup (`flyToAim`, paced so the body lands as the windup ends whatever the
+      tier's speed), hits for 1.5x within 4 m and 3 m up or down, throws the player out from the mark, and breaks the
+      ground there whether or not it caught anyone. The second return (Risen II) and every later one also learns the
+      **tail sweep**: on the ground it turns its back on the player and sweeps 6 m round it except the quarter ahead
+      of its face, parryable, so stepping round to its front is the dodge, as leaving a bite's arc is. The lit
+      shrines' ward never takes these: the shrines answer the first dragon's tricks, and a return stays a harder
+      fight. The learned list lives in the dragon's lazy chunk, beside the move machine, not in `game/bossTier.js`,
+      because the boot chunk had 48 bytes of room; the three shoves (roar, dive-bomb, sweep) share one helper. Each
+      decal is proven to cover exactly the ground its move lands on, as the bite's is. The flight pacing has no gate
+      yet (it is render code); the dive-bomb in the booted game is `REVIEW:w3b-unit8:divebomb-e2e`. The look's states
+      (D+15) gain the two moves by name; the sweep's windup heading is its back to the player. **Reflection and process
+      fix.** The first draft put the learned moves on the tier record the boot chunk carries and the size gate caught
+      it; a fact only the lazy dragon reads belongs in the lazy dragon, so the move machine now owns what a tier
+      learns and `bossTier.js` keeps only what boots (the name, the health, the ward).
