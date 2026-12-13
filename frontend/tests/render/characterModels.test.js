@@ -25,6 +25,8 @@ const MODELS = [
   ...ROLES.map((role) => ({ name: `hub-${role}`, foot: -0.5, tall: [2.0, 2.5] })),
   { name: 'mob-bonepicker', foot: -0.6, tall: [2.5, 3.0], glow: true, fights: true },
   { name: 'mob-emberhusk', foot: -0.6, tall: [2.4, 3.0], glow: true, fights: true },
+  // The Ox stands on four legs at the box ox's size: a 1.0 m body on 0.6 m legs, its horns above.
+  { name: 'mob-ox', foot: -0.6, tall: [1.7, 2.2] },
 ];
 const BONEPICKER = fileOf('mob-bonepicker');
 // The clips a fighter carries, and each one's length in seconds.
@@ -177,8 +179,8 @@ describe('which characters draw a model', () => {
     expect(characterModelUrl(null)).toBeNull();
   });
 
-  it('a wild Bonepicker or Ember Husk draws its model; a bound one, a hybrid and a mob type with no model keep the box', () => {
-    expect(Object.keys(MOB_MODEL_URLS)).toEqual(['skeleton', 'emberhusk']);
+  it('a wild Bonepicker, Ember Husk or Ox draws its model; a bound one, a hybrid and a mob type with no model keep the box', () => {
+    expect(Object.keys(MOB_MODEL_URLS)).toEqual(['skeleton', 'emberhusk', 'cow']);
     const at = (type, extra = {}) => ({ ...mobEntity(type, 1, new THREE.Vector3()), ...extra });
     expect(characterModelUrl(at('skeleton'))).toBe(MOB_MODEL_URLS.skeleton);
     expect(characterModelUrl(at('skeleton', { elite: 'ember' }))).toBe(MOB_MODEL_URLS.skeleton);
@@ -187,6 +189,8 @@ describe('which characters draw a model', () => {
     expect(characterModelUrl(at('skeleton', { legMode: 'quad' }))).toBeNull();
     expect(characterModelUrl(at('emberhusk'))).toBe(MOB_MODEL_URLS.emberhusk);
     expect(MOB_MODEL_URLS.emberhusk).not.toBe(MOB_MODEL_URLS.skeleton);
+    expect(characterModelUrl(at('cow'))).toBe(MOB_MODEL_URLS.cow);
+    expect(characterModelUrl(at('pig'))).toBeNull();
     expect(characterModelUrl(at('emberhusk', { isAlly: true }))).toBeNull();
     expect(characterModelUrl(at('zombie'))).toBeNull();
     expect(characterModelUrl(at('villager'))).toBeNull();
@@ -307,5 +311,39 @@ describe('a fight on the Bonepicker', () => {
     expect(inst.strikeMs).toBe(0);
     stepCharacter(inst, 1 / 30, 0, { clip: 'windup', t: 1 });
     expect(inst.idle.getEffectiveWeight()).toBe(1);
+  });
+});
+
+describe('the Ox on four legs', () => {
+  const OX = fileOf('mob-ox');
+  // Where a bone points at its current pose: a point half a metre along its own axis, in the model's frame.
+  const along = (inst, name) => {
+    inst.root.updateMatrixWorld(true);
+    return bone(inst, name).localToWorld(new THREE.Vector3(0, 0.5, 0));
+  };
+  const at = (inst, action, t) => {
+    for (const a of [inst.idle, inst.walk]) a.setEffectiveWeight(a === action ? 1 : 0);
+    action.time = t;
+    inst.mixer.update(0);
+  };
+
+  it('trots: each foreleg swings with the hind leg across from it and against its pair', async () => {
+    const inst = makeCharacterInstance(await parse(OX));
+    const t = inst.walk.getClip().duration / 4; // a quarter stride, the swing at its widest
+    at(inst, inst.walk, t);
+    // Each foot's reach along +Z (its front): forward is positive.
+    const [aL, aR, lL, lR] = ['arm_L', 'arm_R', 'leg_L', 'leg_R'].map((b) => along(inst, b).z - (b.startsWith('arm') ? 0.42 : -0.58));
+    expect(Math.abs(aL - aR), 'the forelegs swing apart').toBeGreaterThan(0.2);
+    expect(Math.sign(aL - aR)).toBe(Math.sign(lR - lL));
+  });
+
+  it('grazes: halfway through its idle the head is down at the grass, and up again at the loop\'s ends', async () => {
+    const inst = makeCharacterInstance(await parse(OX));
+    const d = inst.idle.getClip().duration;
+    at(inst, inst.idle, 0);
+    const up = along(inst, 'head').y;
+    at(inst, inst.idle, d / 2);
+    const down = along(inst, 'head').y;
+    expect(up - down, 'the muzzle drops as it grazes').toBeGreaterThan(0.15);
   });
 });
