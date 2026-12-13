@@ -14,6 +14,7 @@
     "tests/_support/**/*.js",
     "!src/brand.js!",
     "!src/i18n/keyReachability.js!",
+    "!src/night/encounters.js!",
     "!src/theme/contrast.js!",
     "!src/world/detile.js!"
   ],
