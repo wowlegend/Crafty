@@ -10,6 +10,9 @@ import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { SEA_LEVEL, WAVES } from '../../src/world/oceanProfile.js';
 import { carriersOf, sourceTexts } from './_srcWalk.js';
 import { farFieldMaterialFactory } from '../../src/world/FarField.jsx';
+import { seedClimate, surfaceBlockAt } from '../../src/world/climate.js';
+import { columnSurface } from '../../src/world/columnSurface.js';
+import { makeWorldNoise } from '../../src/world/worldNoise.js';
 
 /**
  * THE FAR HORIZON — a heightfield ring beyond the loaded chunks (spec 2026-09-22-crafty-far-horizon-design,
@@ -121,6 +124,24 @@ describe('where the ring sits', () => {
     const c = farColumn(sea(), MEANS);
     expect(c.y).toBe(SEA_LEVEL - FAR_WATER_SINK);
     expect(close([c.r, c.g, c.b], FAR_WATER_LINEAR)).toBe(true);
+  });
+
+  it('far ground stands where the smooth ground does: through groundY + 0.5, continuous, not stepped by the top cell', () => {
+    // World W2's smooth surface passes through each column's groundY + 0.5 at its centre (smooth-ground-worker-gates);
+    // the far field at a column the real sampler reads is that height, so far hills are not terraced and meet the near
+    // ones without a step.
+    seedClimate(12345);
+    let fractional = 0;
+    for (let i = 0; i < 200; i++) {
+      const x = 1500 + i * 37, z = -900 + i * 23;
+      const s = surfaceBlockAt(x, z);
+      if (s.isWater) continue;
+      const bare = { ...s, biome: 'desert' };
+      const { groundY } = columnSurface(makeWorldNoise(12345).noise2D, x, z);
+      expect(farColumn(bare, MEANS).y, `column (${x}, ${z})`).toBeCloseTo(groundY + 0.5, 6);
+      if (Math.abs(groundY - Math.round(groundY)) > 0.1) fractional++;
+    }
+    expect(fractional, 'SETUP: columns whose ground lies between whole cells').toBeGreaterThan(50);
   });
 });
 
