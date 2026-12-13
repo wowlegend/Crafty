@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { getInput } from '../input/inputState';
 import { isCaptureMode } from '../devtest/captureMode';
-import { GAME_UNITS_PER_SECOND, shouldAdvanceClock } from './dayNight';
+import { clockStep, shouldAdvanceClock } from './dayNight';
 import { isWorldFrozenNow } from './worldClock.js';
 
 // useDayNightClock -- the React wiring that makes `gameTime` advance over real time
@@ -29,7 +29,8 @@ export function useDayNightClock({ isWorldBuilt, isAlive } = {}) {
       const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
       if (!shouldAdvanceClock({ isWorldBuilt, active: getInput().active, isAlive, captureMode: isCaptureMode(), hidden })) return;
       if (isWorldFrozenNow()) return; // a hitstop holds the sky with the rest of the world
-      useGameStore.getState().setGameTime((t) => t + GAME_UNITS_PER_SECOND);
+      const step = clockStep(useGameStore.getState()); // the dawn rush's 60 units after the captain falls (W3-A N6a)
+      useGameStore.getState().setGameTime((t) => t + step);
     }, 1000);
     return () => clearInterval(id);
   }, [isWorldBuilt, isAlive]);

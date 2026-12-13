@@ -3,7 +3,9 @@
   "permissions": {
     "deny": [
       "Bash(cmux close-surface)",
-      "Bash(cmux close-surface *)"
+      "Bash(cmux close-surface *)",
+      "Bash(git checkout -- *)",
+      "Bash(git restore *)"
     ],
     "ask": [
       "Bash(*close-preview-tabs.sh --close*)",

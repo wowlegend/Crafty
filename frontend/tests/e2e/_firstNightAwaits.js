@@ -42,9 +42,6 @@ export const AWAITS = Object.freeze({
     red('V2', 'restart', /^after a hit at 3 s health held to [\d.]+ s and did not come back/),
   ]),
   e: Object.freeze([
-    red('N6a', 'day', /^the captain's kill did not bring day within 6 s/),
-    red('N6a', 'sky', /^no dawn rush to read: the sky log never saw day/),
-    red('N6a', 'reward', /^the dawn reward is not counted once for night 1 \(lastRewardedNight 0\)/),
     red('D3', 'payoff', /^the payoff is not one dawn notice and then the lantern line: \[/),
     red('D3', 'swell', /^no bloom swell after the kill/),
   ]),

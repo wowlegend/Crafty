@@ -37,7 +37,7 @@ const { Atmosphere } = await import('../../src/render/Atmosphere.jsx');
 const { followSkyClock, makeSkyClock, SKY_CLOCK_SNAP } = await import('../../src/render/skyClock.js');
 const { moodRef, skyFrameRef, sampleMood } = await import('../../src/render/mood.js');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { GAME_UNITS_PER_SECOND } = await import('../../src/game/dayNight.js');
+const { GAME_UNITS_PER_SECOND, DAWN_RUSH_UNITS_PER_SECOND } = await import('../../src/game/dayNight.js');
 const { cycleFraction } = await import('../../src/game/dayPhase.js');
 const { exitCaptureMode } = await import('../../src/devtest/captureMode.js');
 const { TIERS } = await import('../../src/render/quality.js');
@@ -113,6 +113,22 @@ describe('Atmosphere renders the sky clock: two frames inside one game-second pu
     { name: '120 fps', dts: framesFor(() => 1 / 120) },
     { name: 'a jittered frame time (1/144 to 1/30 s)', dts: framesFor((i) => JITTER[i % JITTER.length]) },
   ];
+  it('the dawn rush (W3-A N6a): a 60-unit tick is panned at the rush\'s rate, never cut to', async () => {
+    const RUSH = DAWN_RUSH_UNITS_PER_SECOND;
+    useGameStore.setState({ gameTime: 1100, isDay: false, dawnRush: { night: 1, startedAt: 1100 } });
+    r = await mountR3F(<Atmosphere shadowConfig={shadowConfig} />);
+    await r.step(1, 1 / 60); // the first frame takes the clock: 1100
+    useGameStore.getState().setGameTime((t) => t + RUSH); // one rush tick, short of the dawn
+    expect(useGameStore.getState().gameTime, 'SETUP: the rush tick crossed or did not land').toBe(1100 + RUSH);
+    const keys = [];
+    for (let f = 0; f < 3; f++) { await r.step(1, 1 / 60); keys.push(skyFrameRef.current.keyIntensity); }
+    const want = [1, 2, 3].map((f) => sampleMood(0, cycleFraction(1100 + (RUSH * f) / 60)).keyIntensity);
+    const cut = sampleMood(0, cycleFraction(1100 + RUSH)).keyIntensity;
+    expect(Math.abs(cut - want[0]), 'SETUP: the key does not move over a rush tick, so nothing here can see a cut').toBeGreaterThan(1e-4);
+    keys.forEach((k, i) => expect(k, `frame ${i + 1} of the rush is not where the rush's rate puts the sky (a cut lands at ${cut})`).toBeCloseTo(want[i], 9));
+    useGameStore.setState({ dawnRush: null });
+  });
+
   it('SETUP: four frame-rate cases, each a second and two frames long', () => {
     expect(RATES.map((c) => c.dts.length).every((n) => n >= 32), `frames per case ${RATES.map((c) => c.dts.length)}`).toBe(true);
     expect(RATES.length).toBe(4);

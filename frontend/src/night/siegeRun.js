@@ -40,7 +40,7 @@ function placeIn(sector, rng, tryAt) {
 /**
  * A siege director over `deps` (the game's own by default; tests pass theirs): { getState, setState, mobs, spawn(x, z,
  * type, tag) -> entity | null, player() -> {x, z}, now(), rng(), landScore, emit }. Returns { nightfall(night),
- * dawn(), tick() }, each idempotent where the clock can repeat it.
+ * dawn(), tick(), kill(entity) }, each idempotent where the clock can repeat it.
  */
 export function createSiegeDirector(deps) {
   const { getState, setState, mobs, spawn, player, now, rng, emit: send } = deps;
@@ -172,6 +172,7 @@ export function createSiegeDirector(deps) {
         if (s.siege) setState({ siege: null });
         return;
       }
+      if (s.siege.broken) return; // the captain fell: no more waves, no more march, until dawn
       const units = unitsIntoNight(s.gameTime);
       const launched = waveLaunchesBetween(plan, prevUnits, units);
       prevUnits = Math.max(prevUnits, units);
@@ -179,6 +180,20 @@ export function createSiegeDirector(deps) {
       if (launched.length) writeSiege({ wave: Math.max(...launched) + 1, placing: true });
       place();
       march();
+    },
+    /**
+     * A mob died (the kill bus). The captain's death breaks the siege here, synchronously: a kill usually lands in a
+     * hitstop, which holds the 1 Hz timer, and the dawn rush should start on the blow (W3-A N6a). The marchers lose
+     * their anchors and go back to their own ways; the clock then rushes to dawn (game/dayNight.js clockStep).
+     */
+    kill(entity) {
+      const s = getState();
+      if (!plan || !s.siege || s.siege.broken || entity?.id == null || entity.id !== s.siege.captainId) return;
+      release();
+      queue = [];
+      writeSiege({ broken: true, placing: false });
+      send(EVENTS.siegeBroken, s.siege.night, entity.id);
+      s.startDawnRush?.();
     },
     /** @internal the plan in force, for tests. */
     get plan() { return plan; },
@@ -203,7 +218,11 @@ export function startSiegeDirector() {
     landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),
     emit,
   });
-  const offs = [on(EVENTS.nightfall, (night) => director.nightfall(night)), on(EVENTS.dawn, () => director.dawn())];
+  const offs = [
+    on(EVENTS.nightfall, (night) => director.nightfall(night)),
+    on(EVENTS.dawn, () => director.dawn()),
+    on(EVENTS.mobKill, (type, position, source, entity) => director.kill(entity)),
+  ];
   // No capture guard (game-code.md adds none): a capture sets the clock by setState, which crosses nothing, so no
   // siege starts under one; a paused or hit-stopped world holds the waves.
   const timer = setInterval(() => {

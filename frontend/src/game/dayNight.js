@@ -87,6 +87,24 @@ export function shouldAdvanceClock({ isWorldBuilt, active, isAlive, captureMode,
   return !!isWorldBuilt && !!active && isAlive !== false && !captureMode && !hidden;
 }
 
+/**
+ * The dawn rush's rate, game units per tick (W3-A N6a): when the siege's captain falls, the night runs out at 60 units a
+ * second instead of GAME_UNITS_PER_SECOND, so day comes within about 4 s of the kill (wave 3 lands at 380 of the
+ * night's 600 units). The sky follows it at this rate too (render/skyClock.js), so the sunrise pans, never cuts.
+ */
+export const DAWN_RUSH_UNITS_PER_SECOND = 60;
+
+/**
+ * The step the 1 Hz clock takes from `state`: GAME_UNITS_PER_SECOND, or during a dawn rush (`dawnRush` set at night)
+ * the rush rate, clamped so the tick lands exactly on the dawn and setGameTime sees one crossing.
+ * @param {{ gameTime: number, isDay?: boolean, dawnRush?: object | null }} state
+ */
+export function clockStep({ gameTime, isDay, dawnRush } = {}) {
+  if (!dawnRush || isDay || !Number.isFinite(gameTime)) return GAME_UNITS_PER_SECOND;
+  const toDawn = HALF_CYCLE_UNITS - (((gameTime % HALF_CYCLE_UNITS) + HALF_CYCLE_UNITS) % HALF_CYCLE_UNITS);
+  return Math.min(DAWN_RUSH_UNITS_PER_SECOND, toDawn);
+}
+
 // --- M3b NIGHT SIEGE intensity ---------------------------------------------
 //
 // The calm day baseline: spawning holds up to DAY_MAX_MOBS with DAY_HOSTILE_CHANCE
