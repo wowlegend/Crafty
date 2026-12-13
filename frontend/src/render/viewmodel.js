@@ -3,6 +3,7 @@
 // sink into a wall. No JSX here, so the projection, the pass, the value floor and the anchors are node-testable
 // (tests/gates/viewmodel-gates.test.js); render/ViewmodelLayer.jsx mounts the hands into this scene.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RenderPass } from 'postprocessing';
 import { getToonGradient } from './characterStyle.js';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
@@ -280,19 +281,30 @@ export const GAUNTLET = Object.freeze({
 });
 
 /**
- * One gauntlet's boxes in the fist's frame, which the hand group places at its anchor: the leather forearm runs back
+ * One gauntlet's parts in the fist's frame, which the hand group places at its anchor: the leather forearm runs back
  * toward the camera (+z), an ember-gold plate on top carries the glowing core, a white-gold cuff at the wrist, the fist
- * with a knuckle plate. `mat` names a makeGauntletMaterials key; `outline` takes the ink outline.
+ * with a knuckle plate. `mat` names a makeGauntletMaterials key; `outline` takes the ink outline. Each is a box of
+ * `size` with its edges rounded by `round` (gauntletGeometry): a rounded glove reads authored, a sharp box reads
+ * primitive (the storybook board, DECISIONS item 599), and the ink hull follows a rounded edge without corner cracks.
  */
-const part = (name, mat, pos, size, outline = true) => Object.freeze({ name, mat, pos: Object.freeze(pos), size: Object.freeze(size), outline });
+const part = (name, mat, pos, size, round, outline = true) => Object.freeze({ name, mat, pos: Object.freeze(pos), size: Object.freeze(size), round, outline });
 export const GAUNTLET_PARTS = Object.freeze([
-  part('forearm', 'leather', [0, -0.02, 0.3], [0.15, 0.15, 0.5]),
-  part('plate', 'plate', [0, 0.065, 0.32], [0.165, 0.05, 0.36]),
-  part('core', 'core', [0, 0.093, 0.3], [0.06, 0.012, 0.13], false),
-  part('cuff', 'trim', [0, 0, 0.07], [0.19, 0.19, 0.05]),
-  part('fist', 'leather', [0, 0, -0.04], [0.17, 0.15, 0.15]),
-  part('knuckles', 'plate', [0, 0.085, -0.05], [0.175, 0.035, 0.11]),
+  part('forearm', 'leather', [0, -0.02, 0.3], [0.15, 0.15, 0.5], 0.06),
+  part('plate', 'plate', [0, 0.065, 0.32], [0.165, 0.05, 0.36], 0.022),
+  part('core', 'core', [0, 0.093, 0.3], [0.06, 0.012, 0.13], 0.005, false),
+  part('cuff', 'trim', [0, 0, 0.07], [0.19, 0.19, 0.05], 0.022),
+  part('fist', 'leather', [0, 0, -0.04], [0.17, 0.15, 0.15], 0.055),
+  part('knuckles', 'plate', [0, 0.085, -0.05], [0.175, 0.035, 0.11], 0.016),
 ]);
+
+let _gauntletGeos = null;
+/** The parts' rounded boxes by name, made once and shared by both hands for the page's life. */
+export function gauntletGeometry() {
+  if (!_gauntletGeos) {
+    _gauntletGeos = Object.fromEntries(GAUNTLET_PARTS.map((p) => [p.name, new RoundedBoxGeometry(...p.size, 3, p.round)]));
+  }
+  return _gauntletGeos;
+}
 
 /** Each hand's rest rotation (Euler XYZ): the forearm runs back and down toward the camera, the fist turned a little
  *  inward. */

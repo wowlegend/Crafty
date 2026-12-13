@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {
   VIEWMODEL, squashDepth, ViewmodelCamera, ViewmodelPass, getViewmodel, HAND_ANCHORS, handAnchors, HAND_REST_ROT, oneDepthCopy,
   GAUNTLET_PARTS, installValueFloor, GAUNTLET, makeGauntletMaterials, makeHeldMaterial, mirrorSkyLight,
-  makeHandLightRig, mirrorPointLights, lightAtEye, HAND_POINT_LIGHTS,
+  makeHandLightRig, mirrorPointLights, lightAtEye, HAND_POINT_LIGHTS, gauntletGeometry,
 } from '../../src/render/viewmodel.js';
 import { getToonGradient } from '../../src/render/characterStyle.js';
 import { HAND_VALUE_FLOOR } from '../../src/render/valueFloor.js';
@@ -446,5 +446,25 @@ describe('the world\'s point lights on the hands: the strongest at the eye, mirr
     vm.scene.traverse((o) => { if (o.isPointLight) inScene.push(o); });
     expect(inScene.length).toBe(HAND_POINT_LIGHTS);
     expect(inScene.every((p) => vm.rig.points.includes(p))).toBe(true);
+  });
+});
+
+describe('the gauntlets are rounded, not boxes', () => {
+  it('each part fills its box but stands off the box corners by its rounding', () => {
+    const geos = gauntletGeometry();
+    expect(gauntletGeometry(), 'made once, shared by both hands').toBe(geos);
+    for (const p of GAUNTLET_PARTS) {
+      const g = geos[p.name];
+      g.computeBoundingBox();
+      const size = g.boundingBox.getSize(new THREE.Vector3());
+      expect(size.toArray().map((v) => +v.toFixed(4)), p.name).toEqual(p.size.map((v) => +v.toFixed(4)));
+      // The nearest vertex to a box corner is (sqrt(3) - 1) * round away on a rounded box, 0 on a sharp one.
+      const corner = new THREE.Vector3(...p.size).multiplyScalar(0.5);
+      const pos = g.attributes.position;
+      let nearest = Infinity;
+      const v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) nearest = Math.min(nearest, v.fromBufferAttribute(pos, i).distanceTo(corner));
+      expect(nearest, p.name).toBeGreaterThan(0.6 * p.round);
+    }
   });
 });

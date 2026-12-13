@@ -22,6 +22,9 @@ import { SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
 // toast. The world is held
 // (_worldHold.js) twice: from the frame the walk reaches Mara until the card is up, and from the zombie's staging until
 // the kill is read.
+// (1b) The four hub NPCs are drawn as their authored bodies (storybook-voxel V2, render/CharacterBody.jsx), each its own
+// model; Mara's has its body and its face paint skinned, and her head turns over drawn frames as the idle clip plays.
+// (1c) A Bonepicker (mob type skeleton) spawned near the player is drawn as its authored body with its glowing eyes.
 //
 // WHAT THIS DOES NOT CHECK: the touch tray's Talk button in a browser (tests/gates/forge-panel-gates.test.jsx drives
 // activateTrayRow against the real store), the relic line and the goods in a browser (the same gate, and
@@ -95,6 +98,40 @@ async function stage({ start }) {
 }
 
 /** In the page: turn the camera level and toward Mara where she stands now; returns the distance to her. */
+/**
+ * In the page: the hub NPCs drawn with an authored body (render/CharacterBody.jsx), each one's model (its body mesh's
+ * name), Mara's skinned meshes, and how far her head bone turns over `n` drawn frames (her idle clip plays on the world
+ * clock).
+ */
+async function readAuthoredBodies(n) {
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  const bodies = [];
+  window.__threeScene.traverse((o) => { if (o.name === 'character-body') bodies.push(o); });
+  const models = [];
+  let mara = null;
+  for (const b of bodies) {
+    const meshes = [];
+    let head = null;
+    b.traverse((o) => {
+      // An ink-outline hull (drei's under WebGL, the node twin's under WebGPU) is a skinned mesh placed inside the
+      // mesh it outlines; a model's own meshes have no mesh above them.
+      if (o.isSkinnedMesh && !o.parent?.parent?.isMesh) meshes.push(o.name);
+      if (!head && o.isBone && o.name === 'head') head = o;
+    });
+    const model = meshes.find((m) => !/-(face|glow)$/.test(m)) || '(none)';
+    // A wild mob that wandered near is not one of the hub folk this reads.
+    if (model.startsWith('mob-')) continue;
+    models.push(model);
+    if (meshes.includes('hub-smith')) mara = { meshes: meshes.sort(), head };
+  }
+  models.sort();
+  if (!mara) return { bodies: bodies.length, models, why: 'no body is Mara\'s' };
+  if (!mara.head) return { bodies: bodies.length, models, meshes: mara.meshes, why: 'her body has no head bone' };
+  const q0 = mara.head.quaternion.clone();
+  for (let i = 0; i < n; i++) await frame();
+  return { bodies: bodies.length, models, meshes: mara.meshes, turned: +mara.head.quaternion.angleTo(q0).toFixed(4) };
+}
+
 function faceMara() {
   const cam = window.__threeCamera;
   const m = window.__craftyTest.call('readMobs').find((e) => e.role === 'smith' && e.health > 0);
@@ -190,6 +227,43 @@ test.describe('the Forge', () => {
     await page.keyboard.press('g');
     await page.evaluate(frames, 10);
     expect((await read(page)).forge, `G opened the Forge from ${far} m away`).toBe(false);
+
+    // 1b. THE HUB NPCS ARE DRAWN AS THEIR AUTHORED BODIES, and Mara's moves: the models load after the scene mounts,
+    // so all four are waited for.
+    await page.waitForFunction(() => { let n = 0; window.__threeScene.traverse((o) => { if (o.name === 'character-body') n++; }); return n >= 4; }, null, { timeout: 30000 })
+      .catch(() => {});
+    const body = await page.evaluate(readAuthoredBodies, 30);
+    console.log(`[forge] authored body ${JSON.stringify(body)}`);
+    expect(body.models, `the hub NPCs are not each drawn as their own authored body: ${JSON.stringify(body)}`)
+      .toEqual(['hub-guide', 'hub-healer', 'hub-merchant', 'hub-smith']);
+    expect(body.meshes, 'her body and face paint are not both drawn').toEqual(['hub-smith', 'hub-smith-face']);
+    expect(body.turned, `her head held still over 30 drawn frames: the idle clip is not playing (${JSON.stringify(body)})`).toBeGreaterThan(0.001);
+
+    // 1c. A BONEPICKER IS DRAWN AS ITS AUTHORED BODY, eyes lit: one is spawned on the ground a few metres away.
+    const spawned = await page.evaluate(() => {
+      const s = window.useGameStore.getState();
+      const cam = window.__threeCamera.position;
+      const before = new Set(window.__craftyTest.call('readMobs').map((m) => m.id));
+      for (const [dx, dz] of [[6, 0], [-6, 0], [0, 6], [0, -6], [5, 5], [-5, -5]]) {
+        s.spawnMob(cam.x + dx, cam.z + dz, 'skeleton');
+        if (window.__craftyTest.call('readMobs').some((m) => !before.has(m.id) && m.type === 'skeleton')) return true;
+      }
+      return false;
+    });
+    expect(spawned, 'SETUP: no Bonepicker could be spawned on the ground near the player').toBe(true);
+    const bonepicker = await page.waitForFunction(() => {
+      let meshes = null;
+      window.__threeScene.traverse((o) => {
+        if (meshes || o.name !== 'character-body') return;
+        const names = [];
+        o.traverse((c) => { if (c.isSkinnedMesh && !c.parent?.parent?.isMesh) names.push(c.name); });
+        if (names.includes('mob-bonepicker')) meshes = names.sort();
+      });
+      return meshes;
+    }, null, { timeout: 30000 }).then((h) => h.jsonValue()).catch(() => null);
+    console.log(`[forge] bonepicker ${JSON.stringify(bonepicker)}`);
+    expect(bonepicker, 'a hostile Bonepicker is not drawn as its authored body with its body, face paint and glowing eyes')
+      .toEqual(['mob-bonepicker', 'mob-bonepicker-face', 'mob-bonepicker-glow']);
 
     // 2. WALK INTO REACH on a held W, steering at Mara where she stands (she walks a small circle by day).
     await page.evaluate(clearHostiles, 80);
