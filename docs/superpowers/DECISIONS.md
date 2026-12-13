@@ -84,6 +84,14 @@
      shoot the lookbook at all. **Process fix, in this PR:** `game-code.md` sends a session with no GPU to the CPU
      preview, before and after, rather than a blind repaint or a stall; and V2-V6 each close only on frames read against
      the storybook reference, not against the last frame.
+     **A software rasteriser gets trilinear alone.** The first CI run of V1 failed `ember.spec.js` 3/3: its frames on
+     SwiftShader already ran up to 4.7 s on main, and 8 anisotropic taps on the CPU doubled the cost of a textured
+     frame (640x400, a grazing plane: 10.4 ms against 5.4 ms trilinear, 4.7 ms NEAREST; the tile size made no
+     difference). `fitFilteringToRenderer` drops anisotropy to 1 when the GL renderer names a software rasteriser
+     (SwiftShader, llvmpipe, Microsoft's Basic Render Driver), which is also the player whose browser has no GPU; a
+     GPU keeps 8. Every e2e test's `[e2e-dpr]` line now prints the block anisotropy it ran with. **Reflection:** a
+     per-pixel change was pushed without timing it on the rasteriser CI uses; the microbenchmark that found this takes
+     a minute (a local Chromium with SwiftShader runs here: `@sparticuz/chromium`, outside the repo).
 
 ## 2026-12-13 (WebGPU: place-clear-of-player closes) — [KEVIN] "Look into place-clear"
 
