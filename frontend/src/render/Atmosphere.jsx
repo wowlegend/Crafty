@@ -295,11 +295,15 @@ export function Atmosphere({ shadowConfig }) {
       };
       requestAnimationFrame(expire);
       try {
+        // Gives up only after 20 s AND 10 page ticks: on a CI software renderer the scene's frames came 7 to 10 s apart,
+        // and 20 s alone saw 2 of the 3 it waits for.
         const start = framesRef.current, t0 = performance.now();
+        let ticks = 0;
         await new Promise((resolve, reject) => {
           const tick = () => {
+            ticks += 1;
             if (framesRef.current - start >= 3) resolve();
-            else if (performance.now() - t0 > 20000) reject(new Error(`readGreyCard: ${framesRef.current - start} frame(s) in 20 s`));
+            else if (performance.now() - t0 > 20000 && ticks > 10) reject(new Error(`readGreyCard: ${framesRef.current - start} frame(s) in ${Math.round(performance.now() - t0)} ms and ${ticks} page ticks`));
             else requestAnimationFrame(tick);
           };
           tick();
