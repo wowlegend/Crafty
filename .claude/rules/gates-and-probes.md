@@ -148,7 +148,7 @@ still pass if the feature were simply deleted; if the answer is "everything", yo
 9. **AIM AT WHERE THE TARGET STANDS ON THE INPUT EVENT, FROM THE BODY.** A camera that has not followed the body yet,
    or a mob read before a wait, is a pose the game no longer has when the click lands. First-night beat (e) aimed by
    `lookAt` at a captain read earlier and missed 3/3 on CI ("the captain was not in the swing's reach"): set the aim
-   inside the input event's own handler from the body's position and the target's live one (DECISIONS item D+9).
+   inside the input event's own handler from the body's position and the target's live one (DECISIONS item D+23).
 
 10. **A RED'S LINE IS READ ONLY ON A RED.** A failure message built from values that exist only when the check fails
    (the cut, the overshoot) throws on the pass if built eagerly: beat (e)'s sky line read `cut.du` with no cut and
