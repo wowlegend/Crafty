@@ -36,7 +36,9 @@
      keys lights by id and castShadow only, so the pool's intensity-0 parking does not re-link; the source of the 4 is
      open as `REVIEW:webgpu:light-pool-program-drift`. ember:239 is a page stall (frames 6.9 s apart).
      Reflection: point 7 of gates-and-probes held up. Each fix named its number before the run (settled against read,
-     the click's reach, frames before rejecting), which is how light-pool's logging turned a red count into a lead.
+     the click's reach, frames before rejecting), which is how light-pool's logging turned a red count into a lead. A second one: merging main under the lock
+     left this PR's edited registry row beside its old copy (registry-dedupe failed `ci ok`), so after `land.mjs
+     prepare` run `node frontend/scripts/ci/registry-dedupe.mjs` before pushing; prepare could run it itself.
 
 ## 2026-12-13 (The look: engine, art direction and the visual roadmap) — [KEVIN] "Graphics, visual beauty, UI, anything visual is top most important", "decide whatever is best. Free to change / delete anything in the past, including my decisions too"
 
