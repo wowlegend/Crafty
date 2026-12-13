@@ -145,6 +145,16 @@ still pass if the feature were simply deleted; if the answer is "everything", yo
    world credits, on stepped time (each frame's world advance, capped) for anything that moves, and print both clocks
    and the frames drawn in the red. Run a set-then-act in ONE page task: two evaluates can straddle a stall.
 
+9. **AIM AT WHERE THE TARGET STANDS ON THE INPUT EVENT, FROM THE BODY.** A camera that has not followed the body yet,
+   or a mob read before a wait, is a pose the game no longer has when the click lands. First-night beat (e) aimed by
+   `lookAt` at a captain read earlier and missed 3/3 on CI ("the captain was not in the swing's reach"): set the aim
+   inside the input event's own handler from the body's position and the target's live one (DECISIONS item D+9).
+
+10. **A RED'S LINE IS READ ONLY ON A RED.** A failure message built from values that exist only when the check fails
+   (the cut, the overshoot) throws on the pass if built eagerly: beat (e)'s sky line read `cut.du` with no cut and
+   crashed 3/3 on a passing rush. Pass the line as a function (`ctx.red(check, ok, () => ...)`, `presence(ok, () =>
+   ...)` take one) whenever it names such a value.
+
 ## Where things go
 
 - **`tests/gates/**` — behavioural gates.** Adding one requires a `Mutation-Proof:` trailer
