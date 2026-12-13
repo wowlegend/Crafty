@@ -5,17 +5,18 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { DRAGON_CLIP_S } from '../../src/render/dragonPose.js';
+import { makeDragonInstance, stepDragonBody } from '../../src/render/dragonInstance.js';
 
 const FILE = new URL('../../src/render/models/boss-dragon.glb', import.meta.url);
 const BONES = [
   'root', 'hips', 'chest', 'neck1', 'neck2', 'head', 'jaw', 'tail1', 'tail2', 'tail3',
   'wing_L', 'wingtip_L', 'wing_R', 'wingtip_R', 'foreleg_L', 'foreleg_R', 'hindleg_L', 'hindleg_R',
 ];
-// Each clip and its length in seconds: the loops the body moves in, and the held poses a fight scrubs through.
-const CLIPS = {
-  idle: 4, walk: 1, glide: 2, flap: 1, hover: 20 / 24,
-  windup_bite: 0.5, bite: 1 / 3, windup_breath: 0.75, breath: 0.5, roar: 0.75, hit: 0.25, stagger: 1, death: 1.5,
-};
+// Each clip and its length in seconds: the loops the body moves in, and the held poses a fight scrubs through, at the
+// lengths render/dragonPose.js scrubs them by.
+const CLIPS = { idle: 4, walk: 1, glide: 2, flap: 1, hover: 20 / 24, ...DRAGON_CLIP_S };
 const LOOPS = ['idle', 'walk', 'glide', 'flap', 'hover'];
 
 function parse() {
@@ -25,13 +26,16 @@ function parse() {
 }
 
 let gltf;
+let body;
 let bones;
 let mixer;
 beforeAll(async () => {
   gltf = await parse();
+  // The poses are read on a copy, so the loaded scene stays at rest, as the game's own copies leave it.
+  body = cloneSkinned(gltf.scene);
   bones = {};
-  gltf.scene.traverse((o) => { if (o.isBone) bones[o.name] = o; });
-  mixer = new THREE.AnimationMixer(gltf.scene);
+  body.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+  mixer = new THREE.AnimationMixer(body);
 });
 
 const skinned = () => {
@@ -46,7 +50,7 @@ function pose(clip, t) {
   mixer.stopAllAction();
   mixer.clipAction(gltf.animations.find((a) => a.name === clip)).reset().play();
   mixer.setTime(t);
-  gltf.scene.updateMatrixWorld(true);
+  body.updateMatrixWorld(true);
   const where = Object.fromEntries(BONES.map((n) => [n, new THREE.Vector3().setFromMatrixPosition(bones[n].matrixWorld)]));
   const ends = Object.fromEntries(['L', 'R'].map((s) => [s, bones[`wingtip_${s}`].localToWorld(new THREE.Vector3(0, 2.5, 0))]));
   const q = (n) => bones[n].getWorldQuaternion(new THREE.Quaternion());
@@ -139,5 +143,50 @@ describe('the Shadow Dragon model file', () => {
     const dead = pose('death', 1.49);
     expect(dead.at('hips').y).toBeLessThan(rest.at('hips').y - 0.4);
     expect(dead.at('head').y).toBeLessThan(1);
+  });
+});
+
+describe('the Shadow Dragon instance (render/dragonInstance.js)', () => {
+  const snap = (inst) => {
+    inst.root.updateMatrixWorld(true);
+    const out = {};
+    inst.root.traverse((o) => { if (o.isBone) out[o.name] = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); });
+    return out;
+  };
+  const pose = (loop, held = null, t = 0) => ({ loop, rate: 1, held, t });
+
+  it('bites with its neck while its wings keep gliding: the held clip writes only the bones it keys', () => {
+    const inst = makeDragonInstance(gltf);
+    for (let i = 0; i < 60; i++) stepDragonBody(inst, 1 / 30, pose('glide'));
+    const gliding = snap(inst);
+    stepDragonBody(inst, 0, pose('glide', 'bite', 0.125));
+    const biting = snap(inst);
+    expect(gliding.head.y - biting.head.y).toBeGreaterThan(0.5);
+    expect(biting.wingtip_L.distanceTo(gliding.wingtip_L)).toBeLessThan(1e-4);
+    expect(biting.wingtip_L.x).toBeGreaterThan(2.5);
+  });
+
+  it('gives every bone back to the loop when the held clip ends, even one only the held clip moved', () => {
+    const inst = makeDragonInstance(gltf);
+    const step = (p) => stepDragonBody(inst, 0, p);
+    step(pose('idle'));
+    const idle = snap(inst);
+    step(pose('idle', 'death', 1.49));
+    expect(snap(inst).hips.y).toBeLessThan(idle.hips.y - 0.4);
+    step(pose('idle'));
+    const back = snap(inst);
+    for (const name of Object.keys(idle)) expect(back[name].distanceTo(idle[name]), name).toBeLessThan(1e-4);
+  });
+
+  it('fades from one loop into the next rather than snapping', () => {
+    const inst = makeDragonInstance(gltf);
+    stepDragonBody(inst, 0, pose('idle'));
+    const idle = snap(inst).wingtip_L;
+    stepDragonBody(inst, 0.1, pose('glide'));
+    const between = snap(inst).wingtip_L;
+    for (let i = 0; i < 60; i++) stepDragonBody(inst, 1 / 30, pose('glide'));
+    const glide = snap(inst).wingtip_L;
+    expect(between.x).toBeGreaterThan(idle.x + 0.05);
+    expect(between.x).toBeLessThan(glide.x - 0.05);
   });
 });
