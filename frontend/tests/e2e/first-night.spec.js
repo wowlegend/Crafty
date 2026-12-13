@@ -387,33 +387,58 @@ const loadIntoNight = ({ gameTime, nightCount }) => {
  *  the click, and on CI's software renderer, at a frame every 0.3 s, it stood on the body (0 m) or beside it (0.7 m),
  *  where no facing holds it. So the body is set 2.5 m back from it along their bearing when it is nearer than 1.5 m or
  *  farther than 3.5 m, and the camera turned level along the BODY's bearing to it: lookAt from a camera that has not yet
- *  followed the body faced away (3.9 m, out of the cone). */
+ *  followed the body faced away (3.9 m, out of the cone).
+ *
+ *  The cone also drops a mob more than 2.2 m above or below the apex, and a captain that closed in can stand on another
+ *  level of the ground than the body (CI: in reach at 1.85 m and 2.5 m, out of the cone). So when the first stand does not
+ *  hold it, the body is set 2.5 m out on the first of twelve bearings round the mob whose floor is within 0.6 m of the
+ *  mob's, at its own height over its floor, as tests/e2e/_meleeTarget.js walks headings; every bearing tried is named. */
 const armAimAt = ({ id, apex }) => {
   window.__fnAim = null;
   window.addEventListener('mousedown', () => {
+    const s = window.useGameStore.getState();
     const m = window.__craftyTest.call('readMobs').find((e) => e.id === id);
-    const rb = window.useGameStore.getState().playerRigidBodyRef?.current;
+    const rb = s.playerRigidBodyRef?.current;
     let body = rb?.translation?.();
     const cam = window.__threeCamera;
     if (!m || !body) { window.__fnAim = { found: false }; return; }
+    const place = (x, y, z) => { rb.setTranslation({ x, y, z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true); body = rb.translation(); };
+    const face = () => {
+      const d = { x: m.x - body.x, z: m.z - body.z };
+      const dl = Math.hypot(d.x, d.z) || 1;
+      d.x /= dl;
+      d.z /= dl;
+      cam.rotation.order = 'YXZ';
+      cam.rotation.set(0, Math.atan2(-d.x, -d.z), 0);
+      cam.updateMatrixWorld();
+      return window.GameMethods.checkMobsInMeleeCone({ x: body.x, y: body.y + apex, z: body.z }, { x: d.x, y: 0, z: d.z }, 4.5, Math.PI / 2)
+        .some((e) => e.id === id);
+    };
     let bx = body.x - m.x, bz = body.z - m.z;
     const away = Math.hypot(bx, bz);
     if (away < 1.5 || away > 3.5) {
       if (away < 0.05) { bx = 0; bz = 1; } else { bx /= away; bz /= away; }
-      rb.setTranslation({ x: m.x + bx * 2.5, y: body.y, z: m.z + bz * 2.5 }, true);
-      rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
-      body = rb.translation();
+      place(m.x + bx * 2.5, body.y, m.z + bz * 2.5);
     }
-    const d = { x: m.x - body.x, z: m.z - body.z };
-    const dl = Math.hypot(d.x, d.z) || 1;
-    d.x /= dl;
-    d.z /= dl;
-    cam.rotation.order = 'YXZ';
-    cam.rotation.set(0, Math.atan2(-d.x, -d.z), 0);
-    cam.updateMatrixWorld();
-    const inCone = window.GameMethods.checkMobsInMeleeCone({ x: body.x, y: body.y + apex, z: body.z }, { x: d.x, y: 0, z: d.z }, 4.5, Math.PI / 2)
-      .some((e) => e.id === id);
-    window.__fnAim = { found: true, inCone, m: +Math.hypot(m.x - body.x, m.z - body.z).toFixed(2), active: window.__craftyTest.call('readIntents').active === true };
+    let inCone = face();
+    const tried = [];
+    if (!inCone && typeof s.getMobFloor === 'function') {
+      const own = s.getMobFloor(body.x, body.z, body.y);
+      const lift = Number.isFinite(own) ? body.y - own : 1;
+      for (let k = 0; k < 12 && !inCone; k++) {
+        const a = (k * Math.PI) / 6;
+        const gx = m.x + Math.sin(a) * 2.5, gz = m.z + Math.cos(a) * 2.5;
+        const f = s.getMobFloor(gx, gz, m.y);
+        if (!Number.isFinite(f) || Math.abs(f - m.y) > 0.6) { tried.push(`${k}: floor ${f} vs ${+m.y.toFixed(2)}`); continue; }
+        place(gx, f + lift, gz);
+        inCone = face();
+        if (!inCone) tried.push(`${k}: outside the cone`);
+      }
+    }
+    window.__fnAim = {
+      found: true, inCone, m: +Math.hypot(m.x - body.x, m.z - body.z).toFixed(2), dy: +(m.y - body.y - apex).toFixed(2),
+      active: window.__craftyTest.call('readIntents').active === true, ...(tried.length ? { tried } : {}),
+    };
   }, { capture: true, once: true });
 };
 
