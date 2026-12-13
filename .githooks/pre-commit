@@ -64,7 +64,9 @@ if [ ! -f "$ROOT/ci/pipeline.sh" ]; then
   exit 0
 fi
 
-if ! sh "$ROOT/ci/pipeline.sh" --tier=commit; then
+# bash, not sh: pipeline.sh uses `set -o pipefail`, which dash (Linux /bin/sh) rejects; macOS sh is bash, so the
+# break showed only in Linux cloud sessions.
+if ! bash "$ROOT/ci/pipeline.sh" --tier=commit; then
   printf '\n\033[31m✖ commit blocked — the commit tier is RED on the staged change\033[0m\n' >&2
   printf '  Fix it now, while the change is one commit old. Deliberate override: git commit --no-verify\n' >&2
   printf '  (the push will not re-run these: CI is the next check)\n\n' >&2

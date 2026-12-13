@@ -19,9 +19,9 @@
 
 ---
 
-## 2026-12-13 (WebGPU: place-clear-of-player closes; autonomy) — [KEVIN] "Look into place-clear", "keep going on everything for Crafty autonomously. Don't ask me for merge permissions."
+## 2026-12-13 (WebGPU: place-clear-of-player closes) — [KEVIN] "Look into place-clear"
 
-595. **place-clear-of-player.spec.js stays as it is, and `REVIEW:webgpu-step4:melee-light-place` closes on its own
+596. **place-clear-of-player.spec.js stays as it is, and `REVIEW:webgpu-step4:melee-light-place` closes on its own
      criterion: main's WebGPU runs 48202035922 (48be8807) and 49102514940 (bc5386ac) both passed it first try.** Its
      one failure since, PR #115's run 48296479845 (shard 6/8, 3 of 3 at 300 s), was a runner where the whole shard ran
      about 2x slower than main's and frames came 3 to 15 s apart. A fix was tried and reverted: the walk's keyup
@@ -34,8 +34,27 @@
      `.claude/rules/gates-and-probes.md` point 7, a flake fix lands only if its diagnostic moved the number it claims
      to move. Main's WebGPU run 49102514940 was green in all 8 shards, retrying quest-text:54, light-pool:30,
      light-script:198, forge:164 and ember:239; those are the next lane, `REVIEW:webgpu-step4:retried`.
-     Kevin's 2026-12-13 words widen nothing in CLAUDE.md's bright lines; they confirm that a green PR merges without
-     asking him (Landing).
+     Reflection: the first push of this PR failed `doc-currency` on CLAUDE.md's byte ceiling, and a sibling session had
+     landed item 595 meanwhile; `node frontend/scripts/ci/doc-currency.mjs` runs without node_modules, so it runs
+     before any push that touches CLAUDE.md, and main is fetched before an item number is taken.
+## 2026-12-13 (autonomy, priorities, and the pause lifted) — [KEVIN] "keep going on everything for Crafty autonomously. Don't ask me for merge permissions"; "Go in that order"
+
+595. **Kevin's priorities are written into `CLAUDE.md` ("Priorities and pace"), and the 2026-11-01 pause is over.** His
+     words (2026-12-13): maximal agentic autonomy and minimal manual burdens; no redundant or extra-conservative caution;
+     "Graphics, visual beauty, UI, anything visual is top most important", then gameplay, performance, music and sound
+     effects and every other element, toward a SOTA and future-proof game; weigh Unreal, Unity, the latest three.js or
+     other assets and tooling; RSI reflections as the work goes, so the repo's improvement flywheel keeps turning; revise
+     or delete anything as judged best. Before this, the autonomy half lived only in the Standing principle (items 14
+     and 16) and "visuals first" lived nowhere the session loads (it was in plans and specs, not `CLAUDE.md`), so a
+     session read every row as equal. Merging changes: items 562 to 594 waited on Kevin's word to merge; from now a PR
+     merges on its green `ci ok` with no word from him (his standing rule since 2026-12-13), and the Landing section says
+     so. Work only his hands can do stays on his list and nothing waits on it. The order he approved: the WebGPU tests
+     still failing (another thread), then W3-A from N5 (`feat/w3a-first-night` is not on GitHub; PR C phase 2a is on
+     main as PR #83, so W3-A resumes from main), then the other HIGH rows. One home: the priorities are in `CLAUDE.md`
+     only; `game-code.md` keeps its looks procedure and points nowhere else.
+     **Reflection.** The cost of the old rule was visible in the records: items 588 to 594 each ended "merge is
+     Kevin's" and a thread sat idle for hours per PR. A rule that only Kevin could unblock should have been a question
+     to him once, early, not a wait per PR; the RSI line now makes that kind of fix part of every landing.
 
 ## 2026-12-09 (WebGPU: lookbook-seam, hud-ticker, forge, renderer-webgpu) — [KEVIN] "Keep going", "Fix those two next"
 
