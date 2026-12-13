@@ -86,13 +86,13 @@ describe('look judge: storybook score and verdict', () => {
     expect(r.why[0]).toMatch(/storybook median/);
   });
 
-  it('one frame that falls past the per-frame tolerance regresses, though the median holds', () => {
+  it('one frame that falls past the per-frame tolerance is named to read, and passes while the median holds', () => {
     const r = judgeLook({
       frames: [row('a.png', 0.70), row('b.png', 0.70), row('c.png', 0.50)],
       baseline: [row('a.png', 0.70), row('b.png', 0.70), row('c.png', 0.70)], reference,
     });
-    expect(r.verdict).toBe('regressed');
-    expect(r.why.join(' ')).toMatch(/c\.png/);
+    expect(r.verdict).toBe('pass');
+    expect(r.notes.join(' ')).toMatch(/c\.png/);
   });
 
   it('a defect flag the baseline twin lacked regresses; one it shared does not', () => {

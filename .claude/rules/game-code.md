@@ -12,10 +12,15 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   (DECISIONS 2026-10-28 W1-H item 1). Judge in the world with the grade on, never on a studio card. Pick a visual
   reference first. Several intended look changes in one campaign get one batched taste review (a contact sheet),
   recorded in DECISIONS and shown on the Command Record.
-  A session with no GPU (a cloud session: no Playwright browser, no CI artifacts) changes block tiles against
-  `node frontend/scripts/visual/tile-preview.mjs --out <dir>` (CPU diorama and contact sheet, before and after) and
-  leaves the eye-level frames as a registry row for a session that has a GPU; it never makes the change blind
-  (DECISIONS 2026-12-13 item 600).
+  A session with no GPU (a cloud session) gets them from CI: a PR that touches what a player sees runs `look.yml`, which
+  shoots the eye and hero sets on GitHub's macOS runner (ANGLE on Metal, a real GPU) and `look judge` scores them
+  against the storybook board (`docs/superpowers/specs/2026-12-13-storybook-look-reference.md`) and main's last frames.
+  Read the frames yourself, every time: `git fetch origin refs/look/<head sha>` then
+  `git show FETCH_HEAD:frames/eye-000-0.30.jpg > /tmp/eye.jpg` and open the image (`git show FETCH_HEAD:README.md` is
+  the verdict). Say what you saw, against the board, in the PR's DECISIONS item. `land.mjs finish` refuses a regressed
+  look until the PR carries `look:read`, which means a session read the frames and recorded why the look stands.
+  `tile-preview.mjs` (CPU diorama) stays the fast loop between pushes (DECISIONS 2026-12-13 item 600, and the look
+  judge's item).
 - **Capture mode is a test tool, not a look oracle.** e2e specs and probes call `enterCapture` to freeze the world,
   and it works by suppression: `isCaptureMode()` guards turn things off. Add no new guard, and read the flag inside the
   callback, never at module scope, because capture is enabled after boot and boot length varies per process
