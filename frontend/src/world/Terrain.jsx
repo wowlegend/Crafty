@@ -359,6 +359,11 @@ function BlightMonolith({ baseY }) {
         </group>
     );
 }
+// The ring of a hold at a shrine (W3-B): the night chunk's (night/shrineHoldViews.jsx), mounted only while one is live.
+const HoldRingSlot = () => {
+    const Ring = useGameStore((s) => (s.shrineHold ? s.holdViews?.Ring : null));
+    return Ring ? <Ring /> : null;
+};
 const BlightHeartRender = ({ chunks }) => {
     const { cx: bcx, cz: bcz } = blightHeartChunk();
     let loaded = false;
@@ -795,6 +800,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <HomeAnchorRender />
             <HubRender />
             <LandmarksRender chunks={chunks} />
+            <HoldRingSlot />
             <BlightHeartRender chunks={chunks} />
             <FarBeacon />
         </group>

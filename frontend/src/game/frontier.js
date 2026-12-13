@@ -9,6 +9,8 @@ const CHUNK = 16;
 /** No natural hostile spawns within this of a lit shrine, metres: wide enough to clear the spawner's 28 m floor round a
  *  player standing on the plinth, so standing there is felt. */
 export const SHRINE_WARD_M = 48;
+/** How near a shrine's crystal a Talk press starts the hold there, metres on the ground plane (night/shrineHold.js). */
+export const SHRINE_START_M = 9;
 /** A fall nearest a lit shrine rises this far south of its crystal, off the 11 m plinth. */
 export const SHRINE_RISE_M = 8;
 

@@ -12,7 +12,9 @@ import { runKindle } from './kindle.js';
 import { relightHearth } from './hearthFlame.js';
 import { startDawnPayoff } from './dawnPayoff.js';
 import { makeDungeonGuardians } from './dungeonGuardians.js';
-import { isWorldFrozenNow } from '../game/worldClock.js';
+import { makeShrineHold } from './shrineHoldRun.js';
+import { HoldRing, HoldBar } from './shrineHoldViews.jsx';
+import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
 import { Vector3 } from 'three';
@@ -51,6 +53,17 @@ export function installNight() {
     mobs: () => mobsQuery.entities,
   });
   setInterval(() => { if (!isWorldFrozenNow()) guardians.tick(); }, 1000);
+  // A hold at a frontier shrine (W3-B): Talk at an unlit one starts it (input/talk.js), stepped four times a second on
+  // the world clock; its ring and bar mount through the boot chunk's slots.
+  const hold = makeShrineHold({
+    getState: useGameStore.getState,
+    setState: useGameStore.setState,
+    spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
+    mobs: () => mobsQuery.entities,
+    now: worldNow,
+  });
+  useGameStore.setState({ holdShrine: (site) => hold.begin(site), holdViews: { Ring: HoldRing, Bar: HoldBar } });
+  setInterval(() => { if (!isWorldFrozenNow()) hold.tick(); }, 250);
   // The chunk's name, an inline literal only this chunk carries: scripts/ci/bundle-budget.mjs finds it here and nowhere
   // in the boot chunk.
   return { chunk: 'crafty:night-chunk' };
