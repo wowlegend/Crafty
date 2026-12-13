@@ -294,6 +294,8 @@ const ON_DEMAND_MARKERS = [
   { module: 'render/FrameStats.jsx', marker: 'frame-stats' },
   { module: 'ui/AchievementsPanel.jsx', marker: 'achievements-panel' },
   { module: 'ui/ControlsPanel.jsx', marker: 'controls-panel' },
+  // The spell effects, drawn only once a spell is cast, fetched when the magic system mounts (W3-A D2's room).
+  { module: 'render/spellVfx.jsx', marker: 'crafty:spell-vfx' },
 ];
 const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.jsx', marker: 'experimental-webgl' }];
 let onDemandSeen = 0;
