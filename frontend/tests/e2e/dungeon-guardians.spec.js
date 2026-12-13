@@ -1,6 +1,8 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 
+const STAMP_MODULE_URL = '/src/world/dungeonStamp.js';
+
 // A COBBLESTONE ROOM IS GUARDED, ONCE (W3-A N9, encounters-siege plan Move G).
 //
 // src/world/dungeonStamp.test.js holds the room test to the worker's original formula and src/night/dungeonGuardians.test.js
@@ -24,8 +26,9 @@ test.describe('dungeon guardians', () => {
       && window.useGameStore.getState().getMobFloor && window.GameMethods?.damageMob,
     null, { timeout: 90000 }).catch((e) => { throw new Error(`SETUP: the night chunk, the spawner or the player body never came up — ${e.message}`); });
 
-    const r = await page.evaluate(async () => {
-      const { dungeonSiteNear, isDungeonChunk, DUNGEON_FLOOR_Y } = await import('/src/world/dungeonStamp.js');
+    const r = await page.evaluate(async (stampUrl) => {
+      // The dev server's URL for the stamp's own module, held in a variable: a URL in the page, not a path knip resolves.
+      const { dungeonSiteNear, isDungeonChunk, DUNGEON_FLOOR_Y } = await import(/* @vite-ignore */ stampUrl);
       const store = window.useGameStore;
       const call = (n, ...a) => window.__craftyTest.call(n, ...a);
       const frame = () => new Promise((res) => requestAnimationFrame(res));
@@ -79,7 +82,7 @@ test.describe('dungeon guardians', () => {
       const first = new Set(spawned.map((e) => e.group));
       const again = dungeonSince(tOut).filter((e) => !first.has(e.group)).length;
       return { site, floor, altarTop, early, guardians, again, groups: [...new Set(spawned.map((e) => e.group))] };
-    });
+    }, STAMP_MODULE_URL);
     expect(r.why, r.why).toBeUndefined();
     // The worker stamped the room where the main thread looks for it: stone floor at 13 beside the altar, the altar a step up.
     expect(r.floor, `no room floor at 13 where dungeonSiteNear put the room ${JSON.stringify(r.site)}`).toBe(13);
