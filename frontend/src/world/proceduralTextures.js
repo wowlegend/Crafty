@@ -400,8 +400,8 @@ export function createProceduralVoxelTextures() {
   );
   texture.image.data = data; // level 0, where the far field reads its per-layer means
 
-  // Painted surfaces, filtered smoothly up close and trilinearly at distance (DECISIONS 2026-12-13 item 595, which
-  // supersedes the NEAREST pixel look). Anisotropy keeps ground seen at a grazing angle from eye height sharp instead
+  // Painted surfaces, filtered smoothly up close and trilinearly at distance (DECISIONS 2026-12-13 items 598 and 599,
+  // which supersede the NEAREST pixel look). Anisotropy keeps ground seen at a grazing angle from eye height sharp instead
   // of dropping to a small mip a few blocks out; three caps it at the device's maximum.
   // REPEAT is load-bearing: the terrain sampler reads raw vUv (no fract), so the derivative is continuous
   // across block edges and the GPU does not pick the smallest mip at every seam.
