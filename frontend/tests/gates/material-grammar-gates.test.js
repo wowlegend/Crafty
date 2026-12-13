@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sharedVoxelTextures, MATERIAL_TONES, ORE_TILES, LAYER_TILING, declaredTones } from '../../src/world/proceduralTextures.js';
+import { sharedVoxelTextures, ORE_TILES, LAYER_TILING } from '../../src/world/proceduralTextures.js';
 import { NUGGET_CHROMA } from '../../src/world/oreGlow.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import {
@@ -10,27 +10,27 @@ import { layerStats, chromaOf } from '../world/_textureStats.js';
 import BEFORE from '../world/material-before-2026-10-28.json';
 
 /**
- * THE TONE GRAMMAR, on the texture array the game renders with: each sampled layer is a few solid tones in clustered
- * shapes, tiles that should wrap do, and each layer keeps the linear mean colour it had before the repaint, so the
- * far field, the biome tint, the grass blades' match to their turf and the light rig keep their inputs.
+ * THE PAINTED GRAMMAR (DECISIONS 2026-12-13 item 595), on the texture array the game renders with: each sampled layer
+ * is painted, with continuous colour, not a few flat tones and not per-texel static; tiles that should wrap do; and
+ * each layer keeps the linear mean colour it had before the 2026-10-28 repaint, so the far field, the biome tint, the
+ * grass blades' match to their turf and the light rig keep their inputs.
  *
- * The reference means are a fixture frozen from the generator before the repaint (scripts/visual/freeze-material-before.mjs,
- * which refuses to overwrite it); nothing here regenerates them.
+ * The reference means are a fixture frozen from the generator before that repaint
+ * (scripts/visual/freeze-material-before.mjs, which refuses to overwrite it); nothing here regenerates them.
  *
  * THE FACE GRAMMAR: which layer a block's top, sides and underside show, the generated shader table that picks it, and
- * the face variants (turf over dirt, snow over stone, bark) painted from their parents' tones.
+ * the face variants (turf over dirt, snow over stone, bark) painted from their parents' tiles.
  *
  * NOT CHECKED HERE: whether a layer looks good, and whether the GPU runs the generated GLSL as the JS reading of it
- * below does. Tones, clustering and means hold structure and value; prod-smoke (CI) links and draws the shipped
- * terrain program; the eye-level lookbook frames judge the look.
+ * below does. Variation, seams and means hold structure and value; prod-smoke (CI) links and draws the shipped
+ * terrain program; frames judge the look (the eye-level lookbook on a GPU, scripts/visual/tile-preview.mjs without
+ * one).
  */
 const tex = sharedVoxelTextures();
 const SAMPLED = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];
 const VARIANTS = FACE_VARIANTS.map((v) => variantLayer(v.name));
 const PAINTED = [...SAMPLED, ...VARIANTS];
 const SIZE = tex.image.width;
-const hex = ([r, g, b]) => (r << 16) | (g << 8) | b;
-const isComposite = (layer) => ORE_TILES.some((o) => o.layer === layer) || VARIANTS.includes(layer);
 const texels = (layer) => {
   const d = tex.image.data, out = [];
   for (let i = 0; i < SIZE * SIZE; i++) {
@@ -42,33 +42,31 @@ const texels = (layer) => {
 const dec = (v) => Math.pow(v / 255, 2.2);
 const lumOf = ([r, g, b]) => 0.2126 * dec(r) + 0.7152 * dec(g) + 0.0722 * dec(b);
 const chroma = ([r, g, b]) => (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
-// An ore's nugget tones are what it declares beyond the stone matrix: its colour and its rim.
-const nuggetTones = (o) => declaredTones(o.layer).filter((t) => !MATERIAL_TONES.stone.some((s) => hex(s) === hex(t)));
+/** The stone the ore glow must never light, written c, c, c + 3 (world/proceduralTextures.js GREY). */
+const isMatrix = ([r, g, b]) => r === g && b - r >= 0 && b - r <= 3;
+const isOre = (layer) => ORE_TILES.some((o) => o.layer === layer);
 
-describe('the tone grammar on the array the terrain samples', () => {
+describe('the painted grammar on the array the terrain samples', () => {
   it('the reference covers every sampled layer', () => {
     expect(Object.keys(BEFORE).map(Number).sort((a, b) => a - b)).toEqual(SAMPLED);
   });
 
-  it('every painted layer uses only its declared tones, 2-4 for a material and at most 6 for an ore or a face variant', () => {
+  it('painted, not posterized: every painted layer holds at least 10 distinct colours (the tone grammar held 2 to 6)', () => {
     let checked = 0;
     for (const L of PAINTED) {
-      const declared = new Set(declaredTones(L).map(hex));
-      const limit = isComposite(L) ? 6 : 4;
-      expect(declared.size, `layer ${L} declares ${declared.size} tones`).toBeGreaterThanOrEqual(2);
-      expect(declared.size, `layer ${L} declares ${declared.size} tones`).toBeLessThanOrEqual(limit);
-      const stray = [...layerStats(tex, L).tones].filter((t) => !declared.has(t));
-      expect(stray.map((t) => t.toString(16)), `layer ${L} paints tones it does not declare`).toEqual([]);
+      const s = layerStats(tex, L);
+      expect(s.distinct, `layer ${L} holds ${s.distinct} colours`).toBeGreaterThanOrEqual(10);
       checked++;
     }
     expect(checked).toBe(PAINTED.length);
   });
 
-  it('tones cluster: a texel usually shares its neighbour\'s tone', () => {
+  it('painted, not static: a texel differs from its neighbour at most 0.7 as much as from one four texels away', () => {
     let checked = 0;
     for (const L of PAINTED) {
       const s = layerStats(tex, L);
-      expect(s.sameNeighbour, `layer ${L}: ${s.sameNeighbour.toFixed(3)} of neighbour pairs share a tone`).toBeGreaterThanOrEqual(0.55);
+      expect(s.stepRatio, `layer ${L}: neighbour step ${s.stepRatio.toFixed(3)} of the four-texel step`).toBeLessThanOrEqual(0.7);
+      expect(s.stepRatio, `layer ${L}: SETUP: the layer does not vary`).toBeGreaterThan(0);
       checked++;
     }
     expect(checked).toBe(PAINTED.length);
@@ -78,13 +76,16 @@ describe('the tone grammar on the array the terrain samples', () => {
     let periodic = 0, lip = 0, framed = 0;
     for (const L of PAINTED) {
       const s = layerStats(tex, L);
+      const interiorU = s.stepU, interiorV = s.stepV;
       if (LAYER_TILING[L] === 'periodic') {
-        expect(s.wrapChange, `layer ${L}: the seam changes tone at ${s.wrapChange.toFixed(2)}, the interior at ${s.interiorChange.toFixed(2)}`)
-          .toBeLessThanOrEqual(1.5 * s.interiorChange + 0.05);
+        expect(s.wrapStepU, `layer ${L}: the u seam steps ${s.wrapStepU.toFixed(3)}, the interior ${interiorU.toFixed(3)}`)
+          .toBeLessThanOrEqual(1.5 * interiorU + 0.02);
+        expect(s.wrapStepV, `layer ${L}: the v seam steps ${s.wrapStepV.toFixed(3)}, the interior ${interiorV.toFixed(3)}`)
+          .toBeLessThanOrEqual(1.5 * interiorV + 0.02);
         periodic++;
       } else if (LAYER_TILING[L] === 'lip') {
-        expect(s.wrapChangeU, `layer ${L}: the u seam changes tone at ${s.wrapChangeU.toFixed(2)}, the interior at ${s.interiorChangeU.toFixed(2)}`)
-          .toBeLessThanOrEqual(1.5 * s.interiorChangeU + 0.05);
+        expect(s.wrapStepU, `layer ${L}: the u seam steps ${s.wrapStepU.toFixed(3)}, the interior ${interiorU.toFixed(3)}`)
+          .toBeLessThanOrEqual(1.5 * interiorU + 0.02);
         lip++;
       } else {
         expect(LAYER_TILING[L], `layer ${L}`).toBe('framed');
@@ -110,38 +111,35 @@ describe('the tone grammar on the array the terrain samples', () => {
   });
 
   it('no black holes: no texel darker than 0.35 of its layer\'s mean, but an ore\'s nugget', () => {
-    const exempt = new Set(ORE_TILES.flatMap(nuggetTones).map(hex));
-    expect(exempt.size, 'SETUP: the ore exemptions were not derived').toBe(8);
-    let checked = 0;
+    let checked = 0, exempt = 0;
     for (const L of PAINTED) {
       const mean = layerStats(tex, L).lum;
-      const dark = texels(L).filter((t) => !exempt.has(hex(t)) && lumOf(t) < 0.35 * mean);
+      const ts = texels(L).filter((t) => !(isOre(L) && !isMatrix(t)));
+      exempt += SIZE * SIZE - ts.length;
+      const dark = ts.filter((t) => lumOf(t) < 0.35 * mean);
       expect(dark.length, `layer ${L}: ${dark.length} texels darker than 0.35 x ${mean.toFixed(4)}, e.g. ${dark[0]}`).toBe(0);
       checked++;
     }
     expect(checked).toBe(PAINTED.length);
+    expect(exempt, 'SETUP: no nugget texels were exempted').toBeGreaterThan(0.05 * ORE_TILES.length * SIZE * SIZE);
   });
 
   it('the ore glow sees nuggets and never stone', () => {
-    const stone = new Set(MATERIAL_TONES.stone.map(hex));
+    const stone = texels(BLOCK_ID.stone);
+    expect(stone.filter((t) => !isMatrix(t)).length, 'stone: texels not written as grey matrix').toBe(0);
     let matrix = 0, nuggets = 0;
     for (const L of [BLOCK_ID.stone, ...ORE_TILES.map((o) => o.layer)]) {
-      for (const t of texels(L)) {
-        if (stone.has(hex(t))) {
-          expect(chroma(t), `layer ${L}: stone texel ${t} would glow`).toBeLessThan(NUGGET_CHROMA[0]);
-          matrix++;
-        }
+      for (const t of texels(L).filter(isMatrix)) {
+        expect(chroma(t), `layer ${L}: stone texel ${t} would glow`).toBeLessThan(NUGGET_CHROMA[0]);
+        matrix++;
       }
     }
     for (const name of ['iron', 'gold', 'diamond']) {
-      const ore = ORE_TILES.find((o) => o.layer === BLOCK_ID[name]);
-      const own = new Set(nuggetTones(ore).map(hex));
-      for (const t of texels(ore.layer)) {
-        if (own.has(hex(t))) {
-          expect(chroma(t), `${name}: nugget texel ${t} would not glow fully`).toBeGreaterThan(NUGGET_CHROMA[1]);
-          nuggets++;
-        }
-      }
+      const own = texels(BLOCK_ID[name]).filter((t) => !isMatrix(t));
+      expect(own.length, `${name}: nuggets cover 5% of the tile`).toBeGreaterThan(0.05 * SIZE * SIZE);
+      const dull = own.filter((t) => chroma(t) <= NUGGET_CHROMA[1]);
+      expect(dull.length, `${name}: ${dull.length} of ${own.length} nugget texels would not glow fully, e.g. ${dull[0]}`).toBe(0);
+      nuggets += own.length;
     }
     expect(matrix, 'presence: stone texels were checked').toBeGreaterThan(SIZE * SIZE);
     expect(nuggets, 'presence: nugget texels were checked').toBeGreaterThan(0.05 * 3 * SIZE * SIZE);
@@ -246,36 +244,37 @@ describe('the face grammar: which layer each face of each block shows', () => {
 
 describe('the face variants are made of their parents', () => {
   const rowsOf = (layer, from, to) => texels(layer).filter((_, i) => Math.floor(i / SIZE) >= from && Math.floor(i / SIZE) <= to);
-  const only = (tones) => { const set = new Set(tones.map(hex)); return (t) => set.has(hex(t)); };
-
-  for (const [block, lip, body] of [['grass', 'grass', 'dirt'], ['snow', 'snow', 'stone']]) {
-    it(`a ${block} side, as the face table names it: a ${lip} lip in its top ${LIP_TEXELS} rows, ${body} below, nothing else`, () => {
-      const L = faceLayer(BLOCK_ID[block], side);
-      const lipRows = rowsOf(L, SIZE - LIP_TEXELS, SIZE - 1);
-      const bodyRows = rowsOf(L, 0, SIZE - LIP_TEXELS - 3);
-      expect(lipRows.length).toBe(LIP_TEXELS * SIZE);
-      expect(bodyRows.length).toBe((SIZE - LIP_TEXELS - 2) * SIZE);
-      expect(lipRows.filter((t) => !only(MATERIAL_TONES[lip])(t)).length, `${block} side: lip rows not all ${lip}`).toBe(0);
-      expect(bodyRows.filter((t) => !only(MATERIAL_TONES[body])(t)).length, `${block} side: body rows not all ${body}`).toBe(0);
-      const either = only([...MATERIAL_TONES[lip], ...MATERIAL_TONES[body]]);
-      expect(texels(L).filter((t) => !either(t)).length).toBe(0);
-    });
-  }
-
-  // Each variant region stands where its parent's layer stood before the grammar (a hill wall showed the grass layer,
-  // a trunk side the wood layer, and the far field still averages the parents), so each is held to its parent's frozen
-  // mean as the sampled layers are: a repaint that keeps the parent's tones and shifts their shares moves it.
+  // The lip's lower edge wanders up to four rows below LIP_TEXELS and shades the body under it, so the body region
+  // stops ten rows short of the lip.
+  const BODY_TOP = SIZE - LIP_TEXELS - 10;
   const regionMean = (layer, from, to) => {
     const ts = rowsOf(layer, from, to);
     return [0, 1, 2].map((c) => ts.reduce((a, t) => a + dec(t[c]), 0) / ts.length);
   };
   const lumLinear = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const chromaDistance = (m, layer) => { const [a, b] = chromaOf(m); return Math.hypot(a - BEFORE[layer].chroma[0], b - BEFORE[layer].chroma[1]); };
+
+  for (const [block, lip, body] of [['grass', 'grass', 'dirt'], ['snow', 'snow', 'stone']]) {
+    it(`a ${block} side, as the face table names it: ${lip} in its top ${LIP_TEXELS} rows, ${body} below`, () => {
+      const L = faceLayer(BLOCK_ID[block], side);
+      expect(VARIANTS).toContain(L);
+      const lipMean = regionMean(L, SIZE - LIP_TEXELS, SIZE - 1);
+      const bodyMean = regionMean(L, 0, BODY_TOP);
+      expect(rowsOf(L, SIZE - LIP_TEXELS, SIZE - 1).length).toBe(LIP_TEXELS * SIZE);
+      expect(chromaDistance(lipMean, BLOCK_ID[lip]), `${block} side: the lip reads as ${lip}`).toBeLessThan(chromaDistance(lipMean, BLOCK_ID[body]));
+      expect(chromaDistance(bodyMean, BLOCK_ID[body]), `${block} side: the body reads as ${body}`).toBeLessThan(chromaDistance(bodyMean, BLOCK_ID[lip]));
+    });
+  }
+
+  // Each variant region stands where its parent's layer stood before the grammar (a hill wall showed the grass layer,
+  // a trunk side the wood layer, and the far field still averages the parents), so each is held to its parent's frozen
+  // mean as the sampled layers are.
   it('each variant region keeps the linear luminance (15%) and chromaticity (0.03) of the parent layer it stands for', () => {
     const regions = [
       ['grass_side lip', faceLayer(BLOCK_ID.grass, side), SIZE - LIP_TEXELS, SIZE - 1, BLOCK_ID.grass],
-      ['grass_side body', faceLayer(BLOCK_ID.grass, side), 0, SIZE - LIP_TEXELS - 3, BLOCK_ID.dirt],
+      ['grass_side body', faceLayer(BLOCK_ID.grass, side), 0, BODY_TOP, BLOCK_ID.dirt],
       ['snow_side lip', faceLayer(BLOCK_ID.snow, side), SIZE - LIP_TEXELS, SIZE - 1, BLOCK_ID.snow],
-      ['snow_side body', faceLayer(BLOCK_ID.snow, side), 0, SIZE - LIP_TEXELS - 3, BLOCK_ID.stone],
+      ['snow_side body', faceLayer(BLOCK_ID.snow, side), 0, BODY_TOP, BLOCK_ID.stone],
       ['wood_side', faceLayer(BLOCK_ID.wood, side), 0, SIZE - 1, BLOCK_ID.wood],
     ];
     let checked = 0;
@@ -293,12 +292,11 @@ describe('the face variants are made of their parents', () => {
     expect(checked).toBe(FACE_VARIANTS.length + 2);
   });
 
-  it('a wood side, as the face table names it, is bark: wood tones in vertical grain that wraps both ways', () => {
+  it('a wood side, as the face table names it, is bark: grain that runs up the trunk and wraps both ways', () => {
     const L = faceLayer(BLOCK_ID.wood, side);
     const s = layerStats(tex, L);
-    expect(texels(L).filter((t) => !only(MATERIAL_TONES.wood)(t)).length).toBe(0);
     expect(LAYER_TILING[L]).toBe('periodic');
-    expect(s.interiorChangeV, `the grain runs across the trunk: u ${s.interiorChangeU.toFixed(2)}, v ${s.interiorChangeV.toFixed(2)}`)
-      .toBeLessThan(0.5 * s.interiorChangeU);
+    expect(s.stepV, `the grain runs up the trunk: steps across ${s.stepU.toFixed(3)}, along ${s.stepV.toFixed(3)}`)
+      .toBeLessThan(0.5 * s.stepU);
   });
 });
