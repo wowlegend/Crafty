@@ -1,6 +1,7 @@
 // touchStrings.js — the lines a touch device reads in place of ones that name a keyboard key or a mouse button
 // (i18n.js t). Loaded only on a touch device (App.jsx), so the boot chunk carries none of them. A line that was only
-// keys is empty: its footer hides (empty:hidden) and the panel's own close button stays.
+// keys is empty: its footer hides (empty:hidden) and the panel's own close button stays. The night chunk's lines
+// (night/nightStrings.js) are here too: t() reads this table first whichever chunk merged the base line.
 
 export const TOUCH_STRINGS = {
   en: {
@@ -14,6 +15,13 @@ export const TOUCH_STRINGS = {
     'panel.footer.gear': 'Tap gear to equip • Tap equipped gear to unequip',
     'panel.footer.spells': 'The Cast button casts the selected spell',
     'panel.footer.build': '', 'panel.footer.settings': '', 'panel.footer.journal': '',
+    // The night chunk's lines (night/nightStrings.js).
+    'notice.hearthLends': 'The Hearth lends you its fire. Hold WILDHEART on the Aspect ring.',
+    'notice.lightHearth': 'Old Pike: the Hearth has gone cold. Light it before dark: stand by the brazier and tap Talk.',
+    'notice.hearthDoused': 'The Hearth is out. Clear the brazier, then tap Talk to light it again.',
+    'notice.holdLeft': 'You left the ring and the shrine went dark. Tap Talk at it to try again.',
+    'notice.holdFell': 'The shrine went dark when you fell. Tap Talk at it to try again.',
+    'spine.takeHint': 'Tap Talk again to take it on.',
   },
   'zh-CN': {
     'notice.aspect.roar': 'WILDHEART 已解锁：在化身之力轮盘上按住它来咆哮',
@@ -25,6 +33,11 @@ export const TOUCH_STRINGS = {
     'panel.footer.gear': '点击装备以穿戴 • 点击已穿戴的装备以卸下',
     'panel.footer.spells': '“施法”按钮施放所选法术',
     'panel.footer.build': '', 'panel.footer.settings': '', 'panel.footer.journal': '',
+    'notice.hearthLends': '炉火借你一身火力。在化身之力轮盘上按住 WILDHEART。',
+    'notice.lightHearth': '老派克：火塘熄了。天黑前把它点燃：站到火盆旁点“交谈”。',
+    'notice.hearthDoused': '火塘熄灭了。清开火盆旁的敌人，再点“交谈”重新点燃。',
+    'notice.holdLeft': '你离开了光圈，神龛暗了下去。在它旁边点“交谈”再试一次。',
+    'notice.holdFell': '你倒下时神龛暗了下去。在它旁边点“交谈”再试一次。',
+    'spine.takeHint': '再次点“交谈”接下任务。',
   },
 };
-

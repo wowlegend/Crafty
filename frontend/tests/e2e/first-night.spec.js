@@ -15,7 +15,8 @@ import { skySteps, firstCut, medianFrameSec } from './_firstNightSky.js';
 // or less on the running game, each driving the verb it is about with real input (a key, a click) and reading a PRESENCE
 // before it reads the beat, so a dead instrument fails as itself and never reads as the beat:
 //
-//   (a) kindle    a fresh profile's brazier is cold at Start; a real G within 3 m lights it
+//   (a) kindle    a fresh profile's brazier is cold at Start; a real G within 3 m lights it, and lends the fire: the bar
+//                 reads full and a real R held wakes the beast (the Ember Prologue)
 //   (b) horn      at the clock's crossing, one horn, and none on a load into night; the compass wedge within 2 degrees of
 //                 the siege's bearing ahead and pinned to the strip's edge behind; wave 1 placed from that bearing, and
 //                 marching on the Hearth (10 m closer in 20 s, closing at every 5 s step, and nearer it than the player,
@@ -431,6 +432,14 @@ test.describe('a fresh profile', () => {
     const hearthLit = (await page.evaluate(readNight)).hearthLit;
     red('lit', litBefore === false && hearthLit === true,
       `the store does not say the Hearth went from cold to lit with the kindle (hearthLit ${JSON.stringify(litBefore)} before the press, ${JSON.stringify(hearthLit)} after)`);
+    // The Ember Prologue: the kindle lends its fire, so the husks it sends up the ridge are met as the beast.
+    const lent = await page.evaluate(() => window.useGameStore.getState().ember);
+    await page.keyboard.down('r');
+    const woke = await page.waitForFunction(() => window.useGameStore.getState().beastFormActive === true, null, { timeout: 15000 })
+      .then(() => true, () => false);
+    await page.keyboard.up('r');
+    red('lent', lent === 100 && woke,
+      `the kindle did not lend the roar: the bar read ${lent} after it, and a real R held ${woke ? 'woke' : 'did not wake'} the beast within 15 s`);
   });
 });
 

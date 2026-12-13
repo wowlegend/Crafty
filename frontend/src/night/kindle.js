@@ -8,12 +8,15 @@ import { emit, EVENTS } from '../game/eventBus.js';
 import { runIsolatedEffects } from '../game/isolatedEffects.js';
 import { LEGACY_ONBOARDED_KEY } from '../game/prologueFlags.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { LEND_NOTICE, lendPatch } from './hearthLend.js';
 
 /** The bloom swell when the fire takes, ms. */
 export const KINDLE_SWELL_MS = 650;
 /** The two husks that crest the ridge once it is lit, and how far from the brazier they stand, metres. */
 export const KINDLE_HUSKS = Object.freeze(['emberhusk', 'emberhusk']);
 export const KINDLE_HUSK_M = 24;
+/** The line raised when the lent fire is spent: how the bar fills again (night/nightStrings.js). */
+export const EMBER_SLEEPS_NOTICE = 'notice.emberSleeps';
 /** The second husk stands this far beside the first, metres. */
 const PAIR_GAP_M = 2;
 /** The turns tried from the way the player faces, degrees: ahead first, never behind first. */
@@ -52,9 +55,24 @@ function placeHusks(store, forward) {
 }
 
 /**
+ * The first form ends: the lent fire is spent, so say once how the bar fills again. Returns the unsubscribe.
+ * A player who never roars never hears it; the bar then empties at the dawn like any other (game/ember.js).
+ */
+export function watchLentRoar(store) {
+  const off = store.subscribe((s, p) => {
+    if (p.beastFormActive && !s.beastFormActive) {
+      off();
+      s.addNotification?.(EMBER_SLEEPS_NOTICE, 'info');
+    }
+  });
+  return off;
+}
+
+/**
  * The beat, in order: the notice, the Hearth lit (its brazier follows), the swell, the voice, the Primal Roar as a gift
  * (a point granted and spent on it, so a respec refunds a real point; a player who already holds the roar keeps the
- * point), the husks, and the profile marked onboarded.
+ * point), the lent fire (a full ember bar, so the husks on the ridge are met as the beast within the first minute: the
+ * Ember Prologue, DECISIONS item D+24), the husks, and the profile marked onboarded.
  * @type {ReadonlyArray<readonly [string, (ctx: {store: object, forward: {x: number, z: number}}) => void]>}
  */
 export const kindleBeat = Object.freeze([
@@ -65,6 +83,11 @@ export const kindleBeat = Object.freeze([
   ['gift', ({ store }) => {
     store.setState({ talentPoints: (store.getState().talentPoints || 0) + 1 });
     store.getState().spendTalentPoint?.('wildheart_roar');
+  }],
+  ['lend', ({ store }) => {
+    store.setState(lendPatch());
+    store.getState().addNotification?.(LEND_NOTICE, 'success');
+    watchLentRoar(store);
   }],
   ['husks', ({ store, forward }) => { placeHusks(store, forward); }],
   ['onboarded', () => { try { localStorage.setItem(LEGACY_ONBOARDED_KEY, '1'); } catch { /* blocked storage keeps nothing */ } }],
