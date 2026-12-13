@@ -1,7 +1,7 @@
 import { makeWorldNoise, vegRandom as vegRandomFor } from './worldNoise.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
 import { stampHomeAnchor, stampHub } from './homeAnchor.js';
-import { SEA_LEVEL, BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanSurfaceY, seaFillsCell } from './oceanProfile.js';
+import { SEA_LEVEL, seaFillsCell } from './oceanProfile.js';
 import { pickBiome, BIOME_ID } from './biomeTable.js';
 import { stampChunkRadius, blueprintHalfExtent } from './dungeonStamp.js';
 import { applyCaveCA } from './caveCA.js';
@@ -10,6 +10,7 @@ import { applyCaveCA } from './caveCA.js';
 const CAVE_CA_RANGE_HEIGHT = 20;
 import { pineShape, acaciaShape, swampShape, jungleShape } from './foliage.js';
 import { computeHeight } from './heightAt.js';
+import { columnSurface, aboveTreeLine } from './columnSurface.js';
 import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
 import { grassTops, columnTops } from './grassField.js';
@@ -18,6 +19,9 @@ import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex, chunkO
 
 // Constants: the chunk geometry and the block layout are chunkLayout.js's (R7.2/R7.3).
 const VOLUME = CHUNK_VOLUME;
+// Caves are carved below this height only. The home valley's surface tops out near y 60, so every cave there is
+// carved as before; under a wild-lands range the rock above it stays solid and costs no 3D noise.
+const CAVE_TOP = 72;
 
 let noise2D;
 let noise3D;
@@ -428,30 +432,14 @@ function generateChunkData(cx, cz) {
       const worldX = startX + x;
       const worldZ = startZ + z;
       
-      // Surface formula lives in the shared world/heightAt.js (single source — see that file +
-      // the heightat-single-source gate; climate.js imports the SAME computeHeight so they can't drift).
-      const { continent, moisture, temperature, n, baseHeight } = computeHeight(noise2D, worldX, worldZ);
-      
-      let surfaceY;
-      if (continent < OCEAN_CONTINENT_THRESHOLD) {
-        surfaceY = oceanSurfaceY(baseHeight, n, continent);
-      } else {
-        surfaceY = Math.floor(baseHeight);
-      }
-
-      // M3: biome selection is data-driven (world/biomeTable.js) — byte-identical to the old
-      // inline 3-branch. `let` so the beach override below can still reassign to sand.
-      const picked = pickBiome(temperature, moisture, continent);
-      let { surfaceBlock, secondaryBlock } = picked;
-      // Recorded from the CLIMATE pick, deliberately BEFORE the beach override below: that override swaps
-      // the surface BLOCK to sand, it does not move the column into a different biome. Tinting a beach by
-      // its parent biome is correct — a jungle beach and a snow beach should not read the same.
+      // The column's surface (height, climate biome, beach and the altitude lines) comes from the shared
+      // world/columnSurface.js, which reads world/heightAt.js computeHeight: climate.js reads the SAME function, so the
+      // voxels and the main thread's sampler cannot drift (the heightat-single-source gate).
+      const { surfaceY, surfaceBlock, secondaryBlock, biome: picked } = columnSurface(noise2D, worldX, worldZ);
+      // Recorded from the CLIMATE pick: the beach and the altitude lines swap the surface BLOCK, they do not move the
+      // column into a different biome. Tinting a beach by its parent biome is correct — a jungle beach and a snow beach
+      // should not read the same.
       biomeIds[columnIndex(x, z)] = BIOME_ID[picked.name] ?? 0;
-
-      if (surfaceY < BEACH_BAND_TOP) {
-          surfaceBlock = 4; // Sand beach
-          secondaryBlock = 4;
-      }
 
       for (let y = 0; y < CHUNK_HEIGHT; y++) {
         const index = getIndex(x, y, z);
@@ -460,13 +448,15 @@ function generateChunkData(cx, cz) {
           blocks[index] = seaFillsCell(y, surfaceY) ? 9 : 0; // Water up to the sea level, air above (oceanProfile.js)
         } else {
           // Swiss Cheese 3D Caves Noise carving
-          const caveNoise = noise3D(worldX * 0.04, y * 0.08, worldZ * 0.04);
+          // Under the wild lands' ranges a column is up to 200 m of rock; caves stop at CAVE_TOP, so a mountain costs
+          // the generator no more 3D noise than the home valley's columns do.
+          const caveNoise = y < CAVE_TOP ? noise3D(worldX * 0.04, y * 0.08, worldZ * 0.04) : 0;
           const caveThreshold = y < 20 ? 0.3 : 0.45;
 
           // THE CELLS AT y 0 ARE THE WORLD'S FLOOR: nothing lies under them. Carved, a cave floor opened onto the void in
           // about a fifth of the columns round the spawn (registry REVIEW:l4:caves-open-the-world-floor), and a player
           // walking a cave fell out of the world (tests/gates/world-floor-gates.test.js).
-          if (y > 0 && y < surfaceY - 4 && caveNoise > caveThreshold) {
+          if (y > 0 && y < surfaceY - 4 && y < CAVE_TOP && caveNoise > caveThreshold) {
             blocks[index] = 0; // Cave hollow
           } else {
             if (y === surfaceY) {
@@ -508,12 +498,13 @@ function generateChunkData(cx, cz) {
         }
       }
 
-      if (surfaceY > SEA_LEVEL && vegRandom(worldX, worldZ, 1) < 0.02) {
+      const fh = surfaceY > SEA_LEVEL && vegRandom(worldX, worldZ, 1) < 0.02 ? computeHeight(noise2D, worldX, worldZ) : null;
+      if (fh && !aboveTreeLine(surfaceY, fh.n)) { // nothing grows above the tree line (world/columnSurface.js)
         const surfaceBlock = blocks[voxelIndex(x, surfaceY, z)];
         // M4b biome-flora wiring: branch foliage on the biome's flora KIND (biomeTable), not just the
         // surface block, so grass biomes diverge (taiga pines vs forest oaks) + mesa stays bare.
         // pickBiome + computeHeight are PURE -> capture-deterministic, gen-time only (NO-RE-MESH).
-        const { continent: fCont, moisture: fMoist, temperature: fTemp } = computeHeight(noise2D, worldX, worldZ);
+        const { continent: fCont, moisture: fMoist, temperature: fTemp } = fh;
         const flora = pickBiome(fTemp, fMoist, fCont).flora;
         if (surfaceBlock === 1 && flora === 'pine') { // taiga: boreal pines on cool grass (not broadleaf)
           const pineH = 5 + Math.floor(vegRandom(worldX, worldZ, 4) * 4);
