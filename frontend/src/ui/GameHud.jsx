@@ -6,6 +6,7 @@ import { useT } from '../i18n/i18n.js';
 import { m } from 'framer-motion';
 import { Slot, Button, Icon } from './primitives/index.js';
 import { isTouchUIMode } from '../input/touchDevice';
+import { liftOrClick } from './liftOrClick.js';
 import { BLOCK_TYPES, HOTBAR_BLOCKS } from '../world/Blocks';
 import { ControlsHint } from './CombatInstructions.jsx';
 import { useHudMode } from './hudLayout.js';
@@ -61,7 +62,7 @@ const MinecraftHotbar = React.memo(({ gameState, level, xpProgress }) => {
               key={blockType}
               selected={isSelected}
               className={`${touch ? 'w-12' : 'w-10'} cursor-pointer`}
-              onClick={() => gameState.setSelectedBlock(blockType)}
+              {...liftOrClick(() => gameState.setSelectedBlock(blockType))}
               title={`${blockConfig.name} (${quantity})`}
               // stable seam for the input-driven E2E (X3)
               data-hotbar-block={blockType}
@@ -94,7 +95,7 @@ export const GameUI = ({ gameState, level, xpProgress }) => {
     <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 pointer-events-none z-20">
       <div className="absolute top-4 left-4 right-4 flex justify-end items-start pointer-events-auto">
         <div className="flex gap-2">
-          <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.settings')} data-testid="hud-settings" className="w-[42px] h-[42px]" onClick={() => gameState.setShowSettings(true)}>
+          <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.settings')} data-testid="hud-settings" className="w-[42px] h-[42px]" {...liftOrClick(() => gameState.setShowSettings(true))}>
             <Icon name="settings" size={20} />
           </Button>
         </div>

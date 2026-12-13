@@ -230,3 +230,12 @@ D+22. **A finger never asks for the pointer lock** (REVIEW:start-stall:touch-sta
       request after a real tap on Start (none) and after a mouse click on the same touch page (at least one).
       Reflection: the ruling named one caller, the auto-lock; the check sits at the one function every caller goes
       through, so a new caller cannot miss it.
+
+D+23. **A tap works Pause, a hotbar slot and the Settings gear while the other thumb holds the stick**
+      (AUDIT:replica-1101:4-ui-16). They acted on the click, and a tap's click never comes while another finger is
+      down (Chromium cancels the tap; iOS's recognizer fails). They now act on a touch's lift through
+      `src/ui/liftOrClick.js`, which swallows that lift's own ghost click in the capture phase (the reason Pause chose
+      the click: the resume overlay mounted under the finger took it as a resume), while a mouse or a key still acts
+      on the click. Gates: `src/ui/liftOrClick.test.js` (G1 to G3 red) and a two-finger e2e that holds a raw touch on
+      the joystick through CDP while a second finger taps a slot and Pause. Reflection: the ghost-click guard had been
+      bought by giving up the lift; a guard that swallows the one click keeps both.
