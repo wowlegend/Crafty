@@ -75,6 +75,8 @@ export function NodeOutlines({
     } else {
       mesh = new THREE.Mesh(geometry, material);
     }
+    // Probes that count a model's own meshes skip the hull by this mark.
+    mesh.userData.outlineHull = true;
     group.add(mesh);
   });
 
