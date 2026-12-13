@@ -1,4 +1,4 @@
-## CURSOR — 2026-11-01 (command session c54fc9b6): PAUSED by Kevin's order
+## CURSOR — 2026-12-13: RESUMED (Kevin lifted the 2026-11-01 pause; DECISIONS item 595)
 
 The cursor only: the command session's live task table and the next step. Open work lives in `memory/registry.jsonl`;
 live state (CI on main and HEAD, open PRs, unmerged worktrees, the deployed sha) is `cd frontend && npm run orient`.
@@ -38,7 +38,9 @@ Lane task tables live in their PRs and plans. T6 and T22 (done), and T11 and T14
 | T23 | Deep audit follow-through: the critic's leads (healer, skeleton arrows, camera in rock) and the corners no hunter read | open, paused: the twelve fix lanes landed; what is left is the rows naming lane `ACTIVE_PLAN:T23` |
 | T24 | The dependency refresh Kevin asked for on 2026-12-01 ("update all", then "get them all merged"; DECISIONS 2026-12-01 parts 1 to 5) | merged on green CI and deployed: PR #91 the build tools, #92 the mesher and the offline service worker, #93 framer-motion 14, #94 the offline copy's last review fixes, #95 the engine bump (main cb494ebe, 2026-12-02, merged on Kevin's word ahead of his frames, item 562; registry `TRIAGE:engine-bump-frames`). The WebGPU renderer behind `?renderer=webgpu` (`TRIAGE:webgpu-renderer`), each step merged on Kevin's yes: step 1 PR #98 (item 563), steps 2 and 3 PR #101 (the shaders and the node post chain, items 567 to 581), step 4 PR #102 (the suite run a second time under the flag, item 582; main 855af771, live 2026-12-04 13:40Z); PR #103 the lost-device panel (main 40e697ba); PR #104 the world hold's drawn frame and the Talents stall's CPU profile (main b51ce763, live 2026-12-04 16:15Z). Next, before step 5 (the default) can be asked for: a lost WebGPU device now gets the save-and-reload panel (59d09b78, item 584), so `REVIEW:webgpu:context-restore` (drawing again with no reload) is LOW and deferred; the retry-only cases under the flag (`REVIEW:webgpu-step4:retried`); `REVIEW:webgpu:low-tier-bloom` closed by item 585 (the node bloom costs about what the WebGL low tier's does); the shafts' blur now spreads the sun as far as GodRays' does (item 586; it was about 17 times wider), its frames still `TRIAGE:webgpu-shafts-frames`; step 5 itself needs Kevin's frames on his devices (item 583); feedback-grammar's slow and stall-blind cases fixed (item 588, merged, main 1b1dcf8); dusk-warning and hud-at-rest, red on that sha's WebGPU run, now wait on the page's own ticks and frames (item 589, merged, main 4a6e028d); combat-stance's chase staging and ember's night aim fixed and ore-glow's time measured (item 590, merged, main 5802f3a); heavy-melee and light-script fixed (item 591, merged, main 81d7a48); place-clear-of-player draws at a quarter size and reads the old save's block in the page (item 592, `REVIEW:webgpu-step4:melee-light-place`, PR #113, merged on Kevin's word, main a0b7165); windup-chevron holds the world to its last read and light-pool reads each cast in the page at a quarter size (item 593, `REVIEW:webgpu-step4:chevron-light-pool`), PR #114 merged on Kevin's word (main 48be8807, its WebGPU run green on all 8 shards); lookbook-seam, hud-ticker and renderer-webgpu wait in drawn frames and forge lets W go a step early on `claude/project-thread-ks61a7` (item 594, `REVIEW:webgpu-step4:seam-ticker-forge-renderer`), its PR waiting on Kevin's yes to merge |
 
-**Paused, and where each resumes** (no new lane starts; the review tool's runs below are the one thing still due):
+**Resumed 2026-12-13, in Kevin's order** (DECISIONS item 595): the WebGPU tests still failing (another thread), then
+W3-A from N5 on a branch from main (`feat/w3a-first-night` is not on GitHub; phase 2a is on main), then the other HIGH rows.
+Where each resumes:
 - **W3-A, the First Night** (`LANE:W3-A`, branch `feat/w3a-first-night`, task script
   `docs/superpowers/plans/2026-11-01-w3a-first-night-tasks.md`): PR C stopped after phase 2a. Next units in order: N5,
   then N6a, V2, U3, B1, R1 and J1. N5 carries the beat (b) wave-identity fix and the two sector notes (a flagged sector
@@ -51,7 +53,7 @@ Lane task tables live in their PRs and plans. T6 and T22 (done), and T11 and T14
   6-audio-scene-rest are pending (registry `AUDIT:replica-1101:chunks-5-6`), and their findings land in their own small
   landing. With that, the wrap-up is complete.
 
-**Next:** land the review tool's chunk 5 and 6 findings when they come. When Kevin ends the pause: run
-`npm run orient`, then resume W3-A at N5 (its brief first). Each lane brief names a lane-private scratch directory
+**Next:** W3-A N5 (its brief first), then N6a, V2, U3, B1, R1 and J1; land the review tool's chunk 5 and 6 findings
+when they come. Each lane brief names a lane-private scratch directory
 for every file it writes and then reads (AB episode 1224), and a lane reports leftover processes read-only; the sweep
 is the command session's (DECISIONS 2026-11-01 item 536).
