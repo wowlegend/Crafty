@@ -1,0 +1,50 @@
+import { describe, it, expect, afterEach } from 'vitest';
+import { t, setTouchStrings, loadTouchStrings } from '../../src/i18n/i18n.js';
+import { STRINGS } from '../../src/i18n/strings.js';
+import { TOUCH_STRINGS } from '../../src/i18n/touchStrings.js';
+import { useGameStore } from '../../src/store/useGameStore.jsx';
+
+// ON A TOUCH DEVICE NO LINE NAMES A KEY THE TABLET LACKS (AUDIT:replica-1101:4-ui-21). The chest prompt, the Aspect
+// unlock toasts, the panel footers and the villager's chest line told an iPad player to press G, R, Tab or Esc, or to
+// right-click. A touch device loads i18n/touchStrings.js (App.jsx), and t() then reads each of those lines from it: what
+// a finger does (the Aspect ring, the Talk button) or, where the line was only keys, nothing. A desktop never loads it.
+//
+// BLIND SPOT: the strings are read through the real t() with the real table installed, not off a mounted panel on a
+// real iPad; that App calls loadTouchStrings(isTouchDevice()) at import is held by review.
+const KEYS = [
+  'chest.pressG', 'villager.greet.chests',
+  'notice.aspect.roar', 'notice.aspect.grab', 'notice.aspect.snare', 'notice.aspect.imbue',
+  'panel.footer.gear', 'panel.footer.spells', 'panel.footer.build', 'panel.footer.settings', 'panel.footer.journal',
+];
+/** A keyboard key, a mouse button or a hover, in either language. */
+const KEYBOARD = /\b(press|hover|right-click|left-click|click)\b|\b(G|R|V|X|Z|B|J|U|Tab|Esc)\b|按\s*\{?[A-Za-z]|右键|左键|悬停|\{key\}/i;
+
+afterEach(() => { useGameStore.setState({ locale: 'en' }); setTouchStrings(TOUCH_STRINGS); });
+
+describe('touch copy names no key', () => {
+  for (const locale of ['en', 'zh-CN']) {
+    it(`${locale}: with the touch table none of the lines names a key; without it each still does`, () => {
+      useGameStore.setState({ locale });
+      setTouchStrings(TOUCH_STRINGS);
+      const leaked = KEYS.filter((k) => KEYBOARD.test(t(k, { key: 'R' })));
+      expect(leaked.map((k) => `${k}: ${t(k, { key: 'R' })}`), 'a touch line names a key').toEqual([]);
+      setTouchStrings(null);
+      const plain = KEYS.filter((k) => !KEYBOARD.test(t(k, { key: 'R' })));
+      expect(plain, 'SETUP: a desktop line no longer names a key, so the pattern proves nothing for it').toEqual([]);
+    });
+  }
+  it('each touch line replaces a line both tables have, and the two touch tables pair', () => {
+    for (const loc of Object.keys(TOUCH_STRINGS)) {
+      expect(Object.keys(TOUCH_STRINGS[loc]).filter((k) => !(k in STRINGS[loc])), `${loc}: a touch line with no base`).toEqual([]);
+    }
+    expect(Object.keys(TOUCH_STRINGS['zh-CN']).sort()).toEqual(Object.keys(TOUCH_STRINGS.en).sort());
+    expect(Object.keys(TOUCH_STRINGS.en).sort()).toEqual([...KEYS].sort());
+  });
+  it('the loader fetches the table on a touch device and nothing on a desktop', async () => {
+    setTouchStrings(null);
+    expect(loadTouchStrings(false)).toBeNull();
+    expect(t('chest.pressG')).toBe(STRINGS.en['chest.pressG']);
+    await loadTouchStrings(true);
+    expect(t('chest.pressG')).toBe(TOUCH_STRINGS.en['chest.pressG']);
+  });
+});

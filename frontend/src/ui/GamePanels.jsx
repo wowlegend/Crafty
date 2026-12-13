@@ -451,7 +451,7 @@ export const Inventory = ({ onClose }) => {
                 </div>
 
                 {/* Footer Tip */}
-                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset">
+                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
                     {t('panel.footer.gear')}
                 </div>
             </Panel>
@@ -520,7 +520,7 @@ export const MagicSystem = ({ onClose }) => {
                 </div>
 
                 {/* Footer Tip */}
-                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset">
+                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
                     {t('panel.footer.spells')}
                 </div>
             </Panel>
@@ -629,7 +629,7 @@ export const BuildingTools = React.memo(({ onClose }) => {
                 </div>
 
                 {/* Footer Tip */}
-                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset">
+                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
                     {t('panel.footer.build')}
                 </div>
             </Panel>
@@ -839,7 +839,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                 </div>
 
                 {/* Footer Tip */}
-                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset">
+                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
                     {t('panel.footer.settings')}
                 </div>
             </Panel>

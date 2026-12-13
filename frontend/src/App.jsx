@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow';
-import { useT } from './i18n/i18n.js';
+import { useT, loadTouchStrings } from './i18n/i18n.js';
 import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import './App.css';
 import { SoundProvider, useSounds, useGameSounds } from './SoundManager';
@@ -54,6 +54,8 @@ const PrimitivesShowcase = import.meta.env.DEV
 const DebugOverlay = import.meta.env.DEV
   ? lazy(() => import('./ui/DebugOverlay').then((m) => ({ default: m.DebugOverlay })))
   : () => null;
+
+loadTouchStrings(isTouchDevice());
 
 function App() {
   // Load the panel chunk once the page has settled (ui/panels/lazyPanels.js), so the first panel a player opens is
