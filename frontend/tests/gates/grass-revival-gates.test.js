@@ -19,7 +19,7 @@ describe('grass revival 1a -- worker emits grass-tops', () => {
     // GrassWindDriver case two describes below already does this; the two were inconsistent.
     expect(worker).toMatch(/import \{[^}]*\bgrassTops\b[^}]*\} from '\.\/grassField\.js'/);
   });
-  it('BOTH worker paths derive grass-tops through the shared column scan, and neither inlines it', () => {
+  it('every worker path derives grass-tops through the shared column scan, and none inlines it', () => {
     // RE-POINTED 2026-09-22. This used to require `const topCodes = new Uint8Array` in the worker — an
     // assertion about the loop being written out INLINE, which is the thing that was wrong: it was
     // written out twice, build path and update_block path, and the second copy carried a comment saying
@@ -29,16 +29,20 @@ describe('grass revival 1a -- worker emits grass-tops', () => {
     // So the assertion is now the PROPERTY that matters rather than the shape it used to have: the
     // scan is called at both sites and inlined at neither. The scan's BEHAVIOUR is driven in
     // `grass-biome-tint-gates.test.js` against a synthetic chunk, which is a thing a grep cannot do.
+    //
+    // World W2 (smooth land) folded the build path into the edit paths' one poster, postChunkMesh: every chunk_mesh the
+    // worker sends now leaves from the one site that runs the scan, so there is one call and no second copy to drift.
+    expect((worker.match(/type: 'chunk_mesh'/g) || []).length, 'every chunk_mesh leaves from one poster').toBe(1);
     expect((worker.match(/columnTops\(blocks, getIndex, CHUNK_SIZE, CHUNK_HEIGHT\)/g) || []).length,
-      'the two worker paths must BOTH go through the shared scan').toBe(2);
-    expect((worker.match(/const gTops = grassTops\(topCodes, topYs, CHUNK_SIZE/g) || []).length).toBe(2);
+      'the one poster goes through the shared scan').toBe(1);
+    expect((worker.match(/const gTops = grassTops\(topCodes, topYs, CHUNK_SIZE/g) || []).length).toBe(1);
     expect(worker, 'the column scan has been re-inlined — the two copies will drift again')
       .not.toMatch(/const topCodes = new Uint8Array/);
   });
-  it('both grass-top calls pass the chunk biome ids (a blade must know its biome)', () => {
+  it('the grass-top call passes the chunk biome ids (a blade must know its biome)', () => {
     // Without this the ids reach the mesher and not the blades, which is the state that shipped: the
     // ground tinted per biome and the grass standing on it did not.
-    expect((worker.match(/\{ stride: 2, cap: 50 \}, biomeChunks\.get\(key\)\)/g) || []).length).toBe(2);
+    expect((worker.match(/\{ stride: 2, cap: 50 \}, biomeChunks\.get\(key\)\)/g) || []).length).toBe(1);
   });
   it('grassTops rides the chunk_mesh payload (data only, transferred buffers unchanged)', () => {
     expect(worker).toMatch(/grassTops: gTops/);
