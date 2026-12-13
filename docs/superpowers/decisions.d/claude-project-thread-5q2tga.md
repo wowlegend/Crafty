@@ -1,6 +1,6 @@
 ## 2026-12-13 (The look, V2: authored characters) — [KEVIN] "Graphics, visual beauty, UI, anything visual is top most important"
 
-D+1. **V2 starts: Mara the Smith is drawn as an authored, rigged, animated model, built in the repo with Blender.**
+D+1. **V2 starts: the four hub NPCs are drawn as authored, rigged, animated models, built in the repo with Blender.**
      The look's roadmap (item 599) gives V2 authored glTF characters from CC0 packs or models made in the repo. The
      CC0 sites (Kenney, Quaternius, Poly Pizza) are not reachable from the cloud sessions that do this work, and the npm
      packages that repack such models are small, young and of unverified provenance, so the models are made here:
@@ -9,7 +9,11 @@ D+1. **V2 starts: Mara the Smith is drawn as an authored, rigged, animated model
      model from code: soft-voxel blocks (bevelled, three segments) with painted vertex colour (a light top, a cool
      foot, a warm crown, sRGB converted to linear), skinned rigidly to an eight-bone rig, with two looping clips
      (`idle` 4 s: a breath, a slow look left and right; `walk` 1 s: a two-step stride), and exports one GLB with no
-     material (`frontend/src/render/models/hub-smith.glb`, 270 KB, 3,840 vertices; the build is byte-deterministic).
+     material for each hub NPC (`frontend/src/render/models/hub-<role>.glb`, 230 to 270 KB and under 4,000 vertices
+     each; the build is byte-deterministic). One rig and one pair of clips serve all four; each has its own build:
+     Mara the Smith (apron, hammer, braid), Bram the Trader (stout, green waistcoat, broad hat, beard, coin purse),
+     Old Pike the Warden (moss cloak with its hood down, long grey beard, a pike taller than he is) and Sister Wren
+     (dusty-blue robe to the ankle, cream apron, white headscarf, a satchel of herbs).
      Blender is an authoring tool, not a dependency: CI never runs it, and the GLB is committed beside its script.
      **In the game** (`render/hubNpcModels.js`, `render/HubNpcBody.jsx`): MobModel draws a hub NPC whose role has a
      model with that body once it loads, and the box villager until then or if the load fails (warned once, never
@@ -22,15 +26,17 @@ D+1. **V2 starts: Mara the Smith is drawn as an authored, rigged, animated model
      imported as a URL, so the build hashes it under `assets/` and the offline copy precaches it; three's GLTFLoader
      is kept out of the boot `three` chunk (`THREE_GLTF_LOADER` in `vite.config.js`), so its 44 KB load with the model.
      **Gates:** `tests/render/hubNpcModels.test.js` parses the GLB with three's own loader (skinned, painted with more
-     than 40 tones, under 6,000 vertices and 320 KB, eight bones, both clips; feet 0.5 m under the origin, about 2.3 m
+     than 40 tones, under 6,000 vertices and 320 KB, eight bones, both clips; feet 0.5 m under the origin, 2 to 2.5 m
      tall, the face on +Z; clips loop without a seam; the outline on the body and not the face), and steps an instance
      (own bones; idle stands, the walk swings the legs and fades out; a frozen world holds). Each case is
-     mutation-proven (the commit's trailer). `tests/e2e/forge.spec.js` step 1b reads, in the booted game, that Mara is
-     drawn as the authored body, both meshes, her head turning over drawn frames; CI runs it.
+     mutation-proven (the commit's trailer), for each of the four files; every hub NPC role has its own model.
+     `tests/e2e/forge.spec.js` step 1b reads, in the booted game, that the four hub NPCs are drawn as their own
+     authored bodies and Mara's has both meshes, her head turning over drawn frames; CI runs it.
      **Seen on:** Cycles renders of the model and the real component (HubNpcBody with MobToonMaterial and Outlines)
-     drawn by three in a software browser, idle and walking. Eye-level frames in the world on a real GPU are owed, so
-     `REVIEW:storybook-voxel:v2-authored-characters` stays open; its next steps are the other three hub NPCs on the same
-     rig, then a mob.
+     drawn by three in a software browser, idle and walking (Mara; the other three on Cycles renders, front and back).
+     Eye-level frames in the world on a real GPU are owed, so `REVIEW:storybook-voxel:v2-authored-characters` stays
+     open; its next step is a mob. The four models add about 1 MB to the offline copy, loaded only when the hub draws
+     them; quantizing them (KHR_mesh_quantization, which three's loader reads) is owed with the mob.
      **Reflection (RSI).** The first build scattered every block across the scene because bmesh's bevel drops vertex
      tags, which the builder used to tell a new block from the ones before it, and its colours were washed out because
      sRGB hex values went into a linear attribute: both were caught only by looking at a render, not by any number. A

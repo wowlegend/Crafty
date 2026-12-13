@@ -5,9 +5,14 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import smithUrl from './models/hub-smith.glb?url';
+import merchantUrl from './models/hub-merchant.glb?url';
+import guideUrl from './models/hub-guide.glb?url';
+import healerUrl from './models/hub-healer.glb?url';
 
 /** The model of each hub NPC role (world/npcSpawn.js HUB_NPCS) that has one. */
-export const HUB_NPC_MODEL_URLS = Object.freeze({ smith: smithUrl });
+export const HUB_NPC_MODEL_URLS = Object.freeze({
+  smith: smithUrl, merchant: merchantUrl, guide: guideUrl, healer: healerUrl,
+});
 
 /** The model URL for a mob entity, or null: only a hub NPC whose role has a model draws one. */
 export function hubNpcModelUrl(entity) {
