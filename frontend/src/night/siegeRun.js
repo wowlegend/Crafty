@@ -14,6 +14,7 @@ import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.js';
 import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, marchStep } from './siegeDirector.js';
+import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.js';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
 export const PLACE_PER_TICK = 3;
@@ -39,12 +40,13 @@ function placeIn(sector, rng, tryAt) {
 
 /**
  * A siege director over `deps` (the game's own by default; tests pass theirs): { getState, setState, mobs, spawn(x, z,
- * type, tag) -> entity | null, player() -> {x, z}, now(), rng(), landScore, emit }. Returns { nightfall(night),
+ * type, tag) -> entity | null, player() -> {x, z}, now(), rng(), landScore, emit, lend(night) }. Returns { nightfall(night),
  * dawn(), tick(), kill(entity) }, each idempotent where the clock can repeat it.
  */
 export function createSiegeDirector(deps) {
-  const { getState, setState, mobs, spawn, player, now, rng, emit: send } = deps;
+  const { getState, setState, mobs, spawn, player, now, rng, emit: send, lend = () => {} } = deps;
   let plan = null;
+  let lendAsked = false;
   let prevUnits = -1;
   let queue = []; // { wave, member } awaiting a place, in plan order
   const tracks = new Map(); // id -> marchStep track
@@ -133,6 +135,11 @@ export function createSiegeDirector(deps) {
     const byWave = new Map();
     for (const m of placed) byWave.set(m.wave, [...(byWave.get(m.wave) || []), m.id]);
     for (const [w, ids] of byWave) send(EVENTS.siegeWave, plan.night, w + 1, ids);
+    // The Hearth's lend (night/hearthLend.js) is asked once a night, on the first placement of its wave.
+    if (!lendAsked && byWave.has(LEND_WAVE - 1)) {
+      lendAsked = true;
+      lend(plan.night);
+    }
   };
 
   const march = () => {
@@ -156,6 +163,7 @@ export function createSiegeDirector(deps) {
   return {
     nightfall(night) {
       release();
+      lendAsked = false;
       const s = getState();
       plan = planNight({ night, zoneTier: zoneTier(HOME.x, HOME.z), seed: s.worldSeed, landScore: deps.landScore });
       setState({ siege: { night, bearings: plan.sectors.map((c) => c.bearing), halfAngles: plan.sectors.map((c) => c.halfAngle),
@@ -219,6 +227,12 @@ export function startSiegeDirector() {
     rng: Math.random,
     landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),
     emit,
+    lend: (night) => {
+      const s = store.getState();
+      if (!lendsRoar({ ...s, night })) return;
+      store.setState(lendPatch());
+      s.addNotification?.(LEND_NOTICE, 'success');
+    },
   });
   const offs = [
     on(EVENTS.nightfall, (night) => director.nightfall(night)),

@@ -11,7 +11,10 @@ import { LOCALES } from '../i18n/i18n.js';
  * the world is built) belongs in i18n/strings.js instead, or its caller awaits night/nightLoader.js loadNight() first,
  * since t() of a key not yet merged shows the key itself.
  */
-export const NIGHT_STRINGS = { en: {}, 'zh-CN': {} };
+export const NIGHT_STRINGS = {
+  en: { 'notice.hearthLends': 'The Hearth lends you its fire. Hold R.' },
+  'zh-CN': { 'notice.hearthLends': '炉火借你一身火力。按住 R。' },
+};
 
 /**
  * Add `tables` (en and zh-CN with the same keys) to the game's tables, or throw, so a line never ships in one language

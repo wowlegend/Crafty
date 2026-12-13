@@ -47,7 +47,7 @@ const PIECES = Object.freeze({
   L3: { 'src/game/forge.js': "export const forgeOffers = () => [{ id: 'goods:lantern', give: 'lantern' }];\n" },
   N8: { 'src/systems/respawnAnchor.js': "import { nearestLit } from '../game/lights.js';\nexport const anchorOf = nearestLit;\n" },
   N2: { 'src/night/spawnContract.js': "import { registerTestHook } from '../devtest/testBridge.js';\nregisterTestHook('ambientAttempts', () => []);\n" },
-  R1: { 'src/i18n/strings.js': "export const STRINGS = { en: { 'notice.hearthLends': 'The Hearth lends you its fire. Hold R.' } };\n" },
+  R1: { 'src/night/nightStrings.js': "export const NIGHT_STRINGS = { en: { 'notice.hearthLends': 'The Hearth lends you its fire. Hold R.' } };\n" },
 });
 
 const roots = [];
