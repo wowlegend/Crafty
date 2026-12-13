@@ -209,6 +209,20 @@ const standAt = ({ x, z, heading = 0, pitch = 0 }) => {
   return { at: [x, gy, z] };
 };
 
+/** IN THE PAGE: turn the camera at the middle of the top face of ground cell (x, z), seen from where the camera is. */
+const aimAtCellTop = ({ x, z }) => {
+  const s = window.useGameStore.getState();
+  const top = s.getMobFloor?.(x + 0.5, z + 0.5, 120);
+  if (!Number.isFinite(top)) return false;
+  const c = window.__threeCamera;
+  const dx = x + 0.5 - c.position.x;
+  const dz = z + 0.5 - c.position.z;
+  c.rotation.order = 'YXZ';
+  c.rotation.set(Math.atan2(top - c.position.y, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), 0);
+  c.updateMatrixWorld();
+  return true;
+};
+
 /** Drawn frames, `n` of them. */
 const frames = (n) => new Promise((resolve) => {
   let left = n;
@@ -969,6 +983,11 @@ async function placeLantern(page, { red }) {
   }
   presence((await picked()) === 'lantern', `the wheel never reached the lantern slot (selected ${JSON.stringify(await picked())}, slots ${slots.join(' ')})`);
   await stand(page, { x: LANTERN_STAND[0], z: LANTERN_STAND[1], heading: 0, pitch: -50 });
+  await page.evaluate(frames, 10);
+  // The eye is aimed at the top of the ground cell two ahead, not by a fixed pitch: where the ground steps down toward the
+  // body the fixed pitch met the step's side, and the cell in front of that face is the one the body stands in ("No room:
+  // you're standing there", 8c4eefb0, (f) and (g) 3/3).
+  presence(await page.evaluate(aimAtCellTop, { x: LANTERN_STAND[0], z: LANTERN_STAND[1] - 2 }), 'no ground two cells ahead of the stand to aim at');
   await page.evaluate(frames, 10);
   await holdActive(page);
   const mark = await noticeMark(page);
