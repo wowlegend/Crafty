@@ -267,10 +267,12 @@ export function installLookbookSeam(win, {
       return cycleOf(store.getState().gameTime);
     },
     /** Pin the quality tier ('low' | 'med' | 'high') for the page's life; returns the tier in force. A slow GPU runner
-     *  would otherwise boot or step down to low, and its frames would judge a look the player's device never draws. */
+     *  would otherwise boot or step down to low, and its frames would judge a look the player's device never draws.
+     *  The pin swaps the store's setter for one that does nothing, so the boot pick, the governor and the test hook,
+     *  which all call getState().setQualityTier, hold still; it lives here, in the lazy seam, so boot carries no byte. */
     pinTier: (tier) => {
       if (!['low', 'med', 'high'].includes(tier)) throw new TypeError(`pinTier: "${tier}" is not a tier`);
-      store.setState({ tierPin: tier, qualityTier: tier });
+      store.setState({ qualityTier: tier, setQualityTier: () => {}, tierPin: tier });
       return store.getState().qualityTier;
     },
     /** Make input live without pointer lock (headless Chromium refuses it), as the DEV forcePlay hook does. */

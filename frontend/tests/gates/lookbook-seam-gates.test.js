@@ -153,6 +153,25 @@ describe('the gate: ?lookbook=1 exactly, and nothing installed without it', () =
   });
 });
 
+describe('pinTier: the tier the frames are judged at holds for the page', () => {
+  it('pins the tier, and every later setQualityTier (boot pick, governor, test hook) leaves it there', () => {
+    const setter = useGameStore.getState().setQualityTier;
+    try {
+      const win = fakeWin('?lookbook=1');
+      installLookbookSeam(win, deps());
+      useGameStore.getState().setQualityTier('low');
+      expect(win.__craftyLookbook.pinTier('high')).toBe('high');
+      useGameStore.getState().setQualityTier('low');
+      useGameStore.getState().setQualityTier('med');
+      expect(useGameStore.getState().qualityTier).toBe('high');
+      expect(win.__craftyLookbook.info().tierPin).toBe('high');
+      expect(() => win.__craftyLookbook.pinTier('ultra')).toThrow(TypeError);
+    } finally {
+      useGameStore.setState({ setQualityTier: setter, tierPin: undefined, qualityTier: 'low' });
+    }
+  });
+});
+
 describe('the dragon: dragon() wakes it through the boss system and holds it in a pose', () => {
   // The spawn is the boss system's (world/bossSystem.js, installed only on a ?lookbook=1 page:
   // src/world/lookbookDragon.test.jsx drives that half against the real hook); here, what the seam does with it.

@@ -61,8 +61,9 @@
 
 621. **The lookbook pins the game's tier and judges an eye frame's clock when the frame was held.** On the runner the
      game booted at `low` (3 cores, `selectTier`) at DPR 1.25, so its frames judged a look Kevin's Mac never draws;
-     `--tier high` calls the seam's new `pinTier`, which sets `tierPin` in the store, and `setQualityTier` does nothing
-     while a tier is pinned (boot pick, governor step and hooks alike). And 11 of 12 eye frames were invalid for "clock
+     `--tier high` calls the seam's new `pinTier`, which sets the tier and swaps the store's `setQualityTier` for one
+     that does nothing (boot pick, governor step and hooks all call it through `getState()`). The pin lives in the lazy
+     seam, not the store: the store version cost the boot chunk about 0.2 KB, past its byte ceiling. And 11 of 12 eye frames were invalid for "clock
      at 0.3125, asked 0.3": `shootWithChrome` holds the page's frames for its four screenshots, about 5 s on the
      runner, while the store's clock counts on, so `after` was read 5 s past the frame. `eyeShotVerdict` now judges the
      clock at `before`, the instant the frame was held; everything else stays judged at `after`. The gate case that
