@@ -30,6 +30,7 @@ import { carriersOf, sourceTexts } from './_srcWalk.js';
  *   M7 canopy lift ignored
  *   M9 plausible-wrong: tile means averaged in sRGB, not linear
  *   M10 GameScene: the far field unmounted                   -> mount RED (structural)
+ *   M10b FarFieldSlot: mounts the lazy far field without the render distance -> mount RED (structural)
  *   M11 FarField: re-centred on the raw position, not the grid -> snap RED (structural)
  *   M12 Terrain: the haze typed back inline                  -> one-definition RED (structural)
  *   (R3.7 / R3.8 / R3.10:)
@@ -178,7 +179,11 @@ describe('the far field is drawn, from the real world, hazed like the terrain (w
   it('GameScene mounts it at the tier\'s render distance', () => {
     // RE-POINTED 2026-10-27 (plan 2026-10-27-crafty-steady-cool item d): GameScene's `renderDistance` is
     // renderDistanceFor(tier, pin) — the boot tier's on a coarse pointer, so a runtime step there does not rebuild it.
-    expect(carriersOf(/<FarField renderDistance=\{renderDistance\} \/>/)).toEqual(['GameScene.jsx']);
+    // RE-POINTED 2026-12-13 (World W1): the far field is its own chunk (world/FarFieldSlot.jsx) so the boot chunk keeps
+    // its ceiling; GameScene mounts the slot, and the slot mounts the lazy FarField with the same render distance.
+    expect(carriersOf(/<FarFieldSlot renderDistance=\{renderDistance\} \/>/)).toEqual(['GameScene.jsx']);
+    expect(carriersOf(/<FarFieldLazy renderDistance=\{renderDistance\} \/>/)).toEqual(['world/FarFieldSlot.jsx']);
+    expect(carriersOf(/import\('\.\/FarField\.jsx'\)\.then\(\(m\) => \(\{ default: m\.FarField \}\)\)/)).toEqual(['world/FarFieldSlot.jsx']);
     expect(carriersOf(/const renderDistance = renderDistanceFor\(qualityTier, renderDistancePin\);/)).toEqual(['GameScene.jsx']);
   });
 

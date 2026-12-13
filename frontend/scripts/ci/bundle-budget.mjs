@@ -294,6 +294,9 @@ const ON_DEMAND_MARKERS = [
   { module: 'render/FrameStats.jsx', marker: 'frame-stats' },
   { module: 'ui/AchievementsPanel.jsx', marker: 'achievements-panel' },
   { module: 'ui/ControlsPanel.jsx', marker: 'controls-panel' },
+  // The far horizon draws nothing a player needs before the near chunks exist (world/FarFieldSlot.jsx); its marker is
+  // the mesh name only its module carries.
+  { module: 'world/FarField.jsx', marker: 'far-field' },
 ];
 const DEV_ONLY_MARKERS = [{ module: 'ui/DebugOverlay.jsx', marker: 'experimental-webgl' }];
 let onDemandSeen = 0;
