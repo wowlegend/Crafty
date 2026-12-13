@@ -1,18 +1,26 @@
-// The hub NPCs' authored bodies (storybook-voxel V2; render/hubNpcModels.js, scripts/art/build-hub-npc.py): the model
-// file is parsed by three's own GLTFLoader, as the game parses it, and its instance is stepped as HubNpcBody steps it.
+// The authored character bodies (storybook-voxel V2; render/characterModels.js, scripts/art/build-character.py): each
+// model file is parsed by three's own GLTFLoader, as the game parses it, and its instance is stepped as CharacterBody
+// steps it.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
-  HUB_NPC_MODEL_URLS, hubNpcModelUrl, hubNpcModel, loadHubNpcModel, _resetHubNpcModels, makeHubNpcInstance, stepHubNpc,
-  WALK_MPS,
-} from '../../src/render/hubNpcModels.js';
+  HUB_NPC_MODEL_URLS, MOB_MODEL_URLS, characterModelUrl, characterModel, loadCharacterModel, _resetCharacterModels,
+} from '../../src/render/characterModels.js';
+import { makeCharacterInstance, stepCharacter, WALK_MPS } from '../../src/render/characterInstance.js';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
+import { mobEntity } from '../../src/game/mobTypes.js';
 
 const ROLES = ['smith', 'merchant', 'guide', 'healer'];
-const fileOf = (role) => new URL(`../../src/render/models/hub-${role}.glb`, import.meta.url);
-const SMITH = fileOf('smith');
+const fileOf = (name) => new URL(`../../src/render/models/${name}.glb`, import.meta.url);
+const SMITH = fileOf('hub-smith');
+// Each model: where its kind stands (a hub NPC at its ground + 0.5, systems/SpawnerSystem.jsx; a box mob's feet are
+// 0.6 under its origin, render/MobModel.jsx) and how tall it is (the Bonepicker fills the skeleton box's 2.7 m).
+const MODELS = [
+  ...ROLES.map((role) => ({ name: `hub-${role}`, foot: -0.5, tall: [2.0, 2.5] })),
+  { name: 'mob-bonepicker', foot: -0.6, tall: [2.5, 3.0], glow: true },
+];
 
 function parse(file) {
   const bytes = readFileSync(file);
@@ -33,8 +41,8 @@ const bone = (inst, name) => {
   return b;
 };
 
-describe.each(ROLES)('the %s model file', (role) => {
-  const FILE = fileOf(role);
+describe.each(MODELS)('the $name model file', ({ name, foot, tall, glow }) => {
+  const FILE = fileOf(name);
   it('is a skinned, painted, two-clip body within its budget', async () => {
     expect(statSync(FILE).size).toBeLessThan(320_000);
     const gltf = await parse(FILE);
@@ -57,14 +65,13 @@ describe.each(ROLES)('the %s model file', (role) => {
     expect(clips.walk?.duration).toBeCloseTo(1, 1);
   });
 
-  it('stands on its feet half a metre under its origin, 2 to 2.5 m tall, facing +Z', async () => {
+  it('stands on its feet where its kind stands, as tall as its kind, facing +Z', async () => {
     const gltf = await parse(FILE);
     const box = new THREE.Box3().setFromObject(gltf.scene);
-    // The hub NPC stands at its ground + 0.5 (systems/SpawnerSystem.jsx).
-    expect(box.min.y).toBeGreaterThan(-0.52);
-    expect(box.min.y).toBeLessThan(-0.48);
-    expect(box.max.y - box.min.y).toBeGreaterThan(2.0);
-    expect(box.max.y - box.min.y).toBeLessThan(2.5);
+    expect(box.min.y).toBeGreaterThan(foot - 0.02);
+    expect(box.min.y).toBeLessThan(foot + 0.02);
+    expect(box.max.y - box.min.y).toBeGreaterThan(tall[0]);
+    expect(box.max.y - box.min.y).toBeLessThan(tall[1]);
     // The face is on +Z, where the box villager's eyes are: the eye paint (the darkest tone) sits in front.
     let darkZ = 0;
     let n = 0;
@@ -79,16 +86,27 @@ describe.each(ROLES)('the %s model file', (role) => {
     expect(darkZ / n).toBeGreaterThan(0.25);
   });
 
-  it('wears the ink outline on its body and not on its face paint, and both ride one skeleton', async () => {
-    const inst = makeHubNpcInstance(await parse(FILE));
+  it('wears the ink outline on its body and not on its face paint or glow, and all ride one skeleton', async () => {
+    const inst = makeCharacterInstance(await parse(FILE));
     const byName = Object.fromEntries(inst.meshes.map((m) => [m.mesh.name, m]));
-    expect(byName[`hub-${role}`]?.outline).toBe(true);
-    expect(byName[`hub-${role}-face`]?.outline).toBe(false);
-    expect(byName[`hub-${role}-face`].mesh.skeleton.bones.map((b) => b.name)).toEqual(
-      byName[`hub-${role}`].mesh.skeleton.bones.map((b) => b.name),
+    expect(byName[name]?.outline).toBe(true);
+    expect(byName[`${name}-face`]?.outline).toBe(false);
+    expect(byName[`${name}-face`].mesh.skeleton.bones.map((b) => b.name)).toEqual(
+      byName[name].mesh.skeleton.bones.map((b) => b.name),
     );
+    // A hostile's glowing eyes are their own unlit part, in front of its face; a hub NPC has none.
+    expect(inst.meshes.filter((m) => m.part === 'glow').map((m) => m.mesh.name)).toEqual(glow ? [`${name}-glow`] : []);
+    if (glow) {
+      const g = byName[`${name}-glow`];
+      expect(g.outline).toBe(false);
+      const pos = g.mesh.geometry.getAttribute('position');
+      let y = 0, z = 0;
+      for (let i = 0; i < pos.count; i++) { y += pos.getY(i); z += pos.getZ(i); }
+      expect(y / pos.count).toBeGreaterThan(1.2); // up in the head
+      expect(z / pos.count).toBeGreaterThan(0.3); // on its front
+    }
     // The face paint sits on the head: every one of its vertices is skinned to the head or the spine (the buckle).
-    const face = byName[`hub-${role}-face`].mesh;
+    const face = byName[`${name}-face`].mesh;
     const names = face.skeleton.bones.map((b) => b.name);
     const si = face.geometry.getAttribute('skinIndex');
     const sw = face.geometry.getAttribute('skinWeight');
@@ -114,38 +132,50 @@ describe.each(ROLES)('the %s model file', (role) => {
   });
 });
 
-describe('which NPCs draw a model', () => {
+describe('which characters draw a model', () => {
   it('every hub NPC does, each its own; a role with no model and a wild villager keep the box', () => {
     const at = (npc) => makeNpcEntity(npc, 1, 0);
     expect(HUB_NPCS.map((n) => n.role).sort()).toEqual([...ROLES].sort());
     expect(Object.keys(HUB_NPC_MODEL_URLS).sort()).toEqual([...ROLES].sort());
-    const urls = HUB_NPCS.map((n) => hubNpcModelUrl(at(n)));
+    const urls = HUB_NPCS.map((n) => characterModelUrl(at(n)));
     for (const url of urls) expect(url).toBeTruthy();
     expect(new Set(urls).size).toBe(HUB_NPCS.length);
-    expect(hubNpcModelUrl(at({ role: 'bard', name: 'Nobody', color: '#888888', glyph: '?' }))).toBeNull();
-    expect(hubNpcModelUrl({ type: 'villager', role: 'smith' })).toBeNull();
-    expect(hubNpcModelUrl(null)).toBeNull();
+    expect(characterModelUrl(at({ role: 'bard', name: 'Nobody', color: '#888888', glyph: '?' }))).toBeNull();
+    expect(characterModelUrl({ type: 'villager', role: 'smith' })).toBeNull();
+    expect(characterModelUrl(null)).toBeNull();
+  });
+
+  it('a wild Bonepicker draws its model; a bound one, a hybrid and a mob type with no model keep the box', () => {
+    expect(Object.keys(MOB_MODEL_URLS)).toEqual(['skeleton']);
+    const at = (type, extra = {}) => ({ ...mobEntity(type, 1, new THREE.Vector3()), ...extra });
+    expect(characterModelUrl(at('skeleton'))).toBe(MOB_MODEL_URLS.skeleton);
+    expect(characterModelUrl(at('skeleton', { elite: 'ember' }))).toBe(MOB_MODEL_URLS.skeleton);
+    expect(characterModelUrl(at('skeleton', { isAlly: true }))).toBeNull();
+    expect(characterModelUrl(at('skeleton', { bodySize: [1, 1, 1] }))).toBeNull();
+    expect(characterModelUrl(at('skeleton', { legMode: 'quad' }))).toBeNull();
+    expect(characterModelUrl(at('zombie'))).toBeNull();
+    expect(characterModelUrl(at('villager'))).toBeNull();
   });
 });
 
 describe('loading', () => {
-  beforeEach(() => _resetHubNpcModels());
+  beforeEach(() => _resetCharacterModels());
 
   it('loads a model once for every NPC that draws it', async () => {
     const load = vi.fn(async () => ({ scene: new THREE.Group(), animations: [] }));
-    const [a, b] = await Promise.all([loadHubNpcModel('m.glb', load), loadHubNpcModel('m.glb', load)]);
+    const [a, b] = await Promise.all([loadCharacterModel('m.glb', load), loadCharacterModel('m.glb', load)]);
     expect(load).toHaveBeenCalledTimes(1);
     expect(a).toBe(b);
-    expect(hubNpcModel('m.glb')).toBe(a);
+    expect(characterModel('m.glb')).toBe(a);
   });
 
   it('a failed load resolves to null and is not retried, so the box body stays', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const load = vi.fn(async () => { throw new Error('404'); });
-    expect(await loadHubNpcModel('gone.glb', load)).toBeNull();
-    expect(await loadHubNpcModel('gone.glb', load)).toBeNull();
+    expect(await loadCharacterModel('gone.glb', load)).toBeNull();
+    expect(await loadCharacterModel('gone.glb', load)).toBeNull();
     expect(load).toHaveBeenCalledTimes(1);
-    expect(hubNpcModel('gone.glb')).toBeNull();
+    expect(characterModel('gone.glb')).toBeNull();
     warn.mockRestore();
   });
 });
@@ -153,35 +183,35 @@ describe('loading', () => {
 describe('an instance', () => {
   it('owns its bones: posing one NPC leaves another and the loaded model alone', async () => {
     const gltf = await parse(SMITH);
-    const a = makeHubNpcInstance(gltf);
-    const b = makeHubNpcInstance(gltf);
+    const a = makeCharacterInstance(gltf);
+    const b = makeCharacterInstance(gltf);
     expect(a.meshes[0].mesh.skeleton).not.toBe(b.meshes[0].mesh.skeleton);
     expect(bone(a, 'head')).not.toBe(bone(b, 'head'));
     const before = skinnedMesh(gltf.scene).skeleton.bones.find((x) => x.name === 'head').quaternion.clone();
-    stepHubNpc(a, 1.0, 0);
+    stepCharacter(a, 1.0, 0);
     expect(bone(a, 'head').quaternion.angleTo(bone(b, 'head').quaternion)).toBeGreaterThan(0.01);
     expect(skinnedMesh(gltf.scene).skeleton.bones.find((x) => x.name === 'head').quaternion.equals(before)).toBe(true);
   });
 
   it('stands still and breathes; walking swings the legs, and standing again fades the walk out', async () => {
     const gltf = await parse(SMITH);
-    const inst = makeHubNpcInstance(gltf);
+    const inst = makeCharacterInstance(gltf);
     // The leg's turn from its rest pose (the bone points down, so its own rotation is not a swing).
     const rest = bone(inst, 'leg_L').quaternion.clone();
     const swing = () => bone(inst, 'leg_L').quaternion.angleTo(rest);
     let most = 0;
-    for (let i = 0; i < 60; i++) { stepHubNpc(inst, 1 / 30, 0); most = Math.max(most, swing()); }
+    for (let i = 0; i < 60; i++) { stepCharacter(inst, 1 / 30, 0); most = Math.max(most, swing()); }
     expect(inst.walkWeight).toBe(0);
     expect(most).toBeLessThan(0.05);
     most = 0;
-    for (let i = 0; i < 60; i++) { stepHubNpc(inst, 1 / 30, WALK_MPS); most = Math.max(most, swing()); }
+    for (let i = 0; i < 60; i++) { stepCharacter(inst, 1 / 30, WALK_MPS); most = Math.max(most, swing()); }
     expect(inst.walkWeight).toBeGreaterThan(0.99);
     expect(most).toBeGreaterThan(0.3);
-    for (let i = 0; i < 60; i++) stepHubNpc(inst, 1 / 30, 0);
+    for (let i = 0; i < 60; i++) stepCharacter(inst, 1 / 30, 0);
     expect(inst.walkWeight).toBe(0);
     // A frozen world (dt 0) holds the pose and the blend.
     const q = bone(inst, 'head').quaternion.clone();
-    stepHubNpc(inst, 0, WALK_MPS);
+    stepCharacter(inst, 0, WALK_MPS);
     expect(bone(inst, 'head').quaternion.angleTo(q)).toBeLessThan(1e-6);
     expect(inst.walkWeight).toBe(0);
   });

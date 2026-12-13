@@ -1,11 +1,11 @@
 """Build a hub NPC as an authored, rigged, animated glTF (storybook-voxel V2).
 
 Run with Blender's Python module (pip package `bpy`, Blender 5.3; no GPU needed):
-    python3 -I frontend/scripts/art/build-hub-npc.py <role> frontend/src/render/models/hub-<role>.glb [preview.png]
+    python3 -I frontend/scripts/art/build-character.py <role> frontend/src/render/models/hub-<role>.glb [preview.png]
 where <role> is smith, merchant, guide or healer (world/npcSpawn.js HUB_NPCS).
 
 The model is soft voxel: bevelled blocks with painted vertex colour (a top light, a cool foot, a warm crown), skinned
-rigidly to an eight-bone rig (named without dots, which three's loader rewrites), with two looping clips: `idle` (4 s) and `walk` (1 s). The game draws it with its own toon material (render/HubNpcBody.jsx),
+rigidly to an eight-bone rig (named without dots, which three's loader rewrites), with two looping clips: `idle` (4 s) and `walk` (1 s). The game draws it with its own toon material (render/CharacterBody.jsx),
 so the file carries geometry, COLOR_0, the skin and the clips, and no material: two skinned meshes, the body
 (outlined) and its face paint (not outlined), named hub-<role> and hub-<role>-face. Blender is Z-up and faces -Y here; the
 exporter writes glTF Y-up facing +Z, the direction the mob render's head and eyes face. The origin is 0.5 m above the
@@ -70,6 +70,14 @@ LOOKS = {
         'skin': '#E8B48E', 'hair': '#7A4A2A', 'robe': '#6F8FA6', 'apron': '#EDE3CC', 'sash': '#9A6A4A',
         'scarf': '#F2EEE4', 'satchel': '#8B5A3A', 'leaf': '#5E8C4A', 'boots': '#4A3426', 'eye': '#1C1A22',
         'brow': '#5E3820', 'blush': '#EE9484',
+    },
+    # The Bonepicker (mob type skeleton): a skeleton scavenger in a torn mantle with a rusted pick, drawn a sixth larger
+    # than the hub folk to fill the box mob's envelope (feet 0.6 m under the origin, about 2.7 m tall), with its own
+    # rattling walk and its head tilting as it looks about.
+    'bonepicker': {
+        'mesh': 'mob-bonepicker', 'scale': 1.17, 'foot': -0.6, 'clips': 'bones',
+        'bone': '#EDE6D0', 'cloth': '#3E3646', 'rust': '#8E7A6C', 'wood': '#8A6239', 'eye': '#1E1A1C',
+        'glow': '#FF2A1A',
     },
 }
 
@@ -293,7 +301,50 @@ def build_healer(b, f):
     face(f, L, brow_z=1.51)
 
 
-BUILDERS = {'smith': build_smith, 'merchant': build_merchant, 'guide': build_guide, 'healer': build_healer}
+def build_bonepicker(b, f, g):
+    """The Bonepicker: thin bones with knobbed joints, a ribcage with its gaps painted dark, a torn mantle on the
+    shoulders, a rusted pick in the right hand, a skull with dark sockets. `g` is the eyes' glow, drawn unlit and only
+    on a hostile."""
+    L = b.look
+    bone, cloth = L['bone'], L['cloth']
+    for side, x in (('L', 0.15), ('R', -0.15)):
+        leg = f'leg_{side}'
+        b.block((x, 0.0, 0.06), (0.13, 0.14, 0.42), bone, leg, bevel=0.35)
+        b.block((x, -0.01, -0.17), (0.17, 0.17, 0.09), shade(bone, 0.95), leg, bevel=0.4)  # the knee
+        b.block((x, 0.0, -0.31), (0.11, 0.12, 0.22), bone, leg, bevel=0.35)
+        b.block((x, -0.07, -0.44), (0.19, 0.3, 0.12), shade(bone, 0.92), leg, bevel=0.35)
+    b.block((0, 0.0, 0.3), (0.48, 0.28, 0.14), bone, 'hips', bevel=0.35)  # the pelvis
+    b.block((0, 0.06, 0.53), (0.12, 0.12, 0.36), shade(bone, 0.9), 'spine', bevel=0.35)  # the backbone
+    b.block((0, -0.02, 0.84), (0.56, 0.4, 0.4), bone, 'spine', bevel=0.3)  # the ribcage
+    for z in (0.74, 0.84, 0.94):
+        f.block((0, -0.226, z), (0.4, 0.02, 0.035), L['eye'], 'spine', bevel=0.4, top=1.0, foot=1.0, warm=0)
+    f.block((0, -0.227, 0.84), (0.05, 0.02, 0.3), shade(bone, 0.85), 'spine', bevel=0.4, warm=0)  # the breastbone
+    b.block((0, 0.0, 1.03), (0.86, 0.18, 0.08), bone, 'spine', bevel=0.4)  # the collarbones
+    # The torn mantle over the shoulders, one strip hanging down the back.
+    b.block((0, 0.08, 1.07), (0.74, 0.44, 0.13), cloth, 'spine', bevel=0.4, top=1.2)
+    b.block((0.08, 0.2, 0.8), (0.44, 0.06, 0.5), cloth, 'spine', bevel=0.35, foot=0.7)
+    b.block((-0.16, 0.2, 0.62), (0.14, 0.05, 0.16), shade(cloth, 0.9), 'spine', bevel=0.4, foot=0.7)
+    for side, x in (('L', 0.48), ('R', -0.48)):
+        arm = f'arm_{side}'
+        b.block((x, 0, 0.8), (0.11, 0.12, 0.38), bone, arm, bevel=0.35)
+        b.block((x, 0, 0.59), (0.15, 0.15, 0.08), shade(bone, 0.95), arm, bevel=0.4)  # the elbow
+        b.block((x, 0, 0.43), (0.1, 0.1, 0.28), bone, arm, bevel=0.35)
+        b.block((x, -0.02, 0.25), (0.15, 0.17, 0.12), shade(bone, 0.93), arm, bevel=0.35)
+    # The pick, gripped in the right hand: a haft held forward and a rusted spike.
+    b.block((-0.48, -0.2, 0.25), (0.06, 0.54, 0.06), L['wood'], 'arm_R', bevel=0.4, top=1.15)
+    b.block((-0.48, -0.45, 0.3), (0.08, 0.09, 0.56), L['rust'], 'arm_R', bevel=0.3, top=1.35, foot=0.7, rot_x=0.35)
+    # The skull on its neck, with a separate jaw.
+    b.block((0, -0.02, 1.11), (0.1, 0.1, 0.1), shade(bone, 0.9), 'head', bevel=0.4)
+    b.block((0, -0.04, 1.4), (0.56, 0.56, 0.48), bone, 'head', bevel=0.3, top=1.06, foot=0.9)
+    b.block((0, -0.1, 1.15), (0.42, 0.38, 0.12), shade(bone, 0.93), 'head', bevel=0.35)
+    for x in (0.13, -0.13):
+        f.block((x, -0.32, 1.41), (0.15, 0.02, 0.14), L['eye'], 'head', bevel=0.45, top=1.0, foot=1.0, warm=0)
+        g.block((x, -0.332, 1.405), (0.06, 0.02, 0.06), L['glow'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)
+    f.block((0, -0.32, 1.29), (0.07, 0.02, 0.07), L['eye'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)  # the nose
+    f.block((0, -0.292, 1.18), (0.3, 0.02, 0.025), L['eye'], 'head', bevel=0.4, top=1.0, foot=1.0, warm=0)  # the teeth
+
+
+BUILDERS = {'bonepicker': build_bonepicker, 'smith': build_smith, 'merchant': build_merchant, 'guide': build_guide, 'healer': build_healer}
 
 
 RIG = {
@@ -378,7 +429,54 @@ def key_idle(arm):
     return action
 
 
-def preview(path, objs):
+def key_bones_walk(arm):
+    """A 1 s rattling walk: stiff legs, the arms swinging against them in jerks (the swing is eased so it snaps through
+    the middle and hangs at either end), the skull bobbing and the backbone twisting. Every curve ends where it starts."""
+    action = bpy.data.actions.new('walk')
+    action.use_fake_user = True
+    arm.animation_data.action = action
+    pb = arm.pose.bones
+    for f in range(0, WALK_FRAMES + 1, 2):
+        ph = f / WALK_FRAMES * 2 * math.pi
+        stride = math.sin(ph)
+        jerk = math.copysign(abs(stride) ** 0.45, stride)
+        pb['leg_L'].rotation_euler = (math.radians(24) * stride, 0, 0)
+        pb['leg_R'].rotation_euler = (math.radians(-24) * stride, 0, 0)
+        pb['arm_L'].rotation_euler = (math.radians(-20) * jerk, 0, math.radians(-4))
+        pb['arm_R'].rotation_euler = (math.radians(12) * jerk - math.radians(8), 0, math.radians(4))
+        pb['spine'].rotation_euler = (math.radians(2), math.radians(7) * stride, 0)
+        pb['head'].rotation_euler = (math.radians(-4) * math.sin(ph * 2), math.radians(-6) * stride, 0)
+        pb['hips'].location = (0, 0.03 * abs(math.cos(ph)) - 0.015, 0)
+        for name in ('leg_L', 'leg_R', 'arm_L', 'arm_R', 'spine', 'head'):
+            pb[name].keyframe_insert('rotation_euler', frame=f)
+        pb['hips'].keyframe_insert('location', frame=f)
+    return action
+
+
+def key_bones_idle(arm):
+    """A 4 s look about: the skull tilts to one side, then the other, as if listening, the arms hang and sway a little,
+    the backbone rocks. The loop has no seam."""
+    action = bpy.data.actions.new('idle')
+    action.use_fake_user = True
+    arm.animation_data.action = action
+    pb = arm.pose.bones
+    for f in range(0, IDLE_FRAMES + 1, 4):
+        ph = f / IDLE_FRAMES * 2 * math.pi
+        pb['head'].rotation_euler = (math.radians(3) * math.sin(ph * 2), math.radians(14) * math.sin(ph),
+                                     math.radians(12) * math.sin(ph + 0.6))
+        pb['spine'].rotation_euler = (math.radians(1.5) * math.sin(ph * 2), math.radians(3) * math.sin(ph), 0)
+        pb['arm_L'].rotation_euler = (math.radians(4) * math.sin(ph + 0.4), 0, math.radians(-3))
+        pb['arm_R'].rotation_euler = (math.radians(-8) + math.radians(4) * math.sin(ph + 2.0), 0, math.radians(3))
+        pb['hips'].rotation_euler = (0, math.radians(2) * math.sin(ph), 0)
+        for name in ('spine', 'head', 'arm_L', 'arm_R', 'hips'):
+            pb[name].keyframe_insert('rotation_euler', frame=f)
+    return action
+
+
+CLIPS = {'npc': (key_walk, key_idle), 'bones': (key_bones_walk, key_bones_idle)}
+
+
+def preview(path, objs, k=1.0):
     s = bpy.context.scene
     s.render.engine = 'CYCLES'
     s.cycles.device = 'CPU'
@@ -411,11 +509,11 @@ def preview(path, objs):
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
     s.collection.objects.link(cam)
     s.camera = cam
-    target = Vector((0, 0, 0.6))
+    target = Vector((0, 0, 0.6 * k))
     cam.data.lens = 45
     s.frame_set(12)
     for suffix, at in (('', (2.3, -4.2, 1.6)), ('-back', (-2.0, 4.3, 1.8))):
-        cam.location = Vector(at)
+        cam.location = Vector(at) * k
         cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
         s.render.filepath = path.replace('.png', suffix + '.png')
         bpy.ops.render.render(write_still=True)
@@ -431,33 +529,45 @@ def main():
     s = bpy.context.scene
     s.render.fps = FPS
     s.frame_start, s.frame_end = 0, IDLE_FRAMES
-    b, f = Builder(LOOKS[who]), Builder(LOOKS[who])
-    BUILDERS[who](b, f)
-    body = b.finish(f'hub-{who}')
-    face = f.finish(f'hub-{who}-face')
-    arm = build_rig([body, face])
+    look = LOOKS[who]
+    name = look.get('mesh', f'hub-{who}')
+    b, f, g = Builder(look), Builder(look), Builder(look)
+    if who == 'bonepicker':
+        BUILDERS[who](b, f, g)
+    else:
+        BUILDERS[who](b, f)
+    meshes = [b.finish(name), f.finish(f'{name}-face')]
+    if g.groups:
+        meshes.append(g.finish(f'{name}-glow'))
+    else:
+        g.bm.free()
+    arm = build_rig(meshes)
+    # A larger figure is the same rig scaled on its root node, its feet put back where its kind stands.
+    k = look.get('scale', 1.0)
+    arm.scale = (k, k, k)
+    arm.location = (0, 0, look.get('foot', FOOT_Z) - FOOT_Z * k)
     arm.animation_data_create()
     for p in arm.pose.bones:
         p.rotation_mode = 'XYZ'
-    key_walk(arm)
+    walk_clip, idle_clip = CLIPS[look.get('clips', 'npc')]
+    walk_clip(arm)
     for p in arm.pose.bones:
         p.rotation_euler = (0, 0, 0)
         p.location = (0, 0, 0)
-    key_idle(arm)
+    idle_clip(arm)
     if shot:
-        preview(shot, [body, face])
+        preview(shot, meshes, k)
     bpy.ops.object.select_all(action='DESELECT')
-    body.select_set(True)
-    face.select_set(True)
-    arm.select_set(True)
+    for o in [*meshes, arm]:
+        o.select_set(True)
     bpy.ops.export_scene.gltf(
         filepath=out, export_format='GLB', use_selection=True, export_yup=True, export_materials='NONE',
         export_vertex_color='ACTIVE', export_animations=True, export_anim_single_armature=True,
         export_animation_mode='ACTIONS', export_force_sampling=True, export_optimize_animation_size=True, export_skins=True, export_def_bones=False,
         export_texcoords=False, export_normals=True,
     )
-    print('built', out, 'verts', sum(len(o.data.vertices) for o in (body, face)),
-          'tris', sum(len(p.vertices) - 2 for o in (body, face) for p in o.data.polygons))
+    print('built', out, 'verts', sum(len(o.data.vertices) for o in meshes),
+          'tris', sum(len(p.vertices) - 2 for o in meshes for p in o.data.polygons))
 
 
 main()
