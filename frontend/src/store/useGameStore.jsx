@@ -211,7 +211,8 @@ export const useGameStore = create((set, get) => ({
       // English under a Chinese locale; once fetched, it is immediate. A later flip back to en wins over a late fetch.
       if (next === 'zh-CN' && !zhStringsLoaded()) {
         wantLocale = next;
-        loadZhStrings().then(() => { if (wantLocale === 'zh-CN') get().setLocale('zh-CN'); });
+        // A failed fetch leaves the game in English; the next pick of Chinese fetches again.
+        loadZhStrings().then(() => { if (wantLocale === 'zh-CN') get().setLocale('zh-CN'); }, () => {});
         return;
       }
       wantLocale = next;

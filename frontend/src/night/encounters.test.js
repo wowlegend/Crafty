@@ -144,4 +144,14 @@ describe('the encounter table (W3-A N1, encounters-siege plan Move A)', () => {
     expect(scaledStats('zombie', 2, 'ember')).toEqual({ health: r(z.health * 1.3 * 1.6), damage: r(z.damage * 1.2 * 1.15), xp: z.xp * 2 });
     expect(scaledStats('zombie', 0, 'captain')).toEqual({ health: r(z.health * 2.4), damage: r(z.damage * 1.25), xp: z.xp * 3 });
   });
+
+  it('no row draws a type nearer home than its tier floor (MOB_TYPES minTier, which the refill keeps before the table is in)', () => {
+    for (const r of ENCOUNTERS) {
+      for (const m of r.members) {
+        expect(MOB_TYPES[m.type].minTier ?? 0, `${r.id} draws ${m.type} at tier ${r.tiers[0]}`).toBeLessThanOrEqual(r.tiers[0]);
+      }
+    }
+    expect(MOB_TYPES.moss_brute.minTier).toBe(Math.min(...ENCOUNTERS.filter((r) => r.members.some((m) => m.type === 'moss_brute')
+      && !r.contexts.includes('dungeon')).map((r) => r.tiers[0])));
+  });
 });

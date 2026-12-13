@@ -32,7 +32,8 @@ describe('the mob-variety pass: the registry contract (LIVE)', () => {
     expect(MOB_TYPES.moss_brute.weight).toBe(0.25);
     let a = 1;
     const d = door(() => { a = (a * 16807) % 2147483647; return a / 2147483647; });
-    for (let i = 0; i < 20000; i++) d.spawnMob(40, 0);
+    // Past the first ring: nearer home the brute is held off (MOB_TYPES minTier), so tier 0 rolls none at all.
+    for (let i = 0; i < 20000; i++) d.spawnMob(300, 0);
     const total = Object.values(MOB_TYPES).reduce((s, m) => s + (m.weight ?? 1), 0);
     const brutes = d.added.filter((e) => e.type === 'moss_brute').length / d.added.length;
     expect(Math.abs(brutes - 0.25 / total)).toBeLessThan(0.006);
