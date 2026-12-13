@@ -610,7 +610,10 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   // would add whatever the page took between a set and a hit.
   // The readings run until `span` ms of WORLD time has passed, the clock regeneration runs on (game/vitality.js): a span
   // of wall time read until a stall ended early, its last readings unread. The wall cap only bounds a world that is held.
-  const hitThenSample = (amount, from, span) => page.evaluate(async ([a, h, ms]) => {
+  // With `toFull` they run on until the bar is full: a stall that ate most of the span leaves the first ticks after it,
+  // each paying up to a tick's most, and no stretch of paid ticks long enough to read a rate (CI on 9b473a25: 0.9 s and
+  // 1.7 s of paid time, read in the last 3 s of a 14 s span).
+  const hitThenSample = (amount, from, span, toFull = false) => page.evaluate(async ([a, h, ms, full]) => {
     const now = () => window.__craftyTest.call('worldNow');
     const read = () => ({ at: now(), wall: performance.now(), health: window.useGameStore.getState().playerHealth, max: window.useGameStore.getState().maxHealth });
     if (h != null) window.useGameStore.setState({ playerHealth: h });
@@ -620,13 +623,14 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
     }
     const hit = read();
     const out = [];
-    while (now() - hit.at < ms && performance.now() - hit.wall < 45000) {
+    const more = () => now() - hit.at < ms || (full && (out.length ? out[out.length - 1] : hit).health < hit.max);
+    while (more() && performance.now() - hit.wall < 45000) {
       await new Promise((r) => setTimeout(r, 100));
       out.push(read());
     }
     return { hit, out };
-  }, [amount, from, span]);
-  const { hit: first, out: calm } = await hitThenSample(10, 60, 14000);
+  }, [amount, from, span, toFull]);
+  const { hit: first, out: calm } = await hitThenSample(10, 60, 14000, true);
   presence(first.health === 50, `the hit did not land (health ${first.health} after 10 from 60): no clock to read`);
   // Calm is counted in WORLD time (game/vitality.js; the task script's "4 s or more of world time"): a page whose frames
   // run long carries its world clock a frame behind the wall, and a pause holds it. Each reading is in world seconds;
