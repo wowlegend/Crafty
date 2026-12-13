@@ -19,6 +19,7 @@ function world({ night = 1, refuse = () => false, landScore = () => 3, day = [],
   const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: 42, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [] };
   const mobs = [...day];
   const sent = [];
+  const lends = [];
   let nextId = 1000;
   let t = 0;
   const director = createSiegeDirector({
@@ -36,9 +37,10 @@ function world({ night = 1, refuse = () => false, landScore = () => 3, day = [],
     rng,
     landScore,
     emit: (name, ...args) => sent.push([name, ...args]),
+    lend: (n) => lends.push([n, sent.filter(([name]) => name === EVENTS.siegeWave).map(([, , wave]) => wave)]),
   });
   const at = (units) => { state.gameTime = HALF_CYCLE_UNITS + units; t = units * 400; director.tick(); };
-  return { director, state, mobs, sent, at, night };
+  return { director, state, mobs, sent, lends, at, night };
 }
 const siegeMobs = (w) => w.mobs.filter((e) => e.siegeRole);
 
@@ -233,5 +235,37 @@ describe('the captain\'s kill breaks the siege (W3-A N6a)', () => {
     w.director.dawn();
     w.director.kill(captain);
     expect(rushes()).toBe(0);
+  });
+});
+
+describe('the Hearth\'s lend is asked once a night, on wave 3\'s first placement (W3-A R1)', () => {
+  it('asks once, as wave 3 is first placed, though the wave takes several ticks to place', () => {
+    const w = world({ night: 9 });
+    w.director.nightfall(9);
+    expect(waveSizes(9)[2]).toBeGreaterThan(PLACE_PER_TICK);
+    for (let u = 0; u < WAVE_UNITS[2]; u += 10) w.at(u);
+    expect(w.lends, 'nothing before wave 3').toEqual([]);
+    for (let u = WAVE_UNITS[2]; u <= WAVE_UNITS[2] + 20; u += 1) w.at(u);
+    expect(w.lends).toHaveLength(1);
+    // Asked on the tick that placed wave 3's first members, with that placement already announced.
+    expect(w.lends[0][0]).toBe(9);
+    expect(w.lends[0][1].at(-1)).toBe(3);
+    expect(w.lends[0][1].filter((wave) => wave === 3)).toHaveLength(1);
+  });
+
+  it('a new night asks again, and a broken siege before wave 3 asks nothing', () => {
+    const w = world();
+    w.director.nightfall(1);
+    for (let u = 0; u <= WAVE_UNITS[2] + 10; u += 10) w.at(u);
+    w.director.dawn();
+    w.director.nightfall(2);
+    for (let u = 0; u <= WAVE_UNITS[2] + 10; u += 10) w.at(u);
+    expect(w.lends.map(([n]) => n)).toEqual([1, 2]);
+    const v = world();
+    v.director.nightfall(1);
+    v.at(0);
+    v.state.siege = { ...v.state.siege, broken: true };
+    for (let u = 10; u <= WAVE_UNITS[2] + 10; u += 10) v.at(u);
+    expect(v.lends).toEqual([]);
   });
 });

@@ -280,12 +280,14 @@ async function intoNightOne(page) {
   return night;
 }
 
-/** From inside night `n`, on to just after wave 3's place in the night (380 units in, Move C); whether wave 3 came. */
+/** From inside night `n`, on to just after wave 3's place in the night (380 units in, Move C); whether wave 3 came and
+ *  was placed. */
 async function toWaveThree(page, n) {
   await page.evaluate((t) => window.useGameStore.getState().setGameTime(t), (2 * n - 1) * HALF_CYCLE_UNITS + 375);
   const came = await page.waitForFunction((night) => {
+    // Launched and placed: a wave is launched on its unit and placed up to three a second after (night/siegeRun.js).
     const siege = window.useGameStore.getState().siege;
-    return (siege?.wave ?? 0) >= 3 && (siege?.night ?? night) === night;
+    return (siege?.wave ?? 0) >= 3 && (siege?.night ?? night) === night && (siege?.members || []).some((m) => m.wave === 2);
   }, n, { timeout: 15000 }).then(() => true, () => false);
   return { came, night: await page.evaluate(readNight) };
 }

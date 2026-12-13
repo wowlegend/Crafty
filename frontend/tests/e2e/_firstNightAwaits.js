@@ -49,10 +49,6 @@ export const AWAITS = Object.freeze({
     red('L2', 'mine', /^no lantern in the store's index to mine \(it holds 0\)/),
     red('N2', 'open', /^no attempts to read the open ground by: no ambientAttempts hook/),
   ]),
-  h: Object.freeze([
-    red('R1', 'lend', /^wave 3 of night 1 left the bar at 40, not 100/),
-    red('R1', 'line', /^the lend's line showed 0 times/),
-  ]),
 });
 
 /** The units a beat's reds wait for, in order of first mention. */
@@ -191,5 +187,5 @@ export const LANDED = Object.freeze({
   },
   N8: { says: 'a module other than game/lights.js imports nearestLit from it', probe: (r) => r.imports('nearestLit', /game\/lights(?:\.js)?/, join('src', 'game', 'lights.js')) },
   N2: { says: 'a source file registers the ambientAttempts test hook', probe: (r) => r.registersHook('ambientAttempts') },
-  R1: { says: "the en strings hold 'notice.hearthLends'", probe: async (r) => (await r.load('src/i18n/strings.js'))?.STRINGS?.en?.['notice.hearthLends'] !== undefined },
+  R1: { says: "the night's en strings hold 'notice.hearthLends'", probe: async (r) => (await r.load('src/night/nightStrings.js'))?.NIGHT_STRINGS?.en?.['notice.hearthLends'] !== undefined },
 });
