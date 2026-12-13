@@ -15,7 +15,7 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   A session with no GPU (a cloud session: no Playwright browser, no CI artifacts) changes block tiles against
   `node frontend/scripts/visual/tile-preview.mjs --out <dir>` (CPU diorama and contact sheet, before and after) and
   leaves the eye-level frames as a registry row for a session that has a GPU; it never makes the change blind
-  (DECISIONS 2026-12-13 item D+2).
+  (DECISIONS 2026-12-13 item 600).
 - **Capture mode is a test tool, not a look oracle.** e2e specs and probes call `enterCapture` to freeze the world,
   and it works by suppression: `isCaptureMode()` guards turn things off. Add no new guard, and read the flag inside the
   callback, never at module scope, because capture is enabled after boot and boot length varies per process
