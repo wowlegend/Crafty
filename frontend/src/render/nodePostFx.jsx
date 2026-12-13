@@ -13,7 +13,7 @@ import { getViewmodel } from './viewmodel.js';
 import { skyFrameRef } from './mood';
 import { BLOOM_THRESHOLD } from './hdrGain.js';
 import { BLOOM_BASE, bloomIntensityNow } from './BloomSpikeDriver.jsx';
-import { SUN_SHAFTS } from './sunShafts.js';
+import { SUN_SHAFTS, shaftStrength } from './sunShafts.js';
 import { TIERS } from './quality.js';
 import { useGameStore } from '../store/useGameStore';
 import { registerTestHook } from '../devtest/testBridge.js';
@@ -182,10 +182,11 @@ export function sunScreenUv(sun, camera, out) {
   return out.set(clampUv((_sunAt.x + 1) / 2), clampUv(1 - (_sunAt.y + 1) / 2));
 }
 
-/** One frame of PostTierDriver for the shafts: on when the tier casts them and the sun is up, at the tier's samples. */
-export function driveSunShafts(shafts, q, sunAboveHorizon, camera) {
+/** One frame of PostTierDriver for the shafts: on when the tier casts them and the sun is up, at the tier's samples,
+ *  blending at `strength` (sunShafts.js shaftStrength), as GameScene's GodRays blends at its opacity. */
+export function driveSunShafts(shafts, q, sunAboveHorizon, camera, strength = 1) {
   const u = shafts.uniforms;
-  u.on.value = q.godRays && sunAboveHorizon ? 1 : 0;
+  u.on.value = q.godRays && sunAboveHorizon ? strength : 0;
   if (q.godRaySamples > 0) u.samples.value = q.godRaySamples;
   shafts.sunPass.camera = camera;
   if (u.on.value > 0) sunScreenUv(shafts.sunPass.sun, camera, u.sunUv.value);
@@ -301,7 +302,8 @@ function NodePostChain({ sun }) {
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     if (chain.shafts) {
       const st = useGameStore.getState();
-      driveSunShafts(chain.shafts, TIERS[st.qualityTier] || TIERS.low, st.sunAboveHorizon, state.camera);
+      driveSunShafts(chain.shafts, TIERS[st.qualityTier] || TIERS.low, st.sunAboveHorizon, state.camera,
+        shaftStrength(skyFrameRef.current.sunDir[1]));
     }
     chain.pipeline.render();
   }, 1);

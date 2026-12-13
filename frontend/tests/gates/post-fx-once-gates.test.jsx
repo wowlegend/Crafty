@@ -47,6 +47,8 @@ const { BloomSpikeDriver, liveBloom } = await import('../../src/render/BloomSpik
 const { TIERS } = await import('../../src/render/quality.js');
 const { EffectComposerContext } = await import('@react-three/postprocessing');
 const { useGameStore } = await import('../../src/store/useGameStore');
+const { shaftStrength, SHAFTS_HIGH } = await import('../../src/render/sunShafts.js');
+const { skyFrameRef, sampleMood } = await import('../../src/render/mood.js');
 
 const BLOOM = { intensity: 0.95, luminanceThreshold: 0.65, luminanceSmoothing: 0.25 };
 const RAYS = { density: 0.97, decay: 0.95, weight: 1.1, exposure: 0.88, clampMax: 1, blur: true };
@@ -113,6 +115,21 @@ describe('applyPostTier — a tier step or a horizon flip toggles in place', () 
     expect(fx.godRays.samples).toBe(TIERS.high.godRaySamples);
   });
 
+  it("blends the shafts by the sun's height on the real arc: full at golden hour, faint at noon", () => {
+    const y = (cycle) => sampleMood(0, cycle).sunDir[1];
+    expect(shaftStrength(y(0.48)), 'golden hour lost its shafts').toBe(1);
+    expect(shaftStrength(y(0.25)), 'noon still washes the frame').toBeCloseTo(SHAFTS_HIGH, 6);
+    const morning = [0.05, 0.1, 0.15, 0.2, 0.25].map((c) => shaftStrength(y(c)));
+    expect(morning.every((s, i) => i === 0 || s <= morning[i - 1]), `not falling as the sun climbs: ${morning}`).toBe(true);
+    const fx = built();
+    applyPostTier(fx, TIERS.high, true, shaftStrength(y(0.25)));
+    expect(fx.godRays.blendMode.opacity.value).toBeCloseTo(SHAFTS_HIGH, 6);
+    expect(fx.godRays.gated, 'a faint blend must still render').toBe(false);
+    expect(applyPostTier(fx, TIERS.high, true, shaftStrength(y(0.25))), 'an unchanged strength re-wrote').toBe(false);
+    applyPostTier(fx, TIERS.high, false, shaftStrength(y(0.25)));
+    expect(fx.godRays.blendMode.opacity.value, 'night must not blend at the day strength').toBe(0);
+  });
+
   it('writes on change only: re-applying the same state reports no change', () => {
     const fx = built();
     applyPostTier(fx, TIERS.low, true);
@@ -171,6 +188,24 @@ describe('the drivers follow the LIVE effects in the composer', () => {
     frameCallbacks[0]();
     expect(fresh.godRays.gated, 'the driver kept toggling the old instances').toBe(true);
     expect(fresh.bloom.mipmapBlurPass.enabled).toBe(true);
+  });
+
+  it("PostTierDriver blends the shafts at this frame's sun height", () => {
+    const fx = built();
+    useGameStore.setState({ qualityTier: 'high', sunAboveHorizon: true });
+    frameCallbacks.length = 0;
+    render(<EffectComposerContext.Provider value={{ composer: composerOf(fx) }}><PostTierDriver /></EffectComposerContext.Provider>);
+    const sunY = skyFrameRef.current.sunDir[1];
+    try {
+      skyFrameRef.current.sunDir[1] = 0.54;
+      frameCallbacks[0]();
+      expect(fx.godRays.blendMode.opacity.value, 'noon').toBeCloseTo(SHAFTS_HIGH, 6);
+      skyFrameRef.current.sunDir[1] = 0.07;
+      frameCallbacks[0]();
+      expect(fx.godRays.blendMode.opacity.value, 'golden hour').toBe(1);
+    } finally {
+      skyFrameRef.current.sunDir[1] = sunY;
+    }
   });
 
   it('PostTierDriver keeps the composer to one depth copy a frame: the world\'s pass leaves it to the hands\' pass', async () => {

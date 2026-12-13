@@ -12,6 +12,8 @@ import { TIERS } from './quality.js';
 import { lookbookPassesOff } from './lookbookState.js';
 import { applyPassesOff } from './passesOff.js';
 import { getViewmodel, oneDepthCopy } from './viewmodel.js';
+import { skyFrameRef } from './mood';
+import { shaftStrength } from './sunShafts.js';
 
 /**
  * ITEM c — EACH EFFECT BUILT ONCE, TOGGLED IN PLACE, DISPOSED ON UNMOUNT.
@@ -78,11 +80,14 @@ export function GodRays(props) {
   return <primitive object={useGodRaysOnce(props)} dispose={null} />;
 }
 
-/** Gate or ungate GodRays. Write-on-change. @returns {boolean} true when it changed */
-export function setGodRaysOn(fx, on) {
-  if (!fx || fx.gated === !on) return false;
+/** Gate or ungate GodRays, blending at `strength` while on (sunShafts.js shaftStrength). Write-on-change.
+ *  @returns {boolean} true when it changed */
+export function setGodRaysOn(fx, on, strength = 1) {
+  if (!fx) return false;
+  const opacity = on ? strength : 0;
+  if (fx.gated === !on && fx.blendMode.opacity.value === opacity) return false;
   fx.gated = !on;
-  fx.blendMode.opacity.value = on ? 1 : 0;
+  fx.blendMode.opacity.value = opacity;
   return true;
 }
 
@@ -95,11 +100,12 @@ export function setBloomMipmap(bloom, on) {
   return true;
 }
 
-/** Apply a tier's post settings and the horizon to the live effects. @returns {boolean} true when anything changed */
-export function applyPostTier(fx, q, sunAboveHorizon) {
+/** Apply a tier's post settings, the horizon and the shafts' strength by the sun's height to the live effects.
+ *  @returns {boolean} true when anything changed */
+export function applyPostTier(fx, q, sunAboveHorizon, strength = 1) {
   let changed = false;
   if (fx.godRays) {
-    if (setGodRaysOn(fx.godRays, !!q.godRays && !!sunAboveHorizon)) changed = true;
+    if (setGodRaysOn(fx.godRays, !!q.godRays && !!sunAboveHorizon, strength)) changed = true;
     if (q.godRaySamples > 0 && fx.godRays.samples !== q.godRaySamples) {
       fx.godRays.samples = q.godRaySamples;
       changed = true;
@@ -140,7 +146,7 @@ export function PostTierDriver() {
   useFrame(() => {
     const st = useGameStore.getState();
     liveEffects(ctx && ctx.composer, fx);
-    applyPostTier(fx, TIERS[st.qualityTier] || TIERS.low, st.sunAboveHorizon);
+    applyPostTier(fx, TIERS[st.qualityTier] || TIERS.low, st.sunAboveHorizon, shaftStrength(skyFrameRef.current.sunDir[1]));
     applyPassesOff(ctx && ctx.composer, lookbookPassesOff(), offHeld);
     oneDepthCopy(ctx && ctx.composer, getViewmodel().pass);
   });
