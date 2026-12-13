@@ -53,6 +53,7 @@ import { activeTerrainMaterial } from './world/terrainMaterial.js';
 import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.js';
 import { FrameStall } from './devtest/FrameStall.jsx';
 import { PointLightPool } from './render/lightPool.jsx';
+import { LanternLights } from './render/LanternLights.jsx';
 import { onContextLost, onContextRestored } from './game/contextRecovery.js';
 // particleProbe/weatherGate/stormBed/audioBridge/climate imports moved with WeatherSystem -> src/render/WeatherSystem.jsx (A2.5).
 
@@ -455,6 +456,7 @@ export const GameScene = React.memo(function GameSceneRender({
         {/* The fixed per-tier set of point lights every chest beacon, cast, impact, beast core and boss light borrows
             (render/lightPool.jsx): the light count never changes with play, so no lit shader re-links mid-game. */}
         <PointLightPool />
+        <LanternLights />
 
         {/* W2 ocean: the stylized tropical-toon Gerstner water plane (replaces the old voxel water
             tops -- the mesher no longer emits water faces). Capture-frozen wave phase. */}
