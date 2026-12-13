@@ -15,6 +15,7 @@ import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.js';
 import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, marchStep } from './siegeDirector.js';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.js';
+import { buildAnchor } from './buildMemory.js';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
 export const PLACE_PER_TICK = 3;
@@ -49,6 +50,7 @@ export function createSiegeDirector(deps) {
   let lendAsked = false;
   let prevUnits = -1;
   let queue = []; // { wave, member } awaiting a place, in plan order
+  let build = null; // the build anchor, read at the horn and at each wave launch (night/buildMemory.js)
   const tracks = new Map(); // id -> marchStep track
 
   const release = () => {
@@ -61,6 +63,13 @@ export function createSiegeDirector(deps) {
     plan = null;
     queue = [];
     prevUnits = -1;
+    build = null;
+  };
+
+  /** Where the player is building now: a candidate objective beside the lit lights, never a light itself (no ward). */
+  const readBuild = () => {
+    const p = player();
+    build = buildAnchor(getState().worldBlocks, { nearX: p.x, nearZ: p.z });
   };
 
   const alive = () => {
@@ -145,7 +154,8 @@ export function createSiegeDirector(deps) {
   const march = () => {
     const s = getState();
     const p = player();
-    const objective = objectiveFor(p, litLights(s));
+    const lights = litLights(s);
+    const objective = objectiveFor(p, build ? [...lights, build] : lights);
     const t = now();
     const seen = new Set();
     for (const e of mobs()) {
@@ -169,6 +179,7 @@ export function createSiegeDirector(deps) {
       setState({ siege: { night, bearings: plan.sectors.map((c) => c.bearing), halfAngles: plan.sectors.map((c) => c.halfAngle),
         wave: 0, captainId: null, members: [], placing: true } });
       clearRoom(plan.waves[0].members.length);
+      readBuild();
     },
     dawn() {
       release();
@@ -187,7 +198,10 @@ export function createSiegeDirector(deps) {
       const launched = waveLaunchesBetween(plan, prevUnits, units);
       prevUnits = Math.max(prevUnits, units);
       for (const i of launched) for (const member of plan.waves[i].members) queue.push({ wave: plan.waves[i], member });
-      if (launched.length) writeSiege({ wave: Math.max(...launched) + 1, placing: true });
+      if (launched.length) {
+        writeSiege({ wave: Math.max(...launched) + 1, placing: true });
+        readBuild();
+      }
       place();
       march();
     },
