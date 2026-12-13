@@ -6,9 +6,10 @@
 // (`ground`, 8 KB), set where generation's last byte is the terrain pass's and is solid, cleared by every edit. A dungeon's
 // stone wall, a trunk, the Hearth's cap, a dug cell, a placed block (even one matching the ground it fills) is not ground.
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex } from './chunkLayout.js';
-import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh } from './smoothMesher.js';
+import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, groundHeight } from './smoothMesher.js';
 import { columnSurface } from './columnSurface.js';
 import { BIOME_ID } from './biomeTable.js';
+import { bladeTransform } from '../game/grassVariation.js';
 
 const WATER = 9;
 const STONE = 3;
@@ -163,4 +164,40 @@ export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chu
   const s = buildField({ kind, surface: columns.surface, topY: columns.topY, out: fieldBuf, height });
   const surfaceMesh = smoothMesh(s, type, columns.biome, height);
   return { mesh: mergeMeshes(cubes, surfaceMesh), synthetic };
+}
+
+/** Whether in-chunk column (x, z) is as generation left it: its natural top cell is still ground and nothing stands on it. */
+function natural(columns, blocks, ground, x, z) {
+  const top = columns.topY[(z + APRON) * SPAN + (x + APRON)];
+  return isGround(ground, voxelIndex(x, top, z)) && (top + 1 >= CHUNK_HEIGHT || blocks[voxelIndex(x, top + 1, z)] === 0);
+}
+
+/**
+ * The wind-grass blades (grassField.grassTops, [x, y, z, biome] in world coordinates) stood on the smooth ground. A blade
+ * is drawn at its corner plus a hashed offset of under half a cell (grassVariation.bladeTransform), so its foot lies among
+ * the four column centres around that corner; the surface there is their heights blended by distance, which is where
+ * surface nets puts it to within a few centimetres on generated ground. A blade with an edited column among those four
+ * is left out: its ground is a hollow or a hump the blend does not know.
+ */
+export function liftBlades(blades, { columns, blocks, ground, originX, originZ }) {
+  const out = [];
+  for (const blade of blades) {
+    const [wx, , wz, biome] = blade;
+    const x = wx - originX, z = wz - originZ;
+    let edited = false;
+    for (let dz = -1; dz <= 0 && !edited; dz++) {
+      for (let dx = -1; dx <= 0; dx++) {
+        const cx = x + dx, cz = z + dz;
+        if (cx >= 0 && cx < CHUNK_SIZE && cz >= 0 && cz < CHUNK_SIZE && !natural(columns, blocks, ground, cx, cz)) { edited = true; break; }
+      }
+    }
+    if (edited) continue;
+    const { px, pz } = bladeTransform(wx, 0, wz);
+    // Centres of columns x - 1 and x are at x - 0.5 and x + 0.5; the offset keeps the foot strictly between them.
+    const u = px - wx + 0.5, v = pz - wz + 0.5;
+    const h = (cx, cz) => { const c = (cz + APRON) * SPAN + (cx + APRON); return groundHeight(columns.surface[c], columns.topY[c]); };
+    const y = (1 - v) * ((1 - u) * h(x - 1, z - 1) + u * h(x, z - 1)) + v * ((1 - u) * h(x - 1, z) + u * h(x, z));
+    out.push([wx, y, wz, biome]);
+  }
+  return out;
 }

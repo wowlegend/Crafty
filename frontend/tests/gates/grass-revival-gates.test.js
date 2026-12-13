@@ -35,7 +35,8 @@ describe('grass revival 1a -- worker emits grass-tops', () => {
     expect((worker.match(/type: 'chunk_mesh'/g) || []).length, 'every chunk_mesh leaves from one poster').toBe(1);
     expect((worker.match(/columnTops\(blocks, getIndex, CHUNK_SIZE, CHUNK_HEIGHT\)/g) || []).length,
       'the one poster goes through the shared scan').toBe(1);
-    expect((worker.match(/const gTops = grassTops\(topCodes, topYs, CHUNK_SIZE/g) || []).length).toBe(1);
+    // Smooth land stands the blades on its surface (standOnGround wraps the call), so the call is counted, not its binding.
+    expect((worker.match(/grassTops\(topCodes, topYs, CHUNK_SIZE/g) || []).length).toBe(1);
     expect(worker, 'the column scan has been re-inlined — the two copies will drift again')
       .not.toMatch(/const topCodes = new Uint8Array/);
   });

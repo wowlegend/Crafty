@@ -4,6 +4,7 @@ import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { parseGroundParam } from '../../src/world/groundMode.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
+import { bladeTransform, BLADE_HEIGHT } from '../../src/game/grassVariation.js';
 
 // SMOOTH LAND IN THE WORKER (World W2 U2; brief docs/superpowers/plans/2026-12-13-world-w2-smooth-land-brief.md). The
 // worker module assigns self.onmessage at import, so it runs here behind a stand-in `self`, as in world-seed-gates.
@@ -57,6 +58,23 @@ function smoothTriangles(m) {
     tris.push([key(ix[t]), key(ix[t + 1]), key(ix[t + 2])]);
   }
   return tris;
+}
+
+/** The highest smooth surface over chunk-local (x, z) in mesh `m`, -Infinity where none lies over it. */
+function groundAt(m, x, z) {
+  const { positions: p, indices: ix, colors: c } = m;
+  let best = -Infinity;
+  for (let t = 0; t < ix.length; t += 3) {
+    if (c[ix[t] * 3 + 2] !== 1) continue;
+    const a = ix[t] * 3, b = ix[t + 1] * 3, d0 = ix[t + 2] * 3;
+    const d = (p[b + 2] - p[d0 + 2]) * (p[a] - p[d0]) + (p[d0] - p[b]) * (p[a + 2] - p[d0 + 2]);
+    if (Math.abs(d) < 1e-12) continue;
+    const l1 = ((p[b + 2] - p[d0 + 2]) * (x - p[d0]) + (p[d0] - p[b]) * (z - p[d0 + 2])) / d;
+    const l2 = ((p[d0 + 2] - p[a + 2]) * (x - p[d0]) + (p[a] - p[d0]) * (z - p[d0 + 2])) / d;
+    if (l1 < -1e-9 || l2 < -1e-9 || 1 - l1 - l2 < -1e-9) continue;
+    best = Math.max(best, l1 * p[a + 1] + l2 * p[b + 1] + (1 - l1 - l2) * p[d0 + 1]);
+  }
+  return best;
 }
 
 /** Edges used by one triangle only, of the union of the meshes, whose both ends lie inside the box: a crack there. */
@@ -213,22 +231,7 @@ describe('switch on: natural ground is one smooth surface', () => {
   it.each([[2, -3, 'land'], [-375, -375, 'sea floor']])('the ground passes through each column height, not the floor of its top cell: chunk (%i, %i), %s', (cx, cz) => {
     fresh();
     const m = generate(cx, cz);
-    const { positions: p, indices: ix, colors: c } = m;
-    /** The highest smooth surface over chunk-local (x, z). */
-    const topHit = (x, z) => {
-      let best = -Infinity;
-      for (let t = 0; t < ix.length; t += 3) {
-        if (c[ix[t] * 3 + 2] !== 1) continue;
-        const a = ix[t] * 3, b = ix[t + 1] * 3, d0 = ix[t + 2] * 3;
-        const d = (p[b + 2] - p[d0 + 2]) * (p[a] - p[d0]) + (p[d0] - p[b]) * (p[a + 2] - p[d0 + 2]);
-        if (Math.abs(d) < 1e-12) continue;
-        const l1 = ((p[b + 2] - p[d0 + 2]) * (x - p[d0]) + (p[d0] - p[b]) * (z - p[d0 + 2])) / d;
-        const l2 = ((p[d0 + 2] - p[a + 2]) * (x - p[d0]) + (p[a] - p[d0]) * (z - p[d0 + 2])) / d;
-        if (l1 < -1e-9 || l2 < -1e-9 || 1 - l1 - l2 < -1e-9) continue;
-        best = Math.max(best, l1 * p[a + 1] + l2 * p[b + 1] + (1 - l1 - l2) * p[d0 + 1]);
-      }
-      return best;
-    };
+    const topHit = (x, z) => groundAt(m, x, z);
     // A column's sample sits at its centre (x + 0.5, z + 0.5), where the surface meets its height H = groundY + 0.5.
     let worst = 0, offFloor = 0;
     for (let z = 1; z < CHUNK_SIZE - 1; z++) {
@@ -240,5 +243,35 @@ describe('switch on: natural ground is one smooth surface', () => {
     }
     expect(offFloor, 'SETUP: most columns sit well above the floor of their top cell').toBeGreaterThan(60);
     expect(worst).toBeLessThan(0.2);
+  });
+
+  it('each grass blade stands on the smooth ground where it is drawn, and none stands by a dug column', () => {
+    fresh();
+    let feet = 0, worst = 0;
+    for (const [cx, cz] of [[2, -3], [-16, 25], [0, 0], [7, 9]]) {
+      const m = generate(cx, cz);
+      for (const [x, y, z] of m.grassTops) {
+        const { px, py, pz, scale } = bladeTransform(x, y, z);
+        const lx = px - cx * CHUNK_SIZE, lz = pz - cz * CHUNK_SIZE;
+        // Surface nets vertices sit only near the integer corners, so on its first half cell a foot may stand on the
+        // neighbour's mesh.
+        if (lx < 0.5 || lz < 0.5) continue;
+        worst = Math.max(worst, Math.abs(py - (BLADE_HEIGHT / 2) * scale - groundAt(m, lx, lz)));
+        feet++;
+      }
+    }
+    expect(feet, 'SETUP: blades to stand').toBeGreaterThan(40);
+    // Most feet are within 3 cm; the blend and the surface part most where the ground turns hardest.
+    expect(worst).toBeLessThan(0.12);
+
+    fresh();
+    const [blade] = generate(2, -3).grassTops.filter(([x, , z]) => x - 32 > 0 && z + 48 > 0);
+    expect(blade, 'SETUP: a blade inside chunk (2, -3)').toBeTruthy();
+    const [bx, , bz] = blade;
+    const lx = bx - 32, lz = bz + 48;
+    const { surfaceY } = columnSurface(noise2D, bx - 1, bz - 1);
+    const [m] = meshesOf(() => send('update_block', { cx: 2, cz: -3, x: lx - 1, y: surfaceY, z: lz - 1, blockType: 0 }));
+    expect(m.grassTops.some(([x, , z]) => x === bx && z === bz), 'the blade by the dug column').toBe(false);
+    expect(m.grassTops.length).toBeGreaterThan(0);
   });
 });
