@@ -996,7 +996,6 @@ async function placeLantern(page, { red }) {
   }
   presence((await picked()) === 'lantern', `the wheel never reached the lantern slot (selected ${JSON.stringify(await picked())}, slots ${slots.join(' ')})`);
   await stand(page, { x: LANTERN_STAND[0], z: LANTERN_STAND[1], heading: 0, pitch: -50 });
-  await page.evaluate(frames, 10);
   // The eye is aimed at the top of the ground cell two ahead, not by a fixed pitch: where the ground steps down toward the
   // body the fixed pitch met the step's side, and the cell in front of that face is the one the body stands in ("No room:
   // you're standing there", 8c4eefb0, (f) and (g) 3/3).
@@ -1033,7 +1032,6 @@ async function mineLantern(page, at, { red }) {
   const held = (await page.evaluate(readNight)).lanterns?.length ?? 0;
   if (!red('mine', held === 1, `no lantern in the store's index to mine (it holds ${held})`)) return false;
   await stand(page, { x: at.x, z: at.z + 2, heading: 0, pitch: -40 });
-  await page.evaluate(frames, 10);
   // At the lantern's own middle, as the place is aimed, and through the live gate the place needs too.
   await worldSettled(page);
   presence(await page.evaluate(aimAtCellTop, { x: at.x, z: at.z, y: at.y + 0.5 }), 'the lantern has no cell to aim at');
