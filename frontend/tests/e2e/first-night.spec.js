@@ -961,20 +961,13 @@ beat('h', 'lend: on night 1 a lit Hearth fills the bar to 100 as wave 3 is place
 
 // --- the lantern, for (f) and (g): chosen on the hotbar by the real wheel, placed by a real right click, mined by a left ---
 
-/** Wait for every chunk of the suite's tier's box (low: 2 chunks each way, render/quality.js) around the camera to be
- *  mounted: the worker answers an edit after the chunks queued before it, and on a slow runner a click while the box was
- *  still building paid for the lantern at once and filled its cell more than 5 s later (df9ad297, (f)). A player who
- *  places a block stands in a built world; the 5 s the place is judged in is unchanged. */
+/** Wait until the streamer has no chunk asked of the worker and not yet mounted: the worker answers an edit after the
+ *  generations queued before it, and on a slow runner a click while chunks were still generating paid for the lantern
+ *  at once and filled its cell 7 to 8 s later (df9ad297, fe6c5ad2: (f) and (g), with the tier's box already mounted). A
+ *  player who places a block stands in a built world; the 5 s the place is judged in is unchanged. */
 async function worldSettled(page) {
-  await page.waitForFunction(() => {
-    const loaded = window.useGameStore.getState().getGeneratedChunks?.();
-    if (!loaded) return false;
-    const c = window.__threeCamera.position;
-    const cx = Math.floor(c.x / 16), cz = Math.floor(c.z / 16);
-    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (!loaded.has(`${cx + dx}_${cz + dz}`)) return false;
-    return true;
-  }, null, { timeout: 60000, polling: 250 })
-    .catch(() => { throw new Error('PRESENCE: the chunks around the stand were not all built within 60 s'); });
+  await page.waitForFunction(() => window.__craftyTest.call('readChunksInFlight') === 0, null, { timeout: 60000, polling: 250 })
+    .catch(async () => { throw new Error(`PRESENCE: the streamer still had ${await page.evaluate(() => window.__craftyTest.call('readChunksInFlight'))} chunks in flight after 60 s`); });
 }
 
 async function placeLantern(page, { red }) {
@@ -1015,6 +1008,7 @@ async function placeLantern(page, { red }) {
   const before = await page.evaluate(() => window.__craftyTest.call('readCompatMouse'));
   // A refusal raises its text through addNotification with no notice key, so the DOM log above never holds it.
   const raised = await raisedMark(page);
+  const inFlight = await page.evaluate(() => window.__craftyTest.call('readChunksInFlight'));
   const clickedAt = Date.now();
   await page.mouse.click(640, 400, { button: 'right' });
   const bagAfterClick = await page.evaluate(() => window.useGameStore.getState().inventory.blocks.lantern ?? 0);
@@ -1023,7 +1017,7 @@ async function placeLantern(page, { red }) {
   // Not a pass: whether the worker's answer came late tells a slow edit from a click that never paid.
   const late = placed ? null : await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 1, null, { timeout: 15000 })
     .then(() => `arrived ${((Date.now() - clickedAt) / 1000).toFixed(1)} s after the click`, () => 'not by 20 s');
-  const why = placed ? '' : `, ${bagAfterClick} in the bag just after the click, the lantern ${late}, `
+  const why = placed ? '' : `, ${bagAfterClick} in the bag just after the click, the lantern ${late} (${inFlight} chunks in flight at the click), `
     + `raised ${JSON.stringify(await raisedSince(page, raised))}` + await page.evaluate(() => {
     const s = window.useGameStore.getState();
     const ray = window.GameMethods?.castBuildRay?.();
