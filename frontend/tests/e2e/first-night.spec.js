@@ -1032,15 +1032,25 @@ async function mineLantern(page, at, { red }) {
   const held = (await page.evaluate(readNight)).lanterns?.length ?? 0;
   if (!red('mine', held === 1, `no lantern in the store's index to mine (it holds ${held})`)) return false;
   await stand(page, { x: at.x, z: at.z + 2, heading: 0, pitch: -40 });
+  // Ten frames more for the body to land before the aim: aimed while the eye was still settling, the ray met the ground
+  // in front of the lantern (dd3d22d2, (f) 3 of 3 and (g), with these frames dropped).
+  await page.evaluate(frames, 10);
   // At the lantern's own middle, as the place is aimed, and through the live gate the place needs too.
   await worldSettled(page);
   presence(await page.evaluate(aimAtCellTop, { x: at.x, z: at.z, y: at.y + 0.5 }), 'the lantern has no cell to aim at');
   await page.evaluate(frames, 10);
   await holdActive(page);
+  const aimed = await page.evaluate(() => {
+    const ray = window.GameMethods?.castBuildRay?.();
+    const e = window.__threeCamera.position;
+    return `the build ray on ${ray ? `${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : 'nothing'} from the eye at ${e.x.toFixed(2)},${e.y.toFixed(2)},${e.z.toFixed(2)}`;
+  });
   await page.mouse.click(640, 400);
   const gone = await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 0, null, { timeout: 8000 })
     .then(() => true, () => false);
-  return red('mine', gone, 'a real left click 2 m from the lantern did not mine it');
+  const why = gone ? '' : ` (the lantern at ${at.x},${at.y},${at.z}, ${aimed} before the click, the click's verb `
+    + `${JSON.stringify(await page.evaluate(() => window.__craftyTest.call('readCompatMouse').verbs?.mouse))})`;
+  return red('mine', gone, `a real left click 2 m from the lantern did not mine it${why}`);
 }
 
 /** Stand at `at`, fall to a lethal hit, press Respawn, and hold the input gate again; where the body rose. A respawn
