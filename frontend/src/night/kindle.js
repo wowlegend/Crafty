@@ -73,7 +73,7 @@ export function watchLentRoar(store) {
  * The beat, in order: the notice, the Hearth lit (its brazier follows), the swell, the voice, the Primal Roar as a gift
  * (a point granted and spent on it, so a respec refunds a real point; a player who already holds the roar keeps the
  * point), the lent fire (a full ember bar, so the husks on the ridge are met as the beast within the first minute: the
- * Ember Prologue, DECISIONS item D+37), the husks, and the profile marked onboarded.
+ * Ember Prologue, DECISIONS item 654), the husks, and the profile marked onboarded.
  * @type {ReadonlyArray<readonly [string, (ctx: {store: object, forward: {x: number, z: number}}) => void]>}
  */
 export const kindleBeat = Object.freeze([
