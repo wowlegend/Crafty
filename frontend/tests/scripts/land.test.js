@@ -47,6 +47,13 @@ describe('claimDecision', () => {
   it('a stale lock may be taken, and names whose', () => {
     expect(claimDecision(state([pr(7, [LOCK], { [LOCK]: ago(STALE_MINUTES + 5) })]), 8)).toEqual({ act: 'take', stale: 7 });
   });
+  it('a queued PR whose ci ok is red holds no place ahead of a later one', () => {
+    const red = { ...pr(4, [QUEUED], { [QUEUED]: ago(30) }), red: true };
+    const s = state([red, pr(8, [QUEUED], { [QUEUED]: ago(20) }), pr(9, [QUEUED], { [QUEUED]: ago(10) })]);
+    expect(claimDecision(s, 8).act).toBe('take');
+    expect(claimDecision(s, 9)).toMatchObject({ act: 'wait', why: '#8 is first in the queue' });
+    expect(claimDecision(s, 4).act).toBe('take');
+  });
   it('the holder is told it holds', () => {
     expect(claimDecision(state([pr(7, [LOCK], { [LOCK]: ago(1) })]), 7).act).toBe('held');
   });
