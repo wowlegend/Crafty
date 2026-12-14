@@ -519,6 +519,18 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     // It is a ref so the two effects share ONE set: whoever wipes the chunks must also wipe the record
     // of having asked for them, or the streamer can never ask again.
     const requestedChunksRef = useRef(new Set());
+    // DEV-only: how many chunks the streamer has asked the worker for that are not yet mounted. The worker answers an
+    // edit after the generations queued before it, so a test that judges how soon a click's edit lands waits for 0 first
+    // (tests/e2e/first-night.spec.js). Tree-shaken in production with the bridge.
+    useEffect(() => {
+        if (!import.meta.env.DEV) return;
+        registerTestHook('readChunksInFlight', () => {
+            const loaded = loadedChunkSet();
+            let n = 0;
+            for (const key of requestedChunksRef.current) if (!loaded.has(key)) n++;
+            return n;
+        });
+    }, []);
 
     // The mounted set lives in world/loadedChunks.js — the far field hole-punches itself by it (R3.9), and it is
     // the same Set getGeneratedChunks hands the spawner, so no consumer holds a private copy that can disagree.
