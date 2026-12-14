@@ -625,9 +625,16 @@ beat('c', 'beast: a real R on a full bar holds the camera behind the body for th
   await page.keyboard.down('r');
   await page.waitForFunction(() => window.useGameStore.getState().beastFormActive === true, null, { timeout: 30000 })
     .catch(() => { throw new Error('PRESENCE: R held on a full bar with the roar unlocked never committed the beast form'); });
+  const entered = await page.evaluate(() => window.__fnSim.s);
   await page.keyboard.up('r');
-  await page.waitForFunction(() => window.useGameStore.getState().beastFormActive === false, null, { timeout: (roarSec + 4) * 1000 })
-    .catch(() => { throw new Error(`PRESENCE: the beast form did not end within ${roarSec + 4} s of a ${roarSec} s roar`); });
+  // The form is timed on the world's stepped time (each frame's step capped, as installSimClock mirrors), so its end is
+  // bounded in that time: on a runner drawing a frame every 0.4 s a wall bound ran out before the world had stepped the
+  // roar (dd3d22d2, shard 3). The wall bound only says the page stopped stepping.
+  const over = await page.waitForFunction(({ s0, sec }) => window.useGameStore.getState().beastFormActive === false
+    || window.__fnSim.s - s0 > sec, { s0: entered, sec: roarSec + 4 }, { timeout: 90000 }).then(() => true, () => false);
+  presence(over, `the world stepped less than ${roarSec + 4} s of the form in 90 s of wall time: the page stopped drawing`);
+  presence(await page.evaluate(() => window.useGameStore.getState().beastFormActive === false),
+    `the beast form did not end within ${roarSec + 4} s of world time of a ${roarSec} s roar`);
   // Past the return's reading: 1 s of world time and RETURN_FRAMES frames after the form's end, and some to spare.
   const ended = await page.evaluate(() => ({ ...window.__fnSim }));
   await page.waitForFunction(({ s, frames, n }) => window.__fnSim.s - s >= 1.5 && window.__fnSim.frames - frames >= n,
