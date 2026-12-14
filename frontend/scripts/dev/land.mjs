@@ -9,6 +9,8 @@
  * number at the top of the same file, so two PRs open at once both said item 595 and conflicted.
  *
  * THE LOCK is the `land:landing` label on one open PR; `land:queued` marks the PRs waiting, served oldest-queued first.
+ * A queued PR whose head's `ci ok` concluded red holds no place ahead of the others until it is green again: it
+ * cannot land, and it blocked every PR behind it (#126, red and conflicted, sat first for a day while #123 was green).
  * It is advisory: GitHub cannot stop a push to main by someone who ignores it, so `finish` checks that main has not
  * moved before it pushes, and a push to main stays a fast-forward that branch protection checks.
  *
@@ -66,7 +68,7 @@ export function claimDecision(state, number, { jump = false } = {}) {
   const { holder, queue } = state;
   if (holder && holder.number === number) return { act: 'held' };
   if (holder && !holder.stale) return { act: 'wait', why: `#${holder.number} holds the lock since ${holder.at}`, position: queuePosition(queue, number) };
-  const first = queue[0];
+  const first = queue.find((p) => p.number === number || p.red !== true);
   if (!jump && first && first.number !== number) return { act: 'wait', why: `#${first.number} is first in the queue`, position: queuePosition(queue, number), stale: holder?.stale ? holder.number : null };
   return { act: 'take', stale: holder?.stale ? holder.number : null };
 }
@@ -174,12 +176,19 @@ function labelSince(repo, number) {
   return since;
 }
 
+/** True when the newest `ci ok` on `sha` concluded, and not green: a running or absent check is not red. */
+function ciRed(repo, sha) {
+  const runs = api(`repos/${repo}/commits/${sha}/check-runs?check_name=${encodeURIComponent(CI_CHECK)}&per_page=20`).check_runs || [];
+  const newest = runs.sort((a, b) => String(b.started_at).localeCompare(String(a.started_at)))[0];
+  return !!newest && newest.status === 'completed' && newest.conclusion !== 'success';
+}
+
 function readPrs(repo) {
   const open = api(`repos/${repo}/pulls?state=open&per_page=100`);
   return open.map((p) => {
     const labels = p.labels.map((l) => l.name);
     const mine = labels.includes(LOCK) || labels.includes(QUEUED);
-    return { number: p.number, title: p.title, branch: p.head.ref, sha: p.head.sha, labels, since: mine ? labelSince(repo, p.number) : {} };
+    return { number: p.number, title: p.title, branch: p.head.ref, sha: p.head.sha, labels, since: mine ? labelSince(repo, p.number) : {}, red: mine ? ciRed(repo, p.head.sha) : false };
   });
 }
 
