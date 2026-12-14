@@ -79,6 +79,19 @@ function lookPause(on) {
   Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => (on ? null : canvas) });
 }
 
+/** IN-PAGE: when Start took a real pointer lock (the run's gate reads 'held'), stand the lock in and release the real
+ *  one, so the bot's mouse moves are unlocked moves whose movementX the look reads. Under a real lock the headless
+ *  shell's dispatched moves turned nothing: on CI the bot walked straight off from the Hearth for its whole kindle and
+ *  turned only after a death had dropped the lock (df9ad297, J1 and E1 traces: heading 0 until the first respawn). */
+function releaseRealLock() {
+  const real = Object.getOwnPropertyDescriptor(Document.prototype, 'pointerLockElement')?.get?.call(document) ?? null;
+  if (!real) return 'no real lock';
+  const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+  Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => canvas });
+  document.exitPointerLock();
+  return 'a real lock, released and stood in';
+}
+
 const lb = (page, verb, a) => page.evaluate(([v, x]) => window.__craftyLookbook[v](x), [verb, a]);
 const distXZ = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
@@ -135,6 +148,7 @@ async function main() {
     await page.waitForFunction(() => window.__craftyLookbook.info().worldBuilt, null, { timeout: 120000 })
       .catch(() => cannot('the world never built after Start'));
     report.gate = await page.evaluate(standInPointerLock);
+    report.gate += `; ${await page.evaluate(releaseRealLock)}`;
     await delay(300);
     if (!(await lb(page, 'info')).active) { await lb(page, 'play'); report.gate += ', then the seam\'s play()'; }
     const going = await lb(page, 'info');
@@ -170,6 +184,7 @@ async function main() {
     let dawnAt = null;
     let lastTrace = -TRACE_EVERY_S;
     let doing = 'start';
+    let firstTurn = null;
     let levelled = false;
     const economy = makeEconomy();
     const done = () => (UNTIL ? levelled : dawnAt !== null && t() > dawnAt + 20);
@@ -233,7 +248,12 @@ async function main() {
         const kindling = n.hearthLit !== true && now < 90 && !(foes.length && distXZ(foes[0].position, i.body) < THREAT_M);
         if (kindling) {
           doing = 'kindle';
-          await turn(BRAZIER_FIRE, i.eye, i.heading, i.pitch);
+          const moved = await turn(BRAZIER_FIRE, i.eye, i.heading, i.pitch);
+          if (!firstTurn && moved >= 1) firstTurn = { from: i.heading, px: +moved.toFixed(0), at: now };
+          else if (firstTurn && !firstTurn.to && now - firstTurn.at > 0.5) {
+            firstTurn.to = i.heading;
+            report.notes.push(`the first kindle turn: ${firstTurn.px} px moved the heading from ${firstTurn.from?.toFixed(1)} to ${i.heading?.toFixed(1)}`);
+          }
           const d = distXZ(BRAZIER_FIRE, i.body);
           await hold('KeyW', d > KINDLE_REACH_M);
           if (d <= KINDLE_REACH_M + 0.5 && now - lastG > 2) {
