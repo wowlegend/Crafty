@@ -47,6 +47,7 @@ import { aimAt, indexChunkOf, servedBuildProblem } from './_lookbook.mjs';
 import { profileSeed, seedStorage } from './_profile.mjs';
 import { firstNightVerdict, aimStep, tickBeats, installNoticeLog, isHornKey, exitCodeFor, CouldNotCheck, EXIT, FIRST_NIGHT_BEATS, makeEconomy, economyReport } from './_firstNight.mjs';
 import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
+import { BASE_MOVE_SPEED } from '../../src/game/locomotion.js';
 
 const PORT = probePort(import.meta.url);
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -163,7 +164,8 @@ async function main() {
     await page.mouse.move(cx, cy);
     const turn = async (target, eye, heading, pitch) => {
       const want = aimAt(eye, target);
-      const { dx, dy } = aimStep({ heading, pitch }, want);
+      // A turn of up to 380 px (43 degrees) a tick still lands inside the 1280 x 800 viewport from its centre.
+      const { dx, dy } = aimStep({ heading, pitch }, want, { maxPx: 380 });
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return Math.abs(dx) + Math.abs(dy);
       await page.mouse.move(cx + dx, cy + dy, { steps: 4 });
       await page.evaluate(lookPause, true);
@@ -174,6 +176,16 @@ async function main() {
     // Walk only once the heading is within FACE_DEG of the target: a turn's gain on the page is not the one aimStep
     // assumes (on CI 226 px turned 18 degrees, fe6c5ad2's J1), and a bot that walks while it turns circles away.
     const facing = (target, i) => Math.abs(((((aimAt(i.eye, target).heading - i.heading + 180) % 360) + 360) % 360) - 180) <= FACE_DEG;
+    // A step toward a target is a timed press, never a key left down across ticks: the player runs 14 m/s, and on a slow
+    // runner a tick took seconds, so W held from one tick to the next carried the bot 20 m past a brazier 3.4 m away
+    // (9b84c705's J1: from the spawn to (15.5, 12.5), then wedged there for the rest of the kindle window).
+    const stride = async (gapM) => {
+      await hold('KeyW', false);
+      if (gapM <= 0) return;
+      await page.keyboard.down('KeyW');
+      await delay(Math.min(400, Math.max(40, (gapM / BASE_MOVE_SPEED) * 1000)));
+      await page.keyboard.up('KeyW');
+    };
     const keys = new Set();
     const hold = async (k, on) => {
       if (on && !keys.has(k)) { await page.keyboard.down(k); keys.add(k); }
@@ -259,7 +271,7 @@ async function main() {
             report.notes.push(`the first kindle turn: ${firstTurn.px} px moved the heading from ${firstTurn.from?.toFixed(1)} to ${i.heading?.toFixed(1)}`);
           }
           const d = distXZ(BRAZIER_FIRE, i.body);
-          await hold('KeyW', d > KINDLE_REACH_M && facing(BRAZIER_FIRE, i));
+          if (facing(BRAZIER_FIRE, i)) await stride(d - KINDLE_REACH_M * 0.6);
           if (d <= KINDLE_REACH_M + 0.5 && now - lastG > 2) {
             lastG = now;
             await page.keyboard.press('KeyG');
@@ -271,7 +283,7 @@ async function main() {
           const aim = [foe.position[0], foe.position[1] + 1, foe.position[2]];
           await turn(aim, i.eye, i.heading, i.pitch);
           const d = distXZ(foe.position, i.body);
-          await hold('KeyW', d > FIGHT_REACH_M && Math.hypot(foe.position[0], foe.position[2]) < DEFEND_M && facing(aim, i));
+          if (Math.hypot(foe.position[0], foe.position[2]) < DEFEND_M && facing(aim, i)) await stride(d - FIGHT_REACH_M * 0.8);
           if (d <= FIGHT_REACH_M + 0.6 && now - lastClick > 0.33) { lastClick = now; await page.mouse.down(); await page.mouse.up(); }
         } else {
           doing = 'idle';
