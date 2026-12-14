@@ -209,10 +209,11 @@ const standAt = ({ x, z, heading = 0, pitch = 0 }) => {
   return { at: [x, gy, z] };
 };
 
-/** IN THE PAGE: turn the camera at the middle of the top face of ground cell (x, z), seen from where the camera is. */
-const aimAtCellTop = ({ x, z }) => {
+/** IN THE PAGE: turn the camera, from where it is, at height `y` over the middle of cell (x, z); with no `y`, at the middle
+ *  of the top face of the ground there. */
+const aimAtCellTop = ({ x, z, y }) => {
   const s = window.useGameStore.getState();
-  const top = s.getMobFloor?.(x + 0.5, z + 0.5, 120);
+  const top = Number.isFinite(y) ? y : s.getMobFloor?.(x + 0.5, z + 0.5, 120);
   if (!Number.isFinite(top)) return false;
   const c = window.__threeCamera;
   const dx = x + 0.5 - c.position.x;
@@ -908,7 +909,10 @@ beat('g', 'ward: the Forge sells a lantern; placed, 200 ambient attempts put non
     const out = window.__craftyTest.call('ambientAttempts', n);
     return Array.isArray(out) ? out : null;
   }, ATTEMPTS);
-  const within = (list, lo, hi) => list.filter((p) => Array.isArray(p) && flat(p, lantern) >= lo && flat(p, lantern) < hi).length;
+  // From the lantern's middle, where the ward is drawn from (game/lights.js litLights): the store's index holds its cell's
+  // corner, and an attempt just past 16 m of the middle read inside 16 m of the corner (1 of 110, 2851eb39).
+  const centre = { x: lantern.x + 0.5, z: lantern.z + 0.5 };
+  const within = (list, lo, hi) => list.filter((p) => Array.isArray(p) && flat(p, centre) >= lo && flat(p, centre) < hi).length;
   const placedOf = (list) => list.filter((p) => Array.isArray(p)).length;
   const read = (list) => {
     presence(list.length === ATTEMPTS && placedOf(list) >= 20, `the hook answered ${list.length} of ${ATTEMPTS} attempts, ${placedOf(list)} placed: too few to read a ward by`);
@@ -1018,6 +1022,10 @@ async function mineLantern(page, at, { red }) {
   if (!red('mine', held === 1, `no lantern in the store's index to mine (it holds ${held})`)) return false;
   await stand(page, { x: at.x, z: at.z + 2, heading: 0, pitch: -40 });
   await page.evaluate(frames, 10);
+  // At the lantern's own middle, as the place is aimed, and through the live gate the place needs too.
+  presence(await page.evaluate(aimAtCellTop, { x: at.x, z: at.z, y: at.y + 0.5 }), 'the lantern has no cell to aim at');
+  await page.evaluate(frames, 10);
+  await holdActive(page);
   await page.mouse.click(640, 400);
   const gone = await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 0, null, { timeout: 8000 })
     .then(() => true, () => false);
