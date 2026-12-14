@@ -66,6 +66,7 @@ const BRAZIER_FIRE = [2.4, HEARTH_Y + 0.5 + HEARTH_FIRE.height, 2.4]; // world/T
 const KINDLE_REACH_M = 2.5; // inside D2's 3 m
 const FIGHT_REACH_M = 2.6;
 const DEFEND_M = 20; // the bot chases no further from the Hearth than this
+const FACE_DEG = 25; // the bot walks only while it faces its target this closely
 const THREAT_M = 6; // a hostile this near ends a kindle walk: the bot fights it first
 const OWN_SIGNALS = Object.freeze({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -170,6 +171,9 @@ async function main() {
       await page.evaluate(lookPause, false);
       return Math.hypot(dx, dy);
     };
+    // Walk only once the heading is within FACE_DEG of the target: a turn's gain on the page is not the one aimStep
+    // assumes (on CI 226 px turned 18 degrees, fe6c5ad2's J1), and a bot that walks while it turns circles away.
+    const facing = (target, i) => Math.abs(((((aimAt(i.eye, target).heading - i.heading + 180) % 360) + 360) % 360) - 180) <= FACE_DEG;
     const keys = new Set();
     const hold = async (k, on) => {
       if (on && !keys.has(k)) { await page.keyboard.down(k); keys.add(k); }
@@ -255,7 +259,7 @@ async function main() {
             report.notes.push(`the first kindle turn: ${firstTurn.px} px moved the heading from ${firstTurn.from?.toFixed(1)} to ${i.heading?.toFixed(1)}`);
           }
           const d = distXZ(BRAZIER_FIRE, i.body);
-          await hold('KeyW', d > KINDLE_REACH_M);
+          await hold('KeyW', d > KINDLE_REACH_M && facing(BRAZIER_FIRE, i));
           if (d <= KINDLE_REACH_M + 0.5 && now - lastG > 2) {
             lastG = now;
             await page.keyboard.press('KeyG');
@@ -267,7 +271,7 @@ async function main() {
           const aim = [foe.position[0], foe.position[1] + 1, foe.position[2]];
           await turn(aim, i.eye, i.heading, i.pitch);
           const d = distXZ(foe.position, i.body);
-          await hold('KeyW', d > FIGHT_REACH_M && Math.hypot(foe.position[0], foe.position[2]) < DEFEND_M);
+          await hold('KeyW', d > FIGHT_REACH_M && Math.hypot(foe.position[0], foe.position[2]) < DEFEND_M && facing(aim, i));
           if (d <= FIGHT_REACH_M + 0.6 && now - lastClick > 0.33) { lastClick = now; await page.mouse.down(); await page.mouse.up(); }
         } else {
           doing = 'idle';
