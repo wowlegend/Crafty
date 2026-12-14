@@ -387,3 +387,21 @@ D+40. **The refill keeps the table's tier floor before the table is in, and a fa
       picked again until a reload: a failure is now forgotten and the flip stays in English. Reflection: a fallback
       that runs only until a lazy chunk lands is live code in every session's first seconds and needs the same rules as
       the path that replaces it. Process fix: the `game-code.md` placement-hash rule now names the fallback too.
+
+D+41. **The First Night's instruments read the clock the game runs on, and the landing queue passes over a red PR**
+      (`tests/e2e/first-night.spec.js`, `scripts/visual/first-night.mjs`, `world/Terrain.jsx` `readChunksInFlight`,
+      `scripts/dev/land.mjs`). CI's runners come in two classes, and on the slow one a frame takes 0.4 to 0.5 s. Every
+      First Night red on #123 after the beats went in was a bound read on the wrong clock or a probe that did not do
+      what it claimed: the lantern's place waited behind chunks still generating (the worker answers in order), so the
+      place now waits for none in flight; beat (c) bounded the beast form's end in wall seconds while the form runs on
+      stepped world time, so it now reads `__fnSim`; the mine aimed before the body had landed. The J1 bot never kindled
+      for three reasons in turn: under a real pointer lock the headless shell's moves turned nothing (the probe now
+      releases the real lock and stands one in), it walked while it turned and circled away (it now walks only when
+      within 25 degrees of its target), and once facing it held W across ticks that took seconds at 14 m/s and ran 20 m
+      past a brazier 3.4 m away (a step is now a press timed to the gap). Separately, the landing queue served the
+      oldest queued PR whatever its state, so #126, red and conflicted, held first place over a green #123: a queued
+      PR whose `ci ok` concluded red is now passed over until green. Reflection: a bound on a slow page is only honest
+      on the clock its subject runs on, and a probe's every action is evaluated against the state it changed (the
+      bot's trace showed the 18-degree clamp and the 20 m run at once; the earlier "low gain" guess was never checked
+      against `aimStep`). Process fix: the queue rule above, with its unit test, and the `readChunksInFlight` hook any
+      e2e that edits cells can wait on.
