@@ -961,6 +961,22 @@ beat('h', 'lend: on night 1 a lit Hearth fills the bar to 100 as wave 3 is place
 
 // --- the lantern, for (f) and (g): chosen on the hotbar by the real wheel, placed by a real right click, mined by a left ---
 
+/** Wait for every chunk of the suite's tier's box (low: 2 chunks each way, render/quality.js) around the camera to be
+ *  mounted: the worker answers an edit after the chunks queued before it, and on a slow runner a click while the box was
+ *  still building paid for the lantern at once and filled its cell more than 5 s later (df9ad297, (f)). A player who
+ *  places a block stands in a built world; the 5 s the place is judged in is unchanged. */
+async function worldSettled(page) {
+  await page.waitForFunction(() => {
+    const loaded = window.useGameStore.getState().getGeneratedChunks?.();
+    if (!loaded) return false;
+    const c = window.__threeCamera.position;
+    const cx = Math.floor(c.x / 16), cz = Math.floor(c.z / 16);
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (!loaded.has(`${cx + dx}_${cz + dz}`)) return false;
+    return true;
+  }, null, { timeout: 60000, polling: 250 })
+    .catch(() => { throw new Error('PRESENCE: the chunks around the stand were not all built within 60 s'); });
+}
+
 async function placeLantern(page, { red }) {
   presence((await page.locator('[data-hotbar-block]').count()) > 0, 'the hotbar shows no slot at all: no lantern slot could be read');
   const slot = page.locator('[data-hotbar-block="lantern"]');
@@ -991,6 +1007,7 @@ async function placeLantern(page, { red }) {
   // The eye is aimed at the top of the ground cell two ahead, not by a fixed pitch: where the ground steps down toward the
   // body the fixed pitch met the step's side, and the cell in front of that face is the one the body stands in ("No room:
   // you're standing there", 8c4eefb0, (f) and (g) 3/3).
+  await worldSettled(page);
   presence(await page.evaluate(aimAtCellTop, { x: LANTERN_STAND[0], z: LANTERN_STAND[1] - 2 }), 'no ground two cells ahead of the stand to aim at');
   await page.evaluate(frames, 10);
   await holdActive(page);
@@ -1023,6 +1040,7 @@ async function mineLantern(page, at, { red }) {
   await stand(page, { x: at.x, z: at.z + 2, heading: 0, pitch: -40 });
   await page.evaluate(frames, 10);
   // At the lantern's own middle, as the place is aimed, and through the live gate the place needs too.
+  await worldSettled(page);
   presence(await page.evaluate(aimAtCellTop, { x: at.x, z: at.z, y: at.y + 0.5 }), 'the lantern has no cell to aim at');
   await page.evaluate(frames, 10);
   await holdActive(page);
@@ -1032,12 +1050,13 @@ async function mineLantern(page, at, { red }) {
   return red('mine', gone, 'a real left click 2 m from the lantern did not mine it');
 }
 
-/** Stand at `at`, fall to a lethal hit, press Respawn, and hold the input gate again; where the body rose. The hit
- *  waits out the 5 s a respawn protects the player for (useGameStore damagePlayer, `_spawnTime`), or it is ignored. */
+/** Stand at `at`, fall to a lethal hit, press Respawn, and hold the input gate again; where the body rose. A respawn
+ *  protects the player for 5 s (useGameStore damagePlayer, `_spawnTime`), so the protection is ended in setup rather
+ *  than waited out: this beat judges where the body rises, and three real 5 s waits cost a loaded runner its budget
+ *  ((f) timed out in its second death on df9ad297, the page answering late). */
 async function dieAt(page, at) {
   await stand(page, at);
-  await page.waitForFunction(() => Date.now() - (window.useGameStore.getState()._spawnTime || 0) >= 5200, null, { timeout: 10000 })
-    .catch(() => { throw new Error('PRESENCE: the respawn protection never ran out'); });
+  await page.evaluate(() => window.useGameStore.setState({ _spawnTime: 0 }));
   await page.evaluate(() => window.useGameStore.getState().damagePlayer(99999, 'zombie'));
   await page.waitForFunction(() => window.useGameStore.getState().isAlive === false, null, { timeout: 3000 })
     .catch(async () => { throw new Error(`PRESENCE: a lethal hit did not kill the player: ${JSON.stringify(await page.evaluate(readClockGates))}`); });
