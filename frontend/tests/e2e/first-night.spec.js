@@ -1052,11 +1052,20 @@ async function mineLantern(page, at, { red }) {
     const e = window.__threeCamera.position;
     return `the build ray on ${ray ? `${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : 'nothing'} from the eye at ${e.x.toFixed(2)},${e.y.toFixed(2)},${e.z.toFixed(2)}`;
   });
+  const before = await page.evaluate(() => window.__craftyTest.call('readCompatMouse'));
   await page.mouse.click(640, 400);
   const gone = await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 0, null, { timeout: 8000 })
     .then(() => true, () => false);
-  const why = gone ? '' : ` (the lantern at ${at.x},${at.y},${at.z}, ${aimed} before the click, the click's verb `
-    + `${JSON.stringify(await page.evaluate(() => window.__craftyTest.call('readCompatMouse').verbs?.mouse))})`;
+  // Not a pass: a single mine empties its cell in the record at the click (world/mineAtHit.js), so a lantern still
+  // indexed 8 s on was never the cell the click mined, or the click never reached the verb.
+  const why = gone ? '' : ` (the lantern at ${at.x},${at.y},${at.z}, ${aimed} before the click; after it `
+    + await page.evaluate((k) => {
+      const s = window.useGameStore.getState();
+      const ray = window.GameMethods?.castBuildRay?.();
+      return `the ray on ${ray ? `${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : 'nothing'}, the record holds ${JSON.stringify(s.worldBlocks?.get(k))} `
+        + `at the lantern's cell, mode ${JSON.stringify(s.buildingMode)}, gate ${window.__craftyTest.call('readIntents').active ? 'live' : 'shut'}`;
+    }, `${at.x}_${at.y}_${at.z}`)
+    + `; the press read ${JSON.stringify({ before, after: await page.evaluate(() => window.__craftyTest.call('readCompatMouse')) })})`;
   return red('mine', gone, `a real left click 2 m from the lantern did not mine it${why}`);
 }
 
