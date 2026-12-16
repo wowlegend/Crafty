@@ -851,10 +851,15 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
 
 beat('f', 'respawn: rise at the lit light nearest the fall, the lantern only when it is the nearest', async (page, ctx) => {
   const { red, standIn } = ctx;
+  // Where the beat's budget goes, step by step: on a loaded shard it ran out with the page unanswering (7256216c).
+  const t0 = Date.now();
+  const lap = (what) => console.log(`[first-night] (f) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await enterPlay(page);
+  lap('in play');
   await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0.5));
   await page.evaluate(clearHostiles, 60);
   let lantern = await placeLantern(page, ctx);
+  lap('lantern placed');
   if (!lantern) {
     standIn(`the place a lantern would stand (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}), for the deaths beside it`);
     lantern = LANTERN_STAND_IN;
@@ -866,18 +871,21 @@ beat('f', 'respawn: rise at the lit light nearest the fall, the lantern only whe
   // 1. Beside the lantern, the lantern is the nearest lit light: rise there.
   const standing = await stands();
   const rose1 = await dieAt(page, near.death);
+  lap('first rise');
   const d1 = distances(near, rose1, lantern);
   red('near', standing && roseRight(near, rose1, lantern),
     `a death ${m(d1.death.lantern).replace(/\.0$/, '')} m from the lantern and ${m(d1.death.hearth)} m from the Hearth rose ${m(d1.rose.lantern)} m from the lantern${standing ? '' : ' (no lantern stands: its place)'}`);
   // 2. Nearer the Hearth, the lantern still standing: rise at the Hearth, where a rule that prefers any lantern fails.
   const standing2 = await stands();
   const rose2 = await dieAt(page, hearth.death);
+  lap('second rise');
   const d2 = distances(hearth, rose2, lantern);
   red('hearth', standing2 && roseRight(hearth, rose2, lantern), standing2
     ? `a death ${m(d2.death.hearth)} m from the Hearth and ${m(d2.death.lantern)} m from the standing lantern rose ${m(d2.rose.hearth)} m from the Hearth`
     : `no lantern stands, so a death nearer the Hearth cannot tell the nearest light from any lantern (rose ${m(d2.rose.hearth)} m from the Hearth)`);
   // 3. Mined, a death beside its place rises at the Hearth, where a rule reading a stale index fails.
   const mined = await mineLantern(page, lantern, ctx);
+  lap('lantern mined');
   const rose3 = await dieAt(page, fallback.death);
   const d3 = distances(fallback, rose3, lantern);
   red('fallback', mined && roseRight(fallback, rose3, lantern), mined
@@ -1053,6 +1061,30 @@ async function mineLantern(page, at, { red }) {
     return `the build ray on ${ray ? `${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : 'nothing'} from the eye at ${e.x.toFixed(2)},${e.y.toFixed(2)},${e.z.toFixed(2)}`;
   });
   const before = await page.evaluate(() => window.__craftyTest.call('readCompatMouse'));
+  // Every write of the lantern's cell in the record from here on, and the cell each mine was handed: the record is written
+  // only by setWorldBlocks (a place's answer, a mine, a smash) and a load, so a lantern that stays names its writer.
+  await page.evaluate((k) => {
+    const log = (window.__fnCell = []);
+    const s = window.useGameStore.getState();
+    const set = s.setWorldBlocks;
+    window.useGameStore.setState({ setWorldBlocks: (b) => {
+      const was = window.useGameStore.getState().worldBlocks?.get(k);
+      if (b?.get(k) !== was) log.push(`set ${JSON.stringify(was)}->${JSON.stringify(b?.get(k))} at ${performance.now().toFixed(0)} by ${(new Error().stack || '').split('\n').slice(2, 5).map((l) => l.trim().replace(/\(?https?:\/\/[^/]+/, '(')).join(' < ')}`);
+      return set(b);
+    } });
+    // A load replaces the record without setWorldBlocks: heard here, whoever writes.
+    window.useGameStore.subscribe((st, prev) => {
+      if (st.worldBlocks !== prev.worldBlocks && st.worldBlocks?.get(k) !== prev.worldBlocks?.get(k)) {
+        log.push(`record ${JSON.stringify(prev.worldBlocks?.get(k))}->${JSON.stringify(st.worldBlocks?.get(k))} at ${performance.now().toFixed(0)}`);
+      }
+    });
+    const verbs = window.GameMethods?.terrainVerbs;
+    if (verbs?.mine && !verbs.__fnWrapped) {
+      const mine = verbs.mine;
+      verbs.mine = (h) => { log.push(`mine handed ${h ? `${h.targetedX},${h.targetedY},${h.targetedZ}` : 'no hit'} at ${performance.now().toFixed(0)}`); return mine(h); };
+      verbs.__fnWrapped = true;
+    }
+  }, `${at.x}_${at.y}_${at.z}`);
   await page.mouse.click(640, 400);
   const gone = await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 0, null, { timeout: 8000 })
     .then(() => true, () => false);
@@ -1065,7 +1097,8 @@ async function mineLantern(page, at, { red }) {
       return `the ray on ${ray ? `${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : 'nothing'}, the record holds ${JSON.stringify(s.worldBlocks?.get(k))} `
         + `at the lantern's cell, mode ${JSON.stringify(s.buildingMode)}, gate ${window.__craftyTest.call('readIntents').active ? 'live' : 'shut'}`;
     }, `${at.x}_${at.y}_${at.z}`)
-    + `; the press read ${JSON.stringify({ before, after: await page.evaluate(() => window.__craftyTest.call('readCompatMouse')) })})`;
+    + `; the press read ${JSON.stringify({ before, after: await page.evaluate(() => window.__craftyTest.call('readCompatMouse')) })}`
+    + `; the cell's writes ${JSON.stringify(await page.evaluate(() => window.__fnCell))})`;
   return red('mine', gone, `a real left click 2 m from the lantern did not mine it${why}`);
 }
 
