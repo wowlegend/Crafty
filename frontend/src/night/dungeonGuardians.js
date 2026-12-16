@@ -8,7 +8,8 @@
 //
 // Guardians spawn out of sight, past the [28, 85] m visible-safe band the open-air spawns keep: the room is sealed
 // stone, so they cannot be seen arriving. They go through the spawn door (systems/spawnMob.js) as source 'dungeon', so
-// they spend the shared budget and never pass the cap: a member the door refuses waits, in order, for a later second.
+// they spend the shared budget and stand at most one room's group past the cap (the refill may have filled it while the
+// player dug down): a member the door refuses waits, in order, for a later second.
 // No march anchor holds them: the walls do, and an anchor would cost each a floor grid on every AI tick.
 import { pickEncounter, scaledStats } from './encounters.js';
 import { dungeonSiteNear, DUNGEON_FLOOR_Y } from '../world/dungeonStamp.js';

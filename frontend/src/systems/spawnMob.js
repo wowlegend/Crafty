@@ -5,7 +5,9 @@
 // placement and meets none, because those stage a scene on purpose.
 // - One budget: at most SPAWNS_PER_SECOND game spawns a second, whatever their source, so a siege and the refill can
 //   never stack into a spike. The boot ring is the exception: it fills an empty world once, bounded by the cap.
-// - The cap: a game spawn never takes the live count past siegeParams' maxMobs at the player's zone tier.
+// - The cap: a game spawn never takes the live count past siegeParams' maxMobs at the player's zone tier. A room's
+//   guardians (`dungeon`) may stand up to ROOM_HEADROOM past it: the ambient refill fills the cap while the player digs
+//   down, and a guardian refused at a full cap left the sealed room empty (dungeon-guardians e2e, 11 mobs at its door).
 // - The ward: a natural spawn (ambient, boot) never puts a hostile within a lit light's ward (game/lights.js); the
 //   siege and the kindle are the night's own and are admitted.
 // - The kindle window: while the Hearth is cold (a fresh profile before its kindle, W3-A D2), a natural spawn places
@@ -29,6 +31,8 @@ export const KINDLE_CALM_M = 32;
 const LOG_SIZE = 64;
 const NATURAL = new Set(['ambient', 'boot']);
 const UNBUDGETED = new Set(['boot']);
+/** How far past the cap a room's guardians may stand: one room's largest group (night/dungeonGuardians.js SPOTS). */
+export const ROOM_HEADROOM = 8;
 
 /**
  * @param {object} deps
@@ -61,7 +65,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     const p = player();
     const tier = zoneTier(p.x, p.z);
     const { maxMobs } = siegeParams(store.isDay ? 0 : store.nightCount, tier);
-    return liveCount() >= maxMobs;
+    return liveCount() >= maxMobs + (source === 'dungeon' ? ROOM_HEADROOM : 0);
   };
 
   // The creature roster is placed by the lands of the column (game/creatures.js), ahead of the generic pick, which never

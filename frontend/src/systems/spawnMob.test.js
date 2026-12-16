@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makeSpawnMob, SPAWNS_PER_SECOND, KINDLE_CALM_M } from './spawnMob.js';
+import { makeSpawnMob, SPAWNS_PER_SECOND, KINDLE_CALM_M, ROOM_HEADROOM } from './spawnMob.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { siegeParams } from '../game/dayNight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
@@ -98,6 +98,19 @@ describe('the spawn door (W3-A N2)', () => {
     expect(w.spawnMob(...FAR, 'pig', null, { source: 'ambient' })).toBeNull();
     w.added[0].health = 0;
     expect(w.spawnMob(...FAR, 'pig', null, { source: 'ambient' })).not.toBeNull();
+  });
+
+  it('stands a room\'s guardians past a cap the refill filled, by one room\'s group and no more', () => {
+    const w = world();
+    const cap = siegeParams(0, 0).maxMobs;
+    for (let i = 0; i < cap; i++) w.spawnMob(40 + i, 0, 'pig', null, { source: 'boot' });
+    let stood = 0;
+    for (let i = 0; i < ROOM_HEADROOM + 4; i++) {
+      w.at(i * 1000);
+      expect(w.spawnMob(...FAR, 'pig', null, { source: 'ambient' }), 'the refill passed a full cap').toBeNull();
+      if (w.spawnMob(60 + i, 0, 'zombie', null, { source: 'dungeon' }) !== null) stood += 1;
+    }
+    expect(stood).toBe(ROOM_HEADROOM);
   });
 
   it('logs every game spawn, the last 64, and no dev placement', () => {
