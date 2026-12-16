@@ -55,14 +55,11 @@ test.describe('dungeon guardians', () => {
         }
       }
       if (!site) return { why: 'SETUP: no room within 30 chunks of the origin' };
-      // Clear the live mobs, so the cap has room and every guardian is told apart from the world's own: before the load,
-      // and again at the room's door, because the ambient refill fills the cap again while the room's chunk streams in.
-      const clearMobs = () => {
-        let n = 0;
-        for (const m of call('readMobs')) if (m.health > 0 && m.type !== 'villager' && !m.role) { window.GameMethods.damageMob(m.id, 99999, 'physical', 'ally'); n++; }
-        return n;
-      };
-      clearMobs();
+      // Clear the live mobs before the load, so every guardian is told apart from the world's own. Not again at the room:
+      // the ambient refill fills the cap while the room's chunk streams in (11 mobs on 7256216c), as it does while a player
+      // digs down, and the room must be guarded all the same (systems/spawnMob.js ROOM_HEADROOM).
+      for (const m of call('readMobs')) if (m.health > 0 && m.type !== 'villager' && !m.role) window.GameMethods.damageMob(m.id, 99999, 'physical', 'ally');
+      const liveNow = () => call('readMobs').filter((m) => m.health > 0).length;
       // The door's log holds the last 64 game spawns, stamped on the page clock: read by time, not by count.
       const dungeonSince = (t) => store.getState().recentSpawns().filter((e) => e.source === 'dungeon' && e.t >= t);
       const tStart = performance.now();
@@ -81,14 +78,14 @@ test.describe('dungeon guardians', () => {
       const floor = floorAt();
       const altarTop = store.getState().getMobFloor(site.x, site.z, DUNGEON_FLOOR_Y + 1.5);
       const early = dungeonSince(tStart).length;
-      const clearedAtDoor = clearMobs();
+      const liveAtDoor = liveNow();
       // Into the room, beside the altar.
       const tIn = performance.now();
       await hold(site.x + 3, DUNGEON_FLOOR_Y + 1.2, site.z, 20000, () => dungeonSince(tIn).length > 0);
       await hold(site.x + 3, DUNGEON_FLOOR_Y + 1.2, site.z, 4000); // the rest of a queued group
       const spawned = dungeonSince(tIn);
       const mobs = call('readMobs');
-      const inRoom = { live: mobs.filter((m) => m.health > 0).length, gameSpawns: store.getState().recentSpawns().filter((e) => e.t >= tIn).length };
+      const inRoom = { live: liveNow(), gameSpawns: store.getState().recentSpawns().filter((e) => e.t >= tIn).length };
       const guardians = spawned.map((e) => ({ ...e, live: mobs.find((m) => m.id === e.id) || null }));
       // Away, high, and back.
       const tOut = performance.now();
@@ -97,7 +94,7 @@ test.describe('dungeon guardians', () => {
       // A queued member of the first group may still stand late; a second group is the room guarded twice.
       const first = new Set(spawned.map((e) => e.group));
       const again = dungeonSince(tOut).filter((e) => !first.has(e.group)).length;
-      return { site, floor, altarTop, early, clearedAtDoor, inRoom, guardians, again, groups: [...new Set(spawned.map((e) => e.group))] };
+      return { site, floor, altarTop, early, liveAtDoor, inRoom, guardians, again, groups: [...new Set(spawned.map((e) => e.group))] };
     }, STAMP_MODULE_URL);
     expect(r.why, r.why).toBeUndefined();
     // The worker stamped the room where the main thread looks for it: stone floor at 13 beside the altar, the altar a step up.
@@ -105,9 +102,9 @@ test.describe('dungeon guardians', () => {
     expect(r.floor, `no room floor at 13 where dungeonSiteNear put the room ${JSON.stringify(r.site)}`).toBeCloseTo(13, 3);
     expect(r.altarTop, 'the altar is not where the room\'s centre is').toBeCloseTo(14, 3);
     expect(r.early, 'guardians stood while the player was still on the surface').toBe(0);
-    console.log(`[dungeon-guardians] ${r.clearedAtDoor} mobs cleared at the room's door; in the room ${JSON.stringify(r.inRoom)}`);
-    expect(r.guardians.length, `no dungeon spawn with the player in the room ${JSON.stringify(r.site)}: ${r.clearedAtDoor} mobs `
-      + `cleared at its door, then ${JSON.stringify(r.inRoom)} (live mobs, game spawns since the entry)`).toBeGreaterThan(0);
+    console.log(`[dungeon-guardians] ${r.liveAtDoor} mobs live at the room's door; in the room ${JSON.stringify(r.inRoom)}`);
+    expect(r.guardians.length, `no dungeon spawn with the player in the room ${JSON.stringify(r.site)}: ${r.liveAtDoor} mobs `
+      + `live at its door, then ${JSON.stringify(r.inRoom)} (live mobs, game spawns since the entry)`).toBeGreaterThan(0);
     expect(r.groups.length, `the room's guardians came as more than one group: ${r.groups}`).toBe(1);
     expect(r.groups[0]).toMatch(/^dungeon_(guard|warden)#/);
     for (const g of r.guardians) {
