@@ -88,6 +88,8 @@ jobs:
     name: first night (played, J1 take ${{ matrix.take }})
     runs-on: macos-26
     timeout-minutes: 30
+    permissions:
+      contents: write # pushes the take's frames to refs/first-night/<sha>-take-<n>, outside refs/heads
     strategy:
       fail-fast: false
       matrix:
@@ -118,6 +120,33 @@ jobs:
           echo "first-night.mjs exit $code"
           cat "$RUNNER_TEMP/first-night/first-night.json" 2>/dev/null || echo "no first-night.json"
           exit $code
+
+      # The cloud sessions cannot download artifacts but can fetch refs (as look.yml's sheet): the verdict, the hero
+      # frame and a frame every 30 s at 800 px go to refs/first-night/<head sha>-take-<n>, read with
+      # `git fetch origin refs/first-night/<sha>-take-1`, so a session can judge whether the night reads as a siege.
+      # The clip and the contact sheet stay in the artifact. Pruned with the look sheets (scripts/ci/look-prune.mjs).
+      - name: Publish the take
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TAKE: ${{ matrix.take }}
+        run: |
+          src="$RUNNER_TEMP/first-night"
+          [ -f "$src/first-night.json" ] || { echo "no first-night.json: nothing to publish"; exit 0; }
+          out="$RUNNER_TEMP/first-night-sheet"
+          mkdir -p "$out/frames"
+          cp "$src/first-night.json" "$out/"
+          [ -f "$src/hero.jpg" ] && cp "$src/hero.jpg" "$out/"
+          for f in "$src"/frames/*.jpg; do [ -f "$f" ] && sips -Z 800 "$f" --out "$out/frames/$(basename "$f")" >/dev/null; done
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/first-night-index"
+          git read-tree --empty
+          (cd "$out" && git --work-tree=. add -A .)
+          tree=$(git write-tree)
+          commit=$(git -c user.name='first night' -c user.email='actions@users.noreply.github.com' commit-tree "$tree" -m "first night take $TAKE for $SHA")
+          ref="refs/first-night/$SHA-take-$TAKE"
+          # A rerun of the same sha keeps the first take's frames, as look.yml keeps its first sheet.
+          if git ls-remote --exit-code origin "$ref" >/dev/null; then echo "$ref already published: kept"; exit 0; fi
+          git push origin "$commit:$ref" && echo "First Night take $TAKE: \`git fetch origin $ref\`" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
         if: always()
