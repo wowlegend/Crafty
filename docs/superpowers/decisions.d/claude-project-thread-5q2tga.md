@@ -61,3 +61,20 @@ its history would trail whole seconds behind the view at CI's software frame rat
 up) is the next step once a real-GPU frame shows the resolve holds. Reflection: the first build caught a TSL import
 (`output`) shadowed by a local of the same name; a gate that builds the chain on both backends caught it before any
 browser did, which is the reason node chains get built in the unit gates and not only in e2e.
+
+D+7. **Soft ambient light on the WebGPU high tier** (render/nodePostFx.jsx AmbientPassNode, render/quality.js
+`ambient`). Under the temporal chain the world pass also writes albedo and a packed normal, and three r187's SSGI at
+half size darkens the frame by its occlusion and adds one bounce tinted by each surface, before TRAA resolves it. Why:
+the smooth ground and the painted models have no contact shading (the mesher's vertex AO only ever darkened block
+corners), and light carried from a lit wall into a shaded one is much of what reads as a hand-lit world. Gated like
+the shafts, high tier only, since item 29 dropped N8AO for 15 to 31% of an M3 Max frame on WebGL and no real-GPU timing
+of this pass exists yet; the tier governor steps a machine down if it costs too much. Left out where the adapter cannot
+render SSGI's 11-11-10 float target. Reflection: three ships a finished SSGI with a TRAA-aware noise pattern, so the
+right move was to compose it as its example does and gate it, not to write AO of our own.
+
+D+8. **A body whose model has built before draws at once** (render/useShadersBuilt.js), refining D+3. Every mob that
+came into view drew the box mob for the few frames its body's build took, and the box's own materials linked a program
+and released it on unmount: e2e light-pool caught renderer.info.programs moving by one or two each round. A model's
+programs are shared by all its bodies, so only its first body waits. Reflection: D+3 was proven by a unit gate on the
+hook and a long-task question; the spec that counts programs in play was the one that saw what a stand-in costs, which
+is why a change to what draws while loading runs the e2e before it is called done.
