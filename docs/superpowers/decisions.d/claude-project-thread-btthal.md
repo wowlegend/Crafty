@@ -167,3 +167,12 @@ D+17. **A rise at a lantern or a shrine routs the siege about it for 8 s.** N8 r
      its marchers' pressure would make dying a defence.
      Reflection: a rule written as a brief's line ("siege mobs flee for 8 s") hid a missing state in another thread (the
      worker had no flee); name the seam a feature crosses before calling it one unit.
+D+18. **Night 1 sends 4, 4 and 4; every later wave one more than before.** J1 on 2544f7dc, the first two-take run with
+     the bot holding only the ground inside 20 m: no deaths, health low 42 and 41 % (in band), 47 and 50 s engaged, and
+     the flame never dipped in either take. Each wave was met and killed in about 20 s before any marcher stood at the
+     brazier. Four a wave is two pairs, so a second pair is coming while the first is fought; wave 3 stays at four
+     (three and the captain) because the no-kill cap check fits 12 members on night 1 at tier 0, not 13. `BASE` rises
+     from 2, 2, 3 to 3, 3, 4 so night 2 (4, 4, 6) still ramps past night 1; the cap check holds on all 60 night-tier
+     cases.
+     Reflection: the two-take matrix earned its place at once: two takes agreeing on 47 and 50 s is a reading a single
+     take could not give, and it says the miss is the siege's size, not the bot's luck.

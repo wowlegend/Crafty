@@ -10,12 +10,15 @@ import { WARD_RADIUS_M } from '../game/lights.js';
 
 /** Where each wave launches, in units into the night's 600 (0, 72 and 152 s at 2.5 units a second). */
 export const WAVE_UNITS = Object.freeze([0, 180, 380]);
-const BASE = [2, 2, 3];
+const BASE = [3, 3, 4];
 const GROWTH = [0.5, 0.75, 1.0];
 /** Night 1's waves. At 2, 2 and 3 a steady player near the Hearth met each marcher alone: 30 s engaged and the flame
- *  never dimmed (J1 on a66ce1fe), short of the brief's 60 s and a flame that dips. One more in each wave makes a pair
- *  arrive together, so one can reach the brazier while the player fights the other; night 2's 3, 3 and 5 still ramp. */
-const NIGHT_ONE_WAVES = Object.freeze([3, 3, 4]);
+ *  never dimmed (J1 on a66ce1fe); at 3, 3 and 4, even with the pairs 12 s apart, a player who held the fire killed each
+ *  wave in about 20 s: 47 and 50 s engaged and the flame never dipped, though health fell to 42 % (J1 on 2544f7dc, two
+ *  takes). Two pairs a wave keep a second pair coming while the first is fought, so one can reach the brazier; the
+ *  later nights (BASE) rise by one a wave with it, so night 2 still ramps past night 1. Wave 3 stays at 4 (three and
+ *  its captain): night 1's cap at tier 0 fits 12 members from a full day's population with nothing killed, not 13. */
+const NIGHT_ONE_WAVES = Object.freeze([4, 4, 4]);
 /** Within a wave the members come in pairs this far apart (12 s), and wave 3's captain one gap after its last pair. A
  *  wave placed at once was met and killed in about 15 s, and the night's other minute was spent waiting at the fire
  *  (J1 on 4f07da78: 45 s engaged of the brief's 60); a pair still lets one marcher reach the brazier while the player
