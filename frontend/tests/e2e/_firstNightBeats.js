@@ -887,6 +887,10 @@ beat('f', 'respawn: rise at the lit light nearest the fall, the lantern only whe
   // runner the budget the three deaths need ((f) 3 of 3 out of time on efd95e1d with the deaths still to come).
   const lantern = await seatLantern(page);
   presence(lantern, `no ground at (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}) to stand a lantern on`);
+  // Beside the lantern, and the world built around it, before the deaths: they stand up to 12 m past it, where a body
+  // that never left the Hearth found no ground streamed yet (3f1150c3, 3 of 3: "no ground at 32.0, 2.0").
+  await stand(page, { x: lantern.x, z: lantern.z + 2 });
+  await worldSettled(page);
   lap('lantern placed');
   const stands = async () => ((await page.evaluate(readNight)).lanterns?.length ?? 0) === 1;
   const [near, hearth, fallback] = respawnCases(lantern);
