@@ -26,8 +26,17 @@ import { litLights, isWarded } from '../game/lights.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 
 export const SPAWNS_PER_SECOND = 3;
-/** Around a cold Hearth, no natural hostile nearer than this, metres from the brazier. */
+/** Around a cold Hearth, and a burning one by day, no natural hostile nearer than this, metres from the brazier. */
 export const KINDLE_CALM_M = 32;
+
+/**
+ * Whether the Hearth's calm holds. A kindled Hearth by day keeps it: only the 16 m ward is left at night, and lighting the
+ * fire must not let the day's hostiles in closer than the cold one did (J1 on 7210811e: a skeleton placed 28 m off the
+ * lit brazier shot the player at home through the first day, five deaths before the horn). A doused one keeps nothing.
+ */
+export function homeCalm({ hearthLit, hearthFlame, isDay }) {
+  return hearthLit === false || (hearthLit === true && isDay === true && hearthFlame > 0);
+}
 const LOG_SIZE = 64;
 const NATURAL = new Set(['ambient', 'boot']);
 const UNBUDGETED = new Set(['boot']);
@@ -93,10 +102,11 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
   };
 
   /** Whether a natural source (ambient, boot) is kept from standing a hostile at (x, z): a lit light's ward, or the
-   *  calm round a cold Hearth. The siege and the kindle are the night's own and are never kept out. */
+   *  calm round the Hearth, held while it is cold and by day while it burns. The siege and the kindle are the night's
+   *  own and are never kept out. */
   const wardedFromNature = (store, x, z, source) => NATURAL.has(source)
     && (isWarded(x, z, litLights(store))
-      || (store.hearthLit === false && Math.hypot(x - HEARTH_BRAZIER.x, z - HEARTH_BRAZIER.z) < KINDLE_CALM_M));
+      || (homeCalm(store) && Math.hypot(x - HEARTH_BRAZIER.x, z - HEARTH_BRAZIER.z) < KINDLE_CALM_M));
 
   /**
    * Place a mob at (x, z): of `forceType`, else picked; at `explicitY`, else on the ground. `opts.tag` is merged onto it

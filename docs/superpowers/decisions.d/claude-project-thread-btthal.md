@@ -35,3 +35,14 @@ D+4. **Night 1 sends 3, 3 and 4 marchers (was 2, 2 and 3), and J1 reads the horn
      hear it as one wave, and the test now says so and checks each marcher is announced once.
      Reflection: a band missed by a measuring offset looks like a game fault; read the bot's zero before tuning the
      game against it.
+D+5. **A burning Hearth keeps its 32 m calm by day; the horn is timed on the game clock.** J1 on 7210811e died nine
+     times, five of them before the horn: once kindled, the Hearth kept natural hostiles out to only its 16 m ward, so a
+     skeleton placed 28 m off the brazier shot the player at home all day, and lighting the fire had made home less safe
+     than the cold Hearth's 32 m calm (D2). The calm now holds while the Hearth is cold, and by day while it burns
+     (`homeCalm`, systems/spawnMob.js); at night only the ward is left, so the siege and the night's own mobs still come,
+     and a doused Hearth keeps nothing. The horn read 4:10 because the game clock stands still while the player is dead
+     and the beat counted real seconds; a timed beat is now read on the clock the log carries, the one measure of play
+     time. Night 1 keeps 3, 3 and 4 for one more run, since the day's skeleton was still shooting at the Hearth through
+     the night and its deaths are not yet the siege's.
+     Reflection: a night miss with day deaths in the trace is the day's fault first; read the deaths' times before
+     tuning the night.
