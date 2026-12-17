@@ -114,3 +114,23 @@ D+12. **Night 1's waves 2 and 3 carry 1.8 of a husk's health, not 1.4, and J1 re
      harder as it goes, with wave 1 (where the 43 to 49 % low came from) unchanged. Reflection: the gap was tuned on the
      night's total alone, so a lever that moved only noise looked like progress for four rounds; the process fix is the
      per-wave lowest health and engaged seconds in first-night.json, so the next change names the wave it means to move.
+
+D+13. **A skeleton's arrow stops at the ground it meets, and an archer holds its shot at a player it cannot see**
+     (`game/enemyProjectiles.js` stepEnemyProjectiles `blocked` and arrowLaunch, `world/mobFloorProbe.js`
+     makeSegmentProbe, `systems/EnemyProjectileSystem.jsx`). Why: arrows flew through terrain and placed blocks, so a
+     player sealed in a shelter still took 15 a shot, which made the First Night's build-a-wall answer false against
+     archers. Each step now casts the slice it flew against fixed colliders (terrain and placed cells, not debris or
+     mobs); a wall spends the arrow, and a hit within reach still needs a clear line from arrow to player. The shot
+     leaves from the archer's chest, not its feet, and is not loosed when the chest-to-player line is blocked. Gates:
+     enemyProjectiles.test.js (a wall spends the arrow, no hit through a wall within reach, no shot behind a wall),
+     mutation-proven. Reflection: the worker already had hasLineOfSight for cover, yet the arrow it launched read no
+     terrain at all, so one half of the archer knew walls and the other did not; the process fix is that the arrow and
+     its launch take the same `blocked` probe, so a later change to what counts as solid moves both together.
+
+D+14. **The healer mends only when calm** (`input/talk.js`, gate `kindle-talk-gates.test.jsx` "the
+     healer mends only when calm"). Why: G beside the healer restored all health and mana on every press, so a fight at
+     the village could not be lost; since D2 (9654bd2f) the heal follows the rule regeneration keeps, refused while a
+     hostile is near. This records that limit as the answer to AUDIT:verbs:healer-unlimited-instant-heal, which closes
+     on this item. Reflection: the fix landed in a commit whose item named only the cold Hearth, so its audit row stayed
+     open for days and nearly took a second fix; the process fix is that a change which answers an open row names that
+     row in its DECISIONS item, where the registry's S9 check can find it.

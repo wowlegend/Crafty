@@ -1,10 +1,12 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { stepEnemyProjectiles } from '../game/enemyProjectiles.js';
+import { stepEnemyProjectiles, arrowLaunch } from '../game/enemyProjectiles.js';
 import { worldDelta } from '../game/worldClock.js';
 import { playerSensePoint } from './playerSensePoint.js';
+import { makeSegmentProbe } from '../world/mobFloorProbe.js';
 
 const _hitPoint = { x: 0, y: 0, z: 0 };
 
@@ -16,7 +18,11 @@ const _hitPoint = { x: 0, y: 0, z: 0 };
 // pure stepper (src/game/enemyProjectiles.js); React state mirrors MEMBERSHIP only (spawn /
 // expire / hit), so this component re-renders on transitions, never at render rate. Mesh
 // positions are written transiently each frame below (same pattern as EnhancedMagicSystem).
-export const EnemyProjectileSystem = () => {
+/**
+ * `blocked(a, b)` says whether solid ground lies between two points; without it (a scene with no physics world) arrows
+ * fly through everything, as a test of the flight alone wants.
+ */
+export const EnemyProjectileSystem = ({ blocked = null }) => {
   const liveRef = useRef([]);
   const meshRefs = useRef(new Map());
   const [rendered, setRendered] = useState([]);
@@ -25,16 +31,18 @@ export const EnemyProjectileSystem = () => {
 
   useEffect(() => {
     useGameStore.setState({ spawnEnemyProjectile: (pos, target) => {
-        const dir = new THREE.Vector3(target[0] - pos[0], target[1] - pos[1], target[2] - pos[2]).normalize();
+        const shot = arrowLaunch(pos, target, blocked);
+        if (!shot) return false;
         liveRef.current.push({
             id: projectileId.current++,
-            position: new THREE.Vector3(...pos).add(dir.clone().multiplyScalar(1)),
-            velocity: dir.multiplyScalar(0.4),
+            position: new THREE.Vector3(shot.origin.x, shot.origin.y, shot.origin.z),
+            velocity: new THREE.Vector3(shot.dir.x, shot.dir.y, shot.dir.z).multiplyScalar(0.4),
             age: 0
         });
         setRendered([...liveRef.current]); // transition: spawn
+        return true;
     }});
-  }, []);
+  }, [blocked]);
 
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // an enemy bolt cannot land on you while the world is frozen (R2.6)
@@ -42,7 +50,7 @@ export const EnemyProjectileSystem = () => {
     if (list.length === 0) return;
     if (!camera) return; // early-frame guard (mirrors sibling systems) — the camera stands in before the body exists
     // A bolt is aimed at the point the mobs sense the player from, and lands there (systems/playerSensePoint.js).
-    const { survivors, hits } = stepEnemyProjectiles(list, delta, playerSensePoint(camera, _hitPoint));
+    const { survivors, hits } = stepEnemyProjectiles(list, delta, playerSensePoint(camera, _hitPoint), blocked);
     if (hits > 0) {
       const damagePlayer = useGameStore.getState().damagePlayer;
       if (damagePlayer) for (let i = 0; i < hits; i++) damagePlayer(15, 'projectile');
@@ -69,3 +77,11 @@ export const EnemyProjectileSystem = () => {
     </group>
   );
 };
+
+/** The projectile system in the physics world: terrain and placed cells stop an arrow and hide the player from an
+ * archer. Cells placed since the last world step are not read, so an arrow meets a cell a frame after it is placed. */
+export function EnemyProjectileSystemInWorld() {
+  const { rapier, world } = useRapier();
+  const blocked = useMemo(() => makeSegmentProbe(rapier, world), [rapier, world]);
+  return <EnemyProjectileSystem blocked={blocked} />;
+}
