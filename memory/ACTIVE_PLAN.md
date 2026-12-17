@@ -54,10 +54,10 @@ Where each resumes:
   6-audio-scene-rest are pending (registry `AUDIT:replica-1101:chunks-5-6`), and their findings land in their own small
   landing. With that, the wrap-up is complete.
 
-**Landing next, PR #123** (items D+1 to D+41, with D+42 to D+45 for its CI): the First Night's beats and lantern, the shrine relight, Pike's
-quest spine, the dragon's slow-mo kill and its returns, and the first minute; the J1 played-night bot still does not kindle
-(`REVIEW:first-night:j1-bot-never-kindles`, its stepping fix is item D+41). **Next for W3-A:** J1's verdict on a played
-night, then E1 (the first hour's economy) and Z (close the `LANE:W3-A` rows).
+**Landing next, PR #123** (items D+1 to D+51): the First Night's beats and lantern, the shrine relight, Pike's quest
+spine, the dragon's slow-mo kill and its returns, the first minute, J1 on the macOS GPU (it kindles and plays night 1 to
+dawn; its pressure misses are `REVIEW:first-night:j1-pressure`), and two landing-tool fixes (the idle clock starts at the
+claim; prepare collapses repeated registry rows). **Next for W3-A:** J1's pressure, then E1 (the first hour's economy) and Z (close the `LANE:W3-A` rows).
 
 **Earlier next:** W3-A N5 (item 602; the siege runs, marches and is heard) N6a (item 603; the captain's kill rushes the
 night to dawn) V2 (item 604; health on calm) and U3 (item 605; the siege and the cold Hearth on the compass) land in PR #119 with the landing fixes (item 607); B1, R1, J1,
