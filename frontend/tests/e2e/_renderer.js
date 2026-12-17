@@ -1,15 +1,19 @@
-// WHICH RENDERER THE SUITE'S PAGES ARE OPENED UNDER. Unset, the game's own WebGLRenderer, as a player gets it.
-// E2E_RENDERER=webgpu opens every game page with `?renderer=webgpu` (src/render/rendererBackend.js), so the whole suite
-// runs under three's WebGPURenderer: step 4 of docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md, run by
-// .github/workflows/webgpu-e2e.yml. CI's Chromium has no GPU, so there the renderer draws on its own WebGL 2 backend,
-// the path a browser without WebGPU takes.
+// WHICH RENDERER THE SUITE'S PAGES ARE OPENED UNDER. A player's page picks for itself (src/render/rendererBackend.js:
+// WebGPU where the browser gives a hardware adapter, WebGL elsewhere), so the suite names its renderer rather than
+// leaving it to whatever the runner's browser offers. Unset, every game page opens with `?renderer=webgl`: the game's
+// WebGLRenderer, the path every browser without a WebGPU adapter takes, and `ci ok`'s. E2E_RENDERER=webgpu opens them
+// with `?renderer=webgpu`, three's WebGPURenderer (.github/workflows/webgpu-e2e.yml); CI's Chromium has no GPU, so there
+// it draws on its own WebGL 2 backend. E2E_RENDERER=default adds nothing, so the page picks as a player's does.
 
 const BASE = 'http://e2e.invalid';
 const GAME_PATHS = new Set(['/', '/index.html']);
 
-/** The renderer the environment asks for: 'webgpu' for exactly E2E_RENDERER=webgpu, else null. */
+/** The renderer the environment asks for: 'webgpu' for exactly E2E_RENDERER=webgpu, null (the page's own pick) for
+ *  exactly E2E_RENDERER=default, else 'webgl'. */
 export function rendererFromEnv(env = process.env) {
-  return env.E2E_RENDERER === 'webgpu' ? 'webgpu' : null;
+  if (env.E2E_RENDERER === 'webgpu') return 'webgpu';
+  if (env.E2E_RENDERER === 'default') return null;
+  return 'webgl';
 }
 
 /** PURE. `url` with `renderer=<renderer>` in its query when it opens the game page and a renderer is asked for; any
