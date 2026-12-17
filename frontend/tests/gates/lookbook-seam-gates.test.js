@@ -103,6 +103,9 @@ import { hitSequence } from '../../src/render/feedbackGrammar.js';
  *   K12e frame() reads the first root's scene, not the game camera's -> "frame(): ..."
  *   K12f frame() counts spells out of view -> "frame(): ..."
  *   K12g info() reads no key light -> "frame(): ..."
+ *   K12h frame() calls a model of a removed mob live -> "frame(): ..."
+ *   K12i frame() calls a second model of one mob a match -> "frame(): ..."
+ *   K12j frame() reads no drift for a model drawn away from its mob -> "frame(): ..."
  * Added with the hit stamp in the render loop's before-effect (PR #88), each RED, an identity mutant SURVIVED:
  *   K13a the stamp renewed by a requestAnimationFrame, which runs after the render loop -> "hit: ..."
  *   K13b the stamp never renewed -> "hit: ..."
@@ -1318,12 +1321,12 @@ describe('stage(): a mob held in one combat moment in front of the eye', () => {
     expect(mobs.entities, 'a refused rank stages nothing').toHaveLength(2);
   });
 
-  it('frame(): the mobs and spells DRAWN in the game camera\'s view, each mob matched to its live mob; info() reads the key light', () => {
+  it('frame(): the mobs and spells DRAWN in the game camera\'s view, each mob matched to the live mob it draws; info() reads the key light', () => {
     const { mobs, cam, world } = setup();
     const roots = new Map();
     const scene = new Object3D();
     const other = new Object3D(); // another R3F root (another canvas): never read
-    const named = (parent, name, [x, y, z]) => { const o = new Object3D(); o.name = name; o.position.set(x, y, z); parent.add(o); return o; };
+    const named = (parent, name, [x, y, z], entity) => { const o = new Object3D(); o.name = name; o.position.set(x, y, z); if (entity) o.userData.entity = entity; parent.add(o); return o; };
     roots.set('other-canvas', { store: { getState: () => ({ camera: new PerspectiveCamera(), scene: other }) } });
     roots.set('game-canvas', { store: { getState: () => ({ camera: cam, scene }) } });
     _resetLookbookForTest();
@@ -1331,15 +1334,20 @@ describe('stage(): a mob held in one combat moment in front of the eye', () => {
     installLookbookSeam(w, { ...deps(), hostiles: () => mobs.entities, removeEntity: (e) => world.remove(e), worldNow, roots: () => roots, keyDir: () => [0.28, 0.53, -0.8] });
     // The eye is at (10, 60, 10) facing east (+X). The staged zombie 4 m ahead; a stray hostile 6 m ahead and 1 m left;
     // a model with no live mob 5 m ahead; a hostile behind the eye; one 80 m ahead; a mob and a spell drawn in the
-    // other root; a spell behind the eye.
+    // other root; a spell behind the eye. And the ghost a proximity match called valid: a model of a removed mob
+    // standing 0.2 m from the staged one, and a second model drawing the staged mob itself.
     w.__craftyLookbook.stage({ type: 'zombie', distance: 4, moment: 'idle' });
     const staged = mobs.entities[0];
     staged.health = 70; staged.maxHealth = 100;
     world.add({ isMob: true, type: 'duskhound', health: 50, maxHealth: 70, passive: false, position: { x: 16, y: 57.5, z: 9 } });
     world.add({ isMob: true, type: 'zombie', health: 100, maxHealth: 100, passive: false, position: { x: 4, y: 57.5, z: 10 } });
     world.add({ isMob: true, type: 'zombie', health: 100, maxHealth: 100, passive: false, position: { x: 90, y: 57.5, z: 10 } });
-    for (const m of mobs.entities) named(scene, 'mob', [m.position.x, m.position.y, m.position.z]);
-    named(scene, 'mob', [15, 57.5, 12]); // drawn, no live mob within MATCH_M
+    // The duskhound's model is drawn 1.7 m short of where its mob now stands, as the stale pig was.
+    for (const m of mobs.entities) named(scene, 'mob', [m.position.x - (m.type === 'duskhound' ? 1.7 : 0), m.position.y, m.position.z], m);
+    named(scene, 'mob', [15, 57.5, 12], { isMob: true, type: 'zombie', position: { x: 15, y: 57.5, z: 12 } }); // its mob removed
+    const sp = staged.position;
+    named(scene, 'mob', [sp.x + 0.2, sp.y, sp.z], { isMob: true, type: 'zombie', position: { x: sp.x + 0.2, y: sp.y, z: sp.z } });
+    named(scene, 'mob', [sp.x, sp.y, sp.z + 0.1], staged); // a twin: a second model drawing the staged mob
     named(other, 'mob', [14, 57.5, 10]);
     named(scene, 'spell', [14, 59.8, 10]); // in view
     named(scene, 'spell', [3, 57, 10]); // behind the eye
@@ -1347,11 +1355,14 @@ describe('stage(): a mob held in one combat moment in front of the eye', () => {
     scene.updateMatrixWorld(true);
     other.updateMatrixWorld(true);
     const f = w.__craftyLookbook.frame();
-    const key = (m) => `${m.entity ? m.type : 'none'}:${m.staged}`;
-    expect(f.mobs.map(key).sort(), 'the denominator: three mobs drawn in view').toEqual(['duskhound:false', 'none:false', 'zombie:true']);
+    const key = (m) => `${m.entity ? m.type : m.twin ? 'twin' : 'none'}:${m.staged}`;
+    expect(f.mobs.map(key).sort(), 'the denominator: five models drawn in view, a ghost 0.2 m from the staged mob and its twin among them')
+      .toEqual(['duskhound:false', 'none:false', 'none:false', 'twin:false', 'zombie:true']);
     const hurt = f.mobs.find((m) => m.staged);
     expect([hurt.health, hurt.maxHealth, hurt.hostile], 'the staged mob\'s health, as the verdict reads it').toEqual([70, 100, true]);
     expect(f.mobs.find((m) => m.type === 'duskhound').hostile, 'a stray hostile').toBe(true);
+    expect(f.mobs.filter((m) => m.entity).map((m) => `${m.type}:${m.driftM}`).sort(), 'how far each model is drawn from its live mob')
+      .toEqual(['duskhound:1.7', 'zombie:0']);
     expect(f.spells, 'one spell drawn in view').toBe(1);
     expect(w.__craftyLookbook.info().key, 'the key light\'s direction').toEqual([0.28, 0.53, -0.8]);
     w.__craftyLookbook.unstage();

@@ -17,6 +17,11 @@ vi.mock('../../src/render/spellVfx', () => ({
   CastTelegraph: () => <i data-k="telegraph" />,
   ChainArc: () => <i data-k="arc" />,
   MagicWand: () => null,
+  ImpactPools: () => null,
+  spawnImpact() {},
+  impactPoolsLive: () => null,
+  advanceImpactPools() {},
+  STAGED_IMPACT_AGE_MS: 0,
 }));
 vi.mock('../../src/SoundManager', () => ({
   useGameSounds: () => ({ playMagicCast() {}, playMagicHit() {}, playMagicExplosion() {} }),
