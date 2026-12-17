@@ -19,6 +19,59 @@
 
 ---
 
+## 2026-12-17 (the landing lock survives a holder that stops) — [LOOP] Kevin's "keep going on everything for Crafty autonomously"
+
+620. **A session holding the landing lock polls CI in the same turn until it lands or releases, and the next claim
+     clears a holder that has stopped.** Twice on 2026-12-17 a thread ended its turn holding `land:landing` while its
+     CI ran; nothing woke it to finish, and the PRs queued behind it waited on the 120-minute age rule alone. Now
+     `land.mjs finish --wait` polls for up to 9 minutes in one call (exit 3: call again), CLAUDE.md says never to end
+     a turn holding the lock, and `claim` reads the holder's head: a holder whose `ci ok` finished over 15 minutes ago
+     with no push since, or with no `ci ok` run 30 minutes after it claimed or pushed, has stopped (`holderIdle`).
+     Whoever claims next clears it, queued or not: a stopped holder whose head passed and still contains main is
+     fast-forwarded onto main for it, since its work was done and only the last push was missing; any other goes
+     back in the queue. A holder whose CI is still running is never cleared before the 120-minute rule. The same
+     gap sits at the front of the queue: a first-in-queue that has not claimed 10 minutes after it got its turn with
+     the lock free (the repo's newest landing-label event) goes to the back on the next claim, so a queued session
+     also keeps calling `claim` in its turn. Its first live run skipped #123 after 10 idle minutes, then #126 and #128
+     a minute apart, because the grace was counted from the lock's release rather than from each one's turn; fixed
+     before this landed. Reflection:
+     the first design trusted every holder to come back, and a session's turn ends without anything that brings it
+     back, so the rule moved into the tool that every next session runs anyway.
+
+## 2026-12-13 (The look, V2: the Shadow Dragon as an authored model) — [KEVIN] "free tools, with scripted Blender as the main asset pipeline"
+
+618. **The Shadow Dragon is an authored, rigged Blender model, and the fight drives its clips.** The boss was a torso
+box, a head box, two wing slabs and six feature boxes (BossEntity.jsx). It is now `render/models/boss-dragon.glb` (364
+KB, 5,088 vertices, 18 bones), built by `scripts/art/build-dragon.py` from the same block-and-bevel kit as the
+characters: a segmented neck and tail, a horned head with an opening jaw, membrane wings skinned across two bones each,
+four legs, painted vertex colour in three parts (body, face, the glowing throat and eyes). It carries thirteen clips at
+24 fps: five loops (idle, walk, glide, flap, hover) and eight held moves (bite and breath windups and strikes, roar,
+hit, stagger, death). `check-models.sh` rebuilds it byte for byte, which needed the kit's bevel order and the dragon's
+triangulation made deterministic. This supersedes W3-B Unit 5's plan of a segmented voxel rig of about 40 instanced
+boxes (W3B:dragon-unit5-rig): Kevin's direction of 2026-12-13 (items 599, 600) is a painted, authored look on three.js,
+and the box rig was the old pixel-art direction. The fight's logic is untouched: `render/dragonPose.js` only reads
+`bossCombat` (the move, its windup clock, its release, health, staggered and knockdown state) and picks a loop by speed
+and climb with 0.4 s of hysteresis and a held clip scrubbed by the telegraph's own `windupRamp`, so the jaw opens as the
+head's glow climbs and the bite snaps forward on release. `render/dragonInstance.js` plays loops and held clips in two
+mixers, the held clip filtered to the bones it moves, so the dragon bites while its wings keep gliding; the held action
+is stopped rather than weighted out, because three's mixer below full weight blends toward the rest pose. The box dragon
+stays as the fallback while the model loads or if it fails. RSI: the first dragon build changed from run to run (Blender
+iterates a set of edges by address, so the bevel and the triangulation came out in a different order under each hash
+seed), and `check-models.sh` compared only the characters, so nothing would have noticed. Process fix: the kit sorts the
+edges it bevels, the dragon fixes its face order, and `check-models.sh` rebuilds the dragon too, under the hash seed the
+shell gives it. What a real GPU shows of it, and whether the fight runs no hotter, is a registry row
+(REVIEW:v2:dragon-real-gpu-look).
+
+619. **The authored dragon builds its shaders before it shows.** On CI's software GPU its first drawn frame compiled
+the skinned body, outline and glow programs on the main thread: hud-at-rest's phase call read 8.5 s after the hit with
+a 4.2 s long task, where main read it in 0.9 s, and the 1280x800 case ran out of its 240 s three times; the WebGPU
+shards, which build pipelines off the frame, passed. `DragonBody` now mounts hidden, builds its materials with the
+renderer's `compileAsync` against the scene's lights, then shows and calls `onReady`; `BossEntity` keeps the box dragon
+drawn until then, so the boss never vanishes while it builds. RSI: a new kind of material on a model that appears
+mid-play is a frame stall waiting to happen, and the unit tests cannot see it (no GPU); the e2e that logs the phase
+call's longest task saw it, but only as a timeout. Process fix: the same pattern for the mobs' authored bodies, whose
+first appearance can stall the same way, is a registry row (REVIEW:v2:mob-body-first-draw-compile).
+
 ## 2026-12-13 (V2: a registry row's title, caught on the commit) — [LOOP]
 
 617. **The commit tier checks the registry's schema.** #124's prepared sha 6a923a08 went red in `unit · lint · knip ·
