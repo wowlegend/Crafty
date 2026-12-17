@@ -296,13 +296,37 @@ async function crossFrom(page, boundary, units) {
 // inside the day half is still a crossing the ticker makes, not a set.
 const ONE_TICK = GAME_UNITS_PER_SECOND;
 
+// THE PAGE'S OWN SECONDS. The clock and the siege both run on a 1 s setInterval (game/useDayNightClock.js,
+// night/siegeRun.js), and a starved CI page fires one about once in 5 s, so a wait of 15 wall seconds there gives the
+// game three of its seconds (ebf48a1f: the clock at 597.5; wave 3 placed just after the 15 s wait gave up). These
+// waits count the page's own 1 s timer instead: PAGE_TICKS of them is the budget, whatever the runner's speed, and a
+// page whose timers never fire at all still ends at TICK_WALL_MS.
+const PAGE_TICKS = 15;
+const TICK_WALL_MS = 75000;
+const installPageTicks = () => {
+  if (typeof window.__fnPageTicks !== 'number') {
+    window.__fnPageTicks = 0;
+    setInterval(() => { window.__fnPageTicks += 1; }, 1000);
+  }
+  return window.__fnPageTicks;
+};
+/** Whether `cond(arg)` (run in the page) came true within PAGE_TICKS of the page's own seconds. */
+async function withinPageTicks(page, cond, arg) {
+  const end = (await page.evaluate(installPageTicks)) + PAGE_TICKS;
+  const src = cond.toString();
+  await page.waitForFunction(({ src, arg, end }) => window.__fnPageTicks >= end || !!new Function('a', `return (${src})(a)`)(arg),
+    { src, arg, end }, { timeout: TICK_WALL_MS }).catch(() => {});
+  return page.evaluate(({ src, arg }) => !!new Function('a', `return (${src})(a)`)(arg), { src, arg });
+}
+
 /** A real crossing of `boundary` from `units` before it, with the input gate held first (the clock runs only while
  *  it is open); waits for the phase it leads into, and names the clock's gates when it never comes. */
 async function crossInto(page, boundary, units, isDay, what) {
   await startPlayActive(page);
   await crossFrom(page, boundary, units);
-  await page.waitForFunction((d) => window.useGameStore.getState().isDay === d, isDay, { timeout: 15000 })
-    .catch(async () => { throw new Error(`PRESENCE: the clock never crossed into ${what} from ${units} units before it: ${JSON.stringify(await page.evaluate(readClockGates))}`); });
+  if (!(await withinPageTicks(page, (d) => window.useGameStore.getState().isDay === d, isDay))) {
+    throw new Error(`PRESENCE: the clock never crossed into ${what} from ${units} units before it, in ${PAGE_TICKS} of the page's seconds: ${JSON.stringify(await page.evaluate(readClockGates))}`);
+  }
 }
 
 async function stand(page, at) {
@@ -340,11 +364,11 @@ async function intoNightOne(page) {
  *  was placed. */
 async function toWaveThree(page, n) {
   await page.evaluate((t) => window.useGameStore.getState().setGameTime(t), (2 * n - 1) * HALF_CYCLE_UNITS + 375);
-  const came = await page.waitForFunction((night) => {
+  const came = await withinPageTicks(page, (night) => {
     // Launched and placed: a wave is launched on its unit and placed up to three a second after (night/siegeRun.js).
     const siege = window.useGameStore.getState().siege;
     return (siege?.wave ?? 0) >= 3 && (siege?.night ?? night) === night && (siege?.members || []).some((m) => m.wave === 2);
-  }, n, { timeout: 15000 }).then(() => true, () => false);
+  }, n);
   return { came, night: await page.evaluate(readNight) };
 }
 
