@@ -136,6 +136,8 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     const mob = mobEntity(type, nextId++, new THREE.Vector3(x, y + 0.5, z),
       explicitY !== null ? 0 : rng() * Math.PI * 2, rng() * 3);
     if (opts?.tag) Object.assign(mob, opts.tag);
+    // The Hearth's calm turns only the day's own hostiles away (night/hearthCalm.js), never the night's.
+    if (NATURAL.has(source)) mob.natural = true;
     add(mob);
     opts?.onAdd?.(mob);
     if (source) {
