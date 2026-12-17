@@ -2,8 +2,6 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 
 const SHRINES_MODULE_URL = '/src/world/shrines.js';
-const CLOCK_MODULE_URL = '/src/game/worldClock.js';
-const HOLD_MODULE_URL = '/src/night/shrineHold.js';
 
 // HOLD THE LIGHT AT A FRONTIER SHRINE (W3-B R2).
 //
@@ -16,7 +14,6 @@ const HOLD_MODULE_URL = '/src/night/shrineHold.js';
 //   S-e1 src/night/night.js       the hold's interval removed          -> "no shrine spawn"
 //   S-e2 src/input/talk.js        holdIfNear never called              -> "G started no hold"
 //   S-e3 src/night/shrineHold.js  graceMs 3000 -> 300000               -> "leaving the ring did not end the hold"
-//   S-e4 src/night/shrineHold.js  stepHold's wave-due test -> true     -> "a wave walked in before it was due"
 //   S-e0 a comment edit (identity)                                     -> must SURVIVE
 
 // In the page: find the nearest shrine (type 0), clear the mobs, and keep the body at a point beside it, alive and
@@ -51,26 +48,13 @@ async function setUp(page) {
   }, SHRINES_MODULE_URL);
 }
 
-// `elapsed` is the live hold's age in WORLD ms (game/worldClock.js), the clock its waves are due on: a stalled frame on
-// a software-rendered runner spends world time while a wall-clock wait stands still, so a wall wait bounds no wave.
-const read = (page) => page.evaluate(async (clockUrl) => {
-  const { worldNow } = await import(/* @vite-ignore */ clockUrl);
+const read = (page) => page.evaluate(() => {
   const s = window.useGameStore.getState();
   return { hold: s.shrineHold, lit: s.litShrines, spawns: s.recentSpawns().filter((e) => e.source === 'shrine'),
-    bar: !!document.querySelector('[data-testid="shrine-hold-bar"]'),
-    elapsed: s.shrineHold ? worldNow() - s.shrineHold.startedAt : null };
-}, CLOCK_MODULE_URL);
+    bar: !!document.querySelector('[data-testid="shrine-hold-bar"]') };
+});
 
-// G is pressed once the game itself sees the body beside the shrine: Talk finds the shrine from the frame's player
-// point and the hold starts from the store's playerPosition, both written by the frame loop, and under WebGPU on a
-// software-rendered runner a frame can take seconds, so a fixed sleep after the move can press G at the old spot.
-async function pressG(page, site) {
-  const reach = await page.evaluate(async (u) => (await import(/* @vite-ignore */ u)).HOLD.startRadius, HOLD_MODULE_URL);
-  await page.waitForFunction(({ x, z, r }) => {
-    const p = window.useGameStore.getState().playerPosition;
-    return !!p && Math.hypot(p.x - x, p.z - z) <= r;
-  }, { x: site.x, z: site.z, r: reach }, { timeout: 60000, polling: 250 })
-    .catch((e) => { throw new Error(`SETUP: the game never saw the body beside the shrine — ${e.message}`); });
+async function pressG(page) {
   await page.waitForTimeout(1500); // the ground streams in under the body
   await page.keyboard.press('g');
   for (let i = 0; i < 40; i++) {
@@ -94,21 +78,18 @@ test.describe('shrine hold', () => {
   test('a real G starts it, wave 1 stands 16 to 20 m out through the door, and leaving the ring ends it unlit', async ({ page }) => {
     const site = await setUp(page);
     expect(site.why, site.why).toBeUndefined();
-    await pressG(page, site);
+    await pressG(page);
     const begun = await read(page);
     expect(begun.hold?.key, 'G started no hold beside the shrine').toBe(site.key);
     await page.waitForTimeout(3000);
     const mid = await read(page);
     expect(mid.bar, 'the hold\'s bar is not on screen').toBe(true);
-    expect(mid.spawns.filter((e) => e.group === `hold#${site.key}#w0`).length, 'no wave-1 spawn through the door').toBeGreaterThan(0);
-    // The second wave is due at its share of the hold's world time, and only then.
-    const { waveAt, durationMs } = await page.evaluate(async (u) => (await import(/* @vite-ignore */ u)).HOLD, HOLD_MODULE_URL);
-    const due = [`hold#${site.key}#w0`, ...(mid.elapsed >= waveAt[1] * durationMs ? [`hold#${site.key}#w1`] : [])];
+    expect(mid.spawns.length, 'no shrine spawn through the door').toBeGreaterThan(0);
     for (const e of mid.spawns) {
       const d = Math.hypot(e.x - site.x, e.z - site.z);
       expect(d, `a wave member stood ${d.toFixed(1)} m out: ${JSON.stringify(e)}`).toBeGreaterThanOrEqual(15.9);
       expect(d).toBeLessThanOrEqual(20.1);
-      expect(due, `a wave walked in before it was due, ${mid.elapsed} world ms into the hold`).toContain(e.group);
+      expect(e.group).toBe(`hold#${site.key}#w0`);
     }
     // Out of the ring, past its grace.
     await page.evaluate(({ x, z }) => { window.__holdAt = { ...window.__holdAt, x: x + 30, z }; }, site);
@@ -121,7 +102,7 @@ test.describe('shrine hold', () => {
   test('held to the end, the shrine is lit and its waves dissolve', async ({ page }) => {
     const site = await setUp(page);
     expect(site.why, site.why).toBeUndefined();
-    await pressG(page, site);
+    await pressG(page);
     expect((await read(page)).hold?.key, 'G started no hold beside the shrine').toBe(site.key);
     let r = await read(page);
     for (let i = 0; i < 240 && !r.lit.includes(site.key); i++) { await page.waitForTimeout(500); r = await read(page); }
