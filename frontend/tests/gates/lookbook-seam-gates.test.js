@@ -146,10 +146,29 @@ describe('the gate: ?lookbook=1 exactly, and nothing installed without it', () =
     expect(closed.__craftyLookbook).toBeUndefined();
     const open = fakeWin('?lookbook=1');
     expect(installLookbookSeam(open, deps())).toBe(true);
-    expect(Object.keys(open.__craftyLookbook).sort()).toEqual(['clear', 'clearHostiles', 'dragon', 'form', 'groundAt', 'handPose', 'info', 'look', 'mobs', 'night', 'passTimes', 'passesOff', 'play', 'pose', 'setCycle', 'stage', 'stand', 'unstage', 'frame'].sort());
+    expect(Object.keys(open.__craftyLookbook).sort()).toEqual(['clear', 'clearHostiles', 'dragon', 'form', 'groundAt', 'handPose', 'info', 'look', 'mobs', 'night', 'passTimes', 'passesOff', 'pinTier', 'play', 'pose', 'setCycle', 'stage', 'stand', 'unstage', 'frame'].sort());
     // Installing changes nothing by itself: no pose is set until a script asks.
     expect(lookbookPose()).toBeNull();
     expect(lookbookPinned()).toBe(false);
+  });
+});
+
+describe('pinTier: the tier the frames are judged at holds for the page', () => {
+  it('pins the tier, and every later setQualityTier (boot pick, governor, test hook) leaves it there', () => {
+    const setter = useGameStore.getState().setQualityTier;
+    try {
+      const win = fakeWin('?lookbook=1');
+      installLookbookSeam(win, deps());
+      useGameStore.getState().setQualityTier('low');
+      expect(win.__craftyLookbook.pinTier('high')).toBe('high');
+      useGameStore.getState().setQualityTier('low');
+      useGameStore.getState().setQualityTier('med');
+      expect(useGameStore.getState().qualityTier).toBe('high');
+      expect(win.__craftyLookbook.info().tierPin).toBe('high');
+      expect(() => win.__craftyLookbook.pinTier('ultra')).toThrow(TypeError);
+    } finally {
+      useGameStore.setState({ setQualityTier: setter, qualityTier: 'low' });
+    }
   });
 });
 

@@ -239,8 +239,14 @@ test.describe('ember', () => {
   test('one bar: a day kill fills it, the roar and a grab spend it, a short press says so, a night kill adds nothing', async ({ page }) => {
     await page.addInitScript(installWorldHold);
     await page.addInitScript(installNoticeLog);
+    // Each step's time from the test's start, printed as it is reached, so a run that outlives its budget names its
+    // slow step (main 8e5efd18 ran past 240 s on both tries and passed in 54 s on the third; registry
+    // REVIEW:flakes:ember-one-bar-timeout-on-slow-runner).
+    const t0 = Date.now();
+    const phase = (name) => console.log(`[ember-phase] ${name} at ${Date.now() - t0} ms`);
     await bootDev(page);
     await startPlayActive(page);
+    phase('play');
     await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.GameMethods?.damageMob
       && window.useGameStore.getState().spawnMob && window.useGameStore.getState().getMobFloor, null, { timeout: 60000 })
       .catch((e) => { throw new Error(`SETUP: the mob hooks and camera never came up — ${e.message}`); });
@@ -268,12 +274,14 @@ test.describe('ember', () => {
     }, { seed: SEED, capMs: test.info().timeout || 240000 });
     expect(staged.why, staged.why).toBeUndefined();
 
+    phase('1');
     // 1. ONE BAR. The stack the four meters sat in holds the ember bar, at the seeded value, and none of their labels.
     await expect(page.getByTestId('stat-stack'), 'SETUP: the HUD stat stack never rendered').toBeVisible();
     await expect(bar, 'the stat stack does not hold exactly one ember bar').toHaveCount(1);
     await expect(bar).toContainText(`${SEED}/${EMBER_MAX}`);
     expect(await page.getByTestId('stat-stack').textContent(), 'a retired meter is still on the HUD').not.toMatch(/ROAR!|GRAB!|SNARE!|IMBUE!/);
 
+    phase('2');
     // 2. A SHORT PRESS SAYS SO. R on a bar the roar cannot pay for: the notice, no charge, nothing taken.
     let mark = await noticeMark(page);
     await press(page, 'r');
@@ -282,6 +290,7 @@ test.describe('ember', () => {
     expect(refused.charging || refused.form, `a short roar started anyway: ${JSON.stringify(refused)}`).toBe(false);
     expect(refused.ember, 'a refused roar took ember').toBe(SEED);
 
+    phase('2b');
     // 2b. THE ROAR'S GATE IS THE FULL BAR. R held past the charge window one kill short starts no charge and no form
     // (step 4 holds R the same way on a full bar and sees the form, so this reading is not a dead instrument).
     await page.keyboard.down('r');
@@ -303,6 +312,7 @@ test.describe('ember', () => {
     expect(heldShort.started, `R held on ${SEED} ember started the roar: ${JSON.stringify(heldShort)}`).toBe(false);
     expect(heldShort.ember, 'a held short roar took ember').toBe(SEED);
 
+    phase('2c');
     // 2c. A ROAR WHOSE BAR IS DRAINED WHILE IT CHARGES SAYS SO. R held on a full bar starts the charge; the bar drops to
     // one short before the commit: no form, nothing taken, and the notice.
     await page.evaluate((v) => window.useGameStore.setState({ ember: v }), ROAR_COST);
@@ -318,6 +328,7 @@ test.describe('ember', () => {
     expect(await page.evaluate(backAtHead, { eyeM: EYE_HEIGHT_M, bobM: EYE_BOB_M }), 'SETUP: the camera never came back to the head after the drained charge').toBe(true);
     await page.evaluate((v) => window.useGameStore.setState({ ember: v }), SEED);
 
+    phase('3');
     // 3. A DAY KILL FILLS IT, by a real left click on a 1-HP zombie.
     const day = await page.evaluate(stageZombie);
     expect(day.why, day.why).toBeUndefined();
@@ -335,6 +346,7 @@ test.describe('ember', () => {
     await expect.poll(async () => (await S()).ember, { message: 'a day kill by the player did not fill the bar by the Husk\'s bank' }).toBe(SEED + ZOMBIE);
     await expect(bar, 'the bar on the HUD did not rise with the kill').toContainText(`${ROAR_COST}/${EMBER_MAX}`);
 
+    phase('4');
     // 4. THE ROAR SPENDS IT. R held until the form commits (the charge must see the key down across frames).
     await page.keyboard.down('r');
     await expect.poll(async () => (await S()).form, { message: 'R held on a full bar never committed the beast form', timeout: 30000 }).toBe(true);
@@ -349,6 +361,7 @@ test.describe('ember', () => {
     await release(page, 'r');
     expect(await page.evaluate(backAtHead, { eyeM: EYE_HEIGHT_M, bobM: EYE_BOB_M }), 'SETUP: the camera never came back to the head after the form').toBe(true);
 
+    phase('5');
     // 5. A NIGHT KILL ADDS NOTHING, by the same click on the same kind of zombie, onto a bar that could show a gain.
     expect(await page.evaluate(setTime, 0.0), 'SETUP: midnight did not read as night').toBe(false);
     await page.evaluate((v) => window.useGameStore.setState({ ember: v }), NIGHT_SEED);
@@ -365,6 +378,7 @@ test.describe('ember', () => {
     expect((await S()).ember, 'a night kill filled the bar').toBe(NIGHT_SEED);
     await expect(bar).toContainText(`${NIGHT_SEED}/${EMBER_MAX}`);
 
+    phase('6');
     // 6. A GRAB SPENDS ITS PRICE, on V held until the phantom block is held.
     await page.keyboard.down('v');
     await expect.poll(async () => (await S()).held, { message: 'V held with the bar paid for never grabbed', timeout: 30000 }).toBe(true);
@@ -372,6 +386,7 @@ test.describe('ember', () => {
     expect((await S()).ember, 'the grab did not spend its price').toBe(NIGHT_SEED - GRAB_COST);
     await expect(bar).toContainText(`${NIGHT_SEED - GRAB_COST}/${EMBER_MAX}`);
 
+    phase('7');
     // 7. A GRAB THE BAR CANNOT PAY FOR SAYS SO. The block leaves the hands first (a V press drops it, or MAX_HOLD_SEC, which
     // a slow runner can reach first, already has); past the grab's cooldown, V on a bar one short raises the notice and
     // grabs nothing.
