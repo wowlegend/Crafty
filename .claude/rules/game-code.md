@@ -17,7 +17,8 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   against the storybook board (`docs/superpowers/specs/2026-12-13-storybook-look-reference.md`) and main's last frames.
   Read the frames yourself, every time: `git fetch origin refs/look/<head sha>` then
   `git show FETCH_HEAD:frames/eye-000-0.30.jpg > /tmp/eye.jpg` and open the image (`git show FETCH_HEAD:README.md` is
-  the verdict). Say what you saw, against the board, in the PR's DECISIONS item. `land.mjs finish` refuses a regressed
+  the verdict). The played First Night's takes (J1) publish the same way, to `refs/first-night/<head sha>-take-<n>`
+  (`first-night.json`, `hero.jpg`, `frames/`). Say what you saw, against the board, in the PR's DECISIONS item. `land.mjs finish` refuses a regressed
   look until the PR carries `look:read`, which means a session read the frames and recorded why the look stands.
   `tile-preview.mjs` (CPU diorama) stays the fast loop between pushes (DECISIONS 2026-12-13 item 600, and the look
   judge's item).

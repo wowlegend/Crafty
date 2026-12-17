@@ -64,3 +64,13 @@ D+7. **The lookbook matches a drawn mob to its own mob, not to one nearby** (`re
      live run's control is unchanged. Row REVIEW:w3a-pr-a:frame-matches-by-proximity closes. Reflection: a match by
      position was chosen because the model had no handle on its mob; the process fix is that a probe matching drawn
      objects to state reads an identity the draw carries, which `.claude/rules/game-code.md` now says.
+
+D+8. **The played First Night's takes publish their frames to a ref a cloud session can read**
+     (`.github/workflows/first-night-awaiting.yml` played job, `scripts/ci/look-prune.mjs`). Why: J1 uploads its
+     verdict, hero frame and a frame every 30 s only as an artifact, and the cloud sessions' network refuses the
+     artifact host, so REVIEW:w3a-first-night:j1-verdict and h1-flame-verdict (does the night read as a siege, does the
+     draining flame earn its place) could never be judged from here. Each take now pushes first-night.json, hero.jpg
+     and its frames at 800 px to `refs/first-night/<head sha>-take-<n>`, as look.yml does for the look sheet; the
+     prune deletes them with the look sheets after 60 days. Reflection: two MED verdict rows sat open on evidence
+     that existed but could not be reached; the process fix is this publish, and the rule (game-code.md, Looks) that
+     names where a session reads it.
