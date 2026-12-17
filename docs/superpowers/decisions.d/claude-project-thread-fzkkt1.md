@@ -38,3 +38,11 @@ was a starved runner (every spec on that shard logged unread canvases, a 372 ms 
 signal), and regen under WebGPU passed on main's run; both are noted on their registry rows, and no limit was
 widened. Reflection: a slow test on one run is evidence about the runner until a second run agrees; reading the
 neighbouring specs' timings on the same job settled it in one log.
+
+D+5. **The look judge finds main's frames after a fast-forward landing.** PR #125 landed by fast-forward, so main's
+push run had the same head sha as the PR's last run, which had already published `refs/look/1e6f2b5c`; main's publish
+was rejected, the run failed, and the baseline query (newest *successful* main push run) then found none, so this
+PR's first run was judged without a baseline. Every landing through land.mjs is a fast-forward, so this would have
+recurred on every one. Publishing now keeps an existing sheet for the same sha (same code, same frames), and the
+baseline is the newest completed main push run that left a `look-frames` artifact. Reflection: the judge's first
+main run was never read after it landed; the PR's own first look run read "no baseline" and that line was the alarm.
