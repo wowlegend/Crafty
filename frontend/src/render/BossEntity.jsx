@@ -21,6 +21,7 @@ import { windupRamp } from '../game/attackTelegraph.js';
 import { bossCaptureReset, BOSS_REST } from '../game/captureRest.js';
 import { lookbookDragonHold } from './lookbookState.js';
 import { dragonModel, loadDragonModel } from './dragonModel.js';
+import { shadersBuiltBefore } from './useShadersBuilt.js';
 import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY } from './dragonTelegraphs.js';
 import { UI } from '../theme/tokens.js';
 import { registerTestHook } from '../devtest/testBridge.js';
@@ -118,7 +119,7 @@ export const BossEntity = React.memo(({ bossActive, bossPositionRef, bossPhase, 
     // The authored dragon (render/dragonModel.js) replaces the box parts once it loads and its shaders are built; the
     // box draws until then, and stays if the load fails.
     const [model, setModel] = useState(dragonModel);
-    const [bodyReady, setBodyReady] = useState(false);
+    const [bodyReady, setBodyReady] = useState(() => !!model && shadersBuiltBefore(model.gltf));
     const markBodyReady = useCallback(() => setBodyReady(true), []);
     useEffect(() => {
         if (model) return undefined;

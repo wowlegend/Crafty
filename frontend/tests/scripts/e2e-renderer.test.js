@@ -22,6 +22,11 @@ describe('withRenderer', () => {
     expect(withRenderer('/?renderer=webgpu', 'webgpu')).toBe('/?renderer=webgpu');
   });
 
+  it('leaves an address that names its own renderer as it is: a spec that asks for WebGPU gets it under the WebGL suite', () => {
+    expect(withRenderer('/?renderer=webgpu', 'webgl')).toBe('/?renderer=webgpu');
+    expect(withRenderer('http://localhost:4179/?renderer=webgl&x=1', 'webgpu')).toBe('http://localhost:4179/?renderer=webgl&x=1');
+  });
+
   it('leaves a page that is not the game alone', () => {
     expect(withRenderer('/tests/e2e/_fog-probe.html', 'webgpu')).toBe('/tests/e2e/_fog-probe.html');
     expect(withRenderer('about:blank', 'webgpu')).toBe('about:blank');
@@ -29,9 +34,10 @@ describe('withRenderer', () => {
 });
 
 describe('rendererFromEnv', () => {
-  it('is webgpu for exactly that value, and nothing otherwise', () => {
+  it('is webgpu or the page\'s own pick for exactly those values, and the WebGL renderer otherwise', () => {
     expect(rendererFromEnv({ E2E_RENDERER: 'webgpu' })).toBe('webgpu');
-    expect(rendererFromEnv({ E2E_RENDERER: 'WebGPU' })).toBe(null);
-    expect(rendererFromEnv({})).toBe(null);
+    expect(rendererFromEnv({ E2E_RENDERER: 'default' })).toBe(null);
+    expect(rendererFromEnv({ E2E_RENDERER: 'WebGPU' })).toBe('webgl');
+    expect(rendererFromEnv({})).toBe('webgl');
   });
 });
