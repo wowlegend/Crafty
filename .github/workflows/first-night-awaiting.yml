@@ -22,6 +22,7 @@ on:
       - 'frontend/tests/e2e/captain-dawn-respawn.spec.js'
       - 'frontend/tests/e2e/lantern-ward-lend.spec.js'
       - 'frontend/tests/e2e/respawn-mined.spec.js'
+      - 'frontend/tests/e2e/lantern-by-hand.spec.js'
       - 'frontend/tests/e2e/_firstNight*.js'
       - 'frontend/scripts/visual/first-night.mjs'
       - 'frontend/scripts/visual/_firstNight.mjs'
@@ -64,8 +65,8 @@ jobs:
         run: bash ../ci/install-chromium.sh
 
       - name: The First Night, every beat
-        # The beats stand in five spec files (tests/e2e/_firstNightBeats.js SPLIT says why).
-        run: npx playwright test tests/e2e/first-night.spec.js tests/e2e/night-beast-regen.spec.js tests/e2e/captain-dawn-respawn.spec.js tests/e2e/lantern-ward-lend.spec.js tests/e2e/respawn-mined.spec.js --workers=1 --reporter=line
+        # The beats stand in six spec files (tests/e2e/_firstNightBeats.js SPLIT says why).
+        run: npx playwright test tests/e2e/first-night.spec.js tests/e2e/night-beast-regen.spec.js tests/e2e/captain-dawn-respawn.spec.js tests/e2e/lantern-ward-lend.spec.js tests/e2e/respawn-mined.spec.js tests/e2e/lantern-by-hand.spec.js --workers=1 --reporter=line
 
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()

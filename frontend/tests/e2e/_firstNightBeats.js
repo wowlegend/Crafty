@@ -122,6 +122,7 @@ const SPLIT = Object.freeze({
   'captain-dawn-respawn.spec.js': ['e', 'f'],
   'lantern-ward-lend.spec.js': ['g', 'h'],
   'respawn-mined.spec.js': ['i'],
+  'lantern-by-hand.spec.js': ['j'],
 });
 
 /**
@@ -251,6 +252,31 @@ const aimAtCellTop = ({ x, z, y }) => {
   c.rotation.order = 'YXZ';
   c.rotation.set(Math.atan2(top - c.position.y, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), 0);
   c.updateMatrixWorld();
+  return true;
+};
+
+/** IN THE PAGE: aimAtCellTop again on the next mousedown, in a capture listener that runs before the game's handler, and
+ *  what the build ray reads there (window.__fnCellAim). Under a held lock CI's synthetic mouse turns the view 640 x 400 px
+ *  between an aim and the click (tests/e2e/talents.spec.js measured it), which took a 2 m aim at a lantern onto the
+ *  ground at the feet; an aim set on the click's own mousedown is the one the click is made with. */
+const armAimAtCell = ({ x, z, y }) => {
+  window.__fnCellAim = null;
+  window.addEventListener('mousedown', () => {
+    const s = window.useGameStore.getState();
+    const top = Number.isFinite(y) ? y : s.getMobFloor?.(x + 0.5, z + 0.5, 120);
+    const c = window.__threeCamera;
+    if (!Number.isFinite(top) || !c) { window.__fnCellAim = { aimed: false }; return; }
+    const dx = x + 0.5 - c.position.x;
+    const dz = z + 0.5 - c.position.z;
+    c.rotation.order = 'YXZ';
+    c.rotation.set(Math.atan2(top - c.position.y, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), 0);
+    c.updateMatrixWorld();
+    const ray = window.GameMethods?.castBuildRay?.();
+    window.__fnCellAim = {
+      aimed: true, at: +performance.now().toFixed(1), ray: ray ? `${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : null,
+      active: window.__craftyTest.call('readIntents').active === true,
+    };
+  }, { capture: true, once: true });
   return true;
 };
 
@@ -1052,7 +1078,7 @@ async function respawnSetup(page, lap) {
   return lantern;
 }
 
-beat('g', 'ward: the Forge sells a lantern; placed, 200 ambient attempts put none within 16 m of it; mined, some', async (page, ctx) => {
+beat('g', 'ward: the Forge sells a lantern; standing, 200 ambient attempts put none within 16 m of it; gone, some', async (page, ctx) => {
   const { red, standIn } = ctx;
   const t0 = Date.now();
   const lap = (what) => console.log(`[first-night] (g) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
@@ -1076,12 +1102,12 @@ beat('g', 'ward: the Forge sells a lantern; placed, 200 ambient attempts put non
     standIn('a lantern put in the bag by the store\'s addToInventory');
     await page.evaluate(() => window.useGameStore.getState().addToInventory('lantern', 1));
   }
-  let lantern = await placeLantern(page, ctx, lap);
-  lap('lantern placed');
-  if (!lantern) {
-    standIn(`the place a lantern would stand (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}), for the attempts around it`);
-    lantern = LANTERN_STAND_IN;
-  }
+  // (g)'s subject is the ward, read off the store's lantern index (game/lights.js litLights): the lantern is seated in the
+  // record as a place's settle writes it, and emptied there as a mine records it. Placing and mining it by real clicks is
+  // beat (j): both on one starved page took (g) past its budget (a lantern placed 64 s in on 08b130bf, timeouts at 2.2 min).
+  const lantern = await seatLantern(page);
+  presence(lantern, `no ground at (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}) to stand a lantern on`);
+  lap('lantern seated');
   const away = { x: lantern.x - 40, z: lantern.z, heading: 90 };
   const attempts = () => page.evaluate((n) => {
     const out = window.__craftyTest.call('ambientAttempts', n);
@@ -1104,13 +1130,13 @@ beat('g', 'ward: the Forge sells a lantern; placed, 200 ambient attempts put non
   red('ward', hook && within(warded, 0, 16) === 0, hook
     ? `${within(warded, 0, 16)} of ${placedOf(warded)} placements within 16 m of the lantern (${within(warded, 16, 30)} at 16-30 m)`
     : 'no attempts to read the ward by: no ambientAttempts hook');
-  const mined = await mineLantern(page, lantern, ctx);
-  lap('lantern mined');
+  const mined = await unseatLantern(page, lantern);
+  lap('lantern gone');
   await stand(page, away);
   const open = hook ? await attempts() : null;
   if (open) read(open);
   red('open', Boolean(open) && mined && within(open, 0, 16) > 0, open
-    ? `${mined ? 'with the lantern mined' : 'the lantern not mined'}, ${within(open, 0, 16)} of ${placedOf(open)} placements within 16 m of its place: the ward reads nothing`
+    ? `${mined ? 'with the lantern gone from the index' : 'the lantern still indexed'}, ${within(open, 0, 16)} of ${placedOf(open)} placements within 16 m of its place: the ward reads nothing`
     : 'no attempts to read the open ground by: no ambientAttempts hook');
 });
 
@@ -1158,7 +1184,34 @@ beat('i', 'respawn, the lantern mined: a fall beside its place rises at the Hear
     : `no lantern was placed and mined, so a death beside its place cannot show the fallback (rose ${d.rose.hearth.toFixed(1)} m from the Hearth)`);
 });
 
-// --- the lantern, for (f), (g) and (i): chosen on the hotbar by the real wheel, placed by a real right click, mined by a left ---
+beat('j', 'lantern: placed by a real right click and mined by a real left click, each aimed on its own mousedown', async (page, ctx) => {
+  // Its own page and budget, apart from (g): the clicks' stand, settle and aim on a starved runner took (g) past its 120 s
+  // (a lantern placed 64 s in on 08b130bf, 2.2 min timeouts), and the ward needs none of them.
+  const { red } = ctx;
+  const t0 = Date.now();
+  const lap = (what) => console.log(`[first-night] (j) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  await enterPlay(page);
+  await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0));
+  lap('in play');
+  const at = await placeLantern(page, ctx, lap);
+  if (!at) return;
+  lap('lantern placed');
+  // Mined by a left click aimed at the lantern's middle on its own mousedown: an aim set before the click was turned by
+  // CI's synthetic mouse onto the ground at the feet (REVIEW:first-night:g-click-mines-underfoot, 143cb229, 82c811ba).
+  await page.evaluate(armAimAtCell, { x: at.x, z: at.z, y: at.y + 0.5 });
+  await page.evaluate(frames, 2);
+  await holdActive(page);
+  const clickedAt = Date.now();
+  await page.mouse.click(640, 400);
+  const gone = await withinPageTicks(page, () => (window.useGameStore.getState().lanterns?.length ?? 0) === 0);
+  lap('mine read');
+  if (gone && (Date.now() - clickedAt) / 1000 > 5) console.log(`[first-night] the lantern went ${((Date.now() - clickedAt) / 1000).toFixed(1)} s after the click`);
+  red('mine', gone, `a real left click aimed at the lantern at ${at.x},${at.y},${at.z} left it in the index: the aim on its mousedown `
+    + `${JSON.stringify(await page.evaluate(() => window.__fnCellAim))}, the cell holds `
+    + JSON.stringify(await page.evaluate((k) => window.useGameStore.getState().worldBlocks?.get(k) ?? null, `${at.x}_${at.y}_${at.z}`)));
+});
+
+// --- the lantern, for (j): chosen on the hotbar by the real wheel, placed by a real right click, mined by a left ---
 
 /** Wait until the streamer has no chunk asked of the worker and not yet mounted: the worker answers an edit after the
  *  generations queued before it, and on a slow runner a click while chunks were still generating paid for the lantern
@@ -1210,6 +1263,7 @@ async function placeLantern(page, { red }, lap = () => {}) {
   // A refusal raises its text through addNotification with no notice key, so the DOM log above never holds it.
   const raised = await raisedMark(page);
   const inFlight = await page.evaluate(() => window.__craftyTest.call('readChunksInFlight'));
+  await page.evaluate(armAimAtCell, { x: LANTERN_STAND[0], z: LANTERN_STAND[1] - 2 });
   lap('aimed, clicking');
   const clickedAt = Date.now();
   await page.mouse.click(640, 400, { button: 'right' });
@@ -1222,6 +1276,7 @@ async function placeLantern(page, { red }, lap = () => {}) {
   const tookS = (Date.now() - clickedAt) / 1000;
   if (placed && tookS > 5) console.log(`[first-night] the lantern stood ${tookS.toFixed(1)} s after the click (${inFlight} chunks in flight at it)`);
   const why = placed ? '' : `, ${bagAfterClick} in the bag just after the click, the lantern not by 20 s (${inFlight} chunks in flight at the click), `
+    + `the aim on its mousedown ${JSON.stringify(await page.evaluate(() => window.__fnCellAim))}, `
     + `raised ${JSON.stringify(await raisedSince(page, raised))}` + await page.evaluate(() => {
     const s = window.useGameStore.getState();
     const ray = window.GameMethods?.castBuildRay?.();
@@ -1252,28 +1307,6 @@ async function unseatLantern(page, at) {
     s.setWorldBlocks(new Map(s.worldBlocks).set(k, 0));
     return (window.useGameStore.getState().lanterns?.length ?? 0) === 0;
   }, `${at.x}_${at.y}_${at.z}`);
-}
-
-/** The lantern mined by the game's own mine verb (GameMethods.terrainVerbs.mine, world/mineAtHit.js), handed its cell as
- *  a left click's build ray hands it: (g)'s subject is the ward, open again once the lantern is gone, and the click's own
- *  aim is not. A real left click 2 m from it mined the cell under the player on starved runners instead (143cb229 and
- *  82c811ba shard 5: the ray read the lantern before and after the click, the verb was handed the cell below the feet;
- *  `REVIEW:first-night:g-click-mines-underfoot`), and its stand, settle and aim cost (g) the 30 s that took it past its
- *  budget (3be47666). Whether the index let the lantern go. */
-async function mineLantern(page, at, { red }) {
-  const held = (await page.evaluate(readNight)).lanterns?.length ?? 0;
-  if (!red('mine', held === 1, `no lantern in the store's index to mine (it holds ${held})`)) return false;
-  const handed = await page.evaluate(({ x, y, z }) => {
-    const verbs = window.GameMethods?.terrainVerbs;
-    if (!verbs?.mine) return false;
-    verbs.mine({ targetedX: x, targetedY: y, targetedZ: z, targetCoords: `${x}_${y}_${z}` });
-    return true;
-  }, at);
-  presence(handed, 'the game publishes no mine verb (GameMethods.terrainVerbs.mine)');
-  const gone = await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 0, null, { timeout: 8000 })
-    .then(() => true, () => false);
-  return red('mine', gone, `the mine verb handed the lantern's cell ${at.x},${at.y},${at.z} left it in the index: `
-    + JSON.stringify(await page.evaluate((k) => window.useGameStore.getState().worldBlocks?.get(k), `${at.x}_${at.y}_${at.z}`)));
 }
 
 /** Stand at `at`, fall to a lethal hit, press Respawn, and hold the input gate again; where the body rose. A respawn
@@ -1315,6 +1348,6 @@ export const denominator = () => {
     + `${awaiting.length} await their units (${awaiting.map((id) => `${id}: ${unitsOf(AWAITS[id]).join(' ')}`).join('; ') || 'none'}), `
     + `${reds} reds recorded; ${OPT_IN ? 'FIRST_NIGHT_AWAITING=1: the awaiting beats run, red as recorded' : 'the awaiting beats are skipped (FIRST_NIGHT_AWAITING=1 runs them red)'}`);
   expect(declared, 'the beats are not each registered once, in order').toEqual([...BEATS]);
-  expect(Object.values(SPLIT).flat(), 'the spec files do not declare each of the nine beats once, in order').toEqual([...BEATS]);
+  expect(Object.values(SPLIT).flat(), 'the spec files do not declare each of the ten beats once, in order').toEqual([...BEATS]);
   expect(Object.keys(AWAITS).filter((id) => !BEATS.includes(id)), 'AWAITS lists a beat the file does not have').toEqual([]);
 };

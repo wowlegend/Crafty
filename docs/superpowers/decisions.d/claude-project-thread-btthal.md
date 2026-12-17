@@ -34,3 +34,12 @@ D+4. **Beat (e) waits for the captain's kill on the page's own seconds, and (g)'
      Reflection: both rows were opened from a failure line that named the aim but not the clock it was read on; the
      process fix is that a miss line after a real input carries the input's own time beside the read's, so a stall
      reads as one.
+
+D+5. **The lantern's real clicks are beat (j), on their own page** (`tests/e2e/lantern-by-hand.spec.js`). Why: (g) ran the
+     wheel, the stand, the world settle, a right click and a left click before its 200 ambient attempts, and on a starved
+     runner it ran past its 120 s (a lantern placed 64 s in on 08b130bf, about 5 of 25 runs at 2.2 min). The ward needs
+     none of the clicks, so (g) seats and empties the lantern in the record and (j) places it by a real right click and
+     mines it by a real left click, each aimed on its own mousedown (armAimAtCell), the mine waited on the page's seconds.
+     The game's mine verb stand-in (mineLantern) is deleted: (j) proves the click itself. Reflection: a beat that proves
+     two things on one page pays for both on its slowest runner; the process fix is that a beat whose lap log shows its
+     setup costing more than half its budget is split before its timeout is read as a game bug.
