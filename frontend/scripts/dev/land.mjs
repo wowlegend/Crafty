@@ -25,11 +25,14 @@
  * DECISIONS FRAGMENTS. A lane writes its decisions in its own file, `docs/superpowers/decisions.d/<branch>.md`, as one
  * dated `## ` heading and items numbered `D+1.`, `D+2.`, and refers to them anywhere in the PR as `item D+1`. Under
  * the lock, after main is merged in, `prepare` folds every fragment into the top of DECISIONS.md with the next free
- * numbers and replaces each `D+n` in the files the branch changed. No two PRs can then take one number.
+ * numbers and replaces each `D+n` in the files the branch changed. No two PRs can then take one number. A branch that
+ * released the lock after a prepare keeps that fold, and main may take its numbers meanwhile: its next merge of main
+ * conflicts in DECISIONS.md, and the fold is reverted so prepare can fold the fragment again.
  *
  *   node scripts/dev/land.mjs status          the lock, the queue and main
  *   node scripts/dev/land.mjs claim [--jump]  take the lock for this branch's PR, or join the queue (exit 3: wait)
- *   node scripts/dev/land.mjs prepare         holding the lock: merge main, fold the fragments, commit, push
+ *   node scripts/dev/land.mjs prepare         holding the lock: merge main, collapse a registry row the merge left
+ *                                              twice, fold the fragments, commit, push
  *   node scripts/dev/land.mjs finish [--wait] holding the lock: `ci ok` green on HEAD and main not moved, then
  *                                              fast-forward main to HEAD and release the lock; --wait polls CI for
  *                                              up to 9 minutes in the one call (exit 3: still running, call again)
@@ -256,6 +259,21 @@ function strandedHere(root = ROOT) {
 }
 
 /** PURE: a branch name as a fragment's file name. */
+/**
+ * PURE: what to tell a holder whose merge of main conflicted. A conflict in DECISIONS.md after an earlier prepare is
+ * the fold that prepare made then: main has since taken those numbers, so the fold has to come back out (a revert, not
+ * a hand merge, which would keep the stale numbers) and prepare folds the fragment again with the next free ones.
+ */
+export function conflictAdvice(conflicts, prNumber) {
+  const files = conflicts.split('\n').filter(Boolean);
+  const lines = [`main does not merge cleanly into #${prNumber}. Conflicts:`, ...files];
+  if (files.includes(DECISIONS)) {
+    lines.push(`If an earlier prepare folded this branch's fragment, abort the merge, \`git revert\` that fold commit (the one titled "fold the decisions fragment"), commit, then run prepare again: it numbers the fragment anew.`);
+  }
+  lines.push('Otherwise resolve them, commit the merge, then run prepare again.');
+  return lines.join('\n');
+}
+
 export const fragmentName = (branch) => `${branch.replace(/[^A-Za-z0-9._-]+/g, '-')}.md`;
 
 /* ---------- effects ---------- */
@@ -481,7 +499,7 @@ function main(argv) {
       // A merge with no conflicted file failed in a commit hook: say which, or the list below reads empty.
       const conflicts = git('diff', '--name-only', '--diff-filter=U');
       console.log(conflicts
-        ? `main does not merge cleanly into #${pr.number}. Conflicts:\n${conflicts}\nResolve them, commit the merge, then run prepare again.`
+        ? conflictAdvice(conflicts, pr.number)
         : `main merged into #${pr.number} without conflicts, but the merge commit was refused: ${mergeError}\nThe merge is staged: fix what the hook names, commit it, then run prepare again.`);
       return 1;
     }
