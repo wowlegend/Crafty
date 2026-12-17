@@ -1,10 +1,12 @@
-import { test, expect } from './_fixtures.js';
+import { test, expect, E2E_DPR_CAP } from './_fixtures.js';
+import { rendererFromEnv } from './_renderer.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { STAGGER_MS, PERFECT_WINDOW_MS } from '../../src/game/perfectDodge.js';
 import { roarFalloff, DRAGON_MOVES } from '../../src/game/dragonMoves.js';
 import { SPELL_TYPES } from '../../src/game/spells.js';
 import { ZONE_DEFS } from '../../src/game/elementZones.js';
 import { UI } from '../../src/theme/tokens.js';
+import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 
 // THE DRAGON'S FIRST HALF, IN THE RUNNING GAME (DECISIONS 2026-10-30 items 123-126; task script
 // docs/superpowers/plans/2026-10-30-crafty-w3b-dragon.md, B6). The unit tests prove the move machine, the record and the
@@ -36,6 +38,11 @@ import { UI } from '../../src/theme/tokens.js';
 //   R25 SquadAISystem / ElementZoneSystem / the spell's burn back on the bare mob list -> that path's case
 // BLIND SPOT: the dragon's own flight into reach (pinned here), the phase-0 dive, the heavy chain through real mouse
 // holds, the touch dodge, the slam (no case reaches it), and the lookbook's held tells (frames, not a gate).
+
+// A QUARTER-SIZE CANVAS UNDER ?renderer=webgpu (DECISIONS item 710's reason): this spec reads no pixel, only the
+// dragon's record, its decal's material and the store, and the forced WebGPU workflow draws on three's WebGL 2 backend,
+// a path no player takes, at well over a second a frame. The WebGL arm keeps the suite's cap.
+test.use({ e2eDprCap: rendererFromEnv() === 'webgpu' ? 0.25 : E2E_DPR_CAP });
 
 test.describe('the dragon fight', () => {
   test.setTimeout(300000);
@@ -256,8 +263,11 @@ test.describe('the dragon fight', () => {
     expect(st.why, st.why).toBeUndefined();
 
     // A fireball planted with its mark `off` metres north of where the player stands, then flown: where it burst, whether
-    // it hit, and every fireball hit the player took meanwhile.
-    const shot = (off) => page.evaluate(async ({ off }) => {
+    // it hit, and every fireball hit the player took meanwhile. Its 8 s budget is counted on the clock its flight runs
+    // on: each frame's world time capped at MAX_FRAME_STEP_SEC (BossEntity steps it by worldDelta). worldNow is wall
+    // time minus freezes, so on a frame slower than the cap it outruns the flight, and at the forced WebGPU workflow's
+    // frame times 8 s of it was five frames, too few for the windup and a flight that moves at most 4 m a frame.
+    const shot = (off) => page.evaluate(async ({ off, maxStepMs }) => {
       const call = (n, ...a) => window.__craftyTest.call(n, ...a);
       const frame = () => new Promise((r) => requestAnimationFrame(r));
       const store = window.useGameStore;
@@ -279,31 +289,35 @@ test.describe('the dragon fight', () => {
       store.setState({ damagePlayer: (amount, source, ...rest) => { hits.push({ amount, source: String(source) }); return real?.(amount, source, ...rest); } });
       store.setState({ hitstopUntil: performance.now() });
       const w0 = call('worldNow'), t0 = performance.now();
-      let r = during;
-      while (call('worldNow') - w0 < 8000 && performance.now() - t0 < 20000) {
+      let r = during, stepped = 0, frames = 0, last = w0;
+      while (stepped < 8000 && performance.now() - t0 < 20000) {
         await frame();
+        const w = call('worldNow');
+        stepped += Math.min(w - last, maxStepMs);
+        last = w;
+        frames += 1;
         r = call('readDragon');
         if (r.bursts.count > n0) break;
       }
       store.setState({ damagePlayer: real });
       store.getState().triggerHitstop(60000);
       return { due, aim, feet, decal: during.decal, burst: r.bursts.count > n0 ? r.bursts.log[r.bursts.log.length - 1] : null,
-        fireballHits: hits.filter((h) => /Fireball/.test(h.source)), waited: call('worldNow') - w0 };
-    }, { off });
+        fireballHits: hits.filter((h) => /Fireball/.test(h.source)), waited: call('worldNow') - w0, stepped, frames };
+    }, { off, maxStepMs: MAX_FRAME_STEP_SEC * 1000 });
 
     const miss = await shot(4);
     expect(miss.decal, `no disc during the fireball's windup: ${JSON.stringify(miss)}`).not.toBeNull();
     expect(miss.decal.shape).toBe('disc');
     expect(miss.decal.radius).toBeCloseTo(DRAGON_MOVES.fireball.radius, 3);
     expect(Math.hypot(miss.decal.at[0] - miss.aim[0], miss.decal.at[2] - miss.aim[1]), `the disc is not on the mark: ${JSON.stringify(miss)}`).toBeLessThan(0.05);
-    expect(miss.burst, `SETUP: the fireball never burst in 8 s of world time: ${JSON.stringify(miss)}`).not.toBeNull();
+    expect(miss.burst, `SETUP: the fireball never burst in 8 s of stepped world time: ${JSON.stringify(miss)}`).not.toBeNull();
     expect(Math.hypot(miss.burst.x - miss.aim[0], miss.burst.z - miss.aim[1]), `the fireball burst off its mark: ${JSON.stringify(miss)}`).toBeLessThan(0.05);
     expect(Math.hypot(miss.feet[0] - miss.aim[0], miss.feet[1] - miss.aim[1]), 'SETUP: the player was not 4 m off the mark').toBeCloseTo(4, 1);
     expect(miss.burst.hit, `the fireball hit a player 4 m off its disc: ${JSON.stringify(miss)}`).toBe(false);
     expect(miss.fireballHits, `a fireball damaged the player 4 m off its disc: ${JSON.stringify(miss)}`).toEqual([]);
 
     const hit = await shot(0);
-    expect(hit.burst, `SETUP: the fireball never burst in 8 s of world time: ${JSON.stringify(hit)}`).not.toBeNull();
+    expect(hit.burst, `SETUP: the fireball never burst in 8 s of stepped world time: ${JSON.stringify(hit)}`).not.toBeNull();
     expect(hit.burst.hit, `the fireball missed a player standing on its disc: ${JSON.stringify(hit)}`).toBe(true);
     expect(hit.fireballHits, `the fireball on its disc did not damage the player once: ${JSON.stringify(hit)}`).toHaveLength(1);
   });
