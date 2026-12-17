@@ -70,3 +70,22 @@ export function makeMobFloorProbe(rapier, world, unindexed) {
     return floorInColumn(columnFaces(castDown, feet), feet, clearance, reach);
   };
 }
+
+/**
+ * (a, b) -> whether a fixed collider (terrain, a placed cell) lies on the segment from a to b ({x, y, z} each). An
+ * enemy arrow is stopped by it (game/enemyProjectiles.js). `solid = true`, so a segment starting inside a placed cell's
+ * cuboid is blocked at once; a trimesh is hollow, so one starting inside the ground is blocked where it leaves.
+ *   unindexed  () => the colliders made since the last step (placedCells.unindexed), or undefined
+ */
+export function makeSegmentProbe(rapier, world, unindexed) {
+  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
+  const onlyFixed = rapier.QueryFilterFlags.ONLY_FIXED | rapier.QueryFilterFlags.EXCLUDE_SENSORS;
+  return (a, b) => {
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+    const len = Math.hypot(dx, dy, dz);
+    if (!(len > 1e-6)) return false;
+    ray.origin.x = a.x; ray.origin.y = a.y; ray.origin.z = a.z;
+    ray.dir.x = dx / len; ray.dir.y = dy / len; ray.dir.z = dz / len;
+    return castToi(world, ray, len, true, onlyFixed, undefined, unindexed) !== null;
+  };
+}
