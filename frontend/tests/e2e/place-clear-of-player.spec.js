@@ -141,13 +141,20 @@ function sweepHostiles() {
   return swept;
 }
 
-/** In the page, on every drawn frame: first until the block written at `cell` closes round the eye (a world ray from the
+/** In the page: write a block at `cell`, then on every drawn frame: first until it closes round the eye (a world ray from the
  *  camera meets a collider within 0.7 m every way), giving up only once both `minWaitFrames` frames and `minWaitMs` have
  *  passed; then, counting from that frame, until the capsule no longer reaches into the cell, at most `maxFrames` frames.
  *  Resolves to { closedOn, at (the body at the closure, and whether the capsule reached into the cell), clearOn (frames
  *  after the closure, or null) }, or { closedOn: null, frames, ms, last } when the block never closed. */
 function boxedThenClear({ cell, maxFrames, minWaitFrames, minWaitMs }) {
   const [x, y, z] = cell.split('_').map(Number);
+  // Written here, as a load writes a save's placed blocks, so the first reading is the frame after the write: written in
+  // an evaluate of its own, the block closed and the watch stood the player on its top before this one's first frame on
+  // a starved runner (#132's CI on d2fcdd48, 3/3: the body already on the block's top).
+  const s = window.useGameStore.getState();
+  const cx = Math.floor(x / 16), cz = Math.floor(z / 16);
+  s.terrainWorker.postMessage({ type: 'update_block', payload: { cx, cz, x: x - cx * 16, y, z: z - cz * 16, blockType: 1 } });
+  s.setWorldBlocks(new Map(s.worldBlocks).set(cell, 1));
   const dirs = { up: [0, 1, 0], down: [0, -1, 0], n: [0, 0, -1], s: [0, 0, 1], w: [-1, 0, 0], e: [1, 0, 0] };
   const round = (v) => Math.round(v * 100) / 100;
   const read = () => {
@@ -492,9 +499,6 @@ test.describe('placing beside the player at the shore', () => {
       const cell = camCell();
       const t = rb.translation();
       if (!inCapsule(cell)) return { why: `SETUP: the camera's cell ${cell.join('_')} never lay in the body (body ${[t.x, t.y, t.z].map((v) => v.toFixed(2))}, camera ${[cam.x, cam.y, cam.z].map((v) => v.toFixed(2))})` };
-      const cx = Math.floor(cell[0] / 16), cz = Math.floor(cell[2] / 16);
-      s.terrainWorker.postMessage({ type: 'update_block', payload: { cx, cz, x: cell[0] - cx * 16, y: cell[1], z: cell[2] - cz * 16, blockType: 1 } });
-      s.setWorldBlocks(new Map(s.worldBlocks).set(cell.join('_'), 1));
       return { cell: cell.join('_') };
     });
     expect(boxed.why, boxed.why).toBeUndefined();
