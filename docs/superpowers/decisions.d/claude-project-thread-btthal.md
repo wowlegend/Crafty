@@ -97,3 +97,9 @@ D+10. **The Hearth's pad steps down to the land one block at a time.** J1 on aff
      Reflection: a siege that stalls is first a question of whether its walkers can walk the ground; read the stalled
      positions against the terrain before tuning numbers. And a sampled gate is only as wide as its samples: a world
      change that moves the sample can surface an old bug, which is the gate earning its keep, not noise.
+D+11. **E1 plays on the macOS runner's GPU, as J1 does.** E1's first completed run (afff99c4) ran on ubuntu with
+     `--allow-software`: in 560 s of play the day clock reached 172 of 600, a dusk hound killed the bot four times at the
+     Hearth between its slow ticks, and the horn, the dawn and every economy field were never reached. J1 left software
+     GL for this same reason (c8fb5314); E1 now runs where J1 runs, without the flag.
+     Reflection: when one job moves off a broken environment, every job that shares the bot moves with it; the J1 move
+     named its reason and still left E1 behind.
