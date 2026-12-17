@@ -385,8 +385,8 @@ test.describe('the Forge', () => {
         held: window.useGameStore.getState().coins };
     });
     expect(saved, 'SETUP: saveActiveWorld wrote no world blob').not.toBeNull();
-    // The kill in step 7 can finish First Blood, which claims itself and pays its coins (the HUD lane), so the save holds
-    // what the player holds, not 0.
+    // A quest that finishes claims itself and pays its coins (the HUD lane), so the save holds what the player holds,
+    // which need not be 0.
     expect(saved).toEqual({ weapon: 'Iron Sword', coins: saved.held, relicTiers: {}, held: saved.held });
   });
 });

@@ -162,10 +162,14 @@ describe('the pre-cut save after one costed mode', () => {
     const builder = f.questState.quests.find((q) => q.id === 'builder');
     expect(builder?.progress, 'SETUP: the fixture holds no Builder quest in progress').toBe(4);
     useGameStore.getState().loadWorldData(f);
-    expect(ids(useGameStore.getState().questState.quests), 'a retired quest reached the live quest state').toEqual(['first_blood', 'hunter']);
+    expect(ids(useGameStore.getState().questState.quests), 'a retired quest reached the live quest state').toEqual(['hunter']);
     const saved = onDisk();
     expect(saved.questState.quests.find((q) => q.id === 'builder'), 'the Builder quest was lost on save').toEqual(builder);
-    expect(saved.questState, 'the pre-cut quest state did not round-trip unchanged').toEqual(f.questState);
+    // A save writes the live feed first and the quests it holds after it, so the round trip keeps every quest and moves
+    // a held one behind the live ones (First Blood, retired after the fixture was frozen, stood first).
+    const held = (q) => RETIRED_QUEST_IDS.has(q.id);
+    const reordered = { ...f.questState, quests: [...f.questState.quests.filter((q) => !held(q)), ...f.questState.quests.filter(held)] };
+    expect(saved.questState, 'the pre-cut quest state did not round-trip unchanged').toEqual(reordered);
   });
 
   it('holds every retired quest, not the Builder alone', () => {
@@ -173,14 +177,14 @@ describe('the pre-cut save after one costed mode', () => {
     const later = [{ id: 'architect', type: 'block_place', target: 100, progress: 37 }, { id: 'world_builder', type: 'block_place', target: 500, progress: 120 }];
     f.questState.quests.push(...later);
     useGameStore.getState().loadWorldData(f);
-    expect(ids(useGameStore.getState().questState.quests), 'a retired quest reached the live quest state').toEqual(['first_blood', 'hunter']);
-    expect(ids(onDisk().questState.quests), 'a retired quest was lost on save').toEqual(['first_blood', 'hunter', 'builder', 'architect', 'world_builder']);
+    expect(ids(useGameStore.getState().questState.quests), 'a retired quest reached the live quest state').toEqual(['hunter']);
+    expect(ids(onDisk().questState.quests), 'a retired quest was lost on save').toEqual(['hunter', 'first_blood', 'builder', 'architect', 'world_builder']);
   });
 
   it('a save older than SAVE_VERSION loses the retired quest instead of carrying it', () => {
     useGameStore.getState().loadWorldData({ ...fixture(), version: SAVE_VERSION - 1 });
-    expect(ids(useGameStore.getState().questState.quests)).toEqual(['first_blood', 'hunter']);
-    expect(ids(onDisk().questState.quests), 'an old save carried a retired quest forward').toEqual(['first_blood', 'hunter']);
+    expect(ids(useGameStore.getState().questState.quests)).toEqual(['hunter']);
+    expect(ids(onDisk().questState.quests), 'an old save carried a retired quest forward').toEqual(['hunter']);
   });
 
   it('the quest hook offers a full feed with no retired quest, and placing blocks completes nothing', () => {
@@ -191,12 +195,12 @@ describe('the pre-cut save after one costed mode', () => {
     const live = result.current.quests;
     expect(live.filter((q) => !q.claimed).length, `the feed came back short: ${ids(live)}`).toBe(MAX_ACTIVE_QUESTS);
     expect(ids(live).filter((id) => RETIRED_QUEST_IDS.has(id)), 'the hook offers a retired quest').toEqual([]);
-    expect(ids(live).slice(0, 2), 'the saved quests were not kept in order').toEqual(['first_blood', 'hunter']);
+    expect(ids(live).slice(0, 1), 'the saved quest was not kept first').toEqual(['hunter']);
     act(() => { for (let i = 0; i < 25; i++) useGameStore.getState().onBlockPlace(); });
     expect(result.current.quests.filter((q) => q.completed).map((q) => q.id), 'placing blocks completed a quest').toEqual([]);
     expect(result.current.stats.blocks_placed, 'SETUP: the placements never reached the quest hook').toBe(29);
     const saved = onDisk();
-    expect(ids(saved.questState.quests), 'the save lost the live feed or the held Builder quest').toEqual([...ids(result.current.quests), 'builder']);
+    expect(ids(saved.questState.quests), 'the save lost the live feed or a held quest').toEqual([...ids(result.current.quests), 'first_blood', 'builder']);
   });
 });
 
@@ -261,11 +265,11 @@ describe('a completed, unclaimed retired quest', () => {
     expect(s.totalXP - before.totalXP, 'the Builder XP was not paid, or paid twice').toBe(50);
     expect(s.coins - before.coins, 'the Builder coins were not paid, or paid twice').toBe(20);
     expect(s.wood - before.wood, 'the Builder wood was not paid, or paid twice').toBe(24);
-    expect(s.quests, 'the paid quest reached the live feed').toEqual(['first_blood', 'hunter']);
+    expect(s.quests, 'the paid quest reached the live feed').toEqual(['hunter']);
     expect(s.claimed, 'the paid quest is not recorded as claimed').toEqual(['builder']);
     expect(questNotes(), 'the player was not told what the load paid').toEqual(['Quest reward (Builder): +50 XP, +20 coins, +24 wood!']);
     const saved = onDisk();
-    expect(ids(saved.questState.quests), 'the paid quest is still held for a rollback to claim again').toEqual(['first_blood', 'hunter']);
+    expect(ids(saved.questState.quests), 'the paid quest is still held for a rollback to claim again').toEqual(['hunter', 'first_blood']);
     expect(saved.questState.completedQuestIds, 'the save lost the claim').toEqual(['builder']);
     // talents.cut is the talent refund every pre-cut save is owed (the describe at the end of this file).
     expect(saved.migrated, 'the save does not record the migration').toEqual(['quests.builder', 'talents.cut', 'boss.resumeWipe']);

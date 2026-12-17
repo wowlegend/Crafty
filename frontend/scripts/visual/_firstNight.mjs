@@ -6,6 +6,7 @@
 // function that logs the notices shown, which the probe and tests/e2e/first-night.spec.js both install. Leading
 // underscore: a helper, not a probe; it binds no port.
 import { LOOK_BASE_SENSITIVITY } from '../../src/input/touchMath.js';
+import { GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
 
 /** A run that could not reach a verdict for a reason outside the game's play: no build, no seam, no renderer. */
 export class CouldNotCheck extends Error {}
@@ -97,8 +98,11 @@ export function beatVerdicts(log, beats = FIRST_NIGHT_BEATS) {
     if (!seen.length) return { id: b.id, ok: false, why: `never seen (${b.says})` };
     const t = seen[0].t;
     if (b.at !== undefined) {
-      const ok = seen.length === 1 && Math.abs(t - b.at) <= b.within;
-      return { id: b.id, ok, why: `${seen.length} at ${seen.map((e) => fmt(e.t)).join(', ')} (${b.says})` };
+      // A timed beat is read on the game's clock where the log carries it: the clock stands still while the player is
+      // dead, so real seconds run late by every respawn (J1 on 7210811e: nine deaths, the horn at clock 600 and 4:10).
+      const played = (e) => (Number.isFinite(e.clock) ? e.clock / GAME_UNITS_PER_SECOND : e.t);
+      const ok = seen.length === 1 && Math.abs(played(seen[0]) - b.at) <= b.within;
+      return { id: b.id, ok, why: `${seen.length} at ${seen.map((e) => fmt(played(e))).join(', ')} of play (${b.says})` };
     }
     return { id: b.id, ok: t <= b.by, why: `at ${fmt(t)} (${b.says})` };
   });

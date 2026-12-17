@@ -48,6 +48,7 @@ import { profileSeed, seedStorage } from './_profile.mjs';
 import { firstNightVerdict, aimStep, tickBeats, installNoticeLog, isHornKey, exitCodeFor, CouldNotCheck, EXIT, FIRST_NIGHT_BEATS, makeEconomy, economyReport } from './_firstNight.mjs';
 import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
 import { BASE_MOVE_SPEED } from '../../src/game/locomotion.js';
+import { GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
 
 const PORT = probePort(import.meta.url);
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -68,11 +69,20 @@ const KINDLE_REACH_M = 2.5; // inside D2's 3 m
 const FIGHT_REACH_M = 2.6;
 const DEFEND_M = 20; // the bot chases no further from the Hearth than this
 const FACE_DEG = 25; // the bot walks only while it faces its target this closely
+const CLIMB_M = 3; // a foe this far above or below the bot is across a drop: the bot leaves it be
+const POINT_BLANK_M = 0.6; // a foe nearer than this is under the bot's feet (a mob stands off at 1.2 m): it steps back first
+const HOME_M = 4; // at night, with nothing to fight on its level, the bot walks back within this of the brazier
 const THREAT_M = 6; // a hostile this near ends a kindle walk: the bot fights it first
 const OWN_SIGNALS = Object.freeze({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const cannot = (msg) => { throw new CouldNotCheck(msg); };
+
+/** [metres from the brazier, metres from the body] of each live siege member the seam's night() lists. */
+const marchersAt = (n, mobs, body) => {
+  const ids = new Set((n?.siege?.members || []).map((m) => m.id));
+  return mobs.filter((m) => ids.has(m.id)).map((m) => [+distXZ(m.position, BRAZIER_FIRE).toFixed(1), body ? +distXZ(m.position, body).toFixed(1) : null]);
+};
 
 /** IN-PAGE: a mouse move that the view must not follow (the cursor's way back to the centre): the stood-in lock answers
  *  null for it, and no pointerlockchange fires, so nothing but the look sees the difference. */
@@ -155,8 +165,11 @@ async function main() {
     if (!(await lb(page, 'info')).active) { await lb(page, 'play'); report.gate += ', then the seam\'s play()'; }
     const going = await lb(page, 'info');
     if (!going.active || !going.worldBuilt) cannot('play never went live (the input gate stayed shut)');
-    // The clock starts here: the world built and play live (dayNight.js shouldAdvanceClock), not at the click.
-    const t0 = Date.now();
+    // The clock starts when the world is built and play live (dayNight.js shouldAdvanceClock), not at the click, and it
+    // may have run a few seconds before this read: the run's zero is set back by what it shows, so the beats' times are
+    // on the game's clock (J1 on a66ce1fe read the horn at 3:55 with the clock 10 units ahead at its first tick).
+    const clockAtZero = Number((await lb(page, 'night'))?.gameTime) || 0;
+    const t0 = Date.now() - (clockAtZero / GAME_UNITS_PER_SECOND) * 1000;
     report.clockStartSec = +((t0 - clicked) / 1000).toFixed(1);
     const t = () => (Date.now() - t0) / 1000;
 
@@ -186,6 +199,12 @@ async function main() {
       await delay(Math.min(400, Math.max(40, (gapM / BASE_MOVE_SPEED) * 1000)));
       await page.keyboard.up('KeyW');
     };
+    const back = async () => {
+      await hold('KeyW', false);
+      await page.keyboard.down('KeyS');
+      await delay(120);
+      await page.keyboard.up('KeyS');
+    };
     const keys = new Set();
     const hold = async (k, on) => {
       if (on && !keys.has(k)) { await page.keyboard.down(k); keys.add(k); }
@@ -200,6 +219,7 @@ async function main() {
     let dawnAt = null;
     let lastTrace = -TRACE_EVERY_S;
     let doing = 'start';
+    let target = null; // the foe the bot last aimed at, for the trace: what it fought, and how far above or below
     let firstTurn = null;
     let levelled = false;
     const economy = makeEconomy();
@@ -214,11 +234,17 @@ async function main() {
         const r = (v) => (Array.isArray(v) ? v.map((x) => +Number(x).toFixed(1)) : v);
         report.trace.push({ t: +now.toFixed(1), clock: n.gameTime, isDay: n.isDay, active: i.active, built: i.worldBuilt, alive: n.alive,
           health: n.health, level: n.level, coins: n.coins, ember: n.ember, hearthLit: n.hearthLit, body: r(i.body), eye: r(i.eye),
-          heading: i.heading?.heading ?? i.heading ?? null, foes: mobs.filter((m) => m.hostile).length, doing, ...page_ });
+          heading: i.heading?.heading ?? i.heading ?? null, foes: mobs.filter((m) => m.hostile).length, doing, target,
+          // Each live marcher, metres from the brazier and from the bot: where the siege is, which the flame's drain reads.
+          marchers: marchersAt(n, mobs, i.body), ...page_ });
       }
       const dt = prev ? now - prev.at : 0;
       // The beats, from what the seam and the notice log read (_firstNight.mjs tickBeats): transitions only.
       const cur = { at: now, t: now, n, horns: shown.filter(isHornKey).length };
+      if (!prev && i.body) {
+        const near = mobs.filter((m) => m.hostile && distXZ(m.position, i.body) < 30).map((m) => `${m.type}@${m.position.map((v) => v.toFixed(0)).join(',')}`);
+        report.notes.push(`hostiles within 30 m at the clock's start (feet at y ${i.body[1].toFixed(0)}): ${near.join(' ') || 'none'}`);
+      }
       if (!prev && n.hearthLit !== false) report.notes.push(`the Hearth read ${JSON.stringify(n.hearthLit)} at the clock's start: no cold Hearth to kindle`);
       const beats = tickBeats(prev, cur);
       for (const e of beats) {
@@ -258,7 +284,13 @@ async function main() {
       } else if (!(i.eye && i.body)) {
         doing = `blind (eye ${i.eye ? 'read' : 'null'}, body ${i.body ? 'read' : 'null'})`;
       } else if (i.eye && i.body) {
-        const foes = mobs.filter((m) => m.hostile && Math.hypot(m.position[0] - i.body[0], m.position[2] - i.body[2]) < 30)
+        // Only a foe on the bot's own level: one CLIMB_M or more above or below is across a drop, and J1 on ed943a87 walked
+        // off the home's edge after a skeleton 8 m down and died to its arrows twice by day. And only one inside DEFEND_M,
+        // the ground it will close on: an archer kites to 8 m and stops, so a bot that faced one it would not chase stood
+        // in its arrows for 200 s and died five times (J1 on 0019c45f). Past DEFEND_M a player walks home, and an archer
+        // that follows to its 12 m range is inside the ground again.
+        const foes = mobs.filter((m) => m.hostile && Math.hypot(m.position[0] - i.body[0], m.position[2] - i.body[2]) < 30 && Math.abs(m.position[1] - i.body[1]) < CLIMB_M
+          && Math.hypot(m.position[0], m.position[2]) < DEFEND_M)
           .sort((a, b) => distXZ(a.position, i.body) - distXZ(b.position, i.body));
         // The kindle first, unless something is already on the player: a player at a cold Hearth turns to a husk at arm's length.
         const kindling = n.hearthLit !== true && now < 90 && !(foes.length && distXZ(foes[0].position, i.body) < THREAT_M);
@@ -280,13 +312,25 @@ async function main() {
         } else if (foes.length) {
           doing = 'fight';
           const foe = foes[0];
+          target = { type: foe.type, at: foe.position.map((v) => +v.toFixed(1)), dist: +distXZ(foe.position, i.body).toFixed(1) };
           const aim = [foe.position[0], foe.position[1] + 1, foe.position[2]];
           await turn(aim, i.eye, i.heading, i.pitch);
           const d = distXZ(foe.position, i.body);
-          if (Math.hypot(foe.position[0], foe.position[2]) < DEFEND_M && facing(aim, i)) await stride(d - FIGHT_REACH_M * 0.8);
+          if (facing(aim, i)) await stride(d - FIGHT_REACH_M * 0.8);
           // Only a swing that faces the foe: mid-turn, the press is routed to whatever the crosshair crosses, and on smooth
           // ground that mined the ground ahead, until the bot stood in its own pit at night (J1 on 5e47378b: y 53 to 42).
-          if (d <= FIGHT_REACH_M + 0.6 && facing(aim, i) && now - lastClick > 0.33) { lastClick = now; await page.mouse.down(); await page.mouse.up(); }
+          // A foe inside arm's length is under the crosshair's foot: the swing would aim at the ground and mine it (J1 on
+          // ed943a87 stood on its foe's spot and dug from y 55 to 51), so step back first, as a player would.
+          if (d < POINT_BLANK_M) await back();
+          else if (d <= FIGHT_REACH_M + 0.6 && facing(aim, i) && now - lastClick > 0.33) { lastClick = now; await page.mouse.down(); await page.mouse.up(); }
+        } else if (n.hearthLit === true && distXZ(BRAZIER_FIRE, i.body) > HOME_M) {
+          // Nothing to fight on the ground it holds: back to the lit fire, by day as by night, as a defender goes when the
+          // brazier dims behind them or an archer it will not chase is shooting. Standing put left it 6 m down a slope west
+          // of the Hearth, where the marchers at the brazier were across CLIMB_M and never its foes, while they put the fire
+          // out (J1 on 0d5de644).
+          doing = 'home';
+          await turn(BRAZIER_FIRE, i.eye, i.heading, i.pitch);
+          if (facing(BRAZIER_FIRE, i)) await stride(distXZ(BRAZIER_FIRE, i.body) - HOME_M * 0.5);
         } else {
           doing = 'idle';
           await hold('KeyW', false);

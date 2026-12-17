@@ -20,6 +20,7 @@ import { applyLook } from '../../src/input/touchMath.js';
  *   V6 plausible-wrong: a build with no flame passes the flame -> "no flame is a miss"
  *   V7 aimStep's sign flipped on the pitch -> "turns the real look toward the target"
  *   V8 the step not clamped -> "at most maxPx a step"
+ *   V9 the horn read on real seconds where the log has the clock -> "the horn is timed on the game clock"
  *   I0 identity (a comment edit in _firstNight.mjs) SURVIVED.
  *
  * NOT CHECKED HERE: whether the probe's log is true of the game (it reads the lookbook seam, tests/e2e/lookbook-seam.spec.js
@@ -45,6 +46,12 @@ describe('the beats', () => {
     expect([at('horn', 237), at('horn', 243), at('horn', 236.9), at('horn', 243.1)]).toEqual([true, true, false, false]);
     expect([at('beast', 1, { heldSec: 13.5 }), at('beast', 1, { heldSec: 13.4 })]).toEqual([true, false]);
     expect([at('dawn', 485), at('dawn', 485.1)]).toEqual([true, false]);
+  });
+
+  it('the horn is timed on the game clock where the log has it: a respawn\'s pause is not a late horn', () => {
+    const horn = (t, clock) => byId(beatVerdicts([{ beat: 'horn', t, clock }])).horn;
+    expect(horn(250, 600), 'ten seconds dead by day, the horn at the clock\'s dusk').toBe(true);
+    expect([horn(240, 607.5), horn(240, 607.6), horn(240, 592.4)]).toEqual([true, false, false]);
   });
 
   it('two horns miss, and a beat never seen misses', () => {
