@@ -284,7 +284,9 @@ async function main() {
           await turn(aim, i.eye, i.heading, i.pitch);
           const d = distXZ(foe.position, i.body);
           if (Math.hypot(foe.position[0], foe.position[2]) < DEFEND_M && facing(aim, i)) await stride(d - FIGHT_REACH_M * 0.8);
-          if (d <= FIGHT_REACH_M + 0.6 && now - lastClick > 0.33) { lastClick = now; await page.mouse.down(); await page.mouse.up(); }
+          // Only a swing that faces the foe: mid-turn, the press is routed to whatever the crosshair crosses, and on smooth
+          // ground that mined the ground ahead, until the bot stood in its own pit at night (J1 on 5e47378b: y 53 to 42).
+          if (d <= FIGHT_REACH_M + 0.6 && facing(aim, i) && now - lastClick > 0.33) { lastClick = now; await page.mouse.down(); await page.mouse.up(); }
         } else {
           doing = 'idle';
           await hold('KeyW', false);
