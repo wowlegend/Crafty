@@ -1210,6 +1210,7 @@ async function placeLantern(page, { red, lap = () => {} }) {
   const clickedAt = Date.now();
   await page.mouse.click(640, 400, { button: 'right' });
   const seen = await page.evaluate(() => window.GameMethods?.terrainVerbs?.__fnSeen ?? null);
+  console.log(`[first-night] the place verb saw ${JSON.stringify(seen)}`);
   const bagAfterClick = await page.evaluate(() => window.useGameStore.getState().inventory.blocks.lantern ?? 0);
   // These beats judge where a fall rises and what a ward keeps out; the lantern is their setup, so how soon it stands is
   // logged, not judged. On a starved software-GPU page the worker's answer was handled 6 to 8 s after the click with no
