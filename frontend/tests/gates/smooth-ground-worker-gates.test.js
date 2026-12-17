@@ -97,11 +97,11 @@ function openEdges(meshes, box) {
 }
 
 describe('the ground switch', () => {
-  it('reads smooth only from the exact ?ground=smooth', () => {
-    expect(parseGroundParam('?ground=smooth')).toBe('smooth');
-    expect(parseGroundParam('?renderer=webgpu&ground=smooth')).toBe('smooth');
-    for (const s of ['', '?ground=Smooth', '?ground=cubes', '?ground', '?grounds=smooth', undefined, null]) {
-      expect(parseGroundParam(s), String(s)).toBe('cubes');
+  it('reads cubes only from the exact ?ground=cubes; everything else is smooth', () => {
+    expect(parseGroundParam('?ground=cubes')).toBe('cubes');
+    expect(parseGroundParam('?renderer=webgpu&ground=cubes')).toBe('cubes');
+    for (const s of ['', '?ground=smooth', '?ground=Cubes', '?ground', '?grounds=cubes', undefined, null]) {
+      expect(parseGroundParam(s), String(s)).toBe('smooth');
     }
   });
 });
