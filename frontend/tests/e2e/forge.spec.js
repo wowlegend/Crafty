@@ -158,8 +158,15 @@ function faceMara() {
  *  hold leaves it, and W goes when that distance less the last frame's step is within `stopAt`. That step is a guess, since frames vary: on this branch's diagnostic run 48282452948 a 3.4 m step was
  *  followed by 0.9 m, and the player settled 4.9 m short. So `stopAt` is 1 m, near the middle of the 4 m reach on
  *  either side of Mara (walking past her is still in reach), and the canvas is drawn at a quarter size so a frame is a
- *  shorter step. */
-async function walkTo({ stopAt, maxFrames, capMs }) {
+ *  shorter step.
+ *
+ *  A STOP OUT OF REACH WALKS AGAIN. The body's next translation is not always where the hold leaves the player: on main
+ *  eda6433f it read 0.7 m from Mara and the player stood 4.74 m off once held, and on 4950aac9 0.34 m and 4.10 m (the
+ *  camera follows translation() unscaled by the hold, so three held frames put it on the body). A CI frame's step is
+ *  about the talk range itself, so no single stop rule can promise reach. When the held stop is not within `reachM`,
+ *  the hold is released and the walk starts again from where the player stands, facing Mara, up to `maxTries` times;
+ *  each stop is reported in `tries`. */
+async function walkTo({ stopAt, reachM, maxTries, maxFrames, capMs }) {
   const frame = () => new Promise((r) => requestAnimationFrame(r));
   const cam = window.__threeCamera;
   const face = () => {
@@ -178,21 +185,36 @@ async function walkTo({ stopAt, maxFrames, capMs }) {
   };
   face();
   const from = body();
-  let d = from, step = 0, n = 0;
-  while (d - step > stopAt && n < maxFrames) {
-    await frame();
-    face();
-    const next = body();
-    step = Math.max(0, d - next);
-    d = next;
-    n++;
+  let d = from, step = 0, n = 0, reached = false, settled = Infinity;
+  const tries = [];
+  for (let attempt = 0; attempt < maxTries; attempt++) {
+    // The first walk is on the spec's real W; a walk again after a stop out of reach presses W the way its release is
+    // sent, through the game's own key handlers.
+    if (attempt > 0) {
+      await window.__e2eWorldHold.release();
+      face();
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w', bubbles: true }));
+      d = body();
+      step = 0;
+    }
+    while (d - step > stopAt && n < maxFrames) {
+      await frame();
+      face();
+      const next = body();
+      step = Math.max(0, d - next);
+      d = next;
+      n++;
+    }
+    reached = d - step <= stopAt;
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true }));
+    if (!window.__e2eHoldWorld) return { why: 'SETUP: the world hold was never installed (page.addInitScript(installWorldHold))' };
+    window.__e2eHoldWorld({ capMs });
+    for (let i = 0; i < 3; i++) await frame();
+    settled = face();
+    tries.push({ to: Math.round(d * 100) / 100, step: Math.round(step * 100) / 100, settled: Math.round(settled * 100) / 100 });
+    if (!reached || settled < reachM) break;
   }
-  const reached = d - step <= stopAt;
-  window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true }));
-  if (!window.__e2eHoldWorld) return { why: 'SETUP: the world hold was never installed (page.addInitScript(installWorldHold))' };
-  window.__e2eHoldWorld({ capMs });
-  for (let i = 0; i < 3; i++) await frame();
-  return { from, to: d, step, reached, settled: face(), frames: n, active: window.__craftyTest.call('readIntents').active, alive: window.useGameStore.getState().isAlive };
+  return { from, to: d, step, reached, settled, frames: n, tries, active: window.__craftyTest.call('readIntents').active, alive: window.useGameStore.getState().isAlive };
 }
 
 const read = (page) => page.evaluate(() => {
@@ -272,7 +294,7 @@ test.describe('the Forge', () => {
     // CI's software renderer the player had already walked most of the way by then (from 2.8 m, five frames).
     const start = await page.evaluate(faceMara);
     await page.keyboard.down('w');
-    const walk = await page.evaluate(walkTo, { stopAt: TALK_RANGE - 3, maxFrames: 900, capMs: test.info().timeout || 240000 });
+    const walk = await page.evaluate(walkTo, { stopAt: TALK_RANGE - 3, reachM: TALK_RANGE - 0.5, maxTries: 4, maxFrames: 900, capMs: test.info().timeout || 240000 });
     await release(page, 'w');
     expect(walk.why, walk.why).toBeUndefined();
     console.log(`[forge] walk ${JSON.stringify(walk)}`);
