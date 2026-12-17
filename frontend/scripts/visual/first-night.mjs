@@ -2,6 +2,7 @@
 // player, on real input (the W3-A task script's U0; the brief's acceptance 2; DECISIONS 2026-11-01 (W3-A PR C) item 484).
 //
 //   node scripts/visual/first-night.mjs [--url <base>] [--out <dir>] [--seconds <n>] [--allow-software] [--flame-off]
+//                                       [--until level5]
 //
 // It serves build/ with `vite preview` (run `npm run build` first) unless --url names a deployment, opens the page with
 // ?lookbook=1 for the production seam's read-only views (render/lookbookSeam.js night(), info(), mobs()), clicks Start,
@@ -11,6 +12,10 @@
 //   first-night.json   the beat log, the pressure numbers (lowest health, hits taken, seconds engaged, the flame's low),
 //                      the verdict and the renderer; clip.webm, the eye-level clip of the whole run; hero.jpg, the
 //                      captain-kill frame (W3-G's README hero); frames/ and contact-sheet.{html,png}, a frame every 30 s.
+// --until level5 (W3-A E1) plays on past dawn until level 5 or --seconds (default then 1500), and measures the first
+// hour's economy (_firstNight.mjs ECONOMY_FIELDS): ember at the horn and at wave 3, seconds to levels 2 and 5, coins at
+// dawn and at level 5, the first Forge offer the player could pay for. Its exit is the economy's report, not the beats'.
+// Every run prints a trace of what the bot read and did every 10 s, so a run that stands still says why.
 // Exit 0: every beat seen on time and the pressure in band. 1: a beat missed or the pressure out of band (the report
 // names each, misses first). 2: the probe itself failed (a crash, so no verdict on the game). 3: COULD NOT CHECK (no
 // build, a stale build served, no hardware renderer, no seam, no play). _firstNight.mjs EXIT holds the codes.
@@ -40,15 +45,19 @@ import { resolveChromium } from './_lookbookPage.mjs';
 import { standInPointerLock } from './_probe.mjs';
 import { aimAt, indexChunkOf, servedBuildProblem } from './_lookbook.mjs';
 import { profileSeed, seedStorage } from './_profile.mjs';
-import { firstNightVerdict, aimStep, tickBeats, installNoticeLog, isHornKey, exitCodeFor, CouldNotCheck, EXIT, FIRST_NIGHT_BEATS } from './_firstNight.mjs';
+import { firstNightVerdict, aimStep, tickBeats, installNoticeLog, isHornKey, exitCodeFor, CouldNotCheck, EXIT, FIRST_NIGHT_BEATS, makeEconomy, economyReport } from './_firstNight.mjs';
 import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
+import { BASE_MOVE_SPEED } from '../../src/game/locomotion.js';
 
 const PORT = probePort(import.meta.url);
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const URL_ARG = arg('--url');
 const OUT = resolve(arg('--out') || join(APP, '../docs/superpowers/masterpiece-2026-10/evidence/first-night'));
-const SECONDS = Number(arg('--seconds')) > 0 ? Number(arg('--seconds')) : 600;
+const UNTIL = arg('--until');
+if (UNTIL !== null && UNTIL !== 'level5') { console.error(`first-night: --until takes level5, not ${UNTIL}`); process.exit(3); }
+const SECONDS = Number(arg('--seconds')) > 0 ? Number(arg('--seconds')) : UNTIL ? 1500 : 600;
+const TRACE_EVERY_S = 10;
 const ALLOW_SOFTWARE = process.argv.includes('--allow-software');
 const FLAME_OFF = process.argv.includes('--flame-off');
 const VIEWPORT = Object.freeze({ width: 1280, height: 800 });
@@ -58,6 +67,7 @@ const BRAZIER_FIRE = [2.4, HEARTH_Y + 0.5 + HEARTH_FIRE.height, 2.4]; // world/T
 const KINDLE_REACH_M = 2.5; // inside D2's 3 m
 const FIGHT_REACH_M = 2.6;
 const DEFEND_M = 20; // the bot chases no further from the Hearth than this
+const FACE_DEG = 25; // the bot walks only while it faces its target this closely
 const THREAT_M = 6; // a hostile this near ends a kindle walk: the bot fights it first
 const OWN_SIGNALS = Object.freeze({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -69,6 +79,19 @@ const cannot = (msg) => { throw new CouldNotCheck(msg); };
 function lookPause(on) {
   const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
   Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => (on ? null : canvas) });
+}
+
+/** IN-PAGE: when Start took a real pointer lock (the run's gate reads 'held'), stand the lock in and release the real
+ *  one, so the bot's mouse moves are unlocked moves whose movementX the look reads. Under a real lock the headless
+ *  shell's dispatched moves turned nothing: on CI the bot walked straight off from the Hearth for its whole kindle and
+ *  turned only after a death had dropped the lock (df9ad297, J1 and E1 traces: heading 0 until the first respawn). */
+function releaseRealLock() {
+  const real = Object.getOwnPropertyDescriptor(Document.prototype, 'pointerLockElement')?.get?.call(document) ?? null;
+  if (!real) return 'no real lock';
+  const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+  Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => canvas });
+  document.exitPointerLock();
+  return 'a real lock, released and stood in';
 }
 
 const lb = (page, verb, a) => page.evaluate(([v, x]) => window.__craftyLookbook[v](x), [verb, a]);
@@ -97,7 +120,7 @@ async function main() {
       process.exit(code);
     });
   }
-  const report = { url, build, profile: 'fresh', seconds: SECONDS, cutShort: SECONDS < 600, flameOff: FLAME_OFF, renderer: null, gate: null, clockStartSec: null, log: [], notes: [], frames: [] };
+  const report = { url, build, profile: 'fresh', seconds: SECONDS, until: UNTIL, cutShort: SECONDS < 600, flameOff: FLAME_OFF, renderer: null, gate: null, clockStartSec: null, log: [], notes: [], frames: [], trace: [] };
   try {
     if (server) {
       await server.waitReady();
@@ -127,6 +150,7 @@ async function main() {
     await page.waitForFunction(() => window.__craftyLookbook.info().worldBuilt, null, { timeout: 120000 })
       .catch(() => cannot('the world never built after Start'));
     report.gate = await page.evaluate(standInPointerLock);
+    report.gate += `; ${await page.evaluate(releaseRealLock)}`;
     await delay(300);
     if (!(await lb(page, 'info')).active) { await lb(page, 'play'); report.gate += ', then the seam\'s play()'; }
     const going = await lb(page, 'info');
@@ -140,13 +164,27 @@ async function main() {
     await page.mouse.move(cx, cy);
     const turn = async (target, eye, heading, pitch) => {
       const want = aimAt(eye, target);
-      const { dx, dy } = aimStep({ heading, pitch }, want);
+      // A turn of up to 380 px (43 degrees) a tick still lands inside the 1280 x 800 viewport from its centre.
+      const { dx, dy } = aimStep({ heading, pitch }, want, { maxPx: 380 });
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return Math.abs(dx) + Math.abs(dy);
       await page.mouse.move(cx + dx, cy + dy, { steps: 4 });
       await page.evaluate(lookPause, true);
       await page.mouse.move(cx, cy);
       await page.evaluate(lookPause, false);
       return Math.hypot(dx, dy);
+    };
+    // Walk only once the heading is within FACE_DEG of the target: a turn's gain on the page is not the one aimStep
+    // assumes (on CI 226 px turned 18 degrees, fe6c5ad2's J1), and a bot that walks while it turns circles away.
+    const facing = (target, i) => Math.abs(((((aimAt(i.eye, target).heading - i.heading + 180) % 360) + 360) % 360) - 180) <= FACE_DEG;
+    // A step toward a target is a timed press, never a key left down across ticks: the player runs 14 m/s, and on a slow
+    // runner a tick took seconds, so W held from one tick to the next carried the bot 20 m past a brazier 3.4 m away
+    // (9b84c705's J1: from the spawn to (15.5, 12.5), then wedged there for the rest of the kindle window).
+    const stride = async (gapM) => {
+      await hold('KeyW', false);
+      if (gapM <= 0) return;
+      await page.keyboard.down('KeyW');
+      await delay(Math.min(400, Math.max(40, (gapM / BASE_MOVE_SPEED) * 1000)));
+      await page.keyboard.up('KeyW');
     };
     const keys = new Set();
     const hold = async (k, on) => {
@@ -160,22 +198,39 @@ async function main() {
     let lastG = -10, lastClick = -10, lastFrame = -FRAME_EVERY_S, lastRoar = -10;
     let captainSeen = null;
     let dawnAt = null;
-    while (t() < SECONDS && !(dawnAt !== null && t() > dawnAt + 20)) {
+    let lastTrace = -TRACE_EVERY_S;
+    let doing = 'start';
+    let firstTurn = null;
+    let levelled = false;
+    const economy = makeEconomy();
+    const done = () => (UNTIL ? levelled : dawnAt !== null && t() > dawnAt + 20);
+    while (t() < SECONDS && !done()) {
       const now = t();
-      const [n, i, mobs, shown] = await page.evaluate(() => [window.__craftyLookbook.night(), window.__craftyLookbook.info(),
-        window.__craftyLookbook.mobs() || [], (window.__fnNotices || []).map((e) => e.key)]);
+      const [n, i, mobs, shown, page_] = await page.evaluate(() => [window.__craftyLookbook.night(), window.__craftyLookbook.info(),
+        window.__craftyLookbook.mobs() || [], (window.__fnNotices || []).map((e) => e.key),
+        { visible: document.visibilityState, lock: !!document.pointerLockElement, focus: document.hasFocus() }]);
+      if (now - lastTrace >= TRACE_EVERY_S) {
+        lastTrace = now;
+        const r = (v) => (Array.isArray(v) ? v.map((x) => +Number(x).toFixed(1)) : v);
+        report.trace.push({ t: +now.toFixed(1), clock: n.gameTime, isDay: n.isDay, active: i.active, built: i.worldBuilt, alive: n.alive,
+          health: n.health, level: n.level, coins: n.coins, ember: n.ember, hearthLit: n.hearthLit, body: r(i.body), eye: r(i.eye),
+          heading: i.heading?.heading ?? i.heading ?? null, foes: mobs.filter((m) => m.hostile).length, doing, ...page_ });
+      }
       const dt = prev ? now - prev.at : 0;
       // The beats, from what the seam and the notice log read (_firstNight.mjs tickBeats): transitions only.
       const cur = { at: now, t: now, n, horns: shown.filter(isHornKey).length };
       if (!prev && n.hearthLit !== false) report.notes.push(`the Hearth read ${JSON.stringify(n.hearthLit)} at the clock's start: no cold Hearth to kindle`);
-      for (const e of tickBeats(prev, cur)) {
+      const beats = tickBeats(prev, cur);
+      for (const e of beats) {
         report.log.push(e);
         if (e.beat === 'dawn') { dawnAt = now; p.flameAtDawn = n.hearthFlame; }
       }
+      economy.tick(cur, beats);
+      if (n.level >= 5) levelled = true;
       if (n.siege?.captainId != null) captainSeen = n.siege.captainId;
       if (captainSeen !== null && !mobs.some((m) => m.id === captainSeen)) {
         report.log.push({ beat: 'captain', t: now });
-        await page.screenshot({ path: join(OUT, 'hero.jpg'), type: 'jpeg', quality: 88 });
+        await grab(page, 'hero.jpg', 88, report);
         captainSeen = null;
       }
       // The beast: held while the eye is 3 m or more off the body (the third-person view), timed on the run's clock.
@@ -190,38 +245,50 @@ async function main() {
       if (now - lastFrame >= FRAME_EVERY_S) {
         lastFrame = now;
         const file = `frames/${String(report.frames.length).padStart(3, '0')}-${Math.floor(now / 60)}m${String(Math.floor(now % 60)).padStart(2, '0')}s.jpg`;
-        await page.screenshot({ path: join(OUT, file), type: 'jpeg', quality: 80 });
-        report.frames.push({ file, t: +now.toFixed(1), isDay: n.isDay, health: n.health, hostilesNear: i.hostiles?.within8m ?? null });
+        if (await grab(page, file, 80, report)) report.frames.push({ file, t: +now.toFixed(1), isDay: n.isDay, health: n.health, hostilesNear: i.hostiles?.within8m ?? null });
       }
 
       // The player.
       if (!n.alive) {
+        doing = 'dead';
         await hold('KeyW', false);
         if (prev?.n.alive) { p.deaths += 1; p.lowest = 0; }
         const respawn = page.getByTestId('death-respawn');
         if (await respawn.isVisible().catch(() => false)) await respawn.click().catch(() => {});
+      } else if (!(i.eye && i.body)) {
+        doing = `blind (eye ${i.eye ? 'read' : 'null'}, body ${i.body ? 'read' : 'null'})`;
       } else if (i.eye && i.body) {
         const foes = mobs.filter((m) => m.hostile && Math.hypot(m.position[0] - i.body[0], m.position[2] - i.body[2]) < 30)
           .sort((a, b) => distXZ(a.position, i.body) - distXZ(b.position, i.body));
         // The kindle first, unless something is already on the player: a player at a cold Hearth turns to a husk at arm's length.
         const kindling = n.hearthLit !== true && now < 90 && !(foes.length && distXZ(foes[0].position, i.body) < THREAT_M);
         if (kindling) {
-          await turn(BRAZIER_FIRE, i.eye, i.heading, i.pitch);
+          doing = 'kindle';
+          const moved = await turn(BRAZIER_FIRE, i.eye, i.heading, i.pitch);
+          if (!firstTurn && moved >= 1) firstTurn = { from: i.heading, px: +moved.toFixed(0), at: now };
+          else if (firstTurn && !firstTurn.to && now - firstTurn.at > 0.5) {
+            firstTurn.to = i.heading;
+            report.notes.push(`the first kindle turn: ${firstTurn.px} px moved the heading from ${firstTurn.from?.toFixed(1)} to ${i.heading?.toFixed(1)}`);
+          }
           const d = distXZ(BRAZIER_FIRE, i.body);
-          await hold('KeyW', d > KINDLE_REACH_M);
+          if (facing(BRAZIER_FIRE, i)) await stride(d - KINDLE_REACH_M * 0.6);
           if (d <= KINDLE_REACH_M + 0.5 && now - lastG > 2) {
             lastG = now;
             await page.keyboard.press('KeyG');
             report.notes.push(`G pressed ${d.toFixed(1)} m from the brazier at ${now.toFixed(1)} s (hearthLit ${JSON.stringify(n.hearthLit)})`);
           }
         } else if (foes.length) {
+          doing = 'fight';
           const foe = foes[0];
           const aim = [foe.position[0], foe.position[1] + 1, foe.position[2]];
           await turn(aim, i.eye, i.heading, i.pitch);
           const d = distXZ(foe.position, i.body);
-          await hold('KeyW', d > FIGHT_REACH_M && Math.hypot(foe.position[0], foe.position[2]) < DEFEND_M);
-          if (d <= FIGHT_REACH_M + 0.6 && now - lastClick > 0.33) { lastClick = now; await page.mouse.down(); await page.mouse.up(); }
+          if (Math.hypot(foe.position[0], foe.position[2]) < DEFEND_M && facing(aim, i)) await stride(d - FIGHT_REACH_M * 0.8);
+          // Only a swing that faces the foe: mid-turn, the press is routed to whatever the crosshair crosses, and on smooth
+          // ground that mined the ground ahead, until the bot stood in its own pit at night (J1 on 5e47378b: y 53 to 42).
+          if (d <= FIGHT_REACH_M + 0.6 && facing(aim, i) && now - lastClick > 0.33) { lastClick = now; await page.mouse.down(); await page.mouse.up(); }
         } else {
+          doing = 'idle';
           await hold('KeyW', false);
         }
         if (n.ember >= 100 && !i.form && now - lastRoar > 3) {
@@ -235,23 +302,52 @@ async function main() {
       await delay(TICK_MS);
     }
     for (const k of [...keys]) await hold(k, false);
-    if (!existsSync(join(OUT, 'hero.jpg'))) await page.screenshot({ path: join(OUT, 'hero.jpg'), type: 'jpeg', quality: 88 });
+    if (!existsSync(join(OUT, 'hero.jpg'))) await grab(page, 'hero.jpg', 88, report);
     report.pressure = { lowestHealth: +p.lowest.toFixed(3), hitsTaken: p.hits, engagedSec: +p.engagedSec.toFixed(1), flameLow: p.flameLow, flameAtDawn: p.flameAtDawn, flameOff: FLAME_OFF, deaths: p.deaths };
     report.verdict = firstNightVerdict({ log: report.log, pressure: report.pressure });
+    report.economy = economy.close();
+    const econ = economyReport(report.economy);
+    // The report is printed before the clip and the sheet are written, so a failure there cannot hide it.
+    printReport(report, econ);
     await page.close();
     await context.close(); // the clip is written on close
     const video = readdirSync(join(OUT, 'video')).filter((f) => f.endsWith('.webm'));
     if (video.length) { renameSync(join(OUT, 'video', video[video.length - 1]), join(OUT, 'clip.webm')); report.clip = 'clip.webm'; }
     writeFileSync(join(OUT, 'first-night.json'), `${JSON.stringify(report, null, 2)}\n`);
-    await contactSheet(live, report);
-    console.log(`first-night: ${report.verdict.ok ? 'PASS' : 'MISS'} after ${SECONDS < 600 ? `${SECONDS} s (cut short)` : 'the night'} from the clock's start (${report.clockStartSec} s after the click); ${report.renderer}`);
-    for (const line of report.verdict.lines) console.log(`  ${line}`);
-    for (const line of report.notes.slice(0, 12)) console.log(`  note: ${line}`);
+    // A software renderer can refuse the sheet's full-page shot; the sheet is a convenience, the report is the record.
+    await contactSheet(live, report).catch((e) => console.log(`  note: no contact sheet (${e.message.split('\n')[0]})`));
     console.log(`  wrote ${OUT}`);
+    if (UNTIL) return econ.ok ? EXIT.pass : EXIT.miss;
     return report.verdict.ok ? EXIT.pass : EXIT.miss;
   } finally {
     if (server) await server.shutdown(live); else await live?.close().catch(() => {});
   }
+}
+
+/**
+ * One eye-level picture, or a note when the renderer refuses it. A software renderer under CI can answer
+ * Page.captureScreenshot with a protocol error; the frames are evidence beside the verdict, which is read from the
+ * game's state, so a refused picture must never end the run (REVIEW:first-night:j1-screenshot-protocol). True when written.
+ */
+async function grab(page, file, quality, report) {
+  try {
+    await page.screenshot({ path: join(OUT, file), type: 'jpeg', quality, timeout: 10_000 });
+    return true;
+  } catch (e) {
+    report.refusedPictures = (report.refusedPictures ?? 0) + 1;
+    if (report.refusedPictures === 1) report.notes.push(`the renderer refused a picture (${e.message.split('\n')[0].slice(0, 160)}); the verdict stands on the game's state`);
+    return false;
+  }
+}
+
+/** The verdict, the economy and the trace, to stdout: CI keeps the log where it may not keep the artifacts. */
+function printReport(report, econ) {
+  const span = report.until ? `until ${report.until} (cap ${SECONDS} s)` : SECONDS < 600 ? `${SECONDS} s (cut short)` : 'the night';
+  console.log(`first-night: ${report.verdict.ok ? 'PASS' : 'MISS'} after ${span} from the clock's start (${report.clockStartSec} s after the click); ${report.renderer}`);
+  for (const line of report.verdict.lines) console.log(`  ${line}`);
+  for (const line of econ.lines) console.log(`  ${line}`);
+  for (const line of report.notes.slice(0, 12)) console.log(`  note: ${line}`);
+  for (const tr of report.trace) console.log(`  trace ${JSON.stringify(tr)}`);
 }
 
 /** The frames and the verdict on one page, saved as HTML and shot as a PNG in the run's own browser. */

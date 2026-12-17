@@ -28,12 +28,14 @@ const RELIC_PRICE = Object.freeze({ 2: price({ gold: 3 }, 40), 3: price({ diamon
 
 /**
  * The blocks no voxel generates or mines to, so the Forge is their only source: cobblestone and glass at one stone or
- * sand a block, the chest at eight wood, so no purchase gives more blocks than it spends.
+ * sand a block, the chest at eight wood, so no purchase gives more blocks than it spends. The lantern, the night's light
+ * (W3-A L3), costs a night's mining and a little of its coin.
  */
 export const GOODS = Object.freeze([
   Object.freeze({ id: 'goods:chest', line: 'goods', give: 'chest', count: 1, price: price({ wood: 8 }, 0) }),
   Object.freeze({ id: 'goods:cobblestone', line: 'goods', give: 'cobblestone', count: 4, price: price({ stone: 4 }, 0) }),
   Object.freeze({ id: 'goods:glass', line: 'goods', give: 'glass', count: 4, price: price({ sand: 4 }, 0) }),
+  Object.freeze({ id: 'goods:lantern', line: 'goods', give: 'lantern', count: 1, price: price({ coal: 2, iron: 1 }, 20) }),
 ]);
 
 // Every block some Forge price takes.

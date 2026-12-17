@@ -137,6 +137,45 @@ describe('each decal covers exactly the ground its move lands on', () => {
     expect(missed, 'SETUP: no place where the bite misses').toBeGreaterThan(1000);
   });
 
+  it('a return\'s tail sweep lands exactly where its sector is drawn, its back to the player, and its dive-bomb on its disc', () => {
+    const bx = 3, bz = -2;
+    const bad = [];
+    let struck = 0, missed = 0;
+    for (const move of ['tailSweep', 'diveBomb']) {
+      const m = DRAGON_MOVES[move];
+      const phase = move === 'tailSweep' ? 1 : 0;
+      const over = { phase, tricks: [move] };
+      for (let k = 0; k < 6; k++) {
+        const h = -Math.PI + (k + 0.37) * (Math.PI / 3);
+        const start = ctx(bx + 3 * Math.sin(h), bz + 3 * Math.cos(h), over);
+        const fresh = () => { const r = recAt(bx, bz); r.cooldowns.bite = Infinity; r.cooldowns.diveBite = Infinity; return r; };
+        const probe = fresh();
+        const ev = windupOf(probe, start);
+        expect(ev.move, `SETUP: the ${move} did not start at heading ${h}`).toBe(move);
+        const d0 = decalFor(ev, probe.position);
+        const drawn = drawnAt(d0);
+        for (let x = -8; x <= 8; x += 0.5) {
+          for (let z = -8; z <= 8; z += 0.5) {
+            const px = bx + x + 0.013, pz = bz + z + 0.029;
+            const d = Math.hypot(px - d0.x, pz - d0.z);
+            const edge = move === 'tailSweep' ? Math.abs(Math.abs(wrap(Math.atan2(px - bx, pz - bz) - h)) - m.arc / 2) * d : 1;
+            if (d < 0.05 || Math.abs(d - m.radius) < 0.05 || edge < 0.05) continue;
+            const rec = fresh();
+            windupOf(rec, start);
+            const until = m.parryable ? rec.windupUntil : rec.castUntil;
+            const lands = stepDragon(rec, ctx(px, pz, over), until).some((e) => e.type === 'strike');
+            const shown = drawn(px, pz);
+            if (lands) struck += 1; else missed += 1;
+            if (lands !== shown && bad.length < 6) bad.push({ move, h: +h.toFixed(3), at: [+(px - bx).toFixed(2), +(pz - bz).toFixed(2)], lands, shown });
+          }
+        }
+      }
+    }
+    expect(bad, `a return's move landed where its decal is not drawn, or missed where it is: ${JSON.stringify(bad)}`).toEqual([]);
+    expect(struck, 'SETUP: no place where they land').toBeGreaterThan(1000);
+    expect(missed, 'SETUP: no place where they miss').toBeGreaterThan(1000);
+  });
+
   it('through the windup the dragon faces its mark, not the player who moved, so its head points along its decal', () => {
     const rec = recAt(3, -2);
     const ev = windupOf(rec, ctx(3 + 3 * Math.sin(1.1), -2 + 3 * Math.cos(1.1)));

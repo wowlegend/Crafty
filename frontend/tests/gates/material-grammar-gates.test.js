@@ -27,9 +27,11 @@ import BEFORE from '../world/material-before-2026-10-28.json';
  * one).
  */
 const tex = sharedVoxelTextures();
+// The layers the frozen reference holds (a block added since has no "before" to keep).
 const SAMPLED = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];
 const VARIANTS = FACE_VARIANTS.map((v) => variantLayer(v.name));
-const PAINTED = [...SAMPLED, ...VARIANTS];
+// Every layer the terrain can sample, read off the tiling table, so a new block is held to the grammar unasked.
+const PAINTED = LAYER_TILING.flatMap((t, L) => (t === 'unused' ? [] : [L]));
 const SIZE = tex.image.width;
 const texels = (layer) => {
   const d = tex.image.data, out = [];
@@ -93,7 +95,7 @@ describe('the painted grammar on the array the terrain samples', () => {
         framed++;
       }
     }
-    expect([periodic, lip, framed]).toEqual([13, 2, 2]);
+    expect([periodic, lip, framed]).toEqual([13, 2, 3]);
   });
 
   it('structure moved, palette did not: each layer\'s linear luminance within 15% and chromaticity within 0.03 of before', () => {
@@ -110,11 +112,12 @@ describe('the painted grammar on the array the terrain samples', () => {
     expect(checked).toBe(SAMPLED.length);
   });
 
-  it('no black holes: no texel darker than 0.35 of its layer\'s mean, but an ore\'s nugget', () => {
+  it('no black holes: no texel darker than 0.35 of its layer\'s mean, but an ore\'s nugget and the lantern\'s iron', () => {
     let checked = 0, exempt = 0;
     for (const L of PAINTED) {
       const mean = layerStats(tex, L).lum;
-      const ts = texels(L).filter((t) => !(isOre(L) && !isMatrix(t)));
+      // The lantern's lit pane sets its mean, and the iron round it is meant to read dark against it.
+      const ts = texels(L).filter((t) => !(isOre(L) && !isMatrix(t)) && !(L === BLOCK_ID.lantern && isMatrix(t)));
       exempt += SIZE * SIZE - ts.length;
       const dark = ts.filter((t) => lumOf(t) < 0.35 * mean);
       expect(dark.length, `layer ${L}: ${dark.length} texels darker than 0.35 x ${mean.toFixed(4)}, e.g. ${dark[0]}`).toBe(0);
@@ -122,6 +125,7 @@ describe('the painted grammar on the array the terrain samples', () => {
     }
     expect(checked).toBe(PAINTED.length);
     expect(exempt, 'SETUP: no nugget texels were exempted').toBeGreaterThan(0.05 * ORE_TILES.length * SIZE * SIZE);
+    expect(PAINTED, 'SETUP: the lantern is not painted').toContain(BLOCK_ID.lantern);
   });
 
   it('the ore glow sees nuggets and never stone', () => {

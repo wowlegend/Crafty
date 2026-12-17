@@ -6,6 +6,8 @@ import { bossNameKey } from '../game/bossTier.js';
 import { notificationText } from './notifications.js';
 
 const PHASE_KEY = ['boss.phase1', 'boss.phase2', 'boss.phase3'];
+// The ward's line: one shrine, then many.
+const WARD_KEY = ['boss.weakened1', 'boss.weakenedN'];
 const CALL_TONE = { danger: 'text-danger', warn: 'text-warn', warning: 'text-warn' };
 
 /** Clamp a line of type to `lines` lines, an ellipsis ending the last. */
@@ -18,7 +20,7 @@ const clampLines = (lines) => ({ display: '-webkit-box', WebkitBoxOrient: 'verti
 // bar's own line beside the dragon's icon, clamped to `callLines` (ui/hudLayout.js bossCallLines), for its life.
 // `onDrawn(true)` once the bar is on screen and `onDrawn(false)` when it leaves: the column hands it the line only then,
 // since the bar is lazy and a notice handed to a bar still loading, or one whose chunk failed, would show nowhere.
-export const BossHealthBar = React.memo(function BossHealthBarRender({ bossActive, bossHealth, bossMaxHealth, bossPhase, bossTier = 0, width = 450, compact = false, call = null, callLines = 1, onDrawn = null }) {
+export const BossHealthBar = React.memo(function BossHealthBarRender({ bossActive, bossHealth, bossMaxHealth, bossPhase, bossTier = 0, shrinesLit = 0, width = 450, compact = false, call = null, callLines = 1, onDrawn = null }) {
     const t = useT();
     // Before paint, so the column moves its toast into the bar in the same frame the bar first shows.
     useLayoutEffect(() => {
@@ -55,6 +57,11 @@ export const BossHealthBar = React.memo(function BossHealthBarRender({ bossActiv
                 </div>
                 {/* Bold-flat boss bar: inset danger StatBar replaces the emissive gradient. */}
                 <StatBar kind="health" value={bossHealth} max={bossMaxHealth} className="w-full" />
+                {shrinesLit > 0 && (
+                    <div data-testid="boss-ward" className="mt-1 text-[10px] font-bold text-warn">
+                        {t(WARD_KEY[shrinesLit === 1 ? 0 : 1], { n: shrinesLit })}
+                    </div>
+                )}
                 {!compact && (
                     <div className="mt-1.5 flex justify-between text-[10px] text-text-muted font-semibold tabular-nums">
                         <span>{t('boss.hp', { hp: bossHealth, max: bossMaxHealth })}</span>

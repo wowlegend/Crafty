@@ -10,6 +10,7 @@ import { getItemRarity } from '../data/items.js';
 import { getItemSlot, getWeaponBaseDamage } from '../game/equipment.js';
 import { relicByName, relicTier } from '../game/relics.js';
 import { isForgeMaterial } from '../game/forge.js';
+import { WARD_RADIUS_M } from '../game/lights.js';
 import { idForBlock } from '../world/blockIds.js';
 import { MAX_SIZE } from '../game/buildFootprint.js';
 import { relicEffectText, TIER_NUMERAL } from './relicText.js';
@@ -95,6 +96,7 @@ function itemUse(t, itemName) {
     // The consumable registry, so the XP gems read as consumables, not as blocks.
     if (isConsumable(itemName)) return t('inspect.consumable');
     if (itemName === 'chest') return t('inspect.chest');
+    if (itemName === 'lantern') return t('inspect.lantern', { m: WARD_RADIUS_M });
     // A voxel the place verb puts in the world (world/blockIds.js); Leather and the like have none.
     if (idForBlock(itemName) !== null) return isForgeMaterial(itemName) ? t('inspect.blockForge') : t('inspect.block');
     return t('inspect.noUse');
@@ -254,11 +256,11 @@ export const Inventory = ({ onClose }) => {
             <Panel
                 variant="raise"
                 shadow="shadow-elev-xl"
-                className="w-[884px] max-w-[95vw] overflow-hidden p-0"
+                className="w-[884px] max-w-[95vw] max-h-[90vh] flex flex-col overflow-hidden p-0"
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}
-                <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
+                <div className="flex-none flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
                     <div className="flex items-baseline gap-3">
                         <span className="font-display text-xxl tracking-wide">{t('ui.inventory')}</span>
                         <span className="text-xs font-bold tracking-[2px] uppercase text-accent">{t('ui.backpack')} · {t('ui.level_short')} {playerLevel}</span>
@@ -269,7 +271,7 @@ export const Inventory = ({ onClose }) => {
                 </div>
 
                 {/* Body — 3 columns: paper doll · live inspect + combat · item grid */}
-                <div className="grid grid-cols-3 gap-4 px-5 pt-5 pb-5 h-[440px]">
+                <div className="min-h-0 grid grid-cols-3 gap-4 px-5 pt-5 pb-5 h-[440px]">
                     {/* ── Column 1: paper-doll well + gear slots + core attributes ── */}
                     <div className="flex flex-col gap-3 overflow-y-auto">
                         {/* Avatar well */}
@@ -397,13 +399,16 @@ export const Inventory = ({ onClose }) => {
                                         key={type}
                                         onMouseEnter={() => setHoveredItem(type)}
                                         onMouseLeave={() => setHoveredItem(null)}
-                                        onClick={() => {
-                                            if (isEquip) {
-                                                handleEquip(type);
-                                            } else {
+                                        onClick={(e) => {
+                                            // A tap acts on what the item is: gear is worn, a potion is drunk, a block
+                                            // becomes the build block. Anything else (a gem, a forge material) only
+                                            // shows its card, so a tap never selects an item that cannot be placed.
+                                            if (isEquip) handleEquip(type);
+                                            else if (isConsumable(type)) handleConsume(e, type);
+                                            else if (idForBlock(type) !== null) {
                                                 gameState.setSelectedBlock(type);
                                                 onClose();
-                                            }
+                                            } else setHoveredItem(type);
                                         }}
                                         className="relative group cursor-pointer"
                                         title={type}
@@ -420,7 +425,7 @@ export const Inventory = ({ onClose }) => {
 
                                         {/* Consumable "Use" overlay button */}
                                         {isConsumable(type) && (
-                                            <div className="absolute top-0.5 right-0.5 hidden group-hover:block z-10">
+                                            <div className="absolute top-0.5 right-0.5 z-10">
                                                 <Button
                                                     variant="primary"
                                                     size={null}
@@ -449,7 +454,7 @@ export const Inventory = ({ onClose }) => {
                 </div>
 
                 {/* Footer Tip */}
-                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset">
+                <div className="flex-none text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
                     {t('panel.footer.gear')}
                 </div>
             </Panel>
@@ -474,11 +479,11 @@ export const MagicSystem = ({ onClose }) => {
             <Panel
                 variant="raise"
                 shadow="shadow-elev-xl"
-                className="w-[440px] max-w-[95vw] overflow-hidden p-0"
+                className="w-[440px] max-w-[95vw] max-h-[90vh] flex flex-col overflow-hidden p-0"
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}
-                <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
+                <div className="flex-none flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
                     <div className="flex items-center gap-3">
                         <Icon name="magic" size={26} className="text-spell-arcane" />
                         <span className="font-display text-xxl tracking-wide">{t('panel.magicSpells')}</span>
@@ -489,7 +494,7 @@ export const MagicSystem = ({ onClose }) => {
                 </div>
 
                 {/* Body — spell rows */}
-                <div className="flex flex-col gap-3 px-5 pt-5 pb-5">
+                <div className="min-h-0 overflow-y-auto flex flex-col gap-3 px-5 pt-5 pb-5">
                     {spells.map((spell, i) => (
                         <Panel
                             key={i}
@@ -518,7 +523,7 @@ export const MagicSystem = ({ onClose }) => {
                 </div>
 
                 {/* Footer Tip */}
-                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset">
+                <div className="flex-none text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
                     {t('panel.footer.spells')}
                 </div>
             </Panel>
@@ -555,11 +560,11 @@ export const BuildingTools = React.memo(({ onClose }) => {
             <Panel
                 variant="raise"
                 shadow="shadow-elev-xl"
-                className="w-[480px] max-w-[95vw] overflow-hidden p-0"
+                className="w-[480px] max-w-[95vw] max-h-[90vh] flex flex-col overflow-hidden p-0"
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}
-                <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
+                <div className="flex-none flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
                     <div className="flex items-center gap-3">
                         <Grid width={26} height={26} strokeWidth={2.5} className="text-accent" aria-hidden />
                         <span className="font-display text-xxl tracking-wide">{t('panel.buildingTools')}</span>
@@ -570,7 +575,7 @@ export const BuildingTools = React.memo(({ onClose }) => {
                 </div>
 
                 {/* Body */}
-                <div className="flex flex-col gap-4 px-5 pt-5 pb-5">
+                <div className="min-h-0 overflow-y-auto flex flex-col gap-4 px-5 pt-5 pb-5">
                     {/* Size Slider */}
                     <Panel variant="inset" bg="bg-slot" className="p-3">
                         <div className="flex justify-between items-center mb-2">
@@ -627,7 +632,7 @@ export const BuildingTools = React.memo(({ onClose }) => {
                 </div>
 
                 {/* Footer Tip */}
-                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset">
+                <div className="flex-none text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
                     {t('panel.footer.build')}
                 </div>
             </Panel>
@@ -646,15 +651,15 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
     })));
     const t = useT();
     return (
-        <Modal className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in" label="Settings" onClose={onClose}>
+        <Modal testId="settings-panel" className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in" label="Settings" onClose={onClose}>
             <Panel
                 variant="raise"
                 shadow="shadow-elev-xl"
-                className="w-[380px] max-w-[95vw] overflow-hidden p-0"
+                className="w-[380px] max-w-[95vw] max-h-[90vh] flex flex-col overflow-hidden p-0"
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header bar */}
-                <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
+                <div className="flex-none flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
                     <div className="flex items-center gap-3">
                         <Icon name="settings" size={26} className="text-accent" />
                         <span className="font-display text-xxl tracking-wide">{t('ui.settings')}</span>
@@ -665,7 +670,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                 </div>
 
                 {/* Body */}
-                <div className="flex flex-col gap-3 px-5 pt-5 pb-5">
+                <div className="min-h-0 overflow-y-auto flex flex-col gap-3 px-5 pt-5 pb-5">
                     {/* Show Stats toggle */}
                     <Panel variant="inset" bg="bg-slot" className="flex items-center justify-between px-3 py-2.5">
                         <span className="font-bold text-text">Show Stats (F3)</span>
@@ -831,13 +836,14 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                         size="md"
                         onClick={onClose}
                         className="w-full"
+                        data-testid="settings-resume"
                     >
                         Resume Game
                     </Button>
                 </div>
 
                 {/* Footer Tip */}
-                <div className="text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset">
+                <div className="flex-none text-[10px] text-text-muted uppercase tracking-widest text-center border-t-chrome border-ink px-5 py-2 bg-panel-inset empty:hidden">
                     {t('panel.footer.settings')}
                 </div>
             </Panel>

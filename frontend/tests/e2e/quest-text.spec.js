@@ -37,6 +37,9 @@ function preChangeSave() {
     completedQuestIds: ['first_blood'],
     stats: { kills: 9, kills_by_type: { zombie: 9 }, spells: 0, blocks_placed: 0, blocks_broken: 0, chests: 0, distance: 0, deaths: 0, level: 5 },
     unlockedAchievements: ['first_step'],
+    // Pike's story told (night/questSpine.js BEATS, six beats): an untold story leads the tracker's line
+    // (QuestSystem.jsx QuestTracker), and this spec reads the hunt there.
+    spine: { index: 6, accepted: false, done: false },
   };
   return save;
 }

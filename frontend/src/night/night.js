@@ -4,17 +4,74 @@
 // index-<hash>.js, which scripts/ci/bundle-budget.mjs cannot tell from the boot chunk.
 import { NIGHT_STRINGS, mergeStrings } from './nightStrings.js';
 import { registerVoices } from '../SoundManager.jsx';
+import { NIGHT_VOICES, installNightVoices } from './voices.js';
+import { on, EVENTS } from '../game/eventBus.js';
 import { startSiegeDirector } from './siegeRun.js';
-
-// The night's synth voices, registered into the sound bank when the chunk installs; S1 adds its windup voices here. The
-// night's lines live beside their merge, in night/nightStrings.js.
-const NIGHT_VOICES = {};
+import { makeGroupPlacer } from './groupPlacement.js';
+import { runKindle } from './kindle.js';
+import { relightHearth } from './hearthFlame.js';
+import { startDawnPayoff } from './dawnPayoff.js';
+import { makeDungeonGuardians } from './dungeonGuardians.js';
+import { makeShrineHold } from './shrineHoldRun.js';
+import { HoldRing, HoldBar } from './shrineHoldViews.jsx';
+import { makeQuestSpine } from './questSpineRun.js';
+import { currentBeat } from './questSpine.js';
+import { SpineCard, SpineObjective } from './questSpineViews.jsx';
+import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
+import { useGameStore } from '../store/useGameStore';
+import { mobsQuery } from '../ecs/world';
+import { Vector3 } from 'three';
 
 /** Install the night; called once per page by night/nightLoader.js. Returns the chunk's handle. */
 export function installNight() {
   mergeStrings(NIGHT_STRINGS);
   registerVoices(NIGHT_VOICES);
+  installNightVoices({
+    on,
+    play: (voice, at, distance, jitter) => useGameStore.getState().playSpatialSound?.(voice, at, 1, distance, jitter),
+    listener: () => useGameStore.getState().gameCamera?.position ?? useGameStore.getState().playerPosition,
+    mobs: () => mobsQuery.entities,
+  });
   startSiegeDirector();
+  // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
+  startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });
+  // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer. The cold Hearth's
+  // kindle (input/talk.js awaits this chunk for it) puts its husks ahead of where the camera looks.
+  useGameStore.setState({
+    kindleHearth: () => {
+      const dir = useGameStore.getState().gameCamera?.getWorldDirection?.(new Vector3());
+      return runKindle({ store: useGameStore, forward: { x: dir?.x ?? 0, z: dir?.z ?? -1 } });
+    },
+    relightHearth: () => relightHearth(useGameStore),
+    ambientGroups: makeGroupPlacer({
+      getState: useGameStore.getState,
+      spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
+      mobs: () => mobsQuery.entities,
+    }),
+  });
+  // The cobblestone rooms' guardians, checked once a second; a paused or hit-stopped world holds them, like the siege.
+  const guardians = makeDungeonGuardians({
+    player: () => useGameStore.getState().playerPosition,
+    spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
+    mobs: () => mobsQuery.entities,
+  });
+  setInterval(() => { if (!isWorldFrozenNow()) guardians.tick(); }, 1000);
+  // A hold at a frontier shrine (W3-B): Talk at an unlit one starts it (input/talk.js), stepped four times a second on
+  // the world clock; its ring and bar mount through the boot chunk's slots.
+  const hold = makeShrineHold({
+    getState: useGameStore.getState,
+    setState: useGameStore.setState,
+    spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
+    mobs: () => mobsQuery.entities,
+    now: worldNow,
+  });
+  useGameStore.setState({ holdShrine: (site) => hold.begin(site), holdViews: { Ring: HoldRing, Bar: HoldBar } });
+  setInterval(() => { if (!isWorldFrozenNow()) hold.tick(); }, 250);
+  // The quest spine (W3-B): the Hearth's people tell the story; a Talk to a villager asks it first (input/talk.js), and
+  // its card and objective mount through the boot chunk's slots.
+  const spine = makeQuestSpine({ getState: useGameStore.getState, setState: useGameStore.setState, on, events: EVENTS, now: () => performance.now() });
+  useGameStore.setState({ spineTalk: spine.talk, spineViews: { Card: SpineCard, Objective: SpineObjective, open: (sp) => !!currentBeat(sp) } });
+  useGameStore.subscribe(spine.onStore);
   // The chunk's name, an inline literal only this chunk carries: scripts/ci/bundle-budget.mjs finds it here and nowhere
   // in the boot chunk.
   return { chunk: 'crafty:night-chunk' };

@@ -3,9 +3,11 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
-import { bossTierStats, bossCanReturn, bossNameKey, BOSS_BASE_LEVEL } from '../game/bossTier.js';
+import { bossTierStats, bossCanReturn, bossNameKey, wardedDamage, BOSS_BASE_LEVEL } from '../game/bossTier.js';
+import { shrineWard } from '../game/frontier.js';
 import { blightHeartSite } from './blightHeart.js';
 import { HITSTOP } from '../game/trauma.js';
+import { SLOWMO, slowMoAllowed } from '../game/slowMo.js';
 import { applyBossDamage, runBossKillEffects } from '../game/bossKill.js';
 import { runIsolatedEffects } from '../game/isolatedEffects.js';
 import { bossEntranceBeat, ENTRANCE } from '../game/bossEntrance.js';
@@ -55,6 +57,8 @@ export const useBossSystem = (playerLevel) => {
     const bossTier = useGameStore((s) => s.bossTier || 0);
     const worldLoadedAt = useGameStore((s) => s.worldLoadedAt);
     const stats = useMemo(() => bossTierStats(bossTier), [bossTier]);
+    // The lit shrines that ward the dragon (game/frontier.js shrineWard): its hits land harder and the bar says why.
+    const shrinesLit = useGameStore((s) => shrineWard(s.litShrines?.length));
     const bossMaxHealth = stats.health;
     // Derived from the health, never stored (game/bossPersistence.js phaseForHealth). A phase the player's damage crosses
     // into is announced by damageBoss, so a load or a spawn at a phase's health announces nothing.
@@ -71,6 +75,8 @@ export const useBossSystem = (playerLevel) => {
     // A suspended fight was already entered: its next wake resumes it without the entrance beat. So was a fight the page
     // loaded mid-way (game/bossPersistence.js enteredBefore).
     const resumeQuietly = useRef(enteredBefore(useGameStore.getState()));
+    const dyingTimer = useRef(null);
+    useEffect(() => () => clearTimeout(dyingTimer.current), []);
     const bossKilledRef = useRef(false); // idempotency latch: kill side-effects fire EXACTLY once even if damageBoss is called twice in a frame (melee + spell) or the updater double-invokes under StrictMode
     const returnAnnounced = useRef(false);
 
@@ -195,8 +201,9 @@ export const useBossSystem = (playerLevel) => {
         const s = useGameStore.getState();
         if (!s.bossActive || !(s.bossHealth > 0)) return;
         const max = bossTierStats(s.bossTier || 0).health;
-        const dealt = bossDamage(amount, source, bossCombat, worldNow());
+        const dealt = wardedDamage(bossDamage(amount, source, bossCombat, worldNow()), s.litShrines?.length);
         const health = applyBossDamage(s.bossHealth, dealt).newHealth;
+        if (health < s.bossHealth) bossCombat.hitAt = worldNow();
         writeEncounter({ health });
         const was = phaseForHealth(s.bossHealth, max);
         const phase = phaseForHealth(health, max);
@@ -215,6 +222,13 @@ export const useBossSystem = (playerLevel) => {
         bossKilledRef.current = true;
         const store = useGameStore.getState();
         runBossKillEffects([
+            // The slain dragon stays drawn, collapsing, through the hitstop and the slow motion: set in the same batch
+            // as 'deactivate' so React never commits a frame with the dragon gone.
+            ['dying', () => {
+                useGameStore.setState({ dragonDying: true });
+                clearTimeout(dyingTimer.current);
+                dyingTimer.current = setTimeout(() => useGameStore.setState({ dragonDying: false }), HITSTOP.boss + SLOWMO.ms + 100);
+            }],
             ['deactivate', () => writeEncounter({ active: false })],
             ['defeated', () => writeEncounter({ defeated: true })],
             ['notify', () => bossNotice('notice.bossDefeated', { boss: bossNameKey(bossTier), xp: stats.xpReward })],
@@ -231,6 +245,12 @@ export const useBossSystem = (playerLevel) => {
             }],
             // M2 #7 climactic boss-kill beat: a brief slow-mo freeze ('boss'-tier hitstop) + a bloom flash.
             ['hitstop', () => useGameStore.getState().triggerHitstop(HITSTOP.boss)],
+            // Then the slow motion, from the end of that freeze (game/slowMo.js), at most once per 10 s.
+            ['slowmo', () => {
+                const st = useGameStore.getState();
+                const now = performance.now();
+                if (slowMoAllowed(now, st.slowMoStart, st.juiceIntensity ?? 1)) st.triggerSlowMo(Math.max(now, st.hitstopUntil || 0));
+            }],
             ['bloom', () => store.triggerBloomSpike && store.triggerBloomSpike(450)],
             // VICTORY for the FIRST dragon only — keyed on the tier it HAD, captured at the kill, so it does not
             // depend on the 'tier' step above succeeding (R4.5) and a return kill never raises it (R5.5).
@@ -307,6 +327,6 @@ export const useBossSystem = (playerLevel) => {
     return {
         bossActive, bossHealth, bossMaxHealth, bossPositionRef,
         bossDefeated, bossPhase, damageBoss,
-        bossTier, bossName: stats.name,
+        bossTier, bossName: stats.name, shrinesLit,
     };
 };

@@ -5,8 +5,7 @@ import { Inventory } from '../../src/ui/GamePanels.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // Real consumable-Use wiring (the GamePanels handler at handleConsume): the audit flagged
-// "consumable Use -> heal/destroy never E2E'd". The button is hover-revealed via CSS (group-hover),
-// but it IS in the DOM — jsdom ignores CSS so fireEvent.click reaches it. This renders the REAL
+// "consumable Use -> heal/destroy never E2E'd". This renders the REAL
 // Inventory panel, clicks Use on a Health Potion, and asserts the player healed + one potion consumed.
 const ORIGINAL_INV = useGameStore.getState().inventory;
 
@@ -80,5 +79,44 @@ describe('inventory consumable Use at the cap (jsdom) — refused and said, neve
     const s = useGameStore.getState();
     expect({ count: s.inventory.blocks[potion], value: s[field], notices: notes.length },
       `a ${potion} below the cap was not drunk`).toEqual({ count: 1, value: 100, notices: 0 });
+  });
+});
+
+// A TAP ON THE TILE ACTS ON WHAT THE ITEM IS (AUDIT:ultra-1101:4-ui-1). A tap on a potion's tile made it the build block
+// and closed the bag, and Use showed only on hover, so a touch player could not drink one. Now a potion's tile drinks it,
+// a block's tile selects it and closes the bag, and anything else (a Dragon Scale) only shows its card, the bag open.
+// Use is drawn on the tile at rest, not on hover.
+//
+// Mutation-Proof: T1 a potion tile selects instead of drinking -> "a tap on a Health Potion"; T2 a non-placeable tile
+// selects and closes -> "a Dragon Scale"; T3 Use hidden until hover again -> "Use is drawn at rest"
+describe('a tap on a bag tile acts on what the item is', () => {
+  const tap = (name) => {
+    const onClose = vi.fn();
+    render(<Inventory onClose={onClose} />);
+    fireEvent.click(document.querySelector(`[title="${name}"]`));
+    return onClose;
+  };
+  it('a tap on a Health Potion drinks it, selects nothing and leaves the bag open', () => {
+    useGameStore.setState({ playerHealth: 10, maxHealth: 100, selectedBlock: 'dirt', inventory: { blocks: { 'Health Potion': 2 }, tools: {}, magic: {} } });
+    const onClose = tap('Health Potion');
+    const s = useGameStore.getState();
+    expect({ health: s.playerHealth, left: s.inventory.blocks['Health Potion'], block: s.selectedBlock, closed: onClose.mock.calls.length })
+      .toEqual({ health: 40, left: 1, block: 'dirt', closed: 0 });
+  });
+  it('a Dragon Scale, which cannot be placed, is neither selected nor closes the bag', () => {
+    useGameStore.setState({ selectedBlock: 'dirt', inventory: { blocks: { 'Dragon Scale': 1 }, tools: {}, magic: {} } });
+    const onClose = tap('Dragon Scale');
+    expect({ block: useGameStore.getState().selectedBlock, closed: onClose.mock.calls.length }).toEqual({ block: 'dirt', closed: 0 });
+  });
+  it('CONTROL: a block is selected and the bag closes', () => {
+    useGameStore.setState({ selectedBlock: 'dirt', inventory: { blocks: { stone: 5 }, tools: {}, magic: {} } });
+    const onClose = tap('stone');
+    expect({ block: useGameStore.getState().selectedBlock, closed: onClose.mock.calls.length }).toEqual({ block: 'stone', closed: 1 });
+  });
+  it('Use is drawn at rest, not only on hover', () => {
+    useGameStore.setState({ inventory: { blocks: { 'Health Potion': 1 }, tools: {}, magic: {} } });
+    render(<Inventory onClose={() => {}} />);
+    const holder = screen.getByRole('button', { name: /^use$/i }).parentElement;
+    expect(holder.classList.contains('hidden'), `Use is hidden until hover: ${holder.className}`).toBe(false);
   });
 });

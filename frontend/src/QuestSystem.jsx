@@ -573,6 +573,9 @@ export const QuestTracker = React.memo(({ quests }) => {
     const t = useT();
     const locale = useGameStore((s) => s.locale) || 'en';
     const lead = leadQuest(quests);
+    // The quest spine's objective (night/questSpineViews.jsx) leads the line while the story is not told; the counter
+    // quests are the bounties below it.
+    const Objective = useGameStore((s) => (s.spineViews?.open(s.questSpine) ? s.spineViews.Objective : null));
 
     return (
         <div data-testid="quest-tracker" data-hud-interactive className="absolute top-4 left-4 z-20 pointer-events-auto" style={{ maxWidth: touch ? 236 : 280 }}>
@@ -588,6 +591,8 @@ export const QuestTracker = React.memo(({ quests }) => {
                         <Icon name="scroll" size={14} className="flex-none text-accent" />
                         {expanded ? (
                             <span className="flex-1 font-display uppercase tracking-wide text-accent text-xs">{t('hud.quests')}</span>
+                        ) : Objective ? (
+                            <Objective />
                         ) : lead ? (
                             <span className="min-w-0 truncate text-xs">
                                 <span className="font-bold text-text">{questTitle(t, locale, lead)}</span>
@@ -596,7 +601,7 @@ export const QuestTracker = React.memo(({ quests }) => {
                         ) : (
                             <span className="text-xs text-text-muted">{t('hud.questsDone')}</span>
                         )}
-                        {lead && !expanded && <span className="flex-none text-xs tabular-nums text-text-muted">{lead.progress}/{lead.target}</span>}
+                        {lead && !Objective && !expanded && <span className="flex-none text-xs tabular-nums text-text-muted">{lead.progress}/{lead.target}</span>}
                         <Icon name="chevron" size={12} className={`flex-none text-text-muted transition-transform ${expanded ? 'rotate-90' : ''}`} />
                     </button>
                 </div>

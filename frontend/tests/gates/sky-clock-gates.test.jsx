@@ -11,7 +11,8 @@ import * as THREE from 'three';
  * the game clock every frame, and Atmosphere renders from it (capture renders its declared fraction).
  *
  * Two halves, because the property crosses a seam (gates-and-probes 4c):
- *   followSkyClock    the pure rule: between ticks it moves at the clock's own rate, never past it; a jump snaps.
+ *   followSkyClock    the pure rule: between ticks it moves at the clock's own rate, never past it; a jump of the
+ *                     game clock snaps.
  *   Atmosphere        the REAL useFrame, mounted through R3F's own reconciler (tests/gates/_r3f.jsx), stepped frame by
  *                     frame at dawn with the store's clock advanced by the ticker's own action. Two consecutive frames
  *                     inside one game-second must publish a different key and exposure, on the frame AND on the live
@@ -21,7 +22,7 @@ import * as THREE from 'three';
  *
  * WHY FOUR FRAME RATES. A delta Atmosphere mis-scales in a way that is exact at 60 fps (a frame counted as 1/60 s, a
  * delta clamped or floored at 1/60, a doubled delta) passes a 60 fps-only test. At 30 fps a frame-counted sky falls
- * behind, the gap passes SKY_CLOCK_SNAP at a tick, and the sky CUTS in one frame. So the Atmosphere test runs at 1/30,
+ * behind and pans at half the clock's rate. So the Atmosphere test runs at 1/30,
  * 1/60 and 1/120 s and on a jittered sequence (1/144 to 1/30 s, mean about 1/54), and pins the trajectory in real
  * time; the expected value is computed from the elapsed time and the clock's rate, never from followSkyClock.
  *

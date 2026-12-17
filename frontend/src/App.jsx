@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow';
-import { useT } from './i18n/i18n.js';
+import { useT, loadTouchStrings } from './i18n/i18n.js';
 import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import './App.css';
 import { SoundProvider, useSounds, useGameSounds } from './SoundManager';
@@ -27,6 +27,8 @@ import { MotionProvider } from './ui/MotionProvider.jsx';
 import { prefetchPanels } from './ui/panels/lazyPanels.js';
 import { initSettingsPersistence } from './game/settingsPersist.js';
 import { ONBOARDING_TIPS } from './game/onboardingTips.js';
+import { readPrologueEligible } from './game/prologueFlags.js';
+import { loadNight } from './night/nightLoader.js';
 import { PerfProbeRunner } from './devtest/PerfProbeRunner';
 import { ContextLossPanel } from './ui/ContextLossPanel.jsx';
 import { SlotConflictPanel } from './ui/SlotConflictPanel.jsx';
@@ -38,7 +40,7 @@ import { installSquadPersistence } from './world/squadPersistence.js';
 import { loadCreatures } from './creatures/creatureLoader.js';
 import { useDayNightClock } from './game/useDayNightClock';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.js';
-import { requestGameLock } from './input/pointerLock.js';
+import { requestGameLock, notePress } from './input/pointerLock.js';
 import { ON_WORLD_TEXT } from './ui/onWorldText.js';
 
 // DEV-only lazy import: in prod `import.meta.env.DEV` is statically false, so the
@@ -53,6 +55,8 @@ const DebugOverlay = import.meta.env.DEV
   ? lazy(() => import('./ui/DebugOverlay').then((m) => ({ default: m.DebugOverlay })))
   : () => null;
 
+loadTouchStrings(isTouchDevice());
+
 function App() {
   // Load the panel chunk once the page has settled (ui/panels/lazyPanels.js), so the first panel a player opens is
   // normally already here. On idle, not at mount: boot is busy streaming the world.
@@ -60,6 +64,16 @@ function App() {
     const ric = window.requestIdleCallback;
     const id = ric ? ric(prefetchPanels, { timeout: 8000 }) : setTimeout(prefetchPanels, 4000);
     return () => (ric ? window.cancelIdleCallback(id) : clearTimeout(id));
+  }, []);
+  // The latest press, finger, mouse, pen or key, decides whether a lock may be asked (input/pointerLock.js notePress).
+  useEffect(() => {
+    const opts = { capture: true, passive: true };
+    window.addEventListener('pointerdown', notePress, opts);
+    window.addEventListener('keydown', notePress, opts);
+    return () => {
+      window.removeEventListener('pointerdown', notePress, opts);
+      window.removeEventListener('keydown', notePress, opts);
+    };
   }, []);
   return (
     <MotionProvider>
@@ -78,6 +92,11 @@ function GameAppWrapper() {
     </GameSystemsProvider>
   );
 }
+
+// A fresh profile starts at a cold Hearth (W3-A D2). Read once, when the page loads, before the onboarding effect below
+// writes the legacy key at world build; a save that holds hearthLit replaces this on its load.
+const COLD_HEARTH_AT_BOOT = readPrologueEligible();
+if (COLD_HEARTH_AT_BOOT) useGameStore.setState({ hearthLit: false });
 
 function GameApp({ experienceSystem }) {
   const t = useT();
@@ -100,10 +119,17 @@ function GameApp({ experienceSystem }) {
       if (!useGameStore.getState().isCaptureMode) {
         try {
           if (!localStorage.getItem('crafty_onboarded')) {
-            localStorage.setItem('crafty_onboarded', '1');
+            // A cold Hearth's profile is marked onboarded by its kindle (night/kindle.js), so a reload before it still
+            // meets the cold Hearth; Old Pike's first line sends the player to it, and the compass marks it.
+            const cold = COLD_HEARTH_AT_BOOT && useGameStore.getState().hearthLit === false;
+            if (!cold) localStorage.setItem('crafty_onboarded', '1');
             setTimeout(() => {
               const add = useGameStore.getState().addNotification;
-              if (add) add(ONBOARDING_TIPS[0].text, ONBOARDING_TIPS[0].type);
+              if (!add) return;
+              // Pike's line is the night chunk's (night/nightStrings.js): it waits for the chunk, which loadNight fetches
+              // again if the world-build fetch failed.
+              if (cold) loadNight().then(() => useGameStore.getState().addNotification?.('notice.lightHearth', 'quest')).catch(() => {});
+              else add(ONBOARDING_TIPS[0].text, ONBOARDING_TIPS[0].type);
             }, 1600);
             // S10: name the CAMPAIGN goal once (after the loop toast) so a new player knows the point. The
             // compass already shows the SHRINE + BLIGHT HEART markers this references. Capture-safe (inside

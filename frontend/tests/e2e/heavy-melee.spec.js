@@ -4,7 +4,7 @@ import { HEAVY_HOLD_MS, HEAVY_CHARGE_MS, HEAVY_MULT } from '../../src/game/heavy
 import { COOLDOWN_SEC } from '../../src/game/beastTransform.js';
 import { foldVerbMods } from '../../src/game/verbMods.js';
 import { TALENT_LIMITS } from '../../src/game/talentTree.js';
-import { TRANSFORM_CAM_SEC } from '../../src/game/transformCam.js';
+import { TRANSFORM_CAM_SEC, BOOM_DIST_M, BOOM_AIM_Y } from '../../src/game/transformCam.js';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
 
 // The game's charge module as the dev server serves it to the page (a URL there, not a path here).
@@ -348,7 +348,7 @@ test.describe('heavy melee', () => {
     // Measured locally (load ~35-60, three runs) without a probe: the commit read stalled 0-4 s, the press landed 4-10 s
     // after the commit — inside the 23 s form, and inside 14 s too, once the fixed wait and the real-mouse hold are gone.
     await page.keyboard.down('r');
-    r.beast = await page.evaluate(async ({ holdMs, camMs, roarMs, lastsMs, cooldownMs, eyeM }) => {
+    r.beast = await page.evaluate(async ({ holdMs, camMs, roarMs, lastsMs, cooldownMs, eyeM, boomM, boomAimY }) => {
       const st = () => window.useGameStore.getState();
       const frame = () => new Promise((res) => requestAnimationFrame(res));
       const drawn = () => window.__craftyTest.call('readFrameloop')?.frames ?? null; // R3F frames drawn (DEV hook)
@@ -360,6 +360,12 @@ test.describe('heavy melee', () => {
       const head = () => {
         const b = st().playerRigidBodyRef?.current?.translation?.();
         return b ? { across: +Math.hypot(cam.position.x - b.x, cam.position.z - b.z).toFixed(2), up: +(cam.position.y - b.y - eyeM).toFixed(2) } : null;
+      };
+      // A worn form is played from the held view (game/transformCam.js): the boom stands boomM from the aim point over
+      // the body, along the camera's own facing. The open field here leaves no wall to pull it in.
+      const boom = () => {
+        const b = st().playerRigidBodyRef?.current?.translation?.();
+        return b ? +Math.hypot(cam.position.x - b.x, cam.position.y - b.y - boomAimY, cam.position.z - b.z).toFixed(2) : null;
       };
       const roars = [];
       let h = null;
@@ -382,10 +388,9 @@ test.describe('heavy melee', () => {
         const formAt = performance.now();
         const seenAt = [since(human), since(formAt)];
         key('keyup'); // in a form only a fresh PRESS of R does anything (it ends the form), so letting go is inert
-        // 2. The reveal camera hands back the first-person view. It runs TRANSFORM_CAM_SEC of frame time from the roar's
-        // START, which precedes the commit; then the head pose returns. The melee cone and the click ray both start at
-        // the camera, so wait for both: the window past on the clock, and the camera at the body's head (within 1 m
-        // across and 0.6 m in height — the freeze's hit shake moves it) on two R3F frames in a row.
+        // 2. The reveal pulls back and hands over to the held view, which lasts while the form is worn. Wait for the
+        // window past on the clock and the camera on the boom (within 0.6 m of its length: the freeze's hit shake moves
+        // it) on two R3F frames in a row, so the press aims from the view the player plays the form in.
         let streak = 0, seen = drawn(), live = formAt, ranOut = null;
         while (streak < 2) {
           await frame();
@@ -396,16 +401,17 @@ test.describe('heavy melee', () => {
             const least = Math.round(live - formAt), most = Math.round(now - human);
             const lasted = `it lasted ${least}-${most} ms and is ${lastsMs} ms long`;
             if (most < lastsMs) return { early: `the beast form ended EARLY, before its timer could run out (${lasted}, roar ${roar})`, roars };
-            ranOut = `the form's timer ran out before the camera came back to the head — the page stalled (${lasted})`;
+            ranOut = `the form's timer ran out before the camera settled on the held view — the page stalled (${lasted})`;
             break;
           }
           live = now;
-          if (now - formAt > 20000) return { setup: 'the camera never came back to the head within 20 s of the form', roars, head: head() };
+          if (now - formAt > 20000) return { setup: 'the camera never settled on the held view behind the body within 20 s of the form', roars, head: head(), boom: boom() };
           const d = drawn();
           if (d !== null && d === seen) continue; // no R3F frame since the last look
           seen = d;
           h = head();
-          streak = now - formAt >= camMs && h && h.across < 1 && Math.abs(h.up) < 0.6 ? streak + 1 : 0;
+          const bm = boom();
+          streak = now - formAt >= camMs && bm !== null && Math.abs(bm - boomM) < 0.6 ? streak + 1 : 0;
         }
         roars.push({ seenAt, ranOut });
         if (!ranOut) break;
@@ -427,7 +433,7 @@ test.describe('heavy melee', () => {
       window.__heavyLog.splice(0);
       return { press: h0 - h1, release: h1 - h2, form: [f0, f1], heldMs: Math.round(tr - tp), roars, pressAt: since(tp), head: h };
     }, { holdMs: HEAVY_HOLD_MS + HEAVY_CHARGE_MS + 200, camMs: TRANSFORM_CAM_SEC * 1000, roarMs: 20000,
-      lastsMs: foldVerbMods({ wildheart_roar: 1, wildheart_endurance: TALENT_LIMITS.wildheart_endurance }, null).roarSec * 1000, cooldownMs: COOLDOWN_SEC * 1000 + 200, eyeM: EYE_HEIGHT_M });
+      lastsMs: foldVerbMods({ wildheart_roar: 1, wildheart_endurance: TALENT_LIMITS.wildheart_endurance }, null).roarSec * 1000, cooldownMs: COOLDOWN_SEC * 1000 + 200, eyeM: EYE_HEIGHT_M, boomM: BOOM_DIST_M, boomAimY: BOOM_AIM_Y });
     await page.keyboard.up('r'); // Playwright's own key state; the roar intent is already down (inert either way)
     await page.waitForTimeout(120);
     r.beast.after = await read();
