@@ -201,7 +201,8 @@ const readNight = () => {
 const readClockGates = () => {
   const s = window.useGameStore.getState();
   return { gameTime: s.gameTime, worldBuilt: s.isSpawnChunkLoaded === true, active: window.__craftyTest.call('readIntents').active === true,
-    alive: s.isAlive, hidden: document.hidden, spawnProtectedMs: Math.max(0, 5000 - (Date.now() - (s._spawnTime || 0))) };
+    alive: s.isAlive, hidden: document.hidden, spawnProtectedMs: Math.max(0, 5000 - (Date.now() - (s._spawnTime || 0))),
+    now: Math.round(performance.now()), activeLog: window.__craftyTest.call('readActiveLog') ?? null };
 };
 
 /** The body's translation. */
@@ -1162,7 +1163,8 @@ async function placeLantern(page, { red }) {
     const s = window.useGameStore.getState();
     const ray = window.GameMethods?.castBuildRay?.();
     return ` (gate ${window.__craftyTest.call('readIntents').active ? 'live' : 'shut'}, selected ${s.selectedBlock}, `
-      + `${s.inventory.blocks.lantern ?? 0} in the bag, the build ray ${ray ? `on ${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : 'on nothing'}, `;
+      + `${s.inventory.blocks.lantern ?? 0} in the bag, the build ray ${ray ? `on ${ray.targetedX},${ray.targetedY},${ray.targetedZ} placing at ${JSON.stringify(ray.placeCell)} (normal ${JSON.stringify(ray.normal)})` : 'on nothing'}, `
+      + `the body at ${JSON.stringify(s.playerRigidBodyRef?.current?.translation?.())}, the camera at ${JSON.stringify(window.__threeCamera.position)}, `;
   }) + `the press read ${JSON.stringify({ before, after: await page.evaluate(() => window.__craftyTest.call('readCompatMouse')) })}, `
     + `notices ${JSON.stringify(await noticesSince(page, mark))})`;
   if (!red('place', placed, `a real right click with the lantern selected placed none${why}`)) return null;
