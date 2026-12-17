@@ -51,7 +51,7 @@ export const STALE_MINUTES = 120;
 export const IDLE_MINUTES = 15;
 // A holder with no `ci ok` run on its head this long after it claimed or last pushed never got to CI.
 export const NO_CI_MINUTES = 30;
-// The first queued PR has this long, from when the lock was freed (or it queued, if later), to claim its turn.
+// The first queued PR has this long, from when it became first with the lock free (or it queued, if later), to claim.
 export const QUEUE_GRACE_MINUTES = 10;
 export const FRAGMENT_DIR = 'docs/superpowers/decisions.d';
 export const DECISIONS = 'docs/superpowers/DECISIONS.md';
@@ -259,11 +259,15 @@ export function describeLanding(state) {
 
 const describe = (state, main) => [`main        ${main.slice(0, 10)}`, ...describeLanding(state)].join('\n');
 
-/** When the lock was last freed: the newest lock label event in the repo, if it was a removal. */
+/**
+ * When the first in the queue got its turn: with the lock free (its newest label event a removal), the newest lock or
+ * queue label event, since a skip moves the queue on and each new first gets its own grace. Events come newest first.
+ */
 function freedAt(repo) {
-  const events = api(`repos/${repo}/issues/events?per_page=100`) || [];
-  const last = events.find((e) => e.label?.name === LOCK && (e.event === 'labeled' || e.event === 'unlabeled'));
-  return last?.event === 'unlabeled' ? last.created_at : null;
+  const events = (api(`repos/${repo}/issues/events?per_page=100`) || []).filter((e) => e.event === 'labeled' || e.event === 'unlabeled');
+  const lock = events.find((e) => e.label?.name === LOCK);
+  if (lock?.event !== 'unlabeled') return null;
+  return events.find((e) => e.label?.name === LOCK || e.label?.name === QUEUED).created_at;
 }
 
 /** Reads GitHub: the open PRs' landing labels and the holder's CI, as landingState takes them. */
