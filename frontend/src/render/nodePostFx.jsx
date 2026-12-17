@@ -3,11 +3,12 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RenderPipeline, PassNode, RTTNode } from 'three/webgpu';
 import {
   Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, step, select, nodeObject,
-  toneMapping, toneMappingExposure, renderOutput, sRGBTransferOETF, sRGBTransferEOTF,
+  toneMapping, toneMappingExposure, renderOutput, sRGBTransferOETF, sRGBTransferEOTF, mrt, output as colourOutput, velocity,
 } from 'three/tsl';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import GaussianBlurNode from 'three/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { smaa } from 'three/examples/jsm/tsl/display/SMAANode.js';
+import { traa } from 'three/examples/jsm/tsl/display/TRAANode.js';
 import * as THREE from 'three';
 import { getViewmodel } from './viewmodel.js';
 import { skyFrameRef } from './mood';
@@ -66,12 +67,17 @@ export class WorldAndHandsPassNode extends PassNode {
     const { renderer } = frame;
     const target = renderer.getRenderTarget();
     const autoClear = renderer.autoClear;
+    const mrtBefore = renderer.getMRT();
     renderer.setRenderTarget(this.renderTarget);
     renderer.autoClear = false;
+    // Under the temporal chain the world's target has a velocity attachment too, and the hands write it as the world
+    // does (their camera follows the view, so they read as still and are never smeared by the history).
+    renderer.setMRT(this.getMRT());
     try {
       renderer.render(scene, camera);
       this.handDraws += 1;
     } finally {
+      renderer.setMRT(mrtBefore);
       renderer.setRenderTarget(target);
       renderer.autoClear = autoClear;
     }
@@ -204,11 +210,17 @@ export function makeNodePostUniforms() {
 }
 
 /** PURE apart from the nodes it makes. The chain's output node and the nodes the drivers write. With `sun`, the sun's
- *  shafts are screened onto the frame before the grade, where GameScene's GodRays sits. */
-export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), sun = null) {
+ *  shafts are screened onto the frame before the grade, where GameScene's GodRays sits. With `temporal`, the frame is
+ *  anti-aliased over time (three's TRAA: a jittered camera, the world's velocity and depth, a clamped history) before
+ *  anything reads it, in place of SMAA after the grade: edges, foliage and far terrain stop crawling as the view moves,
+ *  which a one-frame filter cannot do. */
+export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), sun = null, { temporal = false } = {}) {
   const u = makeNodePostUniforms();
   const world = new WorldAndHandsPassNode(scene, camera, viewmodel);
-  const frame = world.getTextureNode('output');
+  if (temporal) world.setMRT(mrt({ output: colourOutput, velocity }));
+  const beauty = world.getTextureNode('output');
+  const resolved = temporal ? traa(beauty, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera) : null;
+  const frame = resolved ? resolved.getTextureNode() : beauty;
   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
   const lit = shafts ? screenBlendNode(frame.rgb, shafts.rays.rgb, shafts.uniforms.on) : frame.rgb;
   const graded = brightnessContrastNode(hueSaturationNode(lit, u.saturation), u.brightness, u.contrast);
@@ -216,9 +228,9 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
   const glow = bloom(frame, BLOOM_BASE, 0, BLOOM_THRESHOLD);
   glow.smoothWidth.value = 0.25;
   const composed = vec4(graded.add(glow.rgb), 1);
-  const mapped = toneMapping(THREE.NeutralToneMapping, toneMappingExposure, smaa(composed).rgb).rgb;
+  const mapped = toneMapping(THREE.NeutralToneMapping, toneMappingExposure, (resolved ? composed : smaa(composed)).rgb).rgb;
   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
-  return { output, composed, world, bloom: glow, shafts, uniforms: u };
+  return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved };
 }
 
 /** PURE. One frame of the drivers: the grade from the published sky frame, and the bloom's intensity, which is given
@@ -282,7 +294,9 @@ function NodePostChain({ sun }) {
   const get = useThree((s) => s.get);
   const [chain] = useState(() => {
     const { gl, scene, camera } = get();
-    const c = buildNodePostChain(scene, camera, getViewmodel(), sun);
+    // Temporal AA only where WebGPU itself draws: on three's WebGL 2 backend (the `?renderer=webgpu` flag on a browser
+    // with no adapter, and CI's software GL at a frame a second) the history would trail whole seconds behind the view.
+    const c = buildNodePostChain(scene, camera, getViewmodel(), sun, { temporal: gl.backend?.isWebGPUBackend === true });
     nodePostBuilds.bloom += 1;
     if (c.shafts) nodePostBuilds.godRays += 1;
     const pipeline = new RenderPipeline(gl, c.output);
@@ -299,6 +313,7 @@ function NodePostChain({ sun }) {
   useFrame((state) => {
     // The scene's camera as R3F's own render reads it, each frame.
     chain.world.camera = state.camera;
+    if (chain.temporal) chain.temporal.camera = state.camera;
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     if (chain.shafts) {
       const st = useGameStore.getState();

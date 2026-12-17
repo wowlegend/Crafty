@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import React from 'react';
 import * as W from 'three/webgpu';
+import { mrt, output as colourOutput, velocity } from 'three/tsl';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 // The component's pipeline records what it is given and asked to do: drawing needs a GPU.
@@ -124,6 +125,48 @@ describe('the output (after SMAA)', () => {
   });
 });
 
+// Temporal AA (WebGPU itself only): three's TRAA resolves the world's frame against its history, from the world's own
+// depth and velocity, before anything reads it; SMAA after the grade goes, since a second edge filter would blur it.
+const temporalChain = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), null, { temporal: true });
+describe('the temporal chain', () => {
+  for (const lang of ['glsl', 'wgsl']) {
+    it(`${lang}: builds with nothing logged`, async () => {
+      for (const key of ['composed', 'output']) {
+        const m = new W.NodeMaterial();
+        m.fragmentNode = temporalChain[key];
+        const b = await buildNodeMesh(lang === 'glsl' ? W.GLSLNodeBuilder : W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene());
+        expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+        if (key === 'composed') {
+          // The grade and the bloom read the resolved frame, never the raw jittered one.
+          const textures = boundTextures(b, 'fragment');
+          expect(textures, 'the grade does not read the resolved frame').toContain(temporalChain.temporal.getTextureNode().value);
+          expect(textures, 'the grade reads the jittered frame').not.toContain(temporalChain.world.getTexture('output'));
+        }
+      }
+    });
+  }
+
+  it('resolves the world over time from its depth and velocity, writes velocity from the world pass, and drops SMAA', () => {
+    // traverse visits a node once per reader (the grade and the bloom both read the resolved frame).
+    const [aa, ...more] = new Set(nodesOf(temporalChain.output, (n) => n.constructor.name === 'TRAANode'));
+    expect(more).toEqual([]);
+    expect(aa).toBe(temporalChain.temporal);
+    expect(nodesOf(temporalChain.output, (n) => n.constructor.name === 'SMAANode'), 'SMAA would blur the resolved frame again').toEqual([]);
+    const { world } = temporalChain;
+    expect(Object.keys(world.getMRT().outputNodes).sort()).toEqual(['output', 'velocity']);
+    const texOf = (n) => n?.value ?? n?.node?.value;
+    expect(texOf(aa.beautyNode)).toBe(world.getTexture('output'));
+    expect(texOf(aa.depthNode)).toBe(world.getTexture('depth'));
+    expect(texOf(aa.velocityNode)).toBe(world.getTexture('velocity'));
+  });
+
+  it('is off by default: the default chain keeps SMAA and has no velocity target', () => {
+    expect(chain.temporal).toBeNull();
+    expect(nodesOf(chain.output, (n) => n.constructor.name === 'TRAANode')).toEqual([]);
+    expect(chain.world.getMRT()).toBeNull();
+  });
+});
+
 /** A renderer that records each draw: what was drawn, into which target, and whether it cleared first. */
 function recordingRenderer() {
   let target = null;
@@ -156,6 +199,23 @@ describe('the world and the hands', () => {
     expect(r.draws[1].autoClear, 'the hands would wipe the world').toBe(false);
     expect([r.getRenderTarget(), r.autoClear]).toEqual([screen, true]);
     expect(pass.handDraws, 'the hands\' draw was not counted').toBe(1);
+  });
+
+  it('draws the hands under the world pass\'s own targets (velocity too, under the temporal chain), and puts back the renderer\'s', () => {
+    const vm = viewmodel();
+    vm.hands.add(new W.Object3D());
+    const pass = new WorldAndHandsPassNode(new W.Scene(), new W.PerspectiveCamera(), vm);
+    const targets = mrt({ output: colourOutput, velocity });
+    pass.setMRT(targets);
+    const r = recordingRenderer();
+    const before = { name: 'the renderer\'s own' };
+    r.setMRT(before);
+    const seen = [];
+    const render = r.render;
+    r.render = (...a) => { seen.push(r.getMRT()); render(...a); };
+    pass.updateBefore({ renderer: r });
+    expect(seen.at(-1), 'the hands drew without a velocity target: TRAA would read garbage under them').toBe(targets);
+    expect(r.getMRT()).toBe(before);
   });
 
   it('with no hands mounted, draws the world alone', () => {
@@ -237,6 +297,7 @@ describe('the component', () => {
       expect(p.renders).toHaveLength(2);
       const [world] = nodesOf(p.outputNode, (n) => n instanceof WorldAndHandsPassNode);
       expect(world.camera).toBe(h.three().camera);
+      expect(nodesOf(p.outputNode, (n) => n.constructor.name === 'TRAANode'), 'temporal AA on a renderer WebGPU does not draw for').toEqual([]);
       const swapped = new W.PerspectiveCamera();
       h.three().set({ camera: swapped });
       await h.step();
