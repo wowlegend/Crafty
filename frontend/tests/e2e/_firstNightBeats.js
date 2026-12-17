@@ -238,19 +238,39 @@ const standAt = ({ x, z, heading = 0, pitch = 0 }) => {
   return { at: [x, gy, z] };
 };
 
-/** IN THE PAGE: turn the camera, from where it is, at height `y` over the middle of cell (x, z); with no `y`, at the middle
- *  of the top face of the ground there. */
-const aimAtCellTop = ({ x, z, y }) => {
+/** IN THE PAGE: wait for the body to come to rest, aim the eye at the top of cell (x, z), and read the cell the game's
+ *  build ray would place in; again, up to four times, while that cell is one the body's capsule fills (the executor's
+ *  test, world/placeAtHit.js cellInCapsule). ok is null with no ground there, false when no aim came clear. */
+const aimClearOfBody = async ({ x, z }) => {
   const s = window.useGameStore.getState();
-  const top = Number.isFinite(y) ? y : s.getMobFloor?.(x + 0.5, z + 0.5, 120);
-  if (!Number.isFinite(top)) return false;
-  const c = window.__threeCamera;
-  const dx = x + 0.5 - c.position.x;
-  const dz = z + 0.5 - c.position.z;
-  c.rotation.order = 'YXZ';
-  c.rotation.set(Math.atan2(top - c.position.y, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), 0);
-  c.updateMatrixWorld();
-  return true;
+  const rb = s.playerRigidBodyRef?.current;
+  const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+  const tries = [];
+  for (let t = 0; t < 4; t++) {
+    for (let still = 0, n = 0, last = rb.translation().y; still < 5 && n < 120; n++) {
+      await frame();
+      const y = rb.translation().y;
+      still = Math.abs(y - last) < 0.003 ? still + 1 : 0;
+      last = y;
+    }
+    const top = s.getMobFloor?.(x + 0.5, z + 0.5, 120);
+    if (!Number.isFinite(top)) return { ok: null, tries };
+    const c = window.__threeCamera;
+    c.rotation.order = 'YXZ';
+    c.rotation.set(Math.atan2(top - c.position.y, Math.hypot(x + 0.5 - c.position.x, z + 0.5 - c.position.z)),
+      Math.atan2(-(x + 0.5 - c.position.x), -(z + 0.5 - c.position.z)), 0);
+    c.updateMatrixWorld();
+    for (let i = 0; i < 3; i++) await frame();
+    const cell = window.GameMethods?.castBuildRay?.()?.placeCell;
+    const col = rb.collider(0);
+    const r = col.radius(), hh = col.halfHeight();
+    const fills = (p) => !!cell && Math.hypot(Math.max(cell.x - p.x, 0, p.x - (cell.x + 1)),
+      Math.max(cell.y - (p.y + hh), 0, (p.y - hh) - (cell.y + 1)), Math.max(cell.z - p.z, 0, p.z - (cell.z + 1))) < r;
+    const at = rb.translation(), next = rb.nextTranslation();
+    tries.push({ cell, at: [at.x, at.y, at.z].map((v) => +v.toFixed(3)), eyeY: +c.position.y.toFixed(3) });
+    if (cell && !fills(at) && !fills(next)) return { ok: true, tries };
+  }
+  return { ok: false, tries };
 };
 
 /** Drawn frames, `n` of them. */
@@ -1149,8 +1169,13 @@ async function placeLantern(page, { red }) {
   // body the fixed pitch met the step's side, and the cell in front of that face is the one the body stands in ("No room:
   // you're standing there", 8c4eefb0, (f) and (g) 3/3).
   await worldSettled(page);
-  presence(await page.evaluate(aimAtCellTop, { x: LANTERN_STAND[0], z: LANTERN_STAND[1] - 2 }), 'no ground two cells ahead of the stand to aim at');
-  await page.evaluate(frames, 10);
+  await holdActive(page);
+  // The body dropped from 1.2 m over the ground has to be at rest before the aim, and the cell the game would place in
+  // is read back from the game, not assumed: an eye still moving after the aim put the ray's cell where the body stands
+  // ("No room", #132's CI on 31886f8, (g) 3/3, though the ray read 20 s later placed clear of the body).
+  const aim = await page.evaluate(aimClearOfBody, { x: LANTERN_STAND[0], z: LANTERN_STAND[1] - 2 });
+  presence(aim.ok !== null, 'no ground two cells ahead of the stand to aim at');
+  if (!aim.ok) console.log(`[first-night] the aim at the lantern cell never came clear of the body: ${JSON.stringify(aim)}`);
   await holdActive(page);
   const mark = await noticeMark(page);
   const before = await page.evaluate(() => window.__craftyTest.call('readCompatMouse'));
@@ -1174,7 +1199,7 @@ async function placeLantern(page, { red }) {
     return ` (gate ${window.__craftyTest.call('readIntents').active ? 'live' : 'shut'}, selected ${s.selectedBlock}, `
       + `${s.inventory.blocks.lantern ?? 0} in the bag, the build ray ${ray ? `on ${ray.targetedX},${ray.targetedY},${ray.targetedZ} placing at ${JSON.stringify(ray.placeCell)} (normal ${JSON.stringify(ray.normal)})` : 'on nothing'}, `
       + `the body at ${JSON.stringify(s.playerRigidBodyRef?.current?.translation?.())}, the camera at ${JSON.stringify(window.__threeCamera.position)}, `;
-  }) + `the press read ${JSON.stringify({ before, after: await page.evaluate(() => window.__craftyTest.call('readCompatMouse')) })}, `
+  }) + `the aim ${JSON.stringify(aim)}, the press read ${JSON.stringify({ before, after: await page.evaluate(() => window.__craftyTest.call('readCompatMouse')) })}, `
     + `notices ${JSON.stringify(await noticesSince(page, mark))})`;
   if (!red('place', placed, `a real right click with the lantern selected placed none${why}`)) return null;
   return (await page.evaluate(readNight)).lanterns[0];
