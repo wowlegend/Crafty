@@ -61,12 +61,26 @@ jobs:
         run: mkdir -p ../look && node scripts/visual/runner-gpu-probe.mjs --json ../look/gpu-probe.json
       - name: Shoot the lookbook (eye and hero sets)
         run: node scripts/visual/lookbook.mjs --out ../look/frames --targets chromium-1280x800 --sets eye,hero --tier high
-      - uses: actions/upload-artifact@v7
+      # The artifact service's host can fail to resolve for a moment on the macOS runner (ENOTFOUND on
+      # CreateArtifact, PR #125 run 49172870060) though the frames are good: one more try after a pause.
+      - id: upload
+        uses: actions/upload-artifact@v7
         if: always()
+        continue-on-error: true
         with:
           name: look-frames
           path: look/
           retention-days: 30
+      - name: Wait before the second upload
+        if: always() && steps.upload.outcome == 'failure'
+        run: sleep 30
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.upload.outcome == 'failure'
+        with:
+          name: look-frames
+          path: look/
+          retention-days: 30
+          overwrite: true
 
   judge:
     name: look judge
