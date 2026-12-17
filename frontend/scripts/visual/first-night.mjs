@@ -48,6 +48,7 @@ import { profileSeed, seedStorage } from './_profile.mjs';
 import { firstNightVerdict, aimStep, tickBeats, installNoticeLog, isHornKey, exitCodeFor, CouldNotCheck, EXIT, FIRST_NIGHT_BEATS, makeEconomy, economyReport } from './_firstNight.mjs';
 import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
 import { BASE_MOVE_SPEED } from '../../src/game/locomotion.js';
+import { GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
 
 const PORT = probePort(import.meta.url);
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -157,8 +158,11 @@ async function main() {
     if (!(await lb(page, 'info')).active) { await lb(page, 'play'); report.gate += ', then the seam\'s play()'; }
     const going = await lb(page, 'info');
     if (!going.active || !going.worldBuilt) cannot('play never went live (the input gate stayed shut)');
-    // The clock starts here: the world built and play live (dayNight.js shouldAdvanceClock), not at the click.
-    const t0 = Date.now();
+    // The clock starts when the world is built and play live (dayNight.js shouldAdvanceClock), not at the click, and it
+    // may have run a few seconds before this read: the run's zero is set back by what it shows, so the beats' times are
+    // on the game's clock (J1 on a66ce1fe read the horn at 3:55 with the clock 10 units ahead at its first tick).
+    const clockAtZero = Number((await lb(page, 'night'))?.gameTime) || 0;
+    const t0 = Date.now() - (clockAtZero / GAME_UNITS_PER_SECOND) * 1000;
     report.clockStartSec = +((t0 - clicked) / 1000).toFixed(1);
     const t = () => (Date.now() - t0) / 1000;
 

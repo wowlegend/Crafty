@@ -44,21 +44,21 @@ describe('the waves', () => {
   it('ramp with the night and stop at 10', () => {
     const table = Array.from({ length: 12 }, (_, i) => waveSizes(i + 1));
     expect(table).toEqual([
-      [2, 2, 3], [3, 3, 5], [3, 4, 6], [4, 5, 7], [4, 5, 8], [5, 6, 9],
+      [3, 3, 4], [3, 3, 5], [3, 4, 6], [4, 5, 7], [4, 5, 8], [5, 6, 9],
       [5, 7, 10], [6, 8, 10], [6, 8, 10], [7, 9, 10], [7, 10, 10], [8, 10, 10],
     ]);
     expect(table.flat().every((s) => s <= WAVE_CAP)).toBe(true);
     expect(waveSizes(40), 'the cap does not hold far out').toEqual([10, 10, 10]);
   });
 
-  it('are gentle on night 1: one bearing, 2, 2 and 3, no ember elite, the captain at x1.6', () => {
+  it('are gentle on night 1: one bearing, 3, 3 and 4, no ember elite, the captain at x1.6', () => {
     const plan = planNight({ night: 1, landScore: LAND });
     expect(plan.sectors).toHaveLength(1);
-    expect(plan.waves.map((w) => w.members.length)).toEqual([2, 2, 3]);
+    expect(plan.waves.map((w) => w.members.length)).toEqual([3, 3, 4]);
     expect(plan.waves.flatMap((w) => w.members).filter((m) => m.elite === 'ember'), 'night 1 carries an ember elite').toEqual([]);
     expect(plan.waves[2].members[0]).toMatchObject({ role: 'captain', type: 'emberhusk', scale: CAPTAIN_SCALE.firstNight });
     expect(CAPTAIN_SCALE.firstNight).toBe(1.6);
-    expect(plan.total).toBe(7);
+    expect(plan.total).toBe(10);
   });
 
   it('carry exactly one captain, first in wave 3: an ember husk to tier 1, a moss brute from tier 2, x2.4 after night 1', () => {

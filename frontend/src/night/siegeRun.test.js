@@ -93,7 +93,7 @@ describe('the siege at nightfall and its first wave', () => {
     w.at(0);
     const alive = w.mobs.filter((e) => e.health > 0).length;
     expect(alive).toBeLessThanOrEqual(cap);
-    expect(siegeMobs(w)).toHaveLength(2);
+    expect(siegeMobs(w)).toHaveLength(waveSizes(1)[0]);
     const retired = w.mobs.filter((e) => e.health === 0);
     expect(retired.every((e) => e.dyingUntil > 0), 'retired through the death dissolve').toBe(true);
     expect(retired.some((e) => e.id === 0 || e.id === 1), 'never the aggro mob or the one beside the player').toBe(false);
@@ -129,8 +129,12 @@ describe('the waves on the night\'s clock, and the captain', () => {
     expect(captain.health).toBe(captain.maxHealth);
     expect(w.state.siege.captainId).toBe(captain.id);
     expect(w.state.siege).toMatchObject({ wave: 3, placing: false });
+    // A wave larger than one tick's placement is announced once per batch; listeners hear it as one wave (night/voices.js).
     const waves = w.sent.filter(([n]) => n === EVENTS.siegeWave).map(([, , wave]) => wave);
-    expect(waves).toEqual([1, 2, 3]);
+    expect([...new Set(waves)]).toEqual([1, 2, 3]);
+    expect(waves).toEqual([...waves].sort((a, b) => a - b));
+    const announced = w.sent.filter(([n]) => n === EVENTS.siegeWave).flatMap(([, , , ids]) => ids);
+    expect(announced.sort((a, b) => a - b), 'every marcher is announced exactly once').toEqual(placed.map((e) => e.id).sort((a, b) => a - b));
   });
 
   it('a held clock launches nothing more', () => {
