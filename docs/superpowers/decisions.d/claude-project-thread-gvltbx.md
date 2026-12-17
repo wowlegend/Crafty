@@ -23,6 +23,14 @@ D+2. **What the first smooth-on run found, and what changed.** One was the game'
      now reads which side of each face its cast met (Rapier numbers a back-face hit past the mesh's triangle count)
      and skips a face that leaves it on the same side (`game/mobFloor.js` columnFaces, `world/mobFloorProbe.js`;
      gate `tests/gates/smooth-ground-floor-gates.test.js` over the worker's own chunks round that room).
+     Two more were instruments. place-clear-of-player stepped 0.01 m out along the hit's normal to name the cell a
+     right click fills; on a slope that is the solid cell under the hit, so it watched a cell the game never filled
+     and read a click that placed (and spent) as refused. The cell is now one function, `world/buildTarget.js`
+     `placeTarget`, which `placeAtHit` places into and the build ray hands out as `placeCell` for the specs to read
+     (gate `tests/gates/place-target-gates.test.jsx`). And lantern-ward-lend (h)'s player died early on day 2; the
+     death shut the input gate, which the beat's keep-alive respawn never reopened, so the clock stood still before
+     night 2. The keep-alive now reopens it as `startPlayActive` does; the dev bridge's `readActiveLog` named the
+     drop (night deaths themselves are `REVIEW:first-night:j1-pressure`).
 
 D+3. **Reflection, and the process fix.** Every one of the five failures was an instrument written against one ground
      that read the ground's shape as a constant: a whole-number face, a cell centre that only cubes make unambiguous,
@@ -30,4 +38,7 @@ D+3. **Reflection, and the process fix.** Every one of the five failures was an 
      those tests ran under it, so the first smooth-on CI run was where they surfaced, one PR from landing. The fix
      for the next ground or renderer change is the same shape as this one: flip the switch in a draft PR first and
      read the whole suite before building more on it. Here the cost was one CI run; the dragon's smash would have
-     shipped aiming at air.
+     shipped aiming at air. The second half of the fix is structural: a spec that needs the game's answer (which cell a
+     click fills, why the gate fell) reads it from the game (`placeCell`, `readActiveLog`) instead of keeping its own
+     copy of the rule, because a copy is exactly what goes stale when the ground changes. Three rounds of red here
+     were spent on copies, not on the game.
