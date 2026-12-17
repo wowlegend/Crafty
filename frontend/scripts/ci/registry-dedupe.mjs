@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, REGISTRY } from './registry-harvest.mjs';
 
-const RANK = Object.freeze({ open: 0, 'in-flight': 1, closed: 2 });
+export const RANK = Object.freeze({ open: 0, 'in-flight': 1, closed: 2 });
 
 /**
  * PURE. One row per id, the copy furthest along kept at the first copy's place.

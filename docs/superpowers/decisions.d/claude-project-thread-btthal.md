@@ -87,3 +87,10 @@ D+9. **Night 1's pairs come 24 s apart, not 20** (`night/siegeDirector.js` NIGHT
      moved by the smallest step that cleared the mean, and the second take showed the floor needs the spread cleared,
      not the mean; the process fix is that a tuning against a two-take floor aims the worse take past it, which the
      note on NIGHT_ONE_GAP_UNITS now records with each step's takes.
+
+D+10. **A merge from main keeps a row this branch closed, though main still holds it open** (`scripts/dev/land.mjs`
+     collapseAfterMerge). Why: landing #137, the merge left REVIEW:first-night:j1-pressure twice and the collapse kept
+     main's open copy because main is what landed, so the push gate refused a reopened row and the landing stopped
+     for a hand fix. Main's copy now stays only when no other copy is further along. Reflection: the collapse trusted
+     main's copy for every field, when "closed is final" already ranks the state; the process fix is this rule in the
+     tool, with a gate built from the #137 case.
