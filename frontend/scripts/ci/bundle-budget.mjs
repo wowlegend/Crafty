@@ -50,7 +50,7 @@ const BUDGETS = [
   // The `?renderer=webgpu` flag's boot residue, 443 B once its factory went lazy, is added to the ceiling, which keeps
   // the 158 B main had left (DECISIONS 2026-12-02 item 564).
   // The authored characters' boot wiring, 1,299 B (the model table and MobModel's choice; the bodies load lazily), is
-  // added too, keeping the 203 B main had left (item 619).
+  // added too, keeping the 203 B main had left (item D+2).
   // The Ember Husk and Ox entries in that table, and the rounded gauntlets' geometry, 242 B, are added the same way.
   { name: 'index', max: 668_884, actualAtWrite: 668_681 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
@@ -250,7 +250,7 @@ for (const marker of NIGHT_MARKERS) {
   }
 }
 
-// THE zh-CN TABLE (i18n/zhStrings.js, DECISIONS item 655): its ~16 KB of lines are a chunk fetched on the flip to zh-CN
+// THE zh-CN TABLE (i18n/zhStrings.js, DECISIONS item D+38): its ~16 KB of lines are a chunk fetched on the flip to zh-CN
 // (i18n/strings.js loadZhStrings), never at boot. The marker is a line only the table carries: ABSENT from the boot set
 // proves no static import pulled the table back into what every player downloads; PRESENT in exactly one other chunk
 // proves the table is built rather than deleted.
