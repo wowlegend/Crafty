@@ -161,6 +161,9 @@ export function PostTierDriver() {
         // three's live counters: textures/geometries resident on the GPU, programs linked.
         textures: gl ? gl.info.memory.textures : null,
         programs: gl && gl.info.programs ? gl.info.programs.length : null,
+        // Each live program's material type and name, so a spec whose count moved can say which program came or went
+        // (REVIEW:w2f:light-pool-first-attempt-programs: the count drifts with lights, mobs and chests unchanged).
+        programKinds: gl && gl.info.programs ? gl.info.programs.map((p) => `${p.type}${p.name ? `:${p.name}` : ''}`) : null,
       };
     });
   }, [ctx, gl]);

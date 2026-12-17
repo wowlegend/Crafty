@@ -40,6 +40,16 @@ test('20 casts and chest spawns leave renderer.info.programs and the point-light
   expect(gov.settled, `SETUP: the governor did not settle — the tier could move mid-run: ${JSON.stringify(gov)}`).toBe(true);
 
   const programs = () => page.evaluate(() => window.__craftyTest.call('readPostFx').programs);
+  // WHICH program came or went, by material type, so a moved count names its source in the failure line
+  // (REVIEW:w2f:light-pool-first-attempt-programs).
+  const kinds = () => page.evaluate(() => window.__craftyTest.call('readPostFx').programKinds || []);
+  const kindDiff = (from, to) => {
+    const tally = (list) => list.reduce((m, k) => m.set(k, (m.get(k) || 0) + 1), new Map());
+    const f = tally(from), t = tally(to);
+    return [...new Set([...f.keys(), ...t.keys()])]
+      .map((k) => [k, (t.get(k) || 0) - (f.get(k) || 0)]).filter(([, d]) => d !== 0)
+      .map(([k, d]) => `${d > 0 ? '+' : ''}${d} ${k}`);
+  };
   const chests = (n) => page.evaluate((count) => {
     const p = window.useGameStore.getState().playerPosition;
     const list = Array.from({ length: count }, (_, i) => ({ id: `e2e-chest-${i}`, position: [p.x + 3 + i, p.y, p.z + 3], opened: false }));
@@ -98,6 +108,7 @@ test('20 casts and chest spawns leave renderer.info.programs and the point-light
   await chests(0);
   await settle(1500, 5);
   const p0 = await programs();
+  const k0 = await kinds();
   const l0 = await page.evaluate(() => {
     let n = 0;
     window.__threeScene.traverse((o) => { if (o.isPointLight) n += 1; });
@@ -122,7 +133,8 @@ test('20 casts and chest spawns leave renderer.info.programs and the point-light
   await chests(0);
   await settle(1500, 5);
   const p1 = await programs();
-  const where = JSON.stringify({ p0, p1, l0, samples, projectilesSeen, requestsPeak });
+  const moved = kindDiff(k0, await kinds());
+  const where = JSON.stringify({ p0, p1, l0, samples, projectilesSeen, requestsPeak, moved });
   console.log(`light-pool: ${where}`);
   console.log(`[light-pool] boot ${phase.boot} ms, warm-up ${phase.warm} ms, rounds (ms/frames/programs[live mobs]) ${rounds.join(' ')}, total ${Date.now() - t0} ms`);
 
