@@ -7,6 +7,7 @@ import { spellStatsAt } from '../game/spellTiers.js';
 import { foldVerbMods } from '../game/verbMods.js';
 import { relicTier, normalizeRelicTiers } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
+import { sellLoot } from '../game/merchant.js';
 import { aspectUnlockHint } from '../game/aspectHints.js';
 import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
 import { resolvePlacement } from '../world/placementEconomy.js';
@@ -319,6 +320,13 @@ export const useGameStore = create((set, get) => ({
         set(patch);
         emit(EVENTS.forgeBought);
         return r;
+    },
+    // Sell one drop to the merchant (game/merchant.js): it leaves the bag and its price is paid, or nothing changes.
+    sellToMerchant: (item) => {
+        const state = get();
+        const r = sellLoot({ inventory: state.inventory, coins: state.coins }, item);
+        if (r.ok) set({ inventory: r.state.inventory, coins: r.state.coins });
+        return r.ok;
     },
     isPlayerInvincible: () => false,
 

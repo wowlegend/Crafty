@@ -5,12 +5,16 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGameSounds } from '../SoundManager';
 import { Panel, Button, Icon, Toast, Modal } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
+import { sellable } from '../game/merchant.js';
 
-// The villager merchant sells consumables for coins; mined blocks buy nothing here.
+// The villager merchant sells consumables for coins and buys the night's drops (game/merchant.js); mined blocks buy
+// nothing here.
 export const TradingInterface = React.memo(({ villager, onClose }) => {
   const t = useT();
   const gameState = useGameStore(useShallow(state => ({
     coins: state.coins,
+    inventory: state.inventory,
+    sellToMerchant: state.sellToMerchant,
     spendCoins: state.spendCoins,
     addToInventory: state.addToInventory,
   })));
@@ -30,6 +34,13 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
     playPickup();
     setTradeMessage(`Bought ${resultCount} ${resultItem} for ${coinCost} coins!`);
   };
+
+  const sell = (row) => {
+    if (!gameState.sellToMerchant(row.item)) return;
+    playPickup();
+    setTradeMessage(t('merchant.sold', { item: row.item, price: row.price }));
+  };
+  const toSell = sellable(gameState);
 
   // M6 #14: costColor/getColor were dead off-brand raw-Tailwind palette fields (never read in the JSX) -- removed.
   const trades = [
@@ -120,6 +131,20 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
                   </Panel>
                 );
               })}
+            </div>
+
+            <div className="mt-4 space-y-2" data-testid="merchant-sell">
+              <h3 className="font-display text-xs font-bold tracking-[2px] uppercase text-accent">{t('merchant.sell')}</h3>
+              {toSell.length === 0
+                ? <Panel variant="inset" text="text-text-muted" className="p-3 text-xs">{t('merchant.nothingToSell')}</Panel>
+                : toSell.map((row) => (
+                  <Panel key={row.item} variant="inset" className="flex items-center justify-between p-3" data-testid={`merchant-sell-${row.item}`}>
+                    <span className="text-sm text-text">{t('merchant.sellRow', { item: row.item, have: row.have, price: row.price })}</span>
+                    <Button variant="secondary" size="sm" data-testid={`merchant-sell-buy-${row.item}`} onClick={() => sell(row)}>
+                      {t('merchant.sellOne')}
+                    </Button>
+                  </Panel>
+                ))}
             </div>
           </div>
         </Panel>

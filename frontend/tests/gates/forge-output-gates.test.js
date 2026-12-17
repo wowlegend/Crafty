@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { WEAPON_LINE, GOODS, forgeOffers, buy } from '../../src/game/forge.js';
+import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers, buy } from '../../src/game/forge.js';
+import { LOOT_TABLES } from '../../src/data/lootTables.js';
+import { EQUIPMENT_STATS } from '../../src/store/useGameStore.jsx';
 import { RELICS, RELIC_MAX_TIER } from '../../src/game/relics.js';
 import { getItemSlot, getWeaponBaseDamage } from '../../src/game/equipment.js';
 import { ITEMS, NAME_TO_ID, CURRENCY_KEYS, isDeliverableKey } from '../../src/data/items.js';
@@ -13,12 +15,13 @@ import { foldVerbMods, VERB_BASE } from '../../src/game/verbMods.js';
 // addToInventory writes any string blindly, so the item appeared in the bag and then did nothing, and the materials
 // were gone (removed 2026-08-09). The Forge replaces the grid, so the class moves here: every offer it can make, at every
 // tier, must give a thing the game uses, and every price must be paid in blocks the world can yield. A DENOMINATOR gate:
-// it walks every state that lists a different offer and states the count.
+// it walks every state that lists a different offer and states the count. A price is paid in blocks the world yields or
+// in drops a creature leaves (LOOT_TABLES), so the night's loot is what the armour costs.
 //
 // WHAT THIS DOES NOT CHECK: whether the prices are fair (no playtest), or the card that shows them
 // (tests/gates/forge-panel-gates.test.jsx).
 
-// Every offer the Forge can list: each blade's next, each relic at each tier, and the goods.
+// Every offer the Forge can list: each blade's next, each relic at each tier, each armour slot's next piece, the goods.
 function everyOffer() {
   const empty = { inventory: { blocks: {}, tools: {}, magic: {} }, coins: 0, equipment: {}, relicTiers: {} };
   const seen = new Map();
@@ -30,13 +33,18 @@ function everyOffer() {
       }
     }
   }
+  for (const [slot, pieces] of Object.entries(ARMOUR_LINES)) {
+    for (const piece of pieces) for (const o of forgeOffers({ ...empty, equipment: { [slot]: piece } })) seen.set(o.id, o);
+  }
   return [...seen.values()];
 }
 
 describe('every Forge offer gives a thing the game uses', () => {
   const offers = everyOffer();
-  // The sword (holding no blade) and the three after it; two tempers for each relic; the goods.
-  const expected = WEAPON_LINE.length + Object.keys(RELICS).length * (RELIC_MAX_TIER - 1) + GOODS.length;
+  // The sword (holding no blade) and the three after it; two tempers for each relic; every piece of armour; the goods.
+  const pieces = Object.values(ARMOUR_LINES).flat();
+  const expected = WEAPON_LINE.length + Object.keys(RELICS).length * (RELIC_MAX_TIER - 1) + pieces.length + GOODS.length;
+  const drops = new Set(Object.values(LOOT_TABLES).flatMap((rows) => rows.map((row) => row.item)));
 
   it('enumerates every offer the Forge can list', () => {
     expect(offers.length, 'the walk found a different number of offers than the lines hold').toBe(expected);
@@ -64,17 +72,29 @@ describe('every Forge offer gives a thing the game uses', () => {
     }
   });
 
+  it('an armour offer is a piece its slot takes, with more armour than the piece below it', () => {
+    const made = offers.filter((o) => o.line === 'armour');
+    expect(made.length).toBe(pieces.length);
+    for (const o of made) {
+      expect(getItemSlot(o.give), `${o.give} does not equip in ${o.slot}`).toBe(o.slot);
+      expect(isDeliverableKey(o.give), `${o.give} is not a registered item`).toBe(true);
+      const below = ARMOUR_LINES[o.slot][o.tier - 1];
+      expect(EQUIPMENT_STATS[o.give]?.armor, `${o.give} wears no better than ${below ?? 'nothing'}`)
+        .toBeGreaterThan(below ? EQUIPMENT_STATS[below].armor : 0);
+    }
+  });
+
   it('a good is a block the engine places', () => {
     const goods = offers.filter((o) => o.line === 'goods');
     expect(goods.length).toBe(GOODS.length);
     for (const o of goods) expect(idForBlock(o.give), `${o.give} places as no voxel`).not.toBeNull();
   });
 
-  it('every price is paid in blocks the engine places, so the world can yield them, and coins', () => {
+  it('every price is paid in blocks the engine places or drops a creature leaves, and coins', () => {
     let checked = 0;
     for (const o of offers) {
       for (const key of Object.keys(o.price.blocks)) {
-        expect(idForBlock(key), `${o.id} is priced in '${key}', which no voxel yields`).not.toBeNull();
+        expect(idForBlock(key) !== null || drops.has(key), `${o.id} is priced in '${key}', which no voxel or creature yields`).toBe(true);
         checked++;
       }
       expect(Number.isInteger(o.price.coins) && o.price.coins >= 0, `${o.id} has a price in coins of ${o.price.coins}`).toBe(true);
@@ -83,20 +103,26 @@ describe('every Forge offer gives a thing the game uses', () => {
   });
 
   it('what a purchase adds is what the offer says, at every offer', () => {
-    const rich = { blocks: Object.fromEntries(Object.keys(BLOCK_TYPES).map((k) => [k, 99])), tools: {}, magic: {} };
+    const stock = [...Object.keys(BLOCK_TYPES), ...drops];
+    const rich = { blocks: Object.fromEntries(stock.map((k) => [k, 99])), tools: {}, magic: {} };
     let bought = 0;
     for (const o of offers) {
       const blade = o.price.blade;
       const s = {
         inventory: { ...rich, blocks: { ...rich.blocks, ...(blade ? { [blade]: 1 } : {}) } },
         coins: 9999,
-        equipment: { weapon: blade ?? null, relic: o.line === 'relic' ? o.give : null },
+        equipment: {
+          weapon: blade ?? null,
+          relic: o.line === 'relic' ? o.give : null,
+          ...(o.line === 'armour' ? { [o.slot]: ARMOUR_LINES[o.slot][o.tier - 1] ?? null } : {}),
+        },
         relicTiers: o.line === 'relic' ? { [o.give]: o.tier - 1 } : {},
       };
       const r = buy(s, o);
       expect(r.ok, `${o.id} could not be bought with everything in hand`).toBe(true);
       if (o.line === 'weapon') expect(r.state.equipment.weapon).toBe(o.give);
       else if (o.line === 'relic') expect(r.state.relicTiers[o.give]).toBe(o.tier);
+      else if (o.line === 'armour') expect(r.state.equipment[o.slot]).toBe(o.give);
       else expect(r.state.inventory.blocks[o.give]).toBe(99 + o.count);
       bought++;
     }
