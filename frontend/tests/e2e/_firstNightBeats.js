@@ -1066,7 +1066,7 @@ beat('g', 'ward: the Forge sells a lantern; placed, 200 ambient attempts put non
     standIn('a lantern put in the bag by the store\'s addToInventory');
     await page.evaluate(() => window.useGameStore.getState().addToInventory('lantern', 1));
   }
-  let lantern = await placeLantern(page, ctx);
+  let lantern = await placeLantern(page, { ...ctx, lap });
   lap('lantern placed');
   if (!lantern) {
     standIn(`the place a lantern would stand (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}), for the attempts around it`);
@@ -1140,7 +1140,7 @@ async function worldSettled(page) {
     .catch(async () => { throw new Error(`PRESENCE: the streamer still had ${await page.evaluate(() => window.__craftyTest.call('readChunksInFlight'))} chunks in flight after 60 s`); });
 }
 
-async function placeLantern(page, { red }) {
+async function placeLantern(page, { red, lap = () => {} }) {
   presence((await page.locator('[data-hotbar-block]').count()) > 0, 'the hotbar shows no slot at all: no lantern slot could be read');
   const slot = page.locator('[data-hotbar-block="lantern"]');
   if (!red('slot', (await slot.count()) === 1, 'no lantern slot on the hotbar: block 16 is not in the game')) {
@@ -1164,18 +1164,22 @@ async function placeLantern(page, { red }) {
     await page.waitForFunction((was) => window.useGameStore.getState().selectedBlock !== was, from, { timeout: 3000 }).catch(() => {});
     await page.waitForTimeout(120); // past the stepper's 80 ms gesture gap: the next notch is its own gesture, one slot
   }
+  lap('lantern selected');
   presence((await picked()) === 'lantern', `the wheel never reached the lantern slot (selected ${JSON.stringify(await picked())}, slots ${slots.join(' ')})`);
   await stand(page, { x: LANTERN_STAND[0], z: LANTERN_STAND[1], heading: 0, pitch: -50 });
   // The eye is aimed at the top of the ground cell two ahead, not by a fixed pitch: where the ground steps down toward the
   // body the fixed pitch met the step's side, and the cell in front of that face is the one the body stands in ("No room:
   // you're standing there", 8c4eefb0, (f) and (g) 3/3).
+  lap('stood');
   await worldSettled(page);
+  lap('world settled');
   await holdActive(page);
   // The body dropped from 1.2 m over the ground has to be at rest before the aim, and the cell the game would place in
   // is read back from the game, not assumed: an eye still moving after the aim put the ray's cell where the body stands
   // ("No room", #132's CI on 31886f8, (g) 3/3, though the ray read 20 s later placed clear of the body).
   const aim = await page.evaluate(aimClearOfBody, { x: LANTERN_STAND[0], z: LANTERN_STAND[1] - 2 });
   presence(aim.ok !== null, 'no ground two cells ahead of the stand to aim at');
+  lap(`aimed (${aim.tries.length} tries)`);
   if (!aim.ok) console.log(`[first-night] the aim at the lantern cell never came clear of the body: ${JSON.stringify(aim)}`);
   await holdActive(page);
   const mark = await noticeMark(page);
