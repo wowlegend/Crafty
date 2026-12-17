@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { stepEnemyProjectiles, arrowLaunch, ARCHER_DRAW_HEIGHT, ENEMY_PROJECTILE_SPEED_SCALE, ENEMY_PROJECTILE_HIT_RADIUS, ENEMY_PROJECTILE_TTL_SEC } from './enemyProjectiles.js';
+import { stepEnemyProjectiles, arrowLaunch, ARCHER_DRAW_HEIGHT, ARROW_SOURCE_BACK_M, ENEMY_PROJECTILE_SPEED_SCALE, ENEMY_PROJECTILE_HIT_RADIUS, ENEMY_PROJECTILE_TTL_SEC } from './enemyProjectiles.js';
 
 const mk = (pos, vel, age = 0) => ({ id: 1, position: new THREE.Vector3(...pos), velocity: new THREE.Vector3(...vel), age });
 const FAR_PLAYER = new THREE.Vector3(999, 999, 999);
@@ -145,5 +145,17 @@ describe('arrowLaunch — an archer holds its arrow at a player behind a wall', 
     const shot = arrowLaunch([-8, 0, 0], [0, ARCHER_DRAW_HEIGHT, 0], wallAt(5));
     expect(shot.dir).toEqual({ x: 1, y: 0, z: 0 });
     expect(shot.origin).toEqual({ x: -7, y: ARCHER_DRAW_HEIGHT, z: 0 });
+  });
+});
+
+describe('a landed arrow says where it came from', () => {
+  it('gives a point back along its flight, so the hit is shown from the arrow\'s side', () => {
+    const p = { position: new THREE.Vector3(-0.2, 0, 0), velocity: new THREE.Vector3(0.4, 0, 0), age: 0 };
+    const { hits, landed } = stepEnemyProjectiles([p], 1 / 60, new THREE.Vector3(0, 0, 0));
+    expect(hits).toBe(1);
+    expect(landed).toHaveLength(1);
+    expect(landed[0][0]).toBeCloseTo(p.position.x - ARROW_SOURCE_BACK_M, 6);
+    expect(landed[0][1]).toBeCloseTo(0, 6);
+    expect(landed[0][2]).toBeCloseTo(0, 6);
   });
 });

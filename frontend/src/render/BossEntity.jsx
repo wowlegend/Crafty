@@ -14,7 +14,7 @@ import { TIERS } from './quality';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { bossTierStats } from '../game/bossTier.js';
 import { bossCombat, resetBossCombat } from '../game/bossCombat.js';
-import { stepDragon, dragonCtx, DRAGON_MOVES, windUp, dragonYaw, launchFireball, stepFireball } from '../game/dragonMoves.js';
+import { stepDragon, dragonCtx, DRAGON_MOVES, windUp, dragonYaw, launchFireball, stepFireball, lavaBurns } from '../game/dragonMoves.js';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.js';
 import { dragonCollapse } from '../game/slowMo.js';
 import { destroyVoxelsInRadius } from '../world/bossSmash.js';
@@ -68,7 +68,7 @@ const STRIKE_SOURCE = { bite: 'Shadow Dragon Bite', diveBite: 'Shadow Dragon Div
 // from the dragon toward the camera when the tell marks the ground where the player stands.
 const HOLD_RAMP = 0.7;
 const HOLD_TARGET_M = 4;
-const LAVA_RADIUS_M = 2.75;
+const LAVA_RADIUS_M = DRAGON_MOVES.lava.radius;
 // The tells' red: the HUD's danger token, so a ground decal and the boss bar speak one colour.
 const DECAL_COLOR = UI.color.danger;
 const DANGER = new THREE.Color(DECAL_COLOR);
@@ -519,7 +519,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             if (outcome !== 'flying') {
                 f.life = -1;
                 if (outcome === 'hit') {
-                    s.damagePlayer?.(18, 'Dragon Fireball impact');
+                    s.damagePlayer?.(18, 'Dragon Fireball impact', [f.flight.x, f.flight.y, f.flight.z]);
                     // Camera shake via the trauma model; damagePlayer already owns the red damage vignette.
                     s.triggerCameraShake?.(1.4);
                 }
@@ -555,20 +555,10 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 }
             }
 
-            // Lava burning area-of-effect solver (only once ARMED -- the telegraph window is harmless)
-            const pX = camera.position.x;
-            const pZ = camera.position.z;
-            const dxL = pX - l.position.x;
-            const dzL = pZ - l.position.z;
-            const distSq = dxL * dxL + dzL * dzL;
-
-            if (!forming && distSq < 7.56) { // 2.75 units radius burning threshold
-                if (now - l.lastDamageTime > 500) {
-                    l.lastDamageTime = now;
-                    if (useGameStore.getState().damagePlayer) {
-                        useGameStore.getState().damagePlayer(6, 'Burning Lava AOE');
-                    }
-                }
+            // Only once armed: the forming ring is the warning and does no harm.
+            if (!forming && lavaBurns(l.position, cin.player) && now - l.lastDamageTime > 500) {
+                l.lastDamageTime = now;
+                s.damagePlayer?.(6, 'Burning Lava AOE', [l.position.x, l.position.y, l.position.z]);
             }
 
             if (l.life <= 0) hasDeadLava = true;
@@ -764,7 +754,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                     rotation={[-Math.PI / 2, 0, 0]}
                     receiveShadow
                 >
-                    <ringGeometry args={[0.1, 2.75, 32]} />
+                    <ringGeometry args={[0.1, LAVA_RADIUS_M, 32]} />
                     <meshBasicMaterial color="#ef4444" transparent opacity={0.4} depthWrite={false} />
                 </mesh>
             ))}

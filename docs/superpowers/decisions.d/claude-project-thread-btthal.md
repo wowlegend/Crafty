@@ -134,3 +134,17 @@ D+14. **The healer mends only when calm** (`input/talk.js`, gate `kindle-talk-ga
      on this item. Reflection: the fix landed in a commit whose item named only the cold Hearth, so its audit row stayed
      open for days and nearly took a second fix; the process fix is that a change which answers an open row names that
      row in its DECISIONS item, where the registry's S9 check can find it.
+
+D+15. **The dragon's lava burns only the ground it was cast on, and the fireball, the lava and a skeleton's arrow say
+     where they hit from** (`game/dragonMoves.js` lavaBurns and the lava move's radius and reachY,
+     `render/BossEntity.jsx`, `game/enemyProjectiles.js` landed). Why: the lava read only horizontal distance from the
+     camera, so a player on a 4-block pillar above the ring took its full 66; it now bounds height as the fireball does
+     (2 m: a jump does not clear it, a pillar does), read from the player's feet. The three hits passed no position, so
+     each kicked the camera straight back with a dark edge glow; they now pass the fireball's burst, the zone's centre
+     and a point 4 m back along the arrow's flight. The fixed 18 and 6 at the returning tiers stay: the spec scales
+     phase damage only (AUDIT:ultra-1101:5-render-5 stays open for that call). Gates: dragonMoves.test.js lavaBurns
+     (pillar, under, jump, outside) and enemyProjectiles.test.js (a landed arrow's source), mutation-proven; the frame
+     loop's call is pinned in attack-telegraph-gates. Reflection: two audit rows named the same two call sites a month
+     apart, and the move table already held the fireball's height rule the lava lacked; the process fix is that a
+     move's hit test lives beside its numbers in DRAGON_MOVES (lavaBurns next to diveBombLands), so the render loop
+     carries no hit geometry of its own.
