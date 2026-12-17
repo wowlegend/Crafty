@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { landingState, claimDecision, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, foldTargets, LOCK, QUEUED, STALE_MINUTES } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, foldTargets, LOCK, QUEUED, STALE_MINUTES } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -148,5 +148,17 @@ describe('foldTargets', () => {
       { rel: 'memory/registry.jsonl', code: false },
       { rel: 'frontend/src/game/lights.js', code: true },
     ]);
+  });
+});
+
+describe('strandedItems', () => {
+  const main = '# DECISIONS\n\n## 2026-12-14\n\n619. **the dragon two**\n\n618. **the dragon**\n\n617. **older**\n';
+  it('names a fold that main never got: numbers it lacks and numbers it gave to another item', () => {
+    const head = '# DECISIONS\n\n## 2026-12-14\n\n620. **beat c**\n\n619. **beat b**\n\n618. **beat a**\n\n617. **older**\n';
+    expect(strandedItems(main, head)).toEqual([620, 619, 618]);
+  });
+  it('names nothing on a branch whose record is main\'s, or main\'s plus nothing of its own', () => {
+    expect(strandedItems(main, main)).toEqual([]);
+    expect(strandedItems(main + '\n616. **oldest**\n', main)).toEqual([]);
   });
 });
