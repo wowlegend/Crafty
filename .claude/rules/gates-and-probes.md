@@ -58,6 +58,11 @@ still pass if the feature were simply deleted; if the answer is "everything", yo
    it, and leave it to one that does (DECISIONS item 710: two lanes fixed shrine-hold within the hour):
    `for n in $(gh api repos/wowlegend/crafty/pulls --jq '.[].number'); do gh api "repos/wowlegend/crafty/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -q '<spec>' && echo "#$n"; done`
 
+0a. **A beat that times out is read by its laps first.** When an e2e test's lap log shows its setup costing more than
+   half its budget, split the setup's own proof into its own spec file before reading the timeout as a game bug (the
+   First Night's ward beat (g) and its lantern clicks (j)). A real input's miss line carries the input's own
+   `performance.now()` beside the read's, so a stall reads as one.
+
 0. **The gate comes first.** When a feature falls in a gated class, extend or write its gate first and watch it go
    red on the current code, then build until it is green. A gate written after the build has only ever seen it pass.
 
