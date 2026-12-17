@@ -51,3 +51,26 @@ export function smoothHitCell(hitPoint, normal, side, worldBlocks) {
   else if (side > 0 && y === top && edit(top) !== 0 && !(edit(top + 1) > 0)) y = top + 1;
   return { x, y, z };
 }
+
+/**
+ * The cell column (x, z) stands on, from the ground probe's height there (store.getMobGroundLevel), or null where no solid
+ * cell is near it. A top face (all of cube ground, and a block placed on smooth ground, whose stand-in the probe meets
+ * before the worker answers and store.worldBlocks records it) lies at a whole number up to f32 noise, so the block is the
+ * face rounded, less one. Smooth ground rises past its column's top cell where it meets a higher column, so the cell the
+ * surface lies in can be the air over the ground: the cell steps down through the cells generation left empty (above the
+ * natural top) or the player mined, to the first that is ground or a placed block.
+ * @param {number} x
+ * @param {number} z
+ * @param {number} groundY the probe's height at the column
+ * @param {Map<string, number>} [worldBlocks] the player's edits, keyed `x_y_z` (store.worldBlocks)
+ * @returns {?number} the cell's y
+ */
+export function groundCellUnder(x, z, groundY, worldBlocks) {
+  if (!smoothGround || Math.abs(groundY - Math.round(groundY)) < ON_BOUNDARY) return Math.round(groundY) - 1;
+  const top = surfaceBlockAt(x, z).surfaceY;
+  const edit = (cy) => worldBlocks?.get(`${x}_${cy}_${z}`);
+  const air = (cy) => edit(cy) === 0 || (cy > top && !(edit(cy) > 0));
+  let y = Math.floor(groundY);
+  for (let i = 0; i < 3 && air(y); i++) y--;
+  return air(y) ? null : y;
+}

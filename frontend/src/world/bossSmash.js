@@ -4,6 +4,7 @@
 import { useGameStore } from '../store/useGameStore';
 import { chunkOf, CHUNK_SIZE } from './loadedChunks.js';
 import { recordingAtClick } from './cellEdits.js';
+import { groundCellUnder } from './smoothHit.js';
 
 export const destroyVoxelsInRadius = (centerPos, radius, maxCount) => {
     const store = useGameStore.getState();
@@ -17,17 +18,16 @@ export const destroyVoxelsInRadius = (centerPos, radius, maxCount) => {
     const minZ = Math.floor(centerPos.z - radius);
     const maxZ = Math.ceil(centerPos.z + radius);
 
-    // The block each column stands on, inside the sphere: the ground probe answers the top FACE, a whole number up to f32
-    // noise on either side, so the block is the face rounded, less one (the face's floor is the air above the block). One
-    // block a column, a crater one deep. A chest is a player's, so the smash leaves it.
+    // The block each column stands on, inside the sphere (world/smoothHit.js groundCellUnder reads it off the ground
+    // probe on either ground). One block a column, a crater one deep. A chest is a player's, so the smash leaves it.
     for (let x = minX; x <= maxX; x++) {
         for (let z = minZ; z <= maxZ; z++) {
             const dx = x + 0.5 - centerPos.x;
             const dz = z + 0.5 - centerPos.z;
             if (dx * dx + dz * dz <= radius * radius) {
                 const groundY = getGround(x, z);
-                if (groundY !== null && !isNaN(groundY)) {
-                    const blockY = Math.round(groundY) - 1;
+                const blockY = groundY !== null && !isNaN(groundY) ? groundCellUnder(x, z, groundY, store.worldBlocks) : null;
+                if (blockY !== null) {
                     const dy = blockY + 0.5 - centerPos.y;
                     if (dx * dx + dy * dy + dz * dz <= radius * radius && blockY > 1 && !store.chests?.has(`${x}_${blockY}_${z}`)) {
                         blocksToBreak.push({ x, y: blockY, z });
