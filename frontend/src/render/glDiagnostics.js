@@ -96,6 +96,12 @@ export function trackRenderer(gl) {
   _renderer = null;
 }
 
+/** PURE. 'WebGPU', with the adapter's vendor, architecture and description where the browser gives them. */
+export function webgpuName(info) {
+  const parts = [info?.vendor, info?.architecture, info?.description].filter((p) => typeof p === 'string' && p.trim());
+  return parts.length ? `WebGPU (${parts.join(', ')})` : 'WebGPU';
+}
+
 /**
  * The tracked renderer's GL string, read lazily. A read that came back 'unknown' (a lost or not-yet-ready context) is
  * NOT kept, so the next call reads again and a name read while the context was lost cannot stick for the session; a
@@ -104,9 +110,10 @@ export function trackRenderer(gl) {
  */
 export function trackedRenderer() {
   if (!_gl) return 'unknown';
-  // three's WebGPURenderer (render/webgpuRenderer.js, `?renderer=webgpu`) has no WebGL string to read: its canvas
-  // context is a GPUCanvasContext, or one its WebGL 2 fallback backend owns. Which backend drew is the useful fact.
-  if (_gl.isWebGPURenderer) return _gl.backend?.isWebGPUBackend ? 'WebGPU' : 'WebGPU renderer (WebGL 2 backend)';
+  // three's WebGPURenderer (render/webgpuRenderer.js) has no WebGL string to read: its canvas context is a
+  // GPUCanvasContext, or one its WebGL 2 fallback backend owns. Which backend drew is the useful fact, and on WebGPU the
+  // device's adapter names the GPU (GPUDevice.adapterInfo; three r187's backend keeps the device, not the adapter).
+  if (_gl.isWebGPURenderer) return _gl.backend?.isWebGPUBackend ? webgpuName(_gl.backend.device?.adapterInfo) : 'WebGPU renderer (WebGL 2 backend)';
   if (_renderer === null || _renderer === 'unknown') _renderer = rendererString(_gl.getContext());
   return _renderer;
 }
