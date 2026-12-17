@@ -1,0 +1,26 @@
+## 2026-12-17 (World W2 U5: smooth ground is the default) — [KEVIN] "Smooth land"
+
+D+1. **Natural ground is smooth by default; `?ground=cubes` keeps the cube world.** Kevin picked "Smooth land" on
+     2026-12-13 (item 647 shipped it behind `?ground=smooth`). `world/groundMode.js` now answers cubes only for the
+     exact `?ground=cubes` and smooth for everything else, a missing `location` included; placed blocks stay cubes.
+     The flip waited on the e2e suite and real-GPU frames passing with smooth on: the look frames and the look judge
+     passed on the first run, and the suite named five things that read whole-number ground (item D+2). Closes
+     `REVIEW:world-w2:default-on` and `REVIEW:world-w1:smooth-land`.
+
+D+2. **What the first smooth-on run found, and what changed.** One was the game's: the dragon's smash took the block
+     under the ground probe's height rounded, less one, which on smooth ground beside a higher column is the air over
+     the ground (16 of 20 cells broke in the verb-ledger gate); `world/smoothHit.js` `groundCellUnder` keeps the face
+     rule for whole-number heights and steps down through empty cells otherwise. The rest were instruments that
+     assumed cubes: mob-floor and ore-glow handed `place()` a cell's centre (now its floor face, which means that
+     cell on either ground), the verb-ledger gate measured against whole-number faces (now the terrain's own height
+     and the cell a debris-free ray takes), place-clear-of-player wanted the probe exactly on a top face (now within
+     0.75 of it), and world-hitstop spawned due east of the player, a spot the spawner refused (now the first spot on
+     a ring it accepts). Why that spot was refused is a row of its own (`REVIEW:world-w2:spawn-refused-east`).
+
+D+3. **Reflection, and the process fix.** Every one of the five failures was an instrument written against one ground
+     that read the ground's shape as a constant: a whole-number face, a cell centre that only cubes make unambiguous,
+     a spawn spot that happened to be open. The switch existed for a week before the default flipped, and none of
+     those tests ran under it, so the first smooth-on CI run was where they surfaced, one PR from landing. The fix
+     for the next ground or renderer change is the same shape as this one: flip the switch in a draft PR first and
+     read the whole suite before building more on it. Here the cost was one CI run; the dragon's smash would have
+     shipped aiming at air.
