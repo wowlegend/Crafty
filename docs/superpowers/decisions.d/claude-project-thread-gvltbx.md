@@ -77,3 +77,7 @@ D+9. **Reflection.** PR #126's second CI failure was a registry row whose `area`
      registry-harvest failure is otherwise a real defect. The process fix rides in this PR: the registry rule
      (`.claude/rules/registry.md`) now says so beside the area list, and every W2 row below was checked with the
      harvest gate before the push.
+     A second miss came after the push: every W2 gate ran with smooth ground on, and none checked that cube ground was
+     unchanged, so the smooth hit rule ran with the flag off and moved the e2e harness's centre-of-cell placements up a
+     cell (mob-floor and ore-glow went red in CI). The fix gates the rule on the page's ground with a cube-ground gate
+     beside it; the process rule from it: a flag-gated behaviour gets a flag-off gate in the same unit.
