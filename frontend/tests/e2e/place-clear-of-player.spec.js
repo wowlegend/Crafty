@@ -279,8 +279,9 @@ function armClick({ yaw, pitch }) {
     const hit = window.GameMethods.castBuildRay();
     rec.stackBefore = s.inventory.blocks.grass ?? 0;
     if (hit && hit.normal) {
-      const p = hit.hitPoint.clone().add(new cam.position.constructor(hit.normal.x, hit.normal.y, hit.normal.z).multiplyScalar(0.01));
-      const [x, y, z] = [Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)];
+      // The game's own place cell (world/buildTarget.js placeTarget): on smooth ground it is the air cell along the normal,
+      // where 0.01 m out from a slope's hit is still the solid cell under it.
+      const { x, y, z } = hit.placeCell;
       const dx = Math.max(x - t.x, 0, t.x - (x + 1));
       const dz = Math.max(z - t.z, 0, t.z - (z + 1));
       const dy = Math.max(y - (t.y + hh), 0, (t.y - hh) - (y + 1));
