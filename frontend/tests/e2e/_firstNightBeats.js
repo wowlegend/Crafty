@@ -1,7 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive, holdActive } from './_boot.js';
 import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
-import { HALF_CYCLE_UNITS, CYCLE_UNITS } from '../../src/game/dayNight.js';
+import { HALF_CYCLE_UNITS, CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
 import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
 import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 import { MAX_SPAN_MS } from '../../src/game/vitality.js';
@@ -291,6 +291,11 @@ async function crossFrom(page, boundary, units) {
   await page.evaluate((t) => window.useGameStore.getState().setGameTime(t), boundary - units);
 }
 
+// The beats cross from one tick before a boundary: on a starved CI page the 1 Hz ticker fired about once in 5 s, so
+// 10 units (4 ticks) took the whole 15 s wait (ebf48a1f: gameTime 597.5 and 602.5 at the deadline), and one tick from
+// inside the day half is still a crossing the ticker makes, not a set.
+const ONE_TICK = GAME_UNITS_PER_SECOND;
+
 /** A real crossing of `boundary` from `units` before it, with the input gate held first (the clock runs only while
  *  it is open); waits for the phase it leads into, and names the clock's gates when it never comes. */
 async function crossInto(page, boundary, units, isDay, what) {
@@ -321,11 +326,11 @@ async function enterPlay(page) {
   presence(await page.evaluate(installNoticeCalls), 'the notice channel could not be wrapped for its log');
 }
 
-/** Into night 1 by a real crossing, from 5 units before dusk; returns the night as it reads just after. */
+/** Into night 1 by a real crossing, from one tick before dusk; returns the night as it reads just after. */
 async function intoNightOne(page) {
   const start = await page.evaluate(readNight);
   presence(start.isDay === true && start.nightCount === 0, `a returning profile's world does not start in day 0: ${JSON.stringify(start)}`);
-  await crossInto(page, HALF_CYCLE_UNITS, 5, false, 'night 1');
+  await crossInto(page, HALF_CYCLE_UNITS, ONE_TICK, false, 'night 1');
   const night = await page.evaluate(readNight);
   presence(night.nightCount === 1, `the crossing did not count night 1: ${JSON.stringify(night)}`);
   return night;
@@ -532,8 +537,8 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   await enterPlay(page);
   await page.evaluate(clearHostiles, 60);
   const mark = await raisedMark(page);
-  // 10 units before dusk, by the store's own clock writer (a set inside the day half crosses nothing), then the ticker.
-  await crossInto(page, HALF_CYCLE_UNITS, 10, false, 'night 1');
+  // One tick before dusk, by the store's own clock writer (a set inside the day half crosses nothing), then the ticker.
+  await crossInto(page, HALF_CYCLE_UNITS, ONE_TICK, false, 'night 1');
   // Wave 1 is placed on the siege's first ticks after the horn (once a second, 3 a tick): wait for it, then stand square
   // at once, so the march is read from the ring and not from wherever the wave has walked to meanwhile.
   await page.waitForFunction(() => (window.useGameStore.getState().siege?.members || []).filter((m) => m.wave === 0).length >= 2,
@@ -998,8 +1003,8 @@ beat('h', 'lend: on night 1 a lit Hearth fills the bar to 100 as wave 3 is place
   const lines = (await noticesSince(page, mark)).filter((k) => k === 'notice.hearthLends');
   red('line', lines.length === 1, `the lend's line showed ${lines.length} times`);
   // Night 2: through dawn and the day by the clock's own crossings, the bar at 40 again at wave 3.
-  await crossInto(page, 2 * HALF_CYCLE_UNITS, 5, true, 'day 2');
-  await crossInto(page, 3 * HALF_CYCLE_UNITS, 5, false, 'night 2');
+  await crossInto(page, 2 * HALF_CYCLE_UNITS, ONE_TICK, true, 'day 2');
+  await crossInto(page, 3 * HALF_CYCLE_UNITS, ONE_TICK, false, 'night 2');
   presence((await page.evaluate(readNight)).nightCount === 2, 'the crossing into night 2 did not count night 2');
   await page.evaluate(() => window.useGameStore.setState({ ember: 40 }));
   const two = await toWaveThree(page, 2);
