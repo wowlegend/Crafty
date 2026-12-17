@@ -596,7 +596,15 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   // of wall time read until a stall ended early, its last readings unread. The wall cap only bounds a world that is held.
   const hitThenSample = (amount, from, span) => page.evaluate(async ([a, h, ms]) => {
     const now = () => window.__craftyTest.call('worldNow');
-    const read = () => ({ at: now(), wall: performance.now(), health: window.useGameStore.getState().playerHealth });
+    // `eng` and `threat` say why a red held: an engaged stance holds regeneration by design (game/vitality.js isCalm),
+    // so a red whose readings are engaged names a mob that came near, and one whose are not names the timer.
+    const read = () => {
+      const s = window.__craftyTest.call('readStance');
+      const t = s.threatId == null ? null : window.__craftyTest.call('readMobs').find((m) => m.id === s.threatId);
+      const c = window.__threeCamera.position;
+      return { at: now(), wall: performance.now(), health: window.useGameStore.getState().playerHealth, eng: Boolean(s.engaged),
+        threat: t ? `${t.type} at ${Math.hypot(t.x - c.x, t.z - c.z).toFixed(1)} m` : null };
+    };
     if (h != null) window.useGameStore.setState({ playerHealth: h });
     if (a > 0) {
       const c = window.__threeCamera.position;
@@ -616,7 +624,8 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   // run long carries its world clock a frame behind the wall, and a pause holds it. Each reading is in world seconds;
   // the trace in a red gives both clocks, so a world that was held is seen as held.
   const at = (h, from = first) => (h.at - from.at) / 1000;
-  const trace = (list, from) => JSON.stringify(list.filter((_, i) => i % 5 === 0).map((h) => [+at(h, from).toFixed(1), +((h.wall - from.wall) / 1000).toFixed(1), h.health]));
+  const trace = (list, from) => JSON.stringify(list.filter((_, i) => i % 5 === 0).map((h) => [+at(h, from).toFixed(1), +((h.wall - from.wall) / 1000).toFixed(1), h.health]))
+    + `; stance engaged in ${list.filter((h) => h.eng).length} of ${list.length} readings, threat ${list.find((h) => h.threat)?.threat ?? 'none'}`;
   const early = calm.filter((h) => at(h) < 3.9);
   presence(early.length > 0, `the page drew nothing for the first 3.9 s after the hit (its first reading came at ${calm[0] ? at(calm[0]).toFixed(1) : '?'} s): no early calm to read`);
   const flatEarly = early.length > 0 && early.every((h) => h.health === 50);
