@@ -53,10 +53,9 @@ Where each resumes:
   6-audio-scene-rest are pending (registry `AUDIT:replica-1101:chunks-5-6`), and their findings land in their own small
   landing. With that, the wrap-up is complete.
 
-**Landed, PR #123** (items 629 to 669, with 670 to 674 for its CI and its landing): the First Night's beats and lantern,
-the shrine relight, Pike's quest spine, the dragon's slow-mo kill and its returns, and the first minute. The J1
-played-night bot now kindles (its stepping fix is item 669) but dies at night and a starved runner ends it before dawn
-(`REVIEW:first-night:j1-bot-never-kindles`). **Next for W3-A:** J1's verdict on a played
+**Landing next, PR #123** (items D+1 to D+41, with D+42 to D+45 for its CI): the First Night's beats and lantern, the shrine relight, Pike's
+quest spine, the dragon's slow-mo kill and its returns, and the first minute; the J1 played-night bot still does not kindle
+(`REVIEW:first-night:j1-bot-never-kindles`, its stepping fix is item D+41). **Next for W3-A:** J1's verdict on a played
 night, then E1 (the first hour's economy) and Z (close the `LANE:W3-A` rows).
 
 **Earlier next:** W3-A N5 (item 602; the siege runs, marches and is heard) N6a (item 603; the captain's kill rushes the
