@@ -29,7 +29,7 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = false, entity =
     return i;
   }, [gltf]);
   const rootRef = useRef(null);
-  const built = useShadersBuilt(rootRef, inst, onReady);
+  const built = useShadersBuilt(rootRef, inst, onReady, gltf);
   const last = useRef(null);
 
   useFrame((_, frameDelta) => {

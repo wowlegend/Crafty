@@ -6,7 +6,7 @@ import { renderHook, act } from '@testing-library/react';
 
 const three = { gl: {}, camera: {}, scene: {} };
 vi.mock('@react-three/fiber', () => ({ useThree: () => three }));
-const { useShadersBuilt } = await import('../../src/render/useShadersBuilt.js');
+const { useShadersBuilt, shadersBuiltBefore } = await import('../../src/render/useShadersBuilt.js');
 
 beforeEach(() => { three.gl = {}; });
 
@@ -44,5 +44,29 @@ describe('useShadersBuilt', () => {
     await act(async () => {});
     expect(result.current).toBe(true);
     expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws the next body of a model that built before at once, with no build and no stand-in frame', async () => {
+    three.gl.compileAsync = vi.fn(() => Promise.resolve());
+    const model = { name: 'gltf' };
+    expect(shadersBuiltBefore(model)).toBe(false);
+    const first = renderHook(() => useShadersBuilt({ current: {} }, 'a', vi.fn(), model));
+    await act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); });
+    expect(first.result.current).toBe(true);
+    expect(shadersBuiltBefore(model)).toBe(true);
+    const onReady = vi.fn();
+    const second = renderHook(() => useShadersBuilt({ current: {} }, 'b', onReady, model));
+    expect(second.result.current, 'the second body waited a frame: its caller draws the stand-in meanwhile').toBe(true);
+    await act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); });
+    expect(three.gl.compileAsync).toHaveBeenCalledTimes(1);
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count a failed build as built', async () => {
+    three.gl.compileAsync = vi.fn(() => Promise.reject(new Error('link failed')));
+    const model = { name: 'gltf' };
+    renderHook(() => useShadersBuilt({ current: {} }, 'a', vi.fn(), model));
+    await act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); });
+    expect(shadersBuiltBefore(model)).toBe(false);
   });
 });
