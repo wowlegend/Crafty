@@ -194,7 +194,7 @@ class Tree:
             sway = 0.1 * math.sin(t * 4 + x * 3)
             self.mass((x + sway, y + 0.1 * math.cos(t * 3 + y * 3), top - t * length), r, 1.0, subdivisions=1)
 
-    def mass(self, centre, radius, squash=0.82, subdivisions=3):
+    def mass(self, centre, radius, squash=0.82, subdivisions=2):
         self.mark()
         bmesh.ops.create_icosphere(self.bm, subdivisions=subdivisions, radius=1.0)
         c = Vector(centre)
