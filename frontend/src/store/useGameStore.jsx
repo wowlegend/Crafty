@@ -69,6 +69,8 @@ export const EQUIPMENT_STATS = {
 // for every damage solver and maxStats derivation; getEffectiveAttributes is the get()-based equivalent, and this one
 // takes explicit pending args for the in-reducer recomputes where state is not committed yet.
 const effectiveWith = (level, equipment) => computeEffective(levelAttributes(level), equipment, EQUIPMENT_STATS);
+// A new player's caps: level 1's, with no gear, derived by the same rule as every later recompute, and full.
+const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, {}));
 
 // getVerbMods is read every frame by the verb sites; the fold is redone only when the talent map or the relic tiers (each
 // replaced on every change, never mutated) or the relic changes, so a frame allocates nothing. Frozen, since every
@@ -1049,10 +1051,10 @@ export const useGameStore = create((set, get) => ({
     // zero readers, so this serialized an empty list into every save and restored it. The achievements
     // the game actually tracks are QuestSystem's ACHIEVEMENTS, persisted through questState.
 
-    playerHealth: 100,
-    maxHealth: 100,
-    mana: 100,
-    maxMana: 100,
+    playerHealth: FRESH_CAPS.maxHealth,
+    maxHealth: FRESH_CAPS.maxHealth,
+    mana: FRESH_CAPS.maxMana,
+    maxMana: FRESH_CAPS.maxMana,
     isAlive: true,
     // W1 BUG-FIX: `gameStarted` was read at 5 guard-sites (App ESC=pause + 3 MenuSystem relock guards)
     // but never defined -> always undefined -> all 5 dead. One-way latch: set true the first time the
