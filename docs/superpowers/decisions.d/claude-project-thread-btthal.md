@@ -230,3 +230,12 @@ D+23. **Night 1's marchers stand at 1.25 times a husk's health.** J1 on dc53c830
      above 45 % in every take since the day calm.
      Reflection: the gap was a guess at overlap without reading what engaged counts against; read the metric's
      definition (a hostile within 8 m) and the per-marcher time before choosing the knob.
+
+D+24. **Night 1's marcher health goes by wave: 1, 1.4 and 1.4 (amends D+23).** J1 on c264a90f (1.25 in every wave):
+     take 2 met every mark (0 deaths, health low 49 %, 61 s engaged, the flame 0.75 and held); take 1 met two of three
+     (60 s, the flame 0.75) but its health fell to 26 %, and all of that fall was wave 1 against a level-1 bar of 100;
+     after it the bot had levelled and never lost a fifth of 170 to 190. So wave 1 stays at a husk's own health, where
+     the night before stood above 45 % at level 1, and the levelled waves 2 and 3 carry 1.4, which keeps the night's
+     added marcher health about where 1.25 everywhere put it. The night now builds, as a siege should.
+     Reflection: a band missed at one end while the other is met is a shape question, not a size one: find the beat
+     the miss happened in before scaling the whole night again.
