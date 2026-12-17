@@ -46,3 +46,12 @@ D+5. **A burning Hearth keeps its 32 m calm by day; the horn is timed on the gam
      the night and its deaths are not yet the siege's.
      Reflection: a night miss with day deaths in the trace is the day's fault first; read the deaths' times before
      tuning the night.
+D+6. **A siege marcher fights only a player in its way, until it is struck.** J1 on 561c11e8 passed every beat and the
+     pressure band (no deaths, health low 57 %, 100 s engaged, the horn at 4:00 of play) and missed only the flame:
+     the bot stood 9 m out on the march line, and at D+1's 6 m sense every marcher turned on it, so none reached the
+     brazier. An unhurt marcher now senses the player only at arm's length (2.5 m) and walks past; one the player
+     strikes turns on them with its full sense (`marching`, game/mobArchetypes.js). Defending the Hearth becomes going
+     after each marcher while the others walk on, which is the siege the flame was made for. The pack alert needed no
+     change: it can set an unhurt marcher aggro, and its arm's-length leash lets go the same tick (a worker gate holds it).
+     Reflection: D+1 tuned a distance where the rule wanted a state; the question was never how near, but whether the
+     player had made the fight.
