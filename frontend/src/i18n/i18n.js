@@ -1,7 +1,5 @@
 import { useGameStore } from '../store/useGameStore.jsx';
-import { STRINGS, LOCALES } from './strings.js';
-
-export { LOCALES };
+import { STRINGS } from './strings.js';
 
 function interpolate(str, vars) {
   if (!vars) return str;
