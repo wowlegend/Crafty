@@ -7,7 +7,7 @@ import {
 import * as THREE from 'three';
 import { WAVES, STEEPNESS } from '../world/oceanProfile.js';
 import {
-  OCEAN_SURFACE, FOAM_HEX, FOAM_WEIGHT, FRESNEL_WEIGHT, FRESNEL_POWER, GLINT_LOBE,
+  OCEAN_SURFACE, FOAM_HEX, FOAM_WEIGHT, FRESNEL_WEIGHT, FRESNEL_POWER, GLINT_LOBE, NIGHT_DESAT, NIGHT_EMISSIVE_DIM,
 } from './oceanLook.js';
 
 // The ocean's material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
@@ -79,6 +79,7 @@ export function createOceanNodeMaterial({ time = 0 } = {}) {
     uKeyDir: uniform(new THREE.Vector3(0, 1, 0)),
     uKeyLight: uniform(new THREE.Color(0, 0, 0)),
     uFoamColor: uniform(new THREE.Color(FOAM_HEX)),
+    uNight: uniform(0),
   };
   // The plane is rotated -90deg about X, so local (x, y) is world (x, -z): sample at the world point, then map the
   // displacement and the normal back into plane-local axes. The waves read the undisplaced grid point, so nothing
@@ -96,8 +97,10 @@ export function createOceanNodeMaterial({ time = 0 } = {}) {
     return vec3(positionGeometry.x.add(g.disp.x), positionGeometry.y.sub(g.disp.z), g.disp.y);
   })();
   // Foam goes into the albedo before lighting, so the light rig lights it: white by day, moonlit grey at night.
-  material.colorNode = vec4(mix(materialColor.rgb, u.uFoamColor, oFoam), 1);
-  material.emissiveNode = materialEmissive.mul(float(1).sub(oFoam));
+  // By night the water gives up chroma and glow first (oceanLook.js NIGHT_DESAT), as the classic patch does.
+  const water = mix(materialColor.rgb, vec3(dot(materialColor.rgb, vec3(0.2126, 0.7152, 0.0722))), u.uNight.mul(NIGHT_DESAT));
+  material.colorNode = vec4(mix(water, u.uFoamColor, oFoam), 1);
+  material.emissiveNode = materialEmissive.mul(float(1).sub(u.uNight.mul(NIGHT_EMISSIVE_DIM))).mul(float(1).sub(oFoam));
   material.userData.shader = { uniforms: u };
   material.name = 'ocean (node)';
   return material;
