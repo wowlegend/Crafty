@@ -258,8 +258,9 @@ const aimClearOfBody = async ({ x, z }) => {
     if (!Number.isFinite(top)) return { ok: null, tries };
     const c = window.__threeCamera;
     c.rotation.order = 'YXZ';
-    c.rotation.set(Math.atan2(top - c.position.y, Math.hypot(x + 0.5 - c.position.x, z + 0.5 - c.position.z)),
-      Math.atan2(-(x + 0.5 - c.position.x), -(z + 0.5 - c.position.z)), 0);
+    const look = { pitch: Math.atan2(top - c.position.y, Math.hypot(x + 0.5 - c.position.x, z + 0.5 - c.position.z)),
+      yaw: Math.atan2(-(x + 0.5 - c.position.x), -(z + 0.5 - c.position.z)) };
+    c.rotation.set(look.pitch, look.yaw, 0);
     c.updateMatrixWorld();
     for (let i = 0; i < 3; i++) await frame();
     const cell = window.GameMethods?.castBuildRay?.()?.placeCell;
@@ -269,7 +270,7 @@ const aimClearOfBody = async ({ x, z }) => {
       Math.max(cell.y - (p.y + hh), 0, (p.y - hh) - (cell.y + 1)), Math.max(cell.z - p.z, 0, p.z - (cell.z + 1))) < r;
     const at = rb.translation(), next = rb.nextTranslation();
     tries.push({ cell, at: [at.x, at.y, at.z].map((v) => +v.toFixed(3)), eyeY: +c.position.y.toFixed(3) });
-    if (cell && !fills(at) && !fills(next)) return { ok: true, tries };
+    if (cell && !fills(at) && !fills(next)) return { ok: true, tries, look };
   }
   return { ok: false, tries };
 };
@@ -1207,9 +1208,26 @@ async function placeLantern(page, { red, lap = () => {} }) {
       return place(h);
     };
   });
+  // The aim is set again on the click's own mousedown, by a capture listener on window, which runs before the game's
+  // handler: under pointer lock Playwright's synthetic move to the click point is a look (src/input/pointerLook.js), and
+  // it turned the view down to the pitch clamp between the aim and the click (the verb was handed the cell under the
+  // feet, #132's CI on 6fb4387, (g) 3/3; tests/e2e/talents.spec.js measured the same turn).
+  if (aim.look) {
+    await page.evaluate((look) => {
+      window.__fnLanternAim = null;
+      window.addEventListener('mousedown', () => {
+        const c = window.__threeCamera;
+        const was = { pitch: +c.rotation.x.toFixed(3), yaw: +c.rotation.y.toFixed(3) };
+        c.rotation.order = 'YXZ';
+        c.rotation.set(look.pitch, look.yaw, 0);
+        c.updateMatrixWorld();
+        window.__fnLanternAim = { was, cell: window.GameMethods?.castBuildRay?.()?.placeCell ?? null };
+      }, { capture: true, once: true });
+    }, aim.look);
+  }
   const clickedAt = Date.now();
   await page.mouse.click(640, 400, { button: 'right' });
-  const seen = await page.evaluate(() => window.GameMethods?.terrainVerbs?.__fnSeen ?? null);
+  const seen = await page.evaluate(() => ({ verb: window.GameMethods?.terrainVerbs?.__fnSeen ?? null, atDown: window.__fnLanternAim ?? null }));
   console.log(`[first-night] the place verb saw ${JSON.stringify(seen)}`);
   const bagAfterClick = await page.evaluate(() => window.useGameStore.getState().inventory.blocks.lantern ?? 0);
   // These beats judge where a fall rises and what a ward keeps out; the lantern is their setup, so how soon it stands is
