@@ -36,7 +36,7 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   time, memory, e2e, lookbook), not on taste.
 - **A table over block ids or texture layers is keyed by block name and derived from `BLOCK_NAME`**
   (`world/blockIds.js`), never by a number kept in step by hand: a new block moves the face variants up, and a numeric
-  key then points at another layer with no error (DECISIONS 2026-12-13 item 656; `world/proceduralTextures.js` is the
+  key then points at another layer with no error (DECISIONS 2026-12-13 item D+15; `world/proceduralTextures.js` is the
   pattern: `BLOCK_TILING`, `LAYER_MEANS`, `ORE_TILES`).
 - **P4 engineering constraints** (`docs/superpowers/specs/crafty-coherence-pillars.md`): no mid-combat re-mesh; input
   through the intent abstraction, never `pointerLockElement`. Break one only with a measurement showing the iPad-class
@@ -69,5 +69,5 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   proof that nothing still promised depends on what was cut.
 - **A placement hash meets home.** Any hash that places something in the world (rooms, shrines, ores, camps) is tested
   at chunk 0,0 and against every stamp that runs after it there (the Hearth plinth, the hub pads): `sin(0)` is 0, so a
-  `frac(sin(...))` hash fires at the origin, the one place every player stands (DECISIONS 680 of #123). A fallback that runs until a lazy chunk lands (the lone
-  refill pick before the encounter table) keeps the same rules as the path that replaces it (681).
+  `frac(sin(...))` hash fires at the origin, the one place every player stands (DECISIONS D+39 of #123). A fallback that runs until a lazy chunk lands (the lone
+  refill pick before the encounter table) keeps the same rules as the path that replaces it (D+40).
