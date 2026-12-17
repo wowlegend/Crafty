@@ -13,3 +13,14 @@ such record and stays on the program count. Reflection: this flake cost a cancel
 main; the trace that settled it (`[light-pool] ... programs[live mobs]`) was already printed by the spec, and reading
 it before theorising about mobs would have saved an hour. The process fix is in the spec itself: an instrument that
 cannot be shown red in the same run is not trusted.
+
+D+2. **panels stages the controls card's clock; forge walks again after a stop out of reach.** The survey of main's
+recent first attempts put three flakes beside light-pool, each on runner speed, none on a product change. panels: the
+card folds after 30 s on screen, and a slow runner's setup (tier pin, input-gate hold) spent those 30 s before the spec
+looked; the spec now sets the card's spent time a minute back after boot, so the fresh profile's load alone decides
+whether it shows (the fold stays controls-panel-gates' subject). forge: a CI frame's step is about the talk range, and
+the body's next translation is not always where the world hold leaves the player (0.7 m read, 4.74 m held); walkTo now
+releases the hold and walks again from where the player stands, up to four times, reporting each stop. Assertions are
+unchanged in both. ember's 240 s overrun on one slow runner is a registry row, not a guess: the spec prints no phase
+timings for that test, so the next failure is read first. Reflection: two of the three causes were visible in the
+existing failure messages (frames 0, the hint already up); a flake survey should read the message before the spec.
