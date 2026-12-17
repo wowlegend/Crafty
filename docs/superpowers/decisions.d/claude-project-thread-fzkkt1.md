@@ -13,3 +13,28 @@ no change: across the 14 runs no defect flag (crushed, blown, noisy) fired, and 
 against the day limit of 0.009. Reflection: the tolerance was set from one run, and the runs to measure it had
 already been published by the judge's own sheets (`refs/look/*`); reading them took one script. The process fix is the
 `frameNoise` table itself, which says which runs set it, so the next calibration reruns that script on newer sheets.
+
+D+2. **The look job shoots a WebGPU arm beside the WebGL frames when the Mac runner has a WebGPU adapter.** The runner
+probe asked for WebGPU on about:blank, which is not a secure context, so its "navigator.gpu absent" said nothing about
+the runner. It now serves its own http://127.0.0.1 page and asks twice per candidate: with its usual flags and with
+the arm's (`--enable-unsafe-webgpu --ignore-gpu-blocklist`, `_lookbook.mjs WEBGPU_LAUNCH_ARGS`). When a real adapter
+answers (not the fallback, not SwiftShader), look.yml shoots the eye and hero sets again under `--renderer webgpu`,
+judges them report-only against main's WebGPU frames, and publishes them as `frames-webgpu/` in the look sheet. The
+gating set is pinned to `--renderer webgl`, so the WebGPU-default change (PR #128) cannot swap what main's baseline
+means under the judge; and the lookbook refuses (exit 3) a run that drew on the renderer it was not asked for,
+including WebGPURenderer's WebGL 2 fallback. Report-only because the WebGL tolerances were set from 14 runs (D+1) and
+this arm has none yet; it gates once it has as many. Reflection: the probe's "absent" was read as a fact about the
+runner for four days when it was a fact about the test page; a probe now records `secureContext` beside each answer.
+
+D+3. **Look sheets older than 60 days are deleted weekly, keeping main's last ten.** Every look run pushes about 2 MB
+to `refs/look/<sha>` and no ref is ever collected. `look-prune.yml` runs `scripts/ci/look-prune.mjs --apply` on
+Mondays; a sheet whose date cannot be read is kept, since a deletion cannot be undone. Sixty days covers a PR's life
+and the two weeks D+1's calibration read.
+
+D+4. **Two of the last flaky tests were not the tests.** ember.spec.js 'X spends it' read the fuse's progress in a
+second page round trip after holding X, and the fuse channels for only 1.4 s, so a slow runner saw it already spent;
+the spec now waits for the channel and binds the third zombie in the same evaluate. Ore-glow's 8.4 minutes on PR #129
+was a starved runner (every spec on that shard logged unread canvases, a 372 ms median frame interval and a shutdown
+signal), and regen under WebGPU passed on main's run; both are noted on their registry rows, and no limit was
+widened. Reflection: a slow test on one run is evidence about the runner until a second run agrees; reading the
+neighbouring specs' timings on the same job settled it in one log.
