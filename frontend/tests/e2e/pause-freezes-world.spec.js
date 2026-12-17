@@ -39,9 +39,9 @@ const CHASE_M = 0.3; // how far the mob must travel for "it is chasing" to be a 
 const HELD_M = 0.05; // drift a paused mob may show and still count as held (float noise, far under one step)
 const ZOMBIE = archetypeFor('zombie');
 
-/** A hostile of our own, 5 m off the player, with nothing else hostile near and the player full and past spawn
+/** A hostile of our own, `dist` m off the player, with nothing else hostile near and the player full and past spawn
  *  protection, so a hit while paused would show in the health bar. Returns its id, or null. */
-const stageChaser = (page) => page.evaluate(async () => {
+const stageChaser = (page, dist) => page.evaluate(async (dist) => {
   const frame = () => new Promise((r) => requestAnimationFrame(r));
   const store = window.useGameStore;
   while (Date.now() - (store.getState()._spawnTime || 0) < 5500) await frame();
@@ -53,10 +53,16 @@ const stageChaser = (page) => page.evaluate(async () => {
     if (!m.passive && Math.hypot(m.x - cam.x, m.z - cam.z) < 24) window.GameMethods.damageMob(m.id, 99999, 'physical', 'ally');
   }
   const before = new Set(window.__craftyTest.call('readMobs').map((m) => m.id));
-  s.spawnMob(cam.x + 5, cam.z, 'zombie');
+  s.spawnMob(cam.x + dist, cam.z, 'zombie');
   const added = window.__craftyTest.call('readMobs').filter((m) => !before.has(m.id));
   return added.length === 1 ? added[0].id : null;
-});
+}, dist);
+
+// Where the chaser is staged, nearest first. Between the chase reading and the pause the host makes round trips, and
+// on a starved runner those took long enough for a zombie 5 m off to arrive and strike, so the "mid-chase" hold began
+// with it already beside the player (main fe41f021, f9dd0de8: flat 0.013 m, hp 90): it had nowhere left to go, and
+// the resume could not show it moving. A hold that does not begin out of reach is restaged farther off.
+const STAGE_M = [5, 10, 16];
 
 /** Frames until the mob has moved CHASE_M from where it stood, or `ms` passes. */
 const watchChase = (page, id, ms) => page.evaluate(async ({ id, ms, chase }) => {
@@ -156,15 +162,23 @@ const waitActive = (page, want, why) => page
 /** The chase, the pause out of reach, the strike, the pause in reach, with `pause` and `resume` the path under test. */
 async function pauseBesideChaser(page, { pause, resume }) {
   await page.evaluate(() => window.useGameStore.getState().markGameStarted());
-  const id = await stageChaser(page);
-  expect(id, 'SETUP: spawnMob did not add exactly one mob, so the rest would read someone else').not.toBeNull();
-
-  const before = await watchChase(page, id, 30000);
-  if (!before.present || before.moved < CHASE_M) {
-    throw new Error(`SETUP: the mob never chased before the pause, so a still mob below would mean nothing: ${JSON.stringify(before)}`);
+  let id = null;
+  let midChase = null;
+  for (const dist of STAGE_M) {
+    id = await stageChaser(page, dist);
+    expect(id, 'SETUP: spawnMob did not add exactly one mob, so the rest would read someone else').not.toBeNull();
+    const before = await watchChase(page, id, 30000);
+    if (!before.present || before.moved < CHASE_M) {
+      throw new Error(`SETUP: the mob never chased before the pause, so a still mob below would mean nothing: ${JSON.stringify(before)}`);
+    }
+    await pause();
+    const held = await holdPaused(page, id);
+    if (held.reach && held.reach.flat >= ZOMBIE.meleeRange + CHASE_M) { midChase = held; break; }
+    judgeHold(held, `staged ${dist} m off, the hold began in reach, so restaged farther`);
+    await resume();
   }
-  await pause();
-  judgeHold(await holdPaused(page, id), 'mid-chase');
+  if (!midChase) throw new Error(`SETUP: no staging (${STAGE_M.join(', ')} m) began its hold out of the zombie's reach`);
+  judgeHold(midChase, 'mid-chase');
   await resume();
   const after = await watchChase(page, id, 30000);
   expect(after.moved, `the mob never moved again after the resume: ${JSON.stringify(after)}`).toBeGreaterThanOrEqual(CHASE_M);
