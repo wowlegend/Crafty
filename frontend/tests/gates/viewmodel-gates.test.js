@@ -78,6 +78,26 @@ describe('the viewmodel camera: its own FOV, and every depth it writes in front 
     vm.updateProjectionMatrix();
   });
 
+  // WebGPURenderer sets a camera's coordinateSystem to WebGPU's before it draws, whose NDC z runs from 0 to 1. The
+  // WebGL squash there put every hand behind the near plane: the real-GPU WebGPU frames had no hands at all.
+  it('under WebGPU\'s depth range [0, 1], maps near to 0 and far to the slice, so the hands are drawn', () => {
+    const cam = new ViewmodelCamera();
+    cam.coordinateSystem = THREE.WebGPUCoordinateSystem;
+    cam.updateProjectionMatrix();
+    const ndc = (z) => new THREE.Vector3(0, 0, -z).applyMatrix4(cam.projectionMatrix).z;
+    expect(ndc(VIEWMODEL.near)).toBeCloseTo(0, 6);
+    expect(ndc(VIEWMODEL.far)).toBeCloseTo(slice, 6);
+    for (const z of [0.3, 0.9, 2]) {
+      expect(ndc(z), `a hand ${z} m out is clipped`).toBeGreaterThan(0);
+      expect(ndc(z)).toBeLessThan(slice);
+    }
+    const world = new THREE.PerspectiveCamera(75, 1.6, 0.1, 500);
+    world.coordinateSystem = THREE.WebGPUCoordinateSystem;
+    world.updateProjectionMatrix();
+    const worldNdc = (z) => new THREE.Vector3(0, 0, -z).applyMatrix4(world.projectionMatrix).z;
+    expect(worldNdc(world.near / (1 - slice) * 1.001), 'the nearest world surface wins over the hands').toBeGreaterThan(slice);
+  });
+
   it('squashDepth on a plain projection maps NDC z from [-1, 1] to [-1, 2s - 1]', () => {
     const m = new THREE.PerspectiveCamera(60, 1, 1, 10).projectionMatrix.clone();
     squashDepth(m, 0.25);

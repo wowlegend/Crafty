@@ -22,10 +22,13 @@ import { installValueFloor } from './valueFloor.js';
  */
 export const VIEWMODEL = Object.freeze({ fov: 60, near: 0.05, far: 6, depthSlice: 0.02 });
 
-/** Rewrite a projection matrix's z row so NDC z maps from [-1, 1] to [-1, 2 * slice - 1]: z' = s z + (s - 1) w. */
-export function squashDepth(matrix, slice) {
+/** Rewrite a projection matrix's z row so the hands take the near `slice` of the depth range: under WebGL's NDC z,
+ *  [-1, 1] to [-1, 2 * slice - 1] (z' = s z + (s - 1) w); under WebGPU's, which WebGPURenderer gives a camera before it
+ *  draws, [0, 1] to [0, slice] (z' = s z). */
+export function squashDepth(matrix, slice, coordinateSystem = THREE.WebGLCoordinateSystem) {
   const e = matrix.elements;
-  for (let c = 0; c < 16; c += 4) e[c + 2] = slice * e[c + 2] + (slice - 1) * e[c + 3];
+  const shift = coordinateSystem === THREE.WebGPUCoordinateSystem ? 0 : slice - 1;
+  for (let c = 0; c < 16; c += 4) e[c + 2] = slice * e[c + 2] + shift * e[c + 3];
   return matrix;
 }
 
@@ -40,7 +43,7 @@ export class ViewmodelCamera extends THREE.PerspectiveCamera {
     super.updateProjectionMatrix();
     // The base constructor calls this before depthSlice exists.
     if (this.depthSlice === undefined) return;
-    squashDepth(this.projectionMatrix, this.depthSlice);
+    squashDepth(this.projectionMatrix, this.depthSlice, this.coordinateSystem);
     this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
   }
 }

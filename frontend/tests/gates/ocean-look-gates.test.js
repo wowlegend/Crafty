@@ -2,9 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { ShaderLib } from 'three';
 import {
   patchOceanFragment, oceanLookUniforms, writeOceanLight, FOAM_HEX, FOAM_WEIGHT, GLINT_GAIN, OCEAN_SURFACE,
+  NIGHT_DESAT, NIGHT_EMISSIVE_DIM, nightOf,
 } from '../../src/render/oceanLook.js';
 import { sampleMood } from '../../src/render/mood.js';
-import { stoneFaceUnder, displayed, linearFromHex, STONE_METALNESS } from './_lightModel.js';
+import { stoneFaceUnder, displayed, linearFromHex, STONE_METALNESS, oklch } from './_lightModel.js';
 
 /**
  * The ocean's foam, sky Fresnel and glint take the hour's light, under the fog. The patch runs here on three r172's
@@ -128,4 +129,38 @@ describe('the ocean takes the hour from the sky frame', () => {
     expect(noon.foam / noon.sea, 'the crest does not read as foam at noon').toBeGreaterThan(1.3);
     expect(night.foam / night.sea).toBeLessThanOrEqual(noon.foam / noon.sea);
   });
+
+  // The sea away from foam, as the patch shades it at cycle fraction f, and the land beside it (the terrain's sand).
+  const relChroma = (c) => { const o = oklch(c); return o.C / o.L; };
+  const seaAt = (f, { night = true } = {}) => {
+    const fr = sampleMood(0, f);
+    const white = stoneFaceUnder(fr, { keyDir: fr.keyDir, albedo: '#FFFFFF' }).map((v) => (v / (1 - STONE_METALNESS)) * (1 - OCEAN_SURFACE.metalness));
+    const n = night ? writeOceanLight(oceanLookUniforms(), fr).uNight.value : 0;
+    const water = linearFromHex(OCEAN_SURFACE.color);
+    const y = Y(water);
+    const albedo = water.map((v) => v + (y - v) * n * NIGHT_DESAT);
+    const emissive = linearFromHex(OCEAN_SURFACE.emissive).map((v) => v * OCEAN_SURFACE.emissiveIntensity * (1 - n * NIGHT_EMISSIVE_DIM));
+    return displayed(albedo.map((a, i) => a * white[i] + emissive[i]), fr.grade);
+  };
+  const landAt = (f) => { const fr = sampleMood(0, f); return displayed(stoneFaceUnder(fr, { keyDir: fr.keyDir, albedo: '#9A8C64' }), fr.grade); };
+
+  it('the midnight sea fades as the land does: its chroma for its lightness falls by night, where it used to rise', () => {
+    expect(out, 'SETUP: the patch no longer pulls the albedo toward its luminance by uNight, which this case models')
+      .toContain(`vec3(0.2126, 0.7152, 0.0722))), uNight * ${NIGHT_DESAT}`);
+    expect(out).toContain(`totalEmissiveRadiance *= 1.0 - uNight * ${NIGHT_EMISSIVE_DIM};`);
+    expect(at('uNight * ')).toBeLessThan(at('#include <lights_fragment_begin>'));
+    // The instrument sees the defect: with no night term the midnight sea keeps more chroma than at noon, while the
+    // land loses half of its own (the real-GPU coast frames at 0.25 and 0.75 read the same).
+    const landFall = relChroma(landAt(0.75)) / relChroma(landAt(0.25));
+    expect(landFall).toBeLessThan(0.6);
+    expect(relChroma(seaAt(0.75, { night: false })) / relChroma(seaAt(0.25, { night: false }))).toBeGreaterThan(1);
+    const fall = relChroma(seaAt(0.75)) / relChroma(seaAt(0.25));
+    console.log(`[ocean-look] sea chroma/L midnight over noon ${fall.toFixed(2)}, land ${landFall.toFixed(2)}`);
+    expect(fall, 'the midnight sea keeps its daytime chroma').toBeLessThanOrEqual(0.7);
+    expect(oklch(seaAt(0.75)).L, 'the midnight sea is lighter than the noon sea').toBeLessThan(oklch(seaAt(0.25)).L);
+    // By day nothing changes: the night term is 0 at noon and at the golden hour.
+    for (const f of [0.25, 0.48]) expect(nightOf(sampleMood(0, f))).toBe(0);
+    expect(nightOf(sampleMood(0, 0.75))).toBe(1);
+  });
 });
+
