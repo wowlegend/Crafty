@@ -75,6 +75,31 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
     expect(hp()).toBe(300 - ALLY_DPS_HIT);
   });
 
+  it('an ally\'s killing blow wins the fight for the player: the XP, the defeat and the win', () => {
+    // The squad is the player's doing, so the dragon's kill pays whoever lands the last blow (DECISIONS item D+16).
+    const grantXP = vi.fn();
+    const markGameWon = vi.fn();
+    const keep = GameMethods.grantXP;
+    const before = useGameStore.getState();
+    GameMethods.grantXP = grantXP;
+    useGameStore.setState({ markGameWon, addToInventory: vi.fn() });
+    try {
+      act(() => { useGameStore.setState({ bossHealth: ALLY_DPS_HIT }); });
+      settle();
+      act(() => { GameMethods.damageMob(BOSS_TARGET_ID, ALLY_DPS_HIT, 'physical', 'ally'); });
+      settle();
+      expect(hp(), 'SETUP: the ally\'s blow did not bring the dragon to 0').toBe(0);
+      expect(grantXP, 'an ally\'s killing blow paid the player no XP').toHaveBeenCalledTimes(1);
+      expect(useGameStore.getState().bossDefeated, 'an ally\'s killing blow did not defeat the dragon').toBe(true);
+      expect(markGameWon, 'an ally\'s killing blow did not win the run').toHaveBeenCalledTimes(1);
+    } finally {
+      GameMethods.grantXP = keep;
+      // The kill's beat (hitstop, slow motion, bloom, the dying dragon, the tier) would carry into the next case.
+      const keys = ['dangerLevel', 'hitstopUntil', 'hitstopStart', 'slowMoStart', 'dragonDying', 'bloomSpikeUntil', 'bossTier', 'victoryPending'];
+      useGameStore.setState(Object.fromEntries(keys.map((k) => [k, before[k]])));
+    }
+  });
+
   it('a hurled block flying at it hits it, in the air too', () => {
     bossCombat.airborne = true;
     const h = makeHurl({ x: AT.x - 6, y: AT.y, z: AT.z }, { x: 1, y: 0, z: 0 });
