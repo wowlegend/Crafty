@@ -242,8 +242,11 @@ describe('the terrain shader patch, run on three\'s standard-material source', (
   });
 
   it('the biome tint\'s mask reads the layer the face samples, so a remapped face takes its tile\'s tint, not its block\'s', () => {
-    const reads = [...fragment.main.matchAll(/\buBiomeTintMask\s*\[/g)];
-    expect(reads.length, 'reads of uBiomeTintMask in the fragment main()').toBe(1);
+    // A block face's tint is the one read that sets biomeTintOn; smooth ground's two reads, one per projection, are
+    // held by smooth-surface-gates.test.js.
+    const reads = [...fragment.main.matchAll(/\bbiomeTintOn\s*=\s*uBiomeTintMask\s*\[/g)];
+    expect(reads.length, 'block-face reads of uBiomeTintMask in the fragment main()').toBe(1);
+    expect([...fragment.main.matchAll(/\buBiomeTintMask\s*\[/g)].length, 'every read of the mask: the face\'s and smooth ground\'s two').toBe(3);
     const open = reads[0].index + reads[0][0].length - 1;
     let depth = 0;
     let close = -1;

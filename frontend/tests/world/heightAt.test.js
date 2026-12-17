@@ -41,7 +41,9 @@ describe('heightAt — single source of truth for the surface formula', () => {
       const x = i * 11, z = i * 7;
       const h = computeHeight(noise, x, z);
       const hasSwell = h.baseHeight > 40 + h.n * 18 + 1e-9;
-      if (h.continent >= OCEAN_CONTINENT_THRESHOLD && Math.floor(h.baseHeight) >= 32 && hasSwell) {
+      // ...and where the stale formula would give a DIFFERENT surface, else the column cannot tell the two apart.
+      const differs = Math.floor(h.baseHeight) !== Math.floor(30 + h.n * 40);
+      if (h.continent >= OCEAN_CONTINENT_THRESHOLD && Math.floor(h.baseHeight) >= 32 && hasSwell && differs) {
         found = { x, z, h };
       }
     }
