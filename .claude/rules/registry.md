@@ -36,6 +36,8 @@ No other field (S0).
 
 - kind: `bug`, `feature`, `debt`, `instrument`, `flake`, `decision`, `process`, `lane`
 - area: `combat`, `world`, `physics`, `input`, `render`, `audio`, `ui`, `save`, `progression`, `perf`, `harness`, `docs`, `public`
+  (any other area fails the harvest gate in CI; only its "not an ancestor" check is shallow-clone noise, so read
+  every other harvest failure as a real defect in the row)
 - severity: `HIGH`, `MED`, `LOW`, `unrated`
 - owner: `command session`, `Kevin`, `AB Command`
 - state: `open`, `in-flight`, `closed`

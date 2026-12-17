@@ -1,7 +1,7 @@
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { vec2, vec3, vec4, float, dot, sin, fract, floor, mix, max, clamp, select, smoothstep, normalize, positionView } from 'three/tsl';
 import { LAND_DESAT_DUSK, LAND_DESAT_OBSIDIAN, LAND_DESAT_MAX, LAND_COOL_GREY, LAND_LUMA } from './landGrade.js';
-import { AERIAL_NEAR, AERIAL_FAR, AERIAL_DESAT, AERIAL_HAZE } from './aerialPerspective.js';
+import { AERIAL_NEAR, AERIAL_FAR, AERIAL_DESAT, AERIAL_HAZE, AERIAL_HORIZON, AERIAL_HORIZON_HAZE } from './aerialPerspective.js';
 import { CLOUD_PARAMS, CLOUD_SHADOW_STRENGTH } from './cloudField.js';
 
 // The land's shared shading terms as TSL, for the node materials WebGPURenderer draws under `?renderer=webgpu`
@@ -26,7 +26,8 @@ export function aerialNode(rgb, viewDistance, skyHorizon) {
   const aerial = smoothstep(AERIAL_NEAR, AERIAL_FAR, viewDistance);
   const lum = dot(rgb, LUMA);
   const desat = mix(rgb, vec3(lum), aerial.mul(AERIAL_DESAT));
-  return mix(desat, skyHorizon, aerial.mul(AERIAL_HAZE));
+  const deep = smoothstep(AERIAL_FAR, AERIAL_HORIZON, viewDistance);
+  return mix(desat, skyHorizon, aerial.mul(AERIAL_HAZE).add(deep.mul(AERIAL_HORIZON_HAZE - AERIAL_HAZE)));
 }
 
 /**

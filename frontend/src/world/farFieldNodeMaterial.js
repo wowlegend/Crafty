@@ -1,4 +1,4 @@
-import { Fn, uniform, texture, vertexColor, materialColor, positionWorld, vec2, vec4, floor, float } from 'three/tsl';
+import { Fn, uniform, texture, vertexColor, materialColor, positionWorld, vec2, vec4, floor, float, distance } from 'three/tsl';
 import * as THREE from 'three';
 import { TERRAIN_SURFACE } from './terrainSurface.js';
 import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.js';
@@ -29,7 +29,7 @@ export function overLoadedChunkNode(worldPos, maskTex, origin, size = LOADED_MAS
  * the Vector2 FarField moves in place. Its uniforms are `userData.shader.uniforms`, under the classic material's names,
  * so FarField's per-frame writes reach them.
  */
-export function createFarFieldNodeMaterial(maskTex, maskOrigin) {
+export function createFarFieldNodeMaterial(maskTex, maskOrigin, hole = null) {
   const u = {
     skyHorizon: uniform(new THREE.Color(0.6, 0.75, 0.9)),
     mood: uniform(moodRef.current),
@@ -43,7 +43,11 @@ export function createFarFieldNodeMaterial(maskTex, maskOrigin) {
   // three's own vertex-colour multiply would come after the colour node, so it stays off.
   material.vertexColors = false;
   material.colorNode = Fn(() => vec4(landGradeNode(materialColor.rgb.mul(vertexColor().rgb), u.mood), float(1)))();
-  material.maskNode = overLoadedChunkNode(positionWorld, maskTex, u.uMaskOrigin).not();
+  // The horizon ring's hole is the near ring's disk (FarField.jsx makeFarMaterial's `hole`), not the loaded chunks.
+  if (hole) u.uHole = uniform(hole);
+  material.maskNode = hole
+    ? distance(positionWorld.xz, u.uHole.xy).greaterThanEqual(u.uHole.z)
+    : overLoadedChunkNode(positionWorld, maskTex, u.uMaskOrigin).not();
   const shade = cloudShadeNode(positionWorld, u.uSunDir, u.uTime, u.uCloudCover);
   material.receivedShadowNode = Fn(([shadow]) => shadow.mul(shade));
   material.userData.shader = { uniforms: u };

@@ -15,7 +15,7 @@ import { BLOOM_THRESHOLD } from './render/hdrGain.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
 import { Atmosphere } from './render/Atmosphere.jsx';
 import { Ocean } from './render/Ocean.jsx';
-import { FarField } from './world/FarField.jsx';
+import { FarFieldSlot } from './world/FarFieldSlot.jsx';
 import { LightMotes } from './render/LightMotes.jsx';
 import { Sun } from './render/Sun';
 import { MoodGradeDriver } from './render/MoodGradeDriver';
@@ -317,7 +317,8 @@ export const GameScene = React.memo(function GameSceneRender({
         camera={{
           fov: 75,
           near: 0.1,
-          far: 500,
+          // Past the horizon ring (world/farField.js HORIZON_OUTER, 2.6 km): the wild lands' ranges stand that far off.
+          far: 3000,
           position: [0, 30, 0]
         }}
         onCreated={({ gl, camera, scene }) => {
@@ -462,7 +463,7 @@ export const GameScene = React.memo(function GameSceneRender({
 
         {/* The far horizon: land and sea beyond the loaded chunks, sunk under them, from the same surface
             formula (world/farField.js). Without it the world ended in fog at ~72 m while the camera sees 500. */}
-        <FarField renderDistance={renderDistance} />
+        <FarFieldSlot renderDistance={renderDistance} />
 
         {/* S1-D-M3: always-on warm light motes (spec §5① "drifting light motes").
             Tier-gated count; capture-frozen drift; mood-tinted. Suppressed in the

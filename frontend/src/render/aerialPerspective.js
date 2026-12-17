@@ -14,12 +14,21 @@ export const AERIAL_FAR = 165;
 /** At full distance: how far toward grey, and how far toward the horizon colour. */
 export const AERIAL_DESAT = 0.22;
 export const AERIAL_HAZE = 0.55;
+/**
+ * The second stage (World W1): past AERIAL_FAR the haze keeps deepening, out to the horizon ring's edge, where land
+ * stands AERIAL_HORIZON_HAZE of the way to the horizon colour. A range 2 km off reads paler and bluer than one 600 m
+ * off, which is what makes distance legible (the far ranges of a Zelda vista). Nearer than AERIAL_FAR nothing changes.
+ */
+export const AERIAL_HORIZON = 2600;
+export const AERIAL_HORIZON_HAZE = 0.82;
 
 export function aerialGlsl() {
   return `
-        float aerial = smoothstep(${AERIAL_NEAR.toFixed(1)}, ${AERIAL_FAR.toFixed(1)}, length(vViewPosition));
+        float aerialD = length(vViewPosition);
+        float aerial = smoothstep(${AERIAL_NEAR.toFixed(1)}, ${AERIAL_FAR.toFixed(1)}, aerialD);
+        float aerialDeep = smoothstep(${AERIAL_FAR.toFixed(1)}, ${AERIAL_HORIZON.toFixed(1)}, aerialD);
         float alum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
         gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(alum), aerial * ${AERIAL_DESAT});
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, skyHorizon, aerial * ${AERIAL_HAZE});
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, skyHorizon, aerial * ${AERIAL_HAZE} + aerialDeep * ${(AERIAL_HORIZON_HAZE - AERIAL_HAZE).toFixed(2)});
 `;
 }

@@ -1,0 +1,163 @@
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import * as W from 'three/webgpu';
+import { BLOCK_ID } from '../../src/world/blockIds.js';
+import { FACE_ROLE, faceLayer, faceLayerTable } from '../../src/world/materialGrammar.js';
+import {
+  SMOOTH_SHARPNESS, smoothWeightsOf, smoothLayersOf, smoothSurfaceGlsl,
+} from '../../src/world/smoothSurface.js';
+import { terrainMaterial } from '../../src/world/terrainMaterial.js';
+import { createTerrainNodeMaterial } from '../../src/world/terrainNodeMaterial.js';
+import { buildNodeMesh } from './_nodeBuild.js';
+
+/**
+ * SMOOTH GROUND'S PAINT (World W2 U3, world/smoothSurface.js): a smooth vertex (colour b 1) shows its block's top tile
+ * on a flat floor and its underside tile on a wall, blended by the normal, in the classic material and its node twin.
+ *
+ * The weight and layer statements are run as JavaScript against the twin, as the face grammar's vertex lines are
+ * (material-grammar-gates.test.js). No GPU here: the look itself is a lookbook frame (World W2 U5).
+ *
+ * Mutation-proven (scripts/dev/mutate.sh):
+ *   up-takes-side   the y projection shows the underside tile on a floor        -> floor/wall RED
+ *   side-role       the vertex sends the side role (a grass side's lip) as the side layer -> vertex RED
+ *   y-on-side       the y projection samples the side layer                     -> projection RED
+ *   flat-sharpness  the weights skip the exponent                               -> weights RED
+ *   tint-on-smooth  the block face's tint also runs on smooth ground            -> tint RED
+ *   node-no-grad    the node twin's projections sample with implicit derivatives -> node RED
+ */
+
+/** A tiny vec3 world for running the generated GLSL as JavaScript. */
+const v3 = (x, y, z) => ({ x, y, z });
+const lift = (f) => (a, b) => (typeof a === 'object' ? v3(f(a.x, b?.x ?? b), f(a.y, b?.y ?? b), f(a.z, b?.z ?? b)) : f(a, b));
+const env = {
+  vec3: (x, y = x, z = x) => v3(x, y, z),
+  normalize: (a) => { const l = Math.hypot(a.x, a.y, a.z) || 1; return v3(a.x / l, a.y / l, a.z / l); },
+  abs: lift(Math.abs),
+  pow: lift(Math.pow),
+  max: Math.max,
+  floor: Math.floor,
+  div: lift((a, b) => a / b),
+};
+
+function runWeights(normal, top, side) {
+  const glsl = smoothSurfaceGlsl().weights
+    .replace(/^(?:vec3|float) /gm, 'let ')
+    .replace(/^(\w+) \/= (.*);$/gm, '$1 = div($1, $2);');
+  const run = new Function(...Object.keys(env), 'vSmoothNormal', 'vTopLayer', 'vSideLayer',
+    `${glsl}\nreturn { w: [smoothW.x, smoothW.y, smoothW.z], up: smoothUp, side: smoothSide };`);
+  return run(...Object.values(env), v3(...normal), top, side);
+}
+
+function runVertex(block, b = 1) {
+  const g = smoothSurfaceGlsl();
+  const FACE_LAYER = [...faceLayerTable];
+  const run = new Function('color', 'normal', 'FACE_LAYER', 'int', 'clamp',
+    `let vSmooth, vTopLayer, vSideLayer, vSmoothNormal;\n${g.vertex}\nreturn { vSmooth, vTopLayer, vSideLayer };`);
+  return run({ r: block, g: 0, b }, v3(0, 1, 0), FACE_LAYER, Math.trunc, (v, lo, hi) => Math.min(hi, Math.max(lo, v)));
+}
+
+const close = (a, b) => a.forEach((x, i) => expect(x).toBeCloseTo(b[i], 6));
+
+describe('smooth ground shows its top tile on a floor and its underside tile on a wall', () => {
+  it('the weights: all y on a floor, all x or z on a wall, a 45 degree slope shared, and every set sums to 1', () => {
+    close(smoothWeightsOf([0, 1, 0]), [0, 1, 0]);
+    close(smoothWeightsOf([1, 0, 0]), [1, 0, 0]);
+    close(smoothWeightsOf([0, 0, -1]), [0, 0, 1]);
+    close(smoothWeightsOf([1, 1, 0]), [0.5, 0.5, 0]);
+    // A 30 degree slope is mostly floor, by the exponent: cos^4 against sin^4.
+    const w30 = smoothWeightsOf([Math.sin(Math.PI / 6), Math.cos(Math.PI / 6), 0]);
+    expect(w30[1]).toBeCloseTo(Math.cos(Math.PI / 6) ** SMOOTH_SHARPNESS / (Math.cos(Math.PI / 6) ** SMOOTH_SHARPNESS + Math.sin(Math.PI / 6) ** SMOOTH_SHARPNESS), 6);
+    expect(w30[1]).toBeGreaterThan(0.85);
+    for (const n of [[0.3, 0.8, -0.2], [-1, 0.1, 0.4], [0, -1, 0]]) expect(smoothWeightsOf(n).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
+  });
+
+  it('the layers: grass shows grass over dirt, snow shows snow over stone, sand is sand all round', () => {
+    expect(smoothLayersOf(BLOCK_ID.grass)).toEqual({ top: BLOCK_ID.grass, side: BLOCK_ID.dirt });
+    expect(smoothLayersOf(BLOCK_ID.snow)).toEqual({ top: BLOCK_ID.snow, side: BLOCK_ID.stone });
+    expect(smoothLayersOf(BLOCK_ID.sand)).toEqual({ top: BLOCK_ID.sand, side: BLOCK_ID.sand });
+    expect(smoothLayersOf(BLOCK_ID.grass).side, 'a smooth slope must never repeat a grass side\'s lip').not.toBe(faceLayer(BLOCK_ID.grass, FACE_ROLE.side));
+  });
+
+  it('the generated vertex lines send the marker and both layers from the face table', () => {
+    for (const block of [BLOCK_ID.grass, BLOCK_ID.snow, BLOCK_ID.stone, BLOCK_ID.sand, BLOCK_ID.dirt]) {
+      const got = runVertex(block);
+      expect(got.vSmooth).toBe(1);
+      expect({ top: got.vTopLayer, side: got.vSideLayer }, `block ${block}`).toEqual(smoothLayersOf(block));
+    }
+    expect(runVertex(BLOCK_ID.grass, 0).vSmooth, 'a block face carries colour b 0').toBe(0);
+  });
+
+  it('the generated weights match the twin, and the y projection reads the top layer on a floor and the underside under an overhang', () => {
+    const { top, side } = smoothLayersOf(BLOCK_ID.grass);
+    for (const n of [[0, 1, 0], [1, 0, 0], [0, 0, 1], [1, 1, 0], [0.3, 0.8, -0.2], [-1, 0.1, 0.4]]) {
+      close(runWeights(n, top, side).w, smoothWeightsOf(n));
+    }
+    const floor = runWeights([0, 1, 0], top, side);
+    expect(floor.up, 'a flat floor of grass shows the grass tile').toBe(top);
+    expect(floor.w[1]).toBe(1);
+    const wall = runWeights([1, 0, 0], top, side);
+    expect(wall.w[0], 'a wall is all side projection').toBe(1);
+    expect(wall.side, 'a grass wall shows dirt').toBe(side);
+    expect(runWeights([0, -1, 0], top, side).up, 'a cave roof shows the underside tile, not turf').toBe(side);
+  });
+
+  it('the projections: down y at the x and z of the world with the up layer, along x and z with the side layer, each with its own gradient', () => {
+    const lines = smoothSurfaceGlsl().project.split('\n');
+    const parse = (l) => l.match(/textureGrad\(voxelTextures, vec3\(vWorldPos\.(\w), vWorldPos\.(\w), (\w+)\), smoothDx\.(\w\w), smoothDy\.(\w\w)\)/).slice(1);
+    const [x, y, z] = lines.map(parse);
+    expect(x).toEqual(['z', 'y', 'smoothSide', 'zy', 'zy']);
+    expect(y).toEqual(['x', 'z', 'smoothUp', 'xz', 'xz']);
+    expect(z).toEqual(['x', 'y', 'smoothSide', 'xy', 'xy']);
+  });
+});
+
+/** The classic material's compiled fragment, includes expanded. */
+function classicFragment() {
+  const shader = { vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader, uniforms: {} };
+  terrainMaterial.onBeforeCompile(shader);
+  return shader;
+}
+
+describe('the classic material runs the smooth paint on marked fragments only', () => {
+  const { vertexShader, fragmentShader } = classicFragment();
+  const g = smoothSurfaceGlsl();
+  it('the vertex stage writes the marker and the layers after the face table', () => {
+    expect(vertexShader.indexOf(g.vertex)).toBeGreaterThan(vertexShader.indexOf('vTexLayer = FACE_LAYER['));
+  });
+  it('the gradients are taken before any branch, and the projections run inside the marker\'s branch', () => {
+    const grads = fragmentShader.indexOf(g.gradients);
+    const branch = fragmentShader.indexOf(`if (${g.mark}) {`);
+    expect(grads).toBeGreaterThan(0);
+    expect(branch).toBeGreaterThan(grads);
+    expect(fragmentShader.indexOf(g.project)).toBeGreaterThan(branch);
+    expect(fragmentShader.slice(0, grads), 'a projection runs before the gradients exist').not.toContain('textureGrad(');
+  });
+  it('the block face\'s tint runs only off smooth ground, which took its tint per projection', () => {
+    const guard = fragmentShader.indexOf('if (smoothGround < 0.5) {');
+    const faceTint = fragmentShader.indexOf('float biomeTintOn = uBiomeTintMask[');
+    expect(guard).toBeGreaterThan(0);
+    expect(faceTint).toBeGreaterThan(guard);
+    expect(fragmentShader.slice(guard, faceTint)).not.toContain('}');
+  });
+});
+
+describe('the node twin', () => {
+  it('builds to GLSL and WGSL with nothing logged, three explicit-gradient samples of the block array on smooth ground', async () => {
+    const g = new W.BufferGeometry();
+    g.setAttribute('position', new W.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 0, 1]), 3));
+    g.setAttribute('normal', new W.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
+    g.setAttribute('uv', new W.BufferAttribute(new Float32Array(6), 2));
+    g.setAttribute('color', new W.BufferAttribute(new Float32Array([2, 0, 1, 2, 0, 1, 2, 0, 1]), 3));
+    g.setAttribute('aAO', new W.BufferAttribute(new Float32Array([3, 3, 3]), 1));
+    const mesh = new W.Mesh(g, createTerrainNodeMaterial());
+    const scene = new W.Scene();
+    scene.add(new W.DirectionalLight(0xffffff, 3), mesh);
+    for (const Builder of [W.GLSLNodeBuilder, W.WGSLNodeBuilder]) {
+      const built = await buildNodeMesh(Builder, mesh, scene);
+      expect(built.logged, Builder.name).toEqual([]);
+      const grads = (built.fragment.match(Builder === W.GLSLNodeBuilder ? /\btextureGrad\s*\(/g : /\btextureSampleGrad\s*\(/g) || []).length;
+      expect(grads, `${Builder.name}: explicit-gradient samples`).toBe(3);
+      expect(built.fragment, `${Builder.name}: the marker reaches the fragment`).toMatch(/\bvSmooth\b/);
+    }
+  });
+});

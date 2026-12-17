@@ -1,38 +1,86 @@
 import { describe, it, expect } from 'vitest';
 import { createNoise2D } from 'simplex-noise';
-import { computeHeight, HIGHLAND_THRESHOLD, HIGHLAND_AMP } from '../../src/world/heightAt.js';
+import {
+  computeHeight, HIGHLAND_THRESHOLD, HIGHLAND_AMP, wildness, wildRelief,
+  HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_SITE,
+} from '../../src/world/heightAt.js';
+import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { OCEAN_CONTINENT_THRESHOLD, oceanBlend, SEA_LEVEL } from '../../src/world/oceanProfile.js';
 import { HEARTH_Y } from '../../src/world/homeAnchor.js';
 
 // S4 (world-purpose plan): tame the world Kevin called "very mountainous". Measured BEFORE
 // (consts 0.45 / 120): highland fired on 14.9% of columns, max relief +36 (steep dark walls).
-// AFTER (0.62 / 90): fires ~4.4%, max relief ~+12.8 — gentle traversable terrain with occasional
-// modest rises (the see-it-go-to-it landmarks become the shrines, not peaks). Values from a grid sweep.
-// NOTE: the de-island (OCEAN_CONTINENT_THRESHOLD) is now EXECUTED in W2-T7 (the second describe below).
+// AFTER (0.62 / 90): fires ~4.4%, max relief ~+12.8. World W1 (DECISIONS 2026-12-13) narrows S4 to the
+// HOME VALLEY: inside HOME_CALM_INNER of the Hearth (and the Blight Heart's arena) the land is still the
+// tame plain, and beyond it the wild lands raise mountain ranges for the horizon. So the S4 sweep reads only
+// calm columns, and a second describe proves the ranges exist past them.
+// NOTE: the de-island (OCEAN_CONTINENT_THRESHOLD) is now EXECUTED in W2-T7 (the third describe below).
 const lcg = (s) => () => (s = Math.imul(1664525, s) + 1013904223 | 0) / 4294967296 + 0.5;
 const noise = createNoise2D(lcg(12345));
 
-const cols = [];
+const calm = [];
+const wild = [];
 const STEP = 16, R = 1600;
-for (let x = -R; x <= R; x += STEP) for (let z = -R; z <= R; z += STEP) cols.push(computeHeight(noise, x, z));
+for (let x = -R; x <= R; x += STEP) for (let z = -R; z <= R; z += STEP) {
+  const c = computeHeight(noise, x, z);
+  c.x = x; c.z = z;
+  (wildness(x, z) === 0 ? calm : wild).push(c);
+}
 const reliefOf = (c) => c.baseHeight - (40 + c.n * 18);
+const tameRelief = (c) => reliefOf(c) - wildRelief(noise, c.x, c.z, c.continent);
 
-describe('S4 world shape — gentle, traversable terrain (Kevin: "very mountainous")', () => {
-  it('highland swells are RARE: they fire on < 10% of columns (was ~15%)', () => {
-    const fires = cols.filter((c) => reliefOf(c) > 0.5).length;
-    expect(fires / cols.length).toBeLessThan(0.10);
+describe('S4 world shape: the home valley stays gentle and traversable (Kevin: "very mountainous")', () => {
+  it('the sweep reads the whole home valley: thousands of calm columns', () => {
+    expect(calm.length).toBeGreaterThan(3000);
   });
 
-  it('peaks are gentle, not oppressive: max relief above the plain is < 20 blocks (was ~36)', () => {
+  it('highland swells are RARE in the valley: they fire on < 10% of its columns (was ~15%)', () => {
+    const fires = calm.filter((c) => reliefOf(c) > 0.5).length;
+    expect(fires / calm.length).toBeLessThan(0.10);
+  });
+
+  it('valley peaks are gentle, not oppressive: max relief above the plain is < 20 blocks (was ~36)', () => {
     let maxRelief = 0;
-    for (const c of cols) { const r = reliefOf(c); if (r > maxRelief) maxRelief = r; }
+    for (const c of calm) { const r = reliefOf(c); if (r > maxRelief) maxRelief = r; }
     expect(maxRelief).toBeLessThan(20);
-    expect(maxRelief).toBeGreaterThan(3); // but NOT pancake-flat — keep some variation
+    expect(maxRelief).toBeGreaterThan(3); // but NOT pancake-flat: keep some variation
   });
 
   it('the S4 tamed highland tunables are in force', () => {
     expect(HIGHLAND_THRESHOLD).toBeGreaterThanOrEqual(0.6);
     expect(HIGHLAND_AMP).toBeLessThanOrEqual(95);
+  });
+});
+
+// World W1 (DECISIONS 2026-12-13; Kevin: "immersive, expansive and never-ending, like a real world like Zelda").
+// Measured on seed 12345, 4 km square: wild-land heights p50 57, p99 156, max 201 (the S4 world topped out at 69).
+describe('World W1 wild lands: mountain ranges past the home valley', () => {
+  it('the wild term is exactly 0 in the home valley and at the Blight Heart, and full far out', () => {
+    expect(wildness(0, 0)).toBe(0);
+    expect(wildness(HOME_CALM_INNER - 1, 0)).toBe(0);
+    expect(wildness(LAIR_SITE.x, LAIR_SITE.z)).toBe(0);
+    expect(wildness(HOME_CALM_OUTER + 1, -HOME_CALM_OUTER - 1)).toBe(1);
+    for (const c of calm) expect(wildRelief(noise, c.x, c.z, c.continent)).toBe(0);
+  });
+
+  it('the lair calm sits on the real Blight Heart site', () => {
+    expect(LAIR_SITE).toEqual(blightHeartSite());
+  });
+
+  it('ranges rise beyond the valley: the top percent of wild columns stands > 40 m above the tame plain', () => {
+    const rel = wild.map((c) => reliefOf(c) - tameRelief(c)).sort((a, b) => a - b);
+    expect(rel.length).toBeGreaterThan(30000);
+    expect(rel[Math.floor(rel.length * 0.99)]).toBeGreaterThan(40);
+    expect(rel[rel.length - 1]).toBeGreaterThan(80);
+  });
+
+  it('ranges stay inland: no wild relief on ocean columns', () => {
+    let sea = 0;
+    for (const c of wild) if (oceanBlend(c.continent) > 0) {
+      const w = wildRelief(noise, c.x, c.z, c.continent);
+      expect(w, `(${c.x}, ${c.z})`).toBe(0); sea++;
+    }
+    expect(sea).toBeGreaterThan(100);
   });
 });
 

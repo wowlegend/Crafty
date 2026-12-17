@@ -2,12 +2,17 @@ import { describe, it, expect } from 'vitest';
 import {
   FAR_WATER_SINK, FAR_OUTER, FAR_RECENTRE, FAR_CANOPY, FAR_CANOPY_HEIGHT, FAR_WATER_LINEAR,
   farInnerRadius, snapCentre, layerMeanLinear, farColumn, farFieldGeometry, farFieldVertices, farFieldIndex, carriesCanopy,
+  farFieldVertexSteps, horizonInnerRadius, HORIZON_OUTER, HORIZON_RECENTRE, FAR_SKIRT,
 } from '../../src/world/farField.js';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { SEA_LEVEL, WAVES } from '../../src/world/oceanProfile.js';
 import { carriersOf, sourceTexts } from './_srcWalk.js';
+import { farFieldMaterialFactory } from '../../src/world/FarField.jsx';
+import { seedClimate, surfaceBlockAt } from '../../src/world/climate.js';
+import { columnSurface } from '../../src/world/columnSurface.js';
+import { makeWorldNoise } from '../../src/world/worldNoise.js';
 
 /**
  * THE FAR HORIZON — a heightfield ring beyond the loaded chunks (spec 2026-09-22-crafty-far-horizon-design,
@@ -29,6 +34,7 @@ import { carriersOf, sourceTexts } from './_srcWalk.js';
  *   M7 canopy lift ignored
  *   M9 plausible-wrong: tile means averaged in sRGB, not linear
  *   M10 GameScene: the far field unmounted                   -> mount RED (structural)
+ *   M10b FarFieldSlot: mounts the lazy far field without the render distance -> mount RED (structural)
  *   M11 FarField: re-centred on the raw position, not the grid -> snap RED (structural)
  *   M12 Terrain: the haze typed back inline                  -> one-definition RED (structural)
  *   (R3.7 / R3.8 / R3.10:)
@@ -119,6 +125,24 @@ describe('where the ring sits', () => {
     expect(c.y).toBe(SEA_LEVEL - FAR_WATER_SINK);
     expect(close([c.r, c.g, c.b], FAR_WATER_LINEAR)).toBe(true);
   });
+
+  it('far ground stands where the smooth ground does: through groundY + 0.5, continuous, not stepped by the top cell', () => {
+    // World W2's smooth surface passes through each column's groundY + 0.5 at its centre (smooth-ground-worker-gates);
+    // the far field at a column the real sampler reads is that height, so far hills are not terraced and meet the near
+    // ones without a step.
+    seedClimate(12345);
+    let fractional = 0;
+    for (let i = 0; i < 200; i++) {
+      const x = 1500 + i * 37, z = -900 + i * 23;
+      const s = surfaceBlockAt(x, z);
+      if (s.isWater) continue;
+      const bare = { ...s, biome: 'desert' };
+      const { groundY } = columnSurface(makeWorldNoise(12345).noise2D, x, z);
+      expect(farColumn(bare, MEANS).y, `column (${x}, ${z})`).toBeCloseTo(groundY + 0.5, 6);
+      if (Math.abs(groundY - Math.round(groundY)) > 0.1) fractional++;
+    }
+    expect(fractional, 'SETUP: columns whose ground lies between whole cells').toBeGreaterThan(50);
+  });
 });
 
 describe('what colour it is — the same two inputs the terrain shader multiplies', () => {
@@ -177,7 +201,11 @@ describe('the far field is drawn, from the real world, hazed like the terrain (w
   it('GameScene mounts it at the tier\'s render distance', () => {
     // RE-POINTED 2026-10-27 (plan 2026-10-27-crafty-steady-cool item d): GameScene's `renderDistance` is
     // renderDistanceFor(tier, pin) — the boot tier's on a coarse pointer, so a runtime step there does not rebuild it.
-    expect(carriersOf(/<FarField renderDistance=\{renderDistance\} \/>/)).toEqual(['GameScene.jsx']);
+    // RE-POINTED 2026-12-13 (World W1): the far field is its own chunk (world/FarFieldSlot.jsx) so the boot chunk keeps
+    // its ceiling; GameScene mounts the slot, and the slot mounts the lazy FarField with the same render distance.
+    expect(carriersOf(/<FarFieldSlot renderDistance=\{renderDistance\} \/>/)).toEqual(['GameScene.jsx']);
+    expect(carriersOf(/<FarFieldLazy renderDistance=\{renderDistance\} \/>/)).toEqual(['world/FarFieldSlot.jsx']);
+    expect(carriersOf(/import\('\.\/FarField\.jsx'\)\.then\(\(m\) => \(\{ default: m\.FarField \}\)\)/)).toEqual(['world/FarFieldSlot.jsx']);
     expect(carriersOf(/const renderDistance = renderDistanceFor\(qualityTier, renderDistancePin\);/)).toEqual(['GameScene.jsx']);
   });
 
@@ -208,14 +236,15 @@ describe('the far field is drawn, from the real world, hazed like the terrain (w
   it('R3.10: a rebuild refills one set of buffers — nothing is allocated on the rebuild path', () => {
     // A slice bounded by two landmarks unique to FarField's rebuild, so no other `new` in the file can satisfy it.
     const src = sourceTexts().find((t) => t.file === 'world/FarField.jsx').code;
-    const start = src.indexOf('builtFor.current = key;'), end = src.indexOf('geo.computeBoundingSphere();');
+    const start = src.indexOf('function stepRing('), end = src.indexOf('geo.computeBoundingSphere();');
     expect(start > 0 && end > start, 'the rebuild landmarks moved — this check reads nothing').toBe(true);
     const rebuild = src.slice(start, end);
-    expect(rebuild).toContain('farFieldVertices(');
+    expect(rebuild).toContain('farFieldVertexSteps(');
+    expect(rebuild, 'the rows are built into the preallocated back buffers').toContain('out: geo.userData.back');
     expect(rebuild, 'the rebuild allocates again').not.toMatch(/\bnew\b|setAttribute\(|setIndex\(/);
     // flatShading derives normals from screen-space derivatives: computing them is pure waste (review #4, R5.9).
     expect(rebuild, 'normals computed for a flat-shaded material again').not.toMatch(/computeVertexNormals\(/);
-    expect(carriersOf(/flatShading: true/)).toContain('world/FarField.jsx');
+    expect(farFieldMaterialFactory()(null, null).flatShading, 'the far field\'s material is flat-shaded').toBe(true);
     // ...and the ONE texture array: nothing builds a second copy just to average it.
     expect(carriersOf(/createProceduralVoxelTextures\(/)).toEqual(['world/proceduralTextures.js']);
   });
@@ -232,6 +261,51 @@ describe('R3.10 — the split builders are the same geometry', () => {
     expect(Array.from(out.positions)).toEqual(Array.from(g.positions));
     expect(Array.from(out.colors)).toEqual(Array.from(g.colors));
     expect(Array.from(farFieldIndex(12, 48))).toEqual(Array.from(g.index));
+  });
+});
+
+describe('World W1 — the horizon ring and the time-sliced rebuild', () => {
+  it('a rebuild run one row at a time is the one-shot build, row for row', () => {
+    const args = { cx: 48, cz: -16, r0: INNER, r1: FAR_OUTER, rings: 12, sectors: 48, sample: plain, means: MEANS };
+    const out = { positions: new Float32Array(12 * 48 * 3), colors: new Float32Array(12 * 48 * 3) };
+    const steps = farFieldVertexSteps({ ...args, out });
+    let yields = 0;
+    while (!steps.next().done) yields++;
+    expect(yields, 'one yield per ring row').toBe(12);
+    const g = farFieldGeometry(args);
+    expect(Array.from(out.positions)).toEqual(Array.from(g.positions));
+    expect(Array.from(out.colors)).toEqual(Array.from(g.colors));
+  });
+
+  it('the skirt is one extra row: the outer ring again, lowered by the skirt depth', () => {
+    const sectors = 48, rings = 12;
+    const v = farFieldVertices({ cx: 0, cz: 0, r0: INNER, r1: FAR_OUTER, rings, sectors, sample: plain, means: MEANS, skirt: FAR_SKIRT });
+    expect(v.positions.length).toBe((rings + 1) * sectors * 3);
+    for (let s = 0; s < sectors; s++) {
+      const outer = ((rings - 1) * sectors + s) * 3, skirt = (rings * sectors + s) * 3;
+      expect(v.positions[skirt]).toBeCloseTo(v.positions[outer], 9);
+      expect(v.positions[skirt + 2]).toBeCloseTo(v.positions[outer + 2], 9);
+      expect(v.positions[skirt + 1]).toBeCloseTo(v.positions[outer + 1] - FAR_SKIRT, 9);
+    }
+  });
+
+  it('NO GAP between the near ring and the horizon ring, for every player position', () => {
+    // The horizon ring discards inside the near ring's disk (centre nc, radius FAR_OUTER - 1). Its own hole, radius
+    // horizonInnerRadius() around its own snapped centre hc, must sit inside that disk wherever the player stands.
+    expect(HORIZON_RECENTRE % FAR_RECENTRE, 'the near grid nests in the horizon grid (horizonInnerRadius rests on it)').toBe(0);
+    const r0 = horizonInnerRadius();
+    let worst = 0;
+    for (let x = 0; x < HORIZON_RECENTRE; x += 3.7) for (let z = 0; z < HORIZON_RECENTRE; z += 3.1) {
+      const px = 300 + x, pz = -900 + z;
+      const nc = snapCentre(px, pz), hc = snapCentre(px, pz, HORIZON_RECENTRE);
+      const apart = Math.hypot(nc.x - hc.x, nc.z - hc.z);
+      worst = Math.max(worst, apart);
+      expect(apart + r0, 'a band of sky between the two rings').toBeLessThanOrEqual(FAR_OUTER - 1);
+    }
+    expect(worst, 'the sweep never approached the worst-case offset').toBeGreaterThan(((HORIZON_RECENTRE - FAR_RECENTRE) / 2) * Math.SQRT2 - 8);
+    // ...and no more overlap than that worst case needs: every metre of overlap is ring drawn twice and discarded.
+    expect(r0, 'the horizon ring overlaps the near ring needlessly').toBeGreaterThan(FAR_OUTER - 1 - worst - 6);
+    expect(HORIZON_OUTER, 'the horizon reaches kilometres, not the old 420 m').toBeGreaterThanOrEqual(2000);
   });
 });
 
