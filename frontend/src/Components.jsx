@@ -24,6 +24,7 @@ import { ViewmodelLayer } from './render/ViewmodelLayer.jsx';
 import { makeVoidhandState, decideVoidhand, PHANTOM_BLOCK_COLORS } from './game/voidhand.js';
 import { buildCooldownMirror } from './game/cooldownMirror.js';
 import { footstepTypeAt } from './world/climate.js';
+import { EVENTS, emit } from './game/eventBus.js';
 import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, anchorGround, spawnHold, respawnAnchor, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.js';
 import { litLights } from './game/lights.js';
 import { makeStuckWatch, stuckInRock } from './game/stuckInRock.js';
@@ -264,6 +265,8 @@ export const Player = ({ isWorldBuilt }) => {
       const fell = body?.translation();
       const anchor = fell ? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) : null;
       returnToSpawn(world, body, camera, EYE_HEIGHT_M, spawnRefs, anchor);
+      // The siege about that light routs (night/siegeRun.js rout), so the rise is not among the mobs that made the fall.
+      if (anchor) emit(EVENTS.risen, anchor.kind, anchor.x, anchor.z);
     }
     lastAliveRef.current = isAlive;
   }, [isAlive]);

@@ -157,3 +157,13 @@ D+16. **The encounter table names only the contexts something draws; the siege a
      Hearth (beats a, b, e on CI; J1 plays it), and whether it reads as a siege is REVIEW:w3a-first-night:j1-verdict.
      Reflection: a data table with a context nobody reads is a silent knob; a test that pins the table's contexts to its
      drawers keeps the next one from appearing.
+D+17. **A rise at a lantern or a shrine routs the siege about it for 8 s.** N8 raised a fallen player at the lit light
+     nearest the fall, among the marchers that had just killed them, with only the 5 s respawn shield between. Now the
+     respawn sends `EVENTS.risen` (kind, x, z) and the siege director routs every live marcher within the lantern's
+     16 m ward: for 8 s of world time it runs toward a point 24 m out along the light's bearing to it
+     (night/siegeDirector.js `ROUT`, `routPoint`), and the worker's `senseFor` gives a routed mob no sense and no leash,
+     so it turns on nobody, pack alert included. When the rout ends the marcher marches afresh. A rise at the origin
+     spawn, beside the Hearth, routs nothing: the Hearth is the siege's objective, and a death there costing the flame
+     its marchers' pressure would make dying a defence.
+     Reflection: a rule written as a brief's line ("siege mobs flee for 8 s") hid a missing state in another thread (the
+     worker had no flee); name the seam a feature crosses before calling it one unit.

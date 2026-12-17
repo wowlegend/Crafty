@@ -82,8 +82,11 @@ export function marching({ siege, marchX, health, maxHealth }) {
   return !!siege && marchX != null && !(health < maxHealth);
 }
 
-/** The aggro range and leash for a mob of `archetype` (archetypeFor), a siege marcher when `marching`. Pure. */
-export function senseFor(archetype, marching) {
+/** The aggro range and leash for a mob of `archetype` (archetypeFor), a siege marcher when `marching`, one routed from
+ *  a light the player rose at when `routed` (night/siegeRun.js rout): a routed mob senses nothing and drops a chase at
+ *  once. Pure. */
+export function senseFor(archetype, marching, routed = false) {
+  if (routed) return { aggroRange: 0, leashMult: 0 };
   if (!marching) return { aggroRange: archetype.aggroRange, leashMult: archetype.leashMult };
   return { aggroRange: Math.min(archetype.aggroRange, MARCHER_SENSE_M), leashMult: archetype.leashMult };
 }

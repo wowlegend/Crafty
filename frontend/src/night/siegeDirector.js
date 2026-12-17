@@ -6,6 +6,7 @@
 import { HALF_CYCLE_UNITS, CYCLE_UNITS } from '../game/dayNight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { WARD_RADIUS_M } from '../game/lights.js';
 
 /** Where each wave launches, in units into the night's 600 (0, 72 and 152 s at 2.5 units a second). */
 export const WAVE_UNITS = Object.freeze([0, 180, 380]);
@@ -36,6 +37,21 @@ export const STUCK = Object.freeze({ moveM: 1.5, windowMs: 6000, sideM: 8, sideM
 /** A marcher this near its objective has arrived: it holds there and is never called stuck, since the marchers at the
  *  brazier are the ones H1's flame drains for (within 3 m of it). */
 export const ARRIVED_M = 3;
+/** A rise at a light routs the siege about it (W3-A N8): every marcher within `radiusM` of the light runs from it for
+ *  `ms` of world time, toward a point `runM` out along the light's bearing to it, and turns on nobody meanwhile, so a
+ *  player does not rise among the marchers that killed them. The radius is the lantern's ward. */
+export const ROUT = Object.freeze({ radiusM: WARD_RADIUS_M, ms: 8000, runM: 24 });
+
+/** Where a marcher at (x, z) routed from the light at `from` runs to: ROUT.runM out from the light, along the light's
+ *  bearing to the marcher (due +x for one standing on the light itself). */
+export function routPoint(x, z, from) {
+  const dx = x - from.x;
+  const dz = z - from.z;
+  const d = Math.hypot(dx, dz);
+  const ux = d > 1e-6 ? dx / d : 1;
+  const uz = d > 1e-6 ? dz / d : 0;
+  return { x: from.x + ux * ROUT.runM, z: from.z + uz * ROUT.runM };
+}
 
 /** Units into the night at `gameTime`, 0 to 599, or -1 by day. Constant while the clock is held. */
 export function unitsIntoNight(gameTime) {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createSiegeDirector, PLACE_PER_TICK, RING_M } from './siegeRun.js';
-import { WAVE_UNITS, CAPTAIN_SCALE, MEMBER_GAP_UNITS, waveSizes } from './siegeDirector.js';
+import { WAVE_UNITS, CAPTAIN_SCALE, MEMBER_GAP_UNITS, ROUT, waveSizes } from './siegeDirector.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 import { EVENTS } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
@@ -172,6 +172,42 @@ describe('the march', () => {
     w.director.nightfall(1);
     w.at(0);
     for (const e of siegeMobs(w)) expect([e.marchX, e.marchZ]).toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
+  });
+
+  it('a rise at a light routs the marchers within its ward for 8 s, away from it, and then they march again (W3-A N8)', () => {
+    const w = world({ player: { x: 80, z: 0 } });
+    w.director.nightfall(1);
+    w.at(0);
+    const [near, far] = siegeMobs(w);
+    const light = { x: 40, z: 0 };
+    near.position = { x: light.x + 6, y: 50, z: 0 };
+    far.position = { x: light.x + ROUT.radiusM + 1, y: 50, z: 0 };
+    expect(w.director.rout(light.x, light.z), 'routed other than the one marcher inside the ward').toBe(1);
+    const away = [light.x + ROUT.runM, 0];
+    expect([near.marchX, near.marchZ], 'the routed marcher does not run straight away from the light').toEqual(away);
+    expect(near.routed).toBe(true);
+    expect(far.routed, 'a marcher outside the ward was routed').toBeUndefined();
+    expect([far.marchX, far.marchZ]).toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
+    // 400 ms a unit: unit 19 is 7.6 s into the rout, unit 20 its end.
+    w.at(19);
+    expect([near.marchX, near.marchZ], 'the rout ended before its 8 s').toEqual(away);
+    w.at(20);
+    expect(near.routed, 'the rout outlived its 8 s').toBeUndefined();
+    expect([near.marchX, near.marchZ], 'the marcher did not march on the Hearth again').toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
+  });
+
+  it('a rise with no siege routs nothing, and a broken siege still ends a rout', () => {
+    const quiet = world();
+    expect(quiet.director.rout(0, 0)).toBe(0);
+    const w = world({ player: { x: 80, z: 0 } });
+    w.director.nightfall(1);
+    w.at(0);
+    const [m] = siegeMobs(w);
+    m.position = { x: 2, y: 50, z: 0 };
+    expect(w.director.rout(0, 0)).toBe(1);
+    w.state.siege = { ...w.state.siege, broken: true };
+    w.at(20);
+    expect(m.routed, 'a broken siege left a marcher routed until dawn').toBeUndefined();
   });
 
   it('a build of six blocks near the player draws the march off the Hearth, read again at each wave launch', () => {

@@ -44,6 +44,8 @@ export function buildMobPayload(e, { speed, heightGrid, sightGrid = null }) {
     marchZ: Number.isFinite(e.marchZ) ? e.marchZ : null,
     // A siege member keeps to the brazier and senses the player only up close (game/mobArchetypes.js senseFor).
     siege: e.siegeRole != null,
+    // MAIN-thread-owned: a marcher routed from the light the player rose at turns on nobody (night/siegeRun.js rout).
+    routed: e.routed === true,
     moveTimer: e.moveTimer,
     wanderRoll: e.wanderRoll || 0,
     isCoverSeeking: !!e.isCoverSeeking,
