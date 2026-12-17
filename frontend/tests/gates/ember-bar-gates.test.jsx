@@ -66,4 +66,22 @@ describe('the ember bar', () => {
     act(() => useGameStore.setState({ ember: SNARE_COST - 1 }));
     expect(read().map((m) => m[1]), 'a bar one short of the snare lights it').toEqual(['true', 'true', 'false', 'false', 'false']);
   });
+
+  // REVIEW:w3a-pr-b:ember-marks-name-no-verb. The marks give each price a place, not a verb: each unlocked verb has a chip
+  // with its key (the letter the touch Aspect ring shows), lit once the bar pays for that verb. Its size on screen is
+  // hud-at-rest.spec.js's.
+  it('names each unlocked verb by its key in a chip under the track, lit once the bar pays for it; none with nothing unlocked', () => {
+    useGameStore.setState({ ember: 30, unlockedTalents: {} });
+    render(<EmberBar />);
+    expect(screen.queryByTestId('ember-verbs'), 'chips with no Aspect unlocked').toBeNull();
+    act(() => useGameStore.setState({ unlockedTalents: { voidhand_grasp: 1, elemancer_imbue: 1, soulbind_snare: 1, wildheart_roar: 1 } }));
+    const read = () => [...screen.getByTestId('ember-verbs').querySelectorAll('[data-testid="ember-verb"]')]
+      .map((el) => [el.getAttribute('data-verb'), el.textContent, Number(el.getAttribute('data-cost')), el.getAttribute('data-lit')]);
+    expect(read(), 'the chips: one per verb, its key, its price, lit when paid for').toEqual([
+      ['grab', 'V', GRAB_COST, 'true'], ['imbue', 'Z', IMBUE_COST, 'true'], ['snare', 'X', SNARE_COST, 'false'], ['roar', 'R', ROAR_COST, 'false']]);
+    act(() => useGameStore.setState({ ember: EMBER_MAX }));
+    expect(read().map((c) => c[3]), 'a full bar does not light every chip').toEqual(['true', 'true', 'true', 'true']);
+    act(() => useGameStore.setState({ unlockedTalents: { soulbind_snare: 1 } }));
+    expect(read().map((c) => c[1]), 'only the unlocked verb has a chip').toEqual(['X']);
+  });
 });
