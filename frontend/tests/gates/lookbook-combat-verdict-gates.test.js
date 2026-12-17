@@ -19,6 +19,8 @@ import { combatVerdict, litTurn, LIT_TURNS } from '../../scripts/visual/_lookboo
 //   K13e a passive NPC in view counted as a stray -> "clean frames stay valid"
 //   K13f a turn's side face on the wrong side of the front -> "litTurn"
 //   K13g an unread frame passes -> "a frame the seam could not read"
+//   K13h a second model drawing one mob passes -> "the reviewers' contaminated frames"
+//   K13i two staged mobs in a mob shot pass -> "the reviewers' contaminated frames"
 
 const after = { active: true, isAlive: true };
 const zombie = (o = {}) => ({ entity: true, type: 'zombie', staged: true, hostile: true, health: 100, maxHealth: 100, ...o });
@@ -35,10 +37,12 @@ describe('combatVerdict: anything the stage did not put there makes the frame in
     ['a staged cast still drawn after unstage()', { cast: true, frame: { mobs: [], spells: 1 }, spellsAfter: 1 }, /1 spell\(s\) still drawn after unstage/],
     ['a mob shot whose staged mob is not in view', { cast: false, frame: { mobs: [], spells: 0 } }, /staged mob is not drawn in view/],
     ['a staged mob left behind', { cast: false, frame: { mobs: [zombie()], spells: 0 }, left: ['zombie'] }, /left behind: zombie/],
+    ['a second model drawing the staged mob', { cast: false, frame: { mobs: [zombie(), { entity: false, twin: true, type: null, staged: false, hostile: null, health: null, maxHealth: null }], spells: 0 } }, /1 mob model\(s\) drawn in view on a mob another model already draws/],
+    ['two staged mobs drawn in one mob shot', { cast: false, frame: { mobs: [zombie(), zombie()], spells: 0 } }, /2 staged mobs drawn in view; the stage put one/],
   ];
 
   it('the reviewers\' contaminated frames: each invalid, naming its cause', () => {
-    expect(contaminated.length, 'the denominator').toBe(9);
+    expect(contaminated.length, 'the denominator').toBe(11);
     for (const [name, c, cause] of contaminated) {
       const v = combatVerdict({ after, toasts: 0, spellsAfter: 0, ...c });
       expect(v.valid, `${name}: ${JSON.stringify(v.why)}`).toBe(false);

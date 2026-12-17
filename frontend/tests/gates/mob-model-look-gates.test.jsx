@@ -13,7 +13,7 @@ import React from 'react';
 // BLIND SPOT: nothing is drawn, so this sees what a frame WRITES (scale, uniforms, colours, flags), never pixels; the
 // e2e feedback-grammar spec reads the pixels.
 //
-// Mutation-Proof: via scripts/dev/mutate.sh against these 7 tests, each RED, an identity mutant SURVIVED:
+// Mutation-Proof: via scripts/dev/mutate.sh against these 8 tests, each RED, an identity mutant SURVIVED:
 //   K9a the contact squash not applied to the model -> "a hit squashes the model"
 //   K9b the feedback dial not read (juice fixed at 1) -> "reduced motion"
 //   K9c the look not written into the materials -> "a hit whitens"
@@ -24,6 +24,7 @@ import React from 'react';
 //   K9h the squash at half depth -> "a hit squashes the model"
 //   K9i a dying mob's windup still heats the edge -> "a killing blow shows its contact"
 //   K9k the look not written while the mob dissolves -> "a killing blow shows its contact"
+//   K9n the drawn group not naming its mob -> "the drawn model names the mob it draws"
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('@react-three/drei', async () => ({
@@ -73,6 +74,14 @@ const sig = (m) => {
 };
 
 describe('the mounted MobModel wears the contact sequence', () => {
+  it('the drawn model names the mob it draws, so the lookbook matches a model to its own mob, not to one nearby', async () => {
+    const { h, entity, model } = await mount('zombie');
+    const root = model.parent;
+    expect(root.name, 'the group the lookbook counts').toBe('mob');
+    expect(root.userData.entity, 'the model\'s own mob').toBe(entity);
+    await h.unmount();
+  });
+
   it('a hit whitens the lit band and the edge, then the edge returns to ink', async () => {
     const { h, entity, parts, hulls } = await mount('zombie');
     expect(parts.length, 'the denominator: toon parts mounted').toBeGreaterThanOrEqual(8);

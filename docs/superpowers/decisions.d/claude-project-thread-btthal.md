@@ -54,3 +54,13 @@ D+6. **A spell's impact leaves a mark on the floor and a burst of voxel debris**
      cast frames hold still. Reflection: the row waited six weeks on a size worry the lazy spell chunk had already
      answered; the process fix is that a deferral naming a budget states the budget's figure and re-reads it at the
      next unit in its area (rule added to `.claude/rules/registry.md`).
+
+D+7. **The lookbook matches a drawn mob to its own mob, not to one nearby** (`render/lookbookSeam.js` frame(),
+     `render/MobModel.jsx`, `scripts/visual/_lookbook.mjs` combatVerdict). Why: frame() took the first live mob within
+     1.5 m of a model as the one it drew, so a model left standing where the next mob was staged read as valid, and the
+     shipped control (a stray at 1.7 m) could not see it. MobModel's group now carries its entity, frame() calls a model
+     live only when that entity is live, flags a second model of one mob as a twin, and the verdict calls a twin or two
+     staged mobs in a mob shot invalid. The unit gate plants a ghost 0.2 m from the staged mob and a twin on it; the
+     live run's control is unchanged. Row REVIEW:w3a-pr-a:frame-matches-by-proximity closes. Reflection: a match by
+     position was chosen because the model had no handle on its mob; the process fix is that a probe matching drawn
+     objects to state reads an identity the draw carries, which `.claude/rules/game-code.md` now says.

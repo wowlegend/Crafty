@@ -21,6 +21,9 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   look until the PR carries `look:read`, which means a session read the frames and recorded why the look stands.
   `tile-preview.mjs` (CPU diorama) stays the fast loop between pushes (DECISIONS 2026-12-13 item 600, and the look
   judge's item).
+- **A probe matches a drawn object to the state it draws by identity**, a handle the draw carries (MobModel's group
+  holds `userData.entity`), never by where the two stand: a leftover model where the next mob is staged reads as a
+  match by position (`lookbookSeam.js` frame()).
 - **Capture mode is a test tool, not a look oracle.** e2e specs and probes call `enterCapture` to freeze the world,
   and it works by suppression: `isCaptureMode()` guards turn things off. Add no new guard, and read the flag inside the
   callback, never at module scope, because capture is enabled after boot and boot length varies per process
