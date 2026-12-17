@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { stampHomeAnchor, isHearthChunk, HEARTH_Y, HEARTH_RADIUS } from '../../src/world/homeAnchor.js';
+import { stampHomeAnchor, isHearthChunk, HEARTH_Y, HEARTH_RADIUS, HEARTH_APRON } from '../../src/world/homeAnchor.js';
+import { STEP_UP } from '../../src/game/localPath.js';
 
 const CHUNK_SIZE = 16, CHUNK_HEIGHT = 256;
 const VOLUME = CHUNK_SIZE * CHUNK_SIZE * CHUNK_HEIGHT;
@@ -57,6 +58,29 @@ describe('Home Anchor — the Hearth plinth', () => {
   it('touches all four origin chunks but nothing else', () => {
     for (const [cx, cz] of [[-1, -1], [-1, 0], [0, -1], [0, 0]]) expect(isHearthChunk(cx, cz)).toBe(true);
     for (const [cx, cz] of [[1, 0], [0, 1], [-2, 0], [0, -2]]) expect(isHearthChunk(cx, cz)).toBe(false);
+  });
+
+  // Mutation A1: HEARTH_APRON 0 (no apron) turns the step and the grass red; A2: raising to HEARTH_Y (out not
+  // subtracted) turns the step red.
+  it('steps the ground down from the pad one block at a time, so a mob that steps up STEP_UP walks onto it', () => {
+    const b = makeChunk(() => 40); // grade under the pad's lowest side
+    for (let x = 0; x < CHUNK_SIZE; x++) for (let z = 0; z < CHUNK_SIZE; z++) b[idx(x, 40, z)] = 1; // a grass surface
+    stampHomeAnchor(b, 0, 0);
+    const tops = [];
+    for (let wx = HEARTH_RADIUS; wx < CHUNK_SIZE; wx++) tops.push(highestSolid(b, wx, 3));
+    expect(HEARTH_APRON).toBeGreaterThanOrEqual(6);
+    const steps = tops.slice(1).map((t, i) => tops[i] - t);
+    expect(steps.slice(0, HEARTH_APRON).every((d) => d >= 0 && d <= STEP_UP),
+      `a wall outward from the pad: tops ${tops}`).toBe(true);
+    expect(tops[HEARTH_APRON], 'the apron does not end where it should').toBe(Math.max(40, HEARTH_Y - HEARTH_APRON));
+    expect(b[idx(HEARTH_RADIUS + 1, tops[1], 3)], 'the raised top is not the column\'s own grass').toBe(1);
+    expect(highestSolid(b, CHUNK_SIZE - 1, 3), 'ground past the apron was changed').toBe(40);
+  });
+
+  it('never cuts ground that stands above the apron', () => {
+    const b = makeChunk(() => 55);
+    stampHomeAnchor(b, 0, 0);
+    for (let wx = HEARTH_RADIUS + 1; wx < CHUNK_SIZE; wx++) expect(highestSolid(b, wx, 3), `column ${wx} cut`).toBe(55);
   });
 
   it('is deterministic / idempotent (no RNG — stamping twice equals once)', () => {

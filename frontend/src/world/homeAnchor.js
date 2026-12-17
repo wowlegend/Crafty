@@ -16,6 +16,17 @@ import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from './chunkLayout.js';
 export const HEARTH_Y = 51;       // a flush pad nestled in the ≈y45-53 origin grade; >> the water fill (y<=28)
 export const HEARTH_RADIUS = 7;   // world [-7,7] in x/z -> a 15x15 standable platform
 const STONE = 3;                  // existing block id (no new blocks in M1 — palette is M4)
+const DIRT = 2;
+const GRASS = 1;
+const WOOD = 6;
+const LEAVES = 7;
+/**
+ * How far out from the pad the ground is raised into steps of one block, so nothing stands under a wall at its edge:
+ * a mob steps up at most game/localPath.js STEP_UP (1.25 blocks), and the footprint's grade falls as low as 45, six under
+ * the cap. Without it the siege's marchers and the player stood for minutes under a two-block ledge on the pad's low
+ * sides, unable to reach the brazier (J1 on afff99c4).
+ */
+export const HEARTH_APRON = HEARTH_Y - 45;
 
 /**
  * The brazier's point light (world/Terrain.jsx HomeAnchorRender), with `height` its height above the pad's top. The
@@ -52,7 +63,11 @@ export function stampHomeAnchor(blocks, cx, cz) {
     for (let lz = 0; lz < CHUNK_SIZE; lz++) {
       const wx = baseX + lx;
       const wz = baseZ + lz;
-      if (Math.abs(wx) > HEARTH_RADIUS || Math.abs(wz) > HEARTH_RADIUS) continue; // square footprint
+      const out = Math.max(Math.abs(wx), Math.abs(wz)) - HEARTH_RADIUS;
+      if (out > 0) { // outside the square footprint: the apron, raised only, never cut
+        if (out <= HEARTH_APRON) raiseTo(blocks, lx, lz, HEARTH_Y - out);
+        continue;
+      }
       // Fill any gap (air/water) up to the cap so the platform never floats; keep natural rock.
       for (let y = 0; y <= HEARTH_Y; y++) {
         const i = idx(lx, y, lz);
@@ -62,6 +77,24 @@ export function stampHomeAnchor(blocks, cx, cz) {
       blocks[idx(lx, HEARTH_Y, lz)] = STONE;       // a clean stone cap
       for (let y = HEARTH_Y + 1; y < CHUNK_HEIGHT; y++) blocks[idx(lx, y, lz)] = 0; // clear above
     }
+  }
+}
+
+/** Raise the column (lx, lz) to a top at `top` where its ground is lower, filling only air and water: the column's own
+ *  surface block on top, dirt under grass, its own block otherwise. A tree's wood and leaves are not ground. */
+function raiseTo(blocks, lx, lz, top) {
+  let ground = -1;
+  for (let y = top; y >= 0; y--) {
+    const b = blocks[idx(lx, y, lz)];
+    if (b !== 0 && b !== 9 && b !== WOOD && b !== LEAVES) { ground = y; break; }
+  }
+  if (ground < 0 || ground >= top) return;
+  const surface = blocks[idx(lx, ground, lz)];
+  const under = surface === GRASS ? DIRT : surface;
+  for (let y = ground; y <= top; y++) {
+    const i = idx(lx, y, lz);
+    if (y === ground) { blocks[i] = under; continue; }
+    if (blocks[i] === 0 || blocks[i] === 9) blocks[i] = y === top ? surface : under;
   }
 }
 
