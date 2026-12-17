@@ -34,3 +34,73 @@ D+4. **Beat (e) waits for the captain's kill on the page's own seconds, and (g)'
      Reflection: both rows were opened from a failure line that named the aim but not the clock it was read on; the
      process fix is that a miss line after a real input carries the input's own time beside the read's, so a stall
      reads as one.
+
+D+5. **The lantern's real clicks are beat (j), on their own page** (`tests/e2e/lantern-by-hand.spec.js`). Why: (g) ran the
+     wheel, the stand, the world settle, a right click and a left click before its 200 ambient attempts, and on a starved
+     runner it ran past its 120 s (a lantern placed 64 s in on 08b130bf, about 5 of 25 runs at 2.2 min). The ward needs
+     none of the clicks, so (g) seats and empties the lantern in the record and (j) places it by a real right click and
+     mines it by a real left click, each aimed on its own mousedown (armAimAtCell), the mine waited on the page's seconds.
+     The game's mine verb stand-in (mineLantern) is deleted: (j) proves the click itself. Reflection: a beat that proves
+     two things on one page pays for both on its slowest runner; the process fix is that a beat whose lap log shows its
+     setup costing more than half its budget is split before its timeout is read as a game bug.
+
+D+6. **A spell's impact leaves a mark on the floor and a burst of voxel debris** (`render/impactGrammar.js`,
+     `render/ImpactPools.jsx`, `render/impactMarkMaterial.js` and its node twin). Why: feedback-grammar M6; a hit
+     ended in a flash and left the world as it was, so a fight left no trace of where it was fought. Each element has
+     its own mark (scorch, frost, a lightning star, an arcane ring) and 6 to 10 cubes in its palette; the mark sits on
+     the floor under the impact (none for a hit more than 3 m up) and fades over its own life. Two instanced draws hold
+     at most 24 marks and 160 cubes, recycling the oldest, hidden when nothing is live, and loaded in the spell chunk,
+     so the index does not grow. Debris is seeded per impact and capture shows it at a fixed 220 ms age, so lookbook
+     cast frames hold still. Reflection: the row waited six weeks on a size worry the lazy spell chunk had already
+     answered; the process fix is that a deferral naming a budget states the budget's figure and re-reads it at the
+     next unit in its area (rule added to `.claude/rules/registry.md`).
+
+D+7. **The lookbook matches a drawn mob to its own mob, not to one nearby** (`render/lookbookSeam.js` frame(),
+     `render/MobModel.jsx`, `scripts/visual/_lookbook.mjs` combatVerdict). Why: frame() took the first live mob within
+     1.5 m of a model as the one it drew, so a model left standing where the next mob was staged read as valid, and the
+     shipped control (a stray at 1.7 m) could not see it. MobModel's group now carries its entity, frame() calls a model
+     live only when that entity is live, flags a second model of one mob as a twin, and the verdict calls a twin or two
+     staged mobs in a mob shot invalid. Since the identity match would call a model drawn where its live mob stood earlier
+     valid (the stale pig of REVIEW:w3a-pr-a:stale-model-in-one-frame, about 1 then 1.7 m from its pig), frame() also
+     reads each model's drift from its mob and the verdict calls one past 0.5 m invalid: capture copies the place every
+     frame. The unit gate plants a ghost 0.2 m from the staged mob, a twin on it and a hound drawn 1.7 m short; the
+     live run's control is unchanged. Row REVIEW:w3a-pr-a:frame-matches-by-proximity closes. Reflection: a match by
+     position was chosen because the model had no handle on its mob; the process fix is that a probe matching drawn
+     objects to state reads an identity the draw carries, which `.claude/rules/game-code.md` now says.
+
+D+8. **The played First Night's takes publish their frames to a ref a cloud session can read**
+     (`.github/workflows/first-night-awaiting.yml` played job, `scripts/ci/look-prune.mjs`). Why: J1 uploads its
+     verdict, hero frame and a frame every 30 s only as an artifact, and the cloud sessions' network refuses the
+     artifact host, so REVIEW:w3a-first-night:j1-verdict and h1-flame-verdict (does the night read as a siege, does the
+     draining flame earn its place) could never be judged from here. Each take now pushes first-night.json, hero.jpg
+     and its frames at 800 px to `refs/first-night/<head sha>-take-<n>`, as look.yml does for the look sheet; the
+     prune deletes them with the look sheets after 60 days. Reflection: two MED verdict rows sat open on evidence
+     that existed but could not be reached; the process fix is this publish, and the rule (game-code.md, Looks) that
+     names where a session reads it.
+
+D+9. **Night 1's pairs come 24 s apart, not 20** (`night/siegeDirector.js` NIGHT_ONE_GAP_UNITS 60, supersedes the
+     20 s of D+3). Why: J1 on 40ac478f read 67 and 58 s engaged against the brief's 60, every other beat and band in
+     place (lowest health 49 % both takes, the flame low 0.50 and 0.75, no deaths). Each pair was still fought alone,
+     and from 16 to 20 s about half of the added time showed up as engaged, so 24 s should put both takes near 66 to
+     70 s; the captain now comes at unit 500 of the night's 600, still 40 s before dawn. Row
+     REVIEW:first-night:j1-engaged stays open until two takes of one head read 60 s or more. Reflection: the tuning
+     moved by the smallest step that cleared the mean, and the second take showed the floor needs the spread cleared,
+     not the mean; the process fix is that a tuning against a two-take floor aims the worse take past it, which the
+     note on NIGHT_ONE_GAP_UNITS now records with each step's takes.
+
+D+10. **A merge from main keeps a row this branch closed, though main still holds it open** (`scripts/dev/land.mjs`
+     collapseAfterMerge). Why: landing #137, the merge left REVIEW:first-night:j1-pressure twice and the collapse kept
+     main's open copy because main is what landed, so the push gate refused a reopened row and the landing stopped
+     for a hand fix. Main's copy now stays only when no other copy is further along. Reflection: the collapse trusted
+     main's copy for every field, when "closed is final" already ranks the state; the process fix is this rule in the
+     tool, with a gate built from the #137 case.
+
+D+11. **Under the ember bar, each unlocked verb has a chip with its key, lit once the bar pays for it**
+     (`ui/EmberBar.jsx`). Why: the price marks gave each price a place but no verb, and on a phone's 30 px track the 25,
+     30 and 35 sit within 3 px, so a player could not tell which verb the bar can pay for; the four retired bars named
+     theirs. The chips carry the key a keyboard presses and the touch Aspect ring shows (V, Z, X, R by price), in 10 px
+     type on 14 px chips; the fuse rides the snare's key and keeps its mark. hud-at-rest reads the chips' keys, lit
+     states, size and spacing at every layout beside the marks. Row REVIEW:w3a-pr-b:ember-marks-name-no-verb stays
+     open for a judged frame of each layout. Reflection: the row waited six weeks on a 30 px layout question the e2e
+     that already sets all four talents could answer; the process fix is that hud-at-rest logs the chips' boxes at each
+     layout, so the frame judgement has its numbers.

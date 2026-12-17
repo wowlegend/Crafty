@@ -167,6 +167,10 @@ const MobModel = React.memo(({ entity }) => {
     // The look this frame (render/feedbackGrammar.js): contact (a 70 ms flash on the lit band, a white edge, a 50 ms
     // squash, all by the feedback dial), else a stagger, else a windup heating the edge, else rest.
     mobLook(entity, performance.now(), wnow, useGameStore.getState().juiceIntensity ?? 1, look.seq, look);
+    // Written into the hulls and the rim materials before the pose: a dying mob's pose returns early, and the killing
+    // blow is the one hit that must still show its contact. Uniforms only, never a colour or an emissive, so every part
+    // keeps its authored tone and the toon bands stay readable.
+    groupRef.current.traverse(look.visit);
 
     // 2. Squash & Tilt Flinch Animation
     if (modelRef.current) {
@@ -217,11 +221,7 @@ const MobModel = React.memo(({ entity }) => {
       }
     }
 
-    // 3. Write the look into the hulls and the rim materials: uniforms only, never a colour or an emissive, so every
-    // part keeps its authored tone and the toon bands stay readable.
-    groupRef.current.traverse(look.visit);
-
-    // 4. Procedural Mob Animations & IK — gait speed reads the DAMPED group motion (moves every
+    // 3. Procedural Mob Animations & IK — gait speed reads the DAMPED group motion (moves every
     // frame), not the raw entity position (15Hz authority steps: zero delta on 3 of 4 frames
     // would stall the leg-swing/IK `speed > 0` checks between AI ticks).
     const gp = groupRef.current.position;
@@ -289,8 +289,9 @@ const MobModel = React.memo(({ entity }) => {
   );
 
   return (
-    // name: what the lookbook's frame() counts as a mob drawn in view (render/lookbookSeam.js)
-    <group ref={groupRef} name="mob" position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
+    // name and userData.entity: what the lookbook's frame() counts as a mob drawn in view, and the live mob it draws
+    // (render/lookbookSeam.js), matched by identity, not by where the two stand.
+    <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
       <group ref={modelRef}>
         {creature ? (
           <group ref={hopRef}>

@@ -71,7 +71,7 @@ describe('staleReds', () => {
 });
 
 describe('the record', () => {
-  it('lists only the nine beats, a check once per beat, and a probe for every unit it names', () => {
+  it('lists only the ten beats, a check once per beat, and a probe for every unit it names', () => {
     expect(Object.keys(AWAITS).filter((id) => !BEATS.includes(id))).toEqual([]);
     for (const [id, reds] of Object.entries(AWAITS)) {
       const checks = reds.map((r) => r.check);

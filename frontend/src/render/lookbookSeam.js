@@ -61,7 +61,6 @@ function stopStageStamp() {
 }
 /** How far from the eye frame() looks for mobs and spells drawn in view. */
 export const FRAME_M = 60;
-const MATCH_M = 1.5; // a drawn mob stands on its live ECS mob within this (the render damp lags a walking mob)
 const _p = new Vector3();
 const _v = new Vector3();
 
@@ -473,9 +472,11 @@ export function installLookbookSeam(win, {
     },
     /** What a frame holds besides the stage, for the probe's validity check, read from what is DRAWN: every mob model
      *  (MobModel's group, named 'mob') in the game camera's view within FRAME_M, each matched to the live ECS mob it
-     *  stands on (type, staged, hostile, health) or reported with `entity: false` when none is (a model left drawn
-     *  after its mob was removed; a bound ally too, which the lookbook's world has none of), with where it is drawn
-     *  (`at`) and its distance from the eye; and how many spells are
+     *  draws (its userData.entity; type, staged, hostile, health) or reported with `entity: false` when that mob is not
+     *  live (a model left drawn after its mob was removed; a bound ally too, which the lookbook's world has none of),
+     *  and with `twin: true` as well when another model already drew the same mob, with where it is drawn
+     *  (`at`), how far that is from where its live mob stands (`driftM`: capture copies the mob's place each frame, so
+     *  a model still drawn where its mob stood earlier reads here) and its distance from the eye; and how many spells are
      *  drawn in view (projectile heads and impact pops, named 'spell'). `{ mobs: null, spells: null }` when the build
      *  hands the seam no scene. */
     frame: () => {
@@ -486,19 +487,25 @@ export function installLookbookSeam(win, {
       cam.updateMatrixWorld();
       const live = hostiles ? [...hostiles()] : [];
       const mobs = [];
+      const claimed = new Set();
       let spells = 0;
       scene.traverse((o) => {
         if (o.name !== 'mob' && o.name !== 'spell') return;
         o.getWorldPosition(_p);
         if (o.name === 'spell') { if (inView(cam, _p)) spells += 1; return; }
-        const e = live.find((m) => m?.position && Math.hypot(m.position.x - _p.x, m.position.z - _p.z) < MATCH_M && Math.abs(m.position.y - _p.y) < MATCH_M);
+        const own = o.userData?.entity;
+        const twin = own != null && claimed.has(own);
+        const e = own != null && !twin && live.includes(own) ? own : null;
+        if (own != null) claimed.add(own);
         const at = [+_p.x.toFixed(2), +_p.y.toFixed(2), +_p.z.toFixed(2)];
+        const ep = e?.position;
+        const driftM = ep ? +Math.hypot(_p.x - ep.x, _p.y - ep.y, _p.z - ep.z).toFixed(2) : null;
         _p.y += 1; // the body, not the feet
         if (!inView(cam, _p)) return;
         const distanceM = +_p.distanceTo(cam.position).toFixed(1);
         mobs.push(e
-          ? { entity: true, type: e.type ?? null, staged: _stage.mobs.includes(e), hostile: isLiveHostile(e), health: e.health ?? null, maxHealth: e.maxHealth ?? null, at, distanceM }
-          : { entity: false, type: null, staged: false, hostile: null, health: null, maxHealth: null, at, distanceM });
+          ? { entity: true, type: e.type ?? null, staged: _stage.mobs.includes(e), hostile: isLiveHostile(e), health: e.health ?? null, maxHealth: e.maxHealth ?? null, at, distanceM, driftM }
+          : { entity: false, twin, type: null, staged: false, hostile: null, health: null, maxHealth: null, at, distanceM });
       });
       return { mobs, spells };
     },
