@@ -869,6 +869,37 @@ export function classifyRenderer(s) {
   return 'hardware';
 }
 
+/**
+ * Flags the WebGPU arm launches with. Chromium keeps WebGPU off on a GPU its blocklist does not know, which a VM's
+ * paravirtual device can be; these lift that for this arm only (runner-gpu-probe.mjs measures with and without them).
+ */
+export const WEBGPU_LAUNCH_ARGS = Object.freeze(['--enable-unsafe-webgpu', '--ignore-gpu-blocklist']);
+
+/**
+ * PURE. Reads runner-gpu-probe.mjs's report: the first candidate whose WebGPU adapter, asked with WEBGPU_LAUNCH_ARGS, is
+ * a real device (not the fallback adapter, not SwiftShader), or null. look.yml shoots the WebGPU arm only when this is
+ * not null, so a runner image without WebGPU skips the arm instead of shooting WebGL 2 fallback frames under its name.
+ */
+export function webgpuHardwareCandidate(probe) {
+  for (const c of probe?.candidates || []) {
+    const a = c?.webgpuLookbookFlags;
+    if (!a || typeof a !== 'object') continue;
+    if (a.fallback === true) continue;
+    if (/swiftshader/i.test(`${a.vendor ?? ''} ${a.architecture ?? ''} ${a.description ?? ''}`)) continue;
+    return c.id;
+  }
+  return null;
+}
+
+/**
+ * True when the game's renderer string (render/glDiagnostics.js trackedRenderer) says three's WebGPURenderer drew on a
+ * WebGPU device: "WebGPU", or "WebGPU (" and the adapter's names. Its WebGL 2 fallback backend reads "WebGPU renderer
+ * (WebGL 2 backend)" and is not WebGPU; nor is any WebGL string.
+ */
+export function drewOnWebGPU(s) {
+  return typeof s === 'string' && /^WebGPU(?:$| \()/.test(s.trim());
+}
+
 /** The first launch result whose renderer is hardware, or null. `results`: [{ id, renderer?, error? }]. */
 export function pickCandidate(results) {
   return results.find((r) => classifyRenderer(r.renderer) === 'hardware') || null;
