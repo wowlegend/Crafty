@@ -18,6 +18,29 @@ const line = (s, name) => forgeOffers(s).filter((o) => o.line === name);
 const weaponOffer = (s) => line(s, 'weapon')[0] || null;
 
 describe('the weapon line', () => {
+  // A chest is the player's own store, so a blade kept there is still theirs: the Forge never sells it again, and a
+  // reforge takes the blade from the hand or a bag, so one in a chest is fetched first.
+  const chest = (inv) => new Map([['3,18,4', { inventory: inv }]]);
+  const bare = (over = {}) => state({ inventory: { blocks: { iron: 4, diamond: 4 }, tools: {}, magic: {} }, coins: 200, ...over });
+
+  it('a blade stored in a chest is never sold again', () => {
+    const s = bare({ chests: chest({ 'Diamond Sword': 1, stone: 3 }) });
+    expect(bestBlade(s), 'the Diamond Sword in a chest is not the best blade the player owns').toBe('Diamond Sword');
+    expect(weaponOffer(s), 'a second Diamond Sword is offered to a player who keeps one in a chest').toBeNull();
+    expect(weaponOffer(bare()), 'PRESENCE: the same player with an empty chest is offered no first blade').not.toBeNull();
+  });
+
+  it('a better blade in a chest sets the offer, and the reforge waits for that blade in hand', () => {
+    const s = bare({ chests: chest({ 'Iron Sword': 1 }), inventory: { blocks: { diamond: 4, 'Stone Sword': 1 }, tools: {}, magic: {} } });
+    const o = weaponOffer(s);
+    expect(o?.give, 'the offer ignored the Iron Sword in the chest').toBe('Diamond Sword');
+    expect(o.price.blade).toBe('Iron Sword');
+    expect(shortfall(s, o), 'the reforge does not ask for the chest\'s blade in hand').toContainEqual({ key: 'Iron Sword', need: 1, have: 0 });
+    const r = buy(s, o);
+    expect(r.ok, 'a Diamond Sword was made from a blade left in the chest').toBe(false);
+    expect(r.state).toBe(s);
+  });
+
   it('reforges the best blade held into the next one, whichever bag it is in', () => {
     const o = weaponOffer(state());
     expect(o, 'a fresh profile holding a Stone Sword was offered no weapon').not.toBeNull();

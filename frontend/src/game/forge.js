@@ -2,10 +2,12 @@
  * forge.js — Mara's Forge (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-63): what she can make for a player
  * state, each offer with its price in mined blocks and coins, and the purchase. Pure: no store, React or THREE.
  *
- * State: `{ inventory: { blocks, tools, magic }, coins, equipment, relicTiers }`, the store's own fields.
+ * State: `{ inventory: { blocks, tools, magic }, coins, equipment, relicTiers, chests? }`, the store's own fields; `chests`
+ * is the store's Map of chest records, each `{ inventory }`.
  * Offer: `{ id, line: 'weapon'|'relic'|'goods', give, count, tier?, price: { blocks: { key: n }, coins, blade? } }`.
- * The id names the tier it sells, so a relic tier bought or outgrown, and a blade held in hand or in a bag, is no longer
- * listed and cannot be bought again. A blade stored in a chest is not read (registry REVIEW:w2f:forge-chest-blade-resold).
+ * The id names the tier it sells, so a relic tier bought or outgrown, and a blade the player owns, in hand, in a bag or
+ * in a chest, is no longer listed and cannot be bought again. A reforge takes its blade from the hand or a bag, so a blade
+ * kept in a chest is fetched before it is reforged.
  * The goods stay listed, to be bought as often as the player pays.
  */
 import { RELIC_MAX_TIER, relicByName, relicTier } from './relics.js';
@@ -54,10 +56,18 @@ const count = (v) => {
 };
 const heldIn = (state, bag, key) => count(state?.inventory?.[bag]?.[key]);
 const holdsBlade = (state, blade) => state?.equipment?.weapon === blade || BAGS.some((bag) => heldIn(state, bag, blade) > 0);
+// A chest is the player's own store (single player: every chest in the world is theirs), so a blade kept there is owned.
+const storesBlade = (state, blade) => {
+  const chests = state?.chests;
+  if (!chests || typeof chests.values !== 'function') return false;
+  for (const c of chests.values()) if (count(c?.inventory?.[blade]) > 0) return true;
+  return false;
+};
+const ownsBlade = (state, blade) => holdsBlade(state, blade) || storesBlade(state, blade);
 
-/** The highest blade on the line the player holds, in hand or in any bag (not one stored in a chest), or null. */
+/** The highest blade on the line the player owns, in hand, in any bag or in a chest, or null. */
 export function bestBlade(state) {
-  for (let i = WEAPON_LINE.length - 1; i >= 0; i--) if (holdsBlade(state, WEAPON_LINE[i])) return WEAPON_LINE[i];
+  for (let i = WEAPON_LINE.length - 1; i >= 0; i--) if (ownsBlade(state, WEAPON_LINE[i])) return WEAPON_LINE[i];
   return null;
 }
 
