@@ -1,6 +1,6 @@
 # Brief: World W2, smooth land (2026-12-13)
 
-**Rows:** `LANE:world-w2`, led by `REVIEW:world-w1:smooth-land` (DECISIONS 2026-12-13 item D+4 of World W1).
+**Rows:** `LANE:world-w2`, led by `REVIEW:world-w1:smooth-land` (DECISIONS 2026-12-13 item 621 of World W1).
 **Kevin's words:** asked to pick blocky land with mountains or smooth land, he chose "Smooth land": smooth, Zelda-like
 ground he can still dig and shape, with blocks only for what players build. **Tasks:** `2026-12-13-world-w2-smooth-land-tasks.md`.
 
