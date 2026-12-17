@@ -16,7 +16,9 @@
  * the lock). So a holder polls CI in the same turn (`finish --wait`) until it lands or releases, and the next `claim`,
  * by anyone, clears a holder that has stopped (`holderIdle`): its `ci ok` finished over 15 minutes ago, or it has no
  * `ci ok` run 30 minutes after it claimed or pushed, or the lock is over 120 minutes old. A stopped holder whose head
- * passed and still sits on main is landed for it; any other goes back in the queue.
+ * passed and still sits on main is landed for it; any other goes back in the queue. A first-in-queue that has not
+ * claimed 10 minutes after the lock came free is moved to the back by the next claim, so a queued session should
+ * also keep calling `claim` in its turn.
  *
  * DECISIONS FRAGMENTS. A lane writes its decisions in its own file, `docs/superpowers/decisions.d/<branch>.md`, as one
  * dated `## ` heading and items numbered `D+1.`, `D+2.`, and refers to them anywhere in the PR as `item D+1`. Under
@@ -49,6 +51,8 @@ export const STALE_MINUTES = 120;
 export const IDLE_MINUTES = 15;
 // A holder with no `ci ok` run on its head this long after it claimed or last pushed never got to CI.
 export const NO_CI_MINUTES = 30;
+// The first queued PR has this long, from when the lock was freed (or it queued, if later), to claim its turn.
+export const QUEUE_GRACE_MINUTES = 10;
 export const FRAGMENT_DIR = 'docs/superpowers/decisions.d';
 export const DECISIONS = 'docs/superpowers/DECISIONS.md';
 export const CI_CHECK = 'ci ok';
@@ -59,7 +63,7 @@ export const CI_CHECK = 'ci ok';
  * PURE. prs: [{ number, title, labels: [name], since: { [label]: ISO time it was last added } }].
  * The holder is the PR that took the lock first; any later holder lost a race and is listed in `contenders`.
  */
-export function landingState(prs, now = Date.now()) {
+export function landingState(prs, now = Date.now(), { freedAt = null } = {}) {
   const holders = prs
     .filter((p) => p.labels.includes(LOCK))
     .map((p) => ({ ...p, at: p.since?.[LOCK] || null }))
@@ -70,6 +74,9 @@ export function landingState(prs, now = Date.now()) {
     .sort((a, b) => String(a.at).localeCompare(String(b.at)) || a.number - b.number);
   const holder = holders[0] || null;
   if (holder) Object.assign(holder, holderIdle(holder, now));
+  // With the lock free, a first-in-queue that has not claimed in its grace has stopped too (its session ended).
+  // Only a known free time counts: with none in the event window, nobody is skipped.
+  if (!holder && queue[0] && freedAt) queue[0].late = minutesSince(later(freedAt, queue[0].at), now) > QUEUE_GRACE_MINUTES;
   return { holder, contenders: holders.slice(1), queue };
 }
 
@@ -104,7 +111,10 @@ export function claimDecision(state, number, { jump = false } = {}) {
   if (holder && holder.number === number) return { act: 'held' };
   if (holder && !holder.stale) return { act: 'wait', why: `#${holder.number} holds the lock since ${holder.at}`, position: queuePosition(queue, number) };
   const cleared = holder ? { stale: holder.number, landFor: holder.green ? holder.number : null, staleWhy: holder.why } : { stale: null, landFor: null };
-  const first = queue.find((p) => p.number !== cleared.stale);
+  // A late first-in-queue goes to the back; the next queued PR's own claim then takes the turn.
+  const skip = !holder && queue[0]?.late && queue[0].number !== number ? queue[0].number : null;
+  if (skip) cleared.skip = skip;
+  const first = queue.find((p) => p.number !== cleared.stale && p.number !== skip);
   if (!jump && first && first.number !== number) return { act: 'wait', why: `#${first.number} is first in the queue`, position: queuePosition(queue, number), ...cleared };
   return { act: 'take', ...cleared };
 }
@@ -239,14 +249,21 @@ export function describeLanding(state) {
   const h = state.holder;
   lines.push(h ? `lock        #${h.number} ${h.title} (since ${h.at}${h.stale ? `; STOPPED: ${h.why}; the next claim ${h.green ? 'lands it' : 'requeues it'}` : ''})` : 'lock        free');
   for (const c of state.contenders) lines.push(`            #${c.number} also carries ${LOCK} (lost the race; it should release)`);
-  lines.push(`queue       ${state.queue.length ? state.queue.map((p, i) => `${i + 1}. #${p.number} (${p.at})`).join('  ') : 'empty'}`);
+  lines.push(`queue       ${state.queue.length ? state.queue.map((p, i) => `${i + 1}. #${p.number} (${p.at}${p.late ? `; missed its turn, the next claim moves it back` : ''})`).join('  ') : 'empty'}`);
   return lines;
 }
 
 const describe = (state, main) => [`main        ${main.slice(0, 10)}`, ...describeLanding(state)].join('\n');
 
-/** Reads GitHub: the open PRs' landing labels, as landingState takes them. */
-export const readLanding = (repo) => landingState(readPrs(repo));
+/** When the lock was last freed: the newest lock label event in the repo, if it was a removal. */
+function freedAt(repo) {
+  const events = api(`repos/${repo}/issues/events?per_page=100`) || [];
+  const last = events.find((e) => e.label?.name === LOCK && (e.event === 'labeled' || e.event === 'unlabeled'));
+  return last?.event === 'unlabeled' ? last.created_at : null;
+}
+
+/** Reads GitHub: the open PRs' landing labels and the holder's CI, as landingState takes them. */
+export const readLanding = (repo) => landingState(readPrs(repo), Date.now(), { freedAt: freedAt(repo) });
 
 function holdOrDie(repo) {
   const prs = readPrs(repo);
@@ -298,15 +315,20 @@ function main(argv) {
   const repo = slug();
   git('fetch', '--quiet', 'origin', 'main');
   if (cmd === 'status') {
-    console.log(describe(landingState(readPrs(repo)), git('rev-parse', 'origin/main')));
+    console.log(describe(readLanding(repo), git('rev-parse', 'origin/main')));
     return 0;
   }
   if (cmd === 'claim') {
     const prs = readPrs(repo);
     const pr = currentPr(repo, prs);
-    const d = claimDecision(landingState(prs), pr.number, { jump: rest.includes('--jump') });
+    const d = claimDecision(landingState(prs, Date.now(), { freedAt: freedAt(repo) }), pr.number, { jump: rest.includes('--jump') });
     if (d.act === 'held') return console.log(`#${pr.number} holds the lock. Next: land.mjs prepare`), 0;
     if (d.stale) clearStopped(repo, prs.find((p) => p.number === d.stale), d);
+    if (d.skip) {
+      dropLabel(repo, d.skip, QUEUED);
+      addLabel(repo, d.skip, QUEUED);
+      console.log(`#${d.skip} did not claim its turn within ${QUEUE_GRACE_MINUTES} min of the lock coming free; it goes to the back of the queue`);
+    }
     if (d.act === 'wait') {
       if (!pr.labels.includes(QUEUED)) addLabel(repo, pr.number, QUEUED);
       console.log(`queued: #${pr.number} is number ${d.position}; ${d.why}. Run claim again when that one lands.`);

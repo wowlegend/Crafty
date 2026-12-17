@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, nextItem, fragmentMap, renumber, insertEntry, foldAll, fragmentName, LOCK, QUEUED, STALE_MINUTES } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, insertEntry, foldAll, fragmentName, LOCK, QUEUED, STALE_MINUTES } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -59,6 +59,29 @@ describe('claimDecision', () => {
   it('a stopped holder whose CI failed is requeued, not landed', () => {
     const red = { ...pr(7, [LOCK], { [LOCK]: ago(60) }), headAt: ago(50), ci: { status: 'completed', conclusion: 'failure', completedAt: ago(IDLE_MINUTES + 1) } };
     expect(claimDecision(state([red]), 8)).toMatchObject({ act: 'take', stale: 7, landFor: null });
+  });
+});
+
+describe('a first-in-queue that does not claim its turn', () => {
+  const q = (freedMin) => landingState([pr(4, [QUEUED], { [QUEUED]: ago(60) }), pr(8, [QUEUED], { [QUEUED]: ago(50) })], NOW, { freedAt: ago(freedMin) });
+  it(`keeps its turn for ${QUEUE_GRACE_MINUTES} minutes after the lock comes free`, () => {
+    expect(q(QUEUE_GRACE_MINUTES - 1).queue[0].late).toBe(false);
+    expect(claimDecision(q(QUEUE_GRACE_MINUTES - 1), 8)).toMatchObject({ act: 'wait' });
+  });
+  it('then goes to the back, and the next queued claim takes the lock', () => {
+    const s = q(QUEUE_GRACE_MINUTES + 1);
+    expect(s.queue[0].late).toBe(true);
+    expect(claimDecision(s, 8)).toMatchObject({ act: 'take', skip: 4 });
+    expect(claimDecision(s, 4)).toMatchObject({ act: 'take' });
+    expect(claimDecision(s, 9)).toMatchObject({ act: 'wait', skip: 4 });
+  });
+  it('with no known free time nobody is skipped', () => {
+    const s = landingState([pr(4, [QUEUED], { [QUEUED]: ago(600) }), pr(8, [QUEUED], { [QUEUED]: ago(500) })], NOW);
+    expect(claimDecision(s, 8)).toMatchObject({ act: 'wait' });
+  });
+  it('a lock held is never a late queue', () => {
+    const s = landingState([pr(7, [LOCK], { [LOCK]: ago(5) }), pr(4, [QUEUED], { [QUEUED]: ago(60) })], NOW, { freedAt: ago(90) });
+    expect(s.queue[0].late).toBeUndefined();
   });
 });
 
