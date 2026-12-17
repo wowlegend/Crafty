@@ -65,3 +65,14 @@ D+7. **Two First Night e2e specs wait on the page's state, not the wall clock, s
      Reflection: a spec written against one renderer's frame rate times its waits in frames or state, never in wall
      seconds; the slow path is also a user's (a browser without WebGPU falls back to it), so the 3x is passed to the
      engine's owner.
+D+8. **Every siege wave comes from two sides at once.** J1 on 59c3f89e, with each marcher traced, passed every beat and
+     the health band (no deaths, low 38 %) and missed engaged time (31.5 s against 60) and the flame (never below full):
+     from one bearing a wave arrived together, the bot met it 10 to 17 m out and killed all three in about 10 s, before
+     any reached the brazier. The night now always has two bearings (pairwise 90 degrees or more, as night 3's pair
+     already was) and each wave's members alternate between them, the side that sends more turning over wave by wave
+     and the captain coming from the richer bearing (`planNight`'s flank, siegeRun places each member in its own
+     sector). Defending is now a choice of which flank to meet while the other walks on to the fire. Nights 3 and on,
+     which sent whole waves from alternate sides, split every wave too. Beat (b) reads wave 1 from either sector and
+     stands square to the first bearing on the side away from the second, so the second flank's march does not cross it.
+     Reflection: a defender who can meet every threat in turn never feels the fire at risk; pressure the brief asks to
+     be felt needs two things at once, which no wave size alone gives.

@@ -46,8 +46,10 @@ export function waveSizes(night) {
 
 /** How many ember elites night `night` carries, in waves 2 and 3: none on night 1, at most 3. */
 export const eliteCount = (night) => (night <= 1 ? 0 : Math.min(3, Math.floor((night - 1) / 2)));
-/** One bearing on nights 1 and 2, two from night 3, the waves alternating between them. */
-export const bearingCount = (night) => (night >= 3 ? 2 : 1);
+/** Two bearings every night, each wave split between them (planNight's flank). From one bearing a steady player met
+ *  every wave 10 to 17 m out and killed it before any marcher reached the brazier, so the flame never dipped (J1 on
+ *  59c3f89e, marchers traced); from two at once, one flank reaches the fire while the player fights the other. */
+export const bearingCount = () => 2;
 
 /** A seeded generator in [0, 1) (Park-Miller), from the world's seed and the night, so a reload replays it. */
 export function rngFor(seed, night) {
@@ -78,7 +80,7 @@ const outranks = (a, b) => {
 };
 
 /**
- * `count` siege bearings among the eight compass points, pairwise at least 90 degrees apart so two waves never come from
+ * `count` siege bearings among the eight compass points, pairwise at least 90 degrees apart so two flanks never come from
  * one side, the best land first. A set is judged whole, never one bearing at a time: a land arc of three octants holds its
  * pair at its two ends, 45 degrees from its middle, so a pick that took the middle first would take the second bearing
  * from the sea. The set with the most land bearings wins, then the one with the most bearings whose widened sector
@@ -124,9 +126,9 @@ function pickType(rng, night) {
 }
 
 /**
- * The siege of night `night`: its sectors (chooseBearings) and its three waves, each { index, atUnit, bearingIndex,
- * members } with `bearingIndex` into the sectors, a
- * member { type, role: 'wave' | 'captain', elite: null | 'ember' | 'captain', scale }. Wave 3 carries one captain,
+ * The siege of night `night`: its sectors (chooseBearings) and its three waves, each { index, atUnit, members }, a
+ * member { type, role: 'wave' | 'captain', elite: null | 'ember' | 'captain', scale, bearingIndex } with
+ * `bearingIndex` into the sectors. Wave 3 carries one captain,
  * FIRST in its list so the drain places it first: an ember husk at zone tier 1 or less, a moss brute from tier 2.
  * The night's ember elites are split between waves 2 and 3, wave 2 taking the odd one, each on the first wave members
  * (after wave 3's captain), so the last wave carries one beside its captain. `total` is every member of the night.
@@ -148,7 +150,10 @@ export function planNight({ night, zoneTier = 0, seed = 0, landScore = () => 0 }
       if (elite) elites -= 1;
       members.push({ type: pickType(rng, night), role: 'wave', elite, scale: 1 });
     }
-    return { index, atUnit: WAVE_UNITS[index], bearingIndex: index % sectors.length, members };
+    // The flank: members alternate between the sectors, each wave starting on the next one, so a wave of three sends
+    // two from one side and one from the other and the side that gets two turns over wave by wave.
+    members.forEach((m, k) => { m.bearingIndex = (index + k) % sectors.length; });
+    return { index, atUnit: WAVE_UNITS[index], members };
   });
   return { night, sectors, waves, total: waves.reduce((s, w) => s + w.members.length, 0) };
 }
