@@ -200,6 +200,7 @@ async function main() {
     let dawnAt = null;
     let lastTrace = -TRACE_EVERY_S;
     let doing = 'start';
+    let target = null; // the foe the bot last aimed at, for the trace: what it fought, and how far above or below
     let firstTurn = null;
     let levelled = false;
     const economy = makeEconomy();
@@ -214,11 +215,15 @@ async function main() {
         const r = (v) => (Array.isArray(v) ? v.map((x) => +Number(x).toFixed(1)) : v);
         report.trace.push({ t: +now.toFixed(1), clock: n.gameTime, isDay: n.isDay, active: i.active, built: i.worldBuilt, alive: n.alive,
           health: n.health, level: n.level, coins: n.coins, ember: n.ember, hearthLit: n.hearthLit, body: r(i.body), eye: r(i.eye),
-          heading: i.heading?.heading ?? i.heading ?? null, foes: mobs.filter((m) => m.hostile).length, doing, ...page_ });
+          heading: i.heading?.heading ?? i.heading ?? null, foes: mobs.filter((m) => m.hostile).length, doing, target, ...page_ });
       }
       const dt = prev ? now - prev.at : 0;
       // The beats, from what the seam and the notice log read (_firstNight.mjs tickBeats): transitions only.
       const cur = { at: now, t: now, n, horns: shown.filter(isHornKey).length };
+      if (!prev && i.body) {
+        const near = mobs.filter((m) => m.hostile && distXZ(m.position, i.body) < 30).map((m) => `${m.type}@${m.position.map((v) => v.toFixed(0)).join(',')}`);
+        report.notes.push(`hostiles within 30 m at the clock's start (feet at y ${i.body[1].toFixed(0)}): ${near.join(' ') || 'none'}`);
+      }
       if (!prev && n.hearthLit !== false) report.notes.push(`the Hearth read ${JSON.stringify(n.hearthLit)} at the clock's start: no cold Hearth to kindle`);
       const beats = tickBeats(prev, cur);
       for (const e of beats) {
@@ -280,6 +285,7 @@ async function main() {
         } else if (foes.length) {
           doing = 'fight';
           const foe = foes[0];
+          target = { type: foe.type, at: foe.position.map((v) => +v.toFixed(1)), dist: +distXZ(foe.position, i.body).toFixed(1) };
           const aim = [foe.position[0], foe.position[1] + 1, foe.position[2]];
           await turn(aim, i.eye, i.heading, i.pitch);
           const d = distXZ(foe.position, i.body);
