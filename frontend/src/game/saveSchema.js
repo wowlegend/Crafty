@@ -32,6 +32,9 @@ export const RETIRED_QUESTS = Object.freeze({
   builder: Object.freeze({ id: 'builder', title: 'Builder', xpReward: 50, itemReward: Object.freeze({ item: 'wood', count: 24 }) }),
   architect: Object.freeze({ id: 'architect', title: 'Architect', xpReward: 150 }),
   world_builder: Object.freeze({ id: 'world_builder', title: 'World Builder', xpReward: 400 }),
+  // The first kill is the quest spine's gate beat, which pays its own reward; a counter quest beside it paid the same
+  // kill twice. A save that claimed it starts the spine at the Forge (night/questSpine.js sanitizeSpine).
+  first_blood: Object.freeze({ id: 'first_blood', title: 'First Blood', xpReward: 30 }),
 });
 export const RETIRED_QUEST_IDS = new Set(Object.keys(RETIRED_QUESTS));
 const isRetiredQuest = (q) => isPlainObject(q) && RETIRED_QUEST_IDS.has(q.id);

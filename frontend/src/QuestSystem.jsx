@@ -41,7 +41,7 @@ function hunt(q) {
 
 export const QUEST_LIST = [
     // Beginner quests
-    { id: 'first_blood', title: 'First Blood', icon: 'sword', description: 'Defeat your first mob', type: 'kill', target: 1, xpReward: 30, tier: 1 },
+    // No first-kill quest: the first kill is the story's gate beat (night/questSpine.js), told and paid by Old Pike once.
     { id: 'hunter', title: 'Hunter', icon: 'bow', description: 'Defeat 5 mobs', type: 'kill', target: 5, xpReward: 75, tier: 1, itemReward: { item: 'Iron Sword', count: 1 } },
     { id: 'miner', title: 'Miner', icon: 'pickaxe', description: 'Break 30 blocks', type: 'block_break', target: 30, xpReward: 60, tier: 1, itemReward: { item: 'Iron Helmet', count: 1 } },
     { id: 'spellcaster', title: 'Spellcaster', icon: 'magic', description: 'Land 10 spells on enemies', type: 'spell_hit', target: 10, xpReward: 40, tier: 1 },
@@ -349,7 +349,7 @@ export const useQuestSystem = () => {
 
     // R1 — LIVE MIRRORS of the claim-relevant state ("latest ref" pattern).
     // React state is asynchronous and batched. Quests claim themselves on completion (below), and they routinely
-    // complete in pairs (one zombie kill finishes both `first_blood` and `zombie_slayer`), so two claims land in one
+    // complete in pairs (one zombie kill can finish both `hunter` and `zombie_slayer`), so two claims land in one
     // tick. Reading `completedQuestIds` from a render closure, or capturing the claimed quest from inside a setState
     // updater, would let the 2nd claim in a tick grant NO reward and ERASE the 1st quest from the save. These refs are
     // the synchronous truth WITHIN a tick; state stays the render truth. Locked by quest-multiclaim-gates and

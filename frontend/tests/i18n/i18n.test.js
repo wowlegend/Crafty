@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { t, LOCALES } from '../../src/i18n/i18n.js';
+import { t } from '../../src/i18n/i18n.js';
+import { LOCALES } from '../../src/i18n/strings.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 

@@ -18,6 +18,8 @@ import { readFileSync, globSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STRINGS } from '../../src/i18n/strings.js';
+import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
+import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
 import { classifyKeys, deadKeys, tallyKinds } from '../../src/i18n/keyReachability.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -27,8 +29,23 @@ const read = (rel) => readFileSync(resolve(APP, rel), 'utf8');
 const glob = (pattern) => globSync(pattern, { cwd: APP }).sort();
 const isTestPath = (p) => /\.test\.jsx?$/.test(p);
 
+// The chunks' own lines join STRINGS at run time (night/night.js, creatures/creatureChunk.js), and the key-resolution
+// gate (tests/i18n/key-resolution.test.js) merges them before it classifies: so does this, or a dead night line the
+// gate names would be missing from the list it says to confirm with. Each merge adds a key once, so a second call
+// changes nothing.
+const NIGHT_KEYS = new Set(Object.keys(NIGHT_STRINGS.en));
+const CREATURE_KEYS = new Set(Object.keys(CREATURE_STRINGS.en));
+export function tableKeys() {
+  mergeStrings(NIGHT_STRINGS);
+  mergeStrings(CREATURE_STRINGS);
+  return Object.keys(STRINGS.en);
+}
+/** Where a key's two locales live, for the advice that names the file to remove it from. */
+export const homeOf = (k) => (NIGHT_KEYS.has(k) ? 'src/night/nightStrings.js'
+  : CREATURE_KEYS.has(k) ? 'src/i18n/creatureStrings.js' : 'src/i18n/strings.js and src/i18n/zhStrings.js');
+
 export function report() {
-  const keys = Object.keys(STRINGS.en);
+  const keys = tableKeys();
   const srcAll = glob('src/**/*.{js,jsx}');
   // A colocated *.test.js under src/ is TEST corpus, not source. Counting it as source would mark every
   // test-only fixture "reachable" and hide exactly the case near-miss #4 was about.
@@ -58,8 +75,8 @@ if (import.meta.main) {
     console.log('\n  no dead keys.');
   } else {
     console.log(`\n  DEAD (${r.dead.length}) — reached by no literal call, no dynamic prefix, no data table, no test:`);
-    for (const k of r.dead) console.log(`    ${k}`);
-    console.log('\n  Remove from BOTH locales: src/i18n/strings.js and src/i18n/zhStrings.js. A key here is safe by construction,');
+    for (const k of r.dead) console.log(`    ${k}  (${homeOf(k)})`);
+    console.log('\n  Remove from BOTH locales, in the file named beside each key. A key here is safe by construction,');
     console.log('  not by inspection — which is the whole difference from the pipeline this replaces.');
   }
 }

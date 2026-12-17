@@ -54,10 +54,14 @@ Where each resumes:
   6-audio-scene-rest are pending (registry `AUDIT:replica-1101:chunks-5-6`), and their findings land in their own small
   landing. With that, the wrap-up is complete.
 
-**Landing next, PR #123** (items 653 to 703): the First Night's beats and lantern, the shrine relight, Pike's quest
-spine, the dragon's slow-mo kill and its returns, the first minute, J1 on the macOS GPU (it kindles and plays night 1 to
-dawn; its pressure misses are `REVIEW:first-night:j1-pressure`), and two landing-tool fixes (the idle clock starts at the
-claim; prepare collapses repeated registry rows). **Next for W3-A:** J1's pressure, then E1 (the first hour's economy) and Z (close the `LANE:W3-A` rows).
+**Landed, PR #123** (items 653 to 703): the First Night's beats and lantern, the shrine relight, Pike's quest spine,
+the dragon's slow-mo kill and its returns, the first minute, J1 on the macOS GPU. **Landing now, PR #133** (items 711
+to 734): the played night tuned on J1 (marchers go for the brazier and fight only a player in their way; two flanks;
+night 1 sends 4, 4 and 4 in pairs 16 s apart with health 1, 1.4 and 1.4; the flame drains a quarter in 11 marcher-s;
+the Hearth's calm turns the day's hostiles away), the rout at a respawn, E1 on the macOS GPU (prices kept), First Blood
+retired. **Next for W3-A:** a follow-up with night 1's survivors released to the day (night 2's captain starved of
+the cap on beat (h)) and gates for the rout and a mined lantern; then `REVIEW:first-night:j1-pressure` (engaged 47 to
+61 s against 60) and Z (close the `LANE:W3-A` rows).
 
 **Earlier next:** W3-A N5 (item 602; the siege runs, marches and is heard) N6a (item 603; the captain's kill rushes the
 night to dawn) V2 (item 604; health on calm) and U3 (item 605; the siege and the cold Hearth on the compass) land in PR #119 with the landing fixes (item 607); B1, R1, J1,
