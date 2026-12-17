@@ -3,7 +3,7 @@
 // none of it.
 import { addEffect } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
-import { setActive, getInput } from '../input/inputState';
+import { setActive, getInput, subscribeActive } from '../input/inputState';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { readSnareState } from '../game/snareChannel';
 import { getStance, readMoveTarget } from '../game/combatStance.js';
@@ -48,6 +48,16 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
   // mirror, so a latched intent — a Shift pressed with a panel open that spends itself as a roll the
   // moment lock returns — was unobservable from any test. Read-only; DEV-only like the whole bridge.
   registerTestHook('readIntents', () => ({ ...getInput() }));
+  // Each change of the active gate, stamped on the page clock, with the call that made it and whether the player was alive
+  // and a surface up: a beat whose clock stopped because the gate fell can then say what dropped it. The last 20; a copy.
+  const activeLog = [];
+  subscribeActive(() => {
+    const s = useGameStore.getState();
+    const by = (new Error().stack || '').split('\n').slice(3, 8).map((l) => l.trim().replace(/\(?https?:\/\/[^/]+/, '(')).join(' < ');
+    activeLog.push({ at: Math.round(performance.now()), active: getInput().active, alive: s.isAlive, gameTime: s.gameTime, by });
+    if (activeLog.length > 20) activeLog.shift();
+  });
+  registerTestHook('readActiveLog', () => activeLog.map((e) => ({ ...e })));
   // Every windup the bus delivers, stamped on the page clock: the night-voices E2E times a windup's voice against the
   // moment its windup started, which only the bus knows (a frame can be hundreds of ms on CI). The last 50; a copy.
   const windups = [];
