@@ -149,7 +149,7 @@ still pass if the feature were simply deleted; if the answer is "everything", yo
    world credits, on stepped time (each frame's world advance, capped) for anything that moves, and print both clocks
    and the frames drawn in the red. Run a set-then-act in ONE page task: two evaluates can straddle a stall.
    When a wait goes red on a slow runner, sweep the specs for the same shape and keep only the movers on stepped time
-   (DECISIONS item D+1: the dragon's fireball, older than this rule, counted its flight on `worldNow`):
+   (DECISIONS item 735: the dragon's fireball, older than this rule, counted its flight on `worldNow`):
    `grep -rn "worldNow') - [a-zA-Z0-9]* <" frontend/tests/e2e`.
 
 9. **AIM AT WHERE THE TARGET STANDS ON THE INPUT EVENT, FROM THE BODY.** A camera that has not followed the body yet,
