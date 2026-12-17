@@ -855,8 +855,24 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
   await page.mouse.click(640, 400);
   const aim = await page.evaluate(() => window.__fnAim);
   presence(aim?.found && aim.inCone && aim.active, `SETUP: on the click's own mousedown the captain was not in the swing's reach: ${JSON.stringify(aim)}`);
-  await page.waitForFunction((id) => !window.__craftyTest.call('readMobs').some((m) => m.id === id && m.health > 0), captainId, { timeout: 5000 })
-    .catch(() => { throw new Error(`PRESENCE: a real left click on the captain at 1 HP, in the swing's reach, did not kill him: ${JSON.stringify(aim)}`); });
+  const killed = await page.waitForFunction((id) => !window.__craftyTest.call('readMobs').some((m) => m.id === id && m.health > 0), captainId, { timeout: 5000 })
+    .then(() => true, () => false);
+  if (!killed) {
+    // What the swing met, so a miss names its cause: the captain's state, a surface that took the input, the string.
+    const after = await page.evaluate((id) => {
+      const t = window.__craftyTest;
+      const s = window.useGameStore.getState();
+      const m = t.call('readMobs').find((e) => e.id === id);
+      const b = s.playerRigidBodyRef?.current?.translation?.();
+      const panels = Object.keys(s).filter((k) => /^show[A-Z]/.test(k) && s[k] === true);
+      return {
+        captain: m ? { health: m.health, dist: b ? +Math.hypot(m.x - b.x, m.z - b.z).toFixed(2) : null, dy: b ? +(m.y - b.y).toFixed(2) : null } : 'gone',
+        alive: s.isAlive, panels, victoryPending: !!s.victoryPending, slotConflict: !!s.slotConflict,
+        string: t.call('readString'), stance: t.call('readStance'),
+      };
+    }, captainId);
+    throw new Error(`PRESENCE: a real left click on the captain at 1 HP, in the swing's reach, did not kill him: ${JSON.stringify(aim)}; after: ${JSON.stringify(after)}`);
+  }
   // "Within 6 s" is 6 of the day clock's own 1 s ticks (game/useDayNightClock.js), counted from the kill: CI's software
   // renderer fires a 1 s interval every 1 to 2 s, and a hitstop skips the tick it covers, so 6 wall seconds there held as
   // few as 3 ticks of a rush that takes 4. On a real device a tick is a second.
