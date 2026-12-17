@@ -33,11 +33,13 @@ and the two weeks D+1's calibration read.
 
 D+4. **Two of the last flaky tests were not the tests.** ember.spec.js 'X spends it' read the fuse's progress in a
 second page round trip after holding X, and the fuse channels for only 1.4 s, so a slow runner saw it already spent;
-the spec now waits for the channel and binds the third zombie in the same evaluate. Ore-glow's 8.4 minutes on PR #129
-was a starved runner (every spec on that shard logged unread canvases, a 372 ms median frame interval and a shutdown
-signal), and regen under WebGPU passed on main's run; both are noted on their registry rows, and no limit was
-widened. Reflection: a slow test on one run is evidence about the runner until a second run agrees; reading the
-neighbouring specs' timings on the same job settled it in one log.
+the spec now waits for the channel and binds the third zombie in the same evaluate. Regen under WebGPU passed on main's run. Ore-glow
+is not settled: its 8.4 minutes on PR #129 came with a starved runner (every spec slow, a shutdown signal), but on
+this PR's own first run, with no game code changed and the rest of the shard at speed, its drawn frames took 7 to 12 s
+each against 0.5 s on main's run, both tries passed its 480 s and the shard hit its 35-minute limit. Its row stays
+open with both readings, and no limit was widened. Reflection: "a starved runner" was concluded from one run and
+written into this record before a second run could disagree; the second run did. A slow-test diagnosis now waits for
+two runs that agree before it closes or explains anything.
 
 D+5. **The look judge finds main's frames after a fast-forward landing.** PR #125 landed by fast-forward, so main's
 push run had the same head sha as the PR's last run, which had already published `refs/look/1e6f2b5c`; main's publish
