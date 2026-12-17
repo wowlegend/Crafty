@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import React, { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Outlines } from './Outlines.jsx';
@@ -10,6 +10,7 @@ import { bossCombat } from '../game/bossCombat.js';
 import { lookbookDragonHold } from './lookbookState.js';
 import { makeDragonInstance, stepDragonBody } from './dragonInstance.js';
 import { dragonPose, heldTellPose, makeDragonMemory, makeDragonPose } from './dragonPose.js';
+import { useShadersBuilt } from './useShadersBuilt.js';
 
 // The Shadow Dragon's authored body (render/models/boss-dragon.glb), drawn inside BossEntity's group in place of the
 // box body; the group still flies, turns and pitches it. Its pose is read each frame from the fight's record
@@ -19,9 +20,8 @@ import { dragonPose, heldTellPose, makeDragonMemory, makeDragonPose } from './dr
 // windup's climb toward the danger red reads on the model as it did on the box head. A lazy chunk with three's
 // GLTFLoader (render/dragonModel.js loads both).
 //
-// The body stays hidden until its shaders are built (`compileAsync`, in parallel where the browser can), then calls
-// `onReady`; BossEntity keeps the box dragon up until then. Drawn at once, its first frame would build them on the main
-// thread, and a skinned lit shader the scene has not compiled yet stalls a software GPU for seconds.
+// The body stays hidden until its shaders are built (useShadersBuilt), then calls `onReady`; BossEntity keeps the box
+// dragon up until then.
 const _at = new THREE.Vector3();
 const HIT_RED = '#ef4444';
 const NO_GLOW = '#000000';
@@ -34,19 +34,7 @@ export const DragonBody = React.memo(({ gltf, outline, flashing, phaseColor, glo
     return i;
   }, [gltf]);
   const rootRef = useRef(null);
-  const { gl, camera, scene } = useThree();
-  const [built, setBuilt] = useState(false);
-  const readyRef = useRef(onReady);
-  readyRef.current = onReady;
-  useEffect(() => {
-    let live = true;
-    const done = () => { if (!live) return; setBuilt(true); readyRef.current?.(); };
-    const root = rootRef.current;
-    if (!root || typeof gl.compileAsync !== 'function') { done(); return () => { live = false; }; }
-    // compile() gathers the materials of the whole subtree, hidden or not, against the scene's own lights.
-    Promise.resolve().then(() => gl.compileAsync(root, camera, scene)).then(done, done);
-    return () => { live = false; };
-  }, [inst, gl, camera, scene]);
+  const built = useShadersBuilt(rootRef, inst, onReady, gltf);
   const mem = useRef(null);
   const pose = useRef(null);
   if (!mem.current) { mem.current = makeDragonMemory(); pose.current = makeDragonPose(); }

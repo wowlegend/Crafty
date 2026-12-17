@@ -21,6 +21,18 @@
   "nightCycles": [0.53, 0.97],
   "regression": {
     "storybookMedianDrop": 0.05,
-    "frameStorybookDrop": 0.12
+    "medianRule": "The median of each frame's change against its baseline twin, not the difference of two medians taken over different frame sets. Over 14 look.yml runs on unchanged look code (6 on 2026-12-17, 8 on 2026-12-13, compared within each day), the worst same-code value was -0.023 by this rule and -0.042 by the old one, against this tolerance of 0.05.",
+    "frameStorybookDrop": 0.12,
+    "frameNoiseMargin": 0.05,
+    "frameNoiseAbout": "The largest drop each frame showed between two runs of the same look code (the same 14 runs). A frame is named to read only when it falls by more than its own noise plus frameNoiseMargin, and never by less than frameStorybookDrop. At 0.12 alone, 123 of 2190 same-code frame comparisons were named.",
+    "frameNoise": {
+      "hearth-0.30.png": 0.02, "hearth-0.48.png": 0.21, "hearth-0.55.png": 0.09, "hearth-0.75.png": 0.11,
+      "forest-edge-0.30.png": 0.2, "forest-edge-0.48.png": 0.15, "forest-edge-0.55.png": 0.37, "forest-edge-0.75.png": 0.38,
+      "coast-0.30.png": 0.1, "coast-0.48.png": 0.08, "coast-0.55.png": 0.05, "coast-0.75.png": 0.53,
+      "snow-terrace-0.30.png": 0.14, "snow-terrace-0.48.png": 0.34, "snow-terrace-0.55.png": 0.35, "snow-terrace-0.75.png": 0.09,
+      "eye-000-0.30.png": 0.04, "eye-000-0.48.png": 0.02, "eye-000-0.55.png": 0.02, "eye-000-0.75.png": 0.05,
+      "eye-120-0.30.png": 0.08, "eye-120-0.48.png": 0.05, "eye-120-0.55.png": 0.13, "eye-120-0.75.png": 0.06,
+      "eye-240-0.30.png": 0.14, "eye-240-0.48.png": 0.13, "eye-240-0.55.png": 0.19, "eye-240-0.75.png": 0.13
+    }
   }
 }

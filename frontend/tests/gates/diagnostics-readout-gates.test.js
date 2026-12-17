@@ -11,6 +11,7 @@ import {
   _resetGlDiagnosticsForTest,
 } from '../../src/render/glDiagnostics.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { isSoftwareRasteriser } from '../../src/world/proceduralTextures.js';
 import { t } from '../../src/i18n/i18n.js';
 
 /**
@@ -120,6 +121,10 @@ describe('the GL renderer string', () => {
     const gpu = { isWebGPURenderer: true, backend: { isWebGPUBackend: true }, getContext: () => ({}), getPixelRatio: () => 1, domElement: { width: 10, height: 10 } };
     trackRenderer(gpu);
     expect(trackedRenderer()).toBe('WebGPU');
+    trackRenderer({ ...gpu, backend: { isWebGPUBackend: true, device: { adapterInfo: { vendor: 'apple', architecture: 'metal-3', description: '' } } } });
+    expect(trackedRenderer(), 'the adapter names the GPU').toBe('WebGPU (apple, metal-3)');
+    trackRenderer({ ...gpu, backend: { isWebGPUBackend: true, device: { adapterInfo: { vendor: 'google', architecture: 'swiftshader' } } } });
+    expect(isSoftwareRasteriser(trackedRenderer()), 'a software adapter reads as one').toBe(true);
     trackRenderer({ ...gpu, backend: { isWebGLBackend: true } });
     expect(trackedRenderer(), 'the fallback backend, on a browser with no WebGPU').toBe('WebGPU renderer (WebGL 2 backend)');
   });

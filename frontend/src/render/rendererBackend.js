@@ -1,17 +1,57 @@
 import { NeutralToneMapping } from 'three';
 
-// Which renderer draws the world. The game's is three's WebGLRenderer. `?renderer=webgpu` opts into three's
-// WebGPURenderer, which draws with WebGPU where the browser has it and with its own WebGL 2 backend where not: step 1 of
-// docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md. Nothing a player opens without the flag changes. This module
-// loads at boot, so it holds only the flag; the factory is render/webgpuRenderer.js, fetched under the flag alone.
+// Which renderer draws the world. Where the browser gives a real WebGPU adapter, three's WebGPURenderer draws it on
+// WebGPU; everywhere else (no `navigator.gpu`, no adapter, or only the browser's software fallback adapter) the game's
+// WebGLRenderer does, the path every e2e shard of `ci ok` runs. `?renderer=webgpu` forces three's WebGPURenderer (on its
+// own WebGL 2 backend where WebGPU is missing, the path the e2e-under-WebGPU workflow runs); `?renderer=webgl` forces
+// the WebGLRenderer. The choice is made once, before the game first renders, because the post chain and the Canvas's
+// renderer are picked at mount. This module loads at boot, so it holds only the choice; the factory is
+// render/webgpuRenderer.js, fetched only when WebGPU draws.
+
+/** How long the adapter request may take before the page goes on with WebGL, ms. */
+export const ADAPTER_WAIT_MS = 1500;
 
 /** PURE. True for exactly `renderer=webgpu` in a query string. */
 export function isWebGPUSearch(search) {
   return /[?&]renderer=webgpu(?:&|$)/.test(search ?? '');
 }
 
-/** The page's choice, read once: the Canvas builds its renderer once, at mount. */
-export const WEBGPU = typeof window !== 'undefined' && isWebGPUSearch(window.location.search);
+/** PURE. True for exactly `renderer=webgl` in a query string. */
+export function isWebGLSearch(search) {
+  return /[?&]renderer=webgl(?:&|$)/.test(search ?? '');
+}
+
+/**
+ * Whether WebGPU draws: the query string's choice where it makes one, else whether `gpu` (the page's `navigator.gpu`)
+ * gives a hardware adapter within `waitMs`. A software fallback adapter, a null adapter, a rejection or a late answer
+ * all mean WebGL.
+ */
+export async function chooseWebGPU(search, gpu, waitMs = ADAPTER_WAIT_MS) {
+  if (isWebGLSearch(search)) return false;
+  if (isWebGPUSearch(search)) return true;
+  if (!gpu || typeof gpu.requestAdapter !== 'function') return false;
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), waitMs); });
+  try {
+    const adapter = await Promise.race([gpu.requestAdapter({ powerPreference: 'high-performance' }), late]);
+    if (!adapter) return false;
+    return !(adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * The page's choice, made once before the game first renders (index.jsx waits on `rendererChosen`), since the Canvas
+ * builds its renderer once, at mount. A live binding: false until the choice resolves, and no module reads it before.
+ */
+export let WEBGPU = false;
+export const rendererChosen = (typeof window === 'undefined'
+  ? Promise.resolve(false)
+  : chooseWebGPU(window.location.search, typeof navigator === 'undefined' ? undefined : navigator.gpu)
+).then((v) => { WEBGPU = v; return v; });
 
 /**
  * GameScene's onCreated calls this with the renderer R3F has configured. A WebGPURenderer tone maps with Neutral, the

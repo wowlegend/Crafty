@@ -51,6 +51,7 @@ import './index.css';
 import './theme/fonts.css';
 import { applyThemeVars } from './theme/cssVars.js';
 import { startGame } from './startGame.jsx';
+import { rendererChosen } from './render/rendererBackend.js';
 import { useGameStore } from './store/useGameStore';
 import { GameMethods } from './GameMethods';
 import { parseLookbookParam } from './render/lookbookState.js';
@@ -102,8 +103,9 @@ function boot(installLookbookSeam) {
     });
   }
 
-  // The world this tab plays is loaded before the first render (startGame.jsx, game/worldBoot.js).
-  startGame(ReactDOM.createRoot(document.getElementById('root')));
+  // The world this tab plays is loaded before the first render (startGame.jsx, game/worldBoot.js), and the renderer
+  // is chosen before it too (render/rendererBackend.js: the adapter request, at most ADAPTER_WAIT_MS).
+  rendererChosen.then(() => startGame(ReactDOM.createRoot(document.getElementById('root'))));
   // The First Night's chunk, fetched once that world is built (night/nightLoader.js).
   loadNightWhenBuilt();
   // The creature roster's chunk, fetched the same way (creatures/creatureLoader.js).

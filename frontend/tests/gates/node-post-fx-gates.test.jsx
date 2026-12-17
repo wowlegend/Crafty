@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import React from 'react';
 import * as W from 'three/webgpu';
+import { mrt, output as colourOutput, velocity } from 'three/tsl';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 // The component's pipeline records what it is given and asked to do: drawing needs a GPU.
@@ -20,13 +21,14 @@ vi.mock('three/webgpu', async (importOriginal) => {
 });
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
-  buildNodePostChain, driveNodePost, WorldAndHandsPassNode, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
+  buildNodePostChain, driveNodePost, WorldAndHandsPassNode, AmbientPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
 } = await import('../../src/render/nodePostFx.jsx');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
 const { BLOOM_BASE, stepBloomIntensity, bloomIntensityNow } = await import('../../src/render/BloomSpikeDriver.jsx');
 const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { BLOOM_THRESHOLD } = await import('../../src/render/hdrGain.js');
+const { TIERS } = await import('../../src/render/quality.js');
 const { mountR3F } = await import('./_r3f.jsx');
 const { NodePostFxSlot, setNodePostFx, nodePostFx } = await import('../../src/render/postFxSlot.jsx');
 const { skyFrameRef } = await import('../../src/render/mood');
@@ -124,6 +126,118 @@ describe('the output (after SMAA)', () => {
   });
 });
 
+// Temporal AA (WebGPU itself only): three's TRAA resolves the world's frame against its history, from the world's own
+// depth and velocity, before anything reads it; SMAA after the grade goes, since a second edge filter would blur it.
+// The ambient pass's bounce target is 11-11-10 float, which a WebGPU adapter offers as an optional feature.
+const RG11 = 'rg11b10ufloat-renderable';
+const temporalChain = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), null, { temporal: true });
+describe('the temporal chain', () => {
+  for (const lang of ['glsl', 'wgsl']) {
+    it(`${lang}: builds with nothing logged`, async () => {
+      for (const key of ['composed', 'output']) {
+        const m = new W.NodeMaterial();
+        m.fragmentNode = temporalChain[key];
+        const b = await buildNodeMesh(lang === 'glsl' ? W.GLSLNodeBuilder : W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene(), undefined, { features: [RG11] });
+        expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+        if (key === 'composed') {
+          // The grade and the bloom read the resolved frame, never the raw jittered one.
+          const textures = boundTextures(b, 'fragment');
+          expect(textures, 'the grade does not read the resolved frame').toContain(temporalChain.temporal.getTextureNode().value);
+          expect(textures, 'the grade reads the jittered frame').not.toContain(temporalChain.world.getTexture('output'));
+        }
+      }
+    });
+  }
+
+  it('resolves the world over time from its depth and velocity, writes velocity from the world pass, and drops SMAA', () => {
+    // traverse visits a node once per reader (the grade and the bloom both read the resolved frame).
+    const [aa, ...more] = new Set(nodesOf(temporalChain.output, (n) => n.constructor.name === 'TRAANode'));
+    expect(more).toEqual([]);
+    expect(aa).toBe(temporalChain.temporal);
+    expect(nodesOf(temporalChain.output, (n) => n.constructor.name === 'SMAANode'), 'SMAA would blur the resolved frame again').toEqual([]);
+    const { world } = temporalChain;
+    expect(Object.keys(world.getMRT().outputNodes).sort()).toEqual(['diffuseColor', 'normal', 'output', 'velocity']);
+    const texOf = (n) => n?.value ?? n?.node?.value;
+    // TRAA resolves the frame after the ambient light is laid on it, so the ambient pass's noise is resolved too.
+    expect(nodesOf(aa.beautyNode, () => true), 'TRAA does not resolve the ambient-lit frame').toContain(temporalChain.ambient.frame);
+    expect(texOf(aa.depthNode)).toBe(world.getTexture('depth'));
+    expect(texOf(aa.velocityNode)).toBe(world.getTexture('velocity'));
+  });
+
+  it('is off by default: the default chain keeps SMAA and has no velocity target', () => {
+    expect(chain.temporal).toBeNull();
+    expect(chain.ambient, 'the ambient pass on a chain with no temporal AA to resolve its noise').toBeNull();
+    expect(nodesOf(chain.output, (n) => n.constructor.name === 'TRAANode')).toEqual([]);
+    expect(chain.world.getMRT()).toBeNull();
+  });
+});
+
+// Soft ambient light (three r187's SSGI) on the temporal chain: AO darkens the frame and one bounce tints it by the
+// surface's albedo, at half size, gated by the tier like the shafts.
+describe('the ambient pass', () => {
+  const { ambient, world } = temporalChain;
+
+  it('is left out where asked (an adapter that cannot render its bounce target): TRAA alone, velocity alone beside the colour', () => {
+    const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), null, { temporal: true, ambient: false });
+    expect(c.ambient).toBeNull();
+    expect(c.temporal).not.toBeNull();
+    expect(Object.keys(c.world.getMRT().outputNodes).sort()).toEqual(['output', 'velocity']);
+  });
+
+  it('reads the world\'s albedo and packed normal at eight bits a channel, and its own depth', () => {
+    expect([world.getTexture('diffuseColor').type, world.getTexture('normal').type]).toEqual([W.UnsignedByteType, W.UnsignedByteType]);
+    expect(ambient.pass).toBeInstanceOf(AmbientPassNode);
+    expect(ambient.pass.depthNode.value).toBe(world.getTexture('depth'));
+    expect(ambient.pass.resolutionScale).toBe(AMBIENT_SCALE);
+    expect(AMBIENT_SCALE).toBeLessThan(1);
+  });
+
+  for (const lang of ['glsl', 'wgsl']) {
+    it(`${lang}: the ambient-lit frame builds with nothing logged, from the world, its albedo and both of the pass's outputs`, async () => {
+      const m = new W.NodeMaterial();
+      m.fragmentNode = ambient.frame;
+      const b = await buildNodeMesh(lang === 'glsl' ? W.GLSLNodeBuilder : W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene(), undefined, { features: [RG11] });
+      expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+      const textures = boundTextures(b, 'fragment');
+      const [ao, gi] = ambient.pass._ssgiRenderTarget.textures;
+      for (const t of [world.getTexture('output'), world.getTexture('diffuseColor'), ao, gi]) expect(textures).toContain(t);
+    });
+  }
+
+  it('wgsl: the pass\'s own program builds with nothing logged', async () => {
+    const b = await buildNodeMesh(W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), ambient.pass._material), new W.Scene(), undefined, { features: [RG11] });
+    expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+    expect(b.fragment.length).toBeGreaterThan(0);
+  });
+
+  it('draws only while its tier asks for it', () => {
+    const drawn = [];
+    const spy = vi.spyOn(Object.getPrototypeOf(AmbientPassNode.prototype), 'updateBefore').mockImplementation((f) => { drawn.push(f); });
+    try {
+      const frame = { renderer: recordingRenderer() };
+      ambient.on.value = 0;
+      ambient.pass.updateBefore(frame);
+      expect(drawn, 'a gated pass drew').toEqual([]);
+      ambient.on.value = 1;
+      ambient.pass.updateBefore(frame);
+      expect(drawn).toEqual([frame]);
+    } finally {
+      spy.mockRestore();
+      ambient.on.value = 0;
+    }
+  });
+
+  it('is on at the high tier only, and follows the camera the frame is drawn from', () => {
+    const cam = new W.PerspectiveCamera(50, 1, 0.3, 900);
+    const seen = Object.entries(TIERS).map(([name, q]) => { driveAmbient(ambient, q, cam); return [name, ambient.on.value]; });
+    expect(Object.fromEntries(seen)).toEqual({ low: 0, med: 0, high: 1 });
+    const p = ambient.pass;
+    expect([p._cameraProjectionMatrix.value, p._cameraProjectionMatrixInverse.value, p._cameraNear.object, p._cameraFar.object, p._camera])
+      .toEqual([cam.projectionMatrix, cam.projectionMatrixInverse, cam, cam, cam]);
+    ambient.on.value = 0;
+  });
+});
+
 /** A renderer that records each draw: what was drawn, into which target, and whether it cleared first. */
 function recordingRenderer() {
   let target = null;
@@ -156,6 +270,23 @@ describe('the world and the hands', () => {
     expect(r.draws[1].autoClear, 'the hands would wipe the world').toBe(false);
     expect([r.getRenderTarget(), r.autoClear]).toEqual([screen, true]);
     expect(pass.handDraws, 'the hands\' draw was not counted').toBe(1);
+  });
+
+  it('draws the hands under the world pass\'s own targets (velocity too, under the temporal chain), and puts back the renderer\'s', () => {
+    const vm = viewmodel();
+    vm.hands.add(new W.Object3D());
+    const pass = new WorldAndHandsPassNode(new W.Scene(), new W.PerspectiveCamera(), vm);
+    const targets = mrt({ output: colourOutput, velocity });
+    pass.setMRT(targets);
+    const r = recordingRenderer();
+    const before = { name: 'the renderer\'s own' };
+    r.setMRT(before);
+    const seen = [];
+    const render = r.render;
+    r.render = (...a) => { seen.push(r.getMRT()); render(...a); };
+    pass.updateBefore({ renderer: r });
+    expect(seen.at(-1), 'the hands drew without a velocity target: TRAA would read garbage under them').toBe(targets);
+    expect(r.getMRT()).toBe(before);
   });
 
   it('with no hands mounted, draws the world alone', () => {
@@ -237,6 +368,7 @@ describe('the component', () => {
       expect(p.renders).toHaveLength(2);
       const [world] = nodesOf(p.outputNode, (n) => n instanceof WorldAndHandsPassNode);
       expect(world.camera).toBe(h.three().camera);
+      expect(nodesOf(p.outputNode, (n) => n.constructor.name === 'TRAANode'), 'temporal AA on a renderer WebGPU does not draw for').toEqual([]);
       const swapped = new W.PerspectiveCamera();
       h.three().set({ camera: swapped });
       await h.step();
