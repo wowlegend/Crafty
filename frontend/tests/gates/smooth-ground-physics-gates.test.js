@@ -25,6 +25,7 @@ const SEED = 12345;
 const CX = 2, CZ = -3;
 let mesh;
 let world;
+let groundCollider;
 let noise2D;
 
 beforeAll(async () => {
@@ -44,7 +45,10 @@ beforeAll(async () => {
   seedClimate(SEED);
   world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(CX * CHUNK_SIZE, 0, CZ * CHUNK_SIZE));
-  world.createCollider(RAPIER.ColliderDesc.trimesh(mesh.positions, mesh.indices), body);
+  groundCollider = world.createCollider(RAPIER.ColliderDesc.trimesh(mesh.positions, mesh.indices), body);
+  // A standing tree is drawn as its model, so its cells collide as the chunk's second trimesh, as Terrain.jsx makes it.
+  expect(mesh.treeShape, 'SETUP: the chunk grows a tree').toBeTruthy();
+  world.createCollider(RAPIER.ColliderDesc.trimesh(mesh.treeShape.positions, mesh.treeShape.indices), body);
   world.step();
 });
 afterAll(() => setSmoothGround(false));
@@ -67,7 +71,8 @@ function smoothHits() {
         const hit = world.castRayAndGetNormal(new RAPIER.Ray(eye, direction), 8, true);
         if (!hit) continue;
         const t = hit.featureId;
-        const smooth = t !== undefined && mesh.colors[mesh.indices[t * 3] * 3 + 2] === 1;
+        // featureId numbers the triangles of the collider hit; only the ground's own trimesh holds smooth ones.
+        const smooth = t !== undefined && hit.collider.handle === groundCollider.handle && mesh.colors[mesh.indices[t * 3] * 3 + 2] === 1;
         if (!smooth) continue;
         const hitPoint = eye.clone().add(direction.clone().multiplyScalar(hit.timeOfImpact));
         out.push({ hitPoint, normal: { x: hit.normal.x, y: hit.normal.y, z: hit.normal.z }, direction: direction.clone().multiplyScalar(hit.timeOfImpact) });

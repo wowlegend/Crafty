@@ -9,16 +9,17 @@ import { bladeTransform, BLADE_HEIGHT } from '../../src/game/grassVariation.js';
 // SMOOTH LAND IN THE WORKER (World W2 U2; brief docs/superpowers/plans/2026-12-13-world-w2-smooth-land-brief.md). The
 // worker module assigns self.onmessage at import, so it runs here behind a stand-in `self`, as in world-seed-gates.
 //
-// Off, the switch changes nothing: the digests below were taken from the worker before smooth land existed (e1a5c80),
-// over every array a chunk_mesh carries and its grass tops, except chunk (0, 0): the hash put a dungeon there, and
-// dungeons now keep out of the home anchor (world/dungeonStamp.js roomOverlapsHome), so its digest is the one without
-// that room. On, natural ground is one smooth surface and only what was
-// built or grown on it is cubes; two chunks meet without a crack, before and after a dig on their seam.
+// Off, the switch changes nothing: the digests below pin every array a chunk_mesh carries, its grass tops and its trees.
+// They were taken before smooth land existed (e1a5c80) and retaken twice: when dungeons kept out of the home anchor
+// (world/dungeonStamp.js roomOverlapsHome), which took the room out of chunk (0, 0), and when standing trees left the
+// mesh for their models (world/treeSpots.js); (-375, -375), a chunk with no tree, kept its digest through both. On,
+// natural ground is one smooth surface and only what was built or grown on it is cubes; two chunks meet without a
+// crack, before and after a dig on their seam.
 const TODAY = [
-  [2, -3, '9246280826976f91e7b031b34fdea40c'],
-  [0, 0, 'a0523186308c23e81277dc3e8267681b'],
+  [2, -3, '02d5b4bca5eaa72c69e115449610f495'],
+  [0, 0, '53532453a2c9f3877a0a60124143983a'],
   [-375, -375, '0e4ed2d5a87ca3eebc16e762a737a6d9'],
-  [2, 153, '49d4b64c80deb9bc2c2aa9ccef2a46a4'],
+  [2, 153, '640bb9ec890d0f32d9a679b617a0e9fa'],
 ];
 // Natural ground's blocks (grass, dirt, stone, sand, snow, the ores): none of them is ever a cube on unbuilt land.
 const GROUND = new Set([1, 2, 3, 4, 5, 10, 11, 12, 13]);
@@ -47,6 +48,8 @@ const digest = (m) => {
   const h = createHash('sha256');
   for (const k of ['positions', 'normals', 'colors', 'uvs', 'indices', 'ao']) h.update(Buffer.from(m[k].buffer));
   h.update(JSON.stringify(m.grassTops));
+  h.update(Buffer.from(m.trees.buffer));
+  if (m.treeShape) for (const k of ['positions', 'indices']) h.update(Buffer.from(m.treeShape[k].buffer));
   return h.digest('hex').slice(0, 32);
 };
 
@@ -135,7 +138,9 @@ describe('switch on: natural ground is one smooth surface', () => {
       }
       expect(smooth, `chunk (${cx}, ${cz}): smooth vertices`).toBeGreaterThan(500);
       expect([...cubeTypes].filter((t) => GROUND.has(t)), `chunk (${cx}, ${cz}): ground drawn as cubes`).toEqual([]);
-      expect(cube, `SETUP: chunk (${cx}, ${cz}) has trees`).toBeGreaterThan(0);
+      // What grows on it is drawn as its authored model (world/treeSpots.js) and collides as cubes, its own trimesh.
+      expect(m.trees.length, `SETUP: chunk (${cx}, ${cz}) has trees`).toBeGreaterThan(0);
+      expect(m.treeShape && m.treeShape.indices.length, `chunk (${cx}, ${cz}): its trees collide`).toBeGreaterThan(0);
     }
   });
 
