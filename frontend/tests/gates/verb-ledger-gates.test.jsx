@@ -75,6 +75,7 @@ const CX = 3, CZ = -2;
 // A row steps the real Physics for hundreds of frames (about 3 s here); a shared CI runner gets the room to do it.
 const ROW_MS = 60000;
 let act, r, GameMethods, store, S, routeMouseVerb, HOTBAR_BLOCKS, GOODS, destroyVoxelsInRadius, setActive, blockForId, RAPIER;
+let mineTarget;
 
 // The debris' bursts and the smash's order are drawn from Math.random: seeded, so every run plays the same session.
 function mulberry32(a) {
@@ -101,6 +102,7 @@ beforeAll(async () => {
   ({ HOTBAR_BLOCKS } = await import('../../src/world/Blocks.js'));
   ({ GOODS } = await import('../../src/game/forge.js'));
   ({ destroyVoxelsInRadius } = await import('../../src/world/bossSmash.js'));
+  ({ mineTarget } = await import('../../src/world/buildTarget.js'));
   ({ setActive } = await import('../../src/input/inputState.js'));
   const { MinecraftWorld } = await import('../../src/world/Terrain.jsx');
   const { useQuestSystem } = await import('../../src/QuestSystem.jsx');
@@ -166,6 +168,22 @@ function topAt(x, z) {
   const hit = world().castRay(new RAPIER.Ray({ x: x + 0.5, y: 250, z: z + 0.5 }, { x: 0, y: -1, z: 0 }), 300, true,
     RAPIER.QueryFilterFlags.ONLY_FIXED);
   return hit ? Math.round(250 - hit.timeOfImpact) : null;
+}
+/** The terrain's own height at (x, z) exactly, from the fixed colliders only: a top face on cube ground, the surface on
+ *  smooth ground, where it is no whole number. */
+function surfaceAt(x, z) {
+  const hit = world().castRay(new RAPIER.Ray({ x, y: 250, z }, { x: 0, y: -1, z: 0 }), 300, true, RAPIER.QueryFilterFlags.ONLY_FIXED);
+  return hit ? 250 - hit.timeOfImpact : null;
+}
+/** The cell the camera's ray takes with no debris in the world: the fixed colliders' hit, read by the mine's own rule. */
+function terrainCellAhead() {
+  const dir = new THREE.Vector3();
+  camera().getWorldDirection(dir);
+  const hit = world().castRayAndGetNormal(new RAPIER.Ray(camera().position, dir), 8, true, RAPIER.QueryFilterFlags.ONLY_FIXED);
+  if (!hit) return null;
+  const at = camera().position.clone().addScaledVector(dir, hit.timeOfImpact);
+  const { x, y, z } = mineTarget(at, dir.clone().multiplyScalar(hit.timeOfImpact), S(), hit.normal);
+  return `${x}_${y}_${z}`;
 }
 const camera = () => r.three().camera;
 function aim(eye, at) {
@@ -339,28 +357,35 @@ describe('the debris a mine bursts is not the world: 120 frames of it under the 
         const p = b.translation();
         const fx = p.x - Math.floor(p.x), fz = p.z - Math.floor(p.z);
         if (fx < 0.02 || fx > 0.98 || fz < 0.02 || fz > 0.98) return; // on a column's edge the cell under it is a toss-up
-        const ground = topAt(Math.floor(p.x), Math.floor(p.z));
+        const ground = surfaceAt(p.x, p.z);
         if (ground == null || p.y < ground || p.y - ground > 5) return;
         if (!pick || p.y < pick.p.y) pick = { p, ground };
       });
       if (!pick) continue;
       const { p, ground } = pick;
-      const col = { x: Math.floor(p.x), z: Math.floor(p.z) };
       every.aimed++;
       aim([p.x, p.y + 1.5, p.z - 0.05], [p.x, ground, p.z]);
       const dir = new THREE.Vector3();
       camera().getWorldDirection(dir);
       const seen = world().castRay(new RAPIER.Ray(camera().position, dir), 8, true);
       if (seen && seen.collider.parent()?.isDynamic()) every.debrisSeen++;
-      const terrainCell = `${col.x}_${ground - 1}_${col.z}`;
+      const terrainCell = terrainCellAhead();
       const h = GameMethods.castBuildRay();
       if (h?.targetCoords === terrainCell) every.build++; else wrong.push(`f${f} build ${h?.targetCoords} not ${terrainCell}`);
-      await r.step(1, 0); // a frame of no time: the outline casts again from the new pose, the world does not move
+      // Frames of no time, so the world does not move: one from a metre up, then one from this pose. The outline recasts at
+      // 20 Hz or when the camera moves a few centimetres, so the move there and back makes it cast from this very pose.
+      const pose = camera().position.clone();
+      camera().position.y += 1;
+      camera().updateMatrixWorld(true);
+      await r.step(1, 0);
+      camera().position.copy(pose);
+      camera().updateMatrixWorld(true);
+      await r.step(1, 0);
       const o = outline[0].position;
       if (`${o.x - 0.5}_${o.y - 0.5}_${o.z - 0.5}` === terrainCell) every.outline++; else wrong.push(`f${f} outline ${o.x},${o.y},${o.z}`);
       const down = GameMethods.castWorldRay({ x: p.x, y: p.y + 1, z: p.z }, { x: 0, y: -1, z: 0 }, 8);
       if (down && Math.abs(down.toi - (p.y + 1 - ground)) < 1e-3) every.anvil++; else wrong.push(`f${f} anvil ${down?.toi}`);
-      const g = S().getMobGroundLevel(p.x - 0.1, p.z - 0.1);
+      const g = S().getMobGroundLevel(p.x - 0.1, p.z - 0.1); // the probe reads 0.1 on, so this is the column at p
       if (g != null && Math.abs(g - ground) < 1e-3) every.ground++; else wrong.push(`f${f} ground ${g}`);
     }
     setActive(false);
@@ -392,9 +417,14 @@ describe('a cell placed since the last world step is seen by the next click and 
     // The presence check: the world's own query, the broad phase alone, still meets the ground under the new cell.
     const dir = new THREE.Vector3();
     camera().getWorldDirection(dir);
-    const bvh = world().castRay(new RAPIER.Ray(camera().position, dir), 8, true, RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC);
-    const toGround = camera().position.distanceTo(new THREE.Vector3(c.x + 0.5, top, c.z + 0.5));
-    expect(bvh?.timeOfImpact, 'SETUP: the world\'s own query already sees the new cell, so this measures nothing').toBeCloseTo(toGround, 3);
+    const ray = new RAPIER.Ray(camera().position, dir);
+    const bvh = world().castRay(ray, 8, true, RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC);
+    // Where the ray enters the new cell's own collider. The ground lies a whole cell below that on cube ground; smooth
+    // ground runs through the cell itself, so the query that missed the cell still meets the ground over half a cell on.
+    const intoCell = stand[0].castRay(ray, 8, true);
+    expect(intoCell, 'SETUP: the camera\'s ray does not cross the new cell').toBeGreaterThan(0);
+    expect(bvh?.timeOfImpact, 'SETUP: the world\'s own query already sees the new cell, so this measures nothing')
+      .toBeGreaterThan(intoCell + 0.5);
     // The next click between the same pair of frames: Terrain.jsx's castBuildRay.
     let next;
     await act(async () => { next = GameMethods.castBuildRay(); });
