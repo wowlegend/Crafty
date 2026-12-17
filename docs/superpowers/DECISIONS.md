@@ -36,8 +36,9 @@ twentieth. The world pass now draws its opaque surfaces, then its transparent on
 ground's albedo, normal and motion stay under an overlay (the sea, which writes depth, still writes its own albedo and
 normal), and the overlay's alpha is max-blended into the velocity target's unused alpha, where the chain shows the
 current frame (FSR's reactive mask). The mask rides in that alpha because a fifth target would cost 40 bytes a pixel
-where WebGPU guarantees 32. The node bloom's radius goes from 0 to pmndrs' 0.85, so a WebGPU firefly has the glow the
-WebGL one has. Reflection: TRAA landed judged on a frame with no particles in it; a temporal pass needs a frame where
+where WebGPU guarantees 32. The node bloom's radius stays 0: tried at pmndrs' 0.85, three's BloomNode laid a haze over
+the whole frame that lifted the characters' outlines off their ink and tinted the grey card (feedback-grammar and
+light-script failed under WebGPU), while the firefly's halo came back with the reactive mask alone. Reflection: TRAA landed judged on a frame with no particles in it; a temporal pass needs a frame where
 something moves and writes no depth before it is called done, and the look runner now shoots both renderers. The second draw
 lifts the scene's sky first: three r187 clears colour and depth for a Color background even with autoClear off, and
 this PR's own real-GPU WebGPU frames showed the world wiped to the fog colour before the fix; the look runner caught it
@@ -47,7 +48,9 @@ before landing, which is what it is for.
 oceanLook.js NIGHT_DESAT, NIGHT_EMISSIVE_DIM, nightOf). The coast frame at 0.75 reads the same sea colour on the Dec 13
 look sheets as on Dec 17 (sRGB 28, 98, 133 on both); the dark sheets were nights with mobs near the player, under the
 danger mood's dense fog. Still, the calm midnight sea kept all its chroma for its lightness while the land lost half
-(OKLCH C/L, on the light gates' model and on the frames alike), so it read as lit tropical water. By night the water's
+(OKLCH C/L, on the light gates' model and on the frames alike), so it read as lit tropical water. The cyan the look runner
+flagged is that calm sea under the WebGPU renderer, the default since Dec 17, whose node ocean lacked any night term
+(main's WebGPU coast frame at 0.75 reads sRGB 33, 84, 104; with this fix 53, 64, 81). By night the water's
 albedo now gives up 0.8 of its chroma toward its own luminance and its emissive 0.85 of its glow, weighted by the sun's
 height, in the classic patch and the node twin; the model puts the midnight sea's C/L at 0.61 of noon's. Reflection: a
 look sheet whose mood is not pinned compares different weather; the look runner should record the danger mood per

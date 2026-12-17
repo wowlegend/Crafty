@@ -177,10 +177,11 @@ export function transparentTargets() {
  *  every opaque surface (and the hands) clears to. */
 const velocityTarget = () => vec4(velocity, float(0), float(0));
 
-// How far the bloom spreads. GameScene's pmndrs Bloom runs its mipmap blur at radius 0.85, which weights the wide mips
-// most; three r187's BloomNode lerps its five mips' weights from tight (0) to wide (1). At 0 the node chain's bloom
-// hugged each light, and a firefly under WebGPU showed as a dot with no halo where WebGL drew it a soft glow.
-export const BLOOM_RADIUS = 0.85;
+// How far the bloom spreads. three r187's BloomNode lerps its five mips' weights from tight (0) to wide (1), and unlike
+// pmndrs' mipmap blur its wide end lays a haze over the whole frame: at 0.85 it lifted the characters' near-black
+// outline off the ink threshold and tinted the grey card past 0.03 of chroma (feedback-grammar and light-script under
+// WebGPU). The firefly's halo comes from its staying in the frame under TRAA (the reactive mask), not from the spread.
+export const BLOOM_RADIUS = 0;
 
 // GodRaysEffect's resolution scale: the sun, its blur and the shafts are drawn at half the frame's size.
 const SHAFT_SCALE = 0.5;
