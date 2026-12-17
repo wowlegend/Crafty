@@ -1073,7 +1073,7 @@ beat('g', 'ward: the Forge sells a lantern; placed, 200 ambient attempts put non
     standIn('a lantern put in the bag by the store\'s addToInventory');
     await page.evaluate(() => window.useGameStore.getState().addToInventory('lantern', 1));
   }
-  let lantern = await placeLantern(page, ctx);
+  let lantern = await placeLantern(page, ctx, lap);
   lap('lantern placed');
   if (!lantern) {
     standIn(`the place a lantern would stand (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}), for the attempts around it`);
@@ -1166,7 +1166,7 @@ async function worldSettled(page) {
     .catch(async () => { throw new Error(`PRESENCE: the streamer still had ${await page.evaluate(() => window.__craftyTest.call('readChunksInFlight'))} chunks in flight after 60 s`); });
 }
 
-async function placeLantern(page, { red }) {
+async function placeLantern(page, { red }, lap = () => {}) {
   presence((await page.locator('[data-hotbar-block]').count()) > 0, 'the hotbar shows no slot at all: no lantern slot could be read');
   const slot = page.locator('[data-hotbar-block="lantern"]');
   if (!red('slot', (await slot.count()) === 1, 'no lantern slot on the hotbar: block 16 is not in the game')) {
@@ -1191,11 +1191,14 @@ async function placeLantern(page, { red }) {
     await page.waitForTimeout(120); // past the stepper's 80 ms gesture gap: the next notch is its own gesture, one slot
   }
   presence((await picked()) === 'lantern', `the wheel never reached the lantern slot (selected ${JSON.stringify(await picked())}, slots ${slots.join(' ')})`);
+  lap('lantern selected');
   await stand(page, { x: LANTERN_STAND[0], z: LANTERN_STAND[1], heading: 0, pitch: -50 });
+  lap('at the lantern stand');
   // The eye is aimed at the top of the ground cell two ahead, not by a fixed pitch: where the ground steps down toward the
   // body the fixed pitch met the step's side, and the cell in front of that face is the one the body stands in ("No room:
   // you're standing there", 8c4eefb0, (f) and (g) 3/3).
   await worldSettled(page);
+  lap('world settled at the stand');
   presence(await page.evaluate(aimAtCellTop, { x: LANTERN_STAND[0], z: LANTERN_STAND[1] - 2 }), 'no ground two cells ahead of the stand to aim at');
   await page.evaluate(frames, 10);
   await holdActive(page);
@@ -1204,6 +1207,7 @@ async function placeLantern(page, { red }) {
   // A refusal raises its text through addNotification with no notice key, so the DOM log above never holds it.
   const raised = await raisedMark(page);
   const inFlight = await page.evaluate(() => window.__craftyTest.call('readChunksInFlight'));
+  lap('aimed, clicking');
   const clickedAt = Date.now();
   await page.mouse.click(640, 400, { button: 'right' });
   const bagAfterClick = await page.evaluate(() => window.useGameStore.getState().inventory.blocks.lantern ?? 0);
