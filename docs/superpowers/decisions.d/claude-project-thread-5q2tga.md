@@ -1,3 +1,5 @@
+## 2026-12-17 — the WebGPU look: overlays survive TAA, the night sea, the hands
+
 D+1. **Transparent overlays leave TRAA's history alone, through a reactive mask** (frontend/src/render/nodePostFx.jsx).
 The real-GPU WebGPU frames of #130 lost the fireflies, the rain and the clouds once TRAA was on: they write no depth
 or velocity, so TRAA reprojected the ground's history under them and its variance box clipped a few-pixel light to a
