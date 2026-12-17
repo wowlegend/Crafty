@@ -91,9 +91,10 @@ describe('the ocean node material', () => {
     expect(Object.keys(u ?? {}).sort()).toEqual(['uCenter', 'uTime', ...Object.keys(oceanLookUniforms())].sort());
     expect(u.uTime.value).toBe(4);
     // Ocean.jsx's frame loop writes the hour's light through writeOceanLight, which must reach these nodes' values.
-    writeOceanLight(u, { skyHorizon: new W.Color(0.1, 0.2, 0.3), keyDir: [0, 0, 1], keyColor: new W.Color(1, 1, 1), keyIntensity: 2 });
+    writeOceanLight(u, { skyHorizon: new W.Color(0.1, 0.2, 0.3), keyDir: [0, 0, 1], keyColor: new W.Color(1, 1, 1), keyIntensity: 2, sunDir: [0, -1, 0] });
     expect(u.skyHorizon.value.toArray()).toEqual([0.1, 0.2, 0.3]);
     expect(u.uKeyDir.value.toArray()).toEqual([0, 0, 1]);
+    expect(u.uNight.value, 'the night term does not reach the node').toBe(1);
   });
 
   for (const name of ['glsl', 'wgsl']) {
@@ -110,9 +111,9 @@ describe('the ocean node material', () => {
       expect(built[name].vertex, 'no wave term in the vertex program').toMatch(/\bcos\b/);
     });
 
-    it(`${name.toUpperCase()}: the fragment program reads the foam, the sky colour and the key light`, () => {
+    it(`${name.toUpperCase()}: the fragment program reads the foam, the sky colour, the key light and the night term`, () => {
       const bound = boundUniformNodes(built[name]);
-      for (const k of ['uFoamColor', 'skyHorizon', 'uKeyDir', 'uKeyLight']) {
+      for (const k of ['uFoamColor', 'skyHorizon', 'uKeyDir', 'uKeyLight', 'uNight']) {
         expect(bound, `${k} is not bound`).toContain(material.userData.shader.uniforms[k]);
       }
       expect(built[name].fragment, 'the foam varying does not reach the fragment program').toMatch(/vFoam/);
