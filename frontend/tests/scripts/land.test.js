@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, landedClaims, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, landedClaims, collapseAfterMerge, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -232,6 +232,28 @@ describe('landedClaims', () => {
     expect(landedClaims(main, main, 123)).toEqual([]);
     expect(landedClaims(main, main, 120)).toEqual([]);
     expect(landedClaims(main, main + '**Landed, PR #1234** (later).\n', 123)).toEqual([]);
+  });
+});
+
+describe('collapseAfterMerge: one registry row per id after merging main in', () => {
+  const row = (id, extra = {}) => JSON.stringify({ id, state: 'open', ...extra });
+  it('keeps main\'s own copy of an id the merge left twice, at the first copy\'s place, even at the same state', () => {
+    const mainText = [row('a', { note: 'main' }), row('b')].join('\n');
+    const merged = [row('a', { note: 'branch' }), row('b'), row('c'), row('a', { note: 'main' })].join('\n');
+    const r = collapseAfterMerge(merged, mainText);
+    expect(r.conflicts).toEqual([]);
+    expect(r.collapsed).toEqual(['a']);
+    expect(r.text.split('\n')).toEqual([row('a', { note: 'main' }), row('b'), row('c')]);
+  });
+  it('falls back to the copy furthest along where neither is main\'s, and names a same-state clash for a hand merge', () => {
+    const merged = [row('x'), row('x', { state: 'closed' })].join('\n');
+    expect(collapseAfterMerge(merged, '').text).toBe(row('x', { state: 'closed' }));
+    const clash = [row('y', { note: 1 }), row('y', { note: 2 })].join('\n');
+    expect(collapseAfterMerge(clash, '')).toEqual({ text: clash, collapsed: [], conflicts: ['y'] });
+  });
+  it('leaves a registry with no repeated id as it was', () => {
+    const t = [row('a'), row('b')].join('\n') + '\n';
+    expect(collapseAfterMerge(t, t)).toEqual({ text: t, collapsed: [], conflicts: [] });
   });
 });
 

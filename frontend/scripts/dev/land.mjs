@@ -42,6 +42,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dedupe } from '../ci/registry-dedupe.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 export const LOCK = 'land:landing';
@@ -261,7 +262,8 @@ export const fragmentName = (branch) => `${branch.replace(/[^A-Za-z0-9._-]+/g, '
 
 function sh(cmd, args, { cwd = ROOT, input, allowFail = false } = {}) {
   try {
-    return execFileSync(cmd, args, { cwd, encoding: 'utf8', input, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] }).trim();
+    // The registry alone is over a megabyte, the default output cap.
+    return execFileSync(cmd, args, { cwd, encoding: 'utf8', input, maxBuffer: 64 * 1024 * 1024, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] }).trim();
   } catch (e) {
     if (allowFail) return null;
     const msg = String(e.stderr || e.stdout || e.message).trim();
@@ -483,6 +485,20 @@ function main(argv) {
         : `main merged into #${pr.number} without conflicts, but the merge commit was refused: ${mergeError}\nThe merge is staged: fix what the hook names, commit it, then run prepare again.`);
       return 1;
     }
+    // The registry merges by union, so a row edited on both sides comes out twice, and the fold's commit hook refuses a
+    // repeated id: collapse them in a commit of their own before folding.
+    const reg = join(ROOT, 'memory/registry.jsonl');
+    const once = collapseAfterMerge(readFileSync(reg, 'utf8'), git('show', 'origin/main:memory/registry.jsonl'));
+    if (once.conflicts.length) {
+      console.log(`main merged into #${pr.number}, but registry id(s) ${once.conflicts.join(', ')} appear twice, neither copy main's, at the same state with different text. Merge each by hand in memory/registry.jsonl, commit, then run prepare again.`);
+      return 1;
+    }
+    if (once.collapsed.length) {
+      writeFileSync(reg, once.text);
+      git('add', '--', 'memory/registry.jsonl');
+      git('commit', '-q', '-m', 'records: one row per id after the merge from main');
+      console.log(`collapsed ${once.collapsed.length} registry id(s) the merge left twice: ${once.collapsed.join(', ')}`);
+    }
     const r = foldInTree();
     if (r.folded.length) {
       git('add', '-A', '--', ...r.changed);
@@ -505,6 +521,49 @@ function main(argv) {
   }
   console.error(`land: unknown command ${cmd}`);
   return 2;
+}
+
+/**
+ * PURE. One registry row per id after merging main in: where an id comes out twice and one copy is main's own line,
+ * that copy stays, since main is what landed; any other repeat goes by registry-dedupe (the copy furthest along).
+ * The kept row takes the first copy's place.
+ * @param {string} text the merged registry
+ * @param {string} mainText main's registry
+ * @returns {{text: string, collapsed: string[], conflicts: string[]}}
+ */
+export function collapseAfterMerge(text, mainText) {
+  const idOf = (line) => {
+    try {
+      const row = line.trim() ? JSON.parse(line) : null;
+      return row && typeof row.id === 'string' ? row.id : null;
+    } catch {
+      return null;
+    }
+  };
+  const onMain = new Map();
+  for (const line of mainText.split('\n')) {
+    const id = idOf(line);
+    if (id) onMain.set(id, line);
+  }
+  const lines = text.split('\n');
+  const copies = new Map();
+  lines.forEach((line, i) => {
+    const id = idOf(line);
+    if (id) copies.set(id, [...(copies.get(id) || []), i]);
+  });
+  const drop = new Set();
+  const collapsed = [];
+  for (const [id, at] of copies) {
+    if (at.length < 2) continue;
+    const mainAt = at.find((i) => lines[i] === onMain.get(id));
+    if (mainAt === undefined) continue;
+    lines[at[0]] = lines[mainAt];
+    for (const i of at.slice(1)) drop.add(i);
+    collapsed.push(id);
+  }
+  const rest = dedupe(lines.filter((_, i) => !drop.has(i)).join('\n'));
+  if (rest.conflicts.length) return { text, collapsed: [], conflicts: rest.conflicts };
+  return { text: rest.text, collapsed: [...collapsed, ...rest.collapsed.map((c) => c.id)], conflicts: [] };
 }
 
 /** Clear a stopped holder: land its head when that passed and main has not moved past it, else requeue it. */
