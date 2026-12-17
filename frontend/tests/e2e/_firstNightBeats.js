@@ -319,12 +319,30 @@ async function withinPageTicks(page, cond, arg) {
   return page.evaluate(({ src, arg }) => !!new Function('a', `return (${src})(a)`)(arg), { src, arg });
 }
 
+/** For a beat that reads the clock or the siege across a night and not the fight: the player is topped up, or stood
+ *  back up as the death screen's respawn does, on every reading. The clock holds while the player is dead
+ *  (game/useDayNightClock.js), and on a starved runner the night's waves killed the idle player at the Hearth before
+ *  dawn, so (h) never reached day 2 (3be47666, shard 5, all three tries: "alive":false). Installs the page's hook. */
+const keepPlayerAlive = () => {
+  window.__fnKeepAlive = () => {
+    const s = window.useGameStore.getState();
+    if (!s.isAlive) s.respawn();
+    else if (s.playerHealth < s.maxHealth) window.useGameStore.setState({ playerHealth: s.maxHealth });
+  };
+  window.__fnKeepAlive();
+  return true;
+};
+
 /** A real crossing of `boundary` from `units` before it, with the input gate held first (the clock runs only while
  *  it is open); waits for the phase it leads into, and names the clock's gates when it never comes. */
-async function crossInto(page, boundary, units, isDay, what) {
+async function crossInto(page, boundary, units, isDay, what, { keepAlive = false } = {}) {
+  if (keepAlive) await page.evaluate(keepPlayerAlive);
   await startPlayActive(page);
   await crossFrom(page, boundary, units);
-  if (!(await withinPageTicks(page, (d) => window.useGameStore.getState().isDay === d, isDay))) {
+  const phase = keepAlive
+    ? (d) => { window.__fnKeepAlive(); return window.useGameStore.getState().isDay === d; }
+    : (d) => window.useGameStore.getState().isDay === d;
+  if (!(await withinPageTicks(page, phase, isDay))) {
     throw new Error(`PRESENCE: the clock never crossed into ${what} from ${units} units before it, in ${PAGE_TICKS} of the page's seconds: ${JSON.stringify(await page.evaluate(readClockGates))}`);
   }
 }
@@ -362,13 +380,15 @@ async function intoNightOne(page) {
 
 /** From inside night `n`, on to just after wave 3's place in the night (380 units in, Move C); whether wave 3 came and
  *  was placed. */
-async function toWaveThree(page, n) {
+async function toWaveThree(page, n, { keepAlive = false } = {}) {
+  if (keepAlive) await page.evaluate(keepPlayerAlive);
   await page.evaluate((t) => window.useGameStore.getState().setGameTime(t), (2 * n - 1) * HALF_CYCLE_UNITS + 375);
-  const came = await withinPageTicks(page, (night) => {
+  const came = await withinPageTicks(page, ({ night, keep }) => {
+    if (keep) window.__fnKeepAlive();
     // Launched and placed: a wave is launched on its unit and placed up to three a second after (night/siegeRun.js).
     const siege = window.useGameStore.getState().siege;
     return (siege?.wave ?? 0) >= 3 && (siege?.night ?? night) === night && (siege?.members || []).some((m) => m.wave === 2);
-  }, n);
+  }, { night: n, keep: keepAlive });
   return { came, night: await page.evaluate(readNight) };
 }
 
@@ -1053,17 +1073,17 @@ beat('h', 'lend: on night 1 a lit Hearth fills the bar to 100 as wave 3 is place
   await intoNightOne(page);
   await page.evaluate(() => window.useGameStore.setState({ ember: 40 }));
   const mark = await noticeMark(page);
-  const one = await toWaveThree(page, 1);
+  const one = await toWaveThree(page, 1, { keepAlive: true });
   red('wave3', one.came, `no siege, so no wave 3 to lend at: the store holds ${JSON.stringify(one.night.siege)}`);
   red('lend', one.came && one.night.ember === 100, `wave 3 of night 1 left the bar at ${one.night.ember}, not 100`);
   const lines = (await noticesSince(page, mark)).filter((k) => k === 'notice.hearthLends');
   red('line', lines.length === 1, `the lend's line showed ${lines.length} times`);
   // Night 2: through dawn and the day by the clock's own crossings, the bar at 40 again at wave 3.
-  await crossInto(page, 2 * HALF_CYCLE_UNITS, ONE_TICK, true, 'day 2');
-  await crossInto(page, 3 * HALF_CYCLE_UNITS, ONE_TICK, false, 'night 2');
+  await crossInto(page, 2 * HALF_CYCLE_UNITS, ONE_TICK, true, 'day 2', { keepAlive: true });
+  await crossInto(page, 3 * HALF_CYCLE_UNITS, ONE_TICK, false, 'night 2', { keepAlive: true });
   presence((await page.evaluate(readNight)).nightCount === 2, 'the crossing into night 2 did not count night 2');
   await page.evaluate(() => window.useGameStore.setState({ ember: 40 }));
-  const two = await toWaveThree(page, 2);
+  const two = await toWaveThree(page, 2, { keepAlive: true });
   red('night2', two.came && two.night.ember === 40, two.came
     ? `night 2 lent the roar too: the bar at ${two.night.ember} at wave 3`
     : `no wave 3 on night 2 to refuse the lend at: the store holds ${JSON.stringify(two.night.siege)}`);
