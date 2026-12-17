@@ -313,6 +313,8 @@ describe('F9 — every Aspect is offered; a locked one opens Talents', () => {
     expect(getInput().roar, 'a locked roar wrote its intent on the press').toBe(false);
     fireEvent.pointerUp(roarSector(), { pointerId: 7 });
     expect(getInput().roar, 'a locked roar wrote its intent on the release').toBe(false);
+    fireEvent.click(roarSector()); // the tap's click, which opens the panel (touch-opens-on-click-gates)
+    expect(getInput().roar, 'a locked roar wrote its intent on the click').toBe(false);
     expect(onOpenTalents).toHaveBeenCalledTimes(1);
     expect(getInput().active, 'the panel opened under a live touch surface — its taps would be routed into look').toBe(false);
   });

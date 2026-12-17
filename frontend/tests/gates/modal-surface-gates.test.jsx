@@ -19,11 +19,11 @@ import { ownsTouch } from '../../src/input/touchOwnership.js';
 
 // A MODAL'S BACKDROP CLOSES ONLY FOR A PRESS THAT BEGAN ON IT, AND A MODAL ON ITS WAY OUT IS NO LONGER A SURFACE.
 //
-// 1. The touch tray's rows act on the lift and unmount under the finger (ui/TouchControls.jsx); the browser's click for
-//    that tap is then hit-tested where the finger was, on the backdrop of the panel the lift just opened, and the
-//    backdrop's onClick closed it (the app half of AUDIT:input:ipad-tray-ghost-click, which CI's Chromium showed). A drag
-//    that begins inside a panel's card and ends on the backdrop is the same shape. The backdrop now closes only when the
-//    press began on it. The real TouchControls and MenuSystem, as the audit verifier drove them; jsdom does not hit-test,
+// 1. A click that did not begin on a backdrop must not close its panel. The touch tray's rows acted on the lift, and the
+//    browser's click for that tap was hit-tested on the backdrop of the panel the lift had opened, which closed it (the
+//    app half of AUDIT:input:ipad-tray-ghost-click, which CI's Chromium showed); the rows now act on the click
+//    (touch-opens-on-click-gates), and a stray click on a backdrop still lands. A drag that begins inside a panel's card
+//    and ends on the backdrop is the same shape. The backdrop closes only when the press began on it. The real TouchControls and MenuSystem, as the audit verifier drove them; jsdom does not hit-test,
 //    so the click is dispatched on the backdrop, where the browser lands it.
 // 2. A panel inside AnimatePresence stays in the DOM through its exit. While it faded it still declared aria-modal, which
 //    the touch layer reads as a control that owns its touches (input/touchOwnership.js, lane L1), and it still took the
@@ -64,12 +64,13 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); setActive(false); });
 
-/** A tap's lift on a tray row: the opener first, then the row's press and lift (the row unmounts on the lift). */
+/** A tap on a tray row: the opener first, then the row's press, lift and click (the row unmounts on the click). */
 async function liftOnRow(row) {
   fireEvent.pointerUp(screen.getByTestId('touch-panels'));
   const btn = screen.getByTestId(`touch-tray-${row}`);
   fireEvent.pointerDown(btn);
   fireEvent.pointerUp(btn);
+  fireEvent.click(btn);
 }
 
 describe('the backdrop closes only for a press that began on it', () => {
@@ -80,7 +81,7 @@ describe('the backdrop closes only for a press that began on it', () => {
       await liftOnRow(row);
       const backdrop = await screen.findByTestId(modal, {}, { timeout: 10000 });
       expect(useGameStore.getState()[flag], `SETUP: the ${row} row did not open its panel`).toBe(true);
-      fireEvent.click(backdrop); // the tap's own click, landing on the new backdrop
+      fireEvent.click(backdrop); // a stray click on the new backdrop
       const afterGhost = useGameStore.getState()[flag];
       fireEvent.pointerDown(backdrop.firstElementChild); // a drag from inside the card...
       fireEvent.click(backdrop); // ...released over the backdrop
