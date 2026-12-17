@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stepDragon, dragonCtx, roarFalloff, DRAGON_MOVES, CORE_MOVES } from './dragonMoves.js';
+import { stepDragon, dragonCtx, roarFalloff, lavaBurns, DRAGON_MOVES, CORE_MOVES } from './dragonMoves.js';
 import { createBossCombat } from './bossCombat.js';
 
 // EVERY ATTACK HAS A TELL (DECISIONS 2026-10-30 item 123). The dragon's rules as a pure machine over the shared record
@@ -295,5 +295,20 @@ describe('the tail sweep', () => {
   });
   it('misses past its radius', () => {
     expect(sweepAt(6.5, 0)).toEqual([{ type: 'whiff', move: 'tailSweep' }]);
+  });
+});
+
+describe('lavaBurns: an armed zone burns the ground it was cast on, not a pillar above it', () => {
+  const zone = { x: 10, y: 20.05, z: -4 };
+  it('burns a player standing inside the ring, and one jumping in it', () => {
+    expect(lavaBurns(zone, { x: 11, y: 20, z: -4 })).toBe(true);
+    expect(lavaBurns(zone, { x: 11, y: 21.3, z: -4 })).toBe(true);
+  });
+  it('does not burn a player on a 4-block pillar inside the ring, or one under it', () => {
+    expect(lavaBurns(zone, { x: 11, y: 24, z: -4 })).toBe(false);
+    expect(lavaBurns(zone, { x: 11, y: 16, z: -4 })).toBe(false);
+  });
+  it('does not burn a player outside the ring', () => {
+    expect(lavaBurns(zone, { x: 10 + DRAGON_MOVES.lava.radius + 0.1, y: 20, z: -4 })).toBe(false);
   });
 });

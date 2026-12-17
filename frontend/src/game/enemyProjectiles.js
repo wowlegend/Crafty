@@ -32,6 +32,10 @@ const _from = { x: 0, y: 0, z: 0 };
 /** How far above a mob's position (its feet plus half a metre, systems/AIWorkerSystem.jsx) an archer draws: its chest. */
 export const ARCHER_DRAW_HEIGHT = 0.8;
 
+/** How far back along its flight a landed arrow's source point sits: far enough that the hit reads from the arrow's
+ * side even when it lands at the player's centre. */
+export const ARROW_SOURCE_BACK_M = 4;
+
 /**
  * Where an archer at `pos` ([x, y, z], a mob's position) looses at `target` ([x, y, z]): { origin, dir }, the arrow a
  * metre out from its chest along the unit `dir`, or null when `blocked(a, b)` finds solid ground between its chest and
@@ -51,11 +55,12 @@ export function arrowLaunch(pos, target, blocked = null) {
 /**
  * Advance every arrow by `dt` world seconds. `blocked(a, b)`, when given, says whether solid terrain lies on the segment
  * from a to b ({x, y, z} each): an arrow whose slice meets it is spent where it struck, and one inside the hit radius
- * lands only with nothing solid between it and the player, so a wall or a shelter stops arrows (an archer's arrows went
- * through terrain, 15 a hit, to a player sealed in).
+ * lands only with nothing solid between it and the player, so a wall or a shelter stops arrows. `landed` holds the
+ * point each landing arrow came from, a few metres back along its flight, so the hit can be shown from its side.
  */
 export function stepEnemyProjectiles(list, dt, playerPos, blocked = null) {
   const survivors = [];
+  const landed = [];
   let hits = 0;
   // SUBSTEPPED. Each projectile is advanced in slices small enough that it cannot pass through the
   // player between two samples. Hits are counted at most ONCE per projectile -- a substepped loop that
@@ -75,9 +80,15 @@ export function stepEnemyProjectiles(list, dt, playerPos, blocked = null) {
       else if (p.position.distanceTo(playerPos) < ENEMY_PROJECTILE_HIT_RADIUS && !(blocked && blocked(p.position, playerPos))) hit = true;
       remaining -= step;
     }
-    if (hit) { hits++; continue; }
+    if (hit) {
+      hits++;
+      const v = Math.hypot(p.velocity.x, p.velocity.y, p.velocity.z) || 1;
+      const k = ARROW_SOURCE_BACK_M / v;
+      landed.push([p.position.x - p.velocity.x * k, p.position.y - p.velocity.y * k, p.position.z - p.velocity.z * k]);
+      continue;
+    }
     if (spent) continue;
     if (p.age < ENEMY_PROJECTILE_TTL_SEC) survivors.push(p);
   }
-  return { survivors, hits };
+  return { survivors, hits, landed };
 }

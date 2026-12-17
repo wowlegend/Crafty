@@ -50,10 +50,10 @@ export const EnemyProjectileSystem = ({ blocked = null }) => {
     if (list.length === 0) return;
     if (!camera) return; // early-frame guard (mirrors sibling systems) — the camera stands in before the body exists
     // A bolt is aimed at the point the mobs sense the player from, and lands there (systems/playerSensePoint.js).
-    const { survivors, hits } = stepEnemyProjectiles(list, delta, playerSensePoint(camera, _hitPoint), blocked);
-    if (hits > 0) {
+    const { survivors, landed } = stepEnemyProjectiles(list, delta, playerSensePoint(camera, _hitPoint), blocked);
+    if (landed.length > 0) {
       const damagePlayer = useGameStore.getState().damagePlayer;
-      if (damagePlayer) for (let i = 0; i < hits; i++) damagePlayer(15, 'projectile');
+      if (damagePlayer) for (const from of landed) damagePlayer(15, 'projectile', from);
     }
     if (survivors.length !== list.length) {
       liveRef.current = survivors;
