@@ -49,9 +49,11 @@ test.describe('ore glow', () => {
       const d = new V(); cam.getWorldDirection(d); d.y = 0; d.normalize();
       const facing = Math.abs(d.x) > Math.abs(d.z) ? [Math.sign(d.x), 0] : [0, Math.sign(d.z)];
       const cx = Math.floor(cam.position.x), cz = Math.floor(cam.position.z);
-      // The row's cell height. place() fills the cell that CONTAINS the hit point (it steps 0.01 along the normal, so
-      // a hit at a cell's centre stays in that cell). The first version aimed at the cell below eye level and measured
-      // the one above it, where nothing was placed: its patches read sky and far terrain, never the three faces.
+      // The row's cell height. Each place() is handed a hit on the cell's floor face with the normal up, as a build ray
+      // on a cube face lands: it steps 0.01 along the normal into the cell, on either ground. A point inside the cell
+      // would read as a hit on smooth ground's surface (world/smoothHit.js) and fill the cell above. The first version
+      // aimed at the cell below eye level and measured the one above it, where nothing was placed: its patches read sky
+      // and far terrain, never the three faces.
       const eye = Math.floor(cam.position.y);
       const by = eye + RAISE;
       const tried = [];
@@ -79,7 +81,7 @@ test.describe('ore glow', () => {
         s.setSelectedBlock(block);
         s.addToInventory(block, 4);
         // `place` resolves once the worker has answered which cells it filled; the store records only those.
-        await window.GameMethods.terrainVerbs.place({ hitPoint: new V(x + 0.5, by + 0.5, z + 0.5), normal: { x: 0, y: 1, z: 0 } });
+        await window.GameMethods.terrainVerbs.place({ hitPoint: new V(x + 0.5, by, z + 0.5), normal: { x: 0, y: 1, z: 0 } });
         cells.push({ block, x, y: by, z, placed: window.useGameStore.getState().worldBlocks.get(`${x}_${by}_${z}`) ?? null });
       }
       // The camera is pinned at the centre of the eye's cell, facing the middle block's near face square. The eye
