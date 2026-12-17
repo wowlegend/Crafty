@@ -37,10 +37,12 @@ export const WAVE_CAP = 10;
 export const HUB_SLOTS = 4;
 /** The captain's health, x its type's: night 1's is gentle. */
 export const CAPTAIN_SCALE = Object.freeze({ firstNight: 1.6, later: 2.4 });
-/** Night 1's wave marchers stand at this much of a husk's health. At a husk's own, a defender by the fire cut each down
- *  in about 4 s and the night's twelve held a hostile within 8 m of them for 47 to 54 s of the brief's 60 (J1 on
- *  39e380b5 and dc53c830); later nights bring more, and ember elites, instead. */
-export const NIGHT_ONE_MARCHER_SCALE = 1.25;
+/** Night 1's wave marchers, by wave, stand at this much of a husk's health. At a husk's own, a defender by the fire cut
+ *  each down in about 4 s and the night's twelve held a hostile within 8 m of them for 47 to 54 s of the brief's 60 (J1
+ *  on 39e380b5 and dc53c830). At 1.25 in every wave a level-1 defender fell to 26 % in wave 1 and kept over 80 % of a
+ *  levelled bar after it (J1 on c264a90f), so wave 1 stays a husk's own and the levelled waves 2 and 3 carry 1.4. Later
+ *  nights bring more marchers and ember elites instead. */
+export const NIGHT_ONE_MARCHER_SCALE = Object.freeze([1, 1.4, 1.4]);
 /** The horn clears room only among mobs farther than this from the player, farthest first, so what it retires is the
  *  day's population least in play; at 30 m a mob can still be seen leave, which is why it goes through the death
  *  dissolve rather than vanishing. */
@@ -183,7 +185,7 @@ export function planNight({ night, zoneTier = 0, seed = 0, landScore = () => 0 }
     while (members.length < size) {
       const elite = elites > 0 ? 'ember' : null;
       if (elite) elites -= 1;
-      members.push({ type: pickType(rng, night), role: 'wave', elite, scale: night <= 1 ? NIGHT_ONE_MARCHER_SCALE : 1 });
+      members.push({ type: pickType(rng, night), role: 'wave', elite, scale: night <= 1 ? NIGHT_ONE_MARCHER_SCALE[index] : 1 });
     }
     // The flank: members alternate between the sectors, each wave starting on the next one, so a wave of three sends
     // two from one side and one from the other and the side that gets two turns over wave by wave.
