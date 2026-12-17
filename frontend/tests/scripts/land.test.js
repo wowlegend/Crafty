@@ -103,6 +103,9 @@ describe('holderIdle', () => {
     expect(holderIdle(done(IDLE_MINUTES + 1), NOW)).toMatchObject({ stale: true, green: true });
     expect(holderIdle(done(IDLE_MINUTES + 1, 'failure'), NOW)).toMatchObject({ stale: true, green: false });
   });
+  it('a claim after the verdict means the holder is still working: a green run that finished while it was queued', () => {
+    expect(holderIdle(h({ at: ago(2), headAt: ago(50), ci: { status: 'completed', conclusion: 'success', completedAt: ago(IDLE_MINUTES + 10) } }), NOW).stale).toBe(false);
+  });
   it('a push after the verdict means the holder is still working', () => {
     expect(holderIdle(h({ headAt: ago(2), ci: { status: 'completed', conclusion: 'failure', completedAt: ago(IDLE_MINUTES + 10) } }), NOW).stale).toBe(false);
   });
