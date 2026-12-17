@@ -16,8 +16,9 @@ export function rendererFromEnv(env = process.env) {
   return 'webgl';
 }
 
-/** PURE. `url` with `renderer=<renderer>` in its query when it opens the game page and a renderer is asked for; any
- *  other address, a probe page under tests/ say, is returned as it was. A relative address stays relative. */
+/** PURE. `url` with `renderer=<renderer>` in its query when it opens the game page, names no renderer of its own, and a
+ *  renderer is asked for; any other address, a probe page under tests/ say, is returned as it was. A relative address
+ *  stays relative. */
 export function withRenderer(url, renderer) {
   if (!renderer || typeof url !== 'string') return url;
   let u;
@@ -26,8 +27,10 @@ export function withRenderer(url, renderer) {
   } catch {
     return url;
   }
-  if (!/^https?:$/.test(u.protocol) || !GAME_PATHS.has(u.pathname)) return url;
-  u.searchParams.set('renderer', renderer); // a set, so an address that has the flag is not given it twice
+  // A spec that names its renderer in the address (device-loss, renderer-webgpu: `?renderer=webgpu`) keeps it: the
+  // suite's renderer is the default for pages that name none, never an override of one that does.
+  if (!/^https?:$/.test(u.protocol) || !GAME_PATHS.has(u.pathname) || u.searchParams.has('renderer')) return url;
+  u.searchParams.set('renderer', renderer);
   const out = u.toString();
   return url.startsWith('/') ? out.slice(BASE.length) : out;
 }
