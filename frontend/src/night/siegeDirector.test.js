@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   WAVE_UNITS, WAVE_CAP, HUB_SLOTS, CAPTAIN_SCALE, CLEAR_BEYOND_M, STUCK, SECTOR_HALF, ARRIVED_M,
   unitsIntoNight, waveSizes, eliteCount, planNight, chooseBearings, landScoreFrom, waveLaunchesBetween, hornClearance,
-  marchStep, rngFor,
+  marchStep, rngFor, MEMBER_GAP_UNITS, NIGHT_ONE_GAP_UNITS, memberGapUnits, NIGHT_ONE_MARCHER_SCALE,
 } from './siegeDirector.js';
 import { siegeParams, HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND, DAY_LENGTH_SECONDS } from '../game/dayNight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
@@ -44,21 +44,25 @@ describe('the waves', () => {
   it('ramp with the night and stop at 10', () => {
     const table = Array.from({ length: 12 }, (_, i) => waveSizes(i + 1));
     expect(table).toEqual([
-      [2, 2, 3], [3, 3, 5], [3, 4, 6], [4, 5, 7], [4, 5, 8], [5, 6, 9],
+      [4, 4, 4], [3, 3, 5], [3, 4, 6], [4, 5, 7], [4, 5, 8], [5, 6, 9],
       [5, 7, 10], [6, 8, 10], [6, 8, 10], [7, 9, 10], [7, 10, 10], [8, 10, 10],
     ]);
     expect(table.flat().every((s) => s <= WAVE_CAP)).toBe(true);
     expect(waveSizes(40), 'the cap does not hold far out').toEqual([10, 10, 10]);
   });
 
-  it('are gentle on night 1: one bearing, 2, 2 and 3, no ember elite, the captain at x1.6', () => {
+  it('are gentle on night 1: two bearings, 4, 4 and 4, no ember elite, the captain at x1.6', () => {
     const plan = planNight({ night: 1, landScore: LAND });
-    expect(plan.sectors).toHaveLength(1);
-    expect(plan.waves.map((w) => w.members.length)).toEqual([2, 2, 3]);
+    expect(plan.sectors).toHaveLength(2);
+    expect(plan.waves.map((w) => w.members.length)).toEqual([4, 4, 4]);
     expect(plan.waves.flatMap((w) => w.members).filter((m) => m.elite === 'ember'), 'night 1 carries an ember elite').toEqual([]);
     expect(plan.waves[2].members[0]).toMatchObject({ role: 'captain', type: 'emberhusk', scale: CAPTAIN_SCALE.firstNight });
     expect(CAPTAIN_SCALE.firstNight).toBe(1.6);
-    expect(plan.total).toBe(7);
+    expect(plan.total).toBe(12);
+    const scales = plan.waves.map((w) => [...new Set(w.members.filter((m) => m.role === 'wave').map((m) => m.scale))]);
+    expect(scales, 'night 1\'s marchers by wave').toEqual(NIGHT_ONE_MARCHER_SCALE.map((s) => [s]));
+    expect(NIGHT_ONE_MARCHER_SCALE).toEqual([1, 1.4, 1.4]);
+    expect(planNight({ night: 2, landScore: LAND }).waves.flatMap((w) => w.members).filter((m) => m.role === 'wave').every((m) => m.scale === 1)).toBe(true);
   });
 
   it('carry exactly one captain, first in wave 3: an ember husk to tier 1, a moss brute from tier 2, x2.4 after night 1', () => {
@@ -108,21 +112,62 @@ describe('the waves', () => {
   });
 });
 
+describe('the flanks', () => {
+  // Mutation F1: give every member of a wave one bearingIndex (the wave's); F2: start every wave on sector 0.
+  it('split every wave across both bearings, the side that sends more turning over wave by wave, the captain from the richest', () => {
+    for (let night = 1; night <= 12; night++) {
+      const plan = planNight({ night, seed: 5, landScore: LAND });
+      for (const w of plan.waves) {
+        const sides = [0, 1].map((b) => w.members.filter((m) => m.bearingIndex === b).length);
+        expect(sides.every((n) => n >= 1), `night ${night} wave ${w.index + 1} came from one side (${sides})`).toBe(true);
+        expect(Math.abs(sides[0] - sides[1]), `night ${night} wave ${w.index + 1} is lopsided (${sides})`).toBeLessThanOrEqual(1);
+        expect(w.members[0].bearingIndex, `night ${night} wave ${w.index + 1} starts on the wrong side`).toBe(w.index % 2);
+      }
+      expect(plan.waves[2].members.find((m) => m.role === 'captain').bearingIndex).toBe(0);
+    }
+    expect(planNight({ night: 1, landScore: LAND }).waves.map((w) => w.members.map((m) => m.bearingIndex)))
+      .toEqual([[0, 1, 0, 1], [1, 0, 1, 0], [0, 1, 0, 1]]);
+  });
+});
+
+describe('the arrival', () => {
+  // Mutation G1: every member's delayUnits 0 (the wave placed at once); G2: the captain due with the first pair.
+  it('brings each wave in pairs a gap apart, the captain one gap after the last pair, all before the next wave and dawn', () => {
+    for (let night = 1; night <= 12; night++) {
+      const plan = planNight({ night, seed: 5, landScore: LAND });
+      for (const w of plan.waves) {
+        const others = w.members.filter((m) => m.role !== 'captain').map((m) => m.delayUnits);
+        expect(others, `night ${night} wave ${w.index + 1}: not in pairs`).toEqual(others.map((_, j) => Math.floor(j / 2) * memberGapUnits(night)));
+        const last = Math.max(...w.members.map((m) => m.delayUnits));
+        const next = WAVE_UNITS[w.index + 1] ?? HALF_CYCLE_UNITS;
+        expect(w.atUnit + last, `night ${night} wave ${w.index + 1} still arriving at the next wave or dawn`).toBeLessThan(next);
+      }
+      const third = plan.waves[2].members;
+      const captain = third.find((m) => m.role === 'captain');
+      expect(captain.delayUnits, `night ${night}: the captain is not the wave's last`)
+        .toBe(Math.max(...third.filter((m) => m !== captain).map((m) => m.delayUnits)) + memberGapUnits(night));
+    }
+    expect([memberGapUnits(1), memberGapUnits(2)]).toEqual([NIGHT_ONE_GAP_UNITS, MEMBER_GAP_UNITS]);
+    expect(planNight({ night: 1, landScore: LAND }).waves.map((w) => w.members.map((m) => m.delayUnits)))
+      .toEqual([[0, 0, 40, 40], [0, 0, 40, 40], [80, 0, 0, 40]]);
+  });
+});
+
 describe('the bearings', () => {
   const angles = (args) => chooseBearings(args).map((sector) => sector.bearing);
-  it('are two from night 3, never within 90 degrees, and the same for the same world and night', () => {
+  it('are two every night, never within 90 degrees, and the same for the same world and night', () => {
     const ok = (bs) => bs.length < 2 || Math.abs(((bs[0] - bs[1] + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) >= Math.PI / 2 - 1e-9;
     let pairs = 0;
     for (let night = 1; night <= 12; night++) {
       for (const seed of [1, 12345, 99]) {
         const bs = angles({ night, seed, landScore: LAND });
-        expect(bs.length).toBe(night >= 3 ? 2 : 1);
+        expect(bs.length).toBe(2);
         expect(ok(bs), `night ${night} seed ${seed}: two bearings within 90 degrees (${bs})`).toBe(true);
         expect(angles({ night, seed, landScore: LAND }), 'a reload chose another bearing').toEqual(bs);
         if (bs.length === 2) pairs += 1;
       }
     }
-    expect(pairs).toBe(30);
+    expect(pairs).toBe(36);
     const spread = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((night) => angles({ night, seed: 7, landScore: LAND })[0]));
     expect(spread.size, 'equal land always picks the same bearing: the tie-break is not seeded').toBeGreaterThan(2);
   });
@@ -135,7 +180,7 @@ describe('the bearings', () => {
       }
     }
     const one = (b) => (Math.abs(b - Math.PI) < 1e-9 ? 3 : 1);
-    expect(angles({ night: 1, seed: 3, landScore: one }), 'the bearing with the most land lost').toEqual([Math.PI]);
+    expect(angles({ night: 1, seed: 3, landScore: one })[0], 'the bearing with the most land lost').toBe(Math.PI);
   });
 
   // The static review's F1 (round 2 of phase 2a): picked one at a time, the best bearing first, a land arc of three

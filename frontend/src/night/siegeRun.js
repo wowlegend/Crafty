@@ -1,6 +1,7 @@
 // siegeRun.js — the siege, run (W3-A task script, unit N5). The rules are night/siegeDirector.js's, pure; this runs them
 // on the world clock: at nightfall it plans the night, clears room with the horn, and then once a second launches the
-// waves the clock has reached, places their members in their sectors (at most 3 a second, never past the night's mob
+// waves the clock has reached, places their members in their sectors as each comes due (siegeDirector's
+// memberGapUnits; at most 3 a second, never past the night's mob
 // cap), tags them, moves every marcher's anchor, which the AI worker walks to (workers/ai.worker.js), and lets the
 // marchers at the brazier drain the Hearth's flame (night/hearthFlame.js). At dawn the
 // siege ends and its marchers are released. Nothing here is saved: a load mid-night carries no siege (the store's
@@ -14,7 +15,7 @@ import { litLights, objectiveFor } from '../game/lights.js';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.js';
-import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, marchStep } from './siegeDirector.js';
+import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, marchStep, ROUT, routPoint } from './siegeDirector.js';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.js';
 import { buildAnchor } from './buildMemory.js';
 import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.js';
@@ -53,17 +54,23 @@ export function createSiegeDirector(deps) {
   let plan = null;
   let lendAsked = false;
   let prevUnits = -1;
-  let queue = []; // { wave, member } awaiting a place, in plan order
+  let queue = []; // { wave, member, due } awaiting a place, in plan order; `due` the unit the member arrives on
   let build = null; // the build anchor, read at the horn and at each wave launch (night/buildMemory.js)
   let flame = null; // the Hearth's flame, exact; the store holds its quarter (night/hearthFlame.js)
   let flameAt = null; // the world time of the last drain
   const tracks = new Map(); // id -> marchStep track
 
+  const unrout = (e) => {
+    delete e.routed;
+    delete e.routUntil;
+    delete e.routFrom;
+  };
   const release = () => {
     for (const e of mobs()) {
       if (!tracks.has(e.id)) continue;
       delete e.marchX;
       delete e.marchZ;
+      unrout(e);
     }
     tracks.clear();
     plan = null;
@@ -109,16 +116,16 @@ export function createSiegeDirector(deps) {
 
   const writeSiege = (patch) => setState({ siege: { ...getState().siege, ...patch } });
 
-  const place = () => {
-    const room = Math.min(PLACE_PER_TICK, queue.length);
+  const place = (units) => {
+    const room = Math.min(PLACE_PER_TICK, queue.filter((q) => q.due <= units).length);
     if (room > 0 && cap() - alive() < room) clearRoom(room);
     let budget = Math.min(room, cap() - alive());
     const placed = [];
     const waiting = [];
     for (const item of queue) {
-      if (budget <= 0) { waiting.push(item); continue; }
+      if (budget <= 0 || item.due > units) { waiting.push(item); continue; }
       const { wave, member } = item;
-      const own = plan.sectors[wave.bearingIndex];
+      const own = plan.sectors[member.bearingIndex];
       const tag = { siegeRole: member.role, siegeWave: wave.index, elite: member.elite };
       const tryAt = (x, z) => spawn(x, z, member.type, tag);
       let mob = placeIn(own, rng, tryAt);
@@ -170,12 +177,30 @@ export function createSiegeDirector(deps) {
       if (!tracks.has(e.id)) continue;
       if (!(e.health > 0)) continue;
       seen.add(e.id);
+      if (e.routed) continue;
       const next = marchStep(tracks.get(e.id), { x: e.position.x, z: e.position.z, now: t, objective, player: p });
       tracks.set(e.id, next);
       e.marchX = next.anchorX;
       e.marchZ = next.anchorZ;
     }
     for (const id of tracks.keys()) if (!seen.has(id)) tracks.delete(id);
+  };
+
+  /** Each routed marcher keeps running from its light until its rout ends, then marches afresh (a new track, so the
+   *  seconds spent running are not read as stuck). Runs on a broken siege too, which marches no more. */
+  const routs = () => {
+    const t = now();
+    for (const e of mobs()) {
+      if (!e.routed || !tracks.has(e.id)) continue;
+      if (t < e.routUntil) {
+        const r = routPoint(e.position.x, e.position.z, e.routFrom);
+        e.marchX = r.x;
+        e.marchZ = r.z;
+      } else {
+        unrout(e);
+        tracks.set(e.id, null);
+      }
+    }
   };
 
   /** Drain the Hearth's flame by the marchers at its brazier since the last tick; write the store only on a new quarter.
@@ -224,16 +249,20 @@ export function createSiegeDirector(deps) {
         if (s.siege) setState({ siege: null });
         return;
       }
+      routs();
       if (s.siege.broken) return; // the captain fell: no more waves, no more march, until dawn
       const units = unitsIntoNight(s.gameTime);
       const launched = waveLaunchesBetween(plan, prevUnits, units);
       prevUnits = Math.max(prevUnits, units);
-      for (const i of launched) for (const member of plan.waves[i].members) queue.push({ wave: plan.waves[i], member });
+      for (const i of launched) {
+        const wave = plan.waves[i];
+        for (const member of wave.members) queue.push({ wave, member, due: wave.atUnit + (member.delayUnits ?? 0) });
+      }
       if (launched.length) {
         writeSiege({ wave: Math.max(...launched) + 1, placing: true });
         readBuild();
       }
-      place();
+      place(units);
       march();
       drain();
     },
@@ -250,6 +279,27 @@ export function createSiegeDirector(deps) {
       writeSiege({ broken: true, placing: false });
       send(EVENTS.siegeBroken, s.siege.night, entity.id);
       s.startDawnRush?.();
+    },
+    /**
+     * The player rose at the light at (x, z) (EVENTS.risen): every live marcher within ROUT.radiusM of it runs from it
+     * for ROUT.ms (siegeDirector's rout). Returns how many were routed.
+     */
+    rout(x, z) {
+      if (!plan) return 0;
+      const t = now();
+      let n = 0;
+      for (const e of mobs()) {
+        if (!tracks.has(e.id) || !(e.health > 0)) continue;
+        if (Math.hypot(e.position.x - x, e.position.z - z) > ROUT.radiusM) continue;
+        e.routed = true;
+        e.routUntil = t + ROUT.ms;
+        e.routFrom = { x, z };
+        const r = routPoint(e.position.x, e.position.z, e.routFrom);
+        e.marchX = r.x;
+        e.marchZ = r.z;
+        n++;
+      }
+      return n;
     },
     /** @internal the plan in force, for tests. */
     get plan() { return plan; },
@@ -285,6 +335,7 @@ export function startSiegeDirector() {
     on(EVENTS.nightfall, (night) => director.nightfall(night)),
     on(EVENTS.dawn, () => director.dawn()),
     on(EVENTS.mobKill, (type, position, source, entity) => director.kill(entity)),
+    on(EVENTS.risen, (kind, x, z) => director.rout(x, z)),
   ];
   // No capture guard (game-code.md adds none): a capture sets the clock by setState, which crosses nothing, so no
   // siege starts under one; a paused or hit-stopped world holds the waves.

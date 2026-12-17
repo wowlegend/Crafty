@@ -12,6 +12,9 @@ const ENGLISH_MOB_NOUNS = Object.fromEntries(Object.entries(MOB_TYPES).flatMap((
   [`mob.${type}.other`, IRREGULAR_PLURAL[displayName] || `${displayName}s`],
 ]));
 
+/** The locales the string tables hold: the tests enumerate them, and night/nightStrings.js merges into each. */
+export const LOCALES = ['en', 'zh-CN'];
+
 export const STRINGS = {
   en: {
     ...ENGLISH_MOB_NOUNS,

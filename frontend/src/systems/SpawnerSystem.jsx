@@ -14,6 +14,7 @@ import { sightings } from '../game/fieldGuide.js';
 import { runSpawnPlacement, spawnCandidates, spawnPick } from './spawnPlacement.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { makeSpawnMob } from './spawnMob.js';
+import { turnAwayFromCalm } from '../night/hearthCalm.js';
 import { isWorldFrozen, isWorldFrozenNow } from '../game/worldClock.js';
 
 // SpawnerSystem -- the boot ring, the 1 Hz ambient refill, the one-time hub NPCs and the distance cull. Every mob enters
@@ -165,6 +166,8 @@ export const SpawnerSystem = () => {
           });
         }
       }
+
+      turnAwayFromCalm(mobsQuery.entities, store);
 
       const maxDistance = 100;
       for (const entity of [...mobsQuery.entities]) {

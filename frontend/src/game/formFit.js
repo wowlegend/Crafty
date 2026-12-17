@@ -201,7 +201,9 @@ export function fitLoadedSpot(world, rapier, body, saved, probe, opts = {}) {
   for (const grid of [offsets(LOAD_REACH, LOAD_DROP, LOAD_RISE), offsets(LOAD_WIDE, LOAD_DROP, LOAD_RISE, WIDE_STEP)]) {
     for (const [dx, dy, dz] of grid) {
       const p = { x: saved.x + dx, y: saved.y + dy, z: saved.z + dz };
-      if (!inGround(p) && (Math.hypot(dx, dz) <= LOAD_REACH || open(dx, dy, dz)) && clear(p)) return { ...p, by: dx || dy || dz ? 'near' : 'saved' };
+      // The same tolerance offsets() admitted the spot with: 12 steps of 0.05 is 0.6000000000000001, and without it the
+      // grid's outermost ring was read as outside LOAD_REACH and refused for the wall the body stood in.
+      if (!inGround(p) && (Math.hypot(dx, dz) <= LOAD_REACH + 1e-9 || open(dx, dy, dz)) && clear(p)) return { ...p, by: dx || dy || dz ? 'near' : 'saved' };
     }
   }
   let top = -Infinity;

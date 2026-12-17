@@ -1,4 +1,5 @@
-// The First Night's beats (e) captain and (f) respawn; the beats and their instrument are in tests/e2e/_firstNightBeats.js.
+// The First Night's beats (e) captain and (f) respawn, its third death in respawn-mined.spec.js (i); the beats and
+// their instrument are in tests/e2e/_firstNightBeats.js.
 import { test } from './_fixtures.js';
 import { beatTests } from './_firstNightBeats.js';
 

@@ -5,6 +5,7 @@ import { HALF_CYCLE_UNITS, CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../../src/
 import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
 import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 import { MAX_SPAN_MS } from '../../src/game/vitality.js';
+import { planNight } from '../../src/night/siegeDirector.js';
 import { installNoticeLog, isHornKey } from '../../scripts/visual/_firstNight.mjs';
 import { BEATS, AWAITS, compareReds, redLine, unitsOf } from './_firstNightAwaits.js';
 import { respawnCases, caseHolds, roseRight, distances } from './_firstNightRespawn.js';
@@ -112,14 +113,15 @@ function beat(id, title, body, use = null) {
 /**
  * Which spec file declares which beats. Playwright shards by file, and a shard takes a run of files in name order, so in
  * one file the eight beats landed in one e2e shard, which ran out of its 35 minutes on the night alone (efd95e1d); four
- * files named in a row did the same. Named by what they play, these four sort into four different shards of the eight
- * (by `npx playwright test --list --shard=N/8`, 2026-12-17): two beats of a few minutes each, beside a shard's others.
+ * files named in a row did the same. Named by what they play, these sort into different shards: two beats of a few
+ * minutes each beside a shard's others, and (i), the respawn's third death, on its own page, so (f)'s budget holds two.
  */
 const SPLIT = Object.freeze({
   'first-night.spec.js': ['a', 'b'],
   'night-beast-regen.spec.js': ['c', 'd'],
   'captain-dawn-respawn.spec.js': ['e', 'f'],
   'lantern-ward-lend.spec.js': ['g', 'h'],
+  'respawn-mined.spec.js': ['i'],
 });
 
 /**
@@ -275,6 +277,18 @@ const aimClearOfBody = async ({ x, z }) => {
   return { ok: false, tries };
 };
 
+/** Drawn frames until the store's playerPosition has followed the body to (x, z), two at least and `n` at most. */
+const framesUntilAt = ({ x, z, n }) => new Promise((resolve) => {
+  let drawn = 0;
+  const step = () => {
+    drawn += 1;
+    const p = window.useGameStore.getState().playerPosition;
+    if (drawn >= n || (drawn >= 2 && p && Math.hypot(p.x - x, p.z - z) < 1)) resolve();
+    else requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+});
+
 /** Drawn frames, `n` of them. */
 const frames = (n) => new Promise((resolve) => {
   let left = n;
@@ -410,16 +424,18 @@ async function intoNightOne(page) {
   return night;
 }
 
-/** From inside night `n`, on to just after wave 3's place in the night (380 units in, Move C); whether wave 3 came and
- *  was placed. */
+/** From inside night `n`, on to just after wave 3's captain arrives (the last of the wave, night/siegeDirector.js
+ *  memberGapUnits); whether wave 3 came and its captain was placed. */
 async function toWaveThree(page, n, { keepAlive = false } = {}) {
   if (keepAlive) await page.evaluate(keepPlayerAlive);
-  await page.evaluate((t) => window.useGameStore.getState().setGameTime(t), (2 * n - 1) * HALF_CYCLE_UNITS + 375);
+  const third = planNight({ night: n }).waves[2];
+  const captainAt = third.atUnit + third.members.find((m) => m.role === 'captain').delayUnits;
+  await page.evaluate((t) => window.useGameStore.getState().setGameTime(t), (2 * n - 1) * HALF_CYCLE_UNITS + captainAt - 5);
   const came = await withinPageTicks(page, ({ night, keep }) => {
     if (keep) window.__fnKeepAlive();
-    // Launched and placed: a wave is launched on its unit and placed up to three a second after (night/siegeRun.js).
+    // Launched and placed: a member is placed on its arrival, up to three a second (night/siegeRun.js).
     const siege = window.useGameStore.getState().siege;
-    return (siege?.wave ?? 0) >= 3 && (siege?.night ?? night) === night && (siege?.members || []).some((m) => m.wave === 2);
+    return (siege?.wave ?? 0) >= 3 && (siege?.night ?? night) === night && siege?.captainId != null;
   }, { night: n, keep: keepAlive });
   return { came, night: await page.evaluate(readNight) };
 }
@@ -612,7 +628,11 @@ beat('a', 'kindle: no brazier light at Start, and a real G within 3 m lights it'
 }, { profile: 'fresh' });
 
 beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearing, wave 1 marching on the Hearth', async (page, { red, standIn }) => {
+  // Where the beat's budget goes, step by step: on 0019c45f it ran out at the last wait after the load, 3 tries of 3.
+  const t0 = Date.now();
+  const lap = (what) => console.log(`[first-night] (b) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await enterPlay(page);
+  lap('in play');
   await page.evaluate(clearHostiles, 60);
   const mark = await raisedMark(page);
   // One tick before dusk, by the store's own clock writer (a set inside the day half crosses nothing), then the ticker.
@@ -621,6 +641,7 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   // at once, so the march is read from the ring and not from wherever the wave has walked to meanwhile.
   await page.waitForFunction(() => (window.useGameStore.getState().siege?.members || []).filter((m) => m.wave === 0).length >= 2,
     null, { timeout: 10000 }).catch(() => {});
+  lap('wave 1 placed');
   const night = await page.evaluate(readNight);
   presence(night.nightCount === 1, `the crossing did not count night 1: ${JSON.stringify(night)}`);
   const crossingHorns = (await raisedSince(page, mark)).filter(isHornKey).length;
@@ -631,26 +652,38 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
     standIn('a bearing of 0 (north) for the wedge, the stand and wave 1');
     bearing = 0;
   }
-  // The sector is the plan's own (a widened sea sector is wider than a land one): the store carries it.
-  const halfAngle = night.siege?.halfAngles?.[0];
-  const sectorDeg = Number.isFinite(halfAngle) ? deg(halfAngle) : SECTOR_DEG;
+  // Each sector is the plan's own (a widened sea sector is wider than a land one): the store carries them. A wave is
+  // split between the night's two bearings (night/siegeDirector.js planNight), so a member counts from either.
+  const sectors = (night.siege?.bearings || [bearing]).map((b, i) => {
+    const h = night.siege?.halfAngles?.[i];
+    return { b, deg: Number.isFinite(h) ? deg(h) : SECTOR_DEG };
+  });
   const placed = await page.evaluate(waveMembers, 0);
-  // Stand square to the bearing, where a hunter turns to the player and a marcher keeps on to the Hearth: the first
-  // column with a floor, STAND_OFF_M or a little more out, on either side, within 6 degrees of square.
+  // Stand square to the first bearing, where a hunter turns to the player and a marcher keeps on to the Hearth: the
+  // first column with a floor, STAND_OFF_M or a little more out, within 6 degrees of square, on the side away from the
+  // second bearing first, so its flank's march to the Hearth does not run through the stand.
+  const other = sectors[1]?.b;
+  const awayFirst = Number.isFinite(other)
+    && Math.abs(wrapDeg(deg(bearing - Math.PI / 2 - other))) > Math.abs(wrapDeg(deg(bearing + Math.PI / 2 - other))) ? [-1, 1] : [1, -1];
   const squares = [];
   for (const r of [STAND_OFF_M, STAND_OFF_M + 3, STAND_OFF_M + 6]) {
-    for (const side of [1, -1]) for (const off of [0, 6, -6]) squares.push({ ...onBearing(bearing + side * (Math.PI / 2 + (off * Math.PI) / 180), r), heading: deg(bearing) });
+    for (const side of awayFirst) for (const off of [0, 6, -6]) squares.push({ ...onBearing(bearing + side * (Math.PI / 2 + (off * Math.PI) / 180), r), heading: deg(bearing) });
   }
   let stoodSquare = null;
+  let tried = 0;
   for (const at of squares) {
+    tried += 1;
     const s = await page.evaluate(standAt, at);
     if (!s.why) { stoodSquare = s.at; break; }
   }
+  lap(`stood square on try ${tried} of ${squares.length}`);
   presence(stoodSquare !== null, `SETUP: no column with a floor square to the bearing, ${STAND_OFF_M}-${STAND_OFF_M + 6} m out (${squares.length} tried)`);
-  const fromBearing = placed.filter((m) => m.r >= 20 - 0.5 && Math.abs(wrapDeg(m.bearing - deg(bearing))) <= sectorDeg + 0.5);
-  red('sector', sieged && placed.length >= 2 && fromBearing.length === placed.length,
-    `no wave-1 hostile came from the siege's bearing: ${sieged
-      ? `${fromBearing.length} of the wave's ${placed.length} placed within ${sectorDeg.toFixed(0)} degrees of ${deg(bearing).toFixed(0)} and 20 m out (placed at ${JSON.stringify(placed.map((m) => [m.id, +m.bearing?.toFixed(0), +m.r?.toFixed(1)]))})`
+  const inSector = (m, c) => Math.abs(wrapDeg(m.bearing - deg(c.b))) <= c.deg + 0.5;
+  const fromBearing = placed.filter((m) => m.r >= 20 - 0.5 && sectors.some((c) => inSector(m, c)));
+  const fromFirst = fromBearing.filter((m) => inSector(m, sectors[0]));
+  red('sector', sieged && placed.length >= 2 && fromBearing.length === placed.length && fromFirst.length >= 1,
+    `no wave-1 hostile came from the siege's bearings: ${sieged
+      ? `${fromBearing.length} of the wave's ${placed.length} placed within its sector of ${JSON.stringify(sectors.map((c) => [+deg(c.b).toFixed(0), +c.deg.toFixed(0)]))} and 20 m out, ${fromFirst.length} from the first (placed at ${JSON.stringify(placed.map((m) => [m.id, +m.bearing?.toFixed(0), +m.r?.toFixed(1)]))})`
       : 'no bearing to read (the store holds no siege)'}`);
   let wave = sieged ? placed.map((m) => m.id) : [];
   if (!sieged) {
@@ -680,6 +713,7 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
     samples.push(await page.evaluate(distancesOf, wave));
     sims.push(await page.evaluate(readSim));
   }
+  lap('march read');
   const rows = wave.map((id) => ({ id, at: samples.map((s) => s[id] ?? null) }));
   const marched = rows.filter((m) => marches(m.at));
   red('march', wave.length > 0 && marched.length >= Math.ceil(wave.length / 2),
@@ -692,10 +726,13 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   await page.waitForTimeout(500);
   const loadMark = await raisedMark(page);
   const shownLoadMark = await noticeMark(page);
+  lap('day again');
   const loaded = await page.evaluate(loadIntoNight, { gameTime: HALF_CYCLE_UNITS + 120, nightCount: 1 });
   presence(!loaded.why, loaded.why);
+  lap('loaded');
   await page.waitForFunction(() => window.useGameStore.getState().isDay === false, null, { timeout: 10000 })
     .catch(() => { throw new Error('PRESENCE: the load of a night save did not put the world in night'); });
+  lap('night after the load');
   await page.waitForTimeout(3000);
   const loadHorns = (await raisedSince(page, loadMark)).filter(isHornKey).length;
   const shownOnLoad = (await noticesSince(page, shownLoadMark)).filter(isHornKey).length;
@@ -999,24 +1036,10 @@ beat('f', 'respawn: rise at the lit light nearest the fall, the lantern only whe
   // Where the beat's budget goes, step by step: on a loaded shard it ran out with the page unanswering (7256216c).
   const t0 = Date.now();
   const lap = (what) => console.log(`[first-night] (f) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  await enterPlay(page);
-  lap('in play');
-  await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0.5));
-  await page.evaluate(clearHostiles, 60);
-  // The lantern is this beat's setup, written into the record as a placed one is (its place's settle,
-  // world/placeAtHit.js), and mined there as a mine records it: the respawn rule reads the store's index, which the
-  // record rebuilds. A real right click places it and a real left click mines it in (g); here they cost a starved
-  // runner the budget the three deaths need ((f) 3 of 3 out of time on efd95e1d with the deaths still to come).
-  const lantern = await seatLantern(page);
-  presence(lantern, `no ground at (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}) to stand a lantern on`);
-  // Beside the lantern, and the world built around it, before the deaths: they stand up to 12 m past it, where a body
-  // that never left the Hearth found no ground streamed yet (3f1150c3, 3 of 3: "no ground at 32.0, 2.0").
-  await stand(page, { x: lantern.x, z: lantern.z + 2 });
-  await worldSettled(page);
-  lap('lantern placed');
+  const lantern = await respawnSetup(page, lap);
   const stands = async () => ((await page.evaluate(readNight)).lanterns?.length ?? 0) === 1;
-  const [near, hearth, fallback] = respawnCases(lantern);
-  for (const c of [near, hearth, fallback]) presence(caseHolds(c, lantern), `the geometry: the ${c.at} is not the nearest lit light to ${JSON.stringify(c.death)} by 6 m`);
+  const [near, hearth] = respawnCases(lantern);
+  for (const c of [near, hearth]) presence(caseHolds(c, lantern), `the geometry: the ${c.at} is not the nearest lit light to ${JSON.stringify(c.death)} by 6 m`);
   const m = (v) => v.toFixed(1);
   // 1. Beside the lantern, the lantern is the nearest lit light: rise there.
   const standing = await stands();
@@ -1033,15 +1056,30 @@ beat('f', 'respawn: rise at the lit light nearest the fall, the lantern only whe
   red('hearth', standing2 && roseRight(hearth, rose2, lantern), standing2
     ? `a death ${m(d2.death.hearth)} m from the Hearth and ${m(d2.death.lantern)} m from the standing lantern rose ${m(d2.rose.hearth)} m from the Hearth`
     : `no lantern stands, so a death nearer the Hearth cannot tell the nearest light from any lantern (rose ${m(d2.rose.hearth)} m from the Hearth)`);
-  // 3. Mined, a death beside its place rises at the Hearth, where a rule reading a stale index fails.
-  const mined = await unseatLantern(page, lantern);
-  lap('lantern mined');
-  const rose3 = await dieAt(page, fallback.death);
-  const d3 = distances(fallback, rose3, lantern);
-  red('fallback', mined && roseRight(fallback, rose3, lantern), mined
-    ? `with the lantern mined, a death beside its place rose ${m(d3.rose.hearth)} m from the Hearth`
-    : `no lantern was placed and mined, so a death beside its place cannot show the fallback (rose ${m(d3.rose.hearth)} m from the Hearth)`);
 });
+
+/** (f) and (i)'s setup: in play at noon, the field clear, a lantern seated at LANTERN_STAND_IN and the world built round
+ *  it; its cell. The lantern is written into the record as a placed one is (its place's settle, world/placeAtHit.js): the
+ *  respawn rule reads the store's index, which the record rebuilds. A real right click places it in (g); here it would
+ *  cost a starved runner the budget the deaths need ((f) 3 of 3 out of time on efd95e1d with the deaths still to come). */
+async function respawnSetup(page, lap) {
+  await enterPlay(page);
+  lap('in play');
+  await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0.5));
+  await page.evaluate(clearHostiles, 60);
+  const lantern = await seatLantern(page);
+  presence(lantern, `no ground at (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}) to stand a lantern on`);
+  // Beside the lantern, and the world built around it, before the deaths: they stand up to 12 m past it, where a body
+  // that never left the Hearth found no ground streamed yet (3f1150c3, 3 of 3: "no ground at 32.0, 2.0"). The body is
+  // followed there, not held ten frames: on a starved page a frame took up to 1.4 s (c0572911).
+  const at = { x: lantern.x, z: lantern.z + 2 };
+  const stood = await page.evaluate(standAt, at);
+  presence(!stood.why, stood.why);
+  await page.evaluate(framesUntilAt, { ...at, n: 10 });
+  await worldSettled(page);
+  lap('lantern placed');
+  return lantern;
+}
 
 beat('g', 'ward: the Forge sells a lantern; placed, 200 ambient attempts put none within 16 m of it; mined, some', async (page, ctx) => {
   const { red, standIn } = ctx;
@@ -1130,7 +1168,26 @@ beat('h', 'lend: on night 1 a lit Hearth fills the bar to 100 as wave 3 is place
     : `no wave 3 on night 2 to refuse the lend at: the store holds ${JSON.stringify(two.night.siege)}`);
 });
 
-// --- the lantern, for (f) and (g): chosen on the hotbar by the real wheel, placed by a real right click, mined by a left ---
+beat('i', 'respawn, the lantern mined: a fall beside its place rises at the Hearth', async (page, { red }) => {
+  // Its own page and budget, apart from (f): three deaths on one starved page ran (f) past its 120 s on main and on
+  // 2e9e5ca7 (2.2 to 2.3 min, the third death unreached), the page answering late, not the rule.
+  const t0 = Date.now();
+  const lap = (what) => console.log(`[first-night] (i) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  const lantern = await respawnSetup(page, lap);
+  const fallback = respawnCases(lantern)[2];
+  presence(caseHolds(fallback, lantern), `the geometry: the ${fallback.at} is not the nearest lit light to ${JSON.stringify(fallback.death)}`);
+  // Mined, a death beside its place rises at the Hearth, where a rule reading a stale index fails.
+  const mined = await unseatLantern(page, lantern);
+  lap('lantern mined');
+  const rose = await dieAt(page, fallback.death);
+  lap('rise');
+  const d = distances(fallback, rose, lantern);
+  red('fallback', mined && roseRight(fallback, rose, lantern), mined
+    ? `with the lantern mined, a death beside its place rose ${d.rose.hearth.toFixed(1)} m from the Hearth`
+    : `no lantern was placed and mined, so a death beside its place cannot show the fallback (rose ${d.rose.hearth.toFixed(1)} m from the Hearth)`);
+});
+
+// --- the lantern, for (f), (g) and (i): chosen on the hotbar by the real wheel, placed by a real right click, mined by a left ---
 
 /** Wait until the streamer has no chunk asked of the worker and not yet mounted: the worker answers an edit after the
  *  generations queued before it, and on a slow runner a click while chunks were still generating paid for the lantern
@@ -1298,7 +1355,11 @@ async function mineLantern(page, at, { red }) {
  *  than waited out: this beat judges where the body rises, and three real 5 s waits cost a loaded runner its budget
  *  ((f) timed out in its second death on df9ad297, the page answering late). */
 async function dieAt(page, at) {
-  await stand(page, at);
+  // The fall is where the body lies (game/spawnPlacement.js respawnAnchor), so the death needs the body there and one
+  // drawn frame, not stand()'s ten: on CI's WebGPU path a frame took 1.4 s and (f) spent 44 s a death (c0572911).
+  const stood = await page.evaluate(standAt, at);
+  presence(!stood.why, stood.why);
+  await page.evaluate(framesUntilAt, { x: at.x, z: at.z, n: 10 });
   await page.evaluate(() => window.useGameStore.setState({ _spawnTime: 0 }));
   await page.evaluate(() => window.useGameStore.getState().damagePlayer(99999, 'zombie'));
   await page.waitForFunction(() => window.useGameStore.getState().isAlive === false, null, { timeout: 3000 })
@@ -1328,6 +1389,6 @@ export const denominator = () => {
     + `${awaiting.length} await their units (${awaiting.map((id) => `${id}: ${unitsOf(AWAITS[id]).join(' ')}`).join('; ') || 'none'}), `
     + `${reds} reds recorded; ${OPT_IN ? 'FIRST_NIGHT_AWAITING=1: the awaiting beats run, red as recorded' : 'the awaiting beats are skipped (FIRST_NIGHT_AWAITING=1 runs them red)'}`);
   expect(declared, 'the beats are not each registered once, in order').toEqual([...BEATS]);
-  expect(Object.values(SPLIT).flat(), 'the spec files do not declare each of the eight beats once, in order').toEqual([...BEATS]);
+  expect(Object.values(SPLIT).flat(), 'the spec files do not declare each of the nine beats once, in order').toEqual([...BEATS]);
   expect(Object.keys(AWAITS).filter((id) => !BEATS.includes(id)), 'AWAITS lists a beat the file does not have').toEqual([]);
 };
