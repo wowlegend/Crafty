@@ -22,43 +22,7 @@ export const BEATS = Object.freeze(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
 const red = (unit, check, reason) => Object.freeze({ unit, check, reason });
 
 /** Each awaiting beat's reds, in the order the beat reaches its checks. */
-export const AWAITS = Object.freeze({
-  a: Object.freeze([
-    red('D2', 'cold', /^the brazier is lit at Start \(intensity [\d.]+\)/),
-    red('D2', 'kindle', /^G 2 m from the brazier lit no cold brazier: intensity [\d.]+ before the press/),
-    red('D2', 'lit', /^the store does not say the Hearth went from cold to lit with the kindle \(hearthLit true before the press, true after\)/),
-  ]),
-  c: Object.freeze([
-    red('B1', 'held', /^the camera is back at the eye at [\d.]+ s of a [\d.]+ s form/),
-    red('B1', 'return', /^the camera was not held to the form's end/),
-    red('B1', 'eye', /^playerPosition left the body by [\d.]+ m during the form/),
-  ]),
-  e: Object.freeze([
-    red('D3', 'payoff', /^the payoff is not one dawn notice and then the lantern line: \[/),
-    red('D3', 'swell', /^no bloom swell after the kill/),
-  ]),
-  f: Object.freeze([
-    red('L2', 'slot', /^no lantern slot on the hotbar: block 16 is not in the game/),
-    red('L2', 'place', /^a real right click with the lantern selected placed none: there was no lantern slot to select/),
-    red('N8', 'near', /^a death 12 m from the lantern and [\d.]+ m from the Hearth rose [\d.]+ m from the lantern/),
-    red('L2', 'hearth', /^no lantern stands, so a death nearer the Hearth cannot tell the nearest light from any lantern/),
-    red('L2', 'mine', /^no lantern in the store's index to mine \(it holds 0\)/),
-    red('L2', 'fallback', /^no lantern was placed and mined, so a death beside its place cannot show the fallback/),
-  ]),
-  g: Object.freeze([
-    red('L3', 'forge', /^the Forge sells no lantern: buyForgeOffer\(goods:lantern\) answered stale/),
-    red('L2', 'slot', /^no lantern slot on the hotbar: block 16 is not in the game/),
-    red('L2', 'place', /^a real right click with the lantern selected placed none: there was no lantern slot to select/),
-    red('N2', 'hook', /^no ambientAttempts hook to drive the ambient spawner/),
-    red('N2', 'ward', /^no attempts to read the ward by: no ambientAttempts hook/),
-    red('L2', 'mine', /^no lantern in the store's index to mine \(it holds 0\)/),
-    red('N2', 'open', /^no attempts to read the open ground by: no ambientAttempts hook/),
-  ]),
-  h: Object.freeze([
-    red('R1', 'lend', /^wave 3 of night 1 left the bar at 40, not 100/),
-    red('R1', 'line', /^the lend's line showed 0 times/),
-  ]),
-});
+export const AWAITS = Object.freeze({});
 
 /** The units a beat's reds wait for, in order of first mention. */
 export const unitsOf = (reds) => [...new Set((reds || []).map((x) => x.unit))];
@@ -173,7 +137,7 @@ export const LANDED = Object.freeze({
       return Array.isArray(out) && out.some((p) => p.id === 'siege:0');
     },
   },
-  B1: { says: 'src/game/playerPoint.js exports steadyEye', probe: (r) => r.exports('src/game/playerPoint.js', 'steadyEye') },
+  B1: { says: 'src/game/playerPoint.js exports playerPoint', probe: (r) => r.exports('src/game/playerPoint.js', 'playerPoint') },
   V2: { says: 'src/game/vitality.js exports isCalm', probe: (r) => r.exports('src/game/vitality.js', 'isCalm') },
   N6a: {
     says: 'followSkyClock follows a 60-unit tick at the rush rate instead of cutting to it',
@@ -196,5 +160,5 @@ export const LANDED = Object.freeze({
   },
   N8: { says: 'a module other than game/lights.js imports nearestLit from it', probe: (r) => r.imports('nearestLit', /game\/lights(?:\.js)?/, join('src', 'game', 'lights.js')) },
   N2: { says: 'a source file registers the ambientAttempts test hook', probe: (r) => r.registersHook('ambientAttempts') },
-  R1: { says: "the en strings hold 'notice.hearthLends'", probe: async (r) => (await r.load('src/i18n/strings.js'))?.STRINGS?.en?.['notice.hearthLends'] !== undefined },
+  R1: { says: "the night's en strings hold 'notice.hearthLends'", probe: async (r) => (await r.load('src/night/nightStrings.js'))?.NIGHT_STRINGS?.en?.['notice.hearthLends'] !== undefined },
 });

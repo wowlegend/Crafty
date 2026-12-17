@@ -194,14 +194,36 @@ describe('buy', () => {
 });
 
 describe('goods', () => {
-  it('sells the three blocks the world never makes, never giving more blocks than it spends, for no coins', () => {
+  it('sells the three blocks the world never makes, never giving more blocks than it spends, for no coins, and the lantern', () => {
     const offers = line(state(), 'goods');
     expect(offers.map((o) => [o.give, o.count, o.price.blocks, o.price.coins])).toEqual([
       ['chest', 1, { wood: 8 }, 0],
       ['cobblestone', 4, { stone: 4 }, 0],
       ['glass', 4, { sand: 4 }, 0],
+      ['lantern', 1, { coal: 2, iron: 1 }, 20],
     ]);
     expect(offers).toHaveLength(GOODS.length);
+  });
+
+  it('a lantern for 2 coal, 1 iron and 20 coins spends exactly that and lands in the bag, and is sold again', () => {
+    const s = withBlocks({ ...state(), coins: 20 }, { coal: 2, iron: 1 });
+    const r = buy(s, { id: 'goods:lantern' });
+    expect(r.ok).toBe(true);
+    expect([r.state.inventory.blocks.lantern, r.state.inventory.blocks.coal, r.state.inventory.blocks.iron, r.state.coins]).toEqual([1, 0, 0, 0]);
+    expect(line(r.state, 'goods').map((o) => o.id), 'goods stay listed').toContain('goods:lantern');
+  });
+
+  it('short of the lantern\'s price by one coin or one coal, the purchase is refused and nothing changes', () => {
+    for (const [what, s] of [
+      ['a coin', withBlocks({ ...state(), coins: 19 }, { coal: 2, iron: 1 })],
+      ['a coal', withBlocks({ ...state(), coins: 20 }, { coal: 1, iron: 1 })],
+      ['the iron', withBlocks({ ...state(), coins: 20 }, { coal: 2, iron: 0 })],
+    ]) {
+      const r = buy(s, { id: 'goods:lantern' });
+      expect(r.ok, `short ${what}`).toBe(false);
+      expect(r.reason, `short ${what}`).toBe('short');
+      expect(r.state, `short ${what}: the state changed`).toBe(s);
+    }
   });
 
   it('a chest for eight wood lands in the bag', () => {

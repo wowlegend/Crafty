@@ -78,7 +78,7 @@ describe('spawnGroundAt — ground only', () => {
     expect(spawnGroundAt(() => Infinity, () => 50, 0, 0)).toBe(null);
   });
   it('the spawner places natural spawns through it (weak, structural)', () => {
-    expect(carriersOf(/spawnGroundAt\(store\.getMobFloor, store\.getMobGroundLevel, x, z\)/)).toEqual(['systems/SpawnerSystem.jsx']);
+    expect(carriersOf(/spawnGroundAt\(store\.getMobFloor, store\.getMobGroundLevel, x, z\)/)).toEqual(['systems/spawnMob.js']);
     expect(carriersOf(/y = store\.getMobGroundLevel\(x, z\);/), 'a spawn reads the column top again').toEqual([]);
   });
 });

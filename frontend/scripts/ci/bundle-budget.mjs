@@ -50,7 +50,7 @@ const BUDGETS = [
   // The `?renderer=webgpu` flag's boot residue, 443 B once its factory went lazy, is added to the ceiling, which keeps
   // the 158 B main had left (DECISIONS 2026-12-02 item 564).
   // The authored characters' boot wiring, 1,299 B (the model table and MobModel's choice; the bodies load lazily), is
-  // added too, keeping the 203 B main had left (item D+2).
+  // added too, keeping the 203 B main had left (item 654).
   // The Ember Husk and Ox entries in that table, and the rounded gauntlets' geometry, 242 B, are added the same way.
   // The authored dragon's entry in the boss chunk's preload list, 66 B (the body and GLTFLoader load lazily), likewise.
   // The hub buildings' boot wiring and the mobs' box-until-built swap, 742 B (HubRender's lazy loader and fallback,
@@ -253,6 +253,24 @@ for (const marker of NIGHT_MARKERS) {
   }
 }
 
+// THE zh-CN TABLE (i18n/zhStrings.js, DECISIONS item 690): its ~16 KB of lines are a chunk fetched on the flip to zh-CN
+// (i18n/strings.js loadZhStrings), never at boot. The marker is a line only the table carries: ABSENT from the boot set
+// proves no static import pulled the table back into what every player downloads; PRESENT in exactly one other chunk
+// proves the table is built rather than deleted.
+const ZH_MARKERS = ['\u57fa\u4e8e React \u4e0e Three.js \u6784\u5efa\u3002'];
+for (const marker of ZH_MARKERS) {
+  const holders = quotedHoldersOf(marker);
+  if (inBoot(holders).length) {
+    console.error(`✘ zh-CN: its table's line is in the BOOT set (${inBoot(holders).map((c) => c.file).join(', ')}); src/i18n/zhStrings.js is statically imported`);
+    failed = true;
+  } else if (holders.length !== 1) {
+    console.error(`✘ zh-CN: its table's line found in ${holders.length} chunk(s); expected exactly one lazy zh-CN chunk`);
+    failed = true;
+  } else {
+    console.log(`✓ zh-CN: ${ZH_MARKERS.length} marker only in ${holders[0].file}, none at boot`);
+  }
+}
+
 // THREE'S WEBGPU BUILD (render/webgpuRenderer.js, `?renderer=webgpu`; DECISIONS 2026-12-02 item 563): a dynamic import
 // that only the flag reaches, of three.webgpu.js and the TSL module (three.tsl.js) it imports. Each marker is an error
 // message only one of the two carries, which survives minification. PRESENT in some chunk proves the import is built
@@ -300,6 +318,8 @@ const ON_DEMAND_MARKERS = [
   { module: 'render/FrameStats.jsx', marker: 'frame-stats' },
   { module: 'ui/AchievementsPanel.jsx', marker: 'achievements-panel' },
   { module: 'ui/ControlsPanel.jsx', marker: 'controls-panel' },
+  // The spell effects, drawn only once a spell is cast, fetched when the magic system mounts (W3-A D2's room).
+  { module: 'render/spellVfx.jsx', marker: 'crafty:spell-vfx' },
   // The far horizon draws nothing a player needs before the near chunks exist (world/FarFieldSlot.jsx); its marker is
   // the mesh name only its module carries.
   { module: 'world/FarField.jsx', marker: 'far-field' },

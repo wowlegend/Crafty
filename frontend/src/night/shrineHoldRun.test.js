@@ -1,0 +1,132 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { makeShrineHold, HOLD_NOTICE } from './shrineHoldRun.js';
+import { HOLD, shrineWaves } from './shrineHold.js';
+import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
+
+const SITE = { key: '2_-6', x: 40, z: -88 };
+
+function rig({ refuse = () => false, mobsAt = [] } = {}) {
+  let state = {
+    isDay: true, nightCount: 0, isAlive: true, isCaptureMode: false, bossActive: false, litShrines: [], shrineHold: null,
+    playerPosition: { x: SITE.x, y: 60, z: SITE.z }, notes: [],
+  };
+  state.addNotification = (k) => { state.notes.push(k); };
+  state.lightShrine = (k) => { state = { ...state, litShrines: [...state.litShrines, k] }; };
+  const mobs = mobsAt.map((m, i) => ({ id: 1000 + i, health: 10, isStatic: false, isAggro: false, ...m }));
+  let clock = 0;
+  let nextId = 1;
+  const placed = [];
+  const run = makeShrineHold({
+    getState: () => state,
+    setState: (p) => { state = { ...state, ...p }; },
+    spawn: (x, z, type, y, opts) => {
+      if (refuse(placed.length)) return null;
+      const m = { id: nextId++, type, position: { x, z }, health: 10, ...opts.tag, group: opts.group, source: opts.source };
+      mobs.push(m);
+      placed.push(m);
+      return m.id;
+    },
+    mobs: () => mobs,
+    now: () => clock,
+    wallNow: () => 5000,
+  });
+  return {
+    run, mobs, placed,
+    get state() { return state; },
+    set: (p) => { state = { ...state, ...p }; },
+    at: (t) => { clock = t; return run.tick(); },
+  };
+}
+
+describe('the hold, run', () => {
+  let r;
+  beforeEach(() => { r = rig(); });
+
+  it('begins at the shrine, places wave 1 at once and wave 2 at 44%, aggroed on the crystal through the door as shrine', () => {
+    expect(r.run.begin(SITE)).toEqual({ ok: true });
+    expect(r.state.shrineHold).toMatchObject({ key: SITE.key, startedAt: 0, durationMs: HOLD.durationMs, outsideSince: null });
+    expect(r.state.notes).toEqual([HOLD_NOTICE.begun]);
+    const [w1, w2] = shrineWaves(0);
+    expect(r.placed.map((m) => m.type)).toEqual([...w1]);
+    for (const m of r.placed) {
+      expect(m).toMatchObject({ source: 'shrine', holdKey: SITE.key, isAggro: true, marchX: SITE.x, marchZ: SITE.z, group: `hold#${SITE.key}#w0` });
+    }
+    r.at(19750);
+    expect(r.placed).toHaveLength(w1.length);
+    r.at(19800);
+    expect(r.placed.map((m) => m.type)).toEqual([...w1, ...w2]);
+    expect(r.state.notes).toEqual([HOLD_NOTICE.begun, HOLD_NOTICE.wave]);
+  });
+
+  it('held to the end: the shrine is lit, its mobs dissolve without a reward, and the hold is over', () => {
+    r.run.begin(SITE);
+    r.at(20000);
+    expect(r.at(45000)).toBe('lit');
+    expect(r.state.litShrines).toEqual([SITE.key]);
+    expect(r.state.shrineHold).toBe(null);
+    expect(r.placed.map((m) => [m.health, m.dyingUntil])).toEqual(r.placed.map(() => [0, 5000 + DEATH_DISSOLVE_MS]));
+    expect(r.state.notes.at(-1)).toBe(HOLD_NOTICE.lit);
+  });
+
+  it('leaving the ring past the grace fails it, unlit, and the mobs stay to fight', () => {
+    r.run.begin(SITE);
+    r.set({ playerPosition: { x: SITE.x + 15, y: 60, z: SITE.z } });
+    r.at(1000);
+    expect(r.state.shrineHold.outsideSince).toBe(1000);
+    expect(r.at(4000)).toBe('failed');
+    expect(r.state.litShrines).toEqual([]);
+    expect(r.state.shrineHold).toBe(null);
+    expect(r.state.notes.at(-1)).toBe(HOLD_NOTICE.left);
+    expect(r.placed.every((m) => m.health > 0)).toBe(true);
+  });
+
+  it('a fall fails it with its own line', () => {
+    r.run.begin(SITE);
+    r.set({ isAlive: false });
+    expect(r.at(500)).toBe('failed');
+    expect(r.state.notes.at(-1)).toBe(HOLD_NOTICE.fell);
+  });
+
+  it('a member the door refuses waits, in order, and the wave line waits for its first mob', () => {
+    let open = 0;
+    r = rig({ refuse: (n) => n >= open });
+    open = 3;
+    r.run.begin(SITE);
+    r.at(19800);
+    expect(r.placed).toHaveLength(3);
+    expect(r.run.waiting).toBe(shrineWaves(0)[1].length);
+    expect(r.state.notes).not.toContain(HOLD_NOTICE.wave);
+    open = 5;
+    r.at(20000);
+    expect(r.placed.map((m) => m.type)).toEqual([...shrineWaves(0)[0], ...shrineWaves(0)[1].slice(0, 2)]);
+    expect(r.state.notes).toContain(HOLD_NOTICE.wave);
+  });
+
+  it('a load in its middle drops it without lighting the shrine', () => {
+    r.run.begin(SITE);
+    r.set({ shrineHold: null });
+    expect(r.at(45000)).toBe('dropped');
+    expect(r.state.litShrines).toEqual([]);
+    expect(r.run.begin(SITE)).toEqual({ ok: true });
+  });
+
+  it('refuses to start where it cannot, and starts nothing', () => {
+    r.set({ bossActive: true });
+    expect(r.run.begin(SITE)).toEqual({ ok: false, reason: 'dragon' });
+    expect(r.state.notes).toEqual([HOLD_NOTICE.dragon]);
+    expect(r.state.shrineHold).toBe(null);
+    expect(r.placed).toHaveLength(0);
+  });
+
+  it('makes room under the cap: the farthest calm mob dissolves, never an aggroed or static one', () => {
+    const far = (dx, extra = {}) => ({ position: { x: SITE.x + dx, z: SITE.z }, ...extra });
+    const full = Array.from({ length: 14 }, (_, i) => far(50 + i));
+    r = rig({ mobsAt: [...full, far(200, { isAggro: true }), far(300, { isStatic: true })] });
+    r.run.begin(SITE);
+    const gone = r.mobs.filter((m) => m.id >= 1000 && m.health === 0);
+    expect(gone.length).toBeGreaterThan(0);
+    expect(gone.every((m) => !m.isAggro && !m.isStatic)).toBe(true);
+    const kept = r.mobs.filter((m) => m.id >= 1000 && m.health > 0 && !m.isAggro && !m.isStatic);
+    expect(Math.max(...gone.map((m) => m.position.x))).toBeGreaterThan(Math.max(...kept.map((m) => m.position.x), 0));
+  });
+});

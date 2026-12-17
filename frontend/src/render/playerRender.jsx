@@ -12,7 +12,7 @@ import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, 
 import { BLOCK_TYPES } from '../world/Blocks';
 import { useGameStore } from '../store/useGameStore';
 import { OUTLINE } from './characterStyle';
-import { MagicWand } from './spellVfx';
+import { MagicWand } from './magicWand.jsx';
 import { makeRibbonMaterial } from './ribbonMaterial.js';
 import { heavyChargeLevel } from '../game/heavyAttack.js';
 import { worldDelta } from '../game/worldClock.js';

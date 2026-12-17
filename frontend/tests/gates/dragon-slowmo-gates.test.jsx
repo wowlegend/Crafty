@@ -1,0 +1,130 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { renderHook, cleanup, act } from '@testing-library/react';
+import { useBossSystem } from '../../src/world/bossSystem';
+import { useGameStore } from '../../src/store/useGameStore';
+import { GameMethods } from '../../src/GameMethods';
+import { blightHeartSite } from '../../src/world/blightHeart';
+import { bossTierStats, BOSS_BASE_LEVEL } from '../../src/game/bossTier.js';
+import { HITSTOP } from '../../src/game/trauma.js';
+import { SLOWMO } from '../../src/game/slowMo.js';
+import { tickWorldClock, worldNow, worldDelta } from '../../src/game/worldClock.js';
+import { dragonMounted } from '../../src/render/dragonLoader.js';
+import { bossCombat } from '../../src/game/bossCombat.js';
+
+/**
+ * THE SLOW-MOTION KILLING BLOW (Shadow Dragon plan, Unit 6), through the real world clock, the real store and the real
+ * boss hook: the kill holds the world for the boss hitstop, then runs it at 0.15x rising to 1x over 600 ms; the world
+ * clock never runs backwards across it and loses exactly the freeze plus the ramp; no hitstop cuts the ramp short; the
+ * slain dragon stays mounted, dying, through it; and a second kill within 10 s, or the juice dial at 0, takes none.
+ *
+ * Mutation-Proof: see the commit trailer.
+ *
+ * BLIND SPOT: the collapse pose itself (render/BossEntity.jsx, game/slowMo.js dragonCollapse) is drawn only in a browser;
+ * its numbers are slowMo.test.js's.
+ */
+const lair = blightHeartSite();
+const atLair = { x: lair.x, y: 40, z: lair.z };
+const poll = () => act(() => { vi.advanceTimersByTime(1600); });
+
+const arm = (over = {}) => useGameStore.setState({
+  addNotification: vi.fn(),
+  playerPosition: atLair, gameWon: false, isCaptureMode: false, hitstopUntil: 0, hitstopStart: 0, hitstopFrozenTotal: 0,
+  slowMoStart: 0, slowMoLostTotal: 0, dragonDying: false, juiceIntensity: 1, gameStarted: false,
+  bossHealth: bossTierStats(0).health, bossActive: false, bossDefeated: false, bossTier: 0, bossKillNight: 0,
+  nightCount: 5, getMobGroundLevel: null, unlockedTalents: {}, victoryPending: false, ...over,
+});
+
+const fightAndKill = (lvl = BOSS_BASE_LEVEL) => {
+  const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: lvl } });
+  poll();
+  expect(useGameStore.getState().bossActive, 'the dragon never spawned').toBe(true);
+  act(() => useGameStore.getState().damageBoss(99999));
+  hook.rerender({ l: lvl });
+  return hook;
+};
+
+describe('the world clock through a kill', () => {
+  beforeEach(() => arm());
+
+  it('never runs backwards, and loses exactly the freeze and the ramp', () => {
+    useGameStore.setState({ hitstopStart: 1000, hitstopUntil: 1000 + HITSTOP.boss, slowMoStart: 1000 + HITSTOP.boss });
+    let prev = -Infinity;
+    for (let now = 900; now <= 3000; now += 5) {
+      tickWorldClock(now);
+      expect(worldNow(), `the clock ran backwards at ${now}`).toBeGreaterThanOrEqual(prev);
+      prev = worldNow();
+    }
+    expect(worldNow()).toBeCloseTo(3000 - HITSTOP.boss - 255, 6);
+  });
+
+  it('runs at 0.15x as the ramp starts, and at full speed once it ends', () => {
+    useGameStore.setState({ slowMoStart: 5000 });
+    tickWorldClock(5000);
+    expect(worldDelta(0.01)).toBeCloseTo(0.01 * SLOWMO.floor, 6);
+    tickWorldClock(5000 + SLOWMO.ms);
+    expect(worldDelta(0.01)).toBeCloseTo(0.01, 6);
+  });
+
+  it('a second ramp banks the first, so the clock stays exact', () => {
+    useGameStore.setState({ slowMoStart: 1000 });
+    useGameStore.getState().triggerSlowMo(20000);
+    tickWorldClock(30000);
+    expect(worldNow()).toBeCloseTo(30000 - 255 - 255, 6);
+  });
+});
+
+describe('no hitstop cuts the ramp short', () => {
+  beforeEach(() => arm());
+
+  it('a hit scheduled into a ramp is not taken; after it ends, it is', () => {
+    useGameStore.setState({ slowMoStart: performance.now() + 50 });
+    useGameStore.getState().triggerHitstop(90);
+    expect(useGameStore.getState().hitstopUntil).toBe(0);
+    useGameStore.setState({ slowMoStart: performance.now() - SLOWMO.ms - 1 });
+    useGameStore.getState().triggerHitstop(90);
+    expect(useGameStore.getState().hitstopUntil).toBeGreaterThan(0);
+  });
+});
+
+describe('the kill', () => {
+  let grantXP;
+  beforeEach(() => { vi.useFakeTimers(); arm(); grantXP = GameMethods.grantXP; GameMethods.grantXP = vi.fn(); });
+  afterEach(() => { cleanup(); vi.useRealTimers(); GameMethods.grantXP = grantXP; });
+
+  it('ends the fight, keeps the dragon mounted, dying, and starts the ramp where the freeze ends', () => {
+    fightAndKill();
+    const s = useGameStore.getState();
+    expect(s.bossActive).toBe(false);
+    expect(s.dragonDying, 'the slain dragon is not kept dying').toBe(true);
+    expect(dragonMounted(s), 'the slain dragon is unmounted at the kill').toBe(true);
+    expect(s.slowMoStart, 'the kill took no slow motion').toBeGreaterThan(0);
+    expect(s.slowMoStart).toBeGreaterThanOrEqual(s.hitstopUntil);
+    act(() => { vi.advanceTimersByTime(HITSTOP.boss + SLOWMO.ms + 100); });
+    expect(useGameStore.getState().dragonDying, 'the dying dragon outlived its slow motion').toBe(false);
+    expect(dragonMounted(useGameStore.getState())).toBe(false);
+  });
+
+  it('a hit that costs the dragon health stamps its flinch clock on the shared record', () => {
+    const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: BOSS_BASE_LEVEL } });
+    poll();
+    bossCombat.hitAt = 0;
+    act(() => useGameStore.getState().damageBoss(10));
+    expect(bossCombat.hitAt, 'a hit left no flinch clock').toBeGreaterThan(0);
+    hook.unmount();
+  });
+
+  it('takes no ramp with the juice dial at 0', () => {
+    arm({ juiceIntensity: 0 });
+    fightAndKill();
+    expect(useGameStore.getState().slowMoStart).toBe(0);
+  });
+
+  it('takes no second ramp within 10 s of the last', () => {
+    // Under fake timers the page clock starts at 0, so the last ramp is placed just ahead of the kill's poll.
+    const recent = performance.now() + 500;
+    arm({ slowMoStart: recent });
+    fightAndKill();
+    expect(useGameStore.getState().slowMoStart).toBe(recent);
+  });
+});

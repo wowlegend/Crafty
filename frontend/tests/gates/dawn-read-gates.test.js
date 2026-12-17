@@ -24,7 +24,7 @@ import { liveCycle, sampleMood } from '../../src/render/mood.js';
  *   frozenLight  the sky follows, the live key reads the 1 Hz clock            -> fail (the light does not follow)
  *   moodLight    the same, with a decaying mood moving the key for 3 s         -> fail (a moving mood is not the ramp)
  *   staleStart   follow60 with a first sample read before the jump to dawn     -> pass (no false crossing)
- *   doubleTick   two ticks inside one short frame while the sky trailed: a cut   -> pass (not a one-tick crossing)
+ *   doubleTick   two ticks inside one short frame while the sky trailed          -> pass (not a one-tick crossing)
  *
  * DENOMINATORS: 10 fixtures (asserted); the 60 fps following sky crosses every tick it spans (asserted equal to the
  * ticks counted from the fixture, at least 5) and every one of its behind pairs moves.
@@ -71,8 +71,8 @@ const FIXTURES = {
   moodLight: { f: frames({ times: every(1 / 60), light: 'clock', mood: (T) => (T < 3 ? 0.01 * (3 - T) * 60 : 0) }), want: 'fail' },
   // The sampler's first read is synchronous: the store already says dawn, the sky still shows the midnight it drew.
   staleStart: { f: frames({ times: every(1 / 60), stale: { gameTime: 0, cycle: 0.75, key: 0.3, mood: 0, clock: 0.01 } }), want: 'pass' },
-  // A late tick and the next on time inside one 0.2 s frame while the sky trailed: two ticks plus the lag is past
-  // SKY_CLOCK_SNAP, so the following sky CUTS to the clock there by design. Not a one-tick crossing, never a fail.
+  // A late tick and the next on time inside one 0.2 s frame while the sky trailed: the sky pans two ticks back at twice
+  // the rate (render/skyClock.js). Not a one-tick crossing, never a fail.
   doubleTick: { f: frames({ times: [...every(1 / 60, 0.05, 2.85), 3.05, ...every(1 / 60, 3.0667, 6)], ticks: [1, 2, 2.9, 3, 4, 5] }), want: 'pass' },
 };
 

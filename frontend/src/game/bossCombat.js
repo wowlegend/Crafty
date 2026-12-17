@@ -50,6 +50,14 @@ export function createBossCombat() {
     immuneUntil: 0,
     heavyChain: 0,
     cooldowns: {},
+    // The world ms the killing blow landed while the slain dragon collapses (render/BossEntity.jsx), 0 otherwise: the
+    // death clip's clock.
+    dyingAt: 0,
+    // The look's other clocks (the dragon's clips): the move whose windup last resolved and the world ms it did, the
+    // breath, bite or roar going off; and the world ms the dragon last took damage, its flinch.
+    released: null,
+    releasedAt: 0,
+    hitAt: 0,
     // A test seam: the flight takes no step while it is set, so a planted move resolves at a known distance.
     pinned: false,
   };

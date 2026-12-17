@@ -1,0 +1,39 @@
+// hearthFlame.js — the Hearth's flame (W3-A H1, a bet the task script keeps or cuts on two lived nights). The siege's
+// marchers at the brazier drain it; at 0 the Hearth is doused and leaves the lit lights (game/lights.js), so it wards no
+// ground, lends no roar and draws no siege, and the dawn reads "survived", not "held". G or Talk at a doused brazier when
+// calm relights it (input/talk.js). Not saved: a reload restores it. The siege director ticks it at 1 Hz and writes the
+// store only when its quarter changes (the brazier's light and glow read that one field, world/Terrain.jsx).
+import { EVENTS, emit } from '../game/eventBus.js';
+
+/** How near the brazier a marcher drains the flame, metres across the ground (siegeDirector.js ARRIVED_M matches it). */
+export const FLAME_REACH_M = 3;
+/**
+ * Flame lost per marcher-second within FLAME_REACH_M: two marchers left on the brazier douse a full flame in 30 s on
+ * night 1. 0 switches the bet off (the flame never drains), the setting the second of the two judging nights plays at.
+ */
+export const FLAME_DRAIN = 1 / 60;
+/** The notices the flame raises (night/nightStrings.js): out, and lit again. */
+export const DOUSED_NOTICE = 'notice.hearthDoused';
+export const RELIT_NOTICE = 'notice.hearthRelit';
+
+/** The flame after `dt` seconds with `marchersNear` marchers at the brazier, never below 0. Pure. */
+export function flameStep(flame, marchersNear, dt, drain = FLAME_DRAIN) {
+  return Math.max(0, flame - drain * marchersNear * dt);
+}
+
+/** What the store shows of a flame: its quarter, rounded up, so the brazier dims only once a quarter is gone, and 0
+ *  only when it is out. */
+export function flameShown(flame) {
+  return flame <= 0 ? 0 : Math.ceil(flame * 4) / 4;
+}
+
+/** Relight a doused Hearth: the flame back to full, its line and its voice. False, changing nothing, unless the Hearth is
+ *  lit and its flame is out. */
+export function relightHearth(store) {
+  const s = store.getState();
+  if (s.hearthLit !== true || s.hearthFlame > 0) return false;
+  store.setState({ hearthFlame: 1 });
+  s.addNotification?.(RELIT_NOTICE, 'success');
+  emit(EVENTS.kindle);
+  return true;
+}

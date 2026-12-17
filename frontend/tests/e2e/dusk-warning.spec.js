@@ -1,6 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { STRINGS } from '../../src/i18n/strings.js';
+import { ZH_STRINGS } from '../../src/i18n/zhStrings.js';
 import { HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
 import { installPageProgress, pageTicks } from './_pageProgress.js';
 
@@ -98,6 +99,8 @@ test('the dusk warning shows once, clear of the dial, and in Chinese with zh-CN 
   await page.evaluate((night) => window.useGameStore.setState({ gameTime: night, isDay: false }), HALF_CYCLE_UNITS * 1.5);
   await pageTicks(page, TICKS_HELD, 'through the night');
   await page.evaluate(() => window.useGameStore.getState().setLocale('zh-CN'));
+  // The flip waits for zh-CN's own chunk (i18n/strings.js loadZhStrings).
+  await expect.poll(() => page.evaluate(() => window.useGameStore.getState().locale), { message: 'the locale never flipped to zh-CN' }).toBe('zh-CN');
   await toDusk(page, HALF_CYCLE_UNITS * 2);
   const second = await warnedBy(page, en.length, HALF_CYCLE_UNITS * 2 + DUSK_EDGE);
   expect(second.toasts.length, `no second dusk toast ${TICKS_TO_WARN} clock ticks past the next edge, after a night: clock ${JSON.stringify(second.clock)}`)
@@ -105,5 +108,5 @@ test('the dusk warning shows once, clear of the dial, and in Chinese with zh-CN 
   await pageTicks(page, TICKS_HELD, 'inside the second window');
   const all = await duskToasts(page);
   console.log(`dusk-warning zh-CN: ${all.length - en.length} dusk toast(s) ${JSON.stringify(all.slice(en.length).map((x) => x.text))}`);
-  expect(all.slice(en.length).map((x) => x.text)).toEqual([STRINGS['zh-CN']['notice.dusk']]);
+  expect(all.slice(en.length).map((x) => x.text)).toEqual([ZH_STRINGS['notice.dusk']]);
 });

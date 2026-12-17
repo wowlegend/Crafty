@@ -24,6 +24,7 @@ export function nametagFor(entity, dist, snareHpFrac = SNARE_HP_FRAC) {
   const hpFrac = Math.max(0, Math.min(1, (entity.health || 0) / (entity.maxHealth || 1)));
   // S2-B3-M4 snareable tell (ported from the deleted MobModel plane bar): a hostile weak enough to bind reads soulbind
   // jade -- an honest "bindable" cue + the danger ladder's last rung. Else a white->gold ramp.
-  const color = hpFrac <= snareHpFrac ? '#3DFFB0' : hpFrac > 0.5 ? '#F2F2F2' : '#F5D76E';
+  // An elite never binds (game/allegiance.js canBind), so it never wears the tell.
+  const color = hpFrac <= snareHpFrac && !entity.elite ? '#3DFFB0' : hpFrac > 0.5 ? '#F2F2F2' : '#F5D76E';
   return { visible, text, showBar: true, color, hpFrac };
 }

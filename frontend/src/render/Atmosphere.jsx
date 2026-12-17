@@ -238,6 +238,7 @@ export function Atmosphere({ shadowConfig }) {
     return () => { scene.remove(sunTarget); };
   }, [scene, sunTarget]);
   const framesRef = useRef(0); // frames this component has run, for the DEV grey card's "wait three frames"
+  const drawnAtRef = useRef(0); // when the last frame ran (performance.now ms): a DEV reader times drawn frames by it
   // THE SKY'S CLOCK (render/skyClock.js): the 1 Hz game clock, followed every frame, so the light ramps instead of
   // stepping once a second. `cycleRef` is the fraction the frame was rendered at (DEV reads it).
   const skyClock = useMemo(makeSkyClock, []);
@@ -258,7 +259,7 @@ export function Atmosphere({ shadowConfig }) {
         bloomThreshold: callTestHook('readPostFx')?.bloomThreshold ?? null,
         motes: callTestHook('readMotes') ?? null,
         mood: moodRef.current, weatherBoost: st.weatherMoodBoost, tier: st.qualityTier,
-        cycle: cycleRef.current, gameTime: st.gameTime, frame: framesRef.current,
+        cycle: cycleRef.current, gameTime: st.gameTime, frame: framesRef.current, drawnAt: drawnAtRef.current,
       };
     });
     // THE GREY CARD: the colour model (tests/gates/_lightModel.js) against the screen. A 1 m quad, the stone's albedo
@@ -436,6 +437,7 @@ export function Atmosphere({ shadowConfig }) {
     const m = sampleMood(moodRef.current, cycle);
     publishSkyFrame(m); // THE copy every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
     framesRef.current += 1;
+    drawnAtRef.current = performance.now();
     // Above the horizon? The GodRays shaft is a screen-space effect whose light source is the sun
     // BILLBOARD, and three.js#18446 records that the official godrays example flips the shaft downwards
     // when "the signs of the sun's screen space position vector components change" — which an arcing sun
