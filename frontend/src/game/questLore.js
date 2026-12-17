@@ -3,8 +3,8 @@
 // generic chores ("Defeat 5 mobs") into frontier story beats, WITHOUT changing each quest's type/
 // target (so the existing drivers + claim flow are untouched). The hub NPCs are the givers.
 // This module declares no quest order: quest offering follows QUEST_LIST's own authoring order, which interleaves
-// builder / miner / spellcaster / zombie_slayer / spider_hunter between the story beats (first_blood, hunter, pilgrim,
-// nightwatch, champion), and a second order here would contradict the real one. The LORE map below is what the game
+// builder / miner / spellcaster / zombie_slayer / spider_hunter between the story beats (hunter, pilgrim, nightwatch,
+// champion), and a second order here would contradict the real one. The LORE map below is what the game
 // reads (loreFor / themedDescription).
 
 /**
@@ -18,7 +18,6 @@ export function loreQuestIds() {
 }
 
 const LORE = {
-  first_blood: { giver: 'Old Pike the Warden', lore: 'The Blight pushes monsters to our gate. Draw first blood, and prove you can hold the frontier.' },
   hunter: { giver: 'Mara the Smith', lore: 'Five more, and I will forge you something worth carrying past the shrines.' },
   pilgrim: { giver: 'Old Pike the Warden', lore: 'Light the frontier shrine. Each one we reclaim weakens the Blight Heart at the edge of the world.' },
   nightwatch: { giver: 'Sister Wren', lore: 'When the sun falls the siege comes. Survive three nights and the outpost will trust you with the road.' },
@@ -26,7 +25,6 @@ const LORE = {
 };
 
 const THEMED = {
-  first_blood: 'Cut down the first horror at the gate',
   hunter: 'Thin the frontier pack -- defeat 5',
   miner: 'Quarry stone for the forge -- break 30 blocks',
   spellcaster: 'Turn the old wardings on the horde -- land 10 spells',
