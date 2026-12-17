@@ -8,15 +8,15 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { STRINGS } from '../../src/i18n/strings.js';
 
 /**
- * The title's keyboard hint strip is for keyboards: a touch device has no WASD, Space or T. The title renders on
- * desktop with the strip and on touch without it.
+ * The title carries no keyboard hint strip, on any input (the reset plan's row 47, W3-C). The title is the game's pitch,
+ * and a row of keys under it is a manual nobody reads before they have a reason to; the HUD's controls card teaches the
+ * keys at the moment of play, on a keyboard only. A touch device never had the strip; now a desktop does not either.
  *
  * The device is set the way a browser reports it (navigator.maxTouchPoints with PointerEvent present), and the real
- * isTouchDevice() reads it: the predicate is not mocked, so a gate on the wrong predicate, or none, is seen here.
- * Each render first shows the title itself is up (Start Adventure), so an absence is never read off an empty screen.
+ * isTouchDevice() reads it: the predicate is not mocked. Each render first shows the title itself is up (Start
+ * Adventure), so an absence is never read off an empty screen.
  *
- * BLIND SPOT: jsdom, not WebKit. That a real iPad reports maxTouchPoints > 0 is the browser's; the live check is
- * WebKit at 820x1180 on the deployed title.
+ * BLIND SPOT: jsdom, not WebKit. The live check is the deployed title.
  */
 const NOOP = () => {};
 const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
@@ -25,8 +25,9 @@ const PANELS_CLOSED = {
   showSettings: false, showChestInterface: false, showTradingInterface: false,
   showWorldManager: false, showCredits: false, showQuestLog: false,
 };
-const HINT_KEYS = ['hint.wasdMove', 'hint.spaceJump', 'hint.fCast', 'hint.spells14', 'hint.tMelee'];
-const HINTS = HINT_KEYS.map((k) => STRINGS.en[k]);
+/** The five hints the strip printed, as the English table had them: none of them, nor the keys they named, is on the
+ *  title. */
+const HINTS = ['WASD Move', 'Space Jump', 'F Cast', '1-4 Spells', 'T Melee'];
 
 function titleProps() {
   return {
@@ -56,31 +57,22 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); });
 
-describe('the title hint strip shows on desktop and not on touch', () => {
-  it('the five hints are the strings the strip prints', () => {
-    expect(HINTS.filter(Boolean)).toHaveLength(5);
-    expect(HINTS.join(' ')).toMatch(/WASD/);
-    expect(HINTS.join(' ')).toMatch(/Space/);
-    expect(HINTS.join(' ')).toMatch(/T Melee/);
-  });
-
-  it('desktop first: the strip is up, with WASD, Space and T Melee', () => {
-    deviceWithTouchPoints(0);
-    expect(isTouchDevice(), 'SETUP: a 0-touch-point device reads as touch').toBe(false);
-    renderTitle();
-    const strip = screen.getByTestId('title-hint-strip');
-    const shown = HINTS.filter((h) => strip.textContent.includes(h));
-    expect(shown, `hints on the desktop strip: ${shown.join(', ')}`).toEqual(HINTS);
-  });
-
-  it('then touch: no strip, and no WASD, Space or T Melee anywhere on the title', () => {
-    deviceWithTouchPoints(5);
-    expect(isTouchDevice(), 'SETUP: a 5-touch-point device does not read as touch').toBe(true);
-    renderTitle();
-    expect(screen.queryByTestId('title-hint-strip'), 'the keyboard hint strip renders on a touch device').toBeNull();
-    const text = document.body.textContent;
-    const leaked = HINTS.filter((h) => text.includes(h));
-    expect(leaked, `keyboard hints on the touch title: ${leaked.join(', ')}`).toEqual([]);
+describe('the title names no key, on desktop or touch', () => {
+  for (const [name, points, touch] of [['desktop', 0, false], ['touch', 5, true]]) {
+    it(`${name}: no strip, and no WASD, Space or T Melee anywhere on the title`, () => {
+      deviceWithTouchPoints(points);
+      expect(isTouchDevice(), `SETUP: a ${points}-touch-point device reads wrong`).toBe(touch);
+      renderTitle();
+      expect(screen.queryByTestId('title-hint-strip'), 'the keyboard hint strip renders').toBeNull();
+      const text = document.body.textContent;
+      const leaked = HINTS.filter((h) => text.includes(h));
+      expect(leaked, `keyboard hints on the title: ${leaked.join(', ')}`).toEqual([]);
+    });
+  }
+  it('no string table keeps a hint key', () => {
+    for (const loc of Object.keys(STRINGS)) {
+      expect(Object.keys(STRINGS[loc]).filter((k) => k.startsWith('hint.')), `${loc} keeps hint keys`).toEqual([]);
+    }
   });
 });
 

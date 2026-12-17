@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SAVE_VERSION, buildSaveData, migrateSaveData, savePosition } from './saveSchema.js';
+import { SAVE_VERSION, buildSaveData, migrateSaveData, savePosition, liveShrines, PERSISTED_KEYS } from './saveSchema.js';
 import { BASE_CAPSULE, BEAST_FORMS } from './beasts.js';
 
 const stateLike = {
@@ -126,5 +126,19 @@ describe('savePosition', () => {
     expect(savePosition({ playerRigidBodyRef: { current: sky }, playerPosition: { x: 0, y: 121, z: 0 }, resumeSpawn: pending }),
       'a save while the load\'s spot is pending wrote where the body waits').toEqual(pending);
     expect(savePosition({ playerRigidBodyRef: { current: sky }, resumeSpawn: null }), 'presence: with nothing pending the body is the place').toEqual({ x: 0, y: 120, z: 0 });
+  });
+});
+
+// THE FRONTIER REMEMBERS (W3-B): the shrines relit are saved with the world, read back as chunk keys only, and a save from
+// before the record lit none. The store's litShrines is persisted, so lighting one schedules the autosave.
+describe('the lit shrines', () => {
+  it('are saved in the world\'s shrine record and read back, junk dropped', () => {
+    const data = buildSaveData({ ...stateLike, reachedShrines: ['9_4'], rewardedShrines: [], litShrines: ['9_4', '-3_-1'] });
+    expect(data.game_state.shrines.lit).toEqual(['9_4', '-3_-1']);
+    expect(liveShrines(data.game_state.shrines).lit).toEqual(['9_4', '-3_-1']);
+    expect(liveShrines({ lit: ['9_4', 'x', 3, '9_4', '1_2_3'] }).lit).toEqual(['9_4']);
+    expect(liveShrines({ reached: ['9_4'] }).lit, 'a save from before the record lit a shrine').toEqual([]);
+    expect(liveShrines(undefined).lit).toEqual([]);
+    expect(PERSISTED_KEYS, 'lighting a shrine does not schedule the autosave').toContain('litShrines');
   });
 });

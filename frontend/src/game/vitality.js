@@ -20,9 +20,9 @@ export const REGEN_PERIOD_MS = 500;
 export const MAX_SPAN_MS = 2000;
 
 /**
- * @internal regenTick applies the same rule by span; the first-night LANDED probe and the tests read it. True when
- * the player is calm: `stance` (getStance()) is not engaged, and `lastHurtAt` (the store's world-clock stamp
- * of the last landed hit, null for none) is CALM_REGEN_MS or more before `now`.
+ * True when the player is calm: `stance` (getStance()) is not engaged, and `lastHurtAt` (the store's world-clock stamp
+ * of the last landed hit, null for none) is CALM_REGEN_MS or more before `now`. regenTick applies the same rule by
+ * span; the talk verb's healer (input/talk.js) and the first-night LANDED probe read it.
  */
 export function isCalm(stance, lastHurtAt, now) {
   if (stance?.engaged) return false;

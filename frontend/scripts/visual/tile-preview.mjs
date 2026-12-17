@@ -51,7 +51,7 @@ function sample(layer, u, v) {
 }
 
 // The diorama: a 24 x 12 x 24 grid. A grass meadow stepping up to a stone cliff with ores in its face, a snow cap, a
-// sand shore, a tree, a cobblestone wall with a glass pane, a cactus.
+// sand shore, a tree, a cobblestone wall with a glass pane and a lantern on it, a cactus.
 const GX = 24, GY = 12, GZ = 24;
 const grid = new Uint8Array(GX * GY * GZ);
 const idx = (x, y, z) => (y * GZ + z) * GX + x;
@@ -79,6 +79,7 @@ for (let x = 14; x <= 18; x++) for (let z = 6; z <= 10; z++) for (let y = 7; y <
 }
 // A wall with a pane, and a cactus on the sand.
 for (let x = 7; x <= 11; x++) for (let y = 3; y <= 5; y++) set(x, y, 5, x === 9 && y === 4 ? B.glass : B.cobblestone);
+set(11, 6, 5, B.lantern);
 for (let y = 2; y <= 4; y++) set(2, y, 3, B.cactus);
 
 const SUN = new THREE.Vector3(-0.45, 0.8, 0.4).normalize();

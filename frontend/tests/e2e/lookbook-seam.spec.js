@@ -296,7 +296,7 @@ test('lookbook seam: night() reads the night from the live store and writes noth
       want: {
         gameTime: after.gameTime, isDay: after.isDay, nightCount: after.nightCount, alive: after.isAlive, health: after.playerHealth,
         maxHealth: after.maxHealth, ember: after.ember, hearthLit: own('hearthLit'), hearthFlame: own('hearthFlame'), siege: own('siege'),
-        dawnRush: own('dawnRush'), lastNightfall: own('lastNightfall'), lastHurtAt: own('lastHurtAt'),
+        dawnRush: own('dawnRush'), lastNightfall: own('lastNightfall'), lastHurtAt: own('lastHurtAt'), level: after.level, coins: after.coins,
       },
     };
   }, cycle);

@@ -7,15 +7,19 @@
 // through a per-frame interpolation; this is that interpolation.
 //
 // THE RULE. Each frame the sky clock moves TOWARD the game clock at the game clock's own rate (GAME_UNITS_PER_SECOND
-// per real second), faster only when it has fallen more than one tick behind, and NEVER past it. So between two ticks
-// the sky keeps moving at a constant speed, it lags the game clock by at most about one tick (one real second of the
-// cycle), and a paused clock (a menu, death, the pause) is caught up to and held, never extrapolated past.
-// A step backwards or a jump larger than SKY_CLOCK_SNAP (setTimeOfDay, a save load, sleeping through the night) is a
-// cut, not a pan: the sky snaps to it.
+// per real second), faster only when it has fallen more than one tick behind (at most twice the rate), and NEVER past
+// it. So between two ticks the sky keeps moving at a constant speed, it lags the game clock by about one tick (one real
+// second of the cycle), and a paused clock (a menu, death, the pause) is caught up to and held, never extrapolated past.
+// A cut is the GAME clock jumping: a step backwards, or one frame in which it moved further than SKY_CLOCK_SNAP
+// (setTimeOfDay, a save load, sleeping through the night). The sky's own lag is never a cut: a page that draws slower
+// than its frame step (frames over game/frameStep.js's 0.25 s cap, CI's software renderer) leaves the sky further
+// behind, and it pans the lag back at twice the rate. Judging the lag cut a dawn rush on such a page by 140 units in one
+// frame (DECISIONS, the First Night's sky).
 import { GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
 
-/** A step larger than this (game units) is a jump, never followed: two ticks' worth (at the clock's own rate; a dawn
- *  rush's snap is two of its ticks). @internal the sky-clock gate reads it; followSkyClock scales it by the rate. */
+/** A move of the game clock larger than this in one frame (game units) is a jump, never followed: two ticks' worth (at
+ *  the clock's own rate; a dawn rush's snap is two of its ticks). @internal the sky-clock gate reads it; followSkyClock
+ *  scales it by the rate. */
 export const SKY_CLOCK_SNAP = 2 * GAME_UNITS_PER_SECOND;
 
 /**
@@ -24,13 +28,14 @@ export const SKY_CLOCK_SNAP = 2 * GAME_UNITS_PER_SECOND;
  * to one rush step ahead of the sky, and the sky pans the rest at the rush's rate rather than cut to it.
  */
 export function makeSkyClock() {
-  return { t: null, carry: 0 };
+  return { t: null, carry: 0, seen: null };
 }
 
 /** Forget the followed time, so the next frame snaps to the game clock (capture renders a declared fraction instead). */
 export function resetSkyClock(clock) {
   clock.t = null;
   clock.carry = 0;
+  clock.seen = null;
   return clock;
 }
 
@@ -43,17 +48,18 @@ export function resetSkyClock(clock) {
  */
 export function followSkyClock(clock, gameTime, dt, rate = GAME_UNITS_PER_SECOND) {
   if (typeof gameTime !== 'number' || !Number.isFinite(gameTime)) {
-    clock.t = null;
-    clock.carry = 0;
+    resetSkyClock(clock);
     return gameTime;
   }
   const r = Math.max(Number.isFinite(rate) && rate > 0 ? rate : GAME_UNITS_PER_SECOND, clock.carry || 0);
-  const gap = clock.t === null ? Infinity : gameTime - clock.t;
-  if (gap > 2 * r) {
-    clock.t = gameTime; // the first frame, or a jump forward: a cut
+  // `seen` is the game time the last frame read: how far the CLOCK moved since then tells a jump from ticks.
+  const moved = clock.seen === null || clock.t === null ? Infinity : gameTime - clock.seen;
+  clock.seen = gameTime;
+  if (moved > 2 * r || moved < 0) {
+    clock.t = gameTime; // the first frame, or the game clock jumped: a cut
   } else {
-    // Following. A step BACKWARDS lands at once too: the clamp to the game clock takes it, so there is no backwards pan.
-    const step = Number.isFinite(dt) && dt > 0 ? dt * Math.max(r, gap) : 0;
+    const gap = gameTime - clock.t;
+    const step = Number.isFinite(dt) && dt > 0 ? dt * Math.min(Math.max(r, gap), 2 * r) : 0;
     clock.t = Math.min(gameTime, clock.t + step);
   }
   // The rush rate is carried while the clock rushes, and after it only until the sky has caught the clock.

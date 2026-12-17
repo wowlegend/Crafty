@@ -166,7 +166,7 @@ if (errors.length) {
   console.error('\n✖ i18n-adoption RATCHET broken — user-facing copy must go through t():\n');
   for (const e of errors) console.error('  ' + e);
   console.error(`\n  See the offenders:  node scripts/ci/i18n-adoption.mjs --list`);
-  console.error(`  Add the key to src/i18n/strings.js (BOTH en and zh-CN) and wrap the literal in t().`);
+  console.error(`  Add the key to src/i18n/strings.js (en) and src/i18n/zhStrings.js (zh-CN), and wrap the literal in t().`);
   console.error(`  After REDUCING a count, re-freeze:  node scripts/ci/i18n-adoption.mjs --write\n`);
   process.exit(1);
 }

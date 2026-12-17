@@ -1,7 +1,8 @@
 // siegeRun.js — the siege, run (W3-A task script, unit N5). The rules are night/siegeDirector.js's, pure; this runs them
 // on the world clock: at nightfall it plans the night, clears room with the horn, and then once a second launches the
 // waves the clock has reached, places their members in their sectors (at most 3 a second, never past the night's mob
-// cap), tags them, and moves every marcher's anchor, which the AI worker walks to (workers/ai.worker.js). At dawn the
+// cap), tags them, moves every marcher's anchor, which the AI worker walks to (workers/ai.worker.js), and lets the
+// marchers at the brazier drain the Hearth's flame (night/hearthFlame.js). At dawn the
 // siege ends and its marchers are released. Nothing here is saved: a load mid-night carries no siege (the store's
 // loadWorldData nulls it), and the director drops its plan when it sees that.
 import { useGameStore } from '../store/useGameStore';
@@ -14,6 +15,10 @@ import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.js';
 import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, marchStep } from './siegeDirector.js';
+import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.js';
+import { buildAnchor } from './buildMemory.js';
+import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
 export const PLACE_PER_TICK = 3;
@@ -39,14 +44,19 @@ function placeIn(sector, rng, tryAt) {
 
 /**
  * A siege director over `deps` (the game's own by default; tests pass theirs): { getState, setState, mobs, spawn(x, z,
- * type, tag) -> entity | null, player() -> {x, z}, now(), rng(), landScore, emit }. Returns { nightfall(night),
+ * type, tag) -> entity | null, player() -> {x, z}, now(), rng(), landScore, emit, lend(night), flameDrain? (the
+ * Hearth's drain per marcher-second, night/hearthFlame.js FLAME_DRAIN when absent) }. Returns { nightfall(night),
  * dawn(), tick(), kill(entity) }, each idempotent where the clock can repeat it.
  */
 export function createSiegeDirector(deps) {
-  const { getState, setState, mobs, spawn, player, now, rng, emit: send } = deps;
+  const { getState, setState, mobs, spawn, player, now, rng, emit: send, lend = () => {} } = deps;
   let plan = null;
+  let lendAsked = false;
   let prevUnits = -1;
   let queue = []; // { wave, member } awaiting a place, in plan order
+  let build = null; // the build anchor, read at the horn and at each wave launch (night/buildMemory.js)
+  let flame = null; // the Hearth's flame, exact; the store holds its quarter (night/hearthFlame.js)
+  let flameAt = null; // the world time of the last drain
   const tracks = new Map(); // id -> marchStep track
 
   const release = () => {
@@ -59,6 +69,15 @@ export function createSiegeDirector(deps) {
     plan = null;
     queue = [];
     prevUnits = -1;
+    build = null;
+    flame = null;
+    flameAt = null;
+  };
+
+  /** Where the player is building now: a candidate objective beside the lit lights, never a light itself (no ward). */
+  const readBuild = () => {
+    const p = player();
+    build = buildAnchor(getState().worldBlocks, { nearX: p.x, nearZ: p.z });
   };
 
   const alive = () => {
@@ -133,12 +152,18 @@ export function createSiegeDirector(deps) {
     const byWave = new Map();
     for (const m of placed) byWave.set(m.wave, [...(byWave.get(m.wave) || []), m.id]);
     for (const [w, ids] of byWave) send(EVENTS.siegeWave, plan.night, w + 1, ids);
+    // The Hearth's lend (night/hearthLend.js) is asked once a night, on the first placement of its wave.
+    if (!lendAsked && byWave.has(LEND_WAVE - 1)) {
+      lendAsked = true;
+      lend(plan.night);
+    }
   };
 
   const march = () => {
     const s = getState();
     const p = player();
-    const objective = objectiveFor(p, litLights(s));
+    const lights = litLights(s);
+    const objective = objectiveFor(p, build ? [...lights, build] : lights);
     const t = now();
     const seen = new Set();
     for (const e of mobs()) {
@@ -153,14 +178,39 @@ export function createSiegeDirector(deps) {
     for (const id of tracks.keys()) if (!seen.has(id)) tracks.delete(id);
   };
 
+  /** Drain the Hearth's flame by the marchers at its brazier since the last tick; write the store only on a new quarter.
+   *  A write from elsewhere (a relight, a load) is taken as the flame. */
+  const drain = () => {
+    const s = getState();
+    const t = now();
+    const shown = s.hearthFlame ?? 1;
+    if (flame === null || flameShown(flame) !== shown) flame = shown;
+    const dt = flameAt === null ? 0 : Math.max(0, (t - flameAt) / 1000);
+    flameAt = t;
+    if (s.hearthLit !== true || !(flame > 0)) return;
+    let near = 0;
+    // The marchers alive this tick: march() has just dropped the track of every one that died.
+    for (const e of mobs()) {
+      if (!tracks.has(e.id)) continue;
+      if (Math.hypot(e.position.x - HEARTH_BRAZIER.x, e.position.z - HEARTH_BRAZIER.z) <= FLAME_REACH_M) near++;
+    }
+    flame = flameStep(flame, near, dt, deps.flameDrain);
+    const next = flameShown(flame);
+    if (next === shown) return;
+    setState({ hearthFlame: next });
+    if (next === 0) s.addNotification?.(DOUSED_NOTICE, 'warning');
+  };
+
   return {
     nightfall(night) {
       release();
+      lendAsked = false;
       const s = getState();
       plan = planNight({ night, zoneTier: zoneTier(HOME.x, HOME.z), seed: s.worldSeed, landScore: deps.landScore });
       setState({ siege: { night, bearings: plan.sectors.map((c) => c.bearing), halfAngles: plan.sectors.map((c) => c.halfAngle),
         wave: 0, captainId: null, members: [], placing: true } });
       clearRoom(plan.waves[0].members.length);
+      readBuild();
     },
     dawn() {
       release();
@@ -179,9 +229,13 @@ export function createSiegeDirector(deps) {
       const launched = waveLaunchesBetween(plan, prevUnits, units);
       prevUnits = Math.max(prevUnits, units);
       for (const i of launched) for (const member of plan.waves[i].members) queue.push({ wave: plan.waves[i], member });
-      if (launched.length) writeSiege({ wave: Math.max(...launched) + 1, placing: true });
+      if (launched.length) {
+        writeSiege({ wave: Math.max(...launched) + 1, placing: true });
+        readBuild();
+      }
       place();
       march();
+      drain();
     },
     /**
      * A mob died (the kill bus). The captain's death breaks the siege here, synchronously: a kill usually lands in a
@@ -211,7 +265,7 @@ export function startSiegeDirector() {
     mobs: () => mobsQuery.entities,
     spawn: (x, z, type, tag) => {
       let added = null;
-      store.getState().spawnMob?.(x, z, type, null, { tag, onAdd: (m) => { added = m; } });
+      store.getState().spawnMob?.(x, z, type, null, { source: 'siege', tag, onAdd: (m) => { added = m; } });
       return added;
     },
     player: () => store.getState().playerPosition || { x: 0, z: 0 },
@@ -219,6 +273,13 @@ export function startSiegeDirector() {
     rng: Math.random,
     landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),
     emit,
+    lend: (night) => {
+      const s = store.getState();
+      if (!lendsRoar({ ...s, night })) return;
+      const { ember } = lendPatch();
+      store.setState({ ember });
+      s.addNotification?.(LEND_NOTICE, 'success');
+    },
   });
   const offs = [
     on(EVENTS.nightfall, (night) => director.nightfall(night)),

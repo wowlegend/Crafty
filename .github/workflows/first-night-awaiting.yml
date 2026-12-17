@@ -1,6 +1,6 @@
 name: First Night, awaiting beats
 
-# THE FIRST NIGHT'S AWAITING BEATS, RUN (DECISIONS 2026-12-13 item D+1). tests/e2e/first-night.spec.js skips a beat that
+# THE FIRST NIGHT'S AWAITING BEATS, RUN (DECISIONS 2026-12-13 item 602). tests/e2e/_firstNightBeats.js skips a beat that
 # still waits on a W3-A unit, so the e2e job never runs it; with FIRST_NIGHT_AWAITING=1 every beat runs, each awaiting
 # one red exactly as tests/e2e/_firstNightAwaits.js records. Before this workflow nothing ran them, so a unit that landed
 # its piece of a beat (N5's siege in beat b) proved it nowhere but in a session with a browser, and the cloud session
@@ -18,7 +18,13 @@ on:
       - 'frontend/src/systems/SpawnerSystem.jsx'
       - 'frontend/src/systems/AIWorkerSystem.jsx'
       - 'frontend/tests/e2e/first-night.spec.js'
+      - 'frontend/tests/e2e/night-beast-regen.spec.js'
+      - 'frontend/tests/e2e/captain-dawn-respawn.spec.js'
+      - 'frontend/tests/e2e/lantern-ward-lend.spec.js'
       - 'frontend/tests/e2e/_firstNight*.js'
+      - 'frontend/scripts/visual/first-night.mjs'
+      - 'frontend/scripts/visual/_firstNight.mjs'
+      - 'frontend/src/render/lookbookSeam.js'
   workflow_dispatch:
 
 permissions:
@@ -57,7 +63,8 @@ jobs:
         run: bash ../ci/install-chromium.sh
 
       - name: The First Night, every beat
-        run: npx playwright test tests/e2e/first-night.spec.js --workers=1 --reporter=line
+        # The beats stand in four spec files (tests/e2e/_firstNightBeats.js SPLIT says why).
+        run: npx playwright test tests/e2e/first-night.spec.js tests/e2e/night-beast-regen.spec.js tests/e2e/captain-dawn-respawn.spec.js tests/e2e/lantern-ward-lend.spec.js --workers=1 --reporter=line
 
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()
@@ -66,3 +73,77 @@ jobs:
           path: frontend/test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # THE FIRST NIGHT, PLAYED (W3-A J1's scripted night). scripts/visual/first-night.mjs plays ten minutes on the production
+  # build as a fresh player, by a bot on real input, and judges each beat on time and the pressure in band. It runs on
+  # the macOS runner's GPU (ANGLE Metal, as the look job's frames do), never on software GL: there the 1 s day clock
+  # fired about once in 5 s, so ten minutes of play reached clock 257 of the 600 a night needs, and the horn, the night
+  # and the dawn were never seen (c8fb5314). The report is printed to the log, since the run's artifacts are not readable
+  # from every session. Not a required check: J1 is a judgement point, recorded in DECISIONS from this log.
+  played:
+    name: first night (played, J1)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install chromium chromium-headless-shell
+
+      - name: Build
+        run: npm run build
+
+      - name: The First Night, played
+        run: |
+          set +e
+          node scripts/visual/first-night.mjs --out "$RUNNER_TEMP/first-night"
+          code=$?
+          echo "first-night.mjs exit $code"
+          cat "$RUNNER_TEMP/first-night/first-night.json" 2>/dev/null || echo "no first-night.json"
+          exit $code
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: first-night-played
+          path: ${{ runner.temp }}/first-night/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # THE FIRST HOUR'S ECONOMY, MEASURED (W3-A E1). The same bot plays on past dawn until level 5 (or 25 minutes) and
+  # prints the economy: ember at the horn and wave 3, seconds to levels 2 and 5, coins at dawn and at level 5, the first
+  # Forge offer it could pay for. A DECISIONS item keeps or retunes the day-1 numbers from this log. Red only when a field
+  # was never measured; a field never reached is a measurement. Not a required check.
+  economy:
+    name: first night economy (E1)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Install Playwright browsers
+        run: bash ../ci/install-chromium.sh
+
+      - name: Build
+        run: npm run build
+
+      - name: The first hour, to level 5
+        run: node scripts/visual/first-night.mjs --allow-software --until level5 --out "$RUNNER_TEMP/first-hour"

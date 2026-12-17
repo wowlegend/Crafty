@@ -18,6 +18,7 @@ import { isInputLive } from '../input/inputLive.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { worldTimeScale } from './hitstop.js';
 import { frameStep } from './frameStep.js';
+import { slowMoScale, slowMoLost } from './slowMo.js';
 
 let scale = 1;
 let worldMs = null;
@@ -56,12 +57,15 @@ function pausedIn(state) {
  */
 export function tickWorldClock(now = performance.now()) {
   const state = useGameStore.getState();
-  const { hitstopUntil = 0, hitstopStart = 0, hitstopFrozenTotal = 0 } = state;
+  const { hitstopUntil = 0, hitstopStart = 0, hitstopFrozenTotal = 0, slowMoStart = 0, slowMoLostTotal = 0 } = state;
   const paused = pausedIn(state);
-  const unfrozen = now - hitstopFrozenTotal - Math.max(0, Math.min(now, hitstopUntil) - hitstopStart);
+  // The killing blow's slow motion (game/slowMo.js) slows the world the same way, closed form: the ramp in force
+  // contributes its part, every earlier one is banked in slowMoLostTotal.
+  const unfrozen = now - hitstopFrozenTotal - Math.max(0, Math.min(now, hitstopUntil) - hitstopStart)
+    - slowMoLostTotal - slowMoLost(now, slowMoStart);
   if (paused && pausedAt === null) pausedAt = unfrozen;
   else if (!paused && pausedAt !== null) { pausedTotal += unfrozen - pausedAt; pausedAt = null; }
-  scale = paused ? 0 : worldTimeScale(now, hitstopUntil);
+  scale = paused ? 0 : worldTimeScale(now, hitstopUntil) * slowMoScale(now, slowMoStart);
   worldMs = (paused ? pausedAt : unfrozen) - pausedTotal;
 }
 

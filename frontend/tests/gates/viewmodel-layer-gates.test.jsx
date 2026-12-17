@@ -11,7 +11,7 @@ import * as THREE from 'three';
  * main camera's aspect, and the hand rig's key and sky are the sky frame's, turned by the main camera's world rotation;
  * the key fades where the physics world blocks a ray from the eye toward the key light (a fake world here, so the ray's
  * origin, direction, reach, filter and cadence are read back), and the storm's flash reaches the hands' sky light.
- * It also mounts the item the right hand holds by default (render/spellVfx.jsx MagicWand): its wood and tip carry the
+ * It also mounts the item the right hand holds by default (render/magicWand.jsx MagicWand): its wood and tip carry the
  * hands' value floor, and the gem is its only unlit part (no translucent aura sphere).
  * BLIND SPOT: nothing is drawn. The pass's place in GameScene's composer is viewmodel-composer-gates, and that the live
  * composer draws it every frame is tests/e2e/viewmodel.spec.js.
@@ -37,7 +37,7 @@ const { HAND_VALUE_FLOOR } = await import('../../src/render/valueFloor.js');
 const { skyFrameRef, lightningFlashRef } = await import('../../src/render/mood.js');
 const { TIERS } = await import('../../src/render/quality.js');
 const { CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
-const { MagicWand } = await import('../../src/render/spellVfx.jsx');
+const { MagicWand } = await import('../../src/render/magicWand.jsx');
 const { WorldPointLight, worldPointLights, PointLightPool, PooledLight, POOL_SIZE } = await import('../../src/render/lightPool.jsx');
 const { WAND_CONFIGS } = await import('../../src/game/spellVisualProfiles.js');
 const { useGameStore } = await import('../../src/store/useGameStore');

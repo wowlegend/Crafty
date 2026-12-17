@@ -16,7 +16,10 @@ export const BLOCK_TYPES = Object.freeze({
     cobblestone: Object.freeze({ color: '#7F7F7F', name: 'Cobblestone', texture: 'cobblestone' }),
     flower_red: Object.freeze({ color: '#FF3333', name: 'Red Flower', texture: 'flower', transparent: true }),
     flower_yellow: Object.freeze({ color: '#FFD700', name: 'Yellow Flower', texture: 'flower', transparent: true }),
-    chest: Object.freeze({ color: '#A0522D', name: 'Wooden Chest', texture: 'wood' })
+    chest: Object.freeze({ color: '#A0522D', name: 'Wooden Chest', texture: 'wood' }),
+    lantern: Object.freeze({ color: '#F2A93B', name: 'Lantern', texture: 'lantern', emissive: true })
 });
 
-export const HOTBAR_BLOCKS = ['grass', 'dirt', 'stone', 'wood', 'glass', 'diamond', 'sand', 'cobblestone', 'chest'];
+// Nine slots (ui/GameHud.jsx sizes the bar for nine). The lantern, the night's build verb, stands among the builder's
+// blocks; diamond does not, since placing one spends what the Forge's Diamond Sword and relic tiers take.
+export const HOTBAR_BLOCKS = ['grass', 'dirt', 'stone', 'wood', 'glass', 'lantern', 'sand', 'cobblestone', 'chest'];

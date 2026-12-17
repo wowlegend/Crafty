@@ -9,7 +9,8 @@
 //               0.2-0.7, so the mask keeps the stone dark. The mask cannot be taken from the sampled tile: at distance
 //               the GPU reads a mip texel, the mean of nugget and stone, whose chroma no longer says how much of it was
 //               nugget. The mean of the baked product is the mean glow at every level.
-//   - uOreGlow  a per-LAYER strength (layer index == block code): iron, gold, diamond. Coal is not luminous.
+//   - uOreGlow  a per-LAYER strength (layer index == block code): iron, gold, diamond and the lantern. Coal is not
+//               luminous.
 //   - night     0 while the sun is up — a day frame is untouched — and 1 once it is down, smooth through dusk.
 // The GLSL is GENERATED from these constants, so the shader cannot drift from what the test measures.
 import * as THREE from 'three';
@@ -19,6 +20,10 @@ import { TEXTURE_LAYER_COUNT } from './materialGrammar.js';
 
 /** Emissive strength per glowing ore, x its own linear colour. Diamond reaches the bloom threshold; iron glints. */
 export const ORE_GLOW = Object.freeze({ iron: 0.35, gold: 0.8, diamond: 1.25 });
+
+/** Every block that glows: the ores, and the lantern, whose amber pane is past the bloom threshold so its light haloes
+ *  at night (the iron frame is grey, so the mask keeps it dark). */
+export const BLOCK_GLOW = Object.freeze({ ...ORE_GLOW, lantern: 1.6 });
 
 /** The smoothstep edges on a texel's sRGB chroma (max - min, 0..1): stone ~0.01 -> 0, the dullest iron grit ~0.23 -> 1. */
 export const NUGGET_CHROMA = Object.freeze([0.08, 0.18]);
@@ -35,7 +40,7 @@ const smoothstep = (a, b, x) => {
 /** The per-layer table the shader indexes, sized from the texture array. */
 export function oreGlowTable(layers) {
   const out = new Float32Array(layers);
-  for (const [name, k] of Object.entries(ORE_GLOW)) {
+  for (const [name, k] of Object.entries(BLOCK_GLOW)) {
     const id = BLOCK_ID[name];
     if (Number.isInteger(id) && id >= 0 && id < layers) out[id] = k;
   }
@@ -59,19 +64,22 @@ const decode = (v) => Math.pow(v / 255, 2.2);
 const encode = (linear) => Math.round(Math.pow(linear, 1 / 2.2) * 255);
 
 /**
- * The block layers that glow, as one contiguous run: the glow map holds only these, so glow layer i is block layer
- * `first + i`. Its depth therefore differs from the block array's, which scripts/ci/prod-smoke.mjs relies on to find
- * the block array on the GPU by its dimensions.
+ * The run of block layers from the first that glows to the last: the glow map holds only these, so glow layer i is
+ * block layer `first + i`, and a layer inside the run that does not glow is baked black. Its depth therefore differs
+ * from the block array's, which scripts/ci/prod-smoke.mjs relies on to find the block array on the GPU by its dimensions.
  */
 export const GLOW_LAYERS = (() => {
-  const ids = Object.keys(ORE_GLOW).map((name) => BLOCK_ID[name]).sort((a, b) => a - b);
-  if (ids.some((id, i) => id !== ids[0] + i)) throw new Error(`oreGlow: glowing layers ${ids} are not contiguous`);
-  return Object.freeze({ first: ids[0], count: ids.length });
+  const ids = Object.keys(BLOCK_GLOW).map((name) => BLOCK_ID[name]);
+  if (ids.some((id) => !Number.isInteger(id))) throw new Error(`oreGlow: a glowing block has no id: ${Object.keys(BLOCK_GLOW)}`);
+  const first = Math.min(...ids);
+  return Object.freeze({ first, count: Math.max(...ids) - first + 1 });
 })();
+
+const GLOWS = oreGlowTable(GLOW_LAYERS.first + GLOW_LAYERS.count);
 
 /**
  * The glow map's level 0, from a tile stack's level-0 RGBA bytes: per texel of each glowing layer, encode(linear
- * colour x nugget mask) in the tiles' own 2.2 encoding. Alpha 255.
+ * colour x nugget mask) in the tiles' own 2.2 encoding, and black on a layer of the run that does not glow. Alpha 255.
  */
 export function oreGlowTexels(data, size) {
   const out = new Uint8Array(size * size * 4 * GLOW_LAYERS.count);
@@ -79,7 +87,7 @@ export function oreGlowTexels(data, size) {
     const l = GLOW_LAYERS.first + g;
     for (let i = 0; i < size * size; i++) {
       const o = (l * size * size + i) * 4, w = (g * size * size + i) * 4;
-      const m = nuggetMask(data[o], data[o + 1], data[o + 2]);
+      const m = GLOWS[l] > 0 ? nuggetMask(data[o], data[o + 1], data[o + 2]) : 0;
       for (let c = 0; c < 3; c++) out[w + c] = encode(decode(data[o + c]) * m);
       out[w + 3] = 255;
     }

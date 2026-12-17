@@ -37,6 +37,20 @@ describe('the bite', () => {
     expect(stepDragon(rec, ctx, 519).some((e) => e.type === 'strike')).toBe(false);
     expect(stepDragon(rec, ctx, 520)).toContainEqual(expect.objectContaining({ type: 'strike', move: 'bite', damage: 25 }));
   });
+  it('the record says which move went off and when, for the look\'s clips; a cancelled windup says nothing', () => {
+    const rec = recAt(); const ctx = at(3);
+    stepDragon(rec, ctx, 0);
+    stepDragon(rec, ctx, 519);
+    expect(rec.released).toBe(null);
+    stepDragon(rec, ctx, 520);
+    expect(rec.released).toBe('bite');
+    expect(rec.releasedAt).toBe(520);
+    const cut = recAt();
+    stepDragon(cut, ctx, 0);
+    cut.windupUntil = 0;
+    stepDragon(cut, ctx, 600);
+    expect(cut.released).toBe(null);
+  });
   it('a bite whose target left reach whiffs', () => {
     const rec = recAt();
     stepDragon(rec, at(3), 0);
@@ -207,5 +221,79 @@ describe('the lava, the fireball, the summons', () => {
     expect(ev.type).toBe('summon');
     expect(ev.at).toHaveLength(2);
     for (const p of ev.at) expect(Math.hypot(p.x, p.z)).toBeCloseTo(7, 6);
+  });
+});
+
+describe('each return learns a move', () => {
+  const tricksAt = (tier) => [...dragonCtx({ bossTier: tier }, {}).tricks];
+  it('tier 0 knows no dive-bomb, tier 1 learns it, tier 2 and on also the tail sweep', () => {
+    expect(tricksAt(0)).not.toContain('diveBomb');
+    expect(tricksAt(1)).toContain('diveBomb');
+    expect(tricksAt(1)).not.toContain('tailSweep');
+    for (const t of [2, 3, 4]) expect(tricksAt(t)).toEqual(expect.arrayContaining(['diveBomb', 'tailSweep']));
+  });
+  it('no core move is ever a trick', () => {
+    for (const t of [0, 1, 2, 3, 4]) for (const m of CORE_MOVES) expect(tricksAt(t)).not.toContain(m);
+  });
+  it('the machine reads only ctx.tricks: a tier-2 dragon with none never dive-bombs or sweeps in 30 s', () => {
+    const rec = recAt();
+    const evs = [...run(rec, at(4, { phase: 0, tricks: [] }), 0, 15000), ...run(recAt(), at(4, { phase: 1, tricks: [] }), 0, 15000)];
+    expect(evs.some((e) => e.move === 'diveBomb' || e.move === 'tailSweep')).toBe(false);
+  });
+});
+
+describe('the dive-bomb', () => {
+  const ctx0 = (d, over = {}) => at(d, { phase: 0, tricks: ['diveBomb'], ...over });
+  it('marks the player\'s feet with a disc of radius 4 and lands 1100 ms later', () => {
+    const rec = recAt(); rec.cooldowns.diveBite = Infinity;
+    const [ev] = stepDragon(rec, ctx0(12), 0);
+    expect(ev).toEqual(expect.objectContaining({ type: 'windup', move: 'diveBomb', until: 1100, radius: 4, at: { x: 12, z: 0 } }));
+    expect(stepDragon(rec, ctx0(12), 1099)).toEqual([]);
+    expect(stepDragon(rec, ctx0(12), 1100)).toContainEqual(expect.objectContaining({ type: 'strike', move: 'diveBomb' }));
+  });
+  it('a player who left the mark by more than its radius is missed', () => {
+    const rec = recAt(); rec.cooldowns.diveBite = Infinity;
+    stepDragon(rec, ctx0(12), 0);
+    expect(stepDragon(rec, ctx0(16.5), 1100)).toEqual([{ type: 'whiff', move: 'diveBomb' }]);
+  });
+  it('lands for half again the base hit and throws the player out from the mark', () => {
+    const rec = recAt(); rec.cooldowns.diveBite = Infinity;
+    stepDragon(rec, ctx0(12), 0);
+    const [ev] = stepDragon(rec, ctx0(14), 1100);
+    expect(ev.damage).toBeCloseTo(25 * 1.5);
+    expect(ev.knockback.x).toBeCloseTo(28);
+    expect(ev.knockback.y).toBe(10);
+  });
+  it('flies to its aim, and holds its cooldown 9 s', () => {
+    expect(DRAGON_MOVES.diveBomb.flyToAim).toBe(true);
+    const rec = recAt(); rec.cooldowns.diveBite = Infinity;
+    stepDragon(rec, ctx0(12), 0);
+    expect(rec.cooldowns.diveBomb).toBe(9000);
+  });
+});
+
+describe('the tail sweep', () => {
+  const ctx1 = (x, z = 0) => ({ ...at(0, { phase: 1, tricks: ['tailSweep'] }), player: { x, y: 0, z } });
+  /** A sweep wound up with the player at +x 3 m (so the dragon turns its back to +x), then resolved with them at (x, z). */
+  const sweepAt = (x, z) => {
+    const rec = recAt(); rec.cooldowns.bite = Infinity;
+    const [ev] = stepDragon(rec, ctx1(3), 0);
+    expect(ev).toEqual(expect.objectContaining({ type: 'windup', move: 'tailSweep', radius: 6 }));
+    return stepDragon(rec, ctx1(x, z), 600);
+  };
+  it('faces away from the player to make it, its decal sweeping behind', () => {
+    const rec = recAt(); rec.cooldowns.bite = Infinity;
+    const [ev] = stepDragon(rec, ctx1(3), 0);
+    expect(rec.aimHeading).toBeCloseTo(-Math.PI / 2);
+    expect(ev.heading).toBeCloseTo(Math.PI / 2);
+    expect(ev.arc).toBeCloseTo((3 * Math.PI) / 2);
+  });
+  it('hits a player 5 m behind it and to its sides, and misses one 5 m in front', () => {
+    expect(sweepAt(5, 0)).toContainEqual(expect.objectContaining({ type: 'strike', move: 'tailSweep' }));
+    expect(sweepAt(0, 5)).toContainEqual(expect.objectContaining({ type: 'strike', move: 'tailSweep' }));
+    expect(sweepAt(-5, 0)).toEqual([{ type: 'whiff', move: 'tailSweep' }]);
+  });
+  it('misses past its radius', () => {
+    expect(sweepAt(6.5, 0)).toEqual([{ type: 'whiff', move: 'tailSweep' }]);
   });
 });
