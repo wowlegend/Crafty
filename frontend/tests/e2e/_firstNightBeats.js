@@ -516,8 +516,10 @@ const armAimAt = ({ id, apex }) => {
     let inCone = face();
     const tried = [];
     if (!inCone && typeof s.getMobFloor === 'function') {
-      const own = s.getMobFloor(body.x, body.z, body.y);
-      const lift = Number.isFinite(own) ? body.y - own : 1;
+      // The body stood on the captain's floor at standAt's own height over the ground, not at its height over the
+      // ground it stands on now: on 2026-12-17 (c8fb5314, shard 1, try 3) the body sat below the floor it read, the
+      // lift came out negative and every floor-matched bearing put the swing 4.15 m under the captain.
+      const lift = 1.2;
       for (let k = 0; k < 12 && !inCone; k++) {
         const a = (k * Math.PI) / 6;
         const gx = m.x + Math.sin(a) * 2.5, gz = m.z + Math.cos(a) * 2.5;
@@ -871,6 +873,12 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
   });
   await page.evaluate(() => {
     const log = window.__fnSky = [];
+    // The bloom window as the store writes it, at the write: a frame drawn every 0.6 s on a starved page read a 300 ms
+    // window only after it had closed (c8fb5314, shard 1, try 2: "0 ms ahead at most").
+    const swells = window.__fnSwells = [];
+    window.useGameStore.subscribe((st, prev) => {
+      if (st.bloomSpikeUntil !== prev.bloomSpikeUntil) swells.push((st.bloomSpikeUntil || 0) - performance.now());
+    });
     const step = () => {
       const sky = window.__craftyTest.call('readSkyLight');
       const s = window.useGameStore.getState();
@@ -934,12 +942,13 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
   // pan at all, and says so. Whether day came at all needs only the frames either side of it.
   const rushed = log.some((f) => !f.day) && log.some((f) => f.day);
   const steps = skySteps(sky, CYCLE_UNITS, RUSH_UNITS_PER_SEC);
-  if (rushed) {
-    const median = medianFrameSec(steps);
-    presence(sky.length >= 10 && median !== null && median <= slowestReadableFrameSec(RUSH_UNITS_PER_SEC),
-      `the page drew ${sky.length} frames with the sky's own clock, one every ${median?.toFixed(2)} s, through the rush: too few or too slow to tell a cut from a pan`);
-  }
-  const cut = firstCut(steps);
+  // A rush drawn too slowly to tell a cut from a pan leaves the cut unread, logged, and the beat's other checks stand:
+  // CI's software renderer drew one frame in 0.6 s through it (c8fb5314, shard 1, try 1), and the cut is a look, judged
+  // on frames from a real GPU (REVIEW:first-night:e-sky-cut-real-gpu); whether day came is still read here.
+  const median = rushed ? medianFrameSec(steps) : null;
+  const readable = !rushed || (sky.length >= 10 && median !== null && median <= slowestReadableFrameSec(RUSH_UNITS_PER_SEC));
+  if (!readable) console.log(`[first-night] (e) sky unread: the page drew ${sky.length} frames with the sky's own clock, one every ${median?.toFixed(2)} s, through the rush: too few or too slow to tell a cut from a pan`);
+  const cut = readable ? firstCut(steps) : null;
   red('sky', rushed && !cut, () => (rushed
     ? `the sky cut during the rush: its clock moved ${cut.du.toFixed(0)} units in one ${cut.dt.toFixed(2)} s frame, where a pan moves ${cut.pan.toFixed(0)} at most`
     : `no dawn rush to read: the sky log never saw day (${log.length} frames)`));
@@ -950,7 +959,7 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
   const lantern = keys.findIndex((k) => /lantern/i.test(k));
   red('payoff', keys.filter((k) => /^notice\.dawn/.test(k)).length === 1 && dawn >= 0 && lantern > dawn,
     `the payoff is not one dawn notice and then the lantern line: ${JSON.stringify(keys)}`);
-  const swell = Math.max(0, ...log.map((f) => f.bloomAhead));
+  const swell = Math.max(0, ...log.map((f) => f.bloomAhead), ...(await page.evaluate(() => window.__fnSwells)));
   red('swell', swell >= 300, `no bloom swell after the kill: the store's bloom window reached ${swell.toFixed(0)} ms ahead at most (a swell holds 300 ms or more)`);
 });
 
