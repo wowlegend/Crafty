@@ -28,6 +28,22 @@ export const GLINT_LOBE = Object.freeze([0.9, 0.99]);
 /** The glint's colour per unit of key light (keyColor x keyIntensity). At the noon key this matches the luminance the
  *  fixed highlight band had, and it stays under the bloom threshold on lit water, which no glint is cleared to cross. */
 export const GLINT_GAIN = 0.1;
+/** The night sea. A cyan albedo under the blue night sky keeps all its chroma while the land beside it loses half of
+ *  its own (the light gates' model and the real-GPU midnight frames agree), so a calm midnight sea read as lit tropical
+ *  water. By night the water's albedo gives up NIGHT_DESAT of its chroma toward its own luminance and its emissive
+ *  NIGHT_EMISSIVE_DIM of its glow, both weighted by `nightOf`, so the sea fades as the land does. */
+export const NIGHT_DESAT = 0.8;
+export const NIGHT_EMISSIVE_DIM = 0.85;
+/** Sun heights (the frame's sunDir y) between which the night term rises from 0 to 1: from just above the horizon,
+ *  where the land's colour starts to fall, to the depth at which the land has lost its chroma. */
+export const NIGHT_SUN_Y = Object.freeze([0.05, -0.2]);
+
+/** How much of the night term a sky frame takes: 0 by day, 1 once the sun is NIGHT_SUN_Y[1] below the horizon. */
+export function nightOf(frame) {
+  const [a, b] = NIGHT_SUN_Y;
+  const t = Math.min(1, Math.max(0, (frame.sunDir[1] - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
 
 /** The uniforms the patch declares, fresh. `skyHorizon` keeps the name render/aerialPerspective.js reads. */
 export function oceanLookUniforms() {
@@ -36,6 +52,7 @@ export function oceanLookUniforms() {
     uKeyDir: { value: new THREE.Vector3(0, 1, 0) },
     uKeyLight: { value: new THREE.Color(0, 0, 0) },
     uFoamColor: { value: new THREE.Color(FOAM_HEX) },
+    uNight: { value: 0 },
   };
 }
 
@@ -44,6 +61,7 @@ export function writeOceanLight(uniforms, frame) {
   uniforms.skyHorizon.value.copy(frame.skyHorizon);
   uniforms.uKeyDir.value.fromArray(frame.keyDir);
   uniforms.uKeyLight.value.copy(frame.keyColor).multiplyScalar(frame.keyIntensity * GLINT_GAIN);
+  uniforms.uNight.value = nightOf(frame);
   return uniforms;
 }
 
@@ -54,10 +72,13 @@ const DECLARATIONS = [
   'uniform vec3 uKeyDir;',
   'uniform vec3 uKeyLight;',
   'uniform vec3 uFoamColor;',
+  'uniform float uNight;',
   'varying float vFoam;',
 ].join('\n');
 
 const FOAM_INTO_ALBEDO = [
+  `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), uNight * ${f(NIGHT_DESAT)});`,
+  `totalEmissiveRadiance *= 1.0 - uNight * ${f(NIGHT_EMISSIVE_DIM)};`,
   `float oFoam = clamp(vFoam, 0.0, 1.0) * ${f(FOAM_WEIGHT)};`,
   'diffuseColor.rgb = mix(diffuseColor.rgb, uFoamColor, oFoam);',
   'totalEmissiveRadiance *= 1.0 - oFoam;',
