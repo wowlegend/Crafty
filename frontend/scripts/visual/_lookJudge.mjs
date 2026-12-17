@@ -93,14 +93,22 @@ export function median(xs) {
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
 
+/** How far one frame's storybook score may fall before it is named: its own same-code noise plus the margin, never
+ *  less than the flat per-frame drop. */
+export function frameTolerance(file, tol) {
+  const noise = tol.frameNoise?.[file];
+  return Number.isFinite(noise) ? Math.max(tol.frameStorybookDrop, noise + (tol.frameNoiseMargin ?? 0)) : tol.frameStorybookDrop;
+}
+
 /** Flags that mean the frame is broken rather than a matter of taste: new ones against the baseline regress. */
 export const DEFECT_FLAGS = Object.freeze(['crushed', 'blown', 'noisy']);
 
 /**
  * The verdict. `frames` and `baseline`: [{ file, cycle, valid, stats, storybook }] (baseline may be null or empty).
- * 'could-not-judge' when no valid frame was shot; 'regressed' when the storybook median falls by more than the
- * reference's tolerance or a frame gains a defect flag its baseline twin did not have; else 'pass'. A single frame
- * whose score falls by more than the per-frame tolerance is a note to read, not a regression. Without a baseline
+ * 'could-not-judge' when no valid frame was shot; 'regressed' when the median of the frames' storybook changes against
+ * their baseline twins falls by more than the reference's tolerance, or a frame gains a defect flag its baseline twin
+ * did not have; else 'pass'. A single frame whose score falls past its own tolerance (frameTolerance) is a note to
+ * read, not a regression. Without a baseline
  * only the defect flags can regress it.
  */
 export function judgeLook({ frames, baseline, reference }) {
@@ -119,16 +127,20 @@ export function judgeLook({ frames, baseline, reference }) {
     r.baseline = b ? { storybook: b.storybook ?? null, flags: b.flags } : null;
     if (b && Number.isFinite(r.storybook) && Number.isFinite(b.storybook)) {
       r.storybookDelta = Math.round((r.storybook - b.storybook) * 1000) / 1000;
-      // One frame's CLIP score moves run to run with the live world (mobs, weather, particles): named, not failed.
-      if (r.storybookDelta < -tol.frameStorybookDrop) notes.push(`${r.file}: storybook ${b.storybook} -> ${r.storybook}`);
+      // One frame's CLIP score moves run to run with the live world (mobs, weather, particles): named, not failed, and
+      // only past that frame's own measured noise (look-reference.json frameNoise).
+      if (r.storybookDelta < -frameTolerance(r.file, tol)) notes.push(`${r.file}: storybook ${b.storybook} -> ${r.storybook}`);
     }
     const gained = r.flags.filter((f) => DEFECT_FLAGS.includes(f) && !(b ? b.flags.includes(f) : false));
     if (gained.length && (b || !base.size)) why.push(`${r.file}: ${gained.join(', ')}`);
   }
-  const medianDrop = Number.isFinite(storybookMedian) && Number.isFinite(baselineMedian)
-    && storybookMedian < baselineMedian - tol.storybookMedianDrop;
-  if (medianDrop) why.unshift(`storybook median ${baselineMedian} -> ${storybookMedian}`);
-  return { verdict: why.length ? 'regressed' : 'pass', why, notes, rows, storybookMedian, baselineMedian };
+  // The median of the paired changes: two medians over different valid-frame sets move apart with which frames each
+  // run kept, which is noise as large as the tolerance (look-reference.json medianRule).
+  const medianDelta = median(rows.map((r) => r.storybookDelta));
+  if (Number.isFinite(medianDelta) && medianDelta < -tol.storybookMedianDrop) {
+    why.unshift(`storybook median change ${medianDelta} over ${paired.length} paired frames (main ${baselineMedian} -> ${storybookMedian})`);
+  }
+  return { verdict: why.length ? 'regressed' : 'pass', why, notes, rows, storybookMedian, baselineMedian, medianDelta };
 }
 
 /** The job summary, in Markdown: verdict first, then one row per frame. */
@@ -137,7 +149,7 @@ export function judgeMarkdown(result, { renderer = '?', baselineSha = null } = {
   const lines = [
     `## Look judge: ${head}`,
     '',
-    `Renderer: ${renderer}. Storybook median ${result.storybookMedian ?? 'n/a'}${baselineSha ? `, main ${baselineSha.slice(0, 10)} ${result.baselineMedian ?? 'n/a'}` : ', no baseline'}.`,
+    `Renderer: ${renderer}. Storybook median ${result.storybookMedian ?? 'n/a'}${baselineSha ? `, main ${baselineSha.slice(0, 10)} ${result.baselineMedian ?? 'n/a'}, median change ${result.medianDelta ?? 'n/a'}` : ', no baseline'}.`,
   ];
   if (result.why.length) lines.push('', ...result.why.map((w) => `- ${w}`));
   if (result.notes?.length) lines.push('', 'Read these frames:', ...result.notes.map((w) => `- ${w}`));
