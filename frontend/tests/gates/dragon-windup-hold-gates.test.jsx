@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
-import * as THREE from 'three';
-import React from 'react';
+import { mountBoss } from '../_support/mountBoss.jsx';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 // drei resolves its own copy of the fiber, whose hooks see no root here; the outline draws nothing this gate reads.
@@ -25,54 +24,18 @@ const PLAYER_EYE_M = 1.62;
 const TRIALS = 24;
 const FRAMES = 150;
 
-let root, store, act, advance, tickWorldClock, bossCombat, resetBossCombat, useGameStore;
-let clock = 1000;
-const posRef = { current: [0, 0, 0] };
-
-function nullRenderer(canvas) {
-  return {
-    domElement: canvas, shadowMap: { enabled: false, type: THREE.PCFShadowMap }, xr: null,
-    outputColorSpace: THREE.SRGBColorSpace, toneMapping: THREE.NoToneMapping, toneMappingExposure: 1,
-    setPixelRatio() {}, getPixelRatio: () => 1, setSize() {}, dispose() {}, render() {},
-    getDrawingBufferSize: (t) => t.set(canvas.width, canvas.height),
-  };
-}
-
-const frame = async () => {
-  clock += 1000 / 60;
-  tickWorldClock(clock);
-  await act(async () => { advance(clock / 1000, true, store.getState()); });
-};
+let boss, bossCombat, resetBossCombat, posRef;
+const frame = () => boss.frame();
 
 beforeAll(async () => {
-  let createRoot, extend;
-  ({ createRoot, advance, act, extend } = await import('@react-three/fiber'));
-  ({ tickWorldClock } = await import('../../src/game/worldClock.js'));
-  ({ bossCombat, resetBossCombat } = await import('../../src/game/bossCombat.js'));
-  ({ useGameStore } = await import('../../src/store/useGameStore.jsx'));
-  const { BossEntity } = await import('../../src/render/BossEntity.jsx');
-  extend(THREE);
-  useGameStore.setState({ getMobGroundLevel: () => GROUND, isAlive: true, isPlayerInvincible: () => false,
-    damagePlayer: () => {}, triggerCameraShake: () => {}, hitstopUntil: 0, hitstopStart: 0, isCaptureMode: false,
-    litShrines: [] });
-  tickWorldClock(clock);
-  const canvas = document.createElement('canvas');
-  root = createRoot(canvas);
-  await act(async () => {
-    await root.configure({
-      gl: () => nullRenderer(canvas), frameloop: 'never', size: { width: 800, height: 450, top: 0, left: 0 },
-      camera: { fov: 75, near: 0.1, far: 500, position: [0, GROUND + PLAYER_EYE_M, 0] }, events: undefined,
-    });
-  });
-  await act(async () => {
-    store = root.render(<BossEntity bossActive bossPositionRef={posRef} bossPhase={1} bossHealth={400} bossTier={0} />);
-  });
+  boss = await mountBoss({ bossPhase: 1, bossTier: 0, ground: GROUND, eye: PLAYER_EYE_M });
+  ({ bossCombat, resetBossCombat, posRef } = boss);
 });
-afterAll(async () => { await act(async () => { root.unmount(); }); });
+afterAll(() => boss.unmount());
 
 describe('the dragon through a windup, grounded and unpinned', () => {
   it('stays where the windup began on every frame of every windup, at every bearing', async () => {
-    const camera = store.getState().camera;
+    const camera = boss.camera;
     let windups = 0, held = 0;
     const drift = [];
     for (let k = 0; k < TRIALS; k++) {
