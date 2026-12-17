@@ -58,11 +58,11 @@ surface) · `bash ../ci/pipeline.sh --tier=certify` (CI's offline steps).
 ## Landing: how a change reaches main
 
 Main deploys to the live site (Vercel) on every push; it is branch-protected (required check `ci ok`, strict). Every lane
-is a branch and a PR; sessions land one at a time, oldest-queued first, by `frontend/scripts/dev/land.mjs` (its header
-is the manual). Decisions go in `docs/superpowers/decisions.d/<branch>.md` as items `D+1`, `D+2`, numbered at landing;
-registry rows are appended; the cursor, STATUS and Command Record change only under the lock. Then `land.mjs claim`
-(exit 3: queued, claim later), `prepare` (merges main, folds the fragment, pushes), and once `ci ok` concluded
-`success` on that sha, `finish` (fast-forwards main).
+is a branch and a PR; PRs land one at a time, oldest-queued first, by `frontend/scripts/dev/land.mjs` (its header is the
+manual). Decisions go in `docs/superpowers/decisions.d/<branch>.md` as items `D+1`, `D+2`, numbered at landing; the
+cursor, STATUS and Command Record change only under the lock. `land.mjs claim` (exit 3: queued), `prepare` (merges
+main, folds, pushes), then `finish --wait` until it lands: **never end a turn holding the lock**; `release` instead.
+The next claim clears a stopped holder.
 
 ## Review and models (Kevin, 2026-10-27)
 
