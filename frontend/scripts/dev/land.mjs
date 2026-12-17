@@ -40,8 +40,9 @@
  *   node scripts/dev/land.mjs fold            fold the fragments only (prepare runs this)
  *
  * --jump is for a fix to a red main only: it skips the queue, never a lock someone holds.
+ * Every command runs main's copy of this file when the branch's differs (runMainCopy); LAND_SELF=1 runs this one.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -275,6 +276,19 @@ export function conflictAdvice(conflicts, prNumber) {
 }
 
 export const fragmentName = (branch) => `${branch.replace(/[^A-Za-z0-9._-]+/g, '-')}.md`;
+
+/**
+ * The lock's rules are main's. Each session runs land.mjs from its own branch, so a branch cut before a fix to these
+ * rules would apply the rules main had replaced: #132's older copy cleared #128 84 seconds after its claim, under the
+ * idle rule main had changed that morning. So a run whose copy differs from main's runs main's copy instead, written
+ * beside this file so its relative imports resolve. LAND_SELF set runs this copy: a lane trying its own change here.
+ */
+export const MAIN_COPY = '.land-main.mjs';
+export function runMainCopy(args, { self, mainText, env, write, run }) {
+  if (env.LAND_SELF || !mainText || mainText.trim() === self.trim()) return null;
+  write(MAIN_COPY, `${mainText.trim()}\n`);
+  return run(MAIN_COPY, args, { ...env, LAND_SELF: 'main' });
+}
 
 /* ---------- effects ---------- */
 
@@ -633,7 +647,20 @@ function finish(repo) {
 
 if (import.meta.main) {
   try {
-    process.exitCode = main(process.argv.slice(2));
+    const args = process.argv.slice(2);
+    const here = dirname(fileURLToPath(import.meta.url));
+    const onMain = () => {
+      sh('git', ['fetch', '--quiet', 'origin', 'main'], { allowFail: true });
+      return sh('git', ['show', 'origin/main:frontend/scripts/dev/land.mjs'], { allowFail: true });
+    };
+    const ran = process.env.LAND_SELF ? null : runMainCopy(args, {
+      self: readFileSync(fileURLToPath(import.meta.url), 'utf8'),
+      mainText: onMain(),
+      env: process.env,
+      write: (name, text) => writeFileSync(join(here, name), text),
+      run: (name, argv, env) => spawnSync(process.execPath, [join(here, name), ...argv], { stdio: 'inherit', env }).status ?? 1,
+    });
+    process.exitCode = ran ?? main(args);
   } catch (e) {
     console.error(`land: ${e.message}`);
     process.exitCode = 1;

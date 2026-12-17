@@ -1,9 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, landedClaims, collapseAfterMerge, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ, conflictAdvice, DECISIONS } from '../../scripts/dev/land.mjs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, landedClaims, collapseAfterMerge, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ, conflictAdvice, DECISIONS, runMainCopy, MAIN_COPY } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
 
+const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const NOW = Date.parse('2026-12-13T12:00:00Z');
 const ago = (min) => new Date(NOW - min * 60_000).toISOString();
 const pr = (number, labels, since = {}) => ({ number, title: `pr ${number}`, labels, since });
@@ -295,5 +299,39 @@ describe('conflictAdvice: what prepare says when main does not merge', () => {
     const say = conflictAdvice('src/a.js', 126);
     expect(say).toContain('src/a.js');
     expect(say).not.toMatch(/revert/);
+  });
+});
+
+describe('runMainCopy: the lock runs under main\'s rules', () => {
+  const harness = (self, mainText, env = {}) => {
+    const calls = { wrote: [], ran: [] };
+    const out = runMainCopy(['claim'], {
+      self, mainText, env,
+      write: (name, text) => calls.wrote.push([name, text]),
+      run: (name, argv, e) => { calls.ran.push([name, argv, e.LAND_SELF]); return 3; },
+    });
+    return { out, ...calls };
+  };
+  it('a branch whose copy differs from main\'s runs main\'s, with its arguments, and returns its exit code', () => {
+    const r = harness('old rules\n', 'new rules\n');
+    expect(r.wrote).toEqual([[MAIN_COPY, 'new rules\n']]);
+    expect(r.ran).toEqual([[MAIN_COPY, ['claim'], 'main']]);
+    expect(r.out).toBe(3);
+  });
+  it('the same copy, no main to read, or LAND_SELF set: this copy runs', () => {
+    for (const r of [harness('rules\n', 'rules'), harness('old', null), harness('old', 'new', { LAND_SELF: '1' })]) {
+      expect(r.out).toBeNull();
+      expect(r.ran).toEqual([]);
+    }
+  });
+});
+
+describe('every decisions fragment folds', () => {
+  // A merge that drops a fragment's dated heading, or puts a real number on an item, is refused by prepare under the
+  // lock (#128, 2026-12-17); this finds it on the push, before the claim.
+  it('each file in decisions.d passes the fold\'s own check', () => {
+    const dir = join(ROOT_DIR, 'docs/superpowers/decisions.d');
+    const names = readdirSync(dir).filter((n) => n.endsWith('.md') && n !== 'README.md');
+    for (const name of names) expect(() => fragmentMap(readFileSync(join(dir, name), 'utf8'), 1, name), name).not.toThrow();
   });
 });
