@@ -118,7 +118,9 @@ export function holderIdle(holder, now = Date.now()) {
     return minutesSince(since, now) > NO_CI_MINUTES ? { stale: true, why: `no \`${CI_CHECK}\` run on its head ${NO_CI_MINUTES} min after it claimed or pushed`, green: false } : { stale: false };
   }
   if (ci.status !== 'completed') return { stale: false };
-  const since = later(ci.completedAt, headAt);
+  // From the claim too: a PR whose green run finished while it waited in the queue has acted when it claims, and was
+  // cleared 90 s after its claim on 2026-12-17 (#123: `ci ok` done at 08:38, claimed 08:53, cleared by #126 at 08:54).
+  const since = later(later(ci.completedAt, headAt), at);
   if (minutesSince(since, now) <= IDLE_MINUTES) return { stale: false };
   return { stale: true, why: `its \`${CI_CHECK}\` ${ci.conclusion === 'success' ? 'passed' : `concluded ${ci.conclusion}`} over ${IDLE_MINUTES} min ago and it has not acted`, green: ci.conclusion === 'success' };
 }
