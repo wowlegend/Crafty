@@ -176,3 +176,15 @@ D+18. **Night 1 sends 4, 4 and 4; every later wave one more than before.** J1 on
      cases.
      Reflection: the two-take matrix earned its place at once: two takes agreeing on 47 and 50 s is a reading a single
      take could not give, and it says the miss is the siege's size, not the bot's luck.
+D+19. **The first hour's economy, measured: the Forge prices and pickup XP stay.** E1 on 2544f7dc (the macOS runner's
+     GPU; the J1 bot played past dawn to level 5): level 2 at 262 s, level 5 at 792 s (13.2 minutes of play), 40 coins
+     at the first dawn and still 40 at level 5, the ember bar at 32 on the horn and full on wave 3, and the first Forge
+     offer it could pay for the chest, in its first seconds. Forty coins buys the two buys night 1 asks for, a stone
+     blade (4 stone and 10) and a lantern (2 coal, 1 iron and 20), and night 2's dawn pays 20 more toward iron (30); a
+     diamond blade (80) or a tier-3 relic (100) is a third-night goal. Level 5 inside a quarter hour leaves the hour's
+     other three quarters for the shrines and the dragon's return. So the prices (DECISIONS 2026-10-29 item 61) and the
+     pickup XP after the meat rows went (item 71) are kept. Coins stand still after dawn because the bot hands in no
+     bounty by day; dawns and bounties are the income by design. The 12 coins fewer than 0019c45f's 52 are First
+     Blood's (D+15). A grab relic's strength is unmeasured by a bot that casts none: REVIEW:e1:relic-power-unmeasured.
+     Reflection: a measurement row that waited six weeks closed in one run once the instrument (E1) existed; open the
+     instrument's row before the tuning rows that wait on it.
