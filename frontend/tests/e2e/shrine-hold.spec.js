@@ -55,7 +55,13 @@ const read = (page) => page.evaluate(() => {
 });
 
 async function pressG(page) {
-  await page.waitForTimeout(1500); // the ground streams in under the body
+  // G reads the camera (input/talk.js holdIfNear), which follows the held body only as frames draw: on CI's WebGPU path
+  // a frame took 1.4 s, so a fixed 1.5 s wait pressed G before the camera reached the shrine (c0572911, 3 of 3).
+  await page.waitForFunction(() => {
+    const c = window.useGameStore.getState().gameCamera?.position;
+    const p = window.__holdAt;
+    return !!c && !!p && Math.hypot(c.x - p.x, c.z - p.z) < 1;
+  }, null, { timeout: 60000, polling: 250 }).catch(() => { throw new Error('SETUP: the camera never reached the held body beside the shrine'); });
   await page.keyboard.press('g');
   for (let i = 0; i < 40; i++) {
     if ((await read(page)).hold) return;
@@ -81,7 +87,10 @@ test.describe('shrine hold', () => {
     await pressG(page);
     const begun = await read(page);
     expect(begun.hold?.key, 'G started no hold beside the shrine').toBe(site.key);
-    await page.waitForTimeout(3000);
+    // The first wave's members, as soon as the door has placed one: read on the page's state, not a fixed 3 s, which a
+    // starved page spends in a frame or two.
+    await page.waitForFunction(() => window.useGameStore.getState().recentSpawns().some((e) => e.source === 'shrine'), null, { timeout: 60000, polling: 250 })
+      .catch(() => {});
     const mid = await read(page);
     expect(mid.bar, 'the hold\'s bar is not on screen').toBe(true);
     expect(mid.spawns.length, 'no shrine spawn through the door').toBeGreaterThan(0);
