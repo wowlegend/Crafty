@@ -103,6 +103,16 @@ describe('senseFor: a siege marcher keeps to the brazier', () => {
     expect(senseFor(a, true)).toEqual({ aggroRange: MARCHER_SENSE_M, leashMult: a.leashMult });
     expect(senseFor(a, true).aggroRange).toBeLessThan(a.aggroRange);
   });
+  it('a mob routed from the light the player rose at senses nothing and drops any chase', () => {
+    for (const t of ['zombie', 'skeleton', 'moss_brute']) {
+      const a = archetypeFor(t);
+      for (const m of [true, false]) {
+        const { aggroRange, leashMult } = senseFor(a, m, true);
+        expect(aggroRange, `${t} routed still senses the player`).toBe(0);
+        expect(aggroRange * leashMult, `${t} routed keeps a chase`).toBe(0);
+      }
+    }
+  });
   it('any other mob keeps its full sense', () => {
     for (const t of ['zombie', 'duskhound', 'skitterling', 'moss_brute']) {
       const a = archetypeFor(t);

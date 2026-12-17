@@ -108,7 +108,7 @@ self.onmessage = function(e) {
       const archetype = archetypeFor(type);
       const { meleeRange: MELEE_RANGE, attackCooldown: ATTACK_COOLDOWN, verticalReach: VERTICAL_REACH_T,
               movement: MOVEMENT } = archetype;
-      const { aggroRange: AGGRO_RANGE, leashMult: LEASH_MULT } = senseFor(archetype, marching(entity));
+      const { aggroRange: AGGRO_RANGE, leashMult: LEASH_MULT } = senseFor(archetype, marching(entity), entity.routed === true);
       
       // Aggro transition (+ de-aggro leash): a chased mob drops aggro once the player gets past
       // 1.5x aggro range, so it stops pursuing across the whole map and falls back to wandering below.

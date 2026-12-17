@@ -15,7 +15,7 @@ import { litLights, objectiveFor } from '../game/lights.js';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.js';
-import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, marchStep } from './siegeDirector.js';
+import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, marchStep, ROUT, routPoint } from './siegeDirector.js';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.js';
 import { buildAnchor } from './buildMemory.js';
 import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.js';
@@ -60,11 +60,17 @@ export function createSiegeDirector(deps) {
   let flameAt = null; // the world time of the last drain
   const tracks = new Map(); // id -> marchStep track
 
+  const unrout = (e) => {
+    delete e.routed;
+    delete e.routUntil;
+    delete e.routFrom;
+  };
   const release = () => {
     for (const e of mobs()) {
       if (!tracks.has(e.id)) continue;
       delete e.marchX;
       delete e.marchZ;
+      unrout(e);
     }
     tracks.clear();
     plan = null;
@@ -171,12 +177,30 @@ export function createSiegeDirector(deps) {
       if (!tracks.has(e.id)) continue;
       if (!(e.health > 0)) continue;
       seen.add(e.id);
+      if (e.routed) continue;
       const next = marchStep(tracks.get(e.id), { x: e.position.x, z: e.position.z, now: t, objective, player: p });
       tracks.set(e.id, next);
       e.marchX = next.anchorX;
       e.marchZ = next.anchorZ;
     }
     for (const id of tracks.keys()) if (!seen.has(id)) tracks.delete(id);
+  };
+
+  /** Each routed marcher keeps running from its light until its rout ends, then marches afresh (a new track, so the
+   *  seconds spent running are not read as stuck). Runs on a broken siege too, which marches no more. */
+  const routs = () => {
+    const t = now();
+    for (const e of mobs()) {
+      if (!e.routed || !tracks.has(e.id)) continue;
+      if (t < e.routUntil) {
+        const r = routPoint(e.position.x, e.position.z, e.routFrom);
+        e.marchX = r.x;
+        e.marchZ = r.z;
+      } else {
+        unrout(e);
+        tracks.set(e.id, null);
+      }
+    }
   };
 
   /** Drain the Hearth's flame by the marchers at its brazier since the last tick; write the store only on a new quarter.
@@ -225,6 +249,7 @@ export function createSiegeDirector(deps) {
         if (s.siege) setState({ siege: null });
         return;
       }
+      routs();
       if (s.siege.broken) return; // the captain fell: no more waves, no more march, until dawn
       const units = unitsIntoNight(s.gameTime);
       const launched = waveLaunchesBetween(plan, prevUnits, units);
@@ -254,6 +279,27 @@ export function createSiegeDirector(deps) {
       writeSiege({ broken: true, placing: false });
       send(EVENTS.siegeBroken, s.siege.night, entity.id);
       s.startDawnRush?.();
+    },
+    /**
+     * The player rose at the light at (x, z) (EVENTS.risen): every live marcher within ROUT.radiusM of it runs from it
+     * for ROUT.ms (siegeDirector's rout). Returns how many were routed.
+     */
+    rout(x, z) {
+      if (!plan) return 0;
+      const t = now();
+      let n = 0;
+      for (const e of mobs()) {
+        if (!tracks.has(e.id) || !(e.health > 0)) continue;
+        if (Math.hypot(e.position.x - x, e.position.z - z) > ROUT.radiusM) continue;
+        e.routed = true;
+        e.routUntil = t + ROUT.ms;
+        e.routFrom = { x, z };
+        const r = routPoint(e.position.x, e.position.z, e.routFrom);
+        e.marchX = r.x;
+        e.marchZ = r.z;
+        n++;
+      }
+      return n;
     },
     /** @internal the plan in force, for tests. */
     get plan() { return plan; },
@@ -289,6 +335,7 @@ export function startSiegeDirector() {
     on(EVENTS.nightfall, (night) => director.nightfall(night)),
     on(EVENTS.dawn, () => director.dawn()),
     on(EVENTS.mobKill, (type, position, source, entity) => director.kill(entity)),
+    on(EVENTS.risen, (kind, x, z) => director.rout(x, z)),
   ];
   // No capture guard (game-code.md adds none): a capture sets the clock by setState, which crosses nothing, so no
   // siege starts under one; a paused or hit-stopped world holds the waves.
