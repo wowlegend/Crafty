@@ -220,3 +220,13 @@ D+22. **Night 1's pairs come 16 s apart, and the flame loses a quarter in 11 mar
      drain; the waves' sizes are unchanged.
      Reflection: four takes of one size ran 53, 54, 64 and 105 s engaged; a band this near its edge needs two takes
      in band on one head before a row closes, which J1's two takes now give.
+
+D+23. **Night 1's marchers stand at 1.25 times a husk's health.** J1 on dc53c830 (16 s pairs, the faster drain): no
+     deaths, health low 46 and 49 %, the flame dipped to 0.75 and held in one take and not the other, but 47 and 51 s
+     engaged: the wider gap did not add time near the player, since a defender by the fire cuts each marcher down in
+     about 4 s wherever it arrives. Time near a marcher is its health over the defender's damage, so night 1's wave
+     marchers now carry 1.25 of it (`NIGHT_ONE_MARCHER_SCALE`, applied as the captain's scale is); its captain stays at
+     1.6 and later nights at 1, since they bring more marchers and ember elites. Health had room: the lowest stayed
+     above 45 % in every take since the day calm.
+     Reflection: the gap was a guess at overlap without reading what engaged counts against; read the metric's
+     definition (a hostile within 8 m) and the per-marcher time before choosing the knob.

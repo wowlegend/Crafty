@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   WAVE_UNITS, WAVE_CAP, HUB_SLOTS, CAPTAIN_SCALE, CLEAR_BEYOND_M, STUCK, SECTOR_HALF, ARRIVED_M,
   unitsIntoNight, waveSizes, eliteCount, planNight, chooseBearings, landScoreFrom, waveLaunchesBetween, hornClearance,
-  marchStep, rngFor, MEMBER_GAP_UNITS, NIGHT_ONE_GAP_UNITS, memberGapUnits,
+  marchStep, rngFor, MEMBER_GAP_UNITS, NIGHT_ONE_GAP_UNITS, memberGapUnits, NIGHT_ONE_MARCHER_SCALE,
 } from './siegeDirector.js';
 import { siegeParams, HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND, DAY_LENGTH_SECONDS } from '../game/dayNight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
@@ -59,6 +59,9 @@ describe('the waves', () => {
     expect(plan.waves[2].members[0]).toMatchObject({ role: 'captain', type: 'emberhusk', scale: CAPTAIN_SCALE.firstNight });
     expect(CAPTAIN_SCALE.firstNight).toBe(1.6);
     expect(plan.total).toBe(12);
+    const marchers = plan.waves.flatMap((w) => w.members).filter((m) => m.role === 'wave');
+    expect(marchers.map((m) => m.scale), 'night 1\'s marchers at a husk\'s own health').toEqual(marchers.map(() => NIGHT_ONE_MARCHER_SCALE));
+    expect(planNight({ night: 2, landScore: LAND }).waves.flatMap((w) => w.members).filter((m) => m.role === 'wave').every((m) => m.scale === 1)).toBe(true);
   });
 
   it('carry exactly one captain, first in wave 3: an ember husk to tier 1, a moss brute from tier 2, x2.4 after night 1', () => {
