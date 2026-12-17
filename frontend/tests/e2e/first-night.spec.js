@@ -4,6 +4,7 @@ import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
 import { HALF_CYCLE_UNITS, CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
 import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
+import { MAX_SPAN_MS, REGEN_PERIOD_MS } from '../../src/game/vitality.js';
 import { installNoticeLog, isHornKey } from '../../scripts/visual/_firstNight.mjs';
 import { BEATS, AWAITS, compareReds, redLine, unitsOf } from './_firstNightAwaits.js';
 import { respawnCases, caseHolds, roseRight, distances } from './_firstNightRespawn.js';
@@ -598,7 +599,13 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   // before the hit does not stop a mob spawned or walking in during the span from holding the clock, which read as no
   // regeneration (registry TRIAGE:first-night-regen-beat-flake). So each reading first clears hostiles within 40 m
   // again, and records whether the stance was engaged, so a red's trace shows a held calm as held.
-  const hitThenSample = (amount, from, span) => page.evaluate(async ([a, h, ms]) => {
+  // A STALL IS PAID AT MOST MAX_SPAN_MS (game/vitality.js: a main thread stalled for longer is not paid in one lump), and
+  // the regeneration timer and these readings starve together: on CI runs of PR #125 the page drew nothing for 5 s at a
+  // time inside the span (readings at 4.0 s and then 8.9 s, health flat; 2.4 HP/s with two such gaps). So the rate is
+  // judged per CREDITED second, each gap between two readings counted up to MAX_SPAN_MS, and when `settle` is set the
+  // readings go on past `span` until the page has drawn `settle` ms of world time with no gap over MAX_SPAN_MS since the
+  // last stall, so the tick that follows a stall is read before the span is judged.
+  const hitThenSample = (amount, from, span, settle = 0) => page.evaluate(async ([a, h, ms, live, stallMs]) => {
     const now = () => window.__craftyTest.call('worldNow');
     const clear = () => {
       const cam = window.__threeCamera.position;
@@ -619,13 +626,16 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
     }
     const hit = read();
     const out = [];
-    while (now() - hit.at < ms && performance.now() - hit.wall < 45000) {
+    let liveFrom = hit.at;
+    while ((now() - hit.at < ms || now() - liveFrom < live) && performance.now() - hit.wall < 45000) {
       await new Promise((r) => setTimeout(r, 100));
-      out.push(read());
+      const r = read();
+      if (r.at - (out.length ? out[out.length - 1].at : hit.at) > stallMs) liveFrom = r.at;
+      out.push(r);
     }
     return { hit, out };
-  }, [amount, from, span]);
-  const { hit: first, out: calm } = await hitThenSample(10, 60, 7000);
+  }, [amount, from, span, settle, MAX_SPAN_MS]);
+  const { hit: first, out: calm } = await hitThenSample(10, 60, 7000, 3 * REGEN_PERIOD_MS);
   presence(first.health === 50, `the hit did not land (health ${first.health} after 10 from 60): no clock to read`);
   // Calm is counted in WORLD time (game/vitality.js; the task script's "4 s or more of world time"): a page whose frames
   // run long carries its world clock a frame behind the wall, and a pause holds it. Each reading is in world seconds;
@@ -636,13 +646,16 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   presence(early.length > 0, `the page drew nothing for the first 3.9 s after the hit (its first reading came at ${calm[0] ? at(calm[0]).toFixed(1) : '?'} s): no early calm to read`);
   const flatEarly = early.length > 0 && early.every((h) => h.health === 50);
   const a = calm.find((h) => at(h) >= 4.1), b = calm[calm.length - 1];
-  const rate = a && b && at(b) > at(a) ? (b.health - a.health) / (at(b) - at(a)) : 0;
+  // Credited seconds from a to b: each gap between readings counts up to MAX_SPAN_MS, as the regeneration tick does.
+  const credited = a && b ? calm.slice(calm.indexOf(a) + 1, calm.indexOf(b) + 1)
+    .reduce((sum, h, i, list) => sum + Math.min(h.at - (i ? list[i - 1] : a).at, MAX_SPAN_MS) / 1000, 0) : 0;
+  const rate = credited > 0 ? (b.health - a.health) / credited : 0;
   red('regen', flatEarly && rate >= 5, !flatEarly
     ? `health moved before 4 s of calm: ${JSON.stringify(early.map((h) => [+at(h).toFixed(1), h.health]))}`
-    : `no regeneration: ${rate.toFixed(1)} HP/s from 4.1 s to ${b ? at(b).toFixed(1) : '?'} s of calm (health ${a?.health} -> ${b?.health}); [world s, wall s, health, stance]: ${trace(calm, first)}`);
+    : `no regeneration: ${rate.toFixed(1)} HP/s over ${credited.toFixed(1)} credited s from 4.1 s to ${b ? at(b).toFixed(1) : '?'} s of calm (health ${a?.health} -> ${b?.health}); [world s, wall s, health, stance]: ${trace(calm, first)}`);
   // The restart: a fresh hit, then another 3 s later; nothing comes back until 4 s after the second, then it does.
   await hitThenSample(5, 60, 3000);
-  const { hit: two, out: restart } = await hitThenSample(5, null, 6500);
+  const { hit: two, out: restart } = await hitThenSample(5, null, 6500, 3 * REGEN_PERIOD_MS);
   const moved = restart.find((h) => h.health !== two.health);
   const last = restart[restart.length - 1];
   red('restart', Boolean(moved) && at(moved, two) >= 3.9 && last.health > two.health, moved && at(moved, two) < 3.9
