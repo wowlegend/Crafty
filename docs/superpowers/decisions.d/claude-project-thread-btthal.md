@@ -60,7 +60,10 @@ D+7. **The lookbook matches a drawn mob to its own mob, not to one nearby** (`re
      1.5 m of a model as the one it drew, so a model left standing where the next mob was staged read as valid, and the
      shipped control (a stray at 1.7 m) could not see it. MobModel's group now carries its entity, frame() calls a model
      live only when that entity is live, flags a second model of one mob as a twin, and the verdict calls a twin or two
-     staged mobs in a mob shot invalid. The unit gate plants a ghost 0.2 m from the staged mob and a twin on it; the
+     staged mobs in a mob shot invalid. Since the identity match would call a model drawn where its live mob stood earlier
+     valid (the stale pig of REVIEW:w3a-pr-a:stale-model-in-one-frame, about 1 then 1.7 m from its pig), frame() also
+     reads each model's drift from its mob and the verdict calls one past 0.5 m invalid: capture copies the place every
+     frame. The unit gate plants a ghost 0.2 m from the staged mob, a twin on it and a hound drawn 1.7 m short; the
      live run's control is unchanged. Row REVIEW:w3a-pr-a:frame-matches-by-proximity closes. Reflection: a match by
      position was chosen because the model had no handle on its mob; the process fix is that a probe matching drawn
      objects to state reads an identity the draw carries, which `.claude/rules/game-code.md` now says.

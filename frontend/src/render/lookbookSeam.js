@@ -475,7 +475,8 @@ export function installLookbookSeam(win, {
      *  draws (its userData.entity; type, staged, hostile, health) or reported with `entity: false` when that mob is not
      *  live (a model left drawn after its mob was removed; a bound ally too, which the lookbook's world has none of),
      *  and with `twin: true` as well when another model already drew the same mob, with where it is drawn
-     *  (`at`) and its distance from the eye; and how many spells are
+     *  (`at`), how far that is from where its live mob stands (`driftM`: capture copies the mob's place each frame, so
+     *  a model still drawn where its mob stood earlier reads here) and its distance from the eye; and how many spells are
      *  drawn in view (projectile heads and impact pops, named 'spell'). `{ mobs: null, spells: null }` when the build
      *  hands the seam no scene. */
     frame: () => {
@@ -497,11 +498,13 @@ export function installLookbookSeam(win, {
         const e = own != null && !twin && live.includes(own) ? own : null;
         if (own != null) claimed.add(own);
         const at = [+_p.x.toFixed(2), +_p.y.toFixed(2), +_p.z.toFixed(2)];
+        const ep = e?.position;
+        const driftM = ep ? +Math.hypot(_p.x - ep.x, _p.y - ep.y, _p.z - ep.z).toFixed(2) : null;
         _p.y += 1; // the body, not the feet
         if (!inView(cam, _p)) return;
         const distanceM = +_p.distanceTo(cam.position).toFixed(1);
         mobs.push(e
-          ? { entity: true, type: e.type ?? null, staged: _stage.mobs.includes(e), hostile: isLiveHostile(e), health: e.health ?? null, maxHealth: e.maxHealth ?? null, at, distanceM }
+          ? { entity: true, type: e.type ?? null, staged: _stage.mobs.includes(e), hostile: isLiveHostile(e), health: e.health ?? null, maxHealth: e.maxHealth ?? null, at, distanceM, driftM }
           : { entity: false, twin, type: null, staged: false, hostile: null, health: null, maxHealth: null, at, distanceM });
       });
       return { mobs, spells };

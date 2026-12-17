@@ -105,6 +105,7 @@ import { hitSequence } from '../../src/render/feedbackGrammar.js';
  *   K12g info() reads no key light -> "frame(): ..."
  *   K12h frame() calls a model of a removed mob live -> "frame(): ..."
  *   K12i frame() calls a second model of one mob a match -> "frame(): ..."
+ *   K12j frame() reads no drift for a model drawn away from its mob -> "frame(): ..."
  * Added with the hit stamp in the render loop's before-effect (PR #88), each RED, an identity mutant SURVIVED:
  *   K13a the stamp renewed by a requestAnimationFrame, which runs after the render loop -> "hit: ..."
  *   K13b the stamp never renewed -> "hit: ..."
@@ -1341,7 +1342,8 @@ describe('stage(): a mob held in one combat moment in front of the eye', () => {
     world.add({ isMob: true, type: 'duskhound', health: 50, maxHealth: 70, passive: false, position: { x: 16, y: 57.5, z: 9 } });
     world.add({ isMob: true, type: 'zombie', health: 100, maxHealth: 100, passive: false, position: { x: 4, y: 57.5, z: 10 } });
     world.add({ isMob: true, type: 'zombie', health: 100, maxHealth: 100, passive: false, position: { x: 90, y: 57.5, z: 10 } });
-    for (const m of mobs.entities) named(scene, 'mob', [m.position.x, m.position.y, m.position.z], m);
+    // The duskhound's model is drawn 1.7 m short of where its mob now stands, as the stale pig was.
+    for (const m of mobs.entities) named(scene, 'mob', [m.position.x - (m.type === 'duskhound' ? 1.7 : 0), m.position.y, m.position.z], m);
     named(scene, 'mob', [15, 57.5, 12], { isMob: true, type: 'zombie', position: { x: 15, y: 57.5, z: 12 } }); // its mob removed
     const sp = staged.position;
     named(scene, 'mob', [sp.x + 0.2, sp.y, sp.z], { isMob: true, type: 'zombie', position: { x: sp.x + 0.2, y: sp.y, z: sp.z } });
@@ -1359,6 +1361,8 @@ describe('stage(): a mob held in one combat moment in front of the eye', () => {
     const hurt = f.mobs.find((m) => m.staged);
     expect([hurt.health, hurt.maxHealth, hurt.hostile], 'the staged mob\'s health, as the verdict reads it').toEqual([70, 100, true]);
     expect(f.mobs.find((m) => m.type === 'duskhound').hostile, 'a stray hostile').toBe(true);
+    expect(f.mobs.filter((m) => m.entity).map((m) => `${m.type}:${m.driftM}`).sort(), 'how far each model is drawn from its live mob')
+      .toEqual(['duskhound:1.7', 'zombie:0']);
     expect(f.spells, 'one spell drawn in view').toBe(1);
     expect(w.__craftyLookbook.info().key, 'the key light\'s direction').toEqual([0.28, 0.53, -0.8]);
     w.__craftyLookbook.unstage();
