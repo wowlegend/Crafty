@@ -13,6 +13,8 @@ import {
   eyeShotPlan,
   clipPlan,
   classifyRenderer,
+  drewOnWebGPU,
+  webgpuHardwareCandidate,
   pickCandidate,
   shotVerdict,
   eyeShotVerdict,
@@ -122,6 +124,38 @@ describe('the renderer classifier', () => {
     for (const s of ['WebKit WebGL', ' webkit webgl ', 'unknown', '', null, undefined, 'no webgl2']) {
       expect(classifyRenderer(s), JSON.stringify(s)).toBe('unknown');
     }
+  });
+});
+
+describe('the WebGPU-drawn check', () => {
+  it('the game\'s own WebGPU strings, with or without adapter detail, count as drawn on WebGPU', () => {
+    for (const s of ['WebGPU', 'WebGPU (apple, metal-3, Apple M3 Max)', ' WebGPU ']) expect(drewOnWebGPU(s), s).toBe(true);
+  });
+  it('the WebGL 2 fallback inside WebGPURenderer, WebGL strings and junk do not', () => {
+    for (const s of ['WebGPU renderer (WebGL 2 backend)', ANGLE_METAL, SWIFTSHADER_ANGLE, 'WebGPUish', '', null, undefined]) {
+      expect(drewOnWebGPU(s), JSON.stringify(s)).toBe(false);
+    }
+  });
+});
+
+describe('the WebGPU arm\'s go-ahead from the runner probe', () => {
+  const metal = { vendor: 'apple', architecture: 'metal-3', description: 'Apple Paravirtual device', fallback: false };
+  it('names the first candidate whose adapter, asked with the arm\'s flags, is a real device', () => {
+    const probe = { candidates: [
+      { id: 'a', webgpu: metal, webgpuLookbookFlags: 'navigator.gpu absent' },
+      { id: 'b', webgpuLookbookFlags: metal },
+      { id: 'c', webgpuLookbookFlags: metal },
+    ] };
+    expect(webgpuHardwareCandidate(probe)).toBe('b');
+  });
+  it('a fallback or SwiftShader adapter, an error string or no probe at all gives no go-ahead', () => {
+    const probes = [
+      { candidates: [{ id: 'a', webgpuLookbookFlags: { ...metal, fallback: true } }] },
+      { candidates: [{ id: 'a', webgpuLookbookFlags: { vendor: 'google', architecture: 'swiftshader', description: 'SwiftShader Device', fallback: null } }] },
+      { candidates: [{ id: 'a', webgpuLookbookFlags: 'no adapter' }, { id: 'b', webgpuLookbookFlags: 'error: boom' }] },
+      { candidates: [] }, {}, null,
+    ];
+    for (const p of probes) expect(webgpuHardwareCandidate(p), JSON.stringify(p)).toBe(null);
   });
 });
 
