@@ -135,3 +135,13 @@ D+14. **J1 plays two takes, and its bot engages only what it will close on.** J1
      on engaged time is read from both takes.
      Reflection: before tuning on a played verdict, read what the bot was doing when it lost; a measurement whose noise
      is larger than the change it judges needs more takes, not more tuning (the two-take matrix is the process fix).
+D+15. **First Blood is retired: the first kill is the story's gate beat, paid once.** Old Pike's gate beat
+     (night/questSpine.js) asks for the first horror cut down at the gate, in the words First Blood's lore already used,
+     and pays 40 XP and 10 coins on its hand-in; First Blood (one kill, 30 XP) completed on the same kill and paid it
+     again. It joins the builder quests in `RETIRED_QUESTS` (game/saveSchema.js): a save's active entry is held out of
+     the feed and written back, and one completed and unclaimed is paid on load once. A fresh world now opens on Hunter,
+     Miner and Spellcaster. The other bounties stay as counters beside the spine: each asks for more than the beat it
+     shares an act with (five kills, three nights). tests/gates/first-kill-pays-once-gates.test.jsx: a fresh world's
+     first kill completes no bounty, and no bounty asks for a single kill.
+     Reflection: two systems that reward the same act are one feature written twice; when a story beat is built over a
+     counter, retire the counter in the same change.

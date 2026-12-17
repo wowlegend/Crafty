@@ -10,7 +10,7 @@
 //      so claim #2 rebuilt the set from the pre-claim-#1 value and ERASED quest #1 from the save.
 //
 // That is reachable in ordinary play: the `Q` key claims EVERY completed quest in one synchronous forEach
-// (InputManager.jsx), and quests routinely complete in pairs (one zombie kill finishes both `first_blood`
+// (InputManager.jsx), and quests routinely complete in pairs (one zombie kill can finish both `hunter`
 // and `zombie_slayer`). Result: the player lost a whole quest's XP + coins AND had to redo the quest.
 //
 // The fix is to make the claim a PURE state->state reduction. No React, no closures, no nested setState:
