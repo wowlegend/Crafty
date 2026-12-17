@@ -21,3 +21,13 @@ seed), and `check-models.sh` compared only the characters, so nothing would have
 edges it bevels, the dragon fixes its face order, and `check-models.sh` rebuilds the dragon too, under the hash seed the
 shell gives it. What a real GPU shows of it, and whether the fight runs no hotter, is a registry row
 (REVIEW:v2:dragon-real-gpu-look).
+
+D+2. **The authored dragon builds its shaders before it shows.** On CI's software GPU its first drawn frame compiled
+the skinned body, outline and glow programs on the main thread: hud-at-rest's phase call read 8.5 s after the hit with
+a 4.2 s long task, where main read it in 0.9 s, and the 1280x800 case ran out of its 240 s three times; the WebGPU
+shards, which build pipelines off the frame, passed. `DragonBody` now mounts hidden, builds its materials with the
+renderer's `compileAsync` against the scene's lights, then shows and calls `onReady`; `BossEntity` keeps the box dragon
+drawn until then, so the boss never vanishes while it builds. RSI: a new kind of material on a model that appears
+mid-play is a frame stall waiting to happen, and the unit tests cannot see it (no GPU); the e2e that logs the phase
+call's longest task saw it, but only as a timeout. Process fix: the same pattern for the mobs' authored bodies, whose
+first appearance can stall the same way, is a registry row (REVIEW:v2:mob-body-first-draw-compile).
