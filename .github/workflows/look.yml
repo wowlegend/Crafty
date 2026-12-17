@@ -11,6 +11,11 @@ name: look (real GPU)
 # storybook reference and main's last frames (scripts/visual/look-judge.mjs). NOT a required check (a macOS queue must
 # not hold every merge); land.mjs finish reads `look judge` instead and refuses a regressed look unless the PR carries
 # `look:read` (DECISIONS, the look judge's item).
+#
+# Two renderers, each judged against its own history. The WebGL frames (`--renderer webgl`, pinned so a change of the
+# game's default renderer cannot swap what the baseline means) gate as above. When the probe finds a real WebGPU
+# adapter on the runner, the same sets are shot again under `--renderer webgpu` into look/frames-webgpu and judged
+# report-only against main's WebGPU frames, until that arm has the run history the WebGL tolerances were set from.
 on:
   pull_request:
     branches: [main]
@@ -60,7 +65,18 @@ jobs:
       - name: Which renderer this runner gives
         run: mkdir -p ../look && node scripts/visual/runner-gpu-probe.mjs --json ../look/gpu-probe.json
       - name: Shoot the lookbook (eye and hero sets)
-        run: node scripts/visual/lookbook.mjs --out ../look/frames --targets chromium-1280x800 --sets eye,hero --tier high
+        run: node scripts/visual/lookbook.mjs --out ../look/frames --targets chromium-1280x800 --sets eye,hero --tier high --renderer webgl
+      - name: Does this runner draw on WebGPU
+        id: webgpu
+        run: |
+          cand=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; import { webgpuHardwareCandidate } from './scripts/visual/_lookbook.mjs'; console.log(webgpuHardwareCandidate(JSON.parse(readFileSync('../look/gpu-probe.json', 'utf8'))) ?? '')")
+          echo "candidate=$cand" >> "$GITHUB_OUTPUT"
+          if [ -n "$cand" ]; then echo "WebGPU on $cand: shooting the WebGPU arm"; else echo "no real WebGPU adapter on this runner: no WebGPU arm"; fi
+      # Report-only while it builds a history: a WebGPU arm that cannot measure must not redden the WebGL verdict.
+      - name: Shoot the lookbook under WebGPU
+        if: steps.webgpu.outputs.candidate != ''
+        continue-on-error: true
+        run: node scripts/visual/lookbook.mjs --out ../look/frames-webgpu --targets chromium-1280x800 --sets eye,hero --tier high --renderer webgpu
       # The artifact service's host can fail to resolve for a moment on the macOS runner (ENOTFOUND on
       # CreateArtifact, PR #125 run 49172870060) though the frames are good: one more try after a pause.
       - id: upload
@@ -118,6 +134,9 @@ jobs:
         run: |
           mode=""; [ "${{ github.event_name }}" != "pull_request" ] && mode="--report-only"
           node scripts/visual/look-judge.mjs --frames ../look/frames --baseline ../baseline/frames --summary "$GITHUB_STEP_SUMMARY" $mode
+      - name: Judge the WebGPU arm (report only)
+        if: always() && hashFiles('look/frames-webgpu/lookbook.json') != ''
+        run: node scripts/visual/look-judge.mjs --frames ../look/frames-webgpu --baseline ../baseline/frames-webgpu --summary "$GITHUB_STEP_SUMMARY" --report-only
       # The cloud sessions cannot download artifacts but can fetch refs: the sheet (800 px JPEGs, the verdict, the
       # renderer) goes to refs/look/<head sha>, read with `git fetch origin refs/look/<sha>` (look-publish.mjs).
       - name: Publish the look sheet
@@ -125,7 +144,7 @@ jobs:
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          node scripts/visual/look-publish.mjs --frames ../look/frames --probe ../look/gpu-probe.json --out ../look-sheet
+          node scripts/visual/look-publish.mjs --frames ../look/frames --frames-webgpu ../look/frames-webgpu --probe ../look/gpu-probe.json --out ../look-sheet
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/look-index"
           git read-tree --empty
           (cd ../look-sheet && git --work-tree=. add -A .)
