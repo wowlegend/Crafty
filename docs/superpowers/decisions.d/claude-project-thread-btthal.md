@@ -22,3 +22,15 @@ D+3. **Night 1's pairs come 20 s apart, not 16** (`night/siegeDirector.js` NIGHT
      a second foe at once; more health in wave 1 (a take at 26 % low there) or a larger wave (the cap fits 12) cannot.
      Reflection: four rounds moved this number by a few seconds against a spread of about 14 s from two takes a head;
      the next round reads the trace's per-wave fight time, not the total, before it moves a knob.
+
+D+4. **Beat (e) waits for the captain's kill on the page's own seconds, and (g)'s click miss is not the game's**
+     (`tests/e2e/_firstNightBeats.js`). Why: of (e)'s first-try fails on CI since its miss line carried the after-state,
+     two were the click (c0572911, 90c81098), and both read the captain gone, the player alive and the string's one
+     swing 21 to 27 s before that read: a page stalled past a 5 s wall wait while the kill had landed in the click's own
+     handler. The wait now counts the page's seconds (withinPageTicks, 15 at most) and the line carries the mousedown's
+     time and the read's. (g)'s real click mined the cell at the feet because, under a held lock, CI's synthetic mouse
+     turns the view 640 x 400 px before a mousedown (measured by talents.spec.js); 400 px takes its 2 m aim from about
+     -29 deg to -75 deg. Row REVIEW:first-night:g-click-mines-underfoot is closed as superseded by (g)'s verb mine.
+     Reflection: both rows were opened from a failure line that named the aim but not the clock it was read on; the
+     process fix is that a miss line after a real input carries the input's own time beside the read's, so a stall
+     reads as one.
