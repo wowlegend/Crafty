@@ -1187,8 +1187,29 @@ async function placeLantern(page, { red, lap = () => {} }) {
   // A refusal raises its text through addNotification with no notice key, so the DOM log above never holds it.
   const raised = await raisedMark(page);
   const inFlight = await page.evaluate(() => window.__craftyTest.call('readChunksInFlight'));
+  // What the place verb itself was handed, and the body it measured, at the click: the aim read just before it placed
+  // clear of the body, yet the click was refused as in the way (#132's CI on 9bae844, (g) 3/3).
+  await page.evaluate(() => {
+    const verbs = window.GameMethods?.terrainVerbs;
+    if (!verbs?.place || verbs.__fnSeen) return;
+    const place = verbs.place;
+    verbs.__fnSeen = [];
+    verbs.place = (h) => {
+      const s = window.useGameStore.getState();
+      const rb = s.playerRigidBodyRef?.current;
+      const cols = [];
+      for (let i = 0; i < (rb?.numColliders() ?? 0); i++) {
+        const c = rb.collider(i);
+        cols.push({ off: c.translationWrtParent(), at: c.translation(), r: c.radius(), hh: c.halfHeight() });
+      }
+      verbs.__fnSeen.push({ hit: h && { p: [h.hitPoint.x, h.hitPoint.y, h.hitPoint.z], n: h.normal, cell: h.placeCell },
+        at: rb?.translation(), next: rb?.nextTranslation(), cols, mode: s.buildingMode, size: s.buildSize });
+      return place(h);
+    };
+  });
   const clickedAt = Date.now();
   await page.mouse.click(640, 400, { button: 'right' });
+  const seen = await page.evaluate(() => window.GameMethods?.terrainVerbs?.__fnSeen ?? null);
   const bagAfterClick = await page.evaluate(() => window.useGameStore.getState().inventory.blocks.lantern ?? 0);
   // These beats judge where a fall rises and what a ward keeps out; the lantern is their setup, so how soon it stands is
   // logged, not judged. On a starved software-GPU page the worker's answer was handled 6 to 8 s after the click with no
@@ -1204,7 +1225,7 @@ async function placeLantern(page, { red, lap = () => {} }) {
     return ` (gate ${window.__craftyTest.call('readIntents').active ? 'live' : 'shut'}, selected ${s.selectedBlock}, `
       + `${s.inventory.blocks.lantern ?? 0} in the bag, the build ray ${ray ? `on ${ray.targetedX},${ray.targetedY},${ray.targetedZ} placing at ${JSON.stringify(ray.placeCell)} (normal ${JSON.stringify(ray.normal)})` : 'on nothing'}, `
       + `the body at ${JSON.stringify(s.playerRigidBodyRef?.current?.translation?.())}, the camera at ${JSON.stringify(window.__threeCamera.position)}, `;
-  }) + `the aim ${JSON.stringify(aim)}, the press read ${JSON.stringify({ before, after: await page.evaluate(() => window.__craftyTest.call('readCompatMouse')) })}, `
+  }) + `the aim ${JSON.stringify(aim)}, the place verb saw ${JSON.stringify(seen)}, the press read ${JSON.stringify({ before, after: await page.evaluate(() => window.__craftyTest.call('readCompatMouse')) })}, `
     + `notices ${JSON.stringify(await noticesSince(page, mark))})`;
   if (!red('place', placed, `a real right click with the lantern selected placed none${why}`)) return null;
   return (await page.evaluate(readNight)).lanterns[0];
