@@ -28,3 +28,11 @@ albedo now gives up 0.8 of its chroma toward its own luminance and its emissive 
 height, in the classic patch and the node twin; the model puts the midnight sea's C/L at 0.61 of noon's. Reflection: a
 look sheet whose mood is not pinned compares different weather; the look runner should record the danger mood per
 frame before a frame pair is read as a regression.
+
+D+4. **The first-person hands draw under WebGPU** (frontend/src/render/viewmodel.js squashDepth). The hands' camera
+squashes its depth into the nearest slice so they never sink into a wall; the squash assumed WebGL's clip range
+[-1, 1], but under WebGPU the renderer sets the camera to its own range [0, 1] before projecting, so the squash mapped
+the near plane below zero and every hand fragment was clipped. squashDepth now takes the camera's coordinate system and
+maps [0, 1] to [0, slice] there. Reflection: a camera that edits its projection matrix by hand is a renderer seam; the
+WebGPU switch needed a sweep for every `projectionMatrix.elements` write, and the look runner's WebGPU frames should
+fail when the hands are absent.
