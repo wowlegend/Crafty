@@ -5,6 +5,7 @@ import { HALF_CYCLE_UNITS, CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../../src/
 import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
 import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 import { MAX_SPAN_MS } from '../../src/game/vitality.js';
+import { planNight } from '../../src/night/siegeDirector.js';
 import { installNoticeLog, isHornKey } from '../../scripts/visual/_firstNight.mjs';
 import { BEATS, AWAITS, compareReds, redLine, unitsOf } from './_firstNightAwaits.js';
 import { respawnCases, caseHolds, roseRight, distances } from './_firstNightRespawn.js';
@@ -390,16 +391,18 @@ async function intoNightOne(page) {
   return night;
 }
 
-/** From inside night `n`, on to just after wave 3's place in the night (380 units in, Move C); whether wave 3 came and
- *  was placed. */
+/** From inside night `n`, on to just after wave 3's captain arrives (the last of the wave, night/siegeDirector.js
+ *  MEMBER_GAP_UNITS); whether wave 3 came and its captain was placed. */
 async function toWaveThree(page, n, { keepAlive = false } = {}) {
   if (keepAlive) await page.evaluate(keepPlayerAlive);
-  await page.evaluate((t) => window.useGameStore.getState().setGameTime(t), (2 * n - 1) * HALF_CYCLE_UNITS + 375);
+  const third = planNight({ night: n }).waves[2];
+  const captainAt = third.atUnit + third.members.find((m) => m.role === 'captain').delayUnits;
+  await page.evaluate((t) => window.useGameStore.getState().setGameTime(t), (2 * n - 1) * HALF_CYCLE_UNITS + captainAt - 5);
   const came = await withinPageTicks(page, ({ night, keep }) => {
     if (keep) window.__fnKeepAlive();
-    // Launched and placed: a wave is launched on its unit and placed up to three a second after (night/siegeRun.js).
+    // Launched and placed: a member is placed on its arrival, up to three a second (night/siegeRun.js).
     const siege = window.useGameStore.getState().siege;
-    return (siege?.wave ?? 0) >= 3 && (siege?.night ?? night) === night && (siege?.members || []).some((m) => m.wave === 2);
+    return (siege?.wave ?? 0) >= 3 && (siege?.night ?? night) === night && siege?.captainId != null;
   }, { night: n, keep: keepAlive });
   return { came, night: await page.evaluate(readNight) };
 }

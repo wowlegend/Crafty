@@ -15,6 +15,11 @@ const GROWTH = [0.5, 0.75, 1.0];
  *  never dimmed (J1 on a66ce1fe), short of the brief's 60 s and a flame that dips. One more in each wave makes a pair
  *  arrive together, so one can reach the brazier while the player fights the other; night 2's 3, 3 and 5 still ramp. */
 const NIGHT_ONE_WAVES = Object.freeze([3, 3, 4]);
+/** Within a wave the members come in pairs this far apart (12 s), and wave 3's captain one gap after its last pair. A
+ *  wave placed at once was met and killed in about 15 s, and the night's other minute was spent waiting at the fire
+ *  (J1 on 4f07da78: 45 s engaged of the brief's 60); a pair still lets one marcher reach the brazier while the player
+ *  fights the other, and the captain, whose fall ends the night, comes after the wave rather than at its head. */
+export const MEMBER_GAP_UNITS = 30;
 /** No wave holds more than this many. */
 export const WAVE_CAP = 10;
 /** The hub's four static NPCs, which the spawner's alive count includes. @internal the cap claim's test reads it. */
@@ -127,9 +132,9 @@ function pickType(rng, night) {
 
 /**
  * The siege of night `night`: its sectors (chooseBearings) and its three waves, each { index, atUnit, members }, a
- * member { type, role: 'wave' | 'captain', elite: null | 'ember' | 'captain', scale, bearingIndex } with
- * `bearingIndex` into the sectors. Wave 3 carries one captain,
- * FIRST in its list so the drain places it first: an ember husk at zone tier 1 or less, a moss brute from tier 2.
+ * member { type, role: 'wave' | 'captain', elite: null | 'ember' | 'captain', scale, bearingIndex, delayUnits } with
+ * `bearingIndex` into the sectors and `delayUnits` its arrival after the wave's unit (MEMBER_GAP_UNITS). Wave 3 carries
+ * one captain, due last and FIRST in its list so the drain places it first once due: an ember husk at zone tier 1 or less, a moss brute from tier 2.
  * The night's ember elites are split between waves 2 and 3, wave 2 taking the odd one, each on the first wave members
  * (after wave 3's captain), so the last wave carries one beside its captain. `total` is every member of the night.
  */
@@ -153,6 +158,11 @@ export function planNight({ night, zoneTier = 0, seed = 0, landScore = () => 0 }
     // The flank: members alternate between the sectors, each wave starting on the next one, so a wave of three sends
     // two from one side and one from the other and the side that gets two turns over wave by wave.
     members.forEach((m, k) => { m.bearingIndex = (index + k) % sectors.length; });
+    // The arrival: units after the wave's own, in pairs, the captain last.
+    const others = members.filter((m) => m.role !== 'captain');
+    others.forEach((m, j) => { m.delayUnits = Math.floor(j / 2) * MEMBER_GAP_UNITS; });
+    const lastPair = others.length ? Math.floor((others.length - 1) / 2) : -1;
+    for (const m of members) if (m.role === 'captain') m.delayUnits = (lastPair + 1) * MEMBER_GAP_UNITS;
     return { index, atUnit: WAVE_UNITS[index], members };
   });
   return { night, sectors, waves, total: waves.reduce((s, w) => s + w.members.length, 0) };

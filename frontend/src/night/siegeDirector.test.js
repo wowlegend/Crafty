@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   WAVE_UNITS, WAVE_CAP, HUB_SLOTS, CAPTAIN_SCALE, CLEAR_BEYOND_M, STUCK, SECTOR_HALF, ARRIVED_M,
   unitsIntoNight, waveSizes, eliteCount, planNight, chooseBearings, landScoreFrom, waveLaunchesBetween, hornClearance,
-  marchStep, rngFor,
+  marchStep, rngFor, MEMBER_GAP_UNITS,
 } from './siegeDirector.js';
 import { siegeParams, HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND, DAY_LENGTH_SECONDS } from '../game/dayNight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
@@ -123,6 +123,28 @@ describe('the flanks', () => {
     }
     expect(planNight({ night: 1, landScore: LAND }).waves.map((w) => w.members.map((m) => m.bearingIndex)))
       .toEqual([[0, 1, 0], [1, 0, 1], [0, 1, 0, 1]]);
+  });
+});
+
+describe('the arrival', () => {
+  // Mutation G1: every member's delayUnits 0 (the wave placed at once); G2: the captain due with the first pair.
+  it('brings each wave in pairs a gap apart, the captain one gap after the last pair, all before the next wave and dawn', () => {
+    for (let night = 1; night <= 12; night++) {
+      const plan = planNight({ night, seed: 5, landScore: LAND });
+      for (const w of plan.waves) {
+        const others = w.members.filter((m) => m.role !== 'captain').map((m) => m.delayUnits);
+        expect(others, `night ${night} wave ${w.index + 1}: not in pairs`).toEqual(others.map((_, j) => Math.floor(j / 2) * MEMBER_GAP_UNITS));
+        const last = Math.max(...w.members.map((m) => m.delayUnits));
+        const next = WAVE_UNITS[w.index + 1] ?? HALF_CYCLE_UNITS;
+        expect(w.atUnit + last, `night ${night} wave ${w.index + 1} still arriving at the next wave or dawn`).toBeLessThan(next);
+      }
+      const third = plan.waves[2].members;
+      const captain = third.find((m) => m.role === 'captain');
+      expect(captain.delayUnits, `night ${night}: the captain is not the wave's last`)
+        .toBe(Math.max(...third.filter((m) => m !== captain).map((m) => m.delayUnits)) + MEMBER_GAP_UNITS);
+    }
+    expect(planNight({ night: 1, landScore: LAND }).waves.map((w) => w.members.map((m) => m.delayUnits)))
+      .toEqual([[0, 0, 30], [0, 0, 30], [60, 0, 0, 30]]);
   });
 });
 
