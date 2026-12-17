@@ -113,14 +113,15 @@ function beat(id, title, body, use = null) {
 /**
  * Which spec file declares which beats. Playwright shards by file, and a shard takes a run of files in name order, so in
  * one file the eight beats landed in one e2e shard, which ran out of its 35 minutes on the night alone (efd95e1d); four
- * files named in a row did the same. Named by what they play, these four sort into four different shards of the eight
- * (by `npx playwright test --list --shard=N/8`, 2026-12-17): two beats of a few minutes each, beside a shard's others.
+ * files named in a row did the same. Named by what they play, these sort into different shards: two beats of a few
+ * minutes each beside a shard's others, and (i), the respawn's third death, on its own page, so (f)'s budget holds two.
  */
 const SPLIT = Object.freeze({
   'first-night.spec.js': ['a', 'b'],
   'night-beast-regen.spec.js': ['c', 'd'],
   'captain-dawn-respawn.spec.js': ['e', 'f'],
   'lantern-ward-lend.spec.js': ['g', 'h'],
+  'respawn-mined.spec.js': ['i'],
 });
 
 /**
@@ -1003,24 +1004,10 @@ beat('f', 'respawn: rise at the lit light nearest the fall, the lantern only whe
   // Where the beat's budget goes, step by step: on a loaded shard it ran out with the page unanswering (7256216c).
   const t0 = Date.now();
   const lap = (what) => console.log(`[first-night] (f) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  await enterPlay(page);
-  lap('in play');
-  await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0.5));
-  await page.evaluate(clearHostiles, 60);
-  // The lantern is this beat's setup, written into the record as a placed one is (its place's settle,
-  // world/placeAtHit.js), and mined there as a mine records it: the respawn rule reads the store's index, which the
-  // record rebuilds. A real right click places it and a real left click mines it in (g); here they cost a starved
-  // runner the budget the three deaths need ((f) 3 of 3 out of time on efd95e1d with the deaths still to come).
-  const lantern = await seatLantern(page);
-  presence(lantern, `no ground at (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}) to stand a lantern on`);
-  // Beside the lantern, and the world built around it, before the deaths: they stand up to 12 m past it, where a body
-  // that never left the Hearth found no ground streamed yet (3f1150c3, 3 of 3: "no ground at 32.0, 2.0").
-  await stand(page, { x: lantern.x, z: lantern.z + 2 });
-  await worldSettled(page);
-  lap('lantern placed');
+  const lantern = await respawnSetup(page, lap);
   const stands = async () => ((await page.evaluate(readNight)).lanterns?.length ?? 0) === 1;
-  const [near, hearth, fallback] = respawnCases(lantern);
-  for (const c of [near, hearth, fallback]) presence(caseHolds(c, lantern), `the geometry: the ${c.at} is not the nearest lit light to ${JSON.stringify(c.death)} by 6 m`);
+  const [near, hearth] = respawnCases(lantern);
+  for (const c of [near, hearth]) presence(caseHolds(c, lantern), `the geometry: the ${c.at} is not the nearest lit light to ${JSON.stringify(c.death)} by 6 m`);
   const m = (v) => v.toFixed(1);
   // 1. Beside the lantern, the lantern is the nearest lit light: rise there.
   const standing = await stands();
@@ -1037,15 +1024,30 @@ beat('f', 'respawn: rise at the lit light nearest the fall, the lantern only whe
   red('hearth', standing2 && roseRight(hearth, rose2, lantern), standing2
     ? `a death ${m(d2.death.hearth)} m from the Hearth and ${m(d2.death.lantern)} m from the standing lantern rose ${m(d2.rose.hearth)} m from the Hearth`
     : `no lantern stands, so a death nearer the Hearth cannot tell the nearest light from any lantern (rose ${m(d2.rose.hearth)} m from the Hearth)`);
-  // 3. Mined, a death beside its place rises at the Hearth, where a rule reading a stale index fails.
-  const mined = await unseatLantern(page, lantern);
-  lap('lantern mined');
-  const rose3 = await dieAt(page, fallback.death);
-  const d3 = distances(fallback, rose3, lantern);
-  red('fallback', mined && roseRight(fallback, rose3, lantern), mined
-    ? `with the lantern mined, a death beside its place rose ${m(d3.rose.hearth)} m from the Hearth`
-    : `no lantern was placed and mined, so a death beside its place cannot show the fallback (rose ${m(d3.rose.hearth)} m from the Hearth)`);
 });
+
+/** (f) and (i)'s setup: in play at noon, the field clear, a lantern seated at LANTERN_STAND_IN and the world built round
+ *  it; its cell. The lantern is written into the record as a placed one is (its place's settle, world/placeAtHit.js): the
+ *  respawn rule reads the store's index, which the record rebuilds. A real right click places it in (g); here it would
+ *  cost a starved runner the budget the deaths need ((f) 3 of 3 out of time on efd95e1d with the deaths still to come). */
+async function respawnSetup(page, lap) {
+  await enterPlay(page);
+  lap('in play');
+  await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0.5));
+  await page.evaluate(clearHostiles, 60);
+  const lantern = await seatLantern(page);
+  presence(lantern, `no ground at (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}) to stand a lantern on`);
+  // Beside the lantern, and the world built around it, before the deaths: they stand up to 12 m past it, where a body
+  // that never left the Hearth found no ground streamed yet (3f1150c3, 3 of 3: "no ground at 32.0, 2.0"). The body is
+  // followed there, not held ten frames: on a starved page a frame took up to 1.4 s (c0572911).
+  const at = { x: lantern.x, z: lantern.z + 2 };
+  const stood = await page.evaluate(standAt, at);
+  presence(!stood.why, stood.why);
+  await page.evaluate(framesUntilAt, { ...at, n: 10 });
+  await worldSettled(page);
+  lap('lantern placed');
+  return lantern;
+}
 
 beat('g', 'ward: the Forge sells a lantern; placed, 200 ambient attempts put none within 16 m of it; mined, some', async (page, ctx) => {
   const { red, standIn } = ctx;
@@ -1134,7 +1136,26 @@ beat('h', 'lend: on night 1 a lit Hearth fills the bar to 100 as wave 3 is place
     : `no wave 3 on night 2 to refuse the lend at: the store holds ${JSON.stringify(two.night.siege)}`);
 });
 
-// --- the lantern, for (f) and (g): chosen on the hotbar by the real wheel, placed by a real right click, mined by a left ---
+beat('i', 'respawn, the lantern mined: a fall beside its place rises at the Hearth', async (page, { red }) => {
+  // Its own page and budget, apart from (f): three deaths on one starved page ran (f) past its 120 s on main and on
+  // 2e9e5ca7 (2.2 to 2.3 min, the third death unreached), the page answering late, not the rule.
+  const t0 = Date.now();
+  const lap = (what) => console.log(`[first-night] (i) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  const lantern = await respawnSetup(page, lap);
+  const fallback = respawnCases(lantern)[2];
+  presence(caseHolds(fallback, lantern), `the geometry: the ${fallback.at} is not the nearest lit light to ${JSON.stringify(fallback.death)}`);
+  // Mined, a death beside its place rises at the Hearth, where a rule reading a stale index fails.
+  const mined = await unseatLantern(page, lantern);
+  lap('lantern mined');
+  const rose = await dieAt(page, fallback.death);
+  lap('rise');
+  const d = distances(fallback, rose, lantern);
+  red('fallback', mined && roseRight(fallback, rose, lantern), mined
+    ? `with the lantern mined, a death beside its place rose ${d.rose.hearth.toFixed(1)} m from the Hearth`
+    : `no lantern was placed and mined, so a death beside its place cannot show the fallback (rose ${d.rose.hearth.toFixed(1)} m from the Hearth)`);
+});
+
+// --- the lantern, for (f), (g) and (i): chosen on the hotbar by the real wheel, placed by a real right click, mined by a left ---
 
 /** Wait until the streamer has no chunk asked of the worker and not yet mounted: the worker answers an edit after the
  *  generations queued before it, and on a slow runner a click while chunks were still generating paid for the lantern
@@ -1287,6 +1308,6 @@ export const denominator = () => {
     + `${awaiting.length} await their units (${awaiting.map((id) => `${id}: ${unitsOf(AWAITS[id]).join(' ')}`).join('; ') || 'none'}), `
     + `${reds} reds recorded; ${OPT_IN ? 'FIRST_NIGHT_AWAITING=1: the awaiting beats run, red as recorded' : 'the awaiting beats are skipped (FIRST_NIGHT_AWAITING=1 runs them red)'}`);
   expect(declared, 'the beats are not each registered once, in order').toEqual([...BEATS]);
-  expect(Object.values(SPLIT).flat(), 'the spec files do not declare each of the eight beats once, in order').toEqual([...BEATS]);
+  expect(Object.values(SPLIT).flat(), 'the spec files do not declare each of the nine beats once, in order').toEqual([...BEATS]);
   expect(Object.keys(AWAITS).filter((id) => !BEATS.includes(id)), 'AWAITS lists a beat the file does not have').toEqual([]);
 };
