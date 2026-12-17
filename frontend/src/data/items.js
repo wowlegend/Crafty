@@ -21,8 +21,6 @@ export const ITEMS = {
   ender_pearl:        { name: 'Ender Pearl',         icon: 'pearl',      rarity: 'epic' },
   health_potion:      { name: 'Health Potion',       icon: 'potion',     rarity: 'rare' },
   mana_potion:        { name: 'Mana Potion',         icon: 'potion',     rarity: 'epic' },
-  damage_scroll:      { name: 'Damage Scroll',       icon: 'scroll',     rarity: 'rare' },
-  shield_scroll:      { name: 'Shield Scroll',       icon: 'scroll',     rarity: 'rare' },
   diamond_gem:        { name: 'Diamond',             icon: 'diamond',    rarity: 'legendary' },
   golden_crown:       { name: 'Golden Crown',        icon: 'crown',      rarity: 'legendary' },
   star_fragment:      { name: 'Star Fragment',       icon: 'star',       rarity: 'legendary' },

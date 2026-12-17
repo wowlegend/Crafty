@@ -180,6 +180,8 @@ const withSpine = (questState, spine) => (isPlainObject(spine) ? { ...(isPlainOb
 export const RETIRED_INVENTORY_KEYS = Object.freeze([
   'crystals', 'wand', 'pickaxe',
   'Raw Porkchop', 'Raw Beef', 'Cooked Porkchop', 'Cooked Beef', 'Rotten Flesh',
+  // No path gave either scroll and no effect read one (TRIAGE:item-economy-after-the-cut).
+  'Damage Scroll', 'Shield Scroll',
 ]);
 
 /**

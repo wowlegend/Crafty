@@ -53,6 +53,8 @@ export const EQUIPMENT_STATS = {
     'Diamond Shield': { armor: 30, strength: 6 },
     // Helmets
     'Golden Crown': { intellect: 10, armor: 5 },
+    // The first dragon kill's trophy: the best helmet, and the one piece no Forge makes.
+    'Crown of the Dragon King': { armor: 18, strength: 5, intellect: 8 },
     'Leather Helmet': { armor: 2, agility: 2 },
     'Iron Helmet': { armor: 6, strength: 2 },
     'Diamond Helmet': { armor: 15, strength: 4, intellect: 2 },
