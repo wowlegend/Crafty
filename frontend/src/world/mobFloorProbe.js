@@ -25,6 +25,43 @@ function castToi(world, ray, maxToi, solid, flags, excludeBody, unindexed) {
   return best < maxToi ? best : null;
 }
 
+// A trimesh's triangle count, by collider: Rapier numbers a back-face hit past it.
+const triangleCounts = new WeakMap();
+
+/**
+ * Whether a downward cast that met `collider` came from the air side of the face: a trimesh's triangle met from its
+ * front (Rapier's featureId is the triangle's index, plus the mesh's triangle count for a back face, and the chunk
+ * meshes wind every face toward the air; @dimforge/rapier3d-compat 0.19.2), any other shape from outside it.
+ */
+function enteringSolid(rapier, collider, featureId, origin) {
+  if (collider.shapeType() !== rapier.ShapeType.TriMesh) return !collider.containsPoint(origin);
+  let count = triangleCounts.get(collider);
+  if (count === undefined) {
+    count = collider.indices().length / 3;
+    triangleCounts.set(collider, count);
+  }
+  return featureId < count;
+}
+
+/**
+ * The nearest face along the downward `ray` within `maxToi`, from the world's query or a collider made since the last
+ * step (as castToi), as `{ y, entering }` for game/mobFloor.js columnFaces, or null.
+ */
+function castFace(rapier, world, ray, maxToi, flags, unindexed) {
+  const hit = world.castRayAndGetNormal(ray, maxToi, false, flags);
+  let best = hit ? hit.timeOfImpact : maxToi;
+  let entering = hit ? enteringSolid(rapier, hit.collider, hit.featureId, ray.origin) : true;
+  for (const c of unindexed?.() ?? []) {
+    if (!c.isValid()) continue;
+    const h = c.castRayAndGetNormal(ray, best, false);
+    if (h && h.timeOfImpact >= 0 && h.timeOfImpact < best) {
+      best = h.timeOfImpact;
+      entering = enteringSolid(rapier, c, h.featureId, ray.origin);
+    }
+  }
+  return best < maxToi ? { y: ray.origin.y - best, entering } : null;
+}
+
 /**
  * (x, z) -> the height of the first solid surface down from y = 255 | null (nothing there). Dynamic bodies (block
  * debris) and the player's own body, whatever its type, are not surfaces: the world's query excludes every collider of
@@ -61,8 +98,7 @@ export function makeMobFloorProbe(rapier, world, unindexed) {
   // ONE cast function for every query: the column's x/z are set on the shared ray before the walk.
   const castDown = (y) => {
     ray.origin.y = y;
-    const toi = castToi(world, ray, y + 512, false, onlyFixed, undefined, unindexed);
-    return toi === null ? null : y - toi;
+    return castFace(rapier, world, ray, y + 512, onlyFixed, unindexed);
   };
   return (x, z, feet, clearance, reach) => {
     ray.origin.x = x + 0.1;
