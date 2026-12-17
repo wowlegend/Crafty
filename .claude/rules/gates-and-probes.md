@@ -54,6 +54,10 @@ still pass if the feature were simply deleted; if the answer is "everything", yo
 
 ## Before you commit a gate or probe
 
+00. **A failing spec may already be someone's.** Before fixing a spec that fails on main, list the open PRs that touch
+   it, and leave it to one that does (DECISIONS item 710: two lanes fixed shrine-hold within the hour):
+   `for n in $(gh api repos/wowlegend/crafty/pulls --jq '.[].number'); do gh api "repos/wowlegend/crafty/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -q '<spec>' && echo "#$n"; done`
+
 0. **The gate comes first.** When a feature falls in a gated class, extend or write its gate first and watch it go
    red on the current code, then build until it is green. A gate written after the build has only ever seen it pass.
 
