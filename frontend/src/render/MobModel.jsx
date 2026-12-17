@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useMemo } from 'react';
+import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { Outlines } from './Outlines.jsx';
@@ -79,7 +79,7 @@ const MobModel = React.memo(({ entity }) => {
   }, []);
 
   // A character with an authored body (render/characterModels.js: the hub NPCs and the mob types in its table) draws it once
-  // loaded; until then, or if it fails, the box.
+  // loaded and its shaders are built; until then, or if it fails, the box.
   const bodyModelUrl = characterModelUrl(entity);
   const [bodyModel, setBodyModel] = useState(() => (bodyModelUrl ? characterModel(bodyModelUrl) : null));
   useEffect(() => {
@@ -88,6 +88,8 @@ const MobModel = React.memo(({ entity }) => {
     loadCharacterModel(bodyModelUrl).then((model) => { if (live && model) setBodyModel(model); });
     return () => { live = false; };
   }, [bodyModelUrl, bodyModel]);
+  const [bodyReady, setBodyReady] = useState(false);
+  const markBodyReady = useCallback(() => setBodyReady(true), []);
 
   const [dialogue, setDialogue] = useState(null);
 
@@ -292,11 +294,14 @@ const MobModel = React.memo(({ entity }) => {
           <group ref={hopRef}>
             {CreatureBody && <CreatureBody type={entity.type} outline={!!q.charOutline} />}
           </group>
-        ) : bodyModel ? (<>
-          <bodyModel.Body gltf={bodyModel.gltf} outline={!!q.charOutline} eyes={hasHostileEyes(entity, mobConfig)} entity={entity} />
+        ) : (<>
+        {bodyModel && (<>
+          <bodyModel.Body gltf={bodyModel.gltf} outline={!!q.charOutline} eyes={hasHostileEyes(entity, mobConfig)} entity={entity}
+            onReady={markBodyReady} />
           {/* The authored body draws its own silhouette; an elite's crest and a captain's banner still join it. */}
-          {features.filter((f) => f.elite).map(featureMesh)}
-        </>) : (<>
+          {bodyReady && features.filter((f) => f.elite).map(featureMesh)}
+        </>)}
+        {!bodyReady && (<>
         {/* Body */}
         <mesh castShadow receiveShadow position={[0, bodyH / 2, 0]}>
           <boxGeometry args={[bodyW, bodyH, bodyD]} />
@@ -365,6 +370,7 @@ const MobModel = React.memo(({ entity }) => {
             body-local frame, same toon material + inverted-hull outline as the body so the creature
             reads as ONE form; `tone` shades them. Empty for unfeatured types (no render change). */}
         {features.map(featureMesh)}
+        </>)}
         </>)}
         {/* Dynamic cover-seeking shield aura — ALWAYS mounted, toggled transiently in useFrame.
             Review-fix (4-lens convergent, 2026-06-10): isCoverSeeking is a worker-MUTATED entity
