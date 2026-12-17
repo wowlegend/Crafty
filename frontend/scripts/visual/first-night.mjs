@@ -77,6 +77,12 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const cannot = (msg) => { throw new CouldNotCheck(msg); };
 
+/** [metres from the brazier, metres from the body] of each live siege member the seam's night() lists. */
+const marchersAt = (n, mobs, body) => {
+  const ids = new Set((n?.siege?.members || []).map((m) => m.id));
+  return mobs.filter((m) => ids.has(m.id)).map((m) => [+distXZ(m.position, BRAZIER_FIRE).toFixed(1), body ? +distXZ(m.position, body).toFixed(1) : null]);
+};
+
 /** IN-PAGE: a mouse move that the view must not follow (the cursor's way back to the centre): the stood-in lock answers
  *  null for it, and no pointerlockchange fires, so nothing but the look sees the difference. */
 function lookPause(on) {
@@ -227,7 +233,9 @@ async function main() {
         const r = (v) => (Array.isArray(v) ? v.map((x) => +Number(x).toFixed(1)) : v);
         report.trace.push({ t: +now.toFixed(1), clock: n.gameTime, isDay: n.isDay, active: i.active, built: i.worldBuilt, alive: n.alive,
           health: n.health, level: n.level, coins: n.coins, ember: n.ember, hearthLit: n.hearthLit, body: r(i.body), eye: r(i.eye),
-          heading: i.heading?.heading ?? i.heading ?? null, foes: mobs.filter((m) => m.hostile).length, doing, target, ...page_ });
+          heading: i.heading?.heading ?? i.heading ?? null, foes: mobs.filter((m) => m.hostile).length, doing, target,
+          // Each live marcher, metres from the brazier and from the bot: where the siege is, which the flame's drain reads.
+          marchers: marchersAt(n, mobs, i.body), ...page_ });
       }
       const dt = prev ? now - prev.at : 0;
       // The beats, from what the seam and the notice log read (_firstNight.mjs tickBeats): transitions only.
