@@ -142,7 +142,7 @@ function sweepHostiles() {
 }
 
 /** In the page: write a block at `cell`, then on every drawn frame: first until it closes round the eye (a world ray from the
- *  camera meets a collider within 0.7 m every way), giving up only once both `minWaitFrames` frames and `minWaitMs` have
+ *  camera meets the cell's own face every way), giving up only once both `minWaitFrames` frames and `minWaitMs` have
  *  passed; then, counting from that frame, until the capsule no longer reaches into the cell, at most `maxFrames` frames.
  *  Resolves to { closedOn, at (the body at the closure, and whether the capsule reached into the cell), clearOn (frames
  *  after the closure, or null) }, or { closedOn: null, frames, ms, last } when the block never closed. */
@@ -177,7 +177,12 @@ function boxedThenClear({ cell, maxFrames, minWaitFrames, minWaitMs }) {
       n += 1;
       const now = read();
       if (closedOn === null) {
-        if (Object.values(now.eyeRays).every((d) => d !== null && d < 0.7)) { closedOn = n; at = now; }
+        // Closed when every ray from the eye meets the written cell's own face, not a fixed 0.7 m: on cube ground the eye
+        // rests 0.62 over a cell's floor, on smooth ground anywhere in it (0.74 at the shore column on #132's CI on
+        // 81ae1d68, so the block closed and the player was stood clear with no frame read as closed, 3/3).
+        const e = window.__threeCamera.position;
+        const faces = { up: y + 1 - e.y, down: e.y - y, n: e.z - z, s: z + 1 - e.z, w: e.x - x, e: x + 1 - e.x };
+        if (Object.entries(now.eyeRays).every(([k, d]) => d !== null && faces[k] > 0 && d <= faces[k] + 0.02)) { closedOn = n; at = now; }
         else if (n >= minWaitFrames && performance.now() - start >= minWaitMs) {
           resolve({ closedOn: null, frames: n, ms: Math.round(performance.now() - start), last: now });
           return;
