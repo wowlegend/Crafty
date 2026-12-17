@@ -392,7 +392,7 @@ async function intoNightOne(page) {
 }
 
 /** From inside night `n`, on to just after wave 3's captain arrives (the last of the wave, night/siegeDirector.js
- *  MEMBER_GAP_UNITS); whether wave 3 came and its captain was placed. */
+ *  memberGapUnits); whether wave 3 came and its captain was placed. */
 async function toWaveThree(page, n, { keepAlive = false } = {}) {
   if (keepAlive) await page.evaluate(keepPlayerAlive);
   const third = planNight({ night: n }).waves[2];

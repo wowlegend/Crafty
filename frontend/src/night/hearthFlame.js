@@ -8,10 +8,12 @@ import { EVENTS, emit } from '../game/eventBus.js';
 /** How near the brazier a marcher drains the flame, metres across the ground (siegeDirector.js ARRIVED_M matches it). */
 export const FLAME_REACH_M = 3;
 /**
- * Flame lost per marcher-second within FLAME_REACH_M: two marchers left on the brazier douse a full flame in 30 s on
- * night 1. 0 switches the bet off (the flame never drains), the setting the second of the two judging nights plays at.
+ * Flame lost per marcher-second within FLAME_REACH_M: two marchers left on the brazier douse a full flame in 22.5 s,
+ * and the brazier shows its first lost quarter after 11 marcher-seconds. At 30 s a steady defender cut marchers down
+ * at the brazier before the first quarter went in two J1 takes in three (39e380b5 and 2544f7dc). 0 switches the bet
+ * off (the flame never drains), the setting the second of the two judging nights plays at.
  */
-export const FLAME_DRAIN = 1 / 60;
+export const FLAME_DRAIN = 1 / 45;
 /** The notices the flame raises (night/nightStrings.js): out, and lit again. */
 export const DOUSED_NOTICE = 'notice.hearthDoused';
 export const RELIT_NOTICE = 'notice.hearthRelit';
