@@ -37,6 +37,13 @@
      and the cell a debris-free ray takes), place-clear-of-player wanted the probe exactly on a top face (now within
      0.75 of it), and world-hitstop spawned due east of the player, a spot the spawner refused (now the first spot on
      a ring it accepts). Why that spot was refused is a row of its own (`REVIEW:world-w2:spawn-refused-east`).
+     The run after main's First Night batch merged found one more, in the game: a mob's floor walk counted faces down
+     a column as alternating top, bottom, top, but where a cube meets natural ground (a dungeon's stone against the
+     rock, a trunk's foot) the cube's face and the smooth surface lie back to back on one plane, so the count flipped
+     and the nearest dungeon room read as a wall (dungeon-guardians: "the room's chunk never gave a floor"). The walk
+     now reads which side of each face its cast met (Rapier numbers a back-face hit past the mesh's triangle count)
+     and skips a face that leaves it on the same side (`game/mobFloor.js` columnFaces, `world/mobFloorProbe.js`;
+     gate `tests/gates/smooth-ground-floor-gates.test.js` over the worker's own chunks round that room).
 
 711. **Reflection, and the process fix.** Every one of the five failures was an instrument written against one ground
      that read the ground's shape as a constant: a whole-number face, a cell centre that only cubes make unambiguous,
