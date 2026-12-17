@@ -58,6 +58,25 @@ export const QUEUE_GRACE_MINUTES = 10;
 export const FRAGMENT_DIR = 'docs/superpowers/decisions.d';
 export const DECISIONS = 'docs/superpowers/DECISIONS.md';
 export const CI_CHECK = 'ci ok';
+// The real-GPU look run (.github/workflows/look.yml): its frames are shot on a GPU runner and scored by look-judge.mjs.
+// It runs only when a PR touches what a player sees, so a PR without it is not a visual PR.
+export const LOOK_CHECK = 'look judge';
+// The landing session read the frames itself and accepts a look the judge flagged (or a look run that broke).
+export const LOOK_READ = 'look:read';
+
+/**
+ * PURE. Whether the look judge lets a PR land. `runs`: the LOOK_CHECK check runs on its head; `labels`: its label
+ * names. No run: not a visual PR, land. Newest run not completed: wait (3). Success, or LOOK_READ on the PR: land.
+ * Anything else refuses (1), naming the run, because a regressed look lands only once a session has read its frames.
+ */
+export function lookGate(runs, labels = []) {
+  const newest = [...(runs || [])].sort((a, b) => String(b.started_at).localeCompare(String(a.started_at)))[0];
+  if (!newest) return { code: 0, say: `no \`${LOOK_CHECK}\` run: not a visual change` };
+  if (newest.status !== 'completed') return { code: 3, say: `\`${LOOK_CHECK}\`: ${newest.status}. Wait for its frames, then finish again.` };
+  if (newest.conclusion === 'success') return { code: 0, say: `\`${LOOK_CHECK}\` passed: ${newest.html_url}` };
+  if (labels.includes(LOOK_READ)) return { code: 0, say: `\`${LOOK_CHECK}\` concluded ${newest.conclusion}, and the frames were read (\`${LOOK_READ}\`): ${newest.html_url}` };
+  return { code: 1, say: `\`${LOOK_CHECK}\` concluded ${newest.conclusion}: ${newest.html_url}. Read its frames (the run's look-frames artifact); fix the look, or record why it stands in the PR's DECISIONS item and label the PR \`${LOOK_READ}\`.` };
+}
 
 /* ---------- pure: the queue ---------- */
 
@@ -500,6 +519,9 @@ function finish(repo) {
       console.log(`\`${CI_CHECK}\` on ${head.slice(0, 10)} concluded ${newest.conclusion}: ${newest.html_url}. Fix it on the branch, or release the lock while you do.`);
       return 1;
     }
+    const look = lookGate(api(`repos/${repo}/commits/${head}/check-runs?check_name=${encodeURIComponent(LOOK_CHECK)}&per_page=20`).check_runs, pr.labels);
+    console.log(look.say);
+    if (look.code !== 0) return look.code;
     git('push', '--quiet', 'origin', 'HEAD:main');
     dropLabel(repo, pr.number, LOCK);
     const next = landingState(readPrs(repo)).queue[0];

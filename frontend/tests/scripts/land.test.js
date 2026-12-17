@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, foldTargets, LOCK, QUEUED, STALE_MINUTES } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -216,5 +216,26 @@ describe('strandedItems', () => {
   it('names nothing on a branch whose record is main\'s, or main\'s plus nothing of its own', () => {
     expect(strandedItems(main, main)).toEqual([]);
     expect(strandedItems(main + '\n616. **oldest**\n', main)).toEqual([]);
+  });
+});
+
+describe('lookGate: a visual PR lands on its real-GPU look verdict', () => {
+  const run = (status, conclusion, started_at = '2026-12-13T10:00:00Z') => ({ status, conclusion, started_at, html_url: 'u' });
+  it('no look run is not a visual PR: land', () => {
+    expect(lookGate([], []).code).toBe(0);
+  });
+  it('a look run still going waits', () => {
+    expect(lookGate([run('queued', null)], []).code).toBe(3);
+  });
+  it('a passed look lands', () => {
+    expect(lookGate([run('completed', 'success')], []).code).toBe(0);
+  });
+  it('a regressed look refuses, unless the frames were read and the PR says so', () => {
+    expect(lookGate([run('completed', 'failure')], []).code).toBe(1);
+    expect(lookGate([run('completed', 'failure')], [LOOK_READ]).code).toBe(0);
+  });
+  it('the newest run decides: an old pass does not cover a new failure', () => {
+    const runs = [run('completed', 'success', '2026-12-13T09:00:00Z'), run('completed', 'failure', '2026-12-13T11:00:00Z')];
+    expect(lookGate(runs, []).code).toBe(1);
   });
 });

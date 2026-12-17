@@ -28,6 +28,12 @@ test.describe('desktop', () => {
       } catch { /* storage blocked */ }
     });
     await bootDev(page);
+    // THE CARD'S 30 S ARE THE PLAYER'S, NOT THE RUNNER'S. The card counts its time on screen from the first frame the
+    // HUD stands (ui/CombatInstructions.jsx), and on a slow runner startPlayActive's tier pin and input-gate hold can
+    // spend all of it: the card had folded before this spec looked (main fe41f021: no card in 20 s, twice; eda6433f:
+    // the hint already up). The card's spent time is set a minute back before play, so only how the fresh profile
+    // loads decides whether the card shows; the fold at 30 s is controls-panel-gates' subject, not this spec's.
+    await page.evaluate(() => window.useGameStore.setState({ controlsCardMs: -60000 }));
     await startPlayActive(page);
     await expect(shown(page, 'controls-card'), 'a fresh profile is not shown the controls card').toBeVisible({ timeout: 20000 });
     await expect(shown(page, 'controls-hint'), 'the hint shows beside the card, before the card has folded').toHaveCount(0);

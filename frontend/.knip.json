@@ -25,5 +25,9 @@
     "ffprobe",
     "ioreg",
     "magick"
+  ],
+  "ignoreDependencies": [
+    "@huggingface/transformers",
+    "sharp"
   ]
 }

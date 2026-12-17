@@ -92,7 +92,7 @@
  *
  * Needs a production build: `npm run build` first.
  * Usage:  node scripts/visual/lookbook.mjs [--out <dir>] [--targets chromium-1280x800,webkit-1180x820,webkit-820x1180]
- *                                          [--sets hero,eye,clips] [--cycles 0.02,0.25,0.5,0.75] [--allow-software]
+ *                                          [--sets hero,eye,clips] [--cycles 0.02,0.25,0.5,0.75] [--allow-software] [--tier high]
  *         node scripts/visual/lookbook.mjs --hold <seconds> [--headed] [--out <dir>]
  *         node scripts/visual/lookbook.mjs --passes [--reps N] [--arms godrays+sun,bloom] [--times noon,golden] [--out <dir>]
  *         either form takes [--build-dir <dir>] to serve a production build kept outside build/.
@@ -154,6 +154,9 @@ const HEADED = flag('--headed');
 // 30 s of play (`chromeCard`).
 const FIRST_SESSION = flag('--first-session');
 const ALLOW_SOFTWARE = flag('--allow-software');
+// --tier pins the game's quality tier through the seam (pinTier) before the world builds: a CI runner's GPU or core
+// count would boot or step the game to a lower tier than the player's device runs. Absent: the game picks, as a player's.
+const TIER = arg('--tier', null);
 const WANT = arg('--targets', TARGETS.map((t) => t.id).join(',')).split(',');
 const SETS_KNOWN = ['hero', 'eye', 'clips', 'material', 'hands', 'hud', 'self', 'dragon', 'combat'];
 const SETS = arg('--sets', 'hero,eye,clips').split(',');
@@ -703,6 +706,7 @@ async function shootTarget(target, launchOpts, launchId) {
       report.notes.push('COULD NOT MEASURE: this build has no lookbook seam (window.__craftyLookbook) — build from a commit with src/render/lookbookSeam.js');
       return report;
     }
+    if (TIER) report.tierPinned = await page.evaluate((t) => window.__craftyLookbook.pinTier(t), TIER);
     await delay(TITLE_WAIT_MS);
     await page.screenshot({ path: join(dir, 'title.png') });
 
