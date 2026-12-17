@@ -56,7 +56,7 @@ ear, money, sign-ins, external sends, decisions reserved to him). A plan or fix 
 closes only when no open row names it (S4). Nothing ties a PR's landing to its lane row: the landing change moves or
 closes the lane's leftovers and closes the lane row (advisory; a lane row left open after its PR lands is not seen).
 A lane that resumes a dated plan greps the code each of its rows would add before building the row: the game may have
-built most of it since (DECISIONS item D+37).
+built most of it since (DECISIONS item 678).
 
 ## Closing a row
 
