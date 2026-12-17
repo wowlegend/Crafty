@@ -107,12 +107,10 @@ export default defineConfig(({ command }) => ({
     build: {
         outDir: 'build',
         sourcemap: false,
-        // The 'modules' baseline (es2020, edge88, firefox78, chrome87, safari14) with Chrome and Edge at 91. Below 91 the
-        // transformer lowers every `?.`, though those versions' only optional-chaining gap in the compat-table is an
-        // optional call with a spread argument (`f?.(...args)`), which no call in the build makes; the lowering cost the
-        // index chunk 7,130 B (DECISIONS 2026-10-31 (lane L8, round 2) item 350). Firefox and Safari run `?.` natively
-        // at these versions.
-        target: ['es2020', 'edge91', 'firefox78', 'chrome91', 'safari14'],
+        // The browsers Crafty supports: the first versions that ship WebGPU on by default where they ship it (Chrome and
+        // Edge 140, Firefox 147, Safari 26), so nothing is lowered for older ones (Kevin, 2026-12-17: old versions "go
+        // obsolete"). render/rendererBackend.js awaits the adapter at its top level, which these all run.
+        target: ['es2024', 'chrome140', 'edge140', 'firefox147', 'safari26'],
         // Suppress chunk size warnings: 3D games (Three.js, Rapier) inherently produce large bundles.
         // For zero-stutter gameplay, we intentionally want these loaded upfront.
         chunkSizeWarningLimit: 4000,
