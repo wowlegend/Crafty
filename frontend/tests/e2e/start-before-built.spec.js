@@ -1,5 +1,6 @@
-import { test, expect } from './_fixtures.js';
+import { test, expect, E2E_DPR_CAP } from './_fixtures.js';
 import { bootDev } from './_boot.js';
+import { rendererFromEnv } from './_renderer.js';
 import { execSync } from 'node:child_process';
 
 // A START CLICKED BEFORE THE WORLD IS BUILT: THE PAGE KEEPS ANSWERING, THE BROWSER STAYS BOUNDED AND THE WORLD BUILDS,
@@ -61,6 +62,14 @@ import { execSync } from 'node:child_process';
 // headless shell's flood); the production build (the e2e suite runs the dev server); a real GPU (a Mac with ANGLE Metal,
 // production build, the browser's lock, Start before the world was built: no flood, no growth, 3 of 3, DECISIONS item
 // 372); and the renderer's and GPU process's own growth, held only by the brake on all of them together.
+
+// A QUARTER-SIZE CANVAS UNDER ?renderer=webgpu: the subject is the page draining the flood beside a caption, which reads no
+// pixel. CI forces three's WebGPURenderer onto its WebGL 2 backend on a software GL there, a path no player takes
+// (src/render/rendererBackend.js picks the WebGLRenderer without a hardware adapter), and its full-screen passes drew a
+// frame in about 1.4 s at the suite's cap, so once the world built the page fell behind the flood for 32 to 59 s in 3 of
+// 3 attempts on main e39a0ea3 (run 50064636125, shard 7). The WebGL arm keeps the suite's cap, where this spec's
+// thresholds and mutation proofs were read (DECISIONS items 370 to 378).
+test.use({ e2eDprCap: rendererFromEnv() === 'webgpu' ? 0.25 : E2E_DPR_CAP });
 
 const HOLD_MS = 45000;
 const WINDOW_MS = 90000;
