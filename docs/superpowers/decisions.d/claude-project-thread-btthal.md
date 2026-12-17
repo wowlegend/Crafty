@@ -43,3 +43,14 @@ D+5. **The lantern's real clicks are beat (j), on their own page** (`tests/e2e/l
      The game's mine verb stand-in (mineLantern) is deleted: (j) proves the click itself. Reflection: a beat that proves
      two things on one page pays for both on its slowest runner; the process fix is that a beat whose lap log shows its
      setup costing more than half its budget is split before its timeout is read as a game bug.
+
+D+6. **A spell's impact leaves a mark on the floor and a burst of voxel debris** (`render/impactGrammar.js`,
+     `render/ImpactPools.jsx`, `render/impactMarkMaterial.js` and its node twin). Why: feedback-grammar M6; a hit
+     ended in a flash and left the world as it was, so a fight left no trace of where it was fought. Each element has
+     its own mark (scorch, frost, a lightning star, an arcane ring) and 6 to 10 cubes in its palette; the mark sits on
+     the floor under the impact (none for a hit more than 3 m up) and fades over its own life. Two instanced draws hold
+     at most 24 marks and 160 cubes, recycling the oldest, hidden when nothing is live, and loaded in the spell chunk,
+     so the index does not grow. Debris is seeded per impact and capture shows it at a fixed 220 ms age, so lookbook
+     cast frames hold still. Reflection: the row waited six weeks on a size worry the lazy spell chunk had already
+     answered; the process fix is that a deferral naming a budget states the budget's figure and re-reads it at the
+     next unit in its area (rule added to `.claude/rules/registry.md`).
