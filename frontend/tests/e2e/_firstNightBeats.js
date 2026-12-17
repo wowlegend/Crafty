@@ -548,7 +548,7 @@ const armAimAt = ({ id, apex }) => {
     }
     window.__fnAim = {
       found: true, inCone, m: +Math.hypot(m.x - body.x, m.z - body.z).toFixed(2), dy: +(m.y - body.y - apex).toFixed(2),
-      active: window.__craftyTest.call('readIntents').active === true, ...(tried.length ? { tried } : {}),
+      active: window.__craftyTest.call('readIntents').active === true, at: +performance.now().toFixed(1), ...(tried.length ? { tried } : {}),
     };
   }, { capture: true, once: true });
 };
@@ -936,8 +936,10 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
   await page.mouse.click(640, 400);
   const aim = await page.evaluate(() => window.__fnAim);
   presence(aim?.found && aim.inCone && aim.active, `SETUP: on the click's own mousedown the captain was not in the swing's reach: ${JSON.stringify(aim)}`);
-  const killed = await page.waitForFunction((id) => !window.__craftyTest.call('readMobs').some((m) => m.id === id && m.health > 0), captainId, { timeout: 5000 })
-    .then(() => true, () => false);
+  // On the page's own seconds, not 5 wall seconds: the swing's damage lands in the click's own handler, and in both misses
+  // read on CI (c0572911, 90c81098) the page answered the next read 21 to 27 s after the string's one swing, with the
+  // captain gone. Read as a stall past the wait, not a swing that missed; `aim.at` and `after.now` now carry both times.
+  const killed = await withinPageTicks(page, (id) => !window.__craftyTest.call('readMobs').some((m) => m.id === id && m.health > 0), captainId);
   if (!killed) {
     // What the swing met, so a miss names its cause: the captain's state, a surface that took the input, the string.
     const after = await page.evaluate((id) => {
@@ -947,6 +949,7 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
       const b = s.playerRigidBodyRef?.current?.translation?.();
       const panels = Object.keys(s).filter((k) => /^show[A-Z]/.test(k) && s[k] === true);
       return {
+        now: +performance.now().toFixed(1),
         captain: m ? { health: m.health, dist: b ? +Math.hypot(m.x - b.x, m.z - b.z).toFixed(2) : null, dy: b ? +(m.y - b.y).toFixed(2) : null } : 'gone',
         alive: s.isAlive, panels, victoryPending: !!s.victoryPending, slotConflict: !!s.slotConflict,
         string: t.call('readString'), stance: t.call('readStance'),
