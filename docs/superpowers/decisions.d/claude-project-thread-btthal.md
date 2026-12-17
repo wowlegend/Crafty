@@ -114,3 +114,13 @@ D+12. **A siege wave arrives in pairs 12 s apart, its captain last.** J1 on 4f07
      before dawn (siegeDirector.test.js 'the arrival'). The e2e toWaveThree now waits for the captain's own arrival.
      Reflection: a pressure number counts time, and time is set by the gaps between fights as much as by the fights; read
      where the trace says "idle" before adding foes. And the climax belongs at the end of the last wave, not its start.
+D+13. **DECISIONS 2026-11-01 (W3-A PR A) item 435 gave the wrong cause for its per-mob draw swing.** It said the
+     per-mob figure swings between runs "with the frames that carry a shadow render". PR A's round 2 dynamic review
+     read the logs: every Chromium reading on a build without the ghost-model fix was 13.5 draws a mob, and every
+     reading after it 22 to 26; the swing came from ghost models (a model left drawn after its entity, so the staged
+     mobs' count was diluted), not from shadow frames. Round 1's "per-mob draws did not change" was measured with those
+     ghosts in the scene and says nothing about the fixed build. Item 435's elite difference stands (the reviewer
+     reproduced +6, +6 and +5). The per-mob figure on the fixed build is unmeasured here: the cost probe needs a real
+     GPU, and none of today's runs staged mobs for it.
+     Reflection: a dated record keeps its error and gains a correction that names it; a cause written beside a number
+     needs the reading that shows it, or the word "guess".
