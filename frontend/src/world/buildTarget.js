@@ -41,3 +41,26 @@ export function mineTarget(hitPoint, scaledDirection, { playerRigidBodyRef, worl
         z: Math.floor(hitPoint.z + scaledDirection.z * 0.01),
     };
 }
+
+/**
+ * The cell a right click places into, from the same hit: on smooth ground the air cell in front of the hit along its
+ * normal (world/smoothHit.js), on a cube's face the cell 0.01 m out along the normal (with no normal, back along the
+ * ray). The build ray hands it out (world/buildRay.js placeCell) so a test reads the cell the click fills, not its own
+ * copy of the rule: the cube rule, asked of a smooth slope, names the solid cell under the hit.
+ *
+ * @param {{x:number,y:number,z:number}} hitPoint where the build ray met a collider
+ * @param {?{x:number,y:number,z:number}} normal the surface normal at the hit
+ * @param {{x:number,y:number,z:number}} direction the ray's direction (castBuildRay's is scaled by the time of impact)
+ * @param {Map<string, number>} [worldBlocks] the placed blocks keyed `x_y_z` (0 = mined)
+ * @returns {{x:number,y:number,z:number}} the cell
+ */
+export function placeTarget(hitPoint, normal, direction, worldBlocks) {
+    const air = smoothHitCell(hitPoint, normal, 1, worldBlocks);
+    if (air) return air;
+    const d = normal || { x: -direction.x, y: -direction.y, z: -direction.z };
+    return {
+        x: Math.floor(hitPoint.x + d.x * 0.01),
+        y: Math.floor(hitPoint.y + d.y * 0.01),
+        z: Math.floor(hitPoint.z + d.z * 0.01),
+    };
+}
