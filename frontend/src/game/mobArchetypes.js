@@ -63,3 +63,17 @@ export const ARCHETYPES = Object.freeze({
 export function archetypeFor(type) {
   return { ...DEFAULT_ARCHETYPE, ...(ARCHETYPES[type] ?? {}) };
 }
+
+/**
+ * How near a siege marcher must find the player before it turns on them. A marcher's goal is the Hearth's brazier
+ * (night/siegeRun.js), and with a hostile's full 20 m sense every marcher turned on a player anywhere near the home,
+ * so none reached the brazier and the flame it drains never moved (J1 on c0572911 and ed943a87: the flame's low 1.00
+ * through two nights). At 6 m a marcher walks past a player who keeps their distance and fights one who meets it.
+ */
+export const MARCHER_SENSE_M = 6;
+
+/** The aggro range and leash for a mob of `archetype` (archetypeFor), a siege marcher when `marching`. Pure. */
+export function senseFor(archetype, marching) {
+  if (!marching) return { aggroRange: archetype.aggroRange, leashMult: archetype.leashMult };
+  return { aggroRange: Math.min(archetype.aggroRange, MARCHER_SENSE_M), leashMult: archetype.leashMult };
+}
