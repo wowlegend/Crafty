@@ -11,9 +11,9 @@ generated or absent, and history lives in git and `docs/superpowers/DECISIONS.md
 Crafty was built by far weaker models. **Nothing is locked:** the game, architecture, design and every element may be
 changed or deleted as the command session judges best, with full autonomy. Ask Kevin nothing unless absolutely
 needed; install any tool that helps. A decision stands while it earns its place; reverse it with a new dated DECISIONS
-entry naming the one it supersedes. A lock label in a dated plan binds nothing. Kevin reviews one page, the Command
-Record (`docs/superpowers/command-record.html`): an eli5 glance on top, a terse record below (DECISIONS 2026-10-31
-items 280, 281), refreshed at every landing. Keep the public face and the docs SOTA.
+entry naming the one it supersedes. A lock label in a plan binds nothing. Kevin reviews one page, the Command
+Record (`docs/superpowers/command-record.html`): an eli5 glance, then a terse record (DECISIONS 2026-10-31 items
+280, 281), refreshed at every landing. Keep the public face and the docs SOTA.
 
 **Record every non-routine decision in DECISIONS with its reason** (Kevin, 2026-10-27): a hard delete of a referenced
 file, a new dependency, an external send he approved, a reversal. A large player-facing deletion also records the lived
@@ -24,13 +24,13 @@ stays reachable by a commit or tag that DECISIONS names.
 
 "Maximal agentic autonomy and minimal manual burdens", no needless caution. A PR merges on green `ci ok`; never
 ask. Work only his hands can do goes on his Command Record list; never wait on it. **Visuals first** (graphics,
-beauty, UI), then gameplay, performance, sound: a SOTA, future-proof game. The engine (R3F, Unity, Unreal) is chosen by
-what looks and measures best. **RSI at every landing:** a reflection in its DECISIONS item, and the process fix (rule,
-gate, hook, script) in the same PR or the next.
+beauty, UI), then gameplay, performance, sound: a SOTA game. Pick the engine by what looks and measures best.
+**No look lands unseen:** CI shoots each visual PR on a real GPU (`look.yml`, `game-code.md` Looks). **RSI at every
+landing:** a reflection in its DECISIONS item, and the process fix (rule, gate, hook, script) in this PR or the next.
 
 ## Bright lines, and what stays Kevin's
 
-- Spend no money (no usage credits, no paid service). Never force-push or rewrite pushed history.
+- Spend no money (no credits, no paid service). Never force-push or rewrite pushed history.
 - Commits carry no AI footer ("Generated with", "Co-Authored-By"). Never `--amend` or `reset`: a fix-up is a new
   commit. Never `--no-verify`.
 - Only Kevin: real-device feel, the audio mix by ear, account sign-ins, S4 (multiplayer, money), `/code-review ultra`.
@@ -58,11 +58,11 @@ surface) · `bash ../ci/pipeline.sh --tier=certify` (CI's offline steps).
 ## Landing: how a change reaches main
 
 Main deploys to the live site (Vercel) on every push; it is branch-protected (required check `ci ok`, strict). Every lane
-is a branch and a PR; sessions land one at a time, oldest-queued first, by `frontend/scripts/dev/land.mjs` (its header
-is the manual). Decisions go in `docs/superpowers/decisions.d/<branch>.md` as items `D+1`, `D+2`, numbered at landing;
-registry rows are appended; the cursor, STATUS and Command Record change only under the lock. Then `land.mjs claim`
-(exit 3: queued, claim later), `prepare` (merges main, folds the fragment, pushes), and once `ci ok` concluded
-`success` on that sha, `finish` (fast-forwards main).
+is a branch and a PR; PRs land one at a time, oldest-queued first, by `frontend/scripts/dev/land.mjs` (its header is the
+manual). Decisions go in `docs/superpowers/decisions.d/<branch>.md` as items `D+1`, `D+2`, numbered at landing; the
+cursor, STATUS and Command Record change only under the lock. `land.mjs claim` (exit 3: queued), `prepare` (merges
+main, folds, pushes), then `finish --wait` until it lands: **never end a turn holding the lock**; `release` instead.
+The next claim clears a stopped holder.
 
 ## Review and models (Kevin, 2026-10-27)
 
@@ -84,7 +84,7 @@ CI runs the heavy suites.
 
 Anything you launch, you kill: close the browser in a `finally`, kill the vite process group. A lane reports leftovers
 read-only (`pgrep`, `lsof`); the sweep (`kill-test-procs.sh`) is the command session's, after each lane (item 536).
-Never say "all clean" after a run that bound a port. Measure load (`uptime`) before blaming a gate. Detail, with the
+Never say "all clean" after a run that bound a port; measure `uptime` before blaming a gate. Detail, with the
 tab and `cmux` rules: `.claude/rules/gates-and-probes.md`.
 
 ## Invariants, each with its enforcer
@@ -138,8 +138,7 @@ read the pushed range; CI runs every gate and the e2e shards on the exact sha, a
 6. `docs/superpowers/INDEX.md` — the doc map: what to read, and which docs are history.
 <!-- END READ-ORDER -->
 
-`KEVIN-REVIEW-BATCH.md` is an inbox; DECISIONS settles. Claude Code's auto-memory is machine-local and ungated: rank it
-below these files.
+`KEVIN-REVIEW-BATCH.md` is an inbox; DECISIONS settles. Machine-local auto-memory ranks below these files.
 
 ## Session close (Kevin, 2026-07-13)
 

@@ -12,6 +12,14 @@
  * It is advisory: GitHub cannot stop a push to main by someone who ignores it, so `finish` checks that main has not
  * moved before it pushes, and a push to main stays a fast-forward that branch protection checks.
  *
+ * A HOLDER THAT STOPS must not stall the queue (DECISIONS 2026-12-17: twice that day a session ended its turn holding
+ * the lock). So a holder polls CI in the same turn (`finish --wait`) until it lands or releases, and the next `claim`,
+ * by anyone, clears a holder that has stopped (`holderIdle`): its `ci ok` finished over 15 minutes ago, or it has no
+ * `ci ok` run 30 minutes after it claimed or pushed, or the lock is over 120 minutes old. A stopped holder whose head
+ * passed and still sits on main is landed for it; any other goes back in the queue. A first-in-queue that has not
+ * claimed 10 minutes after the lock came free is moved to the back by the next claim, so a queued session should
+ * also keep calling `claim` in its turn.
+ *
  * DECISIONS FRAGMENTS. A lane writes its decisions in its own file, `docs/superpowers/decisions.d/<branch>.md`, as one
  * dated `## ` heading and items numbered `D+1.`, `D+2.`, and refers to them anywhere in the PR as `item D+1`. Under
  * the lock, after main is merged in, `prepare` folds every fragment into the top of DECISIONS.md with the next free
@@ -20,8 +28,9 @@
  *   node scripts/dev/land.mjs status          the lock, the queue and main
  *   node scripts/dev/land.mjs claim [--jump]  take the lock for this branch's PR, or join the queue (exit 3: wait)
  *   node scripts/dev/land.mjs prepare         holding the lock: merge main, fold the fragments, commit, push
- *   node scripts/dev/land.mjs finish          holding the lock: `ci ok` green on HEAD and main not moved, then
- *                                              fast-forward main to HEAD and release the lock
+ *   node scripts/dev/land.mjs finish [--wait] holding the lock: `ci ok` green on HEAD and main not moved, then
+ *                                              fast-forward main to HEAD and release the lock; --wait polls CI for
+ *                                              up to 9 minutes in the one call (exit 3: still running, call again)
  *   node scripts/dev/land.mjs release         give the lock (or the queue place) back without landing
  *   node scripts/dev/land.mjs fold            fold the fragments only (prepare runs this)
  *
@@ -37,9 +46,35 @@ export const LOCK = 'land:landing';
 export const QUEUED = 'land:queued';
 // A lock older than this is stale and may be taken: a full CI run with its retries stays well under an hour.
 export const STALE_MINUTES = 120;
+// A holder whose `ci ok` finished this long ago, and who has neither landed nor pushed since, has stopped working: a
+// session that holds the lock polls CI in the same turn (`finish --wait`), so it acts within a minute of the verdict.
+export const IDLE_MINUTES = 15;
+// A holder with no `ci ok` run on its head this long after it claimed or last pushed never got to CI.
+export const NO_CI_MINUTES = 30;
+// The first queued PR has this long, from when it became first with the lock free (or it queued, if later), to claim.
+export const QUEUE_GRACE_MINUTES = 10;
 export const FRAGMENT_DIR = 'docs/superpowers/decisions.d';
 export const DECISIONS = 'docs/superpowers/DECISIONS.md';
 export const CI_CHECK = 'ci ok';
+// The real-GPU look run (.github/workflows/look.yml): its frames are shot on a GPU runner and scored by look-judge.mjs.
+// It runs only when a PR touches what a player sees, so a PR without it is not a visual PR.
+export const LOOK_CHECK = 'look judge';
+// The landing session read the frames itself and accepts a look the judge flagged (or a look run that broke).
+export const LOOK_READ = 'look:read';
+
+/**
+ * PURE. Whether the look judge lets a PR land. `runs`: the LOOK_CHECK check runs on its head; `labels`: its label
+ * names. No run: not a visual PR, land. Newest run not completed: wait (3). Success, or LOOK_READ on the PR: land.
+ * Anything else refuses (1), naming the run, because a regressed look lands only once a session has read its frames.
+ */
+export function lookGate(runs, labels = []) {
+  const newest = [...(runs || [])].sort((a, b) => String(b.started_at).localeCompare(String(a.started_at)))[0];
+  if (!newest) return { code: 0, say: `no \`${LOOK_CHECK}\` run: not a visual change` };
+  if (newest.status !== 'completed') return { code: 3, say: `\`${LOOK_CHECK}\`: ${newest.status}. Wait for its frames, then finish again.` };
+  if (newest.conclusion === 'success') return { code: 0, say: `\`${LOOK_CHECK}\` passed: ${newest.html_url}` };
+  if (labels.includes(LOOK_READ)) return { code: 0, say: `\`${LOOK_CHECK}\` concluded ${newest.conclusion}, and the frames were read (\`${LOOK_READ}\`): ${newest.html_url}` };
+  return { code: 1, say: `\`${LOOK_CHECK}\` concluded ${newest.conclusion}: ${newest.html_url}. Read its frames (the run's look-frames artifact); fix the look, or record why it stands in the PR's DECISIONS item and label the PR \`${LOOK_READ}\`.` };
+}
 
 /* ---------- pure: the queue ---------- */
 
@@ -47,7 +82,7 @@ export const CI_CHECK = 'ci ok';
  * PURE. prs: [{ number, title, labels: [name], since: { [label]: ISO time it was last added } }].
  * The holder is the PR that took the lock first; any later holder lost a race and is listed in `contenders`.
  */
-export function landingState(prs, now = Date.now()) {
+export function landingState(prs, now = Date.now(), { freedAt = null } = {}) {
   const holders = prs
     .filter((p) => p.labels.includes(LOCK))
     .map((p) => ({ ...p, at: p.since?.[LOCK] || null }))
@@ -57,18 +92,50 @@ export function landingState(prs, now = Date.now()) {
     .map((p) => ({ ...p, at: p.since?.[QUEUED] || null }))
     .sort((a, b) => String(a.at).localeCompare(String(b.at)) || a.number - b.number);
   const holder = holders[0] || null;
-  if (holder) holder.stale = !holder.at || now - Date.parse(holder.at) > STALE_MINUTES * 60_000;
+  if (holder) Object.assign(holder, holderIdle(holder, now));
+  // With the lock free, a first-in-queue that has not claimed in its grace has stopped too (its session ended).
+  // Only a known free time counts: with none in the event window, nobody is skipped.
+  if (!holder && queue[0] && freedAt) queue[0].late = minutesSince(later(freedAt, queue[0].at), now) > QUEUE_GRACE_MINUTES;
   return { holder, contenders: holders.slice(1), queue };
 }
 
-/** PURE: what `claim` should do for PR `number`. */
+const minutesSince = (iso, now) => (now - Date.parse(iso)) / 60_000;
+const later = (a, b) => (!a ? b : !b ? a : Date.parse(a) > Date.parse(b) ? a : b);
+
+/**
+ * PURE: whether the lock's holder has stopped, so the next claim may clear it. holder: { at (lock time), headAt
+ * (its head commit's time), ci: undefined when not read, null when its head has no `ci ok` run, else { status,
+ * conclusion, completedAt } }. green: its head passed, so the clearer can land it for it rather than bump it.
+ */
+export function holderIdle(holder, now = Date.now()) {
+  const { at, headAt, ci } = holder;
+  if (!at || minutesSince(at, now) > STALE_MINUTES) return { stale: true, why: `the lock is over ${STALE_MINUTES} min old`, green: ci?.conclusion === 'success' };
+  if (ci === undefined) return { stale: false };
+  if (ci === null) {
+    const since = later(at, headAt);
+    return minutesSince(since, now) > NO_CI_MINUTES ? { stale: true, why: `no \`${CI_CHECK}\` run on its head ${NO_CI_MINUTES} min after it claimed or pushed`, green: false } : { stale: false };
+  }
+  if (ci.status !== 'completed') return { stale: false };
+  const since = later(ci.completedAt, headAt);
+  if (minutesSince(since, now) <= IDLE_MINUTES) return { stale: false };
+  return { stale: true, why: `its \`${CI_CHECK}\` ${ci.conclusion === 'success' ? 'passed' : `concluded ${ci.conclusion}`} over ${IDLE_MINUTES} min ago and it has not acted`, green: ci.conclusion === 'success' };
+}
+
+/**
+ * PURE: what `claim` should do for PR `number`. A stopped holder is cleared by whoever claims next, queued or not:
+ * landed for it when its head passed (`landFor`), otherwise put back in the queue (`stale`). Then the queue decides.
+ */
 export function claimDecision(state, number, { jump = false } = {}) {
   const { holder, queue } = state;
   if (holder && holder.number === number) return { act: 'held' };
   if (holder && !holder.stale) return { act: 'wait', why: `#${holder.number} holds the lock since ${holder.at}`, position: queuePosition(queue, number) };
-  const first = queue[0];
-  if (!jump && first && first.number !== number) return { act: 'wait', why: `#${first.number} is first in the queue`, position: queuePosition(queue, number), stale: holder?.stale ? holder.number : null };
-  return { act: 'take', stale: holder?.stale ? holder.number : null };
+  const cleared = holder ? { stale: holder.number, landFor: holder.green ? holder.number : null, staleWhy: holder.why } : { stale: null, landFor: null };
+  // A late first-in-queue goes to the back; the next queued PR's own claim then takes the turn.
+  const skip = !holder && queue[0]?.late && queue[0].number !== number ? queue[0].number : null;
+  if (skip) cleared.skip = skip;
+  const first = queue.find((p) => p.number !== cleared.stale && p.number !== skip);
+  if (!jump && first && first.number !== number) return { act: 'wait', why: `#${first.number} is first in the queue`, position: queuePosition(queue, number), ...cleared };
+  return { act: 'take', ...cleared };
 }
 
 function queuePosition(queue, number) {
@@ -171,8 +238,22 @@ function readPrs(repo) {
   return open.map((p) => {
     const labels = p.labels.map((l) => l.name);
     const mine = labels.includes(LOCK) || labels.includes(QUEUED);
-    return { number: p.number, title: p.title, branch: p.head.ref, sha: p.head.sha, labels, since: mine ? labelSince(repo, p.number) : {} };
+    const pr = { number: p.number, title: p.title, branch: p.head.ref, sha: p.head.sha, labels, since: mine ? labelSince(repo, p.number) : {} };
+    // Only the holder's CI decides anything (holderIdle), so only its head is read.
+    if (labels.includes(LOCK)) Object.assign(pr, headCi(repo, p.head.sha));
+    return pr;
   });
+}
+
+function headCi(repo, sha) {
+  const runs = api(`repos/${repo}/commits/${sha}/check-runs?check_name=${encodeURIComponent(CI_CHECK)}&per_page=20`).check_runs || [];
+  const newest = runs.sort((a, b) => String(b.started_at).localeCompare(String(a.started_at)))[0];
+  const headAt = api(`repos/${repo}/commits/${sha}`)?.commit?.committer?.date || null;
+  if (newest) return { headAt, ci: { status: newest.status, conclusion: newest.conclusion, completedAt: newest.completed_at, url: newest.html_url } };
+  // `ci ok` is the workflow's last job, so it has no check run while the other jobs still run: read the run itself.
+  const wf = api(`repos/${repo}/actions/runs?head_sha=${sha}&per_page=20`)?.workflow_runs || [];
+  const running = wf.find((r) => r.name === 'CI' && r.status !== 'completed');
+  return { headAt, ci: running ? { status: running.status, conclusion: null, completedAt: null, url: running.html_url } : null };
 }
 
 function currentPr(repo, prs) {
@@ -189,16 +270,27 @@ const dropLabel = (repo, n, name) => sh('gh', ['api', '-X', 'DELETE', `repos/${r
 export function describeLanding(state) {
   const lines = [];
   const h = state.holder;
-  lines.push(h ? `lock        #${h.number} ${h.title} (since ${h.at}${h.stale ? `; STALE after ${STALE_MINUTES} min, may be taken` : ''})` : 'lock        free');
+  lines.push(h ? `lock        #${h.number} ${h.title} (since ${h.at}${h.stale ? `; STOPPED: ${h.why}; the next claim ${h.green ? 'lands it' : 'requeues it'}` : ''})` : 'lock        free');
   for (const c of state.contenders) lines.push(`            #${c.number} also carries ${LOCK} (lost the race; it should release)`);
-  lines.push(`queue       ${state.queue.length ? state.queue.map((p, i) => `${i + 1}. #${p.number} (${p.at})`).join('  ') : 'empty'}`);
+  lines.push(`queue       ${state.queue.length ? state.queue.map((p, i) => `${i + 1}. #${p.number} (${p.at}${p.late ? `; missed its turn, the next claim moves it back` : ''})`).join('  ') : 'empty'}`);
   return lines;
 }
 
 const describe = (state, main) => [`main        ${main.slice(0, 10)}`, ...describeLanding(state)].join('\n');
 
-/** Reads GitHub: the open PRs' landing labels, as landingState takes them. */
-export const readLanding = (repo) => landingState(readPrs(repo));
+/**
+ * When the first in the queue got its turn: with the lock free (its newest label event a removal), the newest lock or
+ * queue label event, since a skip moves the queue on and each new first gets its own grace. Events come newest first.
+ */
+function freedAt(repo) {
+  const events = (api(`repos/${repo}/issues/events?per_page=100`) || []).filter((e) => e.event === 'labeled' || e.event === 'unlabeled');
+  const lock = events.find((e) => e.label?.name === LOCK);
+  if (lock?.event !== 'unlabeled') return null;
+  return events.find((e) => e.label?.name === LOCK || e.label?.name === QUEUED).created_at;
+}
+
+/** Reads GitHub: the open PRs' landing labels and the holder's CI, as landingState takes them. */
+export const readLanding = (repo) => landingState(readPrs(repo), Date.now(), { freedAt: freedAt(repo) });
 
 function holdOrDie(repo) {
   const prs = readPrs(repo);
@@ -239,7 +331,7 @@ export function foldInTree(root = ROOT) {
 
 function main(argv) {
   const [cmd = 'status', ...rest] = argv;
-  const known = { claim: ['--jump'], prepare: ['--no-push'] }[cmd] || [];
+  const known = { claim: ['--jump'], prepare: ['--no-push'], finish: ['--wait'] }[cmd] || [];
   const unknown = rest.filter((a) => !known.includes(a));
   if (unknown.length) throw new Error(`${cmd} takes ${known.length ? known.join(' ') : 'no options'}; got ${unknown.join(' ')}`);
   if (cmd === 'fold') {
@@ -250,23 +342,24 @@ function main(argv) {
   const repo = slug();
   git('fetch', '--quiet', 'origin', 'main');
   if (cmd === 'status') {
-    console.log(describe(landingState(readPrs(repo)), git('rev-parse', 'origin/main')));
+    console.log(describe(readLanding(repo), git('rev-parse', 'origin/main')));
     return 0;
   }
   if (cmd === 'claim') {
     const prs = readPrs(repo);
     const pr = currentPr(repo, prs);
-    const d = claimDecision(landingState(prs), pr.number, { jump: rest.includes('--jump') });
+    const d = claimDecision(landingState(prs, Date.now(), { freedAt: freedAt(repo) }), pr.number, { jump: rest.includes('--jump') });
     if (d.act === 'held') return console.log(`#${pr.number} holds the lock. Next: land.mjs prepare`), 0;
+    if (d.stale) clearStopped(repo, prs.find((p) => p.number === d.stale), d);
+    if (d.skip) {
+      dropLabel(repo, d.skip, QUEUED);
+      addLabel(repo, d.skip, QUEUED);
+      console.log(`#${d.skip} did not claim its turn within ${QUEUE_GRACE_MINUTES} min of the lock coming free; it goes to the back of the queue`);
+    }
     if (d.act === 'wait') {
       if (!pr.labels.includes(QUEUED)) addLabel(repo, pr.number, QUEUED);
       console.log(`queued: #${pr.number} is number ${d.position}; ${d.why}. Run claim again when that one lands.`);
       return 3;
-    }
-    if (d.stale) {
-      dropLabel(repo, d.stale, LOCK);
-      addLabel(repo, d.stale, QUEUED);
-      console.log(`took the stale lock from #${d.stale} (it goes back in the queue)`);
     }
     addLabel(repo, pr.number, LOCK);
     dropLabel(repo, pr.number, QUEUED);
@@ -321,6 +414,38 @@ function main(argv) {
     return 0;
   }
   if (cmd === 'finish') {
+    // --wait polls in this one call for up to 9 minutes (under a 10-minute shell limit); exit 3 means call it again.
+    const until = Date.now() + (rest.includes('--wait') ? 9 * 60_000 : 0);
+    for (;;) {
+      const code = finish(repo);
+      if (code !== 3 || Date.now() >= until) return code;
+      execFileSync('sleep', ['30']);
+    }
+  }
+  console.error(`land: unknown command ${cmd}`);
+  return 2;
+}
+
+/** Clear a stopped holder: land its head when that passed and main has not moved past it, else requeue it. */
+function clearStopped(repo, holder, d) {
+  if (d.landFor && holder) {
+    git('fetch', '--quiet', 'origin', `refs/pull/${holder.number}/head`);
+    const sha = git('rev-parse', 'FETCH_HEAD');
+    if (sha === holder.sha && sh('git', ['merge-base', '--is-ancestor', 'origin/main', sha], { allowFail: true }) !== null) {
+      git('push', '--quiet', 'origin', `${sha}:main`);
+      git('fetch', '--quiet', 'origin', 'main');
+      dropLabel(repo, holder.number, LOCK);
+      console.log(`#${holder.number} had stopped holding the lock (${d.staleWhy}) with \`${CI_CHECK}\` green on ${sha.slice(0, 10)}: landed it for it, main is ${sha.slice(0, 10)}`);
+      return;
+    }
+  }
+  dropLabel(repo, d.stale, LOCK);
+  addLabel(repo, d.stale, QUEUED);
+  console.log(`#${d.stale} had stopped holding the lock (${d.staleWhy}); it goes back in the queue`);
+}
+
+function finish(repo) {
+  {
     const pr = holdOrDie(repo);
     const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
     git('fetch', '--quiet', 'origin', branch);
@@ -337,14 +462,15 @@ function main(argv) {
       console.log(`\`${CI_CHECK}\` on ${head.slice(0, 10)} concluded ${newest.conclusion}: ${newest.html_url}. Fix it on the branch, or release the lock while you do.`);
       return 1;
     }
+    const look = lookGate(api(`repos/${repo}/commits/${head}/check-runs?check_name=${encodeURIComponent(LOOK_CHECK)}&per_page=20`).check_runs, pr.labels);
+    console.log(look.say);
+    if (look.code !== 0) return look.code;
     git('push', '--quiet', 'origin', 'HEAD:main');
     dropLabel(repo, pr.number, LOCK);
     const next = landingState(readPrs(repo)).queue[0];
     console.log(`landed #${pr.number}: main is ${head.slice(0, 10)}; lock released.${next ? ` Next in the queue: #${next.number}.` : ''}`);
     return 0;
   }
-  console.error(`land: unknown command ${cmd}`);
-  return 2;
 }
 
 if (import.meta.main) {
