@@ -479,19 +479,23 @@ test.describe('ember', () => {
     // while it runs, a third zombie is bound nearer than either, so the nearest pair is now the new zombie and the spider.
     // The channel breaks: no hybrid, nothing taken, though X stays held past the channel's length.
     await page.evaluate((v) => window.useGameStore.setState({ ember: v }), FUSE_SEED);
+    // The third zombie is bound in the same page task that sees the channel start: the channel is 1.4 s, and a slow
+    // runner's round trip from this evaluate back to the next one can outlast it, and the fuse then completes on its
+    // first pair before the third is bound.
+    await page.evaluate(`window.__emberBindBeside = ${bindBeside.toString()}`);
     await page.keyboard.down('x');
-    const started = await page.evaluate(async () => {
+    const third = await page.evaluate(async (args) => {
       const frame = () => new Promise((r) => requestAnimationFrame(r));
       const t0 = performance.now();
       while (!window.__craftyTest.call('readSnareState').channeling) {
-        if (performance.now() - t0 > 30000) return false;
+        if (performance.now() - t0 > 30000) return { why: 'SETUP: X held beside a pair with a recipe never started the fuse channel' };
         await frame();
       }
-      return true;
-    });
-    expect(started, `SETUP: X held beside a pair with a recipe never started the fuse channel (gates ${JSON.stringify(await S())})`).toBe(true);
-    const third = await page.evaluate(bindBeside, { type: 'zombie', side: -1, dist: 1.2 });
-    expect(third.why, third.why).toBeUndefined();
+      const progress = window.__craftyTest.call('readSnareState').progress;
+      return { ...window.__emberBindBeside(args), progress };
+    }, { type: 'zombie', side: -1, dist: 1.2 });
+    expect(third.why, `${third.why} (gates ${JSON.stringify(await S())})`).toBeUndefined();
+    console.log(`[ember-x] the third zombie bound at channel progress ${third.progress}`);
     await page.evaluate(frames, 5);
     await page.waitForTimeout(Math.round(FUSE_CHANNEL_SEC * 1000) + 600);
     await release(page, 'x');
