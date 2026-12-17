@@ -23,7 +23,7 @@ import { findLocalPath, clampMove, CLIMBERS, gridOrigin, cellOf, cellCentre } fr
 import { isStaggered } from '../game/perfectDodge.js';
 import { dist3D, withinSense, canReach, LEAP_RANGE } from '../game/mobSenses.js';
 import { movementGoal, chaseSpeedMult, holdsStandoff, SHOULDER_CHARGE_SPEED } from '../game/mobMovement.js';
-import { archetypeFor, senseFor } from '../game/mobArchetypes.js';
+import { archetypeFor, senseFor, marching } from '../game/mobArchetypes.js';
 
 // PURE per-key stream factory only. Importing the module's FLAG would be meaningless here: a worker is
 // its own module realm, so isCaptureMode() would read a separate binding that is permanently false.
@@ -108,7 +108,7 @@ self.onmessage = function(e) {
       const archetype = archetypeFor(type);
       const { meleeRange: MELEE_RANGE, attackCooldown: ATTACK_COOLDOWN, verticalReach: VERTICAL_REACH_T,
               movement: MOVEMENT } = archetype;
-      const { aggroRange: AGGRO_RANGE, leashMult: LEASH_MULT } = senseFor(archetype, !!entity.siege && entity.marchX != null);
+      const { aggroRange: AGGRO_RANGE, leashMult: LEASH_MULT } = senseFor(archetype, marching(entity));
       
       // Aggro transition (+ de-aggro leash): a chased mob drops aggro once the player gets past
       // 1.5x aggro range, so it stops pursuing across the whole map and falls back to wandering below.
