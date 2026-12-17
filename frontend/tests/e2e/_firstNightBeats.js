@@ -327,8 +327,15 @@ async function withinPageTicks(page, cond, arg) {
 const keepPlayerAlive = () => {
   window.__fnKeepAlive = () => {
     const s = window.useGameStore.getState();
-    if (!s.isAlive) s.respawn();
-    else if (s.playerHealth < s.maxHealth) window.useGameStore.setState({ playerHealth: s.maxHealth });
+    if (!s.isAlive) {
+      // A death drops the input gate (Components.jsx resetInput) and the clock stops with it; the Respawn button's lock
+      // request, which a headless page refuses, would not raise it again. So it is raised here, as startPlayActive
+      // raises it, and the death is kept for the beat's log (lantern-ward-lend (h) died about 10 units into day 2 on
+      // smooth ground and its clock stood at 1797.5 with the gate shut, cbd4d9e shard 5).
+      s.respawn();
+      window.__craftyTest.call('forcePlay');
+      (window.__fnDeaths ||= []).push(Math.round(s.gameTime));
+    } else if (s.playerHealth < s.maxHealth) window.useGameStore.setState({ playerHealth: s.maxHealth });
   };
   window.__fnKeepAlive();
   return true;
@@ -346,6 +353,8 @@ async function crossInto(page, boundary, units, isDay, what, { keepAlive = false
   if (!(await withinPageTicks(page, phase, isDay))) {
     throw new Error(`PRESENCE: the clock never crossed into ${what} from ${units} units before it, in ${PAGE_TICKS} of the page's seconds: ${JSON.stringify(await page.evaluate(readClockGates))}`);
   }
+  const deaths = await page.evaluate(() => window.__fnDeaths ?? []);
+  if (deaths.length) console.log(`[first-night] into ${what}: kept alive through deaths at game time ${deaths.join(', ')}`);
 }
 
 async function stand(page, at) {
