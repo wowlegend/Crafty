@@ -21,7 +21,7 @@
 
 ## 2026-12-13 (real eyes: every visual change is shot on a real GPU and judged) — [KEVIN] "Graphics, visual beauty, UI, anything visual is top most important" and "Don't wait for anything that really needs my manual steps"
 
-618. **Every PR that touches what a player sees gets lookbook frames shot on a real GPU in CI, for free.** The cloud
+620. **Every PR that touches what a player sees gets lookbook frames shot on a real GPU in CI, for free.** The cloud
      sessions and the Ubuntu runners have no GPU, so V1 (item 600) and every look change before it landed unseen, and
      the only real-GPU frames were Kevin's own runs on his Mac. Measured on every free GitHub-hosted image that might
      have a GPU with the new `frontend/scripts/visual/runner-gpu-probe.mjs` (run 49135147001): macos-15 and macos-26
@@ -35,7 +35,7 @@
      shoot at his real tier and DPR); nothing waits on it. WebGPU on the runner is unmeasured: `navigator.gpu` is absent
      on about:blank, which is not a secure context, so the probe cannot see it there (registry row below).
 
-619. **A look judge scores each run against the storybook board and main's last frames, and `land.mjs finish` waits
+621. **A look judge scores each run against the storybook board and main's last frames, and `land.mjs finish` waits
      on it.** `frontend/scripts/visual/look-judge.mjs` (pure half `_lookJudge.mjs`) gives each valid eye and hero frame
      OKLab statistics (lightness, contrast, chroma, crushed and blown shares, per-texel noise) and CLIP's zero-shot
      storybook score (Xenova/clip-vit-base-patch32 on the CPU through `@huggingface/transformers`, installed `--no-save`
@@ -52,14 +52,14 @@
      (Claude, GPT, Gemini) needs a key and paid usage or Kevin's sign-in, so the semantic critique is the landing
      session itself reading the frames, which costs nothing extra.
 
-620. **The frames reach a cloud session through a git ref, not an artifact.** A cloud session cannot download Actions
+622. **The frames reach a cloud session through a git ref, not an artifact.** A cloud session cannot download Actions
      artifacts (their storage host is outside its network) but can fetch from GitHub, so the judge job commits a small
      sheet (800 px JPEG frames, about 2 MB a run; the verdict; the renderer probe) to `refs/look/<head sha>`, a ref
      outside `refs/heads` that triggers nothing and is never rewritten (`frontend/scripts/visual/look-publish.mjs`).
      A session reads it with `git fetch origin refs/look/<sha>` and `git show FETCH_HEAD:frames/<file>.jpg`, and looks
      at the image. `game-code.md` (Looks) now sends a session with no GPU there instead of leaving the frames as a row.
 
-621. **The lookbook pins the game's tier and judges an eye frame's clock when the frame was held.** On the runner the
+623. **The lookbook pins the game's tier and judges an eye frame's clock when the frame was held.** On the runner the
      game booted at `low` (3 cores, `selectTier`) at DPR 1.25, so its frames judged a look Kevin's Mac never draws;
      `--tier high` calls the seam's new `pinTier`, which sets the tier and swaps the store's `setQualityTier` for one
      that does nothing (boot pick, governor step and hooks all call it through `getState()`). The pin lives in the lazy
@@ -69,7 +69,7 @@
      clock at `before`, the instant the frame was held; everything else stays judged at `after`. The gate case that
      asserted a drifted `after` changed to a drifted `before`, for that reason.
 
-622. **Reflection (RSI).** Visuals were declared first, yet the loop that judges them had no eyes: every session that
+624. **Reflection (RSI).** Visuals were declared first, yet the loop that judges them had no eyes: every session that
      could not shoot frames wrote "frames owed" into a row and moved on, and nobody asked whether a free machine could
      shoot them, because the runner's GPU had been assumed absent rather than measured (the 2026-10-27 note in
      `lookbook.mjs` measured Kevin's Mac only). **Process fix, in this PR:** the probe is a script and the measurement
@@ -77,13 +77,47 @@
      says no look lands unseen. And the GitHub Actions free pool (20 jobs, five of them macOS) is shared with the 16
      e2e shards a PR starts, which held this probe in the queue for about 25 minutes: a look run waits behind e2e.
 
-623. **What the first high-tier frames show (run 49137949937, `refs/look/f4cd3d5c`, read by eye).** All 28 frames
+625. **What the first high-tier frames show (run 49137949937, `refs/look/f4cd3d5c`, read by eye).** All 28 frames
      valid at tier high on Metal. V1 holds: block faces read soft and painted, with no magnified pixel grid. The rest of
      the board is still far: the first-person hands are two orange box arms that fill about a third of every eye frame,
      trees are cube trunks under cube canopies, and the at-rest HUD carries a stack of three toasts, a quest pill, a
      compass bar and a nine-slot hotbar. CLIP scored those frames 0.86-0.99 "storybook", so it catches a look getting
      worse, not a look being wrong: the session that lands a visual change still reads the frames, which is why the
      sheet exists. The hands are V2's (`REVIEW:storybook-voxel:v2-authored-characters`) and the clutter V6's.
+
+## 2026-12-13 (The look, V2: the Shadow Dragon as an authored model) — [KEVIN] "free tools, with scripted Blender as the main asset pipeline"
+
+618. **The Shadow Dragon is an authored, rigged Blender model, and the fight drives its clips.** The boss was a torso
+box, a head box, two wing slabs and six feature boxes (BossEntity.jsx). It is now `render/models/boss-dragon.glb` (364
+KB, 5,088 vertices, 18 bones), built by `scripts/art/build-dragon.py` from the same block-and-bevel kit as the
+characters: a segmented neck and tail, a horned head with an opening jaw, membrane wings skinned across two bones each,
+four legs, painted vertex colour in three parts (body, face, the glowing throat and eyes). It carries thirteen clips at
+24 fps: five loops (idle, walk, glide, flap, hover) and eight held moves (bite and breath windups and strikes, roar,
+hit, stagger, death). `check-models.sh` rebuilds it byte for byte, which needed the kit's bevel order and the dragon's
+triangulation made deterministic. This supersedes W3-B Unit 5's plan of a segmented voxel rig of about 40 instanced
+boxes (W3B:dragon-unit5-rig): Kevin's direction of 2026-12-13 (items 599, 600) is a painted, authored look on three.js,
+and the box rig was the old pixel-art direction. The fight's logic is untouched: `render/dragonPose.js` only reads
+`bossCombat` (the move, its windup clock, its release, health, staggered and knockdown state) and picks a loop by speed
+and climb with 0.4 s of hysteresis and a held clip scrubbed by the telegraph's own `windupRamp`, so the jaw opens as the
+head's glow climbs and the bite snaps forward on release. `render/dragonInstance.js` plays loops and held clips in two
+mixers, the held clip filtered to the bones it moves, so the dragon bites while its wings keep gliding; the held action
+is stopped rather than weighted out, because three's mixer below full weight blends toward the rest pose. The box dragon
+stays as the fallback while the model loads or if it fails. RSI: the first dragon build changed from run to run (Blender
+iterates a set of edges by address, so the bevel and the triangulation came out in a different order under each hash
+seed), and `check-models.sh` compared only the characters, so nothing would have noticed. Process fix: the kit sorts the
+edges it bevels, the dragon fixes its face order, and `check-models.sh` rebuilds the dragon too, under the hash seed the
+shell gives it. What a real GPU shows of it, and whether the fight runs no hotter, is a registry row
+(REVIEW:v2:dragon-real-gpu-look).
+
+619. **The authored dragon builds its shaders before it shows.** On CI's software GPU its first drawn frame compiled
+the skinned body, outline and glow programs on the main thread: hud-at-rest's phase call read 8.5 s after the hit with
+a 4.2 s long task, where main read it in 0.9 s, and the 1280x800 case ran out of its 240 s three times; the WebGPU
+shards, which build pipelines off the frame, passed. `DragonBody` now mounts hidden, builds its materials with the
+renderer's `compileAsync` against the scene's lights, then shows and calls `onReady`; `BossEntity` keeps the box dragon
+drawn until then, so the boss never vanishes while it builds. RSI: a new kind of material on a model that appears
+mid-play is a frame stall waiting to happen, and the unit tests cannot see it (no GPU); the e2e that logs the phase
+call's longest task saw it, but only as a timeout. Process fix: the same pattern for the mobs' authored bodies, whose
+first appearance can stall the same way, is a registry row (REVIEW:v2:mob-body-first-draw-compile).
 
 ## 2026-12-13 (V2: a registry row's title, caught on the commit) — [LOOP]
 
