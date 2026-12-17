@@ -101,9 +101,9 @@ describe('the composed frame (before SMAA)', () => {
     expect(bloom).toBe(chain.bloom);
     expect(bloom.inputNode.value ?? bloom.inputNode.node?.value).toBe(chain.world.renderTarget.texture);
     expect([bloom.threshold.value, bloom.smoothWidth.value, bloom.strength.value]).toEqual([BLOOM_THRESHOLD, 0.25, BLOOM_BASE]);
-    // pmndrs' mipmap blur runs at radius 0.85, weighted to its wide mips; at 0 three's bloom hugged each light.
-    expect(bloom.radius.value, 'the bloom hugs each light: a firefly shows no halo').toBe(BLOOM_RADIUS);
-    expect(BLOOM_RADIUS).toBe(0.85);
+    // three's wide mips haze the whole frame: the outlines lose their ink and the grey card its neutrality.
+    expect(bloom.radius.value).toBe(BLOOM_RADIUS);
+    expect(BLOOM_RADIUS, 'the bloom hazes the whole frame').toBe(0);
   });
 });
 
