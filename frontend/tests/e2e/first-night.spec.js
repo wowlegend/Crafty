@@ -594,9 +594,24 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   // would add whatever the page took between a set and a hit.
   // The readings run until `span` ms of WORLD time has passed, the clock regeneration runs on (game/vitality.js): a span
   // of wall time read until a stall ended early, its last readings unread. The wall cap only bounds a world that is held.
+  // Calm also needs no threat within the stance's radius (game/vitality.js isCalm, game/combatStance.js): the clear
+  // before the hit does not stop a mob spawned or walking in during the span from holding the clock, which read as no
+  // regeneration (registry TRIAGE:first-night-regen-beat-flake). So each reading first clears hostiles within 40 m
+  // again, and records whether the stance was engaged, so a red's trace shows a held calm as held.
   const hitThenSample = (amount, from, span) => page.evaluate(async ([a, h, ms]) => {
     const now = () => window.__craftyTest.call('worldNow');
-    const read = () => ({ at: now(), wall: performance.now(), health: window.useGameStore.getState().playerHealth });
+    const clear = () => {
+      const cam = window.__threeCamera.position;
+      for (const m of window.__craftyTest.call('readMobs')) {
+        if (m.passive || !(m.health > 0) || Math.hypot(m.x - cam.x, m.z - cam.z) > 40) continue;
+        window.GameMethods.damageMob(m.id, 99999, 'physical', 'ally');
+      }
+    };
+    const read = () => {
+      clear();
+      return { at: now(), wall: performance.now(), health: window.useGameStore.getState().playerHealth,
+        engaged: Boolean(window.__craftyTest.call('readStance').engaged) };
+    };
     if (h != null) window.useGameStore.setState({ playerHealth: h });
     if (a > 0) {
       const c = window.__threeCamera.position;
@@ -614,9 +629,9 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   presence(first.health === 50, `the hit did not land (health ${first.health} after 10 from 60): no clock to read`);
   // Calm is counted in WORLD time (game/vitality.js; the task script's "4 s or more of world time"): a page whose frames
   // run long carries its world clock a frame behind the wall, and a pause holds it. Each reading is in world seconds;
-  // the trace in a red gives both clocks, so a world that was held is seen as held.
+  // the trace in a red gives both clocks and the stance, so a world or a calm that was held is seen as held.
   const at = (h, from = first) => (h.at - from.at) / 1000;
-  const trace = (list, from) => JSON.stringify(list.filter((_, i) => i % 5 === 0).map((h) => [+at(h, from).toFixed(1), +((h.wall - from.wall) / 1000).toFixed(1), h.health]));
+  const trace = (list, from) => JSON.stringify(list.filter((_, i) => i % 5 === 0).map((h) => [+at(h, from).toFixed(1), +((h.wall - from.wall) / 1000).toFixed(1), h.health, h.engaged ? 'engaged' : 'calm']));
   const early = calm.filter((h) => at(h) < 3.9);
   presence(early.length > 0, `the page drew nothing for the first 3.9 s after the hit (its first reading came at ${calm[0] ? at(calm[0]).toFixed(1) : '?'} s): no early calm to read`);
   const flatEarly = early.length > 0 && early.every((h) => h.health === 50);
@@ -624,7 +639,7 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   const rate = a && b && at(b) > at(a) ? (b.health - a.health) / (at(b) - at(a)) : 0;
   red('regen', flatEarly && rate >= 5, !flatEarly
     ? `health moved before 4 s of calm: ${JSON.stringify(early.map((h) => [+at(h).toFixed(1), h.health]))}`
-    : `no regeneration: ${rate.toFixed(1)} HP/s from 4.1 s to ${b ? at(b).toFixed(1) : '?'} s of calm (health ${a?.health} -> ${b?.health}); [world s, wall s, health]: ${trace(calm, first)}`);
+    : `no regeneration: ${rate.toFixed(1)} HP/s from 4.1 s to ${b ? at(b).toFixed(1) : '?'} s of calm (health ${a?.health} -> ${b?.health}); [world s, wall s, health, stance]: ${trace(calm, first)}`);
   // The restart: a fresh hit, then another 3 s later; nothing comes back until 4 s after the second, then it does.
   await hitThenSample(5, 60, 3000);
   const { hit: two, out: restart } = await hitThenSample(5, null, 6500);
@@ -632,7 +647,7 @@ beat('d', 'regen: flat to 4 s of calm, then 5 HP/s or more; a hit at 3 s restart
   const last = restart[restart.length - 1];
   red('restart', Boolean(moved) && at(moved, two) >= 3.9 && last.health > two.health, moved && at(moved, two) < 3.9
     ? `after a hit at 3 s health moved ${at(moved, two).toFixed(1)} s after it: the clock did not restart`
-    : `after a hit at 3 s health held to ${at(last, two).toFixed(1)} s and did not come back (${two.health} -> ${last.health}); [world s, wall s, health]: ${trace(restart, two)}`);
+    : `after a hit at 3 s health held to ${at(last, two).toFixed(1)} s and did not come back (${two.health} -> ${last.health}); [world s, wall s, health, stance]: ${trace(restart, two)}`);
 });
 
 beat('e', 'captain: his kill by a real click brings day within 6 s, the rush with no sky cut, the reward once, the payoff, the swell', async (page, { red, standIn }) => {
