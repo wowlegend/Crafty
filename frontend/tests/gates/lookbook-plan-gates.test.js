@@ -410,6 +410,11 @@ describe('an eye-level shot is valid only if it shows what a player sees', () =>
     expect(eyeShotVerdict({ ...base, heading: 0, after: { ...ok, heading: 359.5 } }).valid, '359.5 is half a degree from 0').toBe(true);
     expect(eyeShotVerdict({ ...base, after: { ...ok, hostiles: { nearestM: null, within8m: 0 } } }).valid, 'no hostile alive').toBe(true);
   });
+  it('the clock is read when the frame was held (before), not after the held screenshots', () => {
+    // 0.48 asked; the store's clock counted on through a 5 s hold to 0.4904, past the 0.01 tolerance.
+    expect(eyeShotVerdict({ ...base, after: { ...ok, cycle: 0.4904 } }).valid, 'drift after the hold only').toBe(true);
+    expect(eyeShotVerdict({ ...base, before: { ...ok, cycle: 0.4904 }, after: ok }).valid, 'drift before the hold').toBe(false);
+  });
   it('a hostile within 3 m of the eye makes the frame a fight, not the view', () => {
     expect(OBSTRUCTION_M).toBe(3);
     const at = (m) => eyeShotVerdict({ ...base, after: { ...ok, hostiles: { nearestM: m, within8m: 1 } } });
@@ -431,7 +436,7 @@ describe('an eye-level shot is valid only if it shows what a player sees', () =>
       [{ after: { ...ok, heading: 121.5 } }, /facing 121.5, asked 120/],
       [{ after: { ...ok, heading: null } }, /facing \?/],
       [{ after: { ...ok, isAlive: false } }, /player dead/],
-      [{ after: { ...ok, cycle: 0.50 } }, /clock/],
+      [{ before: { ...ok, cycle: 0.50 }, after: ok }, /clock/],
       // stand() never ran or did not take: the body still where the last walk left it, 41 m south.
       [{ after: { ...ok, body: [0, 51, 41.2] } }, /the body 41.20 m from the stand at the shot/],
       [{ after: { ...ok, body: null } }, /the body \? m from the stand/],
