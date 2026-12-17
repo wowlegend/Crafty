@@ -99,7 +99,8 @@ const Note = ({ testId, children }) => (
 export const ForgePanel = React.memo(({ villager, onClose }) => {
   const t = useT();
   const state = useGameStore(useShallow((s) => ({
-    inventory: s.inventory, coins: s.coins, equipment: s.equipment, relicTiers: s.relicTiers, buyForgeOffer: s.buyForgeOffer,
+    inventory: s.inventory, coins: s.coins, equipment: s.equipment, relicTiers: s.relicTiers, chests: s.chests,
+    buyForgeOffer: s.buyForgeOffer,
   })));
   const { playCraft } = useGameSounds();
   const [message, setMessage] = useState(null);

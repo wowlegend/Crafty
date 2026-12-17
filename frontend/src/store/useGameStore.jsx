@@ -308,7 +308,7 @@ export const useGameStore = create((set, get) => ({
     // refusal says what is short. A new blade in hand moves the derived caps as equipItem does. Returns buy's result.
     buyForgeOffer: (offer) => {
         const state = get();
-        const r = forgeBuy({ inventory: state.inventory, coins: state.coins, equipment: state.equipment, relicTiers: state.relicTiers }, offer);
+        const r = forgeBuy({ inventory: state.inventory, coins: state.coins, equipment: state.equipment, relicTiers: state.relicTiers, chests: state.chests }, offer);
         if (!r.ok) return r;
         const { inventory, coins, equipment, relicTiers } = r.state;
         const patch = { inventory, coins, equipment, relicTiers };

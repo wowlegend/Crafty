@@ -67,6 +67,16 @@ describe('the Forge card', () => {
     expect(tid('forge-coins').textContent).toBe('12');
   });
 
+  it('a Diamond Sword kept in a chest closes the weapon line on the card', () => {
+    render(<ForgePanel onClose={() => {}} />);
+    expect(tid('forge-offer-weapon:Iron Sword'), 'PRESENCE: the card offers no reforge with the chest empty').toBeTruthy();
+    cleanup();
+    useGameStore.setState({ chests: new Map([['3,18,4', { inventory: { 'Diamond Sword': 1 } }]]) });
+    render(<ForgePanel onClose={() => {}} />);
+    expect(screen.queryByTestId('forge-offer-weapon:Iron Sword'), 'the card still sells a blade below the one in the chest').toBeNull();
+    expect(tid('forge-weapon-max').textContent, 'the card does not name the blade the player keeps').toContain('Diamond Sword');
+  });
+
   it('the weapon line reads as the reforge it sells in Chinese too', () => {
     useGameStore.setState({ coins: 12, locale: 'zh-CN' });
     render(<ForgePanel onClose={() => {}} />);
