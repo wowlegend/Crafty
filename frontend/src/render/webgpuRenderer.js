@@ -16,6 +16,8 @@ import { MobToonNodeMaterial } from './mobToonNodeMaterial.js';
 import { setRibbonMaterialFactory } from './ribbonMaterial.js';
 import { createRibbonNodeMaterial } from './ribbonNodeMaterial.js';
 import { setMoteMaterialFactory } from './moteMaterial.js';
+import { setImpactMarkMaterialFactory } from './impactMarkMaterial.js';
+import { createImpactMarkNodeMaterial } from './impactMarkNodeMaterial.js';
 import { createMoteNodeMaterial } from './moteNodeMaterial.js';
 import { setValueFloorInstaller } from './valueFloor.js';
 import { installValueFloorNode } from './valueFloorNode.js';
@@ -45,6 +47,7 @@ export async function createWebGPURenderer(defaults, options) {
   setMobToonMaterialClass(MobToonNodeMaterial);
   setRibbonMaterialFactory(createRibbonNodeMaterial);
   setMoteMaterialFactory(createMoteNodeMaterial);
+  setImpactMarkMaterialFactory(createImpactMarkNodeMaterial);
   setValueFloorInstaller(installValueFloorNode);
   setOutlinesComponent(NodeOutlines);
   setTextComponent(CanvasTextComponent);
