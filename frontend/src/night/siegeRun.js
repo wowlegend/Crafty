@@ -1,6 +1,7 @@
 // siegeRun.js — the siege, run (W3-A task script, unit N5). The rules are night/siegeDirector.js's, pure; this runs them
 // on the world clock: at nightfall it plans the night, clears room with the horn, and then once a second launches the
-// waves the clock has reached, places their members in their sectors (at most 3 a second, never past the night's mob
+// waves the clock has reached, places their members in their sectors as each comes due (siegeDirector's
+// MEMBER_GAP_UNITS; at most 3 a second, never past the night's mob
 // cap), tags them, moves every marcher's anchor, which the AI worker walks to (workers/ai.worker.js), and lets the
 // marchers at the brazier drain the Hearth's flame (night/hearthFlame.js). At dawn the
 // siege ends and its marchers are released. Nothing here is saved: a load mid-night carries no siege (the store's
@@ -53,7 +54,7 @@ export function createSiegeDirector(deps) {
   let plan = null;
   let lendAsked = false;
   let prevUnits = -1;
-  let queue = []; // { wave, member } awaiting a place, in plan order
+  let queue = []; // { wave, member, due } awaiting a place, in plan order; `due` the unit the member arrives on
   let build = null; // the build anchor, read at the horn and at each wave launch (night/buildMemory.js)
   let flame = null; // the Hearth's flame, exact; the store holds its quarter (night/hearthFlame.js)
   let flameAt = null; // the world time of the last drain
@@ -109,14 +110,14 @@ export function createSiegeDirector(deps) {
 
   const writeSiege = (patch) => setState({ siege: { ...getState().siege, ...patch } });
 
-  const place = () => {
-    const room = Math.min(PLACE_PER_TICK, queue.length);
+  const place = (units) => {
+    const room = Math.min(PLACE_PER_TICK, queue.filter((q) => q.due <= units).length);
     if (room > 0 && cap() - alive() < room) clearRoom(room);
     let budget = Math.min(room, cap() - alive());
     const placed = [];
     const waiting = [];
     for (const item of queue) {
-      if (budget <= 0) { waiting.push(item); continue; }
+      if (budget <= 0 || item.due > units) { waiting.push(item); continue; }
       const { wave, member } = item;
       const own = plan.sectors[member.bearingIndex];
       const tag = { siegeRole: member.role, siegeWave: wave.index, elite: member.elite };
@@ -228,12 +229,15 @@ export function createSiegeDirector(deps) {
       const units = unitsIntoNight(s.gameTime);
       const launched = waveLaunchesBetween(plan, prevUnits, units);
       prevUnits = Math.max(prevUnits, units);
-      for (const i of launched) for (const member of plan.waves[i].members) queue.push({ wave: plan.waves[i], member });
+      for (const i of launched) {
+        const wave = plan.waves[i];
+        for (const member of wave.members) queue.push({ wave, member, due: wave.atUnit + (member.delayUnits ?? 0) });
+      }
       if (launched.length) {
         writeSiege({ wave: Math.max(...launched) + 1, placing: true });
         readBuild();
       }
-      place();
+      place(units);
       march();
       drain();
     },

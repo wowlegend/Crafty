@@ -103,3 +103,14 @@ D+11. **E1 plays on the macOS runner's GPU, as J1 does.** E1's first completed r
      GL for this same reason (c8fb5314); E1 now runs where J1 runs, without the flag.
      Reflection: when one job moves off a broken environment, every job that shares the bot moves with it; the J1 move
      named its reason and still left E1 behind.
+D+12. **A siege wave arrives in pairs 12 s apart, its captain last.** J1 on 4f07da78 passed every beat and two of the
+     three pressure checks (health low 45 %, the flame dipped to 0.75 and held, no death) and missed the third: 45 s
+     engaged of the brief's 60. Each wave was placed in one second, met near the fire and killed in about 15 s, and the
+     bot then stood at the fire for a minute until the next; wave 3's captain came at its head and was killed 10 s after
+     the launch, which ends the night. `planNight` now gives each member `delayUnits`, the pairs `MEMBER_GAP_UNITS` (30)
+     apart and the captain one gap after the last pair (night 1: 0, 0 and 12 s; wave 3 0, 0, 12 and the captain at
+     24 s); the director places a member only once it is due. A pair still lets one marcher reach the brazier while the
+     player fights the other, so the flame's dip is kept; every wave, at the cap of 10, is in before the next wave and
+     before dawn (siegeDirector.test.js 'the arrival'). The e2e toWaveThree now waits for the captain's own arrival.
+     Reflection: a pressure number counts time, and time is set by the gaps between fights as much as by the fights; read
+     where the trace says "idle" before adding foes. And the climax belongs at the end of the last wave, not its start.

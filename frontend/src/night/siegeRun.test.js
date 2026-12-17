@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createSiegeDirector, PLACE_PER_TICK, RING_M } from './siegeRun.js';
-import { WAVE_UNITS, CAPTAIN_SCALE, waveSizes } from './siegeDirector.js';
+import { WAVE_UNITS, CAPTAIN_SCALE, MEMBER_GAP_UNITS, waveSizes } from './siegeDirector.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 import { EVENTS } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
@@ -47,14 +47,24 @@ function world({ night = 1, refuse = () => false, landScore = () => 3, day = [],
   return { director, state, mobs, sent, lends, at, night, flames };
 }
 const siegeMobs = (w) => w.mobs.filter((e) => e.siegeRole);
+/** The unit the last member of the plan's wave `index` arrives on (siegeDirector's MEMBER_GAP_UNITS). */
+const lastDue = (w, index) => {
+  const wave = w.director.plan.waves[index];
+  return wave.atUnit + Math.max(...wave.members.map((m) => m.delayUnits));
+};
 
 describe('the siege at nightfall and its first wave', () => {
-  it('nightfall writes the siege with its bearings, and the first tick places wave 1 in its sector on the ring, tagged', () => {
+  it('nightfall writes the siege with its bearings, and wave 1 is placed in its sectors on the ring, tagged, a pair at a time', () => {
     const w = world();
     w.director.nightfall(1);
     expect(w.state.siege).toMatchObject({ night: 1, wave: 0, placing: true, members: [] });
     expect(w.state.siege.bearings).toHaveLength(2);
     w.at(0);
+    const pair = siegeMobs(w);
+    expect(pair, 'the first tick places the first pair, no more').toHaveLength(2);
+    w.at(MEMBER_GAP_UNITS - 1);
+    expect(siegeMobs(w), 'the third member came before its gap').toHaveLength(2);
+    w.at(MEMBER_GAP_UNITS);
     const placed = siegeMobs(w);
     expect(placed).toHaveLength(waveSizes(1)[0]);
     const bs = w.state.siege.bearings.map(deg);
@@ -71,7 +81,7 @@ describe('the siege at nightfall and its first wave', () => {
     expect(w.state.siege.members.map((m) => [m.x, m.z])).toEqual(placed.map((e) => [e.position.x, e.position.z]));
     expect(w.state.siege.halfAngles).toEqual([Math.PI / 6, Math.PI / 6]);
     expect(w.state.siege.wave).toBe(1);
-    expect(w.sent).toEqual([[EVENTS.siegeWave, 1, 1, placed.map((e) => e.id)]]);
+    expect(w.sent).toEqual([[EVENTS.siegeWave, 1, 1, pair.map((e) => e.id)], [EVENTS.siegeWave, 1, 1, [placed[2].id]]]);
   });
 
   it('places at most three a second, and the rest of a wave on the ticks after', () => {
@@ -79,9 +89,12 @@ describe('the siege at nightfall and its first wave', () => {
     w.director.nightfall(9);
     const size = waveSizes(9)[0];
     expect(size).toBeGreaterThan(PLACE_PER_TICK);
-    w.at(0);
+    // A clock that jumps past every member's arrival (a load, a held tick) finds the whole wave due at once.
+    const due = lastDue(w, 0);
+    expect(due, 'SETUP: wave 1 is not all due before wave 2').toBeLessThan(WAVE_UNITS[1]);
+    w.at(due);
     expect(siegeMobs(w)).toHaveLength(PLACE_PER_TICK);
-    w.at(1);
+    w.at(due + 1);
     expect(siegeMobs(w)).toHaveLength(Math.min(size, 2 * PLACE_PER_TICK));
   });
 
@@ -95,7 +108,7 @@ describe('the siege at nightfall and its first wave', () => {
     w.at(0);
     const alive = w.mobs.filter((e) => e.health > 0).length;
     expect(alive).toBeLessThanOrEqual(cap);
-    expect(siegeMobs(w)).toHaveLength(waveSizes(1)[0]);
+    expect(siegeMobs(w), 'the first pair').toHaveLength(2);
     const retired = w.mobs.filter((e) => e.health === 0);
     expect(retired.every((e) => e.dyingUntil > 0), 'retired through the death dissolve').toBe(true);
     expect(retired.some((e) => e.id === 0 || e.id === 1), 'never the aggro mob or the one beside the player').toBe(false);
@@ -123,7 +136,10 @@ describe('the waves on the night\'s clock, and the captain', () => {
   it('launches each wave once at its unit, the captain first in wave 3 with its health scaled, and then stops placing', () => {
     const w = world();
     w.director.nightfall(1);
-    for (let u = 0; u <= WAVE_UNITS[2] + 10; u += 10) w.at(u);
+    // The captain is first in wave 3's list and due last: placed on its own arrival, not on the wave's.
+    for (let u = 0; u < lastDue(w, 2); u += 10) w.at(u);
+    expect(w.state.siege.captainId, 'the captain came before the rest of its wave').toBe(null);
+    for (let u = lastDue(w, 2); u <= lastDue(w, 2) + 10; u += 10) w.at(u);
     const placed = siegeMobs(w);
     expect(placed).toHaveLength(waveSizes(1).reduce((a, b) => a + b, 0));
     const captain = placed.find((e) => e.siegeRole === 'captain');
@@ -186,11 +202,12 @@ describe('the march', () => {
     const l = world();
     l.director.nightfall(1);
     l.at(0);
+    const before = siegeMobs(l).length;
     l.state.siege = null;
     l.at(10);
     for (const e of siegeMobs(l)) expect(e.marchX).toBeUndefined();
     l.at(WAVE_UNITS[1] + 1);
-    expect(siegeMobs(l)).toHaveLength(waveSizes(1)[0]);
+    expect(siegeMobs(l), 'a member placed after the load nulled the siege').toHaveLength(before);
   });
 });
 
@@ -203,7 +220,7 @@ describe('the lone-land rule', () => {
     w.director.nightfall(3);
     const sea = w.director.plan.sectors.findIndex((s) => s.fallback);
     expect(sea, 'night 3 has two bearings, one of them sea').toBeGreaterThanOrEqual(0);
-    for (let u = 0; u <= WAVE_UNITS[1] + 10; u += 10) w.at(u);
+    for (let u = 0; u <= lastDue(w, 1) + 10; u += 10) w.at(u);
     const plan = w.director.plan;
     for (const wave of [0, 1]) {
       const placed = w.state.siege.members.filter((m) => m.wave === wave);
@@ -222,9 +239,10 @@ describe('the captain\'s kill breaks the siege (W3-A N6a)', () => {
     let rushes = 0;
     w.state.startDawnRush = () => { rushes += 1; w.state.dawnRush = { night: 1, startedAt: w.state.gameTime }; };
     w.director.nightfall(1);
-    for (const u of [0, 1, 180, 181, 380, 381, 382]) w.at(u);
+    const due = lastDue(w, 2);
+    for (let u = 0; u <= due + 2; u += 1) w.at(u);
     const captain = w.mobs.find((e) => e.id === w.state.siege.captainId);
-    return { w, captain, rushes: () => rushes };
+    return { w, captain, due, rushes: () => rushes };
   };
 
   it('breaks at once on the kill, with no tick between (a kill lands in a hitstop, which holds the timer)', () => {
@@ -242,12 +260,12 @@ describe('the captain\'s kill breaks the siege (W3-A N6a)', () => {
   });
 
   it('a broken siege places and marches no more, and a second kill of the captain changes nothing', () => {
-    const { w, captain, rushes } = toCaptain();
+    const { w, captain, due, rushes } = toCaptain();
     captain.health = 0;
     w.director.kill(captain);
     const count = w.mobs.length;
     w.sent.length = 0;
-    w.at(383);
+    w.at(due + 3);
     w.director.kill(captain);
     expect(w.mobs.length).toBe(count);
     expect(siegeMobs(w).some((e) => Number.isFinite(e.marchX))).toBe(false);
