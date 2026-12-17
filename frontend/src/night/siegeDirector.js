@@ -11,6 +11,10 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 export const WAVE_UNITS = Object.freeze([0, 180, 380]);
 const BASE = [2, 2, 3];
 const GROWTH = [0.5, 0.75, 1.0];
+/** Night 1's waves. At 2, 2 and 3 a steady player near the Hearth met each marcher alone: 30 s engaged and the flame
+ *  never dimmed (J1 on a66ce1fe), short of the brief's 60 s and a flame that dips. One more in each wave makes a pair
+ *  arrive together, so one can reach the brazier while the player fights the other; night 2's 3, 3 and 5 still ramp. */
+const NIGHT_ONE_WAVES = Object.freeze([3, 3, 4]);
 /** No wave holds more than this many. */
 export const WAVE_CAP = 10;
 /** The hub's four static NPCs, which the spawner's alive count includes. @internal the cap claim's test reads it. */
@@ -34,9 +38,9 @@ export function unitsIntoNight(gameTime) {
   return t >= HALF_CYCLE_UNITS ? t - HALF_CYCLE_UNITS : -1;
 }
 
-/** The three waves' sizes on night `night`: [2, 2, 3] on night 1, then base + floor(night x growth), at most WAVE_CAP. */
+/** The three waves' sizes on night `night`: NIGHT_ONE_WAVES on night 1, then base + floor(night x growth), at most WAVE_CAP. */
 export function waveSizes(night) {
-  if (night <= 1) return [2, 2, 3];
+  if (night <= 1) return [...NIGHT_ONE_WAVES];
   return BASE.map((b, k) => Math.min(WAVE_CAP, b + Math.floor(night * GROWTH[k])));
 }
 

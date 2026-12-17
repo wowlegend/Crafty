@@ -25,3 +25,13 @@ D+3. **A chaser stops at arm's length, 1.2 m from the player across the ground**
      drops to 0.6 m: at 1 m, with mobs inside the player, it stepped back all night, never swung, and died 68 times.
      Reflection: D+2's step-back read one run's symptom as the bot's fault; the trace showed the game's, so the fix
      went to the mob, where a player meets it too.
+D+4. **Night 1 sends 3, 3 and 4 marchers (was 2, 2 and 3), and J1 reads the horn from the game's clock.** J1 on
+     a66ce1fe played the first night with no deaths and the lowest health at 61 % (in band), but the player was
+     engaged only 30 s and the Hearth flame never dipped: seven marchers met one player and fell before any stood 15 s
+     at the brazier, which is what a visible quarter of flame costs. Ten marchers keep the night survivable (the
+     captain is still the only elite) and leave some free to walk past the fight. The horn read 3:55 against 4:00
+     because the bot counted seconds from its own first frame, after the game clock had already run; t0 now steps
+     back by the clock it finds. A wave larger than one tick's placement (3) is announced per batch; voices already
+     hear it as one wave, and the test now says so and checks each marcher is announced once.
+     Reflection: a band missed by a measuring offset looks like a game fault; read the bot's zero before tuning the
+     game against it.
