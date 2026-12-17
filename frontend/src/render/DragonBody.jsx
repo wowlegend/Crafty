@@ -34,7 +34,7 @@ export const DragonBody = React.memo(({ gltf, outline, flashing, phaseColor, glo
     return i;
   }, [gltf]);
   const rootRef = useRef(null);
-  const built = useShadersBuilt(rootRef, inst, onReady);
+  const built = useShadersBuilt(rootRef, inst, onReady, gltf);
   const mem = useRef(null);
   const pose = useRef(null);
   if (!mem.current) { mem.current = makeDragonMemory(); pose.current = makeDragonPose(); }

@@ -24,6 +24,7 @@ import { VILLAGER_GREETINGS } from '../game/villagerGreetings.js';
 import { useT } from '../i18n/i18n.js';
 import { creatureBody } from './creatureBodySlot.js';
 import { characterModelUrl, characterModel, loadCharacterModel } from './characterModels.js';
+import { shadersBuiltBefore } from './useShadersBuilt.js';
 
 // How a roster creature moves its body: a hop while it walks, and for the floating ones a slow hover.
 const HOP_M = 0.07;
@@ -88,7 +89,8 @@ const MobModel = React.memo(({ entity }) => {
     loadCharacterModel(bodyModelUrl).then((model) => { if (live && model) setBodyModel(model); });
     return () => { live = false; };
   }, [bodyModelUrl, bodyModel]);
-  const [bodyReady, setBodyReady] = useState(false);
+  // A model whose body has built before is drawn at once, and the box never shows (render/useShadersBuilt.js).
+  const [bodyReady, setBodyReady] = useState(() => !!bodyModel && shadersBuiltBefore(bodyModel.gltf));
   const markBodyReady = useCallback(() => setBodyReady(true), []);
 
   const [dialogue, setDialogue] = useState(null);
