@@ -61,6 +61,14 @@ export function wardedDamage(dealt, shrinesLit) {
   return n === 0 ? dealt : dealt / (1 - SHRINE_WARD_HP * n);
 }
 
+/** A hit's damage at `tier`: the base at tier 0, DAMAGE_PER_TIER more for each return. Every hit the dragon lands
+ *  scales by this, the phases' bites and roar and the fireball's and lava's fixed numbers alike, so a returning dragon
+ *  is harder in all its moves, not only the near ones. */
+export function tierDamage(base, tier) {
+  const n = tierOf(tier);
+  return n === 0 ? base : Math.round(base * (1 + DAMAGE_PER_TIER * n));
+}
+
 /** Everything that differs between tiers, derived from BOSS_CONFIG. Tier 0 is the config itself. `shrinesLit` (a count,
  *  in an options object so a positional index from .map is never a ward) takes away tricks (WARD_STRIPS). */
 export function bossTierStats(tier, { shrinesLit = 0 } = {}) {
@@ -79,7 +87,7 @@ export function bossTierStats(tier, { shrinesLit = 0 } = {}) {
     health: Math.round(BOSS_CONFIG.health * (1 + HEALTH_PER_TIER * n)),
     xpReward: Math.round(BOSS_CONFIG.xpReward * (1 + n)),
     phases: BOSS_CONFIG.phases.map((p) => ({
-      ...p, speed: p.speed * speedMult, damage: Math.round(p.damage * (1 + DAMAGE_PER_TIER * n)),
+      ...p, speed: p.speed * speedMult, damage: tierDamage(p.damage, n),
     })),
     // The crown is the first kill's trophy; a returning dragon pays in scales, more each time.
     loot: [['Dragon Scale', 2 + n]],

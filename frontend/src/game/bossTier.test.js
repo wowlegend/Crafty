@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bossTierStats } from './bossTier.js';
+import { bossTierStats, tierDamage } from './bossTier.js';
 import { CORE_MOVES } from './dragonMoves.js';
 
 // THE MOVES A TIER KNOWS (DECISIONS 2026-10-30 item 123). Every tier carries its tricks, the one list the move machine
@@ -27,5 +27,15 @@ describe('bossTierStats(tier).tricks', () => {
       a.splice(0, 1);
       expect(bossTierStats(t).tricks, `tier ${t}`).toContain('fireball');
     }
+  });
+});
+
+describe('tierDamage: the fireball and the lava scale with the tier as the bites do', () => {
+  it('keeps the base at tier 0 and adds the same share per return as a phase\'s damage', () => {
+    expect(tierDamage(18, 0)).toBe(18);
+    expect(tierDamage(18, 1)).toBeGreaterThan(18);
+    expect(tierDamage(6, 2)).toBeGreaterThan(tierDamage(6, 1));
+    const p0 = bossTierStats(0).phases[0].damage;
+    expect(bossTierStats(2).phases[0].damage).toBe(tierDamage(p0, 2));
   });
 });
