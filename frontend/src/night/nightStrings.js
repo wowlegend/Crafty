@@ -2,8 +2,8 @@
 // and tIn() read at the call. It lives in the night chunk, its only caller, so the boot chunk pays nothing for it
 // (DECISIONS 2026-11-01 (W3-A PR C) items 498 and 533). tests/i18n/key-resolution.test.js merges this table before it
 // resolves the t() calls, so a key that lives only here resolves there as it will in the game.
-import { STRINGS } from '../i18n/strings.js';
-import { LOCALES } from '../i18n/i18n.js';
+// From strings.js, not i18n.js, which imports the store: scripts/ci/i18n-dead-keys.mjs runs this under plain node.
+import { STRINGS, LOCALES } from '../i18n/strings.js';
 
 /**
  * The night's lines, en and zh-CN together, merged when the chunk installs (night/night.js). The units that speak add
