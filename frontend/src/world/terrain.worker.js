@@ -36,9 +36,9 @@ const chunks = new Map();
 // second array would have broken every one of them — a parallel map is the smaller blast radius.
 const biomeChunks = new Map();
 const chunkModifications = new Map();
-// Smooth ground (World W2, `?ground=smooth`, world/groundMode.js). With it on, every chunk also keeps its ground mask
-// (one bit a cell: which cells are natural ground, world/smoothChunk.js) and its apron columns' surface, both evicted in
-// lockstep with `chunks`. A chunk's smooth surface reads one cell into each neighbour, so the worker builds the blocks of
+// Smooth ground (World W2, the default; `?ground=cubes` turns it off, world/groundMode.js). With it on, every chunk
+// also keeps its ground mask (one bit a cell: which cells are natural ground, world/smoothChunk.js) and its apron
+// columns' surface, both evicted in lockstep with `chunks`. A chunk's smooth surface reads one cell into each neighbour, so the worker builds the blocks of
 // all eight neighbours before it meshes a chunk, and keeps a chunk's blocks while it or any neighbour is loaded
 // (`loadedKeys`): a seam is then meshed from the same cells on both sides, whatever order chunks arrive in. Off, none of
 // this runs and the worker posts exactly what it did before.
