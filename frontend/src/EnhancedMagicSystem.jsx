@@ -18,16 +18,20 @@ import { SPARK_PROFILE } from './game/spellVisualProfiles';
 import { isCaptureMode } from './devtest/captureMode';
 import { notifyDenied } from './ui/denyToast';
 import * as THREE from 'three';
-import { EnhancedSpellProjectile, SpellImpactPop, CastTelegraph, ChainArc } from './render/spellVfx';
+import { onceRetrying } from './ui/panels/lazyPanels.js';
 import { chainArcPoints } from './game/chainArc';
 import { makeBurnManager } from './game/burnManager';
 import { worldDelta } from './game/worldClock.js';
 import { registerTestHook } from './devtest/testBridge.js';
 import { mobsQuery } from './ecs/world';
 import { isHostile } from './combat/targeting';
-// (A dead `export { MagicWand } from './render/spellVfx'` pass-through lived here. Every consumer
-// imports MagicWand from render/spellVfx directly — render/playerRender.jsx is the only one — so this
-// re-export was a second import path nobody took. knip 6.32 flags it; 6.17 did not.)
+
+// The spell effects (render/spellVfx.jsx: the projectiles, the impact pops, the cast telegraphs, the chain arcs) are
+// drawn only once a spell is cast, so they ride their own chunk, fetched when this system mounts, before the world is
+// built, and kept out of the boot chunk (W3-A C0; scripts/ci/bundle-budget.mjs holds the marker). Until it arrives,
+// a cast still deals its damage (that lives here) and draws nothing. A failed fetch is tried again on the next cast.
+let spellVfx = null;
+const loadSpellVfx = onceRetrying(() => import('./render/spellVfx').then((m) => (spellVfx = m)));
 
 // Per-frame scratch for the boss proximity test below. See its call site: it held three numbers for
 // one comparison and was allocated once per projectile per frame.
@@ -54,6 +58,11 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
   const [spellImpacts, setSpellImpacts] = useState([]);
   const [chainArcs, setChainArcs] = useState([]); // chain-lightning inter-target bolts (transient)
   const [telegraphs, setTelegraphs] = useState([]); // S1-D-M2: cast-start rune-circle pops
+  const [vfx, setVfx] = useState(spellVfx);
+  const casting = projectiles.length > 0 || telegraphs.length > 0;
+  useEffect(() => {
+    if (!vfx) loadSpellVfx().then(setVfx).catch(() => {});
+  }, [vfx, casting]);
   const projectileId = useRef(0);
   const impactId = useRef(0);
   const arcId = useRef(0);
@@ -533,6 +542,8 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     }
   });
 
+  if (!vfx) return <group />;
+  const { EnhancedSpellProjectile, SpellImpactPop, CastTelegraph, ChainArc } = vfx;
   return (
     <group>
       {projectiles.map(projectile => (

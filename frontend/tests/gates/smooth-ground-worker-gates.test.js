@@ -10,11 +10,13 @@ import { bladeTransform, BLADE_HEIGHT } from '../../src/game/grassVariation.js';
 // worker module assigns self.onmessage at import, so it runs here behind a stand-in `self`, as in world-seed-gates.
 //
 // Off, the switch changes nothing: the digests below were taken from the worker before smooth land existed (e1a5c80),
-// over every array a chunk_mesh carries and its grass tops. On, natural ground is one smooth surface and only what was
+// over every array a chunk_mesh carries and its grass tops, except chunk (0, 0): the hash put a dungeon there, and
+// dungeons now keep out of the home anchor (world/dungeonStamp.js roomOverlapsHome), so its digest is the one without
+// that room. On, natural ground is one smooth surface and only what was
 // built or grown on it is cubes; two chunks meet without a crack, before and after a dig on their seam.
 const TODAY = [
   [2, -3, '9246280826976f91e7b031b34fdea40c'],
-  [0, 0, '8ca0e6d4d13812ab6e5ebaf66bdd3e2c'],
+  [0, 0, 'a0523186308c23e81277dc3e8267681b'],
   [-375, -375, '0e4ed2d5a87ca3eebc16e762a737a6d9'],
   [2, 153, '49d4b64c80deb9bc2c2aa9ccef2a46a4'],
 ];

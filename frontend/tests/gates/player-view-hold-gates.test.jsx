@@ -55,7 +55,8 @@ const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { followHoldsView } = await import('../../src/render/followView.js');
 const { FIRST_PERSON_M } = await import('../../src/render/beastAvatarParts.js');
 const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
-const { TRANSFORM_CAM_SEC } = await import('../../src/game/transformCam.js');
+const { TRANSFORM_CAM_SEC, RETURN_SEC, BOOM_DIST_M, BOOM_WALL_GAP_M } = await import('../../src/game/transformCam.js');
+const { playerPoint } = await import('../../src/game/playerPoint.js');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 const { ROAR_COST } = await import('../../src/game/ember.js');
@@ -114,6 +115,13 @@ function standPlayer() {
   expect(offEye(), 'SETUP: standing still, the camera is not at the eye').toBeLessThan(0.1);
 }
 
+/** Hold the real roar intent with the talent and a full bar: the charge, then the form. */
+function roar() {
+  useGameStore.setState({ unlockedTalents: { ...(saved.unlockedTalents || {}), wildheart_roar: 1 }, ember: ROAR_COST });
+  setActive(true);
+  setIntent('roar', true);
+}
+
 describe('the Player\'s loop marks the frames its follow places the camera', () => {
   it('under a crit\'s shake the follow carries the camera outside FIRST_PERSON_M, and the frame is still marked as the follow', () => {
     standPlayer();
@@ -128,27 +136,32 @@ describe('the Player\'s loop marks the frames its follow places the camera', () 
     }
   });
 
-  it('through the roar\'s reveal the mark is clear, and the follow sets it again on the frame it takes the view back', () => {
+  it('through the reveal and the whole form the mark is clear, and the follow sets it again once the view is back', () => {
     standPlayer();
-    useGameStore.setState({ unlockedTalents: { ...(saved.unlockedTalents || {}), wildheart_roar: 1 }, ember: ROAR_COST });
-    setActive(true);
-    setIntent('roar', true);
+    roar();
     const marks = [];
     let farthest = 0;
-    const frames = Math.ceil(TRANSFORM_CAM_SEC * 60) + 3;
-    for (let i = 0; i < frames; i++) {
+    // The reveal and then three seconds held: the form is worn throughout (FORM_DURATION_SEC is far longer).
+    for (let i = 0; i < Math.ceil(TRANSFORM_CAM_SEC * 60) + 180; i++) {
       frame();
       marks.push(followHoldsView());
       farthest = Math.max(farthest, offEye());
     }
     expect(useGameStore.getState().beastFormActive, 'SETUP: the roar did not transform the player').toBe(true);
     expect(farthest, 'SETUP: the reveal never took the camera off the eye').toBeGreaterThan(4);
-    const clear = marks.indexOf(false);
-    const back = marks.indexOf(true, clear);
-    expect(clear, 'the reveal\'s frames are marked as the follow').toBe(0);
-    // The window runs TRANSFORM_CAM_SEC: 72 frames at 60 Hz, the last of them the follow's.
-    expect(back - clear, `the mark came back after ${back - clear} frames`).toBe(Math.ceil(TRANSFORM_CAM_SEC * 60) - 1);
-    expect(marks.slice(back).every(Boolean), 'after the reveal the follow\'s frames are not all marked').toBe(true);
+    expect(marks.indexOf(true), 'a frame of the reveal or the held form is marked as the follow').toBe(-1);
+    // The form ends: RETURN_SEC back to the eye (18 frames at 60 Hz), then the follow's frames, all marked.
+    useGameStore.getState().exitBeastForm();
+    const after = [];
+    for (let i = 0; i < Math.ceil(RETURN_SEC * 60) + 10; i++) {
+      frame();
+      after.push(followHoldsView());
+    }
+    const back = after.indexOf(true);
+    // The frame the form ends turns the view to its return; the next RETURN_SEC of frames bring it back.
+    expect(back, `the mark came back ${back} frames after the form ended`).toBe(Math.round(RETURN_SEC * 60));
+    expect(after.slice(back).every(Boolean), 'after the return the follow\'s frames are not all marked').toBe(true);
+    expect(offEye(), 'the view did not come back to the eye').toBeLessThan(0.1);
   });
 
   it('dead, the death branch places the camera, and the mark is clear', () => {
@@ -182,5 +195,64 @@ describe('the Player\'s loop marks the frames its follow places the camera', () 
     frame();
     expect(h.camera.position.toArray(), 'SETUP: the pose did not pin the camera').toEqual([-4.5, 53.2, 0]);
     expect(followHoldsView(), 'a posed frame is marked as the follow, so the reveal\'s hero shot would hide the beast').toBe(false);
+  });
+});
+
+/** The camera's horizontal distance from the body, and whether it stands behind the way the camera faces. */
+function behindBody() {
+  const b = h.body.translation();
+  const d = new THREE.Vector3();
+  h.camera.getWorldDirection(d);
+  const dx = h.camera.position.x - b.x, dz = h.camera.position.z - b.z;
+  return { m: Math.hypot(dx, dz), back: dx * d.x + dz * d.z < 0 };
+}
+
+describe('a beast form is held in third person (W3-A B1)', () => {
+  it('after the reveal the view holds behind the body for the form, and the player\'s point stays on the body', () => {
+    standPlayer();
+    roar();
+    for (let i = 0; i < Math.ceil(TRANSFORM_CAM_SEC * 60); i++) frame();
+    expect(useGameStore.getState().beastFormActive, 'SETUP: the roar did not transform the player').toBe(true);
+    for (let i = 0; i < 300; i++) {
+      frame();
+      const v = behindBody();
+      expect(v.m >= 3 && v.back, `frame ${i} of the held form: the camera is ${v.m.toFixed(2)} m from the body, ${v.back ? 'behind' : 'not behind'} it`).toBe(true);
+    }
+    const b = h.body.translation();
+    expect(playerPoint(h.camera.position), 'the player\'s point left the body while the view is held').toEqual({ x: b.x, y: b.y + EYE_HEIGHT_M, z: b.z });
+  });
+
+  it('the held view carries the camera\'s own yaw: a quarter turn of the mouse swings the boom a quarter round', () => {
+    standPlayer();
+    roar();
+    for (let i = 0; i < Math.ceil(TRANSFORM_CAM_SEC * 60) + 30; i++) frame();
+    const b = h.body.translation();
+    const before = Math.atan2(h.camera.position.x - b.x, h.camera.position.z - b.z);
+    h.camera.rotation.y += Math.PI / 2; // mouse look writes camera.rotation (input/pointerLook.js)
+    for (let i = 0; i < 30; i++) frame();
+    const after = Math.atan2(h.camera.position.x - b.x, h.camera.position.z - b.z);
+    const turned = Math.abs(Math.atan2(Math.sin(after - before), Math.cos(after - before)));
+    expect(turned, `the boom turned ${(turned * 180 / Math.PI).toFixed(1)} degrees for a 90 degree turn`).toBeCloseTo(Math.PI / 2, 1);
+    expect(behindBody().back, 'after the turn the camera is not behind the body').toBe(true);
+  });
+
+  it('a wall behind the player pulls the boom in short of it', () => {
+    standPlayer();
+    roar();
+    for (let i = 0; i < Math.ceil(TRANSFORM_CAM_SEC * 60) + 30; i++) frame();
+    const b = h.body.translation();
+    const d = new THREE.Vector3();
+    h.camera.getWorldDirection(d);
+    d.y = 0;
+    d.normalize();
+    // A wall 2 m behind the body, square to the view, across the boom's whole height.
+    const wall = h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(b.x - d.x * 2.25, b.y + 2, b.z - d.z * 2.25)
+      .setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(d.x, d.z))));
+    h.world.createCollider(RAPIER.ColliderDesc.cuboid(4, 4, 0.25), wall);
+    h.world.step();
+    for (let i = 0; i < 30; i++) frame();
+    const v = behindBody();
+    expect(v.m, `the boom is ${v.m.toFixed(2)} m out with a wall 2 m behind (${BOOM_DIST_M.toFixed(2)} m unhindered)`).toBeLessThan(2);
+    expect(v.m).toBeGreaterThan(2 - BOOM_WALL_GAP_M - 0.75);
   });
 });

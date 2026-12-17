@@ -9,6 +9,8 @@
  * number at the top of the same file, so two PRs open at once both said item 595 and conflicted.
  *
  * THE LOCK is the `land:landing` label on one open PR; `land:queued` marks the PRs waiting, served oldest-queued first.
+ * A queued PR whose head's `ci ok` concluded red holds no place ahead of the others until it is green again: it
+ * cannot land, and it blocked every PR behind it (#126, red and conflicted, sat first for a day while #123 was green).
  * It is advisory: GitHub cannot stop a push to main by someone who ignores it, so `finish` checks that main has not
  * moved before it pushes, and a push to main stays a fast-forward that branch protection checks.
  *
@@ -23,11 +25,14 @@
  * DECISIONS FRAGMENTS. A lane writes its decisions in its own file, `docs/superpowers/decisions.d/<branch>.md`, as one
  * dated `## ` heading and items numbered `D+1.`, `D+2.`, and refers to them anywhere in the PR as `item D+1`. Under
  * the lock, after main is merged in, `prepare` folds every fragment into the top of DECISIONS.md with the next free
- * numbers and replaces each `D+n` in the files the branch changed. No two PRs can then take one number.
+ * numbers and replaces each `D+n` in the files the branch changed. No two PRs can then take one number. A branch that
+ * released the lock after a prepare keeps that fold, and main may take its numbers meanwhile: its next merge of main
+ * conflicts in DECISIONS.md, and the fold is reverted so prepare can fold the fragment again.
  *
  *   node scripts/dev/land.mjs status          the lock, the queue and main
  *   node scripts/dev/land.mjs claim [--jump]  take the lock for this branch's PR, or join the queue (exit 3: wait)
- *   node scripts/dev/land.mjs prepare         holding the lock: merge main, fold the fragments, commit, push
+ *   node scripts/dev/land.mjs prepare         holding the lock: merge main, collapse a registry row the merge left
+ *                                              twice, fold the fragments, commit, push
  *   node scripts/dev/land.mjs finish [--wait] holding the lock: `ci ok` green on HEAD and main not moved, then
  *                                              fast-forward main to HEAD and release the lock; --wait polls CI for
  *                                              up to 9 minutes in the one call (exit 3: still running, call again)
@@ -40,6 +45,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dedupe } from '../ci/registry-dedupe.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 export const LOCK = 'land:landing';
@@ -103,8 +109,7 @@ const minutesSince = (iso, now) => (now - Date.parse(iso)) / 60_000;
 const later = (a, b) => (!a ? b : !b ? a : Date.parse(a) > Date.parse(b) ? a : b);
 
 /**
- * PURE: whether the lock's holder has stopped, so the next claim may clear it. Its clock starts at the latest of the claim,
- * its last push and its `ci ok` verdict. holder: { at (lock time), headAt
+ * PURE: whether the lock's holder has stopped, so the next claim may clear it. holder: { at (lock time), headAt
  * (its head commit's time), ci: undefined when not read, null when its head has no `ci ok` run, else { status,
  * conclusion, completedAt } }. green: its head passed, so the clearer can land it for it rather than bump it.
  */
@@ -117,8 +122,9 @@ export function holderIdle(holder, now = Date.now()) {
     return minutesSince(since, now) > NO_CI_MINUTES ? { stale: true, why: `no \`${CI_CHECK}\` run on its head ${NO_CI_MINUTES} min after it claimed or pushed`, green: false } : { stale: false };
   }
   if (ci.status !== 'completed') return { stale: false };
-  // The claim counts as acting: a queued head's CI often finished long before its turn came.
-  const since = later(at, later(ci.completedAt, headAt));
+  // From the claim too: a PR whose green run finished while it waited in the queue has acted when it claims, and was
+  // cleared 90 s after its claim on 2026-12-17 (#123: `ci ok` done at 08:38, claimed 08:53, cleared by #126 at 08:54).
+  const since = later(later(ci.completedAt, headAt), at);
   if (minutesSince(since, now) <= IDLE_MINUTES) return { stale: false };
   return { stale: true, why: `its \`${CI_CHECK}\` ${ci.conclusion === 'success' ? 'passed' : `concluded ${ci.conclusion}`} over ${IDLE_MINUTES} min ago and it has not acted`, green: ci.conclusion === 'success' };
 }
@@ -135,7 +141,8 @@ export function claimDecision(state, number, { jump = false } = {}) {
   // A late first-in-queue goes to the back; the next queued PR's own claim then takes the turn.
   const skip = !holder && queue[0]?.late && queue[0].number !== number ? queue[0].number : null;
   if (skip) cleared.skip = skip;
-  const first = queue.find((p) => p.number !== cleared.stale && p.number !== skip);
+  // A queued PR whose `ci ok` is red holds no place ahead of a later one: it cannot land until it is fixed.
+  const first = queue.find((p) => p.number !== cleared.stale && p.number !== skip && (p.number === number || p.red !== true));
   if (!jump && first && first.number !== number) return { act: 'wait', why: `#${first.number} is first in the queue`, position: queuePosition(queue, number), ...cleared };
   return { act: 'take', ...cleared };
 }
@@ -180,6 +187,14 @@ export function renumber(text, map) {
   return outsideCode(text, (t) => t.replace(PLACEHOLDER, (whole, k) => (map[k] !== undefined ? String(map[k]) : whole)));
 }
 
+/**
+ * PURE: in code, only a citation is renumbered: `item D+1`, `items D+1 and D+2`, `items D+1, D+2 or D+3`. A bare D+1 in
+ * code may be arithmetic on a variable named D, so it stays as written.
+ */
+export function renumberCited(text, map) {
+  return text.replace(/\bitems? D\+\d+(?:(?:,| and| or|, and) D\+\d+)*/g, (cite) => renumber(cite, map));
+}
+
 /** PURE: put an entry at the top of the record (before the newest dated heading), newest first as the file runs. */
 export function insertEntry(decisions, entry) {
   const at = decisions.search(/^## /m);
@@ -202,14 +217,71 @@ export function foldAll(decisions, fragments) {
   return { text, maps };
 }
 
+/**
+ * PURE: the items the branch's record numbers that main's does not hold, as their numbers: a fold that never landed.
+ * A prepare folds under the lock; if the lock is then released without landing, main goes on to give those numbers
+ * to the next landing, and the branch's fold collides with it (#123: items 618 to 658 folded on 2026-12-14, released,
+ * and main gave 618 and 619 to #127). An item is stranded when the branch's line that opens it is not in main's
+ * record: a number main lacks, or one main gave to another item.
+ */
+export function strandedItems(mainText, headText) {
+  const onMain = new Set(mainText.split('\n').filter((l) => /^\d+\.\s/.test(l)));
+  return headText.split('\n').filter((l) => /^\d+\.\s/.test(l) && !onMain.has(l)).map((l) => Number(l.match(/^(\d+)/)[1]));
+}
+
+/**
+ * PURE: the lines of the branch's cursor that say PR #`number` landed and main's cursor does not hold: prose only a
+ * landing makes true, written before one. #123 wrote "Landed, PR #123" into memory/ACTIVE_PLAN.md after its prepare,
+ * on 2026-12-14 and again on 2026-12-17, and both times the run failed and the lock was released with the line still
+ * on the branch.
+ */
+export function landedClaims(mainText, headText, number) {
+  const onMain = new Set(mainText.split('\n'));
+  const pr = new RegExp(`PR #${number}(?!\\d)`);
+  return headText.split('\n').filter((l) => /\blanded\b/i.test(l) && pr.test(l) && !onMain.has(l));
+}
+
+const PLAN = 'memory/ACTIVE_PLAN.md';
+
+function landedClaimsHere(number, root = ROOT) {
+  const mainText = sh('git', ['show', `origin/main:${PLAN}`], { cwd: root, allowFail: true });
+  if (mainText === null) return [];
+  return landedClaims(mainText, readFileSync(join(root, PLAN), 'utf8'), number);
+}
+
+/** What to do with stranded items, for the refusal and the release's warning. */
+const STRANDED_HELP = 'Return them to the fragment as D+1.. (DECISIONS.md and the files the fold renumbered back to their state before the fold commit; the fold commit names the items), so the next prepare numbers them after main.';
+
+function strandedHere(root = ROOT) {
+  const mainText = sh('git', ['show', `origin/main:${DECISIONS}`], { cwd: root, allowFail: true });
+  if (mainText === null) return [];
+  return strandedItems(mainText, readFileSync(join(root, DECISIONS), 'utf8'));
+}
+
 /** PURE: a branch name as a fragment's file name. */
+/**
+ * PURE: what to tell a holder whose merge of main conflicted. A conflict in DECISIONS.md after an earlier prepare is
+ * the fold that prepare made then: main has since taken those numbers, so the fold has to come back out (a revert, not
+ * a hand merge, which would keep the stale numbers) and prepare folds the fragment again with the next free ones.
+ */
+export function conflictAdvice(conflicts, prNumber) {
+  const files = conflicts.split('\n').filter(Boolean);
+  const lines = [`main does not merge cleanly into #${prNumber}. Conflicts:`, ...files];
+  if (files.includes(DECISIONS)) {
+    lines.push(`If an earlier prepare folded this branch's fragment, abort the merge, \`git revert\` that fold commit (the one titled "fold the decisions fragment"), commit, then run prepare again: it numbers the fragment anew.`);
+  }
+  lines.push('Otherwise resolve them, commit the merge, then run prepare again.');
+  return lines.join('\n');
+}
+
 export const fragmentName = (branch) => `${branch.replace(/[^A-Za-z0-9._-]+/g, '-')}.md`;
 
 /* ---------- effects ---------- */
 
 function sh(cmd, args, { cwd = ROOT, input, allowFail = false } = {}) {
   try {
-    return execFileSync(cmd, args, { cwd, encoding: 'utf8', input, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] }).trim();
+    // The registry alone is over a megabyte, the default output cap.
+    return execFileSync(cmd, args, { cwd, encoding: 'utf8', input, maxBuffer: 64 * 1024 * 1024, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] }).trim();
   } catch (e) {
     if (allowFail) return null;
     const msg = String(e.stderr || e.stdout || e.message).trim();
@@ -235,13 +307,20 @@ function labelSince(repo, number) {
   return since;
 }
 
+/** True when the newest `ci ok` on `sha` concluded, and not green: a running or absent check is not red. */
+function ciRed(repo, sha) {
+  const runs = api(`repos/${repo}/commits/${sha}/check-runs?check_name=${encodeURIComponent(CI_CHECK)}&per_page=20`).check_runs || [];
+  const newest = runs.sort((a, b) => String(b.started_at).localeCompare(String(a.started_at)))[0];
+  return !!newest && newest.status === 'completed' && newest.conclusion !== 'success';
+}
+
 function readPrs(repo) {
   const open = api(`repos/${repo}/pulls?state=open&per_page=100`);
   return open.map((p) => {
     const labels = p.labels.map((l) => l.name);
     const mine = labels.includes(LOCK) || labels.includes(QUEUED);
-    const pr = { number: p.number, title: p.title, branch: p.head.ref, sha: p.head.sha, labels, since: mine ? labelSince(repo, p.number) : {} };
-    // Only the holder's CI decides anything (holderIdle), so only its head is read.
+    const pr = { number: p.number, title: p.title, branch: p.head.ref, sha: p.head.sha, labels, since: mine ? labelSince(repo, p.number) : {}, red: labels.includes(QUEUED) ? ciRed(repo, p.head.sha) : false };
+    // The holder's CI decides whether it has stopped (holderIdle); a queued PR's only whether it is red.
     if (labels.includes(LOCK)) Object.assign(pr, headCi(repo, p.head.sha));
     return pr;
   });
@@ -302,6 +381,17 @@ function holdOrDie(repo) {
   return pr;
 }
 
+/** Files that teach the D+n notation with live examples: renumbering them would turn the manual into one landing's numbers. */
+export const NOTATION_FILES = Object.freeze(['frontend/scripts/dev/land.mjs', 'frontend/tests/scripts/land.test.js']);
+
+/** PURE: of the branch's touched paths, the ones whose own refs a fold renumbers, and whether each is code. */
+export function foldTargets(touched) {
+  return touched
+    .filter((rel) => rel !== DECISIONS && !rel.startsWith(`${FRAGMENT_DIR}/`) && !NOTATION_FILES.includes(rel))
+    .map((rel) => ({ rel, code: /\.(m?js|cjs|jsx)$/.test(rel) }))
+    .filter(({ rel, code }) => code || /\.(md|jsonl|json|html|txt)$/.test(rel));
+}
+
 export function foldInTree(root = ROOT) {
   const dir = join(root, FRAGMENT_DIR);
   const names = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.md') && n !== 'README.md') : [];
@@ -312,16 +402,16 @@ export function foldInTree(root = ROOT) {
   writeFileSync(record, text);
   for (const name of names) unlinkSync(join(dir, name));
   const changed = [DECISIONS, ...names.map((n) => `${FRAGMENT_DIR}/${n}`)];
-  // The branch's own refs: `item D+1` in its registry rows, cursor or specs. Only one fragment's map can apply there.
+  // The branch's own refs: `item D+1` in its registry rows, cursor, specs, and the comments of its code. Only one fragment's map can apply there.
   const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root });
   const own = maps.find((m) => m.name === fragmentName(branch)) || (maps.length === 1 ? maps[0] : null);
   if (own) {
     const touched = (sh('git', ['diff', '--name-only', '--diff-filter=AM', 'origin/main', '--'], { cwd: root, allowFail: true }) || '').split('\n').filter(Boolean);
-    for (const rel of touched) {
+    for (const { rel, code } of foldTargets(touched)) {
       const abs = join(root, rel);
-      if (rel === DECISIONS || rel.startsWith(`${FRAGMENT_DIR}/`) || !existsSync(abs) || !/\.(md|jsonl|json|html|txt)$/.test(rel)) continue;
+      if (!existsSync(abs)) continue;
       const before = readFileSync(abs, 'utf8');
-      const after = renumber(before, own.map);
+      const after = code ? renumberCited(before, own.map) : renumber(before, own.map);
       if (after !== before) {
         writeFileSync(abs, after);
         changed.push(rel);
@@ -382,11 +472,20 @@ function main(argv) {
     dropLabel(repo, pr.number, LOCK);
     dropLabel(repo, pr.number, QUEUED);
     console.log(`#${pr.number} released`);
+    const stranded = strandedHere();
+    if (stranded.length) console.log(`WARNING: this branch's DECISIONS holds item(s) ${stranded.join(', ')} that main does not, and main will give those numbers to the next landing. ${STRANDED_HELP}`);
+    const claims = landedClaimsHere(pr.number);
+    if (claims.length) console.log(`WARNING: ${PLAN} says #${pr.number} landed and it has not; return these lines to main's wording:\n${claims.join('\n')}`);
     return 0;
   }
   if (cmd === 'prepare') {
     const pr = holdOrDie(repo);
     if (git('status', '--porcelain')) throw new Error('the tree has uncommitted changes; commit or stash them first');
+    const stranded = strandedHere();
+    if (stranded.length) {
+      console.log(`this branch's DECISIONS holds item(s) ${stranded.join(', ')} that main does not: a fold that never landed. ${STRANDED_HELP}`);
+      return 1;
+    }
     let mergeError = null;
     try {
       execFileSync('git', ['merge', '--no-edit', 'origin/main'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -400,9 +499,23 @@ function main(argv) {
       // A merge with no conflicted file failed in a commit hook: say which, or the list below reads empty.
       const conflicts = git('diff', '--name-only', '--diff-filter=U');
       console.log(conflicts
-        ? `main does not merge cleanly into #${pr.number}. Conflicts:\n${conflicts}\nResolve them, commit the merge, then run prepare again.`
+        ? conflictAdvice(conflicts, pr.number)
         : `main merged into #${pr.number} without conflicts, but the merge commit was refused: ${mergeError}\nThe merge is staged: fix what the hook names, commit it, then run prepare again.`);
       return 1;
+    }
+    // The registry merges by union, so a row edited on both sides comes out twice, and the fold's commit hook refuses a
+    // repeated id: collapse them in a commit of their own before folding.
+    const reg = join(ROOT, 'memory/registry.jsonl');
+    const once = collapseAfterMerge(readFileSync(reg, 'utf8'), git('show', 'origin/main:memory/registry.jsonl'));
+    if (once.conflicts.length) {
+      console.log(`main merged into #${pr.number}, but registry id(s) ${once.conflicts.join(', ')} appear twice, neither copy main's, at the same state with different text. Merge each by hand in memory/registry.jsonl, commit, then run prepare again.`);
+      return 1;
+    }
+    if (once.collapsed.length) {
+      writeFileSync(reg, once.text);
+      git('add', '--', 'memory/registry.jsonl');
+      git('commit', '-q', '-m', 'records: one row per id after the merge from main');
+      console.log(`collapsed ${once.collapsed.length} registry id(s) the merge left twice: ${once.collapsed.join(', ')}`);
     }
     const r = foldInTree();
     if (r.folded.length) {
@@ -426,6 +539,49 @@ function main(argv) {
   }
   console.error(`land: unknown command ${cmd}`);
   return 2;
+}
+
+/**
+ * PURE. One registry row per id after merging main in: where an id comes out twice and one copy is main's own line,
+ * that copy stays, since main is what landed; any other repeat goes by registry-dedupe (the copy furthest along).
+ * The kept row takes the first copy's place.
+ * @param {string} text the merged registry
+ * @param {string} mainText main's registry
+ * @returns {{text: string, collapsed: string[], conflicts: string[]}}
+ */
+export function collapseAfterMerge(text, mainText) {
+  const idOf = (line) => {
+    try {
+      const row = line.trim() ? JSON.parse(line) : null;
+      return row && typeof row.id === 'string' ? row.id : null;
+    } catch {
+      return null;
+    }
+  };
+  const onMain = new Map();
+  for (const line of mainText.split('\n')) {
+    const id = idOf(line);
+    if (id) onMain.set(id, line);
+  }
+  const lines = text.split('\n');
+  const copies = new Map();
+  lines.forEach((line, i) => {
+    const id = idOf(line);
+    if (id) copies.set(id, [...(copies.get(id) || []), i]);
+  });
+  const drop = new Set();
+  const collapsed = [];
+  for (const [id, at] of copies) {
+    if (at.length < 2) continue;
+    const mainAt = at.find((i) => lines[i] === onMain.get(id));
+    if (mainAt === undefined) continue;
+    lines[at[0]] = lines[mainAt];
+    for (const i of at.slice(1)) drop.add(i);
+    collapsed.push(id);
+  }
+  const rest = dedupe(lines.filter((_, i) => !drop.has(i)).join('\n'));
+  if (rest.conflicts.length) return { text, collapsed: [], conflicts: rest.conflicts };
+  return { text: rest.text, collapsed: [...collapsed, ...rest.collapsed.map((c) => c.id)], conflicts: [] };
 }
 
 /** Clear a stopped holder: land its head when that passed and main has not moved past it, else requeue it. */

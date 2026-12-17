@@ -13,7 +13,7 @@ const _eye = { x: 0, y: 0, z: 0 };
  * known on the main thread (store.worldBlocks); generated terrain is the worker's.
  *
  * The eye is the body's (combat/swingOrigin.js steadyEye), not the camera: the camera carries the walk bob, screen shake
- * (2.43 m off the body in a dodge's first frame) and, for the 1.2 s roar, a third-person pose up to 4.5 m behind and
+ * (2.43 m off the body in a dodge's first frame) and, through a beast form, a third-person view up to 4.5 m behind and
  * 2.2 m above the body (game/transformCam.js). Asked of the camera, a roar inside the player's own walls took the wall
  * block the camera sat in, behind the player.
  *

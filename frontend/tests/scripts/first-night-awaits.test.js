@@ -36,7 +36,7 @@ const PIECES = Object.freeze({
   D2: { 'src/night/kindle.js': 'export const kindleBeat = [];\n' },
   N5: { 'src/night/siegeRun.js': 'export function startSiegeDirector() { return () => {}; }\n' },
   U3: { 'src/ui/compassLayout.js': 'export const layoutCompass = (markers) => markers.map((m) => ({ id: m.id, x: 0 }));\n' },
-  B1: { 'src/game/playerPoint.js': 'export function steadyEye(body) { return body; }\n' },
+  B1: { 'src/game/playerPoint.js': 'export function playerPoint(fallback) { return fallback; }\n' },
   V2: { 'src/game/vitality.js': 'export const isCalm = () => true;\n' },
   N6a: {
     'src/render/skyClock.js': 'export const makeSkyClock = () => ({ t: null });\n'
@@ -47,7 +47,7 @@ const PIECES = Object.freeze({
   L3: { 'src/game/forge.js': "export const forgeOffers = () => [{ id: 'goods:lantern', give: 'lantern' }];\n" },
   N8: { 'src/systems/respawnAnchor.js': "import { nearestLit } from '../game/lights.js';\nexport const anchorOf = nearestLit;\n" },
   N2: { 'src/night/spawnContract.js': "import { registerTestHook } from '../devtest/testBridge.js';\nregisterTestHook('ambientAttempts', () => []);\n" },
-  R1: { 'src/i18n/strings.js': "export const STRINGS = { en: { 'notice.hearthLends': 'The Hearth lends you its fire. Hold R.' } };\n" },
+  R1: { 'src/night/nightStrings.js': "export const NIGHT_STRINGS = { en: { 'notice.hearthLends': 'The Hearth lends you its fire. Hold R.' } };\n" },
 });
 
 const roots = [];

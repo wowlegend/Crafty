@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { TRANSFORM_CAM_SEC, transformCamEnvelope, transformCamPose } from './transformCam.js';
+import { TRANSFORM_CAM_SEC, transformCamEnvelope, transformCamPose, advanceTransformCam, heldBlend, heldPose, REVEAL_TOP,
+  BOOM_DIST_M, BOOM_AIM_Y, BOOM_WALL_GAP_M, RETURN_SEC } from './transformCam.js';
+import { cutTransformCam } from './formRefusal.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 
 // S2-B1-M7a: the third-person transform-cam is PURE geometry+timing -> the pull-back/return envelope
@@ -64,5 +66,87 @@ describe('transformCamPose (FPV f=0 identity -> third-person f=1)', () => {
   it('TRANSFORM_CAM_SEC is a sane positive window', () => {
     expect(TRANSFORM_CAM_SEC).toBeGreaterThan(0.5);
     expect(TRANSFORM_CAM_SEC).toBeLessThan(3);
+  });
+});
+
+describe('the held view (W3-A B1): a form is held in third person, then returns to the eye', () => {
+  const start = () => ({ active: true, t: 0, fwd: [0, 0, -1], phase: 'reveal', back: 0 });
+  const run = (tc, seconds, holding, dt = 1 / 60) => { for (let s = 0; s < seconds - 1e-9; s += dt) advanceTransformCam(tc, dt, holding); return tc; };
+
+  it('holds at the reveal\'s top while a form is charging or worn, and stays held however long the form lasts', () => {
+    const tc = run(start(), 0.5, true);
+    expect(tc.phase).toBe('held');
+    expect(tc.t).toBeCloseTo(REVEAL_TOP * TRANSFORM_CAM_SEC, 9);
+    run(tc, 30, true);
+    expect(tc.active && tc.phase === 'held' && heldBlend(tc) === 1).toBe(true);
+  });
+
+  it('returns to the eye in RETURN_SEC once the form ends, easing the blend from 1 to 0', () => {
+    const tc = run(start(), 0.5, true);
+    advanceTransformCam(tc, 1 / 60, false);
+    expect(tc.phase).toBe('return');
+    const mid = run(tc, RETURN_SEC / 2, false);
+    expect(heldBlend(mid)).toBeGreaterThan(0);
+    expect(heldBlend(mid)).toBeLessThan(1);
+    run(tc, RETURN_SEC, false);
+    expect(tc.active).toBe(false);
+    expect(heldBlend(tc)).toBeNull();
+  });
+
+  it('a reveal that is not holding at its top (a charge let go) plays its own window and ends, as before', () => {
+    const tc = run(start(), TRANSFORM_CAM_SEC + 0.05, false);
+    expect(tc.active).toBe(false);
+    expect(tc.phase).toBe('reveal');
+  });
+
+  it('a cut while held returns from the held view; a cut in the reveal jumps to the reveal\'s return', () => {
+    const held = run(start(), 0.5, true);
+    cutTransformCam(held);
+    expect(held.phase).toBe('return');
+    const early = run(start(), 0.1, true);
+    cutTransformCam(early);
+    expect(early.phase).toBe('reveal');
+    expect(early.t).toBeCloseTo(0.78 * TRANSFORM_CAM_SEC, 9);
+  });
+
+  const eye = { x: 1, y: 2, z: 3 };
+  const aim = { x: 1, y: 1.93, z: 3 };
+  const dir = { x: 0, y: -Math.sin(0.3), z: -Math.cos(0.3) }; // looking north (-Z), pitched down
+
+  it('f = 0 is exactly the eye', () => {
+    expect(heldPose(eye, aim, dir, 0, null, {})).toEqual(eye);
+  });
+
+  it('f = 1 is BOOM_DIST_M back along the view from the aim, and carries the camera\'s yaw', () => {
+    const p = heldPose(eye, aim, dir, 1, null, {});
+    expect(Math.hypot(p.x - aim.x, p.y - aim.y, p.z - aim.z)).toBeCloseTo(BOOM_DIST_M, 9);
+    expect(p.z).toBeGreaterThan(aim.z); // behind a player looking north
+    const east = { x: Math.cos(0.3), y: -Math.sin(0.3), z: 0 };
+    const q = heldPose(eye, aim, east, 1, null, {});
+    expect(q.x).toBeLessThan(aim.x); // turned east, the boom swings west
+    expect(q.z).toBeCloseTo(aim.z, 9);
+  });
+
+  it('a wall nearer than the boom pulls it in to BOOM_WALL_GAP_M short of the wall, never past the aim', () => {
+    const p = heldPose(eye, aim, dir, 1, 2, {});
+    expect(Math.hypot(p.x - aim.x, p.y - aim.y, p.z - aim.z)).toBeCloseTo(2 - BOOM_WALL_GAP_M, 9);
+    const q = heldPose(eye, aim, dir, 1, 0.1, {});
+    expect(q).toEqual({ x: aim.x, y: aim.y, z: aim.z });
+    const far = heldPose(eye, aim, dir, 1, 50, {});
+    expect(Math.hypot(far.x - aim.x, far.y - aim.y, far.z - aim.z)).toBeCloseTo(BOOM_DIST_M, 9);
+  });
+
+  it('the boom at the reveal\'s top pose is the reveal\'s own camera, so the hand-over does not jump', () => {
+    const body = [0, 10, 0];
+    const fwd = [0, 0, -1];
+    const top = transformCamPose(body, fwd, REVEAL_TOP);
+    const [px, py, pz] = top.position;
+    const [lx, ly, lz] = top.lookAt;
+    const len = Math.hypot(lx - px, ly - py, lz - pz);
+    const d = { x: (lx - px) / len, y: (ly - py) / len, z: (lz - pz) / len };
+    const p = heldPose({ x: 0, y: 10 + EYE_HEIGHT_M, z: 0 }, { x: 0, y: 10 + BOOM_AIM_Y, z: 0 }, d, 1, null, {});
+    expect(p.x).toBeCloseTo(px, 9);
+    expect(p.y).toBeCloseTo(py, 9);
+    expect(p.z).toBeCloseTo(pz, 9);
   });
 });

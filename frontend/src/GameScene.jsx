@@ -28,7 +28,7 @@ import { EnhancedMagicSystem } from './EnhancedMagicSystem';
 import { NPCSystem } from './SimplifiedNPCSystem';
 import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
-import { LazyDragon } from './render/dragonLoader.js';
+import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { GPUSparkSystem } from './world/GPUSparkSystem';
 import { ElementZoneRenderSystem } from './world/ElementZoneRenderSystem';
 import { isPerfProbe } from './devtest/perfProbe';
@@ -53,6 +53,7 @@ import { activeTerrainMaterial } from './world/terrainMaterial.js';
 import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.js';
 import { FrameStall } from './devtest/FrameStall.jsx';
 import { PointLightPool } from './render/lightPool.jsx';
+import { LanternLights } from './render/LanternLights.jsx';
 import { onContextLost, onContextRestored } from './game/contextRecovery.js';
 // particleProbe/weatherGate/stormBed/audioBridge/climate imports moved with WeatherSystem -> src/render/WeatherSystem.jsx (A2.5).
 
@@ -195,6 +196,7 @@ export const GameScene = React.memo(function GameSceneRender({
   // (a mount toggle that flips only during capture setup, never in the hot loop).
   const captureStudio = useGameStore((s) => s.captureStudio);
   const qualityTier = useGameStore((s) => s.qualityTier);
+  const dragonDying = useGameStore((s) => s.dragonDying);
   // (sunAboveHorizon is no longer subscribed here: it used to re-render this scene to mount/unmount the GodRays pass at
   // every dawn and dusk. render/postFx.jsx PostTierDriver now reads it transiently and gates the built-once effect.)
   const frameCap = useGameStore((s) => s.frameCap);
@@ -456,6 +458,7 @@ export const GameScene = React.memo(function GameSceneRender({
         {/* The fixed per-tier set of point lights every chest beacon, cast, impact, beast core and boss light borrows
             (render/lightPool.jsx): the light count never changes with play, so no lit shader re-links mid-game. */}
         <PointLightPool />
+        <LanternLights />
 
         {/* W2 ocean: the stylized tropical-toon Gerstner water plane (replaces the old voxel water
             tops -- the mesher no longer emits water faces). Capture-frozen wave phase. */}
@@ -505,9 +508,10 @@ export const GameScene = React.memo(function GameSceneRender({
 
             <Nametags />
 
-            {bossActive && (
+            {dragonMounted({ bossActive, dragonDying }) && (
               <LazyDragon
                 bossActive={bossActive}
+                dying={dragonDying}
                 bossPositionRef={bossPositionRef}
                 bossPhase={bossPhase}
                 bossHealth={bossHealth}

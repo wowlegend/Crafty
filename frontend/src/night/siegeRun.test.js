@@ -4,6 +4,7 @@ import { WAVE_UNITS, CAPTAIN_SCALE, waveSizes } from './siegeDirector.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 import { EVENTS } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { recordPlaced } from '../world/blockRecord.js';
 
 // THE SIEGE, RUN (W3-A task script, unit N5): the director over a fake world. Each case drives nightfall and the 1 Hz
 // tick as the game does, and reads what the world and the store hold, never the director's insides.
@@ -13,18 +14,22 @@ const wrap = (d) => ((d + 540) % 360) - 180;
 const bearingOf = (e) => deg(Math.atan2(e.position.x, -e.position.z));
 const fromHearth = (e) => Math.hypot(e.position.x, e.position.z);
 
-function world({ night = 1, refuse = () => false, landScore = () => 3, day = [], player = { x: 0, z: 0 } } = {}) {
+function world({ night = 1, refuse = () => false, landScore = () => 3, day = [], player = { x: 0, z: 0 }, worldBlocks = new Map(), flameDrain } = {}) {
   let seed = 7;
   const rng = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-  const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: 42, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [] };
+  const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: 42, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [], worldBlocks,
+    notes: [], addNotification: (m) => state.notes.push(m) };
+  const flames = [];
   const mobs = [...day];
   const sent = [];
+  const lends = [];
   let nextId = 1000;
   let t = 0;
   const director = createSiegeDirector({
     getState: () => state,
-    setState: (patch) => Object.assign(state, patch),
+    setState: (patch) => { if ('hearthFlame' in patch) flames.push(patch.hearthFlame); Object.assign(state, patch); },
     mobs: () => mobs,
+    flameDrain,
     spawn: (x, z, type, tag) => {
       if (refuse(x, z)) return null;
       const e = { id: nextId++, type, position: { x, y: 50, z }, health: 20, maxHealth: 20, ...tag };
@@ -36,9 +41,10 @@ function world({ night = 1, refuse = () => false, landScore = () => 3, day = [],
     rng,
     landScore,
     emit: (name, ...args) => sent.push([name, ...args]),
+    lend: (n) => lends.push([n, sent.filter(([name]) => name === EVENTS.siegeWave).map(([, , wave]) => wave)]),
   });
   const at = (units) => { state.gameTime = HALF_CYCLE_UNITS + units; t = units * 400; director.tick(); };
-  return { director, state, mobs, sent, at, night };
+  return { director, state, mobs, sent, lends, at, night, flames };
 }
 const siegeMobs = (w) => w.mobs.filter((e) => e.siegeRole);
 
@@ -146,6 +152,23 @@ describe('the march', () => {
     for (const e of siegeMobs(w)) expect([e.marchX, e.marchZ]).toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
   });
 
+  it('a build of six blocks near the player draws the march off the Hearth, read again at each wave launch', () => {
+    const player = { x: 30, z: 0 };
+    const w = world({ player });
+    w.director.nightfall(1);
+    w.at(0);
+    for (const e of siegeMobs(w)) expect([e.marchX, e.marchZ], 'no build yet').toEqual([HEARTH_BRAZIER.x, HEARTH_BRAZIER.z]);
+    // Six blocks in a row at x 30..35, z 4: read at the next wave's launch, not before it.
+    w.state.worldBlocks = recordPlaced(w.state.worldBlocks, Array.from({ length: 6 }, (_, i) => `${30 + i}_10_4`), 3);
+    w.at(1);
+    for (const e of siegeMobs(w)) expect(e.marchX, 'the build was read between launches').toBe(HEARTH_BRAZIER.x);
+    // The next wave's members are new marchers, so their first step is straight at the objective the launch read.
+    w.at(WAVE_UNITS[1]);
+    const second = siegeMobs(w).filter((e) => e.siegeWave === 1);
+    expect(second.length, 'SETUP: wave 2 placed no one').toBeGreaterThan(0);
+    for (const e of second) expect([e.marchX, e.marchZ]).toEqual([33, 4.5]);
+  });
+
   it('dawn releases the marchers and ends the siege; a load that nulls the siege ends it on the next tick', () => {
     const w = world();
     w.director.nightfall(1);
@@ -233,5 +256,94 @@ describe('the captain\'s kill breaks the siege (W3-A N6a)', () => {
     w.director.dawn();
     w.director.kill(captain);
     expect(rushes()).toBe(0);
+  });
+});
+
+describe('the Hearth\'s lend is asked once a night, on wave 3\'s first placement (W3-A R1)', () => {
+  it('asks once, as wave 3 is first placed, though the wave takes several ticks to place', () => {
+    const w = world({ night: 9 });
+    w.director.nightfall(9);
+    expect(waveSizes(9)[2]).toBeGreaterThan(PLACE_PER_TICK);
+    for (let u = 0; u < WAVE_UNITS[2]; u += 10) w.at(u);
+    expect(w.lends, 'nothing before wave 3').toEqual([]);
+    for (let u = WAVE_UNITS[2]; u <= WAVE_UNITS[2] + 20; u += 1) w.at(u);
+    expect(w.lends).toHaveLength(1);
+    // Asked on the tick that placed wave 3's first members, with that placement already announced.
+    expect(w.lends[0][0]).toBe(9);
+    expect(w.lends[0][1].at(-1)).toBe(3);
+    expect(w.lends[0][1].filter((wave) => wave === 3)).toHaveLength(1);
+  });
+
+  it('a new night asks again, and a broken siege before wave 3 asks nothing', () => {
+    const w = world();
+    w.director.nightfall(1);
+    for (let u = 0; u <= WAVE_UNITS[2] + 10; u += 10) w.at(u);
+    w.director.dawn();
+    w.director.nightfall(2);
+    for (let u = 0; u <= WAVE_UNITS[2] + 10; u += 10) w.at(u);
+    expect(w.lends.map(([n]) => n)).toEqual([1, 2]);
+    const v = world();
+    v.director.nightfall(1);
+    v.at(0);
+    v.state.siege = { ...v.state.siege, broken: true };
+    for (let u = 10; u <= WAVE_UNITS[2] + 10; u += 10) v.at(u);
+    expect(v.lends).toEqual([]);
+  });
+});
+
+describe('the Hearth\'s flame (H1)', () => {
+  const onBrazier = (w, n) => {
+    for (const e of siegeMobs(w).slice(0, n)) { e.position.x = HEARTH_BRAZIER.x + 1; e.position.z = HEARTH_BRAZIER.z; }
+  };
+  // A tick every unit of game time is 0.4 s of world time here, so 75 units are the 30 s two marchers take.
+  const run = (w, from, to) => { for (let u = from; u <= to; u++) w.at(u); };
+
+  it('two marchers left on the brazier douse it in 30 s, written to the store in quarters and once at 0, with a line', () => {
+    const w = world({ player: { x: 80, z: 0 } });
+    w.director.nightfall(1);
+    w.at(0);
+    onBrazier(w, 2);
+    run(w, 1, 74);
+    expect(w.state.hearthFlame, 'out before 30 s').toBeGreaterThan(0);
+    run(w, 75, 76);
+    expect(w.flames).toEqual([0.75, 0.5, 0.25, 0]);
+    expect(w.state.notes).toEqual(['notice.hearthDoused']);
+    // Doused, the Hearth leaves the lit lights: the siege no longer marches on it.
+    w.at(WAVE_UNITS[1]);
+    const second = siegeMobs(w).filter((e) => e.siegeWave === 1);
+    expect(second.length, 'SETUP: wave 2 placed no one').toBeGreaterThan(0);
+    for (const e of second) expect([e.marchX, e.marchZ]).toEqual([80, 0]);
+  });
+
+  it('marchers off the brazier, a dead one, or the bet switched off drain nothing', () => {
+    const w = world({ player: { x: 80, z: 0 } });
+    w.director.nightfall(1);
+    w.at(0);
+    run(w, 1, 120);
+    expect(w.flames, 'marchers on their ring drained it').toEqual([]);
+    onBrazier(w, 2);
+    for (const e of siegeMobs(w).slice(0, 2)) e.health = 0;
+    run(w, 121, 240);
+    expect(w.flames, 'dead marchers drained it').toEqual([]);
+    const off = world({ player: { x: 80, z: 0 }, flameDrain: 0 });
+    off.director.nightfall(1);
+    off.at(0);
+    onBrazier(off, 2);
+    run(off, 1, 120);
+    expect(off.flames).toEqual([]);
+  });
+
+  it('a relight from elsewhere is the flame from then on', () => {
+    const w = world({ player: { x: 80, z: 0 } });
+    w.director.nightfall(1);
+    w.at(0);
+    onBrazier(w, 2);
+    run(w, 1, 40);
+    expect(w.state.hearthFlame).toBe(0.5);
+    w.state.hearthFlame = 1;
+    run(w, 41, 50);
+    expect(w.state.hearthFlame, 'the director wrote over the relight').toBe(1);
+    run(w, 51, 60);
+    expect(w.state.hearthFlame).toBe(0.75);
   });
 });

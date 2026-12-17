@@ -12,6 +12,8 @@ export default defineConfig({
     // tests/e2e/** are Playwright specs (*.spec.js, import @playwright/test) — never run by vitest
     exclude: [...configDefaults.exclude, 'tests/e2e/**'],
     testTimeout: 20000,
+    // The zh-CN table is loaded before every file, as it is in the game a moment after the flip (the file says why).
+    setupFiles: ['tests/_support/zhStrings.setup.js'],
     // COVERAGE IS AN INSTRUMENT HERE, NOT A GATE — and deliberately has NO thresholds.
     //
     // 113 of the 131 gate tests read their target as TEXT and execute none of it, so a 2,559-test headline

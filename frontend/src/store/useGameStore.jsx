@@ -24,6 +24,7 @@ import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from 
 import { hitDirection } from '../game/damageDirection.js';
 import { hurtStopMs } from '../game/hurtFeel.js';
 import { stackHitstop } from '../game/hitstop.js';
+import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.js';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.js';
 import { voxelIndex } from '../world/chunkLayout.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.js';
@@ -32,6 +33,7 @@ import { BLOCK_ID } from '../world/blockIds.js';
 import { lanternsIn } from '../world/lanternIndex.js';
 import { worldNow } from '../game/worldClock.js';
 import { EVENTS, emit } from '../game/eventBus.js';
+import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.js';
 
 // How long ONE attacker must wait before it can damage the player again. This was an inline 500 applied
 // to a single global timestamp, which made it a world-wide budget rather than a per-attacker cooldown —
@@ -71,6 +73,8 @@ const effectiveWith = (level, equipment) => computeEffective(levelAttributes(lev
 // getVerbMods is read every frame by the verb sites; the fold is redone only when the talent map or the relic tiers (each
 // replaced on every change, never mutated) or the relic changes, so a frame allocates nothing. Frozen, since every
 // caller shares it.
+// The locale last asked for: a flip to zh-CN waits for its lines, and a flip back to en meanwhile must win.
+let wantLocale = 'en';
 let _verbModsKey = { talents: undefined, relic: undefined, tiers: undefined, mods: null };
 function verbModsFor(unlockedTalents, relic, relicTiers) {
   const k = _verbModsKey;
@@ -203,6 +207,15 @@ export const useGameStore = create((set, get) => ({
     locale: 'en',
     setLocale: (loc) => {
       const next = loc === 'zh-CN' ? 'zh-CN' : 'en';
+      // zh-CN's lines are their own chunk (i18n/strings.js loadZhStrings): the flip waits for them, so no frame shows
+      // English under a Chinese locale; once fetched, it is immediate. A later flip back to en wins over a late fetch.
+      if (next === 'zh-CN' && !zhStringsLoaded()) {
+        wantLocale = next;
+        // A failed fetch leaves the game in English; the next pick of Chinese fetches again.
+        loadZhStrings().then(() => { if (wantLocale === 'zh-CN') get().setLocale('zh-CN'); }, () => {});
+        return;
+      }
+      wantLocale = next;
       set({ locale: next });
       // M6 #5: keep <html lang> in sync (was static 'en' -> wrong for screen readers/SEO under zh-CN).
       // The locale values are valid BCP-47 codes; harmless under capture (the attr is invisible).
@@ -302,6 +315,7 @@ export const useGameStore = create((set, get) => ({
             Object.assign(patch, { maxHealth, maxMana, playerHealth: Math.min(state.playerHealth, maxHealth), mana: Math.min(state.mana, maxMana) });
         }
         set(patch);
+        emit(EVENTS.forgeBought);
         return r;
     },
     isPlayerInvincible: () => false,
@@ -470,12 +484,26 @@ export const useGameStore = create((set, get) => ({
     hitstopFrozenTotal: 0,
     triggerHitstop: (ms) => {
         const cur = get();
+        // A freeze inside the killing blow's slow motion would cut it short; none is taken until the ramp ends.
+        if (slowMoBlocksHitstop(performance.now(), cur.slowMoStart)) return;
         const next = stackHitstop({ until: cur.hitstopUntil, start: cur.hitstopStart }, performance.now(), ms);
         if (next.until !== cur.hitstopUntil || next.start !== cur.hitstopStart) {
             const banked = next.start !== cur.hitstopStart ? Math.max(0, cur.hitstopUntil - cur.hitstopStart) : 0;
             set({ hitstopUntil: next.until, hitstopStart: next.start, hitstopFrozenTotal: (cur.hitstopFrozenTotal || 0) + banked });
         }
     },
+
+    // The killing blow's slow motion (game/slowMo.js): the ramp in force starts at slowMoStart (0: none), and every
+    // earlier ramp's lost world time is banked in slowMoLostTotal, as the hitstop banks its bursts.
+    slowMoStart: 0,
+    slowMoLostTotal: 0,
+    triggerSlowMo: (at) => {
+        const cur = get();
+        set({ slowMoStart: at, slowMoLostTotal: (cur.slowMoLostTotal || 0) + slowMoLost(at, cur.slowMoStart) });
+    },
+    // The slain dragon stays drawn, collapsing, through the slow motion (render/BossEntity.jsx's dying pose), after
+    // the encounter itself has ended.
+    dragonDying: false,
 
     // S1-D-M1: Transient bloom-spike. Spell impacts set this to `performance.now() + ms`;
     // a useFrame consumer in the EffectComposer drives the Bloom effect's intensity up
@@ -532,6 +560,8 @@ export const useGameStore = create((set, get) => ({
     playSpatialSound: null, // render/SpatialAudioController.jsx
     requestPointerLock: null, // GameScene.jsx: the canvas's lock request
     spawnMob: null, // systems/SpawnerSystem.jsx
+    recentSpawns: null, // systems/SpawnerSystem.jsx: the last 64 game spawns (systems/spawnMob.js)
+    ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
     spawnDeterministicCast: null, // EnhancedMagicSystem.jsx, for the visual fixtures (devtest/devBridge.js)
@@ -552,6 +582,16 @@ export const useGameStore = create((set, get) => ({
     rewardedShrines: [],
     reachShrine: (key) => set((s) => (s.reachedShrines.includes(key) ? s : { reachedShrines: [...s.reachedShrines, key] })),
     rewardShrine: (key) => set((s) => (s.rewardedShrines.includes(key) ? s : { rewardedShrines: [...s.rewardedShrines, key] })),
+    // The shrines relit (W3-B), chunk keys: each is a light (game/lights.js).
+    litShrines: [],
+    lightShrine: (key) => set((s) => (s.litShrines.includes(key) ? s : { litShrines: [...s.litShrines, key] })),
+    // The quest spine's record { index, accepted, done } (night/questSpine.js), saved in questState.spine; the night chunk
+    // keeps it safe and moves it (night/questSpineRun.js). spineCard is the dialogue card's line while it shows; spineTalk
+    // and spineViews are the chunk's, null until it installs.
+    questSpine: null,
+    spineCard: null,
+    spineTalk: null,
+    spineViews: null,
 
     // damageMob / checkMobCollision DELETED 2026-08-11 along with their setters: a write-only mirror of
     // the GameMethods singleton that all eleven live consumers actually read. Two publication mechanisms
@@ -873,12 +913,23 @@ export const useGameStore = create((set, get) => ({
     lastNightfall: null,
     // The siege in progress as its director holds it ({ night, bearings, wave, captainId, ... }), or null.
     siege: null,
+    // The hold at a frontier shrine in progress (night/shrineHoldRun.js), { key, x, y, z, startedAt,
+    // durationMs, outsideSince }, or null. Per session: a load ends it.
+    shrineHold: null,
     // The Hearth's flame, 0 to 1, in quarter steps (H1's director writes it, at each quarter and at 0).
     hearthFlame: 1,
     // The dawn rush the captain's death starts, { night, startedAt } (gameTime), or null: the clock runs to day, and the
     // crossing into day ends it.
     dawnRush: null,
     startDawnRush: () => set((s) => (s.isDay || s.dawnRush ? s : { dawnRush: { night: s.nightCount, startedAt: s.gameTime } })),
+    // Light the cold Hearth (night/kindle.js runKindle), published by the night chunk when it installs; null before.
+    kindleHearth: null,
+    // Relight a doused Hearth (night/hearthFlame.js relightHearth), published by the night chunk when it installs.
+    relightHearth: null,
+    // Start a hold at a frontier shrine (night/shrineHoldRun.js begin), and the hold's ring and bar
+    // (night/shrineHoldViews.jsx), published by the night chunk when it installs; null before.
+    holdShrine: null,
+    holdViews: null,
 
     // EMBER (game/ember.js): the one Aspect meter. Day kills fill it (useEmberAccrual, App), day placements fill it up
     // to the day's allowance (accrueBuildEmber, world/placeAtHit.js), the four verbs spend it, dawn empties it
@@ -1249,6 +1300,7 @@ export const useGameStore = create((set, get) => ({
                 // crossing a nightfall records is never a load.
                 lastNightfall: null,
                 siege: null,
+                shrineHold: null,
                 dawnRush: null,
                 hearthFlame: 1,
                 worldSeed,
@@ -1281,6 +1333,7 @@ export const useGameStore = create((set, get) => ({
                 fieldGuide,
                 reachedShrines: shrines.reached,
                 rewardedShrines: shrines.rewarded,
+                litShrines: shrines.lit,
                 chests,
                 maxHealth,
                 maxMana,
@@ -1296,6 +1349,8 @@ export const useGameStore = create((set, get) => ({
                 // log is a fresh log, its key null (a new world's: buildSaveData writes `state.questState || null`) or
                 // absent (a save from before the log): never the session's, which is the world loaded before.
                 questState: liveQuestState(saveData.questState ?? null, owed.claimedQuestIds),
+                questSpine: saveData.questState?.spine && typeof saveData.questState.spine === 'object' ? saveData.questState.spine : null,
+                spineCard: null,
                 worldLoadedAt: (state.worldLoadedAt || 0) + 1,
             };
         });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, insertEntry, foldAll, fragmentName, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, landedClaims, collapseAfterMerge, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ, conflictAdvice, DECISIONS } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -43,6 +43,13 @@ describe('claimDecision', () => {
   it('--jump skips the queue but never a live lock', () => {
     expect(claimDecision(state([pr(4, [QUEUED], { [QUEUED]: ago(30) })]), 8, { jump: true }).act).toBe('take');
     expect(claimDecision(state([pr(7, [LOCK], { [LOCK]: ago(10) })]), 8, { jump: true }).act).toBe('wait');
+  });
+  it('a queued PR whose ci ok is red holds no place ahead of a later one', () => {
+    const red = { ...pr(4, [QUEUED], { [QUEUED]: ago(30) }), red: true };
+    const s = state([red, pr(8, [QUEUED], { [QUEUED]: ago(20) }), pr(9, [QUEUED], { [QUEUED]: ago(10) })]);
+    expect(claimDecision(s, 8).act).toBe('take');
+    expect(claimDecision(s, 9)).toMatchObject({ act: 'wait', why: '#8 is first in the queue' });
+    expect(claimDecision(s, 4).act).toBe('take');
   });
   it('the holder is told it holds', () => {
     expect(claimDecision(state([pr(7, [LOCK], { [LOCK]: ago(1) })]), 7).act).toBe('held');
@@ -96,13 +103,14 @@ describe('holderIdle', () => {
     expect(holderIdle(done(IDLE_MINUTES + 1), NOW)).toMatchObject({ stale: true, green: true });
     expect(holderIdle(done(IDLE_MINUTES + 1, 'failure'), NOW)).toMatchObject({ stale: true, green: false });
   });
-  // A queued PR's CI usually finished long before its turn: the claim starts its clock, or the next claim lands its
-  // pre-fold head for it seconds after it took the lock (it happened to #128 on 2026-12-17).
   it('a claim on a head whose CI finished long ago starts the clock again', () => {
     const late = (claimedMin) => h({ at: ago(claimedMin), headAt: ago(60), ci: { status: 'completed', conclusion: 'success', completedAt: ago(55) } });
     expect(holderIdle(late(1), NOW).stale).toBe(false);
     expect(holderIdle(late(IDLE_MINUTES - 1), NOW).stale).toBe(false);
     expect(holderIdle(late(IDLE_MINUTES + 1), NOW)).toMatchObject({ stale: true, green: true });
+  });
+  it('a claim after the verdict means the holder is still working: a green run that finished while it was queued', () => {
+    expect(holderIdle(h({ at: ago(2), headAt: ago(50), ci: { status: 'completed', conclusion: 'success', completedAt: ago(IDLE_MINUTES + 10) } }), NOW).stale).toBe(false);
   });
   it('a push after the verdict means the holder is still working', () => {
     expect(holderIdle(h({ headAt: ago(2), ci: { status: 'completed', conclusion: 'failure', completedAt: ago(IDLE_MINUTES + 10) } }), NOW).stale).toBe(false);
@@ -154,6 +162,13 @@ describe('the DECISIONS fold', () => {
     expect(renumber('item D+1 and D+2; ID+1 and D+9 stay', { 1: 595, 2: 596 })).toBe('item 595 and 596; ID+1 and D+9 stay');
   });
 
+  it('in code, a citation is renumbered and arithmetic on a D is not', () => {
+    const map = { 1: 602, 2: 603, 3: 604 };
+    expect(renumberCited('// the siege (item D+1)\nconst n = D+1;', map)).toBe('// the siege (item 602)\nconst n = D+1;');
+    expect(renumberCited(' * items D+1, D+2 and D+3 say why', map)).toBe(' * items 602, 603 and 604 say why');
+    expect(renumberCited('see item D+9', map)).toBe('see item D+9');
+  });
+
   it('a placeholder in a code span describes the format and is left as written', () => {
     expect(renumber('write items `D+1`, `D+2` and cite `item D+1`; this is item D+1', { 1: 595, 2: 596 })).toBe('write items `D+1`, `D+2` and cite `item D+1`; this is item 595');
     expect(fragmentMap('## h\n\nD+1. **a**, cite as `item D+7`\n', 595)).toEqual({ 1: 595 });
@@ -183,6 +198,71 @@ describe('the DECISIONS fold', () => {
   });
 });
 
+describe('foldTargets', () => {
+  it('renumbers the branch refs but never the files that teach the notation', () => {
+    const touched = [
+      'docs/superpowers/DECISIONS.md',
+      'docs/superpowers/decisions.d/x.md',
+      'memory/registry.jsonl',
+      'frontend/src/game/lights.js',
+      'frontend/scripts/dev/land.mjs',
+      'frontend/tests/scripts/land.test.js',
+      'frontend/public/a.png',
+    ];
+    expect(foldTargets(touched)).toEqual([
+      { rel: 'memory/registry.jsonl', code: false },
+      { rel: 'frontend/src/game/lights.js', code: true },
+    ]);
+  });
+});
+
+describe('strandedItems', () => {
+  const main = '# DECISIONS\n\n## 2026-12-14\n\n619. **the dragon two**\n\n618. **the dragon**\n\n617. **older**\n';
+  it('names a fold that main never got: numbers it lacks and numbers it gave to another item', () => {
+    const head = '# DECISIONS\n\n## 2026-12-14\n\n620. **beat c**\n\n619. **beat b**\n\n618. **beat a**\n\n617. **older**\n';
+    expect(strandedItems(main, head)).toEqual([620, 619, 618]);
+  });
+  it('names nothing on a branch whose record is main\'s, or main\'s plus nothing of its own', () => {
+    expect(strandedItems(main, main)).toEqual([]);
+    expect(strandedItems(main + '\n616. **oldest**\n', main)).toEqual([]);
+  });
+});
+
+describe('landedClaims', () => {
+  const main = '# Cursor\n\n**Queued, PR #123** (items D+1 to D+46).\n**Landed, PR #120** (the lock).\n';
+  it('names a line that says this PR landed and main does not hold', () => {
+    const head = '# Cursor\n\n**Landed, PR #123** (items 629 to 674).\n**Landed, PR #120** (the lock).\n';
+    expect(landedClaims(main, head, 123)).toEqual(['**Landed, PR #123** (items 629 to 674).']);
+  });
+  it('names nothing for main\'s own lines, another PR, or a number that only starts with this one', () => {
+    expect(landedClaims(main, main, 123)).toEqual([]);
+    expect(landedClaims(main, main, 120)).toEqual([]);
+    expect(landedClaims(main, main + '**Landed, PR #1234** (later).\n', 123)).toEqual([]);
+  });
+});
+
+describe('collapseAfterMerge: one registry row per id after merging main in', () => {
+  const row = (id, extra = {}) => JSON.stringify({ id, state: 'open', ...extra });
+  it('keeps main\'s own copy of an id the merge left twice, at the first copy\'s place, even at the same state', () => {
+    const mainText = [row('a', { note: 'main' }), row('b')].join('\n');
+    const merged = [row('a', { note: 'branch' }), row('b'), row('c'), row('a', { note: 'main' })].join('\n');
+    const r = collapseAfterMerge(merged, mainText);
+    expect(r.conflicts).toEqual([]);
+    expect(r.collapsed).toEqual(['a']);
+    expect(r.text.split('\n')).toEqual([row('a', { note: 'main' }), row('b'), row('c')]);
+  });
+  it('falls back to the copy furthest along where neither is main\'s, and names a same-state clash for a hand merge', () => {
+    const merged = [row('x'), row('x', { state: 'closed' })].join('\n');
+    expect(collapseAfterMerge(merged, '').text).toBe(row('x', { state: 'closed' }));
+    const clash = [row('y', { note: 1 }), row('y', { note: 2 })].join('\n');
+    expect(collapseAfterMerge(clash, '')).toEqual({ text: clash, collapsed: [], conflicts: ['y'] });
+  });
+  it('leaves a registry with no repeated id as it was', () => {
+    const t = [row('a'), row('b')].join('\n') + '\n';
+    expect(collapseAfterMerge(t, t)).toEqual({ text: t, collapsed: [], conflicts: [] });
+  });
+});
+
 describe('lookGate: a visual PR lands on its real-GPU look verdict', () => {
   const run = (status, conclusion, started_at = '2026-12-13T10:00:00Z') => ({ status, conclusion, started_at, html_url: 'u' });
   it('no look run is not a visual PR: land', () => {
@@ -201,5 +281,19 @@ describe('lookGate: a visual PR lands on its real-GPU look verdict', () => {
   it('the newest run decides: an old pass does not cover a new failure', () => {
     const runs = [run('completed', 'success', '2026-12-13T09:00:00Z'), run('completed', 'failure', '2026-12-13T11:00:00Z')];
     expect(lookGate(runs, []).code).toBe(1);
+  });
+});
+
+describe('conflictAdvice: what prepare says when main does not merge', () => {
+  it('a DECISIONS conflict names the stale fold and the revert that clears it', () => {
+    const say = conflictAdvice(`${DECISIONS}\nsrc/a.js`, 126);
+    expect(say).toContain('#126');
+    expect(say).toContain('src/a.js');
+    expect(say).toMatch(/git revert/);
+  });
+  it('a conflict elsewhere is resolved by hand, with no word of a fold', () => {
+    const say = conflictAdvice('src/a.js', 126);
+    expect(say).toContain('src/a.js');
+    expect(say).not.toMatch(/revert/);
   });
 });

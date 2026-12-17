@@ -957,3 +957,39 @@ describe('the void guard fires under the world, never in it, and it and the resp
     expect(at().y, 'the respawn did not stand the player on the origin\'s ground').toBeCloseTo(LAND_TOP + 0.95, 1);
   });
 });
+
+// W3-A N8: THE RESPAWN AFTER A DEATH RISES AT THE LIT LIGHT NEAREST THE FALL (game/spawnPlacement.js respawnAnchor,
+// besideLightGround; the Player's respawn effect reads where the body lay). A lantern on the land at (3, 30, 22), 20 m
+// from the Hearth's brazier: a death 7.5 m from it rises on a column beside it, standing on the land, not in it; a
+// death nearer the Hearth rises at the origin as before. The lantern is the store's index alone (no block is meshed):
+// the probe reads the land there, which is what besideLightGround reads beside a real one.
+describe('the respawn after a death rises at the lit light nearest the fall', () => {
+  const LANTERN = Object.freeze({ x: 3, y: LAND_TOP, z: 22 });
+  /** Lay the body at `death`, die, respawn, and play until it stands; where it stood. */
+  function dieAndRise(hz, death) {
+    standPlayer(hz);
+    act(() => { useGameStore.setState({ hearthLit: true, hearthFlame: 1, lanterns: [LANTERN] }); });
+    h.body.setTranslation({ x: death.x, y: LAND_TOP + 0.95, z: death.z }, true);
+    act(() => { useGameStore.setState({ isAlive: false }); });
+    for (let i = 0; i < 10; i++) frame(hz);
+    act(() => { useGameStore.setState({ isAlive: true }); });
+    const rows = [];
+    for (let i = 0; i < 2 * hz; i++) { frame(hz); rows.push(reading()); }
+    return { end: at(), deepest: Math.max(...rows.slice(-hz).map((r) => r.depth)) };
+  }
+  for (const hz of [60, 120]) {
+    it(`${hz} Hz: a death 7.5 m from a lantern and 12.7 m from the Hearth rises beside the lantern, on the land`, () => {
+      const r = dieAndRise(hz, { x: 3.5, z: 15 });
+      const fromLantern = Math.hypot(r.end.x - (LANTERN.x + 0.5), r.end.z - (LANTERN.z + 0.5));
+      expect(fromLantern, `the respawn did not rise beside the lantern ${JSON.stringify(r)}`).toBeLessThan(1.5);
+      expect(fromLantern, `the respawn stood on the lantern's own column ${JSON.stringify(r)}`).toBeGreaterThan(0.5);
+      expect(r.end.y, `the respawn beside the lantern does not stand on the land ${JSON.stringify(r)}`).toBeCloseTo(LAND_TOP + 0.95, 1);
+      expect(r.deepest, `the capsule reached into solid after the respawn ${JSON.stringify(r)}`).toBeLessThanOrEqual(TOL);
+    });
+  }
+  it('a death nearer the Hearth, the lantern standing, rises at the origin corner', () => {
+    const r = dieAndRise(60, { x: 2, z: 6 });
+    expect(Math.hypot(r.end.x, r.end.z), `the respawn left the origin ${JSON.stringify(r)}`).toBeLessThan(0.75);
+    expect(r.end.y).toBeCloseTo(LAND_TOP + 0.95, 1);
+  });
+});

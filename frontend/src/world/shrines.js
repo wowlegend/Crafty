@@ -39,13 +39,14 @@ export function landmarkAt(cx, cz) {
 // lookup for each chunk that hashes as a landmark. The HUD, minimap and compass throttle to about once a second;
 // FarBeacon (Terrain.jsx) asks every frame at maxChunks 16, which is why landmarkAt caches. It reads no store or ref a
 // loop writes, so Game-Loop Isolation holds either way.
-export function nearestLandmark(playerX, playerZ, maxChunks = 8) {
+// `skip(key)`, when given, passes over a landmark by its chunk key `${cx}_${cz}` (a relit shrine, W3-B).
+export function nearestLandmark(playerX, playerZ, maxChunks = 8, skip = null) {
   const pcx = Math.floor(playerX / CHUNK), pcz = Math.floor(playerZ / CHUNK);
   let best = null;
   for (let dz = -maxChunks; dz <= maxChunks; dz++) {
     for (let dx = -maxChunks; dx <= maxChunks; dx++) {
       const site = landmarkAt(pcx + dx, pcz + dz);
-      if (!site) continue;
+      if (!site || (skip && skip(`${site.cx}_${site.cz}`))) continue;
       const dist = Math.hypot(site.worldX - playerX, site.worldZ - playerZ);
       if (!best || dist < best.dist) best = { ...site, dist };
     }

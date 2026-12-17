@@ -6,6 +6,8 @@ import { BASE_CAPSULE } from './beasts.js';
 import { placeBody, CONTROLLER_OFFSET } from './kinematicMove.js';
 import { resetStance } from './stanceState.js';
 import { chunkOf } from '../world/chunkLayout.js';
+import { nearestLit } from './lights.js';
+import { SHRINE_RISE_M } from './frontier.js';
 
 export const SPAWN_FREEZE_Y = 120;      // hold in the sky until the world builds / on void-fall
 // THE SPAWN'S WAIT FOR ITS GROUND IS TIME, NOT FRAMES. Chunk streaming follows the camera (world/Terrain.jsx): two
@@ -42,6 +44,7 @@ const VOID_LINE_Y = 0.5 + BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius;
 /** Has the body, its centre at `y`, fallen out of the bottom of the world. */
 export function isVoidFall(y) { return y < VOID_LINE_Y; }
 
+const ORIGIN = Object.freeze({ x: 0, z: 0 });
 const SPAWN_HOLD = Object.freeze({ x: 0, y: SPAWN_FREEZE_Y, z: 0 });
 const STILL = Object.freeze({ x: 0, y: 0, z: 0 });
 
@@ -56,15 +59,35 @@ const STILL = Object.freeze({ x: 0, y: 0, z: 0 });
  *   eye    the camera's height over the body's centre (combat/swingOrigin.js EYE_HEIGHT_M)
  *   spawn  the Player's refs: { placed (spawnPosSet), probeWait (spawnProbeWaitRef, seconds) }
  */
-export function returnToSpawn(world, body, camera, eye, spawn) {
+export function returnToSpawn(world, body, camera, eye, spawn, anchor = null) {
   spawn.placed.current = false;
   spawn.probeWait.current = 0;
+  if (spawn.anchor) spawn.anchor.current = anchor;
+  const hold = spawnHold(anchor);
   if (body) {
-    placeBody(world, body, SPAWN_HOLD);
+    placeBody(world, body, hold);
     body.setLinvel(STILL, true);
   }
   resetStance();
-  camera.position.set(SPAWN_HOLD.x, SPAWN_HOLD.y + eye, SPAWN_HOLD.z);
+  camera.position.set(hold.x, hold.y + eye, hold.z);
+}
+
+/** Where the body and the camera wait for the spawn's ground: over the origin corner, or over the light a respawn rises
+ *  at (respawnAnchor). */
+export function spawnHold(anchor) {
+  return anchor ? { x: anchor.x, y: SPAWN_FREEZE_Y, z: anchor.z } : SPAWN_HOLD;
+}
+
+// THE RESPAWN RISES AT THE LIT LIGHT NEAREST THE FALL (W3-A N8; the brief's rule, game/lights.js). The Hearth is the origin
+// spawn's own plinth, so a fall nearest it, or one with no light lit, rises at the origin corner as before; a fall
+// nearest a lantern, or a shrine, rises beside that light. The fall is where the body lies: it is held there while the
+// player is dead (Components.jsx). A void fall is not a death and still goes to the origin.
+/** The light a fall at (x, z) rises at ({ kind, x, z, y? }), or null for the origin spawn. */
+export function respawnAnchor(x, z, lights) {
+  const near = nearestLit(x, z, lights);
+  if (!near || near.kind === 'hearth') return null;
+  // A shrine's crystal stands on an 11 m plinth: the fall rises on the ground beside it.
+  return near.kind === 'shrine' ? { ...near, z: near.z + SHRINE_RISE_M } : near;
 }
 
 // blockGroundY: highest placed-block y at origin, or null. physicsY: raycast ground, or null.
@@ -138,13 +161,20 @@ function groundUnder(probe, x, z, ground, shape) {
  *   spawn  resolveSpawnGround's answer for a frame that spawns (not a retry)
  *   probe  the ground probe (Terrain.jsx getMobGroundLevel), or null when there is none
  *   shape  the body's capsule as it is now ({ halfHeight, radius }: a beast form's, or the base one)
+ *   at     where it stands: the origin corner, or for a respawn at a light the column beside it (besideLightGround), or
+ *          the light itself while that ground has not answered
  */
-export function spawnSpot(spawn, probe, shape = BASE_CAPSULE) {
+export function spawnSpot(spawn, probe, shape = BASE_CAPSULE, at = ORIGIN) {
   if (spawn.blind && probe) {
-    const near = nearestAnsweringColumn(probe);
+    const near = nearestAnsweringColumn(probe, at);
     if (near) return { x: near.x, y: spawnTargetY(groundUnder(probe, near.x, near.z, near.y, shape)), z: near.z, blind: false };
   }
-  return { x: 0, y: spawnTargetY(spawn.groundY), z: 0, blind: !!spawn.blind };
+  // The origin corner's ground is already the highest of the four columns the base capsule stands across
+  // (spawnCornerGround); a column beside a light is read alone (besideLightGround), so a beast form's wider capsule there
+  // is stood clear of the columns it reaches, the lantern's among them.
+  const onColumn = at !== ORIGIN && probe && !spawn.blind;
+  const y = onColumn ? groundUnder(probe, at.x, at.z, spawn.groundY, shape) : spawn.groundY;
+  return { x: at.x, y: spawnTargetY(y), z: at.z, blind: !!spawn.blind };
 }
 
 // THE BLIND DROP IS FOLLOWED. The fallback drops the body from SPAWN_FALLBACK_Y over a corner whose ground has not
@@ -162,9 +192,10 @@ const CORNER_REACH = 1; // further from the corner than this, the body stands on
  *   follow  { left }: the seconds of following left (SPAWN_PROBE_MAX_SEC from the drop)
  *   ground  spawnCornerGround's answer this frame (null until every column answers)
  *   at      the body's centre; reach: its centre's height over its lowest point (half-height + radius)
+ *   from    where the drop was made: the origin corner, or the light a respawn rises at
  */
-export function followBlindDrop(follow, ground, at, reach, stepSec) {
-  if (Math.hypot(at.x, at.z) > CORNER_REACH) { follow.left = 0; return null; }
+export function followBlindDrop(follow, ground, at, reach, stepSec, from = ORIGIN) {
+  if (Math.hypot(at.x - from.x, at.z - from.z) > CORNER_REACH) { follow.left = 0; return null; }
   if (ground == null) { follow.left = Math.max(0, follow.left - stepSec); return null; }
   follow.left = 0;
   return at.y - reach < ground ? spawnTargetY(ground) : null;
@@ -186,6 +217,40 @@ export function spawnCornerGround(probe) {
     top = Math.max(top, y);
   }
   return top;
+}
+
+// A LIGHT STANDS ON ONE BLOCK, NOT AT A CORNER OF FOUR. A lantern's column is the lantern, its top the probe's ground there,
+// so a respawn at a light rises on a column beside it, at that column's middle: the one whose ground is nearest the floor
+// the light stands on (its cell's y), the four sides before the four corners on a tie. A light given without a floor (a
+// shrine, as x and z) is read against its own column's ground. The light's own column answering is the proof its chunk
+// is in; a column beside it that answers nothing (dug out, or across a chunk border still streaming) is passed over.
+const BESIDE = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+const answers = (y) => Number.isFinite(y) && y > PROBE_MIN_Y;
+
+/** Where a respawn at `light` ({ x, z, y? }) stands: { x, z, y }, the middle of the column beside it and that column's
+ *  ground; or null until the light's own column answers and one beside it does. */
+export function besideLightGround(probe, light) {
+  const cx = Math.floor(light.x);
+  const cz = Math.floor(light.z);
+  const own = probe(cx, cz);
+  if (!answers(own)) return null;
+  const floor = Number.isFinite(light.y) ? light.y : own;
+  let best = null;
+  for (const [dx, dz] of BESIDE) {
+    const y = probe(cx + dx, cz + dz);
+    if (!answers(y)) continue;
+    const off = Math.abs(y - floor);
+    if (!best || off < best.off) best = { x: cx + dx + 0.5, z: cz + dz + 0.5, y, off };
+  }
+  return best && { x: best.x, z: best.z, y: best.y };
+}
+
+/** The spawn's ground and where it stands, { x, z, y }: the origin corner's (spawnCornerGround) with no anchor, else
+ *  beside the light (besideLightGround); or null until it answers. */
+export function anchorGround(probe, anchor) {
+  if (anchor) return besideLightGround(probe, anchor);
+  const y = spawnCornerGround(probe);
+  return y == null ? null : { x: ORIGIN.x, z: ORIGIN.z, y };
 }
 
 // A RESUMED save (the context-loss reload) spawns the player where they stood, not on the origin column (review

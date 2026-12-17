@@ -14,7 +14,7 @@
 //
 // The engine's id space is defined by the worker: `terrain.worker.js` BLOCK_COLORS keys, and
 // `proceduralTextures.js` builds an array texture where **layer index == block code**, with the face variants
-// above the ids (`materialGrammar.js`). So ids 0..15 are the ENTIRE supported space. Anything outside it cannot be rendered, and must not be
+// above the ids (`materialGrammar.js`). So the ids below are the ENTIRE supported space. Anything outside it cannot be rendered, and must not be
 // silently substituted — it must be refused.
 //
 // Rule from here on: there is ONE table. Both directions are derived from it. They cannot drift.
@@ -47,6 +47,9 @@ export const BLOCK_ID = Object.freeze({
   // than silently becoming stone. True transparency is tracked in STATUS as a follow-up.
   cobblestone: 14,
   glass: 15,
+  // The First Night's light (W3-A L2): bought at Mara's Forge, placed like any block; its cell is its state
+  // (world/lanternIndex.js), so a placed lantern wards, lends and anchors a respawn, and a mined one does not.
+  lantern: 16,
 });
 
 /** id -> name. Derived, never hand-written. `air` is excluded (0 means "no block"). */

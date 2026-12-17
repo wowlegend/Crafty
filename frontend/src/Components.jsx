@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { GameMethods } from './GameMethods';
 import * as THREE from 'three';
 import { solveMeleeDamage } from './utils/combat';
+import { canBind } from './game/allegiance.js';
 import { getWeaponBaseDamage } from './game/equipment.js';
 import { worldTimeScale, hitstopForHit } from './game/hitstop.js';
 import { realDelta, worldNow } from './game/worldClock.js';
@@ -11,7 +12,8 @@ import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from '
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.js';
 import { makeTransformState, decideTransform } from './game/beastTransform.js';
 import { canAfford, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from './game/ember.js';
-import { TRANSFORM_CAM_SEC, transformCamPose } from './game/transformCam.js';
+import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, BOOM_AIM_Y } from './game/transformCam.js';
+import { setPlayerPoint, clearPlayerPoint } from './game/playerPoint.js';
 import { markFollowView } from './render/followView.js';
 import { PanelBoundary } from './ui/panels/lazyPanels.js';
 // The beast's body is its own chunk, out of the boot download: the player's mount fetches it, long before a first
@@ -22,7 +24,8 @@ import { ViewmodelLayer } from './render/ViewmodelLayer.jsx';
 import { makeVoidhandState, decideVoidhand, PHANTOM_BLOCK_COLORS } from './game/voidhand.js';
 import { buildCooldownMirror } from './game/cooldownMirror.js';
 import { footstepTypeAt } from './world/climate.js';
-import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, spawnCornerGround, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.js';
+import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, anchorGround, spawnHold, respawnAnchor, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.js';
+import { litLights } from './game/lights.js';
 import { makeStuckWatch, stuckInRock } from './game/stuckInRock.js';
 import { moveSpeed, jumpVelocity, applyGravity, moveVector, VAULT_VELOCITY, GLUE_VELOCITY } from './game/locomotion.js';
 import { coyoteOk, bufferOk, COYOTE_TIME, JUMP_BUFFER } from './game/gameFeel.js';
@@ -48,6 +51,8 @@ const barPays = (cost) => canAfford(useGameStore.getState().ember, cost);
 
 // music-motif v2: the stinger rarity guards (a stinger repeats no sooner than this)
 const MOTIF_COOLDOWN_SEC = 10;
+// The held view's ease toward its boom, per second (W3-A B1): fast enough that the boom reads as fixed to the avatar.
+const HELD_DAMP_PER_S = 25;
 let _lastWildheartMotif = -Infinity;
 let _lastVoidhandMotif = -Infinity;
 import { ecs, alliesQuery, mobsQuery } from './ecs/world';
@@ -126,7 +131,7 @@ export const Player = ({ isWorldBuilt }) => {
   const prevImbueRef = useRef(false);
   const spawnProbeWaitRef = useRef(0); // KEVIN-FIX C1: the bounded spawn-probe wait, in seconds (game/spawnPlacement.js)
   const resumeWaitRef = useRef(0); // seconds the resumed save has been held (game/spawnPlacement.js resolveResumeSpawn)
-  const blindFollowRef = useRef({ left: 0 }); // the spawn's blind drop, followed (game/spawnPlacement.js followBlindDrop)
+  const blindFollowRef = useRef({ left: 0, anchor: null }); // the spawn's blind drop, followed (game/spawnPlacement.js followBlindDrop)
   const stuckWatchRef = useRef(makeStuckWatch()); // the stuck-in-rock recovery's readings (game/stuckInRock.js)
   const fuseSMRef = useRef(makeFuseState()); // S2-B3-M6: the FUSE channel state
   const prevSnareRef = useRef(false);
@@ -134,7 +139,10 @@ export const Player = ({ isWorldBuilt }) => {
   const prevGrabRef = useRef(false);
   // S2-B1-M7a: the third-person transform-cam window. { active, t (sec elapsed), fwd (facing captured
   // at roar-start so the behind-shot is stable) }. Started on the SM 'startCharge', applied in useFrame.
-  const transformCamRef = useRef({ active: false, t: 0, fwd: [0, 0, -1] });
+  const transformCamRef = useRef({ active: false, t: 0, fwd: [0, 0, -1], phase: 'reveal', back: 0 });
+  // The held view's scratch (B1): the eye, the aim, the view direction, the boom's target and its wall ray, reused
+  // every frame so the hot path allocates nothing.
+  const heldScratch = useRef(null);
 
   // Initialize Rapier Kinematic Character Controller
   useEffect(() => {
@@ -152,7 +160,8 @@ export const Player = ({ isWorldBuilt }) => {
   }, [world]);
 
   const spawnPosSet = useRef(false);
-  const spawnRefs = { placed: spawnPosSet, probeWait: spawnProbeWaitRef }; // game/spawnPlacement.js returnToSpawn
+  const spawnAnchorRef = useRef(null); // the light a respawn rises at, or null for the origin (game/spawnPlacement.js respawnAnchor)
+  const spawnRefs = { placed: spawnPosSet, probeWait: spawnProbeWaitRef, anchor: spawnAnchorRef }; // game/spawnPlacement.js returnToSpawn
 
   const lastCastTime = useRef(0);
   const CAST_COOLDOWN = 333;
@@ -190,6 +199,7 @@ export const Player = ({ isWorldBuilt }) => {
     }
     useGameStore.setState({ playerRigidBodyRef: rigidBodyRef, playerVisualAnchorRef });
     return () => {
+      clearPlayerPoint();
       useGameStore.setState({ playerRigidBodyRef: null, playerVisualAnchorRef: null });
     };
   }, []);
@@ -247,8 +257,13 @@ export const Player = ({ isWorldBuilt }) => {
     // persist through the death screen into the respawned run.
     if (!isAlive && lastAliveRef.current) resetInput();
     if (isAlive && !lastAliveRef.current) {
-      // KEVIN-FIX C1 (the respawn deadlock): chunk streaming keys on the CAMERA, so it goes to the origin with the body.
-      returnToSpawn(world, rigidBodyRef.current, camera, EYE_HEIGHT_M, spawnRefs);
+      // KEVIN-FIX C1 (the respawn deadlock): chunk streaming keys on the CAMERA, so it goes to the spawn with the body.
+      // The body has lain where it fell through the death screen (the frozen branch of the frame loop), so that is the
+      // fall the lit light nearest it is read from.
+      const body = rigidBodyRef.current;
+      const fell = body?.translation();
+      const anchor = fell ? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) : null;
+      returnToSpawn(world, body, camera, EYE_HEIGHT_M, spawnRefs, anchor);
     }
     lastAliveRef.current = isAlive;
   }, [isAlive]);
@@ -703,6 +718,7 @@ export const Player = ({ isWorldBuilt }) => {
     if (isCaptureMode()) {
       const { position, lookAt } = getCaptureOpts().camera;
       const { camera } = state;
+      clearPlayerPoint();
       camera.position.set(position[0], position[1], position[2]);
       camera.up.set(0, 1, 0);
       camera.lookAt(lookAt[0], lookAt[1], lookAt[2]);
@@ -720,9 +736,13 @@ export const Player = ({ isWorldBuilt }) => {
     // manual save see the hero-shot camera, not the body; the mobs' senses read the body (render/lookbookSeam.js).
     const lookPose = lookbookPose();
     if (lookPose) {
+      clearPlayerPoint();
       applyLookbookPose(state.camera, lookPose);
       return;
     }
+    // Where the player is for the systems that follow them (game/playerPoint.js): the body's eye, not the camera,
+    // which a beast form holds behind the body.
+    setPlayerPoint(rigidBodyRef.current.translation());
 
     // Wake up physics body
     rigidBodyRef.current.wakeUp();
@@ -777,7 +797,7 @@ export const Player = ({ isWorldBuilt }) => {
         camera.getWorldDirection(d);
         d.y = 0;
         if (d.lengthSq() > 1e-6) d.normalize(); else d.set(0, 0, -1);
-        transformCamRef.current = { active: true, t: 0, fwd: [d.x, 0, d.z] };
+        transformCamRef.current = { active: true, t: 0, fwd: [d.x, 0, d.z], phase: 'reveal', back: 0 };
         st.setBeastCharging(true); // M7c: beat-1 anticipation begins
       } else if (action === 'enter') {
         // UNLEASH: the bar is spent only on a real transform (enterBeastForm returns false when it rejects: already in a
@@ -906,10 +926,10 @@ export const Player = ({ isWorldBuilt }) => {
         const sFrom = steadyEye(rigidBodyRef.current.translation(), new THREE.Vector3());
         // A wider snare (Wide Snare, Snare Knot) widens the aim cone; Communion raises the share of health a target binds at.
         const candidates = GameMethods.checkMobsInMeleeCone(sFrom, sDir, SNARE_RANGE, vmods.snareArc) || [];
-        // nearest snareable: weakened (at or under snareHpFrac of its health), hostile (not passive; villager converter-blocked too)
+        // nearest snareable: weakened (at or under snareHpFrac of its health), hostile and bindable (no elite, no villager)
         let best = null, bestD = Infinity;
         for (const e of candidates) {
-          if (!e || e.passive || e.health <= 0 || e.health > vmods.snareHpFrac * e.maxHealth) continue;
+          if (!e || e.passive || !canBind(e) || e.health <= 0 || e.health > vmods.snareHpFrac * e.maxHealth) continue;
           const dx = e.position.x - sFrom.x, dz = e.position.z - sFrom.z;
           const d = dx * dx + dz * dz;
           if (d < bestD) { bestD = d; best = e; }
@@ -1110,12 +1130,14 @@ export const Player = ({ isWorldBuilt }) => {
       // game/spawnPlacement.js (spawnCornerGround, resolveSpawnGround). KEVIN-FIX C1. The placed blocks of the
       // column are not read on their own: that read counted a mined cell as ground and stood the player a block too
       // low, inside it.
+      // A respawn at a light stands on the column beside it (game/spawnPlacement.js anchorGround), and waits over it.
+      const anchor = spawnAnchorRef.current;
       const probeAvailable = !!store.getMobGroundLevel;
-      const physicsY = probeAvailable ? spawnCornerGround(store.getMobGroundLevel) : null;
-      const spawn = resolveSpawnGround(null, physicsY, spawnProbeWaitRef.current, probeAvailable, delta);
+      const ground = probeAvailable ? anchorGround(store.getMobGroundLevel, anchor) : null;
+      const spawn = resolveSpawnGround(null, ground ? ground.y : null, spawnProbeWaitRef.current, probeAvailable, delta);
       if (spawn.incFails) spawnProbeWaitRef.current += delta;
       if (spawn.retry) {
-        rigidBodyRef.current.setTranslation({ x: 0, y: SPAWN_FREEZE_Y, z: 0 }, true);
+        rigidBodyRef.current.setTranslation(spawnHold(anchor), true);
         rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
         return; // Wait for next frame (the streamer is loading origin chunks)
       }
@@ -1125,7 +1147,7 @@ export const Player = ({ isWorldBuilt }) => {
       // that answers, before any blind drop, clear of every column the body's capsule reaches in the shape it has now: a
       // beast form outlives the void guard's reset (game/spawnPlacement.js spawnSpot).
       const capsule = rigidBodyRef.current.collider(0);
-      const at = spawnSpot(spawn, probeAvailable ? store.getMobGroundLevel : null, { halfHeight: capsule.halfHeight(), radius: capsule.radius() });
+      const at = spawnSpot(spawn, probeAvailable ? store.getMobGroundLevel : null, { halfHeight: capsule.halfHeight(), radius: capsule.radius() }, anchor ? (ground || anchor) : undefined);
       placeBody(world, rigidBodyRef.current, { x: at.x, y: at.y, z: at.z });
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
 
@@ -1133,7 +1155,8 @@ export const Player = ({ isWorldBuilt }) => {
       camera.position.set(at.x, at.y + EYE_HEIGHT_M, at.z);
 
       spawnPosSet.current = true;
-      if (at.blind) blindFollowRef.current.left = SPAWN_PROBE_MAX_SEC; // dropped over a corner that never answered: followed as long again
+      spawnAnchorRef.current = null; // spent: the next spawn without a light is the origin's
+      if (at.blind) Object.assign(blindFollowRef.current, { left: SPAWN_PROBE_MAX_SEC, anchor }); // dropped over ground that never answered: followed as long again
       return;
     }
 
@@ -1147,8 +1170,10 @@ export const Player = ({ isWorldBuilt }) => {
       let standAt = null;
       if (blindFollowRef.current.left > 0) {
         const c = body.collider(0);
-        const y = followBlindDrop(blindFollowRef.current, store.getMobGroundLevel ? spawnCornerGround(store.getMobGroundLevel) : null, currentTrans, c.halfHeight() + c.radius(), delta);
-        if (y !== null) standAt = { x: 0, y, z: 0 };
+        const follow = blindFollowRef.current;
+        const ground = store.getMobGroundLevel ? anchorGround(store.getMobGroundLevel, follow.anchor) : null;
+        const y = followBlindDrop(follow, ground ? ground.y : null, currentTrans, c.halfHeight() + c.radius(), delta, spawnHold(follow.anchor));
+        if (y !== null) standAt = { x: ground.x, y, z: ground.z };
       }
       if (!standAt) standAt = stuckInRock(stuckWatchRef.current, world, rapier, body, delta, store.getMobGroundLevel, GameMethods.placedCells?.unindexed());
       if (standAt) {
@@ -1590,10 +1615,33 @@ export const Player = ({ isWorldBuilt }) => {
     // sets its own pose at M7d.) FPV combat aim/hit-reg is untouched — camera-only, ~1.2s.
     const tc = transformCamRef.current;
     if (tc.active) {
-      tc.t += delta;
-      if (tc.t >= TRANSFORM_CAM_SEC) {
-        tc.active = false; // window done -> FPV resumes (next branch, this same frame)
-      } else {
+      // W3-A B1: a form is held in third person. The reveal (below) pulls back as before; at its top, while a form is
+      // charging or worn, the view holds a boom behind the body (game/transformCam.js) until the form ends, then comes
+      // back to the eye. A transient store read (Game-Loop Isolation).
+      const hold = useGameStore.getState();
+      advanceTransformCam(tc, delta, hold.beastFormActive || hold.beastCharging);
+      const f = heldBlend(tc);
+      if (f !== null) {
+        const h = heldScratch.current || (heldScratch.current = { eye: { x: 0, y: 0, z: 0 }, aim: new THREE.Vector3(), dir: new THREE.Vector3(),
+          to: { x: 0, y: 0, z: 0 }, ray: new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }) });
+        h.eye.x = translation.x; h.eye.y = translation.y + EYE_HEIGHT_M; h.eye.z = translation.z;
+        // The aim hangs from the anchor's interpolated world point (the avatar's), not the stepped body.
+        const anchor = playerVisualAnchorRef.current;
+        if (anchor) anchor.getWorldPosition(h.aim); else h.aim.set(translation.x, translation.y, translation.z);
+        h.aim.y += BOOM_AIM_Y;
+        camera.getWorldDirection(h.dir);
+        // One ray a frame from the aim back along the boom: a wall or the ground pulls it in.
+        h.ray.origin.x = h.aim.x; h.ray.origin.y = h.aim.y; h.ray.origin.z = h.aim.z;
+        h.ray.dir.x = -h.dir.x; h.ray.dir.y = -h.dir.y; h.ray.dir.z = -h.dir.z;
+        const wall = world.castRay(h.ray, 8, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined,
+          rigidBodyRef.current, filterPredicate);
+        heldPose(h.eye, h.aim, h.dir, f, wall ? wall.timeOfImpact : null, h.to);
+        // Damped by elapsed time, so the boom's ease is the same at 60 Hz and 120 Hz.
+        const k = 1 - Math.exp(-HELD_DAMP_PER_S * delta);
+        camera.position.x += (h.to.x - camera.position.x) * k;
+        camera.position.y += (h.to.y - camera.position.y) * k;
+        camera.position.z += (h.to.z - camera.position.z) * k;
+      } else if (tc.active) {
         const pose = transformCamPose([translation.x, translation.y, translation.z], tc.fwd, tc.t / TRANSFORM_CAM_SEC);
         camera.position.x = THREE.MathUtils.lerp(camera.position.x, pose.position[0], 0.85);
         camera.position.y = THREE.MathUtils.lerp(camera.position.y, pose.position[1], 0.85);
@@ -1639,6 +1687,9 @@ export const Player = ({ isWorldBuilt }) => {
   // The same for a lookbook hero pose (render/lookbookSeam.js): an elevated shot with the hands in the corner would
   // misrepresent the frame. An eye pose keeps them. Changes only when the probe poses or clears, never per frame.
   const lookbookOn = useSyncExternalStore(subscribeLookbook, lookbookHidesHands);
+  // And while a beast form is worn: the view holds behind the body (W3-A B1), where hands in the corner would be no one's.
+  // Changes only at a form's start and end, never per frame.
+  const inForm = useGameStore((s) => s.beastFormActive);
 
   return (
     <group>
@@ -1680,8 +1731,12 @@ export const Player = ({ isWorldBuilt }) => {
       {/* The hands live in the viewmodel scene, not on the camera: the composer draws them after the world with their
           own FOV and depth range, so they never sink into a wall and cast no shadow (render/viewmodel.js). */}
       <ViewmodelLayer>
+        {/* A worn form hides the hands rather than unmounting them: a remount compiles their programs again at the form's
+            end, a hitch of a second on a software GPU, just as the view comes back to the eye. */}
         {!inCapture && !lookbookOn && (
-          <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
+          <group visible={!inForm}>
+            <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
+          </group>
         )}
       </ViewmodelLayer>
     </group>

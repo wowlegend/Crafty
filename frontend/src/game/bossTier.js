@@ -7,6 +7,7 @@
 //
 // Pure: no React, no store. bossSystem, BossEntity, BossHealthBar and the persistence read it.
 import { BOSS_CONFIG, BOSS_LOOT } from './bossConfig.js';
+import { shrineWard, SHRINE_WARD_HP } from './frontier.js';
 
 /** Nights after a kill before the next tier can wake. */
 export const RETURN_NIGHTS = 3;
@@ -39,18 +40,36 @@ export function bossNameKey(tier) {
   return { key: n === 1 ? 'boss.dragonRisen' : 'boss.dragon' };
 }
 
-/** The moves beyond the core three (game/dragonMoves.js CORE_MOVES) a tier knows: the one list the move machine reads
- *  for them, so a return can learn a move and a lit shrine can take one away (tricks.filter). */
+/** The moves beyond the core three (game/dragonMoves.js CORE_MOVES) a tier knows, so a lit shrine can take one away
+ *  (tricks.filter); the move machine adds what each return learns (game/dragonMoves.js LEARNED). */
 const BASE_TRICKS = Object.freeze(['fireball', 'lava', 'summon']);
+/** The tricks the lit shrines take, in order: the first takes the skeletons it calls, the second the lava, the third the
+ *  fireball, which leaves the core three (bite, dive, roar). */
+export const WARD_STRIPS = Object.freeze(['summon', 'lava', 'fireball']);
 
-/** Everything that differs between tiers, derived from BOSS_CONFIG. Tier 0 is the config itself. */
-export function bossTierStats(tier) {
+/** A tier's tricks under `shrinesLit` lit shrines. */
+function tricksUnder(shrinesLit) {
+  const gone = WARD_STRIPS.slice(0, shrineWard(shrinesLit));
+  return BASE_TRICKS.filter((m) => !gone.includes(m));
+}
+
+/** A hit on the dragon under the ward: it lands as if the dragon had SHRINE_WARD_HP less health per lit shrine. A ward
+ *  on the hits and not on the max keeps every saved health, bar and phase threshold the tier's own, so a shrine lit
+ *  between two visits to a fight already begun needs no rescale of the health the save holds. */
+export function wardedDamage(dealt, shrinesLit) {
+  const n = shrineWard(shrinesLit);
+  return n === 0 ? dealt : dealt / (1 - SHRINE_WARD_HP * n);
+}
+
+/** Everything that differs between tiers, derived from BOSS_CONFIG. Tier 0 is the config itself. `shrinesLit` (a count,
+ *  in an options object so a positional index from .map is never a ward) takes away tricks (WARD_STRIPS). */
+export function bossTierStats(tier, { shrinesLit = 0 } = {}) {
   const n = tierOf(tier);
   if (n === 0) {
     return {
       tier: 0, name: BOSS_CONFIG.name, health: BOSS_CONFIG.health, xpReward: BOSS_CONFIG.xpReward,
       phases: BOSS_CONFIG.phases.map((p) => ({ ...p })), loot: BOSS_LOOT.map(([i, q]) => [i, q]),
-      tricks: [...BASE_TRICKS],
+      tricks: tricksUnder(shrinesLit),
     };
   }
   const speedMult = Math.min(SPEED_CAP, 1 + SPEED_PER_TIER * n);
@@ -64,7 +83,7 @@ export function bossTierStats(tier) {
     })),
     // The crown is the first kill's trophy; a returning dragon pays in scales, more each time.
     loot: [['Dragon Scale', 2 + n]],
-    tricks: [...BASE_TRICKS],
+    tricks: tricksUnder(shrinesLit),
   };
 }
 

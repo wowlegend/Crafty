@@ -252,12 +252,17 @@ export const TreasureChestsRender = () => {
 // --- THE HEARTH: the crafted home-anchor decoration (World-Design M1) ---
 // The voxel PLINTH is baked at gen (world/homeAnchor.js, top at HEARTH_Y=51); THIS group is the
 // building read on top of it. Built from voxelKit Cube/Emissive (the shared toon+rim+ink character
-// look) — NOT PBR. Sibling of TreasureChestsRender. Static (one fixed place at origin, no store
-// read). The brazier glow + its light self-null under isCaptureMode (the chest-beacon pattern) so
+// look) — NOT PBR. Sibling of TreasureChestsRender. One fixed place at origin; its only store read is
+// the fire. The brazier glow + its light self-null under isCaptureMode (the chest-beacon pattern) so
 // the studio cards stay clean; the toon cubes freeze naturally (no animation).
 const HEARTH_TOP = HEARTH_Y; // = the flushed plinth cap (single source of truth). W2-T7 flushed HEARTH_Y 56->51 but left this hard-coded at 56, so the lodge/brazier floated ~5 blocks above the pad — corrected (M-HUB live-look catch).
+const EMBER_LIT = '#FF7A1A', EMBER_COLD = '#2B2420';
 const HomeAnchorRender = () => {
     const WOOD = '#6B4A2F', STONE = '#8A8A8A', ROOF = '#7A3B2E', LEAF = '#3E7D32';
+    // The fire follows the Hearth (W3-A D2, H1): cold (a fresh profile before its kindle) is charcoal and a light at 0,
+    // and a lit Hearth burns at its flame. A rare subscription: it changes at the kindle and at H1's quarter steps. The
+    // light stays mounted at 0, because mounting one re-links every lit program (render/lightPool.jsx).
+    const fire = useGameStore((s) => (s.hearthLit === false ? 0 : Math.max(0, Math.min(1, s.hearthFlame ?? 1))));
     return (
         <group position={[0, HEARTH_TOP + 0.5, 0]}>
             {/* the lodge — set back so it frames the spawn vista without blocking it */}
@@ -274,8 +279,8 @@ const HomeAnchorRender = () => {
                 <Cube position={[0, 1.1, 0]} size={[0.7, 0.3, 0.7]} color="#5A5A5A" castShadow={false} />
                 {!isCaptureMode() && (
                     <>
-                        <Emissive position={[0, 1.35, 0]} size={0.34} color="#FF7A1A" intensity={2.8} />
-                        <WorldPointLight position={[0, HEARTH_FIRE.height, 0]} intensity={HEARTH_FIRE.intensity} distance={HEARTH_FIRE.distance} color={HEARTH_FIRE.color} />
+                        <Emissive position={[0, 1.35, 0]} size={0.34} color={fire > 0 ? EMBER_LIT : EMBER_COLD} intensity={2.8 * fire} />
+                        <WorldPointLight position={[0, HEARTH_FIRE.height, 0]} intensity={HEARTH_FIRE.intensity * fire} distance={HEARTH_FIRE.distance} color={HEARTH_FIRE.color} />
                     </>
                 )}
             </group>
@@ -291,7 +296,12 @@ const HomeAnchorRender = () => {
 const LANDMARK_PAL = { stone: '#8A8A8A', dark: '#5A5A5A', accent: '#6B4A2F' };
 // B3: the shrine palette — stone/dark + a warm-gold CRYSTAL heart (the lit focal block the quests reference).
 const SHRINE_PAL = { stone: '#8A8A8A', dark: '#5A5A5A', crystal: '#E0B468' };
-function Landmark({ type, baseY }) {
+// A relit shrine (W3-B): its crystal burns ember, and a column of its light stands over it for good, seen across the
+// frontier. An unlit one is a cold crystal that waits to be held (night/shrineHold.js). The column is additive and
+// unfogged, the same make as FarBeacon's guiding beam, so the two read as one language of light.
+const LIT_EMBER = '#FFB347';
+const LIT_BEAM_M = 160;
+function Landmark({ type, baseY, lit = false }) {
     const top = Math.max(baseY + 58, 104); // S8d: taller wayfinding silhouette -- reads as a far-off landmark (was +46/92); clears fog (Y56) + valley mist
     const h = top - baseY;
     if (type === 0) { // B3 Shrine: stepped altar plinth + 4 framing pillars + canopy lintel + a warm crystal heart
@@ -300,7 +310,17 @@ function Landmark({ type, baseY }) {
                 {shrineParts(baseY, top).map((p, i) => (
                     <Cube key={i} position={p.position} size={p.size} color={SHRINE_PAL[p.tone]} castShadow={false} />
                 ))}
-                {!isCaptureMode() && <Emissive position={[0, top + 1, 0]} size={2.6} color="#F5D76E" intensity={5.0} />}{/* the shrine's lit beacon (warm gold); real-play only */}
+                {/* the crystal: cold until relit, ember after; real-play only */}
+                {!isCaptureMode() && (lit ? (
+                    <>
+                        <Emissive position={[0, top + 1, 0]} size={3.0} color={LIT_EMBER} intensity={7.0} />
+                        <mesh position={[0, top + 4 + LIT_BEAM_M / 2, 0]}>
+                            <cylinderGeometry args={[1.6, 2.4, LIT_BEAM_M, 12, 1, true]} />
+                            <meshBasicMaterial color={LIT_EMBER} transparent opacity={0.22} depthWrite={false} toneMapped={false} fog={false}
+                                side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
+                        </mesh>
+                    </>
+                ) : <Emissive position={[0, top + 1, 0]} size={2.4} color="#9FB4CC" intensity={0.9} />)}
             </group>
         );
     }
@@ -328,12 +348,13 @@ function Landmark({ type, baseY }) {
     );
 }
 const LandmarksRender = ({ chunks }) => {
+    const lit = useGameStore((s) => s.litShrines);
     const marks = [];
     for (const key in chunks) {
         const { cx, cz } = chunks[key];
         const site = landmarkAt(cx, cz); // null off the hash and off land: the finder leads to exactly these (shrines.js)
         if (!site) continue;
-        marks.push(<group key={key} position={[site.worldX, 0, site.worldZ]}><Landmark type={site.type} baseY={site.surfaceY} /></group>);
+        marks.push(<group key={key} position={[site.worldX, 0, site.worldZ]}><Landmark type={site.type} baseY={site.surfaceY} lit={lit.includes(`${cx}_${cz}`)} /></group>);
     }
     return <group>{marks}</group>;
 };
@@ -355,6 +376,11 @@ function BlightMonolith({ baseY }) {
         </group>
     );
 }
+// The ring of a hold at a shrine (W3-B): the night chunk's (night/shrineHoldViews.jsx), mounted only while one is live.
+const HoldRingSlot = () => {
+    const Ring = useGameStore((s) => (s.shrineHold ? s.holdViews?.Ring : null));
+    return Ring ? <Ring /> : null;
+};
 const BlightHeartRender = ({ chunks }) => {
     const { cx: bcx, cz: bcz } = blightHeartChunk();
     let loaded = false;
@@ -399,7 +425,9 @@ const FarBeacon = () => {
             const x = pp.x + dx * f, z = pp.z + dz * f;
             for (const r of [core, halo]) { if (r.current) { r.current.visible = vis; r.current.position.set(x, baseY, z); } }
         };
-        const s = nearestLandmark(pp.x, pp.z, 16);
+        // The guide leads on to the next shrine still dark: a relit one stands in its own column of light.
+        const lit = useGameStore.getState().litShrines;
+        const s = nearestLandmark(pp.x, pp.z, 16, lit.length ? (k) => lit.includes(k) : null);
         if (s) place(shrine, shrineHalo, s.worldX, s.worldZ, 95);
         else for (const r of [shrine, shrineHalo]) if (r.current) r.current.visible = false;
         const bh = blightHeartSite();
@@ -492,6 +520,18 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     // It is a ref so the two effects share ONE set: whoever wipes the chunks must also wipe the record
     // of having asked for them, or the streamer can never ask again.
     const requestedChunksRef = useRef(new Set());
+    // DEV-only: how many chunks the streamer has asked the worker for that are not yet mounted. The worker answers an
+    // edit after the generations queued before it, so a test that judges how soon a click's edit lands waits for 0 first
+    // (tests/e2e/first-night.spec.js). Tree-shaken in production with the bridge.
+    useEffect(() => {
+        if (!import.meta.env.DEV) return;
+        registerTestHook('readChunksInFlight', () => {
+            const loaded = loadedChunkSet();
+            let n = 0;
+            for (const key of requestedChunksRef.current) if (!loaded.has(key)) n++;
+            return n;
+        });
+    }, []);
 
     // The mounted set lives in world/loadedChunks.js — the far field hole-punches itself by it (R3.9), and it is
     // the same Set getGeneratedChunks hands the spawner, so no consumer holds a private copy that can disagree.
@@ -791,6 +831,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <HomeAnchorRender />
             <HubRender />
             <LandmarksRender chunks={chunks} />
+            <HoldRingSlot />
             <BlightHeartRender chunks={chunks} />
             <FarBeacon />
         </group>
