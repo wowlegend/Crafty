@@ -171,12 +171,15 @@ jobs:
   # 25 -> 35 MINUTES 2026-10-28: main run 40642071917 ran shards 5/8 and 7/8 to 23 of 25 min (7/8 with three
   # attempts of one failing case), and a job that hits its cap reports `cancelled`, losing every finished verdict in
   # it. Shards run 5-23 min because specs differ tenfold in cost; the cap is headroom for retries, not a target.
+  # 8 -> 10 SHARDS 2026-12-17: with the First Night specs (#123) merged, main's shard 7/8 ran 26 of 35 min on a first
+  # pass, and #128's run 50052455355 took it past the cap with one retry each of shrine-hold and start-before-built,
+  # cancelled with 24 of its tests green. Ten shards cut each shard's wall time by a fifth; the cap stays.
   # DOCS-ONLY OR CERTIFIED SKIP: skipped only when the change-scope job said exactly code `false` or certified `true`;
   # an empty or unknown output runs it. A change-scope job that failed or was cancelled has no output at all and skips
   # this job too (its needs did not succeed), which `ci ok` then fails. A skipped e2e is passed by `ci ok` only under
   # those same words, so a mis-wired condition cannot turn into a permanent green.
   e2e:
-    name: e2e (playwright) ${{ matrix.shard }}/8
+    name: e2e (playwright) ${{ matrix.shard }}/10
     needs: changes
     if: needs.changes.outputs.code != 'false' && needs.changes.outputs.certified != 'true'
     runs-on: ubuntu-24.04
@@ -184,7 +187,7 @@ jobs:
     strategy:
       fail-fast: false # one red shard must not hide the results of the others
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v7
 
@@ -210,7 +213,7 @@ jobs:
       # is HERE, in the workflow, rather than hidden in playwright.config.js, so it is visible to anyone
       # reading what CI actually runs. Those specs still run at full strength locally.
       - name: E2E
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/8 --grep-invert="@local-only"
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/10 --grep-invert="@local-only"
 
       # `if: always()` because a shard that FAILED is exactly when you want to know which specs were
       # merely flaky and which actually broke. REPORT-ONLY, exits 0 — `retries: 2` means a retry-then-pass
@@ -233,7 +236,7 @@ jobs:
       # printed "instrument failure" and exited 0 (deep audit 2026-10-30, AUDIT:debt:runtime-reach-per-shard). This step
       # writes the modules this shard evaluated and the named functions that ran as a small file, and exits 1 when it read
       # no coverage or the coverage carries no function names; the upload below
-      # fails the shard if the file is missing; the `runtime-reach` job unions the 8 and judges them.
+      # fails the shard if the file is missing; the `runtime-reach` job unions the shards' files and judges them.
       - name: Runtime reach (this shard's modules)
         if: always()
         run: node scripts/ci/runtime-reach.mjs --emit test-results/reach/shard-${{ matrix.shard }}.json --shard ${{ matrix.shard }}
@@ -281,7 +284,7 @@ jobs:
           if-no-files-found: warn
 
   # ---------------------------------------------------------------------------
-  # RUNTIME REACH, MERGED (2026-10-31, lane L12). One report over the 8 shards' files, and a contract: it exits 1 when a
+  # RUNTIME REACH, MERGED (2026-10-31, lane L12). One report over every shard's file, and a contract: it exits 1 when a
   # shard file is missing, duplicated, empty or nameless (an instrument failure is never a clean report) and when an entry
   # point in MUST_REACH (scripts/ci/runtime-reach.mjs: a mounted component or a called hook or function, by name) ran in
   # none of the shards, whether or not its module was evaluated. The unreached list is still a report;
@@ -316,7 +319,7 @@ jobs:
           merge-multiple: true
 
       - name: One report over the shards, and the must-reach contract
-        run: node scripts/ci/runtime-reach.mjs --merge test-results/reach --expect 8
+        run: node scripts/ci/runtime-reach.mjs --merge test-results/reach --expect 10
 
   # ---------------------------------------------------------------------------
   # `ci ok` — THE REQUIRED CHECK (2026-10-28). Branch protection on main requires this job's name and nothing else.

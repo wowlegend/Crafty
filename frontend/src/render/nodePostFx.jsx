@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { RenderPipeline, PassNode, RTTNode } from 'three/webgpu';
+import { RenderPipeline, PassNode, RTTNode, Node, BlendMode } from 'three/webgpu';
 import {
   Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, step, select, nodeObject,
   toneMapping, toneMappingExposure, renderOutput, sRGBTransferOETF, sRGBTransferEOTF, mrt, output as colourOutput, velocity, diffuseColor, normalView, packNormalToRGB,
@@ -60,10 +60,22 @@ export class WorldAndHandsPassNode extends PassNode {
     this.viewmodel = viewmodel;
     // How many times the hands have been drawn over the world: viewmodel.spec's count of the hands' draws per frame.
     this.handDraws = 0;
+    // The targets the world's transparent surfaces draw under, once the temporal chain splits them from the opaque
+    // ones (setTransparentMRT); null draws the whole world in one go.
+    this.transparentMRT = null;
+  }
+
+  /** Draw the world's opaque surfaces under the pass's own targets, then its transparent ones under `targets`, into
+   *  the same target and against the same depth. Null puts the single draw back. */
+  setTransparentMRT(targets) {
+    this.transparentMRT = targets;
+    this.transparent = targets === null;
+    return this;
   }
 
   updateBefore(frame) {
     super.updateBefore(frame);
+    if (this.transparentMRT !== null) this.drawTransparents(frame.renderer);
     const { hands, scene, camera } = this.viewmodel;
     if (hands.children.length === 0) return;
     const { renderer } = frame;
@@ -85,6 +97,91 @@ export class WorldAndHandsPassNode extends PassNode {
     }
   }
 }
+
+/** The world's transparent surfaces, drawn after its opaque ones under the pass's transparent targets. */
+WorldAndHandsPassNode.prototype.drawTransparents = function drawTransparents(renderer) {
+  const was = {
+    target: renderer.getRenderTarget(), mrt: renderer.getMRT(), autoClear: renderer.autoClear,
+    opaque: renderer.opaque, transparent: renderer.transparent,
+    background: this.scene.background, backgroundNode: this.scene.backgroundNode,
+  };
+  // three r187's Background.update clears colour and depth for a scene whose background is a Color even with autoClear
+  // off, which would wipe the opaque world this draw lands on; the sky was already drawn by the opaque one.
+  this.scene.background = null;
+  this.scene.backgroundNode = null;
+  renderer.setRenderTarget(this.renderTarget);
+  renderer.setMRT(this.transparentMRT);
+  renderer.autoClear = false;
+  renderer.opaque = false;
+  renderer.transparent = true;
+  try {
+    renderer.render(this.scene, this.camera);
+  } finally {
+    this.scene.background = was.background;
+    this.scene.backgroundNode = was.backgroundNode;
+    renderer.opaque = was.opaque;
+    renderer.transparent = was.transparent;
+    renderer.setMRT(was.mrt);
+    renderer.setRenderTarget(was.target);
+    renderer.autoClear = was.autoClear;
+  }
+};
+
+/** 1 for a material that writes depth and 0 for one that does not, read from the material each program is built for:
+ *  the temporal chain treats a depth-writing transparent surface (the sea) as geometry, and one that writes no depth
+ *  (fireflies, rain, cloud) as an overlay TRAA cannot follow. */
+export class DepthWriterNode extends Node {
+  constructor() {
+    super('float');
+  }
+
+  setup(builder) {
+    return float(builder.material?.depthWrite === false ? 0 : 1);
+  }
+}
+
+/** How strongly a pixel an overlay covers takes the current frame over TRAA's history: the overlay's own alpha, times
+ *  this, clamped to 1. An overlay writes no depth or velocity, so the history under it is the ground's, and an additive
+ *  firefly a few pixels wide sits outside the neighbourhood's variance box: resolved, it kept about a twentieth of its
+ *  light, and the real-GPU frames lost the fireflies, the rain and the clouds. */
+export const REACTIVE_GAIN = 2;
+
+/** The targets the world's transparent surfaces draw under on the temporal chain. Its colour blends as the material
+ *  says. Its albedo and normal blend by the surface's depth-writer weight, so an overlay leaves the ground's under it
+ *  for the ambient pass and the sea writes its own. The velocity target keeps the ground's motion in its colour, which
+ *  is all TRAA reads, and carries the reactive mask in its alpha: the overlay's alpha, max-blended, where the chain
+ *  shows the current frame (FSR's reactive mask). The mask rides in that alpha, not a target of its own, because a
+ *  fifth target would cost 40 bytes a pixel where WebGPU guarantees 32 (maxColorAttachmentBytesPerSample; rgba8unorm
+ *  counts 8). */
+export function transparentTargets() {
+  const geo = new DepthWriterNode();
+  const targets = mrt({
+    output: colourOutput,
+    diffuseColor: vec4(diffuseColor.rgb, geo),
+    normal: vec4(packNormalToRGB(normalView), geo),
+    velocity: vec4(0, 0, 0, colourOutput.a.mul(float(1).sub(geo))),
+  });
+  for (const name of ['diffuseColor', 'normal']) targets.setBlendMode(name, new BlendMode(THREE.NormalBlending));
+  const keepMotionMaxMask = new BlendMode(THREE.CustomBlending);
+  keepMotionMaxMask.blendSrc = THREE.ZeroFactor;
+  keepMotionMaxMask.blendDst = THREE.OneFactor;
+  keepMotionMaxMask.blendEquation = THREE.AddEquation;
+  keepMotionMaxMask.blendSrcAlpha = THREE.OneFactor;
+  keepMotionMaxMask.blendDstAlpha = THREE.OneFactor;
+  keepMotionMaxMask.blendEquationAlpha = THREE.MaxEquation;
+  targets.setBlendMode('velocity', keepMotionMaxMask);
+  return targets;
+}
+
+/** The world's velocity under the temporal chain: the motion in x and y, and the reactive mask's 0 in the alpha that
+ *  every opaque surface (and the hands) clears to. */
+const velocityTarget = () => vec4(velocity, float(0), float(0));
+
+// How far the bloom spreads. three r187's BloomNode lerps its five mips' weights from tight (0) to wide (1), and unlike
+// pmndrs' mipmap blur its wide end lays a haze over the whole frame: at 0.85 it lifted the characters' near-black
+// outline off the ink threshold and tinted the grey card past 0.03 of chroma (feedback-grammar and light-script under
+// WebGPU). The firefly's halo comes from its staying in the frame under TRAA (the reactive mask), not from the spread.
+export const BLOOM_RADIUS = 0;
 
 // GodRaysEffect's resolution scale: the sun, its blur and the shafts are drawn at half the frame's size.
 const SHAFT_SCALE = 0.5;
@@ -255,9 +352,9 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
   const world = new WorldAndHandsPassNode(scene, camera, viewmodel);
   let beauty = world.getTextureNode('output');
   let ambient = null;
-  if (temporal && !withAmbient) world.setMRT(mrt({ output: colourOutput, velocity }));
+  if (temporal && !withAmbient) world.setMRT(mrt({ output: colourOutput, velocity: velocityTarget() }));
   if (temporal && withAmbient) {
-    world.setMRT(mrt({ output: colourOutput, diffuseColor, normal: packNormalToRGB(normalView), velocity }));
+    world.setMRT(mrt({ output: colourOutput, diffuseColor, normal: packNormalToRGB(normalView), velocity: velocityTarget() }));
     // Eight bits a channel are enough for an albedo and a packed normal, and halve what the pass reads.
     world.getTexture('diffuseColor').type = THREE.UnsignedByteType;
     world.getTexture('normal').type = THREE.UnsignedByteType;
@@ -269,13 +366,20 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
     beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb), beauty.a);
     ambient = { pass, on, frame: beauty };
   }
-  const resolved = temporal ? traa(beauty, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera) : null;
-  const frame = resolved ? resolved.getTextureNode() : beauty;
+  let resolved = null;
+  let frame = beauty;
+  if (temporal) {
+    world.setTransparentMRT(transparentTargets());
+    resolved = traa(beauty, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera);
+    // Where an overlay was drawn, the current frame; elsewhere the resolved one.
+    const reactive = min(world.getTextureNode('velocity').a.mul(REACTIVE_GAIN), 1);
+    frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
+  }
   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
   const lit = shafts ? screenBlendNode(frame.rgb, shafts.rays.rgb, shafts.uniforms.on) : frame.rgb;
   const graded = brightnessContrastNode(hueSaturationNode(lit, u.saturation), u.brightness, u.contrast);
   // pmndrs' Bloom reads the pass's input, the frame before the grade, and its composite adds onto the graded colour.
-  const glow = bloom(frame, BLOOM_BASE, 0, BLOOM_THRESHOLD);
+  const glow = bloom(frame, BLOOM_BASE, BLOOM_RADIUS, BLOOM_THRESHOLD);
   glow.smoothWidth.value = 0.25;
   const composed = vec4(graded.add(glow.rgb), 1);
   const mapped = toneMapping(THREE.NeutralToneMapping, toneMappingExposure, (resolved ? composed : smaa(composed)).rgb).rgb;
