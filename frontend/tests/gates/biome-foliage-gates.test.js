@@ -26,8 +26,9 @@ describe('Biome foliage gate (World-M4a)', () => {
     const snow = pass.slice(pass.indexOf('surfaceBlock === 5'));
     expect(snow).toMatch(/vegRandom\(worldX, worldZ, 4\)/);
     expect(snow).not.toMatch(/Math\.random/);
-    expect(snow).toMatch(/= 6;/);  // trunk = wood
-    expect(snow).toMatch(/= 7;/);  // needles = leaves
+    // Every tree cell is written through growCell, which records it for the tree's model (world/treeSpots.js).
+    expect(snow).toMatch(/growCell\(blocks, idx, 6\)/);  // trunk = wood
+    expect(snow).toMatch(/growCell\(blocks, leafIdx, 7\)/);  // needles = leaves
     expect(snow).not.toMatch(/= 1[0-9];/); // no block id >= 10 (palette is M4b)
   });
   it('foliage.js uses no Math.random (deterministic shapes)', () => {
