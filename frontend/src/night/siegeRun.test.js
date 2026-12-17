@@ -43,7 +43,12 @@ function world({ night = 1, refuse = () => false, landScore = () => 3, day = [],
     emit: (name, ...args) => sent.push([name, ...args]),
     lend: (n) => lends.push([n, sent.filter(([name]) => name === EVENTS.siegeWave).map(([, , wave]) => wave)]),
   });
-  const at = (units) => { state.gameTime = HALF_CYCLE_UNITS + units; t = units * 400; director.tick(); };
+  /** `units` into night `n`, on a world clock that only runs forward. */
+  const at = (units, n = 1) => {
+    state.gameTime = (2 * n - 1) * HALF_CYCLE_UNITS + units;
+    t = ((n - 1) * 2 * HALF_CYCLE_UNITS + units) * 400;
+    director.tick();
+  };
   return { director, state, mobs, sent, lends, at, night, flames };
 }
 const siegeMobs = (w) => w.mobs.filter((e) => e.siegeRole);
@@ -231,19 +236,44 @@ describe('the march', () => {
     const w = world();
     w.director.nightfall(1);
     w.at(0);
+    const marchers = siegeMobs(w);
+    expect(marchers.length, 'SETUP: wave 1 placed no one').toBeGreaterThan(0);
     w.director.dawn();
     expect(w.state.siege).toBe(null);
-    for (const e of siegeMobs(w)) expect(e.marchX).toBeUndefined();
+    for (const e of marchers) {
+      expect({ marchX: e.marchX, siegeRole: e.siegeRole, siegeWave: e.siegeWave, natural: e.natural }, 'a marcher was not released to the day')
+        .toEqual({ marchX: undefined, siegeRole: undefined, siegeWave: undefined, natural: true });
+    }
 
     const l = world();
     l.director.nightfall(1);
     l.at(0);
-    const before = siegeMobs(l).length;
+    const loaded = siegeMobs(l);
+    const before = l.mobs.length;
+    expect(loaded.length, 'SETUP: wave 1 placed no one').toBeGreaterThan(0);
     l.state.siege = null;
     l.at(10);
-    for (const e of siegeMobs(l)) expect(e.marchX).toBeUndefined();
+    for (const e of loaded) expect({ marchX: e.marchX, siegeRole: e.siegeRole }).toEqual({ marchX: undefined, siegeRole: undefined });
     l.at(WAVE_UNITS[1] + 1);
-    expect(siegeMobs(l), 'a member placed after the load nulled the siege').toHaveLength(before);
+    expect(l.mobs, 'a member placed after the load nulled the siege').toHaveLength(before);
+  });
+
+  it('night 2 places every member with all of night 1 still alive, the survivors gone off by day', () => {
+    const w = world();
+    w.director.nightfall(1);
+    for (let u = 0; u <= lastDue(w, 2) + 2; u++) w.at(u);
+    const first = siegeMobs(w);
+    expect(first.length, 'SETUP: night 1 did not place all its waves').toBe(w.director.plan.total);
+    w.director.dawn();
+    // By day the survivors wander off past the horn's reach: 40 m out, around the Hearth.
+    first.forEach((e, i) => { e.position.x = 40 * Math.cos(i); e.position.z = 40 * Math.sin(i); });
+    w.state.nightCount = 2;
+    w.director.nightfall(2);
+    for (let u = 0; u <= lastDue(w, 2) + 2; u++) w.at(u, 2);
+    const live = w.mobs.filter((e) => e.health > 0).length;
+    expect(live, 'SETUP: the night went past its cap').toBeLessThanOrEqual(siegeParams(2, 0).maxMobs);
+    expect(siegeMobs(w).length, `night 2 placed short of its ${w.director.plan.total}: night 1's survivors held the cap`).toBe(w.director.plan.total);
+    expect(w.state.siege.captainId, 'night 2 has no captain').not.toBe(null);
   });
 });
 
