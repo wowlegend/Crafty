@@ -95,7 +95,7 @@ const lockOnTrustedGestureOnly = () => {
 export const test = base.extend({
   e2eDprCap: [E2E_DPR_CAP, { option: true }],
   profile: [DEFAULT_PROFILE, { option: true }],
-  // WHICH RENDERER DRAWS (tests/e2e/_renderer.js): E2E_RENDERER=webgpu opens every game page under three's WebGPURenderer.
+  // WHICH RENDERER DRAWS (tests/e2e/_renderer.js): every game page opens under the renderer E2E_RENDERER names, WebGL unset.
   // Every navigation a spec makes goes through page.goto, so it is wrapped here rather than in each spec; a reload keeps
   // the address, and with it the flag.
   renderer: [rendererFromEnv(), { option: true }],

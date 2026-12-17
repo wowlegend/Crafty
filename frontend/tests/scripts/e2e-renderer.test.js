@@ -29,9 +29,10 @@ describe('withRenderer', () => {
 });
 
 describe('rendererFromEnv', () => {
-  it('is webgpu for exactly that value, and nothing otherwise', () => {
+  it('is webgpu or the page\'s own pick for exactly those values, and the WebGL renderer otherwise', () => {
     expect(rendererFromEnv({ E2E_RENDERER: 'webgpu' })).toBe('webgpu');
-    expect(rendererFromEnv({ E2E_RENDERER: 'WebGPU' })).toBe(null);
-    expect(rendererFromEnv({})).toBe(null);
+    expect(rendererFromEnv({ E2E_RENDERER: 'default' })).toBe(null);
+    expect(rendererFromEnv({ E2E_RENDERER: 'WebGPU' })).toBe('webgl');
+    expect(rendererFromEnv({})).toBe('webgl');
   });
 });
