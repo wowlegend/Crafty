@@ -59,3 +59,4 @@ graphify-out/
 # Harness state the operator's session hooks append to (Agentic-Brain's PreCompact log). Read from disk by its
 # writer and by no pipeline step; tracked, it dirtied every tree.
 /.state/
+__pycache__/
