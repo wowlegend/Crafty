@@ -6,7 +6,8 @@ import { getItemSlot } from '../../src/game/equipment.js';
 import { CONSUMABLE_EFFECTS } from '../../src/game/consumables.js';
 import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers } from '../../src/game/forge.js';
 import { LOOT_BUY_PRICE } from '../../src/game/merchant.js';
-import { RETIRED_INVENTORY_KEYS } from '../../src/game/saveSchema.js';
+import { BOSS_LOOT } from '../../src/game/bossConfig.js';
+import { bossTierStats } from '../../src/game/bossTier.js';
 import { QUEST_LIST } from '../../src/QuestSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
@@ -19,8 +20,11 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 // WHAT THIS DOES NOT CHECK: whether a source is reachable in play (a quest the player never takes, a 4% drop), or whether
 // a price is fair; only that the path exists in data.
 
-const RETIRED = new Set(RETIRED_INVENTORY_KEYS);
-const drops = [...Object.values(LOOT_TABLES).flatMap((rows) => rows.map((r) => r.item)), ...CHEST_LOOT.map((r) => r.item)];
+// Every drop: each creature's table, the chests, the dragon's first kill and a returning dragon's.
+const drops = [
+  ...Object.values(LOOT_TABLES).flatMap((rows) => rows.map((r) => r.item)), ...CHEST_LOOT.map((r) => r.item),
+  ...BOSS_LOOT.map(([item]) => item), ...bossTierStats(1).loot.map(([item]) => item),
+];
 
 /** Every item the game hands out, by where it comes from. */
 function sources() {
@@ -32,6 +36,7 @@ function sources() {
   for (const blade of WEAPON_LINE) add(blade, 'forge:weapon');
   for (const pieces of Object.values(ARMOUR_LINES)) for (const piece of pieces) add(piece, 'forge:armour');
   for (const g of GOODS) add(g.give, 'forge:goods');
+  for (const potion of ['Health Potion', 'Mana Potion']) add(potion, 'merchant');
   return out;
 }
 
@@ -43,15 +48,15 @@ function forgeMaterials() {
 }
 
 describe('every item has a source and a use', () => {
-  it('every equippable registered item comes from loot, a quest, the starting bags or the Forge', () => {
+  it('every registered item comes from loot, a quest, the starting bags, the Forge or the merchant', () => {
     const given = sources();
-    const equippable = Object.values(ITEMS).map((d) => d.name).filter((n) => getItemSlot(n) && !RETIRED.has(n));
-    expect(equippable.length, 'the registry read no equippable item').toBeGreaterThan(15);
-    const orphans = equippable.filter((n) => !given.has(n));
-    expect(orphans, 'an equippable item no path in the game gives').toEqual([]);
+    const registered = Object.values(ITEMS).map((d) => d.name);
+    expect(registered.filter((n) => getItemSlot(n)).length, 'the registry read no equippable item').toBeGreaterThan(15);
+    const orphans = registered.filter((n) => !given.has(n));
+    expect(orphans, 'a registered item no path in the game gives').toEqual([]);
   });
 
-  it('every drop a creature or chest leaves is worn, used, a Forge price or bought by the merchant', () => {
+  it('every drop a creature, chest or dragon leaves is worn, used, a Forge price or bought by the merchant', () => {
     const materials = forgeMaterials();
     const uses = (item) => [
       getItemSlot(item) && 'equip',
