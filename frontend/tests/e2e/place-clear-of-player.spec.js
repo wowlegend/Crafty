@@ -370,7 +370,7 @@ test.describe('placing beside the player at the shore', () => {
     const capMs = test.info().timeout || 300000;
 
     // 1. A BEACH COLUMN, AND THE PRESENCE. Stood over it under the held world until its colliders stream in, then put on
-    // the ground the probe finds there (the capsule's centre 0.96 m over the top, as it rests); from there the player must
+    // the ground the probe finds there (the capsule's centre 0.96 m over it, as it rests); from there the player must
     // walk a metre each way before any click, or the next column is tried (a cactus or a tree can stand in the way).
     const candidates = shoreColumns(4);
     expect(candidates.length, `SETUP: no beach column one block over the sea within 80 m of ${JSON.stringify(KEVIN)}`).toBeGreaterThan(0);
@@ -390,7 +390,10 @@ test.describe('placing beside the player at the shore', () => {
         return !!ground && ground.every((g) => g !== null);
       }, { timeout: 60000 }).toBe(true)
         .catch((e) => { throw new Error(`SETUP: the colliders around the beach column ${c.x}, ${c.z} never streamed in: the page answered ${answers} probes, the last ${JSON.stringify(ground)} — ${e.message.split('\n')[0]}`); });
-      if (!ground.every((g) => Math.abs(g - c.top) < 0.01)) { tried.push({ ...c, ground }); continue; }
+      // Generated ground: the column's top face on cube ground; smooth ground runs within about half a cell of it, where a
+      // cactus, a tree or a placed block stands a whole cell or more over it.
+      if (!ground.every((g) => Math.abs(g - c.top) < 0.75)) { tried.push({ ...c, ground }); continue; }
+      from.y = ground[2] + 0.96;
       await page.evaluate(standAt, { ...from, capMs });
       await page.evaluate(() => window.__e2eWorldHold.release());
       await page.evaluate(sweepHostiles);
