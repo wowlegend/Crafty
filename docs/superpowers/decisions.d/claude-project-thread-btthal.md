@@ -76,3 +76,10 @@ D+8. **Every siege wave comes from two sides at once.** J1 on 59c3f89e, with eac
      stands square to the first bearing on the side away from the second, so the second flank's march does not cross it.
      Reflection: a defender who can meet every threat in turn never feels the fire at risk; pressure the brief asks to
      be felt needs two things at once, which no wave size alone gives.
+D+9. **The played night's bot goes back to the fire when nothing on its level is left to fight.** J1 on 0d5de644, the
+     first night with two flanks, met the pressure band (no deaths, health low 53 %, 120 s engaged) and put the flame
+     out: the bot chased wave 2 down the slope west of the Hearth to y 47 and stood there idle, while wave 3's marchers
+     sat at the brazier 6 m above it, across CLIMB_M and so never its foes. A player sees the brazier dim; the bot now
+     walks back to within 4 m of it at night whenever it has no foe on its level. The game is unchanged; J1 re-reads.
+     Reflection: a scripted player that stands still when it sees nothing is blind in a way a person is not; give it the
+     cue a person acts on (the fire behind it), not a wider view.
