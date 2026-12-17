@@ -230,7 +230,11 @@ function headCi(repo, sha) {
   const runs = api(`repos/${repo}/commits/${sha}/check-runs?check_name=${encodeURIComponent(CI_CHECK)}&per_page=20`).check_runs || [];
   const newest = runs.sort((a, b) => String(b.started_at).localeCompare(String(a.started_at)))[0];
   const headAt = api(`repos/${repo}/commits/${sha}`)?.commit?.committer?.date || null;
-  return { headAt, ci: newest ? { status: newest.status, conclusion: newest.conclusion, completedAt: newest.completed_at, url: newest.html_url } : null };
+  if (newest) return { headAt, ci: { status: newest.status, conclusion: newest.conclusion, completedAt: newest.completed_at, url: newest.html_url } };
+  // `ci ok` is the workflow's last job, so it has no check run while the other jobs still run: read the run itself.
+  const wf = api(`repos/${repo}/actions/runs?head_sha=${sha}&per_page=20`)?.workflow_runs || [];
+  const running = wf.find((r) => r.name === 'CI' && r.status !== 'completed');
+  return { headAt, ci: running ? { status: running.status, conclusion: null, completedAt: null, url: running.html_url } : null };
 }
 
 function currentPr(repo, prs) {
