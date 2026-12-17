@@ -104,3 +104,13 @@ D+11. **Under the ember bar, each unlocked verb has a chip with its key, lit onc
      open for a judged frame of each layout. Reflection: the row waited six weeks on a 30 px layout question the e2e
      that already sets all four talents could answer; the process fix is that hud-at-rest logs the chips' boxes at each
      layout, so the frame judgement has its numbers.
+
+D+12. **Night 1's waves 2 and 3 carry 1.8 of a husk's health, not 1.4, and J1 reports its pressure by wave**
+     (`night/siegeDirector.js` NIGHT_ONE_MARCHER_SCALE, `scripts/visual/first-night.mjs` pressure.byWave). Why: on the
+     merged head (8c63a209, pairs 20 s apart) J1 read 56 and 45 s engaged, under the 67 and 58 s at 40ac478f, so four
+     gap changes since 12 s have moved the engaged time less than take-to-take noise; the gap is spent as a lever. The
+     same takes' 10 s trace showed the levelled bot at 80 % or more in waves 2 and 3, idle at the fire for about 40 s of
+     each 72 s wave: those waves were the slack. A tougher marcher there lengthens each later fight and makes the night
+     harder as it goes, with wave 1 (where the 43 to 49 % low came from) unchanged. Reflection: the gap was tuned on the
+     night's total alone, so a lever that moved only noise looked like progress for four rounds; the process fix is the
+     per-wave lowest health and engaged seconds in first-night.json, so the next change names the wave it means to move.
