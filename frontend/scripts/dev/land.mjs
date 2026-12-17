@@ -143,6 +143,27 @@ export function foldAll(decisions, fragments) {
   return { text, maps };
 }
 
+/**
+ * PURE: the items the branch's record numbers that main's does not hold, as their numbers: a fold that never landed.
+ * A prepare folds under the lock; if the lock is then released without landing, main goes on to give those numbers
+ * to the next landing, and the branch's fold collides with it (#123: items 618 to 658 folded on 2026-12-14, released,
+ * and main gave 618 and 619 to #127). An item is stranded when the branch's line that opens it is not in main's
+ * record: a number main lacks, or one main gave to another item.
+ */
+export function strandedItems(mainText, headText) {
+  const onMain = new Set(mainText.split('\n').filter((l) => /^\d+\.\s/.test(l)));
+  return headText.split('\n').filter((l) => /^\d+\.\s/.test(l) && !onMain.has(l)).map((l) => Number(l.match(/^(\d+)/)[1]));
+}
+
+/** What to do with stranded items, for the refusal and the release's warning. */
+const STRANDED_HELP = 'Return them to the fragment as D+1.. (DECISIONS.md and the files the fold renumbered back to their state before the fold commit; the fold commit names the items), so the next prepare numbers them after main.';
+
+function strandedHere(root = ROOT) {
+  const mainText = sh('git', ['show', `origin/main:${DECISIONS}`], { cwd: root, allowFail: true });
+  if (mainText === null) return [];
+  return strandedItems(mainText, readFileSync(join(root, DECISIONS), 'utf8'));
+}
+
 /** PURE: a branch name as a fragment's file name. */
 export const fragmentName = (branch) => `${branch.replace(/[^A-Za-z0-9._-]+/g, '-')}.md`;
 
@@ -315,11 +336,18 @@ function main(argv) {
     dropLabel(repo, pr.number, LOCK);
     dropLabel(repo, pr.number, QUEUED);
     console.log(`#${pr.number} released`);
+    const stranded = strandedHere();
+    if (stranded.length) console.log(`WARNING: this branch's DECISIONS holds item(s) ${stranded.join(', ')} that main does not, and main will give those numbers to the next landing. ${STRANDED_HELP}`);
     return 0;
   }
   if (cmd === 'prepare') {
     const pr = holdOrDie(repo);
     if (git('status', '--porcelain')) throw new Error('the tree has uncommitted changes; commit or stash them first');
+    const stranded = strandedHere();
+    if (stranded.length) {
+      console.log(`this branch's DECISIONS holds item(s) ${stranded.join(', ')} that main does not: a fold that never landed. ${STRANDED_HELP}`);
+      return 1;
+    }
     let mergeError = null;
     try {
       execFileSync('git', ['merge', '--no-edit', 'origin/main'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
