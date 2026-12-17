@@ -350,6 +350,37 @@ describe('the world and the hands', () => {
     expect(pass.transparent, 'taking the transparent targets away left the world without its transparents').toBe(true);
   });
 
+  it('under a colour sky, the transparents\' draw keeps the opaque world: three clears nothing, colour or depth', async () => {
+    // three r187's Background.update forces a clear of colour and depth for a scene whose background is a Color, even
+    // with autoClear off; the world's fog-coloured sky is one, and the real-GPU frames showed the world wiped to it.
+    const { default: Background } = await import('three/src/renderers/common/Background.js');
+    const vm = viewmodel();
+    const world = new W.Scene();
+    const sky = new W.Color(0.5, 0.6, 0.7);
+    world.background = sky;
+    const pass = new WorldAndHandsPassNode(world, new W.PerspectiveCamera(), vm);
+    pass.setMRT(mrt({ output: colourOutput, velocity }));
+    pass.setTransparentMRT(mrt({ output: colourOutput }));
+    const r = recordingRenderer();
+    r.getClearDepth = () => 1;
+    r.getClearStencil = () => 0;
+    r.backend = { isWebGLBackend: false };
+    r.xr = { getEnvironmentBlendMode: () => 'opaque' };
+    r._clearColor = Object.assign(new W.Color(0, 0, 0), { a: 0 });
+    const background = new Background(r, { getBackgroundNode: (s) => s.backgroundNode ?? null });
+    const clears = [];
+    const render = r.render;
+    r.render = (scene, camera) => {
+      const ctx = { clearColorValue: { r: 0, g: 0, b: 0, a: 0 } };
+      background.update(scene, {}, ctx);
+      clears.push([ctx.clearColor, ctx.clearDepth]);
+      render(scene, camera);
+    };
+    pass.updateBefore({ renderer: r });
+    expect(clears[1], 'the transparents\' draw cleared the opaque world to the sky').toEqual([false, false]);
+    expect(world.background, 'the sky was not put back').toBe(sky);
+  });
+
   it('with no hands mounted, draws the world alone', () => {
     const vm = viewmodel();
     const pass = new WorldAndHandsPassNode(new W.Scene(), new W.PerspectiveCamera(), vm);
