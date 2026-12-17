@@ -12,6 +12,7 @@ import { TIERS } from './quality.js';
 import { lookbookPassesOff } from './lookbookState.js';
 import { applyPassesOff } from './passesOff.js';
 import { getViewmodel, oneDepthCopy } from './viewmodel.js';
+import { litStateVersion } from './litStateVersion.js';
 
 /**
  * ITEM c — EACH EFFECT BUILT ONCE, TOGGLED IN PLACE, DISPOSED ON UNMOUNT.
@@ -135,6 +136,7 @@ export function liveEffects(composer, out = { godRays: null, bloom: null }) {
 export function PostTierDriver() {
   const ctx = useContext(EffectComposerContext);
   const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
   const fx = useMemo(() => ({ godRays: null, bloom: null }), []);
   const offHeld = useMemo(() => new Map(), []);
   useFrame(() => {
@@ -161,9 +163,12 @@ export function PostTierDriver() {
         // three's live counters: textures/geometries resident on the GPU, programs linked.
         textures: gl ? gl.info.memory.textures : null,
         programs: gl && gl.info.programs ? gl.info.programs.length : null,
+        // The lights-state version lit materials were last drawn under (render/litStateVersion.js): it moves exactly
+        // when a light-count change re-links lit shaders (tests/e2e/light-pool.spec.js).
+        litLightsVersion: gl ? litStateVersion(scene, gl.properties) : null,
       };
     });
-  }, [ctx, gl]);
+  }, [ctx, gl, scene]);
   return null;
 }
 
