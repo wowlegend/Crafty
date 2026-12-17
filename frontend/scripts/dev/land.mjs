@@ -223,6 +223,26 @@ export function strandedItems(mainText, headText) {
   return headText.split('\n').filter((l) => /^\d+\.\s/.test(l) && !onMain.has(l)).map((l) => Number(l.match(/^(\d+)/)[1]));
 }
 
+/**
+ * PURE: the lines of the branch's cursor that say PR #`number` landed and main's cursor does not hold: prose only a
+ * landing makes true, written before one. #123 wrote "Landed, PR #123" into memory/ACTIVE_PLAN.md after its prepare,
+ * on 2026-12-14 and again on 2026-12-17, and both times the run failed and the lock was released with the line still
+ * on the branch.
+ */
+export function landedClaims(mainText, headText, number) {
+  const onMain = new Set(mainText.split('\n'));
+  const pr = new RegExp(`PR #${number}(?!\\d)`);
+  return headText.split('\n').filter((l) => /\blanded\b/i.test(l) && pr.test(l) && !onMain.has(l));
+}
+
+const PLAN = 'memory/ACTIVE_PLAN.md';
+
+function landedClaimsHere(number, root = ROOT) {
+  const mainText = sh('git', ['show', `origin/main:${PLAN}`], { cwd: root, allowFail: true });
+  if (mainText === null) return [];
+  return landedClaims(mainText, readFileSync(join(root, PLAN), 'utf8'), number);
+}
+
 /** What to do with stranded items, for the refusal and the release's warning. */
 const STRANDED_HELP = 'Return them to the fragment as D+1.. (DECISIONS.md and the files the fold renumbered back to their state before the fold commit; the fold commit names the items), so the next prepare numbers them after main.';
 
@@ -432,6 +452,8 @@ function main(argv) {
     console.log(`#${pr.number} released`);
     const stranded = strandedHere();
     if (stranded.length) console.log(`WARNING: this branch's DECISIONS holds item(s) ${stranded.join(', ')} that main does not, and main will give those numbers to the next landing. ${STRANDED_HELP}`);
+    const claims = landedClaimsHere(pr.number);
+    if (claims.length) console.log(`WARNING: ${PLAN} says #${pr.number} landed and it has not; return these lines to main's wording:\n${claims.join('\n')}`);
     return 0;
   }
   if (cmd === 'prepare') {

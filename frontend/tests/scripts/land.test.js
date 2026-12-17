@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, landedClaims, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -216,6 +216,19 @@ describe('strandedItems', () => {
   it('names nothing on a branch whose record is main\'s, or main\'s plus nothing of its own', () => {
     expect(strandedItems(main, main)).toEqual([]);
     expect(strandedItems(main + '\n616. **oldest**\n', main)).toEqual([]);
+  });
+});
+
+describe('landedClaims', () => {
+  const main = '# Cursor\n\n**Queued, PR #123** (items D+1 to D+46).\n**Landed, PR #120** (the lock).\n';
+  it('names a line that says this PR landed and main does not hold', () => {
+    const head = '# Cursor\n\n**Landed, PR #123** (items 629 to 674).\n**Landed, PR #120** (the lock).\n';
+    expect(landedClaims(main, head, 123)).toEqual(['**Landed, PR #123** (items 629 to 674).']);
+  });
+  it('names nothing for main\'s own lines, another PR, or a number that only starts with this one', () => {
+    expect(landedClaims(main, main, 123)).toEqual([]);
+    expect(landedClaims(main, main, 120)).toEqual([]);
+    expect(landedClaims(main, main + '**Landed, PR #1234** (later).\n', 123)).toEqual([]);
   });
 });
 

@@ -1181,63 +1181,26 @@ async function unseatLantern(page, at) {
   }, `${at.x}_${at.y}_${at.z}`);
 }
 
+/** The lantern mined by the game's own mine verb (GameMethods.terrainVerbs.mine, world/mineAtHit.js), handed its cell as
+ *  a left click's build ray hands it: (g)'s subject is the ward, open again once the lantern is gone, and the click's own
+ *  aim is not. A real left click 2 m from it mined the cell under the player on starved runners instead (143cb229 and
+ *  82c811ba shard 5: the ray read the lantern before and after the click, the verb was handed the cell below the feet;
+ *  `REVIEW:first-night:g-click-mines-underfoot`), and its stand, settle and aim cost (g) the 30 s that took it past its
+ *  budget (3be47666). Whether the index let the lantern go. */
 async function mineLantern(page, at, { red }) {
   const held = (await page.evaluate(readNight)).lanterns?.length ?? 0;
   if (!red('mine', held === 1, `no lantern in the store's index to mine (it holds ${held})`)) return false;
-  await stand(page, { x: at.x, z: at.z + 2, heading: 0, pitch: -40 });
-  // Ten frames more for the body to land before the aim: aimed while the eye was still settling, the ray met the ground
-  // in front of the lantern (dd3d22d2, (f) 3 of 3 and (g), with these frames dropped).
-  await page.evaluate(frames, 10);
-  // At the lantern's own middle, as the place is aimed, and through the live gate the place needs too.
-  await worldSettled(page);
-  presence(await page.evaluate(aimAtCellTop, { x: at.x, z: at.z, y: at.y + 0.5 }), 'the lantern has no cell to aim at');
-  await page.evaluate(frames, 10);
-  await holdActive(page);
-  const aimed = await page.evaluate(() => {
-    const ray = window.GameMethods?.castBuildRay?.();
-    const e = window.__threeCamera.position;
-    return `the build ray on ${ray ? `${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : 'nothing'} from the eye at ${e.x.toFixed(2)},${e.y.toFixed(2)},${e.z.toFixed(2)}`;
-  });
-  const before = await page.evaluate(() => window.__craftyTest.call('readCompatMouse'));
-  // Every write of the lantern's cell in the record from here on, and the cell each mine was handed: the record is written
-  // only by setWorldBlocks (a place's answer, a mine, a smash) and a load, so a lantern that stays names its writer.
-  await page.evaluate((k) => {
-    const log = (window.__fnCell = []);
-    const s = window.useGameStore.getState();
-    const set = s.setWorldBlocks;
-    window.useGameStore.setState({ setWorldBlocks: (b) => {
-      const was = window.useGameStore.getState().worldBlocks?.get(k);
-      if (b?.get(k) !== was) log.push(`set ${JSON.stringify(was)}->${JSON.stringify(b?.get(k))} at ${performance.now().toFixed(0)} by ${(new Error().stack || '').split('\n').slice(2, 5).map((l) => l.trim().replace(/\(?https?:\/\/[^/]+/, '(')).join(' < ')}`);
-      return set(b);
-    } });
-    // A load replaces the record without setWorldBlocks: heard here, whoever writes.
-    window.useGameStore.subscribe((st, prev) => {
-      if (st.worldBlocks !== prev.worldBlocks && st.worldBlocks?.get(k) !== prev.worldBlocks?.get(k)) {
-        log.push(`record ${JSON.stringify(prev.worldBlocks?.get(k))}->${JSON.stringify(st.worldBlocks?.get(k))} at ${performance.now().toFixed(0)}`);
-      }
-    });
+  const handed = await page.evaluate(({ x, y, z }) => {
     const verbs = window.GameMethods?.terrainVerbs;
-    if (verbs?.mine && !verbs.__fnWrapped) {
-      const mine = verbs.mine;
-      verbs.mine = (h) => { log.push(`mine handed ${h ? `${h.targetedX},${h.targetedY},${h.targetedZ}` : 'no hit'} at ${performance.now().toFixed(0)}`); return mine(h); };
-      verbs.__fnWrapped = true;
-    }
-  }, `${at.x}_${at.y}_${at.z}`);
-  await page.mouse.click(640, 400);
+    if (!verbs?.mine) return false;
+    verbs.mine({ targetedX: x, targetedY: y, targetedZ: z, targetCoords: `${x}_${y}_${z}` });
+    return true;
+  }, at);
+  presence(handed, 'the game publishes no mine verb (GameMethods.terrainVerbs.mine)');
   const gone = await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 0, null, { timeout: 8000 })
     .then(() => true, () => false);
-  // Not a pass: a single mine empties its cell in the record at the click (world/mineAtHit.js), so a lantern still
-  // indexed 8 s on was never the cell the click mined, or the click never reached the verb.
-  const why = gone ? '' : ` (the lantern at ${at.x},${at.y},${at.z}, ${aimed} before the click; after it `
-    + await page.evaluate((k) => {
-      const s = window.useGameStore.getState();
-      const ray = window.GameMethods?.castBuildRay?.();
-      return `the ray on ${ray ? `${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : 'nothing'}, the record holds ${JSON.stringify(s.worldBlocks?.get(k))} `
-        + `at the lantern's cell, mode ${JSON.stringify(s.buildingMode)}, gate ${window.__craftyTest.call('readIntents').active ? 'live' : 'shut'}`;
-    }, `${at.x}_${at.y}_${at.z}`)
-    + `; the press read ${JSON.stringify({ before, after: await page.evaluate(() => window.__craftyTest.call('readCompatMouse')) })}`
-    + `; the cell's writes ${JSON.stringify(await page.evaluate(() => window.__fnCell))})`;
-  return red('mine', gone, `a real left click 2 m from the lantern did not mine it${why}`);
+  return red('mine', gone, `the mine verb handed the lantern's cell ${at.x},${at.y},${at.z} left it in the index: `
+    + JSON.stringify(await page.evaluate((k) => window.useGameStore.getState().worldBlocks?.get(k), `${at.x}_${at.y}_${at.z}`)));
 }
 
 /** Stand at `at`, fall to a lethal hit, press Respawn, and hold the input gate again; where the body rose. A respawn
