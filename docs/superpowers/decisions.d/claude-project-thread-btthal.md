@@ -94,3 +94,13 @@ D+10. **A merge from main keeps a row this branch closed, though main still hold
      for a hand fix. Main's copy now stays only when no other copy is further along. Reflection: the collapse trusted
      main's copy for every field, when "closed is final" already ranks the state; the process fix is this rule in the
      tool, with a gate built from the #137 case.
+
+D+11. **Under the ember bar, each unlocked verb has a chip with its key, lit once the bar pays for it**
+     (`ui/EmberBar.jsx`). Why: the price marks gave each price a place but no verb, and on a phone's 30 px track the 25,
+     30 and 35 sit within 3 px, so a player could not tell which verb the bar can pay for; the four retired bars named
+     theirs. The chips carry the key a keyboard presses and the touch Aspect ring shows (V, Z, X, R by price), in 10 px
+     type on 14 px chips; the fuse rides the snare's key and keeps its mark. hud-at-rest reads the chips' keys, lit
+     states, size and spacing at every layout beside the marks. Row REVIEW:w3a-pr-b:ember-marks-name-no-verb stays
+     open for a judged frame of each layout. Reflection: the row waited six weeks on a 30 px layout question the e2e
+     that already sets all four talents could answer; the process fix is that hud-at-rest logs the chips' boxes at each
+     layout, so the frame judgement has its numbers.
