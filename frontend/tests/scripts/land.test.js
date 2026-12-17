@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { landingState, claimDecision, nextItem, fragmentMap, renumber, insertEntry, foldAll, fragmentName, LOCK, QUEUED, STALE_MINUTES } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, insertEntry, foldAll, fragmentName, LOCK, QUEUED, STALE_MINUTES } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -44,11 +44,67 @@ describe('claimDecision', () => {
     expect(claimDecision(state([pr(4, [QUEUED], { [QUEUED]: ago(30) })]), 8, { jump: true }).act).toBe('take');
     expect(claimDecision(state([pr(7, [LOCK], { [LOCK]: ago(10) })]), 8, { jump: true }).act).toBe('wait');
   });
-  it('a stale lock may be taken, and names whose', () => {
-    expect(claimDecision(state([pr(7, [LOCK], { [LOCK]: ago(STALE_MINUTES + 5) })]), 8)).toEqual({ act: 'take', stale: 7 });
-  });
   it('the holder is told it holds', () => {
     expect(claimDecision(state([pr(7, [LOCK], { [LOCK]: ago(1) })]), 7).act).toBe('held');
+  });
+  it('a stale lock may be taken, and names whose', () => {
+    expect(claimDecision(state([pr(7, [LOCK], { [LOCK]: ago(STALE_MINUTES + 5) })]), 8)).toMatchObject({ act: 'take', stale: 7, landFor: null });
+  });
+  it('a stopped holder is cleared by any claim, and the queue then decides who takes the lock', () => {
+    const stopped = { ...pr(7, [LOCK], { [LOCK]: ago(60) }), headAt: ago(50), ci: { status: 'completed', conclusion: 'success', completedAt: ago(IDLE_MINUTES + 1) } };
+    const s = state([stopped, pr(4, [QUEUED], { [QUEUED]: ago(30) })]);
+    expect(claimDecision(s, 8)).toMatchObject({ act: 'wait', stale: 7, landFor: 7 });
+    expect(claimDecision(s, 4)).toMatchObject({ act: 'take', stale: 7, landFor: 7 });
+  });
+  it('a stopped holder whose CI failed is requeued, not landed', () => {
+    const red = { ...pr(7, [LOCK], { [LOCK]: ago(60) }), headAt: ago(50), ci: { status: 'completed', conclusion: 'failure', completedAt: ago(IDLE_MINUTES + 1) } };
+    expect(claimDecision(state([red]), 8)).toMatchObject({ act: 'take', stale: 7, landFor: null });
+  });
+});
+
+describe('a first-in-queue that does not claim its turn', () => {
+  const q = (freedMin) => landingState([pr(4, [QUEUED], { [QUEUED]: ago(60) }), pr(8, [QUEUED], { [QUEUED]: ago(50) })], NOW, { freedAt: ago(freedMin) });
+  it(`keeps its turn for ${QUEUE_GRACE_MINUTES} minutes after the lock comes free`, () => {
+    expect(q(QUEUE_GRACE_MINUTES - 1).queue[0].late).toBe(false);
+    expect(claimDecision(q(QUEUE_GRACE_MINUTES - 1), 8)).toMatchObject({ act: 'wait' });
+  });
+  it('then goes to the back, and the next queued claim takes the lock', () => {
+    const s = q(QUEUE_GRACE_MINUTES + 1);
+    expect(s.queue[0].late).toBe(true);
+    expect(claimDecision(s, 8)).toMatchObject({ act: 'take', skip: 4 });
+    expect(claimDecision(s, 4)).toMatchObject({ act: 'take' });
+    expect(claimDecision(s, 9)).toMatchObject({ act: 'wait', skip: 4 });
+  });
+  it('with no known free time nobody is skipped', () => {
+    const s = landingState([pr(4, [QUEUED], { [QUEUED]: ago(600) }), pr(8, [QUEUED], { [QUEUED]: ago(500) })], NOW);
+    expect(claimDecision(s, 8)).toMatchObject({ act: 'wait' });
+  });
+  it('a lock held is never a late queue', () => {
+    const s = landingState([pr(7, [LOCK], { [LOCK]: ago(5) }), pr(4, [QUEUED], { [QUEUED]: ago(60) })], NOW, { freedAt: ago(90) });
+    expect(s.queue[0].late).toBeUndefined();
+  });
+});
+
+describe('holderIdle', () => {
+  const h = (over) => ({ at: ago(40), headAt: ago(35), ...over });
+  it('a holder whose CI is still running holds, however long the run', () => {
+    expect(holderIdle(h({ ci: { status: 'in_progress', conclusion: null, completedAt: null } }), NOW).stale).toBe(false);
+  });
+  it(`a finished CI is acted on within ${IDLE_MINUTES} minutes, or the holder has stopped`, () => {
+    const done = (min, conclusion = 'success') => h({ ci: { status: 'completed', conclusion, completedAt: ago(min) } });
+    expect(holderIdle(done(IDLE_MINUTES - 1), NOW).stale).toBe(false);
+    expect(holderIdle(done(IDLE_MINUTES + 1), NOW)).toMatchObject({ stale: true, green: true });
+    expect(holderIdle(done(IDLE_MINUTES + 1, 'failure'), NOW)).toMatchObject({ stale: true, green: false });
+  });
+  it('a push after the verdict means the holder is still working', () => {
+    expect(holderIdle(h({ headAt: ago(2), ci: { status: 'completed', conclusion: 'failure', completedAt: ago(IDLE_MINUTES + 10) } }), NOW).stale).toBe(false);
+  });
+  it(`no CI run on the head ${NO_CI_MINUTES} minutes after the claim or the last push has stopped`, () => {
+    expect(holderIdle(h({ at: ago(NO_CI_MINUTES + 1), headAt: ago(NO_CI_MINUTES + 5), ci: null }), NOW).stale).toBe(true);
+    expect(holderIdle(h({ at: ago(NO_CI_MINUTES + 1), headAt: ago(5), ci: null }), NOW).stale).toBe(false);
+  });
+  it('a holder whose CI was not read keeps only the age rule', () => {
+    expect(holderIdle(h({ ci: undefined }), NOW).stale).toBe(false);
   });
 });
 
