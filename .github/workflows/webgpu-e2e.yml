@@ -1,16 +1,16 @@
 name: e2e under WebGPU
 
-# STEP 4 OF THE WEBGPU PLAN (docs/superpowers/plans/2026-12-01-webgpu-renderer-plan.md): the whole e2e suite, run under
-# three's WebGPURenderer (`?renderer=webgpu`) instead of the game's WebGLRenderer. tests/e2e/_fixtures.js opens every
-# game page under the flag when E2E_RENDERER=webgpu, and prints which renderer drew each test. The runner's Chromium has
-# no GPU, so the renderer draws on its own WebGL 2 backend: the path a browser without WebGPU takes, which step 5 needs
-# to hold every shard before the flag becomes the default.
+# The whole e2e suite under three's WebGPURenderer (`?renderer=webgpu`) instead of the game's WebGLRenderer.
+# tests/e2e/_fixtures.js opens every game page under the flag when E2E_RENDERER=webgpu, and prints which renderer drew
+# each test. Players get WebGPURenderer by default where their browser gives a hardware WebGPU adapter
+# (src/render/rendererBackend.js); this runner's Chromium has no GPU, so here it draws on its own WebGL 2 backend, the
+# path only the flag takes. Real WebGPU is drawn on the macOS runner of the look workflow.
 #
 # NOT A REQUIRED CHECK. `ci ok` (ci.yml) is main's one required context and this workflow is not in its needs: the
-# flag is off for every player until step 5, so a spec that fails here is work for that step, not a broken main. It runs
-# when a change touches the renderer's seams, on main, and by hand; and when a spec fixed for this run changes (the
-# paths below), because first passes here are what step 5 waits on (registry REVIEW:webgpu:talents-open-stall,
-# REVIEW:webgpu-step4:feedback-grammar).
+# WebGL 2 backend it drives is no player's default (a browser with no WebGPU adapter gets the WebGLRenderer, which every
+# shard of `ci ok` runs). It runs when a change touches the renderer's seams, on main, and by hand; and when a spec fixed
+# for this run changes (the paths below), because first passes here are owed by the open rows under
+# REVIEW:webgpu (registry).
 on:
   push:
     branches: [main]
