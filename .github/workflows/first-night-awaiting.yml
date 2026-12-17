@@ -1,6 +1,6 @@
 name: First Night, awaiting beats
 
-# THE FIRST NIGHT'S AWAITING BEATS, RUN (DECISIONS 2026-12-13 item D+1). tests/e2e/first-night.spec.js skips a beat that
+# THE FIRST NIGHT'S AWAITING BEATS, RUN (DECISIONS 2026-12-13 item D+1). tests/e2e/_firstNightBeats.js skips a beat that
 # still waits on a W3-A unit, so the e2e job never runs it; with FIRST_NIGHT_AWAITING=1 every beat runs, each awaiting
 # one red exactly as tests/e2e/_firstNightAwaits.js records. Before this workflow nothing ran them, so a unit that landed
 # its piece of a beat (N5's siege in beat b) proved it nowhere but in a session with a browser, and the cloud session
@@ -18,6 +18,9 @@ on:
       - 'frontend/src/systems/SpawnerSystem.jsx'
       - 'frontend/src/systems/AIWorkerSystem.jsx'
       - 'frontend/tests/e2e/first-night.spec.js'
+      - 'frontend/tests/e2e/night-beast-regen.spec.js'
+      - 'frontend/tests/e2e/captain-dawn-respawn.spec.js'
+      - 'frontend/tests/e2e/lantern-ward-lend.spec.js'
       - 'frontend/tests/e2e/_firstNight*.js'
       - 'frontend/scripts/visual/first-night.mjs'
       - 'frontend/scripts/visual/_firstNight.mjs'
@@ -60,7 +63,8 @@ jobs:
         run: bash ../ci/install-chromium.sh
 
       - name: The First Night, every beat
-        run: npx playwright test tests/e2e/first-night.spec.js --workers=1 --reporter=line
+        # The beats stand in four spec files (tests/e2e/_firstNightBeats.js SPLIT says why).
+        run: npx playwright test tests/e2e/first-night.spec.js tests/e2e/night-beast-regen.spec.js tests/e2e/captain-dawn-respawn.spec.js tests/e2e/lantern-ward-lend.spec.js --workers=1 --reporter=line
 
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()
