@@ -55,3 +55,13 @@ D+6. **A siege marcher fights only a player in its way, until it is struck.** J1
      change: it can set an unhurt marcher aggro, and its arm's-length leash lets go the same tick (a worker gate holds it).
      Reflection: D+1 tuned a distance where the rule wanted a state; the question was never how near, but whether the
      player had made the fight.
+D+7. **Two First Night e2e specs wait on the page's state, not the wall clock, so the WebGPU run can pass them.** Under
+     WebGPU on CI (the WebGPU renderer's WebGL 2 backend, no GPU) a frame took 1440 ms against 453 ms under WebGL on the
+     same runners, and two specs that came with #123 timed their waits in wall seconds. shrine-hold pressed G after a
+     fixed 1.5 s, before the camera G reads had reached the shrine ("G started no hold", 3 of 3), and read the wave after
+     a fixed 3 s; it now waits for the camera at the held body and for the door's first shrine spawn. captain-dawn-
+     respawn (f) spent 44 s a death against 8 s under WebGL and ran out of its 120 s with two deaths to go; a death now
+     waits for the body's reading to follow it (two to ten frames), not stand()'s fixed ten. No budget was widened.
+     Reflection: a spec written against one renderer's frame rate times its waits in frames or state, never in wall
+     seconds; the slow path is also a user's (a browser without WebGPU falls back to it), so the 3x is passed to the
+     engine's owner.

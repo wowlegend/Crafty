@@ -252,6 +252,18 @@ const aimAtCellTop = ({ x, z, y }) => {
   return true;
 };
 
+/** Drawn frames until the store's playerPosition has followed the body to (x, z), two at least and `n` at most. */
+const framesUntilAt = ({ x, z, n }) => new Promise((resolve) => {
+  let drawn = 0;
+  const step = () => {
+    drawn += 1;
+    const p = window.useGameStore.getState().playerPosition;
+    if (drawn >= n || (drawn >= 2 && p && Math.hypot(p.x - x, p.z - z) < 1)) resolve();
+    else requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+});
+
 /** Drawn frames, `n` of them. */
 const frames = (n) => new Promise((resolve) => {
   let left = n;
@@ -1217,7 +1229,11 @@ async function mineLantern(page, at, { red }) {
  *  than waited out: this beat judges where the body rises, and three real 5 s waits cost a loaded runner its budget
  *  ((f) timed out in its second death on df9ad297, the page answering late). */
 async function dieAt(page, at) {
-  await stand(page, at);
+  // The fall is where the body lies (game/spawnPlacement.js respawnAnchor), so the death needs the body there and one
+  // drawn frame, not stand()'s ten: on CI's WebGPU path a frame took 1.4 s and (f) spent 44 s a death (c0572911).
+  const stood = await page.evaluate(standAt, at);
+  presence(!stood.why, stood.why);
+  await page.evaluate(framesUntilAt, { x: at.x, z: at.z, n: 10 });
   await page.evaluate(() => window.useGameStore.setState({ _spawnTime: 0 }));
   await page.evaluate(() => window.useGameStore.getState().damagePlayer(99999, 'zombie'));
   await page.waitForFunction(() => window.useGameStore.getState().isAlive === false, null, { timeout: 3000 })
