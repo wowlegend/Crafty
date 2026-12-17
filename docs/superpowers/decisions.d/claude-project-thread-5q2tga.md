@@ -35,3 +35,29 @@ WebGPU on Linux and Android. The visual roadmap that follows from it, in order: 
 upscaling, better shadows with ambient occlusion and global illumination (three.js r187's LightProbeGrid), GPU-drawn
 grass on the smooth ground, and compressed textures and models (KTX2). Reflection: item 599 stated a vendor's
 capability as a timeless fact; a claim about a vendor carries its date and is re-checked when a decision rests on it.
+
+D+5. **WebGPU draws by default where the browser gives a hardware adapter (step 5 of the WebGPU plan); supersedes the
+step-5 bar of item 583.** Item 583 held the default until the WebGL 2 fallback held every e2e shard and Kevin had checked
+the frame time on his own devices. Kevin, 2026-12-17: "Stay in browser", old phones, iOS versions and browsers may "go
+obsolete", "Crafty is supposed to be a sota game", and nothing waits on his hands. So render/rendererBackend.js asks
+`navigator.gpu` for a high-performance adapter before the game first renders (at most 1.5 s): a hardware adapter gets
+three's WebGPURenderer on WebGPU; no `navigator.gpu`, no adapter, the software fallback adapter, a rejection or a late
+answer get the WebGLRenderer. The fallback 583 worried about, WebGPURenderer's own WebGL 2 backend, is therefore no
+player's default (only `?renderer=webgpu` reaches it), so its open rows (the Talents stall, the slow-frame specs, the
+First Night regen spec on that backend, a context restore that never comes) stay LOW work on a path no player takes. On
+real WebGPU a lost device gets the save-and-reload panel (item 584). The required e2e suite pins `?renderer=webgl`
+(tests/e2e/_renderer.js), the path a browser without an adapter takes; real WebGPU is drawn by the look workflow's
+macOS runner (Metal), whose frames this PR carries, and the Show Stats readout names the adapter. `?renderer=webgl` is
+the way back for any one browser; reversing the default is one line. The build now targets Chrome and Edge 140, Firefox
+147 and Safari 26 (es2024). Kevin's feel on his own devices is a Kevin row, not a gate. Reflection: 583 tied the default
+to the fallback path's CI health, but the default choice never needed that path; asking which path a player actually
+lands on dissolved most of the bar.
+
+D+6. **Temporal AA on WebGPU.** Where WebGPU itself draws, three's TRAA resolves the world's frame (jittered
+camera, the world pass's velocity and depth, a clamped history) before the grade, shafts and bloom read it, in place of
+SMAA after the grade. Why: edge crawl on foliage, terrain silhouettes and far geometry in motion is the loudest thing
+that separates a browser frame from a console frame, and SMAA sees one frame. Three's WebGL 2 backend keeps SMAA, since
+its history would trail whole seconds behind the view at CI's software frame rate. TAAU (render below native, resolve
+up) is the next step once a real-GPU frame shows the resolve holds. Reflection: the first build caught a TSL import
+(`output`) shadowed by a local of the same name; a gate that builds the chain on both backends caught it before any
+browser did, which is the reason node chains get built in the unit gates and not only in e2e.
