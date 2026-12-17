@@ -1,8 +1,8 @@
 // farField.js — THE FAR HORIZON: a flat-shaded heightfield ring beyond the loaded chunks.
 // Spec: docs/superpowers/specs/2026-09-22-crafty-far-horizon-design.md (EXTERNAL-BASELINE runner-up #1).
 //
-// Past the loaded square (72 m at high) the world used to end in fog over sky colour, while the camera sees
-// 500 m. This builds land and sea out to FAR_OUTER from the SAME column sampler the game already uses
+// Past the loaded square (72 m at high) the world used to end in fog over sky colour. This builds land and sea out to
+// FAR_OUTER, and the horizon ring on to HORIZON_OUTER, from the SAME column sampler the game already uses
 // (climate.surfaceBlockAt -> heightAt.computeHeight), so it is the real world's silhouette, not a painted one.
 //
 // Pure: the sampler and the tile colours are injected, so a test drives synthetic worlds. The component that
@@ -16,19 +16,44 @@ import { BIOME_TINT, BIOME_ID } from './biomeTable.js';
 import { BLOCK_ID } from './blockIds.js';
 import { BIOME_TINTED_BLOCKS } from './terrainTint.js';
 import { SEA_LEVEL, WAVES } from './oceanProfile.js';
+import { aboveTreeLine } from './columnSurface.js';
 
 /**
  * How far below sea level far WATER sits: just past the deepest trough the Gerstner sum can reach, so where the
  * ocean plane (render/Ocean.jsx) covers it no flat patch pokes through a trough. Derived from the wave table.
  */
 export const FAR_WATER_SINK = WAVES.reduce((sum, w) => sum + w[3], 0) + 0.1;
-/** Outer radius, metres. The camera sees 500 m; the fog has swallowed most of it by here. */
+/** Outer radius of the near ring, metres; the horizon ring (below) carries the land on from here. */
 export const FAR_OUTER = 420;
 /** The centre snaps to this grid, so the ring is rebuilt only when the player crosses a cell — never swims. */
 export const FAR_RECENTRE = 32;
 /** Rings (radial) x sectors (angular) at the shipped density. */
 export const FAR_RINGS = 40;
 export const FAR_SECTORS = 160;
+
+// THE HORIZON RING (World W1): beyond the near ring, out to where a range 2.5 km away still stands over the haze. It
+// re-centres on a coarse grid, so it is rebuilt about once every 256 m walked, and it is built a few rings a frame
+// (FarField.jsx), so the rebuild costs no frame more than a few milliseconds even on an iPad. Its own hole is punched
+// round the NEAR ring's centre at FAR_OUTER, so the two never overlap; its inner radius reaches far enough in that no
+// position of the two centres leaves a gap between them (horizonInnerRadius).
+/** Outer radius of the horizon ring, metres. The camera's far plane (GameScene.jsx) sits past it. */
+export const HORIZON_OUTER = 2600;
+export const HORIZON_RECENTRE = 256;
+export const HORIZON_RINGS = 56;
+export const HORIZON_SECTORS = 224;
+/** How far below the surface the near ring's outer skirt hangs, so a coarser horizon surface behind it shows no crack. */
+export const FAR_SKIRT = 40;
+
+/**
+ * The horizon ring's inner radius. Both centres snap to cell middles of grids anchored at the origin, and the horizon
+ * cell is a whole number of near cells, so the near cell holding the player lies inside the horizon cell and the two
+ * centres sit at most ((HORIZON_RECENTRE - FAR_RECENTRE)/2)*sqrt2 apart. The near ring's outer circle is therefore at
+ * least FAR_OUTER less that from the horizon centre: starting there, the horizon ring reaches under the near ring's
+ * edge in every direction.
+ */
+export function horizonInnerRadius(step = HORIZON_RECENTRE, nearStep = FAR_RECENTRE) {
+  return Math.max(0, FAR_OUTER - ((step - nearStep) / 2) * Math.SQRT2 - 2);
+}
 /** Radial spacing exponent: fine near the loaded edge, coarse toward the horizon. */
 const RADIAL_POW = 1.7;
 
@@ -96,7 +121,7 @@ export function layerMeanLinear(texture) {
   return out;
 }
 
-/** One column of the far field: its height (the surface top, plus canopy) and linear colour. `s` is a surfaceBlockAt result. */
+/** One column of the far field: its height (the ground, plus canopy) and linear colour. `s` is a surfaceBlockAt result. */
 export function farColumn(s, means) {
   if (s.isWater) {
     return { y: SEA_LEVEL - FAR_WATER_SINK, r: FAR_WATER_LINEAR[0], g: FAR_WATER_LINEAR[1], b: FAR_WATER_LINEAR[2] };
@@ -106,9 +131,15 @@ export function farColumn(s, means) {
   const ground = means[s.surfaceBlock] || means[BLOCK_ID.stone];
   const gt = TINTED.has(s.surfaceBlock) ? tint : [1, 1, 1];
   const leaves = means[BLOCK_ID.leaves];
-  const cov = carriesCanopy(s.surfaceBlock, s.biome) ? (FAR_CANOPY[s.biome] || 0) : 0;
+  // No canopy above the tree line (world/columnSurface.js), where the worker grows nothing. A sampler that gives no
+  // height noise `n` (the synthetic worlds of the tests) is read at the line's middle.
+  const bare = aboveTreeLine(s.surfaceY, s.n ?? 0.5);
+  const cov = !bare && carriesCanopy(s.surfaceBlock, s.biome) ? (FAR_CANOPY[s.biome] || 0) : 0;
   const c = [0, 1, 2].map((k) => ground[k] * gt[k] * (1 - cov) + leaves[k] * tint[k] * cov);
-  return { y: s.surfaceY + 1 + cov * FAR_CANOPY_HEIGHT, r: c[0], g: c[1], b: c[2] };
+  // The ground as the smooth surface draws it (World W2: through groundY + 0.5 at a column's centre), so the far hills
+  // are as smooth as the near ones and meet them without a step; a sampler with no groundY reads its top cell's face.
+  const groundTop = s.groundY === undefined ? s.surfaceY + 1 : s.groundY + 0.5;
+  return { y: groundTop + cov * FAR_CANOPY_HEIGHT, r: c[0], g: c[1], b: c[2] };
 }
 
 /**
@@ -124,10 +155,24 @@ export function farFieldGeometry({ cx, cz, r0, r1, rings = FAR_RINGS, sectors = 
 /**
  * The ring's vertices, written INTO `out` when given (QUEUE R3.10: a rebuild on every 32 m cell crossing used
  * to allocate two 19k-float arrays and three BufferAttributes; the component now keeps one set and refills it).
+ * With `skirt` > 0 one more row follows the outer ring: the same points, `skirt` metres lower, so the ring's edge
+ * hangs a wall down behind it (rings + 1 rows in all; index it with farFieldIndex(rings + 1, sectors)).
  */
-export function farFieldVertices({ cx, cz, r0, r1, rings = FAR_RINGS, sectors = FAR_SECTORS, sample, means, out }) {
-  const positions = out?.positions || new Float32Array(rings * sectors * 3);
-  const colors = out?.colors || new Float32Array(rings * sectors * 3);
+export function farFieldVertices(args) {
+  const steps = farFieldVertexSteps(args);
+  let r = steps.next();
+  while (!r.done) r = steps.next();
+  return r.value;
+}
+
+/**
+ * farFieldVertices one ring row at a time: a generator that yields after each row and returns { positions, colors }.
+ * FarField.jsx runs a few rows a frame, so a rebuild is spread over frames instead of landing in one.
+ */
+export function* farFieldVertexSteps({ cx, cz, r0, r1, rings = FAR_RINGS, sectors = FAR_SECTORS, sample, means, out, skirt = 0 }) {
+  const rows = skirt > 0 ? rings + 1 : rings;
+  const positions = out?.positions || new Float32Array(rows * sectors * 3);
+  const colors = out?.colors || new Float32Array(rows * sectors * 3);
   let v = 0;
   for (let i = 0; i < rings; i++) {
     const r = r0 + (r1 - r0) * Math.pow(i / (rings - 1), RADIAL_POW);
@@ -138,6 +183,14 @@ export function farFieldVertices({ cx, cz, r0, r1, rings = FAR_RINGS, sectors = 
       positions[v] = x; positions[v + 1] = col.y; positions[v + 2] = z;
       colors[v] = col.r; colors[v + 1] = col.g; colors[v + 2] = col.b;
       v += 3;
+    }
+    yield i;
+  }
+  if (skirt > 0) {
+    const last = (rings - 1) * sectors * 3;
+    for (let j = 0; j < sectors * 3; j += 3) {
+      positions[v + j] = positions[last + j]; positions[v + j + 1] = positions[last + j + 1] - skirt; positions[v + j + 2] = positions[last + j + 2];
+      colors[v + j] = colors[last + j]; colors[v + j + 1] = colors[last + j + 1]; colors[v + j + 2] = colors[last + j + 2];
     }
   }
   return { positions, colors };

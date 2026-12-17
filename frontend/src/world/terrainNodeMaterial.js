@@ -1,7 +1,7 @@
 import {
   Fn, attribute, varying, uniform, uniformArray, array, texture, uv, vec3, vec4, float, int, sin, pow, fract, floor,
   dot, max, mix, clamp, select, smoothstep, normalize, abs, positionGeometry, positionLocal, normalLocal,
-  modelWorldMatrix, cameraPosition, materialColor, materialEmissive,
+  modelWorldMatrix, cameraPosition, materialColor, materialEmissive, dFdx, dFdy, If,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { BIOME_TINT, AO_FLOOR } from './biomeTable.js';
@@ -13,6 +13,7 @@ import { oreGlowTable, GLOW_LAYERS, SUN_UP, SUN_DOWN } from './oreGlow.js';
 import { LEAF_LAYER, SWAY_AMP, SWAY_K, SWAY_W, LEAF_TRANSLUCENCY, BACK_POWER, LEAF_SUN, DAY_LO, DAY_HI } from './leafFeel.js';
 import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable } from './materialGrammar.js';
 import { landGradeNode, cloudShadeNode, HazedStandardNodeMaterial } from '../render/landNodes.js';
+import { SMOOTH_SHARPNESS, SMOOTH_MARK } from './smoothSurface.js';
 
 // The terrain's land material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 2). That renderer does not run onBeforeCompile, so world/terrainMaterial.js's
@@ -56,6 +57,12 @@ export function createTerrainNodeMaterial() {
   // The world position at rest: the de-tile jitter and the cloud field key on it, so the leaf sway must not move it.
   const worldRest = modelWorldMatrix.mul(vec4(positionGeometry, 1)).xyz;
   const worldPos = varying(worldRest, 'vWorldPos');
+  // SMOOTH GROUND (world/smoothSurface.js): colour b marks a smooth vertex, which shows its block's top tile down the y
+  // axis and its underside tile along x and z, blended by the normal.
+  const smoothV = varying(vColor.z, 'vSmooth').setInterpolation('flat');
+  const topLayerV = varying(faceLayer.element(blockIndex.mul(3).add(int(FACE_ROLE.top))), 'vTopLayer').setInterpolation('flat');
+  const sideLayerV = varying(faceLayer.element(blockIndex.mul(3).add(int(FACE_ROLE.bottom))), 'vSideLayer').setInterpolation('flat');
+  const smoothNormalV = varying(normalLocal, 'vSmoothNormal');
 
   // LEAF SWAY (world/leafFeel.js): leaves only, phase from the world position so a merged canopy moves as a mass.
   const isLeafV = abs(vColor.x.sub(LEAF)).lessThan(0.5);
@@ -68,24 +75,48 @@ export function createTerrainNodeMaterial() {
   );
 
   // FRAGMENT. Raw uv, never fract(uv): the array wraps REPEAT, and fract breaks the derivative at every block edge.
-  const layerIndex = floor(blockType.add(0.5));
+  const layerIndex = select(smoothV.greaterThan(SMOOTH_MARK), float(0), floor(blockType.add(0.5)));
   const texLayer = floor(texLayerV.add(0.5));
   const texColor = texture(voxelTextures, uv()).depth(int(texLayer));
   // The array holds sRGB bytes at every level and is read raw, so it is decoded here, upstream of lighting.
   const linearTex = pow(texColor.rgb, vec3(2.2));
+  const smoothOn = smoothV.greaterThan(SMOOTH_MARK);
+  // Gradients taken outside the branch: a quad split between a smooth triangle and a block face has no defined
+  // implicit derivative inside it.
+  const smoothDx = dFdx(worldPos);
+  const smoothDy = dFdy(worldPos);
 
   const albedo = Fn(() => {
-    const c = materialColor.mul(linearTex).toVar();
+    const land = linearTex.toVar();
+    const tint = biomeTint.element(int(clamp(biome, 0, biomeCount - 1)));
+    If(smoothOn, () => {
+      const n = normalize(smoothNormalV);
+      const w0 = pow(abs(n), vec3(SMOOTH_SHARPNESS));
+      const w = w0.div(max(w0.x.add(w0.y).add(w0.z), 0.0001));
+      const up = select(n.y.greaterThan(0), floor(topLayerV.add(0.5)), floor(sideLayerV.add(0.5)));
+      const side = floor(sideLayerV.add(0.5));
+      const px = pow(texture(voxelTextures, worldPos.zy).depth(int(side)).grad(smoothDx.zy, smoothDy.zy).rgb, vec3(2.2));
+      const py = pow(texture(voxelTextures, worldPos.xz).depth(int(up)).grad(smoothDx.xz, smoothDy.xz).rgb, vec3(2.2));
+      const pz = pow(texture(voxelTextures, worldPos.xy).depth(int(side)).grad(smoothDx.xy, smoothDy.xy).rgb, vec3(2.2));
+      const upTint = tintMask.element(int(clamp(up, 0, TEXTURE_LAYER_COUNT - 1)));
+      const sideTint = tintMask.element(int(clamp(side, 0, TEXTURE_LAYER_COUNT - 1)));
+      const sides = px.mul(w.x).add(pz.mul(w.z)).mul(mix(vec3(1), tint, sideTint));
+      land.assign(sides.add(py.mul(w.y).mul(mix(vec3(1), tint, upTint))));
+    });
+    const smooth = select(smoothOn, float(1), float(0));
+    const c = materialColor.mul(land).toVar();
     c.assign(landGradeNode(c, u.mood));
-    // De-tile (world/detile.js tileValueOffset's twin): a bounded per-cell value jitter, no normal map.
+    // De-tile (world/detile.js tileValueOffset's twin): a bounded per-cell value jitter, no normal map; off on smooth
+    // ground, where a per-cell step would draw the voxel grid back onto a slope.
     const dh = sin(floor(worldPos.x).mul(12.989).add(floor(worldPos.y).mul(78.233)).add(floor(worldPos.z).mul(37.719))).mul(43758.5453);
-    c.mulAssign(fract(dh).sub(0.5).mul(0.16).add(1));
+    c.mulAssign(fract(dh).sub(0.5).mul(0.16).mul(float(1).sub(smooth)).add(1));
     // Vertex AO toward a floor that is a colour (the sky's hue at a fixed luminance), not grey.
     c.mulAssign(mix(u.uAoFloor, vec3(1), clamp(ao.div(3), 0, 1)));
-    // The biome tint, on the tiles the mask names (world/terrainTint.js), the indices clamped as the GLSL clamps them.
-    const tintOn = tintMask.element(int(clamp(texLayer, 0, TEXTURE_LAYER_COUNT - 1)));
-    c.mulAssign(mix(vec3(1), biomeTint.element(int(clamp(biome, 0, biomeCount - 1))), tintOn));
-    return vec4(c, texColor.a);
+    // The biome tint, on the tiles the mask names (world/terrainTint.js), the indices clamped as the GLSL clamps them;
+    // smooth ground took its tint per projection above.
+    const tintOn = tintMask.element(int(clamp(texLayer, 0, TEXTURE_LAYER_COUNT - 1))).mul(float(1).sub(smooth));
+    c.mulAssign(mix(vec3(1), tint, tintOn));
+    return vec4(c, select(smoothOn, float(1), texColor.a));
   });
 
   const emissive = Fn(() => {

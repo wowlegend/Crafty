@@ -36,9 +36,10 @@ import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.js'
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
 import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.js';
 import { makeMobFloorProbe, makeMobGroundProbe } from './mobFloorProbe.js';
+import { groundMode } from './groundMode.js';
 
 const worker = new TerrainWorker();
-worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed } });
+worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode() } });
 // The placement numbering the worker echoes on its meshes lives exactly as long as the worker (world/placedCellColliders.js).
 const nextEditSeq = createEditSeq();
 // The build verbs' answers from the worker (a batch's cells_edited, a lone removal's block_broken), heard for as long as
@@ -178,7 +179,7 @@ const TargetOutline = () => {
             // #72 sweep fix: `timeOfImpact`, not the legacy `toi` (undefined -> NaN target ->
             // the block-target outline never resolved a real voxel).
             const hitPoint = rayStart.clone().add(direction.multiplyScalar(hit.timeOfImpact));
-            const cell = mineTarget(hitPoint, direction, useGameStore.getState());
+            const cell = mineTarget(hitPoint, direction, useGameStore.getState(), hit.normal);
             meshRef.current.position.set(cell.x + 0.5, cell.y + 0.5, cell.z + 0.5);
             meshRef.current.visible = true;
         } else {

@@ -15,19 +15,22 @@ const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm,
 // now, so the old "water mesh does NOT cast shadow" assertion no longer applies.)
 describe('Ocean + coastline gates (World-M2)', () => {
   const worker = strip(read('world/terrain.worker.js'));
+  // World W1: the column's surface (ocean seabed, beach band) is decided in columnSurface.js, shared with climate.
+  const column = strip(read('world/columnSurface.js'));
 
   it('the two shoreline consts stay distinct (the 28->30 gap is load-bearing)', () => {
     expect(BEACH_BAND_TOP).toBeGreaterThan(SEA_LEVEL);
   });
-  it('the worker imports the ocean profile (consts + the seabed curve)', () => {
+  it('the worker and its column import the ocean profile (consts + the seabed curve)', () => {
     expect(worker).toMatch(/from '\.\/oceanProfile\.js'/);
-    expect(worker).toMatch(/oceanSurfaceY\(/);
+    expect(column).toMatch(/from '\.\/oceanProfile\.js'/);
+    expect(column).toMatch(/oceanSurfaceY\(/);
   });
   it('the 4 worldgen sites use the named consts, not magic 28/30', () => {
     expect(worker, 'water fill').toMatch(/seaFillsCell\(y, surfaceY\)/); // the fill is oceanProfile.seaFillsCell, which climate.isWater shares (water-one-predicate-gates)
     expect(worker, 'foliage gate').toMatch(/surfaceY > SEA_LEVEL/);
-    expect(worker, 'beach override').toMatch(/surfaceY < BEACH_BAND_TOP/);
+    expect(column, 'beach override').toMatch(/surfaceY < BEACH_BAND_TOP/);
     // the ocean branch routes through the module, not an inline 12 + n*12
-    expect(worker).not.toMatch(/targetOceanHeight\s*=\s*12 \+ n \* 12/);
+    for (const src of [worker, column]) expect(src).not.toMatch(/targetOceanHeight\s*=\s*12 \+ n \* 12/);
   });
 });

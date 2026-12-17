@@ -74,7 +74,7 @@ export function castBuildRay(world, rapier, camera, unindexed) {
   const hitPoint = rayStart.clone().add(direction.multiplyScalar(toi));
 
   const store = useGameStore.getState();
-  const { x: targetedX, y: targetedY, z: targetedZ } = mineTarget(hitPoint, direction, store);
+  const { x: targetedX, y: targetedY, z: targetedZ } = mineTarget(hitPoint, direction, store, hit.normal);
   const targetCoords = `${targetedX}_${targetedY}_${targetedZ}`;
 
   return {

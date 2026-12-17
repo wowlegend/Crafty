@@ -1,6 +1,7 @@
 // The cell a left click mines and the build outline frames, from the build ray's hit (world/buildRay.js castBuildRay and
 // Terrain.jsx's TargetOutline share it, so the outline always frames the cell the click takes).
 import { steadyEye } from '../combat/swingOrigin.js';
+import { smoothHitCell } from './smoothHit.js';
 
 const _eye = { x: 0, y: 0, z: 0 };
 
@@ -21,15 +22,19 @@ const _eye = { x: 0, y: 0, z: 0 };
  *   (castBuildRay's preserved quirk: the step into the hit block is 0.01 of that, not 0.01 m)
  * @param {{playerRigidBodyRef?: {current: ?{translation: () => {x:number,y:number,z:number}}}, worldBlocks?: Map<string, number>}} store
  *   the store's state: the player's body, and the placed blocks keyed `x_y_z` (0 = mined)
+ * @param {?{x:number,y:number,z:number}} [normal] the surface normal at the hit: off a cube's face (smooth ground), the
+ *   cell is the one behind the hit along it (world/smoothHit.js)
  * @returns {{x:number,y:number,z:number}} the cell
  */
-export function mineTarget(hitPoint, scaledDirection, { playerRigidBodyRef, worldBlocks }) {
+export function mineTarget(hitPoint, scaledDirection, { playerRigidBodyRef, worldBlocks }, normal = null) {
     const body = playerRigidBodyRef?.current;
     if (body) {
         const eye = steadyEye(body.translation(), _eye);
         const ex = Math.floor(eye.x), ey = Math.floor(eye.y), ez = Math.floor(eye.z);
         if (worldBlocks?.get(`${ex}_${ey}_${ez}`)) return { x: ex, y: ey, z: ez };
     }
+    const ground = smoothHitCell(hitPoint, normal, -1, worldBlocks);
+    if (ground) return ground;
     return {
         x: Math.floor(hitPoint.x + scaledDirection.x * 0.01),
         y: Math.floor(hitPoint.y + scaledDirection.y * 0.01),
