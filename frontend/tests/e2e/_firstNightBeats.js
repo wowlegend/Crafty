@@ -611,15 +611,22 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
     standIn('a bearing of 0 (north) for the wedge, the stand and wave 1');
     bearing = 0;
   }
-  // The sector is the plan's own (a widened sea sector is wider than a land one): the store carries it.
-  const halfAngle = night.siege?.halfAngles?.[0];
-  const sectorDeg = Number.isFinite(halfAngle) ? deg(halfAngle) : SECTOR_DEG;
+  // Each sector is the plan's own (a widened sea sector is wider than a land one): the store carries them. A wave is
+  // split between the night's two bearings (night/siegeDirector.js planNight), so a member counts from either.
+  const sectors = (night.siege?.bearings || [bearing]).map((b, i) => {
+    const h = night.siege?.halfAngles?.[i];
+    return { b, deg: Number.isFinite(h) ? deg(h) : SECTOR_DEG };
+  });
   const placed = await page.evaluate(waveMembers, 0);
-  // Stand square to the bearing, where a hunter turns to the player and a marcher keeps on to the Hearth: the first
-  // column with a floor, STAND_OFF_M or a little more out, on either side, within 6 degrees of square.
+  // Stand square to the first bearing, where a hunter turns to the player and a marcher keeps on to the Hearth: the
+  // first column with a floor, STAND_OFF_M or a little more out, within 6 degrees of square, on the side away from the
+  // second bearing first, so its flank's march to the Hearth does not run through the stand.
+  const other = sectors[1]?.b;
+  const awayFirst = Number.isFinite(other)
+    && Math.abs(wrapDeg(deg(bearing - Math.PI / 2 - other))) > Math.abs(wrapDeg(deg(bearing + Math.PI / 2 - other))) ? [-1, 1] : [1, -1];
   const squares = [];
   for (const r of [STAND_OFF_M, STAND_OFF_M + 3, STAND_OFF_M + 6]) {
-    for (const side of [1, -1]) for (const off of [0, 6, -6]) squares.push({ ...onBearing(bearing + side * (Math.PI / 2 + (off * Math.PI) / 180), r), heading: deg(bearing) });
+    for (const side of awayFirst) for (const off of [0, 6, -6]) squares.push({ ...onBearing(bearing + side * (Math.PI / 2 + (off * Math.PI) / 180), r), heading: deg(bearing) });
   }
   let stoodSquare = null;
   for (const at of squares) {
@@ -627,10 +634,12 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
     if (!s.why) { stoodSquare = s.at; break; }
   }
   presence(stoodSquare !== null, `SETUP: no column with a floor square to the bearing, ${STAND_OFF_M}-${STAND_OFF_M + 6} m out (${squares.length} tried)`);
-  const fromBearing = placed.filter((m) => m.r >= 20 - 0.5 && Math.abs(wrapDeg(m.bearing - deg(bearing))) <= sectorDeg + 0.5);
-  red('sector', sieged && placed.length >= 2 && fromBearing.length === placed.length,
-    `no wave-1 hostile came from the siege's bearing: ${sieged
-      ? `${fromBearing.length} of the wave's ${placed.length} placed within ${sectorDeg.toFixed(0)} degrees of ${deg(bearing).toFixed(0)} and 20 m out (placed at ${JSON.stringify(placed.map((m) => [m.id, +m.bearing?.toFixed(0), +m.r?.toFixed(1)]))})`
+  const inSector = (m, c) => Math.abs(wrapDeg(m.bearing - deg(c.b))) <= c.deg + 0.5;
+  const fromBearing = placed.filter((m) => m.r >= 20 - 0.5 && sectors.some((c) => inSector(m, c)));
+  const fromFirst = fromBearing.filter((m) => inSector(m, sectors[0]));
+  red('sector', sieged && placed.length >= 2 && fromBearing.length === placed.length && fromFirst.length >= 1,
+    `no wave-1 hostile came from the siege's bearings: ${sieged
+      ? `${fromBearing.length} of the wave's ${placed.length} placed within its sector of ${JSON.stringify(sectors.map((c) => [+deg(c.b).toFixed(0), +c.deg.toFixed(0)]))} and 20 m out, ${fromFirst.length} from the first (placed at ${JSON.stringify(placed.map((m) => [m.id, +m.bearing?.toFixed(0), +m.r?.toFixed(1)]))})`
       : 'no bearing to read (the store holds no siege)'}`);
   let wave = sieged ? placed.map((m) => m.id) : [];
   if (!sieged) {

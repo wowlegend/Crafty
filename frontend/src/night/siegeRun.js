@@ -118,7 +118,7 @@ export function createSiegeDirector(deps) {
     for (const item of queue) {
       if (budget <= 0) { waiting.push(item); continue; }
       const { wave, member } = item;
-      const own = plan.sectors[wave.bearingIndex];
+      const own = plan.sectors[member.bearingIndex];
       const tag = { siegeRole: member.role, siegeWave: wave.index, elite: member.elite };
       const tryAt = (x, z) => spawn(x, z, member.type, tag);
       let mob = placeIn(own, rng, tryAt);

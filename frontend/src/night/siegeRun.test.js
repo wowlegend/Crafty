@@ -53,13 +53,15 @@ describe('the siege at nightfall and its first wave', () => {
     const w = world();
     w.director.nightfall(1);
     expect(w.state.siege).toMatchObject({ night: 1, wave: 0, placing: true, members: [] });
-    expect(w.state.siege.bearings).toHaveLength(1);
+    expect(w.state.siege.bearings).toHaveLength(2);
     w.at(0);
     const placed = siegeMobs(w);
     expect(placed).toHaveLength(waveSizes(1)[0]);
-    const b = deg(w.state.siege.bearings[0]);
+    const bs = w.state.siege.bearings.map(deg);
+    const sideOf = (e) => bs.findIndex((b) => Math.abs(wrap(bearingOf(e) - b)) <= 30 + 1e-6);
+    // Wave 1 is split: two from the first bearing, one from the second (siegeDirector's flank).
+    expect(placed.map(sideOf), 'not split across the two land sectors, 30 degrees each').toEqual([0, 1, 0]);
     for (const e of placed) {
-      expect(Math.abs(wrap(bearingOf(e) - b)), 'within the land sector, 30 degrees').toBeLessThanOrEqual(30 + 1e-6);
       expect(fromHearth(e)).toBeGreaterThanOrEqual(RING_M.near - 1e-6);
       expect(fromHearth(e)).toBeLessThanOrEqual(RING_M.far + 1e-6);
       expect(e).toMatchObject({ siegeRole: 'wave', siegeWave: 0, elite: null });
@@ -67,7 +69,7 @@ describe('the siege at nightfall and its first wave', () => {
     expect(w.state.siege.members.map((m) => m.id)).toEqual(placed.map((e) => e.id));
     // Each member's placement is kept (a marcher is off its ring in seconds), and the plan's half-angle beside its bearing.
     expect(w.state.siege.members.map((m) => [m.x, m.z])).toEqual(placed.map((e) => [e.position.x, e.position.z]));
-    expect(w.state.siege.halfAngles).toEqual([Math.PI / 6]);
+    expect(w.state.siege.halfAngles).toEqual([Math.PI / 6, Math.PI / 6]);
     expect(w.state.siege.wave).toBe(1);
     expect(w.sent).toEqual([[EVENTS.siegeWave, 1, 1, placed.map((e) => e.id)]]);
   });
@@ -193,7 +195,7 @@ describe('the march', () => {
 });
 
 describe('the lone-land rule', () => {
-  it('a widened sea sector that finds no ground sends its wave from the land sector, logged as a fallback', () => {
+  it('a widened sea sector that finds no ground sends its flank from the land sector, logged as a fallback', () => {
     // Land under 180 degrees only; every other probe and every placement off that side is refused.
     const land = (b) => (Math.abs(wrap(deg(b) - 180)) < 1 ? 3 : 0);
     const refuse = (x, z) => Math.abs(wrap(deg(Math.atan2(x, -z)) - 180)) > 31;
@@ -202,10 +204,15 @@ describe('the lone-land rule', () => {
     const sea = w.director.plan.sectors.findIndex((s) => s.fallback);
     expect(sea, 'night 3 has two bearings, one of them sea').toBeGreaterThanOrEqual(0);
     for (let u = 0; u <= WAVE_UNITS[1] + 10; u += 10) w.at(u);
-    const wave2 = w.state.siege.members.filter((m) => m.wave === 1);
-    expect(wave2.length, 'wave 2 is placed, not stranded until dawn').toBe(waveSizes(3)[1]);
-    expect(wave2.every((m) => m.fallback)).toBe(true);
-    expect(w.state.siege.members.filter((m) => m.wave === 0).every((m) => !m.fallback)).toBe(true);
+    const plan = w.director.plan;
+    for (const wave of [0, 1]) {
+      const placed = w.state.siege.members.filter((m) => m.wave === wave);
+      expect(placed.length, `wave ${wave + 1} is placed, not stranded until dawn`).toBe(waveSizes(3)[wave]);
+      // The sea flank's members are the fallbacks, in plan order; the land flank's are not.
+      expect(placed.map((m) => m.fallback), `wave ${wave + 1}: the fallback flags`)
+        .toEqual(plan.waves[wave].members.map((m) => m.bearingIndex === sea));
+      expect(placed.every((m) => Math.abs(wrap(deg(Math.atan2(m.x, -m.z)) - 180)) <= 31), 'a member was placed off the land').toBe(true);
+    }
   });
 });
 
