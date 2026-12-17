@@ -25,10 +25,12 @@ const NIGHT_ONE_WAVES = Object.freeze([4, 4, 4]);
  *  (J1 on 4f07da78: 45 s engaged of the brief's 60); a pair still lets one marcher reach the brazier while the player
  *  fights the other, and the captain, whose fall ends the night, comes after the wave rather than at its head. */
 export const MEMBER_GAP_UNITS = 30;
-/** Night 1's pairs come further apart (16 s): at 12 s a steady defender met the second pair while the first still
- *  stood, and a hostile within 8 m of them added up to 53 and 54 s of the brief's 60 (J1 on 39e380b5, two takes). Night
- *  1's waves are its smallest, so the wider gap still lands each wave and its captain well before the next. */
-export const NIGHT_ONE_GAP_UNITS = 40;
+/** Night 1's pairs come further apart (20 s): at 12 s a steady defender met the second pair while the first still
+ *  stood, and a hostile within 8 m of them added up to 53 and 54 s of the brief's 60 (J1 on 39e380b5, two takes); at
+ *  16 s, 47 to 61 s over ten takes, a wave's fighting done in 10 to 20 s of the trace (J1 on f9053db1). The engaged
+ *  time is the union of the pairs' fights, so the gap that keeps them apart adds to it without a second foe at once.
+ *  Night 1's waves are its smallest, so the wider gap still lands each wave and its captain well before the next. */
+export const NIGHT_ONE_GAP_UNITS = 50;
 /** The units between a wave's pairs on night `night`. */
 export const memberGapUnits = (night) => (night <= 1 ? NIGHT_ONE_GAP_UNITS : MEMBER_GAP_UNITS);
 /** No wave holds more than this many. */

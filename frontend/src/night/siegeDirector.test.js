@@ -149,7 +149,7 @@ describe('the arrival', () => {
     }
     expect([memberGapUnits(1), memberGapUnits(2)]).toEqual([NIGHT_ONE_GAP_UNITS, MEMBER_GAP_UNITS]);
     expect(planNight({ night: 1, landScore: LAND }).waves.map((w) => w.members.map((m) => m.delayUnits)))
-      .toEqual([[0, 0, 40, 40], [0, 0, 40, 40], [80, 0, 0, 40]]);
+      .toEqual([[0, 0, 50, 50], [0, 0, 50, 50], [100, 0, 0, 50]]);
   });
 });
 
