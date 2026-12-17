@@ -37,6 +37,10 @@ import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.
 import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.js';
 import { makeMobFloorProbe, makeMobGroundProbe } from './mobFloorProbe.js';
 import { groundMode } from './groundMode.js';
+import { loadedTrees } from './loadedTrees.js';
+
+// The authored trees load with their models and the glTF loader, after the world first draws.
+const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
 
 const worker = new TerrainWorker();
 worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode() } });
@@ -107,6 +111,15 @@ const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCell
         placedCells?.landed(cx, cz, meshData?.editSeq ?? 0, empty ? null : trimeshRef.current);
     }, [placedCells, cx, cz, meshData, empty]);
     React.useEffect(() => () => placedCells?.dropChunk(cx, cz), [placedCells, cx, cz]);
+    // The chunk's standing trees join the instanced tree field (render/TreeField.jsx) for as long as this mesh is drawn:
+    // the worker took their cells out of it, so the field and the mesh change in the same commit.
+    React.useLayoutEffect(() => {
+        const trees = meshData?.trees;
+        if (!trees || trees.length === 0) return undefined;
+        const key = `${cx}_${cz}`;
+        loadedTrees.set(key, trees);
+        return () => loadedTrees.delete(key);
+    }, [cx, cz, meshData]);
 
     if (empty) return null;
 
@@ -117,6 +130,9 @@ const ChunkMesh = React.memo(({ cx, cz, meshData, onMount, onUnmount, placedCell
             )}
             <RigidBody type="fixed" colliders={false}>
                 <TrimeshCollider ref={trimeshRef} args={[meshData.positions, meshData.indices]} />
+                {meshData.treeShape && (
+                    <TrimeshCollider args={[meshData.treeShape.positions, meshData.treeShape.indices]} />
+                )}
             </RigidBody>
         </group>
     );
@@ -825,6 +841,9 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
                 each walking the whole ECS to write the same 8 shared slots, 80 of them thrown away by
                 last-write-wins. Must stay OUTSIDE the chunk map: one mount, one walk. */}
             <GrassWindDriver />
+            <React.Suspense fallback={null}>
+                <TreeField />
+            </React.Suspense>
             <TargetOutline />
             <BlockParticleSystem worker={worker} />
             <TreasureChestsRender />
