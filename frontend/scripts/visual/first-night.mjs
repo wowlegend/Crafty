@@ -69,7 +69,7 @@ const FIGHT_REACH_M = 2.6;
 const DEFEND_M = 20; // the bot chases no further from the Hearth than this
 const FACE_DEG = 25; // the bot walks only while it faces its target this closely
 const CLIMB_M = 3; // a foe this far above or below the bot is across a drop: the bot leaves it be
-const POINT_BLANK_M = 1; // a foe nearer than this is under the bot's feet: it steps back before it swings
+const POINT_BLANK_M = 0.6; // a foe nearer than this is under the bot's feet (a mob stands off at 1.2 m): it steps back first
 const THREAT_M = 6; // a hostile this near ends a kindle walk: the bot fights it first
 const OWN_SIGNALS = Object.freeze({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));

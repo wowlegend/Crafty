@@ -15,3 +15,13 @@ D+2. **The J1 bot fights only on its own level and steps back from a foe under i
      the bot, not the night. The cloud session cannot open the run's artifact, so the log is the only view.
      Reflection: three J1 rounds tuned the bot by guess before the log said what it was fighting; the process fix is
      the trace's target field, which makes every later J1 log answer "what was it doing" without the video.
+
+D+3. **A chaser stops at arm's length, 1.2 m from the player across the ground** (`game/mobMovement.js` MOB_STANDOFF_M,
+     `holdsStandoff`; the AI worker stands an aggroed foot chaser inside it, never a skeleton, a mob seeking cover or a
+     shoulder charge). Why: chasers walked to the player's own point and stopped 0.15 m short, so a pack stood inside
+     the player (J1 on 1fda9800: duskhounds within 0.1 m of the body all night). The mob's mesh filled the camera and a
+     swing at it pointed at the ground and mined a pit. The standoff sits inside every type's melee reach (1.8 m the
+     shortest, a unit gate checks every type), so a mob at it still lands its blow. The bot's point-blank step-back
+     drops to 0.6 m: at 1 m, with mobs inside the player, it stepped back all night, never swung, and died 68 times.
+     Reflection: D+2's step-back read one run's symptom as the bot's fault; the trace showed the game's, so the fix
+     went to the mob, where a player meets it too.

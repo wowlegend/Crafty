@@ -22,7 +22,7 @@ import { rollWander } from '../game/mobWander.js';
 import { findLocalPath, clampMove, CLIMBERS, gridOrigin, cellOf, cellCentre } from '../game/localPath.js';
 import { isStaggered } from '../game/perfectDodge.js';
 import { dist3D, withinSense, canReach, LEAP_RANGE } from '../game/mobSenses.js';
-import { movementGoal, chaseSpeedMult, SHOULDER_CHARGE_SPEED } from '../game/mobMovement.js';
+import { movementGoal, chaseSpeedMult, holdsStandoff, SHOULDER_CHARGE_SPEED } from '../game/mobMovement.js';
 import { archetypeFor, senseFor } from '../game/mobArchetypes.js';
 
 // PURE per-key stream factory only. Importing the module's FLAG would be meaningless here: a worker is
@@ -330,6 +330,8 @@ self.onmessage = function(e) {
       }
       
       if (staggered) isMoving = false; // reeling: it does not advance while staggered
+      // A chaser at arm's length stands and swings instead of walking into the player (game/mobMovement.js).
+      if (isAggro && !isCoverSeeking && type !== 'skeleton' && holdsStandoff(dx, dz, charging)) isMoving = false;
 
       // --- Step 4: Velocity Interpolation & Angle Rotation System ---
       if (isMoving) {
