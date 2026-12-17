@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   WAVE_UNITS, WAVE_CAP, HUB_SLOTS, CAPTAIN_SCALE, CLEAR_BEYOND_M, STUCK, SECTOR_HALF, ARRIVED_M,
   unitsIntoNight, waveSizes, eliteCount, planNight, chooseBearings, landScoreFrom, waveLaunchesBetween, hornClearance,
-  marchStep, rngFor, MEMBER_GAP_UNITS,
+  marchStep, rngFor, MEMBER_GAP_UNITS, NIGHT_ONE_GAP_UNITS, memberGapUnits,
 } from './siegeDirector.js';
 import { siegeParams, HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND, DAY_LENGTH_SECONDS } from '../game/dayNight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
@@ -133,7 +133,7 @@ describe('the arrival', () => {
       const plan = planNight({ night, seed: 5, landScore: LAND });
       for (const w of plan.waves) {
         const others = w.members.filter((m) => m.role !== 'captain').map((m) => m.delayUnits);
-        expect(others, `night ${night} wave ${w.index + 1}: not in pairs`).toEqual(others.map((_, j) => Math.floor(j / 2) * MEMBER_GAP_UNITS));
+        expect(others, `night ${night} wave ${w.index + 1}: not in pairs`).toEqual(others.map((_, j) => Math.floor(j / 2) * memberGapUnits(night)));
         const last = Math.max(...w.members.map((m) => m.delayUnits));
         const next = WAVE_UNITS[w.index + 1] ?? HALF_CYCLE_UNITS;
         expect(w.atUnit + last, `night ${night} wave ${w.index + 1} still arriving at the next wave or dawn`).toBeLessThan(next);
@@ -141,10 +141,11 @@ describe('the arrival', () => {
       const third = plan.waves[2].members;
       const captain = third.find((m) => m.role === 'captain');
       expect(captain.delayUnits, `night ${night}: the captain is not the wave's last`)
-        .toBe(Math.max(...third.filter((m) => m !== captain).map((m) => m.delayUnits)) + MEMBER_GAP_UNITS);
+        .toBe(Math.max(...third.filter((m) => m !== captain).map((m) => m.delayUnits)) + memberGapUnits(night));
     }
+    expect([memberGapUnits(1), memberGapUnits(2)]).toEqual([NIGHT_ONE_GAP_UNITS, MEMBER_GAP_UNITS]);
     expect(planNight({ night: 1, landScore: LAND }).waves.map((w) => w.members.map((m) => m.delayUnits)))
-      .toEqual([[0, 0, 30, 30], [0, 0, 30, 30], [60, 0, 0, 30]]);
+      .toEqual([[0, 0, 40, 40], [0, 0, 40, 40], [80, 0, 0, 40]]);
   });
 });
 

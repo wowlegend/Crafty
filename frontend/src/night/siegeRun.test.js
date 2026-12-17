@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createSiegeDirector, PLACE_PER_TICK, RING_M } from './siegeRun.js';
-import { WAVE_UNITS, CAPTAIN_SCALE, MEMBER_GAP_UNITS, ROUT, waveSizes } from './siegeDirector.js';
+import { WAVE_UNITS, CAPTAIN_SCALE, ROUT, waveSizes, memberGapUnits } from './siegeDirector.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 import { EVENTS } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
@@ -47,7 +47,7 @@ function world({ night = 1, refuse = () => false, landScore = () => 3, day = [],
   return { director, state, mobs, sent, lends, at, night, flames };
 }
 const siegeMobs = (w) => w.mobs.filter((e) => e.siegeRole);
-/** The unit the last member of the plan's wave `index` arrives on (siegeDirector's MEMBER_GAP_UNITS). */
+/** The unit the last member of the plan's wave `index` arrives on (siegeDirector's memberGapUnits). */
 const lastDue = (w, index) => {
   const wave = w.director.plan.waves[index];
   return wave.atUnit + Math.max(...wave.members.map((m) => m.delayUnits));
@@ -62,9 +62,9 @@ describe('the siege at nightfall and its first wave', () => {
     w.at(0);
     const pair = siegeMobs(w);
     expect(pair, 'the first tick places the first pair, no more').toHaveLength(2);
-    w.at(MEMBER_GAP_UNITS - 1);
+    w.at(memberGapUnits(1) - 1);
     expect(siegeMobs(w), 'the third member came before its gap').toHaveLength(2);
-    w.at(MEMBER_GAP_UNITS);
+    w.at(memberGapUnits(1));
     const placed = siegeMobs(w);
     expect(placed).toHaveLength(waveSizes(1)[0]);
     const bs = w.state.siege.bearings.map(deg);
@@ -360,17 +360,17 @@ describe('the Hearth\'s flame (H1)', () => {
   const onBrazier = (w, n) => {
     for (const e of siegeMobs(w).slice(0, n)) { e.position.x = HEARTH_BRAZIER.x + 1; e.position.z = HEARTH_BRAZIER.z; }
   };
-  // A tick every unit of game time is 0.4 s of world time here, so 75 units are the 30 s two marchers take.
+  // A tick every unit of game time is 0.4 s of world time here, so 56.25 units are the 22.5 s two marchers take.
   const run = (w, from, to) => { for (let u = from; u <= to; u++) w.at(u); };
 
-  it('two marchers left on the brazier douse it in 30 s, written to the store in quarters and once at 0, with a line', () => {
+  it('two marchers left on the brazier douse it in 22.5 s, written to the store in quarters and once at 0, with a line', () => {
     const w = world({ player: { x: 80, z: 0 } });
     w.director.nightfall(1);
     w.at(0);
     onBrazier(w, 2);
-    run(w, 1, 74);
-    expect(w.state.hearthFlame, 'out before 30 s').toBeGreaterThan(0);
-    run(w, 75, 76);
+    run(w, 1, 56);
+    expect(w.state.hearthFlame, 'out before 22.5 s').toBeGreaterThan(0);
+    run(w, 57, 58);
     expect(w.flames).toEqual([0.75, 0.5, 0.25, 0]);
     expect(w.state.notes).toEqual(['notice.hearthDoused']);
     // Doused, the Hearth leaves the lit lights: the siege no longer marches on it.

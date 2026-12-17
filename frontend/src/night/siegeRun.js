@@ -1,7 +1,7 @@
 // siegeRun.js — the siege, run (W3-A task script, unit N5). The rules are night/siegeDirector.js's, pure; this runs them
 // on the world clock: at nightfall it plans the night, clears room with the horn, and then once a second launches the
 // waves the clock has reached, places their members in their sectors as each comes due (siegeDirector's
-// MEMBER_GAP_UNITS; at most 3 a second, never past the night's mob
+// memberGapUnits; at most 3 a second, never past the night's mob
 // cap), tags them, moves every marcher's anchor, which the AI worker walks to (workers/ai.worker.js), and lets the
 // marchers at the brazier drain the Hearth's flame (night/hearthFlame.js). At dawn the
 // siege ends and its marchers are released. Nothing here is saved: a load mid-night carries no siege (the store's

@@ -209,3 +209,14 @@ D+21. **Night 2 and after keep their sizes; only night 1 rose (reverses D+18's B
      it.
      Reflection: a size raised for one night's measurement was pushed onto every night with no measurement of them;
      change only what was measured, and let the e2e that already covers the next night speak before widening it.
+
+D+22. **Night 1's pairs come 16 s apart, and the flame loses a quarter in 11 marcher-seconds.** J1 on 39e380b5 (the
+     day calm in, night 1 at 4, 4 and 4): both takes 0 deaths, health low 45 and 36 % (in band), but 53 and 54 s
+     engaged and the flame never off its first quarter; f70e981d's clean take had 64 s and 0.75. Engaged is time with a
+     hostile within 8 m, so a second pair met while the first still stood adds nothing: night 1's pairs now come 40
+     units (16 s) apart (`NIGHT_ONE_GAP_UNITS`), later nights keep 30. A marcher that reaches the brazier is cut down in
+     a few seconds by a defender who stands by it, so FLAME_DRAIN rises from 1/60 to 1/45: two left on it douse it in
+     22.5 s, and the first quarter goes after about 11 marcher-seconds rather than 15. Both are night 1's pacing and the
+     drain; the waves' sizes are unchanged.
+     Reflection: four takes of one size ran 53, 54, 64 and 105 s engaged; a band this near its edge needs two takes
+     in band on one head before a row closes, which J1's two takes now give.

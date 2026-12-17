@@ -25,6 +25,12 @@ const NIGHT_ONE_WAVES = Object.freeze([4, 4, 4]);
  *  (J1 on 4f07da78: 45 s engaged of the brief's 60); a pair still lets one marcher reach the brazier while the player
  *  fights the other, and the captain, whose fall ends the night, comes after the wave rather than at its head. */
 export const MEMBER_GAP_UNITS = 30;
+/** Night 1's pairs come further apart (16 s): at 12 s a steady defender met the second pair while the first still
+ *  stood, and a hostile within 8 m of them added up to 53 and 54 s of the brief's 60 (J1 on 39e380b5, two takes). Night
+ *  1's waves are its smallest, so the wider gap still lands each wave and its captain well before the next. */
+export const NIGHT_ONE_GAP_UNITS = 40;
+/** The units between a wave's pairs on night `night`. */
+export const memberGapUnits = (night) => (night <= 1 ? NIGHT_ONE_GAP_UNITS : MEMBER_GAP_UNITS);
 /** No wave holds more than this many. */
 export const WAVE_CAP = 10;
 /** The hub's four static NPCs, which the spawner's alive count includes. @internal the cap claim's test reads it. */
@@ -180,9 +186,10 @@ export function planNight({ night, zoneTier = 0, seed = 0, landScore = () => 0 }
     members.forEach((m, k) => { m.bearingIndex = (index + k) % sectors.length; });
     // The arrival: units after the wave's own, in pairs, the captain last.
     const others = members.filter((m) => m.role !== 'captain');
-    others.forEach((m, j) => { m.delayUnits = Math.floor(j / 2) * MEMBER_GAP_UNITS; });
+    const gap = memberGapUnits(night);
+    others.forEach((m, j) => { m.delayUnits = Math.floor(j / 2) * gap; });
     const lastPair = others.length ? Math.floor((others.length - 1) / 2) : -1;
-    for (const m of members) if (m.role === 'captain') m.delayUnits = (lastPair + 1) * MEMBER_GAP_UNITS;
+    for (const m of members) if (m.role === 'captain') m.delayUnits = (lastPair + 1) * gap;
     return { index, atUnit: WAVE_UNITS[index], members };
   });
   return { night, sectors, waves, total: waves.reduce((s, w) => s + w.members.length, 0) };
