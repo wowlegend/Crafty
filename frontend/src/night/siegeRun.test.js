@@ -69,8 +69,8 @@ describe('the siege at nightfall and its first wave', () => {
     expect(placed).toHaveLength(waveSizes(1)[0]);
     const bs = w.state.siege.bearings.map(deg);
     const sideOf = (e) => bs.findIndex((b) => Math.abs(wrap(bearingOf(e) - b)) <= 30 + 1e-6);
-    // Wave 1 is split: two from the first bearing, one from the second (siegeDirector's flank).
-    expect(placed.map(sideOf), 'not split across the two land sectors, 30 degrees each').toEqual([0, 1, 0]);
+    // Wave 1 is split: alternate members from the first bearing and the second (siegeDirector's flank).
+    expect(placed.map(sideOf), 'not split across the two land sectors, 30 degrees each').toEqual([0, 1, 0, 1]);
     for (const e of placed) {
       expect(fromHearth(e)).toBeGreaterThanOrEqual(RING_M.near - 1e-6);
       expect(fromHearth(e)).toBeLessThanOrEqual(RING_M.far + 1e-6);
@@ -81,7 +81,7 @@ describe('the siege at nightfall and its first wave', () => {
     expect(w.state.siege.members.map((m) => [m.x, m.z])).toEqual(placed.map((e) => [e.position.x, e.position.z]));
     expect(w.state.siege.halfAngles).toEqual([Math.PI / 6, Math.PI / 6]);
     expect(w.state.siege.wave).toBe(1);
-    expect(w.sent).toEqual([[EVENTS.siegeWave, 1, 1, pair.map((e) => e.id)], [EVENTS.siegeWave, 1, 1, [placed[2].id]]]);
+    expect(w.sent).toEqual([[EVENTS.siegeWave, 1, 1, pair.map((e) => e.id)], [EVENTS.siegeWave, 1, 1, placed.slice(2).map((e) => e.id)]]);
   });
 
   it('places at most three a second, and the rest of a wave on the ticks after', () => {
