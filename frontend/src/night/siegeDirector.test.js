@@ -44,8 +44,8 @@ describe('the waves', () => {
   it('ramp with the night and stop at 10', () => {
     const table = Array.from({ length: 12 }, (_, i) => waveSizes(i + 1));
     expect(table).toEqual([
-      [4, 4, 4], [4, 4, 6], [4, 5, 7], [5, 6, 8], [5, 6, 9], [6, 7, 10],
-      [6, 8, 10], [7, 9, 10], [7, 9, 10], [8, 10, 10], [8, 10, 10], [9, 10, 10],
+      [4, 4, 4], [3, 3, 5], [3, 4, 6], [4, 5, 7], [4, 5, 8], [5, 6, 9],
+      [5, 7, 10], [6, 8, 10], [6, 8, 10], [7, 9, 10], [7, 10, 10], [8, 10, 10],
     ]);
     expect(table.flat().every((s) => s <= WAVE_CAP)).toBe(true);
     expect(waveSizes(40), 'the cap does not hold far out').toEqual([10, 10, 10]);

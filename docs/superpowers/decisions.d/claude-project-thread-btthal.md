@@ -199,3 +199,13 @@ D+20. **The Hearth's calm turns the day's hostiles away, not only their spawns.*
      day is safe in fact, as D+5 meant it to be. Night 1 keeps 4, 4 and 4: take 1 shows it in band.
      Reflection: D+5 fixed where a hostile is born and called home safe; a promise about a place is kept on whoever is
      in it, so test the place's state, not the door into it.
+
+D+21. **Night 2 and after keep their sizes; only night 1 rose (reverses D+18's BASE).** At BASE 3, 3 and 4, night 2
+     sent 4, 4 and 6; lantern-ward-lend (h) on f70e981d jumped to its third wave three times and found waves 1 and 2
+     standing (eight) and wave 3 never placed: with the day's 16 the cap of 24 was full, and the horn's clearance
+     retires only mobs past 30 m of the player and not fighting. The unit check that every night fits its cap modelled
+     a day population the horn could clear. BASE goes back to 2, 2 and 3 (night 2 at 3, 3 and 5, as (h) has passed it);
+     night 1 stays 4, 4 and 4, which J1 take 1 put in band, and night 2's bigger third wave and x2.4 captain still raise
+     it.
+     Reflection: a size raised for one night's measurement was pushed onto every night with no measurement of them;
+     change only what was measured, and let the e2e that already covers the next night speak before widening it.
