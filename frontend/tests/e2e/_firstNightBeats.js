@@ -239,15 +239,16 @@ const standAt = ({ x, z, heading = 0, pitch = 0 }) => {
 };
 
 /** IN THE PAGE: wait for the body to come to rest, aim the eye at the top of cell (x, z), and read the cell the game's
- *  build ray would place in; again, up to four times, while that cell is one the body's capsule fills (the executor's
+ *  build ray would place in; again, up to three times, while that cell is one the body's capsule fills (the executor's
  *  test, world/placeAtHit.js cellInCapsule). ok is null with no ground there, false when no aim came clear. */
 const aimClearOfBody = async ({ x, z }) => {
   const s = window.useGameStore.getState();
   const rb = s.playerRigidBodyRef?.current;
   const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
   const tries = [];
-  for (let t = 0; t < 4; t++) {
-    for (let still = 0, n = 0, last = rb.translation().y; still < 5 && n < 120; n++) {
+  for (let t = 0; t < 3; t++) {
+    // Bounded by time, not frames: a starved software-GPU page draws 2 to 5 frames a second (#132's CI on 304b129).
+    for (let still = 0, until = performance.now() + 2500, last = rb.translation().y; still < 5 && performance.now() < until;) {
       await frame();
       const y = rb.translation().y;
       still = Math.abs(y - last) < 0.003 ? still + 1 : 0;

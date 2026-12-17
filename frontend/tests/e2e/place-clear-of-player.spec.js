@@ -463,16 +463,27 @@ test.describe('placing beside the player at the shore', () => {
     }
 
     // 5. A SAVE FROM BEFORE THE FIX: a block around the camera, written as a load writes a save's placed blocks.
+    // The cell is the camera's once the body is at rest, not the spot's: on smooth ground the burst's edits beside the
+    // column can raise the surface under it, and the body put back at the spot's height rose a cell, standing on the
+    // block written at the eye the spot gave, so no frame ever saw the eye boxed (#132's CI, 3/3 on every run).
     await page.evaluate(standAt, { ...spot.from, capMs });
-    const boxed = await page.evaluate(({ x, y, z }) => {
+    const boxed = await page.evaluate(async () => {
       const s = window.useGameStore.getState();
       if (!s.terrainWorker) return { why: 'SETUP: no terrain worker in the store' };
-      const cell = [Math.floor(x), Math.floor(y + 0.67), Math.floor(z)];
+      const rb = s.playerRigidBodyRef.current;
+      for (let still = 0, until = performance.now() + 3000, last = rb.translation().y; still < 5 && performance.now() < until;) {
+        await new Promise((r) => requestAnimationFrame(() => r()));
+        const y = rb.translation().y;
+        still = Math.abs(y - last) < 0.003 ? still + 1 : 0;
+        last = y;
+      }
+      const { x, y, z } = window.__threeCamera.position;
+      const cell = [Math.floor(x), Math.floor(y), Math.floor(z)];
       const cx = Math.floor(cell[0] / 16), cz = Math.floor(cell[2] / 16);
       s.terrainWorker.postMessage({ type: 'update_block', payload: { cx, cz, x: cell[0] - cx * 16, y: cell[1], z: cell[2] - cz * 16, blockType: 1 } });
       s.setWorldBlocks(new Map(s.worldBlocks).set(cell.join('_'), 1));
       return { cell: cell.join('_') };
-    }, spot.from);
+    });
     expect(boxed.why, boxed.why).toBeUndefined();
     // THE CLOSURE IS READ IN THE PAGE ON EVERY DRAWN FRAME, AND THE STANDING CLEAR COUNTED FROM IT, UNDER THE HOLD. The
     // stuck-in-rock watch runs on every frame in play, the held world's included (the Player loop hands it the frame's own
