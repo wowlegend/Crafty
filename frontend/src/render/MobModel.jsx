@@ -23,6 +23,7 @@ import { featureColor } from '../game/mobFeatures.js';
 import { VILLAGER_GREETINGS } from '../game/villagerGreetings.js';
 import { useT } from '../i18n/i18n.js';
 import { creatureBody } from './creatureBodySlot.js';
+import { characterModelUrl, characterModel, loadCharacterModel } from './characterModels.js';
 
 // How a roster creature moves its body: a hop while it walks, and for the floating ones a slow hover.
 const HOP_M = 0.07;
@@ -76,6 +77,17 @@ const MobModel = React.memo(({ entity }) => {
     l.visit = (child) => { if (child.material) applyMobLook(child.material, l); };
     return l;
   }, []);
+
+  // A character with an authored body (render/characterModels.js: the hub NPCs and the mob types in its table) draws it once
+  // loaded; until then, or if it fails, the box.
+  const bodyModelUrl = characterModelUrl(entity);
+  const [bodyModel, setBodyModel] = useState(() => (bodyModelUrl ? characterModel(bodyModelUrl) : null));
+  useEffect(() => {
+    if (!bodyModelUrl || bodyModel) return undefined;
+    let live = true;
+    loadCharacterModel(bodyModelUrl).then((model) => { if (live && model) setBodyModel(model); });
+    return () => { live = false; };
+  }, [bodyModelUrl, bodyModel]);
 
   const [dialogue, setDialogue] = useState(null);
 
@@ -264,6 +276,14 @@ const MobModel = React.memo(({ entity }) => {
     }
   });
 
+  const featureMesh = (f, i) => (
+    <mesh key={`feat-${i}`} castShadow={!f.elite} receiveShadow position={f.pos} rotation={f.rot || [0, 0, 0]}>
+      <boxGeometry args={f.box} />
+      <MobToonMaterial color={featureColor(f.tone, entity.color)} emissive={f.tone === 'ember' ? '#FF7A2A' : '#000000'} emissiveIntensity={0.6} />
+      {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
+    </mesh>
+  );
+
   return (
     // name: what the lookbook's frame() counts as a mob drawn in view (render/lookbookSeam.js)
     <group ref={groupRef} name="mob" position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
@@ -272,7 +292,11 @@ const MobModel = React.memo(({ entity }) => {
           <group ref={hopRef}>
             {CreatureBody && <CreatureBody type={entity.type} outline={!!q.charOutline} />}
           </group>
-        ) : (<>
+        ) : bodyModel ? (<>
+          <bodyModel.Body gltf={bodyModel.gltf} outline={!!q.charOutline} eyes={hasHostileEyes(entity, mobConfig)} entity={entity} />
+          {/* The authored body draws its own silhouette; an elite's crest and a captain's banner still join it. */}
+          {features.filter((f) => f.elite).map(featureMesh)}
+        </>) : (<>
         {/* Body */}
         <mesh castShadow receiveShadow position={[0, bodyH / 2, 0]}>
           <boxGeometry args={[bodyW, bodyH, bodyD]} />
@@ -340,13 +364,7 @@ const MobModel = React.memo(({ entity }) => {
         {/* Mob-distinctness T3: per-type SILHOUETTE features (game/mobFeatures) — static boxes in the
             body-local frame, same toon material + inverted-hull outline as the body so the creature
             reads as ONE form; `tone` shades them. Empty for unfeatured types (no render change). */}
-        {features.map((f, i) => (
-          <mesh key={`feat-${i}`} castShadow={!f.elite} receiveShadow position={f.pos} rotation={f.rot || [0, 0, 0]}>
-            <boxGeometry args={f.box} />
-            <MobToonMaterial color={featureColor(f.tone, entity.color)} emissive={f.tone === 'ember' ? '#FF7A2A' : '#000000'} emissiveIntensity={0.6} />
-            {q.charOutline && <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
-          </mesh>
-        ))}
+        {features.map(featureMesh)}
         </>)}
         {/* Dynamic cover-seeking shield aura — ALWAYS mounted, toggled transiently in useFrame.
             Review-fix (4-lens convergent, 2026-06-10): isCoverSeeking is a worker-MUTATED entity
