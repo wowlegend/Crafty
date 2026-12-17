@@ -117,6 +117,7 @@ test('a hunt names the creature on screen: a saved Zombie Slayer reads "Defeat 1
     const drawn = () => window.__craftyTest.call('readFrameloop')?.frames ?? 0;
     const tried = [];
     let m = null;
+    let staged = null;
     for (let round = 0; round < 6 && !m; round += 1) {
       for (let k = 0; k < 12 && !m; k += 1) {
         const yaw = (k * Math.PI) / 6;
@@ -131,6 +132,7 @@ test('a hunt names the creature on screen: a saved Zombie Slayer reads "Defeat 1
         if (Number.isFinite(floor)) s.spawnMob(gx, gz, 'zombie', floor);
         else s.spawnMob(gx, gz, 'zombie');
         m = window.__craftyTest.call('readMobs').find((e) => !before.has(e.id)) || null;
+        if (m) staged = { round, yaw: +yaw.toFixed(2), floor: Number.isFinite(floor) ? +floor.toFixed(2) : null, feet: +(cam.position.y - 1.6).toFixed(2) };
       }
       const from = drawn();
       for (let polls = 0; !m && drawn() < from + 10 && polls < 600; polls += 1) await frame();
@@ -148,9 +150,10 @@ test('a hunt names the creature on screen: a saved Zombie Slayer reads "Defeat 1
       if (live) cam.lookAt(live.x, live.y + 0.8, live.z);
       const st = window.useGameStore.getState();
       const reach = live ? Math.round(Math.hypot(live.x - cam.position.x, live.y + 0.8 - cam.position.y, live.z - cam.position.z) * 100) / 100 : null;
-      window.__clickAim.atDown = { hp: live ? live.health : null, active: window.__craftyTest.call('readIntents').active, alive: st.isAlive, reach };
+      window.__clickAim.atDown = { hp: live ? live.health : null, active: window.__craftyTest.call('readIntents').active, alive: st.isAlive, reach,
+        eye: [cam.position.x, cam.position.y, cam.position.z].map((v) => +v.toFixed(2)), mob: live && [live.x, live.y, live.z].map((v) => +v.toFixed(2)) };
     }, { capture: true, once: true });
-    return { id: m.id };
+    return { id: m.id, staged: { ...staged, firstSweep: tried, eye: [cam.position.x, cam.position.y, cam.position.z].map((v) => +v.toFixed(2)), mob: [m.x, m.y, m.z].map((v) => +v.toFixed(2)) } };
   }, test.info().timeout || 360000);
   expect(z.why, z.why).toBeUndefined();
   expect(await page.evaluate(readHunt), 'SETUP: the kill counter did not hold the save\'s nine zombies before the kill')
@@ -173,7 +176,7 @@ test('a hunt names the creature on screen: a saved Zombie Slayer reads "Defeat 1
     };
     tick();
   }), z.id);
-  expect(kill.dead, `the click did not kill the 1-HP zombie (${JSON.stringify({ atDown, kill })})`).toBe(true);
+  expect(kill.dead, `the click did not kill the 1-HP zombie (${JSON.stringify({ staged: z.staged, atDown, kill })})`).toBe(true);
   await expect.poll(() => page.evaluate(readHunt), { message: 'the kill did not finish the saved hunt (and claim it) under its own id and counter key', timeout: 20000 })
     .toEqual({ active: null, claimed: true, zombies: 10 });
 
