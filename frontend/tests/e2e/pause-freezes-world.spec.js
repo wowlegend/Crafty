@@ -59,7 +59,17 @@ const stageChaser = (page) => page.evaluate(async (chaserM) => {
     if (!m.passive && Math.hypot(m.x - cam.x, m.z - cam.z) < 24) window.GameMethods.damageMob(m.id, 99999, 'physical', 'ally');
   }
   const before = new Set(window.__craftyTest.call('readMobs').map((m) => m.id));
-  s.spawnMob(cam.x + chaserM, cam.z, 'zombie');
+  // The first spot on a ring round the player where the spawner takes it, on ground level with the player's, so a step
+  // or a cliff does not stop the chase (spawnMob refuses a canopy, a roof or water: systems/SpawnerSystem.jsx).
+  const ground = (x, z) => s.getMobGroundLevel?.(x, z);
+  const home = ground(cam.x, cam.z);
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    const x = cam.x + Math.cos(a) * chaserM, z = cam.z + Math.sin(a) * chaserM;
+    const g = ground(x, z);
+    if (typeof home === 'number' && typeof g === 'number' && Math.abs(g - home) > 1) continue;
+    if (s.spawnMob(x, z, 'zombie')) break;
+  }
   const added = window.__craftyTest.call('readMobs').filter((m) => !before.has(m.id));
   return added.length === 1 ? added[0].id : null;
 }, CHASER_M);
