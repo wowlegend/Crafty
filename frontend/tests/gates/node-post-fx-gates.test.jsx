@@ -21,13 +21,14 @@ vi.mock('three/webgpu', async (importOriginal) => {
 });
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
-  buildNodePostChain, driveNodePost, WorldAndHandsPassNode, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
+  buildNodePostChain, driveNodePost, WorldAndHandsPassNode, AmbientPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
 } = await import('../../src/render/nodePostFx.jsx');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
 const { BLOOM_BASE, stepBloomIntensity, bloomIntensityNow } = await import('../../src/render/BloomSpikeDriver.jsx');
 const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { BLOOM_THRESHOLD } = await import('../../src/render/hdrGain.js');
+const { TIERS } = await import('../../src/render/quality.js');
 const { mountR3F } = await import('./_r3f.jsx');
 const { NodePostFxSlot, setNodePostFx, nodePostFx } = await import('../../src/render/postFxSlot.jsx');
 const { skyFrameRef } = await import('../../src/render/mood');
@@ -127,6 +128,8 @@ describe('the output (after SMAA)', () => {
 
 // Temporal AA (WebGPU itself only): three's TRAA resolves the world's frame against its history, from the world's own
 // depth and velocity, before anything reads it; SMAA after the grade goes, since a second edge filter would blur it.
+// The ambient pass's bounce target is 11-11-10 float, which a WebGPU adapter offers as an optional feature.
+const RG11 = 'rg11b10ufloat-renderable';
 const temporalChain = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), null, { temporal: true });
 describe('the temporal chain', () => {
   for (const lang of ['glsl', 'wgsl']) {
@@ -134,7 +137,7 @@ describe('the temporal chain', () => {
       for (const key of ['composed', 'output']) {
         const m = new W.NodeMaterial();
         m.fragmentNode = temporalChain[key];
-        const b = await buildNodeMesh(lang === 'glsl' ? W.GLSLNodeBuilder : W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene());
+        const b = await buildNodeMesh(lang === 'glsl' ? W.GLSLNodeBuilder : W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene(), undefined, { features: [RG11] });
         expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
         if (key === 'composed') {
           // The grade and the bloom read the resolved frame, never the raw jittered one.
@@ -153,17 +156,85 @@ describe('the temporal chain', () => {
     expect(aa).toBe(temporalChain.temporal);
     expect(nodesOf(temporalChain.output, (n) => n.constructor.name === 'SMAANode'), 'SMAA would blur the resolved frame again').toEqual([]);
     const { world } = temporalChain;
-    expect(Object.keys(world.getMRT().outputNodes).sort()).toEqual(['output', 'velocity']);
+    expect(Object.keys(world.getMRT().outputNodes).sort()).toEqual(['diffuseColor', 'normal', 'output', 'velocity']);
     const texOf = (n) => n?.value ?? n?.node?.value;
-    expect(texOf(aa.beautyNode)).toBe(world.getTexture('output'));
+    // TRAA resolves the frame after the ambient light is laid on it, so the ambient pass's noise is resolved too.
+    expect(nodesOf(aa.beautyNode, () => true), 'TRAA does not resolve the ambient-lit frame').toContain(temporalChain.ambient.frame);
     expect(texOf(aa.depthNode)).toBe(world.getTexture('depth'));
     expect(texOf(aa.velocityNode)).toBe(world.getTexture('velocity'));
   });
 
   it('is off by default: the default chain keeps SMAA and has no velocity target', () => {
     expect(chain.temporal).toBeNull();
+    expect(chain.ambient, 'the ambient pass on a chain with no temporal AA to resolve its noise').toBeNull();
     expect(nodesOf(chain.output, (n) => n.constructor.name === 'TRAANode')).toEqual([]);
     expect(chain.world.getMRT()).toBeNull();
+  });
+});
+
+// Soft ambient light (three r187's SSGI) on the temporal chain: AO darkens the frame and one bounce tints it by the
+// surface's albedo, at half size, gated by the tier like the shafts.
+describe('the ambient pass', () => {
+  const { ambient, world } = temporalChain;
+
+  it('is left out where asked (an adapter that cannot render its bounce target): TRAA alone, velocity alone beside the colour', () => {
+    const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), null, { temporal: true, ambient: false });
+    expect(c.ambient).toBeNull();
+    expect(c.temporal).not.toBeNull();
+    expect(Object.keys(c.world.getMRT().outputNodes).sort()).toEqual(['output', 'velocity']);
+  });
+
+  it('reads the world\'s albedo and packed normal at eight bits a channel, and its own depth', () => {
+    expect([world.getTexture('diffuseColor').type, world.getTexture('normal').type]).toEqual([W.UnsignedByteType, W.UnsignedByteType]);
+    expect(ambient.pass).toBeInstanceOf(AmbientPassNode);
+    expect(ambient.pass.depthNode.value).toBe(world.getTexture('depth'));
+    expect(ambient.pass.resolutionScale).toBe(AMBIENT_SCALE);
+    expect(AMBIENT_SCALE).toBeLessThan(1);
+  });
+
+  for (const lang of ['glsl', 'wgsl']) {
+    it(`${lang}: the ambient-lit frame builds with nothing logged, from the world, its albedo and both of the pass's outputs`, async () => {
+      const m = new W.NodeMaterial();
+      m.fragmentNode = ambient.frame;
+      const b = await buildNodeMesh(lang === 'glsl' ? W.GLSLNodeBuilder : W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene(), undefined, { features: [RG11] });
+      expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+      const textures = boundTextures(b, 'fragment');
+      const [ao, gi] = ambient.pass._ssgiRenderTarget.textures;
+      for (const t of [world.getTexture('output'), world.getTexture('diffuseColor'), ao, gi]) expect(textures).toContain(t);
+    });
+  }
+
+  it('wgsl: the pass\'s own program builds with nothing logged', async () => {
+    const b = await buildNodeMesh(W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), ambient.pass._material), new W.Scene(), undefined, { features: [RG11] });
+    expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+    expect(b.fragment.length).toBeGreaterThan(0);
+  });
+
+  it('draws only while its tier asks for it', () => {
+    const drawn = [];
+    const spy = vi.spyOn(Object.getPrototypeOf(AmbientPassNode.prototype), 'updateBefore').mockImplementation((f) => { drawn.push(f); });
+    try {
+      const frame = { renderer: recordingRenderer() };
+      ambient.on.value = 0;
+      ambient.pass.updateBefore(frame);
+      expect(drawn, 'a gated pass drew').toEqual([]);
+      ambient.on.value = 1;
+      ambient.pass.updateBefore(frame);
+      expect(drawn).toEqual([frame]);
+    } finally {
+      spy.mockRestore();
+      ambient.on.value = 0;
+    }
+  });
+
+  it('is on at the high tier only, and follows the camera the frame is drawn from', () => {
+    const cam = new W.PerspectiveCamera(50, 1, 0.3, 900);
+    const seen = Object.entries(TIERS).map(([name, q]) => { driveAmbient(ambient, q, cam); return [name, ambient.on.value]; });
+    expect(Object.fromEntries(seen)).toEqual({ low: 0, med: 0, high: 1 });
+    const p = ambient.pass;
+    expect([p._cameraProjectionMatrix.value, p._cameraProjectionMatrixInverse.value, p._cameraNear.object, p._cameraFar.object, p._camera])
+      .toEqual([cam.projectionMatrix, cam.projectionMatrixInverse, cam, cam, cam]);
+    ambient.on.value = 0;
   });
 });
 

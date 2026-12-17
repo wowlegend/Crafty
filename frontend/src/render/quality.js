@@ -26,9 +26,12 @@
 // fall 1.75 / 1.5 / 1.25 so a small screen, where the budget alone would allow dpr 2+, still pays less per tier:
 // an iPad Pro 11 (1194x834) gets exactly the cap at each tier, a 1080p monitor stays at 1, a 5K display at high
 // drops to ~1.07. Sharpness at ~1.5 on Retina is the taste call; the lookbook's side-by-side crops decide it.
+// `ambient` (2026-12-17): screen-space AO and one bounce of light (three r187's SSGI) on the WebGPU temporal chain only
+// (render/nodePostFx.jsx). High only until real-GPU timings set where it fits; item 29 dropped N8AO for its cost on
+// WebGL, and SSGI here runs at half resolution with TRAA resolving its noise.
 export const TIERS = {
-  low:  { godRays: false, godRaySamples: 0,   bloomMipmap: false, shadowMapSize: 512,  renderDistance: 2, weather: 0.25, dprCap: 1.25, budgetPx: 1.8e6, charOutline: true,  moteCount: 36  },
-  med:  { godRays: true,  godRaySamples: 60,  bloomMipmap: true,  shadowMapSize: 1024, renderDistance: 3, weather: 0.6,  dprCap: 1.5,  budgetPx: 2.8e6, charOutline: true,  moteCount: 80  },
+  low:  { godRays: false, godRaySamples: 0,   bloomMipmap: false, shadowMapSize: 512,  renderDistance: 2, weather: 0.25, dprCap: 1.25, budgetPx: 1.8e6, charOutline: true,  moteCount: 36,  ambient: false },
+  med:  { godRays: true,  godRaySamples: 60,  bloomMipmap: true,  shadowMapSize: 1024, renderDistance: 3, weather: 0.6,  dprCap: 1.5,  budgetPx: 2.8e6, charOutline: true,  moteCount: 80,  ambient: false },
   // godRaySamples high 100 -> 60 (2026-09-22). This file's own header states the governing fact —
   // "GodRays cost scales ~linearly with samples" — which makes 100 the single most expensive knob in the
   // post chain, and it was never cost-budgeted: `selectTier` puts any machine with >=12 GB and >=8 cores
@@ -39,7 +42,7 @@ export const TIERS = {
   // signature, so this takes ~40% off the most expensive pass at a quality point already accepted.
   // dprCap was held at 2 here "for a measured before/after and Kevin's eye"; the masterpiece programme (Kevin,
   // 2026-10-27, Phase 0g) moved it into the pixel budget above, and the lookbook crops are that eye.
-  high: { godRays: true,  godRaySamples: 60,  bloomMipmap: true,  shadowMapSize: 2048, renderDistance: 4, weather: 1.0,  dprCap: 1.75, budgetPx: 4.2e6, charOutline: true,  moteCount: 140 },
+  high: { godRays: true,  godRaySamples: 60,  bloomMipmap: true,  shadowMapSize: 2048, renderDistance: 4, weather: 1.0,  dprCap: 1.75, budgetPx: 4.2e6, charOutline: true,  moteCount: 140, ambient: true  },
 };
 
 /**
