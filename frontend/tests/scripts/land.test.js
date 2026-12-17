@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, insertEntry, foldAll, fragmentName, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, insertEntry, foldAll, fragmentName, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ, conflictAdvice, DECISIONS } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -193,5 +193,19 @@ describe('lookGate: a visual PR lands on its real-GPU look verdict', () => {
   it('the newest run decides: an old pass does not cover a new failure', () => {
     const runs = [run('completed', 'success', '2026-12-13T09:00:00Z'), run('completed', 'failure', '2026-12-13T11:00:00Z')];
     expect(lookGate(runs, []).code).toBe(1);
+  });
+});
+
+describe('conflictAdvice: what prepare says when main does not merge', () => {
+  it('a DECISIONS conflict names the stale fold and the revert that clears it', () => {
+    const say = conflictAdvice(`${DECISIONS}\nsrc/a.js`, 126);
+    expect(say).toContain('#126');
+    expect(say).toContain('src/a.js');
+    expect(say).toMatch(/git revert/);
+  });
+  it('a conflict elsewhere is resolved by hand, with no word of a fold', () => {
+    const say = conflictAdvice('src/a.js', 126);
+    expect(say).toContain('src/a.js');
+    expect(say).not.toMatch(/revert/);
   });
 });
