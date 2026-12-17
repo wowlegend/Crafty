@@ -103,7 +103,12 @@ WorldAndHandsPassNode.prototype.drawTransparents = function drawTransparents(ren
   const was = {
     target: renderer.getRenderTarget(), mrt: renderer.getMRT(), autoClear: renderer.autoClear,
     opaque: renderer.opaque, transparent: renderer.transparent,
+    background: this.scene.background, backgroundNode: this.scene.backgroundNode,
   };
+  // three r187's Background.update clears colour and depth for a scene whose background is a Color even with autoClear
+  // off, which would wipe the opaque world this draw lands on; the sky was already drawn by the opaque one.
+  this.scene.background = null;
+  this.scene.backgroundNode = null;
   renderer.setRenderTarget(this.renderTarget);
   renderer.setMRT(this.transparentMRT);
   renderer.autoClear = false;
@@ -112,6 +117,8 @@ WorldAndHandsPassNode.prototype.drawTransparents = function drawTransparents(ren
   try {
     renderer.render(this.scene, this.camera);
   } finally {
+    this.scene.background = was.background;
+    this.scene.backgroundNode = was.backgroundNode;
     renderer.opaque = was.opaque;
     renderer.transparent = was.transparent;
     renderer.setMRT(was.mrt);

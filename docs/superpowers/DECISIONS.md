@@ -38,7 +38,10 @@ normal), and the overlay's alpha is max-blended into the velocity target's unuse
 current frame (FSR's reactive mask). The mask rides in that alpha because a fifth target would cost 40 bytes a pixel
 where WebGPU guarantees 32. The node bloom's radius goes from 0 to pmndrs' 0.85, so a WebGPU firefly has the glow the
 WebGL one has. Reflection: TRAA landed judged on a frame with no particles in it; a temporal pass needs a frame where
-something moves and writes no depth before it is called done, and the look runner now shoots both renderers.
+something moves and writes no depth before it is called done, and the look runner now shoots both renderers. The second draw
+lifts the scene's sky first: three r187 clears colour and depth for a Color background even with autoClear off, and
+this PR's own real-GPU WebGPU frames showed the world wiped to the fog colour before the fix; the look runner caught it
+before landing, which is what it is for.
 
 653. **The night sea fades as the land does; it did not turn cyan between Dec 13 and Dec 17** (frontend/src/render/
 oceanLook.js NIGHT_DESAT, NIGHT_EMISSIVE_DIM, nightOf). The coast frame at 0.75 reads the same sea colour on the Dec 13
