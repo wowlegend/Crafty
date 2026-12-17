@@ -427,7 +427,12 @@ function offHeading(reading, heading, when) {
  * are mounted, not that they are inside the frame.
  */
 export function eyeShotVerdict({ cycle, heading, stand, before, after, handsBaseline, hud }) {
-  const why = [...shotVerdict({ cycle, before, after }).why];
+  // The clock is judged at `before`: shootWithChrome holds the page's frames from just after `before` until its four
+  // screenshots are taken, so the frame shows that instant, while the store's clock keeps counting through the hold.
+  // On a slow GPU runner (look.yml's macOS VM) the hold lasts about 5 s and `after` lands past the tolerance although
+  // the frame did not move. Everything else is still judged at `after`, the state the frame was shot in.
+  const clockAt = after ? { ...after, cycle: before?.cycle } : after;
+  const why = [...shotVerdict({ cycle, before, after: clockAt }).why];
   if (after?.pose) why.push('camera pinned by a hero pose, not at the player\'s eye');
   const near = after?.hostiles?.nearestM;
   if (!after?.hostiles) why.push('hostiles not checked');
