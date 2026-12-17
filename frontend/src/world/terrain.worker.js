@@ -15,6 +15,9 @@ import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
 import { grassTops, columnTops } from './grassField.js';
 import { generateMesh } from './mesher.js';
+import { TREE_KIND } from './treeKinds.js';
+import { treeRecord, standingTrees } from './treeSpots.js';
+import { groundHeight, APRON, SPAN } from './smoothMesher.js';
 import { chunkColumns, meshSmoothChunk, groundMask, clearGround, liftBlades } from './smoothChunk.js';
 import { GROUND_SMOOTH } from './groundMode.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex, chunkOf } from './chunkLayout.js';
@@ -36,6 +39,16 @@ const chunks = new Map();
 // second array would have broken every one of them — a parallel map is the smaller blast radius.
 const biomeChunks = new Map();
 const chunkModifications = new Map();
+// Every chunk's grown trees (world/treeSpots.js records), kept and evicted in lockstep with `chunks`.
+const treeChunks = new Map();
+// The tree the foliage pass is growing: the cells it writes and what it writes there (growCell).
+const treeCells = [];
+const treeVals = [];
+function growCell(blocks, index, block) {
+  blocks[index] = block;
+  treeCells.push(index);
+  treeVals.push(block);
+}
 // Smooth ground (World W2, `?ground=smooth`, world/groundMode.js). With it on, every chunk also keeps its ground mask
 // (one bit a cell: which cells are natural ground, world/smoothChunk.js) and its apron columns' surface, both evicted in
 // lockstep with `chunks`. A chunk's smooth surface reads one cell into each neighbour, so the worker builds the blocks of
@@ -65,6 +78,7 @@ function seedWorld(seed) {
   ({ noise2D, noise3D } = makeWorldNoise(worldSeed));
   chunks.clear();
   biomeChunks.clear();
+  treeChunks.clear();
   clearSmooth();
 }
 
@@ -166,6 +180,7 @@ self.onmessage = function(e) {
     chunkModifications.clear();
     chunks.clear();
     biomeChunks.clear(); // same lockstep as the delete above
+    treeChunks.clear();
     clearSmooth();
 
     if (Array.isArray(modifications)) {
@@ -187,6 +202,7 @@ const getIndex = voxelIndex;
 function dropChunk(key) {
   chunks.delete(key);
   biomeChunks.delete(key);
+  treeChunks.delete(key);
   groundChunks.delete(key);
   columnChunks.delete(key);
 }
@@ -233,7 +249,13 @@ function brokenBlock(cx, cz, x, y, z, prevBlock) {
 
 /** An edited chunk's re-mesh, with its wind-grass tops (an edit refreshes them as generation makes them), stamped with
  *  the last placement seq applied. */
-function postChunkMesh(cx, cz, key, blocks) {
+function postChunkMesh(cx, cz, key, chunkBlocksAll) {
+  // A standing tree is drawn as its model (render/TreeField.jsx), so its cells leave the blocks the mesher draws; its
+  // cells still collide, as their own trimesh (`treeShape`).
+  const { drawn: blocks, spots: trees, shape } = standingTrees(chunkBlocksAll, treeChunks.get(key), {
+    originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE, footY: (rec) => treeFootY(cx, cz, key, rec),
+  });
+  const treeShape = shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null;
   const meshData = smoothGround ? smoothChunkMesh(cx, cz, key, blocks) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
   const { topCodes, topYs } = columnTops(blocks, getIndex, CHUNK_SIZE, CHUNK_HEIGHT);
   const gTops = standOnGround(grassTops(topCodes, topYs, CHUNK_SIZE, cx * CHUNK_SIZE, cz * CHUNK_SIZE, { stride: 2, cap: 50 }, biomeChunks.get(key)), cx, cz, key, blocks);
@@ -248,9 +270,13 @@ function postChunkMesh(cx, cz, key, blocks) {
       indices: meshData.indices,
       ao: meshData.ao,
       grassTops: gTops,
+      trees,
+      treeShape: treeShape ? { positions: treeShape.positions, indices: treeShape.indices } : null,
       editSeq: lastEditSeq
     }
   }, [
+    trees.buffer,
+    ...(treeShape ? [treeShape.positions.buffer, treeShape.indices.buffer] : []),
     meshData.positions.buffer,
     meshData.normals.buffer,
     meshData.colors.buffer,
@@ -258,6 +284,15 @@ function postChunkMesh(cx, cz, key, blocks) {
     meshData.indices.buffer,
     meshData.ao.buffer
   ]);
+}
+
+/** Where a tree's model stands: on the cube ground, the top of the cell under its trunk; on the smooth ground, the
+ *  surface at its column's centre, a little under it so the trunk never shows a gap. */
+function treeFootY(cx, cz, key, rec) {
+  if (!smoothGround) return rec.y;
+  const columns = columnsOf(cx, cz, key);
+  const c = (rec.z + APRON) * SPAN + (rec.x + APRON);
+  return groundHeight(columns.surface[c], columns.topY[c]) - 0.15;
 }
 
 /** Grass blades stood on the smooth ground (world/smoothChunk.js liftBlades); with cubes, the top cell's face is the ground. */
@@ -548,7 +583,9 @@ function generateChunkData(cx, cz) {
   // 4. Spawn Cavern Wooden Support Arch Beams (inside tunnels)
   spawnSupportBeams(blocks, cx, cz);
 
-  // 5. Foliage Decorators Pass (Trees / Cacti, on top surface solid blocks)
+  // 5. Foliage Decorators Pass (Trees / Cacti, on top surface solid blocks). Every tree is recorded (world/treeSpots.js):
+  //    while its trunk stands it is drawn as its authored model, not as these blocks.
+  const trees = [];
   for (let z = 0; z < CHUNK_SIZE; z++) {
     for (let x = 0; x < CHUNK_SIZE; x++) {
       const worldX = startX + x;
@@ -564,6 +601,9 @@ function generateChunkData(cx, cz) {
       }
 
       const fh = surfaceY > SEA_LEVEL && vegRandom(worldX, worldZ, 1) < 0.02 ? computeHeight(noise2D, worldX, worldZ) : null;
+      treeCells.length = 0;
+      treeVals.length = 0;
+      let treeKind = -1;
       if (fh && !aboveTreeLine(surfaceY, fh.n)) { // nothing grows above the tree line (world/columnSurface.js)
         const surfaceBlock = blocks[voxelIndex(x, surfaceY, z)];
         // M4b biome-flora wiring: branch foliage on the biome's flora KIND (biomeTable), not just the
@@ -571,7 +611,8 @@ function generateChunkData(cx, cz) {
         // pickBiome + computeHeight are PURE -> capture-deterministic, gen-time only (NO-RE-MESH).
         const { continent: fCont, moisture: fMoist, temperature: fTemp } = fh;
         const flora = pickBiome(fTemp, fMoist, fCont).flora;
-        if (surfaceBlock === 1 && flora === 'pine') { // taiga: boreal pines on cool grass (not broadleaf)
+        if (surfaceBlock === 1 && flora === 'pine') {
+          treeKind = TREE_KIND.pine; // taiga: boreal pines on cool grass (not broadleaf)
           const pineH = 5 + Math.floor(vegRandom(worldX, worldZ, 4) * 4);
           const { trunk, leaves } = pineShape(pineH);
           for (const [, dy] of trunk) {
@@ -579,16 +620,17 @@ function generateChunkData(cx, cz) {
             if (ny >= CHUNK_HEIGHT) break;
             const idx = getIndex(x, ny, z);
             if (blocks[idx] !== 0) break;
-            blocks[idx] = 6;
+            growCell(blocks, idx, 6);
           }
           for (const [dx, dy, dz] of leaves) {
             const nx = x + dx, nz = z + dz, ny = surfaceY + dy;
             if (nx >= 0 && nx < CHUNK_SIZE && nz >= 0 && nz < CHUNK_SIZE && ny < CHUNK_HEIGHT) {
               const leafIdx = getIndex(nx, ny, nz);
-              if (blocks[leafIdx] === 0) blocks[leafIdx] = 7;
+              if (blocks[leafIdx] === 0) growCell(blocks, leafIdx, 7);
             }
           }
-        } else if (surfaceBlock === 1 && flora === 'savanna') { // savanna: sparse flat-canopy acacias dotting the veld
+        } else if (surfaceBlock === 1 && flora === 'savanna') {
+          treeKind = TREE_KIND.acacia; // savanna: sparse flat-canopy acacias dotting the veld
           if (vegRandom(worldX, worldZ, 5) < 0.5) {
             const aH = 5 + Math.floor(vegRandom(worldX, worldZ, 2) * 3);
             const { trunk, leaves } = acaciaShape(aH);
@@ -597,17 +639,18 @@ function generateChunkData(cx, cz) {
               if (ny >= CHUNK_HEIGHT) break;
               const idx = getIndex(x, ny, z);
               if (blocks[idx] !== 0) break;
-              blocks[idx] = 6;
+              growCell(blocks, idx, 6);
             }
             for (const [dx, dy, dz] of leaves) {
               const nx = x + dx, nz = z + dz, ny = surfaceY + dy;
               if (nx >= 0 && nx < CHUNK_SIZE && nz >= 0 && nz < CHUNK_SIZE && ny < CHUNK_HEIGHT) {
                 const leafIdx = getIndex(nx, ny, nz);
-                if (blocks[leafIdx] === 0) blocks[leafIdx] = 7;
+                if (blocks[leafIdx] === 0) growCell(blocks, leafIdx, 7);
               }
             }
           }
-        } else if (surfaceBlock === 1 && flora === 'jungle') { // jungle: a tall trunk + a BROAD layered VINE-CANOPY (B1 slice 5 — distinct from temperate oak)
+        } else if (surfaceBlock === 1 && flora === 'jungle') {
+          treeKind = TREE_KIND.jungle; // jungle: a tall trunk + a BROAD layered VINE-CANOPY (B1 slice 5 — distinct from temperate oak)
           const jH = 8 + Math.floor(vegRandom(worldX, worldZ, 2) * 3); // tall tropical trunk
           const { trunk, leaves } = jungleShape(jH);
           for (const [, dy] of trunk) {
@@ -615,16 +658,17 @@ function generateChunkData(cx, cz) {
             if (ny >= CHUNK_HEIGHT) break;
             const idx = getIndex(x, ny, z);
             if (blocks[idx] !== 0) break;
-            blocks[idx] = 6;
+            growCell(blocks, idx, 6);
           }
           for (const [dx, dy, dz] of leaves) {
             const nx = x + dx, nz = z + dz, ny = surfaceY + dy;
             if (nx >= 0 && nx < CHUNK_SIZE && nz >= 0 && nz < CHUNK_SIZE && ny >= 0 && ny < CHUNK_HEIGHT) {
               const leafIdx = getIndex(nx, ny, nz);
-              if (blocks[leafIdx] === 0) blocks[leafIdx] = 7;
+              if (blocks[leafIdx] === 0) growCell(blocks, leafIdx, 7);
             }
           }
-        } else if (surfaceBlock === 1) { // grass broadleaf oak — forest/plains/meadow per-biome density (slice 2)
+        } else if (surfaceBlock === 1) {
+          treeKind = TREE_KIND.oak; // grass broadleaf oak — forest/plains/meadow per-biome density (slice 2)
           // forest reads DENSE (every rolled column); plains/meadow read OPEN (an extra thinning
           // roll ~halves them). jungle now has its own vine-canopy branch above. Deterministic (vegRandom only).
           const sparse = flora === 'plains_tree' || flora === 'flowers';
@@ -635,7 +679,7 @@ function generateChunkData(cx, cz) {
               if (ny >= CHUNK_HEIGHT) break;
               const idx = getIndex(x, ny, z);
               if (blocks[idx] !== 0) break; // don't grow the trunk through rock/overhangs
-              blocks[idx] = 6;
+              growCell(blocks, idx, 6);
             }
             // Leaves
             for (let lx = -1; lx <= 1; lx++) {
@@ -646,7 +690,7 @@ function generateChunkData(cx, cz) {
                   const ny = surfaceY + treeHeight + ly;
                   if (nx >= 0 && nx < CHUNK_SIZE && nz >= 0 && nz < CHUNK_SIZE && ny < CHUNK_HEIGHT) {
                     const leafIdx = getIndex(nx, ny, nz);
-                    if (blocks[leafIdx] === 0) blocks[leafIdx] = 7;
+                    if (blocks[leafIdx] === 0) growCell(blocks, leafIdx, 7);
                   }
                 }
               }
@@ -661,7 +705,8 @@ function generateChunkData(cx, cz) {
             if (blocks[idx] !== 0) break; // don't grow the cactus through rock
             blocks[idx] = 8;
           }
-        } else if (surfaceBlock === 5) { // Snow Pines (M4a — the snow biome's signature flora)
+        } else if (surfaceBlock === 5) {
+          treeKind = TREE_KIND.snowpine; // Snow Pines (M4a — the snow biome's signature flora)
           const pineH = 5 + Math.floor(vegRandom(worldX, worldZ, 4) * 4); // 5-8, deterministic
           const { trunk, leaves } = pineShape(pineH);
           for (const [, dy] of trunk) {
@@ -669,16 +714,17 @@ function generateChunkData(cx, cz) {
             if (ny >= CHUNK_HEIGHT) break;
             const idx = getIndex(x, ny, z);
             if (blocks[idx] !== 0) break; // don't grow the trunk through rock/overhangs
-            blocks[idx] = 6; // trunk (in this column)
+            growCell(blocks, idx, 6); // trunk (in this column)
           }
           for (const [dx, dy, dz] of leaves) {
             const nx = x + dx, nz = z + dz, ny = surfaceY + dy;
             if (nx >= 0 && nx < CHUNK_SIZE && nz >= 0 && nz < CHUNK_SIZE && ny < CHUNK_HEIGHT) {
               const leafIdx = getIndex(nx, ny, nz);
-              if (blocks[leafIdx] === 0) blocks[leafIdx] = 7; // needles, air-only (like the tree)
+              if (blocks[leafIdx] === 0) growCell(blocks, leafIdx, 7); // needles, air-only (like the tree)
             }
           }
-        } else if (surfaceBlock === 2 && flora === 'swamp') { // swamp: short droopy trees on the murky dirt flats (was barren)
+        } else if (surfaceBlock === 2 && flora === 'swamp') {
+          treeKind = TREE_KIND.willow; // swamp: short droopy trees on the murky dirt flats (was barren)
           const swH = 3 + Math.floor(vegRandom(worldX, worldZ, 4) * 2); // 3-4 short trunk
           const { trunk, leaves } = swampShape(swH);
           for (const [, dy] of trunk) {
@@ -686,16 +732,19 @@ function generateChunkData(cx, cz) {
             if (ny >= CHUNK_HEIGHT) break;
             const idx = getIndex(x, ny, z);
             if (blocks[idx] !== 0) break;
-            blocks[idx] = 6;
+            growCell(blocks, idx, 6);
           }
           for (const [dx, dy, dz] of leaves) {
             const nx = x + dx, nz = z + dz, ny = surfaceY + dy;
             if (nx >= 0 && nx < CHUNK_SIZE && nz >= 0 && nz < CHUNK_SIZE && ny < CHUNK_HEIGHT) {
               const leafIdx = getIndex(nx, ny, nz);
-              if (blocks[leafIdx] === 0) blocks[leafIdx] = 7;
+              if (blocks[leafIdx] === 0) growCell(blocks, leafIdx, 7);
             }
           }
         }
+      }
+      if (treeKind >= 0 && treeCells.length > 0) {
+        trees.push(treeRecord(x, surfaceY + 1, z, treeKind, vegRandom(worldX, worldZ, 6), treeCells, treeVals));
       }
     }
   }
@@ -722,6 +771,7 @@ function generateChunkData(cx, cz) {
   }
 
   biomeChunks.set(`${cx}_${cz}`, biomeIds);
+  treeChunks.set(`${cx}_${cz}`, trees);
   if (ground) groundChunks.set(`${cx}_${cz}`, ground);
   return blocks;
 }
