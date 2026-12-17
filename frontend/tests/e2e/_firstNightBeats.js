@@ -595,7 +595,11 @@ beat('a', 'kindle: no brazier light at Start, and a real G within 3 m lights it'
 }, { profile: 'fresh' });
 
 beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearing, wave 1 marching on the Hearth', async (page, { red, standIn }) => {
+  // Where the beat's budget goes, step by step: on 0019c45f it ran out at the last wait after the load, 3 tries of 3.
+  const t0 = Date.now();
+  const lap = (what) => console.log(`[first-night] (b) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await enterPlay(page);
+  lap('in play');
   await page.evaluate(clearHostiles, 60);
   const mark = await raisedMark(page);
   // One tick before dusk, by the store's own clock writer (a set inside the day half crosses nothing), then the ticker.
@@ -604,6 +608,7 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   // at once, so the march is read from the ring and not from wherever the wave has walked to meanwhile.
   await page.waitForFunction(() => (window.useGameStore.getState().siege?.members || []).filter((m) => m.wave === 0).length >= 2,
     null, { timeout: 10000 }).catch(() => {});
+  lap('wave 1 placed');
   const night = await page.evaluate(readNight);
   presence(night.nightCount === 1, `the crossing did not count night 1: ${JSON.stringify(night)}`);
   const crossingHorns = (await raisedSince(page, mark)).filter(isHornKey).length;
@@ -632,10 +637,13 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
     for (const side of awayFirst) for (const off of [0, 6, -6]) squares.push({ ...onBearing(bearing + side * (Math.PI / 2 + (off * Math.PI) / 180), r), heading: deg(bearing) });
   }
   let stoodSquare = null;
+  let tried = 0;
   for (const at of squares) {
+    tried += 1;
     const s = await page.evaluate(standAt, at);
     if (!s.why) { stoodSquare = s.at; break; }
   }
+  lap(`stood square on try ${tried} of ${squares.length}`);
   presence(stoodSquare !== null, `SETUP: no column with a floor square to the bearing, ${STAND_OFF_M}-${STAND_OFF_M + 6} m out (${squares.length} tried)`);
   const inSector = (m, c) => Math.abs(wrapDeg(m.bearing - deg(c.b))) <= c.deg + 0.5;
   const fromBearing = placed.filter((m) => m.r >= 20 - 0.5 && sectors.some((c) => inSector(m, c)));
@@ -672,6 +680,7 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
     samples.push(await page.evaluate(distancesOf, wave));
     sims.push(await page.evaluate(readSim));
   }
+  lap('march read');
   const rows = wave.map((id) => ({ id, at: samples.map((s) => s[id] ?? null) }));
   const marched = rows.filter((m) => marches(m.at));
   red('march', wave.length > 0 && marched.length >= Math.ceil(wave.length / 2),
@@ -684,10 +693,13 @@ beat('b', 'horn: one at the crossing and none on a load, the wedge on the bearin
   await page.waitForTimeout(500);
   const loadMark = await raisedMark(page);
   const shownLoadMark = await noticeMark(page);
+  lap('day again');
   const loaded = await page.evaluate(loadIntoNight, { gameTime: HALF_CYCLE_UNITS + 120, nightCount: 1 });
   presence(!loaded.why, loaded.why);
+  lap('loaded');
   await page.waitForFunction(() => window.useGameStore.getState().isDay === false, null, { timeout: 10000 })
     .catch(() => { throw new Error('PRESENCE: the load of a night save did not put the world in night'); });
+  lap('night after the load');
   await page.waitForTimeout(3000);
   const loadHorns = (await raisedSince(page, loadMark)).filter(isHornKey).length;
   const shownOnLoad = (await noticesSince(page, shownLoadMark)).filter(isHornKey).length;
