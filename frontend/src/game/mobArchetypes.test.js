@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { archetypeFor, ARCHETYPES, DEFAULT_ARCHETYPE } from './mobArchetypes.js';
+import { archetypeFor, ARCHETYPES, DEFAULT_ARCHETYPE, senseFor, MARCHER_SENSE_M } from './mobArchetypes.js';
 import { MOB_TYPES } from './mobTypes.js';
 
 // STATUS §E3 — ten silhouettes, three behaviour arms. Five hostiles (zombie, skitterling, duskhound,
@@ -93,6 +93,30 @@ describe('the designed archetypes actually differ, and in the argued direction',
       expect(a.aggroRange).toBeGreaterThan(0);
       expect(a.leashMult).toBeGreaterThanOrEqual(1); // a leash inside aggro range would thrash on/off
       expect(a.verticalReach).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('senseFor: a siege marcher keeps to the brazier', () => {
+  it('a marcher senses the player only within MARCHER_SENSE_M, and keeps its leash', () => {
+    const a = archetypeFor('zombie');
+    expect(senseFor(a, true)).toEqual({ aggroRange: MARCHER_SENSE_M, leashMult: a.leashMult });
+    expect(senseFor(a, true).aggroRange).toBeLessThan(a.aggroRange);
+  });
+  it('a mob routed from the light the player rose at senses nothing and drops any chase', () => {
+    for (const t of ['zombie', 'skeleton', 'moss_brute']) {
+      const a = archetypeFor(t);
+      for (const m of [true, false]) {
+        const { aggroRange, leashMult } = senseFor(a, m, true);
+        expect(aggroRange, `${t} routed still senses the player`).toBe(0);
+        expect(aggroRange * leashMult, `${t} routed keeps a chase`).toBe(0);
+      }
+    }
+  });
+  it('any other mob keeps its full sense', () => {
+    for (const t of ['zombie', 'duskhound', 'skitterling', 'moss_brute']) {
+      const a = archetypeFor(t);
+      expect(senseFor(a, false)).toEqual({ aggroRange: a.aggroRange, leashMult: a.leashMult });
     }
   });
 });

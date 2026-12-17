@@ -47,10 +47,10 @@ describe('a hunt names the creature on screen', () => {
   });
 
   it('a quest that hunts no one creature keeps the text it was authored with', () => {
-    const plain = quest('first_blood');
-    expect(plain.mobType, 'SETUP: First Blood became a hunt').toBeUndefined();
-    expect([questTitle(en, 'en', plain), questDescription(en, 'en', { ...plain, description: 'Cut down the first horror' })])
-      .toEqual(['First Blood', 'Cut down the first horror']);
+    const plain = quest('hunter');
+    expect(plain.mobType, 'SETUP: Hunter became a hunt').toBeUndefined();
+    expect([questTitle(en, 'en', plain), questDescription(en, 'en', { ...plain, description: 'Thin the horrors at the gate' })])
+      .toEqual(['Hunter', 'Thin the horrors at the gate']);
   });
 
   it('the saved English of a hunt is the rendered English, so a rollback build shows the creature\'s name in the title (it rewrites the objective from its own list)', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makeSpawnMob, SPAWNS_PER_SECOND, KINDLE_CALM_M, ROOM_HEADROOM } from './spawnMob.js';
+import { makeSpawnMob, SPAWNS_PER_SECOND, KINDLE_CALM_M, ROOM_HEADROOM, homeCalm } from './spawnMob.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { siegeParams } from '../game/dayNight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
@@ -61,6 +61,15 @@ describe('the spawn door (W3-A N2)', () => {
     expect(w.spawnMob(...FAR, 'zombie', null, { source: 'ambient' })).toBeNull();
   });
 
+  it('marks a natural spawn as the day\'s own, and the night\'s and a dev placement as not', () => {
+    const w = world({ isDay: false, nightCount: 1 });
+    w.spawnMob(...FAR, 'zombie', null, { source: 'ambient' });
+    w.spawnMob(...FAR, 'zombie', null, { source: 'boot' });
+    w.spawnMob(...FAR, 'zombie', null, { source: 'siege' });
+    w.spawnMob(...FAR, 'zombie');
+    expect(w.added.map((e) => e.natural === true)).toEqual([true, true, false, false]);
+  });
+
   it('keeps a hostile out of a lit light\'s ward for a natural spawn, and lets the siege in', () => {
     const w = world();
     expect(w.spawnMob(...NEAR_HEARTH, 'zombie', null, { source: 'ambient' })).toBeNull();
@@ -82,10 +91,24 @@ describe('the spawn door (W3-A N2)', () => {
     expect(cold.spawnMob(...inside, 'cow', null, { source: 'ambient' })).not.toBeNull();
     expect(cold.spawnMob(...outside, 'zombie', null, { source: 'ambient' })).not.toBeNull();
     expect(cold.spawnMob(...inside, 'emberhusk', null, { source: 'kindle' })).not.toBeNull();
-    // Lit, the same point past the ward meets no calm rule: the window is the cold Hearth's alone.
+    // Lit by day, the calm holds; lit at night only the ward is left, and a doused Hearth keeps nothing.
     const lit = world({ hearthLit: true });
     cold.at(5000);
-    expect(lit.spawnMob(...inside, 'zombie', null, { source: 'ambient' })).not.toBeNull();
+    expect(lit.spawnMob(...inside, 'zombie', null, { source: 'ambient' }), 'a kindled Hearth by day').toBeNull();
+    expect(lit.spawnMob(...outside, 'zombie', null, { source: 'ambient' })).not.toBeNull();
+    const night = world({ hearthLit: true, isDay: false, nightCount: 1 });
+    expect(night.spawnMob(...inside, 'zombie', null, { source: 'ambient' }), 'past the ward at night').not.toBeNull();
+    const doused = world({ hearthLit: true });
+    doused.state.hearthFlame = 0;
+    expect(doused.spawnMob(...inside, 'zombie', null, { source: 'ambient' }), 'a doused Hearth').not.toBeNull();
+  });
+
+  it('holds the Hearth\'s calm while it is cold, and by day while it burns', () => {
+    expect(homeCalm({ hearthLit: false })).toBe(true);
+    expect(homeCalm({ hearthLit: true, isDay: true, hearthFlame: 1 })).toBe(true);
+    expect(homeCalm({ hearthLit: true, isDay: false, hearthFlame: 1 })).toBe(false);
+    expect(homeCalm({ hearthLit: true, isDay: true, hearthFlame: 0 })).toBe(false);
+    expect(homeCalm({ hearthLit: undefined, isDay: true, hearthFlame: 1 }), 'no Hearth in this world').toBe(false);
   });
 
   it('never takes the live count past the cap, the boot ring included', () => {

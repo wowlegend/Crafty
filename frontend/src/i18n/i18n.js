@@ -1,9 +1,6 @@
 import { useGameStore } from '../store/useGameStore.jsx';
 import { STRINGS } from './strings.js';
 
-/** The locales the string tables hold: the tests enumerate them, and night/nightStrings.js merges into each. */
-export const LOCALES = ['en', 'zh-CN'];
-
 function interpolate(str, vars) {
   if (!vars) return str;
   return str.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : `{${k}}`));

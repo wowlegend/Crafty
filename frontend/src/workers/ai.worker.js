@@ -22,8 +22,8 @@ import { rollWander } from '../game/mobWander.js';
 import { findLocalPath, clampMove, CLIMBERS, gridOrigin, cellOf, cellCentre } from '../game/localPath.js';
 import { isStaggered } from '../game/perfectDodge.js';
 import { dist3D, withinSense, canReach, LEAP_RANGE } from '../game/mobSenses.js';
-import { movementGoal, chaseSpeedMult, SHOULDER_CHARGE_SPEED } from '../game/mobMovement.js';
-import { archetypeFor } from '../game/mobArchetypes.js';
+import { movementGoal, chaseSpeedMult, holdsStandoff, SHOULDER_CHARGE_SPEED } from '../game/mobMovement.js';
+import { archetypeFor, senseFor, marching } from '../game/mobArchetypes.js';
 
 // PURE per-key stream factory only. Importing the module's FLAG would be meaningless here: a worker is
 // its own module realm, so isCaptureMode() would read a separate binding that is permanently false.
@@ -105,9 +105,10 @@ self.onmessage = function(e) {
       // E3: this mob's behaviour profile. Ten silhouettes shared three behaviour arms, so five hostiles
       // were the same creature in different meshes — the moss brute looked like a tank and played like a
       // zombie. Undesigned types resolve to the former module-scope constants exactly.
-      const { aggroRange: AGGRO_RANGE, leashMult: LEASH_MULT, meleeRange: MELEE_RANGE,
-              attackCooldown: ATTACK_COOLDOWN, verticalReach: VERTICAL_REACH_T,
-              movement: MOVEMENT } = archetypeFor(type);
+      const archetype = archetypeFor(type);
+      const { meleeRange: MELEE_RANGE, attackCooldown: ATTACK_COOLDOWN, verticalReach: VERTICAL_REACH_T,
+              movement: MOVEMENT } = archetype;
+      const { aggroRange: AGGRO_RANGE, leashMult: LEASH_MULT } = senseFor(archetype, marching(entity), entity.routed === true);
       
       // Aggro transition (+ de-aggro leash): a chased mob drops aggro once the player gets past
       // 1.5x aggro range, so it stops pursuing across the whole map and falls back to wandering below.
@@ -329,6 +330,8 @@ self.onmessage = function(e) {
       }
       
       if (staggered) isMoving = false; // reeling: it does not advance while staggered
+      // A chaser at arm's length stands and swings instead of walking into the player (game/mobMovement.js).
+      if (isAggro && !isCoverSeeking && type !== 'skeleton' && holdsStandoff(dx, dz, charging)) isMoving = false;
 
       // --- Step 4: Velocity Interpolation & Angle Rotation System ---
       if (isMoving) {

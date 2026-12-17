@@ -153,3 +153,17 @@ function shoulderGoal(x, z, playerX, playerZ, now, charge) {
     readyAt: 0,
   });
 }
+
+/**
+ * How near a chaser comes to the player across the ground before it stops and swings. A chaser that walks to the
+ * player's own point stands inside the player: its mesh fills the camera, and the player's swing at it points at the
+ * ground and mines it. Inside every type's melee reach (1.8 m is the shortest), so a mob at its standoff still lands
+ * its blow.
+ */
+export const MOB_STANDOFF_M = 1.2;
+
+/** True when a mob chasing on foot should stand rather than step: it is within MOB_STANDOFF_M of the player across the
+ *  ground and not mid-charge (a shoulder charge runs through the player's point by design). Pure. */
+export function holdsStandoff(dxToPlayer, dzToPlayer, charging) {
+  return !charging && Math.hypot(dxToPlayer, dzToPlayer) < MOB_STANDOFF_M;
+}

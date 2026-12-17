@@ -6,17 +6,43 @@
 import { HALF_CYCLE_UNITS, CYCLE_UNITS } from '../game/dayNight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { WARD_RADIUS_M } from '../game/lights.js';
 
 /** Where each wave launches, in units into the night's 600 (0, 72 and 152 s at 2.5 units a second). */
 export const WAVE_UNITS = Object.freeze([0, 180, 380]);
 const BASE = [2, 2, 3];
 const GROWTH = [0.5, 0.75, 1.0];
+/** Night 1's waves. At 2, 2 and 3 a steady player near the Hearth met each marcher alone: 30 s engaged and the flame
+ *  never dimmed (J1 on a66ce1fe); at 3, 3 and 4, even with the pairs 12 s apart, a player who held the fire killed each
+ *  wave in about 20 s: 47 and 50 s engaged and the flame never dipped, though health fell to 42 % (J1 on 2544f7dc, two
+ *  takes). Two pairs a wave keep a second pair coming while the first is fought, so one can reach the brazier. Wave 3
+ *  stays at 4 (three and its captain): night 1's cap at tier 0 fits 12 members from a full day's population with nothing
+ *  killed, not 13. The later nights keep their sizes (night 2 at 3, 3 and 5, its captain at x2.4): at 4, 4 and 6 its
+ *  first two waves and a day's 16 filled the cap of 24 and wave 3 never stood up for a player who killed nothing. */
+const NIGHT_ONE_WAVES = Object.freeze([4, 4, 4]);
+/** Within a wave the members come in pairs this far apart (12 s), and wave 3's captain one gap after its last pair. A
+ *  wave placed at once was met and killed in about 15 s, and the night's other minute was spent waiting at the fire
+ *  (J1 on 4f07da78: 45 s engaged of the brief's 60); a pair still lets one marcher reach the brazier while the player
+ *  fights the other, and the captain, whose fall ends the night, comes after the wave rather than at its head. */
+export const MEMBER_GAP_UNITS = 30;
+/** Night 1's pairs come further apart (16 s): at 12 s a steady defender met the second pair while the first still
+ *  stood, and a hostile within 8 m of them added up to 53 and 54 s of the brief's 60 (J1 on 39e380b5, two takes). Night
+ *  1's waves are its smallest, so the wider gap still lands each wave and its captain well before the next. */
+export const NIGHT_ONE_GAP_UNITS = 40;
+/** The units between a wave's pairs on night `night`. */
+export const memberGapUnits = (night) => (night <= 1 ? NIGHT_ONE_GAP_UNITS : MEMBER_GAP_UNITS);
 /** No wave holds more than this many. */
 export const WAVE_CAP = 10;
 /** The hub's four static NPCs, which the spawner's alive count includes. @internal the cap claim's test reads it. */
 export const HUB_SLOTS = 4;
 /** The captain's health, x its type's: night 1's is gentle. */
 export const CAPTAIN_SCALE = Object.freeze({ firstNight: 1.6, later: 2.4 });
+/** Night 1's wave marchers, by wave, stand at this much of a husk's health. At a husk's own, a defender by the fire cut
+ *  each down in about 4 s and the night's twelve held a hostile within 8 m of them for 47 to 54 s of the brief's 60 (J1
+ *  on 39e380b5 and dc53c830). At 1.25 in every wave a level-1 defender fell to 26 % in wave 1 and kept over 80 % of a
+ *  levelled bar after it (J1 on c264a90f), so wave 1 stays a husk's own and the levelled waves 2 and 3 carry 1.4. Later
+ *  nights bring more marchers and ember elites instead. */
+export const NIGHT_ONE_MARCHER_SCALE = Object.freeze([1, 1.4, 1.4]);
 /** The horn clears room only among mobs farther than this from the player, farthest first, so what it retires is the
  *  day's population least in play; at 30 m a mob can still be seen leave, which is why it goes through the death
  *  dissolve rather than vanishing. */
@@ -27,6 +53,21 @@ export const STUCK = Object.freeze({ moveM: 1.5, windowMs: 6000, sideM: 8, sideM
 /** A marcher this near its objective has arrived: it holds there and is never called stuck, since the marchers at the
  *  brazier are the ones H1's flame drains for (within 3 m of it). */
 export const ARRIVED_M = 3;
+/** A rise at a light routs the siege about it (W3-A N8): every marcher within `radiusM` of the light runs from it for
+ *  `ms` of world time, toward a point `runM` out along the light's bearing to it, and turns on nobody meanwhile, so a
+ *  player does not rise among the marchers that killed them. The radius is the lantern's ward. */
+export const ROUT = Object.freeze({ radiusM: WARD_RADIUS_M, ms: 8000, runM: 24 });
+
+/** Where a marcher at (x, z) routed from the light at `from` runs to: ROUT.runM out from the light, along the light's
+ *  bearing to the marcher (due +x for one standing on the light itself). */
+export function routPoint(x, z, from) {
+  const dx = x - from.x;
+  const dz = z - from.z;
+  const d = Math.hypot(dx, dz);
+  const ux = d > 1e-6 ? dx / d : 1;
+  const uz = d > 1e-6 ? dz / d : 0;
+  return { x: from.x + ux * ROUT.runM, z: from.z + uz * ROUT.runM };
+}
 
 /** Units into the night at `gameTime`, 0 to 599, or -1 by day. Constant while the clock is held. */
 export function unitsIntoNight(gameTime) {
@@ -34,16 +75,18 @@ export function unitsIntoNight(gameTime) {
   return t >= HALF_CYCLE_UNITS ? t - HALF_CYCLE_UNITS : -1;
 }
 
-/** The three waves' sizes on night `night`: [2, 2, 3] on night 1, then base + floor(night x growth), at most WAVE_CAP. */
+/** The three waves' sizes on night `night`: NIGHT_ONE_WAVES on night 1, then base + floor(night x growth), at most WAVE_CAP. */
 export function waveSizes(night) {
-  if (night <= 1) return [2, 2, 3];
+  if (night <= 1) return [...NIGHT_ONE_WAVES];
   return BASE.map((b, k) => Math.min(WAVE_CAP, b + Math.floor(night * GROWTH[k])));
 }
 
 /** How many ember elites night `night` carries, in waves 2 and 3: none on night 1, at most 3. */
 export const eliteCount = (night) => (night <= 1 ? 0 : Math.min(3, Math.floor((night - 1) / 2)));
-/** One bearing on nights 1 and 2, two from night 3, the waves alternating between them. */
-export const bearingCount = (night) => (night >= 3 ? 2 : 1);
+/** Two bearings every night, each wave split between them (planNight's flank). From one bearing a steady player met
+ *  every wave 10 to 17 m out and killed it before any marcher reached the brazier, so the flame never dipped (J1 on
+ *  59c3f89e, marchers traced); from two at once, one flank reaches the fire while the player fights the other. */
+export const bearingCount = () => 2;
 
 /** A seeded generator in [0, 1) (Park-Miller), from the world's seed and the night, so a reload replays it. */
 export function rngFor(seed, night) {
@@ -74,7 +117,7 @@ const outranks = (a, b) => {
 };
 
 /**
- * `count` siege bearings among the eight compass points, pairwise at least 90 degrees apart so two waves never come from
+ * `count` siege bearings among the eight compass points, pairwise at least 90 degrees apart so two flanks never come from
  * one side, the best land first. A set is judged whole, never one bearing at a time: a land arc of three octants holds its
  * pair at its two ends, 45 degrees from its middle, so a pick that took the middle first would take the second bearing
  * from the sea. The set with the most land bearings wins, then the one with the most bearings whose widened sector
@@ -120,10 +163,10 @@ function pickType(rng, night) {
 }
 
 /**
- * The siege of night `night`: its sectors (chooseBearings) and its three waves, each { index, atUnit, bearingIndex,
- * members } with `bearingIndex` into the sectors, a
- * member { type, role: 'wave' | 'captain', elite: null | 'ember' | 'captain', scale }. Wave 3 carries one captain,
- * FIRST in its list so the drain places it first: an ember husk at zone tier 1 or less, a moss brute from tier 2.
+ * The siege of night `night`: its sectors (chooseBearings) and its three waves, each { index, atUnit, members }, a
+ * member { type, role: 'wave' | 'captain', elite: null | 'ember' | 'captain', scale, bearingIndex, delayUnits } with
+ * `bearingIndex` into the sectors and `delayUnits` its arrival after the wave's unit (MEMBER_GAP_UNITS). Wave 3 carries
+ * one captain, due last and FIRST in its list so the drain places it first once due: an ember husk at zone tier 1 or less, a moss brute from tier 2.
  * The night's ember elites are split between waves 2 and 3, wave 2 taking the odd one, each on the first wave members
  * (after wave 3's captain), so the last wave carries one beside its captain. `total` is every member of the night.
  */
@@ -142,9 +185,18 @@ export function planNight({ night, zoneTier = 0, seed = 0, landScore = () => 0 }
     while (members.length < size) {
       const elite = elites > 0 ? 'ember' : null;
       if (elite) elites -= 1;
-      members.push({ type: pickType(rng, night), role: 'wave', elite, scale: 1 });
+      members.push({ type: pickType(rng, night), role: 'wave', elite, scale: night <= 1 ? NIGHT_ONE_MARCHER_SCALE[index] : 1 });
     }
-    return { index, atUnit: WAVE_UNITS[index], bearingIndex: index % sectors.length, members };
+    // The flank: members alternate between the sectors, each wave starting on the next one, so a wave of three sends
+    // two from one side and one from the other and the side that gets two turns over wave by wave.
+    members.forEach((m, k) => { m.bearingIndex = (index + k) % sectors.length; });
+    // The arrival: units after the wave's own, in pairs, the captain last.
+    const others = members.filter((m) => m.role !== 'captain');
+    const gap = memberGapUnits(night);
+    others.forEach((m, j) => { m.delayUnits = Math.floor(j / 2) * gap; });
+    const lastPair = others.length ? Math.floor((others.length - 1) / 2) : -1;
+    for (const m of members) if (m.role === 'captain') m.delayUnits = (lastPair + 1) * gap;
+    return { index, atUnit: WAVE_UNITS[index], members };
   });
   return { night, sectors, waves, total: waves.reduce((s, w) => s + w.members.length, 0) };
 }

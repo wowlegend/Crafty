@@ -96,8 +96,8 @@ const EnhancedSpellProjectile = React.memo(({ projectile }) => {
 
   return (
     <group>
-      {/* S1-D POLISH: the LAYERED energy body (hot inner core + saturated outer glow),
-          replacing the single flat emissive sphere. Tracks the head via groupRef. */}
+      {/* The energy body: a solid core ringed in ink under one saturated glow (SpellProjectileCore). Tracks the head
+          via groupRef. */}
       {/* name: what the lookbook's frame() counts as a spell in view (render/lookbookSeam.js) */}
       <group ref={groupRef} name="spell">
         <SpellProjectileCore projectile={projectile} />
@@ -138,13 +138,10 @@ const EnhancedSpellProjectile = React.memo(({ projectile }) => {
   );
 });
 
-// S1-D POLISH: SpellProjectileCore — the premium-ENERGY projectile body that replaced the
-// single flat coral/pastel sphere. Three concentric, ADDITIVE, `toneMapped={false}` layers:
-//   (1) a per-element silhouette MESH (the recognizable shape: fiery sphere / ice crystal /
-//       electric bolt / arcane swirl) emissive in the saturated element color,
-//   (2) a tight HOT INNER CORE sphere (near-white) that bloom blows out into a glowing
-//       heart — this is what makes it read as light, not plastic,
-//   (3) a soft OUTER GLOW shell (the saturated element halo) that gives volume + bloom.
+// SpellProjectileCore — the projectile's body, in two layers, `toneMapped={false}`:
+//   (1) a per-element silhouette (fiery sphere / ice crystal / electric bolt / arcane swirl), the solid core,
+//       emissive in the saturated element color and ringed in an ink line so it reads against bright ground,
+//   (2) a soft additive OUTER GLOW shell (the saturated element halo) that gives volume and bloom.
 // Per-element personality comes from ENERGY_PROFILE (hues, intensities, scales, turbulence).
 //
 // Capture-determinism: the scale-flicker / turbulence is driven by the clock + (for the
@@ -329,8 +326,8 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
   return (
     <group>
       {/* (1) per-element silhouette: the solid core, saturated and emissive, ringed in ink. The pulse and rotation
-          animate the whole silhouette group (the multi-mesh bolt and sigil ride along). The two additive white-hot
-          spheres that sat on it with depthTest off are gone: they painted the core pale and showed through walls. */}
+          animate the whole silhouette group (the multi-mesh bolt and sigil ride along). No additive white-hot sphere
+          sits on it: one with depthTest off paints the core pale and shows through walls. */}
       <group ref={meshRef}>
         {renderSilhouette()}
       </group>

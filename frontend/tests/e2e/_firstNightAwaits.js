@@ -16,8 +16,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-/** The eight beats, in the order the spec declares them. */
-export const BEATS = Object.freeze(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
+/** The nine beats, in the order the spec declares them. */
+export const BEATS = Object.freeze(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i']);
 
 const red = (unit, check, reason) => Object.freeze({ unit, check, reason });
 

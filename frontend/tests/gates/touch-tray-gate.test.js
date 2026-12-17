@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { TRAY_PANELS, togglePanel } from '../../src/ui/touchTray.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { TRAY_ICON } from '../../src/ui/TouchControlsSurface.jsx';
-import { LOCALES } from '../../src/i18n/i18n.js';
+import { LOCALES } from '../../src/i18n/strings.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 
 // EVERY TRAY OPENER IS DRIVEN, NOT GREPPED.
