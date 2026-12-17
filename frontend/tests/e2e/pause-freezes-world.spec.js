@@ -52,10 +52,16 @@ const stageChaser = (page, dist) => page.evaluate(async (dist) => {
   for (const m of window.__craftyTest.call('readMobs')) {
     if (!m.passive && Math.hypot(m.x - cam.x, m.z - cam.z) < 24) window.GameMethods.damageMob(m.id, 99999, 'physical', 'ally');
   }
-  const before = new Set(window.__craftyTest.call('readMobs').map((m) => m.id));
-  s.spawnMob(cam.x + dist, cam.z, 'zombie');
-  const added = window.__craftyTest.call('readMobs').filter((m) => !before.has(m.id));
-  return added.length === 1 ? added[0].id : null;
+  // Each side in turn: the door refuses a cell with no ground it can read (an unstreamed chunk, water), and the
+  // touch case staged at 10 m found none on its first side (e841f18a).
+  for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+    const before = new Set(window.__craftyTest.call('readMobs').map((m) => m.id));
+    s.spawnMob(cam.x + dx * dist, cam.z + dz * dist, 'zombie');
+    const added = window.__craftyTest.call('readMobs').filter((m) => !before.has(m.id));
+    if (added.length === 1) return added[0].id;
+    if (added.length > 1) return null;
+  }
+  return null;
 }, dist);
 
 // Where the chaser is staged, nearest first. Between the chase reading and the pause the host makes round trips, and
