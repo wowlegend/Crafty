@@ -3,17 +3,20 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RenderPipeline, PassNode, RTTNode } from 'three/webgpu';
 import {
   Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, step, select, nodeObject,
-  toneMapping, toneMappingExposure, renderOutput, sRGBTransferOETF, sRGBTransferEOTF,
+  toneMapping, toneMappingExposure, renderOutput, sRGBTransferOETF, sRGBTransferEOTF, mrt, output as colourOutput, velocity, diffuseColor, normalView, packNormalToRGB,
+  unpackRGBToNormal, sample,
 } from 'three/tsl';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import GaussianBlurNode from 'three/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { smaa } from 'three/examples/jsm/tsl/display/SMAANode.js';
+import { traa } from 'three/examples/jsm/tsl/display/TRAANode.js';
+import SSGINode from 'three/examples/jsm/tsl/display/SSGINode.js';
 import * as THREE from 'three';
 import { getViewmodel } from './viewmodel.js';
 import { skyFrameRef } from './mood';
 import { BLOOM_THRESHOLD } from './hdrGain.js';
 import { BLOOM_BASE, bloomIntensityNow } from './BloomSpikeDriver.jsx';
-import { SUN_SHAFTS } from './sunShafts.js';
+import { SUN_SHAFTS, shaftStrength } from './sunShafts.js';
 import { TIERS } from './quality.js';
 import { useGameStore } from '../store/useGameStore';
 import { registerTestHook } from '../devtest/testBridge.js';
@@ -66,12 +69,17 @@ export class WorldAndHandsPassNode extends PassNode {
     const { renderer } = frame;
     const target = renderer.getRenderTarget();
     const autoClear = renderer.autoClear;
+    const mrtBefore = renderer.getMRT();
     renderer.setRenderTarget(this.renderTarget);
     renderer.autoClear = false;
+    // Under the temporal chain the world's target has a velocity attachment too, and the hands write it as the world
+    // does (their camera follows the view, so they read as still and are never smeared by the history).
+    renderer.setMRT(this.getMRT());
     try {
       renderer.render(scene, camera);
       this.handDraws += 1;
     } finally {
+      renderer.setMRT(mrtBefore);
       renderer.setRenderTarget(target);
       renderer.autoClear = autoClear;
     }
@@ -182,13 +190,48 @@ export function sunScreenUv(sun, camera, out) {
   return out.set(clampUv((_sunAt.x + 1) / 2), clampUv(1 - (_sunAt.y + 1) / 2));
 }
 
-/** One frame of PostTierDriver for the shafts: on when the tier casts them and the sun is up, at the tier's samples. */
-export function driveSunShafts(shafts, q, sunAboveHorizon, camera) {
+/** One frame of PostTierDriver for the shafts: on when the tier casts them and the sun is up, at the tier's samples,
+ *  blending at `strength` (sunShafts.js shaftStrength), as GameScene's GodRays blends at its opacity. */
+export function driveSunShafts(shafts, q, sunAboveHorizon, camera, strength = 1) {
   const u = shafts.uniforms;
-  u.on.value = q.godRays && sunAboveHorizon ? 1 : 0;
+  u.on.value = q.godRays && sunAboveHorizon ? strength : 0;
   if (q.godRaySamples > 0) u.samples.value = q.godRaySamples;
   shafts.sunPass.camera = camera;
   if (u.on.value > 0) sunScreenUv(shafts.sunPass.sun, camera, u.sunUv.value);
+}
+
+/** Soft ambient light: three r187's SSGI (ambient occlusion and one bounce of light from the screen), at half the
+ *  frame's size, its noise resolved by the temporal AA that follows it. `on` is its gate: off, it draws nothing and the
+ *  frame passes through, as the shafts' gate does, so a tier step costs no rebuild. */
+export const AMBIENT_SCALE = 0.5;
+export class AmbientPassNode extends SSGINode {
+  constructor(beauty, depth, normal, camera, on) {
+    super(beauty, depth, normal, camera);
+    this.on = on;
+    this.resolutionScale = AMBIENT_SCALE;
+    // The low preset three gives for SSGI under temporal filtering.
+    this.sliceCount.value = 1;
+    this.stepCount.value = 12;
+  }
+
+  updateBefore(frame) {
+    if (this.on.value > 0) super.updateBefore(frame);
+  }
+
+  /** SSGINode binds its camera's projection and clip planes when it is made; R3F's default camera can change after. */
+  follow(camera) {
+    if (this._camera === camera) return;
+    this._camera = camera;
+    this._cameraProjectionMatrix.value = camera.projectionMatrix;
+    this._cameraProjectionMatrixInverse.value = camera.projectionMatrixInverse;
+    this._cameraNear.object = camera;
+    this._cameraFar.object = camera;
+  }
+}
+/** One frame of the tier for the ambient pass: on where the tier asks for it, from this frame's camera. */
+export function driveAmbient(ambient, q, camera) {
+  ambient.on.value = q.ambient ? 1 : 0;
+  ambient.pass.follow(camera);
 }
 
 /** The chain's live values: what GameScene's PostFX drivers write onto pmndrs' effects. */
@@ -203,11 +246,31 @@ export function makeNodePostUniforms() {
 }
 
 /** PURE apart from the nodes it makes. The chain's output node and the nodes the drivers write. With `sun`, the sun's
- *  shafts are screened onto the frame before the grade, where GameScene's GodRays sits. */
-export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), sun = null) {
+ *  shafts are screened onto the frame before the grade, where GameScene's GodRays sits. With `temporal`, the frame is
+ *  anti-aliased over time (three's TRAA: a jittered camera, the world's velocity and depth, a clamped history) before
+ *  anything reads it, in place of SMAA after the grade: edges, foliage and far terrain stop crawling as the view moves,
+ *  which a one-frame filter cannot do. */
+export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), sun = null, { temporal = false, ambient: withAmbient = temporal } = {}) {
   const u = makeNodePostUniforms();
   const world = new WorldAndHandsPassNode(scene, camera, viewmodel);
-  const frame = world.getTextureNode('output');
+  let beauty = world.getTextureNode('output');
+  let ambient = null;
+  if (temporal && !withAmbient) world.setMRT(mrt({ output: colourOutput, velocity }));
+  if (temporal && withAmbient) {
+    world.setMRT(mrt({ output: colourOutput, diffuseColor, normal: packNormalToRGB(normalView), velocity }));
+    // Eight bits a channel are enough for an albedo and a packed normal, and halve what the pass reads.
+    world.getTexture('diffuseColor').type = THREE.UnsignedByteType;
+    world.getTexture('normal').type = THREE.UnsignedByteType;
+    const normal = world.getTextureNode('normal');
+    const on = uniform(0).setName('ambientOn');
+    const pass = new AmbientPassNode(beauty, world.getTextureNode('depth'), sample((at) => unpackRGBToNormal(normal.sample(at))), camera, on);
+    // three's SSGI example's composite: the frame darkened by the occlusion, plus the bounce tinted by the surface.
+    const lit = beauty.rgb.mul(pass.getAONode().r).add(world.getTextureNode('diffuseColor').rgb.mul(pass.getGINode().rgb));
+    beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb), beauty.a);
+    ambient = { pass, on, frame: beauty };
+  }
+  const resolved = temporal ? traa(beauty, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera) : null;
+  const frame = resolved ? resolved.getTextureNode() : beauty;
   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
   const lit = shafts ? screenBlendNode(frame.rgb, shafts.rays.rgb, shafts.uniforms.on) : frame.rgb;
   const graded = brightnessContrastNode(hueSaturationNode(lit, u.saturation), u.brightness, u.contrast);
@@ -215,9 +278,9 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
   const glow = bloom(frame, BLOOM_BASE, 0, BLOOM_THRESHOLD);
   glow.smoothWidth.value = 0.25;
   const composed = vec4(graded.add(glow.rgb), 1);
-  const mapped = toneMapping(THREE.NeutralToneMapping, toneMappingExposure, smaa(composed).rgb).rgb;
+  const mapped = toneMapping(THREE.NeutralToneMapping, toneMappingExposure, (resolved ? composed : smaa(composed)).rgb).rgb;
   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
-  return { output, composed, world, bloom: glow, shafts, uniforms: u };
+  return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient };
 }
 
 /** PURE. One frame of the drivers: the grade from the published sky frame, and the bloom's intensity, which is given
@@ -281,7 +344,13 @@ function NodePostChain({ sun }) {
   const get = useThree((s) => s.get);
   const [chain] = useState(() => {
     const { gl, scene, camera } = get();
-    const c = buildNodePostChain(scene, camera, getViewmodel(), sun);
+    // Temporal AA only where WebGPU itself draws: on three's WebGL 2 backend (the `?renderer=webgpu` flag on a browser
+    // with no adapter, and CI's software GL at a frame a second) the history would trail whole seconds behind the view.
+    // The ambient pass writes its bounce to an 11-11-10 float target, which an adapter has to offer as renderable.
+    const temporal = gl.backend?.isWebGPUBackend === true;
+    const c = buildNodePostChain(scene, camera, getViewmodel(), sun, {
+      temporal, ambient: temporal && gl.hasFeature('rg11b10ufloat-renderable'),
+    });
     nodePostBuilds.bloom += 1;
     if (c.shafts) nodePostBuilds.godRays += 1;
     const pipeline = new RenderPipeline(gl, c.output);
@@ -298,10 +367,13 @@ function NodePostChain({ sun }) {
   useFrame((state) => {
     // The scene's camera as R3F's own render reads it, each frame.
     chain.world.camera = state.camera;
+    if (chain.temporal) chain.temporal.camera = state.camera;
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
+    const st = useGameStore.getState();
+    const q = TIERS[st.qualityTier] || TIERS.low;
+    if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {
-      const st = useGameStore.getState();
-      driveSunShafts(chain.shafts, TIERS[st.qualityTier] || TIERS.low, st.sunAboveHorizon, state.camera);
+      driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));
     }
     chain.pipeline.render();
   }, 1);

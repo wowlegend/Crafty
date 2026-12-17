@@ -8,12 +8,13 @@ import * as W from 'three/webgpu';
 const stubCanvas = () => ({ style: {}, width: 1, height: 1, addEventListener() {}, removeEventListener() {} });
 
 /** A WebGPURenderer that can build node materials but never draws: on its WebGL 2 backend, or on its WebGPU one. */
-export function buildOnlyRenderer({ webgl }) {
+export function buildOnlyRenderer({ webgl, features = [] }) {
   const renderer = new W.WebGPURenderer({ forceWebGL: webgl, canvas: stubCanvas() });
   renderer._bindings = undefined;
   // The WGSL builder asks for optional device features (float32-filterable and the like); with no device, a device
   // that has none of them, which is the program the plainest WebGPU adapter would get.
-  renderer.hasFeature = () => false;
+  // `features` names the ones a test's adapter has.
+  renderer.hasFeature = (name) => features.includes(name);
   // The one compatibility a lit build asks about is depth-texture compare, which WebGL 2 and WebGPU both have.
   renderer.hasCompatibility = () => true;
   // The game's Canvas has `shadows` on; a light's shadow (and a material's receivedShadowNode) is built only then.
@@ -26,8 +27,8 @@ export function buildOnlyRenderer({ webgl }) {
  * programs, the builder, and every message three's error() and warn() wrote during the build: three reports a node
  * it cannot build through console.error and carries on with a fallback, so an empty list is the build's verdict.
  */
-export async function buildNodeMesh(Builder, mesh, scene, camera = new W.PerspectiveCamera()) {
-  const renderer = buildOnlyRenderer({ webgl: Builder === W.GLSLNodeBuilder });
+export async function buildNodeMesh(Builder, mesh, scene, camera = new W.PerspectiveCamera(), { features } = {}) {
+  const renderer = buildOnlyRenderer({ webgl: Builder === W.GLSLNodeBuilder, features });
   const logged = [];
   const origError = console.error;
   const origWarn = console.warn;

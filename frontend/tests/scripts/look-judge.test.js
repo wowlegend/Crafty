@@ -95,6 +95,27 @@ describe('look judge: storybook score and verdict', () => {
     expect(r.notes.join(' ')).toMatch(/c\.png/);
   });
 
+  it('frames with no baseline twin do not move the median rule: it reads the paired changes only', () => {
+    // Two frames unchanged, three new frames with no twin on main scoring low: the two medians differ by 0.4, the
+    // paired changes are all zero.
+    const r = judgeLook({
+      frames: [row('a.png', 0.9), row('b.png', 0.9), row('x.png', 0.5), row('y.png', 0.5), row('z.png', 0.5)],
+      baseline: [row('a.png', 0.9), row('b.png', 0.9)], reference,
+    });
+    expect(r.medianDelta).toBe(0);
+    expect(r.verdict).toBe('pass');
+  });
+
+  it('a frame is named only past its own measured noise: a noisy frame\'s usual swing is not, a quiet frame\'s drop is', () => {
+    const tol = reference.regression;
+    expect(tol.frameNoise['coast-0.75.png']).toBeGreaterThan(0.3);
+    expect(tol.frameNoise['eye-000-0.48.png']).toBeLessThan(0.05);
+    const noisy = judgeLook({ frames: [row('coast-0.75.png', 0.6, frameStats(smooth), 0.75)], baseline: [row('coast-0.75.png', 0.9, frameStats(smooth), 0.75)], reference });
+    expect(noisy.notes).toEqual([]);
+    const quiet = judgeLook({ frames: [row('eye-000-0.48.png', 0.85)], baseline: [row('eye-000-0.48.png', 0.98)], reference });
+    expect(quiet.notes.join(' ')).toMatch(/eye-000-0\.48/);
+  });
+
   it('a defect flag the baseline twin lacked regresses; one it shared does not', () => {
     const gained = judgeLook({ frames: [row('a.png', 0.7, frameStats(shimmer))], baseline: [row('a.png', 0.7)], reference });
     expect(gained.verdict).toBe('regressed');

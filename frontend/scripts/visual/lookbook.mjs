@@ -93,6 +93,7 @@
  * Needs a production build: `npm run build` first.
  * Usage:  node scripts/visual/lookbook.mjs [--out <dir>] [--targets chromium-1280x800,webkit-1180x820,webkit-820x1180]
  *                                          [--sets hero,eye,clips] [--cycles 0.02,0.25,0.5,0.75] [--allow-software] [--tier high]
+ *                                          [--renderer webgl|webgpu]
  *         node scripts/visual/lookbook.mjs --hold <seconds> [--headed] [--out <dir>]
  *         node scripts/visual/lookbook.mjs --passes [--reps N] [--arms godrays+sun,bloom] [--times noon,golden] [--out <dir>]
  *         either form takes [--build-dir <dir>] to serve a production build kept outside build/.
@@ -109,7 +110,8 @@ import {
   restingBody, handsBaseline, holdActive, chromeVars, holdFrames, releaseFrames, twinShot,
 } from './_lookbookPage.mjs';
 import {
-  TARGETS, CHROMIUM_CANDIDATES, LOOKBOOK_PLACES, EYE_HEADINGS, EYE_PITCH, shotPlan, eyeShotPlan, clipPlan, classifyRenderer,
+  TARGETS, CHROMIUM_CANDIDATES, LOOKBOOK_PLACES, EYE_HEADINGS, EYE_PITCH, shotPlan, eyeShotPlan, clipPlan, classifyRenderer, drewOnWebGPU,
+  WEBGPU_LAUNCH_ARGS,
   shotVerdict, eyeShotVerdict, clipVerdict, combatVerdict, litTurn, passSummary, contactSheetHtml, parseCycles, indexChunkOf,
   servedBuildProblem, PASS_ARMS, PASS_TIMES, PASS_REPS, PASS_TARGET, PASS_LOOK_PAIRS, PASS_MAX_LOAD,
   passWindowPlan, windowMedian, passDifferential, passVerdict, admittedInstruments, PASS_CONTROL, parseGpuUtil, gpuMsPerFrame,
@@ -157,6 +159,15 @@ const ALLOW_SOFTWARE = flag('--allow-software');
 // --tier pins the game's quality tier through the seam (pinTier) before the world builds: a CI runner's GPU or core
 // count would boot or step the game to a lower tier than the player's device runs. Absent: the game picks, as a player's.
 const TIER = arg('--tier', null);
+// --renderer webgl|webgpu: the game's own `?renderer=` choice (render/rendererBackend.js), so one machine shoots each
+// backend. Absent: the game picks, as a player's would. Asked for webgpu, a game that drew on anything but a WebGPU device
+// (none, or three's WebGL 2 fallback backend) is COULD NOT MEASURE, never frames labelled WebGPU.
+const RENDERER = arg('--renderer', null);
+if (RENDERER && !['webgl', 'webgpu'].includes(RENDERER)) {
+  console.error(`lookbook: COULD NOT MEASURE — --renderer ${RENDERER}: give webgl or webgpu`);
+  process.exit(3);
+}
+const QUERY = `?lookbook=1${RENDERER ? `&renderer=${RENDERER}` : ''}`;
 const WANT = arg('--targets', TARGETS.map((t) => t.id).join(',')).split(',');
 const SETS_KNOWN = ['hero', 'eye', 'clips', 'material', 'hands', 'hud', 'self', 'dragon', 'combat'];
 const SETS = arg('--sets', 'hero,eye,clips').split(',');
@@ -700,7 +711,7 @@ async function shootTarget(target, launchOpts, launchId) {
     await page.addInitScript(initScript, initArgs({ touch: target.touch, firstSession: FIRST_SESSION }));
     // The combat set counts draws per frame at the GL context (_glDrawCounter.mjs); installed before the app's canvas.
     if (SETS.includes('combat')) await page.addInitScript({ content: `(function (window) {${drawCounterSource()}})(window);` });
-    await page.goto(`${url}/?lookbook=1`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await page.goto(`${url}/${QUERY}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     const hasSeam = await page.waitForFunction(() => !!window.__craftyLookbook, null, { timeout: 30000 }).then(() => true, () => false);
     if (!hasSeam) {
       report.notes.push('COULD NOT MEASURE: this build has no lookbook seam (window.__craftyLookbook) — build from a commit with src/render/lookbookSeam.js');
@@ -1058,7 +1069,7 @@ async function hold(launchOpts, launchId) {
   try {
     const page = await (await b.newContext(contextOptions(TARGETS[0]))).newPage();
     await page.addInitScript(initScript, initArgs({ touch: false }));
-    await page.goto(`${url}/?lookbook=1`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await page.goto(`${url}/${QUERY}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await page.waitForFunction(() => typeof window.useGameStore === 'function', null, { timeout: 60000 });
     out.seam = await page.evaluate(() => !!window.__craftyLookbook);
     out.renderer = await freshRenderer(page);
@@ -1278,7 +1289,7 @@ async function measurePasses(launchOpts, launchId) {
     const page = await (await b.newContext(contextOptions(PASS_TARGET))).newPage();
     page.on('pageerror', (e) => out.pageErrors.push(String(e.message).slice(0, 200)));
     await page.addInitScript(initScript, initArgs({ touch: false }));
-    await page.goto(`${url}/?lookbook=1`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await page.goto(`${url}/${QUERY}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     if (!(await page.waitForFunction(() => !!window.__craftyLookbook?.passesOff, null, { timeout: 30000 }).then(() => true, () => false))) {
       out.notes.push('COULD NOT MEASURE: this build has no passesOff on its lookbook seam');
       return out;
@@ -1421,7 +1432,7 @@ let code = 0;
 try {
   await waitReady();
   await assertServedBuild();
-  const report = { generatedAt: new Date().toISOString(), url, build: buildIdentity(), sets: SETS, chromiumCandidates: null, targets: [] };
+  const report = { generatedAt: new Date().toISOString(), url, build: buildIdentity(), sets: SETS, rendererAsked: RENDERER, chromiumCandidates: null, targets: [] };
   holdBase = report;
   passBase = report;
 
@@ -1441,6 +1452,10 @@ try {
         if (any) { chromiumLaunch = any.launch; chromiumLaunchId = `${any.id} (SOFTWARE, --allow-software)`; }
       }
       console.log(`  -> ${chromiumLaunchId || 'NONE gives a hardware renderer'}`);
+    }
+    // The software check after the shots still refuses a SwiftShader adapter these flags might let through.
+    if (chromiumLaunch && RENDERER === 'webgpu') {
+      chromiumLaunch = { ...chromiumLaunch, args: [...(chromiumLaunch.args || []), ...WEBGPU_LAUNCH_ARGS] };
     }
   }
 
@@ -1493,6 +1508,16 @@ try {
       for (const [m, n] of msgs.slice(0, 8)) console.log(`    ${String(n).padStart(4)}x  ${m}`);
       for (const n of r.notes) console.log(`  ${n}`);
       if (r.notes.some((n) => n.startsWith('COULD NOT MEASURE'))) code = 3;
+      if (RENDERER === 'webgpu' && !drewOnWebGPU(r.renderer)) {
+        r.notes.push(`COULD NOT MEASURE: --renderer webgpu was asked for and the game drew on ${r.renderer ?? 'nothing it named'}`);
+        console.log(`  ${r.notes[r.notes.length - 1]}`);
+        code = 3;
+      }
+      if (RENDERER === 'webgl' && /^WebGPU/.test(String(r.renderer ?? '').trim())) {
+        r.notes.push(`COULD NOT MEASURE: --renderer webgl was asked for and the game drew with ${r.renderer}`);
+        console.log(`  ${r.notes[r.notes.length - 1]}`);
+        code = 3;
+      }
       if (target.engine === 'chromium' && r.gpu === 'software' && !ALLOW_SOFTWARE) {
         console.log('  COULD NOT MEASURE: the GAME\'s renderer is software although the about:blank probe said hardware');
         code = 3;
