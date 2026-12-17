@@ -1026,12 +1026,14 @@ async function placeLantern(page, { red }) {
   const clickedAt = Date.now();
   await page.mouse.click(640, 400, { button: 'right' });
   const bagAfterClick = await page.evaluate(() => window.useGameStore.getState().inventory.blocks.lantern ?? 0);
-  const placed = await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 1, null, { timeout: 5000 })
+  // These beats judge where a fall rises and what a ward keeps out; the lantern is their setup, so how soon it stands is
+  // logged, not judged. On a starved software-GPU page the worker's answer was handled 6 to 8 s after the click with no
+  // chunk in flight (7256216c, c1b77326), which is that runner's main thread, not the click: the click paid at once.
+  const placed = await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 1, null, { timeout: 20000 })
     .then(() => true, () => false);
-  // Not a pass: whether the worker's answer came late tells a slow edit from a click that never paid.
-  const late = placed ? null : await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 1, null, { timeout: 15000 })
-    .then(() => `arrived ${((Date.now() - clickedAt) / 1000).toFixed(1)} s after the click`, () => 'not by 20 s');
-  const why = placed ? '' : `, ${bagAfterClick} in the bag just after the click, the lantern ${late} (${inFlight} chunks in flight at the click), `
+  const tookS = (Date.now() - clickedAt) / 1000;
+  if (placed && tookS > 5) console.log(`[first-night] the lantern stood ${tookS.toFixed(1)} s after the click (${inFlight} chunks in flight at it)`);
+  const why = placed ? '' : `, ${bagAfterClick} in the bag just after the click, the lantern not by 20 s (${inFlight} chunks in flight at the click), `
     + `raised ${JSON.stringify(await raisedSince(page, raised))}` + await page.evaluate(() => {
     const s = window.useGameStore.getState();
     const ray = window.GameMethods?.castBuildRay?.();
