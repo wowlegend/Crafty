@@ -75,13 +75,14 @@ jobs:
           if-no-files-found: ignore
 
   # THE FIRST NIGHT, PLAYED (W3-A J1's scripted night). scripts/visual/first-night.mjs plays ten minutes on the production
-  # build as a fresh player, by a bot on real input, and judges each beat on time and the pressure in band. A hosted
-  # runner has no GPU, so it runs on software GL (--allow-software): the beats and the pressure numbers hold, the frame
-  # rate does not. The report is printed to the log, since the run's artifacts are not readable from every session. Not a
-  # required check: J1 is a judgement point, recorded in DECISIONS from this log.
+  # build as a fresh player, by a bot on real input, and judges each beat on time and the pressure in band. It runs on
+  # the macOS runner's GPU (ANGLE Metal, as the look job's frames do), never on software GL: there the 1 s day clock
+  # fired about once in 5 s, so ten minutes of play reached clock 257 of the 600 a night needs, and the horn, the night
+  # and the dawn were never seen (c8fb5314). The report is printed to the log, since the run's artifacts are not readable
+  # from every session. Not a required check: J1 is a judgement point, recorded in DECISIONS from this log.
   played:
     name: first night (played, J1)
-    runs-on: ubuntu-24.04
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -95,8 +96,8 @@ jobs:
       - name: Install
         run: npm install --no-audit --no-fund
 
-      - name: Install Playwright browsers
-        run: bash ../ci/install-chromium.sh
+      - name: Install Chromium
+        run: npx playwright install chromium chromium-headless-shell
 
       - name: Build
         run: npm run build
@@ -104,7 +105,7 @@ jobs:
       - name: The First Night, played
         run: |
           set +e
-          node scripts/visual/first-night.mjs --allow-software --out "$RUNNER_TEMP/first-night"
+          node scripts/visual/first-night.mjs --out "$RUNNER_TEMP/first-night"
           code=$?
           echo "first-night.mjs exit $code"
           cat "$RUNNER_TEMP/first-night/first-night.json" 2>/dev/null || echo "no first-night.json"
