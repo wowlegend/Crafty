@@ -16,7 +16,7 @@ import { bladeTransform, BLADE_HEIGHT } from '../../src/game/grassVariation.js';
 // built or grown on it is cubes; two chunks meet without a crack, before and after a dig on their seam.
 const TODAY = [
   [2, -3, '9246280826976f91e7b031b34fdea40c'],
-  [0, 0, 'a0523186308c23e81277dc3e8267681b'],
+  [0, 0, '9586dfa43cc2807beb69280eba16b91f'],
   [-375, -375, '0e4ed2d5a87ca3eebc16e762a737a6d9'],
   [2, 153, '49d4b64c80deb9bc2c2aa9ccef2a46a4'],
 ];

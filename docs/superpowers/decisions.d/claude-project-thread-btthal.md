@@ -83,3 +83,17 @@ D+9. **The played night's bot goes back to the fire when nothing on its level is
      walks back to within 4 m of it at night whenever it has no foe on its level. The game is unchanged; J1 re-reads.
      Reflection: a scripted player that stands still when it sees nothing is blind in a way a person is not; give it the
      cue a person acts on (the fire behind it), not a wider view.
+D+10. **The Hearth's pad steps down to the land one block at a time.** J1 on afff99c4 dipped the flame and held it
+     (low 0.75) but read marchers standing 10 m from the brazier for minutes, and the bot, sent home, stood at (2, 8)
+     for 150 s: the pad is capped at y 51 over a grade that falls to 45, and on its low sides it ends in a ledge of two
+     blocks or more, which a mob never steps up (game/localPath.js STEP_UP, 1.25) and a walker does not climb. The stamp
+     now raises the ground around the footprint, never cutting it, to one block under the pad per block out, for six
+     blocks (`HEARTH_APRON`, the deepest fall the footprint's grade has), each raised column keeping its own surface.
+     The change moved the stuck-in-rock gate's first wall case, which then lifted a body clipped into a 6 m wall onto its
+     top at 120 Hz: the load fit (game/formFit.js) read its grid's outermost ring, 12 steps of 0.05 m, as past
+     LOAD_REACH by one float ulp, though offsets() had admitted it, and so refused the only clear spot beside the wall.
+     The reach check now takes the same 1e-9 tolerance. The switch-off digest of chunk (0, 0), which holds the pad and
+     its apron, is retaken (smooth-ground-worker-gates); the other three chunks match as before.
+     Reflection: a siege that stalls is first a question of whether its walkers can walk the ground; read the stalled
+     positions against the terrain before tuning numbers. And a sampled gate is only as wide as its samples: a world
+     change that moves the sample can surface an old bug, which is the gate earning its keep, not noise.
