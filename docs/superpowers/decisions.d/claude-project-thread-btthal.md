@@ -188,3 +188,14 @@ D+19. **The first hour's economy, measured: the Forge prices and pickup XP stay.
      Blood's (D+15). A grab relic's strength is unmeasured by a bot that casts none: REVIEW:e1:relic-power-unmeasured.
      Reflection: a measurement row that waited six weeks closed in one run once the instrument (E1) existed; open the
      instrument's row before the tuning rows that wait on it.
+
+D+20. **The Hearth's calm turns the day's hostiles away, not only their spawns.** J1 on f70e981d (night 1 at 4, 4 and 4):
+     take 1 met every mark (0 deaths, health low 58 %, 64 s engaged, the flame down to 0.75 and held at dawn); take 2
+     died six times, every one before the horn, idle at home while one skeleton shot from a ledge about 15 m off the
+     brazier. spawnMob kept it from standing up inside the 32 m calm (D+5) but not from walking in on its aggro. Now
+     every hostile a natural spawn placed carries `natural`, and once a second while homeCalm holds one inside the calm
+     turns on nobody and walks out along its bearing to 40 m, let go past 36 m or at dusk (night/hearthCalm.js). The
+     siege, the kindle, a shrine's waves and a room's guardians are never natural, so the night is untouched; home by
+     day is safe in fact, as D+5 meant it to be. Night 1 keeps 4, 4 and 4: take 1 shows it in band.
+     Reflection: D+5 fixed where a hostile is born and called home safe; a promise about a place is kept on whoever is
+     in it, so test the place's state, not the door into it.

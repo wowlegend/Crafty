@@ -61,6 +61,15 @@ describe('the spawn door (W3-A N2)', () => {
     expect(w.spawnMob(...FAR, 'zombie', null, { source: 'ambient' })).toBeNull();
   });
 
+  it('marks a natural spawn as the day\'s own, and the night\'s and a dev placement as not', () => {
+    const w = world({ isDay: false, nightCount: 1 });
+    w.spawnMob(...FAR, 'zombie', null, { source: 'ambient' });
+    w.spawnMob(...FAR, 'zombie', null, { source: 'boot' });
+    w.spawnMob(...FAR, 'zombie', null, { source: 'siege' });
+    w.spawnMob(...FAR, 'zombie');
+    expect(w.added.map((e) => e.natural === true)).toEqual([true, true, false, false]);
+  });
+
   it('keeps a hostile out of a lit light\'s ward for a natural spawn, and lets the siege in', () => {
     const w = world();
     expect(w.spawnMob(...NEAR_HEARTH, 'zombie', null, { source: 'ambient' })).toBeNull();
