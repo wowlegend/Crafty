@@ -754,6 +754,10 @@ export const Player = ({ isWorldBuilt }) => {
     // for the frame; the Aspect machines and the walk below all take it, so a chest opened from the world on touch, which
     // drops no gate, stops them too. Transient reads, no subscription (Game-Loop Isolation).
     const inputLive = isInputLive(useGameStore.getState(), getInput().active);
+    // The Aspect verbs' clock, seconds: the world's (game/worldClock.js), so a pause or a hitstop holds the form's length,
+    // the grab's hold and every cooldown, as it holds the mobs they act on. The dodge and the HUD's cooldown mirror read
+    // the same clock, so every cooldownUntil is in one domain.
+    const verbNow = worldNow() / 1000;
 
     // S2-B1-M3: tick the beast-transform state machine (the ROAR verb) HERE — below the capture
     // early-return (so it NEVER ticks under the visual gate) but ABOVE the dead-window early-return
@@ -784,7 +788,7 @@ export const Player = ({ isWorldBuilt }) => {
         roarEdge,
         active: inputLive,
         alive: st.isAlive,
-        now: state.clock.getElapsedTime(),
+        now: verbNow,
         // The Primal Roar talent and a full ember bar (the roar is a signature ability, not free); both gate the charge's
         // start and its commit, and canPay is read this frame, so the spend below is covered.
         canEnter: st.unlockedTalents?.['wildheart_roar'] > 0,
@@ -864,7 +868,7 @@ export const Player = ({ isWorldBuilt }) => {
         cast: vCast,
         active: inputLive,
         alive: stv.isAlive,
-        now: state.clock.getElapsedTime(),
+        now: verbNow,
         canGrab: stv.unlockedTalents?.['voidhand_grasp'] > 0,
         // Read this frame, which is the frame a 'grab' commits, so the spend below is covered.
         canPay: barPays(GRAB_COST),
@@ -944,7 +948,7 @@ export const Player = ({ isWorldBuilt }) => {
         snareEdge,
         active: inputLive,
         alive: stv.isAlive,
-        now: state.clock.getElapsedTime(),
+        now: verbNow,
         canSnare: (stv.unlockedTalents?.['soulbind_snare'] > 0) && alliesQuery.entities.length < squadCap,
         // Read at the start and again at the bind: another verb may spend from the bar while the channel runs.
         canPay: barPays(SNARE_COST),
@@ -967,7 +971,7 @@ export const Player = ({ isWorldBuilt }) => {
       } else if (ssm.channeling && snareTarget) {
         writeSnareState({
           channeling: true, targetId: snareTargetId,
-          progress: Math.min((state.clock.getElapsedTime() - ssm.channelStart) / SNARE_CHANNEL_SEC, 1),
+          progress: Math.min((verbNow - ssm.channelStart) / SNARE_CHANNEL_SEC, 1),
           from: { x: camera.position.x, y: camera.position.y - 0.25, z: camera.position.z },
           to: { x: snareTarget.position.x, y: snareTarget.position.y + 0.4, z: snareTarget.position.z },
         });
@@ -993,7 +997,7 @@ export const Player = ({ isWorldBuilt }) => {
         fuseEdge: snareEdge, // the same key edge; the arbiter above kept it exclusive
         active: inputLive,
         alive: stv.isAlive,
-        now: state.clock.getElapsedTime(),
+        now: verbNow,
         canStart: !!fusePair && !!lookupHybrid(fusePair[0].baseType || fusePair[0].type, fusePair[1].baseType || fusePair[1].type),
         canPay: barPays(FUSE_COST),
         pairKey: fusePair ? fuseKey(fusePair[0].id, fusePair[1].id) : null,
@@ -1017,7 +1021,7 @@ export const Player = ({ isWorldBuilt }) => {
         // the tether doubles as the fusion thread — drawn BETWEEN the two creatures
         writeSnareState({
           channeling: true, targetId: fusePair[0].id,
-          progress: Math.min((state.clock.getElapsedTime() - fsm.channelStart) / FUSE_CHANNEL_SEC, 1),
+          progress: Math.min((verbNow - fsm.channelStart) / FUSE_CHANNEL_SEC, 1),
           from: { x: fusePair[0].position.x, y: fusePair[0].position.y + 0.4, z: fusePair[0].position.z },
           to: { x: fusePair[1].position.x, y: fusePair[1].position.y + 0.4, z: fusePair[1].position.z },
         });
@@ -1209,7 +1213,7 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Handle dodge roll state machine
     const dodge = dodgeStateRef.current;
-    const nowTime = state.clock.getElapsedTime();
+    const nowTime = verbNow;
     // A heavy's charge dies with the input (a release then throws nothing); death is handled above.
     if (!isLocked || locoState.beastFormActive) {
       cancelHeavy(); // a form entered mid-charge drops it too (R9.2)
@@ -1284,8 +1288,8 @@ export const Player = ({ isWorldBuilt }) => {
 
     // W3 M-HUD.2: Mirror the Aspect/dodge cooldown timers into the store ~6.7x/s so the HUD ability bar
     // can sweep them WITHOUT reading these component-local SM refs (Game-Loop-Isolation: a throttled
-    // setState, never per-frame React state). All SMs + the dodge ref share the getElapsedTime() seconds
-    // clock (`nowTime`), so cooldownUntil/lastDodgeTime are in the same domain `buildCooldownMirror` reads.
+    // setState, never per-frame React state). All SMs + the dodge ref share the world clock's seconds
+    // (`nowTime` is `verbNow`), so cooldownUntil/lastDodgeTime are in the same domain `buildCooldownMirror` reads.
     // owned flags come from unlockedTalents (the same gate the SM canEnter/canGrab/canSnare checks use).
     if (nowTime - _lastCdMirror.current > 0.15) {
       _lastCdMirror.current = nowTime;
