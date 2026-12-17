@@ -9,8 +9,10 @@ D+1. **A session holding the landing lock polls CI in the same turn until it lan
      Whoever claims next clears it, queued or not: a stopped holder whose head passed and still contains main is
      fast-forwarded onto main for it, since its work was done and only the last push was missing; any other goes
      back in the queue. A holder whose CI is still running is never cleared before the 120-minute rule. The same
-     gap sits at the front of the queue: a first-in-queue that has not claimed 10 minutes after the lock came free
-     (read from the repo's newest lock-label removal) goes to the back on the next claim, so a queued session also
-     keeps calling `claim` in its turn. Reflection:
+     gap sits at the front of the queue: a first-in-queue that has not claimed 10 minutes after it got its turn with
+     the lock free (the repo's newest landing-label event) goes to the back on the next claim, so a queued session
+     also keeps calling `claim` in its turn. Its first live run skipped #123 after 10 idle minutes, then #126 and #128
+     a minute apart, because the grace was counted from the lock's release rather than from each one's turn; fixed
+     before this landed. Reflection:
      the first design trusted every holder to come back, and a session's turn ends without anything that brings it
      back, so the rule moved into the tool that every next session runs anyway.
