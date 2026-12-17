@@ -124,14 +124,19 @@ describe('the encounter table (W3-A N1, encounters-siege plan Move A)', () => {
     expect(full.members[0].elite).toBeFalsy();
   });
 
-  it('keeps a passive-only pick to rows with no hostile member, and has none in a siege', () => {
+  it('keeps a passive-only pick to rows with no hostile member, and has none in a dungeon', () => {
     const rng = seeded(9);
     for (let i = 0; i < 2000; i++) {
       for (const m of pickEncounter({ context: 'day', zoneTier: 3, rng, passiveOnly: true }).members) {
         expect(hostile(m.type)).toBe(false);
       }
     }
-    expect(pickEncounter({ context: 'siege', zoneTier: 0, rng, passiveOnly: true })).toBeNull();
+    expect(pickEncounter({ context: 'dungeon', zoneTier: 0, rng, passiveOnly: true })).toBeNull();
+  });
+
+  it('names only the contexts something draws: day and night ambient and the dungeon guard', () => {
+    // A row in a context no drawer asks for is a knob that turns nothing (the siege and the shrine pace their own waves).
+    expect([...new Set(ENCOUNTERS.flatMap((r) => r.contexts))].sort()).toEqual(['day', 'dungeon', 'night']);
   });
 
   it('scales HP and damage with the zone tier (rounded), leaves tier 0 alone, and leaves XP to the elite', () => {

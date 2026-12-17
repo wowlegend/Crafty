@@ -145,3 +145,15 @@ D+15. **First Blood is retired: the first kill is the story's gate beat, paid on
      first kill completes no bounty, and no bounty asks for a single kill.
      Reflection: two systems that reward the same act are one feature written twice; when a story beat is built over a
      counter, retire the counter in the same change.
+D+16. **The encounter table names only the contexts something draws; the siege and the shrine keep their own waves.**
+     The encounters plan (2026-10-27) wanted one table to feed four consumers. As built, ambient groups
+     (night/groupPlacement.js) and the dungeon guard (night/dungeonGuardians.js) draw from night/encounters.js, while the
+     siege director picks each wave member itself and a shrine hold reads its own per-tier waves; the table's five siege
+     rows and two shrine rows were drawn by nothing, so tuning them changed nothing. The siege's pacing (3, 3 and 4
+     marchers, pairs 12 s apart, ember elites split across waves 2 and 3, a captain last) is a design of its own that a
+     weighted group row cannot express, so the dead rows are deleted rather than wired in: this supersedes the plan's
+     one-table acceptance. src/night/encounters.test.js holds the table to the contexts it is drawn in. The row
+     MASTERPIECE:encounters-and-a-siege-that closes as superseded: the siege marches from a stated bearing on the lit
+     Hearth (beats a, b, e on CI; J1 plays it), and whether it reads as a siege is REVIEW:w3a-first-night:j1-verdict.
+     Reflection: a data table with a context nobody reads is a silent knob; a test that pins the table's contexts to its
+     drawers keeps the next one from appearing.

@@ -1,8 +1,10 @@
 // encounters.js — what spawns together (encounters-siege plan Move A, W3-A N1).
 //
 // A row is a group: `members` in order, leader first, each a registry type with a count range. `contexts` say where a
-// row may be drawn (day and night ambient, the siege, a shrine, a dungeon) and `tiers` the zone tiers it is drawn at
-// (world/zoneTier.js). The numbers are a tuning knob batched for Kevin (KEVIN-REVIEW-BATCH).
+// row may be drawn, and only drawers have one: day and night ambient (night/groupPlacement.js) and a dungeon's guard
+// (night/dungeonGuardians.js). The siege's waves are paced by night/siegeDirector.js (pairs, a captain last) and a
+// shrine's by night/shrineHold.js, so neither draws here. `tiers` are the zone tiers a row is drawn at
+// (world/zoneTier.js).
 //
 // Two night rows are passive (night_strays, night_ox) because the night's hostile knob (`hostileBias`, today's
 // siegeParams hostileChance) only selects when the night has a passive row to select against: with them the
@@ -38,13 +40,6 @@ export const ENCOUNTERS = Object.freeze([
   row('ember_patrol', ['day', 'night'], [1, 4], 0.6, [['emberhusk', 2]]),
   row('brute_camp', ['day', 'night'], [2, 4], 0.5, [['moss_brute', 1], ['zombie', 2]]),
   row('night_brute', ['night'], [1, 4], 0.4, [['moss_brute', 1]]),
-  row('siege_line', ['siege'], [0, 4], 1.0, [['zombie', 2], ['emberhusk', 1]]),
-  row('siege_archers', ['siege'], [0, 4], 0.7, [['skeleton', 2]]),
-  row('siege_runners', ['siege'], [0, 4], 0.7, [['skitterling', 2], ['spider', 1]]),
-  row('siege_hounds', ['siege'], [1, 4], 0.6, [['duskhound', 2]]),
-  row('siege_brute', ['siege'], [2, 4], 0.4, [['moss_brute', 1]]),
-  row('shrine_wardens', ['shrine'], [0, 4], 1.0, [['emberhusk', 1], ['skeleton', 1]]),
-  row('shrine_swarm', ['shrine'], [1, 4], 0.7, [['skitterling', 3]]),
   row('dungeon_guard', ['dungeon'], [0, 1], 1.0, [['skeleton', 1], ['zombie', 2]]),
   row('dungeon_warden', ['dungeon'], [2, 4], 1.0, [['moss_brute', 1, 1, 'ember'], ['skeleton', 2]]),
 ]);
