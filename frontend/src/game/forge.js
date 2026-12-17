@@ -4,10 +4,12 @@
  *
  * State: `{ inventory: { blocks, tools, magic }, coins, equipment, relicTiers, chests? }`, the store's own fields; `chests`
  * is the store's Map of chest records, each `{ inventory }`.
- * Offer: `{ id, line: 'weapon'|'relic'|'goods', give, count, tier?, price: { blocks: { key: n }, coins, blade? } }`.
- * The id names the tier it sells, so a relic tier bought or outgrown, and a blade the player owns, in hand, in a bag or
- * in a chest, is no longer listed and cannot be bought again. A reforge takes its blade from the hand or a bag, so a blade
- * kept in a chest is fetched before it is reforged.
+ * Offer: `{ id, line: 'weapon'|'relic'|'armour'|'goods', give, count, slot?, tier?, price: { blocks: { key: n }, coins,
+ * blade? } }`. The id names the tier it sells, so a relic tier bought or outgrown, and a blade or a piece of armour the
+ * player owns, worn, in a bag or in a chest, is no longer listed and cannot be bought again. A reforge takes its blade from
+ * the hand or a bag, so a blade kept in a chest is fetched before it is reforged. A piece of armour is made new and worn at
+ * once, and what it replaces goes back to the bag. A price's keys are what the inventory keys: mined blocks by their key,
+ * loot by its name ('Leather', 'Iron Nugget', 'Emerald'), so the drops the night pays are what the armour costs.
  * The goods stay listed, to be bought as often as the player pays.
  */
 import { RELIC_MAX_TIER, relicByName, relicTier } from './relics.js';
@@ -23,6 +25,31 @@ const WEAPON_PRICE = Object.freeze({
   'Stone Sword': price({ stone: 4 }, 10),
   'Iron Sword': price({ iron: 4 }, 30),
   'Diamond Sword': price({ diamond: 4 }, 80),
+});
+
+/** The armour the Forge makes, per equipment slot, weakest first (stats in store/useGameStore.jsx EQUIPMENT_STATS). */
+export const ARMOUR_LINES = Object.freeze({
+  offhand: Object.freeze(['Wooden Shield', 'Iron Shield', 'Diamond Shield']),
+  head: Object.freeze(['Leather Helmet', 'Iron Helmet', 'Diamond Helmet']),
+  chest: Object.freeze(['Leather Chestplate', 'Iron Chestplate', 'Diamond Chestplate']),
+  boots: Object.freeze(['Leather Boots', 'Iron Boots', 'Diamond Boots']),
+});
+
+// The price of each piece: hide and string for leather, mined iron and the nuggets the night's dead drop for iron, mined
+// diamond and an emerald for diamond, each tier near the blade of its metal.
+const ARMOUR_PRICE = Object.freeze({
+  'Wooden Shield': price({ wood: 6 }, 0),
+  'Leather Helmet': price({ Leather: 3, String: 2 }, 0),
+  'Leather Chestplate': price({ Leather: 5, String: 3 }, 5),
+  'Leather Boots': price({ Leather: 3, String: 2 }, 0),
+  'Iron Shield': price({ iron: 5, 'Iron Nugget': 2 }, 25),
+  'Iron Helmet': price({ iron: 4, 'Iron Nugget': 3 }, 20),
+  'Iron Chestplate': price({ iron: 7, 'Iron Nugget': 5 }, 40),
+  'Iron Boots': price({ iron: 3, 'Iron Nugget': 3 }, 20),
+  'Diamond Shield': price({ diamond: 5, Emerald: 1 }, 80),
+  'Diamond Helmet': price({ diamond: 4, Emerald: 1 }, 70),
+  'Diamond Chestplate': price({ diamond: 7, Emerald: 2 }, 120),
+  'Diamond Boots': price({ diamond: 3, Emerald: 1 }, 60),
 });
 
 // The price of tempering a relic to each tier above I.
@@ -41,7 +68,8 @@ export const GOODS = Object.freeze([
 ]);
 
 // Every block some Forge price takes.
-const MATERIALS = new Set([...Object.values(WEAPON_PRICE), ...Object.values(RELIC_PRICE), ...GOODS.map((g) => g.price)]
+const MATERIALS = new Set([...Object.values(WEAPON_PRICE), ...Object.values(RELIC_PRICE), ...Object.values(ARMOUR_PRICE),
+  ...GOODS.map((g) => g.price)]
   .flatMap((p) => Object.keys(p.blocks)));
 
 /** Does any Forge price take block `key`? */
@@ -55,15 +83,17 @@ const count = (v) => {
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 const heldIn = (state, bag, key) => count(state?.inventory?.[bag]?.[key]);
-const holdsBlade = (state, blade) => state?.equipment?.weapon === blade || BAGS.some((bag) => heldIn(state, bag, blade) > 0);
-// A chest is the player's own store (single player: every chest in the world is theirs), so a blade kept there is owned.
-const storesBlade = (state, blade) => {
+const holds = (state, slot, item) => state?.equipment?.[slot] === item || BAGS.some((bag) => heldIn(state, bag, item) > 0);
+const holdsBlade = (state, blade) => holds(state, 'weapon', blade);
+// A chest is the player's own store (single player: every chest in the world is theirs), so an item kept there is owned.
+const stores = (state, item) => {
   const chests = state?.chests;
   if (!chests || typeof chests.values !== 'function') return false;
-  for (const c of chests.values()) if (count(c?.inventory?.[blade]) > 0) return true;
+  for (const c of chests.values()) if (count(c?.inventory?.[item]) > 0) return true;
   return false;
 };
-const ownsBlade = (state, blade) => holdsBlade(state, blade) || storesBlade(state, blade);
+const owns = (state, slot, item) => holds(state, slot, item) || stores(state, item);
+const ownsBlade = (state, blade) => owns(state, 'weapon', blade);
 
 /** The highest blade on the line the player owns, in hand, in any bag or in a chest, or null. */
 export function bestBlade(state) {
@@ -90,9 +120,21 @@ function relicOffer(state) {
   return { id: `relic:${name}:${tier}`, line: 'relic', give: name, count: 1, tier, price: RELIC_PRICE[tier] };
 }
 
-/** Every offer the Forge makes this player now: the weapon line's next blade, the worn relic's next tier, the goods. */
+// The next piece for `slot` above the best the player owns on its line, or null when they own its top.
+function armourOffer(state, slot) {
+  const line = ARMOUR_LINES[slot];
+  let best = -1;
+  for (let i = 0; i < line.length; i++) if (owns(state, slot, line[i])) best = i;
+  const next = line[best + 1];
+  if (!next) return null;
+  return { id: `armour:${next}`, line: 'armour', slot, give: next, count: 1, tier: best + 1, price: ARMOUR_PRICE[next] };
+}
+
+/** Every offer the Forge makes this player now: the weapon line's next blade, the worn relic's next tier, each armour
+ *  slot's next piece, the goods. */
 export function forgeOffers(state) {
-  return [weaponOffer(state), relicOffer(state), ...GOODS].filter(Boolean);
+  const armour = Object.keys(ARMOUR_LINES).map((slot) => armourOffer(state, slot));
+  return [weaponOffer(state), relicOffer(state), ...armour, ...GOODS].filter(Boolean);
 }
 
 /** What the player is short of for `offer`: one `{ key, need, have }` per block and for the coins, in price order. */
@@ -149,6 +191,11 @@ export function buy(state, offer) {
     }
     if (inHand) stow(inventory, inHand);
     equipment.weapon = listed.give;
+    next.equipment = equipment;
+  } else if (listed.line === 'armour') {
+    const equipment = { ...state.equipment };
+    if (equipment[listed.slot]) stow(inventory, equipment[listed.slot]);
+    equipment[listed.slot] = listed.give;
     next.equipment = equipment;
   } else if (listed.line === 'relic') {
     next.relicTiers = { ...(state.relicTiers || {}), [listed.give]: listed.tier };
