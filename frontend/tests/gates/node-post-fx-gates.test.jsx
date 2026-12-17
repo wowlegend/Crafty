@@ -22,6 +22,7 @@ vi.mock('three/webgpu', async (importOriginal) => {
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
   buildNodePostChain, driveNodePost, WorldAndHandsPassNode, AmbientPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
+  DepthWriterNode, BLOOM_RADIUS,
 } = await import('../../src/render/nodePostFx.jsx');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
 const { BLOOM_BASE, stepBloomIntensity, bloomIntensityNow } = await import('../../src/render/BloomSpikeDriver.jsx');
@@ -100,6 +101,9 @@ describe('the composed frame (before SMAA)', () => {
     expect(bloom).toBe(chain.bloom);
     expect(bloom.inputNode.value ?? bloom.inputNode.node?.value).toBe(chain.world.renderTarget.texture);
     expect([bloom.threshold.value, bloom.smoothWidth.value, bloom.strength.value]).toEqual([BLOOM_THRESHOLD, 0.25, BLOOM_BASE]);
+    // pmndrs' mipmap blur runs at radius 0.85, weighted to its wide mips; at 0 three's bloom hugged each light.
+    expect(bloom.radius.value, 'the bloom hugs each light: a firefly shows no halo').toBe(BLOOM_RADIUS);
+    expect(BLOOM_RADIUS).toBe(0.85);
   });
 });
 
@@ -140,10 +144,11 @@ describe('the temporal chain', () => {
         const b = await buildNodeMesh(lang === 'glsl' ? W.GLSLNodeBuilder : W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(2, 2), m), new W.Scene(), undefined, { features: [RG11] });
         expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
         if (key === 'composed') {
-          // The grade and the bloom read the resolved frame, never the raw jittered one.
+          // The grade and the bloom read the resolved frame, and the current one where the reactive mask says an overlay
+          // was drawn (the world's own colour target is the current frame).
           const textures = boundTextures(b, 'fragment');
           expect(textures, 'the grade does not read the resolved frame').toContain(temporalChain.temporal.getTextureNode().value);
-          expect(textures, 'the grade reads the jittered frame').not.toContain(temporalChain.world.getTexture('output'));
+          expect(textures, 'the grade does not read the reactive mask').toContain(temporalChain.world.getTexture('velocity'));
         }
       }
     });
@@ -163,6 +168,39 @@ describe('the temporal chain', () => {
     expect(texOf(aa.depthNode)).toBe(world.getTexture('depth'));
     expect(texOf(aa.velocityNode)).toBe(world.getTexture('velocity'));
   });
+
+  // Fireflies, rain and cloud write no depth, so TRAA reprojects the ground's history under them and its variance box
+  // clips a few-pixel light away: the real-GPU WebGPU frames lost all three once TRAA was on. The world pass draws its
+  // transparent surfaces after its opaque ones, under targets that leave the ground's velocity, albedo and normal for an
+  // overlay and mark it in a reactive mask, where the chain shows the current frame.
+  it('draws the transparent surfaces after the opaque ones, under targets that mark overlays and keep the ground\'s', () => {
+    const { world } = temporalChain;
+    expect(world.transparent, 'the world pass still draws its transparents in the same draw as the opaque ones').toBe(false);
+    const t = world.transparentMRT;
+    expect(Object.keys(t.outputNodes).sort(), 'a target beyond the world pass\'s own: WebGPU guarantees 32 bytes a pixel').toEqual(Object.keys(world.getMRT().outputNodes).sort());
+    expect(t.getBlendMode('output').blending, 'the colour no longer blends as the material says').toBe(W.MaterialBlending);
+    for (const name of ['diffuseColor', 'normal']) {
+      expect(t.getBlendMode(name).blending, `${name} is overwritten by an overlay`).toBe(W.NormalBlending);
+    }
+    // Velocity: the ground's motion kept in the colour, the overlay's mask max-blended into the alpha.
+    const v = t.getBlendMode('velocity');
+    expect([v.blending, v.blendSrc, v.blendDst, v.blendEquation], 'an overlay overwrites the ground\'s motion').toEqual([W.CustomBlending, W.ZeroFactor, W.OneFactor, W.AddEquation]);
+    expect([v.blendSrcAlpha, v.blendDstAlpha, v.blendEquationAlpha], 'the reactive mask does not keep the strongest overlay').toEqual([W.OneFactor, W.OneFactor, W.MaxEquation]);
+    const weight = (depthWrite) => new DepthWriterNode().setup({ material: { depthWrite } }).value;
+    expect([weight(false), weight(true)], 'an overlay is weighed as geometry, or the sea as an overlay').toEqual([0, 1]);
+  });
+
+  for (const lang of ['glsl', 'wgsl']) {
+    it(`${lang}: a firefly and the sea build under the transparent targets with nothing logged`, async () => {
+      const { world } = temporalChain;
+      world.setSize(4, 4);
+      for (const depthWrite of [false, true]) {
+        const m = new W.MeshBasicNodeMaterial({ transparent: true, depthWrite, blending: depthWrite ? W.NormalBlending : W.AdditiveBlending });
+        const b = await buildNodeMesh(lang === 'glsl' ? W.GLSLNodeBuilder : W.WGSLNodeBuilder, new W.Mesh(new W.PlaneGeometry(1, 1), m), new W.Scene(), undefined, { features: [RG11], target: world.renderTarget, mrt: world.transparentMRT });
+        expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
+      }
+    });
+  }
 
   it('is off by default: the default chain keeps SMAA and has no velocity target', () => {
     expect(chain.temporal).toBeNull();
@@ -287,6 +325,29 @@ describe('the world and the hands', () => {
     pass.updateBefore({ renderer: r });
     expect(seen.at(-1), 'the hands drew without a velocity target: TRAA would read garbage under them').toBe(targets);
     expect(r.getMRT()).toBe(before);
+  });
+
+  it('under transparent targets, draws the transparents second, into the world\'s target without a clear, and puts back the renderer\'s', () => {
+    const vm = viewmodel();
+    vm.hands.add(new W.Object3D());
+    const pass = new WorldAndHandsPassNode(new W.Scene(), new W.PerspectiveCamera(), vm);
+    const targets = mrt({ output: colourOutput, velocity });
+    const overlay = mrt({ output: colourOutput });
+    pass.setMRT(targets);
+    pass.setTransparentMRT(overlay);
+    const r = recordingRenderer();
+    const seen = [];
+    const render = r.render;
+    r.render = (...a) => { seen.push({ mrt: r.getMRT(), opaque: r.opaque, transparent: r.transparent, target: r.getRenderTarget(), autoClear: r.autoClear }); render(...a); };
+    r.opaque = true;
+    r.transparent = true;
+    pass.updateBefore({ renderer: r });
+    expect(seen.map((d) => [d.opaque, d.transparent]), 'world opaque, world transparent, hands').toEqual([[true, false], [false, true], [true, true]]);
+    expect(seen[1].mrt).toBe(overlay);
+    expect([seen[1].target, seen[1].autoClear], 'the transparents drew elsewhere, or wiped the world').toEqual([pass.renderTarget, false]);
+    expect([r.opaque, r.transparent]).toEqual([true, true]);
+    pass.setTransparentMRT(null);
+    expect(pass.transparent, 'taking the transparent targets away left the world without its transparents').toBe(true);
   });
 
   it('with no hands mounted, draws the world alone', () => {

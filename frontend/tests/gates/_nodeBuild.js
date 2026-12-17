@@ -23,12 +23,16 @@ export function buildOnlyRenderer({ webgl, features = [] }) {
 }
 
 /**
- * Builds `mesh` (with `scene` and its lights) by `Builder` (W.GLSLNodeBuilder or W.WGSLNodeBuilder). Returns the
+ * Builds `mesh` (with `scene` and its lights) by `Builder` (W.GLSLNodeBuilder or W.WGSLNodeBuilder), for the screen or
+ * for a pass's `target` under its `mrt`. Returns the
  * programs, the builder, and every message three's error() and warn() wrote during the build: three reports a node
  * it cannot build through console.error and carries on with a fallback, so an empty list is the build's verdict.
  */
-export async function buildNodeMesh(Builder, mesh, scene, camera = new W.PerspectiveCamera(), { features } = {}) {
+export async function buildNodeMesh(Builder, mesh, scene, camera = new W.PerspectiveCamera(), { features, target = null, mrt = null } = {}) {
   const renderer = buildOnlyRenderer({ webgl: Builder === W.GLSLNodeBuilder, features });
+  // A program built for a pass's own targets (`target`, a render target, and `mrt`, what each of its textures takes).
+  if (target) renderer.setRenderTarget(target);
+  if (mrt) renderer.setMRT(mrt);
   const logged = [];
   const origError = console.error;
   const origWarn = console.warn;
