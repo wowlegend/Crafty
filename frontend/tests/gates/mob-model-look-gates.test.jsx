@@ -13,7 +13,7 @@ import React from 'react';
 // BLIND SPOT: nothing is drawn, so this sees what a frame WRITES (scale, uniforms, colours, flags), never pixels; the
 // e2e feedback-grammar spec reads the pixels.
 //
-// Mutation-Proof: via scripts/dev/mutate.sh against these 6 tests, each RED, an identity mutant SURVIVED:
+// Mutation-Proof: via scripts/dev/mutate.sh against these 7 tests, each RED, an identity mutant SURVIVED:
 //   K9a the contact squash not applied to the model -> "a hit squashes the model"
 //   K9b the feedback dial not read (juice fixed at 1) -> "reduced motion"
 //   K9c the look not written into the materials -> "a hit whitens"
@@ -22,6 +22,8 @@ import React from 'react';
 //   K9f the elite boxes casting shadows -> "an elite draws its crest"
 //   K9g the crest's glow removed -> "an elite draws its crest"
 //   K9h the squash at half depth -> "a hit squashes the model"
+//   K9i a dying mob's windup still heats the edge -> "a killing blow shows its contact"
+//   K9k the look not written while the mob dissolves -> "a killing blow shows its contact"
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('@react-three/drei', async () => ({
@@ -35,6 +37,8 @@ const { mobEntity, MOB_TYPES } = await import('../../src/game/mobTypes.js');
 const { mobTones } = await import('../../src/render/mobTones.js');
 const { FLASH_MS, SQUASH_MS, CONTACT } = await import('../../src/render/feedbackGrammar.js');
 const { OUTLINE } = await import('../../src/render/characterStyle.js');
+const { WINDUP_MS } = await import('../../src/game/attackTelegraph.js');
+const { DEATH_DISSOLVE_MS } = await import('../../src/game/deathFx.js');
 
 let T = 1_000_000;
 beforeEach(() => {
@@ -96,6 +100,27 @@ describe('the mounted MobModel wears the contact sequence', () => {
     T += SQUASH_MS + 10;
     await h.step(3);
     expect(model.scale.y, 'after the squash').toBe(1);
+    await h.unmount();
+  });
+
+  it('a killing blow shows its contact before the dissolve, and a mob killed mid-windup drops its danger edge', async () => {
+    const { h, entity, parts, hulls } = await mount('zombie');
+    entity.windupUntil = T + WINDUP_MS / 2 + 400;
+    T += 400;
+    await h.step(1);
+    for (const o of hulls) expect(o.material.uniforms.color.value.getHex(), 'the presence: a windup heats the edge').not.toBe(hex(OUTLINE.color));
+    // The kill as CombatSystem damageMob writes it: the hit's stamp and the dissolve's in one call.
+    entity.lastHit = T;
+    entity.health = 0;
+    entity.dyingUntil = T + DEATH_DISSOLVE_MS;
+    await h.step(1);
+    for (const p of parts) expect(p.material.userData.rim.uFlash.value, 'the killing blow\'s lit-band flash').toBe(1);
+    for (const o of hulls) expect(o.material.uniforms.color.value.getHex(), 'the killing blow\'s white edge').toBe(hex(CONTACT));
+    T += FLASH_MS + SQUASH_MS + 20;
+    expect(T < entity.dyingUntil && T < entity.windupUntil, 'still dissolving, the windup not yet due').toBe(true);
+    await h.step(3);
+    for (const p of parts) expect(p.material.userData.rim.uFlash.value, 'the flash after its window, dissolving').toBe(0);
+    for (const o of hulls) expect(o.material.uniforms.color.value.getHex(), 'a dying mob\'s edge is ink, not danger').toBe(hex(OUTLINE.color));
     await h.unmount();
   });
 
