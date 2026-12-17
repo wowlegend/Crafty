@@ -10,6 +10,7 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const worker = read('../../src/world/terrain.worker.js');
 const climate = read('../../src/world/climate.js');
 const heightAt = read('../../src/world/heightAt.js');
+const columnSurface = read('../../src/world/columnSurface.js');
 
 describe('heightAt single-source (anti-drift gate)', () => {
   it('the canonical formula lives in heightAt.js', () => {
@@ -17,16 +18,20 @@ describe('heightAt single-source (anti-drift gate)', () => {
     expect(heightAt).toContain('export function computeHeight');
   });
 
-  it('both the worker and the climate sampler import computeHeight', () => {
-    expect(worker).toContain('computeHeight');
-    expect(worker).toContain('heightAt');
-    expect(climate).toContain('computeHeight');
-    expect(climate).toContain('heightAt');
+  it('the worker and the climate sampler read the surface through one column function built on computeHeight', () => {
+    // World W1: the column's surface (height, beach, snow cap, bare rock) lives in columnSurface.js, so the near
+    // terrain and the far field cannot disagree about a mountain's snow line either.
+    expect(columnSurface).toMatch(/import\s*\{[^}]*\bcomputeHeight\b[^}]*\}\s*from\s*'\.\/heightAt\.js'/);
+    expect(worker).toMatch(/import\s*\{[^}]*\bcolumnSurface\b[^}]*\}\s*from\s*'\.\/columnSurface\.js'/);
+    expect(climate).toMatch(/import\s*\{[^}]*\bcolumnSurface\b[^}]*\}\s*from\s*'\.\/columnSurface\.js'/);
+    expect(worker).toMatch(/columnSurface\(noise2D,/);
+    expect(climate).toMatch(/columnSurface\(/);
   });
 
   it('no inline baseHeight formula survives outside heightAt.js', () => {
     expect(worker).not.toMatch(/baseHeight\s*=\s*40\s*\+\s*n/);
     expect(climate).not.toMatch(/baseHeight\s*=\s*30\s*\+\s*n/);
     expect(climate).not.toMatch(/n\s*\*\s*40/);
+    expect(columnSurface).not.toMatch(/40\s*\+\s*n\s*\*\s*18/);
   });
 });

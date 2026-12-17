@@ -38,7 +38,65 @@ export function computeHeight(noise2D, worldX, worldZ) {
   n += noise2D(worldX * 0.05, worldZ * 0.05) * 0.1;
 
   const highland = Math.max(0, noise2D(worldX * 0.0018, worldZ * 0.0018) - HIGHLAND_THRESHOLD);
-  const baseHeight = 40 + n * 18 + highland * highland * HIGHLAND_AMP;
+  const baseHeight = 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent);
 
   return { continent, moisture, temperature, n, baseHeight };
+}
+
+// THE WILD LANDS (World W1, DECISIONS 2026-12-13; Kevin: "immersive, expansive and never-ending, like a real world like
+// Zelda"). The S4 tame plain above stays the HOME VALLEY: inside HOME_CALM_INNER of the Hearth and LAIR_CALM_INNER of
+// the Blight Heart this term is exactly 0, so every column there keeps the height it had. Past them, mountain ranges and
+// rolling foothills rise, so the far horizon has peaks to walk toward. Ranges sit inland (never straight out of the
+// sea), on ridge lines of a low-frequency noise, so they read as chains with passes between, not as scattered bumps.
+/** Metres from the Hearth: inside INNER the land is the home valley, by OUTER the wild lands are at full height. */
+export const HOME_CALM_INNER = 500;
+export const HOME_CALM_OUTER = 1000;
+/** Metres from the Blight Heart: its arena stays the plain it was built on, ringed by the ranges. */
+export const LAIR_CALM_INNER = 150;
+export const LAIR_CALM_OUTER = 360;
+/** The lair's site (world/blightHeart.js blightHeartSite: ceil(1024 / sqrt2) on each axis). Typed here, not imported,
+ *  so the worker's height formula has no game imports; tests/world/worldShape.test.js pins the two equal. */
+export const LAIR_SITE = Object.freeze({ x: 725, z: 725 });
+/** Peak height a range adds at full ridge, metres; and the foothills' swell everywhere in the wild. */
+export const RANGE_AMP = 128;
+export const FOOTHILL_AMP = 18;
+
+const smooth01 = (e0, e1, v) => {
+  const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
+
+/** How wild a column is, 0 in the home valley and the lair's arena, 1 far out. Pure geometry. */
+export function wildness(worldX, worldZ) {
+  const home = smooth01(HOME_CALM_INNER, HOME_CALM_OUTER, Math.hypot(worldX, worldZ));
+  if (home === 0) return 0;
+  return home * smooth01(LAIR_CALM_INNER, LAIR_CALM_OUTER, Math.hypot(worldX - LAIR_SITE.x, worldZ - LAIR_SITE.z));
+}
+
+/** The relief the wild lands add to a column: 0 wherever wildness is 0, so the home valley's heights are untouched. */
+export function wildRelief(noise2D, worldX, worldZ, continent) {
+  const wild = wildness(worldX, worldZ);
+  if (wild === 0) return 0;
+  // Inland only: ranges fade out over the last stretch of continent before the shore ramp (oceanProfile.js -0.35).
+  const inland = smooth01(-0.3, 0.05, continent);
+  if (inland === 0) return 0;
+  // Where massifs stand: about a third of the land, in blobs a kilometre or two across.
+  const massif = smooth01(0.0, 0.5, noise2D(worldX * 0.00045 + 7919, worldZ * 0.00045 - 3571));
+  let peaks = 0;
+  if (massif > 0) {
+    // Ridged multifractal (1 - |noise| squared, each octave weighted by the one before), so crests are sharp, valleys
+    // broad, and the detail climbs with the ridge rather than speckling the valley floors.
+    let sum = 0, weight = 1, amp = 1, freq = 0.0017;
+    for (let o = 0; o < 3; o++) {
+      const r = 1 - Math.abs(noise2D(worldX * freq + 1201 * (o + 1), worldZ * freq - 977 * (o + 1)));
+      const v = r * r * weight;
+      sum += v * amp;
+      weight = Math.min(1, v * 1.6);
+      amp *= 0.45; freq *= 2.3;
+    }
+    const ridged = sum / 1.6525; // 1 + 0.45 + 0.2025: the sum at every crest
+    peaks = massif * (Math.pow(ridged, 1.4) * RANGE_AMP + massif * 22);
+  }
+  const foothills = (noise2D(worldX * 0.0036 + 2909, worldZ * 0.0036 + 1663) * 0.5 + 0.5) * FOOTHILL_AMP;
+  return wild * inland * (peaks + foothills);
 }
