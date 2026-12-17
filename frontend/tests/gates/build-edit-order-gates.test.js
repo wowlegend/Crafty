@@ -110,6 +110,19 @@ describe('a placement\'s late answer never writes over a later record (named int
       .toEqual({ record: 0, voxel: 0, chest: false });
   });
 
+  it('a lantern placed, then mined before the answer, leaves no record and no light (registry REVIEW:lantern:mine-undone-by-late-place)', async () => {
+    useGameStore.setState((s) => ({ inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, lantern: 1 } } }));
+    const io = workerVerbIo({ onBroken: creditBrokenBlock, deferred: true });
+    const v = verbs(io);
+    const placed = v.place(C, 'lantern');
+    await v.mine(C);
+    io.answer();
+    expect(await placed, 'SETUP: the worker did not fill the lantern\'s cell').toBe(1);
+    expect({ record: recorded(C), voxel: readVoxel(C.x, C.y, C.z), lanterns: S().lanterns.length },
+      'a late placement answer wrote the mined lantern back, so it still wards and lends').toEqual({ record: 0, voxel: 0, lanterns: 0 });
+    expect(S().inventory.blocks.lantern, 'the lantern was not paid once and paid back once').toBe(1);
+  });
+
   it('the dragon\'s smash over a placement still owed its answer: the record holds air, as the worker does', async () => {
     const io = workerVerbIo({ onBroken: creditBrokenBlock, deferred: true });
     const v = verbs(io);
