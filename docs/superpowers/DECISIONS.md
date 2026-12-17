@@ -19,9 +19,28 @@
 
 ---
 
+## 2026-12-17 (the landing lock survives a holder that stops) — [LOOP] Kevin's "keep going on everything for Crafty autonomously"
+
+620. **A session holding the landing lock polls CI in the same turn until it lands or releases, and the next claim
+     clears a holder that has stopped.** Twice on 2026-12-17 a thread ended its turn holding `land:landing` while its
+     CI ran; nothing woke it to finish, and the PRs queued behind it waited on the 120-minute age rule alone. Now
+     `land.mjs finish --wait` polls for up to 9 minutes in one call (exit 3: call again), CLAUDE.md says never to end
+     a turn holding the lock, and `claim` reads the holder's head: a holder whose `ci ok` finished over 15 minutes ago
+     with no push since, or with no `ci ok` run 30 minutes after it claimed or pushed, has stopped (`holderIdle`).
+     Whoever claims next clears it, queued or not: a stopped holder whose head passed and still contains main is
+     fast-forwarded onto main for it, since its work was done and only the last push was missing; any other goes
+     back in the queue. A holder whose CI is still running is never cleared before the 120-minute rule. The same
+     gap sits at the front of the queue: a first-in-queue that has not claimed 10 minutes after it got its turn with
+     the lock free (the repo's newest landing-label event) goes to the back on the next claim, so a queued session
+     also keeps calling `claim` in its turn. Its first live run skipped #123 after 10 idle minutes, then #126 and #128
+     a minute apart, because the grace was counted from the lock's release rather than from each one's turn; fixed
+     before this landed. Reflection:
+     the first design trusted every holder to come back, and a session's turn ends without anything that brings it
+     back, so the rule moved into the tool that every next session runs anyway.
+
 ## 2026-12-13 (real eyes: every visual change is shot on a real GPU and judged) — [KEVIN] "Graphics, visual beauty, UI, anything visual is top most important" and "Don't wait for anything that really needs my manual steps"
 
-620. **Every PR that touches what a player sees gets lookbook frames shot on a real GPU in CI, for free.** The cloud
+621. **Every PR that touches what a player sees gets lookbook frames shot on a real GPU in CI, for free.** The cloud
      sessions and the Ubuntu runners have no GPU, so V1 (item 600) and every look change before it landed unseen, and
      the only real-GPU frames were Kevin's own runs on his Mac. Measured on every free GitHub-hosted image that might
      have a GPU with the new `frontend/scripts/visual/runner-gpu-probe.mjs` (run 49135147001): macos-15 and macos-26
@@ -35,7 +54,7 @@
      shoot at his real tier and DPR); nothing waits on it. WebGPU on the runner is unmeasured: `navigator.gpu` is absent
      on about:blank, which is not a secure context, so the probe cannot see it there (registry row below).
 
-621. **A look judge scores each run against the storybook board and main's last frames, and `land.mjs finish` waits
+622. **A look judge scores each run against the storybook board and main's last frames, and `land.mjs finish` waits
      on it.** `frontend/scripts/visual/look-judge.mjs` (pure half `_lookJudge.mjs`) gives each valid eye and hero frame
      OKLab statistics (lightness, contrast, chroma, crushed and blown shares, per-texel noise) and CLIP's zero-shot
      storybook score (Xenova/clip-vit-base-patch32 on the CPU through `@huggingface/transformers`, installed `--no-save`
@@ -52,14 +71,14 @@
      (Claude, GPT, Gemini) needs a key and paid usage or Kevin's sign-in, so the semantic critique is the landing
      session itself reading the frames, which costs nothing extra.
 
-622. **The frames reach a cloud session through a git ref, not an artifact.** A cloud session cannot download Actions
+623. **The frames reach a cloud session through a git ref, not an artifact.** A cloud session cannot download Actions
      artifacts (their storage host is outside its network) but can fetch from GitHub, so the judge job commits a small
      sheet (800 px JPEG frames, about 2 MB a run; the verdict; the renderer probe) to `refs/look/<head sha>`, a ref
      outside `refs/heads` that triggers nothing and is never rewritten (`frontend/scripts/visual/look-publish.mjs`).
      A session reads it with `git fetch origin refs/look/<sha>` and `git show FETCH_HEAD:frames/<file>.jpg`, and looks
      at the image. `game-code.md` (Looks) now sends a session with no GPU there instead of leaving the frames as a row.
 
-623. **The lookbook pins the game's tier and judges an eye frame's clock when the frame was held.** On the runner the
+624. **The lookbook pins the game's tier and judges an eye frame's clock when the frame was held.** On the runner the
      game booted at `low` (3 cores, `selectTier`) at DPR 1.25, so its frames judged a look Kevin's Mac never draws;
      `--tier high` calls the seam's new `pinTier`, which sets the tier and swaps the store's `setQualityTier` for one
      that does nothing (boot pick, governor step and hooks all call it through `getState()`). The pin lives in the lazy
@@ -69,7 +88,7 @@
      clock at `before`, the instant the frame was held; everything else stays judged at `after`. The gate case that
      asserted a drifted `after` changed to a drifted `before`, for that reason.
 
-624. **Reflection (RSI).** Visuals were declared first, yet the loop that judges them had no eyes: every session that
+625. **Reflection (RSI).** Visuals were declared first, yet the loop that judges them had no eyes: every session that
      could not shoot frames wrote "frames owed" into a row and moved on, and nobody asked whether a free machine could
      shoot them, because the runner's GPU had been assumed absent rather than measured (the 2026-10-27 note in
      `lookbook.mjs` measured Kevin's Mac only). **Process fix, in this PR:** the probe is a script and the measurement
@@ -77,7 +96,7 @@
      says no look lands unseen. And the GitHub Actions free pool (20 jobs, five of them macOS) is shared with the 16
      e2e shards a PR starts, which held this probe in the queue for about 25 minutes: a look run waits behind e2e.
 
-625. **What the first high-tier frames show (run 49137949937, `refs/look/f4cd3d5c`, read by eye).** All 28 frames
+626. **What the first high-tier frames show (run 49137949937, `refs/look/f4cd3d5c`, read by eye).** All 28 frames
      valid at tier high on Metal. V1 holds: block faces read soft and painted, with no magnified pixel grid. The rest of
      the board is still far: the first-person hands are two orange box arms that fill about a third of every eye frame,
      trees are cube trunks under cube canopies, and the at-rest HUD carries a stack of three toasts, a quest pill, a
