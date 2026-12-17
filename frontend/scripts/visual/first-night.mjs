@@ -68,6 +68,8 @@ const KINDLE_REACH_M = 2.5; // inside D2's 3 m
 const FIGHT_REACH_M = 2.6;
 const DEFEND_M = 20; // the bot chases no further from the Hearth than this
 const FACE_DEG = 25; // the bot walks only while it faces its target this closely
+const CLIMB_M = 3; // a foe this far above or below the bot is across a drop: the bot leaves it be
+const POINT_BLANK_M = 1; // a foe nearer than this is under the bot's feet: it steps back before it swings
 const THREAT_M = 6; // a hostile this near ends a kindle walk: the bot fights it first
 const OWN_SIGNALS = Object.freeze({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -186,6 +188,12 @@ async function main() {
       await delay(Math.min(400, Math.max(40, (gapM / BASE_MOVE_SPEED) * 1000)));
       await page.keyboard.up('KeyW');
     };
+    const back = async () => {
+      await hold('KeyW', false);
+      await page.keyboard.down('KeyS');
+      await delay(120);
+      await page.keyboard.up('KeyS');
+    };
     const keys = new Set();
     const hold = async (k, on) => {
       if (on && !keys.has(k)) { await page.keyboard.down(k); keys.add(k); }
@@ -263,7 +271,9 @@ async function main() {
       } else if (!(i.eye && i.body)) {
         doing = `blind (eye ${i.eye ? 'read' : 'null'}, body ${i.body ? 'read' : 'null'})`;
       } else if (i.eye && i.body) {
-        const foes = mobs.filter((m) => m.hostile && Math.hypot(m.position[0] - i.body[0], m.position[2] - i.body[2]) < 30)
+        // Only a foe on the bot's own level: one CLIMB_M or more above or below is across a drop, and J1 on ed943a87 walked
+        // off the home's edge after a skeleton 8 m down and died to its arrows twice by day.
+        const foes = mobs.filter((m) => m.hostile && Math.hypot(m.position[0] - i.body[0], m.position[2] - i.body[2]) < 30 && Math.abs(m.position[1] - i.body[1]) < CLIMB_M)
           .sort((a, b) => distXZ(a.position, i.body) - distXZ(b.position, i.body));
         // The kindle first, unless something is already on the player: a player at a cold Hearth turns to a husk at arm's length.
         const kindling = n.hearthLit !== true && now < 90 && !(foes.length && distXZ(foes[0].position, i.body) < THREAT_M);
@@ -292,7 +302,10 @@ async function main() {
           if (Math.hypot(foe.position[0], foe.position[2]) < DEFEND_M && facing(aim, i)) await stride(d - FIGHT_REACH_M * 0.8);
           // Only a swing that faces the foe: mid-turn, the press is routed to whatever the crosshair crosses, and on smooth
           // ground that mined the ground ahead, until the bot stood in its own pit at night (J1 on 5e47378b: y 53 to 42).
-          if (d <= FIGHT_REACH_M + 0.6 && facing(aim, i) && now - lastClick > 0.33) { lastClick = now; await page.mouse.down(); await page.mouse.up(); }
+          // A foe inside arm's length is under the crosshair's foot: the swing would aim at the ground and mine it (J1 on
+          // ed943a87 stood on its foe's spot and dug from y 55 to 51), so step back first, as a player would.
+          if (d < POINT_BLANK_M) await back();
+          else if (d <= FIGHT_REACH_M + 0.6 && facing(aim, i) && now - lastClick > 0.33) { lastClick = now; await page.mouse.down(); await page.mouse.up(); }
         } else {
           doing = 'idle';
           await hold('KeyW', false);
