@@ -96,6 +96,14 @@ describe('holderIdle', () => {
     expect(holderIdle(done(IDLE_MINUTES + 1), NOW)).toMatchObject({ stale: true, green: true });
     expect(holderIdle(done(IDLE_MINUTES + 1, 'failure'), NOW)).toMatchObject({ stale: true, green: false });
   });
+  // A queued PR's CI usually finished long before its turn: the claim starts its clock, or the next claim lands its
+  // pre-fold head for it seconds after it took the lock (it happened to #128 on 2026-12-17).
+  it('a claim on a head whose CI finished long ago starts the clock again', () => {
+    const late = (claimedMin) => h({ at: ago(claimedMin), headAt: ago(60), ci: { status: 'completed', conclusion: 'success', completedAt: ago(55) } });
+    expect(holderIdle(late(1), NOW).stale).toBe(false);
+    expect(holderIdle(late(IDLE_MINUTES - 1), NOW).stale).toBe(false);
+    expect(holderIdle(late(IDLE_MINUTES + 1), NOW)).toMatchObject({ stale: true, green: true });
+  });
   it('a push after the verdict means the holder is still working', () => {
     expect(holderIdle(h({ headAt: ago(2), ci: { status: 'completed', conclusion: 'failure', completedAt: ago(IDLE_MINUTES + 10) } }), NOW).stale).toBe(false);
   });

@@ -103,7 +103,8 @@ const minutesSince = (iso, now) => (now - Date.parse(iso)) / 60_000;
 const later = (a, b) => (!a ? b : !b ? a : Date.parse(a) > Date.parse(b) ? a : b);
 
 /**
- * PURE: whether the lock's holder has stopped, so the next claim may clear it. holder: { at (lock time), headAt
+ * PURE: whether the lock's holder has stopped, so the next claim may clear it. Its clock starts at the latest of the claim,
+ * its last push and its `ci ok` verdict. holder: { at (lock time), headAt
  * (its head commit's time), ci: undefined when not read, null when its head has no `ci ok` run, else { status,
  * conclusion, completedAt } }. green: its head passed, so the clearer can land it for it rather than bump it.
  */
@@ -116,7 +117,8 @@ export function holderIdle(holder, now = Date.now()) {
     return minutesSince(since, now) > NO_CI_MINUTES ? { stale: true, why: `no \`${CI_CHECK}\` run on its head ${NO_CI_MINUTES} min after it claimed or pushed`, green: false } : { stale: false };
   }
   if (ci.status !== 'completed') return { stale: false };
-  const since = later(ci.completedAt, headAt);
+  // The claim counts as acting: a queued head's CI often finished long before its turn came.
+  const since = later(at, later(ci.completedAt, headAt));
   if (minutesSince(since, now) <= IDLE_MINUTES) return { stale: false };
   return { stale: true, why: `its \`${CI_CHECK}\` ${ci.conclusion === 'success' ? 'passed' : `concluded ${ci.conclusion}`} over ${IDLE_MINUTES} min ago and it has not acted`, green: ci.conclusion === 'success' };
 }
