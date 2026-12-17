@@ -71,6 +71,7 @@ const DEFEND_M = 20; // the bot chases no further from the Hearth than this
 const FACE_DEG = 25; // the bot walks only while it faces its target this closely
 const CLIMB_M = 3; // a foe this far above or below the bot is across a drop: the bot leaves it be
 const POINT_BLANK_M = 0.6; // a foe nearer than this is under the bot's feet (a mob stands off at 1.2 m): it steps back first
+const HOME_M = 4; // at night, with nothing to fight on its level, the bot walks back within this of the brazier
 const THREAT_M = 6; // a hostile this near ends a kindle walk: the bot fights it first
 const OWN_SIGNALS = Object.freeze({ handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -318,6 +319,13 @@ async function main() {
           // ed943a87 stood on its foe's spot and dug from y 55 to 51), so step back first, as a player would.
           if (d < POINT_BLANK_M) await back();
           else if (d <= FIGHT_REACH_M + 0.6 && facing(aim, i) && now - lastClick > 0.33) { lastClick = now; await page.mouse.down(); await page.mouse.up(); }
+        } else if (n.isDay === false && n.hearthLit === true && distXZ(BRAZIER_FIRE, i.body) > HOME_M) {
+          // Nothing on its own level and the siege on: back to the fire, as a defender goes when the brazier dims behind
+          // them. Standing put left it 6 m down a slope west of the Hearth, where the marchers at the brazier were across
+          // CLIMB_M and never its foes, while they put the fire out (J1 on 0d5de644).
+          doing = 'home';
+          await turn(BRAZIER_FIRE, i.eye, i.heading, i.pitch);
+          if (facing(BRAZIER_FIRE, i)) await stride(distXZ(BRAZIER_FIRE, i.body) - HOME_M * 0.5);
         } else {
           doing = 'idle';
           await hold('KeyW', false);
