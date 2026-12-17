@@ -74,3 +74,13 @@ D+8. **The played First Night's takes publish their frames to a ref a cloud sess
      prune deletes them with the look sheets after 60 days. Reflection: two MED verdict rows sat open on evidence
      that existed but could not be reached; the process fix is this publish, and the rule (game-code.md, Looks) that
      names where a session reads it.
+
+D+9. **Night 1's pairs come 24 s apart, not 20** (`night/siegeDirector.js` NIGHT_ONE_GAP_UNITS 60, supersedes the
+     20 s of D+3). Why: J1 on 40ac478f read 67 and 58 s engaged against the brief's 60, every other beat and band in
+     place (lowest health 49 % both takes, the flame low 0.50 and 0.75, no deaths). Each pair was still fought alone,
+     and from 16 to 20 s about half of the added time showed up as engaged, so 24 s should put both takes near 66 to
+     70 s; the captain now comes at unit 500 of the night's 600, still 40 s before dawn. Row
+     REVIEW:first-night:j1-engaged stays open until two takes of one head read 60 s or more. Reflection: the tuning
+     moved by the smallest step that cleared the mean, and the second take showed the floor needs the spread cleared,
+     not the mean; the process fix is that a tuning against a two-take floor aims the worse take past it, which the
+     note on NIGHT_ONE_GAP_UNITS now records with each step's takes.
