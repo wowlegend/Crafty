@@ -154,7 +154,7 @@ class Builder:
             self.groups.append(name)
         return self.groups.index(name)
 
-    def block(self, centre, size, colour, bone, bevel=0.3, top=1.14, foot=0.76, warm=0.5, rot_x=0.0):
+    def block(self, centre, size, colour, bone, bevel=0.3, top=1.14, foot=0.76, warm=0.5, rot_x=0.0, segments=3):
         """A bevelled block. `bevel` is the corner radius as a share of the smallest side; the paint runs from `foot`
         (a multiplier at the block's bottom) to `top`, warm at the top and cool at the foot."""
         cx, cy, cz = centre
@@ -164,10 +164,12 @@ class Builder:
         verts = made['verts']
         for v in verts:
             v.co = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz))
-        edges = list({e for v in verts for e in v.link_edges})
+        # In a fixed order: a set of BMEdges iterates by address, and bevel's faces follow the order it is given.
+        self.bm.edges.index_update()
+        edges = sorted({e for v in verts for e in v.link_edges}, key=lambda e: e.index)
         r = bevel * min(sx, sy, sz)
         if r > 0:
-            bmesh.ops.bevel(self.bm, geom=verts + edges, offset=r, offset_type='OFFSET', segments=3, profile=0.5,
+            bmesh.ops.bevel(self.bm, geom=verts + edges, offset=r, offset_type='OFFSET', segments=segments, profile=0.5,
                             affect='EDGES', clamp_overlap=True)
         # The block is what the cube and its bevel added; bevel does not keep vertex tags, so compare sets.
         part = set(self.bm.verts) - verts_before
@@ -1095,4 +1097,5 @@ def main():
           'tris', sum(len(p.vertices) - 2 for o in meshes for p in o.data.polygons))
 
 
-main()
+if __name__ == '__main__':
+    main()
