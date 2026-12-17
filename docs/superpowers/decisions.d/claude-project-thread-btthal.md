@@ -124,3 +124,14 @@ D+13. **DECISIONS 2026-11-01 (W3-A PR A) item 435 gave the wrong cause for its p
      GPU, and none of today's runs staged mobs for it.
      Reflection: a dated record keeps its error and gains a correction that names it; a cause written beside a number
      needs the reading that shows it, or the word "guess".
+D+14. **J1 plays two takes, and its bot engages only what it will close on.** J1 on 0019c45f (the pairs) missed all three
+     pressure checks: 7 deaths, health 0, the flame out at dawn. Its trace says why, and it is not the pairs: seven
+     hostiles stood near the hub from the first second (the take on 4f07da78 had two), and for 200 s of the night the
+     bot faced one skeleton 8 m off and 23 m from the Hearth, past `DEFEND_M`, where it would not stride; the archer kept
+     its range and shot it five times dead. A player who will not chase an archer walks home, and the archer that follows
+     to its 12 m range is inside the ground they hold. So the bot's foes are now only those inside `DEFEND_M`, and with
+     none it walks back to the lit fire by day as by night. The workflow plays J1 twice side by side (matrix `take`),
+     because the world's first mobs are drawn at random and one take cannot tell a tuning from a roll; the pairs' effect
+     on engaged time is read from both takes.
+     Reflection: before tuning on a played verdict, read what the bot was doing when it lost; a measurement whose noise
+     is larger than the change it judges needs more takes, not more tuning (the two-take matrix is the process fix).

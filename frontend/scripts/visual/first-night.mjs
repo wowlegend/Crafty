@@ -285,8 +285,12 @@ async function main() {
         doing = `blind (eye ${i.eye ? 'read' : 'null'}, body ${i.body ? 'read' : 'null'})`;
       } else if (i.eye && i.body) {
         // Only a foe on the bot's own level: one CLIMB_M or more above or below is across a drop, and J1 on ed943a87 walked
-        // off the home's edge after a skeleton 8 m down and died to its arrows twice by day.
-        const foes = mobs.filter((m) => m.hostile && Math.hypot(m.position[0] - i.body[0], m.position[2] - i.body[2]) < 30 && Math.abs(m.position[1] - i.body[1]) < CLIMB_M)
+        // off the home's edge after a skeleton 8 m down and died to its arrows twice by day. And only one inside DEFEND_M,
+        // the ground it will close on: an archer kites to 8 m and stops, so a bot that faced one it would not chase stood
+        // in its arrows for 200 s and died five times (J1 on 0019c45f). Past DEFEND_M a player walks home, and an archer
+        // that follows to its 12 m range is inside the ground again.
+        const foes = mobs.filter((m) => m.hostile && Math.hypot(m.position[0] - i.body[0], m.position[2] - i.body[2]) < 30 && Math.abs(m.position[1] - i.body[1]) < CLIMB_M
+          && Math.hypot(m.position[0], m.position[2]) < DEFEND_M)
           .sort((a, b) => distXZ(a.position, i.body) - distXZ(b.position, i.body));
         // The kindle first, unless something is already on the player: a player at a cold Hearth turns to a husk at arm's length.
         const kindling = n.hearthLit !== true && now < 90 && !(foes.length && distXZ(foes[0].position, i.body) < THREAT_M);
@@ -312,17 +316,18 @@ async function main() {
           const aim = [foe.position[0], foe.position[1] + 1, foe.position[2]];
           await turn(aim, i.eye, i.heading, i.pitch);
           const d = distXZ(foe.position, i.body);
-          if (Math.hypot(foe.position[0], foe.position[2]) < DEFEND_M && facing(aim, i)) await stride(d - FIGHT_REACH_M * 0.8);
+          if (facing(aim, i)) await stride(d - FIGHT_REACH_M * 0.8);
           // Only a swing that faces the foe: mid-turn, the press is routed to whatever the crosshair crosses, and on smooth
           // ground that mined the ground ahead, until the bot stood in its own pit at night (J1 on 5e47378b: y 53 to 42).
           // A foe inside arm's length is under the crosshair's foot: the swing would aim at the ground and mine it (J1 on
           // ed943a87 stood on its foe's spot and dug from y 55 to 51), so step back first, as a player would.
           if (d < POINT_BLANK_M) await back();
           else if (d <= FIGHT_REACH_M + 0.6 && facing(aim, i) && now - lastClick > 0.33) { lastClick = now; await page.mouse.down(); await page.mouse.up(); }
-        } else if (n.isDay === false && n.hearthLit === true && distXZ(BRAZIER_FIRE, i.body) > HOME_M) {
-          // Nothing on its own level and the siege on: back to the fire, as a defender goes when the brazier dims behind
-          // them. Standing put left it 6 m down a slope west of the Hearth, where the marchers at the brazier were across
-          // CLIMB_M and never its foes, while they put the fire out (J1 on 0d5de644).
+        } else if (n.hearthLit === true && distXZ(BRAZIER_FIRE, i.body) > HOME_M) {
+          // Nothing to fight on the ground it holds: back to the lit fire, by day as by night, as a defender goes when the
+          // brazier dims behind them or an archer it will not chase is shooting. Standing put left it 6 m down a slope west
+          // of the Hearth, where the marchers at the brazier were across CLIMB_M and never its foes, while they put the fire
+          // out (J1 on 0d5de644).
           doing = 'home';
           await turn(BRAZIER_FIRE, i.eye, i.heading, i.pitch);
           if (facing(BRAZIER_FIRE, i)) await stride(distXZ(BRAZIER_FIRE, i.body) - HOME_M * 0.5);
