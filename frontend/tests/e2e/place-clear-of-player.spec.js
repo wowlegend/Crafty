@@ -471,14 +471,27 @@ test.describe('placing beside the player at the shore', () => {
       const s = window.useGameStore.getState();
       if (!s.terrainWorker) return { why: 'SETUP: no terrain worker in the store' };
       const rb = s.playerRigidBodyRef.current;
+      const cam = window.__threeCamera.position;
+      const col = rb.collider(0);
+      // The camera's cell once the camera has caught up with the body and that cell lies in the capsule: read straight
+      // after the teleport, the camera can still be where the walk left it for a frame, and a block written there boxes
+      // nothing (#132's CI on c9a8b17, 3/3: the cell was clear of the body).
+      const camCell = () => [Math.floor(cam.x), Math.floor(cam.y), Math.floor(cam.z)];
+      const inCapsule = ([cx, cy, cz]) => {
+        const t = rb.translation();
+        return Math.hypot(Math.max(cx - t.x, 0, t.x - (cx + 1)), Math.max(cy - (t.y + col.halfHeight()), 0, (t.y - col.halfHeight()) - (cy + 1)),
+          Math.max(cz - t.z, 0, t.z - (cz + 1))) < col.radius();
+      };
       for (let still = 0, until = performance.now() + 3000, last = rb.translation().y; still < 5 && performance.now() < until;) {
         await new Promise((r) => requestAnimationFrame(() => r()));
-        const y = rb.translation().y;
-        still = Math.abs(y - last) < 0.003 ? still + 1 : 0;
-        last = y;
+        const t = rb.translation();
+        const caught = Math.abs(cam.x - t.x) < 0.05 && Math.abs(cam.z - t.z) < 0.05 && inCapsule(camCell());
+        still = Math.abs(t.y - last) < 0.003 && caught ? still + 1 : 0;
+        last = t.y;
       }
-      const { x, y, z } = window.__threeCamera.position;
-      const cell = [Math.floor(x), Math.floor(y), Math.floor(z)];
+      const cell = camCell();
+      const t = rb.translation();
+      if (!inCapsule(cell)) return { why: `SETUP: the camera's cell ${cell.join('_')} never lay in the body (body ${[t.x, t.y, t.z].map((v) => v.toFixed(2))}, camera ${[cam.x, cam.y, cam.z].map((v) => v.toFixed(2))})` };
       const cx = Math.floor(cell[0] / 16), cz = Math.floor(cell[2] / 16);
       s.terrainWorker.postMessage({ type: 'update_block', payload: { cx, cz, x: cell[0] - cx * 16, y: cell[1], z: cell[2] - cz * 16, blockType: 1 } });
       s.setWorldBlocks(new Map(s.worldBlocks).set(cell.join('_'), 1));
@@ -492,7 +505,7 @@ test.describe('placing beside the player at the shore', () => {
     // of it: beside it, the nearest open spot a straight move through open cells reaches, or on the column's top where
     // none is (game/formFit.js).
     const boxedRun = await page.evaluate(boxedThenClear, { cell: boxed.cell, maxFrames: CLEAR_FRAMES, minWaitFrames: 30, minWaitMs: 30000 });
-    expect(boxedRun.closedOn, `SETUP: the block written around the camera never closed in its collider (${JSON.stringify(boxedRun)})`).not.toBeNull();
+    expect(boxedRun.closedOn, `SETUP: the block written around the camera at ${boxed.cell} never closed in its collider (${JSON.stringify(boxedRun)})`).not.toBeNull();
     expect(boxedRun.at.inBody, `SETUP: the block written around the camera is not inside the body (${JSON.stringify(boxedRun)})`).toBe(true);
     await page.evaluate(() => window.__e2eWorldHold.release());
     const clear = await page.evaluate(readHold);
