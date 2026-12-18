@@ -255,6 +255,13 @@ describe('collapseAfterMerge: one registry row per id after merging main in', ()
     expect(r.collapsed).toEqual(['a']);
     expect(r.text.split('\n')).toEqual([row('a', { note: 'main' }), row('b'), row('c')]);
   });
+  it('keeps a copy this branch closed over main\'s open one: closed is final (#137, j1-pressure)', () => {
+    const mainText = row('j', { note: 'main' });
+    const merged = [row('j', { note: 'main' }), row('k'), row('j', { state: 'closed', closedBy: 'abc' })].join('\n');
+    const r = collapseAfterMerge(merged, mainText);
+    expect(r.collapsed).toEqual(['j']);
+    expect(r.text.split('\n')).toEqual([row('j', { state: 'closed', closedBy: 'abc' }), row('k')]);
+  });
   it('falls back to the copy furthest along where neither is main\'s, and names a same-state clash for a hand merge', () => {
     const merged = [row('x'), row('x', { state: 'closed' })].join('\n');
     expect(collapseAfterMerge(merged, '').text).toBe(row('x', { state: 'closed' }));

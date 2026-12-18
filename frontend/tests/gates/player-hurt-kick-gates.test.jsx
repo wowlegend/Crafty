@@ -144,8 +144,8 @@ describe('the hurt kick through the real Player', () => {
   });
 
   it('through the real damagePlayer, a hit with no source after one from the left kicks back, not toward the old side', () => {
-    // A projectile, the dragon's fireball impact and its lava reach damagePlayer with no attacker position, so the store
-    // has no direction for them. The angle the hit is stamped with is the one the loop turns the kick by.
+    // A hit with no attacker position (any caller that passes none) has no direction in the store. The angle the hit is
+    // stamped with is the one the loop turns the kick by.
     standPlayer();
     useGameStore.setState({ playerPosition: { x: 0, y: 51, z: 0 }, gameCamera: null, _spawnTime: 0, damageLockouts: {},
       isPlayerInvincible: () => false, playerHealth: 100, maxHealth: 100 });

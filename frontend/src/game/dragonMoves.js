@@ -25,7 +25,9 @@ export const DRAGON_MOVES = Object.freeze({
   roar: Object.freeze({ windupMs: 900, radius: 9, cooldownMs: 4200, parryable: false, phases: Object.freeze([1]) }),
   // 750 = the lava zone's own forming ring (render/BossEntity.jsx LAVA_WINDUP_MS): the zone is placed when the move
   // starts, so its ring is the one warning, and the cast only holds every other move off while it forms.
-  lava: Object.freeze({ windupMs: 750, cooldownMs: 5200, parryable: false, phases: Object.freeze([2]), placeAtStart: true }),
+  // Once armed the zone burns a player within `radius` of its centre and `reachY` of the ground it was cast on, as the
+  // fireball does: a jump does not clear it, a pillar does.
+  lava: Object.freeze({ windupMs: 750, radius: 2.75, reachY: 2, cooldownMs: 5200, parryable: false, phases: Object.freeze([2]), placeAtStart: true }),
   summon: Object.freeze({ windupMs: 700, radius: 7, cooldownMs: 8500, parryable: false, phases: Object.freeze([2]) }),
   // A returning dragon's (game/bossTier.js tricks). The dive-bomb marks where the player stands, flies down onto the mark
   // through its windup (`flyToAim`) and lands there: it hits within `radius` of the mark and `reachY` of its height. The
@@ -113,6 +115,12 @@ export function biteLands(name, rec, p) {
   if (!(d <= m.reach) || Math.abs(p.y - rec.position.y) > BITE_REACH_Y) return false;
   if (d < 1e-6) return true;
   return Math.abs(wrapAngle(Math.atan2(p.x - rec.position.x, p.z - rec.position.z) - rec.aimHeading)) <= m.arc / 2;
+}
+
+/** Whether an armed lava zone centred at `at` (on the ground it was cast on) burns a player standing at `p`. */
+export function lavaBurns(at, p) {
+  const m = DRAGON_MOVES.lava;
+  return Math.hypot(p.x - at.x, p.z - at.z) < m.radius && Math.abs(p.y - at.y) <= m.reachY;
 }
 
 /** Whether a dive-bomb aimed at `at` (the feet it aimed at) lands on a player standing at `p`. */

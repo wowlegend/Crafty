@@ -36,6 +36,8 @@ const createRibbonNode = () => ({ name: 'sword ribbon (node)' });
 vi.mock('./ribbonNodeMaterial.js', () => ({ createRibbonNodeMaterial: createRibbonNode }));
 const createMoteNode = () => ({ name: 'light motes (node)' });
 vi.mock('./moteNodeMaterial.js', () => ({ createMoteNodeMaterial: createMoteNode }));
+const createImpactMarkNode = () => ({ name: 'impact marks (node)' });
+vi.mock('./impactMarkNodeMaterial.js', () => ({ createImpactMarkNodeMaterial: createImpactMarkNode }));
 const installFloorNode = (m) => m;
 vi.mock('./valueFloorNode.js', () => ({ installValueFloorNode: installFloorNode }));
 const NodeOutlinesStub = () => null;
@@ -55,6 +57,7 @@ const { sparkMaterialFactory, setSparkMaterialFactory } = await import('../world
 const { mobToonMaterialClass, setMobToonMaterialClass } = await import('./MobToonMaterial.jsx');
 const { ribbonMaterialFactory, setRibbonMaterialFactory } = await import('./ribbonMaterial.js');
 const { moteMaterialFactory, setMoteMaterialFactory } = await import('./moteMaterial.js');
+const { impactMarkMaterialFactory, setImpactMarkMaterialFactory } = await import('./impactMarkMaterial.js');
 const { valueFloorInstaller, setValueFloorInstaller } = await import('./valueFloor.js');
 const { outlinesComponent, setOutlinesComponent } = await import('./Outlines.jsx');
 const { textComponent, setTextComponent } = await import('./Text.jsx');
@@ -115,6 +118,14 @@ describe('the WebGPU renderer factory', () => {
     expect(sparkMaterialFactory()).toBe(classic);
     await createWebGPURenderer({ canvas: {} }, {});
     expect(sparkMaterialFactory(), 'hits and spells would throw no sparks: this renderer draws no ShaderMaterial').toBe(createSparkNode);
+  });
+
+  it('installs the impact marks node material factory before it returns', async () => {
+    const classic = () => null;
+    setImpactMarkMaterialFactory(classic);
+    expect(impactMarkMaterialFactory()).toBe(classic);
+    await createWebGPURenderer({ canvas: {} }, {});
+    expect(impactMarkMaterialFactory(), 'a spell would mark no ground: this renderer draws no ShaderMaterial').toBe(createImpactMarkNode);
   });
 
   it('registers the mob toon node material before it returns', async () => {

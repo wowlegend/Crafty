@@ -122,6 +122,7 @@ const SPLIT = Object.freeze({
   'captain-dawn-respawn.spec.js': ['e', 'f'],
   'lantern-ward-lend.spec.js': ['g', 'h'],
   'respawn-mined.spec.js': ['i'],
+  'lantern-by-hand.spec.js': ['j'],
 });
 
 /**
@@ -203,8 +204,7 @@ const readNight = () => {
 const readClockGates = () => {
   const s = window.useGameStore.getState();
   return { gameTime: s.gameTime, worldBuilt: s.isSpawnChunkLoaded === true, active: window.__craftyTest.call('readIntents').active === true,
-    alive: s.isAlive, hidden: document.hidden, spawnProtectedMs: Math.max(0, 5000 - (Date.now() - (s._spawnTime || 0))),
-    now: Math.round(performance.now()), activeLog: window.__craftyTest.call('readActiveLog') ?? null };
+    alive: s.isAlive, hidden: document.hidden, spawnProtectedMs: Math.max(0, 5000 - (Date.now() - (s._spawnTime || 0))) };
 };
 
 /** The body's translation. */
@@ -240,41 +240,44 @@ const standAt = ({ x, z, heading = 0, pitch = 0 }) => {
   return { at: [x, gy, z] };
 };
 
-/** IN THE PAGE: wait for the body to come to rest, aim the eye at the top of cell (x, z), and read the cell the game's
- *  build ray would place in; again, up to three times, while that cell is one the body's capsule fills (the executor's
- *  test, world/placeAtHit.js cellInCapsule). ok is null with no ground there, false when no aim came clear. */
-const aimClearOfBody = async ({ x, z }) => {
+/** IN THE PAGE: turn the camera, from where it is, at height `y` over the middle of cell (x, z); with no `y`, at the middle
+ *  of the top face of the ground there. */
+const aimAtCellTop = ({ x, z, y }) => {
   const s = window.useGameStore.getState();
-  const rb = s.playerRigidBodyRef?.current;
-  const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
-  const tries = [];
-  for (let t = 0; t < 3; t++) {
-    // Bounded by time, not frames: a starved software-GPU page draws 2 to 5 frames a second (#132's CI on 304b129).
-    for (let still = 0, until = performance.now() + 2500, last = rb.translation().y; still < 5 && performance.now() < until;) {
-      await frame();
-      const y = rb.translation().y;
-      still = Math.abs(y - last) < 0.003 ? still + 1 : 0;
-      last = y;
-    }
-    const top = s.getMobFloor?.(x + 0.5, z + 0.5, 120);
-    if (!Number.isFinite(top)) return { ok: null, tries };
+  const top = Number.isFinite(y) ? y : s.getMobFloor?.(x + 0.5, z + 0.5, 120);
+  if (!Number.isFinite(top)) return false;
+  const c = window.__threeCamera;
+  const dx = x + 0.5 - c.position.x;
+  const dz = z + 0.5 - c.position.z;
+  c.rotation.order = 'YXZ';
+  c.rotation.set(Math.atan2(top - c.position.y, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), 0);
+  c.updateMatrixWorld();
+  return true;
+};
+
+/** IN THE PAGE: aimAtCellTop again on the next mousedown, in a capture listener that runs before the game's handler, and
+ *  what the build ray reads there (window.__fnCellAim). Under a held lock CI's synthetic mouse turns the view 640 x 400 px
+ *  between an aim and the click (tests/e2e/talents.spec.js measured it), which took a 2 m aim at a lantern onto the
+ *  ground at the feet; an aim set on the click's own mousedown is the one the click is made with. */
+const armAimAtCell = ({ x, z, y }) => {
+  window.__fnCellAim = null;
+  window.addEventListener('mousedown', () => {
+    const s = window.useGameStore.getState();
+    const top = Number.isFinite(y) ? y : s.getMobFloor?.(x + 0.5, z + 0.5, 120);
     const c = window.__threeCamera;
+    if (!Number.isFinite(top) || !c) { window.__fnCellAim = { aimed: false }; return; }
+    const dx = x + 0.5 - c.position.x;
+    const dz = z + 0.5 - c.position.z;
     c.rotation.order = 'YXZ';
-    const look = { pitch: Math.atan2(top - c.position.y, Math.hypot(x + 0.5 - c.position.x, z + 0.5 - c.position.z)),
-      yaw: Math.atan2(-(x + 0.5 - c.position.x), -(z + 0.5 - c.position.z)) };
-    c.rotation.set(look.pitch, look.yaw, 0);
+    c.rotation.set(Math.atan2(top - c.position.y, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), 0);
     c.updateMatrixWorld();
-    for (let i = 0; i < 3; i++) await frame();
-    const cell = window.GameMethods?.castBuildRay?.()?.placeCell;
-    const col = rb.collider(0);
-    const r = col.radius(), hh = col.halfHeight();
-    const fills = (p) => !!cell && Math.hypot(Math.max(cell.x - p.x, 0, p.x - (cell.x + 1)),
-      Math.max(cell.y - (p.y + hh), 0, (p.y - hh) - (cell.y + 1)), Math.max(cell.z - p.z, 0, p.z - (cell.z + 1))) < r;
-    const at = rb.translation(), next = rb.nextTranslation();
-    tries.push({ cell, at: [at.x, at.y, at.z].map((v) => +v.toFixed(3)), eyeY: +c.position.y.toFixed(3) });
-    if (cell && !fills(at) && !fills(next)) return { ok: true, tries, look };
-  }
-  return { ok: false, tries };
+    const ray = window.GameMethods?.castBuildRay?.();
+    window.__fnCellAim = {
+      aimed: true, at: +performance.now().toFixed(1), ray: ray ? `${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : null,
+      active: window.__craftyTest.call('readIntents').active === true,
+    };
+  }, { capture: true, once: true });
+  return true;
 };
 
 /** Drawn frames until the store's playerPosition has followed the body to (x, z), two at least and `n` at most. */
@@ -363,15 +366,8 @@ async function withinPageTicks(page, cond, arg) {
 const keepPlayerAlive = () => {
   window.__fnKeepAlive = () => {
     const s = window.useGameStore.getState();
-    if (!s.isAlive) {
-      // A death drops the input gate (Components.jsx resetInput) and the clock stops with it; the Respawn button's lock
-      // request, which a headless page refuses, would not raise it again. So it is raised here, as startPlayActive
-      // raises it, and the death is kept for the beat's log (lantern-ward-lend (h) died about 10 units into day 2 on
-      // smooth ground and its clock stood at 1797.5 with the gate shut, cbd4d9e shard 5).
-      s.respawn();
-      window.__craftyTest.call('forcePlay');
-      (window.__fnDeaths ||= []).push(Math.round(s.gameTime));
-    } else if (s.playerHealth < s.maxHealth) window.useGameStore.setState({ playerHealth: s.maxHealth });
+    if (!s.isAlive) s.respawn();
+    else if (s.playerHealth < s.maxHealth) window.useGameStore.setState({ playerHealth: s.maxHealth });
   };
   window.__fnKeepAlive();
   return true;
@@ -389,8 +385,6 @@ async function crossInto(page, boundary, units, isDay, what, { keepAlive = false
   if (!(await withinPageTicks(page, phase, isDay))) {
     throw new Error(`PRESENCE: the clock never crossed into ${what} from ${units} units before it, in ${PAGE_TICKS} of the page's seconds: ${JSON.stringify(await page.evaluate(readClockGates))}`);
   }
-  const deaths = await page.evaluate(() => window.__fnDeaths ?? []);
-  if (deaths.length) console.log(`[first-night] into ${what}: kept alive through deaths at game time ${deaths.join(', ')}`);
 }
 
 async function stand(page, at) {
@@ -580,7 +574,7 @@ const armAimAt = ({ id, apex }) => {
     }
     window.__fnAim = {
       found: true, inCone, m: +Math.hypot(m.x - body.x, m.z - body.z).toFixed(2), dy: +(m.y - body.y - apex).toFixed(2),
-      active: window.__craftyTest.call('readIntents').active === true, ...(tried.length ? { tried } : {}),
+      active: window.__craftyTest.call('readIntents').active === true, at: +performance.now().toFixed(1), ...(tried.length ? { tried } : {}),
     };
   }, { capture: true, once: true });
 };
@@ -968,8 +962,10 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
   await page.mouse.click(640, 400);
   const aim = await page.evaluate(() => window.__fnAim);
   presence(aim?.found && aim.inCone && aim.active, `SETUP: on the click's own mousedown the captain was not in the swing's reach: ${JSON.stringify(aim)}`);
-  const killed = await page.waitForFunction((id) => !window.__craftyTest.call('readMobs').some((m) => m.id === id && m.health > 0), captainId, { timeout: 5000 })
-    .then(() => true, () => false);
+  // On the page's own seconds, not 5 wall seconds: the swing's damage lands in the click's own handler, and in both misses
+  // read on CI (c0572911, 90c81098) the page answered the next read 21 to 27 s after the string's one swing, with the
+  // captain gone. Read as a stall past the wait, not a swing that missed; `aim.at` and `after.now` now carry both times.
+  const killed = await withinPageTicks(page, (id) => !window.__craftyTest.call('readMobs').some((m) => m.id === id && m.health > 0), captainId);
   if (!killed) {
     // What the swing met, so a miss names its cause: the captain's state, a surface that took the input, the string.
     const after = await page.evaluate((id) => {
@@ -979,6 +975,7 @@ beat('e', 'captain: his kill by a real click brings day within 6 s, the rush wit
       const b = s.playerRigidBodyRef?.current?.translation?.();
       const panels = Object.keys(s).filter((k) => /^show[A-Z]/.test(k) && s[k] === true);
       return {
+        now: +performance.now().toFixed(1),
         captain: m ? { health: m.health, dist: b ? +Math.hypot(m.x - b.x, m.z - b.z).toFixed(2) : null, dy: b ? +(m.y - b.y).toFixed(2) : null } : 'gone',
         alive: s.isAlive, panels, victoryPending: !!s.victoryPending, slotConflict: !!s.slotConflict,
         string: t.call('readString'), stance: t.call('readStance'),
@@ -1081,7 +1078,7 @@ async function respawnSetup(page, lap) {
   return lantern;
 }
 
-beat('g', 'ward: the Forge sells a lantern; placed, 200 ambient attempts put none within 16 m of it; mined, some', async (page, ctx) => {
+beat('g', 'ward: the Forge sells a lantern; standing, 200 ambient attempts put none within 16 m of it; gone, some', async (page, ctx) => {
   const { red, standIn } = ctx;
   const t0 = Date.now();
   const lap = (what) => console.log(`[first-night] (g) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
@@ -1105,12 +1102,12 @@ beat('g', 'ward: the Forge sells a lantern; placed, 200 ambient attempts put non
     standIn('a lantern put in the bag by the store\'s addToInventory');
     await page.evaluate(() => window.useGameStore.getState().addToInventory('lantern', 1));
   }
-  let lantern = await placeLantern(page, { ...ctx, lap });
-  lap('lantern placed');
-  if (!lantern) {
-    standIn(`the place a lantern would stand (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}), for the attempts around it`);
-    lantern = LANTERN_STAND_IN;
-  }
+  // (g)'s subject is the ward, read off the store's lantern index (game/lights.js litLights): the lantern is seated in the
+  // record as a place's settle writes it, and emptied there as a mine records it. Placing and mining it by real clicks is
+  // beat (j): both on one starved page took (g) past its budget (a lantern placed 64 s in on 08b130bf, timeouts at 2.2 min).
+  const lantern = await seatLantern(page);
+  presence(lantern, `no ground at (${LANTERN_STAND_IN.x}, ${LANTERN_STAND_IN.z}) to stand a lantern on`);
+  lap('lantern seated');
   const away = { x: lantern.x - 40, z: lantern.z, heading: 90 };
   const attempts = () => page.evaluate((n) => {
     const out = window.__craftyTest.call('ambientAttempts', n);
@@ -1133,13 +1130,13 @@ beat('g', 'ward: the Forge sells a lantern; placed, 200 ambient attempts put non
   red('ward', hook && within(warded, 0, 16) === 0, hook
     ? `${within(warded, 0, 16)} of ${placedOf(warded)} placements within 16 m of the lantern (${within(warded, 16, 30)} at 16-30 m)`
     : 'no attempts to read the ward by: no ambientAttempts hook');
-  const mined = await mineLantern(page, lantern, ctx);
-  lap('lantern mined');
+  const mined = await unseatLantern(page, lantern);
+  lap('lantern gone');
   await stand(page, away);
   const open = hook ? await attempts() : null;
   if (open) read(open);
   red('open', Boolean(open) && mined && within(open, 0, 16) > 0, open
-    ? `${mined ? 'with the lantern mined' : 'the lantern not mined'}, ${within(open, 0, 16)} of ${placedOf(open)} placements within 16 m of its place: the ward reads nothing`
+    ? `${mined ? 'with the lantern gone from the index' : 'the lantern still indexed'}, ${within(open, 0, 16)} of ${placedOf(open)} placements within 16 m of its place: the ward reads nothing`
     : 'no attempts to read the open ground by: no ambientAttempts hook');
 });
 
@@ -1187,7 +1184,34 @@ beat('i', 'respawn, the lantern mined: a fall beside its place rises at the Hear
     : `no lantern was placed and mined, so a death beside its place cannot show the fallback (rose ${d.rose.hearth.toFixed(1)} m from the Hearth)`);
 });
 
-// --- the lantern, for (f), (g) and (i): chosen on the hotbar by the real wheel, placed by a real right click, mined by a left ---
+beat('j', 'lantern: placed by a real right click and mined by a real left click, each aimed on its own mousedown', async (page, ctx) => {
+  // Its own page and budget, apart from (g): the clicks' stand, settle and aim on a starved runner took (g) past its 120 s
+  // (a lantern placed 64 s in on 08b130bf, 2.2 min timeouts), and the ward needs none of them.
+  const { red } = ctx;
+  const t0 = Date.now();
+  const lap = (what) => console.log(`[first-night] (j) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  await enterPlay(page);
+  await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0));
+  lap('in play');
+  const at = await placeLantern(page, ctx, lap);
+  if (!at) return;
+  lap('lantern placed');
+  // Mined by a left click aimed at the lantern's middle on its own mousedown: an aim set before the click was turned by
+  // CI's synthetic mouse onto the ground at the feet (REVIEW:first-night:g-click-mines-underfoot, 143cb229, 82c811ba).
+  await page.evaluate(armAimAtCell, { x: at.x, z: at.z, y: at.y + 0.5 });
+  await page.evaluate(frames, 2);
+  await holdActive(page);
+  const clickedAt = Date.now();
+  await page.mouse.click(640, 400);
+  const gone = await withinPageTicks(page, () => (window.useGameStore.getState().lanterns?.length ?? 0) === 0);
+  lap('mine read');
+  if (gone && (Date.now() - clickedAt) / 1000 > 5) console.log(`[first-night] the lantern went ${((Date.now() - clickedAt) / 1000).toFixed(1)} s after the click`);
+  red('mine', gone, `a real left click aimed at the lantern at ${at.x},${at.y},${at.z} left it in the index: the aim on its mousedown `
+    + `${JSON.stringify(await page.evaluate(() => window.__fnCellAim))}, the cell holds `
+    + JSON.stringify(await page.evaluate((k) => window.useGameStore.getState().worldBlocks?.get(k) ?? null, `${at.x}_${at.y}_${at.z}`)));
+});
+
+// --- the lantern, for (j): chosen on the hotbar by the real wheel, placed by a real right click, mined by a left ---
 
 /** Wait until the streamer has no chunk asked of the worker and not yet mounted: the worker answers an edit after the
  *  generations queued before it, and on a slow runner a click while chunks were still generating paid for the lantern
@@ -1198,7 +1222,7 @@ async function worldSettled(page) {
     .catch(async () => { throw new Error(`PRESENCE: the streamer still had ${await page.evaluate(() => window.__craftyTest.call('readChunksInFlight'))} chunks in flight after 60 s`); });
 }
 
-async function placeLantern(page, { red, lap = () => {} }) {
+async function placeLantern(page, { red }, lap = () => {}) {
   presence((await page.locator('[data-hotbar-block]').count()) > 0, 'the hotbar shows no slot at all: no lantern slot could be read');
   const slot = page.locator('[data-hotbar-block="lantern"]');
   if (!red('slot', (await slot.count()) === 1, 'no lantern slot on the hotbar: block 16 is not in the game')) {
@@ -1222,70 +1246,27 @@ async function placeLantern(page, { red, lap = () => {} }) {
     await page.waitForFunction((was) => window.useGameStore.getState().selectedBlock !== was, from, { timeout: 3000 }).catch(() => {});
     await page.waitForTimeout(120); // past the stepper's 80 ms gesture gap: the next notch is its own gesture, one slot
   }
-  lap('lantern selected');
   presence((await picked()) === 'lantern', `the wheel never reached the lantern slot (selected ${JSON.stringify(await picked())}, slots ${slots.join(' ')})`);
+  lap('lantern selected');
   await stand(page, { x: LANTERN_STAND[0], z: LANTERN_STAND[1], heading: 0, pitch: -50 });
+  lap('at the lantern stand');
   // The eye is aimed at the top of the ground cell two ahead, not by a fixed pitch: where the ground steps down toward the
   // body the fixed pitch met the step's side, and the cell in front of that face is the one the body stands in ("No room:
   // you're standing there", 8c4eefb0, (f) and (g) 3/3).
-  lap('stood');
   await worldSettled(page);
-  lap('world settled');
-  await holdActive(page);
-  // The body dropped from 1.2 m over the ground has to be at rest before the aim, and the cell the game would place in
-  // is read back from the game, not assumed: an eye still moving after the aim put the ray's cell where the body stands
-  // ("No room", #132's CI on 31886f8, (g) 3/3, though the ray read 20 s later placed clear of the body).
-  const aim = await page.evaluate(aimClearOfBody, { x: LANTERN_STAND[0], z: LANTERN_STAND[1] - 2 });
-  presence(aim.ok !== null, 'no ground two cells ahead of the stand to aim at');
-  lap(`aimed (${aim.tries.length} tries)`);
-  if (!aim.ok) console.log(`[first-night] the aim at the lantern cell never came clear of the body: ${JSON.stringify(aim)}`);
+  lap('world settled at the stand');
+  presence(await page.evaluate(aimAtCellTop, { x: LANTERN_STAND[0], z: LANTERN_STAND[1] - 2 }), 'no ground two cells ahead of the stand to aim at');
+  await page.evaluate(frames, 10);
   await holdActive(page);
   const mark = await noticeMark(page);
   const before = await page.evaluate(() => window.__craftyTest.call('readCompatMouse'));
   // A refusal raises its text through addNotification with no notice key, so the DOM log above never holds it.
   const raised = await raisedMark(page);
   const inFlight = await page.evaluate(() => window.__craftyTest.call('readChunksInFlight'));
-  // What the place verb itself was handed, and the body it measured, at the click: the aim read just before it placed
-  // clear of the body, yet the click was refused as in the way (#132's CI on 9bae844, (g) 3/3).
-  await page.evaluate(() => {
-    const verbs = window.GameMethods?.terrainVerbs;
-    if (!verbs?.place || verbs.__fnSeen) return;
-    const place = verbs.place;
-    verbs.__fnSeen = [];
-    verbs.place = (h) => {
-      const s = window.useGameStore.getState();
-      const rb = s.playerRigidBodyRef?.current;
-      const cols = [];
-      for (let i = 0; i < (rb?.numColliders() ?? 0); i++) {
-        const c = rb.collider(i);
-        cols.push({ off: c.translationWrtParent(), at: c.translation(), r: c.radius(), hh: c.halfHeight() });
-      }
-      verbs.__fnSeen.push({ hit: h && { p: [h.hitPoint.x, h.hitPoint.y, h.hitPoint.z], n: h.normal, cell: h.placeCell },
-        at: rb?.translation(), next: rb?.nextTranslation(), cols, mode: s.buildingMode, size: s.buildSize });
-      return place(h);
-    };
-  });
-  // The aim is set again on the click's own mousedown, by a capture listener on window, which runs before the game's
-  // handler: under pointer lock Playwright's synthetic move to the click point is a look (src/input/pointerLook.js), and
-  // it turned the view down to the pitch clamp between the aim and the click (the verb was handed the cell under the
-  // feet, #132's CI on 6fb4387, (g) 3/3; tests/e2e/talents.spec.js measured the same turn).
-  if (aim.look) {
-    await page.evaluate((look) => {
-      window.__fnLanternAim = null;
-      window.addEventListener('mousedown', () => {
-        const c = window.__threeCamera;
-        const was = { pitch: +c.rotation.x.toFixed(3), yaw: +c.rotation.y.toFixed(3) };
-        c.rotation.order = 'YXZ';
-        c.rotation.set(look.pitch, look.yaw, 0);
-        c.updateMatrixWorld();
-        window.__fnLanternAim = { was, cell: window.GameMethods?.castBuildRay?.()?.placeCell ?? null };
-      }, { capture: true, once: true });
-    }, aim.look);
-  }
+  await page.evaluate(armAimAtCell, { x: LANTERN_STAND[0], z: LANTERN_STAND[1] - 2 });
+  lap('aimed, clicking');
   const clickedAt = Date.now();
   await page.mouse.click(640, 400, { button: 'right' });
-  const seen = await page.evaluate(() => ({ verb: window.GameMethods?.terrainVerbs?.__fnSeen ?? null, atDown: window.__fnLanternAim ?? null }));
-  console.log(`[first-night] the place verb saw ${JSON.stringify(seen)}`);
   const bagAfterClick = await page.evaluate(() => window.useGameStore.getState().inventory.blocks.lantern ?? 0);
   // These beats judge where a fall rises and what a ward keeps out; the lantern is their setup, so how soon it stands is
   // logged, not judged. On a starved software-GPU page the worker's answer was handled 6 to 8 s after the click with no
@@ -1295,13 +1276,13 @@ async function placeLantern(page, { red, lap = () => {} }) {
   const tookS = (Date.now() - clickedAt) / 1000;
   if (placed && tookS > 5) console.log(`[first-night] the lantern stood ${tookS.toFixed(1)} s after the click (${inFlight} chunks in flight at it)`);
   const why = placed ? '' : `, ${bagAfterClick} in the bag just after the click, the lantern not by 20 s (${inFlight} chunks in flight at the click), `
+    + `the aim on its mousedown ${JSON.stringify(await page.evaluate(() => window.__fnCellAim))}, `
     + `raised ${JSON.stringify(await raisedSince(page, raised))}` + await page.evaluate(() => {
     const s = window.useGameStore.getState();
     const ray = window.GameMethods?.castBuildRay?.();
     return ` (gate ${window.__craftyTest.call('readIntents').active ? 'live' : 'shut'}, selected ${s.selectedBlock}, `
-      + `${s.inventory.blocks.lantern ?? 0} in the bag, the build ray ${ray ? `on ${ray.targetedX},${ray.targetedY},${ray.targetedZ} placing at ${JSON.stringify(ray.placeCell)} (normal ${JSON.stringify(ray.normal)})` : 'on nothing'}, `
-      + `the body at ${JSON.stringify(s.playerRigidBodyRef?.current?.translation?.())}, the camera at ${JSON.stringify(window.__threeCamera.position)}, `;
-  }) + `the aim ${JSON.stringify(aim)}, the place verb saw ${JSON.stringify(seen)}, the press read ${JSON.stringify({ before, after: await page.evaluate(() => window.__craftyTest.call('readCompatMouse')) })}, `
+      + `${s.inventory.blocks.lantern ?? 0} in the bag, the build ray ${ray ? `on ${ray.targetedX},${ray.targetedY},${ray.targetedZ}` : 'on nothing'}, `;
+  }) + `the press read ${JSON.stringify({ before, after: await page.evaluate(() => window.__craftyTest.call('readCompatMouse')) })}, `
     + `notices ${JSON.stringify(await noticesSince(page, mark))})`;
   if (!red('place', placed, `a real right click with the lantern selected placed none${why}`)) return null;
   return (await page.evaluate(readNight)).lanterns[0];
@@ -1326,28 +1307,6 @@ async function unseatLantern(page, at) {
     s.setWorldBlocks(new Map(s.worldBlocks).set(k, 0));
     return (window.useGameStore.getState().lanterns?.length ?? 0) === 0;
   }, `${at.x}_${at.y}_${at.z}`);
-}
-
-/** The lantern mined by the game's own mine verb (GameMethods.terrainVerbs.mine, world/mineAtHit.js), handed its cell as
- *  a left click's build ray hands it: (g)'s subject is the ward, open again once the lantern is gone, and the click's own
- *  aim is not. A real left click 2 m from it mined the cell under the player on starved runners instead (143cb229 and
- *  82c811ba shard 5: the ray read the lantern before and after the click, the verb was handed the cell below the feet;
- *  `REVIEW:first-night:g-click-mines-underfoot`), and its stand, settle and aim cost (g) the 30 s that took it past its
- *  budget (3be47666). Whether the index let the lantern go. */
-async function mineLantern(page, at, { red }) {
-  const held = (await page.evaluate(readNight)).lanterns?.length ?? 0;
-  if (!red('mine', held === 1, `no lantern in the store's index to mine (it holds ${held})`)) return false;
-  const handed = await page.evaluate(({ x, y, z }) => {
-    const verbs = window.GameMethods?.terrainVerbs;
-    if (!verbs?.mine) return false;
-    verbs.mine({ targetedX: x, targetedY: y, targetedZ: z, targetCoords: `${x}_${y}_${z}` });
-    return true;
-  }, at);
-  presence(handed, 'the game publishes no mine verb (GameMethods.terrainVerbs.mine)');
-  const gone = await page.waitForFunction(() => (window.useGameStore.getState().lanterns?.length ?? 0) === 0, null, { timeout: 8000 })
-    .then(() => true, () => false);
-  return red('mine', gone, `the mine verb handed the lantern's cell ${at.x},${at.y},${at.z} left it in the index: `
-    + JSON.stringify(await page.evaluate((k) => window.useGameStore.getState().worldBlocks?.get(k), `${at.x}_${at.y}_${at.z}`)));
 }
 
 /** Stand at `at`, fall to a lethal hit, press Respawn, and hold the input gate again; where the body rose. A respawn
@@ -1389,6 +1348,6 @@ export const denominator = () => {
     + `${awaiting.length} await their units (${awaiting.map((id) => `${id}: ${unitsOf(AWAITS[id]).join(' ')}`).join('; ') || 'none'}), `
     + `${reds} reds recorded; ${OPT_IN ? 'FIRST_NIGHT_AWAITING=1: the awaiting beats run, red as recorded' : 'the awaiting beats are skipped (FIRST_NIGHT_AWAITING=1 runs them red)'}`);
   expect(declared, 'the beats are not each registered once, in order').toEqual([...BEATS]);
-  expect(Object.values(SPLIT).flat(), 'the spec files do not declare each of the nine beats once, in order').toEqual([...BEATS]);
+  expect(Object.values(SPLIT).flat(), 'the spec files do not declare each of the ten beats once, in order').toEqual([...BEATS]);
   expect(Object.keys(AWAITS).filter((id) => !BEATS.includes(id)), 'AWAITS lists a beat the file does not have').toEqual([]);
 };

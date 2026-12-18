@@ -44,7 +44,7 @@ D+3. **Reflection, and the process fix.** Every one of the five failures was an 
      were spent on copies, not on the game.
      The last red was not the ground at all: under pointer lock Playwright's move to the click point is itself a look,
      and it turned the camera to the pitch clamp between (g)'s aim and its right click, so the place verb was handed
-     the cell under the feet. talents.spec.js and (e) had already learned to aim on the click's own mousedown; (g) now
+     the cell under the feet. talents.spec.js and (e) had already learned to aim on the click's own mousedown; the lantern placing (now beat (j)) now
      does too. The same turn very likely explains `REVIEW:first-night:g-click-mines-underfoot` (a left click that
      mined below the feet), which makes it a test artifact rather than a game bug; that row's lane can confirm it the
      same way. The rule for every real click a spec aims: set the aim in a capture mousedown listener, never before.

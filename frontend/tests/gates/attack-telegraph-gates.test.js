@@ -123,7 +123,7 @@ describe('boss lava-AoE telegraph gates (M2 #4 Slice 3)', () => {
   });
   it('lava damage is GATED on the telegraph having elapsed (forming = harmless)', () => {
     expect(boss).toMatch(/const forming = now < l\.telegraphUntil/);
-    expect(boss).toMatch(/if \(!forming && distSq < 7\.56\)/);
+    expect(boss).toMatch(/if \(!forming && lavaBurns\(l\.position, cin\.player\)/);
   });
   it('the forming ring grows in via windupRamp (the visible warning)', () => {
     expect(boss).toMatch(/windupRamp\(now, l\.telegraphUntil, LAVA_WINDUP_MS\)/);

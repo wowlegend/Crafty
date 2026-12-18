@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { stepEnemyProjectiles, ENEMY_PROJECTILE_SPEED_SCALE, ENEMY_PROJECTILE_HIT_RADIUS, ENEMY_PROJECTILE_TTL_SEC } from './enemyProjectiles.js';
+import { stepEnemyProjectiles, arrowLaunch, ARCHER_DRAW_HEIGHT, ARROW_SOURCE_BACK_M, ENEMY_PROJECTILE_SPEED_SCALE, ENEMY_PROJECTILE_HIT_RADIUS, ENEMY_PROJECTILE_TTL_SEC } from './enemyProjectiles.js';
 
 const mk = (pos, vel, age = 0) => ({ id: 1, position: new THREE.Vector3(...pos), velocity: new THREE.Vector3(...vel), age });
 const FAR_PLAYER = new THREE.Vector3(999, 999, 999);
@@ -105,5 +105,57 @@ describe('stepEnemyProjectiles — a frame spike cannot tunnel an arrow through 
     const a = arrow(-5);
     stepEnemyProjectiles([a], NaN, PLAYER);
     expect(Number.isFinite(a.position.z)).toBe(true);
+  });
+});
+
+describe('stepEnemyProjectiles — a wall stops an arrow', () => {
+  // A wall face across the arrow's path at x = WALL: blocked(a, b) when the segment from a to b crosses it.
+  const WALL = -2;
+  const crosses = (a, b) => (a.x - WALL) * (b.x - WALL) <= 0 && a.x !== b.x;
+  const PLAYER = new THREE.Vector3(0, 0, 0);
+  const arrow = (x) => mk([x, 0, 0], [0.4, 0, 0]);
+
+  it('an arrow that meets the wall is spent: no hit, and gone', () => {
+    const { hits, survivors } = stepEnemyProjectiles([arrow(-6)], 0.5, PLAYER, crosses);
+    expect(hits).toBe(0);
+    expect(survivors).toHaveLength(0);
+  });
+
+  it('an arrow within the hit radius but with a wall between it and the player does not hit through the wall', () => {
+    // The arrow sits 1.4 m from the player, inside the hit radius, with a wall at x = -0.6 between them.
+    const between = (a, b) => (a.x + 0.6) * (b.x + 0.6) <= 0 && a.x !== b.x;
+    const { hits } = stepEnemyProjectiles([mk([-1.4, 0, 0], [0, 0, 0])], 0.02, PLAYER, between);
+    expect(hits).toBe(0);
+  });
+
+  it('with no wall on its way the same arrow still lands', () => {
+    const { hits } = stepEnemyProjectiles([arrow(-6)], 0.5, PLAYER, () => false);
+    expect(hits).toBe(1);
+  });
+});
+
+describe('arrowLaunch — an archer holds its arrow at a player behind a wall', () => {
+  const wallAt = (W) => (a, b) => (a.x - W) * (b.x - W) <= 0 && a.x !== b.x;
+
+  it('with a wall between its chest and the player it does not loose', () => {
+    expect(arrowLaunch([-8, 0, 0], [0, 1.6, 0], wallAt(-3))).toBeNull();
+  });
+
+  it('in the open it looses a metre out from its chest, toward the player', () => {
+    const shot = arrowLaunch([-8, 0, 0], [0, ARCHER_DRAW_HEIGHT, 0], wallAt(5));
+    expect(shot.dir).toEqual({ x: 1, y: 0, z: 0 });
+    expect(shot.origin).toEqual({ x: -7, y: ARCHER_DRAW_HEIGHT, z: 0 });
+  });
+});
+
+describe('a landed arrow says where it came from', () => {
+  it('gives a point back along its flight, so the hit is shown from the arrow\'s side', () => {
+    const p = { position: new THREE.Vector3(-0.2, 0, 0), velocity: new THREE.Vector3(0.4, 0, 0), age: 0 };
+    const { hits, landed } = stepEnemyProjectiles([p], 1 / 60, new THREE.Vector3(0, 0, 0));
+    expect(hits).toBe(1);
+    expect(landed).toHaveLength(1);
+    expect(landed[0][0]).toBeCloseTo(p.position.x - ARROW_SOURCE_BACK_M, 6);
+    expect(landed[0][1]).toBeCloseTo(0, 6);
+    expect(landed[0][2]).toBeCloseTo(0, 6);
   });
 });

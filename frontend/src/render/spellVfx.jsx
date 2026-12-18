@@ -691,3 +691,5 @@ const ChainArc = React.memo(({ arc }) => {
 EnhancedSpellProjectile.displayName = 'crafty:spell-vfx';
 
 export { EnhancedSpellProjectile, SpellImpactPop, CastTelegraph, ChainArc };
+// The ground's half of an impact (the mark, the ring, the debris), lazy with the rest of the spell look.
+export { ImpactPools, spawnImpact, impactPoolsLive, advanceImpactPools, STAGED_IMPACT_AGE_MS } from './ImpactPools.jsx';

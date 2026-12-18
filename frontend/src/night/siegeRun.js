@@ -65,11 +65,18 @@ export function createSiegeDirector(deps) {
     delete e.routUntil;
     delete e.routFrom;
   };
+  // A released marcher is one of the day's mobs from then on: untagged, the horn's clearance may retire it to make room
+  // for a later night's waves (siegeDirector hornClearance skips the siege's own), and the Hearth's calm turns it away
+  // by day (night/hearthCalm.js). Left tagged, night 1's survivors held their cap slots into night 2 for good, and its
+  // third wave stood short of its captain (lantern-ward-lend (h) on 72cea830: 12 from night 1 and 8 placed, cap 20).
   const release = () => {
     for (const e of mobs()) {
       if (!tracks.has(e.id)) continue;
       delete e.marchX;
       delete e.marchZ;
+      delete e.siegeRole;
+      delete e.siegeWave;
+      e.natural = true;
       unrout(e);
     }
     tracks.clear();
