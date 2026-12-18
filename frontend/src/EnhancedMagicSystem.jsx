@@ -275,7 +275,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       projectilesRef.current.push(newProjectile);
       projectilesDirty.current = true;
 
-      // True only here, with the projectile out: Components applies an armed imbue's spend to a cast that went out.
+      // Counted here, with the projectile out, so a press refused for mana or life adds no cast to the Stats panel or
+      // the spell achievements. True only here: Components applies an armed imbue's spend to a cast that went out.
+      useGameStore.getState().onSpellCast?.();
       return true;
     }});
 

@@ -445,7 +445,6 @@ export const Player = ({ isWorldBuilt }) => {
     if (store.castSpell) {
       const currentSpell = store.activeSpell || 'fireball';
       cast = store.castSpell(currentSpell) === true;
-      if (store.onSpellCast) store.onSpellCast();
     }
 
     // The latch's decision is applied only to a cast that went out. castSpell refuses one it has no mana for, and says
