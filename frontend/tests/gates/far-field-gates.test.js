@@ -1,15 +1,17 @@
 import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
 import {
   FAR_WATER_SINK, FAR_OUTER, FAR_RECENTRE, FAR_CANOPY, FAR_CANOPY_HEIGHT, FAR_WATER_LINEAR,
   farInnerRadius, snapCentre, layerMeanLinear, farColumn, farFieldGeometry, farFieldVertices, farFieldIndex, carriesCanopy,
-  farFieldVertexSteps, horizonInnerRadius, HORIZON_OUTER, HORIZON_RECENTRE, FAR_SKIRT,
+  farFieldVertexSteps, horizonInnerRadius, HORIZON_OUTER, HORIZON_RECENTRE, FAR_SKIRT, FAR_RINGS, FAR_SECTORS,
+  HORIZON_RINGS, HORIZON_SECTORS,
 } from '../../src/world/farField.js';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { SEA_LEVEL, WAVES } from '../../src/world/oceanProfile.js';
 import { carriersOf, sourceTexts } from './_srcWalk.js';
-import { farFieldMaterialFactory } from '../../src/world/FarField.jsx';
+import { farFieldMaterialFactory, ringGeometry } from '../../src/world/FarField.jsx';
 import { seedClimate, surfaceBlockAt } from '../../src/world/climate.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
@@ -45,6 +47,8 @@ import { makeWorldNoise } from '../../src/world/worldNoise.js';
  *   P3 FarField builds its own texture array again
  *   (review #4:) P4 computeVertexNormals back on the rebuild path   P5 plausible-wrong: flatShading turned off
  *   while the normals stay uncomputed (the ring would light with a zero normal)
+ *   (which way the ring faces:) F1 the ring wound to face the ground again   F2 the skirt wound to face outward
+ *   F3 no skirt band in the index   F4 FarField: the near ring drawn with the index that has no skirt band
  *
  * BLIND SPOT: nothing here renders. Whether the ring reads as land to the horizon, meets the ocean plane without
  * a seam, and vanishes over loaded terrain is judged from a same-renderer capture (plan Tasks 2 and 3).
@@ -353,5 +357,77 @@ describe('the ore glow is spliced into the near terrain only (weak, structural)'
   });
   it('nothing else — the far field included — imports the leaf terms', () => {
     expect(carriersOf(/from '\.\/leafFeel\.js'|from '\.\.\/world\/leafFeel\.js'/)).toEqual(['world/terrainMaterial.js', 'world/terrainNodeMaterial.js']);
+  });
+});
+
+/**
+ * Which way the ring's triangles face. The material culls back faces (three's default FrontSide), so a triangle wound
+ * the wrong way is never drawn from where the player looks at it. Wound facing down, a seen-from-above ring drew only
+ * the far slopes of hills (their screen winding flips) and none of the flat sea, which showed the sky's horizon colour
+ * past the ocean plane (registry REVIEW:world-w2:far-sea-white).
+ */
+describe('which way the ring faces', () => {
+  const sea = () => ({ isWater: true });
+  const faceNormals = (positions, index) => {
+    const out = [];
+    for (let t = 0; t < index.length; t += 3) {
+      const [a, b, c] = [index[t] * 3, index[t + 1] * 3, index[t + 2] * 3];
+      const u = [positions[b] - positions[a], positions[b + 1] - positions[a + 1], positions[b + 2] - positions[a + 2]];
+      const v = [positions[c] - positions[a], positions[c + 1] - positions[a + 1], positions[c + 2] - positions[a + 2]];
+      out.push({ n: [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], a, b, c });
+    }
+    return out;
+  };
+
+  it('every triangle of a flat ring faces the sky', () => {
+    const rings = 12, sectors = 48;
+    const v = farFieldVertices({ cx: 0, cz: 0, r0: INNER, r1: FAR_OUTER, rings, sectors, sample: sea, means: MEANS });
+    const faces = faceNormals(v.positions, farFieldIndex(rings, sectors));
+    expect(faces.length).toBe((rings - 1) * sectors * 2);
+    expect(faces.filter((f) => !(f.n[1] > 0)).length, 'triangles facing the ground').toBe(0);
+  });
+
+  it('the skirt faces in, toward the ring\'s centre, where the player stands', () => {
+    const rings = 12, sectors = 48;
+    const v = farFieldVertices({ cx: 30, cz: -50, r0: INNER, r1: FAR_OUTER, rings, sectors, sample: sea, means: MEANS, skirt: FAR_SKIRT });
+    const index = farFieldIndex(rings, sectors, FAR_SKIRT);
+    const faces = faceNormals(v.positions, index);
+    expect(faces.length).toBe(rings * sectors * 2);
+    const ring = faces.slice(0, (rings - 1) * sectors * 2), skirt = faces.slice((rings - 1) * sectors * 2);
+    expect(ring.filter((f) => !(f.n[1] > 0)).length, 'ring triangles facing the ground').toBe(0);
+    const outward = skirt.filter((f) => {
+      const P = v.positions, mx = (P[f.a] + P[f.b] + P[f.c]) / 3 - 30, mz = (P[f.a + 2] + P[f.b + 2] + P[f.c + 2]) / 3 + 50;
+      return !(f.n[0] * mx + f.n[2] * mz < 0);
+    });
+    expect(outward.length, 'skirt triangles facing away from the player').toBe(0);
+  });
+
+  it('the meshes FarField draws carry those indices: the near ring with its skirt band, the horizon ring without', () => {
+    const near = ringGeometry(FAR_RINGS, FAR_SECTORS, FAR_SKIRT), horizon = ringGeometry(HORIZON_RINGS, HORIZON_SECTORS, 0);
+    expect(Array.from(near.index.array)).toEqual(Array.from(farFieldIndex(FAR_RINGS, FAR_SECTORS, FAR_SKIRT)));
+    expect(Array.from(horizon.index.array)).toEqual(Array.from(farFieldIndex(HORIZON_RINGS, HORIZON_SECTORS)));
+    expect(near.index.count).toBe(FAR_RINGS * FAR_SECTORS * 6);
+    near.dispose(); horizon.dispose();
+  });
+
+  it('seen from the coast lookbook pose, every far-sea triangle on screen is a front face', () => {
+    const cam = new THREE.PerspectiveCamera(75, 1.6, 0.1, 3000);
+    cam.position.set(-60, 78, 40);
+    cam.lookAt(-110, 22, -6);
+    cam.updateMatrixWorld();
+    const c = snapCentre(-60, 40);
+    const v = farFieldVertices({ cx: c.x, cz: c.z, r0: INNER, r1: FAR_OUTER, sample: sea, means: MEANS, skirt: FAR_SKIRT });
+    const index = farFieldIndex(undefined, undefined, FAR_SKIRT);
+    const p = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    let front = 0, back = 0;
+    for (let t = 0; t < index.length; t += 3) {
+      for (let k = 0; k < 3; k++) p[k].fromArray(v.positions, index[t + k] * 3).project(cam);
+      if (p.some((q) => Math.abs(q.x) > 1 || Math.abs(q.y) > 1 || q.z > 1)) continue;
+      // three's front face is counter-clockwise in normalised device coordinates.
+      const area = (p[1].x - p[0].x) * (p[2].y - p[0].y) - (p[2].x - p[0].x) * (p[1].y - p[0].y);
+      if (area > 0) front++; else back++;
+    }
+    expect(front, 'far-sea triangles in view').toBeGreaterThan(1000);
+    expect(back, 'far-sea triangles culled as back faces').toBe(0);
   });
 });

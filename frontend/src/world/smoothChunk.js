@@ -6,8 +6,8 @@
 // (`ground`, 8 KB), set where generation's last byte is the terrain pass's and is solid, cleared by every edit. A dungeon's
 // stone wall, a trunk, the Hearth's cap, a dug cell, a placed block (even one matching the ground it fills) is not ground.
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex } from './chunkLayout.js';
-import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, groundHeight } from './smoothMesher.js';
-import { columnSurface } from './columnSurface.js';
+import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, groundHeight, fieldScale } from './smoothMesher.js';
+import { columnSurface, columnGround } from './columnSurface.js';
 import { BIOME_ID } from './biomeTable.js';
 import { bladeTransform } from '../game/grassVariation.js';
 
@@ -47,16 +47,30 @@ export function chunkColumns(noise2D, cx, cz) {
   const n = SPAN * SPAN;
   const out = {
     surface: new Float32Array(n), topY: new Int16Array(n), biome: new Uint8Array(n), top: new Uint8Array(n), second: new Uint8Array(n),
+    scale: new Float32Array(n),
   };
-  for (let z = -APRON; z < CHUNK_SIZE + APRON; z++) {
-    for (let x = -APRON; x < CHUNK_SIZE + APRON; x++) {
+  // The field's scale is the ground's slope at a column, from its neighbours on each side; the apron's rim has its
+  // outer neighbour one column further out, so the ground is read on a ring one wider than the apron.
+  const W = SPAN + 2;
+  const ground = new Float32Array(W * W);
+  for (let z = -APRON - 1; z < CHUNK_SIZE + APRON + 1; z++) {
+    for (let x = -APRON - 1; x < CHUNK_SIZE + APRON + 1; x++) {
+      const rim = x < -APRON || z < -APRON || x >= CHUNK_SIZE + APRON || z >= CHUNK_SIZE + APRON;
+      const col = rim ? columnGround(noise2D, cx * CHUNK_SIZE + x, cz * CHUNK_SIZE + z) : columnSurface(noise2D, cx * CHUNK_SIZE + x, cz * CHUNK_SIZE + z);
+      ground[(z + APRON + 1) * W + (x + APRON + 1)] = col.groundY;
+      if (rim) continue;
       const c = (z + APRON) * SPAN + (x + APRON);
-      const col = columnSurface(noise2D, cx * CHUNK_SIZE + x, cz * CHUNK_SIZE + z);
       out.surface[c] = col.groundY + 0.5;
       out.topY[c] = col.surfaceY;
       out.biome[c] = BIOME_ID[col.biome.name] ?? 0;
       out.top[c] = col.surfaceBlock;
       out.second[c] = col.secondaryBlock;
+    }
+  }
+  for (let z = 0; z < SPAN; z++) {
+    for (let x = 0; x < SPAN; x++) {
+      const g = (z + 1) * W + (x + 1);
+      out.scale[z * SPAN + x] = fieldScale(ground[g], ground[g - 1], ground[g + 1], ground[g - W], ground[g + W]);
     }
   }
   return out;
@@ -161,7 +175,7 @@ export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chu
   if (!cubeBuf || cubeBuf.length !== blocks.length) cubeBuf = new Uint8Array(blocks.length);
   const cubes = generateMesh(cx, cz, cubeBlocks(blocks, ground, cubeBuf), biomeIds);
   const { kind, type, height, synthetic } = fieldInputs(columns, chunkAt);
-  const s = buildField({ kind, surface: columns.surface, topY: columns.topY, out: fieldBuf, height });
+  const s = buildField({ kind, surface: columns.surface, topY: columns.topY, scale: columns.scale, out: fieldBuf, height });
   const surfaceMesh = smoothMesh(s, type, columns.biome, height);
   return { mesh: mergeMeshes(cubes, surfaceMesh), synthetic };
 }

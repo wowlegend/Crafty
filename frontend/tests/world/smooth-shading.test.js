@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildField, smoothMesh, fieldIndex, SPAN, APRON, SMOOTH, AIR } from '../../src/world/smoothMesher.js';
+import { buildField, smoothMesh, fieldIndex, fieldScale, SPAN, APRON, SMOOTH, AIR } from '../../src/world/smoothMesher.js';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 
 // SMOOTH AO (World W2; REVIEW:world-w2:smooth-ao). The smooth ground's vertices carry the cube mesher's 0..3 occlusion
@@ -27,7 +27,15 @@ function world(ground, { cx = 0, cz = 0, dig } = {}) {
       }
     }
   }
-  const s = buildField({ kind, surface, topY, height: HEIGHT });
+  // The field's scale as a chunk computes it, from the ground's own neighbours, so two chunks agree on the apron's rim.
+  const scale = new Float32Array(SPAN * SPAN);
+  for (let z = -APRON; z < CHUNK_SIZE + APRON; z++) {
+    for (let x = -APRON; x < CHUNK_SIZE + APRON; x++) {
+      const wx = cx * CHUNK_SIZE + x, wz = cz * CHUNK_SIZE + z;
+      scale[(z + APRON) * SPAN + (x + APRON)] = fieldScale(ground(wx, wz), ground(wx - 1, wz), ground(wx + 1, wz), ground(wx, wz - 1), ground(wx, wz + 1));
+    }
+  }
+  const s = buildField({ kind, surface, topY, scale, height: HEIGHT });
   return smoothMesh(s, type, null, HEIGHT);
 }
 

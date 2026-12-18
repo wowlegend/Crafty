@@ -131,7 +131,7 @@ export function wildRelief(noise2D, worldX, worldZ, continent) {
 // (oceanProfile.js seaFillsCell), a swimmer swims in it, the ocean plane covers it, and where a river meets the coast
 // it simply joins the sea, with no water to keep level along a slope. The ground falls to the bed through a valley
 // whose banks climb RIVER_BANK_RUN metres for each metre of height, so a lowland river lies in a shallow vale and a
-// mountain river in a broad gorge.
+// mountain river in a gorge, its walls steepened where they would otherwise run past the river's reach.
 //
 // Rivers are born in the high interior and widen toward the sea: they fade out where the continent noise rises past
 // RIVER_SOURCE (the upstream valley runs on a little as a dry gully, its bed above the water), and their channel widens
@@ -165,10 +165,11 @@ const RIVER_REACH = 0.4;
 
 /**
  * A column's river: { dist (metres from the river's centre line, estimated), halfWidth (metres of water either side of
- * it), strength (0..1; 1 where the bed lies fully under the water) }. Strength 0 and dist Infinity where none is near.
+ * it), strength (0..1; 1 where the bed lies fully under the water), reach (metres from the line at which the river
+ * stops being read, on the same estimate as dist) }. Strength 0, dist and reach Infinity where none is near.
  */
 export function riverAt(noise2D, worldX, worldZ, continent) {
-  const none = { dist: Infinity, halfWidth: 0, strength: 0 };
+  const none = { dist: Infinity, halfWidth: 0, strength: 0, reach: Infinity };
   const wild = wildness(worldX, worldZ);
   if (wild === 0) return none;
   const source = 1 - smooth01(RIVER_SOURCE - 0.2, RIVER_SOURCE, continent);
@@ -183,14 +184,21 @@ export function riverAt(noise2D, worldX, worldZ, continent) {
   if (Math.abs(v) > RIVER_REACH) return none;
   // Distance to the line: the noise over its own slope, from a one-metre difference on each axis.
   const gx = line(worldX + 1, worldZ) - v, gz = line(worldX, worldZ + 1) - v;
-  const dist = Math.abs(v) / Math.max(1e-6, Math.hypot(gx, gz));
+  const g = Math.max(1e-6, Math.hypot(gx, gz));
+  const dist = Math.abs(v) / g;
   const mouth = smooth01(RIVER_SOURCE, RIVER_MOUTH, continent);
   const halfWidth = (RIVER_HALF_SOURCE + (RIVER_HALF_MOUTH - RIVER_HALF_SOURCE) * mouth) * strength;
-  return { dist, halfWidth, strength };
+  return { dist, halfWidth, strength, reach: RIVER_REACH / g };
 }
+
+/** Share of the reach a valley may span: its banks reach the land's own height before the early out drops the river. */
+export const RIVER_VALLEY_SHARE = 0.9;
 
 /** How far (0..1) a column of height `land` falls toward the bed: all the way across the water, easing up the banks. */
 export function riverCut(river, land) {
-  const valley = river.halfWidth + Math.max(1, land - RIVER_BED_Y) * RIVER_BANK_RUN;
+  // A column past RIVER_REACH is cut by nothing, so a valley wider than the reach would end in a wall as tall as what
+  // it had cut away. The reach is |noise| over the same slope that measures dist, so the two compare in metres.
+  const valley = Math.max(river.halfWidth + 1,
+    Math.min(river.halfWidth + Math.max(1, land - RIVER_BED_Y) * RIVER_BANK_RUN, river.reach * RIVER_VALLEY_SHARE));
   return river.strength * (1 - smooth01(river.halfWidth, valley, river.dist));
 }

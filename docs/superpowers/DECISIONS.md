@@ -21,7 +21,7 @@
 
 ## 2026-12-18 (W3-B, the dragon in flight and the melee on it) — [LOOP] flight e2e, heavy chain gate, chest on a phone
 
-771. **The heavy chain on a staggered dragon is proven by a gate through the real Player, not a browser case**
+778. **The heavy chain on a staggered dragon is proven by a gate through the real Player, not a browser case**
      (`tests/gates/dragon-melee-wiring-gates.test.jsx`). The gate mounts the real Player on real Rapier and swings
      by T keydown and keyup: a swing aimed at the head, the chest or the hips lands on the dragon's hit points, a
      swing with no point ahead misses, and on a staggered dragon three light taps leave the chain at 0 while three
@@ -30,14 +30,14 @@
      REVIEW:w3b:melee-wiring-untested. Reflection: the row sat as "untested" because the only harness named in
      the plan was e2e; the process fix is to ask first whether the real Player harness reaches the seam.
 
-772. **The touch parry gets no dragon e2e of its own.** `touch-dodge-gates` proves the touch button sets the same
+779. **The touch parry gets no dragon e2e of its own.** `touch-dodge-gates` proves the touch button sets the same
      dodge intent as Shift, and `dragon-fight.spec.js` K1 proves that intent staggers the dragon; a third case
      would join two proven links at a full browser boot's cost. W3B:dragon-flight-e2e closes on the free flight,
      the phase-0 dive and the staggered landing once CI runs them green. Reflection: an acceptance list written
      before the gates existed named a case per input; the process fix is to read the acceptance against the gates
      that landed since and cut the links already proven.
 
-773. **The chest panel scrolls on a landscape phone and closes on a tap of its backdrop**
+780. **The chest panel scrolls on a landscape phone and closes on a tap of its backdrop**
      (`ui/ChestInventoryPanel.jsx`). The outer layer scrolls and an inner wrapper centres the card, the pattern the
      other panels use, and a press that begins and ends on the backdrop closes the chest; a drag out of the card does
      not. Why: at 750 by 340 the card was taller than the screen and centred, so its close sat above the top edge and
@@ -47,7 +47,7 @@
      pass that fixed the shared one missed it; the process fix is to check every panel that centres its own card:
      the Forge and the merchant share the layout and wait on a measurement (REVIEW:ui:forge-trade-landscape-phone).
 
-774. **prepare keeps the branch's edit of a registry row main never touched** (`scripts/dev/land.mjs`
+781. **prepare keeps the branch's edit of a registry row main never touched** (`scripts/dev/land.mjs`
      collapseAfterMerge). The union merge repeats a row edited on one side only when a neighbouring row changed on
      the other, and the collapse kept main's copy, which was then the merge base's: #138 lost three notes this way
      (relic power, J1 engaged, shard headroom) and they were restored by hand. The collapse now reads the merge base
@@ -56,7 +56,7 @@
      collapse was written for rows edited on both sides and its tests only built that case; the process fix is to
      test a merge helper against the one-sided edit, the commonest case union produces.
 
-775. **The horn sends the day's prowlers off, and night 1's pairs come 28 s apart** (`night/siegeDirector.js`
+782. **The horn sends the day's prowlers off, and night 1's pairs come 28 s apart** (`night/siegeDirector.js`
      hornSweep, NIGHT_ONE_GAP_UNITS 70). At nightfall every natural, unprovoked day hostile more than 30 m from the
      player is retired through the death dissolve; animals, mobs already hunting the player and the siege's own stay.
      Why: twelve played J1 runs since 08b130bf left 2 to 10 day hostiles near home, and that draw, not the director,
@@ -69,7 +69,7 @@
      first-night-awaiting.yml, so a change to what stands near home plays night 1 before it lands, and J1 already
      prints the day's hostile count in its trace for the next reader.
 
-776. **The registry refuses a non-ASCII character written as a `\u` escape** (S1 in
+783. **The registry refuses a non-ASCII character written as a `\u` escape** (S1 in
      `scripts/ci/registry-harvest.mjs`). Why: a Python rewrite of #138's registry with json.dumps' default
      escaped the dashes and accents of 61 rows nobody changed, and a second commit had to restore them byte for byte.
      Gate: registry-clauses.test.js, mutation-proven (EA1, EA2). Reflection: a row rewritten by script is the common
@@ -77,7 +77,7 @@
 
 ## 2026-12-18 (W3-A, items) — [LOOP] dragon tiers, verbs on the world clock, Forge armour, loot buy-back
 
-761. **A returning dragon's fireball and lava scale with its tier** (`game/bossTier.js` tierDamage,
+768. **A returning dragon's fireball and lava scale with its tier** (`game/bossTier.js` tierDamage,
      `render/BossEntity.jsx`).
      Why: the phases' bites and roar already scaled by 20 % a return while the fireball's 18 and the lava's 6 a tick
      stayed flat, so the far moves were the safe answer to a harder dragon; the spec named phase damage only. Gate:
@@ -85,7 +85,7 @@
      inline in bossTierStats, so a new damage number had no rule to call; the process fix is the one function every
      dragon hit's number passes through.
 
-762. **The dragon's kill pays the player whoever lands the last blow.** An ally's or an element zone's killing blow pays
+769. **The dragon's kill pays the player whoever lands the last blow.** An ally's or an element zone's killing blow pays
      the XP, the loot, the defeat, the next tier and the win, as the player's own does. Why: the squad and the zones are
      the player's doing, and the dragon is the run's climax; a win withheld because a summoned ally struck last would
      read as a bug. Mobs an ally kills keep paying no XP: the squad's farming is not the climax. Gate:
@@ -94,7 +94,7 @@
      sat seven weeks as a design question; the process fix is to answer a decision row with a gate on the behaviour
      already in place, the same day it is read.
 
-763. **A new player starts with level 1's derived health and mana, full.** The store's placeholder held 100 and 100
+770. **A new player starts with level 1's derived health and mana, full.** The store's placeholder held 100 and 100
      while level 1 derives 150 and 120. A New World from the title and every load derive the caps and fill the bars,
      but the first visit's start does not: the played night's trace on 0c4e8763 shows health 100 under a cap of 150
      until the first level-up, so a new player began a third short. The store now derives its first caps and fills
@@ -105,7 +105,7 @@
      Reflection: I judged the row from a gate on one entry and missed another; the process fix is to read the played
      trace's first line, the real first minute, before calling a vital's start harmless.
 
-764. **The Aspect verbs run on the play clock** (`Components.jsx` verbNow, `worldClock.js` playNow). The beast
+771. **The Aspect verbs run on the play clock** (`Components.jsx` verbNow, `worldClock.js` playNow). The beast
      form's length, the roar's charge, the grab's hold, the snare and fuse channels and every Aspect cooldown read
      playNow, wall time minus the pauses alone, in place of the frame clock, which nothing stops. Why: a player who
      paused mid-form came back to no form, and a pause ran every cooldown down. A hitstop does not hold them: it
@@ -118,7 +118,7 @@
      freeze, and one clock was given both; the process fix is the clock's name saying which (playNow, worldNow), and
      a timer the hands drive is checked against the e2e that presses inside a freeze before it moves clock.
 
-765. **A blade kept in a chest is the player's: the Forge never sells it again** (`game/forge.js` ownsBlade). The
+772. **A blade kept in a chest is the player's: the Forge never sells it again** (`game/forge.js` ownsBlade). The
      weapon line reads the hand, the bags and every chest; a reforge still takes its blade from the hand or a bag, so a
      blade in a chest is fetched first, and the card says which blade is short. Why: every chest in a single-player
      world is the player's own, so a second Diamond Sword bought while one sat in a chest was a sale of nothing new.
@@ -128,16 +128,16 @@
      owner of items (the chest) was invisible to it; the process fix is that the slice names chests, and its three
      readers (the store, the card, the tests) are each gated.
 
-766. **Night 1's waves 2 and 3 march at 2.4 times a husk's health** (`night/siegeDirector.js`
+773. **Night 1's waves 2 and 3 march at 2.4 times a husk's health** (`night/siegeDirector.js`
      NIGHT_ONE_MARCHER_SCALE, was 1.8). Why: at 1.8 the two played takes on 0c4e8763 held 59 and 68 s engaged, each
      later wave fought in 18 to 24 s, and waves 2 and 3 took the levelled bot no lower than 80 and 86 % of its bar
      while wave 1 took it to 48 %: the night got easier as it went. The captain stays stronger than its wave (an ember
      husk at the captain's 2.4 and night 1's 1.6). Gate: siegeDirector.test.js, mutation-proven; J1 by wave judges it
-     on the next head, with 763's fuller start. Advances REVIEW:first-night:j1-engaged. Reflection: J1 by wave (item
+     on the next head, with 770's fuller start. Advances REVIEW:first-night:j1-engaged. Reflection: J1 by wave (item
      747) is what showed the later waves were the easy ones; the process fix is to tune a night from its
      per-wave numbers, never the night's total.
 
-767. A risen dragon's dive-bomb is gated where it flies: `tests/gates/dragon-dive-bomb-gates.test.jsx` mounts the real
+774. A risen dragon's dive-bomb is gated where it flies: `tests/gates/dragon-dive-bomb-gates.test.jsx` mounts the real
 BossEntity at tier 1 in the air and reads the frame the move resolves (body within 1 m of the mark, a hit on the disc,
 none 6 m off). Reason: the flight onto the mark lives only in BossEntity's frame loop, and no gate ran it. It closes
 REVIEW:w3b-unit8:divebomb-e2e, whose acceptance asked for an e2e; the mounted loop is the same code without a software
@@ -145,7 +145,7 @@ GPU's minutes. Reflection: a row that names its instrument ("an e2e") can be met
 code. Process fix: `tests/_support/mountBoss.jsx` is the one mounted-dragon harness (e655a89e), so the next dragon
 row's gate starts from one call.
 
-768. A touch control that opens a panel opens it on the tap's click, not its lift: the tray rows and a locked Aspect
+775. A touch control that opens a panel opens it on the tap's click, not its lift: the tray rows and a locked Aspect
 sector. Reason: the browser hit-tests a tap's click after the lift is handled, so a panel opened on the lift lay under
 the finger when the click landed; on a 390x664 phone the Build row's click pressed Floor Builder and the next placement
 laid a 3x3 floor, and a locked sector's click could press a Talents control. Closes AUDIT:replica-1101:4-ui-18.
@@ -153,7 +153,7 @@ Reflection: the backdrop fix (AUDIT:input:ipad-tray-ghost-click) treated one lan
 was when the panel opened. Process fix: `tests/gates/touch-opens-on-click-gates.test.jsx` holds the order for every
 control that opens a panel, and panels.spec taps Build for real at 390x664.
 
-769. Every item has a source and a use (closes TRIAGE:item-economy-after-the-cut). Per item in `data/items.js`:
+776. Every item has a source and a use (closes TRIAGE:item-economy-after-the-cut). Per item in `data/items.js`:
 - Blades (sword, Stone, Iron, Diamond Sword): the Forge's weapon line; Iron and Diamond Sword also Hunter and Champion.
 - Armour: a Forge line per slot (`game/forge.js` ARMOUR_LINES): Wooden Shield for wood; leather pieces for Leather and
   String; iron pieces for iron, Iron Nuggets and coins; diamond pieces for diamond, an Emerald and coins. Each slot
@@ -168,7 +168,7 @@ Reason: since the crafting grid left, ten pieces of armour had no source and eig
 Reflection: the Forge was built as the grid's replacement and its gate checked only what it sells, not what the grid had
 fed. Process fix: `tests/gates/item-economy-gates.test.js` fails a registered item no path gives and a drop with no use.
 
-770. **Eight skill feats unlock from the verbs the player uses; Survivor is retired** (`game/feats.js`, QuestSystem.jsx).
+777. **Eight skill feats unlock from the verbs the player uses; Survivor is retired** (`game/feats.js`, QuestSystem.jsx).
 The frame loop reports each verb the moment it goes out (the verbUsed event: a dodge, a charged heavy, a perfect dodge,
 a Voidhand grab, a Soulbind bind, a roar into a form, an imbued cast) and a broken siege; the quest stats count them,
 and the feats (Light on Your Feet at 10 dodges, Heavy Hand at 10 heavies, Perfect Timing, Voidhand, Soulbound,
@@ -178,6 +178,106 @@ which paid for dying three times, goes. Gate: skill-feats-gates (the real hook a
 real Shift presses through the real listener. Closes REVIEW:w2d:feats. Reflection: the achievements read only what
 the quest hook already counted, so the verbs added since never showed; the process fix is one event every new verb
 emits, which `feats.test.js` holds against a feat per reported verb.
+
+## 2026-12-18 (World W2: the wild lands on real-GPU frames) — [LOOP]
+
+761. **The real-GPU look run shoots three places past the home valley, each held to what it shows.** Every lookbook
+place stood within 120 m of the Hearth, so the wild lands, the rivers, the far landmarks and the smooth ground's
+hollows had never been seen on a real GPU (REVIEW:world-w1:eye-frames, REVIEW:world-w2:smooth-ao-frame). The new
+`wild` set (`scripts/visual/_lookbook.mjs WILD_PLACES`) pins the camera, as the hero set does, above a river 2.4 km
+east looking down it toward the coast, on a snow peak looking 1.65 km across the wild lands at a great landmark, and
+in a jungle gully looking up at its 100 m head wall, at the programme's four times, after the look point's ground has
+streamed in. The places were found by searching the generator on seed 12345; `tests/gates/lookbook-wild-gates.test.js`
+holds each to its subject (river water under most of the sight line, a great landmark at the look point inside the
+far field's full reach, a head wall 40 m and more over the floor with walls round it, every camera clear of its
+ground), so a world change that moves the subject fails there and not in a frame nobody reads; five mutants go red.
+`look.yml` shoots the set under both renderers. New frames have no baseline, so the judge flags only defects on them
+until main has its own (look-judge pairs by file name). This is an instrument; the eye-frames row closes when the
+frames have been read.
+
+Reflection: the look run already had a real GPU on every PR; what kept the wild lands off it was a shot list written
+before they existed. The fix is structural: a place is fixed ground plus a gate that says what it must show, so the
+list can grow with the world without each new place being trusted by eye.
+
+762. **What smooth ground costs to build is held as a ratio to cubes, not in milliseconds.** `tests/world/
+smooth-mesh-cost.test.js` drives the terrain worker over the same 16 wild chunks under each ground, five interleaved
+rounds in one process, and compares the best of each: a slow or loaded runner slows both paths, so the ratio moves far
+less than a millisecond ceiling would. Measured 1.66 to 1.71 (smooth about 14.3 ms a chunk in that harness, cubes
+about 8.5); the ceiling is 2.1. Timing the parts showed the surface mesher is only about 2.5 ms of the smooth path, and
+the rest is the columns and the field with their apron, so a mesher run twice reads about 2.0 and stays under; three
+times reads 2.2 to 2.3 and goes red. The gate is for a smooth path grown by about a third of the cube path's cost.
+Closes REVIEW:world-w2:bench-gate.
+
+763. **The look workflow's sets are held to the list the lookbook checks against.** The PR that added the wild set
+passed `--sets eye,hero,wild` in `look.yml` but left `wild` off the lookbook's own list of known sets, so the
+real-GPU run refused it (exit 3) twenty minutes in. The list moves to `_lookbook.mjs LOOKBOOK_SETS`, and
+`tests/scripts/look-workflow-sets.test.js` reads every lookbook run in `look.yml` and fails on a set outside it; a list
+without `wild` goes red. Reflection: a script whose only driver is a macOS runner a session cannot reach was changed
+without being run once; the arguments it is given are now checked where a session can run them.
+
+764. **A river valley ends where the land meets it, not in a wall.** The first real-GPU wild-hollow frame looked up a
+gully at a dark cliff over 100 m tall. It was not rock: `riverCut` carved each river's valley as wide as the land
+above the bed asked for, but `riverAt` stops reading a river past its reach, so where a valley ran wider than the
+reach the cut ended in a vertical face down to the bed. A scan of an 8 km square at 4 m found 343 steps of 8 m or
+more, up to 126 m. `riverAt` now returns the reach in the river's own distance units, and the valley is capped at
+`RIVER_VALLEY_SHARE` (0.9) of it, so a mountain river runs in a gorge whose walls steepen inside the read band instead
+of past it. The same scan finds 4 steps of 8 to 12 m, at noise saddles. `tests/world/rivers.test.js` holds every edge
+where one column reads a river and its neighbour does not to a face of 0.5 m at most; an unbounded valley and a cap
+of 1.05 both go red. The wild-hollow place moves to a dry jungle gully (mouth 72 m, head wall 130 m) so the frame
+shows a hollow, not a river bed.
+
+Reflection: the wall was in every river since the rivers landed, and every gate passed because each gate read one
+column at a time. A field built from per-column reads is only as smooth as its worst neighbouring pair, so the new
+gate reads pairs.
+
+765. **Steep smooth ground is a slope, not a staircase.** On the frames, hillsides past about 2:1 drew as terraces.
+The smooth mesher contours the field `H - (y + 0.5)`, which is a true distance only on flat ground: on a slope of
+gradient g it grows g times faster across than up, so the contour snaps toward the voxel rows. The field is now
+scaled by `1/sqrt(1 + |grad H|^2)` (`smoothMesher.js fieldScale`), each axis taking the steeper of its two sides so a
+cliff edge is not halved, and `smoothChunk.js` reads the ground one column past the apron so a chunk's rim columns
+scale the same as its neighbour's. On the same terrain the vertical error of the drawn surface against the height
+field fell from 0.38 m to 0.03 m on slopes over 4 and from 0.12 m to 0.03 m on slopes 2 to 4. The occlusion plane now
+uses the full normal. Gates: a steep-hillside case in `smooth-mesher-gates` (normal-distance error under 0.02 m), and
+shared rim columns equal across chunk pairs in `smoothChunk.test.js`; a plain height field, a central-difference
+slope, a vertical occlusion plane, a clamped rim and a scale that corrects a quarter of the slope all go red (the
+hillside bound is 0.02 m; on a plane the field is exact to 0.0004 m).
+
+Reflection: the staircase was visible only from eye level on a real GPU; every unit gate sampled the surface at
+column centres, where the error is smallest. The gate now measures distance along the normal on steep ground.
+
+766. **The haze leaves the far land its own colour.** The wild-vista frame washed everything past a few hundred metres
+to white: the aerial haze still ramped for the old 500 m world (55% by 165 m), and the day's exp2 fog sat on top
+through the height-fog patch, leaving about 14% of the land's own colour at 1.65 km and 8% at 2.4 km, so the great
+landmarks read as fog. The haze now ramps over 40 to 400 m to 40% (68% toward the horizon), and the sunrise, day and
+sunset fog densities are halved; night, pre-dawn and dusk keep theirs. Own colour left: about 89% at 165 m, 57% at
+600 m, 33% at 1.65 km, 20% at 2.4 km. `tests/render/far-land-colour.test.js` runs the haze and the fog with its height
+term, transcribed from the shaders they generate, and holds high land by sunrise, day and sunset to at least 80% of
+its own colour at 165 m, 25% at 1.65 km and 15% at the landmarks' far reach, and at most 30% there so distance still
+reads; the old ramp, the old haze share, the old day fog, no height thinning and no deep haze each go red.
+
+Reflection: the haze constants were sized when the world ended at 500 m, and nothing re-read them when the horizon
+went to 2.6 km, because every gate on them asked about colour and none about distance. The new gate reads the far
+reach from the landmark field, so the next time the world's reach moves, the haze is held to it.
+
+## 2026-12-18 (World W2: the far land faced the ground) — [LOOP]
+
+767. **The far land is wound to face the sky.** Every coast frame since the far field landed (PR #125's cube-era
+frames, #132, #140 and this PR's first run) showed the sea past the ocean plane's 110 m edge as one flat colour,
+exactly the sky's horizon colour by day and by night, while grey land shapes drew beyond it and far rivers stood as
+dark ribbons between hills. The cause was the ring's triangle winding: `farFieldIndex` wound every triangle facing
+the ground, and the material culls back faces, so from any height above the ring only the triangles whose screen
+winding flips drew, the far slopes of hills and the far walls of river trenches. At the coast pose every far-sea
+triangle on screen was a back face (3489 of 3489). The ring now faces the sky and its skirt keeps facing the ring's
+centre; `farFieldIndex` builds the skirt band and `FarField` draws the index it returns. `tests/gates/far-field-gates.test.js`
+holds the facing by geometry and by projecting the far sea through the coast camera; four mutants go red. Registry
+`REVIEW:world-w2:far-sea-white` closes when this PR's re-shot coast and wild-vista frames show blue far water, and
+`REVIEW:world-w2:far-river-ribbons` is judged on the same frames.
+
+Reflection: the far field had gates for where it sits, what colour it is, its cost and its rebuild, all of them
+reading numbers, and none asked whether a camera could see it. The comment above the index said "CCW seen from
+above", and nobody checked the claim, because the hills it did draw looked like a hazy far field. The haze tuning in
+the item above was judged on that half-drawn field, so the next frames recheck it. Process fix, in this PR: any
+mesh built from an index gets a facing test through a real camera pose, and the far field's is the first.
 
 ## 2026-12-18 (World W2: rivers to the sea, and landmarks seen from afar) — [LOOP]
 
