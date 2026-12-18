@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, unfoldRecord, unnumberCited, unnumberOwnLines, bareNumbers, landedClaims, collapseAfterMerge, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ, conflictAdvice, DECISIONS, runMainCopy, MAIN_COPY, buildsBeforePush, strayPlaceholders, strandedBlocking } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, unfoldRecord, unnumberCited, unnumberOwnLines, bareNumbers, landedClaims, collapseAfterMerge, registryAfterMerge, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ, conflictAdvice, DECISIONS, runMainCopy, MAIN_COPY, buildsBeforePush, strayPlaceholders, strandedBlocking } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -318,6 +318,36 @@ describe('collapseAfterMerge: one registry row per id after merging main in', ()
   it('leaves a registry with no repeated id as it was', () => {
     const t = [row('a'), row('b')].join('\n') + '\n';
     expect(collapseAfterMerge(t, t)).toEqual({ text: t, collapsed: [], conflicts: [] });
+  });
+  it('names a row both sides edited since the merge base for a hand merge, rather than drop this branch\'s note (#147)', () => {
+    const base = row('s', { note: 'old' });
+    const mainText = row('s', { note: 'old, then main' });
+    const merged = [row('s', { note: 'old, then ours' }), row('t'), mainText].join('\n');
+    expect(collapseAfterMerge(merged, mainText, base)).toEqual({ text: merged, collapsed: [], conflicts: ['s'] });
+  });
+});
+
+describe('registryAfterMerge: prepare collapses the merge a conflict left for a hand commit', () => {
+  const row = (id, extra = {}) => JSON.stringify({ id, state: 'open', ...extra });
+  const mainText = [row('a', { note: 'main' }), row('b')].join('\n');
+  const doubled = [row('a', { note: 'branch' }), row('b'), row('a', { note: 'main' })].join('\n');
+  const fakeGit = (laneMerge) => (...args) => {
+    const cmd = args.join(' ');
+    if (cmd === 'rev-list --merges -1 origin/main..HEAD') return laneMerge;
+    if (cmd.startsWith('merge-base ')) return 'B';
+    if (cmd === 'show origin/main:memory/registry.jsonl') return mainText;
+    if (cmd === 'show B:memory/registry.jsonl') return row('b');
+    return null;
+  };
+  it('after a merge committed by hand, the no-op merge of main still collapses the rows it doubled (#147)', () => {
+    const r = registryAfterMerge(false, doubled, fakeGit('M'));
+    expect(r.conflicts).toEqual([]);
+    expect(r.collapsed).toEqual(['a']);
+    expect(r.text.split('\n')).toEqual([row('a', { note: 'main' }), row('b')]);
+  });
+  it('reads the merge prepare just made, and leaves a lane with no merge of its own alone', () => {
+    expect(registryAfterMerge(true, doubled, fakeGit(null)).collapsed).toEqual(['a']);
+    expect(registryAfterMerge(false, doubled, fakeGit(null))).toEqual({ conflicts: [], collapsed: [] });
   });
 });
 
