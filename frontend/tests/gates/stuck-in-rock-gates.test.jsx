@@ -61,7 +61,10 @@ const { BASE_CAPSULE } = await import('../../src/game/beasts.js');
 const { SPAWN_FREEZE_Y, SPAWN_FALLBACK_Y, SPAWN_PROBE_MAX_SEC, spawnTargetY } = await import('../../src/game/spawnPlacement.js');
 const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
 const { resetInput } = await import('../../src/input/inputState.js');
-const { CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
+const { CHUNK_SIZE, voxelIndex } = await import('../../src/world/chunkLayout.js');
+const { columnSurface } = await import('../../src/world/columnSurface.js');
+const { makeWorldNoise } = await import('../../src/world/worldNoise.js');
+const { DEFAULT_WORLD_SEED } = await import('../../src/world/worldSeed.js');
 
 const TOL = 0.05 / 10; // the chaos gate's I1 tolerance (tests/integration/chaosPlay/suite.js says why)
 const DT = 1 / 60; // @react-three/rapier 2.2.0's fixed step
@@ -79,6 +82,18 @@ function ask(data) {
   return outbox.splice(0);
 }
 ask({ type: 'init', payload: {} });
+// The land round the spawn eases into the Hearth's stone (world/heightAt.js hearthGrade), so no natural cliff 3 m high
+// stands in these chunks: the wall is one a player built, stone two blocks thick and four high on the ground at x 24 and
+// 25, z -12 to -4 (chunk 1_-1, clear of the cases in chunk 1_1 and on its border).
+const { noise2D: wallNoise } = makeWorldNoise(DEFAULT_WORLD_SEED);
+const BUILT_WALL = [];
+for (const wx of [24, 25]) {
+  for (let wz = -12; wz <= -4; wz++) {
+    const top = columnSurface(wallNoise, wx, wz).surfaceY;
+    for (let y = top + 1; y <= top + 4; y++) BUILT_WALL.push([1, -1, voxelIndex(wx - CHUNK_SIZE, y, wz + CHUNK_SIZE), 3]);
+  }
+}
+ask({ type: 'load_modifications', payload: { modifications: BUILT_WALL } });
 const KEYS = [-1, 0, 1].flatMap((cx) => [-1, 0, 1].map((cz) => `${cx}_${cz}`));
 const meshes = new Map(KEYS.map((key) => {
   const [cx, cz] = key.split('_').map(Number);
@@ -306,9 +321,22 @@ describe('a body left in the rock is stood clear where it is, in the real world 
   // Off the spawn corner, where no blind drop's follow reads the ground: a chunk lands round the body with its top face
   // across the capsule (the centre 0.05 or 0.4 m over the face, in the air, the lowest point 0.85 or 0.5 m under it).
   const OFF_CORNER = [
-    { name: 'inside chunk 1_1', x: 20.5, z: 20.5, land: ['1_1'] },
+    { name: 'inside chunk 1_1', x: null, z: null, land: ['1_1'] },
     { name: 'across the border of chunks 0_1 and 1_1', x: 16, z: null, land: ['0_1', '1_1'] },
   ];
+  /** The first column inside chunk 1_1 (x and z 18 to 29) whose eight neighbours stand level with it: a capsule whose
+   *  lowest point is under its top finds the nearest clear spot on that top, not on a lower neighbour beside it. */
+  const levelInside = () => {
+    for (let x = 18; x < 30; x++) {
+      for (let z = 18; z < 30; z++) {
+        const top = groundProbe(x, z);
+        let level = top !== null;
+        for (let dx = -1; dx <= 1 && level; dx++) for (let dz = -1; dz <= 1 && level; dz++) level = groundProbe(x + dx, z + dz) === top;
+        if (level) return { x: x + 0.5, z: z + 0.5 };
+      }
+    }
+    return null;
+  };
   /** The first row along the border x = 16 (z 18 to 29) where the columns either side stand level. */
   const levelBorderZ = () => {
     for (let z = 18; z < 30; z++) if (groundProbe(15, z) !== null && groundProbe(15, z) === groundProbe(16, z)) return z + 0.5;
@@ -318,6 +346,11 @@ describe('a body left in the rock is stood clear where it is, in the real world 
     it(`a chunk landing across the capsule off the spawn corner (${place.name}), its centre ${over} m over the top face and its lowest point under it, leaves the player standing on its top (${hz} Hz)`, () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       standPlayer(hz);
+      if (place.x === null) {
+        const spot = levelInside();
+        expect(spot, 'SETUP: no column inside chunk 1_1 stands level with its neighbours').not.toBeNull();
+        place = { ...place, ...spot };
+      }
       const pz = place.z ?? levelBorderZ();
       expect(pz, 'SETUP: no row along the border stands level').not.toBeNull();
       place = { ...place, z: pz };
