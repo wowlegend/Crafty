@@ -18,6 +18,9 @@ import { worldNow } from '../game/worldClock.js';
 import { nextSpawnId } from './_npcShared';
 import { playerSensePoint } from './playerSensePoint.js';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
+import { simStream } from '../game/simRandom.js';
+
+const DROP_POP = simStream('drop-pop');
 
 const _from = { x: 0, y: 0, z: 0 };
 
@@ -139,10 +142,10 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
         const count = totalXP > 0 ? Math.min(6, Math.max(1, Math.round(totalXP / 8))) : 0;
         const orbValue = count > 0 ? Math.ceil(totalXP / count) : 0;
         for (let i = 0; i < count; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const speed = 1.0 + Math.random() * 1.4;  // gentler scatter (was 1.5 + 2.5 -> "spilled like confetti")
+          const angle = DROP_POP() * Math.PI * 2;
+          const speed = 1.0 + DROP_POP() * 1.4;  // gentler scatter (was 1.5 + 2.5 -> "spilled like confetti")
           const vx = Math.cos(angle) * speed;
-          const vy = 3 + Math.random() * 2.2; // softer upward pop (was 4 + 4)
+          const vy = 3 + DROP_POP() * 2.2; // softer upward pop (was 4 + 4)
           const vz = Math.sin(angle) * speed;
 
           ecs.add({

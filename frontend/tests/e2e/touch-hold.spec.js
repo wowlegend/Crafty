@@ -345,6 +345,7 @@ test.describe('touch plays the signature (iPad Pro 11 landscape, real touch)', (
       s.spawnMob(gx, gz, 'moss_brute', gy);
       window.__touchRandom = Math.random;
       Math.random = () => 0.999;
+      window.__craftyTest.call('pinSimRolls', 0.999); // the crit roll is a game stream (src/game/simRandom.js)
       window.__e2eHoldWorld({ capMs }); // frozen at once, in the task that spawned the brute; released after the last read
       const added = window.__craftyTest.call('readMobs').filter((m) => !before.has(m.id));
       window.__touchMob = added.length === 1 ? added[0].id : null; // re-pointed by freshBrute
@@ -515,7 +516,7 @@ test.describe('touch plays the signature (iPad Pro 11 landscape, real touch)', (
     r.quick.after = await read();
     // Every read is taken: the crit roll restored and the freeze released, in one round trip. `freeze` is the span it
     // held and the frames drawn inside it — the denominator of every `frozen` verdict below.
-    r.freeze = await page.evaluate(() => { Math.random = window.__touchRandom; return window.__e2eWorldHold.release(); });
+    r.freeze = await page.evaluate(() => { Math.random = window.__touchRandom; window.__craftyTest.call('pinSimRolls', null); return window.__e2eWorldHold.release(); });
 
     const where = JSON.stringify(r);
     const { half, full, late, latePress, quick } = r;

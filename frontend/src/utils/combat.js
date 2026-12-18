@@ -1,9 +1,13 @@
+import { simStream } from '../game/simRandom.js';
+
+const CRIT = simStream('crit');
+
 export const solveMeleeDamage = (attackerStats, baseWeaponDmg = 5) => {
     const strength = attackerStats.strength || 10;
     const agility = attackerStats.agility || 10;
     const baseDmg = baseWeaponDmg + (strength * 1.5);
     const critChance = Math.min(0.75, 0.05 + (agility * 0.005));
-    const isCrit = Math.random() < critChance;
+    const isCrit = CRIT() < critChance;
     const multiplier = isCrit ? 2.0 : 1.0;
     
     return {
@@ -21,7 +25,7 @@ export const solveSpellDamage = (attackerStats, baseSpellDmg = 20, _spellType = 
     const intellectMultiplier = 1.0 + (intellect * 0.02);
     const finalDmg = Math.round(baseSpellDmg * intellectMultiplier);
     const critChance = Math.min(0.50, 0.05 + (agility * 0.003));
-    const isCrit = Math.random() < critChance;
+    const isCrit = CRIT() < critChance;
     
     // NO `color` HERE. This used to return a per-element hex, read by nothing: both production callers
     // destructure damage/isCrit only (Components.jsx:235, EnhancedMagicSystem.jsx:204). Worse, the four
