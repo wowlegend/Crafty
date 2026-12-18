@@ -32,7 +32,8 @@
  *   node scripts/dev/land.mjs status          the lock, the queue and main
  *   node scripts/dev/land.mjs claim [--jump]  take the lock for this branch's PR, or join the queue (exit 3: wait)
  *   node scripts/dev/land.mjs prepare         holding the lock: merge main, collapse a registry row the merge left
- *                                              twice, fold the fragments, commit, push
+ *                                              twice, fold the fragments, commit, build and check the byte
+ *                                              budget when what ships changed (--no-build skips it), push
  *   node scripts/dev/land.mjs finish [--wait] holding the lock: `ci ok` green on HEAD and main not moved, then
  *                                              fast-forward main to HEAD and release the lock; --wait polls CI for
  *                                              up to 9 minutes in the one call (exit 3: still running, call again)
@@ -45,7 +46,8 @@
  * Every command runs main's copy of this file when the branch's differs (runMainCopy); LAND_SELF=1 runs this one.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync, unlinkSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dedupe, RANK } from '../ci/registry-dedupe.mjs';
@@ -294,6 +296,30 @@ function landedClaimsHere(number, root = ROOT) {
   return landedClaims(mainText, readFileSync(join(root, PLAN), 'utf8'), number);
 }
 
+/**
+ * PURE: whether prepare builds the merged branch before it pushes: when it differs from main in what ships (app source
+ * other than its colocated tests, the dependencies, the build config, the public files). #143 pushed a merge of main
+ * whose boot set was 629 B over its byte budget, found 40 minutes later in CI; a build here finds it in two.
+ */
+export function buildsBeforePush(changed) {
+  return changed.some((f) => /^frontend\/(src\/(?!.*\.test\.[jt]sx?$)|public\/|package(-lock)?\.json$|vite\.config\.)/.test(f));
+}
+
+/** The merged branch's build, checked by the byte budget in a scratch dir; null when it fits, else what it printed. */
+function budgetCheck() {
+  const out = join(tmpdir(), `land-build-${process.pid}`);
+  const app = join(ROOT, 'frontend');
+  try {
+    const build = spawnSync('npx', ['vite', 'build', '--logLevel', 'error', '--outDir', out, '--emptyOutDir'], { cwd: app, encoding: 'utf8' });
+    if (build.status !== 0) return `the build failed:\n${(build.stderr || build.stdout).trim().split('\n').slice(-8).join('\n')}`;
+    const budget = spawnSync('node', ['scripts/ci/bundle-budget.mjs'], { cwd: app, encoding: 'utf8', env: { ...process.env, BUNDLE_BUDGET_DIR: out } });
+    if (budget.status === 0) return null;
+    return (budget.stdout + budget.stderr).split('\n').filter((l) => l.includes('\u2718')).join('\n');
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+}
+
 /** What to do with stranded items, for the refusal and the release's warning. */
 const STRANDED_HELP = 'Before merging main, run land.mjs unfold: it returns them to the fragment as D+1.., with their citations in the branch\'s own lines, so the next prepare numbers them after main.';
 
@@ -526,7 +552,7 @@ export function unfoldInTree(root = ROOT) {
 
 function main(argv) {
   const [cmd = 'status', ...rest] = argv;
-  const known = { claim: ['--jump'], prepare: ['--no-push'], finish: ['--wait'] }[cmd] || [];
+  const known = { claim: ['--jump'], prepare: ['--no-push', '--no-build'], finish: ['--wait'] }[cmd] || [];
   const unknown = rest.filter((a) => !known.includes(a));
   if (unknown.length) throw new Error(`${cmd} takes ${known.length ? known.join(' ') : 'no options'}; got ${unknown.join(' ')}`);
   if (cmd === 'unfold') {
@@ -641,6 +667,14 @@ function main(argv) {
       const items = r.folded.flatMap((m) => Object.values(m.map));
       git('commit', '-q', '-m', `docs(records): fold the decisions fragment into DECISIONS as item${items.length > 1 ? 's' : ''} ${items.join(', ')}`);
       console.log(`folded ${r.folded.map((m) => m.name).join(', ')} as item(s) ${items.join(', ')}`);
+    }
+    const ships = git('diff', '--name-only', 'origin/main', 'HEAD').split('\n').filter(Boolean);
+    if (!rest.includes('--no-build') && buildsBeforePush(ships)) {
+      const over = budgetCheck();
+      if (over) {
+        console.log(`#${pr.number}'s merge with main does not fit its byte budget, so nothing was pushed:\n${over}\nCut, or record a raise as a decision, commit, then run prepare again (the merge and fold stand).`);
+        return 1;
+      }
     }
     if (!rest.includes('--no-push')) git('push', '--quiet', 'origin', 'HEAD');
     console.log(`#${pr.number} is on main plus its own work at ${git('rev-parse', '--short', 'HEAD')}. Edit the cursor, STATUS or the Command Record now if this landing changes them (commit, push), wait for \`${CI_CHECK}\` on the pushed sha, then land.mjs finish.`);
