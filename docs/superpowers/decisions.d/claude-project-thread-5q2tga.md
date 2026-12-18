@@ -30,14 +30,16 @@ more than they show. Reflection: the first cut of the clump's ground lookup put 
 a cube chunk's, and the existing smooth-mesh-cost gate caught it before any review did; solving each triangle once in
 half-metre buckets brought it back to 1.66 to 1.76. A per-chunk lookup inside the worker gets measured in the same
 call as the build it joins, so the next lane runs that gate first, not last.
-A second miss: the first rows (low 5 layers to 32 m, med 8 to 48, up to 800k vertices a frame) doubled every First
-Night beat's wall time on CI's software renderer, which boots at med on a four-core runner, and timed the lantern beat
-out, where the old grass drew about 15k; med at 355k still ran it at twice main's. Med is the boot tier of nearly every
-desktop (Chrome reports at most 8 GB of memory), and a GPU that keeps up climbs to high's 12 layers to 64 m, so low now
-draws 2 layers to 12 m and med 4 to 20, and meadow-gates holds their worst frames under 60k and 160k vertices. Sub-chunk
-draws would take about a quarter off any row (REVIEW:meadow:chunk-far-corners). A
-new per-frame draw gets its vertex count per tier written down and gated before its first push, since CI shades it on
-the CPU.
+A second miss: the first rows (low 5 layers to 32 m, med 8 to 48) drew up to 800k vertices a frame where the old grass
+drew about 15k, and med is the boot tier of nearly every desktop (Chrome reports at most 8 GB of memory), so low now
+draws 2 layers to 12 m and med 4 to 20, a GPU that keeps up climbs to high's 12 layers to 64 m, and meadow-gates holds
+low's and med's worst frames under 60k and 160k vertices. Sub-chunk draws would take about a quarter off any row
+(REVIEW:meadow:chunk-far-corners). The cut was made for a wrong reason first: the lantern beat (j) ran 1.7 min here
+against 51 s on main, and I blamed the grass. It was the runner. The beat's laps now count frames, and a DEV hook,
+showMeadow, hides the grass in place: at the lantern stand CI drew 3 frames a second with the grass, 3 without it, and
+the same beat took 1.0 to 1.7 min on five runs of branches without the meadow (REVIEW:ci:shard-headroom). Reflection:
+compare a timing against main's spread over several runs, never its fastest one, and weigh a suspect by switching it off
+on the same page before cutting it; the cut rows stand on their vertex counts, not on that beat.
 
 ## 2026-12-18 (KTX2 textures dropped from the graphics path) — [LOOP]
 
