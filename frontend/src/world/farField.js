@@ -211,16 +211,23 @@ export function* farFieldVertexSteps({ cx, cz, r0, r1, rings = FAR_RINGS, sector
   return { positions, colors };
 }
 
-/** The ring's triangles: a function of its resolution alone, so the component builds it ONCE. */
-export function farFieldIndex(rings = FAR_RINGS, sectors = FAR_SECTORS) {
-  const index = new Uint32Array((rings - 1) * sectors * 6);
+/**
+ * The ring's triangles: a function of its resolution alone, so the component builds it ONCE. With `skirt` > 0 the band
+ * from the outer ring down to the skirt row (farFieldVertices) follows. The material culls back faces, so the ring is
+ * wound to face the sky and the skirt to face its centre, where the player stands: angle runs from +x toward +z, which
+ * is clockwise seen from above, so (a, b, c) with b the next angle and c the next radius is counter-clockwise.
+ */
+export function farFieldIndex(rings = FAR_RINGS, sectors = FAR_SECTORS, skirt = 0) {
+  const bands = skirt > 0 ? rings : rings - 1;
+  const index = new Uint32Array(bands * sectors * 6);
   let k = 0;
-  for (let i = 0; i < rings - 1; i++) {
+  for (let i = 0; i < bands; i++) {
+    const wall = i === rings - 1; // the skirt band: c and d hang straight below a and b
     for (let j = 0; j < sectors; j++) {
       const a = i * sectors + j, b = i * sectors + ((j + 1) % sectors);
       const c = a + sectors, d = b + sectors;
-      index[k++] = a; index[k++] = c; index[k++] = b; // CCW seen from above (+y)
-      index[k++] = b; index[k++] = c; index[k++] = d;
+      if (wall) { index[k++] = a; index[k++] = c; index[k++] = b; index[k++] = b; index[k++] = c; index[k++] = d; }
+      else { index[k++] = a; index[k++] = b; index[k++] = c; index[k++] = b; index[k++] = d; index[k++] = c; }
     }
   }
   return index;
