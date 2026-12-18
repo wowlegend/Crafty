@@ -352,13 +352,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      # Two files only: the verdict script and this workflow, which it reads to check its own needs list.
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            .github/workflows/ci.yml
-            frontend/scripts/ci/ci-ok.mjs
-          sparse-checkout-cone-mode: false
+      # Two files only: the verdict script and this workflow, which it reads to check its own needs list. Read through
+      # the contents API with retries and a 30 s limit a try, not a git fetch: on 1202d058 the checkout's fetch hung past
+      # the job's 5 minutes, and the required check came back cancelled after every other job had passed.
+      - name: The verdict script and this workflow, at this sha
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in .github/workflows/ci.yml frontend/scripts/ci/ci-ok.mjs; do
+            mkdir -p "$(dirname "$f")"
+            curl -fsS --retry 4 --retry-all-errors --max-time 30 -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github.raw" -o "$f" \
+              "https://api.github.com/repos/${{ github.repository }}/contents/$f?ref=${{ github.sha }}"
+          done
 
       - uses: actions/setup-node@v7
         with:
