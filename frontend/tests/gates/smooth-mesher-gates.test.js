@@ -71,8 +71,9 @@ describe('the smooth ground follows the continuous height', () => {
   }
 
   it('a steep hillside is a slope, not a staircase', () => {
-    // Past two metres a metre, a field of plain height over the ground was clamped before its sideways crossings and
-    // drew each column step as a riser and a tread, a staircase on every mountainside seen against the sky.
+    // Past two metres a metre, a field of plain height over the ground is clamped before its sideways crossings and
+    // draws each column step as a riser and a tread, a staircase on every mountainside seen against the sky. On a plane
+    // the scaled field is exact, so the bound is float error with room, and a scale that only partly corrects fails it.
     for (const [a, b] of [[2.6, 0.5], [4.2, 0.3]]) {
       const ground = (wx, wz) => 10.3 + a * wx + b * wz;
       const { mesh } = world(ground);
@@ -83,7 +84,7 @@ describe('the smooth ground follows the continuous height', () => {
         worst = Math.max(worst, Math.abs(p[i + 1] - ground(p[i] - 0.5, p[i + 2] - 0.5)) / len);
       }
       expect(p.length / 3, 'SETUP: the hillside has vertices').toBeGreaterThan(500);
-      expect(worst, `slope ${a}: metres off the hillside, along its normal`).toBeLessThan(0.1);
+      expect(worst, `slope ${a}: metres off the hillside, along its normal`).toBeLessThan(0.02);
     }
   });
 
