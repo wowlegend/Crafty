@@ -250,6 +250,20 @@ describe('the bearings', () => {
     expect(planNight({ night: 4, seed: 9, landScore: pairless }).sectors.map((s) => s.fallback), 'the plan dropped the flag').toEqual([false, true]);
   });
 
+  it('stand opposite where land lies all round, and as far apart as the land allows where it does not', () => {
+    for (let night = 1; night <= 12; night++) {
+      for (const seed of [1, 2, 12345]) {
+        const [a, b] = angles({ night, seed, landScore: LAND });
+        expect(Math.abs(((a - b + 3 * Math.PI) % (2 * Math.PI)) - Math.PI), `night ${night} seed ${seed}: not opposite`).toBeCloseTo(Math.PI, 9);
+      }
+    }
+    // Land from north-east round to south-west (octants 1 to 5): its ends are 180 degrees apart, and both are land.
+    const arc = (bearing) => ([1, 2, 3, 4, 5].includes(Math.round(bearing / (Math.PI / 4)) % 8) ? 3 : 0);
+    for (let seed = 1; seed <= 20; seed++) {
+      expect(angles({ night: 1, seed, landScore: arc }).map((x) => Math.round(x / (Math.PI / 4))).sort(), `seed ${seed}`).toEqual([1, 5]);
+    }
+  });
+
   it('score a bearing by three probes from the anchor, 32 to 48 m out, above the sea', () => {
     const probes = [];
     const surface = (x, z) => { probes.push([Math.round(x), Math.round(z)]); return { surfaceY: z > -40 ? SEA_LEVEL + 5 : SEA_LEVEL }; };

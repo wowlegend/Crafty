@@ -133,7 +133,8 @@ const outranks = (a, b) => {
  * pair at its two ends, 45 degrees from its middle, so a pick that took the middle first would take the second bearing
  * from the sea. The set with the most land bearings wins, then the one with the most bearings whose widened sector
  * reaches a land bearing (so a sea bearing taken when no land pair exists sits beside land, not across the water from
- * it), then the most land in all; among equals the seeded tie decides. Returns the sectors, richest first:
+ * it), then the pair furthest apart whose bearings both hold land two probes out, then the most land in all; among equals
+ * the seeded tie decides. Returns the sectors, richest first:
  * { bearing, halfAngle, fallback }, where `fallback` marks a bearing with no land of its own, widened to
  * SECTOR_HALF.widened, which the spawn log records.
  */
@@ -142,7 +143,12 @@ export function chooseBearings({ night, seed = 0, count = bearingCount(night), l
   const ranked = Array.from({ length: 8 }, (_, k) => ({ b: (k * Math.PI) / 4, score: landScore((k * Math.PI) / 4), tie: rng() }))
     .sort((p, q) => q.score - p.score || p.tie - q.tie);
   const reaches = (c) => c.score > 0 || ranked.some((o) => o.score > 0 && angleApart(o.b, c.b) <= SECTOR_HALF.widened + 1e-9);
-  const value = (set) => [set.filter((c) => c.score > 0).length, set.filter(reaches).length, set.reduce((s, c) => s + c.score, 0)];
+  // Octants apart, 2 to 4, for a pair whose bearings both hold land two probes out: among sets with as many land
+  // bearings, the wider such pair. At 90 degrees a defender at the brazier met both flanks in turn, so no marcher reached
+  // the fire (J1 seed 1 on 00f7da38); from opposite sides one does. A bearing with land at 32 m only is a poor place to
+  // stand a marcher, so it earns its pair no width and the land sum below decides.
+  const apart = (set) => (set.length < 2 || set.some((c) => c.score < 2) ? 0 : Math.round(angleApart(set[0].b, set[1].b) / (Math.PI / 4)));
+  const value = (set) => [set.filter((c) => c.score > 0).length, set.filter(reaches).length, apart(set), set.reduce((s, c) => s + c.score, 0)];
   let best = null;
   let bestValue = null;
   const visit = (from, set) => {
