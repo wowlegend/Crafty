@@ -157,9 +157,19 @@ jobs:
           tree=$(git write-tree)
           commit=$(git -c user.name='look judge' -c user.email='actions@users.noreply.github.com' commit-tree "$tree" -m "look sheet for $SHA")
           # A PR that lands by fast-forward already published this sha's sheet from the same code: keep that one.
-          if git ls-remote --exit-code origin "refs/look/$SHA" >/dev/null; then
+          # GitHub can be unreachable for a minute while the verdict is already in: retry rather than red a passed judge.
+          for try in 1 2 3 4 5; do
+            git ls-remote origin "refs/look/$SHA" > "$RUNNER_TEMP/look-ref" && break
+            [ "$try" = 5 ] && exit 1
+            sleep $((try * 20))
+          done
+          if [ -s "$RUNNER_TEMP/look-ref" ]; then
             echo "Look sheet for $SHA already published by an earlier run: kept" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git push origin "$commit:refs/look/$SHA"
+          for try in 1 2 3 4 5; do
+            git push origin "$commit:refs/look/$SHA" && break
+            [ "$try" = 5 ] && exit 1
+            sleep $((try * 20))
+          done
           echo "Look sheet: \`git fetch origin refs/look/$SHA\` ($commit)" >> "$GITHUB_STEP_SUMMARY"
