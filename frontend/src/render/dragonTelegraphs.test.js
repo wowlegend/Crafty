@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Mesh, MeshBasicMaterial, RingGeometry, CircleGeometry, DoubleSide, Raycaster, Vector3 } from 'three';
-import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY } from './dragonTelegraphs.js';
+import { Mesh, MeshBasicMaterial, RingGeometry, DoubleSide, Raycaster, Vector3 } from 'three';
+import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LIFT, DRAPE_REACH } from './dragonTelegraphs.js';
 import { stepDragon, dragonYaw, launchFireball, stepFireball, DRAGON_MOVES, FIREBALL_BURST_UP } from '../game/dragonMoves.js';
 import { createBossCombat } from '../game/bossCombat.js';
 import { STRINGS } from '../i18n/strings.js';
@@ -23,6 +23,10 @@ import { STRINGS } from '../i18n/strings.js';
 //   F1 the launch aimed where the player stands at the launch -> "the fireball bursts on the disc ..."
 //   F2 the fireball's hit radius 2.4 m while its disc stays 1.6 -> the same case
 //   F3 the fireball bursts on contact with the player on its way -> the same case
+// The drape cases, each RED under scripts/dev/mutate.sh:
+//   DR1 placeDecal ignores the ground probe -> "on uneven ground each decal lies on the ground under it"
+//   DR2 every point draped, however far the probe's top lies -> the same case (the canopy)
+//   DR3 a mesh laid with no probe keeps its last drape -> "a mesh draped once lies flat again"
 const recAt = (x = 0, z = 0) => { const r = createBossCombat(); r.active = true; r.health = 300; r.position.x = x; r.position.z = z; return r; };
 const ctx = (px, pz, over = {}) => ({ phase: 1, tricks: ['fireball', 'lava', 'summon'], player: { x: px, y: 0, z: pz },
   playerAlive: true, invincible: false, groundY: 0, damage: 25, ...over });
@@ -41,7 +45,7 @@ describe('one decal per windup, from the machine\'s own events', () => {
     const d = decalFor(ev, rec.position);
     expect(d).toMatchObject({ shape: 'arc', x: 0, z: 0, radius: DRAGON_MOVES.bite.reach });
     expect(d.heading).toBeCloseTo(0, 6);
-    expect(DECAL_GEOMETRY.arc[3]).toBeCloseTo(ev.arc, 9);
+    expect(DECAL_GEOMETRY.arc[5]).toBeCloseTo(ev.arc, 9);
   });
   it('the fireball\'s is a disc of the radius it hits within, where it aims; the summons\' a ring of 7 m on the dragon', () => {
     const fire = recAt(0, 0);
@@ -69,7 +73,7 @@ describe('one decal per windup, from the machine\'s own events', () => {
   });
   it('the bite\'s arc points where the dragon bites: the flat ring sector\'s middle, spun, lies along the heading', () => {
     for (const heading of [0, 0.7, Math.PI / 2, 2.5, -1.2]) {
-      const m = new Mesh(new CircleGeometry(...DECAL_GEOMETRY.arc));
+      const m = new Mesh(new RingGeometry(...DECAL_GEOMETRY.arc));
       m.rotation.set(-Math.PI / 2, 0, decalSpin(heading));
       m.updateMatrixWorld();
       const mid = new Vector3(1, 0, 0).applyMatrix4(m.matrixWorld);
@@ -86,7 +90,7 @@ describe('one decal per windup, from the machine\'s own events', () => {
 // resolved with the player standing at that place. A band 5 cm either side of each drawn edge is left out (the edge is
 // a polygon of the true curve); everything else must agree.
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const geometryOf = (shape) => (shape === 'ring' ? new RingGeometry(...DECAL_GEOMETRY.ring) : new CircleGeometry(...DECAL_GEOMETRY[shape]));
+const geometryOf = (shape) => new RingGeometry(...DECAL_GEOMETRY[shape]);
 /** Whether decal `d`, laid as the dragon lays it, is drawn over the ground at (x, z). */
 function drawnAt(d) {
   const mesh = new Mesh(geometryOf(d.shape), new MeshBasicMaterial({ side: DoubleSide }));
@@ -220,6 +224,56 @@ describe('each decal covers exactly the ground its move lands on', () => {
     expect(checked, 'SETUP: too few places checked').toBeGreaterThan(1800);
     expect(hits, 'SETUP: no place the fireball hits').toBeGreaterThan(50);
     expect(misses, 'SETUP: no place the fireball misses').toBeGreaterThan(500);
+  });
+
+  it('on uneven ground each decal lies on the ground under it: a step inside the bite is red, a canopy over it is not', () => {
+    // The ground: a one-metre step east of x = 1.5, rising a quarter metre a metre north of z = 0, and a 9 m tree top over
+    // (-3, -1). The ray reads the decal's height where a player stands; a flat decal at the centre's height passed under
+    // the step and the hill, where the depth test hid it (REVIEW:w3b:roar-ring-hidden-by-terrain).
+    const tree = (x, z) => Math.hypot(x + 3, z + 1) < 1.5;
+    const groundAt = (x, z) => (tree(x, z) ? 9 : (x > 1.5 ? 1 : 0) + Math.max(0, z) * 0.25);
+    const shapes = [
+      { shape: 'arc', x: 0, z: 0, radius: DRAGON_MOVES.bite.reach, heading: Math.PI / 2 },
+      { shape: 'sweep', x: 0, z: 0, radius: DRAGON_MOVES.tailSweep.radius, heading: 0.4 },
+      { shape: 'disc', x: -1, z: 0, radius: 2.5 },
+      { shape: 'ring', x: 0, z: 0, radius: DRAGON_MOVES.roar.radius },
+    ];
+    let checked = 0, onStep = 0, underTree = 0;
+    const bad = [];
+    for (const d of shapes) {
+      const mesh = new Mesh(geometryOf(d.shape), new MeshBasicMaterial({ side: DoubleSide }));
+      placeDecal(mesh, d, groundAt(d.x, d.z) + DECAL_LIFT, groundAt);
+      mesh.updateMatrixWorld(true);
+      const ray = new Raycaster();
+      for (let x = -10; x <= 10; x += 0.37) {
+        for (let z = -10; z <= 10; z += 0.37) {
+          // Leave out the step's edge and the canopy's rim, where one drawn triangle spans both heights.
+          if (Math.abs(x - 1.5) < 0.9 || Math.abs(Math.hypot(x + 3, z + 1) - 1.5) < 0.6) continue;
+          ray.set(new Vector3(x, 30, z), new Vector3(0, -1, 0));
+          const hit = ray.intersectObject(mesh)[0];
+          if (!hit) continue;
+          checked += 1;
+          const want = tree(x, z) ? groundAt(d.x, d.z) + DECAL_LIFT : groundAt(x, z) + DECAL_LIFT;
+          if (x > 2.4 && !tree(x, z)) onStep += 1;
+          if (tree(x, z)) underTree += 1;
+          if (Math.abs(hit.point.y - want) > 0.12 && bad.length < 6) bad.push({ shape: d.shape, at: [+x.toFixed(2), +z.toFixed(2)], y: +hit.point.y.toFixed(2), want: +want.toFixed(2) });
+        }
+      }
+    }
+    expect(bad, `a decal left the ground it marks: ${JSON.stringify(bad)}`).toEqual([]);
+    expect(checked, 'SETUP: too few places checked').toBeGreaterThan(800);
+    expect(onStep, 'SETUP: no place on the step').toBeGreaterThan(200);
+    expect(underTree, 'SETUP: no place under the canopy').toBeGreaterThan(0);
+    expect(9 - DECAL_LIFT, 'SETUP: the canopy must lie past the drape\'s reach').toBeGreaterThan(DRAPE_REACH);
+  });
+
+  it('a mesh draped once lies flat again when laid with no ground probe', () => {
+    const mesh = new Mesh(geometryOf('disc'));
+    const d = { shape: 'disc', x: 0, z: 0, radius: 2 };
+    placeDecal(mesh, d, 0.06, (x) => (x > 0 ? 1 : 0));
+    placeDecal(mesh, d, 0.06);
+    const pos = mesh.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) expect(pos.getZ(i)).toBe(0);
   });
 
   it('a player on the mark is hit through a jump, and clear of it on a pillar 3 m up', () => {

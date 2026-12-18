@@ -7,3 +7,16 @@ D+1. **A siege pair stands as far apart as the land allows** (`night/siegeDirect
    width and the land sum still decides there (the 90-degree `rich` case keeps its pick). Unit test and mutations
    OB1 and OB2 red; the next J1 run on CI judges the flame. **Reflection:** the engaged-time target held while the
    flame never dipped, so a played night needs both numbers read together before a tune is called done.
+
+## 2026-12-18 (REVIEW:w3b:roar-ring-hidden-by-terrain: the dragon's decals lie on the ground) — [LOOP]
+
+D+2. **The dragon's windup decals drape over the ground they mark** (`render/dragonTelegraphs.js` `placeDecal`). Each
+   decal was one flat shape at its centre's ground height, depth-tested, so on smooth ground (the default since item
+   751) a hill or a step inside a bite's sector or a roar's ring passed over it and hid the red where the move lands.
+   Each vertex now sits on the ground probe under it plus the lift, read once per windup (a quarter-metre memo), and
+   a point whose probe top lies more than 4 m from the decal's height (a canopy, a cliff top) stays at that height.
+   The filled shapes are RingGeometry from the centre in eight bands, so their interior drapes too; the fireball's mark
+   drapes once per fireball. A unit case lays every shape over a step, a slope and a canopy (DR1 to DR3 red).
+   **Reflection:** the decal gate proved 'exactly' on level ground only, and smooth ground made level ground the rare
+   case; a gate that fixes the ground at y 0 now states that it does. The row stays open for its frames: look.yml
+   shoots eye, hero and wild, never the dragon set.
