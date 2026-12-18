@@ -12,7 +12,8 @@ function slot(now, cooldownUntil, duration, owned) {
   const remaining = Math.max(0, readyAt - now);
   return { readyAt, duration, remaining, ready: remaining <= 0 };
 }
-export function buildCooldownMirror({ now, voidhand, soulbind, beast, dodge, owned = {} }) {
+// `dodgeNow` is the dodge's own clock (Components.jsx: the frame clock, not the world's), `now` when absent.
+export function buildCooldownMirror({ now, dodgeNow = now, voidhand, soulbind, beast, dodge, owned = {} }) {
   return {
     grab: slot(now, voidhand?.cooldownUntil, GRAB_COOLDOWN_SEC, owned.grab),
     snare: slot(now, soulbind?.cooldownUntil, SNARE_COOLDOWN_SEC, owned.snare),
@@ -20,7 +21,7 @@ export function buildCooldownMirror({ now, voidhand, soulbind, beast, dodge, own
     imbue: slot(now, 0, 1.0, owned.imbue), // ELEMANCER imbue has no SM cooldownUntil; resource-gated only
     dodge: (() => {
       const readyAt = (dodge?.lastDodgeTime || 0) + (dodge?.cooldown || 0.8);
-      const remaining = Math.max(0, readyAt - now);
+      const remaining = Math.max(0, readyAt - dodgeNow);
       return { readyAt, duration: dodge?.cooldown || 0.8, remaining, ready: remaining <= 0 };
     })(),
   };
