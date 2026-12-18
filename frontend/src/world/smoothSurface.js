@@ -1,7 +1,7 @@
 // smoothSurface.js — how the terrain material paints smooth ground (world/smoothMesher.js), in both materials.
 //
-// Smooth ground has no faces to hang a tile on, so it is projected: the block texture array is sampled three times at
-// the world position, along each axis, and blended by how much the surface faces that axis (triplanar mapping). The
+// Smooth ground has no faces to hang a tile on, so it is projected: the block texture array is sampled at the world
+// position along each axis the surface faces, and blended by how much it faces that axis (triplanar mapping). The
 // projection down the y axis shows the block's TOP tile (grass, snow, sand); the two side projections show its
 // UNDERSIDE tile, the layer the block lies on (grass on dirt, snow on stone; world/materialGrammar.js), so a slope turns
 // from turf to bare earth as it steepens instead of repeating a grass side's lip every metre. A face that looks down
@@ -14,6 +14,12 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, faceLayer } from './materialGrammar.js';
 
 /** The exponent on |normal| before the weights are normalised: higher narrows the band where two projections blend. */
 export const SMOOTH_SHARPNESS = 4;
+/**
+ * A projection whose share is under this is dropped and the rest renormalised, so a fragment reads only the projections
+ * it shows: on a floor or a wall one of three, two texture reads where it would be six. The cut is subtracted rather
+ * than clipped, so a share fades to nothing and no seam marks the band where a projection drops out.
+ */
+export const SMOOTH_SKIP = 0.02;
 /** A vertex whose colour b exceeds this is smooth ground. */
 export const SMOOTH_MARK = 0.5;
 
@@ -47,7 +53,9 @@ export function smoothMacroUv([u, v]) {
  */
 export function smoothWeightsOf([nx, ny, nz]) {
   const len = Math.hypot(nx, ny, nz) || 1;
-  const w = [nx, ny, nz].map((c) => Math.abs(c / len) ** SMOOTH_SHARPNESS);
+  const w0 = [nx, ny, nz].map((c) => Math.abs(c / len) ** SMOOTH_SHARPNESS);
+  const sum0 = Math.max(w0[0] + w0[1] + w0[2], 1e-4);
+  const w = w0.map((c) => Math.max(c / sum0 - SMOOTH_SKIP, 0));
   const sum = Math.max(w[0] + w[1] + w[2], 1e-4);
   return w.map((c) => c / sum);
 }
@@ -76,11 +84,12 @@ export function smoothSurfaceGlsl() {
   const sn = f(Math.sin(SMOOTH_MACRO_ANGLE));
   const k = f(SMOOTH_MACRO_SCALE);
   const [ox, oy] = SMOOTH_MACRO_OFFSET.map(f);
-  // One projection: the metre tile and the turned, stretched copy of it, both read with explicit gradients.
-  const sample = (name, a, b, layer) => `vec3 ${name} = mix(`
+  // One projection: the metre tile and the turned, stretched copy of it, both read with explicit gradients, and read
+  // at all only where the projection has a share (a real branch: the gradients are explicit, so it may split a quad).
+  const sample = (name, w, a, b, layer) => `vec3 ${name} = vec3(0.0);\nif (smoothW.${w} > 0.0) { ${name} = mix(`
     + `pow(textureGrad(voxelTextures, vec3(vWorldPos.${a}, vWorldPos.${b}, ${layer}), smoothDx.${a}${b}, smoothDy.${a}${b}).rgb, vec3(2.2)), `
     + `pow(textureGrad(voxelTextures, vec3(smoothMacro(vWorldPos.${a}${b}), ${layer}), smoothMacroD(smoothDx.${a}${b}), smoothMacroD(smoothDy.${a}${b})).rgb, vec3(2.2)), `
-    + `${SMOOTH_MACRO_SHARE.toFixed(2)});`;
+    + `${SMOOTH_MACRO_SHARE.toFixed(2)}); }`;
   return {
     vertexDecl: [
       'flat varying float vSmooth;',
@@ -112,13 +121,15 @@ export function smoothSurfaceGlsl() {
       'vec3 smoothN = normalize(vSmoothNormal);',
       `vec3 smoothW = pow(abs(smoothN), vec3(${SMOOTH_SHARPNESS.toFixed(1)}));`,
       'smoothW /= max(smoothW.x + smoothW.y + smoothW.z, 0.0001);',
+      `smoothW = max(smoothW - ${SMOOTH_SKIP.toFixed(3)}, 0.0);`,
+      'smoothW /= max(smoothW.x + smoothW.y + smoothW.z, 0.0001);',
       'float smoothUp = smoothN.y > 0.0 ? floor(vTopLayer + 0.5) : floor(vSideLayer + 0.5);',
       'float smoothSide = floor(vSideLayer + 0.5);',
     ].join('\n'),
     project: [
-      sample('smoothX', 'z', 'y', 'smoothSide'),
-      sample('smoothY', 'x', 'z', 'smoothUp'),
-      sample('smoothZ', 'x', 'y', 'smoothSide'),
+      sample('smoothX', 'x', 'z', 'y', 'smoothSide'),
+      sample('smoothY', 'y', 'x', 'z', 'smoothUp'),
+      sample('smoothZ', 'z', 'x', 'y', 'smoothSide'),
     ].join('\n'),
     mark: `vSmooth > ${SMOOTH_MARK.toFixed(1)}`,
   };
