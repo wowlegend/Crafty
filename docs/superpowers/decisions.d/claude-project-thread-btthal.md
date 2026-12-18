@@ -34,3 +34,16 @@ D+4. **prepare keeps the branch's edit of a registry row main never touched** (`
      land.test.js, mutation-proven (LB1, LB2), and a replay of #138's merge keeps all three rows. Reflection: the
      collapse was written for rows edited on both sides and its tests only built that case; the process fix is to
      test a merge helper against the one-sided edit, the commonest case union produces.
+
+D+5. **The horn sends the day's prowlers off, and night 1's pairs come 28 s apart** (`night/siegeDirector.js`
+     hornSweep, NIGHT_ONE_GAP_UNITS 70). At nightfall every natural, unprovoked day hostile more than 30 m from the
+     player is retired through the death dissolve; animals, mobs already hunting the player and the siege's own stay.
+     Why: twelve played J1 runs since 08b130bf left 2 to 10 day hostiles near home, and that draw, not the director,
+     decided night 1: with 2 the defender held above 73 %, with 10 and 7 (J1 on 888d9808) the bot died once and three
+     times. The waves alone held 54 to 58 s engaged, under J1's 60 s floor, so the pairs spread from 24 to 28 s; the
+     captain comes at unit 520 of 600. Gates: siegeDirector and siegeRun tests, mutation-proven (SW1, SW2, SW3, GP1).
+     Reflection: the swing was first blamed on #140's new land, but the biomes and ground near home are the same
+     before and after it; J1 had passed on runs whose day happened to leave few hostiles, and two takes per run
+     could not show the spread. The process fix adds the world, spawnMob and mobTypes paths to
+     first-night-awaiting.yml, so a change to what stands near home plays night 1 before it lands, and J1 already
+     prints the day's hostile count in its trace for the next reader.
