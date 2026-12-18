@@ -59,7 +59,9 @@ const BUDGETS = [
   // MobModel's ready state; the models, the loader and useShadersBuilt are lazy chunks), likewise.
   // The seeded game rolls (game/simRandom.js and the streams its callers take, so one `?seed=` replays a night), 459 B
   // after their seed read was cut to a regex, likewise, keeping the 38 B main had left (item 795).
-  { name: 'index', max: 670_151, actualAtWrite: 670_113 },
+  // The Hearth's eased ground (world/heightAt.js hearthGrade and the outpost's squares, which the main thread's climate
+  // sampler reads as the worker does), 517 B, likewise, keeping the same 38 B (item D+2).
+  { name: 'index', max: 670_668, actualAtWrite: 670_630 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
   // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
   { name: 'three', max: 805_000, actualAtWrite: 744_971 },
