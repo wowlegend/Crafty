@@ -20,3 +20,17 @@ D+2. **A row on a swinging instrument closes on every run read since the change*
      reopens it with an acceptance of three heads in a row. W3B:dragon-flight-e2e closes on item 779 with its flight
      and staggered landing green on af6eb2ad. Reflection: the closure counted the runs that passed and left out the
      runs still to come in the same hour; the rule now asks for a run count, and the closing note lists every run.
+
+D+3. **The game's rolls come from one seed per run** (`src/game/simRandom.js`, QUEUE:Q45 first half). Spawn picks
+     and placement, the day's groups, the dungeon guardians, the siege, crits, loot, chest places, drop scatter, the
+     dragon's smash and the freeze roll each draw from a named stream keyed by the seed, so one system's extra draw
+     never moves another's. The seed is `?seed=<n>`, else a fresh one per page, so players still meet different
+     nights. The keyed generator moved out of the capture layer into `game/seededRandom.js`, which both now share.
+     First Night J1 plays take 1 on seed 1 and take 2 on seed 2 and records the seed the page ran
+     (`first-night.mjs --seed`), so the next spread reading compares heads, not draws. Looks (particles, weather,
+     voices) keep Math.random. The four e2e specs that pin a no-crit roll pin it through the new `pinSimRolls` hook
+     as well as Math.random; five unit files route the streams back to Math.random, as their cases pin rolls there.
+     Left for the row: the AI worker's wander (its own thread, which needs the seed by message) and the node replay
+     that reaches one state hash twice. Mutation-proven (SR1 to SR7). Reflection: the unit tests found that setting
+     the same seed again did not restart a stream (the restart keyed on the seed's value, not on the call), the bug
+     a replay instrument cannot have; the restart now keys on a generation count, and a test sets one seed twice.
