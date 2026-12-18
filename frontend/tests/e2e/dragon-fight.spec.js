@@ -36,8 +36,10 @@ import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 //   F1 the launch aimed at the player rather than its mark (render/BossEntity.jsx) -> "a fireball damaged the player 4 m
 //      off its disc"
 //   R25 SquadAISystem / ElementZoneSystem / the spell's burn back on the bare mob list -> that path's case
-// BLIND SPOT: the dragon's own flight into reach (pinned here), the phase-0 dive, the heavy chain through real mouse
-// holds, the touch dodge, the slam (no case reaches it), and the lookbook's held tells (frames, not a gate).
+//   FL1 the phase-0 dive branch removed from BossEntity's flight target -> "the circling dragon never dived"
+//   K6 the staggered branch removed from BossEntity's flight target -> "the staggered dragon left its ground" or "rose"
+// BLIND SPOT: the heavy chain through real mouse holds, the touch dodge, the slam (no case reaches it), the dive-bomb's
+// flight (tests/gates/dragon-dive-bomb-gates.test.jsx), and the lookbook's held tells (frames, not a gate).
 
 // A QUARTER-SIZE CANVAS UNDER ?renderer=webgpu (DECISIONS item 710's reason): this spec reads no pixel, only the
 // dragon's record, its decal's material and the store, and the forced WebGPU workflow draws on three's WebGL 2 backend,
@@ -433,5 +435,106 @@ test.describe('the dragon fight', () => {
     expect(of('ally', 'ally').length, `the ally never struck the dragon: ${JSON.stringify(run.phases.ally)}`).toBeGreaterThanOrEqual(1);
     expect(run.phases.ally.others, `another source hit the dragon in the ally's window: ${JSON.stringify(run.phases.ally.others)}`).toEqual([]);
     expect(run.phases.ally.after, 'the ally did not lower its HP').toBeLessThan(run.phases.ally.before);
+  });
+  // THE FLIGHT, UNPINNED (registry W3B:dragon-flight-e2e). Woken in phase 0, 16 m off, with every move but the dive-bite on
+  // an endless cooldown: it climbs out of a ground fighter's reach and circles, and once the dive-bite's cooldown has run
+  // it comes down to the player and starts the dive-bite in reach. The player's damage is caught, not taken, so nothing
+  // moves them. A loaded runner may step a whole windup between two frames, so the dive counts when its move is read
+  // or its strike is caught.
+  test('a free dragon circles out of reach in phase 0, then dives into reach and starts its dive-bite', async ({ page }) => {
+    await bootDev(page);
+    await startPlayActive(page);
+    await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.GameMethods?.damageMob, null, { timeout: 60000 });
+    const st = await stage(page, 16, 0);
+    expect(st.why, st.why).toBeUndefined();
+
+    const run = await page.evaluate(async (reach) => {
+      const call = (n, ...a) => window.__craftyTest.call(n, ...a);
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      const store = window.useGameStore;
+      call('pinDragon', { pinned: false, calm: true, allow: ['diveBite'] });
+      const hits = [];
+      const real = store.getState().damagePlayer;
+      store.setState({ damagePlayer: (amount, source) => { hits.push(String(source)); } });
+      store.setState({ hitstopUntil: performance.now() });
+      const cam = window.__threeCamera.position;
+      const w0 = call('worldNow');
+      const out = { circled: null, dived: null, moves: [], frames: 0 };
+      const t0 = performance.now();
+      while (performance.now() - t0 < 120000) {
+        await frame();
+        out.frames += 1;
+        const r = call('readDragon');
+        if (!r || !r.active) continue;
+        const flat = Math.hypot(r.position.x - cam.x, r.position.z - cam.z);
+        const at = { world: Math.round(r.now - w0), flat: +flat.toFixed(2), y: +r.position.y.toFixed(2), airborne: r.airborne, move: r.move };
+        if (r.move && out.moves[out.moves.length - 1] !== r.move) out.moves.push(r.move);
+        if (!out.circled && r.airborne && flat > reach) out.circled = at;
+        if (out.circled && r.move === 'diveBite') { out.dived = at; break; }
+        if (out.circled && hits.some((h) => /Dive$/.test(h))) { out.dived = { ...at, struck: true }; break; }
+      }
+      store.setState({ damagePlayer: real });
+      store.getState().triggerHitstop(60000);
+      out.hits = hits;
+      return out;
+    }, DRAGON_MOVES.diveBite.reach);
+
+    expect(run.circled, `the free dragon never flew out of reach in phase 0: ${JSON.stringify(run)}`).not.toBeNull();
+    expect(run.dived, `the circling dragon never dived on the player: ${JSON.stringify(run)}`).not.toBeNull();
+    if (!run.dived.struck) {
+      expect(run.dived.flat, `the dive-bite started out of reach: ${JSON.stringify(run)}`).toBeLessThanOrEqual(DRAGON_MOVES.diveBite.reach);
+      expect(run.dived.airborne, `the dive-bite started from the air: ${JSON.stringify(run)}`).toBe(false);
+    }
+    expect(run.moves.filter((m) => m !== 'diveBite'), `a move other than the dive-bite started: ${JSON.stringify(run)}`).toEqual([]);
+  });
+
+  // A STAGGERED DRAGON LANDS (K6 of the dragon plan). Woken circling height (8 m over its ground) in phase 0 and given
+  // a long stagger on the frozen world, then thawed and let fly: it comes down and stays down for the whole stagger,
+  // where its phase-0 flight would lift it toward its orbit, and once the stagger ends it climbs again. The stagger is
+  // planted, not pressed, because a loaded runner's first frame after a thaw can land past a perfect dodge's 1.4 s; the
+  // press that makes it is proven above. Frames, not world time, bound the descent: each frame moves the dragon by at
+  // most game/frameStep.js's cap whatever world time it spans.
+  test('a staggered dragon in phase 0 comes down and stays down for the stagger, then climbs again', async ({ page }) => {
+    await bootDev(page);
+    await startPlayActive(page);
+    await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.GameMethods?.damageMob, null, { timeout: 60000 });
+    const st = await stage(page, 6, 0, { calm: true });
+    expect(st.why, st.why).toBeUndefined();
+
+    const run = await page.evaluate(async ({ at, ground }) => {
+      const call = (n, ...a) => window.__craftyTest.call(n, ...a);
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      const store = window.useGameStore;
+      call('spawnDragonAt', [at[0], ground + 8, at[2]], { phase: 0 });
+      for (let i = 0; i < 3; i++) await frame();
+      call('pinDragon', { pinned: false, calm: true });
+      const planted = call('plantDragonStagger', 20000);
+      const start = call('readDragon');
+      store.setState({ hitstopUntil: performance.now() });
+      const samples = [];
+      const t0 = performance.now();
+      let r = start;
+      while (performance.now() - t0 < 150000) {
+        await frame();
+        r = call('readDragon');
+        const y = +(r.position.y - ground).toFixed(2);
+        const staggered = r.staggerUntil > r.now;
+        samples.push([y, staggered ? 1 : 0, Math.round(r.now - r.staggerUntil)]);
+        if (!staggered && (y > 3 || r.now - r.staggerUntil > 3000)) break;
+      }
+      store.getState().triggerHitstop(60000);
+      return { planted, startY: +(start.position.y - ground).toFixed(2), startAirborne: start.airborne, samples };
+    }, st);
+
+    const where = JSON.stringify({ ...run, samples: run.samples.length > 60 ? [...run.samples.slice(0, 30), '...', ...run.samples.slice(-30)] : run.samples });
+    expect(run.planted, `SETUP: the stagger was not planted: ${where}`).toBeGreaterThan(15000);
+    expect(run.startY, `SETUP: the dragon did not start at circling height: ${where}`).toBeGreaterThan(6);
+    const during = run.samples.filter((s) => s[1] === 1);
+    const settled = during.findIndex((s) => s[0] >= 0.5 && s[0] <= 1.1);
+    expect(settled, `the staggered dragon never came down to its ground (0.8 m, within 0.3): ${where}`).toBeGreaterThanOrEqual(0);
+    expect(during.slice(settled).filter((s) => s[0] < 0.5 || s[0] > 1.1), `the staggered dragon left its ground before the stagger ended: ${where}`).toEqual([]);
+    expect(Math.max(...during.map((s) => s[0])), `the staggered dragon rose: ${where}`).toBeLessThanOrEqual(run.startY + 0.05);
+    const after = run.samples.filter((s) => s[1] === 0);
+    expect(after.some((s) => s[0] > 3 && s[2] <= 3000), `the dragon did not climb above 3 m within 3 s of the stagger's end: ${where}`).toBe(true);
   });
 });
