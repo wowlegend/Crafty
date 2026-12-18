@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { TRANSFORM_CAM_SEC, transformCamEnvelope, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, REVEAL_CLEARANCE_M, REVEAL_TOP,
+import { TRANSFORM_CAM_SEC, transformCamEnvelope, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, REVEAL_CLEARANCE_M, REVEAL_TOP,
   BOOM_DIST_M, BOOM_AIM_Y, BOOM_WALL_GAP_M, RETURN_SEC } from './transformCam.js';
 import { cutTransformCam } from './formRefusal.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
+import { BEAST_FORMS, BASE_CAPSULE } from './beasts.js';
 
 // S2-B1-M7a: the third-person transform-cam is PURE geometry+timing -> the pull-back/return envelope
 // and the FPV<->TPV blended pose are unit-testable. Components owns the ref-timer + applies the pose.
@@ -217,5 +218,24 @@ describe('the reveal stops short of rock', () => {
     expect(revealPullIn(eye, pose, 0, {})).toEqual({ x: 1, y: 2, z: 3 });
     const mid = revealPullIn(eye, pose, 3, {});
     expect(Math.hypot(mid.x - 1, mid.y - 2, mid.z - 3)).toBeCloseTo(3, 9);
+  });
+});
+
+describe('the camera sweep starts inside the body', () => {
+  it('for every form, from the boom\'s aim and from the eye, the swept ball lies inside the capsule, so it starts clear of rock', () => {
+    const shapes = [['base', BASE_CAPSULE], ...Object.entries(BEAST_FORMS)];
+    let lowered = 0;
+    for (const [name, cap] of shapes) {
+      const top = cap.halfHeight + cap.radius;
+      for (const y of [BOOM_AIM_Y, EYE_HEIGHT_M]) {
+        const s = sweepStart({ x: 1, y: 10 + y, z: 2 }, 10, top, { x: 0, y: 0, z: 0 });
+        expect(s.y + REVEAL_CLEARANCE_M, `${name} from ${y} m: the ball's top passes the capsule's`).toBeLessThanOrEqual(10 + top + 1e-9);
+        expect(s.y, `${name} from ${y} m: lowered further than the capsule needs`).toBe(Math.min(10 + y, 10 + top - REVEAL_CLEARANCE_M));
+        expect([s.x, s.z]).toEqual([1, 2]);
+        if (s.y < 10 + y) lowered++;
+      }
+    }
+    // The comet's capsule (top 0.72 m) is the one whose aim and eye stand too high.
+    expect(lowered, 'SETUP: no form needed the start lowered').toBeGreaterThan(0);
   });
 });

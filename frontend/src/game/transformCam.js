@@ -152,3 +152,17 @@ export function revealPullIn(eye, pose, room, out) {
   out.z = eye.z + dz * k;
   return out;
 }
+
+/**
+ * sweepStart(from, centreY, top, out) -> out: where the camera's ball sweep starts, `from` (the boom's aim or the eye)
+ * lowered so the ball lies inside the body's capsule, whose top stands `top` metres (half-height plus radius) above its
+ * centre `centreY`. The capsule stands clear of rock by the controller's offset, so a ball inside it starts clear too; a
+ * ball started above the comet's short capsule (top 0.72 m) poked into a ceiling the comet fits under, and a sweep that
+ * starts in rock reports a hit at once, so the boom collapsed into the body.
+ */
+export function sweepStart(from, centreY, top, out) {
+  out.x = from.x;
+  out.y = Math.min(from.y, centreY + top - REVEAL_CLEARANCE_M);
+  out.z = from.z;
+  return out;
+}
