@@ -94,24 +94,85 @@ function clearTest(world, rapier, body, shape, { filter, unindexed } = {}) {
   };
 }
 
+// The column's line runs this far off the cell's centre: a cube face's quad is two triangles split along the diagonal
+// through the centre, and a line on that diagonal lies in both.
+const LINE_OFF_X = 0.0137, LINE_OFF_Z = 0.0071;
+// Per trimesh collider, its triangles by the integer (x, z) columns their bounds cover, with the world-space corners.
+// A chunk's collider is made anew when it re-meshes, so an index never outlives its triangles.
+const columnIndexes = new WeakMap();
+
+function columnIndex(collider) {
+  let index = columnIndexes.get(collider);
+  if (index) return index;
+  // Terrain.jsx places every chunk and tree trimesh by translation alone (a fixed body at the chunk's corner).
+  const t = collider.translation();
+  const v = collider.vertices();
+  const ind = collider.indices();
+  const corners = new Float64Array(ind.length * 3);
+  const byColumn = new Map();
+  for (let i = 0; i < ind.length; i += 3) {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let k = 0; k < 3; k++) {
+      const vi = ind[i + k] * 3, o = (i + k) * 3;
+      corners[o] = v[vi] + t.x;
+      corners[o + 1] = v[vi + 1] + t.y;
+      corners[o + 2] = v[vi + 2] + t.z;
+      minX = Math.min(minX, corners[o]); maxX = Math.max(maxX, corners[o]);
+      minZ = Math.min(minZ, corners[o + 2]); maxZ = Math.max(maxZ, corners[o + 2]);
+    }
+    for (let x = Math.floor(minX); x <= Math.floor(maxX); x++) {
+      for (let z = Math.floor(minZ); z <= Math.floor(maxZ); z++) {
+        const key = `${x}_${z}`;
+        let list = byColumn.get(key);
+        if (!list) byColumn.set(key, (list = []));
+        list.push(i);
+      }
+    }
+  }
+  index = { corners, byColumn };
+  columnIndexes.set(collider, index);
+  return index;
+}
+
 /**
- * Whether the voxel cell (x, y, z) is solid terrain, from the chunk trimeshes alone. The mesher draws a face wherever a
- * solid cell meets air or water, a chunk's own edges included (world/mesher.js), so each chunk's trimesh is closed, and a
- * ray up the middle of a cell's column crosses an odd number of its faces from inside solid ground and an even number
- * from air or water. Only trimeshes are counted: a placed cell's stand-in cuboid, debris and the player are not terrain.
- * (A shape query cannot tell: a trimesh is hollow, so a capsule wholly inside the ground touches no face.)
+ * Whether the voxel cell (x, y, z) is solid terrain, from the trimeshes alone (a placed cell's stand-in cuboid, debris
+ * and the player are not terrain). Every face that crosses a vertical line through the cell is read with the way it
+ * faces: the meshers wind each face toward the air (world/mesher.js, world/smoothMesher.js), so above the cell's centre
+ * a face looking up is the top of something solid it is under, and one looking down the underside of something solid it
+ * is not. The cell is solid when more tops than undersides lie over it: the winding number of a vertical line, which is
+ * right for any union of solids, open below or not.
+ *
+ * Counting crossings, and reading each nearest face in turn, both misread smooth ground (World W2): a cube's foot sinks
+ * into the smooth ground, so the cube's underside lies inside the ground and a cube face and a smooth face lie back to
+ * back on one plane; a cast meets one of the two and steps past both, and the smooth field draws no face under the
+ * lowest ground at all. The Hearth's pad read open under the smooth ground, and a load stood the player in the rock
+ * (e2e quest-text on 4c4cc305; tests/gates/cell-solid-smooth-gates.test.js).
+ * (A shape query cannot tell either: a trimesh is hollow, so a capsule wholly inside the ground touches no face.)
  */
 export function cellSolid(world, rapier, x, y, z) {
-  const ray = new rapier.Ray({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }, { x: 0, y: 1, z: 0 });
-  const terrain = (c) => c.shapeType() === rapier.ShapeType.TriMesh;
-  let crossings = 0;
-  for (let i = 0; i < 256; i++) {
-    const hit = world.castRay(ray, 512, false, undefined, undefined, undefined, undefined, terrain);
-    if (!hit) break;
-    crossings++;
-    ray.origin = { x: ray.origin.x, y: ray.origin.y + hit.timeOfImpact + 1e-3, z: ray.origin.z };
-  }
-  return crossings % 2 === 1;
+  const px = x + 0.5 + LINE_OFF_X, pz = z + 0.5 + LINE_OFF_Z, py = y + 0.5;
+  let winding = 0;
+  world.collidersWithAabbIntersectingAabb({ x: px, y: 0, z: pz }, { x: 0.01, y: 1024, z: 0.01 }, (c) => {
+    if (c.shapeType() !== rapier.ShapeType.TriMesh) return true;
+    const { corners, byColumn } = columnIndex(c);
+    for (const i of byColumn.get(`${x}_${z}`) ?? []) {
+      const o = i * 3;
+      const ax = corners[o], ay = corners[o + 1], az = corners[o + 2];
+      const bx = corners[o + 3], by = corners[o + 4], bz = corners[o + 5];
+      const cx = corners[o + 6], cy = corners[o + 7], cz = corners[o + 8];
+      // The y of the triangle's normal, (b - a) x (c - a): its sign is the way the face looks, and its size twice the
+      // triangle's area seen from above (zero for a wall, which the line does not cross).
+      const ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+      if (ny === 0) continue;
+      const wa = ((bz - cz) * (px - cx) - (bx - cx) * (pz - cz)) / -ny;
+      const wb = ((cz - az) * (px - cx) - (cx - ax) * (pz - cz)) / -ny;
+      const wc = 1 - wa - wb;
+      if (wa < 0 || wb < 0 || wc < 0) continue;
+      if (wa * ay + wb * by + wc * cy > py) winding += ny > 0 ? 1 : -1;
+    }
+    return true;
+  });
+  return winding > 0;
 }
 
 /**

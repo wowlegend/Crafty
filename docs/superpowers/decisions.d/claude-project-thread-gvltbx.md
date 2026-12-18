@@ -31,6 +31,15 @@ D+2. **What the first smooth-on run found, and what changed.** One was the game'
      death shut the input gate, which the beat's keep-alive respawn never reopened, so the clock stood still before
      night 2. The keep-alive now reopens it as `startPlayActive` does; the dev bridge's `readActiveLog` named the
      drop (night deaths themselves are `REVIEW:first-night:j1-pressure`).
+     The run after #137 merged found the same back-to-back faces in a second reader. Whether a cell is solid ground
+     (`game/formFit.js` cellSolid, read by the load fit and the stuck-in-rock watch) counted the faces a ray up the
+     cell crosses; under the Hearth a cube's foot lies inside the smooth ground and the smooth field draws no face under
+     its lowest ground, so the count read the rock as open and a load stood the player in it (quest-text's zombie was
+     staged on a floor the player stood under, and the click missed). The read is now the winding number of a vertical
+     line: every face over the cell, plus one for a face looking up, minus one for one looking down, solid above zero,
+     from each trimesh's own triangles (indexed once per collider), because a cast meets only one of two faces on one
+     plane. Round the Hearth the count misread 5,677 cells of smooth ground and the new read none more than two cells
+     from a column's top (gate `tests/gates/cell-solid-smooth-gates.test.js`, cube ground as the truth).
 
 D+3. **Reflection, and the process fix.** Every one of the five failures was an instrument written against one ground
      that read the ground's shape as a constant: a whole-number face, a cell centre that only cubes make unambiguous,
@@ -48,3 +57,6 @@ D+3. **Reflection, and the process fix.** Every one of the five failures was an 
      does too. The same turn very likely explains `REVIEW:first-night:g-click-mines-underfoot` (a left click that
      mined below the feet), which makes it a test artifact rather than a game bug; that row's lane can confirm it the
      same way. The rule for every real click a spec aims: set the aim in a capture mousedown listener, never before.
+     The cell reader was the mob floor's twin and the mob floor's fix did not look for it: when a fix changes how a
+     shape is read, the same commit searches for every other reader of that shape (here every TriMesh cast) and gates
+     each one against the same truth.
