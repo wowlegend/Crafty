@@ -4,17 +4,14 @@
 import { mobsQuery, alliesQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { lootDropsQuery } from '../systems/_npcShared';
-import { bossTargets } from '../game/bossCombat.js';
 import { worldNow } from '../game/worldClock.js';
 import { groundForMover } from '../game/mobFloor.js';
 import { CREATURES } from '../game/creatures.js';
-import { stepCreatureSkills } from '../game/creatureSkills.js';
+import { creatureSkillCasts } from '../game/creatureSkills.js';
 import { ELEMENT_SPARK } from '../world/creatureEvolution.js';
 
 // The damage type a creature's element deals (game/mobHitFx.js sparkFor colours its sparks by it).
 const HIT_TYPE = Object.freeze({ fire: 'fireball', ice: 'iceball', lightning: 'lightning', arcane: 'arcane' });
-// The squad fights on foot, so the dragon is in reach only while it is down (world/SquadAISystem.jsx).
-const ON_THE_GROUND = Object.freeze({ groundOnly: true });
 const BURN_TICK_MS = 1000;
 
 /**
@@ -71,7 +68,7 @@ export function makeCreatureSkillRunner(store) {
     tickBurns(now);
     const p = s.playerPosition;
     if (!p || !alliesQuery.entities.length) return;
-    const casts = stepCreatureSkills(alliesQuery.entities, bossTargets(mobsQuery.entities, undefined, ON_THE_GROUND), {
+    const casts = creatureSkillCasts(alliesQuery.entities, mobsQuery.entities, {
       now, playerPos: p, playerAlive: s.isAlive !== false, hurt: s.playerHealth < s.maxHealth, drops: lootDropsQuery.entities,
     });
     for (const { ally, type, effects, readyAt } of casts) {

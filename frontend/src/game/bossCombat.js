@@ -87,6 +87,9 @@ export function withBossTarget(mobs, rec = bossCombat, now = worldNow()) {
 }
 
 const _targets = [];
+/** bossTargets' options for the systems that reach the dragon only while it is down (zones, the squad, its skills). */
+export const ON_THE_GROUND = Object.freeze({ groundOnly: true });
+
 /**
  * The systems that hit mobs (hurl and its slam, the element zones, the squad) read the dragon beside them: `mobs` with
  * the record appended while it fights. One module array, refilled per call, so a 15 Hz tick allocates nothing; a caller
@@ -135,4 +138,25 @@ export function bossHitByCone(rec, origin, dir, range, angleRad) {
  *  (systems/CombatSystem.jsx); an ally's or a hazard's hit is never a riposte. */
 export function bossDamage(amount, source, rec, now) {
   return isPlayerSource(source) ? riposteDamage(amount, rec, now) : amount;
+}
+
+// A spell projectile reaches the flying dragon anywhere this close to its centre: the body, the wings' sweep and some
+// grace, since a bolt is aimed at a target that moves in the air.
+export const SPELL_DRAGON_REACH = 6.0;
+
+/**
+ * A spell projectile at `at` against the dragon at `bossPos` ([x, y, z], or null while none is up). Out of reach it does
+ * nothing and returns false. In reach it returns true and, once the store's `damageBoss` is wired, deals the spell's
+ * damage and, for a spell that burns, sets the dragon burning through `burn(BOSS_TARGET_ID, duration, dps)`: the burn's
+ * ticks reach the dragon through damageMob, as a mob's do (systems/CombatSystem.jsx).
+ */
+export function spellOnDragon(at, bossPos, damage, secondary, { damageBoss, burn }) {
+  if (!bossPos) return false;
+  const dx = at.x - bossPos[0], dy = at.y - bossPos[1], dz = at.z - bossPos[2];
+  if (dx * dx + dy * dy + dz * dz >= SPELL_DRAGON_REACH * SPELL_DRAGON_REACH) return false;
+  if (damageBoss) {
+    damageBoss(damage);
+    if (secondary?.type === 'burn') burn(BOSS_TARGET_ID, secondary.duration, secondary.damagePerSecond);
+  }
+  return true;
 }

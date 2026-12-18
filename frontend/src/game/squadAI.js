@@ -8,7 +8,7 @@
  * APPLIES (positions ground-snapped, damage via damageMob(...,'ally'), isAggro set).
  * Player dead -> empty orders (atomic disengage, the §4 edge contract).
  */
-import { bossTargets } from './bossCombat.js';
+import { bossTargets, ON_THE_GROUND } from './bossCombat.js';
 
 export const FOLLOW_RING = { min: 3, max: 5 };
 export const ENGAGE_RADIUS = 18;   // hostiles must be near the PLAYER to be squad targets
@@ -66,8 +66,6 @@ export function stepSquad(allies, hostiles, playerPos, now, playerAlive) {
 }
 
 // Allies fight on foot, so the dragon is their target only when it is down where they can reach it (bossCombat).
-const ON_THE_GROUND = Object.freeze({ groundOnly: true });
-
 /** stepSquad over `mobs` and the dragon's record while it fights on the ground: what the bridge runs each tick. */
 export function squadOrders(allies, mobs, playerPos, now, playerAlive, rec) {
   return stepSquad(allies, bossTargets(mobs, rec, ON_THE_GROUND), playerPos, now, playerAlive);
