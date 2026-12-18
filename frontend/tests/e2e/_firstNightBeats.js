@@ -1189,7 +1189,22 @@ beat('j', 'lantern: placed by a real right click and mined by a real left click,
   // (a lantern placed 64 s in on 08b130bf, 2.2 min timeouts), and the ward needs none of them.
   const { red } = ctx;
   const t0 = Date.now();
-  const lap = (what) => console.log(`[first-night] (j) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  // Each lap also prints what the frames cost then: this beat ran twice main's time once the meadow met #143's seeded
+  // nights (1.8 min against 51 s on SwiftShader), and the lap times alone could not say whether frames or waits grew.
+  const lap = (what) => {
+    console.log(`[first-night] (j) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    page.evaluate(async () => {
+      const t = window.__craftyTest, s = window.useGameStore.getState();
+      const mobs = t.call('readMobs') ?? [];
+      const p = s.playerPosition ?? { x: 0, z: 0 };
+      const near = mobs.filter((m) => Math.hypot(m.x - p.x, m.z - p.z) < 24).length;
+      const before = t.call('readFrameloop')?.frames ?? 0;
+      await new Promise((r) => setTimeout(r, 1000));
+      const drawn = (t.call('readFrameloop')?.frames ?? 0) - before;
+      return `${drawn} frames in 1 s · tier ${s.qualityTier} · mobs ${mobs.length} (${near} within 24 m) · `
+        + `lights ${JSON.stringify(t.call('readLightPool') ?? null)} · chunks in flight ${t.call('readChunksInFlight')}`;
+    }).then((s) => console.log(`[first-night] (j)   ${what}: ${s}`), () => {});
+  };
   await enterPlay(page);
   await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0));
   lap('in play');
