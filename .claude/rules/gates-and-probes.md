@@ -58,6 +58,12 @@ still pass if the feature were simply deleted; if the answer is "everything", yo
    it, and leave it to one that does (DECISIONS item 710: two lanes fixed shrine-hold within the hour):
    `for n in $(gh api repos/wowlegend/crafty/pulls --jq '.[].number'); do gh api "repos/wowlegend/crafty/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -q '<spec>' && echo "#$n"; done`
 
+0b. **On a Node below the floor, `tests/scripts` is read against main, not skipped.** Some of its files need the
+   floor's Node or the git hooks and fail anywhere older; most run on any Node and are real ratchets (history comments,
+   capture guards, the gate-shape ledger). Run the folder on the lane and on main in one checkout and read only the
+   files that fail on the lane alone (a lane that read the whole folder as noise met three of them in CI, D+4 of the
+   world-w2 rivers landing).
+
 0a. **A beat that times out is read by its laps first.** When an e2e test's lap log shows its setup costing more than
    half its budget, split the setup's own proof into its own spec file before reading the timeout as a game bug (the
    First Night's ward beat (g) and its lantern clicks (j)). A real input's miss line carries the input's own
