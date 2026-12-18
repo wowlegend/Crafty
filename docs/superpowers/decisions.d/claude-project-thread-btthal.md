@@ -50,3 +50,14 @@ D+4. **The camera sweep starts inside the body, sees fresh blocks, and lies leve
    (CS1 to CS5 red). Item D+3's census proves the pull-in's geometry, not the Rapier call; the mount tests prove that.
    **Reflection:** a census against the test's own model of the world proves the arithmetic, never the wiring; a camera
    clamp is proven on the mounted loop with real Rapier, and each claim in a decision names the test that holds it.
+
+## 2026-12-18 (the landing tooling: knip before the push) — [LOOP]
+
+D+5. **`land.mjs prepare` runs knip in both of CI's modes after the build and the byte budget** (`budgetCheck`). #148
+   gave one constant a second name; knip reports that as a duplicate export, the commit hook does not run knip, and CI
+   failed it 40 minutes after the push while the lock was held. Each mode takes about 3 s here. Shard 6's lantern beat
+   then failed all three tries on two heads: since main took the eased Hearth ground, its steps from play to the stand
+   take 42 to 73 s where they took 7 s on 2257d781, a slowdown passed to the world thread; #148 released the lock for it.
+   **Reflection:** every CI-only step that needs no network or browser and runs in seconds belongs in prepare, where a
+   failure costs seconds and not a held lock; and a beat that slows on every head after one landing is a performance
+   finding about that landing, not a flaky test.

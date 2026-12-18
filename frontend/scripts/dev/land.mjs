@@ -320,7 +320,11 @@ export function strayPlaceholders(grepLines) {
   });
 }
 
-/** The merged branch's build, checked by the byte budget in a scratch dir; null when it fits, else what it printed. */
+/**
+ * The merged branch's build, checked by the byte budget in a scratch dir, then knip in both of CI's modes (about 3 s
+ * each); null when all pass, else what failed. #148 pushed a second name for one constant, which knip reports as a
+ * duplicate export, and CI failed on it 40 minutes later.
+ */
 function budgetCheck() {
   const out = join(tmpdir(), `land-build-${process.pid}`);
   const app = join(ROOT, 'frontend');
@@ -328,8 +332,12 @@ function budgetCheck() {
     const build = spawnSync('npx', ['vite', 'build', '--logLevel', 'error', '--outDir', out, '--emptyOutDir'], { cwd: app, encoding: 'utf8' });
     if (build.status !== 0) return `the build failed:\n${(build.stderr || build.stdout).trim().split('\n').slice(-8).join('\n')}`;
     const budget = spawnSync('node', ['scripts/ci/bundle-budget.mjs'], { cwd: app, encoding: 'utf8', env: { ...process.env, BUNDLE_BUDGET_DIR: out } });
-    if (budget.status === 0) return null;
-    return (budget.stdout + budget.stderr).split('\n').filter((l) => l.includes('\u2718')).join('\n');
+    if (budget.status !== 0) return (budget.stdout + budget.stderr).split('\n').filter((l) => l.includes('\u2718')).join('\n');
+    for (const args of [['knip'], ['knip', '--production']]) {
+      const k = spawnSync('npx', args, { cwd: app, encoding: 'utf8' });
+      if (k.status !== 0) return `${args.join(' ')} failed:\n${(k.stdout + k.stderr).trim().split('\n').slice(0, 12).join('\n')}`;
+    }
+    return null;
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
@@ -702,7 +710,7 @@ function main(argv) {
     if (!rest.includes('--no-build') && buildsBeforePush(ships)) {
       const over = budgetCheck();
       if (over) {
-        console.log(`#${pr.number}'s merge with main does not fit its byte budget, so nothing was pushed:\n${over}\nCut, or record a raise as a decision, commit, then run prepare again (the merge and fold stand).`);
+        console.log(`#${pr.number}'s merge with main fails its build, byte budget or knip, so nothing was pushed:\n${over}\nFix it (a budget raise is recorded as a decision), commit, then run prepare again (the merge and fold stand).`);
         return 1;
       }
     }
