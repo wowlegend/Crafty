@@ -18,7 +18,10 @@ D+3. **With a voidhand block held, T hurls it and F slams it, and a grab ends a 
    stand for), and a release with a block in hand cancels the charge as the press already refused one. Gated in
    `combat-keybind-gates` and `primary-input-gates` (mutation-proven); ACTIVE_PLAN:bakeoff:candidate:t-swings-the-sword
    closes.
-D+4. **Reflection.** The row's earlier pass gave each hit "a source" and stopped there; a source is only right when
+D+4. **A save with no progression slice loads a fresh build-day record** (`store/useGameStore.jsx`). It loaded an
+   empty ember bar but kept the session's build-day record, another world's spent allowance; the test that pinned
+   that reading changes with it (REVIEW:w2f:slice-less-build-day closes).
+D+5. **Reflection.** The row's earlier pass gave each hit "a source" and stopped there; a source is only right when
    the angle it makes is. The gate now reads the angle the store writes for a placed geometry where the wrong source
    would point the other way, which is the shape any later hit-direction gate should take. The cast count makes the
    same point from the other side: a fact is counted where it is produced, not where a caller guesses it happened.
