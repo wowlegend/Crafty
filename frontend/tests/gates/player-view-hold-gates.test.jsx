@@ -58,6 +58,7 @@ const { FIRST_PERSON_M } = await import('../../src/render/beastAvatarParts.js');
 const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
 const { TRANSFORM_CAM_SEC, RETURN_SEC, BOOM_DIST_M, BOOM_WALL_GAP_M } = await import('../../src/game/transformCam.js');
 const { playerPoint } = await import('../../src/game/playerPoint.js');
+const { BEAST_FORMS } = await import('../../src/game/beasts.js');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 const { ROAR_COST } = await import('../../src/game/ember.js');
@@ -258,7 +259,57 @@ describe('a beast form is held in third person (W3-A B1)', () => {
     h.world.step();
     for (let i = 0; i < 30; i++) frame();
     const v = behindBody();
-    expect(v.m, `the boom is ${v.m.toFixed(2)} m out with a wall 2 m behind (${BOOM_DIST_M.toFixed(2)} m unhindered)`).toBeLessThan(2);
-    expect(v.m).toBeGreaterThan(2 - BOOM_WALL_GAP_M - 0.75);
+    // The view is level, so the camera stands BOOM_WALL_GAP_M short of the wall's face: no nearer (the near plane would
+    // cut the wall), and no further (the room would be spent twice).
+    expect(Math.abs(v.m - (2 - BOOM_WALL_GAP_M)), `the boom is ${v.m.toFixed(2)} m out with a wall 2 m behind (${BOOM_DIST_M.toFixed(2)} m unhindered)`)
+      .toBeLessThan(0.05);
+  });
+
+  it('through the roar\'s reveal a wall behind the player keeps the camera its clearance short of it, every frame', () => {
+    standPlayer();
+    const b = h.body.translation();
+    const d = new THREE.Vector3();
+    h.camera.getWorldDirection(d);
+    d.y = 0;
+    d.normalize();
+    // A wall 1.5 m behind the body, square to the view, high enough to stop the reveal's 4.5 m back and 2.2 m up.
+    const wall = h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(b.x - d.x * 1.75, b.y + 2, b.z - d.z * 1.75)
+      .setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(d.x, d.z))));
+    h.world.createCollider(RAPIER.ColliderDesc.cuboid(4, 4, 0.25), wall);
+    h.world.step();
+    roar();
+    let nearest = Infinity, farthest = 0;
+    for (let i = 0; i < Math.ceil(TRANSFORM_CAM_SEC * 60); i++) {
+      frame();
+      // How far in front of the wall's face the camera stands, along the view.
+      const ahead = (h.camera.position.x - b.x) * d.x + (h.camera.position.z - b.z) * d.z + 1.5;
+      nearest = Math.min(nearest, ahead);
+      farthest = Math.max(farthest, offEye());
+    }
+    expect(farthest, 'SETUP: the reveal never took the camera off the eye').toBeGreaterThan(1);
+    expect(nearest, `the reveal brought the camera ${nearest.toFixed(2)} m from the wall`).toBeGreaterThan(BOOM_WALL_GAP_M - 0.01);
+  });
+
+  it('looking down under a ceiling the comet just fits beneath, the boom lies level and still stands out behind the body', () => {
+    standPlayer();
+    roar();
+    for (let i = 0; i < Math.ceil(TRANSFORM_CAM_SEC * 60) + 30; i++) frame();
+    // The comet's capsule (game/beasts.js), the shortest top of any form: set on the body here, as formFit.js does.
+    const c = h.body.collider(0);
+    c.setHalfHeight(BEAST_FORMS.fire.halfHeight);
+    c.setRadius(BEAST_FORMS.fire.radius);
+    const b = h.body.translation();
+    // A roof of placed blocks (cuboid colliders, world/placedCellColliders.js) the controller's offset over the capsule's
+    // top, wide enough to cover the whole boom.
+    const under = b.y + c.halfHeight() + c.radius() + 0.05;
+    const roof = h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(b.x, under + 0.5, b.z));
+    h.world.createCollider(RAPIER.ColliderDesc.cuboid(20, 0.5, 20), roof);
+    h.world.step();
+    // The view looks down 25 degrees (mouse look writes camera.rotation): the boom behind tips up into the roof.
+    h.camera.rotation.set(-25 * Math.PI / 180, h.camera.rotation.y, 0, 'YXZ');
+    for (let i = 0; i < 30; i++) frame();
+    const v = behindBody();
+    expect(v.m >= 3 && v.back, `under the roof the camera is ${v.m.toFixed(2)} m from the body, ${v.back ? 'behind' : 'not behind'} it`).toBe(true);
+    expect(under - h.camera.position.y, 'the camera stands nearer the roof than its clearance').toBeGreaterThan(BOOM_WALL_GAP_M - 0.01);
   });
 });
