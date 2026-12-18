@@ -83,10 +83,13 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const cannot = (msg) => { throw new CouldNotCheck(msg); };
 
-/** [metres from the brazier, metres from the body] of each live siege member the seam's night() lists. */
+/** Each live siege member the seam's night() lists: where it stands and how far it is from the brazier and the body. */
 const marchersAt = (n, mobs, body) => {
   const ids = new Set((n?.siege?.members || []).map((m) => m.id));
-  return mobs.filter((m) => ids.has(m.id)).map((m) => [+distXZ(m.position, BRAZIER_FIRE).toFixed(1), body ? +distXZ(m.position, body).toFixed(1) : null]);
+  return mobs.filter((m) => ids.has(m.id)).map((m) => ({
+    x: +m.position.x.toFixed(1), z: +m.position.z.toFixed(1),
+    brazierM: +distXZ(m.position, BRAZIER_FIRE).toFixed(1), bodyM: body ? +distXZ(m.position, body).toFixed(1) : null,
+  }));
 };
 
 /** IN-PAGE: a mouse move that the view must not follow (the cursor's way back to the centre): the stood-in lock answers
@@ -246,7 +249,7 @@ async function main() {
         report.trace.push({ t: +now.toFixed(1), clock: n.gameTime, isDay: n.isDay, active: i.active, built: i.worldBuilt, alive: n.alive,
           health: n.health, level: n.level, coins: n.coins, ember: n.ember, hearthLit: n.hearthLit, body: r(i.body), eye: r(i.eye),
           heading: i.heading?.heading ?? i.heading ?? null, foes: mobs.filter((m) => m.hostile).length, doing, target,
-          // Each live marcher, metres from the brazier and from the bot: where the siege is, which the flame's drain reads.
+          // Each live marcher, where it stands and how far from the brazier and the bot: what the flame's drain reads.
           marchers: marchersAt(n, mobs, i.body), ...page_ });
       }
       const dt = prev ? now - prev.at : 0;
