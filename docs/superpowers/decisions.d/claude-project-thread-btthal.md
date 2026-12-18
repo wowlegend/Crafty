@@ -53,8 +53,8 @@ D+6. **Night 1's waves 2 and 3 march at 2.4 times a husk's health** (`night/sieg
      later wave fought in 18 to 24 s, and waves 2 and 3 took the levelled bot no lower than 80 and 86 % of its bar
      while wave 1 took it to 48 %: the night got easier as it went. The captain stays stronger than its wave (an ember
      husk at the captain's 2.4 and night 1's 1.6). Gate: siegeDirector.test.js, mutation-proven; J1 by wave judges it
-     on the next head, with D+3's fuller start. Advances REVIEW:first-night:j1-engaged. Reflection: J1 by wave (D+12 of
-     the last batch) is what showed the later waves were the easy ones; the process fix is to tune a night from its
+     on the next head, with D+3's fuller start. Advances REVIEW:first-night:j1-engaged. Reflection: J1 by wave (item
+     747) is what showed the later waves were the easy ones; the process fix is to tune a night from its
      per-wave numbers, never the night's total.
 
 D+7. A risen dragon's dive-bomb is gated where it flies: `tests/gates/dragon-dive-bomb-gates.test.jsx` mounts the real
