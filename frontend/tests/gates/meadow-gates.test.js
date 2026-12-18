@@ -165,10 +165,11 @@ describe('the classic meadow material', () => {
 describe('the meadow in the scene (weak, structural)', () => {
   // Source assertions: they only pin the mount, which runtime-reach proves reachable and the lookbook proves drawn.
   const terrain = strip(readFileSync(resolve(SRC, 'world/Terrain.jsx'), 'utf8'));
-  it('mounts one MeadowDriver outside the chunk map, and a chunk\'s meadow from its mesh data', () => {
+  it('mounts one MeadowDriver after the chunks\' meadows, each from its mesh data, from a lazy chunk', () => {
     expect(terrain.match(/<MeadowDriver\s*\/>/g) || []).toHaveLength(1);
     expect(terrain.indexOf('<MeadowDriver')).toBeGreaterThan(terrain.indexOf('<MeadowChunk'));
-    expect(terrain).toMatch(/<MeadowChunk cx=\{chunk\.cx\} cz=\{chunk\.cz\} meadow=\{chunk\.meshData\.meadow\} \/>/);
+    expect(terrain).toMatch(/<MeadowChunk key=\{`\$\{chunk\.cx\}_\$\{chunk\.cz\}`\} cx=\{chunk\.cx\} cz=\{chunk\.cz\} meadow=\{chunk\.meshData\.meadow\} \/>/);
+    expect(terrain, 'the meadow loads lazily, off the boot chunk').toMatch(/React\.lazy\(\(\) => import\('\.\.\/render\/Meadow\.jsx'\)/);
   });
 
   it('a chunk\'s clumps fill the geometry it draws', async () => {
