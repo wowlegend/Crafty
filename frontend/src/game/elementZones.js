@@ -8,7 +8,7 @@
  * the economy cap IS the perf cap. The M4 bridge owns the live registry + the tick; M6 owns
  * the look. All numbers Kevin-tunable.
  */
-import { bossTargets } from './bossCombat.js';
+import { bossTargets, ON_THE_GROUND } from './bossCombat.js';
 
 export const MAX_ZONES = 8;
 const DEDUPE_DIST = 2;       // same-kind within this = refresh, not respawn (module-internal)
@@ -221,8 +221,6 @@ export function applyZoneEffects(zones, mobs, damageFn) {
 }
 
 // A zone paints the ground, so it reaches the dragon only when the dragon is down on it (bossCombat bossTargets).
-const ON_THE_GROUND = Object.freeze({ groundOnly: true });
-
 /** One FX tick over `mobs` and the dragon's record while it fights on the ground: what the bridge runs. */
 export function tickZoneEffects(zones, mobs, damageFn, rec) {
   applyZoneEffects(zones, bossTargets(mobs, rec, ON_THE_GROUND), damageFn);

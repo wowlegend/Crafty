@@ -14,7 +14,7 @@
 // place); `stun` milliseconds, in which it neither moves nor strikes. `blink` sets the creature down behind the last foe
 // it struck. `heal` (hit points) and `allyHeal` (a share of each squad member's health) ride a burst or a heal.
 import { ENGAGE_RADIUS } from './squadAI.js';
-import { BOSS_TARGET_ID } from './bossCombat.js';
+import { BOSS_TARGET_ID, bossTargets, ON_THE_GROUND } from './bossCombat.js';
 
 export const CREATURE_SKILLS = Object.freeze({
   scorchnewt: { kind: 'strike', every: 4, range: 2.6, damage: 8, burn: [3, 3] },
@@ -162,4 +162,10 @@ export function stepCreatureSkills(allies, hostiles, { now, playerPos, playerAli
     casts.push({ ally: a, type: a.type, effects, readyAt: now + skill.every * 1000 });
   }
   return casts;
+}
+
+// A creature's skill lands on the dragon only when the dragon is down where the squad fights on foot (bossCombat).
+/** stepCreatureSkills over `mobs` and the dragon's record while it fights on the ground: what the runner calls a tick. */
+export function creatureSkillCasts(allies, mobs, opts, rec) {
+  return stepCreatureSkills(allies, bossTargets(mobs, rec, ON_THE_GROUND), opts);
 }
