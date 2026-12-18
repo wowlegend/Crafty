@@ -1,6 +1,7 @@
 import { useGameStore } from './store/useGameStore';
 import { subscribeMobKill } from './game/mobKillBus.js';
-import { EVENTS, emit } from './game/eventBus.js';
+import { EVENTS, emit, on } from './game/eventBus.js';
+import { FEATS, verbsOr, withVerb, progressOf } from './game/feats.js';
 import { questMatches } from './game/questMatch.js';
 import { killXP } from './game/killReward.js';
 import { GameMethods } from './GameMethods';
@@ -94,7 +95,7 @@ export function makeRepeatableQuest(seq) {
     };
 }
 
-const ACHIEVEMENTS = [
+const MILESTONES = [
     { id: 'first_step', title: 'First Steps', description: 'Enter the world', icon: 'footprints', auto: true },
     { id: 'first_kill', title: 'Warrior', description: 'Defeat your first mob', icon: 'sword', stat: 'kills', target: 1 },
     { id: 'serial_killer', title: 'Serial Slayer', description: 'Defeat 25 mobs', icon: 'skull', stat: 'kills', target: 25 },
@@ -104,10 +105,11 @@ const ACHIEVEMENTS = [
     { id: 'first_chest', title: 'Treasure Hunter', description: 'Open your first chest', icon: 'chest-closed', stat: 'chests', target: 1 },
     { id: 'level5', title: 'Rising Star', description: 'Reach Level 5', icon: 'star', stat: 'level', target: 5 },
     { id: 'level10', title: 'Shining Star', description: 'Reach Level 10', icon: 'star', stat: 'level', target: 10 },
-    { id: 'survivor', title: 'Survivor', description: 'Die and respawn 3 times', icon: 'strength', stat: 'deaths', target: 3 },
     { id: 'miner_ach', title: 'Deep Digger', description: 'Break 100 blocks', icon: 'pickaxe', stat: 'blocks_broken', target: 100 },
     { id: 'builder_ach', title: 'Master Builder', description: 'Place 200 blocks', icon: 'home', stat: 'blocks_placed', target: 200 },
 ];
+// The feats first: they teach the verbs, and the milestones only count.
+const ACHIEVEMENTS = [...FEATS, ...MILESTONES];
 
 // save-data shape guards: persisted questState comes from localStorage and may be corrupt / tampered /
 // version-mismatched; coerce to safe shapes so a bad save can't crash the quest system on load (new Set(5) throws).
@@ -126,6 +128,7 @@ export const _statsOr = (v) => {
     blocks_broken: _numOr(o.blocks_broken), chests: _numOr(o.chests), distance: _numOr(o.distance),
     deaths: _numOr(o.deaths), level: _numOr(o.level, 1),
     kills_by_type: _objOr(o.kills_by_type, {}),
+    verbs: verbsOr(o.verbs), sieges: _numOr(o.sieges),
   };
 };
 
@@ -184,6 +187,7 @@ const freshQuestState = () => ({
     stats: {
         kills: 0, kills_by_type: {}, spells: 0, blocks_placed: 0,
         blocks_broken: 0, chests: 0, distance: 0, deaths: 0, level: 1,
+        verbs: verbsOr({}), sieges: 0,
     },
     unlockedAchievements: ['first_step'],
 });
@@ -282,15 +286,7 @@ export const useQuestSystem = () => {
             if (unlockedRef.current.has(ach.id)) return;
             if (ach.auto) return; // Already unlocked on init
 
-            const statValue = ach.stat === 'kills' ? currentStats.kills :
-                ach.stat === 'spells' ? currentStats.spells :
-                    ach.stat === 'chests' ? currentStats.chests :
-                        ach.stat === 'level' ? currentStats.level :
-                            ach.stat === 'deaths' ? currentStats.deaths :
-                                ach.stat === 'blocks_broken' ? currentStats.blocks_broken :
-                                    ach.stat === 'blocks_placed' ? currentStats.blocks_placed : 0;
-
-            if (statValue >= ach.target) {
+            if (progressOf(currentStats, ach) >= ach.target) {
                 unlockedRef.current = new Set([...unlockedRef.current, ach.id]); // claim it BEFORE the side effects
                 setUnlockedAchievements(prev => new Set([...prev, ach.id]));
                 addNotification(`Achievement Unlocked: ${ach.title}!`, 'achievement');
@@ -486,6 +482,10 @@ export const useQuestSystem = () => {
     const onDeath = useCallback(() => {
         applyStats(prev => ({ ...prev, deaths: prev.deaths + 1 }));
     }, [applyStats]);
+
+    // A verb went out (the dodge, a heavy, the Aspects) or a siege broke: the feats count them.
+    useEffect(() => on(EVENTS.verbUsed, (verb) => applyStats((prev) => withVerb(prev, verb))), [applyStats]);
+    useEffect(() => on(EVENTS.siegeBroken, () => applyStats((prev) => ({ ...prev, sieges: _numOr(prev.sieges) + 1 }))), [applyStats]);
 
     // Record a survived night (fired once per dawn from useSurvivalMode, gated on the dawn reward
     // actually granting -> exactly once per genuinely-survived night). Drives the survive_nights quests.

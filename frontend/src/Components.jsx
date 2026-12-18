@@ -300,6 +300,7 @@ export const Player = ({ isWorldBuilt }) => {
       refused: beastEl ? meleeRefusal(false, now, lastAttackTime.current, MELEE_COOLDOWN * formMeleeCooldownMult(beastEl)) : null,
     });
     if (step < 0) return;
+    if (heavy) emit(EVENTS.verbUsed, 'heavy');
     const shape = swingShape(step); // step 0 -> the light cone
     { const _kf = new THREE.Vector3(); camera.getWorldDirection(_kf); addKick(kickRef.current, localToWorldKick(_kf.x, _kf.z, KICK_PROFILES.melee)); } // game-feel: melee recoil
     lastAttackTime.current = now;
@@ -448,8 +449,10 @@ export const Player = ({ isWorldBuilt }) => {
       imbueSMRef.current = imbue.sm;
       // consume, unpaid and disarm all end the stance; disarm is a cast while dead or with input released, and charges nothing
       if (imbue.action !== 'none') store.setImbueArmed(false);
-      if (imbue.action === 'consume') store.spendEmber(IMBUE_COST); // canPay above read the bar with nothing spent since
-      else if (imbue.action === 'unpaid') notifyDenied('no-ember'); // spent by another verb since the arm: the cast went out plain
+      if (imbue.action === 'consume') {
+        store.spendEmber(IMBUE_COST); // canPay above read the bar with nothing spent since
+        emit(EVENTS.verbUsed, 'imbue');
+      } else if (imbue.action === 'unpaid') notifyDenied('no-ember'); // spent by another verb since the arm: the cast went out plain
     }
 
     setAttackType('spell');
@@ -817,6 +820,7 @@ export const Player = ({ isWorldBuilt }) => {
         } else if (st.enterBeastForm(element)) {
           // Kept until the frame's swap places the form: a refusal there gives it back (game/formRefusal.js).
           roarPaidRef.current = st.spendEmber(ROAR_COST) ? ROAR_COST : 0;
+          emit(EVENTS.verbUsed, 'roar');
           // AUDIO (the owed B1 backfill): the ROAR finally SOUNDS — spatial at the player.
           const rp = st.playerPosition;
           if (st.playSpatialSound && rp) st.playSpatialSound('roar', [rp.x, rp.y, rp.z], 1, 30);
@@ -878,6 +882,7 @@ export const Player = ({ isWorldBuilt }) => {
       voidhandSMRef.current = vsm;
       if (vaction === 'grab') {
         stv.spendEmber(GRAB_COST); // canPay vetted it this frame
+        emit(EVENTS.verbUsed, 'grab');
         // M3: tint from the looked-at block when it's a KNOWN voxel (worldBlocks); else placeholder.
         const gHit = GameMethods.castBuildRay ? GameMethods.castBuildRay() : null;
         const known = gHit ? stv.worldBlocks?.get(gHit.targetCoords) : undefined;
@@ -962,6 +967,7 @@ export const Player = ({ isWorldBuilt }) => {
         stv.spendEmber(SNARE_COST); // canPay above read the bar with nothing spent since
         const ally = GameMethods.captureMob ? GameMethods.captureMob(ssm.targetId ?? snareTargetId) : null;
         if (ally) {
+          emit(EVENTS.verbUsed, 'snare');
           // the jade re-tint: lerp the body color 45% toward the SOULBIND identity (design §2)
           ally.color = new THREE.Color(ally.color).lerp(new THREE.Color(SOULBIND_JADE), 0.45).getStyle();
           if (stv.playSpatialSound) stv.playSpatialSound('bind', [ally.position.x, ally.position.y, ally.position.z], 1, 25);
@@ -1249,6 +1255,7 @@ export const Player = ({ isWorldBuilt }) => {
         dodge.timeElapsed = 0;
         dodge.direction.set(dodgeDir.x, 0, dodgeDir.z);
         dodge.lastDodgeTime = nowTime;
+        emit(EVENTS.verbUsed, 'dodge');
 
         // Set invincible callback in store
         useGameStore.setState({
@@ -1272,6 +1279,7 @@ export const Player = ({ isWorldBuilt }) => {
         const perfect = applyPerfectDodge(withBossTarget(mobsQuery.entities), currentTrans, worldNow());
         if (perfect.length > 0) {
           dodge.lastDodgeTime = nowTime - dodge.cooldown;
+          emit(EVENTS.verbUsed, 'perfectDodge');
           const st = useGameStore.getState();
           st.triggerHitstop?.(PERFECT_HITSTOP_MS);
           for (const m of perfect) {
