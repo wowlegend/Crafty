@@ -32,3 +32,9 @@ D+6. **A chest mined before its placement's answer pays back the chest** (`world
    holds, are gated too (`build-edit-order-gates`, mutation-proven); REVIEW:l7:chest-mined-before-its-answer-pays-wood
    closes. **Reflection:** a fix that adds a ledger must be fuzzed against the ledger's own races; writing the two
    neighbouring interleavings as tests found both exploits before a review did.
+D+7. **Settings has a language button, and the choice is saved** (`ui/GamePanels.jsx`, `game/settingsPersist.js`).
+   The only locale control was the DEV showcase's and the locale was never saved, so the shipped game had a full
+   Chinese translation no player could reach. The toggle sits in Settings beside the other dials (a design call: the
+   pause menu is where a player looks for it, and the title screen keeps its one button); a boot restores the saved
+   locale through setLocale, never by a raw write. AUDIT:replica-1101:4-ui-10 closes, and the three rows it made latent
+   (4-ui-7, 4-ui-8, 5-render-7) now bite a real player.
