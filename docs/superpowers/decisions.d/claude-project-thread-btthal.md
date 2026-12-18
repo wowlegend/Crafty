@@ -12,3 +12,11 @@ D+2. **The zones and the squad read the dragon through their pure steps too** (`
    caller that read the mobs alone, or dropped `groundOnly`, stayed green. `dragon-reach-gates` now burns a grounded
    dragon and spares one in the air, and has an ally strike it only on the ground (mutation-proven). The spell's burn
    and the creature skills' caller remain on the row.
+D+3. **The ground-cost gate reads thread CPU time and the median of 9 paired rounds** (`tests/world/
+   smooth-mesh-cost.test.js`, the world thread's gate; its 2.1 ceiling is unchanged). Wall-clock best-of-5 read 2.14
+   and 2.20 on CI unit runs and blocked #146: on a busy runner the wall clock counts the wait for a core, which the
+   longer smooth path pays more of (1.9 to 2.7 on a 4-core box under six spinning loops). Thread CPU time with each
+   round's two paths paired over the same chunks read 1.61 to 1.73 idle and 1.59 to 1.73 under the same load, and a
+   mesher run three times over still goes red. **Reflection:** a timing gate in a parallel suite measures the
+   scheduler unless it reads the thread's own clock; `process.threadCpuUsage` (Node 24) is the default for any
+   new cost gate here.
