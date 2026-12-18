@@ -6,7 +6,6 @@ import { useGameSounds } from '../SoundManager';
 import { RigidBody, TrimeshCollider, useRapier, useAfterPhysicsStep } from '@react-three/rapier';
 import TerrainWorker from './terrain.worker.js?worker';
 import { BlockParticleSystem } from './BlockParticleSystem';
-import { MeadowChunk, MeadowDriver } from '../render/Meadow.jsx';
 import { activeTerrainMaterial } from './terrainMaterial.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { GameMethods } from '../GameMethods';
@@ -40,6 +39,9 @@ import { loadedTrees } from './loadedTrees.js';
 
 // The authored trees load with their models and the glTF loader, after the world first draws.
 const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
+// The meadow too: its shaders and driver come in one lazy chunk, and the ground draws bare until it lands.
+const MeadowChunk = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowChunk })));
+const MeadowDriver = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowDriver })));
 
 const worker = new TerrainWorker();
 worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode() } });
@@ -731,13 +733,15 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
                         onUnmount={handleUnmount}
                         placedCells={placedCells}
                     />
-                    {chunk.meshData.meadow?.count > 0 && (
-                        <MeadowChunk cx={chunk.cx} cz={chunk.cz} meadow={chunk.meshData.meadow} />
-                    )}
                 </React.Fragment>
             ))}
-            {/* One driver for every chunk's meadow: outside the chunk map, so the uniforms and the bend sources are read once a frame. */}
-            <MeadowDriver />
+            <React.Suspense fallback={null}>
+                {renderChunks.filter((chunk) => chunk.meshData.meadow?.count > 0).map((chunk) => (
+                    <MeadowChunk key={`${chunk.cx}_${chunk.cz}`} cx={chunk.cx} cz={chunk.cz} meadow={chunk.meshData.meadow} />
+                ))}
+                {/* One driver for every chunk's meadow, so the uniforms and the bend sources are read once a frame. */}
+                <MeadowDriver />
+            </React.Suspense>
             <React.Suspense fallback={null}>
                 <TreeField />
             </React.Suspense>
