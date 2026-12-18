@@ -61,7 +61,7 @@ still pass if the feature were simply deleted; if the answer is "everything", yo
 0b. **On a Node below the floor, `tests/scripts` is read against main, not skipped.** Some of its files need the
    floor's Node or the git hooks and fail anywhere older; most run on any Node and are real ratchets (history comments,
    capture guards, the gate-shape ledger). Run the folder on the lane and on main in one checkout and read only the
-   files that fail on the lane alone (a lane that read the whole folder as noise met three of them in CI, D+4 of the
+   files that fail on the lane alone (a lane that read the whole folder as noise met three of them in CI, 760 of the
    world-w2 rivers landing).
 
 0a. **A beat that times out is read by its laps first.** When an e2e test's lap log shows its setup costing more than
