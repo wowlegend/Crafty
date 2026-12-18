@@ -1,8 +1,7 @@
 // Signature landmark placement (World-Design M6). Pure deterministic coordinate hashing — the same
 // seed regenerates the same landmark layout (NEVER Math.random; visual-gate load-bearing). Sparse
-// so landmarks read as occasional wayfinding silhouettes, not clutter. The RENDER (Terrain.jsx
-// <LandmarksRender/>) only instantiates landmark chunks that are CURRENTLY LOADED (in-range-culled +
-// tier-capped by the chunk streamer) and on LAND.
+// so landmarks read as occasional wayfinding silhouettes, not clutter. Which of them are in sight, and how far
+// each carries, is landmarkField.js; only those on LAND exist (shrines.js landmarkAt).
 /** @internal Exported for the tests that enumerate it. */
 export const LANDMARK_TYPES = 2; // 0 = Spire (glowing tower), 1 = Sky-arch (monument gateway)
 

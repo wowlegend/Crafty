@@ -22,10 +22,9 @@ import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 // A chest beacon mounts and unmounts with its chest: from the fixed light pool, so the light count never changes.
 import { PooledLight, WorldPointLight } from '../render/lightPool.jsx';
 import { Cube, Emissive } from '../render/mascots/voxelKit';
-import { shrineParts } from './shrineShape.js';
-import { surfaceBlockAt } from './climate.js';
-import { blightHeartSite, blightHeartChunk } from './blightHeart.js';
-import { nearestLandmark, landmarkAt } from './shrines.js';
+import { blightHeartSite } from './blightHeart.js';
+import { nearestLandmark } from './shrines.js';
+import { LandmarkField } from './LandmarkField.jsx';
 import { HubRender } from '../render/HubRender';
 import { HEARTH_Y, HEARTH_FIRE } from './homeAnchor.js';
 import { placeAtHit } from './placeAtHit.js';
@@ -307,110 +306,13 @@ const HomeAnchorRender = () => {
     );
 };
 
-// --- SIGNATURE LANDMARKS (World-M6): tall wayfinding silhouettes, placed by deterministic hash,
-// only on loaded LAND chunks (in-range-culled + tier-capped by the streamer). Two voxelKit types.
-const LANDMARK_PAL = { stone: '#8A8A8A', dark: '#5A5A5A', accent: '#6B4A2F' };
-// B3: the shrine palette — stone/dark + a warm-gold CRYSTAL heart (the lit focal block the quests reference).
-const SHRINE_PAL = { stone: '#8A8A8A', dark: '#5A5A5A', crystal: '#E0B468' };
-// A relit shrine (W3-B): its crystal burns ember, and a column of its light stands over it for good, seen across the
-// frontier. An unlit one is a cold crystal that waits to be held (night/shrineHold.js). The column is additive and
-// unfogged, the same make as FarBeacon's guiding beam, so the two read as one language of light.
-const LIT_EMBER = '#FFB347';
-const LIT_BEAM_M = 160;
-function Landmark({ type, baseY, lit = false }) {
-    const top = Math.max(baseY + 58, 104); // S8d: taller wayfinding silhouette -- reads as a far-off landmark (was +46/92); clears fog (Y56) + valley mist
-    const h = top - baseY;
-    if (type === 0) { // B3 Shrine: stepped altar plinth + 4 framing pillars + canopy lintel + a warm crystal heart
-        return (
-            <group>
-                {shrineParts(baseY, top).map((p, i) => (
-                    <Cube key={i} position={p.position} size={p.size} color={SHRINE_PAL[p.tone]} castShadow={false} />
-                ))}
-                {/* the crystal: cold until relit, ember after; real-play only */}
-                {!isCaptureMode() && (lit ? (
-                    <>
-                        <Emissive position={[0, top + 1, 0]} size={3.0} color={LIT_EMBER} intensity={7.0} />
-                        <mesh position={[0, top + 4 + LIT_BEAM_M / 2, 0]}>
-                            <cylinderGeometry args={[1.6, 2.4, LIT_BEAM_M, 12, 1, true]} />
-                            <meshBasicMaterial color={LIT_EMBER} transparent opacity={0.22} depthWrite={false} toneMapped={false} fog={false}
-                                side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
-                        </mesh>
-                    </>
-                ) : <Emissive position={[0, top + 1, 0]} size={2.4} color="#9FB4CC" intensity={0.9} />)}
-            </group>
-        );
-    }
-    // Sky-arch: two legs + a span across the top
-    const legX = 5;
-    return (
-        <group>
-            <Cube position={[-legX, baseY + h / 2, 0]} size={[2.2, h, 2.2]} color={LANDMARK_PAL.stone} castShadow={false} />
-            <Cube position={[legX, baseY + h / 2, 0]} size={[2.2, h, 2.2]} color={LANDMARK_PAL.stone} castShadow={false} />
-            <Cube position={[0, top, 0]} size={[legX * 2 + 2.2, 2.4, 2.2]} color={LANDMARK_PAL.dark} castShadow={false} />
-            {/* THE SKY-ARCH BEACON HAS NEVER BEEN VISIBLE — not in capture, and not in real play either.
-                It was a 2.0 cube at [0, top, 0]: the IDENTICAL centre as the span above, whose half-extents
-                are (6.1, 1.2, 1.1). Strictly smaller on all three axes means fully enclosed, occluded from
-                every direction, writing no fragment — and <Bloom> is a screen-space pass, so an object that
-                writes nothing contributes no glow. The S8d commit that made it "brighter + bigger" to fix a
-                faint-beacon report was tuning an object sealed inside a rock.
-                Raised to clear the span by 0.2 (span top is `top + 1.2`; the beacon's underside is now
-                `top + 1.4`), which is the same shape the shrine beacon at :400 already uses — offset ABOVE
-                its host rather than centred in it, which is why that one has always worked.
-                The capture guard goes too: Emissive is a static mesh with no useFrame and no RNG, so it was
-                suppression with no determinism to justify it, and it kept the one landmark frame from ever
-                showing the landmark's own beacon. */}
-            <Emissive position={[0, top + 2.4, 0]} size={2.0} color="#F5D76E" intensity={4.5} />
-        </group>
-    );
-}
-const LandmarksRender = ({ chunks }) => {
-    const lit = useGameStore((s) => s.litShrines);
-    const marks = [];
-    for (const key in chunks) {
-        const { cx, cz } = chunks[key];
-        const site = landmarkAt(cx, cz); // null off the hash and off land: the finder leads to exactly these (shrines.js)
-        if (!site) continue;
-        marks.push(<group key={key} position={[site.worldX, 0, site.worldZ]}><Landmark type={site.type} baseY={site.surfaceY} lit={lit.includes(`${cx}_${cz}`)} /></group>);
-    }
-    return <group>{marks}</group>;
-};
-
-// M4 #8: the Blight-Heart lair finally has a PHYSICAL landmark -- an ominous obsidian monolith + a
-// blight-violet beacon, so the CLIMAX destination reads from afar as you journey toward the compass marker
-// (it was an invisible coordinate before: only a marker + the boss spawn). Taller than the wayfinding
-// shrines (the ultimate landmark). Capture-safe: the lair is ~1025 blocks out, never in a spawn-pinned
-// capture frame, and the beacon is real-play-only; mounts only when the lair chunk is loaded.
-function BlightMonolith({ baseY }) {
-    const top = Math.max(baseY + 78, 132);
-    const h = top - baseY;
-    return (
-        <group>
-            <Cube position={[0, baseY + h / 2, 0]} size={[9, h, 9]} color="#150B22" castShadow={false} />
-            <Cube position={[0, top - 6, 0]} size={[5.5, 14, 5.5]} color="#2A1240" castShadow={false} />
-            <Cube position={[0, top + 2, 0]} size={[2.4, 6, 2.4]} color="#3A1A55" castShadow={false} />
-            {!isCaptureMode() && <Emissive position={[0, top + 6, 0]} size={3.4} color="#A030F0" intensity={6.0} />}
-        </group>
-    );
-}
 // The ring of a hold at a shrine (W3-B): the night chunk's (night/shrineHoldViews.jsx), mounted only while one is live.
 const HoldRingSlot = () => {
     const Ring = useGameStore((s) => (s.shrineHold ? s.holdViews?.Ring : null));
     return Ring ? <Ring /> : null;
 };
-const BlightHeartRender = ({ chunks }) => {
-    const { cx: bcx, cz: bcz } = blightHeartChunk();
-    let loaded = false;
-    for (const key in chunks) { const c = chunks[key]; if (c.cx === bcx && c.cz === bcz) { loaded = true; break; } }
-    if (!loaded) return null;
-    const site = blightHeartSite();
-    const { surfaceY, isWater } = surfaceBlockAt(site.x, site.z);
-    if (isWater) return null;
-    return <group position={[site.x, 0, site.z]}><BlightMonolith baseY={surfaceY} /></group>;
-};
-
-// W3 M-HUD.10 — far-LOD spawn beacons. The old LandmarksRender/BlightHeartRender only draw their
-// landmark once that CHUNK is loaded, so a freshly-spawned player sees an empty horizon with no goal
-// cue (Kevin 2026-06-16: "I spawn with no guide; where do I go?"). FarBeacon draws two tall additive
+// W3 M-HUD.10 — far-LOD spawn beacons: a goal cue from the first frame (Kevin 2026-06-16: "I spawn with no guide;
+// where do I go?"), whether or not the landmark itself stands in sight (LandmarkField). FarBeacon draws two tall additive
 // light-shafts — cyan toward the NEAREST shrine, violet toward the Blight-Heart — DECOUPLED from chunk
 // load. Positioned by a transient per-frame read of the player position (Game-Loop-Isolation-safe: no
 // reactive subscription). Capture-SUPPRESSED (renders null + the useFrame early-returns) so the
@@ -421,7 +323,7 @@ const BlightHeartRender = ({ chunks }) => {
 // sub-pixel) and the nearest shrine up to ~256. So each beacon is a CLAMPED GUIDING BEAM: placed along
 // the true bearing at min(trueDist, BEACON_CLAMP) from the player, keeping it inside fog-light view so it
 // ALWAYS reads from spawn and points the way. Once the player is within BEACON_CLAMP of a real shrine the
-// beam sits on it (the chunk's Landmark mesh then renders too). A bright core + soft halo, toneMapped
+// beam sits on it. A bright core + soft halo, toneMapped
 // false so the beams stay vivid + catch the scene bloom (glow as distant light-shafts, not ACES-muted).
 const BEACON_CLAMP = 150;
 const FarBeacon = () => {
@@ -849,9 +751,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <TreasureChestsRender />
             <HomeAnchorRender />
             <HubRender />
-            <LandmarksRender chunks={chunks} />
+            <LandmarkField />
             <HoldRingSlot />
-            <BlightHeartRender chunks={chunks} />
             <FarBeacon />
         </group>
     );
