@@ -8,4 +8,4 @@ three shadow passes a frame. The low tier is the weak device's tier and the suit
 it had; a change across low and med mounts a new sun light (its key), since three compiles a light's shadow into the
 lighting once and a new light is a new lighting hash. Med and high keep the sharper cascades. Reflection: the WebGPU arm
 is not a required check, so #150 landed with it red and unread; a renderer change now reads that arm's verdict on its
-own sha before it claims the lock.
+own sha before it claims the lock (.claude/rules/game-code.md).
