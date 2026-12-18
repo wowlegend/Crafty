@@ -15,13 +15,14 @@ import { bladeTransform, BLADE_HEIGHT } from '../../src/game/grassVariation.js';
 // mesh for their models (world/treeSpots.js); (-375, -375), a chunk with no tree, kept its digest through both. Chunk
 // (0, 0) holds the Hearth's pad and its apron (world/homeAnchor.js HEARTH_APRON), and its digest is the one with it. The
 // wild chunks (-375, -375) and (2, 153) were retaken when World W2's regions widened the climate there
-// (world/heightAt.js climateFields); the home valley's two kept theirs. On,
+// (world/heightAt.js climateFields), and (-375, -375) again when a river's carving reached into its shore-ramp
+// share (world/heightAt.js riverAt); the home valley's two kept theirs. On,
 // natural ground is one smooth surface and only what was built or grown on it is cubes; two chunks meet without a
 // crack, before and after a dig on their seam.
 const TODAY = [
   [2, -3, '02d5b4bca5eaa72c69e115449610f495'],
   [0, 0, '2036b701ee46cccaee60f9be53542d74'],
-  [-375, -375, '29de234802a2a49bc89ed1b269aa2db3'],
+  [-375, -375, '2a823f065716f82db6ab0bfdb50a3b37'],
   [2, 153, '725d66c176684c619ba02b9c3f6b8aaa'],
 ];
 // Natural ground's blocks (grass, dirt, stone, sand, snow, the ores): none of them is ever a cube on unbuilt land.
@@ -188,6 +189,17 @@ describe('switch on: natural ground is one smooth surface', () => {
     }
     expect(meshes.map((m) => `${m.cx},${m.cz}`).sort()).toEqual(['2,-3', '3,-3']);
     expect(openEdges(meshes, box), 'open edges across the seam after the dig').toEqual([]);
+  });
+
+  it('a dig two columns in from the seam re-meshes the neighbour too, whose border vertices are shaded from it', () => {
+    fresh();
+    generate(2, -3);
+    generate(3, -3);
+    // Column 1 of chunk (3, -3) lies in (2, -3)'s apron: its border vertices' normals and occlusion read it.
+    const dig = (y) => meshesOf(() => send('update_block', { cx: 3, cz: -3, x: 1, y, z: 7, blockType: 0 })).map((m) => `${m.cx},${m.cz}`);
+    expect(dig(80).sort()).toEqual(['2,-3', '3,-3']);
+    // CONTROL: three columns in is outside the apron and redraws the one chunk.
+    expect(meshesOf(() => send('update_block', { cx: 3, cz: -3, x: 2, y: 80, z: 7, blockType: 0 })).map((m) => `${m.cx},${m.cz}`)).toEqual(['3,-3']);
   });
 
   it('a dig on a seam re-meshes only chunks the game has loaded, and none after it unloads them', () => {

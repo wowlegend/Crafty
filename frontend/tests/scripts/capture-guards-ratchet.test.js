@@ -54,7 +54,7 @@ describe('capture guards: no file gains one, none reads the flag at module scope
     expect(total, 'the scan found almost no guards').toBeGreaterThan(120);
     expect(Object.keys(ledger).length, 'the ledger lists almost no file').toBeGreaterThan(50);
     // One of each form, in the files known to hold them.
-    expect(perFile['src/world/Terrain.jsx'], 'Terrain.jsx holds eight calls of the imported function').toBeGreaterThanOrEqual(8);
+    expect(perFile['src/world/Terrain.jsx'], 'Terrain.jsx holds six calls of the imported function').toBeGreaterThanOrEqual(6);
     expect(perFile['src/world/bossSystem.js'], 'bossSystem.js reads the field off the store').toBeGreaterThanOrEqual(1);
     expect(perFile['src/GameScene.jsx'], "GameScene.jsx's local flag is used four times").toBeGreaterThanOrEqual(4);
     expect(perFile['src/game/settingsPersist.js'], 'settingsPersist.js guards on the function App passes it').toBeGreaterThanOrEqual(2);

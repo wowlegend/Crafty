@@ -13,7 +13,7 @@ let siteCacheSeed = null;
 
 /**
  * THE landmark that exists in chunk (cx, cz), or null: { cx, cz, worldX, worldZ, type, surfaceY }. A hashed chunk holds
- * one only on land (the climate sampler's column at the chunk centre). Terrain.jsx draws exactly these, and the
+ * one only on land (the climate sampler's column at the chunk centre). LandmarkField.jsx draws exactly these, and the
  * finder below, and so the beam, compass, minimap, objective and reward chest, lead to exactly these.
  */
 export function landmarkAt(cx, cz) {

@@ -44,6 +44,8 @@ describe.each(SEEDS)('seed %i: the climate sampler and the terrain worker agree 
   // One reading per column, taken once: asking the worker for a voxel replaces it with air.
   let readings;
   beforeAll(() => {
+    // A probe is a block edit; the re-seed drops the first seed's (terrain.worker.js seedWorld), or a column the first
+    // run read at the same height would read as the air its probe left.
     send('init', { seed });
     seedClimate(seed);
     readings = [];

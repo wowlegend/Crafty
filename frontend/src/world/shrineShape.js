@@ -4,7 +4,7 @@
 // generic 5-tier tapered grey tower — it read as a tower, not a sacred site. This composes a recognizable
 // shrine instead: a stepped stone ALTAR PLINTH at the base, FOUR corner PILLARS rising to a canopy LINTEL
 // frame, and a central PEDESTAL crowned by a warm-gold CRYSTAL (the "light" the beacon ignites in play).
-// Pure offset/size list — Terrain.jsx maps it to bold-flat <Cube>s + the real-play Emissive beacon on the
+// Pure offset/size list — landmarkShapes.js adds the footing and the real-play light on the
 // crystal. Deterministic (same baseY/topY -> identical parts) so the capture frame is byte-stable.
 //
 // tone is a palette key resolved by the renderer: 'stone' | 'dark' | 'crystal'.

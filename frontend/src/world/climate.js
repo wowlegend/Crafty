@@ -29,9 +29,22 @@ export function seedClimate(seed) {
 // The column comes from world/columnSurface.js, the same function the worker fills its voxels from (beach, rock and
 // snow lines included). `n` rides along so the far field can find the tree line the worker used.
 export function surfaceBlockAt(worldX, worldZ) {
-  const { surfaceBlock, surfaceY, groundY, biome, n } = columnSurface(noise2D, worldX, worldZ);
-  // biome: the far field colours by it; groundY: the continuous ground height it stands on
-  return { surfaceBlock, surfaceY, groundY, isWater: isSeaColumn(surfaceY), biome: biome.name, n };
+  const { surfaceBlock, surfaceY, groundY, biome, n, river } = columnSurface(noise2D, worldX, worldZ);
+  // biome: the far field colours by it; groundY: the continuous ground height it stands on; river: the far field draws a
+  // river its coarse grid would step over (world/farField.js farColumn)
+  return { surfaceBlock, surfaceY, groundY, isWater: isSeaColumn(surfaceY), biome: biome.name, n, river };
+}
+
+/**
+ * Is a river's water within `radius` metres of the column (world/heightAt.js riverAt: its centre line's estimated
+ * distance less its half width)? The ocean plane (render/Ocean.jsx) covers a river's water as it covers the sea's, and a
+ * river is too narrow for the plane's ring of surface samples to be sure of meeting it.
+ */
+export function riverWaterWithin(worldX, worldZ, radius) {
+  const { river } = columnSurface(noise2D, worldX, worldZ);
+  // Any strength: a river's strength changes over tens of metres, so the water `radius` away can be full where this
+  // column's is not, and the cost of a plane that turns out buried is only its draw.
+  return river.strength > 0 && river.dist - river.halfWidth <= radius;
 }
 
 /**
