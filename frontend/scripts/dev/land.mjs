@@ -27,7 +27,7 @@
  * the lock, after main is merged in, `prepare` folds every fragment into the top of DECISIONS.md with the next free
  * numbers and replaces each `D+n` in the files the branch changed. No two PRs can then take one number. A branch that
  * released the lock after a prepare keeps that fold, and main may take its numbers meanwhile: its next merge of main
- * conflicts in DECISIONS.md, and the fold is reverted so prepare can fold the fragment again.
+ * conflicts in DECISIONS.md; `unfold`, run before that merge, returns the fold to the fragment so prepare folds it again.
  *
  *   node scripts/dev/land.mjs status          the lock, the queue and main
  *   node scripts/dev/land.mjs claim [--jump]  take the lock for this branch's PR, or join the queue (exit 3: wait)
@@ -38,6 +38,8 @@
  *                                              up to 9 minutes in the one call (exit 3: still running, call again)
  *   node scripts/dev/land.mjs release         give the lock (or the queue place) back without landing
  *   node scripts/dev/land.mjs fold            fold the fragments only (prepare runs this)
+ *   node scripts/dev/land.mjs unfold          return a fold that never landed to the fragment, as D+1.. (prepare
+ *                                              refuses to run over one)
  *
  * --jump is for a fix to a red main only: it skips the queue, never a lock someone holds.
  * Every command runs main's copy of this file when the branch's differs (runMainCopy); LAND_SELF=1 runs this one.
@@ -230,6 +232,48 @@ export function strandedItems(mainText, headText) {
   return headText.split('\n').filter((l) => /^\d+\.\s/.test(l) && !onMain.has(l)).map((l) => Number(l.match(/^(\d+)/)[1]));
 }
 
+/** PURE: a citation of numbered items, `item 768`, `items 768 and 769`, `items 768 to 783`, with its numbers. */
+const CITED_NUMBERS = /\bitems? \d+(?:(?:,| and| or|, and| to) \d+)*/g;
+
+/** PURE: `text` with every cited number in `map` written back as its D+k; other numbers stay. */
+export function unnumberCited(text, map) {
+  return outsideCode(text, (t) => t.replace(CITED_NUMBERS, (cite) => cite.replace(/\d+/g, (n) => (map[n] !== undefined ? `D+${map[n]}` : n))));
+}
+
+/** PURE: the lines of `text` that still hold a number of `map` outside a citation, for the writer to check by hand. */
+export function bareNumbers(text, map) {
+  const nums = Object.keys(map);
+  if (!nums.length) return [];
+  const bare = new RegExp(`(?<![\\d.:#+-])(?:${nums.join('|')})(?![\\d%])`);
+  return text.split('\n').filter((l) => bare.test(outsideCode(l, (t) => t.replace(CITED_NUMBERS, '')).replace(/`[^`\n]*`/g, '')));
+}
+
+/**
+ * PURE: undo a fold that never landed (strandedItems), so the next prepare folds it after main. The record's sections
+ * (`## ` headings) that open a stranded item come out of it, in their order, as the fragment, each stranded item numbered
+ * D+1.. from the lowest; a citation of one, there or (with unnumberCited) in the branch's other files, goes back to its
+ * D+k. A section holding a stranded item and one main holds is refused: which way it goes is the writer's call.
+ * Returns null when nothing is stranded. #138, 2026-12-18: its sixteen items were renumbered after #141's by hand, and a
+ * replacement run twice gave one row the wrong item.
+ */
+export function unfoldRecord(mainText, headText) {
+  const stranded = strandedItems(mainText, headText);
+  if (!stranded.length) return null;
+  const map = Object.fromEntries([...stranded].sort((a, b) => a - b).map((n, i) => [n, i + 1]));
+  const first = headText.search(/^## /m);
+  const parts = headText.slice(first).split(/^(?=## )/m);
+  const keep = [], out = [];
+  for (const part of parts) {
+    const opened = [...part.matchAll(/^(\d+)\.\s/gm)].map((m) => Number(m[1]));
+    const own = opened.filter((n) => map[n] !== undefined);
+    if (!own.length) { keep.push(part); continue; }
+    if (own.length !== opened.length) throw new Error(`the section "${part.split('\n')[0]}" holds items main has and items it lacks; move them apart by hand`);
+    out.push(part.replace(/^(\d+)(\.\s)/gm, (whole, n, dot) => `D+${map[n]}${dot}`));
+  }
+  const fragment = unnumberCited(out.join('').trim(), map) + '\n';
+  return { record: headText.slice(0, first) + keep.join(''), fragment, map, bare: bareNumbers(fragment, map) };
+}
+
 /**
  * PURE: the lines of the branch's cursor that say PR #`number` landed and main's cursor does not hold: prose only a
  * landing makes true, written before one. #123 wrote "Landed, PR #123" into memory/ACTIVE_PLAN.md after its prepare,
@@ -251,7 +295,7 @@ function landedClaimsHere(number, root = ROOT) {
 }
 
 /** What to do with stranded items, for the refusal and the release's warning. */
-const STRANDED_HELP = 'Return them to the fragment as D+1.. (DECISIONS.md and the files the fold renumbered back to their state before the fold commit; the fold commit names the items), so the next prepare numbers them after main.';
+const STRANDED_HELP = 'Before merging main, run land.mjs unfold: it returns them to the fragment as D+1.., with their citations in the branch\'s own lines, so the next prepare numbers them after main.';
 
 function strandedHere(root = ROOT) {
   const mainText = sh('git', ['show', `origin/main:${DECISIONS}`], { cwd: root, allowFail: true });
@@ -435,11 +479,65 @@ export function foldInTree(root = ROOT) {
   return { folded: maps, changed };
 }
 
+/**
+ * PURE: `head` with unnumberCited applied to its lines that `main` lacks: the branch's own lines. A line main holds keeps
+ * its numbers, so main's citation of an item it gave the stranded number is not taken for the branch's.
+ */
+export function unnumberOwnLines(head, main, map) {
+  const onMain = new Set(main.split('\n'));
+  const bare = [];
+  const text = head.split('\n').map((l) => {
+    if (onMain.has(l)) return l;
+    const after = unnumberCited(l, map);
+    bare.push(...bareNumbers(after, map));
+    return after;
+  }).join('\n');
+  return { text, bare };
+}
+
+export function unfoldInTree(root = ROOT) {
+  if (sh('git', ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], { cwd: root, allowFail: true })) {
+    throw new Error('a merge is in progress: abort it (git merge --abort), unfold, then merge main');
+  }
+  const show = (rel) => sh('git', ['show', `origin/main:${rel}`], { cwd: root, allowFail: true });
+  const r = unfoldRecord(show(DECISIONS) ?? '', readFileSync(join(root, DECISIONS), 'utf8'));
+  if (!r) return null;
+  const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root });
+  const fragment = `${FRAGMENT_DIR}/${fragmentName(branch)}`;
+  if (existsSync(join(root, fragment))) throw new Error(`${fragment} exists: fold it or move its items into the record first`);
+  writeFileSync(join(root, DECISIONS), r.record);
+  writeFileSync(join(root, fragment), r.fragment);
+  const changed = [DECISIONS, fragment];
+  const bare = r.bare.map((l) => `${fragment}: ${l}`);
+  const touched = (sh('git', ['diff', '--name-only', '--diff-filter=AM', 'origin/main', '--'], { cwd: root, allowFail: true }) || '').split('\n').filter(Boolean);
+  for (const { rel } of foldTargets(touched)) {
+    const abs = join(root, rel);
+    if (!existsSync(abs)) continue;
+    const before = readFileSync(abs, 'utf8');
+    const { text, bare: left } = unnumberOwnLines(before, show(rel) ?? '', r.map);
+    bare.push(...left.map((l) => `${rel}: ${l.slice(0, 160)}`));
+    if (text !== before) {
+      writeFileSync(abs, text);
+      changed.push(rel);
+    }
+  }
+  return { map: r.map, changed, bare };
+}
+
 function main(argv) {
   const [cmd = 'status', ...rest] = argv;
   const known = { claim: ['--jump'], prepare: ['--no-push'], finish: ['--wait'] }[cmd] || [];
   const unknown = rest.filter((a) => !known.includes(a));
   if (unknown.length) throw new Error(`${cmd} takes ${known.length ? known.join(' ') : 'no options'}; got ${unknown.join(' ')}`);
+  if (cmd === 'unfold') {
+    git('fetch', '--quiet', 'origin', 'main');
+    const r = unfoldInTree();
+    if (!r) return console.log('nothing to unfold: every item this branch\'s record numbers is on main'), 0;
+    console.log(`unfolded items ${Object.keys(r.map).join(', ')} to D+1..D+${Object.keys(r.map).length}; changed ${r.changed.join(', ')}`);
+    if (r.bare.length) console.log(`check these lines by hand: a stranded number outside a citation stays as written\n${r.bare.join('\n')}`);
+    console.log('Commit them, then run prepare.');
+    return 0;
+  }
   if (cmd === 'fold') {
     const r = foldInTree();
     console.log(r.folded.length ? r.folded.map((m) => `folded ${m.name} as items ${Object.values(m.map).join(', ')}`).join('\n') : 'no fragments to fold');
