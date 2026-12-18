@@ -19,4 +19,4 @@ first look run the judge passed both renderers, then the publish push failed wit
 reds the look check and so stops land.mjs, and leaves no sheet to read. The ref lookup and the push now try five times,
 20 s apart and growing; a missing ref is told from an unreachable host by `ls-remote`'s output, not its exit code.
 Reflection: a step that only reports a verdict must not be the step that decides it; a network hiccup after the judge
-is a retry, not a red.
+is a retry, not a red. The same run caught what the local checks did not: cascadeTexelsPerMetre, read only by its tests, failed knip production, which runs only in CI; it now carries @internal like the other test-only exports. A new module runs `npm run knip:production` before its first push.

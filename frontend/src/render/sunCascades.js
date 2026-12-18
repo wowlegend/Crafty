@@ -61,7 +61,10 @@ export function cascadeWidth(near, far, fovDeg = CAMERA_FOV_DEG, aspect = JUDGED
   return Math.max(acrossFar, acrossSlice);
 }
 
-/** PURE. Texels a metre in each cascade of a tier, nearest first, for a map `mapSize` texels wide. */
+/**
+ * @internal Read by the cascade tests to hold each tier's sharpness; the game needs only the splits.
+ * PURE. Texels a metre in each cascade of a tier, nearest first, for a map `mapSize` texels wide.
+ */
 export function cascadeTexelsPerMetre(splits, mapSize, cameraNear = 0.1) {
   return splits.map((far, i) => mapSize / cascadeWidth(i === 0 ? cameraNear : splits[i - 1], far));
 }
