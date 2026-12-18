@@ -1,0 +1,50 @@
+import { describe, it, expect } from 'vitest';
+import { CASCADE_SPLITS, CASCADE_COUNT, cascadeData, writeBreaks, cascadeWidth, cascadeTexelsPerMetre } from './sunCascades.js';
+import { TIERS } from './quality.js';
+
+// The one map these cascades replace under WebGPU: shadowMapSize over the loaded square, (renderDistance + 0.5) x 32 m.
+const singleMapTexelsPerMetre = (tier) => TIERS[tier].shadowMapSize / ((TIERS[tier].renderDistance + 0.5) * 32);
+
+describe('the sun cascades', () => {
+  it('draw the shadows nearest the eye at least three times as sharp as the one map, at every tier', () => {
+    for (const tier of ['low', 'med', 'high']) {
+      const [near] = cascadeTexelsPerMetre(CASCADE_SPLITS[tier], TIERS[tier].shadowMapSize);
+      expect(near, tier).toBeGreaterThanOrEqual(3 * singleMapTexelsPerMetre(tier));
+    }
+  });
+
+  it('reach past the loaded chunks, and draw the farthest ground no coarser than half the one map', () => {
+    for (const tier of ['low', 'med', 'high']) {
+      const splits = CASCADE_SPLITS[tier];
+      expect(splits.at(-1), tier).toBeGreaterThanOrEqual(TIERS[tier].renderDistance * 16);
+      const texels = cascadeTexelsPerMetre(splits, TIERS[tier].shadowMapSize);
+      expect(texels.at(-1), tier).toBeGreaterThanOrEqual(0.5 * singleMapTexelsPerMetre(tier));
+    }
+  });
+
+  it('give every tier the same number of cascades, so a tier change rebuilds no shader', () => {
+    for (const tier of ['low', 'med', 'high']) expect(CASCADE_SPLITS[tier], tier).toHaveLength(CASCADE_COUNT);
+  });
+
+  it('build CSMShadowNode with splits that follow a tier change in place', () => {
+    const live = { splits: CASCADE_SPLITS.med };
+    const data = cascadeData(live);
+    expect(data.mode).toBe('custom');
+    expect(data.customSplitsCallback(3, 0.1, 56, [])).toEqual([11 / 56, 28 / 56, 1]);
+    live.splits = CASCADE_SPLITS.high;
+    expect(data.customSplitsCallback(3, 0.1, 72, [])).toEqual([10 / 72, 28 / 72, 1]);
+  });
+
+  it('hand CSMShadowNode ascending shares of the reach that end at one', () => {
+    for (const tier of ['low', 'med', 'high']) {
+      const breaks = writeBreaks(CASCADE_SPLITS[tier], CASCADE_SPLITS[tier].at(-1), []);
+      expect(breaks.at(-1)).toBe(1);
+      for (let i = 1; i < breaks.length; i++) expect(breaks[i]).toBeGreaterThan(breaks[i - 1]);
+    }
+  });
+
+  it('size a slice the way CSMShadowNode does: the far plane diagonal for a slice from the eye', () => {
+    const t = Math.tan((75 * Math.PI) / 360);
+    expect(cascadeWidth(0, 10)).toBeCloseTo(2 * Math.hypot(10 * t * 16 / 9, 10 * t), 6);
+  });
+});

@@ -29,6 +29,8 @@ import { setNodePostFx } from './postFxSlot.jsx';
 import { NodePostFX } from './nodePostFx.jsx';
 import { setHeightFogNodeFactory } from './heightFog.js';
 import { createHeightFogNode } from './heightFogNode.js';
+import { makeSunCascades } from './sunCascadesNode.js';
+import { setSunCascadeFactory } from './sunCascades.js';
 
 /**
  * R3F's async `gl` factory under `?renderer=webgpu` (render/rendererBackend.js). GameScene imports this module
@@ -55,5 +57,6 @@ export async function createWebGPURenderer(defaults, options) {
   setTextComponent(CanvasTextComponent);
   setNodePostFx(NodePostFX);
   setHeightFogNodeFactory(createHeightFogNode);
+  setSunCascadeFactory(makeSunCascades);
   return renderer;
 }
