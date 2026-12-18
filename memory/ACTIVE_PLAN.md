@@ -60,7 +60,7 @@ to 734): the played night tuned on J1 (marchers go for the brazier; night 1 in p
 calm turns the day's hostiles away), the rout at a respawn, E1 on the macOS GPU. **Landed, PR #137** (items 736
 to 750): night 1's survivors released to the day so night 2's captain is placed, pairs 24 s apart, tougher later
 waves, skeleton arrows stopped by terrain, the dragon's lava reach and hit direction, the healer's heal only in calm.
-**Landing now, PR #138** (items 751 to 759): dragon fire by tier, an ally's dragon kill paid, a fresh store full at
+**Landing next, PR #138**: dragon fire by tier, an ally's dragon kill paid, a fresh store full at
 level 1's caps, the Aspect verbs on the world clock, chest blades owned at the Forge, waves 2 and 3 at 2.4, the
 dive-bomb flight gate, touch panels open on the click, Forge armour from the night's drops and the merchant's loot
 buy-back (every item has a source and a use). **Next for W3-A:** `REVIEW:first-night:j1-engaged` (56 and 58 s on
