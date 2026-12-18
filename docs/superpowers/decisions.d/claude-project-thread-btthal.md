@@ -12,3 +12,11 @@ D+1. **`land.mjs unfold` returns a fold that never landed to the branch's fragme
      run against #138's own record and registry before its merge: all sixteen items came back, one bare cite listed.
      Reflection: a recovery the tool's own message described in a sentence was done by hand under the lock, where a
      slip costs a landing; the fix is the command, and prepare's refusal now names it.
+
+D+2. **A row on a swinging instrument closes on every run read since the change** (`.claude/rules/registry.md`,
+     Writing a row, 6). REVIEW:first-night:j1-engaged closed on its acceptance's letter, both J1 takes of one head
+     at 60 s or more, read on a1b75517 and 2a3b0d56; the landed head af6eb2ad then read 54 and 50 s. Over the eight
+     takes since the horn sweep the spread is 50 to 76 s, five at 60 or more. REVIEW:first-night:j1-engaged-spread
+     reopens it with an acceptance of three heads in a row. W3B:dragon-flight-e2e closes on item 779 with its flight
+     and staggered landing green on af6eb2ad. Reflection: the closure counted the runs that passed and left out the
+     runs still to come in the same hour; the rule now asks for a run count, and the closing note lists every run.

@@ -96,6 +96,8 @@ closure, note, kind, area, lane and acceptance (R4).
    read what it drops.
 5. A row deferred for a budget (bundle size, draw calls, frame time) states the budget's figure in its note, and the
    next unit in that area re-reads the figure before it carries the deferral on.
+6. An instrument whose reading swings from run to run (a played night, a CI timing) closes on every run read since the
+   change, not on the runs that passed: its acceptance names how many runs in a row, and the closing note lists them all.
 
 ## Merging main into a lane
 
