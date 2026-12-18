@@ -34,3 +34,15 @@ D+3. **stuck-in-rock-gates stands its wall cases on a wall a player built** (`te
      none) and game-code.md's rule that ground round a placed thing is shaped in the height field, not raised as cells.
      CI's knip then caught HEARTH_CLEAR as a second name for HEARTH_APRON; it is its own 6 now. I had run lint and the units but not knip, which prepare's
      build check skips; that fix is row REVIEW:world-hearth:prepare-knip, since #146 is changing land.mjs now.
+
+D+4. **The pad and the terraces are stone five cells deep, whatever the land held** (`world/homeAnchor.js`
+     PLINTH_DEPTH). With the land eased to the pad's top, its smooth surface lay inside the pad's two cells of stone,
+     and a column walked down from the sky met the stone's top, then its bottom face (the cube mesher draws one where a
+     cube meets natural ground), and no ground under it: the pad read as a slab over the next cave, and every
+     spawnMob on a ring round a player on the pad was refused (CI e2e world-hitstop on b40c0910, both tests, three
+     tries each). Five cells is past a spawn's four-cell solid probe (game/mobFloor.js SPAWN_SOLID_DEPTH), written as a
+     literal because importing the floor module put a ninth chunk into the boot set. hearth-ground-gates reads every
+     column of the pad and the terraces with the floor walk the game runs and every inner column as a spawn would;
+     chunk (0, 0)'s cube digest is retaken. Reflection: my offline gate read the drawn surface from above and never
+     walked a column down, the way the game's probes do; the step that was missing is "read new ground with the
+     game's own probes", now in the gate.
