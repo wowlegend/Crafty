@@ -169,7 +169,10 @@ describe('the meadow in the scene (weak, structural)', () => {
     expect(terrain.match(/<MeadowDriver\s*\/>/g) || []).toHaveLength(1);
     expect(terrain.indexOf('<MeadowDriver')).toBeGreaterThan(terrain.indexOf('<MeadowChunk'));
     expect(terrain).toMatch(/<MeadowChunk key=\{`\$\{chunk\.cx\}_\$\{chunk\.cz\}`\} cx=\{chunk\.cx\} cz=\{chunk\.cz\} meadow=\{chunk\.meshData\.meadow\} \/>/);
-    expect(terrain, 'the meadow loads lazily, off the boot chunk').toMatch(/React\.lazy\(\(\) => import\('\.\.\/render\/Meadow\.jsx'\)/);
+    for (const name of ['MeadowChunk', 'MeadowDriver']) {
+      expect(terrain, `${name} loads lazily, off the boot chunk`).toContain(`const ${name} = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.${name} })));`);
+    }
+    expect(terrain, 'nothing imports the meadow statically').not.toMatch(/^import .*Meadow\.jsx/m);
   });
 
   it('a chunk\'s clumps fill the geometry it draws', async () => {
