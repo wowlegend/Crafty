@@ -99,6 +99,26 @@ describe('the backdrop closes only for a press that began on it', () => {
   }, 60000);
 });
 
+describe('the chest panel, which draws its own backdrop', () => {
+  // AUDIT:replica-1101:4-ui-13: on a landscape phone the stacked card's only close sat above the screen, and nothing
+  // else closed the panel on touch. Its backdrop now closes it on the same rule as the Modal's.
+  it('a tap on its backdrop closes it; a stray click and a drag out of the card leave it open', async () => {
+    act(() => { useGameStore.setState({ chests: new Map([['0_0_0', { inventory: { stone: 1 }, name: 'Wooden Chest' }]]) }); });
+    render(<Harness />);
+    act(() => { useGameStore.getState().setActiveChestCoords('0_0_0'); useGameStore.getState().setShowChestInterface(true); });
+    const backdrop = await screen.findByTestId('chest-backdrop', {}, { timeout: 10000 });
+    fireEvent.click(backdrop); // a stray click: the press that opened it began elsewhere
+    const afterGhost = useGameStore.getState().showChestInterface;
+    fireEvent.pointerDown(backdrop.firstElementChild); // a drag from inside the card...
+    fireEvent.click(backdrop); // ...released over the backdrop
+    const afterDrag = useGameStore.getState().showChestInterface;
+    fireEvent.pointerDown(backdrop); // PRESENCE: a press and a click on the backdrop itself
+    fireEvent.click(backdrop);
+    expect(useGameStore.getState().showChestInterface, 'PRESENCE: a tap on the chest backdrop did not close the panel').toBe(false);
+    expect({ afterGhost, afterDrag }, 'a click that did not begin on the backdrop closed the chest panel').toEqual({ afterGhost: true, afterDrag: true });
+  }, 60000);
+});
+
 describe('the Modal primitive alone', () => {
   it('a click on a child that lets it bubble does not close, even after a press on the backdrop', () => {
     const onClose = vi.fn();
