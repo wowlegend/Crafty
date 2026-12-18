@@ -38,3 +38,10 @@ D+7. **Settings has a language button, and the choice is saved** (`ui/GamePanels
    pause menu is where a player looks for it, and the title screen keeps its one button); a boot restores the saved
    locale through setLocale, never by a raw write. AUDIT:replica-1101:4-ui-10 closes, and the three rows it made latent
    (4-ui-7, 4-ui-8, 5-render-7) now bite a real player.
+D+8. **Every game notice is a string key** (`ui/notifications.js`, `game/rewardNotice.js`, the quest, loot, XP,
+   weather and talk call sites). Toasts passed English sentences, so a Chinese player read achievements, rewards,
+   drops and weather in English. A var may be a key or a list joined by the locale's separator, and a notice raised
+   with `each` skips the key dedupe so two rewards both show. `notice-literal-gates` scans every addNotification
+   call and fails a literal or an unknown key (mutation-proven); REVIEW:w2d:notifications-english-literals closes.
+   **Reflection:** five tests read `n.text`, an implementation detail; they now read what the player sees through
+   `notificationText`, so the next change to the toast's shape will not break them.
