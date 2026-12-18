@@ -33,3 +33,47 @@ real-GPU run refused it (exit 3) twenty minutes in. The list moves to `_lookbook
 `tests/scripts/look-workflow-sets.test.js` reads every lookbook run in `look.yml` and fails on a set outside it; a list
 without `wild` goes red. Reflection: a script whose only driver is a macOS runner a session cannot reach was changed
 without being run once; the arguments it is given are now checked where a session can run them.
+
+D+4. **A river valley ends where the land meets it, not in a wall.** The first real-GPU wild-hollow frame looked up a
+gully at a dark cliff over 100 m tall. It was not rock: `riverCut` carved each river's valley as wide as the land
+above the bed asked for, but `riverAt` stops reading a river past its reach, so where a valley ran wider than the
+reach the cut ended in a vertical face down to the bed. A scan of an 8 km square at 4 m found 343 steps of 8 m or
+more, up to 126 m. `riverAt` now returns the reach in the river's own distance units, and the valley is capped at
+`RIVER_VALLEY_SHARE` (0.9) of it, so a mountain river runs in a gorge whose walls steepen inside the read band instead
+of past it. The same scan finds 4 steps of 8 to 12 m, at noise saddles. `tests/world/rivers.test.js` holds every edge
+where one column reads a river and its neighbour does not to a face of 0.5 m at most; an unbounded valley and a cap
+of 1.05 both go red. The wild-hollow place moves to a dry jungle gully (mouth 72 m, head wall 130 m) so the frame
+shows a hollow, not a river bed.
+
+Reflection: the wall was in every river since the rivers landed, and every gate passed because each gate read one
+column at a time. A field built from per-column reads is only as smooth as its worst neighbouring pair, so the new
+gate reads pairs.
+
+D+5. **Steep smooth ground is a slope, not a staircase.** On the frames, hillsides past about 2:1 drew as terraces.
+The smooth mesher contours the field `H - (y + 0.5)`, which is a true distance only on flat ground: on a slope of
+gradient g it grows g times faster across than up, so the contour snaps toward the voxel rows. The field is now
+scaled by `1/sqrt(1 + |grad H|^2)` (`smoothMesher.js fieldScale`), each axis taking the steeper of its two sides so a
+cliff edge is not halved, and `smoothChunk.js` reads the ground one column past the apron so a chunk's rim columns
+scale the same as its neighbour's. On the same terrain the vertical error of the drawn surface against the height
+field fell from 0.38 m to 0.03 m on slopes over 4 and from 0.12 m to 0.03 m on slopes 2 to 4. The occlusion plane now
+uses the full normal. Gates: a steep-hillside case in `smooth-mesher-gates` (normal-distance error under 0.02 m), and
+shared rim columns equal across chunk pairs in `smoothChunk.test.js`; a plain height field, a central-difference
+slope, a vertical occlusion plane, a clamped rim and a scale that corrects a quarter of the slope all go red (the
+hillside bound is 0.02 m; on a plane the field is exact to 0.0004 m).
+
+Reflection: the staircase was visible only from eye level on a real GPU; every unit gate sampled the surface at
+column centres, where the error is smallest. The gate now measures distance along the normal on steep ground.
+
+D+6. **The haze leaves the far land its own colour.** The wild-vista frame washed everything past a few hundred metres
+to white: the aerial haze still ramped for the old 500 m world (55% by 165 m), and the day's exp2 fog sat on top
+through the height-fog patch, leaving about 14% of the land's own colour at 1.65 km and 8% at 2.4 km, so the great
+landmarks read as fog. The haze now ramps over 40 to 400 m to 40% (68% toward the horizon), and the sunrise, day and
+sunset fog densities are halved; night, pre-dawn and dusk keep theirs. Own colour left: about 89% at 165 m, 57% at
+600 m, 33% at 1.65 km, 20% at 2.4 km. `tests/render/far-land-colour.test.js` runs the haze and the fog with its height
+term, transcribed from the shaders they generate, and holds high land by sunrise, day and sunset to at least 80% of
+its own colour at 165 m, 25% at 1.65 km and 15% at the landmarks' far reach, and at most 30% there so distance still
+reads; the old ramp, the old haze share, the old day fog, no height thinning and no deep haze each go red.
+
+Reflection: the haze constants were sized when the world ended at 500 m, and nothing re-read them when the horizon
+went to 2.6 km, because every gate on them asked about colour and none about distance. The new gate reads the far
+reach from the landmark field, so the next time the world's reach moves, the haze is held to it.
