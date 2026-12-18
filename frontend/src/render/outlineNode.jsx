@@ -18,7 +18,7 @@ const clipPosition = cameraProjectionMatrix.mul(modelViewMatrix).mul(vec4(positi
 const clipNormal = cameraProjectionMatrix.mul(modelViewMatrix).mul(vec4(normalLocal, 0));
 const offset = normalize(clipNormal.xy).mul(ref('thickness', 'float')).div(ref('size', 'vec2')).mul(clipPosition.w).mul(2);
 const OUTLINE_VERTEX = vec4(clipPosition.xy.add(offset), clipPosition.zw);
-const OUTLINE_FRAGMENT = vec4(ref('color', 'color'), ref('opacity', 'float'));
+const OUTLINE_COLOUR = vec4(ref('color', 'color'), ref('opacity', 'float'));
 
 /**
  * The outline's node material. Its values are `material.uniforms`, under drei's names and in a classic material's
@@ -27,7 +27,7 @@ const OUTLINE_FRAGMENT = vec4(ref('color', 'color'), ref('opacity', 'float'));
 export function createOutlineNodeMaterial() {
   const material = new MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false });
   material.vertexNode = OUTLINE_VERTEX;
-  material.fragmentNode = OUTLINE_FRAGMENT;
+  material.colorNode = OUTLINE_COLOUR;
   material.uniforms = {
     color: { value: new THREE.Color('black') },
     opacity: { value: 1 },

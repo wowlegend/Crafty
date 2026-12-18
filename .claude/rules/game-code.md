@@ -55,6 +55,10 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   (`tests/gates/_nodeEval.js`; `height-fog-node-gates`, `far-water-night-gates`; DECISIONS item 784). A TSL node is
   emitted where it is first used, so read the built shader for where a derivative or texture read lands: a `dFdx`
   used only inside an `If` lands inside it (assign it at the top of the `Fn`; `smooth-surface-gates`, item 788).
+- **A node material sets `colorNode`, never `fragmentNode`.** Under WebGPU with TRAA the world pass draws into four
+  targets at once, and three adds the pass's outputs only to a material whose colour goes through `colorNode` (with
+  `opacityNode` for alpha); a `fragmentNode` writes one, WebGPU rejects the pipeline and the draw is skipped with only a
+  console warning (the sky dome was missing this way; `node-material-mrt-gates` builds every factory; DECISIONS item 789).
 - **Frame cost.** Every new render or physics feature states its cost story: pooled, capped, tier-gated, no
   allocation in the hot path. Measure the change against a baseline when in doubt. Derive values; do not bake them.
   A fragment change counts its texture reads per case in a gate: CI's software renderer pays for every read, and its

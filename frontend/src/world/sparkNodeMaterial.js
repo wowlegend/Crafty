@@ -48,7 +48,7 @@ export function createSparkNodeMaterial() {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
   });
   material.vertexNode = select(alive, clip, vec4(0, 0, -99999, 1));
-  material.fragmentNode = Fn(() => {
+  material.colorNode = Fn(() => {
     If(vLife.lessThanEqual(0), () => {
       Discard();
     });
