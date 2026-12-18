@@ -45,6 +45,10 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
 - **P4 engineering constraints** (`docs/superpowers/specs/crafty-coherence-pillars.md`): no mid-combat re-mesh; input
   through the intent abstraction, never `pointerLockElement`. Break one only with a measurement showing the iPad-class
   frame budget, or input parity, still holds, recorded in DECISIONS.
+- **A mesh built from an index is tested for which way it faces.** Materials cull back faces by default, so a
+  triangle wound the wrong way never draws from where the player looks, and every number about the mesh still passes.
+  The test projects the mesh through a real camera pose and counts front faces (`tests/gates/far-field-gates.test.js`
+  "which way the ring faces"; the far field faced the ground until DECISIONS item 767).
 - **Frame cost.** Every new render or physics feature states its cost story: pooled, capped, tier-gated, no
   allocation in the hot path. Measure the change against a baseline when in doubt. Derive values; do not bake them.
 - **Timers credit elapsed world time, never a fixed amount a tick.** A `setInterval` fires late when frames run long
