@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { computeHeight, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE, RIVER_SEA_LEVEL, RIVER_WATER_STRENGTH } from '../../src/world/heightAt.js';
+import { computeHeight, riverCut, RIVER_BED_Y, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE, RIVER_SEA_LEVEL, RIVER_WATER_STRENGTH } from '../../src/world/heightAt.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { SEA_LEVEL, OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.js';
@@ -86,6 +86,30 @@ describe('rivers in the wild lands, seed 12345', () => {
     }
     expect(middles, 'SETUP: the square has river middles at full strength').toBeGreaterThan(50);
     expect(shallow).toBe(0);
+  });
+
+  it('a valley ends where the land meets it, never in a wall where the river stops being read', () => {
+    // Where one column of a pair is read as near a river and its neighbour a metre on is not, the read column must be
+    // cut by nothing at the land's height there: before the valley was held inside the river's reach, a gorge cut 100 m
+    // into a range ended at that line in a sheer face as tall as what it had cut away.
+    let edges = 0, walls = 0, worst = 0;
+    for (let i = 0; i < N; i += 2) {
+      for (let j = 0; j < N; j += 2) {
+        const x = X0 + j * STEP, z = Z0 + i * STEP;
+        const c = computeHeight(noise2D, x, z);
+        for (const n of [computeHeight(noise2D, x + 1, z), computeHeight(noise2D, x, z + 1)]) {
+          if ((c.river.strength > 0) === (n.river.strength > 0)) continue;
+          edges++;
+          const [read, past] = c.river.strength > 0 ? [c, n] : [n, c];
+          // Metres the river would take from the land at the edge: the face it would leave.
+          const face = riverCut(read.river, past.baseHeight) * Math.max(0, past.baseHeight - RIVER_BED_Y);
+          worst = Math.max(worst, face);
+          if (face > 0.5) walls++;
+        }
+      }
+    }
+    expect(edges, 'SETUP: the square holds the edges of river valleys').toBeGreaterThan(200);
+    expect(walls, `tallest face at an edge ${worst.toFixed(2)} m`).toBe(0);
   });
 
   it('no column of the home valley or the lair arena is carved', () => {
