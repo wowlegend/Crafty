@@ -3,7 +3,7 @@ import { solveMeleeDamage, solveSpellDamage, mitigateDamage } from './combat';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.
-vi.mock('../game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0 }));
+vi.mock('../game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
 // S3-M2 T0: the damage path's FIRST characterization (the de-monolith charter rule:
 // characterize before anything around it moves). Values pinned from the live formulas.

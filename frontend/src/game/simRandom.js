@@ -7,7 +7,6 @@
 //
 // The seed is the page's `?seed=<n>` (0 to 4294967295), else a fresh random one, so a player's runs still differ.
 import { makeSeededRandom } from './seededRandom.js';
-import { registerTestHook } from '../devtest/testBridge.js';
 
 const MAX_SEED = 0xffffffff;
 
@@ -31,7 +30,7 @@ let seed = parseSeedParam(typeof location === 'undefined' ? null : location.sear
 /** The run's seed: what `?seed=` replays. */
 export const simSeed = () => seed;
 
-/** Set the run's seed (a test, or a replay chosen in play); every stream restarts from its first draw. */
+/** @internal Set the run's seed (a test, for now); every stream restarts from its first draw. */
 export function setSimSeed(n) {
   if (!Number.isInteger(n) || n < 0 || n > MAX_SEED) throw new Error(`a seed is an integer 0..${MAX_SEED}; got ${n}`);
   seed = n;
@@ -43,14 +42,13 @@ let pinned = null;
 
 /**
  * Every stream returns `roll` until it is released with null: the seam an e2e spec uses to rule out a crit (0.999)
- * while it measures one swing, as it once pinned Math.random. A pinned run draws nothing from its streams, so their
- * sequences resume where they stood.
+ * while it measures one swing, through the `pinSimRolls` test hook (systems/SpawnerSystem.jsx). A pinned run draws
+ * nothing from its streams, so their sequences resume where they stood.
  */
 export function pinSimRolls(roll) {
   if (roll !== null && !(typeof roll === 'number' && roll >= 0 && roll < 1)) throw new Error(`a pinned roll is in [0, 1) or null; got ${roll}`);
   pinned = roll;
 }
-registerTestHook('pinSimRolls', pinSimRolls);
 
 /**
  * A [0, 1) stream for one system, `name` naming it ('siege', 'spawn', 'loot' ...). Two callers that name the same

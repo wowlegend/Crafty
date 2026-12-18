@@ -11,7 +11,7 @@ import { consumeEffect } from '../../src/game/consumables.js';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.
-vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0 }));
+vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
 /**
  * THE XP A CHEST ITEM PAYS OVER ITS LIFE: the pickup every chest item pays, plus its own XP once, when it is Used

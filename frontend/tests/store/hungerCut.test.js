@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +8,10 @@ import { SAVE_VERSION, buildSaveData } from '../../src/game/saveSchema.js';
 import { solveMeleeDamage, mitigateDamage } from '../../src/utils/combat.js';
 import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
+
+// These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
+// so route those streams back to Math.random here.
+vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
 // HUNGER LEAVES THE GAME, AND SO DOES THE FOOD (W2-F step 6; plan row 8; DECISIONS 2026-10-29 items 70-74).
 //

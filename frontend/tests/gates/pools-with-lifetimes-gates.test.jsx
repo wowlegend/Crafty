@@ -71,7 +71,7 @@ import { makeZoneRegistry, spawnZone, stepZones } from '../../src/game/elementZo
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.
-vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0 }));
+vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
 // ---- the contract: the bounds, as the lane states them ----
 const ORB_BOUND = 64;      // XP orbs alive at once

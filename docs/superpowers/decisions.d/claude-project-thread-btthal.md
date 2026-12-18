@@ -29,8 +29,11 @@ D+3. **The game's rolls come from one seed per run** (`src/game/simRandom.js`, Q
      First Night J1 plays take 1 on seed 1 and take 2 on seed 2 and records the seed the page ran
      (`first-night.mjs --seed`), so the next spread reading compares heads, not draws. Looks (particles, weather,
      voices) keep Math.random. The four e2e specs that pin a no-crit roll pin it through the new `pinSimRolls` hook
-     as well as Math.random; five unit files route the streams back to Math.random, as their cases pin rolls there.
+     as well as Math.random; ten unit files route the streams back to Math.random, as their cases pin rolls there.
      Left for the row: the AI worker's wander (its own thread, which needs the seed by message) and the node replay
      that reaches one state hash twice. Mutation-proven (SR1 to SR7). Reflection: the unit tests found that setting
      the same seed again did not restart a stream (the restart keyed on the seed's value, not on the call), the bug
      a replay instrument cannot have; the restart now keys on a generation count, and a test sets one seed twice.
+     A second: the full suite passed once with five of the ten pinning files still unrouted, because a crit lands
+     on one swing in twenty; the commit hook's related run caught the sixth. A pinned roll that silently stops
+     pinning fails by chance, so every file that pins Math.random was listed and read, not only the ones that failed.

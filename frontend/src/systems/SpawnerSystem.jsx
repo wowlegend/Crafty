@@ -16,7 +16,11 @@ import { registerTestHook } from '../devtest/testBridge.js';
 import { makeSpawnMob } from './spawnMob.js';
 import { turnAwayFromCalm } from '../night/hearthCalm.js';
 import { isWorldFrozen, isWorldFrozenNow } from '../game/worldClock.js';
-import { simStream } from '../game/simRandom.js';
+import { simStream, pinSimRolls } from '../game/simRandom.js';
+
+// DEV: pin every game roll (the no-crit e2e specs). Registered here, not in game/simRandom.js: a test-bridge import
+// in that shared module splits the boot chunk into seventeen and costs 1.4 KB of chunk overhead.
+registerTestHook('pinSimRolls', pinSimRolls);
 
 /** Where an ambient or boot mob is tried: its own stream, so a roll elsewhere never moves it (game/simRandom.js). */
 const SPAWN_PLACE = simStream('spawn-place');
