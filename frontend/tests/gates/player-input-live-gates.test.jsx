@@ -61,6 +61,7 @@ vi.mock('../../src/ui/denyToast', () => ({ notifyDenied: (kind) => { h.denied.pu
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => h.touch, isTouchUIMode: () => h.touch }));
 
 const { Player } = await import('../../src/Components.jsx');
+const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { WorldManager } = await import('../../src/WorldManager.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput, getInput } = await import('../../src/input/inputState');
@@ -77,9 +78,14 @@ beforeAll(async () => {
 });
 
 let t = 0;
+let wallMs = 0;
 /** One frame of the Player's loop at 60 Hz, then one world step (the body's kinematic write lands). */
 function frame() {
   t += 1 / 60;
+  // The world clock ticks first, as systems/WorldClockTicker.jsx does: the Aspect verbs read it. Its wall time only
+  // moves forward, across cases too, since the clock keeps its banked spans in its module.
+  wallMs += 1000 / 60;
+  tickWorldClock(wallMs);
   h.frame({ camera: h.camera, clock: { getElapsedTime: () => t, elapsedTime: t } }, 1 / 60);
   h.world.step();
 }

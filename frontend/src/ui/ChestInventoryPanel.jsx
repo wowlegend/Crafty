@@ -13,6 +13,9 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
     const transferItem = useGameStore(state => state.transferItem);
     // While the panel fades out it claims no touch and takes no pointer (ui/primitives/Modal.jsx useSurfaceProps).
     const surface = useSurfaceProps();
+    // Where the press began: the click that opened the panel, or a drag out of the card, ends on the backdrop too
+    // (ui/primitives/Modal.jsx's rule), and neither is a press on it.
+    const downOnBackdrop = React.useRef(false);
 
     // KEYBOARD OPERABILITY FOR THE TRANSFER TILES. Both grids drive their transfer from onClick on a
     // <Slot>, which renders a plain div — so the only way to move an item between backpack and chest was a
@@ -38,8 +41,19 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
             {...surface}
             aria-label="Chest"
             tabIndex={-1}
-            className="absolute inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-ink/75"
+            className="absolute inset-0 z-50 overflow-y-auto bg-ink/75"
         >
+            {/* The outer element scrolls and this wrapper centres (SpellUpgradePanel's pattern): centring on the scroll
+                element itself put the stacked card's top, and its only close, above a landscape phone's screen, where
+                no scroll reaches. The wrapper is the backdrop: a press that begins and ends on it closes the panel,
+                the one close a touch player has besides the X (Esc is the keyboard's; the tray sits under the scrim). */}
+            <div className="flex min-h-full items-center justify-center p-4" data-testid="chest-backdrop"
+                onPointerDown={(e) => { downOnBackdrop.current = e.target === e.currentTarget; }}
+                onClick={(e) => {
+                    const began = downOnBackdrop.current;
+                    downOnBackdrop.current = false;
+                    if (began && e.target === e.currentTarget) onClose?.();
+                }}>
             <m.div
                 initial={{ scale: 0.9, y: 20 }}
                 animate={{ scale: 1, y: 0 }}
@@ -55,7 +69,7 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
                             </h2>
                             <p className="text-text-muted text-xs mt-1">Coordinate Grid Position: {coords}</p>
                         </div>
-                        <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-10 h-10">
+                        <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-10 h-10" data-testid="chest-close">
                             <Icon name="close" size={18} />
                         </Button>
                     </div>
@@ -118,6 +132,7 @@ export const ChestInventoryPanel = React.memo(({ coords, onClose }) => {
                     </div>
                 </Panel>
             </m.div>
+            </div>
         </m.div>
     );
 });

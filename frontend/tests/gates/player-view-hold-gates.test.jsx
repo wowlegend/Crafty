@@ -51,6 +51,7 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { Player } = await import('../../src/Components.jsx');
+const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { followHoldsView } = await import('../../src/render/followView.js');
 const { FIRST_PERSON_M } = await import('../../src/render/beastAvatarParts.js');
@@ -68,9 +69,14 @@ beforeAll(async () => {
 });
 
 let t = 0;
+let wallMs = 0;
 /** One frame of the Player's loop at 60 Hz, then one world step (the body's kinematic write lands). */
 function frame() {
   t += 1 / 60;
+  // The world clock ticks first, as systems/WorldClockTicker.jsx does: the Aspect verbs read it. Its wall time only
+  // moves forward, across cases too, since the clock keeps its banked spans in its module.
+  wallMs += 1000 / 60;
+  tickWorldClock(wallMs);
   h.frame({ camera: h.camera, clock: { getElapsedTime: () => t, elapsedTime: t } }, 1 / 60);
   h.world.step();
 }

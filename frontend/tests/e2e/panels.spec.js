@@ -7,6 +7,8 @@ import { bootDev, startPlayActive } from './_boot.js';
 //     U, L and Q open nothing. A fresh profile shows the controls card (the "H Controls" hint it folds to after 30 s
 //     on screen is gated in controls-panel-gates); once H has opened the panel, a reload shows neither (STATUS C1/c).
 //   phone 390x844: the tray's Character and Journal buttons, by real taps, open the gear and the quest log.
+//   phone 390x664: a real tap on the tray's Build row opens Build and leaves the build mode on a single block, though a
+//     Build control lies under the finger once the panel is up (the tap's click lands before the panel opens).
 // NOT RUN LOCALLY (no local e2e); its browser mutants are argued from tests/gates/panel-groups-gates and
 // controls-panel-gates.
 
@@ -103,5 +105,35 @@ test.describe('phone 390x844', () => {
     await shown(page, 'touch-tray-character').tap();
     await expect(shown(page, 'inventory-modal'), 'the tray\'s Character did not open the gear').toBeVisible({ timeout: 15000 });
     await expect(shown(page, 'panel-tabs-character')).toBeVisible();
+  });
+});
+
+test.describe('phone 390x664', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+  test('a tap on the tray\'s Build row opens Build and leaves the build mode on a single block', async ({ page }) => {
+    test.setTimeout(240000);
+    await bootDev(page);
+    await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 });
+    let ready = false;
+    for (let i = 0; i < 25 && !ready; i++) {
+      await page.evaluate(() => window.__craftyTest.call('forcePlay'));
+      await page.waitForTimeout(600);
+      ready = await page.evaluate(() => !!document.querySelector('[data-testid="touch-panels"]'));
+    }
+    expect(ready, 'SETUP: the touch overlay never showed its tray button').toBe(true);
+    await page.evaluate(() => window.useGameStore.setState({ buildingMode: 'single' }));
+    await shown(page, 'touch-panels').tap();
+    const row = await shown(page, 'touch-tray-build').boundingBox();
+    expect(row, 'SETUP: the Build row has no box').not.toBeNull();
+    await shown(page, 'touch-tray-build').tap();
+    await expect(shown(page, 'building-panel'), 'the tray\'s Build did not open Build').toBeVisible({ timeout: 15000 });
+    const under = await page.evaluate(({ x, y }) => {
+      const hit = document.elementFromPoint(x, y)?.closest('button');
+      return hit && hit.closest('[data-testid="building-panel"]') ? (hit.textContent || hit.getAttribute('aria-label') || 'a button').trim() : null;
+    }, { x: row.x + row.width / 2, y: row.y + row.height / 2 });
+    const mode = await page.evaluate(() => window.useGameStore.getState().buildingMode);
+    console.log(`[panels] Build row tap: under the finger ${JSON.stringify(under)}, mode ${mode}`);
+    expect(under, 'SETUP: no Build control lies under the Build row at this size, so the tap\'s click proves nothing').not.toBeNull();
+    expect(mode, `the tap's click pressed "${under}" in the Build panel it had just opened`).toBe('single');
   });
 });

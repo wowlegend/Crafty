@@ -520,7 +520,8 @@ function main(argv) {
     // The registry merges by union, so a row edited on both sides comes out twice, and the fold's commit hook refuses a
     // repeated id: collapse them in a commit of their own before folding.
     const reg = join(ROOT, 'memory/registry.jsonl');
-    const once = collapseAfterMerge(readFileSync(reg, 'utf8'), git('show', 'origin/main:memory/registry.jsonl'));
+    const base = git('merge-base', 'HEAD^1', 'HEAD^2');
+    const once = collapseAfterMerge(readFileSync(reg, 'utf8'), git('show', 'origin/main:memory/registry.jsonl'), git('show', `${base}:memory/registry.jsonl`));
     if (once.conflicts.length) {
       console.log(`main merged into #${pr.number}, but registry id(s) ${once.conflicts.join(', ')} appear twice, neither copy main's, at the same state with different text. Merge each by hand in memory/registry.jsonl, commit, then run prepare again.`);
       return 1;
@@ -558,13 +559,16 @@ function main(argv) {
 /**
  * PURE. One registry row per id after merging main in: where an id comes out twice and one copy is main's own line,
  * that copy stays, since main is what landed, unless another copy is further along (closed is final, so a row this
- * branch closed stays closed though main still holds it open); any other repeat goes by registry-dedupe (the copy
- * furthest along). The kept row takes the first copy's place.
+ * branch closed stays closed though main still holds it open), or main never changed the row since the merge base
+ * and this branch did: union also repeats a row edited on one side only when a neighbouring row changed on the other,
+ * and main's copy is then the stale one. Any other repeat goes by registry-dedupe (the copy furthest along). The kept
+ * row takes the first copy's place.
  * @param {string} text the merged registry
  * @param {string} mainText main's registry
+ * @param {string} [baseText] the registry at the merge base
  * @returns {{text: string, collapsed: string[], conflicts: string[]}}
  */
-export function collapseAfterMerge(text, mainText) {
+export function collapseAfterMerge(text, mainText, baseText = '') {
   const rowOf = (line) => {
     try {
       const row = line.trim() ? JSON.parse(line) : null;
@@ -575,11 +579,16 @@ export function collapseAfterMerge(text, mainText) {
   };
   const idOf = (line) => rowOf(line)?.id ?? null;
   const rank = (line) => RANK[rowOf(line)?.state] ?? -1;
-  const onMain = new Map();
-  for (const line of mainText.split('\n')) {
-    const id = idOf(line);
-    if (id) onMain.set(id, line);
-  }
+  const byId = (t) => {
+    const m = new Map();
+    for (const line of t.split('\n')) {
+      const id = idOf(line);
+      if (id) m.set(id, line);
+    }
+    return m;
+  };
+  const onMain = byId(mainText);
+  const onBase = byId(baseText);
   const lines = text.split('\n');
   const copies = new Map();
   lines.forEach((line, i) => {
@@ -592,7 +601,9 @@ export function collapseAfterMerge(text, mainText) {
     if (at.length < 2) continue;
     const mainAt = at.find((i) => lines[i] === onMain.get(id));
     if (mainAt === undefined || at.some((i) => rank(lines[i]) > rank(lines[mainAt]))) continue;
-    lines[at[0]] = lines[mainAt];
+    const ours = at.filter((i) => lines[i] !== lines[mainAt]);
+    const mainUntouched = onBase.get(id) === lines[mainAt];
+    lines[at[0]] = mainUntouched && ours.length === 1 && rank(lines[ours[0]]) >= rank(lines[mainAt]) ? lines[ours[0]] : lines[mainAt];
     for (const i of at.slice(1)) drop.add(i);
     collapsed.push(id);
   }

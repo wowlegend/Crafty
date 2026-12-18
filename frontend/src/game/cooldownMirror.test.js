@@ -46,6 +46,16 @@ describe('buildCooldownMirror', () => {
     expect(m.imbue.ready).toBe(true);
   });
 
+  it('dodge reads its own clock (dodgeNow), the Aspects the world clock (now)', () => {
+    // A world freeze holds `now` while the frame clock runs on; the dodge must clear on the frame clock.
+    const m = buildCooldownMirror({
+      now: 100, dodgeNow: 200, voidhand: { cooldownUntil: 105 }, owned: { grab: 1 },
+      dodge: { lastDodgeTime: 199.5, cooldown: 0.8 },
+    });
+    expect(m.dodge.remaining).toBeCloseTo(0.3, 10);
+    expect(m.grab.remaining).toBeCloseTo(5, 10);
+  });
+
   it('dodge: derives readyAt from lastDodgeTime + cooldown', () => {
     const onCd = buildCooldownMirror({ now: 100, dodge: { lastDodgeTime: 100, cooldown: 0.8 } });
     expect(onCd.dodge.readyAt).toBeCloseTo(100.8, 10);

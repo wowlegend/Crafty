@@ -7,7 +7,7 @@ import { RELICS } from './relics.js';
 const SLOT_ITEMS = {
   weapon: ['sword', 'Stone Sword', 'Iron Sword', 'Diamond Sword'],
   offhand: ['Wooden Shield', 'Iron Shield', 'Diamond Shield'],
-  head: ['Golden Crown', 'Leather Helmet', 'Iron Helmet', 'Diamond Helmet'],
+  head: ['Golden Crown', 'Leather Helmet', 'Iron Helmet', 'Diamond Helmet', 'Crown of the Dragon King'],
   chest: ['Leather Chestplate', 'Iron Chestplate', 'Diamond Chestplate'],
   boots: ['Leather Boots', 'Iron Boots', 'Diamond Boots'],
   relic: Object.keys(RELICS), // the one relic slot: each relic changes a verb (game/relics.js), no stat

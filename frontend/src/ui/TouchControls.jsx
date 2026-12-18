@@ -315,14 +315,16 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
       )}
 
       {/* M3a panel-access tray: grid icon toggles the column; each opener toggles its panel or talks, and yields control
-          when a panel took it */}
+          when a panel took it. A row acts on its click, not its lift, like Pause: the browser hit-tests a tap's click
+          after the lift is handled, so a panel opened on the lift was under the finger when the click landed, and the
+          click pressed whatever control of it lay there (Build's Floor Builder, on a portrait phone). */}
       {active && (
         <button data-touch-btn onPointerUp={() => setTrayOpen((o) => !o)} aria-label={t('a11y.panels')} data-testid="touch-panels"
           style={{ ...hit, top: 'calc(50% - 140px)', left: 'calc(env(safe-area-inset-left,0px) + 10px)', width: 46, height: 46 }} />
       )}
       {active && trayOpen && TRAY_PANELS.map((p, i) => (
         <button key={p.id} data-touch-btn aria-label={t(p.labelKey)} data-testid={`touch-tray-${p.id}`}
-          onPointerUp={() => { const yielded = activateTrayRow(p, useGameStore.getState()); setTrayOpen(false); if (yielded) setActive(false); }}
+          onClick={() => { const yielded = activateTrayRow(p, useGameStore.getState()); setTrayOpen(false); if (yielded) setActive(false); }}
           style={{ ...hit, top: `calc(50% - 84px + ${i * 56}px)`, left: 'calc(env(safe-area-inset-left,0px) + 12px)', width: 52, height: 52 }} />
       ))}
 
@@ -345,9 +347,10 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
           return (
             <button key={a.verb} data-touch-btn data-locked="true" data-testid={`touch-aspect-${a.verb}`}
               aria-label={t('a11y.aspectLocked', { aspect: a.aspect })}
-              onPointerUp={() => {
+              onClick={() => {
                 // Open first, then yield: the same order as the KeyU branch (flag set before the input drops), and the
-                // same focus contract as the tray openers below (the panel must be natively interactive).
+                // same focus contract as the tray openers below (the panel must be natively interactive). On the click,
+                // as the tray rows, so the tap's click is not hit-tested on the Talents panel it opens.
                 onOpenTalents?.();
                 setWheelOpen(false);
                 setActive(false);

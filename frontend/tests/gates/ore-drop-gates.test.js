@@ -17,6 +17,7 @@
 import { describe, it, expect } from 'vitest';
 import { blockForId, idForBlock } from '../../src/world/blockIds.js';
 import { forgeOffers } from '../../src/game/forge.js';
+import { LOOT_TABLES } from '../../src/data/lootTables.js';
 
 describe('S6 Slice 3 — mined ore drops its item', () => {
   it('the 4 ore codes drop their lowercase block keys', () => {
@@ -47,7 +48,9 @@ describe('S6 Slice 3 — mined ore drops its item', () => {
     const states = [null, 'sword', 'Stone Sword', 'Iron Sword'].flatMap((weapon) => [1, 2].map((tier) => ({
       inventory: { blocks: {}, tools: {}, magic: {} }, coins: 0, equipment: { weapon, relic: 'Ember Fang' }, relicTiers: { 'Ember Fang': tier },
     })));
-    const priced = new Set(states.flatMap((s) => forgeOffers(s).flatMap((o) => Object.keys(o.price.blocks))));
+    // A creature's drop (tests/gates/forge-output-gates.test.js reads those) is no block, so it is left out here.
+    const drops = new Set(Object.values(LOOT_TABLES).flatMap((rows) => rows.map((row) => row.item)));
+    const priced = new Set(states.flatMap((s) => forgeOffers(s).flatMap((o) => Object.keys(o.price.blocks))).filter((k) => !drops.has(k)));
     expect([...priced].sort(), 'the Forge prices in a different set of blocks; re-read what this gate walks').toEqual(['coal', 'diamond', 'gold', 'iron', 'sand', 'stone', 'wood']);
     for (const key of priced) {
       expect(idForBlock(key), `'${key}' is in a Forge price but the engine cannot place/produce it`).not.toBeNull();

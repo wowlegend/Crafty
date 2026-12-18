@@ -90,7 +90,6 @@ const RARITY_CASES = [
   //     the CLEAN name's registry tier. Both columns now AGREE (single source);
   //     each row cites the M3-T3 FIX relative to the pre-T3 captured reality.
   ['💎 Emerald',       'epic',      'epic'],      // FIX: was npc legendary / panels common -> registry epic (clean 'Emerald')
-  ['🛡️ Shield Scroll', 'rare',      'rare'],      // FIX: was npc epic / panels common -> registry rare (clean 'Shield Scroll')
   ['💧 Mana Potion',   'epic',      'epic'],      // FIX: was npc epic / panels common -> registry epic (clean 'Mana Potion')
   ['❤️ Health Potion', 'rare',      'rare'],      // FIX: was npc rare / panels common -> registry rare (clean 'Health Potion')
   ['🍖 Cooked',        'common',    'common'],    // FIX: was npc rare / panels common -> registry common (clean 'Cooked' has no exact/substring match)
@@ -105,7 +104,6 @@ const RARITY_CASES = [
   ['👑 Golden Crown', 'legendary', 'legendary'], // FIX: emoji prefix broke exact-match -> common; registry strips -> 'Golden Crown' legendary
   ['🌟 Star Fragment','legendary', 'legendary'], // FIX: was common at runtime -> registry strips -> 'Star Fragment' legendary
   ['💙 Mana Potion',  'epic',      'epic'],       // FIX: was common (💙 not in NPC fallback) -> registry strips -> 'Mana Potion' epic
-  ['⚔️ Damage Scroll','rare',      'rare'],       // FIX: was common -> registry 'Damage Scroll' rare (buff consumable)
   ['🦴 Bone',         'common', 'common'],  // unchanged
   ['🏹 Arrow',        'common', 'common'],  // unchanged
   ['🕸️ Spider Eye',   'common', 'common'],  // unchanged
@@ -431,6 +429,7 @@ describe('characterization: EQUIPMENT_STATS item keys', () => {
   it('matches the current set of equipment identity strings', () => {
     expect(Object.keys(EQUIPMENT_STATS).sort()).toMatchInlineSnapshot(`
       [
+        "Crown of the Dragon King",
         "Diamond Boots",
         "Diamond Chestplate",
         "Diamond Helmet",
@@ -475,6 +474,7 @@ describe('characterization: EQUIPMENT_STATS item keys', () => {
       'Diamond Chestplate': 'legendary',
       'Diamond Boots': 'legendary',
       'Golden Crown': 'legendary',
+      'Crown of the Dragon King': 'legendary',
     };
     for (const key of Object.keys(EQUIPMENT_STATS)) {
       expect(npcGetItemRarity(key)).toBe(panelsGetItemRarity(key)); // no divergence on plain keys

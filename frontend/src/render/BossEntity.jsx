@@ -12,7 +12,7 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { bossEmissiveIntensity, OUTLINE } from './characterStyle';
 import { TIERS } from './quality';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
-import { bossTierStats } from '../game/bossTier.js';
+import { bossTierStats, tierDamage } from '../game/bossTier.js';
 import { bossCombat, resetBossCombat } from '../game/bossCombat.js';
 import { stepDragon, dragonCtx, DRAGON_MOVES, windUp, dragonYaw, launchFireball, stepFireball, lavaBurns } from '../game/dragonMoves.js';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.js';
@@ -69,6 +69,9 @@ const STRIKE_SOURCE = { bite: 'Shadow Dragon Bite', diveBite: 'Shadow Dragon Div
 const HOLD_RAMP = 0.7;
 const HOLD_TARGET_M = 4;
 const LAVA_RADIUS_M = DRAGON_MOVES.lava.radius;
+// A fireball's burst and each half-second lava tick at tier 0; a returning dragon's scale with its tier (tierDamage).
+const FIREBALL_DAMAGE = 18;
+const LAVA_TICK_DAMAGE = 6;
 // The tells' red: the HUD's danger token, so a ground decal and the boss bar speak one colour.
 const DECAL_COLOR = UI.color.danger;
 const DANGER = new THREE.Color(DECAL_COLOR);
@@ -192,10 +195,17 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 bursts: { count: burstsRef.current.count, log: burstsRef.current.log.slice() },
             };
         });
-        // Pin it (no flight step) and, `calm`, put every move on an endless cooldown, so only a planted move runs.
-        registerTestHook('pinDragon', ({ pinned = true, calm = false } = {}) => {
+        // Pin it (no flight step) and, `calm`, put every move on an endless cooldown, so only a planted move runs, or a
+        // move named in `allow`, which keeps the cooldown it has.
+        registerTestHook('pinDragon', ({ pinned = true, calm = false, allow = [] } = {}) => {
             bossCombat.pinned = pinned;
-            if (calm) for (const k of Object.keys(DRAGON_MOVES)) bossCombat.cooldowns[k] = Infinity;
+            if (calm) for (const k of Object.keys(DRAGON_MOVES)) if (!allow.includes(k)) bossCombat.cooldowns[k] = Infinity;
+        });
+        // Stagger it for `ms` world ms from now, as a perfect dodge would, without the press: a case that reads what the
+        // stagger does to the flight needs it longer than a loaded runner's frame.
+        registerTestHook('plantDragonStagger', (ms) => {
+            bossCombat.staggerUntil = worldNow() + ms;
+            return bossCombat.staggerUntil - worldNow();
         });
         // Wind up `move` due `dueMs` world ms from now through the machine's own windUp (no cooldown charged), aimed at
         // the player's feet or at `at` ([x, z] on the player's level): its until, its aim and its decal.
@@ -212,6 +222,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         return () => {
             registerTestHook('readDragon', () => null);
             registerTestHook('pinDragon', () => null);
+            registerTestHook('plantDragonStagger', () => null);
             registerTestHook('plantDragonMove', () => null);
         };
     }, []);
@@ -519,7 +530,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             if (outcome !== 'flying') {
                 f.life = -1;
                 if (outcome === 'hit') {
-                    s.damagePlayer?.(18, 'Dragon Fireball impact', [f.flight.x, f.flight.y, f.flight.z]);
+                    s.damagePlayer?.(tierDamage(FIREBALL_DAMAGE, bossTier), 'Dragon Fireball impact', [f.flight.x, f.flight.y, f.flight.z]);
                     // Camera shake via the trauma model; damagePlayer already owns the red damage vignette.
                     s.triggerCameraShake?.(1.4);
                 }
@@ -558,7 +569,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             // Only once armed: the forming ring is the warning and does no harm.
             if (!forming && lavaBurns(l.position, cin.player) && now - l.lastDamageTime > 500) {
                 l.lastDamageTime = now;
-                s.damagePlayer?.(6, 'Burning Lava AOE', [l.position.x, l.position.y, l.position.z]);
+                s.damagePlayer?.(tierDamage(LAVA_TICK_DAMAGE, bossTier), 'Burning Lava AOE', [l.position.x, l.position.y, l.position.z]);
             }
 
             if (l.life <= 0) hasDeadLava = true;

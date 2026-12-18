@@ -54,8 +54,6 @@ const LOOT_SET = [
   [`${E.purpleHeart} Ender Pearl`, 'Ender Pearl'],
   [`${E.redHeart} Health Potion`, 'Health Potion'],
   [`${E.blueHeart} Mana Potion`, 'Mana Potion'],
-  [`${E.swords} Damage Scroll`, 'Damage Scroll'],
-  [`${E.shield} Shield Scroll`, 'Shield Scroll'],
   [`${E.gem} Diamond`, 'Diamond'],
   [`${E.crown} Golden Crown`, 'Golden Crown'],
   [`${E.star} Star Fragment`, 'Star Fragment'],
@@ -67,9 +65,9 @@ const LOOT_SET = [
 describe('ITEMS registry', () => {
   // 37: the registry holds no food, because nothing feeds (DECISIONS 2026-10-29 item 71). A count that moves is a
   // deliberate edit here.
-  it('has 37 entries, each with name/icon/rarity', () => {
+  it('has 35 entries, each with name/icon/rarity', () => {
     const ids = Object.keys(ITEMS);
-    expect(ids).toHaveLength(37);
+    expect(ids).toHaveLength(35);
     for (const id of ids) {
       const def = ITEMS[id];
       expect(def).toMatchObject({
@@ -98,8 +96,6 @@ const RARITY_BY_ID = [
   ['mana_potion', 'epic'],
   ['golden_crown', 'legendary'],
   ['star_fragment', 'legendary'],
-  ['damage_scroll', 'rare'],
-  ['shield_scroll', 'rare'],
   ['wooden_shield', 'common'],
   // representative non-fix rows.
   ['bone', 'common'],
@@ -127,8 +123,6 @@ const ICON_BY_ID = [
   ['mana_potion', 'potion'],
   ['golden_crown', 'crown'],
   ['star_fragment', 'star'],
-  ['damage_scroll', 'scroll'],
-  ['shield_scroll', 'scroll'],
   ['wooden_shield', 'shield'],
   ['iron_nugget', 'ore'],
   ['leather', 'leather'],
@@ -197,8 +191,6 @@ describe('getItemRarity by name (emoji-prefixed -> registry tier)', () => {
     [`${E.blueHeart} Mana Potion`, 'epic'],
     [`${E.crown} Golden Crown`, 'legendary'],
     [`${E.star} Star Fragment`, 'legendary'],
-    [`${E.swords} Damage Scroll`, 'rare'],
-    [`${E.shield} Shield Scroll`, 'rare'],
     [`${E.gem} Diamond`, 'legendary'],
     [`${E.sword} Iron Nugget`, 'epic'],
     [`${E.wool} Leather`, 'rare'],

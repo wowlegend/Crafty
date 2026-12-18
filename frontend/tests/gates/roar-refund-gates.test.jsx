@@ -49,6 +49,7 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { Player } = await import('../../src/Components.jsx');
+const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
 const { ROAR_COST } = await import('../../src/game/ember.js');
@@ -61,9 +62,14 @@ beforeAll(async () => {
 });
 
 let t = 0, cells = null;
+let wallMs = 0;
 /** One frame of the Player's loop at 60 Hz, then one world step and the registry's afterStep (Terrain.jsx's order). */
 function frame() {
   t += 1 / 60;
+  // The world clock ticks first, as systems/WorldClockTicker.jsx does: the Aspect verbs read it. Its wall time only
+  // moves forward, across cases too, since the clock keeps its banked spans in its module.
+  wallMs += 1000 / 60;
+  tickWorldClock(wallMs);
   h.frame({ camera: h.camera, clock: { getElapsedTime: () => t, elapsedTime: t } }, 1 / 60);
   h.world.step();
   cells.afterStep();
