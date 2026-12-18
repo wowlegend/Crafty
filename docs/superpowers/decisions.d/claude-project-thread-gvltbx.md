@@ -26,3 +26,10 @@ about 8.5); the ceiling is 2.1. Timing the parts showed the surface mesher is on
 the rest is the columns and the field with their apron, so a mesher run twice reads about 2.0 and stays under; three
 times reads 2.2 to 2.3 and goes red. The gate is for a smooth path grown by about a third of the cube path's cost.
 Closes REVIEW:world-w2:bench-gate.
+
+D+3. **The look workflow's sets are held to the list the lookbook checks against.** The PR that added the wild set
+passed `--sets eye,hero,wild` in `look.yml` but left `wild` off the lookbook's own list of known sets, so the
+real-GPU run refused it (exit 3) twenty minutes in. The list moves to `_lookbook.mjs LOOKBOOK_SETS`, and
+`tests/scripts/look-workflow-sets.test.js` reads every lookbook run in `look.yml` and fails on a set outside it; a list
+without `wild` goes red. Reflection: a script whose only driver is a macOS runner a session cannot reach was changed
+without being run once; the arguments it is given are now checked where a session can run them.

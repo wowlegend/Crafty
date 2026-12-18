@@ -112,7 +112,7 @@ import {
   restingBody, handsBaseline, holdActive, chromeVars, holdFrames, releaseFrames, twinShot,
 } from './_lookbookPage.mjs';
 import {
-  TARGETS, CHROMIUM_CANDIDATES, LOOKBOOK_PLACES, WILD_PLACES, WILD_STREAM, EYE_HEADINGS, EYE_PITCH, shotPlan, eyeShotPlan, clipPlan, classifyRenderer, drewOnWebGPU,
+  TARGETS, CHROMIUM_CANDIDATES, LOOKBOOK_SETS, LOOKBOOK_PLACES, WILD_PLACES, WILD_STREAM, EYE_HEADINGS, EYE_PITCH, shotPlan, eyeShotPlan, clipPlan, classifyRenderer, drewOnWebGPU,
   WEBGPU_LAUNCH_ARGS,
   shotVerdict, eyeShotVerdict, clipVerdict, combatVerdict, litTurn, passSummary, contactSheetHtml, parseCycles, indexChunkOf,
   servedBuildProblem, PASS_ARMS, PASS_TIMES, PASS_REPS, PASS_TARGET, PASS_LOOK_PAIRS, PASS_MAX_LOAD,
@@ -171,7 +171,6 @@ if (RENDERER && !['webgl', 'webgpu'].includes(RENDERER)) {
 }
 const QUERY = `?lookbook=1${RENDERER ? `&renderer=${RENDERER}` : ''}`;
 const WANT = arg('--targets', TARGETS.map((t) => t.id).join(',')).split(',');
-const SETS_KNOWN = ['hero', 'eye', 'clips', 'material', 'hands', 'hud', 'self', 'dragon', 'combat'];
 const SETS = arg('--sets', 'hero,eye,clips').split(',');
 // --combat-shots: shoot only these COMBAT_SHOTS (comma-separated names), for a before/after of a few of them.
 const COMBAT_ONLY = arg('--combat-shots', null)?.split(',') ?? null;
@@ -272,8 +271,8 @@ if (!existsSync(join(BUILD_DIR, 'index.html'))) {
   process.exit(3);
 }
 for (const s of SETS) {
-  if (!SETS_KNOWN.includes(s)) {
-    console.error(`lookbook: COULD NOT MEASURE — unknown set "${s}" (known: ${SETS_KNOWN.join(', ')})`);
+  if (!LOOKBOOK_SETS.includes(s)) {
+    console.error(`lookbook: COULD NOT MEASURE — unknown set "${s}" (known: ${LOOKBOOK_SETS.join(', ')})`);
     process.exit(3);
   }
 }

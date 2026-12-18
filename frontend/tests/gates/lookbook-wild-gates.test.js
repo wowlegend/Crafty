@@ -86,3 +86,4 @@ describe('the wild set: three places past the home valley, each showing what it 
     expect(walled, 'bearings of 12 walled within 45 m').toBeGreaterThanOrEqual(4);
   });
 });
+
