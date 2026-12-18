@@ -54,7 +54,7 @@ export function createMoteNodeMaterial() {
   // The GLSL's reversed edges, smoothstep(0.5, 0, d), written the way WGSL defines: 1 - smoothstep(0, 0.5, d).
   const a = float(1).sub(smoothstep(0, 0.5, distance(uv(), vec2(0.5))));
   const col = u.uColor.mul(vTwinkle.add(1.1));
-  material.fragmentNode = vec4(col, a.mul(a).mul(u.uOpacity).mul(vNear).mul(vTwinkle.mul(0.4).add(0.6)));
+  material.colorNode = vec4(col, a.mul(a).mul(u.uOpacity).mul(vNear).mul(vTwinkle.mul(0.4).add(0.6)));
   material.uniforms = u;
   material.name = 'light motes (node)';
   return material;
