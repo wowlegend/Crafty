@@ -27,6 +27,8 @@
  *   clips  Chromium only: holds W for 4 s from the Hearth at each time, a real key through the browser's input
  *          pipeline, recorded with Playwright's screencast and encoded to mp4 with ffmpeg;
  *   hero   for each of four places, pins the camera above it and shoots the programme's four times of day;
+ *   wild   (opt-in) the same, at three places past the home valley (_lookbook.mjs WILD_PLACES: a river, a great landmark
+ *          seen from 1.65 km, a gully's hollow), each first waiting for its ground to stream in (WILD_STREAM);
  *   material  (opt-in, not in the default) stands the player in front of a grass hill's side and a tree trunk found
  *          in the live mesh near the Hearth (_lookbook.mjs findMaterialSights) and looks at each, at each time.
  *   hud    (opt-in) the HUD lane's poses (_lookbookHud.mjs): HOME and Mara a few degrees apart on the compass, label
@@ -110,7 +112,7 @@ import {
   restingBody, handsBaseline, holdActive, chromeVars, holdFrames, releaseFrames, twinShot,
 } from './_lookbookPage.mjs';
 import {
-  TARGETS, CHROMIUM_CANDIDATES, LOOKBOOK_PLACES, EYE_HEADINGS, EYE_PITCH, shotPlan, eyeShotPlan, clipPlan, classifyRenderer, drewOnWebGPU,
+  TARGETS, CHROMIUM_CANDIDATES, LOOKBOOK_PLACES, WILD_PLACES, WILD_STREAM, EYE_HEADINGS, EYE_PITCH, shotPlan, eyeShotPlan, clipPlan, classifyRenderer, drewOnWebGPU,
   WEBGPU_LAUNCH_ARGS,
   shotVerdict, eyeShotVerdict, clipVerdict, combatVerdict, litTurn, passSummary, contactSheetHtml, parseCycles, indexChunkOf,
   servedBuildProblem, PASS_ARMS, PASS_TIMES, PASS_REPS, PASS_TARGET, PASS_LOOK_PAIRS, PASS_MAX_LOAD,
@@ -1012,9 +1014,25 @@ async function shootTarget(target, launchOpts, launchId) {
         home: async () => { await standAndLook(EYE_HEADINGS[1]); } });
     }
 
-    for (const place of SETS.includes('hero') ? LOOKBOOK_PLACES : []) {
+    const pinned = [...(SETS.includes('hero') ? LOOKBOOK_PLACES : []), ...(SETS.includes('wild') ? WILD_PLACES : [])];
+    for (const place of pinned) {
       await page.evaluate((p) => window.__craftyLookbook.pose(p), { position: place.position, lookAt: place.lookAt });
-      await delay(STREAM_MS);
+      const wild = WILD_PLACES.includes(place);
+      // A wild place is kilometres from the last pose, so its ground streams in from nothing: wait until the look
+      // point's column has loaded (the seam's groundAt), then for its neighbours to mesh.
+      let streamedMs = null;
+      if (wild) {
+        const t0 = Date.now();
+        while (Date.now() - t0 < WILD_STREAM.maxMs) {
+          const gy = await page.evaluate(([x, z]) => window.__craftyLookbook.groundAt({ x, z }), [place.lookAt[0], place.lookAt[2]]);
+          if (gy !== null) { streamedMs = Date.now() - t0; break; }
+          await delay(WILD_STREAM.pollMs);
+        }
+        if (streamedMs === null) report.notes.push(`${place.id}: the look point's ground did not load in ${WILD_STREAM.maxMs / 1000} s`);
+        await delay(WILD_STREAM.afterMs);
+      } else {
+        await delay(STREAM_MS);
+      }
       for (const shot of shotPlan([place], CYCLES)) {
         const t0 = Date.now(); // console errors from here to the screenshot belong to this shot
         await respawnIfDead(page, report);
@@ -1029,7 +1047,7 @@ async function shootTarget(target, launchOpts, launchId) {
         const after = await info(page);
         const pt = await passTimes(page);
         const v = shotVerdict({ cycle: shot.cycle, before, after });
-        report.shots.push({ ...shot, valid: v.valid, why: v.why, ...facts(after, t0, pt) });
+        report.shots.push({ ...shot, valid: v.valid, why: v.why, ...(wild ? { set: 'wild', streamedMs } : {}), ...facts(after, t0, pt) });
       }
     }
     if (SETS.includes('dragon')) await shootDragon(page, report, dir, facts);
@@ -1495,7 +1513,7 @@ try {
       console.log(`  GL renderer   ${r.renderer} (${r.gpu})`);
       console.log(`  entered by    ${r.entry}`);
       for (const line of targetSummaryLines(r, {
-        hero: SETS.includes('hero') ? shotPlan(LOOKBOOK_PLACES, CYCLES).length : 0,
+        hero: (SETS.includes('hero') ? shotPlan(LOOKBOOK_PLACES, CYCLES).length : 0) + (SETS.includes('wild') ? shotPlan(WILD_PLACES, CYCLES).length : 0),
         eye: SETS.includes('eye') ? eyeShotPlan(EYE_HEADINGS, CYCLES).length : 0,
         material: SETS.includes('material') ? materialShotPlan(MATERIAL_SIGHT_KINDS, CYCLES).length : 0,
         dragon: SETS.includes('dragon') ? dragonShotPlan(undefined, CYCLES).length : 0,
