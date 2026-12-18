@@ -1189,7 +1189,22 @@ beat('j', 'lantern: placed by a real right click and mined by a real left click,
   // (a lantern placed 64 s in on 08b130bf, 2.2 min timeouts), and the ward needs none of them.
   const { red } = ctx;
   const t0 = Date.now();
-  const lap = (what) => console.log(`[first-night] (j) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  // Each lap also prints what the frames cost then: this beat ran twice main's time once the meadow met #143's seeded
+  // nights (1.8 min against 51 s on SwiftShader), and the lap times alone could not say whether frames or waits grew.
+  const lap = (what) => {
+    console.log(`[first-night] (j) ${what} at ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    page.evaluate(async () => {
+      const t = window.__craftyTest, s = window.useGameStore.getState();
+      const mobs = t.call('readMobs') ?? [];
+      const p = s.playerPosition ?? { x: 0, z: 0 };
+      const near = mobs.filter((m) => Math.hypot(m.x - p.x, m.z - p.z) < 24).length;
+      const before = t.call('readFrameloop')?.frames ?? 0;
+      await new Promise((r) => setTimeout(r, 1000));
+      const drawn = (t.call('readFrameloop')?.frames ?? 0) - before;
+      return `${drawn} frames in 1 s · tier ${s.qualityTier} · mobs ${mobs.length} (${near} within 24 m) · `
+        + `lights ${JSON.stringify(t.call('readLightPool') ?? null)} · chunks in flight ${t.call('readChunksInFlight')}`;
+    }).then((s) => console.log(`[first-night] (j)   ${what}: ${s}`), () => {});
+  };
   await enterPlay(page);
   await page.evaluate(() => window.__craftyTest.call('setTimeOfDay', 0));
   lap('in play');
@@ -1209,6 +1224,22 @@ beat('j', 'lantern: placed by a real right click and mined by a real left click,
   red('mine', gone, `a real left click aimed at the lantern at ${at.x},${at.y},${at.z} left it in the index: the aim on its mousedown `
     + `${JSON.stringify(await page.evaluate(() => window.__fnCellAim))}, the cell holds `
     + JSON.stringify(await page.evaluate((k) => window.useGameStore.getState().worldBlocks?.get(k) ?? null, `${at.x}_${at.y}_${at.z}`)));
+  // The grass's share of a frame here, on the same spot and tier: frames drawn in a second with it, without it, with it.
+  const weighed = await page.evaluate(async () => {
+    const t = window.__craftyTest;
+    const second = async () => {
+      const before = t.call('readFrameloop')?.frames ?? 0;
+      await new Promise((r) => setTimeout(r, 1000));
+      return (t.call('readFrameloop')?.frames ?? 0) - before;
+    };
+    const out = [await second()];
+    t.call('showMeadow', false);
+    out.push(await second());
+    t.call('showMeadow', true);
+    out.push(await second());
+    return out;
+  });
+  console.log(`[first-night] (j) frames in a second at the stand: ${weighed[0]} with the grass, ${weighed[1]} without, ${weighed[2]} with`);
 });
 
 // --- the lantern, for (j): chosen on the hotbar by the real wheel, placed by a real right click, mined by a left ---

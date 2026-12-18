@@ -102,7 +102,6 @@ The render layer was rebuilt in S1 against the visual-direction spec (`docs/supe
     ├── SoundManager.jsx          # Procedural audio (combat, magic, ambient)
     ├── QuestSystem.jsx           # Quests, loot drops, treasure chests, achievements
     ├── AdvancedGameFeatures.jsx  # Survival mode, boss mob, pets, spell upgrades
-    ├── OptimizedGrassSystem.jsx  # Grass rendering optimization
     ├── AuthContext.jsx           # Authentication state
     ├── AuthComponents.jsx        # Auth UI components
     ├── WorldManager.jsx          # World save/load
@@ -309,10 +308,8 @@ A premium, continuous soundscape synthesizer is built in `SoundManager.jsx`:
 
 ## SOTA Visuals, Volumetric Weather & Cavern Acoustics (May 2026)
 
-### 1. Interactive GPU Grass Displacement
-To render high-fidelity, high-performance foliage, `OptimizedGrassSystem.jsx` utilizes an instanced mesh with vertex-level displacement:
-- **Global Uniform Binding**: The player's 3D coordinates from the Zustand store are bound as a global uniform `playerPosition` into the shared grass material.
-- **Quadratic Bending Shaders**: In the `onBeforeCompile` vertex shader, the distance from each instance to the player is calculated. Vertices are pushed away dynamically using a quadratic falloff equation, allowing grass to bend naturally as the player walks through it.
+### 1. The meadow (GPU grass, 2026-12-18)
+The terrain worker gives every grass column 12 three-blade clumps (`src/world/meadow.js`), stored layer by layer and standing on the chunk's own smooth mesh. `src/render/Meadow.jsx` draws a chunk's clumps as one instanced mesh, from a lazy chunk; its driver draws fewer layers with distance by tier and writes the wind clock and the bodies that bend the grass (`entityPositions[8]`). The vertex stage (`render/meadowMaterial.js`, and its TSL twin `render/meadowNodeMaterial.js`) grows, turns, sways and bends each clump.
 
 ### 2. Bioluminescent Liquid Wave Shaders (OLD water shader only — 2026-06-15 ocean milestone added shore FOAM via `color.g`/`vFoam` + depth-grade via `color.b`/`vDepthB`; see `src/world/oceanProfile.js`)
 Procedural fluid surface dynamics are compiled inside `Terrain.jsx`:
@@ -356,8 +353,6 @@ To support AAA-grade detailed voxel graphics and interactive vegetation fields, 
 - **Tiled UV Repeat Compilation**: The worker `terrain.worker.js` calculates local UV coordinates matching CCW corners `[0,0]`, `[0,h]`, `[w,h]`, `[w,0]` for each greedy quad of size $w \times h$. By binding `uv` attributes inside `Terrain.jsx`, textures tile perfectly tile-by-tile across merged faces without stretching.
 - **Vertex Color Layer Packing**: Packs the raw `blockType` integer inside the geometry's `color.r` channel. The fragment shader updates in `onBeforeCompile` read this coordinate on every frame, sampling the layer slice with `texture(voxelTextures, vec3(vUv, layer))`: raw `vUv` with repeat wrapping, so the UV derivative does not jump at block edges and the mip level stays continuous (since 2026-10-28 the array carries a six-level, linear-light mip chain; DECISIONS 2026-10-28 item 20).
 - **Translucent Water Shading**: Enables explicit transparency blending (`alpha = 0.75`) for water block layers inside the fragment shader, revealing detailed sandy beaches underneath ocean shorelines.
-- **Instanced Multi-Entity Bending**: Upgrades `OptimizedGrassSystem.jsx` to bind an `entityPositions[8]` uniform array. The vertex shader loops through all active entity slots (player, pets, and mobs from the central Miniplex ECS `world` synced in `useFrame`) to apply quadratic bent displacement vectors, creating a highly interactive world field.
-  - **Multi-Frequency Wind Sway**: Synthesizes high and low frequency sine/cosine wind waves driven by instanced offsets to simulate realistic foliage rustling.
 
 ## SOTA Melee Trails, Procedural Swords & GPU Sparks (May 2026)
 

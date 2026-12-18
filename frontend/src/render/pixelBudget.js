@@ -27,6 +27,25 @@ export function pixelBudgetDpr({ tier, devicePixelRatio, cssWidth, cssHeight }) 
   return Math.min(cap, Math.max(1, Math.min(cap, native, budget)));
 }
 
+/** How much sharper than the budget dpr the canvas may draw where three's TAAU rebuilds the frame (the WebGPU temporal
+ *  chain, render/nodePostFx.jsx): the world is shaded at 1 / UPSCALE of the canvas at most, FSR's "Quality" ratio. */
+export const UPSCALE = 1.5;
+/** The upscaled canvas's highest pixel ratio: past 2 the post chain's full-size passes cost more than the eye gains. */
+export const UPSCALE_DPR_CAP = 2;
+
+/** PURE. The canvas's pixel ratio under upscaling: the budget dpr times UPSCALE, never past the screen's own ratio or
+ *  UPSCALE_DPR_CAP, and never below the budget dpr itself. */
+export function upscaledDpr(budgetDpr, devicePixelRatio) {
+  const native = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+  return Math.max(budgetDpr, Math.min(UPSCALE_DPR_CAP, native, budgetDpr * UPSCALE));
+}
+
+/** PURE. The share of the canvas's size the world is shaded at, so it shades what the budget dpr would draw: never
+ *  above 1 (a canvas already at or under the budget, as capture's and the perf probe's can be, is shaded whole). */
+export function renderScaleFor(budgetDpr, canvasDpr) {
+  return canvasDpr > 0 ? Math.min(1, budgetDpr / canvasDpr) : 1;
+}
+
 const readViewport = () => ({
   devicePixelRatio: typeof window !== 'undefined' ? window.devicePixelRatio : 1,
   cssWidth: typeof window !== 'undefined' ? window.innerWidth : 0,

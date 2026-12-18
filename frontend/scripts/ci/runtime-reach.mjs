@@ -250,7 +250,7 @@ export const MUST_REACH = Object.freeze([
     'src/world/PhantomBlockSystem.jsx#PhantomBlockSystem', 'src/world/SnareTetherSystem.jsx#SnareTetherSystem',
     'src/world/SquadAISystem.jsx#SquadAISystem', 'src/world/Terrain.jsx#MinecraftWorldRender', 'src/world/FarField.jsx#FarField',
     'src/EnhancedMagicSystem.jsx#EnhancedMagicSystemRender', 'src/SimplifiedNPCSystem.jsx#NPCSystemRender',
-    'src/OptimizedGrassSystem.jsx#OptimizedGrassSystem',
+    'src/render/Meadow.jsx#MeadowChunkView', 'src/render/Meadow.jsx#MeadowDriver',
   ] },
   { why: 'the render drivers and audio the scene mounts', entries: [
     'src/render/Atmosphere.jsx#Atmosphere', 'src/render/BloomSpikeDriver.jsx#BloomSpikeDriver', 'src/render/LightMotes.jsx#LightMotes',

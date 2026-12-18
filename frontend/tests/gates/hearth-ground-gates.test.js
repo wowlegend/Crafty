@@ -3,7 +3,7 @@ import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { HEARTH_RADIUS, HEARTH_Y, HEARTH_CLEAR, HUB_PAD, hearthDistance } from '../../src/world/homeAnchor.js';
 import { TREE_STRIDE } from '../../src/world/treeKinds.js';
 import { STEP_UP } from '../../src/game/localPath.js';
-import { bladeTransform, BLADE_HEIGHT } from '../../src/game/grassVariation.js';
+import { ORIGIN_STRIDE, HIDDEN_LAYER } from '../../src/world/meadow.js';
 import { columnFaces, floorInColumn, spawnGroundAt, SPAWN_SOLID_DEPTH } from '../../src/game/mobFloor.js';
 import { HUB_BUILDINGS } from '../../src/world/hubLayout.js';
 
@@ -15,8 +15,8 @@ import { HUB_BUILDINGS } from '../../src/world/hubLayout.js';
 // neighbours along a walk may differ by more than STEP_UP, the pad's edge meets the ground flush, and no tree stands
 // within HEARTH_CLEAR of the pad. A mob walks onto the pad from every bearing, the surface read between the columns too:
 // there the ground sagged into a trough up to three metres deep beside the stone, a wall to the mob, while every column's
-// centre read flush (world/smoothMesher.js CUBE_FIELD). A grass blade among the columns of the pad's stone and the
-// buildings' terraces is left out rather than stood in the stone, also where the stone is across a chunk's edge. The pad
+// centre read flush (world/smoothMesher.js CUBE_FIELD). A meadow clump by the pad's stone and the buildings'
+// terraces stands on the ground, never in the stone, also where the stone is across a chunk's edge. The pad
 // and the terraces stand on stone deep enough that a column walked down from the sky reads them as ground, as a spawn
 // asks (game/mobFloor.js spawnGroundAt).
 
@@ -194,21 +194,23 @@ describe("the Hearth's ground", () => {
     expect(near).toEqual([]);
   });
 
-  it('stands every grass blade on the ground where it is drawn, the blades by the stone left out', () => {
+  it('stands every meadow clump on the ground where it is drawn, none in the stone', () => {
     let feet = 0, worst = 0, where = '';
     for (const m of meshes.values()) {
       if (!inner(m.cx, m.cz)) continue;
-      for (const [x, y, z] of m.grassTops) {
-        const { px, py, pz, scale } = bladeTransform(x, y, z);
-        const off = Math.abs(py - (BLADE_HEIGHT / 2) * scale - topAt(px, pz, true));
+      const o = m.meadow.origins;
+      for (let i = 0; i < o.length; i += ORIGIN_STRIDE) {
+        if (o[i + 3] >= HIDDEN_LAYER) continue;
+        // The highest surface of any kind: a clump under the pad's or a terrace's stone reads as far off as one in the air.
+        const off = Math.abs(o[i + 1] - topAt(o[i], o[i + 2]));
         feet++;
-        if (off > worst) { worst = off; where = `(${x}, ${z})`; }
+        if (off > worst) { worst = off; where = `(${o[i].toFixed(2)}, ${o[i + 2].toFixed(2)}) y ${o[i + 1].toFixed(2)} smooth ${topAt(o[i], o[i + 2], true).toFixed(2)} layer ${o[i + 3]}`; }
       }
     }
-    expect(feet, 'SETUP: blades to stand').toBeGreaterThan(100);
-    // On the eased ground and across a chunk's edge the blend parts from the surface by up to an eighth of a metre; a
-    // blade over the bend by the stone stood 0.4 to 0.8 m off it.
-    expect(worst, `blade at ${where}`).toBeLessThan(0.2);
+    expect(feet, 'SETUP: clumps to stand').toBeGreaterThan(1000);
+    // On the eased ground and across a chunk's edge a clump stands on its chunk's own triangles or the blend; a grass
+    // blade over the bend by the stone once stood 0.4 to 0.8 m off it.
+    expect(worst, `clump at ${where}`).toBeLessThan(0.2);
   });
 
   it('reads every column of the pad and the terraces as ground, and their inner columns as ground a mob may spawn on', () => {
