@@ -71,11 +71,12 @@ function vegRandom(worldX, worldZ, salt) {
   return vegRandomFor(worldSeed, worldX, worldZ, salt);
 }
 
-// Chunks generated from another seed are another world's, so a re-seed drops them; the block edits are the loaded
-// world's and stay.
+// A seed is a world: its chunks and its block edits are that world's, so a re-seed drops both (an edit is a cell of
+// the world it was made in). A world load re-seeds first and then reads its own edits in (load_modifications).
 function seedWorld(seed) {
   worldSeed = resolveWorldSeed(seed);
   ({ noise2D, noise3D } = makeWorldNoise(worldSeed));
+  chunkModifications.clear();
   chunks.clear();
   biomeChunks.clear();
   treeChunks.clear();
