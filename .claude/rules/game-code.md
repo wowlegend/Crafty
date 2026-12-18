@@ -52,7 +52,7 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
 - **A GLSL look has a node twin.** WebGPU is the default renderer and its node materials never read
   `THREE.ShaderChunk` or run `onBeforeCompile`, so a look made by either (the height fog, a far-field grade) is missing
   under WebGPU until its node twin ships with it, gated by evaluating the node on the CPU against the GLSL formula
-  (`tests/gates/_nodeEval.js`; `height-fog-node-gates`, `far-water-night-gates`; DECISIONS item D+1).
+  (`tests/gates/_nodeEval.js`; `height-fog-node-gates`, `far-water-night-gates`; DECISIONS item 784).
 - **Frame cost.** Every new render or physics feature states its cost story: pooled, capped, tier-gated, no
   allocation in the hot path. Measure the change against a baseline when in doubt. Derive values; do not bake them.
 - **Timers credit elapsed world time, never a fixed amount a tick.** A `setInterval` fires late when frames run long
