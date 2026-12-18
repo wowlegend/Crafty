@@ -45,3 +45,10 @@ D+8. **Every game notice is a string key** (`ui/notifications.js`, `game/rewardN
    call and fails a literal or an unknown key (mutation-proven); REVIEW:w2d:notifications-english-literals closes.
    **Reflection:** five tests read `n.text`, an implementation detail; they now read what the player sees through
    `notificationText`, so the next change to the toast's shape will not break them.
+D+9. **J1 misses a night whose marcher stood 30 s short of the brazier** (`scripts/visual/_firstNight.mjs`). The
+   verdict read health, engagement and the flame, so a wedged siege read as a flat flame, not as the stall it was. The
+   probe times each marcher's longest stand within 3 m of one point every tick on the play clock, and an unread hold is
+   a miss (`first-night-trace-gates`, `first-night-verdict-gates`, mutation-proven). The ramp at the Hearth's raised
+   step stays with the world lane; REVIEW:first-night:marchers-stall-se stays open until a J1 take reads under 30 s.
+   **Reflection:** a row's acceptance named a number no instrument read; writing the instrument first turns the next
+   take into evidence. A row whose acceptance has no reader should get one before its fix.
