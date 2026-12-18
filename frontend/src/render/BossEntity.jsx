@@ -195,10 +195,17 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 bursts: { count: burstsRef.current.count, log: burstsRef.current.log.slice() },
             };
         });
-        // Pin it (no flight step) and, `calm`, put every move on an endless cooldown, so only a planted move runs.
-        registerTestHook('pinDragon', ({ pinned = true, calm = false } = {}) => {
+        // Pin it (no flight step) and, `calm`, put every move on an endless cooldown, so only a planted move runs, or a
+        // move named in `allow`, which keeps the cooldown it has.
+        registerTestHook('pinDragon', ({ pinned = true, calm = false, allow = [] } = {}) => {
             bossCombat.pinned = pinned;
-            if (calm) for (const k of Object.keys(DRAGON_MOVES)) bossCombat.cooldowns[k] = Infinity;
+            if (calm) for (const k of Object.keys(DRAGON_MOVES)) if (!allow.includes(k)) bossCombat.cooldowns[k] = Infinity;
+        });
+        // Stagger it for `ms` world ms from now, as a perfect dodge would, without the press: a case that reads what the
+        // stagger does to the flight needs it longer than a loaded runner's frame.
+        registerTestHook('plantDragonStagger', (ms) => {
+            bossCombat.staggerUntil = worldNow() + ms;
+            return bossCombat.staggerUntil - worldNow();
         });
         // Wind up `move` due `dueMs` world ms from now through the machine's own windUp (no cooldown charged), aimed at
         // the player's feet or at `at` ([x, z] on the player's level): its until, its aim and its decal.
@@ -215,6 +222,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         return () => {
             registerTestHook('readDragon', () => null);
             registerTestHook('pinDragon', () => null);
+            registerTestHook('plantDragonStagger', () => null);
             registerTestHook('plantDragonMove', () => null);
         };
     }, []);
