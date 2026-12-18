@@ -119,11 +119,11 @@ export function talkToNearest(store) {
     }
     store.healPlayer?.(store.maxHealth || 100);
     store.restoreMana?.(store.maxMana || 100);
-    store.addNotification?.(`${who} mends your wounds — health and mana restored.`, 'reward');
+    store.addNotification?.('notice.healed', 'reward', { vars: { who }, each: true });
     return 'heal';
   }
   if (villager.role === 'guide') {
-    store.addNotification?.(`${who}: the frontier shrine lies ahead — follow the light on the horizon.`, 'quest');
+    store.addNotification?.('notice.guideHint', 'quest', { vars: { who }, each: true });
     return 'hint';
   }
   store.setShowTradingInterface(true);

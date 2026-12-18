@@ -34,7 +34,7 @@ const marcher = (id, x, z, over = {}) => mob(id, x, z, { siegeRole: 'marcher', m
 function step(entities, now = 1000) {
   posted.length = 0;
   const mobs = entities.map((e) => buildMobPayload(e, { speed: e.speed }));
-  onmessage({ data: { type: 'TICK', playerPos: [0, PY, 0], now, delta: 0.1, mobs, captureSeed: null } });
+  onmessage({ data: { type: 'TICK', playerPos: [0, PY, 0], now, delta: 0.1, mobs, wanderSeed: null } });
   const r = posted[posted.length - 1];
   for (const u of r.updates) applyMobUpdate(entities.find((e) => e.id === u.id), u);
   return r;

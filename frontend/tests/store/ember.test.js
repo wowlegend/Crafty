@@ -173,11 +173,11 @@ describe('ember in the save', () => {
     expect(S().ember - before, 'a placement in the loaded world was paid from the other world\'s allowance').toBe(PLACE_GAIN);
   });
 
-  it('a save with no progression slice at all keeps the session\'s record, as it keeps every progression field', () => {
+  it('a save with no progression slice at all loads a fresh build-day record, not the session\'s', () => {
     useGameStore.setState({ emberBuildDay: { night: 3, built: 12 } });
     const { progression: _gone, ...bare } = PRE_CUT();
     S().loadWorldData(bare);
-    expect(S().emberBuildDay).toEqual({ night: 3, built: 12 });
+    expect(S().emberBuildDay, 'a save with no slice took another world\'s spent allowance').toEqual({ night: 0, built: 0 });
   });
 
   it('a save with no progression slice loads an empty bar, not the bar of the world played before it', () => {

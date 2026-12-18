@@ -15,6 +15,19 @@ let lastPosted = 0;
 let owed = 0;
 const recordedAtClick = new Map();
 const keyOf = (c) => `${c.x}_${c.y}_${c.z}`;
+// A chest's voxel is wood and its `chests` entry is written only on the placement's answer, so a mine of the cell before
+// that answer cannot tell the chest from wood by the store; the batch says at the post what its cells will drop. Every
+// owed fill holds its cell's entry until a mine takes it: the worker refuses a later fill of a cell an earlier one
+// filled, so that later fill's drop must not stand for the block the worker holds.
+const owedDrops = new Map();
+
+/** What a placement still owed its answer will drop when mined (`'chest'`), or undefined. The mine that asks takes it:
+ *  the cell's block is gone after that mine, so a later block in that cell drops as itself. */
+export function takeOwedDrop(key) {
+  const owedDrop = owedDrops.get(key);
+  owedDrops.delete(key);
+  return owedDrop?.drop;
+}
 
 /** Whether a batch is still waiting on the worker: a block placed a moment ago is not in the record until its answer lands. */
 export const editsOwed = () => owed > 0;
@@ -30,7 +43,7 @@ export function recordingAtClick(keys) {
 /**
  * @param {(msg: object) => void} post the worker's postMessage
  * @param {{onBroken?: (payload: object) => void}} [heardBy] where a lone `block_broken` (a single mine's, the smash's) goes
- * @returns {{ request: (edit: {blockType: number, cells: {x: number, y: number, z: number, seq?: number}[]},
+ * @returns {{ request: (edit: {blockType: number, cells: {x: number, y: number, z: number, seq?: number}[], drop?: string},
  *   onApplied: (applied: number[], recordable: number[], broken: object[]) => void) => void,
  *   settle: (payload: {id: number, applied: number[], broken?: object[]}) => void, heard: (msg: object) => void }}
  */
@@ -46,6 +59,9 @@ export function createCellEdits(post, { onBroken } = {}) {
       owed += 1;
       // Registered before the post: a worker answered in the same call (the unit suite's) settles at once.
       waiting.set(id, { onApplied, order: lastPosted, cells: edit.cells });
+      if (edit.blockType !== 0) {
+        for (const c of edit.cells) if (!owedDrops.has(keyOf(c))) owedDrops.set(keyOf(c), { drop: edit.drop, order: lastPosted });
+      }
       post({ type: 'edit_cells', payload: { id, blockType: edit.blockType, cells: edit.cells } });
     },
     /** The worker's `cells_edited` reply. */
@@ -55,7 +71,8 @@ export function createCellEdits(post, { onBroken } = {}) {
       waiting.delete(id);
       owed -= 1;
       const recordable = applied.filter((i) => !((recordedAtClick.get(keyOf(w.cells[i])) || 0) > w.order));
-      if (owed === 0) recordedAtClick.clear();
+      for (const c of w.cells) if (owedDrops.get(keyOf(c))?.order === w.order) owedDrops.delete(keyOf(c));
+      if (owed === 0) { recordedAtClick.clear(); owedDrops.clear(); }
       w.onApplied(applied, recordable, broken);
     },
     /** Every worker message the build verbs wait on, heard for as long as the worker lives (Terrain.jsx). */

@@ -40,6 +40,12 @@ showMeadow, hides the grass in place: at the lantern stand CI drew 3 frames a se
 the same beat took 1.0 to 1.7 min on five runs of branches without the meadow (REVIEW:ci:shard-headroom). Reflection:
 compare a timing against main's spread over several runs, never its fastest one, and weigh a suspect by switching it off
 on the same page before cutting it; the cut rows stand on their vertex counts, not on that beat.
+Merged with main's eased Hearth ground, hearth-ground-gates' blade case moved to the clumps and found one 47 m under
+the ground: within half a cell of a chunk's edge the chunk's own surface stops short and the highest smooth triangle
+left is a cave's. A mesh height over a metre under the blended column centres now yields to the blend
+(terrain.worker.js CAVE_UNDER). Reflection: a merge that deletes a gate's subject re-points the gate at the new one in
+the same commit, and the re-pointed gate is run before the merge is called done; this one caught a bug the meadow's own
+gates read past, because they sampled clumps away from chunk edges.
 
 ## 2026-12-18 (KTX2 textures dropped from the graphics path) — [LOOP]
 

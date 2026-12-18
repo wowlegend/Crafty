@@ -41,7 +41,7 @@ function mobAt(type, x) {
 /** One TICK of the real worker for one mob; applies the update to it and returns the update. */
 function tick(m, now) {
   posted.length = 0;
-  onmessage({ data: { type: 'TICK', playerPos: PLAYER, now, delta: 0.1, mobs: [buildMobPayload(m, { speed: m.speed, heightGrid: null })], captureSeed: null } });
+  onmessage({ data: { type: 'TICK', playerPos: PLAYER, now, delta: 0.1, mobs: [buildMobPayload(m, { speed: m.speed, heightGrid: null })], wanderSeed: null } });
   const r = posted[posted.length - 1];
   const u = r.updates.find((x) => x.id === m.id);
   if (!u) throw new Error(`SETUP: the worker returned no update for ${m.id}`);

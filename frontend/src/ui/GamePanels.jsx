@@ -19,6 +19,7 @@ import { isConsumable, consumeEffect } from '../game/consumables.js';
 import { notifyDenied } from './denyToast.js';
 import { replayOnboardingTips } from '../game/onboardingTips.js';
 import { ItemIcon } from './panels/itemUi';
+import { LocaleToggle } from './LocaleToggle.jsx';
 
 // Re-exported for the M3 loot/rarity characterization tests, which import
 // getItemRarity from this module. M3-T3 routed rarity through the single registry
@@ -748,6 +749,13 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
                         >
                             {(gameState.frameCap ?? 60) === 0 ? t('panel.frameRateUncapped') : t('panel.frameRateCapped')}
                         </Button>
+                    </Panel>
+
+                    {/* The button names the other language, written in that language, so a player who cannot read the
+                        current one can still find their own. */}
+                    <Panel variant="inset" bg="bg-slot" className="flex items-center justify-between px-3 py-2.5">
+                        <span className="font-bold text-text">{t('panel.language')}</span>
+                        <LocaleToggle className="min-w-[96px]" />
                     </Panel>
 
                     {/* SFX Volume (M3 #3: drives the WebAudio master-bus gain; 0% = silent SFX). Music

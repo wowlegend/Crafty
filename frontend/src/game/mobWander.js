@@ -14,8 +14,8 @@ import { makeSeededRandom } from '../devtest/captureMode.js';
  * forever, and a mob whose second draw fell below 0.3 never moved at all. A seeded CONSTANT is not
  * determinism, it is paralysis.
  *
- * Folding the roll counter into the key fixes it without giving up reproducibility: run the same capture
- * twice and mob 7's fourth re-roll is the same fourth re-roll, which is the property capture actually
+ * Folding the roll counter into the key fixes it without giving up reproducibility: replay the same seed
+ * and mob 7's fourth re-roll is the same fourth re-roll, which is the property a replay actually
  * needs. Reproducible ACROSS RUNS, varying WITHIN one.
  */
 
@@ -25,16 +25,16 @@ import { makeSeededRandom } from '../devtest/captureMode.js';
  * @param {number} m.x                   current world x
  * @param {number} m.z                   current world z
  * @param {number} [m.wanderRoll]        how many times this mob has re-rolled (round-trips via the payload)
- * @param {string|number|null} [m.captureSeed]  non-null only under capture; null uses Math.random
+ * @param {string|number|null} [m.wanderSeed]  the run's seed (game/simRandom.js); null uses `rng`
  * @param {() => number} [m.rng]         injectable for tests; defaults to Math.random
  * @returns {{moveTimer:number, isMoving:boolean, targetX:number, targetZ:number, wanderRoll:number}}
  */
-export function rollWander({ id, x, z, wanderRoll = 0, captureSeed = null, rng = Math.random }) {
+export function rollWander({ id, x, z, wanderRoll = 0, wanderSeed = null, rng = Math.random }) {
   const roll = wanderRoll + 1;
   // PER-MOB stream, not a single shared one: mobs are processed in an order that can change between runs,
   // and a shared sequence would desync the moment it did. Keying by id makes each mob's draw independent
   // of when its turn came; keying by roll makes the mob actually wander.
-  const rnd = captureSeed == null ? rng : makeSeededRandom(`${captureSeed}:mob:${id}:${roll}`);
+  const rnd = wanderSeed == null ? rng : makeSeededRandom(`${wanderSeed}:mob:${id}:${roll}`);
   const moveTimer = 2 + rnd() * 4;
   const isMoving = rnd() > 0.3;
   let targetX = x;

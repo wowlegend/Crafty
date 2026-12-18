@@ -1,6 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { toNotification, admits, notificationText, lineNotification, TOAST_MS } from './notifications.js';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { loadZhStrings } from '../i18n/strings.js';
+import { tIn } from '../i18n/i18n.js';
 
 afterEach(() => useGameStore.setState({ locale: 'en' }));
 
@@ -53,5 +55,26 @@ describe('one line, one notice at a time (the encounter column: ui/hudLayout.js 
     expect(lineNotification([plain(1, 'notice.dusk'), plain(2, 'notice.dawn')]).id).toBe(2);
     expect(lineNotification([])).toBeNull();
     expect(lineNotification(undefined)).toBeNull();
+  });
+});
+
+// The quest, loot and reward news (registry REVIEW:w2d:notifications-english-literals): each raise is its own news, its
+// names and lists are rendered in the language shown, and a list reads with that language's separator.
+describe('a notice whose every raise is news, with names and lists in its vars', () => {
+  it('a key raised with `each` is never dropped as a repeat; without it, it is', () => {
+    const recent = new Map([['notice.looted', 0]]);
+    expect(toNotification('notice.looted', 'loot', { each: true }).dedupe, 'a loot line was keyed for dropping').toBeNull();
+    expect(admits(recent, toNotification('notice.looted', 'loot').dedupe, 10), 'SETUP: a bare key repeat is not dropped').toBe(false);
+  });
+
+  it('a list of named parts reads in English, then in Chinese with its separator', async () => {
+    const n = toNotification('notice.questReward', 'reward', { vars: { parts: [
+      { key: 'notice.xp', vars: { n: 50 } }, { key: 'notice.itemCount', vars: { n: 2, item: { key: 'loot.dawn.rare' } } },
+    ] } });
+    expect(notificationText(n)).toBe('Quest reward: +50 XP, +2 Health Potion!');
+    await loadZhStrings();
+    useGameStore.getState().setLocale('zh-CN');
+    expect(notificationText(n), 'the parts were not each rendered in Chinese and joined by its separator')
+      .toBe(`\u4efb\u52a1\u5956\u52b1\uff1a+50 \u7ecf\u9a8c\u3001+2 ${tIn('zh-CN', 'loot.dawn.rare')}\uff01`);
   });
 });

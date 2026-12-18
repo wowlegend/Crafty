@@ -1,6 +1,6 @@
 import { makeWorldNoise, vegRandom as vegRandomFor } from './worldNoise.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
-import { stampHomeAnchor, stampHub } from './homeAnchor.js';
+import { stampHomeAnchor, stampHub, hearthDistance, HEARTH_CLEAR } from './homeAnchor.js';
 import { SEA_LEVEL, seaFillsCell } from './oceanProfile.js';
 import { pickBiome, BIOME_ID, BIOME_TINT } from './biomeTable.js';
 import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y } from './dungeonStamp.js';
@@ -302,6 +302,9 @@ function treeFootY(cx, cz, key, rec) {
 /** The chunk's meadow (world/meadow.js): its clumps on every grass column. On the smooth ground a clump stands on the
  *  chunk's own surface where its mesh lies over the clump, and on the blended column centres along the seam where only
  *  the neighbour's does, keeping off edited columns there; on cubes it stands on its column's top face. */
+// A mesh height this far under the blended column centres is not the ground's surface (natural ground parts from the
+// blend by centimetres, the Hearth's eased ground by an eighth of a metre).
+const CAVE_UNDER = 1;
 function chunkMeadow(cx, cz, key, blocks, topCodes, topYs, mesh) {
   const grass = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE);
   for (let i = 0; i < grass.length; i++) grass[i] = topCodes[i] === GRASS_CODE ? 1 : 0;
@@ -311,8 +314,10 @@ function chunkMeadow(cx, cz, key, blocks, topCodes, topYs, mesh) {
     // The smooth ground's triangles carry 1 in their colour's third channel (world/smoothMesher.js).
     const onMesh = meshGround(mesh, (t) => mesh.colors[mesh.indices[t] * 3 + 2] === 1, CHUNK_SIZE);
     groundAt = (lx, lz) => {
-      const y = onMesh(lx, lz);
-      return Number.isFinite(y) ? y : blendedGround(heightOf, lx, lz);
+      const y = onMesh(lx, lz), blend = blendedGround(heightOf, lx, lz);
+      // Within half a cell of the chunk's edge its own surface may stop short while a cave's floor or roof runs on under
+      // it, metres down: the highest smooth triangle there is the cave's, and the blend is the ground.
+      return Number.isFinite(y) && !(y < blend - CAVE_UNDER) ? y : blend;
     };
   } else {
     groundAt = (lx, lz) => topYs[Math.floor(lx) + Math.floor(lz) * CHUNK_SIZE] + 1;
@@ -622,7 +627,8 @@ function generateChunkData(cx, cz) {
         }
       }
 
-      const fh = surfaceY > SEA_LEVEL && vegRandom(worldX, worldZ, 1) < 0.02 ? computeHeight(noise2D, worldX, worldZ) : null;
+      const fh = surfaceY > SEA_LEVEL && vegRandom(worldX, worldZ, 1) < 0.02 && hearthDistance(worldX, worldZ) > HEARTH_CLEAR
+        ? computeHeight(noise2D, worldX, worldZ) : null;
       treeCells.length = 0;
       treeVals.length = 0;
       let treeKind = -1;

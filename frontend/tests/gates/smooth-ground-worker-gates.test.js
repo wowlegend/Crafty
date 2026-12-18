@@ -12,16 +12,18 @@ import { columnSurface } from '../../src/world/columnSurface.js';
 // They were taken before smooth land existed (e1a5c80) and retaken twice: when dungeons kept out of the home anchor
 // (world/dungeonStamp.js roomOverlapsHome), which took the room out of chunk (0, 0), and when standing trees left the
 // mesh for their models (world/treeSpots.js); (-375, -375), a chunk with no tree, kept its digest through both. Chunk
-// (0, 0) holds the Hearth's pad and its apron (world/homeAnchor.js HEARTH_APRON), and its digest is the one with it. The
-// wild chunks (-375, -375) and (2, 153) were retaken when World W2's regions widened the climate there
-// (world/heightAt.js climateFields), and (-375, -375) again when a river's carving reached into its shore-ramp
-// share (world/heightAt.js riverAt); the home valley's two kept theirs. All four were retaken when the meadow's clumps
-// (world/meadow.js) took the place of the grass tops; every mesh and tree array hashed the same before and after. On,
-// natural ground is one smooth surface and only what was built or grown on it is cubes; two chunks meet without a
-// crack, before and after a dig on their seam.
+// (0, 0) holds the Hearth's pad and its apron (world/homeAnchor.js HEARTH_APRON), and its digest is the one with it,
+// retaken when the land round the pad and the buildings' terraces was eased to their height (world/heightAt.js
+// hearthGrade), no tree grew within HEARTH_CLEAR of the pad, and the stone of the pad and terraces ran deep enough to
+// read as ground (homeAnchor.js PLINTH_DEPTH). The wild chunks (-375, -375) and (2, 153) were retaken when World W2's
+// regions widened the climate there (world/heightAt.js climateFields), and (-375, -375) again when a river's carving
+// reached into its shore-ramp share (world/heightAt.js riverAt); the home valley's two kept theirs. On, natural ground
+// is one smooth surface and only what was built or grown on it is cubes; two chunks meet without a crack, before and
+// after a dig on their seam. All four were retaken when the meadow's clumps (world/meadow.js) took the place of the grass
+// tops; (0, 0) again when they met the eased Hearth ground.
 const TODAY = [
   [2, -3, '3ff9a93fc479686d5c2eb5439e8ac146'],
-  [0, 0, '9c9b31d429582f1ee242250e392dec4a'],
+  [0, 0, 'f74fe835fed8aecb85734971374ae99f'],
   [-375, -375, '51998b239af9bf48d052e51e76bbd29f'],
   [2, 153, 'df31c834dfb9bba4ef4266b960029022'],
 ];

@@ -7,7 +7,7 @@ import { mobsQuery } from '../ecs/world';
 import { bossTargets } from '../game/bossCombat.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { consumeHurlRequest, consumeSlamRequest } from '../game/hurlChannel';
-import { adoptHurlRequest, flightSlot, stepHurlChunked, resolveSlam, resolveAnvil, HURL_DAMAGE, HURL_KNOCK, SLAM_DAMAGE_MULT, MAX_FLIGHTS } from '../game/hurl';
+import { adoptHurlRequest, flightSlot, stepHurlChunked, applySlam, resolveAnvil, HURL_DAMAGE, HURL_KNOCK, MAX_FLIGHTS } from '../game/hurl';
 import { warnIfNotWorldSpace } from './sceneSpace.js';
 import { worldDelta } from '../game/worldClock.js';
 
@@ -68,12 +68,7 @@ export function HurlSystem() {
       // M8 feel-distinctness: SLAM is the HEAVY verb — a camera kick the ranged hurl doesn't get
       // (hurl impacts already carry hitstop via damageMob; this is the slam's own signature).
       if (store.triggerCameraShake) store.triggerCameraShake(1.4);
-      // The dragon beside the mobs (game/bossCombat.js bossTargets): a slam or a hurled block reaches it in the air too.
-      for (const ev of resolveSlam(slam.center, bossTargets(mobsQuery.entities), radius)) {
-        if (GameMethods.damageMob) GameMethods.damageMob(ev.id, Math.round(HURL_DAMAGE * SLAM_DAMAGE_MULT), element);
-        const entity = mobsQuery.entities.find((e) => e.id === ev.id);
-        if (entity) entity.knockback = [ev.dir.x * HURL_KNOCK, 2, ev.dir.z * HURL_KNOCK];
-      }
+      applySlam(slam, mobsQuery.entities, { radius, element, damageMob: GameMethods.damageMob });
     }
 
     const slots = slotsRef.current;

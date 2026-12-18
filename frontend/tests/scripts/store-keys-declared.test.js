@@ -142,10 +142,10 @@ export function storeWrites(file, text) {
 }
 
 // The two writes whose keys are not a literal, each resolved by its own table: the settings hydrate writes only keys
-// SETTINGS_DEFAULTS names (game/settingsPersist.js sanitizeSettings), and a failed boot replaces the state with the
+// SETTINGS_DEFAULTS names but the locale, which goes through setLocale (game/settingsPersist.js), and a failed boot replaces the state with the
 // store's own initial state, which is the declared set by construction.
 const RESOLVED_BY_TABLE = Object.freeze({
-  'src/game/settingsPersist.js|loaded': () => Object.keys(SETTINGS_DEFAULTS),
+  'src/game/settingsPersist.js|dials': () => Object.keys(SETTINGS_DEFAULTS).filter((k) => k !== 'locale'),
   'src/game/worldBoot.js|store.getInitialState()': (declared) => [...declared],
 });
 

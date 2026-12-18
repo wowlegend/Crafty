@@ -1,6 +1,6 @@
 // settingsPersist.js — persist the player's audio/feedback/look prefs across sessions (local-first,
 // mirrors the worldSaves.js safe-localStorage pattern). The PERSISTABLE surface is exactly the 6 store
-// dials (frameCap joined 2026-09-26); everything is sanitized/clamped on the way in AND out so a corrupt or tampered blob can never
+// dials and the locale; everything is sanitized/clamped on the way in AND out so a corrupt or tampered blob can never
 // inject bad state, and only known keys are ever written. Capture-GUARDED at the init seam so the visual
 // harness never reads/writes localStorage (deterministic baselines).
 export const SETTINGS_KEY = 'crafty_settings';
@@ -13,7 +13,9 @@ export const SETTINGS_DEFAULTS = {
   masterMuted: false,
   lookSensitivity: 1,
   frameCap: 60,
+  locale: 'en',
 };
+const LOCALES = new Set(['en', 'zh-CN']);
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const NUM = {
@@ -35,6 +37,7 @@ export function sanitizeSettings(raw) {
   if (has('masterMuted')) out.masterMuted = !!raw.masterMuted;
   // The frame cap is a CHOICE of two, never a number to clamp: 60 or 0 (unlimited). Anything else is dropped.
   if (has('frameCap') && (raw.frameCap === 0 || raw.frameCap === 60)) out.frameCap = raw.frameCap;
+  if (has('locale') && LOCALES.has(raw.locale)) out.locale = raw.locale;
   for (const k of Object.keys(NUM)) {
     if (has(k)) {
       const n = Number(raw[k]);
@@ -75,12 +78,13 @@ const pick = (state) => ({
   masterMuted: state.masterMuted,
   lookSensitivity: state.lookSensitivity,
   frameCap: state.frameCap,
+  locale: state.locale,
 });
 
 const sameSettings = (a, b) =>
   a.juiceIntensity === b.juiceIntensity && a.sfxVolume === b.sfxVolume &&
   a.musicVolume === b.musicVolume && a.masterMuted === b.masterMuted &&
-  a.lookSensitivity === b.lookSensitivity && a.frameCap === b.frameCap;
+  a.lookSensitivity === b.lookSensitivity && a.frameCap === b.frameCap && a.locale === b.locale;
 
 // Glue (called once at boot): hydrate the store from storage, then persist on any dial change.
 // Capture-guarded at BOTH ends: once at boot (for a harness that is already in capture) and again inside
@@ -95,7 +99,11 @@ export function initSettingsPersistence(store, isCapture, storage = (typeof loca
   // The saved juice is the player's CHOICE (pick, below, persists juiceIntensityChoice), so it restores the choice as well
   // as the value in effect: the next save of any dial reads the choice.
   if (Object.prototype.hasOwnProperty.call(loaded, 'juiceIntensity')) loaded.juiceIntensityChoice = loaded.juiceIntensity;
-  if (Object.keys(loaded).length) store.setState(loaded);
+  // The locale goes through setLocale, which fetches the Chinese lines before it flips: a raw write would show their
+  // keys until the fetch, and would leave <html lang> and the CJK fonts behind.
+  const { locale, ...dials } = loaded;
+  if (Object.keys(dials).length) store.setState(dials);
+  if (locale) store.getState().setLocale?.(locale);
   let prev = pick(store.getState());
   return store.subscribe((state) => {
     // The LATE check, and it is the load-bearing one. The guard at the top of this function runs at boot,

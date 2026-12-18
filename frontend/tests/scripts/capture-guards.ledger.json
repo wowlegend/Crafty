@@ -34,7 +34,7 @@
     "src/render/pickupVfx.jsx": 4,
     "src/render/spellVfx.jsx": 2,
     "src/store/useGameStore.jsx": 1,
-    "src/systems/AIWorkerSystem.jsx": 5,
+    "src/systems/AIWorkerSystem.jsx": 4,
     "src/systems/LootSystem.jsx": 1,
     "src/systems/SpawnerSystem.jsx": 2,
     "src/systems/_npcShared.js": 3,

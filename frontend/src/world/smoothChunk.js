@@ -179,10 +179,15 @@ export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chu
   return { mesh: mergeMeshes(cubes, surfaceMesh), synthetic };
 }
 
+/** Whether in-chunk column (x, z) still holds its natural top cell as ground: not dug, not stamped over with stone. */
+export function topKept(columns, ground, x, z) {
+  return isGround(ground, voxelIndex(x, columns.topY[(z + APRON) * SPAN + (x + APRON)], z));
+}
+
 /** Whether in-chunk column (x, z) is as generation left it: its natural top cell is still ground and nothing stands on it. */
 function natural(columns, blocks, ground, x, z) {
   const top = columns.topY[(z + APRON) * SPAN + (x + APRON)];
-  return isGround(ground, voxelIndex(x, top, z)) && (top + 1 >= CHUNK_HEIGHT || blocks[voxelIndex(x, top + 1, z)] === 0);
+  return topKept(columns, ground, x, z) && (top + 1 >= CHUNK_HEIGHT || blocks[voxelIndex(x, top + 1, z)] === 0);
 }
 
 /**

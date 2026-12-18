@@ -305,6 +305,21 @@ export function buildsBeforePush(changed) {
   return changed.some((f) => /^frontend\/(src\/(?!.*\.test\.[jt]sx?$)|public\/|package(-lock)?\.json$|vite\.config\.)/.test(f));
 }
 
+/**
+ * PURE: of `git grep -n` lines (path:line:text), the placeholders left after a fold: a D+n outside a code span in prose,
+ * or a citation of one (`item D+n`) in code. The fragments and the files that teach the notation hold them by design.
+ * #138's items were renumbered by hand, and two of its citations reached main as D+15 and D+16.
+ */
+export function strayPlaceholders(grepLines) {
+  return grepLines.filter((line) => {
+    const m = /^([^:]+):\d+:(.*)$/.exec(line);
+    if (!m || m[1].startsWith(`${FRAGMENT_DIR}/`) || NOTATION_FILES.includes(m[1])) return false;
+    const bare = m[2].replace(/`[^`\n]*`/g, '');
+    if (/\.(m?js|cjs|jsx)$/.test(m[1])) return /\bitems?\b[^;]*\bD\+\d+\b/.test(bare);
+    return /\.(md|jsonl|json|html|txt)$/.test(m[1]) && /\bD\+\d+\b/.test(bare);
+  });
+}
+
 /** The merged branch's build, checked by the byte budget in a scratch dir; null when it fits, else what it printed. */
 function budgetCheck() {
   const out = join(tmpdir(), `land-build-${process.pid}`);
@@ -318,6 +333,15 @@ function budgetCheck() {
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
+}
+
+/**
+ * PURE: the folded items, of those main lacks, that stop prepare. None while main is already in the branch: nothing
+ * landed since the fold, so its numbers still follow main's, and a second prepare (a CI rerun's commit, a fragment
+ * added under the lock) folds after them. #146 was refused its own fold when it only added a commit.
+ */
+export function strandedBlocking(stranded, mainInHead) {
+  return mainInHead ? [] : stranded;
 }
 
 /** What to do with stranded items, for the refusal and the release's warning. */
@@ -619,7 +643,8 @@ function main(argv) {
   if (cmd === 'prepare') {
     const pr = holdOrDie(repo);
     if (git('status', '--porcelain')) throw new Error('the tree has uncommitted changes; commit or stash them first');
-    const stranded = strandedHere();
+    const mainInHead = sh('git', ['merge-base', '--is-ancestor', 'origin/main', 'HEAD'], { allowFail: true }) !== null;
+    const stranded = strandedBlocking(strandedHere(), mainInHead);
     if (stranded.length) {
       console.log(`this branch's DECISIONS holds item(s) ${stranded.join(', ')} that main does not: a fold that never landed. ${STRANDED_HELP}`);
       return 1;
@@ -667,6 +692,11 @@ function main(argv) {
       const items = r.folded.flatMap((m) => Object.values(m.map));
       git('commit', '-q', '-m', `docs(records): fold the decisions fragment into DECISIONS as item${items.length > 1 ? 's' : ''} ${items.join(', ')}`);
       console.log(`folded ${r.folded.map((m) => m.name).join(', ')} as item(s) ${items.join(', ')}`);
+    }
+    const strays = strayPlaceholders((sh('git', ['grep', '-nI', '-E', 'D\\+[0-9]'], { allowFail: true }) || '').split('\n'));
+    if (strays.length) {
+      console.log(`#${pr.number} still cites D+n placeholders after the fold, so nothing was pushed: write each item's number, commit, then run prepare again.\n${strays.join('\n')}`);
+      return 1;
     }
     const ships = git('diff', '--name-only', 'origin/main', 'HEAD').split('\n').filter(Boolean);
     if (!rest.includes('--no-build') && buildsBeforePush(ships)) {

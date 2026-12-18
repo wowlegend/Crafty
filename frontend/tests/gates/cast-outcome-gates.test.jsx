@@ -113,3 +113,18 @@ describe('the projectile reports the element it carries', () => {
     expect(cast().made.map((p) => p.imbueKind), 'a plain cast carried an element').toEqual([null]);
   });
 });
+
+describe('a cast is counted only when it went out', () => {
+  it('the Stats panel\'s count rises for a funded cast and not for one refused for mana or life', () => {
+    let counted = 0;
+    useGameStore.setState({ onSpellCast: () => { counted += 1; } });
+    expect(cast().made.length, 'SETUP: a funded cast made no projectile').toBe(1);
+    expect(counted, 'a cast that went out was not counted').toBe(1);
+    useGameStore.setState({ mana: 0 });
+    cast();
+    expect(counted, 'a cast refused for mana was counted').toBe(1);
+    useGameStore.setState({ mana: 1e6, isAlive: false });
+    cast();
+    expect(counted, 'a cast with no player alive was counted').toBe(1);
+  });
+});
