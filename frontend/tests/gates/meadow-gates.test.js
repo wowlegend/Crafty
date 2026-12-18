@@ -132,13 +132,13 @@ describe('the tier rows', () => {
     return worst;
   }
 
-  // A chunk draws the layers its nearest point earns, so its far corners cost as much as its near ones. Low is the tier a
-  // weak device falls to; med is the boot tier of a four-core laptop, CI's software renderer among them, which shades
-  // every vertex on the CPU: the first rows (low 5 layers to 32 m, med 8 to 48 m, 800k vertices) doubled every First
-  // Night beat's wall time and timed the lantern beat out.
+  // Low is the tier a weak device falls to; med is the boot tier of nearly every desktop, CI's software renderer among
+  // them, which shades every vertex on the CPU, and a GPU that keeps up climbs to high. The first rows (low 5 layers to
+  // 32 m, med 8 to 48 m, 800k vertices) doubled the First Night beats' wall time and timed the lantern beat out, and med
+  // at 355k still ran it at twice main's.
   it('keep the low and med meadows to what a weak GPU shades in a frame', () => {
     expect(worstFrameVertices('low')).toBeLessThanOrEqual(60_000);
-    expect(worstFrameVertices('med')).toBeLessThanOrEqual(400_000);
+    expect(worstFrameVertices('med')).toBeLessThanOrEqual(160_000);
     expect(worstFrameVertices('high')).toBeGreaterThan(worstFrameVertices('med'));
   });
 
