@@ -5,8 +5,8 @@
 // draws every landmark in reach from these lists, the near ones and the ones on the horizon alike, so a landmark looks
 // the same at 2 km as on its plinth and nothing is swapped on the way in.
 //
-// `glowInCapture` false marks a light the capture frames leave out (the crystals and the lair's beacon were always
-// real-play only); the arch's beacon has always drawn in both.
+// `glowInCapture` false marks a light the capture frames leave out (the crystals and the lair's beacon are real-play
+// only, so the frames judge the stone); the arch's beacon draws in both.
 import { shrineParts } from './shrineShape.js';
 
 export const SHRINE_PAL = { stone: '#8A8A8A', dark: '#5A5A5A', crystal: '#E0B468' };

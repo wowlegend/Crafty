@@ -1,10 +1,9 @@
 // landmarkField.js — which landmarks stand in sight of the player, and the boxes that draw them (pure; LandmarkField.jsx
 // draws what this returns).
 //
-// A landmark used to exist only while its chunk was loaded, some 70 m out, so the horizon had nothing built on it and a
-// tower appeared from nothing a stone's throw away (REVIEW:world-w1:landmarks-afar). Now every landmark in reach is
-// drawn from the one list of boxes it is made of (landmarkShapes.js), near or far, so the one on the skyline is the one
-// you walk up to.
+// A chunk is loaded only some 70 m out, so a landmark drawn with its chunk would leave the horizon bare and pop in a
+// stone's throw away. Every landmark in reach is drawn here instead, from the one list of boxes it is made of
+// (landmarkShapes.js), near or far, so the one on the skyline is the one you walk up to.
 //
 // Not every shrine carries to the horizon: landmarks stand about 150 m apart (landmarks.js), and all of them in sight at
 // once would be a field of towers, not a few places to head for. So:
