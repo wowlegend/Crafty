@@ -8,8 +8,16 @@
 // ground along the ground's normal, so on any slope every crossing, up or across, lands on the ground itself. The plain
 // height over the ground (no divisor) crosses right on gentle slopes only: past two metres a metre the clamp cut the
 // sideways crossings to the middle of each column step and a steep hillside was drawn as a staircase. A cell that
-// differs from that (dug, a cave, raised by an edit) is plainly +1 or -1, which leaves a rounded hollow or hump. Cubes (trunks, placed blocks) are air
-// to this field; the cube mesher sinks their foot into the ground instead, so a cube never stands on a gap.
+// differs from that (dug, a cave, raised by an edit) is plainly +1 or -1, which leaves a rounded hollow or hump. Cubes over the
+// natural top (trunks, placed blocks) are air to this field; the cube mesher sinks their foot into the ground instead, so a
+// cube never stands on a gap. A cube in place of the ground near its column's natural top (GROUND_CUBE_DEPTH: the
+// Hearth's stone and the buildings' terraces, a block set in a dug cell) is ground to the field, but barely (CUBE_FIELD):
+// the ground beside it keeps its own shape up to the cube's side, where as air the cube pulled the surface down into a
+// trough up to three metres deep along the Hearth's edge, a wall to a mob (game/localPath.js STEP_UP); and where the cube
+// meets air the surface crosses near the cube's centre, inside it and out of sight behind the face the cube mesher draws.
+// Deeper, where a cube meets a cave or a room (a dungeon's walls, the bedrock), that surface would cut across each inner
+// corner as a bevel of smooth ground in the air, so a deeper cube stays air to the field. Not drawing the surface at a
+// cube's faces would open the mesh there instead, with slits up to a cell wide.
 //
 // THE MESH. Naive surface nets: one vertex per cell of 2x2x2 samples whose corners disagree, at the mean of its edge
 // crossings; one quad per sample edge with a sign change, joining the four cells around it, wound CCW seen from the air
@@ -29,6 +37,15 @@ export const SPAN = CHUNK_SIZE + 2 * APRON;
 export const AIR = 0, SMOOTH = 1, CUBE = 2;
 
 const LIMIT = 1;
+/**
+ * How many cells from a column's natural top down a cube in place of ground is ground to the field. It takes in the
+ * Hearth's whole plinth (world/homeAnchor.js PLINTH_DEPTH, five under the cap): a cube under the window is air to the
+ * field, and the surface the field draws between the two inside the stone reads to a column walked down from the sky as
+ * a gap, the pad as a slab over it (game/mobFloor.js spawnGroundAt).
+ */
+const GROUND_CUBE_DEPTH = 6;
+/** The most a cube in place of ground holds to the field: against air (-1) the crossing lies within 0.05 of the cube's centre. */
+const CUBE_FIELD = 0.05;
 // Keeps H strictly inside its top cell and the one above, so the field's sign always agrees with the voxels: the top
 // cell is solid to the field as it is to mining and placing, even where H falls on its centre.
 const EPS = 1e-3;
@@ -69,7 +86,9 @@ export const fieldIndex = (x, y, z) => (y * SPAN + (z + APRON)) * SPAN + (x + AP
  * The field over the chunk and its apron.
  *
  * @param {object} a
- * @param {Uint8Array} a.kind   AIR, SMOOTH or CUBE per sample (fieldIndex layout). Water and cubes are air to the ground.
+ * @param {Uint8Array} a.kind   AIR, SMOOTH or CUBE per sample (fieldIndex layout). Water is air to the ground, and so is a
+ *   cube over its column's natural top or GROUND_CUBE_DEPTH or more under it; a cube nearer the top is ground, at most
+ *   CUBE_FIELD.
  * @param {Float32Array} a.surface  per apron column (index (z + APRON) * SPAN + (x + APRON)): the continuous ground
  *   height H the surface should pass through, in world y (the column's baseHeight + 0.5)
  * @param {Int16Array} a.topY   per apron column: the natural top cell's y (the column's surfaceY)
@@ -88,10 +107,11 @@ export function buildField({ kind, surface, topY, scale = surfaceScale(surface),
       const k = scale[c];
       for (let y = 0; y < height; y++) {
         const i = fieldIndex(x, y, z);
-        const solid = kind[i] === SMOOTH;
+        const buried = kind[i] === CUBE && y <= top && y > top - GROUND_CUBE_DEPTH;
+        const solid = kind[i] === SMOOTH || buried;
         if (solid === (y <= top)) {
           const v = (h - (y + 0.5)) * k;
-          s[i] = v > LIMIT ? LIMIT : v < -LIMIT ? -LIMIT : v;
+          s[i] = buried ? Math.min(v, CUBE_FIELD) : v > LIMIT ? LIMIT : v < -LIMIT ? -LIMIT : v;
         } else {
           s[i] = solid ? LIMIT : -LIMIT;
         }

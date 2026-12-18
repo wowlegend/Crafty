@@ -1,6 +1,6 @@
 import { makeWorldNoise, vegRandom as vegRandomFor } from './worldNoise.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
-import { stampHomeAnchor, stampHub } from './homeAnchor.js';
+import { stampHomeAnchor, stampHub, hearthDistance, HEARTH_CLEAR } from './homeAnchor.js';
 import { SEA_LEVEL, seaFillsCell } from './oceanProfile.js';
 import { pickBiome, BIOME_ID } from './biomeTable.js';
 import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y } from './dungeonStamp.js';
@@ -18,7 +18,7 @@ import { generateMesh } from './mesher.js';
 import { TREE_KIND } from './treeKinds.js';
 import { treeRecord, standingTrees } from './treeSpots.js';
 import { groundHeight, APRON, SPAN } from './smoothMesher.js';
-import { chunkColumns, meshSmoothChunk, groundMask, clearGround, liftBlades } from './smoothChunk.js';
+import { chunkColumns, meshSmoothChunk, groundMask, clearGround, liftBlades, topKept } from './smoothChunk.js';
 import { GROUND_SMOOTH } from './groundMode.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex, chunkOf } from './chunkLayout.js';
 
@@ -299,7 +299,14 @@ function treeFootY(cx, cz, key, rec) {
 /** Grass blades stood on the smooth ground (world/smoothChunk.js liftBlades); with cubes, the top cell's face is the ground. */
 function standOnGround(blades, cx, cz, key, blocks) {
   if (!smoothGround) return blades;
-  return liftBlades(blades, { columns: columnsOf(cx, cz, key), blocks, ground: groundChunks.get(key), originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE });
+  return liftBlades(blades, {
+    columns: columnsOf(cx, cz, key), blocks, ground: groundChunks.get(key), originX: cx * CHUNK_SIZE, originZ: cz * CHUNK_SIZE,
+    topKeptOutside: (x, z) => {
+      const ncx = cx + chunkOf(x), ncz = cz + chunkOf(z), nkey = `${ncx}_${ncz}`;
+      const ng = groundChunks.get(nkey);
+      return !ng || topKept(columnsOf(ncx, ncz, nkey), ng, x - (ncx - cx) * CHUNK_SIZE, z - (ncz - cz) * CHUNK_SIZE);
+    },
+  });
 }
 
 /** The chunk's mesh with smooth ground (world/smoothChunk.js), read from its own blocks and its eight neighbours'. */
@@ -604,7 +611,8 @@ function generateChunkData(cx, cz) {
         }
       }
 
-      const fh = surfaceY > SEA_LEVEL && vegRandom(worldX, worldZ, 1) < 0.02 ? computeHeight(noise2D, worldX, worldZ) : null;
+      const fh = surfaceY > SEA_LEVEL && vegRandom(worldX, worldZ, 1) < 0.02 && hearthDistance(worldX, worldZ) > HEARTH_CLEAR
+        ? computeHeight(noise2D, worldX, worldZ) : null;
       treeCells.length = 0;
       treeVals.length = 0;
       let treeKind = -1;

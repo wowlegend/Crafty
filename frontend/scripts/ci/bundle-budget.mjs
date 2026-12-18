@@ -63,8 +63,10 @@ const BUDGETS = [
   // owed drop, 1,980 B, likewise, keeping those 38 B (item 819).
   // The slam, zone and squad steps as pure functions that read the fighting dragon themselves, 541 B, likewise (item 823).
   // A spell bolt's hit on the dragon as bossCombat's spellOnDragon, 72 B, likewise (item 824).
+  // The Hearth's eased ground (world/heightAt.js hearthGrade and the outpost's squares, which the main thread's climate
+  // sampler reads as the worker does), 517 B, likewise, keeping the same 38 B (item 826).
   // The third-person cameras' ball sweep, so the roar's reveal and the held view stop clear of rock, 544 B (item D+3).
-  { name: 'index', max: 673_288, actualAtWrite: 673_250 },
+  { name: 'index', max: 673_799, actualAtWrite: 673_761 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
   // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
   { name: 'three', max: 805_000, actualAtWrite: 744_971 },
