@@ -11,10 +11,12 @@
 // Pure: callers pass their own seeded `noise2D`; the terrain worker and the climate sampler both build it from the
 // world's seed through worldNoise.js.
 
+import { HEARTH_Y, HEARTH_BLEND, outpostDistance } from './homeAnchor.js';
+
 // Highland swell tunables (Kevin's "world reads very mountainous" -> RARE horizon peaks over gentle
 // traversable plains): the swell only fires where the low-freq highland noise exceeds THRESHOLD,
-// and grows with the square of the excess scaled by AMP. Origin stays ~49 so the Hearth (y56) +
-// SEA_LEVEL(28)/beach relationships hold.
+// and grows with the square of the excess scaled by AMP. The natural grade round the origin stays near 49, so the
+// Hearth's eased ground (hearthGrade) and the SEA_LEVEL (28) and beach relationships hold.
 // S4 tame-the-mountains (2026-06-15, Kevin: "very mountainous"): raised THRESHOLD 0.45->0.62
 // (highland fires on ~4.4% of columns, was ~15%) + cut AMP 120->90 (max relief +12.8, was +36).
 // Gentle traversable continents with occasional modest rises; the see-it-go-to-it landmarks are
@@ -37,7 +39,7 @@ export function computeHeight(noise2D, worldX, worldZ) {
   n += noise2D(worldX * 0.05, worldZ * 0.05) * 0.1;
 
   const highland = Math.max(0, noise2D(worldX * 0.0018, worldZ * 0.0018) - HIGHLAND_THRESHOLD);
-  const land = 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent);
+  const land = hearthGrade(40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent), worldX, worldZ);
   const river = riverAt(noise2D, worldX, worldZ, continent);
   const baseHeight = river.strength > 0 && land > RIVER_BED_Y ? land - (land - RIVER_BED_Y) * riverCut(river, land) : land;
 
@@ -66,6 +68,19 @@ const smooth01 = (e0, e1, v) => {
   const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 };
+
+/**
+ * The land round the Hearth: on the pad and the buildings' terraces the ground is half a cell over HEARTH_Y, so the
+ * smooth surface (its ground + 0.5) meets their stone tops flush; out from them the ground eases to the land's own height
+ * over HEARTH_BLEND metres, raising a dip and lowering a rise alike. Steps of cubes round the pad instead stand a metre
+ * and more over smooth land beside them, a wall to a marcher (game/localPath.js STEP_UP).
+ */
+export function hearthGrade(land, worldX, worldZ) {
+  const d = outpostDistance(worldX, worldZ);
+  if (d >= HEARTH_BLEND) return land;
+  const pad = HEARTH_Y + 0.5;
+  return pad + (land - pad) * smooth01(0, HEARTH_BLEND, d);
+}
 
 /** How wild a column is, 0 in the home valley and the lair's arena, 1 far out. Pure geometry. */
 export function wildness(worldX, worldZ) {

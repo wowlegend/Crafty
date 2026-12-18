@@ -180,10 +180,15 @@ export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chu
   return { mesh: mergeMeshes(cubes, surfaceMesh), synthetic };
 }
 
+/** Whether in-chunk column (x, z) still holds its natural top cell as ground: not dug, not stamped over with stone. */
+export function topKept(columns, ground, x, z) {
+  return isGround(ground, voxelIndex(x, columns.topY[(z + APRON) * SPAN + (x + APRON)], z));
+}
+
 /** Whether in-chunk column (x, z) is as generation left it: its natural top cell is still ground and nothing stands on it. */
 function natural(columns, blocks, ground, x, z) {
   const top = columns.topY[(z + APRON) * SPAN + (x + APRON)];
-  return isGround(ground, voxelIndex(x, top, z)) && (top + 1 >= CHUNK_HEIGHT || blocks[voxelIndex(x, top + 1, z)] === 0);
+  return topKept(columns, ground, x, z) && (top + 1 >= CHUNK_HEIGHT || blocks[voxelIndex(x, top + 1, z)] === 0);
 }
 
 /**
@@ -191,18 +196,24 @@ function natural(columns, blocks, ground, x, z) {
  * is drawn at its corner plus a hashed offset of under half a cell (grassVariation.bladeTransform), so its foot lies among
  * the four column centres around that corner; the surface there is their heights blended by distance, which is where
  * surface nets puts it to within a few centimetres on generated ground. A blade with an edited column among those four
- * is left out: its ground is a hollow or a hump the blend does not know.
+ * is left out: its ground is a hollow or a hump the blend does not know. So is one with a column beside them whose top
+ * cell is no longer ground (dug, or the Hearth's stone stamped over it): the surface takes that cell for air and bends
+ * down to meet it, a third of a metre under the blend. `topKeptOutside(x, z)` answers that for a chunk-local column
+ * beyond this chunk, true when it is not known.
  */
-export function liftBlades(blades, { columns, blocks, ground, originX, originZ }) {
+export function liftBlades(blades, { columns, blocks, ground, originX, originZ, topKeptOutside = () => true }) {
   const out = [];
   for (const blade of blades) {
     const [wx, , wz, biome] = blade;
     const x = wx - originX, z = wz - originZ;
     let edited = false;
-    for (let dz = -1; dz <= 0 && !edited; dz++) {
-      for (let dx = -1; dx <= 0; dx++) {
+    for (let dz = -2; dz <= 1 && !edited; dz++) {
+      for (let dx = -2; dx <= 1; dx++) {
         const cx = x + dx, cz = z + dz;
-        if (cx >= 0 && cx < CHUNK_SIZE && cz >= 0 && cz < CHUNK_SIZE && !natural(columns, blocks, ground, cx, cz)) { edited = true; break; }
+        const own = dx >= -1 && dx <= 0 && dz >= -1 && dz <= 0;
+        const inside = cx >= 0 && cx < CHUNK_SIZE && cz >= 0 && cz < CHUNK_SIZE;
+        const sound = !inside ? topKeptOutside(cx, cz) : own ? natural(columns, blocks, ground, cx, cz) : topKept(columns, ground, cx, cz);
+        if (!sound) { edited = true; break; }
       }
     }
     if (edited) continue;

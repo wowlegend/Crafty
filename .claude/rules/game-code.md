@@ -59,6 +59,10 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   targets at once, and three adds the pass's outputs only to a material whose colour goes through `colorNode` (with
   `opacityNode` for alpha); a `fragmentNode` writes one, WebGPU rejects the pipeline and the draw is skipped with only a
   console warning (the sky dome was missing this way; `node-material-mrt-gates` builds every factory; DECISIONS item 789).
+- **Ground built round a placed thing is shaped in the height field, not raised as cells.** On smooth land a stamp's
+  cells are cubes beside a smooth surface, so a ramp of cube steps stands as walls and the surface sags beside them.
+  Ease the land to the thing's height in `world/heightAt.js` (`hearthGrade` for the Hearth's pad and terraces), and
+  keep cells for the thing's own stone (`hearth-ground-gates` walks out from the pad on every side; DECISIONS item D+1).
 - **Frame cost.** Every new render or physics feature states its cost story: pooled, capped, tier-gated, no
   allocation in the hot path. Measure the change against a baseline when in doubt. Derive values; do not bake them.
   A fragment change counts its texture reads per case in a gate: CI's software renderer pays for every read, and its
