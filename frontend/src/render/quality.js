@@ -33,10 +33,11 @@
 // MEADOW_LAYERS), the distance that density holds to (`near`) and where the last clump has shrunk away (`end`): the
 // nearest edge of the loaded chunks (renderDistance chunks of 16 m), so the meadow is gone where the chunks stop. A clump
 // is three blades of seven vertices, so high draws 36 blades a square metre near the camera. Low stays under 60k vertices a
-// frame (meadow-gates): weak devices and CI's software renderer shade them on the CPU, where 5 layers to 32 m doubled a frame.
+// frame and med under 400k (meadow-gates): a chunk draws the layers its nearest point earns, so its far corners cost as
+// much as its near ones, and CI's software renderer boots at med and shades every vertex on the CPU.
 export const TIERS = {
   low:  { godRays: false, godRaySamples: 0,   bloomMipmap: false, shadowMapSize: 512,  renderDistance: 2, weather: 0.25, dprCap: 1.25, budgetPx: 1.8e6, charOutline: true,  moteCount: 36,  ambient: false, meadow: { layers: 2, near: 4, end: 12 } },
-  med:  { godRays: true,  godRaySamples: 60,  bloomMipmap: true,  shadowMapSize: 1024, renderDistance: 3, weather: 0.6,  dprCap: 1.5,  budgetPx: 2.8e6, charOutline: true,  moteCount: 80,  ambient: false, meadow: { layers: 8, near: 12, end: 48 } },
+  med:  { godRays: true,  godRaySamples: 60,  bloomMipmap: true,  shadowMapSize: 1024, renderDistance: 3, weather: 0.6,  dprCap: 1.5,  budgetPx: 2.8e6, charOutline: true,  moteCount: 80,  ambient: false, meadow: { layers: 6, near: 8, end: 32 } },
   // godRaySamples high 100 -> 60 (2026-09-22). This file's own header states the governing fact —
   // "GodRays cost scales ~linearly with samples" — which makes 100 the single most expensive knob in the
   // post chain, and it was never cost-budgeted: `selectTier` puts any machine with >=12 GB and >=8 cores

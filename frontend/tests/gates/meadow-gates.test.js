@@ -114,12 +114,10 @@ describe('the tier rows', () => {
     expect(TIERS.high.meadow.layers).toBeGreaterThan(TIERS.low.meadow.layers);
   });
 
-  // The low tier is the one a weak device falls to, and CI's software renderer runs it: there the meadow's vertices are
-  // shaded on the CPU, and the first low row (5 layers to 32 m, ~500k vertices a frame) doubled every First Night beat's
-  // wall time and timed the lantern beat out. Worst case over camera spots in a chunk, every column grass.
-  it('keep the low tier\'s meadow to a few tens of thousands of vertices a frame', () => {
-    const row = meadowRow('low', null);
-    const reach = TIERS.low.renderDistance;
+  /** The most vertices the tier's meadow draws in one frame: worst over camera spots in a chunk, every column grass. */
+  function worstFrameVertices(tier) {
+    const row = meadowRow(tier, null);
+    const reach = TIERS[tier].renderDistance;
     const vertsPerClump = clumpGeometry().positions.length / 3;
     let worst = 0;
     for (let x = 0; x <= CHUNK_SIZE; x += 2) {
@@ -131,7 +129,17 @@ describe('the tier rows', () => {
         worst = Math.max(worst, layers * CHUNK_SIZE * CHUNK_SIZE * vertsPerClump);
       }
     }
-    expect(worst).toBeLessThanOrEqual(60_000);
+    return worst;
+  }
+
+  // A chunk draws the layers its nearest point earns, so its far corners cost as much as its near ones. Low is the tier a
+  // weak device falls to; med is the boot tier of a four-core laptop, CI's software renderer among them, which shades
+  // every vertex on the CPU: the first rows (low 5 layers to 32 m, med 8 to 48 m, 800k vertices) doubled every First
+  // Night beat's wall time and timed the lantern beat out.
+  it('keep the low and med meadows to what a weak GPU shades in a frame', () => {
+    expect(worstFrameVertices('low')).toBeLessThanOrEqual(60_000);
+    expect(worstFrameVertices('med')).toBeLessThanOrEqual(400_000);
+    expect(worstFrameVertices('high')).toBeGreaterThan(worstFrameVertices('med'));
   });
 
   it('hold a coarse pointer\'s meadow inside the boot tier\'s chunks when the tier steps up', () => {
