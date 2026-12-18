@@ -5,6 +5,9 @@ import { useGameStore } from '../store/useGameStore';
 import { chunkOf, CHUNK_SIZE } from './loadedChunks.js';
 import { recordingAtClick } from './cellEdits.js';
 import { groundCellUnder } from './smoothHit.js';
+import { simStream } from '../game/simRandom.js';
+
+const SMASH = simStream('boss-smash');
 
 export const destroyVoxelsInRadius = (centerPos, radius, maxCount) => {
     const store = useGameStore.getState();
@@ -42,7 +45,7 @@ export const destroyVoxelsInRadius = (centerPos, radius, maxCount) => {
     const countToBreak = Math.min(blocksToBreak.length, maxCount);
     const chosen = [];
     for (let i = 0; i < countToBreak; i++) {
-        const randIdx = Math.floor(Math.random() * blocksToBreak.length);
+        const randIdx = Math.floor(SMASH() * blocksToBreak.length);
         chosen.push(blocksToBreak.splice(randIdx, 1)[0]);
     }
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +17,10 @@ import { tIn } from '../../src/i18n/i18n.js';
 // A notice as the toast stack shows it in English: a dictionary key with its vars, or plain text as written.
 const noteText = (msg, o) => (Object.prototype.hasOwnProperty.call(STRINGS.en, msg) ? tIn('en', msg, o?.vars) : msg);
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
+
+// These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
+// so route those streams back to Math.random here.
+vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
 // THE PRE-CUT SAVE (W2-F brief, Task 0 and Task 1; DECISIONS 2026-10-28 W1-H items 4-7 and 10).
 //

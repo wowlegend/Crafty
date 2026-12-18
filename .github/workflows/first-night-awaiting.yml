@@ -87,6 +87,7 @@ jobs:
   # from every session. Not a required check: J1 is a judgement point, recorded in DECISIONS from this log. Two takes play
   # side by side: the world's first mobs and their kinds are drawn at random, and the take on 4f07da78 met two hostiles by
   # day where the take on 0019c45f, one siege change later, met seven, so a verdict reads both takes, never one.
+  # Each take plays its own fixed seed (src/game/simRandom.js), so take 1 on two heads meets the same rolls.
   played:
     name: first night (played, J1 take ${{ matrix.take }})
     runs-on: macos-26
@@ -118,7 +119,7 @@ jobs:
       - name: The First Night, played
         run: |
           set +e
-          node scripts/visual/first-night.mjs --out "$RUNNER_TEMP/first-night"
+          node scripts/visual/first-night.mjs --seed ${{ matrix.take }} --out "$RUNNER_TEMP/first-night"
           code=$?
           echo "first-night.mjs exit $code"
           cat "$RUNNER_TEMP/first-night/first-night.json" 2>/dev/null || echo "no first-night.json"

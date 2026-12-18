@@ -9,6 +9,10 @@ import { tierLootChance } from '../../src/game/lootTier';
 import { LOOT_TABLES } from '../../src/QuestSystem';
 import { getItemRarity } from '../../src/data/items';
 
+// These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
+// so route those streams back to Math.random here.
+vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
+
 /**
  * ONE FACT, ONE PREDICATE: WHERE DID THE MOB DIE? (AUDIT:numeric:kill-loot-tier-always-zero)
  *

@@ -1,7 +1,7 @@
 // first-night.mjs — the First Night, PLAYED: ten minutes in real time on the production build (or --url), as a fresh
 // player, on real input (the W3-A task script's U0; the brief's acceptance 2; DECISIONS 2026-11-01 (W3-A PR C) item 484).
 //
-//   node scripts/visual/first-night.mjs [--url <base>] [--out <dir>] [--seconds <n>] [--allow-software] [--flame-off]
+//   node scripts/visual/first-night.mjs [--url <base>] [--out <dir>] [--seconds <n>] [--allow-software] [--flame-off] [--seed <n>]
 //                                       [--until level5]
 //
 // It serves build/ with `vite preview` (run `npm run build` first) unless --url names a deployment, opens the page with
@@ -62,6 +62,10 @@ const SECONDS = Number(arg('--seconds')) > 0 ? Number(arg('--seconds')) : UNTIL 
 const TRACE_EVERY_S = 10;
 const ALLOW_SOFTWARE = process.argv.includes('--allow-software');
 const FLAME_OFF = process.argv.includes('--flame-off');
+// --seed fixes the game's rolls (src/game/simRandom.js): two heads played on one seed meet the same draws, so the
+// change between them is the code's, not the dice's.
+const SEED = arg('--seed');
+if (SEED !== null && !/^\d{1,10}$/.test(SEED)) { console.error(`first-night: --seed takes an integer 0..4294967295, not ${SEED}`); process.exit(3); }
 const VIEWPORT = Object.freeze({ width: 1280, height: 800 });
 const TICK_MS = 250;
 const FRAME_EVERY_S = 30;
@@ -79,10 +83,13 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const cannot = (msg) => { throw new CouldNotCheck(msg); };
 
-/** [metres from the brazier, metres from the body] of each live siege member the seam's night() lists. */
+/** Each live siege member the seam's night() lists: where it stands and how far it is from the brazier and the body. */
 const marchersAt = (n, mobs, body) => {
   const ids = new Set((n?.siege?.members || []).map((m) => m.id));
-  return mobs.filter((m) => ids.has(m.id)).map((m) => [+distXZ(m.position, BRAZIER_FIRE).toFixed(1), body ? +distXZ(m.position, body).toFixed(1) : null]);
+  return mobs.filter((m) => ids.has(m.id)).map((m) => ({
+    x: +m.position[0].toFixed(1), z: +m.position[2].toFixed(1),
+    brazierM: +distXZ(m.position, BRAZIER_FIRE).toFixed(1), bodyM: body ? +distXZ(m.position, body).toFixed(1) : null,
+  }));
 };
 
 /** IN-PAGE: a mouse move that the view must not follow (the cursor's way back to the centre): the stood-in lock answers
@@ -131,7 +138,7 @@ async function main() {
       process.exit(code);
     });
   }
-  const report = { url, build, profile: 'fresh', seconds: SECONDS, until: UNTIL, cutShort: SECONDS < 600, flameOff: FLAME_OFF, renderer: null, gate: null, clockStartSec: null, log: [], notes: [], frames: [], trace: [] };
+  const report = { url, build, profile: 'fresh', seconds: SECONDS, until: UNTIL, cutShort: SECONDS < 600, flameOff: FLAME_OFF, seed: SEED === null ? null : Number(SEED), renderer: null, gate: null, clockStartSec: null, log: [], notes: [], frames: [], trace: [] };
   try {
     if (server) {
       await server.waitReady();
@@ -151,7 +158,7 @@ async function main() {
     await page.addInitScript(seedStorage, profileSeed('fresh'));
     await page.addInitScript(installNoticeLog);
     page.on('pageerror', (e) => report.notes.push(`pageerror: ${e.message.slice(0, 200)}`));
-    await page.goto(`${url}/?lookbook=1`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${url}/?lookbook=1${SEED === null ? '' : `&seed=${SEED}`}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof window.__craftyLookbook?.night === 'function', null, { timeout: 60000 })
       .catch(() => cannot('the production seam never came up with night() (a build from before W3-A U0?)'));
     const start = page.getByTestId('title-start');
@@ -166,6 +173,9 @@ async function main() {
     if (!(await lb(page, 'info')).active) { await lb(page, 'play'); report.gate += ', then the seam\'s play()'; }
     const going = await lb(page, 'info');
     if (!going.active || !going.worldBuilt) cannot('play never went live (the input gate stayed shut)');
+    // The seed the page ran, so an unseeded take can be replayed; a seeded take the page ignored is no replay at all.
+    if (SEED !== null && going.seed !== Number(SEED)) cannot(`the page ran seed ${going.seed}, not --seed ${SEED}`);
+    report.seed = going.seed ?? null;
     // The clock starts when the world is built and play live (dayNight.js shouldAdvanceClock), not at the click, and it
     // may have run a few seconds before this read: the run's zero is set back by what it shows, so the beats' times are
     // on the game's clock (J1 on a66ce1fe read the horn at 3:55 with the clock 10 units ahead at its first tick).
@@ -239,7 +249,7 @@ async function main() {
         report.trace.push({ t: +now.toFixed(1), clock: n.gameTime, isDay: n.isDay, active: i.active, built: i.worldBuilt, alive: n.alive,
           health: n.health, level: n.level, coins: n.coins, ember: n.ember, hearthLit: n.hearthLit, body: r(i.body), eye: r(i.eye),
           heading: i.heading?.heading ?? i.heading ?? null, foes: mobs.filter((m) => m.hostile).length, doing, target,
-          // Each live marcher, metres from the brazier and from the bot: where the siege is, which the flame's drain reads.
+          // Each live marcher, where it stands and how far from the brazier and the bot: what the flame's drain reads.
           marchers: marchersAt(n, mobs, i.body), ...page_ });
       }
       const dt = prev ? now - prev.at : 0;
@@ -396,7 +406,7 @@ async function grab(page, file, quality, report) {
 /** The verdict, the economy and the trace, to stdout: CI keeps the log where it may not keep the artifacts. */
 function printReport(report, econ) {
   const span = report.until ? `until ${report.until} (cap ${SECONDS} s)` : SECONDS < 600 ? `${SECONDS} s (cut short)` : 'the night';
-  console.log(`first-night: ${report.verdict.ok ? 'PASS' : 'MISS'} after ${span} from the clock's start (${report.clockStartSec} s after the click); ${report.renderer}`);
+  console.log(`first-night: ${report.verdict.ok ? 'PASS' : 'MISS'} after ${span} from the clock's start (${report.clockStartSec} s after the click); ${report.renderer}; seed ${report.seed}`);
   for (const line of report.verdict.lines) console.log(`  ${line}`);
   for (const line of econ.lines) console.log(`  ${line}`);
   for (const line of report.notes.slice(0, 12)) console.log(`  note: ${line}`);

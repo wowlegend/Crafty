@@ -213,6 +213,7 @@ function installTouchCombatHelpers() {
       store().triggerHitstop(600000);
       window.__touchRandom = window.__touchRandom || Math.random;
       Math.random = () => 0.999;
+      window.__craftyTest.call('pinSimRolls', 0.999); // the crit roll is a game stream (src/game/simRandom.js)
       const rb = store().playerRigidBodyRef?.current;
       if (!rb) return { why: 'SETUP: no player body (playerRigidBodyRef) to stage from' };
       const c = rb.translation(), f = fwdOf(H.yaw), r = rightOf(H.yaw); // the body: every cone starts there (combat/swingOrigin.js)
@@ -269,6 +270,7 @@ function installTouchCombatHelpers() {
     thaw() {
       H.killHostiles(40);
       if (window.__touchRandom) Math.random = window.__touchRandom;
+      window.__craftyTest.call('pinSimRolls', null);
       window.useGameStore.setState({ hitstopUntil: performance.now() });
       H.setView(H.yaw, 0);
     },

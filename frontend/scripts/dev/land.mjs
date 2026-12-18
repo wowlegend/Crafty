@@ -27,23 +27,27 @@
  * the lock, after main is merged in, `prepare` folds every fragment into the top of DECISIONS.md with the next free
  * numbers and replaces each `D+n` in the files the branch changed. No two PRs can then take one number. A branch that
  * released the lock after a prepare keeps that fold, and main may take its numbers meanwhile: its next merge of main
- * conflicts in DECISIONS.md, and the fold is reverted so prepare can fold the fragment again.
+ * conflicts in DECISIONS.md; `unfold`, run before that merge, returns the fold to the fragment so prepare folds it again.
  *
  *   node scripts/dev/land.mjs status          the lock, the queue and main
  *   node scripts/dev/land.mjs claim [--jump]  take the lock for this branch's PR, or join the queue (exit 3: wait)
  *   node scripts/dev/land.mjs prepare         holding the lock: merge main, collapse a registry row the merge left
- *                                              twice, fold the fragments, commit, push
+ *                                              twice, fold the fragments, commit, build and check the byte
+ *                                              budget when what ships changed (--no-build skips it), push
  *   node scripts/dev/land.mjs finish [--wait] holding the lock: `ci ok` green on HEAD and main not moved, then
  *                                              fast-forward main to HEAD and release the lock; --wait polls CI for
  *                                              up to 9 minutes in the one call (exit 3: still running, call again)
  *   node scripts/dev/land.mjs release         give the lock (or the queue place) back without landing
  *   node scripts/dev/land.mjs fold            fold the fragments only (prepare runs this)
+ *   node scripts/dev/land.mjs unfold          return a fold that never landed to the fragment, as D+1.. (prepare
+ *                                              refuses to run over one)
  *
  * --jump is for a fix to a red main only: it skips the queue, never a lock someone holds.
  * Every command runs main's copy of this file when the branch's differs (runMainCopy); LAND_SELF=1 runs this one.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync, unlinkSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dedupe, RANK } from '../ci/registry-dedupe.mjs';
@@ -230,6 +234,48 @@ export function strandedItems(mainText, headText) {
   return headText.split('\n').filter((l) => /^\d+\.\s/.test(l) && !onMain.has(l)).map((l) => Number(l.match(/^(\d+)/)[1]));
 }
 
+/** PURE: a citation of numbered items, `item 768`, `items 768 and 769`, `items 768 to 783`, with its numbers. */
+const CITED_NUMBERS = /\bitems? \d+(?:(?:,| and| or|, and| to) \d+)*/g;
+
+/** PURE: `text` with every cited number in `map` written back as its D+k; other numbers stay. */
+export function unnumberCited(text, map) {
+  return outsideCode(text, (t) => t.replace(CITED_NUMBERS, (cite) => cite.replace(/\d+/g, (n) => (map[n] !== undefined ? `D+${map[n]}` : n))));
+}
+
+/** PURE: the lines of `text` that still hold a number of `map` outside a citation, for the writer to check by hand. */
+export function bareNumbers(text, map) {
+  const nums = Object.keys(map);
+  if (!nums.length) return [];
+  const bare = new RegExp(`(?<![\\d.:#+-])(?:${nums.join('|')})(?![\\d%])`);
+  return text.split('\n').filter((l) => bare.test(outsideCode(l, (t) => t.replace(CITED_NUMBERS, '')).replace(/`[^`\n]*`/g, '')));
+}
+
+/**
+ * PURE: undo a fold that never landed (strandedItems), so the next prepare folds it after main. The record's sections
+ * (`## ` headings) that open a stranded item come out of it, in their order, as the fragment, each stranded item numbered
+ * D+1.. from the lowest; a citation of one, there or (with unnumberCited) in the branch's other files, goes back to its
+ * D+k. A section holding a stranded item and one main holds is refused: which way it goes is the writer's call.
+ * Returns null when nothing is stranded. #138, 2026-12-18: its sixteen items were renumbered after #141's by hand, and a
+ * replacement run twice gave one row the wrong item.
+ */
+export function unfoldRecord(mainText, headText) {
+  const stranded = strandedItems(mainText, headText);
+  if (!stranded.length) return null;
+  const map = Object.fromEntries([...stranded].sort((a, b) => a - b).map((n, i) => [n, i + 1]));
+  const first = headText.search(/^## /m);
+  const parts = headText.slice(first).split(/^(?=## )/m);
+  const keep = [], out = [];
+  for (const part of parts) {
+    const opened = [...part.matchAll(/^(\d+)\.\s/gm)].map((m) => Number(m[1]));
+    const own = opened.filter((n) => map[n] !== undefined);
+    if (!own.length) { keep.push(part); continue; }
+    if (own.length !== opened.length) throw new Error(`the section "${part.split('\n')[0]}" holds items main has and items it lacks; move them apart by hand`);
+    out.push(part.replace(/^(\d+)(\.\s)/gm, (whole, n, dot) => `D+${map[n]}${dot}`));
+  }
+  const fragment = unnumberCited(out.join('').trim(), map) + '\n';
+  return { record: headText.slice(0, first) + keep.join(''), fragment, map, bare: bareNumbers(fragment, map) };
+}
+
 /**
  * PURE: the lines of the branch's cursor that say PR #`number` landed and main's cursor does not hold: prose only a
  * landing makes true, written before one. #123 wrote "Landed, PR #123" into memory/ACTIVE_PLAN.md after its prepare,
@@ -250,8 +296,32 @@ function landedClaimsHere(number, root = ROOT) {
   return landedClaims(mainText, readFileSync(join(root, PLAN), 'utf8'), number);
 }
 
+/**
+ * PURE: whether prepare builds the merged branch before it pushes: when it differs from main in what ships (app source
+ * other than its colocated tests, the dependencies, the build config, the public files). #143 pushed a merge of main
+ * whose boot set was 629 B over its byte budget, found 40 minutes later in CI; a build here (about 4 s) finds it first.
+ */
+export function buildsBeforePush(changed) {
+  return changed.some((f) => /^frontend\/(src\/(?!.*\.test\.[jt]sx?$)|public\/|package(-lock)?\.json$|vite\.config\.)/.test(f));
+}
+
+/** The merged branch's build, checked by the byte budget in a scratch dir; null when it fits, else what it printed. */
+function budgetCheck() {
+  const out = join(tmpdir(), `land-build-${process.pid}`);
+  const app = join(ROOT, 'frontend');
+  try {
+    const build = spawnSync('npx', ['vite', 'build', '--logLevel', 'error', '--outDir', out, '--emptyOutDir'], { cwd: app, encoding: 'utf8' });
+    if (build.status !== 0) return `the build failed:\n${(build.stderr || build.stdout).trim().split('\n').slice(-8).join('\n')}`;
+    const budget = spawnSync('node', ['scripts/ci/bundle-budget.mjs'], { cwd: app, encoding: 'utf8', env: { ...process.env, BUNDLE_BUDGET_DIR: out } });
+    if (budget.status === 0) return null;
+    return (budget.stdout + budget.stderr).split('\n').filter((l) => l.includes('\u2718')).join('\n');
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+}
+
 /** What to do with stranded items, for the refusal and the release's warning. */
-const STRANDED_HELP = 'Return them to the fragment as D+1.. (DECISIONS.md and the files the fold renumbered back to their state before the fold commit; the fold commit names the items), so the next prepare numbers them after main.';
+const STRANDED_HELP = 'Before merging main, run land.mjs unfold: it returns them to the fragment as D+1.., with their citations in the branch\'s own lines, so the next prepare numbers them after main.';
 
 function strandedHere(root = ROOT) {
   const mainText = sh('git', ['show', `origin/main:${DECISIONS}`], { cwd: root, allowFail: true });
@@ -435,11 +505,65 @@ export function foldInTree(root = ROOT) {
   return { folded: maps, changed };
 }
 
+/**
+ * PURE: `head` with unnumberCited applied to its lines that `main` lacks: the branch's own lines. A line main holds keeps
+ * its numbers, so main's citation of an item it gave the stranded number is not taken for the branch's.
+ */
+export function unnumberOwnLines(head, main, map) {
+  const onMain = new Set(main.split('\n'));
+  const bare = [];
+  const text = head.split('\n').map((l) => {
+    if (onMain.has(l)) return l;
+    const after = unnumberCited(l, map);
+    bare.push(...bareNumbers(after, map));
+    return after;
+  }).join('\n');
+  return { text, bare };
+}
+
+export function unfoldInTree(root = ROOT) {
+  if (sh('git', ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], { cwd: root, allowFail: true })) {
+    throw new Error('a merge is in progress: abort it (git merge --abort), unfold, then merge main');
+  }
+  const show = (rel) => sh('git', ['show', `origin/main:${rel}`], { cwd: root, allowFail: true });
+  const r = unfoldRecord(show(DECISIONS) ?? '', readFileSync(join(root, DECISIONS), 'utf8'));
+  if (!r) return null;
+  const branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root });
+  const fragment = `${FRAGMENT_DIR}/${fragmentName(branch)}`;
+  if (existsSync(join(root, fragment))) throw new Error(`${fragment} exists: fold it or move its items into the record first`);
+  writeFileSync(join(root, DECISIONS), r.record);
+  writeFileSync(join(root, fragment), r.fragment);
+  const changed = [DECISIONS, fragment];
+  const bare = r.bare.map((l) => `${fragment}: ${l}`);
+  const touched = (sh('git', ['diff', '--name-only', '--diff-filter=AM', 'origin/main', '--'], { cwd: root, allowFail: true }) || '').split('\n').filter(Boolean);
+  for (const { rel } of foldTargets(touched)) {
+    const abs = join(root, rel);
+    if (!existsSync(abs)) continue;
+    const before = readFileSync(abs, 'utf8');
+    const { text, bare: left } = unnumberOwnLines(before, show(rel) ?? '', r.map);
+    bare.push(...left.map((l) => `${rel}: ${l.slice(0, 160)}`));
+    if (text !== before) {
+      writeFileSync(abs, text);
+      changed.push(rel);
+    }
+  }
+  return { map: r.map, changed, bare };
+}
+
 function main(argv) {
   const [cmd = 'status', ...rest] = argv;
-  const known = { claim: ['--jump'], prepare: ['--no-push'], finish: ['--wait'] }[cmd] || [];
+  const known = { claim: ['--jump'], prepare: ['--no-push', '--no-build'], finish: ['--wait'] }[cmd] || [];
   const unknown = rest.filter((a) => !known.includes(a));
   if (unknown.length) throw new Error(`${cmd} takes ${known.length ? known.join(' ') : 'no options'}; got ${unknown.join(' ')}`);
+  if (cmd === 'unfold') {
+    git('fetch', '--quiet', 'origin', 'main');
+    const r = unfoldInTree();
+    if (!r) return console.log('nothing to unfold: every item this branch\'s record numbers is on main'), 0;
+    console.log(`unfolded items ${Object.keys(r.map).join(', ')} to D+1..D+${Object.keys(r.map).length}; changed ${r.changed.join(', ')}`);
+    if (r.bare.length) console.log(`check these lines by hand: a stranded number outside a citation stays as written\n${r.bare.join('\n')}`);
+    console.log('Commit them, then run prepare.');
+    return 0;
+  }
   if (cmd === 'fold') {
     const r = foldInTree();
     console.log(r.folded.length ? r.folded.map((m) => `folded ${m.name} as items ${Object.values(m.map).join(', ')}`).join('\n') : 'no fragments to fold');
@@ -501,6 +625,7 @@ function main(argv) {
       return 1;
     }
     let mergeError = null;
+    const before = git('rev-parse', 'HEAD');
     try {
       execFileSync('git', ['merge', '--no-edit', 'origin/main'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (e) {
@@ -519,11 +644,13 @@ function main(argv) {
     }
     // The registry merges by union, so a row edited on both sides comes out twice, and the fold's commit hook refuses a
     // repeated id: collapse them in a commit of their own before folding.
-    // A branch that already holds main merges nothing, so HEAD has no second parent and there is nothing to collapse.
-    const merged = sh('git', ['rev-parse', '--verify', '-q', 'HEAD^2'], { allowFail: true });
+    // Main already in the branch makes the merge a no-op: no merge commit, so no HEAD^2 and nothing to collapse.
+    const merged = git('rev-parse', 'HEAD') !== before;
     const reg = join(ROOT, 'memory/registry.jsonl');
-    const base = merged ? git('merge-base', 'HEAD^1', 'HEAD^2') : git('rev-parse', 'origin/main');
-    const once = collapseAfterMerge(readFileSync(reg, 'utf8'), git('show', 'origin/main:memory/registry.jsonl'), git('show', `${base}:memory/registry.jsonl`));
+    const base = merged ? git('merge-base', 'HEAD^1', 'HEAD^2') : null;
+    const once = merged
+      ? collapseAfterMerge(readFileSync(reg, 'utf8'), git('show', 'origin/main:memory/registry.jsonl'), git('show', `${base}:memory/registry.jsonl`))
+      : { conflicts: [], collapsed: [] };
     if (once.conflicts.length) {
       console.log(`main merged into #${pr.number}, but registry id(s) ${once.conflicts.join(', ')} appear twice, neither copy main's, at the same state with different text. Merge each by hand in memory/registry.jsonl, commit, then run prepare again.`);
       return 1;
@@ -540,6 +667,14 @@ function main(argv) {
       const items = r.folded.flatMap((m) => Object.values(m.map));
       git('commit', '-q', '-m', `docs(records): fold the decisions fragment into DECISIONS as item${items.length > 1 ? 's' : ''} ${items.join(', ')}`);
       console.log(`folded ${r.folded.map((m) => m.name).join(', ')} as item(s) ${items.join(', ')}`);
+    }
+    const ships = git('diff', '--name-only', 'origin/main', 'HEAD').split('\n').filter(Boolean);
+    if (!rest.includes('--no-build') && buildsBeforePush(ships)) {
+      const over = budgetCheck();
+      if (over) {
+        console.log(`#${pr.number}'s merge with main does not fit its byte budget, so nothing was pushed:\n${over}\nCut, or record a raise as a decision, commit, then run prepare again (the merge and fold stand).`);
+        return 1;
+      }
     }
     if (!rest.includes('--no-push')) git('push', '--quiet', 'origin', 'HEAD');
     console.log(`#${pr.number} is on main plus its own work at ${git('rev-parse', '--short', 'HEAD')}. Edit the cursor, STATUS or the Command Record now if this landing changes them (commit, push), wait for \`${CI_CHECK}\` on the pushed sha, then land.mjs finish.`);

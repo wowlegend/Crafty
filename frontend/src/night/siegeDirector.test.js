@@ -13,6 +13,10 @@ import { getWeaponBaseDamage } from '../game/equipment.js';
 import { BEAST_FORMS, resolveFormMelee, formMeleeCooldownMult } from '../game/beasts.js';
 import { SWING_COOLDOWN_MS } from '../game/meleeString.js';
 
+// These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
+// so route those streams back to Math.random here.
+vi.mock('../game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
+
 // THE SIEGE DIRECTOR'S RULES (W3-A task script, unit N4; DECISIONS 2026-11-01 (W3-A PR C) item 520). Pure: the waves on
 // the night's clock, their sizes, the bearings, the captain, the horn's room among the day's mobs, the launch rule and a
 // marcher's way round a wall; then the two claims the task script makes of them, a whole night placed inside the cap from
@@ -408,6 +412,36 @@ describe('a marcher at a wall', () => {
     expect(t.tries).toBe(1);
     t = marchStep(t, { x: 4, z: 30, now: 2 * STUCK.windowMs + STUCK.sideMs, objective, player });
     expect([t.mode, t.tries], 'progress did not clear the count').toEqual(['march', 0]);
+  });
+
+  // J1 seed 2 on fd6963a9: a marcher wedged at a step it could not climb sidestepped, walked back to the same step,
+  // and that walk reset its count, so it sidestepped all night and never hunted.
+  it('does not clear its count for walking back to the wall it sidestepped from', () => {
+    let t = marchStep(null, { x: 0, z: 40, now: 0, objective, player });
+    t = marchStep(t, { x: 0, z: 15, now: STUCK.windowMs, objective, player });
+    t = marchStep(t, { x: 0, z: 15, now: 2 * STUCK.windowMs, objective, player });
+    expect([t.mode, t.tries]).toEqual(['side', 1]);
+    const back = 2 * STUCK.windowMs + STUCK.sideMs;
+    t = marchStep(t, { x: 8, z: 15, now: back, objective, player });
+    t = marchStep(t, { x: 0.5, z: 15, now: back + STUCK.windowMs, objective, player });
+    expect([t.mode, t.tries], 'the walk back to the wall cleared the count').toEqual(['march', 1]);
+    t = marchStep(t, { x: 0.5, z: 15, now: back + 2 * STUCK.windowMs, objective, player });
+    expect([t.mode, t.tries]).toEqual(['side', 2]);
+    const back2 = back + 2 * STUCK.windowMs + STUCK.sideMs;
+    t = marchStep(t, { x: -8, z: 15, now: back2, objective, player });
+    t = marchStep(t, { x: -0.5, z: 15, now: back2 + STUCK.windowMs, objective, player });
+    t = marchStep(t, { x: -0.5, z: 15, now: back2 + 2 * STUCK.windowMs, objective, player });
+    expect(t.mode, 'a marcher wedged at one wall never hunted').toBe('hunt');
+  });
+
+  it('starts a new approach when its objective moves', () => {
+    let t = marchStep(null, { x: 0, z: 10, now: 0, objective, player });
+    t = marchStep(t, { x: 0, z: 10, now: STUCK.windowMs, objective, player });
+    expect(t.tries).toBe(1);
+    const far = { x: 0, z: 60 };
+    t = marchStep(t, { x: 0, z: 10, now: STUCK.windowMs + STUCK.sideMs, objective: far, player });
+    t = marchStep(t, { x: 0, z: 30, now: 2 * STUCK.windowMs + STUCK.sideMs, objective: far, player });
+    expect([t.mode, t.tries], 'a gain toward the new objective did not clear the count').toEqual(['march', 0]);
   });
 });
 

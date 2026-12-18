@@ -9,6 +9,10 @@ import { GameMethods } from '../../src/GameMethods';
 import { CHEST_LOOT } from '../../src/data/lootTables.js';
 import { consumeEffect } from '../../src/game/consumables.js';
 
+// These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
+// so route those streams back to Math.random here.
+vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
+
 /**
  * THE XP A CHEST ITEM PAYS OVER ITS LIFE: the pickup every chest item pays, plus its own XP once, when it is Used
  * (DECISIONS 2026-10-31, lane L7; registry AUDIT:numeric:xp-token-pays-twice).

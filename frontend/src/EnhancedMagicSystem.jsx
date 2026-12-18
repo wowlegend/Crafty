@@ -25,6 +25,9 @@ import { worldDelta } from './game/worldClock.js';
 import { registerTestHook } from './devtest/testBridge.js';
 import { mobsQuery } from './ecs/world';
 import { isHostile } from './combat/targeting';
+import { simStream } from './game/simRandom.js';
+
+const SPELLS = simStream('spells');
 
 // The spell effects (render/spellVfx.jsx: the projectiles, the impact pops, the cast telegraphs, the chain arcs) are
 // drawn only once a spell is cast, so they ride their own chunk, fetched when this system mounts, before the world is
@@ -426,7 +429,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
                 case 'freeze': {
                   // iceball slow/freeze: stamp a temporary slow on the hit mob via a channel the
                   // zone system won't reset (spellSlowMult/Until); the mob-speed line consumes it.
-                  hitMob.spellSlowMult = freezeSlowMult(sec.slowPercent, Math.random(), sec.freezeChance);
+                  hitMob.spellSlowMult = freezeSlowMult(sec.slowPercent, SPELLS(), sec.freezeChance);
                   hitMob.spellSlowUntil = performance.now() + (sec.duration || 0) * 1000;
                   break;
                 }
