@@ -44,32 +44,42 @@ export const AchievementsPanel = React.memo(({ achievements, unlockedAchievement
 
                     <div className="p-5 overflow-y-auto">
                         <div className="text-text-muted text-xs mb-4 tabular-nums">
-                            {unlockedAchievements.size} / {achievements.length} unlocked
+                            {achievements.filter((a) => unlockedAchievements.has(a.id)).length} / {achievements.length} unlocked
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
-                            {achievements.map(ach => {
-                                const unlocked = unlockedAchievements.has(ach.id);
-                                return (
-                                    <Panel
-                                        key={ach.id}
-                                        variant="inset"
-                                        bg={unlocked ? 'bg-slot' : 'bg-panel-inset'}
-                                        className={unlocked ? 'p-3' : 'p-3 opacity-50'}
-                                    >
-                                        <div className="mb-1 text-2xl">
-                                            {unlocked
-                                                ? <Icon name={ach.icon} size={28} className="text-accent" />
-                                                : <Icon name="lock" size={28} className="text-text-muted" />}
-                                        </div>
-                                        <div className={`text-xs font-bold ${unlocked ? 'text-accent' : 'text-text-muted'}`}>
-                                            {ach.title}
-                                        </div>
-                                        <div className="text-text-muted text-xs mt-0.5">{ach.description}</div>
-                                    </Panel>
-                                );
-                            })}
-                        </div>
+                        {[
+                            { key: 'feats', label: 'Feats', list: achievements.filter((a) => a.kind === 'feat') },
+                            { key: 'milestones', label: 'Milestones', list: achievements.filter((a) => a.kind !== 'feat') },
+                        ].filter((g) => g.list.length > 0).map((group) => (
+                            <section key={group.key} data-testid={`achievements-${group.key}`} className="mb-4">
+                                <h3 className="font-display text-sm uppercase tracking-wide text-text mb-2">{group.label}</h3>
+                                <div className="grid grid-cols-2 gap-3">
+                                    {group.list.map(ach => {
+                                        const unlocked = unlockedAchievements.has(ach.id);
+                                        return (
+                                            <Panel
+                                                key={ach.id}
+                                                variant="inset"
+                                                bg={unlocked ? 'bg-slot' : 'bg-panel-inset'}
+                                                className={unlocked ? 'p-3' : 'p-3 opacity-50'}
+                                                data-testid={`achievement-${ach.id}`}
+                                                data-unlocked={unlocked ? 'true' : 'false'}
+                                            >
+                                                <div className="mb-1 text-2xl">
+                                                    {unlocked
+                                                        ? <Icon name={ach.icon} size={28} className="text-accent" />
+                                                        : <Icon name="lock" size={28} className="text-text-muted" />}
+                                                </div>
+                                                <div className={`text-xs font-bold ${unlocked ? 'text-accent' : 'text-text-muted'}`}>
+                                                    {ach.title}
+                                                </div>
+                                                <div className="text-text-muted text-xs mt-0.5">{ach.description}</div>
+                                            </Panel>
+                                        );
+                                    })}
+                                </div>
+                            </section>
+                        ))}
 
                         {/* Stats summary */}
                         <div className="mt-5 pt-4 border-t-chrome border-ink">
