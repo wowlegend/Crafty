@@ -7,6 +7,7 @@
 // from the words a save carried, so a hunt saved under an older name reads the current one.
 // Pure: `t(key, vars)` translates in `locale`, the caller's pairing (useT() and the store's locale, or i18n's tIn).
 import { MOB_TYPES } from './mobTypes.js';
+import { STRINGS } from '../i18n/strings.js';
 
 /** The plural form `count` takes in `locale`: 'one' or 'other' (a locale's other categories read as 'other'). */
 export function pluralForm(locale, count) {
@@ -33,4 +34,12 @@ export function questTitle(t, locale, quest) {
 export function questDescription(t, locale, quest) {
   if (!isHunt(quest)) return quest?.description ?? '';
   return t('quest.defeatType', { count: quest.target, mob: mobNoun(t, locale, quest.mobType, quest.target) });
+}
+
+/** A quest's title as a notification var: a hunt's by its keys, so a toast reads it in the language shown when it is
+ *  shown (ui/notifications.js); any other quest's as authored. */
+export function questTitleVar(quest) {
+  const key = `quest.${quest?.id}.title`;
+  if (!isHunt(quest) || !Object.prototype.hasOwnProperty.call(STRINGS.en, key)) return quest?.title ?? '';
+  return { key, vars: { mob: { key: `mob.${quest.mobType}.one` } } };
 }

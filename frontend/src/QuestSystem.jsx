@@ -12,7 +12,8 @@ import { isWorldFrozenNow } from './game/worldClock.js';
 import { isTouchUIMode } from './input/touchDevice';
 import { Panel, Icon, Toast } from './ui/primitives/index.js';
 import { useT, tIn } from './i18n/i18n.js';
-import { questTitle, questDescription } from './game/questText.js';
+import { questTitle, questDescription, questTitleVar } from './game/questText.js';
+import { rewardParts } from './game/rewardNotice.js';
 import { LOOT_TABLES, CHEST_LOOT } from './data/lootTables.js';
 import { zoneTier } from './world/zoneTier.js';
 import { nearestLandmark } from './world/shrines.js';
@@ -293,7 +294,7 @@ export const useQuestSystem = () => {
             if (progressOf(currentStats, ach) >= ach.target) {
                 unlockedRef.current = new Set([...unlockedRef.current, ach.id]); // claim it BEFORE the side effects
                 setUnlockedAchievements(prev => new Set([...prev, ach.id]));
-                addNotification(`Achievement Unlocked: ${ach.title}!`, 'achievement');
+                addNotification('notice.achievementUnlocked', 'achievement', { vars: { title: ach.title }, each: true });
                 emit(EVENTS.reward);
             }
         });
@@ -315,7 +316,7 @@ export const useQuestSystem = () => {
             const nowComplete = newProgress >= quest.target;
 
             if (nowComplete && !quest.completed) {
-                addNotification(`Quest Complete: ${quest.title}!`, 'quest');
+                addNotification('notice.questComplete', 'quest', { vars: { title: questTitleVar(quest) }, each: true });
                 emit(EVENTS.reward);
             }
 
@@ -382,11 +383,8 @@ export const useQuestSystem = () => {
         if (r.xp > 0 && GameMethods.grantXP) GameMethods.grantXP(r.xp, 'Quest Reward');
         if (r.coins > 0 && store.addCoins) store.addCoins(r.coins);
         if (r.item && store.addToInventory) store.addToInventory(r.item.item, r.item.count);
-        const parts = [];
-        if (r.xp > 0) parts.push(`+${r.xp} XP`);
-        if (r.coins > 0) parts.push(`+${r.coins} coins`);
-        if (r.item) parts.push(`+${r.item.count} ${r.item.item}`);
-        if (parts.length) addNotification(`Quest reward: ${parts.join(', ')}!`, 'reward');
+        const parts = rewardParts(r.xp, r.coins, r.item ? [r.item] : []);
+        if (parts.length) addNotification('notice.questReward', 'reward', { vars: { parts }, each: true });
     }, [addNotification]);
 
     // Quests claim themselves on completion (the HUD lane, DECISIONS 2026-10-29 item 96): there is no claim key or button
@@ -450,8 +448,7 @@ export const useQuestSystem = () => {
         });
 
         if (drops.length > 0) {
-            const dropNames = drops.map(d => d.item).join(', ');
-            addNotification(`Mob dropped: ${dropNames}`, 'loot');
+            addNotification('notice.mobDropped', 'loot', { vars: { items: drops.map(d => d.item) }, each: true });
         }
     }, [updateQuestProgress, applyStats, addNotification]);
 
@@ -900,9 +897,8 @@ export const useTreasureChests = () => {
             for (const item of loot) GameMethods.spawnLootDrop(item.item, PICKUP_XP, position);
         }
 
-        const dropNames = loot.map(l => l.item).join(', ');
         if (addNotification) {
-            addNotification(`${paid ? 'Looted' : 'Chest dropped'}: ${dropNames}`, 'loot');
+            addNotification(paid ? 'notice.looted' : 'notice.chestDropped', 'loot', { vars: { items: loot.map(l => l.item) }, each: true });
         }
 
         // Notify quest system

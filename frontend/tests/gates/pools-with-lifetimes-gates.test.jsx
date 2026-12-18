@@ -64,6 +64,8 @@ import { xpOrbsQuery, lootDropsQuery } from '../../src/systems/_npcShared.js';
 import { ecs } from '../../src/ecs/world.js';
 import { GameMethods } from '../../src/GameMethods.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { toNotification, notificationText } from '../../src/ui/notifications.js';
+import { tIn } from '../../src/i18n/i18n.js';
 import { useTreasureChests } from '../../src/QuestSystem.jsx';
 import { subscribeMobKill } from '../../src/game/mobKillBus.js';
 import { LOOT_TABLES } from '../../src/data/lootTables.js';
@@ -164,7 +166,7 @@ beforeEach(() => {
   useGameStore.setState({
     getMobGroundLevel: () => GROUND,
     getMobFloor: () => { probes += 1; return GROUND; },
-    addNotification: (text, type) => { feel.notices.push({ text, type }); },
+    addNotification: (msg, type, o) => { feel.notices.push({ text: notificationText(toNotification(msg, type, o), (k, v) => tIn('en', k, v)), type }); },
     onChestOpen: null,
     treasureChestsList: [],
     isDay: true,

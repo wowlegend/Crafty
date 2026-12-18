@@ -17,13 +17,14 @@ import { t as translate } from '../i18n/i18n.js';
 export const TOAST_MS = 4000;
 
 /** PURE. A notification from what a caller hands addNotification: a dictionary key (with `vars`) or a plain string. Its
- *  `dedupe` is `opts.key`, else the key; a plain string without `opts.key` has none. `opts.boss` marks one of the
- *  dragon's one-off calls. */
+ *  `dedupe` is `opts.key`, else the key; a plain string without `opts.key` has none, and neither has a key raised with
+ *  `opts.each` (a loot line, a quest's completion: each raise is its own news, not a repeat). `opts.boss` marks one of
+ *  the dragon's one-off calls. */
 export function toNotification(message, type = 'info', opts = {}) {
   const isKey = typeof message === 'string' && Object.prototype.hasOwnProperty.call(STRINGS.en, message);
   const base = isKey ? { key: message, vars: opts.vars } : { text: String(message ?? '') };
   const mark = opts.boss ? { boss: true } : {};
-  return { ...base, type, dedupe: opts.key ?? (isKey ? message : null), ...mark };
+  return { ...base, type, dedupe: opts.key ?? (isKey && !opts.each ? message : null), ...mark };
 }
 
 /** A notice's place in a single line: the dragon's one-off calls first, then every plain notice. */
@@ -49,9 +50,14 @@ export const admits = (recent, dedupe, now, windowMs = TOAST_MS) => {
   return at === undefined || now - at >= windowMs;
 };
 
-/** A notification's vars with every `{ key, vars }` value (a name: a boss, an item) translated by `t`. */
-const shownVars = (vars, t) => (vars ? Object.fromEntries(Object.entries(vars).map(([k, v]) =>
-  [k, v && typeof v === 'object' && typeof v.key === 'string' ? t(v.key, v.vars) : v])) : vars);
+/** A var as shown: a `{ key, vars }` value (a name: a boss, a hunt's title, a reward) translated by `t`, its own vars
+ *  first; a list joined with the language's separator. */
+const shownVar = (v, t) => {
+  if (Array.isArray(v)) return v.map((x) => shownVar(x, t)).join(t('notice.listSep'));
+  return v && typeof v === 'object' && typeof v.key === 'string' ? t(v.key, shownVars(v.vars, t)) : v;
+};
+/** A notification's vars, each as shown. */
+const shownVars = (vars, t) => (vars ? Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, shownVar(v, t)])) : vars);
 
 /** The words a notification shows: its key in the current language, its names in it too, else its text. */
 export const notificationText = (n, t = translate) => (n.key ? t(n.key, shownVars(n.vars, t)) : n.text);
