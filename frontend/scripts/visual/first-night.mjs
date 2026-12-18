@@ -87,7 +87,7 @@ const cannot = (msg) => { throw new CouldNotCheck(msg); };
 const marchersAt = (n, mobs, body) => {
   const ids = new Set((n?.siege?.members || []).map((m) => m.id));
   return mobs.filter((m) => ids.has(m.id)).map((m) => ({
-    x: +m.position.x.toFixed(1), z: +m.position.z.toFixed(1),
+    x: +m.position[0].toFixed(1), z: +m.position[2].toFixed(1),
     brazierM: +distXZ(m.position, BRAZIER_FIRE).toFixed(1), bodyM: body ? +distXZ(m.position, body).toFixed(1) : null,
   }));
 };
