@@ -311,6 +311,32 @@ describe('the real worker: a wall stops a zombie, a gap lets it through, a spide
     }
   });
 
+  // J1 seed 2 on fd6963a9: smooth ground dips toward the cube edge of the Hearth's raised band. Read at the column
+  // corner, the dip sat 1.1 under the lip and A* planned straight at it; from the bottom of the dip the snap saw 1.6+
+  // and refused, every tick, all night.
+  it('a lip over a dip on smooth ground: the zombie reads the rise from its feet and goes round by the gap', () => {
+    const dip = ({ gapZ = [3] } = {}) => (x, z) => {
+      const px = x + 0.1, cx = Math.floor(px), cz = Math.floor(z + 0.1);
+      if (gapZ.includes(cz) && (cx === 4 || cx === 5)) return GROUND + 1;
+      if (cx === 5) return GROUND + 2;
+      if (cx === 4) return GROUND + 1 - (px - 4);
+      return cx < 4 ? GROUND + 1 : GROUND + 2;
+    };
+    const r = chase(mob('zombie', { position: { x: 0, y: GROUND + 1.5, z: 0 }, targetX: 0 }), dip(),
+      { player: [12, GROUND + 2, 0] });
+    expect(r.maxX, `the zombie wedged at the lip (ended at ${r.end.x.toFixed(2)}, ${r.end.z.toFixed(2)})`).toBeGreaterThan(7);
+  });
+
+  it('heightGridAt reads each column where a mob walks in it, and its own cell at its feet', () => {
+    const seen = [];
+    const g = heightGridAt(10.3, -2.3, 61.25, (x, z) => { seen.push([x, z]); return x + z; });
+    expect(g[4 * GRID + 4], 'the own cell is not the feet').toBe(61.25);
+    expect(seen.length, 'the own column was probed').toBe(GRID * GRID - 1);
+    const ox = gridOrigin(10.3), oz = gridOrigin(-2.3);
+    expect(g[0], 'cell (0, 0) not read at its cellCentre').toBeCloseTo(ox + 0.4 + oz + 0.4, 9);
+    expect(g[8 * GRID + 3]).toBeCloseTo(ox + 3.4 + oz + 8.4, 9);
+  });
+
   it('a brute\'s shoulder charge does not carry it over the wall either', () => {
     const r = chase(mob('moss_brute', { damage: 25, health: 220, maxHealth: 220 }), world());
     expect(r.minX).toBeLessThan(7);

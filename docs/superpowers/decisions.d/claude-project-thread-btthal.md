@@ -37,3 +37,17 @@ D+3. **The game's rolls come from one seed per run** (`src/game/simRandom.js`, Q
      A second: the full suite passed once with five of the ten pinning files still unrouted, because a crit lands
      on one swing in twenty; the commit hook's related run caught the sixth. A pinned roll that silently stops
      pinning fails by chance, so every file that pins Math.random was listed and read, not only the ones that failed.
+
+D+4. **A mob reads a step from its feet, and a wedged marcher gives up** (REVIEW:first-night:marchers-stall-se). On
+     J1 seed 2 the south-west marchers held at the outer cube step of the Hearth's raised band, about 13 m west of
+     the Hearth, all night, and the flame never dipped. The trace's marcher pairs are distances, not x and z; solved
+     against the bot's path they meet at (-13, 3). On smooth ground the dip beside that step lies 1.3 to 1.6 m under
+     it, over STEP_UP, so the snap refused every move; `heightGridAt` read each column at its corner, 0.7 m under the
+     step, so A* kept aiming at it. The grid now reads each column at its `cellCentre`, where a mob walks in it, and
+     the mob's own cell as its feet, the height the snap judges from. `marchStep` clears its sidestep count only on a
+     new nearest approach to the objective, so walking back to the same wall no longer resets it. A node replay of
+     the worker terrain (seed 12345) through the real path, clamp, snap and march code wedged every south-west start
+     before and brings every start to the brazier after, in 46 to 53 s from the west. Left for the world lane: the
+     band's outer cube step on smooth ground and two trees standing inside the raised band. Mutation-proven (LP1 to
+     LP3, SD1 to SD3). Reflection: the row was first filed as a south-east stall, read off the trace as if its pairs
+     were positions; the field names in the trace now say what they hold.
