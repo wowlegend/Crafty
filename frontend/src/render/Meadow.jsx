@@ -8,6 +8,7 @@ import { collectBendSources } from '../game/grassBend.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
 import { clumpGeometry, layersAt, squareDistance, meadowRow } from './meadowShape.js';
 import { createMeadowMaterial } from './meadowMaterial.js';
+import { registerTestHook } from '../devtest/testBridge.js';
 import { ORIGIN_STRIDE, TINT_STRIDE } from '../world/meadow.js';
 
 // The meadow (world/meadow.js places its clumps in the terrain worker): one instanced draw of grass clumps per chunk,
@@ -23,6 +24,8 @@ const CLUMP = clumpGeometry();
 
 /** The chunks drawn now, for the driver to set how many clumps each draws. */
 const live = new Set();
+/** DEV: whether the grass draws, so an e2e can weigh a frame with and without it on the same spot and tier. */
+let shown = true;
 
 /** A chunk's meadow as an instanced geometry: the clump's shape, and each clump's foot, layer and tint. */
 export function meadowGeometry(meadow) {
@@ -63,6 +66,10 @@ export const MeadowChunk = React.memo(MeadowChunkView);
  * `getState()` and the mobs through `mobsQuery`: no reactive state in the frame loop.
  */
 export function MeadowDriver() {
+  useEffect(() => {
+    registerTestHook('showMeadow', (on) => { shown = on !== false; });
+    return () => { shown = true; };
+  }, []);
   useFrame((state) => {
     const { uniforms } = currentMeadowMaterial().userData.shader;
     const { qualityTier, renderDistancePin, playerPosition } = useGameStore.getState();
@@ -73,7 +80,7 @@ export function MeadowDriver() {
     const positions = uniforms.entityPositions.value;
     for (let i = 0; i < slots.length; i++) positions[i].set(slots[i][0], slots[i][1], slots[i][2]);
     const cam = state.camera.position;
-    for (const e of live) e.geometry.instanceCount = layersAt(squareDistance(cam.x, cam.z, e.x0, e.z0, CHUNK_SIZE), row) * e.columns;
+    for (const e of live) e.geometry.instanceCount = !shown ? 0 : layersAt(squareDistance(cam.x, cam.z, e.x0, e.z0, CHUNK_SIZE), row) * e.columns;
   });
   return null;
 }
