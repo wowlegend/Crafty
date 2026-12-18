@@ -25,3 +25,10 @@ D+5. **Reflection.** The row's earlier pass gave each hit "a source" and stopped
    the angle it makes is. The gate now reads the angle the store writes for a placed geometry where the wrong source
    would point the other way, which is the shape any later hit-direction gate should take. The cast count makes the
    same point from the other side: a fact is counted where it is produced, not where a caller guesses it happened.
+D+6. **A chest mined before its placement's answer pays back the chest** (`world/cellEdits.js`, `world/mineAtHit.js`,
+   `world/placeAtHit.js`). The mine decided its drop from the `chests` Map, written only on the answer, so it paid one
+   wood. The batch now says at the post what its cells drop and the single mine takes it at the click. Two exploits
+   the first cut opened, a second chest from stone placed in the same cell and a chest drop for a stone the worker
+   holds, are gated too (`build-edit-order-gates`, mutation-proven); REVIEW:l7:chest-mined-before-its-answer-pays-wood
+   closes. **Reflection:** a fix that adds a ledger must be fuzzed against the ledger's own races; writing the two
+   neighbouring interleavings as tests found both exploits before a review did.
