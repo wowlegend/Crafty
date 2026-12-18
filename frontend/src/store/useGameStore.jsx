@@ -1275,9 +1275,9 @@ export const useGameStore = create((set, get) => ({
             // fields above, a save with no slice does not keep the session's: ember is spendable, and another world's
             // bar would be spent in this one.
             const ember = emberFromSave(prog);
-            // The save's own record, absent or not: a save older than the record has spent none of its day, and the
-            // session's record belongs to whichever world was loaded before it.
-            const emberBuildDay = readBuildDay(prog ? prog.emberBuildDay : state.emberBuildDay);
+            // The save's own record, absent or not: a save older than the record, or with no slice, has spent none of
+            // its day, and the session's record belongs to whichever world was loaded before it.
+            const emberBuildDay = readBuildDay(prog?.emberBuildDay);
             // The save's own squad, and none when it holds none: a squad belongs to its world, so the session's never
             // crosses into another (a save from before the roster had its squad dropped by the load that wrote it).
             const squad = liveSquad(prog?.squad);
