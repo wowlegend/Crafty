@@ -46,3 +46,18 @@ D+4. **The pad and the terraces are stone five cells deep, whatever the land hel
      chunk (0, 0)'s cube digest is retaken. Reflection: my offline gate read the drawn surface from above and never
      walked a column down, the way the game's probes do; the step that was missing is "read new ground with the
      game's own probes", now in the gate.
+
+D+5. **A cube in place of ground near its column's top is ground to the smooth field, barely** (`world/smoothMesher.js`
+     GROUND_CUBE_DEPTH 6, CUBE_FIELD 0.05). The field took every cube for air, so beside the pad's and the terraces'
+     stone the ground's surface bent down into a trough between the column centres, 1.4 to 3 m under the pad's top
+     on most bearings: a mob's ground snap refused the step (game/localPath.js STEP_UP), and CI e2e
+     pause-freezes-world's zombie stood 7.9 m out at the pad's edge for 60 s, three tries of three on dc4add11. A cube
+     within six cells of the natural top now holds at most 0.05 to the field: the ground keeps its own shape up to the
+     cube's side, and where the cube meets air the field crosses within 0.05 of the cube's centre, inside it, behind
+     the face the cube mesher draws. Deeper cubes stay air: wrapped that way, a dungeon's inner corners drew bevels of
+     ground in the room's air (smooth-ground-worker-gates' dungeon case went red at 150 vertices). Not drawing the
+     surface at cube faces was tried first and opened the mesh, with slits at a cave on the bedrock. The window takes
+     in the whole plinth (D+4), or a surface inside the stone reads as a gap to a column walked down. hearth-ground-
+     gates walks a mob onto the pad from 64 bearings with the game's floor rule. Reflection: D+4's gate read each
+     column at its centre, where the ground read flush, and the trough lay between centres; an e2e mob found it. The
+     process fix is gates-and-probes.md 0d: ground a mob must cross is walked in steps under a cell, not sampled.
