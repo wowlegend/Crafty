@@ -2542,7 +2542,7 @@ draws also runs `grep -ln "'<type>'" frontend/tests/e2e` and reads each hit that
      the bend go into the blade-local position before the blade's matrix, as the GLSL's `begin_vertex` does, and the
      matrix is bound once; with a `positionNode` three would apply the matrix first and the translation read would bind
      it a second time. The card normal bends toward world up as S9b's does. Gate:
-     `tests/gates/grass-node-material-gates.test.js`. Boot 659,495 B.
+     `tests/gates/grass-node-material-gates.test.js` (removed with the old grass; the meadow's is meadow-node-material-gates). Boot 659,495 B.
 571. **The sky dome draws under the flag** (`render/skyDomeNodeMaterial.js`; `render/skyDome.js` makes its dome through
      a factory the WebGPU path replaces). WebGPURenderer draws no `ShaderMaterial`, so the dome was missing there, not
      merely plainer. The node material is the GLSL term for term: the gradient, the sun's glow and disc, the twilight

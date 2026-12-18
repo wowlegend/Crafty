@@ -31,9 +31,8 @@ import { BIOMES, BIOME_NAMES, BIOME_ID, BIOME_TINT_RGB, hexToRgb01, tintPreservi
  * biomeTable.js restored from a cp backup and diffed byte-identical after each.
  *
  * BLIND SPOT, stated (R7): this proves the ARITHMETIC and the table. It does not prove the shader applies
- * it, nor that the ground and the grass agree — `OptimizedGrassSystem` tints blades independently, and
- * until it reads the same table the blades and the ground they grow from will disagree. That wiring is
- * the other half of Q14 and is not in this file.
+ * it, nor that the ground and the grass agree: the meadow's clumps read the same table in the worker, and
+ * tests/gates/grass-biome-tint-gates.test.js drives that half.
  */
 const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
@@ -85,33 +84,6 @@ describe('biome tint table', () => {
     const forest = hexToRgb01(BIOMES.forest.tint);
     expect(tintPreservingLuminance(forest, 5)).toEqual(tintPreservingLuminance(forest, 1));
     expect(tintPreservingLuminance(forest, -3)).toEqual(tintPreservingLuminance(forest, 0));
-  });
-
-  it('the grass blade tint COMPOSES with the biome multiplier, and omitting it is unchanged', async () => {
-    // The other half of Q14: OptimizedGrassSystem tints blades via bladeTint(x,z), so until it applies the
-    // SAME biome multiplier the blades and the ground they grow from disagree. Both values are multipliers
-    // centred on 1 — per-blade spread, and the luminance-normalised biome hue shift — so composing is a
-    // plain product, which preserves both properties. Adding or lerping them would not.
-    const { bladeTint } = await import('../../src/game/grassVariation.js');
-    const mul = (name) => {
-      const i = BIOME_ID[name];
-      return tintPreservingLuminance([BIOME_TINT_RGB[i * 3], BIOME_TINT_RGB[i * 3 + 1], BIOME_TINT_RGB[i * 3 + 2]], 0.35);
-    };
-    const base = bladeTint(3, 7);
-    // Omitted -> byte-identical to the historical behaviour. This is what makes the change additive.
-    expect(bladeTint(3, 7, undefined)).toEqual(base);
-    expect(bladeTint(3, 7, null)).toEqual(base);
-
-    // Supplied -> the product, exactly.
-    const sav = mul('savanna');
-    const got = bladeTint(3, 7, sav);
-    expect(got.r).toBeCloseTo(base.r * sav[0], 9);
-    expect(got.g).toBeCloseTo(base.g * sav[1], 9);
-    expect(got.b).toBeCloseTo(base.b * sav[2], 9);
-
-    // And two biomes that share surfaceBlock 1 must now produce DIFFERENT grass — the whole point.
-    const jungle = bladeTint(3, 7, mul('jungle'));
-    expect([got.r, got.g, got.b]).not.toEqual([jungle.r, jungle.g, jungle.b]);
   });
 
   it('a bad hex fails toward WHITE (no-op), never toward black (invisible damage)', () => {

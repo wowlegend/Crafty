@@ -7,6 +7,8 @@ import { describe, it, expect, beforeAll } from 'vitest';
 // 12345). Of the smooth path's cost the surface mesher itself is about 2.5 ms; the rest is the columns and the field
 // with their apron. The ceiling sits a quarter over the measure: room for a runner's noise, and red once the smooth path
 // grows by about a third of the cube path's cost (a mesher run three times over reads 2.2 to 2.3; run twice, about 2.0).
+// The meadow (world/meadow.js) stands each grass clump on the smooth mesh in the same call: with it, three runs read 1.66
+// to 1.76. Its first cut, one-metre buckets with no solved triangles, read 2.36 and failed here.
 const CEILING = 2.1;
 const ROUNDS = 5;
 const SIDE = 4; // 16 chunks a round, each round on ground no earlier round built (the worker caches nothing by key)
