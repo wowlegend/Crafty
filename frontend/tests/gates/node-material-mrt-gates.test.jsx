@@ -57,7 +57,7 @@ describe('node materials under the WebGPU world pass', () => {
   it('finds every node material factory the game has', () => {
     expect(factories.map(([n]) => n).sort()).toEqual(expect.arrayContaining([
       'createSkyDomeNodeMaterial', 'createSparkNodeMaterial', 'createOutlineNodeMaterial', 'createMoteNodeMaterial',
-      'createRibbonNodeMaterial', 'createTerrainNodeMaterial', 'createOceanNodeMaterial', 'createGrassNodeMaterial',
+      'createRibbonNodeMaterial', 'createTerrainNodeMaterial', 'createOceanNodeMaterial', 'createMeadowNodeMaterial',
     ]));
   });
 
@@ -67,7 +67,7 @@ describe('node materials under the WebGPU world pass', () => {
       const material = create(...(ARGS[name]?.() ?? []));
       const targets = material.transparent ? transparentTargets() : world.getMRT();
       const want = Object.keys(targets.outputNodes).length;
-      // Instanced, since the grass, sparks and motes read the instance matrix; the others ignore it.
+      // Instanced, since the sparks and motes read the instance matrix; the others ignore it.
       const mesh = new W.InstancedMesh(new W.PlaneGeometry(1, 1), material, 2);
       const { fragment, logged } = await buildNodeMesh(W.WGSLNodeBuilder, mesh, new W.Scene(), undefined, {
         features: ['rg11b10ufloat-renderable'], target: world.renderTarget, mrt: targets,

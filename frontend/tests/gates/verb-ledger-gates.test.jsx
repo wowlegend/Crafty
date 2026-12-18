@@ -57,7 +57,7 @@ vi.mock('../../src/world/terrain.worker.js?worker', () => ({
 vi.mock('../../src/SoundManager', () => ({
   useGameSounds: () => ({ playBlockPlace: () => { H.places++; }, playBlockBreak: (pos) => { H.breaks.push(pos); } }),
 }));
-vi.mock('../../src/OptimizedGrassSystem', () => ({ OptimizedGrassSystem: () => null, GrassWindDriver: () => null }));
+vi.mock('../../src/render/Meadow.jsx', () => ({ MeadowChunk: () => null, MeadowDriver: () => null }));
 vi.mock('../../src/render/HubRender', () => ({ HubRender: () => null }));
 
 // The worker answers through `self`, so `self` is its stand-in only while it runs (Rapier's glue reads `performance` there).

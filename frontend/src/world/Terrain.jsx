@@ -6,7 +6,6 @@ import { useGameSounds } from '../SoundManager';
 import { RigidBody, TrimeshCollider, useRapier, useAfterPhysicsStep } from '@react-three/rapier';
 import TerrainWorker from './terrain.worker.js?worker';
 import { BlockParticleSystem } from './BlockParticleSystem';
-import { OptimizedGrassSystem, GrassWindDriver } from '../OptimizedGrassSystem';
 import { activeTerrainMaterial } from './terrainMaterial.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { GameMethods } from '../GameMethods';
@@ -40,6 +39,9 @@ import { loadedTrees } from './loadedTrees.js';
 
 // The authored trees load with their models and the glTF loader, after the world first draws.
 const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
+// The meadow too: its shaders and driver come in one lazy chunk, and the ground draws bare until it lands.
+const MeadowChunk = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowChunk })));
+const MeadowDriver = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowDriver })));
 
 const worker = new TerrainWorker();
 worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode() } });
@@ -731,18 +733,15 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
                         onUnmount={handleUnmount}
                         placedCells={placedCells}
                     />
-                    {/* M4 #5: revive the wind-grass -- mount the (previously dead) per-chunk instanced grass
-                        renderer from the worker's sparse grass-top positions. Only for chunks with grass tops. */}
-                    {chunk.meshData.grassTops && chunk.meshData.grassTops.length > 0 && (
-                        <OptimizedGrassSystem chunkX={chunk.cx} chunkZ={chunk.cz} blockPositions={chunk.meshData.grassTops} />
-                    )}
                 </React.Fragment>
             ))}
-            {/* S7: the ONE driver for the shared grass-shader uniforms. This used to run inside EVERY
-                chunk's useFrame — 81 chunks at high tier (renderDistance 4, so -4..4 on both axes),
-                each walking the whole ECS to write the same 8 shared slots, 80 of them thrown away by
-                last-write-wins. Must stay OUTSIDE the chunk map: one mount, one walk. */}
-            <GrassWindDriver />
+            <React.Suspense fallback={null}>
+                {renderChunks.filter((chunk) => chunk.meshData.meadow?.count > 0).map((chunk) => (
+                    <MeadowChunk key={`${chunk.cx}_${chunk.cz}`} cx={chunk.cx} cz={chunk.cz} meadow={chunk.meshData.meadow} />
+                ))}
+                {/* One driver for every chunk's meadow, so the uniforms and the bend sources are read once a frame. */}
+                <MeadowDriver />
+            </React.Suspense>
             <React.Suspense fallback={null}>
                 <TreeField />
             </React.Suspense>
