@@ -413,6 +413,36 @@ describe('a marcher at a wall', () => {
     t = marchStep(t, { x: 4, z: 30, now: 2 * STUCK.windowMs + STUCK.sideMs, objective, player });
     expect([t.mode, t.tries], 'progress did not clear the count').toEqual(['march', 0]);
   });
+
+  // J1 seed 2 on fd6963a9: a marcher wedged at a step it could not climb sidestepped, walked back to the same step,
+  // and that walk reset its count, so it sidestepped all night and never hunted.
+  it('does not clear its count for walking back to the wall it sidestepped from', () => {
+    let t = marchStep(null, { x: 0, z: 40, now: 0, objective, player });
+    t = marchStep(t, { x: 0, z: 15, now: STUCK.windowMs, objective, player });
+    t = marchStep(t, { x: 0, z: 15, now: 2 * STUCK.windowMs, objective, player });
+    expect([t.mode, t.tries]).toEqual(['side', 1]);
+    const back = 2 * STUCK.windowMs + STUCK.sideMs;
+    t = marchStep(t, { x: 8, z: 15, now: back, objective, player });
+    t = marchStep(t, { x: 0.5, z: 15, now: back + STUCK.windowMs, objective, player });
+    expect([t.mode, t.tries], 'the walk back to the wall cleared the count').toEqual(['march', 1]);
+    t = marchStep(t, { x: 0.5, z: 15, now: back + 2 * STUCK.windowMs, objective, player });
+    expect([t.mode, t.tries]).toEqual(['side', 2]);
+    const back2 = back + 2 * STUCK.windowMs + STUCK.sideMs;
+    t = marchStep(t, { x: -8, z: 15, now: back2, objective, player });
+    t = marchStep(t, { x: -0.5, z: 15, now: back2 + STUCK.windowMs, objective, player });
+    t = marchStep(t, { x: -0.5, z: 15, now: back2 + 2 * STUCK.windowMs, objective, player });
+    expect(t.mode, 'a marcher wedged at one wall never hunted').toBe('hunt');
+  });
+
+  it('starts a new approach when its objective moves', () => {
+    let t = marchStep(null, { x: 0, z: 10, now: 0, objective, player });
+    t = marchStep(t, { x: 0, z: 10, now: STUCK.windowMs, objective, player });
+    expect(t.tries).toBe(1);
+    const far = { x: 0, z: 60 };
+    t = marchStep(t, { x: 0, z: 10, now: STUCK.windowMs + STUCK.sideMs, objective: far, player });
+    t = marchStep(t, { x: 0, z: 30, now: 2 * STUCK.windowMs + STUCK.sideMs, objective: far, player });
+    expect([t.mode, t.tries], 'a gain toward the new objective did not clear the count').toEqual(['march', 0]);
+  });
 });
 
 describe('the night-1 captain', () => {

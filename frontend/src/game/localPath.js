@@ -152,6 +152,9 @@ export function walkAgainstWalls(fromX, fromZ, toX, toZ, canEnter) {
  * (game/mobFloor.js) — Infinity where it cannot stand, so A* and clampMove treat it as a wall; a column the
  * probe knows nothing about reads as level with the mob. AIWorkerSystem builds every aggro mob's grid through
  * mobGridsAt, which calls this.
+ * On smooth ground a column's floor slopes, and settleOnGround judges a step from where the feet are. So each column
+ * reads at its cellCentre, the point a mob steers to in it, and the mob's own cell reads as its feet: read at the
+ * corner, a lip 1.6 m over the dip beside it planned as a 0.7 m step the snap then refused, every tick (J1 seed 2).
  * @internal Exported for the tests that build a grid directly.
  * @param {(x:number, z:number, feet:number) => number|null} floorAt
  */
@@ -160,7 +163,7 @@ export function heightGridAt(x, z, feet, floorAt) {
   const out = new Array(GRID * GRID);
   for (let gz = 0; gz < GRID; gz++) {
     for (let gx = 0; gx < GRID; gx++) {
-      const h = floorAt(ox + gx, oz + gz, feet);
+      const h = gx === 4 && gz === 4 ? feet : floorAt(cellCentre(gx, ox), cellCentre(gz, oz), feet);
       out[gz * GRID + gx] = h === null || Number.isNaN(h) ? feet : h;
     }
   }

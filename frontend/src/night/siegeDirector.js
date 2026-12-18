@@ -251,23 +251,32 @@ export function hornSweep(mobs, { px, pz }) {
  * One director tick of a marcher's way to its objective, in world time: `track` (null for a new marcher) and where the
  * mob stands now. A marcher that moved less than STUCK.moveM in STUCK.windowMs sidesteps STUCK.sideM to one side of
  * the line to its objective (the sides alternate) for STUCK.sideMs, then marches again; one stuck after STUCK.tries
- * sidesteps hunts the player for good. Progress clears the count, and so does arriving: within ARRIVED_M of its objective
- * a marcher holds on it, its window restarting. Returns the next track, its anchor mode and point.
+ * sidesteps hunts the player for good. Only a gain on its nearest approach to the objective clears the count: walking
+ * back to the same wall after a sidestep moves the mob but gains nothing, and counting that as progress kept a wedged
+ * marcher sidestepping all night (J1 seed 2 on fd6963a9). Arriving clears it too: within ARRIVED_M of its objective a
+ * marcher holds on it, its window restarting. Returns the next track, its anchor mode and point.
  */
 export function marchStep(track, { x, z, now, objective, player }) {
-  const t = track || { mode: 'march', fromX: x, fromZ: z, since: now, tries: 0, side: 1, until: 0, sideX: 0, sideZ: 0 };
+  const d = Math.hypot(x - objective.x, z - objective.z);
+  const fresh = { mode: 'march', fromX: x, fromZ: z, since: now, tries: 0, side: 1, until: 0, sideX: 0, sideZ: 0 };
+  const base = track || fresh;
+  // A new objective (a doused light hands the march on) starts a new approach.
+  const moved = !track || !(Math.hypot(base.objX - objective.x, base.objZ - objective.z) <= ARRIVED_M);
+  const t = moved ? { ...base, objX: objective.x, objZ: objective.z, best: d } : base;
   const at = (mode, ax, az, patch) => ({ ...t, ...patch, mode, anchorX: ax, anchorZ: az });
   if (t.mode === 'hunt') return at('hunt', player.x, player.z);
   if (t.mode === 'side') {
     if (now < t.until) return at('side', t.sideX, t.sideZ);
     return at('march', objective.x, objective.z, { fromX: x, fromZ: z, since: now });
   }
-  if (Math.hypot(x - objective.x, z - objective.z) <= ARRIVED_M) {
-    return at('march', objective.x, objective.z, { fromX: x, fromZ: z, since: now, tries: 0 });
+  if (d <= ARRIVED_M) {
+    return at('march', objective.x, objective.z, { fromX: x, fromZ: z, since: now, tries: 0, best: d });
   }
   if (now - t.since < STUCK.windowMs) return at('march', objective.x, objective.z);
   if (Math.hypot(x - t.fromX, z - t.fromZ) >= STUCK.moveM) {
-    return at('march', objective.x, objective.z, { fromX: x, fromZ: z, since: now, tries: 0 });
+    const gained = t.best - d >= STUCK.moveM;
+    return at('march', objective.x, objective.z,
+      { fromX: x, fromZ: z, since: now, tries: gained ? 0 : t.tries, best: Math.min(t.best, d) });
   }
   if (t.tries >= STUCK.tries) return at('hunt', player.x, player.z);
   const dx = objective.x - x;
