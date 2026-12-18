@@ -1,0 +1,2134 @@
+{
+  "url": "http://localhost:4219",
+  "build": "index-Bxo5zdz2.js",
+  "profile": "fresh",
+  "seconds": 600,
+  "until": null,
+  "cutShort": false,
+  "flameOff": false,
+  "seed": 2,
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)",
+  "gate": "held; a real lock, released and stood in",
+  "clockStartSec": 8.9,
+  "log": [
+    {
+      "beat": "kindle",
+      "t": 9.827
+    },
+    {
+      "beat": "beast",
+      "t": 24.589,
+      "heldSec": 14.47,
+      "formSec": 12.93
+    },
+    {
+      "beat": "horn",
+      "t": 239.123,
+      "night": 1,
+      "clock": 600
+    },
+    {
+      "beat": "dusk",
+      "t": 239.123,
+      "night": 1,
+      "clock": 600
+    },
+    {
+      "beat": "wave",
+      "t": 239.427,
+      "wave": 1
+    },
+    {
+      "beat": "wave",
+      "t": 313.282,
+      "wave": 2
+    },
+    {
+      "beat": "wave",
+      "t": 393.43,
+      "wave": 3
+    },
+    {
+      "beat": "beast",
+      "t": 407.978,
+      "heldSec": 12.44,
+      "formSec": 12.79
+    },
+    {
+      "beat": "captain",
+      "t": 458.092
+    },
+    {
+      "beat": "captain",
+      "t": 458.73
+    },
+    {
+      "beat": "dawn",
+      "t": 459.54,
+      "night": 1,
+      "clock": 1200
+    }
+  ],
+  "notes": [
+    "hostiles within 30 m at the clock's start (feet at y 53): none",
+    "the first kindle turn: 537 px moved the heading from 0.1 to 43.7",
+    "G pressed 1.4 m from the brazier at 9.2 s (hearthLit false)"
+  ],
+  "frames": [
+    {
+      "file": "frames/000-0m04s.jpg",
+      "t": 4,
+      "isDay": true,
+      "health": 150,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/001-0m34s.jpg",
+      "t": 34.1,
+      "isDay": true,
+      "health": 150,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/002-1m04s.jpg",
+      "t": 64.2,
+      "isDay": true,
+      "health": 150,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/003-1m34s.jpg",
+      "t": 94.2,
+      "isDay": true,
+      "health": 150,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/004-2m04s.jpg",
+      "t": 124.4,
+      "isDay": true,
+      "health": 150,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/005-2m34s.jpg",
+      "t": 154.6,
+      "isDay": true,
+      "health": 150,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/006-3m04s.jpg",
+      "t": 184.7,
+      "isDay": true,
+      "health": 150,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/007-3m34s.jpg",
+      "t": 214.8,
+      "isDay": true,
+      "health": 150,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/008-4m05s.jpg",
+      "t": 245.4,
+      "isDay": false,
+      "health": 137,
+      "hostilesNear": 1
+    },
+    {
+      "file": "frames/009-4m35s.jpg",
+      "t": 275.4,
+      "isDay": false,
+      "health": 150,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/010-5m05s.jpg",
+      "t": 305.7,
+      "isDay": false,
+      "health": 150,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/011-5m35s.jpg",
+      "t": 335.9,
+      "isDay": false,
+      "health": 152,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/012-6m06s.jpg",
+      "t": 366,
+      "isDay": false,
+      "health": 190,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/013-6m36s.jpg",
+      "t": 396.5,
+      "isDay": false,
+      "health": 190,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/014-7m06s.jpg",
+      "t": 426.5,
+      "isDay": false,
+      "health": 190,
+      "hostilesNear": 0
+    },
+    {
+      "file": "frames/015-7m36s.jpg",
+      "t": 456.8,
+      "isDay": false,
+      "health": 177,
+      "hostilesNear": 1
+    }
+  ],
+  "trace": [
+    {
+      "t": 4,
+      "clock": 10,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": false,
+      "body": [
+        0,
+        53,
+        0
+      ],
+      "eye": [
+        0,
+        53.6,
+        0
+      ],
+      "heading": 0.11459155902616658,
+      "foes": 6,
+      "doing": "start",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 14.1,
+      "clock": 37.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.8,
+        1.4
+      ],
+      "eye": [
+        -1.7,
+        55,
+        -1.7
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 24.3,
+      "clock": 62.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.8,
+        1.4
+      ],
+      "eye": [
+        -1.7,
+        55,
+        -1.7
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 34.6,
+      "clock": 87.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 44.7,
+      "clock": 112.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 54.8,
+      "clock": 137.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 65.1,
+      "clock": 162.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 75.1,
+      "clock": 190,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 85.4,
+      "clock": 215,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 95.6,
+      "clock": 240,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 105.7,
+      "clock": 265,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 115.9,
+      "clock": 290,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 126,
+      "clock": 315,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 136.1,
+      "clock": 340,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 146.3,
+      "clock": 367.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 156.6,
+      "clock": 392.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 166.8,
+      "clock": 417.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 177,
+      "clock": 442.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 187.3,
+      "clock": 470,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 197.5,
+      "clock": 495,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 207.6,
+      "clock": 520,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 217.9,
+      "clock": 545,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 228.1,
+      "clock": 572.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 238.2,
+      "clock": 597.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        1.4,
+        52.9,
+        1.4
+      ],
+      "eye": [
+        1.4,
+        53.6,
+        1.4
+      ],
+      "heading": 134.9888565328219,
+      "foes": 6,
+      "doing": "idle",
+      "target": null,
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 248.5,
+      "clock": 617.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 124,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        10,
+        54.1,
+        4.5
+      ],
+      "eye": [
+        10,
+        54.7,
+        4.5
+      ],
+      "heading": 326.653856323386,
+      "foes": 1,
+      "doing": "home",
+      "target": {
+        "type": "emberhusk",
+        "at": [
+          11.1,
+          54,
+          4.7
+        ],
+        "dist": 1.2
+      },
+      "marchers": [
+        [
+          15.6,
+          23.2
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 258.5,
+      "clock": 642.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        5.6,
+        53,
+        3.2
+      ],
+      "eye": [
+        5.6,
+        53.6,
+        3.2
+      ],
+      "heading": 285.6300781920191,
+      "foes": 1,
+      "doing": "idle",
+      "target": {
+        "type": "emberhusk",
+        "at": [
+          11.1,
+          54,
+          4.7
+        ],
+        "dist": 1.2
+      },
+      "marchers": [
+        [
+          17.7,
+          21
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 268.7,
+      "clock": 667.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        5.6,
+        53,
+        3.2
+      ],
+      "eye": [
+        5.6,
+        53.6,
+        3.2
+      ],
+      "heading": 285.6300781920191,
+      "foes": 1,
+      "doing": "idle",
+      "target": {
+        "type": "emberhusk",
+        "at": [
+          11.1,
+          54,
+          4.7
+        ],
+        "dist": 1.2
+      },
+      "marchers": [
+        [
+          15.9,
+          19.2
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 278.8,
+      "clock": 692.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 140,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        9.9,
+        53,
+        7.3
+      ],
+      "eye": [
+        9.9,
+        53.6,
+        7.3
+      ],
+      "heading": 157.2875320827145,
+      "foes": 3,
+      "doing": "fight",
+      "target": {
+        "type": "zombie",
+        "at": [
+          10.3,
+          52.5,
+          8.2
+        ],
+        "dist": 1
+      },
+      "marchers": [
+        [
+          15.6,
+          23.4
+        ],
+        [
+          9.9,
+          1.2
+        ],
+        [
+          15.5,
+          23.4
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 288.9,
+      "clock": 717.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        4.7,
+        52.9,
+        3.3
+      ],
+      "eye": [
+        4.7,
+        53.6,
+        3.3
+      ],
+      "heading": 297.43300877171396,
+      "foes": 2,
+      "doing": "idle",
+      "target": {
+        "type": "zombie",
+        "at": [
+          10.3,
+          52.5,
+          8.4
+        ],
+        "dist": 1.2
+      },
+      "marchers": [
+        [
+          15.9,
+          18.3
+        ],
+        [
+          18.1,
+          20.6
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 299.1,
+      "clock": 745,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        4.7,
+        52.9,
+        3.3
+      ],
+      "eye": [
+        4.7,
+        53.6,
+        3.3
+      ],
+      "heading": 297.43300877171396,
+      "foes": 2,
+      "doing": "idle",
+      "target": {
+        "type": "zombie",
+        "at": [
+          10.3,
+          52.5,
+          8.4
+        ],
+        "dist": 1.2
+      },
+      "marchers": [
+        [
+          15.9,
+          18.4
+        ],
+        [
+          15.9,
+          18.4
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 309.4,
+      "clock": 770,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 150,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        4.7,
+        52.9,
+        3.3
+      ],
+      "eye": [
+        4.7,
+        53.6,
+        3.3
+      ],
+      "heading": 297.43300877171396,
+      "foes": 2,
+      "doing": "idle",
+      "target": {
+        "type": "zombie",
+        "at": [
+          10.3,
+          52.5,
+          8.4
+        ],
+        "dist": 1.2
+      },
+      "marchers": [
+        [
+          17,
+          19
+        ],
+        [
+          15.6,
+          17.8
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 319.7,
+      "clock": 795,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 140,
+      "level": 1,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        5.2,
+        51.3,
+        10.2
+      ],
+      "eye": [
+        5.2,
+        52,
+        10.2
+      ],
+      "heading": 165.76730745065095,
+      "foes": 4,
+      "doing": "fight",
+      "target": {
+        "type": "zombie",
+        "at": [
+          5.5,
+          50.8,
+          11.3
+        ],
+        "dist": 1.1
+      },
+      "marchers": [
+        [
+          15.6,
+          19.7
+        ],
+        [
+          15.8,
+          20.3
+        ],
+        [
+          17.6,
+          14.6
+        ],
+        [
+          9.2,
+          0.9
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 330,
+      "clock": 820,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 140,
+      "level": 2,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        0.8,
+        50.3,
+        12.8
+      ],
+      "eye": [
+        0.8,
+        50.9,
+        12.8
+      ],
+      "heading": 309.6943055875138,
+      "foes": 3,
+      "doing": "fight",
+      "target": {
+        "type": "zombie",
+        "at": [
+          0.2,
+          49.8,
+          12.3
+        ],
+        "dist": 0.8
+      },
+      "marchers": [
+        [
+          17.9,
+          22.4
+        ],
+        [
+          15.9,
+          19.5
+        ],
+        [
+          10,
+          1.1
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 340,
+      "clock": 845,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 170,
+      "level": 2,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        2.1,
+        52.9,
+        5.2
+      ],
+      "eye": [
+        2.1,
+        53.6,
+        5.2
+      ],
+      "heading": 8.365183808910103,
+      "foes": 2,
+      "doing": "idle",
+      "target": {
+        "type": "zombie",
+        "at": [
+          0,
+          49.9,
+          12.1
+        ],
+        "dist": 1.1
+      },
+      "marchers": [
+        [
+          15.9,
+          16.4
+        ],
+        [
+          16.1,
+          15.7
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 350.2,
+      "clock": 872.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 144,
+      "level": 2,
+      "coins": 0,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        6.8,
+        51.7,
+        10
+      ],
+      "eye": [
+        6.8,
+        52.4,
+        10
+      ],
+      "heading": 166.1577605879388,
+      "foes": 4,
+      "doing": "fight",
+      "target": {
+        "type": "emberhusk",
+        "at": [
+          7.2,
+          51.2,
+          11
+        ],
+        "dist": 1.1
+      },
+      "marchers": [
+        [
+          15.5,
+          21
+        ],
+        [
+          15.5,
+          21
+        ],
+        [
+          6.7,
+          11.3
+        ],
+        [
+          9.8,
+          1.1
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 360.3,
+      "clock": 897.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 122,
+      "level": 2,
+      "coins": 30,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        2.9,
+        52.9,
+        4.7
+      ],
+      "eye": [
+        2.9,
+        53.6,
+        4.7
+      ],
+      "heading": 15.058172692637129,
+      "foes": 2,
+      "doing": "fight",
+      "target": {
+        "type": "emberhusk",
+        "at": [
+          3.2,
+          52.5,
+          3.6
+        ],
+        "dist": 1.1
+      },
+      "marchers": [
+        [
+          15.5,
+          16.1
+        ],
+        [
+          18,
+          19.5
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 370.5,
+      "clock": 922.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 190,
+      "level": 3,
+      "coins": 30,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        2.9,
+        53,
+        4.7
+      ],
+      "eye": [
+        2.9,
+        53.6,
+        4.7
+      ],
+      "heading": 15.058172692637129,
+      "foes": 2,
+      "doing": "idle",
+      "target": {
+        "type": "emberhusk",
+        "at": [
+          3.2,
+          52.5,
+          3.6
+        ],
+        "dist": 1.1
+      },
+      "marchers": [
+        [
+          15.9,
+          17
+        ],
+        [
+          15.9,
+          17.1
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 380.6,
+      "clock": 947.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 190,
+      "level": 3,
+      "coins": 30,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        2.9,
+        52.9,
+        4.7
+      ],
+      "eye": [
+        2.9,
+        53.6,
+        4.7
+      ],
+      "heading": 15.058172692637129,
+      "foes": 2,
+      "doing": "idle",
+      "target": {
+        "type": "emberhusk",
+        "at": [
+          3.2,
+          52.5,
+          3.6
+        ],
+        "dist": 1.1
+      },
+      "marchers": [
+        [
+          16,
+          16.8
+        ],
+        [
+          15.5,
+          16.1
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 390.8,
+      "clock": 972.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 190,
+      "level": 3,
+      "coins": 30,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        2.9,
+        52.9,
+        4.7
+      ],
+      "eye": [
+        2.9,
+        53.6,
+        4.7
+      ],
+      "heading": 15.058172692637129,
+      "foes": 2,
+      "doing": "idle",
+      "target": {
+        "type": "emberhusk",
+        "at": [
+          3.2,
+          52.5,
+          3.6
+        ],
+        "dist": 1.1
+      },
+      "marchers": [
+        [
+          15.6,
+          16.2
+        ],
+        [
+          15.5,
+          16.1
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 401.2,
+      "clock": 1000,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 180,
+      "level": 3,
+      "coins": 30,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        9.5,
+        53.6,
+        5.1
+      ],
+      "eye": [
+        5.5,
+        53.9,
+        3.3
+      ],
+      "heading": 113.83609657319107,
+      "foes": 4,
+      "doing": "fight",
+      "target": {
+        "type": "zombie",
+        "at": [
+          10.6,
+          53.3,
+          5.6
+        ],
+        "dist": 1.1
+      },
+      "marchers": [
+        [
+          17.2,
+          24.8
+        ],
+        [
+          11.7,
+          19.3
+        ],
+        [
+          15.9,
+          23.1
+        ],
+        [
+          8.6,
+          1
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 411.4,
+      "clock": 1022.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 165,
+      "level": 3,
+      "coins": 30,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        2.4,
+        53,
+        0.5
+      ],
+      "eye": [
+        2.4,
+        53.6,
+        0.5
+      ],
+      "heading": 276.7852935083972,
+      "foes": 2,
+      "doing": "idle",
+      "target": {
+        "type": "zombie",
+        "at": [
+          1.4,
+          52.5,
+          0.4
+        ],
+        "dist": 1
+      },
+      "marchers": [
+        [
+          15.8,
+          15.5
+        ],
+        [
+          15.5,
+          15.7
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 421.5,
+      "clock": 1047.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 190,
+      "level": 3,
+      "coins": 30,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        2.4,
+        53,
+        0.5
+      ],
+      "eye": [
+        2.4,
+        53.6,
+        0.5
+      ],
+      "heading": 276.7852935083972,
+      "foes": 2,
+      "doing": "idle",
+      "target": {
+        "type": "zombie",
+        "at": [
+          1.4,
+          52.5,
+          0.4
+        ],
+        "dist": 1
+      },
+      "marchers": [
+        [
+          17.3,
+          17.8
+        ],
+        [
+          16,
+          15.7
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 432.1,
+      "clock": 1072.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 180,
+      "level": 3,
+      "coins": 30,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        0.7,
+        53,
+        3.8
+      ],
+      "eye": [
+        0.7,
+        53.7,
+        3.8
+      ],
+      "heading": 213.6453444849803,
+      "foes": 3,
+      "doing": "fight",
+      "target": {
+        "type": "zombie",
+        "at": [
+          -0.5,
+          52.5,
+          5.7
+        ],
+        "dist": 2.2
+      },
+      "marchers": [
+        [
+          15.5,
+          13.8
+        ],
+        [
+          16,
+          14.6
+        ],
+        [
+          3.4,
+          1.2
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 442.3,
+      "clock": 1097.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 190,
+      "level": 3,
+      "coins": 30,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        0.7,
+        52.9,
+        3.8
+      ],
+      "eye": [
+        0.7,
+        53.6,
+        3.8
+      ],
+      "heading": 273.5767298556644,
+      "foes": 2,
+      "doing": "idle",
+      "target": {
+        "type": "zombie",
+        "at": [
+          -0.3,
+          52.5,
+          3.8
+        ],
+        "dist": 1.1
+      },
+      "marchers": [
+        [
+          16.6,
+          15.3
+        ],
+        [
+          15.6,
+          13.9
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 452.3,
+      "clock": 1122.5,
+      "isDay": false,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 185,
+      "level": 3,
+      "coins": 30,
+      "ember": 0,
+      "hearthLit": true,
+      "body": [
+        0.2,
+        53,
+        2
+      ],
+      "eye": [
+        0.2,
+        53.6,
+        2
+      ],
+      "heading": 101.96525289467922,
+      "foes": 4,
+      "doing": "idle",
+      "target": {
+        "type": "zombie",
+        "at": [
+          -5.3,
+          52.5,
+          -0.1
+        ],
+        "dist": 1
+      },
+      "marchers": [
+        [
+          17.9,
+          15.7
+        ],
+        [
+          17.2,
+          18.4
+        ]
+      ],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 463,
+      "clock": 1207.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 210,
+      "level": 4,
+      "coins": 40,
+      "ember": 16,
+      "hearthLit": true,
+      "body": [
+        -0.9,
+        51,
+        9.7
+      ],
+      "eye": [
+        -0.9,
+        51.6,
+        9.7
+      ],
+      "heading": 299.47442219557735,
+      "foes": 10,
+      "doing": "fight",
+      "target": {
+        "type": "emberhusk",
+        "at": [
+          -10.6,
+          51.5,
+          2.4
+        ],
+        "dist": 16.8
+      },
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    },
+    {
+      "t": 473.1,
+      "clock": 1232.5,
+      "isDay": true,
+      "active": true,
+      "built": true,
+      "alive": true,
+      "health": 210,
+      "level": 4,
+      "coins": 40,
+      "ember": 16,
+      "hearthLit": true,
+      "body": [
+        0.2,
+        53,
+        4.8
+      ],
+      "eye": [
+        0.2,
+        53.6,
+        4.8
+      ],
+      "heading": 42.492233760099566,
+      "foes": 10,
+      "doing": "idle",
+      "target": {
+        "type": "emberhusk",
+        "at": [
+          -13,
+          51.5,
+          2.4
+        ],
+        "dist": 14.2
+      },
+      "marchers": [],
+      "visible": "visible",
+      "lock": true,
+      "focus": true
+    }
+  ],
+  "pressure": {
+    "lowestHealth": 0.718,
+    "hitsTaken": 19,
+    "engagedSec": 53.3,
+    "flameLow": 1,
+    "flameAtDawn": 1,
+    "flameOff": false,
+    "deaths": 0,
+    "byWave": [
+      {
+        "lowestHealth": 0.827,
+        "engagedSec": 7.7
+      },
+      {
+        "lowestHealth": 0.718,
+        "engagedSec": 24.5
+      },
+      {
+        "lowestHealth": 0.868,
+        "engagedSec": 20.2
+      }
+    ]
+  },
+  "verdict": {
+    "ok": false,
+    "beats": [
+      {
+        "id": "kindle",
+        "ok": true,
+        "why": "at 0:09 (the Hearth lit by 1:00)"
+      },
+      {
+        "id": "horn",
+        "ok": true,
+        "why": "1 at 4:00 of play (one dusk horn, at 4:00 plus or minus 3 s)"
+      },
+      {
+        "id": "beast",
+        "ok": true,
+        "why": "held 14.5 s (the beast held in third person for 13.5 s or more)"
+      },
+      {
+        "id": "dawn",
+        "ok": true,
+        "why": "at 7:39 (dawn by 8:05)"
+      }
+    ],
+    "pressure": [
+      {
+        "id": "lowestHealth",
+        "ok": true,
+        "why": "lowest health 72 % (band 30-85 %)"
+      },
+      {
+        "id": "engaged",
+        "ok": false,
+        "why": "53 s engaged (at least 60 s)"
+      },
+      {
+        "id": "flame",
+        "ok": false,
+        "why": "the flame's low 1.00, held at dawn (it must dip and hold)"
+      }
+    ],
+    "lines": [
+      "MISS pressure engaged: 53 s engaged (at least 60 s)",
+      "MISS pressure flame: the flame's low 1.00, held at dawn (it must dip and hold)",
+      "ok   beat kindle: at 0:09 (the Hearth lit by 1:00)",
+      "ok   beat horn: 1 at 4:00 of play (one dusk horn, at 4:00 plus or minus 3 s)",
+      "ok   beat beast: held 14.5 s (the beast held in third person for 13.5 s or more)",
+      "ok   beat dawn: at 7:39 (dawn by 8:05)",
+      "ok   pressure lowestHealth: lowest health 72 % (band 30-85 %)"
+    ]
+  },
+  "economy": {
+    "firstForgeOffer": {
+      "id": "armour:Wooden Shield",
+      "t": 4
+    },
+    "emberAtHorn": 0,
+    "secToLevel2": 322.8,
+    "emberAtWave3": 100,
+    "coinsAtDawn": 40,
+    "secToLevel5": null,
+    "coinsAtLevel5": null
+  },
+  "clip": "clip.webm"
+}
