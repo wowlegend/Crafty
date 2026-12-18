@@ -20,7 +20,7 @@ flight has landed on main `39786876` (L13 part 2 as PR #82, W3-A PR C phase 2a a
 the CHANGELOG and the Command Record are brought up to it by the records landing `land/2026-11-01`.
 
 **Programme:** `docs/superpowers/plans/2026-10-28-crafty-sota-reset.md` ("The First Night"). Waves 1 and 2 have landed
-except W2-M (sound, `LANE:W2-M`); W2-D's feats land with PR #138 (item 766). Wave 3: the dragon's first half and
+except W2-M (sound, `LANE:W2-M`); W2-D's feats land with PR #138 (D+10). Wave 3: the dragon's first half and
 all twelve audit lanes have landed; W3-A has landed PR A (the feedback grammar), PR B (six small fixes), and PR C's
 phase 1 and phase 2a.
 
@@ -60,7 +60,7 @@ to 734): the played night tuned on J1 (marchers go for the brazier; night 1 in p
 calm turns the day's hostiles away), the rout at a respawn, E1 on the macOS GPU. **Landed, PR #137** (items 736
 to 750): night 1's survivors released to the day so night 2's captain is placed, pairs 24 s apart, tougher later
 waves, skeleton arrows stopped by terrain, the dragon's lava reach and hit direction, the healer's heal only in calm.
-**Landing now, PR #138** (items 757 to 766; its first CI caught a roar held through a hitstop never forming,
+**Waiting for the lock, PR #138** (D+1 to D+10; its first CI caught a roar held through a hitstop never forming,
 fixed by 96001fa7): dragon fire by tier, an ally's dragon kill paid, a fresh store full
 at level 1's caps, the Aspect verbs on the play clock (a pause holds them, a hitstop does not), chest blades owned at the
 Forge, waves 2 and 3 at 2.4, the dive-bomb flight gate, touch panels open on the click, Forge armour from the night's
