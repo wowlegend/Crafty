@@ -65,10 +65,10 @@ const BUDGETS = [
   // A spell bolt's hit on the dragon as bossCombat's spellOnDragon, 72 B, likewise (item 824).
   // The Hearth's eased ground (world/heightAt.js hearthGrade and the outpost's squares, which the main thread's climate
   // sampler reads as the worker does), 517 B, likewise, keeping the same 38 B (item 826).
-  // The third-person cameras' ball sweep, so the roar's reveal and the held view stop clear of rock, 544 B (item 832).
+  // The third-person cameras' ball sweep, so the roar's reveal and the held view stop clear of rock, 544 B (item D+3).
   // The camera sweep started inside the capsule, swept against unindexed colliders, and laid level under a low roof,
-  // 679 B, likewise (item D+1).
-  { name: 'index', max: 674_478, actualAtWrite: 674_440 },
+  // 669 B, likewise (item D+4).
+  { name: 'index', max: 674_468, actualAtWrite: 674_430 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
   // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
   { name: 'three', max: 805_000, actualAtWrite: 744_971 },

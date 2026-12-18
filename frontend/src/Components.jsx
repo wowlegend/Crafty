@@ -12,7 +12,7 @@ import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from '
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.js';
 import { makeTransformState, decideTransform } from './game/beastTransform.js';
 import { canAfford, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from './game/ember.js';
-import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, REVEAL_CLEARANCE_M, BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M } from './game/transformCam.js';
+import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M } from './game/transformCam.js';
 import { setPlayerPoint, clearPlayerPoint } from './game/playerPoint.js';
 import { markFollowView } from './render/followView.js';
 import { PanelBoundary } from './ui/panels/lazyPanels.js';
@@ -60,13 +60,13 @@ const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
 const STILL = { x: 0, y: 0, z: 0 };
 let camBall = null;
 /**
- * How far a ball of REVEAL_CLEARANCE_M goes from `from` along the unit `dir`, up to `len` metres, before it meets rock,
+ * How far a ball of BOOM_WALL_GAP_M goes from `from` along the unit `dir`, up to `len` metres, before it meets rock,
  * or null for none: a camera placed there stands that far from rock every way, so a glancing wall cannot slip inside the
  * near plane as a ray's hit could. Dynamic bodies and the player's own are not rock. stopAtPenetration false: a start
  * already within the clearance of a wall the sweep moves away from does not stop it.
  */
 function sweepCamera(world, rapier, from, dir, len, body, filter, unindexed) {
-  camBall ||= new rapier.Ball(REVEAL_CLEARANCE_M);
+  camBall ||= new rapier.Ball(BOOM_WALL_GAP_M);
   const hit = world.castShape(from, UPRIGHT, dir, camBall, 0, len, false, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC,
     undefined, undefined, body, filter);
   let toi = hit ? hit.time_of_impact : null;
@@ -1714,7 +1714,7 @@ export const Player = ({ isWorldBuilt }) => {
       } else if (tc.active) {
         const pose = transformCamPose([translation.x, translation.y, translation.z], tc.fwd, tc.t / TRANSFORM_CAM_SEC);
         // One ball a frame from the eye (lowered into a short form's capsule) out to the reveal's place: rock behind or above stops the camera
-        // REVEAL_CLEARANCE_M short of it every way (game/transformCam.js revealPullIn).
+        // BOOM_WALL_GAP_M short of it every way (game/transformCam.js revealPullIn).
         const r = revealScratch.current || (revealScratch.current = { eye: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: 0, z: 0 },
           from: { x: 0, y: 0, z: 0 } });
         r.eye.x = translation.x; r.eye.y = translation.y + EYE_HEIGHT_M; r.eye.z = translation.z;
