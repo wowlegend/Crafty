@@ -32,3 +32,5 @@ D+3. **stuck-in-rock-gates stands its wall cases on a wall a player built** (`te
      Reflection: the gate's setup had pinned two terrain defects for months, and only removing them showed it; the
      process fix is gates-and-probes.md 0c (a setup that hunts the world for a hazard builds it when the world has
      none) and game-code.md's rule that ground round a placed thing is shaped in the height field, not raised as cells.
+     CI's knip then caught HEARTH_CLEAR as a second name for HEARTH_APRON; it is its own 6 now. I had run lint and the units but not knip, which prepare's
+     build check skips; that fix is row REVIEW:world-hearth:prepare-knip, since #146 is changing land.mjs now.
