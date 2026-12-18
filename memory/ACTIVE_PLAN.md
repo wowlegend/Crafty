@@ -20,7 +20,7 @@ flight has landed on main `39786876` (L13 part 2 as PR #82, W3-A PR C phase 2a a
 the CHANGELOG and the Command Record are brought up to it by the records landing `land/2026-11-01`.
 
 **Programme:** `docs/superpowers/plans/2026-10-28-crafty-sota-reset.md` ("The First Night"). Waves 1 and 2 have landed
-except W2-M (sound, `LANE:W2-M`) and W2-D's feats (registry `REVIEW:w2d:feats`). Wave 3: the dragon's first half and
+except W2-M (sound, `LANE:W2-M`); W2-D's feats land with PR #138. Wave 3: the dragon's first half and
 all twelve audit lanes have landed; W3-A has landed PR A (the feedback grammar), PR B (six small fixes), and PR C's
 phase 1 and phase 2a.
 
@@ -63,8 +63,8 @@ waves, skeleton arrows stopped by terrain, the dragon's lava reach and hit direc
 **Landing next, PR #138**: dragon fire by tier, an ally's dragon kill paid, a fresh store full at
 level 1's caps, the Aspect verbs on the world clock, chest blades owned at the Forge, waves 2 and 3 at 2.4, the
 dive-bomb flight gate, touch panels open on the click, Forge armour from the night's drops and the merchant's loot
-buy-back (every item has a source and a use). **Next for W3-A:** `REVIEW:first-night:j1-engaged` (56 and 58 s on
-main 8c6bec19, before 2.4), `REVIEW:w2d:feats` (re-judge scope), then Z (close the `LANE:W3-A` rows).
+buy-back (every item has a source and a use), and eight skill feats from the verbs (Survivor retired). **Next for W3-A:** `REVIEW:first-night:j1-engaged` (56 and 58 s on
+main 8c6bec19, before 2.4), then Z (close the `LANE:W3-A` rows).
 
 **Earlier next:** W3-A N5 (item 602; the siege runs, marches and is heard) N6a (item 603; the captain's kill rushes the
 night to dawn) V2 (item 604; health on calm) and U3 (item 605; the siege and the cold Hearth on the compass) land in PR #119 with the landing fixes (item 607); B1, R1, J1,
