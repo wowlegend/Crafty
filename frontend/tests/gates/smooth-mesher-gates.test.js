@@ -70,6 +70,23 @@ describe('the smooth ground follows the continuous height', () => {
     });
   }
 
+  it('a steep hillside is a slope, not a staircase', () => {
+    // Past two metres a metre, a field of plain height over the ground was clamped before its sideways crossings and
+    // drew each column step as a riser and a tread, a staircase on every mountainside seen against the sky.
+    for (const [a, b] of [[2.6, 0.5], [4.2, 0.3]]) {
+      const ground = (wx, wz) => 10.3 + a * wx + b * wz;
+      const { mesh } = world(ground);
+      const len = Math.hypot(1, a, b);
+      let worst = 0;
+      const p = mesh.positions;
+      for (let i = 0; i < p.length; i += 3) {
+        worst = Math.max(worst, Math.abs(p[i + 1] - ground(p[i] - 0.5, p[i + 2] - 0.5)) / len);
+      }
+      expect(p.length / 3, 'SETUP: the hillside has vertices').toBeGreaterThan(500);
+      expect(worst, `slope ${a}: metres off the hillside, along its normal`).toBeLessThan(0.1);
+    }
+  });
+
   it('a flat floor is flat, not stepped, even where H falls on a cell centre', () => {
     // H 50.5 is the top cell's centre; the field keeps H a hair above it (EPS) so the top cell stays solid.
     for (const H of [50.5, 50.9, 51.2]) {

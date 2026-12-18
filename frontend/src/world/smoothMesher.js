@@ -3,10 +3,12 @@
 // ground as one continuous surface instead of cubes. Pure: the worker builds the field and posts the arrays.
 //
 // THE FIELD. Every sample (a cell's centre) has a value s, solid when s > 0, clamped to [-1, 1]. Where a column is as
-// generation left it, s is H - (y + 0.5), H being the column's continuous ground height: its sign is the cell's own
-// (generation fills exactly the cells whose centre is below H), and it is the signed height above the ground, so on a
-// gentle slope every crossing, up or across, lands on the ground itself. A cell that differs from that (dug, a cave,
-// raised by an edit) is plainly +1 or -1, which leaves a rounded hollow or hump. Cubes (trunks, placed blocks) are air
+// generation left it, s is (H - (y + 0.5)) / sqrt(1 + |grad H|^2), H being the column's continuous ground height: its
+// sign is the cell's own (generation fills exactly the cells whose centre is below H), and it is the distance to the
+// ground along the ground's normal, so on any slope every crossing, up or across, lands on the ground itself. The plain
+// height over the ground (no divisor) crosses right on gentle slopes only: past two metres a metre the clamp cut the
+// sideways crossings to the middle of each column step and a steep hillside was drawn as a staircase. A cell that
+// differs from that (dug, a cave, raised by an edit) is plainly +1 or -1, which leaves a rounded hollow or hump. Cubes (trunks, placed blocks) are air
 // to this field; the cube mesher sinks their foot into the ground instead, so a cube never stands on a gap.
 //
 // THE MESH. Naive surface nets: one vertex per cell of 2x2x2 samples whose corners disagree, at the mean of its edge
@@ -34,6 +36,32 @@ const EPS = 1e-3;
 /** A column's ground height as the field draws it: H kept inside its top cell and the one above (see EPS). */
 export const groundHeight = (surface, top) => Math.min(top + 1.5 - EPS, Math.max(top + 0.5 + EPS, surface));
 
+/**
+ * The divisor's inverse at a column of height `h` whose neighbours along x are `xl` and `xr` and along z `zl` and `zr`
+ * (see THE FIELD). Each axis takes the steeper of its two sides, not their mean: on a crest or along a trough the two
+ * sides cancel in a mean, and a column read as flat between two slopes would stand proud of them as a seam of light.
+ */
+export function fieldScale(h, xl, xr, zl, zr) {
+  const gx = Math.max(Math.abs(xr - h), Math.abs(h - xl)), gz = Math.max(Math.abs(zr - h), Math.abs(h - zl));
+  return 1 / Math.sqrt(1 + gx * gx + gz * gz);
+}
+
+/**
+ * Every apron column's fieldScale from the surface; on the apron's rim, where a neighbour lies outside, from its one
+ * side. A chunk passes the exact scale instead (smoothChunk.js chunkColumns), so two chunks that share a column give it
+ * the same scale and the seam stays closed.
+ */
+export function surfaceScale(surface) {
+  const out = new Float32Array(SPAN * SPAN);
+  const at = (x, z) => surface[Math.min(SPAN - 1, Math.max(0, z)) * SPAN + Math.min(SPAN - 1, Math.max(0, x))];
+  for (let z = 0; z < SPAN; z++) {
+    for (let x = 0; x < SPAN; x++) {
+      out[z * SPAN + x] = fieldScale(at(x, z), at(x - 1, z), at(x + 1, z), at(x, z - 1), at(x, z + 1));
+    }
+  }
+  return out;
+}
+
 /** The index of sample (x, y, z), x and z from -APRON to CHUNK_SIZE - 1 + APRON. */
 export const fieldIndex = (x, y, z) => (y * SPAN + (z + APRON)) * SPAN + (x + APRON);
 
@@ -45,10 +73,11 @@ export const fieldIndex = (x, y, z) => (y * SPAN + (z + APRON)) * SPAN + (x + AP
  * @param {Float32Array} a.surface  per apron column (index (z + APRON) * SPAN + (x + APRON)): the continuous ground
  *   height H the surface should pass through, in world y (the column's baseHeight + 0.5)
  * @param {Int16Array} a.topY   per apron column: the natural top cell's y (the column's surfaceY)
+ * @param {Float32Array} [a.scale] per apron column: fieldScale at the column (surfaceScale when absent)
  * @param {Float32Array} [a.out] reused field storage
  * @returns {Float32Array} s per sample
  */
-export function buildField({ kind, surface, topY, out, height = CHUNK_HEIGHT }) {
+export function buildField({ kind, surface, topY, scale = surfaceScale(surface), out, height = CHUNK_HEIGHT }) {
   const n = SPAN * SPAN * height;
   const s = out && out.length >= n ? out : new Float32Array(n);
   for (let z = -APRON; z < CHUNK_SIZE + APRON; z++) {
@@ -56,11 +85,12 @@ export function buildField({ kind, surface, topY, out, height = CHUNK_HEIGHT }) 
       const c = (z + APRON) * SPAN + (x + APRON);
       const top = topY[c];
       const h = groundHeight(surface[c], top);
+      const k = scale[c];
       for (let y = 0; y < height; y++) {
         const i = fieldIndex(x, y, z);
         const solid = kind[i] === SMOOTH;
         if (solid === (y <= top)) {
-          const v = h - (y + 0.5);
+          const v = (h - (y + 0.5)) * k;
           s[i] = v > LIMIT ? LIMIT : v < -LIMIT ? -LIMIT : v;
         } else {
           s[i] = solid ? LIMIT : -LIMIT;
@@ -73,7 +103,7 @@ export function buildField({ kind, surface, topY, out, height = CHUNK_HEIGHT }) 
 
 // OCCLUSION. A vertex is shaded by how much more ground lies within AO_REACH of it than a plane through it would put
 // there. The field near the vertex is weighed against the field a plane with the vertex's own normal gives at the same
-// samples, with the same clamp: open ground and even slopes, whatever their tilt and wherever the samples fall in the
+// samples (the distance to the plane along that normal, as the field measures natural ground), with the same clamp: open ground and even slopes, whatever their tilt and wherever the samples fall in the
 // cell, differ from their plane by nothing and stay unshaded, so no grid is drawn onto a slope; a hollow, a valley
 // floor, the foot of a bank or a cave mouth hold more ground than their plane and darken. A ridge holds less and stays
 // at full light. The level is the cube mesher's 0..3, which both terrain materials already read (aAO).
@@ -85,8 +115,6 @@ const AO_R2 = AO_REACH * AO_REACH;
 
 /** The occlusion level (0..3, 3 open) of the vertex at sample-space (vx, vy, vz) in cell (i, j, k), normal n. */
 function occlusion(s, height, i, j, k, vx, vy, vz, nx, ny, nz) {
-  // Vertical distance to the plane, as the field measures natural ground; a near-vertical plane takes its sign.
-  const ay = Math.max(Math.abs(ny), 0.05);
   let wsum = 0, excess = 0;
   for (let y = j - 1; y <= j + 2; y++) {
     const dy = y - vy, ry = AO_R2 - dy * dy;
@@ -100,7 +128,7 @@ function occlusion(s, height, i, j, k, vx, vy, vz, nx, ny, nz) {
         if (w <= 0) continue;
         // Below the world is ground; above the field's height, air (no ground lies there).
         const f = y < 0 ? LIMIT : y >= height ? -LIMIT : s[fieldIndex(x, y, z)];
-        const p = -(nx * dx + ny * dy + nz * dz) / ay;
+        const p = -(nx * dx + ny * dy + nz * dz);
         const plane = p > LIMIT ? LIMIT : p < -LIMIT ? -LIMIT : p;
         excess += w * (f - plane);
         wsum += w;
