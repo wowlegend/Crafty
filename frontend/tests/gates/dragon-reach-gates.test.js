@@ -2,20 +2,22 @@ import { describe, it, expect, vi } from 'vitest';
 import { applySlam, SLAM_RADIUS, HURL_DAMAGE, SLAM_DAMAGE_MULT, HURL_KNOCK } from '../../src/game/hurl.js';
 import { createBossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../../src/game/bossCombat.js';
 import { tickZoneEffects, BURN_TICK } from '../../src/game/elementZones.js';
+import { squadOrders } from '../../src/game/squadAI.js';
 
 /**
- * THE SLAM AND THE ZONES REACH THE DRAGON (REVIEW:w3b:row25-callers-unit-blind). HurlSystem's slam step is
+ * THE SLAM, THE ZONES AND THE SQUAD REACH THE DRAGON (REVIEW:w3b:row25-callers-unit-blind). HurlSystem's slam step is
  * game/hurl.js applySlam: every mob in reach and the dragon while it fights take the slam's damage, and only a mob entity
  * is knocked back. A slam that read the mobs alone left the whole unit suite green, since nothing reached the slam.
  *
  * The element zones' tick is game/elementZones.js tickZoneEffects: a zone paints the ground, so it burns the dragon only
- * while the dragon is down on it.
+ * while the dragon is down on it. The squad's orders are game/squadAI.js squadOrders: allies fight on foot, so likewise.
  *
  * Mutation-Proof: see the commit trailers (SL1: the slam reads `mobs`, not bossTargets; SL2: the damage multiplier
  * dropped; SL3: the dragon's record knocked back as if it were an entity; ZN1: the zones read `mobs` alone; ZN2: the
- * zones drop groundOnly and burn the dragon in the air).
- * BLIND SPOT: the frames that run these steps (world/HurlSystem.jsx, world/ElementZoneSystem.jsx) are R3F's, not here; the dragon is
- * a record, not the lazy BossEntity that writes it in play.
+ * zones drop groundOnly and burn the dragon in the air; SQ1: the squad reads `mobs` alone; SQ2: the squad drops
+ * groundOnly).
+ * BLIND SPOT: the frames that run these steps (world/HurlSystem.jsx, ElementZoneSystem.jsx, SquadAISystem.jsx) are
+ * R3F's, not here; the dragon is a record, not the lazy BossEntity that writes it in play.
  */
 const dragonAt = (x, y, z, patch = {}) => {
   const rec = createBossCombat();
@@ -65,5 +67,19 @@ describe('a zone under the dragon', () => {
   it('does not reach the dragon in the air, or one not fighting', () => {
     expect(burns({ airborne: true })).toEqual([[7, BURN_TICK]]);
     expect(burns({ active: false })).toEqual([[7, BURN_TICK]]);
+  });
+});
+
+describe('an ally beside the dragon', () => {
+  const ally = { id: 'a1', position: { x: 0, y: 0, z: 0 } };
+  const orders = (patch) => squadOrders([ally], [], { x: 0, y: 0, z: 0 }, 10, true, dragonAt(2, 0, 0, patch)).attacks;
+
+  it('strikes the dragon on the ground', () => {
+    expect(orders({})).toEqual([{ id: 'a1', targetId: BOSS_TARGET_ID }]);
+  });
+
+  it('does not strike it in the air, or one not fighting', () => {
+    expect(orders({ airborne: true })).toEqual([]);
+    expect(orders({ active: false })).toEqual([]);
   });
 });
