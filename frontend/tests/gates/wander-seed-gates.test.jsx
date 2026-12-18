@@ -4,7 +4,7 @@ import { cleanup } from '@testing-library/react';
 
 /**
  * THE RUN'S SEED REACHES THE AI WORKER'S WANDER (systems/AIWorkerSystem.jsx, workers/ai.worker.js, game/mobWander.js;
- * QUEUE:Q45; DECISIONS item D+1). The worker is its own module realm, so game/simRandom.js inside it would hold a
+ * QUEUE:Q45; DECISIONS item 803). The worker is its own module realm, so game/simRandom.js inside it would hold a
  * fresh seed of its own: the seed has to arrive by message, or a `?seed=` replay replays the spawns but not where an
  * idle mob strolls. Mounted through R3F (tests/gates/_r3f.jsx) with the Web Worker stubbed, the AI bridge's tick is
  * read for the seed it posts, then the real worker (its `self` shimmed) re-rolls an idle mob's wander on that tick:
