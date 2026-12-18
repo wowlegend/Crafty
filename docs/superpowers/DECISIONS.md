@@ -64,14 +64,36 @@ cell of the stone tile in every square metre, so a mountain still read as stacke
 `REVIEW:world-w2:cliff-block-grid`). Each triplanar projection (`world/smoothSurface.js`) now mixes the metre tile
 with a second sample of the same tile turned 0.62 rad, stretched to 2.7 m and shifted, half and half, in the GLSL and
 in the node twin. The two grids share no period, so the sum does not repeat, and both are the same tile, so the
-colour's mean is unchanged. Cost: three more texture reads per smooth-ground fragment (six in all), only on smooth
-ground. `smooth-surface-gates` runs the generated GLSL on the CPU against the real stone tile and holds the correlation
+colour's mean is unchanged. Cost: two reads per projection where there was one; item 788 reads only the projections a
+fragment shows, so a floor or a wall now takes two reads where it took three. `smooth-surface-gates` runs the generated GLSL on the CPU against the real stone tile and holds the correlation
 of the paint with itself one and two metres on below 0.7 down a cliff, across it both ways and over a floor (the old
 paint scores 1.0, the new 0.09 to 0.52), and the wall's mean to the tile's; four mutants go red.
 
 Reflection: every gate on the smooth paint asked which tile a projection reads and with which gradient, and none asked
 what the paint looks like over distance, which is the thing a player sees. The new gate measures the property, not the
 code. The row closes on a real-GPU cliff frame.
+
+788. **Smooth ground reads only the projections it shows, and the node twin takes its gradients before any branch.**
+The first CI run of item 787 ran three browser cases out of their two minutes on the software renderer (a placed
+lantern, the horn at the crossing, the frame cap's setup, which measured 0.8 fps unlimited), and the cases that passed
+ran about 1.6 times as long as on main the same hour: six texture reads on every smooth fragment, where main read
+three, on a renderer whose cost is the fragment. With a sharpness of 4 most smooth ground faces one axis, so
+`world/smoothSurface.js` now cuts `SMOOTH_SKIP` (0.02) from each normalised share and renormalises, a share fading to
+nothing rather than stepping off, and reads a projection only inside a branch on its share. A floor or a wall reads two
+texels where main read three; only a slope between two axes reads four, a corner six. The cut is safe to branch on
+because every read passes its gradients explicitly, and building the node twin showed that its gradients were not where
+the comment said: a TSL node is emitted at its first use, so `dFdx(worldPos)` sat inside the smooth branch, and now
+inside each share branch, reading lanes a split quad never ran (on main too, inside the smooth-ground branch). Both are
+now assigned at the top of the albedo function. `smooth-surface-gates` counts the reads at a floor, a gentle slope, a
+wall, a 45 degree slope and a corner, holds a dropped share to exactly 0 and one just past the cut under 0.001, and in
+both node builds finds one branch per share and the world position's gradients once each at the top of `main`; five
+mutants go red.
+
+Reflection: item 787 stated its cost and no gate or measure looked at it before CI; the browser cases on the software
+renderer are this repo's only frame-cost probe, and they report it as timeouts, not as a number. The node twin's
+derivative placement had a comment and no gate, and the comment was wrong on main. Process fix, in this PR: the
+`game-code.md` rule on node twins now also says to read the built shader for where a derivative lands, and a fragment
+change states its read count in a gate, as `smooth-surface-gates` now does.
 
 ## 2026-12-18 (W3-B, the dragon in flight and the melee on it) — [LOOP] flight e2e, heavy chain gate, chest on a phone
 

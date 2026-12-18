@@ -4,7 +4,7 @@ import * as W from 'three/webgpu';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { FACE_ROLE, faceLayer, faceLayerTable } from '../../src/world/materialGrammar.js';
 import {
-  SMOOTH_SHARPNESS, SMOOTH_MACRO_SHARE, smoothWeightsOf, smoothLayersOf, smoothSurfaceGlsl, smoothMacroUv,
+  SMOOTH_SHARPNESS, SMOOTH_SKIP, SMOOTH_MACRO_SHARE, smoothWeightsOf, smoothLayersOf, smoothSurfaceGlsl, smoothMacroUv,
 } from '../../src/world/smoothSurface.js';
 import { sharedVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { TILE_TEXELS } from '../../src/world/materialGrammar.js';
@@ -30,6 +30,10 @@ import { buildNodeMesh } from './_nodeBuild.js';
  *   axis-macro      the second sample is not turned                              -> repeat RED
  *   twin-drift      the JS twin turns the other way from the GLSL                -> smoothMacro RED
  *   node-no-macro   the node twin samples each projection once                   -> node RED
+ *   no-skip         the weights keep every share, however small                   -> weights, reads RED
+ *   read-all        the projections are read whatever their share                 -> reads RED
+ *   node-read-all   the node twin reads its projections whatever their share      -> node RED
+ *   node-late-grad  the node twin's gradients are left to be emitted at first use  -> node RED
  */
 
 /** A tiny vec3 world for running the generated GLSL as JavaScript. */
@@ -43,12 +47,14 @@ const env = {
   max: Math.max,
   floor: Math.floor,
   div: lift((a, b) => a / b),
+  cut: lift((a, b) => Math.max(a - b, 0)),
 };
 
 function runWeights(normal, top, side) {
   const glsl = smoothSurfaceGlsl().weights
     .replace(/^(?:vec3|float) /gm, 'let ')
-    .replace(/^(\w+) \/= (.*);$/gm, '$1 = div($1, $2);');
+    .replace(/^(\w+) \/= (.*);$/gm, '$1 = div($1, $2);')
+    .replace(/^(\w+) = max\(\1 - ([\d.]+), 0\.0\);$/gm, '$1 = cut($1, $2);');
   const run = new Function(...Object.keys(env), 'vSmoothNormal', 'vTopLayer', 'vSideLayer',
     `${glsl}\nreturn { w: [smoothW.x, smoothW.y, smoothW.z], up: smoothUp, side: smoothSide };`);
   return run(...Object.values(env), v3(...normal), top, side);
@@ -70,11 +76,22 @@ describe('smooth ground shows its top tile on a floor and its underside tile on 
     close(smoothWeightsOf([1, 0, 0]), [1, 0, 0]);
     close(smoothWeightsOf([0, 0, -1]), [0, 0, 1]);
     close(smoothWeightsOf([1, 1, 0]), [0.5, 0.5, 0]);
-    // A 30 degree slope is mostly floor, by the exponent: cos^4 against sin^4.
+    // A 30 degree slope is mostly floor, by the exponent: cos^4 against sin^4, each share less the cut, renormalised.
     const w30 = smoothWeightsOf([Math.sin(Math.PI / 6), Math.cos(Math.PI / 6), 0]);
-    expect(w30[1]).toBeCloseTo(Math.cos(Math.PI / 6) ** SMOOTH_SHARPNESS / (Math.cos(Math.PI / 6) ** SMOOTH_SHARPNESS + Math.sin(Math.PI / 6) ** SMOOTH_SHARPNESS), 6);
+    const raw = Math.cos(Math.PI / 6) ** SMOOTH_SHARPNESS / (Math.cos(Math.PI / 6) ** SMOOTH_SHARPNESS + Math.sin(Math.PI / 6) ** SMOOTH_SHARPNESS);
+    expect(w30[1]).toBeCloseTo((raw - SMOOTH_SKIP) / (1 - 2 * SMOOTH_SKIP), 6);
     expect(w30[1]).toBeGreaterThan(0.85);
     for (const n of [[0.3, 0.8, -0.2], [-1, 0.1, 0.4], [0, -1, 0]]) expect(smoothWeightsOf(n).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
+  });
+
+  it('a share under the cut drops to nothing, and one just over it is barely there: no seam where a projection stops', () => {
+    // 15 degrees off flat: sin^4 is half a percent of the whole, so the side projections are not read at all.
+    close(smoothWeightsOf([Math.sin(Math.PI / 12), Math.cos(Math.PI / 12), 0]), [0, 1, 0]);
+    expect(SMOOTH_SKIP).toBeGreaterThan(0.005);
+    // Find the tilt where the x share crosses the cut: just past it, x is a sliver, not a step to the cut's size.
+    let t = 0;
+    while (smoothWeightsOf([Math.sin(t), Math.cos(t), 0])[0] === 0) t += 1e-4;
+    expect(smoothWeightsOf([Math.sin(t), Math.cos(t), 0])[0]).toBeLessThan(0.001);
   });
 
   it('the layers: grass shows grass over dirt, snow shows snow over stone, sand is sand all round', () => {
@@ -108,7 +125,7 @@ describe('smooth ground shows its top tile on a floor and its underside tile on 
   });
 
   it('the projections: down y at the x and z of the world with the up layer, along x and z with the side layer, each with its own gradient', () => {
-    const lines = smoothSurfaceGlsl().project.split('\n');
+    const lines = smoothSurfaceGlsl().project.split('\n').filter((l) => l.includes('textureGrad('));
     const parse = (l) => l.match(/textureGrad\(voxelTextures, vec3\(vWorldPos\.(\w), vWorldPos\.(\w), (\w+)\), smoothDx\.(\w\w), smoothDy\.(\w\w)\)/).slice(1);
     const [x, y, z] = lines.map(parse);
     expect(x).toEqual(['z', 'y', 'smoothSide', 'zy', 'zy']);
@@ -144,7 +161,9 @@ function texel(layer, i, j) {
   const o = (layer * n * n + (((j % n) + n) % n) * n + (((i % n) + n) % n)) * 4;
   return [TEX[o] / 255, TEX[o + 1] / 255, TEX[o + 2] / 255];
 }
+let reads = 0;
 function textureGrad(_tex, [u, v, layer]) {
+  reads++;
   const x = u * TILE_TEXELS - 0.5;
   const y = v * TILE_TEXELS - 0.5;
   const i = Math.floor(x); const j = Math.floor(y); const fx = x - i; const fy = y - j;
@@ -153,17 +172,17 @@ function textureGrad(_tex, [u, v, layer]) {
 }
 
 /** The generated fragment declarations and projections, run at one world position; returns the three projections. */
-function runProject(world, side, up) {
+function runProject(world, side, up, w = [1, 1, 1]) {
   const g = smoothSurfaceGlsl();
   const fns = g.fragmentDecl.split('\n').filter((l) => l.startsWith('vec2 '))
     .map((l) => l.replace(/^vec2 (\w+)\(vec2 (\w+)\)/, 'function $1($2)'));
-  const body = g.project.replace(/^vec3 /gm, 'const ');
-  const run = new Function('vec2', 'vec3', 'pow', 'mix', 'textureGrad', 'voxelTextures', 'vWorldPos', 'smoothDx', 'smoothDy', 'smoothSide', 'smoothUp',
+  const body = g.project.replace(/^vec3 /gm, 'let ');
+  const run = new Function('vec2', 'vec3', 'pow', 'mix', 'textureGrad', 'voxelTextures', 'vWorldPos', 'smoothDx', 'smoothDy', 'smoothSide', 'smoothUp', 'smoothW',
     `${fns.join('\n')}\n${body}\nreturn [smoothX, smoothY, smoothZ];`);
   const zero = gv([0, 0, 0]);
   const ctor = (n) => (...a) => { const c = flat(a); return gv(c.length === 1 ? Array(n).fill(c[0]) : c); };
   return run(ctor(2), ctor(3), each(Math.pow), each((a, b, t) => a + (b - a) * t),
-    textureGrad, null, gv(world), zero, zero, side, up);
+    textureGrad, null, gv(world), zero, zero, side, up, gv(w));
 }
 
 /** Luminance along a line of world points; `which` picks the projection. */
@@ -179,6 +198,20 @@ function autocorr(s, lag) {
   for (let i = 0; i + lag < s.length; i++) num += (s[i] - m) * (s[i + lag] - m);
   return (num / den) * (s.length / (s.length - lag));
 }
+
+describe('smooth ground reads only the projections it shows', () => {
+  it('a floor and a wall read two texels each, a 45 degree slope four, and a dropped projection is black', () => {
+    const stone = BLOCK_ID.stone;
+    const at = (n) => { reads = 0; const p = runProject([3.3, 7.1, -2.4], stone, stone, smoothWeightsOf(n)); return { reads, p }; };
+    const floor = at([0, 1, 0]);
+    expect(floor.reads, 'a flat floor').toBe(2);
+    expect([...floor.p[0]], 'the x projection on a floor is not read').toEqual([0, 0, 0]);
+    expect(at([0.2, 0.98, 0]).reads, 'a gentle slope').toBe(2);
+    expect(at([1, 0, 0]).reads, 'a wall').toBe(2);
+    expect(at([1, 1, 0]).reads, 'a 45 degree slope').toBe(4);
+    expect(at([1, 1, 1]).reads, 'a corner').toBe(6);
+  });
+});
 
 describe('smooth ground does not repeat at the metre', () => {
   const STEP = 1 / 32;
@@ -263,6 +296,14 @@ describe('the node twin', () => {
       expect(built.logged, Builder.name).toEqual([]);
       const grads = (built.fragment.match(Builder === W.GLSLNodeBuilder ? /\btextureGrad\s*\(/g : /\btextureSampleGrad\s*\(/g) || []).length;
       expect(grads, `${Builder.name}: explicit-gradient samples, two per projection`).toBe(6);
+      // Each projection behind a branch on its own share, and the world position's gradients taken once, at the top
+      // of main (one tab in), before any branch can split a quad.
+      const share = [...built.fragment.matchAll(/\bif \( \( (\w+)\.x > 0\.0 \) \)/g)].map((m) => m[1]);
+      expect(share.length, `${Builder.name}: one branch on the x share`).toBe(1);
+      for (const c of 'yz') expect(built.fragment.split(`if ( ( ${share[0]}.${c} > 0.0 ) )`).length - 1, `${Builder.name}: one branch on the ${c} share`).toBe(1);
+      const derivs = built.fragment.split('\n').filter((l) => /\b(dFdx|dFdy|dpdx|dpdy)\( vWorldPos \)/.test(l));
+      expect(derivs.length, `${Builder.name}: the world position's gradients, once each`).toBe(2);
+      for (const l of derivs) expect(l, `${Builder.name}: a gradient inside a branch`).toMatch(/^\t[^\t]/);
       expect(built.fragment, `${Builder.name}: the marker reaches the fragment`).toMatch(/\bvSmooth\b/);
     }
   });

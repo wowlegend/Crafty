@@ -52,9 +52,13 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
 - **A GLSL look has a node twin.** WebGPU is the default renderer and its node materials never read
   `THREE.ShaderChunk` or run `onBeforeCompile`, so a look made by either (the height fog, a far-field grade) is missing
   under WebGPU until its node twin ships with it, gated by evaluating the node on the CPU against the GLSL formula
-  (`tests/gates/_nodeEval.js`; `height-fog-node-gates`, `far-water-night-gates`; DECISIONS item 784).
+  (`tests/gates/_nodeEval.js`; `height-fog-node-gates`, `far-water-night-gates`; DECISIONS item 784). A TSL node is
+  emitted where it is first used, so read the built shader for where a derivative or texture read lands: a `dFdx`
+  used only inside an `If` lands inside it (assign it at the top of the `Fn`; `smooth-surface-gates`, item 788).
 - **Frame cost.** Every new render or physics feature states its cost story: pooled, capped, tier-gated, no
   allocation in the hot path. Measure the change against a baseline when in doubt. Derive values; do not bake them.
+  A fragment change counts its texture reads per case in a gate: CI's software renderer pays for every read, and its
+  browser cases report a dearer fragment only as timeouts (item 788).
 - **Timers credit elapsed world time, never a fixed amount a tick.** A `setInterval` fires late when frames run long
   (on CI's software GPU a 500 ms timer came every 1 to 2 s), so a rate applied per tick runs at a fraction of its
   number; read `worldNow()`, credit the span since the last tick (capped, so a stall is not paid in one lump), and
