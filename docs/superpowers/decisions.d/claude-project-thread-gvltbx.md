@@ -40,4 +40,8 @@ came back as the air its probe left. The first fix cleared the edits in that one
 re-seed kept another world's edits at all. Process fix: `terrain.worker.js seedWorld` now drops the edit table, so a
 seed is a world in every caller, and the test's workaround is gone; the mutant that keeps the edits turns that gate
 red. Landmarks taught the other lesson: two of the old landmark gates asked the renderer's source for component names,
-and passed or failed on names, not on what is drawn; they now ask the pure modules what stands in sight and where.
+and passed or failed on names, not on what is drawn; they now ask the pure modules what stands in sight and where. A
+fresh reviewer of the range caught what the smooth-shading change missed: the worker redrew a neighbour only for an
+edit on the border column, the one-cell apron's rule, so with a two-cell apron a dig one column further in left the
+neighbour's border shaded from the old ground. The apron is now the one constant both the mesher and the redraw read
+(`seamNeighbours` takes every column within APRON), and a gate digs at the second column.
