@@ -62,7 +62,7 @@
     "src/ui/panels/lazyPanels.js": 1,
     "src/utils/combat.js": 1,
     "src/workers/ai.worker.js": 2,
-    "src/world/Terrain.jsx": 5,
+    "src/world/Terrain.jsx": 4,
     "src/world/biomeTable.js": 2,
     "src/world/bossSystem.js": 3,
     "src/world/farField.js": 2,

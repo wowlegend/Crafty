@@ -57,10 +57,11 @@
     "src/world/ElementZoneSystem.jsx": 1,
     "src/world/GPUSparkSystem.jsx": 4,
     "src/world/HurlSystem.jsx": 1,
+    "src/world/LandmarkField.jsx": 1,
     "src/world/PhantomBlockSystem.jsx": 1,
     "src/world/SnareTetherSystem.jsx": 2,
     "src/world/SquadAISystem.jsx": 1,
-    "src/world/Terrain.jsx": 8,
+    "src/world/Terrain.jsx": 6,
     "src/world/accrualHooks.js": 1,
     "src/world/bossSystem.js": 4
   }

@@ -63,6 +63,7 @@ export function LandmarkField() {
   const body = useMemo(() => boxGeometry(BODY_BOXES), []);
   const glow = useMemo(() => boxGeometry(GLOW_BOXES), []);
   const built = useRef(null);
+  const beamGroup = useRef(null);
   const litShrines = useGameStore((st) => st.litShrines);
   const beams = useMemo(() => (litShrines || []).map((key) => {
     const m = /^(-?\d+)_(-?\d+)$/.exec(key);
@@ -76,10 +77,13 @@ export function LandmarkField() {
     const p = s.playerPosition;
     if (!p) return;
     const lit = s.litShrines || [];
-    const capture = isCaptureMode();
-    const key = `${Math.floor(p.x / REBUILD_M)},${Math.floor(p.z / REBUILD_M)},${capture},${getClimateSeed()}`;
+    // The one place the capture flag decides: capture frames leave out the real-play lights (the crystals, the lair's
+    // glow and the relit beams), so the frames judge the stone; a switch into capture after boot rebuilds the field.
+    const mode = isCaptureMode() ? 'capture' : 'play';
+    if (beamGroup.current) beamGroup.current.visible = mode === 'play';
+    const key = `${Math.floor(p.x / REBUILD_M)},${Math.floor(p.z / REBUILD_M)},${mode},${getClimateSeed()}`;
     if (built.current && built.current.key === key && built.current.lit === lit) return;
-    const counts = fillLandmarkBoxes(landmarksInSight(p.x, p.z, lit), buffersOf(body), buffersOf(glow), toLinear, capture);
+    const counts = fillLandmarkBoxes(landmarksInSight(p.x, p.z, lit), buffersOf(body), buffersOf(glow), toLinear, mode === 'capture');
     publish(body, counts.body);
     publish(glow, counts.glow);
     built.current = { key, lit };
@@ -94,13 +98,15 @@ export function LandmarkField() {
         <meshBasicMaterial vertexColors alphaHash toneMapped={false} />
       </mesh>
       {/* A relit shrine's column of light, unfogged and additive like FarBeacon's guiding beam, seen across the frontier. */}
-      {!isCaptureMode() && beams.map((b) => (
-        <mesh key={b.key} position={[b.x, b.y, b.z]}>
-          <cylinderGeometry args={[1.6, 2.4, LIT_BEAM_M, 12, 1, true]} />
-          <meshBasicMaterial color={LIT_EMBER} transparent opacity={0.22} depthWrite={false} toneMapped={false} fog={false}
-            side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
-        </mesh>
-      ))}
+      <group ref={beamGroup}>
+        {beams.map((b) => (
+          <mesh key={b.key} position={[b.x, b.y, b.z]}>
+            <cylinderGeometry args={[1.6, 2.4, LIT_BEAM_M, 12, 1, true]} />
+            <meshBasicMaterial color={LIT_EMBER} transparent opacity={0.22} depthWrite={false} toneMapped={false}
+              fog={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
+          </mesh>
+        ))}
+      </group>
     </group>
   );
 }
