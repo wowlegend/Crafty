@@ -112,13 +112,14 @@ export const farFieldMaterialFactory = () => makeMaterial;
 const HORIZON_ROWS_PER_FRAME = 7;
 const NEAR_ROWS_PER_FRAME = 10;
 
-function ringGeometry(rings, sectors, skirt) {
+/** @internal Exported for tests/gates/far-field-gates.test.js, which reads the index the mesh draws. */
+export function ringGeometry(rings, sectors, skirt) {
   const rows = skirt > 0 ? rings + 1 : rings;
   const g = new THREE.BufferGeometry();
   const n = rows * sectors * 3;
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n), 3));
   g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n), 3));
-  g.setIndex(new THREE.BufferAttribute(farFieldIndex(rows, sectors), 1));
+  g.setIndex(new THREE.BufferAttribute(farFieldIndex(rings, sectors, skirt), 1));
   g.setDrawRange(0, 0); // nothing to draw until the first build
   // Back buffers the rows are built into over several frames; copied to the GPU arrays only when the ring is whole,
   // so a half-built ring is never drawn.
