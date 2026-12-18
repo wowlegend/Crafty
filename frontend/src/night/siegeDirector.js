@@ -25,10 +25,14 @@ const NIGHT_ONE_WAVES = Object.freeze([4, 4, 4]);
  *  (J1 on 4f07da78: 45 s engaged of the brief's 60); a pair still lets one marcher reach the brazier while the player
  *  fights the other, and the captain, whose fall ends the night, comes after the wave rather than at its head. */
 export const MEMBER_GAP_UNITS = 30;
-/** Night 1's pairs come further apart (16 s): at 12 s a steady defender met the second pair while the first still
- *  stood, and a hostile within 8 m of them added up to 53 and 54 s of the brief's 60 (J1 on 39e380b5, two takes). Night
- *  1's waves are its smallest, so the wider gap still lands each wave and its captain well before the next. */
-export const NIGHT_ONE_GAP_UNITS = 40;
+/** Night 1's pairs come further apart (24 s): at 12 s a steady defender met the second pair while the first still
+ *  stood, and a hostile within 8 m of them added up to 53 and 54 s of the brief's 60 (J1 on 39e380b5, two takes); at
+ *  16 s, 47 to 61 s over ten takes, a wave's fighting done in 10 to 20 s of the trace (J1 on f9053db1); at 20 s, 67 and
+ *  58 s (J1 on 40ac478f), each pair still fought alone. The engaged time is the union of the pairs' fights, so the gap
+ *  that keeps them apart adds to it without a second foe at once; about half of the added time has shown up as
+ *  engaged. Night 1's waves are its smallest, so the wider gap still lands each wave and its captain well before the
+ *  next: the captain comes at unit 500 of the night's 600, 40 s before the dawn its fall brings on early. */
+export const NIGHT_ONE_GAP_UNITS = 60;
 /** The units between a wave's pairs on night `night`. */
 export const memberGapUnits = (night) => (night <= 1 ? NIGHT_ONE_GAP_UNITS : MEMBER_GAP_UNITS);
 /** No wave holds more than this many. */
@@ -40,9 +44,11 @@ export const CAPTAIN_SCALE = Object.freeze({ firstNight: 1.6, later: 2.4 });
 /** Night 1's wave marchers, by wave, stand at this much of a husk's health. At a husk's own, a defender by the fire cut
  *  each down in about 4 s and the night's twelve held a hostile within 8 m of them for 47 to 54 s of the brief's 60 (J1
  *  on 39e380b5 and dc53c830). At 1.25 in every wave a level-1 defender fell to 26 % in wave 1 and kept over 80 % of a
- *  levelled bar after it (J1 on c264a90f), so wave 1 stays a husk's own and the levelled waves 2 and 3 carry 1.4. Later
- *  nights bring more marchers and ember elites instead. */
-export const NIGHT_ONE_MARCHER_SCALE = Object.freeze([1, 1.4, 1.4]);
+ *  levelled bar after it (J1 on c264a90f), so wave 1 stays a husk's own. At 1.4 the levelled bot's 10 s trace never
+ *  read below 80 % in waves 2 and 3, and it stood idle at the fire for about 40 of each wave's 72 s (J1 on 8c63a209,
+ *  two takes: 56 and 45 s engaged, lowest health 49 and 43 %, in wave 1), so they carry 1.8: the night gets harder as
+ *  it goes and each later fight lasts longer. Later nights bring more marchers and ember elites instead. */
+export const NIGHT_ONE_MARCHER_SCALE = Object.freeze([1, 1.8, 1.8]);
 /** The horn clears room only among mobs farther than this from the player, farthest first, so what it retires is the
  *  day's population least in play; at 30 m a mob can still be seen leave, which is why it goes through the death
  *  dissolve rather than vanishing. */

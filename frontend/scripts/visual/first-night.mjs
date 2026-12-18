@@ -49,6 +49,7 @@ import { firstNightVerdict, aimStep, tickBeats, installNoticeLog, isHornKey, exi
 import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
 import { BASE_MOVE_SPEED } from '../../src/game/locomotion.js';
 import { GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
+import { WAVE_UNITS, unitsIntoNight } from '../../src/night/siegeDirector.js';
 
 const PORT = probePort(import.meta.url);
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -212,6 +213,9 @@ async function main() {
     };
 
     const p = { lowest: 1, hits: 0, engagedSec: 0, flameLow: null, flameAtDawn: null, deaths: 0 };
+    // The same two numbers by wave (from its launch to the next one's): which wave the pressure came from, which the
+    // 10 s trace samples too sparsely to say.
+    const byWave = WAVE_UNITS.map(() => ({ lowest: 1, engagedSec: 0 }));
     let prev = null;
     let form = null; // { since, behindSec }
     let lastG = -10, lastClick = -10, lastFrame = -FRAME_EVERY_S, lastRoar = -10;
@@ -267,6 +271,10 @@ async function main() {
       if (n.alive && n.maxHealth > 0) p.lowest = Math.min(p.lowest, n.health / n.maxHealth);
       if (prev && n.alive && n.health < prev.n.health) p.hits += 1;
       if (i.hostiles?.within8m > 0) p.engagedSec += dt;
+      const units = n.isDay ? -1 : unitsIntoNight(n.gameTime);
+      const wave = units < 0 ? null : byWave[WAVE_UNITS.findLastIndex((u) => units >= u)];
+      if (wave && n.alive && n.maxHealth > 0) wave.lowest = Math.min(wave.lowest, n.health / n.maxHealth);
+      if (wave && i.hostiles?.within8m > 0) wave.engagedSec += dt;
       if (!n.isDay && Number.isFinite(n.hearthFlame)) p.flameLow = Math.min(p.flameLow ?? 1, n.hearthFlame);
       if (now - lastFrame >= FRAME_EVERY_S) {
         lastFrame = now;
@@ -347,7 +355,8 @@ async function main() {
     }
     for (const k of [...keys]) await hold(k, false);
     if (!existsSync(join(OUT, 'hero.jpg'))) await grab(page, 'hero.jpg', 88, report);
-    report.pressure = { lowestHealth: +p.lowest.toFixed(3), hitsTaken: p.hits, engagedSec: +p.engagedSec.toFixed(1), flameLow: p.flameLow, flameAtDawn: p.flameAtDawn, flameOff: FLAME_OFF, deaths: p.deaths };
+    report.pressure = { lowestHealth: +p.lowest.toFixed(3), hitsTaken: p.hits, engagedSec: +p.engagedSec.toFixed(1), flameLow: p.flameLow, flameAtDawn: p.flameAtDawn, flameOff: FLAME_OFF, deaths: p.deaths,
+      byWave: byWave.map((w) => ({ lowestHealth: +w.lowest.toFixed(3), engagedSec: +w.engagedSec.toFixed(1) })) };
     report.verdict = firstNightVerdict({ log: report.log, pressure: report.pressure });
     report.economy = economy.close();
     const econ = economyReport(report.economy);

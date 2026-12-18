@@ -46,7 +46,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dedupe } from '../ci/registry-dedupe.mjs';
+import { dedupe, RANK } from '../ci/registry-dedupe.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 export const LOCK = 'land:landing';
@@ -557,21 +557,24 @@ function main(argv) {
 
 /**
  * PURE. One registry row per id after merging main in: where an id comes out twice and one copy is main's own line,
- * that copy stays, since main is what landed; any other repeat goes by registry-dedupe (the copy furthest along).
- * The kept row takes the first copy's place.
+ * that copy stays, since main is what landed, unless another copy is further along (closed is final, so a row this
+ * branch closed stays closed though main still holds it open); any other repeat goes by registry-dedupe (the copy
+ * furthest along). The kept row takes the first copy's place.
  * @param {string} text the merged registry
  * @param {string} mainText main's registry
  * @returns {{text: string, collapsed: string[], conflicts: string[]}}
  */
 export function collapseAfterMerge(text, mainText) {
-  const idOf = (line) => {
+  const rowOf = (line) => {
     try {
       const row = line.trim() ? JSON.parse(line) : null;
-      return row && typeof row.id === 'string' ? row.id : null;
+      return row && typeof row.id === 'string' ? row : null;
     } catch {
       return null;
     }
   };
+  const idOf = (line) => rowOf(line)?.id ?? null;
+  const rank = (line) => RANK[rowOf(line)?.state] ?? -1;
   const onMain = new Map();
   for (const line of mainText.split('\n')) {
     const id = idOf(line);
@@ -588,7 +591,7 @@ export function collapseAfterMerge(text, mainText) {
   for (const [id, at] of copies) {
     if (at.length < 2) continue;
     const mainAt = at.find((i) => lines[i] === onMain.get(id));
-    if (mainAt === undefined) continue;
+    if (mainAt === undefined || at.some((i) => rank(lines[i]) > rank(lines[mainAt]))) continue;
     lines[at[0]] = lines[mainAt];
     for (const i of at.slice(1)) drop.add(i);
     collapsed.push(id);

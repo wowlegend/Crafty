@@ -159,9 +159,12 @@ test.describe('the dragon fight', () => {
 
     // Thawed, the parried bite never lands, and the move machine has cancelled it.
     const after = await page.evaluate(async () => {
-      const call = (n) => window.__craftyTest.call(n);
+      const call = (n, ...a) => window.__craftyTest.call(n, ...a);
       const frame = () => new Promise((r) => requestAnimationFrame(r));
       const store = window.useGameStore;
+      // Calm, so no fresh move can start: a slow runner's first frame after the thaw can land past the whole stagger,
+      // and a new bite or roar there read as the parried bite still running.
+      call('pinDragon', { pinned: true, calm: true });
       const bites = [];
       const real = store.getState().damagePlayer;
       store.setState({ damagePlayer: (amount, source, ...rest) => { if (/Bite/.test(String(source))) bites.push(amount); return real?.(amount, source, ...rest); } });

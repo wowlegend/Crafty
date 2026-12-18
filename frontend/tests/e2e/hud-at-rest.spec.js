@@ -363,6 +363,21 @@ for (const vp of [
         expect.soft(Math.abs(m.at - m.cost / 100) * m.px, `the ${m.cost} mark sits off its price along the track at ${vp.name}: ${JSON.stringify(m)}`).toBeLessThanOrEqual(3);
         expect.soft(m.shown, `the ${m.cost} mark is not on screen inside the ember bar at ${vp.name}: ${JSON.stringify(m)}`).toBe(true);
       }
+      // Which verb each mark pays for (REVIEW:w3a-pr-b:ember-marks-name-no-verb): a chip per verb under the track, its
+      // key in type a player can read, on screen, the chips apart from each other.
+      const chips = await page.evaluate(() => [...document.querySelectorAll('[data-testid="ember-verb"]')].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { key: el.textContent, lit: el.getAttribute('data-lit') === 'true', x: r.x, y: r.y, right: r.right, bottom: r.bottom,
+          h: r.height, font: parseFloat(getComputedStyle(el).fontSize) };
+      }));
+      console.log(`hud-at-rest ${vp.name} ember chips: ${JSON.stringify(chips.map((c) => [c.key, c.lit, Math.round(c.x), Math.round(c.y), Math.round(c.h), c.font]))}`);
+      expect(chips.map((c) => [c.key, c.lit]), `the ember chips' keys or lit states at ${vp.name}`)
+        .toEqual([['V', true], ['Z', true], ['X', false], ['R', false]]);
+      for (const c of chips) {
+        expect.soft(c.font >= 10 && c.h >= 12, `the ${c.key} chip is too small to read at ${vp.name}: ${JSON.stringify(c)}`).toBe(true);
+        expect.soft(c.x >= -0.5 && c.y >= -0.5 && c.right <= vw + 0.5 && c.bottom <= vh + 0.5, `the ${c.key} chip lies off screen at ${vp.name}`).toBe(true);
+      }
+      expect.soft(pairs(chips.map((c) => ({ ...c, id: c.key }))), `ember chips overlap at ${vp.name}`).toEqual([]);
       await check('at rest with the ember marks', []);
       await page.evaluate((t) => window.useGameStore.setState({ ember: 25, unlockedTalents: t }), talentsBefore);
 

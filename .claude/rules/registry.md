@@ -94,6 +94,8 @@ closure, note, kind, area, lane and acceptance (R4).
 4. Append new rows at the end: the file merges by union, and `registry-dedupe.mjs` collapses a row a merge left
    twice, keeping the copy furthest along (closed, then in flight, then open) and dropping the other copy's edits, so
    read what it drops.
+5. A row deferred for a budget (bundle size, draw calls, frame time) states the budget's figure in its note, and the
+   next unit in that area re-reads the figure before it carries the deferral on.
 
 ## Merging main into a lane
 

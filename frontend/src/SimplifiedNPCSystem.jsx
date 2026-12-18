@@ -6,7 +6,7 @@ import { XPOrbRender, LootDropRender, LootPopRender } from './render/pickupVfx';
 import { DeathFxRender } from './render/deathVfx';
 import { getItemRarity } from './data/items.js';
 import { MobModel } from './render/MobModel';
-import { EnemyProjectileSystem } from './systems/EnemyProjectileSystem';
+import { EnemyProjectileSystemInWorld } from './systems/EnemyProjectileSystem';
 import { SpawnerSystem } from './systems/SpawnerSystem';
 import { isRenderableMob } from './systems/corpseSweep.js';
 import { AIWorkerSystem } from './systems/AIWorkerSystem';
@@ -118,7 +118,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
       <SpawnerSystem />
       <AIWorkerSystem />
       <CombatSystem setDamageNumbers={setDamageNumbers} setShockwaves={setShockwaves} damageId={damageId} />
-      <EnemyProjectileSystem />
+      <EnemyProjectileSystemInWorld />
       <XPOrbSystem />
       <LootSystem />
 

@@ -448,6 +448,10 @@ export function eyeShotVerdict({ cycle, heading, stand, before, after, handsBase
   return { valid: why.length === 0, why };
 }
 
+/** A capture frame copies each mob's place to its model, so a model drawn farther than this from its live mob was not
+ *  drawn this frame: the stale pig of REVIEW:w3a-pr-a:stale-model-in-one-frame stood about 1 and then 1.7 m from its mob. */
+const DRIFT_M = 0.5;
+
 /**
  * Why a combat frame (lookbook.mjs shootCombat) is not the moment it stages; `[]` when it is. A combat frame holds one
  * staged thing in front of the eye, so anything else in it is a contamination the frame would be judged with: a hostile
@@ -464,12 +468,17 @@ export function combatVerdict({ cast, after, frame, toasts, spellsAfter, left = 
   if (!(toasts === 0)) why.push(Number.isFinite(toasts) ? `${toasts} toast(s) up` : 'toasts not counted');
   if (!frame || !Array.isArray(frame.mobs) || !Number.isFinite(frame.spells)) why.push('frame contents not read');
   else {
-    const ghosts = frame.mobs.filter((m) => !m.entity).length;
+    const twins = frame.mobs.filter((m) => !m.entity && m.twin).length;
+    if (twins) why.push(`${twins} mob model(s) drawn in view on a mob another model already draws`);
+    const ghosts = frame.mobs.filter((m) => !m.entity && !m.twin).length;
     if (ghosts) why.push(`${ghosts} mob model(s) drawn in view with no live mob`);
+    const drifted = frame.mobs.filter((m) => m.entity && m.driftM > DRIFT_M).map((m) => `${m.type} ${m.driftM} m`);
+    if (drifted.length) why.push(`mob model(s) drawn away from where their mob stands: ${drifted.join(', ')}`);
     const strays = frame.mobs.filter((m) => m.entity && m.hostile && !m.staged).map((m) => m.type);
     if (strays.length) why.push(`unstaged hostile(s) in view: ${strays.join(', ')}`);
     const staged = frame.mobs.filter((m) => m.staged);
     if (!cast && staged.length === 0) why.push('the staged mob is not drawn in view');
+    if (staged.length > 1) why.push(`${staged.length} staged mobs drawn in view; the stage put one`);
     for (const m of staged) if (!(m.health >= m.maxHealth)) why.push(`the staged ${m.type} is hurt: ${m.health}/${m.maxHealth}`);
     const want = cast ? 1 : 0;
     if (frame.spells !== want) why.push(`${frame.spells} spell(s) drawn in view; the stage put ${want}`);

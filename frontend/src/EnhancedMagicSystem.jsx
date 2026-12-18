@@ -95,6 +95,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     })));
     registerTestHook('readSpentProjectiles', () => spentRef.current.map((s) => ({ ...s })));
     registerTestHook('readChainArcs', () => chainRef.current.map((c) => ({ ...c })));
+    registerTestHook('readImpactPools', () => spellVfx?.impactPoolsLive() ?? null);
   }, []);
 
   const applyBurnEffect = useCallback((mobId, duration, dps) => {
@@ -183,6 +184,11 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
 
     // (2) Transient bloom-spike (~80ms) — the flash that sells the hit.
     if (store.triggerBloomSpike) store.triggerBloomSpike(80);
+
+    // (2b) The ground's half of the contact: a scorch, frost, violet scorch or void mark on the floor under the impact,
+    // a ring run out across it, and chunky debris thrown up (render/impactGrammar.js). Drawn once the spell chunk has
+    // arrived, as the rest of the impact's look is.
+    spellVfx?.spawnImpact(position, spellType, store.getMobFloor);
 
     // (3) Camera-shake — spells previously never shook. Harder on a kill. The shake loop
     // is itself inert in capture mode (the player loop early-returns before reading it).
@@ -321,6 +327,8 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       // (3) impact spray at the strike point — seeded GPU sparks + shockwave ring + light
       //     pop (camera-shake + bloom-spike are inert in capture by design).
       createSpellImpact(impactPos, spellType, true);
+      // The capture clock is frozen, so the impact's marks and debris are shown part way into their life.
+      spellVfx?.advanceImpactPools(spellVfx.STAGED_IMPACT_AGE_MS);
     }});
   }, [spawnTelegraph, createSpellImpact]);
 
@@ -336,6 +344,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     // R2.6: the player's spells hang mid-flight through a hitstop, like everything else in the world.
     const delta = capture ? 0 : worldDelta(frameDelta);
     const deltaMs = delta * 1000;
+    spellVfx?.advanceImpactPools(deltaMs);
 
     let survivingProjectiles = [];
     // Sub-stepped, checked every half metre (R7.9): one end-of-frame check let a slow frame carry a spell through a
@@ -543,7 +552,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
   });
 
   if (!vfx) return <group />;
-  const { EnhancedSpellProjectile, SpellImpactPop, CastTelegraph, ChainArc } = vfx;
+  const { EnhancedSpellProjectile, SpellImpactPop, CastTelegraph, ChainArc, ImpactPools } = vfx;
   return (
     <group>
       {projectiles.map(projectile => (
@@ -561,6 +570,8 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       {chainArcs.map(arc => (
         <ChainArc key={arc.id} arc={arc} />
       ))}
+
+      <ImpactPools />
     </group>
   );
 });
