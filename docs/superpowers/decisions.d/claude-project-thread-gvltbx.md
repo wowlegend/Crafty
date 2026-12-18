@@ -44,4 +44,9 @@ and passed or failed on names, not on what is drawn; they now ask the pure modul
 fresh reviewer of the range caught what the smooth-shading change missed: the worker redrew a neighbour only for an
 edit on the border column, the one-cell apron's rule, so with a two-cell apron a dig one column further in left the
 neighbour's border shaded from the old ground. The apron is now the one constant both the mesher and the redraw read
-(`seamNeighbours` takes every column within APRON), and a gate digs at the second column.
+(`seamNeighbours` takes every column within APRON), and a gate digs at the second column. CI then caught three
+script ratchets (history comments, capture guards, the gate-shape ledger) that this lane never ran: on a Node older
+than the floor some of `tests/scripts` fail for the environment, and the lane read the whole folder as noise. Most of
+it runs on any Node. Process fix for the next lane: run `tests/scripts` on the lane and on main in the same checkout
+and read only the files that fail on the lane alone; the landmark field now decides capture in one place, and the
+total of capture guards fell by one.
