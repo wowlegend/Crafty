@@ -98,7 +98,7 @@
      changed** (`buildsBeforePush`, `budgetCheck`; `bundle-budget.mjs` reads `BUNDLE_BUDGET_DIR`). It refines item
      796, which named the pre-push hook: item 24 took builds out of that hook for the SSD, and the costly case is the
      merge with main, which only prepare makes. #143's merge of #142 was 629 B over its budget and CI said so 40
-     minutes later; the build here says it in about two minutes and pushes nothing. A failure leaves the merge and the
+     minutes later; the build here (Rolldown, about 4 s) says it and pushes nothing. A failure leaves the merge and the
      fold committed; `--no-build` skips the check. Mutation-proven (BB1 to BB3).
 
 ## 2026-12-18 (World W2: the WebGPU sky draws again) — [LOOP]

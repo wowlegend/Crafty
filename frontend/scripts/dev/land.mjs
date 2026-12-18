@@ -299,7 +299,7 @@ function landedClaimsHere(number, root = ROOT) {
 /**
  * PURE: whether prepare builds the merged branch before it pushes: when it differs from main in what ships (app source
  * other than its colocated tests, the dependencies, the build config, the public files). #143 pushed a merge of main
- * whose boot set was 629 B over its byte budget, found 40 minutes later in CI; a build here finds it in two.
+ * whose boot set was 629 B over its byte budget, found 40 minutes later in CI; a build here (about 4 s) finds it first.
  */
 export function buildsBeforePush(changed) {
   return changed.some((f) => /^frontend\/(src\/(?!.*\.test\.[jt]sx?$)|public\/|package(-lock)?\.json$|vite\.config\.)/.test(f));
