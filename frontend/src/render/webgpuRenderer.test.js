@@ -46,6 +46,8 @@ const CanvasTextStub = () => null;
 vi.mock('./canvasText.jsx', () => ({ CanvasTextComponent: CanvasTextStub }));
 const NodePostStub = () => null;
 vi.mock('./nodePostFx.jsx', () => ({ NodePostFX: NodePostStub }));
+const createHeightFogNodeStub = () => ({ name: 'height fog (node)' });
+vi.mock('./heightFogNode.js', () => ({ createHeightFogNode: createHeightFogNodeStub }));
 
 const { createWebGPURenderer } = await import('./webgpuRenderer.js');
 const { activeTerrainMaterial, setActiveTerrainMaterial, terrainMaterial } = await import('../world/terrainMaterial.js');
@@ -62,6 +64,7 @@ const { valueFloorInstaller, setValueFloorInstaller } = await import('./valueFlo
 const { outlinesComponent, setOutlinesComponent } = await import('./Outlines.jsx');
 const { textComponent, setTextComponent } = await import('./Text.jsx');
 const { nodePostFx, setNodePostFx } = await import('./postFxSlot.jsx');
+const { heightFogNodeFactory, setHeightFogNodeFactory } = await import('./heightFog.js');
 
 describe('the WebGPU renderer factory', () => {
   it("returns three's WebGPURenderer only once init() has finished, with R3F's defaults and the game's options", async () => {
@@ -179,5 +182,11 @@ describe('the WebGPU renderer factory', () => {
     setNodePostFx(null);
     await createWebGPURenderer({ canvas: {} }, {});
     expect(nodePostFx(), 'no grade, bloom, anti-aliasing or hands: pmndrs postprocessing is WebGL only').toBe(NodePostStub);
+  });
+
+  it('installs the height fog node before it returns', async () => {
+    setHeightFogNodeFactory(null);
+    await createWebGPURenderer({ canvas: {} }, {});
+    expect(heightFogNodeFactory(), 'the far land would wash white: three builds scene.fog as distance fog with no height term').toBe(createHeightFogNodeStub);
   });
 });
