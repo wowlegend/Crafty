@@ -56,8 +56,19 @@ D+4. **The camera sweep starts inside the body, sees fresh blocks, and lies leve
 D+5. **`land.mjs prepare` runs knip in both of CI's modes after the build and the byte budget** (`budgetCheck`). #148
    gave one constant a second name; knip reports that as a duplicate export, the commit hook does not run knip, and CI
    failed it 40 minutes after the push while the lock was held. Each mode takes about 3 s here. Shard 6's lantern beat
-   then failed all three tries on two heads: since main took the eased Hearth ground, its steps from play to the stand
-   take 42 to 73 s where they took 7 s on 2257d781, a slowdown passed to the world thread; #148 released the lock for it.
-   **Reflection:** every CI-only step that needs no network or browser and runs in seconds belongs in prepare, where a
-   failure costs seconds and not a held lock; and a beat that slows on every head after one landing is a performance
-   finding about that landing, not a flaky test.
+   then failed all three tries on two heads, and this record first blamed main's eased Hearth ground; the world thread
+   found the ground builds as fast as before, and the next head passed the beat first try in 64 s, so busy CI machines
+   were the cause. **Reflection:** every CI-only step that needs no network or browser and runs in seconds belongs in
+   prepare, where a failure costs seconds and not a held lock; and a slowdown is blamed on a landing only after one
+   head before and one after it are timed on the same kind of machine.
+
+## 2026-12-18 (the language test taps the gear on an iPad) — [LOOP]
+
+D+6. **`locale-setting.spec.js` taps the HUD gear on an iPad viewport with a touch context, not a desktop click.** The
+   gear shows while the input gate is live, which on a desktop means the pointer is locked: no desktop player can click
+   it. When CI's Chromium granted the world-ready auto-lock inside a Playwright evaluate's user activation (item 377's
+   mechanism), the click's pointerdown went to the locked canvas on every retry for the test's 240 s budget: 3 of 3 on
+   3d8a1178 and 21ed18d7, once each on 12ad4ca7, a0f7fd1e, 4df19b9e and f2dc22f8. The touch fixture grants no lock that
+   no gesture asked for, and a finger on the gear is a path a player has. The assertions are unchanged.
+   **Reflection:** a spec whose input no player can make fails by chance and reads as a flake; before retrying one, ask
+   which player makes that input on that device.
