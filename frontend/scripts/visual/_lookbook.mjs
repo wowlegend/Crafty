@@ -67,18 +67,19 @@ export const LOOKBOOK_SETS = Object.freeze(['hero', 'eye', 'clips', 'material', 
 
 /**
  * THE WILD SET (--sets wild): three places past the home valley, on seed 12345, each chosen from the generator for the
- * one thing it shows (tests/gates/lookbook-plan-gates.test.js holds each to it, so a world change that moves the thing
+ * one thing it shows (tests/gates/lookbook-wild-gates.test.js holds each to it, so a world change that moves the thing
  * away fails there and not in a frame nobody reads):
  *   wild-river   above a river 2.4 km east, looking down it toward the coast: the water, its banks and the cut valley;
  *   wild-vista   on a snow peak 2.3 km out, looking 1.65 km across the wild lands at a great landmark: the regions, the
  *                far field and a landmark seen from afar;
- *   wild-hollow  in a jungle gully under a 100 m wall, looking up it: the smooth ground's occlusion in a hollow.
+ *   wild-hollow  at the mouth of a dry jungle gully 1.3 km west, looking up it at its 58 m head wall: the smooth
+ *                ground's occlusion in a hollow.
  * The camera is pinned, as in the hero set, and the chunks round it stream in before the first shot (WILD_STREAM).
  */
 export const WILD_PLACES = Object.freeze([
   { id: 'wild-river', position: [2328, 62, 806], lookAt: [2365, 28, 1043] },
   { id: 'wild-vista', position: [355, 199, 2080], lookAt: [-568, 164, 712] },
-  { id: 'wild-hollow', position: [-982, 52, 485], lookAt: [-1052, 60, 425] },
+  { id: 'wild-hollow', position: [-1261, 86, 374], lookAt: [-1208, 92, 283] },
 ]);
 /** How long the wild set waits, at most, for the ground under a place's look point to load, and how long after. */
 export const WILD_STREAM = Object.freeze({ maxMs: 45000, pollMs: 1000, afterMs: 4000 });
