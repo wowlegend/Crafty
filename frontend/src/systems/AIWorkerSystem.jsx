@@ -31,6 +31,7 @@ import { takeTick } from '../game/frameStep.js';
 import { damageArgsForAttack } from '../game/mobDamage.js';
 import { buildMobPayload, applyMobUpdate } from '../game/mobStateSync.js';
 import { EVENTS, emit } from '../game/eventBus.js';
+import { simSeed } from '../game/simRandom.js';
 
 // AIWorkerSystem -- bridges mob AI to a Web Worker at 15Hz (movement/attacks/aggro), processes
 // knockback main-thread, and runs the ambient hub-NPC routine. Extracted VERBATIM from
@@ -39,10 +40,6 @@ import { EVENTS, emit } from '../game/eventBus.js';
 
 // S2-B2-pre-M2 perf: the AI worker bridge ticks at this rate, not render rate (see AIWorkerSystem).
 const AI_TICK_SEC = 1 / 15;
-
-// A fixed, documented seed for capture runs. Named rather than inline so it cannot quietly differ
-// between the two places that would otherwise have to agree.
-const CAPTURE_AI_SEED = 'crafty-capture-ai-v1';
 
 // Enemy-presence audio: a single global cooldown so a whole siege turning aggro snarls ONCE, not 20x.
 const AGGRO_GROWL_COOLDOWN_SEC = 2.5;
@@ -245,20 +242,9 @@ export const AIWorkerSystem = () => {
       now,
       delta: tickDelta,
       mobs: mobsData,
-      // DECLARE determinism to the worker rather than letting it infer. A worker is its own module
-      // realm, so isCaptureMode() is structurally unreachable inside ai.worker.js — its wander logic was
-      // deterministic only because the early return above means this post never happens under capture.
-      // That is an accident, not a guarantee: move that return and the nondeterminism returns silently,
-      // inside a worker, where the visual harness would show it as an unexplained flapping frame. Null in
-      // normal play, so mobs wander freely for real players.
-      // DEAD UNTIL THE SUPPRESSION BECOMES SUBSTITUTION, and deliberately kept. The useFrame this
-      // sits in early-returns on isCaptureMode() ~69 lines above, so this ternary has evaluated its
-      // capture branch exactly zero times and always yields null. It is scaffolding for the
-      // capture-clock work: the moment that early return is replaced by a seeded tick, the seed has
-      // to already be here. Deleting it would mean re-deriving it later; leaving it undocumented
-      // meant the next reader took it for working plumbing, which is how the CONSUMER of this seed
-      // (the wander re-roll) shipped a constant sequence nobody could observe.
-      captureSeed: isCaptureMode() ? CAPTURE_AI_SEED : null
+      // The worker is its own module realm, so the run's seed (game/simRandom.js, `?seed=`) reaches its wander
+      // re-roll only by message: a replayed seed then replays where an idle mob strolls, not only what spawned.
+      wanderSeed: `sim:${simSeed()}`,
     });
   });
 

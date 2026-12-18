@@ -7,6 +7,7 @@
 // underscore: a helper, not a probe; it binds no port.
 import { LOOK_BASE_SENSITIVITY } from '../../src/input/touchMath.js';
 import { GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
+import { ARRIVED_M } from '../../src/night/siegeDirector.js';
 
 /** A run that could not reach a verdict for a reason outside the game's play: no build, no seam, no renderer. */
 export class CouldNotCheck extends Error {}
@@ -82,7 +83,7 @@ export const FIRST_NIGHT_BEATS = Object.freeze([
 ]);
 
 /** The pressure a lived night must put on the player (brief, acceptance 2). Health is a share of the maximum. */
-export const PRESSURE_BAND = Object.freeze({ lowestHealth: Object.freeze([0.3, 0.85]), engagedSec: 60 });
+export const PRESSURE_BAND = Object.freeze({ lowestHealth: Object.freeze([0.3, 0.85]), engagedSec: 60, marcherHoldSec: 30 });
 
 const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
@@ -133,6 +134,18 @@ function flameVerdict(p) {
 }
 
 /**
+ * A marcher that stood within 3 m of one point short of the brazier for `maxSec` or more was wedged, not marching
+ * (REVIEW:first-night:marchers-stall-se): the flame then reads a quiet night that the siege never delivered. A run that
+ * never read a hold is a miss, said so, so a probe that stopped watching cannot pass.
+ */
+function holdVerdict(p, maxSec) {
+  const h = p?.marcherHold;
+  if (!h || !Number.isFinite(h.sec)) return { id: 'marcherHold', ok: false, why: 'no marcher hold read' };
+  const where = h.at ? ` at (${h.at.join(', ')})` : '';
+  return { id: 'marcherHold', ok: h.sec < maxSec, why: `longest marcher hold ${h.sec.toFixed(0)} s${where} (under ${maxSec} s)` };
+}
+
+/**
  * The pressure numbers in or out of the band: [{ id, ok, why }]. `p`: { lowestHealth (a share, 0-1), engagedSec,
  * flameLow (the Hearth flame's lowest, 0-1, or null where the build has no flame), flameAtDawn, flameOff (the run's
  * declaration that the flame is switched off) }.
@@ -144,6 +157,7 @@ export function pressureVerdict(p, band = PRESSURE_BAND) {
     { id: 'lowestHealth', ok: Number.isFinite(h) && h >= lo && h <= hi, why: `lowest health ${Number.isFinite(h) ? `${Math.round(h * 100)} %` : 'unread'} (band ${lo * 100}-${hi * 100} %)` },
     { id: 'engaged', ok: Number(p?.engagedSec) >= band.engagedSec, why: `${Number(p?.engagedSec || 0).toFixed(0)} s engaged (at least ${band.engagedSec} s)` },
     flameVerdict(p),
+    holdVerdict(p, band.marcherHoldSec),
   ];
 }
 
@@ -214,5 +228,57 @@ export function aimStep(from, to, { sensitivity = 1, maxPx = 160 } = {}) {
   return {
     dx: clamp((wrapDeg(to.heading - from.heading) * DEG) / k),
     dy: clamp((-(to.pitch - from.pitch) * DEG) / k),
+  };
+}
+
+/**
+ * THE TRACE'S READINGS. The seam lists a position as [x, y, z] (render/lookbookSeam.js mobs(), info()). A played night
+ * needs a GPU, so these are plain functions a node gate reads first (tests/gates/first-night-trace-gates.test.js).
+ */
+export const distXZ = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+/** A reading for the trace: a point to 0.1 m, anything else as read. */
+export const traceRound = (v) => (Array.isArray(v) ? v.map((x) => +Number(x).toFixed(1)) : v);
+
+/** Each live siege member night() lists, as mobs() places it: where it stands, how far from the brazier and the body. */
+export function marchersAt(n, mobs, body, brazier) {
+  const ids = new Set((n?.siege?.members || []).map((m) => m.id));
+  return mobs.filter((m) => ids.has(m.id)).map((m) => ({
+    id: m.id, x: +m.position[0].toFixed(1), z: +m.position[2].toFixed(1),
+    brazierM: +distXZ(m.position, brazier).toFixed(1), bodyM: body ? +distXZ(m.position, body).toFixed(1) : null,
+  }));
+}
+
+/** The hostiles within `within` metres of `body` on the ground plane, as `type@x,y,z` to the metre. */
+export const hostilesNear = (mobs, body, within) => mobs
+  .filter((m) => m.hostile && distXZ(m.position, body) < within)
+  .map((m) => `${m.type}@${m.position.map((v) => v.toFixed(0)).join(',')}`);
+
+/** A marcher this near the brazier has arrived, and standing there is the siege working: the march's own ARRIVED_M,
+ *  and a metre more for the brazier's collider holding it off. */
+export const HOLD = Object.freeze({ radiusM: 3, arrivedM: ARRIVED_M + 1 });
+
+/**
+ * PURE but stateful: the longest any marcher stood within `radiusM` of one point short of the brazier. `tick(sec,
+ * marchers)` takes the play clock in seconds and marchersAt's rows; a marcher leaving the circle starts a new hold where
+ * it stands, and one that arrives or dies ends its hold. `longest()` is { sec, id, at } ({ sec: 0 } when none held).
+ */
+export function makeHoldWatch({ radiusM = HOLD.radiusM, arrivedM = HOLD.arrivedM } = {}) {
+  const runs = new Map();
+  let best = { sec: 0, id: null, at: null };
+  return {
+    tick(sec, marchers) {
+      const live = new Set();
+      for (const m of marchers || []) {
+        live.add(m.id);
+        const r = runs.get(m.id);
+        if (m.brazierM <= arrivedM) { runs.delete(m.id); continue; }
+        if (!r || Math.hypot(m.x - r.x, m.z - r.z) > radiusM) { runs.set(m.id, { x: m.x, z: m.z, since: sec }); continue; }
+        const held = sec - r.since;
+        if (held > best.sec) best = { sec: +held.toFixed(1), id: m.id, at: [r.x, r.z] };
+      }
+      for (const id of [...runs.keys()]) if (!live.has(id)) runs.delete(id);
+    },
+    longest: () => ({ ...best }),
   };
 }

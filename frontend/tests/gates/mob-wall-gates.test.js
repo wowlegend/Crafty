@@ -184,7 +184,7 @@ function chase(e, ground, { ticks = 300, dt = 0.1, player = [0, GROUND, 0], noGr
   for (let i = 0; i < ticks; i++) {
     const payload = buildMobPayload(e, { speed: e.speed, heightGrid: noGrid ? null : gridAt(ground, e) });
     posted.length = 0;
-    onmessage({ data: { type: 'TICK', playerPos: player, now, delta: dt, mobs: [payload], captureSeed: null } });
+    onmessage({ data: { type: 'TICK', playerPos: player, now, delta: dt, mobs: [payload], wanderSeed: null } });
     const r = posted[posted.length - 1];
     for (const u of r.updates) applyMobUpdate(e, u);
     snapMob(e, (x, z) => ground(x, z), ground); // AIWorkerSystem's ground snap, the call it makes

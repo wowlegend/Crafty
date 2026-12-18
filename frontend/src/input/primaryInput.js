@@ -52,7 +52,8 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
   // charge the mouse held).
   const releasePrimary = (source, at) => {
     const t = now();
-    if (!isInputLive()) { cancelHeavy(); return; }
+    // A grab made mid-charge fills the hand the heavy would swing with: the charge ends unthrown, as the press refuses one.
+    if (!isInputLive() || getState().voidhandHeld) { cancelHeavy(); return; }
     if (releaseHeavy(t, source, at)) throwHeavy();
   };
   // T, the melee key (Kevin 2026-06-28), has no verb router: Components swings at its keydown, and the charge is the

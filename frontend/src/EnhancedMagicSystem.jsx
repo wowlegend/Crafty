@@ -12,7 +12,7 @@ import { resolveCastBaseDamage, resolveCastManaCost } from './utils/spellCast';
 import { projectileGravity, projectileGrounded, advanceProjectile } from './game/projectilePhysics';
 import { freezeSlowMult } from './game/freeze';
 import { SPELL_TYPES, spellTypeOf } from './game/spells';
-import { BOSS_TARGET_ID } from './game/bossCombat.js';
+import { spellOnDragon } from './game/bossCombat.js';
 import { solveChainTargets } from './game/chainLightning';
 import { SPARK_PROFILE } from './game/spellVisualProfiles';
 import { isCaptureMode } from './devtest/captureMode';
@@ -35,10 +35,6 @@ const SPELLS = simStream('spells');
 // a cast still deals its damage (that lives here) and draws nothing. A failed fetch is tried again on the next cast.
 let spellVfx = null;
 const loadSpellVfx = onceRetrying(() => import('./render/spellVfx').then((m) => (spellVfx = m)));
-
-// Per-frame scratch for the boss proximity test below. See its call site: it held three numbers for
-// one comparison and was allocated once per projectile per frame.
-const _bossVec = new THREE.Vector3();
 
 // An imbued impact asks for its zone with the imbue's verb numbers (game/verbMods.js): how many hostiles it leaps to
 // (imbueChain) and how wide it paints (zoneRadiusMult).
@@ -275,7 +271,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       projectilesRef.current.push(newProjectile);
       projectilesDirty.current = true;
 
-      // True only here, with the projectile out: Components applies an armed imbue's spend to a cast that went out.
+      // Counted here, with the projectile out, so a press refused for mana or life adds no cast to the Stats panel or
+      // the spell achievements. True only here: Components applies an armed imbue's spend to a cast that went out.
+      useGameStore.getState().onSpellCast?.();
       return true;
     }});
 
@@ -470,32 +468,17 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
 
         if (keep) {
           const store = useGameStore.getState();
-          if (store.bossActive && store.getBossPosition) {
-            const bossPos = store.getBossPosition();
-            if (bossPos) {
-              // MODULE SCRATCH, not a fresh Vector3. This ran once per in-flight projectile per FRAME
-              // purely to hold three numbers for one distance comparison -- an allocation in the hottest
-              // loop in the file, for a value that never outlives the `if` below.
-              _bossVec.set(bossPos[0], bossPos[1], bossPos[2]);
-              // Satisfying 3D hit registration for flying Shadow Dragon
-              if (projectile.position.distanceTo(_bossVec) < 6.0) {
-                if (store.damageBoss) {
-                  store.damageBoss(projectile.damage);
-                  store.triggerHitstop?.(hitstopForHit(projectile.damage, store.juiceIntensity ?? 1));
-                  // A spell that burns sets the dragon burning too: its ticks reach it through damageMob, as a mob's do
-                  // (game/bossCombat.js BOSS_TARGET_ID; reset plan row 25).
-                  const sec = SPELL_TYPES[projectile.type]?.secondary;
-                  if (sec?.type === 'burn') applyBurnEffect(BOSS_TARGET_ID, sec.duration, sec.damagePerSecond);
-                }
-                countLanding(projectile);
-                createSpellImpact(projectile.position, projectile.type);
-                if (playSpatialSound) {
-                  playSpatialSound('magicHit', projectile.position, 1.2, 30);
-                }
-                keep = false;
-                spentBy = 'boss';
-              }
+          const bossPos = store.bossActive && store.getBossPosition ? store.getBossPosition() : null;
+          const sec = SPELL_TYPES[projectile.type]?.secondary;
+          if (spellOnDragon(projectile.position, bossPos, projectile.damage, sec, { damageBoss: store.damageBoss, burn: applyBurnEffect })) {
+            if (store.damageBoss) store.triggerHitstop?.(hitstopForHit(projectile.damage, store.juiceIntensity ?? 1));
+            countLanding(projectile);
+            createSpellImpact(projectile.position, projectile.type);
+            if (playSpatialSound) {
+              playSpatialSound('magicHit', projectile.position, 1.2, 30);
             }
+            keep = false;
+            spentBy = 'boss';
           }
         }
       }

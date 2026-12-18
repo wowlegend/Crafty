@@ -10,14 +10,16 @@ import * as THREE from 'three';
  *   the day-phase dial at dusk and at night; the objective line (its name and its distance); the IMBUE tell; the quest
  *   line with a hunt under way, on desktop and on touch, and the opened list; the hotbar's level; the compass strip (the
  *   eight points, HOME, the shrine, the Blight Heart); the toast stack carrying the dusk warning, a siege, a dawn with
- *   its loot, the dragon's defeat and an Aspect's unlock; a first session's controls card and the H hint it folds to;
+ *   its loot, the dragon's defeat, an Aspect's unlock, and the quest, loot, reward and weather news, each built the way
+ *   its call site builds it; a first session's controls card and the H hint it folds to;
  *   and the level-up banner at the screen's centre.
  * A word is two or more Latin letters in a row, or a letter written onto a number (a unit: "69m"). Allowed, and named
  * here: what a key prints (KEY_MAP's key names: R, Tab, Shift, WASD, ESC, F3, ...), digits, and the four Aspect names
  * (WILDHEART, VOIDHAND, SOULBIND, ELEMANCER), which keep their English in every locale as the controls do.
  * NOT SCANNED: a quest that is not a hunt keeps the words it was authored with (game/questText.js, the quest-text lane);
- * an NPC's name on the compass is the name on its tag; the combat log's plain-text entries and the notification call
- * sites that still pass English literals (registry REVIEW:w2d:notifications-english-literals).
+ * an NPC's name on the compass is the name on its tag; an item and an achievement keep the names they were authored
+ * with in every language, so their toasts here carry a dawn loot name and a Chinese title in those places; the
+ * combat log's plain-text entries. No call site passes an English literal (tests/gates/notice-literal-gates.test.js).
  */
 vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
 import { isTouchUIMode } from '../../src/input/touchDevice';
@@ -32,6 +34,9 @@ import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
 import { exitCaptureMode } from '../../src/devtest/captureMode.js';
 import { ControlsCard, ControlsHint } from '../../src/ui/CombatInstructions.jsx';
 import { KEY_MAP } from '../../src/game/keyMap.js';
+import { toNotification } from '../../src/ui/notifications.js';
+import { questTitleVar } from '../../src/game/questText.js';
+import { rewardParts } from '../../src/game/rewardNotice.js';
 
 const KEY_NAMES = KEY_MAP.map((r) => r.key).filter((k) => /^[A-Za-z][A-Za-z0-9]+$/.test(k));
 const PROPER = new RegExp(`\\b(WILDHEART|VOIDHAND|SOULBIND|ELEMANCER|${KEY_NAMES.join('|')})\\b`, 'g');
@@ -63,12 +68,27 @@ const tick = () => act(() => { emitHudTick(0); });
 const HUNT = { id: 'zombie_slayer', mobType: 'zombie', title: 'Zombie Slayer', description: 'Defeat 10 Zombies', icon: 'zombie',
   progress: 3, target: 10, completed: false, claimed: false };
 const HUD_STATE = { selectedBlock: null, inventory: { blocks: {} }, setSelectedBlock: () => {}, setShowSettings: () => {} };
+const HUNT_DONE = { ...HUNT, progress: 10, completed: true };
 const TOASTS = [
   { id: 1, type: 'warn', key: 'notice.dusk' },
   { id: 2, type: 'danger', key: 'notice.siege.ferocious', vars: { n: 5 } },
   { id: 3, type: 'warn', key: 'notice.dawnReward', vars: { xp: 250, coins: 50, item: { key: 'loot.dawn.legendary' } } },
   { id: 4, type: 'danger', key: 'notice.bossDefeated', vars: { boss: { key: 'boss.dragonRisenN', vars: { roman: 'II', n: 2 } }, xp: 900 } },
   { id: 5, type: 'success', key: 'notice.aspect.roar', vars: { key: 'R' } },
+  ...[
+    ['notice.questComplete', 'quest', { vars: { title: questTitleVar(HUNT_DONE) }, each: true }],
+    ['notice.achievementUnlocked', 'achievement', { vars: { title: '\u521d\u6218' }, each: true }],
+    ['notice.questReward', 'reward', { vars: { parts: rewardParts(50, 20, [{ count: 2, item: { key: 'loot.dawn.rare' } }]) }, each: true }],
+    ['notice.questRewardFor', 'reward', { vars: { titles: ['\u521d\u6218'], parts: rewardParts(50, 0) }, each: true }],
+    ['notice.mobDropped', 'loot', { vars: { items: [{ key: 'loot.dawn.rare' }, { key: 'loot.dawn.epic' }] }, each: true }],
+    ['notice.chestDropped', 'loot', { vars: { items: [{ key: 'loot.dawn.rare' }] }, each: true }],
+    ['notice.looted', 'loot', { vars: { items: [{ key: 'loot.dawn.rare' }] }, each: true }],
+    ['notice.lootedMany', 'loot', { vars: { n: 10 }, each: true }],
+    ['notice.xp', 'loot', { vars: { n: 12 }, each: true }],
+    ['notice.weather.snow', 'info'], ['notice.weather.dust', 'info'], ['notice.weather.rain', 'info'], ['notice.weather.clear', 'success'],
+    ['notice.healed', 'reward', { vars: { who: '\u739b\u62c9' }, each: true }],
+    ['notice.guideHint', 'quest', { vars: { who: '\u739b\u62c9' }, each: true }],
+  ].map(([key, type, o], i) => ({ id: 6 + i, ...toNotification(key, type, o) })),
 ];
 
 /** Every piece, rendered in zh-CN, as [name, its text]. */

@@ -115,7 +115,7 @@ export function placeAtHit(h, { editCells, playPlace, cells: solidCells }) {
     const sent = paid.map((c) => ({ x: c.x, y: c.y, z: c.z, seq: solidCells?.add(c.x, c.y, c.z) }));
 
     return new Promise((resolve) => {
-        editCells({ blockType: numericType, cells: sent }, (applied, recordable = applied) => resolve(settle(applied, recordable)));
+        editCells({ blockType: numericType, cells: sent, drop: type === 'chest' ? 'chest' : undefined }, (applied, recordable = applied) => resolve(settle(applied, recordable)));
     });
 
     /** The worker's answer: pay back what it did not fill; credit and sound what it did, and record the cells it filled

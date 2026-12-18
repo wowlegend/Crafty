@@ -179,3 +179,28 @@ describe('initSettingsPersistence hydrate + persist glue (injected storage)', ()
     expect(store.getState().sfxVolume).toBe(1); // defaults, not hydrated
   });
 });
+
+// The language is a setting like the dials: a player who picks Chinese in Settings finds it after a reload
+// (registry AUDIT:replica-1101:4-ui-10). It is restored through the store's setLocale, which fetches the Chinese lines
+// before it flips, never by writing `locale` raw.
+describe('the language persists', () => {
+  it('keeps en and zh-CN and drops anything else', () => {
+    expect(sanitizeSettings({ locale: 'zh-CN' }).locale, 'a saved Chinese locale was dropped').toBe('zh-CN');
+    expect(sanitizeSettings({ locale: 'en' }).locale).toBe('en');
+    expect('locale' in sanitizeSettings({ locale: 'fr' }), 'an unknown locale was kept').toBe(false);
+    expect('locale' in sanitizeSettings({ locale: 7 })).toBe(false);
+  });
+
+  it('restores a saved locale through setLocale, and saves a change of language', () => {
+    const storage = fakeStorage({ [SETTINGS_KEY]: JSON.stringify({ locale: 'zh-CN' }) });
+    const setLocale = vi.fn();
+    const store = fakeStore({ locale: 'en', setLocale });
+    initSettingsPersistence(store, () => false, storage);
+    expect(setLocale, 'the saved locale was not restored through setLocale').toHaveBeenCalledWith('zh-CN');
+    expect(store.getState().locale, 'the locale was written raw, past the lazy line fetch').toBe('en');
+
+    store._change({ locale: 'zh-CN' });
+    store._change({ locale: 'en' });
+    expect(JSON.parse(storage.getItem(SETTINGS_KEY)).locale, 'a change of language was not saved').toBe('en');
+  });
+});

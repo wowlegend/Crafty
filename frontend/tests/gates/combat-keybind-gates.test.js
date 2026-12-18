@@ -49,6 +49,19 @@ describe('the express bindings route the right verb', () => {
   });
 });
 
+describe('a held voidhand block re-skins the express keys as it does the clicks', () => {
+  it('with a block held, T hurls it and F slams it: neither swings the sword nor casts (2 of 2)', () => {
+    const held = { ...LIVE, voidhandHeld: true };
+    expect(routeExpressVerb('KeyT', held), 'T swung the sword through a full hand').toBe('hurl');
+    expect(routeExpressVerb('KeyF', held), 'F cast through a full hand').toBe('slam');
+    expect(routeExpressVerb('KeyT', { ...LIVE, voidhandHeld: false }), 'an empty hand still melees').toBe('melee');
+  });
+
+  it('a held block does not wake a dead player\'s keys', () => {
+    expect(routeExpressVerb('KeyT', { active: true, isAlive: false, voidhandHeld: true })).toBeNull();
+  });
+});
+
 describe('the liveness gate is inside the router, not left to the caller', () => {
   it('a DEAD player fires nothing', () => {
     // Kevin was once killed by being input-dead with no way back (8e68425); firing verbs from a corpse
