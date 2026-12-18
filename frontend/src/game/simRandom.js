@@ -12,20 +12,13 @@ const MAX_SEED = 0xffffffff;
 
 /** PURE. The `seed` parameter of a query string as an integer 0..2^32-1, or null when absent or not one. */
 export function parseSeedParam(search) {
-  if (typeof search !== 'string') return null;
-  const raw = new URLSearchParams(search).get('seed');
-  if (raw === null || !/^\d{1,10}$/.test(raw)) return null;
-  const n = Number(raw);
-  return n <= MAX_SEED ? n : null;
-}
-
-function freshSeed() {
-  if (globalThis.crypto?.getRandomValues) return globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
-  return Math.floor(Math.random() * MAX_SEED);
+  const m = /[?&]seed=(\d{1,10})(?:&|$)/.exec(search);
+  return m && +m[1] <= MAX_SEED ? +m[1] : null;
 }
 
 let generation = 0;
-let seed = parseSeedParam(typeof location === 'undefined' ? null : location.search) ?? freshSeed();
+// A fresh seed needs no crypto: it only has to differ between a player's runs.
+let seed = parseSeedParam(globalThis.location?.search) ?? Math.floor(Math.random() * MAX_SEED);
 
 /** The run's seed: what `?seed=` replays. */
 export const simSeed = () => seed;

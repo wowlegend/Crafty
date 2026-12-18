@@ -55,7 +55,9 @@ const BUDGETS = [
   // The authored dragon's entry in the boss chunk's preload list, 66 B (the body and GLTFLoader load lazily), likewise.
   // The hub buildings' boot wiring and the mobs' box-until-built swap, 742 B (HubRender's lazy loader and fallback,
   // MobModel's ready state; the models, the loader and useShadersBuilt are lazy chunks), likewise.
-  { name: 'index', max: 669_692, actualAtWrite: 669_674 },
+  // The seeded game rolls (game/simRandom.js and the streams its callers take, so one `?seed=` replays a night), 459 B
+  // after their seed read was cut to a regex, likewise, keeping the 38 B main had left (item D+5).
+  { name: 'index', max: 670_151, actualAtWrite: 670_113 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
   // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
   { name: 'three', max: 805_000, actualAtWrite: 744_971 },
