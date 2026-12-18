@@ -1,15 +1,20 @@
 import { describe, it, expect, vi } from 'vitest';
 import { applySlam, SLAM_RADIUS, HURL_DAMAGE, SLAM_DAMAGE_MULT, HURL_KNOCK } from '../../src/game/hurl.js';
 import { createBossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../../src/game/bossCombat.js';
+import { tickZoneEffects, BURN_TICK } from '../../src/game/elementZones.js';
 
 /**
- * THE SLAM REACHES THE DRAGON (REVIEW:w3b:row25-callers-unit-blind, its slam half). HurlSystem's slam step is
+ * THE SLAM AND THE ZONES REACH THE DRAGON (REVIEW:w3b:row25-callers-unit-blind). HurlSystem's slam step is
  * game/hurl.js applySlam: every mob in reach and the dragon while it fights take the slam's damage, and only a mob entity
  * is knocked back. A slam that read the mobs alone left the whole unit suite green, since nothing reached the slam.
  *
- * Mutation-Proof: see the commit trailer (SL1: the slam reads `mobs`, not bossTargets; SL2: the damage multiplier
- * dropped; SL3: the dragon's record knocked back as if it were an entity).
- * BLIND SPOT: the frame that consumes the slam request (world/HurlSystem.jsx) is driven by R3F, not here; the dragon is
+ * The element zones' tick is game/elementZones.js tickZoneEffects: a zone paints the ground, so it burns the dragon only
+ * while the dragon is down on it.
+ *
+ * Mutation-Proof: see the commit trailers (SL1: the slam reads `mobs`, not bossTargets; SL2: the damage multiplier
+ * dropped; SL3: the dragon's record knocked back as if it were an entity; ZN1: the zones read `mobs` alone; ZN2: the
+ * zones drop groundOnly and burn the dragon in the air).
+ * BLIND SPOT: the frames that run these steps (world/HurlSystem.jsx, world/ElementZoneSystem.jsx) are R3F's, not here; the dragon is
  * a record, not the lazy BossEntity that writes it in play.
  */
 const dragonAt = (x, y, z, patch = {}) => {
@@ -42,5 +47,23 @@ describe('a slam beside the dragon', () => {
     const slam = (patch) => applySlam({ center: { x: 0, y: 0, z: 0 } }, [], { radius: SLAM_RADIUS, damageMob: vi.fn(), rec: dragonAt(1, 0, 0, patch) });
     expect(slam({ active: false })).toEqual([]);
     expect(slam({ health: 0 })).toEqual([]);
+  });
+});
+
+describe('a zone under the dragon', () => {
+  const burning = [{ kind: 'burning', pos: { x: 0, y: 0, z: 0 }, radius: 2 }];
+  const burns = (patch) => {
+    const damage = vi.fn();
+    tickZoneEffects(burning, [zombie(7, 1, 0, 0)], damage, dragonAt(1, 0, 0, patch));
+    return damage.mock.calls.map(([id, amount]) => [id, amount]);
+  };
+
+  it('burns the dragon on the ground beside the mob in it', () => {
+    expect(burns({})).toEqual([[7, BURN_TICK], [BOSS_TARGET_ID, BURN_TICK]]);
+  });
+
+  it('does not reach the dragon in the air, or one not fighting', () => {
+    expect(burns({ airborne: true })).toEqual([[7, BURN_TICK]]);
+    expect(burns({ active: false })).toEqual([[7, BURN_TICK]]);
   });
 });
