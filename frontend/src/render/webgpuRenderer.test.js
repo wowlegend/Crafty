@@ -24,8 +24,8 @@ const createFarNode = () => ({ name: 'far field (node)' });
 vi.mock('../world/farFieldNodeMaterial.js', () => ({ createFarFieldNodeMaterial: createFarNode }));
 const createOceanNode = () => ({ name: 'ocean (node)' });
 vi.mock('./oceanNodeMaterial.js', () => ({ createOceanNodeMaterial: createOceanNode }));
-const nodeGrass = { name: 'grass (node)' };
-vi.mock('./grassNodeMaterial.js', () => ({ createGrassNodeMaterial: () => nodeGrass }));
+const nodeMeadow = { name: 'meadow (node)' };
+vi.mock('./meadowNodeMaterial.js', () => ({ createMeadowNodeMaterial: () => nodeMeadow }));
 const nodeSky = { name: 'sky dome (node)' };
 vi.mock('./skyDomeNodeMaterial.js', () => ({ createSkyDomeNodeMaterial: () => nodeSky }));
 const createSparkNode = () => ({ name: 'sparks (node)' });
@@ -53,7 +53,7 @@ const { createWebGPURenderer } = await import('./webgpuRenderer.js');
 const { activeTerrainMaterial, setActiveTerrainMaterial, terrainMaterial } = await import('../world/terrainMaterial.js');
 const { farFieldMaterialFactory, setFarFieldMaterialFactory } = await import('../world/FarField.jsx');
 const { oceanMaterialFactory, setOceanMaterialFactory } = await import('./Ocean.jsx');
-const { currentGrassMaterial, setGrassMaterial } = await import('../OptimizedGrassSystem.jsx');
+const { currentMeadowMaterial, setMeadowMaterial } = await import('./Meadow.jsx');
 const { makeSkyDomeMaterial, setSkyDomeMaterialFactory } = await import('./skyDome.js');
 const { sparkMaterialFactory, setSparkMaterialFactory } = await import('../world/GPUSparkSystem.jsx');
 const { mobToonMaterialClass, setMobToonMaterialClass } = await import('./MobToonMaterial.jsx');
@@ -99,12 +99,12 @@ describe('the WebGPU renderer factory', () => {
     expect(oceanMaterialFactory(), 'the sea would draw as a flat plane: its waves live in the classic patch, which this renderer drops').toBe(createOceanNode);
   });
 
-  it('installs the grass node material before it returns', async () => {
+  it('installs the meadow node material before it returns', async () => {
     const classic = { name: 'classic' };
-    setGrassMaterial(classic);
-    expect(currentGrassMaterial()).toBe(classic);
+    setMeadowMaterial(classic);
+    expect(currentMeadowMaterial()).toBe(classic);
     await createWebGPURenderer({ canvas: {} }, {});
-    expect(currentGrassMaterial(), 'the blades would stand still: their sway lives in the classic patch, which this renderer drops').toBe(nodeGrass);
+    expect(currentMeadowMaterial(), 'the clumps would sit at the world origin: their placement lives in the classic patch, which this renderer drops').toBe(nodeMeadow);
   });
 
   it('installs the sky dome node material before it returns', async () => {
