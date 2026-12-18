@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   WAVE_UNITS, WAVE_CAP, HUB_SLOTS, CAPTAIN_SCALE, CLEAR_BEYOND_M, STUCK, SECTOR_HALF, ARRIVED_M,
-  unitsIntoNight, waveSizes, eliteCount, planNight, chooseBearings, landScoreFrom, waveLaunchesBetween, hornClearance,
+  unitsIntoNight, waveSizes, eliteCount, planNight, chooseBearings, landScoreFrom, waveLaunchesBetween, hornClearance, hornSweep,
   marchStep, rngFor, MEMBER_GAP_UNITS, NIGHT_ONE_GAP_UNITS, memberGapUnits, NIGHT_ONE_MARCHER_SCALE,
 } from './siegeDirector.js';
 import { siegeParams, HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND, DAY_LENGTH_SECONDS } from '../game/dayNight.js';
@@ -149,7 +149,7 @@ describe('the arrival', () => {
     }
     expect([memberGapUnits(1), memberGapUnits(2)]).toEqual([NIGHT_ONE_GAP_UNITS, MEMBER_GAP_UNITS]);
     expect(planNight({ night: 1, landScore: LAND }).waves.map((w) => w.members.map((m) => m.delayUnits)))
-      .toEqual([[0, 0, 60, 60], [0, 0, 60, 60], [120, 0, 0, 60]]);
+      .toEqual([[0, 0, 70, 70], [0, 0, 70, 70], [140, 0, 0, 70]]);
   });
 });
 
@@ -255,6 +255,20 @@ describe('the bearings', () => {
     expect(score(Math.PI), 'south is all land').toBe(3);
     expect(probes.slice(3)).toEqual([[0, 32], [0, 40], [0, 48]]);
     expect(landScoreFrom(() => ({ surfaceY: SEA_LEVEL }), 0, 0)(1), 'the sea scores').toBe(0);
+  });
+});
+
+describe('the horn\'s sweep', () => {
+  it('sends off every natural hostile beyond 30 m that is not hunting the player, whatever room the night needs', () => {
+    const mobs = [
+      { id: 1, x: 40, z: 0, health: 30, natural: true }, { id: 2, x: 0, z: -90, health: 30, natural: true },
+      { id: 3, x: 25, z: 0, health: 30, natural: true }, { id: 4, x: 50, z: 0, health: 30, natural: true, isAggro: true },
+      { id: 5, x: 60, z: 0, health: 30, natural: true, passive: true }, { id: 6, x: 70, z: 0, health: 30, siegeRole: 'wave' },
+      { id: 7, x: 80, z: 0, health: 30, isStatic: true, natural: true }, { id: 8, x: 45, z: 0, health: 0, natural: true },
+      { id: 9, x: 55, z: 0, health: 30 },
+    ];
+    expect(hornSweep(mobs, { px: 0, pz: 0 })).toEqual([1, 2]);
+    expect(hornSweep(mobs, { px: 40, pz: 0 }), 'measured from the player, not the Hearth').toEqual([2]);
   });
 });
 
