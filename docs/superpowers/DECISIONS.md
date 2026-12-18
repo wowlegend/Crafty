@@ -87,13 +87,16 @@ inside each share branch, reading lanes a split quad never ran (on main too, ins
 now assigned at the top of the albedo function. `smooth-surface-gates` counts the reads at a floor, a gentle slope, a
 wall, a 45 degree slope and a corner, holds a dropped share to exactly 0 and one just past the cut under 0.001, and in
 both node builds finds one branch per share and the world position's gradients once each at the top of `main`; five
-mutants go red.
+mutants go red. The new GLSL put the boot chunk 136 B over its ceiling; the ceiling stays, and the generated shader text
+now shares its varyings between the two stages and its normalise line between both uses, which leaves it 38 B under.
 
 Reflection: item 787 stated its cost and no gate or measure looked at it before CI; the browser cases on the software
 renderer are this repo's only frame-cost probe, and they report it as timeouts, not as a number. The node twin's
 derivative placement had a comment and no gate, and the comment was wrong on main. Process fix, in this PR: the
 `game-code.md` rule on node twins now also says to read the built shader for where a derivative lands, and a fragment
-change states its read count in a gate, as `smooth-surface-gates` now does.
+change states its read count in a gate, as `smooth-surface-gates` now does. This PR's second push also failed the byte
+budget, which the local build would have shown: a change to boot code runs `bundle-budget.mjs` after `npm run build`
+before it is pushed (now in `game-code.md`).
 
 ## 2026-12-18 (W3-B, the dragon in flight and the melee on it) — [LOOP] flight e2e, heavy chain gate, chest on a phone
 
