@@ -15,7 +15,7 @@ import { litLights, objectiveFor } from '../game/lights.js';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.js';
-import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, marchStep, ROUT, routPoint } from './siegeDirector.js';
+import { planNight, landScoreFrom, unitsIntoNight, waveLaunchesBetween, hornClearance, hornSweep, marchStep, ROUT, routPoint } from './siegeDirector.js';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.js';
 import { buildAnchor } from './buildMemory.js';
 import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.js';
@@ -106,12 +106,10 @@ export function createSiegeDirector(deps) {
     return siegeParams(s.nightCount, zoneTier(p.x, p.z)).maxMobs;
   };
 
-  /** Retire the day's mobs least in play until `need` slots are free (the horn's clearance; through the dissolve). */
-  const clearRoom = (need) => {
-    const p = player();
-    const list = [...mobs()].map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic, isAggro: e.isAggro,
-      siegeRole: e.siegeRole, health: e.health }));
-    const ids = new Set(hornClearance(list, { px: p.x, pz: p.z, free: cap() - alive(), need }));
+  const asRows = () => [...mobs()].map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic,
+    isAggro: e.isAggro, siegeRole: e.siegeRole, health: e.health, natural: e.natural, passive: e.passive }));
+  /** Retire these mobs through the death dissolve. */
+  const retire = (ids) => {
     if (!ids.size) return;
     const until = performance.now() + DEATH_DISSOLVE_MS;
     for (const e of mobs()) {
@@ -119,6 +117,11 @@ export function createSiegeDirector(deps) {
       e.health = 0;
       e.dyingUntil = until;
     }
+  };
+  /** Retire the day's mobs least in play until `need` slots are free (the horn's clearance; through the dissolve). */
+  const clearRoom = (need) => {
+    const p = player();
+    retire(new Set(hornClearance(asRows(), { px: p.x, pz: p.z, free: cap() - alive(), need })));
   };
 
   const writeSiege = (patch) => setState({ siege: { ...getState().siege, ...patch } });
@@ -241,6 +244,8 @@ export function createSiegeDirector(deps) {
       plan = planNight({ night, zoneTier: zoneTier(HOME.x, HOME.z), seed: s.worldSeed, landScore: deps.landScore });
       setState({ siege: { night, bearings: plan.sectors.map((c) => c.bearing), halfAngles: plan.sectors.map((c) => c.halfAngle),
         wave: 0, captainId: null, members: [], placing: true } });
+      const p = player();
+      retire(new Set(hornSweep(asRows(), { px: p.x, pz: p.z })));
       clearRoom(plan.waves[0].members.length);
       readBuild();
     },
