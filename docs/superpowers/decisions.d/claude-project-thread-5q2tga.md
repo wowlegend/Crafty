@@ -30,3 +30,14 @@ more than they show. Reflection: the first cut of the clump's ground lookup put 
 a cube chunk's, and the existing smooth-mesh-cost gate caught it before any review did; solving each triangle once in
 half-metre buckets brought it back to 1.66 to 1.76. A per-chunk lookup inside the worker gets measured in the same
 call as the build it joins, so the next lane runs that gate first, not last.
+
+## 2026-12-18 (KTX2 textures dropped from the graphics path) — [LOOP]
+
+D+3. **KTX2 texture compression leaves the graphics path: Crafty ships no image textures to compress.** The
+2026-12-17 research order (WebGPU, upscaling, shadows and light, GPU grass, KTX2) assumed textured assets. A count on
+HEAD finds none in the game: the 23 Blender models (frontend/src/render/models/*.glb) hold geometry and vertex colour
+with zero embedded images, the ground's layers are painted at startup (world/proceduralTextures.js), and the only
+image files are the title showcase and the site's icons. So the next visual step is the sun's shadows and light, not a
+texture codec. Reflection: a research order written from the engine's feature list missed what the game's own assets
+are; before scheduling an asset-pipeline step, list the shipped assets by kind (one script over `src/**/*.glb` for
+`images`, `find` for image files) and schedule only what that list asks for.
