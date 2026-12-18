@@ -13,7 +13,7 @@ import { rollWander } from './mobWander.js';
 // scope so importing it under vitest throws. Every claim about it rested on reading it, and the claim was
 // wrong — which is the same reason the greedy mesher was extracted from terrain.worker.js.
 const SEED = 'capture-ai';
-const at = (extra = {}) => ({ id: 7, x: 10, z: -4, captureSeed: SEED, ...extra });
+const at = (extra = {}) => ({ id: 7, x: 10, z: -4, wanderSeed: SEED, ...extra });
 
 /** Run `n` consecutive re-rolls the way the worker does, threading the counter back in. */
 function sequence(n, base = {}) {
@@ -52,8 +52,8 @@ describe('rollWander — seeded, and actually wandering', () => {
   it('two mobs re-rolling at the same moment do not march in lockstep', () => {
     // Processing order can change between runs, which is why the stream is keyed per mob in the first
     // place. Different ids must give different draws or the whole herd shares one heading.
-    const a = rollWander({ id: 1, x: 0, z: 0, wanderRoll: 3, captureSeed: SEED });
-    const b = rollWander({ id: 2, x: 0, z: 0, wanderRoll: 3, captureSeed: SEED });
+    const a = rollWander({ id: 1, x: 0, z: 0, wanderRoll: 3, wanderSeed: SEED });
+    const b = rollWander({ id: 2, x: 0, z: 0, wanderRoll: 3, wanderSeed: SEED });
     expect(a.moveTimer).not.toBeCloseTo(b.moveTimer, 6);
   });
 
@@ -66,14 +66,14 @@ describe('rollWander — seeded, and actually wandering', () => {
   it('outside capture it uses the injected rng and never touches the seeded path', () => {
     const draws = [0.5, 0.9, 0.25, 0.5];
     let i = 0;
-    const w = rollWander({ id: 1, x: 0, z: 0, captureSeed: null, rng: () => draws[i++ % draws.length] });
+    const w = rollWander({ id: 1, x: 0, z: 0, wanderSeed: null, rng: () => draws[i++ % draws.length] });
     expect(w.moveTimer).toBeCloseTo(2 + 0.5 * 4, 10);
     expect(w.isMoving).toBe(true); // 0.9 > 0.3
     expect(i, 'the four draws were not all consumed — the shape changed').toBe(4);
   });
 
   it('a resting mob keeps its position as its target rather than emitting NaN', () => {
-    const w = rollWander({ id: 1, x: 12, z: -8, captureSeed: null, rng: () => 0.1 }); // 0.1 <= 0.3 -> rest
+    const w = rollWander({ id: 1, x: 12, z: -8, wanderSeed: null, rng: () => 0.1 }); // 0.1 <= 0.3 -> rest
     expect(w.isMoving).toBe(false);
     expect(w.targetX).toBe(12);
     expect(w.targetZ).toBe(-8);

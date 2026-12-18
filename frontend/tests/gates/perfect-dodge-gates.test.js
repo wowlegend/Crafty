@@ -120,7 +120,7 @@ describe('a staggered mob neither strikes nor advances — through the real ai.w
       z.staggerUntil = staggerUntil;
       for (let now = from; now < to; now += 100) {
         posted.length = 0;
-        onmessage({ data: { type: 'TICK', playerPos: [0, 50.5, 0], now, delta: 0.1, mobs: [buildMobPayload(z, { speed: 1.2, heightGrid: null })], captureSeed: null } });
+        onmessage({ data: { type: 'TICK', playerPos: [0, 50.5, 0], now, delta: 0.1, mobs: [buildMobPayload(z, { speed: 1.2, heightGrid: null })], wanderSeed: null } });
         const r = posted[posted.length - 1];
         n += r.attacks.filter((a) => a.id === 'z1').length;
         for (const u of r.updates) applyMobUpdate(z, u);
@@ -213,7 +213,7 @@ describe('a reply computed BEFORE the dodge cannot bring the cancelled windup ba
     };
     const tick = (payload, now) => {
       posted.length = 0;
-      onmessage({ data: { type: 'TICK', playerPos: [0, 50.5, 0], now, delta: 0.1, mobs: [payload], captureSeed: null } });
+      onmessage({ data: { type: 'TICK', playerPos: [0, 50.5, 0], now, delta: 0.1, mobs: [payload], wanderSeed: null } });
       return posted[posted.length - 1].updates.find((u) => u.id === 'z8');
     };
     let now = 30000;

@@ -56,12 +56,12 @@ const brute = (over = {}) => ({
 });
 
 /** Run the loop: payload -> aiTick -> merge, `ticks` times at `dt` seconds. */
-function run(entities, { ticks, dt = 0.1, start = 1000, player = () => [0, PY, 0], captureSeed = null, onTick, grid } = {}) {
+function run(entities, { ticks, dt = 0.1, start = 1000, player = () => [0, PY, 0], wanderSeed = null, onTick, grid } = {}) {
   let now = start;
   for (let i = 0; i < ticks; i++) {
     const p = player(now);
     const mobs = entities.map((e) => buildMobPayload(e, { speed: e.speed, heightGrid: grid }));
-    const r = aiTick({ type: 'TICK', playerPos: p, now, delta: dt, mobs, captureSeed });
+    const r = aiTick({ type: 'TICK', playerPos: p, now, delta: dt, mobs, wanderSeed });
     for (const u of r.updates) applyMobUpdate(entities.find((e) => e.id === u.id), u);
     onTick?.({ now, r, entities, player: p });
     now += dt * 1000;
@@ -73,7 +73,7 @@ describe('the round trip is closed — every field the worker owns comes back ne
   it('each MOB_STATE_FIELDS key is SENT by the payload and RETURNED by the worker', () => {
     const e = brute();
     const payload = buildMobPayload(e, { speed: 1.2, heightGrid: undefined });
-    const r = aiTick({ type: 'TICK', playerPos: [0, PY, 0], now: 1000, delta: 0.1, mobs: [payload], captureSeed: null });
+    const r = aiTick({ type: 'TICK', playerPos: [0, PY, 0], now: 1000, delta: 0.1, mobs: [payload], wanderSeed: null });
     expect(MOB_STATE_FIELDS.length).toBeGreaterThan(8);
     expect(MOB_STATE_FIELDS.filter((f) => !(f in payload)), 'sent by nobody — lost between ticks').toEqual([]);
     expect(MOB_STATE_FIELDS.filter((f) => !(f in r.updates[0])), 'returned by nobody').toEqual([]);
@@ -203,7 +203,7 @@ describe('a seeded wander actually wanders (the wanderRoll round trip)', () => {
     };
     const rolls = [];
     run([e], {
-      ticks: 200, dt: 0.1, player: () => [500, PY, 500], captureSeed: 'seed-a',
+      ticks: 200, dt: 0.1, player: () => [500, PY, 500], wanderSeed: 'seed-a',
       onTick: ({ entities: [m] }) => {
         if (!rolls.length || rolls[rolls.length - 1].roll !== m.wanderRoll) rolls.push({ roll: m.wanderRoll, tx: m.targetX, tz: m.targetZ });
       },
@@ -252,7 +252,7 @@ describe('a siege marcher walks to its anchor, not its wander', () => {
     const e = husk({ marchX: 0, marchZ: 0 });
     let last = Math.hypot(e.position.x, e.position.z);
     let closedEveryTick = true;
-    run([e], { ticks: 400, dt: 0.1, player: far, captureSeed: 'march', onTick: () => {
+    run([e], { ticks: 400, dt: 0.1, player: far, wanderSeed: 'march', onTick: () => {
       const d = Math.hypot(e.position.x, e.position.z);
       if (d > 0.2 && d >= last) closedEveryTick = false;
       last = d;
@@ -264,13 +264,13 @@ describe('a siege marcher walks to its anchor, not its wander', () => {
 
   it('control: the same mob with no anchor wanders, it does not walk to the Hearth', () => {
     const e = husk();
-    run([e], { ticks: 400, dt: 0.1, player: far, captureSeed: 'march' });
+    run([e], { ticks: 400, dt: 0.1, player: far, wanderSeed: 'march' });
     expect(Math.hypot(e.position.x, e.position.z)).toBeGreaterThan(20);
   });
 
   it('a marcher the player comes near turns to the player: the march is the idle goal, aggro outranks it', () => {
     const e = husk({ marchX: 0, marchZ: 0 });
-    run([e], { ticks: 3, dt: 0.1, player: () => [44, PY, 0], captureSeed: 'march' });
+    run([e], { ticks: 3, dt: 0.1, player: () => [44, PY, 0], wanderSeed: 'march' });
     expect(e.isAggro).toBe(true);
     expect(e.targetX, 'it steers at the player, not the anchor').toBeGreaterThan(40);
   });

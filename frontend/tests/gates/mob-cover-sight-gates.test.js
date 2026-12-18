@@ -84,7 +84,7 @@ function woundedTick(spec) {
   posted.length = 0;
   globalThis.self = fakeSelf;
   try {
-    onmessage({ data: { type: 'TICK', playerPos: [PILLAR.x + 0.5, eye, PILLAR.z + 0.5], now: 100000, delta: 0.1, mobs: [buildMobPayload(e, { speed: e.speed, ...grids })], captureSeed: null } });
+    onmessage({ data: { type: 'TICK', playerPos: [PILLAR.x + 0.5, eye, PILLAR.z + 0.5], now: 100000, delta: 0.1, mobs: [buildMobPayload(e, { speed: e.speed, ...grids })], wanderSeed: null } });
   } finally { globalThis.self = realSelf; }
   const u = posted[posted.length - 1].updates[0];
   return { grids, aggro: u.isAggro, coverSeeking: u.isCoverSeeking };
