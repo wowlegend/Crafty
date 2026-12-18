@@ -20,7 +20,7 @@ D+2. **Each e2e shard logs its runner's CPU, cores, memory and load, before and 
      After #147 landed, the (j) lantern beat in shard 6 ran out its 120 s on #148's and #149's heads, and the slowdown
      was read as #147's eased ground starving the page. It is not that: the terrain worker's output round the Hearth is
      the same size and builds in the same time before and after #147 (16 chunks at the origin, 5 to 8 ms each, triangle
-     counts within 4%; 81 chunks, 1.23 s against 1.30 s), and the same beat on post-#147 code ran its wheel in 5 to 10 s
+     counts within 5%; 81 chunks, 1.23 s against 1.30 s), and the same beat on post-#147 code ran its wheel in 5 to 10 s
      in the First Night job and on #145's retry (a fresh page, 43 s end to end), while before #147 that job saw 50 to
      64 s and one timeout. Shard 6's other specs swing 30 s to 1.3 min between runs of one commit. The CI log named no
      machine, so a slow runner could not be told from slow code; now it does.
