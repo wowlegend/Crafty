@@ -26,4 +26,7 @@ D+2. **Each e2e shard logs its runner's CPU, cores, memory and load, before and 
      machine, so a slow runner could not be told from slow code; now it does.
 
      **Reflection.** A timing claim about a landing needs the machine in the same log line as the timing; without it,
-     every slow runner is a suspect commit.
+     every slow runner is a suspect commit. My first version wrote the step as a plain YAML scalar, and `cut -d: -f2`
+     reads as a nested mapping there, so GitHub could not load ci.yml at all. ci-required-check and runtime-reach-merge
+     parse ci.yml and failed on it locally; I saw "2 failed" files, re-ran two other files, and read their pass as
+     mine. The step is a block scalar now. A failed-files count gets its file names read before anything is re-run.

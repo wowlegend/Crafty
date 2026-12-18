@@ -219,14 +219,16 @@ jobs:
       # wheel in 5 s on one runner and 88 s on another on the same commit. The machine and its load, before and after the
       # shard, let a slow run be told from slow code.
       - name: Runner (before)
-        run: echo "[runner] $(nproc) cores · $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs) · $(free -g | awk '/Mem:/{print $2" GB"}') · load $(cut -d' ' -f1-3 /proc/loadavg)"
+        run: |
+          echo "[runner] $(nproc) cores · $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs) · $(free -g | awk '/Mem:/{print $2" GB"}') · load $(cut -d' ' -f1-3 /proc/loadavg)"
 
       - name: E2E
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/12 --grep-invert="@local-only"
 
       - name: Runner (after)
         if: always()
-        run: echo "[runner] load $(cut -d' ' -f1-3 /proc/loadavg) after the shard"
+        run: |
+          echo "[runner] load $(cut -d' ' -f1-3 /proc/loadavg) after the shard"
 
       # `if: always()` because a shard that FAILED is exactly when you want to know which specs were
       # merely flaky and which actually broke. REPORT-ONLY, exits 0 — `retries: 2` means a retry-then-pass
