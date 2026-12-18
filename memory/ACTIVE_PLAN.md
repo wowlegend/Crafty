@@ -20,7 +20,7 @@ flight has landed on main `39786876` (L13 part 2 as PR #82, W3-A PR C phase 2a a
 the CHANGELOG and the Command Record are brought up to it by the records landing `land/2026-11-01`.
 
 **Programme:** `docs/superpowers/plans/2026-10-28-crafty-sota-reset.md` ("The First Night"). Waves 1 and 2 have landed
-except W2-M (sound, `LANE:W2-M`); W2-D's feats land with PR #138. Wave 3: the dragon's first half and
+except W2-M (sound, `LANE:W2-M`); W2-D's feats land with PR #138 (item 764). Wave 3: the dragon's first half and
 all twelve audit lanes have landed; W3-A has landed PR A (the feedback grammar), PR B (six small fixes), and PR C's
 phase 1 and phase 2a.
 
@@ -60,11 +60,12 @@ to 734): the played night tuned on J1 (marchers go for the brazier; night 1 in p
 calm turns the day's hostiles away), the rout at a respawn, E1 on the macOS GPU. **Landed, PR #137** (items 736
 to 750): night 1's survivors released to the day so night 2's captain is placed, pairs 24 s apart, tougher later
 waves, skeleton arrows stopped by terrain, the dragon's lava reach and hit direction, the healer's heal only in calm.
-**Landing next, PR #138**: dragon fire by tier, an ally's dragon kill paid, a fresh store full at
-level 1's caps, the Aspect verbs on the world clock, chest blades owned at the Forge, waves 2 and 3 at 2.4, the
-dive-bomb flight gate, touch panels open on the click, Forge armour from the night's drops and the merchant's loot
-buy-back (every item has a source and a use), and eight skill feats from the verbs (Survivor retired). **Next for W3-A:** `REVIEW:first-night:j1-engaged` (56 and 58 s on
-main 8c6bec19, before 2.4), then Z (close the `LANE:W3-A` rows).
+**Landing now, PR #138** (items 755 to 764): dragon fire by tier, an ally's dragon kill paid, a fresh store full
+at level 1's caps, the Aspect verbs on the world clock (the dodge stays on the frame clock), chest blades owned at the
+Forge, waves 2 and 3 at 2.4, the dive-bomb flight gate, touch panels open on the click, Forge armour from the night's
+drops and the merchant's loot buy-back, and eight skill feats from the verbs (Survivor retired). Z is done: the
+`LANE:W3-A` rows moved to flakes, kevin or backlog. **Next for W3-A:** `REVIEW:first-night:j1-engaged` (56 and 58 s
+on main 8c6bec19, before 2.4), read on #138's played runs; then the lane row closes.
 
 **Earlier next:** W3-A N5 (item 602; the siege runs, marches and is heard) N6a (item 603; the captain's kill rushes the
 night to dawn) V2 (item 604; health on calm) and U3 (item 605; the siege and the cold Hearth on the compass) land in PR #119 with the landing fixes (item 607); B1, R1, J1,
