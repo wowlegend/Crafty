@@ -45,7 +45,7 @@ import { resolveChromium } from './_lookbookPage.mjs';
 import { standInPointerLock } from './_probe.mjs';
 import { aimAt, indexChunkOf, servedBuildProblem } from './_lookbook.mjs';
 import { profileSeed, seedStorage } from './_profile.mjs';
-import { firstNightVerdict, aimStep, tickBeats, installNoticeLog, isHornKey, exitCodeFor, CouldNotCheck, EXIT, FIRST_NIGHT_BEATS, makeEconomy, economyReport } from './_firstNight.mjs';
+import { firstNightVerdict, aimStep, tickBeats, installNoticeLog, isHornKey, exitCodeFor, CouldNotCheck, EXIT, FIRST_NIGHT_BEATS, makeEconomy, economyReport, distXZ, marchersAt, hostilesNear, traceRound } from './_firstNight.mjs';
 import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
 import { BASE_MOVE_SPEED } from '../../src/game/locomotion.js';
 import { GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
@@ -83,15 +83,6 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const cannot = (msg) => { throw new CouldNotCheck(msg); };
 
-/** Each live siege member the seam's night() lists: where it stands and how far it is from the brazier and the body. */
-const marchersAt = (n, mobs, body) => {
-  const ids = new Set((n?.siege?.members || []).map((m) => m.id));
-  return mobs.filter((m) => ids.has(m.id)).map((m) => ({
-    x: +m.position[0].toFixed(1), z: +m.position[2].toFixed(1),
-    brazierM: +distXZ(m.position, BRAZIER_FIRE).toFixed(1), bodyM: body ? +distXZ(m.position, body).toFixed(1) : null,
-  }));
-};
-
 /** IN-PAGE: a mouse move that the view must not follow (the cursor's way back to the centre): the stood-in lock answers
  *  null for it, and no pointerlockchange fires, so nothing but the look sees the difference. */
 function lookPause(on) {
@@ -113,7 +104,6 @@ function releaseRealLock() {
 }
 
 const lb = (page, verb, a) => page.evaluate(([v, x]) => window.__craftyLookbook[v](x), [verb, a]);
-const distXZ = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 async function main() {
   mkdirSync(join(OUT, 'frames'), { recursive: true });
@@ -245,18 +235,17 @@ async function main() {
         { visible: document.visibilityState, lock: !!document.pointerLockElement, focus: document.hasFocus() }]);
       if (now - lastTrace >= TRACE_EVERY_S) {
         lastTrace = now;
-        const r = (v) => (Array.isArray(v) ? v.map((x) => +Number(x).toFixed(1)) : v);
         report.trace.push({ t: +now.toFixed(1), clock: n.gameTime, isDay: n.isDay, active: i.active, built: i.worldBuilt, alive: n.alive,
-          health: n.health, level: n.level, coins: n.coins, ember: n.ember, hearthLit: n.hearthLit, body: r(i.body), eye: r(i.eye),
+          health: n.health, level: n.level, coins: n.coins, ember: n.ember, hearthLit: n.hearthLit, body: traceRound(i.body), eye: traceRound(i.eye),
           heading: i.heading?.heading ?? i.heading ?? null, foes: mobs.filter((m) => m.hostile).length, doing, target,
           // Each live marcher, where it stands and how far from the brazier and the bot: what the flame's drain reads.
-          marchers: marchersAt(n, mobs, i.body), ...page_ });
+          marchers: marchersAt(n, mobs, i.body, BRAZIER_FIRE), ...page_ });
       }
       const dt = prev ? now - prev.at : 0;
       // The beats, from what the seam and the notice log read (_firstNight.mjs tickBeats): transitions only.
       const cur = { at: now, t: now, n, horns: shown.filter(isHornKey).length };
       if (!prev && i.body) {
-        const near = mobs.filter((m) => m.hostile && distXZ(m.position, i.body) < 30).map((m) => `${m.type}@${m.position.map((v) => v.toFixed(0)).join(',')}`);
+        const near = hostilesNear(mobs, i.body, 30);
         report.notes.push(`hostiles within 30 m at the clock's start (feet at y ${i.body[1].toFixed(0)}): ${near.join(' ') || 'none'}`);
       }
       if (!prev && n.hearthLit !== false) report.notes.push(`the Hearth read ${JSON.stringify(n.hearthLit)} at the clock's start: no cold Hearth to kindle`);

@@ -216,3 +216,26 @@ export function aimStep(from, to, { sensitivity = 1, maxPx = 160 } = {}) {
     dy: clamp((-(to.pitch - from.pitch) * DEG) / k),
   };
 }
+
+/**
+ * THE TRACE'S READINGS. The seam lists a position as [x, y, z] (render/lookbookSeam.js mobs(), info()). A played night
+ * needs a GPU, so these are plain functions a node gate reads first (tests/gates/first-night-trace-gates.test.js).
+ */
+export const distXZ = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+/** A reading for the trace: a point to 0.1 m, anything else as read. */
+export const traceRound = (v) => (Array.isArray(v) ? v.map((x) => +Number(x).toFixed(1)) : v);
+
+/** Each live siege member night() lists, as mobs() places it: where it stands, how far from the brazier and the body. */
+export function marchersAt(n, mobs, body, brazier) {
+  const ids = new Set((n?.siege?.members || []).map((m) => m.id));
+  return mobs.filter((m) => ids.has(m.id)).map((m) => ({
+    x: +m.position[0].toFixed(1), z: +m.position[2].toFixed(1),
+    brazierM: +distXZ(m.position, brazier).toFixed(1), bodyM: body ? +distXZ(m.position, body).toFixed(1) : null,
+  }));
+}
+
+/** The hostiles within `within` metres of `body` on the ground plane, as `type@x,y,z` to the metre. */
+export const hostilesNear = (mobs, body, within) => mobs
+  .filter((m) => m.hostile && distXZ(m.position, body) < within)
+  .map((m) => `${m.type}@${m.position.map((v) => v.toFixed(0)).join(',')}`);
