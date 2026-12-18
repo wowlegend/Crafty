@@ -43,7 +43,7 @@ import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } fro
 import { WEBGPU, configureCreatedRenderer } from './render/rendererBackend.js';
 import { NodePostFxSlot } from './render/postFxSlot.jsx';
 import { paceFor } from './render/canvasPace.js';
-import { usePixelBudgetDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
+import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
 import { ComposerPixelRatioSync, PostTierDriver, GodRays, Bloom } from './render/postFx.jsx';
 import { SUN_SHAFTS } from './render/sunShafts.js';
 import { getViewmodel } from './render/viewmodel.js';
@@ -214,6 +214,10 @@ export const GameScene = React.memo(function GameSceneRender({
   const capActive = frameCap > 0 && !isCaptureMode && !isPerfProbe();
   const q = TIERS[qualityTier] || TIERS.low;
   const budgetDpr = usePixelBudgetDpr(qualityTier);
+  // Where WebGPU itself draws, three's TAAU rebuilds the frame (render/nodePostFx.jsx): the canvas draws up to UPSCALE
+  // times sharper than the budget, and the world is still shaded at the budget's pixels. Known once the renderer is made.
+  const [upscaling, setUpscaling] = useState(false);
+  const liveDpr = upscaling && typeof window !== 'undefined' ? upscaledDpr(budgetDpr, window.devicePixelRatio) : budgetDpr;
   // On a coarse pointer the render distance is pinned to the boot tier (render/tierGovernor.js renderDistanceFor).
   const renderDistancePin = useGameStore((s) => s.renderDistancePin);
   const renderDistance = renderDistanceFor(qualityTier, renderDistancePin);
@@ -311,7 +315,7 @@ export const GameScene = React.memo(function GameSceneRender({
         // ratio, recomputed on resize. Capture keeps the legacy [1, 2] range its baselines were shot under.
         // e2eDpr (devtest/e2eDpr.js): the e2e suite's pixel-ratio cap, a no-op outside it. It wraps the whole expression,
         // so every leg is capped and the cap applies after the budget.
-        dpr={e2eDpr(isPerfProbe() ? PROBE_DPR : isCaptureMode ? [1, CAPTURE_DPR_CAP] : budgetDpr)}
+        dpr={e2eDpr(isPerfProbe() ? PROBE_DPR : isCaptureMode ? [1, CAPTURE_DPR_CAP] : liveDpr)}
         className="w-full h-full"
         // `?renderer=webgpu` (render/rendererBackend.js): the same options, given to three's WebGPURenderer by an async
         // factory R3F awaits, fetched only then. Without the flag R3F builds its WebGLRenderer from them, as always.
@@ -352,6 +356,7 @@ export const GameScene = React.memo(function GameSceneRender({
           // panel offers its save and reload into this world. There is no restore leg, as three has none to hear.
           watchDeviceLoss(gl, useGameStore, { lost: () => onContextLost({ setLost }) });
           configureCreatedRenderer(gl);
+          setUpscaling(gl.backend?.isWebGPUBackend === true);
           // DEV-only: which renderer and backend drew, and the tone mapping left on it after R3F's configure
           // (tests/e2e/renderer-webgpu.spec.js reads both).
           if (import.meta.env.DEV) {
@@ -549,7 +554,7 @@ export const GameScene = React.memo(function GameSceneRender({
               To revert: delete the prop. Tests/scripts/effect-chain-cost pins it and will red. */}
           {/* pmndrs postprocessing is WebGL only: under `?renderer=webgpu` the chain is rebuilt on three's node
               PostProcessing in the WebGPU plan's step 3, and until then the renderer tone maps (rendererBackend.js). */}
-          {WEBGPU ? <NodePostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} /> : <PostFX sunMesh={sunMesh} withGodRays={withGodRays} />}
+          {WEBGPU ? <NodePostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} budgetDpr={budgetDpr} /> : <PostFX sunMesh={sunMesh} withGodRays={withGodRays} />}
           {/* drei's Preload compiles through WebGLRenderer.compile and renders a WebGL cube target; three's
               WebGPURenderer has neither in that form. */}
           {!WEBGPU && <Preload all />}

@@ -2,7 +2,9 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { TIERS } from '../../src/render/quality.js';
-import { pixelBudgetDpr, usePixelBudgetDpr, CAPTURE_DPR_CAP } from '../../src/render/pixelBudget.js';
+import {
+  pixelBudgetDpr, usePixelBudgetDpr, CAPTURE_DPR_CAP, upscaledDpr, renderScaleFor, UPSCALE, UPSCALE_DPR_CAP,
+} from '../../src/render/pixelBudget.js';
 
 /**
  * THE CANVAS SPENDS A PIXEL BUDGET, NOT A PIXEL RATIO (plan 2026-10-27-crafty-steady-cool, item a; masterpiece 0g).
@@ -88,6 +90,61 @@ describe('pixelBudgetDpr — the dpr that spends the tier budget on this window'
 
   it('capture keeps the cap its baselines were shot under', () => {
     expect(CAPTURE_DPR_CAP).toBe(2);
+  });
+});
+
+// UPSCALING (WebGPU's temporal chain, render/nodePostFx.jsx): the world is shaded at the budget's pixels, and three's
+// TAAU rebuilds it at a canvas up to UPSCALE times sharper, so edges, foliage and far terrain gain resolution at the
+// shading cost the budget already pays. Only the post chain after the resolve runs at the canvas's size.
+describe('upscaledDpr and renderScaleFor — a sharper canvas, the same shaded pixels', () => {
+  const SCREENS = { M3_MAX_WINDOW, IPAD_PRO_11, PHONE, MONITOR_1080, MONITOR_4K_DPR1, DISPLAY_5K };
+  const at = (tier, s) => {
+    const budget = pixelBudgetDpr({ tier, ...s });
+    const canvas = upscaledDpr(budget, s.devicePixelRatio);
+    return { budget, canvas, scale: renderScaleFor(budget, canvas) };
+  };
+
+  it('the M3 Max window at high: a dpr-2 canvas, its world shaded at the 4.2 Mpx budget', () => {
+    const { canvas, scale } = at('high', M3_MAX_WINDOW);
+    expect(canvas).toBe(2);
+    expect(scale).toBeCloseTo(Math.sqrt(4.2e6 / (1728 * 1117)) / 2, 4);
+    expect(drawn(M3_MAX_WINDOW, canvas * scale) / 1e6).toBeCloseTo(4.2, 2);
+  });
+
+  it('a dpr-3 phone at low: the canvas goes UPSCALE times sharper, the world stays at the cap it had', () => {
+    const { canvas, scale } = at('low', PHONE);
+    expect(canvas).toBeCloseTo(1.25 * UPSCALE, 6);
+    expect(scale).toBeCloseTo(1 / UPSCALE, 6);
+  });
+
+  it('never above the native ratio or the upscale cap: a 1080p monitor is not upscaled at all', () => {
+    expect(at('high', MONITOR_1080)).toEqual({ budget: 1, canvas: 1, scale: 1 });
+    expect(at('high', IPAD_PRO_11).canvas, 'the iPad at high').toBe(UPSCALE_DPR_CAP);
+    expect(UPSCALE_DPR_CAP).toBeLessThanOrEqual(2);
+    expect(at('high', PHONE).canvas, 'a dpr-3 phone at high: the upscale cap binds, not its screen').toBe(UPSCALE_DPR_CAP);
+  });
+
+  it('never below the budget dpr: a zoomed-out window (devicePixelRatio 0.9) keeps the floor of 1', () => {
+    expect(at('high', { cssWidth: 1400, cssHeight: 900, devicePixelRatio: 0.9 })).toEqual({ budget: 1, canvas: 1, scale: 1 });
+  });
+
+  it('on every reference screen and tier, the world shades exactly the pixels the budget dpr drew, and the canvas never fewer', () => {
+    for (const [name, s] of Object.entries(SCREENS)) {
+      for (const tier of ['low', 'med', 'high']) {
+        const { budget, canvas, scale } = at(tier, s);
+        expect(drawn(s, canvas * scale), `${name} ${tier}`).toBeCloseTo(drawn(s, budget), -1);
+        expect(canvas, `${name} ${tier} canvas`).toBeGreaterThanOrEqual(budget);
+        expect(canvas, `${name} ${tier} canvas past native`).toBeLessThanOrEqual(Math.max(budget, s.devicePixelRatio));
+        expect(scale, `${name} ${tier} scale`).toBeGreaterThanOrEqual(1 / UPSCALE - 1e-9);
+        expect(scale, `${name} ${tier} scale`).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('renderScaleFor never upscales past 1: a canvas below the budget (capture, the perf probe) shades it all', () => {
+    expect(renderScaleFor(1.5, 1)).toBe(1);
+    expect(renderScaleFor(1.5, 2)).toBe(0.75);
+    expect(renderScaleFor(1, 0)).toBe(1);
   });
 });
 
