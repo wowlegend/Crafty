@@ -6,6 +6,12 @@ D+1. **A fireball's hit reads from 4 m back along its flight** (`game/dragonMove
    the mark. Read back along the flight, as an arrow's hit already is, the glow points toward the dragon. Lava keeps
    its zone centre: the glow points at the middle of the burn and the way out is away from it. Gated through the real
    store in `tests/gates/dragon-hit-source-gates.test.js` (mutation-proven); the row closes.
-D+2. **Reflection.** The row's earlier pass gave each hit "a source" and stopped there; a source is only right when
+D+2. **A spell press counts as a cast only when its projectile goes out** (`EnhancedMagicSystem.jsx`,
+   `Components.jsx`). The call site counted every press after castSpell, so a press with no mana or no life added a
+   cast to the Stats panel and the spell achievements. castSpell now counts at the one place it returns true, the
+   producer of the fact, and the call site no longer counts. Gated in `tests/gates/cast-outcome-gates.test.jsx`
+   (mutation-proven); REVIEW:w2f:spell-stat-counts-refused-casts closes.
+D+3. **Reflection.** The row's earlier pass gave each hit "a source" and stopped there; a source is only right when
    the angle it makes is. The gate now reads the angle the store writes for a placed geometry where the wrong source
-   would point the other way, which is the shape any later hit-direction gate should take.
+   would point the other way, which is the shape any later hit-direction gate should take. The cast count makes the
+   same point from the other side: a fact is counted where it is produced, not where a caller guesses it happened.
