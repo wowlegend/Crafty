@@ -23,7 +23,7 @@ import { bossCaptureReset, BOSS_REST } from '../game/captureRest.js';
 import { lookbookDragonHold } from './lookbookState.js';
 import { dragonModel, loadDragonModel } from './dragonModel.js';
 import { shadersBuiltBefore } from './useShadersBuilt.js';
-import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY } from './dragonTelegraphs.js';
+import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LIFT } from './dragonTelegraphs.js';
 import { UI } from '../theme/tokens.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { simStream } from '../game/simRandom.js';
@@ -172,8 +172,9 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         const mesh = d ? decalMesh(d.shape) : null;
         cur.mesh = mesh; cur.until = until; cur.windupMs = windupMs;
         if (!mesh) return;
-        const gy = useGameStore.getState().getMobGroundLevel?.(d.x, d.z);
-        placeDecal(mesh, d, (Number.isFinite(gy) ? gy : bossPositionRef.current[1] - LANDED_Y) + 0.06);
+        const groundAt = useGameStore.getState().getMobGroundLevel;
+        const gy = groundAt?.(d.x, d.z);
+        placeDecal(mesh, d, (Number.isFinite(gy) ? gy : bossPositionRef.current[1] - LANDED_Y) + DECAL_LIFT, groundAt);
         mesh.visible = true;
     };
 
@@ -251,7 +252,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             flight,
             position: new THREE.Vector3(flight.x, flight.y, flight.z),
             mark: decalFor({ move: 'fireball', at, radius: DRAGON_MOVES.fireball.radius }, null),
-            markY: (Number.isFinite(gy) ? gy : at.y) + 0.06,
+            markY: (Number.isFinite(gy) ? gy : at.y) + DECAL_LIFT,
             life: 3.5
         };
         fireballsRef.current.push(fireball);
@@ -730,15 +731,15 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 <meshBasicMaterial color={DECAL_COLOR} transparent opacity={0} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
             </mesh>
             <mesh ref={decalDiscRef} visible={false} renderOrder={2}>
-                <circleGeometry args={DECAL_GEOMETRY.disc} />
+                <ringGeometry args={DECAL_GEOMETRY.disc} />
                 <meshBasicMaterial color={DECAL_COLOR} transparent opacity={0} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
             </mesh>
             <mesh ref={decalArcRef} visible={false} renderOrder={2}>
-                <circleGeometry args={DECAL_GEOMETRY.arc} />
+                <ringGeometry args={DECAL_GEOMETRY.arc} />
                 <meshBasicMaterial color={DECAL_COLOR} transparent opacity={0} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
             </mesh>
             <mesh ref={decalSweepRef} visible={false} renderOrder={2}>
-                <circleGeometry args={DECAL_GEOMETRY.sweep} />
+                <ringGeometry args={DECAL_GEOMETRY.sweep} />
                 <meshBasicMaterial color={DECAL_COLOR} transparent opacity={0} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
             </mesh>
 
@@ -752,8 +753,9 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                         <meshBasicMaterial color="#f97316" toneMapped={false} />
                         <PooledLight color="#f97316" intensity={2.0} distance={6} />
                     </mesh>
-                    <mesh ref={el => { if (el) placeDecal(el, f.mark, f.markY); }} renderOrder={2}>
-                        <circleGeometry args={DECAL_GEOMETRY.disc} />
+                    {/* Draped once per fireball: this ref runs on every render of the effects list. */}
+                    <mesh ref={el => { if (el && el.userData.mark !== f.id) { placeDecal(el, f.mark, f.markY, useGameStore.getState().getMobGroundLevel); el.userData.mark = f.id; } }} renderOrder={2}>
+                        <ringGeometry args={DECAL_GEOMETRY.disc} />
                         <meshBasicMaterial color={DECAL_COLOR} transparent opacity={FIREBALL_MARK_OPACITY} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
                     </mesh>
                 </React.Fragment>
