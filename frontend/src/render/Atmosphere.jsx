@@ -48,9 +48,9 @@ const _flashColor = new THREE.Color(FLASH_COLOR);
 // reaches full strength at/below FOG_SEA_LEVEL and fades to a residual floor by
 // FOG_SEA_LEVEL + FOG_HEIGHT_FALLOFF metres, so distant peaks read clear while the valley
 // floor reads misty. Kept subtle (FOG_RESIDUAL floor) so it never crushes mid-height detail.
-const FOG_SEA_LEVEL = 56.0;        // world Y at/below which fog is at full density
-const FOG_HEIGHT_FALLOFF = 34.0;   // metres over which fog thins toward the residual floor
-const FOG_RESIDUAL = 0.55;         // min fog multiplier high up (keep subtle, not zero)
+export const FOG_SEA_LEVEL = 56.0;        // world Y at/below which fog is at full density
+export const FOG_HEIGHT_FALLOFF = 34.0;   // metres over which fog thins toward the residual floor
+export const FOG_RESIDUAL = 0.55;         // min fog multiplier high up (keep subtle, not zero)
 let _heightFogPatched = false;
 // EXPORTED for the gate. It mutates THREE.ShaderChunk, which is observable, so the patch can be
 // asserted on what three will COMPILE rather than on what the source file says.

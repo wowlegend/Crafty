@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { cubeBlocks, mergeMeshes, groundMask, isGround, clearGround, fieldInputs, slotOf } from '../../src/world/smoothChunk.js';
+import { cubeBlocks, mergeMeshes, groundMask, isGround, clearGround, fieldInputs, slotOf, chunkColumns } from '../../src/world/smoothChunk.js';
+import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { SPAN, APRON, SMOOTH, CUBE, AIR, fieldIndex } from '../../src/world/smoothMesher.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex, CHUNK_VOLUME } from '../../src/world/chunkLayout.js';
 
@@ -108,4 +109,28 @@ describe('the two meshes are one geometry', () => {
 it('SETUP: the apron is two cells (one for the surface, one for its occlusion)', () => {
   expect(APRON).toBe(2);
   expect(CHUNK_HEIGHT).toBe(256);
+});
+
+describe("the field's scale on real ground", () => {
+  it('two chunks give every column they share the same scale, on the apron rim too, so the seam stays closed', () => {
+    const { noise2D } = makeWorldNoise(12345);
+    // A jungle hillside 1.1 km west climbing three metres a metre, where a one-sided rim would read another slope.
+    const cx = -68, cz = 29;
+    const pairs = [[chunkColumns(noise2D, cx, cz), chunkColumns(noise2D, cx + 1, cz), 1, 0], [chunkColumns(noise2D, cx, cz), chunkColumns(noise2D, cx, cz + 1), 0, 1]];
+    let shared = 0, steep = 0;
+    for (const [a, b, dx, dz] of pairs) {
+      for (let z = -APRON; z < CHUNK_SIZE + APRON; z++) {
+        for (let x = -APRON; x < CHUNK_SIZE + APRON; x++) {
+          const bx = x - dx * CHUNK_SIZE, bz = z - dz * CHUNK_SIZE;
+          if (bx < -APRON || bz < -APRON || bx >= CHUNK_SIZE + APRON || bz >= CHUNK_SIZE + APRON) continue;
+          const ka = a.scale[(z + APRON) * SPAN + (x + APRON)], kb = b.scale[(bz + APRON) * SPAN + (bx + APRON)];
+          expect(kb, `column (${x}, ${z})`).toBe(ka);
+          shared++;
+          if (ka < 0.6) steep++;
+        }
+      }
+    }
+    expect(shared).toBe(2 * 4 * SPAN);
+    expect(steep, 'SETUP: the shared columns include steep ground').toBeGreaterThan(10);
+  });
 });

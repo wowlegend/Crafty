@@ -7,7 +7,7 @@ name: look (real GPU)
 # frame in 9.2 ms against SwiftShader's 178 ms on the same machine. The lookbook refuses a software renderer (exit 3),
 # so a runner image that loses the GPU fails here loudly instead of shooting SwiftShader frames.
 #
-# `look frames` shoots the lookbook's eye and hero sets on the production build; `look judge` scores them against the
+# `look frames` shoots the lookbook's eye, hero and wild sets on the production build; `look judge` scores them against the
 # storybook reference and main's last frames (scripts/visual/look-judge.mjs). NOT a required check (a macOS queue must
 # not hold every merge); land.mjs finish reads `look judge` instead and refuses a regressed look unless the PR carries
 # `look:read` (DECISIONS, the look judge's item).
@@ -64,8 +64,8 @@ jobs:
         run: npm run build
       - name: Which renderer this runner gives
         run: mkdir -p ../look && node scripts/visual/runner-gpu-probe.mjs --json ../look/gpu-probe.json
-      - name: Shoot the lookbook (eye and hero sets)
-        run: node scripts/visual/lookbook.mjs --out ../look/frames --targets chromium-1280x800 --sets eye,hero --tier high --renderer webgl
+      - name: Shoot the lookbook (eye, hero and wild sets)
+        run: node scripts/visual/lookbook.mjs --out ../look/frames --targets chromium-1280x800 --sets eye,hero,wild --tier high --renderer webgl
       - name: Does this runner draw on WebGPU
         id: webgpu
         run: |
@@ -76,7 +76,7 @@ jobs:
       - name: Shoot the lookbook under WebGPU
         if: steps.webgpu.outputs.candidate != ''
         continue-on-error: true
-        run: node scripts/visual/lookbook.mjs --out ../look/frames-webgpu --targets chromium-1280x800 --sets eye,hero --tier high --renderer webgpu
+        run: node scripts/visual/lookbook.mjs --out ../look/frames-webgpu --targets chromium-1280x800 --sets eye,hero,wild --tier high --renderer webgpu
       # The artifact service's host can fail to resolve for a moment on the macOS runner (ENOTFOUND on
       # CreateArtifact, PR #125 run 49172870060) though the frames are good: one more try after a pause.
       - id: upload
