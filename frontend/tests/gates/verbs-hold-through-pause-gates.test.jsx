@@ -186,3 +186,25 @@ describe('INVARIANT: a pause holds the beast form, the roar cooldown and the gra
     expect(S().voidhandHeld, 'the block outlived its hold after the pause').toBe(false);
   });
 });
+
+// A HITSTOP IS NOT A PAUSE. It holds the world the player acts on, not the player's hands: a roar held through a perfect
+// dodge's freeze, the dragon's tell or a long scripted freeze still commits, and a grab held through one still lifts.
+// Read on the world clock, the charge waited out the whole freeze and the form never came (ember, heavy-melee and
+// talents e2e on #138, 2026-12-18).
+describe('INVARIANT: a hitstop holds the world, not the Aspect verbs the hands are pressing', () => {
+  const freeze = (s) => act(() => { useGameStore.setState({ hitstopStart: wall * 1000, hitstopUntil: wall * 1000 + s * 1000 }); });
+  afterEach(() => { useGameStore.setState({ hitstopStart: 0, hitstopUntil: 0 }); });
+
+  it('a roar held through a long hitstop enters the form', () => {
+    freeze(30);
+    frame();
+    expect(S().hitstopUntil > wall * 1000, 'SETUP: the world is not frozen').toBe(true);
+    enterForm();
+  });
+
+  it('a grab held through a long hitstop lifts a block', () => {
+    freeze(30);
+    frame();
+    grabBlock();
+  });
+});
