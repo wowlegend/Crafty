@@ -1213,7 +1213,9 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Handle dodge roll state machine
     const dodge = dodgeStateRef.current;
-    const nowTime = verbNow;
+    // The dodge answers the hands, so its cooldown runs on the frame clock through a hitstop or a slow-mo, where the
+    // Aspects' run on the world's: a dodge pressed inside a freeze (a perfect dodge's own, the dragon's tell) still rolls.
+    const nowTime = state.clock.getElapsedTime();
     // A heavy's charge dies with the input (a release then throws nothing); death is handled above.
     if (!isLocked || locoState.beastFormActive) {
       cancelHeavy(); // a form entered mid-charge drops it too (R9.2)
@@ -1288,14 +1290,15 @@ export const Player = ({ isWorldBuilt }) => {
 
     // W3 M-HUD.2: Mirror the Aspect/dodge cooldown timers into the store ~6.7x/s so the HUD ability bar
     // can sweep them WITHOUT reading these component-local SM refs (Game-Loop-Isolation: a throttled
-    // setState, never per-frame React state). All SMs + the dodge ref share the world clock's seconds
-    // (`nowTime` is `verbNow`), so cooldownUntil/lastDodgeTime are in the same domain `buildCooldownMirror` reads.
+    // setState, never per-frame React state). The Aspect SMs read the world clock's seconds (`verbNow`) and the dodge
+    // ref the frame clock's (`nowTime`), each passed in its own domain to `buildCooldownMirror`.
     // owned flags come from unlockedTalents (the same gate the SM canEnter/canGrab/canSnare checks use).
     if (nowTime - _lastCdMirror.current > 0.15) {
       _lastCdMirror.current = nowTime;
       const t = useGameStore.getState().unlockedTalents || {};
       useGameStore.getState().setAbilityCooldowns(buildCooldownMirror({
-        now: nowTime,
+        now: verbNow,
+        dodgeNow: nowTime,
         voidhand: voidhandSMRef.current,
         soulbind: soulbindSMRef.current,
         beast: beastSMRef.current,
