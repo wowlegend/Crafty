@@ -331,10 +331,13 @@ function columnsOf(cx, cz, key) {
   return columns;
 }
 
-/** The chunks whose apron holds chunk-local column (x, z): the ones across each edge and corner it touches. */
+/**
+ * The chunks whose apron holds chunk-local column (x, z): the ones across each edge and corner within APRON of it. The
+ * apron is the surface's and its shading's, so a neighbour whose border vertices read the column is redrawn with it.
+ */
 function seamNeighbours(cx, cz, x, z) {
-  const dxs = x === 0 ? [0, -1] : x === CHUNK_SIZE - 1 ? [0, 1] : [0];
-  const dzs = z === 0 ? [0, -1] : z === CHUNK_SIZE - 1 ? [0, 1] : [0];
+  const dxs = x < APRON ? [0, -1] : x >= CHUNK_SIZE - APRON ? [0, 1] : [0];
+  const dzs = z < APRON ? [0, -1] : z >= CHUNK_SIZE - APRON ? [0, 1] : [0];
   const out = [];
   for (const dz of dzs) for (const dx of dxs) if (dx !== 0 || dz !== 0) out.push([cx + dx, cz + dz]);
   return out;
