@@ -433,6 +433,9 @@ function crossFindings(rows, findings) {
  * S9's pure half, S10's unrated rule, S11). A bad line or a missing field is a finding, never a skip.
  * @returns {{rows: object[], errors: string[], findings: {rule: string, line: number, id?: string, text: string}[]}}
  */
+/** A \\u escape of a code point at or above U+0080, not preceded by an escaped backslash. */
+const ESCAPED_NON_ASCII = /(?<!\\)(?:\\\\)*\\u(?!00[0-7][0-9a-fA-F])[0-9a-fA-F]{4}/;
+
 export function parseRegistry(text) {
   const rows = [];
   const findings = [];
@@ -448,6 +451,11 @@ export function parseRegistry(text) {
     if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row.id !== 'string' || !row.id) {
       findings.push({ rule: 'S1', line: i + 1, text: 'not a JSON object with a string id' });
       return;
+    }
+    // A row rewritten by a serializer that escapes non-ASCII (Python's json.dumps default) reads the same but diffs on
+    // every such character; a whole-file rewrite that way once moved 61 rows nobody changed.
+    if (ESCAPED_NON_ASCII.test(line)) {
+      findings.push({ rule: 'S1', line: i + 1, id: row.id, text: 'writes a non-ASCII character as a \\u escape; write the character itself (json.dumps(row, ensure_ascii=False))' });
     }
     rowFindings(row, (rule, t) => findings.push({ rule, line: i + 1, id: row.id, text: t }));
     rows.push({ ...row, _line: i + 1 });

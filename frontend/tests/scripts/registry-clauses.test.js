@@ -62,6 +62,7 @@ describe('every clause of S0-S11 fires on a fixture built for it alone', () => {
     ['S1', 'a line that is not JSON', [lane(), row(), 'not json'], /not a JSON object$/],
     ['S1', 'a line that is not an object with a string id', [lane(), row(), '{"id": 5}'], /not a JSON object with a string id/],
     ['S1', 'a repeated id', [lane(), row(), row()], /id "K" repeats line 2/],
+    ['S1', 'a non-ASCII character written as an escape', [lane(), JSON.stringify(row({ note: 'caf\u00e9' })).replace('\u00e9', '\\u00e9')], /writes a non-ASCII character as a \\u escape/],
     ...['key', 'planUnit', 'title', 'kind', 'severity', 'playerVisible', 'owner', 'state', 'evidence', 'opened', 'updated']
       .map((f) => ['S2', `a missing ${f}`, [lane(), row({ [f]: undefined })], new RegExp(`missing ${f}$`)]),
     ['S2', 'an empty required field', [lane(), row({ evidence: '' })], /missing evidence/],
