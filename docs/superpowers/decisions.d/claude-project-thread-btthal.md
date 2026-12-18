@@ -52,3 +52,8 @@ D+9. **J1 misses a night whose marcher stood 30 s short of the brazier** (`scrip
    step stays with the world lane; REVIEW:first-night:marchers-stall-se stays open until a J1 take reads under 30 s.
    **Reflection:** a row's acceptance named a number no instrument read; writing the instrument first turns the next
    take into evidence. A row whose acceptance has no reader should get one before its fix.
+D+10. **The dragon give-up gate stands six minutes and plays a kill and a return**
+   (`boss-persistence-hook-gates`). A minute's stand passed a lair re-armed by a timer at 70 s, and no case killed a
+   quietly resumed fight, so a quiet flag never cleared kept the return's entrance off and stayed green. Both mutants
+   (MA1, MA2) now go red; REVIEW:w3b:give-up-gate-gaps closes. **Reflection:** a stand's length was picked by feel; it
+   is now asserted against the cycle it guards, so a later change to the retry timing breaks the setup, not the proof.
