@@ -61,7 +61,8 @@ const BUDGETS = [
   // after their seed read was cut to a regex, likewise, keeping the 38 B main had left (item 795).
   // Every game notice as a string key in both dictionaries, the Settings language row and its saved locale, and a chest's
   // owed drop, 1,980 B, likewise, keeping those 38 B (item 819).
-  { name: 'index', max: 672_131, actualAtWrite: 672_093 },
+  // The slam, zone and squad steps as pure functions that read the fighting dragon themselves, 541 B, likewise (item 823).
+  { name: 'index', max: 672_672, actualAtWrite: 672_634 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
   // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
   { name: 'three', max: 805_000, actualAtWrite: 744_971 },
