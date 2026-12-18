@@ -13,3 +13,10 @@ renderer installs the maker, so the WebGL fallback keeps its one map and never l
 boot three chunk). Frame cost on a real GPU joins REVIEW:webgpu:taau-frame-cost. Reflection: a gate that pins a memo's
 dependency list (shadow-frustum-follows-player) went red when the tier joined that list; new data a component needs
 goes in a prop of its own rather than into a memo another gate reads, so each gate keeps reading one derivation.
+
+D+2. **The look sheet's publish retries a GitHub that is briefly unreachable** (.github/workflows/look.yml). On this PR's
+first look run the judge passed both renderers, then the publish push failed with "Couldn't connect to server", which
+reds the look check and so stops land.mjs, and leaves no sheet to read. The ref lookup and the push now try five times,
+20 s apart and growing; a missing ref is told from an unreachable host by `ls-remote`'s output, not its exit code.
+Reflection: a step that only reports a verdict must not be the step that decides it; a network hiccup after the judge
+is a retry, not a red.
