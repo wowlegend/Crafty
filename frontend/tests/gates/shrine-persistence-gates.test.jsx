@@ -12,6 +12,8 @@ import { bootWorld, writeBootNote } from '../../src/game/worldBoot.js';
 import * as worldSaves from '../../src/game/worldSaves.js';
 import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
 import { exitCaptureMode } from '../../src/devtest/captureMode.js';
+import { notificationText } from '../../src/ui/notifications.js';
+import { tIn } from '../../src/i18n/i18n.js';
 
 /**
  * A WORLD REMEMBERS ITS SHRINES (deep audit 2026-10-30, lane L3; AUDIT:debt:shrine-facts-session-scoped, the persistence
@@ -74,7 +76,7 @@ const pilgrim = () => globalThis.__q.quests.find((q) => q.id === 'pilgrim');
 // The quest hook's own toasts, by id, gathered after each poll (a toast clears itself after 4 s).
 const seen = new Map();
 const gather = () => { for (const n of globalThis.__q.notifications) seen.set(n.id, n); };
-const pilgrimDone = () => [...seen.values()].filter((n) => /Quest Complete: Pilgrimage/.test(n.text || '')).length;
+const pilgrimDone = () => [...seen.values()].filter((n) => /Quest Complete: Pilgrimage/.test(notificationText(n, (k, v) => tIn('en', k, v)))).length;
 
 /** A save on disk of a world at level 6 whose active feed holds Pilgrimage, untouched, and which has reached `reached`. */
 function writePilgrimWorld(reached) {

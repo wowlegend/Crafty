@@ -7,6 +7,8 @@ import { QuestLog } from '../../src/ui/QuestLog.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods';
 import { emitMobKill } from '../../src/game/mobKillBus';
+import { notificationText } from '../../src/ui/notifications.js';
+import { tIn } from '../../src/i18n/i18n.js';
 
 // THE TRACKER AND THE LOG NAME THE CREATURE ON SCREEN (W2-F step 7; DECISIONS 2026-10-29 items 75-78). A hunt is shown
 // by its id and mob key through game/questText.js, never by the words a save carried, so a hunt saved as "Defeat 10
@@ -60,7 +62,7 @@ describe('the completion notice', () => {
       stats: { kills: 9, kills_by_type: { zombie: 9 } }, unlockedAchievements: ['first_step'] } });
     const { result } = renderHook(() => useQuestSystem());
     act(() => emitMobKill('zombie', [0, 0, 0], 'player'));
-    const notices = result.current.notifications.map((n) => n.text);
+    const notices = result.current.notifications.map((n) => notificationText(n, (k, v) => tIn('en', k, v)));
     // The feed is topped up on load (QuestSystem.jsx fillFeed), so the same kill may finish First Blood beside it.
     const done = notices.filter((s) => s.startsWith('Quest Complete'));
     expect(done.length, `SETUP: the kill completed no quest (${JSON.stringify(notices)})`).toBeGreaterThan(0);
