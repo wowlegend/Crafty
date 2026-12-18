@@ -12,7 +12,7 @@
  * Haze ramps in from AERIAL_NEAR to AERIAL_FAR metres from the camera. Sized for a world seen to 2.6 km: land keeps
  * about nine tenths of its own colour at 165 m, three fifths at 600 m and a third at 1.65 km (with the day's fog and the
  * height fog's thinning over the valleys), so a range a kilometre off still shows its biome and a landmark 1.65 km off
- * its shape. Ramped for the old 500 m world, half of every colour was gone by 165 m and the wild lands read as fog.
+ * its shape. tests/render/far-land-colour.test.js holds those shares.
  */
 export const AERIAL_NEAR = 40;
 export const AERIAL_FAR = 400;
