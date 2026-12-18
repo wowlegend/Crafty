@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import * as W from 'three/webgpu';
+
+vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
+// The chain's output pipeline needs a GPU; the world pass's targets, which this file reads, do not.
+vi.mock('three/webgpu', async (importOriginal) => {
+  const actual = await importOriginal();
+  class NoPipeline { constructor(renderer, outputNode) { this.outputNode = outputNode; } render() {} dispose() {} }
+  return { ...actual, RenderPipeline: NoPipeline };
+});
+const { buildNodeMesh } = await import('./_nodeBuild.js');
+const { buildNodePostChain, transparentTargets } = await import('../../src/render/nodePostFx.jsx');
+const { LOADED_MASK_SIZE } = await import('../../src/world/loadedChunks.js');
+
+/**
+ * EVERY NODE MATERIAL DRAWS INTO EVERY TARGET OF THE WEBGPU WORLD PASS. With TRAA on (the default renderer), the world
+ * pass draws into several textures at once (the colour, the velocity, and with ambient the albedo and the normal), and
+ * WebGPU rejects a pipeline whose fragment shader writes fewer outputs than the pass has targets: the draw is skipped,
+ * with one console warning ("Invalid RenderPipeline"). A material that sets `fragmentNode` writes only its own colour,
+ * so three never adds the pass's other outputs; that is how the sky dome went missing under WebGPU (the frame showed the
+ * flat background colour where the gradient and the clouds should be), and the sparks, outlines, motes and the sword
+ * ribbon with it. This builds every node material the game makes, by WGSL, for the pass's own targets (the transparent
+ * ones for a transparent material) and counts the outputs of the program's entry point.
+ */
+
+// Every module that exports a node material factory; a new one is built here without being listed.
+const MODULES = import.meta.glob(['../../src/**/*NodeMaterial.js', '../../src/render/outlineNode.jsx']);
+const ARGS = {
+  createFarFieldNodeMaterial: () => [
+    new W.DataTexture(new Uint8Array(LOADED_MASK_SIZE * LOADED_MASK_SIZE), LOADED_MASK_SIZE, LOADED_MASK_SIZE, W.RedFormat),
+    new W.Vector2(),
+  ],
+};
+
+/** The number of `@location` outputs of the WGSL fragment entry point's return struct. */
+function entryOutputs(wgsl) {
+  const ret = /fn main\((?:[^()]|\([^()]*\))*\)\s*->\s*(\w+)/s.exec(wgsl)?.[1];
+  const body = new RegExp(`struct ${ret}\\s*\\{([^}]*)\\}`).exec(wgsl)?.[1] ?? '';
+  return (body.match(/@location\(/g) ?? []).length;
+}
+
+const factories = [];
+let world;
+
+beforeAll(async () => {
+  for (const load of Object.values(MODULES)) {
+    const mod = await load();
+    for (const [name, fn] of Object.entries(mod)) if (/^create\w*NodeMaterial$/.test(name)) factories.push([name, fn]);
+  }
+  const vm = { hands: new W.Group(), scene: new W.Scene(), camera: new W.PerspectiveCamera() };
+  ({ world } = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), vm, null, { temporal: true }));
+  world.setSize(4, 4);
+});
+
+describe('node materials under the WebGPU world pass', () => {
+  it('finds every node material factory the game has', () => {
+    expect(factories.map(([n]) => n).sort()).toEqual(expect.arrayContaining([
+      'createSkyDomeNodeMaterial', 'createSparkNodeMaterial', 'createOutlineNodeMaterial', 'createMoteNodeMaterial',
+      'createRibbonNodeMaterial', 'createTerrainNodeMaterial', 'createOceanNodeMaterial', 'createGrassNodeMaterial',
+    ]));
+  });
+
+  it('each writes one output per target of the pass it is drawn in', async () => {
+    const built = [];
+    for (const [name, create] of factories) {
+      const material = create(...(ARGS[name]?.() ?? []));
+      const targets = material.transparent ? transparentTargets() : world.getMRT();
+      const want = Object.keys(targets.outputNodes).length;
+      // Instanced, since the grass, sparks and motes read the instance matrix; the others ignore it.
+      const mesh = new W.InstancedMesh(new W.PlaneGeometry(1, 1), material, 2);
+      const { fragment, logged } = await buildNodeMesh(W.WGSLNodeBuilder, mesh, new W.Scene(), undefined, {
+        features: ['rg11b10ufloat-renderable'], target: world.renderTarget, mrt: targets,
+      });
+      built.push({ name, outputs: entryOutputs(fragment), want, errors: logged.filter(([k]) => k === 'error') });
+    }
+    expect(built.length).toBe(factories.length);
+    for (const b of built) expect(b, b.name).toEqual({ name: b.name, outputs: b.want, want: b.want, errors: [] });
+  });
+});
