@@ -90,3 +90,14 @@ D+9. Every item has a source and a use (closes TRIAGE:item-economy-after-the-cut
 Reason: since the crafting grid left, ten pieces of armour had no source and eight drops did nothing when picked up.
 Reflection: the Forge was built as the grid's replacement and its gate checked only what it sells, not what the grid had
 fed. Process fix: `tests/gates/item-economy-gates.test.js` fails a registered item no path gives and a drop with no use.
+
+D+10. **Eight skill feats unlock from the verbs the player uses; Survivor is retired** (`game/feats.js`, QuestSystem.jsx).
+The frame loop reports each verb the moment it goes out (the verbUsed event: a dodge, a charged heavy, a perfect dodge,
+a Voidhand grab, a Soulbind bind, a roar into a form, an imbued cast) and a broken siege; the quest stats count them,
+and the feats (Light on Your Feet at 10 dodges, Heavy Hand at 10 heavies, Perfect Timing, Voidhand, Soulbound,
+Wildheart, Elemancer, Held the Hearth) lead the Journal under Feats, with the counters under Milestones. Scope
+re-judged from reset-plan row 24 (item 97): the counter achievements stay, since they pay for playing; only Survivor,
+which paid for dying three times, goes. Gate: skill-feats-gates (the real hook and bus) and skill-feats.spec, ten
+real Shift presses through the real listener. Closes REVIEW:w2d:feats. Reflection: the achievements read only what
+the quest hook already counted, so the verbs added since never showed; the process fix is one event every new verb
+emits, which `feats.test.js` holds against a feat per reported verb.
