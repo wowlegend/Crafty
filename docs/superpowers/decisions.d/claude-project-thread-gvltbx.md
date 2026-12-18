@@ -20,4 +20,5 @@ rejects is a silent missing draw, and CI's e2e cannot see it: there the WebGPU r
 which lets a program write fewer outputs than the targets. The fix in this PR is the offline gate above, which covers
 every future node material without being listed, and a rule in `.claude/rules/game-code.md` (a node material sets
 `colorNode`). The lookbook's WebGPU arm still only counts such warnings: `REVIEW:world-w2:look-gpu-validation` asks it
-to flag them and fail, for any other validation error a real GPU meets.
+to flag them and fail, for any other validation error a real GPU meets. `land.mjs prepare` also stopped on this branch, which already
+held main: the merge made no commit, so `HEAD^2` did not exist; it now skips the registry collapse when nothing merged.

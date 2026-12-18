@@ -519,8 +519,10 @@ function main(argv) {
     }
     // The registry merges by union, so a row edited on both sides comes out twice, and the fold's commit hook refuses a
     // repeated id: collapse them in a commit of their own before folding.
+    // A branch that already holds main merges nothing, so HEAD has no second parent and there is nothing to collapse.
+    const merged = sh('git', ['rev-parse', '--verify', '-q', 'HEAD^2'], { allowFail: true });
     const reg = join(ROOT, 'memory/registry.jsonl');
-    const base = git('merge-base', 'HEAD^1', 'HEAD^2');
+    const base = merged ? git('merge-base', 'HEAD^1', 'HEAD^2') : git('rev-parse', 'origin/main');
     const once = collapseAfterMerge(readFileSync(reg, 'utf8'), git('show', 'origin/main:memory/registry.jsonl'), git('show', `${base}:memory/registry.jsonl`));
     if (once.conflicts.length) {
       console.log(`main merged into #${pr.number}, but registry id(s) ${once.conflicts.join(', ')} appear twice, neither copy main's, at the same state with different text. Merge each by hand in memory/registry.jsonl, commit, then run prepare again.`);
