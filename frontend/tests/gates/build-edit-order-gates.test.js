@@ -108,6 +108,36 @@ describe('a placement\'s late answer never writes over a later record (named int
     expect(await placed, 'SETUP: the worker did not fill the chest\'s cell').toBe(1);
     expect({ record: recorded(C), voxel: readVoxel(C.x, C.y, C.z), chest: S().chests.has(key(C)) }, 'a ghost chest or a record over air was left')
       .toEqual({ record: 0, voxel: 0, chest: false });
+    expect({ chest: S().inventory.blocks.chest, wood: S().inventory.blocks.wood },
+      'the mined chest was not paid back as the chest it was (registry REVIEW:l7:chest-mined-before-its-answer-pays-wood)')
+      .toEqual({ chest: 2, wood: 0 });
+  });
+
+  it('a chest mined before its answer, then stone placed and mined there: the stone pays stone, not a second chest', async () => {
+    const io = workerVerbIo({ onBroken: creditBrokenBlock, deferred: true });
+    const v = verbs(io);
+    const chestPlaced = v.place(C, 'chest');
+    await v.mine(C);
+    const stonePlaced = v.place(C, 'stone');
+    await v.mine(C);
+    io.answer();
+    expect([await chestPlaced, await stonePlaced], 'SETUP: the worker did not fill both placements').toEqual([1, 1]);
+    expect({ chest: S().inventory.blocks.chest, stone: S().inventory.blocks.stone, wood: S().inventory.blocks.wood },
+      'a mine of a later block in a cell whose chest was already mined paid a second chest')
+      .toEqual({ chest: 2, stone: 40, wood: 0 });
+  });
+
+  it('stone then a chest placed in one cell before either answer, then mined: the worker\'s stone pays stone, the refused chest is paid back', async () => {
+    const io = workerVerbIo({ onBroken: creditBrokenBlock, deferred: true });
+    const v = verbs(io);
+    const stonePlaced = v.place(C, 'stone');
+    const chestPlaced = v.place(C, 'chest');
+    await v.mine(C);
+    io.answer();
+    expect([await stonePlaced, await chestPlaced], 'SETUP: the worker did not fill the stone and refuse the chest').toEqual([1, 0]);
+    expect({ chest: S().inventory.blocks.chest, stone: S().inventory.blocks.stone, wood: S().inventory.blocks.wood },
+      'a mine of the stone the worker holds paid the chest it refused')
+      .toEqual({ chest: 2, stone: 40, wood: 0 });
   });
 
   it('a lantern placed, then mined before the answer, leaves no record and no light (registry REVIEW:lantern:mine-undone-by-late-place)', async () => {
