@@ -9,7 +9,6 @@ import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex } from './chunkLayou
 import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, groundHeight, fieldScale } from './smoothMesher.js';
 import { columnSurface, columnGround } from './columnSurface.js';
 import { BIOME_ID } from './biomeTable.js';
-import { bladeTransform } from '../game/grassVariation.js';
 
 const WATER = 9;
 const STONE = 3;
@@ -192,38 +191,14 @@ function natural(columns, blocks, ground, x, z) {
 }
 
 /**
- * The wind-grass blades (grassField.grassTops, [x, y, z, biome] in world coordinates) stood on the smooth ground. A blade
- * is drawn at its corner plus a hashed offset of under half a cell (grassVariation.bladeTransform), so its foot lies among
- * the four column centres around that corner; the surface there is their heights blended by distance, which is where
- * surface nets puts it to within a few centimetres on generated ground. A blade with an edited column among those four
- * is left out: its ground is a hollow or a hump the blend does not know. So is one with a column beside them whose top
- * cell is no longer ground (dug, or the Hearth's stone stamped over it): a dug cell is air, and the surface bends down
- * to meet it, a third of a metre under the blend; the stone's top stands over the blend, and a blade there would stand in
- * it. `topKeptOutside(x, z)` answers that for a chunk-local column
- * beyond this chunk, true when it is not known.
+ * A column's ground height for the meadow's clumps (world/meadow.js blendedGround), by chunk-local column, apron included:
+ * the height the smooth surface passes through at the column's centre. An edited column inside the chunk reads NaN, so a
+ * clump that would stand on its hollow or hump is left out; an apron column is read as generated.
  */
-export function liftBlades(blades, { columns, blocks, ground, originX, originZ, topKeptOutside = () => true }) {
-  const out = [];
-  for (const blade of blades) {
-    const [wx, , wz, biome] = blade;
-    const x = wx - originX, z = wz - originZ;
-    let edited = false;
-    for (let dz = -2; dz <= 1 && !edited; dz++) {
-      for (let dx = -2; dx <= 1; dx++) {
-        const cx = x + dx, cz = z + dz;
-        const own = dx >= -1 && dx <= 0 && dz >= -1 && dz <= 0;
-        const inside = cx >= 0 && cx < CHUNK_SIZE && cz >= 0 && cz < CHUNK_SIZE;
-        const sound = !inside ? topKeptOutside(cx, cz) : own ? natural(columns, blocks, ground, cx, cz) : topKept(columns, ground, cx, cz);
-        if (!sound) { edited = true; break; }
-      }
-    }
-    if (edited) continue;
-    const { px, pz } = bladeTransform(wx, 0, wz);
-    // Centres of columns x - 1 and x are at x - 0.5 and x + 0.5; the offset keeps the foot strictly between them.
-    const u = px - wx + 0.5, v = pz - wz + 0.5;
-    const h = (cx, cz) => { const c = (cz + APRON) * SPAN + (cx + APRON); return groundHeight(columns.surface[c], columns.topY[c]); };
-    const y = (1 - v) * ((1 - u) * h(x - 1, z - 1) + u * h(x, z - 1)) + v * ((1 - u) * h(x - 1, z) + u * h(x, z));
-    out.push([wx, y, wz, biome]);
-  }
-  return out;
+export function meadowGround({ columns, blocks, ground }) {
+  return (x, z) => {
+    if (x >= 0 && x < CHUNK_SIZE && z >= 0 && z < CHUNK_SIZE && !natural(columns, blocks, ground, x, z)) return NaN;
+    const c = (z + APRON) * SPAN + (x + APRON);
+    return groundHeight(columns.surface[c], columns.topY[c]);
+  };
 }

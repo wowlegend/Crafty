@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { RenderPipeline, PassNode, RTTNode, Node, BlendMode } from 'three/webgpu';
 import {
   Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, step, select, nodeObject,
   toneMapping, toneMappingExposure, renderOutput, sRGBTransferOETF, sRGBTransferEOTF, mrt, output as colourOutput, velocity, diffuseColor, normalView, packNormalToRGB,
-  unpackRGBToNormal, sample,
+  unpackRGBToNormal, sample, rtt,
 } from 'three/tsl';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import GaussianBlurNode from 'three/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { smaa } from 'three/examples/jsm/tsl/display/SMAANode.js';
-import { traa } from 'three/examples/jsm/tsl/display/TRAANode.js';
+import { taau } from 'three/examples/jsm/tsl/display/TAAUNode.js';
 import SSGINode from 'three/examples/jsm/tsl/display/SSGINode.js';
 import * as THREE from 'three';
 import { getViewmodel } from './viewmodel.js';
@@ -18,6 +18,7 @@ import { BLOOM_THRESHOLD } from './hdrGain.js';
 import { BLOOM_BASE, bloomIntensityNow } from './BloomSpikeDriver.jsx';
 import { SUN_SHAFTS, shaftStrength } from './sunShafts.js';
 import { TIERS } from './quality.js';
+import { renderScaleFor } from './pixelBudget.js';
 import { useGameStore } from '../store/useGameStore';
 import { registerTestHook } from '../devtest/testBridge.js';
 
@@ -129,7 +130,7 @@ WorldAndHandsPassNode.prototype.drawTransparents = function drawTransparents(ren
 
 /** 1 for a material that writes depth and 0 for one that does not, read from the material each program is built for:
  *  the temporal chain treats a depth-writing transparent surface (the sea) as geometry, and one that writes no depth
- *  (fireflies, rain, cloud) as an overlay TRAA cannot follow. */
+ *  (fireflies, rain, cloud) as an overlay TAAU cannot follow. */
 export class DepthWriterNode extends Node {
   constructor() {
     super('float');
@@ -140,7 +141,7 @@ export class DepthWriterNode extends Node {
   }
 }
 
-/** How strongly a pixel an overlay covers takes the current frame over TRAA's history: the overlay's own alpha, times
+/** How strongly a pixel an overlay covers takes the current frame over TAAU's history: the overlay's own alpha, times
  *  this, clamped to 1. An overlay writes no depth or velocity, so the history under it is the ground's, and an additive
  *  firefly a few pixels wide sits outside the neighbourhood's variance box: resolved, it kept about a twentieth of its
  *  light, and the real-GPU frames lost the fireflies, the rain and the clouds. */
@@ -149,7 +150,7 @@ export const REACTIVE_GAIN = 2;
 /** The targets the world's transparent surfaces draw under on the temporal chain. Its colour blends as the material
  *  says. Its albedo and normal blend by the surface's depth-writer weight, so an overlay leaves the ground's under it
  *  for the ambient pass and the sea writes its own. The velocity target keeps the ground's motion in its colour, which
- *  is all TRAA reads, and carries the reactive mask in its alpha: the overlay's alpha, max-blended, where the chain
+ *  is all TAAU reads, and carries the reactive mask in its alpha: the overlay's alpha, max-blended, where the chain
  *  shows the current frame (FSR's reactive mask). The mask rides in that alpha, not a target of its own, because a
  *  fifth target would cost 40 bytes a pixel where WebGPU guarantees 32 (maxColorAttachmentBytesPerSample; rgba8unorm
  *  counts 8). */
@@ -180,7 +181,7 @@ const velocityTarget = () => vec4(velocity, float(0), float(0));
 // How far the bloom spreads. three r187's BloomNode lerps its five mips' weights from tight (0) to wide (1), and unlike
 // pmndrs' mipmap blur its wide end lays a haze over the whole frame: at 0.85 it lifted the characters' near-black
 // outline off the ink threshold and tinted the grey card past 0.03 of chroma (feedback-grammar and light-script under
-// WebGPU). The firefly's halo comes from its staying in the frame under TRAA (the reactive mask), not from the spread.
+// WebGPU). The firefly's halo comes from its staying in the frame under TAAU (the reactive mask), not from the spread.
 export const BLOOM_RADIUS = 0;
 
 // GodRaysEffect's resolution scale: the sun, its blur and the shafts are drawn at half the frame's size.
@@ -344,9 +345,10 @@ export function makeNodePostUniforms() {
 
 /** PURE apart from the nodes it makes. The chain's output node and the nodes the drivers write. With `sun`, the sun's
  *  shafts are screened onto the frame before the grade, where GameScene's GodRays sits. With `temporal`, the frame is
- *  anti-aliased over time (three's TRAA: a jittered camera, the world's velocity and depth, a clamped history) before
- *  anything reads it, in place of SMAA after the grade: edges, foliage and far terrain stop crawling as the view moves,
- *  which a one-frame filter cannot do. */
+ *  anti-aliased and upscaled over time (three's TAAU: a jittered camera, the world's velocity and depth, a clamped
+ *  history, resolved at the canvas's size from a world drawn at applyRenderScale's) before anything reads it, in place of
+ *  SMAA after the grade: edges, foliage and far terrain stop crawling as the view moves, which a one-frame filter cannot
+ *  do, and the canvas can draw sharper than the world is shaded. */
 export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), sun = null, { temporal = false, ambient: withAmbient = temporal } = {}) {
   const u = makeNodePostUniforms();
   const world = new WorldAndHandsPassNode(scene, camera, viewmodel);
@@ -370,7 +372,11 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
   let frame = beauty;
   if (temporal) {
     world.setTransparentMRT(transparentTargets());
-    resolved = traa(beauty, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera);
+    // TAAU jitters the camera by a pixel of its input's render target, so the ambient-lit frame gets a target of its
+    // own, scaled with the world pass (applyRenderScale), where convertToTexture's would follow the canvas.
+    const input = ambient ? rtt(beauty, null, null, { type: THREE.HalfFloatType }) : beauty;
+    if (ambient) ambient.input = input;
+    resolved = taau(input, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera);
     // Where an overlay was drawn, the current frame; elsewhere the resolved one.
     const reactive = min(world.getTextureNode('velocity').a.mul(REACTIVE_GAIN), 1);
     frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
@@ -385,6 +391,17 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
   const mapped = toneMapping(THREE.NeutralToneMapping, toneMappingExposure, (resolved ? composed : smaa(composed)).rgb).rgb;
   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
   return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient };
+}
+
+/** The share of the canvas's size the world is shaded at (render/pixelBudget.js renderScaleFor), and with it the
+ *  ambient-lit frame and the ambient pass, so TAAU rebuilds the frame at the canvas's size from fewer shaded pixels.
+ *  Only a chain with TAAU can rebuild it: any other stays whole. */
+export function applyRenderScale(chain, scale) {
+  const s = chain.temporal ? scale : 1;
+  if (chain.world.getResolutionScale() !== s) chain.world.setResolutionScale(s);
+  if (!chain.ambient) return;
+  if (chain.ambient.input.getResolutionScale() !== s) chain.ambient.input.setResolutionScale(s);
+  chain.ambient.pass.resolutionScale = AMBIENT_SCALE * s;
 }
 
 /** PURE. One frame of the drivers: the grade from the published sky frame, and the bloom's intensity, which is given
@@ -438,14 +455,17 @@ export function readNodeComposerSize(chain, gl, win) {
 
 /** GameScene mounts this in place of PostFX under the WebGPU renderer, with PostFX's props: the sun mesh, and whether a
  *  tier has yet asked for its shafts. The chain is built again, once, when they first can be cast. */
-export function NodePostFX({ sunMesh = null, withGodRays = false }) {
+export function NodePostFX({ sunMesh = null, withGodRays = false, budgetDpr = null }) {
   const sun = withGodRays ? sunMesh : null;
-  return <NodePostChain key={sun ? sun.uuid : 'no-shafts'} sun={sun} />;
+  return <NodePostChain key={sun ? sun.uuid : 'no-shafts'} sun={sun} budgetDpr={budgetDpr} />;
 }
 
 /** The chain, built once per mount; it renders the frame (priority 1). */
-function NodePostChain({ sun }) {
+function NodePostChain({ sun, budgetDpr }) {
   const get = useThree((s) => s.get);
+  // Read by the frame loop through a ref, never as React state (Game-Loop Isolation).
+  const budget = useRef(budgetDpr);
+  budget.current = budgetDpr;
   const [chain] = useState(() => {
     const { gl, scene, camera } = get();
     // Temporal AA only where WebGPU itself draws: on three's WebGL 2 backend (the `?renderer=webgpu` flag on a browser
@@ -472,6 +492,8 @@ function NodePostChain({ sun }) {
     // The scene's camera as R3F's own render reads it, each frame.
     chain.world.camera = state.camera;
     if (chain.temporal) chain.temporal.camera = state.camera;
+    // The world is shaded at the tier's pixel budget whatever the canvas draws (GameScene's upscaled dpr).
+    applyRenderScale(chain, budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1);
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
     const q = TIERS[st.qualityTier] || TIERS.low;

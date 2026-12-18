@@ -12,6 +12,8 @@ import { describe, it, expect, beforeAll } from 'vitest';
 // 4-core box under six spinning loops it read 1.9 to 2.7). Each round's two paths are read as a pair over the same
 // chunks and the median pair stands, so one round that a burst of load or a collection lands in cannot move it. Thread
 // CPU time with the median of 9 pairs read 1.61 to 1.73 idle and 1.59 to 1.73 under those six loops.
+// The meadow (world/meadow.js) stands each grass clump on the smooth mesh in the same call: with it, three wall-clock runs read
+// 1.66 to 1.76. Its first cut, one-metre buckets with no solved triangles, read 2.36 and failed here.
 const CEILING = 2.1;
 const ROUNDS = 9;
 const SIDE = 4; // 16 chunks a round, each round on ground no earlier round built (the worker caches nothing by key)
