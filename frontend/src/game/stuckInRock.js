@@ -11,7 +11,7 @@
 // body in the rock.
 //
 // The centre's cell (and, when it is clear, the cell over the lowest point) is read from the trimeshes (formFit.js
-// cellSolid: a ray up the cell's middle crosses an odd number of faces from inside the ground) once every STUCK_CHECK_SEC, and the body is moved only once every reading for
+// cellSolid: more faces looking up than down lie over the cell's middle inside the ground) once every STUCK_CHECK_SEC, and the body is moved only once every reading for
 // STUCK_CONFIRM_SEC has been solid: a reading is of the colliders, which change between steps as chunks land and re-mesh,
 // and a body truly in the rock is still in it three readings on. The spot is the load fit's search (formFit.js
 // fitLoadedSpot, for the body's own shape): the nearest spot within a few decimetres whose cell is not solid and where the
@@ -69,7 +69,7 @@ export function stuckInRock(watch, world, rapier, body, stepSec, probe, unindexe
   watch.sinceRead += stepSec;
   if (watch.sinceRead < STUCK_CHECK_SEC - EPS) return null;
   // A READING WAITS FOR THE WORLD STEP AFTER A COLLIDER IS MADE. A chunk's trimesh made since the last step is not in the
-  // broad phase (world/placedCellColliders.js), so cellSolid's rays miss it and a capsule wholly inside it touches none of
+  // broad phase (world/placedCellColliders.js), so cellSolid's read misses it and a capsule wholly inside it touches none of
   // its faces: a body moved on that frame was stood inside rock that had just landed beside it, at 60 and 120 Hz
   // (tests/integration/stuck-in-rock-rapier.test.js; the static review of lane L13 part 2's round 2, its N3). The
   // reading is taken on the first frame with nothing unindexed; the next step clears the list.

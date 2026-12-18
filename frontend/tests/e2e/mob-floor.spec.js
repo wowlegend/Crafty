@@ -97,9 +97,11 @@ test.describe('mob floor', () => {
       s.addToInventory('stone', 100);
       window.useGameStore.setState({ buildingMode: 'single', buildSize: 1 });
       const V = window.__threeCamera.position.constructor;
+      // A hit on each cell's floor face, as a build ray on a cube face would land: on either ground it means that cell.
+      // A point inside the cell would read as a hit on smooth ground's surface (world/smoothHit.js) and fill the next.
       for (let i = -3; i <= 3; i++) {
         for (let j = -3; j <= 3; j++) {
-          window.GameMethods.terrainVerbs.place({ hitPoint: new V(cx + i + 0.5, roofY + 0.5, cz + j + 0.5), normal: { x: 0, y: 1, z: 0 } });
+          window.GameMethods.terrainVerbs.place({ hitPoint: new V(cx + i + 0.5, roofY, cz + j + 0.5), normal: { x: 0, y: 1, z: 0 } });
         }
       }
     }, { cx, cz, roofY });
@@ -276,9 +278,11 @@ test.describe('mob floor', () => {
       s.addToInventory('stone', 100);
       window.useGameStore.setState({ buildingMode: 'single', buildSize: 1 });
       const V = window.__threeCamera.position.constructor;
+      // A hit on each cell's floor face, as a build ray on a cube face would land: on either ground it means that cell.
+      // A point inside the cell would read as a hit on smooth ground's surface (world/smoothHit.js) and fill the next.
       for (let i = -3; i <= 3; i++) {
         for (let j = -3; j <= 3; j++) {
-          window.GameMethods.terrainVerbs.place({ hitPoint: new V(cx + i + 0.5, roofY + 0.5, cz + j + 0.5), normal: { x: 0, y: 1, z: 0 } });
+          window.GameMethods.terrainVerbs.place({ hitPoint: new V(cx + i + 0.5, roofY, cz + j + 0.5), normal: { x: 0, y: 1, z: 0 } });
         }
       }
     }, { cx: site.cx, cz: site.cz, roofY });

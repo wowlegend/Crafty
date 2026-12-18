@@ -118,11 +118,15 @@ test.describe('world hitstop', () => {
     await installHoldFreeze(page);
     await page.evaluate(() => window.useGameStore.setState({ isAlive: true, playerHealth: window.useGameStore.getState().maxHealth }));
 
-    // A zombie of our own, 4 units off the player. Identified by the id set it ADDS, not by position.
+    // A zombie of our own, 4 units off the player: the first spot on a ring round them the spawner takes (it refuses a
+    // canopy, a roof or water: systems/SpawnerSystem.jsx). Identified by the id set it ADDS, not by position.
     const id = await page.evaluate(() => {
       const before = new Set(window.__craftyTest.call('readMobs').map((m) => m.id));
       const s = window.useGameStore.getState();
-      s.spawnMob(s.playerPosition.x + 4, s.playerPosition.z, 'zombie');
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        if (s.spawnMob(s.playerPosition.x + Math.cos(a) * 4, s.playerPosition.z + Math.sin(a) * 4, 'zombie')) break;
+      }
       const added = window.__craftyTest.call('readMobs').filter((m) => !before.has(m.id));
       return added.length === 1 ? added[0].id : null;
     });
@@ -210,7 +214,10 @@ test.describe('world hitstop', () => {
       const killForOrbs = () => {
         const beforeMobs = new Set(window.__craftyTest.call('readMobs').map((m) => m.id));
         const s = store.getState();
-        s.spawnMob(s.playerPosition.x + 6, s.playerPosition.z, 'zombie');
+        for (let k = 0; k < 16; k++) { // the first spot on a ring 6 units round the player that the spawner takes
+          const a = (k / 16) * Math.PI * 2;
+          if (s.spawnMob(s.playerPosition.x + Math.cos(a) * 6, s.playerPosition.z + Math.sin(a) * 6, 'zombie')) break;
+        }
         const mob = window.__craftyTest.call('readMobs').find((m) => !beforeMobs.has(m.id));
         if (!mob) return null;
         const beforeOrbs = new Set(orbs().map((o) => o.id));

@@ -45,7 +45,6 @@ function stageBuild({ want, capMs }) {
   }
   if (!window.__e2eHoldWorld) return { why: 'SETUP: the world hold was never installed (page.addInitScript(installWorldHold))' };
   window.__e2eHoldWorld({ capMs });
-  const V = cam.position.constructor;
   const body = s.playerRigidBodyRef?.current?.translation();
   if (!body) return { why: 'SETUP: no player body to stage from' };
   const bodyCells = new Set([0, 1].map((dy) => `${Math.floor(body.x)}_${Math.floor(body.y) + dy}_${Math.floor(body.z)}`));
@@ -58,8 +57,7 @@ function stageBuild({ want, capMs }) {
       cam.rotation.order = 'YXZ'; cam.rotation.y = yaw; cam.rotation.x = pitch; cam.updateMatrixWorld();
       const hit = window.GameMethods.castBuildRay();
       if (!hit || !hit.normal || hit.chestTargeted) continue;
-      const p = hit.hitPoint.clone().add(new V(hit.normal.x, hit.normal.y, hit.normal.z).multiplyScalar(0.01));
-      const cell = `${Math.floor(p.x)}_${Math.floor(p.y)}_${Math.floor(p.z)}`;
+      const cell = `${hit.placeCell.x}_${hit.placeCell.y}_${hit.placeCell.z}`; // the game's own (world/buildTarget.js placeTarget)
       if (bodyCells.has(cell) || used.has(cell) || s.worldBlocks.has(cell)) continue;
       used.add(cell);
       aims.push({ yaw, pitch, cell });
@@ -83,8 +81,7 @@ async function aimAt({ yaw, pitch, frames }) {
     cam.rotation.order = 'YXZ'; cam.rotation.y = yaw; cam.rotation.x = pitch; cam.updateMatrixWorld();
     const hit = window.GameMethods.castBuildRay();
     if (hit && hit.normal) {
-      const p = hit.hitPoint.clone().add(new cam.position.constructor(hit.normal.x, hit.normal.y, hit.normal.z).multiplyScalar(0.01));
-      return `${Math.floor(p.x)}_${Math.floor(p.y)}_${Math.floor(p.z)}`;
+      return `${hit.placeCell.x}_${hit.placeCell.y}_${hit.placeCell.z}`;
     }
     if (k >= frames) return null;
     const from = drawn();
