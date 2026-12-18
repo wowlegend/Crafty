@@ -27,7 +27,9 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const OUT_DIR = resolve(HERE, '../../build/assets'); // vite.config.js -> build.outDir = 'build'
+// vite.config.js -> build.outDir = 'build'; BUNDLE_BUDGET_DIR names another build dir (land.mjs prepare builds to a
+// scratch one so the checkout's build stays as it was).
+const OUT_DIR = join(process.env.BUNDLE_BUDGET_DIR ? resolve(process.env.BUNDLE_BUDGET_DIR) : resolve(HERE, '../../build'), 'assets');
 
 // Budgets are the measured 2026-07-13 sizes + ~8% headroom. Tightening them is a deliberate act;
 // RAISING one to make a red build go green is a reward-hack and is forbidden (CLAUDE.md, Invariants).
