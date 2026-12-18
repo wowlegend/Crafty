@@ -14,7 +14,7 @@ import { TIERS } from './quality';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { bossTierStats, tierDamage } from '../game/bossTier.js';
 import { bossCombat, resetBossCombat } from '../game/bossCombat.js';
-import { stepDragon, dragonCtx, DRAGON_MOVES, windUp, dragonYaw, launchFireball, stepFireball, lavaBurns } from '../game/dragonMoves.js';
+import { stepDragon, dragonCtx, DRAGON_MOVES, windUp, dragonYaw, launchFireball, stepFireball, fireballSource, lavaBurns } from '../game/dragonMoves.js';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.js';
 import { dragonCollapse } from '../game/slowMo.js';
 import { destroyVoxelsInRadius } from '../world/bossSmash.js';
@@ -533,7 +533,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             if (outcome !== 'flying') {
                 f.life = -1;
                 if (outcome === 'hit') {
-                    s.damagePlayer?.(tierDamage(FIREBALL_DAMAGE, bossTier), 'Dragon Fireball impact', [f.flight.x, f.flight.y, f.flight.z]);
+                    s.damagePlayer?.(tierDamage(FIREBALL_DAMAGE, bossTier), 'Dragon Fireball impact', fireballSource(f.flight));
                     // Camera shake via the trauma model; damagePlayer already owns the red damage vignette.
                     s.triggerCameraShake?.(1.4);
                 }
