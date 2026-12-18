@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, landedClaims, collapseAfterMerge, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ, conflictAdvice, DECISIONS, runMainCopy, MAIN_COPY } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, unfoldRecord, unnumberCited, unnumberOwnLines, bareNumbers, landedClaims, collapseAfterMerge, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ, conflictAdvice, DECISIONS, runMainCopy, MAIN_COPY, buildsBeforePush } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -232,6 +232,40 @@ describe('strandedItems', () => {
   });
 });
 
+describe('unfold: a fold that never landed goes back to the fragment', () => {
+  const MAIN = '# DECISIONS\n\n## 2026-12-14 (old)\n\n617. **older**\n';
+  const FRAG = '## 2026-12-18 (lane)\n\nD+2. **second**, after item D+1.\n\nD+1. **first**; items D+1 to D+2 land together.\n';
+  const folded = () => foldAll(MAIN, [{ name: 'lane.md', text: FRAG }]).text;
+
+  it('returns the record to main\'s and the fragment to its D+1.., so the next fold numbers it after main', () => {
+    const r = unfoldRecord(MAIN, folded());
+    expect(r.record).toBe(MAIN);
+    expect(r.fragment).toBe(FRAG);
+    expect(r.map).toEqual({ 618: 1, 619: 2 });
+    const moved = MAIN.replace('## 2026-12-14 (old)', '## 2026-12-18 (other)\n\n619. **theirs b**\n\n618. **theirs a**\n\n## 2026-12-14 (old)');
+    const again = foldAll(moved, [{ name: 'lane.md', text: r.fragment }]).text;
+    expect(again).toMatch(/^621\. \*\*second\*\*, after item 620\.$/m);
+    expect(again).toMatch(/^620\. \*\*first\*\*; items 620 to 621 land together\.$/m);
+  });
+
+  it('is null with nothing stranded, and refuses a section holding items main has beside items it lacks', () => {
+    expect(unfoldRecord(MAIN, MAIN)).toBeNull();
+    const mixed = MAIN.replace('617. **older**', '618. **new**\n\n617. **older**');
+    expect(() => unfoldRecord(MAIN, mixed)).toThrow(/move them apart by hand/);
+  });
+
+  it('writes back cited numbers only, and keeps the lines main holds', () => {
+    const map = { 618: 1, 619: 2 };
+    expect(unnumberCited('items 618, 619 and 617; `item 618` stays', map)).toBe('items D+1, D+2 and 617; `item 618` stays');
+    const main = 'main cites item 618, its own\nshared';
+    const head = 'main cites item 618, its own\nshared\nthe branch cites item 618 and (619)';
+    const r = unnumberOwnLines(head, main, map);
+    expect(r.text).toBe('main cites item 618, its own\nshared\nthe branch cites item D+1 and (619)');
+    expect(r.bare).toEqual(['the branch cites item D+1 and (619)']);
+    expect(bareNumbers('6190 MB, D+619, 618%', map)).toEqual([]);
+  });
+});
+
 describe('landedClaims', () => {
   const main = '# Cursor\n\n**Queued, PR #123** (items D+1 to D+46).\n**Landed, PR #120** (the lock).\n';
   it('names a line that says this PR landed and main does not hold', () => {
@@ -353,5 +387,21 @@ describe('every decisions fragment folds', () => {
     const dir = join(ROOT_DIR, 'docs/superpowers/decisions.d');
     const names = readdirSync(dir).filter((n) => n.endsWith('.md') && n !== 'README.md');
     for (const name of names) expect(() => fragmentMap(readFileSync(join(dir, name), 'utf8'), 1, name), name).not.toThrow();
+  });
+});
+
+describe('prepare builds before it pushes', () => {
+  it('builds when the merged branch differs from main in what ships', () => {
+    expect(buildsBeforePush(['frontend/src/game/simRandom.js'])).toBe(true);
+    expect(buildsBeforePush(['memory/registry.jsonl', 'frontend/package.json'])).toBe(true);
+    expect(buildsBeforePush(['frontend/package-lock.json'])).toBe(true);
+    expect(buildsBeforePush(['frontend/vite.config.js'])).toBe(true);
+    expect(buildsBeforePush(['frontend/public/sw.js'])).toBe(true);
+  });
+  it('skips the build for records, tests and scripts alone', () => {
+    expect(buildsBeforePush([])).toBe(false);
+    expect(buildsBeforePush(['memory/registry.jsonl', 'docs/superpowers/DECISIONS.md'])).toBe(false);
+    expect(buildsBeforePush(['frontend/tests/e2e/first-night.spec.js', 'frontend/scripts/dev/land.mjs'])).toBe(false);
+    expect(buildsBeforePush(['frontend/src/game/simRandom.test.js'])).toBe(false);
   });
 });

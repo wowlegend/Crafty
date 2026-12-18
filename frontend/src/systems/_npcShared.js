@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ecs } from '../ecs/world';
 import { isCaptureMode } from '../devtest/captureMode';
 import { GameMethods } from '../GameMethods';
+import { simStream } from '../game/simRandom.js';
 
 // Shared ECS pickup state for the NPC systems (XPOrb/Loot render + spawn) + the miniplex React hook.
 // Hoisted VERBATIM from SimplifiedNPCSystem.jsx (v6 de-monolith A1.5) so XPOrbSystem / LootSystem /
@@ -15,6 +16,7 @@ export const lootDropsQuery = ecs.with('isLootDrop', 'position', 'item', 'xp');
 // One monotonic id for ECS-spawned pickups (loot drops + XP orbs). They render with key={id}; without
 // a stamped id React threw the duplicate/undefined unique-key warning. One counter keeps both unique.
 let _spawnId = 0;
+const DROP_POP = simStream('drop-pop');
 export const nextSpawnId = () => _spawnId++;
 
 export const spawnLootDrop = (item, xp, pos) => {
@@ -22,10 +24,10 @@ export const spawnLootDrop = (item, xp, pos) => {
   // drop never moves -> a zero velocity keeps the drop pinned exactly at its spawn pos
   // (no reliance on Math.random in the capture path). Gameplay keeps the random pop arc.
   const capture = isCaptureMode();
-  const angle = capture ? 0 : Math.random() * Math.PI * 2;
-  const speed = capture ? 0 : 1.0 + Math.random() * 2.0;
+  const angle = capture ? 0 : DROP_POP() * Math.PI * 2;
+  const speed = capture ? 0 : 1.0 + DROP_POP() * 2.0;
   const vx = Math.cos(angle) * speed;
-  const vy = capture ? 0 : 3 + Math.random() * 3; // vertical pop
+  const vy = capture ? 0 : 3 + DROP_POP() * 3; // vertical pop
   const vz = Math.sin(angle) * speed;
 
   const spawnPos = pos

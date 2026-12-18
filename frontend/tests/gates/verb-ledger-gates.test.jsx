@@ -3,6 +3,10 @@ import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import React, { Suspense } from 'react';
 import * as THREE from 'three';
 
+// These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
+// so route those streams back to Math.random here.
+vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
+
 /**
  * THE VERB LEDGER: every player verb pays, counts and sounds what the world's owner says it did, not what the click asked.
  *

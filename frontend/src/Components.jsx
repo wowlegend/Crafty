@@ -102,6 +102,14 @@ export const Player = ({ isWorldBuilt }) => {
   const { camera } = useThree();
   const [attackType, setAttackType] = useState(null); // 'melee' | 'spell' | null
   const attackStartTime = useRef(0);
+  // One reset timer for the pose: a new swing's replaces the last (the pose holds to the latest sweep's end), and an
+  // unmount clears it, so none sets state on a player that is gone.
+  const attackTimer = useRef(0);
+  const endAttackAfter = (ms) => {
+    clearTimeout(attackTimer.current);
+    attackTimer.current = setTimeout(() => setAttackType(null), ms);
+  };
+  useEffect(() => () => clearTimeout(attackTimer.current), []);
   const rigidBodyRef = useRef();
   const playerVisualAnchorRef = useRef(); // .parent === the RigidBody's Object3D (see settlePlayerToGround)
   const { rapier, world } = useRapier();
@@ -311,7 +319,7 @@ export const Player = ({ isWorldBuilt }) => {
 
     setAttackType('melee');
     // The hand plays its sweep out on its own clock (game/meleeString.js handSwing); this clears the attack type after.
-    setTimeout(() => setAttackType(null), step ? slashSweep(step).durationS * 1000 : 200);
+    endAttackAfter(step ? slashSweep(step).durationS * 1000 : 200);
 
     const effectiveStats = store.getEffectiveAttributes ? store.getEffectiveAttributes() : { strength: 10, agility: 10 };
     
@@ -456,7 +464,7 @@ export const Player = ({ isWorldBuilt }) => {
     }
 
     setAttackType('spell');
-    setTimeout(() => setAttackType(null), 150);
+    endAttackAfter(150);
   }, [camera]); // reads store.activeSpell via getState (not the closure) -> depend on camera (used), not activeSpell -> stable callback, input-listener effect no longer re-subscribes on every spell switch
 
   useEffect(() => {

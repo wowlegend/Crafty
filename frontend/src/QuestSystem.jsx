@@ -25,6 +25,10 @@ import { resolveChestHeights } from './game/captureRest.js';
 import { CHEST_CAP, countNearChests, retireFarChests } from './game/chestBoard.js';
 import { toNotification, admits, notificationText, TOAST_MS } from './ui/notifications.js';
 import { TOUCH_TOAST_TOP } from './ui/hudLayout.js';
+import { simStream } from './game/simRandom.js';
+
+const LOOT = simStream('loot');
+const CHEST_PLACE = simStream('chest-place');
 
 // Quest & Progression System: Quests, Loot Drops, Treasure Chests, Achievements
 // Loot DATA (LOOT_TABLES + CHEST_LOOT) lives in src/data/lootTables.js (pure module).
@@ -437,7 +441,7 @@ export const useQuestSystem = () => {
         const killTier = zoneTier(position?.[0] ?? 0, position?.[2] ?? 0); // the bus carries [x, y, z] (game/mobKillBus.js), not {x, z}
         lootTable.forEach(loot => {
             const chance = tierLootChance(loot.chance, getItemRarity(loot.item), killTier);
-            if (Math.random() < chance) {
+            if (LOOT() < chance) {
                 drops.push(loot);
                 if (GameMethods.spawnLootDrop) {
                     GameMethods.spawnLootDrop(loot.item, loot.xp || 5, position);
@@ -726,8 +730,8 @@ export const useTreasureChests = () => {
             if (countNearChests(chestsRef.current, openedRef.current, playerPos) >= CHEST_CAP) return;
 
             // Random position 20-60 blocks from player.
-            const angle = Math.random() * Math.PI * 2;
-            const dist = 20 + Math.random() * 40;
+            const angle = CHEST_PLACE() * Math.PI * 2;
+            const dist = 20 + CHEST_PLACE() * 40;
             const x = playerPos.x + Math.cos(angle) * dist;
             const z = playerPos.z + Math.sin(angle) * dist;
 
@@ -763,7 +767,7 @@ export const useTreasureChests = () => {
         if (isCaptureMode()) return;
         const playerPos = useGameStore.getState().playerPosition;
         if (playerPos && chests.length === 0) {
-            const angle = Math.random() * Math.PI * 2;
+            const angle = CHEST_PLACE() * Math.PI * 2;
             const x = playerPos.x + Math.cos(angle) * 15;
             const z = playerPos.z + Math.sin(angle) * 15;
 
@@ -858,7 +862,7 @@ export const useTreasureChests = () => {
         // Generate random loot
         const loot = [];
         CHEST_LOOT.forEach(item => {
-            if (Math.random() < item.chance) {
+            if (LOOT() < item.chance) {
                 loot.push(item);
             }
         });
@@ -875,7 +879,7 @@ export const useTreasureChests = () => {
             const tier = zoneTier(chest.position[0], chest.position[2]);
             const pool = CHEST_LOOT.slice(Math.floor(CHEST_LOOT.length / 2));
             for (let i = 0; i < 1 + tier; i++) {
-                loot.push(pool[Math.floor(Math.random() * pool.length)] || CHEST_LOOT[0]);
+                loot.push(pool[Math.floor(LOOT() * pool.length)] || CHEST_LOOT[0]);
             }
         }
 

@@ -21,6 +21,7 @@ import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
 import { Vector3 } from 'three';
+import { simStream } from '../game/simRandom.js';
 
 /** Install the night; called once per page by night/nightLoader.js. Returns the chunk's handle. */
 export function installNight() {
@@ -47,6 +48,7 @@ export function installNight() {
       getState: useGameStore.getState,
       spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
       mobs: () => mobsQuery.entities,
+      rng: simStream('groups'),
     }),
   });
   // The cobblestone rooms' guardians, checked once a second; a paused or hit-stopped world holds them, like the siege.
@@ -54,6 +56,7 @@ export function installNight() {
     player: () => useGameStore.getState().playerPosition,
     spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
     mobs: () => mobsQuery.entities,
+    rng: simStream('guardians'),
   });
   setInterval(() => { if (!isWorldFrozenNow()) guardians.tick(); }, 1000);
   // A hold at a frontier shrine (W3-B): Talk at an unlit one starts it (input/talk.js), stepped four times a second on

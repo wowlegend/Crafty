@@ -20,6 +20,7 @@ import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.js';
 import { buildAnchor } from './buildMemory.js';
 import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { simStream } from '../game/simRandom.js';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
 export const PLACE_PER_TICK = 3;
@@ -332,7 +333,7 @@ export function startSiegeDirector() {
     },
     player: () => store.getState().playerPosition || { x: 0, z: 0 },
     now: worldNow,
-    rng: Math.random,
+    rng: simStream('siege'),
     landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),
     emit,
     lend: (night) => {

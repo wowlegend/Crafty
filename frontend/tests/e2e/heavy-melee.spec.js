@@ -80,6 +80,7 @@ test.describe('heavy melee', () => {
       // missed — a setup race that read as a failed swing.
       window.__heavyRandom = Math.random;
       Math.random = () => 0.999;
+      window.__craftyTest.call('pinSimRolls', 0.999); // the crit roll is a game stream (src/game/simRandom.js)
       s.triggerHitstop(120000); // long enough for every phase below; each asserts it still holds
       const added = window.__craftyTest.call('readMobs').filter((m) => !before.has(m.id));
       return added.length === 1 ? added[0].id : null;
@@ -438,7 +439,7 @@ test.describe('heavy melee', () => {
     await page.waitForTimeout(120);
     r.beast.after = await read();
     mark('beast');
-    await page.evaluate(() => { Math.random = window.__heavyRandom; });
+    await page.evaluate(() => { Math.random = window.__heavyRandom; window.__craftyTest.call('pinSimRolls', null); });
 
     const where = JSON.stringify(r);
     const { half, full } = r;
