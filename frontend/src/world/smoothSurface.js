@@ -90,13 +90,15 @@ export function smoothSurfaceGlsl() {
     + `pow(textureGrad(voxelTextures, vec3(vWorldPos.${a}, vWorldPos.${b}, ${layer}), smoothDx.${a}${b}, smoothDy.${a}${b}).rgb, vec3(2.2)), `
     + `pow(textureGrad(voxelTextures, vec3(smoothMacro(vWorldPos.${a}${b}), ${layer}), smoothMacroD(smoothDx.${a}${b}), smoothMacroD(smoothDy.${a}${b})).rgb, vec3(2.2)), `
     + `${SMOOTH_MACRO_SHARE.toFixed(2)}); }`;
+  const norm = 'smoothW /= max(smoothW.x + smoothW.y + smoothW.z, 0.0001);';
+  const varyings = [
+    'flat varying float vSmooth;',
+    'flat varying float vTopLayer;',
+    'flat varying float vSideLayer;',
+    'varying vec3 vSmoothNormal;',
+  ].join('\n');
   return {
-    vertexDecl: [
-      'flat varying float vSmooth;',
-      'flat varying float vTopLayer;',
-      'flat varying float vSideLayer;',
-      'varying vec3 vSmoothNormal;',
-    ].join('\n'),
+    vertexDecl: varyings,
     vertex: [
       'vSmooth = color.b;',
       `vTopLayer = FACE_LAYER[${block} + ${FACE_ROLE.top}];`,
@@ -104,10 +106,7 @@ export function smoothSurfaceGlsl() {
       'vSmoothNormal = normal;',
     ].join('\n'),
     fragmentDecl: [
-      'flat varying float vSmooth;',
-      'flat varying float vTopLayer;',
-      'flat varying float vSideLayer;',
-      'varying vec3 vSmoothNormal;',
+      varyings,
       // A position and a gradient go through the same turn and stretch; the gradient takes no shift.
       `vec2 smoothMacro(vec2 p) { return vec2((${c} * p.x - ${sn} * p.y) * ${k} + ${ox}, (${sn} * p.x + ${c} * p.y) * ${k} + ${oy}); }`,
       `vec2 smoothMacroD(vec2 d) { return vec2((${c} * d.x - ${sn} * d.y) * ${k}, (${sn} * d.x + ${c} * d.y) * ${k}); }`,
@@ -120,9 +119,9 @@ export function smoothSurfaceGlsl() {
     weights: [
       'vec3 smoothN = normalize(vSmoothNormal);',
       `vec3 smoothW = pow(abs(smoothN), vec3(${SMOOTH_SHARPNESS.toFixed(1)}));`,
-      'smoothW /= max(smoothW.x + smoothW.y + smoothW.z, 0.0001);',
+      norm,
       `smoothW = max(smoothW - ${SMOOTH_SKIP.toFixed(3)}, 0.0);`,
-      'smoothW /= max(smoothW.x + smoothW.y + smoothW.z, 0.0001);',
+      norm,
       'float smoothUp = smoothN.y > 0.0 ? floor(vTopLayer + 0.5) : floor(vSideLayer + 0.5);',
       'float smoothSide = floor(vSideLayer + 0.5);',
     ].join('\n'),
