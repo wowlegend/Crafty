@@ -19,10 +19,13 @@ export const DECAL_GEOMETRY = Object.freeze({
 
 /** How far above the ground a decal is drawn. */
 export const DECAL_LIFT = 0.06;
-/** How far from the decal's own height the ground under one of its points may lie and still be draped: a bite reaches
- *  3.5 m up (game/dragonMoves.js BITE_REACH_Y), so a player on a step inside it stands on red, while a canopy or a cliff
- *  top over the mark (the ground probe reads a column's topmost face) leaves that point at the decal's height. */
-export const DRAPE_REACH = 4;
+/** How far the ground may rise or fall between two drape samples beyond the samples' own spacing (two blocks and a
+ *  little): a step inside a bite reads red on its top, while a canopy or a cliff top over the mark (the ground probe
+ *  reads a column's topmost face) is a jump past it and leaves that point at the last ground walked. A slope of any
+ *  length is followed, since each sample is held to the one before it toward the centre, not to the centre's height. */
+export const DRAPE_STEP = 2.2;
+/** Samples a drape walks from a decal's centre to its rim; the filled shapes' rings fall on them. */
+const DRAPE_SAMPLES = 8;
 
 /**
  * The decal for a windup event from game/dragonMoves.js windUp, with the dragon at `boss` ({ x, z }): the bite and
@@ -77,21 +80,32 @@ export function placeDecal(obj, d, y, groundAt) {
   if (!pos) return;
   // Local (u, v, w) lies at world (x + r(u cos - v sin), y + r w, z - r(u sin + v cos)) under the x turn of -PI/2.
   const c = Math.cos(spin), s = Math.sin(spin), r = d.radius;
-  const seen = new Map();
-  const heightAt = (wx, wz) => {
-    const key = `${Math.round(wx * 4)},${Math.round(wz * 4)}`;
-    let h = seen.get(key);
-    if (h === undefined) {
-      const g = groundAt(wx, wz);
-      h = Number.isFinite(g) && Math.abs(g + DECAL_LIFT - y) <= DRAPE_REACH ? g + DECAL_LIFT : y;
-      seen.set(key, h);
-    }
-    return h;
+  const probe = (u, v) => {
+    const g = groundAt(d.x + r * (u * c - v * s), d.z - r * (u * s + v * c));
+    return Number.isFinite(g) ? g + DECAL_LIFT : NaN;
   };
-  for (let i = 0; i < pos.count; i++) {
-    const u = pos.getX(i), v = pos.getY(i);
-    pos.setZ(i, groundAt ? (heightAt(d.x + r * (u * c - v * s), d.z - r * (u * s + v * c)) - y) / r : 0);
-  }
+  const next = (prev, u, v, spacing) => {
+    const h = probe(u, v);
+    return Math.abs(h - prev) <= spacing + DRAPE_STEP ? h : prev;
+  };
+  // One walk per bearing from the centre out, each sample held to the last one accepted, shared by the vertices on it.
+  const walks = new Map();
+  const heightAt = (u, v) => {
+    const rad = Math.hypot(u, v);
+    if (rad < 1e-9) return y;
+    const a = Math.atan2(v, u), ca = Math.cos(a), sa = Math.sin(a);
+    const key = a.toFixed(6);
+    let walk = walks.get(key);
+    if (!walk) { walk = [y]; walks.set(key, walk); }
+    const at = rad * DRAPE_SAMPLES, k = Math.round(at);
+    const last = Math.abs(at - k) < 1e-6 ? k : Math.floor(at);
+    while (walk.length <= last) {
+      const j = walk.length;
+      walk.push(next(walk[j - 1], (j / DRAPE_SAMPLES) * ca, (j / DRAPE_SAMPLES) * sa, r / DRAPE_SAMPLES));
+    }
+    return last === k && Math.abs(at - k) < 1e-6 ? walk[k] : next(walk[last], u, v, r * (rad - last / DRAPE_SAMPLES));
+  };
+  for (let i = 0; i < pos.count; i++) pos.setZ(i, groundAt ? (heightAt(pos.getX(i), pos.getY(i)) - y) / r : 0);
   pos.needsUpdate = true;
   obj.geometry.computeBoundingSphere?.();
 }
