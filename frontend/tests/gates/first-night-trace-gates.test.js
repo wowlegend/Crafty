@@ -3,7 +3,7 @@ import { distXZ, marchersAt, hostilesNear, traceRound } from '../../scripts/visu
 import { mobList } from '../../src/render/lookbookSeam.js';
 
 /**
- * THE PLAYED NIGHT'S TRACE READS THE SEAM'S SHAPES (scripts/visual/_firstNight.mjs; DECISIONS item 797; item D+2). The
+ * THE PLAYED NIGHT'S TRACE READS THE SEAM'S SHAPES (scripts/visual/_firstNight.mjs; DECISIONS item 797; item 801). The
  * trace is what says why a played night stalled, and the night itself only runs on a GPU, in a job that is not required.
  * So the trace's readings are driven here on rows the seam's own mobList makes (render/lookbookSeam.js), the shape the
  * probe reads in the page: a reading that took a position for { x, y, z } would print NaN here first.
