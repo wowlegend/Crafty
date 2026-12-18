@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TRANSFORM_CAM_SEC, transformCamEnvelope, transformCamPose, advanceTransformCam, heldBlend, heldPose, REVEAL_TOP,
+import { TRANSFORM_CAM_SEC, transformCamEnvelope, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, REVEAL_CLEARANCE_M, REVEAL_TOP,
   BOOM_DIST_M, BOOM_AIM_Y, BOOM_WALL_GAP_M, RETURN_SEC } from './transformCam.js';
 import { cutTransformCam } from './formRefusal.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
@@ -148,5 +148,74 @@ describe('the held view (W3-A B1): a form is held in third person, then returns 
     expect(p.x).toBeCloseTo(px, 9);
     expect(p.y).toBeCloseTo(py, 9);
     expect(p.z).toBeCloseTo(pz, 9);
+  });
+});
+
+// THE REVEAL STOPS SHORT OF ROCK (AUDIT:critic:camera-in-solid-class). A census of the reveal's poses in a tunnel, under
+// an overhang and with a cliff behind: the room comes from a ball of REVEAL_CLEARANCE_M swept from the eye to each pose
+// against the rock's blocks, as the Player's loop sweeps it (a ray against each block grown by the radius, which meets
+// it no later than the ball does), and no placed camera may stand inside rock or nearer it than the clearance.
+describe('the reveal stops short of rock', () => {
+  // Blocks as [minX, minY, minZ, maxX, maxY, maxZ]; the player stands at the origin, eye EYE_HEIGHT_M up.
+  const PLACES = {
+    tunnel: [[-1.5, -1, -30, -1, 5, 30], [1, -1, -30, 1.5, 5, 30], [-1.5, 2.6, -30, 1.5, 4, 30]],
+    overhang: [[-6, 2.4, -6, 6, 4, 6]],
+    cliff: [[-10, -1, 1.2, 10, 20, 8], [-10, -1, -8, 10, 20, -1.6]],
+  };
+  const inside = (b, p, pad = 0) => p.x > b[0] - pad && p.x < b[3] + pad && p.y > b[1] - pad && p.y < b[4] + pad
+    && p.z > b[2] - pad && p.z < b[5] + pad;
+  // How far the ball goes from the eye toward `to` before it meets a block (the slab method on the grown block), or null.
+  const sweepRoom = (blocks, eye, to) => {
+    const g = REVEAL_CLEARANCE_M;
+    const d = [to[0] - eye.x, to[1] - eye.y, to[2] - eye.z];
+    const len = Math.hypot(...d);
+    const o = [eye.x, eye.y, eye.z];
+    let best = null;
+    for (const b of blocks) {
+      let t0 = 0, t1 = len;
+      for (let a = 0; a < 3; a++) {
+        const lo = b[a] - g, hi = b[a + 3] + g, u = d[a] / len;
+        if (Math.abs(u) < 1e-12) { if (o[a] <= lo || o[a] >= hi) { t0 = Infinity; break; } continue; }
+        let ta = (lo - o[a]) / u, tb = (hi - o[a]) / u;
+        if (ta > tb) [ta, tb] = [tb, ta];
+        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+      }
+      if (t0 <= t1 && (best === null || t0 < best)) best = t0;
+    }
+    return best;
+  };
+
+  it('in a tunnel, under an overhang and with a cliff behind, no reveal pose stands in rock or within the clearance of it', () => {
+    const eye = { x: 0, y: EYE_HEIGHT_M, z: 0 };
+    let poses = 0, rawInRock = 0;
+    const bad = [];
+    for (const [name, blocks] of Object.entries(PLACES)) {
+      expect(blocks.some((b) => inside(b, eye, REVEAL_CLEARANCE_M)), `SETUP: the eye is within the clearance at ${name}`).toBe(false);
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        const fwd = [Math.sin(a), 0, Math.cos(a)];
+        for (let p = 0; p <= 1.0001; p += 0.05) {
+          const pose = transformCamPose([0, 0, 0], fwd, p).position;
+          const raw = { x: pose[0], y: pose[1], z: pose[2] };
+          if (blocks.some((b) => inside(b, raw))) rawInRock += 1;
+          const at = revealPullIn(eye, pose, sweepRoom(blocks, eye, pose), {});
+          poses += 1;
+          if (blocks.some((b) => inside(b, at, REVEAL_CLEARANCE_M - 1e-6)) && bad.length < 6) bad.push({ name, a: +a.toFixed(2), p: +p.toFixed(2), at });
+        }
+      }
+    }
+    expect(bad, `the reveal placed the camera in rock or within the clearance of it: ${JSON.stringify(bad)}`).toEqual([]);
+    expect(poses, 'SETUP: too few poses').toBeGreaterThan(900);
+    expect(rawInRock, 'SETUP: no raw reveal pose stood in rock, so nothing was pulled in').toBeGreaterThan(100);
+  });
+
+  it('in open air the reveal is the pose itself, and no room keeps the camera at the eye', () => {
+    const eye = { x: 1, y: 2, z: 3 };
+    const pose = [4, 5, -1];
+    expect(revealPullIn(eye, pose, null, {})).toEqual({ x: 4, y: 5, z: -1 });
+    expect(revealPullIn(eye, pose, 50, {})).toEqual({ x: 4, y: 5, z: -1 });
+    expect(revealPullIn(eye, pose, 0, {})).toEqual({ x: 1, y: 2, z: 3 });
+    const mid = revealPullIn(eye, pose, 3, {});
+    expect(Math.hypot(mid.x - 1, mid.y - 2, mid.z - 3)).toBeCloseTo(3, 9);
   });
 });

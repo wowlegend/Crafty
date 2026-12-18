@@ -129,3 +129,26 @@ export function heldPose(eye, aim, dir, f, wallAt, out) {
   out.z = lerp(eye.z, aim.z - dir.z * room, k);
   return out;
 }
+
+/** The radius of the ball swept from the eye to the reveal's place: the camera stops this far from any rock it meets,
+ *  measured every way and not only along the line, so a glancing wall cannot slip inside the near plane's corners
+ *  (0.1 m near, about 0.15 m to a corner). */
+export const REVEAL_CLEARANCE_M = BOOM_WALL_GAP_M;
+
+/**
+ * revealPullIn(eye, pose, room, out) -> out: the reveal's camera place `pose` ([x, y, z], transformCamPose's
+ * position), moved back toward `eye` (the body's eye, which stands in open air) to at most `room` metres along the line
+ * from the eye: the time of impact of a ball of REVEAL_CLEARANCE_M swept from the eye to the pose (null when it meets
+ * nothing). The reveal pulls 4.5 m back and 2.2 m up; in a tunnel, under an overhang or with a cliff behind, that place
+ * is inside the rock, and the near plane drew the rock's inside for the whole reveal
+ * (AUDIT:critic:camera-in-solid-class).
+ */
+export function revealPullIn(eye, pose, room, out) {
+  const dx = pose[0] - eye.x, dy = pose[1] - eye.y, dz = pose[2] - eye.z;
+  const len = Math.hypot(dx, dy, dz);
+  const k = room == null || len === 0 ? 1 : clamp01(Math.max(0, room) / len);
+  out.x = eye.x + dx * k;
+  out.y = eye.y + dy * k;
+  out.z = eye.z + dz * k;
+  return out;
+}

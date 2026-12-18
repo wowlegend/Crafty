@@ -12,7 +12,7 @@ import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from '
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.js';
 import { makeTransformState, decideTransform } from './game/beastTransform.js';
 import { canAfford, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from './game/ember.js';
-import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, BOOM_AIM_Y } from './game/transformCam.js';
+import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, REVEAL_CLEARANCE_M, BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M } from './game/transformCam.js';
 import { setPlayerPoint, clearPlayerPoint } from './game/playerPoint.js';
 import { markFollowView } from './render/followView.js';
 import { PanelBoundary } from './ui/panels/lazyPanels.js';
@@ -54,6 +54,22 @@ const barPays = (cost) => canAfford(useGameStore.getState().ember, cost);
 const MOTIF_COOLDOWN_SEC = 10;
 // The held view's ease toward its boom, per second (W3-A B1): fast enough that the boom reads as fixed to the avatar.
 const HELD_DAMP_PER_S = 25;
+
+// The ball the third-person cameras sweep for rock, made on first use (Rapier's classes exist once its module loads).
+const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
+let camBall = null;
+/**
+ * How far a ball of REVEAL_CLEARANCE_M goes from `from` along the unit `dir`, up to `len` metres, before it meets rock,
+ * or null for none: a camera placed there stands that far from rock every way, so a glancing wall cannot slip inside the
+ * near plane as a ray's hit could. Dynamic bodies and the player's own are not rock. stopAtPenetration false: a start
+ * already within the clearance of a wall the sweep moves away from does not stop it.
+ */
+function sweepCamera(world, rapier, from, dir, len, body, filter) {
+  camBall ||= new rapier.Ball(REVEAL_CLEARANCE_M);
+  const hit = world.castShape(from, UPRIGHT, dir, camBall, 0, len, false, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC,
+    undefined, undefined, body, filter);
+  return hit ? hit.time_of_impact : null;
+}
 let _lastWildheartMotif = -Infinity;
 let _lastVoidhandMotif = -Infinity;
 import { ecs, alliesQuery, mobsQuery } from './ecs/world';
@@ -152,6 +168,7 @@ export const Player = ({ isWorldBuilt }) => {
   // The held view's scratch (B1): the eye, the aim, the view direction, the boom's target and its wall ray, reused
   // every frame so the hot path allocates nothing.
   const heldScratch = useRef(null);
+  const revealScratch = useRef(null);
 
   // Initialize Rapier Kinematic Character Controller
   useEffect(() => {
@@ -1650,19 +1667,17 @@ export const Player = ({ isWorldBuilt }) => {
       const f = heldBlend(tc);
       if (f !== null) {
         const h = heldScratch.current || (heldScratch.current = { eye: { x: 0, y: 0, z: 0 }, aim: new THREE.Vector3(), dir: new THREE.Vector3(),
-          to: { x: 0, y: 0, z: 0 }, ray: new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }) });
+          to: { x: 0, y: 0, z: 0 }, back: { x: 0, y: 0, z: 0 } });
         h.eye.x = translation.x; h.eye.y = translation.y + EYE_HEIGHT_M; h.eye.z = translation.z;
         // The aim hangs from the anchor's interpolated world point (the avatar's), not the stepped body.
         const anchor = playerVisualAnchorRef.current;
         if (anchor) anchor.getWorldPosition(h.aim); else h.aim.set(translation.x, translation.y, translation.z);
         h.aim.y += BOOM_AIM_Y;
         camera.getWorldDirection(h.dir);
-        // One ray a frame from the aim back along the boom: a wall or the ground pulls it in.
-        h.ray.origin.x = h.aim.x; h.ray.origin.y = h.aim.y; h.ray.origin.z = h.aim.z;
-        h.ray.dir.x = -h.dir.x; h.ray.dir.y = -h.dir.y; h.ray.dir.z = -h.dir.z;
-        const wall = world.castRay(h.ray, 8, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined,
-          rigidBodyRef.current, filterPredicate);
-        heldPose(h.eye, h.aim, h.dir, f, wall ? wall.timeOfImpact : null, h.to);
+        // One ball a frame from the aim back along the boom: a wall or the ground pulls it in, clear of it every way.
+        h.back.x = -h.dir.x; h.back.y = -h.dir.y; h.back.z = -h.dir.z;
+        const room = sweepCamera(world, rapier, h.aim, h.back, BOOM_DIST_M, rigidBodyRef.current, filterPredicate);
+        heldPose(h.eye, h.aim, h.dir, f, room === null ? null : room + BOOM_WALL_GAP_M, h.to);
         // Damped by elapsed time, so the boom's ease is the same at 60 Hz and 120 Hz.
         const k = 1 - Math.exp(-HELD_DAMP_PER_S * delta);
         camera.position.x += (h.to.x - camera.position.x) * k;
@@ -1670,9 +1685,18 @@ export const Player = ({ isWorldBuilt }) => {
         camera.position.z += (h.to.z - camera.position.z) * k;
       } else if (tc.active) {
         const pose = transformCamPose([translation.x, translation.y, translation.z], tc.fwd, tc.t / TRANSFORM_CAM_SEC);
-        camera.position.x = THREE.MathUtils.lerp(camera.position.x, pose.position[0], 0.85);
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, pose.position[1], 0.85);
-        camera.position.z = THREE.MathUtils.lerp(camera.position.z, pose.position[2], 0.85);
+        // One ball a frame from the eye out to the reveal's place: rock behind or above stops the camera
+        // REVEAL_CLEARANCE_M short of it every way (game/transformCam.js revealPullIn).
+        const r = revealScratch.current || (revealScratch.current = { eye: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: 0, z: 0 } });
+        r.eye.x = translation.x; r.eye.y = translation.y + EYE_HEIGHT_M; r.eye.z = translation.z;
+        const ox = pose.position[0] - r.eye.x, oy = pose.position[1] - r.eye.y, oz = pose.position[2] - r.eye.z;
+        const out = Math.hypot(ox, oy, oz);
+        r.dir.x = ox / out; r.dir.y = oy / out; r.dir.z = oz / out;
+        const wallAt = out > 1e-3 ? sweepCamera(world, rapier, r.eye, r.dir, out, rigidBodyRef.current, filterPredicate) : null;
+        revealPullIn(r.eye, pose.position, wallAt, r.to);
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, r.to.x, 0.85);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, r.to.y, 0.85);
+        camera.position.z = THREE.MathUtils.lerp(camera.position.z, r.to.z, 0.85);
         camera.lookAt(pose.lookAt[0], pose.lookAt[1], pose.lookAt[2]);
       }
     }

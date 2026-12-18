@@ -63,7 +63,8 @@ const BUDGETS = [
   // owed drop, 1,980 B, likewise, keeping those 38 B (item 819).
   // The slam, zone and squad steps as pure functions that read the fighting dragon themselves, 541 B, likewise (item 823).
   // A spell bolt's hit on the dragon as bossCombat's spellOnDragon, 72 B, likewise (item 824).
-  { name: 'index', max: 672_744, actualAtWrite: 672_706 },
+  // The third-person cameras' ball sweep, so the roar's reveal and the held view stop clear of rock, 544 B (item D+3).
+  { name: 'index', max: 673_288, actualAtWrite: 673_250 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
   // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
   { name: 'three', max: 805_000, actualAtWrite: 744_971 },
