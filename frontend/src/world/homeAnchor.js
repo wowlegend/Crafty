@@ -72,7 +72,7 @@ export function outpostDistance(x, z) {
 }
 
 /** Within this many metres of the pad no tree grows: the Hearth's ground is open, and a trunk there walls a marcher. */
-export const HEARTH_CLEAR = HEARTH_APRON;
+export const HEARTH_CLEAR = 6;
 
 // The 4 origin chunks the plinth touches: cx,cz in {-1,0} (world [-16,16) spans the corner quad).
 export function isHearthChunk(cx, cz) {
