@@ -6,6 +6,7 @@
 // generated lines as the terrain: the danger-mood grade (render/landGrade.js), the cloud shadows
 // (render/cloudField.js) and the aerial haze (render/aerialPerspective.js) — so where the loaded terrain meets
 // it there is no change of treatment to read as a seam, least of all in the boss fight (QUEUE R3.7).
+// Its water alone also takes the near sea's night (world/farWater.js), so the far sea fades as the near one does.
 // Flat-shaded vertex colours: bold-flat, no textures at 400 m. TWO rings (World W1): the near ring to FAR_OUTER, and
 // the horizon ring from there to HORIZON_OUTER (2.6 km), where the wild lands' ranges stand over the haze.
 //
@@ -36,11 +37,13 @@ import { landGradeGlsl } from '../render/landGrade.js';
 import { cloudShadowGlsl } from '../render/cloudField.js';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood.js';
 import { frameElapsed } from '../devtest/captureClock.js';
+import { farWaterNightGlsl } from './farWater.js';
 
 const AERIAL_GLSL = aerialGlsl();
 const LAND_GRADE_GLSL = landGradeGlsl();
 const CLOUD_SHADOW_GLSL = cloudShadowGlsl();
 const LOADED_MASK_GLSL = loadedMaskGlsl();
+const FAR_WATER_NIGHT_GLSL = farWaterNightGlsl();
 
 // The horizon ring (farField.js HORIZON_*) is the same material with another hole: not the loaded chunks (it lies past
 // them all) but the disk the near ring covers, round the near ring's centre, so the two rings never draw the same land.
@@ -81,7 +84,8 @@ function makeFarMaterial(maskTex, maskOrigin, hole = null) {
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        ${LAND_GRADE_GLSL}`,
+        ${LAND_GRADE_GLSL}
+        ${FAR_WATER_NIGHT_GLSL}`,
       )
       .replace(
         '#include <lights_fragment_end>',
