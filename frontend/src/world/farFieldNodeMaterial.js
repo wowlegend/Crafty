@@ -10,7 +10,8 @@ import { NIGHT_DESAT, NIGHT_SUN_Y } from '../render/oceanLook.js';
 // The far horizon's material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 2). That renderer does not run onBeforeCompile, so world/FarField.jsx's GLSL
 // patch is written here again as nodes, from the same constants: the hole punched over every loaded chunk, the
-// danger-mood grade, the far sea's night (world/farWater.js), the cloud shade and the aerial haze, on flat-shaded vertex colours. Only the WebGPU path imports
+// danger-mood grade, the far sea's night (world/farWater.js), the cloud shade and the aerial haze, on vertex colours
+// with the ring's smooth normals. Only the WebGPU path imports
 // this module (render/webgpuRenderer.js), so three's node build stays out of the boot bundle. As on the terrain, the
 // cloud shade dims the sun, the one shadow-casting light, through receivedShadowNode.
 
@@ -46,7 +47,7 @@ export function createFarFieldNodeMaterial(maskTex, maskOrigin, hole = null) {
     uCloudCover: uniform(cloudCoverRef.current),
     uMaskOrigin: uniform(maskOrigin),
   };
-  const material = new HazedStandardNodeMaterial({ flatShading: true, roughness: 1, metalness: TERRAIN_SURFACE.metalness }, u.skyHorizon);
+  const material = new HazedStandardNodeMaterial({ roughness: 1, metalness: TERRAIN_SURFACE.metalness }, u.skyHorizon);
   // The grade reads the vertex colour times the material colour, as the GLSL's color_fragment does before it grades;
   // three's own vertex-colour multiply would come after the colour node, so it stays off.
   material.vertexColors = false;

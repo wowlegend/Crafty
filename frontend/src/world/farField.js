@@ -179,13 +179,15 @@ export function farFieldVertices(args) {
 }
 
 /**
- * farFieldVertices one ring row at a time: a generator that yields after each row and returns { positions, colors }.
+ * farFieldVertices one ring row at a time: a generator that yields after each row and returns { positions, colors,
+ * normals }.
  * FarField.jsx runs a few rows a frame, so a rebuild is spread over frames instead of landing in one.
  */
 export function* farFieldVertexSteps({ cx, cz, r0, r1, rings = FAR_RINGS, sectors = FAR_SECTORS, sample, means, out, skirt = 0 }) {
   const rows = skirt > 0 ? rings + 1 : rings;
   const positions = out?.positions || new Float32Array(rows * sectors * 3);
   const colors = out?.colors || new Float32Array(rows * sectors * 3);
+  const normals = out?.normals || new Float32Array(rows * sectors * 3);
   let v = 0;
   for (let i = 0; i < rings; i++) {
     const r = r0 + (r1 - r0) * Math.pow(i / (rings - 1), RADIAL_POW);
@@ -208,7 +210,38 @@ export function* farFieldVertexSteps({ cx, cz, r0, r1, rings = FAR_RINGS, sector
       colors[v + j] = colors[last + j]; colors[v + j + 1] = colors[last + j + 1]; colors[v + j + 2] = colors[last + j + 2];
     }
   }
-  return { positions, colors };
+  ringNormals(positions, normals, cx, cz, rings, sectors, skirt);
+  return { positions, colors, normals };
+}
+
+/**
+ * Smooth normals for a built ring, so far hills shade as smoothly as the near ground does rather than in facets tens of
+ * metres across. A vertex's normal is the cross of its central differences along the sector (wrapping) and along the
+ * radius (one-sided at the first and last ring), which is up-facing on any ground the ring can carry. The skirt row
+ * faces the centre, flat, as its wall does.
+ */
+export function ringNormals(positions, normals, cx, cz, rings, sectors, skirt = 0) {
+  const at = (i, j) => (i * sectors + ((j + sectors) % sectors)) * 3;
+  for (let i = 0; i < rings; i++) {
+    const inner = Math.max(0, i - 1), outer = Math.min(rings - 1, i + 1);
+    for (let j = 0; j < sectors; j++) {
+      const a = at(i, j - 1), b = at(i, j + 1), c = at(inner, j), d = at(outer, j);
+      const tx = positions[b] - positions[a], ty = positions[b + 1] - positions[a + 1], tz = positions[b + 2] - positions[a + 2];
+      const rx = positions[d] - positions[c], ry = positions[d + 1] - positions[c + 1], rz = positions[d + 2] - positions[c + 2];
+      // Angle runs from +x toward +z and radius outward, so (along the sector) x (along the radius) points up.
+      const nx = ty * rz - tz * ry, ny = tz * rx - tx * rz, nz = tx * ry - ty * rx;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      const v = at(i, j);
+      normals[v] = nx / l; normals[v + 1] = ny / l; normals[v + 2] = nz / l;
+    }
+  }
+  if (skirt > 0) {
+    for (let j = 0; j < sectors; j++) {
+      const v = at(rings, j);
+      const dx = cx - positions[v], dz = cz - positions[v + 2], l = Math.hypot(dx, dz) || 1;
+      normals[v] = dx / l; normals[v + 1] = 0; normals[v + 2] = dz / l;
+    }
+  }
 }
 
 /**

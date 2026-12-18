@@ -7,7 +7,8 @@
 // (render/cloudField.js) and the aerial haze (render/aerialPerspective.js) — so where the loaded terrain meets
 // it there is no change of treatment to read as a seam, least of all in the boss fight (QUEUE R3.7).
 // Its water alone also takes the near sea's night (world/farWater.js), so the far sea fades as the near one does.
-// Flat-shaded vertex colours: bold-flat, no textures at 400 m. TWO rings (World W1): the near ring to FAR_OUTER, and
+// Vertex colours with smooth normals (farField.js ringNormals), so far hills shade like the smooth near ground; no
+// textures at 400 m. TWO rings (World W1): the near ring to FAR_OUTER, and
 // the horizon ring from there to HORIZON_OUTER (2.6 km), where the wild lands' ranges stand over the haze.
 //
 // HOLE-PUNCHED by the loaded chunks (QUEUE R3.9): the ring sits at the true surface and its fragment shader
@@ -48,7 +49,7 @@ const FAR_WATER_NIGHT_GLSL = farWaterNightGlsl();
 // The horizon ring (farField.js HORIZON_*) is the same material with another hole: not the loaded chunks (it lies past
 // them all) but the disk the near ring covers, round the near ring's centre, so the two rings never draw the same land.
 function makeFarMaterial(maskTex, maskOrigin, hole = null) {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: TERRAIN_SURFACE.metalness });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: TERRAIN_SURFACE.metalness });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.skyHorizon = { value: new THREE.Color(0.6, 0.75, 0.9) };
     shader.uniforms.mood = { value: moodRef.current };
@@ -116,18 +117,19 @@ export const farFieldMaterialFactory = () => makeMaterial;
 const HORIZON_ROWS_PER_FRAME = 7;
 const NEAR_ROWS_PER_FRAME = 10;
 
-/** @internal Exported for tests/gates/far-field-gates.test.js, which reads the index the mesh draws. */
+/** @internal Exported for tests/gates/far-field-gates.test.js, which reads the index and the normals the mesh draws. */
 export function ringGeometry(rings, sectors, skirt) {
   const rows = skirt > 0 ? rings + 1 : rings;
   const g = new THREE.BufferGeometry();
   const n = rows * sectors * 3;
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n), 3));
   g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n), 3));
   g.setIndex(new THREE.BufferAttribute(farFieldIndex(rings, sectors, skirt), 1));
   g.setDrawRange(0, 0); // nothing to draw until the first build
   // Back buffers the rows are built into over several frames; copied to the GPU arrays only when the ring is whole,
   // so a half-built ring is never drawn.
-  g.userData.back = { positions: new Float32Array(n), colors: new Float32Array(n) };
+  g.userData.back = { positions: new Float32Array(n), colors: new Float32Array(n), normals: new Float32Array(n) };
   return g;
 }
 
@@ -137,7 +139,8 @@ export function ringGeometry(rings, sectors, skirt) {
  * `job.onPublish(cx, cz)` with the centre it was built for. `job` holds the ring's fixed configuration (rings, sectors,
  * skirt, r1, sample, means) and its state; nothing is allocated on a frame that starts no build.
  */
-function stepRing(job, geo, cx, cz, r0) {
+/** @internal Exported for tests/gates/far-field-gates.test.js, which runs a build to its publish. */
+export function stepRing(job, geo, cx, cz, r0) {
   const showing = job.shown && job.shown.cx === cx && job.shown.cz === cz && job.shown.r0 === r0;
   const building = job.next && job.next.cx === cx && job.next.cz === cz && job.next.r0 === r0;
   if (!showing && !building) {
@@ -153,14 +156,15 @@ function stepRing(job, geo, cx, cz, r0) {
     job.steps = null;
     job.shown = job.next;
     job.next = null;
-    const position = geo.getAttribute('position'), color = geo.getAttribute('color');
-    position.array.set(geo.userData.back.positions);
-    color.array.set(geo.userData.back.colors);
+    const { back } = geo.userData;
+    const position = geo.getAttribute('position'), color = geo.getAttribute('color'), normal = geo.getAttribute('normal');
+    position.array.set(back.positions);
+    color.array.set(back.colors);
+    normal.array.set(back.normals); // built with the rows (farField.js ringNormals), so no computeVertexNormals here
     position.needsUpdate = true;
     color.needsUpdate = true;
+    normal.needsUpdate = true;
     geo.setDrawRange(0, Infinity);
-    // No computeVertexNormals: the material is flatShading, which derives the normal from screen-space
-    // derivatives and never reads the attribute (review #4, R5.9 — it looped ~6k vertices per re-centre).
     geo.computeBoundingSphere();
     job.onPublish?.(job.shown.cx, job.shown.cz);
     return;
