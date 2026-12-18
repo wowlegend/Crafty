@@ -34,10 +34,10 @@ export function aboveTreeLine(surfaceY, n) {
 
 /**
  * One column's surface: { surfaceY, groundY (the unfloored height), surfaceBlock, secondaryBlock, biome (the pickBiome result, with its name), n,
- * continent, moisture, temperature }. The beach override and the altitude lines are applied here, once.
+ * continent, moisture, temperature, river (heightAt.js riverAt) }. The beach override and the altitude lines are applied here, once.
  */
 export function columnSurface(noise2D, worldX, worldZ) {
-  const { continent, moisture, temperature, n, baseHeight } = computeHeight(noise2D, worldX, worldZ);
+  const { continent, moisture, temperature, n, baseHeight, river } = computeHeight(noise2D, worldX, worldZ);
   const surfaceY = continent < OCEAN_CONTINENT_THRESHOLD ? oceanSurfaceY(baseHeight, n, continent) : Math.floor(baseHeight);
   // The ground before it is floored to a cell (surfaceY is its floor): the smooth ground passes through it (World W2).
   const groundY = continent < OCEAN_CONTINENT_THRESHOLD ? oceanGroundY(baseHeight, n, continent) : baseHeight;
@@ -56,5 +56,5 @@ export function columnSurface(noise2D, worldX, worldZ) {
     surfaceBlock = STONE;
     secondaryBlock = STONE;
   }
-  return { surfaceY, groundY, surfaceBlock, secondaryBlock, biome, n, continent, moisture, temperature };
+  return { surfaceY, groundY, surfaceBlock, secondaryBlock, biome, n, continent, moisture, temperature, river };
 }

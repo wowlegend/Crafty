@@ -40,3 +40,12 @@ export function oceanVisibleNear(camX, camZ, sampleSurfaceY, radius = OCEAN_SAMP
   }
   return false;
 }
+
+/**
+ * True if the plane can show any water near the camera: the sea or coast by the ring above, or a river whose water lies
+ * within `radius` (`riverWithin(x, z, radius)`, e.g. climate.riverWaterWithin). A river is the sea's own water carved
+ * into the land (world/heightAt.js riverAt), and at 20 to 40 metres across it slips between the ring's samples.
+ */
+export function waterVisibleNear(camX, camZ, sampleSurfaceY, riverWithin, radius = OCEAN_SAMPLE_RADIUS) {
+  return oceanVisibleNear(camX, camZ, sampleSurfaceY, radius) || riverWithin(camX, camZ, radius);
+}
