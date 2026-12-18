@@ -174,12 +174,15 @@ jobs:
   # 8 -> 10 SHARDS 2026-12-17: with the First Night specs (#123) merged, main's shard 7/8 ran 26 of 35 min on a first
   # pass, and #128's run 50052455355 took it past the cap with one retry each of shrine-hold and start-before-built,
   # cancelled with 24 of its tests green. Ten shards cut each shard's wall time by a fifth; the cap stays.
+  # 10 -> 12 SHARDS 2026-12-18: with #137's lantern-by-hand merged, shard 6/10 ran 34 of 35 min on a first pass
+  # (#137's run 50182713414), so any one retry there cancelled it: #132's run 50193803516 lost the shard with every
+  # test green after one retry each of lantern-by-hand and light-script. Twelve shards cut each by a sixth; the cap stays.
   # DOCS-ONLY OR CERTIFIED SKIP: skipped only when the change-scope job said exactly code `false` or certified `true`;
   # an empty or unknown output runs it. A change-scope job that failed or was cancelled has no output at all and skips
   # this job too (its needs did not succeed), which `ci ok` then fails. A skipped e2e is passed by `ci ok` only under
   # those same words, so a mis-wired condition cannot turn into a permanent green.
   e2e:
-    name: e2e (playwright) ${{ matrix.shard }}/10
+    name: e2e (playwright) ${{ matrix.shard }}/12
     needs: changes
     if: needs.changes.outputs.code != 'false' && needs.changes.outputs.certified != 'true'
     runs-on: ubuntu-24.04
@@ -187,7 +190,7 @@ jobs:
     strategy:
       fail-fast: false # one red shard must not hide the results of the others
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v7
 
@@ -213,7 +216,7 @@ jobs:
       # is HERE, in the workflow, rather than hidden in playwright.config.js, so it is visible to anyone
       # reading what CI actually runs. Those specs still run at full strength locally.
       - name: E2E
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/10 --grep-invert="@local-only"
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/12 --grep-invert="@local-only"
 
       # `if: always()` because a shard that FAILED is exactly when you want to know which specs were
       # merely flaky and which actually broke. REPORT-ONLY, exits 0 — `retries: 2` means a retry-then-pass
@@ -319,7 +322,7 @@ jobs:
           merge-multiple: true
 
       - name: One report over the shards, and the must-reach contract
-        run: node scripts/ci/runtime-reach.mjs --merge test-results/reach --expect 10
+        run: node scripts/ci/runtime-reach.mjs --merge test-results/reach --expect 12
 
   # ---------------------------------------------------------------------------
   # `ci ok` — THE REQUIRED CHECK (2026-10-28). Branch protection on main requires this job's name and nothing else.
