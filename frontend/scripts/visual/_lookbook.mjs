@@ -62,6 +62,9 @@ export const LOOKBOOK_PLACES = Object.freeze([
   { id: 'snow-terrace', position: [20, 82, -20], lookAt: [0, 54, -40] },
 ]);
 
+/** Every set lookbook.mjs knows (--sets); a name outside it stops the run before a browser opens. */
+export const LOOKBOOK_SETS = Object.freeze(['hero', 'eye', 'clips', 'material', 'hands', 'hud', 'self', 'dragon', 'combat', 'wild']);
+
 /**
  * THE WILD SET (--sets wild): three places past the home valley, on seed 12345, each chosen from the generator for the
  * one thing it shows (tests/gates/lookbook-plan-gates.test.js holds each to it, so a world change that moves the thing
