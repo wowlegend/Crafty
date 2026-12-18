@@ -21,6 +21,8 @@ import { applyLook } from '../../src/input/touchMath.js';
  *   V7 aimStep's sign flipped on the pitch -> "turns the real look toward the target"
  *   V8 the step not clamped -> "at most maxPx a step"
  *   V9 the horn read on real seconds where the log has the clock -> "the horn is timed on the game clock"
+ *   H1 a hold of exactly the band's limit passes (< read as <=) -> "a marcher wedged short of the brazier"
+ *   H2 plausible-wrong: an unread hold passes -> the same
  *   I0 identity (a comment edit in _firstNight.mjs) SURVIVED.
  *
  * NOT CHECKED HERE: whether the probe's log is true of the game (it reads the lookbook seam, tests/e2e/lookbook-seam.spec.js
@@ -30,7 +32,7 @@ const GOOD_LOG = [
   { beat: 'kindle', t: 58 }, { beat: 'horn', t: 241 }, { beat: 'beast', t: 300, heldSec: 9 }, { beat: 'beast', t: 400, heldSec: 14 },
   { beat: 'dawn', t: 470 },
 ];
-const GOOD_PRESSURE = { lowestHealth: 0.5, engagedSec: 90, flameLow: 0.5, flameAtDawn: 0.5 };
+const GOOD_PRESSURE = { lowestHealth: 0.5, engagedSec: 90, flameLow: 0.5, flameAtDawn: 0.5, marcherHold: { sec: 12, id: 7, at: [-13, 3] } };
 const byId = (vs) => Object.fromEntries(vs.map((v) => [v.id, v.ok]));
 
 describe('the beats', () => {
@@ -70,6 +72,13 @@ describe('the pressure band', () => {
   it('the flame must dip and hold; no flame is a miss', () => {
     const flame = (low, dawn) => byId(pressureVerdict({ ...GOOD_PRESSURE, flameLow: low, flameAtDawn: dawn })).flame;
     expect([flame(0.5, 0.25), flame(1, 1), flame(0.5, 0), flame(null, null)]).toEqual([true, false, false, false]);
+  });
+  it('a marcher wedged short of the brazier for the band\'s limit is a miss; an unread hold is a miss', () => {
+    const hold = (h) => byId(pressureVerdict({ ...GOOD_PRESSURE, marcherHold: h })).marcherHold;
+    const lim = PRESSURE_BAND.marcherHoldSec;
+    expect([hold({ sec: lim - 0.1 }), hold({ sec: lim }), hold({ sec: 0 }), hold(undefined), hold({})]).toEqual([true, false, true, false, false]);
+    const line = pressureVerdict({ ...GOOD_PRESSURE, marcherHold: { sec: 41, id: 3, at: [-13.1, 3] } }).find((v) => v.id === 'marcherHold');
+    expect(line.why).toMatch(/41 s at \(-13\.1, 3\)/);
   });
 });
 

@@ -31,11 +31,16 @@ const TRIES = 8;
 /** The Hearth's pad is stamped about the world's origin (world/homeAnchor.js): the siege's centre and its compass. */
 const HOME = Object.freeze({ x: 0, z: 0 });
 
-/** Where a member of a wave stands: a point in `sector` on the ring about the Hearth, or null after TRIES refusals. */
-function placeIn(sector, rng, tryAt) {
+/**
+ * Where a member of a wave stands: a point in `sector` on the ring about the Hearth, or null after TRIES refusals. A
+ * pair's second member stands as far out as its first (`radius`), so the two flanks reach the Hearth together and a
+ * player who goes out to meet one leaves the other the fire. Drawn apart, the band's 10 m let them arrive one at a time.
+ */
+function placeIn(sector, rng, tryAt, radius = null) {
   for (let k = 0; k < TRIES; k++) {
     const angle = sector.bearing + (rng() * 2 - 1) * sector.halfAngle;
-    const r = RING_M.near + rng() * (RING_M.far - RING_M.near);
+    const drawn = RING_M.near + rng() * (RING_M.far - RING_M.near);
+    const r = radius ?? drawn;
     const x = HOME.x + r * Math.sin(angle);
     const z = HOME.z - r * Math.cos(angle);
     const mob = tryAt(x, z);
@@ -56,6 +61,7 @@ export function createSiegeDirector(deps) {
   let lendAsked = false;
   let prevUnits = -1;
   let queue = []; // { wave, member, due } awaiting a place, in plan order; `due` the unit the member arrives on
+  const pairRadii = new Map(); // `${wave}:${delayUnits}` -> the radius its pair's first member stood at
   let build = null; // the build anchor, read at the horn and at each wave launch (night/buildMemory.js)
   let flame = null; // the Hearth's flame, exact; the store holds its quarter (night/hearthFlame.js)
   let flameAt = null; // the world time of the last drain
@@ -81,6 +87,7 @@ export function createSiegeDirector(deps) {
       unrout(e);
     }
     tracks.clear();
+    pairRadii.clear();
     plan = null;
     queue = [];
     prevUnits = -1;
@@ -139,7 +146,11 @@ export function createSiegeDirector(deps) {
       const own = plan.sectors[member.bearingIndex];
       const tag = { siegeRole: member.role, siegeWave: wave.index, elite: member.elite };
       const tryAt = (x, z) => spawn(x, z, member.type, tag);
-      let mob = placeIn(own, rng, tryAt);
+      // Members due on one unit are a pair (siegeDirector.js planNight): the second takes the first's radius, and only
+      // if that ring refuses it in every try is it placed anywhere on the band.
+      const pairKey = `${wave.index}:${member.delayUnits ?? 0}`;
+      const pairRadius = pairRadii.get(pairKey) ?? null;
+      let mob = placeIn(own, rng, tryAt, pairRadius) || (pairRadius !== null ? placeIn(own, rng, tryAt) : null);
       let fallback = own.fallback;
       // The lone-land rule: a widened sea sector that finds no ground sends its member from the land sector instead.
       if (!mob && own.fallback) {
@@ -153,6 +164,7 @@ export function createSiegeDirector(deps) {
         mob.maxHealth = Math.round(mob.maxHealth * member.scale);
         mob.health = mob.maxHealth;
       }
+      if (!pairRadii.has(pairKey)) pairRadii.set(pairKey, Math.hypot(mob.position.x - HOME.x, mob.position.z - HOME.z));
       tracks.set(mob.id, null);
       // Where it was placed, kept: a marcher is off its ring within seconds, so this is the only record of its sector.
       placed.push({ id: mob.id, wave: wave.index, role: member.role, fallback, x: mob.position.x, z: mob.position.z });

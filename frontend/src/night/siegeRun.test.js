@@ -120,6 +120,35 @@ describe('the siege at nightfall and its first wave', () => {
   });
 });
 
+describe('a pair arrives together', () => {
+  it('a pair\'s two members stand as far from the Hearth as each other, on their two flanks, each pair on its own radius', () => {
+    const w = world();
+    w.director.nightfall(1);
+    w.at(0);
+    w.at(memberGapUnits(1));
+    const [a, b, c, d] = siegeMobs(w);
+    expect(d, 'SETUP: wave 1 must place both its pairs').toBeDefined();
+    expect(Math.abs(fromHearth(a) - fromHearth(b)), 'the first pair stood at different distances').toBeLessThan(1e-9);
+    expect(Math.abs(fromHearth(c) - fromHearth(d)), 'the second pair stood at different distances').toBeLessThan(1e-9);
+    expect(Math.abs(fromHearth(a) - fromHearth(c)), 'SETUP: the two pairs must draw their own radii').toBeGreaterThan(0.01);
+    expect(Math.abs(wrap(bearingOf(a) - bearingOf(b))), 'a pair comes from both flanks').toBeGreaterThan(60);
+  });
+
+  it('a partner the pair\'s ring refuses is still placed, elsewhere on the band', () => {
+    let first = null;
+    const w = world({ refuse: (x, z) => {
+      const r = Math.hypot(x, z);
+      if (first === null) { first = r; return false; }
+      return Math.abs(r - first) < 1e-9;
+    } });
+    w.director.nightfall(1);
+    w.at(0);
+    const pair = siegeMobs(w);
+    expect(pair, 'the partner was not placed when its ring refused it').toHaveLength(2);
+    for (const e of pair) expect(fromHearth(e)).toBeGreaterThanOrEqual(RING_M.near - 1e-6);
+  });
+});
+
 describe('the horn sends the day\'s prowlers off', () => {
   it('retires every natural hostile far off and idle at nightfall, though the night has room, and keeps the rest', () => {
     const day = [

@@ -445,7 +445,6 @@ export const Player = ({ isWorldBuilt }) => {
     if (store.castSpell) {
       const currentSpell = store.activeSpell || 'fireball';
       cast = store.castSpell(currentSpell) === true;
-      if (store.onSpellCast) store.onSpellCast();
     }
 
     // The latch's decision is applied only to a cast that went out. castSpell refuses one it has no mana for, and says
@@ -529,6 +528,8 @@ export const Player = ({ isWorldBuilt }) => {
       // selected spell; melee moves to T. Both gate on input being live, inside the router, like every other live verb.
       const express = routeExpressVerb(e.code, useGameStore.getState(), getInput().active);
       if (express === 'cast') triggerSpellCast();
+      else if (express === 'slam' && !e.repeat) voidhandVerbRef.current.cast = true;
+      else if (express === 'hurl' && !e.repeat) voidhandVerbRef.current.attack = true;
       else if (express === 'melee' && !e.repeat) { // a held T CHARGES a heavy now; its key-repeat used to spam taps
         triggerMeleeAttack();
         // The heavy is the human sword's: not in a beast form (R9.2), not with the voidhand full (R9.3, as LMB).

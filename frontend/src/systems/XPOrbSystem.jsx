@@ -49,7 +49,7 @@ export const XPOrbSystem = () => {
     }
     if (bankedXP > 0) {
       if (GameMethods.grantXP) GameMethods.grantXP(bankedXP);
-      if (store.addNotification) store.addNotification(`+${bankedXP} XP`, 'loot');
+      if (store.addNotification) store.addNotification('notice.xp', 'loot', { vars: { n: bankedXP }, each: true });
     }
   });
 

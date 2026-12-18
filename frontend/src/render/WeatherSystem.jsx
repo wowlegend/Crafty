@@ -112,14 +112,14 @@ export const WeatherSystem = () => {
           const pos = store.playerPosition;
           const kind = pos ? allowedPrecip(surfaceBlockAt(pos.x, pos.z).surfaceBlock) : 'rain';
           if (kind === 'snow') {
-            store.addNotification('Cold front moving in... White volumetric snow begins to drift!', 'info');
+            store.addNotification('notice.weather.snow', 'info');
           } else if (kind === 'none') {
-            store.addNotification('A dry dust storm rolls across the dunes...', 'info');
+            store.addNotification('notice.weather.dust', 'info');
           } else {
-            store.addNotification('Atmospheric shift... Dynamic rain storm has started!', 'info');
+            store.addNotification('notice.weather.rain', 'info');
           }
         } else {
-          store.addNotification('The storm passes. Clear skies and warm rays return!', 'success');
+          store.addNotification('notice.weather.clear', 'success');
         }
       }
     }, 90000); // 90 seconds per cycle (clear <-> storm)

@@ -35,6 +35,7 @@ import { lanternsIn } from '../world/lanternIndex.js';
 import { worldNow } from '../game/worldClock.js';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.js';
+import { rewardParts } from '../game/rewardNotice.js';
 
 // How long ONE attacker must wait before it can damage the player again. This was an inline 500 applied
 // to a single global timestamp, which made it a world-wide budget rather than a per-attacker cooldown —
@@ -1275,9 +1276,9 @@ export const useGameStore = create((set, get) => ({
             // fields above, a save with no slice does not keep the session's: ember is spendable, and another world's
             // bar would be spent in this one.
             const ember = emberFromSave(prog);
-            // The save's own record, absent or not: a save older than the record has spent none of its day, and the
-            // session's record belongs to whichever world was loaded before it.
-            const emberBuildDay = readBuildDay(prog ? prog.emberBuildDay : state.emberBuildDay);
+            // The save's own record, absent or not: a save older than the record, or with no slice, has spent none of
+            // its day, and the session's record belongs to whichever world was loaded before it.
+            const emberBuildDay = readBuildDay(prog?.emberBuildDay);
             // The save's own squad, and none when it holds none: a squad belongs to its world, so the session's never
             // crosses into another (a save from before the roster had its squad dropped by the load that wrote it).
             const squad = liveSquad(prog?.squad);
@@ -1383,8 +1384,7 @@ export const useGameStore = create((set, get) => ({
         if (owed.coins > 0) s.addCoins(owed.coins);
         for (const it of owed.items) s.addToInventory(it.item, it.count);
         if (owed.paidTitles.length) {
-            const parts = [owed.xp > 0 && `+${owed.xp} XP`, owed.coins > 0 && `+${owed.coins} coins`, ...owed.items.map((it) => `+${it.count} ${it.item}`)].filter(Boolean);
-            s.addNotification?.(`Quest reward (${owed.paidTitles.join(', ')}): ${parts.join(', ')}!`, 'reward');
+            s.addNotification?.('notice.questRewardFor', 'reward', { vars: { titles: owed.paidTitles, parts: rewardParts(owed.xp, owed.coins, owed.items) }, each: true });
         }
         // Read after the grants above: a retired quest's XP can level the player up, and each level adds a point.
         const points = get().talentPoints;

@@ -65,7 +65,7 @@ export const LootSystem = () => {
         } else {
           if (entity.xp > 0 && GameMethods.grantXP) GameMethods.grantXP(entity.xp, entity.item);
           if (entity.xp > 0 && GameMethods.spawnXPText) GameMethods.spawnXPText(entity.xp, entity.position);
-          if (store.addNotification) store.addNotification(`Looted: ${entity.item}`, 'loot');
+          if (store.addNotification) store.addNotification('notice.looted', 'loot', { vars: { items: [entity.item] }, each: true });
           playPickup();
           // M3c-T2: rarity-tinted pickup pop at the collect point (same color as the drop's beam).
           if (GameMethods.spawnLootPop) GameMethods.spawnLootPop(entity.position, rarityBeam(getItemRarity(entity.item)).color);
@@ -75,7 +75,10 @@ export const LootSystem = () => {
     }
     if (banked > 0) {
       if (bankedXP > 0 && GameMethods.grantXP) GameMethods.grantXP(bankedXP, 'Looted');
-      if (store.addNotification) store.addNotification(banked === 1 ? `Looted: ${bankedItem}` : `Looted: ${banked} items`, 'loot');
+      if (store.addNotification) {
+        if (banked === 1) store.addNotification('notice.looted', 'loot', { vars: { items: [bankedItem] }, each: true });
+        else store.addNotification('notice.lootedMany', 'loot', { vars: { n: banked }, each: true });
+      }
     }
   });
 
