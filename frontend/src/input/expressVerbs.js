@@ -29,13 +29,16 @@ export const EXPRESS_VERBS = Object.freeze({
   KeyT: 'melee',
 });
 
+/** What each express verb becomes while a voidhand block is held: the attack click's HURL and the cast click's SLAM. */
+export const HELD_RESKIN = Object.freeze({ melee: 'hurl', cast: 'slam' });
+
 /**
  * PURE. Which express verb, if any, this key fires right now.
  *
  * @param {string} code            KeyboardEvent.code
  * @param {object} ctx             the store's state (isAlive and the surface flags input/inputLive.js reads)
  * @param {boolean} [active]       getInput().active; defaults to ctx.active
- * @returns {'cast'|'melee'|null}
+ * @returns {'cast'|'melee'|'hurl'|'slam'|null}
  */
 export function routeExpressVerb(code, ctx, active = ctx?.active) {
   const verb = EXPRESS_VERBS[code];
@@ -44,5 +47,8 @@ export function routeExpressVerb(code, ctx, active = ctx?.active) {
   // trusted to discard. Returning the verb here and gating at the call site is how a second call site ends up
   // forgetting to gate.
   if (!ctx || !isInputLive(ctx, active)) return null;
+  // A held voidhand block re-skins the express keys as it does the clicks (verbRouter's `held`): the melee key hurls
+  // it and the cast key slams it, so neither swings a sword or casts through a full hand.
+  if (ctx.voidhandHeld) return HELD_RESKIN[verb];
   return verb;
 }

@@ -147,6 +147,18 @@ describe('the PUBLISHED seams read the hold on the event\'s own time', () => {
     expect(r.thrown, 'a cancelled charge threw on the next release').toEqual([]);
   });
 
+  it('a grab made mid-charge ends the charge unthrown, and the release after it throws nothing', () => {
+    const state = {};
+    const r = rig({ state });
+    r.store.pressPrimary(0, 'mouse', T0);
+    expect(isHeavyHeld(), 'SETUP: the press charged no heavy').toBe(true);
+    state.voidhandHeld = true;
+    r.at(T0 + READY + 10);
+    r.store.releasePrimary('mouse', T0 + READY + 10);
+    expect(r.thrown, 'the heavy charged before the grab was thrown through a full hand').toEqual([]);
+    expect(isHeavyHeld(), 'the grab left the charge held').toBe(false);
+  });
+
   it('a press charges only on a LEFT press that ATTACKED, out of a beast form and with the voidhand empty (4 of 4)', () => {
     // PRESENCE: the plain case charges.
     const ok = rig();
