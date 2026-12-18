@@ -60,3 +60,11 @@ D+3. **Reflection, and the process fix.** Every one of the five failures was an 
      The cell reader was the mob floor's twin and the mob floor's fix did not look for it: when a fix changes how a
      shape is read, the same commit searches for every other reader of that shape (here every TriMesh cast) and gates
      each one against the same truth.
+
+D+4. **The e2e runs in 12 shards, not 10; the 35-minute cap stays.** With #137's lantern-by-hand merged, shard 6/10
+     ran 34 of its 35 minutes on a first pass (#137's run 50182713414), so a single retry anywhere in it cancelled the
+     shard and lost every verdict in it: #132's run 50193803516 had every test of shard 6 green, lantern-by-hand and
+     light-script each on a retry, and concluded cancelled. A wider cap is the "widened timeout" CLAUDE.md forbids;
+     more shards cost nothing (the repo is public) and cut each by a sixth. Both first tries are open rows: the
+     lantern-by-hand boot ran past its 120 s on the smooth ground twice, and light-script runs 6.5 to 7.4 minutes of
+     its 7 (`REVIEW:ci:shard-headroom`).
