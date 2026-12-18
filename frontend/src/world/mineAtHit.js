@@ -5,7 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import { blockForId } from './blockIds';
 import { buildFootprint } from '../game/buildFootprint.js';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.js';
-import { recordingAtClick, editsOwed } from './cellEdits.js';
+import { recordingAtClick, editsOwed, takeOwedDrop } from './cellEdits.js';
 import { notifyDenied } from '../ui/denyToast.js';
 
 /** The blocks a removal took go into the inventory as themselves (an ore drops its ore, world/blockIds.js), with one
@@ -62,8 +62,10 @@ export function mineAtHit(h, { post, editCells, playBreak }) {
 
     // Paid, counted toward Miner and Deep Digger and heard when the worker says what it broke (creditBrokenBlock), never at
     // the click: a second click before the rebuilt trimesh lands aims at the cell this one emptied and breaks nothing. A
-    // chest's voxel is wood and its record is deleted below, before the answer, so what it is owed is said here.
-    const chest = !!(store.chests && store.chests.has(h.targetCoords));
+    // chest's voxel is wood and its record is deleted below, before the answer, so what it is owed is said here; a chest
+    // still owed its placement's answer has no record yet, and the batch says so (world/cellEdits.js takeOwedDrop).
+    const owedDrop = takeOwedDrop(`${tx}_${ty}_${tz}`);
+    const chest = !!(store.chests && store.chests.has(h.targetCoords)) || owedDrop === 'chest';
     post({ type: 'update_block', payload: { cx, cz, x: lx, y: ty, z: lz, blockType: 0, source: 'player', drop: chest ? 'chest' : undefined } });
 
     // Recorded at the click: a placement of this cell still waiting on the worker must not record its block over this.
