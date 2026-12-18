@@ -81,6 +81,16 @@ export function isHearthChunk(cx, cz) {
 
 const idx = voxelIndex;
 
+/**
+ * How many cells under the cap the pad and the buildings' terraces are stone whatever the land held. The land is eased
+ * up to the pad's top (world/heightAt.js hearthGrade), so its smooth surface lies inside the stone, and a column walked
+ * down from the sky meets the stone's top, then its bottom (the cube mesher draws a face where a cube meets natural ground), and no
+ * ground under it: a shallow plinth read as a slab over the next cave. Stone deeper than a spawn's solid probe
+ * (game/mobFloor.js SPAWN_SOLID_DEPTH, 4) keeps the pad ground to a spawn, an orb and a dropped item; a literal, so the
+ * boot bundle does not take the floor module for one number (hearth-ground-gates reads them together).
+ */
+const PLINTH_DEPTH = 5;
+
 // Flatten the Hearth footprint in THIS chunk to a solid plinth capped at HEARTH_Y, clearing
 // everything above (natural hills / trees / overhang). Must run AFTER the main gen + foliage
 // (so it removes any tree that spawned in its footprint) and BEFORE the player-mod replay
@@ -98,11 +108,11 @@ export function stampHomeAnchor(blocks, cx, cz) {
         if (out <= HEARTH_APRON) raiseTo(blocks, lx, lz, HEARTH_Y - out);
         continue;
       }
-      // Fill any gap (air/water) up to the cap so the platform never floats; keep natural rock.
+      // Fill any gap (air/water) up to the cap so the platform never floats; keep natural rock below the plinth.
       for (let y = 0; y <= HEARTH_Y; y++) {
         const i = idx(lx, y, lz);
         const b = blocks[i];
-        if (b === 0 || b === 9) blocks[i] = STONE; // 0=air, 9=water
+        if (y >= HEARTH_Y - PLINTH_DEPTH || b === 0 || b === 9) blocks[i] = STONE; // 0=air, 9=water
       }
       blocks[idx(lx, HEARTH_Y, lz)] = STONE;       // a clean stone cap
       for (let y = HEARTH_Y + 1; y < CHUNK_HEIGHT; y++) blocks[idx(lx, y, lz)] = 0; // clear above
@@ -159,7 +169,7 @@ export function stampHub(blocks, cx, cz) {
       for (let y = 0; y <= HEARTH_Y; y++) {
         const i = idx(lx, y, lz);
         const bb = blocks[i];
-        if (bb === 0 || bb === 9) blocks[i] = STONE; // 0=air, 9=water -> fill the gap so nothing floats
+        if (y >= HEARTH_Y - PLINTH_DEPTH || bb === 0 || bb === 9) blocks[i] = STONE; // 0=air, 9=water: nothing floats
       }
       blocks[idx(lx, HEARTH_Y, lz)] = STONE;       // a clean stone foundation cap
       for (let y = HEARTH_Y + 1; y < CHUNK_HEIGHT; y++) blocks[idx(lx, y, lz)] = 0; // clear above
