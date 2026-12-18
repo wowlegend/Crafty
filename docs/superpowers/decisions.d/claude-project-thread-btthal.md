@@ -23,3 +23,15 @@ D+2. **The dragon's windup decals drape over the ground they mark** (`render/dra
    **Reflection:** the decal gate proved 'exactly' on level ground only, and smooth ground made level ground the rare
    case; a gate that fixes the ground at y 0 now states that it does. The row stays open for its frames: look.yml
    shoots eye, hero and wild, never the dragon set.
+
+## 2026-12-18 (AUDIT:critic:camera-in-solid-class: the third-person cameras stop clear of rock) — [LOOP]
+
+D+3. **The roar's reveal and the held view sweep a ball for rock** (`Components.jsx` `sweepCamera`,
+   `game/transformCam.js` `revealPullIn`). The reveal lifted the camera 4.5 m back and 2.2 m up with no terrain test,
+   so in a tunnel or under a cliff it sat inside rock and saw through the ground. Each frame a 0.25 m ball now sweeps
+   from the eye out to the reveal's place and the camera stops where it touches; the held view, whose ray plus a fixed
+   gap let a glancing wall come nearer than the gap, sweeps the same ball along its boom. A node census over tunnel,
+   overhang and cliff cells (over 900 poses, over 100 of them in rock before) finds none inside rock padded by the
+   clearance (TC1, TC2 red). The index chunk grows 544 B. `beastRevealCamera.js` drives only the dev bridge, so it is
+   not swept. **Reflection:** a camera clamp proven with a ray holds only head-on; the near plane needs room every
+   way, so a camera clamp sweeps a volume, and its census checks a padded block, not the point.
