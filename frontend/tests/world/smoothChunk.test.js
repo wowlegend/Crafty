@@ -105,7 +105,7 @@ describe('the two meshes are one geometry', () => {
   });
 });
 
-it('SETUP: the apron is one cell', () => {
-  expect(APRON).toBe(1);
+it('SETUP: the apron is two cells (one for the surface, one for its occlusion)', () => {
+  expect(APRON).toBe(2);
   expect(CHUNK_HEIGHT).toBe(256);
 });
