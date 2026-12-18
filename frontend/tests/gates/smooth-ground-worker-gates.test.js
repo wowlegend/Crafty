@@ -191,6 +191,17 @@ describe('switch on: natural ground is one smooth surface', () => {
     expect(openEdges(meshes, box), 'open edges across the seam after the dig').toEqual([]);
   });
 
+  it('a dig two columns in from the seam re-meshes the neighbour too, whose border vertices are shaded from it', () => {
+    fresh();
+    generate(2, -3);
+    generate(3, -3);
+    // Column 1 of chunk (3, -3) lies in (2, -3)'s apron: its border vertices' normals and occlusion read it.
+    const dig = (y) => meshesOf(() => send('update_block', { cx: 3, cz: -3, x: 1, y, z: 7, blockType: 0 })).map((m) => `${m.cx},${m.cz}`);
+    expect(dig(80).sort()).toEqual(['2,-3', '3,-3']);
+    // CONTROL: three columns in is outside the apron and redraws the one chunk.
+    expect(meshesOf(() => send('update_block', { cx: 3, cz: -3, x: 2, y: 80, z: 7, blockType: 0 })).map((m) => `${m.cx},${m.cz}`)).toEqual(['3,-3']);
+  });
+
   it('a dig on a seam re-meshes only chunks the game has loaded, and none after it unloads them', () => {
     fresh();
     generate(3, -3); // its neighbour (2, -3) is built for its seam, not loaded
