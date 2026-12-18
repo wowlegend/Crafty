@@ -17,6 +17,30 @@ export const SMOOTH_SHARPNESS = 4;
 /** A vertex whose colour b exceeds this is smooth ground. */
 export const SMOOTH_MARK = 0.5;
 
+// The block tiles repeat every metre, which on a long slope or a cliff draws the voxel grid back as a lattice of
+// identical squares. Each projection is therefore sampled twice, at the metre tile and at a second copy turned by
+// SMOOTH_MACRO_ANGLE, stretched to 1 / SMOOTH_MACRO_SCALE metres and shifted by SMOOTH_MACRO_OFFSET, and the two are
+// mixed. The second grid is neither parallel to the first nor a whole multiple of it, so their sum does not repeat at
+// the metre; both are the same tile, so the mean colour stays the tile's own.
+/** Tiles per metre of the second sample: a tile spans about 2.7 m. */
+export const SMOOTH_MACRO_SCALE = 0.37;
+/** The second sample's turn, in radians: about 36 degrees, off both axes and off the diagonal. */
+export const SMOOTH_MACRO_ANGLE = 0.62;
+/** The second sample's shift, in tiles, so its texels do not line up with the first's at the world origin. */
+export const SMOOTH_MACRO_OFFSET = [0.37, 0.71];
+/** The second sample's share of each projection. */
+export const SMOOTH_MACRO_SHARE = 0.5;
+
+/**
+ * The JS twin of the GLSL smoothMacro: where the second sample reads for a projection coordinate.
+ * @internal the gates' oracle for the generated function.
+ */
+export function smoothMacroUv([u, v]) {
+  const c = Math.cos(SMOOTH_MACRO_ANGLE);
+  const s = Math.sin(SMOOTH_MACRO_ANGLE);
+  return [(c * u - s * v) * SMOOTH_MACRO_SCALE + SMOOTH_MACRO_OFFSET[0], (s * u + c * v) * SMOOTH_MACRO_SCALE + SMOOTH_MACRO_OFFSET[1]];
+}
+
 /**
  * The JS twin of the GLSL weights: the share of the x, y and z projections at a surface normal.
  * @internal the gates' oracle for the generated weight formula.
@@ -47,6 +71,16 @@ export function smoothLayersOf(block) {
 export function smoothSurfaceGlsl() {
   const last = BLOCK_LAYER_COUNT - 1;
   const block = `clamp(int(color.r + 0.5), 0, ${last}) * 3`;
+  const f = (x) => x.toFixed(6);
+  const c = f(Math.cos(SMOOTH_MACRO_ANGLE));
+  const sn = f(Math.sin(SMOOTH_MACRO_ANGLE));
+  const k = f(SMOOTH_MACRO_SCALE);
+  const [ox, oy] = SMOOTH_MACRO_OFFSET.map(f);
+  // One projection: the metre tile and the turned, stretched copy of it, both read with explicit gradients.
+  const sample = (name, a, b, layer) => `vec3 ${name} = mix(`
+    + `pow(textureGrad(voxelTextures, vec3(vWorldPos.${a}, vWorldPos.${b}, ${layer}), smoothDx.${a}${b}, smoothDy.${a}${b}).rgb, vec3(2.2)), `
+    + `pow(textureGrad(voxelTextures, vec3(smoothMacro(vWorldPos.${a}${b}), ${layer}), smoothMacroD(smoothDx.${a}${b}), smoothMacroD(smoothDy.${a}${b})).rgb, vec3(2.2)), `
+    + `${SMOOTH_MACRO_SHARE.toFixed(2)});`;
   return {
     vertexDecl: [
       'flat varying float vSmooth;',
@@ -65,6 +99,9 @@ export function smoothSurfaceGlsl() {
       'flat varying float vTopLayer;',
       'flat varying float vSideLayer;',
       'varying vec3 vSmoothNormal;',
+      // A position and a gradient go through the same turn and stretch; the gradient takes no shift.
+      `vec2 smoothMacro(vec2 p) { return vec2((${c} * p.x - ${sn} * p.y) * ${k} + ${ox}, (${sn} * p.x + ${c} * p.y) * ${k} + ${oy}); }`,
+      `vec2 smoothMacroD(vec2 d) { return vec2((${c} * d.x - ${sn} * d.y) * ${k}, (${sn} * d.x + ${c} * d.y) * ${k}); }`,
     ].join('\n'),
     gradients: [
       'vec3 smoothDx = dFdx(vWorldPos);',
@@ -79,9 +116,9 @@ export function smoothSurfaceGlsl() {
       'float smoothSide = floor(vSideLayer + 0.5);',
     ].join('\n'),
     project: [
-      'vec3 smoothX = pow(textureGrad(voxelTextures, vec3(vWorldPos.z, vWorldPos.y, smoothSide), smoothDx.zy, smoothDy.zy).rgb, vec3(2.2));',
-      'vec3 smoothY = pow(textureGrad(voxelTextures, vec3(vWorldPos.x, vWorldPos.z, smoothUp), smoothDx.xz, smoothDy.xz).rgb, vec3(2.2));',
-      'vec3 smoothZ = pow(textureGrad(voxelTextures, vec3(vWorldPos.x, vWorldPos.y, smoothSide), smoothDx.xy, smoothDy.xy).rgb, vec3(2.2));',
+      sample('smoothX', 'z', 'y', 'smoothSide'),
+      sample('smoothY', 'x', 'z', 'smoothUp'),
+      sample('smoothZ', 'x', 'y', 'smoothSide'),
     ].join('\n'),
     mark: `vSmooth > ${SMOOTH_MARK.toFixed(1)}`,
   };

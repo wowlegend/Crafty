@@ -35,3 +35,17 @@ twin needs a gate that evaluates it, not one that finds it. Process fix, in this
 `.claude/rules/game-code.md` that every `THREE.ShaderChunk` patch or `onBeforeCompile` look change ships its node
 material twin with a CPU-evaluated gate. The next look frames recheck the WebGPU haze, the night coast and the far
 hills; until then these three are proven by numbers, not by eye.
+
+D+4. **Smooth ground's paint no longer repeats at the metre.** On the wild-vista frame a stone cliff showed the same
+cell of the stone tile in every square metre, so a mountain still read as stacked blocks (registry
+`REVIEW:world-w2:cliff-block-grid`). Each triplanar projection (`world/smoothSurface.js`) now mixes the metre tile
+with a second sample of the same tile turned 0.62 rad, stretched to 2.7 m and shifted, half and half, in the GLSL and
+in the node twin. The two grids share no period, so the sum does not repeat, and both are the same tile, so the
+colour's mean is unchanged. Cost: three more texture reads per smooth-ground fragment (six in all), only on smooth
+ground. `smooth-surface-gates` runs the generated GLSL on the CPU against the real stone tile and holds the correlation
+of the paint with itself one and two metres on below 0.7 down a cliff, across it both ways and over a floor (the old
+paint scores 1.0, the new 0.09 to 0.52), and the wall's mean to the tile's; four mutants go red.
+
+Reflection: every gate on the smooth paint asked which tile a projection reads and with which gradient, and none asked
+what the paint looks like over distance, which is the thing a player sees. The new gate measures the property, not the
+code. The row closes on a real-GPU cliff frame.

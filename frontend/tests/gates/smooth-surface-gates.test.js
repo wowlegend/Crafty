@@ -4,8 +4,10 @@ import * as W from 'three/webgpu';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { FACE_ROLE, faceLayer, faceLayerTable } from '../../src/world/materialGrammar.js';
 import {
-  SMOOTH_SHARPNESS, smoothWeightsOf, smoothLayersOf, smoothSurfaceGlsl,
+  SMOOTH_SHARPNESS, SMOOTH_MACRO_SHARE, smoothWeightsOf, smoothLayersOf, smoothSurfaceGlsl, smoothMacroUv,
 } from '../../src/world/smoothSurface.js';
+import { sharedVoxelTextures } from '../../src/world/proceduralTextures.js';
+import { TILE_TEXELS } from '../../src/world/materialGrammar.js';
 import { terrainMaterial } from '../../src/world/terrainMaterial.js';
 import { createTerrainNodeMaterial } from '../../src/world/terrainNodeMaterial.js';
 import { buildNodeMesh } from './_nodeBuild.js';
@@ -24,6 +26,10 @@ import { buildNodeMesh } from './_nodeBuild.js';
  *   flat-sharpness  the weights skip the exponent                               -> weights RED
  *   tint-on-smooth  the block face's tint also runs on smooth ground            -> tint RED
  *   node-no-grad    the node twin's projections sample with implicit derivatives -> node RED
+ *   no-macro        the second sample's share is near 0                          -> repeat RED
+ *   axis-macro      the second sample is not turned                              -> repeat RED
+ *   twin-drift      the JS twin turns the other way from the GLSL                -> smoothMacro RED
+ *   node-no-macro   the node twin samples each projection once                   -> node RED
  */
 
 /** A tiny vec3 world for running the generated GLSL as JavaScript. */
@@ -111,6 +117,106 @@ describe('smooth ground shows its top tile on a floor and its underside tile on 
   });
 });
 
+/**
+ * A GLSL vector for running the generated projections as JavaScript: components by index, swizzles by name, built by
+ * vec2 and vec3 from scalars and vectors in any mix.
+ */
+const SWZ = { x: 0, y: 1, z: 2, r: 0, g: 1, b: 2 };
+function gv(c) {
+  return new Proxy(c, {
+    get(t, k) {
+      if (typeof k === 'string' && /^[xyzrgb]+$/.test(k)) return k.length === 1 ? t[SWZ[k]] : gv([...k].map((q) => t[SWZ[q]]));
+      return t[k];
+    },
+  });
+}
+const flat = (args) => args.flatMap((a) => (typeof a === 'number' ? [a] : [...a]));
+const each = (f) => (...a) => {
+  const n = Math.max(...a.map((x) => (typeof x === 'number' ? 1 : x.length)));
+  if (n === 1 && a.every((x) => typeof x === 'number')) return f(...a);
+  return gv(Array.from({ length: n }, (_, i) => f(...a.map((x) => (typeof x === 'number' ? x : x[i])))));
+};
+
+/** Level 0 of the real block array, read bilinearly with REPEAT, as the GPU reads it up close. */
+const TEX = sharedVoxelTextures().image.data;
+function texel(layer, i, j) {
+  const n = TILE_TEXELS;
+  const o = (layer * n * n + (((j % n) + n) % n) * n + (((i % n) + n) % n)) * 4;
+  return [TEX[o] / 255, TEX[o + 1] / 255, TEX[o + 2] / 255];
+}
+function textureGrad(_tex, [u, v, layer]) {
+  const x = u * TILE_TEXELS - 0.5;
+  const y = v * TILE_TEXELS - 0.5;
+  const i = Math.floor(x); const j = Math.floor(y); const fx = x - i; const fy = y - j;
+  const a = texel(layer, i, j); const b = texel(layer, i + 1, j); const c = texel(layer, i, j + 1); const d = texel(layer, i + 1, j + 1);
+  return gv(a.map((_, k) => (a[k] * (1 - fx) + b[k] * fx) * (1 - fy) + (c[k] * (1 - fx) + d[k] * fx) * fy));
+}
+
+/** The generated fragment declarations and projections, run at one world position; returns the three projections. */
+function runProject(world, side, up) {
+  const g = smoothSurfaceGlsl();
+  const fns = g.fragmentDecl.split('\n').filter((l) => l.startsWith('vec2 '))
+    .map((l) => l.replace(/^vec2 (\w+)\(vec2 (\w+)\)/, 'function $1($2)'));
+  const body = g.project.replace(/^vec3 /gm, 'const ');
+  const run = new Function('vec2', 'vec3', 'pow', 'mix', 'textureGrad', 'voxelTextures', 'vWorldPos', 'smoothDx', 'smoothDy', 'smoothSide', 'smoothUp',
+    `${fns.join('\n')}\n${body}\nreturn [smoothX, smoothY, smoothZ];`);
+  const zero = gv([0, 0, 0]);
+  const ctor = (n) => (...a) => { const c = flat(a); return gv(c.length === 1 ? Array(n).fill(c[0]) : c); };
+  return run(ctor(2), ctor(3), each(Math.pow), each((a, b, t) => a + (b - a) * t),
+    textureGrad, null, gv(world), zero, zero, side, up);
+}
+
+/** Luminance along a line of world points; `which` picks the projection. */
+const lum = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+function series(which, at, layer, n, step) {
+  return Array.from({ length: n }, (_, i) => lum([...runProject(at(i * step), layer, layer)[which]]));
+}
+/** The correlation of a series with itself one lag on: 1 for a series that repeats at that lag. */
+function autocorr(s, lag) {
+  const m = s.reduce((a, b) => a + b, 0) / s.length;
+  let num = 0; let den = 0;
+  for (let i = 0; i < s.length; i++) den += (s[i] - m) ** 2;
+  for (let i = 0; i + lag < s.length; i++) num += (s[i] - m) * (s[i + lag] - m);
+  return (num / den) * (s.length / (s.length - lag));
+}
+
+describe('smooth ground does not repeat at the metre', () => {
+  const STEP = 1 / 32;
+  const N = 32 * 24; // 24 m of cliff
+  const stone = BLOCK_ID.stone;
+  it('the generated smoothMacro matches its twin', () => {
+    const g = smoothSurfaceGlsl();
+    const src = g.fragmentDecl.split('\n').find((l) => l.startsWith('vec2 smoothMacro('))
+      .replace(/^vec2 (\w+)\(vec2 (\w+)\)/, 'function $1($2)');
+    const macro = new Function('vec2', `${src}\nreturn smoothMacro;`)((...a) => flat(a));
+    // The GLSL carries its constants to six places.
+    for (const p of [[0, 0], [1, 0], [0, 1], [3.7, -12.25], [-40, 81.5]]) macro(gv(p)).forEach((x, i) => expect(x).toBeCloseTo(smoothMacroUv(p)[i], 4));
+  });
+  it('down a stone cliff, across it and over a floor, the paint one metre on is no copy of the paint here', () => {
+    const lines = {
+      'down a wall facing x': series(0, (t) => [0, 30 - t, 0.3], stone, N, STEP),
+      'across a wall facing x': series(0, (t) => [0, 30.2, t], stone, N, STEP),
+      'across a wall facing z': series(2, (t) => [t, 30.6, 0], stone, N, STEP),
+      'over a stone floor': series(1, (t) => [t * 0.8, 30, t * 0.6], stone, N, STEP),
+    };
+    for (const [name, s] of Object.entries(lines)) {
+      // The metre tile alone gives exactly 1 here (a whole-metre lag on every line but the slanted floor's, whose
+      // lag of 1.25 m hits the tile every 5 m and still reads 0.9 or more).
+      expect(autocorr(s, 32), name).toBeLessThan(0.7);
+      expect(autocorr(s, 64), `${name}, two metres on`).toBeLessThan(0.7);
+    }
+  });
+  it('the second sample keeps the tile\'s own colour: the mean over a wall is the tile\'s mean', () => {
+    let tile = 0;
+    for (let j = 0; j < TILE_TEXELS; j++) for (let i = 0; i < TILE_TEXELS; i++) tile += lum(texel(stone, i, j).map((c) => c ** 2.2));
+    tile /= TILE_TEXELS * TILE_TEXELS;
+    let wall = 0; let n = 0;
+    for (let y = 0; y < 16; y += 0.125) for (let z = 0; z < 16; z += 0.125) { wall += lum([...runProject([0, y, z], stone, stone)[0]]); n++; }
+    expect(wall / n).toBeCloseTo(tile, 2);
+    expect(SMOOTH_MACRO_SHARE).toBeGreaterThan(0.3);
+  });
+});
+
 /** The classic material's compiled fragment, includes expanded. */
 function classicFragment() {
   const shader = { vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader, uniforms: {} };
@@ -142,7 +248,7 @@ describe('the classic material runs the smooth paint on marked fragments only', 
 });
 
 describe('the node twin', () => {
-  it('builds to GLSL and WGSL with nothing logged, three explicit-gradient samples of the block array on smooth ground', async () => {
+  it('builds to GLSL and WGSL with nothing logged, six explicit-gradient samples of the block array on smooth ground', async () => {
     const g = new W.BufferGeometry();
     g.setAttribute('position', new W.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 0, 1]), 3));
     g.setAttribute('normal', new W.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
@@ -156,7 +262,7 @@ describe('the node twin', () => {
       const built = await buildNodeMesh(Builder, mesh, scene);
       expect(built.logged, Builder.name).toEqual([]);
       const grads = (built.fragment.match(Builder === W.GLSLNodeBuilder ? /\btextureGrad\s*\(/g : /\btextureSampleGrad\s*\(/g) || []).length;
-      expect(grads, `${Builder.name}: explicit-gradient samples`).toBe(3);
+      expect(grads, `${Builder.name}: explicit-gradient samples, two per projection`).toBe(6);
       expect(built.fragment, `${Builder.name}: the marker reaches the fragment`).toMatch(/\bvSmooth\b/);
     }
   });
