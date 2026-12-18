@@ -13,10 +13,12 @@ import { HUB_BUILDINGS } from '../../src/world/hubLayout.js';
 // that ring too. Here the worker builds the home chunks with smooth ground, and every column from the pad's edge out to
 // 14 m on each side is read as the highest surface its mesh draws (smooth ground, cube steps, the pad's stone): no two
 // neighbours along a walk may differ by more than STEP_UP, the pad's edge meets the ground flush, and no tree stands
-// within HEARTH_CLEAR of the pad. The surface takes cubes for air and bends down to meet the pad's stone and the
-// buildings' terraces, so a grass blade by them is left out rather than stood in the air over the bend, also where the
-// stone is across a chunk's edge. The pad and the terraces stand on stone deep enough that a column walked down from the
-// sky reads them as ground, as a spawn asks (game/mobFloor.js spawnGroundAt).
+// within HEARTH_CLEAR of the pad. A mob walks onto the pad from every bearing, the surface read between the columns too:
+// there the ground sagged into a trough up to three metres deep beside the stone, a wall to the mob, while every column's
+// centre read flush (world/smoothMesher.js CUBE_FIELD). A grass blade among the columns of the pad's stone and the
+// buildings' terraces is left out rather than stood in the stone, also where the stone is across a chunk's edge. The pad
+// and the terraces stand on stone deep enough that a column walked down from the sky reads them as ground, as a spawn
+// asks (game/mobFloor.js spawnGroundAt).
 
 const REACH = 14;
 const PAD_TOP = HEARTH_Y + 1;
@@ -147,10 +149,35 @@ describe("the Hearth's ground", () => {
     }
     expect(steps, 'SETUP: every walk read').toBe(15 * 4 * REACH);
     expect(worst, `steepest step ${where}`).toBeLessThanOrEqual(STEP_UP);
-    // Beside the pad the ground's own height is the pad's top, but the surface takes the pad's stone for air and bends
-    // down to meet it, a third of a metre at the column's centre: a kerb, not a step. The old apron's top there was a
-    // whole cell under the pad's.
+    // Beside the pad the ground eases to half a cell under the pad's top (world/heightAt.js hearthGrade), and reads a
+    // third of a metre under it at the column's centre: a kerb, not a step. The old apron's top there was a whole cell
+    // under the pad's.
     expect(flush, 'the ground beside the pad stands off its top').toBeLessThan(0.5);
+  });
+
+  it('lets a mob walk onto the pad from every bearing, as the ground snap allows it', () => {
+    // The walk game/localPath.js settleOnGround makes: the floor under the probe point (x + 0.1, z + 0.1), refused when
+    // it lies more than STEP_UP over the feet in a column the mob has not stood in, or when the column has no floor.
+    const walls = [];
+    const BEARINGS = 64, FROM = HEARTH_RADIUS + 5, STEP = 0.1;
+    for (let k = 0; k < BEARINGS; k++) {
+      const a = (k / BEARINGS) * Math.PI * 2;
+      const sx = Math.cos(a) * FROM, sz = Math.sin(a) * FROM;
+      let x = sx, z = sz, feet = columnTop(x + 0.1, z + 0.1);
+      expect(Number.isFinite(feet), `SETUP: ground at bearing ${k}`).toBe(true);
+      const n = Math.round(FROM / STEP);
+      for (let i = 1; i <= n; i++) {
+        const nx = sx * (1 - i / n), nz = sz * (1 - i / n);
+        const next = floorAt(nx + 0.1, nz + 0.1, feet);
+        const same = Math.floor(nx + 0.1) === Math.floor(x + 0.1) && Math.floor(nz + 0.1) === Math.floor(z + 0.1);
+        if (next === null || next === Infinity || (!same && next - feet > STEP_UP)) {
+          walls.push(`bearing ${k}: at (${x.toFixed(2)}, ${z.toFixed(2)}) feet ${feet.toFixed(2)}, next ${next}`);
+          break;
+        }
+        x = nx; z = nz; feet = next;
+      }
+    }
+    expect(walls).toEqual([]);
   });
 
   it('grows no tree within HEARTH_CLEAR of the pad', () => {

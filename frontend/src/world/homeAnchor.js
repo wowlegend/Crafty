@@ -82,10 +82,11 @@ export function isHearthChunk(cx, cz) {
 const idx = voxelIndex;
 
 /**
- * How many cells under the cap the pad and the buildings' terraces are stone whatever the land held. The land is eased
- * up to the pad's top (world/heightAt.js hearthGrade), so its smooth surface lies inside the stone, and a column walked
- * down from the sky meets the stone's top, then its bottom (the cube mesher draws a face where a cube meets natural ground), and no
- * ground under it: a shallow plinth read as a slab over the next cave. Stone deeper than a spawn's solid probe
+ * How many cells under the cap the pad and the buildings' terraces are stone whatever the land held. A column walked
+ * down from the sky meets the stone's top, then its bottom (the cube mesher draws a face where a cube meets natural
+ * ground), and no ground surface under it: a shallow plinth read as a slab over the next cave. The plinth lies within the
+ * cells where the smooth field takes a cube for ground (world/smoothMesher.js GROUND_CUBE_DEPTH), or the field draws a
+ * surface inside the stone between the two. Stone deeper than a spawn's solid probe
  * (game/mobFloor.js SPAWN_SOLID_DEPTH, 4) keeps the pad ground to a spawn, an orb and a dropped item; a literal, so the
  * boot bundle does not take the floor module for one number (hearth-ground-gates reads them together).
  */

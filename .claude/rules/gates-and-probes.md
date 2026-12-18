@@ -76,6 +76,11 @@ still pass if the feature were simply deleted; if the answer is "everything", yo
    spec checks the code under test and not the terrain (stuck-in-rock-gates: the only walls 3 m high round the spawn
    were the watchtower terrace's 6 m cut and the Hearth's apron steps, both defects).
 
+0d. **Ground a mob must cross is walked, not sampled.** A gate on walkable ground walks a continuous path in steps
+   under a cell, through the game's own floor rule (game/localPath.js settleOnGround), from every bearing: a surface
+   read at each column's centre can read flush while it sags between centres (the Hearth's edge read 0.3 m under the
+   pad at every centre and up to 3 m between them, and an e2e zombie stood at the trough; hearth-ground-gates).
+
 0. **The gate comes first.** When a feature falls in a gated class, extend or write its gate first and watch it go
    red on the current code, then build until it is green. A gate written after the build has only ever seen it pass.
 

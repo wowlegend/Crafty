@@ -197,8 +197,9 @@ function natural(columns, blocks, ground, x, z) {
  * the four column centres around that corner; the surface there is their heights blended by distance, which is where
  * surface nets puts it to within a few centimetres on generated ground. A blade with an edited column among those four
  * is left out: its ground is a hollow or a hump the blend does not know. So is one with a column beside them whose top
- * cell is no longer ground (dug, or the Hearth's stone stamped over it): the surface takes that cell for air and bends
- * down to meet it, a third of a metre under the blend. `topKeptOutside(x, z)` answers that for a chunk-local column
+ * cell is no longer ground (dug, or the Hearth's stone stamped over it): a dug cell is air, and the surface bends down
+ * to meet it, a third of a metre under the blend; the stone's top stands over the blend, and a blade there would stand in
+ * it. `topKeptOutside(x, z)` answers that for a chunk-local column
  * beyond this chunk, true when it is not known.
  */
 export function liftBlades(blades, { columns, blocks, ground, originX, originZ, topKeptOutside = () => true }) {
