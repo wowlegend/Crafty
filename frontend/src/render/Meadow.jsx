@@ -77,6 +77,3 @@ export function MeadowDriver() {
   });
   return null;
 }
-
-/** @internal The chunks the driver sees, for tests. */
-export const liveMeadows = () => live;
