@@ -6,7 +6,7 @@ import { solveMeleeDamage } from './utils/combat';
 import { canBind } from './game/allegiance.js';
 import { getWeaponBaseDamage } from './game/equipment.js';
 import { worldTimeScale, hitstopForHit } from './game/hitstop.js';
-import { realDelta, worldNow } from './game/worldClock.js';
+import { realDelta, worldNow, playNow } from './game/worldClock.js';
 import { BEAST_FORMS, BASE_CAPSULE, elementForSpell, resolveFormMelee, formMeleeCooldownMult, formLocomotion } from './game/beasts.js';
 import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.js';
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.js';
@@ -757,10 +757,10 @@ export const Player = ({ isWorldBuilt }) => {
     // for the frame; the Aspect machines and the walk below all take it, so a chest opened from the world on touch, which
     // drops no gate, stops them too. Transient reads, no subscription (Game-Loop Isolation).
     const inputLive = isInputLive(useGameStore.getState(), getInput().active);
-    // The Aspect verbs' clock, seconds: the world's (game/worldClock.js), so a pause or a hitstop holds the form's length,
-    // the grab's hold and every cooldown, as it holds the mobs they act on. The dodge and the HUD's cooldown mirror read
-    // the same clock, so every cooldownUntil is in one domain.
-    const verbNow = worldNow() / 1000;
+    // The Aspect verbs' clock, seconds: the play clock (game/worldClock.js playNow), so a pause holds the form's length,
+    // the grab's hold and every cooldown, while a hitstop, which holds the world and not the hands, lets a held roar or
+    // grab finish its charge. The HUD's cooldown mirror reads it for the Aspects, so their cooldownUntil is one domain.
+    const verbNow = playNow() / 1000;
 
     // S2-B1-M3: tick the beast-transform state machine (the ROAR verb) HERE — below the capture
     // early-return (so it NEVER ticks under the visual gate) but ABOVE the dead-window early-return

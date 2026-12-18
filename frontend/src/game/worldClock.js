@@ -26,6 +26,10 @@ let worldMs = null;
 // is then subtracted once, and the world clock can never run backwards.
 let pausedAt = null; // that clock's reading at the tick a pause was first seen; null while playing
 let pausedTotal = 0; // that clock's ms spent in every finished pause
+// The PLAY clock: wall time minus the pauses alone, for what the player's own hands drive (playNow below).
+let playMs = null;
+let playPausedAt = null; // the wall reading at the tick a pause was first seen; null while playing
+let playPausedTotal = 0; // wall ms spent in every finished pause
 
 /**
  * The player has stopped the game: play has begun, they are alive, and their input is not live (input/inputLive.js):
@@ -67,6 +71,9 @@ export function tickWorldClock(now = performance.now()) {
   else if (!paused && pausedAt !== null) { pausedTotal += unfrozen - pausedAt; pausedAt = null; }
   scale = paused ? 0 : worldTimeScale(now, hitstopUntil) * slowMoScale(now, slowMoStart);
   worldMs = (paused ? pausedAt : unfrozen) - pausedTotal;
+  if (paused && playPausedAt === null) playPausedAt = now;
+  else if (!paused && playPausedAt !== null) { playPausedTotal += now - playPausedAt; playPausedAt = null; }
+  playMs = (paused ? playPausedAt : now) - playPausedTotal;
 }
 
 /**
@@ -88,6 +95,16 @@ export function isWorldFrozenNow(now = performance.now()) {
  */
 export function worldNow() {
   return worldMs === null ? performance.now() : worldMs;
+}
+
+/**
+ * The PLAY clock, ms, in performance.now()'s units: a pause holds it, a hitstop does not. The Aspect verbs read it (the
+ * roar's charge and form, the grab's hold, the snare and fuse channels, their cooldowns): a pause must hold the form
+ * the player left, but a hitstop freezes the world the hands act on, not the hands, so a roar held through a perfect
+ * dodge's freeze or the dragon's tell still commits. Before the first tick it is the wall clock.
+ */
+export function playNow() {
+  return playMs === null ? performance.now() : playMs;
 }
 
 /**
