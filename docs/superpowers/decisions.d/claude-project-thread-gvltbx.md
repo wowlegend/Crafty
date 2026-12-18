@@ -17,3 +17,12 @@ frames have been read.
 Reflection: the look run already had a real GPU on every PR; what kept the wild lands off it was a shot list written
 before they existed. The fix is structural: a place is fixed ground plus a gate that says what it must show, so the
 list can grow with the world without each new place being trusted by eye.
+
+D+2. **What smooth ground costs to build is held as a ratio to cubes, not in milliseconds.** `tests/world/
+smooth-mesh-cost.test.js` drives the terrain worker over the same 16 wild chunks under each ground, five interleaved
+rounds in one process, and compares the best of each: a slow or loaded runner slows both paths, so the ratio moves far
+less than a millisecond ceiling would. Measured 1.66 to 1.71 (smooth about 14.3 ms a chunk in that harness, cubes
+about 8.5); the ceiling is 2.1. Timing the parts showed the surface mesher is only about 2.5 ms of the smooth path, and
+the rest is the columns and the field with their apron, so a mesher run twice reads about 2.0 and stays under; three
+times reads 2.2 to 2.3 and goes red. The gate is for a smooth path grown by about a third of the cube path's cost.
+Closes REVIEW:world-w2:bench-gate.
