@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { chestHasItems } from '../game/chestState.js';
-import { mineTarget } from './buildTarget.js';
+import { mineTarget, placeTarget } from './buildTarget.js';
 
 const BUILD_REACH = 8.0;
 
@@ -76,6 +76,7 @@ export function castBuildRay(world, rapier, camera, unindexed) {
   const store = useGameStore.getState();
   const { x: targetedX, y: targetedY, z: targetedZ } = mineTarget(hitPoint, direction, store, hit.normal);
   const targetCoords = `${targetedX}_${targetedY}_${targetedZ}`;
+  const placeCell = placeTarget(hitPoint, hit.normal, direction, store.worldBlocks);
 
   return {
     toi,
@@ -86,6 +87,7 @@ export function castBuildRay(world, rapier, camera, unindexed) {
     targetedY,
     targetedZ,
     targetCoords,
+    placeCell,
     chestTargeted: !!(store.chests && store.chests.has(targetCoords)),
     // Whether that chest still holds anything. The router refuses a left-click MINE on a loaded chest (mine() deletes the
     // chest and drops nothing), but lets you remove an empty one you placed: so the guard needs the contents.

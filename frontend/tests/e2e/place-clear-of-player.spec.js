@@ -141,13 +141,20 @@ function sweepHostiles() {
   return swept;
 }
 
-/** In the page, on every drawn frame: first until the block written at `cell` closes round the eye (a world ray from the
- *  camera meets a collider within 0.7 m every way), giving up only once both `minWaitFrames` frames and `minWaitMs` have
+/** In the page: write a block at `cell`, then on every drawn frame: first until it closes round the eye (a world ray from the
+ *  camera meets the cell's own face every way), giving up only once both `minWaitFrames` frames and `minWaitMs` have
  *  passed; then, counting from that frame, until the capsule no longer reaches into the cell, at most `maxFrames` frames.
  *  Resolves to { closedOn, at (the body at the closure, and whether the capsule reached into the cell), clearOn (frames
  *  after the closure, or null) }, or { closedOn: null, frames, ms, last } when the block never closed. */
 function boxedThenClear({ cell, maxFrames, minWaitFrames, minWaitMs }) {
   const [x, y, z] = cell.split('_').map(Number);
+  // Written here, as a load writes a save's placed blocks, so the first reading is the frame after the write: written in
+  // an evaluate of its own, the block closed and the watch stood the player on its top before this one's first frame on
+  // a starved runner (#132's CI on d2fcdd48, 3/3: the body already on the block's top).
+  const s = window.useGameStore.getState();
+  const cx = Math.floor(x / 16), cz = Math.floor(z / 16);
+  s.terrainWorker.postMessage({ type: 'update_block', payload: { cx, cz, x: x - cx * 16, y, z: z - cz * 16, blockType: 1 } });
+  s.setWorldBlocks(new Map(s.worldBlocks).set(cell, 1));
   const dirs = { up: [0, 1, 0], down: [0, -1, 0], n: [0, 0, -1], s: [0, 0, 1], w: [-1, 0, 0], e: [1, 0, 0] };
   const round = (v) => Math.round(v * 100) / 100;
   const read = () => {
@@ -170,7 +177,12 @@ function boxedThenClear({ cell, maxFrames, minWaitFrames, minWaitMs }) {
       n += 1;
       const now = read();
       if (closedOn === null) {
-        if (Object.values(now.eyeRays).every((d) => d !== null && d < 0.7)) { closedOn = n; at = now; }
+        // Closed when every ray from the eye meets the written cell's own face, not a fixed 0.7 m: on cube ground the eye
+        // rests 0.62 over a cell's floor, on smooth ground anywhere in it (0.74 at the shore column on #132's CI on
+        // 81ae1d68, so the block closed and the player was stood clear with no frame read as closed, 3/3).
+        const e = window.__threeCamera.position;
+        const faces = { up: y + 1 - e.y, down: e.y - y, n: e.z - z, s: z + 1 - e.z, w: e.x - x, e: x + 1 - e.x };
+        if (Object.entries(now.eyeRays).every(([k, d]) => d !== null && faces[k] > 0 && d <= faces[k] + 0.02)) { closedOn = n; at = now; }
         else if (n >= minWaitFrames && performance.now() - start >= minWaitMs) {
           resolve({ closedOn: null, frames: n, ms: Math.round(performance.now() - start), last: now });
           return;
@@ -279,8 +291,9 @@ function armClick({ yaw, pitch }) {
     const hit = window.GameMethods.castBuildRay();
     rec.stackBefore = s.inventory.blocks.grass ?? 0;
     if (hit && hit.normal) {
-      const p = hit.hitPoint.clone().add(new cam.position.constructor(hit.normal.x, hit.normal.y, hit.normal.z).multiplyScalar(0.01));
-      const [x, y, z] = [Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)];
+      // The game's own place cell (world/buildTarget.js placeTarget): on smooth ground it is the air cell along the normal,
+      // where 0.01 m out from a slope's hit is still the solid cell under it.
+      const { x, y, z } = hit.placeCell;
       const dx = Math.max(x - t.x, 0, t.x - (x + 1));
       const dz = Math.max(z - t.z, 0, t.z - (z + 1));
       const dy = Math.max(y - (t.y + hh), 0, (t.y - hh) - (y + 1));
@@ -370,7 +383,7 @@ test.describe('placing beside the player at the shore', () => {
     const capMs = test.info().timeout || 300000;
 
     // 1. A BEACH COLUMN, AND THE PRESENCE. Stood over it under the held world until its colliders stream in, then put on
-    // the ground the probe finds there (the capsule's centre 0.96 m over the top, as it rests); from there the player must
+    // the ground the probe finds there (the capsule's centre 0.96 m over it, as it rests); from there the player must
     // walk a metre each way before any click, or the next column is tried (a cactus or a tree can stand in the way).
     const candidates = shoreColumns(4);
     expect(candidates.length, `SETUP: no beach column one block over the sea within 80 m of ${JSON.stringify(KEVIN)}`).toBeGreaterThan(0);
@@ -390,7 +403,10 @@ test.describe('placing beside the player at the shore', () => {
         return !!ground && ground.every((g) => g !== null);
       }, { timeout: 60000 }).toBe(true)
         .catch((e) => { throw new Error(`SETUP: the colliders around the beach column ${c.x}, ${c.z} never streamed in: the page answered ${answers} probes, the last ${JSON.stringify(ground)} — ${e.message.split('\n')[0]}`); });
-      if (!ground.every((g) => Math.abs(g - c.top) < 0.01)) { tried.push({ ...c, ground }); continue; }
+      // Generated ground: the column's top face on cube ground; smooth ground runs within about half a cell of it, where a
+      // cactus, a tree or a placed block stands a whole cell or more over it.
+      if (!ground.every((g) => Math.abs(g - c.top) < 0.75)) { tried.push({ ...c, ground }); continue; }
+      from.y = ground[2] + 0.96;
       await page.evaluate(standAt, { ...from, capMs });
       await page.evaluate(() => window.__e2eWorldHold.release());
       await page.evaluate(sweepHostiles);
@@ -459,16 +475,37 @@ test.describe('placing beside the player at the shore', () => {
     }
 
     // 5. A SAVE FROM BEFORE THE FIX: a block around the camera, written as a load writes a save's placed blocks.
+    // The cell is the camera's once the body is at rest, not the spot's: on smooth ground the burst's edits beside the
+    // column can raise the surface under it, and the body put back at the spot's height rose a cell, standing on the
+    // block written at the eye the spot gave, so no frame ever saw the eye boxed (#132's CI, 3/3 on every run).
     await page.evaluate(standAt, { ...spot.from, capMs });
-    const boxed = await page.evaluate(({ x, y, z }) => {
+    const boxed = await page.evaluate(async () => {
       const s = window.useGameStore.getState();
       if (!s.terrainWorker) return { why: 'SETUP: no terrain worker in the store' };
-      const cell = [Math.floor(x), Math.floor(y + 0.67), Math.floor(z)];
-      const cx = Math.floor(cell[0] / 16), cz = Math.floor(cell[2] / 16);
-      s.terrainWorker.postMessage({ type: 'update_block', payload: { cx, cz, x: cell[0] - cx * 16, y: cell[1], z: cell[2] - cz * 16, blockType: 1 } });
-      s.setWorldBlocks(new Map(s.worldBlocks).set(cell.join('_'), 1));
+      const rb = s.playerRigidBodyRef.current;
+      const cam = window.__threeCamera.position;
+      const col = rb.collider(0);
+      // The camera's cell once the camera has caught up with the body and that cell lies in the capsule: read straight
+      // after the teleport, the camera can still be where the walk left it for a frame, and a block written there boxes
+      // nothing (#132's CI on c9a8b17, 3/3: the cell was clear of the body).
+      const camCell = () => [Math.floor(cam.x), Math.floor(cam.y), Math.floor(cam.z)];
+      const inCapsule = ([cx, cy, cz]) => {
+        const t = rb.translation();
+        return Math.hypot(Math.max(cx - t.x, 0, t.x - (cx + 1)), Math.max(cy - (t.y + col.halfHeight()), 0, (t.y - col.halfHeight()) - (cy + 1)),
+          Math.max(cz - t.z, 0, t.z - (cz + 1))) < col.radius();
+      };
+      for (let still = 0, until = performance.now() + 3000, last = rb.translation().y; still < 5 && performance.now() < until;) {
+        await new Promise((r) => requestAnimationFrame(() => r()));
+        const t = rb.translation();
+        const caught = Math.abs(cam.x - t.x) < 0.05 && Math.abs(cam.z - t.z) < 0.05 && inCapsule(camCell());
+        still = Math.abs(t.y - last) < 0.003 && caught ? still + 1 : 0;
+        last = t.y;
+      }
+      const cell = camCell();
+      const t = rb.translation();
+      if (!inCapsule(cell)) return { why: `SETUP: the camera's cell ${cell.join('_')} never lay in the body (body ${[t.x, t.y, t.z].map((v) => v.toFixed(2))}, camera ${[cam.x, cam.y, cam.z].map((v) => v.toFixed(2))})` };
       return { cell: cell.join('_') };
-    }, spot.from);
+    });
     expect(boxed.why, boxed.why).toBeUndefined();
     // THE CLOSURE IS READ IN THE PAGE ON EVERY DRAWN FRAME, AND THE STANDING CLEAR COUNTED FROM IT, UNDER THE HOLD. The
     // stuck-in-rock watch runs on every frame in play, the held world's included (the Player loop hands it the frame's own
@@ -477,7 +514,7 @@ test.describe('placing beside the player at the shore', () => {
     // of it: beside it, the nearest open spot a straight move through open cells reaches, or on the column's top where
     // none is (game/formFit.js).
     const boxedRun = await page.evaluate(boxedThenClear, { cell: boxed.cell, maxFrames: CLEAR_FRAMES, minWaitFrames: 30, minWaitMs: 30000 });
-    expect(boxedRun.closedOn, `SETUP: the block written around the camera never closed in its collider (${JSON.stringify(boxedRun)})`).not.toBeNull();
+    expect(boxedRun.closedOn, `SETUP: the block written around the camera at ${boxed.cell} never closed in its collider (${JSON.stringify(boxedRun)})`).not.toBeNull();
     expect(boxedRun.at.inBody, `SETUP: the block written around the camera is not inside the body (${JSON.stringify(boxedRun)})`).toBe(true);
     await page.evaluate(() => window.__e2eWorldHold.release());
     const clear = await page.evaluate(readHold);

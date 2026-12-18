@@ -8,10 +8,15 @@
 //
 // Why the gaps can be read off a ray: the terrain collider is the mesher's boundary surface — a horizontal face
 // exactly where a solid block meets a non-solid one (world/mesher.js: water emits no faces, leaves are solid,
-// solid-against-solid is culled). So a vertical ray down from the sky crosses faces that strictly alternate TOP
-// (entering solid), BOTTOM (leaving it), TOP, ... and every air gap of the column is [a top, the bottom above it].
+// solid-against-solid is culled). So a vertical ray down from the sky crosses faces that alternate TOP (entering
+// solid), BOTTOM (leaving it), TOP, ... and every air gap of the column is [a top, the bottom above it].
 // Rapier's trimesh casts hit a face from either side (verified against @dimforge/rapier3d-compat 0.19.2), which
 // is what lets the walk continue from just past each face.
+// With smooth ground the faces do NOT always alternate: where a cube (a dungeon's stone, a trunk's foot) meets natural
+// ground, the cube's face and the smooth surface lie on the same plane, back to back, and a walk that steps past one
+// never sees the other, so counting faces flips every gap below (a dungeon room read as a wall). So a cast may say
+// which side it met: a face entered from the air, or left into it; the walk skips a face that does not change which
+// side it is on.
 //
 // Pure: columnFaces walks a column with an injected downward cast; floorInColumn picks the floor from its faces.
 // world/mobFloorProbe.js binds them to Rapier; Terrain.jsx registers the result as the store's getMobFloor.
@@ -28,6 +33,8 @@ const FEET_EPS = 0.1;
  * 64 faces is 32 solid layers above the feet.
  */
 const MAX_FACES = 64;
+/** The most casts one walk makes: every face kept, and as many skipped beside them (a cube's face on the ground's). */
+const MAX_CASTS = 2 * MAX_FACES;
 /** How far past a face the next cast starts, so it cannot meet the same face again (faces sit on whole blocks). */
 const STEP_PAST = 0.01;
 
@@ -65,7 +72,9 @@ export function floorInColumn(faces, feet, clearance = MOB_CLEARANCE, reach = FL
 
 /**
  * Collect the faces of one column from the sky down, stopping at the first TOP at or below the feet: the gap it
- * opens is the lowest that can matter. `castDown(y)` returns the height of the first face below y, or null.
+ * opens is the lowest that can matter. `castDown(y)` returns the first face below y, or null: its height, read as
+ * alternating top, bottom, top, ...; or `{ y, entering }`, entering true for a face met from the air side (a top), and
+ * such a face is skipped when it does not change the side the walk is on.
  * @returns {number[]} the faces, descending — cut at MAX_FACES (then every one lies above the feet, and the rule
  *   answers with a floor above or a wall)
  */
@@ -73,12 +82,16 @@ export function columnFaces(castDown, feet, sky = 255) {
   const faces = [];
   const p = feet + FEET_EPS;
   let y = sky;
-  while (faces.length < MAX_FACES) {
+  for (let casts = 0; faces.length < MAX_FACES && casts < MAX_CASTS; casts++) {
     const hit = castDown(y);
     if (hit === null) return faces;
-    faces.push(hit);
-    if (faces.length % 2 === 1 && hit <= p) return faces; // a TOP at or below the feet
-    y = hit - STEP_PAST;
+    const at = typeof hit === 'number' ? hit : hit.y;
+    const top = faces.length % 2 === 0; // in the air, the walk's next face is a top; in solid, a bottom
+    if (typeof hit === 'number' || hit.entering === top) {
+      faces.push(at);
+      if (top && at <= p) return faces; // a TOP at or below the feet
+    }
+    y = at - STEP_PAST;
   }
   return faces;
 }

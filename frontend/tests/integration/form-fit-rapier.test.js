@@ -126,14 +126,14 @@ describe('a beast-form swap places the new capsule where it fits (real Rapier)',
 // THE LOAD'S HOLD WAITS FOR EVERY CHUNK THE LOAD FIT READS: every chunk within LOAD_FIT_SPAN of the saved centre on each
 // axis (game/spawnPlacement.js cornersAnswer). A span short of the fit's furthest query let a load go with a chunk the
 // fit read not back, twice (tests/gates/player-placement-gates.test.jsx). Every query the fit puts to the world is
-// recorded here: a shape's centre and radius, a ray's origin, the ground probe's point. A cell's ray (cellSolid) casts up
-// the cell's middle and reads that cell, so what must lie within the span is a point of the cell.
+// recorded here: a shape's centre and radius, a cell read's line, the ground probe's point. A cell read (cellSolid) reads
+// the faces over a vertical line through the cell, so what must lie within the span is a point of the cell.
 function recordFit(world, body, saved) {
   const shapes = [], rays = [], probes = [];
   const recorded = new Proxy(world, {
     get(target, key) {
       if (key === 'intersectionWithShape') return (p, rot, s, ...rest) => { shapes.push({ x: p.x, z: p.z, r: s.radius }); return target.intersectionWithShape(p, rot, s, ...rest); };
-      if (key === 'castRay') return (ray, ...rest) => { rays.push({ x: ray.origin.x, z: ray.origin.z }); return target.castRay(ray, ...rest); };
+      if (key === 'collidersWithAabbIntersectingAabb') return (c, h, ...rest) => { rays.push({ x: c.x, z: c.z }); return target.collidersWithAabbIntersectingAabb(c, h, ...rest); };
       const v = target[key];
       return typeof v === 'function' ? v.bind(target) : v;
     },

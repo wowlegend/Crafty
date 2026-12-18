@@ -11,7 +11,7 @@ import { CHUNK_HEIGHT } from './chunkLayout.js';
 import { GOODS } from '../game/forge.js';
 import { notifyDenied } from '../ui/denyToast.js';
 import { recordPlaced } from './blockRecord.js';
-import { smoothHitCell } from './smoothHit.js';
+import { placeTarget } from './buildTarget.js';
 
 // The blocks only Mara's Forge makes: their refusal says where more come from.
 const FORGED = new Set(GOODS.map((g) => g.give));
@@ -75,10 +75,7 @@ export function placeAtHit(h, { editCells, playPlace, cells: solidCells }) {
     if (numericType === null) return Promise.resolve(0);
     const placeDirection = h.normal ? new THREE.Vector3(h.normal.x, h.normal.y, h.normal.z) : h.direction.clone().multiplyScalar(-1);
     const placePos = h.hitPoint.clone().add(placeDirection.multiplyScalar(0.01));
-    const air = smoothHitCell(h.hitPoint, h.normal, 1, store.worldBlocks);
-    const tx = air ? air.x : Math.floor(placePos.x);
-    const ty = air ? air.y : Math.floor(placePos.y);
-    const tz = air ? air.z : Math.floor(placePos.z);
+    const { x: tx, y: ty, z: tz } = placeTarget(h.hitPoint, h.normal, h.direction, store.worldBlocks);
 
     // Transient getState reads, not a subscription, so Game-Loop-Isolation holds. buildFootprint caps the cell count;
     // its header says why the cap is an economy decision, given the per-cell debit below. A chest is one storage
