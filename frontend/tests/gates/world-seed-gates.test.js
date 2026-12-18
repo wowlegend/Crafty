@@ -19,6 +19,9 @@ import { useGameStore } from '../../src/store/useGameStore';
 // World W2's regions (heightAt.js climateFields) re-took the four wild columns' moisture and temperature, and chunk
 // (2, 153)'s snow top (now grass) and its leaf (the tree stands elsewhere); no height moved. For the eighth
 // kind the probes span, the ocean chunk's sea floor (sand) took that chunk's second water column.
+// Rivers (heightAt.js riverAt) moved the ocean column's baseHeight (a river's carving reaches into its shore-ramp
+// share, under 1% of its surface) and the ocean chunk's cave probe a cell; chunk (2, 153)'s second ground column moved to
+// one that seed 777 builds differently, since 777's own rivers lowered the old one to the same air.
 //
 // Not checked here: that a seed other than 12345 gives a playable world (New World writes 12345), or that the Hearth,
 // shrines and Blight Heart follow a re-seed (they are placed for 12345).
@@ -31,7 +34,7 @@ const HEIGHTS_12345 = [
   [1024, -2048, 0.0015629169152968922, 0.7534995278487959, 0.6285983366889561, 0.28819539612280487, 53.036293548240636], // wild lands (World W1)
   [3001, 2999, 0.4399494706966449, 0.5052807191914623, 0.3041716429326247, 0.42245582107340707, 60.083135319652726], // wild lands (World W1)
   [37, 2453, -0.1827452823107963, 0.3302331663068586, 0.7751772501358265, 0.3788507293406991, 54.34957393363422], // highland swell + wild foothills
-  [-6000, -6000, -0.4986816063921135, 0.3245501233955993, 0.38888684916697325, 0.6344836963748367, 57.865610204919435], // ocean
+  [-6000, -6000, -0.4986816063921135, 0.3245501233955993, 0.38888684916697325, 0.6344836963748367, 37.65010408489104], // ocean (its shore-ramp share carries a river)
 ];
 // [x, y, z, noise3D(x*0.04, y*0.08, z*0.04)]
 const CAVES_12345 = [[0, 10, 0, -0.5572589052839505], [13, 5, -7, -0.2699902144148247], [-40, 18, 90, -0.896486407036945]];
@@ -165,10 +168,10 @@ describe('the terrain worker builds from the seed it is given', () => {
   const VOXELS_12345 = [
     [2, -3, 0, 54, 0, 1], [2, -3, 0, 55, 0, 0], [2, -3, 10, 50, 6, 1], [2, -3, 10, 51, 6, 0],
     [2, -3, 15, 50, 11, 6], [2, -3, 14, 56, 10, 7], [2, -3, 15, 5, 1, 0], [2, -3, 2, 1, 2, 10],
-    [2, 153, 0, 57, 0, 1], [2, 153, 0, 58, 0, 0], [2, 153, 5, 55, 3, 1], [2, 153, 5, 56, 3, 0],
+    [2, 153, 0, 57, 0, 1], [2, 153, 0, 58, 0, 0], [2, 153, 5, 52, 12, 1], [2, 153, 5, 53, 12, 0],
     [2, 153, 8, 7, 1, 6], [2, 153, 8, 58, 8, 7], [2, 153, 0, 5, 6, 0], [2, 153, 7, 1, 1, 11],
     [-375, -375, 0, 28, 0, 9], [-375, -375, 0, 29, 0, 0], [-375, -375, 0, 8, 0, 4], [-375, -375, 5, 29, 3, 0],
-    [-375, -375, 3, 5, 8, 0], [-375, -375, 1, 1, 1, 10],
+    [-375, -375, 2, 3, 8, 0], [-375, -375, 1, 1, 1, 10],
     [-16, 25, 0, 48, 0, 1], [-16, 25, 0, 49, 0, 0], [-16, 25, 5, 46, 3, 1], [-16, 25, 5, 47, 3, 0],
     [-16, 25, 14, 47, 10, 6], [-16, 25, 13, 54, 7, 7], [-16, 25, 0, 5, 0, 0], [-16, 25, 2, 1, 2, 11],
   ];

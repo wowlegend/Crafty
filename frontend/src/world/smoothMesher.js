@@ -12,12 +12,15 @@
 // THE MESH. Naive surface nets: one vertex per cell of 2x2x2 samples whose corners disagree, at the mean of its edge
 // crossings; one quad per sample edge with a sign change, joining the four cells around it, wound CCW seen from the air
 // side (the terrain material renders FrontSide). A chunk owns the edges whose lower sample lies inside it, so two
-// chunks never draw one quad and never leave one out; the one-cell apron on every side lets the cells on the border be
-// computed the same by both chunks, which is what keeps the seam closed.
+// chunks never draw one quad and never leave one out; the apron on every side lets the cells on the border, and their
+// occlusion, be computed the same by both chunks, which is what keeps the seam closed.
 import { CHUNK_SIZE, CHUNK_HEIGHT } from './chunkLayout.js';
 
-/** Cells of apron read on each side of the chunk. */
-export const APRON = 1;
+/**
+ * Cells of apron read on each side of the chunk: one for the surface (a border cell's 2x2x2 samples), and one more for
+ * its occlusion, which reads a cell further (AO_REACH), so both chunks that share a border vertex shade it the same.
+ */
+export const APRON = 2;
 /** Samples along x and z, apron included. */
 export const SPAN = CHUNK_SIZE + 2 * APRON;
 /** What a cell is to the smooth field. */
@@ -68,6 +71,48 @@ export function buildField({ kind, surface, topY, out, height = CHUNK_HEIGHT }) 
   return s;
 }
 
+// OCCLUSION. A vertex is shaded by how much more ground lies within AO_REACH of it than a plane through it would put
+// there. The field near the vertex is weighed against the field a plane with the vertex's own normal gives at the same
+// samples, with the same clamp: open ground and even slopes, whatever their tilt and wherever the samples fall in the
+// cell, differ from their plane by nothing and stay unshaded, so no grid is drawn onto a slope; a hollow, a valley
+// floor, the foot of a bank or a cave mouth hold more ground than their plane and darken. A ridge holds less and stays
+// at full light. The level is the cube mesher's 0..3, which both terrain materials already read (aAO).
+/** Reach of the occlusion, in cells: every sample within it lies in the 4x4x4 block around the vertex's cell. */
+export const AO_REACH = 1.5;
+/** Excess ground (a share of the weighted samples) at which a vertex is fully shaded. */
+export const AO_FULL = 0.12;
+const AO_R2 = AO_REACH * AO_REACH;
+
+/** The occlusion level (0..3, 3 open) of the vertex at sample-space (vx, vy, vz) in cell (i, j, k), normal n. */
+function occlusion(s, height, i, j, k, vx, vy, vz, nx, ny, nz) {
+  // Vertical distance to the plane, as the field measures natural ground; a near-vertical plane takes its sign.
+  const ay = Math.max(Math.abs(ny), 0.05);
+  let wsum = 0, excess = 0;
+  for (let y = j - 1; y <= j + 2; y++) {
+    const dy = y - vy, ry = AO_R2 - dy * dy;
+    if (ry <= 0) continue;
+    for (let z = k - 1; z <= k + 2; z++) {
+      const dz = z - vz, rz = ry - dz * dz;
+      if (rz <= 0) continue;
+      for (let x = i - 1; x <= i + 2; x++) {
+        const dx = x - vx;
+        const w = (rz - dx * dx) / AO_R2;
+        if (w <= 0) continue;
+        // Below the world is ground; above the field's height, air (no ground lies there).
+        const f = y < 0 ? LIMIT : y >= height ? -LIMIT : s[fieldIndex(x, y, z)];
+        const p = -(nx * dx + ny * dy + nz * dz) / ay;
+        const plane = p > LIMIT ? LIMIT : p < -LIMIT ? -LIMIT : p;
+        excess += w * (f - plane);
+        wsum += w;
+      }
+    }
+  }
+  // f - plane spans 2 per sample (-1 to 1): halve it to a share of ground.
+  const share = excess / (2 * wsum);
+  const level = 3 * (1 - share / AO_FULL);
+  return level > 3 ? 3 : level < 0 ? 0 : level;
+}
+
 // The 12 edges of a cell as pairs of corner numbers (corner bit 0 = +x, bit 1 = +y, bit 2 = +z).
 const EDGES = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];
 
@@ -86,8 +131,10 @@ export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
   const cells = SPAN - 1;
   const cellIndex = (i, j, k) => (j * cells + (k + APRON)) * cells + (i + APRON);
   const vertexOf = new Int32Array(cells * cells * height).fill(-1);
-  const pos = [], col = [];
-  const idx = [];
+  const pos = [], col = [], cell = [];
+  // idx: the quads this chunk draws. ring: the quads on the samples one outside it, drawn by a neighbour; they only
+  // complete the normals of the vertices on the border, so a border vertex is lit the same from both sides.
+  const idx = [], ring = [];
 
   const v = new Float32Array(8);
   const vertex = (i, j, k) => {
@@ -112,11 +159,22 @@ export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
     const at = pos.length / 3;
     // Samples sit at cell centres, so corner 0 of cell (i, j, k) is at (i + 0.5, j + 0.5, k + 0.5).
     pos.push(i + 0.5 + px / m, j + 0.5 + py / m, k + 0.5 + pz / m);
+    cell.push(i, j, k);
     const bx = Math.min(CHUNK_SIZE - 1 + APRON, Math.max(-APRON, i + 1)), bz = Math.min(CHUNK_SIZE - 1 + APRON, Math.max(-APRON, k + 1));
     col.push(bt, biome ? biome[(bz + APRON) * SPAN + (bx + APRON)] : 0, 1);
     vertexOf[ci] = at;
     return at;
   };
+
+  // Below a column's lowest air every sample is ground, so no edge there changes sign: the loops start just under it.
+  const lowAir = new Int32Array(SPAN * SPAN).fill(height);
+  for (let z = -APRON; z < CHUNK_SIZE + APRON; z++) {
+    for (let x = -APRON; x < CHUNK_SIZE + APRON; x++) {
+      let y = 0;
+      while (y < height && s[fieldIndex(x, y, z)] > 0) y++;
+      lowAir[(z + APRON) * SPAN + x + APRON] = y;
+    }
+  }
 
   // For an edge along axis d from sample p, the four cells around it are p less 0 or 1 along each of the other two
   // axes, u and v (d, u, v cyclic, so u x v points along +d and (0,0) (1,0) (1,1) (0,1) is CCW seen from +d).
@@ -124,9 +182,10 @@ export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
   for (let d = 0; d < 3; d++) {
     const u = (d + 1) % 3, w = (d + 2) % 3;
     const eu = step(u, 1), ew = step(w, 1), ed = step(d, 1);
-    for (let y = 0; y < height; y++) {
-      for (let z = 0; z < CHUNK_SIZE; z++) {
-        for (let x = 0; x < CHUNK_SIZE; x++) {
+    for (let z = -1; z <= CHUNK_SIZE; z++) {
+      for (let x = -1; x <= CHUNK_SIZE; x++) {
+        const from = Math.max(0, Math.min(lowAir[(z + APRON) * SPAN + x + APRON], lowAir[(z + ed[2] + APRON) * SPAN + x + ed[0] + APRON]) - 1);
+        for (let y = from; y < height; y++) {
           const x1 = x + ed[0], y1 = y + ed[1], z1 = z + ed[2];
           if (y1 >= height) continue;
           // The four cells need samples one below on u and w: on the floor of the world there are none.
@@ -139,35 +198,55 @@ export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
           const c11 = vertex(x, y, z);
           const c01 = vertex(x - eu[0], y - eu[1], z - eu[2]);
           // Solid at p and air past it: the surface faces +d, so CCW from +d; the other way, reversed.
-          if (sa) idx.push(c00, c10, c11, c00, c11, c01);
-          else idx.push(c00, c11, c10, c00, c01, c11);
+          const into = x < 0 || z < 0 || x >= CHUNK_SIZE || z >= CHUNK_SIZE ? ring : idx;
+          if (sa) into.push(c00, c10, c11, c00, c11, c01);
+          else into.push(c00, c11, c10, c00, c01, c11);
         }
       }
     }
   }
 
-  const positions = new Float32Array(pos);
-  const indices = new Uint32Array(idx);
-  // Smooth normals: each vertex takes the area-weighted sum of its triangles' normals.
-  const normals = new Float32Array(positions.length);
-  for (let t = 0; t < indices.length; t += 3) {
-    const ia = indices[t] * 3, ib = indices[t + 1] * 3, ic = indices[t + 2] * 3;
-    const ux = positions[ib] - positions[ia], uy = positions[ib + 1] - positions[ia + 1], uz = positions[ib + 2] - positions[ia + 2];
-    const vx = positions[ic] - positions[ia], vy = positions[ic + 1] - positions[ia + 1], vz = positions[ic + 2] - positions[ia + 2];
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    for (const i of [ia, ib, ic]) { normals[i] += nx; normals[i + 1] += ny; normals[i + 2] += nz; }
+  // Smooth normals: each vertex takes the area-weighted sum of its triangles' normals, the ring's included.
+  const all = pos.length / 3;
+  const acc = new Float32Array(pos.length);
+  for (const list of [idx, ring]) {
+    for (let t = 0; t < list.length; t += 3) {
+      const ia = list[t] * 3, ib = list[t + 1] * 3, ic = list[t + 2] * 3;
+      const ux = pos[ib] - pos[ia], uy = pos[ib + 1] - pos[ia + 1], uz = pos[ib + 2] - pos[ia + 2];
+      const vx = pos[ic] - pos[ia], vy = pos[ic + 1] - pos[ia + 1], vz = pos[ic + 2] - pos[ia + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      for (const i of [ia, ib, ic]) { acc[i] += nx; acc[i + 1] += ny; acc[i + 2] += nz; }
+    }
   }
-  for (let i = 0; i < normals.length; i += 3) {
-    const l = Math.hypot(normals[i], normals[i + 1], normals[i + 2]) || 1;
-    normals[i] /= l; normals[i + 1] /= l; normals[i + 2] /= l;
+  // Keep only the vertices the chunk's own quads use, in the order they were made.
+  const keep = new Int32Array(all).fill(-1);
+  for (const v of idx) keep[v] = 0;
+  let count = 0;
+  for (let q = 0; q < all; q++) if (keep[q] === 0) keep[q] = count++;
+  const positions = new Float32Array(count * 3), normals = new Float32Array(count * 3), ao = new Float32Array(count);
+  const colors = new Float32Array(count * 3);
+  for (let q = 0; q < all; q++) {
+    const to = keep[q];
+    if (to < 0) continue;
+    const q3 = q * 3, t3 = to * 3;
+    const l = Math.hypot(acc[q3], acc[q3 + 1], acc[q3 + 2]) || 1;
+    for (let c = 0; c < 3; c++) {
+      positions[t3 + c] = pos[q3 + c];
+      normals[t3 + c] = acc[q3 + c] / l;
+      colors[t3 + c] = col[q3 + c];
+    }
+    // Sample n sits at n + 0.5 in chunk-local space, so a vertex is at its position less 0.5 in sample space.
+    ao[to] = occlusion(s, height, cell[q3], cell[q3 + 1], cell[q3 + 2],
+      pos[q3] - 0.5, pos[q3 + 1] - 0.5, pos[q3 + 2] - 0.5, normals[t3], normals[t3 + 1], normals[t3 + 2]);
   }
-  const count = positions.length / 3;
+  const indices = new Uint32Array(idx.length);
+  for (let t = 0; t < idx.length; t++) indices[t] = keep[idx[t]];
   return {
     positions,
     normals,
-    colors: new Float32Array(col),
+    colors,
     uvs: new Float32Array(count * 2),
-    ao: new Float32Array(count).fill(3),
+    ao,
     indices,
   };
 }
