@@ -335,6 +335,15 @@ function budgetCheck() {
   }
 }
 
+/**
+ * PURE: the folded items, of those main lacks, that stop prepare. None while main is already in the branch: nothing
+ * landed since the fold, so its numbers still follow main's, and a second prepare (a CI rerun's commit, a fragment
+ * added under the lock) folds after them. #146 was refused its own fold when it only added a commit.
+ */
+export function strandedBlocking(stranded, mainInHead) {
+  return mainInHead ? [] : stranded;
+}
+
 /** What to do with stranded items, for the refusal and the release's warning. */
 const STRANDED_HELP = 'Before merging main, run land.mjs unfold: it returns them to the fragment as D+1.., with their citations in the branch\'s own lines, so the next prepare numbers them after main.';
 
@@ -634,7 +643,8 @@ function main(argv) {
   if (cmd === 'prepare') {
     const pr = holdOrDie(repo);
     if (git('status', '--porcelain')) throw new Error('the tree has uncommitted changes; commit or stash them first');
-    const stranded = strandedHere();
+    const mainInHead = sh('git', ['merge-base', '--is-ancestor', 'origin/main', 'HEAD'], { allowFail: true }) !== null;
+    const stranded = strandedBlocking(strandedHere(), mainInHead);
     if (stranded.length) {
       console.log(`this branch's DECISIONS holds item(s) ${stranded.join(', ')} that main does not: a fold that never landed. ${STRANDED_HELP}`);
       return 1;
