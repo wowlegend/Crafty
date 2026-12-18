@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Mesh, MeshBasicMaterial, RingGeometry, DoubleSide, Raycaster, Vector3 } from 'three';
-import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LIFT, DRAPE_REACH } from './dragonTelegraphs.js';
+import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LIFT, DRAPE_STEP } from './dragonTelegraphs.js';
 import { stepDragon, dragonYaw, launchFireball, stepFireball, DRAGON_MOVES, FIREBALL_BURST_UP } from '../game/dragonMoves.js';
 import { createBossCombat } from '../game/bossCombat.js';
 import { STRINGS } from '../i18n/strings.js';
@@ -25,7 +25,8 @@ import { STRINGS } from '../i18n/strings.js';
 //   F3 the fireball bursts on contact with the player on its way -> the same case
 // The drape cases, each RED under scripts/dev/mutate.sh:
 //   DR1 placeDecal ignores the ground probe -> "on uneven ground each decal lies on the ground under it"
-//   DR2 every point draped, however far the probe's top lies -> the same case (the canopy)
+//   DR2 every point draped, however far the probe's top jumps -> the same case (the canopy)
+//   DR4 each point held to the centre's height, not the last walked -> the same case (the hillside)
 //   DR3 a mesh laid with no probe keeps its last drape -> "a mesh draped once lies flat again"
 const recAt = (x = 0, z = 0) => { const r = createBossCombat(); r.active = true; r.health = 300; r.position.x = x; r.position.z = z; return r; };
 const ctx = (px, pz, over = {}) => ({ phase: 1, tricks: ['fireball', 'lava', 'summon'], player: { x: px, y: 0, z: pz },
@@ -227,44 +228,55 @@ describe('each decal covers exactly the ground its move lands on', () => {
   });
 
   it('on uneven ground each decal lies on the ground under it: a step inside the bite is red, a canopy over it is not', () => {
-    // The ground: a one-metre step east of x = 1.5, rising a quarter metre a metre north of z = 0, and a 9 m tree top over
-    // (-3, -1). The ray reads the decal's height where a player stands; a flat decal at the centre's height passed under
-    // the step and the hill, where the depth test hid it (REVIEW:w3b:roar-ring-hidden-by-terrain).
+    // Two grounds. A one-metre step east of x = 1.5, rising a quarter metre a metre north of z = 0, with a 9 m tree top
+    // over (-3, -1); and a 31-degree hillside, steady for every metre of the roar's 9 m. The ray reads the decal's
+    // height where a player stands; a flat decal at the centre's height passed under the step and the hill, where the
+    // depth test hid it (REVIEW:w3b:roar-ring-hidden-by-terrain), and a reach held to the centre's height let the
+    // roar's far rim sink into a long slope.
     const tree = (x, z) => Math.hypot(x + 3, z + 1) < 1.5;
-    const groundAt = (x, z) => (tree(x, z) ? 9 : (x > 1.5 ? 1 : 0) + Math.max(0, z) * 0.25);
+    const stepped = (x, z) => (x > 1.5 ? 1 : 0) + Math.max(0, z) * 0.25;
+    const grounds = [
+      { name: 'step', groundAt: (x, z) => (tree(x, z) ? 9 : stepped(x, z)), want: stepped,
+        // Leave out the step's edge and the canopy's rim, where one drawn triangle spans both heights.
+        skip: (x, z) => Math.abs(x - 1.5) < 0.9 || Math.abs(Math.hypot(x + 3, z + 1) - 1.5) < 0.6 },
+      { name: 'hillside', groundAt: (x) => 0.6 * x, want: (x) => 0.6 * x, skip: () => false },
+    ];
     const shapes = [
       { shape: 'arc', x: 0, z: 0, radius: DRAGON_MOVES.bite.reach, heading: Math.PI / 2 },
       { shape: 'sweep', x: 0, z: 0, radius: DRAGON_MOVES.tailSweep.radius, heading: 0.4 },
       { shape: 'disc', x: -1, z: 0, radius: 2.5 },
       { shape: 'ring', x: 0, z: 0, radius: DRAGON_MOVES.roar.radius },
     ];
-    let checked = 0, onStep = 0, underTree = 0;
+    let checked = 0, onStep = 0, underTree = 0, highOnHill = 0;
     const bad = [];
-    for (const d of shapes) {
-      const mesh = new Mesh(geometryOf(d.shape), new MeshBasicMaterial({ side: DoubleSide }));
-      placeDecal(mesh, d, groundAt(d.x, d.z) + DECAL_LIFT, groundAt);
-      mesh.updateMatrixWorld(true);
-      const ray = new Raycaster();
-      for (let x = -10; x <= 10; x += 0.37) {
-        for (let z = -10; z <= 10; z += 0.37) {
-          // Leave out the step's edge and the canopy's rim, where one drawn triangle spans both heights.
-          if (Math.abs(x - 1.5) < 0.9 || Math.abs(Math.hypot(x + 3, z + 1) - 1.5) < 0.6) continue;
-          ray.set(new Vector3(x, 30, z), new Vector3(0, -1, 0));
-          const hit = ray.intersectObject(mesh)[0];
-          if (!hit) continue;
-          checked += 1;
-          const want = tree(x, z) ? groundAt(d.x, d.z) + DECAL_LIFT : groundAt(x, z) + DECAL_LIFT;
-          if (x > 2.4 && !tree(x, z)) onStep += 1;
-          if (tree(x, z)) underTree += 1;
-          if (Math.abs(hit.point.y - want) > 0.12 && bad.length < 6) bad.push({ shape: d.shape, at: [+x.toFixed(2), +z.toFixed(2)], y: +hit.point.y.toFixed(2), want: +want.toFixed(2) });
+    for (const g of grounds) {
+      for (const d of shapes) {
+        const mesh = new Mesh(geometryOf(d.shape), new MeshBasicMaterial({ side: DoubleSide }));
+        placeDecal(mesh, d, g.groundAt(d.x, d.z) + DECAL_LIFT, g.groundAt);
+        mesh.updateMatrixWorld(true);
+        const ray = new Raycaster();
+        for (let x = -10; x <= 10; x += 0.37) {
+          for (let z = -10; z <= 10; z += 0.37) {
+            if (g.skip(x, z)) continue;
+            ray.set(new Vector3(x, 30, z), new Vector3(0, -1, 0));
+            const hit = ray.intersectObject(mesh)[0];
+            if (!hit) continue;
+            checked += 1;
+            const want = g.want(x, z) + DECAL_LIFT;
+            if (g.name === 'step' && x > 2.4 && !tree(x, z)) onStep += 1;
+            if (g.name === 'step' && tree(x, z)) underTree += 1;
+            if (g.name === 'hillside' && want > 4.5) highOnHill += 1;
+            if (Math.abs(hit.point.y - want) > 0.05 && bad.length < 6) bad.push({ ground: g.name, shape: d.shape, at: [+x.toFixed(2), +z.toFixed(2)], y: +hit.point.y.toFixed(2), want: +want.toFixed(2) });
+          }
         }
       }
     }
     expect(bad, `a decal left the ground it marks: ${JSON.stringify(bad)}`).toEqual([]);
-    expect(checked, 'SETUP: too few places checked').toBeGreaterThan(800);
+    expect(checked, 'SETUP: too few places checked').toBeGreaterThan(1500);
     expect(onStep, 'SETUP: no place on the step').toBeGreaterThan(200);
     expect(underTree, 'SETUP: no place under the canopy').toBeGreaterThan(0);
-    expect(9 - DECAL_LIFT, 'SETUP: the canopy must lie past the drape\'s reach').toBeGreaterThan(DRAPE_REACH);
+    expect(highOnHill, 'SETUP: no place on the hill more than 4.5 m over the dragon').toBeGreaterThan(20);
+    expect(9 - 1, 'SETUP: the canopy must be a jump past a drape step').toBeGreaterThan(DRAPE_STEP + DRAGON_MOVES.roar.radius / 8);
   });
 
   it('a mesh draped once lies flat again when laid with no ground probe', () => {
