@@ -86,6 +86,8 @@ export const ZH_STRINGS = {
   'panel.frameRateCapped': '60 帧',
   'panel.frameRateUncapped': '不限',
   'a11y.frameRate': '帧率上限：60 帧让笔记本更凉快，不限则跟随高刷新率屏幕',
+  'panel.language': '语言',
+  'a11y.language': '语言：在英文与中文之间切换',
   'diag.fpsDrawn': '{fps} 帧/秒（实际绘制）',
   'diag.capFps': '{fps} 帧',
   'diag.tier': '画质',

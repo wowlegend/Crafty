@@ -118,6 +118,8 @@ export const STRINGS = {
     'panel.frameRateCapped': '60 FPS',
     'panel.frameRateUncapped': 'Unlimited',
     'a11y.frameRate': 'Frame rate limit: 60 keeps a laptop cool, Unlimited matches a high-refresh display',
+    'panel.language': 'Language',
+    'a11y.language': 'Language: switch between English and Chinese',
     // The Show Stats (F3) diagnostics readout (render/glDiagnostics.js). The frame count is also published as the
     // element's data-fps attribute, which tests/e2e/frame-cap.spec.js reads; the wording here is free per locale.
     'diag.fpsDrawn': '{fps} FPS drawn',

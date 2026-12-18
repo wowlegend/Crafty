@@ -16,7 +16,7 @@ import { installWorldHold } from './_worldHold.js';
 // autosave's blob must hold the hunt complete under the same id with kills_by_type.zombie one higher.
 //
 // WHAT THIS DOES NOT CHECK: the quest log panel (jsdom only), a hunt other than the zombie's, or the language switch
-// itself: the game has no in-play locale control, so the spec sets the store's locale as the title's control would.
+// itself: the spec sets the store's locale as Settings' language button does (tests/e2e/locale-setting.spec.js).
 //
 // Mutation-Proof: see the commit trailers (the unit mutants, run against src/game/questText.test.js,
 // tests/store/questKeyMap.test.js and tests/gates/quest-text-gates.test.jsx). CI runs this spec; no local browser run.
