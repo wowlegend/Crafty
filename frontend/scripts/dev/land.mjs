@@ -669,15 +669,10 @@ function main(argv) {
     }
     // The registry merges by union, so a row edited on both sides comes out twice, and the fold's commit hook refuses a
     // repeated id: collapse them in a commit of their own before folding.
-    // Main already in the branch makes the merge a no-op: no merge commit, so no HEAD^2 and nothing to collapse.
-    const merged = git('rev-parse', 'HEAD') !== before;
     const reg = join(ROOT, 'memory/registry.jsonl');
-    const base = merged ? git('merge-base', 'HEAD^1', 'HEAD^2') : null;
-    const once = merged
-      ? collapseAfterMerge(readFileSync(reg, 'utf8'), git('show', 'origin/main:memory/registry.jsonl'), git('show', `${base}:memory/registry.jsonl`))
-      : { conflicts: [], collapsed: [] };
+    const once = registryAfterMerge(git('rev-parse', 'HEAD') !== before, readFileSync(reg, 'utf8'), (...a) => sh('git', a, { allowFail: true }));
     if (once.conflicts.length) {
-      console.log(`main merged into #${pr.number}, but registry id(s) ${once.conflicts.join(', ')} appear twice, neither copy main's, at the same state with different text. Merge each by hand in memory/registry.jsonl, commit, then run prepare again.`);
+      console.log(`main merged into #${pr.number}, but registry id(s) ${once.conflicts.join(', ')} appear twice at the same state with different text: both sides edited them, or neither copy is main's. Merge each by hand in memory/registry.jsonl, commit, then run prepare again.`);
       return 1;
     }
     if (once.collapsed.length) {
@@ -724,12 +719,30 @@ function main(argv) {
 }
 
 /**
+ * The registry collapse for prepare. The merge to read is the one prepare just made, or else the newest merge this
+ * lane holds that main does not: a merge that conflicted is committed by hand, and the next prepare's merge of main is
+ * then a no-op, yet the union already doubled the rows that both sides edited.
+ * @param {boolean} madeNow prepare's own merge made a commit
+ * @param {string} text the registry at HEAD
+ * @param {(...args: string[]) => string|null} gitRead runs git and gives its trimmed output, or null when it fails
+ * @returns {{text?: string, collapsed: string[], conflicts: string[]}}
+ */
+export function registryAfterMerge(madeNow, text, gitRead) {
+  const merge = madeNow ? 'HEAD' : gitRead('rev-list', '--merges', '-1', 'origin/main..HEAD');
+  if (!merge) return { conflicts: [], collapsed: [] };
+  const base = gitRead('merge-base', `${merge}^1`, `${merge}^2`);
+  const at = (ref) => (ref && gitRead('show', `${ref}:memory/registry.jsonl`)) || '';
+  return collapseAfterMerge(text, at('origin/main'), at(base));
+}
+
+/**
  * PURE. One registry row per id after merging main in: where an id comes out twice and one copy is main's own line,
  * that copy stays, since main is what landed, unless another copy is further along (closed is final, so a row this
  * branch closed stays closed though main still holds it open), or main never changed the row since the merge base
  * and this branch did: union also repeats a row edited on one side only when a neighbouring row changed on the other,
- * and main's copy is then the stale one. Any other repeat goes by registry-dedupe (the copy furthest along). The kept
- * row takes the first copy's place.
+ * and main's copy is then the stale one. Where both sides changed the row since the merge base and neither is further
+ * along, it is a conflict: keeping either copy would drop the other side's note. Any other repeat goes by
+ * registry-dedupe (the copy furthest along). The kept row takes the first copy's place.
  * @param {string} text the merged registry
  * @param {string} mainText main's registry
  * @param {string} [baseText] the registry at the merge base
@@ -770,6 +783,8 @@ export function collapseAfterMerge(text, mainText, baseText = '') {
     if (mainAt === undefined || at.some((i) => rank(lines[i]) > rank(lines[mainAt]))) continue;
     const ours = at.filter((i) => lines[i] !== lines[mainAt]);
     const mainUntouched = onBase.get(id) === lines[mainAt];
+    // Left doubled, registry-dedupe names it as a same-state clash for a hand merge.
+    if (onBase.has(id) && !mainUntouched && ours.some((i) => lines[i] !== onBase.get(id) && rank(lines[i]) === rank(lines[mainAt]))) continue;
     lines[at[0]] = mainUntouched && ours.length === 1 && rank(lines[ours[0]]) >= rank(lines[mainAt]) ? lines[ours[0]] : lines[mainAt];
     for (const i of at.slice(1)) drop.add(i);
     collapsed.push(id);
