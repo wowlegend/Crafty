@@ -30,12 +30,15 @@ test.describe('skill feats', () => {
         window.useGameStore.setState({ isAlive: true, playerHealth: window.useGameStore.getState().maxHealth });
         window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft', bubbles: true }));
       });
-      // The roll counts on the frame its cooldown allows; wait for this press's count before the next press.
-      await expect
-        .poll(async () => (await read(page)).dodges, { message: `dodge ${i} rolled and counted`, timeout: 15000 })
-        .toBeGreaterThanOrEqual(i);
-      // A release clears a held press (dodge-latch.spec.js), so the key comes up only once the roll has counted.
-      await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ShiftLeft', bubbles: true })));
+      // The roll counts on the frame its cooldown allows. A release clears a held press (dodge-latch.spec.js), so the
+      // key comes up only once the roll has counted, and on that same frame: released a poll later, a starved page held
+      // Shift past the 0.8 s cooldown and rolled a second time (the feat earned on the ninth press).
+      const counted = await page.waitForFunction((n) => {
+        if ((window.useGameStore.getState().questState?.stats?.verbs?.dodge ?? 0) < n) return false;
+        window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ShiftLeft', bubbles: true }));
+        return true;
+      }, i, { timeout: 15000, polling: 'raf' }).then(() => true, () => false);
+      expect(counted, `dodge ${i} rolled and counted`).toBe(true);
       if (i === 9) expect((await read(page)).unlocked, 'the feat unlocked before the tenth dodge').toBe(false);
       await page.waitForTimeout(900); // the dodge's 0.8 s cooldown
     }
