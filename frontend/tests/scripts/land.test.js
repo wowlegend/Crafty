@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, unfoldRecord, unnumberCited, unnumberOwnLines, bareNumbers, landedClaims, collapseAfterMerge, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ, conflictAdvice, DECISIONS, runMainCopy, MAIN_COPY, buildsBeforePush, strayPlaceholders } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, unfoldRecord, unnumberCited, unnumberOwnLines, bareNumbers, landedClaims, collapseAfterMerge, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ, conflictAdvice, DECISIONS, runMainCopy, MAIN_COPY, buildsBeforePush, strayPlaceholders, strandedBlocking } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -426,5 +426,13 @@ describe('prepare refuses a placeholder the fold left', () => {
       'frontend/package-lock.json:6043:      "integrity": "sha512-HbrHDKD+0B2X4",',
       '',
     ])).toEqual([]);
+  });
+});
+
+describe('a fold is stranded only once main moves', () => {
+  it('blocks while main has landed something the branch lacks, not while main is already in it', () => {
+    expect(strandedBlocking([800, 801], false)).toEqual([800, 801]);
+    expect(strandedBlocking([800, 801], true)).toEqual([]);
+    expect(strandedBlocking([], false)).toEqual([]);
   });
 });
