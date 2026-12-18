@@ -124,14 +124,28 @@ test.describe('the chest panel on a landscape phone', () => {
       await open();
       const close = page.getByTestId('chest-close');
       await close.waitFor({ state: 'attached', timeout: 45000 });
+      // The card scales in: a rect read mid-animation put the tap beside the X where it came to rest (3 of 5 tries on
+      // ebc4e966's shard 8). Read it once it has held still across a few frames, and check the point hits the X.
+      await page.waitForFunction(() => {
+        const el = document.querySelector('[data-testid="chest-close"]');
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        const key = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
+        const prev = window.__chestCloseRect;
+        window.__chestCloseRect = key;
+        return prev === key;
+      }, null, { timeout: 30000, polling: 200 });
       const m = await close.evaluate((el) => {
         const r = el.getBoundingClientRect();
         const card = el.closest('[role="dialog"]').querySelector('[data-testid="chest-backdrop"] > *').getBoundingClientRect();
-        return { top: Math.round(r.top), bottom: Math.round(r.bottom), x: r.left + r.width / 2, y: r.top + r.height / 2,
-          vh: window.innerHeight, cardH: Math.round(card.height) };
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        return { top: Math.round(r.top), bottom: Math.round(r.bottom), x, y, vh: window.innerHeight, cardH: Math.round(card.height),
+          hits: el.contains(document.elementFromPoint(x, y)) };
       });
       expect(m.cardH, `SETUP: the chest card fits the screen, so the clip cannot show: ${JSON.stringify(m)}`).toBeGreaterThan(m.vh);
       expect(m.top >= 0 && m.bottom <= m.vh, `the chest's close X is off-screen as it opens: ${JSON.stringify(m)}`).toBe(true);
+      expect(m.hits, `the chest's close X is covered where it shows: ${JSON.stringify(m)}`).toBe(true);
       await page.touchscreen.tap(m.x, m.y);
       await expect.poll(isOpen, { message: `a tap on the chest's close X left it open: ${JSON.stringify(m)}` }).toBe(false);
 
