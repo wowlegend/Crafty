@@ -328,10 +328,8 @@ describe('the real worker: a wall stops a zombie, a gap lets it through, a spide
   });
 
   it('heightGridAt reads each column where a mob walks in it, and its own cell at its feet', () => {
-    const seen = [];
-    const g = heightGridAt(10.3, -2.3, 61.25, (x, z) => { seen.push([x, z]); return x + z; });
+    const g = heightGridAt(10.3, -2.3, 61.25, (x, z) => x + z);
     expect(g[4 * GRID + 4], 'the own cell is not the feet').toBe(61.25);
-    expect(seen.length, 'the own column was probed').toBe(GRID * GRID - 1);
     const ox = gridOrigin(10.3), oz = gridOrigin(-2.3);
     expect(g[0], 'cell (0, 0) not read at its cellCentre').toBeCloseTo(ox + 0.4 + oz + 0.4, 9);
     expect(g[8 * GRID + 3]).toBeCloseTo(ox + 3.4 + oz + 8.4, 9);

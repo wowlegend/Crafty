@@ -159,14 +159,15 @@ export function walkAgainstWalls(fromX, fromZ, toX, toZ, canEnter) {
  * @param {(x:number, z:number, feet:number) => number|null} floorAt
  */
 export function heightGridAt(x, z, feet, floorAt) {
-  const ox = gridOrigin(x), oz = gridOrigin(z);
+  const ox = gridOrigin(x) + 0.4, oz = gridOrigin(z) + 0.4; // so ox + gx is cellCentre(gx, gridOrigin(x))
   const out = new Array(GRID * GRID);
   for (let gz = 0; gz < GRID; gz++) {
     for (let gx = 0; gx < GRID; gx++) {
-      const h = gx === 4 && gz === 4 ? feet : floorAt(cellCentre(gx, ox), cellCentre(gz, oz), feet);
+      const h = floorAt(ox + gx, oz + gz, feet);
       out[gz * GRID + gx] = h === null || Number.isNaN(h) ? feet : h;
     }
   }
+  out[4 * GRID + 4] = feet;
   return out;
 }
 
