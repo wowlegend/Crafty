@@ -262,6 +262,19 @@ describe('collapseAfterMerge: one registry row per id after merging main in', ()
     expect(r.collapsed).toEqual(['j']);
     expect(r.text.split('\n')).toEqual([row('j', { state: 'closed', closedBy: 'abc' }), row('k')]);
   });
+  it('keeps this branch\'s edit where main never changed the row since the merge base (#138: three notes lost)', () => {
+    const base = [row('n', { note: 'old' }), row('m')].join('\n');
+    const mainText = [row('n', { note: 'old' }), row('m', { note: 'main moved' })].join('\n');
+    const merged = [row('n', { note: 'old' }), row('m', { note: 'main moved' }), row('n', { note: 'old, then ours' }), row('m')].join('\n');
+    const r = collapseAfterMerge(merged, mainText, base);
+    expect(r.conflicts).toEqual([]);
+    expect(r.text.split('\n')).toEqual([row('n', { note: 'old, then ours' }), row('m', { note: 'main moved' })]);
+  });
+  it('never takes a stale reopened copy over main\'s closed row, untouched or not: closed is final', () => {
+    const closed = row('c', { state: 'closed', closedBy: 'abc' });
+    const r = collapseAfterMerge([closed, row('c', { note: 'reopened' })].join('\n'), closed, closed);
+    expect(r.text).toBe(closed);
+  });
   it('falls back to the copy furthest along where neither is main\'s, and names a same-state clash for a hand merge', () => {
     const merged = [row('x'), row('x', { state: 'closed' })].join('\n');
     expect(collapseAfterMerge(merged, '').text).toBe(row('x', { state: 'closed' }));
