@@ -174,13 +174,14 @@ const KEYS = [
   { surface: 'showTradingInterface', opener: 'G to the merchant', open: () => { addVillager('merchant'); key('KeyG', 'g'); } },
 ];
 const pointerUp = (id) => act(() => { fireEvent.pointerUp(screen.getByTestId(id)); });
+const click = (id) => act(() => { fireEvent.click(screen.getByTestId(id)); });
 const TOUCH_OPENERS = [
   ...['character', 'build', 'journal'].map((row) => ({
     surface: { character: 'showInventory', build: 'showBuildingTools', journal: 'showQuestLog' }[row],
-    opener: `tray ${row}`, open: () => { pointerUp('touch-panels'); pointerUp(`touch-tray-${row}`); },
+    opener: `tray ${row}`, open: () => { pointerUp('touch-panels'); click(`touch-tray-${row}`); },
   })),
-  { surface: 'showTradingInterface', opener: 'tray talk to the merchant', open: () => { addVillager('merchant'); pointerUp('touch-panels'); pointerUp('touch-tray-talk'); } },
-  { surface: 'showSpellUpgrades', opener: 'a locked Aspect sector', open: () => { pointerUp('touch-aspects'); pointerUp('touch-aspect-roar'); } },
+  { surface: 'showTradingInterface', opener: 'tray talk to the merchant', open: () => { addVillager('merchant'); pointerUp('touch-panels'); click('touch-tray-talk'); } },
+  { surface: 'showSpellUpgrades', opener: 'a locked Aspect sector', open: () => { pointerUp('touch-aspects'); click('touch-aspect-roar'); } },
 ];
 
 function enterPlay() {

@@ -94,11 +94,14 @@ test.describe('shrine hold', () => {
     const mid = await read(page);
     expect(mid.bar, 'the hold\'s bar is not on screen').toBe(true);
     expect(mid.spawns.length, 'no shrine spawn through the door').toBeGreaterThan(0);
+    // A starved page can draw the read after the second wave's door has opened too (a1b75517's shard 10, 3 of 3):
+    // every member is this hold's, the first wave among them, and each stands in the ring.
+    expect(mid.spawns.some((e) => e.group === `hold#${site.key}#w0`), `no first-wave member: ${JSON.stringify(mid.spawns.map((e) => e.group))}`).toBe(true);
     for (const e of mid.spawns) {
       const d = Math.hypot(e.x - site.x, e.z - site.z);
       expect(d, `a wave member stood ${d.toFixed(1)} m out: ${JSON.stringify(e)}`).toBeGreaterThanOrEqual(15.9);
       expect(d).toBeLessThanOrEqual(20.1);
-      expect(e.group).toBe(`hold#${site.key}#w0`);
+      expect(e.group).toMatch(new RegExp(`^hold#${site.key}#w\\d+$`));
     }
     // Out of the ring, past its grace.
     await page.evaluate(({ x, z }) => { window.__holdAt = { ...window.__holdAt, x: x + 30, z }; }, site);

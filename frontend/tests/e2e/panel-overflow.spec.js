@@ -98,3 +98,70 @@ test.describe('Settings fits every screen it opens on', () => {
     });
   }
 });
+
+// AUDIT:replica-1101:4-ui-13: below md the chest's two inventories stack, and the card (about 574 px) put its top, and its
+// only close, above a landscape phone's 308 px scroll box where no scroll reached; nothing else closed it on touch. The
+// outer element now scrolls and an inner wrapper centres (the B5 pattern above), and the wrapper is a backdrop that closes
+// on a tap. Here a touch browser at each size: the close X is on screen as the chest opens and a real tap on it closes
+// the chest; reopened, a real tap on the backdrop closes it. The rects are read (toBeVisible passes off-screen).
+// Written to kill, NOT RUN locally (SSD-light): CB0 the chest's outer element centring again (`flex items-center
+// justify-center` back on the scroll element) -> "the chest's close X is off-screen"; CB2 the backdrop's close removed ->
+// "a tap on the chest's backdrop left it open" (that one also red in tests/gates/modal-surface-gates.test.jsx).
+test.describe('the chest panel on a landscape phone', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const [width, height] of [[750, 340], [844, 390]]) {
+    test(`at ${width}x${height} the chest's close X shows and a tap closes it, and a tap on its backdrop closes it`, async ({ page }) => {
+      test.setTimeout(180000);
+      await page.setViewportSize({ width, height });
+      await bootAndPlay(page);
+      const open = () => page.evaluate(() => {
+        const s = window.useGameStore.getState();
+        window.useGameStore.setState({ chests: new Map([...(s.chests || new Map()), ['0_0_0', { inventory: { stone: 1 }, name: 'Wooden Chest' }]]) });
+        s.setActiveChestCoords('0_0_0');
+        s.setShowChestInterface(true);
+      });
+      const isOpen = () => page.evaluate(() => window.useGameStore.getState().showChestInterface);
+      await open();
+      const close = page.getByTestId('chest-close');
+      await close.waitFor({ state: 'attached', timeout: 45000 });
+      // The card scales in: a rect read mid-animation put the tap beside the X where it came to rest (3 of 5 tries on
+      // ebc4e966's shard 8). Read it once it has held still across a few frames, and check the point hits the X.
+      await page.waitForFunction(() => {
+        const el = document.querySelector('[data-testid="chest-close"]');
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        const key = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`;
+        const prev = window.__chestCloseRect;
+        window.__chestCloseRect = key;
+        return prev === key;
+      }, null, { timeout: 30000, polling: 200 });
+      const m = await close.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const card = el.closest('[role="dialog"]').querySelector('[data-testid="chest-backdrop"] > *').getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        return { top: Math.round(r.top), bottom: Math.round(r.bottom), x, y, vh: window.innerHeight, cardH: Math.round(card.height),
+          hits: el.contains(document.elementFromPoint(x, y)) };
+      });
+      expect(m.cardH, `SETUP: the chest card fits the screen, so the clip cannot show: ${JSON.stringify(m)}`).toBeGreaterThan(m.vh);
+      expect(m.top >= 0 && m.bottom <= m.vh, `the chest's close X is off-screen as it opens: ${JSON.stringify(m)}`).toBe(true);
+      expect(m.hits, `the chest's close X is covered where it shows: ${JSON.stringify(m)}`).toBe(true);
+      await page.touchscreen.tap(m.x, m.y);
+      await expect.poll(isOpen, { message: `a tap on the chest's close X left it open: ${JSON.stringify(m)}` }).toBe(false);
+
+      await open();
+      await page.getByTestId('chest-backdrop').waitFor({ state: 'attached', timeout: 45000 });
+      await page.waitForTimeout(500); // past the fade-in, so the tap meets the backdrop and not a surface still arriving
+      // A point the browser hit-tests to the backdrop itself (the wrapper's padding, outside the card), not a guess.
+      const spot = await page.evaluate(() => {
+        const w = document.querySelector('[data-testid="chest-backdrop"]');
+        const tries = [[4, 4], [4, innerHeight / 2], [innerWidth - 4, innerHeight / 2], [innerWidth / 2, 4], [4, innerHeight - 4]];
+        const hit = tries.find(([x, y]) => document.elementFromPoint(x, y) === w);
+        return hit ? { x: hit[0], y: hit[1] } : { why: tries.map(([x, y]) => `${x},${y}: ${document.elementFromPoint(x, y)?.outerHTML.slice(0, 80)}`) };
+      });
+      expect(spot.why, `SETUP: no point on screen hit-tests to the chest's backdrop: ${JSON.stringify(spot.why)}`).toBeUndefined();
+      await page.touchscreen.tap(spot.x, spot.y);
+      await expect.poll(isOpen, { message: 'a tap on the chest\'s backdrop left it open' }).toBe(false);
+    });
+  }
+});

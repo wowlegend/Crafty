@@ -68,4 +68,21 @@ describe('TradingInterface (jsdom) — real trade buttons mutate the store', () 
     expect(screen.queryByText(/crystal/i)).toBeNull();
     expect(screen.queryByText(/wand/i)).toBeNull();
   });
+
+  it('the merchant buys a drop the player holds: one leaves the bag and its price is paid', () => {
+    useGameStore.setState({ coins: 2, inventory: { blocks: { Emerald: 2, stone: 4 }, tools: {}, magic: {} } });
+    renderTrade();
+    expect(screen.queryByTestId('merchant-sell-stone'), 'the merchant offers to buy a mined block').toBeNull();
+    fireEvent.click(screen.getByTestId('merchant-sell-buy-Emerald'));
+    const s = useGameStore.getState();
+    expect(s.inventory.blocks.Emerald).toBe(1);
+    expect(s.coins).toBe(2 + 15);
+    expect(screen.getByText('Sold 1 Emerald for 15 coins')).toBeTruthy();
+  });
+
+  it('with no drop to sell, the merchant says what they buy', () => {
+    renderTrade();
+    expect(within(screen.getByTestId('merchant-sell')).queryAllByRole('button')).toEqual([]);
+    expect(screen.getByTestId('merchant-sell').textContent).toContain('the merchant will buy them');
+  });
 });

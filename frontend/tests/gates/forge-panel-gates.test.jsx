@@ -67,6 +67,16 @@ describe('the Forge card', () => {
     expect(tid('forge-coins').textContent).toBe('12');
   });
 
+  it('a Diamond Sword kept in a chest closes the weapon line on the card', () => {
+    render(<ForgePanel onClose={() => {}} />);
+    expect(tid('forge-offer-weapon:Iron Sword'), 'PRESENCE: the card offers no reforge with the chest empty').toBeTruthy();
+    cleanup();
+    useGameStore.setState({ chests: new Map([['3,18,4', { inventory: { 'Diamond Sword': 1 } }]]) });
+    render(<ForgePanel onClose={() => {}} />);
+    expect(screen.queryByTestId('forge-offer-weapon:Iron Sword'), 'the card still sells a blade below the one in the chest').toBeNull();
+    expect(tid('forge-weapon-max').textContent, 'the card does not name the blade the player keeps').toContain('Diamond Sword');
+  });
+
   it('the weapon line reads as the reforge it sells in Chinese too', () => {
     useGameStore.setState({ coins: 12, locale: 'zh-CN' });
     render(<ForgePanel onClose={() => {}} />);
@@ -103,6 +113,28 @@ describe('the Forge card', () => {
     fireEvent.click(tid('forge-buy-relic:Prism Shard:2'));
     expect(S().relicTiers).toEqual({ 'Prism Shard': 2 });
     expect(tid('forge-offer-relic:Prism Shard:3')).toBeTruthy();
+  });
+
+  it('each armour slot offers its next piece, paid in the night\'s drops, and the bought piece is worn', () => {
+    const blocks = { ...S().inventory.blocks, Leather: 3, String: 2 };
+    useGameStore.setState({ inventory: { ...S().inventory, blocks } });
+    render(<ForgePanel onClose={() => {}} />);
+    for (const piece of ['Wooden Shield', 'Leather Helmet', 'Leather Chestplate', 'Leather Boots']) {
+      expect(tid(`forge-offer-armour:${piece}`), `the card offers no ${piece}`).toBeTruthy();
+    }
+    expect(tid('forge-price-armour:Leather Helmet-Leather').textContent).toBe('3 Leather (have 3)');
+    fireEvent.click(tid('forge-buy-armour:Leather Helmet'));
+    expect(S().equipment.head, 'the bought helmet is not worn').toBe('Leather Helmet');
+    expect([S().inventory.blocks.Leather, S().inventory.blocks.String]).toEqual([0, 0]);
+    expect(tid('forge-message').textContent).toBe('Forged: Leather Helmet');
+    expect(tid('forge-offer-armour:Iron Helmet'), 'the card did not move on to the next helmet').toBeTruthy();
+  });
+
+  it('a player who owns the top piece of every slot is told so', () => {
+    const top = { offhand: 'Diamond Shield', head: 'Diamond Helmet', chest: 'Diamond Chestplate', boots: 'Diamond Boots' };
+    useGameStore.setState({ equipment: { ...S().equipment, ...top } });
+    render(<ForgePanel onClose={() => {}} />);
+    expect(tid('forge-armour-max').textContent).toBe('You own the finest armour Mara makes.');
   });
 
   it('the temper offer says what the next tier does, in the player\'s locale', () => {

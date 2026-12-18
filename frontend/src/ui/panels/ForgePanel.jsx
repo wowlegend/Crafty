@@ -25,10 +25,12 @@ const nameOf = (key) => BLOCK_TYPES[key]?.name || key;
  */
 const BUY_REPEAT_MS = 500;
 
-// A row as the rest counts it: the weapon and relic lines are one row each whatever they offer, each good its own.
-const rowOf = (offer) => (offer.line === 'goods' ? offer.id : offer.line);
+// A row as the rest counts it: the weapon and relic lines are one row each whatever they offer, each armour slot one
+// row, each good its own.
+const rowOf = (offer) => (offer.line === 'goods' ? offer.id : offer.line === 'armour' ? `armour:${offer.slot}` : offer.line);
 
 function offerTitle(t, offer) {
+  if (offer.line === 'armour') return t('forge.forgeNew', { give: offer.give });
   if (offer.line === 'weapon') {
     return offer.price.blade ? t('forge.reforge', { blade: offer.price.blade, give: offer.give }) : t('forge.forgeNew', { give: offer.give });
   }
@@ -99,7 +101,8 @@ const Note = ({ testId, children }) => (
 export const ForgePanel = React.memo(({ villager, onClose }) => {
   const t = useT();
   const state = useGameStore(useShallow((s) => ({
-    inventory: s.inventory, coins: s.coins, equipment: s.equipment, relicTiers: s.relicTiers, buyForgeOffer: s.buyForgeOffer,
+    inventory: s.inventory, coins: s.coins, equipment: s.equipment, relicTiers: s.relicTiers, chests: s.chests,
+    buyForgeOffer: s.buyForgeOffer,
   })));
   const { playCraft } = useGameSounds();
   const [message, setMessage] = useState(null);
@@ -120,6 +123,7 @@ export const ForgePanel = React.memo(({ villager, onClose }) => {
   const offers = forgeOffers(state);
   const weapon = offers.find((o) => o.line === 'weapon');
   const relic = offers.find((o) => o.line === 'relic');
+  const armour = offers.filter((o) => o.line === 'armour');
   const goods = offers.filter((o) => o.line === 'goods');
   const relicName = state.equipment?.relic;
 
@@ -182,6 +186,11 @@ export const ForgePanel = React.memo(({ villager, onClose }) => {
                 : relicName && relicTier(state.relicTiers, relicName) >= RELIC_MAX_TIER
                   ? <Note testId="forge-relic-max">{t('forge.relicMax', { relic: relicName })}</Note>
                   : <Note testId="forge-relic-none">{t('forge.noRelic')}</Note>}
+            </Section>
+            <Section label={t('forge.armour')}>
+              {armour.length
+                ? armour.map((o) => <OfferRow key={o.id} offer={o} state={state} onBuy={onBuy} resting={resting.has(rowOf(o))} />)
+                : <Note testId="forge-armour-max">{t('forge.armourMax')}</Note>}
             </Section>
             <Section label={t('forge.goods')}>
               {goods.map((o) => <OfferRow key={o.id} offer={o} state={state} onBuy={onBuy} resting={resting.has(rowOf(o))} />)}

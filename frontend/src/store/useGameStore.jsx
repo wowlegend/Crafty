@@ -7,6 +7,7 @@ import { spellStatsAt } from '../game/spellTiers.js';
 import { foldVerbMods } from '../game/verbMods.js';
 import { relicTier, normalizeRelicTiers } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
+import { sellLoot } from '../game/merchant.js';
 import { aspectUnlockHint } from '../game/aspectHints.js';
 import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
 import { resolvePlacement } from '../world/placementEconomy.js';
@@ -52,6 +53,8 @@ export const EQUIPMENT_STATS = {
     'Diamond Shield': { armor: 30, strength: 6 },
     // Helmets
     'Golden Crown': { intellect: 10, armor: 5 },
+    // The first dragon kill's trophy: the best helmet, and the one piece no Forge makes.
+    'Crown of the Dragon King': { armor: 18, strength: 5, intellect: 8 },
     'Leather Helmet': { armor: 2, agility: 2 },
     'Iron Helmet': { armor: 6, strength: 2 },
     'Diamond Helmet': { armor: 15, strength: 4, intellect: 2 },
@@ -69,6 +72,8 @@ export const EQUIPMENT_STATS = {
 // for every damage solver and maxStats derivation; getEffectiveAttributes is the get()-based equivalent, and this one
 // takes explicit pending args for the in-reducer recomputes where state is not committed yet.
 const effectiveWith = (level, equipment) => computeEffective(levelAttributes(level), equipment, EQUIPMENT_STATS);
+// A new player's caps: level 1's, with no gear, derived by the same rule as every later recompute, and full.
+const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, {}));
 
 // getVerbMods is read every frame by the verb sites; the fold is redone only when the talent map or the relic tiers (each
 // replaced on every change, never mutated) or the relic changes, so a frame allocates nothing. Frozen, since every
@@ -306,7 +311,7 @@ export const useGameStore = create((set, get) => ({
     // refusal says what is short. A new blade in hand moves the derived caps as equipItem does. Returns buy's result.
     buyForgeOffer: (offer) => {
         const state = get();
-        const r = forgeBuy({ inventory: state.inventory, coins: state.coins, equipment: state.equipment, relicTiers: state.relicTiers }, offer);
+        const r = forgeBuy({ inventory: state.inventory, coins: state.coins, equipment: state.equipment, relicTiers: state.relicTiers, chests: state.chests }, offer);
         if (!r.ok) return r;
         const { inventory, coins, equipment, relicTiers } = r.state;
         const patch = { inventory, coins, equipment, relicTiers };
@@ -317,6 +322,13 @@ export const useGameStore = create((set, get) => ({
         set(patch);
         emit(EVENTS.forgeBought);
         return r;
+    },
+    // Sell one drop to the merchant (game/merchant.js): it leaves the bag and its price is paid, or nothing changes.
+    sellToMerchant: (item) => {
+        const state = get();
+        const r = sellLoot({ inventory: state.inventory, coins: state.coins }, item);
+        if (r.ok) set({ inventory: r.state.inventory, coins: r.state.coins });
+        return r.ok;
     },
     isPlayerInvincible: () => false,
 
@@ -1049,10 +1061,10 @@ export const useGameStore = create((set, get) => ({
     // zero readers, so this serialized an empty list into every save and restored it. The achievements
     // the game actually tracks are QuestSystem's ACHIEVEMENTS, persisted through questState.
 
-    playerHealth: 100,
-    maxHealth: 100,
-    mana: 100,
-    maxMana: 100,
+    playerHealth: FRESH_CAPS.maxHealth,
+    maxHealth: FRESH_CAPS.maxHealth,
+    mana: FRESH_CAPS.maxMana,
+    maxMana: FRESH_CAPS.maxMana,
     isAlive: true,
     // W1 BUG-FIX: `gameStarted` was read at 5 guard-sites (App ESC=pause + 3 MenuSystem relock guards)
     // but never defined -> always undefined -> all 5 dead. One-way latch: set true the first time the

@@ -58,6 +58,20 @@ describe('buyForgeOffer', () => {
     expect(viaForge, 'the Forge left max health or mana where the old blade had it').toEqual({ maxHealth: S().maxHealth, maxMana: S().maxMana });
   });
 
+  it('a blade the player keeps in a chest is not sold again through the store', () => {
+    useGameStore.setState({
+      coins: 500,
+      inventory: { ...S().inventory, blocks: { ...S().inventory.blocks, diamond: 4, 'Stone Sword': 0, 'Diamond Sword': 1 } },
+      equipment: { ...S().equipment, weapon: 'Iron Sword' },
+    });
+    S().transferItem('3,18,4', 'Diamond Sword', 1, 'to_chest');
+    expect(S().chests.get('3,18,4')?.inventory?.['Diamond Sword'], 'SETUP: the blade did not go into the chest').toBe(1);
+    const r = S().buyForgeOffer({ id: 'weapon:Diamond Sword' });
+    expect(r.ok, 'the store sold a second Diamond Sword to a player who keeps one in a chest').toBe(false);
+    expect(S().equipment.weapon).toBe('Iron Sword');
+    expect(S().coins).toBe(500);
+  });
+
   it('refuses with too little and changes nothing in the store', () => {
     useGameStore.setState({ coins: 29 });
     const before = { inventory: S().inventory, coins: S().coins, equipment: S().equipment, relicTiers: S().relicTiers };

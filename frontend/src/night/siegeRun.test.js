@@ -120,6 +120,23 @@ describe('the siege at nightfall and its first wave', () => {
   });
 });
 
+describe('the horn sends the day\'s prowlers off', () => {
+  it('retires every natural hostile far off and idle at nightfall, though the night has room, and keeps the rest', () => {
+    const day = [
+      { id: 1, type: 'zombie', position: { x: 45, y: 50, z: 0 }, health: 20, maxHealth: 20, natural: true },
+      { id: 2, type: 'skeleton', position: { x: 0, y: 50, z: -70 }, health: 20, maxHealth: 20, natural: true },
+      { id: 3, type: 'zombie', position: { x: 50, y: 50, z: 0 }, health: 20, maxHealth: 20, natural: true, isAggro: true },
+      { id: 4, type: 'cow', position: { x: 60, y: 50, z: 0 }, health: 10, maxHealth: 10, natural: true, passive: true },
+      { id: 5, type: 'zombie', position: { x: 12, y: 50, z: 0 }, health: 20, maxHealth: 20, natural: true },
+    ];
+    const w = world({ day });
+    w.director.nightfall(1);
+    const gone = w.mobs.filter((e) => e.health === 0).map((e) => e.id);
+    expect(gone, 'the cap had room for the whole night: only the sweep retires').toEqual([1, 2]);
+    expect(w.mobs.filter((e) => gone.includes(e.id)).every((e) => e.dyingUntil > 0), 'through the death dissolve').toBe(true);
+  });
+});
+
 describe('the cap when the horn can free nothing', () => {
   it('a full world near the player holds the wave back rather than stand past the cap, and places it when room comes', () => {
     const cap = siegeParams(1, 0).maxMobs;

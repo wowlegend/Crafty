@@ -38,6 +38,8 @@ export const EVENTS = Object.freeze({
   risen: 'risen',
   /** () — a Forge purchase went through (store buyForgeOffer). */
   forgeBought: 'forgeBought',
+  /** (verb: string) — the player's verb went out (Components.jsx): one of game/feats.js VERBS. */
+  verbUsed: 'verbUsed',
 });
 
 const EMPTY = Object.freeze([]);

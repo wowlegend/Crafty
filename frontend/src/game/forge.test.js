@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { WEAPON_LINE, GOODS, forgeOffers, canAfford, shortfall, buy, bestBlade } from './forge.js';
+import { WEAPON_LINE, ARMOUR_LINES, GOODS, forgeOffers, canAfford, shortfall, buy, bestBlade } from './forge.js';
 import { RELIC_MAX_TIER, relicTier, normalizeRelicTiers } from './relics.js';
 import { getWeaponBaseDamage } from './equipment.js';
 
@@ -18,6 +18,29 @@ const line = (s, name) => forgeOffers(s).filter((o) => o.line === name);
 const weaponOffer = (s) => line(s, 'weapon')[0] || null;
 
 describe('the weapon line', () => {
+  // A chest is the player's own store, so a blade kept there is still theirs: the Forge never sells it again, and a
+  // reforge takes the blade from the hand or a bag, so one in a chest is fetched first.
+  const chest = (inv) => new Map([['3,18,4', { inventory: inv }]]);
+  const bare = (over = {}) => state({ inventory: { blocks: { iron: 4, diamond: 4 }, tools: {}, magic: {} }, coins: 200, ...over });
+
+  it('a blade stored in a chest is never sold again', () => {
+    const s = bare({ chests: chest({ 'Diamond Sword': 1, stone: 3 }) });
+    expect(bestBlade(s), 'the Diamond Sword in a chest is not the best blade the player owns').toBe('Diamond Sword');
+    expect(weaponOffer(s), 'a second Diamond Sword is offered to a player who keeps one in a chest').toBeNull();
+    expect(weaponOffer(bare()), 'PRESENCE: the same player with an empty chest is offered no first blade').not.toBeNull();
+  });
+
+  it('a better blade in a chest sets the offer, and the reforge waits for that blade in hand', () => {
+    const s = bare({ chests: chest({ 'Iron Sword': 1 }), inventory: { blocks: { diamond: 4, 'Stone Sword': 1 }, tools: {}, magic: {} } });
+    const o = weaponOffer(s);
+    expect(o?.give, 'the offer ignored the Iron Sword in the chest').toBe('Diamond Sword');
+    expect(o.price.blade).toBe('Iron Sword');
+    expect(shortfall(s, o), 'the reforge does not ask for the chest\'s blade in hand').toContainEqual({ key: 'Iron Sword', need: 1, have: 0 });
+    const r = buy(s, o);
+    expect(r.ok, 'a Diamond Sword was made from a blade left in the chest').toBe(false);
+    expect(r.state).toBe(s);
+  });
+
   it('reforges the best blade held into the next one, whichever bag it is in', () => {
     const o = weaponOffer(state());
     expect(o, 'a fresh profile holding a Stone Sword was offered no weapon').not.toBeNull();
@@ -233,5 +256,62 @@ describe('goods', () => {
     expect(r.state.inventory.blocks.chest).toBe(1);
     expect(r.state.inventory.blocks.wood).toBe(8);
     expect(r.state.coins).toBe(0);
+  });
+});
+
+describe('the armour line', () => {
+  // The night's drops are what armour costs: hide and string for leather, nuggets for iron, an emerald for diamond. Each
+  // slot offers the next piece above the best the player owns; buying wears it and puts the old piece back in a bag.
+  const armour = (s, slot) => line(s, 'armour').find((o) => o.slot === slot) || null;
+  const loot = { Leather: 20, String: 20, 'Iron Nugget': 20, Emerald: 5, iron: 30, diamond: 30, wood: 20 };
+  const rich = (over = {}) => withBlocks(state({ coins: 1000, ...over }), loot);
+
+  it('a bare player is offered the first piece of every slot, each paid in the drops of its tier', () => {
+    const s = state();
+    for (const [slot, pieces] of Object.entries(ARMOUR_LINES)) {
+      const o = armour(s, slot);
+      expect(o?.give, `${slot} offered no first piece`).toBe(pieces[0]);
+    }
+    expect(armour(s, 'head').price.blocks, 'leather is not paid in hide and string').toEqual({ Leather: 3, String: 2 });
+    const iron = armour(state({ equipment: { ...state().equipment, head: 'Leather Helmet' } }), 'head');
+    expect(iron.give).toBe('Iron Helmet');
+    expect(iron.price.blocks['Iron Nugget'], 'iron armour takes no nugget').toBeGreaterThan(0);
+    const diamond = armour(state({ equipment: { ...state().equipment, head: 'Iron Helmet' } }), 'head');
+    expect(diamond.price.blocks.Emerald, 'diamond armour takes no emerald').toBeGreaterThan(0);
+  });
+
+  it('a piece owned, worn, in a bag or in a chest, sets the offer above it, and the top piece ends the line', () => {
+    const worn = state({ equipment: { ...state().equipment, chest: 'Iron Chestplate' } });
+    expect(armour(worn, 'chest')?.give).toBe('Diamond Chestplate');
+    const bagged = withBlocks(state(), { 'Iron Boots': 1 });
+    expect(armour(bagged, 'boots')?.give, 'Iron Boots in a bag were sold again').toBe('Diamond Boots');
+    const chested = state({ chests: new Map([['1,2,3', { inventory: { 'Diamond Shield': 1 } }]]) });
+    expect(armour(chested, 'offhand'), 'a second Diamond Shield is offered to a player who keeps one in a chest').toBeNull();
+    expect(armour(state({ equipment: { ...state().equipment, head: 'Diamond Helmet' } }), 'head')).toBeNull();
+  });
+
+  it('the Golden Crown is no step on the helmet line', () => {
+    const s = state({ equipment: { ...state().equipment, head: 'Golden Crown' } });
+    expect(armour(s, 'head')?.give).toBe('Leather Helmet');
+  });
+
+  it('buying wears the piece, stows the one it replaces and spends exactly the price', () => {
+    const s = rich({ equipment: { ...state().equipment, head: 'Leather Helmet' } });
+    const o = armour(s, 'head');
+    const r = buy(s, o);
+    expect(r.ok, `refused: ${JSON.stringify(r.short)}`).toBe(true);
+    expect(r.state.equipment.head).toBe('Iron Helmet');
+    expect(r.state.inventory.blocks['Leather Helmet'], 'the replaced helmet was lost').toBe(1);
+    for (const [key, n] of Object.entries(o.price.blocks)) expect(r.state.inventory.blocks[key]).toBe(s.inventory.blocks[key] - n);
+    expect(r.state.coins).toBe(1000 - o.price.coins);
+    expect(armour(r.state, 'head')?.give, 'the line did not move on').toBe('Diamond Helmet');
+  });
+
+  it('a player short of the drops is refused and nothing changes', () => {
+    const s = state({ coins: 1000 });
+    const r = buy(s, armour(s, 'chest'));
+    expect(r.ok).toBe(false);
+    expect(r.state).toBe(s);
+    expect(r.short.map((x) => x.key)).toContain('Leather');
   });
 });

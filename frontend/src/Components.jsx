@@ -6,7 +6,7 @@ import { solveMeleeDamage } from './utils/combat';
 import { canBind } from './game/allegiance.js';
 import { getWeaponBaseDamage } from './game/equipment.js';
 import { worldTimeScale, hitstopForHit } from './game/hitstop.js';
-import { realDelta, worldNow } from './game/worldClock.js';
+import { realDelta, worldNow, playNow } from './game/worldClock.js';
 import { BEAST_FORMS, BASE_CAPSULE, elementForSpell, resolveFormMelee, formMeleeCooldownMult, formLocomotion } from './game/beasts.js';
 import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.js';
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.js';
@@ -300,6 +300,7 @@ export const Player = ({ isWorldBuilt }) => {
       refused: beastEl ? meleeRefusal(false, now, lastAttackTime.current, MELEE_COOLDOWN * formMeleeCooldownMult(beastEl)) : null,
     });
     if (step < 0) return;
+    if (heavy) emit(EVENTS.verbUsed, 'heavy');
     const shape = swingShape(step); // step 0 -> the light cone
     { const _kf = new THREE.Vector3(); camera.getWorldDirection(_kf); addKick(kickRef.current, localToWorldKick(_kf.x, _kf.z, KICK_PROFILES.melee)); } // game-feel: melee recoil
     lastAttackTime.current = now;
@@ -448,8 +449,10 @@ export const Player = ({ isWorldBuilt }) => {
       imbueSMRef.current = imbue.sm;
       // consume, unpaid and disarm all end the stance; disarm is a cast while dead or with input released, and charges nothing
       if (imbue.action !== 'none') store.setImbueArmed(false);
-      if (imbue.action === 'consume') store.spendEmber(IMBUE_COST); // canPay above read the bar with nothing spent since
-      else if (imbue.action === 'unpaid') notifyDenied('no-ember'); // spent by another verb since the arm: the cast went out plain
+      if (imbue.action === 'consume') {
+        store.spendEmber(IMBUE_COST); // canPay above read the bar with nothing spent since
+        emit(EVENTS.verbUsed, 'imbue');
+      } else if (imbue.action === 'unpaid') notifyDenied('no-ember'); // spent by another verb since the arm: the cast went out plain
     }
 
     setAttackType('spell');
@@ -754,6 +757,10 @@ export const Player = ({ isWorldBuilt }) => {
     // for the frame; the Aspect machines and the walk below all take it, so a chest opened from the world on touch, which
     // drops no gate, stops them too. Transient reads, no subscription (Game-Loop Isolation).
     const inputLive = isInputLive(useGameStore.getState(), getInput().active);
+    // The Aspect verbs' clock, seconds: the play clock (game/worldClock.js playNow), so a pause holds the form's length,
+    // the grab's hold and every cooldown, while a hitstop, which holds the world and not the hands, lets a held roar or
+    // grab finish its charge. The HUD's cooldown mirror reads it for the Aspects, so their cooldownUntil is one domain.
+    const verbNow = playNow() / 1000;
 
     // S2-B1-M3: tick the beast-transform state machine (the ROAR verb) HERE — below the capture
     // early-return (so it NEVER ticks under the visual gate) but ABOVE the dead-window early-return
@@ -784,7 +791,7 @@ export const Player = ({ isWorldBuilt }) => {
         roarEdge,
         active: inputLive,
         alive: st.isAlive,
-        now: state.clock.getElapsedTime(),
+        now: verbNow,
         // The Primal Roar talent and a full ember bar (the roar is a signature ability, not free); both gate the charge's
         // start and its commit, and canPay is read this frame, so the spend below is covered.
         canEnter: st.unlockedTalents?.['wildheart_roar'] > 0,
@@ -813,6 +820,7 @@ export const Player = ({ isWorldBuilt }) => {
         } else if (st.enterBeastForm(element)) {
           // Kept until the frame's swap places the form: a refusal there gives it back (game/formRefusal.js).
           roarPaidRef.current = st.spendEmber(ROAR_COST) ? ROAR_COST : 0;
+          emit(EVENTS.verbUsed, 'roar');
           // AUDIO (the owed B1 backfill): the ROAR finally SOUNDS — spatial at the player.
           const rp = st.playerPosition;
           if (st.playSpatialSound && rp) st.playSpatialSound('roar', [rp.x, rp.y, rp.z], 1, 30);
@@ -864,7 +872,7 @@ export const Player = ({ isWorldBuilt }) => {
         cast: vCast,
         active: inputLive,
         alive: stv.isAlive,
-        now: state.clock.getElapsedTime(),
+        now: verbNow,
         canGrab: stv.unlockedTalents?.['voidhand_grasp'] > 0,
         // Read this frame, which is the frame a 'grab' commits, so the spend below is covered.
         canPay: barPays(GRAB_COST),
@@ -874,6 +882,7 @@ export const Player = ({ isWorldBuilt }) => {
       voidhandSMRef.current = vsm;
       if (vaction === 'grab') {
         stv.spendEmber(GRAB_COST); // canPay vetted it this frame
+        emit(EVENTS.verbUsed, 'grab');
         // M3: tint from the looked-at block when it's a KNOWN voxel (worldBlocks); else placeholder.
         const gHit = GameMethods.castBuildRay ? GameMethods.castBuildRay() : null;
         const known = gHit ? stv.worldBlocks?.get(gHit.targetCoords) : undefined;
@@ -944,7 +953,7 @@ export const Player = ({ isWorldBuilt }) => {
         snareEdge,
         active: inputLive,
         alive: stv.isAlive,
-        now: state.clock.getElapsedTime(),
+        now: verbNow,
         canSnare: (stv.unlockedTalents?.['soulbind_snare'] > 0) && alliesQuery.entities.length < squadCap,
         // Read at the start and again at the bind: another verb may spend from the bar while the channel runs.
         canPay: barPays(SNARE_COST),
@@ -958,6 +967,7 @@ export const Player = ({ isWorldBuilt }) => {
         stv.spendEmber(SNARE_COST); // canPay above read the bar with nothing spent since
         const ally = GameMethods.captureMob ? GameMethods.captureMob(ssm.targetId ?? snareTargetId) : null;
         if (ally) {
+          emit(EVENTS.verbUsed, 'snare');
           // the jade re-tint: lerp the body color 45% toward the SOULBIND identity (design §2)
           ally.color = new THREE.Color(ally.color).lerp(new THREE.Color(SOULBIND_JADE), 0.45).getStyle();
           if (stv.playSpatialSound) stv.playSpatialSound('bind', [ally.position.x, ally.position.y, ally.position.z], 1, 25);
@@ -967,7 +977,7 @@ export const Player = ({ isWorldBuilt }) => {
       } else if (ssm.channeling && snareTarget) {
         writeSnareState({
           channeling: true, targetId: snareTargetId,
-          progress: Math.min((state.clock.getElapsedTime() - ssm.channelStart) / SNARE_CHANNEL_SEC, 1),
+          progress: Math.min((verbNow - ssm.channelStart) / SNARE_CHANNEL_SEC, 1),
           from: { x: camera.position.x, y: camera.position.y - 0.25, z: camera.position.z },
           to: { x: snareTarget.position.x, y: snareTarget.position.y + 0.4, z: snareTarget.position.z },
         });
@@ -993,7 +1003,7 @@ export const Player = ({ isWorldBuilt }) => {
         fuseEdge: snareEdge, // the same key edge; the arbiter above kept it exclusive
         active: inputLive,
         alive: stv.isAlive,
-        now: state.clock.getElapsedTime(),
+        now: verbNow,
         canStart: !!fusePair && !!lookupHybrid(fusePair[0].baseType || fusePair[0].type, fusePair[1].baseType || fusePair[1].type),
         canPay: barPays(FUSE_COST),
         pairKey: fusePair ? fuseKey(fusePair[0].id, fusePair[1].id) : null,
@@ -1017,7 +1027,7 @@ export const Player = ({ isWorldBuilt }) => {
         // the tether doubles as the fusion thread — drawn BETWEEN the two creatures
         writeSnareState({
           channeling: true, targetId: fusePair[0].id,
-          progress: Math.min((state.clock.getElapsedTime() - fsm.channelStart) / FUSE_CHANNEL_SEC, 1),
+          progress: Math.min((verbNow - fsm.channelStart) / FUSE_CHANNEL_SEC, 1),
           from: { x: fusePair[0].position.x, y: fusePair[0].position.y + 0.4, z: fusePair[0].position.z },
           to: { x: fusePair[1].position.x, y: fusePair[1].position.y + 0.4, z: fusePair[1].position.z },
         });
@@ -1209,6 +1219,8 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Handle dodge roll state machine
     const dodge = dodgeStateRef.current;
+    // The dodge answers the hands, so its cooldown runs on the frame clock through a hitstop or a slow-mo, where the
+    // Aspects' run on the world's: a dodge pressed inside a freeze (a perfect dodge's own, the dragon's tell) still rolls.
     const nowTime = state.clock.getElapsedTime();
     // A heavy's charge dies with the input (a release then throws nothing); death is handled above.
     if (!isLocked || locoState.beastFormActive) {
@@ -1243,6 +1255,7 @@ export const Player = ({ isWorldBuilt }) => {
         dodge.timeElapsed = 0;
         dodge.direction.set(dodgeDir.x, 0, dodgeDir.z);
         dodge.lastDodgeTime = nowTime;
+        emit(EVENTS.verbUsed, 'dodge');
 
         // Set invincible callback in store
         useGameStore.setState({
@@ -1266,6 +1279,7 @@ export const Player = ({ isWorldBuilt }) => {
         const perfect = applyPerfectDodge(withBossTarget(mobsQuery.entities), currentTrans, worldNow());
         if (perfect.length > 0) {
           dodge.lastDodgeTime = nowTime - dodge.cooldown;
+          emit(EVENTS.verbUsed, 'perfectDodge');
           const st = useGameStore.getState();
           st.triggerHitstop?.(PERFECT_HITSTOP_MS);
           for (const m of perfect) {
@@ -1284,14 +1298,15 @@ export const Player = ({ isWorldBuilt }) => {
 
     // W3 M-HUD.2: Mirror the Aspect/dodge cooldown timers into the store ~6.7x/s so the HUD ability bar
     // can sweep them WITHOUT reading these component-local SM refs (Game-Loop-Isolation: a throttled
-    // setState, never per-frame React state). All SMs + the dodge ref share the getElapsedTime() seconds
-    // clock (`nowTime`), so cooldownUntil/lastDodgeTime are in the same domain `buildCooldownMirror` reads.
+    // setState, never per-frame React state). The Aspect SMs read the world clock's seconds (`verbNow`) and the dodge
+    // ref the frame clock's (`nowTime`), each passed in its own domain to `buildCooldownMirror`.
     // owned flags come from unlockedTalents (the same gate the SM canEnter/canGrab/canSnare checks use).
     if (nowTime - _lastCdMirror.current > 0.15) {
       _lastCdMirror.current = nowTime;
       const t = useGameStore.getState().unlockedTalents || {};
       useGameStore.getState().setAbilityCooldowns(buildCooldownMirror({
-        now: nowTime,
+        now: verbNow,
+        dodgeNow: nowTime,
         voidhand: voidhandSMRef.current,
         soulbind: soulbindSMRef.current,
         beast: beastSMRef.current,
