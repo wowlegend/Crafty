@@ -15,8 +15,8 @@ import { SEA_LEVEL, gerstnerGlsl } from '../world/oceanProfile.js';
 // interprets the text against them), so the surface is the tested one and the frame loop sets two uniforms.
 const GERSTNER_GLSL = gerstnerGlsl();
 import { isCaptureMode } from '../devtest/captureMode.js';
-import { oceanVisibleNear } from '../world/oceanVisibility.js';
-import { surfaceBlockAt } from '../world/climate.js';
+import { waterVisibleNear } from '../world/oceanVisibility.js';
+import { surfaceBlockAt, riverWaterWithin } from '../world/climate.js';
 import { skyFrameRef } from './mood.js';
 import { OCEAN_SURFACE, oceanLookUniforms, writeOceanLight, patchOceanFragment } from './oceanLook.js';
 
@@ -101,10 +101,10 @@ export function Ocean() {
     writeOceanLight(oceanUniforms, skyFrameRef.current);
     const cx = Math.round(camera.position.x), cz = Math.round(camera.position.z);
     // B8: the plane only COVERS ~110m around the camera, so skip its render (and, since 9860eaa9, its
-    // vertex-shader wave pass — the CPU loop is gone) when no water column is within reach — deep inland / inside an inland cave, where the plane
+    // vertex-shader wave pass — the CPU loop is gone) when no water, sea or river, is within reach — deep inland / inside an inland cave, where the plane
     // is fully buried under terrain (invisible) yet used to burn ~14% of the frame budget and render through
     // cave walls. Always on in capture so the visual baselines stay byte-identical (a live-play perf gate).
-    const visible = isCaptureMode() || oceanVisibleNear(cx, cz, sampleSurfaceY);
+    const visible = isCaptureMode() || waterVisibleNear(cx, cz, sampleSurfaceY, riverWaterWithin);
     mesh.visible = visible;
     if (!visible) return;
     oceanUniforms.uTime.value = isCaptureMode() ? CAPTURE_TIME : state.clock.elapsedTime;

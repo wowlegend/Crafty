@@ -17,6 +17,7 @@ import { BLOCK_ID } from './blockIds.js';
 import { BIOME_TINTED_BLOCKS } from './terrainTint.js';
 import { SEA_LEVEL, WAVES } from './oceanProfile.js';
 import { aboveTreeLine } from './columnSurface.js';
+import { RIVER_WATER_STRENGTH } from './heightAt.js';
 
 /**
  * How far below sea level far WATER sits: just past the deepest trough the Gerstner sum can reach, so where the
@@ -121,9 +122,21 @@ export function layerMeanLinear(texture) {
   return out;
 }
 
-/** One column of the far field: its height (the ground, plus canopy) and linear colour. `s` is a surfaceBlockAt result. */
-export function farColumn(s, means) {
-  if (s.isWater) {
+/**
+ * Is the column a river's water as the far field draws it? A river 20 to 40 metres across would fall between the
+ * ring's vertices (16 m apart at the near ring's edge, about 70 m at the horizon), so a vertex within `reach` (half its
+ * spacing) of a river's centre line draws water, and the river reads as an unbroken line to the horizon.
+ */
+export function farRiver(river, reach = 0) {
+  return !!river && river.strength >= RIVER_WATER_STRENGTH && river.dist <= Math.max(river.halfWidth, reach);
+}
+
+/**
+ * One column of the far field: its height (the ground, plus canopy) and linear colour. `s` is a surfaceBlockAt result;
+ * `reach` is half the spacing of the vertices it stands for (farRiver).
+ */
+export function farColumn(s, means, reach = 0) {
+  if (s.isWater || farRiver(s.river, reach)) {
     return { y: SEA_LEVEL - FAR_WATER_SINK, r: FAR_WATER_LINEAR[0], g: FAR_WATER_LINEAR[1], b: FAR_WATER_LINEAR[2] };
   }
   const bi = BIOME_ID[s.biome] ?? 0;
@@ -176,10 +189,12 @@ export function* farFieldVertexSteps({ cx, cz, r0, r1, rings = FAR_RINGS, sector
   let v = 0;
   for (let i = 0; i < rings; i++) {
     const r = r0 + (r1 - r0) * Math.pow(i / (rings - 1), RADIAL_POW);
+    const rNext = r0 + (r1 - r0) * Math.pow(Math.min(1, (i + 1) / (rings - 1)), RADIAL_POW);
+    const reach = Math.max((Math.PI * 2 * r) / sectors, rNext - r) / 2;
     for (let j = 0; j < sectors; j++) {
       const a = (j / sectors) * Math.PI * 2;
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
-      const col = farColumn(sample(x, z), means);
+      const col = farColumn(sample(x, z), means, reach);
       positions[v] = x; positions[v + 1] = col.y; positions[v + 2] = z;
       colors[v] = col.r; colors[v + 1] = col.g; colors[v + 2] = col.b;
       v += 3;

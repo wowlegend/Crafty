@@ -37,9 +37,11 @@ export function computeHeight(noise2D, worldX, worldZ) {
   n += noise2D(worldX * 0.05, worldZ * 0.05) * 0.1;
 
   const highland = Math.max(0, noise2D(worldX * 0.0018, worldZ * 0.0018) - HIGHLAND_THRESHOLD);
-  const baseHeight = 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent);
+  const land = 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent);
+  const river = riverAt(noise2D, worldX, worldZ, continent);
+  const baseHeight = river.strength > 0 && land > RIVER_BED_Y ? land - (land - RIVER_BED_Y) * riverCut(river, land) : land;
 
-  return { continent, moisture, temperature, n, baseHeight };
+  return { continent, moisture, temperature, n, baseHeight, river };
 }
 
 // THE WILD LANDS (World W1, DECISIONS 2026-12-13; Kevin: "immersive, expansive and never-ending, like a real world like
@@ -121,4 +123,74 @@ export function wildRelief(noise2D, worldX, worldZ, continent) {
   }
   const foothills = (noise2D(worldX * 0.0036 + 2909, worldZ * 0.0036 + 1663) * 0.5 + 0.5) * FOOTHILL_AMP;
   return wild * inland * (peaks + foothills);
+}
+
+// RIVERS (World W2; REVIEW:world-w1:rivers). A river runs where a low-frequency noise crosses zero, so it is a line that
+// wanders for kilometres, never a dot, and the lines form a network of channels about a kilometre or two apart. Its
+// bed sits RIVER_BED_DEPTH under the sea's own level, which makes every river the sea's water: the voxels fill it
+// (oceanProfile.js seaFillsCell), a swimmer swims in it, the ocean plane covers it, and where a river meets the coast
+// it simply joins the sea, with no water to keep level along a slope. The ground falls to the bed through a valley
+// whose banks climb RIVER_BANK_RUN metres for each metre of height, so a lowland river lies in a shallow vale and a
+// mountain river in a broad gorge.
+//
+// Rivers are born in the high interior and widen toward the sea: they fade out where the continent noise rises past
+// RIVER_SOURCE (the upstream valley runs on a little as a dry gully, its bed above the water), and their channel widens
+// as the continent falls toward the coast. Like the ranges, they are wild-land only: inside the home valley and the
+// lair's arena their strength is 0, so no column there changes (tests/world/rivers.test.js).
+export const RIVER_FREQ = 0.00065;
+/** Meander: the river line's coordinates are pushed about by this much (metres) of a finer noise. */
+export const RIVER_MEANDER = 55;
+export const RIVER_MEANDER_FREQ = 0.0035;
+/** The sea's level (oceanProfile.js SEA_LEVEL), typed here so the height formula imports nothing; a test pins the two. */
+export const RIVER_SEA_LEVEL = 28;
+export const RIVER_BED_DEPTH = 3;
+/** The bed's ground height: the bed's top cell is the floor of this, and the sea fills the cells above it. */
+export const RIVER_BED_Y = RIVER_SEA_LEVEL - RIVER_BED_DEPTH + 0.5;
+/** Half the water's width, metres: at a source, and where the river reaches the coast. */
+export const RIVER_HALF_SOURCE = 4;
+export const RIVER_HALF_MOUTH = 14;
+/** Metres of bank, outward, for each metre the land stands over the bed. */
+export const RIVER_BANK_RUN = 1.7;
+/**
+ * Strength from which a river is drawn as water where nothing reads its voxels (the far field, the ocean plane's reach):
+ * a bed carved this far down lies under the sea's level wherever the land stands under about 75 m, so only the dry
+ * gullies at the sources fall short of it.
+ */
+export const RIVER_WATER_STRENGTH = 0.95;
+/** Continent levels: above RIVER_SOURCE no river; by RIVER_MOUTH (the shore ramp, oceanProfile.js) a river is widest. */
+export const RIVER_SOURCE = 0.45;
+export const RIVER_MOUTH = -0.35;
+/** Past this |noise| no column is near enough a river to be carved: the early out that keeps most columns at one call. */
+const RIVER_REACH = 0.4;
+
+/**
+ * A column's river: { dist (metres from the river's centre line, estimated), halfWidth (metres of water either side of
+ * it), strength (0..1; 1 where the bed lies fully under the water) }. Strength 0 and dist Infinity where none is near.
+ */
+export function riverAt(noise2D, worldX, worldZ, continent) {
+  const none = { dist: Infinity, halfWidth: 0, strength: 0 };
+  const wild = wildness(worldX, worldZ);
+  if (wild === 0) return none;
+  const source = 1 - smooth01(RIVER_SOURCE - 0.2, RIVER_SOURCE, continent);
+  const strength = smooth01(0.35, 0.8, wild) * source;
+  if (strength === 0) return none;
+  const line = (x, z) => {
+    const mx = x + noise2D(x * RIVER_MEANDER_FREQ + 3301, z * RIVER_MEANDER_FREQ - 1907) * RIVER_MEANDER;
+    const mz = z + noise2D(x * RIVER_MEANDER_FREQ - 2711, z * RIVER_MEANDER_FREQ + 4561) * RIVER_MEANDER;
+    return noise2D(mx * RIVER_FREQ - 5059, mz * RIVER_FREQ + 6203);
+  };
+  const v = line(worldX, worldZ);
+  if (Math.abs(v) > RIVER_REACH) return none;
+  // Distance to the line: the noise over its own slope, from a one-metre difference on each axis.
+  const gx = line(worldX + 1, worldZ) - v, gz = line(worldX, worldZ + 1) - v;
+  const dist = Math.abs(v) / Math.max(1e-6, Math.hypot(gx, gz));
+  const mouth = smooth01(RIVER_SOURCE, RIVER_MOUTH, continent);
+  const halfWidth = (RIVER_HALF_SOURCE + (RIVER_HALF_MOUTH - RIVER_HALF_SOURCE) * mouth) * strength;
+  return { dist, halfWidth, strength };
+}
+
+/** How far (0..1) a column of height `land` falls toward the bed: all the way across the water, easing up the banks. */
+export function riverCut(river, land) {
+  const valley = river.halfWidth + Math.max(1, land - RIVER_BED_Y) * RIVER_BANK_RUN;
+  return river.strength * (1 - smooth01(river.halfWidth, valley, river.dist));
 }

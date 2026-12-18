@@ -45,6 +45,9 @@ describe.each(SEEDS)('seed %i: the climate sampler and the terrain worker agree 
   let readings;
   beforeAll(() => {
     send('init', { seed });
+    // A probe is a block edit, and the worker keeps edits across a re-seed: without this, a column the first seed's
+    // run read at the same height reads as the air that probe left.
+    send('load_modifications', { modifications: [] });
     seedClimate(seed);
     readings = [];
     for (const [surfaceY, list] of pickColumns()) {
