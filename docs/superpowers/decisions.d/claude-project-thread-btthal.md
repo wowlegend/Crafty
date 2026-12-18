@@ -47,3 +47,9 @@ D+5. **The horn sends the day's prowlers off, and night 1's pairs come 28 s apar
      could not show the spread. The process fix adds the world, spawnMob and mobTypes paths to
      first-night-awaiting.yml, so a change to what stands near home plays night 1 before it lands, and J1 already
      prints the day's hostile count in its trace for the next reader.
+
+D+6. **The registry refuses a non-ASCII character written as a `\u` escape** (S1 in
+     `scripts/ci/registry-harvest.mjs`). Why: a Python rewrite of #138's registry with json.dumps' default
+     escaped the dashes and accents of 61 rows nobody changed, and a second commit had to restore them byte for byte.
+     Gate: registry-clauses.test.js, mutation-proven (EA1, EA2). Reflection: a row rewritten by script is the common
+     path and nothing checked its form; the process fix is this check, which names ensure_ascii=False in its message.
