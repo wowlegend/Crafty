@@ -257,7 +257,7 @@ function chase(start, player, getFloor, getTop, inside = () => false, ticks = 26
   for (let i = 0; i < ticks; i++) {
     const heightGrid = heightGridAt(e.position.x, e.position.z, e.position.y - 0.5, gridFloor);
     posted.length = 0;
-    onmessage({ data: { type: 'TICK', playerPos: player, now, delta: 0.1, mobs: [buildMobPayload(e, { speed: e.speed, heightGrid })], captureSeed: null } });
+    onmessage({ data: { type: 'TICK', playerPos: player, now, delta: 0.1, mobs: [buildMobPayload(e, { speed: e.speed, heightGrid })], wanderSeed: null } });
     for (const u of posted[posted.length - 1].updates) applyMobUpdate(e, u);
     snapMob(e, getFloor, getTop);
     closest = Math.min(closest, Math.hypot(e.position.x - player[0], e.position.z - player[2]));

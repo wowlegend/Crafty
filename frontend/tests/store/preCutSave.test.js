@@ -11,11 +11,11 @@ import { MAX_ACTIVE_QUESTS } from '../../src/game/questClaim.js';
 import { solveMeleeDamage, solveSpellDamage, mitigateDamage } from '../../src/utils/combat.js';
 import { xpForLevel } from '../../src/game/progression.js';
 import { getWeaponBaseDamage } from '../../src/game/equipment.js';
-import { STRINGS } from '../../src/i18n/strings.js';
 import { tIn } from '../../src/i18n/i18n.js';
+import { toNotification, notificationText } from '../../src/ui/notifications.js';
 
 // A notice as the toast stack shows it in English: a dictionary key with its vars, or plain text as written.
-const noteText = (msg, o) => (Object.prototype.hasOwnProperty.call(STRINGS.en, msg) ? tIn('en', msg, o?.vars) : msg);
+const noteText = (msg, o) => notificationText(toNotification(msg, 'info', o), (k, v) => tIn('en', k, v));
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),

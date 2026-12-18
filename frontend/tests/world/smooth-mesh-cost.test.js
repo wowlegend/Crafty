@@ -7,10 +7,15 @@ import { describe, it, expect, beforeAll } from 'vitest';
 // 12345). Of the smooth path's cost the surface mesher itself is about 2.5 ms; the rest is the columns and the field
 // with their apron. The ceiling sits a quarter over the measure: room for a runner's noise, and red once the smooth path
 // grows by about a third of the cube path's cost (a mesher run three times over reads 2.2 to 2.3; run twice, about 2.0).
-// The meadow (world/meadow.js) stands each grass clump on the smooth mesh in the same call: with it, three runs read 1.66
-// to 1.76. Its first cut, one-metre buckets with no solved triangles, read 2.36 and failed here.
+// Time is this thread's CPU time, not the wall clock: on a busy runner the wall clock also counts the time the thread
+// waits for a core, which the longer smooth path pays more of (wall-clock best-of-5 read 2.14 and 2.20 on CI; on a
+// 4-core box under six spinning loops it read 1.9 to 2.7). Each round's two paths are read as a pair over the same
+// chunks and the median pair stands, so one round that a burst of load or a collection lands in cannot move it. Thread
+// CPU time with the median of 9 pairs read 1.61 to 1.73 idle and 1.59 to 1.73 under those six loops.
+// The meadow (world/meadow.js) stands each grass clump on the smooth mesh in the same call: with it, three wall-clock runs read
+// 1.66 to 1.76. Its first cut, one-metre buckets with no solved triangles, read 2.36 and failed here.
 const CEILING = 2.1;
-const ROUNDS = 5;
+const ROUNDS = 9;
 const SIDE = 4; // 16 chunks a round, each round on ground no earlier round built (the worker caches nothing by key)
 
 let handler;
@@ -21,20 +26,21 @@ beforeAll(async () => {
   await import('../../src/world/terrain.worker.js');
 });
 
-/** Milliseconds a chunk, generate and mesh, over a SIDE x SIDE block of wild chunks at (x0, z0), after one warm chunk. */
+/** CPU milliseconds a chunk, generate and mesh, over a SIDE x SIDE block of wild chunks at (x0, z0), after one warm chunk. */
 function msPerChunk(ground, x0, z0) {
   send('init', { seed: 12345, ground });
   send('generate', { cx: x0 - 1, cz: z0 - 1 });
   posted.length = 0;
-  const t = performance.now();
+  const start = process.threadCpuUsage();
   for (let i = 0; i < SIDE; i++) for (let j = 0; j < SIDE; j++) send('generate', { cx: x0 + i, cz: z0 + j });
-  const ms = (performance.now() - t) / (SIDE * SIDE);
+  const spent = process.threadCpuUsage(start);
+  const ms = (spent.user + spent.system) / 1000 / (SIDE * SIDE);
   expect(posted.filter((m) => m.type === 'chunk_mesh'), `SETUP: ${ground} built every chunk`).toHaveLength(SIDE * SIDE);
   return ms;
 }
 
 describe('smooth ground costs a bounded multiple of cubes to build', () => {
-  it(`the best of ${ROUNDS} interleaved rounds stays under ${CEILING}x the cube path`, () => {
+  it(`the median of ${ROUNDS} paired rounds stays under ${CEILING}x the cube path`, () => {
     const smooth = [], cubes = [];
     for (let r = 0; r < ROUNDS; r++) {
       // Wild land (about 1.6 km out) with hills, valleys and water; the two paths build the same chunks each round.
@@ -42,7 +48,8 @@ describe('smooth ground costs a bounded multiple of cubes to build', () => {
       smooth.push(msPerChunk('smooth', x0, z0));
       cubes.push(msPerChunk('cubes', x0, z0));
     }
-    const ratio = Math.min(...smooth) / Math.min(...cubes);
-    expect(ratio, `smooth ${Math.min(...smooth).toFixed(2)} ms, cubes ${Math.min(...cubes).toFixed(2)} ms a chunk`).toBeLessThan(CEILING);
+    const pairs = smooth.map((ms, r) => ms / cubes[r]).sort((a, b) => a - b);
+    const ratio = pairs[(ROUNDS - 1) / 2];
+    expect(ratio, `pairs ${pairs.map((p) => p.toFixed(2)).join(', ')}`).toBeLessThan(CEILING);
   });
 });

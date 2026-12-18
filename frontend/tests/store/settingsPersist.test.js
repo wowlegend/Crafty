@@ -33,10 +33,9 @@ describe('M6 settings-persistence sanitize (clamp + whitelist)', () => {
     expect(sanitizeSettings('nope')).toEqual({});
   });
 
-  it('exposes the 6 dial defaults', () => {
-    // frameCap joined 2026-09-26 (the 60 fps cap, perf plan Task 4).
+  it('exposes the 6 dial defaults and the locale', () => {
     expect(Object.keys(SETTINGS_DEFAULTS).sort()).toEqual(
-      ['frameCap', 'juiceIntensity', 'lookSensitivity', 'masterMuted', 'musicVolume', 'sfxVolume']
+      ['frameCap', 'juiceIntensity', 'locale', 'lookSensitivity', 'masterMuted', 'musicVolume', 'sfxVolume']
     );
   });
 });

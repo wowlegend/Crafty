@@ -59,7 +59,13 @@ const BUDGETS = [
   // MobModel's ready state; the models, the loader and useShadersBuilt are lazy chunks), likewise.
   // The seeded game rolls (game/simRandom.js and the streams its callers take, so one `?seed=` replays a night), 459 B
   // after their seed read was cut to a regex, likewise, keeping the 38 B main had left (item 795).
-  { name: 'index', max: 670_151, actualAtWrite: 670_113 },
+  // Every game notice as a string key in both dictionaries, the Settings language row and its saved locale, and a chest's
+  // owed drop, 1,980 B, likewise, keeping those 38 B (item 819).
+  // The slam, zone and squad steps as pure functions that read the fighting dragon themselves, 541 B, likewise (item 823).
+  // A spell bolt's hit on the dragon as bossCombat's spellOnDragon, 72 B, likewise (item 824).
+  // The Hearth's eased ground (world/heightAt.js hearthGrade and the outpost's squares, which the main thread's climate
+  // sampler reads as the worker does), 517 B, likewise, keeping the same 38 B (item 826).
+  { name: 'index', max: 673_261, actualAtWrite: 673_223 },
   // three 0.187 makes this chunk 73,708 B larger than 0.172 did on the same app source (671,263 -> 744,971 B; DECISIONS
   // 2026-12-01 item 559). The ceiling is that measure plus the ~8% the others keep.
   { name: 'three', max: 805_000, actualAtWrite: 744_971 },

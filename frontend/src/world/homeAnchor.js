@@ -44,12 +44,53 @@ export const HEARTH_FIRE = Object.freeze({ color: '#FFB050', intensity: 1.6, dis
  */
 export const HEARTH_BRAZIER = Object.freeze({ x: 2.4, z: 2.4 });
 
+/** Metres from (x, z) to the square of half-width `half` centred on (cx, cz), 0 on it. */
+const squareDistance = (x, z, cx, cz, half) => Math.hypot(Math.max(Math.abs(x - cx) - half, 0), Math.max(Math.abs(z - cz) - half, 0));
+
+/** Metres from (x, z) to the pad's square footprint, 0 on it. */
+export function hearthDistance(x, z) {
+  return squareDistance(x, z, 0, 0, HEARTH_RADIUS);
+}
+
+/**
+ * How far out the land eases from the pad's height to its own (world/heightAt.js hearthGrade). The natural grade round
+ * the origin runs 45 to 54, so over 12 m the steepest the eased ground gets is about 0.75 m a metre: walkable, and a
+ * slope rather than a step on smooth ground.
+ */
+export const HEARTH_BLEND = 12;
+
+/**
+ * Metres from (x, z) to the outpost's flat stone: the pad or a building's terrace (stampHub), 0 on either. The land is
+ * eased from all of them, because a terrace is cut to the pad's height and natural ground a metre over it beside the
+ * terrace is a step too, and the smooth surface sags a quarter metre where it meets the cut.
+ */
+export function outpostDistance(x, z) {
+  if (Math.abs(x) > OUTPOST_REACH || Math.abs(z) > OUTPOST_REACH) return Infinity;
+  let d = hearthDistance(x, z);
+  for (const b of HUB_BUILDINGS) d = Math.min(d, squareDistance(x, z, b.pos[0], b.pos[1], HUB_PAD));
+  return d;
+}
+
+/** Within this many metres of the pad no tree grows: the Hearth's ground is open, and a trunk there walls a marcher. */
+export const HEARTH_CLEAR = 6;
+
 // The 4 origin chunks the plinth touches: cx,cz in {-1,0} (world [-16,16) spans the corner quad).
 export function isHearthChunk(cx, cz) {
   return (cx === -1 || cx === 0) && (cz === -1 || cz === 0);
 }
 
 const idx = voxelIndex;
+
+/**
+ * How many cells under the cap the pad and the buildings' terraces are stone whatever the land held. A column walked
+ * down from the sky meets the stone's top, then its bottom (the cube mesher draws a face where a cube meets natural
+ * ground), and no ground surface under it: a shallow plinth read as a slab over the next cave. The plinth lies within the
+ * cells where the smooth field takes a cube for ground (world/smoothMesher.js GROUND_CUBE_DEPTH), or the field draws a
+ * surface inside the stone between the two. Stone deeper than a spawn's solid probe
+ * (game/mobFloor.js SPAWN_SOLID_DEPTH, 4) keeps the pad ground to a spawn, an orb and a dropped item; a literal, so the
+ * boot bundle does not take the floor module for one number (hearth-ground-gates reads them together).
+ */
+const PLINTH_DEPTH = 5;
 
 // Flatten the Hearth footprint in THIS chunk to a solid plinth capped at HEARTH_Y, clearing
 // everything above (natural hills / trees / overhang). Must run AFTER the main gen + foliage
@@ -68,11 +109,11 @@ export function stampHomeAnchor(blocks, cx, cz) {
         if (out <= HEARTH_APRON) raiseTo(blocks, lx, lz, HEARTH_Y - out);
         continue;
       }
-      // Fill any gap (air/water) up to the cap so the platform never floats; keep natural rock.
+      // Fill any gap (air/water) up to the cap so the platform never floats; keep natural rock below the plinth.
       for (let y = 0; y <= HEARTH_Y; y++) {
         const i = idx(lx, y, lz);
         const b = blocks[i];
-        if (b === 0 || b === 9) blocks[i] = STONE; // 0=air, 9=water
+        if (y >= HEARTH_Y - PLINTH_DEPTH || b === 0 || b === 9) blocks[i] = STONE; // 0=air, 9=water
       }
       blocks[idx(lx, HEARTH_Y, lz)] = STONE;       // a clean stone cap
       for (let y = HEARTH_Y + 1; y < CHUNK_HEIGHT; y++) blocks[idx(lx, y, lz)] = 0; // clear above
@@ -102,6 +143,10 @@ function raiseTo(blocks, lx, lz, top) {
 // sits FLUSH on the grade — covers the largest footprint (forge 3.4 wide -> half 1.7) + a margin.
 export const HUB_PAD = 3;
 
+// Past this on either axis no flat stone of the outpost is within HEARTH_BLEND: computeHeight reads every column of the
+// world, and all but the home valley's skip the five squares.
+const OUTPOST_REACH = Math.max(HEARTH_RADIUS, ...HUB_BUILDINGS.map((b) => Math.max(Math.abs(b.pos[0]), Math.abs(b.pos[1])) + HUB_PAD)) + HEARTH_BLEND;
+
 // Flatten a small terrace under EACH frontier-outpost building (world/hubLayout.js HUB_BUILDINGS) to
 // HEARTH_Y — same fill/cap/clear as stampHomeAnchor. Per-building patches (NOT one big disc) keep the
 // natural terrain + trees BETWEEN buildings, so the outpost reads as a settlement carved into the
@@ -125,7 +170,7 @@ export function stampHub(blocks, cx, cz) {
       for (let y = 0; y <= HEARTH_Y; y++) {
         const i = idx(lx, y, lz);
         const bb = blocks[i];
-        if (bb === 0 || bb === 9) blocks[i] = STONE; // 0=air, 9=water -> fill the gap so nothing floats
+        if (y >= HEARTH_Y - PLINTH_DEPTH || bb === 0 || bb === 9) blocks[i] = STONE; // 0=air, 9=water: nothing floats
       }
       blocks[idx(lx, HEARTH_Y, lz)] = STONE;       // a clean stone foundation cap
       for (let y = HEARTH_Y + 1; y < CHUNK_HEIGHT; y++) blocks[idx(lx, y, lz)] = 0; // clear above

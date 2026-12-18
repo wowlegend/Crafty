@@ -19,6 +19,7 @@ import { renderHook, act, cleanup } from '@testing-library/react';
 import { useQuestSystem } from '../../src/QuestSystem.jsx';
 import { emitMobKill } from '../../src/game/mobKillBus.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { notificationText } from '../../src/ui/notifications.js';
 
 describe('achievements unlock exactly once per batch', () => {
   beforeEach(() => {
@@ -48,7 +49,7 @@ describe('achievements unlock exactly once per batch', () => {
     killBatch(2);
     const unlocks = unlockToasts(result);
     expect(unlocks.length, `the same achievement announced itself ${unlocks.length} times in one batch`).toBe(1);
-    expect(unlocks[0].text).toMatch(/Warrior/);
+    expect(notificationText(unlocks[0])).toMatch(/Warrior/);
   });
 
   it('and it announces at all — the presence control for the assertion above', () => {
@@ -70,7 +71,7 @@ describe('achievements unlock exactly once per batch', () => {
     killBatch(25);
     const unlocks = unlockToasts(result);
     expect(unlocks.length, 'two distinct thresholds should announce twice').toBe(2);
-    expect(new Set(unlocks.map((u) => u.text)).size, 'the same achievement was announced twice').toBe(2);
+    expect(new Set(unlocks.map((u) => notificationText(u))).size, 'the same achievement was announced twice').toBe(2);
   });
 
   it('the stats keep counting correctly across a batch — the fix must not lose kills', () => {

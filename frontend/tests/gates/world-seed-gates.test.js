@@ -22,14 +22,16 @@ import { useGameStore } from '../../src/store/useGameStore';
 // Rivers (heightAt.js riverAt) moved the ocean column's baseHeight (a river's carving reaches into its shore-ramp
 // share, under 1% of its surface) and the ocean chunk's cave probe a cell; chunk (2, 153)'s second ground column moved to
 // one that seed 777 builds differently, since 777's own rivers lowered the old one to the same air.
+// The Hearth's eased ground (heightAt.js hearthGrade) set the origin to the pad's height, 51.5 under every seed, and
+// moved (17, -9), 4 m from the forge's terrace, a part of the way toward it; its climate fields kept their pins.
 //
 // Not checked here: that a seed other than 12345 gives a playable world (New World writes 12345), or that the Hearth,
 // shrines and Blight Heart follow a re-seed (they are placed for 12345).
 
 // [x, z, continent, moisture, temperature, n, baseHeight]
 const HEIGHTS_12345 = [
-  [0, 0, 0, 0.5, 0.5220272095221943, 0.5, 49],
-  [17, -9, 0.08151987366981857, 0.672555260289957, 0.42158463760742976, 0.708077373654363, 52.74539272577853],
+  [0, 0, 0, 0.5, 0.5220272095221943, 0.5, 51.5], // the Hearth's pad (heightAt.js hearthGrade)
+  [17, -9, 0.08151987366981857, 0.672555260289957, 0.42158463760742976, 0.708077373654363, 51.82287959557221], // eased toward the forge's terrace
   [-250, 413, 0.5111495257635119, 0.7958978011411237, 0.8186597818582595, 0.3260635006754277, 47.548476132899765],
   [1024, -2048, 0.0015629169152968922, 0.7534995278487959, 0.6285983366889561, 0.28819539612280487, 53.036293548240636], // wild lands (World W1)
   [3001, 2999, 0.4399494706966449, 0.5052807191914623, 0.3041716429326247, 0.42245582107340707, 60.083135319652726], // wild lands (World W1)
@@ -69,7 +71,7 @@ describe("seed 12345 builds today's terrain", () => {
     for (const [x, z, ...want] of HEIGHTS_12345.slice(1)) {
       expect(computeHeight(noise2D, x, z).baseHeight, `(${x}, ${z}) did not move under seed 777`).not.toBeCloseTo(want[4], 6);
     }
-    expect(computeHeight(noise2D, 0, 0).baseHeight, 'the origin is seed-blind, which is why it pins nothing').toBe(49);
+    expect(computeHeight(noise2D, 0, 0).baseHeight, 'the origin is seed-blind, which is why it pins nothing').toBe(51.5);
     for (const [x, y, z, want] of CAVES_12345) expect(noise3D(x * 0.04, y * 0.08, z * 0.04)).not.toBeCloseTo(want, 6);
     for (const [x, z, salt, want] of VEG_12345) expect(vegRandom(777, x, z, salt)).not.toBeCloseTo(want, 6);
   });

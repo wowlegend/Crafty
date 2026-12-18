@@ -19,6 +19,244 @@
 
 ---
 
+## 2026-12-18 (world: the Hearth's ground) — [KEVIN] "immersive, expansive and never-ending, like a real world like Zelda"
+
+825. **The land round the Hearth eases to the pad's height, and nothing grows on it** (`world/heightAt.js` hearthGrade,
+     `world/homeAnchor.js` outpostDistance, `terrain.worker.js` foliage). On smooth ground the pad's apron of cube steps
+     stood 1.26 to 1.6 m over the land beside it at x -13, past a mob's STEP_UP 1.25, and the siege's marchers wedged
+     there (registry REVIEW:first-night:marchers-stall-se); two trees grew inside the band. The watchtower's terrace was
+     worse: cut to the pad's height into land at 46, its west side stood as a wall 6 m high. Now the ground under the pad
+     and the four buildings' terraces is half a cell over HEARTH_Y, so the smooth surface meets their stone tops, and
+     out from them it eases to the land's own height over 12 m (smoothstep, steepest about 0.75 m a metre), raising a
+     dip and lowering a rise alike; the apron stays as a guard and stamps nothing on seed 12345. No tree grows within
+     6 m of the pad. The surface takes cubes for air and bends down to meet them, so a grass blade with a column
+     beside its four whose top is no longer ground (the stone, a dug cell) is left out, across a chunk's edge too
+     (smoothChunk.js liftBlades, topKept). `hearth-ground-gates` builds the home chunks in the worker and walks out
+     14 m from every column of the pad's four sides: steepest step under STEP_UP, the pad's edge a kerb under half a
+     metre, no tree within 6 m, every blade on the ground within 0.2 m. Mutation-proven: no grade, a pad-only grade,
+     no tree exclusion and no neighbour check each go red there, and a 2x2 blade check goes red in
+     `smooth-ground-worker-gates`. Pins re-taken with the reason in each file: the origin's height (51.5, still
+     seed-blind), (17, -9) eased toward the forge's terrace, chunk (0, 0)'s cube digest; the highland swell's probe moved
+     to (40, 0), outside the grade. Left to First Night: a J1 seed 2 take, and marchStep's count of progress.
+
+826. **The boot ceiling takes the grade's 517 B** (`scripts/ci/bundle-budget.mjs`). The main thread's climate sampler
+     reads columns through computeHeight, so it carries hearthGrade and the outpost's squares (homeAnchor.js,
+     hubLayout.js) as the worker does, or the ground the player walks and the ground the far field and footsteps read
+     would disagree near the Hearth. Measured: main 670,113 B, this branch 670,630 B; the ceiling becomes 670,668,
+     keeping main's 38 B.
+
+827. **stuck-in-rock-gates stands its wall cases on a wall a player built** (`tests/gates/stuck-in-rock-gates.test.jsx`).
+     Its scan for open ground beside a wall 3 m high round the spawn found only the watchtower terrace's cut and the
+     apron's steps, the defects item 825 removes; the wall is now stone two blocks thick and four high at x 24 and 25,
+     z -12 to -4, loaded as modifications, and the landing case inside chunk 1_1 picks the first column whose eight
+     neighbours stand level (its fixed (20.5, 20.5) now stands on eased ground with a lower neighbour). All 25 pass.
+     Reflection: the gate's setup had pinned two terrain defects for months, and only removing them showed it; the
+     process fix is gates-and-probes.md 0c (a setup that hunts the world for a hazard builds it when the world has
+     none) and game-code.md's rule that ground round a placed thing is shaped in the height field, not raised as cells.
+     CI's knip then caught HEARTH_CLEAR as a second name for HEARTH_APRON; it is its own 6 now. I had run lint and the units but not knip, which prepare's
+     build check skips; that fix is row REVIEW:world-hearth:prepare-knip, since #146 is changing land.mjs now.
+
+828. **The pad and the terraces are stone five cells deep, whatever the land held** (`world/homeAnchor.js`
+     PLINTH_DEPTH). With the land eased to the pad's top, its smooth surface lay inside the pad's two cells of stone,
+     and a column walked down from the sky met the stone's top, then its bottom face (the cube mesher draws one where a
+     cube meets natural ground), and no ground under it: the pad read as a slab over the next cave, and every
+     spawnMob on a ring round a player on the pad was refused (CI e2e world-hitstop on b40c0910, both tests, three
+     tries each). Five cells is past a spawn's four-cell solid probe (game/mobFloor.js SPAWN_SOLID_DEPTH), written as a
+     literal because importing the floor module put a ninth chunk into the boot set. hearth-ground-gates reads every
+     column of the pad and the terraces with the floor walk the game runs and every inner column as a spawn would;
+     chunk (0, 0)'s cube digest is retaken. Reflection: my offline gate read the drawn surface from above and never
+     walked a column down, the way the game's probes do; the step that was missing is "read new ground with the
+     game's own probes", now in the gate.
+
+829. **A cube in place of ground near its column's top is ground to the smooth field, barely** (`world/smoothMesher.js`
+     GROUND_CUBE_DEPTH 6, CUBE_FIELD 0.05). The field took every cube for air, so beside the pad's and the terraces'
+     stone the ground's surface bent down into a trough between the column centres, 1.4 to 3 m under the pad's top
+     on most bearings: a mob's ground snap refused the step (game/localPath.js STEP_UP), and CI e2e
+     pause-freezes-world's zombie stood 7.9 m out at the pad's edge for 60 s, three tries of three on dc4add11. A cube
+     within six cells of the natural top now holds at most 0.05 to the field: the ground keeps its own shape up to the
+     cube's side, and where the cube meets air the field crosses within 0.05 of the cube's centre, inside it, behind
+     the face the cube mesher draws. Deeper cubes stay air: wrapped that way, a dungeon's inner corners drew bevels of
+     ground in the room's air (smooth-ground-worker-gates' dungeon case went red at 150 vertices). Not drawing the
+     surface at cube faces was tried first and opened the mesh, with slits at a cave on the bedrock. The window takes
+     in the whole plinth (828), or a surface inside the stone reads as a gap to a column walked down. hearth-ground-
+     gates walks a mob onto the pad from 64 bearings with the game's floor rule. Reflection: 828's gate read each
+     column at its centre, where the ground read flush, and the trough lay between centres; an e2e mob found it. The
+     process fix is gates-and-probes.md 0d: ground a mob must cross is walked in steps under a cell, not sampled.
+
+## 2026-12-18 (REVIEW:w3b:row25-callers-unit-blind: the spell's burn and the creatures' skills) — [LOOP]
+
+824. **A spell bolt's hit and a creature's skill reach the dragon through pure steps** (`game/bossCombat.js`
+   `spellOnDragon`, `game/creatureSkills.js` `creatureSkillCasts`). The last two frame-loop reads of the dragon move
+   into node-run steps, as items 820 and 821 did for the slam, zones and squad: `dragon-reach-gates` burns the dragon
+   with a fireball in reach, misses it past a sphere's reach, and has a scorchnewt's skill land only on a grounded
+   dragon (mutation-proven). `ON_THE_GROUND` is one export the three ground-bound callers share. The boot ceiling
+   rises 72 B for the bolt's step. **Reflection:** five callers moved over two items with the same pattern; a caller
+   that reads a shared list inline is now a review smell, and the row closes in node with its browser half on
+   W3B:dragon-e2e-mutants-unrun.
+
+## 2026-12-18 (REVIEW:w3b:row25-callers-unit-blind: the boot budget for the dragon-reach steps) — [LOOP]
+
+823. **The boot budget rises 541 B to 672,672 B for the slam, zone and squad steps** (`scripts/ci/bundle-budget.mjs`).
+   Items 820 and 821 moved three frame-loop reads of the dragon into pure steps (`applySlam`, `tickZoneEffects`,
+   `squadOrders`) that take the dragon record and its options, so a gate can run them in node; the three systems load
+   at boot, and the steps cost 541 B over the inline code they replace. Nothing to cut that is not the point of the
+   change; the 38 B of slack main had left is kept. **Reflection:** prepare caught this before any push, as item 799
+   meant; a pure-step refactor in a boot system is not free, so a lane that does one measures the boot chunk before it
+   asks for a landing.
+
+## 2026-12-18 (REVIEW:w3b:row25-callers-unit-blind: the slam reaches the dragon in node) — [LOOP]
+
+820. **The slam's step is `applySlam`, and a gate slams beside the dragon** (`game/hurl.js`, `world/HurlSystem.jsx`).
+   The slam read the dragon through bossTargets inline in the frame loop, so a slam that read the mobs alone left the
+   unit suite green. The whole step moves to a pure function that reads bossTargets itself, and `slam-dragon-gates`
+   hits a fighting dragon at its body's edge and misses one that is not fighting (mutation-proven). The row stays
+   open for the squad, zone and burn mutants, which only the browser reaches. **Reflection:** a caller that reads a
+   shared target list inline is a seam no unit test crosses; moving the read inside the pure step is what made it
+   testable, the pattern for the three systems left.
+821. **The zones and the squad read the dragon through their pure steps too** (`game/elementZones.js`
+   `tickZoneEffects`, `game/squadAI.js` `squadOrders`). Same seam as 820: each frame loop read bossTargets inline, so a
+   caller that read the mobs alone, or dropped `groundOnly`, stayed green. `dragon-reach-gates` now burns a grounded
+   dragon and spares one in the air, and has an ally strike it only on the ground (mutation-proven). The spell's burn
+   and the creature skills' caller remain on the row.
+822. **The ground-cost gate reads thread CPU time and the median of 9 paired rounds** (`tests/world/
+   smooth-mesh-cost.test.js`, the world thread's gate; its 2.1 ceiling is unchanged). Wall-clock best-of-5 read 2.14
+   and 2.20 on CI unit runs and blocked #146: on a busy runner the wall clock counts the wait for a core, which the
+   longer smooth path pays more of (1.9 to 2.7 on a 4-core box under six spinning loops). Thread CPU time with each
+   round's two paths paired over the same chunks read 1.61 to 1.73 idle and 1.59 to 1.73 under the same load, and a
+   mesher run three times over still goes red. **Reflection:** a timing gate in a parallel suite measures the
+   scheduler unless it reads the thread's own clock; `process.threadCpuUsage` (Node 24) is the default for any
+   new cost gate here.
+
+## 2026-12-18 (the boot ceiling takes the translated notices and the language setting) — [LOOP]
+
+819. **The `index` ceiling rises 1,980 B to 672,131 B** (`frontend/scripts/ci/bundle-budget.mjs`). The notice keys in
+   both dictionaries (item 816), the Settings language row with its saved locale (item 815) and a chest's owed drop
+   (item 814) load at boot, and `prepare` measured the merged branch at 672,093 B. A raise, not a cut: the strings are
+   what a Chinese player reads on the first toast, so they cannot wait for a lazy chunk. **Reflection:** `prepare`'s
+   build (item 799) caught the overrun before any push, as it was built to; the cost was a held lock while the raise
+   was written. A lane that adds boot strings runs `npm run build` and the budget before it queues.
+
+## 2026-12-18 (AUDIT:ultra-1101:5-render-2: the dragon's fireball reads from the way it flew) — [LOOP]
+
+809. **A fireball's hit reads from 4 m back along its flight** (`game/dragonMoves.js` `fireballSource`,
+   `render/BossEntity.jsx`). It bursts on its mark and hits a player within 1.6 m of it, so the burst point that was
+   passed as the hit's source stood beside the player's feet, and the damage glow pointed wherever the player stood off
+   the mark. Read back along the flight, as an arrow's hit already is, the glow points toward the dragon. Lava keeps
+   its zone centre: the glow points at the middle of the burn and the way out is away from it. Gated through the real
+   store in `tests/gates/dragon-hit-source-gates.test.js` (mutation-proven); the row closes.
+810. **A spell press counts as a cast only when its projectile goes out** (`EnhancedMagicSystem.jsx`,
+   `Components.jsx`). The call site counted every press after castSpell, so a press with no mana or no life added a
+   cast to the Stats panel and the spell achievements. castSpell now counts at the one place it returns true, the
+   producer of the fact, and the call site no longer counts. Gated in `tests/gates/cast-outcome-gates.test.jsx`
+   (mutation-proven); REVIEW:w2f:spell-stat-counts-refused-casts closes.
+811. **With a voidhand block held, T hurls it and F slams it, and a grab ends a heavy's charge**
+   (`input/expressVerbs.js`, `input/primaryInput.js`, `Components.jsx`). The voidhand design re-skins the held
+   clicks and suppresses melee and spell; the express keys came later and were never re-skinned, so T swung the sword
+   and F cast through a full hand. They now take the clicks' verbs (a design call: the keys mirror the buttons they
+   stand for), and a release with a block in hand cancels the charge as the press already refused one. Gated in
+   `combat-keybind-gates` and `primary-input-gates` (mutation-proven); ACTIVE_PLAN:bakeoff:candidate:t-swings-the-sword
+   closes.
+812. **A save with no progression slice loads a fresh build-day record** (`store/useGameStore.jsx`). It loaded an
+   empty ember bar but kept the session's build-day record, another world's spent allowance; the test that pinned
+   that reading changes with it (REVIEW:w2f:slice-less-build-day closes).
+813. **Reflection.** The row's earlier pass gave each hit "a source" and stopped there; a source is only right when
+   the angle it makes is. The gate now reads the angle the store writes for a placed geometry where the wrong source
+   would point the other way, which is the shape any later hit-direction gate should take. The cast count makes the
+   same point from the other side: a fact is counted where it is produced, not where a caller guesses it happened.
+814. **A chest mined before its placement's answer pays back the chest** (`world/cellEdits.js`, `world/mineAtHit.js`,
+   `world/placeAtHit.js`). The mine decided its drop from the `chests` Map, written only on the answer, so it paid one
+   wood. The batch now says at the post what its cells drop and the single mine takes it at the click. Two exploits
+   the first cut opened, a second chest from stone placed in the same cell and a chest drop for a stone the worker
+   holds, are gated too (`build-edit-order-gates`, mutation-proven); REVIEW:l7:chest-mined-before-its-answer-pays-wood
+   closes. **Reflection:** a fix that adds a ledger must be fuzzed against the ledger's own races; writing the two
+   neighbouring interleavings as tests found both exploits before a review did.
+815. **Settings has a language button, and the choice is saved** (`ui/GamePanels.jsx`, `game/settingsPersist.js`).
+   The only locale control was the DEV showcase's and the locale was never saved, so the shipped game had a full
+   Chinese translation no player could reach. The toggle sits in Settings beside the other dials (a design call: the
+   pause menu is where a player looks for it, and the title screen keeps its one button); a boot restores the saved
+   locale through setLocale, never by a raw write. AUDIT:replica-1101:4-ui-10 closes, and the three rows it made latent
+   (4-ui-7, 4-ui-8, 5-render-7) now bite a real player.
+816. **Every game notice is a string key** (`ui/notifications.js`, `game/rewardNotice.js`, the quest, loot, XP,
+   weather and talk call sites). Toasts passed English sentences, so a Chinese player read achievements, rewards,
+   drops and weather in English. A var may be a key or a list joined by the locale's separator, and a notice raised
+   with `each` skips the key dedupe so two rewards both show. `notice-literal-gates` scans every addNotification
+   call and fails a literal or an unknown key (mutation-proven); REVIEW:w2d:notifications-english-literals closes.
+   **Reflection:** five tests read `n.text`, an implementation detail; they now read what the player sees through
+   `notificationText`, so the next change to the toast's shape will not break them.
+817. **J1 misses a night whose marcher stood 30 s short of the brazier** (`scripts/visual/_firstNight.mjs`). The
+   verdict read health, engagement and the flame, so a wedged siege read as a flat flame, not as the stall it was. The
+   probe times each marcher's longest stand within 3 m of one point every tick on the play clock, and an unread hold is
+   a miss (`first-night-trace-gates`, `first-night-verdict-gates`, mutation-proven). The ramp at the Hearth's raised
+   step stays with the world lane; REVIEW:first-night:marchers-stall-se stays open until a J1 take reads under 30 s.
+   **Reflection:** a row's acceptance named a number no instrument read; writing the instrument first turns the next
+   take into evidence. A row whose acceptance has no reader should get one before its fix.
+818. **The dragon give-up gate stands six minutes and plays a kill and a return**
+   (`boss-persistence-hook-gates`). A minute's stand passed a lair re-armed by a timer at 70 s, and no case killed a
+   quietly resumed fight, so a quiet flag never cleared kept the return's entrance off and stayed green. Both mutants
+   (MA1, MA2) now go red; REVIEW:w3b:give-up-gate-gaps closes. **Reflection:** a stand's length was picked by feel; it
+   is now asserted against the cycle it guards, so a later change to the retry timing breaks the setup, not the proof.
+
+## 2026-12-18 (REVIEW:first-night:j1-engaged-spread: a pair of marchers arrives together) — [LOOP]
+
+806. **A pair's two members stand on one radius from the Hearth** (`night/siegeRun.js`). Night 1 sends each wave as
+   pairs, one member per flank, but each member drew its own radius on the 20 to 30 m band, so one could stand 7 m
+   further out than its partner. Seed 2's J1 trace shows the bot meeting the near member while the far one is still
+   walking, and killing both before either reaches the brazier: the flame never dipped. The first member of a pair
+   now sets the radius its partner stands on; the draw still happens, so the night's later rolls are the same, and a
+   partner the ring refuses there is placed anywhere on the band. Gated in `night/siegeRun.test.js` (mutation-proven:
+   the shared radius, the fallback and the pair key). J1 seeds 1 and 2 judge whether the flame now dips on both.
+807. **Reflection.** The flame check failed on seed 2 for a reason only the trace showed: the pair's members were
+   spaced in time but not in distance. A siege lever is judged on the trace of a played night, not on the wave
+   table; the trace helpers now sit under a node gate (item 801), so the next lever can be read the same way.
+808. **QUEUE:Q45 closes: a seeded night replays in node to one state hash** (`tests/gates/_headlessNight.js`,
+   `tests/gates/sim-replay-gates.test.js`). The headless night composes the real spawn door, ambient refill, group
+   placer, siege director, wander re-roll and melee roll on the streams the game gives them, over a flat world with a
+   guard at the Hearth, and hashes mobs, siege, flame and kills at dawn. Seed 1 twice reaches one hash and seed 2
+   another; a second case reads that a night was played. Math.random slipped into the wander, the crit, the group
+   spread or the siege radius, or a seed that does not restart the streams, turns it red. The row's second clause
+   (no Math.random in sim paths) is met where it matters: what is left there is looks or the rng default of a pure
+   module whose game caller passes a stream, and a draw that reaches a replayed module splits the hash.
+
+## 2026-12-18 (QUEUE:Q45: the AI worker's wander takes the run's seed) — [LOOP]
+
+803. **The AI bridge posts the run's seed to the worker on every tick, and the wander re-roll draws from it**
+   (`systems/AIWorkerSystem.jsx`, `workers/ai.worker.js`, `game/mobWander.js`). The worker is its own module realm, so
+   `game/simRandom.js` inside it would hold a fresh seed: the seed has to arrive by message, as `sim:<seed>`. A
+   `?seed=` replay now replays where an idle mob strolls as well as what spawned (mob ids are a spawn counter, so they
+   replay too). The message field was `captureSeed`, posted only under capture, where the bridge never posts; it is
+   now `wanderSeed`, and the unused capture constant is gone. A null seed, as some gates send, still wanders on
+   `Math.random`. Gated in `tests/gates/wander-seed-gates.test.jsx` through the mounted bridge and the real worker
+   (mutation-proven). Q45 keeps one part: the node replay that reaches one state hash twice.
+804. **Reflection.** The wander's seed field was kept as scaffolding with a long comment, posted null on every live
+   tick, and the comment itself said a reader had once taken it for working plumbing. A seam that is always null is
+   not plumbing: wiring it to the run's seed took a dozen lines once a gate could see the post. Item 797's lesson
+   again: put what a replay depends on under a node gate before relying on the replay.
+805. **`land.mjs prepare` lets a fold stand while main has not moved** (`strandedBlocking`). Prepare refused any folded
+   item main lacked, so a PR that only needed a second commit under the lock (a fix for a slow runner, here the
+   wander seed) could not prepare again without unfolding. With main already in the branch nothing has landed since
+   the fold, its numbers still follow main's, and prepare folds the new fragment after them. Once main moves, the
+   refusal stands as before. Gated in `tests/scripts/land.test.js` (mutation-proven both ways).
+
+## 2026-12-18 (First Night: placeholders and the played night's trace) — [LOOP]
+
+800. **`land.mjs prepare` refuses to push a D+n the fold left behind** (`strayPlaceholders`). After the merge and the
+   fold it greps the tree: a D+n outside a code span in prose, or a citation of one in code, fails prepare with the
+   lines, and nothing is pushed. The fragments and the files that teach the notation are left alone. Two such
+   placeholders reached main from #138's hand renumbering: `AUDIT:ultra-1101:5-render-5` cited D-plus-15 for item 768,
+   and `dragonDamagePath.test.jsx` cited D-plus-16 for item 769; both now carry the real numbers. The check also
+   flags a code citation the fold does not renumber, such as "items 797 and D+n", so its writer reshapes it.
+   Gated in `tests/scripts/land.test.js` (mutation-proven: always false, no code-span strip, the manual not exempt,
+   the narrower code pattern).
+801. **The played night's trace readings live in `_firstNight.mjs`, and a node gate drives them** (`distXZ`,
+   `marchersAt`, `hostilesNear`, `traceRound`; `tests/gates/first-night-trace-gates.test.js`). This follows item
+   797: the trace only runs on a GPU in a job that is not required, so its readings are now driven in every unit run
+   on rows the seam's own `mobList` makes. The probe's behaviour is unchanged (mutation-proven, four mutants red).
+802. **Reflection.** A number written by hand escapes every check that numbers by machine: the fold renumbers what
+   the branch touched, and #138 renumbered sixteen items after a lost lock without it, so two citations sat on main
+   as placeholders for a day. The fix is the check at the one step every landing passes (prepare), not a note to be
+   careful. Writing 801's own citation showed the gap in the first version of the check: a code comment reading
+   "items 797 and D+n" was neither renumbered nor flagged, so the check now reads any D+n on a line that cites items.
+
 ## 2026-12-18 (landing tool: unfold) — [LOOP] a fold that never landed goes back to its fragment in one command
 
 791. **`land.mjs unfold` returns a fold that never landed to the branch's fragment** (`scripts/dev/land.mjs`

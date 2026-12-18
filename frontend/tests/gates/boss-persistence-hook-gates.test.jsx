@@ -9,6 +9,7 @@ import { tIn } from '../../src/i18n/i18n.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { notificationText } from '../../src/ui/notifications.js';
 import { makeDragonLoader, makeLazyDragon, DRAGON_RETRIES, DRAGON_RETRY_MS } from '../../src/render/dragonLoader.js';
+import { RETURN_NIGHTS } from '../../src/game/bossTier.js';
 
 // The dragon's calls go to the notification channel: what the hook sent, as the toast stack shows it in English.
 const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [])
@@ -145,8 +146,9 @@ describe('a give-up at the lair leaves the player standing in a quiet lair', () 
   let importer;
   const count = (key) => useGameStore.getState().addNotification.mock.calls.filter(([k]) => k === key).length;
   const tick = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
-  const mountFight = () => {
-    importer = vi.fn(() => Promise.reject(new Error('404')));
+  // `failFor` loads that 404 before the chunk serves (a fix deployed while the player was away): Infinity never serves.
+  const mountFight = (failFor = Infinity) => {
+    importer = vi.fn(() => (importer.mock.calls.length <= failFor ? Promise.reject(new Error('404')) : Promise.resolve({ BossEntity: () => null })));
     const Dragon = makeLazyDragon(makeDragonLoader(importer), {
       notify: (key) => useGameStore.getState().addNotification(key, 'warning'),
       onGiveUp: () => useGameStore.getState().suspendBossEncounter?.(),
@@ -166,8 +168,8 @@ describe('a give-up at the lair leaves the player standing in a quiet lair', () 
   afterEach(() => { cleanup(); useGameStore.setState(real); vi.useRealTimers(); vi.restoreAllMocks(); });
 
   /** Wake the fight at the lair, wound it to 300 HP, and run its chunk to the give-up. */
-  const toGiveUp = async () => {
-    mountFight();
+  const toGiveUp = async (failFor) => {
+    mountFight(failFor);
     await tick(1600);
     expect(useGameStore.getState().bossActive, 'SETUP: the arrival did not wake the dragon').toBe(true);
     expect(count('notice.bossAwakens'), 'SETUP: the instrument does not see the entrance').toBe(1);
@@ -177,10 +179,14 @@ describe('a give-up at the lair leaves the player standing in a quiet lair', () 
     expect(importer, 'SETUP: the first load and its retries').toHaveBeenCalledTimes(1 + DRAGON_RETRIES);
   };
 
-  it('standing still for a minute after the give-up: no second wake, no further fetch, one entrance, one give-up', async () => {
+  // Six minutes, the length of the probe that found a lair re-armed by a timer at 70 s (REVIEW:w3b:give-up-gate-gaps):
+  // a minute's stand passed that build. Three give-up cycles (each a load and its retries) fit in it many times over.
+  const STAND_S = 360;
+  it('standing still six minutes after the give-up: no second wake, no further fetch, one entrance, one give-up', async () => {
     await toGiveUp();
+    expect(STAND_S * 1000, 'SETUP: the stand is shorter than three give-up cycles').toBeGreaterThan(3 * (1 + DRAGON_RETRIES) * DRAGON_RETRY_MS);
     const woke = [];
-    for (let s = 0; s < 60; s++) { await tick(1000); if (useGameStore.getState().bossActive) woke.push(s); }
+    for (let s = 0; s < STAND_S; s++) { await tick(1000); if (useGameStore.getState().bossActive) woke.push(s); }
     expect(woke, 'the fight woke again with the player still standing at the lair').toEqual([]);
     expect(importer, 'the chunk was fetched again with no new arrival').toHaveBeenCalledTimes(1 + DRAGON_RETRIES);
     expect(count('notice.bossAwakens'), 'the entrance played again').toBe(1);
@@ -201,5 +207,25 @@ describe('a give-up at the lair leaves the player standing in a quiet lair', () 
     expect(importer.mock.calls.length, 'the return did not try the chunk again').toBeGreaterThan(1 + DRAGON_RETRIES);
     expect(count('notice.bossAwakens'), 'the resumed fight played its entrance again').toBe(1);
     expect(useGameStore.getState().triggerHitstop, 'the resumed fight froze the world again').toHaveBeenCalledTimes(1);
+  });
+
+  it('a fight resumed quietly, then killed, plays its entrance when the dragon returns', async () => {
+    // Its chunk serves from the walk back in: the resumed fight loads and can be killed.
+    await toGiveUp(1 + DRAGON_RETRIES);
+    await act(async () => { useGameStore.setState({ playerPosition: away }); });
+    await tick(1600);
+    await act(async () => { useGameStore.setState({ playerPosition: atLair }); });
+    await tick(1600);
+    expect(useGameStore.getState().bossActive, 'SETUP: the walk back in did not resume the fight').toBe(true);
+    expect(count('notice.bossAwakens'), 'SETUP: the resume played an entrance').toBe(1);
+    await act(async () => { useGameStore.getState().damageBoss(300); });
+    await tick(5000);
+    const s = useGameStore.getState();
+    expect([s.bossDefeated, s.bossTier], 'SETUP: the kill did not land').toEqual([true, 1]);
+    await act(async () => { useGameStore.setState({ nightCount: s.bossKillNight + RETURN_NIGHTS }); });
+    await tick(3200);
+    expect(count('notice.bossReturns'), 'SETUP: the return was never due').toBe(1);
+    expect(useGameStore.getState().bossActive, 'the returned dragon did not wake at the lair').toBe(true);
+    expect(count('notice.bossAwakens'), 'the return after a quiet resume played no entrance').toBe(2);
   });
 });

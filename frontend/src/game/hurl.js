@@ -3,6 +3,7 @@
 // over the caller's mob snapshot, never physics contacts. The hit event carries pos + normalized
 // flight dir — the seam M4's base-as-anvil wall ray consumes (this module stays wall-agnostic).
 import { MAX_FRAME_STEP_SEC } from './frameStep.js';
+import { bossTargets } from './bossCombat.js';
 
 export const HURL_SPEED = 22;        // m/s along camera-forward (M2 stand-in ballpark)
 const HURL_LIFT = 2;          // small initial vy lift -> readable arc (module-internal)
@@ -98,6 +99,21 @@ export function resolveSlam(center, mobs, radius = SLAM_RADIUS) {
     events.push({ id: m.id, dir });
   }
   return events;
+}
+
+/**
+ * A slam's whole effect on what it hits: every mob in `mobs`, and the dragon while it fights (bossCombat bossTargets:
+ * the slam reaches it in the air too), takes the slam's damage through `damageMob(id, amount, element)`, and a mob
+ * entity is knocked out from the centre. The dragon's record takes no knockback, since it is not an entity in `mobs`.
+ */
+export function applySlam(slam, mobs, { radius = SLAM_RADIUS, element, damageMob, rec } = {}) {
+  const hits = resolveSlam(slam.center, bossTargets(mobs, rec), radius);
+  for (const ev of hits) {
+    if (damageMob) damageMob(ev.id, Math.round(HURL_DAMAGE * SLAM_DAMAGE_MULT), element);
+    const entity = mobs.find((e) => e.id === ev.id);
+    if (entity) entity.knockback = [ev.dir.x * HURL_KNOCK, 2, ev.dir.z * HURL_KNOCK];
+  }
+  return hits;
 }
 
 /**

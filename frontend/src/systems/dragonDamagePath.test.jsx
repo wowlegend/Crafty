@@ -76,7 +76,7 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
   });
 
   it('an ally\'s killing blow wins the fight for the player: the XP, the defeat and the win', () => {
-    // The squad is the player's doing, so the dragon's kill pays whoever lands the last blow (DECISIONS item D+16).
+    // The squad is the player's doing, so the dragon's kill pays whoever lands the last blow (DECISIONS item 769).
     const grantXP = vi.fn();
     const markGameWon = vi.fn();
     const keep = GameMethods.grantXP;

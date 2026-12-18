@@ -244,6 +244,16 @@ export function launchFireball(from, at, out = {}) {
   return out;
 }
 
+/** How far back along its flight a burst fireball's hit is shown from: far enough that the glow points the way it came,
+ *  not at the player's own feet beside its mark (it bursts within `radius` of them). */
+export const FIREBALL_SOURCE_BACK_M = 4;
+
+/** PURE. Where a burst fireball's hit reads from, as [x, y, z]: FIREBALL_SOURCE_BACK_M back along its flight. */
+export function fireballSource(f) {
+  const b = FIREBALL_SOURCE_BACK_M;
+  return [f.x - f.dx * b, f.y - f.dy * b, f.z - f.dz * b];
+}
+
 /** Advance a launched fireball `dt` seconds toward its mark: 'flying' until it arrives, then 'hit' when the player
  *  stands at `p` on its mark (fireballLands), else 'miss'. It bursts on its mark and nowhere on the way. */
 export function stepFireball(f, dt, p) {

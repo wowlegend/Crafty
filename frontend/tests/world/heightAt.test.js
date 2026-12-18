@@ -27,7 +27,8 @@ describe('heightAt — single source of truth for the surface formula', () => {
     // A `mk` helper used to sit here, building a frequency-keyed stub, and nothing ever called it — with
     // the line below introduced as "simpler:", so the surviving comment read as commentary on a helper
     // that had already been abandoned.
-    const baseAt = (v) => computeHeight(() => v, 0, 0).baseHeight - (40 + (v * 0.5 + 0.5 + v * 0.1) * 18);
+    // The column is 40 m out, past the Hearth's eased ground (heightAt.js hearthGrade) and inside the calm home valley.
+    const baseAt = (v) => computeHeight(() => v, 40, 0).baseHeight - (40 + (v * 0.5 + 0.5 + v * 0.1) * 18);
     expect(baseAt(HIGHLAND_THRESHOLD - 0.1)).toBeCloseTo(0, 9);  // below -> no swell
     expect(baseAt(HIGHLAND_THRESHOLD)).toBeCloseTo(0, 9);        // at -> no swell
     expect(baseAt(HIGHLAND_THRESHOLD + 0.3)).toBeGreaterThan(5); // above -> a real peak

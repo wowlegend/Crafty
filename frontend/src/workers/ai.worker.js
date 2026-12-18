@@ -36,18 +36,9 @@ import { archetypeFor, senseFor, marching } from '../game/mobArchetypes.js';
 self.onmessage = function(e) {
   if (e.data.type === 'TICK') {
     const { playerPos, now, delta, mobs } = e.data;
-    // DETERMINISM IS DECLARED BY THE CALLER, NOT INFERRED HERE.
-    //
-    // A worker is a separate module realm: importing `isCaptureMode` would give this file its OWN
-    // `_captureMode` binding, permanently false, so the flag is structurally unreachable from in here.
-    // Until now the wander logic below simply called Math.random() and was saved only by an ACCIDENT —
-    // AIWorkerSystem returns before posting under capture, so this code never ran during a gated frame.
-    // An accident is not a guarantee: move that early return and the nondeterminism comes back silently,
-    // in a worker, where nothing in the visual harness would name it.
-    //
-    // Same defect and same fix as world/terrain.worker.js, whose header records that raw Math.random()
-    // "made the world layout DIFFERENT on every load ... that broke visual-regression baselines".
-    const captureSeed = e.data.captureSeed ?? null;
+    // The run's seed comes by message (systems/AIWorkerSystem.jsx): this realm has its own copy of every module, so
+    // game/simRandom.js here would hold a fresh seed of its own. Null, as some gates send, wanders on Math.random.
+    const wanderSeed = e.data.wanderSeed ?? null;
     // B4: the Y is no longer elided. It was always being SENT and thrown away here, under a comment saying
     // "the mob brain reasons on the XZ plane only" — which is exactly why pillaring up, walling in or going
     // underground gave zero protection and building was strategically pointless.
@@ -320,7 +311,7 @@ self.onmessage = function(e) {
           // self.onmessage at module scope, so importing it under vitest throws -- the logic was
           // untestable and the bug (an identical sequence on every re-roll, i.e. one heading forever)
           // survived exactly because every claim about it rested on reading it.
-          const w = rollWander({ id, x, z, wanderRoll, captureSeed });
+          const w = rollWander({ id, x, z, wanderRoll, wanderSeed });
           moveTimer = w.moveTimer;
           isMoving = w.isMoving;
           targetX = w.targetX;
