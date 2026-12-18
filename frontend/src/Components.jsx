@@ -102,13 +102,14 @@ export const Player = ({ isWorldBuilt }) => {
   const { camera } = useThree();
   const [attackType, setAttackType] = useState(null); // 'melee' | 'spell' | null
   const attackStartTime = useRef(0);
-  // The pose's reset timers, cleared on unmount so none sets state on a player that is gone.
-  const attackTimers = useRef(new Set());
+  // One reset timer for the pose: a new swing's replaces the last (the pose holds to the latest sweep's end), and an
+  // unmount clears it, so none sets state on a player that is gone.
+  const attackTimer = useRef(0);
   const endAttackAfter = (ms) => {
-    const id = setTimeout(() => { attackTimers.current.delete(id); setAttackType(null); }, ms);
-    attackTimers.current.add(id);
+    clearTimeout(attackTimer.current);
+    attackTimer.current = setTimeout(() => setAttackType(null), ms);
   };
-  useEffect(() => () => { for (const id of attackTimers.current) clearTimeout(id); }, []);
+  useEffect(() => () => clearTimeout(attackTimer.current), []);
   const rigidBodyRef = useRef();
   const playerVisualAnchorRef = useRef(); // .parent === the RigidBody's Object3D (see settlePlayerToGround)
   const { rapier, world } = useRapier();
