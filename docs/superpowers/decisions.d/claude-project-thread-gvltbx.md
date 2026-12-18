@@ -22,7 +22,19 @@ they are built ground, drawn like the land and the trees, and the outline stays 
 count and spacing of landmarks, and so every quest, compass and shrine-hold rule, are unchanged. Closes
 REVIEW:world-w1:landmarks-afar.
 
-D+3. **Reflection.** Rivers exposed a leak in a test, not in the game: `water-one-predicate-gates` re-seeded the
+D+3. **Smooth ground shades its own hollows, and its light no longer has a seam at chunk borders.** Every smooth
+vertex sat at full light, so a pit, a valley floor or the foot of a bank read flat. A vertex is now shaded by how much
+more ground lies within 1.5 cells of it than a plane with its own normal would put there, on the cube mesher's 0..3
+scale the terrain materials already read. Weighing the field against the vertex's own plane, sampled the same way, is
+what keeps a slope clean at any tilt: raw ground counts shift with where the samples fall in a cell and would draw the
+voxel grid back onto the hills. On seed 12345, 98% of natural ground stays at full light; a pit's floor along a wall
+reads about level 2 and its corners below 1, as cube corners do. Checking it found a lighting seam: a border vertex
+summed only its own chunk's quads, so two chunks lit it up to 18 degrees apart. Each chunk now also sums the quads one
+sample outside it, the apron grows to two cells, and the edge loops start under each column's lowest air so the wider
+apron costs no mesh time. The real-GPU frame of a hollow is REVIEW:world-w2:smooth-ao-frame. Closes
+REVIEW:world-w2:smooth-ao.
+
+D+4. **Reflection.** Rivers exposed a leak in a test, not in the game: `water-one-predicate-gates` re-seeded the
 terrain worker between its two seeds, and the worker kept the first seed's probe edits, so a column the first run read
 came back as the air its probe left. The first fix cleared the edits in that one test; the real fault was that a
 re-seed kept another world's edits at all. Process fix: `terrain.worker.js seedWorld` now drops the edit table, so a
