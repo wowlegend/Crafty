@@ -71,7 +71,9 @@ export const REVEAL_TOP = 0.30;
 export const BOOM_DIST_M = Math.hypot(MAX_DIST, REVEAL_Y - BODY_Y);
 /** The aim point over the body's centre, metres: the reveal's look-at height. */
 export const BOOM_AIM_Y = BODY_Y;
-/** How far in front of a wall the boom stops, metres, so the near plane does not cut into it. */
+/** How far from rock the third-person cameras stop, metres: the radius of the ball both sweep, so it is measured every
+ *  way and not only along the line, and a glancing wall cannot slip inside the near plane's corners (0.1 m near,
+ *  about 0.15 m to a corner). */
 export const BOOM_WALL_GAP_M = 0.25;
 /** From the held view back to the eye, seconds. */
 export const RETURN_SEC = 0.3;
@@ -130,15 +132,10 @@ export function heldPose(eye, aim, dir, f, wallAt, out) {
   return out;
 }
 
-/** The radius of the ball swept from the eye to the reveal's place: the camera stops this far from any rock it meets,
- *  measured every way and not only along the line, so a glancing wall cannot slip inside the near plane's corners
- *  (0.1 m near, about 0.15 m to a corner). */
-export const REVEAL_CLEARANCE_M = BOOM_WALL_GAP_M;
-
 /**
  * revealPullIn(eye, pose, room, out) -> out: the reveal's camera place `pose` ([x, y, z], transformCamPose's
  * position), moved back toward `eye` (the body's eye, which stands in open air) to at most `room` metres along the line
- * from the eye: the time of impact of a ball of REVEAL_CLEARANCE_M swept from the eye to the pose (null when it meets
+ * from the eye: the time of impact of a ball of BOOM_WALL_GAP_M swept from the eye to the pose (null when it meets
  * nothing). The reveal pulls 4.5 m back and 2.2 m up; in a tunnel, under an overhang or with a cliff behind, that place
  * is inside the rock, and the near plane drew the rock's inside for the whole reveal
  * (AUDIT:critic:camera-in-solid-class).
@@ -162,7 +159,7 @@ export function revealPullIn(eye, pose, room, out) {
  */
 export function sweepStart(from, centreY, top, out) {
   out.x = from.x;
-  out.y = Math.min(from.y, centreY + top - REVEAL_CLEARANCE_M);
+  out.y = Math.min(from.y, centreY + top - BOOM_WALL_GAP_M);
   out.z = from.z;
   return out;
 }

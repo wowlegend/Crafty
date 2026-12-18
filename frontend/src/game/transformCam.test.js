@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TRANSFORM_CAM_SEC, transformCamEnvelope, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, REVEAL_CLEARANCE_M, REVEAL_TOP,
+import { TRANSFORM_CAM_SEC, transformCamEnvelope, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, REVEAL_TOP,
   BOOM_DIST_M, BOOM_AIM_Y, BOOM_WALL_GAP_M, RETURN_SEC } from './transformCam.js';
 import { cutTransformCam } from './formRefusal.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
@@ -153,7 +153,7 @@ describe('the held view (W3-A B1): a form is held in third person, then returns 
 });
 
 // THE REVEAL STOPS SHORT OF ROCK (AUDIT:critic:camera-in-solid-class). A census of the reveal's poses in a tunnel, under
-// an overhang and with a cliff behind: the room comes from a ball of REVEAL_CLEARANCE_M swept from the eye to each pose
+// an overhang and with a cliff behind: the room comes from a ball of BOOM_WALL_GAP_M swept from the eye to each pose
 // against the rock's blocks, as the Player's loop sweeps it (a ray against each block grown by the radius, which meets
 // it no later than the ball does), and no placed camera may stand inside rock or nearer it than the clearance.
 describe('the reveal stops short of rock', () => {
@@ -167,7 +167,7 @@ describe('the reveal stops short of rock', () => {
     && p.z > b[2] - pad && p.z < b[5] + pad;
   // How far the ball goes from the eye toward `to` before it meets a block (the slab method on the grown block), or null.
   const sweepRoom = (blocks, eye, to) => {
-    const g = REVEAL_CLEARANCE_M;
+    const g = BOOM_WALL_GAP_M;
     const d = [to[0] - eye.x, to[1] - eye.y, to[2] - eye.z];
     const len = Math.hypot(...d);
     const o = [eye.x, eye.y, eye.z];
@@ -191,7 +191,7 @@ describe('the reveal stops short of rock', () => {
     let poses = 0, rawInRock = 0;
     const bad = [];
     for (const [name, blocks] of Object.entries(PLACES)) {
-      expect(blocks.some((b) => inside(b, eye, REVEAL_CLEARANCE_M)), `SETUP: the eye is within the clearance at ${name}`).toBe(false);
+      expect(blocks.some((b) => inside(b, eye, BOOM_WALL_GAP_M)), `SETUP: the eye is within the clearance at ${name}`).toBe(false);
       for (let k = 0; k < 16; k++) {
         const a = (k / 16) * Math.PI * 2;
         const fwd = [Math.sin(a), 0, Math.cos(a)];
@@ -201,7 +201,7 @@ describe('the reveal stops short of rock', () => {
           if (blocks.some((b) => inside(b, raw))) rawInRock += 1;
           const at = revealPullIn(eye, pose, sweepRoom(blocks, eye, pose), {});
           poses += 1;
-          if (blocks.some((b) => inside(b, at, REVEAL_CLEARANCE_M - 1e-6)) && bad.length < 6) bad.push({ name, a: +a.toFixed(2), p: +p.toFixed(2), at });
+          if (blocks.some((b) => inside(b, at, BOOM_WALL_GAP_M - 1e-6)) && bad.length < 6) bad.push({ name, a: +a.toFixed(2), p: +p.toFixed(2), at });
         }
       }
     }
@@ -229,8 +229,8 @@ describe('the camera sweep starts inside the body', () => {
       const top = cap.halfHeight + cap.radius;
       for (const y of [BOOM_AIM_Y, EYE_HEIGHT_M]) {
         const s = sweepStart({ x: 1, y: 10 + y, z: 2 }, 10, top, { x: 0, y: 0, z: 0 });
-        expect(s.y + REVEAL_CLEARANCE_M, `${name} from ${y} m: the ball's top passes the capsule's`).toBeLessThanOrEqual(10 + top + 1e-9);
-        expect(s.y, `${name} from ${y} m: lowered further than the capsule needs`).toBe(Math.min(10 + y, 10 + top - REVEAL_CLEARANCE_M));
+        expect(s.y + BOOM_WALL_GAP_M, `${name} from ${y} m: the ball's top passes the capsule's`).toBeLessThanOrEqual(10 + top + 1e-9);
+        expect(s.y, `${name} from ${y} m: lowered further than the capsule needs`).toBe(Math.min(10 + y, 10 + top - BOOM_WALL_GAP_M));
         expect([s.x, s.z]).toEqual([1, 2]);
         if (s.y < 10 + y) lowered++;
       }
