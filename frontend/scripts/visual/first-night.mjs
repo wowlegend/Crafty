@@ -45,7 +45,7 @@ import { resolveChromium } from './_lookbookPage.mjs';
 import { standInPointerLock } from './_probe.mjs';
 import { aimAt, indexChunkOf, servedBuildProblem } from './_lookbook.mjs';
 import { profileSeed, seedStorage } from './_profile.mjs';
-import { firstNightVerdict, aimStep, tickBeats, installNoticeLog, isHornKey, exitCodeFor, CouldNotCheck, EXIT, FIRST_NIGHT_BEATS, makeEconomy, economyReport, distXZ, marchersAt, hostilesNear, traceRound } from './_firstNight.mjs';
+import { firstNightVerdict, aimStep, tickBeats, installNoticeLog, isHornKey, exitCodeFor, CouldNotCheck, EXIT, FIRST_NIGHT_BEATS, makeEconomy, economyReport, distXZ, marchersAt, hostilesNear, traceRound, makeHoldWatch } from './_firstNight.mjs';
 import { HEARTH_Y, HEARTH_FIRE } from '../../src/world/homeAnchor.js';
 import { BASE_MOVE_SPEED } from '../../src/game/locomotion.js';
 import { GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
@@ -227,19 +227,23 @@ async function main() {
     let firstTurn = null;
     let levelled = false;
     const economy = makeEconomy();
+    const holds = makeHoldWatch();
     const done = () => (UNTIL ? levelled : dawnAt !== null && t() > dawnAt + 20);
     while (t() < SECONDS && !done()) {
       const now = t();
       const [n, i, mobs, shown, page_] = await page.evaluate(() => [window.__craftyLookbook.night(), window.__craftyLookbook.info(),
         window.__craftyLookbook.mobs() || [], (window.__fnNotices || []).map((e) => e.key),
         { visible: document.visibilityState, lock: !!document.pointerLockElement, focus: document.hasFocus() }]);
+      const marchers = marchersAt(n, mobs, i.body, BRAZIER_FIRE);
+      // Every tick, on the play clock (it stands still while the player is dead): the 10 s trace is too sparse to time a hold.
+      holds.tick(Number.isFinite(n.gameTime) ? n.gameTime / GAME_UNITS_PER_SECOND : now, marchers);
       if (now - lastTrace >= TRACE_EVERY_S) {
         lastTrace = now;
         report.trace.push({ t: +now.toFixed(1), clock: n.gameTime, isDay: n.isDay, active: i.active, built: i.worldBuilt, alive: n.alive,
           health: n.health, level: n.level, coins: n.coins, ember: n.ember, hearthLit: n.hearthLit, body: traceRound(i.body), eye: traceRound(i.eye),
           heading: i.heading?.heading ?? i.heading ?? null, foes: mobs.filter((m) => m.hostile).length, doing, target,
           // Each live marcher, where it stands and how far from the brazier and the bot: what the flame's drain reads.
-          marchers: marchersAt(n, mobs, i.body, BRAZIER_FIRE), ...page_ });
+          marchers, ...page_ });
       }
       const dt = prev ? now - prev.at : 0;
       // The beats, from what the seam and the notice log read (_firstNight.mjs tickBeats): transitions only.
@@ -354,7 +358,7 @@ async function main() {
     }
     for (const k of [...keys]) await hold(k, false);
     if (!existsSync(join(OUT, 'hero.jpg'))) await grab(page, 'hero.jpg', 88, report);
-    report.pressure = { lowestHealth: +p.lowest.toFixed(3), hitsTaken: p.hits, engagedSec: +p.engagedSec.toFixed(1), flameLow: p.flameLow, flameAtDawn: p.flameAtDawn, flameOff: FLAME_OFF, deaths: p.deaths,
+    report.pressure = { lowestHealth: +p.lowest.toFixed(3), hitsTaken: p.hits, engagedSec: +p.engagedSec.toFixed(1), flameLow: p.flameLow, flameAtDawn: p.flameAtDawn, flameOff: FLAME_OFF, deaths: p.deaths, marcherHold: holds.longest(),
       byWave: byWave.map((w) => ({ lowestHealth: +w.lowest.toFixed(3), engagedSec: +w.engagedSec.toFixed(1) })) };
     report.verdict = firstNightVerdict({ log: report.log, pressure: report.pressure });
     report.economy = economy.close();
