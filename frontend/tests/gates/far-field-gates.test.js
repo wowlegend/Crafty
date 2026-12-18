@@ -11,7 +11,7 @@ import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { SEA_LEVEL, WAVES } from '../../src/world/oceanProfile.js';
 import { carriersOf, sourceTexts } from './_srcWalk.js';
-import { farFieldMaterialFactory, ringGeometry } from '../../src/world/FarField.jsx';
+import { farFieldMaterialFactory, ringGeometry, stepRing } from '../../src/world/FarField.jsx';
 import { seedClimate, surfaceBlockAt } from '../../src/world/climate.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
@@ -45,10 +45,11 @@ import { makeWorldNoise } from '../../src/world/worldNoise.js';
  *   C1 plausible-wrong: dirt carries canopy in every biome    C2 swamp dirt bare again
  *   P1 the rebuild allocates new BufferAttributes again       P2 farFieldVertices ignores `out`
  *   P3 FarField builds its own texture array again
- *   (review #4:) P4 computeVertexNormals back on the rebuild path   P5 plausible-wrong: flatShading turned off
- *   while the normals stay uncomputed (the ring would light with a zero normal)
+ *   (review #4:) P4 computeVertexNormals back on the rebuild path
  *   (which way the ring faces:) F1 the ring wound to face the ground again   F2 the skirt wound to face outward
  *   F3 no skirt band in the index   F4 FarField: the near ring drawn with the index that has no skirt band
+ *   (smooth far hills:) S1 the normals point down (sector and radius crossed the other way)   S2 normals from one
+ *   neighbour, not central differences   S3 FarField: the publish copies no normals   S4 the far material flat-shaded
  *
  * BLIND SPOT: nothing here renders. Whether the ring reads as land to the horizon, meets the ocean plane without
  * a seam, and vanishes over loaded terrain is judged from a same-renderer capture (plan Tasks 2 and 3).
@@ -246,9 +247,9 @@ describe('the far field is drawn, from the real world, hazed like the terrain (w
     expect(rebuild).toContain('farFieldVertexSteps(');
     expect(rebuild, 'the rows are built into the preallocated back buffers').toContain('out: geo.userData.back');
     expect(rebuild, 'the rebuild allocates again').not.toMatch(/\bnew\b|setAttribute\(|setIndex\(/);
-    // flatShading derives normals from screen-space derivatives: computing them is pure waste (review #4, R5.9).
-    expect(rebuild, 'normals computed for a flat-shaded material again').not.toMatch(/computeVertexNormals\(/);
-    expect(farFieldMaterialFactory()(null, null).flatShading, 'the far field\'s material is flat-shaded').toBe(true);
+    // The normals are built with the rows (farField.js ringNormals) and copied at publish: a whole-mesh
+    // computeVertexNormals on the publish frame would land the work the row slicing spreads out.
+    expect(rebuild, 'normals computed over the whole mesh on the publish frame').not.toMatch(/computeVertexNormals\(/);
     // ...and the ONE texture array: nothing builds a second copy just to average it.
     expect(carriersOf(/createProceduralVoxelTextures\(/)).toEqual(['world/proceduralTextures.js']);
   });
@@ -429,5 +430,56 @@ describe('which way the ring faces', () => {
     }
     expect(front, 'far-sea triangles in view').toBeGreaterThan(1000);
     expect(back, 'far-sea triangles culled as back faces').toBe(0);
+  });
+});
+
+/**
+ * SMOOTH FAR HILLS. The far ring carried flat facets: its material derived each triangle's normal from screen-space
+ * derivatives, so at 60 to 100 m a hill showed triangles tens of metres across beside smooth near ground. The ring now
+ * builds a smooth normal per vertex (farField.js ringNormals) and the material shades with it.
+ */
+describe('smooth far hills', () => {
+  const H = (x, z) => 60 + 25 * Math.sin(x / 180) * Math.cos(z / 220);
+  const hillNormal = (x, z) => {
+    const hx = (25 / 180) * Math.cos(x / 180) * Math.cos(z / 220), hz = (-25 / 220) * Math.sin(x / 180) * Math.sin(z / 220);
+    const l = Math.hypot(hx, 1, hz);
+    return [-hx / l, 1 / l, -hz / l];
+  };
+  const hill = (x, z) => ({ surfaceBlock: BLOCK_ID.stone, surfaceY: Math.floor(H(x, z)), groundY: H(x, z) - 0.5, isWater: false, biome: 'desert' });
+  const deg = (a, b) => (Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 180) / Math.PI;
+  const args = { cx: 37, cz: -90, r0: INNER, r1: FAR_OUTER, sample: hill, means: MEANS, skirt: FAR_SKIRT };
+
+  it('every ring vertex carries the ground\'s own normal, within 1.5 degrees', () => {
+    const v = farFieldVertices(args);
+    expect(v.positions[1], 'SETUP: the ring does not stand on the hill').toBeCloseTo(H(v.positions[0], v.positions[2]), 3);
+    let worst = 0, steepest = 0;
+    for (let i = 0; i < FAR_RINGS * FAR_SECTORS * 3; i += 3) {
+      const want = hillNormal(v.positions[i], v.positions[i + 2]);
+      steepest = Math.max(steepest, deg(want, [0, 1, 0]));
+      worst = Math.max(worst, deg([v.normals[i], v.normals[i + 1], v.normals[i + 2]], want));
+    }
+    expect(steepest, 'SETUP: the hill is flat enough that an up normal passes').toBeGreaterThan(5);
+    expect(worst).toBeLessThan(1.5);
+  });
+
+  it('the skirt\'s normals face the centre, level, as its wall does', () => {
+    const v = farFieldVertices(args);
+    for (let j = 0; j < FAR_SECTORS; j++) {
+      const i = (FAR_RINGS * FAR_SECTORS + j) * 3;
+      const toCentre = [args.cx - v.positions[i], 0, args.cz - v.positions[i + 2]];
+      const l = Math.hypot(toCentre[0], toCentre[2]);
+      expect(deg([v.normals[i], v.normals[i + 1], v.normals[i + 2]], [toCentre[0] / l, 0, toCentre[2] / l])).toBeLessThan(0.05);
+    }
+  });
+
+  it('FarField draws them: a published ring\'s normal attribute holds the built normals, on smooth-shaded material', () => {
+    const geo = ringGeometry(FAR_RINGS, FAR_SECTORS, FAR_SKIRT);
+    const job = { rings: FAR_RINGS, sectors: FAR_SECTORS, skirt: FAR_SKIRT, r1: FAR_OUTER, sample: hill, means: MEANS, rowsPerFrame: 1000 };
+    stepRing(job, geo, args.cx, args.cz, INNER);
+    expect(job.shown, 'SETUP: the ring did not publish').toEqual({ cx: args.cx, cz: args.cz, r0: INNER });
+    const want = farFieldVertices(args).normals;
+    expect(Array.from(geo.getAttribute('normal').array)).toEqual(Array.from(want));
+    expect(farFieldMaterialFactory()(null, null).flatShading, 'the far material shades in facets, ignoring the normals').toBe(false);
+    geo.dispose();
   });
 });

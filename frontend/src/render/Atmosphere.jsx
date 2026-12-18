@@ -27,6 +27,7 @@ import { createShadowSchedule, shadowDue, shadowWorldEpoch } from './shadowSched
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
 import { WorldPointLight } from './lightPool.jsx';
+import { FOG_SEA_LEVEL, FOG_HEIGHT_FALLOFF, FOG_RESIDUAL, heightFogNodeFactory } from './heightFog.js';
 
 // The shadow's DYNAMIC CASTERS that live in the ECS (render/shadowSchedule.js): mobs and villagers, squad allies, and the
 // loot and XP pickups (pickupVfx casts). The same component sets the systems use; miniplex reuses a query per key.
@@ -48,9 +49,7 @@ const _flashColor = new THREE.Color(FLASH_COLOR);
 // reaches full strength at/below FOG_SEA_LEVEL and fades to a residual floor by
 // FOG_SEA_LEVEL + FOG_HEIGHT_FALLOFF metres, so distant peaks read clear while the valley
 // floor reads misty. Kept subtle (FOG_RESIDUAL floor) so it never crushes mid-height detail.
-export const FOG_SEA_LEVEL = 56.0;        // world Y at/below which fog is at full density
-export const FOG_HEIGHT_FALLOFF = 34.0;   // metres over which fog thins toward the residual floor
-export const FOG_RESIDUAL = 0.55;         // min fog multiplier high up (keep subtle, not zero)
+export { FOG_SEA_LEVEL, FOG_HEIGHT_FALLOFF, FOG_RESIDUAL };
 let _heightFogPatched = false;
 // EXPORTED for the gate. It mutates THREE.ShaderChunk, which is observable, so the patch can be
 // asserted on what three will COMPILE rather than on what the source file says.
@@ -455,7 +454,12 @@ export function Atmosphere({ shadowConfig }) {
 
     // Distance fog (terrain only -- the dome has fog:false). Background = horizon as a
     // base colour in case the dome ever fails to cover a pixel.
-    if (!scene.fog) scene.fog = new THREE.FogExp2(0x000000, 0.01);
+    if (!scene.fog) {
+      scene.fog = new THREE.FogExp2(0x000000, 0.01);
+      // The WebGPU renderer never compiles the patched fog chunks above, so it takes the valley mist as a node.
+      const makeFogNode = heightFogNodeFactory();
+      if (makeFogNode) scene.fogNode = makeFogNode(scene.fog);
+    }
     scene.fog.color.copy(m.fog);
     scene.fog.density = m.fogDensity;
     if (!scene.background) scene.background = new THREE.Color();

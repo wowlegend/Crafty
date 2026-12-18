@@ -1,5 +1,5 @@
 import {
-  Fn, attribute, varying, uniform, uniformArray, array, texture, uv, vec3, vec4, float, int, sin, pow, fract, floor,
+  Fn, attribute, varying, uniform, uniformArray, array, texture, uv, vec2, vec3, vec4, float, int, sin, pow, fract, floor,
   dot, max, mix, clamp, select, smoothstep, normalize, abs, positionGeometry, positionLocal, normalLocal,
   modelWorldMatrix, cameraPosition, materialColor, materialEmissive, dFdx, dFdy, If,
 } from 'three/tsl';
@@ -13,7 +13,9 @@ import { oreGlowTable, GLOW_LAYERS, SUN_UP, SUN_DOWN } from './oreGlow.js';
 import { LEAF_LAYER, SWAY_AMP, SWAY_K, SWAY_W, LEAF_TRANSLUCENCY, BACK_POWER, LEAF_SUN, DAY_LO, DAY_HI } from './leafFeel.js';
 import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable } from './materialGrammar.js';
 import { landGradeNode, cloudShadeNode, HazedStandardNodeMaterial } from '../render/landNodes.js';
-import { SMOOTH_SHARPNESS, SMOOTH_MARK } from './smoothSurface.js';
+import {
+  SMOOTH_SHARPNESS, SMOOTH_SKIP, SMOOTH_MARK, SMOOTH_MACRO_SCALE, SMOOTH_MACRO_ANGLE, SMOOTH_MACRO_OFFSET, SMOOTH_MACRO_SHARE,
+} from './smoothSurface.js';
 
 // The terrain's land material for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 2). That renderer does not run onBeforeCompile, so world/terrainMaterial.js's
@@ -81,23 +83,43 @@ export function createTerrainNodeMaterial() {
   // The array holds sRGB bytes at every level and is read raw, so it is decoded here, upstream of lighting.
   const linearTex = pow(texColor.rgb, vec3(2.2));
   const smoothOn = smoothV.greaterThan(SMOOTH_MARK);
-  // Gradients taken outside the branch: a quad split between a smooth triangle and a block face has no defined
-  // implicit derivative inside it.
-  const smoothDx = dFdx(worldPos);
-  const smoothDy = dFdy(worldPos);
+
+  // One projection (smoothSurface.js smoothMacro): the metre tile mixed with a turned, stretched copy of it, both read
+  // with explicit gradients; a gradient turns and stretches with the position but takes no shift.
+  const mc = Math.cos(SMOOTH_MACRO_ANGLE);
+  const ms = Math.sin(SMOOTH_MACRO_ANGLE);
+  const turn = (p) => vec2(p.x.mul(mc).sub(p.y.mul(ms)).mul(SMOOTH_MACRO_SCALE), p.x.mul(ms).add(p.y.mul(mc)).mul(SMOOTH_MACRO_SCALE));
+  const linearAt = (at, dx, dy, layer) => pow(texture(voxelTextures, at).depth(int(layer)).grad(dx, dy).rgb, vec3(2.2));
+  const smoothProject = (p, dx, dy, layer) => mix(
+    linearAt(p, dx, dy, layer),
+    linearAt(turn(p).add(vec2(...SMOOTH_MACRO_OFFSET)), turn(dx), turn(dy), layer),
+    SMOOTH_MACRO_SHARE,
+  );
 
   const albedo = Fn(() => {
+    // Gradients declared at the top of the function, before every branch: a derivative inside a branch that splits a
+    // 2x2 quad (a smooth triangle beside a block face, a projection's share crossing SMOOTH_SKIP) reads lanes that did
+    // not run. A node is emitted where it is first used, so these are assigned here as statements of their own.
+    const smoothDx = vec3(0).toVar('smoothDx');
+    const smoothDy = vec3(0).toVar('smoothDy');
+    smoothDx.assign(dFdx(worldPos));
+    smoothDy.assign(dFdy(worldPos));
     const land = linearTex.toVar();
     const tint = biomeTint.element(int(clamp(biome, 0, biomeCount - 1)));
     If(smoothOn, () => {
       const n = normalize(smoothNormalV);
       const w0 = pow(abs(n), vec3(SMOOTH_SHARPNESS));
-      const w = w0.div(max(w0.x.add(w0.y).add(w0.z), 0.0001));
+      const w1 = max(w0.div(max(w0.x.add(w0.y).add(w0.z), 0.0001)).sub(SMOOTH_SKIP), vec3(0));
+      const w = w1.div(max(w1.x.add(w1.y).add(w1.z), 0.0001)).toVar();
       const up = select(n.y.greaterThan(0), floor(topLayerV.add(0.5)), floor(sideLayerV.add(0.5)));
       const side = floor(sideLayerV.add(0.5));
-      const px = pow(texture(voxelTextures, worldPos.zy).depth(int(side)).grad(smoothDx.zy, smoothDy.zy).rgb, vec3(2.2));
-      const py = pow(texture(voxelTextures, worldPos.xz).depth(int(up)).grad(smoothDx.xz, smoothDy.xz).rgb, vec3(2.2));
-      const pz = pow(texture(voxelTextures, worldPos.xy).depth(int(side)).grad(smoothDx.xy, smoothDy.xy).rgb, vec3(2.2));
+      // Each projection is read only where it has a share (smoothSurface.js SMOOTH_SKIP).
+      const px = vec3(0).toVar();
+      const py = vec3(0).toVar();
+      const pz = vec3(0).toVar();
+      If(w.x.greaterThan(0), () => { px.assign(smoothProject(worldPos.zy, smoothDx.zy, smoothDy.zy, side)); });
+      If(w.y.greaterThan(0), () => { py.assign(smoothProject(worldPos.xz, smoothDx.xz, smoothDy.xz, up)); });
+      If(w.z.greaterThan(0), () => { pz.assign(smoothProject(worldPos.xy, smoothDx.xy, smoothDy.xy, side)); });
       const upTint = tintMask.element(int(clamp(up, 0, TEXTURE_LAYER_COUNT - 1)));
       const sideTint = tintMask.element(int(clamp(side, 0, TEXTURE_LAYER_COUNT - 1)));
       const sides = px.mul(w.x).add(pz.mul(w.z)).mul(mix(vec3(1), tint, sideTint));
