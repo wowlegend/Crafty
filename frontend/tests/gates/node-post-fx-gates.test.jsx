@@ -22,7 +22,7 @@ vi.mock('three/webgpu', async (importOriginal) => {
 const { buildNodeMesh, boundTextures } = await import('./_nodeBuild.js');
 const {
   buildNodePostChain, driveNodePost, WorldAndHandsPassNode, AmbientPassNode, AMBIENT_SCALE, driveAmbient, NodePostFX, readNodePostFx, readNodeComposerSize, nodePostBuilds,
-  DepthWriterNode, BLOOM_RADIUS,
+  DepthWriterNode, BLOOM_RADIUS, applyRenderScale,
 } = await import('../../src/render/nodePostFx.jsx');
 const { callTestHook } = await import('../../src/devtest/testBridge.js');
 const { BLOOM_BASE, stepBloomIntensity, bloomIntensityNow } = await import('../../src/render/BloomSpikeDriver.jsx');
@@ -130,7 +130,7 @@ describe('the output (after SMAA)', () => {
   });
 });
 
-// Temporal AA (WebGPU itself only): three's TRAA resolves the world's frame against its history, from the world's own
+// Temporal AA (WebGPU itself only): three's TAAU (temporal upscaling) resolves the world's frame against its history, from the world's own
 // depth and velocity, before anything reads it; SMAA after the grade goes, since a second edge filter would blur it.
 // The ambient pass's bounce target is 11-11-10 float, which a WebGPU adapter offers as an optional feature.
 const RG11 = 'rg11b10ufloat-renderable';
@@ -156,15 +156,15 @@ describe('the temporal chain', () => {
 
   it('resolves the world over time from its depth and velocity, writes velocity from the world pass, and drops SMAA', () => {
     // traverse visits a node once per reader (the grade and the bloom both read the resolved frame).
-    const [aa, ...more] = new Set(nodesOf(temporalChain.output, (n) => n.constructor.name === 'TRAANode'));
+    const [aa, ...more] = new Set(nodesOf(temporalChain.output, (n) => n.constructor.name === 'TAAUNode'));
     expect(more).toEqual([]);
     expect(aa).toBe(temporalChain.temporal);
     expect(nodesOf(temporalChain.output, (n) => n.constructor.name === 'SMAANode'), 'SMAA would blur the resolved frame again').toEqual([]);
     const { world } = temporalChain;
     expect(Object.keys(world.getMRT().outputNodes).sort()).toEqual(['diffuseColor', 'normal', 'output', 'velocity']);
     const texOf = (n) => n?.value ?? n?.node?.value;
-    // TRAA resolves the frame after the ambient light is laid on it, so the ambient pass's noise is resolved too.
-    expect(nodesOf(aa.beautyNode, () => true), 'TRAA does not resolve the ambient-lit frame').toContain(temporalChain.ambient.frame);
+    // TAAU resolves the frame after the ambient light is laid on it, so the ambient pass's noise is resolved too.
+    expect(nodesOf(aa.beautyNode, () => true), 'TAAU does not resolve the ambient-lit frame').toContain(temporalChain.ambient.frame);
     expect(texOf(aa.depthNode)).toBe(world.getTexture('depth'));
     expect(texOf(aa.velocityNode)).toBe(world.getTexture('velocity'));
   });
@@ -202,10 +202,37 @@ describe('the temporal chain', () => {
     });
   }
 
+  // Upscaling: the world, its ambient-lit frame and the ambient pass are drawn at the render scale, and TAAU rebuilds the
+  // frame at the canvas's size, so the jitter it lays on the camera is one INPUT pixel of the scaled frame.
+  it('draws the world, the frame TAAU reads and the ambient pass at the render scale, and back to 1', () => {
+    const [aa] = nodesOf(temporalChain.output, (n) => n.constructor.name === 'TAAUNode');
+    const input = aa.beautyNode;
+    expect(input.isRTTNode, 'TAAU sizes its jitter from a render target: the ambient-lit frame needs one of its own').toBe(true);
+    try {
+      applyRenderScale(temporalChain, 0.7);
+      expect(temporalChain.world.getResolutionScale()).toBe(0.7);
+      expect(input.getResolutionScale(), 'TAAU\'s input is not at the world\'s size').toBe(0.7);
+      expect(temporalChain.ambient.pass.resolutionScale).toBeCloseTo(AMBIENT_SCALE * 0.7, 9);
+      temporalChain.world.setSize(1000, 500);
+      expect([temporalChain.world.renderTarget.width, temporalChain.world.renderTarget.height]).toEqual([700, 350]);
+    } finally {
+      applyRenderScale(temporalChain, 1);
+    }
+    expect([temporalChain.world.getResolutionScale(), input.getResolutionScale(), temporalChain.ambient.pass.resolutionScale]).toEqual([1, 1, AMBIENT_SCALE]);
+    // Without the ambient pass TAAU reads the world pass's own target, which the world's scale already sizes.
+    const plain = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), null, { temporal: true, ambient: false });
+    applyRenderScale(plain, 0.6);
+    expect(plain.temporal.beautyNode.passNode ?? plain.temporal.beautyNode.value, 'TAAU does not read the world pass').toBeTruthy();
+    expect(plain.world.getResolutionScale()).toBe(0.6);
+    // A chain without temporal AA has nothing to rebuild a scaled frame: it stays at the canvas's size.
+    applyRenderScale(chain, 0.6);
+    expect(chain.world.getResolutionScale(), 'the WebGL 2 backend\'s chain shaded below the canvas with no upscaler').toBe(1);
+  });
+
   it('is off by default: the default chain keeps SMAA and has no velocity target', () => {
     expect(chain.temporal).toBeNull();
     expect(chain.ambient, 'the ambient pass on a chain with no temporal AA to resolve its noise').toBeNull();
-    expect(nodesOf(chain.output, (n) => n.constructor.name === 'TRAANode')).toEqual([]);
+    expect(nodesOf(chain.output, (n) => n.constructor.name === 'TAAUNode')).toEqual([]);
     expect(chain.world.getMRT()).toBeNull();
   });
 });
@@ -215,7 +242,7 @@ describe('the temporal chain', () => {
 describe('the ambient pass', () => {
   const { ambient, world } = temporalChain;
 
-  it('is left out where asked (an adapter that cannot render its bounce target): TRAA alone, velocity alone beside the colour', () => {
+  it('is left out where asked (an adapter that cannot render its bounce target): TAAU alone, velocity alone beside the colour', () => {
     const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), null, { temporal: true, ambient: false });
     expect(c.ambient).toBeNull();
     expect(c.temporal).not.toBeNull();
@@ -323,7 +350,7 @@ describe('the world and the hands', () => {
     const render = r.render;
     r.render = (...a) => { seen.push(r.getMRT()); render(...a); };
     pass.updateBefore({ renderer: r });
-    expect(seen.at(-1), 'the hands drew without a velocity target: TRAA would read garbage under them').toBe(targets);
+    expect(seen.at(-1), 'the hands drew without a velocity target: TAAU would read garbage under them').toBe(targets);
     expect(r.getMRT()).toBe(before);
   });
 
@@ -460,7 +487,7 @@ describe('the component', () => {
       expect(p.renders).toHaveLength(2);
       const [world] = nodesOf(p.outputNode, (n) => n instanceof WorldAndHandsPassNode);
       expect(world.camera).toBe(h.three().camera);
-      expect(nodesOf(p.outputNode, (n) => n.constructor.name === 'TRAANode'), 'temporal AA on a renderer WebGPU does not draw for').toEqual([]);
+      expect(nodesOf(p.outputNode, (n) => n.constructor.name === 'TAAUNode'), 'temporal AA on a renderer WebGPU does not draw for').toEqual([]);
       const swapped = new W.PerspectiveCamera();
       h.three().set({ camera: swapped });
       await h.step();

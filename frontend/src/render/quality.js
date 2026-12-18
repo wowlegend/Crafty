@@ -28,7 +28,7 @@
 // drops to ~1.07. Sharpness at ~1.5 on Retina is the taste call; the lookbook's side-by-side crops decide it.
 // `ambient` (2026-12-17): screen-space AO and one bounce of light (three r187's SSGI) on the WebGPU temporal chain only
 // (render/nodePostFx.jsx). High only until real-GPU timings set where it fits; item 29 dropped N8AO for its cost on
-// WebGL, and SSGI here runs at half resolution with TRAA resolving its noise.
+// WebGL, and SSGI here runs at half resolution with TAAU resolving its noise.
 export const TIERS = {
   low:  { godRays: false, godRaySamples: 0,   bloomMipmap: false, shadowMapSize: 512,  renderDistance: 2, weather: 0.25, dprCap: 1.25, budgetPx: 1.8e6, charOutline: true,  moteCount: 36,  ambient: false },
   med:  { godRays: true,  godRaySamples: 60,  bloomMipmap: true,  shadowMapSize: 1024, renderDistance: 3, weather: 0.6,  dprCap: 1.5,  budgetPx: 2.8e6, charOutline: true,  moteCount: 80,  ambient: false },
