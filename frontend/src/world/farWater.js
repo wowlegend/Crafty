@@ -14,7 +14,10 @@ export const FAR_WATER_BAND = 1;
 
 const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
-/** How far a far-field fragment at world height `y` is pulled toward its luminance, with the sun's y at `sunY`. */
+/**
+ * How far a far-field fragment at world height `y` is pulled toward its luminance, with the sun's y at `sunY`.
+ * @internal the gates' oracle for the generated GLSL and the node term.
+ */
 export function farWaterNight(y, sunY) {
   const night = 1 - smooth(NIGHT_SUN_Y[1], NIGHT_SUN_Y[0], sunY); // nightOf, with the smoothstep's edges in order
   return night * NIGHT_DESAT * (1 - smooth(0, FAR_WATER_BAND, Math.abs(y - FAR_WATER_Y)));
