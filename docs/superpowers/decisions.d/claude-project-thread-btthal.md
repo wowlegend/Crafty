@@ -11,7 +11,14 @@ D+2. **A spell press counts as a cast only when its projectile goes out** (`Enha
    cast to the Stats panel and the spell achievements. castSpell now counts at the one place it returns true, the
    producer of the fact, and the call site no longer counts. Gated in `tests/gates/cast-outcome-gates.test.jsx`
    (mutation-proven); REVIEW:w2f:spell-stat-counts-refused-casts closes.
-D+3. **Reflection.** The row's earlier pass gave each hit "a source" and stopped there; a source is only right when
+D+3. **With a voidhand block held, T hurls it and F slams it, and a grab ends a heavy's charge**
+   (`input/expressVerbs.js`, `input/primaryInput.js`, `Components.jsx`). The voidhand design re-skins the held
+   clicks and suppresses melee and spell; the express keys came later and were never re-skinned, so T swung the sword
+   and F cast through a full hand. They now take the clicks' verbs (a design call: the keys mirror the buttons they
+   stand for), and a release with a block in hand cancels the charge as the press already refused one. Gated in
+   `combat-keybind-gates` and `primary-input-gates` (mutation-proven); ACTIVE_PLAN:bakeoff:candidate:t-swings-the-sword
+   closes.
+D+4. **Reflection.** The row's earlier pass gave each hit "a source" and stopped there; a source is only right when
    the angle it makes is. The gate now reads the angle the store writes for a placed geometry where the wrong source
    would point the other way, which is the shape any later hit-direction gate should take. The cast count makes the
    same point from the other side: a fact is counted where it is produced, not where a caller guesses it happened.
