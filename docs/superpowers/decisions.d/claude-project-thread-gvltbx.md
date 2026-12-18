@@ -34,7 +34,9 @@ global patch. A global GLSL chunk patch is invisible to node materials, so every
 twin needs a gate that evaluates it, not one that finds it. Process fix, in this PR: a rule in
 `.claude/rules/game-code.md` that every `THREE.ShaderChunk` patch or `onBeforeCompile` look change ships its node
 material twin with a CPU-evaluated gate. The next look frames recheck the WebGPU haze, the night coast and the far
-hills; until then these three are proven by numbers, not by eye.
+hills; until then these three are proven by numbers, not by eye. The first CI run of this PR failed on knip's production pass (a JS
+twin only the gates import, unmarked); the unit suite and lint had passed locally, so a twin oracle is marked
+`@internal` when it is written, as `smoothWeightsOf` is.
 
 D+4. **Smooth ground's paint no longer repeats at the metre.** On the wild-vista frame a stone cliff showed the same
 cell of the stone tile in every square metre, so a mountain still read as stacked blocks (registry
