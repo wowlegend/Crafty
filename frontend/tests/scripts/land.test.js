@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, unfoldRecord, unnumberCited, unnumberOwnLines, bareNumbers, landedClaims, collapseAfterMerge, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ, conflictAdvice, DECISIONS, runMainCopy, MAIN_COPY, buildsBeforePush } from '../../scripts/dev/land.mjs';
+import { landingState, claimDecision, holderIdle, IDLE_MINUTES, NO_CI_MINUTES, QUEUE_GRACE_MINUTES, nextItem, fragmentMap, renumber, renumberCited, insertEntry, foldAll, fragmentName, strandedItems, unfoldRecord, unnumberCited, unnumberOwnLines, bareNumbers, landedClaims, collapseAfterMerge, foldTargets, LOCK, QUEUED, STALE_MINUTES, lookGate, LOOK_READ, conflictAdvice, DECISIONS, runMainCopy, MAIN_COPY, buildsBeforePush, strayPlaceholders } from '../../scripts/dev/land.mjs';
 
 // The landing queue's rules (DECISIONS 2026-12-13): who holds the lock, who lands next, and how a decisions fragment
 // becomes numbered items at landing. The GitHub calls are thin; the choices are these pure functions.
@@ -403,5 +403,28 @@ describe('prepare builds before it pushes', () => {
     expect(buildsBeforePush(['memory/registry.jsonl', 'docs/superpowers/DECISIONS.md'])).toBe(false);
     expect(buildsBeforePush(['frontend/tests/e2e/first-night.spec.js', 'frontend/scripts/dev/land.mjs'])).toBe(false);
     expect(buildsBeforePush(['frontend/src/game/simRandom.test.js'])).toBe(false);
+  });
+});
+
+describe('prepare refuses a placeholder the fold left', () => {
+  it('finds a D+n in prose and a cited one in code', () => {
+    const lines = [
+      'memory/registry.jsonl:854:{"note": "Decided and fixed (D+15): the fireball scales"}',
+      'frontend/src/systems/dragonDamagePath.test.jsx:79:    // pays whoever lands the last blow (DECISIONS item D+16).',
+      'docs/superpowers/specs/x.md:3:as items D+2 and D+3 say',
+      'frontend/tests/gates/x.test.js:6: * (DECISIONS items 797 and D+2): the fold renumbers only a citation that opens on D+n',
+    ];
+    expect(strayPlaceholders(lines)).toEqual(lines);
+  });
+  it('leaves the notation in code spans, the fragments, the manual and bare code', () => {
+    expect(strayPlaceholders([
+      'CLAUDE.md:62:as items `D+1`, `D+2`, numbered at landing',
+      'docs/superpowers/decisions.d/claude-x.md:4:D+1. **An item.** As item D+2 says.',
+      'frontend/scripts/dev/land.mjs:26: * dated heading and items numbered D+1., D+2.',
+      'frontend/tests/scripts/land.test.js:9:    expect(renumber("item D+1", map))',
+      'frontend/src/game/x.js:5:  const k = D+1;',
+      'frontend/package-lock.json:6043:      "integrity": "sha512-HbrHDKD+0B2X4",',
+      '',
+    ])).toEqual([]);
   });
 });
