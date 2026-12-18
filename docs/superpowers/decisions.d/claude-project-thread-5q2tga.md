@@ -22,7 +22,7 @@ column corners, left whole rows bare and floated blades over steps (OI-70, MASTE
 terrain worker gives each grass column 12 three-blade clumps, stored layer by layer and spread by an R2 sequence, each
 standing on the chunk's own smooth mesh (or its cube top); a clump beside an edit, whose ground the worker cannot know,
 keeps its slot but never grows. Each chunk draws one instanced mesh, and a driver draws fewer layers with distance by
-tier (low 2 layers to 12 m, med 8 to 48, high 12 to 64, each inside the tier's view distance), so the near ground
+tier (low 2 layers to 12 m, med 6 to 32, high 12 to 64, each inside the tier's view distance), so the near ground
 reads as a thick meadow and far ground thins to nothing, with no pop: a clump shrinks away as its layer leaves the
 drawn share. The vertex stage turns, sways in rolling gusts and bends the clumps around the player and mobs, under both
 renderers (a Lambert patch and its TSL twin). Clumps receive shadows and cast none: thousands of small casters cost
@@ -30,9 +30,11 @@ more than they show. Reflection: the first cut of the clump's ground lookup put 
 a cube chunk's, and the existing smooth-mesh-cost gate caught it before any review did; solving each triangle once in
 half-metre buckets brought it back to 1.66 to 1.76. A per-chunk lookup inside the worker gets measured in the same
 call as the build it joins, so the next lane runs that gate first, not last.
-A second miss: the first low row (5 layers to 32 m, about 300k vertices a frame at worst) doubled every First Night beat's
-wall time on CI's software renderer and timed the lantern beat out, where the old grass drew about 15k. Low is the tier
-a weak device falls to, so it now draws 2 layers to 12 m and meadow-gates holds its worst frame under 60k vertices. A
+A second miss: the first rows (low 5 layers to 32 m, med 8 to 48, up to 800k vertices a frame) doubled every First
+Night beat's wall time on CI's software renderer, which boots at med on a four-core runner, and timed the lantern beat
+out, where the old grass drew about 15k. Low now draws 2 layers to 12 m and med 6 to 32, and meadow-gates holds their
+worst frames under 60k and 400k vertices; the chunk-wide layer count that doubles med's cost is
+REVIEW:meadow:chunk-far-corners. A
 new per-frame draw gets its vertex count per tier written down and gated before its first push, since CI shades it on
 the CPU.
 
