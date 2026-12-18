@@ -56,9 +56,9 @@ beforeAll(async () => {
 });
 
 describe('the far field node material', () => {
-  it('is a flat-shaded lit node material whose per-frame uniforms carry the classic names', () => {
+  it('is a smooth-shaded lit node material whose per-frame uniforms carry the classic names', () => {
     expect(material.isMeshStandardNodeMaterial).toBe(true);
-    expect(material.flatShading).toBe(true);
+    expect(material.flatShading, 'far hills would shade in facets, not by the ring\'s smooth normals').toBe(false);
     const u = material.userData.shader?.uniforms;
     // The five FarField.jsx's useFrame writes each frame, and the mask origin it moves in place.
     expect(Object.keys(u ?? {}).sort()).toEqual(['mood', 'skyHorizon', 'uCloudCover', 'uMaskOrigin', 'uSunDir', 'uTime'].sort());

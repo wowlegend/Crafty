@@ -27,6 +27,8 @@ import { setTextComponent } from './Text.jsx';
 import { CanvasTextComponent } from './canvasText.jsx';
 import { setNodePostFx } from './postFxSlot.jsx';
 import { NodePostFX } from './nodePostFx.jsx';
+import { setHeightFogNodeFactory } from './heightFog.js';
+import { createHeightFogNode } from './heightFogNode.js';
 
 /**
  * R3F's async `gl` factory under `?renderer=webgpu` (render/rendererBackend.js). GameScene imports this module
@@ -52,5 +54,6 @@ export async function createWebGPURenderer(defaults, options) {
   setOutlinesComponent(NodeOutlines);
   setTextComponent(CanvasTextComponent);
   setNodePostFx(NodePostFX);
+  setHeightFogNodeFactory(createHeightFogNode);
   return renderer;
 }

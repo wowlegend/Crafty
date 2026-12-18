@@ -24,11 +24,11 @@ export function buildOnlyRenderer({ webgl, features = [] }) {
 
 /**
  * Builds `mesh` (with `scene` and its lights) by `Builder` (W.GLSLNodeBuilder or W.WGSLNodeBuilder), for the screen or
- * for a pass's `target` under its `mrt`. Returns the
+ * for a pass's `target` under its `mrt`, under the scene fog `fogNode` when given. Returns the
  * programs, the builder, and every message three's error() and warn() wrote during the build: three reports a node
  * it cannot build through console.error and carries on with a fallback, so an empty list is the build's verdict.
  */
-export async function buildNodeMesh(Builder, mesh, scene, camera = new W.PerspectiveCamera(), { features, target = null, mrt = null } = {}) {
+export async function buildNodeMesh(Builder, mesh, scene, camera = new W.PerspectiveCamera(), { features, target = null, mrt = null, fogNode = null } = {}) {
   const renderer = buildOnlyRenderer({ webgl: Builder === W.GLSLNodeBuilder, features });
   // A program built for a pass's own targets (`target`, a render target, and `mrt`, what each of its textures takes).
   if (target) renderer.setRenderTarget(target);
@@ -43,6 +43,8 @@ export async function buildNodeMesh(Builder, mesh, scene, camera = new W.Perspec
     builder.scene = scene;
     builder.camera = camera;
     builder.material = mesh.material;
+    // The renderer hands a render object the scene's fog node (NodeManager.getFogNode); a fogged material mixes it in.
+    if (fogNode) builder.fogNode = fogNode;
     // The renderer hands a render object the scene's lights from its render list; here, from the scene graph.
     const lights = [];
     scene.traverse((o) => { if (o.isLight) lights.push(o); });

@@ -43,6 +43,7 @@ const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
 const { CYCLE_UNITS } = await import('../../src/game/dayNight.js');
 const { TIERS } = await import('../../src/render/quality.js');
+const { setHeightFogNodeFactory } = await import('../../src/render/heightFog.js');
 
 const NOON_SUN = MOOD_SCALARS.explore.sunPos;
 const unit = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
@@ -162,5 +163,28 @@ describe('Atmosphere: the dome\'s moon and capture\'s fraction by isDay', () => 
     useGameStore.setState({ isDay: true });
     await r.step(1);
     expect(angleDeg(skyFrameRef.current.sunDir, noon), 'capture is not noon for a day state').toBeLessThan(1e-4);
+  });
+
+  it('sets the installed height fog node beside the scene fog it makes, and none when no node is installed', async () => {
+    // The WebGPU renderer never compiles the patched fog chunks, so its valley mist is this node (render/heightFogNode.js).
+    const made = [];
+    setHeightFogNodeFactory((sceneFog) => { const n = { sceneFog }; made.push(n); return n; });
+    try {
+      live({ gameTime: 0.25 * CYCLE_UNITS, isDay: true });
+      r = await mountR3F(<Atmosphere shadowConfig={shadowConfig} />);
+      await r.step(2);
+      const { scene } = r.three();
+      expect(scene.fog?.isFogExp2, 'SETUP: Atmosphere made no FogExp2').toBe(true);
+      expect(made, 'one fog node, for the one fog').toHaveLength(1);
+      expect(scene.fogNode).toBe(made[0]);
+      expect(made[0].sceneFog).toBe(scene.fog);
+    } finally {
+      setHeightFogNodeFactory(null);
+    }
+    await r.unmount();
+    r = await mountR3F(<Atmosphere shadowConfig={shadowConfig} />);
+    await r.step(1);
+    expect(r.three().scene.fog?.isFogExp2).toBe(true);
+    expect(r.three().scene.fogNode ?? null, 'the WebGL renderer fogs through the patched chunks, with no node').toBeNull();
   });
 });
