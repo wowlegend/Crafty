@@ -7,7 +7,7 @@ import { levelAttributes } from '../../src/game/progression.js';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.
-vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0 }));
+vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
 // THE DAMAGE REBALANCE (W2-F step 4; DECISIONS 2026-10-28 W1-H item 6; docs/superpowers/plans/2026-10-29-crafty-w2f-talents.md
 // decisions 1-3). Player damage stops reading hand-allocated attributes and scales with level alone. This table records
