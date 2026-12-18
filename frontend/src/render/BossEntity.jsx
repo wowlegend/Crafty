@@ -26,6 +26,9 @@ import { shadersBuiltBefore } from './useShadersBuilt.js';
 import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY } from './dragonTelegraphs.js';
 import { UI } from '../theme/tokens.js';
 import { registerTestHook } from '../devtest/testBridge.js';
+import { simStream } from '../game/simRandom.js';
+
+const SMASH = simStream('boss-smash');
 
 // M2 #4 Slice 3: boss lava-AoE telegraph. The lava ring (already a ground decal) now appears + grows as
 // a HARMLESS warning for this window before it arms (starts dealing damage), so the player can read it
@@ -482,20 +485,20 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 const pgy = s.getMobGroundLevel?.(ev.at.x, ev.at.z);
                 if (pgy !== null && pgy !== undefined && !isNaN(pgy)) playerGroundY = pgy;
                 spawnLavaZone(new THREE.Vector3(ev.at.x, playerGroundY + 0.05, ev.at.z));
-                destroyVoxelsInRadius(new THREE.Vector3(ev.at.x, playerGroundY, ev.at.z), 5.0, Math.floor(Math.random() * 5) + 4);
+                destroyVoxelsInRadius(new THREE.Vector3(ev.at.x, playerGroundY, ev.at.z), 5.0, Math.floor(SMASH() * 5) + 4);
             } else if (ev.type === 'summon') {
                 for (const p of ev.at) s.spawnMob?.(p.x, p.z, 'skeleton');
             }
             if ((ev.type === 'strike' || ev.type === 'whiff') && ev.move === 'diveBomb') {
                 // The dive-bomb lands whether or not it caught the player: the ground breaks at its mark.
                 s.triggerCameraShake?.(1.6);
-                destroyVoxelsInRadius(new THREE.Vector3(rec.aimX, rec.aimY, rec.aimZ), DRAGON_MOVES.diveBomb.radius, Math.floor(Math.random() * 4) + 3);
+                destroyVoxelsInRadius(new THREE.Vector3(rec.aimX, rec.aimY, rec.aimZ), DRAGON_MOVES.diveBomb.radius, Math.floor(SMASH() * 4) + 3);
             }
             if ((ev.type === 'strike' || ev.type === 'whiff') && ev.move === 'roar') {
                 // The roar happened whether or not it reached the player: the camera shakes (the trauma model, which
                 // decays itself) and the blocks break around the dragon, where they are.
                 s.triggerCameraShake?.(1.8);
-                destroyVoxelsInRadius(new THREE.Vector3(nextX, nextY, nextZ), 5.0, Math.floor(Math.random() * 5) + 4);
+                destroyVoxelsInRadius(new THREE.Vector3(nextX, nextY, nextZ), 5.0, Math.floor(SMASH() * 5) + 4);
             }
         }
 

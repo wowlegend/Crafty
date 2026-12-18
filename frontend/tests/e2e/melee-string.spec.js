@@ -104,10 +104,12 @@ function installStringHelpers() {
       store().triggerHitstop(600000);
       window.__stringRandom = window.__stringRandom || Math.random;
       Math.random = () => 0.999;
+      window.__craftyTest.call('pinSimRolls', 0.999); // the crit roll is a game stream (src/game/simRandom.js)
     },
     thaw() {
       H.killHostiles(40);
       if (window.__stringRandom) Math.random = window.__stringRandom;
+      window.__craftyTest.call('pinSimRolls', null);
       window.useGameStore.setState({ hitstopUntil: performance.now() });
     },
     // A fresh moss brute 2.2 m dead ahead of the BODY and a zombie 2.0 m at 60 degrees right of the view axis.

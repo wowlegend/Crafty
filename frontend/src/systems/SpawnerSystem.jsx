@@ -16,6 +16,10 @@ import { registerTestHook } from '../devtest/testBridge.js';
 import { makeSpawnMob } from './spawnMob.js';
 import { turnAwayFromCalm } from '../night/hearthCalm.js';
 import { isWorldFrozen, isWorldFrozenNow } from '../game/worldClock.js';
+import { simStream } from '../game/simRandom.js';
+
+/** Where an ambient or boot mob is tried: its own stream, so a roll elsewhere never moves it (game/simRandom.js). */
+const SPAWN_PLACE = simStream('spawn-place');
 
 // SpawnerSystem -- the boot ring, the 1 Hz ambient refill, the one-time hub NPCs and the distance cull. Every mob enters
 // through the door it publishes as store.spawnMob (systems/spawnMob.js).
@@ -42,6 +46,7 @@ export const SpawnerSystem = () => {
       liveCount: () => countLiving(mobsQuery.entities),
       liveTypes: () => [...mobsQuery.entities, ...alliesQuery.entities].map((e) => e.type),
       player: () => playerPoint(camera.position),
+      rng: simStream('spawn-roll'),
     });
   }
   const { spawnMob } = door.current;
@@ -56,7 +61,7 @@ export const SpawnerSystem = () => {
       if (!loaded.length) return [];
       const chunks = spawnCandidates(loaded, here.x, here.z);
       return Array.from({ length: n }, () => {
-        const at = spawnPick(chunks, here.x, here.z, Math.random);
+        const at = spawnPick(chunks, here.x, here.z, SPAWN_PLACE);
         return at && door.current.hostileAt(at.x, at.z, 'ambient');
       });
     });
@@ -75,7 +80,7 @@ export const SpawnerSystem = () => {
       if (state.getMobGroundLevel && state.getGeneratedChunks && state.getGeneratedChunks().size > 0 && state.isSpawnChunkLoaded) {
         for (let i = 0; i < 20; i++) {
           const angle = (i / 20) * Math.PI * 2;
-          const distance = 30 + Math.random() * 20;
+          const distance = 30 + SPAWN_PLACE() * 20;
           const x = Math.cos(angle) * distance;
           const z = Math.sin(angle) * distance;
           // In groups from the encounter table once the night's chunk has published its placer; alone until then.
@@ -161,7 +166,7 @@ export const SpawnerSystem = () => {
             maxAttempts: 12,
             playerX,
             playerZ,
-            rng: Math.random,
+            rng: SPAWN_PLACE,
             trySpawn: groups ? tryGroup : (x, z) => spawnMob(x, z, null, null, AMBIENT),
           });
         }

@@ -69,6 +69,10 @@ import { subscribeMobKill } from '../../src/game/mobKillBus.js';
 import { LOOT_TABLES } from '../../src/data/lootTables.js';
 import { makeZoneRegistry, spawnZone, stepZones } from '../../src/game/elementZones.js';
 
+// These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
+// so route those streams back to Math.random here.
+vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0 }));
+
 // ---- the contract: the bounds, as the lane states them ----
 const ORB_BOUND = 64;      // XP orbs alive at once
 const LOOT_BOUND = 32;     // loot drops alive at once
