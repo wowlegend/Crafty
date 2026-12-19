@@ -41,3 +41,18 @@ D+2. **Each e2e shard logs its runner's CPU, cores, memory and load, before and 
      reads as a nested mapping there, so GitHub could not load ci.yml at all. ci-required-check and runtime-reach-merge
      parse ci.yml and failed on it locally; I saw "2 failed" files, re-ran two other files, and read their pass as
      mine. The step is a block scalar now. A failed-files count gets its file names read before anything is re-run.
+
+D+4. **A CI run whose only failed play-test shards ran on the AMD EPYC 9V45 is rerun once** (`.github/workflows/slow-cpu-rerun.yml`,
+     `scripts/ci/slow-cpu-rerun.mjs`). With the runner now named in each shard's log (D+2), the failures of four runs of
+     #149, which carries no game code, sorted by CPU: shards on a 9V45 failed or were lost 7 times in 8, shards on every
+     other CPU once in 36. Each 50-minute run drew a 9V45 for some shard, so every landing waited on the draw. The
+     coordinator decided for a rerun under the Dec 13 autonomy ask, in the shape of the retry-only WebGPU tests: after
+     CI's first attempt fails, a workflow_run job reads each failed shard's CPU and failed tests, prints them, and asks
+     GitHub to rerun the failed jobs only when every failed shard names the 9V45 and nothing but the shards and their
+     judges failed. A second attempt's result stands; a failure on any other CPU, or a shard with no runner line, is never
+     rerun. GitHub chooses the rerun's machines, so it can draw a 9V45 again. The rerun is a net, not the fix: the
+     First Night work is cutting those specs' cost. Mutation-proven in `tests/scripts/slow-cpu-rerun.test.js` (V1 the
+     attempt guard, V2 a shard on another CPU, V3 a non-shard failure).
+
+     **Reflection.** A flake count that does not name the machine cannot tell a slow test from a slow machine; once the
+     machine was named, one CPU class held nearly all of the night's failures, and the rule could be narrow.
