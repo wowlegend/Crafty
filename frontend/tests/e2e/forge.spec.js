@@ -7,8 +7,8 @@ import { TALK_RANGE } from '../../src/input/talk.js';
 import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 import { SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
 
-// Reads the store, the mobs and the camera, never a pixel, so it draws none of the scenery (_fixtures.js lean).
-test.use({ lean: true });
+// Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
+test.use({ lean: 'blind' });
 
 // MARA'S FORGE, IN THE BOOTED GAME (W2-F step 5; DECISIONS 2026-10-28 W1-H item 7, 2026-10-29 items 60-68; plan
 // docs/superpowers/plans/2026-10-29-crafty-w2f-forge.md, step 4). A fresh profile at noon with a Stone Sword in hand and

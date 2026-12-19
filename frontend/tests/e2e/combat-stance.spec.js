@@ -2,6 +2,9 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { installStanceEngage } from './_stanceEngage.js';
 
+// Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
+test.use({ lean: 'blind' });
+
 // YOU CANNOT OUTWALK A FIGHT, through real held keys (docs/superpowers/plans/2026-10-27-crafty-combat-stance.md, Task 5).
 //
 // src/game/combatStance.test.js proves the clamp and the state machine as pure functions. This drives the running game:

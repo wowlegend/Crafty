@@ -5,6 +5,9 @@ import { installVoidResetCount } from './_voidReset.js';
 import { surfaceBlockAt } from '../../src/world/climate.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
 
+// Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
+test.use({ lean: 'blind' });
+
 // A BURST OF CLICKS AT THE SHORE NEVER SHUTS THE PLAYER IN A BLOCK (Kevin, 2026-10-30: "seems to get stuck in an invisible
 // box when travelling near the oceans, or caused by digging some blocks or something, i was left click / right clicking
 // chaotically"). In the booted game, on a beach column near where he stood (his screenshot's -78, -4), real left and right

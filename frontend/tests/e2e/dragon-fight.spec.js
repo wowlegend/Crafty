@@ -8,8 +8,8 @@ import { ZONE_DEFS } from '../../src/game/elementZones.js';
 import { UI } from '../../src/theme/tokens.js';
 import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 
-// Reads the store, the mobs and the camera, never a pixel, so it draws none of the scenery (_fixtures.js lean).
-test.use({ lean: true });
+// Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
+test.use({ lean: 'blind' });
 
 // THE DRAGON'S FIRST HALF, IN THE RUNNING GAME (DECISIONS 2026-10-30 items 123-126; task script
 // docs/superpowers/plans/2026-10-30-crafty-w3b-dragon.md, B6). The unit tests prove the move machine, the record and the

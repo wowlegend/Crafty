@@ -9,8 +9,8 @@ import { MAX_HOLD_SEC } from '../../src/game/voidhand.js';
 import { KIND_BY_SPELL } from '../../src/game/elemancer.js';
 import { EYE_HEIGHT_M, EYE_BOB_M } from '../../src/combat/swingOrigin.js';
 
-// Reads the store, the mobs and the camera, never a pixel, so it draws none of the scenery (_fixtures.js lean).
-test.use({ lean: true });
+// Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
+test.use({ lean: 'blind' });
 
 // EMBER, IN THE BOOTED GAME (W2-F step 3; DECISIONS 2026-10-28 W1-H item 5; plan
 // docs/superpowers/plans/2026-10-28-crafty-w2f-ember.md). One bar in the HUD's stat stack, filled by a day kill made with
