@@ -345,6 +345,10 @@ describe('registryAfterMerge: prepare collapses the merge a conflict left for a 
     expect(r.collapsed).toEqual(['a']);
     expect(r.text.split('\n')).toEqual([row('a', { note: 'main' }), row('b')]);
   });
+  it('asks for a hand merge of every doubled row when the merge base registry cannot be read, rather than let main win (#149)', () => {
+    const noBase = (...args) => (args.join(' ').startsWith('show B:') ? null : fakeGit('M')(...args));
+    expect(registryAfterMerge(false, doubled, noBase)).toEqual({ conflicts: ['a'], collapsed: [] });
+  });
   it('reads the merge prepare just made, and leaves a lane with no merge of its own alone', () => {
     expect(registryAfterMerge(true, doubled, fakeGit(null)).collapsed).toEqual(['a']);
     expect(registryAfterMerge(false, doubled, fakeGit(null))).toEqual({ conflicts: [], collapsed: [] });

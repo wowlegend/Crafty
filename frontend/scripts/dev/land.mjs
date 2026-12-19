@@ -672,7 +672,7 @@ function main(argv) {
     const reg = join(ROOT, 'memory/registry.jsonl');
     const once = registryAfterMerge(git('rev-parse', 'HEAD') !== before, readFileSync(reg, 'utf8'), (...a) => sh('git', a, { allowFail: true }));
     if (once.conflicts.length) {
-      console.log(`main merged into #${pr.number}, but registry id(s) ${once.conflicts.join(', ')} appear twice at the same state with different text: both sides edited them, or neither copy is main's. Merge each by hand in memory/registry.jsonl, commit, then run prepare again.`);
+      console.log(`main merged into #${pr.number}, but registry id(s) ${once.conflicts.join(', ')} appear twice at the same state with different text: both sides edited them, neither copy is main's, or the merge base's registry could not be read. Merge each by hand in memory/registry.jsonl, commit, then run prepare again.`);
       return 1;
     }
     if (once.collapsed.length) {
@@ -732,7 +732,25 @@ export function registryAfterMerge(madeNow, text, gitRead) {
   if (!merge) return { conflicts: [], collapsed: [] };
   const base = gitRead('merge-base', `${merge}^1`, `${merge}^2`);
   const at = (ref) => (ref && gitRead('show', `${ref}:memory/registry.jsonl`)) || '';
-  return collapseAfterMerge(text, at('origin/main'), at(base));
+  const baseText = at(base);
+  // Read as empty, the base would make every doubled row look new on both sides, and main's copy would win.
+  if (!baseText) return { conflicts: doubledIds(text), collapsed: [] };
+  return collapseAfterMerge(text, at('origin/main'), baseText);
+}
+
+/** PURE. The ids that appear more than once in a registry text, in order of first appearance. */
+export function doubledIds(text) {
+  const seen = new Map();
+  for (const line of String(text).split('\n')) {
+    let id = null;
+    try {
+      id = line.trim() ? JSON.parse(line)?.id : null;
+    } catch {
+      id = null;
+    }
+    if (typeof id === 'string') seen.set(id, (seen.get(id) || 0) + 1);
+  }
+  return [...seen].filter(([, n]) => n > 1).map(([id]) => id);
 }
 
 /**
