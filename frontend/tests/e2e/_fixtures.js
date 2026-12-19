@@ -150,8 +150,9 @@ export const test = base.extend({
   // the address, and with it the flag.
   renderer: [rendererFromEnv(), { option: true }],
   // A RULES SPEC'S LEAN SCENE (src/devtest/leanScene.js): `test.use({ lean: true })` in a spec that reads the store, the
-  // mobs and the camera but never a pixel, so a slow runner spends its frames on the rules (REVIEW:ci:shard-headroom).
-  // Written before the page's scripts run, so the game leans from its first frame.
+  // mobs and the camera but never a pixel, so a slow runner spends its frames on the rules (REVIEW:ci:shard-headroom);
+  // `lean: 'blind'` also makes no draw call, for a spec that reads no draw either. Written before the page's scripts
+  // run, so the game leans from its first frame.
   lean: [false, { option: true }],
   page: async ({ page, e2eDprCap, hasTouch, profile, renderer, lean }, use, testInfo) => {
     await page.addInitScript(seedStorage, profileSeed(profile));
@@ -162,7 +163,7 @@ export const test = base.extend({
     if (e2eDprCap != null) await page.addInitScript((cap) => { window.__craftyE2eDprCap = cap; }, e2eDprCap);
     if (hasTouch) await page.addInitScript(lockOnTrustedGestureOnly);
     await page.addInitScript(countFrames);
-    if (lean) await page.addInitScript(() => { window.__e2eLean = true; });
+    if (lean) await page.addInitScript((how) => { window.__e2eLean = how; }, lean === 'blind' ? 'blind' : true);
     // What the game's isolated reactors and effects throw while this test runs (src/game/isolatedEffects.js), collected
     // here in Node by listening only: console events and requests keep coming across every reload of the page, and this
     // tracker is this test's alone. Nothing here calls into the page, because a call is a user gesture there

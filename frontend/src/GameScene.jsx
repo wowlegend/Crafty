@@ -372,7 +372,8 @@ export const GameScene = React.memo(function GameSceneRender({
             }));
             // DEV-only: a rules spec drops the scenery it never reads (devtest/leanScene.js says what and why).
             registerTestHook('leanScene', (opts) => holdLean(scene, gl, opts));
-            if (window.__e2eLean === true) holdLean(scene, gl); // the e2e fixture's `lean` option, from the first frame
+            // The e2e fixture's `lean` option, from the first frame ('blind' also draws nothing).
+            if (window.__e2eLean) holdLean(scene, gl, { blind: window.__e2eLean === 'blind' });
           }
           if (import.meta.env.DEV) {
             // DEV-only: the context-loss e2e loses and restores THIS canvas's context the way the browser would. The

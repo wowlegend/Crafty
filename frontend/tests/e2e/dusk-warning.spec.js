@@ -5,8 +5,8 @@ import { ZH_STRINGS } from '../../src/i18n/zhStrings.js';
 import { HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
 import { installPageProgress, pageTicks } from './_pageProgress.js';
 
-// Reads the store, the mobs and the camera, never a pixel, so it draws none of the scenery (_fixtures.js lean).
-test.use({ lean: true });
+// Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
+test.use({ lean: 'blind' });
 
 // THE DUSK WARNING: ONCE PER DUSK, CLEAR OF THE DIAL, IN THE PLAYER'S LANGUAGE (STATUS G-ledger 38/a; the HUD lane's
 // task script, A4). The day clock is set just short of the dusk window and left to RUN into it at its real rate (the

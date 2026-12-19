@@ -94,7 +94,11 @@ D+8. **E2E specs that read the store, the mobs and the camera and never a pixel 
    dusk-warning ran past their budgets. Hiding a mesh changes only what is drawn: colliders, mob floors and Rapier rays
    stay. The night beats go further and draw nothing (`blindRender`: three's render keeps its matrix updates and makes
    no draw call), since they read the store, the mobs and the sky's own clock and never a draw: lean alone left the
-   captain beat at 1.2 frames a second and over budget on a slow runner. A spec that reads pixels, or whose subject is
-   the frame (frame-cap, the looks), keeps the full scene.
+   captain beat at 1.2 frames a second and over budget on a slow runner; blind, the horn beat drew 20 frames a second
+   where it drew 3 to 5. Nine rules specs then took `lean: 'blind'` (ember, melee-string, skill-feats, forge,
+   dragon-fight, dusk-warning, heavy-melee, combat-stance, place-clear-of-player), after heavy-melee ran past its
+   240 s on a slow runner. A spec that reads pixels, or whose subject is the frame or a draw (frame-cap, gl-churn,
+   light-pool, the looks), keeps the full scene, and so does every spec not named here, so draw-time failures are
+   still met in e2e.
    **Reflection:** a test page pays for everything the game draws; scope what it draws to what it reads, and say so
    in the spec, where a reader sees it.
