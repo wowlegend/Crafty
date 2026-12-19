@@ -3,7 +3,9 @@ name: rerun shards lost to the slow CPU
 # One GitHub runner CPU, the AMD EPYC 9V45, fails the e2e budgets most times it is drawn (REVIEW:ci:shard-headroom).
 # When a CI run's first attempt fails and every failed play-test shard ran on it, this asks GitHub to rerun the failed
 # jobs once (scripts/ci/slow-cpu-rerun.mjs holds the rule). A second failure stands, and a failure on any other CPU is
-# never rerun. It runs from main's copy of this file and the script, as workflow_run always does.
+# never rerun. It runs from main's copy of this file and the script, as workflow_run always does. A shard stopped at
+# its 35 min cap leaves the whole run `cancelled`, not `failure`, so both are read; a run a newer push cancelled is
+# told apart by the script (its commit is no longer the branch's head).
 on:
   workflow_run:
     workflows: [CI]
@@ -16,7 +18,9 @@ permissions:
 jobs:
   rerun:
     name: rerun shards lost to the slow CPU
-    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+    if: >-
+      (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled')
+      && github.event.workflow_run.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:

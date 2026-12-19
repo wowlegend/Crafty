@@ -25,6 +25,11 @@ describe('verdict: rerun once, only when every failed shard ran on the slow CPU'
     expect(verdict({ attempt: 2, jobs: [shard(4, SLOW), judge('ci ok')] }).rerun).toBe(false);
   });
 
+  it('never reruns a run whose commit is no longer its branch\'s head: a newer push cancelled it', () => {
+    expect(verdict({ attempt: 1, superseded: true, jobs: [shard(4, SLOW, 'cancelled'), judge('ci ok')] }).rerun).toBe(false);
+    expect(verdict({ attempt: 1, superseded: false, jobs: [shard(4, SLOW, 'cancelled'), judge('ci ok')] }).rerun).toBe(true);
+  });
+
   it('keeps the run red when any failed shard ran on another CPU, or named none', () => {
     expect(verdict({ attempt: 1, jobs: [shard(4, SLOW), shard(2, 'Intel(R) Xeon(R) 6975P-C'), judge('ci ok')] }).rerun).toBe(false);
     expect(verdict({ attempt: 1, jobs: [shard(4, null), judge('ci ok')] }).rerun).toBe(false);

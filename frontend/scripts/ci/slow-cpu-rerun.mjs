@@ -10,6 +10,7 @@
  *
  * THE RULE (`verdict`): rerun only when
  *   - the run is the first attempt (a rerun is never rerun: a second failure stands),
+ *   - its commit is still its branch's head (a run a newer push cancelled is never rerun),
  *   - at least one job failed, and every failed or cancelled job is either an e2e shard whose log names the slow CPU,
  *     or a job that only judges the shards (`ci ok`, the merged runtime reach), which GitHub reruns with them.
  * Any failure on another CPU, a failed unit or build job, or a shard with no runner line keeps the run red.
@@ -46,12 +47,14 @@ export function failedTests(log) {
 }
 
 /**
- * PURE. Whether to rerun. `jobs` is [{ name, conclusion, cpu }]; `cpu` is read only for failed e2e shards.
+ * PURE. Whether to rerun. `jobs` is [{ name, conclusion, cpu }]; `cpu` is read only for failed e2e shards;
+ * `superseded` is true when the run's commit is no longer its branch's head.
  * Returns { rerun, why, failed } where failed lists the jobs that did not pass.
  */
-export function verdict({ attempt, jobs }) {
+export function verdict({ attempt, jobs, superseded = false }) {
   const failed = (jobs || []).filter((j) => j.conclusion === 'failure' || j.conclusion === 'cancelled' || j.conclusion === 'timed_out');
   if (attempt !== 1) return { rerun: false, why: `attempt ${attempt}: a rerun's result is final`, failed };
+  if (superseded) return { rerun: false, why: 'a newer commit is on the branch: this run is superseded', failed };
   if (failed.length === 0) return { rerun: false, why: 'no job failed', failed };
   const shards = failed.filter((j) => E2E.test(j.name));
   if (shards.length === 0) return { rerun: false, why: 'no play-test shard failed', failed };
@@ -76,9 +79,12 @@ function main(argv) {
     console.log('slow-cpu-rerun: COULD NOT CHECK — REPO, RUN_ID and GH_TOKEN are all needed');
     return 3;
   }
-  let attempt, jobs;
+  let attempt, jobs, superseded;
   try {
-    attempt = Number(JSON.parse(gh([`repos/${REPO}/actions/runs/${RUN_ID}`])).run_attempt);
+    const run = JSON.parse(gh([`repos/${REPO}/actions/runs/${RUN_ID}`]));
+    attempt = Number(run.run_attempt);
+    const head = JSON.parse(gh([`repos/${REPO}/branches/${encodeURIComponent(run.head_branch)}`])).commit?.sha;
+    superseded = head !== run.head_sha;
     const listed = [];
     for (let page = 1; page <= 3; page++) {
       const got = JSON.parse(gh([`repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100&page=${page}`])).jobs || [];
@@ -96,7 +102,7 @@ function main(argv) {
     console.log(`slow-cpu-rerun: COULD NOT CHECK — ${e.message}`);
     return 3;
   }
-  const v = verdict({ attempt, jobs });
+  const v = verdict({ attempt, jobs, superseded });
   const lines = [`slow-cpu-rerun: run ${RUN_ID} attempt ${attempt}, ${jobs.length} jobs read: ${v.rerun ? 'RERUN' : 'no rerun'} (${v.why})`];
   for (const j of v.failed) {
     lines.push(`  ${j.name}: ${j.conclusion}${j.cpu !== undefined ? ` on ${j.cpu || 'an unnamed CPU'}` : ''}`);

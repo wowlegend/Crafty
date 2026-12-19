@@ -16,3 +16,16 @@ D+2. **The retried-test CPU profile names a shared Vite dep chunk without its co
    (`tests/e2e/_cpuProfile.js` `fileOf`): `three.module-DoyyD9VX` reads as `three.module`, so a line from one build
    compares with the next. Its first readout, talents on a drawn page, put 47 % of the main thread in native code
    ("(program)") and 40 % idle, with about 6 % in three's own code.
+
+## 2026-12-19 (REVIEW:ci:shard-headroom: the 9V45 rerun reads a cancelled run) — [LOOP]
+
+D+3. **The slow-CPU rerun reads a CI run that ended `cancelled`, and never reruns one a newer push superseded**
+   (`.github/workflows/slow-cpu-rerun.yml`, `scripts/ci/slow-cpu-rerun.mjs` `verdict`). #152's 13687fc9 lost one
+   shard, 7/12 on an AMD EPYC 9V45, at its 35 min cap with light-pool and light-script over budget; a capped shard
+   leaves the whole run `cancelled`, the workflow's `if` read only `failure`, and the rerun never started (its run was
+   skipped), so the landing failed on the one case the rerun exists for. Read without `--apply` against that run, the
+   script answered RERUN. A run a newer push cancels is also `cancelled`, so the script now reruns only when the run's
+   commit is still its branch's head.
+   **Reflection:** a safety net built on one failure's shape missed the shape the same failure takes at the cap; when
+   writing a guard on a run's outcome, list every outcome the event can end in (failure, cancelled, timed_out) and
+   say which each one means.
