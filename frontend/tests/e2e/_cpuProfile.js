@@ -97,8 +97,9 @@ export function longestBusyRun(profile, { top = 8, depth = 8 } = {}) {
 const fileOf = (url) => {
   if (!url) return '(native)';
   const path = url.replace(/^[a-z]+:\/\/[^/]+/, '').replace(/[?#].*$/, '');
-  // Vite's prebundled deps are one file each (node_modules/.vite/deps/@dimforge_rapier3d-compat.js).
-  const prebundled = path.match(/node_modules\/\.vite\/deps\/([^/]+?)\.js$/);
+  // Vite's prebundled deps are one file each (node_modules/.vite/deps/@dimforge_rapier3d-compat.js), and a chunk two of
+  // them share carries a content hash (three.module-DoyyD9VX.js), dropped so a dep reads the same across builds.
+  const prebundled = path.match(/node_modules\/\.vite\/deps\/([^/]+?)(?:-[A-Za-z0-9_]{8})?\.js$/);
   if (prebundled) return `dep:${prebundled[1]}`;
   const dep = path.match(/node_modules\/((?:@[^/]+\/)?[^/]+)/);
   if (dep) return `dep:${dep[1]}`;
