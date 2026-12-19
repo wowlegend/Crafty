@@ -65,7 +65,7 @@ describe('the waves', () => {
     expect(plan.total).toBe(12);
     const scales = plan.waves.map((w) => [...new Set(w.members.filter((m) => m.role === 'wave').map((m) => m.scale))]);
     expect(scales, 'night 1\'s marchers by wave').toEqual(NIGHT_ONE_MARCHER_SCALE.map((s) => [s]));
-    expect(NIGHT_ONE_MARCHER_SCALE).toEqual([1, 2.4, 2.4]);
+    expect(NIGHT_ONE_MARCHER_SCALE).toEqual([1.6, 2.4, 2.4]);
     expect(planNight({ night: 2, landScore: LAND }).waves.flatMap((w) => w.members).filter((m) => m.role === 'wave').every((m) => m.scale === 1)).toBe(true);
   });
 
