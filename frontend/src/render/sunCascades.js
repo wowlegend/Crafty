@@ -3,12 +3,15 @@
 // One map over the whole loaded square, as before, spent 6 to 14 texels a metre everywhere (render/quality.js
 // shadowMapSize over (renderDistance + 0.5) x 32 m), so the shadows nearest the eye were the coarsest the game showed.
 
-/** Where each cascade ends, in metres from the eye along the view; the last is the shadow's reach. Every tier has
- *  CASCADE_COUNT, so a tier change moves the splits and the map size in place and rebuilds no shader. */
+/** Where each cascade ends, in metres from the eye along the view; the last is the shadow's reach. Every cascaded
+ *  tier has CASCADE_COUNT, so a change between them moves the splits and the map size in place and rebuilds no shader.
+ *  Low and med keep the one map: three cascades are three shadow passes a frame, and under Chromium's software WebGPU
+ *  they took med from about 3 fps to 1.2 in the frame-cap e2e, where the tier governor then never stepped down. Med
+ *  joins once a real GPU's frame cost is read (registry REVIEW:webgpu:taau-frame-cost). */
 export const CASCADE_COUNT = 3;
 export const CASCADE_SPLITS = {
-  low: [8, 20, 40],
-  med: [11, 28, 56],
+  low: null,
+  med: null,
   high: [10, 28, 72],
 };
 /** How far behind the view each cascade's shadow camera starts, so a caster up a hillside behind it still casts:

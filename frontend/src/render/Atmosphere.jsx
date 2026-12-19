@@ -191,24 +191,27 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   const [mapW, mapH] = shadowConfig?.mapSize || [0, 0];
   // A LAYOUT effect: it runs in the same commit that applied the new mapSize and extents, before any frame can render.
   // A passive effect could let one rAF draw the new viewport over the old target — the bug, for a frame (review #11).
+  // THE SUN IN CASCADES under WebGPU (render/sunCascades.js): three's CSMShadowNode takes the light's shadow, built
+  // before the first frame compiles the lights. Its cascades clone the light's shadow when it first builds; until then a
+  // change between cascaded tiers reaches them through the light's own mapSize and `live`. three compiles a light's
+  // shadow into the lighting once, so a change between a tier's one map and the cascades mounts a new sun (its
+  // `key` below): a new light is a new lighting hash, and every lit material rebuilds with the shadow it now has.
+  const cascaded = !!tierSplits && !!sunCascadeFactory();
+  const cascadeSplits = tierSplits ?? CASCADE_SPLITS.high;
   useLayoutEffect(() => {
     resetShadowForConfig(sunRef.current?.shadow, gl);
-  }, [gl, mapW, mapH, cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far]);
-  // THE SUN IN CASCADES under WebGPU (render/sunCascades.js): three's CSMShadowNode takes the light's shadow, built once
-  // before the first frame compiles the lights. Its cascades clone the light's shadow when it first builds; until then a
-  // tier change reaches them through the light's own mapSize and `live`.
+  }, [gl, mapW, mapH, cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far, cascaded]);
   const cascadesRef = useRef(null);
-  const cascadeSplits = tierSplits ?? CASCADE_SPLITS.med;
   useLayoutEffect(() => {
     const make = sunCascadeFactory();
     const sun = sunRef.current;
-    if (!make || !sun) return undefined;
+    if (!cascaded || !make || !sun) return undefined;
     const live = { splits: cascadeSplits };
     const node = make(sun, live);
     sun.shadow.shadowNode = node;
     cascadesRef.current = { node, live, view: new THREE.Matrix4() };
     return () => { cascadesRef.current = null; sun.shadow.shadowNode = undefined; node.dispose(); };
-  }, []); // built once: a tier change moves it in place, below
+  }, [cascaded]); // built with its sun: a change between cascaded tiers moves it in place, below
   useLayoutEffect(() => {
     const c = cascadesRef.current;
     if (!c) return;
@@ -216,7 +219,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     c.node.maxFar = cascadeSplits.at(-1);
     for (const l of c.node.lights) { l.shadow.mapSize.set(mapW, mapH); l.shadow.needsUpdate = true; }
     if (c.node.camera) c.node.updateFrustums();
-  }, [cascadeSplits, mapW, mapH]);
+  }, [cascadeSplits, mapW, mapH, cascaded]);
   // THE SHADOW RENDERS ON DEMAND (render/shadowSchedule.js; plan 2026-10-27-crafty-steady-cool item h): three skips a
   // light whose shadow.autoUpdate and needsUpdate are both false; the useFrame below sets needsUpdate when one is due.
   const shadowSched = useMemo(createShadowSchedule, []);
@@ -226,7 +229,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     if (!sh) return;
     sh.autoUpdate = false;
     sh.needsUpdate = true;
-  }, []);
+  }, [cascaded]);
   // DEV-only: the live shadow target's real size, for the tier-change e2e (the bridge is tree-shaken in prod). `schedSun`
   // is the direction the shadow map last rendered from (render/shadowSchedule.js), so the light-script e2e can see that
   // the schedule is fed the KEY's direction (the moon at night), not the sun's under the ground.
@@ -259,7 +262,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     scene.add(sunTarget);
     if (sunRef.current) sunRef.current.target = sunTarget;
     return () => { scene.remove(sunTarget); };
-  }, [scene, sunTarget]);
+  }, [scene, sunTarget, cascaded]);
   const framesRef = useRef(0); // frames this component has run, for the DEV grey card's "wait three frames"
   const drawnAtRef = useRef(0); // when the last frame ran (performance.now ms): a DEV reader times drawn frames by it
   // THE SKY'S CLOCK (render/skyClock.js): the 1 Hz game clock, followed every frame, so the light ramps instead of
@@ -579,6 +582,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
       <mesh ref={domeRef} geometry={domeGeo} material={domeMat} renderOrder={-1} frustumCulled={false} />
       <ambientLight ref={ambientRef} intensity={0.6} />
       <directionalLight
+        key={cascaded ? 'sun-cascades' : 'sun-one-map'}
         ref={sunRef}
         // PHASE C: THE SUN CASTS SHADOWS IN THE GATED FRAMES NOW.
         //

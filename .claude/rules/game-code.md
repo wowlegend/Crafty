@@ -59,6 +59,9 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   targets at once, and three adds the pass's outputs only to a material whose colour goes through `colorNode` (with
   `opacityNode` for alpha); a `fragmentNode` writes one, WebGPU rejects the pipeline and the draw is skipped with only a
   console warning (the sky dome was missing this way; `node-material-mrt-gates` builds every factory; DECISIONS item 789).
+- **A renderer change reads the WebGPU e2e arm on its own sha before it lands.** `e2e under WebGPU` is not in
+  `ci ok`, so land.mjs lands past it red; a change under `src/render/` or `GameScene.jsx` reads every shard's verdict
+  and diffs a red one against main's last run before `claim` (the sun cascades of DECISIONS item 833 landed with two of its specs red).
 - **Ground built round a placed thing is shaped in the height field, not raised as cells.** On smooth land a stamp's
   cells are cubes beside a smooth surface, so a ramp of cube steps stands as walls and the surface sags beside them.
   Ease the land to the thing's height in `world/heightAt.js` (`hearthGrade` for the Hearth's pad and terraces), and
