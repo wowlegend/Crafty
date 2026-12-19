@@ -133,6 +133,8 @@ if [ "$TIER" = "commit" ]; then
   step "vitest related (the unit tests that statically import a staged file)" node scripts/ci/related-tests.mjs --staged-list "$STAGED_LIST"
   # A registry row is data no unit test imports, so `vitest related` never reads one; its schema check is 0.2 s.
   step "registry-harvest (every registry row passes the schema, every source item has a row)" node scripts/ci/registry-harvest.mjs --check
+  # A decisions fragment is data too; the fold's own check, which land.test.js runs only in the full suite.
+  step "fragments-fold (every decisions fragment folds)" node scripts/ci/fragments-fold.mjs
   rm -f "$STAGED_LIST"
 fi
 if [ "$TIER" = "certify" ] || [ "$TIER" = "fast" ]; then
