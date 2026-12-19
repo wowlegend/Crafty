@@ -9,6 +9,9 @@ import { MAX_HOLD_SEC } from '../../src/game/voidhand.js';
 import { KIND_BY_SPELL } from '../../src/game/elemancer.js';
 import { EYE_HEIGHT_M, EYE_BOB_M } from '../../src/combat/swingOrigin.js';
 
+// Reads the store, the mobs and the camera, never a pixel, so it draws none of the scenery (_fixtures.js lean).
+test.use({ lean: true });
+
 // EMBER, IN THE BOOTED GAME (W2-F step 3; DECISIONS 2026-10-28 W1-H item 5; plan
 // docs/superpowers/plans/2026-10-28-crafty-w2f-ember.md). One bar in the HUD's stat stack, filled by a day kill made with
 // a real left click, spent by a roar held on the real R key and by a grab on the real V key, and not filled by a night

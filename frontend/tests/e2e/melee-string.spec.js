@@ -1,6 +1,9 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 
+// Reads the store, the mobs and the camera, never a pixel, so it draws none of the scenery (_fixtures.js lean).
+test.use({ lean: true });
+
 // THE LIGHT STRING IN PLAY, through real clicks (docs/superpowers/plans/2026-10-27-crafty-combat-stance.md, Task 9).
 //
 // src/game/meleeString.test.js proves the string's rules as a pure module. This drives the running game: real mouse
