@@ -285,8 +285,9 @@ export const GameScene = React.memo(function GameSceneRender({
   // the same byte cost — at high, 2048px over 144 units is ~14 px per world unit against the old ~10, so
   // voxel shadows get SHARPER while the wasted coverage goes away. Deriving it also means a tier that
   // lowers renderDistance automatically tightens its shadows instead of spreading the same pixels wider.
-  // Under WebGPU the sun draws in cascades over the view instead (render/sunCascades.js); these are the tier's splits.
-  const cascadeSplits = CASCADE_SPLITS[qualityTier] ?? CASCADE_SPLITS.low;
+  // Under WebGPU the sun draws in cascades over the view instead (render/sunCascades.js); these are the tier's splits,
+  // null where the tier keeps the one map.
+  const cascadeSplits = CASCADE_SPLITS[qualityTier] ?? null;
   const shadowConfig = useMemo(() => {
     const CHUNK = 16; // src/world/terrain.worker.js CHUNK_SIZE
     const extent = (renderDistance + 0.5) * CHUNK;
