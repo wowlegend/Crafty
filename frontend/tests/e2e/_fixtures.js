@@ -16,6 +16,7 @@ import { isolatedFailureTracker, gameEntryOf } from './_isolatedFailures.js';
 import { slimCoverage } from './_coverage.js';
 import { DEFAULT_PROFILE, profileSeed, seedStorage } from '../../scripts/visual/_profile.mjs';
 import { rendererFromEnv, withRenderer } from './_renderer.js';
+import { startCpuProfile, summarizeProfile, profileLine } from './_cpuProfile.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = resolve(ROOT, 'test-results/coverage');
@@ -183,6 +184,9 @@ export const test = base.extend({
       }
     }
 
+    // A retry samples where the page's main thread goes (tests/e2e/_cpuProfile.js): the first try runs unsampled.
+    const cpu = testInfo.retry >= 1 ? await startCpuProfile(page, { intervalUs: 5000 }) : null;
+
     await use(page);
 
     // Every test prints what its canvases were drawn at (drawing buffer / CSS box), cap or no cap: the denominator that
@@ -208,6 +212,15 @@ export const test = base.extend({
       console.log(`[e2e-frame] ${testInfo.title.slice(0, 60)} · ${shown}`);
     } catch {
       // The same: an instrument never fails the test it observes.
+    }
+    if (cpu) {
+      try {
+        const profile = await Promise.race([cpu.stop(), new Promise((r) => setTimeout(() => r(null), 10000))]);
+        console.log(profile ? profileLine(testInfo.title.slice(0, 60), summarizeProfile(profile))
+          : `[e2e-cpu] ${testInfo.title.slice(0, 60)} · unread (no profile in 10 s)`);
+      } catch {
+        // The same.
+      }
     }
 
     // The verdict on what was collected, after the canvas read above (a round trip to the page, which the console events

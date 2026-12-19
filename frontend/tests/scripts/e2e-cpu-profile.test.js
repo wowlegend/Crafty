@@ -1,0 +1,36 @@
+import { describe, it, expect } from 'vitest';
+import { summarizeProfile, profileLine } from '../e2e/_cpuProfile.js';
+
+// A CDP profile in miniature: four nodes, samples leading their deltas (each delta is the gap before its sample).
+const node = (id, functionName, url, lineNumber = 0) => ({ id, callFrame: { functionName, url, lineNumber } });
+const profile = {
+  nodes: [
+    node(1, '(root)', ''),
+    node(2, 'stepMobs', 'http://localhost:4173/src/game/mobAI.js?t=1', 41),
+    node(3, 'buildChunk', 'http://localhost:4173/src/world/mesher.js', 9),
+    node(4, 'step', 'http://localhost:4173/node_modules/.vite/deps/@dimforge_rapier3d-compat.js', 99),
+    node(5, '(idle)', ''),
+  ],
+  samples: [2, 2, 3, 4, 2, 5],
+  timeDeltas: [0, 10000, 10000, 10000, 10000, 10000],
+  startTime: 0,
+  endTime: 60000,
+};
+
+describe('the e2e CPU profile summary', () => {
+  it('sums each sample\'s time to the next one by function and by file, largest first', () => {
+    const s = summarizeProfile(profile);
+    expect(s.fns[0]).toEqual({ key: 'stepMobs game/mobAI.js:42', ms: 30 });
+    expect(s.fns.map((f) => f.key)).toEqual(['stepMobs game/mobAI.js:42', 'buildChunk world/mesher.js:10', 'step dep:@dimforge_rapier3d-compat:100']);
+    expect(s.files[0]).toEqual({ key: 'game/mobAI.js', ms: 30 });
+    expect(s.totalMs).toBe(50);
+    expect(s.wallMs).toBe(60);
+  });
+
+  it('keeps idle time out of the functions and in the files, so the share of real work reads off the line', () => {
+    const s = summarizeProfile({ ...profile, samples: [5, 5, 2], timeDeltas: [0, 10000, 10000] });
+    expect(s.fns.map((f) => f.key)).toEqual([]);
+    expect(s.files).toEqual([{ key: '(idle)', ms: 20 }]);
+    expect(profileLine('t', summarizeProfile(profile))).toMatch(/^\[e2e-cpu\] t · 50 ms sampled of 60 ms · by file: game\/mobAI\.js 60 %/);
+  });
+});
