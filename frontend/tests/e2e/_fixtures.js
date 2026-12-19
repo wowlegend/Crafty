@@ -42,11 +42,21 @@ const countFrames = () => {
   window.__e2eFrames = 0;
   const tick = () => { window.__e2eFrames += 1; requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
+  // The main thread's share: tasks over 50 ms summed. A page whose frames are slow while its main thread is mostly idle
+  // waits on the rasteriser (cut triangles, passes, shadow casters); one whose main thread is busy waits on its scripts.
+  window.__e2eBusyMs = 0;
+  try {
+    new PerformanceObserver((list) => { for (const e of list.getEntries()) window.__e2eBusyMs += e.duration; })
+      .observe({ type: 'longtask', buffered: true });
+  } catch {
+    window.__e2eBusyMs = null;
+  }
 };
 
 const readFrameCost = (page) =>
   page.evaluate(() => {
     const fps = window.__e2eFrames / Math.max(performance.now() / 1000, 1e-3);
+    const busy = window.__e2eBusyMs == null ? null : window.__e2eBusyMs / Math.max(performance.now(), 1);
     const scene = window.__threeScene;
     const parts = new Map();
     const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
@@ -71,7 +81,7 @@ const readFrameCost = (page) =>
     const all = [...parts.values()].reduce((a, r) => ({ meshes: a.meshes + r.meshes, tris: a.tris + r.tris }), { meshes: 0, tris: 0 });
     const top = [...parts.entries()].sort((a, b) => b[1].tris - a[1].tris).slice(0, 8)
       .map(([k, r]) => `${k.slice(0, 48)} ${r.meshes}m/${Math.round(r.tris / 1000)}kt`);
-    return { fps, top: [`all ${all.meshes}m/${Math.round(all.tris / 1000)}kt`, ...top] };
+    return { fps, busy, top: [`all ${all.meshes}m/${Math.round(all.tris / 1000)}kt`, ...top] };
   });
 
 /** The live canvases' drawing-buffer ratio (device px per CSS px), read off the DOM: what the cap actually did; and
@@ -187,7 +197,8 @@ export const test = base.extend({
     try {
       const cost = await Promise.race([readFrameCost(page), new Promise((r) => setTimeout(() => r(null), 5000))]);
       const shown = cost === null ? 'unread (the page did not answer in 5 s)'
-        : `${cost.fps.toFixed(1)} fps since load · ${cost.top.join(' · ') || 'no scene'}`;
+        : `${cost.fps.toFixed(1)} fps since load · main thread busy ${cost.busy == null ? 'unread' : `${Math.round(cost.busy * 100)} %`}`
+          + ` · ${cost.top.join(' · ') || 'no scene'}`;
       console.log(`[e2e-frame] ${testInfo.title.slice(0, 60)} · ${shown}`);
     } catch {
       // The same: an instrument never fails the test it observes.
