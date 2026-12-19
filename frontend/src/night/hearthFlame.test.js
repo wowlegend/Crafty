@@ -5,10 +5,10 @@ import { EVENTS, on } from '../game/eventBus.js';
 
 // THE HEARTH'S FLAME (W3-A H1): the pure drain, the quarters the store shows, and the relight.
 describe('flameStep', () => {
-  it('two marchers on the brazier douse a full flame in 22.5 s, and never below 0', () => {
+  it('two marchers on the brazier douse a full flame in 18 s, and never below 0', () => {
     let f = 1;
-    for (let s = 0; s < 22; s++) f = flameStep(f, 2, 1);
-    expect(f, 'out before 22.5 s').toBeGreaterThan(0);
+    for (let s = 0; s < 17; s++) f = flameStep(f, 2, 1);
+    expect(f, 'out before 18 s').toBeGreaterThan(0);
     f = flameStep(f, 2, 1);
     expect(f).toBeCloseTo(0, 9);
     expect(flameStep(0.01, 2, 10)).toBe(0);
