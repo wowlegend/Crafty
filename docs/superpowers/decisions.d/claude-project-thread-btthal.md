@@ -100,8 +100,9 @@ D+8. **E2E specs that read the store, the mobs and the camera and never a pixel 
    place-clear-of-player took it too, passed once and then failed 3 of 3 on the same code: its walks ended after 30
    drawn frames, which was 7.5 s of walking at CI's few frames a second and 1 s blind, where a walk into the shallows
    read as held. Its walks now end after 7.5 s of the world's stepped time, the walk CI always gave them, and it runs
-   blind (drawn, even lean, it ran past its 300 s on a slow runner). A spec that reads pixels, or whose subject is the frame
-   or a draw (frame-cap, gl-churn, light-pool, the looks), keeps the full scene, and so does every spec not named
-   here, so draw-time failures are still met in e2e.
+   blind (drawn, even lean, it ran past its 300 s on a slow runner). A spec that reads pixels, or whose subject is
+   the frame or a draw (frame-cap, gl-churn, light-pool, the looks), keeps the full scene, and so does every spec not
+   named here, so draw-time failures are still met in e2e.
    **Reflection:** a test page pays for everything the game draws; scope what it draws to what it reads, and say so
-   in the spec, where a reader sees it.
+   in the spec, where a reader sees it. A bound counted in frames is a bound in time only at one frame rate: count
+   the world's stepped time.
