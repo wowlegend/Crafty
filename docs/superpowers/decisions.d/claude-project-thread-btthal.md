@@ -92,6 +92,9 @@ D+8. **E2E specs that read the store, the mobs and the camera and never a pixel 
    meshes, 2 to 6 frames a second with the page's main thread 80 to 90 % busy, 14 to 16 with no world; on the slow
    processor the same tests drew 0.4 to 1.5 frames a second at 94 to 99 % busy, and ember, melee-string and
    dusk-warning ran past their budgets. Hiding a mesh changes only what is drawn: colliders, mob floors and Rapier rays
-   stay. A spec that reads pixels, or whose subject is the frame (frame-cap, the looks), keeps the full scene.
+   stay. The night beats go further and draw nothing (`blindRender`: three's render keeps its matrix updates and makes
+   no draw call), since they read the store, the mobs and the sky's own clock and never a draw: lean alone left the
+   captain beat at 1.2 frames a second and over budget on a slow runner. A spec that reads pixels, or whose subject is
+   the frame (frame-cap, the looks), keeps the full scene.
    **Reflection:** a test page pays for everything the game draws; scope what it draws to what it reads, and say so
    in the spec, where a reader sees it.

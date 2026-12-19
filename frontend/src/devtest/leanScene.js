@@ -7,7 +7,7 @@
 // landmarks. Hiding a mesh changes only what is drawn: colliders, mob floors, raycasts against Rapier and the store
 // are untouched. The shadow map keeps the last one drawn instead of redrawing every caster each frame.
 
-/** Names of the scenery a rules spec never reads (render/TreeField.jsx, world/FarField.jsx, world/LandmarkField.jsx). */
+/** The scenery a rules spec never reads, by name (render/TreeField.jsx, world/FarField.jsx, LandmarkField.jsx). */
 export const LEAN_PART = /^(trees-|far-field$|far-horizon$|landmark-field$)/;
 
 /**
@@ -28,11 +28,29 @@ export function applyLean(scene, renderer) {
 }
 
 /**
- * Lean now and once a second after, since the trees and the far field mount lazily once the world streams; returns
- * the first pass's result. Calling it again keeps the one timer.
+ * Draw nothing: `renderer.render` keeps only what three's own render does to the scene graph before it draws, every
+ * world matrix (a camera's update sets its inverse), so a system that reads a matrix after the frame reads the value it
+ * would have, and no draw call is made. For a spec that reads no pixel and no draw: the frame loop, the store, Rapier
+ * and every useFrame still run. Returns whether it took effect (once per renderer).
  */
-export function holdLean(scene, renderer, everyMs = 1000) {
+export function blindRender(renderer) {
+  if (!renderer || renderer.userData?.blind) return false;
+  renderer.userData = renderer.userData || {};
+  renderer.userData.blind = true;
+  renderer.render = function blindFrame(scene, camera) {
+    if (scene?.matrixWorldAutoUpdate !== false) scene?.updateMatrixWorld();
+    if (camera && camera.parent === null && camera.matrixWorldAutoUpdate !== false) camera.updateMatrixWorld();
+  };
+  return true;
+}
+
+/**
+ * Lean now and once a second after, since the trees and the far field mount lazily once the world streams; returns
+ * the first pass's result. Calling it again keeps the one timer. `blind` also stops every draw (blindRender).
+ */
+export function holdLean(scene, renderer, { everyMs = 1000, blind = false } = {}) {
   const first = applyLean(scene, renderer);
   if (!scene.userData.leanTimer) scene.userData.leanTimer = setInterval(() => applyLean(scene, renderer), everyMs);
-  return first;
+  if (blind) blindRender(renderer);
+  return { ...first, blind: !!renderer?.userData?.blind };
 }
