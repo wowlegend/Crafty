@@ -88,3 +88,64 @@ export function longestBusyRun(profile, { top = 8, depth = 8 } = {}) {
   }
   return { ms: Math.round(best.ms), atMs: Math.round((at[best.from] - profile.startTime) / 1000), samples: best.to - best.from, hot, stack };
 }
+
+// THE WHOLE TEST'S READ, for the fixture's retries (tests/e2e/_fixtures.js): where a slow page's main thread went over
+// the test, summed by source file and by function. A blind page (src/devtest/leanScene.js) still ran the lantern beat
+// under 2 frames a second at 91 to 94 % busy on a slow runner, so the cost is not the draw, and the frame readout
+// cannot say what it is.
+
+const fileOf = (url) => {
+  if (!url) return '(native)';
+  const path = url.replace(/^[a-z]+:\/\/[^/]+/, '').replace(/[?#].*$/, '');
+  // Vite's prebundled deps are one file each (node_modules/.vite/deps/@dimforge_rapier3d-compat.js).
+  const prebundled = path.match(/node_modules\/\.vite\/deps\/([^/]+?)\.js$/);
+  if (prebundled) return `dep:${prebundled[1]}`;
+  const dep = path.match(/node_modules\/((?:@[^/]+\/)?[^/]+)/);
+  if (dep) return `dep:${dep[1]}`;
+  return path.replace(/^\/(?:src\/)?/, '') || '(page)';
+};
+
+/**
+ * The profile's self time, in ms, summed by function (name at file:line) and by file, the largest first.
+ * @param {{ nodes: Array<{ id: number, callFrame: { functionName: string, url: string, lineNumber: number } }>,
+ *   samples?: number[], timeDeltas?: number[], startTime: number, endTime: number }} profile a CDP Profiler.Profile
+ * @param {number} [top] how many of each to keep
+ */
+export function summarizeProfile(profile, top = 8) {
+  const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+  const self = new Map();
+  const samples = profile.samples || [];
+  const deltas = profile.timeDeltas || [];
+  // A sample's time is the gap to the next one (the profile's own deltas, which lead each sample).
+  for (let i = 0; i < samples.length; i++) {
+    const ms = (deltas[i + 1] ?? 0) / 1000;
+    if (!(ms > 0)) continue;
+    self.set(samples[i], (self.get(samples[i]) || 0) + ms);
+  }
+  const fns = new Map();
+  const files = new Map();
+  let total = 0;
+  for (const [id, ms] of self) {
+    const f = byId.get(id)?.callFrame;
+    if (!f) continue;
+    total += ms;
+    const name = f.functionName || '(anonymous)';
+    if (name === '(idle)' || name === '(program)' || name === '(garbage collector)') {
+      files.set(name, (files.get(name) || 0) + ms);
+      continue;
+    }
+    const file = fileOf(f.url);
+    const key = `${name} ${file}:${f.lineNumber + 1}`;
+    fns.set(key, (fns.get(key) || 0) + ms);
+    files.set(file, (files.get(file) || 0) + ms);
+  }
+  const ranked = (m) => [...m].sort((a, b) => b[1] - a[1]).slice(0, top).map(([k, ms]) => ({ key: k, ms: Math.round(ms) }));
+  return { totalMs: Math.round(total), wallMs: Math.round((profile.endTime - profile.startTime) / 1000), fns: ranked(fns), files: ranked(files) };
+}
+
+/** One [e2e-cpu] line from summarizeProfile's answer. */
+export function profileLine(title, s) {
+  const pct = (ms) => (s.totalMs > 0 ? Math.round((100 * ms) / s.totalMs) : 0);
+  const list = (xs) => xs.map((x) => `${x.key} ${pct(x.ms)} %`).join(' · ');
+  return `[e2e-cpu] ${title} · ${s.totalMs} ms sampled of ${s.wallMs} ms · by file: ${list(s.files)} · by function: ${list(s.fns)}`;
+}
