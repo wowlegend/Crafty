@@ -29,3 +29,11 @@ D+3. **The slow-CPU rerun reads a CI run that ended `cancelled`, and never rerun
    **Reflection:** a safety net built on one failure's shape missed the shape the same failure takes at the cap; when
    writing a guard on a run's outcome, list every outcome the event can end in (failure, cancelled, timed_out) and
    say which each one means.
+
+D+4. **The slow-CPU rerun reads a shard's log with `--allow-escape-sequences`** (`scripts/ci/slow-cpu-rerun.mjs`
+   `jobLog`). Its first real call, on #152's 13ad9c2b (shard 4/12 failed on a 9V45, the run `failure`), stopped at
+   COULD NOT CHECK: the runner's gh refuses to print a log holding Playwright's colour codes without that flag. A gh
+   too old to know the flag reads the log without it. Run without `--apply` against that run (50471407579), the
+   script now answers RERUN.
+   **Reflection:** D+3's dry run used this environment's older gh, which prints the log, so it proved the rule and
+   not the read the runner makes; a script that shells out to a tool is proved on the tool the runner has.

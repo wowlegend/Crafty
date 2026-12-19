@@ -73,6 +73,19 @@ function gh(args) {
   return r.stdout;
 }
 
+/** A job's log. A shard's log holds Playwright's colour codes, which the runner's gh refuses to print without
+ *  --allow-escape-sequences (it answered "COULD NOT CHECK" on #152's 13ad9c2b); a gh too old to know the flag reads
+ *  the log without it. */
+function jobLog(repo, id) {
+  const path = `repos/${repo}/actions/jobs/${id}/logs`;
+  try {
+    return gh(['--allow-escape-sequences', path]);
+  } catch (e) {
+    if (!/unknown flag/i.test(e.message)) throw e;
+    return gh([path]);
+  }
+}
+
 function main(argv) {
   const { REPO, RUN_ID } = process.env;
   if (!REPO || !RUN_ID || !process.env.GH_TOKEN) {
@@ -94,7 +107,7 @@ function main(argv) {
     jobs = listed.map((j) => ({ id: j.id, name: j.name, conclusion: j.conclusion }));
     for (const j of jobs) {
       if (!E2E.test(j.name) || (j.conclusion !== 'failure' && j.conclusion !== 'cancelled' && j.conclusion !== 'timed_out')) continue;
-      const log = gh([`repos/${REPO}/actions/jobs/${j.id}/logs`]);
+      const log = jobLog(REPO, j.id);
       j.cpu = cpuOf(log);
       j.tests = failedTests(log);
     }
