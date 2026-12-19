@@ -1473,6 +1473,14 @@ As of 2026-10-28 ~05:30Z, compiled from session-truth (st- ids, `.state/session-
 
 ## 3. What's next (the cursor)
 
+**2026-12-19 — the First Night's night 1 holds its brief on the played nights.** Main was `36c3531c` before this
+landing (#153). Since 2026-12-13 the lanes land one at a time through `land.mjs` (PRs #116 to #153). For
+W3-A: the First Night batch (#123), the played night tuned on J1 (#133, #137, #138, #143, #146, #148, #152), and J1's
+two seeded takes held night 1 whole (60 s or more engaged, health in band, no death, the flame dipped and held) on
+three heads in a row (items 849 to 852). The e2e suite runs rules specs blind, times motion on stepped time, prints
+each test's frame rate and, on a retry, a CPU profile; a shard lost on the slow AMD EPYC 9V45 is rerun once (#149,
+items 854, 855). The cursor's W3-A block names what is next.
+
 **2026-12-04 — work resumed on Kevin's asks of 1 December, and the pause below is history.** Main is `7aaa6c5f`, live
 in production since 16:51Z, `ci ok` green on it. Since 2026-12-01, all as PRs fast-forwarded onto main on Kevin's word:
 the dependency refresh (#91 to #95, DECISIONS 2026-12-01 parts 1 to 5), the original creature roster (#96, #99), and
