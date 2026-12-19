@@ -50,6 +50,7 @@ import { SUN_SHAFTS } from './render/sunShafts.js';
 import { getViewmodel } from './render/viewmodel.js';
 import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.js';
 import { registerTestHook } from './devtest/testBridge.js';
+import { holdLean } from './devtest/leanScene.js';
 import { activeTerrainMaterial } from './world/terrainMaterial.js';
 import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.js';
 import { FrameStall } from './devtest/FrameStall.jsx';
@@ -369,6 +370,8 @@ export const GameScene = React.memo(function GameSceneRender({
               terrainMaterial: activeTerrainMaterial().name || activeTerrainMaterial().type,
               blockAnisotropy: sharedVoxelTextures().anisotropy,
             }));
+            // DEV-only: a rules spec drops the scenery it never reads (devtest/leanScene.js says what and why).
+            registerTestHook('leanScene', () => holdLean(scene, gl));
           }
           if (import.meta.env.DEV) {
             // DEV-only: the context-loss e2e loses and restores THIS canvas's context the way the browser would. The
