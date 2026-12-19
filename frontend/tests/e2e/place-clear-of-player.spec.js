@@ -5,6 +5,10 @@ import { installVoidResetCount } from './_voidReset.js';
 import { surfaceBlockAt } from '../../src/world/climate.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
 
+// Reads the store, the body and the camera, never a pixel: the ground and the blocks are drawn, the trees and the far
+// field are not (_fixtures.js lean). Not blind: blind it passed once, then its after-burst walk read short 3 of 3.
+test.use({ lean: true });
+
 
 // A BURST OF CLICKS AT THE SHORE NEVER SHUTS THE PLAYER IN A BLOCK (Kevin, 2026-10-30: "seems to get stuck in an invisible
 // box when travelling near the oceans, or caused by digging some blocks or something, i was left click / right clicking

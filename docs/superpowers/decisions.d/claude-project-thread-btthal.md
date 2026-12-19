@@ -98,8 +98,9 @@ D+8. **E2E specs that read the store, the mobs and the camera and never a pixel 
    where it drew 3 to 5. Eight rules specs then took `lean: 'blind'` (ember, melee-string, skill-feats, forge,
    dragon-fight, dusk-warning, heavy-melee, combat-stance), after heavy-melee ran past its 240 s on a slow runner.
    place-clear-of-player took it too, passed once and then failed 3 of 3 on the same code (after its burst of
-   clicks the player walked a third as far as before it), so it draws again until that is understood. A spec that
-   reads pixels, or whose subject is the frame or a draw (frame-cap, gl-churn, light-pool, the looks), keeps the full
-   scene, and so does every spec not named here, so draw-time failures are still met in e2e.
+   clicks the player walked a third as far as before it), and drawing it ran past its 300 s on a slow runner, so it
+   takes the lean scene, not blind, until that is understood. A spec that reads pixels, or whose subject is the frame
+   or a draw (frame-cap, gl-churn, light-pool, the looks), keeps the full scene, and so does every spec not named
+   here, so draw-time failures are still met in e2e.
    **Reflection:** a test page pays for everything the game draws; scope what it draws to what it reads, and say so
    in the spec, where a reader sees it.
