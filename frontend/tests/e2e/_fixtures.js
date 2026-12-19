@@ -215,9 +215,11 @@ export const test = base.extend({
     }
     if (cpu) {
       try {
-        const profile = await Promise.race([cpu.stop(), new Promise((r) => setTimeout(() => r(null), 10000))]);
+        // 30 s: the page serializes the profile on its own main thread, and the starved pages this is for (the blind
+        // night beats on a 9V45) returned none in 10 s.
+        const profile = await Promise.race([cpu.stop(), new Promise((r) => setTimeout(() => r(null), 30000))]);
         console.log(profile ? profileLine(testInfo.title.slice(0, 60), summarizeProfile(profile))
-          : `[e2e-cpu] ${testInfo.title.slice(0, 60)} · unread (no profile in 10 s)`);
+          : `[e2e-cpu] ${testInfo.title.slice(0, 60)} · unread (no profile in 30 s)`);
       } catch {
         // The same.
       }
