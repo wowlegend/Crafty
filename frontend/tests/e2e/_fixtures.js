@@ -34,6 +34,46 @@ let seq = 0;
 // the default is the one place it is set, and an opt-out is visible in the spec it changes.
 export const E2E_DPR_CAP = 0.5;
 
+// WHERE A SLOW RUNNER'S FRAME GOES (REVIEW:ci:shard-headroom). Every test prints the frames the page drew per wall second
+// since its last load, and the visible scene's meshes and triangles in all and by part: on CI's software rasteriser the
+// triangles a frame submits are CPU work, so a runner twice as slow shows which part to make cheaper before a spec is cut.
+// Counted by an animation-frame callback of its own (R3F draws on the same callbacks) and read off window.__threeScene.
+const countFrames = () => {
+  window.__e2eFrames = 0;
+  const tick = () => { window.__e2eFrames += 1; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+};
+
+const readFrameCost = (page) =>
+  page.evaluate(() => {
+    const fps = window.__e2eFrames / Math.max(performance.now() / 1000, 1e-3);
+    const scene = window.__threeScene;
+    const parts = new Map();
+    const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+    scene?.traverse((o) => {
+      if (!o.isMesh && !o.isPoints && !o.isLine) return;
+      if (!shown(o)) return;
+      // Few of the game's objects are named, so a part is its nearest name if any, then its material's name or kind and
+      // its geometry's kind, numbers folded (chunk_3_-2 and chunk_0_1 are one part).
+      let named = o;
+      while (named && !named.name && named.parent && named.parent !== scene) named = named.parent;
+      const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+      const key = [named?.name, mat?.name || mat?.type, o.geometry?.type, o.isInstancedMesh ? 'inst' : '']
+        .filter(Boolean).join('/').replace(/-?\d+(\.\d+)?/g, '#');
+      const g = o.geometry;
+      const per = g ? (g.index ? g.index.count : (g.attributes.position?.count ?? 0)) / 3 : 0;
+      const n = o.isInstancedMesh ? o.count : 1;
+      const row = parts.get(key) || { meshes: 0, tris: 0 };
+      row.meshes += 1;
+      row.tris += per * n;
+      parts.set(key, row);
+    });
+    const all = [...parts.values()].reduce((a, r) => ({ meshes: a.meshes + r.meshes, tris: a.tris + r.tris }), { meshes: 0, tris: 0 });
+    const top = [...parts.entries()].sort((a, b) => b[1].tris - a[1].tris).slice(0, 8)
+      .map(([k, r]) => `${k.slice(0, 48)} ${r.meshes}m/${Math.round(r.tris / 1000)}kt`);
+    return { fps, top: [`all ${all.meshes}m/${Math.round(all.tris / 1000)}kt`, ...top] };
+  });
+
 /** The live canvases' drawing-buffer ratio (device px per CSS px), read off the DOM: what the cap actually did; and
  *  which renderer drew the world, where the game's DEV hook is up (null where it is not, a probe page say). */
 const readCanvases = (page) =>
@@ -107,6 +147,7 @@ export const test = base.extend({
     }
     if (e2eDprCap != null) await page.addInitScript((cap) => { window.__craftyE2eDprCap = cap; }, e2eDprCap);
     if (hasTouch) await page.addInitScript(lockOnTrustedGestureOnly);
+    await page.addInitScript(countFrames);
     // What the game's isolated reactors and effects throw while this test runs (src/game/isolatedEffects.js), collected
     // here in Node by listening only: console events and requests keep coming across every reload of the page, and this
     // tracker is this test's alone. Nothing here calls into the page, because a call is a user gesture there
@@ -142,6 +183,14 @@ export const test = base.extend({
       if (renderer) console.log(`[e2e-renderer] asked ${renderer} · ${testInfo.title.slice(0, 60)} · drawn by ${canvases?.backend ?? 'unread'}`);
     } catch {
       // A closed or crashed page has nothing to read; the test's own verdict stands.
+    }
+    try {
+      const cost = await Promise.race([readFrameCost(page), new Promise((r) => setTimeout(() => r(null), 5000))]);
+      const shown = cost === null ? 'unread (the page did not answer in 5 s)'
+        : `${cost.fps.toFixed(1)} fps since load · ${cost.top.join(' · ') || 'no scene'}`;
+      console.log(`[e2e-frame] ${testInfo.title.slice(0, 60)} · ${shown}`);
+    } catch {
+      // The same: an instrument never fails the test it observes.
     }
 
     // The verdict on what was collected, after the canvas read above (a round trip to the page, which the console events

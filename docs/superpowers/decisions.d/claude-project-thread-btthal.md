@@ -72,3 +72,13 @@ D+6. **`locale-setting.spec.js` taps the HUD gear on an iPad viewport with a tou
    no gesture asked for, and a finger on the gear is a path a player has. The assertions are unchanged.
    **Reflection:** a spec whose input no player can make fails by chance and reads as a flake; before retrying one, ask
    which player makes that input on that device.
+
+## 2026-12-19 (every e2e test prints where its frames go) — [LOOP]
+
+D+7. **The e2e fixture prints, after every test, the frames the page drew per wall second since its last load and the
+   visible scene's meshes and triangles in all and by part** (`[e2e-frame]`, tests/e2e/_fixtures.js). Play-test groups
+   on one CI processor (AMD EPYC 9V45) failed 7 of 8 tries over four runs of a PR with no game code, the rest 1 of 36:
+   the horn beat spends 40 to 50 s entering play there against 20, and 50 to 58 s watching wave 1 march against 31 to
+   39. Before any spec is cut or split, the readout names which part of the scene a software-rasterised frame pays for.
+   **Reflection:** a slow machine type is a performance finding about the test page, so measure the page's frame first;
+   a test made cheaper by guessing can lose what it was checking.
