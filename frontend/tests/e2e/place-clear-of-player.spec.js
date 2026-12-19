@@ -4,10 +4,10 @@ import { installWorldHold } from './_worldHold.js';
 import { installVoidResetCount } from './_voidReset.js';
 import { surfaceBlockAt } from '../../src/world/climate.js';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
+import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 
-// Reads the store, the body and the camera, never a pixel: the ground and the blocks are drawn, the trees and the far
-// field are not (_fixtures.js lean). Not blind: blind it passed once, then its after-burst walk read short 3 of 3.
-test.use({ lean: true });
+// Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
+test.use({ lean: 'blind' });
 
 
 // A BURST OF CLICKS AT THE SHORE NEVER SHUTS THE PLAYER IN A BLOCK (Kevin, 2026-10-30: "seems to get stuck in an invisible
@@ -21,7 +21,7 @@ test.use({ lean: true });
 // one back (the worker's edit and the store's record, as a load delivers them): the centre and the lowest point are in
 // the open cell under it, so the stuck-in-rock watch reads the capsule itself (game/stuckInRock.js) and stands the player
 // clear of it within CLEAR_FRAMES drawn frames, and the player walks out, a metre each way but into the block within
-// WALK_FRAMES. (A left click from inside such a block takes it: tests/integration/place-clear-of-player-rapier.test.jsx;
+// WALK_SEC of stepped time. (A left click from inside such a block takes it: tests/integration/place-clear-of-player-rapier.test.jsx;
 // the player is no longer left inside one to make it.)
 //
 // THE PRESENCE BEFORE THE ABSENCE. The same four walks run on the same spot before the burst, and each must cover a metre
@@ -53,10 +53,13 @@ test.use({ lean: true });
 
 const KEVIN = { x: -78, z: -4 };
 const REFUSAL = /standing there/;
-// A walk ends at WALK_STOP_M or after WALK_FRAMES drawn frames. Bounded by distance because CI's software renderer draws
-// frames up to MAX_FRAME_STEP_SEC (0.25 s) apart: thirty of them at 14 m/s walked 103 m out to sea on the red run,
-// where the seabed is under the void-fall line, and the reset to the origin spoiled every walk after it.
-const WALK_FRAMES = 30;
+// A walk ends at WALK_STOP_M or after WALK_SEC of the world's stepped time: each drawn frame steps the world by its own
+// time, up to MAX_FRAME_STEP_SEC (src/game/frameStep.js). Bounded by distance because CI's software renderer draws
+// frames up to that cap apart: thirty of them at 14 m/s walked 103 m out to sea on the red run, where the seabed is
+// under the void-fall line, and the reset to the origin spoiled every walk after it. Bounded by stepped time, not by
+// frames: thirty frames were 7.5 s of walking at CI's few frames a second and 1 s at thirty, where a walk into the
+// shallows read as held. 7.5 s is the walk CI always gave it.
+const WALK_SEC = 30 * MAX_FRAME_STEP_SEC;
 const WALK_STOP_M = 1.5;
 const WALK_MIN_M = 1;
 // The stuck-in-rock watch stands a body clear once its readings have been in the rock for 0.3 s of play (a reading every
@@ -320,7 +323,7 @@ function armClick({ yaw, pitch }) {
   }, { once: true });
 }
 
-/** Real W, A, S or D held from `from` until the body is WALK_STOP_M away or WALK_FRAMES frames are drawn, the camera
+/** Real W, A, S or D held from `from` until the body is WALK_STOP_M away or the world has stepped WALK_SEC, the camera
  *  level and facing -z; metres covered. */
 async function walk(page, code, from) {
   const t0 = Date.now();
@@ -336,17 +339,21 @@ async function walk(page, code, from) {
   await page.evaluate(frames, 3);
   const settled = Date.now();
   await page.keyboard.down(KEYS[code]);
-  const held = await page.evaluate(({ x, z, stopM, maxFrames }) => new Promise((resolve) => {
+  const held = await page.evaluate(({ x, z, stopM, maxSec, capSec }) => new Promise((resolve) => {
     const rb = window.useGameStore.getState().playerRigidBodyRef.current;
     let drawn = 0;
-    const tick = () => {
+    let stepped = 0;
+    let last = null;
+    const tick = (now) => {
+      if (last !== null) stepped += Math.min((now - last) / 1000, capSec);
+      last = now;
       const t = rb.translation();
       drawn += 1;
-      if (Math.hypot(t.x - x, t.z - z) >= stopM || drawn >= maxFrames) resolve(drawn);
+      if (Math.hypot(t.x - x, t.z - z) >= stopM || stepped >= maxSec) resolve(`${drawn} frames, ${stepped.toFixed(2)} s stepped`);
       else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  }), { x: from.x, z: from.z, stopM: WALK_STOP_M, maxFrames: WALK_FRAMES });
+  }), { x: from.x, z: from.z, stopM: WALK_STOP_M, maxSec: WALK_SEC, capSec: MAX_FRAME_STEP_SEC });
   await page.keyboard.up(KEYS[code]);
   const lifted = Date.now();
   await page.evaluate(frames, 3);
@@ -356,7 +363,7 @@ async function walk(page, code, from) {
   }));
   const m = Math.round(Math.hypot(t.x - from.x, t.z - from.z) * 100) / 100;
   // Where a walk's wall time goes: the case has run past its budget on CI's software GPU in these walks.
-  console.log(`[place-clear] walk ${code}: ${m} m, ${held} frames held · ms: set ${settled - t0}, held ${lifted - settled}, after ${Date.now() - lifted}`);
+  console.log(`[place-clear] walk ${code}: ${m} m, held ${held} · ms: set ${settled - t0}, held ${lifted - settled}, after ${Date.now() - lifted}`);
   // The void-fall reset carries the body to the spawn hold, a long way from here: read as a walk it would hide a trap.
   // Told by the reset itself (_voidReset.js), not by the distance, which a late key-up on a slow runner also stretches.
   if (!Number.isFinite(resetsBefore) || !Number.isFinite(resets)) throw new Error('SETUP: the void-reset count was never installed (page.addInitScript(installVoidResetCount))');

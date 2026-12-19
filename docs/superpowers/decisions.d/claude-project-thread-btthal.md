@@ -97,9 +97,10 @@ D+8. **E2E specs that read the store, the mobs and the camera and never a pixel 
    captain beat at 1.2 frames a second and over budget on a slow runner; blind, the horn beat drew 20 frames a second
    where it drew 3 to 5. Eight rules specs then took `lean: 'blind'` (ember, melee-string, skill-feats, forge,
    dragon-fight, dusk-warning, heavy-melee, combat-stance), after heavy-melee ran past its 240 s on a slow runner.
-   place-clear-of-player took it too, passed once and then failed 3 of 3 on the same code (after its burst of
-   clicks the player walked a third as far as before it), and drawing it ran past its 300 s on a slow runner, so it
-   takes the lean scene, not blind, until that is understood. A spec that reads pixels, or whose subject is the frame
+   place-clear-of-player took it too, passed once and then failed 3 of 3 on the same code: its walks ended after 30
+   drawn frames, which was 7.5 s of walking at CI's few frames a second and 1 s blind, where a walk into the shallows
+   read as held. Its walks now end after 7.5 s of the world's stepped time, the walk CI always gave them, and it runs
+   blind (drawn, even lean, it ran past its 300 s on a slow runner). A spec that reads pixels, or whose subject is the frame
    or a draw (frame-cap, gl-churn, light-pool, the looks), keeps the full scene, and so does every spec not named
    here, so draw-time failures are still met in e2e.
    **Reflection:** a test page pays for everything the game draws; scope what it draws to what it reads, and say so
