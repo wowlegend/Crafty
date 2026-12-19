@@ -95,8 +95,9 @@ D+8. **E2E specs that read the store, the mobs and the camera and never a pixel 
    stay. The night beats go further and draw nothing (`blindRender`: three's render keeps its matrix updates and makes
    no draw call), since they read the store, the mobs and the sky's own clock and never a draw: lean alone left the
    captain beat at 1.2 frames a second and over budget on a slow runner; blind, the horn beat drew 20 frames a second
-   where it drew 3 to 5. Eight rules specs then took `lean: 'blind'` (ember, melee-string, skill-feats, forge,
-   dragon-fight, dusk-warning, heavy-melee, combat-stance), after heavy-melee ran past its 240 s on a slow runner.
+   where it drew 3 to 5. Nine rules specs then took `lean: 'blind'` (ember, melee-string, skill-feats, forge,
+   dragon-fight, dusk-warning, heavy-melee, combat-stance, then panels), after heavy-melee ran past its 240 s on a
+   slow runner and panels ran 5.4 min a try.
    place-clear-of-player took it too, passed once and then failed 3 of 3 on the same code: its walks ended after 30
    drawn frames, which was 7.5 s of walking at CI's few frames a second and 1 s blind, where a walk into the shallows
    read as held. Its walks now end after 7.5 s of the world's stepped time, the walk CI always gave them, and it runs
