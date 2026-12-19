@@ -194,10 +194,10 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   // THE SUN IN CASCADES under WebGPU (render/sunCascades.js): three's CSMShadowNode takes the light's shadow, built
   // before the first frame compiles the lights. Its cascades clone the light's shadow when it first builds; until then a
   // change between cascaded tiers reaches them through the light's own mapSize and `live`. three compiles a light's
-  // shadow into the lighting once, so a change between the low tier's one map and the cascades mounts a new sun (its
+  // shadow into the lighting once, so a change between a tier's one map and the cascades mounts a new sun (its
   // `key` below): a new light is a new lighting hash, and every lit material rebuilds with the shadow it now has.
   const cascaded = !!tierSplits && !!sunCascadeFactory();
-  const cascadeSplits = tierSplits ?? CASCADE_SPLITS.med;
+  const cascadeSplits = tierSplits ?? CASCADE_SPLITS.high;
   useLayoutEffect(() => {
     resetShadowForConfig(sunRef.current?.shadow, gl);
   }, [gl, mapW, mapH, cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far, cascaded]);

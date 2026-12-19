@@ -27,13 +27,14 @@ describe('the sun cascades', () => {
     for (const tier of CASCADED) expect(CASCADE_SPLITS[tier], tier).toHaveLength(CASCADE_COUNT);
   });
 
-  it('leave the low tier on the one map, so the weak device draws one shadow pass a frame', () => {
+  it('leave low and med on the one map, so those devices draw one shadow pass a frame', () => {
     expect(CASCADE_SPLITS.low).toBeNull();
-    expect(CASCADED).toEqual(['med', 'high']);
+    expect(CASCADE_SPLITS.med).toBeNull();
+    expect(CASCADED).toEqual(['high']);
   });
 
-  it('build CSMShadowNode with splits that follow a tier change in place', () => {
-    const live = { splits: CASCADE_SPLITS.med };
+  it('build CSMShadowNode with splits read through `live`, so a change of splits moves them in place', () => {
+    const live = { splits: [11, 28, 56] };
     const data = cascadeData(live);
     expect(data.mode).toBe('custom');
     expect(data.customSplitsCallback(3, 0.1, 56, [])).toEqual([11 / 56, 28 / 56, 1]);
