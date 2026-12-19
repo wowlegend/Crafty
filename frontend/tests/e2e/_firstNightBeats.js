@@ -406,6 +406,10 @@ async function enterPlay(page) {
   await page.waitForFunction(() => typeof window.useGameStore.getState().addNotification === 'function', null, { timeout: 30000 })
     .catch(() => { throw new Error('SETUP: the notification channel was never published'); });
   presence(await page.evaluate(installNoticeCalls), 'the notice channel could not be wrapped for its log');
+  // Every beat reads the store, the mobs and the camera, never a pixel: the scenery none of them reads is dropped, so a
+  // slow runner spends its frames on the night (src/devtest/leanScene.js). Printed, since a lean that hid nothing or
+  // froze no shadow map would leave the beats paying for the full scene.
+  console.log(`[first-night] lean scene: ${JSON.stringify(await page.evaluate(() => window.__craftyTest.call('leanScene')))}`);
 }
 
 /** Into night 1 by a real crossing, from one tick before dusk; returns the night as it reads just after. */

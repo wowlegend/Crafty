@@ -92,7 +92,7 @@ function TreeKind({ geometry, kind, sync }) {
     if (ref.current) seen.current = syncKind(ref.current, kind, seen.current);
   });
   return (
-    <instancedMesh ref={ref} args={[geometry, undefined, worldTrees.capacity]} count={0} frustumCulled={false} castShadow receiveShadow>
+    <instancedMesh name={`trees-${kind}`} ref={ref} args={[geometry, undefined, worldTrees.capacity]} count={0} frustumCulled={false} castShadow receiveShadow>
       <MobToonMaterial color="#ffffff" vertexColors />
     </instancedMesh>
   );
