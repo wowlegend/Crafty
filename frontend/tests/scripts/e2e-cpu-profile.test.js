@@ -10,6 +10,7 @@ const profile = {
     node(3, 'buildChunk', 'http://localhost:4173/src/world/mesher.js', 9),
     node(4, 'step', 'http://localhost:4173/node_modules/.vite/deps/@dimforge_rapier3d-compat.js', 99),
     node(5, '(idle)', ''),
+    node(6, 'render', 'http://localhost:4173/node_modules/.vite/deps/three.module-DoyyD9VX.js?v=1', 4201),
   ],
   samples: [2, 2, 3, 4, 2, 5],
   timeDeltas: [0, 10000, 10000, 10000, 10000, 10000],
@@ -25,6 +26,11 @@ describe('the e2e CPU profile summary', () => {
     expect(s.files[0]).toEqual({ key: 'game/mobAI.js', ms: 30 });
     expect(s.totalMs).toBe(50);
     expect(s.wallMs).toBe(60);
+  });
+
+  it('names a shared dep chunk without its content hash', () => {
+    const s = summarizeProfile({ ...profile, samples: [6, 6], timeDeltas: [0, 10000] });
+    expect(s.fns).toEqual([{ key: 'render dep:three.module:4202', ms: 10 }]);
   });
 
   it('keeps idle time out of the functions and in the files, so the share of real work reads off the line', () => {
