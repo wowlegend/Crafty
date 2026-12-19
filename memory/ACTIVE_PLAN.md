@@ -67,12 +67,16 @@ Forge, waves 2 and 3 at 2.4, the dive-bomb flight gate, touch panels open on the
 drops and the merchant's loot buy-back, and eight skill feats from the verbs (Survivor retired); then (778 to 783) the
 dragon flight e2e, the heavy-chain gate, the chest panel on a landscape phone, prepare keeping a branch's one-sided row
 edit, the horn sending the day's distant hostiles off with night 1's pairs 28 s apart, and the registry refusing
-escaped Unicode. Z is done. **Landing, PR #143** (holding the lock): seeded game rolls (`?seed=`, J1 take N plays
-seed N), `land.mjs unfold`, mobs reading a step from their feet on smooth ground and a wedged marcher giving up (the
-seed 2 stall west of the Hearth), the J1 trace recording each marcher's x and z. **Next for W3-A:**
-`REVIEW:first-night:marchers-stall-se` closes when J1 seed 2 shows the flame dip; `j1-engaged-spread` (65 to 69 s on
-fd6963a9, now comparable seed for seed); the band's outer cube step and two trees in it are the world lane's; QUEUE:Q45's
-second half (the worker's wander by seed, a node state-hash replay).
+escaped Unicode. Z is done. **Landed, PR #143**: seeded game rolls (`?seed=`), `land.mjs unfold`, the seed 2 stall
+west of the Hearth. **Landed, PR #146**: every attack reaches the dragon. **Landed, PR #148** (items 841 to 851):
+night-1 pairs from opposite bearings, the dragon's decals on the ground, the roar camera clear of rock, knip in
+`prepare`, lean and blind rules specs, stepped-time walks and climbs, the frame and CPU readouts, wave 1 at 1.6.
+**Landed, PR #152** (items 852 to 855): a quarter of flame after 9 marcher-seconds, J1's `pressure.brazierSec`, and
+the slow-CPU rerun reading a run cancelled at the cap and a log past its colour codes. J1 held both takes whole on
+three heads in a row (`j1-engaged-spread` closed). **Next for W3-A:** `REVIEW:first-night:flame-douse-margin` (one
+take fed the flame 33 of the 36 marcher-seconds that douse it); `REVIEW:ci:shard-headroom` (the CPU readout puts
+76 to 95 % of a slow drawn page in native GL code; the blind beats' profile is still unread); QUEUE:Q45's second
+half (the worker's wander by seed, a node state-hash replay).
 
 **Earlier next:** W3-A N5 (item 602; the siege runs, marches and is heard) N6a (item 603; the captain's kill rushes the
 night to dawn) V2 (item 604; health on calm) and U3 (item 605; the siege and the cold Hearth on the compass) land in PR #119 with the landing fixes (item 607); B1, R1, J1,

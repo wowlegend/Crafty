@@ -4,8 +4,8 @@
     "stands": {
       "live": "Live",
       "green": "All green",
-      "alt": "The game is live for players, and every check is green. Since 1 December the build tools, the mesher, an offline copy, framer-motion and the 3D engine were brought to current, an original creature roster shipped, and the WebGPU renderer reached step 4 of 5 behind a flag; your look at frames of the engine is still owed.",
-      "caption": "Live for everyone, every check green; WebGPU at step 4 of 5, behind a flag: 4 December 2026."
+      "alt": "The game is live for players, and every check is green. Since 13 December the WebGPU renderer became the default, the ground became smooth land with rivers and far hills, the trees became modelled, and the First Night's siege, flame and dawn now play out as designed on the test nights.",
+      "caption": "Live for everyone, every check green; the First Night's night 1 holds on the test nights: 19 December 2026."
     },
     "better": {
       "sub": "Since you handed over on 27 October.",
