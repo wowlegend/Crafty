@@ -52,8 +52,11 @@ export const CAPTAIN_SCALE = Object.freeze({ firstNight: 1.6, later: 2.4 });
  *  two takes: 56 and 45 s engaged, lowest health 49 and 43 %, in wave 1). At 1.8 waves 2 and 3 still took the bot no
  *  lower than 80 and 86 % of its bar, fought 18 to 24 s each, and the night held 59 and 68 s engaged (J1 on 0c4e8763,
  *  two takes), so they carry 2.4: a later wave presses about as hard as the first, against a bar that has levelled.
+ *  With the pairs 28 s apart each marcher is fought alone, and wave 1 at a husk's own held only 13 to 19 s engaged at
+ *  79 to 91 % health over sixteen takes (J1 on b4192504 to 605b53e3), a third of a later wave's 21 to 31 s, so the
+ *  night ran 55 to 71 s: wave 1 carries 1.6, about 4 s more by the later waves' rate of about 7 s a unit of scale.
  *  Later nights bring more marchers and ember elites instead. */
-export const NIGHT_ONE_MARCHER_SCALE = Object.freeze([1, 2.4, 2.4]);
+export const NIGHT_ONE_MARCHER_SCALE = Object.freeze([1.6, 2.4, 2.4]);
 /** The horn clears room only among mobs farther than this from the player, farthest first, so what it retires is the
  *  day's population least in play; at 30 m a mob can still be seen leave, which is why it goes through the death
  *  dissolve rather than vanishing. */
