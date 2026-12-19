@@ -107,3 +107,26 @@ D+8. **E2E specs that read the store, the mobs and the camera and never a pixel 
    **Reflection:** a test page pays for everything the game draws; scope what it draws to what it reads, and say so
    in the spec, where a reader sees it. A bound counted in frames is a bound in time only at one frame rate: count
    the world's stepped time.
+
+## 2026-12-19 (REVIEW:first-night:j1-engaged-spread: night 1's first wave presses harder) — [LOOP]
+
+D+9. **Night 1's wave 1 marchers carry 1.6 of a husk's health** (`night/siegeDirector.js`
+   `NIGHT_ONE_MARCHER_SCALE`, was 1). Over sixteen played takes (J1 on b4192504 to 605b53e3) wave 1 held 13 to 19 s
+   engaged at 79 to 91 % health, a third of a later wave's 21 to 31 s at 2.4, and the night ran 55 to 71 s against
+   the 60 s floor. At the later waves' rate of about 7 s engaged a unit of scale, 1.6 adds about 4 s; with the pairs
+   28 s apart each marcher is still fought alone, so the level-1 fall to 26 % that kept wave 1 at 1 (when pairs came
+   12 s apart) does not return. Proof is the next J1 takes, read in the row.
+   **Reflection:** sixteen takes split by wave pointed at the one wave out of line; tune the part the data isolates,
+   not the night's total.
+
+## 2026-12-19 (REVIEW:e2e-flakes:dragon-stagger-climb-gap: the climb timed by stepped time) — [LOOP]
+
+D+10. **The dragon-fight stagger case times the climb by the world's stepped time since the last staggered frame**
+   (`tests/e2e/dragon-fight.spec.js`), not by the stagger's own clock. On three loaded runners the page drew nothing
+   for 5 to 8 s across the stagger's end; the next frame, one step capped at 0.25 s, had the dragon at 6.5 to 7.6 m,
+   which the stagger's clock put 4.5 to 7 s past the end. The bound (3 m within 3 s) is unchanged.
+   **Reflection:** gates-and-probes rule 8 already said to time motion on stepped time, and its sweep grep matched
+   only `worldNow') - x <`, so a bound on a hook's own `now` (`r.now - r.staggerUntil > 3000`) slipped past it. The
+   process fix: the sweep now matches `.now -` as well; run on HEAD it finds this case's old shape and two timer
+   waits, which rightly stay on the world clock. Make a sweep command match the shape of the defect, not the name of
+   the first call site that had it.

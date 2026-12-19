@@ -172,8 +172,10 @@ still pass if the feature were simply deleted; if the answer is "everything", yo
    world credits, on stepped time (each frame's world advance, capped) for anything that moves, and print both clocks
    and the frames drawn in the red. Run a set-then-act in ONE page task: two evaluates can straddle a stall.
    When a wait goes red on a slow runner, sweep the specs for the same shape and keep only the movers on stepped time
-   (DECISIONS item 735: the dragon's fireball, older than this rule, counted its flight on `worldNow`):
-   `grep -rn "worldNow') - [a-zA-Z0-9]* <" frontend/tests/e2e`.
+   (DECISIONS item 735: the dragon's fireball, older than this rule, counted its flight on `worldNow`). The sweep reads
+   a hook's own `now` too, which is `worldNow` (the dragon's climb after a stagger was bounded on `r.now`):
+   `grep -rnE "(\.now|worldNow'\)) - [a-zA-Z0-9_.]+\)? *[<>]=? *[0-9]{3,}" frontend/tests/e2e`; a hit that waits on a
+   timer the world credits stays, a hit that bounds motion moves to stepped time.
 
 9. **AIM AT WHERE THE TARGET STANDS ON THE INPUT EVENT, FROM THE BODY.** A camera that has not followed the body yet,
    or a mob read before a wait, is a pose the game no longer has when the click lands. First-night beat (e) aimed by
