@@ -439,14 +439,14 @@ describe('the Hearth\'s flame (H1)', () => {
   // A tick every unit of game time is 0.4 s of world time here, so 56.25 units are the 22.5 s two marchers take.
   const run = (w, from, to) => { for (let u = from; u <= to; u++) w.at(u); };
 
-  it('two marchers left on the brazier douse it in 22.5 s, written to the store in quarters and once at 0, with a line', () => {
+  it('two marchers left on the brazier douse it in 18 s, written to the store in quarters and once at 0, with a line', () => {
     const w = world({ player: { x: 80, z: 0 } });
     w.director.nightfall(1);
     w.at(0);
     onBrazier(w, 2);
-    run(w, 1, 56);
-    expect(w.state.hearthFlame, 'out before 22.5 s').toBeGreaterThan(0);
-    run(w, 57, 58);
+    run(w, 1, 44);
+    expect(w.state.hearthFlame, 'out before 18 s').toBeGreaterThan(0);
+    run(w, 45, 46);
     expect(w.flames).toEqual([0.75, 0.5, 0.25, 0]);
     expect(w.state.notes).toEqual(['notice.hearthDoused']);
     // Doused, the Hearth leaves the lit lights: the siege no longer marches on it.
@@ -479,12 +479,12 @@ describe('the Hearth\'s flame (H1)', () => {
     w.director.nightfall(1);
     w.at(0);
     onBrazier(w, 2);
-    run(w, 1, 40);
+    run(w, 1, 32);
     expect(w.state.hearthFlame).toBe(0.5);
     w.state.hearthFlame = 1;
-    run(w, 41, 50);
+    run(w, 33, 42);
     expect(w.state.hearthFlame, 'the director wrote over the relight').toBe(1);
-    run(w, 51, 60);
+    run(w, 43, 50);
     expect(w.state.hearthFlame).toBe(0.75);
   });
 });
