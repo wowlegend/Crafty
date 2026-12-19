@@ -130,3 +130,13 @@ D+10. **The dragon-fight stagger case times the climb by the world's stepped tim
    process fix: the sweep now matches `.now -` as well; run on HEAD it finds this case's old shape and two timer
    waits, which rightly stay on the world clock. Make a sweep command match the shape of the defect, not the name of
    the first call site that had it.
+
+## 2026-12-19 (REVIEW:ci:shard-headroom: where a blind page's time goes) — [LOOP]
+
+D+11. **A retried e2e test prints a CPU profile of the page: self time by source file and by function**
+   (`tests/e2e/_fixtures.js`, `_cpuProfile.js` `summarizeProfile`, sampled every 5 ms). Blind, the lantern beat (h)
+   still ran at 1.7 frames a second with the main thread 91 to 94 % busy on a slow runner (a1eee44b, shard 7), so
+   what starves a slow runner is not the draw, and no browser runs in this environment to profile it locally. Only a
+   retry samples, so a first try costs what it did, and the failing tests are the ones that retry.
+   **Reflection:** I first wrote the profile module over lazy-motion's existing `_cpuProfile.js` (the Write tool
+   replaced it whole) and the commit hook's related unit gate caught it. Before writing a new file, `ls` the path.
