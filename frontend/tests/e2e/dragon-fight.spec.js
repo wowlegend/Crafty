@@ -496,7 +496,10 @@ test.describe('the dragon fight', () => {
   // where its phase-0 flight would lift it toward its orbit, and once the stagger ends it climbs again. The stagger is
   // planted, not pressed, because a loaded runner's first frame after a thaw can land past a perfect dodge's 1.4 s; the
   // press that makes it is proven above. Frames, not world time, bound the descent: each frame moves the dragon by at
-  // most game/frameStep.js's cap whatever world time it spans.
+  // most game/frameStep.js's cap whatever world time it spans. The climb is timed the same way, by the world's stepped
+  // time since the last staggered frame (each frame's time up to that cap): a loaded runner can draw nothing for 5 to
+  // 8 s across the stagger's end, and its next frame, one capped step, already has the dragon above 6 m, which the
+  // stagger's own clock put 5 s past the end (REVIEW:e2e-flakes:dragon-stagger-climb-gap).
   test('a staggered dragon in phase 0 comes down and stays down for the stagger, then climbs again', async ({ page }) => {
     await bootDev(page);
     await startPlayActive(page);
@@ -504,7 +507,7 @@ test.describe('the dragon fight', () => {
     const st = await stage(page, 6, 0, { calm: true });
     expect(st.why, st.why).toBeUndefined();
 
-    const run = await page.evaluate(async ({ at, ground }) => {
+    const run = await page.evaluate(async ({ at, ground, capSec }) => {
       const call = (n, ...a) => window.__craftyTest.call(n, ...a);
       const frame = () => new Promise((r) => requestAnimationFrame(r));
       const store = window.useGameStore;
@@ -517,17 +520,23 @@ test.describe('the dragon fight', () => {
       const samples = [];
       const t0 = performance.now();
       let r = start;
+      let last = t0;
+      let sinceStaggered = 0; // seconds the world stepped since the last staggered frame
       while (performance.now() - t0 < 150000) {
         await frame();
+        const now = performance.now();
+        sinceStaggered += Math.min((now - last) / 1000, capSec);
+        last = now;
         r = call('readDragon');
         const y = +(r.position.y - ground).toFixed(2);
         const staggered = r.staggerUntil > r.now;
-        samples.push([y, staggered ? 1 : 0, Math.round(r.now - r.staggerUntil)]);
-        if (!staggered && (y > 3 || r.now - r.staggerUntil > 3000)) break;
+        if (staggered) sinceStaggered = 0;
+        samples.push([y, staggered ? 1 : 0, Math.round(r.now - r.staggerUntil), +sinceStaggered.toFixed(3)]);
+        if (!staggered && (y > 3 || sinceStaggered > 3)) break;
       }
       store.getState().triggerHitstop(60000);
       return { planted, startY: +(start.position.y - ground).toFixed(2), startAirborne: start.airborne, samples };
-    }, st);
+    }, { ...st, capSec: MAX_FRAME_STEP_SEC });
 
     const where = JSON.stringify({ ...run, samples: run.samples.length > 60 ? [...run.samples.slice(0, 30), '...', ...run.samples.slice(-30)] : run.samples });
     expect(run.planted, `SETUP: the stagger was not planted: ${where}`).toBeGreaterThan(15000);
@@ -538,6 +547,6 @@ test.describe('the dragon fight', () => {
     expect(during.slice(settled).filter((s) => s[0] < 0.5 || s[0] > 1.1), `the staggered dragon left its ground before the stagger ended: ${where}`).toEqual([]);
     expect(Math.max(...during.map((s) => s[0])), `the staggered dragon rose: ${where}`).toBeLessThanOrEqual(run.startY + 0.05);
     const after = run.samples.filter((s) => s[1] === 0);
-    expect(after.some((s) => s[0] > 3 && s[2] <= 3000), `the dragon did not climb above 3 m within 3 s of the stagger's end: ${where}`).toBe(true);
+    expect(after.some((s) => s[0] > 3 && s[3] <= 3), `the dragon did not climb above 3 m within 3 s of stepped time after the stagger: ${where}`).toBe(true);
   });
 });
