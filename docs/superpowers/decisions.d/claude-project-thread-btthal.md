@@ -82,3 +82,16 @@ D+7. **The e2e fixture prints, after every test, the frames the page drew per wa
    39. Before any spec is cut or split, the readout names which part of the scene a software-rasterised frame pays for.
    **Reflection:** a slow machine type is a performance finding about the test page, so measure the page's frame first;
    a test made cheaper by guessing can lose what it was checking.
+
+## 2026-12-19 (rules specs draw a lean scene) — [LOOP]
+
+D+8. **E2E specs that read the store, the mobs and the camera and never a pixel draw a lean scene: no trees, far
+   field, horizon or far landmarks, and a shadow map drawn once, not every frame** (src/devtest/leanScene.js; the
+   night beats through enterPlay, and `test.use({ lean: true })` in ember, melee-string, skill-feats, forge,
+   dragon-fight and dusk-warning). Item D+7's readout put a CI world frame at about 440,000 triangles and 200 to 300
+   meshes, 2 to 6 frames a second with the page's main thread 80 to 90 % busy, 14 to 16 with no world; on the slow
+   processor the same tests drew 0.4 to 1.5 frames a second at 94 to 99 % busy, and ember, melee-string and
+   dusk-warning ran past their budgets. Hiding a mesh changes only what is drawn: colliders, mob floors and Rapier rays
+   stay. A spec that reads pixels, or whose subject is the frame (frame-cap, the looks), keeps the full scene.
+   **Reflection:** a test page pays for everything the game draws; scope what it draws to what it reads, and say so
+   in the spec, where a reader sees it.

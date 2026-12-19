@@ -8,6 +8,9 @@ import { ZONE_DEFS } from '../../src/game/elementZones.js';
 import { UI } from '../../src/theme/tokens.js';
 import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 
+// Reads the store, the mobs and the camera, never a pixel, so it draws none of the scenery (_fixtures.js lean).
+test.use({ lean: true });
+
 // THE DRAGON'S FIRST HALF, IN THE RUNNING GAME (DECISIONS 2026-10-30 items 123-126; task script
 // docs/superpowers/plans/2026-10-30-crafty-w3b-dragon.md, B6). The unit tests prove the move machine, the record and the
 // decals as pure parts; this drives them through the lazy dragon on the DEV server: the real move machine starts a

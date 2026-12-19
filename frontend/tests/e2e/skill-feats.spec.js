@@ -1,6 +1,9 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive, holdActive } from './_boot.js';
 
+// Reads the store, the mobs and the camera, never a pixel, so it draws none of the scenery (_fixtures.js lean).
+test.use({ lean: true });
+
 // A FEAT EARNED BY THE HANDS: ten real Shift presses roll ten dodges through the real input listener and the Player's
 // dodge state machine, whose roll reports the verb; the Journal's "Light on Your Feet" unlocks on the tenth and shows
 // as earned in the achievements panel (game/feats.js, QuestSystem.jsx).

@@ -7,6 +7,9 @@ import { TALK_RANGE } from '../../src/input/talk.js';
 import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 import { SWING_APEX_OVER_BODY_M } from '../../src/combat/swingOrigin.js';
 
+// Reads the store, the mobs and the camera, never a pixel, so it draws none of the scenery (_fixtures.js lean).
+test.use({ lean: true });
+
 // MARA'S FORGE, IN THE BOOTED GAME (W2-F step 5; DECISIONS 2026-10-28 W1-H item 7, 2026-10-29 items 60-68; plan
 // docs/superpowers/plans/2026-10-29-crafty-w2f-forge.md, step 4). A fresh profile at noon with a Stone Sword in hand and
 // the coins for the Iron Sword: (1) G pressed 9 m or more from Mara opens nothing (the talk is range-gated, and the
