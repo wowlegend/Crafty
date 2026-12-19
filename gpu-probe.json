@@ -1,0 +1,77 @@
+{
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpus": 3,
+    "model": "Apple M1 (Virtual)",
+    "memGB": 7
+  },
+  "candidates": [
+    {
+      "id": "new-headless",
+      "secureContext": true,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)",
+      "vendor": "Google Inc. (Apple)",
+      "fillFrames": 20,
+      "fillMedianMs": 8.4,
+      "webgpu": {
+        "vendor": "apple",
+        "architecture": "",
+        "description": "",
+        "fallback": false
+      },
+      "gpu": "hardware",
+      "gpuStatus": [],
+      "webgpuLookbookFlags": {
+        "vendor": "apple",
+        "architecture": "",
+        "description": "",
+        "fallback": false
+      }
+    },
+    {
+      "id": "new-headless+metal",
+      "secureContext": true,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)",
+      "vendor": "Google Inc. (Apple)",
+      "fillFrames": 20,
+      "fillMedianMs": 9.3,
+      "webgpu": {
+        "vendor": "apple",
+        "architecture": "",
+        "description": "",
+        "fallback": false
+      },
+      "gpu": "hardware",
+      "gpuStatus": [],
+      "webgpuLookbookFlags": {
+        "vendor": "apple",
+        "architecture": "",
+        "description": "",
+        "fallback": false
+      }
+    },
+    {
+      "id": "headless-shell",
+      "secureContext": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "fillFrames": 20,
+      "fillMedianMs": 174,
+      "webgpu": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "description": "",
+        "fallback": true
+      },
+      "gpu": "software",
+      "gpuStatus": [],
+      "webgpuLookbookFlags": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "description": "",
+        "fallback": true
+      }
+    }
+  ]
+}
