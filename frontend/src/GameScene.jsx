@@ -11,6 +11,7 @@ import { Physics } from '@react-three/rapier';
 import { EffectComposer, Vignette, SMAA, HueSaturation, BrightnessContrast, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import { TIERS, readDeviceSignals } from './render/quality';
+import { CASCADE_SPLITS } from './render/sunCascades.js';
 import { BLOOM_THRESHOLD } from './render/hdrGain.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
 import { Atmosphere } from './render/Atmosphere.jsx';
@@ -283,6 +284,8 @@ export const GameScene = React.memo(function GameSceneRender({
   // the same byte cost — at high, 2048px over 144 units is ~14 px per world unit against the old ~10, so
   // voxel shadows get SHARPER while the wasted coverage goes away. Deriving it also means a tier that
   // lowers renderDistance automatically tightens its shadows instead of spreading the same pixels wider.
+  // Under WebGPU the sun draws in cascades over the view instead (render/sunCascades.js); these are the tier's splits.
+  const cascadeSplits = CASCADE_SPLITS[qualityTier] ?? CASCADE_SPLITS.low;
   const shadowConfig = useMemo(() => {
     const CHUNK = 16; // src/world/terrain.worker.js CHUNK_SIZE
     const extent = (renderDistance + 0.5) * CHUNK;
@@ -459,7 +462,7 @@ export const GameScene = React.memo(function GameSceneRender({
         {/* FRAME CAP (render/FrameCap.jsx): paces the 'demand' loop the Canvas prop above switches on. */}
         <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud />
 
-        <Atmosphere shadowConfig={shadowConfig} />
+        <Atmosphere shadowConfig={shadowConfig} cascadeSplits={cascadeSplits} />
         {/* The fixed per-tier set of point lights every chest beacon, cast, impact, beast core and boss light borrows
             (render/lightPool.jsx): the light count never changes with play, so no lit shader re-links mid-game. */}
         <PointLightPool />

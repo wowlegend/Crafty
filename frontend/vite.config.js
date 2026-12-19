@@ -45,6 +45,8 @@ const THREE_WEBGPU = /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl)\.
 // Rolldown pulls a grouped module's imports into its group, so one of them in the `three` group would carry the whole
 // WebGPU build into the boot chunk with it.
 const THREE_TSL_ADDON = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]tsl[\\/]/;
+// The same for the sun's cascades (render/sunCascades.js): CSMShadowNode imports three/webgpu and three/tsl.
+const THREE_CSM_NODE = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]csm[\\/]CSMShadowNode\.js$/;
 // three's GLTFLoader, fetched with the first authored character body (render/CharacterBody.jsx, lazy): out of the
 // `three` group, which loads at boot, so its 40 KB load with the model and not before the title screen.
 const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]loaders[\\/]GLTFLoader\.js$/;
@@ -132,7 +134,7 @@ export default defineConfig(({ command }) => ({
                 codeSplitting: {
                     groups: [
                         { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/, priority: 30 },
-                        { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !THREE_TSL_ADDON.test(id) && !THREE_GLTF_LOADER.test(id), priority: 20 },
+                        { name: 'three', test: (id) => /node_modules[\\/](three|three-stdlib)[\\/]/.test(id) && !THREE_WEBGPU.test(id) && !THREE_TSL_ADDON.test(id) && !THREE_CSM_NODE.test(id) && !THREE_GLTF_LOADER.test(id), priority: 20 },
                         { name: 'r3f', test: /node_modules[\\/](@react-three[\\/][^\\/]+|postprocessing)[\\/]/, priority: 10 },
                     ],
                 },
