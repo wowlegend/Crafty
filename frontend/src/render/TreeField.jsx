@@ -84,7 +84,7 @@ export function syncKind(mesh, kind, seen) {
   return kind.version;
 }
 
-function TreeKind({ geometry, kind, sync }) {
+function TreeKind({ name, geometry, kind, sync }) {
   const ref = useRef();
   const seen = useRef(-1);
   useFrame(() => {
@@ -92,7 +92,7 @@ function TreeKind({ geometry, kind, sync }) {
     if (ref.current) seen.current = syncKind(ref.current, kind, seen.current);
   });
   return (
-    <instancedMesh name={`trees-${kind}`} ref={ref} args={[geometry, undefined, worldTrees.capacity]} count={0} frustumCulled={false} castShadow receiveShadow>
+    <instancedMesh name={`trees-${name}`} ref={ref} args={[geometry, undefined, worldTrees.capacity]} count={0} frustumCulled={false} castShadow receiveShadow>
       <MobToonMaterial color="#ffffff" vertexColors />
     </instancedMesh>
   );
@@ -118,5 +118,5 @@ export default function TreeField({ field = worldTrees, loaded = loadedTrees }) 
   }, [geometries]);
   const kinds = useMemo(() => TREE_KINDS.map((name, i) => ({ name, kind: field.kinds[i] })), [field]);
   if (!geometries) return null;
-  return kinds.map(({ name, kind }) => (geometries[name] ? <TreeKind key={name} geometry={geometries[name]} kind={kind} sync={sync} /> : null));
+  return kinds.map(({ name, kind }) => (geometries[name] ? <TreeKind key={name} name={name} geometry={geometries[name]} kind={kind} sync={sync} /> : null));
 }
