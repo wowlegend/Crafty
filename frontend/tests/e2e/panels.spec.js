@@ -1,6 +1,9 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 
+// Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
+test.use({ lean: 'blind' });
+
 // THREE PANELS, THE CONTROLS PANEL AND THE TRAY, BY REAL INPUT (the HUD lane, DECISIONS 2026-10-29 item 96).
 //   desktop: Tab opens Character on its gear tab, its strip reaches spells and talents, Tab closes it; J opens the
 //     Journal on its quests, its strip reaches the feats, J closes it; B opens Build; H opens the controls panel; E, M,
