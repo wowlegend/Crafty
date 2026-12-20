@@ -12,3 +12,21 @@ the shrine itself are in sight. The look workflow now shoots the dragon arena wh
 the dragon, so this fix is seen on the real GPU. Reflection: the frames that showed the wall were the first ever taken
 at the lair, because the dragon set is opt-in; a view the lookbook never stands in hides every fault that only shows
 there, so a fix to a place is shot at that place.
+
+D+2. **The Shadow Dragon reads at every hour: lightable scales and an edge light in its eye colour, brighter while
+it is downed** (frontend/scripts/art/build-dragon.py, src/render/models/boss-dragon.glb, characterStyle.js
+dragonEdge, DragonBody.jsx, BossEntity.jsx). The arena frames showed the dragon as a near-black shape on a dark sky
+at all four times of day and invisible once stunned. Two causes stacked. The model's typical scale reflected 2.1% of
+the light that reaches it (median vertex luminance, linear): '#2E2A55' and darker, shaded down at the foot, a body no
+light could show. And the fight replaces the clock's light with the obsidian state at every hour (render/mood.js),
+whose sky is near black and whose light is a dim red key and fill, while the dragon's rim was its phase colour,
+indigo '#4B0082' in phase one, at the mobs' 0.35: a contrast ratio of about 1.0 against that sky. The scales are now
+dusk indigo ('#4B4488', belly '#8676B4'; median 5.2%, held at 4% or more by dragonModel.test.js), rebuilt with Blender
+5.3's bpy (installed from PyPI for this; the build is reproducible: the unchanged script rebuilt the committed file
+byte for byte first). The rim is the eyes' colour per phase (lilac, amber, rose; the eyes now read the same list), at
+0.9, and 1.5 while it is staggered or knocked down, so the window to strike reads from across the arena;
+dragonEdge.test.js holds a contrast of 3 or more against every obsidian sky colour in every phase. The fight's dark
+grade stays: the dread is the sky's and the land's, and the dragon is the one bright edge in it. Reflection: the
+dragon was authored to look like shadow in Blender's own preview, lit by a grey sky, and never checked under the light
+it is fought in; an asset's colours are judged under its scene's light, so a model's paint now has a floor in its
+test, and the bpy route makes every authored model rebuildable in this session.
