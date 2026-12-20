@@ -23,10 +23,23 @@ export async function startCpuProfile(page, { intervalUs = 1000 } = {}) {
     if (cdp) await cdp.detach().catch(() => {});
     return { stop: async () => null };
   }
+  // Chrome's own count of the main thread's time by kind (CDP Performance.getMetrics), read at both ends: the split of
+  // what the sampler can only call "(program)" (splitMainThread below). Optional: a browser that will not count leaves
+  // the profile as it was.
+  const metrics = async () => {
+    try {
+      return (await cdp.send('Performance.getMetrics')).metrics;
+    } catch {
+      return null;
+    }
+  };
+  const before = await cdp.send('Performance.enable').then(metrics, () => null);
   return {
     stop: async () => {
       try {
         const { profile } = await cdp.send('Profiler.stop');
+        const after = before ? await metrics() : null;
+        if (before && after) profile.pageMetrics = { before, after };
         return profile;
       } catch {
         return null;
@@ -144,9 +157,34 @@ export function summarizeProfile(profile, top = 8) {
   return { totalMs: Math.round(total), wallMs: Math.round((profile.endTime - profile.startTime) / 1000), fns: ranked(fns), files: ranked(files) };
 }
 
-/** One [e2e-cpu] line from summarizeProfile's answer. */
-export function profileLine(title, s) {
+/**
+ * PURE. The main thread's busy time between two CDP Performance.getMetrics reads, split as Chrome counts it, in ms:
+ * script (V8, with the native calls it makes, WebGL's among them), style, layout, and the rest of the task time
+ * (paint, compositing commits, timers' own overhead). A blind page's profile read "(program)" 76 to 82 %; this says
+ * whether that is the page's DOM or its scripts' native calls. Null where either read lacks the task count.
+ * @param {Array<{ name: string, value: number }>} before
+ * @param {Array<{ name: string, value: number }>} after
+ */
+export function splitMainThread(before, after) {
+  const read = (list) => new Map((list || []).map((m) => [m.name, m.value]));
+  const a = read(before);
+  const b = read(after);
+  if (!a.has('TaskDuration') || !b.has('TaskDuration')) return null;
+  const ms = (name) => Math.max(0, Math.round(((b.get(name) ?? 0) - (a.get(name) ?? 0)) * 1000));
+  const taskMs = ms('TaskDuration');
+  const scriptMs = ms('ScriptDuration');
+  const styleMs = ms('RecalcStyleDuration');
+  const layoutMs = ms('LayoutDuration');
+  return { taskMs, scriptMs, styleMs, layoutMs, otherMs: Math.max(0, taskMs - scriptMs - styleMs - layoutMs) };
+}
+
+/** One [e2e-cpu] line from summarizeProfile's answer, and splitMainThread's where the profile carried both reads. */
+export function profileLine(title, s, split = null) {
   const pct = (ms) => (s.totalMs > 0 ? Math.round((100 * ms) / s.totalMs) : 0);
   const list = (xs) => xs.map((x) => `${x.key} ${pct(x.ms)} %`).join(' · ');
-  return `[e2e-cpu] ${title} · ${s.totalMs} ms sampled of ${s.wallMs} ms · by file: ${list(s.files)} · by function: ${list(s.fns)}`;
+  const line = `[e2e-cpu] ${title} · ${s.totalMs} ms sampled of ${s.wallMs} ms · by file: ${list(s.files)} · by function: ${list(s.fns)}`;
+  if (!split) return line;
+  const of = (ms) => (split.taskMs > 0 ? Math.round((100 * ms) / split.taskMs) : 0);
+  return `${line} · Chrome's count: ${split.taskMs} ms busy, script ${of(split.scriptMs)} % · style ${of(split.styleMs)} %`
+    + ` · layout ${of(split.layoutMs)} % · other ${of(split.otherMs)} %`;
 }
