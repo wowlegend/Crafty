@@ -859,7 +859,9 @@ function finish(repo) {
     const look = lookGate(api(`repos/${repo}/commits/${head}/check-runs?check_name=${encodeURIComponent(LOOK_CHECK)}&per_page=20`).check_runs, pr.labels);
     console.log(look.say);
     if (look.code !== 0) return look.code;
-    git('push', '--quiet', 'origin', 'HEAD:main');
+    // The sha whose verdict was read, not HEAD: a --wait poll lasts minutes, and a commit made in this worktree meanwhile
+    // moved HEAD to a sha with no verdict, which main's strict check then refused (#157, 2026-12-20).
+    git('push', '--quiet', 'origin', `${head}:main`);
     dropLabel(repo, pr.number, LOCK);
     const next = landingState(readPrs(repo)).queue[0];
     console.log(`landed #${pr.number}: main is ${head.slice(0, 10)}; lock released.${next ? ` Next in the queue: #${next.number}.` : ''}`);
