@@ -11,5 +11,5 @@ is 35% of the trees at noon and 38% looking into a morning sun, and 57% looking 
 the player shade the view; every tree that shows or shades the view is drawn (tests/render/treeField.test.js, three
 mutants red). Pixels are unchanged except a shadow longer than 32 m, at dawn or dusk, can stop at the screen's edge. A
 change of the drawn set asks the sun's shadow for a render on the throttled dynamic path, so a tree turned into view
-casts within 33 ms. Reflection: the cost lead came from another thread's measurement, not this one's; the graphics
-thread now reads the [e2e-frame] readout of a run before choosing its next cost cut.
+casts within 33 ms. Reflection: the cost lead came from another thread's measurement, not this one's; a frame-cost cut
+now starts from a run's `[e2e-frame]` lines (.claude/rules/game-code.md, Frame cost).
