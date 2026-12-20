@@ -13,7 +13,10 @@
  * Markdown). Needs `sharp`, which the judge job has from @huggingface/transformers.
  * With --frames-webgpu, the WebGPU arm's run (look.yml shoots it when the runner has a WebGPU device) goes beside it as
  * <out>/frames-webgpu/*.jpg and <out>/look-judge-webgpu.json, with its own section in the README.
- * Usage: node scripts/visual/look-publish.mjs --frames <dir> [--frames-webgpu <dir>] --probe <gpu-probe.json> --out <dir>
+ * With --frames-dragon, the dragon arena (look.yml shoots `--sets dragon` when a change touches the dragon) goes beside
+ * it as <out>/frames-dragon/*.jpg, unjudged: no baseline holds it, and it is shot to be looked at.
+ * Usage: node scripts/visual/look-publish.mjs --frames <dir> [--frames-webgpu <dir>] [--frames-dragon <dir>]
+ *   --probe <gpu-probe.json> --out <dir>
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -25,6 +28,7 @@ const FRAMES = resolve(arg('--frames'));
 const OUT = resolve(arg('--out'));
 const PROBE = arg('--probe');
 const FRAMES_WEBGPU = arg('--frames-webgpu') ? resolve(arg('--frames-webgpu')) : null;
+const FRAMES_DRAGON = arg('--frames-dragon') ? resolve(arg('--frames-dragon')) : null;
 
 /** One lookbook run into <OUT>/<sub>/*.jpg and <OUT>/<judgeName>; returns its README lines. */
 async function pack(framesDir, sub, judgeName) {
@@ -50,8 +54,16 @@ async function pack(framesDir, sub, judgeName) {
   ] };
 }
 
+/** Each dragon frame's own verdict (lookbook.mjs dragonShotVerdict: the dragon up and held in the pose it names) and
+ *  each target's notes, so an invalid frame reads as one before anyone judges its look. */
+const dragonShots = (lb) => (lb.targets || []).flatMap((t) => [
+  ...(t.dragon || []).map((d) => `- ${d.file}: ${d.valid ? 'valid' : `INVALID ${(d.why || []).join('; ')}`}`),
+  ...(t.notes || []).map((n) => `- ${n}`),
+]);
+
 const gl = await pack(FRAMES, 'frames', 'look-judge.json');
 const gpu = FRAMES_WEBGPU && existsSync(join(FRAMES_WEBGPU, 'lookbook.json')) ? await pack(FRAMES_WEBGPU, 'frames-webgpu', 'look-judge-webgpu.json') : null;
+const dragon = FRAMES_DRAGON && existsSync(join(FRAMES_DRAGON, 'lookbook.json')) ? await pack(FRAMES_DRAGON, 'frames-dragon', 'look-judge-dragon.json') : null;
 if (PROBE && existsSync(PROBE)) copyFileSync(PROBE, join(OUT, 'gpu-probe.json'));
 const build = gl.lb.build || {};
 writeFileSync(join(OUT, 'README.md'), [
@@ -59,5 +71,6 @@ writeFileSync(join(OUT, 'README.md'), [
   '',
   ...gl.lines,
   ...(gpu ? ['## WebGPU arm', '', ...gpu.lines] : []),
+  ...(dragon ? ['## Dragon arena', '', ...dragon.lines, ...dragonShots(dragon.lb), ''] : []),
 ].join('\n'));
-console.log(`look-publish: ${gl.n} frames${gpu ? ` and ${gpu.n} WebGPU frames` : ''} into ${OUT}`);
+console.log(`look-publish: ${gl.n} frames${gpu ? ` and ${gpu.n} WebGPU frames` : ''}${dragon ? ` and ${dragon.n} dragon frames` : ''} into ${OUT}`);
