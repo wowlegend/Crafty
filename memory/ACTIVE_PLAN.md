@@ -74,9 +74,11 @@ night-1 pairs from opposite bearings, the dragon's decals on the ground, the roa
 **Landed, PR #152** (items 852 to 855): a quarter of flame after 9 marcher-seconds, J1's `pressure.brazierSec`, and
 the slow-CPU rerun reading a run cancelled at the cap and a log past its colour codes. J1 held both takes whole on
 three heads in a row (`j1-engaged-spread` closed). **Next for W3-A:** `REVIEW:first-night:flame-douse-margin` (one
-take fed the flame 33 of the 36 marcher-seconds that douse it); `REVIEW:ci:shard-headroom` (the CPU readout puts
-76 to 95 % of a slow drawn page in native GL code; the blind beats' profile is still unread); QUEUE:Q45's second
-half (the worker's wander by seed, a node state-hash replay).
+take fed the flame 33 of the 36 marcher-seconds that douse it); `REVIEW:ci:shard-headroom` (a blind page still reads
+76 to 82 % native time, so it is not drawing; #154 adds Chrome's split by script, style, layout and other, item 856:
+read it on the next slow retry); `REVIEW:v2:dragon-real-gpu-look` (#156 shoots the dragon arena on the Mac look run
+when a change touches the dragon, item 857: read its frames-dragon sheet); QUEUE:Q45's second half (the worker's
+wander by seed, a node state-hash replay).
 
 **Earlier next:** W3-A N5 (item 602; the siege runs, marches and is heard) N6a (item 603; the captain's kill rushes the
 night to dawn) V2 (item 604; health on calm) and U3 (item 605; the siege and the cold Hearth on the compass) land in PR #119 with the landing fixes (item 607); B1, R1, J1,
