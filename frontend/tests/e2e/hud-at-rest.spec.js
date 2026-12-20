@@ -327,8 +327,8 @@ for (const vp of [
           expect.soft(r.x >= -0.5 && r.y >= -0.5 && r.right <= vw + 0.5 && r.bottom <= vh + 0.5,
             `the ${r.id} lies outside the viewport at ${vp.name}, ${state}: ${fmt([r])}`).toBe(true);
         }
-        // The combat log draws the same live list as the stack; touch does not draw it (a keyboard's read of the same
-        // staged notices shows the instrument finds it when it is there).
+        // The combat log holds the notices whose toasts have gone; touch does not draw it (a keyboard's read of the
+        // same page shows the instrument finds it when it is there).
         if (vp.touch) expect.soft(await page.locator('[data-testid="combat-log"]').count(), `a combat log is drawn on touch at ${vp.name}`).toBe(0);
         if (vp.mobile) {
           const slots = await page.evaluate(() => [...document.querySelectorAll('[data-hotbar-block]')].map((el) => {
