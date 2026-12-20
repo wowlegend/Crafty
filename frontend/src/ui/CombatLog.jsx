@@ -8,7 +8,7 @@ import { notificationText } from './notifications.js';
 // A compact bottom-left combat log: the "what just happened" read for the notices whose toast has already gone. A notice
 // is on screen once at a time: in the toast stack while it is live (QuestSystem.jsx addNotification, TOAST_MS), then
 // here for LOG_MS after it leaves, the newest LOG_CAP at most. It drew the live list itself until the first real-GPU
-// dragon frames showed every notice twice at once, the dusk warning top right and bottom left (item D+1).
+// dragon frames showed every notice twice at once, the dusk warning top right and bottom left (item 859).
 // Capture-SUPPRESSED (returns null) so the deterministic visual baselines stay byte-identical. A keyboard's only: on
 // touch the joystick and the tray hold the left edge it would sit on (DECISIONS 2026-10-29 item 92).
 // The type->icon/colour maps mirror QuestSystem's NOTIF_ICON/NOTIF_STATUS so the log reads
