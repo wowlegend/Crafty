@@ -76,8 +76,8 @@ the slow-CPU rerun reading a run cancelled at the cap and a log past its colour 
 three heads in a row (`j1-engaged-spread` closed). **Next for W3-A:** `REVIEW:first-night:flame-douse-margin` (one
 take fed the flame 33 of the 36 marcher-seconds that douse it); `REVIEW:ci:shard-headroom` (a blind page still reads
 76 to 82 % native time, so it is not drawing; #154 adds Chrome's split by script, style, layout and other, item 856:
-read it on the next slow retry); `REVIEW:v2:dragon-real-gpu-look` (#156 shoots the dragon arena on the Mac look run
-when a change touches the dragon, item 857: read its frames-dragon sheet); QUEUE:Q45's second half (the worker's
+read it on the next slow retry); `REVIEW:v2:dragon-real-gpu-look` (#156's Mac frames, item 857: the dragon does not read on a
+dark sky in any pose, its red ground marks do; lighting the arena, `W3B:dragon-unit9-arena-stage-lit`, is an art call); QUEUE:Q45's second half (the worker's
 wander by seed, a node state-hash replay).
 
 **Earlier next:** W3-A N5 (item 602; the siege runs, marches and is heard) N6a (item 603; the captain's kill rushes the
