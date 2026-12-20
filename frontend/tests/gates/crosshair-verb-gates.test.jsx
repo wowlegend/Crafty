@@ -51,13 +51,14 @@ const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { GameMethods } = await import('../../src/GameMethods.js');
 const { setActive, resetInput } = await import('../../src/input/inputState');
 const { routeMouseVerb } = await import('../../src/input/verbRouter.js');
-const { reticleState, readReticle, setReticle, RETICLE_STATES } = await import('../../src/input/reticle.js');
+const { reticleState, readReticle, setReticle } = await import('../../src/input/reticle.js');
 const { isPointInCone } = await import('../../src/combat/cone.js');
 const { Crosshair, RETICLE_LOOK } = await import('../../src/ui/Crosshair.jsx');
 
 const ctxOf = (o) => ({ held: false, meleeHit: false, aimedMobDist: Infinity, terrainDist: Infinity,
   chestTargeted: false, chestHasItems: false, forcePlace: false, ...o });
 const VERB_OF = { strike: 'attack', mine: 'mine', open: 'interact' };
+const RETICLE_STATES = ['none', 'strike', 'mine', 'open'];
 
 describe('reticleState: the router\'s left-click verb, with a whiff drawn as nothing', () => {
   const CASES = [

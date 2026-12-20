@@ -7,12 +7,9 @@
 // (Game-Loop Isolation).
 import { routeMouseVerb } from './verbRouter.js';
 
-/** The states the crosshair draws: 'strike' a mob or the dragon the click reaches, 'open' a loaded chest, 'mine' the
- *  block outlined, 'none' when the click would only swing at the air. */
-export const RETICLE_STATES = Object.freeze(['none', 'strike', 'mine', 'open']);
-
 /**
- * PURE. The crosshair's state for the router's ctx (input/aimContext.js).
+ * PURE. The crosshair's state for the router's ctx (input/aimContext.js): 'strike' a mob or the dragon the click
+ * reaches, 'open' a loaded chest, 'mine' the block outlined, 'none' when the click would only swing at the air.
  * The router answers 'attack' for a click at nothing too (a whiff), so 'attack' is a strike only when a mob or the dragon
  * is in the melee cone or the aim cone; holding a block (voidhand) the attack is a hurl, which strikes what it is aimed at.
  */
