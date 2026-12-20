@@ -205,7 +205,8 @@ describe('worldNow — the WORLD clock does not advance through a freeze (QUEUE 
     // + the squad creatures' skills: a stun's end and a burn's ticks hold through a hitstop like the mob they land on.
     // + the health regeneration (W3-A V2): calm is counted and health credited in world time, so a hold heals nothing.
     // + the shrine hold's bar (W3-B R2): its fill is the hold's world time, so a hitstop holds the bar with the hold.
-    expect(carriersOf(/const now = worldNow\(\);/).sort()).toEqual(['GameSystems.jsx', 'creatures/creatureSkillRunner.js', 'night/shrineHoldViews.jsx', 'render/BossEntity.jsx', 'render/LightningDriver.jsx', 'systems/AIWorkerSystem.jsx']);
+    // + the dragon's body (2026-12-20): its edge light brightens while the fight's record says it is downed, in world time.
+    expect(carriersOf(/const now = worldNow\(\);/).sort()).toEqual(['GameSystems.jsx', 'creatures/creatureSkillRunner.js', 'night/shrineHoldViews.jsx', 'render/BossEntity.jsx', 'render/DragonBody.jsx', 'render/LightningDriver.jsx', 'systems/AIWorkerSystem.jsx']);
     // + the rigged bodies' combat clips (V3): the windup clip scrubs on the same world clock as the telegraph.
     expect(carriersOf(/entity\.windupUntil && wnow < entity\.windupUntil/).sort()).toEqual(['render/MobModel.jsx', 'render/characterInstance.js']);
     expect(carriersOf(/performance\.now\(\) < entity\.windupUntil/), 'a wall-clock windup read is back').toEqual([]);
