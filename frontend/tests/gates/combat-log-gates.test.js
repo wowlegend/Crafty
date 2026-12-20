@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 //
 // THE LOG HOLDS WHAT THE TOASTS NO LONGER SHOW. It drew the toast stack's live list, so every notice showed twice at
 // once (the dusk warning top right and bottom left on the real-GPU dragon frames). A notice is now in the log only
-// after it leaves the live list, for LOG_MS (item D+1). The tests drive that departure: a render with the notices
+// after it leaves the live list, for LOG_MS (item 859). The tests drive that departure: a render with the notices
 // live, then a rerender without them.
 //
 // The desktop/touch split matters here too: the log is a keyboard's, and touch draws none, since the joystick and the
