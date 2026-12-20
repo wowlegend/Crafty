@@ -71,6 +71,8 @@ it earns its place (DECISIONS 2026-10-28 items 14 and 16), and changing one is r
   A fragment change counts its texture reads per case in a gate: CI's software renderer pays for every read, and its
   browser cases report a dearer fragment only as timeouts (item 788). A change to code the boot chunk carries (a
   shader's GLSL text included) runs `node scripts/ci/bundle-budget.mjs` after `npm run build` before the push.
+  A frame-cost cut starts from the `[e2e-frame]` lines of a CI run's e2e log (tests/e2e/_fixtures.js: triangles,
+  meshes, main-thread share), so the cut aims at what a frame spends, not at a guess.
 - **Timers credit elapsed world time, never a fixed amount a tick.** A `setInterval` fires late when frames run long
   (on CI's software GPU a 500 ms timer came every 1 to 2 s), so a rate applied per tick runs at a fraction of its
   number; read `worldNow()`, credit the span since the last tick (capped, so a stall is not paid in one lump), and
