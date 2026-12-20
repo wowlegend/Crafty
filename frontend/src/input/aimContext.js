@@ -1,0 +1,72 @@
+// What the router reads about the current aim (input/verbRouter.js's ctx), built in one place for the click that fires a
+// verb (Components.jsx performVerb) and for the crosshair that shows which verb a click would fire (input/reticle.js).
+// Two builders would drift, and then the crosshair would promise a verb the click does not fire.
+import * as THREE from 'three';
+import { swingOrigin } from '../combat/swingOrigin.js';
+import { isPointInCone } from '../combat/cone.js';
+import { peekStep, FINISHER_ARC_RAD } from '../game/meleeString.js';
+import { bossCombat, bossHitByCone } from '../game/bossCombat.js';
+import { AIM_CONE_RANGE, AIM_CONE_ARC } from './verbRouter.js';
+
+/**
+ * @param {{camera: THREE.Camera, body: {translation: () => {x:number,y:number,z:number}}, store: object,
+ *   methods: {checkMobsInMeleeCone?: Function, castBuildRay?: Function}, now: number, forcePlace: boolean}} a
+ *   store is the game store's state; methods is GameMethods; now is performance.now() (the string's clock)
+ * @returns {{ctx: object, hit: ?object}} the router's ctx, and the build ray's hit the terrain verbs act on
+ */
+export function aimContext({ camera, body, store, methods, now, forcePlace }) {
+  const lookDir = new THREE.Vector3();
+  camera.getWorldDirection(lookDir);
+  const aimDir = lookDir.clone();              // true aim (vertical kept) for the aim cone
+  lookDir.y = 0; lookDir.normalize();          // the flattened melee-arc dir (damage parity)
+  const playerPos = swingOrigin(body.translation(), new THREE.Vector3()); // the swing's own apex
+
+  // meleeHit — the EXACT live-damage test (mobs + boss). The arc is the one this press would swing: the string's
+  // finisher sweeps 140 degrees (game/meleeString.js peekStep, no side effect), so a mob only it reaches still
+  // routes the click to 'attack' instead of letting the ground behind win it for 'mine'. A human light swing only.
+  const lightSwing = !store.voidhandHeld && !store.beastFormActive;
+  const meleeArc = lightSwing && peekStep(now) === 3 ? FINISHER_ARC_RAD : Math.PI / 2;
+  let meleeHit = false;
+  if (methods.checkMobsInMeleeCone) {
+    meleeHit = methods.checkMobsInMeleeCone(playerPos, lookDir, 4.5, meleeArc).length > 0;
+  }
+  if (!meleeHit && store.bossActive && store.getBossPosition) {
+    const bp = store.getBossPosition();
+    if (bp) {
+      meleeHit = bossCombat.active
+        ? bossHitByCone(bossCombat, playerPos, lookDir, 4.5, meleeArc)
+        : isPointInCone(playerPos, lookDir, { x: bp[0], y: bp[1], z: bp[2] }, 4.5, meleeArc);
+    }
+  }
+
+  // aimedMobDist — nearest mob/boss in the narrow aim cone (pure math; mobs have no colliders)
+  let aimedMobDist = Infinity;
+  if (methods.checkMobsInMeleeCone) {
+    for (const m of methods.checkMobsInMeleeCone(playerPos, aimDir, AIM_CONE_RANGE, AIM_CONE_ARC)) {
+      const dx = m.position.x - playerPos.x, dy = m.position.y - playerPos.y, dz = m.position.z - playerPos.z;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d < aimedMobDist) aimedMobDist = d;
+    }
+  }
+  if (store.bossActive && store.getBossPosition) {
+    const bp = store.getBossPosition();
+    if (bp && isPointInCone(playerPos, aimDir, { x: bp[0], y: bp[1], z: bp[2] }, AIM_CONE_RANGE, AIM_CONE_ARC)) {
+      const dx = bp[0] - playerPos.x, dy = bp[1] - playerPos.y, dz = bp[2] - playerPos.z;
+      aimedMobDist = Math.min(aimedMobDist, Math.sqrt(dx * dx + dy * dy + dz * dz));
+    }
+  }
+
+  const hit = methods.castBuildRay ? methods.castBuildRay() : null;
+  return {
+    hit,
+    ctx: {
+      held: store.voidhandHeld,
+      meleeHit,
+      aimedMobDist,
+      terrainDist: hit ? hit.toi : Infinity,
+      chestTargeted: !!(hit && hit.chestTargeted),
+      chestHasItems: !!(hit && hit.chestHasItems),
+      forcePlace,
+    },
+  };
+}
