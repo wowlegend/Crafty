@@ -3,8 +3,16 @@ import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
 import { Bug, X, Copy, RefreshCw, Trash2, ShieldAlert, Navigation } from 'lucide-react';
 
-// Fetch WebGL info once per page load to avoid creating redundant WebGL contexts on every render
-const webglInfo = (() => {
+// Read when the open panel or a copy first needs it, then kept: the probe makes a WebGL context of its own, which on
+// CI's software rasteriser cost a DEV page about 0.4 s at load on a slow runner (an [e2e-cpu] readout,
+// REVIEW:ci:shard-headroom), while only the open panel and a copy read it.
+let webglInfoRead = null;
+const webglInfo = () => {
+  if (!webglInfoRead) webglInfoRead = probeWebgl();
+  return webglInfoRead;
+};
+
+function probeWebgl() {
   try {
     if (typeof document === 'undefined') return { supported: false };
     const canvas = document.createElement('canvas');
@@ -37,7 +45,7 @@ const webglInfo = (() => {
   } catch (e) {
     return { supported: false, error: e.message };
   }
-})();
+}
 
 export function DebugOverlay({ isWorldBuilt }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -115,7 +123,7 @@ export function DebugOverlay({ isWorldBuilt }) {
     const stats = {
       timestamp: new Date().toISOString(),
       userAgent: navigator.userAgent,
-      webgl: webglInfo,
+      webgl: webglInfo(),
       gameState: {
         isWorldBuilt,
         isSpawnChunkLoaded,
@@ -235,7 +243,7 @@ export function DebugOverlay({ isWorldBuilt }) {
             <div className="bg-white/5 p-2 rounded-lg border border-white/5 col-span-2 overflow-x-auto whitespace-nowrap scrollbar-none">
               <span className="text-gray-400">WebGL Renderer:</span>{' '}
               <span className="text-indigo-300">
-                {webglInfo.supported ? webglInfo.renderer : 'UNSUPPORTED'}
+                {webglInfo().supported ? webglInfo().renderer : 'UNSUPPORTED'}
               </span>
             </div>
           </div>

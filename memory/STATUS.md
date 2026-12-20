@@ -1481,6 +1481,11 @@ three heads in a row (items 849 to 852). The e2e suite runs rules specs blind, t
 each test's frame rate and, on a retry, a CPU profile; a shard lost on the slow AMD EPYC 9V45 is rerun once (#149,
 items 854, 855). The cursor's W3-A block names what is next.
 
+**2026-12-20 — a slow page's busy time is not yet named.** A blind page (dragon-fight, no draw call) still read
+'(program)' 76 to 82 % on its retries, so that time is not drawing; #154 adds Chrome's own split of the busy time
+(script, style, layout, other) and the page's lean mode to the retry readout, and drops the DEV debug panel's
+load-time WebGL probe (item 856). The next slow retry names the bucket to cut (`REVIEW:ci:shard-headroom`).
+
 **2026-12-04 — work resumed on Kevin's asks of 1 December, and the pause below is history.** Main is `7aaa6c5f`, live
 in production since 16:51Z, `ci ok` green on it. Since 2026-12-01, all as PRs fast-forwarded onto main on Kevin's word:
 the dependency refresh (#91 to #95, DECISIONS 2026-12-01 parts 1 to 5), the original creature roster (#96, #99), and
