@@ -449,6 +449,33 @@ describe('a cell placed since the last world step is seen by the next click and 
   }, ROW_MS);
 });
 
+// The outline frames the cell a left click takes. Over a mob the click strikes it (input/reticle.js 'strike') and takes
+// no block, so the outline that framed the wall behind the mob promised a mine the click would not make (QUEUE:Q26/a).
+describe('the outline steps aside while the click would strike a mob (Terrain.jsx, input/reticle.js)', () => {
+  it('hidden while the crosshair reads strike, on the aimed cell the frame after it does not', async () => {
+    const { setReticle } = await import('../../src/input/reticle.js');
+    const lines = [];
+    r.three().scene.traverse((o) => { if (o.isLineSegments) lines.push(o); });
+    expect(lines.length, 'SETUP: the target outline is not in the scene').toBe(1);
+    setActive(true);
+    try {
+      aimAtTop(SITES[0]);
+      setReticle('mine');
+      await r.step(1, 0);
+      expect(lines[0].visible, 'SETUP: the outline does not frame the aimed cell').toBe(true);
+      setReticle('strike');
+      await r.step(1, 0);
+      expect(lines[0].visible, 'the outline framed the cell behind a mob the click strikes').toBe(false);
+      setReticle('mine');
+      await r.step(1, 0);
+      expect(lines[0].visible, 'the outline did not come back the frame the click would mine again').toBe(true);
+    } finally {
+      setReticle('none');
+      setActive(false);
+    }
+  }, ROW_MS);
+});
+
 // The placement numbering lives as long as the worker (world/placedCellColliders.js): terrain.worker.js stamps every mesh
 // with the last placement seq it has applied, for as long as it lives, and a mesh retires its chunk's stand-ins numbered at
 // or below its stamp. Terrain.jsx makes the numbering beside the worker, at module scope. Made inside the component, a
