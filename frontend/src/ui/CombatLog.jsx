@@ -1,15 +1,16 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { isCaptureMode } from '../devtest/captureMode';
 import { isTouchUIMode } from '../input/touchDevice';
 import { Icon } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
 import { notificationText } from './notifications.js';
 
-// A compact bottom-left scrolling combat-log ticker. Renders the LAST 8 entries of the addNotification list
-// (QuestSystem.jsx), the same live list the toast stack draws, each entry leaving with its toast, as a quiet chat-style
-// feed for the classic-RPG "what just happened" read. Capture-SUPPRESSED (returns null) so the deterministic visual
-// baselines stay byte-identical. A keyboard's only: on touch the joystick and the tray hold the left edge it would sit
-// on, and the toast stack already shows every line it would (DECISIONS 2026-10-29 item 92).
+// A compact bottom-left combat log: the "what just happened" read for the notices whose toast has already gone. A notice
+// is on screen once at a time: in the toast stack while it is live (QuestSystem.jsx addNotification, TOAST_MS), then
+// here for LOG_MS after it leaves, the newest LOG_CAP at most. It drew the live list itself until the first real-GPU
+// dragon frames showed every notice twice at once, the dusk warning top right and bottom left (item D+1).
+// Capture-SUPPRESSED (returns null) so the deterministic visual baselines stay byte-identical. A keyboard's only: on
+// touch the joystick and the tray hold the left edge it would sit on (DECISIONS 2026-10-29 item 92).
 // The type->icon/colour maps mirror QuestSystem's NOTIF_ICON/NOTIF_STATUS so the log reads
 // consistently with the corner toasts (same glyph per event type; lucide names verified in use there).
 const TYPE_COLOR = {
@@ -22,10 +23,44 @@ const TYPE_ICON = {
   danger: 'skull', warn: 'warning', warning: 'warning', success: 'check', info: 'sparkles',
 };
 
-export const CombatLog = React.memo(({ notifications = [] }) => {
+/** How long a notice stays in the log after its toast leaves, ms, and how many lines the log holds. */
+export const LOG_MS = 20000;
+export const LOG_CAP = 8;
+
+const NO_NOTICES = [];
+
+/**
+ * PURE. The log after the live list changed from `prevLive` to `live` at `now`: each notice that left the live list
+ * joins `past` (oldest first) stamped `now`, entries LOG_MS old drop out, and the newest `cap` stay. Entries are
+ * { n, leftAt }. With both lists empty it only drops the old.
+ */
+export function nextLog(past, prevLive, live, now, { ms = LOG_MS, cap = LOG_CAP } = {}) {
+  const liveIds = new Set(live.map((n) => n.id));
+  const known = new Set(past.map((e) => e.n.id));
+  const left = prevLive.filter((n) => !liveIds.has(n.id) && !known.has(n.id)).map((n) => ({ n, leftAt: now }));
+  return [...past, ...left].filter((e) => now - e.leftAt < ms).slice(-cap);
+}
+
+export const CombatLog = React.memo(({ notifications = NO_NOTICES }) => {
   const t = useT();
+  const prevLive = useRef(notifications);
+  const [log, setLog] = useState([]);
+  useEffect(() => {
+    if (prevLive.current === notifications) return;
+    const before = prevLive.current;
+    prevLive.current = notifications;
+    const at = Date.now();
+    setLog((past) => nextLog(past, before, notifications, at));
+  }, [notifications]);
+  useEffect(() => {
+    if (log.length === 0) return undefined;
+    // Wake when the oldest line's time is up, so the log empties on its own while no notice comes.
+    const id = setTimeout(() => setLog((past) => nextLog(past, NO_NOTICES, NO_NOTICES, Date.now())),
+      Math.max(0, log[0].leftAt + LOG_MS - Date.now()) + 1);
+    return () => clearTimeout(id);
+  }, [log]);
   if (isCaptureMode() || isTouchUIMode()) return null;
-  const lines = notifications.slice(-8);
+  const lines = log.map((e) => e.n);
   if (lines.length === 0) return null;
   return (
     // Above the vitals in the bottom-left corner (HUD.jsx Vitals: 16 px up and 58 px tall, lifted to 88 px up under
