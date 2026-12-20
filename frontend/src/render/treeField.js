@@ -101,5 +101,55 @@ export function syncField(field, loaded, placed, seen) {
   return loaded.version;
 }
 
+/**
+ * The longest shadow a tree is drawn for, in metres. With the key light low (dawn, dusk, the moon near the horizon) a
+ * shadow runs far; past this its tip can be cut at the screen's edge, where it is faint and long anyway.
+ */
+export const TREE_SHADOW_REACH = 32;
+
+/** PURE. A kind's model as a sphere about its trunk: the height of the sphere's centre and a radius that holds the model
+ *  whatever the turn about the trunk (the merged geometry's bounding sphere, widened by its centre's offset). */
+export function treeBound(geometry) {
+  if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+  const { center, radius } = geometry.boundingSphere;
+  return { cy: center.y, r: radius + Math.hypot(center.x, center.z) };
+}
+
+/**
+ * PURE. Copy into `out` the matrices of `kind`'s trees that the view can see or whose shadow can fall into it, in the
+ * field's order. Each kind is one instanced draw that the main pass and the sun's shadow pass both read, so a tree out
+ * of view still has to be drawn when its shadow lands in view. A tree is kept when one sphere, holding the tree and its
+ * shadow laid along the ground away from `key` (the direction to the light, unit), meets `frustum` (three's Frustum,
+ * planes facing in). Returns how many, and a signature of which slots, so a change of the drawn set can be told from a
+ * turn that kept it.
+ */
+export function cullKind(kind, frustum, bound, key, out) {
+  const m = kind.matrices, planes = frustum.planes;
+  // A metre of height casts this far along the ground, away from the light.
+  const up = Math.max(key[1], 1e-3);
+  const ax = -key[0] / up, az = -key[2] / up;
+  let count = 0, sig = kind.version * 31 + kind.count;
+  for (let i = 0; i < kind.count; i++) {
+    const o = i * 16;
+    const s = Math.hypot(m[o + 4], m[o + 5], m[o + 6]);
+    const tall = (bound.cy + bound.r) * s;
+    let sx = ax * tall, sz = az * tall;
+    const len = Math.hypot(sx, sz);
+    if (len > TREE_SHADOW_REACH) { sx *= TREE_SHADOW_REACH / len; sz *= TREE_SHADOW_REACH / len; }
+    const x = m[o + 12] + sx / 2, y = m[o + 13] + bound.cy * s, z = m[o + 14] + sz / 2;
+    const reach = -(bound.r * s + Math.min(len, TREE_SHADOW_REACH) / 2);
+    let inside = true;
+    for (let p = 0; p < 6; p++) {
+      const pl = planes[p];
+      if (pl.normal.x * x + pl.normal.y * y + pl.normal.z * z + pl.constant < reach) { inside = false; break; }
+    }
+    if (!inside) continue;
+    out.set(m.subarray(o, o + 16), count * 16);
+    count += 1;
+    sig = (sig * 33 + i) % 2147483647;
+  }
+  return { count, sig };
+}
+
 /** The world's trees, placed from the drawn chunks' (world/loadedTrees.js) by render/TreeField.jsx. */
 export const worldTrees = createTreeField(TREE_CAPACITY);

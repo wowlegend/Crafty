@@ -1,5 +1,5 @@
 // The tree models as the game draws them: each file parsed by three's own GLTFLoader, merged by TreeField's own
-// mergeTreeGeometry, and drawn through syncKind from a field's matrices.
+// mergeTreeGeometry, and drawn through drawKind from a field's matrices.
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
@@ -8,7 +8,7 @@ import { TREE_KINDS, TREE_KIND } from '../../src/world/treeKinds.js';
 import { createTreeField } from '../../src/render/treeField.js';
 
 vi.mock('../../src/render/MobToonMaterial', () => ({ MobToonMaterial: () => null }));
-const { mergeTreeGeometry, loadTreeGeometries, syncKind } = await import('../../src/render/TreeField.jsx');
+const { mergeTreeGeometry, loadTreeGeometries, drawKind, createCull } = await import('../../src/render/TreeField.jsx');
 
 const file = (kind) => new URL(`../../src/render/models/tree-${kind}.glb`, import.meta.url);
 function parse(kind) {
@@ -60,21 +60,49 @@ describe('the tree models', () => {
   });
 });
 
-describe('syncKind', () => {
-  it("draws a kind's trees from the field's own buffer, and re-reads it after a load or an unload", () => {
+describe('drawKind', () => {
+  const NOON = [0.2, 1, 0.1];
+  const camera = () => {
+    const c = new THREE.PerspectiveCamera(75, 16 / 9, 0.1, 500);
+    c.position.set(0, 2, 0);
+    c.lookAt(10, 2, 0);
+    c.updateMatrixWorld();
+    return c;
+  };
+
+  it("draws a kind's trees in view from its own copy, and reads the field again after a load or an unload", () => {
     const f = createTreeField(4);
     const oak = f.kinds[TREE_KIND.oak];
-    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 4);
-    let seen = syncKind(mesh, oak, -1);
-    expect(mesh.instanceMatrix.array, 'the mesh draws its own copy').toBe(oak.matrices);
+    const geometry = new THREE.BoxGeometry(2, 6, 2).translate(0, 3, 0);
+    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial(), 4);
+    const cull = createCull(geometry);
+    const cam = camera();
+    drawKind(mesh, oak, cam, NOON, cull);
+    expect(mesh.instanceMatrix.array, 'the mesh draws its own copy, not the field').toBe(cull.out);
     expect(mesh.count).toBe(0);
-    f.add('a', new Float32Array([1, 2, 3, TREE_KIND.oak, 0.5, 4, 5, 6, TREE_KIND.oak, 0.25]));
+    f.add('a', new Float32Array([20, 0, 1, TREE_KIND.oak, 0.5, 30, 0, -2, TREE_KIND.oak, 0.25]));
     const v = mesh.instanceMatrix.version;
-    seen = syncKind(mesh, oak, seen);
+    expect(drawKind(mesh, oak, cam, NOON, cull), 'two trees came into the drawn set').toBe(true);
     expect([mesh.count, mesh.instanceMatrix.version > v]).toEqual([2, true]);
-    expect(syncKind(mesh, oak, seen), 'an unchanged kind').toBe(seen);
+    expect(drawKind(mesh, oak, cam, NOON, cull), 'an unchanged kind under an unmoved camera').toBe(false);
     f.remove('a');
-    syncKind(mesh, oak, seen);
+    drawKind(mesh, oak, cam, NOON, cull);
     expect(mesh.count, 'an unloaded chunk still draws').toBe(0);
+  });
+
+  it('reads the view again when the camera turns, and draws the trees it now faces', () => {
+    const f = createTreeField(4);
+    const oak = f.kinds[TREE_KIND.oak];
+    const geometry = new THREE.BoxGeometry(2, 6, 2).translate(0, 3, 0);
+    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial(), 4);
+    const cull = createCull(geometry);
+    f.add('a', new Float32Array([-60, 0, 0, TREE_KIND.oak, 0.5]));
+    const cam = camera();
+    drawKind(mesh, oak, cam, NOON, cull);
+    expect(mesh.count, 'a tree 60 m behind the camera').toBe(0);
+    cam.lookAt(-10, 2, 0);
+    cam.updateMatrixWorld();
+    expect(drawKind(mesh, oak, cam, NOON, cull), 'the turn brought it into view').toBe(true);
+    expect(mesh.count).toBe(1);
   });
 });
