@@ -23,7 +23,7 @@ import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNi
 import { resetShadowForConfig } from './shadowReset.js';
 import { TERRAIN_SURFACE } from '../world/terrainSurface.js';
 import { registerTestHook, callTestHook } from '../devtest/testBridge.js';
-import { createShadowSchedule, shadowDue, shadowWorldEpoch } from './shadowSchedule.js';
+import { createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch } from './shadowSchedule.js';
 import { CASCADE_SPLITS, sunCascadeFactory } from './sunCascades.js';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
@@ -223,6 +223,8 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   // THE SHADOW RENDERS ON DEMAND (render/shadowSchedule.js; plan 2026-10-27-crafty-steady-cool item h): three skips a
   // light whose shadow.autoUpdate and needsUpdate are both false; the useFrame below sets needsUpdate when one is due.
   const shadowSched = useMemo(createShadowSchedule, []);
+  // The tree casters' epoch the shadow last rendered with (render/shadowSchedule.js markShadowCastersChanged).
+  const castersDrawnRef = useRef(-1);
   const sunUnit = useMemo(() => [0, 0, 0], []);
   useLayoutEffect(() => {
     const sh = sunRef.current?.shadow;
@@ -549,14 +551,16 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
         // moves, and the dawn and dusk swaps (a step far past SUN_STEP_DEG) render at once.
         const p = m.keyDir, len = Math.hypot(p[0], p[1], p[2]) || 1;
         sunUnit[0] = p[0] / len; sunUnit[1] = p[1] / len; sunUnit[2] = p[2] / len;
+        const casters = shadowCasterEpoch();
         const dynamic = mobsQuery.entities.length > 0 || alliesQuery.entities.length > 0
           || lootQuery.entities.length > 0 || orbQuery.entities.length > 0
-          || !!st.bossActive || !!st.beastFormActive || !!st.voidhandHeld;
+          || !!st.bossActive || !!st.beastFormActive || !!st.voidhandHeld || casters !== castersDrawnRef.current;
         // The cascades are fitted to the view, so a moved or turned camera is a reason to render them too; their
         // shadow matrices move only when they render, so a skipped frame samples the last maps where they were drawn.
         const viewMoved = !!cascades && !cascades.view.equals(camera.matrixWorld);
         if (shadowDue(shadowSched, { now: performance.now(), sunDir: sunUnit, centre: shadowCentreRef.current, worldEpoch: shadowWorldEpoch(), dynamic: dynamic || viewMoved })) {
           sh.needsUpdate = true;
+          castersDrawnRef.current = casters;
           if (cascades) {
             cascades.view.copy(camera.matrixWorld);
             for (const l of cascades.node.lights) l.shadow.needsUpdate = true;

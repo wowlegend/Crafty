@@ -8,7 +8,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TREE_KINDS } from '../world/treeKinds.js';
-import { worldTrees, syncField } from './treeField.js';
+import { worldTrees, syncField, cullKind, treeBound } from './treeField.js';
+import { skyFrameRef } from './mood.js';
+import { markShadowCastersChanged } from './shadowSchedule.js';
 import { loadedTrees } from '../world/loadedTrees.js';
 import { MobToonMaterial } from './MobToonMaterial';
 import oakUrl from './models/tree-oak.glb?url';
@@ -72,26 +74,57 @@ export async function loadTreeGeometries(load = (url) => new GLTFLoader().loadAs
   return out;
 }
 
-/** Point an InstancedMesh at a field kind's matrices and draw its count, when the kind changed since `seen`. */
-export function syncKind(mesh, kind, seen) {
-  if (mesh.instanceMatrix.array !== kind.matrices) {
-    mesh.instanceMatrix = new THREE.InstancedBufferAttribute(kind.matrices, 16).setUsage(THREE.DynamicDrawUsage);
-  } else if (seen === kind.version) return seen;
-  mesh.count = kind.count;
+// The key light turning less than this keeps the trees drawn: the sun steps half a degree at a time (render/mood.js).
+const KEY_STEP_COS = Math.cos((2 * Math.PI) / 180);
+
+/**
+ * The kind's trees that the view can see or whose shadow falls into it (render/treeField.js cullKind), drawn: `cull`
+ * holds the view, the key light and the field version it last read, and the copy the mesh draws from. A camera that
+ * neither moved nor turned, under the same light, over an unchanged kind is not read again. `keyDir` points to the key
+ * light (skyFrameRef). Returns whether the set of trees drawn changed, which the shadow must then render again for.
+ */
+export function drawKind(mesh, kind, camera, keyDir, cull) {
+  const kl = Math.hypot(keyDir[0], keyDir[1], keyDir[2]) || 1;
+  const kx = keyDir[0] / kl, ky = keyDir[1] / kl, kz = keyDir[2] / kl;
+  const keyHeld = kx * cull.key[0] + ky * cull.key[1] + kz * cull.key[2] >= KEY_STEP_COS;
+  if (keyHeld && cull.version === kind.version && cull.view.equals(camera.matrixWorld) && cull.proj.equals(camera.projectionMatrix)) return false;
+  cull.version = kind.version;
+  cull.view.copy(camera.matrixWorld);
+  cull.proj.copy(camera.projectionMatrix);
+  cull.key[0] = kx; cull.key[1] = ky; cull.key[2] = kz;
+  if (cull.out.length < kind.matrices.length) cull.out = new Float32Array(kind.matrices.length);
+  cull.frustum.setFromProjectionMatrix(cull.m.copy(camera.matrixWorld).invert().premultiply(camera.projectionMatrix));
+  const { count, sig } = cullKind(kind, cull.frustum, cull.bound, cull.key, cull.out);
+  if (mesh.instanceMatrix.array !== cull.out) {
+    mesh.instanceMatrix = new THREE.InstancedBufferAttribute(cull.out, 16).setUsage(THREE.DynamicDrawUsage);
+  }
+  mesh.count = count;
   mesh.instanceMatrix.clearUpdateRanges();
-  mesh.instanceMatrix.addUpdateRange(0, kind.count * 16);
+  mesh.instanceMatrix.addUpdateRange(0, count * 16);
   mesh.instanceMatrix.needsUpdate = true;
-  return kind.version;
+  const changed = sig !== cull.sig;
+  cull.sig = sig;
+  return changed;
+}
+
+/** What drawKind keeps between frames for one kind. */
+export function createCull(geometry) {
+  return {
+    version: -1, sig: -1, out: new Float32Array(0), bound: treeBound(geometry), key: [0, 0, 0],
+    view: new THREE.Matrix4(), proj: new THREE.Matrix4(), m: new THREE.Matrix4(), frustum: new THREE.Frustum(),
+  };
 }
 
 function TreeKind({ name, geometry, kind, sync }) {
   const ref = useRef();
-  const seen = useRef(-1);
-  useFrame(() => {
+  const cull = useMemo(() => createCull(geometry), [geometry]);
+  useFrame(({ camera }) => {
     sync();
-    if (ref.current) seen.current = syncKind(ref.current, kind, seen.current);
+    if (ref.current && drawKind(ref.current, kind, camera, skyFrameRef.current.keyDir, cull)) markShadowCastersChanged();
   });
   return (
+    // Each instance is culled by drawKind against the view, so three's whole-mesh test, which would hold every tree of
+    // the kind in one sphere, is off.
     <instancedMesh name={`trees-${name}`} ref={ref} args={[geometry, undefined, worldTrees.capacity]} count={0} frustumCulled={false} castShadow receiveShadow>
       <MobToonMaterial color="#ffffff" vertexColors />
     </instancedMesh>
