@@ -16,7 +16,7 @@ import { isolatedFailureTracker, gameEntryOf } from './_isolatedFailures.js';
 import { slimCoverage } from './_coverage.js';
 import { DEFAULT_PROFILE, profileSeed, seedStorage } from '../../scripts/visual/_profile.mjs';
 import { rendererFromEnv, withRenderer } from './_renderer.js';
-import { startCpuProfile, summarizeProfile, profileLine } from './_cpuProfile.js';
+import { startCpuProfile, summarizeProfile, profileLine, splitMainThread } from './_cpuProfile.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = resolve(ROOT, 'test-results/coverage');
@@ -218,7 +218,8 @@ export const test = base.extend({
         // 30 s: the page serializes the profile on its own main thread, and the starved pages this is for (the blind
         // night beats on a 9V45) returned none in 10 s.
         const profile = await Promise.race([cpu.stop(), new Promise((r) => setTimeout(() => r(null), 30000))]);
-        console.log(profile ? profileLine(testInfo.title.slice(0, 60), summarizeProfile(profile))
+        const split = profile?.pageMetrics ? splitMainThread(profile.pageMetrics.before, profile.pageMetrics.after) : null;
+        console.log(profile ? profileLine(`${testInfo.title.slice(0, 60)} · lean ${lean || 'off'}`, summarizeProfile(profile), split)
           : `[e2e-cpu] ${testInfo.title.slice(0, 60)} · unread (no profile in 30 s)`);
       } catch {
         // The same.
