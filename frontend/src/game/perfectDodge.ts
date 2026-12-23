@@ -90,8 +90,8 @@ export function riposteDamage(damage: number, e: Pick<Mob, 'staggerUntil'> | nul
   return isStaggered(e, now) ? Math.round(damage * RIPOSTE_MULT) : damage;
 }
 
-/** Whether `e` can do nothing at world time `now`: it reels, or an iceball froze it solid. */
-export const isHeld = (e: Mob, now: number) => isStaggered(e, now) || heldByIce(e, now);
+/** Whether `e` can do nothing at world time `now`: it reels, an iceball froze it solid, or its body is not here yet. */
+export const isHeld = (e: Mob, now: number) => isStaggered(e, now) || heldByIce(e, now) || !!e.unmade;
 
 /**
  * Keep a held mob's windup cancelled (AIWorkerSystem, after each reply). A reply computed from a payload sent

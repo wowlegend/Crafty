@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useLayoutEffect, useMemo, useCallback } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { Outlines } from './Outlines.tsx';
@@ -37,6 +37,9 @@ import { shadersBuiltBefore } from './useShadersBuilt.js';
 
 /** A mob's look this frame, as mobLook fills it, and what writes it into one of its meshes. */
 interface Look extends MobLook { seq: Contact; visit(child: THREE.Object3D): void }
+
+/** How long a mob whose body came after it takes to rise out of the ground, seconds. */
+const RISE_S = 0.45;
 
 const _over = new THREE.Vector3();
 /** Where a villager's words stand: over their head, and never up in the compass and the goal at the top of the screen. */
@@ -85,8 +88,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   }, []);
 
   // A character with an authored body (render/characterModels.js: the hub NPCs and the mob types in its table) draws it once
-  // loaded and its shaders are built; until then a shade of its size stands there. The box is for a kind with no body yet,
-  // and for one whose body failed to load.
+  // loaded and its shaders are built; until then it is out of the picture and out of the fight, and then it rises out of the
+  // ground. The box is for a kind with no body yet, and for one whose body failed to load.
   const bodyModelUrl = characterModelUrl(entity);
   const [bodyModel, setBodyModel] = useState<CharacterModel | null>(() => (bodyModelUrl ? characterModel(bodyModelUrl) : null));
   const [failed, setFailed] = useState(false);
@@ -99,6 +102,15 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   // A model whose body has built before is drawn at once, and the box never shows (render/useShadersBuilt.js).
   const [bodyReady, setBodyReady] = useState(() => !!bodyModel && shadersBuiltBefore(bodyModel.gltf));
   const markBodyReady = useCallback(() => setBodyReady(true), []);
+  const unmade = !!bodyModelUrl && !failed && !bodyReady && !entity.missionBody;
+  const risen = useRef(unmade ? 0 : 1); // of the way up, once its body is here
+  if (bodyModel?.crawls) risen.current = 1; // its feet hold the ground they were put on (motion/crawl.ts), so it is simply there
+  const riseRef = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    if (!unmade) return undefined;
+    entity.unmade = true;
+    return () => { entity.unmade = false; };
+  }, [entity, unmade]);
   const authored = useRef(false); // read in the frame loop: which body is drawn
   authored.current = bodyReady;
   const recorded = useRef(false); // it moves by recorded clips (motion/), which reel and give way by themselves
@@ -142,6 +154,12 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       if (Math.abs(size - sized.current) < 0.01) sized.current = size;
       sizeRef.current.scale.setScalar(sized.current);
       sizeRef.current.position.y = (sized.current - 1) / 2;
+    }
+
+    if (risen.current < 1 && !unmade && riseRef.current) {
+      risen.current = isCaptureMode() ? 1 : Math.min(1, risen.current + delta / RISE_S);
+      const left = (1 - risen.current) ** 2;
+      riseRef.current.position.y = -left * (bodyH + headH + 0.4);
     }
 
     // 1. Sync position/rotation from the ECS entity (No React State!). The AI worker ticks at
@@ -316,19 +334,13 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
       {/* A giant of its kind (missionSize) grows from its feet, half a metre under the mob's own point. */}
       <group ref={sizeRef} scale={entity.missionSize || 1} position={[0, ((entity.missionSize || 1) - 1) / 2, 0]}>
-      <group ref={modelRef}><group {...rankStature(entity.elite)}>
+      <group ref={modelRef}><group ref={riseRef} position={[0, risen.current < 1 ? -(bodyH + headH + 0.4) : 0, 0]}><group {...rankStature(entity.elite)}>
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
         {entity.missionBody ? null : (<>
         {bodyModel && (<>
           <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} outline={!!q.charOutline} entity={entity}
             onReady={markBodyReady} />
         </>)}
-        {!bodyReady && bodyModelUrl && !failed && (
-          <mesh name="mob-shade" position={[0, (bodyH + headH) / 2 - 0.3, 0]}>
-            <capsuleGeometry args={[bodyW * 0.45, Math.max(0.1, bodyH + headH - bodyW * 0.5), 4, 12]} />
-            <meshBasicMaterial color="#1E1A34" transparent opacity={0.45} depthWrite={false} />
-          </mesh>
-        )}
         {!bodyReady && (!bodyModelUrl || failed) && (<>
         {/* Body */}
         <mesh castShadow receiveShadow position={[0, bodyH / 2, 0]}>
@@ -400,7 +412,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
         {features.map(featureMesh)}
         </>)}
         </>)}
-      </group></group>
+      </group></group></group>
       </group>
       {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled, capture-
           suppressed, name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the
