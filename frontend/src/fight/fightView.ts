@@ -88,6 +88,8 @@ const KITE: Stand = { back: 4.6, side: 0.2, up: 0.75, round: 0, fov: 0, nod: 0.1
 const CLIMB: Stand = { back: 4, side: 0.45, up: -0.35, round: 0, fov: 0, nod: -0.06 };
 /** The end of a foe: in close and low, from the side. */
 const END: Stand = { back: 2.15, side: 1.1, up: -0.38, round: 0.85, fov: -24, nod: 0.02 };
+/** Beaten: the eye leaves them, up and back and slowly round. */
+const FALLEN: Stand = { back: 4.3, side: 0.1, up: 1.7, round: 0, fov: -6, nod: 0.38 };
 const SWIM: Stand = { back: 4, side: 0.3, up: 1.05, round: 0, fov: -2, nod: 0.15 };
 /** Behind the wings of the dragon the player is, and off to one side: its fire and whom it burns are past its neck. */
 const WINGED: Stand = { back: 9, side: 5.2, up: 4.6, round: 0, fov: -9, nod: 0 }, WINGED_TALL: Stand = { back: 12, side: 0.8, up: 6.4, round: 0, fov: -2, nod: 0.1 };
@@ -120,7 +122,7 @@ export function skipFight(camera: PerspectiveCamera) {
 export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, juice: number, room: Room) {
   const { shake } = playerFight, { rotation, position: p } = camera, h = fightLook.head;
   shake.amount = juice;
-  const o = shake.step(dt), changed = reshaped(), behind = on && (changed || viewNow() === 'behind'); // a body not their own is seen from outside
+  const o = shake.step(dt), changed = reshaped(), fallen = playerFight.doing === 'fallen', behind = on && (changed || fallen || viewNow() === 'behind'); // a body not their own is seen from outside
   // A giant's eye is as high over the ground as a giant's is, and everything it stands off by is a giant's too.
   const size = form.tall, lift = EYE_M * (size - 1);
   const want = behind && (changed || !tight) ? 1 : 0;
@@ -135,8 +137,8 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     // Whether the hero's head is under the water that the lens would hang in, and how much of the way back leaves it on the same side.
     const face = room.face({ x: p.x + s * cp * now.back, y: p.y, z: p.z + c * cp * now.back }), dives = face !== null && p.y < face;
     const foe = playerFight.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
-    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = form.dragon > 0 ? pick(WINGED, WINGED_TALL, camera.aspect) : playerFight.ending ? END : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : afoot(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
-    const ending = playerFight.ending, ease = 1 - Math.exp(-dt * (ending ? 9 : 5));
+    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = form.dragon > 0 ? pick(WINGED, WINGED_TALL, camera.aspect) : playerFight.ending ? END : fallen ? FALLEN : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : afoot(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
+    const ending = playerFight.ending, ease = 1 - Math.exp(-dt * (ending ? 9 : fallen ? 0.9 : 5));
     // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
     now.back += ((dives && sp < 0 ? Math.min(stand.back, Math.max(STRIDE, (face - DRY - p.y - now.up) / -sp)) : stand.back) + big + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
     now.side += (stand.side * over - now.side) * ease;
@@ -147,7 +149,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     // While the player turns the view themselves it holds still.
     still = Math.abs(wrap(rotation.y - lastYaw)) > dt * 0.35 ? 0 : still + dt;
     lastYaw = rotation.y;
-    let wantRound = 0, shoulder = 1;
+    let wantRound = fallen ? fightLook.round + 0.035 : 0, shoulder = 1;
     if (fighting && foe) {
       const off = wrap(Math.atan2(-(foe.x - p.x), -(foe.z - p.z)) - rotation.y), wide = stand.round * Math.min(1, 1.9 / Math.max(1, gap * 0.7));
       if (Math.abs(off) < 1.1) {
