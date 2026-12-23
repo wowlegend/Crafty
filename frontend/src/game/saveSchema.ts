@@ -460,7 +460,7 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       // Each mission's record (missions/): its puzzles, and the power it gave.
       missions: state.missions,
       // Where the ship was left (ship/ship.ts checks it when it reads it).
-      ship: state.ship,
+      ship: state.ship ?? undefined, // a save from before she was ever sailed stays as it was
       // A-bis B2g: the boss FIGHT survives a reload too, not just the win. gameWon alone only stopped a
       // slain dragon respawning; a fight in progress was hook-local React state, so a refresh at 5% HP
       // restored the dragon to all 700. Phase is not stored — it re-derives from health on load.
