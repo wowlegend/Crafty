@@ -25,3 +25,10 @@ piece rises and joins the next time the player is home to see it; the giant's tr
 
 Within 17 m of a broken stone the picture loses up to half its colour (`colourLossRef` in `render/mood.js`, read by the grade
 both renderers already have, so it costs nothing). In the film it comes back with the gold.
+
+## The ring keeps clear of what a player built
+
+A save from before the great ring may hold a house where it stands. Such a world gets the ring on the nearest clear, level
+ground round the Hearth instead (`world/ringSpot.ts`), turned to face it, and the land ahead of the pad stays as it was under
+the house. The place is kept in the save (`game_state.ringAt`), so building beside the ring later never moves it, and a
+friend's browser is told it with the rest of the world.
