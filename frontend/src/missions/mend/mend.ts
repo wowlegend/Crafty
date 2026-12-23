@@ -16,6 +16,7 @@ import type { MissionDeps, MissionRun, Placed } from '../types.ts';
 import type { Flat } from '../../types/place.ts';
 import { missionPlan, siteYaw, toWorld } from '../sites.ts';
 import { film } from '../shot.ts';
+import { stepHeight } from './shards.ts';
 
 /** The stone: its radius and depth, the steps it stands on by how far out each ends, how tall one is. Metres. */
 export const STONE = Object.freeze({ r: 2.35, deep: 0.62, ends: Object.freeze([4.1, 3.35, 2.6]), rise: 0.27 });
@@ -33,6 +34,11 @@ const ground = (x: number, z: number) => columnSurface(climateNoise(), x, z).gro
 
 /** How far the light of a mending reaches: no monster stays in it. */
 const LIGHT_M = 26;
+
+/** What waits in the light of a mending is gone from it. The leader's to call. */
+export function clearRound(p: Flat, mobs: MissionDeps<GameState>['mobs'], remove: MissionDeps<GameState>['remove']) {
+  for (const e of [...mobs()]) if (!e.mission && !e.isAlly && !e.isNPC && !e.passive && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < LIGHT_M) remove(e);
+}
 
 export function makeMend({ getState, setState, now, mobs, remove }: MissionDeps<GameState>, runs: () => readonly MissionRun[]) {
   let known: { site: unknown; place: Place }[] = [];
@@ -84,11 +90,28 @@ export function makeMend({ getState, setState, now, mobs, remove }: MissionDeps<
     if (typeof id !== 'string' || !done(id) || record()[id] === true) return;
     setState({ missions: { ...getState().missions, mend: { ...record(), [id]: true } } });
     const p = places().find((k) => k.id === id);
-    if (p) for (const e of [...mobs()]) if (!e.mission && !e.isAlly && !e.isNPC && !e.passive && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < LIGHT_M) remove(e);
+    if (p) clearRound(p, mobs, remove);
   });
 
   return {
     places, age,
+    /** What a monster stands on or is stopped by here (missions.ts stepsAt): asked for every column a crowd looks at. */
+    stepsAt(x: number, z: number) {
+      for (const { place: p } of known) {
+        const dx = x - p.x, dz = z - p.z, r = Math.hypot(dx, dz);
+        if (r > STONE.ends[0]) continue;
+        const lx = Math.cos(p.yaw) * dx - Math.sin(p.yaw) * dz, lz = Math.sin(p.yaw) * dx + Math.cos(p.yaw) * dz;
+        return Math.abs(lz) < 0.7 && Math.abs(lx) < 2 ? Infinity : p.y + stepHeight(r, STONE.ends, STONE.rise);
+      }
+      return null;
+    },
+    /** Where someone who comes to a stone from far off stands, and which way they look, or null for one this world is without. */
+    front(id: string) {
+      const p = places().find((k) => k.id === id);
+      if (!p) return null;
+      const { x, z } = world(p, -1.5, 0, 9), to = world(p, 1, 0, 0);
+      return { x, y: ground(x, z) + 1.2, z, yaw: Math.atan2(x - to.x, z - to.z) };
+    },
     /** Four times a second. */
     tick() {
       const all = places();

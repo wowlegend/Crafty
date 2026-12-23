@@ -2,9 +2,10 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
   Fn, texture, mrt, vec2, vec3, vec4, float, mix, min, max, exp, pow, dot, sin, fract, select, smoothstep, luminance, normalize, reflect, length, clamp,
   positionGeometry, positionWorld, cameraPosition, cameraViewMatrix, cameraWorldMatrix, cameraProjectionMatrixInverse, getViewPosition, screenUV, screenCoordinate,
-  viewportSharedTexture, viewportDepthTexture, interleavedGradientNoise,
+  interleavedGradientNoise,
 } from 'three/tsl';
 import * as THREE from 'three';
+import { colourBehind, colourBehindSunk, depthBehind } from './behindNodes.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { water, waterShape, waterKind, toWind, fromWind, swell, swellHeight, caustics, onScreen, gradable } from './waterNodes.js';
 import { waterVertex, sheetTargets } from './waterMaterial.js';
@@ -27,7 +28,7 @@ export function createDepthsMaterial() {
   const shade = Fn(() => {
     const t = windTime;
     const uv = onScreen(screenUV.add(vec2(sin(screenUV.y.mul(21).add(t.mul(1.7))), sin(screenUV.x.mul(17).add(t.mul(1.3)))).mul(0.0022))).toVar();
-    const bed = cameraWorldMatrix.mul(vec4(getViewPosition(uv, viewportDepthTexture(uv).r, cameraProjectionMatrixInverse), 1)).xyz.toVar();
+    const bed = cameraWorldMatrix.mul(vec4(getViewPosition(uv, depthBehind(uv).r, cameraProjectionMatrixInverse), 1)).xyz.toVar();
     const ray = bed.sub(cameraPosition).toVar();
     const reach = length(ray).toVar();
     const dir = ray.div(reach).toVar();
@@ -36,7 +37,7 @@ export function createDepthsMaterial() {
     const up = select(dir.y.greaterThan(0.001), float(SEA_LEVEL).sub(cameraPosition.y).max(0.05).div(dir.y.max(0.001)), float(1e4));
     const len = min(reach, up).toVar();
     const web = caustics(bed, 0.7).mul(smoothstep(0, 1.5, float(SEA_LEVEL).sub(bed.y))).mul(exp(float(SEA_LEVEL).sub(bed.y).max(0).mul(-0.09)));
-    const raw = viewportSharedTexture(uv, 0).rgb;
+    const raw = colourBehind(uv).rgb;
     const sunk = float(SEA_LEVEL).sub(bed.y).max(0);
     const seen = mix(raw, vec3(luminance(raw)).mul(vec3(0.9, 1.03, 1.06)), smoothstep(0, 3, sunk.add(len.mul(0.4))).mul(0.65)).mul(web.mul(1.3).add(0.92));
     const through = exp(loss(kind).mul(len).negate());
@@ -88,7 +89,7 @@ export function createUndersideMaterial() {
     const open = float(1).sub(smoothstep(0.82, 1.02, sin2)).toVar();
     const nv = cameraViewMatrix.mul(vec4(slope.x, 0, slope.y, 0)).xy;
     const uv = onScreen(screenUV.add(nv.mul(vec2(0.16, -0.16))));
-    const above = viewportSharedTexture(uv, 0).rgb.mul(vec3(0.86, 1, 0.98));
+    const above = colourBehindSunk(uv).rgb.mul(vec3(0.86, 1, 0.98));
     const back = reflect(dir, down);
     const mirror = murk(kind).mul(water.sunLight.mul(1.1).add(water.skyLight.mul(1.2))).mul(clamp(back.y.mul(0.6).add(0.85), 0.2, 1))
       .add(vec3(0.5, 0.9, 0.9).mul(water.sunLight).mul(caustics(positionWorld)).mul(0.35));
