@@ -186,7 +186,12 @@ describe('the Upside-Down Tower, start to finish', () => {
     expect(Math.hypot(den.x - plan.KEEPER.x, den.z - plan.KEEPER.z)).toBeLessThan(0.6);
     expect(Math.abs(den.n)).toBeLessThan(0.7);
     seconds(0.6);
+    expect(e.missionAsleep, 'it sleeps on while they look round').toBe(true);
+    expect(goal()).toBe('mission.tower.go.wake');
+    go(-2.4, 1);
+    seconds(0.6);
     expect(e.missionAsleep, 'a step from it wakes it').toBe(false);
+    p.watch(); // it is filmed getting up
     expect(run().shut('works')).toBe(true);
     expect(p.methods.damageMob(e.id, 50)).toBe(null);
     expect(goal()).toBe('mission.tower.go.keeper');
@@ -238,6 +243,7 @@ describe('the Upside-Down Tower, start to finish', () => {
     useGameStore.setState({ juiceIntensity: 1 });
     expect(goal()).toBe('mission.tower.go.out');
     p.methods.hasPower = hasPower;
+    p.watch(); // the door, filmed as it opens
     go(0, 1);
     // The edge of the front door's passage: 5 m over the floor of the hall as it is found.
     look(spot({ x: 0, n: 5.6, z: 9 }));
