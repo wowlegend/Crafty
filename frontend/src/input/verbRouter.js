@@ -37,7 +37,7 @@ export const AIM_CONE_ARC = Math.PI / 8;   // narrow crosshair cone (vs the wide
 // distance means an upstream position went bad, and the choice is between a combat verb and returning
 // `undefined`, which downstream reads as no verb — a click that silently does nothing while the player
 // keeps clicking. Deleting these as "dead code" is exactly the mistake this comment exists to prevent;
-// tests/gates/verb-router-gates.test.js pins both halves so the next reader does not have to re-derive it.
+// src/input/verbRouter.test.js pins both halves so the next reader does not have to re-derive it.
 export function routeMouseVerb(button, ctx) {
   const { held, meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace } = ctx;
   if (button === 0) {
