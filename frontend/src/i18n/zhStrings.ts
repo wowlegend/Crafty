@@ -14,6 +14,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'ui.awake': '世界已经苏醒',
   'ui.awake_hint': '点击画面，走进世界。',
   'ui.play': '开始',
+  'ui.graphicsReturning': '设备重置了画面，正在恢复…',
   'ui.contextLost': '设备重置了画面。点“继续”会保存世界并重新载入。',
   'notice.panelLoadFailed': '面板加载失败。请检查网络；如果游戏刚刚更新，请刷新页面。',
   'notice.dragonLoadFailed': '巨龙加载失败，正在重试……',

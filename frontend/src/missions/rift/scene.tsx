@@ -162,12 +162,12 @@ export function RiftFar({ run }: RunProps) {
   return (
     <group ref={root} position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
       <mesh geometry={k.island.top} material={rock} receiveShadow dispose={null} />
-      <mesh geometry={k.island.under} material={rock} castShadow dispose={null} />
+      <mesh geometry={k.island.under} material={rock} castShadow receiveShadow dispose={null} />
       <mesh geometry={k.island.under} material={k.belly} scale={[1.004, 1.006, 1.004]} dispose={null} renderOrder={3} />
       <mesh geometry={k.island.top} material={k.floor} position={[0, 0.03, 0]} dispose={null} renderOrder={3} />
       <mesh geometry={k.stones} material={rock} castShadow receiveShadow dispose={null} />
       <instancedMesh ref={runes} args={[undefined, undefined, STONES.length]} material={k.runes} frustumCulled={false} dispose={null} renderOrder={4}><planeGeometry args={[1, 1]} /></instancedMesh>
-      {k.drift.map((g, i) => <group key={i} ref={(o) => { rocks.current[i] = o; }}><mesh geometry={g} material={rock} dispose={null} /></group>)}
+      {k.drift.map((g, i) => <group key={i} ref={(o) => { rocks.current[i] = o; }}><mesh geometry={g} material={rock} receiveShadow dispose={null} /></group>)}
       <group ref={tear} position={[0, 13.5, 0]}>
         <mesh material={k.halo} scale={[21, 25, 1]} position={[0, 0, -0.4]} dispose={null} renderOrder={5}><planeGeometry args={[1, 1]} /></mesh>
         <mesh material={k.dark} scale={[6.4, 14.4, 1]} position={[0, 0, -0.2]} dispose={null} renderOrder={5}><planeGeometry args={[1, 1]} /></mesh>
@@ -178,7 +178,7 @@ export function RiftFar({ run }: RunProps) {
         <mesh material={k.foot} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.14, 0]} scale={BEAM.r * 2.5} dispose={null} renderOrder={4}><planeGeometry args={[1, 1]} /></mesh>
         {[0, 1, 2, 3, 4].map((i) => {
           const a = (i / 5) * Math.PI * 2 + 0.63;
-          return <mesh key={i} geometry={blade()} material={rock} castShadow position={[Math.sin(a) * 3.3, 0.55 + (i % 2) * 0.25, Math.cos(a) * 3.3]} rotation={[0.16, a, 0]} scale={[1, 1.9 + (i % 2) * 0.6, 1]} dispose={null} />;
+          return <mesh key={i} geometry={blade()} material={rock} castShadow receiveShadow position={[Math.sin(a) * 3.3, 0.55 + (i % 2) * 0.25, Math.cos(a) * 3.3]} rotation={[0.16, a, 0]} scale={[1, 1.9 + (i % 2) * 0.6, 1]} dispose={null} />;
         })}
         <PooledLight position={[0, 2.4, 0]} intensity={9} distance={15} color="#FFC766" />
       </group>
@@ -191,6 +191,7 @@ function blade() {
   if (!footStone) {
     footStone = new THREE.CylinderGeometry(0.24, 0.42, 1, 6, 3).toNonIndexed();
     footStone.computeVertexNormals();
+    footStone.deleteAttribute('uv'); // as the island's rock has none, and with it the same shader
     footStone.setAttribute('color', new THREE.BufferAttribute(new Float32Array(footStone.getAttribute('position').count * 3).fill(0.85), 3));
   }
   return footStone;
@@ -271,7 +272,7 @@ function Heart({ run }: RunProps) {
       <group ref={shell}>
         {Array.from({ length: 7 }, (_, i) => {
           const a = i * 2.4, y = 0.9 - (i / 6) * 1.8, r = Math.sqrt(Math.max(0.1, 1 - y * y));
-          return <mesh key={i} geometry={blade()} material={surface('rock', STONE)} position={[Math.cos(a) * r * 0.86, y * 0.8, Math.sin(a) * r * 0.86]} rotation={[a, i, a * 0.7]} scale={[0.75, 0.72, 0.5]} castShadow dispose={null} />;
+          return <mesh key={i} geometry={blade()} material={surface('rock', STONE)} position={[Math.cos(a) * r * 0.86, y * 0.8, Math.sin(a) * r * 0.86]} rotation={[a, i, a * 0.7]} scale={[0.75, 0.72, 0.5]} castShadow receiveShadow dispose={null} />;
         })}
       </group>
       <mesh material={kit().halo} scale={3.6} position={[0, 0, 0]} dispose={null}><planeGeometry args={[1, 1]} /></mesh>
