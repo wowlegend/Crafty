@@ -52,14 +52,15 @@ const HUNT_M = 26;
 // A neighbour who has gone unvisited this long, in world ms, waves when you come up.
 const WAVE_AGAIN_MS = 45_000;
 
-/** What a neighbour's body does of its own accord: a wave as you come up, its trade while it stands at its post alone. */
+/** What a neighbour's body, or a settler's, does of its own accord: a wave as you come up, its trade while it stands at its post alone. */
 function folkPose(inst: CharacterInstance, me: Memory, entity: Owner, wnow: number, standing: boolean) {
   const { wave, work } = inst.folk;
-  if (entity.met && !me.met && wave && !(wnow - me.waved < WAVE_AGAIN_MS)) me.waved = wnow;
-  me.met = !!entity.met;
+  const met = !!entity.met && (!!entity.isNPC || standing); // a neighbour stops for you; a settler goes on as it was
+  if (met && !me.met && wave && !(wnow - me.waved < WAVE_AGAIN_MS)) me.waved = wnow;
+  me.met = met;
   if (wave && wnow >= me.waved) {
     const t = (wnow - me.waved) / (wave.getClip().duration * 1000);
-    if (t < 1) { inst.pose.clip = 'wave'; inst.pose.t = t; return inst.pose; }
+    if (t < 1 && (entity.isNPC || standing)) { inst.pose.clip = 'wave'; inst.pose.t = t; return inst.pose; }
   }
   if (!work || !standing || entity.met) { me.standing = wnow; return null; }
   if (wnow - me.standing < 1500) return null;
@@ -175,7 +176,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     if (inst.recorded) dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
     else {
       pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
-      if (!pose && entity?.isNPC) pose = folkPose(inst, me, entity, wnow, me.mps < 0.1);
+      if (!pose && entity && (entity.isNPC || entity.type === 'villager')) pose = folkPose(inst, me, entity, wnow, me.mps < 0.1);
       if (!pose && (entity?.happyUntil || entity?.howlUntil)) pose = petPose(inst, entity, wnow);
       stepCharacter(inst, dt, me.mps, pose);
       dying = pose?.clip === 'death';

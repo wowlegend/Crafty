@@ -123,11 +123,9 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       const dz = entity.position.z - playerPos.z;
       const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
-      if (dist < 3.5) {
-        setDialogue(myGreeting);
-      } else {
-        setDialogue(null);
-      }
+      const near = dist < 3.5;
+      if (!entity.isNPC) entity.met = near; // a settler waves with its greeting; a neighbour's is the systems' to say (AIWorkerSystem)
+      setDialogue(near ? myGreeting : null);
     }, 250);
 
     return () => clearInterval(interval);
