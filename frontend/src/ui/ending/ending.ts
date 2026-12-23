@@ -5,6 +5,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { requestGameLock } from '../../input/pointerLock.js';
 import { leadsWorld } from '../../net/role.js';
 import { onceRetrying } from '../panels/lazyPanels.js';
+import { registerTestHook } from '../../devtest/testBridge.js';
 
 /** The screen's chunk, fetched once, and again after a failure. */
 export const loadEnding = onceRetrying(() => import('./EndingScreen.tsx'));
@@ -16,6 +17,7 @@ export function showEnding(): void {
   if (leadsWorld()) useGameStore.getState().markGameWon();
   useGameStore.setState({ endingPending: true });
 }
+registerTestHook('showEnding', showEnding);
 
 /** Back to the world, with everything kept. The press is the gesture that can take the pointer again (input/pointerLock.js). */
 export function closeEnding(): void {
