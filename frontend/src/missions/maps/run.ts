@@ -11,8 +11,10 @@ import type { CardId, CompassMark, MissionDeps } from '../types.ts';
 import type { Hull } from '../../ship/sail.ts';
 import { NOBODY, helm, sailsHere } from '../../ship/crew.ts';
 import { onBlast, setTargets, type Target } from '../../ship/gun.ts';
-import { act as request, leadsWorld, onAct } from '../../net/role.js';
+import { act as request, inSession, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
+import { isHostile } from '../../combat/targeting.ts';
+import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import { surfaceBlockAt } from '../../world/climate.js';
 import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import type { VoiceName } from '../../audio/voiceNames.ts';
@@ -104,7 +106,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       taken = { piece: p, at: now() };
       sound('mapPiece', me(), 1, 40);
       kit.card(`mission.maps.card.${p === 'wreck' ? 'box' : p}`);
-      chartAt = now() + 3000;
+      // The map comes up by itself for whoever was there to win it: the others may be in the middle of anything.
+      if (by(me(), p === 'wreck' ? at().wreckBox : p === 'skull' ? at().caveBox : bottleAt(), 30)) chartAt = now() + 3000;
     }
     if (won('island')) kit.card('mission.maps.card.island');
     if (after.digs > before.digs && here) { dugAt = now(); sound('blockBreak:sand', at().x, 0.8, 40); shake(at().x, 0.12, 12); if (!after.dig) kit.say(after.digs > 1 ? 'mission.maps.said.dig2' : 'mission.maps.said.dig1'); }
@@ -266,10 +269,16 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     }
   };
 
+  /** With friends in, the world runs on behind the map: whether something here would strike the player who looks at it. */
+  const beset = () => inSession() && deps.mobs().some((e) => isHostile(e) && by(e.position, me(), 22));
+
   const tick = () => {
     if (!site()) return;
     const r = record(), t = now(), p = me();
-    if (chartAt && t > chartAt) { chartAt = 0; if (kit.here() && getState().isAlive !== false && !ghost.fighting()) getState().setShowSeaMap?.(true); }
+    if (chartAt && t > chartAt) {
+      if (!kit.here() || blockingSurfaceUp(getState()) || t > chartAt + 15000) chartAt = 0;
+      else if (!ghost.fighting() && !beset()) { chartAt = 0; getState().setShowSeaMap?.(true); }
+    }
     if (waiting && t > waiting.at) { if (kit.here()) kit.card(waiting.card); waiting = null; }
     kit.hearOfIt();
     aimAt();
