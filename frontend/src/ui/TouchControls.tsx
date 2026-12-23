@@ -14,6 +14,7 @@ import { onTap } from '../input/touchTap.ts';
 import TouchControlsSurface from './TouchControlsSurface.tsx';
 import { coveringSurfaceUp } from './panelState.ts';
 import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.ts';
+import { otherView } from '../fight/viewPick.ts';
 import { useHookButton } from './useHookButton.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { PowerPad } from './touch/PowerPad.tsx';
@@ -297,6 +298,12 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       {active && (
         <button data-touch-btn {...onTap(() => { useGameStore.getState().setShowInventory(true); setActive(false); })} aria-label={t('a11y.bag')} data-testid="touch-bag"
           style={{ ...hit, ...TOP_CLUSTER.bag }} />
+      )}
+
+      {/* The fight's view: behind the hero, or their own eyes. */}
+      {active && (
+        <button data-touch-btn {...onTap(otherView)} aria-label={t('set.view')} data-testid="touch-view"
+          style={{ ...hit, ...TOP_CLUSTER.view }} />
       )}
 
       {active && binds && (

@@ -47,7 +47,8 @@ import { landStrike, landNova, blowsOf } from './arms/strike.ts';
 import { deeds, noteSwing } from './game/playerDeeds.ts';
 import { FIGHT_ON, playerFight } from './fight/playerFight.ts';
 import { eyeIs } from './render/playerEye.ts';
-import { fightLook, otherView, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
+import { fightLook, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
+import { otherView } from './fight/viewPick.ts';
 import { HERO_SPELL } from './fight/heroLife.ts';
 import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS } from './game/meleeString.ts';
 import { stanceFrame, stanceWalk, dodgeBurst, resetStance } from './game/combatStance.ts';
@@ -587,7 +588,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       else if (/^Digit[1-4]$/.test(e.code)) GameMethods.powers?.release(Number(e.code[5]) - 1);
       // macOS sends no keyup for a key let go while Cmd is down (Mozilla bug 1299553): the player ran on by themselves until
       // W was pressed again. What is still held when Cmd comes up is let go here; a key really held repeats itself back.
-      if (e.code === 'MetaLeft' || e.code === 'MetaRight') { clearHeldIntents(); cancelHeavy(); }
+      if (e.code === 'MetaLeft' || e.code === 'MetaRight') { clearHeldIntents(); cancelHeavy(); playerFight.guard(false); }
       if (e.code === 'KeyT') releaseHeavySwing('key', e.timeStamp);
       if (e.code === 'KeyE') playerFight.guard(false);
       if (e.code === 'KeyW') setIntent('moveF', false);
@@ -638,7 +639,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       // With someone at arm's length a click is a blow, wherever the ground is.
       if (verb === 'mine' && playerFight.ready && playerFight.faces(3.4) && !store.voidhandHeld) verb = 'attack';
       // The second button guards while a foe is near, and is "use" the rest of the time. A tap has nobody to let it go.
-      if (button === 2 && by && verb === 'cast' && playerFight.ready && playerFight.target && !store.voidhandHeld && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
+      if (button === 2 && by && verb === 'cast' && playerFight.ready && playerFight.faces(4.5) && !store.voidhandHeld && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
 
       if (verb === 'attack') {
         if (store.voidhandHeld) voidhandVerbRef.current.attack = true; // M3: HELD re-skin -> SM 'hurl'
@@ -673,6 +674,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       getState: useGameStore.getState,
       isInputLive: () => isInputLive(useGameStore.getState(), getInput().active),
       throwHeavy: () => triggerMeleeAttack({ heavy: true }),
+      letGo: () => playerFight.letGo(),
       rod: () => GameMethods.fishing,
       now: () => performance.now(),
     });
@@ -1650,7 +1652,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     }
 
     // THE FIGHT (fight/playerFight.ts): it says how much of the walk is left while a blow is thrown, and carries the body itself.
-    const fights = playerFight.able && !asBeast && !mounted && !trip?.on && !swimming && !aboard?.steering;
+    const fights = playerFight.able && !asBeast && !mounted && !trip?.on && !swimming && !aboard?.steering && !GameMethods.fishing?.out();
     playerFight.afoot(fights);
     playerFight.grounded = isGrounded; playerFight.rises = velocityY.current;
     playerFight.pool = swimming ? roomFace : null;
@@ -1660,7 +1662,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       playerFight.charge(isLocked && held);
       if (!isLocked) playerFight.guard(false);
       const cap = rigidBodyRef.current.collider(0), soles = currentTrans.y - (cap ? cap.halfHeight() + cap.radius() : 0.9) - 0.05;
-      const f = playerFight.step(delta, { x: currentTrans.x, y: soles, z: currentTrans.z }, camera.rotation.y + Math.PI, camera.rotation.x, desiredVelX, desiredVelZ, worldTimeScale(performance.now(), useGameStore.getState().hitstopUntil));
+      const f = playerFight.step(isWorldPaused() ? 0 : delta, { x: currentTrans.x, y: soles, z: currentTrans.z }, camera.rotation.y + Math.PI, camera.rotation.x, desiredVelX, desiredVelZ);
       if (!dodge.isActive) { desiredVelX *= f.walk; desiredVelZ *= f.walk; }
       if (delta > 0) { desiredVelX += f.x / delta; desiredVelZ += f.z / delta; }
     }
@@ -1781,7 +1783,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     let shakeZ = 0;
     const store = useGameStore.getState();
     const trauma0 = shakeTrauma(); // module transient, not the store -- see game/cameraShakeChannel.js
-    if (playerFight.able) {
+    if (playerFight.able && afootRef.current) {
       // The fight's own springs carry it: a turn and a dip of the view, never the hero's place.
       const rose = trauma0 - quakeRef.current;
       if (rose > 0.01) {

@@ -33,10 +33,13 @@ def blend(A, B, u):
 class Wearer:
     """second: (how far up the shaft from the right grip a second hand holds, negative toward the pommel; how near the recording's hands
     must be for it to), or None. pole: the shaft lies through both hands, as a spear's does, however the recording's right hand is turned:
-    the recordings of a long gun have the hands and the lunge of a spear."""
+    the recordings of a long gun have the hands and the lunge of a spear. upright: degrees a stoop is taken out of the back by; the hands go on as far
+    ahead of the shoulders, and as level, as they did."""
 
-    def __init__(self, body, src, second=None, stance=1.0, reach=1.0, soft=0.985, pole=False):
+    def __init__(self, body, src, second=None, stance=1.0, reach=1.0, soft=0.985, pole=False, upright=0.0):
         self.b, self.s = body, src
+        self.upright = upright
+        self.back = [(ours, theirs) for ours, theirs in SPINE if body.has(ours)]      # a thing of stone has no neck
         self.pole = pole
         self.second, self.reach, self.soft = second, reach, soft
         r = {n: src.rest[i] for n, i in src.ix.items()}
@@ -71,18 +74,24 @@ class Wearer:
         off = (hip - np.asarray(away, float) - r['Hips']) * self.legs
         p.move('hips', *off)
         W = {}
-        for ours, theirs in SPINE:
+        for ours, theirs in self.back:
             W[ours] = f.R(theirs)
         # Two joints of ours carry what three of theirs do.
         W['spine'] = blend(f.R('Spine'), f.R('Spine1'), 0.6)
         for k, turns in (lean or {}).items():
             if k in W:
                 W[k] = rot(*turns) @ W[k]
-        for ours, _ in SPINE:
+        aim = W['chest']
+        if self.upright:
+            side = W['hips'] @ np.array([1.0, 0, 0])
+            for k, share in (('spine', 0.45), ('chest', 1.0), ('neck', 1.1), ('head', 1.1)):
+                if k in W:
+                    W[k] = Rotation.from_rotvec(side * np.radians(-self.upright * share)).as_matrix() @ W[k]
+        for ours, _ in self.back:
             i = b.i(ours)
             par = p.world(b.names[b.parent[i]])[0]
             p.R[i] = par.T @ W[ours]
-        CR, _ = p.world('chest')
+        CR = aim if self.upright else p.world('chest')[0]
         srcC = f.R('Spine2')
         hand_w = {}
         for s, S in (('_L', 'Left'), ('_R', 'Right')):
@@ -109,7 +118,7 @@ class Wearer:
             ahead = f.R(S + 'UpLeg') @ np.array([0, 0, 1.0])
             pole = knee / max(np.linalg.norm(knee), 0.04) + ahead * 0.35
             p.reach('thigh' + s, 'shin' + s, 'foot' + s, want, pole, foot, soft=0.995, bends=1)
-        for k in sorted((k for k in lean or {} if k not in W), key=b.names.index):
+        for k in sorted((k for k in lean or {} if k not in W and b.has(k)), key=b.names.index):
             if k.startswith(('arm', 'fore', 'hand')):   # laid on the arm once the recording's hand has been reached
                 up = p.world(b.names[b.parent[b.i(k)]])[0]
                 p.R[b.i(k)] = up.T @ rot(*lean[k]) @ up @ p.R[b.i(k)]
