@@ -10,6 +10,7 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { mobNoun, pluralForm } from '../../game/questText.js';
 import { EVENTS, emit } from '../../game/eventBus.ts';
+import { savePosition } from '../../game/saveSchema.ts';
 import { givenName, keptName, startWorld } from '../../game/newWorld.ts';
 import { mintWorldSeed } from '../../world/worldMint.ts';
 import { treasureTaken } from '../../missions/story.ts';
@@ -115,7 +116,13 @@ export function EndingScreen() {
     setState('leaving');
     // The line is drawn before the page is busy saving and gone.
     requestAnimationFrame(() => setTimeout(() => {
-      if (way === 'home') { import('../../net/session.js').then((s) => s.goHome(), () => setState('failed')); return; }
+      if (way === 'home') {
+        // What they earned is kept, or they stay; one whose own world was deleted has nothing left to keep.
+        const s = useGameStore.getState();
+        if (!s.saveActiveWorld(savePosition(s)) && !useGameStore.getState()._slotDeleted) { setState('failed'); return; }
+        import('../../net/session.js').then((n) => n.goHome(), () => setState('failed'));
+        return;
+      }
       answered(); // before the world is saved and left
       const made = way === 'again'
         ? startWorld({ name: givenName() ?? t('ending.name.again'), seed: useGameStore.getState().worldSeed, keep })
@@ -163,7 +170,7 @@ export function EndingScreen() {
             <section className="cut cut-slab ending-ask" data-testid="ending-ask" data-asked={asked} aria-live="polite">
               <div>
                 <h2>{t(`ending.sure.${asked}`)}</h2>
-                <p>{t(state === 'failed' ? 'ending.failed' : asked === 'home' ? 'ending.sure.home.line' : 'ending.sure.line', { name: keep })}</p>
+                <p>{t(state === 'failed' ? (asked === 'home' ? 'ending.failed.home' : 'ending.failed') : asked === 'home' ? 'ending.sure.home.line' : 'ending.sure.line', { name: keep })}</p>
                 {asked !== 'home' && inSession() && <p>{t('ending.sure.friends')}</p>}
               </div>
               {state === 'leaving' ? <p role="status" className="ending-leaving">{t('ending.leaving')}</p> : (
