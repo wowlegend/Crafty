@@ -93,6 +93,14 @@ describe('a crowd takes turns', () => {
     expect(most).toBe(3);
   });
 
+  it('one fewer at a player who is nearly down', () => {
+    const mobs = ring('zombie', 8);
+    let most = 0;
+    const blows = fight(mobs, { seconds: 20, at: { x: 0, y: EYE, z: 0, low: true }, each: () => { most = Math.max(most, at(mobs)); } });
+    expect(most).toBe(1);
+    expect(hurts(blows).length, 'and still they come').toBeGreaterThan(3);
+  });
+
   it('no two tells begin in the same moment', () => {
     const mobs = ring('zombie', 6);
     const began = [];
