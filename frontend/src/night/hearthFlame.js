@@ -3,7 +3,7 @@
 // ground, lends no roar and draws no siege, and the dawn reads "survived", not "held". G or Talk at a doused brazier when
 // calm relights it (input/talk.js). Not saved: a reload restores it. The siege director ticks it at 1 Hz and writes the
 // store only when its quarter changes (the brazier's light and glow read that one field, world/Terrain.jsx).
-import { EVENTS, emit } from '../game/eventBus.js';
+import { EVENTS, emit } from '../game/eventBus.ts';
 
 /** How near the brazier a marcher drains the flame, metres across the ground (siegeDirector.js ARRIVED_M matches it). */
 export const FLAME_REACH_M = 3;

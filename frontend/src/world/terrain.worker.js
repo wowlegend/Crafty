@@ -106,6 +106,10 @@ function clearDerived() {
   columnChunks.clear();
 }
 
+/** @type {(message: import('./landMessages.ts').FromLand, buffers?: Transferable[]) => void} */
+const tell = (message, buffers) => self.postMessage(message, buffers);
+
+/** @param {MessageEvent<import('./landMessages.ts').ToLand>} e */
 self.onmessage = function(e) {
   const { type, payload } = e.data;
 
@@ -114,7 +118,7 @@ self.onmessage = function(e) {
     meadowLayers = payload?.meadowLayers ?? MEADOW_LAYERS;
     loadedKeys.clear(); // a new worker's game has loaded nothing yet
     seedWorld(payload && payload.seed);
-    self.postMessage({ type: 'init_done' });
+    tell({ type: 'init_done' });
   }
   else if (type === 'generate') {
     const { cx, cz } = payload;
@@ -137,7 +141,7 @@ self.onmessage = function(e) {
       const prevBlock = blocks[index];
       const groundChanged = writeVoxel(cx, cz, x, z, blocks, index, blockType);
       if (blockType === 0 && prevBlock !== 0) {
-        self.postMessage({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, x, y, z, prevBlock), source, drop } });
+        tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, x, y, z, prevBlock), source, drop } });
       }
       postChunkMesh(cx, cz, key);
       if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, x, z)) remeshIfLoaded(ncx, ncz);
@@ -170,7 +174,7 @@ self.onmessage = function(e) {
       if (blockType === 0) broken.push(brokenBlock(cx, cz, x, c.y, z, prevBlock));
       applied.push(i);
     });
-    self.postMessage({ type: 'cells_edited', payload: { id, applied, broken } });
+    tell({ type: 'cells_edited', payload: { id, applied, broken } });
     for (const [key, [cx, cz]] of named) postChunkMesh(cx, cz, key);
     for (const [key, [ncx, ncz]] of seams) if (!named.has(key)) remeshIfLoaded(ncx, ncz);
   }
@@ -197,7 +201,7 @@ self.onmessage = function(e) {
       else if (blocks) {
         const was = blocks[index];
         const groundChanged = writeVoxel(cx, cz, lx, lz, blocks, index, blockType);
-        if (blockType === 0 && was !== 0) self.postMessage({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, lx, y, lz, was), source: 'friend' } });
+        if (blockType === 0 && was !== 0) tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, lx, y, lz, was), source: 'friend' } });
         drawn.set(key, [cx, cz]);
         if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) drawn.set(`${ncx}_${ncz}`, [ncx, ncz]);
       } else {
@@ -245,7 +249,7 @@ self.onmessage = function(e) {
         chunkModifications.get(modKey).set(index, blockType);
       }
     }
-    self.postMessage({ type: 'load_modifications_done' });
+    tell({ type: 'load_modifications_done' });
   }
 };
 
@@ -352,7 +356,7 @@ function postChunkMesh(cx, cz, key) {
     payload.treeShape = treeShape ? { positions: treeShape.positions, indices: packIndices(treeShape.indices, treeShape.positions.length / 3) } : null;
     treesHeld.add(key);
   } else payload.kept.push('trees', 'treeShape');
-  self.postMessage({ type: 'chunk_mesh', payload }, arrayBuffers(payload));
+  tell({ type: 'chunk_mesh', payload }, arrayBuffers(payload));
 }
 
 /** A chunk with no grass has every layer it will ever have. */
@@ -367,7 +371,7 @@ function regrowNext() {
     const [cx, cz] = key.split('_').map(Number);
     const { meadow } = buildChunk(cx, cz, key);
     sentMeadow.set(key, { digest: arrayDigest(meadow.origins), layers: heldLayers(meadow) });
-    self.postMessage({ type: 'chunk_meadow', payload: { cx, cz, meadow } }, arrayBuffers(meadow));
+    tell({ type: 'chunk_meadow', payload: { cx, cz, meadow } }, arrayBuffers(meadow));
     regrowing = true;
     setTimeout(regrowNext, 0);
     return;

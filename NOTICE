@@ -36,6 +36,12 @@ The Duskhound (frontend/src/render/models/mob-duskhound.glb) is made from the wo
 and keyed its walk and run again. CC0 asks for no credit; it is given anyway.
 
 
+TEXTURES
+
+The stone, wood, metal and moss of the Upside-Down Tower (frontend/src/missions/tower/textures) are cut from ambientCG
+(https://ambientcg.com), CC0 1.0. CC0 asks for no credit; it is given anyway.
+
+
 ICONS
 
 The icons in frontend/src/ui/primitives/glyphs.js are Crafty's own.

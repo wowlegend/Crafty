@@ -163,7 +163,8 @@ function shoulderGoal(x, z, playerX, playerZ, now, charge) {
 export const MOB_STANDOFF_M = 1.2;
 
 /** True when a mob chasing on foot should stand rather than step: it is within MOB_STANDOFF_M of the player across the
- *  ground and not mid-charge (a shoulder charge runs through the player's point by design). Pure. */
-export function holdsStandoff(dxToPlayer, dzToPlayer, charging) {
-  return !charging && Math.hypot(dxToPlayer, dzToPlayer) < MOB_STANDOFF_M;
+ *  ground and not mid-charge (a shoulder charge runs through the player's point by design). `standoff` is a body's own,
+ *  where it is too wide for that. Pure. */
+export function holdsStandoff(dxToPlayer, dzToPlayer, charging, standoff = 0) {
+  return !charging && Math.hypot(dxToPlayer, dzToPlayer) < (standoff || MOB_STANDOFF_M);
 }
