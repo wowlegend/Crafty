@@ -1,0 +1,1991 @@
+{
+ "files": [
+  {
+   "url": "https://polyfork.dev/cdn/admiralty-anchor-bd6882.glb",
+   "to": "coral-reef/admiralty-anchor-bd6882.glb",
+   "sha256": "edc5176223d12e482ea0eac089dd88e023db1a79ba012c74e175fd51e2223463",
+   "bytes": 69976
+  },
+  {
+   "url": "https://polyfork.dev/cdn/anchor-chain-run-d58343.glb",
+   "to": "coral-reef/anchor-chain-run-d58343.glb",
+   "sha256": "2ee6e01abb1f5fb722e1023c97d53e7ac91755e2aa8351d7cedc7d0da7bde985",
+   "bytes": 124436
+  },
+  {
+   "url": "https://polyfork.dev/cdn/barrel-sponge-ab460c.glb",
+   "to": "coral-reef/barrel-sponge-ab460c.glb",
+   "sha256": "a4e800705cc333566f9fff12ab5ed835e11126f1b3c7be81aa6937aea26c2f97",
+   "bytes": 80388
+  },
+  {
+   "url": "https://polyfork.dev/cdn/brain-coral-head-7db21a.glb",
+   "to": "coral-reef/brain-coral-head-7db21a.glb",
+   "sha256": "657ef5f8b388d5260c1b294e14e5e8108e90a688f3d793a6803ce5d3dc81b4f3",
+   "bytes": 78364
+  },
+  {
+   "url": "https://polyfork.dev/cdn/clay-amphora-098d94.glb",
+   "to": "coral-reef/clay-amphora-098d94.glb",
+   "sha256": "392444ca04f12cde5e4b648a5d5a88c3f605166d7b8d211bf223d0a2bee05b6c",
+   "bytes": 66932
+  },
+  {
+   "url": "https://polyfork.dev/cdn/coral-bommie-772b22.glb",
+   "to": "coral-reef/coral-bommie-772b22.glb",
+   "sha256": "41f9785af84de363b4a6c47f94d84cc9b5c43799275a6fc3fd9a1a9c6919a8b9",
+   "bytes": 73064
+  },
+  {
+   "url": "https://polyfork.dev/cdn/coral-pinnacle-0d9756.glb",
+   "to": "coral-reef/coral-pinnacle-0d9756.glb",
+   "sha256": "999017fa6f9ed7b6da54fef9a3a1ecb67810bfa925ea67cb2858dc942ff6b0cf",
+   "bytes": 75576
+  },
+  {
+   "url": "https://polyfork.dev/cdn/coral-rubble-seabed-tile-772a1f.glb",
+   "to": "coral-reef/coral-rubble-seabed-tile-772a1f.glb",
+   "sha256": "dd45fd0d2c8fa415fb7ab8253698d42e2d7420ea0dc748f03674a2801eb23d68",
+   "bytes": 60960
+  },
+  {
+   "url": "https://polyfork.dev/cdn/great-barracuda-8dd12b.glb",
+   "to": "coral-reef/great-barracuda-8dd12b.glb",
+   "sha256": "30a3876da205bc203ba7c2efd36751943aedec446ec760cd9e6d6c2b7bc42ba1",
+   "bytes": 1015944
+  },
+  {
+   "url": "https://polyfork.dev/cdn/lettuce-coral-e16e43.glb",
+   "to": "coral-reef/lettuce-coral-e16e43.glb",
+   "sha256": "4eead2358d0fb54c8a3388bcbbd71170934f3ec8303904ddd0cbcbac6b12b0de",
+   "bytes": 75168
+  },
+  {
+   "url": "https://polyfork.dev/cdn/moon-jellyfish-0fa43c.glb",
+   "to": "coral-reef/moon-jellyfish-0fa43c.glb",
+   "sha256": "c10f62002521338835ec1dbad9172a7b4e594704c8062c0d140ebf9aab39ccc3",
+   "bytes": 2731412
+  },
+  {
+   "url": "https://polyfork.dev/cdn/mushroom-coral-a2906e.glb",
+   "to": "coral-reef/mushroom-coral-a2906e.glb",
+   "sha256": "b3223c6b1cc1433344020987d5c903cd66c7c18c9a4651e9787212ab41f07039",
+   "bytes": 61960
+  },
+  {
+   "url": "https://polyfork.dev/cdn/pillar-coral-b6deba.glb",
+   "to": "coral-reef/pillar-coral-b6deba.glb",
+   "sha256": "be74cd8a25d58f30a2ab870e6d22673905bb3afd077864a5f00a4d600e4f6a98",
+   "bytes": 62600
+  },
+  {
+   "url": "https://polyfork.dev/cdn/reef-grouper-964612.glb",
+   "to": "coral-reef/reef-grouper-964612.glb",
+   "sha256": "8bd3ad465952dacd85ddefbc85fb2f8c6b82a7fd90ec9a080b03a779561efa0a",
+   "bytes": 1256244
+  },
+  {
+   "url": "https://polyfork.dev/cdn/reef-swim-through-arch-648930.glb",
+   "to": "coral-reef/reef-swim-through-arch-648930.glb",
+   "sha256": "2e6a44d6fa48c260dece77b000fd2500b08593f3b38233bc45a3f5520e5b3c25",
+   "bytes": 91896
+  },
+  {
+   "url": "https://polyfork.dev/cdn/sea-fan-bafd49.glb",
+   "to": "coral-reef/sea-fan-bafd49.glb",
+   "sha256": "4f1bbcb05b2d1bf4b1891c79ae2754f119a204f2d7987d2b22a9a25ee069e528",
+   "bytes": 89256
+  },
+  {
+   "url": "https://polyfork.dev/cdn/sea-whip-e56668.glb",
+   "to": "coral-reef/sea-whip-e56668.glb",
+   "sha256": "74aebdf683e07f305c2bf8637a5d787268b0ef5791f84ebebaa790561158ef2f",
+   "bytes": 67340
+  },
+  {
+   "url": "https://polyfork.dev/cdn/seabed-bubble-vent-cfa541.glb",
+   "to": "coral-reef/seabed-bubble-vent-cfa541.glb",
+   "sha256": "fb9edc56b754d8a91ac103b8adee981f16f7b457a717a5f80eca6d0ea5d197cb",
+   "bytes": 159164
+  },
+  {
+   "url": "https://polyfork.dev/cdn/seagrass-tuft-862cc5.glb",
+   "to": "coral-reef/seagrass-tuft-862cc5.glb",
+   "sha256": "8c03bf6e5ccc79d0b86245bc4021576b6135fd144717a854dc0e67c8df113757",
+   "bytes": 49480
+  },
+  {
+   "url": "https://polyfork.dev/cdn/soft-coral-tree-450af0.glb",
+   "to": "coral-reef/soft-coral-tree-450af0.glb",
+   "sha256": "b45cb1d4249745f2b557875ddf1e19fd7f6802a6ff41d5dc2430cef85b5f0ad1",
+   "bytes": 85860
+  },
+  {
+   "url": "https://polyfork.dev/cdn/staghorn-coral-422d23.glb",
+   "to": "coral-reef/staghorn-coral-422d23.glb",
+   "sha256": "9fb2c1c02faf537b1d13778cb1135698b14853d52ec9b6f7557a8a1e6f19927f",
+   "bytes": 64672
+  },
+  {
+   "url": "https://polyfork.dev/cdn/starfish-772749.glb",
+   "to": "coral-reef/starfish-772749.glb",
+   "sha256": "d8b9045b2c7c5f394fe8b083806fe13503dd5835ba715619a2a1639399ae546d",
+   "bytes": 209996
+  },
+  {
+   "url": "https://polyfork.dev/cdn/steel-wreck-hull-section-b3132a.glb",
+   "to": "coral-reef/steel-wreck-hull-section-b3132a.glb",
+   "sha256": "c4925e9b1e018b97023c5fb74567f8f455414d832a71bf713a96d846cd5b5d43",
+   "bytes": 173256
+  },
+  {
+   "url": "https://polyfork.dev/cdn/sunken-fishing-boat-061c70.glb",
+   "to": "coral-reef/sunken-fishing-boat-061c70.glb",
+   "sha256": "e12d8479f7acfef0169a589608e07faafbf7fc9b07f29ddf9dbd3e8f24f07d3c",
+   "bytes": 142236
+  },
+  {
+   "url": "https://polyfork.dev/cdn/table-coral-193fa6.glb",
+   "to": "coral-reef/table-coral-193fa6.glb",
+   "sha256": "248a3c1520c86f5b1611d6536c666ff837d51e4f88e6787e7e42b069480bea16",
+   "bytes": 46872
+  },
+  {
+   "url": "https://polyfork.dev/cdn/tube-sponge-df576b.glb",
+   "to": "coral-reef/tube-sponge-df576b.glb",
+   "sha256": "24c1e816759174e113eca2cc2b6e948703a2c03f0492925d3446c63cab604c35",
+   "bytes": 70708
+  },
+  {
+   "url": "https://polyfork.dev/cdn/wooden-wreck-stern-section-2a2ed4.glb",
+   "to": "coral-reef/wooden-wreck-stern-section-2a2ed4.glb",
+   "sha256": "f512ccf0e56b13bfcf61e25bed24f71b7ecd504bc537b123eff5f93ca492312c",
+   "bytes": 131872
+  },
+  {
+   "url": "https://polyfork.dev/cdn/ancient-dragon-skull-7be378.glb",
+   "to": "dragons-lair/ancient-dragon-skull-7be378.glb",
+   "sha256": "13bd5ed7edc687d12b1025c431de679c4275725cac4f022d4bdf9f295222d212",
+   "bytes": 155648
+  },
+  {
+   "url": "https://polyfork.dev/cdn/bone-warning-totem-56cf4a.glb",
+   "to": "dragons-lair/bone-warning-totem-56cf4a.glb",
+   "sha256": "3d9ce3991f96c48ca2bcd4ba7698a0ed14cf322738e62421b03331f7468d06f2",
+   "bytes": 111444
+  },
+  {
+   "url": "https://polyfork.dev/cdn/breath-scorch-mark-73fc72.glb",
+   "to": "dragons-lair/breath-scorch-mark-73fc72.glb",
+   "sha256": "d9b612d1467386c48bf404cf070420199cb93cd1bbb6e571ea3ae9f020df117b",
+   "bytes": 67320
+  },
+  {
+   "url": "https://polyfork.dev/cdn/broken-dragon-shackle-624412.glb",
+   "to": "dragons-lair/broken-dragon-shackle-624412.glb",
+   "sha256": "9fc4ffb371c3758cd9c25ac4d9d40dbb645623e2a914925edc42cfa1d3a5bf0d",
+   "bytes": 83840
+  },
+  {
+   "url": "https://polyfork.dev/cdn/broken-stone-column-c91287.glb",
+   "to": "dragons-lair/broken-stone-column-c91287.glb",
+   "sha256": "214ee8817a7769f3f59b96f0a3939787fa7e093b1f5009b798d8e001280bf1a1",
+   "bytes": 81508
+  },
+  {
+   "url": "https://polyfork.dev/cdn/brood-nest-1d3e6b.glb",
+   "to": "dragons-lair/brood-nest-1d3e6b.glb",
+   "sha256": "e732703131183c6efa9876a6473d27e1ccf6cbc8d6784a9a20e7f1246b28431e",
+   "bytes": 91132
+  },
+  {
+   "url": "https://polyfork.dev/cdn/brooding-hearthstone-7546be.glb",
+   "to": "dragons-lair/brooding-hearthstone-7546be.glb",
+   "sha256": "ecb81fd47d46a3e0f395d9123a2fa850849e8af611ae8a2c0fe528a847b7c1d6",
+   "bytes": 95172
+  },
+  {
+   "url": "https://polyfork.dev/cdn/carved-roost-dais-546bd9.glb",
+   "to": "dragons-lair/carved-roost-dais-546bd9.glb",
+   "sha256": "30d088af86bcdd9fb481aa6fa7345fed260246b0a8f84ae458b1742a8d113fe5",
+   "bytes": 136948
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cave-overhang-arch-b3ef4e.glb",
+   "to": "dragons-lair/cave-overhang-arch-b3ef4e.glb",
+   "sha256": "22ac3d667714a1408af54aabb5cf68d10add56489b09820bf2f21951b5ec5239",
+   "bytes": 91220
+  },
+  {
+   "url": "https://polyfork.dev/cdn/charred-meat-haunch-be1ea2.glb",
+   "to": "dragons-lair/charred-meat-haunch-be1ea2.glb",
+   "sha256": "6389b12dc666472ea255dc07158bd09990860653394dfce269ac6580f3f34b80",
+   "bytes": 89344
+  },
+  {
+   "url": "https://polyfork.dev/cdn/claw-gouge-mark-e33adc.glb",
+   "to": "dragons-lair/claw-gouge-mark-e33adc.glb",
+   "sha256": "134218404078f0d564c23aad80f784ec1da64e938efb22ab3b613b3f85b7d071",
+   "bytes": 107080
+  },
+  {
+   "url": "https://polyfork.dev/cdn/claw-scored-boulder-c756f3.glb",
+   "to": "dragons-lair/claw-scored-boulder-c756f3.glb",
+   "sha256": "2387fc2411760c64e96b8e08c2d68bda9f1e12c5ca07695946abbe276372652c",
+   "bytes": 48288
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cliff-perch-ledge-afb065.glb",
+   "to": "dragons-lair/cliff-perch-ledge-afb065.glb",
+   "sha256": "20a2a373c9dbd50a863eadff018ac314cac2b7613f2ee8a5bfd39eb994908285",
+   "bytes": 72172
+  },
+  {
+   "url": "https://polyfork.dev/cdn/coiled-dragon-pillar-7d526a.glb",
+   "to": "dragons-lair/coiled-dragon-pillar-7d526a.glb",
+   "sha256": "7558e1739107a9b33f650879e2c3bd2d5873b166d0b6eae6c5597905c8984298",
+   "bytes": 147500
+  },
+  {
+   "url": "https://polyfork.dev/cdn/crystal-shard-9e0a83.glb",
+   "to": "dragons-lair/crystal-shard-9e0a83.glb",
+   "sha256": "345a4a050057a296c3d6aed233283aafe35fe922869f3853204a0b527bf0f10f",
+   "bytes": 25460
+  },
+  {
+   "url": "https://polyfork.dev/cdn/crystal-veined-slab-375a56.glb",
+   "to": "dragons-lair/crystal-veined-slab-375a56.glb",
+   "sha256": "dbb8f202b40901c5bb312ff5ff55423a096f3580b259253048bab9bf32271feb",
+   "bytes": 44156
+  },
+  {
+   "url": "https://polyfork.dev/cdn/dragon-keeper-c3980f.glb",
+   "to": "dragons-lair/dragon-keeper-c3980f.glb",
+   "sha256": "c02dc9b5512c8c70052696d5bfa753d55a93c5351f416d3a65057ccc606c565b",
+   "bytes": 1050660
+  },
+  {
+   "url": "https://polyfork.dev/cdn/dragon-rider-apprentice-dee2cd.glb",
+   "to": "dragons-lair/dragon-rider-apprentice-dee2cd.glb",
+   "sha256": "7cb88cbf79f26af79a7f4db86c17aeb4e322af5cdaef532bdeacd60c43f7f86c",
+   "bytes": 1027156
+  },
+  {
+   "url": "https://polyfork.dev/cdn/dragon-skeleton-88de43.glb",
+   "to": "dragons-lair/dragon-skeleton-88de43.glb",
+   "sha256": "db4d03403a21b9ea4c1193f1482644c4c823cc8d097028c46d45fd3d437db3db",
+   "bytes": 273336
+  },
+  {
+   "url": "https://polyfork.dev/cdn/dragon-slayer-91ab39.glb",
+   "to": "dragons-lair/dragon-slayer-91ab39.glb",
+   "sha256": "308e8b9351495a209f8d2ec507c7cfa1ddf84e6a1b5705d27845e1bcf0306bfa",
+   "bytes": 1078088
+  },
+  {
+   "url": "https://polyfork.dev/cdn/dragonfire-brazier-6bc2ce.glb",
+   "to": "dragons-lair/dragonfire-brazier-6bc2ce.glb",
+   "sha256": "358a7495575bc78197eb8d2f5bbb97bae76671b2dad84f51902d1aa2b6db47ad",
+   "bytes": 83240
+  },
+  {
+   "url": "https://polyfork.dev/cdn/dragonsbane-thistle-9aaa05.glb",
+   "to": "dragons-lair/dragonsbane-thistle-9aaa05.glb",
+   "sha256": "5931328add35af048da5d1dbce3a67647d300e142def7a70409392c67817880f",
+   "bytes": 109836
+  },
+  {
+   "url": "https://polyfork.dev/cdn/egg-poacher-428c56.glb",
+   "to": "dragons-lair/egg-poacher-428c56.glb",
+   "sha256": "cdf9dba502985b7d6e997f0e1aa125c0a0cd31501ab29246001b163f709658b9",
+   "bytes": 964284
+  },
+  {
+   "url": "https://polyfork.dev/cdn/ember-dragon-egg-0700c7.glb",
+   "to": "dragons-lair/ember-dragon-egg-0700c7.glb",
+   "sha256": "2bd349ce139a5430eba4f22119dd9780ebb3a86b1b00e17822dfc38744d819d9",
+   "bytes": 86556
+  },
+  {
+   "url": "https://polyfork.dev/cdn/flame-brazier-bbf74a.glb",
+   "to": "dragons-lair/flame-brazier-bbf74a.glb",
+   "sha256": "63fe86d68db6952e46e0f953ef12736408e576d832dbd72ad1bcf9964165c4e2",
+   "bytes": 131340
+  },
+  {
+   "url": "https://polyfork.dev/cdn/geode-boulder-e8091d.glb",
+   "to": "dragons-lair/geode-boulder-e8091d.glb",
+   "sha256": "0bd62b576ca3eb624c43e5a51f495fbb4e1445662d509707576ccbbb82c7bd9d",
+   "bytes": 68576
+  },
+  {
+   "url": "https://polyfork.dev/cdn/geode-dragon-egg-89141e.glb",
+   "to": "dragons-lair/geode-dragon-egg-89141e.glb",
+   "sha256": "7e41eb3b31a539b710cf26ddae3c27d062840f06d4e49d15a89a3a648c0581fc",
+   "bytes": 76684
+  },
+  {
+   "url": "https://polyfork.dev/cdn/giant-dragon-rib-0e42d9.glb",
+   "to": "dragons-lair/giant-dragon-rib-0e42d9.glb",
+   "sha256": "0763d72108dfbce393536631bfa72917bd1d27a560b2a75389b3600761b84509",
+   "bytes": 79848
+  },
+  {
+   "url": "https://polyfork.dev/cdn/gilded-harp-f32566.glb",
+   "to": "dragons-lair/gilded-harp-f32566.glb",
+   "sha256": "b244683696b24cd9aa360285a2d3084b8546f620b6e3db2521507e653ca58d15",
+   "bytes": 94576
+  },
+  {
+   "url": "https://polyfork.dev/cdn/gold-hoard-mound-d0a2be.glb",
+   "to": "dragons-lair/gold-hoard-mound-d0a2be.glb",
+   "sha256": "af0f77a3ff6e2832d924b11de467575e17fb81e2bb97e33a24ee833cbdcf0423",
+   "bytes": 91432
+  },
+  {
+   "url": "https://polyfork.dev/cdn/golden-ewer-2fcdec.glb",
+   "to": "dragons-lair/golden-ewer-2fcdec.glb",
+   "sha256": "e069ef8c1b8d89dcff42b70c8bf5021e90bc58ef562542cbb8d5d3a77477002a",
+   "bytes": 89968
+  },
+  {
+   "url": "https://polyfork.dev/cdn/lair-crystal-column-877d1a.glb",
+   "to": "dragons-lair/lair-crystal-column-877d1a.glb",
+   "sha256": "d83795daccbee6d66b87ab358335827fd5f561c66cf4815342694ea6f0734744",
+   "bytes": 60964
+  },
+  {
+   "url": "https://polyfork.dev/cdn/lair-stalagmite-7d4d95.glb",
+   "to": "dragons-lair/lair-stalagmite-7d4d95.glb",
+   "sha256": "73c193d9884416a74bd0dd93c23ac636c28e46fe75aba5d573c5aebd3dbae440",
+   "bytes": 69444
+  },
+  {
+   "url": "https://polyfork.dev/cdn/lair-stone-stair-4e09d5.glb",
+   "to": "dragons-lair/lair-stone-stair-4e09d5.glb",
+   "sha256": "bb738808f1a39ddbd557a7293f0300dbf34d27d2469bf19568272b0b2f890cb4",
+   "bytes": 73784
+  },
+  {
+   "url": "https://polyfork.dev/cdn/looted-gilded-throne-008fc3.glb",
+   "to": "dragons-lair/looted-gilded-throne-008fc3.glb",
+   "sha256": "9c29a7b3b60ee30646406669749440af5ce8888103b9981928d01b1f7976a3aa",
+   "bytes": 97452
+  },
+  {
+   "url": "https://polyfork.dev/cdn/lost-adventurer-sword-29493c.glb",
+   "to": "dragons-lair/lost-adventurer-sword-29493c.glb",
+   "sha256": "1dec2dee6b5a1f97682ec9add7b46766e5427f6e60f869cafc2b42eeb941ab86",
+   "bytes": 84980
+  },
+  {
+   "url": "https://polyfork.dev/cdn/miasma-bladder-fungus-3f6439.glb",
+   "to": "dragons-lair/miasma-bladder-fungus-3f6439.glb",
+   "sha256": "792f8c5acf8c1bee580ed4689e0ab7f927dd32203070bd45302f8db56a405192",
+   "bytes": 114212
+  },
+  {
+   "url": "https://polyfork.dev/cdn/miasma-dragon-egg-4b66e0.glb",
+   "to": "dragons-lair/miasma-dragon-egg-4b66e0.glb",
+   "sha256": "8422d6bc93e31a30bff7650a41c93c614071ee39be274449f84089ec34e03d6b",
+   "bytes": 359460
+  },
+  {
+   "url": "https://polyfork.dev/cdn/molted-dragon-skin-ceea70.glb",
+   "to": "dragons-lair/molted-dragon-skin-ceea70.glb",
+   "sha256": "3a2136038d4b875e40d6db58ed82907d5ddd63b51ff7eb325d1bae60b5622a9e",
+   "bytes": 124396
+  },
+  {
+   "url": "https://polyfork.dev/cdn/obsidian-fang-rock-67e326.glb",
+   "to": "dragons-lair/obsidian-fang-rock-67e326.glb",
+   "sha256": "768e264e0ab8e2a8c755f6548ce33582718d0d760daf47710c5b95d5af712f6d",
+   "bytes": 38256
+  },
+  {
+   "url": "https://polyfork.dev/cdn/overflowing-treasure-chest-3d6ee0.glb",
+   "to": "dragons-lair/overflowing-treasure-chest-3d6ee0.glb",
+   "sha256": "e3b3db5f734ac75d29451195219bc8c82c2fac977d6a3fbf7de77697ad0757d2",
+   "bytes": 160136
+  },
+  {
+   "url": "https://polyfork.dev/cdn/ruined-lair-wall-176561.glb",
+   "to": "dragons-lair/ruined-lair-wall-176561.glb",
+   "sha256": "559ce5cb8b5cbb6c1c818d376adab5dc5daea505f87302f35270a43ee027c485",
+   "bytes": 67268
+  },
+  {
+   "url": "https://polyfork.dev/cdn/scorched-grass-tuft-994376.glb",
+   "to": "dragons-lair/scorched-grass-tuft-994376.glb",
+   "sha256": "830e3e6816e2767e66ce655826da7cd2e75a555c9e8db7144bed117beea0934a",
+   "bytes": 99916
+  },
+  {
+   "url": "https://polyfork.dev/cdn/scorched-knight-remains-7a9b61.glb",
+   "to": "dragons-lair/scorched-knight-remains-7a9b61.glb",
+   "sha256": "a9ea1ffc119551157aef39e0acd847189d6ced396c4df9e4ee333f6553cc5d3b",
+   "bytes": 111508
+  },
+  {
+   "url": "https://polyfork.dev/cdn/shed-dragon-scale-d9aeae.glb",
+   "to": "dragons-lair/shed-dragon-scale-d9aeae.glb",
+   "sha256": "68293e80b5ed1915b10c2ecde8588cff3364733934a88218694c7ec389bb6e40",
+   "bytes": 64216
+  },
+  {
+   "url": "https://polyfork.dev/cdn/skull-and-bone-scatter-3dea4c.glb",
+   "to": "dragons-lair/skull-and-bone-scatter-3dea4c.glb",
+   "sha256": "c70658351b3921568bd7a6dd006385ee4d4f984dd076e844598a6b9d5233ab2c",
+   "bytes": 203000
+  },
+  {
+   "url": "https://polyfork.dev/cdn/smouldering-ash-heap-b3243e.glb",
+   "to": "dragons-lair/smouldering-ash-heap-b3243e.glb",
+   "sha256": "928178dc4d4dec747ce2b3020829b2350da3e3f4c095dce106996bf47a787778",
+   "bytes": 93796
+  },
+  {
+   "url": "https://polyfork.dev/cdn/stalactite-cluster-6cca9a.glb",
+   "to": "dragons-lair/stalactite-cluster-6cca9a.glb",
+   "sha256": "4204b353ca6bb20c12263a7114d8bdccfa0d80c9552cc8d11756fda6013aca66",
+   "bytes": 63816
+  },
+  {
+   "url": "https://polyfork.dev/cdn/tattered-warning-banner-772efa.glb",
+   "to": "dragons-lair/tattered-warning-banner-772efa.glb",
+   "sha256": "5a6dacd3d9f971a0ac14b581eb18a4f177668c78ee8cee1b1ad4660af08774f3",
+   "bytes": 97100
+  },
+  {
+   "url": "https://polyfork.dev/cdn/toxic-fog-bank-60e730.glb",
+   "to": "dragons-lair/toxic-fog-bank-60e730.glb",
+   "sha256": "141ecffa65818607c313163a3c69c325b02bb389af37fba2a22eba96884daac8",
+   "bytes": 218968
+  },
+  {
+   "url": "https://polyfork.dev/cdn/toxic-gas-vent-db2b8c.glb",
+   "to": "dragons-lair/toxic-gas-vent-db2b8c.glb",
+   "sha256": "cb533bd654fdd671dc507ed46297f4b59bd7bf5efe8f11d82dad036865799121",
+   "bytes": 91288
+  },
+  {
+   "url": "https://polyfork.dev/cdn/witchfire-bone-pyre-bc43d4.glb",
+   "to": "dragons-lair/witchfire-bone-pyre-bc43d4.glb",
+   "sha256": "918d0473a767a5e8dc0bcf83cd47b535c33e00970bf06cb4d28e9aa358ea055e",
+   "bytes": 139020
+  },
+  {
+   "url": "https://polyfork.dev/cdn/witchfire-dragon-egg-af4b4b.glb",
+   "to": "dragons-lair/witchfire-dragon-egg-af4b4b.glb",
+   "sha256": "e9fddb58ae38177ec63284785f4842bf2f0bc031e3341970ff3badcd2cc36c77",
+   "bytes": 82172
+  },
+  {
+   "url": "https://polyfork.dev/cdn/alchemy-workbench-117b73.glb",
+   "to": "dungeon-crypt/alchemy-workbench-117b73.glb",
+   "sha256": "424c0d22d5fe70025e89398fc6d8d8a04ff748706e48b94f42cdf25b201fe0da",
+   "bytes": 76696
+  },
+  {
+   "url": "https://polyfork.dev/cdn/arming-sword-401972.glb",
+   "to": "dungeon-crypt/arming-sword-401972.glb",
+   "sha256": "9e022a43b1363565b2a357b21e7bba4fede6374f8d0c3fa458ed662f27946c0e",
+   "bytes": 67080
+  },
+  {
+   "url": "https://polyfork.dev/cdn/armour-stand-3d77c4.glb",
+   "to": "dungeon-crypt/armour-stand-3d77c4.glb",
+   "sha256": "6fb9eb812f1c5e304ef9538291817532e13bef3776be45b9b3b38bd83121e911",
+   "bytes": 108800
+  },
+  {
+   "url": "https://polyfork.dev/cdn/armoured-knight-hero-07121f.glb",
+   "to": "dungeon-crypt/armoured-knight-hero-07121f.glb",
+   "sha256": "78042fde088f66a58285d1cc547c985bbd1070b9a6a92653437a42b10f4dfea0",
+   "bytes": 912848
+  },
+  {
+   "url": "https://polyfork.dev/cdn/barred-cell-door-571e9c.glb",
+   "to": "dungeon-crypt/barred-cell-door-571e9c.glb",
+   "sha256": "33e5eb1da335d38801b3e1c619502899c809955d748da18c48756141e151b5e2",
+   "bytes": 67856
+  },
+  {
+   "url": "https://polyfork.dev/cdn/barred-portcullis-2aa444.glb",
+   "to": "dungeon-crypt/barred-portcullis-2aa444.glb",
+   "sha256": "eb68249a0fcdd75229d7264b670ef2db91ddf7ae06466b3fca2ac21b1c36b8ac",
+   "bytes": 68520
+  },
+  {
+   "url": "https://polyfork.dev/cdn/bone-scatter-90313d.glb",
+   "to": "dungeon-crypt/bone-scatter-90313d.glb",
+   "sha256": "7156c9664d7b08335ec98970a1b1732d44688476a12b6a31c65cb634e8e06de0",
+   "bytes": 72508
+  },
+  {
+   "url": "https://polyfork.dev/cdn/bubbling-retort-4f9721.glb",
+   "to": "dungeon-crypt/bubbling-retort-4f9721.glb",
+   "sha256": "fef65df70c68a7b1e4cdfa2c1ad20bee6e18df5da08456eed887f4fa088d64c5",
+   "bytes": 106404
+  },
+  {
+   "url": "https://polyfork.dev/cdn/burial-niche-wall-1b937f.glb",
+   "to": "dungeon-crypt/burial-niche-wall-1b937f.glb",
+   "sha256": "4e930205a175c3e700a12b685e36b7696fa68c1ee91cba1320bad36f6959ba4f",
+   "bytes": 154332
+  },
+  {
+   "url": "https://polyfork.dev/cdn/candle-spike-cluster-d7c566.glb",
+   "to": "dungeon-crypt/candle-spike-cluster-d7c566.glb",
+   "sha256": "58e8eab0d2b9513aea26c2ba7abd003da32002c9945479ee69856427107044f1",
+   "bytes": 77048
+  },
+  {
+   "url": "https://polyfork.dev/cdn/carved-grave-stele-a1359c.glb",
+   "to": "dungeon-crypt/carved-grave-stele-a1359c.glb",
+   "sha256": "d25f8e3a74d8ded58f6bf19aaaa866bd2b4427799d3812d14eba4d28fe473c24",
+   "bytes": 57632
+  },
+  {
+   "url": "https://polyfork.dev/cdn/carved-knight-effigy-900a64.glb",
+   "to": "dungeon-crypt/carved-knight-effigy-900a64.glb",
+   "sha256": "13d66b34d70e0730d73909c4609775a32f1ca8455474ca1943dd23c358103434",
+   "bytes": 107100
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cauldron-on-coals-ddbab6.glb",
+   "to": "dungeon-crypt/cauldron-on-coals-ddbab6.glb",
+   "sha256": "438f77958e15d7deb51b89af42e71839b1f5bba828b36940e4f6943669ee4b61",
+   "bytes": 107020
+  },
+  {
+   "url": "https://polyfork.dev/cdn/chained-book-lectern-381597.glb",
+   "to": "dungeon-crypt/chained-book-lectern-381597.glb",
+   "sha256": "678b14b80e25e849d19f16bce1d0022c4548b83b6bdead2a22f080114616c977",
+   "bytes": 84196
+  },
+  {
+   "url": "https://polyfork.dev/cdn/clay-storage-pot-626452.glb",
+   "to": "dungeon-crypt/clay-storage-pot-626452.glb",
+   "sha256": "9d8c9f696f6259088f5f54cbb5225c6386142fd8394b3af3295ef9b0d584d6db",
+   "bytes": 48028
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cobweb-drape-f65d43.glb",
+   "to": "dungeon-crypt/cobweb-drape-f65d43.glb",
+   "sha256": "1eac8679a52c6a50da41fa996a9121c0fb67fc5468ef856abdd6c049fef7e4c5",
+   "bytes": 70784
+  },
+  {
+   "url": "https://polyfork.dev/cdn/crown-a294ce.glb",
+   "to": "dungeon-crypt/crown-a294ce.glb",
+   "sha256": "507919799e02947adc9177be079fa6dbf94a2d0cd844c672bb28a117aad1f5b0",
+   "bytes": 72540
+  },
+  {
+   "url": "https://polyfork.dev/cdn/crypt-well-head-d368f3.glb",
+   "to": "dungeon-crypt/crypt-well-head-d368f3.glb",
+   "sha256": "1ea58a81ff6e2d6581c952b960c62e78a14b8cd7a59244987c2e4c529a99bd64",
+   "bytes": 103820
+  },
+  {
+   "url": "https://polyfork.dev/cdn/drain-grate-tile-5568d9.glb",
+   "to": "dungeon-crypt/drain-grate-tile-5568d9.glb",
+   "sha256": "4ae8853f0643b74b6c7d5175da21092608f183085bc17e740eea66588348ee02",
+   "bytes": 75924
+  },
+  {
+   "url": "https://polyfork.dev/cdn/dungeon-rat-cbb03c.glb",
+   "to": "dungeon-crypt/dungeon-rat-cbb03c.glb",
+   "sha256": "6b04d126d189ff8179b84958d2ef7447c723e6abf0bbe25e3b80cd58f83bc9ca",
+   "bytes": 1363272
+  },
+  {
+   "url": "https://polyfork.dev/cdn/dungeon-wall-module-a537b3.glb",
+   "to": "dungeon-crypt/dungeon-wall-module-a537b3.glb",
+   "sha256": "14e403b7828dd0e6520aa28bd9444788e6d4ac27e8e491737d829c8ac2504a9a",
+   "bytes": 111636
+  },
+  {
+   "url": "https://polyfork.dev/cdn/fallen-ashlar-block-87824e.glb",
+   "to": "dungeon-crypt/fallen-ashlar-block-87824e.glb",
+   "sha256": "0752f33bfeaff6fff0f8848e0ea13a0a683d1813211147486b19f5da4b0e9441",
+   "bytes": 55744
+  },
+  {
+   "url": "https://polyfork.dev/cdn/flagstone-floor-tile-2a04ea.glb",
+   "to": "dungeon-crypt/flagstone-floor-tile-2a04ea.glb",
+   "sha256": "7e4de6e7958b88efa650834ee9a2c48ef4265c0333a67831b9b92396245cd49a",
+   "bytes": 17332
+  },
+  {
+   "url": "https://polyfork.dev/cdn/funerary-urn-688493.glb",
+   "to": "dungeon-crypt/funerary-urn-688493.glb",
+   "sha256": "454d96d6413cf07aad527aeb191a719ba15f9fc85eb2d3dda29a28df9c05efe7",
+   "bytes": 72532
+  },
+  {
+   "url": "https://polyfork.dev/cdn/glowing-rune-stone-5a5558.glb",
+   "to": "dungeon-crypt/glowing-rune-stone-5a5558.glb",
+   "sha256": "147e5b78b0621f5b133179deda6f11102eeb71eae96b7c7390ad7b851a96ca00",
+   "bytes": 55928
+  },
+  {
+   "url": "https://polyfork.dev/cdn/goblet-87c3ba.glb",
+   "to": "dungeon-crypt/goblet-87c3ba.glb",
+   "sha256": "8266ee1be0834a5399ec22e244d25c885b3918d42c604fb97a137f58b0c8838d",
+   "bytes": 61844
+  },
+  {
+   "url": "https://polyfork.dev/cdn/goblin-2461c8.glb",
+   "to": "dungeon-crypt/goblin-2461c8.glb",
+   "sha256": "d1694b065cf39ab2af8cf563b4e36ba42b761e59ac4575eb5d948b81c12ce2a0",
+   "bytes": 879128
+  },
+  {
+   "url": "https://polyfork.dev/cdn/gold-ingot-8da28a.glb",
+   "to": "dungeon-crypt/gold-ingot-8da28a.glb",
+   "sha256": "10d8e18247de2c341e78781e11500bbff9a7df889bc2568a3db694c907c7be68",
+   "bytes": 51428
+  },
+  {
+   "url": "https://polyfork.dev/cdn/great-helm-2551bc.glb",
+   "to": "dungeon-crypt/great-helm-2551bc.glb",
+   "sha256": "2921b8bfa0d08a2e6f23003aa56e2057d56cc28118da7f4954308fa62731b193",
+   "bytes": 88060
+  },
+  {
+   "url": "https://polyfork.dev/cdn/hand-axe-cee9e7.glb",
+   "to": "dungeon-crypt/hand-axe-cee9e7.glb",
+   "sha256": "8a6fecf72aff85336c999c0252794be8a9ff4f752c562cf0dca67b54c6dbd91f",
+   "bytes": 62304
+  },
+  {
+   "url": "https://polyfork.dev/cdn/heater-shield-c51b76.glb",
+   "to": "dungeon-crypt/heater-shield-c51b76.glb",
+   "sha256": "e966ca8e6424149cc79fafca0c37b15fc8b0725378431f8c817dcc38c0ae0d5b",
+   "bytes": 74600
+  },
+  {
+   "url": "https://polyfork.dev/cdn/hooded-cultist-8a488f.glb",
+   "to": "dungeon-crypt/hooded-cultist-8a488f.glb",
+   "sha256": "a033440e747e3a9e00336b963f9eff50544b6da607b11147ef42c8d33e5228dd",
+   "bytes": 722328
+  },
+  {
+   "url": "https://polyfork.dev/cdn/hooded-lantern-b60021.glb",
+   "to": "dungeon-crypt/hooded-lantern-b60021.glb",
+   "sha256": "005fc382b5fba7c1160dd135fcfd95d215c63182229b574af2de296f775793c1",
+   "bytes": 77752
+  },
+  {
+   "url": "https://polyfork.dev/cdn/iron-banded-strongbox-698383.glb",
+   "to": "dungeon-crypt/iron-banded-strongbox-698383.glb",
+   "sha256": "95c47d90b100933ab407e0ef8fa5c440f97848ce703ef40dcf4e1cdc4b02bd42",
+   "bytes": 81984
+  },
+  {
+   "url": "https://polyfork.dev/cdn/iron-bound-door-e0e953.glb",
+   "to": "dungeon-crypt/iron-bound-door-e0e953.glb",
+   "sha256": "fe2b131ba8e931ae09a6b3fe5377cfadf82918a12eb78da9c185b3ca4cef8d7a",
+   "bytes": 89396
+  },
+  {
+   "url": "https://polyfork.dev/cdn/iron-chandelier-1337dc.glb",
+   "to": "dungeon-crypt/iron-chandelier-1337dc.glb",
+   "sha256": "a7ee8e9990beb46ccd69993f3c8c2ebc590acf5da97414f95358dbdaa3571cfa",
+   "bytes": 88456
+  },
+  {
+   "url": "https://polyfork.dev/cdn/jewelled-dagger-38f556.glb",
+   "to": "dungeon-crypt/jewelled-dagger-38f556.glb",
+   "sha256": "689d811f549698829f9582f70950c9a58876dcf8187c469fab6a4ea08c81f762",
+   "bytes": 72792
+  },
+  {
+   "url": "https://polyfork.dev/cdn/loose-faceted-gem-d88a5b.glb",
+   "to": "dungeon-crypt/loose-faceted-gem-d88a5b.glb",
+   "sha256": "a671a24b5fbeb6d9286c9be4f6021293031cbfdbe480acd6a13295990c25270d",
+   "bytes": 31436
+  },
+  {
+   "url": "https://polyfork.dev/cdn/moss-patch-3ecaf4.glb",
+   "to": "dungeon-crypt/moss-patch-3ecaf4.glb",
+   "sha256": "811c35dc09618fbdbfc2ef79f64ad23ca56bdbcb68a0c729ecba807f37d8a146",
+   "bytes": 66148
+  },
+  {
+   "url": "https://polyfork.dev/cdn/mushroom-cluster-18dc1d.glb",
+   "to": "dungeon-crypt/mushroom-cluster-18dc1d.glb",
+   "sha256": "923395dc72562f5a3034fe2ae686b89f5dce19ba20f174dec84a95a44e17c084",
+   "bytes": 69048
+  },
+  {
+   "url": "https://polyfork.dev/cdn/oak-barrel-b65311.glb",
+   "to": "dungeon-crypt/oak-barrel-b65311.glb",
+   "sha256": "c5a3393f68465be59bba2153bfd60db2ece708aa53b1e0499c66009dd8830842",
+   "bytes": 77992
+  },
+  {
+   "url": "https://polyfork.dev/cdn/orc-brute-08c6ca.glb",
+   "to": "dungeon-crypt/orc-brute-08c6ca.glb",
+   "sha256": "b105503be6b529211929b3538cc35c10f37fd8e7ea9d3d1518e52591c8ed03ae",
+   "bytes": 614316
+  },
+  {
+   "url": "https://polyfork.dev/cdn/ossuary-skull-shelf-a8fdf0.glb",
+   "to": "dungeon-crypt/ossuary-skull-shelf-a8fdf0.glb",
+   "sha256": "abef1775d013bd4d412ae75eb67b1e9626f8f12974af59f8a9fca13986673d99",
+   "bytes": 88704
+  },
+  {
+   "url": "https://polyfork.dev/cdn/potion-bottle-099ad7.glb",
+   "to": "dungeon-crypt/potion-bottle-099ad7.glb",
+   "sha256": "935bb2c9355b29400091fb331b297e7277fe5bf7456fb47457f794bff71dfef1",
+   "bytes": 75292
+  },
+  {
+   "url": "https://polyfork.dev/cdn/root-intrusion-9f1eaa.glb",
+   "to": "dungeon-crypt/root-intrusion-9f1eaa.glb",
+   "sha256": "bda0ae23d8193c7819d39650e07ee99233df78d445122803d3d8e23fb643ae18",
+   "bytes": 78044
+  },
+  {
+   "url": "https://polyfork.dev/cdn/rope-bridge-span-159f8c.glb",
+   "to": "dungeon-crypt/rope-bridge-span-159f8c.glb",
+   "sha256": "9559b7993bf0fdc270ab74b04ea2aa1ec054267cb0355359f6681c65831c2e00",
+   "bytes": 177164
+  },
+  {
+   "url": "https://polyfork.dev/cdn/scroll-rack-f465dd.glb",
+   "to": "dungeon-crypt/scroll-rack-f465dd.glb",
+   "sha256": "014aadaf3f8c92469c87fd736ad39ae833a45ccf8a551d9fc2e72927c4cf80f2",
+   "bytes": 90768
+  },
+  {
+   "url": "https://polyfork.dev/cdn/shambling-ghoul-256f2f.glb",
+   "to": "dungeon-crypt/shambling-ghoul-256f2f.glb",
+   "sha256": "edc3354080e28eedf69fef370395dd1a0cf7d9dc6e0feb10596ec5c4f2e67282",
+   "bytes": 806812
+  },
+  {
+   "url": "https://polyfork.dev/cdn/spear-e9824e.glb",
+   "to": "dungeon-crypt/spear-e9824e.glb",
+   "sha256": "c8b207adfd612402be47164d0ea20c706b013d288fafef1bda621ae31b43dccc",
+   "bytes": 51088
+  },
+  {
+   "url": "https://polyfork.dev/cdn/spilled-coin-pile-caccf6.glb",
+   "to": "dungeon-crypt/spilled-coin-pile-caccf6.glb",
+   "sha256": "b9bf37280f6a8e210d48893f94755c7d729c8a743e2ceffe7fa938b1c5577ffc",
+   "bytes": 93428
+  },
+  {
+   "url": "https://polyfork.dev/cdn/spiral-stair-shaft-80de26.glb",
+   "to": "dungeon-crypt/spiral-stair-shaft-80de26.glb",
+   "sha256": "ec7949d511eff658648bc745554175cece55dcfb9e2c384676b351478ca88ebe",
+   "bytes": 185592
+  },
+  {
+   "url": "https://polyfork.dev/cdn/standing-brazier-c9e4ee.glb",
+   "to": "dungeon-crypt/standing-brazier-c9e4ee.glb",
+   "sha256": "db6a28009b38a08914a28b1e2b5fd24e1959f47626aeec90f588debb2cdfd180",
+   "bytes": 79212
+  },
+  {
+   "url": "https://polyfork.dev/cdn/standing-knight-statue-8bdcc9.glb",
+   "to": "dungeon-crypt/standing-knight-statue-8bdcc9.glb",
+   "sha256": "ab0e3900d7e99746ac39893b6ec0df1fb4577f62dbebb9911d69b4047fd60796",
+   "bytes": 88296
+  },
+  {
+   "url": "https://polyfork.dev/cdn/standing-water-pool-daafcb.glb",
+   "to": "dungeon-crypt/standing-water-pool-daafcb.glb",
+   "sha256": "352edda0eeaf47b7d7b1d91bef0b439a2c0984ab8cc85b7ff8c97f1211b01ec4",
+   "bytes": 54264
+  },
+  {
+   "url": "https://polyfork.dev/cdn/stone-altar-8f3a0a.glb",
+   "to": "dungeon-crypt/stone-altar-8f3a0a.glb",
+   "sha256": "777b0ab36e8cab1d8ea9e7a2b44a5d2466f2ab5f02a1e104e4914a35a85238d5",
+   "bytes": 71832
+  },
+  {
+   "url": "https://polyfork.dev/cdn/stone-sarcophagus-cc96a4.glb",
+   "to": "dungeon-crypt/stone-sarcophagus-cc96a4.glb",
+   "sha256": "05caf120e3025a630ec744dc000355750dd2df2bed75d8b12e7ae4bb5c263101",
+   "bytes": 77816
+  },
+  {
+   "url": "https://polyfork.dev/cdn/stone-stair-flight-d621e2.glb",
+   "to": "dungeon-crypt/stone-stair-flight-d621e2.glb",
+   "sha256": "a06decfa1e05e3e468fcba04a6dd1f1877dc9ebdeec27c0b776d89a97600052e",
+   "bytes": 116948
+  },
+  {
+   "url": "https://polyfork.dev/cdn/stone-water-trough-aeabaa.glb",
+   "to": "dungeon-crypt/stone-water-trough-aeabaa.glb",
+   "sha256": "7669fb26332252234c5b5f3d25d238ec9d71a00d69745e31e396254752c3d155",
+   "bytes": 64368
+  },
+  {
+   "url": "https://polyfork.dev/cdn/straw-pile-ebd54d.glb",
+   "to": "dungeon-crypt/straw-pile-ebd54d.glb",
+   "sha256": "22384540f96281df5b1cf9c0eeaa7f56d46726826df1493977f928204386d2ca",
+   "bytes": 73204
+  },
+  {
+   "url": "https://polyfork.dev/cdn/timber-crate-ba0739.glb",
+   "to": "dungeon-crypt/timber-crate-ba0739.glb",
+   "sha256": "b2b37406ed353613e174598fe5da39a91bf929989097ee353e19583870ce51a5",
+   "bytes": 68992
+  },
+  {
+   "url": "https://polyfork.dev/cdn/timber-trestle-table-024d88.glb",
+   "to": "dungeon-crypt/timber-trestle-table-024d88.glb",
+   "sha256": "2ff95b66cfb99832e8cca22ec5c6e46d0adc74dfc0f6d2ba2cc675bf9dbb8eca",
+   "bytes": 63252
+  },
+  {
+   "url": "https://polyfork.dev/cdn/tomb-slab-ca9895.glb",
+   "to": "dungeon-crypt/tomb-slab-ca9895.glb",
+   "sha256": "3bb1749c81e8d371b82e6fefdae3cb6ef597d25fcdbdbc844c83f87c05f279d8",
+   "bytes": 72048
+  },
+  {
+   "url": "https://polyfork.dev/cdn/torture-rack-b3f09c.glb",
+   "to": "dungeon-crypt/torture-rack-b3f09c.glb",
+   "sha256": "bc011e299e863f70f7c94b64c2d5d95a43200010cdbdb72d06c47ec84081a07b",
+   "bytes": 83140
+  },
+  {
+   "url": "https://polyfork.dev/cdn/trapdoor-pit-8d9a78.glb",
+   "to": "dungeon-crypt/trapdoor-pit-8d9a78.glb",
+   "sha256": "39df8841822bc4d010657a5b0ef584c071fef0d39358ecf462850b3c9c926c6e",
+   "bytes": 169120
+  },
+  {
+   "url": "https://polyfork.dev/cdn/wall-manacle-fitting-e80d3a.glb",
+   "to": "dungeon-crypt/wall-manacle-fitting-e80d3a.glb",
+   "sha256": "91c3d744de6275135835980e39c6c43009d77af52d6ad5ebb518edb6580dcc1a",
+   "bytes": 66356
+  },
+  {
+   "url": "https://polyfork.dev/cdn/wall-torch-bracket-f5ad14.glb",
+   "to": "dungeon-crypt/wall-torch-bracket-f5ad14.glb",
+   "sha256": "4ae97afc8f5d97372bd9d01e2d574fea398bc3cacd7cc1f464d7dd445eac6ff2",
+   "bytes": 113420
+  },
+  {
+   "url": "https://polyfork.dev/cdn/weapon-rack-082d7f.glb",
+   "to": "dungeon-crypt/weapon-rack-082d7f.glb",
+   "sha256": "80d258d3e0231c5cf8f6b08bd8d1668bc09adba07aa8ebbe806a42cc08d272c3",
+   "bytes": 73728
+  },
+  {
+   "url": "https://polyfork.dev/cdn/barbarian-miniature-983b18.glb",
+   "to": "emerald-gilded/barbarian-miniature-983b18.glb",
+   "sha256": "d9095fd702e6f8205e70d6fd598b84e99b67d6fcd652ab52f68a3e26756590c9",
+   "bytes": 106076
+  },
+  {
+   "url": "https://polyfork.dev/cdn/bard-miniature-274f82.glb",
+   "to": "emerald-gilded/bard-miniature-274f82.glb",
+   "sha256": "59d5aa5dd7b152d2e8a6f4e06247c0847536637e1e8c1e45eb0763fdf280ba7b",
+   "bytes": 98440
+  },
+  {
+   "url": "https://polyfork.dev/cdn/dwarf-cleric-miniature-55dd96.glb",
+   "to": "emerald-gilded/dwarf-cleric-miniature-55dd96.glb",
+   "sha256": "484412b5e3397b4d388a0d5abee4340c6dc2e0ace9d82a3a02d1e79ab657e767",
+   "bytes": 107444
+  },
+  {
+   "url": "https://polyfork.dev/cdn/elf-ranger-miniature-ea850a.glb",
+   "to": "emerald-gilded/elf-ranger-miniature-ea850a.glb",
+   "sha256": "58277b14d463344bb66dce21b7c2908d354d9e4f4ff6b020e80fabcb7f4730ef",
+   "bytes": 105872
+  },
+  {
+   "url": "https://polyfork.dev/cdn/fighter-miniature-b6bcac.glb",
+   "to": "emerald-gilded/fighter-miniature-b6bcac.glb",
+   "sha256": "4bbfae6381f98c0109577a76659bf9f81986c0a4c4f9691306cf605120690820",
+   "bytes": 108768
+  },
+  {
+   "url": "https://polyfork.dev/cdn/gelatinous-cube-miniature-814caf.glb",
+   "to": "emerald-gilded/gelatinous-cube-miniature-814caf.glb",
+   "sha256": "d4c06deb1c4270ea159f9199d8b425734b7ab74155cb38686e95cab7a5dd0055",
+   "bytes": 99044
+  },
+  {
+   "url": "https://polyfork.dev/cdn/green-dragon-miniature-d9e7d4.glb",
+   "to": "emerald-gilded/green-dragon-miniature-d9e7d4.glb",
+   "sha256": "ab32e95176154c6cf9fcb5be24733a8243b10afe72e046526c9493c6dae1acad",
+   "bytes": 105932
+  },
+  {
+   "url": "https://polyfork.dev/cdn/mimic-miniature-f6270f.glb",
+   "to": "emerald-gilded/mimic-miniature-f6270f.glb",
+   "sha256": "09aa3d82f08e00b7b41cd0e500c4f916b992eeded59b9a4ac0a912fc4104a3b9",
+   "bytes": 99840
+  },
+  {
+   "url": "https://polyfork.dev/cdn/miniature-carry-case-bb894a.glb",
+   "to": "emerald-gilded/miniature-carry-case-bb894a.glb",
+   "sha256": "59cb0d7429ab3dad5d2455f4c82f72bcaa91a33fdc25e8b6bd150d18de89055e",
+   "bytes": 99548
+  },
+  {
+   "url": "https://polyfork.dev/cdn/miniature-detail-brush-5a38ad.glb",
+   "to": "emerald-gilded/miniature-detail-brush-5a38ad.glb",
+   "sha256": "d5fba06464309487d8d0a9f469752a84c60370800aa27d7868cc63500a94b49a",
+   "bytes": 66560
+  },
+  {
+   "url": "https://polyfork.dev/cdn/miniature-paint-pot-3cf152.glb",
+   "to": "emerald-gilded/miniature-paint-pot-3cf152.glb",
+   "sha256": "cea9062e52cad4cde9e12f7b7ee1cfe0b947b8a4d77b112940b8cde6d6ae00f8",
+   "bytes": 69552
+  },
+  {
+   "url": "https://polyfork.dev/cdn/minotaur-miniature-108237.glb",
+   "to": "emerald-gilded/minotaur-miniature-108237.glb",
+   "sha256": "caa1e91fc9efb2e913c6b24c954d5a977a740b7fb1706fb05d34ec09acade98f",
+   "bytes": 114480
+  },
+  {
+   "url": "https://polyfork.dev/cdn/necromancer-miniature-5bd819.glb",
+   "to": "emerald-gilded/necromancer-miniature-5bd819.glb",
+   "sha256": "d3d566da56d368c5901d4eccf5fc506d35e8c2ff99d2f0bf90e462a8cb1d13eb",
+   "bytes": 108624
+  },
+  {
+   "url": "https://polyfork.dev/cdn/owlbear-miniature-0218ce.glb",
+   "to": "emerald-gilded/owlbear-miniature-0218ce.glb",
+   "sha256": "54b7779b96aa1f04362d52a5376597f2705a5b7930b9ddbd3461977d6ec18ad9",
+   "bytes": 111640
+  },
+  {
+   "url": "https://polyfork.dev/cdn/paladin-miniature-d8fe17.glb",
+   "to": "emerald-gilded/paladin-miniature-d8fe17.glb",
+   "sha256": "5436ac90da66939d726380a3f86142351afa2078a235645849f78dd8e4f70ccc",
+   "bytes": 110508
+  },
+  {
+   "url": "https://polyfork.dev/cdn/rogue-miniature-dae5b7.glb",
+   "to": "emerald-gilded/rogue-miniature-dae5b7.glb",
+   "sha256": "5084ea73010f32f0b98a9230c4f89e9985b2074c52f0669ff39710030cf1fe73",
+   "bytes": 108616
+  },
+  {
+   "url": "https://polyfork.dev/cdn/stone-golem-miniature-6a84b6.glb",
+   "to": "emerald-gilded/stone-golem-miniature-6a84b6.glb",
+   "sha256": "427f263545483e84b0edfc22bb20f7a1945388ff48f01d9af568b8f160e6a5ad",
+   "bytes": 112228
+  },
+  {
+   "url": "https://polyfork.dev/cdn/wizard-miniature-032ef6.glb",
+   "to": "emerald-gilded/wizard-miniature-032ef6.glb",
+   "sha256": "21e39dbf247f3feecab2166afd4660e0d52babe84eccce744be6301fba6c0a80",
+   "bytes": 107148
+  },
+  {
+   "url": "https://polyfork.dev/cdn/wraith-miniature-3e4524.glb",
+   "to": "emerald-gilded/wraith-miniature-3e4524.glb",
+   "sha256": "6a56d34fd243e1083edd00510bcf6184c4f15b9d43780098a66b44f410bbcb37",
+   "bytes": 111832
+  },
+  {
+   "url": "https://polyfork.dev/cdn/angler-one-e18fde.glb",
+   "to": "grimlight/angler-one-e18fde.glb",
+   "sha256": "5ca7d372b66ff5efb3626a9df495d8a3336f9bc199f8b8bd804ac9826cc10944",
+   "bytes": 2109004
+  },
+  {
+   "url": "https://polyfork.dev/cdn/ashen-assassin-1ab976.glb",
+   "to": "grimlight/ashen-assassin-1ab976.glb",
+   "sha256": "3675f932545c5c9f71be650ea8f6df3281822b33b524f60f791a3774b2cf820c",
+   "bytes": 2101032
+  },
+  {
+   "url": "https://polyfork.dev/cdn/bell-warden-838915.glb",
+   "to": "grimlight/bell-warden-838915.glb",
+   "sha256": "53c29af8c6af88dda0327085d896ce4ed5d28b908b5629a1a9f3578d4ad37116",
+   "bytes": 2083168
+  },
+  {
+   "url": "https://polyfork.dev/cdn/black-smith-57c9b2.glb",
+   "to": "grimlight/black-smith-57c9b2.glb",
+   "sha256": "24689499d82076145599f556181acf1f71183bdd8cf838d329655187dfdd8155",
+   "bytes": 1450400
+  },
+  {
+   "url": "https://polyfork.dev/cdn/bloom-elemental-bbe733.glb",
+   "to": "grimlight/bloom-elemental-bbe733.glb",
+   "sha256": "3c93cd6db5b97358b97b0b12d20fa5bdd4e7e1507a97bda8994de59f3269acaf",
+   "bytes": 2090304
+  },
+  {
+   "url": "https://polyfork.dev/cdn/bone-warrior-3a0f95.glb",
+   "to": "grimlight/bone-warrior-3a0f95.glb",
+   "sha256": "917d0a100b07e89174fa08df5d9320c97a0a78d1a748adab66147b80bc5e732a",
+   "bytes": 1471152
+  },
+  {
+   "url": "https://polyfork.dev/cdn/broken-cathedral-column-edcc8c.glb",
+   "to": "grimlight/broken-cathedral-column-edcc8c.glb",
+   "sha256": "60b578c67f09d15bad86f7d7d7eee4fc3b84ea9d88fad501c3f8c00f14fc59ab",
+   "bytes": 86036
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cathedral-angel-c97346.glb",
+   "to": "grimlight/cathedral-angel-c97346.glb",
+   "sha256": "e42a589ed942ffc1439e2664d5a6e05d01bfecc352b318af8148ca26d4e85ecb",
+   "bytes": 2082728
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cathedral-statue-36eaad.glb",
+   "to": "grimlight/cathedral-statue-36eaad.glb",
+   "sha256": "cb296c1bd83d9533e8c000fd538040f5dc7aea0f9ae3ab3942af47d0130d5cc2",
+   "bytes": 2103216
+  },
+  {
+   "url": "https://polyfork.dev/cdn/crypt-grave-markers-8fd1ef.glb",
+   "to": "grimlight/crypt-grave-markers-8fd1ef.glb",
+   "sha256": "49c9f595073d141693d78c556f774a46dd51b68203478c6ed66805598dadf29d",
+   "bytes": 62332
+  },
+  {
+   "url": "https://polyfork.dev/cdn/ember-dog-50b92d.glb",
+   "to": "grimlight/ember-dog-50b92d.glb",
+   "sha256": "918cc51167fd263ff0aeceb5f42b751accb406f0bbbb10c8f3a0965aa091ebd2",
+   "bytes": 1721140
+  },
+  {
+   "url": "https://polyfork.dev/cdn/fire-cultist-05e52e.glb",
+   "to": "grimlight/fire-cultist-05e52e.glb",
+   "sha256": "b0acfb15b7d3834d7c4abf2ac0d772dcea1a5543eb7b80629174bd83ea832412",
+   "bytes": 2090528
+  },
+  {
+   "url": "https://polyfork.dev/cdn/mushroom-druid-def610.glb",
+   "to": "grimlight/mushroom-druid-def610.glb",
+   "sha256": "a5fc629dc9040474d0b12fae92bf565c22386ea31c746a6e12af82ee22563ddb",
+   "bytes": 2121120
+  },
+  {
+   "url": "https://polyfork.dev/cdn/portal-60d5e6.glb",
+   "to": "grimlight/portal-60d5e6.glb",
+   "sha256": "3451de42f8500a5f5955dae3b75d0087da4c4e8ce25850a96885ab80dc542f97",
+   "bytes": 311056
+  },
+  {
+   "url": "https://polyfork.dev/cdn/root-colossus-2b995e.glb",
+   "to": "grimlight/root-colossus-2b995e.glb",
+   "sha256": "d5d147ad39d4262e5a0888a3e3f4c47e48e5b9ca12d280d05cdc0e022231dc7f",
+   "bytes": 1423924
+  },
+  {
+   "url": "https://polyfork.dev/cdn/ruler-s-throne-on-b44928.glb",
+   "to": "grimlight/ruler-s-throne-on-b44928.glb",
+   "sha256": "75f33f158253b46fa086ecd71918a180521815aac3322a2fa5a76f37faa7f2fe",
+   "bytes": 77056
+  },
+  {
+   "url": "https://polyfork.dev/cdn/sea-occultist-36c1b7.glb",
+   "to": "grimlight/sea-occultist-36c1b7.glb",
+   "sha256": "427c79331727072ecd08edc3d35dcce563d1677d8bc55625efb6bf3b5be4d383",
+   "bytes": 2089360
+  },
+  {
+   "url": "https://polyfork.dev/cdn/spectral-stag-d19dc1.glb",
+   "to": "grimlight/spectral-stag-d19dc1.glb",
+   "sha256": "6facce11408c2168d03c056ac3359feb7f7e5f034c47cf6ccbb3bcf5576bbd6b",
+   "bytes": 2503184
+  },
+  {
+   "url": "https://polyfork.dev/cdn/starkeeper-6c3760.glb",
+   "to": "grimlight/starkeeper-6c3760.glb",
+   "sha256": "0f0d7236fd3694b1bd66a9e4a753d255aeb4cc6028b2f0077dc976ac588bb62a",
+   "bytes": 2114136
+  },
+  {
+   "url": "https://polyfork.dev/cdn/swamp-child-150d0e.glb",
+   "to": "grimlight/swamp-child-150d0e.glb",
+   "sha256": "99f79f522098533eb0eee965b20ec6ae5180dc094c6a41687040f6588a539ce1",
+   "bytes": 1429264
+  },
+  {
+   "url": "https://polyfork.dev/cdn/undead-pirate-608c9b.glb",
+   "to": "grimlight/undead-pirate-608c9b.glb",
+   "sha256": "4718546a1679fda005d7faa12fac115e09665ab16dc56b05cfb3900283b0cabc",
+   "bytes": 2121756
+  },
+  {
+   "url": "https://polyfork.dev/cdn/varka-5a6264.glb",
+   "to": "grimlight/varka-5a6264.glb",
+   "sha256": "a1d4c089abd17ba58fb2e180dd0b85931ee52de463b3babc54e6031dde26ebbc",
+   "bytes": 1479496
+  },
+  {
+   "url": "https://polyfork.dev/cdn/whisperer-f69bce.glb",
+   "to": "grimlight/whisperer-f69bce.glb",
+   "sha256": "dc8a1963dd18f0aa66585d02a8de44dc4199ea3b19831f9fd407ca4f6f3e698a",
+   "bytes": 1404296
+  },
+  {
+   "url": "https://polyfork.dev/cdn/chest-dais-d2bc39.glb",
+   "to": "loot-lode/chest-dais-d2bc39.glb",
+   "sha256": "1f66977281abbc935a13b4013322b13b0a6f678b5603bae4864418a9dc86c2d4",
+   "bytes": 73228
+  },
+  {
+   "url": "https://polyfork.dev/cdn/chest-key-458007.glb",
+   "to": "loot-lode/chest-key-458007.glb",
+   "sha256": "1af194b24a35381a6505b17fb3be38084b988649bdcfbe4cbf2c33d45d7fe5ee",
+   "bytes": 64380
+  },
+  {
+   "url": "https://polyfork.dev/cdn/chest-padlock-7dc32e.glb",
+   "to": "loot-lode/chest-padlock-7dc32e.glb",
+   "sha256": "be446d2d2c09398875fcc9fa2b454727b540d9fcafc7648e35103af4a47e9809",
+   "bytes": 73912
+  },
+  {
+   "url": "https://polyfork.dev/cdn/coin-hoard-heap-07b6e4.glb",
+   "to": "loot-lode/coin-hoard-heap-07b6e4.glb",
+   "sha256": "9cc9973493daefee48068899b89cbf7441d0e63ff4bd40105f82423b9e86ba5e",
+   "bytes": 112380
+  },
+  {
+   "url": "https://polyfork.dev/cdn/copper-coin-b4ebbb.glb",
+   "to": "loot-lode/copper-coin-b4ebbb.glb",
+   "sha256": "57fb6d16e5b38e44ab6d05d2f13952031fbe1a161072f4aa8cadbbba04b40857",
+   "bytes": 50928
+  },
+  {
+   "url": "https://polyfork.dev/cdn/gacha-capsule-3863ce.glb",
+   "to": "loot-lode/gacha-capsule-3863ce.glb",
+   "sha256": "66f37c204a40c1b22da4f11a7a8328dc300437d2fac8d148378ebd4cbcc7404f",
+   "bytes": 101644
+  },
+  {
+   "url": "https://polyfork.dev/cdn/gem-chip-heap-573355.glb",
+   "to": "loot-lode/gem-chip-heap-573355.glb",
+   "sha256": "f399387c768e1ddd5d1ff5d64f165c6d3aa04c971728171cdb7114436836c6e6",
+   "bytes": 77236
+  },
+  {
+   "url": "https://polyfork.dev/cdn/gem-display-cushion-024541.glb",
+   "to": "loot-lode/gem-display-cushion-024541.glb",
+   "sha256": "8d214c2d08717cff206b235c54dfb6553c381e5a15937c2f91d6f49e05e914d5",
+   "bytes": 82516
+  },
+  {
+   "url": "https://polyfork.dev/cdn/gold-coin-29afc1.glb",
+   "to": "loot-lode/gold-coin-29afc1.glb",
+   "sha256": "769537348005a65a9c5340e765b8372e2e462f5dd84736451ef96c4efbe68b60",
+   "bytes": 34728
+  },
+  {
+   "url": "https://polyfork.dev/cdn/gold-coin-stack-a9ef52.glb",
+   "to": "loot-lode/gold-coin-stack-a9ef52.glb",
+   "sha256": "91543dfbd26cf64976c65aa2a7a962a3041f577310e20600f4865b41634b3655",
+   "bytes": 74472
+  },
+  {
+   "url": "https://polyfork.dev/cdn/jewel-casket-975ecc.glb",
+   "to": "loot-lode/jewel-casket-975ecc.glb",
+   "sha256": "8e4be58daba654c66747caa8e80711873d6130cf00195a9f572019d27b4b8b76",
+   "bytes": 82904
+  },
+  {
+   "url": "https://polyfork.dev/cdn/legendary-chest-4abed4.glb",
+   "to": "loot-lode/legendary-chest-4abed4.glb",
+   "sha256": "e8c96162d4ae3500e8e0f006eb18934f65c741906ee110804a03b82516475813",
+   "bytes": 115680
+  },
+  {
+   "url": "https://polyfork.dev/cdn/loot-crate-23dd3b.glb",
+   "to": "loot-lode/loot-crate-23dd3b.glb",
+   "sha256": "dfbd67e10846b242743bcdbae083e8ed2ac161043b12bc350bd9e4419a829708",
+   "bytes": 92664
+  },
+  {
+   "url": "https://polyfork.dev/cdn/loot-drop-beam-c19e42.glb",
+   "to": "loot-lode/loot-drop-beam-c19e42.glb",
+   "sha256": "ee8897eff8c270b063b2c24d0e180e1564d8609062421e5a428473d923a570cd",
+   "bytes": 74092
+  },
+  {
+   "url": "https://polyfork.dev/cdn/loot-sack-4762f5.glb",
+   "to": "loot-lode/loot-sack-4762f5.glb",
+   "sha256": "6596d1ac52b90e64ea55fa8c437e6b05aca044c2778118f647c487e9ef0e188f",
+   "bytes": 92056
+  },
+  {
+   "url": "https://polyfork.dev/cdn/mimic-chest-57e440.glb",
+   "to": "loot-lode/mimic-chest-57e440.glb",
+   "sha256": "e1abc7e3653b20ad605e04d99d1e346b35427c211bd55703343782b35259628d",
+   "bytes": 93088
+  },
+  {
+   "url": "https://polyfork.dev/cdn/mine-cart-94bd76.glb",
+   "to": "loot-lode/mine-cart-94bd76.glb",
+   "sha256": "131b4650e910fe1e71f4b0685a1cdb149c43570e23be3269637602ffaaac285a",
+   "bytes": 97132
+  },
+  {
+   "url": "https://polyfork.dev/cdn/mine-rail-track-9532dd.glb",
+   "to": "loot-lode/mine-rail-track-9532dd.glb",
+   "sha256": "f41ec316b886ab1a937485f2d59330e03c97cff81bf3851a02979b7e007d818e",
+   "bytes": 42252
+  },
+  {
+   "url": "https://polyfork.dev/cdn/miner-lantern-c13511.glb",
+   "to": "loot-lode/miner-lantern-c13511.glb",
+   "sha256": "bab040c840ef1bb821f8621801eca542b7ab315f2150a74b95a2f133e9601e92",
+   "bytes": 93176
+  },
+  {
+   "url": "https://polyfork.dev/cdn/silver-coin-64ab27.glb",
+   "to": "loot-lode/silver-coin-64ab27.glb",
+   "sha256": "9d17fb419b979e246c9df5c074ef18d6593c1aae0b9e1ed9cd61754f7f0a317f",
+   "bytes": 40956
+  },
+  {
+   "url": "https://polyfork.dev/cdn/vault-strongroom-d2c032.glb",
+   "to": "loot-lode/vault-strongroom-d2c032.glb",
+   "sha256": "59871d3f85c1a6b9dd2ab1211feb999b0d1d2a25bc961450b1b6a29a9a16e197",
+   "bytes": 246304
+  },
+  {
+   "url": "https://polyfork.dev/cdn/bronze-tripod-cauldron-7ee4ba.glb",
+   "to": "myths-of/bronze-tripod-cauldron-7ee4ba.glb",
+   "sha256": "67a2449e29abf0b2d85a128598ef0d9951f8366bfce3dafd5785776e9429bcb8",
+   "bytes": 139876
+  },
+  {
+   "url": "https://polyfork.dev/cdn/column-run-018da3.glb",
+   "to": "myths-of/column-run-018da3.glb",
+   "sha256": "7893364985b94289d4ca40f3b644c58384ebe7355567d15e2ae7ed3180c48cea",
+   "bytes": 144952
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cult-statue-of-the-e6dab1.glb",
+   "to": "myths-of/cult-statue-of-the-e6dab1.glb",
+   "sha256": "f928f988fc29f69246a3a5768786f801e8b67dec7562de05a2fe14c2596da096",
+   "bytes": 465796
+  },
+  {
+   "url": "https://polyfork.dev/cdn/entablature-run-d0f84b.glb",
+   "to": "myths-of/entablature-run-d0f84b.glb",
+   "sha256": "797b2fccb1b6ae11dde4aa776607bd16bd0788a252876a5f7cdb3a135ae0df74",
+   "bytes": 153612
+  },
+  {
+   "url": "https://polyfork.dev/cdn/golden-gate-of-olympus-6b6ccc.glb",
+   "to": "myths-of/golden-gate-of-olympus-6b6ccc.glb",
+   "sha256": "aa51664f69a9a3a6ed2e4268d0f1d35603d91ca5c20f0ccb3bb6d88df844ed66",
+   "bytes": 280824
+  },
+  {
+   "url": "https://polyfork.dev/cdn/great-altar-of-sacrifice-ca610b.glb",
+   "to": "myths-of/great-altar-of-sacrifice-ca610b.glb",
+   "sha256": "732e043a1ba2a2867d1be45d1b1caa16b498a2d3ae39ca659d7f161120081de9",
+   "bytes": 325952
+  },
+  {
+   "url": "https://polyfork.dev/cdn/lion-pelt-hero-c6f47b.glb",
+   "to": "myths-of/lion-pelt-hero-c6f47b.glb",
+   "sha256": "27ff7675371346e805869cc101ca1c81eb1bdafb188a53464f1ab075ce3f041d",
+   "bytes": 1451944
+  },
+  {
+   "url": "https://polyfork.dev/cdn/marble-guardian-lion-30db72.glb",
+   "to": "myths-of/marble-guardian-lion-30db72.glb",
+   "sha256": "93da48db1e48690d1c6a1ecff8050076b1467f7127803d9bcff9ff666c0512cb",
+   "bytes": 142644
+  },
+  {
+   "url": "https://polyfork.dev/cdn/marble-statue-on-a-a2c1e7.glb",
+   "to": "myths-of/marble-statue-on-a-a2c1e7.glb",
+   "sha256": "5a4ec88a858ce7b2bb64f8e51ad2f1e3a479fc3df5123827efce5cec7bc26ce7",
+   "bytes": 204084
+  },
+  {
+   "url": "https://polyfork.dev/cdn/oracle-s-tripod-seat-362788.glb",
+   "to": "myths-of/oracle-s-tripod-seat-362788.glb",
+   "sha256": "fc6d8cb451b0449eed09ff0c2e0041c3cfb0c0f55b84fa967c136f557aa733e8",
+   "bytes": 156232
+  },
+  {
+   "url": "https://polyfork.dev/cdn/pediment-end-352d81.glb",
+   "to": "myths-of/pediment-end-352d81.glb",
+   "sha256": "cd17861328f991f269623d06ccc07a7885a867857c89bf299fbd77bcc58214e1",
+   "bytes": 221328
+  },
+  {
+   "url": "https://polyfork.dev/cdn/propylon-gateway-8ce9dd.glb",
+   "to": "myths-of/propylon-gateway-8ce9dd.glb",
+   "sha256": "f9a9df5e099de5a1b06f9d07a82c01ffcce1ac09c54ba8f835372cfc343387fe",
+   "bytes": 348504
+  },
+  {
+   "url": "https://polyfork.dev/cdn/round-tholos-c5c20e.glb",
+   "to": "myths-of/round-tholos-c5c20e.glb",
+   "sha256": "872a13565ec743731af3bde723823b297359989a19cb00ec177bd508a9c7321c",
+   "bytes": 387428
+  },
+  {
+   "url": "https://polyfork.dev/cdn/trireme-warship-f15a0e.glb",
+   "to": "myths-of/trireme-warship-f15a0e.glb",
+   "sha256": "ffd5d991aea57900eadf4d323859c250d737d7f7ff3055c9116543e0e3be77c9",
+   "bytes": 560140
+  },
+  {
+   "url": "https://polyfork.dev/cdn/votive-naiskos-shrine-ccebf2.glb",
+   "to": "myths-of/votive-naiskos-shrine-ccebf2.glb",
+   "sha256": "054e623d7abbf6418f3d561cacd54c742598b9e38964dd15c1551ecbde659fbf",
+   "bytes": 232704
+  },
+  {
+   "url": "https://polyfork.dev/cdn/barrel-8d63c4.glb",
+   "to": "pirate-cove/barrel-8d63c4.glb",
+   "sha256": "633a24e9e530fe104d1c342179f3fd0639ad35afdc96c9cf6e315bbd4e890afd",
+   "bytes": 65336
+  },
+  {
+   "url": "https://polyfork.dev/cdn/battery-wall-section-51b723.glb",
+   "to": "pirate-cove/battery-wall-section-51b723.glb",
+   "sha256": "707e181f7950b1b6460a673d9b07e116f5e5af18fb2078692a86026e67af5702",
+   "bytes": 67296
+  },
+  {
+   "url": "https://polyfork.dev/cdn/beach-grass-tuft-0e699f.glb",
+   "to": "pirate-cove/beach-grass-tuft-0e699f.glb",
+   "sha256": "2170255abfdb5bf71987864f93ab922f0e8a3f9046b39a396239a5e79d53804d",
+   "bytes": 58060
+  },
+  {
+   "url": "https://polyfork.dev/cdn/campfire-4390aa.glb",
+   "to": "pirate-cove/campfire-4390aa.glb",
+   "sha256": "f89e7575acac561ab3657483919541204dac98d4344cefc4f06eba30b1c9d1a2",
+   "bytes": 72192
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cannonball-f87cdc.glb",
+   "to": "pirate-cove/cannonball-f87cdc.glb",
+   "sha256": "13d96409df1150edd583ae10d1ce1d4eacdcb2c397f47358d77e2904be862cfa",
+   "bytes": 40280
+  },
+  {
+   "url": "https://polyfork.dev/cdn/capstan-fa3917.glb",
+   "to": "pirate-cove/capstan-fa3917.glb",
+   "sha256": "cb7392ad671a241a81051e47f9516988779062f30beebb3d07241c5777d62763",
+   "bytes": 72100
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cargo-crate-9afc44.glb",
+   "to": "pirate-cove/cargo-crate-9afc44.glb",
+   "sha256": "3bf0582f7121ba387acd54e8f0ba054e7272dcab7924cc1b1358c335db6111a3",
+   "bytes": 62940
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cargo-sack-3cd3ab.glb",
+   "to": "pirate-cove/cargo-sack-3cd3ab.glb",
+   "sha256": "ab25246b4a92df52b37493f6bb286222afe811f1343f4fa06bb6ddae2d1a4587",
+   "bytes": 52336
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cove-parrot-17850c.glb",
+   "to": "pirate-cove/cove-parrot-17850c.glb",
+   "sha256": "ccaec71c0edec5c0a5825f6abd520e25164e1ce8f7c17bf4a5037380b02aa2d7",
+   "bytes": 5333648
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cove-tavern-5861a6.glb",
+   "to": "pirate-cove/cove-tavern-5861a6.glb",
+   "sha256": "ac62e855ea2f7e59f9d9c5548960d610814c0ed610f45b12adc54d43c89ab0bc",
+   "bytes": 205812
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cove-trader-0f94a6.glb",
+   "to": "pirate-cove/cove-trader-0f94a6.glb",
+   "sha256": "9f3abb7981553c24d5ef38ac68f1d529ee785e47cb5eb0a95d8cb99831015a89",
+   "bytes": 842108
+  },
+  {
+   "url": "https://polyfork.dev/cdn/cove-water-blob-1e44bb.glb",
+   "to": "pirate-cove/cove-water-blob-1e44bb.glb",
+   "sha256": "a45931b7ac52257a08e6fe576017e09238446aa727a63d27677cec5aca41aae3",
+   "bytes": 104056
+  },
+  {
+   "url": "https://polyfork.dev/cdn/deck-cannon-17849e.glb",
+   "to": "pirate-cove/deck-cannon-17849e.glb",
+   "sha256": "6edca0b972c46bb67f7fb28efc5bd82bfdfdde5c5a496565bddb410d2891359e",
+   "bytes": 83752
+  },
+  {
+   "url": "https://polyfork.dev/cdn/dock-cargo-barge-69dc4b.glb",
+   "to": "pirate-cove/dock-cargo-barge-69dc4b.glb",
+   "sha256": "266b248f27e3298d86c65e60d5763dc0e6d458da5ad234e63c15d0a43c945a88",
+   "bytes": 466512
+  },
+  {
+   "url": "https://polyfork.dev/cdn/dock-cargo-crane-ccd97f.glb",
+   "to": "pirate-cove/dock-cargo-crane-ccd97f.glb",
+   "sha256": "844f1b616c5639e22336a605bf93370f72792b425fe0c64408d0e63a3ff45a3d",
+   "bytes": 166944
+  },
+  {
+   "url": "https://polyfork.dev/cdn/dock-lantern-post-5e58a4.glb",
+   "to": "pirate-cove/dock-lantern-post-5e58a4.glb",
+   "sha256": "a98715afd581e109609d0b12b71df98c6fd0e7800ff6019d6e81318e11a9033a",
+   "bytes": 30100
+  },
+  {
+   "url": "https://polyfork.dev/cdn/dock-warehouse-bf0967.glb",
+   "to": "pirate-cove/dock-warehouse-bf0967.glb",
+   "sha256": "688fff1ff3901386c5e0b8fd54576ea9649279f93fd05d1fdace4befcdfbf579",
+   "bytes": 165368
+  },
+  {
+   "url": "https://polyfork.dev/cdn/driftwood-log-90340b.glb",
+   "to": "pirate-cove/driftwood-log-90340b.glb",
+   "sha256": "4e5609d8a81c28bb8dda3af64af496457cf6f0b6e13db370aa4b6266417f7007",
+   "bytes": 61264
+  },
+  {
+   "url": "https://polyfork.dev/cdn/drying-net-rack-93ec3b.glb",
+   "to": "pirate-cove/drying-net-rack-93ec3b.glb",
+   "sha256": "0dd901caa1aa09a32bf68ad759493be5d963af5f56057f9b5c36284cc4cfb8e7",
+   "bytes": 66964
+  },
+  {
+   "url": "https://polyfork.dev/cdn/fisherman-shack-ea9b2b.glb",
+   "to": "pirate-cove/fisherman-shack-ea9b2b.glb",
+   "sha256": "7d3cac671482b47c1ed2744c8361273150bfaa7468a3eb8dcfce3f450c1edd3b",
+   "bytes": 188804
+  },
+  {
+   "url": "https://polyfork.dev/cdn/gangplank-572d4e.glb",
+   "to": "pirate-cove/gangplank-572d4e.glb",
+   "sha256": "1fc06d3a6bc646b8f6b40f81e2d29b8a2e2ee62ff0cd669cea91b476f2e16c39",
+   "bytes": 57060
+  },
+  {
+   "url": "https://polyfork.dev/cdn/hanging-signboard-c10e01.glb",
+   "to": "pirate-cove/hanging-signboard-c10e01.glb",
+   "sha256": "9e2c49bd88feac11a9f58963a50b993022b2609d02c221e873f356b5d069a590",
+   "bytes": 48848
+  },
+  {
+   "url": "https://polyfork.dev/cdn/jolly-roger-pole-803c5a.glb",
+   "to": "pirate-cove/jolly-roger-pole-803c5a.glb",
+   "sha256": "83a6fe507fe5c53e20d1adfc07a5edc1de1c3d19cf3f5d520d25908f8c8d31c8",
+   "bytes": 60152
+  },
+  {
+   "url": "https://polyfork.dev/cdn/large-coastal-boulder-a2cab1.glb",
+   "to": "pirate-cove/large-coastal-boulder-a2cab1.glb",
+   "sha256": "7265e8c616b8db1b66c538d82b959e7f0690d027b4c08bcb0655c7fb3be6b495",
+   "bytes": 23432
+  },
+  {
+   "url": "https://polyfork.dev/cdn/large-path-stone-1b0844.glb",
+   "to": "pirate-cove/large-path-stone-1b0844.glb",
+   "sha256": "4619bd9b19cf12123285194db4bff7fa4632ee4675bc067c2731afb3a6067f59",
+   "bytes": 10864
+  },
+  {
+   "url": "https://polyfork.dev/cdn/lookout-watchtower-f1a5ce.glb",
+   "to": "pirate-cove/lookout-watchtower-f1a5ce.glb",
+   "sha256": "175d0f53d593162347c3dde85f50fae24148f9d315c0619ebc71f7b811ff57b0",
+   "bytes": 111836
+  },
+  {
+   "url": "https://polyfork.dev/cdn/mooring-post-2b83a4.glb",
+   "to": "pirate-cove/mooring-post-2b83a4.glb",
+   "sha256": "77e6c63cc0ac6e652d254a726e0d6d837e11b4674198e7509ec5477415e5f897",
+   "bytes": 59336
+  },
+  {
+   "url": "https://polyfork.dev/cdn/naval-officer-93027f.glb",
+   "to": "pirate-cove/naval-officer-93027f.glb",
+   "sha256": "5cad2dd4851f6df8f1d8b3061fbe048ecb2aee02eda377279a5d24bc67547cd8",
+   "bytes": 831416
+  },
+  {
+   "url": "https://polyfork.dev/cdn/palisade-fence-section-471b1b.glb",
+   "to": "pirate-cove/palisade-fence-section-471b1b.glb",
+   "sha256": "486c034bca899c9d1ba7703fd28ce42ca9a436e78c98ee52a3e4c4dbf0180eff",
+   "bytes": 54600
+  },
+  {
+   "url": "https://polyfork.dev/cdn/palm-sapling-ef7ae4.glb",
+   "to": "pirate-cove/palm-sapling-ef7ae4.glb",
+   "sha256": "85e4545acec4ed47b33798c3225b76ea167bc4b3aeb03adffcc91e23337b497a",
+   "bytes": 70040
+  },
+  {
+   "url": "https://polyfork.dev/cdn/palm-tree-a307da.glb",
+   "to": "pirate-cove/palm-tree-a307da.glb",
+   "sha256": "2dfeb642fcc3222c01fc9971487cab1589a4ca2eb774825fd9fc0e6920bec773",
+   "bytes": 75992
+  },
+  {
+   "url": "https://polyfork.dev/cdn/pier-access-stair-7369dc.glb",
+   "to": "pirate-cove/pier-access-stair-7369dc.glb",
+   "sha256": "ca5cfdeb9916896479ef546f74cfe55d827880acd748506904e14d4d84001313",
+   "bytes": 111992
+  },
+  {
+   "url": "https://polyfork.dev/cdn/pier-deck-corner-c56248.glb",
+   "to": "pirate-cove/pier-deck-corner-c56248.glb",
+   "sha256": "57b16926482dcca510f3036d49c0b3a7de2b5c2a894243cc985eb6e239a95b76",
+   "bytes": 88680
+  },
+  {
+   "url": "https://polyfork.dev/cdn/pier-deck-section-7047d7.glb",
+   "to": "pirate-cove/pier-deck-section-7047d7.glb",
+   "sha256": "09451e23ec7ec5a21c9d2ad74c64a629ab12368fd753f7e31cbf3db5939ad641",
+   "bytes": 96900
+  },
+  {
+   "url": "https://polyfork.dev/cdn/pier-rope-railing-616f5d.glb",
+   "to": "pirate-cove/pier-rope-railing-616f5d.glb",
+   "sha256": "72f02d678fd057ed8d5f148e1500bbb818e828c6f0ad9572bbc528bc195bd9df",
+   "bytes": 69584
+  },
+  {
+   "url": "https://polyfork.dev/cdn/pirate-brigantine-c29c57.glb",
+   "to": "pirate-cove/pirate-brigantine-c29c57.glb",
+   "sha256": "e48f6dba29373e269c9a985ebf3c8b9af2b3170254b75a1cc86489a6b16b9717",
+   "bytes": 462928
+  },
+  {
+   "url": "https://polyfork.dev/cdn/pirate-captain-91f545.glb",
+   "to": "pirate-cove/pirate-captain-91f545.glb",
+   "sha256": "be43a5212b3d0ff4f716accb7bcc00a4bc9321dea87beb6071b84da355538c52",
+   "bytes": 908544
+  },
+  {
+   "url": "https://polyfork.dev/cdn/pirate-deckhand-98a6e7.glb",
+   "to": "pirate-cove/pirate-deckhand-98a6e7.glb",
+   "sha256": "a06b9b69dcfad7cc5463e2242918a7af331ffcd23d10f6b6a655fd5e23faf0ba",
+   "bytes": 827688
+  },
+  {
+   "url": "https://polyfork.dev/cdn/pirate-galleon-2e9aea.glb",
+   "to": "pirate-cove/pirate-galleon-2e9aea.glb",
+   "sha256": "6e2ca98345d3cac578852989dd0348f52a2cf973bb40a3966c359dc05ad78997",
+   "bytes": 508928
+  },
+  {
+   "url": "https://polyfork.dev/cdn/pirate-sloop-d8ead0.glb",
+   "to": "pirate-cove/pirate-sloop-d8ead0.glb",
+   "sha256": "3b2d62483e4bb2913d405af876efef3ba894ba96547e04e30eb7b0d0038b3407",
+   "bytes": 545468
+  },
+  {
+   "url": "https://polyfork.dev/cdn/pirate-sloop-hull-89cd04.glb",
+   "to": "pirate-cove/pirate-sloop-hull-89cd04.glb",
+   "sha256": "851d4086ac8cc68e526ecca5dd04f22023acefd3107dd5d99ae1fc3971bf66ea",
+   "bytes": 497876
+  },
+  {
+   "url": "https://polyfork.dev/cdn/rope-coil-776dcc.glb",
+   "to": "pirate-cove/rope-coil-776dcc.glb",
+   "sha256": "b8360a9486f2d6ad400aa657ee54f439457d54816f313eb5b1ffaa4bfeda757b",
+   "bytes": 78352
+  },
+  {
+   "url": "https://polyfork.dev/cdn/rowboat-c42d85.glb",
+   "to": "pirate-cove/rowboat-c42d85.glb",
+   "sha256": "2788143a1eee1630e764d23bfeaf7a8fa17279b106295af3b4f5d1145fa0a029",
+   "bytes": 82540
+  },
+  {
+   "url": "https://polyfork.dev/cdn/sea-stack-369791.glb",
+   "to": "pirate-cove/sea-stack-369791.glb",
+   "sha256": "7b57def657eed57698aff8813de18d08787da60f25649248fcbc3fca4e886777",
+   "bytes": 66792
+  },
+  {
+   "url": "https://polyfork.dev/cdn/ship-anchor-c2b4f1.glb",
+   "to": "pirate-cove/ship-anchor-c2b4f1.glb",
+   "sha256": "78afe621131b23873993865666594d03231338c296b8cb7515df33778f3af82f",
+   "bytes": 72828
+  },
+  {
+   "url": "https://polyfork.dev/cdn/ship-s-longboat-f159fd.glb",
+   "to": "pirate-cove/ship-s-longboat-f159fd.glb",
+   "sha256": "46baef242efe8bc9005c691ffb5b4b3e48783116507c304fbf0aa176dcd0a184",
+   "bytes": 414776
+  },
+  {
+   "url": "https://polyfork.dev/cdn/ship-s-wheel-7e7426.glb",
+   "to": "pirate-cove/ship-s-wheel-7e7426.glb",
+   "sha256": "e0c85b2955b2f6671cc8001523f7148a2187d206b5f44011af9b3fa432131540",
+   "bytes": 80728
+  },
+  {
+   "url": "https://polyfork.dev/cdn/shipwright-boat-shed-9cbbc1.glb",
+   "to": "pirate-cove/shipwright-boat-shed-9cbbc1.glb",
+   "sha256": "8c410d68aaf8a0f877b47cf012d1fbdc1057aced09ebb78e0db338e3bbab664b",
+   "bytes": 194068
+  },
+  {
+   "url": "https://polyfork.dev/cdn/signpost-ed3d77.glb",
+   "to": "pirate-cove/signpost-ed3d77.glb",
+   "sha256": "f2cb30b8a4daa8c883f6bdbc45cbf4b3e43ac7da470a7cf361e49e6e8907b81f",
+   "bytes": 48908
+  },
+  {
+   "url": "https://polyfork.dev/cdn/small-path-stone-1679ff.glb",
+   "to": "pirate-cove/small-path-stone-1679ff.glb",
+   "sha256": "31429599df2effcc65e09319321dbf693c9ed44a17cbb863d290918025f8ed76",
+   "bytes": 10392
+  },
+  {
+   "url": "https://polyfork.dev/cdn/small-rock-457be8.glb",
+   "to": "pirate-cove/small-rock-457be8.glb",
+   "sha256": "fcb933996a98f8d223ce408484a619fde31bb05ef28cfac95d2418d9327016b3",
+   "bytes": 23164
+  },
+  {
+   "url": "https://polyfork.dev/cdn/smuggler-cave-mouth-69a07e.glb",
+   "to": "pirate-cove/smuggler-cave-mouth-69a07e.glb",
+   "sha256": "3e717e51703b116ca787fe4407796368786ca10d672a633a34f90d3d7932d475",
+   "bytes": 118804
+  },
+  {
+   "url": "https://polyfork.dev/cdn/swivel-gun-e06c4e.glb",
+   "to": "pirate-cove/swivel-gun-e06c4e.glb",
+   "sha256": "38ef74a455b48bcac97af010ddd2b743c53bac1fedde1dee0f4e2348568afcd1",
+   "bytes": 77660
+  },
+  {
+   "url": "https://polyfork.dev/cdn/torch-stake-d82a2c.glb",
+   "to": "pirate-cove/torch-stake-d82a2c.glb",
+   "sha256": "cd518b3e99bedf25530034919ab7142afdc4345812f1ca33d366e3506a361625",
+   "bytes": 80636
+  },
+  {
+   "url": "https://polyfork.dev/cdn/treasure-chest-c2ac4f.glb",
+   "to": "pirate-cove/treasure-chest-c2ac4f.glb",
+   "sha256": "f222fdff598d49f41150d43522147fc493722518e57acf6a08b087ddd69e3885",
+   "bytes": 66032
+  },
+  {
+   "url": "https://polyfork.dev/cdn/tree-stump-00f3bf.glb",
+   "to": "pirate-cove/tree-stump-00f3bf.glb",
+   "sha256": "3ef9e0574cf39f2a310efc8126592d00af9ed37219394258f710b617aa3e9e17",
+   "bytes": 53836
+  },
+  {
+   "url": "https://polyfork.dev/cdn/tropical-fern-bush-c70147.glb",
+   "to": "pirate-cove/tropical-fern-bush-c70147.glb",
+   "sha256": "2b852dbf6779c0ec4815d2ec389d29019c0372b488969552fb2067979d190bd1",
+   "bytes": 76440
+  },
+  {
+   "url": "https://polyfork.dev/cdn/wrecked-hull-section-ca6755.glb",
+   "to": "pirate-cove/wrecked-hull-section-ca6755.glb",
+   "sha256": "b4a3361b0d5f476d6c556f082541f181320330c3eeced7c9288ad5341dd61f46",
+   "bytes": 82892
+  },
+  {
+   "url": "https://polyfork.dev/cdn/atlantean-plaza-paving-tile-5bb2c5.glb",
+   "to": "ruined-underwater/atlantean-plaza-paving-tile-5bb2c5.glb",
+   "sha256": "34a78cc3af577f168040c66a72e2f6c5aa5bb8bf3bc0a970d22a9ec2494470a7",
+   "bytes": 110036
+  },
+  {
+   "url": "https://polyfork.dev/cdn/balustrade-run-96583c.glb",
+   "to": "ruined-underwater/balustrade-run-96583c.glb",
+   "sha256": "1e20e309278dd1d606a0382dbfad5a652a387eef60ffe50b6ecf7a305eb29f9f",
+   "bytes": 113712
+  },
+  {
+   "url": "https://polyfork.dev/cdn/crystal-capped-obelisk-d128c5.glb",
+   "to": "ruined-underwater/crystal-capped-obelisk-d128c5.glb",
+   "sha256": "d2d2dea75d33a234ec4d0d0ac801fc4f3c5e2e1849a0968a5fa93543109fc7db",
+   "bytes": 149224
+  },
+  {
+   "url": "https://polyfork.dev/cdn/diver-hand-lamp-27bed9.glb",
+   "to": "ruined-underwater/diver-hand-lamp-27bed9.glb",
+   "sha256": "759d43963a917a0eba2b11704db8eaff7a5124abb89a1a1a5a32922a01191364",
+   "bytes": 108980
+  },
+  {
+   "url": "https://polyfork.dev/cdn/fallen-frieze-block-019e43.glb",
+   "to": "ruined-underwater/fallen-frieze-block-019e43.glb",
+   "sha256": "4d417623e5e1298a2590156ddf71bbb44d8cadb2a8334418c3ff5e331e6264b9",
+   "bytes": 102652
+  },
+  {
+   "url": "https://polyfork.dev/cdn/orichalcum-trident-9802f6.glb",
+   "to": "ruined-underwater/orichalcum-trident-9802f6.glb",
+   "sha256": "57eb6242a325f57b0371a215a56f95046b82d60ae00b9bac7cd217e1c4f2f84d",
+   "bytes": 90732
+  },
+  {
+   "url": "https://polyfork.dev/cdn/spiral-relief-urn-8a957d.glb",
+   "to": "ruined-underwater/spiral-relief-urn-8a957d.glb",
+   "sha256": "baa04429896f0452b16b2fb27054979384f36362f02afa291ae8f149fee64edf",
+   "bytes": 120012
+  },
+  {
+   "url": "https://polyfork.dev/cdn/stone-shell-bench-25a581.glb",
+   "to": "ruined-underwater/stone-shell-bench-25a581.glb",
+   "sha256": "9a75784f0f3219d9fd0856021adb38dc2c86bd11c69c86e98f893950354c9b4b",
+   "bytes": 91060
+  },
+  {
+   "url": "https://polyfork.dev/cdn/adventurer-s-backpack-b1365c.glb",
+   "to": "the-ultimate-rpg/adventurer-s-backpack-b1365c.glb",
+   "sha256": "d8a8f94bc3d65dbc70b0cfe67125d94e3bbede659c1ebfde8ce1656490573a17",
+   "bytes": 96092
+  },
+  {
+   "url": "https://polyfork.dev/cdn/archery-target-762034.glb",
+   "to": "the-ultimate-rpg/archery-target-762034.glb",
+   "sha256": "148ba0114b17fee7db94f0466c544718c091a7a96835ecd853835bf8ecde88e4",
+   "bytes": 79936
+  },
+  {
+   "url": "https://polyfork.dev/cdn/arming-sword-ab8738.glb",
+   "to": "the-ultimate-rpg/arming-sword-ab8738.glb",
+   "sha256": "60acd265c752e62716f077cc30abc5c0d8eba771ed818cfb88b7963297d87c77",
+   "bytes": 76816
+  },
+  {
+   "url": "https://polyfork.dev/cdn/arrow-eb66a4.glb",
+   "to": "the-ultimate-rpg/arrow-eb66a4.glb",
+   "sha256": "2107ada4462a2fc4fc703242d5c4291753038e38408a165e6aaeeacb7512e953",
+   "bytes": 40380
+  },
+  {
+   "url": "https://polyfork.dev/cdn/climbable-stone-wall-0052e0.glb",
+   "to": "the-ultimate-rpg/climbable-stone-wall-0052e0.glb",
+   "sha256": "e7818a773ea96e298307bce9f020e5b3b9ca70859dbc62aafb2c0c0d1cceaf95",
+   "bytes": 103424
+  },
+  {
+   "url": "https://polyfork.dev/cdn/corked-potion-vial-a6e7e9.glb",
+   "to": "the-ultimate-rpg/corked-potion-vial-a6e7e9.glb",
+   "sha256": "e1a06e701d484dc60b89e351876720415d0b8b9dd59609f91d5db9ca86745db4",
+   "bytes": 84712
+  },
+  {
+   "url": "https://polyfork.dev/cdn/crypt-flagstone-floor-b86b1a.glb",
+   "to": "the-ultimate-rpg/crypt-flagstone-floor-b86b1a.glb",
+   "sha256": "20441a964e4326bf47678b79a7e4dac972c26f1e6d67d67c52adbbe7554bbc5f",
+   "bytes": 79012
+  },
+  {
+   "url": "https://polyfork.dev/cdn/double-bit-greataxe-d4f81b.glb",
+   "to": "the-ultimate-rpg/double-bit-greataxe-d4f81b.glb",
+   "sha256": "5a563d80c52d352f43657d1e59c6ff2c07b615d3f1ab708f4bcde6e4cdff5784",
+   "bytes": 77264
+  },
+  {
+   "url": "https://polyfork.dev/cdn/falchion-cf01a7.glb",
+   "to": "the-ultimate-rpg/falchion-cf01a7.glb",
+   "sha256": "820194aa1cf77d7f7ba7f16ca64aebcafca64f46767e9a7e7a86eb3ea8139d84",
+   "bytes": 50496
+  },
+  {
+   "url": "https://polyfork.dev/cdn/grappling-hook-c05b86.glb",
+   "to": "the-ultimate-rpg/grappling-hook-c05b86.glb",
+   "sha256": "2b3ad9333e8104b9fe7fcf5031a6b90e4b07da935b151928654374678cff4057",
+   "bytes": 85780
+  },
+  {
+   "url": "https://polyfork.dev/cdn/hand-crossbow-77a4c7.glb",
+   "to": "the-ultimate-rpg/hand-crossbow-77a4c7.glb",
+   "sha256": "b29f894c52c43ff145da9e36ebde3e5883e287cdf5260c63e654bd3a7360cc40",
+   "bytes": 93648
+  },
+  {
+   "url": "https://polyfork.dev/cdn/healing-herb-bundle-4d9724.glb",
+   "to": "the-ultimate-rpg/healing-herb-bundle-4d9724.glb",
+   "sha256": "d3de20ddb63bc35f270d3d6cea9a4ea7dbd11152261d229498f7aaca6e1f9f76",
+   "bytes": 89212
+  },
+  {
+   "url": "https://polyfork.dev/cdn/iron-banded-chest-64731f.glb",
+   "to": "the-ultimate-rpg/iron-banded-chest-64731f.glb",
+   "sha256": "8e167d5b005e2663144cfb2a7aa4c6ebec306be3a59d8c1f561f94908f6b5f4c",
+   "bytes": 97084
+  },
+  {
+   "url": "https://polyfork.dev/cdn/iron-standing-brazier-89d117.glb",
+   "to": "the-ultimate-rpg/iron-standing-brazier-89d117.glb",
+   "sha256": "0db4a4c3201013563c5744fb7a0189fbf5f8581094a2b5ea90191d9685d060ee",
+   "bytes": 132376
+  },
+  {
+   "url": "https://polyfork.dev/cdn/kite-shield-343e62.glb",
+   "to": "the-ultimate-rpg/kite-shield-343e62.glb",
+   "sha256": "1a57d1ae2dba576b22293796f8b0f2d37f6c227bfc6ece53365922df78b177ba",
+   "bytes": 88432
+  },
+  {
+   "url": "https://polyfork.dev/cdn/leather-belt-satchel-5bb107.glb",
+   "to": "the-ultimate-rpg/leather-belt-satchel-5bb107.glb",
+   "sha256": "2bcaf2da006e136bc1973ce2dcb029b084d5f1aca4f79e394817fd1691e33d25",
+   "bytes": 78696
+  },
+  {
+   "url": "https://polyfork.dev/cdn/living-wood-druid-staff-fd83c1.glb",
+   "to": "the-ultimate-rpg/living-wood-druid-staff-fd83c1.glb",
+   "sha256": "d10d08b804963bfe709fde0f0f174686da9181c267cfec1b9f8b2c8a46e2d362",
+   "bytes": 88304
+  },
+  {
+   "url": "https://polyfork.dev/cdn/magic-wand-83682a.glb",
+   "to": "the-ultimate-rpg/magic-wand-83682a.glb",
+   "sha256": "36668ae52398dd88edd0e139eb207032cac18132030ced8496a6782564b4717e",
+   "bytes": 74288
+  },
+  {
+   "url": "https://polyfork.dev/cdn/magnifying-lens-a8959c.glb",
+   "to": "the-ultimate-rpg/magnifying-lens-a8959c.glb",
+   "sha256": "2ee1b457ffd7f7b1c163ba657674bb12d89c6faa95f318bda281d7172e65f86b",
+   "bytes": 80604
+  },
+  {
+   "url": "https://polyfork.dev/cdn/monk-s-quarterstaff-cbdadd.glb",
+   "to": "the-ultimate-rpg/monk-s-quarterstaff-cbdadd.glb",
+   "sha256": "0309a4a5fb23c68b8c835d3113304c671ae75277b1d0a5c1583ecb3c6e7d2edc",
+   "bytes": 57896
+  },
+  {
+   "url": "https://polyfork.dev/cdn/orcish-cleaver-7117ab.glb",
+   "to": "the-ultimate-rpg/orcish-cleaver-7117ab.glb",
+   "sha256": "8f32e7bc0cc1b2fdc8425c602de7d384b77138b4d8116d2c93911289c9abb270",
+   "bytes": 77952
+  },
+  {
+   "url": "https://polyfork.dev/cdn/pitch-torch-79d752.glb",
+   "to": "the-ultimate-rpg/pitch-torch-79d752.glb",
+   "sha256": "1a681013cbc0aeafddaa33c1a76b80f8ca82dc8cb179f701e9f8b92c370b71cd",
+   "bytes": 88396
+  },
+  {
+   "url": "https://polyfork.dev/cdn/prayer-bead-strand-e18d9a.glb",
+   "to": "the-ultimate-rpg/prayer-bead-strand-e18d9a.glb",
+   "sha256": "7c795d1d29c94ad2d950bd1841a631b2781fa08587730ca2159192d759bf7fc6",
+   "bytes": 83484
+  },
+  {
+   "url": "https://polyfork.dev/cdn/rapier-d0c268.glb",
+   "to": "the-ultimate-rpg/rapier-d0c268.glb",
+   "sha256": "897862ba15ba89c30f9dd78f95830d5f49aeb697b07d0f464dbcaeafdf7dcacd",
+   "bytes": 88888
+  },
+  {
+   "url": "https://polyfork.dev/cdn/recurve-hunting-bow-2903c8.glb",
+   "to": "the-ultimate-rpg/recurve-hunting-bow-2903c8.glb",
+   "sha256": "10bc70c313c987889715886734baa923c686bd3cebaf1758d5df1443a0028975",
+   "bytes": 65412
+  },
+  {
+   "url": "https://polyfork.dev/cdn/rope-ladder-baf4ac.glb",
+   "to": "the-ultimate-rpg/rope-ladder-baf4ac.glb",
+   "sha256": "d2732feee2868b687ccc5136ee75486c7407236131335901a2a1bb028155264a",
+   "bytes": 65676
+  },
+  {
+   "url": "https://polyfork.dev/cdn/round-wooden-shield-b81fe3.glb",
+   "to": "the-ultimate-rpg/round-wooden-shield-b81fe3.glb",
+   "sha256": "255706c4275dc5a5eeb2ab1ea87cab81d0959c48fe9e7a98bbb1d39093a59c67",
+   "bytes": 95944
+  },
+  {
+   "url": "https://polyfork.dev/cdn/ruined-nave-wall-43d9a0.glb",
+   "to": "the-ultimate-rpg/ruined-nave-wall-43d9a0.glb",
+   "sha256": "f599e57d742646869965124a79ea68d767d9b1530a26810509fbbe6495c7ad39",
+   "bytes": 179860
+  },
+  {
+   "url": "https://polyfork.dev/cdn/rustic-wooden-ladder-a40b5f.glb",
+   "to": "the-ultimate-rpg/rustic-wooden-ladder-a40b5f.glb",
+   "sha256": "f787258bc018a1cff11578a4107b2a596a7bd9b1a5a91ed18e4bd4bdea966d59",
+   "bytes": 59396
+  },
+  {
+   "url": "https://polyfork.dev/cdn/smoke-bomb-d0322b.glb",
+   "to": "the-ultimate-rpg/smoke-bomb-d0322b.glb",
+   "sha256": "c8bd2b187ac211b14e11e3fa7577b23bb031dcd98bade3b6f45e39a0b386fbe7",
+   "bytes": 78496
+  },
+  {
+   "url": "https://polyfork.dev/cdn/sparring-mat-floor-tile-3ba915.glb",
+   "to": "the-ultimate-rpg/sparring-mat-floor-tile-3ba915.glb",
+   "sha256": "6b14a76e5a8a6eb88bd6cd8cdc2800fa9cf952b6c80d5db29a434da41f896b4a",
+   "bytes": 84972
+  },
+  {
+   "url": "https://polyfork.dev/cdn/stiletto-dagger-a3d1eb.glb",
+   "to": "the-ultimate-rpg/stiletto-dagger-a3d1eb.glb",
+   "sha256": "ecefa10eaa18d43be36fd5ad4ac64fa337e524c7986d9c675fcccecd628063e4",
+   "bytes": 66668
+  },
+  {
+   "url": "https://polyfork.dev/cdn/stone-headed-maul-27e8cf.glb",
+   "to": "the-ultimate-rpg/stone-headed-maul-27e8cf.glb",
+   "sha256": "206deb8fd38275015ae0ff950df1136f669db6a56b0b8261ef32d6c868867d1f",
+   "bytes": 87416
+  },
+  {
+   "url": "https://polyfork.dev/cdn/straw-training-dummy-64eeb4.glb",
+   "to": "the-ultimate-rpg/straw-training-dummy-64eeb4.glb",
+   "sha256": "78c4b7ffc615eb9a78eda64bf70321b06b2f17c726ece38a9582be39c8df58c4",
+   "bytes": 81256
+  },
+  {
+   "url": "https://polyfork.dev/cdn/swinging-censer-bfd4ad.glb",
+   "to": "the-ultimate-rpg/swinging-censer-bfd4ad.glb",
+   "sha256": "4855651da7914040f050d53aa7bfc701f8d468505562011872b7e02815ae26d5",
+   "bytes": 97056
+  },
+  {
+   "url": "https://polyfork.dev/cdn/tower-shield-09ff7d.glb",
+   "to": "the-ultimate-rpg/tower-shield-09ff7d.glb",
+   "sha256": "a0c5b2fa45fb3d2295f54746f7a57a85a994f93e833f6a01b6c7cb5264ca8f94",
+   "bytes": 79584
+  },
+  {
+   "url": "https://polyfork.dev/cdn/training-bench-34f148.glb",
+   "to": "the-ultimate-rpg/training-bench-34f148.glb",
+   "sha256": "df0d4d9bb33953853004dca72498d02ba040e4531d97a9b8c0eb395d3cc3ed65",
+   "bytes": 71108
+  },
+  {
+   "url": "https://polyfork.dev/cdn/training-platform-deck-tile-af43e0.glb",
+   "to": "the-ultimate-rpg/training-platform-deck-tile-af43e0.glb",
+   "sha256": "2a2ad87e1cc3001a7c85739c6ba5723957bc5b0776165285cfdc8ee12eadf20e",
+   "bytes": 81996
+  },
+  {
+   "url": "https://polyfork.dev/cdn/waterskin-e2a8a2.glb",
+   "to": "the-ultimate-rpg/waterskin-e2a8a2.glb",
+   "sha256": "a08c57192525548014acd777a7c46470e71c4cdf7ccfbe64c66c01bb9b484dba",
+   "bytes": 82616
+  },
+  {
+   "url": "https://polyfork.dev/cdn/weapon-rack-962f74.glb",
+   "to": "the-ultimate-rpg/weapon-rack-962f74.glb",
+   "sha256": "541aaf3b2393dc11b4f3af5da7d027913440bd13ae57d8210abe05204419ab8d",
+   "bytes": 84652
+  }
+ ],
+ "failed": []
+}
