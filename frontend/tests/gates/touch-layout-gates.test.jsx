@@ -8,7 +8,10 @@ import { SPELL_ORDER } from '../../src/input/spellPicker.js';
 import { TRAY_PANELS } from '../../src/ui/touchTray.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 import { GameUI } from '../../src/ui/GameHud.jsx';
+import { GameMethods } from '../../src/GameMethods.js';
 import { vp, VIEWPORTS } from './_touchViewports.js';
+
+GameMethods.hasPower = () => true; // the hook's button too
 
 // NO TWO TOUCH CONTROLS OVERLAP — a PROPERTY over every control the overlay renders, in every viewport below.
 //
@@ -339,7 +342,7 @@ function setViewport(v) {
 // The spell row's glyphs and their hit-targets: both read one viewport-dependent anchor, so the two layers must agree.
 const SPELL_GLYPH_PAIRS = [['touch-spells', 'touch-spells-glyph'], ...SPELL_ORDER.map((id) => [`touch-spell-${id}`, `spell-glyph-${id}`])];
 // The right thumb's four buttons: the glyph and the hit-target read one rectangle (ui/thumbCluster.js; AUDIT:ultra-1101:4-ui-3).
-const THUMB_GLYPH_PAIRS = ['action', 'cast', 'jump', 'dodge'].map((id) => [`touch-${id}`, `touch-${id}-glyph`]);
+const THUMB_GLYPH_PAIRS = ['action', 'cast', 'jump', 'dodge', 'hook'].map((id) => [`touch-${id}`, `touch-${id}-glyph`]);
 
 /** Every control of the live overlay rendered into `v`, everything open: { controls: [{ name, style }], glyphDrift }. */
 function renderUniverse(v) {
@@ -452,13 +455,13 @@ describe('F1 — no two touch controls overlap, in any viewport', () => {
   });
 
   it('the universe is every control the overlay renders with everything open, plus the HUD\'s top band — in every viewport', () => {
-    // pause, action, cast, jump, dodge, the tray toggle, the Aspect opener, the spell opener; each tray row; each
+    // pause, action, cast, jump, dodge, hook, the tray toggle, the Aspect opener, the spell opener; each tray row; each
     // Aspect sector; each spell sector; the joystick base; and the HUD's top-band controls.
-    const expected = 8 + TRAY_PANELS.length + ASPECT_VERBS.length + SPELL_ORDER.length + 1 + HUD_CONTROLS.length;
+    const expected = 9 + TRAY_PANELS.length + ASPECT_VERBS.length + SPELL_ORDER.length + 1 + HUD_CONTROLS.length;
     expect(universes, 'not every viewport was rendered').toHaveLength(VIEWPORTS.length);
     for (const { v, controls } of universes) {
       const names = controls.map((c) => c.name);
-      for (const must of ['touch-jump', 'touch-aspects', 'touch-spells', 'touch-pause', 'joystick', 'hud-settings']) {
+      for (const must of ['touch-jump', 'touch-hook', 'touch-aspects', 'touch-spells', 'touch-pause', 'joystick', 'hud-settings']) {
         expect(names, `${v.name}: ${must} is missing from the universe`).toContain(must);
       }
       expect(names).not.toContain('touch-tap-to-play'); // input is live: it is not a control here
@@ -509,7 +512,7 @@ describe('F1 — no two touch controls overlap, in any viewport', () => {
 
   it('the spell row\'s and the thumb cluster\'s glyphs sit exactly on their hit-targets, in every viewport', () => {
     const compared = universes.length * (SPELL_GLYPH_PAIRS.length + THUMB_GLYPH_PAIRS.length);
-    expect(compared, 'no glyph was compared').toBe(VIEWPORTS.length * (1 + SPELL_ORDER.length + 4));
+    expect(compared, 'no glyph was compared').toBe(VIEWPORTS.length * (1 + SPELL_ORDER.length + 5));
     expect(universes.flatMap((u) => u.glyphDrift)).toEqual([]);
   });
 
