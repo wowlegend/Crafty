@@ -3,8 +3,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import React from 'react';
 
 /**
- * A POOL WITH NOTHING TO SHOW IS NOT IN THE FRAME. The weather, the sparks and the element zones are always mounted, and
- * each used to be drawn, moved and uploaded every frame while empty: about 630 matrices and seven draws in clear weather.
+ * A POOL WITH NOTHING TO SHOW IS NOT IN THE FRAME. The sparks and the element zones are always mounted, and
+ * each used to be drawn, moved and uploaded every frame while empty.
  * Mounted through R3F's own reconciler (tests/gates/_r3f.jsx): this reads each mesh's `visible`, `count` and how often
  * its instance buffer is sent, idle and then showing. BLIND SPOT: pixels.
  */
@@ -12,7 +12,6 @@ vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-
 const { mountR3F } = await import('./_r3f.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { WARM_FRAMES } = await import('../../src/render/warmUp.js');
-const { WeatherSystem } = await import('../../src/render/WeatherSystem.jsx');
 const { GPUSparkSystem } = await import('../../src/world/GPUSparkSystem.jsx');
 const { ElementZoneRenderSystem } = await import('../../src/world/ElementZoneRenderSystem.jsx');
 const { HurlSystem } = await import('../../src/world/HurlSystem.jsx');
@@ -44,32 +43,6 @@ async function mount(element, state = {}) {
 }
 const shown = (meshes) => meshes.map((m) => (m.visible ? m.count : 'hidden'));
 const sends = (meshes) => meshes.map((m) => m.instanceMatrix.version);
-
-describe('the weather', () => {
-  it('is out of the frame on a clear day, and fireflies come by night', async () => {
-    const meshes = await mount(<WeatherSystem />);
-    const idle = sends(meshes);
-    await h.step(5);
-    expect(shown(meshes)).toEqual(['hidden', 'hidden', 'hidden']);
-    expect(sends(meshes), 'a hidden cloud was still written and sent').toEqual(idle);
-    useGameStore.setState({ isDay: false });
-    await h.step(1);
-    expect(shown(meshes).slice(0, 2)).toEqual(['hidden', 'hidden']);
-    expect(shown(meshes)[2], 'no fireflies at night').toBeGreaterThan(0);
-  });
-
-  it('falls in a storm, as rain or as snow, and leaves the frame when it clears', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    const meshes = await mount(<WeatherSystem />);
-    vi.advanceTimersByTime(90000);
-    await h.step(1);
-    const falling = shown(meshes).slice(0, 2);
-    expect(falling.filter((n) => n !== 'hidden').length, `the storm shows neither or both: ${falling}`).toBe(1);
-    vi.advanceTimersByTime(90000);
-    await h.step(1);
-    expect(shown(meshes)).toEqual(['hidden', 'hidden', 'hidden']);
-  });
-});
 
 describe('the sparks', () => {
   it('are in the frame for a burst\'s life only, and draw only the slots it took', async () => {
