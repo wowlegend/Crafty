@@ -18,11 +18,9 @@ describe('rarityBeam', () => {
     for (const tier of RARITY_TIERS) expect(rarityBeam(tier).color).toMatch(/^#[0-9A-F]{6}$/i);
   });
 
-  it('returns numeric height + intensity for every tier', () => {
+  it('every tier has a beam to see', () => {
     for (const tier of RARITY_TIERS) {
       const b = rarityBeam(tier);
-      expect(typeof b.height).toBe('number');
-      expect(typeof b.intensity).toBe('number');
       expect(b.height).toBeGreaterThan(0);
       expect(b.intensity).toBeGreaterThan(0);
     }
@@ -61,11 +59,9 @@ describe('rarityBeam', () => {
 // Radius climbs strictly by tier; opacity climbs but is capped so it always reads as a glow,
 // never a solid coloured ball (the taste guard).
 describe('rarityBeam aura (rarity glow shell)', () => {
-  it('returns numeric auraRadius + auraOpacity > 0 for every tier', () => {
+  it('every tier has a glow to see', () => {
     for (const tier of RARITY_TIERS) {
       const b = rarityBeam(tier);
-      expect(typeof b.auraRadius).toBe('number');
-      expect(typeof b.auraOpacity).toBe('number');
       expect(b.auraRadius).toBeGreaterThan(0);
       expect(b.auraOpacity).toBeGreaterThan(0);
     }

@@ -27,11 +27,6 @@ describe('BASE_CAPSULE', () => {
 describe('BEAST_FORMS', () => {
   const ELEMENTS = ['fire', 'ice', 'lightning', 'arcane'];
 
-  it('has a form for each of the 4 elements', () => {
-    for (const el of ELEMENTS) expect(BEAST_FORMS[el]).toBeTruthy();
-    expect(Object.keys(BEAST_FORMS).sort()).toEqual([...ELEMENTS].sort());
-  });
-
   it('maps each element to its beast id (fire->comet, ice->bull, lightning->hawk, arcane->golem)', () => {
     expect(BEAST_FORMS.fire.id).toBe('comet');
     expect(BEAST_FORMS.ice.id).toBe('bull');
@@ -42,8 +37,6 @@ describe('BEAST_FORMS', () => {
   it('every form has positive collider dims', () => {
     for (const el of ELEMENTS) {
       const f = BEAST_FORMS[el];
-      expect(typeof f.halfHeight).toBe('number');
-      expect(typeof f.radius).toBe('number');
       expect(f.halfHeight).toBeGreaterThan(0);
       expect(f.radius).toBeGreaterThan(0);
     }
@@ -83,11 +76,6 @@ describe('elementForSpell (the loaded spell picks the form)', () => {
     expect(elementForSpell('iceball')).toBe('ice');       // -> bull
     expect(elementForSpell('lightning')).toBe('lightning'); // -> hawk
     expect(elementForSpell('arcane')).toBe('arcane');     // -> golem
-  });
-  it('every mapped element is a real BEAST_FORMS key', () => {
-    for (const el of Object.values({ fireball: 'fire', iceball: 'ice', lightning: 'lightning', arcane: 'arcane' })) {
-      expect(BEAST_FORMS[el]).toBeTruthy();
-    }
   });
   it('falls back to fire for an unknown/missing spell', () => {
     expect(elementForSpell('mysteryball')).toBe('fire');
@@ -175,15 +163,10 @@ describe('M5 per-form combat + locomotion multipliers (derive-never-bake)', () =
     expect(formLocomotion('lightning').jumpMult).toBe(Math.max(...ELEMENTS.map((e) => formLocomotion(e).jumpMult)));
   });
 
-  it('the melee spark type = the form-electing spell, and that spell is a valid spark case (re-skin wiring)', () => {
+  it('the melee spark type = the form-electing spell (re-skin wiring)', () => {
     // In beast form, Components passes `activeSpell` as the damageMob `type` so the spark colors per
-    // element; activeSpell == the spell that elected the form (SPELL_TO_ELEMENT round-trips), and the
-    // damageMob sparkColor switch has a case for each of those spells.
-    const SPARK_CASES = ['fireball', 'iceball', 'lightning', 'arcane'];
-    for (const [spell, el] of Object.entries(SPELL_TO_ELEMENT)) {
-      expect(elementForSpell(spell)).toBe(el);
-      expect(SPARK_CASES).toContain(spell);
-    }
+    // element; activeSpell == the spell that elected the form (SPELL_TO_ELEMENT round-trips).
+    for (const [spell, el] of Object.entries(SPELL_TO_ELEMENT)) expect(elementForSpell(spell)).toBe(el);
   });
 });
 

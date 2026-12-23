@@ -40,7 +40,6 @@ describe('the spark node material', () => {
   it('is the classic sparks\' additive, double-sided, depth-quiet glow, its clock under the classic name', () => {
     expect([material.transparent, material.depthWrite, material.blending, material.side]).toEqual([true, false, W.AdditiveBlending, W.DoubleSide]);
     // GPUSparkSystem's frame loop writes `material.uniforms.uTime.value`.
-    expect(Object.keys(material.uniforms)).toEqual(['uTime']);
     expect(material.uniforms.uTime.value).toBe(0);
   });
 

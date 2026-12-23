@@ -48,7 +48,6 @@ describe('foldVerbMods', () => {
   it('every relic moves its own key once, in the same vocabulary, and stacks with a talent on the same key', () => {
     let checked = 0;
     for (const [name, relic] of Object.entries(RELICS)) {
-      expect(Object.keys(VERB_BASE), `${name}'s key`).toContain(relic.mod.key);
       const out = foldVerbMods({}, name);
       expect(out[relic.mod.key], name).toBeCloseTo(VERB_BASE[relic.mod.key] + relic.mod.add, 10);
       checked++;

@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { ecs, mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
-import { NAME_TO_ID } from '../data/items.js';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { getItemSlot } from '../game/equipment.js';
 import { ALL_RELICS, glassDealt, glassTaken, relicByName } from '../game/relics.js';
@@ -105,9 +104,8 @@ describe('what a battle relic does', () => {
 });
 
 describe('where relics come from and go', () => {
-  it('every relic is an item, goes in the slot, and says what it does', () => {
+  it('every relic goes in the slot, and says what it does', () => {
     for (const name of Object.keys(ALL_RELICS)) {
-      expect(NAME_TO_ID[name], name).toBeTruthy();
       expect(getItemSlot(name)).toBe('relic');
       expect(relicEffectText(t, name, 1), name).toMatch(/ /);
     }

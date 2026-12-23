@@ -190,7 +190,6 @@ describe('adoptHurlRequest and flightSlot — a paid throw always throws', () =>
 
   it('defaults the colour rather than handing undefined to a material', () => {
     const a = adoptHurlRequest({ origin: { x: 0, y: 0, z: 0 }, dir: { x: 1, y: 0, z: 0 } });
-    expect(typeof a.color).toBe('string');
     expect(a.color.startsWith('#')).toBe(true);
   });
 });

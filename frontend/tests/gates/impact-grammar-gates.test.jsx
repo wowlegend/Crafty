@@ -30,11 +30,10 @@ async function mountPools() {
 }
 
 describe('the impact grammar', () => {
-  it('every spell has a grammar, and its debris count is 6 to 10', () => {
+  it('every spell throws 6 to 10 pieces of debris', () => {
     const spells = Object.keys(SPELL_TYPES);
     expect(spells.length, 'the denominator: the spell roster').toBe(4);
     for (const s of spells) {
-      expect(G.IMPACT_GRAMMAR[s], `${s} has no impact grammar`).toBeTruthy();
       const n = G.IMPACT_GRAMMAR[s].debris.count;
       expect(n >= 6 && n <= 10, `${s} throws ${n}`).toBe(true);
     }

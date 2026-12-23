@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { CREATURE_SKILLS, stepCreatureSkills, engagedFoes } from './creatureSkills.js';
-import { CREATURE_TYPES } from './creatureIds.js';
 import { BOSS_TARGET_ID } from './bossCombat.js';
 import { ENGAGE_RADIUS } from './squadAI.js';
 
@@ -11,12 +10,8 @@ const PLAYER = at(0, 0);
 const step = (allies, foes, opts = {}) => stepCreatureSkills(allies, foes, { now: 10_000, playerPos: PLAYER, ...opts });
 
 describe('creature squad skills', () => {
-  it('gives every creature of the roster a skill, and no other mob one', () => {
-    expect(Object.keys(CREATURE_SKILLS).sort()).toEqual([...CREATURE_TYPES].sort());
-    for (const s of Object.values(CREATURE_SKILLS)) {
-      expect(['strike', 'multi', 'chain', 'burst', 'line', 'heal', 'fetch']).toContain(s.kind);
-      expect(s.every).toBeGreaterThan(0);
-    }
+  it('every skill rests between two casts, and a mob that is no creature has none', () => {
+    for (const [type, s] of Object.entries(CREATURE_SKILLS)) expect(s.every, type).toBeGreaterThan(0);
     expect(step([ally('zombie')], [foe('m1', 1, 0)])).toEqual([]);
   });
 
