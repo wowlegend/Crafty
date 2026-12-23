@@ -248,7 +248,7 @@ export class CloudMap {
   eyeY = uniform(60);
   constructor() {
     this.blank.needsUpdate = true;
-    onGraphicsBack(() => { this.fresh = true; });
+    onGraphicsBack(() => { this.fresh = true; this.marching = false; });
   }
 
   setTier(name: Tier) {

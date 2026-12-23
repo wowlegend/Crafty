@@ -282,7 +282,8 @@ export const GameScene = React.memo(function GameSceneRender({
           });
           // A WebGPU device fires no canvas event when it is lost: three reports it only through renderer.onDeviceLost.
           watchDeviceLoss(gl, useGameStore, { lost: () => {
-            void onDeviceLost({ gl, getState: useGameStore.getState, reopen: () => import('./render/webgpuRenderer.ts').then((m) => m.reopenWebGPU(gl as unknown as Parameters<typeof m.reopenWebGPU>[0])) });
+            void onDeviceLost({ gl, getState: useGameStore.getState, reopen: () => import('./render/webgpuRenderer.ts').then((m) => m.reopenWebGPU(gl as unknown as Parameters<typeof m.reopenWebGPU>[0])) })
+              .then((back) => { if (back) useGameStore.setState((s) => ({ qualityCeiling: s.qualityTier })); }); // it does not climb back to what was lost
           } });
           configureCreatedRenderer(gl);
           setUpscaling(gl.backend?.isWebGPUBackend === true);

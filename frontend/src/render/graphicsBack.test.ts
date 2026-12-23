@@ -7,6 +7,7 @@ function lostRenderer(opens: (backend: Backend) => boolean) {
   const renderer = {
     backend: new Backend({ alpha: false }), _isDeviceLost: true, _initPromise: Promise.resolve(), _getFallback: () => {}, _renderObjectDirect: own,
     info: { memory: { textures: 7, total: 900 }, resources: new Set([1]), memoryMap: new WeakMap() },
+    _animation: { dispose() {} }, _objects: { dispose: vi.fn() },
     async init() { if (!opens(this.backend)) throw new Error('no adapter'); },
   };
   return renderer;
@@ -31,6 +32,7 @@ describe('a lost graphics device', () => {
     expect(r.backend).not.toBe(first);
     expect(r.backend.parameters).toBe(first.parameters);
     expect(r._isDeviceLost).toBe(false);
+    expect(r._objects.dispose, 'what the lost card drew hangs on every material').toHaveBeenCalledOnce();
     expect(r.info.memory).toEqual({ textures: 0, total: 0 });
     expect(dress).toHaveBeenCalledOnce();
     expect(redraw, 'a picture the card drew once was not asked for again').toHaveBeenCalledOnce();
