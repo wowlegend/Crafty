@@ -1,0 +1,473 @@
+// run.ts — the Upside-Down Tower in the running game: it turns the tower and everyone in it, rolls the works' stone, frees the
+// hatches, and keeps the tortoise. The story's record is the store's `missions.tower` (rules.ts moves it).
+//
+// A TURN is a request (.claude/rules/coop.md): the world's leader counts it in the record and carries the creatures over;
+// each browser hears of it from the record and carries its own player, before anything else in that frame has looked at where
+// they are (`before`). Which way up a player is lives nowhere but in where they stand: plan.ts's two copies.
+import type { VoiceName } from '../../audio/voiceNames.ts';
+import type { Camera, Vector3 } from 'three';
+import { FRESH, objective, sanitize, step, stoneHome, type TowerStory } from './rules.ts';
+import {
+  ALCOVE, FRONT, GATE, GLASSES, GREAT_GLASS, HATCHES, KEEPER, PLATE, RAIL, ROOMS, STONE_SIZE, THORNS, TREASURE, copyAt, glassMiddle, inOctagon, otherCopy,
+  roomAt, stoneAt, stoneIn, toCopy, toOwn, type Copy, type Local, type Own,
+} from './plan.ts';
+import { CLEAR_MS, DIM_MS, ROLL_MS, rollLeft, rollSide, turnVector, turnView } from './turn.ts';
+import { missionKit } from '../kit.js';
+import { toWorld } from '../sites.js';
+import type { MissionDeps, MissionKit } from '../types.ts';
+import { act as request, leadsWorld, onAct } from '../../net/role.js';
+import { me, players } from '../../net/players.js';
+import { placeBody } from '../../game/kinematicMove.js';
+import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
+
+interface Site { x: number; z: number; y: number; floor: number; turn: number }
+interface Xyz { x: number; y: number; z: number }
+interface TowerGame {
+  level?: number;
+  isAlive?: boolean;
+  juiceIntensity?: number;
+  missionHere?: string | null;
+  missions?: Record<string, { done?: boolean }>;
+  damagePlayer?(amount: number, source: string, from: Xyz, key: string): void;
+  playSpatialSound?(name: string, at: number[], rate?: number, reach?: number): void;
+  triggerCameraShake?(weight: number): void;
+  addNotification?(key: string, kind: string): void;
+  playerRigidBodyRef?: { current?: { applyImpulse?(by: Xyz): void } | null };
+}
+/** The tortoise as the mob it is (game/mobTypes.js), with what this mission keeps on it. */
+export interface Keeper {
+  id: number; mission?: string; keeper?: boolean; position: Vector3; rotation: number; health: number; maxHealth: number; dyingUntil?: number;
+  crusted?: boolean; staggerUntil?: number; windupUntil?: number; waveAt?: number; waveX?: number; waveZ?: number; lastHit?: number;
+  missionAsleep?: boolean; snapSync?: boolean; clangAt?: number; speed?: number; bodySize?: readonly number[];
+}
+interface Body { translation(): Xyz }
+/** What the frame hands over before anything else in it has run: the scene's own useFrame, or a test. */
+export interface Stage { camera: Camera; world: object; body: Body | null }
+
+export const REWARD = Object.freeze({ library: { xp: 100 }, works: { xp: 140 }, keeper: { xp: 260 }, treasure: { xp: 450, coins: 300 } });
+/** How long the sand runs before the tower turns again: a moment, and longer over the tortoise's hall so a blow is worth more
+ *  than another turn. */
+export const SAND_MS = 1900, HALL_SAND_MS = 11000;
+/** The tortoise: how long it lies on its back at each third of its health, how long it takes to get up, and the wave its
+ *  landing sends over the floor. */
+export const SLABBACK = Object.freeze({
+  health: 560, perLevel: 40, overMs: Object.freeze([5600, 5000, 4400]), riseMs: 1500, landsMs: 1150, wakeM: 7.5,
+  waveMps: 8, waveReach: 17, waveDamage: 15, shellM: 1.75, standsM: 2.5, tallM: 2.5,
+});
+const SHELL = Object.freeze([3.4, 2.4, 3.4]);
+const FALL = 26; // m/s^2, how the stone falls when the tower turns
+const PUSH_REST_MS = 420;
+export const SLIDE_MS = 380;
+const REACH_M = 40, USE_M = 3.2;
+const THORN_REST_MS = 800, THORN_DAMAGE = 9, CRUSH_DAMAGE = 16;
+
+const between = (v: number, [a, b]: readonly [number, number], pad = 0) => v > a - pad && v < b + pad;
+const inAlcove = (p: Own, pad = 0) => between(p.x, ALCOVE.x, pad) && p.z > ALCOVE.z[0] - pad && p.z < -8 && between(p.n, ALCOVE.n, 0.3);
+/** Whether a turn takes someone at `p` with it: in a room, the alcove or a hatch's shaft, not in a doorway the other copy walls up. */
+const carried = (p: Own) => {
+  const room = roomAt(p);
+  if (!room) return false;
+  return inOctagon(ROOMS[room].a, p.x, p.z, -0.3) || inAlcove(p, -0.3);
+};
+export type TowerRun = ReturnType<typeof makeTower>;
+
+export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; remove(mob: Keeper): void }) {
+  const { getState, now, mobs, remove } = deps;
+  const id = 'tower';
+  const kit: MissionKit<TowerStory, Site> & { near(p: { x: number; z: number }, m: number): boolean; world(p: Local): Xyz; localDir(d: Xyz): Local; me(): Local; sound(name: VoiceName, p: Local, rate?: number, reach?: number): void }
+    = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo as (...records: object[]) => void);
+  const { record, ask, site, near, world } = kit;
+
+  // What this browser is showing, none of it saved: `carry` a turn it has heard of and its player has not made yet.
+  let carry: { from: Copy; at: number } | null = null;
+  let turnedAt = -Infinity, ledAt = -Infinity, dimAt: number | null = null, pushedAt = -Infinity, stoneFrom: Own | null = null;
+  let roll: { at: number; side: number } | null = null; // the view on its way back upright
+  let struck = { id: '', at: -Infinity }, shovedAt = 0;
+  let thornAt = -Infinity, landed = true, waveHit: number | null = null;
+  let overUntil = 0, stompAt = 0, hurt = Infinity, pressAt: number | null = null;
+  let show: ((copy: Copy) => void) | null = null; // the scene's: which copy its one tower stands in
+
+  const ownOf = (p: Xyz): { copy: Copy; at: Own } => { const l = kit.local(p.x, p.y, p.z), copy = copyAt(l.h); return { copy, at: toOwn(copy, l) }; };
+  const mine = () => { const l = kit.me(), copy = copyAt(l.h); return { copy, at: toOwn(copy, l) }; };
+  const place = (copy: Copy, p: Own) => world(toCopy(copy, p));
+  const sound = (name: VoiceName, p: Own, rate = 1, reach = 40) => { if (kit.here()) kit.sound(name, toCopy(mine().copy, p), rate, reach); };
+  const calm = () => (getState().juiceIntensity ?? 1) === 0;
+  const keeper = (): Keeper | null => { for (const e of mobs()) if (e.mission === id && e.keeper && e.health > 0 && !e.dyingUntil) return e; return null; };
+  /** The tortoise as it is drawn: the one that fights, or the one still falling dead. */
+  const body = (): Keeper | null => keeper() ?? mobs().find((e) => e.mission === id && e.keeper) ?? null;
+  /** The level line a copy is turned round, in the world: the tower's own z. */
+  const axis = () => { const a = toWorld({ x: 0, z: 0, turn: site()!.turn }, 0, 1); return { x: a.x, z: a.z }; };
+  const awake = () => { const e = keeper(); return !!e && !e.missionAsleep; };
+  /** How long the sand of the last turn runs: a turn with the tortoise up runs long, until it is beaten. */
+  let sand = SAND_MS;
+  const sandMs = () => (keeper() ? sand : SAND_MS);
+
+  function changedTo(before: TowerStory, after: TowerStory) {
+    const won = (f: keyof TowerStory) => after[f] && !before[f];
+    if (won('heard') && !after.seen) getState().addNotification?.('mission.tower.heard', 'quest');
+    if (won('seen')) kit.card('mission.tower.card.seen');
+    if (after.turns !== before.turns) {
+      const t = now();
+      turnedAt = t;
+      sand = keeper() ? HALL_SAND_MS : SAND_MS;
+      landed = false;
+      pressAt = null;
+      if (near(me(), REACH_M)) {
+        const m = mine();
+        sound('towerTurn', m.at, 1, 60);
+        if (m.copy === after.from && carried(m.at) && getState().isAlive !== false) { carry = { from: after.from, at: t }; dimAt = calm() ? t : null; }
+      }
+    }
+    if (after.stone !== before.stone) {
+      pushedAt = now();
+      stoneFrom = stoneAt(before.stone, mine().copy);
+      sound('stoneRoll', stoneAt(after.stone, mine().copy), 1, 30);
+    }
+    if (won('library')) { kit.pay(REWARD.library); sound('plateDown', PLATE, 1, 30); sound('gateOpen', { x: 0.5, n: 24, z: 4.5 }, 1.2, 40); kit.say('mission.tower.said.library'); }
+    if (won('works')) { kit.pay(REWARD.works); sound('plateDown', { x: 4, n: 12, z: 4 }, 0.8, 30); sound('gateOpen', { x: -3.5, n: 12, z: 2.5 }, 1, 40); kit.say('mission.tower.said.works'); }
+    if (won('hall')) kit.card('mission.tower.card.keeper');
+    if (won('keeper')) { kit.pay(REWARD.keeper); sound('gateOpen', GATE, 0.9, 60); kit.say('mission.tower.said.keeper'); }
+    if (won('done')) { kit.pay(REWARD.treasure); sound('missionWon', TREASURE); sound('gateOpen', { x: 0, n: 0, z: FRONT.z[0] }, 0.8, 60); kit.card('mission.tower.card.done'); }
+  }
+
+  /** Whether a hatch's bars are across it: until its puzzle is done, and the hall's while its tortoise is up. */
+  const shut = (h: 'library' | 'works') => {
+    if (!record()[h]) return true;
+    return h === 'works' && awake() && !players().some((p) => p.alive && near(p, REACH_M) && roomAt(ownOf(p).at) === 'works');
+  };
+
+  /** Turn the tower for everyone in the copy `from`, on the world's leader. */
+  onAct('missions.tower.turn', (args) => {
+    const from: Copy = args?.from === 'down' ? 'down' : 'up';
+    const t = now();
+    if (t - ledAt < sandMs() * 0.9) return;
+    ledAt = t;
+    ask('turn', from);
+    const e = keeper();
+    if (!e || !site()) return;
+    const p = ownOf(e.position);
+    if (p.copy !== from) return;
+    const facing = turnVector({ x: Math.sin(e.rotation), y: 0, z: Math.cos(e.rotation) }, axis());
+    setDown(e, otherCopy(from), { x: p.at.x, z: p.at.z }, Math.atan2(facing.x, facing.z));
+    e.missionAsleep = false;
+    e.crusted = false;
+    e.windupUntil = 0;
+    e.waveAt = 0;
+    const third = Math.min(2, Math.floor((1 - e.health / e.maxHealth) * 3));
+    overUntil = t + 500 + SLABBACK.overMs[third];
+    stompAt = 0;
+    e.staggerUntil = overUntil + SLABBACK.riseMs;
+  });
+
+  /** Stand the tortoise on the hall's floor of `copy`. */
+  function setDown(e: Keeper, copy: Copy, p: { x: number; z: number }, rotation: number) {
+    const w = place(copy, { x: p.x, z: p.z, n: copy === 'up' ? ROOMS.hall.n[1] : ROOMS.hall.n[0] });
+    e.position.set(w.x, w.y + 0.5, w.z);
+    e.rotation = rotation;
+    e.snapSync = true;
+  }
+
+  /** The glass within `reach` of an eye at `p`, facing `dir` when given. */
+  const glassBy = (p: Own, reach: number, dir: Own | null = null) => {
+    let best: string | null = null, bestD = reach;
+    for (const g of [GREAT_GLASS, ...GLASSES]) {
+      const m = glassMiddle(g), great = g === GREAT_GLASS;
+      const dx = m.x - p.x, dz = m.z - p.z, flat = Math.hypot(dx, dz), dn = great ? 0 : m.n - p.n;
+      if (great && Math.abs(m.n - p.n) > 3.2) continue;
+      const d = Math.hypot(flat, dn) - (great ? GREAT_GLASS.radius : 0);
+      if (d >= bestD) continue;
+      if (dir && (dx * dir.x + dz * dir.z) / ((flat || 1) * (Math.hypot(dir.x, dir.z) || 1)) < 0.55) continue;
+      best = g.id; bestD = d;
+    }
+    return best;
+  };
+  /** Strike a glass: the tower turns if its sand has run out. */
+  const strike = (glass: string, copy: Copy) => {
+    const t = now();
+    if (t - struck.at < 250) return true;
+    struck = { id: glass, at: t };
+    const g = GLASSES.find((x) => x.id === glass) ?? GREAT_GLASS;
+    const ready = t - turnedAt >= sandMs();
+    sound('glassRing', glassMiddle(g), ready ? 1 : 0.6, 40);
+    if (ready) request('missions.tower.turn', { from: copy });
+    return true;
+  };
+
+  /** Lean on the works' stone from `p`: it rolls a place along the rail of this face, away from the pusher. */
+  const push = (p: Own, copy: Copy, dir: Own | null = null) => {
+    const s = record().stone, c = stoneAt(s, copy);
+    const dx = c.x - p.x, dz = c.z - p.z, half = STONE_SIZE / 2;
+    if (Math.abs(p.n - c.n) > 1.6) return false;
+    const gap = Math.max(Math.abs(dx), Math.abs(dz)) - half;
+    if (gap > 1.9 || (Math.abs(dx) > half + 1.9) || (Math.abs(dz) > half + 1.9)) return false;
+    if (dir && (dx * dir.x + dz * dir.z) / ((Math.hypot(dx, dz) || 1) * (Math.hypot(dir.x, dir.z) || 1)) < 0.35) return false;
+    const t = now();
+    if (t - pushedAt < PUSH_REST_MS) return true;
+    const along = copy === 'down' ? dx : dz, across = copy === 'down' ? dz : dx;
+    if (!record().works && Math.abs(along) > Math.abs(across) && ask('push', { copy, by: Math.sign(along) })) return true;
+    pushedAt = t;
+    stoneFrom = null;
+    sound('clang', c, 0.55, 20);
+    if (!record().works) {
+      const railed = copy === 'down' ? s.iz === 0 : s.ix === RAIL.steps;
+      kit.say(railed ? 'mission.tower.said.rail' : 'mission.tower.said.norail');
+    }
+    return true;
+  };
+
+  const chestNear = (m = mine()) => record().keeper && !record().done && m.copy === 'down' && Math.hypot(TREASURE.x - m.at.x, 0.6 - m.at.n, TREASURE.z - m.at.z) < USE_M;
+
+  /** The new floor under someone standing at own (x, z) whose head is at `n`, in the copy they are carried to. */
+  const floorUnder = (copy: Copy, p: Own) => {
+    const down = copy === 'up' ? 1 : -1;
+    for (const h of ['library', 'works'] as const) {
+      const v = HATCHES[h], mid = (v.n[0] + v.n[1]) / 2;
+      if (shut(h) && between(p.x, v.x) && between(p.z, v.z) && (mid - p.n) * down > 0 && Math.abs(mid - p.n) < 14) return mid - down * 0.2;
+    }
+    for (let k = 0; k < 14; k++) {
+      const n = p.n + down * k;
+      if (stoneIn(copy, { ...p, n })) return down > 0 ? Math.floor(n) : Math.ceil(n);
+    }
+    return p.n + down * 3;
+  };
+
+  /** Carry this browser's player over: their body, their view, and what they see round them, all at once. */
+  const over = ({ camera, world: physics, body: player }: Stage) => {
+    const from = carry!.from, to = otherCopy(from), s = site();
+    carry = null;
+    if (!player || !s) return;
+    const eye = kit.local(camera.position.x, camera.position.y, camera.position.z);
+    const at = toOwn(from, eye);
+    // Under the works' stone is no place to come down.
+    const stone = stoneAt(record().stone, to);
+    if (roomAt(at) === 'works' && Math.abs(at.x - stone.x) < 1.5 && Math.abs(at.z - stone.z) < 1.5) { at.x -= Math.sign(stone.x || 1) * 1.9; at.z -= Math.sign(stone.z || 1) * 0.6; }
+    const ground = toCopy(to, { x: at.x, z: at.z, n: floorUnder(to, at) }).h;
+    const seen = toCopy(to, at);
+    const h = calm() ? ground + 0.97 : Math.max(ground + 0.97, seen.h - EYE_HEIGHT_M);
+    const w = world({ x: seen.x, h, z: seen.z });
+    placeBody(physics, player, w);
+    turnView(camera, axis());
+    const view = world(seen);
+    if (calm()) { camera.rotation.z = 0; camera.position.set(w.x, w.y + EYE_HEIGHT_M, w.z); }
+    else { roll = { at: now(), side: rollSide(camera) }; camera.position.set(view.x, view.y, view.z); }
+    camera.updateMatrixWorld();
+    show?.(to);
+  };
+
+  /** The stone as it is drawn now, in the copy this browser's player is in: rolling, falling after a turn, or at rest. */
+  function stone(): Own & { fallen: boolean } {
+    const { copy } = near(me(), 110) && site() ? mine() : { copy: 'up' as Copy };
+    const rest = stoneAt(record().stone, copy), t = now();
+    const k = Math.min(1, (t - pushedAt) / SLIDE_MS);
+    if (stoneFrom && k < 1) { const e = k * k * (3 - 2 * k); return { x: stoneFrom.x + (rest.x - stoneFrom.x) * e, n: rest.n, z: stoneFrom.z + (rest.z - stoneFrom.z) * e, fallen: true }; }
+    const top = stoneAt(record().stone, otherCopy(copy)).n, s = Math.max(0, (t - turnedAt - 120) / 1000), drop = 0.5 * FALL * s * s;
+    if (drop >= Math.abs(top - rest.n)) return { ...rest, fallen: true };
+    return { ...rest, n: top + Math.sign(rest.n - top) * drop, fallen: false };
+  }
+
+  /** The tortoise is as solid as it looks: whoever its shell comes against is pushed out of its way. */
+  function shove(copy: Copy) {
+    const e = keeper();
+    const t = now(), dt = Math.min(0.05, Math.max(0, (t - shovedAt) / 1000));
+    shovedAt = t;
+    if (!e) return;
+    e.bodySize ??= SHELL;
+    const m = me(), feet = m.y - EYE_HEIGHT_M - 0.9 - (e.position.y - 0.5);
+    if (ownOf(e.position).copy !== copy || feet > SLABBACK.tallM || feet < -1) return;
+    const dx = m.x - e.position.x, dz = m.z - e.position.z, d = Math.hypot(dx, dz), deep = SLABBACK.shellM + 0.4 - d;
+    if (deep <= 0) return;
+    // A shove dies away at 8 a second (Components.jsx), so this much a frame holds it at `mps`.
+    const mps = Math.min(11, 2 + deep * 14), by = mps * (1 - Math.exp(-8 * dt));
+    getState().playerRigidBodyRef?.current?.applyImpulse?.({ x: (d > 0.05 ? dx / d : 1) * by, y: 0, z: (d > 0.05 ? dz / d : 0) * by });
+  }
+
+  /** The wave of the tortoise's landing as it runs, or null: read off its own fields, which every browser holds. */
+  function wave() {
+    const e = keeper();
+    if (!e?.waveAt || !e.waveX || !e.waveZ) return null;
+    const r = ((now() - e.waveAt) / 1000) * SLABBACK.waveMps;
+    return r >= 0 && r < SLABBACK.waveReach ? { x: e.waveX, y: e.position.y - 0.5, z: e.waveZ, t: e.waveAt, r, k: r / SLABBACK.waveReach, copy: ownOf(e.position).copy } : null;
+  }
+
+  return {
+    id, site, world, local: kit.local, record, ask, changed: kit.changed, keeper, body, awake, shut, mine, place, stone, wave,
+    turnedAt: () => turnedAt, sandMs, struck: () => struck,
+    middle: () => { const s = site(); return s ? { x: s.x, z: s.z } : null; },
+    goal(): string | null {
+      const r = record(), m = near(me(), REACH_M) ? mine() : null, room = m && roomAt(m.at);
+      if (m && chestNear(m)) return 'mission.open';
+      if (r.done) return room === 'hall' ? (m!.copy === 'up' ? 'mission.tower.go.out' : 'mission.tower.go.last') : null;
+      return objective(r, room, m?.copy ?? 'up');
+    },
+    /** How the scene shows a copy, so a turn moves the picture in the same frame as the player. */
+    stage(how: ((copy: Copy) => void) | null) { show = how; },
+
+    struckBySpell(p: Xyz) {
+      if (!near(p, REACH_M)) return false;
+      const { copy, at } = ownOf(p);
+      if (!roomAt(at)) return false;
+      const glass = glassBy(at, 0.95);
+      return !!glass && strike(glass, copy);
+    },
+    bellAhead(at: Xyz, dir: Xyz) { return aimed(at, dir) !== null; },
+    swing(at: Xyz, dir: Xyz) {
+      const a = aimed(at, dir);
+      if (!a) return false;
+      return a.glass ? strike(a.glass, a.copy) : push(a.at, a.copy, a.dir);
+    },
+    clang(mob: Keeper, source?: string) {
+      if (mob.mission !== id || (source !== 'player' && source !== undefined)) return;
+      const t = now();
+      if (t - (mob.clangAt || 0) < 400) return;
+      mob.clangAt = t;
+      if (mob.missionAsleep) mob.missionAsleep = false;
+      getState().playSpatialSound?.('clang', [mob.position.x, mob.position.y, mob.position.z], 0.8, 24);
+      kit.say('mission.tower.said.shell');
+    },
+    use() {
+      if (!near(me(), REACH_M)) return false;
+      const m = mine();
+      if (chestNear(m)) return ask('treasure');
+      const room = roomAt(m.at);
+      if (!room) return false;
+      const glass = glassBy(m.at, USE_M - 0.6);
+      if (glass) return strike(glass, m.copy);
+      return room === 'works' && push(m.at, m.copy);
+    },
+    /** Nothing a player sets down stays put in a tower that turns (world/placeAtHit.js). */
+    sheds(x: number, y: number, z: number) {
+      if (!near({ x, z }, REACH_M)) return false;
+      const p = ownOf({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }).at;
+      return roomAt(p) !== null && (Math.abs(p.z) < ROOMS.hall.a || inAlcove(p, 0.5));
+    },
+    riseAt(fell: Xyz) {
+      const s = site();
+      if (!s || !record().seen || !near(fell, 22) || (ownOf(fell).copy === 'up' && !roomAt(ownOf(fell).at))) return null;
+      const w = world({ x: 0, h: 0, z: 13.5 });
+      return { kind: 'mission', x: w.x, z: w.z, y: w.y };
+    },
+    mark() { const s = site(); return s && !record().done ? { x: s.x, z: s.z, key: 'compass.tower', hideWithin: 16 } : null; },
+    killed(e: Keeper) { if (e?.mission === id && e.keeper) ask('keeper'); },
+
+    tick() {
+      if (!site() || !leadsWorld()) return;
+      const r = record(), t = now();
+      kit.hearOfIt();
+      const all = players().filter((p) => p.alive && near(p, 110));
+      const e = keeper();
+      if (!all.length) { if (e) { hurt = Infinity; kit.sweep(() => true); } return; }
+      const inside = all.filter((p) => near(p, REACH_M)).map((p) => ownOf(p)).map((p) => ({ ...p, room: roomAt(p.at) }));
+      if (!r.seen && inside.some((p) => p.room === 'attic')) ask('seen');
+      if (!r.works && stoneHome(r) && inside.some((p) => p.copy === 'down')) { pressAt ??= t; if (t - Math.max(pressAt, turnedAt) > 700) ask('works'); }
+      if (!r.works || r.keeper) return;
+      const inHall = inside.filter((p) => p.room === 'hall');
+      if (!inHall.length) { if (e && !inside.length) { hurt = e.health; remove(e); } return; }
+      ask('hall');
+      if (!e) {
+        const maxHealth = SLABBACK.health + SLABBACK.perLevel * Math.max(1, getState().level || 1);
+        const copy = inHall[0].copy, at = toCopy(copy, { ...KEEPER, n: copy === 'up' ? ROOMS.hall.n[1] : 0 });
+        kit.place('moss_brute', at, { keeper: true, missionBody: true, missionAsleep: true, crusted: true, health: Math.min(hurt, maxHealth), maxHealth, npcName: 'The Slabback', staggerUntil: t + 1500, speed: 1.5, missionStandoff: SLABBACK.standsM });
+        overUntil = 0;
+        return;
+      }
+      // The hall it lies in is the hall they stand in, whichever way up they came.
+      const p = ownOf(e.position);
+      if (!inHall.some((q) => q.copy === p.copy)) { setDown(e, inHall[0].copy, { x: p.at.x, z: p.at.z }, e.rotation); return; }
+      if (e.missionAsleep) {
+        e.staggerUntil = t + 1200;
+        if (inHall.some((q) => Math.hypot(q.at.x - p.at.x, q.at.z - p.at.z) < SLABBACK.wakeM && q.copy === p.copy && Math.abs(q.at.n - p.at.n) < 3)) {
+          e.missionAsleep = false;
+          e.staggerUntil = t + 1400;
+          getState().playSpatialSound?.('tortoiseWake', [e.position.x, e.position.y, e.position.z], 1, 50);
+        }
+        return;
+      }
+      if (overUntil && t > overUntil) { overUntil = 0; e.crusted = true; stompAt = t + SLABBACK.landsMs; e.staggerUntil = t + SLABBACK.riseMs; }
+      if (stompAt && t > stompAt) {
+        stompAt = 0;
+        Object.assign(e, { waveAt: t, waveX: e.position.x, waveZ: e.position.z });
+        getState().playSpatialSound?.('tortoiseStomp', [e.position.x, e.position.y, e.position.z], 1, 60);
+        getState().triggerCameraShake?.(1.6);
+      }
+      e.speed = 1.5 + 0.7 * (1 - e.health / e.maxHealth);
+    },
+
+    /** The head of the frame, before the lights, the player and the picture: a turn heard of is made here. */
+    before(stage: Stage) {
+      const t = now(), veil = { full: 0, edge: 0 };
+      if (carry && (!calm() || dimAt === null || t - carry.at >= DIM_MS)) over(stage);
+      if (dimAt !== null) {
+        const d = t - dimAt;
+        veil.full = d < DIM_MS ? d / DIM_MS : Math.max(0, 1 - (d - DIM_MS - 60) / CLEAR_MS);
+        if (d > DIM_MS + 60 + CLEAR_MS) dimAt = null;
+      }
+      if (roll) {
+        const left = rollLeft(t - roll.at, roll.side);
+        stage.camera.rotation.order = 'YXZ';
+        stage.camera.rotation.z = left ?? 0;
+        // The player's loop leaves the view's roll alone while this holds it (Components.jsx).
+        stage.camera.userData.rolling = left !== null;
+        veil.edge = Math.sin(Math.min(1, (t - roll.at) / ROLL_MS) * Math.PI);
+        if (left === null) { roll = null; veil.edge = 0; }
+      }
+      return veil;
+    },
+
+    /** The rest of the frame: the ground this browser's player stands on, and what falls on them. */
+    frame() {
+      if (!near(me(), REACH_M)) return;
+      const t = now(), { copy, at } = mine(), room = roomAt(at), s = getState();
+      const down = copy === 'up' ? 1 : -1, foot = at.n + down * (EYE_HEIGHT_M + 0.9);
+      if (room === 'library' && copy === 'up') {
+        if (!record().library && Math.abs(foot - PLATE.n) < 0.5 && Math.hypot(at.x - PLATE.x, at.z - PLATE.z) < PLATE.radius) ask('library');
+        if (Math.abs(foot - THORNS.n) < 0.45 && between(at.x, THORNS.x) && between(at.z, THORNS.z) && t - thornAt > THORN_REST_MS && s.isAlive !== false) {
+          thornAt = t;
+          const w = place(copy, at), out = place(copy, { ...at, z: at.z + 1 });
+          s.damagePlayer?.(THORN_DAMAGE, 'Thorns', w, 'tower-thorns');
+          s.playerRigidBodyRef?.current?.applyImpulse?.({ x: (out.x - w.x) * 15, y: 7, z: (out.z - w.z) * 15 });
+          kit.say('mission.tower.said.thorns');
+        }
+      }
+      const fell = stone().fallen;
+      if (!landed && fell) {
+        landed = true;
+        if (room === 'works') {
+          const c = stoneAt(record().stone, copy);
+          sound('stoneLand', c, 1, 50);
+          s.triggerCameraShake?.(1.2);
+          if (Math.abs(at.x - c.x) < 1.25 && Math.abs(at.z - c.z) < 1.25 && Math.abs(foot - c.n) < 1.6) {
+            const w = place(copy, at), out = place(copy, { ...at, x: at.x - Math.sign(c.x) });
+            s.damagePlayer?.(CRUSH_DAMAGE, 'The rolling stone', w, 'tower-stone');
+            s.playerRigidBodyRef?.current?.applyImpulse?.({ x: (out.x - w.x) * 16, y: 5, z: (out.z - w.z) * 16 });
+          }
+        }
+      }
+      if (room === 'hall') shove(copy);
+      const w = wave();
+      if (w && room === 'hall' && w.copy === copy && waveHit !== w.t) {
+        const m = me(), far = Math.hypot(m.x - w.x, m.z - w.z), over_ = m.y - EYE_HEIGHT_M - 0.9 - w.y;
+        if (Math.abs(far - w.r) < 0.45 && over_ < 0.55 && over_ > -1) { waveHit = w.t; s.damagePlayer?.(SLABBACK.waveDamage, 'The Slabback', w, 'slabback-wave'); }
+      }
+    },
+
+    reset() {
+      carry = null; roll = null; turnedAt = ledAt = pushedAt = thornAt = -Infinity; dimAt = null; stoneFrom = null; landed = true; waveHit = null; overUntil = stompAt = 0; hurt = Infinity; pressAt = null;
+      struck = { id: '', at: -Infinity };
+      kit.reset();
+    },
+  };
+
+  /** What a blow from `at` along `dir` meets of the tower's: a glass or the stone. */
+  function aimed(at: Xyz, dir: Xyz): { glass: string | null; copy: Copy; at: Own; dir: Own } | null {
+    if (!near(at, REACH_M)) return null;
+    const p = ownOf(at), d = kit.localDir(dir), own = { x: p.copy === 'up' ? -d.x : d.x, n: p.copy === 'up' ? -d.h : d.h, z: d.z };
+    const room = roomAt(p.at);
+    if (!room) return null;
+    const glass = glassBy(p.at, 4, own);
+    if (glass) return { glass, copy: p.copy, at: p.at, dir: own };
+    if (room !== 'works') return null;
+    const c = stoneAt(record().stone, p.copy), dx = c.x - p.at.x, dz = c.z - p.at.z;
+    const ahead = (dx * own.x + dz * own.z) / ((Math.hypot(dx, dz) || 1) * (Math.hypot(own.x, own.z) || 1)) > 0.5;
+    return ahead && Math.max(Math.abs(dx), Math.abs(dz)) < STONE_SIZE / 2 + 1.9 && Math.abs(p.at.n - c.n) < 1.6 ? { glass: null, copy: p.copy, at: p.at, dir: own } : null;
+  }
+}
