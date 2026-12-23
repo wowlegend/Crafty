@@ -93,7 +93,8 @@ export const world: World = {
     if (info.by === 'player') fillHeart(what as Meeting);
     // Told to friends whenever it is this player's doing or their beasts', even from inside a flight they follow for themselves.
     const was = stage.hush;
-    stage.hush = info.by === 'friend' || info.by === 'world';
+    // What a friend's own hand sets off here (a body they threw, fire of theirs that spreads) is worked out on this page alone.
+    stage.hush = info.by === 'world';
     switch (what) {
       case 'bolt': if (info.to) { show('bolt', 'storm', at, 240, 0.5 + 0.25 * (info.size ?? 1), heart(info.to)); sound('zap', at, 0.9 + Math.random() * 0.4, 25); } break;
       case 'run': show('motes', 'storm', at, 400, 1); show('ring', 'storm', low, 380, 1.8); break;

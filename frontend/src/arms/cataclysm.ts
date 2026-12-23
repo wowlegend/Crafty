@@ -17,7 +17,7 @@ import { HITSTOP } from '../game/trauma.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { playerBlow } from '../utils/combat.js';
 import type { PlayerId } from '../net/messages.ts';
-import { stage, type Mirrored } from '../powers/stage.ts';
+import { stage, stand, type Mirrored } from '../powers/stage.ts';
 import { reached, dragonOnLine, show } from './armsWorld.ts';
 import { freezeSea } from './iceWalk.ts';
 import { stagger } from './strike.ts';
@@ -44,9 +44,8 @@ const isKind = (kind: string): kind is Kind => Object.hasOwn(CATACLYSMS, kind);
 /** `theirs`: a friend called it, and here it only shows. */
 export function startCataclysm(kind: string, pos: Point, theirs?: PlayerId) {
   if (!isKind(kind) || !pos) return;
-  if (sky.length >= 4) sky.shift();
   const c: Cataclysm = { kind, at: worldNow(), x: pos.x, y: pos.y, z: pos.z, u: 0, next: 0, theirs };
-  sky.push(c);
+  stand(sky, 4, c);
   sound(kind === 'conductive' ? 'thunder' : kind === 'burning' ? 'ignite' : kind === 'frozen' ? 'freeze' : 'rune', c, 0.7);
 }
 

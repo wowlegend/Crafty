@@ -220,7 +220,9 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await expect.poll(hearts, { timeout: 15000 }).toBeLessThan(80);
     await shot(host, '9-battle');
     // The friend raises their guard: the next blow of a string leaves a quarter of itself.
-    await stand(guest, await body(guest), Math.PI);
+    // The heavy blow threw them back, out of reach.
+    await stand(guest, { x: at.x, y: at.y + 0.5, z: at.z - 3 }, Math.PI);
+    await expect.poll(async () => Math.abs((await friends(host))[0].z - (at.z - 3)), { timeout: 15000 }).toBeLessThan(0.6);
     await guest.keyboard.down('KeyE');
     await expect.poll(async () => (await friends(host))[0].guard, { timeout: 15000 }).toBe(1);
     const held = await hearts();

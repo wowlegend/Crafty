@@ -144,25 +144,35 @@ const within = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, 
 const pick = <T>(list: readonly T[], i: number): T => { const it = list[i]; if (it === undefined) throw RangeError(); return it; };
 const isElement = (el: Tint): el is Element => el !== 'steel' && el !== 'dust';
 /** The most of one thing a note may ask for, so that a page of another build, or a wrong one, fills nobody's sky. */
-const REACH_M = 16, LASTS_MS = 20000, THRONG = 70;
+const REACH_M = 16, LASTS_MS = 20000, THRONG = 70, FAR_M = 250;
+/** What is over in a moment: with nobody looking at this page it would all be kept for the moment they are back. */
+const PASSES: ReadonlySet<number> = new Set([NOTE.picture, NOTE.flight, NOTE.shade, NOTE.sky, NOTE.arms, NOTE.thrown, NOTE.sound, NOTE.goesOff, NOTE.pounds]);
+/** As `stand`, but one that stands there already only lasts on: it was told again for somebody new. */
+function standOnce<T extends Mirrored & Point & { until: number }>(list: T[], most: number, it: T) {
+  const old = list.find((s) => s.theirs === it.theirs && Math.hypot(s.x - it.x, s.y - it.y, s.z - it.z) < 0.15);
+  if (old) old.until = it.until; else stand(list, most, it);
+}
 
 /** Stand up what friend `id` told. Notes that make no sense are nothing. */
 export function shows(id: PlayerId, { o, a }: Told) {
   const was = { ...stage };
   Object.assign(stage, { hush: true, theirs: true });
-  for (const n of a) try { showOne(id, o, n); } catch (err) { if (!(err instanceof RangeError)) throw err; }
-  Object.assign(stage, was);
+  const seen = !me().away;
+  try {
+    for (const n of a) if (seen || !PASSES.has(n[0])) try { showOne(id, o, n); } catch (err) { if (!(err instanceof RangeError)) throw err; }
+  } finally { Object.assign(stage, was); }
 }
 function showOne(id: PlayerId, o: Triple, n: Note) {
   const now = worldNow();
-  const p = (i: number): Point => ({ x: o[0] + pick(n, i) / 10, y: o[1] + pick(n, i + 1) / 10, z: o[2] + pick(n, i + 2) / 10 });
+  const off = (i: number) => { const m = pick(n, i) / 10; if (Math.abs(m) > FAR_M) throw RangeError(); return m; };
+  const p = (i: number): Point => ({ x: o[0] + off(i), y: o[1] + off(i + 1), z: o[2] + off(i + 2) });
   const num = (i: number, per: number, lo: number, hi: number) => within(pick(n, i) / per, lo, hi);
   const till = (i: number) => now + within(pick(n, i) * 100, 0, LASTS_MS);
   const mark = { theirs: id, told: true };
   switch (n[0]) {
     case NOTE.picture: {
       if (pictures.length > THRONG) return;
-      const kind = pick(PICTURES, n[1]), at = p(3), to = n.length > 10 ? { x: n[8] / 10, y: n[9] / 10, z: n[10] / 10 } : undefined;
+      const kind = pick(PICTURES, n[1]), at = p(3), to = n.length > 10 ? { x: off(8), y: off(9), z: off(10) } : undefined;
       show(kind, pick(TINTS, n[2]), at, num(6, 0.1, 50, 5000), num(7, 10, 0, REACH_M), to && kind !== 'crescent' ? { x: at.x + to.x, y: at.y + to.y, z: at.z + to.z } : to);
       return;
     }
@@ -171,17 +181,17 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
       flights.push({ kind: pick(FLIGHTS, n[1]), el: pick(TINTS, n[2]), ...p(3), vx: num(6, 10, -80, 80), vy: num(7, 10, -80, 80), vz: num(8, 10, -80, 80), born: now, life: num(9, 0.1, 0, 4000), r: num(10, 10, 0.1, 6), size: num(11, 10, 0.1, 6), tilt: num(12, 100, -7, 7), hit: new Set(), worth: 0, by: 'friend', ...mark });
       return;
     case NOTE.patch: { const el = pick(TINTS, n[1]); if (isElement(el)) lay(el, p(2), num(5, 10, 0.2, 6), till(6) - now, 'friend', id); return; }
-    case NOTE.pillar: stand(pillars, 6, { el: pick(TINTS, n[1]), ...p(2), from: now, until: till(5), next: Infinity, n: num(6, 1, 1, 3), seed: Math.random(), ...mark }); return;
-    case NOTE.hole: stand(holes, 4, { ...p(1), r: num(4, 10, 0.5, REACH_M), from: now, until: till(5), power: 0, end: n[6] ? 1 : 0, seed: Math.random(), ...mark }); return;
+    case NOTE.pillar: standOnce(pillars, 6, { el: pick(TINTS, n[1]), ...p(2), from: now, until: till(5), next: Infinity, n: num(6, 1, 1, 3), seed: Math.random(), ...mark }); return;
+    case NOTE.hole: standOnce(holes, 4, { ...p(1), r: num(4, 10, 0.5, REACH_M), from: now, until: till(5), power: 0, end: n[6] ? 1 : 0, seed: Math.random(), ...mark }); return;
     case NOTE.shade: Object.assign(shade({ act: pick(ACTS, n[1]), el: pick(TINTS, n[2]), ...p(3), yaw: num(6, 100, -7, 7), ms: num(7, 0.1, 0, 5000), theirs: id }), mark); return;
-    case NOTE.idol: { const el = pick(CAST, n[1]); stand(idols, 1, { el, ...p(2), from: now, until: till(5), next: Infinity, n: num(6, 1, 1, 3), ...mark }); return; }
-    case NOTE.spike: stand(spikes, 26, { ...p(1), yaw: num(4, 100, -7, 7), h: num(5, 10, 0.3, 4), from: now, until: till(6), seed: Math.random(), ...mark }); return;
+    case NOTE.idol: { const el = pick(CAST, n[1]); standOnce(idols, 1, { el, ...p(2), from: now, until: till(5), next: Infinity, n: num(6, 1, 1, 3), ...mark }); return; }
+    case NOTE.spike: standOnce(spikes, 26, { ...p(1), yaw: num(4, 100, -7, 7), h: num(5, 10, 0.3, 4), from: now, until: till(6), seed: Math.random(), ...mark }); return;
     case NOTE.sea: { const at = p(1); freezeSea(at.x, at.z, num(4, 10, 1, REACH_M)); return; }
     case NOTE.sky: startCataclysm(pick(SKIES, n[1]), p(2), id); return;
     case NOTE.arms: {
       if (armsPictures.length > 36) return;
       const kind = pick(ARMS, n[1]), at = p(2), r = num(6, 10, 0, REACH_M), color = `#${within(pick(n, 7), 0, 0xffffff).toString(16).padStart(6, '0')}`, way = { dx: num(8, 100, -1, 1), dz: num(10, 100, -1, 1) };
-      armsShow(kind, num(5, 0.1, 50, 3000), { ...at, seed: Math.random(), r, color, ...way, tx: at.x + n[8] / 10, ty: at.y + n[9] / 10, tz: at.z + n[10] / 10, wide: num(11, 100, 0.02, 0.4), bare: n[11] > 0 });
+      armsShow(kind, num(5, 0.1, 50, 3000), { ...at, seed: Math.random(), r, color, ...way, tx: at.x + off(8), ty: at.y + off(9), tz: at.z + off(10), wide: num(11, 100, 0.02, 0.4), bare: n[11] > 0 });
       if (kind === 'quake' && n[11]) thud({ at, weight: 2, rolls: Math.min(9, r / 0.7), hot: n[11] === 2 });
       return;
     }

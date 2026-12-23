@@ -922,6 +922,7 @@ describe('one leaves the other playing', () => {
       const me = w[who], other = me.other;
       away(me);
       await w.seconds(1);
+      if (what.includes('tab')) expect(me.game.players.players()[0].away, 'their own page knows it').toBe(true);
       expect(await stopped(w, other)).toEqual([]);
       back(me);
       await w.seconds(1);
