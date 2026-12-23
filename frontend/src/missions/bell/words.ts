@@ -5,7 +5,7 @@ export const WORDS: Words = {
   en: {
     'compass.bell': 'SUNKEN BELL {m}m',
     'mission.bell.title': 'The Sunken Bell',
-    'mission.bell.heard': 'Far off, a bell rings under the ground. Follow SUNKEN BELL on the compass.',
+    'mission.bell.heard': 'Far off, a bell rings under the ground. Follow the scroll on the compass.',
     'mission.bell.go.dig': 'dig out the sand in the arch: look at it and hold attack',
     'mission.bell.go.ring': 'the hall is full of water. Strike the bell beside you',
     'mission.bell.go.bars': 'swim west and send a spell through the bars, at the bell behind them',
@@ -32,7 +32,7 @@ export const WORDS: Words = {
   'zh-CN': {
     'compass.bell': '沉钟 {m}米',
     'mission.bell.title': '沉没之钟',
-    'mission.bell.heard': '远处的地底传来钟声。跟着罗盘上的“沉钟”走。',
+    'mission.bell.heard': '远处的地底传来钟声。跟着罗盘上的卷轴走。',
     'mission.bell.go.dig': '挖开拱门里的沙子：看着它，按住攻击',
     'mission.bell.go.ring': '大厅灌满了水。敲响你身边的钟',
     'mission.bell.go.bars': '向西游，隔着栏杆用法术击中后面的钟',
