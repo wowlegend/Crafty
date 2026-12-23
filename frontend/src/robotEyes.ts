@@ -6,7 +6,7 @@ import { lootDropsQuery, mobsQuery } from './ecs/world.ts';
 import { missionRuns } from './missions/live.ts';
 import { bossCombat } from './game/bossCombat.js';
 import { worldNow } from './game/worldClock.js';
-import { met } from './powers/deeds.ts';
+import { met } from './powers/met.ts';
 
 const ship = Object.freeze({ hull: () => GameMethods.ship?.hull() ?? null, aboard: () => GameMethods.ship?.aboard() ?? false });
 
