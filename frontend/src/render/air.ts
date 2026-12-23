@@ -10,7 +10,7 @@ import { hazeOf, skyWeather } from './skyWeather.ts';
 type ByHour = readonly [night: number, horizon: number, golden: number, day: number];
 /** Metres over which clear air hides all but a third of what lies behind it, by the sun's height: night, the sun on the
  *  horizon, golden hour, full day. */
-export const CLEAR: ByHour = [1400, 1400, 1600, 2000];
+export const CLEAR: ByHour = [1400, 1400, 1700, 2700];
 /** How much of the mist's full thickness (MIST_FULL) lies there at the same hours, sunrise and sunset. */
 export const MIST_DAWN: ByHour = [0.42, 1, 0.55, 0.015];
 export const MIST_DUSK: ByHour = [0.42, 0.7, 0.22, 0.015];
@@ -40,7 +40,7 @@ export type Air = ReturnType<typeof makeAir>;
 const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 /** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky) and the weather, into `out`. */
-export function airOf(f: Pick<SkyFrame, 'sunDir' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather) {
+export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather) {
   const s = f.sunDir[1] / 0.53; // the sun stands about 32 degrees up at noon (render/sunArc.js)
   const boss = Math.min(1, Math.max(0, mood - 1)), storm = f.storm;
   const rising = f.sunDir[0] * RISE[0] + f.sunDir[2] * RISE[1] > 0;
@@ -48,7 +48,10 @@ export function airOf(f: Pick<SkyFrame, 'sunDir' | 'storm' | 'skyHorizon' | 'fog
   // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
   out.clear = 1 / (thin + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss);
   out.mist = MIST_FULL * pick(rising ? MIST_DAWN : MIST_DUSK, s) * (1 - boss) * (1 + storm * 0.5);
-  out.color.copy(f.skyHorizon).lerp(f.fog, boss);
+  // By day the sky's palest band lies along the horizon; the air over the land is lit by the blue above it, or hills go to milk.
+  // In a fog, a blizzard or a dust storm milk is what it is: no blue reaches the ground through it.
+  const closed = Math.max(storm, Math.min(1, hazeOf(weather) / 0.006));
+  out.color.copy(f.skyHorizon).lerp(f.skyMid, 0.42 * f.daylight * (1 - closed)).lerp(f.fog, boss);
   // The glow round the sun is the sky's own (render/colourScript.js glow), laid over the horizon's colour.
   out.warmth = Math.min(1, f.glowStrength * 1.5) * (1 - storm * 0.8);
   out.sunward.copy(f.glowColor).lerp(out.color, 0.25);
