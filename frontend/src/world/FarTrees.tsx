@@ -103,7 +103,7 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
       mesh.visible = mesh.geometry.instanceCount > 0;
       if (old) { old.atlas.colour.dispose(); old.atlas.shape.dispose(); old.material.dispose(); }
     }
-    if (source.seed === null) return;
+    if (source.world === null) return;
     uReach.value.set(full, thin);
     const f = field.current, { x, z } = camera.position, cell = TREE_TILE / 4;
     const at = `${source.generation},${thin},${Math.round(x / cell)},${Math.round(z / cell)}`;

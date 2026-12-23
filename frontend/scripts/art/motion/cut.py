@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from beast import Beast
 from rig import Pose, rot
 from source import Source
 from wear import Wearer, between, grip_path
@@ -44,12 +45,14 @@ class Cut:
     up: float = 1.0                 # share kept of how far the feet leave the ground (a leap is trimmed)
     then: tuple = None              # (from ms, clip name): eases into another clip's first pose
     lean: list = None               # [(ms, {joint: (x, y, z)})]: turns laid on top, degrees, about the body's own axes
+    also: dict = None               # {joint: [(ms, (x, y, z))]}: the same for one joint with keys of its own: an ear, an eyelid
     air: bool = False               # the hips' height is the game's to give: take it out
     aside: bool = False             # keep the sideways travel in the root too
     pole: bool = False              # the shaft lies through both hands (wear.py): a spear
     stance: float = 1.0
     reach: float = 1.0
-    hand: str = 'R'                 # the hand that strikes
+    give: dict = None               # a beast's: how much of the dog's bend a joint of its trunk takes (beast.py)
+    hand: str = 'R'                 # what strikes: a hand, or 'J', the jaws
     note: str = ''
 
 
@@ -68,7 +71,11 @@ class Made:
         s = Source(cut.src, mirror=cut.mirror)
         if cut.face:
             s.turned(cut.face)
-        w = Wearer(body, s, second=cut.second, stance=cut.stance, reach=cut.reach, pole=cut.pole)
+        beast = body.has('hock_L')
+        if beast:
+            w = Beast(body, s, stance=cut.stance, give=cut.give)
+        else:
+            w = Wearer(body, s, second=cut.second, stance=cut.stance, reach=cut.reach, pole=cut.pole)
         ms1 = cut.keys[-1][0]
         self.fps = cut.fps
         self.n = max(2, int(round(ms1 / 1000 * cut.fps)) + 1)
@@ -97,14 +104,13 @@ class Made:
         poses = []
         for i, f in enumerate(fr):
             fm = s.at(f)
-            if cut.up != 1:
+            if cut.up != 1 and not beast:
                 low = min(fm.P('LeftToeBase')[1], fm.P('RightToeBase')[1]) - s.rest[s.ix['LeftToeBase']][1]
                 fm._P = fm._P - [0, max(0.0, low) * (1 - cut.up), 0]
             lean = None
-            if cut.lean:
-                lean = {}
-                for j in {j for _, d in cut.lean for j in d}:
-                    lean[j] = [float(curve([(t, d.get(j, (0, 0, 0))[c]) for t, d in cut.lean], self.ms[i])) for c in range(3)]
+            if cut.lean or cut.also:
+                tracks = {j: [(t, d.get(j, (0, 0, 0))) for t, d in cut.lean or []] for j in {j for _, d in cut.lean or [] for j in d}} | (cut.also or {})
+                lean = {j: [float(curve([(t, v[c]) for t, v in keys], self.ms[i])) for c in range(3)] for j, keys in tracks.items()}
             poses.append(w.pose(fm, away=root[i], lean=lean))
         if cut.then and others:
             t0, name = cut.then
@@ -154,7 +160,7 @@ def mix(p, q, u):
 def slide(made):
     """How fast the soles that are down slip over the ground, m/s: the root's way and the feet's together. Median and worst tenth."""
     b, out = made.body, []
-    for f in ('foot_L', 'foot_R'):
+    for f in ('foot_L', 'foot_R', *(('hand_L', 'hand_R') if b.has('hock_L') else ())):
         at = np.array([p.world(f)[1] for p in made.poses]) + made.root
         down = at[:, 1] < b.at(f)[1] + 0.025
         v = np.linalg.norm(np.diff(at[:, [0, 2]], axis=0), axis=1) * made.fps
