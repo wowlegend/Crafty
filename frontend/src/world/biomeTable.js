@@ -78,6 +78,9 @@ for (const [k, v] of Object.entries(BIOMES)) v.name = k;
 
 export const BIOME_NAMES = Object.keys(BIOMES);
 export const BIOME_ID = Object.fromEntries(BIOME_NAMES.map((n, i) => [n, i]));
+/** Whose tint a column's ground takes: its own biome's, but a beach is golden in every biome, and under a jungle's green its
+ *  sand was olive. */
+export const groundBiomeId = (biome, surfaceBlock) => (surfaceBlock === BIOMES.desert.surfaceBlock && BIOMES[biome]?.surfaceBlock !== surfaceBlock ? BIOME_ID.desert : BIOME_ID[biome] ?? 0);
 
 /** PURE. '#rrggbb' -> [r,g,b] in 0..1, the form a shader uniform wants. */
 export function hexToRgb01(hex) {
