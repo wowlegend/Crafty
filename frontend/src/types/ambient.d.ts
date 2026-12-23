@@ -35,6 +35,21 @@ declare module 'three/src/renderers/WebGLRenderer.js' {
     backend?: any;
   }
 }
+// The cascades' own step, which fits them to the view; three's types leave it out as private.
+declare module 'three/examples/jsm/csm/CSMShadowNode.js' {
+  interface CSMShadowNode {
+    _updateShadowBounds(): void;
+  }
+}
+// Of three's nodes: a read's mip level may be a plain number, as everywhere else a node is asked for, and a matrix has columns.
+declare module 'three/src/nodes/core/Node.js' {
+  interface NodeExtensions<TNodeType> {
+    level(mip: number): this;
+  }
+  interface Mat4Extensions {
+    element(column: number): import('three/webgpu').Node<'vec4'>;
+  }
+}
 
 declare global {
   interface Window {

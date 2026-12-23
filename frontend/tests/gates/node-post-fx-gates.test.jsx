@@ -34,7 +34,7 @@ const { TIERS } = await import('../../src/render/quality.js');
 const { mountR3F } = await import('./_r3f.jsx');
 const { ChainDrawsAlone, NodePostFxSlot, setNodePostFx, nodePostFx } = await import('../../src/render/postFxSlot.jsx');
 const { skyFrameRef, MOOD_GRADE } = await import('../../src/render/mood');
-const { MoodGradeDriver } = await import('../../src/render/MoodGradeDriver.jsx');
+const { MoodGradeDriver } = await import('../../src/render/MoodGradeDriver.ts');
 const { EffectComposerContext } = await import('@react-three/postprocessing');
 
 /**
