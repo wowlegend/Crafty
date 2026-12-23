@@ -12,6 +12,7 @@ import { pineShape, acaciaShape, swampShape, jungleShape } from './foliage.js';
 import { computeHeight, landBeforeMissions } from './heightAt.js';
 import { stampMissions, wardAt } from '../missions/stamp.js';
 import { missionTreeless } from '../missions/sites.js';
+import { onPupTrail } from '../missions/pup/where.js';
 import { aboveTreeLine } from './columnSurface.js';
 import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
@@ -717,7 +718,7 @@ function generateChunkData(cx, cz) {
       }
 
       const fh = surfaceY > SEA_LEVEL && hearthDistance(worldX, worldZ) > HEARTH_CLEAR
-        && !missionTreeless(noise2D, worldX, worldZ, landBeforeMissions(noise2D))
+        && !missionTreeless(noise2D, worldX, worldZ, landBeforeMissions(noise2D)) && !onPupTrail(noise2D, worldX, worldZ)
         ? computeHeight(noise2D, worldX, worldZ) : null;
       treeCells.length = 0;
       treeVals.length = 0;

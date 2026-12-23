@@ -4,6 +4,7 @@ import { climateNoise } from '../world/climate.js';
 import { computeHeight, landBeforeMissions } from '../world/heightAt.js';
 import { madeAt, wardAt } from './stamp.js';
 import { missionSites } from './sites.js';
+import { pupSite } from './pup/where.js';
 
 /** What a mission made of the cell: 'stone', 'crack' or 'soft', or null where the ground is the world's. */
 export function wardHere(x, y, z) {
@@ -30,10 +31,12 @@ export function takenByMission(x, y, z) {
   return now - before > 1 && y >= before - 1 && y < now - 0.5;
 }
 
-/** This world's mission sites by id (missions/sites.js). */
+let here = { noise: null, sites: null };
+/** This world's mission sites by id: the ones built into the land (missions/sites.js) and the Lost Pup's trail over it. */
 export function sitesHere() {
   const noise = climateNoise();
-  return missionSites(noise, landBeforeMissions(noise));
+  if (here.noise !== noise) here = { noise, sites: Object.freeze({ ...missionSites(noise, landBeforeMissions(noise)), pup: pupSite(noise) }) };
+  return here.sites;
 }
 
 /** The packed sand that gives way with `cell`: the cell, then every one touching it that is still sand. */
