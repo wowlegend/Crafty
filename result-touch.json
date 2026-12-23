@@ -1,0 +1,39 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 15,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.337,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "touch-jump at 954,497 is covered by div.counter-body crate",
+   "out": null,
+   "game": 16.764,
+   "real": 4.212399999999994,
+   "did": {
+    "steps": 508,
+    "swings": 10,
+    "casts": 9,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 164
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  }
+ ]
+}
