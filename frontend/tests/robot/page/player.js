@@ -1,7 +1,7 @@
 // player.js: the robot as a player. It turns, walks, fights, digs, builds and talks through its hands (hands.js) on what
 // it sees (see.js), a step of game time at a time. Every wait has a limit in game time and says what it waited for, so a
 // run stops at the first thing a player could not get past, and names it.
-import { S, body, eye, eyes, far, foes, state, villager } from './see.js';
+import { S, body, eye, eyes, far, foes, openPanel, state, villager } from './see.js';
 import { byId } from './hands.js';
 
 export const STEP_MS = 33;
@@ -43,6 +43,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       if (p) {
         const until = clock.realNow() + 8000;
         while (clock.landWanted(chunk(p.x), chunk(p.z), 2) && clock.realNow() < until) await clock.breathe();
+        if (clock.realNow() >= until) log(`land asked for and not come in 8 s: ${clock.landLost().slice(0, 12).join(' ')}, standing in chunk ${chunk(p.x)}_${chunk(p.z)}`);
         if (last) { const d = far(p, last); if (d < 3) tally.metres += d; }
         last = { x: p.x, z: p.z };
       }
@@ -212,10 +213,13 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   async function talkTo(role, done, what) {
     for (let i = 0; i < 6; i++) {
       if (done()) return;
-      await walk(() => villager(role)?.position ?? fail(`no ${role} in the world`), { within: 2.6, limit: 90, what: `the ${role}` });
+      await walk(() => villager(role)?.position ?? fail(`no ${role} in the world`), { within: Math.max(1.1, 2.6 - i * 0.4), limit: 90, what: `the ${role}` });
       await face(() => { const v = villager(role).position; return { x: v.x, y: v.y + 1, z: v.z }; });
+      const toast = document.body.textContent.includes('Nobody near enough');
       await talk();
       if (done()) return;
+      if (openPanel().length) { log(`talking to the ${role} opened ${openPanel()}`); await close(); }
+      if (!toast && document.body.textContent.includes('Nobody near enough')) log(`the ${role} stands ${far(villager(role).position, eye()).toFixed(1)} m away and the game says nobody is near enough to talk to`);
       await seconds(1);
     }
     fail(`talked to the ${role} six times without ${what}`);
@@ -231,11 +235,25 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     }
     fail('the game never took the controls back');
   }
+  /** Close whatever is open the way a player does, and take the controls back. */
+  async function close() {
+    for (let i = 0; i < 4 && openPanel().length; i++) {
+      if (hands.kind === 'keys') hands.key('Escape');
+      else {
+        const x = [...document.querySelectorAll('[role="dialog"] button, [data-testid$="-close"]')].find((b) => /close|关闭/i.test(b.getAttribute('aria-label') ?? '') || /-close$/.test(b.dataset.testid ?? ''));
+        if (!x) fail('an open panel has no close button');
+        hands.tap(x, 'the close button');
+      }
+      await seconds(0.6);
+    }
+    if (openPanel().length) fail('a panel would not close');
+    await play();
+  }
   const show = (id, limit = 5) => until(() => byId(id), limit, `${id} on the screen`);
   async function tap(id, limit = 5) { hands.tap(await show(id, limit), id); await step(2); }
 
   return {
-    hands, tally, said, log, fail, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, talkTo, play, show, tap, still,
+    hands, tally, said, log, fail, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, talkTo, play, close, show, tap, still,
     limit: (ms) => { stopAt = clock.realNow() + ms; },
   };
 }

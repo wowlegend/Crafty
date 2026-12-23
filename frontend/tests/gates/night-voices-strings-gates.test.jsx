@@ -13,8 +13,8 @@ import { useGameStore } from '../../src/store/useGameStore';
  * A LAZY CHUNK BRINGS ITS OWN VOICES AND STRINGS (W3-A task script, unit U1; DECISIONS 2026-11-01 (W3-A PR C) item 498).
  * The night's code loads after the world is built (src/night/night.js), so the sound bank and the string tables take
  * additions at run time:
- *   - registerVoices (SoundManager.jsx): a voice added while the provider is up is synthesised into its bank at once and
- *     plays through playSound; one added before the provider mounts is built when it does; a name the bank already holds
+ *   - registerVoices (SoundManager.jsx): a voice added while the provider is up is in its bank at once, made the first
+ *     time it is asked for (audio/voiceBank.js), and plays through playSound; one added before the provider mounts is in too; a name the bank already holds
  *     is refused, so a chunk can never replace a voice the game ships.
  *   - mergeStrings (night/nightStrings.js, in the night chunk): en and zh-CN together, never one without the other; a key the tables hold keeps its
  *     text (a different text throws), and merging the same table again changes nothing (a chunk retried after a failed
@@ -78,12 +78,12 @@ describe('registerVoices', () => {
     expect(bank.sounds.gateEarlyVoice?.tag, 'the voice added before the mount is not in the bank').toBe('early');
   });
 
-  it('builds a voice added while the provider is up into its bank at once, and plays it', () => {
+  it('a voice added while the provider is up is in its bank at once, made once, and plays', () => {
     render(createElement(SoundProvider, null, createElement(Probe)));
     const late = maker('late');
     act(() => { registerVoices({ gateLateVoice: late }); });
-    expect(late.builtOn.length, 'the voice was not built on the live context exactly once').toBe(1);
     expect(bank.sounds.gateLateVoice?.tag, 'the live bank does not hold the added voice').toBe('late');
+    expect(late.builtOn.length, 'the voice was not built on the live context exactly once').toBe(1);
     act(() => { bank.playSound('gateLateVoice'); });
     expect(started.filter((b) => b?.tag === 'late').length, 'playSound did not start the added voice').toBe(1);
   });

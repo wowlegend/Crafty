@@ -91,7 +91,7 @@ export function LightMotes({ count = DEFAULT_COUNT }) {
   });
 
   return (
-    <instancedMesh ref={meshRef} args={[null, null, count]} frustumCulled={false} renderOrder={2}>
+    <instancedMesh ref={meshRef} args={[null, null, count]} matrixAutoUpdate={false} frustumCulled={false} renderOrder={2}>
       <planeGeometry args={[0.5, 0.5]} />
       <primitive object={material} attach="material" />
     </instancedMesh>

@@ -1,0 +1,66 @@
+// _gpuPasses.mjs — what each render pass of a frame costs on the graphics card, read with WebGPU's own timestamps from
+// outside the game: play-perf.mjs --passes.
+
+/** IN THE PAGE, before the game: stamps every render pass of one frame at a time once window.__passes.on is set. */
+export function stampPasses() {
+  if (typeof GPUDevice === 'undefined') return;
+  const MOST = 2000;
+  const P = window.__passes = { on: false, frames: 0, by: {}, why: 'no device asked for' };
+  let device = null, set, out, free = true, open = null;
+  const wrap = (proto, name, make) => { const own = proto[name]; proto[name] = make(own); };
+  wrap(GPUAdapter.prototype, 'requestDevice', (own) => async function requestDevice(...a) {
+    const d = await own.apply(this, a);
+    if (!d.features.has('timestamp-query')) { P.why = 'this card gives no timestamps'; return d; }
+    device = d; P.why = null;
+    set = d.createQuerySet({ type: 'timestamp', count: MOST });
+    out = d.createBuffer({ size: MOST * 8, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
+    return d;
+  });
+  const sizeOf = new WeakMap(), of = new WeakMap();
+  wrap(GPUTexture.prototype, 'createView', (own) => function createView(...a) { const v = own.apply(this, a); sizeOf.set(v, this); return v; });
+  wrap(GPUDevice.prototype, 'createRenderPipeline', (own) => function createRenderPipeline(d) { const p = own.call(this, d); try { p.label ||= d.label; } catch { /* sealed */ } return p; });
+  wrap(GPUCommandEncoder.prototype, 'beginRenderPass', (own) => function beginRenderPass(d) {
+    if (!open || open.length * 2 + 2 > MOST || d.timestampWrites) return own.call(this, d);
+    const at = d.colorAttachments?.filter(Boolean)[0]?.view ?? d.depthStencilAttachment?.view, t = sizeOf.get(at);
+    const note = { size: t ? `${Math.max(1, t.width)}x${Math.max(1, t.height)}` : '?', targets: d.colorAttachments?.filter(Boolean).length ?? 0, draws: 0, first: '' };
+    const i = open.push(note) - 1;
+    const pass = own.call(this, { colorAttachments: d.colorAttachments, depthStencilAttachment: d.depthStencilAttachment, occlusionQuerySet: d.occlusionQuerySet, label: d.label, timestampWrites: { querySet: set, beginningOfPassWriteIndex: i * 2, endOfPassWriteIndex: i * 2 + 1 } });
+    of.set(pass, note);
+    return pass;
+  });
+  wrap(GPURenderPassEncoder.prototype, 'setPipeline', (own) => function setPipeline(p) { const n = of.get(this); if (n && !n.first) n.first = p.label.replace(/^renderPipeline_|_\d+$/g, ''); return own.call(this, p); });
+  for (const k of ['draw', 'drawIndexed']) wrap(GPURenderPassEncoder.prototype, k, (own) => function counted(...a) { const n = of.get(this); if (n) n.draws += 1; return own.apply(this, a); });
+  const read = async (notes) => {
+    const bytes = notes.length * 16;
+    const got = device.createBuffer({ size: bytes, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const e = device.createCommandEncoder();
+    e.resolveQuerySet(set, 0, notes.length * 2, out, 0);
+    e.copyBufferToBuffer(out, 0, got, 0, bytes);
+    device.queue.submit([e.finish()]);
+    await got.mapAsync(GPUMapMode.READ);
+    const t = new BigUint64Array(got.getMappedRange());
+    const seen = {};
+    notes.forEach((n, i) => {
+      const what = `${n.size} ${n.targets ? `x${n.targets}` : 'depth'} ${n.first || 'clear'}`;
+      const key = `${what} #${seen[what] = (seen[what] ?? 0) + 1}`;
+      const b = P.by[key] ??= { ms: 0, draws: 0, n: 0 };
+      b.ms += Math.max(0, Number(t[i * 2 + 1] - t[i * 2])) / 1e6; b.draws += n.draws; b.n += 1;
+    });
+    P.frames += 1;
+    got.destroy();
+  };
+  const raf = window.requestAnimationFrame.bind(window);
+  const turn = () => {
+    if (open?.length) { const notes = open; open = null; free = false; read(notes).catch((err) => { P.why = String(err); }).finally(() => { free = true; }); } else open = null;
+    if (P.on && device && free) open = [];
+    raf(turn);
+  };
+  raf(turn);
+}
+
+/** The passes that cost most, in milliseconds a frame: [what, ms, draws]. */
+export function passTable({ by, frames, why }, top = 24) {
+  if (!frames) return { why: why ?? 'no frame was stamped' };
+  const rows = Object.entries(by).map(([what, b]) => [what, +(b.ms / frames).toFixed(2), +(b.draws / frames).toFixed(1)]).sort((a, b) => b[1] - a[1]);
+  return { frames, totalMs: +rows.reduce((a, r) => a + r[1], 0).toFixed(1), rows: rows.slice(0, top) };
+}

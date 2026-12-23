@@ -4,6 +4,7 @@
 //   hawk   up, then down on the monster in view, with a bolt for each of the nearest
 //   golem  draws everything about it in, then brings both fists down on them
 // The arms' chunk owns it (arms/ArmsVfx.jsx steps it on the world's clock and hands `GameMethods.beastPower` out).
+import { beastAct } from '../game/beastAct.ts';
 import * as THREE from 'three';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
@@ -53,6 +54,8 @@ export function startBeastPower(form: string, dealt: number, camera: THREE.Camer
   const flat = Math.hypot(_look.x, _look.z) || 1;
   act = { form, dealt, from: now, dx: _look.x / flat, dz: _look.z / flat, hit: new Set(), next: 0, dragon: false, done: false };
   restUntil = now + POWERS[form].ms + POWER_REST_MS;
+  beastAct.form = form;
+  beastAct.from = now;
   const s = useGameStore.getState();
   if (form === 'fire' || form === 'ice') {
     const { mps } = POWERS[form];

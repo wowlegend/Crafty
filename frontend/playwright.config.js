@@ -22,7 +22,7 @@ export default defineConfig({
   fullyParallel: false, // one vite dev + shared in-page game state -> serialize
   workers: Number(process.env.E2E_WORKERS || 1),
   retries: process.env.CI ? 2 : 0,
-  // The json report is what the guard and the shards read (scripts/ci/guard.mjs, shards.mjs).
+  // The json report is what the guard and the shards read (scripts/ci/guard.mjs, full-suite.mjs).
   reporter: process.env.CI
     ? [['github'], ['list'], ['json', { outputFile: 'test-results/results.json' }]]
     : 'list',
@@ -51,7 +51,7 @@ export default defineConfig({
     // source from the dev server instead.
     command: DEV ? `npx vite --port ${PORT} --strictPort --no-open` : `npx vite build --mode e2e --logLevel warn && npx vite preview --mode e2e --outDir build-e2e --port ${PORT} --strictPort --no-open`,
     url: URL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI || !!process.env.E2E_SERVED, // scripts/ci/full-suite.mjs serves one for all its runs
     timeout: 120000,
   },
 });

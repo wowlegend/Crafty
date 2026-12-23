@@ -1,6 +1,6 @@
 // postFx — the post-processing chain's lifetime helpers (plan docs/superpowers/plans/2026-10-27-crafty-steady-cool.md,
-// items b and c). The chain itself is still declared in GameScene.jsx (PostFX), because the effect-chain gates read it
-// there; this file holds what that declaration cannot express.
+// items b and c). The chain itself is declared in render/postChain.jsx (PostFX);
+// this file holds what that declaration cannot express.
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { Vector2 } from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -9,7 +9,7 @@ import { BloomEffect, GodRaysEffect } from 'postprocessing';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { useGameStore } from '../store/useGameStore';
 import { TIERS } from './quality.js';
-import { getViewmodel, oneDepthCopy } from './viewmodel.js';
+import { viewmodelPass, oneDepthCopy } from './viewmodelPass.js';
 import { skyFrameRef } from './mood';
 import { shaftStrength } from './sunShafts.js';
 import { litStateVersion } from './litStateVersion.js';
@@ -124,7 +124,7 @@ export function liveEffects(composer, out = { godRays: null, bloom: null }) {
 
 /**
  * Mount inside <EffectComposer>. Each frame: find the live effects and apply the tier and the horizon, and keep the
- * composer to one depth copy a frame (render/viewmodel.js oneDepthCopy) — transient
+ * composer to one depth copy a frame (render/viewmodelPass.js oneDepthCopy) — transient
  * getState() reads (Game-Loop Isolation), and write-on-change, so an unchanged frame costs a few comparisons. Per frame
  * rather than in an effect because the composer builds its passes in ITS layout effect, after its children's, and a
  * sticky first mount (GodRays) arrives with defaults that must be corrected before it draws.
@@ -138,7 +138,7 @@ export function PostTierDriver() {
     const st = useGameStore.getState();
     liveEffects(ctx && ctx.composer, fx);
     applyPostTier(fx, TIERS[st.qualityTier] || TIERS.low, st.sunAboveHorizon, shaftStrength(skyFrameRef.current.sunDir[1]));
-    oneDepthCopy(ctx && ctx.composer, getViewmodel().pass);
+    oneDepthCopy(ctx && ctx.composer, viewmodelPass());
   });
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -152,13 +152,13 @@ export function PostTierDriver() {
         // The LIVE threshold (BloomEffect keeps it on its luminance material; the prop is only the first value), for the
         // light-colour plan's bloom grammar.
         bloomThreshold: live.bloom ? live.bloom.luminanceMaterial.threshold : null,
-        // The live composer's passes in the order it runs them (tests/e2e/smoke.spec.js: the hands right after the world).
+        // The live composer's passes in the order it runs them (tests/e2e/viewmodel.spec.js: the hands right after the world).
         passes: ctx && ctx.composer ? ctx.composer.passes.map((p) => p.name) : null,
         // three's live counters: textures/geometries resident on the GPU, programs linked.
         textures: gl ? gl.info.memory.textures : null,
         programs: gl && gl.info.programs ? gl.info.programs.length : null,
         // The lights-state version lit materials were last drawn under (render/litStateVersion.js): it moves exactly
-        // when a light-count change re-links lit shaders (tests/e2e/gl-churn.spec.js).
+        // when a light-count change re-links lit shaders (tests/e2e/light-pool.spec.js).
         litLightsVersion: gl ? litStateVersion(scene, gl.properties) : null,
       };
     });

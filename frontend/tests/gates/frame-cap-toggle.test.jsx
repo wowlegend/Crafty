@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
-import { SettingsPanel } from '../../src/ui/GamePanels.jsx';
+import { SettingsPanel } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // THE FRAME-RATE SETTING, THROUGH ITS BUTTON (plan 2026-09-23-crafty-perf-heat-ipad, Task 4).
@@ -23,17 +23,17 @@ afterEach(cleanup);
 const toggle = () => screen.getByTestId('frame-cap-toggle');
 
 describe('Settings — Frame Rate', () => {
-  it('reads 60 when capped, and a click switches to Unlimited and back', () => {
+  it('is off when capped at 60, and a click takes the cap off and puts it back', () => {
     render(<SettingsPanel onClose={() => {}} showStats={false} setShowStats={() => {}} />);
-    expect(toggle().textContent, 'the capped state reads as Unlimited').toMatch(/60/);
+    expect(toggle().getAttribute('aria-checked'), 'the capped state reads as smooth').toBe('false');
 
     fireEvent.click(toggle());
     expect(useGameStore.getState().frameCap, 'the click did not change the cap').toBe(0);
-    expect(toggle().textContent, 'Unlimited does not say so on its button').toMatch(/Unlimited/);
+    expect(toggle().getAttribute('aria-checked'), 'the switch does not say it is on').toBe('true');
 
     fireEvent.click(toggle());
     expect(useGameStore.getState().frameCap, 'a second click did not restore the cap').toBe(60);
-    expect(toggle().textContent).toMatch(/60/);
+    expect(toggle().getAttribute('aria-checked')).toBe('false');
   });
 
   it('names what the choice does for a screen reader', () => {
@@ -46,7 +46,7 @@ describe('Settings — Frame Rate', () => {
 //
 // Every control is driven and the clock is read after each one, so the failure names the control. The panel is
 // rendered with every optional row it has. Buttons are re-queried after each click, so a row a click mounts is clicked
-// too. Every slider is driven to its min and its max. This drives only buttons and range sliders, so the census
+// too. Every slider is driven to its min and its max. This drives only buttons, switches and range sliders, so the census
 // fails on any other control a player can reach: by native element, by ARIA widget role, or by a tab stop on anything
 // else. It runs on mount and after every click. An element with only a click handler (no role, no tab stop) is invisible
 // to it, as it is to a keyboard.
@@ -54,7 +54,7 @@ describe('Settings — no control moves the clock', () => {
   const NIGHT = { isDay: false, gameTime: 0.75 };
   const UNDRIVEN = [
     'input:not([type="range"])', 'select', 'textarea', 'a[href]', '[contenteditable]:not([contenteditable="false"])',
-    '[role="switch"]', '[role="checkbox"]', '[role="combobox"]', '[role="radio"]', '[role="tab"]', '[role^="menuitem"]',
+    '[role="checkbox"]', '[role="combobox"]', '[role="radio"]', '[role="tab"]', '[role^="menuitem"]',
     '[role="option"]', '[role="spinbutton"]', '[role="link"]', '[role="slider"]:not(input[type="range"])',
     '[tabindex]:not([tabindex^="-"]):not(button):not([role="button"]):not(input[type="range"])',
   ].join(', ');
@@ -76,7 +76,7 @@ describe('Settings — no control moves the clock', () => {
     census('on mount');
 
     const clicked = new Set();
-    for (let next; (next = screen.queryAllByRole('button').find((b) => !clicked.has(b)));) {
+    for (let next; (next = [...screen.queryAllByRole('button'), ...screen.queryAllByRole('switch')].find((b) => !clicked.has(b)));) {
       clicked.add(next);
       expect(clicked.size, 'a click keeps minting new buttons').toBeLessThan(60);
       const name = next.getAttribute('aria-label') || next.textContent.trim();

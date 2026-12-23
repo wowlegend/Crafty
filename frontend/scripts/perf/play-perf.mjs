@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
 //
-//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night]
+//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night] [--passes]
 //        [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
 //
 // LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
@@ -26,6 +26,7 @@ import { profileSeed, seedStorage } from '../visual/_profile.mjs';
 import { classifyRenderer, WEBGPU_LAUNCH_ARGS } from '../visual/_lookbook.mjs';
 import { probePort } from '../visual/_serve.mjs';
 import { summarizeFrames, hotFunctions } from './_playPerf.mjs';
+import { stampPasses, passTable } from './_gpuPasses.mjs';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -126,10 +127,11 @@ async function launch() {
   const custom = arg('--chromium', null);
   const flags = [...WEBGPU_LAUNCH_ARGS, '--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-precise-memory-info', '--js-flags=--expose-gc'];
   return chromium.launch(custom
-    ? { executablePath: custom, headless: true, args: [...flags, '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }
+    ? { executablePath: custom, headless: true, args: [...flags, '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] }
     : { channel: 'chromium', headless: true, args: flags });
 }
 
+const PASSES = has('--passes');
 async function openPage(browser, { line }) {
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
   const page = await context.newPage();
@@ -140,14 +142,16 @@ async function openPage(browser, { line }) {
   if (line) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LINE.latencyMs, downloadThroughput: LINE.downMbps * 125000, uploadThroughput: LINE.upMbps * 125000 });
   await page.addInitScript(seedStorage, { ...profileSeed('returning'), crafty_controls_seen: '1' });
   await page.addInitScript(instrument);
+  if (PASSES) await page.addInitScript(stampPasses);
   return { context, page, cdp, net };
 }
 
 const rendererSearch = RENDERER === 'webgl' ? 'renderer=webgl' : '';
 
-async function measureLoad(browser, url) {
-  const { context, page, net } = await openPage(browser, { line: true });
+async function measureLoad(browser, url, { profile = false } = {}) {
+  const { context, page, net, cdp } = await openPage(browser, { line: true });
   try {
+    if (profile) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await cdp.send('Profiler.start'); }
     await page.goto(`${url}/${rendererSearch ? `?${rendererSearch}` : ''}`, { waitUntil: 'commit' });
     await page.waitForFunction(() => 'start' in window.__pp.marks, null, { timeout: 120000, polling: 50 });
     const atStart = { ...net };
@@ -177,6 +181,7 @@ async function measureLoad(browser, url) {
       throw new CouldNotMeasure(`the player never moved under a held W: ${JSON.stringify(why)}`);
     }
     const atPlay = { ...net };
+    const hot = profile ? hotFunctions((await cdp.send('Profiler.stop')).profile, 45) : undefined;
     await page.keyboard.up('KeyW');
     // The view is full once the chunk count has stood still for 1.5 s.
     let count = -1; let since = Date.now();
@@ -192,6 +197,8 @@ async function measureLoad(browser, url) {
     return {
       firstPaintMs: ms(r.fcp), scriptsRanMs: ms(r.marks.scriptsRan), startButtonMs: ms(r.marks.start), canvasMs: ms(r.marks.canvas), firstLandMs: ms(r.marks.firstLand), worldBuiltMs: ms(r.marks.worldBuilt), playableMs: ms(r.marks.playable),
       viewFullMs: ms(r.marks.viewFull), chunks: count, longTasksToPlayableMs: longTo(r.marks.playable), longestTaskMs: Math.round(Math.max(0, ...r.long.map(([, d]) => d))),
+      // When the page stopped answering on the way to play, and for how long: [at, ms].
+      stops: r.long.filter(([s, d]) => d > 80 && s < r.marks.playable).map(([s, d]) => [ms(s), ms(d)]), ...(hot && { hot }),
       kbToStart: Math.round(atStart.bytes / 1024), kbToPlayable: Math.round(atPlay.bytes / 1024), filesToPlayable: atPlay.files, tier: (await page.evaluate(viewReading)).tier,
     };
   } finally { await context.close(); }
@@ -230,6 +237,11 @@ async function scene(p, seconds, { profile = false } = {}) {
   await delay(seconds * 1000);
   const raw = await p.page.evaluate((b) => { clearInterval(window.__pp.heap); const f = window.__pp.frames; window.__pp.frames = null; return { f, sec: (performance.now() - b.t) / 1000, grown: window.__pp.grown ?? 0, long: window.__pp.long.slice(b.long).map(([, d]) => d) }; }, before);
   const out = { ...summarizeFrames(raw.f), longTasks: raw.long.length, longestTaskMs: Math.round(Math.max(0, ...raw.long)), allocMBps: +(raw.grown / 1048576 / raw.sec).toFixed(1) };
+  if (PASSES) {
+    await p.page.evaluate(() => { Object.assign(window.__passes, { on: true, frames: 0, by: {} }); });
+    await delay(4000);
+    out.gpu = passTable(await p.page.evaluate(() => { window.__passes.on = false; return window.__passes; }));
+  }
   if (profile) out.hot = hotFunctions((await p.cdp.send('Profiler.stop')).profile, 45);
   return out;
 }
@@ -309,6 +321,8 @@ async function measurePlay(browser, url, report) {
   } finally { await p.context.close(); }
 }
 
+const printHot = (hot) => { for (const h of hot ?? []) console.log(`   ${h.ms.toFixed(0).padStart(6)} ms  ${h.share.toFixed(1).padStart(5)} %  ${h.name}  ${h.at}`); };
+
 async function main() {
   if (!existsSync(join(BUILD, 'index.html'))) throw new CouldNotMeasure(`no build at ${BUILD}: run npm run build first`);
   const host = await serveBuild();
@@ -324,18 +338,24 @@ async function main() {
     if (ONLY.has('load')) {
       const runs = [];
       for (let i = 0; i < Number(arg('--loads', '3')); i++) {
-        try { runs.push(await measureLoad(browser, host.url)); } catch (e) { if (!(e instanceof CouldNotMeasure)) throw e; console.log(`load   ${report.build} run ${i}: ${e.message}`); }
+        try { runs.push(await measureLoad(browser, host.url, { profile: has('--profile') })); } catch (e) { if (!(e instanceof CouldNotMeasure)) throw e; console.log(`load   ${report.build} run ${i}: ${e.message}`); }
       }
       runs.sort((a, b) => a.playableMs - b.playableMs);
       if (runs.length) report.load = { ...runs[runs.length >> 1], runs: runs.map((r) => [r.startButtonMs, r.playableMs, r.viewFullMs]) };
-      if (runs.length) console.log(`load   ${report.build} ${JSON.stringify(report.load)}`);
+      if (runs.length) {
+        const { hot, ...rest } = report.load;
+        console.log(`load   ${report.build} ${JSON.stringify(rest)}`);
+        printHot(hot);
+      }
     }
     if (['walk', 'stream', 'night'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
     for (const s of ['walk', 'stream', 'night']) {
       if (!report[s]) continue;
-      const { hot, ...rest } = report[s];
+      const { hot, gpu, ...rest } = report[s];
       console.log(`${s.padEnd(6)} ${report.build} ${TIER} ${JSON.stringify(rest)}`);
-      if (hot) for (const h of hot) console.log(`   ${h.ms.toFixed(0).padStart(6)} ms  ${h.share.toFixed(1).padStart(5)} %  ${h.name}  ${h.at}`);
+      if (gpu) console.log(`   graphics card: ${gpu.why ?? `${gpu.totalMs} ms a frame over ${gpu.frames} frames`}`);
+      for (const [what, ms, draws] of gpu?.rows ?? []) console.log(`   ${ms.toFixed(2).padStart(6)} ms  ${String(draws).padStart(6)} draws  ${what}`);
+      printHot(hot);
     }
     if (report.play) console.log(`play   ${JSON.stringify(report.play)}`);
     console.log(`host   ${JSON.stringify({ ...report.host, gpu: report.gpu, tier: TIER })}`);

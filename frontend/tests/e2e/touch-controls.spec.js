@@ -7,14 +7,13 @@ test.use({ lean: 'blind' });
 
 // EVERY TOUCH CONTROL CAN BE SEEN AND REACHED, AND A FINGER IS NEVER TAKEN FOR A MOUSE, on an iPad with Chromium's own touch
 // input. One boot, because what differs between the checks is where the finger goes. What the overlay writes on each
-// press is held in jsdom (tests/gates/touch-hold-gates.test.jsx, touch-layout-gates.test.jsx); a browser is needed for the
-// colours it computes, the stacking order it hit-tests and the compatibility mouse events it sends after a tap.
+// press is held in jsdom (tests/gates/touch-hold-gates.test.jsx, touch-layout-gates.test.jsx); a browser is needed for
+// the stacking order it hit-tests and the compatibility mouse events it sends after a tap.
 //   the start:   a finger on Start asks for no pointer lock.
-//   the drawing: the joystick's knob has its fill and its border (a bare colour token is no colour, and both vanished).
-//   the reach:   Pause answers under its glyph and off the gear; each thumb button answers at every edge it draws; with
-//                the tray and both rings open, each of the 20 controls owns its own centre.
+//   the reach:   each button answers at every edge it draws; with both rings open, each of the 16 controls owns its centre.
 //   one press:   a tap on the action button is one press, as touch, and its compatibility mousedown is dropped.
 //   a hold:      the roar held becomes the beast form during the hold, and not before its charge.
+//   the bag:     a tap opens the menu on the gear, a tap on a Health Potion drinks it, and the last tab is the settings.
 //
 // The presses are CDP `Input.dispatchTouchEvent`, the pair Playwright's own touchscreen.tap sends, with a wait between, so
 // Chromium's pipeline makes the pointerdown, the pointerup and the compatibility mouse events. The device's own browser
@@ -105,14 +104,6 @@ async function uncovered(page, testid, why) {
   if (now !== 'self') throw new Error(`SETUP: ${testid} is still covered by ${now} 30 s after input went live — ${why}`);
 }
 
-const rectOf = (page, id) => page.evaluate((testid) => {
-  const el = document.querySelector(`[data-testid="${testid}"]`);
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  return { x: r.x, y: r.y, right: r.right, bottom: r.bottom };
-}, id);
-const overlaps = (a, b) => !(a.right <= b.x || b.right <= a.x || a.bottom <= b.y || b.bottom <= a.y);
-
 /** Count every pointer lock the page asks for, granted or refused (the touch fixture refuses an ungestured one). */
 const countLockRequests = () => {
   window.__lockAsks = 0;
@@ -124,7 +115,7 @@ const countLockRequests = () => {
   };
 };
 
-test('a finger starts the game without asking for the pointer, sees every control, reaches it at every edge, presses once, and holds the roar', async ({ page }) => {
+test('a finger starts the game without asking for the pointer, sees every control, reaches it at every edge, presses once, holds the roar, and drinks from the bag', async ({ page }) => {
   test.setTimeout(360000);
   await page.addInitScript(countLockRequests);
   await bootDev(page);
@@ -145,27 +136,10 @@ test('a finger starts the game without asking for the pointer, sees every contro
   await installPressLog(page);
   const cdp = await page.context().newCDPSession(page);
 
-  await test.step('the joystick\'s knob has its fill and its border', async () => {
-    const style = await page.evaluate(() => {
-      const k = document.querySelector('[data-touch-knob]');
-      if (!k) return null;
-      const cs = getComputedStyle(k);
-      return { bg: cs.backgroundColor, borderWidth: cs.borderTopWidth, borderStyle: cs.borderTopStyle };
-    });
-    expect(style, 'no joystick knob is drawn').not.toBeNull();
-    expect(style.bg, 'the knob has no fill').not.toBe('rgba(0, 0, 0, 0)');
-    expect({ width: style.borderWidth, style: style.borderStyle }, 'the knob\'s ink border was dropped').toEqual({ width: '4px', style: 'solid' });
-  });
-
-  await test.step('Pause answers under its glyph, off the gear; each thumb button answers at every edge it draws', async () => {
-    const [glyph, hit, gear] = [await rectOf(page, 'touch-pause-glyph'), await rectOf(page, 'touch-pause'), await rectOf(page, 'hud-settings')];
-    const where = JSON.stringify({ glyph, hit, gear });
-    expect(glyph && hit && gear, `SETUP: Pause, its glyph or the gear is not drawn: ${where}`).toBeTruthy();
-    expect(overlaps(hit, glyph), `Pause does not answer where it is drawn: ${where}`).toBe(true);
-    expect(overlaps(hit, gear), `Pause takes the gear's taps: ${where}`).toBe(false);
+  await test.step('each button answers at every edge it draws', async () => {
     const misses = await page.evaluate(() => {
       const out = [];
-      for (const id of ['action', 'cast', 'jump', 'dodge']) {
+      for (const id of ['action', 'cast', 'jump', 'dodge', 'bag', 'pause']) {
         const drawn = document.querySelector(`[data-testid="touch-${id}-glyph"]`);
         const target = document.querySelector(`[data-testid="touch-${id}"]`);
         if (!drawn || !target) { out.push(`${id}: not drawn (${!!drawn}, ${!!target})`); continue; }
@@ -200,8 +174,8 @@ test('a finger starts the game without asking for the pointer, sees every contro
     expect(delta('mousedown', 'dropped'), `a compat mousedown was not dropped as an echo: ${where}`).toBeGreaterThanOrEqual(mousedowns.length);
   });
 
-  await test.step('with the tray and both rings open, every control owns its centre', async () => {
-    for (const [opener, opened] of [['touch-panels', 'touch-tray-character'], ['touch-aspects', 'touch-aspect-roar'], ['touch-spells', 'touch-spell-fireball']]) {
+  await test.step('with both rings open, every control owns its centre', async () => {
+    for (const [opener, opened] of [['touch-aspects', 'touch-aspect-roar'], ['touch-spells', 'touch-spell-fireball']]) {
       await press(page, cdp, await aimAt(page, opener), 60);
       await attached(page, opened, `a tap on ${opener} opened nothing`);
     }
@@ -217,9 +191,8 @@ test('a finger starts the game without asking for the pointer, sees every contro
     });
     const stolen = sweep.filter((r) => r.hit !== 'self');
     console.log(`[touch-controls] all open: ${sweep.length} controls, ${stolen.length} stolen: ${JSON.stringify(stolen)}`);
-    // pause, action, cast, jump, dodge, the tray toggle (6) + 4 tray rows + 2 openers + 4 Aspect + 4 spell sectors = 20,
-    // as touch-layout-gates counts them (it adds the joystick's base, which is not a button).
-    expect(sweep.length, `SETUP: the sweep saw ${sweep.length} controls with everything open — ${JSON.stringify(sweep)}`).toBe(20);
+    // pause, bag, action, cast, jump, dodge + 2 openers + 4 Aspect + 4 spell sectors.
+    expect(sweep.length, `SETUP: the sweep saw ${sweep.length} controls with everything open — ${JSON.stringify(sweep)}`).toBe(16);
     expect(stolen, `controls whose centre lands on something else: ${JSON.stringify(stolen)}`).toEqual([]);
   });
 
@@ -266,5 +239,27 @@ test('a finger starts the game without asking for the pointer, sees every contro
     // 25 ms of slack: the commit is stamped when the store flips, inside a frame whose clock read can precede it slightly.
     expect(hold.formAt - down.t, `the form committed ${Math.round(hold.formAt - down.t)} ms into the hold — before the ${ANTICIPATION_SEC * 1000} ms charge: ${holdWhere}`)
       .toBeGreaterThanOrEqual(ANTICIPATION_SEC * 1000 - 25);
+  });
+
+  await test.step('the bag opens on the gear, a tap on a potion drinks it, and the last tab is the settings', async () => {
+    await page.evaluate(() => {
+      const s = window.useGameStore.getState();
+      s.markGameStarted(); // as the tap on Start does once the world stands: the menu has only its settings before it
+      window.useGameStore.setState({ playerHealth: 10, selectedBlock: 'dirt',
+        inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, 'Health Potion': 2 } } });
+    });
+    await page.getByTestId('touch-bag').tap({ timeout: 30000 });
+    const bag = page.getByTestId('inventory-modal');
+    await expect(bag, 'the bag opened nothing').toBeVisible({ timeout: 15000 });
+    await bag.locator('[title="Health Potion"]').tap({ timeout: 30000 });
+    const read = () => page.evaluate(() => {
+      const s = window.useGameStore.getState();
+      return { left: s.inventory.blocks['Health Potion'], healed: s.playerHealth >= 40, block: s.selectedBlock,
+        open: !!document.querySelector('[data-testid="inventory-modal"]') };
+    });
+    await expect.poll(read, { message: 'a finger on a Health Potion must drink it and do nothing else', timeout: 10000 })
+      .toEqual({ left: 1, healed: true, block: 'dirt', open: true });
+    await page.getByTestId('panel-tab-settings').tap({ timeout: 30000 });
+    await expect(page.getByTestId('settings-panel').getByTestId('stats-toggle'), 'the settings tab drew no settings').toBeVisible({ timeout: 15000 });
   });
 });

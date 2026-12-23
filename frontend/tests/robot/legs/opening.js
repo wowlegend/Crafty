@@ -10,11 +10,12 @@ export const title = {
   async play(p, { S, body }) {
     await p.show('title-screen');
     await p.tap(byId('title-continue') ? 'title-continue' : 'title-start');
+    await p.until(() => !byId('title-screen'), 6, 'the title to leave');
+    if (byId('resume-button')) p.log('the game opened on the Paused screen');
     await p.play();
     await p.until(() => S().gameStarted && body(), 5, 'the game to begin');
     await p.show('stat-health');
     await p.show('hud-compass');
-    if (byId('title-screen')) await p.until(() => !byId('title-screen'), 4, 'the title to leave');
   },
 };
 
@@ -30,9 +31,13 @@ export const firstFight = {
       await p.fight({ m: 40, limit: 40, home: HEARTH, leash: 40, done: () => !!byId('crate-open') || [...eyes().loot.entities].some((e) => e.item === CRATE) });
       if (byId('crate-open')) {
         await p.tap('crate-open');
-        await p.show('crate-won', 15);
+        const won = (await p.show('crate-won', 15)).dataset.weapon;
         await p.seconds(1);
-        await closePanels(p, S);
+        if (byId('crate-equip')) {
+          await p.tap('crate-equip');
+          if (S().equipment.weapon !== won) p.fail(`"Equip it" left ${S().equipment.weapon} in hand, not ${won}`);
+        }
+        await p.close();
         break;
       }
       const box = [...eyes().loot.entities].find((e) => e.item === CRATE);
@@ -41,24 +46,9 @@ export const firstFight = {
     }
     if (S().crates.opened < 1) p.fail('the first fight ended with no crate opened');
     await p.play();
+    return { weapon: S().equipment.weapon };
   },
 };
-
-/** Close whatever is open the way a player does, and take the controls back. */
-export async function closePanels(p, S) {
-  const open = () => Object.keys(S()).some((k) => /^show[A-Z]/.test(k) && S()[k] === true);
-  for (let i = 0; i < 4 && open(); i++) {
-    if (p.hands.kind === 'keys') p.hands.key('Escape');
-    else {
-      const x = [...document.querySelectorAll('[role="dialog"] button, [data-testid$="-close"]')].find((b) => /close|关闭/i.test(b.getAttribute('aria-label') ?? '') || /-close$/.test(b.dataset.testid ?? ''));
-      if (!x) p.fail('an open panel has no close button');
-      p.hands.tap(x, 'the close button');
-    }
-    await p.seconds(0.6);
-  }
-  if (open()) p.fail('a panel would not close');
-  await p.play();
-}
 
 export const firstErrand = {
   name: 'first errand', does: 'Old Pike asks for one kill, it is made, and he pays', limit: 120,
@@ -82,7 +72,7 @@ export const mineAndForge = {
   name: 'mine and forge', does: 'stone is dug, a block is placed and taken back, and Mara makes something of it', limit: 150,
   async play(p, { S, body, count }) {
     await p.talkTo('smith', () => S().questSpine?.accepted || S().questSpine?.index > 1 || S().showForge, 'the second errand');
-    await closePanels(p, S);
+    await p.close();
     // Off the Hearth's own stone, on the open slope: down through the grass to the stone under it.
     await p.walk({ x: 26, z: -4 }, { limit: 60, what: 'the slope by the forge' });
     const spot = body();
@@ -105,16 +95,22 @@ export const mineAndForge = {
     if (count(S().selectedBlock) !== had - 1) p.fail('a placed block was not spent');
     if (S().worldBlocks.size <= blocks) p.fail('the placed block is not in the world');
     await p.talkTo('smith', () => S().showForge, 'opening the Forge');
-    const buy = await p.until(() => [...document.querySelectorAll('[data-testid^="forge-buy-"]')].find((x) => {
-      const id = x.dataset.testid.slice('forge-buy-'.length);
-      return !x.disabled && ![...document.querySelectorAll(`[data-testid^="forge-price-${CSS.escape(id)}-"]`)].some((q) => q.dataset.short === 'true');
-    }), 5, 'something at the Forge the player can pay for');
+    // Each thing on the counter is looked at until one can be paid for.
+    let buy = null;
+    const things = await p.until(() => { const all = [...document.querySelectorAll('[data-testid^="forge-offer-"]')]; return all.length && all.map((x) => x.dataset.testid); }, 5, 'something on the Forge\'s counter');
+    for (const id of things) {
+      p.hands.tap(byId(id), id);
+      await p.step(3);
+      const b = byId(id.replace('forge-offer-', 'forge-buy-'));
+      if (b && !b.disabled && ![...document.querySelectorAll(`[data-testid^="forge-price-${CSS.escape(id.slice('forge-offer-'.length))}-"]`)].some((q) => q.dataset.short === 'true')) { buy = b; break; }
+    }
+    if (!buy) p.fail(`nothing of ${things.length} things at the Forge can be paid for`);
     p.hands.tap(buy, buy.dataset.testid);
     await p.seconds(0.6);
-    if (!/success/.test(byId('forge-message')?.outerHTML ?? '') && !S().questSpine.done && S().questSpine.index < 2) p.fail(`the Forge took the press for ${buy.dataset.testid} and gave nothing: ${byId('forge-message')?.textContent}`);
-    await closePanels(p, S);
+    if (!/success/.test(byId('forge-message')?.closest('[role="status"]')?.className ?? '') && !S().questSpine.done && S().questSpine.index < 2) p.fail(`the Forge took the press for ${buy.dataset.testid} and gave nothing: ${byId('forge-message')?.textContent}`);
+    await p.close();
     if (S().questSpine.index < 2) await p.talkTo('smith', () => S().questSpine.index > 1, 'handing the second errand in');
-    await closePanels(p, S);
+    await p.close();
     return { stone: count('stone'), bought: buy.dataset.testid.slice(10), weapon: S().equipment.weapon };
   },
 };
@@ -127,7 +123,7 @@ export const nightAtHearth = (name, want) => ({
   name, does: want === 'dawn' ? 'the first night is held at the Hearth until dawn' : 'the night\'s captain falls', limit: 420,
   async play(p, { S }) {
     await p.talkTo(want === 'dawn' ? 'healer' : 'merchant', () => S().questSpine.accepted, `the ${want} errand`);
-    await closePanels(p, S);
+    await p.close();
     const nights = S().nightCount;
     // What is left of the day, by the fire.
     await p.fight({ home: HEARTH, limit: 700, done: () => !S().isDay });
@@ -138,7 +134,7 @@ export const nightAtHearth = (name, want) => ({
     await p.seconds(2);
     if (!S().questSpine.done) p.fail(`dawn came and the ${want} errand is not met`);
     await p.talkTo(want === 'dawn' ? 'healer' : 'merchant', () => !S().questSpine.accepted, 'handing it in');
-    await closePanels(p, S);
+    await p.close();
     return { night: nights + 1, level: S().level, flameLow: +low.toFixed(2), lit: S().hearthLit };
   },
 });

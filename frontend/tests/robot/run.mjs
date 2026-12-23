@@ -9,6 +9,8 @@
  *   node tests/robot/run.mjs --hands touch         the same on a tablet
  *   node tests/robot/run.mjs --legs "title,first fight,first errand"      some of it (each leg starts where the last ended)
  *   node tests/robot/run.mjs --save tests/saves/2026-12-23-pup-and-glider.json --legs "title,death"    from a save
+ *   --pictures stops leaves a picture only where it stopped (drawing the world in software takes longer than playing it)
+ *   --profile says after each leg where the page's processor time went
  *   options: --seed 1  --skill steady|skilled  --build-dir build  --out robot-out (pictures and result.json)  --keep-going
  *
  * Exit 0 it got to the end, 1 it did not, 2 it could not start. The legs are in tests/robot/legs and tests/robot/missions.
@@ -47,6 +49,26 @@ export async function bundleRobot() {
   return [out].flat()[0].output.find((o) => o.type === 'chunk').code;
 }
 
+/** The page's processor time from now on; the function it returns answers with where most of it went. */
+async function startProfile(page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Profiler.enable');
+  await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
+  await cdp.send('Profiler.start');
+  return async () => {
+    const { profile } = await cdp.send('Profiler.stop');
+    await cdp.detach();
+    const at = new Map(profile.nodes.map((n) => [n.id, n])), self = new Map(), parent = new Map();
+    for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+    profile.samples.forEach((id, i) => {
+      const n = at.get(id), up = at.get(parent.get(id)), name = (x) => (x ? `${x.callFrame.functionName || '(anonymous)'} ${x.callFrame.url.split('/').pop()}:${x.callFrame.lineNumber + 1}:${x.callFrame.columnNumber + 1}` : '');
+      const k = `${name(n)} < ${name(up)}`;
+      self.set(k, (self.get(k) ?? 0) + profile.timeDeltas[i] / 1000);
+    });
+    return [...self].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, ms]) => `${ms.toFixed(0)} ms ${k}`);
+  };
+}
+
 async function main() {
   const dir = resolve(ROOT, arg('build-dir', 'build'));
   const out = resolve(ROOT, arg('out', 'robot-out'));
@@ -78,8 +100,8 @@ async function main() {
     const shoot = async (name) => {
       const file = join(out, `${name.replace(/\W+/g, '-')}-${hands}.jpg`);
       try {
-        await page.evaluate(async () => { window.__robot.blind(false); await window.__robot.step(2); });
-        await page.screenshot({ path: file, type: 'jpeg', quality: 70, timeout: 20000 });
+        await page.evaluate(async () => { await window.__robot.step(60); window.__robot.blind(false); await window.__robot.step(2); });
+        await page.screenshot({ path: file, type: 'jpeg', quality: 70, timeout: 60000 });
         await page.evaluate(() => window.__robot.blind(true));
       } catch (e) { console.error(`  no picture: ${e.message.split('\n')[0]}`); }
       return file;
@@ -119,14 +141,19 @@ async function main() {
     names = legs.map((l) => l.name);
     for (const leg of legs) {
       const guard = new Promise((_, no) => { setTimeout(() => no(new Error(`the page stopped answering during "${leg.name}"`)), (leg.limit + 60) * 1000).unref(); });
+      const since = Date.now();
+      const pulse = setInterval(() => page.evaluate(() => window.__robot.pulse()).then((s) => console.log(`  ... ${leg.name}, ${((Date.now() - since) / 1000).toFixed(0)} s: ${s}`), () => {}), 45000);
+      const slow = has('profile') && await startProfile(page);
       const r = await Promise.race([leg.reload ? reload(leg.name) : page.evaluate((n) => window.__robot.play(n), leg.name), guard]);
+      clearInterval(pulse);
+      if (slow) for (const line of await slow()) console.log(`       ${line}`);
       results.push(r);
       const bad = pageErrors.splice(0);
       if (bad.length && r.ok) { r.ok = false; r.error = `the page threw: ${bad[0]}`; }
       console.log(`${r.ok ? 'ok  ' : 'STOP'} ${leg.name} (${r.game.toFixed(0)} s played in ${r.real.toFixed(0)} s) ${JSON.stringify(r.out ?? {})} ${JSON.stringify(r.did)}`);
       for (const s of r.said) console.log(`       ${s}`);
       if (r.ok) reached += 1; else console.log(process.env.GITHUB_ACTIONS ? `::error title=The robot stopped at "${leg.name}" (${hands})::${r.error.replaceAll('%', '%25').replaceAll('\n', '%0A')}` : `       ${r.error}`);
-      r.picture = await shoot(leg.name);
+      if (!r.ok || arg('pictures', 'all') === 'all') r.picture = await shoot(leg.name);
       if (r.ok) { if (has('keep-going') && leg.name !== 'title') await keepGood(); continue; }
       if (!has('keep-going')) break;
       const why = good ? await backToGood() : 'nothing was saved yet';
