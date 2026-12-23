@@ -56,7 +56,7 @@ export const aheadOnScreen = (way: Vector3) => way.applyAxisAngle(UP, fightLook.
 const UP = new Vector3(0, 1, 0);
 
 interface P3 { x: number; y: number; z: number }
-/** What is asked of the world: how far a ball goes from a point one way before it meets rock, how far off what the player aims at is, and how high the water stands in a column. */
+/** What is asked of the world: how far a ball goes from a point one way before it meets rock, how far off what the player aims at is, and how high the water stands in a column, or a ship's planks. */
 export interface Room { sweep(from: P3, dir: P3, far: number): number | null; ahead(from: P3, dir: P3, far: number): number | null; face(at: P3): number | null }
 
 /** Metres back, right and over the eye's own height; how far round; degrees off the field of view; a nod down. */
@@ -86,7 +86,7 @@ const END: Stand = { back: 2.15, side: 1.1, up: -0.38, round: 0.85, fov: -24, no
 const SWIM: Stand = { back: 4, side: 0.3, up: 1.05, round: 0, fov: -2, nod: 0.15 };
 /** Below the face: close over the diver, so that the lens is under it too. */
 const DIVE: Stand = { back: 2.8, side: 0.4, up: 0.12, round: 0, fov: -2, nod: 0.05 };
-/** How far off the water's face the lens keeps, metres, and how near the hero it may come for it. */
+/** How far off the water's face or the planks the lens keeps, metres, and how near a diver it may come for it. */
 const DRY = 0.3, STRIDE = 1;
 const SEAT: Stand = { back: 4.4, side: 0.35, up: 0.5, round: 0, fov: -2, nod: 0.06 };
 const now: Stand = { ...WALK };
@@ -162,9 +162,8 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     const climb = Math.max(Math.min(0, high), high - under);
     const from = { x: p.x, y: p.y + climb, z: p.z }, to = Math.sign(now.side) || 1, beside = room.sweep(from, { x: c * to, y: 0, z: -s * to }, Math.abs(now.side)), across = to * Math.min(Math.abs(now.side), beside ?? 9);
     const at = { x: from.x + c * across, y: from.y, z: from.z - s * across };
-    const wall = room.sweep(at, { x: s * cp, y: -sp, z: c * cp }, now.back), free = Math.min(now.back, wall ?? now.back);
-    const dry = face !== null && !dives && sp > 0 ? Math.min(free, Math.max(STRIDE, (from.y - face - DRY) / sp)) : free;
-    boom += (dry - boom) * (dry < boom ? 1 : 1 - Math.exp(-dt * 5));
+    const wall = room.sweep(at, { x: s * cp, y: -sp, z: c * cp }, now.back), dry = face !== null && !dives && sp > 0 ? Math.max(0, (from.y - face - DRY * Math.min(1, sp * 4)) / sp) : now.back, free = Math.min(now.back, wall ?? now.back, dry);
+    boom += (free - boom) * (free < boom ? 1 : 1 - Math.exp(-dt * 5));
     // No room behind: into the eyes, until there is some again.
     tight = tight ? free < Math.min(1.5, now.back) : free < 0.9;
     right += across * k; up += (climb - sp * boom) * k; ahead -= cp * boom * k;

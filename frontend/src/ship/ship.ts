@@ -568,6 +568,12 @@ export const shipDoor = Object.freeze({
     const camera = useGameStore.getState().gameCamera;
     return { x, y, z, yaw: camera ? playerFight.facing(eyeOf(camera).rotation.y) - hull.yaw : 0 };
   },
+  /** How high her planks stand under a place in the world that is over them, or null beside her: no ray of the world's meets them. */
+  planksUnder(p: Vec): number | null {
+    fromShip(p, _d);
+    const y = floorAt(_d.x, _d.z, _d.y);
+    return Number.isFinite(y) ? onShip({ x: _d.x, y, z: _d.z }, _d).y : null;
+  },
   /** Her turn in the world. */
   turn,
   onShip, fromShip, setStands,
