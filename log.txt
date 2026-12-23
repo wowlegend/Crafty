@@ -1,0 +1,4 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+ok   first fight (34 s played in 10 s) {"weapon":"Twin Knives"} {"steps":1020,"swings":26,"casts":11,"dodges":4,"roars":1,"jumps":2,"metres":182}
+ok   first errand (3 s played in 1 s) {"level":3,"coins":70,"at":"10","left":19} {"steps":91,"metres":27}
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Twin Knives"} {"steps":302,"jumps":1,"metres":51}
