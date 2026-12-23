@@ -25,7 +25,8 @@ function laggingStore(lag = 0) {
   };
 }
 
-// Hashing finishes on a real thread while the waits run on the fake clock, so both are stepped until the work is done.
+// The clock goes on only while the service waits on it. Hashing ends on a real thread, and time that passed meanwhile would
+// be longer the busier the machine is: enough of it closes the room under the test.
 const realTurn = setImmediate;
 async function run(promise) {
   let done = false;
@@ -33,7 +34,7 @@ async function run(promise) {
   settled.catch(() => {});
   while (!done) {
     await new Promise((next) => { realTurn(next); });
-    if (!done) await vi.advanceTimersByTimeAsync(5);
+    if (!done && vi.getTimerCount()) await vi.advanceTimersByTimeAsync(5);
   }
   return settled;
 }
@@ -230,8 +231,7 @@ describe('the HTTP face', () => {
 
   it('slows one caller without slowing another, and lets them back in', async () => {
     let caller = 'a';
-    let t = 0; // its own clock: `run` lets more of the fake one pass the busier the machine is
-    const limit = createLimiter({ now: () => t, capacity: 25, perSecond: 1 });
+    const limit = createLimiter({ capacity: 25, perSecond: 1 });
     const { send } = service({ limit: (_, cost) => limit(caller, cost) });
     await send({ op: 'open' });
     await send({ op: 'open' });
@@ -239,7 +239,7 @@ describe('the HTTP face', () => {
     caller = 'b';
     expect((await send({ op: 'open' })).status).toBe(200);
     caller = 'a';
-    t += 10_000;
+    await vi.advanceTimersByTimeAsync(10_000);
     expect((await send({ op: 'open' })).status).toBe(200);
   });
 
