@@ -13,7 +13,7 @@ export function dueIn(id: string, missions: Records, built: readonly string[] = 
 
 /** Whether the giant's treasure ends the game: true once `giant` is a line of list.ts. Until then the first dragon's death
  *  does. It is said here because a save loads before the missions' chunk does; story.test.ts holds the two together. */
-const GIANT_IS_LIVE: boolean = false;
+const GIANT_IS_LIVE: boolean = true;
 export const giantEnds = (): boolean => GIANT_IS_LIVE;
 
 /** Whether the treasure on the sleeping island was taken in this world. Its record keeps `done` through every rematch. */

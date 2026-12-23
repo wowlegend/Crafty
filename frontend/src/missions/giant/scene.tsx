@@ -1,0 +1,128 @@
+// scene.tsx — the giant as it is seen. GiantFar is its body, drawn wherever it can be seen from, on the pose the physics
+// holds; GiantScene, mounted on its island, is what stops and carries a player and everything the fight throws about.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { useFrame } from '@react-three/fiber';
+import { useRapier } from '@react-three/rapier';
+import { useGameStore } from '../../store/useGameStore';
+import { worldDelta, worldNow } from '../../game/worldClock.js';
+import { skyFrameRef } from '../../render/mood.js';
+import { stepCarriers } from '../../game/movingGround.ts';
+import { preloadEnding, showEnding } from '../../ui/ending/ending.ts';
+import { Chest } from '../props.jsx';
+import { loadGiantBody, type GiantBody, type LimbName } from './body.ts';
+import { ALL_CRYSTALS } from './rules.ts';
+import { BARNACLES } from './plan.ts';
+import type { GiantRun } from './run.ts';
+import { GiantFx } from './fx.tsx';
+
+interface RunProps { run: GiantRun }
+/** How far off its body is fetched and drawn, metres: past it the island is a green hill the haze has already taken. */
+const SEEN_M = 560;
+/** The camera takes up this much of the way to the player's body each frame (Components.jsx): what they ride does the same, or it trembles under them. */
+const FOLLOW = 0.85;
+
+let body: Promise<GiantBody> | null = null;
+
+export function GiantFar({ run }: RunProps) {
+  const [near, setNear] = useState(false);
+  const wait = useRef(0);
+  useFrame(({ camera }) => {
+    if (wait.current-- > 0) return;
+    wait.current = 30;
+    const s = run.site();
+    const d = s ? Math.hypot(camera.position.x - s.x, camera.position.z - s.z) : Infinity;
+    if (d < SEEN_M) setNear(true); else if (d > SEEN_M + 80) setNear(false);
+  });
+  return near ? <Body run={run} /> : null;
+}
+
+function Body({ run }: RunProps) {
+  const [giant, setGiant] = useState<GiantBody | null>(null);
+  useEffect(() => {
+    let on = true;
+    body ??= loadGiantBody().catch((e: unknown) => { body = null; throw e; });
+    body.then((g) => { if (on) setGiant(g); }, () => { if (on) setTimeout(() => { if (on) setGiant(null); }, 4000); });
+    return () => { on = false; };
+  }, []);
+  const tmp = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), m: new THREE.Matrix4(), fresh: true, looks: '' }), []);
+  const top = useRef<THREE.Group>(null);
+  useFrame((_, delta) => {
+    if (!giant) return;
+    if (!run.attached()) run.step(worldDelta(delta));
+    const s = run.site();
+    if (!s) return;
+    const { root, limbs } = giant, { pose, rig } = run, f = run.fight(), t = worldNow() / 1000, sec = run.into();
+    // Where the physics has it: the pose its last step left, which is where a rider stands.
+    const at = run.colliders()?.shell.collider(0);
+    if (at) { const p = at.translation(), q = at.rotation(); tmp.p.set(p.x, p.y, p.z); tmp.q.set(q.x, q.y, q.z, q.w); }
+    else { rig.body.decompose(tmp.p, tmp.q, tmp.s); tmp.p.x += s.x; tmp.p.y += s.floor; tmp.p.z += s.z; }
+    const k = tmp.fresh || root.position.distanceTo(tmp.p) > 12 ? 1 : FOLLOW;
+    tmp.fresh = false;
+    root.position.lerp(tmp.p, k); root.quaternion.slerp(tmp.q, k);
+    for (const n of Object.keys(limbs) as LimbName[]) { limbs[n].matrix.copy(rig.limbs[n]); limbs[n].matrixWorldNeedsUpdate = true; }
+
+    const r = run.record(), blink = Math.sin(t * 0.7) > 0.985 ? 0.1 : 1;
+    giant.eyes(pose.eyes * blink, pose.heat, pose.look, f?.act === 'swat' ? 0.5 : f?.act === 'volley' ? 0.3 : -0.1);
+    giant.mouth(pose.mouth * 0.9 + (f ? 0.08 + 0.07 * Math.sin(t * 9) : 0));
+    giant.crown(pose.crown);
+    const broken = f ? f.crystal : r.open ? ALL_CRYSTALS : r.broken, beam = f?.act === 'beam' || f?.act === 'storm';
+    for (const i of [0, 1, 2, 3] as const) {
+      const next = i === broken, bare = next && !!f && f.crust <= 0;
+      const pulse = 1 + 0.25 * Math.sin(t * (bare ? 6 : 2) + i);
+      giant.crystal(i, i < broken ? 'broken' : bare ? 'bare' : 'crusted', !f ? 0.35 : next ? pulse * (bare ? 1.5 : 1.1) + (beam ? Math.min(1, sec) : 0) : 0.6);
+    }
+    BARNACLES.forEach((_b, i) => giant.barnacle(i, f && !f.buds[i] ? 'vent' : run.swell[i] ? 'open' : 'shut'));
+    giant.tier(f?.tier ?? r.beaten);
+    giant.sky(skyFrameRef.current);
+    if (top.current) { top.current.position.copy(root.position); top.current.quaternion.copy(root.quaternion); }
+  });
+  useEffect(() => () => { giant?.root.removeFromParent(); }, [giant]);
+  if (!giant) return null;
+  return (
+    <>
+      <primitive object={giant.root} dispose={null} />
+      <group ref={top}><Treasure run={run} /></group>
+    </>
+  );
+}
+
+/** The chest on its crown while it sleeps, and in the hollow of its shell once it is won. */
+function Treasure({ run }: RunProps) {
+  const group = useRef<THREE.Group>(null), mark = useRef<THREE.Group>(null);
+  const open = useGameStore((s) => (s.missions?.giant as { open?: boolean } | undefined)?.open === true);
+  const taken = useRef(0);
+  useFrame((_, delta) => {
+    if (!group.current || !mark.current) return;
+    const f = run.fight(), dt = worldDelta(delta), won = open || (f?.crystal ?? 0) > 3, c = won ? { x: 0, y: 14.72, z: 0 } : run.chestAt();
+    // As the giant stirs its treasure sinks out of reach.
+    const sink = f && !won ? Math.min(1, taken.current + dt * 0.55) : 0;
+    taken.current = sink;
+    group.current.position.set(c.x, c.y - sink * 2.2, c.z);
+    group.current.visible = sink < 1;
+    mark.current.visible = !f && !open;
+  });
+  return (
+    <>
+      <group ref={group}><Chest at={{ x: 0, h: 0, z: 0 }} yaw={Math.PI / 2} open={false} glow="#FFD36B" /></group>
+      <group ref={mark} position={[3.1, 16.25, 0]}>
+        {[0.78, -0.78].map((a) => (
+          <mesh key={a} rotation={[-Math.PI / 2, 0, a]} position={[0, 0.06, 0]} receiveShadow>
+            <planeGeometry args={[0.42, 3.4]} /><meshStandardMaterial color="#C8372B" roughness={0.9} transparent opacity={0.92} polygonOffset polygonOffsetFactor={-2} />
+          </mesh>
+        ))}
+      </group>
+    </>
+  );
+}
+
+export function GiantScene({ run }: RunProps) {
+  const { world, rapier } = useRapier();
+  useEffect(() => run.attach(world as never, rapier as never), [run, world, rapier]);
+  useEffect(() => { run.onWin(() => showEnding()); return () => run.onWin(null); }, [run]);
+  const awake = useGameStore((s) => !!s.giantFight);
+  useEffect(() => { if (awake && !run.record().done) preloadEnding(); }, [awake, run]);
+  // The player's loop moves what they stand on; where it returned early (dead, a panel up), this does.
+  useFrame((state, delta) => { stepCarriers(state.clock.elapsedTime, worldDelta(delta)); });
+  return <GiantFx run={run} />;
+}
