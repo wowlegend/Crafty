@@ -29,7 +29,7 @@ function patchMesh(grid, material, name) {
   g.setAttribute('position', new THREE.BufferAttribute(grid.position, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(grid.position.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   g.setIndex(new THREE.BufferAttribute(grid.index, 1));
-  const patches = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PATCHES * PATCH_STRIDE), PATCH_STRIDE).setUsage(THREE.DynamicDrawUsage);
+  const patches = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PATCHES * PATCH_STRIDE), PATCH_STRIDE);
   g.setAttribute('farPatch', patches);
   g.instanceCount = 0;
   const mesh = new THREE.Mesh(g, material);

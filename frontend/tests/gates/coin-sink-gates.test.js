@@ -41,17 +41,11 @@ describe('spendCoins store action', () => {
 // repo has already shipped twice — a purchase routed into a bucket no panel renders, so the item
 // vanishes (M5 #15, B3b) — is invisible to all five greps and is the first thing a real trade catches.
 //
-// The panel renders in jsdom. So: set a balance, click Trade, and check the wallet and the bag.
+// The panel renders in jsdom. So: set a balance, press Buy, and check the wallet and the bag.
 const openMerchant = () => render(createElement(TradingInterface, { villager: { npcName: 'Merchant' }, onClose: () => {} }));
 
-/** The Trade button belonging to the row whose label is `name`. */
-const tradeButtonFor = (name) => {
-  const row = screen.getByText(name).closest('div.flex.items-center.justify-between');
-  expect(row, `no merchant row named "${name}" — the trade table changed shape`).toBeTruthy();
-  const btn = [...row.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Trade');
-  expect(btn, `the "${name}" row has no Trade button`).toBeTruthy();
-  return btn;
-};
+/** The Buy button of the ware `name`. */
+const buyButton = (name) => screen.getByTestId(`merchant-buy-${name}`);
 
 const bag = () => useGameStore.getState().inventory?.blocks || {};
 
@@ -61,7 +55,7 @@ describe('the merchant has a coin sink, driven through the panel', () => {
 
   it('buying a Health Potion DEBITS the coins and DELIVERS the potion to the bag the panels read', () => {
     openMerchant();
-    fireEvent.click(tradeButtonFor('Coins to Health Potion'));
+    fireEvent.click(buyButton('Health Potion'));
 
     expect(useGameStore.getState().coins, 'the coins were not spent — the sink does not sink').toBe(18);
     expect(bag()['Health Potion'],
@@ -70,7 +64,7 @@ describe('the merchant has a coin sink, driven through the panel', () => {
 
   it('a second currency exists and is priced differently, so the row is not hardcoded', () => {
     openMerchant();
-    fireEvent.click(tradeButtonFor('Coins to Mana Potion'));
+    fireEvent.click(buyButton('Mana Potion'));
     expect(useGameStore.getState().coins).toBe(20);
     expect(bag()['Mana Potion']).toBe(1);
   });
@@ -80,32 +74,31 @@ describe('the merchant has a coin sink, driven through the panel', () => {
     // the happy path above in one direction each.
     useGameStore.setState({ coins: 5 });
     openMerchant();
-    const btn = tradeButtonFor('Coins to Health Potion');
-    expect(btn.disabled, 'the merchant offers a trade the player cannot afford as though they could').toBe(true);
+    const btn = buyButton('Health Potion');
+    expect(btn.getAttribute('aria-disabled'), 'the merchant offers a trade the player cannot afford as though they could').toBe('true');
 
-    // Disabled in the UI is the affordance; the handler must refuse independently, because a click can
-    // still arrive (an enabled row, a stale render, a balance that dropped between paint and tap).
+    // The button is told apart and marked, but a press still answers: it says how many coins are missing.
     fireEvent.click(btn);
     expect(useGameStore.getState().coins, 'coins were taken for a trade that could not complete').toBe(5);
     expect(bag()['Health Potion'], 'a potion was handed over for free').toBeUndefined();
   });
 
-  it('the affordable row is ENABLED — otherwise "disabled" above proves nothing', () => {
+  it('the affordable row is not marked — otherwise the mark above proves nothing', () => {
     openMerchant();
-    expect(tradeButtonFor('Coins to Health Potion').disabled).toBe(false);
+    expect(buyButton('Health Potion').getAttribute('aria-disabled')).toBe('false');
   });
 
   it('spending is capped by the balance across repeated purchases', () => {
     // 30 coins buys two 12-coin potions and no more. This is the loop the feature exists for, and it is
     // the one thing no static read of the file can check: state carried between two user actions.
     openMerchant();
-    const btn = () => tradeButtonFor('Coins to Health Potion');
+    const btn = () => buyButton('Health Potion');
     fireEvent.click(btn());
     fireEvent.click(btn());
     expect(useGameStore.getState().coins).toBe(6);
     expect(bag()['Health Potion']).toBe(2);
 
-    expect(btn().disabled, 'a third potion is offered on a 6-coin balance').toBe(true);
+    expect(btn().getAttribute('aria-disabled'), 'a third potion is offered on a 6-coin balance').toBe('true');
     fireEvent.click(btn());
     expect(useGameStore.getState().coins, 'the balance went negative').toBe(6);
     expect(bag()['Health Potion']).toBe(2);
@@ -115,8 +108,8 @@ describe('the merchant has a coin sink, driven through the panel', () => {
     // What the old `/Health Potion|Mana Potion/` grep was reaching for: not that the string appears, but
     // that what lands in the bag is a key the consumable system will actually accept.
     openMerchant();
-    fireEvent.click(tradeButtonFor('Coins to Health Potion'));
-    fireEvent.click(tradeButtonFor('Coins to Mana Potion'));
+    fireEvent.click(buyButton('Health Potion'));
+    fireEvent.click(buyButton('Mana Potion'));
     expect(Object.keys(bag()).sort()).toEqual(['Health Potion', 'Mana Potion']);
   });
 });

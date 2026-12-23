@@ -8,7 +8,7 @@ import { skyLevel } from './skyLight.js';
 import { OUTLINE } from './characterStyle';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { MeshoptDecoder } from './modelDecoder.ts';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, swing } from './characterInstance.js';
 import { isFrozen } from '../game/frost.js';
@@ -90,6 +90,8 @@ const ALLY_GLOW = new THREE.Color('#3DFFB0');
 export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = null, onReady }) => {
   const inst = useMemo(() => {
     const i = makeCharacterInstance(gltf);
+    // Only bones are left in it, and the renderer walks what is visible in every pass: some 700 joints on a full night.
+    i.root.visible = false;
     // The meshes are drawn below as JSX so they can wear the toon material; their bones stay in the copied tree.
     for (const m of i.meshes) {
       m.mesh.removeFromParent();

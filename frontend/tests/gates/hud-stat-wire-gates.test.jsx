@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
-import { GameSystemsProvider, useGameSystems, PlayerHealthBar } from '../../src/GameSystems.jsx';
+import { GameSystemsProvider, useGameSystems } from '../../src/GameSystems.jsx';
+import { Vitals } from '../../src/ui/hud/Vitals.jsx';
 
 /** Render the REAL provider and capture the context object it hands its children. */
 function captureContext() {
@@ -41,10 +42,8 @@ describe('HUD stat-bar wiring — context-key integrity', () => {
   });
 
   it('a stat bar given a real value RENDERS it — the thing the player actually saw was 0 at full HP', () => {
-    const { container } = render(<PlayerHealthBar health={73} maxHealth={100} />);
-    const text = container.textContent || '';
-    expect(text).toMatch(/73/);
-    expect(text).not.toMatch(/\b0\s*\/\s*100\b/); // the original symptom, stated as the symptom
+    const { container } = render(<Vitals gameSystems={{ playerHealth: 73, maxHealth: 100, mana: 100, maxMana: 100 }} />);
+    expect(container.querySelector('[data-testid="stat-health"]').textContent).toBe('73');
   });
 
 });

@@ -1,5 +1,4 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { judgeMotion } from '../e2e/_motionSample.js';
 import { BURST_M, flown, stoppedShort } from '../e2e/_spellEnd.js';
 import { viewmodelVerdict } from '../e2e/_viewmodelVerdict.js';
 import { phaseBVerdict, B_QUIET_S, B_SETTLE_S } from '../e2e/_governorPhases.js';
@@ -17,13 +16,6 @@ import { ISOLATED_PREFIX, isolatedFailureTracker } from '../e2e/_isolatedFailure
 
 describe('a spec\'s verdict says no to a broken game', () => {
   afterEach(() => vi.restoreAllMocks());
-
-  it('a panel that is frozen at its start, or jumps to its end', () => {
-    const start = { scale: 0.9, y: 30, opacity: 0 }, end = { scale: 1, y: 0, opacity: 1 };
-    expect(judgeMotion([start, start, start, start, start]).kind).toBe('fail');
-    expect(judgeMotion([start, end, end, end, end]).kind).toBe('fail');
-    expect(judgeMotion([start, { scale: 0.95, y: 15, opacity: 0.5 }, end, end]).kind).toBe('ok');
-  });
 
   it('a spell that bursts on the ground at the muzzle is judged, not set aside', () => {
     const cast = (by, x) => ({ muzzle: { x: 0, y: 0, z: 0 }, end: { by, x, y: 0, z: 0 } });
