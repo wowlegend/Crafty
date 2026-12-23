@@ -124,7 +124,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     say.floor = outside ? groundAt : undefined;
 
     // The pose, on its own clock: a hold stops this body and no other.
-    w.open += ((CASTS.test(rec.body.acting ?? '') ? 1 : 0) - w.open) * (1 - Math.exp(-real * 14));
+    w.open += ((OPEN.test(rec.body.acting ?? '') ? 1 : 0) - w.open) * (1 - Math.exp(-real * 14));
     hero.ready(w.open, rec.body.clasping);
     rec.step(me.held > 0 ? real * me.creep : dt, real, wnow, me, say, playerFight.wears, deed, alive);
     const own_dt = me.held > 0 ? real * me.creep : dt, tilt = me.tilt ?? 0;
@@ -187,8 +187,8 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     </>
   );
 }
-/** What it throws from an open hand. */
-const CASTS = /^(fire|frost|storm|void|awaken)/;
+/** What it does with an open hand. */
+const OPEN = /^(fire|frost|storm|void|awaken|place|use|throw)/;
 const _q = new THREE.Quaternion(), _shift = new THREE.Matrix4();
 const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
 
