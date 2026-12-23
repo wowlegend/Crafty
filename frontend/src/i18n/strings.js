@@ -334,6 +334,7 @@ export const STRINGS = {
     'deny.noRoom': 'No room to change shape here',
     'deny.oldStone': 'Old stone. No pick will mark it.',
     'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',
+    'deny.towerSheds': 'Nothing set down in here would stay put.',
     'talent.points': 'Talent Points',
     'talent.respec': 'Respec',
     'talent.respecHint': 'Refund every talent point you have spent and start the build again.',

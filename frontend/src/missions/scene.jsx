@@ -12,6 +12,10 @@ export function MissionScene() {
   return (
     <>
       {Scene && site ? <Scene key={`${id}:${site.x}:${site.z}`} run={missionRuns()[id]} /> : null}
+      {MISSIONS.map((m) => {
+        const at = m.Far && missionRuns()[m.id]?.site?.();
+        return at ? <m.Far key={`${m.id}:${at.x}:${at.z}`} run={missionRuns()[m.id]} /> : null;
+      })}
       <PetScene />
     </>
   );

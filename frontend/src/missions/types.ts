@@ -79,6 +79,8 @@ export interface Mission {
   id: string;
   make(deps: unknown): MissionRun;
   Scene: ComponentType<{ run: never }>;
+  /** What is drawn wherever the player is: a landmark seen from far off. */
+  Far?: ComponentType<{ run: never }>;
   words?: Words;
   voices?: Voices;
 }
