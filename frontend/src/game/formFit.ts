@@ -1,4 +1,4 @@
-// formFit.js — where the player's capsule can stand when it changes shape (a beast form entered, or the base shape
+// formFit.ts — where the player's capsule can stand when it changes shape (a beast form entered, or the base shape
 // restored when a form ends).
 //
 // The shape is swapped in place (beasts.js setColliderToForm), and the kinematic controller has no depenetration: a
@@ -10,7 +10,9 @@
 // placed where it fits: its lower end where the old one's is, then the nearest spot within a few centimetres that clears
 // every collider. Where none does, a form is refused; the base shape is restored regardless (no form outlives its end).
 
-import { BASE_CAPSULE, setColliderToForm, restoreBaseCollider } from './beasts.js';
+import type RAPIER from '@dimforge/rapier3d-compat';
+import type { Point, Triple } from '../types/place.ts';
+import { BASE_CAPSULE, setColliderToForm, restoreBaseCollider, type CapsuleSize } from './beasts.ts';
 import { placeBody } from './kinematicMove.js';
 
 const STEP = 0.05; // the search grid (m): the base capsule has 0.1 m of play in a one-block gap, so a 0.05 grid finds it
@@ -54,13 +56,22 @@ const LOAD_DROP = 1.2;
 const LOAD_FALLBACK_GAP = 0.05; // the drop onto the column's top when nothing near the saved spot is clear
 
 const IDENTITY = { w: 1, x: 0, y: 0, z: 0 };
-const _offsets = new Map();
+const _offsets = new Map<string, readonly Triple[]>();
+
+type Physics = typeof RAPIER;
+interface Reads {
+  /** The controller's filter. */
+  filter?: (c: RAPIER.Collider) => boolean;
+  /** The colliders made since the last world step (world/placedCellColliders.js), which the world's queries cannot see yet. */
+  unindexed?: readonly RAPIER.Collider[];
+}
 
 /** Every shift on a grid of `step` within `reach` sideways, `drop` down and `rise` up, nearest first (made once per range). */
-function offsets(reach = REACH, drop = DROP, rise = RISE, step = STEP) {
+function offsets(reach = REACH, drop = DROP, rise = RISE, step = STEP): readonly Triple[] {
   const key = `${reach}_${drop}_${rise}_${step}`;
-  if (_offsets.has(key)) return _offsets.get(key);
-  const out = [];
+  const made = _offsets.get(key);
+  if (made) return made;
+  const out: Triple[] = [];
   const n = Math.round(reach / step), up = Math.round(rise / step), down = Math.round(drop / step);
   for (let i = -n; i <= n; i++) for (let k = -n; k <= n; k++) {
     if (Math.hypot(i, k) * step > reach + 1e-9) continue;
@@ -72,11 +83,11 @@ function offsets(reach = REACH, drop = DROP, rise = RISE, step = STEP) {
 }
 
 /** Whether a capsule of `shape` centred at a point would touch any collider but the body's own (and no dynamic body). */
-function clearTest(world, rapier, body, shape, { filter, unindexed } = {}) {
+function clearTest(world: RAPIER.World, rapier: Physics, body: RAPIER.RigidBody, shape: CapsuleSize, { filter, unindexed }: Reads = {}) {
   const capsule = new rapier.Capsule(shape.halfHeight, shape.radius + MARGIN);
   // Dynamic bodies are not obstacles: block debris (world/BlockParticleSystem.jsx, 0.25 m cubes thrown for 2 s by every
   // mined block) is shoved aside by the controller, and counted here it refused a form or lifted it off the floor.
-  const blocked = (s, p) => !!world.intersectionWithShape(p, IDENTITY, s, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body, filter)
+  const blocked = (s: RAPIER.Shape, p: Point) => !!world.intersectionWithShape(p, IDENTITY, s, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body, filter)
     || !!(unindexed && unindexed.some((o) => o.isValid() && o.intersectsShape(s, p, IDENTITY)));
   // The capsule query, then balls along the capsule's axis: rapier3d-compat 0.19.2's capsule query read a golem's capsule
   // clear with its top half a radius into a roof, when the core segment's end lay just short of the roof's face
@@ -85,7 +96,7 @@ function clearTest(world, rapier, body, shape, { filter, unindexed } = {}) {
   const gap = shape.radius / 2;
   const n = Math.max(1, Math.ceil((2 * shape.halfHeight) / gap));
   const ball = new rapier.Ball(shape.radius * BALL_GROWTH + MARGIN);
-  return (p) => {
+  return (p: Point) => {
     if (blocked(capsule, p)) return false;
     for (let i = 0; i <= n; i++) {
       if (blocked(ball, { x: p.x, y: p.y - shape.halfHeight + (2 * shape.halfHeight * i) / n, z: p.z })) return false;
@@ -99,17 +110,18 @@ function clearTest(world, rapier, body, shape, { filter, unindexed } = {}) {
 const LINE_OFF_X = 0.0137, LINE_OFF_Z = 0.0071;
 // Per trimesh collider, its triangles by the integer (x, z) columns their bounds cover, with the world-space corners.
 // A chunk's collider is made anew when it re-meshes, so an index never outlives its triangles.
-const columnIndexes = new WeakMap();
+interface ColumnIndex { corners: Float64Array; byColumn: Map<string, number[]> }
+const columnIndexes = new WeakMap<RAPIER.Collider, ColumnIndex>();
 
-function columnIndex(collider) {
+function columnIndex(collider: RAPIER.Collider): ColumnIndex {
   let index = columnIndexes.get(collider);
   if (index) return index;
   // Terrain.jsx places every chunk and tree trimesh by translation alone (a fixed body at the chunk's corner).
   const t = collider.translation();
   const v = collider.vertices();
-  const ind = collider.indices();
+  const ind = collider.indices() ?? []; // a trimesh always has them
   const corners = new Float64Array(ind.length * 3);
-  const byColumn = new Map();
+  const byColumn = new Map<string, number[]>();
   for (let i = 0; i < ind.length; i += 3) {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (let k = 0; k < 3; k++) {
@@ -149,7 +161,7 @@ function columnIndex(collider) {
  * (e2e quest-text on 4c4cc305; tests/gates/cell-solid-smooth-gates.test.js).
  * (A shape query cannot tell either: a trimesh is hollow, so a capsule wholly inside the ground touches no face.)
  */
-export function cellSolid(world, rapier, x, y, z) {
+export function cellSolid(world: RAPIER.World, rapier: Physics, x: number, y: number, z: number): boolean {
   const px = x + 0.5 + LINE_OFF_X, pz = z + 0.5 + LINE_OFF_Z, py = y + 0.5;
   let winding = 0;
   world.collidersWithAabbIntersectingAabb({ x: px, y: 0, z: pz }, { x: 0.01, y: 1024, z: 0.01 }, (c) => {
@@ -177,16 +189,10 @@ export function cellSolid(world, rapier, x, y, z) {
 
 /**
  * Where a capsule of `shape` can stand nearest the body's capsule: its lower end at the current lower end, shifted the
- * least that clears every collider but the body's own.
- * @param {object} world the Rapier world
- * @param {object} rapier the Rapier module (Capsule)
- * @param {object} body the player's kinematic body; its collider(0) is the capsule as it is now
- * @param {{halfHeight: number, radius: number}} shape the capsule to place
- * @param {{filter?: (c: object) => boolean, unindexed?: object[]}} opts the controller's filter, and the colliders made
- *   since the last world step (world/placedCellColliders.js), which the world's queries cannot see yet
- * @returns {{x: number, y: number, z: number}|null} the capsule's centre, or null when nothing near clears
+ * least that clears every collider but the body's own. The body's collider(0) is the capsule as it is now. The capsule's
+ * centre, or null when nothing near clears.
  */
-export function fitCapsule(world, rapier, body, shape, opts = {}) {
+export function fitCapsule(world: RAPIER.World, rapier: Physics, body: RAPIER.RigidBody, shape: CapsuleSize, opts: Reads = {}): Point | null {
   const c = body.collider(0);
   const at = c.translation();
   const y0 = at.y - c.halfHeight() - c.radius() + shape.halfHeight + shape.radius;
@@ -208,26 +214,20 @@ export function fitCapsule(world, rapier, body, shape, opts = {}) {
  * position no capsule fits at: the Save button before DECISIONS 2026-10-30 item 153 wrote the camera rounded to whole
  * metres, and the frozen pre-cut fixture (tests/fixtures/pre-cut-save.json) stands nine metres under the ground in the
  * chaos harness's world. The stuck-in-rock recovery (game/stuckInRock.js) stands a body found in the rock the same way,
- * from where it is and in its own shape.
- * @param {object} world the Rapier world
- * @param {object} rapier the Rapier module
- * @param {object} body the player's kinematic body (excluded from every query)
- * @param {{x: number, y: number, z: number}} saved the saved centre
- * @param {(x: number, z: number) => ?number} probe the ground probe, which casts at (x + 0.1, z + 0.1)
- * @param {{filter?: (c: object) => boolean, unindexed?: object[], shape?: {halfHeight: number, radius: number}}} [opts]
- *   as fitCapsule's, and the capsule to stand (the base capsule unless given)
- * @returns {{x: number, y: number, z: number, by: 'saved'|'near'|'column'}} the centre, and how it was found
+ * from where it is and in its own shape. `probe` casts at (x + 0.1, z + 0.1); `opts.shape` is the capsule to stand (the
+ * base capsule unless given).
  */
-export function fitLoadedSpot(world, rapier, body, saved, probe, opts = {}) {
+export function fitLoadedSpot(world: RAPIER.World, rapier: Physics, body: RAPIER.RigidBody, saved: Point, probe: ((x: number, z: number) => number | null) | null | undefined, opts: Reads & { shape?: CapsuleSize } = {}): Point & { by: 'saved' | 'near' | 'column' } {
   const shape = opts.shape || BASE_CAPSULE;
   const clear = clearTest(world, rapier, body, shape, opts);
-  const solid = new Map();
-  const solidCell = (x, y, z) => {
+  const solid = new Map<string, boolean>();
+  const solidCell = (x: number, y: number, z: number) => {
     const key = `${x}_${y}_${z}`;
-    if (!solid.has(key)) solid.set(key, cellSolid(world, rapier, x, y, z));
-    return solid.get(key);
+    let is = solid.get(key);
+    if (is === undefined) solid.set(key, (is = cellSolid(world, rapier, x, y, z)));
+    return is;
   };
-  const inGround = (p) => solidCell(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z));
+  const inGround = (p: Point) => solidCell(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z));
   // Whether the straight move by (dx, dy, dz) from the saved centre takes the capsule's middle line, its lowest point to
   // its top, through no solid cell but those it stands in now over the centre's own: read every STEP, and between two
   // readings every cell of the box their cells span. Points read along a move see only the cells they land in: a move
@@ -237,16 +237,16 @@ export function fitLoadedSpot(world, rapier, body, saved, probe, opts = {}) {
   // (tests/gates/player-placement-gates.test.jsx; the static review of lane L13 part 2's round 2, its N2). The segment
   // between two readings lies in that box; STEP is under a cell, so it is at most two cells across.
   const reach = shape.halfHeight + shape.radius;
-  const span = (y) => [Math.floor(y - reach), Math.floor(y + reach)];
+  const span = (y: number): [number, number] => [Math.floor(y - reach), Math.floor(y + reach)];
   const [ox, oy, oz] = [saved.x, saved.y, saved.z].map(Math.floor);
   const [oLo, oHi] = span(saved.y);
-  const standsIn = (x, y, z) => x === ox && z === oz && y !== oy && y >= oLo && y <= oHi;
-  const open = (dx, dy, dz) => {
+  const standsIn = (x: number, y: number, z: number) => x === ox && z === oz && y !== oy && y >= oLo && y <= oHi;
+  const open = (dx: number, dy: number, dz: number) => {
     const n = Math.ceil(Math.hypot(dx, dy, dz) / STEP);
-    let was = null;
+    let was: number[] | null = null;
     for (let i = 0; i <= n; i++) {
       const y = saved.y + (dy * i) / n;
-      const c = [Math.floor(saved.x + (dx * i) / n), ...span(y), Math.floor(saved.z + (dz * i) / n)];
+      const c: number[] = [Math.floor(saved.x + (dx * i) / n), ...span(y), Math.floor(saved.z + (dz * i) / n)];
       const from = was || c;
       for (let x = Math.min(from[0], c[0]); x <= Math.max(from[0], c[0]); x++) {
         for (let z = Math.min(from[3], c[3]); z <= Math.max(from[3], c[3]); z++) {
@@ -271,7 +271,7 @@ export function fitLoadedSpot(world, rapier, body, saved, probe, opts = {}) {
   for (let x = Math.floor(saved.x - shape.radius); x <= Math.floor(saved.x + shape.radius); x++) {
     for (let z = Math.floor(saved.z - shape.radius); z <= Math.floor(saved.z + shape.radius); z++) {
       const y = probe ? probe(x + 0.4, z + 0.4) : null;
-      if (Number.isFinite(y)) top = Math.max(top, y);
+      if (y !== null && Number.isFinite(y)) top = Math.max(top, y);
     }
   }
   const y = Number.isFinite(top) ? top + shape.halfHeight + shape.radius + LOAD_FALLBACK_GAP : saved.y;
@@ -279,12 +279,12 @@ export function fitLoadedSpot(world, rapier, body, saved, probe, opts = {}) {
 }
 
 /** Whether a form's capsule fits where the body stands (the roar's commit asks before the bar is spent). */
-export function formHasRoom(world, rapier, body, form, opts) {
+export function formHasRoom(world: RAPIER.World, rapier: Physics, body: RAPIER.RigidBody | null | undefined, form: CapsuleSize | null | undefined, opts?: Reads): boolean {
   return !!form && !!body && fitCapsule(world, rapier, body, form, opts) !== null;
 }
 
 /** The swap to a form, where it fits. Returns false (nothing changed) when no spot near the body takes the form's capsule. */
-export function enterFormFitted(world, rapier, body, form, opts) {
+export function enterFormFitted(world: RAPIER.World, rapier: Physics, body: RAPIER.RigidBody, form: CapsuleSize, opts?: Reads): boolean {
   const spot = fitCapsule(world, rapier, body, form, opts);
   if (!spot || !setColliderToForm(body.collider(0), rapier, form)) return false;
   placeBody(world, body, spot);
@@ -293,7 +293,7 @@ export function enterFormFitted(world, rapier, body, form, opts) {
 
 /** The base shape back, placed where it fits; restored even where nothing near takes it (no form outlives its end), and
  *  then the body stays where it is. */
-export function restoreBaseFitted(world, rapier, body, controller, opts) {
+export function restoreBaseFitted(world: RAPIER.World, rapier: Physics, body: RAPIER.RigidBody, controller?: RAPIER.KinematicCharacterController | null, opts?: Reads): boolean {
   const spot = fitCapsule(world, rapier, body, BASE_CAPSULE, opts);
   const ok = restoreBaseCollider(body.collider(0), rapier, controller);
   if (ok && spot) placeBody(world, body, spot);

@@ -19,7 +19,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
-import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
+import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.ts';
 import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
 import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.ts';

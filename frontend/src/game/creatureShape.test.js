@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { eulerMatrix, linearRgb, flattenParts, shapeBounds, creatureArrays, GLOW_KEYS, creaturePortrait } from './creatureShape.js';
-import { CREATURE_DEFS } from './creatureRoster.js';
+import { eulerMatrix, linearRgb, flattenParts, shapeBounds, creatureArrays, GLOW_KEYS, creaturePortrait } from './creatureShape.ts';
+import { CREATURE_DEFS } from './creatureRoster.ts';
 
 const box = (p, s, c = 'a', r = [0, 0, 0]) => ({ p, s, c, r });
 
@@ -82,6 +82,13 @@ describe('the roster', () => {
       const { body } = creatureArrays(d);
       expect(body.toon, d.id).toBeTruthy();
       if (!d.float) expect(Math.abs(shapeBounds(d).min[1]), d.id).toBeLessThan(0.15);
+    }
+  });
+
+  it('lights only what is bright: a dark part on a glow key is drawn flat, with no shade on it', () => {
+    for (const d of CREATURE_DEFS) for (const [key, hex] of Object.entries(d.pal)) {
+      const [r, g, b] = linearRgb(hex);
+      if (GLOW_KEYS.has(key)) expect(0.2126 * r + 0.7152 * g + 0.0722 * b, `${d.id} ${key} ${hex}`).toBeGreaterThan(0.2);
     }
   });
 

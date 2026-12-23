@@ -46,8 +46,8 @@ vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ child
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
-vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
+vi.mock('../../src/world/SnareTetherSystem.tsx', () => ({ SnareTetherSystem: () => null }));
+vi.mock('../../src/world/SquadAISystem.tsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { Player } = await import('../../src/Components.jsx');
@@ -56,9 +56,9 @@ const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { followHoldsView } = await import('../../src/render/followView.js');
 const { FIRST_PERSON_M } = await import('../../src/render/beastForms.ts');
 const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.ts');
-const { TRANSFORM_CAM_SEC, RETURN_SEC, BOOM_DIST_M, BOOM_WALL_GAP_M } = await import('../../src/game/transformCam.js');
+const { TRANSFORM_CAM_SEC, RETURN_SEC, BOOM_DIST_M, BOOM_WALL_GAP_M } = await import('../../src/game/transformCam.ts');
 const { playerPoint } = await import('../../src/game/playerPoint.ts');
-const { BEAST_FORMS } = await import('../../src/game/beasts.js');
+const { BEAST_FORMS } = await import('../../src/game/beasts.ts');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 const { ROAR_COST } = await import('../../src/game/ember.ts');

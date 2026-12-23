@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, beforeAll } from 'vitest';
 import React from 'react';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { installCreatures } from '../creatures/creatureChunk.js';
+import { installCreatures } from '../creatures/creatureChunk.ts';
 import { FieldGuidePanel } from '../ui/FieldGuidePanel.jsx';
 
 beforeAll(() => { installCreatures(useGameStore); });

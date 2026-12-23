@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {
   HUB_NPC_MODEL_URLS, MOB_MODEL_URLS, SETTLER_MODEL_URLS, characterModelUrl, characterModel, loadCharacterModel, _resetCharacterModels,
-} from '../../src/render/characterModels.js';
+} from '../../src/render/characterModels.ts';
 import { withoutPictures } from './_modelsFromDisk.js';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, swing } from '../../src/render/characterInstance.js';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.ts';

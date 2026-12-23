@@ -3,8 +3,8 @@
 // maps them to a JSON-safe {readyAt,duration,remaining,ready} per slot so the HUD never reads the
 // component-local refs directly (Game-Loop-Isolation: Components.jsx mirrors this into the store).
 import { GRAB_COOLDOWN_SEC } from './voidhand.js';
-import { SNARE_COOLDOWN_SEC } from './soulbind.js';
-import { COOLDOWN_SEC as ROAR_COOLDOWN_SEC } from './beastTransform.js';
+import { SNARE_COOLDOWN_SEC } from './soulbind.ts';
+import { COOLDOWN_SEC as ROAR_COOLDOWN_SEC } from './beastTransform.ts';
 
 function slot(now, cooldownUntil, duration, owned) {
   if (!owned) return null;

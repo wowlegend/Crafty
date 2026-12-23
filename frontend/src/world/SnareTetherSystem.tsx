@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { readSnareState, consumeBindCeremony } from '../game/snareChannel';
+import { readSnareState, consumeBindCeremony } from '../game/snareChannel.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { warnIfNotWorldSpace } from './sceneSpace.js';
 import { worldDelta } from '../game/worldClock.ts';
@@ -24,8 +24,8 @@ const _quat = new THREE.Quaternion();
 const CEREMONY_SEC = 0.35; // the bind ring's life (the impact-flash envelope recipe)
 
 export function SnareTetherSystem() {
-  const meshRef = useRef();
-  const ringRef = useRef();
+  const meshRef = useRef<THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>>(null);
+  const ringRef = useRef<THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>>(null);
   const ceremonyRef = useRef({ t: 0 });
 
   useFrame((_, frameDelta) => {

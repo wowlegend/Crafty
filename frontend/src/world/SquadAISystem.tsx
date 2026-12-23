@@ -5,12 +5,15 @@ import { GameMethods } from '../GameMethods';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { releaseOverCap } from '../game/allegiance.ts';
 import { isCaptureMode } from '../devtest/captureMode';
-import { squadOrders, ALLY_DPS_HIT } from '../game/squadAI';
+import { squadOrders, ALLY_DPS_HIT } from '../game/squadAI.ts';
+import { bossCombat } from '../game/bossCombat.js';
+import type { Flat } from '../types/place.ts';
 import { playerBlow } from '../utils/combat.js';
 import { worldDelta } from '../game/worldClock.ts';
 import { groundForMover } from '../game/mobFloor.ts';
 
 const AI_TICK_SEC = 1 / 15; // the AIWorkerSystem cadence (SimplifiedNPCSystem :72)
+const facing = (from: Flat, to: Flat) => Math.atan2(to.x - from.x, to.z - from.z);
 
 /**
  * SquadAISystem — S2-B3-M5: the 15Hz main-thread bridge for the pure squad brain.
@@ -46,6 +49,7 @@ export function SquadAISystem() {
       const a = alliesQuery.entities.find((e) => e.id === m.id);
       if (!a) continue;
       const feet = teleported.has(m.id) ? p.y - 2 : a.position.y - 0.5;
+      a.rotation = facing(a.position, m);
       a.position.x = m.x;
       a.position.z = m.z;
       const gy = groundForMover(store.getMobFloor, store.getMobGroundLevel, m.x, m.z, feet, true);
@@ -53,9 +57,12 @@ export function SquadAISystem() {
     }
     for (const at of attacks) {
       const a = alliesQuery.entities.find((e) => e.id === at.id);
-      if (a) a.lastAllyAttack = now;
-      if (GameMethods.damageMob) GameMethods.damageMob(at.targetId, Math.round(Math.max(ALLY_DPS_HIT, playerBlow(store) * 0.6)), 'physical', 'ally');
       const victim = mobsQuery.entities.find((e) => e.id === at.targetId);
+      if (a) {
+        a.lastAllyAttack = now;
+        a.rotation = facing(a.position, (victim ?? bossCombat).position); // the dragon is no mob
+      }
+      if (GameMethods.damageMob) GameMethods.damageMob(at.targetId, Math.round(Math.max(ALLY_DPS_HIT, playerBlow(store) * 0.6)), 'physical', 'ally');
       if (victim) victim.isAggro = true; // the siege notices (persists through the worker)
     }
     // The squad creatures' own skills (creatures/creatureSkillRunner.js), once the creature chunk has set the step.

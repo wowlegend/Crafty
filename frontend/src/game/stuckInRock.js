@@ -22,7 +22,7 @@
 // face above it, and in play, where that cell is clear, as many again up the lowest point's cell, then one capsule query
 // against the trimeshes: two scans and a query a reading, each allocating Rapier's ray, hit and shape objects; the fit
 // runs only when the body is moved.
-import { cellSolid, fitLoadedSpot } from './formFit.js';
+import { cellSolid, fitLoadedSpot } from './formFit.ts';
 
 export const STUCK_CHECK_SEC = 0.1;
 export const STUCK_CONFIRM_SEC = 0.2;

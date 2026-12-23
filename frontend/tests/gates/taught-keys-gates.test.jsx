@@ -28,7 +28,7 @@ import { Inventory, MagicSystem, BuildingTools, SettingsPanel, SpellUpgradePanel
 import { ControlsCard } from '../../src/ui/CombatInstructions.jsx';
 import { ControlsPanel } from '../../src/ui/ControlsPanel.jsx';
 import { DENIED, deniedReason } from '../../src/game/deniedReason.ts';
-import { VILLAGER_GREETINGS } from '../../src/game/villagerGreetings.js';
+import { VILLAGER_GREETINGS } from '../../src/game/villagerGreetings.ts';
 
 afterEach(() => { cleanup(); useGameStore.setState({ locale: 'en' }); });
 

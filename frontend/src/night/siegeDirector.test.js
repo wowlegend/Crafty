@@ -10,7 +10,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { solveMeleeDamage } from '../utils/combat.js';
 import { getWeaponBaseDamage } from '../game/equipment.ts';
-import { BEAST_FORMS, resolveFormMelee, formMeleeCooldownMult } from '../game/beasts.js';
+import { BEAST_FORMS, resolveFormMelee, formMeleeCooldownMult } from '../game/beasts.ts';
 import { SWING_COOLDOWN_MS } from '../game/meleeString.js';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),

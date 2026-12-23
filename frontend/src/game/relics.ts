@@ -4,7 +4,7 @@
  * and a talent that touch the same verb add up. Keyed by display name, as loot and the inventory are (data/lootTables.js,
  * `inventory.blocks`). Pure data.
  */
-import { SNARE_ARC } from './soulbind.js';
+import { SNARE_ARC } from './soulbind.ts';
 
 // What each does in words, at the tier it is tempered to, is ui/relicText.js, through the locale.
 interface Relic {

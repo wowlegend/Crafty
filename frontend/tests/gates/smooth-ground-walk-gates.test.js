@@ -3,7 +3,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { supportedGround, MAX_SLOPE_CLIMB_RAD } from '../../src/game/grounding.js';
 import { moveKinematic } from '../../src/game/kinematicMove.js';
 import { GLUE_VELOCITY, applyGravity } from '../../src/game/locomotion.js';
-import { BASE_CAPSULE } from '../../src/game/beasts.js';
+import { BASE_CAPSULE } from '../../src/game/beasts.ts';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 
 // SMOOTH LAND WALKS AT LEAST AS FREELY AS THE CUBES IT REPLACES (World W2 U4). The controller climbs a face up to 45

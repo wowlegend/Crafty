@@ -44,13 +44,13 @@ import { voxelIndex, CHUNK_SIZE, CHUNK_VOLUME, CHUNK_HEIGHT, chunkOf } from '../
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from '../../../src/game/kinematicMove.js';
 import { supportedGround, MAX_SLOPE_CLIMB_RAD } from '../../../src/game/grounding.js';
 import { castRayNearest } from '../../../src/world/buildRay.js';
-import { BASE_CAPSULE, BEAST_FORMS, formLocomotion } from '../../../src/game/beasts.js';
+import { BASE_CAPSULE, BEAST_FORMS, formLocomotion } from '../../../src/game/beasts.ts';
 import { moveSpeed, jumpVelocity, GLUE_VELOCITY, VAULT_VELOCITY, applyGravity } from '../../../src/game/locomotion.js';
 import { steadyEye, EYE_HEIGHT_M } from '../../../src/combat/swingOrigin.ts';
 import { SEA_LEVEL, DEEP_FLOOR } from '../../../src/world/oceanProfile.js';
 import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, spawnCornerGround, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from '../../../src/game/spawnPlacement.ts';
 import { makeStuckWatch, stuckInRock } from '../../../src/game/stuckInRock.js';
-import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from '../../../src/game/formFit.js';
+import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from '../../../src/game/formFit.ts';
 import { buildSaveData, savePosition } from '../../../src/game/saveSchema.ts';
 
 const DT = 1 / 60;

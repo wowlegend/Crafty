@@ -1,5 +1,5 @@
 /**
- * chestBoard.js — which quest chests hold a slot on the board, and which are let go (pure).
+ * chestBoard.ts — which quest chests hold a slot on the board, and which are let go (pure).
  *
  * The periodic spawner keeps the board to CHEST_CAP unopened chests so the loot and XP loop is paced, not farmed. It used to
  * count every unopened chest wherever it stood, so five the player had walked away from held every slot for the session and
@@ -21,20 +21,21 @@
  *
  * Distances are along the ground (x, z): a chest's height is its column's, and the cap is a question of where the player is.
  */
+import type { Flat } from '../types/place.ts';
+
 export const CHEST_CAP = 5;
 export const CHEST_COUNT_RADIUS = 120;
 export const CHEST_RETIRE_RADIUS = 240;
 export const CHEST_BOARD_MAX = 10;
 
-const groundDist = (chest, pos) => Math.hypot(chest.position[0] - pos.x, chest.position[2] - pos.z);
+interface QuestChest { id: number; position: readonly number[]; shrine?: boolean }
+
+const groundDist = (chest: QuestChest, pos: Flat) => Math.hypot(chest.position[0] - pos.x, chest.position[2] - pos.z);
 
 /**
- * How many unopened chests hold a slot: those within `radius` of the player.
- * @param {{id:number, position:number[]}[]} chests
- * @param {Set<number>} openedIds
- * @param {{x:number, z:number}} pos  the player
+ * How many unopened chests hold a slot: those within `radius` of the player at `pos`.
  */
-export function countNearChests(chests, openedIds, pos, radius = CHEST_COUNT_RADIUS) {
+export function countNearChests(chests: readonly QuestChest[], openedIds: ReadonlySet<number>, pos: Flat, radius = CHEST_COUNT_RADIUS): number {
   let n = 0;
   for (const c of chests) if (!openedIds.has(c.id) && groundDist(c, pos) <= radius) n += 1;
   return n;
@@ -44,7 +45,7 @@ export function countNearChests(chests, openedIds, pos, radius = CHEST_COUNT_RAD
  * The board without the unopened periodic chests past `radius`, and without the farthest of the rest while more than `max`
  * remain. The SAME array when none is retired, so a quiet sweep mints no new state and re-renders nothing.
  */
-export function retireFarChests(chests, openedIds, pos, radius = CHEST_RETIRE_RADIUS, max = CHEST_BOARD_MAX) {
+export function retireFarChests<C extends QuestChest>(chests: C[], openedIds: ReadonlySet<number>, pos: Flat, radius = CHEST_RETIRE_RADIUS, max = CHEST_BOARD_MAX): C[] {
   let kept = chests.filter((c) => c.shrine || openedIds.has(c.id) || groundDist(c, pos) <= radius);
   const unopened = kept.filter((c) => !c.shrine && !openedIds.has(c.id));
   if (unopened.length > max) {

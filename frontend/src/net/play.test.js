@@ -156,6 +156,20 @@ describe('two browsers in one world', () => {
     expect(host.find(5).knockback).toEqual([3, 0, 0]);
   });
 
+  it('a friend\'s creature chills a mob the host runs, with no blow', () => {
+    host.mob('zombie', 5, 4, 0);
+    run(600);
+    Object.assign(guest.find(5), { spellSlowMult: 0.6, spellSlowUntil: clock + 2000 });
+    const { send } = net.b;
+    let told = 0;
+    net.b.send = (msg) => { if (msg.t === 'hit') told += 1; send(msg); };
+    run(300);
+    net.b.send = send;
+    expect(host.find(5).spellSlowMult).toBe(0.6);
+    expect(host.find(5).spellSlowUntil).toBeGreaterThan(clock + 1500);
+    expect(told, 'told once').toBe(1);
+  });
+
   it('a mob far from the host is run by the friend beside it, and comes back', () => {
     guest.camera.position.x = 200;
     host.mob('zombie', 6, 190, 0);

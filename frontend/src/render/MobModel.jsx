@@ -22,10 +22,10 @@ import { mobLook, applyMobLook } from './feedbackGrammar.js';
 import { mobTones, HOSTILE_EYE } from './mobTones.js';
 import { drawnFeatures } from '../night/eliteLook.ts';
 import { featureColor } from '../game/mobFeatures.ts';
-import { VILLAGER_GREETINGS } from '../game/villagerGreetings.js';
+import { VILLAGER_GREETINGS } from '../game/villagerGreetings.ts';
 import { useT } from '../i18n/i18n.ts';
 import { creatureBody } from './creatureBodySlot.js';
-import { characterModelUrl, characterModel, loadCharacterModel } from './characterModels.js';
+import { characterModelUrl, characterModel, loadCharacterModel } from './characterModels.ts';
 import { shadersBuiltBefore } from './useShadersBuilt.js';
 
 // How a roster creature moves its body: a hop while it walks, and for the floating ones a slow hover.

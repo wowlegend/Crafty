@@ -14,7 +14,7 @@ import { playerPoint } from '../game/playerPoint.ts';
 import { isFrozen } from '../game/frost.ts';
 import { bodySizeOf } from '../game/mobSlide.ts';
 import { weaponByName } from '../game/weapons.ts';
-import { BASE_CAPSULE } from '../game/beasts.js';
+import { BASE_CAPSULE } from '../game/beasts.ts';
 import { heldBlade } from '../render/heldItems.js';
 import { t } from '../i18n/i18n.ts';
 import { CRACK_MS, freezeSea, ICE_TOP, resetIce, slabs, stepIce } from './iceWalk.ts';

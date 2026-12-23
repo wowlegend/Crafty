@@ -5,7 +5,7 @@ import {
 } from './spawnPlacement.ts';
 import { litLights } from './lights.ts';
 import { SHRINE_RISE_M } from './frontier.ts';
-import { BASE_CAPSULE, BEAST_FORMS } from './beasts.js';
+import { BASE_CAPSULE, BEAST_FORMS } from './beasts.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 
 /**
