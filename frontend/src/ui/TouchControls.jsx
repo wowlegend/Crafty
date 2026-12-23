@@ -204,7 +204,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
     };
   }, []);
 
-  const binds = useGameStore((s) => (s.unlockedTalents?.soulbind_snare ?? 0) > 0);
+  const binds = useGameStore((s) => s.binds);
   const hookAt = useHookButton();
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).
   const hit = { position: 'absolute', background: 'transparent', border: 'none', padding: 0, opacity: 0, pointerEvents: 'auto' };

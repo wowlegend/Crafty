@@ -36,7 +36,7 @@ const STOCK = {
 };
 
 const PROGRESS = {
-  talentPoints: 2, unlockedTalents: { voidhand_grasp: 1, voidhand_twin: 1, wildheart_roar: 1, wildheart_endurance: 1, elemancer_imbue: 1 },
+  binds: true,
   questSpine: { index: 2, accepted: true, done: false }, missions: { bell: { heard: true, done: true }, mirror: { heard: true } },
   fieldGuide: { seen: ['scorchnewt', 'slagrunner', 'coalkid', 'pyrehorn'], bound: ['scorchnewt'] }, pup: { name: 'Biscuit', stage: 2 },
 };
@@ -132,7 +132,7 @@ const SCREENS = {
       const s = window.useGameStore.getState();
       // held: the game mirrors its own aim over the target several times a second
       window.useGameStore.setState({ playerHealth: 38, ember: 62, setTargetEntity: () => {}, targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60 },
-        unlockedTalents: { ...s.unlockedTalents, wildheart_roar: 1, voidhand_grasp: 1, soulbind_snare: 1, elemancer_imbue: 1 },
+        binds: true,
         clue: 'The bell rings where the river goes under the hill', powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }] });
       import('/src/GameMethods.ts').then((g) => { g.GameMethods.mission.mended = () => [{ x: -16, z: -22 }]; }); // a mission's place, near enough for the map
       s.addNotification?.('Night falls. Hold the Hearth.', 'warning');

@@ -106,7 +106,7 @@ afterEach(() => {
   _resetShake();
   resetInput();
   useGameStore.setState({
-    isAlive: saved.isAlive, getMobGroundLevel: saved.getMobGroundLevel, ember: saved.ember, unlockedTalents: saved.unlockedTalents,
+    isAlive: saved.isAlive, getMobGroundLevel: saved.getMobGroundLevel, ember: saved.ember,
     beastFormActive: false, activeBeastForm: null, beastCharging: false,
   });
 });
@@ -122,7 +122,7 @@ function standPlayer() {
 
 /** Hold the real roar intent with the talent and a full bar: the charge, then the form. */
 function roar() {
-  useGameStore.setState({ unlockedTalents: { ...(saved.unlockedTalents || {}), wildheart_roar: 1 }, ember: ROAR_COST });
+  useGameStore.setState({ ember: ROAR_COST });
   setActive(true);
   setIntent('roar', true);
 }

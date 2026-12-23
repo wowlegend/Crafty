@@ -192,7 +192,7 @@ describe.each([60, 120, 144])('at %i Hz', (hz) => {
 
 it('dying as a beast, the player rises looking out of their own eyes', () => {
   standPlayer();
-  useGameStore.setState({ unlockedTalents: { wildheart_roar: 1 }, ember: 100, activeSpell: 'fireball' });
+  useGameStore.setState({ ember: 100, activeSpell: 'fireball' });
   setIntent('roar', true);
   run(1.2);
   setIntent('roar', false);
@@ -310,7 +310,7 @@ it('with motion turned off the view keeps still at the eye: no bob, no dip, no k
 
 it('the snare binds the creature it is on, though another weakened one steps nearer', () => {
   standPlayer();
-  useGameStore.setState({ unlockedTalents: { soulbind_snare: 1 }, ember: 100 });
+  useGameStore.setState({ binds: true, ember: 100 });
   const mob = (id, x) => ({ id, type: 'zombie', health: 2, maxHealth: 20, position: new THREE.Vector3(x, STAND, 0), color: '#557755' });
   const first = mob('first', -4), other = mob('other', -8);
   GameMethods.checkMobsInMeleeCone = () => [first, other];

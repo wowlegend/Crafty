@@ -102,7 +102,7 @@ const owns = (s: GameState, name: string) => s.equipment?.relic === name || s.in
 /** The relic the next one is, for `roll` in 0 to 1: one they have not got, or else one that can still grow. */
 export function pickRelic(s: GameState, roll: number): string {
   // The snare's own only once there is a snare.
-  const pool = Object.keys(ALL_RELICS).filter((name) => name !== 'Snare Knot' || s.unlockedTalents?.soulbind_snare > 0);
+  const pool = Object.keys(ALL_RELICS).filter((name) => name !== 'Snare Knot' || s.binds);
   const fresh = pool.filter((r) => !owns(s, r));
   const from = fresh.length ? fresh : pool.filter((r) => relicTier(s.relicTiers, r) < RELIC_MAX_TIER);
   const all = from.length ? from : pool;

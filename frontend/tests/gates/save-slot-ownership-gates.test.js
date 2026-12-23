@@ -99,7 +99,7 @@ describe('B2a save-slot ownership — an autosave may not overwrite a world it n
     // the live game kept level 12 / 4321 coins / its blocks — and the next autosave wrote all of that
     // into the "new" slot. Creating a world CLONED the old one.
     useGameStore.setState({
-      level: 12, coins: 4321, currentXP: 900, talentPoints: 5, gameWon: true, nightCount: 7,
+      level: 12, coins: 4321, currentXP: 900, binds: true, gameWon: true, nightCount: 7,
       worldBlocks: new Map([['1_2_3', 5], ['4_5_6', 2]]),
     });
     useGameStore.getState().saveActiveWorld({ x: 0, y: 18, z: 0 });
@@ -111,7 +111,7 @@ describe('B2a save-slot ownership — an autosave may not overwrite a world it n
     expect(s.level).toBe(1);
     expect(s.coins).toBe(0);
     expect(s.currentXP).toBe(0);
-    expect(s.talentPoints).toBe(0);
+    expect(s.binds).toBe(false);
     expect(s.gameWon).toBe(false);
     expect(s.nightCount).toBe(0);
     expect(s.worldBlocks.size).toBe(0);

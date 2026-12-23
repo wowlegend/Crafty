@@ -2,19 +2,8 @@
 import { useGameStore } from '../store/useGameStore.jsx';
 import { EVENTS, on } from '../game/eventBus.ts';
 
-export const VERB_LEVELS: readonly (readonly [level: number, talent: string])[] = [[4, 'soulbind_snare']];
-
-/** The first power a player of `level` is owed and has not got, or null. */
-export function owedVerb(level: number, unlocked?: Record<string, number>) {
-  return VERB_LEVELS.find(([at, id]) => level >= at && !((unlocked?.[id] ?? 0) > 0))?.[1] ?? null;
-}
+export const BIND_LEVEL = 4;
 
 export function giveVerbs() {
-  return on(EVENTS.levelUp, (level) => {
-    const s = useGameStore.getState();
-    const id = owedVerb(level, s.unlockedTalents);
-    if (!id) return;
-    useGameStore.setState({ talentPoints: (s.talentPoints || 0) + 1 });
-    s.spendTalentPoint?.(id);
-  });
+  return on(EVENTS.levelUp, (level) => { if (level >= BIND_LEVEL && !useGameStore.getState().binds) useGameStore.setState({ binds: true }); });
 }

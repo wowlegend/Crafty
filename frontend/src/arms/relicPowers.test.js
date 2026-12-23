@@ -128,7 +128,7 @@ describe('where relics come from and go', () => {
     const names = Object.keys(ALL_RELICS).filter((n) => n !== 'Snare Knot');
     for (let i = 0; i < names.length; i++) takeRelic(pickRelic(s(), 0.5));
     for (const n of names) expect(s().equipment.relic === n || s().inventory.blocks[n] === 1, n).toBe(true);
-    useGameStore.setState({ unlockedTalents: { soulbind_snare: 1 } });
+    useGameStore.setState({ binds: true });
     expect(pickRelic(s(), 0.5)).toBe('Snare Knot');
   });
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { nametagFor } from '../../src/game/nametagData.js';
-import { VERB_BASE } from '../../src/game/verbMods.js';
+import { SNARE_HP_FRAC } from '../../src/game/soulbind.js';
 
 describe('nametagFor', () => {
   it('hostile mob -> name + health bar + danger color, only within range', () => {
@@ -35,17 +35,8 @@ describe('nametagFor', () => {
   });
 });
 
-// Communion (DECISIONS 2026-10-28 W1-H item 6) raises the share of health a hostile binds at; the jade tell follows it.
-describe('nametagFor follows the snare\'s health threshold', () => {
-  const at = (health) => nametagFor({ type: 'zombie', health, maxHealth: 100, passive: false, isAlly: false }, 10, 0.5);
-  it('marks a hostile at or under the threshold jade, and one over it not', () => {
-    expect(at(50).color).toBe('#3DFFB0');
-    expect(at(40).color).toBe('#3DFFB0');
-    expect(at(51).color).not.toBe('#3DFFB0');
-    expect(nametagFor({ type: 'zombie', health: 40, maxHealth: 100, passive: false }, 10).color, 'the default threshold moved').not.toBe('#3DFFB0');
-    // With no threshold passed, the tell sits at the snare's own base threshold, wherever that is tuned.
-    const base = VERB_BASE.snareHpFrac * 1000;
-    expect(nametagFor({ type: 'zombie', health: base, maxHealth: 1000, passive: false }, 10).color, 'the default is not the snare\'s base threshold').toBe('#3DFFB0');
-    expect(nametagFor({ type: 'zombie', health: base + 1, maxHealth: 1000, passive: false }, 10).color).not.toBe('#3DFFB0');
-  });
+it('the jade tell sits at the snare\'s own threshold', () => {
+  const at = (health) => nametagFor({ type: 'zombie', health, maxHealth: 1000, passive: false }, 10).color, base = SNARE_HP_FRAC * 1000;
+  expect(at(base)).toBe('#3DFFB0');
+  expect(at(base + 1)).not.toBe('#3DFFB0');
 });

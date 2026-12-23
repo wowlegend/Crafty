@@ -47,7 +47,7 @@ describe('a loaded squad whose creatures come with the creature chunk', () => {
   it('asks for the chunk when any wait, and gives them back their slots from binds made meanwhile, newest first', () => {
     delete MOB_TYPES.frostkit;
     const saved = [{ type: 'skeleton' }, { type: 'frostkit' }];
-    const store = fakeStore({ squad: saved, getVerbMods: () => ({ squadCap: 2 }) });
+    const store = fakeStore({ squad: saved });
     const onWaiting = vi.fn();
     off = installSquadPersistence(store, { onWaiting });
     expect(onWaiting, 'a squad with a waiting creature did not ask for the chunk').toHaveBeenCalledTimes(1);

@@ -95,7 +95,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 describe('a bound squad comes back with its world, at the player, and a new world has none', () => {
   it('bind a spider and a zombie, fuse them, bind a skeleton; save; reload: the hybrid and the skeleton stand at the player', async () => {
     let p = await pageLoad();
-    act(() => { p.useGameStore.setState({ playerPosition: SPOT, level: 14, unlockedTalents: { soulbind_snare: 1 } }); });
+    act(() => { p.useGameStore.setState({ playerPosition: SPOT, level: 14, binds: true }); });
     fireEvent.click(screen.getByTestId('title-start'));
     let bound;
     act(() => {

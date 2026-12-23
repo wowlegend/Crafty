@@ -26,7 +26,7 @@ async function enter(page) {
     s.addCoins(120);
     s.triggerHitstop(600000);
     window.useGameStore.setState({ ember: 100, playerHealth: 38, mana: 40, setTargetEntity: () => {}, targetEntity: null,
-      unlockedTalents: { ...s.unlockedTalents, soulbind_snare: 1 },
+      binds: true,
       runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm', 'void'], owed: ['spell', 'heavy'] },
       clue: 'The bell rings where the river goes under the hill',
       powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }, { id: 'glide', icon: 'stamina', label: 'Glide' }] });

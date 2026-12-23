@@ -77,7 +77,6 @@ const CLEAR = {
   ...closed, victoryPending: false, isWebGLContextLost: false, isCaptureMode: false, isAlive: true,
   beastFormActive: false, activeBeastForm: null, beastCharging: false,
 };
-const TALENTS = { wildheart_roar: 1, voidhand_grasp: 1 };
 beforeEach(() => {
   h.world = new RAPIER.World({ x: 0, y: -30, z: 0 });
   const floor = h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0, 49.5, 0));
@@ -92,7 +91,7 @@ beforeEach(() => {
   expect(h.frame, 'the Player registered no frame callback').toBeTypeOf('function');
   setActive(true);
   seconds(1);
-  act(() => { useGameStore.setState({ unlockedTalents: { ...(saved.unlockedTalents || {}), ...TALENTS }, ember: EMBER_MAX }); });
+  act(() => { useGameStore.setState({ ember: EMBER_MAX }); });
 });
 afterEach(() => {
   cleanup();
@@ -100,7 +99,7 @@ afterEach(() => {
   resetInput();
   useGameStore.setState({
     ...CLEAR, gameStarted: saved.gameStarted, isAlive: saved.isAlive, getMobGroundLevel: saved.getMobGroundLevel,
-    ember: saved.ember, unlockedTalents: saved.unlockedTalents,
+    ember: saved.ember,
   });
 });
 
