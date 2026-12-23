@@ -1,4 +1,4 @@
-// HookLine.jsx: the hook as a player sees it: a glowing line from the off hand, a claw at its end, a flash where it
+// HookLine.tsx: the hook as a player sees it: a glowing line from the off hand, a claw at its end, a flash where it
 // bites, and before a throw a mark on what it would bite.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -12,9 +12,9 @@ const LINKS = 30;
 const LINE = new THREE.Color('#FFB65C').multiplyScalar(1.25), LINE_FAR = new THREE.Color('#E8742A');
 const INK = '#1A1410', GOLD = '#FFC46B';
 const REACH_S = 0.09, FLASH_S = 0.34;
-const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
-const paint = (g, hex, gain = 1) => {
+const paint = (g: THREE.BufferGeometry, hex: string, gain = 1) => {
   const c = new THREE.Color(hex).multiplyScalar(gain), n = g.getAttribute('position').count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
@@ -49,13 +49,13 @@ const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _s = new THREE.Vector3
 const _z = new THREE.Vector3(0, 0, 1), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
 
 /** Where the off hand is in the world: the hands are drawn by their own lens, so its place is carried across to the world's. */
-function handInWorld(camera, out) {
+function handInWorld(camera: THREE.PerspectiveCamera, out: THREE.Vector3) {
   const k = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.tan(THREE.MathUtils.degToRad(VIEWMODEL.fov) / 2);
   return out.set(lineHand.x * k, lineHand.y * k, lineHand.z).applyMatrix4(camera.matrixWorld);
 }
 
 export function HookLine() {
-  const line = useRef(null), claw = useRef(null), mark = useRef(null), flash = useRef(null);
+  const line = useRef<THREE.InstancedMesh>(null), claw = useRef<THREE.Mesh>(null), mark = useRef<THREE.Mesh>(null), flash = useRef<THREE.Mesh>(null);
   const kit = useMemo(() => ({
     claw: clawGeometry(), mark: markGeometry(), ring: new THREE.RingGeometry(0.82, 1, 28),
     line: new THREE.MeshBasicMaterial({ toneMapped: false }),
@@ -67,8 +67,8 @@ export function HookLine() {
   useEffect(() => () => { for (const v of Object.values(kit)) v.dispose(); lineHand.k = 0; }, [kit]);
 
   useFrame((state, delta) => {
-    const mesh = line.current, s = st.current, cam = state.camera;
-    if (!mesh) return;
+    const mesh = line.current, s = st.current, cam = state.camera as THREE.PerspectiveCamera;
+    if (!mesh || !claw.current || !flash.current || !mark.current) return;
     const dt = worldDelta(delta), time = worldNow() / 1000, out = travelPose.line;
     lineHand.k = out > 0 ? Math.min(1, lineHand.k + dt / REACH_S) : Math.max(0, lineHand.k - dt / (REACH_S * 2));
     s.bitten = out >= 1 && s.was < 1 ? 0 : s.bitten + dt;
@@ -87,7 +87,7 @@ export function HookLine() {
       _u.crossVectors(_r, _d);
       // Loose coils while it flies; at the bite it snaps straight and rings.
       const loose = out < 1 ? 0.42 * (1 - out * 0.6) : 0.3 * Math.exp(-s.bitten * 11) * Math.cos(s.bitten * 62);
-      const point = (u, v) => {
+      const point = (u: number, v: THREE.Vector3) => {
         const amp = loose * Math.sin(Math.PI * Math.min(1, u * 1.02)) * Math.min(1, len / 6), a = u * 15 - time * (out < 1 ? 26 : 0);
         return v.copy(_a).addScaledVector(_d, u * len).addScaledVector(_r, Math.sin(a) * amp).addScaledVector(_u, Math.cos(a) * amp);
       };
@@ -103,7 +103,7 @@ export function HookLine() {
         _p.copy(_n);
       }
       mesh.instanceMatrix.needsUpdate = true;
-      mesh.instanceColor.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       claw.current.position.copy(_a).addScaledVector(_d, len);
       claw.current.quaternion.setFromUnitVectors(_z, _s.copy(_d).negate());
       if (out < 1) claw.current.rotateZ(time * 22);

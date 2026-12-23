@@ -13,5 +13,5 @@ export type TravelPower = 'glider' | 'hook';
 
 export function hasPower(name: TravelPower) {
   if (forced !== null) return forced !== '0';
-  return !!(useGameStore.getState().travelGear as { [found in TravelPower]?: true })?.[name] || !!GameMethods.hasPower?.(name);
+  return !!useGameStore.getState().travelGear?.[name] || !!GameMethods.hasPower?.(name);
 }

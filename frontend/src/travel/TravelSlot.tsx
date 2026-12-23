@@ -1,12 +1,12 @@
-// TravelSlot.jsx: mounts the travel rig's chunk once the player owns a way to travel (powers.js), and never before.
+// TravelSlot.tsx: mounts the travel rig's chunk once the player owns a way to travel (powers.js), and never before.
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { useGameStore } from '../store/useGameStore';
 import { t } from '../i18n/i18n.js';
-import { hasPower } from './powers.ts';
+import { hasPower, type TravelPower } from './powers.ts';
 
-const load = () => import('./TravelRig.jsx');
+const load = () => import('./TravelRig.tsx');
 const PARTS = {
   view: lazy(() => load().then((m) => ({ default: m.TravelView }))),
   air: lazy(() => load().then((m) => ({ default: m.TravelAir }))),
@@ -14,7 +14,7 @@ const PARTS = {
 
 const TOLD = 'crafty_kite_told';
 /** The first time a power is owned on this browser, say how it is used. */
-function teach(name) {
+function teach(name: TravelPower) {
   try {
     if (localStorage.getItem(`${TOLD}_${name}`)) return;
     localStorage.setItem(`${TOLD}_${name}`, '1');
@@ -23,12 +23,12 @@ function teach(name) {
 }
 
 /** `part`: 'view' beside the hands, 'air' in the world. A chunk that fails to load costs the look, not the flight. */
-export function TravelSlot({ part }) {
+export function TravelSlot({ part }: { part: keyof typeof PARTS }) {
   const [owned, setOwned] = useState(false);
   // Each power is taught when it arrives, and they arrive hours apart.
   useEffect(() => {
     if (part !== 'air') return undefined;
-    const due = ['glider', 'hook'];
+    const due: TravelPower[] = ['glider', 'hook'];
     const ask = () => {
       if (isCaptureMode()) return;
       for (const name of [...due]) {

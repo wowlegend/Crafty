@@ -1,4 +1,4 @@
-// Lookout.jsx: the Ember Kite on the watchtower (lookout.js), for a player who has not taken theirs: spread
+// Lookout.tsx: the Ember Kite on the watchtower (lookout.js), for a player who has not taken theirs: spread
 // under the tower's roof, facing the way it wants to go, a shaft of light over it that is seen from the Hearth, and sparks climbing the ladder's side.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -13,8 +13,8 @@ const SEEN_M = 70; // past this only the shaft of light is worth drawing
 const BEAM_M = 46;
 const SPARKS = 22;
 const TAKE_S = 0.55;
-const MID = [0, -0.75, 1.3]; // brings the wing's middle to where it hangs
-const hash = (i, k) => { const x = Math.sin(i * 91.7 + k * 217.3) * 43758.5453; return x - Math.floor(x); };
+const MID = [0, -0.75, 1.3] as const; // brings the wing's middle to where it hangs
+const hash = (i: number, k: number) => { const x = Math.sin(i * 91.7 + k * 217.3) * 43758.5453; return x - Math.floor(x); };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _w = new THREE.Vector3();
 
 /** A shaft that is brightest at its foot and gone at its top. */
@@ -32,13 +32,13 @@ function shaft() {
 }
 
 /** `taken`: it is the player's now; it folds into them and is gone. */
-export default function Lookout({ taken }) {
-  const kite = useRef(null), beam = useRef(null), sparks = useRef(null);
+export default function Lookout({ taken }: { taken: boolean }) {
+  const kite = useRef<THREE.Group>(null), beam = useRef<THREE.Mesh>(null), sparks = useRef<THREE.InstancedMesh>(null);
   const left = useRef(1);
   const wing = useMemo(wingGeometry, []);
   const light = useMemo(shaft, []);
   const mats = useMemo(() => {
-    const glow = (o) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending, ...o });
+    const glow = (o: THREE.MeshBasicMaterialParameters) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending, ...o });
     return {
       cloth: new THREE.MeshToonMaterial({ vertexColors: true, side: THREE.DoubleSide, gradientMap: getToonGradient(), emissive: '#3A1E08' }),
       beam: glow({ vertexColors: true, side: THREE.DoubleSide, blending: THREE.NormalBlending }),
@@ -48,8 +48,8 @@ export default function Lookout({ taken }) {
   useEffect(() => () => { wing.dispose(); light.dispose(); for (const m of Object.values(mats)) m.dispose(); }, [wing, light, mats]);
 
   useFrame((state, delta) => {
-    const g = kite.current;
-    if (!g) return;
+    const g = kite.current, mesh = sparks.current;
+    if (!g || !g.parent || !beam.current || !mesh) return;
     const time = worldNow() / 1000;
     if (taken) left.current = Math.max(0, left.current - worldDelta(delta) / TAKE_S);
     const k = left.current * left.current * (3 - 2 * left.current);
@@ -65,7 +65,7 @@ export default function Lookout({ taken }) {
     g.scale.setScalar(Math.max(0.001, 0.6 * k));
     beam.current.visible = k > 0;
     mats.beam.opacity = (0.5 + 0.08 * Math.sin(time * 2.2)) * k;
-    const mesh = sparks.current, near = k > 0 && Math.hypot(state.camera.position.x - WATCHTOWER.x, state.camera.position.z - WATCHTOWER.z) < SEEN_M;
+    const near = k > 0 && Math.hypot(state.camera.position.x - WATCHTOWER.x, state.camera.position.z - WATCHTOWER.z) < SEEN_M;
     g.visible = mesh.visible = near;
     if (!near) return;
     rippleWing(wing, time, 0.8);
@@ -77,7 +77,7 @@ export default function Lookout({ taken }) {
       mesh.setColorAt(i, _c.copy(WARM).multiplyScalar(1.7 * k * Math.sin(Math.PI * up)));
     }
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.instanceColor.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   });
 
   return (

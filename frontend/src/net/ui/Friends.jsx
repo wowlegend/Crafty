@@ -19,7 +19,7 @@ import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore';
 import { cleanName, colourHex, nameText } from '../names.js';
 import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
-import { FriendKite } from '../../travel/FriendKite.jsx';
+import { FriendKite } from '../../travel/FriendKite.tsx';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture } from './emotes.js';
 
 /** The eye over the soles, m: a friend's record carries the eye. */
