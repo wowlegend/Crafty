@@ -5,7 +5,7 @@ import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '.
 import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.js';
 import { spellStatsAt } from '../game/spellTiers.js';
 import { foldVerbMods } from '../game/verbMods.js';
-import { relicTier, normalizeRelicTiers } from '../game/relics.js';
+import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
@@ -18,7 +18,7 @@ import { teleportPlayer } from '../game/stanceState.js';
 import { addShake, decayShake } from '../game/cameraShakeChannel.js';
 import { writeWorld, listWorlds, readWorld, mintWorldId, setActiveWorldId, pruneEmptySlots } from '../game/worldSaves.js';
 import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeForTimeOfDay } from '../game/dayNight.js';
-import { getBeastForm } from '../game/beasts.js';
+import { formHide, getBeastForm } from '../game/beasts.js';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
 import { liveSquad } from '../game/squadRoster.js';
@@ -648,8 +648,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.jsx
     friendSpell: null, // EnhancedMagicSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
-    spawnDeterministicCast: null, // EnhancedMagicSystem.jsx, for the visual fixtures (devtest/devBridge.js)
-    endDeterministicCast: null, // EnhancedMagicSystem.jsx, for the lookbook's unstage() (render/lookbookSeam.js)
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
     onLevelChanged: null, // QuestSystem.jsx: the level quest's counter, called by SimpleExperienceSystem.jsx
     // The primary action's seams (input/primaryInput.js): the touch overlay presses and releases through them.
@@ -678,6 +676,11 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     callStone: null,
     dragonCalled: false,
     missionViews: null,
+    // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
+    // chunk's and is not saved: what the talk key would do about her here ('board', 'near', 'wheel'), and what draws her.
+    ship: null,
+    shipState: null,
+    shipViews: null,
     // What this player found to travel with (travel/gear.js), saved; and the word on how to use it while it shows, not saved.
     travelGear: {},
     travelHint: null,
@@ -1072,7 +1075,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setShowPupName: (show) => set({ showPupName: !!show }),
     // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
     // step world/SquadAISystem.jsx calls each squad tick), a bound legendary's crest on the beast form (render/
-    // legendCrests.js, which render/BeastAvatar.jsx draws), and whether the roster is in.
+    // legendCrests.js, which render/BeastAvatar.tsx draws), and whether the roster is in.
     creatureSpawn: null,
     creatureSkillStep: null,
     legendCrest: null,
@@ -1231,7 +1234,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         // Apply Armor Damage Mitigation
         const effective = state.getEffectiveAttributes();
-        const finalDamage = mitigateDamage(effective, amount);
+        const finalDamage = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
 
         if (import.meta.env.DEV) {
             const armor = effective.armor || 0;
@@ -1266,6 +1269,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         const newHealth = Math.max(0, state.playerHealth - finalDamage);
         set({ playerHealth: newHealth });
+        emit(EVENTS.playerHurt, key, amount);
         
         if (newHealth <= 0) {
             // death-edge: cancel any in-flight roar CHARGE + drop any VOIDHAND held phantom atomically with
@@ -1465,6 +1469,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 litShrines: shrines.lit,
                 fishBook,
                 missions,
+                ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
                 missionCard: null,
                 callStone: null,

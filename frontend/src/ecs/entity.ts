@@ -4,6 +4,7 @@
  * with the game.
  */
 import type { Vector3 } from 'three';
+import type { EliteRank } from '../game/eliteRank.ts';
 import type { Flat, Triple } from '../types/place.ts';
 
 export type EntityId = number | string;
@@ -40,8 +41,8 @@ interface Body extends Marks {
   isCompanion?: boolean;
 
   // How it looks
-  /** The rank of an elite (game/eliteRanks), or none. */
-  elite?: string | null;
+  /** The rank of an elite, or none. */
+  elite?: EliteRank | null;
   legMode?: string;
   /** The type whose body it is drawn with, where that is not its own. */
   baseType?: string;
@@ -58,6 +59,8 @@ interface Body extends Marks {
   windupUntil?: number;
   /** It neither moves nor strikes until then, world. */
   staggerUntil?: number;
+  /** Held or thrown by Voidhand (arms/voidGrip.ts): the main thread owns where it is. */
+  gripped?: boolean;
   /** Held in Everfrost's ice until then, world (game/frost.js). */
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */

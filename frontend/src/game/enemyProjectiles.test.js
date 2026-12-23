@@ -16,29 +16,29 @@ describe('stepEnemyProjectiles (pure)', () => {
     expect(ENEMY_PROJECTILE_SPEED_SCALE).toBe(60);
   });
 
-  it('expires at TTL: age >= 3s drops out, hits stays 0', () => {
+  it('expires at TTL: age >= 3s drops out, none lands', () => {
     const p = mk([0, 0, 0], [0, 0, 0], 2.99);
     const r1 = stepEnemyProjectiles([p], 0.005, FAR_PLAYER);
     expect(r1.survivors).toHaveLength(1);                  // 2.995 < 3
     const r2 = stepEnemyProjectiles(r1.survivors, 0.01, FAR_PLAYER);
     expect(r2.survivors).toHaveLength(0);                  // 3.005 >= 3
-    expect(r2.hits).toBe(0);
+    expect(r2.landed.length).toBe(0);
     expect(ENEMY_PROJECTILE_TTL_SEC).toBe(3);
   });
 
   it('player hit inside 1.5u: removed + counted', () => {
     const player = new THREE.Vector3(1, 0, 0);
     const p = mk([0, 0, 0], [0, 0, 0]);                     // 1.0u away < 1.5
-    const { survivors, hits } = stepEnemyProjectiles([p], 0.016, player);
-    expect(hits).toBe(1);
+    const { survivors, landed } = stepEnemyProjectiles([p], 0.016, player);
+    expect(landed.length).toBe(1);
     expect(survivors).toHaveLength(0);
     expect(ENEMY_PROJECTILE_HIT_RADIUS).toBe(1.5);
   });
 
   it('no membership change => survivors are the SAME refs in the same order (caller can detect transitions by length)', () => {
     const a = mk([0, 0, 0], [0.1, 0, 0]); const b = mk([5, 0, 0], [0, 0.1, 0], 1);
-    const { survivors, hits } = stepEnemyProjectiles([a, b], 0.016, FAR_PLAYER);
-    expect(hits).toBe(0);
+    const { survivors, landed } = stepEnemyProjectiles([a, b], 0.016, FAR_PLAYER);
+    expect(landed.length).toBe(0);
     expect(survivors[0]).toBe(a);
     expect(survivors[1]).toBe(b);
   });
@@ -63,28 +63,28 @@ describe('stepEnemyProjectiles — a frame spike cannot tunnel an arrow through 
 
   it('registers a DEAD-CENTRE pass on a long frame', () => {
     // 0.5s at 24 u/s is 12 units -- from -6 straight through the player to +6, entirely past the radius.
-    const { hits, survivors } = stepEnemyProjectiles([arrow(-6)], 0.5, PLAYER);
-    expect(hits, 'the arrow passed through the player and was never counted').toBe(1);
+    const { landed, survivors } = stepEnemyProjectiles([arrow(-6)], 0.5, PLAYER);
+    expect(landed.length, 'the arrow passed through the player and was never counted').toBe(1);
     expect(survivors).toHaveLength(0);
   });
 
   it('registers a GRAZING pass, which needs only a ~45ms frame to be missed', () => {
     const grazing = { position: V(1.4, 0, -3), velocity: V(0, 0, 0.4), age: 0 };
-    const { hits } = stepEnemyProjectiles([grazing], 0.3, PLAYER);
-    expect(hits, 'the grazing pass was missed').toBe(1);
+    const { landed } = stepEnemyProjectiles([grazing], 0.3, PLAYER);
+    expect(landed.length, 'the grazing pass was missed').toBe(1);
   });
 
   it('counts a passing arrow ONCE, not once per substep', () => {
     // The opposite error, and just as invisible: a substepped loop that kept going after a hit would turn
     // one arrow into a dozen 15-damage hits on a long frame.
-    const { hits } = stepEnemyProjectiles([arrow(-6)], 1.0, PLAYER);
-    expect(hits).toBe(1);
+    const { landed } = stepEnemyProjectiles([arrow(-6)], 1.0, PLAYER);
+    expect(landed.length).toBe(1);
   });
 
   it('still misses an arrow that genuinely goes past — the control', () => {
     const wide = { position: V(8, 0, -6), velocity: V(0, 0, 0.4), age: 0 };
-    const { hits, survivors } = stepEnemyProjectiles([wide], 0.3, PLAYER);
-    expect(hits, 'an arrow eight units off-axis "hit" the player').toBe(0);
+    const { landed, survivors } = stepEnemyProjectiles([wide], 0.3, PLAYER);
+    expect(landed.length, 'an arrow eight units off-axis "hit" the player').toBe(0);
     expect(survivors).toHaveLength(1);
   });
 
@@ -116,21 +116,21 @@ describe('stepEnemyProjectiles — a wall stops an arrow', () => {
   const arrow = (x) => mk([x, 0, 0], [0.4, 0, 0]);
 
   it('an arrow that meets the wall is spent: no hit, and gone', () => {
-    const { hits, survivors } = stepEnemyProjectiles([arrow(-6)], 0.5, PLAYER, crosses);
-    expect(hits).toBe(0);
+    const { landed, survivors } = stepEnemyProjectiles([arrow(-6)], 0.5, PLAYER, crosses);
+    expect(landed.length).toBe(0);
     expect(survivors).toHaveLength(0);
   });
 
   it('an arrow within the hit radius but with a wall between it and the player does not hit through the wall', () => {
     // The arrow sits 1.4 m from the player, inside the hit radius, with a wall at x = -0.6 between them.
     const between = (a, b) => (a.x + 0.6) * (b.x + 0.6) <= 0 && a.x !== b.x;
-    const { hits } = stepEnemyProjectiles([mk([-1.4, 0, 0], [0, 0, 0])], 0.02, PLAYER, between);
-    expect(hits).toBe(0);
+    const { landed } = stepEnemyProjectiles([mk([-1.4, 0, 0], [0, 0, 0])], 0.02, PLAYER, between);
+    expect(landed.length).toBe(0);
   });
 
   it('with no wall on its way the same arrow still lands', () => {
-    const { hits } = stepEnemyProjectiles([arrow(-6)], 0.5, PLAYER, () => false);
-    expect(hits).toBe(1);
+    const { landed } = stepEnemyProjectiles([arrow(-6)], 0.5, PLAYER, () => false);
+    expect(landed.length).toBe(1);
   });
 });
 
@@ -151,11 +151,11 @@ describe('arrowLaunch — an archer holds its arrow at a player behind a wall', 
 describe('a landed arrow says where it came from', () => {
   it('gives a point back along its flight, so the hit is shown from the arrow\'s side', () => {
     const p = { position: new THREE.Vector3(-0.2, 0, 0), velocity: new THREE.Vector3(0.4, 0, 0), age: 0 };
-    const { hits, landed } = stepEnemyProjectiles([p], 1 / 60, new THREE.Vector3(0, 0, 0));
-    expect(hits).toBe(1);
+    const { landed } = stepEnemyProjectiles([p], 1 / 60, new THREE.Vector3(0, 0, 0));
     expect(landed).toHaveLength(1);
-    expect(landed[0][0]).toBeCloseTo(p.position.x - ARROW_SOURCE_BACK_M, 6);
-    expect(landed[0][1]).toBeCloseTo(0, 6);
-    expect(landed[0][2]).toBeCloseTo(0, 6);
+    expect(landed[0].arrow, 'the arrow that landed carries its archer\'s blow').toBe(p);
+    expect(landed[0].from[0]).toBeCloseTo(p.position.x - ARROW_SOURCE_BACK_M, 6);
+    expect(landed[0].from[1]).toBeCloseTo(0, 6);
+    expect(landed[0].from[2]).toBeCloseTo(0, 6);
   });
 });

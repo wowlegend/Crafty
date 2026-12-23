@@ -1,32 +1,24 @@
 // Friends.jsx — the friends in this world, as this player sees them.
 //
-// The game is first person, so it had no body for a player. This one is built here in the hub folk's own language (soft
-// bevelled blocks, painted light at the top and cool at the foot, the mob toon material and the ink outline:
-// scripts/art/build-character.py, render/CharacterBody.jsx) and dressed as the title's hero: a long pointed cap, a tunic
-// and a cape in the friend's colour, and the ember gauntlets the player sees on their own hands. Knees, elbows and a
-// wrist, which the hub folk lack, let it run at the player's 14 m/s and swing a sword.
-//
-// FriendBody is the only part that knows what a friend is made of. A sculpted model replaces it by taking the same
-// { look, colour, bones } and naming its bones as BONES does; the pose, the tag and the emotes stay.
+// The game is first person, so it had no body for a player. What a friend is made of is heroBody.tsx; here is how they
+// move (stepMotion, a pose of fifteen joints worked out from their record), what stands over their head, and their emotes.
 //
 // React renders on a join or a leave (`version`) and never for a frame: every moving value is read off the friend's
 // record, which the session (net/) moves in place, inside one useFrame a friend.
-import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MobToonMaterial } from '../../render/MobToonMaterial.jsx';
-import { Outlines } from '../../render/Outlines.jsx';
-import { OUTLINE } from '../../render/characterStyle.js';
-import { HeldOutside } from '../../render/HeldOutside.tsx';
 import { heldBlade } from '../../render/heldItems.js';
 import { useShadersBuilt } from '../../render/useShadersBuilt.js';
-import { beastAvatarParts, formLift, FEET_OFFSET, BEAST_GLOW } from '../../render/beastAvatarParts.js';
+import { BEASTS, ELEMENT_COLOR, FEET_OFFSET, formLift } from '../../render/beastForms.ts';
+import { BeastBody } from '../../render/BeastBody.tsx';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
-import { BASE_CAPSULE, BEAST_FORMS } from '../../game/beasts.js';
+import { BASE_CAPSULE } from '../../game/beasts.js';
 import { CONTROLLER_OFFSET } from '../../game/kinematicMove.js';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore';
 import { cleanName, colourHex, nameText } from '../names.js';
+import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
 import { FriendKite } from '../../travel/FriendKite.jsx';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture } from './emotes.js';
 
@@ -41,289 +33,12 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const wrap = (a) => a - 2 * PI * floor((a + PI) / (2 * PI));
 
-// ---------------------------------------------------------------------------------------------------------------------
-// The body. Written in the hub folk's units, feet at 0 and facing +Z, then drawn at SCALE so its eyes stand at the
-// player's own.
-const SCALE = 0.86;
-
-/** Each bone's joint in body units and its parent. A bone turns yaw (y) outside pitch (x) outside roll (z). Pitching a
- *  limb by -x swings it forward; its own +z carries the left limb outward and the right limb inward. */
-const RIG = [
-  ['hips', 0, 0.78, 0, -1],
-  ['spine', 0, 0.86, 0, 0],
-  ['head', 0, 1.52, 0, 1],
-  ['armL', 0.47, 1.43, 0, 1],
-  ['foreL', 0.5, 1.1, 0, 3],
-  ['armR', -0.47, 1.43, 0, 1],
-  ['foreR', -0.5, 1.1, 0, 5],
-  ['handR', -0.5, 0.78, 0, 6],
-  ['legL', 0.17, 0.78, 0, 0],
-  ['shinL', 0.17, 0.44, 0, 8],
-  ['legR', -0.17, 0.78, 0, 0],
-  ['shinR', -0.17, 0.44, 0, 10],
-  ['cape', 0, 1.46, -0.25, 1],
-  ['hem', 0, 0.92, -0.3, 12],
-  ['cap', 0, 2.42, -0.1, 2],
-];
-export const BONES = Object.freeze(Object.fromEntries(RIG.map(([name], i) => [name, i])));
-const B = BONES;
-const HIP_M = RIG[B.hips][2] * SCALE;
-const THIGH_M = (RIG[B.legL][2] - RIG[B.shinL][2]) * SCALE;
-const SHIN_M = RIG[B.shinL][2] * SCALE;
-
-const _c = new THREE.Color();
-const _hsl = { h: 0, s: 0, l: 0 };
-const _v = new THREE.Vector3();
-const _n = new THREE.Vector3();
-const _m = new THREE.Matrix4();
-const _e = new THREE.Euler();
-
-/** Merges painted, bone-weighted parts into one geometry. Vertex normals run smooth over every edge, so the ink hull
- *  uses them as they are and shares the geometry. */
-class Painter {
-  constructor() { this.pos = []; this.nor = []; this.col = []; this.bone = []; this.index = []; }
-
-  /** Adds `geo` turned by `rot` and put at `at`, painted `hex` from `foot` (a multiplier at its bottom) to `top`. */
-  add(geo, bone, at, hex, { rot = null, top = 1.12, foot = 0.76, tone = 0.05 } = {}) {
-    _m.makeRotationFromEuler(_e.set(rot?.[0] ?? 0, rot?.[1] ?? 0, rot?.[2] ?? 0)).setPosition(at[0], at[1], at[2]);
-    const p = geo.attributes.position, n = geo.attributes.normal;
-    const base = this.pos.length / 3;
-    let lo = Infinity, hi = -Infinity;
-    for (let i = 0; i < p.count; i++) {
-      _v.fromBufferAttribute(p, i).applyMatrix4(_m);
-      _n.fromBufferAttribute(n, i).transformDirection(_m);
-      lo = min(lo, _v.y); hi = max(hi, _v.y);
-      this.pos.push(_v.x * SCALE, _v.y * SCALE, _v.z * SCALE);
-      this.nor.push(_n.x, _n.y, _n.z);
-      this.bone.push(bone);
-    }
-    _c.set(hex).getHSL(_hsl);
-    // Warm light above, cool shade below, as the hub folk are painted: the hue leans a little each way.
-    const toWarm = wrap((0.09 - _hsl.h) * 2 * PI) / (2 * PI), toCool = wrap((0.64 - _hsl.h) * 2 * PI) / (2 * PI);
-    for (let i = 0; i < p.count; i++) {
-      const t = (this.pos[(base + i) * 3 + 1] / SCALE - lo) / max(1e-6, hi - lo);
-      const lean = t * 2 - 1;
-      _c.setHSL((_hsl.h + (lean > 0 ? toWarm : toCool) * abs(lean) * tone + 1) % 1, _hsl.s, _hsl.l).multiplyScalar(lerp(foot, top, t));
-      this.col.push(min(1, _c.r), min(1, _c.g), min(1, _c.b));
-    }
-    for (let i = 0; i < geo.index.count; i++) this.index.push(base + geo.index.getX(i));
-    geo.dispose();
-    return this;
-  }
-
-  /** A block `size`, its edges rounded by `round`, a share of its shortest side. */
-  block(bone, at, size, hex, opts = {}) {
-    return this.add(softBox(size, opts.round ?? 0.3, opts.segments), bone, at, hex, opts);
-  }
-
-  build() {
-    const g = new THREE.BufferGeometry();
-    const count = this.bone.length;
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    const skin = new Uint8Array(count * 4), weight = new Float32Array(count * 4);
-    for (let i = 0; i < count; i++) { skin[i * 4] = this.bone[i]; weight[i * 4] = 1; }
-    g.setAttribute('skinIndex', new THREE.BufferAttribute(skin, 4));
-    g.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4));
-    g.setIndex(this.index);
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.4);
-    return g;
-  }
-}
-
-function softBox([sx, sy, sz], round, segments = 1) {
-  const n = segments * 2 + 1;
-  const g = new THREE.BoxGeometry(1, 1, 1, n, n, n);
-  const p = g.attributes.position, normal = g.attributes.normal;
-  const r = max(1e-4, round * min(sx, sy, sz));
-  const half = [sx / 2, sy / 2, sz / 2];
-  // The grid's lines gather at the edges: `segments` of them across the rounding, then the flat between.
-  const place = (u, h) => {
-    const line = Math.round((u + 0.5) * n);
-    const near = min(line, n - line);
-    return (line * 2 < n ? -1 : 1) * (h - r * (near / segments));
-  };
-  for (let i = 0; i < p.count; i++) {
-    _v.set(place(p.getX(i), half[0]), place(p.getY(i), half[1]), place(p.getZ(i), half[2]));
-    const ix = THREE.MathUtils.clamp(_v.x, -(half[0] - r), half[0] - r);
-    const iy = THREE.MathUtils.clamp(_v.y, -(half[1] - r), half[1] - r);
-    const iz = THREE.MathUtils.clamp(_v.z, -(half[2] - r), half[2] - r);
-    _n.set(_v.x - ix, _v.y - iy, _v.z - iz).normalize();
-    p.setXYZ(i, ix + _n.x * r, iy + _n.y * r, iz + _n.z * r);
-    normal.setXYZ(i, _n.x, _n.y, _n.z);
-  }
-  return g;
-}
-
-const hexShade = (hex, k) => `#${_c.set(hex).multiplyScalar(k).getHexString()}`;
-const hexMix = (a, b, t) => `#${_c.set(a).lerp(new THREE.Color(b), t).getHexString()}`;
-
-const LEATHER = '#7A4A2A', PLATE = '#E8963A', TRIM = '#E8D9A8', CREAM = '#EFE3C8', GOLD = '#F2C14E', EYE = '#1C1A22';
-// Skin and hair by name, so two friends in like colours still have faces of their own.
-const FACES = [
-  { skin: '#E8B48E', hair: '#7A4A2A', blush: '#EE9484' },
-  { skin: '#B87E56', hair: '#4A3026', blush: '#C4694E' },
-  { skin: '#F0C6A0', hair: '#D9A441', blush: '#F09A86' },
-  { skin: '#8A5A3E', hair: '#3A2A2A', blush: '#A0543F' },
-  { skin: '#D9A07A', hair: '#A8482A', blush: '#E3846E' },
-];
-
-function paintBody(p, colour, { skin, hair }) {
-  const light = hexMix(colour, '#FFF6E0', 0.45);
-  const deep = hexShade(colour, 0.62);
-  for (const [x, leg, shin] of [[0.17, B.legL, B.shinL], [-0.17, B.legR, B.shinR]]) {
-    p.block(leg, [x, 0.6, 0], [0.28, 0.42, 0.31], '#5A4A44');
-    p.block(shin, [x, 0.31, 0], [0.26, 0.36, 0.29], LEATHER);
-    p.block(shin, [x, 0.44, 0], [0.33, 0.12, 0.36], TRIM, { round: 0.4 });
-    p.block(shin, [x, 0.12, 0.05], [0.31, 0.24, 0.44], LEATHER, { round: 0.36, top: 1.25 });
-  }
-  // The tunic: its skirt hangs from the hips, so the legs step under it.
-  p.block(B.hips, [0, 0.74, 0], [0.74, 0.3, 0.52], colour, { foot: 0.7 });
-  p.block(B.hips, [0, 0.6, 0], [0.78, 0.07, 0.56], light, { round: 0.4, foot: 0.9 });
-  p.block(B.spine, [0, 1.16, 0], [0.74, 0.7, 0.48], colour, { round: 0.26 });
-  p.block(B.spine, [0, 0.89, 0.01], [0.78, 0.12, 0.54], LEATHER, { top: 1.3 });
-  p.block(B.spine, [0.02, 1.18, 0.235], [0.13, 0.78, 0.05], LEATHER, { rot: [0, 0, 0.62], top: 1.3 });
-  for (const [x, arm, fore, hand] of [[0.5, B.armL, B.foreL, B.foreL], [-0.5, B.armR, B.foreR, B.handR]]) {
-    p.block(arm, [x, 1.27, 0], [0.29, 0.44, 0.32], CREAM, { foot: 0.72 });
-    p.block(fore, [x, 0.97, 0], [0.25, 0.3, 0.28], LEATHER);
-    p.block(fore, [x, 1.0, 0], [0.32, 0.2, 0.34], PLATE, { round: 0.34, top: 1.2 });
-    p.block(fore, [x, 1.115, 0], [0.34, 0.07, 0.36], TRIM, { round: 0.4 });
-    p.block(hand, [x, 0.76, 0], [0.25, 0.22, 0.28], LEATHER, { round: 0.4, top: 1.3 });
-  }
-  // The mantle, a cream scarf wound over it, and the cape in two hinged lengths.
-  p.block(B.spine, [0, 1.46, -0.02], [0.9, 0.17, 0.58], deep, { round: 0.42, top: 1.3 });
-  p.block(B.spine, [0, 1.555, 0.01], [0.56, 0.15, 0.54], CREAM, { round: 0.46 });
-  p.block(B.cape, [0, 1.16, -0.31], [0.78, 0.66, 0.08], deep, { round: 0.4, top: 1.35, foot: 0.95 });
-  p.block(B.hem, [0, 0.67, -0.325], [0.88, 0.6, 0.07], deep, { round: 0.4, top: 1.0, foot: 0.72 });
-  p.block(B.hem, [0, 0.4, -0.33], [0.94, 0.07, 0.11], light, { round: 0.4 });
-  // The head: a big storybook head, hair under the cap.
-  p.block(B.head, [0, 1.88, 0], [0.64, 0.6, 0.6], skin, { round: 0.3, top: 1.06, foot: 0.88, segments: 2 });
-  p.block(B.head, [0, 1.88, -0.22], [0.69, 0.5, 0.26], hair, { round: 0.48, top: 1.25 });
-  for (const x of [0.31, -0.31]) {
-    p.block(B.head, [x, 2.05, 0.02], [0.12, 0.2, 0.46], hair, { round: 0.5, top: 1.25 });
-    p.block(B.head, [x, 1.9, -0.13], [0.11, 0.36, 0.2], hair, { round: 0.5, top: 1.25 });
-    p.block(B.head, [x * 1.04, 1.85, 0.03], [0.1, 0.17, 0.13], skin, { round: 0.5, top: 1.1 });
-  }
-  p.block(B.head, [0.09, 2.1, 0.27], [0.4, 0.14, 0.14], hair, { round: 0.5, rot: [0.1, 0, 0.14], top: 1.3 });
-  p.block(B.head, [-0.19, 2.1, 0.26], [0.22, 0.13, 0.13], hair, { round: 0.5, rot: [0.1, 0, -0.3], top: 1.3 });
-  // The cap: a rolled band, the crown, and a long point that trails behind (the bone `cap`).
-  p.block(B.head, [0, 2.21, -0.02], [0.8, 0.18, 0.76], light, { round: 0.46, foot: 0.85 });
-  p.block(B.head, [0, 2.38, -0.04], [0.66, 0.34, 0.62], colour, { round: 0.42, segments: 2 });
-  p.block(B.cap, [0, 2.56, -0.14], [0.5, 0.36, 0.48], colour, { round: 0.46, rot: [-0.3, 0, 0], foot: 0.86 });
-  p.block(B.cap, [0, 2.67, -0.37], [0.35, 0.3, 0.42], colour, { round: 0.46, rot: [0.05, 0, 0], foot: 0.82 });
-  p.block(B.cap, [0, 2.6, -0.6], [0.24, 0.23, 0.34], colour, { round: 0.46, rot: [-0.55, 0, 0] });
-  p.block(B.cap, [0, 2.43, -0.74], [0.16, 0.24, 0.17], colour, { round: 0.46, rot: [0.3, 0, 0] });
-  p.block(B.cap, [0, 2.27, -0.77], [0.19, 0.19, 0.19], GOLD, { round: 0.5, top: 1.2, foot: 0.85 });
-}
-
-function paintFace(p, { skin, hair, blush }) {
-  const flat = { top: 1, foot: 1, tone: 0, round: 0.4 };
-  for (const x of [0.15, -0.15]) {
-    p.block(B.head, [x, 1.855, 0.298], [0.115, 0.17, 0.03], EYE, flat);
-    p.block(B.head, [x + 0.022, 1.9, 0.314], [0.045, 0.052, 0.012], '#F4F1EA', flat);
-    p.block(B.head, [x * 1.04, 1.995, 0.3], [0.13, 0.032, 0.03], hexShade(hair, 0.85), { ...flat, rot: [0, 0, -x * 1.2] });
-    p.block(B.head, [x * 1.52, 1.75, 0.3], [0.11, 0.055, 0.016], blush, flat);
-    p.block(B.head, [x * 0.42, 1.703, 0.3], [0.06, 0.028, 0.02], hexShade(skin, 0.3), { ...flat, rot: [0, 0, x * 4] }); // a corner of the smile
-  }
-  p.block(B.head, [0, 1.79, 0.315], [0.08, 0.075, 0.06], skin, { round: 0.45, top: 1.12, foot: 0.95 });
-  p.block(B.head, [0, 1.69, 0.3], [0.09, 0.028, 0.02], hexShade(skin, 0.3), flat);
-  p.block(B.cape, [0, 1.2, -0.355], [0.24, 0.24, 0.03], GOLD, { round: 0.3, rot: [0, 0, PI / 4], top: 1.25, foot: 0.9 }); // the crest
-  p.block(B.cape, [0, 1.2, -0.375], [0.11, 0.11, 0.02], '#FFF6E0', { round: 0.3, rot: [0, 0, PI / 4], tone: 0 });
-  p.block(B.spine, [0, 0.89, 0.285], [0.15, 0.13, 0.05], GOLD, { round: 0.3, top: 1.25 });
-  p.block(B.spine, [0.24, 1.4, 0.265], [0.12, 0.12, 0.06], GOLD, { round: 0.5, top: 1.25 });
-}
-
-/** Where each fist holds what it holds, from its bone. The models are made for the player's own first-person hands, and a
- *  storybook body carries them a little larger. */
-const RIGHT_FIST = [0, -0.02 * SCALE, 0.02], LEFT_FIST = [0, -0.34 * SCALE, 0.02];
-const HELD_SIZE = 1.2;
 /** The colour a swing leaves behind: the blade's own, or the wand's. */
 const swingLight = (weapon) => (typeof weapon === 'string' && heldBlade(weapon)?.trail) || '#D8C0FF';
+const B = BONES;
 
-const paint = (fn, ...args) => { const p = new Painter(); fn(p, ...args); return p.build(); };
-
-// Geometry is kept for the page's life: a friend who drops and rejoins draws it again at no cost. Eight colours by five
-// faces bound it.
-const bodies = new Map();
-function bodyGeometry(colour, look) {
-  const key = `${colour}|${look}`;
-  if (!bodies.has(key)) bodies.set(key, { body: paint(paintBody, colour, FACES[look]), face: paint(paintFace, FACES[look]) });
-  return bodies.get(key);
-}
-let _offBlock = null;
-const offBlock = () => (_offBlock ??= paint((p) => p.block(B.foreL, [0.5, 0.74, 0.22], [0.3, 0.3, 0.3], '#8E6BD8', { round: 0.16, top: 1.3, foot: 0.8 })));
-
-const beasts = new Map();
-/** An element's beast form as one geometry, from the boxes the player's own form is drawn with. */
-function beastGeometry(element) {
-  if (!beasts.has(element)) {
-    const parts = beastAvatarParts(element);
-    let entry = null;
-    if (parts) {
-      const p = new Painter();
-      for (const b of parts.boxes) {
-        p.add(softBox(b.size, 0.16), 0, b.pos, '#ffffff', { rot: b.rot, top: 1.25, foot: 0.85, tone: 0 });
-      }
-      const geometry = p.build().scale(1 / SCALE, 1 / SCALE, 1 / SCALE);
-      geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.2, 0), 3);
-      entry = { geometry, parts, lift: formLift(element) + FEET_OFFSET + EYE_OVER_FEET_M - EYE_HEIGHT_M };
-    }
-    beasts.set(element, entry);
-  }
-  return beasts.get(element);
-}
-
-/** The joints as three bones, under one root, in the rest pose the geometry was painted in. */
-function makeBones() {
-  const root = new THREE.Group();
-  const list = RIG.map(([name, x, y, z, parent]) => {
-    const bone = new THREE.Bone();
-    bone.name = name;
-    bone.rotation.order = 'YXZ';
-    const from = RIG[parent];
-    bone.position.set(x - (from?.[1] ?? 0), y - (from?.[2] ?? 0), z - (from?.[3] ?? 0)).multiplyScalar(SCALE);
-    return bone;
-  });
-  RIG.forEach(([, , , , parent], i) => (parent < 0 ? root : list[parent]).add(list[i]));
-  root.updateMatrixWorld(true);
-  return { root, list, skeleton: new THREE.Skeleton(list) };
-}
-
-const _identity = new THREE.Matrix4();
-
-function Skinned({ geometry, bones, ink = 0, shadow = false, children, ...props }) {
-  return (
-    <skinnedMesh geometry={geometry} skeleton={bones.skeleton} castShadow={shadow} receiveShadow
-      onUpdate={(m) => m.bind(bones.skeleton, _identity)} {...props}>
-      {children}
-      {ink > 0 && <Outlines thickness={ink} color={OUTLINE.color} angle={0} toneMapped={false} />}
-    </skinnedMesh>
-  );
-}
-
-/**
- * What a friend is made of, posed by `bones`: the body in `colour` with the face `look`, the weapon that `weapon()` names
- * in its fists, and the block in the off hand.
- */
-export const FriendBody = memo(function FriendBody({ colour, look, bones, weapon }) {
-  const { body, face } = bodyGeometry(colour, look);
-  return (
-    <>
-      <primitive object={bones.root} />
-      <Skinned geometry={body} bones={bones} ink={OUTLINE.mob.thickness} shadow name="friend-body">
-        <MobToonMaterial color="#ffffff" vertexColors />
-      </Skinned>
-      <Skinned geometry={face} bones={bones} name="friend-face">
-        <MobToonMaterial color="#ffffff" vertexColors />
-      </Skinned>
-      <HeldOutside weapon={weapon} size={HELD_SIZE} right={{ bone: bones.list[B.handR], position: RIGHT_FIST }} left={{ bone: bones.list[B.foreL], position: LEFT_FIST }} />
-      <Skinned geometry={offBlock()} bones={bones} ink={OUTLINE.prop.thickness} visible={false} name="friend-held">
-        <MobToonMaterial color="#ffffff" vertexColors emissive={MAGIC.arcane} emissiveIntensity={0.35} />
-      </Skinned>
-    </>
-  );
-});
+/** Where a form's feet stand over a friend's own: their record carries the eye, and each form's capsule rests it differently. */
+const beastLift = (el) => formLift(el) + FEET_OFFSET + EYE_OVER_FEET_M - EYE_HEIGHT_M;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The motion.
@@ -348,7 +63,7 @@ export function makeMotion() {
     move: 0, air: 0, glide: 0, away: 0, land: 0, inAir: false,
     rolling: false, rollAt: -1e9, rollYaw: 0, downAt: 0, down: 0, sunk: 0,
     arc: 0, arcSpin: 0, arcStep: 0, cast: 0, flash: 0, breath: 0,
-    pose: new Float32Array(RIG.length * 3), hipX: 0, hipY: 0, hipZ: 0,
+    pose: new Float32Array(Object.keys(B).length * 3), hipX: 0, hipY: 0, hipZ: 0,
   };
 }
 
@@ -667,9 +382,7 @@ export function stepMotion(m, f, dt, now) {
 const FAR_FROM_M = 34, FAR_AT_M = 42; // the tag hands over to the marker between these
 const MARKER_REACH_M = 60; // the marker is drawn no further off than this, at the size of its true distance
 const DRAW_BODY_M = 170;
-// The ink line is a width on the screen, so it thins with the figure past the first and goes past the second: at 20 m a
-// full one would cover a third of the colour a friend is known by.
-const INK_FULL_M = 8, INK_M = 45;
+const DETAIL_M = 16, LOOSE_M = 24; // past the first the far copy is drawn, past the second hair and cloth hold still
 
 function canvasTexture(width, height, draw) {
   const canvas = document.createElement('canvas');
@@ -801,31 +514,24 @@ const Over = React.forwardRef(function Over({ geometry, map = null, color = '#ff
 function Friend({ f }) {
   const colour = colourHex(f.colour);
   const name = cleanName(f.name);
-  const look = (name[0] * 7 + name[1]) % FACES.length;
+  const look = (name[0] * 7 + name[1]) % LOOKS;
   const parts = sharedParts();
-  const bones = useMemo(makeBones, []);
+  const gltf = useHero(look);
+  const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
-  const root = useRef(null), body = useRef(null), beast = useRef(null), arc = useRef(null), glow = useRef(null);
+  const [element, setElement] = useState(null);
+  const beast = useMemo(() => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 }), []);
+  const root = useRef(null), body = useRef(null), arc = useRef(null), glow = useRef(null);
   const tag = useRef(null), plate = useRef(null), bar = useRef(null), bubble = useRef(null), marker = useRef(null);
   const label = useMemo(() => canvasTexture(TAG_W, TAG_H, drawTag), []);
   const shown = useRef({ a: -1, b: -1, level: -1, locale: '', colour: '', emote: '', element: '', spell: '' });
   const own = useMemo(() => new THREE.Color(colour), [colour]);
-  const drawn = useRef({ lit: [], ink: [], inkPx: [], held: null });
   const weapon = useCallback(() => f.weapon, [f]);
-  const built = useShadersBuilt(body, bones, null, BONES);
+  const charged = useCallback(() => f.held === true, [f]);
+  const built = useShadersBuilt(body, hero, null, gltf);
 
-  // What the frame turns on and off or tints, found once: the outlines have mounted by a parent's layout effect.
-  useLayoutEffect(() => {
-    const d = { lit: [], ink: [], inkPx: [], held: null };
-    body.current.traverse((o) => {
-      if (!o.isMesh) return;
-      if (o.name === 'friend-held') d.held = o;
-      if (o.material.userData.rim) d.lit.push(o.material);
-      else if (o.material.uniforms?.thickness) { d.ink.push(o); d.inkPx.push(o.material.uniforms.thickness.value); }
-    });
-    drawn.current = d;
-  }, [colour, look]);
-  useEffect(() => () => { bones.skeleton.dispose(); label.map.dispose(); }, [bones, label]);
+  useEffect(() => () => hero?.skeleton.dispose(), [hero]);
+  useEffect(() => () => label.map.dispose(), [label]);
   // The display face loads with the page, but a first friend can beat it: draw the name again once it is in.
   useEffect(() => {
     let live = true;
@@ -835,7 +541,7 @@ function Friend({ f }) {
 
   useFrame(({ camera }, delta) => {
     const now = performance.now();
-    const s = shown.current, d = drawn.current;
+    const s = shown.current;
     stepMotion(m, f, delta, now);
     const x = num(f.x), y = num(f.y), z = num(f.z);
     const feet = y - EYE_OVER_FEET_M;
@@ -848,38 +554,22 @@ function Friend({ f }) {
     root.current.rotation.y = num(f.yaw) + PI; // the camera looks down -Z, the body faces +Z
     root.current.visible = dist < DRAW_BODY_M;
 
-    const form = alive && Object.hasOwn(BEAST_FORMS, f.beast) ? beastGeometry(f.beast) : null;
-    body.current.visible = built && !form && m.sunk < 0.999;
-    beast.current.visible = !!form;
+    const el = alive && Object.hasOwn(BEASTS, f.beast) ? f.beast : null;
+    const form = el && BEASTS[el];
+    if (el !== s.element) { s.element = el; beast.deed.bornAt = now; setElement(el); }
+    body.current.visible = built && !!hero && !form && m.sunk < 0.999;
     if (form) {
-      if (s.element !== f.beast) {
-        s.element = f.beast;
-        beast.current.geometry = form.geometry;
-        beast.current.material.color.set(form.parts.bodyColor);
-        const rim = beast.current.material.userData.rim;
-        rim.uRimColor.value.set(form.parts.glowColor);
-        rim.uRimStrength.value = 1.15 * BEAST_GLOW * form.parts.rimBoost;
-      }
-      const lunge = envelope(since(f.swingAt, now), 0.08, 0.22, 0.36);
-      const bound = abs(sin(m.phase)) * m.move;
-      beast.current.position.set(0, form.lift + 0.16 * bound, 0.45 * lunge);
-      beast.current.rotation.set(0.08 * sin(m.phase * 2) * m.move + 0.28 * lunge - num(f.pitch) * 0.2, 0, 0.05 * sin(m.phase) * m.move);
-      beast.current.material.userData.rim.uFlash.value = m.flash;
-    } else {
-      const { pose } = m, { list } = bones;
-      for (let i = 0; i < list.length; i++) list[i].rotation.set(pose[i * 3], pose[i * 3 + 1], pose[i * 3 + 2]);
-      list[0].position.set(m.hipX, m.hipY, m.hipZ);
-      if (d.held) d.held.visible = f.held === true;
-      const light = 1 - 0.5 * m.away;
-      for (let i = 0; i < d.lit.length; i++) {
-        d.lit[i].color.setScalar(light);
-        d.lit[i].userData.rim.uFlash.value = m.flash;
-      }
-      const thin = min(1, INK_FULL_M / dist);
-      for (let i = 0; i < d.ink.length; i++) {
-        d.ink[i].visible = dist < INK_M;
-        d.ink[i].material.uniforms.thickness.value = d.inkPx[i] * thin;
-      }
+      const yaw = num(f.yaw), v = m.speed, d = beast.deed;
+      d.speed = v; d.vy = m.vy; d.grounded = f.grounded !== false; d.strikeAt = num(f.swingAt); d.hurtAt = num(f.hurtAt);
+      d.ahead = v > 0.1 ? (-m.vx * sin(yaw) - m.vz * cos(yaw)) / v : 1;
+      beast.side = v > 0.1 ? (-m.vx * cos(yaw) + m.vz * sin(yaw)) / v : 0;
+      beast.flash = m.flash;
+    } else if (hero && dist < DRAW_BODY_M) {
+      hero.far = dist > DETAIL_M;
+      hero.flash = m.flash;
+      hero.light = 1 - 0.5 * m.away;
+      hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
+      if (dist < LOOSE_M) stepLoose(hero, delta);
     }
 
     // The blade's light, on the plane the blade cuts.
@@ -906,7 +596,7 @@ function Friend({ f }) {
     // One soft light: a downed friend's place, a beast's heart, or the spell in the hand.
     const g = glow.current;
     const ghost = m.sunk;
-    g.visible = root.current.visible && (ghost > 0.01 || !!form || m.cast > 0.01);
+    g.visible = root.current.visible && (ghost > 0.01 || !!form || (hero && m.cast > 0.01));
     if (g.visible) {
       const pulse = 1 + 0.12 * sin(now * 0.003);
       if (ghost > 0.01) {
@@ -914,14 +604,14 @@ function Friend({ f }) {
         g.material.color.copy(own); g.material.opacity = 0.75 * ghost; g.scale.setScalar(1.5 * pulse);
         s.spell = '';
       } else if (form) {
-        const [cx, cy, cz] = form.parts.core.pos;
-        _p.set(cx, cy, cz + 0.2).applyMatrix4(beast.current.matrix).applyAxisAngle(THREE.Object3D.DEFAULT_UP, root.current.rotation.y);
+        const [cx, cy, cz] = form.heart;
+        _p.set(cx, cy + beastLift(el), cz).applyAxisAngle(THREE.Object3D.DEFAULT_UP, root.current.rotation.y);
         g.position.set(x + _p.x, feet + _p.y, z + _p.z);
-        if (s.spell !== f.beast) { s.spell = f.beast; g.material.color.set(form.parts.glowColor).multiplyScalar(1.6); }
-        g.material.opacity = 0.9; g.scale.setScalar(form.parts.core.radius * 5 * pulse * (1 + 1.2 * m.cast));
+        if (s.spell !== f.beast) { s.spell = f.beast; g.material.color.set(ELEMENT_COLOR[el].glow).multiplyScalar(1.6); }
+        g.material.opacity = 0.22 + 0.5 * m.cast; g.scale.setScalar(form.height * 1.6 * pulse * (1 + 0.5 * m.cast));
       } else {
         root.current.updateMatrixWorld();
-        g.position.set(0, -0.72 * SCALE, 0.05).applyMatrix4(bones.list[B.foreL].matrixWorld);
+        g.position.set(0, -0.12, 0.05).applyMatrix4(hero.palm.matrixWorld);
         if (s.spell !== f.spell) { s.spell = f.spell; g.material.color.set(spellHex(f.spell)).multiplyScalar(1.4); }
         g.material.opacity = m.cast; g.scale.setScalar(0.3 + 0.55 * m.cast);
       }
@@ -929,7 +619,7 @@ function Friend({ f }) {
     }
 
     // Over the head. A quad's size follows its distance, so near or far the name reads the same.
-    const tall = form ? max(1.5, form.parts.height) + 0.4 : 2.35;
+    const tall = form ? form.height + 0.6 : 2.35;
     const top = feet + lerp(lerp(tall, 1.8, m.away), 1.3, m.down);
     const near = 1 - ease((dist - FAR_FROM_M) / (FAR_AT_M - FAR_FROM_M));
     const size = max(1, dist / 7.5);
@@ -994,12 +684,10 @@ function Friend({ f }) {
     <group name="friend" userData={{ friend: f.id }}>
       <group ref={root}>
         <group ref={body} visible={built}>
-          <FriendBody colour={colour} look={look} bones={bones} weapon={weapon} />
+          {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} charged={charged} />}
         </group>
         <FriendKite m={m} over={EYE_OVER_FEET_M} />
-        <mesh ref={beast} visible={false} castShadow geometry={beastGeometry('fire').geometry}>
-          <MobToonMaterial color="#ffffff" vertexColors />
-        </mesh>
+        {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}
         <mesh ref={arc} geometry={parts.arc} visible={false} renderOrder={5}>
           <meshBasicMaterial vertexColors transparent depthWrite={false} side={THREE.DoubleSide} forceSinglePass blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
         </mesh>

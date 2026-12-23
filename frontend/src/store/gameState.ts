@@ -14,9 +14,12 @@ import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Crates } from '../game/crates.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
+import type { DamageSource } from '../GameMethods.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
+import type { Shot } from '../game/enemyProjectiles.ts';
 import type { CallStone } from '../missions/rematch.ts';
+import type { SpawnSource } from '../systems/spawnMob.ts';
 import type { firstState } from './useGameStore.jsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -46,7 +49,7 @@ export type Verb = 'attack' | 'cast' | 'mine' | 'place' | 'interact';
 
 export interface SpawnOptions {
   /** Makes it a game spawn, held to the budget and written in the log. */
-  source?: string;
+  source?: SpawnSource;
   group?: string | number | null;
   /** Merged onto the mob before it enters the world. */
   tag?: Record<string, unknown>;
@@ -54,7 +57,7 @@ export interface SpawnOptions {
   creatureOnly?: boolean;
 }
 export interface GroupOptions {
-  source: string;
+  source: SpawnSource;
   /** At most this many members this tick, and never more than the crowd's cap leaves. */
   tickLeft?: number;
   capFree?: number;
@@ -66,7 +69,8 @@ export interface Siege {
   halfAngles: number[];
   wave: number;
   captainId: number | null;
-  members: number[];
+  /** Everyone placed so far, and where each stood up. */
+  members: { id: number; wave: number; role: 'wave' | 'captain'; fallback: boolean; x: number; z: number }[];
   placing: boolean;
   /** Its captain fell: the rest flee and the night is won. */
   broken?: boolean;
@@ -157,7 +161,7 @@ interface Filled {
   /** The Journal as it is saved (QuestSystem.jsx). */
   questState: { quests?: { id: string; completed?: boolean; claimed?: boolean }[]; completedQuestIds?: string[]; stats?: Record<string, number>; unlockedAchievements?: string[] } | null;
   questSpine: QuestSpine | null;
-  spineCard: { mode: string; index: number; who?: string; at: number } | null;
+  spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number } | null;
   /** What the story has to say when the player talks to `who`: it took the talk, it only reminds, or it has nothing. */
   spineTalk: Published<(role: string | undefined, who: string) => 'took' | 'wait' | null>;
   spineViews: { Card: ComponentType; Objective: ComponentType; open(spine: QuestSpine): boolean } | null;
@@ -178,6 +182,11 @@ interface Filled {
   /** The friendly battle, or null. */
   duel: Duel | null;
 
+  // The player's ship (ship/ship.ts)
+  ship: { x: number; z: number; yaw: number } | null;
+  shipState: 'wheel' | 'near' | 'board' | null;
+  shipViews: { Hud: ComponentType; Scene: ComponentType } | null;
+
   // The night
   siege: Siege | null;
   lastNightfall: { night: number; gameTime: number } | null;
@@ -191,10 +200,11 @@ interface Filled {
   /** Stands a mob at (x, z), on the ground unless told a height; its id, or null where nothing would take it. */
   spawnMob: Published<(x: number, z: number, type?: string | null, y?: number | null, options?: SpawnOptions | null) => number | null>;
   recentSpawns: Published<() => { t: number; source: string; group: string | number | null; id: number; type: string; x: number; z: number; elite: string | null; tier: number; isDay: boolean }[]>;
-  spawnEnemyProjectile: Published<(from: Place, at: Place) => void>;
+  spawnEnemyProjectile: Published<(from: Triple, at: Triple, shot: Shot) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
   friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
-  damageBoss: Published<(amount: number, source?: 'player' | 'ally' | 'hazard') => void>;
+  /** `mine` false: a friend's blow, already worth what their own gear makes it. */
+  damageBoss: Published<(amount: number, source?: DamageSource, mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;
   getBossPosition: Published<() => any>;
   forceBossSpawn: Published<(at: Triple | number[]) => unknown>;
@@ -212,8 +222,6 @@ interface Filled {
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
   triggerGPUSparks: Published<(at: any, color: any, count?: number, type?: string, dir?: any) => void>;
-  spawnDeterministicCast: Published<(options?: any) => void>;
-  endDeterministicCast: Published<() => void>;
 
   // The quest log's ears
   addNotification: AddNotification | null;

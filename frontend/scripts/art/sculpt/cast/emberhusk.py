@@ -459,3 +459,7 @@ def moves(r):
 
     return [bake(r, 'idle', 3.6, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'run', RUN_S, run, True), bake(r, 'windup', 0.5, windup),
             bake(r, 'strike', 0.55, strike), bake(r, 'hit', 0.42, hit), bake(r, 'death', 1.15, death)]
+
+
+# What each colour is made of (matter.py).
+MATTER = {CHAR: 'bark', ASH: 'stone', DEEP: 'bark', SINGED: 'bark', CLAW: 'bone', HOT: 'smooth', EMBER: 'smooth', WHITE: 'smooth', RAG: 'cloth', '*': 'bark'}

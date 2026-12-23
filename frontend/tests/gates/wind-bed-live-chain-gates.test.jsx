@@ -108,7 +108,7 @@ describe.each(SEEDS)('seed %i: the wind bed the game plays inside a shore column
     send('init', { seed });
     seedClimate(seed);
     readings = [];
-    for (const [surfaceY, list] of pickEdgeColumns(CLASSES, SEA_LEVEL)) {
+    for (const [surfaceY, list] of pickEdgeColumns(CLASSES, SEA_LEVEL, { spacing: 50 })) {
       for (const [x, z] of list) {
         const workerWater = workerVoxel(x, surfaceY + 1, z) === 9;
         for (let i = 0; i < SUBDIV; i++) {

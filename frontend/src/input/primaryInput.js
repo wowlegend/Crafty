@@ -47,7 +47,8 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
     const verb = performVerb(button);
     verbs[source] = verb ?? null;
     const st = getState();
-    if (button === 0 && verb === 'attack' && !st.voidhandHeld && !st.beastFormActive) pressHeavy(now(), source, at);
+    // A beast's power (arms/beastPower.ts) is worth letting go at what claws cannot reach yet.
+    if (button === 0 && (verb === 'attack' || st.beastFormActive) && !st.voidhandHeld) pressHeavy(now(), source, at);
     return verb;
   };
   // `source` is the input coming up: only the one holding the charge can release it (R9.3 — T's keyup used to end a
@@ -63,7 +64,7 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
   // primary's rule for the 'key' source, counted from the keydown's own time. Its keyup is releasePrimary('key', at).
   const pressKey = (at) => {
     const st = getState();
-    if (!st.voidhandHeld && !st.beastFormActive) pressHeavy(now(), 'key', at);
+    if (!st.voidhandHeld) pressHeavy(now(), 'key', at);
   };
   setState({ performVerb, pressPrimary, releasePrimary });
   return {

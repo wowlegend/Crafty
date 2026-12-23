@@ -48,6 +48,10 @@ export const STRINGS = {
     'notice.siege.intensifies': 'Night {n} — the siege intensifies. Hold until dawn!',
     'notice.siege.ferocious': 'Night {n} — a ferocious siege descends. Hold until dawn!',
     'notice.siege.relentless': 'Night {n} — a relentless siege howls. Hold until dawn!',
+    // The first session's three tips (game/onboardingTips.ts), said again from How to Play.
+    'notice.tip.loop': 'Build by day, survive the night siege — defeat foes to unlock powerful Aspect abilities.',
+    'notice.tip.goal': "Your goal: journey to the frontier shrines, then shatter the Blight Heart at the world's edge — follow the compass.",
+    'notice.tip.dodge': 'Dodge (Shift) just as a foe lunges: a PERFECT dodge staggers it, and your next hits land harder.',
     'notice.dawn': 'Dawn breaks! You survived the night!',
     'notice.dawnReward': 'Dawn! +{xp} XP, +{coins} coins, {item}!',
     // The quest, loot and weather news. A list var (rewards, items) is joined with notice.listSep; an item keeps the name
@@ -90,9 +94,9 @@ export const STRINGS = {
     'boss.weakened1': 'Weakened by 1 lit shrine',
     'boss.weakenedN': 'Weakened by {n} lit shrines',
     'notice.aspect.roar': 'WILDHEART unlocked — press {key} to roar',
-    'notice.aspect.grab': 'VOIDHAND unlocked — press {key} to grab & hurl',
-    'notice.aspect.snare': 'SOULBIND unlocked — press {key} to snare & fuse',
-    'notice.aspect.imbue': 'ELEMANCER unlocked — press {key} to imbue cast',
+    'notice.aspect.grab': 'New power! Look at a monster and press {key} to lift it. Attack throws it, cast slams it down.',
+    'notice.aspect.snare': 'New power! Weaken a monster, then hold {key} on it and it fights for you.',
+    'notice.aspect.imbue': 'New power! Press {key}, then cast: fire calls a meteor, ice a freeze, lightning a storm, arcane a black hole.',
     'ui.level': 'Level {n}',
     'ui.locale': '中文',
     'ui.backpack': 'Backpack',
