@@ -63,6 +63,8 @@ const DRAGON_FEATURES = [
 // cannot reach it, game/bossCombat.js bossTargets), where it lands when staggered, where a dive-bite takes it.
 const AIRBORNE_GAP_M = 3;
 const LANDED_Y = 0.8;
+/** How far off its roar and its landing shake the camera. */
+const FELT_M = 48;
 const DIVE_OVER_FEET_M = 1.2;
 // Where its three melee hit points sit on the model: the head ahead of the chest, the hips behind.
 const HEAD_AHEAD_M = 2.6;
@@ -490,13 +492,17 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         cin.invincible = !!s.isPlayerInvincible?.();
         cin.groundY = currentGroundY;
         cin.damage = phase.damage;
-        const events = [...stepDragon(rec, dragonCtx(cin, ctxRef.current), now)];
+        let events = stepDragon(rec, dragonCtx(cin, ctxRef.current), now);
+        if (begun?.length) events = [...events];
         for (const b of begun ?? []) {
             if (!Object.hasOwn(DRAGON_MOVES, b.m)) continue;
+            // The leader's dragon is on to its next move, so the one still winding up here lands now, not never.
+            if (rec.move) events.push(...stepDragon(rec, ctxRef.current, Infinity));
             const aim = { x: b.a[0], y: b.a[1], z: b.a[2] };
             events.push(windUp(b.m, rec, aim, now + b.w));
             if (DRAGON_MOVES[b.m].placeAtStart) events.push({ type: 'lava', at: aim });
         }
+        const felt = Math.hypot(camera.position.x - nextX, camera.position.z - nextZ) < FELT_M; // a friend may fight it across the map
         for (let i = 0; i < events.length; i++) {
             const ev = events[i];
             if (ev.type === 'windup') {
@@ -521,13 +527,13 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             }
             if ((ev.type === 'strike' || ev.type === 'whiff') && ev.move === 'diveBomb') {
                 // The dive-bomb lands whether or not it caught the player: the ground breaks at its mark.
-                s.triggerCameraShake?.(1.6);
+                if (felt) s.triggerCameraShake?.(1.6);
                 if (lead) destroyVoxelsInRadius(new THREE.Vector3(rec.aimX, rec.aimY, rec.aimZ), DRAGON_MOVES.diveBomb.radius, Math.floor(SMASH() * 4) + 3);
             }
             if ((ev.type === 'strike' || ev.type === 'whiff') && ev.move === 'roar') {
                 // The roar happened whether or not it reached the player: the camera shakes (the trauma model, which
                 // decays itself) and the blocks break around the dragon, where they are.
-                s.triggerCameraShake?.(1.8);
+                if (felt) s.triggerCameraShake?.(1.8);
                 if (lead) destroyVoxelsInRadius(new THREE.Vector3(nextX, nextY, nextZ), 5.0, Math.floor(SMASH() * 5) + 4);
             }
         }

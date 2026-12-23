@@ -48,7 +48,10 @@ jobs:
         env: { COOP_SHOTS: ../coop-shots }
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: live-${{ matrix.side }}, path: coop-shots, if-no-files-found: ignore }
+        with:
+          name: live-${{ matrix.side }}
+          path: coop-shots
+          if-no-files-found: ignore
 
   together:
     name: two players · real GPU

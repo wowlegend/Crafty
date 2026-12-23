@@ -83,8 +83,8 @@ export function createPartySync({ host, tell }) {
         const a = alliesQuery.entities.slice(0, MAX_PACK).filter((e) => e.health > 0)
           .map((e) => [e.type, [e.position.x, e.position.y, e.position.z].map(round), round(e.rotation || 0), e.lastAllyAttack !== e.toldAttack && e.lastAllyAttack > 0 ? 1 : 0]);
         const text = JSON.stringify(a);
+        sentAt = now;
         if (text !== sent) {
-          sentAt = now;
           sent = text;
           for (const e of alliesQuery.entities) e.toldAttack = e.lastAllyAttack;
           tell({ t: 'pack', i: 0, a });

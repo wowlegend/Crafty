@@ -21,7 +21,7 @@ export function createDuelRun() {
   let since = 0; // when the record's phase or round began here
   let stage = '';
   let tickedAt = performance.now();
-  const last = new Map(); // player id -> when their last blow counted
+  const last = new Map(); // `from to` -> when that one's last blow on that other counted: a wide swing may meet two
   let feltHit = null;
 
   const all = () => players().map((p) => (p.self ? { ...p, dodging: !!deeds.dodging } : p));
@@ -37,9 +37,9 @@ export function createDuelRun() {
     onAct('duel.hit', (a, by) => {
       const now = performance.now();
       const from = all().find((p) => p.id === by?.id), to = all().find((p) => p.id === a?.to);
-      const next = strike(duel(), from, to, a?.k, now - (last.get(by?.id) ?? -Infinity));
+      const next = strike(duel(), from, to, a?.k, now - (last.get(`${by?.id} ${a?.to}`) ?? -Infinity));
       if (next === duel()) return;
-      last.set(by.id, now);
+      last.set(`${by.id} ${a.to}`, now);
       write(next);
     }),
     store.subscribe((s, was) => { if (s.duel !== was.duel) heard(s.duel); }),
@@ -99,7 +99,7 @@ export function createDuelRun() {
       if (!d || !leadsWorld()) return;
       const s = store.getState();
       const here = all();
-      if (d.phase !== 'over' && s.siege && !s.siege.broken) { write(null); return; }
+      if (d.phase !== 'over' && (s.bossActive || (s.siege && !s.siege.broken))) { write(null); return; }
       let next = d;
       for (const id of d.in) if (!here.find((p) => p.id === id)?.alive) next = leave(next, id);
       const age = now - since;

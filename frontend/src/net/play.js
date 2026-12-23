@@ -268,7 +268,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     emote(from, { i, k }) { emoted(i, k); },
     ping(from, { i, p }) { if (place3(p) && friend(i)) said('ping', { ...friend(i), at: p }); },
     // Known here only by name: the dragon's code may not have loaded, and it checks the name when it takes the move up.
-    dragon(from, { m, a, w }) { if (isWord(m) && place3(a) && w >= 0 && w < 5000 && dragonFeed.moves.length < 8) dragonFeed.moves.push({ m, a, w }); },
+    dragon(from, { m, a, w }) { if (isWord(m) && place3(a) && w >= 0 && w < 5000 && dragonFeed.moves.length < 8) dragonFeed.moves.push({ m, a, w, at: performance.now() }); },
     bye(from, { r }) { ended(r === 'removed' ? 'removed' : 'closed'); },
   };
 
@@ -335,6 +335,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       world.as(() => id);
       attach(0, link);
       for (const p of Array.isArray(players) ? players.slice(0, MAX_PLAYERS) : []) if (Number.isInteger(p?.id) && p.id !== id && p.id >= 0 && p.id < 256) friends.push(newFriend(p));
+      setFriends(friends, id); // the state below may name this player
       setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a }); return true; });
       world.on(0, { t: 'world', v: state });
       publish();

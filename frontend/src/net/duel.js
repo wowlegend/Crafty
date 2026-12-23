@@ -8,6 +8,8 @@
 export const RING_M = 11;
 export const HEARTS = 100;
 export const WINS = 2;
+/** Rounds a battle may run to: two who only stand about are sent home. */
+export const MAX_ROUNDS = 6;
 /** How near the one who asks a friend must be to be asked, metres. */
 export const ASK_M = 30;
 export const ASK_MS = 20000;
@@ -49,7 +51,8 @@ export const fight = (d) => ({ ...d, phase: 'fight', won: null });
 
 function wonBy(d, id) {
   const wins = id === null ? d.wins : { ...d.wins, [id]: d.wins[id] + 1 };
-  return id !== null && wins[id] >= WINS ? { ...d, wins, phase: 'over', won: id } : round({ ...d, wins }, id);
+  if (id !== null && wins[id] >= WINS) return { ...d, wins, phase: 'over', won: id };
+  return d.n >= MAX_ROUNDS ? { ...d, wins, phase: 'over', won: null } : round({ ...d, wins }, id);
 }
 
 /** Take `n` hearts from `id`; the last one standing wins the round. */
@@ -79,6 +82,18 @@ export function outside(d, players, dt) {
   return next;
 }
 
+const isId = (v) => Number.isInteger(v) && v >= 0 && v < 256;
+const counts = (o, ids) => !!o && typeof o === 'object' && ids.every((id) => Number.isFinite(o[id]));
+/** Whether `d` is a battle's record: a friend's browser is told of it by another's. */
+export function isDuel(d) {
+  if (d === null) return true;
+  if (typeof d !== 'object' || !Array.isArray(d.in) || d.in.length > 8 || !d.in.every(isId)) return false;
+  if (d.phase === 'ask') return isId(d.by) && Array.isArray(d.asked) && d.asked.every(isId);
+  return ['count', 'fight', 'over'].includes(d.phase) && Number.isInteger(d.n) && counts(d.hearts, d.in) && counts(d.wins, d.in)
+    && (d.won === null || isId(d.won)) && Array.isArray(d.at) && d.at.length === 3 && d.at.every((v) => Number.isFinite(v) && Math.abs(v) < 1e6)
+    && (d.hit === null || (typeof d.hit === 'object' && isId(d.hit.by) && isId(d.hit.to) && typeof d.hit.k === 'string'));
+}
+
 /** The round's time is up: the most hearts take it, and nobody when they are level. */
 export function timeUp(d) {
   const best = Math.max(...d.in.map((id) => d.hearts[id]));
@@ -91,5 +106,7 @@ export function leave(d, id) {
   if (!d || d.phase === 'over' || !d.in.includes(id)) return d;
   if (d.phase === 'ask') return id === d.by ? null : { ...d, in: d.in.filter((p) => p !== id) };
   const rest = d.in.filter((p) => p !== id);
-  return rest.length > 1 ? { ...d, in: rest } : { ...d, in: rest, phase: 'over', won: rest[0] ?? null };
+  if (rest.length < 2) return { ...d, in: rest, phase: 'over', won: rest[0] ?? null };
+  const up = rest.filter((p) => d.hearts[p] > 0);
+  return d.phase === 'fight' && up.length < 2 ? wonBy({ ...d, in: rest }, up[0] ?? null) : { ...d, in: rest };
 }

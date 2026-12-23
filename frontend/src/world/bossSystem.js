@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { bossTierStats, bossCanReturn, bossNameKey, wardedDamage, BOSS_BASE_LEVEL } from '../game/bossTier.js';
+import { STAGGER_MS } from '../game/perfectDodge.js';
 import { shrineWard } from '../game/frontier.js';
 import { blightHeartSite } from './blightHeart.js';
 import { HITSTOP } from '../game/trauma.js';
@@ -91,16 +92,32 @@ const nearDragon = (by) => Math.hypot(by.x - bossCombat.position.x, by.z - bossC
 onAct('dragon.hit', (a, by) => {
     if (nearDragon(by) && a?.d > 0 && a.d <= 5000) useGameStore.getState().damageBoss?.(a.d, a.s === 'player' || a.s === 'player-dot' ? a.s : 'ally');
 });
+let staggeredFrom = -Infinity;
 onAct('dragon.stagger', (a, by) => {
     const now = worldNow();
     if (!nearDragon(by) || !bossCombat.active || !(a?.ms > 0) || now < bossCombat.immuneUntil) return;
-    bossCombat.staggerUntil = Math.max(bossCombat.staggerUntil, now + Math.min(a.ms, KNOCKDOWN_MS));
-    if (a.down !== true) return;
+    bossCombat.staggerUntil = Math.max(bossCombat.staggerUntil, now + Math.min(a.ms, a.down === true ? KNOCKDOWN_MS : STAGGER_MS));
+    if (a.down !== true) {
+        // Friends' dodges chain as one player's do, and no longer than a knockdown does.
+        if (now - staggeredFrom > KNOCKDOWN_MS * 2) staggeredFrom = now;
+        else if (now - staggeredFrom > KNOCKDOWN_MS) bossCombat.immuneUntil = bossCombat.staggerUntil + RECOVER_IMMUNE_MS;
+        return;
+    }
     bossCombat.knockdownUntil = bossCombat.staggerUntil;
     bossCombat.immuneUntil = bossCombat.knockdownUntil + RECOVER_IMMUNE_MS;
 });
 // A friend's browser pays its own player for the kill.
-on(EVENTS.dragonSlain, (tier) => { if (!leadsWorld()) runBossKillEffects(slain(tier)); });
+// The tier is the one this browser saw it fight at, and it pays once for each fight: the word came from another's browser.
+let fought = null;
+useGameStore.subscribe((s) => {
+    if (leadsWorld()) fought = null;
+    else if (s.bossActive) fought = s.bossTier || 0;
+});
+on(EVENTS.dragonSlain, (tier) => {
+    if (leadsWorld() || tier !== fought) return;
+    fought = null;
+    runBossKillEffects(slain(tier));
+});
 
 export const useBossSystem = (playerLevel) => {
     // THE STORE IS THE ENCOUNTER (deep audit 2026-10-30, lane L3). The hook selects it and writes it through
