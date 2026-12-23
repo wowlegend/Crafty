@@ -7,7 +7,7 @@ import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
 import { blightHeartSite } from '../world/blightHeart.js';
-import { nearestLandmark } from '../world/shrines.js';
+import { darkShrine } from './following.js';
 import { makeTile, TILE_PX, PX_M, REACH_M } from '../world/mapTile.js';
 import { getClimateSeed } from '../world/climate.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
@@ -65,7 +65,7 @@ export const RadialMinimap = React.memo(() => {
     const scale = c / RANGE;
     const paths = {};
     const glyphOf = (kind) => (paths[kind] ??= GLYPHS[PLACE_GLYPH[kind]].map(([d, tone]) => [new Path2D(d), [0, 1, 0.56, 0.3][tone]]));
-    const shrine = { at: -Infinity, site: null };
+    const scan = {};
     let tile = null; // drawn
     let next = null; // being sampled
     const sheet = document.createElement('canvas');
@@ -121,11 +121,10 @@ export const RadialMinimap = React.memo(() => {
       }
       for (const a of alliesQuery.entities) if (a.health > 0) dot(a, pp, COLOUR.friend, 3);
       for (const chest of s.treasureChestsList || []) place('chest', chest.position[0], chest.position[2], pp, false);
-      const now = performance.now();
-      if (now - shrine.at > 1000) { shrine.at = now; shrine.site = nearestLandmark(pp.x, pp.z); }
+      const shrine = darkShrine(s, pp, scan);
       const bh = blightHeartSite();
       place('blight', bh.x, bh.z, pp);
-      if (shrine.site) place('shrine', shrine.site.worldX, shrine.site.worldZ, pp);
+      if (shrine) place('shrine', shrine.worldX, shrine.worldZ, pp);
       place('home', 0, 0, pp);
       // The player: an arrow the way the camera looks.
       const el = s.gameCamera?.matrixWorld?.elements;

@@ -25,7 +25,7 @@ import { boxesGeometry } from '../render/boxesGeometry.js';
 import { blightHeartSite } from './blightHeart.js';
 import { getClimateSeed } from './climate.js';
 import { beaconFade } from './beaconFade.js';
-import { nearestLandmark } from './shrines.js';
+import { nearestShrine } from './shrines.js';
 import { HubRender } from '../render/HubRender';
 import { StructureColliders } from './StructureColliders.jsx';
 import { LookoutSlot } from '../travel/LookoutSlot.jsx';
@@ -325,7 +325,7 @@ const FarBeacon = () => {
             }
         };
         // The guide leads on to the next shrine still dark: a relit one stands in its own column of light.
-        const s = nearestLandmark(pp.x, pp.z, 16, lit.length ? (k) => lit.includes(k) : null);
+        const s = nearestShrine(pp.x, pp.z, 16, lit.length ? (k) => lit.includes(k) : null);
         if (s) place(shrine, shrineHalo, s.worldX, s.worldZ, 95);
         else for (const r of [shrine, shrineHalo]) if (r.current) r.current.visible = false;
         const bh = blightHeartSite();
