@@ -238,46 +238,46 @@ export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> {}
 export interface Stepped { collected: boolean; expired?: boolean; landed?: boolean }
 export type DropStep = (drop: LootDrop, delta: number, ctx: { playerPos: Point; groundYAt: (x: number, z: number, y: number) => number | null }) => Stepped;
 
-export type LootDrop = {
+/** What lies on the ground or hangs over it to be picked up; game/xpOrbStepper.ts moves it. */
+type Pickup = {
   id: EntityId;
+  position: Vector3;
+  velocity: Vector3;
+  /** Seconds since it was let go; below zero it is still in the body it comes out of. */
+  age: number;
+  /** Called in: it flies to the player from wherever it lies. */
+  called?: boolean;
+  /** Its own turn, radians. */
+  spin?: number;
+  /** Seconds it has been flying to the player. */
+  flying?: number;
+  /** Its age when it came down. */
+  landedAt?: number;
+  /** The floor under it, and its age when that was last asked. */
+  floor?: number;
+  askedAt?: number;
+};
+
+export type LootDrop = Pickup & {
   isLootDrop: true;
   item: ItemName;
   xp: number;
-  position: Vector3;
-  velocity: Vector3;
-  /** Where it comes to rest. */
-  spawnY: number;
-  spawnTime: number;
-  age: number;
-  magnetized?: boolean;
-  /** Called in: it flies to the player from wherever it lies. */
-  called?: boolean;
   // A drop with a fall and a welcome of its own: a blood lord's crate (night/spoils.ts, drawn by night/spoilsViews.tsx)
   crate?: boolean;
-  spin?: number;
-  /** Its age when it came down. */
-  landedAt?: number;
   step?: DropStep;
   landed?(drop: LootDrop, playerPos: Flat): void;
   /** Puts it in the bag: by the player's own hand, or banked. */
   taken?(drop: LootDrop, inHand: boolean): void;
 };
 
-export type XpOrb = {
-  id: EntityId;
+export type XpOrb = Pickup & {
   isXPOrb: true;
-  /** It pays the purse, not the level (night/spoils.ts). */
+  /** It pays the purse, not the level (drops/spill.ts). */
   coin?: boolean;
-  spin?: number;
   amount: number;
-  position: Vector3;
-  velocity: Vector3;
-  spawnTime?: number;
-  spawnY?: number;
-  age: number;
-  magnetized?: boolean;
-  /** Called in: it flies to the player from wherever it lies. */
-  called?: boolean;
+  /** The place of the body it is drawn out of, which may be flying, and how high in it. */
+  body?: Point;
+  rise?: number;
 };
 
 /** Any of them, as the world holds it: a query says which fields it can count on. */

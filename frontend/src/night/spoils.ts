@@ -1,10 +1,9 @@
 // spoils.ts — what a blood moon's monsters leave on the ground: coins that scatter and fly to the player, and a lord's
 // weapon crate, which falls with its whole weight and waits to be walked over. They live in the game's own pools: a coin is
-// an XP orb that pays the purse (systems/XPOrbSystem.jsx), a crate a loot drop with its own fall and its own welcome
+// a wisp that pays the purse (drops/spill.ts), a crate a loot drop with its own fall and its own welcome
 // (systems/LootSystem.jsx reads `step`, `landed` and `taken` off it).
 import * as THREE from 'three';
-import type { Query } from 'miniplex';
-import type { DropStep, LootDrop, XpOrb } from '../ecs/entity.ts';
+import type { DropStep, LootDrop } from '../ecs/entity.ts';
 import type { Flat, Triple } from '../types/place.ts';
 import { ecs } from '../ecs/world.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -12,30 +11,15 @@ import { CRATE } from '../game/crates.ts';
 import { simStream } from '../game/simRandom.js';
 import { PICKUP_LIFETIME_S, PICKUP_CULL_RANGE } from '../game/xpOrbStepper.js';
 import { nextSpawnId } from '../systems/_npcShared.js';
+import { spillPurse } from '../drops/spill.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 
 const DROP_POP = simStream('drop-pop');
-/** A coin on the ground: an orb that pays the purse. */
-export type Coin = XpOrb & { coin: true; spin: number };
-export const coinsQuery = ecs.with('isXPOrb', 'coin', 'position', 'amount') as unknown as Query<Coin>;
 
 /** The most coins one monster's purse breaks into, by tier: enough to be a burst, few enough to be nothing to draw. */
 const COINS_A_SPILL: Record<string, number> = { low: 5, med: 8, high: 10 };
-
-/** Spill `amount` coins at `pos` ([x, y, z]). Each carries its share, so what lands in the purse is `amount` to the coin. */
-export function spillCoins(amount: number, pos: Triple) {
-  const n = Math.min(COINS_A_SPILL[useGameStore.getState().qualityTier] ?? 8, Math.max(0, Math.floor(amount)));
-  for (let i = 0; i < n; i++) {
-    const a = ((i + DROP_POP()) / n) * Math.PI * 2, out = 1.6 + DROP_POP() * 2.4;
-    ecs.add({
-      id: nextSpawnId(), isXPOrb: true, coin: true,
-      position: new THREE.Vector3(pos[0], pos[1] + 0.6, pos[2]),
-      velocity: new THREE.Vector3(Math.cos(a) * out, 4.2 + DROP_POP() * 2.6, Math.sin(a) * out),
-      amount: Math.floor(amount / n) + (i < amount % n ? 1 : 0),
-      spin: DROP_POP() * Math.PI * 2, spawnTime: performance.now(), age: 0,
-    });
-  }
-}
+/** Spill a blood monster's `amount` coins at `pos` ([x, y, z]). */
+export const spillCoins = (amount: number, pos: Triple) => spillPurse(amount, COINS_A_SPILL[useGameStore.getState().qualityTier] ?? 8, pos);
 
 const EMBER = '#FF7A2B'; // the crate's own light, on its dust as it lands and its pop as it is taken
 const FELT_M = 14;
@@ -98,9 +82,9 @@ export function dropCrate(pos: Triple, away: Flat | null = null) {
   const heading = away && (away.x || away.z) ? Math.atan2(away.x, away.z) + (DROP_POP() - 0.5) : DROP_POP() * Math.PI * 2;
   ecs.add({
     id: nextSpawnId(), isLootDrop: true, crate: true, item: CRATE, xp: 0, step: stepCrate, landed, taken,
-    position: new THREE.Vector3(pos[0], pos[1] + 0.6, pos[2]), spawnY: pos[1],
+    position: new THREE.Vector3(pos[0], pos[1] + 0.6, pos[2]),
     velocity: new THREE.Vector3(Math.sin(heading) * 1.7, 6.6, Math.cos(heading) * 1.7),
-    spin: heading, spawnTime: performance.now(), age: 0,
+    spin: heading, age: 0,
   });
   useGameStore.setState((s) => ({ cratesOut: s.cratesOut + 1 }));
 }
