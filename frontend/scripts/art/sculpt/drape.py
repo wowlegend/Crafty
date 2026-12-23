@@ -51,7 +51,8 @@ def pattern(man, keep, ease, smooth=12, grid=0.011, neat=6, base=None, form=None
     s.add(Prim(lambda p: under(p) - g(p), (v.min(0) + v.max(0)) / 2, np.linalg.norm(np.ptp(v, 0)) / 2 + 0.1), '#888888', 'skin', 0)
     if form:
         s.add(form, '#888888', 'skin', 0.02)
-    s.within(v.min(0) - 0.12, v.max(0) + 0.12)
+    lo, hi = v.min(0) - 0.12, v.max(0) + 0.12
+    s.within(np.minimum(lo, form.centre - form.radius) if form else lo, np.maximum(hi, form.centre + form.radius) if form else hi)
     V, Q = mesh._net(s)
     V = smooth_mesh(V, Q, 3)
     Q = Q[keep(V[Q].mean(1))]
@@ -199,6 +200,9 @@ class Cloth(Worn):
             out = np.where((d > 0)[:, None], out - a, out)
             out /= np.linalg.norm(out, axis=1, keepdims=True)
         return out, np.ones(len(p))
+
+    def lay(self, p):  # a weave has no grain to follow
+        return np.tile([0.0, -1.0, -0.15], (len(p), 1))
 
     def cloth(self):
         f = self.fall

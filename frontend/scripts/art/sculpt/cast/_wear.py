@@ -40,7 +40,14 @@ def band(over, point, normal, half, thick, centre=None, reach=0.35, sink=0.004, 
     """A strap lying on `over` (a field), where the plane through point with this normal cuts it: a belt, a baldric, a cuff."""
     n, q = V(normal) / np.linalg.norm(normal), V(point)
 
-    def f(p):
+    def f(p):  # what it lies on is asked only near the strap: that is the slow part
+        away = np.maximum(np.abs((p - q) @ n) - half, np.linalg.norm(p - mid, axis=1) - reach)
+        got, near = away.copy(), away < 0.02
+        if near.any():
+            got[near] = close(p[near])
+        return got
+
+    def close(p):
         d = over(p)
         across = np.abs((p - q) @ n) - half
         up = np.abs(d - (thick - sink) / 2) - (thick + sink) / 2
@@ -116,6 +123,31 @@ def least(*fields):
     return f
 
 
+def cape(m, length=0.95, half=95, flare=0.10, wear=(), key='', frames=60, across=1.0, stiff=0.9, lift=0.012):
+    """A cloak hung from the shoulders: `half` degrees round each way from the middle of the back, `length` metres from the neck."""
+    A = m.at
+    neck, sh = A['neck'][1], abs(A['arm_L'][0])
+    top = V(0, neck - 0.005, A['neck'][2] + 0.004)
+
+    def at(u, v):
+        a = np.radians((u * 2 - 1) * half) + np.pi
+        d = v * length
+        out = np.minimum(d, sh * 0.80)                       # first over the shoulder, then down
+        drop = np.maximum(d - out, 0)
+        r = 0.088 + out * (0.55 + 0.45 * np.abs(np.sin(a))) + flare * drop
+        y = top[1] + 0.012 - out * 0.30 * (0.6 + 0.4 * np.abs(np.sin(a))) - drop + lift
+        ripple = 0.018 * np.sin(a * 9 + 1) * np.clip(drop / 0.3, 0, 1)
+        return np.stack([np.sin(a) * (r + ripple) * across, y, top[2] + np.cos(a) * (r * 0.92 + ripple)], 1)
+    col = int(2 * np.radians(half) * 0.26 / 0.012)
+    P, Q = ring(int(length / 0.012), col, at, closed=False)
+    fn = np.cross(P[Q[:, 2]] - P[Q[:, 0]], P[Q[:, 3]] - P[Q[:, 1]])
+    if (fn * (P[Q].mean(1) - [0, neck - 0.4, 0])).sum() < 0:
+        Q = Q[:, ::-1]
+    y0 = np.arange(len(P)) < 2 * (col + 1)
+    where = {tuple(p.round(5)) for p in P[y0]}
+    return drape(m, None, cut=(P, Q), pin=lambda p: np.array([1.0 if tuple(x.round(5)) in where else 0.0 for x in p]), frames=frames, wear=wear, stiff=stiff, key=key)
+
+
 def outside(fall, body, thick=0.006):
     """How far a place is from the outside of a garment or, past its edges, of the body it is on."""
     return lambda p: np.minimum(np.where(fall.edge.query(p)[0] < 0.004, 1, fall.cloud(p)) - thick / 2, body(p) - 0.004)
@@ -123,7 +155,12 @@ def outside(fall, body, thick=0.006):
 
 def boots(m, colour, sole, cuff, top=1.52, thick=0.009, heel=0.016, wrinkle=0.003, strap=None, metal=None, tris=2600):
     """A pair to `top` down the leg, over whatever the leg wears."""
-    form, A = m.plain(9), m.at
+    A = m.at
+    leg, last = m.plain(9), m.plain(60)
+
+    def form(p):  # over the foot no toe shows
+        w = smooth(A['foot_L'][1] + 0.05, A['foot_L'][1] - 0.01, p[:, 1]) * smooth(-0.02, 0.05, p[:, 2])
+        return leg(p) * (1 - w) + (last(p) - 0.006) * w
     s = Worn(m, 'boots', 0.0045, tris, follow=4, edge=0.002)
     ank = A['foot_L'][1]
     high = A['shin_L'][1] + (A['foot_L'][1] - A['shin_L'][1]) * (top - 1)
