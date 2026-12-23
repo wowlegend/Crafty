@@ -826,16 +826,20 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     host.store.setState({ bossActive: false, bossHealth: 0 });
   });
 
-  it('a spell flies for the other, and a flood of them does not', async () => {
+  it('what the powers put on stage reaches the other, and a flood of it does not', async () => {
     for (const me of w.both) {
-      const flown = [], other = me.other;
-      other.store.setState({ friendSpell: (...a) => flown.push(a) });
-      me.game.role.net.cast('iceball', { x: 1, y: 40, z: 2 }, { x: 0, y: 0, z: -1 });
-      await w.seconds(0.2);
-      expect(flown).toEqual([['iceball', [1, 40, 2], [0, 0, -1]]]);
-      for (let i = 0; i < 50; i++) me.game.role.net.cast('iceball', { x: 1, y: 40, z: 2 }, { x: 0, y: 0, z: -1 });
-      await w.seconds(0.2);
-      expect(flown.length).toBeLessThan(14);
+      const seen = [], other = me.other, note = [3, 0, 10, 0, -5, 50, 1];
+      let told = { o: [1, 40, 2], a: [note] };
+      const quiet = { tells: () => null, tellAgain() {}, shows() {}, forget() {}, body: () => null, releaseAll() {} };
+      other.game.methods.GameMethods.powers = { ...quiet, shows: (id, t) => seen.push([id, t]) };
+      me.game.methods.GameMethods.powers = { ...quiet, tells: () => { const t = told; told = null; return t; } };
+      await w.seconds(0.3);
+      expect(seen).toEqual([[me.at().id, { o: [1, 40, 2], a: [note] }]]);
+      seen.length = 0;
+      told = { o: [1, 40, 2], a: [['x', 2], [1], ...Array.from({ length: 900 }, () => note)] };
+      await w.seconds(0.3);
+      expect(seen[0][1].a.length).toBeLessThanOrEqual(300);
+      for (const p of w.both) delete p.game.methods.GameMethods.powers;
     }
   });
 
@@ -857,10 +861,23 @@ describe('what the leader\'s world does, the friend\'s does', () => {
     const real = friend.S().playerHealth;
     friend.S().damagePlayer(30, 'a wolf');
     expect(friend.S().playerHealth).toBe(real);
-    const swing = (way) => { const at = friend.at(); return friend.game.role.net.swing({ x: at.x, y: at.y - 1, z: at.z }, { x: way, y: 0, z: 0 }, 4.5, 1.6, 'heavy'); };
+    const swing = (way, kind = 'heavy') => { const at = friend.at(); return friend.game.role.net.swing({ x: at.x, y: at.y - 1, z: at.z }, { x: way, y: 0, z: 0 }, 4.5, 1.6, kind); };
     expect([swing(1), swing(-1)], 'away from them, and at them').toEqual([false, true]);
     await w.seconds(0.4);
     expect(duel(host).hearts).toEqual({ 0: 76, [me]: 100 });
+    // The host raises their guard toward the friend: a light blow leaves a quarter of itself, and a fresh guard nothing, and them open.
+    const { playerFight } = await host.page.load('/src/fight/playerFight.ts');
+    host.S().gameCamera.rotation.set(0, -Math.PI / 2, 0);
+    Object.assign(playerFight.me.guard, { up: true, since: 1e4 });
+    swing(-1, 'light'); await w.seconds(0.3);
+    expect(duel(friend)).toMatchObject({ hearts: { 0: 76 - 9 / 4 }, hit: { a: 'guard' } });
+    playerFight.me.guard.since = 0;
+    swing(-1); await w.seconds(0.3);
+    expect(duel(friend)).toMatchObject({ hearts: { 0: 76 - 9 / 4 }, hit: { a: 'parry' } });
+    playerFight.me.guard.up = false;
+    swing(-1); await w.seconds(0.3);
+    expect(duel(friend).hearts[0], 'one turned away lands no blow at once').toBe(76 - 9 / 4);
+    await w.seconds(1);
     for (let i = 0; i < 40 && duel(host)?.phase !== 'over'; i++) { swing(-1); await w.seconds(0.5); }
     await w.seconds(0.3);
     expect(duel(friend)).toMatchObject({ phase: 'over', won: me });
@@ -905,6 +922,7 @@ describe('one leaves the other playing', () => {
       const me = w[who], other = me.other;
       away(me);
       await w.seconds(1);
+      if (what.includes('tab')) expect(me.game.players.players()[0].away, 'their own page knows it').toBe(true);
       expect(await stopped(w, other)).toEqual([]);
       back(me);
       await w.seconds(1);
