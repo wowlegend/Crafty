@@ -14,4 +14,4 @@ Kevin's account asked for a glider, a grappling hook and fishing (23 Dec). The k
   is the characters' lane; `travelPose` carries what it and a friend's screen need.
 - **Land that has not streamed in holds the flyer up** (`unloadedFloor`), and the streamer is led by 0.8 s of flight.
 - **The far ring lost its rim.** From the air a white band ran round the loaded square: the ring stood up to 5 m over it on its
-  canopy height. It is now bare and 0.8 m under near the square.
+  canopy height. It is now bare and 0.8 m under it near the square (`seamRadius`, by tier), and a chunk further while flying.

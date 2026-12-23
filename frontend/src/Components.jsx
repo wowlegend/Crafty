@@ -114,7 +114,7 @@ import { registerTestHook } from './devtest/testBridge.js';
 import { notifyDenied } from './ui/denyToast';
 import { denyAspectPress } from './input/aspectDeny.js';
 import { PLAYER_SPAWN } from './game/playerSpawn.js';
-import { makeTravel, movedTravel, resetTravel, viewRoll, viewFov } from './travel/travel.js';
+import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.js';
 import { travelPlayer } from './travel/playerTravel.js';
 import { TravelSlot } from './travel/TravelSlot.jsx';
 
@@ -243,6 +243,7 @@ export const Player = ({ isWorldBuilt }) => {
     useGameStore.setState({ playerRigidBodyRef: rigidBodyRef, playerVisualAnchorRef });
     return () => {
       clearPlayerPoint();
+      resetTravel(travelRef.current);
       useGameStore.setState({ playerRigidBodyRef: null, playerVisualAnchorRef: null });
     };
   }, []);
@@ -508,6 +509,7 @@ export const Player = ({ isWorldBuilt }) => {
       else if (e.code === 'KeyD') setIntent('moveR', true);
 
       if (e.code === 'Space') {
+        if (!e.repeat) setIntent('kite', true);
         setIntent('jump', true);
       }
 
@@ -576,6 +578,7 @@ export const Player = ({ isWorldBuilt }) => {
       else if (e.code === 'KeyD') setIntent('moveR', false);
 
       if (e.code === 'Space') {
+        setIntent('kite', false);
         setIntent('jump', false);
       }
 
@@ -1096,10 +1099,12 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Freeze player in sky until world is built to prevent falling through floor
     if (!isWorldBuiltRef.current) {
+      resetTravel(travelRef.current);
       rigidBodyRef.current.setTranslation({ x: 0, y: SPAWN_FREEZE_Y, z: 0 }, true);
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
       return;
     } else if (!spawnPosSet.current || useGameStore.getState().resumeSpawn) {
+      resetTravel(travelRef.current); // a load in flight lands on its feet
       const store = useGameStore.getState();
       // 0. a LOADED save (the World Manager's Load, or the context-loss reload) stands the player where they were saved,
       //    once that column's colliders exist (game/spawnPlacement.js resolveResumeSpawn); a load in play enters here too,
@@ -1362,8 +1367,7 @@ export const Player = ({ isWorldBuilt }) => {
     const nowSec = performance.now() / 1000;
     if (isGrounded) lastGroundedAtRef.current = nowSec; // refresh the coyote anchor each grounded frame
     // jump-buffer: stamp the RISING edge of the jump intent so a slightly-early press still fires on land.
-    const jumpPressed = input.jump && !prevJumpIntentRef.current;
-    if (jumpPressed) lastJumpPressRef.current = nowSec;
+    if (input.jump && !prevJumpIntentRef.current) lastJumpPressRef.current = nowSec;
     prevJumpIntentRef.current = !!input.jump;
 
     // Phase 23: Ledge Parkour Climb/Vault System
@@ -1407,6 +1411,7 @@ export const Player = ({ isWorldBuilt }) => {
           // traversal-reliability / kid-floor choice (every form mantles a ledge identically). Per-
           // form mobility lives in the primary jump (x jumpMult); revisit if Kevin wants form-vault feel.
           velocityY.current = VAULT_VELOCITY;
+          foldTravel(travelRef.current); // a kite flown at a ledge folds there and its player climbs up
           
           // Apply a gentle forward push to land on top
           knockbackVelocity.current.x = lookDir.x * 3.5;
@@ -1432,7 +1437,8 @@ export const Player = ({ isWorldBuilt }) => {
     const gracePress = velocityY.current <= 0.001
       && coyoteOk(isGrounded, nowSec, lastGroundedAtRef.current, COYOTE_TIME)
       && bufferOk(lastJumpPressRef.current, nowSec, JUMP_BUFFER);
-    if (isLocked && !dodge.isActive && (groundedPress || gracePress)) {
+    const jumps = isLocked && !dodge.isActive && (groundedPress || gracePress);
+    if (jumps) {
       velocityY.current = jumpVelocity(loco); // M5: hawk hops higher (low-gravity), bull/golem lower
       useGameStore.getState().playSpatialSound?.('jump', [camera.position.x, camera.position.y, camera.position.z], 1, 6); // locomotion-audio: jump cue
       // Consume the live intent (OS key-repeat re-raises it -> bunny-hop) + the buffer/coyote stamps so one
@@ -1451,7 +1457,7 @@ export const Player = ({ isWorldBuilt }) => {
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
     // walk's and gravity's below.
     const trip = travelPlayer(travelRef.current, {
-      dt: delta, grounded: isGrounded, live: isLocked, press: jumpPressed, input, camera, pos: currentTrans,
+      dt: delta, grounded: isGrounded, live: isLocked, jumped: jumps, input, camera, pos: currentTrans,
       vx: planarVelRef.current.x + knockbackVelocity.current.x, vy: velocityY.current, vz: planarVelRef.current.z + knockbackVelocity.current.z,
     });
     if (trip) velocityY.current = trip.vel.y;
@@ -1568,9 +1574,11 @@ export const Player = ({ isWorldBuilt }) => {
     // it is ground the capsule stands and stalls on for its 2 s.
     const collider = rigidBodyRef.current.collider(0);
     if (collider && controllerRef.current) {
+      // moveKinematic answers for this frame's move and any the last step has not taken yet, so both are asked for.
+      const rb = rigidBodyRef.current, was = rb.translation(), due = rb.nextTranslation();
+      const asked = Math.hypot(displacement.x + due.x - was.x, displacement.z + due.z - was.z);
       const moved = moveKinematic(rigidBodyRef.current, controllerRef.current, collider, displacement, filterPredicate, GameMethods.placedCells?.unindexed(),
         rapier.QueryFilterFlags.EXCLUDE_DYNAMIC);
-      const asked = Math.hypot(displacement.x, displacement.z);
       if (trip?.on && asked > 1e-4) movedTravel(travelRef.current, Math.min(1, Math.hypot(moved.x, moved.z) / asked), delta);
     }
 
