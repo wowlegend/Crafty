@@ -11,7 +11,6 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { GameMethods } from '../GameMethods';
 import { getInput } from '../input/inputState';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood';
-import { registerTestHook } from '../devtest/testBridge.js';
 import { Outlines } from '../render/Outlines.jsx';
 import { OUTLINE } from '../render/characterStyle';
 import { TIERS } from '../render/quality';
@@ -442,13 +441,6 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         return () => { delete GameMethods.editCells; };
     }, []);
     useAfterPhysicsStep(() => placedCells.afterStep());
-    // DEV-only: how many placed cells a stand-in still holds, for tests/e2e/place-clear-of-player.spec.js to log the live
-    // delay from a click to the trimesh. Tree-shaken in production with the bridge.
-    useEffect(() => {
-        if (!import.meta.env.DEV) return;
-        registerTestHook('readPlacedCells', () => placedCells.size());
-    }, [placedCells]);
-
     // Update shared terrain shader uniforms (the surviving LAND grade: danger-mood + aerial haze).
     // W2: the water clock (time/timeOfDay) is gone — Ocean.jsx owns the animated surface + its own
     // capture-frozen wave time now, so the land material has no time-varying term.
@@ -472,17 +464,6 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             opaqueShader.uniforms.uCloudCover.value = cloudCoverRef.current;
         }
     });
-    // DEV-only: the land material's LIVE sky uniforms, for tests/e2e/light-script.spec.js: `sunDir` must be the SUN at
-    // every hour (ore glow, leaf translucency and cloud shadows read it), never the moon key. Null until the material
-    // has compiled. Tree-shaken in production with the bridge.
-    useEffect(() => {
-        if (!import.meta.env.DEV) return;
-        registerTestHook('readTerrainSky', () => {
-            const u = activeTerrainMaterial().userData.shader?.uniforms;
-            return u ? { sunDir: u.uSunDir.value.toArray(), aoFloor: u.uAoFloor.value.toArray(), skyHorizon: u.skyHorizon.value.toArray() } : null;
-        });
-    }, []);
-
     const [chunks, setChunks] = useState({});
     // Which chunks are asked for, in what order, and when each lands (world/chunkStreamer.js). One for the world's life, so a
     // wipe of the chunks is a wipe of the record of having asked for them.
@@ -491,14 +472,6 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         unload: (cx, cz) => worker.postMessage({ type: 'unload', payload: { cx, cz } }),
         publish: setChunks,
     }), []);
-    // DEV-only: how many chunks the streamer has asked the worker for that are not yet mounted. The worker answers an
-    // edit after the generations queued before it, so a test that judges how soon a click's edit lands waits for 0 first
-    // (tests/e2e/first-night.spec.js). Tree-shaken in production with the bridge.
-    useEffect(() => {
-        if (!import.meta.env.DEV) return;
-        registerTestHook('readChunksInFlight', () => streamer.pending());
-    }, [streamer]);
-
     // The mounted set lives in world/loadedChunks.js — the far field hole-punches itself by it (R3.9), and it is
     // the same Set getGeneratedChunks hands the spawner, so no consumer holds a private copy that can disagree.
     const handleMount = React.useCallback((key) => {

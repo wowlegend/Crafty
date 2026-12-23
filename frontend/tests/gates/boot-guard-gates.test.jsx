@@ -31,7 +31,7 @@ import { BootSettle } from '../../src/systems/BootSettle.jsx';
  * Reload is a plain visit, which the test runs as the next page load. That visit must hold the world on the title and
  * say why, a refresh must hold it again, Open it anyway must load it, and a world that ran must be continued.
  * BLIND SPOT: that BootSettle is mounted in the real GameScene and its frame comes is the e2e's
- * (tests/e2e/continue.spec.js: the reload's attempt is left, then taken back); that its effect arms it only after the
+ * (tests/e2e/save-load.spec.js: the reload's attempt is left, then taken back); that its effect arms it only after the
  * mount's effects is by reading.
  *
  * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commits:

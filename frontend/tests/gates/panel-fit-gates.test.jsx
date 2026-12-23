@@ -9,7 +9,7 @@ import { Inventory, MagicSystem, BuildingTools, SettingsPanel } from '../../src/
  * clips (App.jsx overflow hidden), so at 1280x800, on an iPad and on a landscape phone Resume Game, Manage Worlds and
  * Credits sat off-screen with nothing to scroll. Each of the four game panels is now a column capped at 90% of the
  * viewport: its header and footer keep their height and its body takes the rest and scrolls. jsdom lays nothing out,
- * so this reads the rendered structure that makes the cap work; tests/e2e/panel-overflow.spec.js clicks Resume Game at
+ * so this reads the rendered structure that makes the cap work; tests/e2e/panel-fit.spec.js clicks Resume Game at
  * 1280x800, 1180x820 and 844x390 in a real browser.
  *
  * Mutation-Proof: via scripts/dev/mutate.sh, each observed RED:

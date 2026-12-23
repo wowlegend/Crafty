@@ -28,7 +28,7 @@ export function ViewmodelLayer({ children }) {
   const shade = useMemo(() => ({ visibility: 1, open: true, sinceProbe: Infinity, ray: null, eye: new THREE.Vector3() }), []);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    // DEV-only (the bridge is tree-shaken in prod): tests/e2e/viewmodel.spec.js reads the live viewmodel in the page.
+    // DEV-only (the bridge is tree-shaken in prod): tests/e2e/smoke.spec.js reads the live viewmodel in the page.
     registerTestHook('viewmodel', getViewmodel);
   }, []);
   useFrame((state, delta) => {

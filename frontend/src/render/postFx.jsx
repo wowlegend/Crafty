@@ -9,8 +9,6 @@ import { BloomEffect, GodRaysEffect } from 'postprocessing';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { useGameStore } from '../store/useGameStore';
 import { TIERS } from './quality.js';
-import { lookbookPassesOff } from './lookbookState.js';
-import { applyPassesOff } from './passesOff.js';
 import { getViewmodel, oneDepthCopy } from './viewmodel.js';
 import { skyFrameRef } from './mood';
 import { shaftStrength } from './sunShafts.js';
@@ -144,12 +142,10 @@ export function PostTierDriver() {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const fx = useMemo(() => ({ godRays: null, bloom: null }), []);
-  const offHeld = useMemo(() => new Map(), []);
   useFrame(() => {
     const st = useGameStore.getState();
     liveEffects(ctx && ctx.composer, fx);
     applyPostTier(fx, TIERS[st.qualityTier] || TIERS.low, st.sunAboveHorizon, shaftStrength(skyFrameRef.current.sunDir[1]));
-    applyPassesOff(ctx && ctx.composer, lookbookPassesOff(), offHeld);
     oneDepthCopy(ctx && ctx.composer, getViewmodel().pass);
   });
   useEffect(() => {
@@ -162,15 +158,15 @@ export function PostTierDriver() {
         godRays: live.godRays ? !live.godRays.gated : null,
         bloomMipmap: live.bloom ? live.bloom.mipmapBlurPass.enabled : null,
         // The LIVE threshold (BloomEffect keeps it on its luminance material; the prop is only the first value), for the
-        // light-colour plan's bloom grammar (read through Atmosphere's readSkyLight).
+        // light-colour plan's bloom grammar.
         bloomThreshold: live.bloom ? live.bloom.luminanceMaterial.threshold : null,
-        // The live composer's passes in the order it runs them (tests/e2e/viewmodel.spec.js: the hands right after the world).
+        // The live composer's passes in the order it runs them (tests/e2e/smoke.spec.js: the hands right after the world).
         passes: ctx && ctx.composer ? ctx.composer.passes.map((p) => p.name) : null,
         // three's live counters: textures/geometries resident on the GPU, programs linked.
         textures: gl ? gl.info.memory.textures : null,
         programs: gl && gl.info.programs ? gl.info.programs.length : null,
         // The lights-state version lit materials were last drawn under (render/litStateVersion.js): it moves exactly
-        // when a light-count change re-links lit shaders (tests/e2e/light-pool.spec.js).
+        // when a light-count change re-links lit shaders (tests/e2e/gl-churn.spec.js).
         litLightsVersion: gl ? litStateVersion(scene, gl.properties) : null,
       };
     });

@@ -12,7 +12,7 @@ import * as THREE from 'three';
  * the key fades where the physics world blocks a ray from the eye toward the key light (a fake world here, so the ray's
  * origin, direction, reach, filter and cadence are read back), and the storm's flash reaches the hands' sky light.
  * BLIND SPOT: nothing is drawn. The pass's place in GameScene's composer is viewmodel-composer-gates, and that the live
- * composer draws it every frame is tests/e2e/viewmodel.spec.js.
+ * composer draws it every frame is tests/e2e/smoke.spec.js.
  */
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 /** The physics world the layer probes: `blocked` decides every ray, and each cast is recorded. */
