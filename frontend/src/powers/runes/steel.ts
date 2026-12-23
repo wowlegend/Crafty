@@ -126,7 +126,7 @@ export const steel: Record<Place, Deed> = {
       GameMethods.loft?.(LEAP);
     },
     step() {
-      if (!air.on || high() >= 0.55 || (!air.slam && worldNow() - air.from < 250)) return;
+      if (!air.on || high() >= 0.55 || (!air.slam && worldNow() - air.from < 500)) return; // on a slow machine the first frame of the leap still reads the ground
       if (air.slam) slamDown(); else air.on = false;
     },
     clear() { air.on = air.slam = false; },
