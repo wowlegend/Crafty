@@ -8,6 +8,7 @@ import type { Camera, Object3D } from 'three';
 import type { Place, Point, Triple } from '../types/place.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { StoreApi, UseBoundStore } from 'zustand';
+import type { Duel } from '../net/duel.ts';
 import type { firstState } from './useGameStore.jsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -142,6 +143,9 @@ interface Filled {
   missionHere: string | null;
   missionCard: { id: string; at: number } | null;
   missionViews: any;
+
+  /** The friendly battle, or null. */
+  duel: Duel | null;
 
   // The night
   siege: Siege | null;

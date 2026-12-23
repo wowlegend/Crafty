@@ -3,13 +3,26 @@
 // A trigger, a target or a spawn that reads one position belongs to one browser. Read these instead: alone they hold the
 // player at this browser, with friends they hold them all, whichever browser asks.
 import { playerPoint } from '../game/playerPoint.js';
-import { useGameStore } from '../store/useGameStore';
+import { useGameStore } from '../store/useGameStore.jsx';
+import type { Point } from '../types/place.ts';
+import type { PlayerId } from './messages.ts';
+
+/** Someone in this world, at eye height. Read one, never keep it: it moves. */
+export interface Player extends Point {
+  id: PlayerId;
+  /** The one at this browser. */
+  self: boolean;
+  alive: boolean;
+  /** Their page is out of sight, so it runs nothing. */
+  away?: boolean;
+  dodging?: boolean;
+}
 
 /** The id of the player at this browser: 0 for whoever leads the world. */
 let selfId = 0;
-const self = { id: 0, self: true, x: 0, y: 0, z: 0, alive: true };
+const self: Player = { id: 0, self: true, x: 0, y: 0, z: 0, alive: true };
 const alone = [self];
-let friends = [];
+let friends: Player[] = [];
 let all = alone;
 
 function readSelf() {
@@ -23,18 +36,18 @@ function readSelf() {
   return self;
 }
 
-/** The player at this browser, { id, self: true, x, y, z, alive }, at eye height. Read it, never keep it: it moves. */
+/** The player at this browser. */
 export const me = () => readSelf();
 
-/** Every player in this world, this browser's first. Each is { id, self, x, y, z, alive }. Read it, never keep it. */
-export function players() {
+/** Every player in this world, this browser's first. */
+export function players(): readonly Player[] {
   readSelf();
   return all;
 }
 
-/** The living player nearest (x, z) on the ground plane, and how far, { player, dist }; player null when none lives. */
-export function nearestPlayer(x, z) {
-  let player = null;
+/** The living player nearest (x, z) on the ground plane, and how far; null when none lives. */
+export function nearestPlayer(x: number, z: number): { player: Player | null; dist: number } {
+  let player: Player | null = null;
   let dist = Infinity;
   for (const p of players()) {
     if (!p.alive) continue;
@@ -45,10 +58,10 @@ export function nearestPlayer(x, z) {
 }
 
 /** Whether any living player stands within `r` metres of (x, z). */
-export const anyPlayerWithin = (x, z, r) => nearestPlayer(x, z).dist <= r;
+export const anyPlayerWithin = (x: number, z: number, r: number) => nearestPlayer(x, z).dist <= r;
 
 /** The session's friends, records it moves in place, and this browser's own id among them. */
-export function setFriends(list, id = 0) {
+export function setFriends(list: Player[], id: PlayerId = 0) {
   friends = list;
   selfId = id;
   all = friends.length ? [self, ...friends] : alone;

@@ -5,20 +5,29 @@
 // in the player's hands. Joining plays the friend's own save with the host's world in place of theirs (joinedSave);
 // every save made while visiting puts the character back over the friend's own world (homeSave), which the visit never
 // touches. Pure.
-import { isPlainObject, liveBlocks, liveChests, SAVE_VERSION } from '../game/saveSchema.js';
+import { liveBlocks, liveChests, SAVE_VERSION } from '../game/saveSchema.js';
 import { resolveWorldSeed } from '../world/worldSeed.js';
+import type { Point } from '../types/place.ts';
+import { isInt, isObject } from './messages.ts';
 
 const WORLD_NIGHTS = ['nightCount', 'lastRewardedNight', 'emberBuildDay'];
 const IN_HAND = ['selectedBlock', 'activeSpell'];
 const HOST_STATE = ['gameTime', 'isDay', 'gameWon', 'hearthLit', 'shrines'];
 const MAX_BLOCKS = 200000;
 
-const obj = (v) => (isPlainObject(v) ? v : {});
-const pick = (from, keys) => Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, from[k]]));
-const num = (v, d) => (Number.isFinite(v) ? v : d);
+type Obj = Record<string, any>;
+export interface WorldPart {
+  world_data: { blocks: [string, number][] };
+  chests: unknown[];
+  game_state: Obj;
+  nightCount: number;
+}
+const obj = (v: unknown): Obj => (isObject(v) ? v : {});
+const pick = (from: Obj, keys: readonly string[]) => Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, from[k]]));
+const num = (v: unknown, d: number) => (Number.isFinite(v) ? v as number : d);
 
 /** What a host sends of its world: its save (game/saveSchema.js buildSaveData) with nothing of its player in it. */
-export function worldPart(save) {
+export function worldPart(save: Obj) {
   return {
     version: SAVE_VERSION,
     world_data: { blocks: save.world_data.blocks },
@@ -30,9 +39,9 @@ export function worldPart(save) {
 
 /** A world part as it arrived, with everything a save cannot hold dropped, or null when it is not one. `extra` names the
  *  game_state keys shared since (net/shared.js), which come through as they are. */
-export function readWorldPart(raw, extra = []) {
-  if (!isPlainObject(raw) || !isPlainObject(raw.game_state)) return null;
-  const blocks = liveBlocks(obj(raw.world_data).blocks).slice(0, MAX_BLOCKS).filter(([, b]) => Number.isInteger(b) && b >= 0 && b < 256);
+export function readWorldPart(raw: unknown, extra: readonly string[] = []): WorldPart | null {
+  if (!isObject(raw) || !isObject(raw.game_state)) return null;
+  const blocks = liveBlocks(obj(raw.world_data).blocks).slice(0, MAX_BLOCKS).filter(([, b]) => isInt(b) && b >= 0 && b < 256);
   return {
     world_data: { blocks },
     chests: liveChests(raw.chests),
@@ -45,7 +54,7 @@ export function readWorldPart(raw, extra = []) {
  * The save a guest's page loads: `home` (their own latest save, or a new player's) in the host's `world`
  * (readWorldPart), standing at `position`.
  */
-export function joinedSave(home, world, position) {
+export function joinedSave(home: Obj, world: WorldPart, position: Point) {
   const night = world.game_state.isDay === false;
   return {
     ...home,
@@ -60,7 +69,7 @@ export function joinedSave(home, world, position) {
 }
 
 /** `live` (the save the visiting page would write) with `home`'s world under the character: what goes in their own slot. */
-export function homeSave(home, live) {
+export function homeSave(home: Obj, live: Obj) {
   const h = obj(home.progression);
   const progression = { ...live.progression };
   for (const k of WORLD_NIGHTS) {

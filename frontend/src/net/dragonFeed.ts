@@ -4,26 +4,40 @@
 // moves it is told of: each browser then judges the strike against its own player where they truly stand, so a dodge that
 // was in time on your screen was in time. The dragon's own code (render/BossEntity.jsx) is a chunk that loads late, so
 // what arrives waits here for it.
-import { act } from './role.js';
 import { RECOVER_IMMUNE_MS } from '../game/bossCombat.js';
+import type { Point, Triple } from '../types/place.ts';
+import type { BossState } from './codec.ts';
+import { act } from './role.ts';
+
+/** A move begun and not yet taken up: `w` ms left of the windup when it was heard, `at`. */
+interface Begun { m: string; a: Triple; w: number; at: number }
+
+/** What of the dragon's record (game/bossCombat.js) the feed keeps. */
+interface Stagger {
+  staggerUntil: number;
+  knockdownUntil: number;
+  immuneUntil: number;
+  /** When the packet last taken in was heard, and the stagger the leader already knows of. */
+  heardAt?: number;
+  toldStagger?: number;
+}
 
 export const dragonFeed = {
-  /** Where the leader has it: { x, y, z, yaw, stagger, down }, the last two in ms left; null before the first word. */
-  pose: null,
-  /** Moves begun and not yet taken up: { m, a: [x, y, z], w, at }, `w` ms left of the windup when it was heard, `at`. */
-  moves: [],
+  /** Where the leader has it; null before the first word. */
+  pose: null as (BossState & { heardAt: number }) | null,
+  moves: [] as Begun[],
   reset() { this.pose = null; this.moves.length = 0; },
 };
 
 const JUMP_M = 20;
-const NONE = [];
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const NONE: Begun[] = [];
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
- * One frame on a friend's browser: moves `at` ({ x, y, z, yaw }) toward the leader's dragon, keeps `rec` (game/bossCombat.js)
+ * One frame on a friend's browser: moves `at` toward the leader's dragon, keeps `rec` (game/bossCombat.js)
  * staggered while the leader's is, tells the leader of a stagger this player caused, and returns the moves begun since.
  */
-export function followDragon(rec, at, now, dt) {
+export function followDragon(rec: Stagger, at: Point & { yaw: number }, now: number, dt: number): Begun[] {
   const p = dragonFeed.pose;
   if (!p) return NONE;
   const k = Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > JUMP_M ? 1 : 1 - Math.exp(-12 * dt);
