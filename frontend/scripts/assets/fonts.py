@@ -46,7 +46,7 @@ for w in (500, 700):
 used = set()
 for root, _, files in os.walk('src'):
     for f in files:
-        if re.search(r'\.jsx?$', f) and '.test.' not in f:
+        if re.search(r'\.[jt]sx?$', f) and '.test.' not in f:
             used |= {ord(c) for c in re.sub(r'(^|\s)//.*$', '', open(os.path.join(root, f), encoding='utf8').read(), flags=re.M)}
 cjk = lambda c: 0x3000 <= c <= 0x303F or 0x4E00 <= c <= 0x9FFF or 0xFF00 <= c <= 0xFFEF
 punct = {ord(c) for c in '，。！？：；（）《》「」、…—·“”‘’％＋－'}
