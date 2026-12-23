@@ -6,7 +6,8 @@ import { Vector3 } from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import type { Place } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import { materialOf } from '../audio/bodies.ts';
+import { materialOf, sizeOf } from '../audio/bodies.ts';
+import { kindOf } from '../game/mobMoves.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { canPlayerDamage, isHostile } from '../combat/targeting.ts';
 import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
@@ -173,6 +174,8 @@ export class PlayerFight {
     const name = Math.abs(left) > Math.abs(ahead) * 0.8 ? (left > 0 ? 'dodgeL' : 'dodgeR') : ahead > 0 ? 'dodgeF' : 'dodgeB';
     const m = kit.moves[name];
     if (!m) return;
+    // A roll gets the hero out of whatever a blow did to them, off the ground too.
+    me.reaction = null;
     begin(me, m, null);
     this.dodging = DODGE_MS;
     this.want = null;
@@ -198,22 +201,24 @@ export class PlayerFight {
     if (!this.ready || !from || SEEPS.has(source)) return null;
     if (this.me.move?.clip === 'finish') return 0;
     const id = typeof key === 'string' && source === 'melee' && key.startsWith('mob:') ? Number(key.slice(4)) : NaN;
-    for (const e of mobsQuery.entities as Iterable<Mob>) if (e.id === id) return this.struck(e, this.meet(e), damage, full);
+    for (const e of mobsQuery.entities as Iterable<Mob>) if (e.id === id) return this.struck(e, this.meet(e), damage, full, undefined, weighs(e));
     for (const g of this.greats) {
       const turns = g.answersFor(source);
-      if (turns) return this.struck(null, g.f, damage, full, turns === 'yes' ? 'yes' : 'heavy', turns === 'throws', from);
+      if (turns) return this.struck(null, g.f, damage, full, turns === 'yes' ? 'yes' : 'heavy', turns === 'throws' ? 'throws' : null, from);
     }
     const { stranger: f, me } = this, p = 'x' in from ? from : { x: from[0], z: from[2] };
     // What bursts where they stand comes from ahead of them.
     f.x = p.x; f.y = me.y; f.z = p.z; f.reaction = null; f.move = null;
     if (Math.hypot(f.x - me.x, f.z - me.z) < 0.3) { f.x = me.x + Math.sin(me.yaw); f.z = me.z + Math.cos(me.yaw); }
-    return this.struck(null, f, damage, full, LIGHT.has(source) ? 'yes' : 'heavy');
+    return this.struck(null, f, damage, full, LIGHT.has(source) ? 'yes' : 'heavy', source === 'slam' ? 'throws' : null);
   };
   private readonly stranger = makeFighter('stranger', 1);
-  private struck(e: Mob | null, f: Fighter, damage: number, full: number, guard?: 'yes' | 'heavy', throws = false, from?: Place): number {
+  private struck(e: Mob | null, f: Fighter, damage: number, full: number, guard?: 'yes' | 'heavy', weight: Weight = null, from?: Place): number {
     const { me, kit } = this;
     if (!kit) return 1;
-    const share = damage / Math.max(1, full), force = throws ? 5 : share >= 0.2 ? 4 : share >= 0.09 ? 3 : 2;
+    // Nobody is struck while they lie there.
+    if (me.reaction?.kind === 'knockdown') { fightHurts.stood = true; return 0; }
+    const throws = weight === 'throws', share = damage / Math.max(1, full), force = throws ? 5 : share >= 0.2 ? 4 : weight || share >= 0.09 ? 3 : 2;
     // One as long as a house strikes from where its blow comes from, not from the limb that is nearest.
     if (from) { const p = 'x' in from ? from : { x: from[0], z: from[2] }; f.x = p.x; f.z = p.z; }
     const dx = me.x - f.x, dz = me.z - f.z, d = Math.hypot(dx, dz) || 1;
@@ -221,7 +226,7 @@ export class PlayerFight {
     const side = (this.blows++ & 1 ? 1 : -1) * 0.7, dir = { x: (dx / d) * 0.7 + (dz / d) * side, y: -0.15, z: (dz / d) * 0.7 - (dx / d) * side };
     const n = Math.hypot(dir.x, dir.y, dir.z); dir.x /= n; dir.y /= n; dir.z /= n;
     const hit: Meeting = { ms: 0, at: { x: me.x - (dx / d) * 0.34, y: me.y + 1.2, z: me.z - (dz / d) * 0.34 }, dir, along: 0, part: 'body' };
-    const move: Move = { ...BLOW, blow: { damage: 1, force, poise: 25, kind: 'claw', push: 0.35 + force * 0.12, least: throws ? 'knockdown' : force > 3 ? 'stagger' : 'flinch', guard: guard ?? (force > 3 ? 'heavy' : 'yes') } };
+    const move: Move = { ...BLOW, blow: { damage: 1, force, poise: 25, kind: 'claw', push: 0.35 + force * 0.12, least: throws ? 'knockdown' : force > 3 || weight ? 'stagger' : 'flinch', guard: guard ?? (force > 3 ? 'heavy' : 'yes') } };
     let through = 1;
     f.move = move;
     const steady = this.clock < this.steady;
@@ -526,6 +531,15 @@ export class PlayerFight {
     if (e.remote) return; // its owner moves it
     slideMob(e, x, z, far, worldNow(), toss);
   }
+}
+
+/** What a blow does to whoever it meets, besides the hurt: it stops them in their tracks, or takes them off their feet. */
+type Weight = 'stops' | 'throws' | null;
+/** By the move it comes from: a body thrown at the player stops them, and a big one bowls them over; a quick claw only stings. */
+function weighs(e: Mob): Weight {
+  const m = kindOf(e.type).moves[e.act ?? ''];
+  if (!m) return null;
+  return m.how === 'dash' && sizeOf(e.type) > 1.5 ? 'throws' : m.how === 'dash' && sizeOf(e.type) > 0.9 || (m.hurt ?? 1) >= 1.5 ? 'stops' : null;
 }
 
 /** The way `dir` goes as a view that looks along `yaw` has it: x right, y up, z ahead. */
