@@ -2,7 +2,8 @@
 // docs/superpowers/plans/2026-09-23-crafty-perf-heat-ipad.md, Task 3).
 //
 // The title films the world from a slow arc (render/titleView.js): 30 fps shows its drift smoothly and leaves the rest of
-// each frame to the land still being built.
+// each frame to the land still being built. A title nobody has touched for a minute drops to 10: a phone left on it must
+// not warm the pocket it is in.
 
 //
 // THE TIER GOVERNOR READS ONLY A RATE THE MACHINE SET. drei's PerformanceMonitor (GameScene) judges the renderer by
@@ -15,6 +16,9 @@
 
 /** Frames a second the game canvas draws behind the title. */
 export const TITLE_FPS = 30;
+/** The same once nobody has touched the title for TITLE_IDLE_MS. */
+export const TITLE_IDLE_FPS = 10;
+export const TITLE_IDLE_MS = 60_000;
 
 // PACING BEYOND THE TITLE (plan docs/superpowers/plans/2026-10-27-crafty-steady-cool.md, item g). A panel covers the
 // canvas with a full-screen bg-ink/75 scrim (ui/GamePanels.jsx): the world stays visible through it, so it keeps moving,
@@ -30,8 +34,8 @@ const atMost = (fps, frameCap) => (frameCap > 0 ? Math.min(fps, frameCap) : fps)
 
 /**
  * PURE. The Canvas `frameloop`, the FrameCap rate, and whether the tier governor may be mounted at all.
- * @param {{ frameCap: number, titleCovering: boolean, panelCovering?: boolean, unfocused?: boolean, harness: boolean }} s
- *   frameCap: the player's setting (60, or 0 = unlimited); titleCovering: the title is up; panelCovering: a panel
+ * @param {{ frameCap: number, titleCovering: boolean, titleIdle?: boolean, panelCovering?: boolean, unfocused?: boolean, harness: boolean }} s
+ *   frameCap: the player's setting (60, or 0 = unlimited); titleCovering: the title is up; titleIdle: and nobody has touched it for a while; panelCovering: a panel
  *   scrim covers the canvas; unfocused: a desktop window without focus; harness: the capture harness or the perf probe
  *   is running (they step or time their own frames — never paced).
  * @returns {{ loop: 'always' | 'demand', fps: number, governor: boolean }} fps 0 = not paced. governor: false where the
@@ -39,9 +43,9 @@ const atMost = (fps, frameCap) => (frameCap > 0 ? Math.min(fps, frameCap) : fps)
  *   know. A panel or an unfocused window leaves it true: whether a pace BELOW the cap may be sampled is the second,
  *   separate rule GameScene also applies — render/tierGovernor.js governorSamples.
  */
-export function paceFor({ frameCap, titleCovering, panelCovering = false, unfocused = false, harness }) {
+export function paceFor({ frameCap, titleCovering, titleIdle = false, panelCovering = false, unfocused = false, harness }) {
   if (harness) return { loop: 'always', fps: 0, governor: false };
-  if (titleCovering) return { loop: 'demand', fps: TITLE_FPS, governor: false };
+  if (titleCovering) return { loop: 'demand', fps: titleIdle ? TITLE_IDLE_FPS : TITLE_FPS, governor: false };
   if (unfocused) return { loop: 'demand', fps: atMost(BLUR_FPS, frameCap), governor: true };
   if (panelCovering) return { loop: 'demand', fps: atMost(PANEL_FPS, frameCap), governor: true };
   if (frameCap > 0) return { loop: 'demand', fps: frameCap, governor: true };

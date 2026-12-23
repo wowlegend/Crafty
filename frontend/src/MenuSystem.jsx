@@ -19,7 +19,7 @@ import {
   ChestInventoryPanel,
   AchievementsPanel,
   ControlsPanel,
-  FieldGuidePanel,
+  FieldGuidePanel, PupNamePanel,
 } from './ui/panels/lazyPanels.js';
 import { Icon, Button } from './ui/primitives/index.js';
 import { PanelTabs } from './ui/PanelTabs.jsx';
@@ -172,6 +172,16 @@ export function MenuSystem({
             <FieldGuidePanel
               onClose={() => {
                 gameState.setShowFieldGuide(false);
+                leavePanel();
+              }}
+            />
+          </Suspense>
+        )}
+        {gameState.showPupName && (
+          <Suspense key="PupNamePanel" fallback={null}>
+            <PupNamePanel
+              onClose={() => {
+                gameState.setShowPupName(false);
                 leavePanel();
               }}
             />

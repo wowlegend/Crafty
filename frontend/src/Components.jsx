@@ -18,6 +18,9 @@ import { markFollowView } from './render/followView.js';
 import { PanelBoundary } from './ui/panels/lazyPanels.js';
 // The beast's body is its own chunk, out of the boot download: the player's mount fetches it, long before a first
 // transform can show it, and a failed fetch costs the form's look, not the form.
+// The thrown block's and the snare's flights: powers a player earns, so they come behind the first frame.
+const HurlSystem = lazy(() => import('./world/HurlSystem.jsx').then((m) => ({ default: m.HurlSystem })));
+const SnareTetherSystem = lazy(() => import('./world/SnareTetherSystem.jsx').then((m) => ({ default: m.SnareTetherSystem })));
 const BeastAvatar = lazy(() => import('./render/BeastAvatar').then((m) => ({ default: m.BeastAvatar })));
 import { StableMagicHands } from './render/playerRender';
 import { ViewmodelLayer } from './render/ViewmodelLayer.jsx';
@@ -34,6 +37,7 @@ import { coyoteOk, bufferOk, COYOTE_TIME, JUMP_BUFFER } from './game/gameFeel.js
 import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './game/dodge.js';
 import { applyPerfectDodge, PERFECT_HITSTOP_MS } from './game/perfectDodge.js';
 import { withBossTarget } from './game/bossCombat.js';
+import { HEARTH_BRAZIER } from './world/homeAnchor.js';
 import { logImpulse } from './devtest/impulseLog.js';
 import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal } from './game/heavyAttack.js';
 import { weaponMoves, SWORD_MOVES } from './game/weapons.js';
@@ -61,6 +65,8 @@ const HELD_DAMP_PER_S = 25;
 // The ball the third-person cameras sweep for rock, made on first use (Rapier's classes exist once its module loads).
 const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
 const STILL = { x: 0, y: 0, z: 0 };
+const NO_KEYS = Object.freeze({});
+const UP = { x: 0, y: 1, z: 0 };
 let camBall = null;
 /**
  * How far a ball of BOOM_WALL_GAP_M goes from `from` along the unit `dir`, up to `len` metres, before it meets rock,
@@ -91,8 +97,6 @@ import { lookupHybrid, applyFusion, fuseKey, FUSE_RADIUS } from './game/hybrids.
 import { requestHurl, requestSlam } from './game/hurlChannel';
 import { phantomWorldPos } from './world/PhantomBlockSystem';
 import { PhantomBlockSystem } from './world/PhantomBlockSystem';
-import { HurlSystem } from './world/HurlSystem';
-import { SnareTetherSystem } from './world/SnareTetherSystem.jsx';
 import { SquadAISystem } from './world/SquadAISystem.jsx';
 import { ElementZoneSystem } from './world/ElementZoneSystem.jsx';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.js';
@@ -117,6 +121,7 @@ import { registerTestHook } from './devtest/testBridge.js';
 import { notifyDenied } from './ui/denyToast';
 import { denyAspectPress } from './input/aspectDeny.js';
 import { PLAYER_SPAWN } from './game/playerSpawn.js';
+import { MOUNTS, rideEye, rideLoco, riding, rodeInto, stepRide } from './pets/ride.ts';
 import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.js';
 import { travelPlayer } from './travel/playerTravel.js';
 import { TravelSlot } from './travel/TravelSlot.jsx';
@@ -750,7 +755,7 @@ export const Player = ({ isWorldBuilt }) => {
         now: verbNow,
         // The Primal Roar talent and a full ember bar (the roar is a signature ability, not free); both gate the charge's
         // start and its commit, and canPay is read this frame, so the spend below is covered.
-        canEnter: st.unlockedTalents?.['wildheart_roar'] > 0,
+        canEnter: st.unlockedTalents?.['wildheart_roar'] > 0 && !riding(),
         canPay: barPays(ROAR_COST),
         // A longer roar (Primal Endurance, Untamed, Ember Fang): the form's length from the verb numbers.
         formDurationSec: st.getVerbMods().roarSec,
@@ -1021,6 +1026,7 @@ export const Player = ({ isWorldBuilt }) => {
       endString(); // and so does the light string, with any buffered press
       resetStance(); // and so does the stance: no fight carries across a respawn
       resetTravel(travelRef.current);
+      knockbackVelocity.current.x = knockbackVelocity.current.z = 0; // no shove waits for the respawn
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
       const translation = rigidBodyRef.current.translation();
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, translation.x, 0.85);
@@ -1033,7 +1039,8 @@ export const Player = ({ isWorldBuilt }) => {
     // subscription in useFrame); human (null) = the identity (all mults 1). `loco` is reused at the
     // jump + gravity sites below.
     const locoState = useGameStore.getState();
-    const loco = formLocomotion(locoState.beastFormActive ? locoState.activeBeastForm : null);
+    const mounted = rideLoco(); // in the saddle (src/pets/ride.ts), null on foot
+    const loco = mounted ?? formLocomotion(locoState.beastFormActive ? locoState.activeBeastForm : null);
     const now = performance.now();
     const walkMult = heavyWalkMult(now) * stringWalkMult(now); // charging a heavy, or throwing a swing, slows the walk
     const speed = moveSpeed(loco) * walkMult;
@@ -1484,6 +1491,13 @@ export const Player = ({ isWorldBuilt }) => {
       desiredVelX = ramped.x;
       desiredVelZ = ramped.z;
     }
+    if (mounted && !dodge.isActive && !trip?.on) {
+      camera.rotation.order = 'YXZ';
+      const v = stepRide(isLocked ? input : NO_KEYS, camera.rotation.y, delta);
+      desiredVelX = v.x;
+      desiredVelZ = v.z;
+      planarVelRef.current = dodgeBurst(v.x, v.z);
+    }
     if (trip?.on) {
       // A dodge in the air slips the kite sideways, with the roll's own i-frames.
       const slip = dodge.isActive ? 0.5 : 0;
@@ -1557,6 +1571,7 @@ export const Player = ({ isWorldBuilt }) => {
       const moved = moveKinematic(rigidBodyRef.current, controllerRef.current, collider, displacement, filterPredicate, GameMethods.placedCells?.unindexed(),
         rapier.QueryFilterFlags.EXCLUDE_DYNAMIC);
       if (trip?.on) movedTravel(travelRef.current, moved, asked, delta);
+      else if (mounted && Math.hypot(asked.x, asked.z) > 1e-4) rodeInto(Math.min(1, Math.hypot(moved.x, moved.z) / Math.hypot(asked.x, asked.z)), delta);
     }
 
     // Phase 9: Dynamic FOV Momentum & Camera Bobbing
@@ -1703,7 +1718,9 @@ export const Player = ({ isWorldBuilt }) => {
 
     if (!tc.active) {
       const targetX = translation.x + shakeX + kick.x;
-      const targetY = translation.y + EYE_HEIGHT_M + bobOffset + shakeY + kick.y;
+      // The saddle's height, as far as the roof over it lets the eye go.
+      const roof = riding() ? sweepCamera(world, rapier, { x: translation.x, y: translation.y + EYE_HEIGHT_M, z: translation.z }, UP, MOUNTS[riding()].eye, rigidBodyRef.current, filterPredicate, GameMethods.placedCells?.unindexed()) : null;
+      const targetY = translation.y + EYE_HEIGHT_M + rideEye(delta, roof ?? undefined) + bobOffset + shakeY + kick.y;
       const targetZ = translation.z + shakeZ + kick.z;
 
       // Use 0.85 lerp factor: eliminates camera coupling latency entirely while absorbing micro-stutter
@@ -1726,7 +1743,8 @@ export const Player = ({ isWorldBuilt }) => {
 
     // Force horizontal camera on first frame
     if (!cameraInitialized.current && translation.y > 0) {
-      camera.rotation.set(0, 0, 0);
+      // A new player opens facing the cold brazier, which the first fight comes over (night/firstFight.js).
+      camera.rotation.set(0, store.hearthLit === false ? Math.atan2(-HEARTH_BRAZIER.x, -HEARTH_BRAZIER.z) : 0, 0);
       cameraInitialized.current = true;
     }
 
@@ -1789,8 +1807,7 @@ export const Player = ({ isWorldBuilt }) => {
           well: length and angle are translation-invariant, so it had the right shape in the wrong place.
           Each now asserts an untransformed parent at dev time via sceneSpace.js, so re-parenting either
           of them back under a moving node says so out loud instead of silently offsetting the render. */}
-      <HurlSystem />
-      <SnareTetherSystem />
+      <PanelBoundary><Suspense fallback={null}><HurlSystem /><SnareTetherSystem /></Suspense></PanelBoundary>
       <TravelSlot part="air" />
       <primitive object={camera} />
       {/* The hands live in the viewmodel scene, not on the camera: the composer draws them after the world with their

@@ -128,7 +128,8 @@ function GameApp({ experienceSystem }) {
             // S10: name the CAMPAIGN goal once (after the loop toast) so a new player knows the point. The
             // compass already shows the SHRINE + BLIGHT HEART markers this references. Capture-safe (inside
             // the !isCaptureMode + localStorage-once guard).
-            setTimeout(() => {
+            // The first fight says it instead, once it is over (night/firstFight.js).
+            if (!cold) setTimeout(() => {
               const add2 = useGameStore.getState().addNotification;
               if (add2) add2(ONBOARDING_TIPS[1].text, ONBOARDING_TIPS[1].type);
             }, 8600);
