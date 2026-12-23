@@ -3,9 +3,9 @@ import { useEffect } from 'react';
 import { useRapier } from '@react-three/rapier';
 import { me } from '../net/players.js';
 import { isCaptureMode } from '../devtest/captureMode';
-import { getClimateSeed } from './climate.js';
-import { HUB_BUILDINGS } from './hubLayout.js';
-import { HEARTH_Y } from './homeAnchor.js';
+import { getClimateSeed } from './climate.ts';
+import { HUB_BUILDINGS } from './hubLayout.ts';
+import { HEARTH_Y } from './homeAnchor.ts';
 import { createLandmarkColliders, modelCollider } from './structureColliders.js';
 
 export function StructureColliders() {

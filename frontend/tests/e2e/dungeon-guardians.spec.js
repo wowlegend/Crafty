@@ -1,7 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 
-const STAMP_MODULE_URL = '/src/world/dungeonStamp.js';
+const STAMP_MODULE_URL = '/src/world/dungeonStamp.ts';
 
 // A COBBLESTONE ROOM IS GUARDED, ONCE (W3-A N9, encounters-siege plan Move G).
 //

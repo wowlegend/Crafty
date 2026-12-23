@@ -5,7 +5,7 @@ import { renderHook, cleanup, act } from '@testing-library/react';
 import { useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
-import { blightHeartSite } from '../../src/world/blightHeart';
+import { blightHeartSite } from '../../src/world/blightHeart.ts';
 import { bossTierStats, BOSS_BASE_LEVEL } from '../../src/game/bossTier.js';
 import { HITSTOP } from '../../src/game/trauma.js';
 import { SLOWMO } from '../../src/game/slowMo.js';

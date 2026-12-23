@@ -8,7 +8,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { uniform } from 'three/tsl';
 import * as THREE from 'three';
 import FarWorker from './farLand.worker.js?worker';
-import { getClimateSeed } from './climate.js';
+import { getClimateSeed } from './climate.ts';
 import { FAR_LEVELS, LEVEL_ARRAYS, levelOrigin } from './farLevels.js';
 import { MAX_PATCHES, PATCH_STRIDE, patchGrid, selectPatches } from './farPatches.js';
 import { finest, setPlace, setKeyLight, writeCloths, writeLayer } from './farLandMaps.js';

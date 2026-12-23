@@ -7,7 +7,7 @@
 // per-frame uniforms through userData.shader.
 import * as THREE from 'three';
 import { BIOME_TINT, AO_FLOOR, BIOME_NAMES } from './biomeTable.ts';
-import { TERRAIN_SURFACE } from './terrainSurface.js';
+import { TERRAIN_SURFACE } from './terrainSurface.ts';
 import { biomeTintGlsl, biomeTintMask } from './terrainTint.js';
 import { sharedVoxelTextures } from './proceduralTextures.js';
 import { sunDirRef, cloudCoverRef } from '../render/mood.js';

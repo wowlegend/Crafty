@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isLandmarkChunk, landmarkTypeAt, LANDMARK_TYPES } from '../../src/world/landmarks.js';
+import { isLandmarkChunk, landmarkTypeAt, LANDMARK_TYPES } from '../../src/world/landmarks.ts';
 
 describe('landmark placement (World-M6) — deterministic + sparse', () => {
   it('is deterministic (same chunk -> same answer + type)', () => {

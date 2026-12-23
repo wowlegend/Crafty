@@ -10,7 +10,7 @@
 // The store, the storage and the reload are handed in; the one module state it touches is the climate sampler's seed,
 // which a failed load leaves set (world/climate.js seedClimate).
 import { savePosition } from './saveSchema.js';
-import { seedClimate } from '../world/climate.js';
+import { seedClimate } from '../world/climate.ts';
 import { net } from '../net/role.js';
 
 /** The sessionStorage key of the note a world switch leaves for the reload. sessionStorage survives a reload of the tab

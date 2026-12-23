@@ -6,7 +6,7 @@ import {
 } from './siegeDirector.js';
 import { siegeParams, HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND, DAY_LENGTH_SECONDS } from '../game/dayNight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { solveMeleeDamage } from '../utils/combat.js';
 import { getWeaponBaseDamage } from '../game/equipment.js';

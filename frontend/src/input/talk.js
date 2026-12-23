@@ -3,7 +3,7 @@
 import { mobsQuery } from '../ecs/world.js';
 import { GameMethods } from '../GameMethods.js';
 import { notifyDenied } from '../ui/denyToast.js';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { loadNight } from '../night/nightLoader.js';
 import { useGameStore } from '../store/useGameStore';
 import { isCalm } from '../game/vitality.js';

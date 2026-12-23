@@ -2,7 +2,7 @@ import { useGameStore } from './store/useGameStore';
 import { isCaptureMode } from './devtest/captureMode';
 import { bearingToMarker, bearingDeg } from './game/compass';
 import { nearestLandmark } from './world/shrines.js';
-import { blightHeartSite } from './world/blightHeart.js';
+import { blightHeartSite } from './world/blightHeart.ts';
 import { GameMethods } from './GameMethods';
 import { dragonFell } from './missions/story.ts';
 import { weaponMoves } from './game/weapons.js';

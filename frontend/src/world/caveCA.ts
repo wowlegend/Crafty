@@ -1,5 +1,5 @@
 /**
- * caveCA.js — the cave-smoothing cellular automaton, extracted so it can be tested.
+ * caveCA.ts — the cave-smoothing cellular automaton, extracted so it can be tested.
  *
  * IT SEALED CAVES AT EVERY CHUNK SEAM. Its neighbour lookup answered SOLID for anything outside the
  * chunk, so a column on a chunk border got nine phantom solid neighbours it never had — one whole face of
@@ -31,7 +31,7 @@ export const FILL_AT_OR_ABOVE = 16;
  * Scaled to what was actually sampled, so a border column is judged on the same PROPORTION as an interior one rather
  * than on a padded count.
  */
-function thresholds(sampled) {
+function thresholds(sampled: number) {
   return {
     carve: Math.floor((CARVE_AT_OR_BELOW * sampled) / NEIGHBOURHOOD),
     fill: Math.ceil((FILL_AT_OR_ABOVE * sampled) / NEIGHBOURHOOD),
@@ -43,7 +43,7 @@ function thresholds(sampled) {
 let layerSums = new Uint8Array(0);
 
 /** Fills `out` (from `at`) with each cell's in-layer 3x3 solid count, cells outside the chunk left out. */
-function sumLayer(blocks, from, size, rows, out, at) {
+function sumLayer(blocks: Uint8Array, from: number, size: number, rows: Uint8Array, out: Uint8Array, at: number) {
   for (let z = 0; z < size; z++) {
     const row = from + z * size, to = z * size;
     let left = 0, mid = solidity(blocks[row]);
@@ -61,20 +61,14 @@ function sumLayer(blocks, from, size, rows, out, at) {
 }
 
 /** 1 for a block that counts as SOLID for the neighbourhood. 0 is air; 9 is water, which is not a wall. */
-const solidity = (t) => (t !== 0 && t !== 9 ? 1 : 0);
+const solidity = (t: number) => (t !== 0 && t !== 9 ? 1 : 0);
 
 /**
- * Smooth caves in-place.
- *
- * @param {Uint8Array} blocks       the chunk's block ids, indexed x + z*size + y*size*size
- * @param {number} size             CHUNK_SIZE
- * @param {number} rangeHeight      how many y layers the CA covers
- * @param {number} [passes]
- * @returns {{carved:number, filled:number, sampledMin:number}} counters, so a caller or a test can assert
- *          on a number rather than on the absence of an effect. sampledMin is the smallest neighbourhood
- *          any cell was judged on — 18 at a chunk border, 27 in the interior.
+ * Smooth caves in-place: `blocks` are the chunk's ids, indexed x + z*size + y*size*size, and the CA covers the lowest
+ * `rangeHeight` layers. It answers with counters, so a caller or a test can assert on a number rather than on the absence
+ * of an effect. sampledMin is the smallest neighbourhood any cell was judged on — 18 at a chunk border, 27 in the interior.
  */
-export function applyCaveCA(blocks, size, rangeHeight, passes = 2) {
+export function applyCaveCA(blocks: Uint8Array, size: number, rangeHeight: number, passes = 2) {
   const area = size * size;
   if (layerSums.length < area * 4) layerSums = new Uint8Array(area * 4);
   const sums = layerSums, rows = sums.subarray(area * 3, area * 4);

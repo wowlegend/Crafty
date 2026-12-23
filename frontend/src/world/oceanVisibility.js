@@ -10,7 +10,7 @@
 //
 // Pure: the caller injects the surface-height sampler (world/climate.surfaceBlockAt), so this is
 // node-testable and cannot drift from the terrain formula.
-import { SEA_LEVEL } from './oceanProfile.js';
+import { SEA_LEVEL } from './oceanProfile.ts';
 
 // Samples sit inside the plane's coverage (~110m radius); 90m keeps a margin from the plane edge so a
 // coast at the horizon of the plane still counts.

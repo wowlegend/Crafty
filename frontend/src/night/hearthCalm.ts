@@ -8,7 +8,7 @@
 // room's guardians are never natural, so the night's own still come.
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat } from '../types/place.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { KINDLE_CALM_M, homeCalm } from '../systems/spawnMob.ts';
 
 /** Where a turned-away hostile walks to, metres from the brazier. */

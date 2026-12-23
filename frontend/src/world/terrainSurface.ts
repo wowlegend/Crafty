@@ -4,4 +4,4 @@
 //
 // Metalness 0: soil and stone are dielectrics. Any metalness scales the diffuse below the albedo creatures and props
 // draw at, and tints the specular with the ground's colour.
-export const TERRAIN_SURFACE = Object.freeze({ roughness: 0.85, metalness: 0 });
+export const TERRAIN_SURFACE = { roughness: 0.85, metalness: 0 } as const;

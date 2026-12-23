@@ -6,7 +6,7 @@ import {
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { BIOME_TINT, AO_FLOOR } from './biomeTable.ts';
-import { TERRAIN_SURFACE } from './terrainSurface.js';
+import { TERRAIN_SURFACE } from './terrainSurface.ts';
 import { biomeTintMask } from './terrainTint.js';
 import { terrainTextures } from './terrainMaterial.js';
 import { sunDirRef, cloudCoverRef } from '../render/mood.js';

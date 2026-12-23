@@ -22,7 +22,7 @@ import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.js';
 import { realDelta } from '../game/worldClock.js';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
 import { resetShadowForConfig } from './shadowReset.js';
-import { TERRAIN_SURFACE } from '../world/terrainSurface.js';
+import { TERRAIN_SURFACE } from '../world/terrainSurface.ts';
 import { registerTestHook, callTestHook } from '../devtest/testBridge.js';
 import { createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch } from './shadowSchedule.js';
 import { CASCADE_SPLITS, disposeCascades, sunCascadeFactory } from './sunCascades.js';

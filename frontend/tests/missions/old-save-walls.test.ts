@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { makeWorldNoise } from '../../src/world/worldNoise.ts';
-import { landBeforeMissions } from '../../src/world/heightAt.js';
+import { landBeforeMissions } from '../../src/world/heightAt.ts';
 import { missionSites, toWorld } from '../../src/missions/sites.ts';
 import { bellPlan } from '../../src/missions/bell/plan.js';
 import { wardAt } from '../../src/missions/stamp.ts';

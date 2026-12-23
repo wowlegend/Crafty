@@ -36,10 +36,10 @@ import { serveVite, probePort } from './_serve.mjs';
 import { initArgs, initScript, clearHostiles, holdActive, info, restingBody, setCycle } from './_lookbookPage.mjs';
 import { LOOKBOOK_PLACES, WILD_PLACES } from './_lookbook.mjs';
 import { grabInit } from './_grab.mjs';
-import { computeHeight } from '../../src/world/heightAt.js';
+import { computeHeight } from '../../src/world/heightAt.ts';
 import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
-import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
+import { SEA_LEVEL } from '../../src/world/oceanProfile.ts';
 
 const PORT = probePort(import.meta.url);
 const CHROMIUM_NPM = '158.0.1';

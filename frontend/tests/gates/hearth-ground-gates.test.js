@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
-import { HEARTH_RADIUS, HEARTH_Y, HEARTH_CLEAR, HUB_PAD, hearthDistance } from '../../src/world/homeAnchor.js';
+import { HEARTH_RADIUS, HEARTH_Y, HEARTH_CLEAR, HUB_PAD, hearthDistance } from '../../src/world/homeAnchor.ts';
 import { TREE_STRIDE } from '../../src/world/treeKinds.js';
 import { STEP_UP } from '../../src/game/localPath.js';
 import { ORIGIN_STRIDE, HIDDEN_LAYER } from '../../src/world/meadow.js';
 import { columnFaces, floorInColumn, spawnGroundAt, SPAWN_SOLID_DEPTH } from '../../src/game/mobFloor.js';
-import { HUB_BUILDINGS } from '../../src/world/hubLayout.js';
+import { HUB_BUILDINGS } from '../../src/world/hubLayout.ts';
 
 // THE HEARTH'S GROUND IS WALKED ONTO FROM EVERY SIDE (registry REVIEW:first-night:marchers-stall-se). On smooth land the
 // pad used to sit on the natural grade with a ring of raised cube steps round it, and the outer step stood 1.3 to 1.6 m

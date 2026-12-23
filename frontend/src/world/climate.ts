@@ -4,12 +4,15 @@
 // world/columnSurface.js, which reads world/heightAt.js computeHeight (single source — NO hand-copied mirror; this
 // file's copy drifted once: it kept a stale, shallower base-height formula while the worker deepened its relief,
 // mis-placing landmarks + mis-keying footstep/ambience).
-import { isSeaColumn } from './oceanProfile.js';
-import { columnSurface } from './columnSurface.js';
-import { landBeforeMissions } from './heightAt.js';
-import { onOpenSea } from '../sea/seaColumn.js';
+import { isSeaColumn } from './oceanProfile.ts';
+import { columnSurface } from './columnSurface.ts';
+import { landBeforeMissions } from './heightAt.ts';
+import { onOpenSea } from '../sea/seaColumn.ts';
 import { makeWorldNoise } from './worldNoise.ts';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
+import type { BiomeName } from './biomeTable.ts';
+import type { BlockId } from './blockIds.ts';
+import type { River } from './heightAt.ts';
 
 let climateSeed = DEFAULT_WORLD_SEED;
 let noise2D = makeWorldNoise(climateSeed).noise2D;
@@ -23,28 +26,39 @@ export function getClimateSeed() {
 export const climateNoise = () => noise2D;
 
 /** Sample the world seeded `seed` from now on (the store calls this when a world loads). */
-export function seedClimate(seed) {
+export function seedClimate(seed: unknown) {
   const s = resolveWorldSeed(seed);
   if (s === climateSeed) return;
   climateSeed = s;
   noise2D = makeWorldNoise(s).noise2D;
 }
 
+/** What the page knows of a column. */
+export interface SurfaceHere {
+  surfaceBlock: BlockId;
+  surfaceY: number;
+  /** The continuous ground height the far field stands on. */
+  groundY: number;
+  isWater: boolean;
+  biome: BiomeName;
+  n: number;
+  /** The far field draws a river its coarse grid would step over (world/farField.js farColumn). */
+  river: River | null;
+}
+
 // The gen surface block at a world column (ignores player edits + the Hearth stamp — see the plan).
 // The column comes from world/columnSurface.js, the same function the worker fills its voxels from (beach, rock and
 // snow lines included). `n` rides along so the far field can find the tree line the worker used.
-export function surfaceBlockAt(worldX, worldZ) {
+export function surfaceBlockAt(worldX: number, worldZ: number): SurfaceHere {
   const { surfaceBlock, surfaceY, groundY, biome, n, river } = columnSurface(noise2D, worldX, worldZ);
-  // biome: the far field colours by it; groundY: the continuous ground height it stands on; river: the far field draws a
-  // river its coarse grid would step over (world/farField.js farColumn)
   return { surfaceBlock, surfaceY, groundY, isWater: isSeaColumn(surfaceY), biome: biome.name, n, river };
 }
 
 // What the far field's rings draw over the pirate sea: water, its islands having meshes of their own (sea/farIsles.js).
-const OPEN_WATER = Object.freeze({ surfaceBlock: 4, surfaceY: 8, groundY: 8, isWater: true, biome: 'jungle', n: 0.5, river: null });
+const OPEN_WATER: Readonly<SurfaceHere> = { surfaceBlock: 4, surfaceY: 8, groundY: 8, isWater: true, biome: 'jungle', n: 0.5, river: null };
 
 /** surfaceBlockAt for the far field's rings (world/FarField.jsx). */
-export function farSurfaceAt(worldX, worldZ) {
+export function farSurfaceAt(worldX: number, worldZ: number): Readonly<SurfaceHere> {
   return onOpenSea(noise2D, worldX, worldZ, landBeforeMissions(noise2D)) ? OPEN_WATER : surfaceBlockAt(worldX, worldZ);
 }
 
@@ -53,7 +67,7 @@ export function farSurfaceAt(worldX, worldZ) {
  * distance less its half width)? The ocean plane (render/Ocean.jsx) covers a river's water as it covers the sea's, and a
  * river is too narrow for the plane's ring of surface samples to be sure of meeting it.
  */
-export function riverWaterWithin(worldX, worldZ, radius) {
+export function riverWaterWithin(worldX: number, worldZ: number, radius: number) {
   const { river } = columnSurface(noise2D, worldX, worldZ);
   // Any strength: a river's strength changes over tens of metres, so the water `radius` away can be full where this
   // column's is not, and the cost of a plane that turns out buried is only its draw.
@@ -67,11 +81,12 @@ export function riverWaterWithin(worldX, worldZ, radius) {
  * (water-one-predicate-gates). Pass an unrounded position, the camera's: the store's playerPosition is rounded to whole
  * metres, and the rounded point is the next column over once the player is past a block's middle.
  */
-export function surfaceBlockUnderfoot(worldX, worldZ) {
+export function surfaceBlockUnderfoot(worldX: number, worldZ: number) {
   return surfaceBlockAt(Math.floor(worldX), Math.floor(worldZ));
 }
 
-const FOOTSTEP_TYPE = { 1: 'grass', 2: 'dirt', 3: 'stone', 4: 'sand', 5: 'snow', 6: 'wood' };
-export function footstepTypeAt(worldX, worldZ) {
+export type FootstepType = 'grass' | 'dirt' | 'stone' | 'sand' | 'snow' | 'wood';
+const FOOTSTEP_TYPE: Readonly<Record<number, FootstepType>> = { 1: 'grass', 2: 'dirt', 3: 'stone', 4: 'sand', 5: 'snow', 6: 'wood' };
+export function footstepTypeAt(worldX: number, worldZ: number): FootstepType {
   return FOOTSTEP_TYPE[surfaceBlockUnderfoot(worldX, worldZ).surfaceBlock] || 'grass';
 }

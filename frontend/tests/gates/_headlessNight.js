@@ -10,7 +10,7 @@ import { createSiegeDirector } from '../../src/night/siegeRun.js';
 import { rollWander } from '../../src/game/mobWander.js';
 import { solveMeleeDamage } from '../../src/utils/combat.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
-import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.ts';
 
 // The game clock runs 2.5 units a second (dayNight.js: 600 units a half cycle, 4 minutes).
 const UNITS_PER_S = 2.5;

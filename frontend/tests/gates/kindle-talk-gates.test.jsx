@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { ecs } from '../../src/ecs/world.js';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
-import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.ts';
 import { worldNow } from '../../src/game/worldClock.js';
 import { CALM_REGEN_MS } from '../../src/game/vitality.js';
 

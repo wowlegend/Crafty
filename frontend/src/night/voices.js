@@ -4,7 +4,7 @@
 import { limitPeak } from '../audio/headroom.js';
 import { makePhaseAccumulator, sawFromPhase as saw } from '../audio/phase.js';
 import { EVENTS } from '../game/eventBus.js';
-import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 
 /** At most this many windup voices sound at once: a siege of twenty husks is a few clear tells, not a wall of noise. */
 export const MAX_WINDUP_VOICES = 3;

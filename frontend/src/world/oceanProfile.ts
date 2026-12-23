@@ -5,6 +5,8 @@
 // SEA_LEVEL (28) and BEACH_BAND_TOP (30) are TWO SEPARATE consts on purpose: water fills up to
 // SEA_LEVEL, and sand renders up to BEACH_BAND_TOP, so the 28->30 gap IS the visible shoreline
 // (a thin sand beach above the waterline). Do NOT unify them.
+import type { Point, Triple } from '../types/place.ts';
+
 export const SEA_LEVEL = 28;        // water fills y <= SEA_LEVEL; foliage only at surfaceY > SEA_LEVEL
 export const BEACH_BAND_TOP = 30;   // surfaceY < BEACH_BAND_TOP renders as sand (the beach band)
 export const DEEP_FLOOR = 6;        // deepest seabed -> max divable depth = SEA_LEVEL - DEEP_FLOOR = 22
@@ -15,12 +17,12 @@ export const DEEP_FLOOR = 6;        // deepest seabed -> max divable depth = SEA
  * (climate.js: the wind bed, the far-field ring) are one fact. A column whose surface IS the sea level is dry sand:
  * nothing lies above it up to SEA_LEVEL.
  */
-export function seaFillsCell(y, surfaceY) {
+export function seaFillsCell(y: number, surfaceY: number) {
   return y > surfaceY && y <= SEA_LEVEL;
 }
 
 /** Is the column under water: does the sea fill the cell just above its surface? */
-export function isSeaColumn(surfaceY) {
+export function isSeaColumn(surfaceY: number) {
   return seaFillsCell(surfaceY + 1, surfaceY);
 }
 
@@ -38,24 +40,24 @@ export const OCEAN_FULL_SPAN = 0.3; // continent in [thr - SPAN, thr] = shore ->
 // shallows to see into. The land comes down to a beach, the beach runs on under the water as a shelf a wader can cross,
 // and only then does the bed fall away.
 /** Where on the ramp (0 land, 1 deep) the beach begins and the shelf ends. */
-export const SHELF = Object.freeze([0.25, 0.62]);
+export const SHELF = [0.25, 0.62] as const;
 /** The beach's top over the water and the shelf's edge under it, metres. */
 export const SHELF_RISE = 2.2;
 export const SHELF_DROP = 2.8;
 
-export function oceanBlend(continent) {
+export function oceanBlend(continent: number) {
   return Math.min(1, Math.max(0, (OCEAN_CONTINENT_THRESHOLD - continent) / OCEAN_FULL_SPAN));
 }
 
 // Surface height in the OCEAN branch only (the worker keeps `floor(baseHeight)` for land). At
 // full ocean the seabed = DEEP_FLOOR + n*4 (∈ [6,10]) -> depth = SEA_LEVEL - seabed ∈ [18,22].
 // At the threshold (blend 0) it returns floor(baseHeight), continuous with the land branch.
-export function oceanSurfaceY(baseHeight, n, continent) {
+export function oceanSurfaceY(baseHeight: number, n: number, continent: number) {
   return Math.floor(oceanGroundY(baseHeight, n, continent));
 }
 
 /** The ocean branch's ground before it is floored to a cell: what the smooth ground (World W2) passes through. */
-export function oceanGroundY(baseHeight, n, continent) {
+export function oceanGroundY(baseHeight: number, n: number, continent: number) {
   const t = oceanBlend(continent);
   // Clamp n to [0,1] for the seabed: the worldgen `n` overshoots to ~[-0.1,1.1] (the +noise*0.1
   // octave), which would otherwise push the deepest seabed to y5 (depth 23). Clamping keeps the
@@ -72,7 +74,7 @@ export function oceanGroundY(baseHeight, n, continent) {
   return edge + (seabed - edge) * ease((t - b) / (1 - b));
 }
 
-const ease = (s) => s * s * (3 - 2 * s);
+const ease = (s: number) => s * s * (3 - 2 * s);
 
 // --- W2 stylized-toon ocean SURFACE (summed Gerstner) ---
 // World-space (x,z) in, height around SEA_LEVEL out. 4 summed Gerstner components with world-space
@@ -107,10 +109,10 @@ export const WAVE_TIME_SCALE = 0.14;
 /** Gerstner steepness Q. Sum of Q*k*A must stay <= 1 or the surface folds through itself. */
 export const STEEPNESS = 1.0;
 
-const _dispersion = (wl) => Math.sqrt(GRAVITY / ((Math.PI * 2) / wl)) * WAVE_TIME_SCALE;
+const _dispersion = (wl: number) => Math.sqrt(GRAVITY / ((Math.PI * 2) / wl)) * WAVE_TIME_SCALE;
 
 // [dirX, dirZ, wavelength, amplitude] -- speed is DERIVED, never typed.
-const _SPEC = [
+const _SPEC: readonly (readonly [dirX: number, dirZ: number, wavelength: number, amplitude: number])[] = [
   [1.0, 0.18, 34.0, 0.75],
   [0.82, -0.55, 21.0, 0.5],
   [0.45, 0.95, 13.0, 0.32],
@@ -119,12 +121,13 @@ const _SPEC = [
   [-0.7, -0.65, 3.5, 0.07]
 ];
 
-/** [dirX, dirZ, wavelength, amplitude, speed] -- speed derived from the deep-water relation. */
-export const WAVES = _SPEC.map(([dx, dz, wl, amp]) => [dx, dz, wl, amp, _dispersion(wl)]);
+/** Speed derived from the deep-water relation. */
+export type Wave = readonly [dirX: number, dirZ: number, wavelength: number, amplitude: number, speed: number];
+export const WAVES: readonly Wave[] = _SPEC.map(([dx, dz, wl, amp]) => [dx, dz, wl, amp, _dispersion(wl)]);
 
-const _norm = (x, z) => {
+const _norm = (x: number, z: number) => {
   const l = Math.hypot(x, z) || 1;
-  return [x / l, z / l];
+  return [x / l, z / l] as const;
 };
 
 // Per-wave derived constants, precomputed ONCE. The surface is displaced on the GPU now (gerstnerGlsl,
@@ -142,7 +145,7 @@ const _WAVES_D = WAVES.map(([dx, dz, wl, amp, spd]) => {
  * Returns world (x, y, z). The x/z shift is what sharpens the crests -- see note (1) above.
  */
 /** @internal The JS twin of a shader formula, for its parity test. */
-export function gerstnerDisplace(x, z, time) {
+export function gerstnerDisplace(x: number, z: number, time: number): Point {
   let dx = 0;
   let dz = 0;
   let h = 0;
@@ -168,7 +171,7 @@ export function gerstnerDisplace(x, z, time) {
  * exactly where the new crests are sharpest.
  */
 /** @internal The JS twin of a shader formula, for its parity test. */
-export function gerstnerNormal(x, z, time) {
+export function gerstnerNormal(x: number, z: number, time: number): Triple {
   let nx = 0;
   let nz = 0;
   let ny = 1;
@@ -197,8 +200,8 @@ export const CELL_LOSE = 5;
  * text against them. Scalar locals only, for that reason. With `cell` the function takes the width of the sheet's cells there. Ocean.jsx displaces the plane with it, which
  * removed a ~9,400-vertex CPU loop that ran every frame.
  */
-export function gerstnerGlsl(waves = WAVES, q = STEEPNESS, { cell = false } = {}) {
-  const f = (n) => Number(n).toFixed(9);
+export function gerstnerGlsl(waves: readonly Wave[] = WAVES, q = STEEPNESS, { cell = false } = {}) {
+  const f = (n: number) => Number(n).toFixed(9);
   const lines = [
     `void gerstnerWave(vec2 p, float t, ${cell ? 'float cell, ' : ''}out vec3 disp, out vec3 nrm) {`,
     '  float dx = 0.0; float dz = 0.0; float h = 0.0;',

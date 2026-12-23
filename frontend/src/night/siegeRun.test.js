@@ -4,7 +4,7 @@ import { ELITE_RANKS } from '../game/eliteRank.ts';
 import { WAVE_UNITS, CAPTAIN_SCALE, ROUT, waveSizes, memberGapUnits } from './siegeDirector.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 import { EVENTS } from '../game/eventBus.js';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { recordPlaced } from '../world/blockRecord.js';
 
 // THE SIEGE, RUN (W3-A task script, unit N5): the director over a fake world. Each case drives nightfall and the 1 Hz

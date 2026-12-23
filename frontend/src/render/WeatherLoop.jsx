@@ -8,7 +8,7 @@ import { registerTestHook } from '../devtest/testBridge.js';
 import { fallsOn } from '../game/weather.js';
 import { createStormBed } from '../audio/stormBed.js';
 import { getAudioBridge } from '../audio/audioBridge.js';
-import { getClimateSeed, surfaceBlockAt } from '../world/climate.js';
+import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
 import { realDelta } from '../game/worldClock.js';
 import { skyWeather } from './skyWeather.js';
 import { advanceWeather, holdWeather } from './weatherFront.js';

@@ -7,9 +7,9 @@
 import { mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { nearestLandmark } from '../world/shrines.js';
-import { blightHeartSite } from '../world/blightHeart.js';
+import { blightHeartSite } from '../world/blightHeart.ts';
 import { t } from '../i18n/i18n.js';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { bearingTo, npcShortName } from './compassLayout.js';
 
 export const CARDINALS = [['compass.n', 0], ['compass.ne', 45], ['compass.e', 90], ['compass.se', 135], ['compass.s', 180],

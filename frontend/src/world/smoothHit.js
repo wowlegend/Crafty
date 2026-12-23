@@ -9,7 +9,7 @@
 // The column's natural top (climate.js, the worker's own column) settles those: the air cell just over the top steps down
 // to it, and the top steps up to the air over it, unless the player's own edits (store.worldBlocks: a placed block, or 0
 // where one was mined) say the cell is not what generation left.
-import { surfaceBlockAt } from './climate.js';
+import { surfaceBlockAt } from './climate.ts';
 import { groundMode, GROUND_SMOOTH } from './groundMode.ts';
 
 // On cube ground every hit is on a face, and a hit read off a face (a verb handed a point inside a cell, as the e2e

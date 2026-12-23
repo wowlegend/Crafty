@@ -1,6 +1,9 @@
-// wilds.js — how wild a world column is, and its climate. The home valley round the Hearth and the lair's arena are calm;
+// wilds.ts — how wild a world column is, and its climate. The home valley round the Hearth and the lair's arena are calm;
 // past them the wild lands' ranges, rivers and climate regions come in (world/heightAt.js shapes the land with these; the
 // pirate sea is placed by them, src/sea/). Pure: the caller passes its own seeded `noise2D`.
+
+import type { Flat } from '../types/place.ts';
+import type { Noise } from './worldNoise.ts';
 
 /** Metres from the Hearth: inside INNER the land is the home valley, by OUTER the wild lands are at full height. */
 export const HOME_CALM_INNER = 500;
@@ -10,16 +13,16 @@ export const LAIR_CALM_INNER = 150;
 export const LAIR_CALM_OUTER = 360;
 /** The lair's site (world/blightHeart.js blightHeartSite: ceil(1024 / sqrt2) on each axis). Typed here, not imported,
  *  so the worker's height formula has no game imports; tests/world/worldShape.test.js pins the two equal. */
-export const LAIR_SITE = Object.freeze({ x: 725, z: 725 });
+export const LAIR_SITE: Readonly<Flat> = { x: 725, z: 725 };
 
 /** 0 at e0, 1 at e1, eased at both ends. */
-export const smooth01 = (e0, e1, v) => {
+export const smooth01 = (e0: number, e1: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 };
 
 /** How wild a column is, 0 in the home valley and the lair's arena, 1 far out. Pure geometry. */
-export function wildness(worldX, worldZ) {
+export function wildness(worldX: number, worldZ: number) {
   const home = smooth01(HOME_CALM_INNER, HOME_CALM_OUTER, Math.hypot(worldX, worldZ));
   if (home === 0) return 0;
   return home * smooth01(LAIR_CALM_INNER, LAIR_CALM_OUTER, Math.hypot(worldX - LAIR_SITE.x, worldZ - LAIR_SITE.z));
@@ -37,7 +40,7 @@ export const EDGE_FREQ = 0.01;
 export const EDGE_AMP = 0.03;
 
 /** A column's moisture and temperature, each about 0 to 1: the home valley's fine fields blended into the wild's regions. */
-export function climateFields(noise2D, worldX, worldZ) {
+export function climateFields(noise2D: Noise, worldX: number, worldZ: number) {
   const moisture = noise2D(worldX * 0.005, worldZ * 0.005) * 0.5 + 0.5;
   const temperature = noise2D((worldX + 500) * 0.005, (worldZ + 500) * 0.005) * 0.5 + 0.5;
   const wild = wildness(worldX, worldZ);

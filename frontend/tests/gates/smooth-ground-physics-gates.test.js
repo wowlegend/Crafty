@@ -3,13 +3,13 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.ts';
 import { makeWorldNoise } from '../../src/world/worldNoise.ts';
-import { columnSurface } from '../../src/world/columnSurface.js';
+import { columnSurface } from '../../src/world/columnSurface.ts';
 import { mineTarget } from '../../src/world/buildTarget.js';
 import { smoothHitCell, setSmoothGround } from '../../src/world/smoothHit.js';
 import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
-import { seedClimate } from '../../src/world/climate.js';
+import { seedClimate } from '../../src/world/climate.ts';
 
 // MINING, PLACING AND MOB FLOORS ON SMOOTH GROUND (World W2 U4; brief docs/superpowers/plans/2026-12-13-world-w2-smooth-land-brief.md).
 // The terrain worker builds a chunk with smooth land on; its mesh becomes a Rapier trimesh as Terrain.jsx makes it, and

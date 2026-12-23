@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { nearestLandmark, landmarkAt } from '../../src/world/shrines.js';
-import { isLandmarkChunk } from '../../src/world/landmarks.js';
+import { isLandmarkChunk } from '../../src/world/landmarks.ts';
 
 // S8a: the pure deterministic nearest-landmark (shrine) finder. The HUD compass marker, the reward-chest
 // siting, and the "reach nearest shrine" quest all consume it. Capture-safe (deterministic hash only).

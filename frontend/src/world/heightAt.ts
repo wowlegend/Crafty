@@ -11,13 +11,15 @@
 // Pure: callers pass their own seeded `noise2D`; the terrain worker and the climate sampler both build it from the
 // world's seed through worldNoise.js.
 
-import { HEARTH_Y, HEARTH_BLEND, outpostDistance } from './homeAnchor.js';
-import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.js';
+import { HEARTH_Y, HEARTH_BLEND, outpostDistance } from './homeAnchor.ts';
+import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.ts';
 import { keepOffSea, missionGrade } from '../missions/sites.ts';
-import { climateFields, smooth01, wildness } from './wilds.js';
-import { SEA_APART, seaAt, seaColumn, seaPlace, coastColumn, coastContinent } from '../sea/seaColumn.js';
+import { climateFields, smooth01, wildness } from './wilds.ts';
+import { SEA_APART, seaAt, seaColumn, seaPlace, coastColumn, coastContinent } from '../sea/seaColumn.ts';
+import type { BlockId } from './blockIds.ts';
+import type { LandAt, Noise } from './worldNoise.ts';
 
-export { climateFields, wildness, HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_CALM_INNER, LAIR_CALM_OUTER, LAIR_SITE, REGION_FREQ, EDGE_FREQ, EDGE_AMP } from './wilds.js';
+export { climateFields, wildness, HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_CALM_INNER, LAIR_CALM_OUTER, LAIR_SITE, REGION_FREQ, EDGE_FREQ, EDGE_AMP } from './wilds.ts';
 
 keepOffSea((noise2D, landAt) => { const { x, z } = seaPlace(noise2D, landAt); return { x, z, apart: SEA_APART }; });
 
@@ -32,10 +34,36 @@ keepOffSea((noise2D, landAt) => { const { x, z } = seaPlace(noise2D, landAt); re
 export const HIGHLAND_THRESHOLD = 0.62;
 export const HIGHLAND_AMP = 90;
 
-// Compute the climate fields + base surface height for a world column.
-// Returns { continent, moisture, temperature, n, baseHeight, river, block } (`block`: the surface the place itself asks for,
-// or 0 for the climate's own).
-export function computeHeight(noise2D, worldX, worldZ) {
+/** A column's river. Strength 0, dist and reach Infinity where none is near. */
+export interface River {
+  /** Metres from its centre line, estimated. */
+  dist: number;
+  /** Metres of water either side of the line. */
+  halfWidth: number;
+  /** 0..1; 1 where the bed lies fully under the water. */
+  strength: number;
+  /** Metres from the line at which the river stops being read, on the same estimate as dist. */
+  reach: number;
+  /** The unit direction its water runs; the drawn water reads it. */
+  flowX: number;
+  flowZ: number;
+}
+/** A column's climate and its ground before the sea's own bed: every one of them about 0..1 but the height. */
+export interface LandColumn {
+  /** Under oceanProfile.ts OCEAN_CONTINENT_THRESHOLD the column is sea. */
+  continent: number;
+  moisture: number;
+  temperature: number;
+  /** The plain's own swell. */
+  n: number;
+  baseHeight: number;
+  river: River;
+  /** The surface the place itself asks for, or 0 for the climate's own. */
+  block: BlockId;
+}
+
+/** The climate fields and the base surface height of a world column. */
+export function computeHeight(noise2D: Noise, worldX: number, worldZ: number): LandColumn {
   const landAt = landBeforeMissions(noise2D);
   const sea = seaAt(noise2D, worldX, worldZ, landAt); // the pirate sea's column, or null (nearly everywhere)
   if (sea !== null && sea.open) return seaColumn(sea, heightNoise(noise2D, worldX, worldZ));
@@ -55,18 +83,18 @@ export function computeHeight(noise2D, worldX, worldZ) {
   const river = riverAt(noise2D, worldX, worldZ, continent);
   const baseHeight = river.strength > 0 && land > RIVER_BED_Y ? land - (land - RIVER_BED_Y) * riverCut(river, land) : land;
 
-  const own = { continent, moisture, temperature, n, baseHeight, river, block: 0 };
+  const own: LandColumn = { continent, moisture, temperature, n, baseHeight, river, block: 0 };
   return sea !== null ? coastColumn(sea, noise2D, worldX, worldZ, own) : own;
 }
 
 /** The plain's own swell at a column, about 0 to 1. */
-const heightNoise = (noise2D, x, z) => noise2D(x * 0.01, z * 0.01) * 0.5 + 0.5 + noise2D(x * 0.05, z * 0.05) * 0.1;
+const heightNoise = (noise2D: Noise, x: number, z: number) => noise2D(x * 0.01, z * 0.01) * 0.5 + 0.5 + noise2D(x * 0.05, z * 0.05) * 0.1;
 
 // A column's ground height with no mission's land laid in and no pirate sea, for missions/sites.ts and sea/seaSite.js to
 // choose their places by: the seabed where the column is sea, so a site keeps off the water. One closure a noise, so the
 // hot path above makes none.
-const naturals = new WeakMap();
-export function landBeforeMissions(noise2D) {
+const naturals = new WeakMap<Noise, LandAt>();
+export function landBeforeMissions(noise2D: Noise): LandAt {
   let f = naturals.get(noise2D);
   if (!f) {
     f = (x, z) => {
@@ -97,7 +125,7 @@ export const FOOTHILL_AMP = 18;
  * over HEARTH_BLEND metres, raising a dip and lowering a rise alike. Steps of cubes round the pad instead stand a metre
  * and more over smooth land beside them, a wall to a marcher (game/localPath.js STEP_UP).
  */
-export function hearthGrade(land, worldX, worldZ) {
+export function hearthGrade(land: number, worldX: number, worldZ: number) {
   const d = outpostDistance(worldX, worldZ);
   if (d >= HEARTH_BLEND) return land;
   const pad = HEARTH_Y + 0.5;
@@ -105,7 +133,7 @@ export function hearthGrade(land, worldX, worldZ) {
 }
 
 /** The relief the wild lands add to a column: 0 wherever wildness is 0, so the home valley's heights are untouched. */
-export function wildRelief(noise2D, worldX, worldZ, continent) {
+export function wildRelief(noise2D: Noise, worldX: number, worldZ: number, continent: number) {
   const wild = wildness(worldX, worldZ);
   if (wild === 0) return 0;
   // Inland only: ranges fade out over the last stretch of continent before the shore ramp (oceanProfile.js -0.35).
@@ -170,20 +198,14 @@ export const RIVER_MOUTH = -0.35;
 /** Past this |noise| no column is near enough a river to be carved: the early out that keeps most columns at one call. */
 const RIVER_REACH = 0.4;
 
-/**
- * A column's river: { dist (metres from the river's centre line, estimated), halfWidth (metres of water either side of
- * it), strength (0..1; 1 where the bed lies fully under the water), reach (metres from the line at which the river
- * stops being read, on the same estimate as dist), flowX / flowZ (the unit direction its water runs; the drawn water reads
- * it) }. Strength 0, dist and reach Infinity where none is near.
- */
-export function riverAt(noise2D, worldX, worldZ, continent) {
+export function riverAt(noise2D: Noise, worldX: number, worldZ: number, continent: number): River {
   const none = { dist: Infinity, halfWidth: 0, strength: 0, reach: Infinity, flowX: 0, flowZ: 0 };
   const wild = wildness(worldX, worldZ);
   if (wild === 0) return none;
   const source = 1 - smooth01(RIVER_SOURCE - 0.2, RIVER_SOURCE, continent);
   const strength = smooth01(0.35, 0.8, wild) * source;
   if (strength === 0) return none;
-  const line = (x, z) => {
+  const line = (x: number, z: number) => {
     const mx = x + noise2D(x * RIVER_MEANDER_FREQ + 3301, z * RIVER_MEANDER_FREQ - 1907) * RIVER_MEANDER;
     const mz = z + noise2D(x * RIVER_MEANDER_FREQ - 2711, z * RIVER_MEANDER_FREQ + 4561) * RIVER_MEANDER;
     return noise2D(mx * RIVER_FREQ - 5059, mz * RIVER_FREQ + 6203);
@@ -204,7 +226,7 @@ export function riverAt(noise2D, worldX, worldZ, continent) {
 export const RIVER_VALLEY_SHARE = 0.9;
 
 /** How far (0..1) a column of height `land` falls toward the bed: all the way across the water, easing up the banks. */
-export function riverCut(river, land) {
+export function riverCut(river: River, land: number) {
   // A column past RIVER_REACH is cut by nothing, so a valley wider than the reach would end in a wall as tall as what
   // it had cut away. The reach is |noise| over the same slope that measures dist, so the two compare in metres.
   const valley = Math.max(river.halfWidth + 1,

@@ -1,23 +1,26 @@
-// FarIsles.jsx — draws the pirate sea's islands past the loaded chunks (sea/farIsles.js), in the far field's own material:
+// FarIsles.tsx — draws the pirate sea's islands past the loaded chunks (sea/farIsles.js), in the far field's own material:
 // its hole for the chunks on screen, its haze, its hour. They are built a few rows a frame, once, when the player first
 // comes within sight of the sea, and again only in another world.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { climateNoise, getClimateSeed, surfaceBlockAt } from '../world/climate.js';
-import { landBeforeMissions } from '../world/heightAt.js';
-import { ISLANDS } from './seaLand.js';
-import { isleSteps } from './farIsles.js';
-import { seaPlace } from './seaColumn.js';
+import { climateNoise, getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
+import { landBeforeMissions } from '../world/heightAt.ts';
+import { ISLANDS } from './seaLand.ts';
+import { isleSteps } from './farIsles.ts';
+import { seaPlace } from './seaColumn.ts';
+import type { Rgb } from '../world/biomeTable.ts';
+import type { Noise } from '../world/worldNoise.ts';
 
 /** The haze has an island by this far, metres from the sea's middle to the player. */
 const SIGHT = 1700;
 
-export function FarIsles({ material, means }) {
+/** `means`: the block textures' mean colours, by block. */
+export function FarIsles({ material, means }: { material: THREE.Material & { receivedShadowNode?: unknown }; means: readonly Rgb[] }) {
   const group = useMemo(() => new THREE.Group(), []);
-  const built = useRef({ noise: null, count: 0, steps: null });
-  const clear = () => { group.traverse((/** @type {any} */ m) => m.geometry?.dispose()); group.clear(); };
+  const built = useRef<{ noise: Noise | null; count: number; steps: ReturnType<typeof isleSteps> | null }>({ noise: null, count: 0, steps: null });
+  const clear = () => { group.traverse((m) => (m as THREE.Object3D & { geometry?: THREE.BufferGeometry }).geometry?.dispose()); group.clear(); };
   useEffect(() => clear, []);
 
   useFrame(() => {

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { makeWorldNoise } from '../../src/world/worldNoise.ts';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
-import { climateFields, computeHeight, wildness, HOME_CALM_INNER, LAIR_SITE, LAIR_CALM_INNER } from '../../src/world/heightAt.js';
+import { climateFields, computeHeight, wildness, HOME_CALM_INNER, LAIR_SITE, LAIR_CALM_INNER } from '../../src/world/heightAt.ts';
 import { pickBiome } from '../../src/world/biomeTable.ts';
-import { OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.js';
+import { OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.ts';
 
 // REGIONS (World W2, REVIEW:world-w1:regions). Past the home valley a biome is a region about a kilometre across, not a
 // 100 m speckle, with the biomes' shares as before; inside the valley and the lair's arena the climate is exactly what

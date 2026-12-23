@@ -4,7 +4,7 @@
 // where the whole land shows. A pure function of the place and the relit list, the same on every friend's screen.
 import { landmarkAt } from '../world/shrines.js';
 import { landmarkTop } from '../world/landmarkShapes.js';
-import { WATCHTOWER } from '../world/hubLayout.js';
+import { WATCHTOWER } from '../world/hubLayout.ts';
 
 export const UPDRAFT = Object.freeze({ radius: 13, climb: 11, over: 16 }); // metres, m/s, metres past the crown
 

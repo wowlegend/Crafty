@@ -2,7 +2,7 @@
 //
 // There is no key for it. Walk at a ladder, looking at it, and the keys that walk you there take you up it; walk away from it off the
 // ground, or off the edge at its top, and they take you down; let go and you hang on. So a stick climbs as a keyboard does.
-import { WATCHTOWER } from '../world/hubLayout.js';
+import { WATCHTOWER } from '../world/hubLayout.ts';
 
 /** Each: the foot's centre between its rails (x, y, z), the way it faces out (ox, oz), and the height its top is stepped off at. */
 export const LADDERS = Object.freeze([WATCHTOWER.ladder]);

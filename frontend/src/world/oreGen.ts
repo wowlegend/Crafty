@@ -1,3 +1,5 @@
+import type { BlockId } from './blockIds.ts';
+
 // S6 ores-by-depth: deterministic depth-banded ore placement for the terrain worker's deep-solid voxels.
 // Pure + position-deterministic (no Math.random, no world-seed dep) so chunks regenerate identically and
 // it's capture-safe. Returns the worker block code: 3 = plain stone, or an ore code that lines up
@@ -19,7 +21,7 @@ const T_IRON    = T_GOLD + IRON_P;           // 0.038
 const T_COAL    = T_IRON + COAL_P;           // 0.076  (total ore fraction at full depth)
 
 // Deterministic integer hash of (x,y,z) -> [0,1). Murmur-style finalizer; good spatial scatter.
-function hash01(x, y, z) {
+function hash01(x: number, y: number, z: number) {
   let h = (Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x85ebca6b) ^ Math.imul(z | 0, 0x165667b1)) >>> 0;
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
   h = Math.imul(h ^ (h >>> 13), 0x297a2d39);
@@ -28,7 +30,7 @@ function hash01(x, y, z) {
 
 // worldX/worldY/worldZ = the voxel's world coords; surfaceY = the column's surface height.
 // Call ONLY for deep solid voxels (the worker already restricts this to worldY < surfaceY - 3, non-cave).
-export function oreCodeFor(worldX, worldY, worldZ, surfaceY) {
+export function oreCodeFor(worldX: number, worldY: number, worldZ: number, surfaceY: number): BlockId {
   const depth = surfaceY - worldY;
   if (depth < COAL_MIN_DEPTH) return 3; // above the shallowest ore band -> plain stone
   const r = hash01(worldX, worldY, worldZ);

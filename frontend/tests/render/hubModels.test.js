@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { HUB_BUILDINGS } from '../../src/world/hubLayout.js';
-import { HUB_PAD } from '../../src/world/homeAnchor.js';
+import { HUB_BUILDINGS } from '../../src/world/hubLayout.ts';
+import { HUB_PAD } from '../../src/world/homeAnchor.ts';
 import { mergePaintedGeometry } from '../../src/render/paintedModel.js';
 
 vi.mock('../../src/render/MobToonMaterial', () => ({ MobToonMaterial: () => null }));

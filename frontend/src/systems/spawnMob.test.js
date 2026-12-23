@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeSpawnMob, SPAWNS_PER_SECOND, KINDLE_CALM_M, ROOM_HEADROOM, homeCalm } from './spawnMob.js';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { siegeParams } from '../game/dayNight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
 

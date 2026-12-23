@@ -13,8 +13,8 @@ import { skyUniforms } from './skyDomeNodeMaterial.js';
 import { SkyDriver } from './skyDriver.js';
 import { cloudMap } from './cloudMapNode.js';
 import { AirLife } from './airNode.js';
-import { surfaceBlockAt } from '../world/climate.js';
-import { LAIR_SITE } from '../world/heightAt.js';
+import { surfaceBlockAt } from '../world/climate.ts';
+import { LAIR_SITE } from '../world/heightAt.ts';
 
 // The sky's moving parts under the WebGPU renderer (render/skyDriver.js, render/airNode.js), run once a frame after
 // Atmosphere has published the hour. Mounted by WeatherSystem, which has moved the weather on by then.

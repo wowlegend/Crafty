@@ -62,7 +62,7 @@ const { SPAWN_FREEZE_Y, SPAWN_FALLBACK_Y, SPAWN_PROBE_MAX_SEC, spawnTargetY } = 
 const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
 const { resetInput } = await import('../../src/input/inputState.js');
 const { CHUNK_SIZE, voxelIndex } = await import('../../src/world/chunkLayout.ts');
-const { columnSurface } = await import('../../src/world/columnSurface.js');
+const { columnSurface } = await import('../../src/world/columnSurface.ts');
 const { makeWorldNoise } = await import('../../src/world/worldNoise.ts');
 const { DEFAULT_WORLD_SEED } = await import('../../src/world/worldSeed.ts');
 

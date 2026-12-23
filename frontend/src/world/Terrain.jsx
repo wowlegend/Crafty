@@ -20,14 +20,14 @@ import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 // A chest beacon mounts and unmounts with its chest: from the fixed light pool, so the light count never changes.
 import { PooledLight, WorldPointLight } from '../render/lightPool.jsx';
 import { Cube, Emissive } from '../render/mascots/voxelKit';
-import { blightHeartSite } from './blightHeart.js';
+import { blightHeartSite } from './blightHeart.ts';
 import { beaconFade } from './beaconFade.js';
 import { nearestLandmark } from './shrines.js';
 import { HubRender } from '../render/HubRender';
 import { StructureColliders } from './StructureColliders.jsx';
 import { LookoutSlot } from '../travel/LookoutSlot.jsx';
 import { LAND_ONLY } from './structureColliders.js';
-import { HEARTH_Y, HEARTH_FIRE } from './homeAnchor.js';
+import { HEARTH_Y, HEARTH_FIRE } from './homeAnchor.ts';
 import { placeAtHit } from './placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from './mineAtHit.js';
 import { createCellEdits } from './cellEdits.js';

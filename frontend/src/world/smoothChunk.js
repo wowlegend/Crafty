@@ -8,7 +8,7 @@
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex } from './chunkLayout.ts';
 import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, groundHeight, fieldScale, sampleAir, SKY, CAVE } from './smoothMesher.js';
 import { sectionMasks } from './caveCull.js';
-import { columnSurface } from './columnSurface.js';
+import { columnSurface } from './columnSurface.ts';
 import { groundBiomeId } from './biomeTable.ts';
 
 const WATER = 9;

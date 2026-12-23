@@ -5,7 +5,7 @@
 // a lantern's state is its block, the Hearth's is hearthLit and its flame.
 import type { GameState } from '../store/gameState.ts';
 import type { Flat } from '../types/place.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { shrinePoint, SHRINE_WARD_M } from './frontier.js';
 
 /** The ward's radius, metres: no natural hostile spawns within it of a lit light (the lantern brief's R). */

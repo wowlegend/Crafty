@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
 import { nearestLandmark } from '../world/shrines.js';
-import { blightHeartSite } from '../world/blightHeart.js';
+import { blightHeartSite } from '../world/blightHeart.ts';
 import { Panel } from './primitives/index.js';
 import { mobsQuery, alliesQuery } from '../ecs/world';
 

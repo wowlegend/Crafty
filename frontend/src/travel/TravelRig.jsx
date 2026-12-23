@@ -13,7 +13,7 @@ import { registerVoices } from '../SoundManager.jsx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { installValueFloor, handAnchors, VIEWMODEL } from '../render/viewmodel.js';
 import { getToonGradient } from '../render/characterStyle.js';
-import { WATCHTOWER } from '../world/hubLayout.js';
+import { WATCHTOWER } from '../world/hubLayout.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { landmarkTop, LIT_EMBER } from '../world/landmarkShapes.js';
 import { travelPose } from './travel.js';

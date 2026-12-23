@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { CALM_WAVES, SHOAL_WAVES, sea, seaFaceAt, swellAt } from './seaFace.ts';
 import { depthHere, readDepths, RANGE_M, SHOAL_M } from './seaDepth.ts';
-import { gerstnerDisplace, SEA_LEVEL } from './oceanProfile.js';
-import { seedClimate, surfaceBlockAt } from './climate.js';
+import { gerstnerDisplace, SEA_LEVEL } from './oceanProfile.ts';
+import { seedClimate, surfaceBlockAt } from './climate.ts';
 
 /** What floats must float on the water that is drawn: the same waves, the same calm, the same shoal. */
 afterEach(() => { sea.time = 4; sea.calm = { x: 0, z: 0, near: 0, far: 0 }; });

@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { GameMethods } from '../GameMethods';
 import { mobsQuery } from '../ecs/world.js';
-import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { surfaceBlockAt } from '../world/climate.js';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { surfaceBlockAt } from '../world/climate.ts';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { GUN } from './shipShape.js';
 
