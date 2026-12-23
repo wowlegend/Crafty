@@ -35,7 +35,7 @@ import { makeRing } from './mend/ring.ts';
 import { sealShapes } from './mend/Seal.tsx';
 import { ringShapes } from './mend/RingView.tsx';
 import { hasPower } from './powers.ts';
-import { Journey, MissionCard, MissionObjective } from './hud.tsx';
+import { Journey, MissionCard, MissionObjective, SeaMapButton } from './hud.tsx';
 import { overdue } from './shot.ts';
 import { MissionScene } from './scene.tsx';
 import { RiftLine } from './rift/hud.tsx';
@@ -207,7 +207,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Journey, Objective: MissionObjective, Scene: MissionScene, Rift: RiftLine, open: (s) => !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()) } });
+  store.setState({ missionViews: { Card: MissionCard, Journey, Objective: MissionObjective, Scene: MissionScene, SeaMap: SeaMapButton, Rift: RiftLine, open: (s) => !!(s.missionHere && missionRuns()[s.missionHere]?.goal?.()) } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {

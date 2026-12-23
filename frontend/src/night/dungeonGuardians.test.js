@@ -115,6 +115,18 @@ describe('makeDungeonGuardians — the watch', () => {
     expect(w.in() + w.in(), 'a room won was guarded again').toBe(0);
   });
 
+  it('and those the door refuses on that return are asked for again too', () => {
+    const door = fakeDoor(20);
+    const w = watched(door, 3);
+    const n = w.in();
+    w.out();
+    door.alive.length = 0;
+    door.grant(0);
+    expect(w.in() + w.in(), 'SETUP: the door is full').toBe(0);
+    door.grant(20);
+    expect(w.in()).toBe(n);
+  });
+
   it('one bound into a squad, or run by a friend\'s browser, is not stood up again beside them', () => {
     const door = fakeDoor(20);
     const w = watched(door, 3);
