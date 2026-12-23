@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type { Node, UniformNode } from 'three/webgpu';
 import type { Rgb } from './biomeTable.ts';
 import type { TreeKind } from './treeKinds.ts';
+import { skyFrameRef } from '../render/mood.js';
 
 // The far land's paint: a point's biome colour, slope and height in, a painted surface out. Biomes lie in broad brush
 // patches; steep ground is rock, laid in ledges and combed by water; loose stone gathers under it; snow keeps to what
@@ -21,6 +22,8 @@ const crowns = { oak: tone('#6F9A38'), pine: tone('#4F7F4A'), snowpine: tone('#9
 export function setCrownTones(tones: Readonly<Partial<Record<TreeKind, Rgb>>>) {
   for (const [kind, u] of Object.entries(crowns)) { const rgb = tones[kind as keyof typeof crowns]; if (rgb) u.value.setRGB(...rgb); }
 }
+/** A red moon's night takes the green out of every leaf, near (render/trees/treeNodeMaterial.js) and far. */
+export const wine = uniform(new THREE.Color(1, 1, 1)).onRenderUpdate((_, self) => self.value.copy(skyFrameRef.current.leaf)) as unknown as Node<'vec3'>;
 const FOREST_GROUND = c3(FAR_BIOME.forest.ground);
 const cloth = (p: Node<'vec2'>) => texture(cloths.cloth, p);
 const slopes = (p: Node<'vec2'>) => texture(cloths.slope, p).mul(2).sub(1);
@@ -132,7 +135,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // A drier or a wetter land's trees follow its ground's hue.
   const broadleaf = crowns.oak.mul(mix(vec3(1), g.div(FOREST_GROUND), 0.6)).mul(mix(vec3(0.86, 0.97, 1), vec3(1.16, 1.06, 0.8), warm));
   const needles = mix(crowns.pine, crowns.snowpine, snow);
-  const leaves = mix(broadleaf, needles, conifer).mul(mix(0.78, 1.18, fine.a)).mul(mix(0.42, 1.12, smoothstep(0.1, 0.95, top)));
+  const leaves = mix(broadleaf, needles, conifer).mul(mix(0.78, 1.18, fine.a)).mul(mix(0.42, 1.12, smoothstep(0.1, 0.95, top))).mul(wine);
   const floorShade = mix(1, 0.42, wood);
   return {
     albedo, normal, white, stony,

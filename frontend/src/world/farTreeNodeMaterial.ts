@@ -10,6 +10,7 @@ import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.ts';
 import { ATLAS_SIDES, ATLAS_LIFTS, ATLAS_COLUMNS, ATLAS_KINDS, type TreeAtlas } from './farTreeAtlas.ts';
 import type { ChunkCut } from './farLandNodeMaterial.ts';
 import { crownsOver, landShadowNode, levelFor } from './farLandMaps.ts';
+import { wine } from './farGround.ts';
 import { TreeLighting } from '../render/trees/treeNodeMaterial.js';
 import { cloudShadeNode } from '../render/landNodes.js';
 import { sunDirRef, cloudCoverRef, skyFrameRef } from '../render/mood.js';
@@ -79,8 +80,10 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut }: { atlas: Omit<T
   const turn = varying(vec2(sin(yaw), cos(yaw)), 'vTreeTurn').setInterpolation('flat');
   const own2 = varying(look.yz, 'vTreeOwn').setInterpolation('flat');
   // Needles, and boughs under snow, let little light through; a dead tree none.
-  const leafy = float(1).sub(step(0.5, kind.sub(TREE_KIND.pine).mul(kind.sub(TREE_KIND.snowpine)).abs()).oneMinus().mul(0.75)).sub(step(0.5, kind.sub(TREE_KIND.snag).abs()).oneMinus());
+  const dead = step(0.5, kind.sub(TREE_KIND.snag).abs()).oneMinus();
+  const leafy = float(1).sub(step(0.5, kind.sub(TREE_KIND.pine).mul(kind.sub(TREE_KIND.snowpine)).abs()).oneMinus().mul(0.75)).sub(dead);
   const through = varying(leafy.mul(0.7), 'vTreeThrough').setInterpolation('flat');
+  const hue = varying(mix(wine, vec3(1), dead), 'vTreeHue').setInterpolation('flat');
   // The light a tree gets is its own middle's: the hills', the clouds' and the trees' between it and the key light.
   const between = crownsOver(at.xz.add(keyDir.xz.div(max(keyDir.y, 0.2)).mul(5)), levelFor(away));
   const light = varying(landShadowNode(middle).mul(cloudShadeNode(middle, sunDir, windTime, cover)).mul(float(1).sub(between.mul(0.3))), 'vTreeLight');
@@ -92,7 +95,7 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut }: { atlas: Omit<T
 
   const material = new FarTreeMaterial();
   material.positionNode = Fn(() => { positionPrevious.assign(world); return world; })();
-  material.colorNode = vec4(paint.rgb.mul(paint.rgb).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))).mul(own2.y), 1);
+  material.colorNode = vec4(paint.rgb.mul(paint.rgb).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))).mul(own2.y).mul(hue), 1);
   // A crown's fringe is thinner than a coarse mip can hold: the cut eases as the picture shrinks, so a wood keeps its mass.
   material.maskNode = paint.a.greaterThan(varying(mix(0.42, 0.26, smoothstep(80, 500, away)), 'vTreeCut'));
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
