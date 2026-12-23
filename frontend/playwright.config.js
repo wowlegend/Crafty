@@ -1,4 +1,7 @@
-import { defineConfig } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { chromium, defineConfig } from '@playwright/test';
 
 // THE SUITE DRAWS ITS CANVASES AT PIXEL RATIO 0.5. ci.yml's groups run on a software rasteriser, where a frame costs per
 // pixel drawn; tests/e2e/_fixtures.js writes a cap on each page before it loads and both R3F canvases (GameScene,
@@ -13,6 +16,9 @@ import { defineConfig } from '@playwright/test';
 // Metal backend. The headless shell, which Playwright runs otherwise, always falls back to SwiftShader.
 const GPU = process.env.E2E_GPU === '1';
 const DEV = process.env.E2E_DEV === '1';
+// Where Playwright has no browser of its own (a cloud session), the one scripts/visual/local-eyes.mjs unpacked.
+const eyes = join(homedir(), '.cache/crafty-eyes/158.0.1/chromium');
+const EYES = !GPU && !existsSync(chromium.executablePath()) && existsSync(eyes) ? { executablePath: eyes, env: { ...process.env, LD_LIBRARY_PATH: dirname(eyes) } } : {};
 const PORT = 4179; // dedicated port, outside the probe block in scripts/visual/_serve.mjs (vite dev default 3000)
 const URL = `http://localhost:${PORT}`;
 
@@ -39,6 +45,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     launchOptions: {
+      ...EYES,
       // software WebGL so it renders deterministically headless without a GPU.
       // --expose-gc lets the perf-probe force a full GC around its sampling window so the heap
       // delta is a RETAINED-growth (leak) signal rather than allocation-since-last-scavenge noise.

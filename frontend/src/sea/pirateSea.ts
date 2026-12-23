@@ -8,7 +8,7 @@
 import { siteYaw, toLocal, toWorld } from '../missions/sites.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
-import { SEA_R, SHORE_EDGE } from './seaSite.js';
+import { SEA_R, SHORE_EDGE } from './seaSite.ts';
 import { BERTH, DOCK, ISLANDS, OLD_MAN, REEF_GAPS, SLEEPER_FLAT, SLEEPER_MARK, TAVERN, coveBeach, coveShore, islandAt, type IslandId, type SpotName } from './seaLand.ts';
 import { seaPlace, type SeaPlace } from './seaColumn.ts';
 import type { LandAt, Noise } from '../world/worldNoise.ts';
