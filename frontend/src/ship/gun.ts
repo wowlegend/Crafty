@@ -25,6 +25,7 @@ export const gun = {
   landed: [] as { x: number; y: number; z: number; water: boolean }[],
 };
 let rest = 0;
+const STRIDE_M = 1.5;
 let ship: { hull(): Readonly<{ x: number; y: number; z: number; yaw: number }>; onShip(p: Vec, out: THREE.Vector3): THREE.Vector3 };
 export const loadGun = (s: typeof ship) => { ship = s; };
 
@@ -92,14 +93,18 @@ export function stepGun(dt: number, camera: THREE.PerspectiveCamera, manned: boo
     gun.pitch += (0.06 + Math.min(0.3, Math.hypot(dx, dz) / 420) - gun.pitch) * k;
   }
   for (const b of gun.balls) {
-    if (!b.on) continue;
-    b.v.y -= DROP * dt;
-    b.at.addScaledVector(b.v, dt);
-    b.left -= dt;
-    const ground = surfaceBlockAt(b.at.x, b.at.z).groundY as number, face = seaFaceAt(b.at.x, b.at.z);
-    const wet = b.at.y < face && ground < face;
-    if (b.left <= 0 || wet || b.at.y < ground + 0.4 || struck(b.at)) land(b, wet);
+    // In strides shorter than anything it could hit: on a slow frame it would else be through a lamp and out behind it.
+    const strides = b.on ? Math.max(1, Math.ceil((b.v.length() * dt) / STRIDE_M)) : 0;
+    for (let i = 0; i < strides && b.on; i++) fly(b, dt / strides);
   }
+}
+function fly(b: Ball, dt: number) {
+  b.v.y -= DROP * dt;
+  b.at.addScaledVector(b.v, dt);
+  b.left -= dt;
+  const ground = surfaceBlockAt(b.at.x, b.at.z).groundY as number, face = seaFaceAt(b.at.x, b.at.z);
+  const wet = b.at.y < face && ground < face;
+  if (b.left <= 0 || wet || b.at.y < ground + 0.4 || struck(b.at)) land(b, wet);
 }
 function struck(p: Vec) {
   for (const e of mobsQuery.entities as Iterable<{ position: Vec; health: number; isAlly?: boolean }>) {
