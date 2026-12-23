@@ -1,6 +1,6 @@
 import React from 'react';
 import { Panel, Button, Icon, Modal } from './primitives/index.js';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 
 // One attribution row: label (font/source name) + license tag.
 function CreditRow({ label, license }) {

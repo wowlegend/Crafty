@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { questTitle, questDescription, mobNoun, pluralForm } from './questText.js';
-import { tIn } from '../i18n/i18n.js';
+import { tIn } from '../i18n/i18n.ts';
 import { MOB_TYPES } from './mobTypes.js';
 import { QUEST_LIST } from '../QuestSystem.jsx';
 

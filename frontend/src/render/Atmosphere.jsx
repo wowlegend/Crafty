@@ -10,7 +10,7 @@ import { useRef, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { isCaptureMode } from '../devtest/captureMode.js';
+import { isCaptureMode } from '../devtest/captureMode.ts';
 import {
   moodRef, moodTarget, sampleMood, skyFrameRef, captureCycle, liveCycle, sunDirRef, cloudCoverRef,
   lightningFlashRef,
@@ -23,7 +23,7 @@ import { realDelta } from '../game/worldClock.js';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
 import { resetShadowForConfig } from './shadowReset.js';
 import { TERRAIN_SURFACE } from '../world/terrainSurface.js';
-import { registerTestHook, callTestHook } from '../devtest/testBridge.js';
+import { registerTestHook, callTestHook } from '../devtest/testBridge.ts';
 import { createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch } from './shadowSchedule.js';
 import { CASCADE_SPLITS, disposeCascades, sunCascadeFactory } from './sunCascades.js';
 import { aimShadow, makeShadowAim } from './shadowAim.js';

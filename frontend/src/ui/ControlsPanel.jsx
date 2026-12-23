@@ -2,7 +2,7 @@ import React from 'react';
 import { Panel, Modal, Button, Icon } from './primitives/index.js';
 import { KEY_MAP, KEY_GROUPS, KEY_GROUP_LABEL_KEYS } from '../game/keyMap.js';
 import { hasPower } from '../travel/powers.js';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 
 // The controls panel H opens, generated from KEY_MAP (the binding single source of truth): grouped Move / Combat /
 // Aspects / Panels, each key a keycap chip in the talent panel's vocabulary, each label through t(). An on-demand

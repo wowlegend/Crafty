@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Panel, Icon, Button } from './primitives/index.js';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { CREATURE_DEFS } from '../game/creatureRoster.js';
 import { CREATURES } from '../game/creatures.js';

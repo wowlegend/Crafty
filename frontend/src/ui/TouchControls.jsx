@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { isCaptureMode, getCaptureOpts } from '../devtest/captureMode';
 import { isTouchDevice } from '../input/touchDevice';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { useActiveInput } from '../input/useActiveInput';
 import { useSpellAnchorRight } from '../input/useSpellAnchor';
 import { setIntent, setActive, getInput } from '../input/inputState';

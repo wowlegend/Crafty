@@ -27,7 +27,7 @@ const { Nametags } = await import('../../src/render/Nametags.jsx');
 const { ecs } = await import('../../src/ecs/world.js');
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { mobEntity } = await import('../../src/game/mobTypes.js');
-const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
+const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.ts');
 const { nametagY, NAMETAG_Y } = await import('../../src/night/eliteLook.js');
 
 const added = [];

@@ -1,12 +1,12 @@
 import React from 'react';
-import { useT } from '../../i18n/i18n.js';
+import { useT } from '../../i18n/i18n.ts';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { Button, Icon } from '../../ui/primitives/index.js';
 import { TitleBackdrop } from '../../ui/title/TitleBackdrop.jsx';
 import { Wordmark } from '../../ui/title/Wordmark.jsx';
 import { giveUp, useCoop } from '../session.js';
 import { CardPicker } from './CardPicker.jsx';
-import { COOP_STRINGS } from './coopStrings.js';
+import { COOP_STRINGS } from './coopStrings.ts';
 
 mergeStrings(COOP_STRINGS);
 

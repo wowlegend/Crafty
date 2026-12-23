@@ -2,7 +2,7 @@
 // (the HUD overlay: settings and the hotbar). Both take their values as props, with no store coupling. No panel buttons
 // sit at rest: on desktop the panels open by their keys (game/keyMap.js), on touch from the tray (ui/touchTray.js).
 import React from 'react';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { m } from 'framer-motion';
 import { Slot, Button, Icon } from './primitives/index.js';
 import { isTouchUIMode } from '../input/touchDevice';

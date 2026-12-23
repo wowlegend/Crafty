@@ -9,7 +9,7 @@ import {
   Save
 } from 'lucide-react';
 import { useGameStore } from './store/useGameStore';
-import { useT } from './i18n/i18n.js';
+import { useT } from './i18n/i18n.ts';
 import { mintWorldSeed } from './world/worldMint.ts';
 import { buildSaveData, savePosition } from './game/saveSchema.js';
 import { listWorlds, readWorld, writeWorld, deleteWorld as deleteWorldSave, mintWorldId } from './game/worldSaves.js';

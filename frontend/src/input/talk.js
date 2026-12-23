@@ -4,7 +4,7 @@ import { mobsQuery } from '../ecs/world.js';
 import { GameMethods } from '../GameMethods.js';
 import { notifyDenied } from '../ui/denyToast.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
-import { loadNight } from '../night/nightLoader.js';
+import { loadNight } from '../night/nightLoader.ts';
 import { useGameStore } from '../store/useGameStore';
 import { isCalm } from '../game/vitality.js';
 import { getStance } from '../game/combatStance.js';

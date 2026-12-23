@@ -7,7 +7,7 @@ import { GameMethods } from './GameMethods';
 import { dragonFell } from './missions/story.ts';
 import { weaponMoves } from './game/weapons.js';
 import { dayPhase } from './game/dayPhase.js';
-import { useT } from './i18n/i18n.js';
+import { useT } from './i18n/i18n.ts';
 import React, { useRef, useEffect, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { GameUI } from './ui/GameHud';

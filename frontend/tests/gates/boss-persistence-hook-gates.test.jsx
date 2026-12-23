@@ -6,7 +6,7 @@ import { renderHook, render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { useBossSystem } from '../../src/world/bossSystem.js';
 import { BOSS_CONFIG } from '../../src/game/bossConfig.js';
-import { tIn } from '../../src/i18n/i18n.js';
+import { tIn } from '../../src/i18n/i18n.ts';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { notificationText } from '../../src/ui/notifications.js';
 import { makeDragonLoader, makeLazyDragon, DRAGON_RETRIES, DRAGON_RETRY_MS } from '../../src/render/dragonLoader.js';

@@ -20,7 +20,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { cleanName, colourHex, nameText } from '../names.js';
 import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
 import { FriendKite } from '../../travel/FriendKite.jsx';
-import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture } from './emotes.js';
+import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture } from './emotes.ts';
 
 /** The eye over the soles, m: a friend's record carries the eye. */
 export const EYE_OVER_FEET_M = EYE_HEIGHT_M + BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius + CONTROLLER_OFFSET;

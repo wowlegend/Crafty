@@ -12,9 +12,14 @@
 // instance (e.g. `weather-snow-12`) gets its OWN deterministic stream derived from a
 // fixed base seed + the key string, making the value independent of call order.
 import { makeSeededRandom } from '../game/seededRandom.js';
+import type { Rng } from '../game/simRandom.ts';
+import type { Triple } from '../types/place.ts';
+
+/** What a shot may set: its camera, the touch controls drawn, the damage cue's bearing in radians (0 ahead, +pi/2 right). */
+interface CaptureOpts { camera: { position: Triple; lookAt: Triple }; showTouch: boolean; hitDir: number | null }
 
 let _captureMode = false;
-let _opts = {
+let _opts: CaptureOpts = {
   // A known, fixed camera pose so the follow-cam stops drifting during capture.
   // Elevated ~25° "diorama" down-angle over the spawn terrain (x=0,z=0, surface ≈ y53)
   // instead of an eye-level horizontal stare — so the visual-regression frame actually
@@ -40,7 +45,7 @@ export function getCaptureOpts() {
   return _opts;
 }
 
-export function enterCaptureMode(opts = {}) {
+export function enterCaptureMode(opts: Partial<Omit<CaptureOpts, 'camera'>> & { camera?: Partial<CaptureOpts['camera']> } = {}) {
   _captureMode = true;
   if (opts.camera) _opts = { ..._opts, camera: { ..._opts.camera, ...opts.camera } };
   // showTouch (M2): the mobile.png fixture opts IN to render the touch overlay; default-off keeps
@@ -53,7 +58,7 @@ export function enterCaptureMode(opts = {}) {
   // enterCapture({ hitDir: Math.PI / 2 }) got an empty frame with no error at all. The plumbing is
   // built rather than the branch deleted: the capture render is a real, designed fixture, and the only
   // thing missing was two lines here.
-  if ('hitDir' in opts) _opts = { ..._opts, hitDir: Number.isFinite(opts.hitDir) ? opts.hitDir : null };
+  if ('hitDir' in opts) _opts = { ..._opts, hitDir: Number.isFinite(opts.hitDir) ? opts.hitDir as number : null };
   return _opts;
 }
 
@@ -74,6 +79,6 @@ export { makeSeededRandom };
  *   const rnd = captureRandom(`weather-snow-${i}`);
  *   const x = (rnd() - 0.5) * 40;
  */
-export function captureRandom(key) {
+export function captureRandom(key: string): Rng {
   return _captureMode ? makeSeededRandom(key) : Math.random;
 }

@@ -3,7 +3,7 @@ import { GameMethods } from '../GameMethods';
 import { useGameStore, EQUIPMENT_STATS } from '../store/useGameStore';
 import { useShallow } from 'zustand/react/shallow';
 import { BLOCK_TYPES } from '../world/Blocks';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { Panel, Button, Slot, Icon, SpellRing, Slider, Modal } from './primitives/index.js';
 import { Grid, Square, Layers, Grid3x3, Box, Trash2, Map as MapIcon } from 'lucide-react';
 import { getItemRarity } from '../data/items.js';

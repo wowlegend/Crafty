@@ -8,7 +8,7 @@ import { subscribeMobKill } from '../../src/game/mobKillBus.js';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { worldNow } from '../../src/game/worldClock.js';
 import { setSimSeed } from '../../src/game/simRandom.js';
-import { loadNight } from '../../src/night/nightLoader.js';
+import { loadNight } from '../../src/night/nightLoader.ts';
 import { currentBeat } from '../../src/night/questSpine.js';
 import { CRATE } from '../../src/game/crates.ts';
 

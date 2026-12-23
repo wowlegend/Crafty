@@ -3,7 +3,7 @@
 // reads the store's locale, and the rest are English until they are routed too. The
 // aspect-locked text TEACHES the unlock path (Talents, in Character on Tab) — the load-bearing legibility win for a
 // fresh player who presses a not-yet-unlocked Aspect verb and used to get dead silence.
-import { t } from '../i18n/i18n.js';
+import { t } from '../i18n/i18n.ts';
 
 export function deniedReason(kind, ctx = '') {
   switch (kind) {

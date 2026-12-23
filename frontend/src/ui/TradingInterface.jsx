@@ -4,7 +4,7 @@ import { useGameStore } from '../store/useGameStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameSounds } from '../SoundManager';
 import { Panel, Button, Icon, Toast, Modal } from './primitives/index.js';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { sellable } from '../game/merchant.js';
 import { spares } from '../game/crates.js';
 import './crates/armsStrings.js';

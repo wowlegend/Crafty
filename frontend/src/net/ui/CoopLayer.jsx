@@ -3,7 +3,7 @@
 // friends or comes by an invite (the store's withFriends), its own chunk.
 import React, { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.js';
+import { useT } from '../../i18n/i18n.ts';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { Button } from '../../ui/primitives/index.js';
 import { ON_WORLD_TEXT } from '../../ui/onWorldText.js';
@@ -15,8 +15,8 @@ import { GameMethods } from '../../GameMethods';
 import { useGameSounds } from '../../SoundManager';
 import { colourHex, nameText } from '../names.js';
 import { arrive, currentPlay, emote, goHome, letIn, ping, turnAway, useCoop } from '../session.js';
-import { EMOTES, EMOTE_KINDS } from './emotes.js';
-import { COOP_STRINGS } from './coopStrings.js';
+import { EMOTES, EMOTE_KINDS } from './emotes.ts';
+import { COOP_STRINGS } from './coopStrings.ts';
 import { DuelHud, answerDuel, askForDuel, askedToDuel } from './DuelHud.jsx';
 import { Icon } from '../../ui/primitives/Icon.jsx';
 import { act } from '../role.js';

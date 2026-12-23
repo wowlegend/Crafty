@@ -1,7 +1,9 @@
-// nightLoader.js — the boot chunk's one door to the First Night's chunk (night/night.js, DECISIONS 2026-11-01 (W3-A PR C)
+// nightLoader.ts — the boot chunk's one door to the First Night's chunk (night/night.js, DECISIONS 2026-11-01 (W3-A PR C)
 // item 498): fetched once the world is built, so a player on the title, or in the build before the first frame, never
 // pays for it, and installed once.
-import { useGameStore } from '../store/useGameStore';
+import type { StoreApi } from 'zustand';
+import type { GameState } from '../store/gameState.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
 import { onceRetrying } from '../ui/panels/lazyPanels.js';
 
 /** The night's chunk, imported once (and again after a failure: onceRetrying) and installed when it arrives. */
@@ -12,8 +14,8 @@ export const loadNight = onceRetrying(() => import('./night.js').then((m) => m.i
  * stands): at once when it already is, else on the first write that builds it. A failed fetch is silent here; a later
  * loadNight() call, from whatever needs the night, tries again. Returns the unsubscribe.
  */
-export function loadNightWhenBuilt(store = useGameStore, load = loadNight) {
-  const go = (s) => {
+export function loadNightWhenBuilt(store: Pick<StoreApi<GameState>, 'getState' | 'subscribe'> = useGameStore, load: () => Promise<unknown> = loadNight) {
+  const go = (s: GameState) => {
     if (s.isSpawnChunkLoaded) load().catch(() => {});
     return s.isSpawnChunkLoaded;
   };

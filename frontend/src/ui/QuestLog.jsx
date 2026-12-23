@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, Panel, Icon, Button } from './primitives/index.js';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { questTitle, questDescription } from '../game/questText.js';
 

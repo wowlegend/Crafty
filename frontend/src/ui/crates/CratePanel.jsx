@@ -8,7 +8,7 @@ import { m } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore';
 import { Panel, Button, Icon, Modal, Slot } from '../primitives/index.js';
-import { useT } from '../../i18n/i18n.js';
+import { useT } from '../../i18n/i18n.ts';
 import { ItemIcon } from '../panels/itemUi';
 import { itemPicture } from '../panels/itemPictures.ts';
 import { RARITY_FILL } from '../../theme/tokens.js';

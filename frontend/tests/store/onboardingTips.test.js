@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ONBOARDING_TIPS, replayOnboardingTips } from '../../src/game/onboardingTips.js';
 import { toNotification, notificationText } from '../../src/ui/notifications.js';
 import { STRINGS } from '../../src/i18n/strings.js';
-import { tIn } from '../../src/i18n/i18n.js';
+import { tIn } from '../../src/i18n/i18n.ts';
 
 // A new player reads the first two at the start (App.jsx, night/firstFight.ts), and How to Play says all three again.
 describe('the first session\'s tips', () => {

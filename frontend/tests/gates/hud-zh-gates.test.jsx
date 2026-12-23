@@ -31,7 +31,7 @@ import { Compass } from '../../src/ui/Compass.jsx';
 import { SimpleLevelUpEffect } from '../../src/SimpleExperienceSystem.jsx';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
-import { exitCaptureMode } from '../../src/devtest/captureMode.js';
+import { exitCaptureMode } from '../../src/devtest/captureMode.ts';
 import { ControlsCard, ControlsHint } from '../../src/ui/CombatInstructions.jsx';
 import { KEY_MAP } from '../../src/game/keyMap.js';
 import { toNotification } from '../../src/ui/notifications.js';

@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore';
 import { useGameSounds } from '../../SoundManager';
 import { Panel, Button, Icon, Toast, Modal } from '../primitives/index.js';
-import { useT } from '../../i18n/i18n.js';
+import { useT } from '../../i18n/i18n.ts';
 import { BLOCK_TYPES } from '../../world/Blocks';
 import { forgeOffers, bestBlade, WEAPON_LINE } from '../../game/forge.js';
 import { relicTier, RELIC_MAX_TIER } from '../../game/relics.js';

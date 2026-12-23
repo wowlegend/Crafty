@@ -1,4 +1,4 @@
-// leanScene.js: a DEV-only lighter scene for e2e specs whose subject is the game's rules, not its look.
+// leanScene.ts: a DEV-only lighter scene for e2e specs whose subject is the game's rules, not its look.
 //
 // CI's software rasteriser draws a world frame of about 440,000 triangles at 2 to 6 frames a second, and one CI
 // processor runs it at half that, where specs that watch a night play out run past their budgets
@@ -7,6 +7,15 @@
 // landmarks. Hiding a mesh changes only what is drawn: colliders, mob floors, raycasts against Rapier and the store
 // are untouched. The shadow map keeps the last one drawn instead of redrawing every caster each frame.
 
+import type { Camera, Object3D } from 'three';
+
+/** What is asked of a renderer here, three's WebGL one or its WebGPU one. */
+interface Drawer {
+  shadowMap?: { autoUpdate?: boolean };
+  userData?: { blind?: boolean; seeAgain?(): void };
+  render(scene: Object3D, camera: Camera): unknown;
+}
+
 /** The scenery a rules spec never reads, by name (render/TreeField.jsx, world/FarField.jsx, LandmarkField.jsx). */
 export const LEAN_PART = /^(trees-|far-field$|far-horizon$|landmark-field$)/;
 
@@ -14,7 +23,7 @@ export const LEAN_PART = /^(trees-|far-field$|far-horizon$|landmark-field$)/;
  * Hide every part `LEAN_PART` names under `scene` and freeze `renderer`'s shadow map. Returns how many parts it hid
  * now (a part already hidden is not counted again) and whether the shadow map is frozen.
  */
-export function applyLean(scene, renderer) {
+export function applyLean(scene: Object3D | null | undefined, renderer: Drawer | null | undefined) {
   let hidden = 0;
   scene?.traverse((o) => {
     if (o.visible && LEAN_PART.test(o.name || '')) {
@@ -33,13 +42,13 @@ export function applyLean(scene, renderer) {
  * would have, and no draw call is made. For a spec that reads no pixel and no draw: the frame loop, the store, Rapier
  * and every useFrame still run. Returns whether it took effect (once per renderer).
  */
-export function blindRender(renderer) {
+export function blindRender(renderer: Drawer | null | undefined) {
   if (!renderer || renderer.userData?.blind) return false;
-  renderer.userData = renderer.userData || {};
-  renderer.userData.blind = true;
+  const kept = renderer.userData = renderer.userData || {};
+  kept.blind = true;
   const drawn = renderer.render;
-  renderer.userData.seeAgain = () => { renderer.render = drawn; renderer.userData.blind = false; };
-  renderer.render = function blindFrame(scene, camera) {
+  kept.seeAgain = () => { renderer.render = drawn; kept.blind = false; };
+  renderer.render = function blindFrame(scene: Object3D, camera: Camera) {
     if (scene?.matrixWorldAutoUpdate !== false) scene?.updateMatrixWorld();
     if (camera && camera.parent === null && camera.matrixWorldAutoUpdate !== false) camera.updateMatrixWorld();
   };
@@ -51,7 +60,7 @@ export function blindRender(renderer) {
  * the first pass's result. Calling it again keeps the one timer. `blind` also stops every draw (blindRender), and `see`
  * starts them again (scripts/play/film.mjs draws only the frames it shoots).
  */
-export function holdLean(scene, renderer, { everyMs = 1000, blind = false, see = false } = {}) {
+export function holdLean(scene: Object3D, renderer: Drawer | null | undefined, { everyMs = 1000, blind = false, see = false } = {}) {
   if (see) renderer?.userData?.seeAgain?.();
   const first = applyLean(scene, renderer);
   if (!scene.userData.leanTimer) scene.userData.leanTimer = setInterval(() => applyLean(scene, renderer), everyMs);

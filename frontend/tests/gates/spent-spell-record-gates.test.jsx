@@ -62,7 +62,7 @@ vi.mock('../../src/SoundManager', () => ({
 const { EnhancedMagicSystem } = await import('../../src/EnhancedMagicSystem.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { GameMethods } = await import('../../src/GameMethods.js');
-const { callTestHook, _resetBridge } = await import('../../src/devtest/testBridge.js');
+const { callTestHook, _resetBridge } = await import('../../src/devtest/testBridge.ts');
 const { ecs } = await import('../../src/ecs/world.js');
 
 const FLOOR = 12; // the ground probe's floor everywhere; a spell lands within 0.5 of it

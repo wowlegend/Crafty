@@ -8,7 +8,7 @@ import { useGameStore } from '../store/useGameStore';
 import { registerVoices } from '../SoundManager.jsx';
 import { mergeStrings } from '../night/nightStrings.js';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
-import { registerTestHook } from '../devtest/testBridge.js';
+import { registerTestHook } from '../devtest/testBridge.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { notifyDenied } from '../ui/denyToast.js';
 import { mobsQuery } from '../ecs/world';

@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
-import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
+import { COOP_STRINGS } from '../../src/net/ui/coopStrings.ts';
 import { classifyKeys, deadKeys, tallyKinds } from '../../src/i18n/keyReachability.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));

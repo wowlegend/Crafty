@@ -15,7 +15,7 @@ import { CALM_REGEN_MS } from '../../src/game/vitality.js';
 // The night chunk, as a promise the test resolves when it chooses: a press before it arrives must wait for it.
 let arrive;
 const loadNight = vi.fn(() => new Promise((resolve) => { arrive = resolve; }));
-vi.mock('../../src/night/nightLoader.js', () => ({ loadNight: () => loadNight() }));
+vi.mock('../../src/night/nightLoader.ts', () => ({ loadNight: () => loadNight() }));
 const { talkToNearest, KINDLE_RANGE } = await import('../../src/input/talk.js');
 
 const S = () => useGameStore.getState();

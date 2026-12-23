@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { materialColor, positionWorld, cameraPosition, normalize, vec4, float } from 'three/tsl';
 import { useGameStore } from '../store/useGameStore';
-import { isCaptureMode } from '../devtest/captureMode.js';
+import { isCaptureMode } from '../devtest/captureMode.ts';
 import { realDelta } from '../game/worldClock.js';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND, CYCLE_UNITS } from '../game/dayNight.js';
 import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.js';

@@ -7,7 +7,7 @@
 // normally already there; a panel opened before that renders nothing for the moment the chunk takes (Suspense).
 import { lazy, createElement, Component, useRef } from 'react';
 import { useGameStore } from '../../store/useGameStore';
-import { t } from '../../i18n/i18n.js';
+import { t } from '../../i18n/i18n.ts';
 
 /**
  * `load`, run at most once while it is pending or has succeeded; a REJECTED load is forgotten, so the next call

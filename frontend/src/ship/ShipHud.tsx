@@ -2,7 +2,7 @@
 // her wheel, which keys sail her. On touch the line is a button.
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { isTouchDevice } from '../input/touchDevice.js';
 import { talk } from '../input/talk.js';
 

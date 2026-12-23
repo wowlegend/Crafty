@@ -15,7 +15,7 @@ import { getStance } from '../game/combatStance.js';
 import { worldNow } from '../game/worldClock.js';
 import { getInput } from '../input/inputState.js';
 import { isCaptureMode } from '../devtest/captureMode';
-import { registerTestHook } from '../devtest/testBridge.js';
+import { registerTestHook } from '../devtest/testBridge.ts';
 import { riding } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.js';
 import { loadedChunkSet, chunkOf } from '../world/loadedChunks.js';

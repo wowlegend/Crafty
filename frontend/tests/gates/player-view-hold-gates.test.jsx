@@ -63,7 +63,7 @@ const { setIntent, setActive, resetInput } = await import('../../src/input/input
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 const { ROAR_COST } = await import('../../src/game/ember.js');
 const seamMod = await import('../../src/render/lookbookSeam.js');
-const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
+const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.ts');
 
 beforeAll(async () => {
   await RAPIER.init();

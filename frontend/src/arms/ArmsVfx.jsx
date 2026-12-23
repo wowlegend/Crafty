@@ -16,7 +16,7 @@ import { bodySizeOf } from '../game/mobSlide.js';
 import { weaponByName } from '../game/weapons.js';
 import { BASE_CAPSULE } from '../game/beasts.js';
 import { heldBlade } from '../render/heldItems.js';
-import { t } from '../i18n/i18n.js';
+import { t } from '../i18n/i18n.ts';
 import { CRACK_MS, freezeSea, ICE_TOP, resetIce, slabs, stepIce } from './iceWalk.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { useRapier } from '@react-three/rapier';

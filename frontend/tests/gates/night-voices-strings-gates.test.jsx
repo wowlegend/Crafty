@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { render, cleanup, act } from '@testing-library/react';
 import { SoundProvider, useSounds, registerVoices } from '../../src/SoundManager';
 import { VOICES } from '../../src/audio/synthVoices';
-import { t, tIn } from '../../src/i18n/i18n.js';
+import { t, tIn } from '../../src/i18n/i18n.ts';
 import { mergeStrings } from '../../src/night/nightStrings.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { useGameStore } from '../../src/store/useGameStore';

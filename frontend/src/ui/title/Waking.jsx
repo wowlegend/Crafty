@@ -1,4 +1,4 @@
-import { useT } from '../../i18n/i18n.js';
+import { useT } from '../../i18n/i18n.ts';
 import { TitleBackdrop } from './TitleBackdrop.jsx';
 
 /** What a player who pressed Play first waits on: the title's painting, still, and one line. */

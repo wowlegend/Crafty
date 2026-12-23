@@ -7,7 +7,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { worldNow } from '../game/worldClock.js';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { HOLD, holdProgress } from './shrineHold.js';
 
 const EMBER = '#FFB347';

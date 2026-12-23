@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CRATE_WEAPONS, ALL_WEAPONS, CRATE_RARITIES, SWORD_MOVES, weaponMoves, weaponBase, giantOf, TEMPER_MAX } from './weapons.js';
 import { ODDS, GUARANTEE, EMPTY_CRATES, liveCrates, rollCrate, reelStrip, forgeable, forgeCopies, copiesOf, sellSpare, cratesUntil } from './crates.js';
-import { makeSeededRandom } from '../devtest/captureMode.js';
+import { makeSeededRandom } from '../devtest/captureMode.ts';
 import { getItemSlot, getWeaponBaseDamage } from './equipment.js';
 import { getItemRarity, getItemIcon } from '../data/items.js';
 

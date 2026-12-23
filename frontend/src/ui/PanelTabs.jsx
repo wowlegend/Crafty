@@ -1,5 +1,5 @@
 import React from 'react';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { PANEL_GROUPS, openTab } from './panelGroups.js';
 
 // The strip of tabs over Character and Journal (ui/panelGroups.js): each tab is the panel that was there before, so a

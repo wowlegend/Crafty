@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { isTouchUIMode } from '../input/touchDevice';
 import { KEY_MAP } from '../game/keyMap.js';
-import { useT } from '../i18n/i18n.js';
+import { useT } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore';
 
 // The controls at rest, from KEY_MAP (the binding single source of truth). Three surfaces show the controls (the HUD

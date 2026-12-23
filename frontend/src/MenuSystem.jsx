@@ -24,10 +24,10 @@ import { Icon, Button } from './ui/primitives/index.js';
 import { PanelTabs } from './ui/PanelTabs.jsx';
 import { panelWrites, applyPanelWrites } from './ui/panelGroups.js';
 import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen } from './ui/panelState.js';
-import { isCaptureMode } from './devtest/captureMode.js';
+import { isCaptureMode } from './devtest/captureMode.ts';
 import { isTouchDevice } from './input/touchDevice';
 import { requestGameLock } from './input/pointerLock.js';
-import { useT } from './i18n/i18n.js';
+import { useT } from './i18n/i18n.ts';
 import { useGameStore } from './store/useGameStore';
 import { TitleScreen } from './ui/title/TitleScreen.jsx';
 
