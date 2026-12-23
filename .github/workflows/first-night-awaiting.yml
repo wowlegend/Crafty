@@ -6,31 +6,11 @@ name: First Night, awaiting beats
 # its piece of a beat (N5's siege in beat b) proved it nowhere but in a session with a browser, and the cloud session
 # has none. NOT A REQUIRED CHECK: `ci ok` (ci.yml) does not need it; a red here is the unit's work to finish, read in the
 # run's log (each beat prints the reds it recorded).
+# By hand and once a day: its three macOS jobs are three of the account's five macOS runners. A session tuning the night
+# starts it on its branch: gh api -X POST repos/wowlegend/crafty/actions/workflows/first-night-awaiting.yml/dispatches -f ref=<branch>
 on:
-  # On main, not on pull requests: its three macOS jobs took three of the account's five macOS runners on every push.
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/first-night-awaiting.yml'
-      - 'frontend/src/night/**'
-      - 'frontend/src/game/lights.js'
-      - 'frontend/src/game/mobStateSync.js'
-      - 'frontend/src/workers/ai.worker.js'
-      - 'frontend/src/systems/SpawnerSystem.jsx'
-      - 'frontend/src/systems/AIWorkerSystem.jsx'
-      - 'frontend/src/systems/spawnMob.js'
-      - 'frontend/src/game/mobTypes.js'
-      - 'frontend/src/world/**'
-      - 'frontend/tests/e2e/first-night.spec.js'
-      - 'frontend/tests/e2e/night-beast-regen.spec.js'
-      - 'frontend/tests/e2e/captain-dawn-respawn.spec.js'
-      - 'frontend/tests/e2e/lantern-ward-lend.spec.js'
-      - 'frontend/tests/e2e/respawn-mined.spec.js'
-      - 'frontend/tests/e2e/lantern-by-hand.spec.js'
-      - 'frontend/tests/e2e/_firstNight*.js'
-      - 'frontend/scripts/visual/first-night.mjs'
-      - 'frontend/scripts/visual/_firstNight.mjs'
-      - 'frontend/src/render/lookbookSeam.js'
+  schedule:
+    - cron: '40 9 * * *'
   workflow_dispatch:
 
 permissions:
