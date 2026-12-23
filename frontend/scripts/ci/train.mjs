@@ -126,8 +126,9 @@ function carryOn() {
 
 /** Take the cars from `i` back off the line. Their PRs keep the label, so they board again. */
 function drop(i, why) {
-  for (const car of line.splice(i)) {
+  for (const [k, car] of line.splice(i).entries()) {
     log(`car ${car.n} (${names(car.riders)}) is off the line: ${why}`);
+    if (car.live && k) tried = 0; // the one ahead of it is to blame
     const run = runOf(car.sha, CAR);
     if (run && run.status !== 'completed') { try { api(`repos/${REPO}/actions/runs/${run.id}/cancel`, '-X', 'POST'); } catch { /* it just ended */ } }
     tryGit('push', '--quiet', 'origin', '--delete', car.branch);
@@ -213,7 +214,9 @@ function arrive(i, labelled) {
   try {
     // Vercel builds what a push ends on, so a car that goes live is pushed by itself before the ones behind it.
     for (const c of line.slice(0, i)) {
-      if (!c.live || wordOf(c.sha, CAR) !== 'green') continue;
+      if (!c.live) continue;
+      // One behind it was quicker, and main ends on that: the next car to leave goes live in its place.
+      if (wordOf(c.sha, CAR) !== 'green') { tried = 0; continue; }
       setStatus(c.sha, 'success', 'ci ok', 'every job of the run passed');
       git('push', '--quiet', 'origin', `${c.sha}:refs/heads/main`);
       shown = Date.now();
