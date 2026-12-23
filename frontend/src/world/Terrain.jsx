@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { useGameSounds } from '../SoundManager';
 import { RigidBody, TrimeshCollider, useRapier, useAfterPhysicsStep } from '@react-three/rapier';
-import TerrainWorker from './terrain.worker.js?worker';
+import { startTerrain } from './terrainStream.js';
 import { BlockParticleSystem } from './BlockParticleSystem';
 import { activeTerrainMaterial } from './terrainMaterial.js';
 import { isCaptureMode } from '../devtest/captureMode';
@@ -16,7 +16,6 @@ import { frameElapsed } from '../devtest/captureClock.js';
 import { Outlines } from '../render/Outlines.jsx';
 import { OUTLINE } from '../render/characterStyle';
 import { TIERS } from '../render/quality';
-import { renderDistanceFor } from '../render/tierGovernor.js';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 // A chest beacon mounts and unmounts with its chest: from the fixed light pool, so the light count never changes.
 import { PooledLight, WorldPointLight } from '../render/lightPool.jsx';
@@ -35,9 +34,7 @@ import { readReticle } from '../input/reticle.js';
 import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.js';
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
 import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, CHUNK_SIZE } from './loadedChunks.js';
-import { createChunkStreamer, footingChunks } from './chunkStreamer.js';
 import { createGroundIndex } from './groundIndex.js';
-import { groundMode } from './groundMode.js';
 import { loadedTrees } from './loadedTrees.js';
 
 // The authored trees load with their models and the glTF loader, after the world first draws.
@@ -48,14 +45,10 @@ const MeadowDriver = React.lazy(() => import('../render/Meadow.jsx').then((m) =>
 
 // How often the streamer looks at where the player is. A base run crosses a chunk in over a second.
 const FOLLOW_MS = 100;
-const SPAWN_CORNER = Object.freeze({ x: 0, z: 0 });
 
-/** How many layers of the meadow a tier draws: the worker builds no more. */
-const meadowLayersFor = (tier) => (TIERS[tier] || TIERS.low).meadow.layers;
-
-const worker = new TerrainWorker();
-let meadowLayers = meadowLayersFor(useGameStore.getState().qualityTier);
-worker.postMessage({ type: 'init', payload: { seed: useGameStore.getState().worldSeed, ground: groundMode(), meadowLayers } });
+// Already at work since the title (index.jsx); started here where a page has no title.
+const terrain = startTerrain();
+const { worker, streamer } = terrain;
 // The placement numbering the worker echoes on its meshes lives exactly as long as the worker (world/placedCellColliders.js).
 const nextEditSeq = createEditSeq();
 // The build verbs' answers from the worker (a batch's cells_edited, a lone removal's block_broken), heard for as long as
@@ -467,21 +460,15 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         });
     }, []);
 
-    const [chunks, setChunks] = useState({});
-    // Which chunks are asked for, in what order, and when each lands (world/chunkStreamer.js). One for the world's life, so a
-    // wipe of the chunks is a wipe of the record of having asked for them.
-    const streamer = React.useMemo(() => createChunkStreamer({
-        request: (cx, cz) => worker.postMessage({ type: 'generate', payload: { cx, cz } }),
-        unload: (cx, cz) => worker.postMessage({ type: 'unload', payload: { cx, cz } }),
-        publish: setChunks,
-    }), []);
+    // Which chunks are asked for, in what order, and when each lands is the streamer's (world/chunkStreamer.js).
+    const [chunks, setChunks] = useState(terrain.standing);
     // DEV-only: how many chunks the streamer has asked the worker for that are not yet mounted. The worker answers an
     // edit after the generations queued before it, so a test that judges how soon a click's edit lands waits for 0 first
     // (tests/e2e/first-night.spec.js). Tree-shaken in production with the bridge.
     useEffect(() => {
         if (!import.meta.env.DEV) return;
         registerTestHook('readChunksInFlight', () => streamer.pending());
-    }, [streamer]);
+    }, []);
 
     // The mounted set lives in world/loadedChunks.js — the far field hole-punches itself by it (R3.9), and it is
     // the same Set getGeneratedChunks hands the spawner, so no consumer holds a private copy that can disagree.
@@ -497,6 +484,14 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     // chunk's trimesh is removed (their cleanups run before this effect), so the ground probe can answer only from the new
     // world, and the Player's hold on the loaded position may ask it (store worldReloading).
     const reloadWipeRef = useRef(false);
+    // Before the effect below, which must see a wipe made before this mounted.
+    useEffect(() => terrain.show({
+        publish: setChunks,
+        wiped: () => {
+            reloadWipeRef.current = true;
+            placedCells.clear();
+        },
+    }), [placedCells]);
     useEffect(() => {
         if (!reloadWipeRef.current) return;
         reloadWipeRef.current = false;
@@ -511,51 +506,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         };
     }, [chunks]);
 
-    // Expose worker to Zustand store. Through the setter: a world loaded before this mount (the context-loss resume, at App
-    // mount) is waiting to send its block edits, and the setter delivers them before the streamer asks for a chunk.
-    useEffect(() => {
-        useGameStore.getState().setTerrainWorker(worker);
-        return () => {
-            useGameStore.getState().setTerrainWorker(null);
-        };
-    }, []);
-
-    // Worker message listener
-    useEffect(() => {
-        const handleMessage = (e) => {
-            const { type, payload } = e.data;
-            if (type === 'chunk_mesh') {
-                // In play a new chunk waits for its frame (the useFrame below). Before the world is built, behind the title
-                // (which draws 10 frames a second) and in a hidden tab (none) it lands as it comes.
-                const st = useGameStore.getState();
-                streamer.arrived(payload, { hold: st.isSpawnChunkLoaded && !st.titleCovering && document.visibilityState === 'visible' });
-                markSpawnReady();
-            } else if (type === 'chunk_meadow') {
-                streamer.regrown(payload);
-            } else if (type === 'load_modifications_done') {
-                // Wipe the live world so the worker can re-stream it with the save's block edits applied.
-                // The loaded-chunk registry empties itself as each ChunkMesh unmounts (its layout-effect cleanup),
-                // at the commit that removes it — clearing it here, BEFORE that commit, left the old chunks drawn
-                // with the far field no longer punched out beneath them (review #3, R4.3).
-                reloadWipeRef.current = true;
-                streamer.wipe();
-                placedCells.clear();
-            }
-        };
-        // The world is built once the ground a body will stand on is in: every chunk round the spawn's corner, or round
-        // the place a load stands the player (footingChunks), not the origin's chunk alone.
-        const markSpawnReady = () => {
-            const st = useGameStore.getState();
-            if (st.isSpawnChunkLoaded) return;
-            const at = st.resumeSpawn ?? SPAWN_CORNER;
-            if (footingChunks(at.x, at.z).every((key) => streamer.has(key))) st.setIsSpawnChunkLoaded(true);
-        };
-        worker.addEventListener('message', handleMessage);
-        worker.addEventListener('error', streamer.lost);
-        return () => { worker.removeEventListener('message', handleMessage); worker.removeEventListener('error', streamer.lost); };
-    }, [placedCells, streamer]);
-
-    useFrame(() => streamer.landFrame());
+    useFrame(terrain.landFrame);
 
     useEffect(() => {
         useGameStore.getState().setGetGeneratedChunks(loadedChunkSet);
@@ -579,23 +530,17 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     useEffect(() => {
         let timer = null;
         const tick = () => {
-            const tier = useGameStore.getState().qualityTier;
-            if (meadowLayersFor(tier) !== meadowLayers) {
-                meadowLayers = meadowLayersFor(tier);
-                worker.postMessage({ type: 'meadow_layers', payload: { layers: meadowLayers } });
-            }
-            const radius = renderDistanceFor(tier, useGameStore.getState().renderDistancePin);
             const e = camera.matrixWorld.elements;
             const l = Math.hypot(e[8], e[10]) || 1;
             const at = useGameStore.getState().resumeSpawn ?? camera.position;
-            streamer.follow({ x: at.x, z: at.z, hx: -e[8] / l, hz: -e[10] / l, radius });
+            terrain.follow({ x: at.x, z: at.z, hx: -e[8] / l, hz: -e[10] / l });
             streamer.cull();
             if (document.visibilityState !== 'visible') streamer.landAll();
             timer = setTimeout(tick, FOLLOW_MS);
         };
         tick();
         return () => clearTimeout(timer);
-    }, [camera, streamer]);
+    }, [camera]);
 
     // #72 VERB ROUTER: Terrain no longer listens to the mouse (the double-fire defect — design:
     // docs/superpowers/specs/2026-06-10-crafty-72-verb-router-design.md). It OWNS the single 8m

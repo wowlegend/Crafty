@@ -240,9 +240,9 @@ export const useGameStore = create((set, get) => ({
     setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
-    // Published by world/Terrain.jsx when the world mounts (null when it unmounts). A world LOADED before that — the
-    // context-loss resume runs at App mount, before the Canvas's children exist — had no worker to send its block edits
-    // to: loadWorldData marks them pending and the publish delivers them, ahead of the streamer's first chunk request.
+    // Published by world/terrainStream.js as it starts the worker. The world the page opens with is loaded before that
+    // (game/worldBoot.js) and has no worker to send its block edits to: loadWorldData marks them pending and the publish
+    // delivers them, ahead of the streamer's first chunk request.
     setTerrainWorker: (worker) => {
         set({ terrainWorker: worker });
         if (worker && get()._worldEditsPending) {
