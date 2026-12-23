@@ -15,3 +15,7 @@ worker's own 9 x 9 grid would have done for flat walls, but it knows nothing of 
 
 Everfrost's freeze and a shattered monster's shards still pass walls: they are cold and splinters, not a blow, and what is
 frozen behind a wall cannot be struck there.
+
+A spell in flight asks it for whoever stands near its path, and a thrown block ends at the ground it meets. A mission's
+shut gate or door fills its cells in the same index while it is shut (`missions/ShutDoor.tsx`), so a monster stops at it
+and no blow passes it; the cells go when it opens.

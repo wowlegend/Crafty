@@ -16,6 +16,7 @@ import { sanitize, stoneHome } from './rules.ts';
 import { SLABBACK, type TowerRun } from './run.ts';
 import { STANDING, movingSolids } from './solids.ts';
 import type { Solid } from './shapes.ts';
+import { ShutDoor } from '../ShutDoor.tsx';
 import { makeVeil } from './turn.ts';
 import {
   COPIES, DOOR_Z, DOWN_H, FRONT, GATE, GLASSES, GREAT_GLASS, HATCHES, PLATE, ROOMS, TOP_N, TREASURE, roomAt, type Copy, type RoomName,
@@ -71,8 +72,11 @@ const Solids = React.memo(function Solids({ run }: RunProps) {
   return COPIES.map((copy) => (
     <group key={copy} position={[0, POSE[copy].y, 0]} rotation={[0, 0, POSE[copy].roll]}>
       <RigidBody type="fixed" colliders={false}>{STANDING[copy].map((s, i) => <Box key={i} solid={s} />)}</RigidBody>
-      {Object.entries(movingSolids(story, copy, (h) => (h === 'works' ? barred : !story.library))).map(([name, [stands, box]]) => (stands
-        ? <RigidBody key={`${name}:${box.at.join()}`} type="fixed" colliders={false}><Box solid={box} /></RigidBody> : null))}
+      {Object.entries(movingSolids(story, copy, (h) => (h === 'works' ? barred : !story.library))).map(([name, [stands, box]]) => {
+        if (!stands) return null;
+        const key = `${name}:${box.at.join()}`;
+        return name === 'gate' || name === 'door' ? <ShutDoor key={key} {...box} /> : <RigidBody key={key} type="fixed" colliders={false}><Box solid={box} /></RigidBody>;
+      })}
     </group>
   ));
 });
