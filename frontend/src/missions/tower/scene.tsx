@@ -9,7 +9,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { WINDUP_MS } from '../../game/attackTelegraph.js';
 import { PooledLight } from '../../render/lightPool.jsx';
-import { siteYaw } from '../sites.js';
+import { siteYaw } from '../sites.ts';
 import { LAMPS } from './inside.ts';
 import { buildNext, builtSoFar, groupOf, models, type Models } from './models.ts';
 import { sanitize, stoneHome } from './rules.ts';

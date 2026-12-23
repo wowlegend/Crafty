@@ -105,11 +105,11 @@ test('each touch button answers at every edge it draws', async ({ page }) => {
 // The touch fixture refuses an ungestured request, but this counts every request, granted or not. On the same
 // touch-capable page a mouse Start still asks, so a trackpad keeps mouse-look (input/pointerLock.js notePress).
 const countLockRequests = () => {
-  window.__lockAsks = 0;
+  window.__lockAsks = [];
   const wrap = Element.prototype.requestPointerLock;
   if (typeof wrap !== 'function') return;
   Element.prototype.requestPointerLock = function requestPointerLock(...args) {
-    window.__lockAsks += 1;
+    window.__lockAsks.push(new Error('asked').stack);
     return wrap.apply(this, args);
   };
 };
@@ -128,7 +128,7 @@ for (const how of ['tap', 'mouse']) {
     await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 });
     await page.waitForTimeout(2000);
     const asks = await page.evaluate(() => window.__lockAsks);
-    if (how === 'tap') expect(asks, 'a finger on Start asked for the pointer lock').toBe(0);
-    else expect(asks, 'a mouse on Start on a touch device asked for no pointer lock').toBeGreaterThan(0);
+    if (how === 'tap') expect(asks, 'a finger on Start asked for the pointer lock').toEqual([]);
+    else expect(asks.length, 'a mouse on Start on a touch device asked for no pointer lock').toBeGreaterThan(0);
   });
 }

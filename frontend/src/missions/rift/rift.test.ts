@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeWorldNoise } from '../../world/worldNoise.js';
 import { landBeforeMissions } from '../../world/heightAt.js';
-import { missionSites, toWorld } from '../sites.js';
+import { missionSites, toWorld } from '../sites.ts';
 import { WORDS } from './words.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { wornPower } from '../../game/relics.ts';

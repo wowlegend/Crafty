@@ -1,9 +1,9 @@
-// hud.jsx — what the missions say on screen: the card for a moment (a power won, a guardian up) and the next step, which
+// hud.tsx — what the missions say on screen: the card for a moment (a power won, a guardian up) and the next step, which
 // leads the quest tracker's line while the player is on a mission's ground. Both mount through the boot chunk's slots.
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
-import { missionRuns } from './live.js';
+import { missionRuns } from './live.ts';
 import { RiftFlash } from './rift/hud.tsx';
 
 const CARD_MS = 9000;
@@ -36,8 +36,8 @@ export function MissionCard() {
 export function MissionObjective() {
   const t = useT();
   const id = useGameStore((s) => s.missionHere);
-  const key = useGameStore((s) => (s.missionHere && s.worldBlocks ? missionRuns()?.[s.missionHere]?.goal() : null));
-  const [kept] = useState(() => ({ key: null }));
+  const key = useGameStore((s) => (s.missionHere && s.worldBlocks ? missionRuns()[s.missionHere]?.goal?.() : null));
+  const [kept] = useState((): { key: string | null } => ({ key: null }));
   if (key) kept.key = key;
   const line = key || kept.key;
   if (!id || !line) return null;
