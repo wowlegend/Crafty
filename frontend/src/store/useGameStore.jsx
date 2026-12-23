@@ -8,6 +8,9 @@ import { foldVerbMods } from '../game/verbMods.js';
 import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
+import { NO_TALLY, liveTally } from '../game/bloodTally.ts';
+import { isBloodNight } from '../game/bloodMoon.js';
+import { GameMethods } from '../GameMethods';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
 import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
 import { aspectUnlockHint } from '../game/aspectHints.js';
@@ -28,6 +31,7 @@ import { liveBook } from '../fishing/book.js';
 import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
 import { hitDirection } from '../game/damageDirection.js';
+import { playerPoint } from '../game/playerPoint.ts';
 import { hurtStopMs } from '../game/hurtFeel.js';
 import { stackHitstop } from '../game/hitstop.js';
 import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.js';
@@ -91,6 +95,7 @@ const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, {}));
 // The locale last asked for: a flip to zh-CN waits for its lines, and a flip back to en meanwhile must win.
 let wantLocale = 'en';
 let _verbModsKey = { talents: undefined, relic: undefined, tiers: undefined, mods: null };
+/** @returns {Readonly<ReturnType<typeof foldVerbMods>>} */
 function verbModsFor(unlockedTalents, relic, relicTiers) {
   const k = _verbModsKey;
   if (!k.mods || k.talents !== unlockedTalents || k.relic !== relic || k.tiers !== relicTiers) {
@@ -253,13 +258,13 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
 
     activeHostilesCount: 0,
-    fightSize: 0, // how many hunt the player, 0 to 3, a while after the last (audio/musicScene.js)
+    fightSize: 0, // how many hunt the player, 0 to 3, or 4 with a boss among them, a while after the last (audio/musicScene.js)
     setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
-    // Published by world/Terrain.jsx when the world mounts (null when it unmounts). A world LOADED before that — the
-    // context-loss resume runs at App mount, before the Canvas's children exist — had no worker to send its block edits
-    // to: loadWorldData marks them pending and the publish delivers them, ahead of the streamer's first chunk request.
+    // Published by world/terrainStream.js as it starts the worker. The world the page opens with is loaded before that
+    // (game/worldBoot.js) and has no worker to send its block edits to: loadWorldData marks them pending and the publish
+    // delivers them, ahead of the streamer's first chunk request.
     setTerrainWorker: (worker) => {
         set({ terrainWorker: worker });
         if (worker && get()._worldEditsPending) {
@@ -352,6 +357,13 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // has been tempered.
     crates: EMPTY_CRATES,
     weaponTemper: {},
+    // The player's own crates lying in the world, dropped and not yet picked up (night/spoils.ts). A save
+    // puts them in the bag, so closing the page on one loses nothing.
+    cratesOut: 0,
+    // What the player has won from the blood moon that is up (game/bloodTally.ts), and how its count, its
+    // coins and its crates are drawn (night/bloodViews.tsx, night/spoilsViews.tsx), published by the night chunk.
+    bloodTally: NO_TALLY,
+    bloodViews: null,
     // Everfrost's charge, 0 to 1 (arms/strike.js). Not saved.
     frostCharge: 0,
     setFrostCharge: (v) => { const next = Math.round(Math.min(1, Math.max(0, v)) * 100) / 100; if (next !== get().frostCharge) set({ frostCharge: next }); },
@@ -523,6 +535,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // the current dial back in, is worse: the ON transition destructively wrote 0 into that very field,
     // so an ON/OFF cycle would latch at 0 forever. There was no slot to restore FROM. Now there is.
     juiceIntensityChoice: 1,
+    // Reduced motion in effect, and the player's own say on it in Settings: null follows the device, and only a say is
+    // saved. It is a switch beside the dial, never read off the dial's 0.
+    reducedMotion: false,
+    reducedMotionChoice: null,
     // FRAME CAP (render/FrameCap.jsx; plan 2026-09-23-crafty-perf-heat-ipad, Task 4). 60 = at most 60 frames a second,
     // on any display; 0 = unlimited (the display's own rate — 120 on a ProMotion laptop, twice the GPU work). The
     // default is 60: Kevin measured an M3 Max's fans at full speed on the uncapped loop. Persisted (settingsPersist).
@@ -535,14 +551,20 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // A panel's full-screen scrim covers the game canvas (render/canvasPace.js paces it to 30). ONE writer: MenuSystem.
     panelCovering: false,
     juiceIntensity: 1,
-    setJuiceIntensity: (v) => set(() => {
+    // Moving the dial under Reduced Motion is asking for the feedback back, so the switch goes off.
+    setJuiceIntensity: (v) => set((st) => {
       const next = Math.max(0, Math.min(1, v));
-      return { juiceIntensityChoice: next, juiceIntensity: next };
+      return { juiceIntensityChoice: next, juiceIntensity: next, ...(st.reducedMotion ? { reducedMotion: false, reducedMotionChoice: false } : null) };
     }),
-    /** The OS preference changed. ON forces 0; OFF restores what the player chose, not a hardcoded 1. */
-    applyReducedMotion: (prefersReduced) => set((st) => ({
-      juiceIntensity: motionIntensity(prefersReduced, st.juiceIntensityChoice ?? 1),
+    /** The switch in Settings: ON silences the feedback, OFF brings back the strength the player had chosen. */
+    setReducedMotion: (on) => set((st) => ({
+      reducedMotion: on, reducedMotionChoice: on, juiceIntensity: motionIntensity(on, st.juiceIntensityChoice),
     })),
+    /** The OS preference changed. ON forces 0; OFF restores what the player chose, not a hardcoded 1. */
+    applyReducedMotion: (prefersReduced) => set((st) => {
+      const on = prefersReduced || st.reducedMotionChoice === true;
+      return { reducedMotion: on, juiceIntensity: motionIntensity(on, st.juiceIntensityChoice ?? 1) };
+    }),
 
     // SOTA M3 #3 audio settings: SFX master volume 0..1 (drives the WebAudio master-bus input gain via a
     // SoundManager effect). musicVolume + masterMuted land in S3b. Default 1 (full).
@@ -672,9 +694,14 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // what it draws (missions/missions.js), null until it installs.
     missions: {},
     missionHere: null,
-    missionOffer: null,
     missionCard: null,
+    missionShot: null, // a filmed moment (missions/shot.ts)
+    havens: [], // the places the missions have mended (missions/mend/mend.ts)
+    callStone: null, journey: null,
+    dragonCalled: false,
     missionViews: null,
+    riftChoosing: false,
+    riftPowers: null, // the player's boons while a run of the Ember Rift lasts (missions/rift/)
     // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
     // chunk's and is not saved: who has her wheel, what the talk key would do about her here (ship/words.ts), and what draws
     // her.
@@ -899,6 +926,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // another (world/worldMint.ts), and a load brings the save's own.
     worldSeed: DEFAULT_WORLD_SEED,
 
+    /** @type {import('../game/spells.ts').SpellId} */
     activeSpell: 'fireball',
     setActiveSpell: (spell) => set({ activeSpell: spell }),
 
@@ -910,7 +938,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     // W3 M-HUD.2: the ability-bar cooldown mirror — a JSON-safe snapshot of the Aspect/dodge cooldown
     // timers written ~6.7x/s from Components.jsx's useFrame (Game-Loop-Isolation: a throttled setState,
-    // never per-frame React state). The HUD AbilityBar reads this, never the component-local SM refs.
+    // never per-frame React state). The HUD reads this (ui/hud/Vitals.jsx EmberVerbs), never the component-local SM refs.
     abilityCooldowns: { grab: null, snare: null, roar: null, imbue: null, dodge: { ready: true, remaining: 0, duration: 0.8 } },
     setAbilityCooldowns: (m) => set({ abilityCooldowns: m }),
 
@@ -918,6 +946,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // JSON-safe transient write from Components.jsx's useFrame (Game-Loop-Isolation) off the aim-cone
     // seam; null when nothing is aimed at. The TargetFrame component is the sole reader.
     targetEntity: null,
+    // The line under the objective and the rounds beside the vitals (ui/hud/Way.jsx ClueLine, ui/hud/Vitals.jsx
+    // EarnedPowers): a clue the player holds, a string or { key, vars }, and the powers earned, [{ id, icon, label }].
+    clue: null,
+    powers: [],
     setTargetEntity: (t) => set({ targetEntity: t }),
 
     // B6 (Phase B, Kevin 2026-06-22): a HUMBLE frontier start so the loot and Forge loop matters: building basics,
@@ -1079,7 +1111,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setShowSeaMap: (show) => set({ showSeaMap: !!show }),
     // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
     // step world/SquadAISystem.jsx calls each squad tick), a bound legendary's crest on the beast form (render/
-    // legendCrests.js, which render/BeastAvatar.jsx draws), and whether the roster is in.
+    // legendCrests.js, which render/BeastAvatar.tsx draws), and whether the roster is in.
     creatureSpawn: null,
     creatureSkillStep: null,
     legendCrest: null,
@@ -1104,7 +1136,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         // persisted). A re-fired dawn for an already-rewarded (or lower) night is a
         // no-op returning null; the caller renders a plain "you survived" toast then.
         if (nightNumber <= state.lastRewardedNight) return null;
-        const reward = dawnReward(nightNumber);
+        // A blood moon's coins are carried by its monsters (night/bloodPay.ts): the morning after one adds none.
+        const reward = dawnReward(nightNumber, isBloodNight(state.worldSeed ?? 0, nightNumber));
         state.grantXP(reward.xp, 'Survived the night');
         state.addCoins(reward.coins);
         state.addToInventory(reward.lootItem, 1);
@@ -1213,7 +1246,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
         const state = get();
-        if (!state.isAlive || state.sparring) return; // a friendly battle costs nobody a real heart
+        if (!state.isAlive || state.sparring || state.missionShot || state.journey) return; // a friendly battle costs nobody a real heart, nor does a filmed moment or a journey
 
         // Ignore damage if player is currently in invincible dodge roll i-frames
         if (state.isPlayerInvincible && state.isPlayerInvincible()) {
@@ -1248,7 +1281,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         // Combat-legibility: when the caller supplies the attacker position, record the screen-relative
         // hit direction (read the live camera yaw + player pos) so the HUD can point you at the threat.
-        const dir = sourcePos ? hitDirection(state.playerPosition, sourcePos, state.gameCamera?.rotation?.y) : null;
+        // From where the player is now: `playerPosition` is five times a second and in whole metres, which beside a monster
+        // is a hit from the wrong side.
+        const dir = sourcePos ? hitDirection(playerPoint(state.gameCamera?.position ?? state.playerPosition), sourcePos, state.gameCamera?.rotation?.y) : null;
         // E-ter: incoming hits now FREEZE, tiered by what the blow actually cost you. Hitstop existed only
         // for outgoing damage, so the player's swings had weight and the enemies' did not — a moss brute's
         // 25 landed exactly like a skitterling's 5. `hurtStopMs` returns 0 for a fully-mitigated hit, so
@@ -1272,6 +1307,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         }, 200);
 
         const newHealth = Math.max(0, state.playerHealth - finalDamage);
+        // A fall in the Ember Rift ends the run and not the player (missions/rift/run.ts).
+        if (newHealth <= 0 && GameMethods.mission?.catches?.()) return;
         set({ playerHealth: newHealth });
         emit(EVENTS.playerHurt, key, amount);
         
@@ -1383,6 +1420,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             const _cut = owed.respec ? respecTalents(_known.unlockedTalents, _known.talentPoints) : _known;
             const _talentRefund = { unlockedTalents: _cut.unlockedTalents, talentPoints: _cut.talentPoints + owed.talentPoints };
             const coins = prog?.coins ?? state.coins;
+            const bloodTally = liveTally(prog?.bloodTally);
             // Siege progression (durable across reload): siege intensity + reward scaling.
             const nightCount = prog?.nightCount ?? state.nightCount;
             const lastRewardedNight = prog?.lastRewardedNight ?? state.lastRewardedNight;
@@ -1455,6 +1493,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 relicTiers,
                 crates,
                 weaponTemper,
+                cratesOut: 0,
+                bloodTally,
                 frostCharge: 0,
                 talentPoints: _talentRefund.talentPoints,
                 unlockedTalents: _talentRefund.unlockedTalents,
@@ -1475,8 +1515,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 missions,
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
-                missionOffer: null,
-                missionCard: null,
+                missionCard: null, missionShot: null, riftPowers: null, riftChoosing: false,
+                callStone: null, journey: null,
+                dragonCalled: boss.called === true,
                 chests,
                 maxHealth,
                 maxMana,

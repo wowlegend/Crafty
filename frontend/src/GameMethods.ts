@@ -10,6 +10,9 @@ import type { Point, Triple } from './types/place.ts';
 import type { createCellEdits } from './world/cellEdits.js';
 import type { createPlacedCellColliders } from './world/placedCellColliders.js';
 
+/** What a blow is made of: the colour it bursts in, and what it does to what it hits (systems/CombatSystem.jsx damageMob). */
+export const DAMAGE_KINDS = ['physical', 'fireball', 'iceball', 'lightning', 'arcane'] as const;
+export type DamageKind = (typeof DAMAGE_KINDS)[number];
 /** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.js). */
 export type DamageSource = 'player' | 'player-dot' | 'ally' | 'friend' | 'hazard';
 export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
@@ -18,7 +21,7 @@ type Tint = string | number | Color;
 interface Methods {
   // systems/CombatSystem.jsx
   /** The mob it hurt, the dragon's combat record for the dragon, or null when the blow did nothing. */
-  damageMob(id: EntityId, damage?: number, type?: string, source?: DamageSource, spawnRing?: boolean): { id?: EntityId; health: number } | null;
+  damageMob(id: EntityId, damage?: number, type?: DamageKind, source?: DamageSource, spawnRing?: boolean): { id?: EntityId; health: number } | null;
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;
@@ -33,7 +36,7 @@ interface Methods {
   cataclysm(kind: string, pos: { x: number; y: number; z: number }): void;
   beastPower(form: string, dealt: number, camera: unknown): boolean;
   /** The nearest mob a shot at `pos` hits. */
-  checkMobCollision(pos: Point, range?: number, excludeIds?: Iterable<EntityId> | null): Mob | null;
+  checkMobCollision(pos: Point, range?: number, excludeIds?: ReadonlySet<EntityId> | null): Mob | null;
   checkMobsInMeleeCone(playerPos: Point, lookDir: Point, range?: number, angleRad?: number): Mob[];
 
   // systems/_npcShared.js, SimpleExperienceSystem.jsx
@@ -42,6 +45,8 @@ interface Methods {
 
   // SimplifiedNPCSystem.jsx: words and bursts over the world
   spawnXPText(amount: number, position: Point): void;
+  /** The purse a blood monster spills, over where it stood (night/bloodPay.ts). */
+  spawnCoinText(coins: number, at: Triple): void;
   spawnAnvilText(position: Point): void;
   spawnPerfectText(position: Point): void;
   spawnLootPop(position: Point, color: Tint): void;
@@ -58,6 +63,10 @@ interface Methods {
 
   // missions/missions.js
   mission: MissionDoor;
+  /** A blow of the player's own landed: once a swing, on the first it reached (missions/rift/run.ts). */
+  blowLanded(mob: Mob): void;
+  /** A thing picked up in the Ember Rift, told with the rest of its wave (missions/rift/run.ts). */
+  riftLoot(item: string): void;
   hasPower(name: Power): boolean;
 
   // ship/ship.ts

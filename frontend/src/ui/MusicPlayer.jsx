@@ -31,7 +31,7 @@ export default function MusicPlayer() {
   const { track, level, musicVolume, masterMuted } = useGameStore(useShallow((s) => ({
     ...musicScene(s), musicVolume: s.musicVolume ?? 1, masterMuted: s.masterMuted || false,
   })));
-  const { musicEnabled, audioContext } = useSounds();
+  const { musicEnabled, audioContext, getMusicBus } = useSounds();
   const tracksRef = useRef(null);
   const wantRef = useRef(null);
   const fadeRef = useRef(null);
@@ -39,8 +39,8 @@ export default function MusicPlayer() {
   // The tracks sound through the shared AudioContext, each through its own GainNode, which is where the fade, the
   // music slider and Mute All act. A media element's own volume is not a control on an iPhone: WebKit locks it on a
   // small screen and reads back 1 (HTMLMediaElement::setVolume), so a fade written there would play at full volume and
-  // Mute All could not silence it. Each GainNode feeds the speakers directly, beside the effects' master bus and its
-  // limiter, where the media elements' own output went: the levels and the balance are the ones Kevin set.
+  // Mute All could not silence it. Each GainNode feeds the speakers beside the effects' master bus and its
+  // limiter, through one gain that only a heavy blow moves (audio/masterBus.js `music`), where the media elements' own output went: the levels and the balance are the ones Kevin set.
   useEffect(() => {
     // This guard is at MOUNT, and capture is enabled AFTER boot by a test-bridge hook that installs in a later
     // effect -- so it has always read false and has never once suppressed anything. It is kept, because it is correct
@@ -50,14 +50,22 @@ export default function MusicPlayer() {
     const tracks = {};
     for (const [key, src] of Object.entries(MUSIC)) {
       const el = new Audio(src);
-      el.loop = true; el.preload = AHEAD.has(key) ? 'auto' : 'none';
+      el.loop = true; el.preload = 'none';
       const source = audioContext.createMediaElementSource(el);
       const gain = audioContext.createGain();
       gain.gain.value = 0;
-      source.connect(gain); gain.connect(audioContext.destination);
+      source.connect(gain); gain.connect(getMusicBus?.() ?? audioContext.destination);
       tracks[key] = { el, source, gain, target: 0, primed: false };
     }
     tracksRef.current = tracks;
+    // A track is as big as the game's code, and one fetched at mount shared the line with it. Until the world stands, a
+    // track is fetched only by being played.
+    const stream = (s) => {
+      if (s.isSpawnChunkLoaded) for (const key of AHEAD) tracks[key].el.preload = 'auto';
+      return s.isSpawnChunkLoaded;
+    };
+    let offBuilt = () => {};
+    if (!stream(useGameStore.getState())) offBuilt = useGameStore.subscribe((s) => { if (stream(s)) offBuilt(); });
     // A play() refused outside a gesture (iOS, and a first visit in Chrome) is asked for again inside the next one, the
     // Start tap included. The same gesture plays and pauses each other track once, because WebKit lifts an element's
     // gesture restriction when it is played inside one (HTMLMediaElement::play), so a later dusk or boss crossfade can
@@ -82,6 +90,7 @@ export default function MusicPlayer() {
       }
     });
     return () => {
+      offBuilt();
       offGesture();
       cancelFade(fadeRef);
       for (const t of Object.values(tracks)) { t.el.pause(); t.source.disconnect(); t.gain.disconnect(); }

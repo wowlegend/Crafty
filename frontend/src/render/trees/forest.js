@@ -1,0 +1,179 @@
+// The standing trees round the player, and which of them each draw holds. A tree of the field (world/loadedTrees.js: its
+// spot, its kind and its seed) gets its own shape, size, heading, lean and hue from its seed; each frame the trees that
+// the view can see are dealt to near, mid and far draws of their shape, two levels sharing a tree while it crosses from
+// one to the next, and the trees whose shadow falls in view to the shadow's draws.
+// The arrays are filled in place: nothing here allocates while the view only turns.
+import * as THREE from 'three';
+import { TREE_KINDS, TREE_STRIDE } from '../../world/treeKinds.js';
+import { VARIANTS } from './growTree.js';
+
+/** By kind: the least and most it is scaled by, the most it leans (metres a metre), and how far its hue wanders. */
+const NATURE = {
+  oak: [0.82, 1.22, 0.06, 0.55], birch: [0.8, 1.18, 0.05, 0.5], maple: [0.8, 1.2, 0.06, 0.6], pine: [0.72, 1.24, 0.025, 0.35], snowpine: [0.7, 1.2, 0.025, 0.25],
+  jungle: [0.8, 1.2, 0.05, 0.45], acacia: [0.85, 1.25, 0.05, 0.4], willow: [0.85, 1.2, 0.04, 0.4], palm: [0.8, 1.2, 0.05, 0.4], snag: [0.8, 1.3, 0.08, 0.2],
+  sapling: [0.7, 1.35, 0.08, 0.7], great: [1.2, 1.38, 0.01, 0.2], coral: [1.22, 1.22, 0.02, 0], coralbare: [1.22, 1.22, 0.02, 0],
+};
+/** Roughly how tall and how wide a kind stands, for the first look at whether it can be seen (growTree.js measures the rest). */
+const SPAN = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.8], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], great: [34.6, 18.4], coral: [9.6, 6.4], coralbare: [9.6, 6.4] };
+
+const frac = (v) => v - Math.floor(v);
+/** The n-th draw from a tree's seed. */
+const draw = (seed, n) => frac(Math.sin((seed + 0.137) * (127.1 + n * 74.7)) * 43758.5453);
+
+/** One tree as the forest keeps it. */
+export function makeTree(x, y, z, kindNo, seed) {
+  const kind = TREE_KINDS[kindNo];
+  if (!kind) return null;
+  const [lo, hi, lean, hue] = NATURE[kind], yaw = draw(seed, 1) * Math.PI * 2, tilt = draw(seed, 2) * Math.PI * 2, lt = lean * draw(seed, 3);
+  const scale = lo + (hi - lo) * draw(seed, 4);
+  const [h, w] = SPAN[kind];
+  // Neighbours share a hue, as one stand grown from one soil does, and each keeps a little of its own.
+  const region = Math.sin(x * 0.043 + Math.sin(z * 0.031) * 1.7) * 0.6 + Math.sin(z * 0.057 + 1.3) * 0.4;
+  return {
+    kind, shape: `${kind}-${Math.floor(draw(seed, 5) * VARIANTS[kind])}`, x, y, z, scale, tall: h * scale, wide: w * scale, born: -1, grown: false,
+    data: [x, y, z, scale, Math.cos(yaw), Math.sin(yaw), Math.cos(tilt) * lt, Math.sin(tilt) * lt, hue * (region * 0.6 + (draw(seed, 6) - 0.5) * 1.1), 0.9 + 0.2 * draw(seed, 7), draw(seed, 8), 1],
+  };
+}
+
+/** Where a tree of a hero's ten metres crosses from near to mid and from mid to far, metres from the eye, by tier. */
+export const LEVEL_AT = { low: [9, 24], med: [16, 42], high: [23, 60] };
+/** The span a crossing takes, as a share of its distance. */
+const CROSSING = 0.15;
+/** Seconds a newly loaded tree takes to grow in. By size and not by dither: the temporal filter locks onto the sky it saw
+ *  through a dithered trunk and leaves it there as white specks. */
+const COME_IN = 0.8;
+/** The longest shadow a tree is drawn for, metres. The sun never climbs past 32 degrees, so every shadow is long. */
+export const TREE_SHADOW_REACH = 34;
+/** Casters past this from the eye are not drawn: no tier's shadow reaches so far (render/sunCascades.js). */
+const SHADOW_FAR = 84;
+/** Nearer than this a caster is its mid shape, and past it its far one. */
+const SHADOW_NEAR = 26;
+
+/** How much of a tree each level draws at `d` metres, `at` its crossings: [level, share, level, -share] with -1 for none. A
+ *  negative share draws the pixels the same positive one leaves. */
+export function levelShares(d, at, out = [0, 1, -1, 0]) {
+  out[0] = 2; out[1] = 1; out[2] = -1; out[3] = 0;
+  for (let l = 0; l < 2; l++) {
+    const half = at[l] * CROSSING * 0.5;
+    if (d >= at[l] + half) continue;
+    out[0] = l;
+    if (d > at[l] - half) {
+      const f = 1 - (d - at[l] + half) / (2 * half);
+      out[1] = f; out[2] = l + 1; out[3] = -f;
+    }
+    break;
+  }
+  return out;
+}
+
+/** Whether a sphere meets the six planes. */
+function meets(planes, x, y, z, r) {
+  for (let p = 0; p < 6; p++) { const { normal: n, constant } = planes[p]; if (n.x * x + n.y * y + n.z * z + constant < -r) return false; }
+  return true;
+}
+
+export function createForest() {
+  const chunks = new Map(); // chunk key -> { from: the array it came as, trees }
+  let all = [], seen = -1, version = 0;
+  const draws = new Map(); // `${shape}-${level}` or `shadow-...` -> { key, shape, level, shadow, trees, shares, count }
+  const frustum = new THREE.Frustum(), m = new THREE.Matrix4(), share = [0, 1, -1, 0];
+  let casters = 0;
+
+  function drawOf(tree, level, shadow) {
+    const at = shadow ? 3 + level : level;
+    const memo = (tree.draws ??= [null, null, null, null, null, null]);
+    if (memo[at]) return memo[at];
+    const key = `${shadow ? 'shadow-' : ''}${tree.shape}-${level}`;
+    let d = draws.get(key);
+    if (!d) draws.set(key, d = { key, shape: tree.shape, level, shadow, trees: [], shares: [], count: 0 });
+    memo[at] = d;
+    return d;
+  }
+  function put(tree, level, s, shadow) {
+    const d = drawOf(tree, level, shadow);
+    d.trees[d.count] = tree; d.shares[d.count] = s; d.count += 1;
+  }
+
+  return {
+    draws,
+    get trees() { return all; },
+    get version() { return version; },
+
+    /** Bring the forest up to the loaded chunks: { chunks: Map(key -> trees array), version }. True when it changed. */
+    sync(loaded) {
+      if (seen === loaded.version) return false;
+      seen = loaded.version;
+      for (const key of [...chunks.keys()]) if (!loaded.chunks.has(key) && key !== GREATS) chunks.delete(key);
+      for (const [key, from] of loaded.chunks) {
+        if (chunks.get(key)?.from === from) continue;
+        const old = chunks.get(key), trees = [];
+        for (let i = 0; i + TREE_STRIDE <= from.length; i += TREE_STRIDE) {
+          const t = makeTree(from[i], from[i + 1], from[i + 2], from[i + 3], from[i + 4]);
+          if (!t) continue;
+          // A chunk meshed again keeps the trees it had: only a new one comes in.
+          const was = old?.trees.find((o) => o.x === t.x && o.z === t.z);
+          if (was) { t.born = was.born; t.grown = was.grown; t.data[3] = was.data[3]; }
+          trees.push(t);
+        }
+        chunks.set(key, { from, trees });
+      }
+      all = [...chunks.values()].flatMap((c) => c.trees);
+      version += 1;
+      return true;
+    },
+
+    /** The great trees in sight whose chunks are not loaded: { x, y, z, seed }. */
+    setGreats(list, kindNo) {
+      const at = new Set([...chunks].filter(([k]) => k !== GREATS).flatMap(([, c]) => c.trees.filter((t) => t.kind === 'great').map((t) => `${t.x},${t.z}`)));
+      const trees = list.filter((g) => !at.has(`${g.x},${g.z}`)).map((g) => { const t = makeTree(g.x, g.y, g.z, kindNo, g.seed); t.grown = true; return t; });
+      chunks.set(GREATS, { from: null, trees });
+      all = [...chunks.values()].flatMap((c) => c.trees);
+      version += 1;
+    },
+
+    /**
+     * Deal the trees to their draws for this view: `key` the direction to the light, `at` the tier's crossings, `now`
+     * seconds. Returns whether the trees that cast changed.
+     */
+    deal(camera, key, at, now) {
+      for (const d of draws.values()) d.count = 0;
+      const planes = frustum.setFromProjectionMatrix(m.copy(camera.matrixWorld).invert().premultiply(camera.projectionMatrix)).planes;
+      const e = camera.matrixWorld.elements, ex = e[12], ey = e[13], ez = e[14];
+      const up = Math.max(key[1], 1e-3), ax = -key[0] / up, az = -key[2] / up;
+      let sig = version, growing = false;
+      for (let i = 0; i < all.length; i++) {
+        const t = all[i];
+        const dx = t.x - ex, dz = t.z - ez, dy = Math.max(0, Math.abs(t.y + t.tall * 0.5 - ey) - t.tall * 0.5);
+        const d = Math.sqrt(dx * dx + dz * dz + dy * dy), cy = t.y + t.tall * 0.5, r = Math.max(t.tall * 0.5, t.wide) * 1.12;
+        if (t.born === -1) t.born = now;
+        if (!t.grown) {
+          const k = Math.min(1, Math.max(0, (now - t.born) / COME_IN));
+          t.data[3] = t.scale * Math.max(0.001, 1 - (1 - k) ** 3);
+          t.grown = k === 1;
+          growing = true;
+        }
+        const inView = meets(planes, t.x, cy, t.z, r);
+        if (inView) {
+          // A taller tree holds its near shape further out: what counts is how big it stands on screen.
+          levelShares(d / Math.max(0.55, t.tall / 10), at, share);
+          put(t, share[0], share[1], false);
+          if (share[2] >= 0) put(t, share[2], share[3], false);
+        }
+        if (d > SHADOW_FAR + t.wide) continue;
+        // The tree and its shadow laid along the ground, in one sphere.
+        let sx = ax * t.tall, sz = az * t.tall;
+        const run = Math.hypot(sx, sz), k = run > TREE_SHADOW_REACH ? TREE_SHADOW_REACH / run : 1;
+        sx *= k; sz *= k;
+        if (inView || meets(planes, t.x + sx / 2, cy, t.z + sz / 2, r + Math.min(run, TREE_SHADOW_REACH) / 2)) {
+          const level = d < SHADOW_NEAR ? 1 : 2;
+          put(t, level, 1, true);
+          sig = (sig * 33 + i * 2 + level) % 2147483647;
+        }
+      }
+      const changed = growing || sig !== casters;
+      casters = sig;
+      return changed;
+    },
+  };
+}
+const GREATS = 'greats';

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
-import { Bug, X, Copy, RefreshCw, Trash2, ShieldAlert, Navigation } from 'lucide-react';
+import { Icon } from './primitives/index.js';
 
 // Read when the open panel or a copy first needs it, then kept: the probe makes a WebGL context of its own, which on
 // CI's software rasteriser cost a DEV page about 0.4 s at load on a slow runner (an [e2e-cpu] readout,
@@ -179,7 +179,7 @@ export function DebugOverlay({ isWorldBuilt }) {
           boxShadow: '0 8px 32px 0 rgba(0, 0, 0, 0.37)'
         }}
       >
-        <Bug className={`w-5 h-5 ${isOpen ? 'text-white' : 'text-green-400'}`} />
+        <Icon name="bug" size={20} className={`${isOpen ? 'text-white' : 'text-green-400'}`}/>
         {errorCount > 0 && !isOpen && (
           <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
             {errorCount}
@@ -199,14 +199,14 @@ export function DebugOverlay({ isWorldBuilt }) {
           {/* Header */}
           <div className="px-5 py-4 flex items-center justify-between border-b border-white/5 bg-white/5">
             <div className="flex items-center space-x-2">
-              <Bug className="w-5 h-5 text-green-400 animate-pulse" />
+              <Icon name="bug" size={20} className="text-green-400 animate-pulse"/>
               <span className="font-mono text-sm font-semibold text-white tracking-wider">CRAFTY ENGINE DIAGNOSTICS</span>
             </div>
             <button
               onClick={() => setIsOpen(false)}
               className="text-gray-400 hover:text-white transition-colors"
             >
-              <X className="w-5 h-5" />
+              <Icon name="close" size={20}/>
             </button>
           </div>
 
@@ -254,28 +254,28 @@ export function DebugOverlay({ isWorldBuilt }) {
               onClick={handleForceStart}
               className="flex items-center justify-center space-x-1.5 px-3 py-2 bg-green-500/20 hover:bg-green-500/35 border border-green-500/30 text-green-300 rounded-lg transition-colors"
             >
-              <ShieldAlert className="w-3.5 h-3.5" />
+              <Icon name="warning" size={14}/>
               <span>Force Build World</span>
             </button>
             <button
               onClick={handleTeleport}
               className="flex items-center justify-center space-x-1.5 px-3 py-2 bg-yellow-500/20 hover:bg-yellow-500/35 border border-yellow-500/30 text-yellow-300 rounded-lg transition-colors"
             >
-              <Navigation className="w-3.5 h-3.5" />
+              <Icon name="compass" size={14}/>
               <span>Teleport Safety</span>
             </button>
             <button
               onClick={handleHardRefresh}
               className="flex items-center justify-center space-x-1.5 px-3 py-2 bg-blue-500/20 hover:bg-blue-500/35 border border-blue-500/30 text-blue-300 rounded-lg transition-colors"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <Icon name="replay" size={14}/>
               <span>Hard Refresh</span>
             </button>
             <button
               onClick={handleCopyLogs}
               className="flex items-center justify-center space-x-1.5 px-3 py-2 bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-500/30 text-indigo-300 rounded-lg transition-colors"
             >
-              <Copy className="w-3.5 h-3.5" />
+              <Icon name="copy" size={14}/>
               <span>Copy Diagnostics</span>
             </button>
           </div>
@@ -308,7 +308,7 @@ export function DebugOverlay({ isWorldBuilt }) {
               onClick={handleClearLogs}
               className="flex items-center space-x-1 text-[10px] text-gray-400 hover:text-white transition-colors"
             >
-              <Trash2 className="w-3 h-3" />
+              <Icon name="trash" size={12}/>
               <span>Clear Console</span>
             </button>
           </div>

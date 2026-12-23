@@ -5,7 +5,9 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import DuskWarning from '../../src/ui/DuskWarning.jsx';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { KEY_MAP } from '../../src/game/keyMap.js';
+import { FIRST_BLOOD_NIGHT } from '../../src/game/bloodMoon.js';
 import { STRINGS } from '../../src/i18n/strings.js';
+import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { tIn } from '../../src/i18n/i18n.js';
 import { toNotification, notificationText } from '../../src/ui/notifications.js';
 
@@ -44,6 +46,14 @@ function shown() {
 }
 
 describe('the dusk warning', () => {
+  it('on the day a blood moon rises says so instead, roar or no roar', () => {
+    mergeStrings(NIGHT_STRINGS);
+    useGameStore.setState({ worldSeed: 7, nightCount: FIRST_BLOOD_NIGHT - 1, bloodViews: {}, unlockedTalents: { [ROAR.talent]: 1 } }); // the night's chunk is in
+    const s = shown();
+    expect(s.key).toBe('notice.blood.dusk');
+    expect([s.en, s.zh]).toEqual([NIGHT_STRINGS.en['notice.blood.dusk'], NIGHT_STRINGS['zh-CN']['notice.blood.dusk']]);
+  });
+
   it('without the roar unlocked raises the plain line', () => {
     useGameStore.setState({ unlockedTalents: { voidhand_grasp: 1 } });
     const s = shown();
@@ -64,7 +74,7 @@ describe('the dusk warning', () => {
     h.touch = true;
     useGameStore.setState({ unlockedTalents: { [ROAR.talent]: 1 } });
     const s = shown();
-    expect(s.en, 'the touch line does not say a full bar wakes the beast').toContain('A full ember bar wakes the beast.');
+    expect(s.en, 'the touch line does not say a full bar wakes the beast').toContain('A full ember wakes the beast.');
     expect(s.zh, 'the Chinese touch line does not say a full bar wakes the beast').toContain('余烬攒满，即可唤醒野兽。');
     for (const line of [s.en, s.zh]) {
       expect(line, `the touch line names a key: ${line}`).not.toMatch(/[(（]\s*[A-Z0-9]{1,2}\s*[)）]/);

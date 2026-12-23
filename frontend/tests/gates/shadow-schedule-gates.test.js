@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  createShadowSchedule, shadowDue, SHADOW_MAX_HZ, markShadowWorldChanged, shadowWorldEpoch,
+  cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, SHADOW_MAX_HZ, markShadowWorldChanged, shadowWorldEpoch,
 } from '../../src/render/shadowSchedule.js';
 import { aimShadow, makeShadowAim } from '../../src/render/shadowAim.js';
 import { resetShadowForConfig } from '../../src/render/shadowReset.js';
@@ -65,7 +65,7 @@ describe('shadowDue', () => {
     expect(renders, 'the cap starved the shadow').toBeGreaterThanOrEqual(29);
   });
 
-  it('the sun step is measured from the direction the map holds, so a slow drift still renders every 0.5 deg', () => {
+  it('the sun step is measured from the direction the map holds, so a slow drift still renders every 0.25 deg', () => {
     const s = createShadowSchedule(), aim = makeShadowAim();
     const drift = (deg) => aimShadow(aim, { x: 0, y: 0, z: 0 }, alongArc(deg), 40, 512);
     shadowDue(s, frame({ now: 0, aim: drift(0) }));
@@ -73,7 +73,7 @@ describe('shadowDue', () => {
     for (let i = 1; i <= 12; i++) {
       if (shadowDue(s, frame({ now: i * 100, aim: drift(i * 0.11) }))) fired.push(i);
     }
-    expect(fired, 'a 0.11 deg-per-frame drift rendered at the wrong steps').toEqual([5, 10]);
+    expect(fired, 'a 0.11 deg-per-frame drift rendered at the wrong steps').toEqual([3, 6, 9, 12]);
   });
 
   it('a moved frustum centre renders (within the cap)', () => {
@@ -103,7 +103,7 @@ describe('shadowDue', () => {
     expect(shadowWorldEpoch()).toBe(e0 + 1);
   });
 
-  it("with nothing moving, the REAL sun arc's 0.5 deg steps over the game's day are under 2 renders a second", () => {
+  it("with nothing moving, the REAL sun arc's 0.25 deg steps over the game's day are about 3 renders a second", () => {
     const noon = MOOD_SCALARS.explore.sunPos;
     const s = createShadowSchedule(), aim = makeShadowAim();
     let renders = 0;
@@ -114,9 +114,9 @@ describe('shadowDue', () => {
     }
     const hz = renders / CYCLE_S;
     console.log(`[shadow-schedule] ${renders} sun-step renders over a ${CYCLE_S} s day: ${hz.toFixed(2)} Hz`);
-    expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeGreaterThan(650);
-    expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeLessThan(800);
-    expect(hz, `${renders} renders over a ${CYCLE_S} s day`).toBeLessThan(2);
+    expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeGreaterThan(1100);
+    expect(renders, 'renders per cycle (the step, not the day length, sets this)').toBeLessThan(1600);
+    expect(hz, `${renders} renders over a ${CYCLE_S} s day`).toBeLessThan(3.5);
   });
 });
 
@@ -128,5 +128,49 @@ describe('a tier change still forces a render', () => {
     expect(disposed).toBe(1);
     expect(shadow.map).toBeNull();
     expect(shadow.needsUpdate, 'a tier change left the new map unrendered').toBe(true);
+  });
+});
+
+describe('cascadesDue', () => {
+  const play = (fps, seconds, o = {}) => {
+    const c = createCascadeSchedule(3);
+    cascadesDue(c, () => frame({ now: 0 })); // each cascade's first
+    cascadesDue(c, () => frame({ now: 1 }));
+    cascadesDue(c, () => frame({ now: 2 }));
+    const drawn = [0, 0, 0];
+    let most = 0;
+    for (let t = 1000 / fps; t < seconds * 1000; t += 1000 / fps) {
+      const due = cascadesDue(c, () => frame({ now: t, dynamic: true, ...o }));
+      most = Math.max(most, due.length);
+      for (const i of due) drawn[i] += 1;
+    }
+    return { most, hz: drawn.map((n) => Math.round(n / seconds)) };
+  };
+
+  it('at 60 fps a frame draws one cascade, the nearest most often', () => {
+    const { most, hz } = play(60, 10);
+    expect(most).toBe(1);
+    expect(hz[0]).toBeGreaterThanOrEqual(24);
+    expect(hz[1]).toBeGreaterThanOrEqual(10);
+    expect(hz[2]).toBeGreaterThanOrEqual(7);
+  });
+
+  it('when frames come slowly the nearest is drawn in every one, and no far one starves', () => {
+    const { most, hz } = play(15, 10);
+    expect(most).toBe(2);
+    expect(hz[0]).toBeGreaterThanOrEqual(14);
+    expect(Math.min(hz[1], hz[2])).toBeGreaterThanOrEqual(5);
+  });
+
+  it('a placed block casts in the nearest at once, and in the others within a few frames', () => {
+    const c = createCascadeSchedule(3);
+    for (let t = 0; t < 200; t += 16) cascadesDue(c, () => frame({ now: t }));
+    expect(cascadesDue(c, () => frame({ now: 210, worldEpoch: 1 }))).toEqual([0]);
+    const rest = [226, 242, 258].flatMap((now) => cascadesDue(c, () => frame({ now, worldEpoch: 1 }), []));
+    expect(rest.sort()).toEqual([1, 2]);
+  });
+
+  it('a still, empty scene draws none', () => {
+    expect(play(60, 5, { dynamic: false }).hz).toEqual([0, 0, 0]);
   });
 });

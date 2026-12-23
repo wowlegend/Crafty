@@ -15,7 +15,7 @@ import { initSettingsPersistence, SETTINGS_KEY } from '../../src/game/settingsPe
 // its OS reduced-motion listener, which reads the restored choice (settings-a11y-gates pins the listener).
 
 const S = () => useGameStore.getState();
-const BOOT = { juiceIntensity: 1, juiceIntensityChoice: 1, sfxVolume: 1, musicVolume: 1, masterMuted: false, lookSensitivity: 1, frameCap: 60 };
+const BOOT = { juiceIntensity: 1, juiceIntensityChoice: 1, reducedMotion: false, reducedMotionChoice: null, sfxVolume: 1, musicVolume: 1, masterMuted: false, lookSensitivity: 1, frameCap: 60 };
 const mkStorage = (seed) => {
   const m = new Map();
   if (seed) m.set(SETTINGS_KEY, JSON.stringify(seed));
@@ -82,6 +82,28 @@ describe('the juice dial across sessions, through the real store', () => {
     expect(S().juiceIntensity, 'SETUP: the OS preference did not force 0').toBe(0);
     S().applyReducedMotion(false);
     expect(S().juiceIntensity).toBeCloseTo(0.4, 10);
+  });
+
+  it('Reduced Motion switched on and off in Settings gives the 40% back, in this session and after a reload in between', () => {
+    const st = mkStorage();
+    session(st);
+    S().setJuiceIntensity(0.4);
+    S().setReducedMotion(true);
+    expect(S().juiceIntensity, 'the switch did not silence the feedback').toBe(0);
+    session(st);
+    expect([S().reducedMotion, S().juiceIntensity], 'the switch was not on after a reload').toEqual([true, 0]);
+    S().setReducedMotion(false);
+    expect(S().juiceIntensity, 'the switch wrote its own strength over the player\'s').toBeCloseTo(0.4, 10);
+    expect(storedJuice(st)).toBeCloseTo(0.4, 10);
+  });
+
+  it('a dial at 0 is not the switch, and moving the dial under the switch turns it off', () => {
+    session(mkStorage());
+    S().setJuiceIntensity(0);
+    expect(S().reducedMotion, 'a dial at 0 reads as Reduced Motion').toBe(false);
+    S().setReducedMotion(true);
+    S().setJuiceIntensity(0.7);
+    expect([S().reducedMotion, S().juiceIntensity]).toEqual([false, 0.7]);
   });
 
   it('a session with no saved settings keeps the boot defaults', () => {

@@ -27,7 +27,7 @@ function wall(round: number) {
   for (let j = 0; j < up; j++) for (let i = 0; i < n; i++) { const q = j * (n + 1) + i; idx.push(q, q + 1, q + n + 2, q, q + n + 2, q + n + 1); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array((n + 1) * (up + 1) * 4).fill(1), 4).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array((n + 1) * (up + 1) * 4).fill(1), 4));
   return g;
 }
 /** A wall turned edge-on to the eye would show its rim as a line: each upright of it thins as it turns away. `x`, `z`: the eye, in the ring's own radii. */

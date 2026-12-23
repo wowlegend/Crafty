@@ -94,8 +94,8 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
     seconds(0.3);
     expect(S().missionOffer, 'the screen says what Talk would do').toBe('mission.maps.offer.talk');
     use();
-    expect(record().met).toBe(true);
-    expect(S().missionCard?.id).toBe('mission.maps.card.met');
+    expect(record().seen).toBe(true);
+    expect(S().missionCard?.id).toBe('mission.maps.card.seen');
     seconds(6);
     expect(S().showSeaMap, 'the map opens by itself').toBe(true);
     p.act(() => S().setShowSeaMap(false));

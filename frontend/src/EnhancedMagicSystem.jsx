@@ -104,7 +104,6 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     })));
     registerTestHook('readSpentProjectiles', () => spentRef.current.map((s) => ({ ...s })));
     registerTestHook('readChainArcs', () => chainRef.current.map((c) => ({ ...c })));
-    registerTestHook('readImpactPools', () => spellVfx?.impactPoolsLive() ?? null);
   }, []);
 
   useEffect(() => {

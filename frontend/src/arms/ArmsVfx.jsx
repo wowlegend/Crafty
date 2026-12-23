@@ -14,8 +14,12 @@ import { playerPoint } from '../game/playerPoint.js';
 import { isFrozen } from '../game/frost.js';
 import { bodySizeOf } from '../game/mobSlide.js';
 import { weaponByName } from '../game/weapons.js';
+import { BASE_CAPSULE } from '../game/beasts.js';
 import { heldBlade } from '../render/heldItems.js';
 import { t } from '../i18n/i18n.js';
+import { CRACK_MS, freezeSea, ICE_TOP, resetIce, slabs, stepIce } from './iceWalk.ts';
+import { EVENTS, on } from '../game/eventBus.ts';
+import { useRapier } from '@react-three/rapier';
 import { flights, pictures, stepArms, resetArms } from './armsWorld.js';
 import { FROST_FILL_S } from './strike.js';
 import { resetBeastPower, startBeastPower, stepBeastPower } from './beastPower.ts';
@@ -114,6 +118,19 @@ function iceGeometry() {
   return g;
 }
 
+/** A slab of sea ice, its face at y 0: six uneven sides, its rim bitten a little lower. */
+function slabGeometry() {
+  const g = new THREE.CylinderGeometry(1, 0.8, 1.1, 6, 1).toNonIndexed();
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const a = Math.atan2(p.getZ(i), p.getX(i)), n = 1 + 0.05 * Math.sin(a * 3.1 + 0.7);
+    const rim = Math.hypot(p.getX(i), p.getZ(i)) > 0.5;
+    p.setXYZ(i, p.getX(i) * n, p.getY(i) - 0.55 - (rim && p.getY(i) > 0 ? 0.03 : 0), p.getZ(i) * n);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 /** A sword of light, its point along +Y: white down the middle, blue at its edges, two planes crossed. */
 function ghostBlade() {
   const pos = [], col = [], index = [];
@@ -193,7 +210,6 @@ function build() {
   };
   const instanced = (geometry, material, n) => {
     const m = new THREE.InstancedMesh(geometry, material, n);
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     m.count = 0;
     m.frustumCulled = false;
     root.add(m);
@@ -215,8 +231,10 @@ function build() {
     root.add(g);
     return g;
   });
+  const floe = instanced(slabGeometry(), new THREE.MeshStandardMaterial({ color: '#D6F4FF', emissive: '#3FA9D8', emissiveIntensity: 0.22, roughness: 0.22, flatShading: true }), 260);
+  floe.receiveShadow = true;
   const ghosts = instanced(ghostBlade(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.92, toneMapped: false }), 6);
-  return { root, kinds, ice, shards, rocks, axes, ghosts, ...skyPieces(root) };
+  return { root, kinds, ice, shards, rocks, axes, ghosts, floe, ...skyPieces(root) };
 }
 
 /** A burning rock, a thundercloud and a hole in the world, one of each, hidden until a spell calls it (cataclysm.ts). */
@@ -289,6 +307,11 @@ function lumps(mesh, n, cap, p, age, count, { out, up, size, ring = 0, base = 0 
 
 export function ArmsVfx() {
   const kit = useMemo(build, []);
+  const physics = useRapier();
+  useEffect(() => {
+    const off = on(EVENTS.frostNova, (x, z, r) => freezeSea(x, z, Math.min(r, 14)));
+    return () => { off(); resetIce(physics); };
+  }, [physics]);
   // A beast form's power, and what it is called the first two times each form is worn.
   useEffect(() => {
     GameMethods.beastPower = startBeastPower;
@@ -309,7 +332,7 @@ export function ArmsVfx() {
     kit.root.traverse((/** @type {any} */ o) => { o.geometry?.dispose(); o.material?.dispose(); });
   }, [kit]);
 
-  const clock = useMemo(() => ({ frost: 0, full: false, told: false }), []);
+  const clock = useMemo(() => ({ frost: 0, full: false, told: false, iceSaid: 0 }), []);
   useFrame((state, frameDelta) => {
     const dt = worldDelta(frameDelta);
     const now = worldNow();
@@ -318,8 +341,12 @@ export function ArmsVfx() {
     stepRelics(dt);
     stepGrip(dt, state.camera);
     stepCataclysms(dt);
+    const held = useGameStore.getState();
+    const body = held.playerRigidBodyRef?.current?.translation?.();
+    const froze = stepIce(physics, body ? { x: body.x, y: body.y - BASE_CAPSULE.halfHeight - BASE_CAPSULE.radius, z: body.z } : null, held.isAlive && !GameMethods.ship?.aboard() && weaponByName(held.equipment?.weapon)?.art === 'freeze');
+    if (froze && body && now > clock.iceSaid) { clock.iceSaid = now + 900; held.playSpatialSound?.('freeze', [body.x, body.y, body.z], 1.7, 12); }
 
-    const { kinds, ice, shards, rocks, axes, ghosts, meteor, cloud, hole } = kit;
+    const { kinds, floe, ice, shards, rocks, axes, ghosts, meteor, cloud, hole } = kit;
     for (const k in kinds) for (const m of kinds[k]) m.visible = false;
     const used = {};
     const next = (k) => { const m = kinds[k][used[k] = used[k] ?? 0]; used[k]++; if (m) m.visible = true; return m; };
@@ -425,6 +452,19 @@ export function ArmsVfx() {
       _p.set(e.position.x + shake, e.position.y - 0.55, e.position.z);
       ice.setMatrixAt(nIce++, _m.compose(_p, _q.setFromEuler(_e.set(0, (e.id * 1.7) % TAU, 0)), _k.set(wide * 1.3, h * 1.25 + 0.65, wide * 1.3)));
     }
+    // The frozen sea: a slab grows as the frost reaches it, shakes at the last and goes under.
+    let nFloe = 0;
+    for (const b of slabs.values()) {
+      if (now < b.at) continue;
+      const grown = 0.45 + 0.55 * Math.min(1, (now - b.at) / 200);
+      const left = b.until - now;
+      const going = left < CRACK_MS ? 1 - left / CRACK_MS : 0;
+      _p.set(b.x + Math.sin(now * 0.05 + b.seed * 9) * 0.04 * going, ICE_TOP - 1.1 * going * going - 0.03 * b.seed, b.z);
+      floe.setMatrixAt(nFloe++, _m.compose(_p, _q.setFromEuler(_e.set(0, Math.floor(b.seed * 6) * (Math.PI / 3), 0)), _k.set(grown * (0.98 + b.seed * 0.1), 1, grown * (0.98 + b.seed * 0.1))));
+    }
+    floe.count = nFloe;
+    floe.visible = nFloe > 0;
+    if (nFloe) floe.instanceMatrix.needsUpdate = true;
     // The Ghost Blades, points leading, each a little trail of light behind it.
     let nBlade = 0;
     for (const b of blades) {

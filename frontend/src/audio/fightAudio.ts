@@ -1,0 +1,96 @@
+/**
+ * The fight's sounds for the rest of the game, reached through fightLine.ts so that boot carries none of this: call each where
+ * the thing happens. What they are made of is fightSound.ts, how they are played is fightMixer.ts, and the recordings are
+ * public/sfx/fight.bin (scripts/audio/bake-fight.py).
+ */
+import manifest from './fightManifest.json';
+import { MOB_TYPES } from '../game/mobTypes.ts';
+import { EVENTS, on } from '../game/eventBus.ts';
+import { fightLine } from './fightLine.ts';
+import { trimLead } from './recordedVoices.js';
+import { createFightMixer, type Desk, type FightMixer, type Grains, type Playing } from './fightMixer.ts';
+import {
+  contactSound, dodgeSound, effortSound, fallSound, finishSound, huskSound, hurtSound, staggerSound, swingSound, tellSound, wallSound,
+  type BlowKind, type Force, type Grain, type Material, type Result, type Voice, type Weapon, type Weight,
+} from './fightSound.ts';
+import type { Triple } from '../types/place.ts';
+
+const KIND: Readonly<Record<Weapon, BlowKind>> = { sword: 'edge', knives: 'edge', great: 'edge', axe: 'edge', spear: 'point', hammer: 'blunt', fists: 'blunt' };
+const FORCE: Readonly<Record<Weapon, Force>> = { fists: 1, knives: 1, sword: 2, spear: 2, axe: 3, great: 4, hammer: 5 };
+const forceOf = (weapon: Weapon, weight: Weight) => Math.min(5, FORCE[weapon] + (weight === 'light' ? 0 : weight === 'heavy' ? 1 : 2)) as Force;
+
+const MATERIAL: Readonly<Record<string, Material>> = {
+  zombie: 'hide', duskhound: 'hide', skeleton: 'bone', spider: 'chitin', skitterling: 'chitin', moss_brute: 'stone', emberhusk: 'ember',
+};
+/** What a mob's body is, to the ear: anything not listed is flesh. */
+export const materialOf = (type: string): Material => MATERIAL[type] ?? 'flesh';
+/** A mob's bulk against a man's, along one side: a husk is 1. */
+export function sizeOf(type: string) {
+  const [x, y, z] = MOB_TYPES[type]?.bodySize ?? [0.8, 1.6, 0.5];
+  return Math.min(3, Math.max(0.5, Math.cbrt((x * y * z) / 0.64)));
+}
+/** How hard a blow lands on the player, by the share of their full health it asks for (the tiers of game/hurtFeel.js). */
+export const hurtForce = (share: number): Force => (share >= 0.25 ? 4 : share >= 0.12 ? 3 : share >= 0.05 ? 2 : 1);
+
+type At = Triple | null;
+
+export function createHearFight(mixer: FightMixer, clock: { readonly currentTime: number }) {
+  // The swing in the player's own hand: what the next blow is struck with, and the air that stops on whom it meets.
+  let own: { weapon: Weapon; weight: Weight; air: Playing } | null = null;
+  const contact = (blow: { kind: BlowKind; force: Force }, material: Material, result: Result, at: At, size = 1) => {
+    // A swing and a blow that began together have had no air yet: it goes on, well under the hit.
+    own?.air.hush(12, clock.currentTime - own.air.since > 0.06 ? 0 : 0.3);
+    mixer.play(contactSound(blow, material, result, size), at, { blow: true });
+  };
+  return {
+    /**
+     * A swing: somebody else's takes a place, the player's own is `at` null. Start it about 70 ms before the edge can hurt,
+     * when its air is loudest, and say in `landsIn` how many ms that is: the air drops out for the breath before the hit,
+     * which is what a hit is heard against.
+     */
+    swing(weapon: Weapon, weight: Weight, at: At = null, landsIn: number | null = null) {
+      const air = mixer.play(swingSound(weapon, weight), at, { gapAt: landsIn });
+      if (!at) own = { weapon, weight, air };
+    },
+    /** A blow that met a body, a guard or a parry. */
+    contact,
+    /** The swing in the player's hand landing on a mob of this kind. */
+    strikes(type: string, at: Triple, killed = false) {
+      const blow = own ? { kind: KIND[own.weapon], force: forceOf(own.weapon, own.weight) } : { kind: 'blunt' as const, force: 2 as const };
+      contact(blow, materialOf(type), killed ? 'killed' : 'hit', at, sizeOf(type));
+    },
+    hurt: (force: Force, guarded = false) => { mixer.play(hurtSound(force, guarded)); },
+    stagger: (at: At) => { mixer.play(staggerSound(), at); },
+    finish: (part: 'drive' | 'pull', material: Material, at: At = null) => { mixer.play(finishSound(part, material), at); },
+    fall: (force: Force, at: At, size = 1, ground: 'grass' | 'stone' | 'wood' = 'grass') => { mixer.play(fallSound(force, size, ground), at); },
+    wall: (force: Force, at: At, size = 1) => { mixer.play(wallSound(force, size), at); },
+    tell: (kind: 'quick' | 'heavy' | 'unguardable', at: At) => { mixer.play(tellSound(kind), at); },
+    dodge: (at: At = null) => { mixer.play(dodgeSound(), at); },
+    /** A voice: the hero's effort, or a husk's. */
+    effort: (kind: 'light' | 'great' | 'hurt', voice: Voice = 'high', at: At = null) => { mixer.play(effortSound(kind, voice), at); },
+    husk: (kind: 'windup' | 'struck' | 'falls', at: At, size = 1) => { mixer.play(huskSound(kind, size), at); },
+  };
+}
+export type HearFight = ReturnType<typeof createHearFight>;
+
+/** Fetches and decodes the bank. A take that does not decode is left out, and a grain with none is silent in its blow. */
+export async function loadGrains(ctx: Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>, get: typeof fetch = fetch): Promise<Grains | null> {
+  const res = await get('/sfx/fight.bin');
+  const bytes = res.ok ? await res.arrayBuffer() : null;
+  if (bytes?.byteLength !== manifest.bytes) return null; // a host's fallback page, or another build's bank
+  const grains: Grains = {};
+  await Promise.all((Object.entries(manifest.voices) as [Grain, [number, number][]][]).map(async ([name, takes]) => {
+    const made = await Promise.all(takes.map(([at, length]) => ctx.decodeAudioData(bytes.slice(at, at + length)).then((b) => trimLead(ctx, b), () => null)));
+    grains[name] = { takes: made.filter((b) => b !== null) };
+  }));
+  return Object.values(grains).some((g) => g.takes.length) ? grains : null;
+}
+
+/** SoundManager calls this once a context, with its gains. `health` is the player's full health, to know a scratch from a blow. */
+export async function openFightAudio(desk: Omit<Desk, 'grains'>, { ear, health }: { ear: () => Triple | null; health: () => number }) {
+  const grains = await loadGrains(desk.ctx);
+  if (!grains) return;
+  const hear = createHearFight(createFightMixer({ ...desk, grains }, { ear }), desk.ctx);
+  if (!fightLine.hear) on(EVENTS.playerHurt, (_from, amount) => fightLine.hear?.hurt(hurtForce(amount / (health() || 100))));
+  fightLine.hear = hear;
+}

@@ -5,95 +5,47 @@ import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { t } from '../i18n/i18n.js';
+import { UI } from '../theme/tokens.js';
+import { PaintedTexture } from './paintedTexture.ts';
+
+/** What a blow is written in, top and foot of the figure. */
+const INK = {
+  plain: ['#FFF8E9', '#E3D3B4'], crit: ['#FFE7A6', '#FF7A2E'], perfect: ['#FFFFFF', '#7FE3D2'], wall: ['#FFF0BF', '#F2A93B'], xp: ['#FFE9B5', '#F5A742'], coin: ['#FFF6CF', '#FFC23D'],
+  fireball: ['#FFD98A', '#F2542C'], iceball: ['#FFFFFF', '#6CC8F2'], lightning: ['#FFFBDC', '#F5CE3E'], arcane: ['#F3D6FF', '#A95BE8'],
+};
 
 export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, isPerfect, isCounter, big, type }) => {
   const meshRef = useRef();
   const startTime = useRef(null);
 
   const texture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 128;
-    const ctx = canvas.getContext('2d');
-    
-    // Clear background
-    ctx.clearRect(0, 0, 256, 128);
-    
+    const tex = new PaintedTexture(256, 128), { ctx } = tex;
+    tex.colorSpace = THREE.NoColorSpace; // the inks were picked as the scene shows them so
+    if (!ctx) return tex;
     const isCrit = !isXP && !isAnvil && !!big;
-    const fontSize = (isAnvil || isPerfect || isCounter) ? 'bold 46px Outfit, Inter, Impact' : (isCrit ? 'bold 64px Outfit, Inter, Impact' : 'bold 50px Outfit, Inter, Impact');
-    ctx.font = fontSize;
+    const px = isAnvil || isPerfect || isCounter ? 46 : isCrit ? 78 : 58;
+    ctx.font = `700 ${px}px ${UI.type.family.display}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    
-    const text = isPerfect ? t('combat.perfectDodge') : isCounter ? t('combat.counter') : isAnvil ? t('combat.wallHit') : (isXP ? t('notice.xp', { n: damage }) : type === 'coin' ? `+${damage}` : (isCrit ? `${damage}!` : `${damage}`));
-    
-    // Create gradient
-    const gradient = ctx.createLinearGradient(0, 30, 0, 98);
-    if (isPerfect) {
-      // The perfect dodge (game/perfectDodge.js): ice-white to sky — a clean deflection, not a damage number.
-      gradient.addColorStop(0, '#ffffff');
-      gradient.addColorStop(1, '#5fd8ff');
-    } else if (isCounter) {
-      gradient.addColorStop(0, '#fff6d8');
-      gradient.addColorStop(1, '#ff9d2e');
-    } else if (isAnvil) {
-      // M7-T3: the base-as-anvil 3x moment — GOLD (the design-closure must READ)
-      gradient.addColorStop(0, '#ffe9a3');
-      gradient.addColorStop(1, '#ffb300');
-    } else if (isXP) {
-      gradient.addColorStop(0, '#a3ffb4');
-      gradient.addColorStop(1, '#00ff88');
-    } else {
-      switch (type) {
-        case 'coin':
-          gradient.addColorStop(0, '#fff3c4');
-          gradient.addColorStop(1, '#ffc23d');
-          break;
-        case 'fireball':
-          gradient.addColorStop(0, '#ffaa00');
-          gradient.addColorStop(1, '#ff3300');
-          break;
-        case 'iceball':
-          gradient.addColorStop(0, '#ffffff');
-          gradient.addColorStop(1, '#00d2ff');
-          break;
-        case 'lightning':
-          gradient.addColorStop(0, '#ffffdd');
-          gradient.addColorStop(1, '#ffff00');
-          break;
-        case 'arcane':
-          gradient.addColorStop(0, '#e87cff');
-          gradient.addColorStop(1, '#8a00ff');
-          break;
-        case 'physical':
-        default:
-          if (isCrit) {
-            gradient.addColorStop(0, '#ff9999');
-            gradient.addColorStop(1, '#ff0000');
-          } else {
-            gradient.addColorStop(0, '#ffffff');
-            gradient.addColorStop(1, '#cccccc');
-          }
-          break;
-      }
-    }
-    
-    // Premium text outline
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = '#000000';
-    ctx.strokeText(text, 128, 64);
-    
-    // Text fill
-    ctx.fillStyle = gradient;
-    ctx.fillText(text, 128, 64);
-    
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.needsUpdate = true;
+    const text = isPerfect ? t('combat.perfectDodge') : isCounter ? t('combat.counter') : isAnvil ? t('combat.wallHit') : isXP ? t('notice.xp', { n: damage }) : type === 'coin' ? `+${damage}` : isCrit ? `${damage}!` : `${damage}`;
+    const [top, foot] = isPerfect ? INK.perfect : isCounter ? INK.crit : isAnvil ? INK.wall : isXP ? INK.xp : INK[type] ?? (isCrit ? INK.crit : INK.plain);
+    const fill = ctx.createLinearGradient(0, 64 - px * 0.42, 0, 64 + px * 0.42);
+    fill.addColorStop(0.25, top);
+    fill.addColorStop(1, foot);
+    // The night's own ink round it, not black: over snow and over the dark it stays legible without a comic's outline.
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = 'rgb(7 13 18 / 0.9)';
+    ctx.strokeText(text, 128, 64, 240);
+    ctx.fillStyle = fill;
+    ctx.fillText(text, 128, 64, 240);
+
+    tex.take();
     return tex;
   }, [damage, isXP, isAnvil, isPerfect, isCounter, big, type]);
 
   // the in-frame dispose only fires if the number lives >1s; a scene/HMR/StrictMode teardown
-  // before then (or a texture swap on prop change) would otherwise leak the 256x128 CanvasTexture
+  // before then (or a texture swap on prop change) would otherwise leak the 256x128 texture
   useEffect(() => () => texture.dispose(), [texture]);
 
   // Premium physically simulated arc bounce trajectory
@@ -143,7 +95,7 @@ export const DamageNumber = ({ damage, position, id, onComplete, isXP, isAnvil, 
     }
   });
 
-  const scale = (isAnvil || isPerfect || isCounter) ? [2.6, 1.3, 1] : (isXP ? [1.4, 0.7, 1] : (big ? [2.2, 1.1, 1] : [1.6, 0.8, 1]));
+  const scale = (isAnvil || isPerfect || isCounter) ? [3.0, 1.5, 1] : (isXP ? [1.8, 0.9, 1] : (big ? [2.8, 1.4, 1] : [2.2, 1.1, 1])); // larger for crits and the wall slam
 
   return (
     <sprite ref={meshRef} position={[position[0], position[1] + 1.8, position[2]]} scale={scale}>

@@ -80,4 +80,4 @@ export const SeaMapPanel = React.memo(({ onClose }: { onClose: () => void }) => 
 SeaMapPanel.displayName = 'SeaMapPanel';
 
 /** Whether this player has a map to open: the captain has given it, and the story is told here. */
-export const hasSeaMap = (s: { missions?: Record<string, unknown> }) => !!missionRuns().maps && sanitize(s.missions?.maps as never).met;
+export const hasSeaMap = (s: { missions?: Record<string, unknown> }) => !!missionRuns().maps && sanitize(s.missions?.maps as never).seen;

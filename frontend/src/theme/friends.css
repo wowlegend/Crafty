@@ -1,0 +1,75 @@
+/* Playing with friends (net/ui/): their page, and what they add to the HUD. A friend is a colour and a name, so each is a
+   cut gem in that colour (--who) with the name beside it, the same on the page, at the door, in the party and in a duel. */
+.gem { flex: none; width: 16px; height: 16px; rotate: 45deg; background: linear-gradient(135deg, color-mix(in srgb, var(--who) 62%, white) 50%, var(--who) 50%); box-shadow: 0 0 0 1.5px rgb(var(--ui-ink) / 0.75), 0 0 10px color-mix(in srgb, var(--who) 60%, transparent); }
+
+.counter-body.friends { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 56px; align-content: start; max-width: 1040px; width: 100%; justify-self: center; overflow-y: auto; scrollbar-width: none; padding: 10px 4px; }
+.friends-main { display: grid; gap: 20px; justify-items: center; align-content: center; text-align: center; }
+.friends-main > p { max-width: 27em; font-size: 18px; line-height: 1.4; color: rgb(var(--ui-text) / 0.9); text-wrap: balance; }
+.friends-main .btn { min-width: 270px; }
+.friends-side { display: grid; gap: 12px; align-content: start; }
+.friends-problem { font-weight: 700; color: rgb(var(--ui-warn)) !important; }
+.friends-code { padding: 8px 30px 10px; user-select: text; -webkit-user-select: text; font: 700 clamp(48px, 8vw, 88px)/1 theme('fontFamily.display'); letter-spacing: 0.09em; margin-right: -0.09em; color: rgb(var(--ui-accent-raise)); text-shadow: 0 0 44px rgb(var(--ui-ember) / 0.9); font-variant-numeric: tabular-nums; }
+.friend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; min-height: 58px; padding: 8px 12px 8px 18px; }
+.friend b { flex: 1; min-width: 0; font: 600 20px/1.15 theme('fontFamily.display'); } .friend small { font-size: 16px; color: rgb(var(--ui-text-muted)); }
+.friend .btn { min-width: 0; min-height: 44px; } .friend-knock { padding-block: 14px 13px; --edge: rgb(var(--ui-accent)); --fill: radial-gradient(90% 130% at 50% 120%, rgb(var(--ui-ember) / 0.5), transparent), rgb(var(--ui-panel-raise)); } .friend-knock b { flex-basis: calc(100% - 40px); } .friend-knock .btn { flex: 1; }
+.friends-join { display: flex; gap: 10px; } .friends-join .field { text-align: center; text-transform: uppercase; font: 600 22px theme('fontFamily.display'); letter-spacing: 0.12em; } .friends-join .btn { min-width: 104px; }
+
+/* who you will be */
+.me-card { display: grid; justify-items: center; gap: 16px; }
+.me-gem { width: 54px; height: 54px; margin: 14px 0 6px; } .me-card .me-gem { box-shadow: 0 0 0 2px rgb(var(--ui-ink) / 0.8), 0 0 46px color-mix(in srgb, var(--who) 75%, transparent); transition: box-shadow 200ms; }
+.me-name { font: 700 34px/1.05 theme('fontFamily.display'); } .me-card .btn { min-width: 0; }
+.me-colours { display: grid; grid-template-columns: repeat(8, minmax(0, 46px)); width: 100%; max-width: 368px; } .me-colours button { display: grid; place-items: center; height: 46px; cursor: pointer; opacity: 0.75; transition: opacity 120ms, scale 120ms; } .me-colours button:hover, .me-colours button[aria-pressed='true'] { opacity: 1; }
+.me-colours .gem { width: 21px; height: 21px; } .me-colours button[aria-pressed='true'] { scale: 1.12; } .me-colours button[aria-pressed='true'] .gem { box-shadow: 0 0 0 2px rgb(var(--ui-ink)), 0 0 0 4px rgb(var(--ui-accent-raise)); }
+.me-colours button:focus-visible { outline: 2px solid rgb(var(--ui-accent-raise)); }
+.title .me-card { justify-items: start; gap: 10px; } .title .me-gem { width: 30px; height: 30px; margin: 6px 4px 6px 8px; } .title .me-name { font-size: 28px; }
+.title .me-colours { margin-left: -10px; } .me-who { display: contents; } .title .me-who { display: flex; align-items: center; gap: 14px; }
+
+/* ── In play ── */
+.hud.coop { z-index: 40; }
+.party { position: absolute; left: var(--l); bottom: calc(var(--b) + 128px); display: grid; gap: 13px; }
+.mate { width: 158px; transition: opacity 300ms; } .mate-name { display: flex; align-items: center; gap: 10px; font: 600 18px/1.1 theme('fontFamily.display'); } .mate-name > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mate .gem { width: 11px; height: 11px; margin-left: 2px; } .mate-line { height: 6px; margin-top: 6px; background: rgb(var(--ui-ink) / 0.66); box-shadow: 0 0 0 1.5px rgb(var(--ui-ink) / 0.66); overflow: hidden; } .mate-line > div { height: 100%; transition: width 240ms ease-out; background: color-mix(in srgb, var(--who) 82%, white); }
+.hud.coop:not([data-hud='keys']) .party { left: auto; right: var(--r); bottom: auto; top: calc(var(--t) + 262px); } .hud.coop[data-hud='tall'] .mate { width: 128px; }
+.hud.coop[data-hud='phone'] .party { top: calc(var(--t) + 200px); gap: 9px; } .hud.coop[data-hud='phone'] .mate { width: 114px; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .mate-name { font-size: 15px; gap: 7px; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .mate-line { height: 5px; margin-top: 4px; }
+/* a phone on its side has a band of about a hundred pixels there: the gem and the line say it */
+.hud.coop[data-hud='short'] .party { left: calc(var(--l) + 186px); right: auto; top: calc(var(--t) + 6px); grid-auto-flow: column; gap: 8px; } .hud.coop[data-hud='short'] .mate { width: 30px; } .hud.coop[data-hud='short'] .mate-name { justify-content: center; } .hud.coop[data-hud='short'] .mate-name > span:last-child { display: none; }
+.coop-say { top: calc(var(--t) + 206px); right: var(--r); width: 46px; height: 46px; pointer-events: auto; cursor: pointer; } .hud.coop[data-hud='phone'] .coop-say { top: calc(var(--t) + 146px); right: calc(var(--r) + 13px); width: 44px; height: 44px; } .hud.coop[data-hud='short'] .coop-say { top: var(--t); right: calc(env(safe-area-inset-right) + 214px); width: 44px; height: 44px; }
+
+/* someone asks, and two answers: to come in, or for a battle */
+.asks { position: absolute; left: 50%; top: 24%; z-index: 44; transform: translateX(-50%); display: grid; justify-items: center; gap: 12px; width: max-content; max-width: min(520px, calc(100vw - 28px)); padding: 24px 46px 26px; text-align: center; pointer-events: auto; animation: asks-in 260ms cubic-bezier(0.2, 0, 0, 1);
+  background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.9), rgb(var(--ui-ink) / 0.72) 60%, transparent); }
+@keyframes asks-in { from { opacity: 0; translate: 0 -14px; } }
+.asks-who { display: flex; align-items: center; justify-content: center; gap: 14px; font: 600 25px/1.15 theme('fontFamily.display'); text-wrap: balance; } .asks small { font-size: 16px; line-height: 1.3; color: rgb(var(--ui-text) / 0.86); text-wrap: balance; }
+.asks-do { display: flex; gap: 12px; } .asks-do .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; } .asks-do .keycap { font-size: 15px; }
+.asks + .asks { top: 46%; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .asks { padding: 16px 28px 18px; gap: 9px; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .asks-who { font-size: 20px; } .hud.coop[data-hud='short'] .asks { top: calc(var(--t) + 58px); } .hud.coop[data-hud='phone'] .asks { top: 34%; }
+
+/* what a friend can say */
+.emotes { position: absolute; left: 50%; bottom: calc(var(--b) + 104px); z-index: 45; transform: translateX(-50%); display: grid; grid-template-columns: repeat(9, 88px); gap: 6px; padding: 26px 34px; pointer-events: auto; animation: asks-in 180ms cubic-bezier(0.2, 0, 0, 1); background: radial-gradient(50% 50%, rgb(var(--ui-ink) / 0.9), rgb(var(--ui-ink) / 0.7) 64%, transparent); }
+.emote { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 13px 4px 11px; cursor: pointer; font: 600 16px/1.1 theme('fontFamily.display'); text-align: center; color: rgb(var(--ui-text)); --edge: rgb(var(--ui-line-raise) / 0.5); --fill: rgb(var(--ui-panel) / 0.92); --n: 7px; }
+.emote:hover, .emote:focus-visible { --edge: rgb(var(--ui-accent-raise)); --fill: radial-gradient(100% 90% at 50% 112%, rgb(var(--ui-ember) / 0.7), transparent), rgb(var(--ui-panel-raise)); outline: none; } .emote .keycap { position: absolute; left: 6px; top: 6px; font-size: 13px; } .emote-duel { color: rgb(var(--ui-accent-raise)); }
+@media (max-width: 980px) { .hud.coop[data-hud='keys'] .emotes, .hud.coop[data-hud='tall'] .emotes { grid-template-columns: repeat(9, 72px); gap: 4px; padding-inline: 18px; } }
+.hud.coop[data-hud='tall'] .emotes { bottom: 40%; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .emotes { padding: 14px; gap: 6px; } .hud.coop[data-hud='phone'] .emotes { bottom: auto; top: 28%; grid-template-columns: repeat(3, 98px); } .hud.coop[data-hud='short'] .emotes { bottom: auto; top: calc(var(--t) + 56px); grid-template-columns: repeat(5, 84px); } .hud.coop[data-hud='short'] .emote { padding-block: 9px 8px; } .hud.coop[data-hud='short'] .emote > svg { width: 34px; height: 34px; }
+.emote-own { position: absolute; left: 50%; bottom: calc(var(--b) + 128px); width: 84px; height: 84px; margin-left: -42px; display: grid; place-items: center; border-radius: 50%; background: rgb(var(--ui-text)); box-shadow: 0 0 0 3px rgb(var(--ui-ink) / 0.8), 0 6px 26px rgb(var(--ui-ink) / 0.6); animation: emote-own 1.8s cubic-bezier(0.2, 1.4, 0.4, 1) both; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .emote-own { width: 62px; height: 62px; margin-left: -31px; } .emote-own > svg { width: 62%; height: 62%; }
+@keyframes emote-own { 0% { scale: 0; } 16%, 82% { scale: 1; opacity: 1; } 100% { scale: 0.9; opacity: 0; } }
+
+/* ── A friendly battle ── */
+.duel { position: absolute; left: 50%; top: calc(var(--t) + 92px); transform: translateX(-50%); display: flex; gap: 26px; width: min(560px, calc(100vw - 36px)); } .duel-side { flex: 1; min-width: 0; }
+.duel-name { display: flex; align-items: center; gap: 10px; font: 600 21px/1.1 theme('fontFamily.display'); } .duel-name > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .duel-won { display: flex; gap: 9px; margin-left: auto; padding-right: 3px; } .duel-won i { width: 10px; height: 10px; rotate: 45deg; background: rgb(var(--ui-ink) / 0.6); box-shadow: 0 0 0 1.5px rgb(var(--ui-text) / 0.7); } .duel-won i[data-won] { background: rgb(var(--ui-accent-raise)); box-shadow: 0 0 0 1.5px rgb(var(--ui-ink)), 0 0 12px rgb(var(--ui-ember)); }
+.duel-line { position: relative; height: 12px; margin-top: 8px; background: rgb(var(--ui-ink) / 0.7); box-shadow: 0 0 0 2px rgb(var(--ui-ink) / 0.7), 0 3px 12px rgb(var(--ui-ink) / 0.6); overflow: hidden; } .duel-line > div { position: absolute; inset: 0 auto 0 0; transition: width 160ms ease-out; background: linear-gradient(180deg, color-mix(in srgb, var(--who) 55%, white), var(--who) 60%); }
+/* two of them meet in the middle, as fighters do */
+.duel-side:first-child:nth-last-child(2) .duel-line > div { inset: 0 0 0 auto; } .duel-side:first-child:nth-last-child(2) .duel-name { flex-direction: row-reverse; } .duel-side:first-child:nth-last-child(2) .duel-won { margin: 0 auto 0 0; padding: 0 0 0 3px; }
+.hud.coop[data-hud='tall'] .duel { top: calc(var(--t) + 150px); } .hud.coop[data-hud='phone'] .duel { top: calc(var(--t) + 138px); width: calc(100vw - 124px); left: var(--l); transform: none; flex-wrap: wrap; gap: 8px 14px; } .hud.coop[data-hud='short'] .duel { top: calc(var(--t) + 58px); width: 330px; gap: 14px; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .duel-name { font-size: 16px; gap: 7px; } .hud.coop:is([data-hud='phone'], [data-hud='short']) .duel-line { height: 8px; margin-top: 5px; }
+.duel-say { position: absolute; inset-inline: 0; top: 27%; display: grid; justify-items: center; gap: 6px; text-align: center; font: 700 clamp(34px, 5vw, 58px)/1.05 theme('fontFamily.display'); text-shadow: 0 0 2px rgb(var(--ui-ink)), 0 2px 12px rgb(var(--ui-ink) / 0.9), 0 0 40px rgb(var(--ui-ember) / 0.9); text-wrap: balance; } .duel-say[data-small] { top: 38%; font-size: clamp(22px, 3vw, 30px); } .duel-say > svg { color: rgb(var(--ui-accent-raise)); }
+.duel-count { font-size: clamp(84px, 14vw, 170px); line-height: 0.9; color: rgb(var(--ui-accent-raise)); animation: duel-count 900ms cubic-bezier(0.2, 0, 0, 1) both; } @keyframes duel-count { 0% { scale: 1.7; opacity: 0; } 22% { scale: 1; opacity: 1; } 78% { opacity: 1; } 100% { scale: 0.86; opacity: 0.25; } }
+
+@media (max-width: 760px) {
+  .counter-body.friends { display: flex; flex-direction: column; gap: 26px; justify-self: stretch; } .friends-main { justify-items: stretch; } .friends-main > * { justify-self: center; } .me-card { width: 100%; } .counter-body.friends > * { flex: none; } .friends-main { gap: 14px; } .me-gem { width: 42px; height: 42px; margin: 8px 0 2px; } .me-name { font-size: 28px; } .me-card { gap: 12px; }
+  .friends-main .btn { min-width: min(300px, 100%); } .me-card .btn { min-width: 0; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .counter-body.friends { grid-template-columns: minmax(0, 1fr) minmax(0, 330px); gap: 24px; } .friends-main { gap: 9px; } .friends-main > p { font-size: 16px; } .me-gem { width: 26px; height: 26px; margin: 6px 4px; } .me-who { display: flex; align-items: center; gap: 14px; } .me-name { font-size: 24px; } .me-card { gap: 7px; } .friends-code { font-size: 46px; padding-block: 0; } .friend { min-height: 50px; }
+}
+[data-calm] :is(.asks, .emotes, .duel-count) { animation-duration: 1ms; } [data-calm] .emote-own { animation: none; } /* Reduced Motion (ui/MotionProvider.jsx) */
+.friends-keys { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 8px; font-size: 16px; color: rgb(var(--ui-text-muted)); } .friends-keys > span { display: inline-flex; align-items: center; gap: 9px; }
+/* a phone in a battle: the bars are the party, and the colour of a bar is who */
+.hud.coop:not([data-hud='keys']):has(.duel) .party, .hud.coop[data-hud='phone'] .duel-name > .gem { display: none; } .hud.coop[data-hud='phone'] .duel-name { font-size: 15px; gap: 5px; } .hud.coop[data-hud='phone'] .duel-won { gap: 6px; } .hud.coop[data-hud='phone'] .duel-won i { width: 8px; height: 8px; }

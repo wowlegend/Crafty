@@ -19,6 +19,9 @@ export interface Trail extends Spot {
   readonly cost: number;
 }
 
+/** The standing stones of a windy leg, each a dash from the last. */
+export const stonesOf = (a: Spot, b: Spot) => [0.3, 0.68].map((k, i) => ({ x: a.x + (b.x - a.x) * k + (i ? 1.2 : -1.2), z: a.z + (b.z - a.z) * k + (i ? -1 : 1) }));
+
 const RINGS = [330, 370, 410, 450];
 const BEARINGS = 24;
 export const STEP_M = 27;
@@ -83,6 +86,12 @@ function walkFrom(den: Spot, bearing: number, noise2D: Noise2D, ground: Ground, 
 
 /** The world's trail: { x, z, points, cold, cost }, (x, z) the den. `others` are the places it keeps clear of. */
 export function findTrail(noise2D: Noise2D, ground: Ground, others: readonly Spot[]): Trail | null {
+  const search = trailSteps(noise2D, ground, others);
+  for (;;) { const step = search.next(); if (step.done) return step.value; }
+}
+
+/** findTrail a den at a time, for a caller with frames to draw between them: the whole of it is a tenth of a second. */
+export function* trailSteps(noise2D: Noise2D, ground: Ground, others: readonly Spot[]): Generator<void, Trail | null> {
   const first = Math.floor((noise2D(1333.1, 77.9) * 0.5 + 0.5) * BEARINGS);
   let best: Pick<Trail, 'x' | 'z' | 'points' | 'cold' | 'cost'> | null = null;
   for (let ring = 0; ring < RINGS.length; ring++) {
@@ -96,6 +105,7 @@ export function findTrail(noise2D: Noise2D, ground: Ground, others: readonly Spo
         const cost = w.cost - w.cold * 14 + ring * 2;
         if (!best || cost < best.cost) best = { x: den.x, z: den.z, points: w.points, cold: w.cold, cost };
       }
+      yield;
     }
   }
   return best && Object.freeze({ id: 'pup', turn: 0, floor: 0, ...best, points: Object.freeze(best.points.map(Object.freeze) as Spot[]) });

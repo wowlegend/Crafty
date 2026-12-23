@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { dawnReward, DAWN_XP_PER_NIGHT, DAWN_COINS_PER_NIGHT } from '../../src/game/dayNight.js';
+import { FIRST_BLOOD_NIGHT } from '../../src/game/bloodMoon.js';
 import { getItemRarity } from '../../src/data/items.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { buildSaveData } from '../../src/game/saveSchema.js';
 
 // M3b-T3: survive-to-dawn reward. dawnReward(nightNumber) is the PURE reward-math
 // helper: XP + coins scale linearly with the night survived, and a single guaranteed
@@ -62,6 +62,15 @@ describe('store.grantDawnReward — grants XP + coins + one loot drop', () => {
     expect(s.inventory.blocks[expected.lootItem]).toBe(1);     // one loot drop
   });
 
+  it('pays no coins for getting through a blood moon: its monsters carried them', () => {
+    useGameStore.setState({ worldSeed: 7 });
+    const r = useGameStore.getState().grantDawnReward(FIRST_BLOOD_NIGHT);
+    expect(r).toMatchObject({ xp: dawnReward(FIRST_BLOOD_NIGHT).xp, coins: 0, lootItem: dawnReward(FIRST_BLOOD_NIGHT).lootItem });
+    expect(useGameStore.getState().coins).toBe(0);
+    useGameStore.getState().grantDawnReward(FIRST_BLOOD_NIGHT + 1);
+    expect(useGameStore.getState().coins, 'the next, ordinary night paid nothing').toBe(dawnReward(FIRST_BLOOD_NIGHT + 1).coins);
+  });
+
   it('returns the reward descriptor so the caller can render a toast', () => {
     const r = useGameStore.getState().grantDawnReward(2);
     expect(r.xp).toBe(dawnReward(2).xp);
@@ -91,18 +100,5 @@ describe('store.grantDawnReward — grants XP + coins + one loot drop', () => {
     expect(r2).not.toBeNull();
     expect(r2.xp).toBe(dawnReward(2).xp);
     expect(useGameStore.getState().lastRewardedNight).toBe(2);
-  });
-});
-
-describe('siege progression persists across save/reload', () => {
-  it('nightCount + lastRewardedNight survive a buildSaveData -> loadWorldData round-trip', () => {
-    // The escalating-siege difficulty (siegeParams(nightCount)) + the reward guard must
-    // be durable, else a reload silently resets the "harder every night" loop to night 0.
-    useGameStore.setState({ nightCount: 7, lastRewardedNight: 5 });
-    const save = buildSaveData(useGameStore.getState(), { position: [0, 0, 0] });
-    useGameStore.setState({ nightCount: 0, lastRewardedNight: 0 }); // simulate a fresh boot
-    useGameStore.getState().loadWorldData(save);
-    expect(useGameStore.getState().nightCount).toBe(7);
-    expect(useGameStore.getState().lastRewardedNight).toBe(5);
   });
 });

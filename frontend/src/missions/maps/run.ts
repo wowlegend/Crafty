@@ -4,9 +4,9 @@
 import { BLOWS, FRESH, HOARDS, PIECES, has, joined, objective, sanitize, step, suits, type MapsStory, type Piece } from './rules.ts';
 import { placesOf, type Flat, type Isle, type MapsSite, type Vec } from './places.ts';
 import { makeGhost, type GhostGame } from './ghost.ts';
-import { missionKit } from '../kit.js';
-import { missionRuns } from '../live.js';
-import type { CompassMark, MissionDeps, MissionKit } from '../types.ts';
+import { missionKit } from '../kit.ts';
+import { missionRuns } from '../live.ts';
+import type { CompassMark, MissionDeps } from '../types.ts';
 import type { ShipDoor } from '../../ship/ship.ts';
 import type { Hull } from '../../ship/sail.ts';
 import { NOBODY, helm, sailsHere } from '../../ship/crew.ts';
@@ -16,14 +16,9 @@ import { me, players } from '../../net/players.js';
 import { surfaceBlockAt } from '../../world/climate.js';
 import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import type { VoiceName } from '../../audio/voiceNames.ts';
+import type { GameState } from '../../store/gameState.ts';
 
-interface MapsGame extends GhostGame {
-  missionHere?: string | null;
-  missionCard?: { id: string } | null;
-  addNotification?(key: string, kind: string): void;
-  setShowSeaMap?(show: boolean): void;
-  playerRigidBodyRef?: { current?: { applyImpulse?(by: Vec): void } | null };
-}
+type MapsGame = GhostGame & Partial<Pick<GameState, 'missions' | 'missionHere' | 'missionCard' | 'addNotification' | 'setShowSeaMap' | 'playerRigidBodyRef' | 'grantXP' | 'addCoins' | 'addToInventory' | 'spawnMob' | 'bossTier' | 'bossDefeated' | 'gameWon'>>;
 interface Foe { missionAt?: string; health: number; position: Vec }
 
 export const REWARD = Object.freeze({ piece: { xp: 160, coins: 60 }, done: { xp: 900, coins: 600 }, woke: { xp: 500, coins: 200 }, hoard: { xp: 60, coins: 120 } });
@@ -43,10 +38,10 @@ const SHORE_M = 9;
 
 export type MapsRun = ReturnType<typeof makeMaps>;
 
-export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipDoor | null } }) {
+export function makeMaps(deps: MissionDeps<MapsGame>) {
   const { getState, now, methods } = deps;
   const id = 'maps';
-  const kit: MissionKit<MapsStory, MapsSite> = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo as (...records: object[]) => void);
+  const kit = missionKit<MapsStory, MapsSite, string>(id, { sanitize, step, fresh: FRESH }, deps, changedTo);
   const { record, ask, site } = kit;
   const ship = () => methods.ship ?? null;
   const at = () => placesOf(site()!);
@@ -72,8 +67,8 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
   function changedTo(before: MapsStory, after: MapsStory) {
     const won = (f: keyof MapsStory) => !!after[f] && !before[f];
     const here = kit.here();
-    if (won('heard') && !after.met) getState().addNotification?.('mission.maps.heard', 'quest');
-    if (won('met') && here && by(me(), at().captain, 12)) { kit.card('mission.maps.card.met'); chartAt = now() + 5200; }
+    if (won('heard') && !after.seen) kit.announce();
+    if (won('seen') && here && by(me(), at().captain, 12)) { kit.card('mission.maps.card.seen'); chartAt = now() + 5200; }
     if (won('wreck')) { wrecked = now(); if (here) { sound('kegBoom', at().kegs, 1, 200); shake(at().kegs, 0.9, 60); soon('mission.maps.card.wreck', 1700); } }
     if (after.eyes !== before.eyes && here) {
       const lit = after.eyes & ~before.eyes;
@@ -147,10 +142,9 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
   const bottleAt = (): Flat => {
     const b = record().bottle;
     if (!b) return at().drift;
-    const s = site()!, w = kit as unknown as { world(p: { x: number; h: number; z: number }): Vec };
-    return s && w.world({ x: b.x, h: 0, z: b.z });
+    return kit.world({ x: b.x, h: 0, z: b.z });
   };
-  const giant = () => (missionRuns() as Record<string, unknown>).giant != null;
+  const giant = () => missionRuns().giant != null;
   /** Whether a place is in one of the skull's sockets (skull.ts), from its brow to the lamp at its back, `more` metres about it. */
   const inSocket = (p: Vec, i: number, more: number) => {
     const s = at().skull, c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = p.x - s.x, dz = p.z - s.z;
@@ -316,7 +310,7 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
       if (h.what === 'captain') {
         talkedAt = t;
         sound('captainHm', w.captain, 0.95 + 0.1 * Math.random(), 20);
-        if (!r.met) { ask('met'); return true; }
+        if (!r.seen) { ask('seen'); return true; }
         const q = ship()?.hull(), own = suits(r);
         if (q && !by(q, site()!.cove.berth, 60) && afoot()) { request('missions.mapsShip', 'cove'); kit.card('mission.maps.card.captain.ship'); return true; }
         if (r.done && own.length > 1) { ask('sail', own[(own.indexOf(r.sail) + 1) % own.length]); sound('mapPiece', w.captain, 0.8, 20); kit.card('mission.maps.card.captain.sails'); return true; }
@@ -374,7 +368,7 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
       const s = site(), r = record();
       if (!s || (!r.heard && !kit.here()) || r.done) return null;
       const w = at(), to = (p: Flat, key: string, hideWithin = 6): CompassMark => ({ x: p.x, z: p.z, key, hideWithin });
-      if (!r.met) return to(w.captain, 'compass.maps.captain');
+      if (!r.seen) return to(w.captain, 'compass.maps.captain');
       const left = kit.here() ? stranded() : null;
       if (left) return to(left.land.shore, 'compass.maps.shore', 4);
       if (joined(r)) return !r.island ? to(w.isle('sleeper').land, 'compass.maps.sleeper', 20) : to(w.x, 'compass.maps.x', 3);

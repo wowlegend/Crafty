@@ -7,7 +7,7 @@ import { MOB_TYPES } from './mobTypes.js';
 // like a zombie.
 
 describe('the defaults reproduce the worker exactly — the safety property', () => {
-  // This is the assertion that makes the change shippable. Every number below is the literal ai.worker.js
+  // This is the assertion that makes the change shippable. Every number below is the literal ai.worker.ts
   // used before the table existed; if one drifts, EVERY mob in the game is silently re-tuned by a
   // one-line edit. It is asserted rather than trusted because that failure would be invisible in play
   // until the balance felt wrong for reasons nobody could trace.

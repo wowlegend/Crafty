@@ -9,7 +9,7 @@ export interface Flat { x: number; z: number }
 export interface Berth extends Flat { yaw: number }
 export interface Isle extends Flat { id: string; r: number; top: number; land: Berth & { shore: Vec }; spots: Record<string, Vec> }
 /** The mission's ground: the whole sea, its floor the still water. */
-export interface MapsSite extends Flat { turn: number; floor: number; yaw: number; cove: Vec & { yaw: number; berth: Berth; oldMan: Vec; tavern: Vec & { yaw: number }; dock: { to: Flat } }; islands: readonly Isle[] }
+export interface MapsSite extends Flat { seal: Flat; turn: number; floor: number; yaw: number; cove: Vec & { yaw: number; berth: Berth; oldMan: Vec; tavern: Vec & { yaw: number }; dock: { to: Flat } }; islands: readonly Isle[] }
 
 export interface Stand extends Vec { yaw: number }
 export interface Places {

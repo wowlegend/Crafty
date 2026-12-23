@@ -10,7 +10,7 @@ import { useGameStore } from '../store/useGameStore';
 import { getInput, setIntent } from '../input/inputState.js';
 import { isInputLive } from '../input/inputLive.js';
 import { worldNow } from '../game/worldClock.js';
-import { placeBody } from '../game/kinematicMove.js';
+import { placeBody, type PhysicsWorld } from '../game/kinematicMove.ts';
 import { deeds } from '../game/playerDeeds.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { BASE_CAPSULE } from '../game/beasts.js';
@@ -228,7 +228,7 @@ let filmed = false;
 let back = 0; // how far the view has drawn back from the eye, 0 to 1
 
 /** `dt`: the world's own seconds this frame, none while it is held. */
-interface Frame { camera: THREE.PerspectiveCamera; dt: number; world: unknown; body: Body | null; ready: boolean }
+interface Frame { camera: THREE.PerspectiveCamera; dt: number; world: PhysicsWorld; body: Body | null; ready: boolean }
 
 /** Before the Player loop: the ship sails, and whoever is aboard goes with her. */
 function begin({ camera, dt, world: physics, body, ready }: Frame) {
@@ -434,7 +434,7 @@ const footing = () => (rider.on ? deck : null);
 
 const GONE = { x: 0, z: 0 };
 /** The walk's step for this frame, metres in the world, taken on deck. Answers the speed she gives whoever steps off her, or null. */
-function move(d: Vec, physics: unknown, body: Body) {
+function move(d: Vec, physics: PhysicsWorld, body: Body) {
   if (!rider.on || rider.steering) return null;
   const c = Math.cos(hull.yaw), s = Math.sin(hull.yaw);
   const stays = walkDeck(rider.at, { x: d.x * c - d.z * s, y: d.y, z: d.x * s + d.z * c });

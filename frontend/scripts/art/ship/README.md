@@ -9,7 +9,7 @@ The player's pirate sloop, written in numbers: no modelling program, a rebuild i
 `sheet.mjs` draws the game's own `shipModel.js` in the game's daylight; its shots are at the top of `sheetPage.js`, or give `--eye x,y,z
 --at x,y,z --fov 40`, `--look '{"set":0}'`, `--time 0.75` for midnight.
 
-- **The contract** is `src/ship/shipShape.js` (decks, rail, steps, wheel, gun) and `src/ship/shipRig.js` (spars, sails, what stands on
+- **The contract** is `src/ship/shipShape.ts` (decks, rail, steps, wheel, gun) and `src/ship/shipRig.ts` (spars, sails, what stands on
   her decks). Change a number there and rebuild: the walking, the steering and the model read the same one. `shipBody.test.js` holds the
   deck you see to the deck you walk.
 - **Colours** are `palette.json`, all of them. Run both scripts after a change.
@@ -20,6 +20,6 @@ The player's pirate sloop, written in numbers: no modelling program, a rebuild i
   with smooth normals, `pack.mjs` the shade and the GLB (meshopt-packed; its colours are square roots, `shipModel.js` undoes both), which
   `../maps/` uses too.
   Rays and packing use three-mesh-bvh and meshoptimizer, which come with drei and three's types.
-- **The sails** are not in the file: `src/ship/sailCloth.js` moves them each frame. Their picture is `sails-color.webp`, a box each (`BOX`);
+- **The sails** are not in the file: `src/ship/sailCloth.ts` moves them each frame. Their picture is `sails-color.webp`, a box each (`BOX`);
   `src/ship/sailClothPicture.ts` paints five more suits, and a ghost's rags, from it in memory.
 - `AUDIT=1 node .../build.mjs` counts triangles by part.
