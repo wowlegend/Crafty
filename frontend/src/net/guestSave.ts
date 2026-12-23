@@ -6,7 +6,9 @@
 // every save made while visiting puts the character back over the friend's own world (homeSave), which the visit never
 // touches. Pure.
 import { liveBlocks, liveChests, SAVE_VERSION } from '../game/saveSchema.js';
+import { isItemName } from '../data/items.js';
 import { resolveWorldSeed } from '../world/worldSeed.js';
+import type { Chest } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { isInt, isObject } from './messages.ts';
 
@@ -18,7 +20,7 @@ const MAX_BLOCKS = 200000;
 type Obj = Record<string, any>;
 export interface WorldPart {
   world_data: { blocks: [string, number][] };
-  chests: unknown[];
+  chests: [string, Chest][];
   game_state: Obj;
   nightCount: number;
 }
@@ -37,6 +39,16 @@ export function worldPart(save: Obj) {
   };
 }
 
+export const isCount = (n: unknown): n is number => isInt(n) && Math.abs(n) < 1e6;
+
+/** A chest as it arrived: things the game knows, and none of a friend's own words. */
+export function readChest(raw: unknown): Chest | null {
+  if (!isObject(raw)) return null;
+  const inventory: Chest['inventory'] = {};
+  for (const [item, n] of Object.entries(obj(raw.inventory)).slice(0, 200)) if (isItemName(item) && isCount(n) && n >= 0) inventory[item] = n;
+  return { inventory, name: 'Wooden Chest' };
+}
+
 /** A world part as it arrived, with everything a save cannot hold dropped, or null when it is not one. `extra` names the
  *  game_state keys shared since (net/shared.js), which come through as they are. */
 export function readWorldPart(raw: unknown, extra: readonly string[] = []): WorldPart | null {
@@ -44,7 +56,7 @@ export function readWorldPart(raw: unknown, extra: readonly string[] = []): Worl
   const blocks = liveBlocks(obj(raw.world_data).blocks).slice(0, MAX_BLOCKS).filter(([, b]) => isInt(b) && b >= 0 && b < 256);
   return {
     world_data: { blocks },
-    chests: liveChests(raw.chests),
+    chests: liveChests(raw.chests).flatMap(([k, c]): [string, Chest][] => { const chest = readChest(c); return chest ? [[k, chest]] : []; }),
     game_state: { ...pick(raw.game_state, [...HOST_STATE, ...extra]), worldSeed: resolveWorldSeed(raw.game_state.worldSeed), gameTime: Math.max(0, num(raw.game_state.gameTime, 0)) },
     nightCount: Math.max(0, Math.floor(num(raw.nightCount, 0))),
   };

@@ -47,7 +47,9 @@ export interface Messages {
   cells: { c: CellEntry[]; b: PlayerId };
   /** A chest put down, `r`, taken away, null, or what each item in it changed by, `d`. */
   stow: { k: string; r?: Chest | null; d?: Record<string, number> };
-  chest: { k: string; r: Chest | null; b: PlayerId };
+  /** The chest as the leader has it. `x`, to the friend `b` alone: what their bag gave for each item that the chest did not
+   *  take, or, below 0, took that the chest did not hold. */
+  chest: { k: string; r: Chest | null; b: PlayerId; x?: Record<string, number> };
   clock: { v: number };
   world: { v: Partial<SharedState> };
   notice: { k: string; y: string };
