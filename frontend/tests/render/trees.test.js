@@ -4,6 +4,10 @@ import * as THREE from 'three';
 import { growTree, VARIANTS } from '../../src/render/trees/growTree.js';
 import { paintLeafLayers, LAYERS, FIRST_BARK } from '../../src/render/trees/leafLayers.js';
 import { createForest, levelShares, makeTree, LEVEL_AT, TREE_SHADOW_REACH } from '../../src/render/trees/forest.js';
+import { greatTreesAround } from '../../src/render/trees/greatTrees.js';
+import { plantChunk } from '../../src/world/treePlanting.js';
+import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
+import { columnSurface } from '../../src/world/columnSurface.js';
 import { createTreeStage } from '../../src/render/TreeField.jsx';
 import { createLoadedTrees } from '../../src/world/loadedTrees.js';
 import { TREE_KIND, TREE_KINDS } from '../../src/world/treeKinds.js';
@@ -104,7 +108,7 @@ describe('the forest', () => {
       expect(other).toBeCloseTo(-share, 9); // it draws where the noise is at or over the other's share
     }
     expect(crossings).toBeGreaterThan(20);
-    expect([levelShares(2, at)[0], levelShares(34, at)[0], levelShares(80, at)[0]]).toEqual([0, 1, 2]);
+    expect([levelShares(2, at)[0], levelShares(40, at)[0], levelShares(80, at)[0]]).toEqual([0, 1, 2]);
   });
 
   it('deals the trees in view, nearest shapes near, and a tree behind the eye only as the shadow it throws into view', () => {
@@ -171,6 +175,14 @@ describe('the forest', () => {
     f.setGreats([{ x: -400, y: 0, z: 0, seed: 0.4 }], TREE_KIND.great);
     expect(f.trees.length).toBe(1);
   });
+});
+
+it('a great tree seen from afar stands exactly where its chunk will plant it', () => {
+  const [home] = greatTreesAround(12345, 0, 0, 230);
+  const { noise2D } = makeWorldNoise(12345), cx = Math.floor(home.x / 16), cz = Math.floor(home.z / 16);
+  const surfaceAt = (x, z) => { const s = columnSurface(noise2D, x, z); return { y: s.surfaceY, block: s.surfaceBlock }; };
+  const planted = plantChunk({ noise2D, hash: (x, z, salt) => vegRandom(12345, x, z, salt), cx, cz, surfaceAt }).find((t) => t.kind === 'great');
+  expect([planted.x + 0.5, planted.z + 0.5, planted.seed]).toEqual([home.x, home.z, home.seed]);
 });
 
 describe('the stage', () => {
