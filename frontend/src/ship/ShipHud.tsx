@@ -26,14 +26,14 @@ export function ShipHud() {
   const touch = isTouchDevice() as boolean;
   const line = t(`ship.word.${state}`);
   return (
-    <div data-testid="ship-hud" data-ship-state={state} className="absolute left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 pointer-events-none max-w-[92vw]" style={{ bottom: touch ? '34%' : 150 }}>
+    <div data-testid="ship-hud" data-ship-state={state} className="absolute left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 pointer-events-none max-w-[92vw]" style={{ bottom: touch ? 72 : 150 }}>
       {teach && (
-        <div className="cut bg-surface/80 px-4 py-2 text-center text-text text-sm leading-relaxed" data-testid="ship-keys">
+        <div className={`${touch ? 'fixed top-20 left-1/2 -translate-x-1/2 w-[46vw]' : ''} cut bg-surface/80 px-4 py-2 text-center text-text text-sm leading-relaxed`} data-testid="ship-keys">
           {t(touch ? 'ship.keys.touch' : 'ship.keys')}
         </div>
       )}
       {touch ? (
-        <button data-touch-btn data-testid="ship-use" className="cut bg-surface/85 text-accent font-display text-base tracking-wide px-5 py-3 pointer-events-auto" onClick={() => talk(useGameStore.getState())}>{line}</button>
+        <button data-touch-btn data-testid="ship-use" className="cut bg-surface/85 text-accent font-display text-sm tracking-wide px-4 py-2 min-h-11 pointer-events-auto" onClick={() => talk(useGameStore.getState())}>{line}</button>
       ) : (
         <div className="text-text font-display text-base tracking-wide text-center" style={{ textShadow: '0 1px 5px rgba(0,0,0,0.95), 0 0 14px rgba(0,0,0,0.6)' }}>
           <span className="text-accent">G</span>{' \u00B7 '}{line}
