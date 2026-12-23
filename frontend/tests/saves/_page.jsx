@@ -8,7 +8,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { loadTerrainWorker, workerVerbIo } from '../_support/terrainWorker.js';
 import { raycastFloor, raycastTop } from '../_support/rapierGroundProbes.js';
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useQuestSystem } = await import('../../src/QuestSystem.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { GameMethods } = await import('../../src/GameMethods.js');

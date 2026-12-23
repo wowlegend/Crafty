@@ -43,7 +43,7 @@ import { selectHudState } from '../../src/store/hudState.js';
 // Each case first shows the same probes reading live play (PRESENCE), so a dead instrument cannot pass.
 //
 // The lock is a stand-in: pointerLockElement reads the body while held, exitPointerLock releases it and fires
-// `pointerlockchange`, the store's requester takes it. Components' lock listener is mirrored in one line (onLockChange):
+// `pointerlockchange`, the store's requester takes it. The player's lock listener is mirrored in one line (onLockChange):
 // active follows the lock and the first lock starts the game. Not covered here: the click itself in a browser (the
 // victory e2e, tests/e2e/input-live.spec.js), and the R3F Player's half (performVerb, the walk and the Aspect machines),
 // which reads the same predicate (input/inputLive.js) and is gated in tests/gates/player-input-live-gates.test.jsx.

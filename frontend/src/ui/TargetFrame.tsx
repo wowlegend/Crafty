@@ -5,7 +5,7 @@ import { entityName } from '../game/creatureName.ts';
 import { SNARE_HP_FRAC } from '../game/soulbind.ts';
 
 /** The one you are aiming at: its name, and its health as a line that shows what the last blow took. A villager is a name
- *  alone. A foe weak enough for the snare turns the snare's jade, as its nametag does (game/nametagData.js). It reads the store's targetEntity, mirrored from the aim cone by Components.jsx. */
+ *  alone. A foe weak enough for the snare turns the snare's jade, as its nametag does (game/nametagData.js). It reads the store's targetEntity, mirrored from the aim cone by player/mirror.ts. */
 export const TargetFrame = React.memo(() => {
   const t = useT();
   const target = useGameStore((s) => s.targetEntity);
