@@ -22,7 +22,7 @@ function isTextEntry(at: EventTarget | null) {
   return tag === 'INPUT' && !NON_TEXT_INPUTS.has(String(target.type || 'text').toLowerCase());
 }
 // The keys that toggle something: a held one's auto-repeat must not toggle it again at the repeat rate.
-const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'KeyM', 'Tab', 'KeyG', 'KeyQ', 'KeyE', 'F3']);
+const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'KeyK', 'KeyM', 'Tab', 'KeyG', 'KeyQ', 'KeyE', 'F3']);
 
 export function useInputManager(gameSystems: { isAlive: boolean } | null) {
   const [showStats, setShowStats] = useState(false);
