@@ -28,8 +28,8 @@ export class Goods {
   get ready() { return this.material !== null; }
 
   async fetch() {
-    const { placeLoader } = await import('../render/placeModels.ts');
-    const { scene } = await askAgain(() => placeLoader().loadAsync(url));
+    const { loadModel } = await import('../render/modelLoader.ts');
+    const { scene } = await askAgain(() => loadModel(url));
     if (this.gone) return;
     scene.updateMatrixWorld(true);
     let from: THREE.MeshStandardMaterial | null = null;

@@ -36,6 +36,7 @@ import { WeatherSystem } from './render/WeatherSystem.tsx';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU } from './render/rendererBackend.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
+import { packWith } from './render/packer.ts';
 import { ChainDrawsAlone, NodePostFxSlot, PostFxSlot } from './render/postFxSlot.jsx';
 import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
@@ -286,6 +287,7 @@ export const GameScene = React.memo(function GameSceneRender({
               .then((back) => { if (back) useGameStore.setState((s) => ({ qualityCeiling: s.qualityTier })); }); // it does not climb back to what was lost
           } });
           configureCreatedRenderer(gl);
+          packWith(gl);
           setUpscaling(gl.backend?.isWebGPUBackend === true);
           // DEV-only: which renderer and backend drew (tests/e2e/renderer-webgpu.spec.js).
           if (import.meta.env.DEV) {
