@@ -3,12 +3,8 @@
 // under the boss), and faded out near the camera so none sits on the lens. ONE instanced plane mesh with GPU
 // billboarding in the vertex shader; per-instance React meshes would thrash the reconciler at 100+ instances.
 //
-// CAPTURE-DETERMINISM (load-bearing): the mote drift is driven by a `uTime` uniform that
-// is FROZEN to a fixed flattering phase (CAPTURE_TIME) in capture mode, so every capture
-// run is byte-identical. The per-instance seed/phase/speed come from a SEEDED stream
-// (makeSeededRandom) keyed by the instance index, so the cloud layout is also identical
-// across runs. The frozen phase is chosen so motes sit spread through the volume (visible,
-// not bunched at a seam or clipped) rather than at t=0 where they'd all sit at their seed.
+// The per-instance seed/phase/speed come from a SEEDED stream (makeSeededRandom), so the cloud
+// layout is identical across runs.
 //
 // PERF: count is tier-gated (low << med << high). Each mote is a tiny additive quad with
 // depthWrite off — fill-rate is the only cost, and by day the mesh is not drawn at all. The
@@ -17,7 +13,7 @@
 import React, { useRef, useMemo, useLayoutEffect, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { isCaptureMode, makeSeededRandom } from '../devtest/captureMode.ts';
+import { makeSeededRandom } from '../game/seededRandom.ts';
 import { skyFrameRef } from './mood.ts';
 import { EMBER_MOTE, FIREFLY_COLOR, FIREFLY_OPACITY, MOTE_MIN_PRESENCE, motePresence } from './motePresence.ts';
 import { MOTE_BOX, makeMoteMaterial } from './moteMaterial.ts';
@@ -32,11 +28,6 @@ const DEFAULT_COUNT = 140;
 // is steady-state (no spawn/despawn pops). The box follows the camera each frame.
 const BOX = MOTE_BOX;
 
-// Capture: a fixed phase (seconds) at which the frozen frame is sampled. Chosen so the
-// motes are spread through their drift cycle (a flattering, full-looking still) rather than
-// all sitting at their seed positions. Any positive constant works; this one reads well.
-const CAPTURE_TIME = 11.0;
-
 // Drift speeds (m/s and rad/s) — deliberately SLOW so motes read as ambient dust, not snow.
 const RISE_MIN = 0.18, RISE_SPAN = 0.42;     // vertical rise speed range
 const SWAY_FREQ_MIN = 0.10, SWAY_FREQ_SPAN = 0.35; // lateral sway frequency range
@@ -49,8 +40,7 @@ export function LightMotes({ count = DEFAULT_COUNT }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const clockRef = useRef(new THREE.Clock());
 
-  // Seeded per-instance attributes (positions + drift phases). Seeded so the cloud layout
-  // is identical across capture runs; the same seed is fine in gameplay (no visible repeat).
+  // Seeded per-instance attributes (positions + drift phases).
   const [seeds, phases] = useMemo(() => {
     const rnd = makeSeededRandom('light-motes-layout');
     const s = new Float32Array(count * 3);
@@ -91,9 +81,7 @@ export function LightMotes({ count = DEFAULT_COUNT }) {
     uniforms.uColor.value.copy(FIREFLY).lerp(EMBER, blood);
     uniforms.uScale.value = fireflySize * (1 + (EMBER_MOTE.scale - 1) * blood);
     uniforms.uOpacity.value = FIREFLY_OPACITY * presence;
-    // Capture: freeze the drift clock to a fixed flattering phase (byte-stable frames).
-    // Gameplay: live elapsed time -> slow continuous drift.
-    uniforms.uTime.value = isCaptureMode() ? CAPTURE_TIME : clockRef.current.getElapsedTime();
+    uniforms.uTime.value = clockRef.current.getElapsedTime(); // slow continuous drift
     uniforms.uOrigin.value.copy(camera.position);
   });
 

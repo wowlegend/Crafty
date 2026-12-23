@@ -116,7 +116,7 @@ beforeEach(() => {
   GameMethods.checkMobsInMeleeCone = (pos, dir, range, arc) => mobs.filter((m) => isPointInCone(pos, dir, m.position, range, arc));
   GameMethods.castBuildRay = () => ray;
   GameMethods.terrainVerbs = { place: () => handed.push('place'), open: () => handed.push('open'), mine: () => handed.push('mine') };
-  useGameStore.setState({ isCaptureMode: false, isAlive: true, gameStarted: true, getMobGroundLevel: () => 50 });
+  useGameStore.setState({ isAlive: true, gameStarted: true, getMobGroundLevel: () => 50 });
 });
 afterEach(() => {
   cleanup();

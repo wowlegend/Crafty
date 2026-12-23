@@ -16,7 +16,7 @@ it('a beast runs head first: its face is where the player looks, at any yaw', as
     useGameStore.setState({ beastFormActive: true, activeBeastForm: el });
     const r = await mountR3F(<BeastAvatar />);
     const { scene, camera } = r.three();
-    const avatar = useGameStore.getState().beastGroupRef.current;
+    const avatar = scene.getObjectByName('beast');
     for (const yaw of [0, 0.7, 2.5]) {
       camera.rotation.set(0, yaw, 0, 'YXZ');
       await r.step(1);

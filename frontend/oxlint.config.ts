@@ -34,11 +34,6 @@ const GAME = [
     selector: 'CallExpression[callee.property.name=/^(setNextKinematicTranslation|computedGrounded)$/]',
     message: 'use moveKinematic() (src/game/kinematicMove.ts) or supportedGround() (src/game/grounding.ts)',
   },
-  // Capture turns on after boot, so a module-scope read is always false.
-  {
-    selector: "CallExpression[callee.name='isCaptureMode']:not(:function *)",
-    message: 'read isCaptureMode() inside the callback: capture turns on after boot',
-  },
   // Both move the frame clock's last reading to now, so the next frame's delta comes up short by all the work done since
   // this frame began: with 4 ms of it the whole game ran a quarter slow.
   {

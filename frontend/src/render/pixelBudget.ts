@@ -10,10 +10,6 @@ import { useEffect, useState } from 'react';
 import { TIERS } from './quality.js';
 import type { Tier } from './tierGovernor.ts';
 
-/** The cap the visual baselines were shot under. Capture keeps R3F's legacy `[1, 2]` range so the oracle does not move
- *  (the mobile frame is shot at deviceScaleFactor 2); the budget is a live-play heat change, not a look change. */
-export const CAPTURE_DPR_CAP = 2;
-
 /** PURE. The canvas pixel ratio: clamp(min(cap, devicePixelRatio, sqrt(budgetPx / cssPx)), 1, cap). */
 export function pixelBudgetDpr({ tier, devicePixelRatio, cssWidth, cssHeight }: { tier: Tier; devicePixelRatio?: number; cssWidth: number; cssHeight: number }) {
   const t = TIERS[tier] || TIERS.low;
@@ -38,7 +34,7 @@ export function upscaledDpr(budgetDpr: number, devicePixelRatio?: number) {
 }
 
 /** PURE. The share of the canvas's size the world is shaded at, so it shades what the budget dpr would draw: never
- *  above 1 (a canvas already at or under the budget, as capture's and the perf probe's can be, is shaded whole). */
+ *  above 1 (a canvas already at or under the budget, as the perf probe's can be, is shaded whole). */
 export function renderScaleFor(budgetDpr: number, canvasDpr: number) {
   return canvasDpr > 0 ? Math.min(1, budgetDpr / canvasDpr) : 1;
 }

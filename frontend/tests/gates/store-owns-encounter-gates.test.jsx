@@ -40,7 +40,7 @@ const poll = () => act(() => { vi.advanceTimersByTime(3200); });
 
 const arm = () => {
   useGameStore.setState(useGameStore.getInitialState(), true);
-  useGameStore.setState({ addNotification: vi.fn(), playerPosition: AT_LAIR, isCaptureMode: false, getMobGroundLevel: null, nightCount: 5 });
+  useGameStore.setState({ addNotification: vi.fn(), playerPosition: AT_LAIR, getMobGroundLevel: null, nightCount: 5 });
 };
 const notices = () => useGameStore.getState().addNotification.mock.calls.map(([k]) => k);
 const encounter = (h) => ({ active: h.bossActive, health: h.bossHealth, defeated: h.bossDefeated, tier: h.bossTier });
