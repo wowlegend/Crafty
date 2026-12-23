@@ -24,7 +24,7 @@ import { resetShadowForConfig } from './shadowReset.js';
 import { TERRAIN_SURFACE } from '../world/terrainSurface.js';
 import { registerTestHook, callTestHook } from '../devtest/testBridge.js';
 import { createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch } from './shadowSchedule.js';
-import { CASCADE_SPLITS, sunCascadeFactory } from './sunCascades.js';
+import { CASCADE_SPLITS, disposeCascades, sunCascadeFactory } from './sunCascades.js';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
 import { WorldPointLight } from './lightPool.jsx';
@@ -210,7 +210,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     const node = make(sun, live);
     sun.shadow.shadowNode = node;
     cascadesRef.current = { node, live, view: new THREE.Matrix4() };
-    return () => { cascadesRef.current = null; sun.shadow.shadowNode = undefined; node.dispose(); };
+    return () => { cascadesRef.current = null; sun.shadow.shadowNode = undefined; disposeCascades(node); };
   }, [cascaded]); // built with its sun: a change between cascaded tiers moves it in place, below
   useLayoutEffect(() => {
     const c = cascadesRef.current;
@@ -237,11 +237,20 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   // the schedule is fed the KEY's direction (the moon at night), not the sun's under the ground.
   useEffect(() => {
     if (!import.meta.env.DEV) return;
+    // Under the cascades the light's own shadow draws nothing: its targets are the cascade lights' (render/sunCascades.js),
+    // read as one size when every cascade has one and they agree.
+    const liveMap = (sh) => {
+      const lights = cascadesRef.current?.node.lights;
+      if (!lights) return sh.map ? [sh.map.width, sh.map.height] : null;
+      const maps = lights.map((l) => (l.shadow.map ? [l.shadow.map.width, l.shadow.map.height] : null));
+      if (maps.some((m) => !m)) return null;
+      return maps.every((m) => m[0] === maps[0][0] && m[1] === maps[0][1]) ? maps[0] : maps.flat();
+    };
     registerTestHook('readSunShadow', () => {
       const sh = sunRef.current?.shadow;
       return sh
         ? {
-          mapSize: [sh.mapSize.x, sh.mapSize.y], map: sh.map ? [sh.map.width, sh.map.height] : null, autoUpdate: sh.autoUpdate,
+          mapSize: [sh.mapSize.x, sh.mapSize.y], map: liveMap(sh), cascaded: !!cascadesRef.current, autoUpdate: sh.autoUpdate,
           renders: shadowSched.renders, schedSun: shadowSched.sun ? [...shadowSched.sun] : null,
         }
         : null;

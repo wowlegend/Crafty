@@ -30,3 +30,15 @@ grade stays: the dread is the sky's and the land's, and the dragon is the one br
 dragon was authored to look like shadow in Blender's own preview, lit by a grey sky, and never checked under the light
 it is fought in; an asset's colours are judged under its scene's light, so a model's paint now has a floor in its
 test, and the bpy route makes every authored model rebuildable in this session.
+
+D+3. **Stepping onto high and off no longer leaks the sun cascades' shadow maps** (frontend/src/render/sunCascades.js
+disposeCascades, Atmosphere.jsx). Two WebGPU e2e cases had been red since the cascades landed (item 835), on main
+713849bb as on this branch: post-fx-once read the GPU's textures grow from 49 to 91 over 20 tier steps, and
+shadow-tier read no shadow target at high. The growth was exactly 7 mounts of the cascades times 3 maps and their
+depth: three's CSMShadowNode.dispose (r187) takes its cascade lights out of the scene and frees nothing else, so each
+step onto high left three shadow targets on the GPU. disposeCascades frees each cascade light's shadow and each
+cascade's ShadowNode before the node. shadow-tier read the light's own map, which the cascades never draw; its test
+hook now reads the cascade lights' maps under the cascades. Reflection: the WebGPU arm is not required, and two reds
+on it sat for three days through two landings of mine, under a rule that says to read it before a claim; the reds
+read as the slow-runner noise around them. A red that names a renderer object (a shadow target, a texture count) is
+read on its own before it is called noise, whatever else failed in the run.
