@@ -60,14 +60,16 @@ export function buildMobPayload(e: Mob, { speed, heightGrid, sightGrid = null, w
     isAggro: e.isAggro,
     lastAttackTime: e.lastAttackTime,
     windupUntil: e.windupUntil || 0,
-    staggerUntil: e.staggerUntil || 0, // MAIN-thread-owned (the perfect dodge stamps it); the worker only reads it
+    // MAIN-thread-owned (the perfect dodge stamps it); the worker only reads it. Ice that holds a mob fast (game/freeze.ts)
+    // stops its mind the same way: it does not even turn.
+    staggerUntil: Math.max(e.staggerUntil || 0, e.spellSlowMult === 0 ? e.spellSlowUntil || 0 : 0),
     // MAIN-thread-owned too: a siege marcher's anchor (night/siegeRun.js writes it at 1 Hz), null for every other mob.
     marchX: Number.isFinite(e.marchX) ? e.marchX : null,
     marchZ: Number.isFinite(e.marchZ) ? e.marchZ : null,
     // A siege member bound for the brazier senses the player only up close (game/mobArchetypes.ts senseFor); a hunter does not wait.
     siege: e.siegeRole != null && !e.hunts,
-    // Whoever a fight is about does not go and hide when it goes badly: a mission's guardian, a siege's captain.
-    stands: !!e.keeper || !!e.warden || e.siegeRole === 'captain',
+    // Whoever a fight is about does not go and hide when it goes badly: a mission's guardian, a night's captain and its lords.
+    stands: !!e.keeper || !!e.warden || e.siegeRole === 'captain' || e.siegeRole === 'lord',
     // MAIN-thread-owned: a marcher routed from the light the player rose at turns on nobody (night/siegeRun.js rout).
     routed: e.routed === true,
     moveTimer: e.moveTimer,
@@ -89,7 +91,7 @@ export function buildMobPayload(e: Mob, { speed, heightGrid, sightGrid = null, w
     heightGrid,
     sightGrid,
     walled,
-    walledAt: e.walledAt || 0, // MAIN-thread-owned: when a wall last stood in its way (systems/AIWorkerSystem.jsx)
+    walledAt: e.walledAt || 0, // MAIN-thread-owned: when a wall last stood in its way (systems/AIWorkerSystem.tsx)
   } satisfies { [K in Kept]: NonNullable<Mob[K]> } & Record<string, unknown>;
 }
 export type MobPayload = ReturnType<typeof buildMobPayload>;

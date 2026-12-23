@@ -23,6 +23,7 @@ const { useGameStore } = await import('../../src/store/useGameStore');
 const { stanceFrame } = await import('../../src/game/combatStance.js');
 const { stance } = await import('../../src/game/stanceState.js');
 const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js');
+const { slideMob } = await import('../../src/game/mobSlide.js');
 const { mobEntity } = await import('../../src/game/mobTypes.js');
 const { ecs } = await import('../../src/ecs/world');
 const THREE = await import('three');
@@ -159,16 +160,30 @@ describe('a spider\'s leap', () => {
     expect(e.pounce).toBe(null);
     expect(leaps(hits)).toEqual([]);
   });
+  it('comes to nothing when a blow meets it in the air, though that leaves it within reach', async () => {
+    const e = foe('spider', 6.4, 0.5);
+    const ground = builtLand();
+    let hits = [];
+    for (let i = 0; i < 60 && !(e.pounce && e.position.x < 2.1); i++) hits.push(...await stand(ground, [0.5, 0.5], 1 / 30));
+    expect(e.pounce, 'SETUP: it never leapt').toBeTruthy();
+    slideMob(e, 1, 0, 0.1, worldNow());
+    let landed = null;
+    hits = await stand(ground, [0.5, 0.5], 0.5, { each: () => { if (!e.slide) landed ??= e.position.x - 0.5; } });
+    expect(landed, 'SETUP: the blow threw it out of reach').toBeLessThan(1.8);
+    expect(leaps(hits)).toEqual([]);
+  });
 });
 
 describe('a monster frozen by your ice', () => {
-  it('neither strikes nor walks until it lets go, and the blow it was winding up is lost', async () => {
+  it('neither strikes, walks nor turns until it lets go, and the blow it was winding up is lost', async () => {
     const e = foe('zombie', 2.4, 0.5);
     const ground = builtLand();
     for (let i = 0; i < 60 && !(e.windupUntil > worldNow()); i++) await stand(ground, [0.5, 0.5], 1 / 30);
     expect(e.windupUntil, 'SETUP: it never wound up').toBeGreaterThan(worldNow());
     Object.assign(e, { spellSlowMult: 0, spellSlowUntil: worldNow() + 5000 });
-    expect(await stand(ground, [0.5, 0.5], 4.8)).toEqual([]);
+    const before = [e.position.x, e.position.z, e.rotation];
+    expect(await stand(ground, [2.4, 2.8], 4.8)).toEqual([]);
+    expect([e.position.x, e.position.z, e.rotation]).toEqual(before);
     expect((await stand(ground, [0.5, 0.5], 4)).length).toBeGreaterThan(0);
   });
 });
@@ -186,7 +201,7 @@ describe('at a quarter of its health', () => {
   };
   it('a common monster runs for cover, and whoever the fight is about stands and strikes', async () => {
     expect((await fight({})).hid, 'SETUP: there is no cover to run for').toBeGreaterThan(0);
-    for (const boss of [{ mission: 'mirror', keeper: true }, { mission: 'bell', warden: true }, { siegeRole: 'captain' }]) {
+    for (const boss of [{ mission: 'mirror', keeper: true }, { mission: 'bell', warden: true }, { siegeRole: 'captain' }, { siegeRole: 'lord' }]) {
       const { hits, hid } = await fight(boss);
       expect(hid, JSON.stringify(boss)).toBe(0);
       expect(hits, JSON.stringify(boss)).toBeGreaterThan(2);

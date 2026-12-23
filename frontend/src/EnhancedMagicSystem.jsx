@@ -119,7 +119,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
   const applyChainLightning = useCallback((startPos, excludeId, baseDamage, maxChains, range, damageReduction) => {
     // The live ECS, never a mirror: a mob killed or moved since a snapshot was taken would take a hop it cannot
     // receive, and its arc would land on empty ground.
-    const hits = solveChainTargets(mobsQuery.entities, startPos, { excludeId, baseDamage, maxChains, range, damageReduction });
+    const hits = solveChainTargets(mobsQuery.entities, startPos, { excludeId, baseDamage, maxChains, range, damageReduction, floorAt: useGameStore.getState().getMobFloor });
     const arcColor = (SPELL_TYPES.lightning && SPELL_TYPES.lightning.glowColor) || '#FFE066';
     const arcs = [];
     let landed = 0;

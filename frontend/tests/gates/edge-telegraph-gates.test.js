@@ -91,6 +91,19 @@ describe('a windup under a red moon, where every edge is already red', () => {
   const windup = (elite) => at({ windupUntil: 1000, elite }, 1000 - 0.1 * WINDUP_MS);
   const rest = (elite) => at({ windupUntil: 0, elite }, 1000);
 
+  it('ice is seen on either kind of body, and a blow coming through it still burns', () => {
+    const iced = { spellSlowMult: 0.3, spellSlowUntil: 2000 };
+    for (const night of [() => {}, redNight]) {
+      night();
+      for (const body of Object.keys(BODIES)) {
+        const plain = worn(at({}, 1000), body).light, cold = worn(at(iced, 1000), body).light, hot = worn(at({ ...iced, windupUntil: 1001 }, 1000), body).light;
+        expect(cold.b, body).toBeGreaterThan(1.5 * plain.b);
+        expect(cold.b, body).toBeGreaterThan(2 * cold.r);
+        expect(hot.r, body).toBeGreaterThan(4 * hot.b);
+      }
+    }
+  });
+
   it('at rest a mob wears the moon\'s red edge, and a blood monster its own, brighter one', () => {
     redNight();
     const plain = rest(null), blood = rest('blood');

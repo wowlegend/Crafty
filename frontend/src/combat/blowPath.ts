@@ -1,5 +1,5 @@
 // blowPath.ts — whether a blow gets from one body to another, or a wall stops it: one rule for every monster's strike
-// (systems/AIWorkerSystem.jsx), every weapon of the player's (arms/strike.ts, the swing's cone) and the squad's.
+// (systems/AIWorkerSystem.tsx), every weapon of the player's (arms/strike.ts, the swing's cone) and the squad's.
 //
 // Two bodies can hit each other when a straight line runs between them clear of the ground: at the shoulder or at the hip,
 // down the middle or past either side. So a wall two blocks high stops a blow and a fence of one does not, a step, a slope
@@ -7,7 +7,7 @@
 // monsters walk by (world/groundIndex.js, the store's getMobFloor), a few kept columns a question and no ray.
 import type { GameState } from '../store/gameState.ts';
 import type { Flat, Point } from '../types/place.ts';
-import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from './swingOrigin.js';
+import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from './swingOrigin.ts';
 
 type FloorAt = GameState['getMobFloor'];
 
@@ -48,7 +48,7 @@ export function lineOpen(floorAt: FloorAt, ax: number, ay: number, az: number, b
     const out = Math.min(nextX, nextZ, 1);
     const y = ay + dy * out;
     if (!columnOpen(floorAt, cx, cz, ay + dy * t, y)) return false;
-    if (out >= 1) return true;
+    if (!(out < 1)) return true; // there, or somewhere that is no number: this must not go round for ever
     if (Math.abs(nextX - nextZ) < 1e-9) {
       // Through the very corner of four columns: two walls that meet there leave no way between them.
       if (!columnOpen(floorAt, cx + stepX, cz, y, y) && !columnOpen(floorAt, cx, cz + stepZ, y, y)) return false;
