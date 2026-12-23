@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, renderHook, act, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, renderHook, act } from '@testing-library/react';
 vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
-import { QuestTracker, useQuestSystem } from '../../src/QuestSystem.jsx';
+import { useQuestSystem } from '../../src/QuestSystem.jsx';
 import { QuestLog } from '../../src/ui/QuestLog.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods';
@@ -10,10 +10,10 @@ import { emitMobKill } from '../../src/game/mobKillBus';
 import { notificationText } from '../../src/ui/notifications.js';
 import { tIn } from '../../src/i18n/i18n.js';
 
-// THE TRACKER AND THE LOG NAME THE CREATURE ON SCREEN (W2-F step 7; DECISIONS 2026-10-29 items 75-78). A hunt is shown
+// THE QUEST LOG NAMES THE CREATURE ON SCREEN (W2-F step 7; DECISIONS 2026-10-29 items 75-78). A hunt is shown
 // by its id and mob key through game/questText.js, never by the words a save carried, so a hunt saved as "Defeat 10
-// zombies" reads "Defeat 10 Husks", and in zh-CN reads Chinese. The tracker is drawn as it was (W2-D restyles it):
-// only the source of the two text lines moved. The completion notice is English and names the hunt by its English
+// zombies" reads "Defeat 10 Husks", and in zh-CN reads Chinese. The HUD's one line is
+// tests/gates/hud-pieces-gates.test.jsx's. The completion notice is English and names the hunt by its English
 // title, which a load takes from QUEST_LIST rather than from the save (QuestSystem.jsx withCurrentAsk).
 //
 // WHAT THIS DOES NOT CHECK: the HUD in the running game, its pointer lock or a real kill (tests/e2e/quest-text.spec.js).
@@ -27,12 +27,6 @@ beforeEach(() => useGameStore.setState({ locale: 'en' }));
 afterEach(() => { cleanup(); useGameStore.setState({ locale: 'en' }); });
 
 describe.each([
-  // The tracker rests as one line (the HUD lane); opened, it lists every quest the way the log does.
-  ['the HUD tracker, opened', (quests) => {
-    const r = render(<QuestTracker quests={quests} />);
-    fireEvent.click(screen.getByTestId('quest-tracker-line'));
-    return r;
-  }],
   ['the quest log', (quests) => render(<QuestLog quests={quests} onClose={() => {}} />)],
 ])('%s', (_name, mount) => {
   it('shows a saved hunt under the creature\'s name, and a plain quest as authored', () => {

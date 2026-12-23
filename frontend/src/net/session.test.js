@@ -41,7 +41,8 @@ async function browser(name) {
   const { useGameStore } = await import('../store/useGameStore');
   s.setCard({ name, colour: name[0] });
   const b = { ...s, worldNow, tickWorldClock, store: useGameStore, coop: () => s.useCoop.getState() };
-  b.join = () => { b.home = null; b.visit = s.joinWorld(host.coop().code).then((v) => { b.home = v; v?.enter(); return v; }); return b.visit; };
+  b.who = `browser-of-${String(name[0]).padStart(5, '0')}`;
+  b.join = () => { localStorage.setItem('crafty.friendWho', b.who); b.home = null; b.visit = s.joinWorld(host.coop().code).then((v) => { b.home = v; v?.enter(); return v; }); return b.visit; };
   opened.push(b);
   return b;
 }
@@ -118,6 +119,41 @@ it('someone turned away may ask once more, and then no longer', async () => {
   otter.join();
   await pass(6000);
   expect([atTheDoor(), otter.coop().problem], 'under another name too').toEqual([[], 'refused']);
+});
+
+it('a no that did not reach the service is said again, and costs the friend nothing more', async () => {
+  const otter = await browser([1, 1]);
+  otter.join();
+  await pass(3000);
+  answers = (op) => (op === 'answer' ? new TypeError('no network') : null);
+  host.turnAway(host.coop().requests[0].id);
+  await pass(3000);
+  answers = null;
+  expect([otter.coop().status, atTheDoor()]).toEqual(['asking', []]);
+  await pass(5000);
+  expect(otter.coop().problem).toBe('refused');
+  otter.join();
+  await pass(3000);
+  expect(atTheDoor()).toEqual([[1, true]]);
+  host.letIn(host.coop().requests[0].id); // welcome after all
+  await pass(3000);
+  otter.leaveWorld();
+  otter.useCoop.setState({ role: 'solo', status: 'idle' });
+  otter.join();
+  await pass(3000);
+  expect(atTheDoor(), 'the next no is a first one').toEqual([[1, false]]);
+});
+
+it('a friend whose page died comes back into a full world and takes their own place, and nobody else can', async () => {
+  const [a, b, c, late] = [await browser([1, 1]), await browser([2, 2]), await browser([3, 3]), await browser([4, 4])];
+  for (const x of [a, b, c]) await comeIn(x);
+  const back = await browser([1, 1]); // the same browser, a new page: the old one said nothing, and its link still stands here
+  late.join();
+  await pass(5000);
+  expect([atTheDoor(), late.coop().problem]).toEqual([[], 'full']);
+  await comeIn(back);
+  expect(names(host)).toEqual([2, 3, 1]);
+  expect(back.coop().status).toBe('loading');
 });
 
 it('a full world says so to whoever knocks, and takes their card down', async () => {

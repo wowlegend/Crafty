@@ -18,7 +18,7 @@ const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [
 
 // A-bis B2g — the half that the store round-trip CANNOT prove.
 //
-// boss-persistence-gates.test.js drives the store and shows the encounter reaches the save and comes back.
+// tests/saves/old-saves.test.jsx shows the encounter reaches the save and comes back in the store.
 // That is only half the fix: `useBossSystem` held its own React copy seeded from `BOSS_CONFIG.health`, so
 // the store could restore 35 HP perfectly and the player would still be shown — and would still have to
 // chew through — a full 700 HP dragon. The store test stays green through that, because nothing in it
@@ -46,7 +46,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
 
   it('seeds the PHASE from that health, so mounting mid-fight announces nothing', () => {
     // The phase effect fires a banner on every change. Seeded at 0 while HP says phase 2, mounting would
-    // announce "PHASE 3: ENRAGED!" — a transition the player passed before they quit.
+    // announce the third phase — a transition the player passed before they quit.
     useGameStore.setState({ bossHealth: MAX * 0.17, bossActive: true, bossDefeated: false });
     const { result } = renderHook(() => useBossSystem(9));
     expect(result.current.bossPhase).toBe(2);
@@ -62,7 +62,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
     act(() => result.current.damageBoss(MAX * 0.5 * BOSS_HIDE));
     rerender();
     expect(result.current.bossPhase).toBe(1);
-    expect(notices()).toEqual([expect.stringMatching(/dragon is wounded/)]);
+    expect(notices()).toEqual([expect.stringMatching(/It is wounded/)]);
     // One of the dragon's calls: the encounter column shows it in the boss bar's line before any other notice.
     expect(useGameStore.getState().addNotification.mock.calls.map(([, type, o]) => [type, o?.boss])).toEqual([['danger', true]]);
   });

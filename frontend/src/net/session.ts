@@ -66,7 +66,7 @@ function readWho(): string {
 /** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is all lent;
  *  'noanswer': nobody came to the door. */
 export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'left';
-type NewsKind = 'join' | 'left' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'version' | 'self';
+type NewsKind = 'join' | 'left' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
 export interface Coop {
@@ -96,13 +96,17 @@ let room: Room | null = null;
 /** A knock as the host has it; `taken`: answered, or being answered, so its card is down. */
 type Caller = Knock & { taken?: boolean };
 const doors = new Map<string, Caller>(); // by knock id
-/** How often each browser was turned away under this code: the second time is for good, and so is being asked to leave. A new
- *  code is a new door, open to whoever it is given to. */
+/** How often each browser was turned away under this code: the second time is for good, and so is being asked to leave. A knock
+ *  told no is here too, for good, in case the word does not reach the service. A new code is a new door, open to whoever it is
+ *  given to. */
 const refusals = new Map<string, number>();
 const FOR_GOOD = 2;
+const shutOut = (k: Caller) => [k.id, k.who].some((mark) => !!mark && (refusals.get(mark) ?? 0) >= FOR_GOOD);
 /** The browser each friend who is in came from. */
 const inside = new Map<PlayerId, string>();
-const full = (p: Play) => p.friends.length >= MAX_PLAYERS - 1;
+/** What is left here of this caller, whose page went away without a word and is back: they take their own place again. */
+const ghosts = (p: Play, k: Caller) => p.friends.filter((f) => !!k.who && inside.get(f.id) === k.who);
+const full = (p: Play, k: Caller) => p.friends.length - ghosts(p, k).length >= MAX_PLAYERS - 1;
 const cardOf = (k: Caller): Card => ({ name: cleanName([k.name.first, k.name.second]), colour: COLOURS[k.name.colour] ? k.name.colour : 0 });
 
 /** The running session, for the frame loop (net/ui/FriendsLayer.jsx). */
@@ -179,8 +183,8 @@ async function answerDoor(r: Room) {
       for (const k of knocks) {
         const known = doors.get(k.id);
         if (known?.taken) continue;
-        if (full(play)) refuse(k, 'full');
-        else if (k.who && (refusals.get(k.who) ?? 0) >= FOR_GOOD) refuse(k);
+        if (shutOut(k)) refuse(k);
+        else if (full(play, k)) refuse(k, 'full');
         else if (!known) {
           doors.set(k.id, k);
           // Let in once, and the two could not connect: they come back by the relay, and the host is not asked again.
@@ -245,7 +249,8 @@ export async function letIn(id: string) {
   const k = doors.get(id);
   const r = room, p = play;
   if (!k || k.taken || !r || !p) return;
-  if (full(p)) { refuse(k, 'full'); return; }
+  if (full(p, k)) { refuse(k, 'full'); return; }
+  if (k.who) refusals.delete(k.who); // welcome after all: a later no is a first one again
   k.taken = true;
   letInAt.set(id, Date.now());
   showDoor();
@@ -260,13 +265,14 @@ export async function letIn(id: string) {
     letInAt.delete(id); // they are linked: this knock brings nobody back
     const hello = await within(new Promise<{ t: string } & Heard<'hello'>>((done) => { to.onMessage = (m) => { to.onMessage = null; done(m); }; }), 10_000, 'link');
     if (play !== p) { to.close(); return; }
-    const no = hello.v !== SPEAKS || hello.g !== gameMark() ? 'version' : full(p) ? 'full' : null;
+    const no = hello.v !== SPEAKS || hello.g !== gameMark() ? 'version' : full(p, k) ? 'full' : null;
     if (no) {
       say(no === 'full' ? 'noRoom' : no, card);
       to.send({ t: 'no', why: no });
       setTimeout(to.close, 500);
       return;
     }
+    for (const old of ghosts(p, k)) p.link(old.id)?.close();
     const f = p.let(to, { name: card.name, colour: k.name.colour }, (w) => {
       const st = useGameStore.getState();
       to.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(st, { position: savePosition(st) })), at: footing(), slot: st._sessionWorldId, level: st.level });
@@ -284,16 +290,18 @@ export async function letIn(id: string) {
 export function turnAway(id: string) {
   const k = doors.get(id);
   if (!k || k.taken) return;
+  refusals.set(id, FOR_GOOD);
   if (k.who) refusals.set(k.who, (refusals.get(k.who) ?? 0) + 1);
   refuse(k);
+  if (k.who && (refusals.get(k.who) ?? 0) >= FOR_GOOD) say('shut', cardOf(k));
 }
 
 /** Ask a friend who is in the world to leave it. Under this code they do not come back. */
 export function removeFriend(id: PlayerId) {
-  const link = play?.link(id);
-  if (!link || get().role !== 'host') return;
+  const link = play?.link(id), f = play?.friends.find((x) => x.id === id);
+  if (!link || !f || get().role !== 'host') return;
   const who = inside.get(id);
-  if (who) refusals.set(who, FOR_GOOD);
+  if (who) { refusals.set(who, FOR_GOOD); say('shut', f); }
   link.send({ t: 'bye', r: 'removed' });
   setTimeout(link.close, 200);
 }
@@ -338,7 +346,7 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
   const code = normalizeCode(asked);
   if (!code) return fail('gone');
   set({ status: 'asking', problem: null, code });
-  const { name, colour } = get().card;
+  const { name, colour } = get().card, who = readWho();
   let made: Awaited<ReturnType<typeof offerLink>> | null = null;
   let ticket: Ticket | null = null;
   const leave = leaveTheDoor = () => { if (ticket) leaveDoor(ticket); ticket = null; };
@@ -358,7 +366,7 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
         if (!ticket) {
           made?.link.close();
           made = await offerLink(ice);
-          ticket = await knock(code, { name: { first: name[0], second: name[1], colour }, offer: made.offer, who: readWho(), again });
+          ticket = await knock(code, { name: { first: name[0], second: name[1], colour }, offer: made.offer, who, again });
           continue;
         }
         said = await waitAnswer(ticket);
@@ -416,6 +424,7 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
     const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
     return { world, at: { x: at[0], y: at[1], z: at[2] }, slot: typeof w.slot === 'string' ? w.slot : null, host: { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
   } catch (err) {
+    leave();
     made?.link.close();
     console.warn('coop: could not join', err);
     return fail(whyOf(err) ?? 'link');

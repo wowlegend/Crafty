@@ -14,6 +14,7 @@ extend(THREE as never);
 const { TowerScene, TowerFar } = await import('../../src/missions/tower/scene.tsx');
 const { makeTower } = await import('../../src/missions/tower/run.ts');
 const { groupOf, models } = await import('../../src/missions/tower/models.ts');
+const { surface } = await import('../../src/missions/tower/surfaces.ts');
 const { useGameStore } = await import('../../src/store/useGameStore');
 
 it('walked up to from far off, and come back to, all of it stands in the scene', async () => {
@@ -50,3 +51,10 @@ it('walked up to from far off, and come back to, all of it stands in the scene',
   expect(missing(), 'gone and come back').toEqual([]);
   await act(async () => { root.unmount(); });
 }, 30000);
+
+it('no surface asks for a picture that has not come: WebGPU stops every frame on one', () => {
+  for (const name of ['wall', 'gold', 'grass'] as const) {
+    const { map, normalMap } = surface(name);
+    for (const t of [map!, normalMap!]) expect(t.image ? 1 : t.version, name).toBe(t.image ? 1 : 0);
+  }
+});
