@@ -30,6 +30,8 @@ import { createDuelRun } from './duelRun.ts';
 import { createWorldSync } from './worldSync.ts';
 import { createVesselSync, isVesselPacket } from './vesselSync.ts';
 import { GameMethods } from '../GameMethods';
+import { playerFight } from '../fight/playerFight.ts';
+import { eyeOf } from '../render/playerEye.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { heroIndex, useOwnHero } from '../game/heroes.ts';
 
@@ -59,6 +61,8 @@ const JUMP_M = 12; // further than anyone moves between two packets: they were p
 const SPELLS = ['fireball', 'iceball', 'lightning', 'arcane'];
 export const EMOTE_GAP_MS = 700;
 
+/** What carries whoever is at `d`: the ship, or the giant; null where this browser has none. */
+export const deckOf = (d: DeckPlace | null) => (d ? (d.on ? GameMethods.mission?.deck() : GameMethods.ship) ?? null : null);
 interface Moment { at: number; x: number; y: number; z: number; yaw: number; pitch: number; deck: DeckPlace | null }
 
 /** A friend as net/ui/Friends.jsx draws them and net/players.ts counts them. */
@@ -73,7 +77,6 @@ export interface Friend extends Player {
   dodging: boolean;
   /** On a glider (FriendKite.jsx). */
   gliding: boolean;
-  held: boolean;
   away: boolean;
   beast: string | null;
   weapon: string | null;
@@ -87,7 +90,7 @@ export interface Friend extends Player {
   castAt: number;
   hurtAt: number;
   emote: { kind: string; at: number } | null;
-  /** Where they are on the ship's decks, in her own space, while they are aboard; x, y, z and yaw above follow from it. */
+  /** Where they are on the ship's decks or the giant's back, in its own space; x, y, z and yaw above follow from it. */
   deck: DeckPlace | null;
   /** They are in the world: a packet of theirs has come. */
   seen: boolean;
@@ -131,7 +134,7 @@ const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Ma
 function newFriend({ id, name, colour }: { id: PlayerId; name?: unknown; colour?: unknown }): Friend {
   return {
     id, self: false, name: cleanName(name), colour: isColour(colour) ? colour : id % COLOURS.length,
-    x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, held: false, away: false,
+    x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, away: false,
     beast: null, hero: 0, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, heavy: false, castAt: 0, hurtAt: 0,
     emote: null, deck: null, seen: false,
     track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
@@ -179,18 +182,18 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
   function flags() {
     const s = useGameStore.getState();
     return (s.isAlive !== false ? P.alive : 0) | (deeds.grounded ? P.grounded : 0) | (deeds.dodging ? P.dodging : 0)
-      | (s.voidhandHeld ? P.held : 0) | (self.away ? P.away : 0) | (deeds.heavy ? P.heavy : 0) | (travelPose.mode === 'glide' ? P.gliding : 0) | P.playing;
+      | (self.away ? P.away : 0) | (deeds.heavy ? P.heavy : 0) | (travelPose.mode === 'glide' ? P.gliding : 0) | P.playing;
   }
   function selfPacket(): PlayerState {
     const s = useGameStore.getState();
     const m = me();
     const t = s.lastHitDir?.t ?? null;
     if (t !== hurtT) { hurtT = t; if (t !== null) hurts += 1; }
-    const r = s.gameCamera?.rotation;
+    const r = s.gameCamera && eyeOf(s.gameCamera).rotation; // the picture's own turn round the hero is no turn of theirs
     return {
-      id, x: m.x, y: m.y, z: m.z, yaw: r?.y ?? 0, pitch: r?.x ?? 0, flags: flags(), health: s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1,
+      id, x: m.x, y: m.y, z: m.z, yaw: playerFight.facing(r?.y ?? 0), pitch: r?.x ?? 0, flags: flags(), health: s.maxHealth > 0 ? s.playerHealth / s.maxHealth : 1,
       swings: deeds.swings, step: deeds.step, casts: deeds.casts, spell: spellIndex(s.activeSpell), hurts,
-      deck: GameMethods.ship?.deckPlace() ?? null,
+      deck: GameMethods.ship?.deckPlace() ?? GameMethods.mission?.deck()?.deckPlace() ?? null,
     };
   }
   /** What changes seldom goes over the sure channel, when it does. */
@@ -239,7 +242,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       state(f, [mine, ...friends.filter((o) => o !== f && o.seen).map((o): PlayerState => ({
         id: o.id, x: o.x, y: o.y, z: o.z, yaw: o.yaw, pitch: o.pitch, health: o.health, swings: o.swings ?? 0, step: o.swingStep, casts: o.casts ?? 0,
         spell: spellIndex(o.spell), hurts: o.hurts ?? 0, deck: o.deck,
-        flags: (o.alive ? P.alive : 0) | (o.grounded ? P.grounded : 0) | (o.dodging ? P.dodging : 0) | (o.held ? P.held : 0) | (o.away ? P.away : 0) | (o.heavy ? P.heavy : 0) | (o.gliding ? P.gliding : 0),
+        flags: (o.alive ? P.alive : 0) | (o.grounded ? P.grounded : 0) | (o.dodging ? P.dodging : 0) | (o.away ? P.away : 0) | (o.heavy ? P.heavy : 0) | (o.gliding ? P.gliding : 0),
       }))]);
     }
   }
@@ -267,7 +270,6 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     f.grounded = !!(p.flags & P.grounded);
     f.dodging = !!(p.flags & P.dodging);
     f.gliding = !!(p.flags & P.gliding);
-    f.held = !!(p.flags & P.held);
     f.away = !!(p.flags & P.away);
     f.health = p.health;
     f.spell = SPELLS[p.spell] ?? null;
@@ -290,19 +292,19 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       const span = b.at - a.at;
       if (span <= 0 || t <= a.at) { place(f, a, a, 0, fade); continue; }
       // One step off her deck, or onto it, is no way between two places: they are on it until they are off it.
-      if (!a.deck !== !b.deck || Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > JUMP_M) { const at = t < b.at ? a : b; place(f, at, at, 0, fade); continue; }
+      if (!a.deck !== !b.deck || a.deck?.on !== b.deck?.on || Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > JUMP_M) { const at = t < b.at ? a : b; place(f, at, at, 0, fade); continue; }
       place(f, a, b, Math.min(t - a.at, span + AHEAD_MS) / span, fade);
     }
     glidedAt = now;
   }
   function place(f: Friend, a: Moment, b: Moment, k: number, fade: number) {
-    const ship = a.deck && b.deck ? GameMethods.ship : null, was = { x: f.x, y: f.y, z: f.z }, p = ship ? a.deck! : a, q = ship ? b.deck! : b, turn = Math.min(k, 1);
+    const ship = b.deck ? deckOf(a.deck) : null, was = { x: f.x, y: f.y, z: f.z }, p = ship ? a.deck! : a, q = ship ? b.deck! : b, turn = Math.min(k, 1);
     const x = p.x + (q.x - p.x) * k, y = p.y + (q.y - p.y) * k, z = p.z + (q.z - p.z) * k, yaw = wrap(p.yaw + wrap(q.yaw - p.yaw) * turn);
     const changed = !!f.deck !== !!ship;
     f.pitch = a.pitch + (b.pitch - a.pitch) * turn;
     if (ship) {
       // Aboard, their place in the world is hers and theirs together: what is drawn takes it from `deck` once she has moved.
-      f.deck = Object.assign(f.deck ?? { x: 0, y: 0, z: 0, yaw: 0 }, { x, y, z, yaw });
+      f.deck = Object.assign(f.deck ?? { x: 0, y: 0, z: 0, yaw: 0 }, { x, y, z, yaw, on: a.deck!.on });
       ship.onShip(f.deck, _at);
       f.x = _at.x; f.y = _at.y + EYE_OVER_SOLES_M; f.z = _at.z;
       f.yaw = wrap(yaw + ship.hull().yaw);

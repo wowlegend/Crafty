@@ -3,7 +3,7 @@
 //
 // Anyone may fish any sea or river from its bank; the deep, where the great ones are, takes a ship. What a friend catches is
 // theirs: nothing here is shared (.claude/rules/coop.md rule 3).
-import { Vector3, type Camera } from 'three';
+import { Vector3 } from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
@@ -18,6 +18,7 @@ import { talkIsTaken } from '../input/talk.js';
 import { getStance } from '../game/combatStance.js';
 import { worldNow } from '../game/worldClock.js';
 import { getInput } from '../input/inputState.js';
+import { eyeOf, gazeOf } from '../render/playerEye.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { riding } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
@@ -63,12 +64,9 @@ const state = () => useGameStore.getState();
 const say = (voice: VoiceName, where: Triple, rate = 1, reach = 30) => state().playSpatialSound?.(voice, where, rate, reach);
 const floatPlace = (): Triple => [fishPose.fx, fishPose.fy, fishPose.fz];
 
-const _dir = { x: 0, y: 0, z: 0 };
-function gaze(cam: Camera) {
-  const e = cam.matrixWorld.elements;
-  _dir.x = -e[8]; _dir.y = -e[9]; _dir.z = -e[10];
-  return _dir;
-}
+const _dir = new Vector3();
+/** The hero's eye, wherever the picture is taken from. */
+const eyeNow = () => { const cam = state().gameCamera; return cam && eyeOf(cam); };
 function clear(eye: Point, to: Point) {
   const dx = to.x - eye.x, dy = to.y - eye.y, dz = to.z - eye.z, d = Math.hypot(dx, dy, dz);
   const hit = GameMethods.castWorldRay?.({ x: eye.x, y: eye.y, z: eye.z }, { x: dx / d, y: dy / d, z: dz / d }, d);
@@ -76,28 +74,28 @@ function clear(eye: Point, to: Point) {
 }
 
 /** Whether the player has the hands to fish, and (free) the peace. */
-const hands = (s: GameState) => s.isAlive !== false && !s.beastFormActive && !s.beastCharging && !s.voidhandHeld && !riding() && !travelPose.mode && travelPose.line === 0;
+const hands = (s: GameState) => s.isAlive !== false && !s.beastFormActive && !s.beastCharging && !riding() && !travelPose.mode && travelPose.line === 0;
 const free = (s: GameState) => hands(s) && isCalm(getStance(), s.lastHurtAt, worldNow());
 
 function look() {
-  const s = state(), cam = s.gameCamera;
-  return cam && free(s) && deeds.grounded ? castSpot(cam.position, gaze(cam), waterAt, clear) : null;
+  const s = state(), eye = eyeNow();
+  return eye && free(s) && deeds.grounded ? castSpot(eye.position, gazeOf(eye, _dir), waterAt, clear) : null;
 }
 
 function throwLine(where: Spot) {
-  const s = state(), cam = s.gameCamera;
-  if (!cam) return;
+  const s = state(), eye = eyeNow()?.position;
+  if (!eye) return;
   const water = { depth: where.depth, fresh: where.fresh, night: !s.isDay, storm: (s.weatherMoodBoost ?? 0) > 0.2 };
   line = castLine(where.dist, takeBait(water, Math.random), Math.random);
-  const dx = where.x - cam.position.x, dz = where.z - cam.position.z, d = Math.hypot(dx, dz) || 1;
-  at = { x: cam.position.x, y: cam.position.y, z: cam.position.z, dx: dx / d, dz: dz / d };
+  const dx = where.x - eye.x, dz = where.z - eye.z, d = Math.hypot(dx, dz) || 1;
+  at = { x: eye.x, y: eye.y, z: eye.z, dx: dx / d, dz: dz / d };
   const ship = GameMethods.ship;
   deck = ship?.aboard() ? { place: ship.fromShip(at, new Vector3()), turn: Math.atan2(at.dx, at.dz) - ship.hull().yaw } : null;
   fishPose.cast = line;
   fishPose.from = at;
   useGameStore.setState({ fishing: true, fishPrompt: false, fishCard: null });
   emit(EVENTS.verbUsed, 'fish');
-  say('splashCast', [cam.position.x, cam.position.y, cam.position.z], 1, 12);
+  say('splashCast', [eye.x, eye.y, eye.z], 1, 12);
 }
 
 function stop() {
@@ -148,8 +146,8 @@ function troll(from: NonNullable<typeof at>) {
 
 /** One frame of world time. */
 function step(dt: number) {
-  const s = state(), cam = s.gameCamera;
-  if (!cam || dt <= 0) return;
+  const s = state(), p = eyeNow()?.position;
+  if (!p || dt <= 0) return;
   if (!line || !at) {
     looked -= dt;
     if (looked <= 0) {
@@ -159,7 +157,6 @@ function step(dt: number) {
     }
     return;
   }
-  const p = cam.position;
   // A fish already out of the water is caught, whatever comes at its angler.
   if (line.phase !== 'land' && (!troll(at) || Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > STRAY_M || !(line.prey.monster && line.phase === 'fight' ? hands(s) : free(s)))) { say('lineIn', floatPlace()); stop(); return; }
   const out = line.dist;

@@ -6,7 +6,7 @@
 import { missionSites, BEFORE_THE_SEA, MISSION_SITES, toWorld } from '../missions/sites.ts';
 import { isLandmarkChunk } from '../world/landmarks.ts';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
-import { climateFields, LAIR_CALM_INNER, LAIR_SITE } from '../world/wilds.ts';
+import { LAIR_CALM_INNER, LAIR_SITE } from '../world/wilds.ts';
 import type { LandAt, Noise } from '../world/worldNoise.ts';
 import type { Frame } from '../missions/sites.ts';
 import type { SitePlan } from '../missions/types.ts';
@@ -100,8 +100,9 @@ export function findSea(noise2D: Noise, landAt: LandAt): FoundSea {
         const h = landAt(p.x, p.z);
         cost += h < 34 ? 25 : Math.max(0, h - 62) * 0.5;
       }
-      // Palms on a snowfield read as a mistake: a cove in a cold region is the last choice but one with a wet road.
-      const cold = Math.max(0, 0.46 - climateFields(noise2D, cove.x, cove.z).temperature);
+      // The land takes its climate from where the cove lies (world/wilds.ts). This was that place's climate before it did, kept so
+      // that a world begun then has its sea where it was.
+      const cold = Math.max(0, 0.46 - (noise2D((cove.x + 500) * 0.005, (cove.z + 500) * 0.005) * 0.5 + 0.5));
       cost += cold * 160;
       for (let i = 0; i < shrines.length; i += 2) if (Math.hypot(shrines[i] - x, shrines[i + 1] - z) < SEA_R) cost += 3;
       if (!best || cost < best.cost) best = { x, z, turn, share, wet: water * 20, cost };

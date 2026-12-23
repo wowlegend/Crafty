@@ -13,7 +13,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods, type DamageKind } from '../GameMethods.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { requestZone } from '../game/elemancerChannel.ts';
+import { requestZone } from '../game/elementZones.ts';
 import { freezeMob } from '../game/frost.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { HITSTOP } from '../game/trauma.ts';
@@ -33,7 +33,7 @@ export const POWERS = Object.freeze({
 export const POWER_REST_MS = 1600;
 
 type Form = keyof typeof POWERS;
-interface Act { form: Form; dealt: number; from: number; dx: number; dz: number; hit: Set<EntityId>; next: number; dragon: boolean; done: boolean }
+interface Act { form: Form; dealt: number; from: number; dx: number; dz: number; hit: Set<EntityId>; next: number; dragon: boolean; rang: boolean; done: boolean }
 let act: Act | null = null;
 let restUntil = 0;
 const _look = new THREE.Vector3();
@@ -52,7 +52,7 @@ export function startBeastPower(form: string, dealt: number, camera: THREE.Camer
   if (!p || act || now < restUntil) return false;
   camera.getWorldDirection(_look);
   const flat = Math.hypot(_look.x, _look.z) || 1;
-  act = { form, dealt, from: now, dx: _look.x / flat, dz: _look.z / flat, hit: new Set(), next: 0, dragon: false, done: false };
+  act = { form, dealt, from: now, dx: _look.x / flat, dz: _look.z / flat, hit: new Set(), next: 0, dragon: false, rang: false, done: false };
   restUntil = now + POWERS[form].ms + POWER_REST_MS;
   beastAct.form = form;
   beastAct.from = now;
@@ -91,6 +91,12 @@ function dragonToo(act: Act, p: Point, r: number, damage: number) {
   act.dragon = true;
   useGameStore.getState().damageBoss?.(Math.round(damage));
   sound('hit:scale', bossCombat.position);
+}
+
+/** And a mission's own thing, a bell, a mirror, the giant's crystal, once a power too: on the way it is any blow, and where the power comes down a
+ *  heavy one, whose ring goes out before the blow falls (arms/strike.ts). */
+function missionToo(act: Act, p: Point, heavy: boolean) {
+  if (!act.rang) act.rang = !!GameMethods.mission?.swing(new THREE.Vector3(p.x, p.y + 0.4, p.z), new THREE.Vector3(act.dx, 0, act.dz), heavy);
 }
 
 function boom(p: Point, r: number, color: string, shake: number) {
@@ -140,9 +146,10 @@ export function stepBeastPower(dt: number, camera: THREE.Camera) {
         }
       }
       dragonToo(mine, p, power.reach, dealt * power.mult * 1.4);
+      missionToo(mine, p, false);
       if (form === 'fire' && age >= mine.next) {
         mine.next = age + 110;
-        requestZone({ kind: 'burning', pos: { x: p.x, y: p.y - 0.9, z: p.z } });
+        requestZone({ x: p.x, y: p.y - 0.9, z: p.z });
         const { color } = sparkFor('fireball', true);
         s.triggerGPUSparks?.(new THREE.Vector3(p.x, p.y, p.z), color, 26, 'fireball', _look.set(-mine.dx, 0.4, -mine.dz));
       }
@@ -152,6 +159,7 @@ export function stepBeastPower(dt: number, camera: THREE.Camera) {
       const { stamp, holdMs } = POWERS.ice;
       show('nova', 900, { x: p.x, y: p.y - 0.8, z: p.z, r: stamp });
       boom(p, stamp, '#BFEFFF', 1.6);
+      missionToo(mine, p, true);
       sound('freeze', p, 1.2);
       for (const e of [...reached(p.x, p.y, p.z, stamp)]) { if (isHostile(e)) freezeMob(e, worldNow(), holdMs); }
     }
@@ -170,6 +178,7 @@ export function stepBeastPower(dt: number, camera: THREE.Camera) {
     }
     if (age < power.ms) return;
     boom(p, power.radius, '#FFE36B', 1.7);
+    missionToo(mine, p, true);
     for (const e of [...reached(p.x, p.y, p.z, power.radius)]) { mine.hit.add(e.id); hurt(e, dealt * power.mult, power.spark, { away: p, shove: 1.8, toss: 1, staggerMs: 800 }); }
     dragonToo(mine, p, power.radius, dealt * power.mult * 1.4);
     const near = [...reached(p.x, p.y, p.z, power.far, 8)].filter((e) => isHostile(e) && !mine.hit.has(e.id))
@@ -185,6 +194,7 @@ export function stepBeastPower(dt: number, camera: THREE.Camera) {
   const power = POWERS.arcane;
   if (age < power.ms) return;
   boom(p, power.radius, '#B583FF', 2);
+  missionToo(mine, p, true);
   for (const e of [...reached(p.x, p.y, p.z, power.radius)]) hurt(e, dealt * power.mult, power.spark, { away: p, shove: 2.4, toss: 1.7, staggerMs: power.staggerMs });
   dragonToo(mine, p, power.radius, dealt * power.mult * 1.4);
   act = null;

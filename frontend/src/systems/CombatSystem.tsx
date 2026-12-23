@@ -100,7 +100,7 @@ export const CombatSystem = () => {
     };
 
     const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player', spawnRing = true) => {
-      // THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): hurl and its slam, the
+      // THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): the
       // squad, the element zones and the burns find the dragon beside the mobs (game/bossCombat.js bossTargets) and
       // hand its id here, as they hand a mob's.
       if (id === BOSS_TARGET_ID) return hitDragon(damage, type, source);
@@ -108,8 +108,8 @@ export const CombatSystem = () => {
       if (!entity) return null;
 
       // B1 (18-domain review): THE choke point. Every damage path in the game funnels through here —
-      // melee, spell projectiles, the fireball DoT, chain lightning, element zones (which apply to
-      // `mobsQuery.entities` wholesale), hurl impacts, and ally squad AI. The hub questgivers sit in
+      // melee, the powers, the burns, element zones (which apply to
+      // `mobsQuery.entities` wholesale), and ally squad AI. The hub questgivers sit in
       // mobsQuery on purpose (they reuse the MobModel renderer), so ONE guard here is what makes
       // "you cannot delete the game's service layer by mashing left-click" an invariant rather than
       // a filter each caller has to remember. Refuse before any side effect fires.
@@ -224,8 +224,7 @@ export const CombatSystem = () => {
 
       showNumber(damage, [entity.position.x, entity.position.y, entity.position.z], { type, big: isCrit, slow: source === 'player-dot', of: entity });
 
-      // spawnRing=false from spell-projectile hits, which render their own SpellImpactPop ring
-      // (EnhancedMagicSystem.createSpellImpact).
+      // spawnRing=false from the powers, which draw their own (powers/deeds.ts).
       // Also direct-only: a shockwave ring is the visual report of an IMPACT, and a DoT tick is not one.
       if (spawnRing && isDirectPlayerHit(source)) showRing([entity.position.x, entity.position.y + 0.1, entity.position.z], type, isCrit);
 
@@ -269,7 +268,7 @@ export const CombatSystem = () => {
     // resolved against a cow standing behind it if the cow was inserted first. `nearestDamageable`
     // also skips the questgivers, so a spell now passes THROUGH the healer to the enemy behind her
     // instead of detonating on her face.
-    const checkMobCollision = (pos: Point, range = 3, excludeIds: ReadonlySet<EntityId> | null = null) => nearestDamageable(mobsQuery.entities, pos, range, excludeIds, useGameStore.getState().getMobFloor);
+    const checkMobCollision = (pos: Point, range = 3) => nearestDamageable(mobsQuery.entities, pos, range, useGameStore.getState().getMobFloor);
 
     // Cone geometry lives in the pure, unit-tested `isPointInCone` (src/combat/cone.js) so the SAME
     // front-arc test is reused for the boss (Components.jsx triggerMeleeAttack). B1 adds the allegiance

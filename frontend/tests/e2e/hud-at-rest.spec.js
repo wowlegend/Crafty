@@ -7,7 +7,7 @@ test.use({ lean: 'blind' });
 
 // WHERE THE HUD STANDS, in a browser (jsdom has no layout; tests/gates/hud-pieces-gates.test.jsx says what renders). At each
 // size a player holds, with everything the HUD can carry up at once, no two pieces meet, none lies over the crosshair and
-// none leaves the screen: at rest, with two notices and a foe in the aim, and in the dragon's fight.
+// none leaves the screen: at rest, with two notices and a foe in the aim, in the dragon's fight, and by the pirate's dock.
 
 const HUD = ['stat-stack', 'powers', 'hotbar', 'hud-compass', 'objective-line', 'radial-minimap', 'coin-readout'];
 const THUMBS = ['touch-pause', 'touch-bag', 'touch-view', 'touch-action', 'touch-power', 'touch-use', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-bind'];
@@ -26,7 +26,7 @@ async function enter(page) {
     s.addCoins(120);
     s.triggerHitstop(600000);
     window.useGameStore.setState({ ember: 100, playerHealth: 38, mana: 40, setTargetEntity: () => {}, targetEntity: null,
-      unlockedTalents: { ...s.unlockedTalents, soulbind_snare: 1 },
+      binds: 2,
       runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm', 'void'], owed: ['spell', 'heavy'] },
       powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }, { id: 'glide', icon: 'stamina', label: 'Glide' }] });
   });
@@ -89,6 +89,16 @@ async function walk(page, sizes, controls) {
     await check(page, 'in the dragon\'s fight', [...HUD, ...controls, 'boss-health-bar', 'notification-stack']);
     await page.evaluate(() => window.useGameStore.setState({ bossActive: false }));
     await page.waitForTimeout(600);
+    // Beside the old captain, with his map in the bag: the one place the HUD has a button more. The world is held, so what
+    // is said of where the player is stays said.
+    const stand = (x, y, z, here) => page.evaluate(({ at, here }) => {
+      window.useGameStore.getState().playerRigidBodyRef.current.setTranslation(at, true);
+      window.useGameStore.setState((s) => ({ missionHere: here, missions: { ...s.missions, maps: { ...s.missions?.maps, heard: true, seen: true } } }));
+    }, { at: { x, y, z }, here });
+    await stand(11.5, 33, -461, 'maps');
+    await check(page, 'by the pirate\'s dock', [...HUD, ...controls, 'sea-map-open', 'act-prompt']);
+    await stand(0, 60, 0, null);
+    await expect(page.locator('[data-testid="sea-map-open"]')).toHaveCount(0);
   }
 }
 

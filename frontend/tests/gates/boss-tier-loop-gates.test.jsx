@@ -47,7 +47,7 @@ const arm = (over = {}) => useGameStore.setState({
   addNotification: vi.fn(),
   playerPosition: atLair, gameWon: false, isCaptureMode: false, hitstopUntil: 0, hitstopStart: 0,
   bossHealth: bossTierStats(0).health, bossActive: false, bossDefeated: false, bossTier: 0, bossKillNight: 0,
-  nightCount: 5, getMobGroundLevel: null, unlockedTalents: {}, ...over,
+  nightCount: 5, getMobGroundLevel: null, ...over,
 });
 
 /** Spawn at `lvl`, kill it, and return the hook. */

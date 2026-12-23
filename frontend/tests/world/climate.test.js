@@ -3,15 +3,15 @@ import { surfaceBlockAt, footstepTypeAt } from '../../src/world/climate.js';
 import { BEACH_BAND_TOP } from '../../src/world/oceanProfile.js';
 
 // Anchored against the worker's real field (the same coords the M2/M4a node-probes verified):
-// origin is land (plains/grass); [0,-40] is a solid snowfield (snow); low/ocean columns beach to sand.
+// origin is land (plains/grass); (200, 232) is a solid snowfield (snow); low/ocean columns beach to sand.
 describe('climate sampler (locomotion-audio interleave) — main-thread biome/surface', () => {
   it('origin region is land grass (plains)', () => {
     expect(surfaceBlockAt(0, 0).surfaceBlock).toBe(1);      // grass
     expect(footstepTypeAt(0, 0)).toBe('grass');
   });
-  it('the probed snowfield [0,-40] is snow', () => {
-    expect(surfaceBlockAt(0, -40).surfaceBlock).toBe(5);    // snow
-    expect(footstepTypeAt(0, -40)).toBe('snow');
+  it('the snow country behind the village is snow', () => {
+    expect(surfaceBlockAt(200, 232).surfaceBlock).toBe(5);    // snow
+    expect(footstepTypeAt(200, 232)).toBe('snow');
   });
   // AN `if` AROUND AN `expect` IS NOT AN ASSERTION. This read
   //     if (s.surfaceY < 30) expect(s.surfaceBlock).toBe(4);

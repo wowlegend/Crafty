@@ -4,7 +4,6 @@
 //
 // Every mesh is made once at mount and shown when needed: a material made mid-fight compiles mid-fight. Light is additive
 // vertex colour, black being nothing, so one basic material reads the same on both renderers.
-import { eyeOf } from '../render/playerEye.ts';
 import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -27,8 +26,7 @@ import { flights, pictures, stepArms, resetArms, type Picture } from './armsWorl
 import { FROST_FILL_S } from './strike.ts';
 import { resetBeastPower, startBeastPower, stepBeastPower } from './beastPower.ts';
 import { GameMethods } from '../GameMethods.ts';
-import { drop, release, resetGrip, seize, stepGrip } from './voidGrip.ts';
-import { resetCataclysms, sky, startCataclysm, stepCataclysms } from './cataclysm.ts';
+import { resetCataclysms, sky, stepCataclysms } from './cataclysm.ts';
 import { giveVerbs } from './verbGifts.ts';
 import { blades, resetRelics, startRelics, stepRelics } from './relicPowers.ts';
 import { isTouchUIMode } from '../input/touchDevice.ts';
@@ -227,7 +225,7 @@ function build() {
     const g = new THREE.Group();
     const model = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }));
     const trail = new THREE.Mesh(whirl, light('#EAF4FF', 1.2));
-    trail.scale.setScalar(0.85);
+    trail.scale.setScalar(0.68);
     model.rotation.x = Math.PI / 2;
     g.add(model, trail);
     g.visible = false;
@@ -286,7 +284,7 @@ function dressAxe(g: THREE.Group, weapon: string | null | undefined) {
   const url = heldBlade(weapon)?.model;
   if (!url) return;
   import('../render/handModel.jsx').then((kit) => kit.loadHeldModel(url)).then((gltf) => {
-    gltf.scene.traverse((o: THREE.Object3D) => { if (o instanceof THREE.Mesh && !/-glow$/.test(o.name)) g.userData.model.geometry = o.geometry; });
+    gltf.scene.traverse((o: THREE.Object3D) => { if (o instanceof THREE.Mesh && !/-glow$/.test(o.name)) { g.userData.model.geometry = o.geometry; g.userData.model.material = o.material; } });
   }).catch(() => {});
 }
 
@@ -322,14 +320,12 @@ export function ArmsVfx() {
     const told: Partial<Record<Element, number>> = {};
     const stopRelics = startRelics();
     const stopGifts = giveVerbs();
-    GameMethods.voidGrip = { seize, release, drop };
-    GameMethods.cataclysm = startCataclysm;
     const stop = useGameStore.subscribe((s, was) => {
       const f = s.activeBeastForm;
       if (!f || f === was.activeBeastForm || (told[f] = (told[f] || 0) + 1) > 2) return;
       s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchUIMode() ? 'beast.holdTouch' : 'beast.hold') }), 'quest');
     });
-    return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetGrip(); resetCataclysms(); delete GameMethods.voidGrip; delete GameMethods.cataclysm; delete GameMethods.beastPower; resetBeastPower(); };
+    return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetCataclysms(); delete GameMethods.beastPower; resetBeastPower(); };
   }, []);
   useEffect(() => () => {
     resetArms();
@@ -343,7 +339,6 @@ export function ArmsVfx() {
     stepArms(dt, playerPoint(state.camera.position), useGameStore.getState().getMobFloor);
     stepBeastPower(dt, state.camera);
     stepRelics(dt);
-    stepGrip(dt, eyeOf(state.camera));
     stepCataclysms(dt);
     const held = useGameStore.getState();
     const body = held.playerRigidBodyRef?.current?.translation?.();
@@ -401,7 +396,7 @@ export function ArmsVfx() {
       }
     }
 
-    // What an imbued spell brings down (arms/cataclysm.ts): the last of each kind is the one drawn.
+    // What is called down (arms/cataclysm.ts): the last of each kind is the one drawn.
     meteor.visible = cloud.visible = hole.visible = false;
     for (const c of sky) {
       if (c.kind === 'burning') {
@@ -439,8 +434,10 @@ export function ArmsVfx() {
         dressAxe(g, f.weapon);
         g.visible = true;
         g.position.set(f.x, f.y, f.z);
-        g.rotation.y = -f.spin;
-        g.scale.setScalar(f.giant ? 2.4 : 1.7);
+        // End over end, leaning a little: it comes home spinning the way it went.
+        const k = f.back ? -1 : 1;
+        g.quaternion.setFromEuler(_e.set(0, Math.atan2(f.dx * k, f.dz * k), 1.2, 'YXZ')).multiply(_q.setFromAxisAngle(_up, -f.spin));
+        g.scale.setScalar(f.giant ? 2.2 : 1.4);
       }
     }
     for (let i = nAxe; i < axes.length; i++) axes[i].visible = false;

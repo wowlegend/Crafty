@@ -26,10 +26,10 @@ export interface PlayerState {
   /** 0 to 1. */
   health: number;
   swings: number; step: number; casts: number; spell: number; hurts: number;
-  /** Aboard the ship (ship/ship.ts): their feet and the way they look in her own space, which is what is true at sea. */
+  /** On something that carries them: their feet and the way they look in its own space, which is what is true while it moves. */
   deck?: DeckPlace | null;
 }
-export interface DeckPlace extends Point { yaw: number }
+export interface DeckPlace extends Point { yaw: number; /** Whose back it is: the ship's decks (ship/ship.ts) for none. */ on?: 'giant' }
 /** A mob in a packet; the last three in ms: left of a windup, left of a stagger, since its last strike. */
 export interface MobState {
   id: number; x: number; y: number; z: number; rotation: number; health: number;
@@ -41,7 +41,7 @@ export interface MobState {
 export interface BossState extends Point { yaw: number; stagger: number; down: number }
 export interface State { seq: number; time: number; world: number; players: PlayerState[]; mobs: MobState[]; boss: BossState | null }
 
-export const P = Object.freeze({ alive: 1, grounded: 2, dodging: 4, held: 8, away: 16, heavy: 32, playing: 64, gliding: 128 });
+export const P = Object.freeze({ alive: 1, grounded: 2, dodging: 4, away: 16, heavy: 32, playing: 64, gliding: 128 });
 export const M = Object.freeze({ aggro: 1, moving: 2 });
 
 const clamp = (v: number, lo: number, hi: number) => (v > lo ? (v < hi ? v : hi) : lo);
@@ -78,7 +78,7 @@ export function encodeState({ seq, time, world = 0, origin, players, mobs, boss 
     v.setUint8(o + 22, byte(p.spell));
     v.setUint8(o + 23, p.hurts & 255);
     if (p.deck) {
-      v.setUint8(o + 28, 1);
+      v.setUint8(o + 28, p.deck.on ? 2 : 1);
       v.setInt16(o + 29, clamp(p.deck.x, -60, 60) * DECK);
       v.setInt16(o + 31, clamp(p.deck.y, -60, 60) * DECK);
       v.setInt16(o + 33, clamp(p.deck.z, -60, 60) * DECK);
@@ -120,6 +120,14 @@ function wrap(a: number) {
 const LIMIT_XZ = 1e6;
 const sane = (x: number, y: number, z: number) => Math.abs(x) < LIMIT_XZ && Math.abs(z) < LIMIT_XZ && Math.abs(y) < 4096; // NaN fails each
 
+function deckAt(v: DataView, o: number): DeckPlace | null {
+  const kind = v.getUint8(o);
+  if (kind !== 1 && kind !== 2) return null;
+  const at: DeckPlace = { x: v.getInt16(o + 1) / DECK, y: v.getInt16(o + 3) / DECK, z: v.getInt16(o + 5) / DECK, yaw: v.getInt16(o + 7) / ANGLE };
+  if (kind === 2) at.on = 'giant';
+  return at;
+}
+
 /** The packet as encodeState took it, or null. */
 export function decodeState(buf: unknown): State | null {
   if (!(buf instanceof ArrayBuffer) || buf.byteLength < HEAD || buf.byteLength > MAX_BYTES) return null;
@@ -135,7 +143,7 @@ export function decodeState(buf: unknown): State | null {
       x: v.getFloat32(o + 4), y: v.getFloat32(o + 8), z: v.getFloat32(o + 12),
       yaw: v.getInt16(o + 16) / ANGLE, pitch: v.getInt16(o + 18) / ANGLE,
       step: v.getUint8(o + 20), casts: v.getUint8(o + 21), spell: v.getUint8(o + 22), hurts: v.getUint8(o + 23),
-      deck: v.getUint8(o + 28) === 1 ? { x: v.getInt16(o + 29) / DECK, y: v.getInt16(o + 31) / DECK, z: v.getInt16(o + 33) / DECK, yaw: v.getInt16(o + 35) / ANGLE } : null,
+      deck: deckAt(v, o + 28),
     };
     if (!sane(p.x, p.y, p.z)) return null;
     out.players.push(p);
