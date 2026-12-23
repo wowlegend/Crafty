@@ -34,7 +34,7 @@ export function JoinScreen({ onJoin, onHome }) {
             <>
               <p className="title-note">{t('coop.join.about')}</p>
               <CardPicker />
-              {problem && <p className="title-note font-semibold" style={{ color: 'rgb(var(--ui-warn))' }} role="alert" data-testid="join-problem">{t(`coop.why.${problem}`)}</p>}
+              {problem && <p className="title-note friends-problem" role="alert" data-testid="join-problem">{t(`coop.why.${problem}`)}</p>}
               <Button variant="primary" size={null} className="title-play" onClick={onJoin} data-testid="join-knock">{t('coop.join.go')}</Button>
               <button type="button" className="title-line" onClick={onHome} data-testid="join-home"><Icon name="globe" size={22} className="flex-none" /><span>{t('coop.join.home')}</span></button>
             </>
