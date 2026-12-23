@@ -13,7 +13,10 @@
   elsewhere is there at once. `shareVessel` shares any ship this way.
 - **Who is aboard is sent in her space** beside their place in the world (`codec.ts` `deck`), and drawn from it once she has moved, on
   every screen: nobody slides on deck at full sail, and their stride is measured on her planks.
+- **While the leader's page is out of sight** it draws no frame, so `crew.ts` `tend` keeps her place and flies the shots from the
+  session's timer; a friend who lets go of her under way brings her to rest first, and only then gives her back.
 - **A friend's shot is one shot.** The leader flies the true ball, which hurts and is heard by `onBlast`; everyone else draws one.
+  The friend's own hurts only the mobs their page runs that are too far from the leader for its ball to find.
 - **Nobody is marooned.** Where she is over 60 m off with nobody aboard, the bell on the dock's end brings her to her berth, and at any
   water's edge of the pirate sea the talk key calls her to the nearest water she swims in (`src/ship/anchorage.ts`). A friend who
   comes into the world while she is at sea comes aboard.

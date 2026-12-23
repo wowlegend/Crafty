@@ -582,6 +582,10 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
 export function EnhancedMagicSystemInWorld() {
   const { rapier, world } = useRapier();
   const metWall = useMemo(() => makeStructureProbe(world, rapier), [rapier, world]);
+  useEffect(() => {
+    GameMethods.wallBetween = metWall;
+    return () => { delete GameMethods.wallBetween; };
+  }, [metWall]);
   return <EnhancedMagicSystem metWall={metWall} />;
 }
 

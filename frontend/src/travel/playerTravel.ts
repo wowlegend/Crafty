@@ -19,7 +19,7 @@ import { opensItself, noteFlown } from './lookout.ts';
 import { updraftAt } from './updrafts.ts';
 import { takePress } from '../input/inputState.ts';
 import { riding } from '../pets/ride.ts';
-import { stepTravel, noteKite, noteHook, hookCue, tossDue, dropToss, travelPose, type ClimbWord, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
+import { stepTravel, foldTravel, noteKite, noteHook, hookCue, tossDue, dropToss, travelPose, type ClimbWord, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
 import { HOOK, AIM_RINGS, type Anchor } from './hook.ts';
 import { anyHolds, holdAt } from './climb.ts';
 import { carrierOf, dirFromBody, dirToBody, fromBody, toBody, type V3 } from '../game/movingGround.ts';
@@ -202,6 +202,7 @@ export function handsFull(tr: Travel, input: Readonly<Input>) {
   noteKite(tr, input.kite, takePress('kite'));
   noteHook(tr, input.hook, takePress('hook'));
   tr.pressed = tr.hookPressed = false;
+  foldTravel(tr); // they came to it on the hook's line, which else hauls them off her deck once they let go
   tr.next = null;
   dropToss();
   travelPose.line = 0;
@@ -245,7 +246,7 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   frame.fx = -Math.sin(frame.yaw); frame.fz = -Math.cos(frame.yaw);
   const wish = moveVector(frame.fx, frame.fz, input, 1);
   frame.wish = wish.moving && now.live; frame.wx = wish.x; frame.wz = wish.z;
-  frame.updraft = updraftAt(pos.x, pos.y, pos.z, s.litShrines);
+  frame.updraft = Math.max(updraftAt(pos.x, pos.y, pos.z, s.litShrines), GameMethods.mission?.air?.(pos) ?? 0);
   frame.water = now.face !== null && pos.y - FEET_M < now.face + 0.4;
   const trip = stepTravel(tr, frame);
   now_ = null;

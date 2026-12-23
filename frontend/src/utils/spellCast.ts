@@ -4,7 +4,6 @@
 // (getSpellStats returns null) falls back to spell.damage; a spellType the game does not know never reaches here, since
 // the caller looks the spell up by its own keys (game/spells.js spellTypeOf) and stops on null. Tier I equals the static
 // base for all four spells.
-import { spellHit } from './combat.ts';
 import type { SpellId } from '../game/spells.ts';
 import type { GameState } from '../store/gameState.ts';
 
@@ -21,11 +20,4 @@ export function resolveCastBaseDamage(getSpellStats: SpellStats, spell: { readon
 export function resolveCastManaCost(getSpellStats: SpellStats, spellType: SpellId, staticBase: number | undefined): number {
   const leveled = typeof getSpellStats === 'function' ? getSpellStats(spellType) : null;
   return (leveled && leveled.manaCost) || staticBase || 15;
-}
-
-/** What a cast of `spellType` hits for before a crit and what it costs, for the player in the store's `state`: the numbers
- *  a panel shows are the cast's own. */
-export function castNumbers(state: Pick<GameState, 'getSpellStats' | 'getEffectiveAttributes'>, spellType: SpellId): { damage: number; mana: number } {
-  const row = state.getSpellStats(spellType);
-  return { damage: spellHit(state.getEffectiveAttributes(), row.damage), mana: row.manaCost };
 }

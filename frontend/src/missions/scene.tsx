@@ -8,6 +8,7 @@ import { CallStones } from './CallStones.tsx';
 import { Shot } from './ShotView.tsx';
 import { Seals } from './mend/Seal.tsx';
 import { HomeRingScene } from './mend/RingView.tsx';
+import { SecretsScene } from './secrets/SecretsView.tsx';
 import { missionRuns } from './live.ts';
 import { hasPower } from './powers.ts';
 import { MISSIONS } from './list.ts';
@@ -36,6 +37,7 @@ export function MissionScene() {
       <Shot />
       {GameMethods.mission?.mend && <Seals mend={GameMethods.mission.mend} />}
       {GameMethods.mission?.ring && <HomeRingScene ring={GameMethods.mission.ring} />}
+      {GameMethods.mission?.secrets && <SecretsScene secrets={GameMethods.mission.secrets} />}
       {won && GameMethods.mission?.stones && <CallStones stones={GameMethods.mission.stones} />}
       {sun && GameMethods.mission?.flashFx && <SunFlash fx={GameMethods.mission.flashFx} />}
     </>

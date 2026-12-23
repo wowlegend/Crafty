@@ -2,6 +2,7 @@
 // (theme/friends.css). Mounted by App once the player asks for friends or comes by an invite (the store's withFriends), its
 // own chunk.
 import React, { useEffect, useRef, useState } from 'react';
+import { Vector3 } from 'three';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT } from '../../i18n/i18n.ts';
 import { mergeStrings } from '../../night/nightStrings.js';
@@ -23,6 +24,7 @@ import { Asks } from './Asks.tsx';
 import { Gem } from './CardPicker.tsx';
 import { act } from '../role.ts';
 import { me } from '../players.ts';
+import { gazeOf } from '../../render/playerEye.ts';
 
 mergeStrings(COOP_STRINGS);
 
@@ -41,8 +43,7 @@ const EmoteIcon = ({ kind, size = 40 }: { kind: EmoteKind; size?: number }) => (
 function pointAhead() {
   const cam = useGameStore.getState().gameCamera;
   if (!cam || !GameMethods.castWorldRay) return;
-  const e = cam.matrixWorld.elements;
-  const dir = { x: -e[8], y: -e[9], z: -e[10] };
+  const dir = gazeOf(cam, new Vector3());
   const hit = GameMethods.castWorldRay(cam.position, dir, 120);
   const d = hit?.toi ?? 40;
   ping([cam.position.x + dir.x * d, cam.position.y + dir.y * d, cam.position.z + dir.z * d]);

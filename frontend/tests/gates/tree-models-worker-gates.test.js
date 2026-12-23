@@ -10,7 +10,7 @@ import { loadTerrainWorker, workerVerbIo, readVoxel } from '../_support/terrainW
 //
 // WHAT THIS DOES NOT CHECK: how the trees look (the lookbook frames), which draw holds each (tests/render/trees.test.js) or the smooth ground's foot (smooth-ground-physics-gates builds a chunk's tree collider).
 
-const CX = 2, CZ = -3, WOOD = 6;
+const CX = 5, CZ = 2, WOOD = 6;
 let io;
 
 beforeAll(async () => {
