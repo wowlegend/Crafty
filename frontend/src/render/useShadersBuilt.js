@@ -18,6 +18,10 @@ export function shadersBuiltBefore(model) {
  * would build them on the main thread, and a skinned lit program the scene has not compiled yet stalls a software GPU
  * for seconds. A renderer with no `compileAsync` shows it at once. `key` is what, when it changes, means new materials.
  * `model` (the body's gltf), once one of its bodies has built, draws the next at once.
+ * @param {{ current: any }} rootRef
+ * @param {unknown} key
+ * @param {(() => void) | null} [onReady]
+ * @param {object | null} [model]
  */
 export function useShadersBuilt(rootRef, key, onReady, model = null) {
   const { gl, camera, scene } = useThree();
