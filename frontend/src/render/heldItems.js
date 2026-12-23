@@ -47,7 +47,7 @@ function armOf(name) {
 }
 
 /** The blade a weapon's name stands for (a plain 'sword' is the iron one), or null for a hand with a wand in it. */
-export const heldBlade = (weapon) => BLADES[weapon] || armOf(weapon) || (weapon === 'sword' ? BLADES['Iron Sword'] : null);
+export const heldBlade = (weapon) => (Object.hasOwn(BLADES, weapon ?? '') ? BLADES[weapon] : null) || armOf(weapon) || (weapon === 'sword' ? BLADES['Iron Sword'] : null);
 
 /** The wand's file, and where its gem sits above the grip. */
 export const WAND = Object.freeze({ model: wandUrl, gem: Object.freeze([0, 0.42, 0]), gemRadius: 0.034 });
