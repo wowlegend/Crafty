@@ -20,6 +20,7 @@
  * `[name, fn]` list for `runIsolatedEffects`, so the ORDER and the MEMBERSHIP are testable without firing
  * a single real effect.
  */
+import type { Effect } from './isolatedEffects.ts';
 
 /** Entrance beat magnitudes. Taste calls, veto-able — see the kill comparison above. */
 export const ENTRANCE = Object.freeze({
@@ -45,7 +46,7 @@ export const ENTRANCE = Object.freeze({
  * Every argument is optional: `runIsolatedEffects` tolerates a missing fn, so a caller that has no bloom
  * hook yet degrades to a quieter entrance instead of crashing the spawn path.
  */
-export function bossEntranceBeat({ notify, shake, bloom, hitstop } = {}) {
+export function bossEntranceBeat({ notify, shake, bloom, hitstop }: Partial<Record<'notify' | 'shake' | 'bloom' | 'hitstop', Effect[1]>> = {}): Effect[] {
   return [
     ['notify', notify],
     ['shake', shake],

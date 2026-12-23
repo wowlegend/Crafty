@@ -5,21 +5,31 @@
 // material + inverted-hull outline as the body, so a featured mob reads as ONE creature whose
 // SILHOUETTE (not just color) identifies the species. Static geometry only (capture-deterministic).
 //
-// A spec: { box:[w,h,d], pos:[x,y,z], rot?:[x,y,z], tone?:'dark'|'bone', crest?:true }. `rot` defaults to none;
-// `tone` is an optional shade hint the renderer applies (else the feature inherits the body color); `crest` marks
-// a box of the type's own head crest.
 // Positions/sizes are DERIVED from the body dims so features scale with each type's size.
+
+import type { Triple } from '../types/place.ts';
+
+/** A box of a body, body-local: metres, `rot` radians, `tone` its colour's rule (featureColor). */
+export interface FeatureBox {
+  pos: Triple; box: Triple; rot?: Triple; tone?: 'bone' | 'dark' | 'ember';
+  /** Its own head already wears a crest: an elite of the type wears it in ember. */
+  crest?: boolean;
+  /** Part of an elite's crest or banner: it casts no shadow. */
+  elite?: boolean;
+}
+/** A body's and a head's box, resolved. */
+export interface MobDims { bodyW: number; bodyH: number; bodyD: number; headW: number; headH: number; headD: number }
 
 // Humanoid ARMS (B5 mob-art): two boxes at the body sides — the silhouette cue that reads an upright mob
 // as a CREATURE with limbs, not a box-stack torso. `reach` tilts them forward (the zombie shamble); `tone`
 // shades them (skeleton = bone). Derived from the body dims so they scale per type; static (capture-safe).
-const humanoidArms = (d, { tone, reach = 0 } = {}) => {
+const humanoidArms = (d: MobDims, { tone, reach = 0 }: { tone?: FeatureBox['tone']; reach?: number } = {}) => {
   const x = d.bodyW * 0.5 + d.bodyW * 0.11;
-  const spec = (sx) => ({ box: [d.bodyW * 0.20, d.bodyH * 0.62, d.bodyD * 0.42], pos: [sx * x, d.bodyH * 0.52, 0], rot: [reach, 0, 0], ...(tone ? { tone } : {}) });
+  const spec = (sx: number): FeatureBox => ({ box: [d.bodyW * 0.20, d.bodyH * 0.62, d.bodyD * 0.42], pos: [sx * x, d.bodyH * 0.52, 0], rot: [reach, 0, 0], ...(tone ? { tone } : {}) });
   return [spec(-1), spec(1)];
 };
 
-const FEATURES = {
+const FEATURES: Record<string, (d: MobDims) => FeatureBox[]> = {
   // upright undead -> a humanoid SHAMBLE: forward-reaching arms (the iconic zombie silhouette).
   zombie: (d) => humanoidArms(d, { reach: -0.5 }),
   // upright settler -> plain humanoid arms hanging at the sides (reads as a person, not a box).
@@ -71,7 +81,7 @@ export const FEATURED_TYPES = Object.keys(FEATURES);
 
 // mobFeatures(type, dims) -> array of accessory box specs (empty for unfeatured types / missing dims).
 // dims = { bodyW, bodyH, bodyD, headW, headH, headD } (MobModel's resolved body/head box dimensions).
-export function mobFeatures(type, dims) {
+export function mobFeatures(type: string, dims: MobDims | null | undefined): FeatureBox[] {
   const fn = FEATURES[type];
   if (!fn || !dims) return [];
   return fn(dims);
@@ -79,8 +89,7 @@ export function mobFeatures(type, dims) {
 
 // Moved here from MobModel.jsx 2026-08-11 so it is node-importable and the tone system owns its own
 // colour rule. `dark` needs a Color to scale, so the scratch lives here too.
-const _featTmp = { r: 0, g: 0, b: 0 };
-function _hexScale(hex, k) {
+function _hexScale(hex: string, k: number) {
   const n = parseInt(String(hex).replace('#', ''), 16);
   const r = Math.round(((n >> 16) & 255) * k), g = Math.round(((n >> 8) & 255) * k), b = Math.round((n & 255) * k);
   return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
@@ -95,17 +104,15 @@ function _hexScale(hex, k) {
  * operator joining them. The rule it exists to protect (W1: a soulbound companion must not stare at you
  * with hostile eyes) is a boolean over three fields, so it belongs here as a boolean over three fields
  * where a truth table can be run against it.
- *
- * @param {{type?: string, isAlly?: boolean}} entity
- * @param {{passive?: boolean}} mobConfig  the MOB_TYPES row for `entity.type`
+ * `mobConfig` is the MOB_TYPES row for `entity.type`.
  */
-export function hasHostileEyes(entity, mobConfig) {
+export function hasHostileEyes(entity: { type?: string; isAlly?: boolean; isCompanion?: boolean } | null | undefined, mobConfig: { passive?: boolean } | null | undefined): boolean {
   if (!entity || !mobConfig) return false;
   return !mobConfig.passive && entity.type !== 'villager' && !entity.isAlly && !entity.isCompanion;
 }
 
 /** The authored colour for a feature of `tone` on a body of `baseColor`. */
-export function featureColor(tone, baseColor) {
+export function featureColor(tone: FeatureBox['tone'], baseColor: string): string {
   if (tone === 'bone') return '#e6dcc4';
   if (tone === 'ember') return '#FF7A2A'; // an elite's crest and a captain's flag (src/night/eliteLook.js)
   if (tone === 'dark') return _hexScale(baseColor, 0.55);
