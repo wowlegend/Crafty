@@ -1,0 +1,46 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (27 s played in 11 s) {"weapon":"Tidepiercer"} {"steps":818,"swings":14,"casts":8,"dodges":4,"roars":1,"metres":145}
+STOP first errand (64 s played in 1 s) {} {"steps":131,"metres":2}
+::warning title=The robot stopped at "first errand" the first time (keys)::the game never took the controls back | {"at":[8,54,14.9],"health":"240/240","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showSettings"]}
+STOP first errand (64 s played in 3 s) {} {"steps":131,"metres":2}
+::error title=The robot stopped at "first errand" (keys)::the game never took the controls back | {"at":[6.1,52.8,9.9],"health":"240/240","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showSettings"]}
+STOP mine and forge (22 s played in 9 s) {} {"steps":662,"metres":59}
+       17s talking to the smith opened showForge
+       19s talking to the smith opened showForge
+       22s talking to the smith opened showForge
+       24s talking to the smith opened showForge
+       25s talking to the smith opened showForge
+       27s talking to the smith opened showForge
+::warning title=The robot stopped at "mine and forge" the first time (keys)::talked to the smith six times without handing the second errand in | {"at":[11.3,53,-7],"health":"245/245","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP mine and forge (21 s played in 8 s) {} {"steps":651,"metres":55}
+       17s talking to the smith opened showForge
+       19s talking to the smith opened showForge
+       22s talking to the smith opened showForge
+       24s talking to the smith opened showForge
+       26s talking to the smith opened showForge
+       27s talking to the smith opened showForge
+::error title=The robot stopped at "mine and forge" (keys)::talked to the smith six times without handing the second errand in | {"at":[11.4,53,-7],"health":"245/245","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 45 s: 538 steps, {"at":[-1.8,48.8,26.6],"health":"240/240","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (22 s played in 72 s) {"tree":"birch","chops":1,"wood":3,"dug":14,"built":5,"broken":5} {"steps":681,"metres":34}
+::warning title=A known fault (keys)::16s KNOWN the birch was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+ok   watchtower (10 s played in 3 s) {"metres":29,"steps":61,"health":240} {"steps":303,"jumps":5,"metres":62}
+STOP first night (10 s played in 2 s) {} {"steps":299,"metres":22}
+::warning title=The robot stopped at "first night" the first time (keys)::talked to the healer six times without the dawn errand | {"at":[8.4,53,8.4],"health":"240/240","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP first night (11 s played in 4 s) {} {"steps":319,"jumps":1,"metres":23}
+::error title=The robot stopped at "first night" (keys)::talked to the healer six times without the dawn errand | {"at":[8.4,53,8.4],"health":"240/240","alive":true,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   save and reload (21 s played in 18 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[3,-13],"roseAt":[2,2],"coinsLost":0,"mobs":20} {"steps":104,"falls":1,"metres":3}
+       19s fell: {"at":[3.1,53.3,-12.9],"health":"0/240","alive":false,"level":3,"coins":56,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP powers (1320 s played in 29 s) {} {"steps":3638,"metres":1}
+::warning title=The robot stopped at "powers" the first time (keys)::the game never took the controls back | {"at":[4,52.9,3.7],"health":"240/240","alive":true,"level":3,"coins":56,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 9.6 m","zombie 10.5 m","zombie 11.8 m"],"panel":["showSettings"]}
+STOP powers (1325 s played in 38 s) {} {"steps":3779,"metres":2}
+::error title=The robot stopped at "powers" (keys)::the game never took the controls back | {"at":[3.7,53,1],"health":"240/240","alive":true,"level":3,"coins":56,"day":false,"night":1,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 8.6 m","zombie 9.6 m","zombie 12.4 m"],"panel":["showSettings"]}
+  ... shrine, 45 s: 5486 steps, {"at":[38.4,98.9,-105.7],"health":"300/300","alive":true,"level":6,"coins":236,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":true,"best":4,"run":{"id":1798067864,"wave":4,"phase":"rest"}},"foes":[],"panel":[]}
+ok   shrine (182 s played in 45 s) {"metres":113,"level":6} {"steps":5501,"swings":50,"casts":15,"dodges":10,"heavies":1,"roars":4,"jumps":2,"metres":437}
+  ... bell, 45 s: 10481 steps, {"at":[136,63.2,59.7],"health":"320/320","alive":true,"level":7,"coins":257,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.dig","local":[2.7,32.3,3],"record":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+STOP bell (156 s played in 46 s) {} {"steps":4741,"swings":33,"casts":3,"dodges":7,"roars":2,"jumps":36,"metres":1617}
+       336s walked 185 m to the bell
+::warning title=The robot stopped at "bell" the first time (keys)::walking to (0.5, -, 4.2) of the bell (135, 58) took over 20 s | {"at":[135.8,55.8,42.3],"health":"320/320","alive":true,"level":7,"coins":257,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-14.7,24.9,3.2],"record":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+STOP bell (1251 s played in 15 s) {} {"steps":1549,"metres":258}
+       21s walked 185 m to the bell
+::error title=The robot stopped at "bell" (keys)::the game never took the controls back | {"at":[152.5,41,63.2],"health":"300/300","alive":true,"level":6,"coins":236,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.bars","local":[6.2,10.1,-13.5],"record":{"tide":1,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":["showSettings"]}
