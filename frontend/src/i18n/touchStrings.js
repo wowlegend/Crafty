@@ -22,6 +22,7 @@ export const TOUCH_STRINGS = {
     'notice.holdLeft': 'You left the ring and the shrine went dark. Tap Talk at it to try again.',
     'notice.holdFell': 'The shrine went dark when you fell. Tap Talk at it to try again.',
     'spine.takeHint': 'Tap Talk again to take it on.',
+    'notice.power.glider': 'The Ember Kite is yours! Jump from somewhere high, then tap Jump again to sail. Look down to dive, up to climb.',
   },
   'zh-CN': {
     'notice.aspect.roar': 'WILDHEART 已解锁：在化身之力轮盘上按住它来咆哮',
@@ -39,5 +40,6 @@ export const TOUCH_STRINGS = {
     'notice.holdLeft': '你离开了光圈，神龛暗了下去。在它旁边点“交谈”再试一次。',
     'notice.holdFell': '你倒下时神龛暗了下去。在它旁边点“交谈”再试一次。',
     'spine.takeHint': '再次点“交谈”接下任务。',
+    'notice.power.glider': '余烬风筝归你了！从高处跳下，再点一次跳跃就能滑翔。向下看俯冲，向上看爬升。',
   },
 };
