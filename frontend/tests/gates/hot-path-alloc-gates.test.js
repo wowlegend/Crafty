@@ -97,10 +97,10 @@ describe('the point the mobs sense the player from', () => {
 describe('the dragon, every frame of its fight', () => {
   it('a step through a windup and a fireball\'s flight allocate nothing', () => {
     const rec = createBossCombat();
-    rec.active = true; rec.health = 300;
+    rec.active = true; rec.health = 300; rec.stance = 'ground'; rec.stanceUntil = Infinity; rec.yaw = Math.PI / 2;
     const ctx = { phase: 1, tricks: ['fireball', 'lava', 'summon'], player: { x: 3, y: 0, z: 0 }, playerAlive: true,
       invincible: false, groundY: 0, damage: 25 };
-    expect(stepDragon(rec, ctx, 0)[0], 'SETUP: no bite wound up').toMatchObject({ type: 'windup', move: 'bite', until: 520 });
+    expect(stepDragon(rec, ctx, 1)[0], 'SETUP: no bite wound up').toMatchObject({ type: 'windup', move: 'bite' });
     const windup = youngBytesPerCall((i) => stepDragon(rec, ctx, i % 500));
     expect(rec.move, 'SETUP: the windup resolved while it was measured').toBe('bite');
     expect(windup, `a step through a windup allocates ${windup.toFixed(1)} bytes a call`).toBeLessThan(NO_ALLOCATION_BYTES);

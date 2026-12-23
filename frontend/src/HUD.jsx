@@ -21,7 +21,6 @@ import {
 } from './GameSystems';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from './SimpleExperienceSystem';
 import { QuestTracker, NotificationStack, ChestIndicator } from './QuestSystem';
-import { CombatLog } from './ui/CombatLog';
 import DamageDirection from './ui/DamageDirection';
 import LowHealthVignette from './ui/LowHealthVignette';
 import HeartbeatAudio from './ui/HeartbeatAudio';
@@ -30,8 +29,6 @@ import DuskWarning from './ui/DuskWarning';
 import UISounds from './ui/UISounds';
 import AspectHintToast from './ui/AspectHintToast';
 import { AbilityBar } from './ui/AbilityBar';
-import { TargetFrame } from './ui/TargetFrame';
-import { RadialMinimap } from './ui/RadialMinimap';
 import { Compass } from './ui/Compass.jsx';
 import { Panel, Icon } from './ui/primitives/index.js';
 import { EmberBar } from './ui/EmberBar.jsx';
@@ -48,6 +45,16 @@ import { requestGameLock } from './input/pointerLock.js';
 
 // The music waits for the player's first press anyway.
 const MusicPlayer = React.lazy(() => import('./ui/MusicPlayer.jsx'));
+
+const loadLate = onceRetrying(() => import('./ui/hudLate.js'));
+/** A piece of ui/hudLate.js, absent until its chunk is in, and if it never comes. */
+const late = (name) => {
+  const Piece = React.lazy(() => loadLate().then((m) => ({ default: m[name] })));
+  return function LatePiece(props) { return <PanelBoundary><React.Suspense fallback={null}><Piece {...props} /></React.Suspense></PanelBoundary>; };
+};
+const CombatLog = late('CombatLog');
+const TargetFrame = late('TargetFrame');
+const RadialMinimap = late('RadialMinimap');
 
 // The windup chevrons (combat-stance Task 7) load behind a lazy boundary: the combat-stance lane's share of the index
 // chunk is +9,000 B (plan Global Constraints and Task 12 Step 3), and the build with it in the boot chunk measured

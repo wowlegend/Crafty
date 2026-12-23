@@ -12,6 +12,10 @@ import { sessionStore } from '../game/worldSwitch.js';
 const scene = Promise.all([import('../GameScene.jsx'), rendererChosen]).then(([m]) => ({ default: m.GameScene }));
 // A fetch that fails is thrown where the scene is rendered, to the error boundary; nothing else waits on it.
 scene.catch(() => {});
+// The bars, the compass and the notices stand over the world, so they come beside it and not before the title.
+const hud = import('../HUD.jsx').then((m) => ({ default: m.HUD }));
+hud.catch(() => {});
+export const HUD = lazy(() => hud);
 
 /** The game's canvas and everything in it. It mounts once its code is here and the renderer is chosen
  *  (render/rendererBackend.js), since the Canvas builds its renderer once, at mount. */
