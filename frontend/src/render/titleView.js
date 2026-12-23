@@ -12,6 +12,7 @@ import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode.js';
 import { lookbookPose } from './lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.js';
+import { applyLook } from '../input/touchMath.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { nearestLandmark } from '../world/shrines.js';
 
@@ -26,6 +27,7 @@ const own = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(),
 const shot = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: ARC.fov };
 const aim = new THREE.Vector3();
 const eye = new THREE.PerspectiveCamera();
+const drawn = new THREE.Euler(), turned = new THREE.Euler(), look = new THREE.Euler();
 let borrowed = false;
 let weight = 0;
 let clock = 0;
@@ -53,10 +55,18 @@ export function arcPose(t, at, bearing, ground, aspect, out = { position: new TH
 const arc = { position: new THREE.Vector3(), target: aim };
 const ground = (x, z) => surfaceBlockAt(Math.round(x), Math.round(z)).surfaceY + 1;
 
-/** Before the player loop: hand it back the camera it left. */
+/** Before the player loop: hand it back the camera it left, turned by what the mouse or thumb has turned since. They turn
+ *  the camera they find, which between frames is the title's: on the way down their look was thrown away. */
 export function titleViewBegin(camera) {
   if (!borrowed) return;
   borrowed = false;
+  turned.setFromQuaternion(camera.quaternion, 'YXZ');
+  const yaw = turned.y - drawn.y, pitch = turned.x - drawn.x;
+  if (yaw || pitch) {
+    look.setFromQuaternion(own.quaternion, 'YXZ');
+    const to = applyLook(look.y + yaw, look.x + pitch, 0, 0);
+    own.quaternion.setFromEuler(look.set(to.pitch, to.yaw, look.z, 'YXZ'));
+  }
   camera.position.copy(own.position);
   camera.quaternion.copy(own.quaternion);
   if (camera.fov !== own.fov) { camera.fov = own.fov; camera.updateProjectionMatrix(); }
@@ -91,11 +101,12 @@ export function titleViewEnd(camera, body, delta) {
   shot.quaternion.slerpQuaternions(own.quaternion, eye.quaternion, k);
   camera.position.copy(shot.position);
   camera.quaternion.copy(shot.quaternion);
+  drawn.setFromQuaternion(camera.quaternion, 'YXZ');
   camera.fov = own.fov + (ARC.fov * (camera.aspect < 1 ? 1.35 : 1) - own.fov) * k;
   camera.updateProjectionMatrix();
 }
 
-/** Whether the title's camera, or its way down, is over the player's: the hands stay out of it. */
+/** Whether the title's camera, or its way down, is over the player's: the hands stay out of it, and a click has no aim. */
 export const titleViewOn = () => weight > 0.02;
 // A spec that reads or turns the view waits for the way down to end.
 if (import.meta.env.DEV) registerTestHook('titleViewOn', titleViewOn);

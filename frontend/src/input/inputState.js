@@ -93,6 +93,22 @@ const _pressed = new Set();
 /** Whether `key` was pressed since the last call for it. */
 export const takePress = (key) => _pressed.delete(key);
 
+/** The verbs a tap is enough for. The kite and the hook take their own presses (src/travel/playerTravel.js). */
+const TAPPED = ['jump', 'dodge', 'roar', 'grab', 'snare', 'imbue'];
+const _frame = { ..._state };
+
+/**
+ * The intents as the player's frame reads them: each as it is held now, and a tap that began and ended since the last
+ * frame as held for this one. A hitch longer than a tap lost it otherwise, and a fight is where the hitches are. Called
+ * once a frame, live or not, so that a tap made in a panel is spent there. The same object every time.
+ * @returns {typeof _state}
+ */
+export function frameIntents() {
+  for (const k in _state) _frame[k] = _state[k];
+  for (const k of TAPPED) if (_pressed.delete(k)) _frame[k] = true;
+  return _frame;
+}
+
 /**
  * Set the `active` gate (replaces scattered document.pointerLockElement checks).
  * ONLY notifies subscribers when the value actually CHANGES — the changed-check
@@ -147,4 +163,5 @@ export function resetInput() {
  */
 export function clearHeldIntents() {
   for (const k of INTENT_KEYS) _state[k] = false;
+  _pressed.clear();
 }

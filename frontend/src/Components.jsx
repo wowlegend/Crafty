@@ -113,7 +113,7 @@ import { isCaptureMode, getCaptureOpts } from './devtest/captureMode';
 import { titleViewBegin, titleViewEnd, titleViewOn } from './render/titleView.js';
 import { lookbookPose, applyLookbookPose, subscribeLookbook, lookbookHidesHands } from './render/lookbookState.js';
 import { isPerfProbe } from './devtest/perfProbe';
-import { getInput, setIntent, setActive, resetInput } from './input/inputState';
+import { getInput, frameIntents, clearHeldIntents, setIntent, setActive, resetInput } from './input/inputState';
 import { installBlurReset } from './input/blurReset';
 import { installPrimaryMouse } from './input/compatMouse.js';
 import { installPrimaryInput } from './input/primaryInput.js';
@@ -478,7 +478,8 @@ export const Player = ({ isWorldBuilt }) => {
       // (GameScene mounts this listener before the game starts), latched the intent and spent it as an
       // unrequested 0.4s roll with i-frames the instant pointer lock came back. blurReset only fires on
       // window blur, and the window keeps focus while a panel is open.
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      // Windows repeats a held Shift, so only the press itself rolls: a player who holds it to run rolled every 0.8 s.
+      if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
         if (isInputLive(useGameStore.getState(), getInput().active)) setIntent('dodge', true);
       }
 
@@ -519,7 +520,7 @@ export const Player = ({ isWorldBuilt }) => {
 
       // 2026-06-28 (Kevin): magic spells are the marquee feature -> the prime F key CASTS the
       // selected spell; melee moves to T. Both gate on input being live, inside the router, like every other live verb.
-      const express = routeExpressVerb(e.code, useGameStore.getState(), getInput().active);
+      const express = titleViewOn() ? null : routeExpressVerb(e.code, useGameStore.getState(), getInput().active);
       if (express === 'cast') triggerSpellCast();
       else if (express === 'slam' && !e.repeat) voidhandVerbRef.current.cast = true;
       else if (express === 'hurl' && !e.repeat) voidhandVerbRef.current.attack = true;
@@ -531,6 +532,9 @@ export const Player = ({ isWorldBuilt }) => {
       }
     };
     const handleKeyUp = (e) => {
+      // macOS sends no keyup for a key let go while Cmd is down (Mozilla bug 1299553): the player ran on by themselves until
+      // W was pressed again. What is still held when Cmd comes up is let go here; a key really held repeats itself back.
+      if (e.code === 'MetaLeft' || e.code === 'MetaRight') { clearHeldIntents(); cancelHeavy(); }
       if (e.code === 'KeyT') releaseHeavySwing('key', e.timeStamp);
       if (e.code === 'KeyW') setIntent('moveF', false);
       else if (e.code === 'KeyS') setIntent('moveB', false);
@@ -581,6 +585,8 @@ export const Player = ({ isWorldBuilt }) => {
       // asymmetry presented as "can fire but cannot move" whenever the booleans disagreed). The one predicate
       // (input/inputLive.js) adds the surfaces: no click behind a panel, VICTORY or the context-loss panel is a verb.
       if (!isInputLive(store, getInput().active)) return;
+      // The camera is still the title's, coming down from above and behind: a second click on Start is not a verb.
+      if (titleViewOn()) return;
       if (!rigidBodyRef.current) return;
 
       // The ctx and the build ray's hit, built by the same function the crosshair's state is (input/aimContext.js).
@@ -674,6 +680,9 @@ export const Player = ({ isWorldBuilt }) => {
     // R2.6: the player controller runs on REAL time — the camera and input never freeze — and applies the
     // hitstop to its own motion below (hitstopScale), so the blow lands without the view seizing up.
     const delta = realDelta(frameDelta);
+    // The intents of this frame (transient, alloc-free: Game-Loop Isolation), read here and nowhere else in it, before any
+    // early return, so that every frame spends its taps.
+    const input = frameIntents();
     // Cleared every frame, set only where the follow places the camera below (render/followView.js): every other branch
     // that places it, and every early return, leaves the view marked as not the follow.
     markFollowView(false);
@@ -741,8 +750,7 @@ export const Player = ({ isWorldBuilt }) => {
     // touch ring, which write the same intents, are told alike.
     let emberShort = false;
     {
-      const rin = getInput();
-      const roar = rin.roar;
+      const roar = input.roar;
       const roarEdge = roar && !prevRoarRef.current;
       prevRoarRef.current = roar;
       const st = useGameStore.getState();
@@ -817,8 +825,7 @@ export const Player = ({ isWorldBuilt }) => {
     // so the SM's hold timer never started and would auto-drop it) — the probe's store-driven
     // held state is authoritative, so the SM tick is skipped. isPerfProbe() is constant-false in prod.
     if (!isPerfProbe()) {
-      const vin = getInput();
-      const grab = vin.grab;
+      const grab = input.grab;
       const grabEdge = grab && !prevGrabRef.current;
       prevGrabRef.current = grab;
       // M3: single-frame held-click edges from the #72 dispatcher (consumed + cleared here)
@@ -888,7 +895,7 @@ export const Player = ({ isWorldBuilt }) => {
       // PER FRAME (the mob keeps moving; holding aim IS the skill — design §2).
       const SNARE_RANGE = 12;
       const SOULBIND_JADE = '#3DFFB0';
-      const snareIn = vin.snare;
+      const snareIn = input.snare;
       const snareEdge = snareIn && !prevSnareRef.current;
       prevSnareRef.current = snareIn;
       let snareTargetId = null;
@@ -1000,7 +1007,7 @@ export const Player = ({ isWorldBuilt }) => {
       // it here meant deciding it one frame after the projectile had already been built. `castFired` is
       // therefore always false on this path — the frame loop cannot observe a cast that has, by
       // construction, already resolved its own latch.
-      const imbueIn = vin.imbue;
+      const imbueIn = input.imbue;
       const imbueEdge = imbueIn && !prevImbueRef.current;
       prevImbueRef.current = imbueIn;
       const { sm: ism, action: iaction } = decideImbue(imbueSMRef.current, {
@@ -1178,10 +1185,6 @@ export const Player = ({ isWorldBuilt }) => {
     // native applyImpulse, which is inert on a kinematicPosition body, and this "repair" would not
     // notice. A guard that cannot fire is not insurance; it is a claim that something is handled.
 
-    // READER: read the live intent object ONCE per frame (transient, alloc-free — Game-Loop
-    // Isolation). The frame's inputLive (above) is the gate, built on getInput().active, which replaced
-    // the old scattered raw pointer-lock reads; movement/dodge read input.moveF/.moveB/.moveL/.moveR.
-    const input = getInput();
     const isLocked = inputLive;
 
     // Handle dodge roll state machine
@@ -1347,7 +1350,8 @@ export const Player = ({ isWorldBuilt }) => {
     wetRef.current = swimming;
 
     // jump-buffer: stamp the RISING edge of the jump intent so a slightly-early press still fires on land.
-    if (input.jump && !prevJumpIntentRef.current) lastJumpPressRef.current = nowSec;
+    // Not one made in a panel, whose close would jump.
+    if (input.jump && !prevJumpIntentRef.current && isLocked) lastJumpPressRef.current = nowSec;
     prevJumpIntentRef.current = !!input.jump;
 
     // Phase 23: Ledge Parkour Climb/Vault System
