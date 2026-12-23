@@ -1,0 +1,16 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   death (8 s played in 2 s) {"fellAt":[0,0],"roseAt":[2,3],"coinsLost":-3,"mobs":17} {"steps":228,"swings":6,"casts":1,"dodges":2,"falls":1,"metres":31}
+       6s fell: {"at":[0,53,0],"health":"0/150","alive":false,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 5.1 m"],"panel":[]}
+ok   shrine (180 s played in 19 s) {"metres":113,"level":6} {"steps":5465,"swings":37,"casts":20,"dodges":15,"roars":4,"jumps":2,"metres":501}
+ok   bell (238 s played in 34 s) {"walked":183,"level":7,"picks":3,"falls":2} {"steps":7221,"swings":75,"casts":16,"dodges":16,"roars":3,"jumps":51,"falls":1,"metres":862}
+       334s walked 183 m to the bell
+       438s fell: {"at":[175.4,31,58.2],"health":"0/270","alive":false,"level":7,"coins":375,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":"bell","goal":null,"local":[1.2,0.1,-36.4],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":true,"done":true},"foes":["skeleton 7.5 m"],"panel":[]}
+ok   mirror (55 s played in 9 s) {"walked":167,"level":8,"falls":2} {"steps":1675,"swings":13,"casts":3,"dodges":1,"roars":1,"jumps":9,"metres":354}
+       489s walked 167 m to the mirror
+ok   pup (111 s played in 17 s) {"metres":422,"rode":277,"rodeFor":16} {"steps":3350,"swings":18,"casts":2,"dodges":1,"jumps":9,"metres":951}
+ok   tower (118 s played in 16 s) {"walked":405,"level":9,"falls":2} {"steps":3563,"swings":25,"casts":2,"dodges":2,"jumps":6,"metres":630}
+       697s walked 405 m to the tower
+ok   dragon (227 s played in 35 s) {"tries":1,"level":9,"weapon":null} {"steps":6869,"swings":265,"casts":39,"dodges":28,"heavies":4,"roars":3,"jumps":9,"metres":1553}
+ok   save and reload (20 s played in 5 s) {"moved":0} {}
+
+robot (touch): 9 of 9 legs, 16 min of play in 2.3 min
