@@ -38,10 +38,16 @@ export function slideMob(e: Mob | null | undefined, dx: number, dz: number, metr
   const d = Math.hypot(dx, dz);
   if (d < 1e-3) return;
   const m = metres * heft(e);
-  e.slide = { x: (dx / d) * m, z: (dz / d) * m };
-  e.knockback = null;
-  if (e.rushing) e.foiledAt = e.actAt;
+  throwMob(e, (dx / d) * m, (dz / d) * m);
   if (toss > 0) e.toss = { at: now, h: toss * heft(e), ms: 380 + 160 * toss * heft(e) };
+}
+
+/** Set `e` sliding by (x, z) metres, no further than `most`. */
+export function throwMob(e: Mob, x: number, z: number, most = Infinity) {
+  const c = Math.min(1, most / (Math.hypot(x, z) || 1));
+  e.slide = { x: x * c, z: z * c };
+  e.knockback = null;
+  if (e.rushing) e.foiledAt = e.actAt; // struck out of the air, a leap bites nobody
 }
 
 export const isSliding = (e: Mob) => !!e.slide;
