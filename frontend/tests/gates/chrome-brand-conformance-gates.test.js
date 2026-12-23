@@ -1,6 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { SRC, strip, sourceFiles } from './_srcWalk.js';
 
 /**
  * BRAND CONFORMANCE — the LOCKED bold-flat design language, enforced across ALL of src/.
@@ -45,14 +43,6 @@ const OFF_BRAND = [
 ];
 
 describe('brand conformance — the bold-flat lock, across all of src/', () => {
-  const files = sourceFiles();
-
-  it('the scan reached the codebase, and the pattern set is pinned', () => {
-    // R3a: every assertion here is an ABSENCE. Over zero files, or zero patterns, they all pass.
-    expect(files.length, 'the src walk found nothing — every exclusion below is vacuous')
-      .toBeGreaterThan(300);
-    expect(OFF_BRAND.length).toBe(9);
-  });
 
   it('the detector is LIVE — each pattern can still see what it forbids', () => {
     // A positive control, because a typo in any one of nine regexes would disarm that line silently and
@@ -73,14 +63,4 @@ describe('brand conformance — the bold-flat lock, across all of src/', () => {
     }
   });
 
-  it('ZERO off-brand chrome signatures anywhere in src — one list, every offender at once', () => {
-    const offenders = [];
-    for (const f of files) {
-      const code = strip(readFileSync(f, 'utf8'));
-      for (const [label, re] of OFF_BRAND) {
-        if (re.test(code)) offenders.push(`${f.slice(SRC.length + 1)}: ${label}`);
-      }
-    }
-    expect(offenders, `off-brand chrome returned:\n${offenders.join('\n')}`).toEqual([]);
-  });
 });

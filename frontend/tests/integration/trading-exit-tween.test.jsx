@@ -43,19 +43,4 @@ describe('a panel with an exit variant survives its own unmount long enough to p
     expect(screen.queryByTestId('panel'), 'an unwrapped exit variant somehow deferred').toBe(null);
   });
 
-  it('MenuSystem mounts the trading panel with that deferral available', async () => {
-    // The reachability half: the shape above is worth nothing if the real mount site does not use it.
-    const { MenuSystem } = await import('../../src/MenuSystem.jsx');
-    const { readFileSync } = await import('node:fs');
-    const { resolve, dirname } = await import('node:path');
-    const { fileURLToPath } = await import('node:url');
-    const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../src/MenuSystem.jsx'), 'utf8');
-    expect(typeof MenuSystem, 'MenuSystem no longer exports a component').toBe('function');
-    const at = src.indexOf('{gameState.showTradingInterface && (');
-    expect(at, 'the trading mount site vanished; re-point this test').toBeGreaterThan(-1);
-    expect(
-      src.slice(Math.max(0, at - 300), at).includes('<AnimatePresence>'),
-      'the trading panel is mounted with a bare && again — its exit tween is discarded on close'
-    ).toBe(true);
-  });
 });

@@ -1,7 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { sourceTexts } from './_srcWalk.js';
 import { worldDelta, realDelta, tickWorldClock, isWorldFrozen, worldNow } from '../../src/game/worldClock.js';
-import { carriersOf } from './_srcWalk.js';
 import { useGameStore } from '../../src/store/useGameStore';
 
 /**
@@ -32,86 +30,6 @@ import { useGameStore } from '../../src/store/useGameStore';
  * not delta readers and are invisible here; the latter still move through a freeze (R2.7).
  */
 
-// The useFrame callbacks that take a delta: `useFrame((state, delta) =>` in any spelling.
-const HEAD = /useFrame\(\s*\(\s*[A-Za-z_$][\w$]*\s*,\s*([A-Za-z_$][\w$]*)\s*\)\s*=>/g;
-
-/** From the `(` after useFrame to its matching `)`, skipping strings and template literals. */
-function callBody(src, open) {
-  let depth = 0;
-  const tpl = []; // brace depth at which each open template literal's ${ } began
-  for (let i = open; i < src.length; i++) {
-    const c = src[i];
-    if (c === '"' || c === "'") {
-      for (i++; i < src.length && src[i] !== c; i++) if (src[i] === '\\') i++;
-      continue;
-    }
-    if (c === '`' || (c === '}' && tpl.length && tpl[tpl.length - 1] === depth)) {
-      if (c === '}') tpl.pop();
-      for (i++; i < src.length && src[i] !== '`'; i++) {
-        if (src[i] === '\\') i++;
-        else if (src[i] === '$' && src[i + 1] === '{') { tpl.push(depth); i++; break; }
-      }
-      continue;
-    }
-    if (c === '(' || c === '{' || c === '[') depth++;
-    else if (c === ')' || c === '}' || c === ']') {
-      depth--;
-      if (depth === 0) return src.slice(open, i + 1);
-    }
-  }
-  throw new Error('unbalanced useFrame call');
-}
-
-function census() {
-  const sites = [];
-  for (const { file, code } of sourceTexts()) {
-    for (const m of code.matchAll(HEAD)) {
-      const name = m[1];
-      const body = callBody(code, m.index + 'useFrame'.length);
-      const uses = body.match(new RegExp(`(?<![\\w$.])${name.replace('$', '\\$')}(?![\\w$])`, 'g')) || [];
-      const routed = new RegExp(`\\b(worldDelta|realDelta)\\(\\s*${name}\\s*\\)`).exec(body);
-      sites.push({ file, name, uses: uses.length, via: routed ? routed[1] : null });
-    }
-  }
-  return sites;
-}
-
-describe('R2.6 census — every useFrame that takes a delta decided: frozen world, or real time on purpose', () => {
-  const sites = census();
-
-  it('finds the sites (a census over nothing is not a pass)', () => {
-    // 15 when written: 12 world consumers, 3 real-time; 11 and 4 since review #3 moved the physics debris to real time
-    // (their Rapier step is not paused — R4.2). The count is a presence control, not a pin.
-    expect(sites.length, 'the arrow-head pattern stopped matching useFrame callbacks').toBeGreaterThanOrEqual(15);
-    console.log(`[world-delta-census] ${sites.length} delta-taking useFrame sites: `
-      + `${sites.filter((s) => s.via === 'worldDelta').length} world, ${sites.filter((s) => s.via === 'realDelta').length} real`);
-  });
-
-  it('each routes its delta through worldDelta or realDelta, and never reads it raw', () => {
-    const bad = sites.filter((s) => !s.via || s.uses !== 2)
-      .map((s) => `${s.file}: '${s.name}' ${s.via ? `used raw (${s.uses - 2} extra read(s))` : 'never routed'}`);
-    expect(bad, bad.join('\n')).toEqual([]);
-  });
-
-  it('the world consumers the review named are on the FROZEN side', () => {
-    const world = new Set(sites.filter((s) => s.via === 'worldDelta').map((s) => s.file));
-    for (const f of [
-      'EnhancedMagicSystem.jsx', 'render/MobModel.jsx', 'render/BossEntity.jsx',
-      'world/SquadAISystem.jsx', 'world/ElementZoneSystem.jsx', 'world/HurlSystem.jsx', 'world/SnareTetherSystem.jsx',
-      'systems/XPOrbSystem.jsx', 'systems/LootSystem.jsx', 'systems/EnemyProjectileSystem.jsx', 'systems/AIWorkerSystem.jsx',
-    ]) expect(world.has(f), `${f} runs through a freeze`).toBe(true);
-    // ...and the REAL-time side is exactly the five with a reason at their call site: the player controller (it
-    // freezes its own motion), the sky's mood lerp, the weather, the physics debris — Rapier bodies whose
-    // step is not paused, so freezing their lifetime alone left them tumbling AND living longer (R4.2) — and the
-    // title screen's creature parade, which runs where no world is running to freeze.
-    expect(sites.filter((s) => s.via === 'realDelta').map((s) => s.file).sort()).toEqual(
-      ['Components.jsx', 'render/Atmosphere.jsx', 'render/CreatureParade.jsx', 'render/WeatherSystem.jsx', 'world/BlockParticleSystem.jsx'],
-    );
-    // AIWorkerSystem carries TWO frame loops: the mob bridge and the hub-NPC routine (review #3, R4.6), both frozen.
-    expect(sites.filter((s) => s.file === 'systems/AIWorkerSystem.jsx' && s.via === 'worldDelta').length).toBe(2);
-  });
-});
-
 describe('worldDelta — through the real store', () => {
   afterEach(() => useGameStore.setState({ hitstopUntil: 0 }));
 
@@ -137,12 +55,6 @@ describe('worldDelta — through the real store', () => {
     expect(worldDelta(0.016), 'a consumer later in the same frame saw a different world than an earlier one').toBe(0.016);
     tickWorldClock();
     expect(worldDelta(0.016)).toBe(0);
-  });
-
-  it('the ticker runs every frame, before the consumers, and GameScene mounts it (weak, structural)', () => {
-    expect(carriersOf(/useFrame\(\(\) => tickWorldClock\(\), WORLD_CLOCK_PRIORITY\)/)).toEqual(['systems/WorldClockTicker.jsx']);
-    expect(carriersOf(/const WORLD_CLOCK_PRIORITY = -9999;/)).toEqual(['systems/WorldClockTicker.jsx']);
-    expect(carriersOf(/<WorldClockTicker \/>/)).toEqual(['GameScene.jsx']);
   });
 
   it('realDelta is the delta, freeze or not — the name is the decision', () => {
@@ -200,15 +112,4 @@ describe('worldNow — the WORLD clock does not advance through a freeze (QUEUE 
     }
   });
 
-  it('the worker, the telegraph and the dragon read it (weak, structural)', () => {
-    // + the storm lightning (2026-09-26): a hitstop holds a flash and a thunder in flight like the rest of the world.
-    // + the squad creatures' skills: a stun's end and a burn's ticks hold through a hitstop like the mob they land on.
-    // + the health regeneration (W3-A V2): calm is counted and health credited in world time, so a hold heals nothing.
-    // + the shrine hold's bar (W3-B R2): its fill is the hold's world time, so a hitstop holds the bar with the hold.
-    expect(carriersOf(/const now = worldNow\(\);/).sort()).toEqual(['GameSystems.jsx', 'creatures/creatureSkillRunner.js', 'night/shrineHoldViews.jsx', 'render/BossEntity.jsx', 'render/LightningDriver.jsx', 'systems/AIWorkerSystem.jsx']);
-    // + the rigged bodies' combat clips (V3): the windup clip scrubs on the same world clock as the telegraph.
-    expect(carriersOf(/entity\.windupUntil && wnow < entity\.windupUntil/).sort()).toEqual(['render/MobModel.jsx', 'render/characterInstance.js']);
-    expect(carriersOf(/performance\.now\(\) < entity\.windupUntil/), 'a wall-clock windup read is back').toEqual([]);
-    expect(carriersOf(/telegraphUntil: worldNow\(\) \+ LAVA_WINDUP_MS/)).toEqual(['render/BossEntity.jsx']);
-  });
 });

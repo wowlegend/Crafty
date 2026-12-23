@@ -100,6 +100,7 @@ async function go(wait) {
     if (!wait) return console.log('this PR edits a workflow, so it lands from here: run go --wait'), 1;
     return byHand(pr, until);
   }
+  if (tryGit('merge-tree', '--write-tree', 'HEAD', 'origin/main') === null) throw new Error('main conflicts with this branch, so no run would start: merge origin/main, resolve, push, go again');
   if (!has(pr, LAND)) {
     unlabel(pr.number, STOPPED);
     api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${LAND}`);

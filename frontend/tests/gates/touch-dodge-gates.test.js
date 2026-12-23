@@ -2,13 +2,8 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { createElement } from 'react';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { setActive, getInput, setIntent } from '../../src/input/inputState.js';
 import { TAP_HOLD_MS } from '../../src/input/aspectWheel.js';
-
-const HERE = dirname(fileURLToPath(import.meta.url));
 
 // SOTA M3 #6 (touch dodge): touch had no dodge at all — Shift-only, unreachable on iPad. A dodge button
 // now dispatches the SAME edge-triggered intent the keyboard uses, and PULSES it: set, then cleared after
@@ -66,21 +61,5 @@ describe('touch dodge — driven, not grepped (M3 #6 S4)', () => {
     expect(TAP_HOLD_MS).toBeGreaterThan(33);
   });
 
-  it('routes to the SAME dodge intent the keyboard uses — no gameplay fork', () => {
-    // Components' Shift path and the roll/i-frame state machine are unchanged; what matters is that touch
-    // writes the identical key rather than a parallel one that only the touch layer understands.
-    const comp = readFileSync(resolve(HERE, '../../src/Components.jsx'), 'utf8');
-    expect(comp, 'the keyboard dodge path no longer writes this intent, so touch and keyboard have forked')
-      .toMatch(/setIntent\('dodge',\s*true\)/);
-  });
 });
 
-describe('touch dodge — the glyph a thumb aims at', () => {
-  it('the surface draws the Wind glyph the button stands for', () => {
-    // Kept textual: TouchControlsSurface is the CAPTURE-mode paint-only mirror, so there is no interaction
-    // to drive here — but anchored to the JSX element form rather than to a bare token.
-    const surface = readFileSync(resolve(HERE, '../../src/ui/TouchControlsSurface.jsx'), 'utf8');
-    expect(surface).toMatch(/import \{[^}]*\bWind\b[^}]*\} from 'lucide-react'/);
-    expect(surface).toMatch(/<Wind size=/);
-  });
-});

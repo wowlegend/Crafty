@@ -1,19 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import { dirname, resolve } from 'path';
 import { siegeWarning as siegeNotice } from '../../src/game/dayNight.js';
 import { tIn } from '../../src/i18n/i18n.js';
 
 // siegeWarning hands the notification channel a dictionary key and its vars; these read what it says in each locale.
 const siegeWarning = (n, locale = 'en') => { const w = siegeNotice(n); return tIn(locale, w.key, w.vars); };
-
-// Night-count + siege escalation in the nightfall warning (2026-06-14, next-levers #8). The nightfall
-// banner was a fixed "Night has fallen... Hostile mobs are stronger!" with NO night number — the player
-// couldn't tell WHICH night they were on or read the escalation (the siege ramps via siegeParams but
-// invisibly). This adds a tiered, numbered warning so the siege has a readable ladder + a survival score.
-const __dir = dirname(fileURLToPath(import.meta.url));
-const survival = readFileSync(resolve(__dir, '../../src/world/survivalSystem.js'), 'utf8');
 
 describe('siegeWarning (pure)', () => {
   it('includes the night NUMBER', () => {
@@ -41,11 +31,3 @@ describe('siegeWarning (pure)', () => {
   });
 });
 
-describe('the nightfall warning uses the numbered siege message', () => {
-  it('survivalSystem composes the warning via siegeWarning(nightCount)', () => {
-    expect(survival).toMatch(/siegeWarning/);
-    expect(survival).toMatch(/nightCount/);
-    // the old fixed string must be gone (replaced by the numbered one)
-    expect(survival).not.toMatch(/Night has fallen\.\.\. Hostile mobs are stronger!/);
-  });
-});

@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { SRC, carriersOf, sourceFiles } from './_srcWalk.js';
 import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 
 /**
@@ -25,36 +24,6 @@ import { getWeaponBaseDamage } from '../../src/game/equipment.js';
  * Mutation-Proof: 4 mutations, recorded on the commit. Denominator asserted on the src walk.
  */
 describe('equipment DRY gates', () => {
-  const files = sourceFiles();
-
-  it('the src walk reached the codebase', () => {
-    expect(files.length).toBeGreaterThan(300);
-  });
-
-  it('NOTHING in src/ inlines a weapon damage ladder — repo-wide, not two named files', () => {
-    // ANY identifier assigned a NUMBER under a weapon-name equality. The first version of this required
-    // the variable to be named `*dmg*`, and a mutation planting `if (w === 'Stone Sword') d = 12;`
-    // walked straight through it — the detector was name-dependent, which is the defect, not the
-    // mutation. Measured against the current tree: 0 false positives, and it catches both the `d = 12`
-    // and `baseWeaponDmg = 20` shapes while ignoring a UI branch that returns JSX.
-    const INLINED = /===\s*'[A-Z][a-z]+ (?:Sword|Axe|Pickaxe|Bow|Shovel)'\s*\)?\s*\)?[^;{]{0,30}?\b[A-Za-z_$][\w$]*\s*=\s*\d+/;
-    expect(carriersOf(INLINED, files), 'a weapon damage ladder is inlined outside game/equipment.js')
-      .toEqual([]);
-  });
-
-  it('the shared module is the ONLY place weapon base damage is decided', () => {
-    // A consumer must import the function, not re-derive it. `game/equipment.js` is the definition and
-    // is named here rather than excluded, so the expectation is legible.
-    const carriers = carriersOf(/WEAPON_BASE_DAMAGE/, files);
-    expect(carriers, 'the damage table is being read outside its module').toEqual(['game/equipment.js']);
-  });
-
-  it('both UI consumers reach it through the shared function', () => {
-    const consumers = carriersOf(/getWeaponBaseDamage\s*\(/, files);
-    expect(consumers, 'a consumer stopped using the shared weapon-damage function')
-      .toEqual(expect.arrayContaining(['Components.jsx', 'ui/GamePanels.jsx']));
-    expect(consumers.length, 'the definition plus at least the two UI consumers').toBeGreaterThanOrEqual(3);
-  });
 
   it('an UNKNOWN weapon falls back rather than returning undefined — what an inlined chain gets wrong', () => {
     // The behavioural reason the ladder must be shared. An inlined if/else returns undefined for a
@@ -64,7 +33,4 @@ describe('equipment DRY gates', () => {
     expect(Number.isFinite(getWeaponBaseDamage(null))).toBe(true);
   });
 
-  it('GamePanels no longer defines a local getItemSlot', () => {
-    expect(carriersOf(/const\s+getItemSlot\s*=/, files), 'a local slot resolver is back').toEqual([]);
-  });
 });

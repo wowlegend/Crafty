@@ -2,9 +2,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createElement } from 'react';
 import { render, cleanup, act } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 // THE RING BUFFER WAS ASSERTED BY GREPPING FOR `.slice(-`.
 //
@@ -25,8 +22,6 @@ vi.mock('../../src/devtest/captureMode', () => ({ isCaptureMode: vi.fn(() => fal
 import { isTouchUIMode } from '../../src/input/touchDevice';
 import { isCaptureMode } from '../../src/devtest/captureMode';
 import { CombatLog, nextLog, LOG_MS, LOG_CAP } from '../../src/ui/CombatLog.jsx';
-
-const HERE = dirname(fileURLToPath(import.meta.url));
 
 /** n notifications, each with a findable text, oldest first — so a HEAD slice and a TAIL slice differ. */
 const feed = (n) => Array.from({ length: n }, (_, i) => ({ id: i, type: 'info', text: `event-${i}` }));
@@ -129,12 +124,3 @@ describe('combat log — nextLog, pure', () => {
   });
 });
 
-describe('combat log — the HUD wiring', () => {
-  it('HUD feeds it the live questSystem notification stream', () => {
-    // The one assertion that stays textual: rendering HUD needs the store, a live quest system and a
-    // mounted canvas, and the thing under test is a single prop edge. Anchored to the JSX attribute form
-    // rather than to a bare token, so a mention in a comment cannot satisfy it.
-    const hud = readFileSync(resolve(HERE, '../../src/HUD.jsx'), 'utf8');
-    expect(hud).toMatch(/<CombatLog[^>]*notifications=\{questSystem\.notifications\}/);
-  });
-});

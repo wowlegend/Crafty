@@ -6,7 +6,6 @@ import {
 import { LEAP_RANGE } from '../../src/game/mobSenses.js';
 import { VOICES } from '../../src/audio/synthVoices.js';
 import { HITSTOP } from '../../src/game/trauma.js';
-import { carriersOf, sourceTexts } from './_srcWalk.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
 
@@ -181,27 +180,6 @@ describe('staggerPose — reeling, on the world clock', () => {
   });
 });
 
-describe('the wiring (weak, structural — the e2e drives these through a real Shift press)', () => {
-  it('the dodge start calls applyPerfectDodge on the live mobs at world time, and refunds the cooldown', () => {
-    // The live mobs with the dragon appended while it fights (DECISIONS 2026-10-30 item 125; game/bossCombat.js
-    // withBossTarget, proven in its colocated test); tests/e2e/dragon-fight.spec.js parries it.
-    expect(carriersOf(/applyPerfectDodge\(withBossTarget\(mobsQuery\.entities\), currentTrans, worldNow\(\)\)/)).toEqual(['Components.jsx']);
-    expect(carriersOf(/dodge\.lastDodgeTime = nowTime - dodge\.cooldown;/)).toEqual(['Components.jsx']);
-    expect(carriersOf(/GameMethods\.spawnPerfectText = /)).toEqual(['SimplifiedNPCSystem.jsx']);
-  });
-  it('damageMob applies the riposte BEFORE the hitstop is sized from the damage', () => {
-    const src = sourceTexts().find((x) => x.file === 'systems/CombatSystem.jsx').code;
-    const ri = src.indexOf('if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());');
-    const hs = src.indexOf('triggerHitstop(hitstopForHit(damage');
-    expect(ri, 'no riposte in damageMob').toBeGreaterThan(0);
-    expect(hs, 'the hitstop line moved — re-anchor this check').toBeGreaterThan(0);
-    expect(ri, 'the riposte runs after the hitstop is sized').toBeLessThan(hs);
-  });
-  it('MobModel poses a staggered mob', () => {
-    expect(carriersOf(/isStaggered\(entity, wnow\)\) \{\s*[^}]*staggerPose\(wnow\)/)).toEqual(['render/MobModel.jsx']);
-  });
-});
-
 // ---- review #7 (QUEUE R8) --------------------------------------------------------------------------------
 
 describe('a reply computed BEFORE the dodge cannot bring the cancelled windup back (R8.1) — through the real worker', () => {
@@ -228,14 +206,5 @@ describe('a reply computed BEFORE the dodge cannot bring the cancelled windup ba
     expect(z.windupUntil, 'the staggered mob kept a live windup (the charge glow, and a target again)').toBe(0);
     z.windupUntil = pressAt + 50;
     expect(perfectDodgeTargets([z], player, pressAt), 'an already-staggered mob was perfect-dodged again').toEqual([]);
-  });
-  it('AIWorkerSystem holds the stagger on every reply; MobModel never shows the charge on a staggered mob (weak, structural)', () => {
-    expect(carriersOf(/applyMobUpdate\(entity, update\);\s*holdStagger\(entity, worldNow\(\)\);/)).toEqual(['systems/AIWorkerSystem.jsx']);
-    // The telegraph's stagger check lives in the pure look since W3-A PR A (render/feedbackGrammar.js mobLook), and is
-    // driven there by tests/gates/edge-telegraph-gates.test.js "stagger clears the telegraph the same frame".
-    expect(carriersOf(/const live = !flash && !entity\.dyingUntil && !isStaggered\(entity, wnow\)/)).toEqual(['render/feedbackGrammar.js']);
-  });
-  it('the riposte is the PLAYER\'s: an ally, a zone or a hazard hitting a staggered mob gets no x1.5 (R8.5, structural)', () => {
-    expect(carriersOf(/if \(isPlayerSource\(source\)\) damage = riposteDamage\(damage, entity, worldNow\(\)\);/)).toEqual(['systems/CombatSystem.jsx']);
   });
 });

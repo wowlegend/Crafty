@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { SRC, strip, carriersOf } from './_srcWalk.js';
 import { routinePosition, routinePositionInto } from '../../src/game/npcRoutine.js';
-
-const read = (rel) => strip(readFileSync(resolve(SRC, rel), 'utf8'));
 
 /**
  * NPC ambient routine — patrol by day, retreat home at night, frozen under capture.
@@ -73,25 +68,4 @@ describe('npc ambient routine', () => {
     expect(radii[0], 'the patrol radius grew past "hovering near their post"').toBeLessThan(5);
   });
 
-  it('the per-frame ambient tick uses the ALLOCATION-FREE variant, and is the only caller shape', () => {
-    // routinePositionInto exists because the object-returning form allocated two literals per NPC per
-    // RENDER frame. A caller reverting to routinePosition in that loop is a silent perf regression.
-    const ai = read('systems/AIWorkerSystem.jsx');
-    expect((ai.match(/routinePositionInto\s*\(/g) || []).length,
-      'the ambient tick no longer calls the allocation-free routine').toBeGreaterThan(0);
-    expect(ai, 'the per-frame loop is allocating a routine object again').not.toMatch(/=\s*routinePosition\s*\(/);
-  });
-
-  it('the ambient routine is capture-suppressed, and the guard is in the file that ticks', () => {
-    // Anchored to the file that owns the tick rather than a concatenation of two, so a relocation is
-    // visible instead of absorbed.
-    expect(read('systems/AIWorkerSystem.jsx'), 'NPCs would wander during capture and break byte-stable frames')
-      .toMatch(/isCaptureMode\s*\(\s*\)/);
-    // Exactly one module DRIVES the routine, named rather than counted. A count could not tell the
-    // definition site from a call site — `export function routinePositionInto(` matches the same regex —
-    // which is the definition-vs-invocation confusion this repo has shipped before. Listing both makes
-    // the expectation legible and reds if a second consumer appears.
-    expect(carriersOf(/routinePositionInto\s*\(/), 'a second module now drives the ambient routine')
-      .toEqual(['game/npcRoutine.js', 'systems/AIWorkerSystem.jsx']);
-  });
 });

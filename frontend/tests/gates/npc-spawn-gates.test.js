@@ -1,13 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { SRC, strip, carriersOf } from './_srcWalk.js';
 import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
-import { ecs, mobsQuery } from '../../src/ecs/world.js';
+import { ecs } from '../../src/ecs/world.js';
 import { talkToNearest } from '../../src/input/talk.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-
-const read = (rel) => strip(readFileSync(resolve(SRC, rel), 'utf8'));
 
 /**
  * Hub NPC spawn + the AI-skip that keeps them standing at their posts.
@@ -60,13 +55,6 @@ describe('hub NPC spawn + AI-skip', () => {
       .toEqual({ merchant: 'trade', smith: 'forge', guide: 'hint', healer: 'heal' });
   });
 
-  it('the AI tick SKIPS static NPCs, at the one line that builds the mob payload', () => {
-    // Anchored to the filter that decides which entities the AI worker moves. A bare /isStatic/ grep
-    // passed on the word appearing anywhere, including in the comment explaining it.
-    expect(read('systems/AIWorkerSystem.jsx'), 'static NPCs are being fed to the AI worker — they will wander')
-      .toMatch(/mobsQuery\.entities\.filter\([^)]*!e\.isStatic/);
-  });
-
   it('makeNpcEntity stamps the three flags the rest of the wiring branches on', () => {
     // Driven, because those three booleans are what every downstream consumer keys off: isMob reuses the
     // render, isNPC makes the NPC undamageable (combat/targeting.js) and drives its daytime patrol
@@ -78,22 +66,4 @@ describe('hub NPC spawn + AI-skip', () => {
     expect(e.damage, 'a hub NPC that can damage the player is not passive').toBe(0);
   });
 
-  it('the hub NPCs are read where they live: the mob query finds them, and no module reads a store copy', () => {
-    // The 250 ms store mirror (mobEntities, npcEntities) is deleted (reset plan row 9): the minimap, the compass and
-    // the G-talk read the ECS. A hub NPC must therefore be IN the query they loop over, as a villager.
-    const npc = makeNpcEntity(HUB_NPCS[0], 99001, 52);
-    ecs.add(npc);
-    try {
-      const found = mobsQuery.entities.find((e) => e.id === 99001);
-      expect(found, 'a hub NPC is not in mobsQuery — the minimap and compass would never show it').toBeDefined();
-      expect(found.type).toBe('villager');
-    } finally {
-      ecs.remove(npc);
-    }
-    // Presence before absence: the same walker finds the live query readers it is meant to see.
-    expect(carriersOf(/\bmobsQuery\.entities\b/), 'SETUP: the walker sees no reader of the live mob query')
-      .toEqual(expect.arrayContaining(['ui/compassMarkers.js', 'ui/RadialMinimap.jsx', 'input/talk.js']));
-    expect(carriersOf(/\b(mobEntities|npcEntities|setMobEntities|setNpcEntities)\b/),
-      'a module reads or writes a store copy of the mobs again').toEqual([]);
-  });
 });

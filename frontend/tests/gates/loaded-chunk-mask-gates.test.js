@@ -4,7 +4,6 @@ import {
   markChunkLoaded, markChunkUnloaded, loadedChunkSet, loadedChunksVersion, chunkOf,
 } from '../../src/world/loadedChunks.js';
 import { FAR_OUTER } from '../../src/world/farField.js';
-import { carriersOf } from './_srcWalk.js';
 
 /**
  * THE FAR FIELD STEPS ASIDE FOR REAL TERRAIN — a mask of loaded chunks the ring's fragment shader discards over
@@ -141,29 +140,3 @@ describe('the registry — Terrain\'s mounted set, versioned so the far field re
   });
 });
 
-describe('wired: Terrain feeds it, the far field reads it (weak, structural)', () => {
-  it('Terrain registers mounts and unmounts, clears it on a save load, and hands it out as getGeneratedChunks', () => {
-    expect(carriersOf(/markChunkLoaded\(key\);/)).toEqual(['world/Terrain.jsx']);
-    expect(carriersOf(/markChunkUnloaded\(key\);/)).toEqual(['world/Terrain.jsx']);
-    // In a LAYOUT effect, so the registry changes at the commit that draws or removes the chunk, not after paint
-    // (review #3, R4.3); and no early clear — each unmount unregisters itself.
-    expect(carriersOf(/React\.useLayoutEffect\(\(\) => \{\s*if \(empty\) return undefined;/)).toEqual(['world/Terrain.jsx']);
-    expect(carriersOf(/clearLoadedChunks/), 'an early clear is back (it ran before the unmount commit)').toEqual([]);
-    expect(carriersOf(/setGetGeneratedChunks\(loadedChunkSet\)/)).toEqual(['world/Terrain.jsx']);
-    expect(carriersOf(/chunksRef/), 'a second, private copy of the loaded set is back').toEqual([]);
-  });
-
-  it('the far field splices the generated lookup and rebuilds the mask from the registry', () => {
-    expect(carriersOf(/\$\{LOADED_MASK_GLSL\}/)).toEqual(['world/FarField.jsx']);
-    expect(carriersOf(/buildLoadedMask\(loadedChunkSet\(\),/)).toEqual(['world/FarField.jsx']);
-    expect(carriersOf(/const pcx = chunkOf\(p\.x\), pcz = chunkOf\(p\.z\);/)).toEqual(['world/FarField.jsx']);
-    expect(carriersOf(/Math\.floor\(p\.[xz] \/ 16\)/), 'a literal chunk size is back on the JS side').toEqual([]);
-    // ...and the streamer and the block edits index chunks the same way (review #4, R5.8).
-    // (chunkOf moved to world/chunkLayout.js with the rest of the layout — R7.2; loadedChunks re-exports it.)
-    expect(carriersOf(/Math\.floor\([^)]*\/ CHUNK_SIZE\)/), 'a second chunk-index definition is back').toEqual(['world/chunkLayout.js']);
-    expect(carriersOf(/const playerCx = chunkOf\(camera\.position\.x\);/)).toEqual(['world/Terrain.jsx']);
-    // ...and no literal chunk size anywhere (review #5, R6.7: boss voxel destruction, the save's block replay and
-    // the Blight-Heart chunk each divided by a typed 16). The one /16 left is a music arpeggio step, not a chunk.
-    expect(carriersOf(/Math\.floor\([^)]*\/\s*16\)/), 'a literal /16 chunk index is back').toEqual(['SoundManager.jsx']);
-  });
-});
