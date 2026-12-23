@@ -468,9 +468,18 @@ export function readNodeComposerSize(chain, gl, win) {
   };
 }
 
+/** Frees a chain and all it draws into: three's RenderPipeline.dispose frees its own quad's material and no more, and the
+ *  renderer keeps the last world's target alive for the page's life. The sun's mesh and the hands are not the chain's. */
+export function disposeChain({ pipeline, world, temporal, ambient, bloom: glow, shafts }) {
+  const nodes = [temporal, ambient?.input, ambient?.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world];
+  for (const node of nodes) node?.dispose();
+  pipeline.dispose();
+}
+
 /** GameScene mounts this in place of PostFX under the WebGPU renderer, with PostFX's props: the sun mesh, and whether a
  *  tier has yet asked for its shafts. The chain is built again, once, when they first can be cast. */
 export function NodePostFX({ sunMesh = null, withGodRays = false, budgetDpr = null }) {
+  if (withGodRays && !sunMesh) return null; // the sun mounts with the world; a chain made before it would be made again
   const sun = withGodRays ? sunMesh : null;
   return <NodePostChain key={sun ? sun.uuid : 'no-shafts'} sun={sun} budgetDpr={budgetDpr} />;
 }
@@ -500,7 +509,7 @@ function NodePostChain({ sun, budgetDpr }) {
     const stage = three._renderObjectDirect ? stageDraws(three, [scene, c.world.viewmodel.scene]) : null;
     return { ...c, pipeline, warm, stage };
   });
-  useEffect(() => () => chain.pipeline.dispose(), [chain]);
+  useEffect(() => () => disposeChain(chain), [chain]);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     // DEV-only: the post-fx e2e's reads (tests/e2e/post-fx-once, light-pool, composer-dpr), from this chain.
