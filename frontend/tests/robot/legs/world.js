@@ -62,8 +62,8 @@ export const dragon = {
     await p.play();
     if (byId('victory-overlay')) await p.until(() => !byId('victory-overlay'), 3, 'the win screen to close');
     await p.seconds(1);
-    const goal = byId('objective-tracker');
-    if (goal?.getClientRects().length && goal.textContent.includes('Blight Heart')) p.fail(`the dragon is dead and the goal line still says "${goal.textContent}"`);
+    const goal = ['objective-line', 'hud-way'].map(byId).find((el) => el?.getClientRects().length && el.textContent.includes('Blight Heart'));
+    if (goal) p.fail(`the dragon is dead and the screen still says "${goal.textContent}"`);
     return { tries: falls, level: S().level, weapon: S().equipment.weapon };
   },
 };

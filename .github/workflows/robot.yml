@@ -59,12 +59,13 @@ jobs:
           publish() (
             export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/robot-index"
             git read-tree --empty
+            cp "$RUNNER_TEMP/log.txt" robot-out/ # a file still being written cannot be added
             cd robot-out && git --work-tree=. add -A -f .
             commit=$(git -c user.name='robot player' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "robot player, $REF")
             git push --quiet --force origin "$commit:$REF"
           )
-          node tests/robot/run.mjs --hands ${{ matrix.hands }} --keep-going ${LEGS:+--legs "$LEGS"} > robot-out/log.txt 2>&1 & robot=$!
-          tail -n +1 -f --pid=$robot robot-out/log.txt &
+          node tests/robot/run.mjs --hands ${{ matrix.hands }} --keep-going ${LEGS:+--legs "$LEGS"} > "$RUNNER_TEMP/log.txt" 2>&1 & robot=$!
+          tail -n +1 -F --pid=$robot "$RUNNER_TEMP/log.txt" &
           while kill -0 $robot 2>/dev/null; do sleep 25; publish || true; done
           ok=0; wait $robot || ok=$?
           publish

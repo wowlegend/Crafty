@@ -70,6 +70,8 @@ export interface MissionRun {
   clang?(mob: Mob, source?: string): void;
   /** Talk, or the action key. True when it did something. */
   use?(): boolean;
+  /** The line for what `use` would do from here, or null: a thumb screen's only button for it (ui/hud/ActPrompt.jsx). */
+  offer?(): string | null;
   riseAt?(fell: Point): Rise | null;
   mark?(): CompassMark | null;
   killed?(mob: Mob): void;
@@ -104,7 +106,7 @@ export type BuildHit = ReturnType<typeof castBuildRay>;
 type PlacedBlocks = ReadonlyMap<string, number>;
 
 /** GameMethods.mission, the missions as the rest of the game asks them: the first with an answer gives it. */
-export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'riseAt'>> {
+export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'offer' | 'riseAt'>> {
   ward(x: number, y: number, z: number): Ward | null;
   /** The player swung; `clearTo` is how far something may fly that way before it meets a wall. */
   swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Vector3, reach: number) => number): boolean;
