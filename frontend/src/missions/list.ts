@@ -12,6 +12,7 @@ import { WORDS as bellWords } from './bell/words.ts';
 import { VOICES as bellVoices } from './bell/voices.ts';
 import { makeMirror } from './mirror/run.ts';
 import { MirrorScene } from './mirror/scene.jsx';
+import { MirrorFar } from './mirror/Beacon.tsx';
 import { WORDS as mirrorWords } from './mirror/words.ts';
 import { VOICES as mirrorVoices } from './mirror/voices.ts';
 import { makePup } from './pup/run.ts';
@@ -22,6 +23,9 @@ import { makeTower } from './tower/run.ts';
 import { TowerFar, TowerScene } from './tower/scene.tsx';
 import { WORDS as towerWords } from './tower/words.ts';
 import { VOICES as towerVoices } from './tower/voices.ts';
+import { makeGiant } from './giant/run.ts';
+import { GiantFar, GiantScene } from './giant/scene.tsx';
+import { WORDS as giantWords } from './giant/words.ts';
 import { makeMaps } from './maps/run.ts';
 import { MapsScene } from './maps/scene.tsx';
 import { WORDS as mapsWords } from './maps/words.ts';
@@ -33,10 +37,11 @@ import { VOICES as riftVoices } from './rift/voices.ts';
 
 export const MISSIONS: readonly Mission[] = [
   { id: 'bell', make: makeBell, Scene: BellScene, words: bellWords, voices: bellVoices },
-  { id: 'mirror', make: makeMirror, Scene: MirrorScene, words: mirrorWords, voices: mirrorVoices },
+  { id: 'mirror', make: makeMirror, Scene: MirrorScene, Far: MirrorFar, words: mirrorWords, voices: mirrorVoices },
   { id: 'pup', make: makePup, Scene: PupScene, words: pupWords, voices: pupVoices },
   { id: 'tower', make: makeTower, Scene: TowerScene, Far: TowerFar, words: towerWords, voices: towerVoices },
   { id: 'maps', make: makeMaps, Scene: MapsScene, words: mapsWords, voices: mapsVoices },
   // No part of the story: it is there from the start and never done.
   { id: 'rift', make: makeRift, Scene: RiftScene, Far: RiftFar, words: riftWords, voices: riftVoices },
+  { id: 'giant', make: makeGiant, Scene: GiantScene, Far: GiantFar, within: 'maps', words: giantWords },
 ];

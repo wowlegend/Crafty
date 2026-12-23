@@ -7,8 +7,10 @@ export interface Clip {
   /** How long it lasts at its own pace. */
   readonly ms: number;
   readonly loop: boolean;
-  /** Both fists are on the weapon all through it. */
+  /** A loop for a weapon in two hands: it begins with both fists on it, and has them there all through unless `both` says when. */
   readonly two: boolean;
+  /** From when to when both fists are on the weapon, ms. */
+  readonly both: readonly (readonly [number, number])[] | null;
   /** The ground speed a gait's feet mean, m/s; 0 for a clip that is no gait. */
   readonly mps: number;
   /** For a blow, when its edge is live: from the end of its wind-up, ms. */
@@ -29,7 +31,7 @@ export interface Clip {
 }
 export interface Motion { readonly joints: readonly string[]; readonly clips: ReadonlyMap<string, Clip> }
 
-interface Head { joints: string[]; place: number; clips: Record<string, { at: number; n: number; fps: number; still: number[]; loop?: 1; two?: 1; mps?: number; live?: [number, number][]; next?: number; out?: number; step?: [number, number][]; yaw?: [number, number][] }> }
+interface Head { joints: string[]; place: number; clips: Record<string, { at: number; n: number; fps: number; still: number[]; loop?: 1; two?: 1; both?: [number, number][]; mps?: number; live?: [number, number][]; next?: number; out?: number; step?: [number, number][]; yaw?: [number, number][] }> }
 const STEP = 1 / (2047 * Math.SQRT2);
 
 /** Read an unzipped pack. */
@@ -56,9 +58,16 @@ export function readMotion(raw: ArrayBuffer): Motion {
       top += rows[j];
     }
     for (let q = 0; q < 3; q++) for (let i = 0, v = 0; i < n; i++) { v += next(); place[i * 3 + q] = v * head.place; }
-    clips.set(name, { name, frames: n, fps: c.fps, ms: ((n - 1) / c.fps) * 1000, loop: !!c.loop, two: !!c.two, mps: c.mps ?? 0, live: c.live ? [c.live[0][0], c.live[c.live.length - 1][1]] : null, edges: c.live ?? [], next: c.next ?? 0, out: c.out ?? 0, step: c.step ?? null, yaw: c.yaw ?? null, turns, place });
+    clips.set(name, { name, frames: n, fps: c.fps, ms: ((n - 1) / c.fps) * 1000, loop: !!c.loop, two: !!c.two, both: c.both ?? null, mps: c.mps ?? 0, live: c.live ? [c.live[0][0], c.live[c.live.length - 1][1]] : null, edges: c.live ?? [], next: c.next ?? 0, out: c.out ?? 0, step: c.step ?? null, yaw: c.yaw ?? null, turns, place });
   }
   return { joints: head.joints, clips };
+}
+
+/** Are both fists on the weapon at `ms`? */
+export function clasps(clip: Clip, ms: number): boolean {
+  if (!clip.both) return clip.two;
+  for (const [a, b] of clip.both) if (ms >= a && ms <= b) return true;
+  return false;
 }
 
 /** How far ahead `clip` has carried the body by `ms`. */

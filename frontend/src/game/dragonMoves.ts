@@ -140,8 +140,8 @@ export interface DragonCtx {
   tricks: readonly DragonMove[];
   /** The player at this browser: what lands is judged against them. */
   player: Point;
-  /** Whoever it hunts, a friend perhaps: what it starts is aimed at them. */
-  prey: Point;
+  /** Whoever it hunts, a friend perhaps: what it starts is aimed at them. Null when nobody is left to hunt: it starts nothing. */
+  prey: Point | null;
   /** Another browser flies it, and starts its moves. */
   follows: boolean;
   playerAlive: boolean;
@@ -387,8 +387,7 @@ function nextInSky(rec: BossCombat, ctx: DragonCtx, now: number): DragonMove | n
   return last && knows('diveBomb', ctx) ? 'diveBomb' : list[rec.step - 1];
 }
 
-function nextOnGround(rec: BossCombat, ctx: DragonCtx, now: number): DragonMove | null {
-  const prey = ctx.prey;
+function nextOnGround(rec: BossCombat, ctx: DragonCtx, prey: Point, now: number): DragonMove | null {
   const d = flat(rec, prey);
   const ready = (name: DragonMove) => knows(name, ctx) && now >= (rec.cooldowns[name] || 0);
   if (!(d < CROWDED_M)) rec.closeSince = 0;
@@ -463,7 +462,7 @@ export function stepDragon(rec: BossCombat, ctx: DragonCtx, now: number): Dragon
     return [{ type: 'strike', move: name, damage: ctx.damage * DRAGON_MOVES[name].hit, knockback: null }];
   }
   if (ctx.follows || !ctx.prey || now < rec.nextAt) return NO_EVENTS;
-  const name = rec.stance === 'sky' ? nextInSky(rec, ctx, now) : nextOnGround(rec, ctx, now);
+  const name = rec.stance === 'sky' ? nextInSky(rec, ctx, now) : nextOnGround(rec, ctx, ctx.prey, now);
   if (rec.stance === 'ground' && name !== 'bite') rec.bites = 0;
   return name ? start(name, rec, ctx, now) : NO_EVENTS;
 }

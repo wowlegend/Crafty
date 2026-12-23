@@ -1,0 +1,86 @@
+import * as THREE from 'three';
+import {
+  Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry, normalLocal, varying, texture, int,
+} from 'three/tsl';
+import { COVER_KINDS } from '../world/coverKinds.ts';
+import { leafPaint } from './trees/treeNodeMaterial.ts';
+import { windAt, windTime } from './windNode.ts';
+import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.ts';
+import type { CoverMap } from './coverMap.ts';
+import type { FoliageTextures } from './trees/foliage.ts';
+import type { Vec3, Vec4 } from '../types/nodes.ts';
+
+// The one material of everything that stands on the land besides grass (render/coverModels.ts): each thing is turned,
+// leaned, tinted and swayed in the vertex stage from the twelve floats the terrain worker gave it (world/coverKinds.ts
+// PROP_STRIDE), and shrinks away over the last of its kind's reach.
+
+/** `textures` the ground's (render/coverMap.ts), `leaves` the twigs' (render/trees/foliage.ts). */
+export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leaves: Pick<FoliageTextures, 'detail'>) {
+  const read = coverReader(textures);
+  // Every kind is in one draw: how far it is seen, whether it lies on the ground and how much of it there is, by kind.
+  const kinds = Array.from({ length: COVER_KINDS.length }, () => new THREE.Vector4(60, 0, 1, 0));
+  const kind = uniformArray(kinds, 'vec4').element(int(attribute('aKind', 'float'))) as unknown as Vec4;
+  const reach = kind.x, drape = kind.y, share = kind.z;
+
+  const place = Fn(() => {
+    const at = attribute('iAt', 'vec4'), stand = attribute('iStand', 'vec4'), dye = attribute('iDye', 'vec4');
+    const paint = attribute('color', 'vec4'), fx = attribute('aFx', 'vec4');
+    const seed = stand.w;
+    const d = length(at.xz.sub(eye.xz)).add(seed.mul(5)).toVar();
+    const grow = float(1).sub(smoothstep(reach.mul(0.84), reach, d)).mul(select(seed.lessThanEqual(share), float(1), float(0)));
+    const size = at.w.mul(grow).toVar();
+
+    const up = vec3(stand.y, sqrt(max(float(1).sub(dot(stand.yz, stand.yz)), 0.05)), stand.z).toVar();
+    const right = normalize(cross(up, vec3(sin(stand.x), 0, cos(stand.x)))).toVar();
+    const ahead = cross(right, up).toVar();
+    const turn = (v: Vec3) => right.mul(v.x).add(up.mul(v.y)).add(ahead.mul(v.z));
+    const local = positionGeometry.mul(size).toVar();
+    const p = at.xyz.add(turn(local)).toVar();
+
+    // Leaves and pebbles lie on the ground under each of their corners, not on the one under their middle.
+    p.y.assign(mix(p.y, read.height(p.xz).add(local.y).add(size.mul(0.035)), drape));
+
+    const wind = windAt(at.xz).toVar();
+    const quick = sin(windTime.mul(4.6).add(seed.mul(40)).add(dot(p.xz, vec2(2.3, 1.9))));
+    const sway = fx.x.mul(at.w).toVar();
+    p.xz.addAssign(wind.xy.mul(wind.z.mul(0.95)).add(vec2(wind.y.negate(), wind.x).mul(quick.mul(wind.z).mul(0.22))).mul(sway));
+    p.y.subAssign(sway.mul(wind.z).mul(wind.z).mul(0.18));
+
+    const { albedo, normal, world, fx: light } = coverVaryings;
+    const tip = read.tip(at.xz).rgb, land = read.root(at.xz).rgb.toVar();
+    const varied = float(0.9).add(fract(seed.mul(13.7)).mul(0.2));
+    const own = paint.rgb.mul(mix(vec3(1), dye.rgb, paint.w)).mul(varied).toVar();
+    // Moss, snow or blown sand on what faces up, and the foot of a stone or a log sunk in the land's own colour.
+    const lies = fx.w.mul(dye.w);
+    const foot = float(1).sub(smoothstep(-0.02, 0.2, local.y)).mul(dye.w).mul(0.55);
+    albedo.assign(mix(own, mix(land, tip, 0.25), max(lies, foot)));
+    normal.assign(turn(attribute('normal', 'vec3')));
+    normalLocal.assign(normal);
+    world.assign(p);
+    const sap = max(fx.y, 0);
+    light.assign(vec4(sap, select(fx.y.lessThan(0), dye.w.negate(), sap.mul(0.35)), 1, fx.z.mul(nightShare).mul(1.3)));
+    return p;
+  });
+
+  // Stone is worked over with a dry brush: broad stains, streaks that run down it, and pale lichen in blots.
+  const leaf = varying(attribute('aLeaf', 'vec3'), 'vCoverLeaf');
+  const worn = leaf.z.greaterThan(-0.5);
+  const texel = texture(leaves.detail, leaf.xy).depth(int(max(leaf.z, 0).add(0.5)));
+  const paint = Fn(([albedo]: [Vec3]) => {
+    const c = select(worn, leafPaint(albedo, texel), albedo).toVar();
+    const { world, fx } = coverVaryings;
+    If(fx.y.lessThan(-0.01), () => {
+      const broad = mx_noise_float(world.mul(2.1));
+      const streak = mx_noise_float(world.mul(vec3(9, 2.6, 9)));
+      const blot = smoothstep(0.22, 0.34, mx_noise_float(world.mul(5.3).add(11)).add(broad.mul(0.35)));
+      c.mulAssign(broad.mul(0.2).add(streak.mul(0.24)).add(1));
+      c.assign(mix(c, c.mul(vec3(1.22, 1.24, 1.02)).add(0.02), blot.mul(0.6)));
+    });
+    return c;
+  });
+
+  const material = new CoverNodeMaterial('cover props', place, paint);
+  material.maskNode = worn.not().or(texel.a.greaterThan(0.5));
+  material.userData = { eye, kinds, leafy: true };
+  return material;
+}

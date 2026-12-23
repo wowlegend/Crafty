@@ -5,7 +5,7 @@
 // InputManager's key gate — and they DRIFTED: the menu guard listed only 5 of the 13 panels, so opening
 // the Aspect tree (or achievements / chest / world-manager / credits / trading / auth / stats) popped the
 // main menu OVER the panel (2026-06-07, caught in playtest). Both call-sites now read THIS list, so a new
-// panel can't be half-wired. Every flag is a store flag (showSpellUpgrades and showAchievements were React state in
+// panel can't be half-wired. Every flag is a store flag (showPowers and showAchievements were React state in
 // useInputManager until 2026-10-30), so one read of the store answers for the world clock and the verb gate.
 //
 // WHAT A PANEL IS, and why Show Stats is not one (2026-10-27). Every flag here mounts a full-screen surface with a scrim
@@ -22,9 +22,9 @@
 import type { GameState } from '../store/gameState.ts';
 
 export const PANEL_FLAGS = [
-  'showInventory', 'showForge', 'showMagic', 'showBuildingTools', 'showSettings',
+  'showInventory', 'showForge', 'showBuildingTools', 'showSettings',
   'showChestInterface', 'showTradingInterface', 'showWorldManager', 'showCredits', 'showQuestLog', 'showControls',
-  'showSpellUpgrades', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap',
+  'showPowers', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap',
 ] as const satisfies readonly (keyof GameState)[];
 export type PanelFlag = (typeof PANEL_FLAGS)[number];
 
@@ -34,7 +34,7 @@ type None<Left extends never> = Left;
 
 type Panels = { readonly [K in PanelFlag]?: unknown };
 /** What the predicates below read: the store's state, or any object that carries these. A key that is missing is falsy. */
-type Surfaces = Panels & { readonly [K in 'victoryPending' | 'isWebGLContextLost' | 'slotConflict' | 'visitOver']?: unknown };
+type Surfaces = Panels & { readonly [K in 'endingPending' | 'isWebGLContextLost' | 'slotConflict' | 'visitOver']?: unknown };
 type Shown = Surfaces & { readonly isPointerLocked?: boolean; readonly gameStarted?: boolean; readonly isAlive?: boolean; readonly isSpawnChunkLoaded?: boolean };
 
 /**
@@ -52,13 +52,13 @@ export function isAnyPanelOpen(flags: Panels | null | undefined): boolean {
 
 /**
  * coveringSurfaceUp(state) -> whether a surface covers the live game, each with its own way back: a panel (each renders a
- * control that closes it), VICTORY (Keep exploring), the lost-WebGL-context panel (a tap reloads into the same world),
+ * control that closes it), the ending (Keep exploring), the lost-WebGL-context panel (a tap reloads into the same world),
  * the two-tab conflict panel (Reload, into the other tab's newer save: ui/SlotConflictPanel.jsx), or the end of a visit to
  * a friend's world (net/ui/CoopLayer.jsx). The death screen is the last surface over the game; it is `isAlive === false`, which every reader here already asks first
  * (input/inputLive.js blockingSurfaceUp counts it in).
  */
 export function coveringSurfaceUp(state: Surfaces | null | undefined): boolean {
-  return !!state && (isAnyPanelOpen(state) || !!state.victoryPending || !!state.isWebGLContextLost || !!state.slotConflict || !!state.visitOver);
+  return !!state && (isAnyPanelOpen(state) || !!state.endingPending || !!state.isWebGLContextLost || !!state.slotConflict || !!state.visitOver);
 }
 
 /**
@@ -96,14 +96,14 @@ export function shouldShowResumeOverlay(state: Shown | null | undefined): boolea
   // Start was pressed before the world was there: the painting has the screen (ui/title/Waking.jsx), nothing runs, and
   // there may be no canvas yet to take a lock.
   if (state.isSpawnChunkLoaded === false) return false;
-  // A covering surface is already a way back; the overlay over VICTORY would hide Keep exploring under a second scrim.
+  // A covering surface is already a way back; the overlay over the ending would hide Keep exploring under a second scrim.
   return !state.isPointerLocked && !coveringSurfaceUp(state);
 }
 
 /**
  * shouldOpenPauseOnUnlock(state) -> whether an in-game unlock (the player's ESC) opens the pause panel. App calls it on the
  * active true->false TRANSITION. A covering surface already up keeps the screen (a panel's scrim and close control,
- * VICTORY's Keep exploring, the context-loss tap are the way back; VICTORY releases the lock itself, and that unlock
+ * the ending's Keep exploring, the context-loss tap are the way back; the ending releases the lock itself, and that unlock
  * must not open Settings under it); touch has no lock to lose; the DeathScreen owns death; before Start an unlock is
  * the title's.
  */

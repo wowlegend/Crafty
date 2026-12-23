@@ -137,8 +137,8 @@ describe('E4 — the beat is suppressed where it would do harm', () => {
     expect(useGameStore.getState().hitstopUntil).toBe(0);
   });
 
-  it('does not fire in a game that has already been won', () => {
-    arm({ gameWon: true });
+  it('does not fire once the dragon is slain', () => {
+    arm({ bossDefeated: true });
     spawn();
     expect(useGameStore.getState().hitstopUntil).toBe(0);
   });

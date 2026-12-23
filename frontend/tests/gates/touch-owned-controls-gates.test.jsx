@@ -78,11 +78,11 @@ describe('touch on the controls over the live game, through the real App', () =>
       setActive(true);
     });
 
-    await act(async () => { useGameStore.setState({ victoryPending: true }); });
+    await act(async () => { useGameStore.setState({ endingPending: true }); });
     await act(async () => { await vi.dynamicImportSettled(); });
     const keep = await screen.findByRole('button', { name: /keep exploring/i });
     cancelled.keepExploring = tap(keep);
-    await act(async () => { useGameStore.setState({ victoryPending: false }); });
+    await act(async () => { useGameStore.setState({ endingPending: false }); });
 
     // The lost-context panel is a covering surface (ui/panelState.js coveringSurfaceUp), so the router stands down for it
     // before it asks touchOwnership's selector, and the selector's `[aria-modal]` is its second guard.

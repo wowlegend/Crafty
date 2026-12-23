@@ -51,9 +51,9 @@ describe('the first fight', () => {
     const of = (key, type) => { const n = toNotification(key, type); return [hushed(n, 'coach.pack'), waits(n, 'coach.pack')]; };
     expect(of('notice.achievementUnlocked', 'achievement')).toEqual([true, false]);
     expect(of('notice.questComplete', 'quest')).toEqual([false, true]);
-    expect(of('notice.aspect.grab', 'success')).toEqual([false, true]);
+    expect(of('notice.element.frost', 'success')).toEqual([false, true]);
     expect(of('a plain line', 'success')).toEqual([false, false]);
-    expect(waits(toNotification('notice.aspect.grab'), null)).toBe(false);
+    expect(waits(toNotification('notice.element.frost'), null)).toBe(false);
   });
 
   it('one husk comes at once from where the player looks, and nothing more until it falls', () => {

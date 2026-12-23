@@ -167,7 +167,7 @@ if (splitMissing.length) {
 // other chunk, the same one for every marker — the presence half proves the split happened rather than the panel
 // having been deleted, and one chunk means one request. A second STATIC importer of any panel module would pull it
 // back into the boot chunk; this is what sees that.
-const LAZY_PANEL_MARKERS = ['inventory-modal', 'progression-panel']; // menu/GearPage, SpellUpgradePanel
+const LAZY_PANEL_MARKERS = ['inventory-modal', 'powers-heart']; // menu/GearPage, powers/HeartPage
 const holdersOf = (marker) => chunks.filter((c) => textOf(c).includes(marker));
 // A marker is matched as a minified string literal, its quotes included, so a renamed testid that merely starts with it
 // ("inventory-modals") is not mistaken for it. Any of the three JS quotes counts: the minifier writes most string literals

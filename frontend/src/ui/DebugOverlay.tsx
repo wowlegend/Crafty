@@ -175,6 +175,7 @@ export function DebugOverlay({ isWorldBuilt }: { isWorldBuilt: boolean }) {
     <>
       {/* Floating Trigger Button */}
       <button
+        data-dev-only=""
         onClick={() => setIsOpen(!isOpen)}
         className="fixed bottom-4 left-4 z-50 p-3 rounded-full flex items-center justify-center pointer-events-auto transition-all shadow-lg backdrop-blur-md"
         style={{
@@ -244,7 +245,7 @@ export function DebugOverlay({ isWorldBuilt }: { isWorldBuilt: boolean }) {
               <span className="text-gray-400">Ground level at (0,0):</span>{' '}
               <span className="text-purple-400">{storeGetGroundLevel()}</span>
             </div>
-            <div className="bg-white/5 p-2 rounded-lg border border-white/5 col-span-2 overflow-x-auto whitespace-nowrap scrollbar-none">
+            <div className="bg-white/5 p-2 rounded-lg border border-white/5 col-span-2 overflow-x-auto whitespace-nowrap">
               <span className="text-gray-400">WebGL Renderer:</span>{' '}
               <span className="text-indigo-300">
                 {webglInfo().supported ? webglInfo().renderer : 'UNSUPPORTED'}

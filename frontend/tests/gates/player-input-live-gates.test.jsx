@@ -22,8 +22,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
  *     have a hybrid, imbue arms the next cast.
  * Each verb is first measured with nothing up, in the same harness (PRESENCE), so a dead instrument cannot pass.
  *
- * And Components' keydown, which listens on the window, so a key typed into a text field reaches it: a locked Aspect
- * key there raises its "locked" toast only when the press could act (input/aspectDeny.js). On touch the gate stays up
+ * And Components' keydown, which listens on the window, so a key typed into a text field reaches it: the binding's
+ * key there says it is not had yet only when the press could act. On touch the gate stays up
  * under World Manager (opened from the HUD gear and Settings) and under VICTORY, so the case types into the real World
  * Manager's name field and presses under VICTORY, both on touch, after a press in play shows the toast (the presence).
  *
@@ -96,7 +96,7 @@ const planar = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
 const saved = useGameStore.getState();
 const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
 const CLEAR = {
-  ...closed, victoryPending: false, isWebGLContextLost: false, isCaptureMode: false, isAlive: true,
+  ...closed, endingPending: false, isWebGLContextLost: false, isCaptureMode: false, isAlive: true,
   beastFormActive: false, activeBeastForm: null, beastCharging: false, voidhandHeld: false, heldPhantom: null, imbueArmed: false,
 };
 const allies = [];
@@ -175,7 +175,7 @@ const VERBS = {
 
 const SURFACES = [
   ...PANEL_FLAGS.map((f) => ({ name: f, write: { [f]: true } })),
-  { name: 'victoryPending', write: { victoryPending: true } },
+  { name: 'endingPending', write: { endingPending: true } },
   { name: 'isWebGLContextLost', write: { isWebGLContextLost: true } },
 ];
 
@@ -216,21 +216,21 @@ describe('INVARIANT: the Player loop takes no input while a surface covers the g
   });
 });
 
-describe('a locked Aspect key says nothing where it acts on nothing (input/aspectDeny.js)', () => {
-  const ASPECT_KEYS = ['r', 'v', 'x', 'z'];
+describe('a key for what is not had yet says nothing where it acts on nothing', () => {
+  const KEYS = ['x'];
   const press = (target, ch) => act(() => {
     target.dispatchEvent(new KeyboardEvent('keydown', { key: ch, code: `Key${ch.toUpperCase()}`, bubbles: true, cancelable: true }));
   });
-  const lockedToasts = () => h.denied.filter((k) => k === 'aspect-locked').length;
+  const lockedToasts = () => h.denied.filter((k) => k === 'bind-shut').length;
 
-  it('on touch, R, V, X and Z typed into World Manager\'s name field, or pressed under VICTORY, raise no locked toast; in play each does', async () => {
+  it('on touch, X typed into World Manager\'s name field, or pressed under VICTORY, raises no toast; in play it does', async () => {
     h.touch = true;
     act(() => { useGameStore.setState({ unlockedTalents: {} }); });
     render(<Player isWorldBuilt />);
     setActive(true); // touch play: MenuSystem's enterPlay raises the gate, and nothing on this path drops it
     const rows = {};
     h.denied.length = 0;
-    for (const ch of ASPECT_KEYS) press(window, ch);
+    for (const ch of KEYS) press(window, ch);
     rows.play = lockedToasts();
 
     act(() => { useGameStore.setState({ showSettings: false, showWorldManager: true }); });
@@ -238,16 +238,16 @@ describe('a locked Aspect key says nothing where it acts on nothing (input/aspec
     fireEvent.click(await screen.findByTestId('world-create-new'));
     const field = await screen.findByTestId('world-name-field');
     h.denied.length = 0;
-    for (const ch of [...ASPECT_KEYS, ...'rex']) { act(() => { field.focus(); }); press(field, ch); }
+    for (const ch of [...KEYS, ...'rex']) { act(() => { field.focus(); }); press(field, ch); }
     rows.worldManagerField = lockedToasts();
     rows.fieldFocused = document.activeElement === field;
-    act(() => { useGameStore.setState({ showWorldManager: false, victoryPending: true }); });
+    act(() => { useGameStore.setState({ showWorldManager: false, endingPending: true }); });
     h.denied.length = 0;
-    for (const ch of ASPECT_KEYS) press(window, ch);
+    for (const ch of KEYS) press(window, ch);
     rows.victory = lockedToasts();
     rows.gateUp = getInput().active;
-    expect(rows, 'locked toasts per place (play is the presence: four locked keys, four toasts)').toEqual({
-      play: 4, worldManagerField: 0, fieldFocused: true, victory: 0, gateUp: true,
+    expect(rows, 'toasts per place (play is the presence)').toEqual({
+      play: 1, worldManagerField: 0, fieldFocused: true, victory: 0, gateUp: true,
     });
   });
 });

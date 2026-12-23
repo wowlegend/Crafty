@@ -5,7 +5,8 @@ import { render, renderHook, act, cleanup, screen } from '@testing-library/react
 import { SoundProvider, useSounds } from '../../src/SoundManager';
 import { useSimpleExperience } from '../../src/SimpleExperienceSystem';
 import { useQuestSystem } from '../../src/QuestSystem';
-import { VictoryOverlay } from '../../src/ui/hud/Over.jsx';
+import { EndingScreen } from '../../src/ui/ending/EndingScreen.tsx';
+import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
 import { GameMethods } from '../../src/GameMethods';
 import { useGameStore } from '../../src/store/useGameStore';
 import { emitMobKill } from '../../src/game/mobKillBus.js';
@@ -139,16 +140,16 @@ describe('an achievement and a completed quest play the fanfare', () => {
   });
 });
 
-describe('the win screen plays the victory sting', () => {
-  it('the overlay appearing over a running game starts the victory buffer once, and a re-render does not again', async () => {
+describe('the ending plays the victory sting', () => {
+  it('the overlay appearing over a running game starts the victory buffer once, and a re-render does not again', () => {
     // The game runs first and the win screen appears later, as in play: the provider's audio exists before the
     // overlay mounts.
     const view = render(createElement(withSound));
     expect(starts('victory'), 'SETUP: a victory played before the win').toBe(0);
-    view.rerender(createElement(withSound, null, createElement(VictoryOverlay, { onDismiss: () => {} })));
-    expect(await screen.findByTestId('victory-overlay', {}, { timeout: 10000 }), 'presence: the win screen did not render').toBeTruthy();
-    await vi.waitFor(() => expect(starts('victory'), 'the win screen is silent').toBe(1));
-    view.rerender(createElement(withSound, null, createElement(VictoryOverlay, { onDismiss: () => {} })));
+    view.rerender(createElement(withSound, null, createElement(MotionProvider, null, createElement(EndingScreen))));
+    expect(view.container.textContent, 'presence: the ending rendered no headline').toContain('The Frontier Is Yours');
+    expect(starts('victory'), 'the win screen is silent').toBe(1);
+    view.rerender(createElement(withSound, null, createElement(MotionProvider, null, createElement(EndingScreen))));
     expect(starts('victory'), 'the sting re-fired on a re-render').toBe(1);
   });
 
@@ -156,6 +157,6 @@ describe('the win screen plays the victory sting', () => {
     globalThis.AudioContext = function AudioContext() { throw new Error('no audio here'); };
     globalThis.webkitAudioContext = globalThis.AudioContext;
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(() => render(createElement(withSound, null, createElement(VictoryOverlay, { onDismiss: () => {} })))).not.toThrow();
+    expect(() => render(createElement(withSound, null, createElement(MotionProvider, null, createElement(EndingScreen))))).not.toThrow();
   });
 });

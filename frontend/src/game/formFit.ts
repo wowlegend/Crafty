@@ -14,6 +14,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Point, Triple } from '../types/place.ts';
 import { BASE_CAPSULE, setColliderToForm, restoreBaseCollider, type CapsuleSize } from './beasts.ts';
 import { placeBody } from './kinematicMove.ts';
+import { carrierOf } from './movingGround.ts';
 
 const STEP = 0.05; // the search grid (m): the base capsule has 0.1 m of play in a one-block gap, so a 0.05 grid finds it
 // The furthest sideways shift. Kept under the narrowest capsule's width (the comet's 0.6 m): a trimesh is hollow, so a
@@ -169,7 +170,7 @@ export function pointSolid(world: RAPIER.World, rapier: Physics, x: number, y: n
   const px = x + LINE_OFF_X, pz = z + LINE_OFF_Z, py = y;
   let winding = 0;
   world.collidersWithAabbIntersectingAabb({ x: px, y: 0, z: pz }, { x: 0.01, y: 1024, z: 0.01 }, (c) => {
-    if (c.shapeType() !== rapier.ShapeType.TriMesh) return true;
+    if (c.shapeType() !== rapier.ShapeType.TriMesh || carrierOf(c)) return true; // a thing that carries is no ground: the giant's shell has a hollow, and moves
     const { corners, byColumn } = columnIndex(c);
     for (const i of byColumn.get(`${Math.floor(px)}_${Math.floor(pz)}`) ?? []) {
       const o = i * 3;

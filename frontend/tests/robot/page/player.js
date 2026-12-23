@@ -163,7 +163,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       const lead = (f) => f.d - (f.e.windupUntil > world ? 1.5 : 0);
       const f = list.sort((x, y) => lead(x) - lead(y))[0];
       const s = S();
-      if (s.unlockedTalents?.wildheart_roar > 0 && s.ember >= 100 && !s.beastFormActive && ms > roarUntil + 4000 && (list.length > 1 || f.boss)) { roarUntil = ms + 1100; tally.roars += 1; await hands.roar(true, step); }
+      if (s.ember >= 100 && !s.beastFormActive && ms > roarUntil + 4000 && (list.length > 1 || f.boss)) { roarUntil = ms + 1100; tally.roars += 1; await hands.roar(true, step); }
       else if (roarUntil && ms > roarUntil) { await hands.roar(false); }
       const off = aim({ x: f.at.x, y: f.at.y + (f.boss ? 0 : 0.6), z: f.at.z }, err);
       const stand = f.boss ? (f.up > 5 ? 8 : 2.6) : k.stand;

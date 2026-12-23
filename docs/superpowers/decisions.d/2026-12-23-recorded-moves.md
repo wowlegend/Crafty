@@ -33,7 +33,8 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
 - Friends' heroes were the first to live this way (`src/net/ui/friendLife.ts`). The puppet they were stays for the second before the moves have come.
 - The light of a swing is drawn through where the blade was (`src/render/BladeTrail.ts`), not painted beside it, so any weapon and any swing has it.
 - A finishing blow for each kind of weapon (`finish`) is nobody's recording: it was made with NVIDIA Kimodo from words and key poses for both hands, and
-  its six short takes stay in `scripts/art/motion/made/`, since they cannot be fetched again. A spear set made the same way was tried and left: it hunches.
+  its short takes stay in `scripts/art/motion/made/`, since they cannot be fetched again. The spear's thrust over
+  the shoulder, its long lunge, its dash and its leap are made too, since every recording swings a spear as a sword; they stoop, which `upright` in `cut.py` takes out.
 - What goes on six or eight legs (spider, skitterling) has no recording and plays no clip: `src/motion/crawl.ts` gives each foot a place on the ground that it
   keeps until the body has left it behind and its turn in the stride has come, so it scuttles, sidles, turns and climbs without a sliding foot. What it does
   with that body (rear, slam, crouch, spring, reel, die on its back) is `src/render/crawling.ts`. The clips in its model are no longer played.
@@ -42,3 +43,14 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
   whipped round at up to 100 m/s. `livingBody.test.js` reads every pack for it.
 - The great sword, the hammer and the spear are carried in two hands all day (`moves/_two.py`); the axe is swung in one and stays so. The second fist slides
   along the shaft to where that arm reaches, so it never hovers beside it. Stops, turns and leaps are recorded with one hand: the two-handed rest is worn over them.
+- A blend turns each arm for itself, so between two blows a second fist left the shaft. A clip now says from when to when both fists hold (`both`), and the body puts
+  the left one back where the clip has it as the right one sees it (`clasp` in `life.ts`); out of that arm's reach both hands come in.
+- **In the water** the body goes by the water's face, not by its soles: it treads with its shoulders at the face, lies in it to swim, along the slope of
+  the wave, and dives the way it goes. The front crawl and the treading are written (`scripts/art/motion/strokes.py`): there was no recording of either, and
+  a falling pose stood in. The breaststroke, a recording, is the diver's.
+- A swimmer now rides the waves (`src/game/swim.ts`). The water's hold lagged a wave by half a metre, so a crest threw a swimmer into the air and a trough
+  put them under; and once under, a gaze a little below level, as it is all the time from behind, kept them there. Only looking down to dive takes one under.
+- What the hands hold goes to the back to swim, climb and glide (`src/net/ui/stow.ts`), and comes back for a blow.
+- A block is set down with the free hand at arm's length. It was the press of a button with the sword hand, and from behind nothing showed.
+- The Silt Warden and the Gloam have packs too, with moves for what their missions do to them (`src/render/recorded.ts`): `wake` while they are held still before the
+  first blow, `crack` as what they wear breaks, and the Warden's `stamp`, whose feet land as its wave leaves them. `wear.py` leaves out joints a body lacks: stone has no neck.

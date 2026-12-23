@@ -39,7 +39,7 @@ type Flags = Partial<Pick<GameState, 'gameStarted' | 'isAlive'>> & { active?: bo
 /**
  * The player has stopped the game: play has begun, they are alive, and their input is not live (input/inputLive.js):
  * the input gate is down (ESC, a key-opened panel, the touch Pause), or a surface covers the game whatever opened it (a
- * panel, VICTORY, the lost-context panel). A chest opened from the world on touch drops no gate, which is why the
+ * panel, the ending, the lost-context panel). A chest opened from the world on touch drops no gate, which is why the
  * surfaces are read: with the gate alone the world runs on behind the chest and a mob can kill the player inside the
  * menu. A desktop window losing focus pauses too, because the browser must exit pointer lock then (Pointer Lock 2.0,
  * "Pointer lock must be exited if ... the user agent, window, or tab loses focus"). On touch nothing clears the gate

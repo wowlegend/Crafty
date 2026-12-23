@@ -11,7 +11,7 @@ import { worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { surface } from '../../render/surface.ts';
 import { arc, RING, signShape, SIGNS, type Arc } from './arcs.ts';
-import { COLOURS, ease, goldLook, Kerb, Moss, once, stepsOf, stoneLook } from './Seal.tsx';
+import { COLOURS, ease, goldLook, Kerb, mendedSteps, Moss, once, stepsOf, stoneLook } from './Seal.tsx';
 import { JOIN, JOINT, MIDDLE, PARTS, STEPS, WAY, wayAt, type HomeRing, type Part } from './ring.ts';
 
 const DRAWN_M = 260;
@@ -95,6 +95,13 @@ function Ways({ ring }: { ring: HomeRing }) {
   );
 }
 
+/** The steps: the gold climbs them a share for each piece that has joined, up to the ring's foot. */
+function Steps({ ring, close }: { ring: HomeRing; close: boolean }) {
+  const mesh = useRef<THREE.Mesh>(null);
+  useFrame(() => { if (mesh.current) mesh.current.userData.mended = PARTS.reduce((n, id) => n + ease((ring.age(id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
+  return <mesh ref={mesh} geometry={steps()} material={mendedSteps()} castShadow={close} receiveShadow dispose={null} />;
+}
+
 export function HomeRingScene({ ring }: { ring: HomeRing }) {
   const [near, setNear] = useState(0), [where, setWhere] = useState(''), asked = useRef(0); // 0 out of sight, 1 seen, 2 close by
   useFrame(() => {
@@ -108,7 +115,7 @@ export function HomeRingScene({ ring }: { ring: HomeRing }) {
   if (!near) return null;
   return (
     <group key={where} position={[HOME_RING.x, HOME_RING.y, HOME_RING.z]} rotation={[0, HOME_RING.yaw, 0]}>
-      <mesh geometry={steps()} material={surface('worn', { color: COLOURS.step })} castShadow={near === 2} receiveShadow dispose={null} />
+      <Steps ring={ring} close={near === 2} />
       {near === 2 && <><Moss ends={STEPS.ends} rise={STEPS.rise} /><Kerb r={8.1} /></>}
       <Ways ring={ring} />
       {PARTS.map((id) => <Piece key={id} id={id} solid={near === 2} age={() => ring.age(id)} />)}

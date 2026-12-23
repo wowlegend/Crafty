@@ -31,7 +31,7 @@ const SKY = 255;
 /** A floor is first looked for this far under the feet, metres: a mover, a leg or a drop is nearly always this near it. */
 const FIRST_LOOK = 3;
 /** Asked for (x, z), a column is read here, off the seam between cells: a caller may hand a whole number. */
-const OFF_SEAM = 0.1;
+export const OFF_SEAM = 0.1;
 /** A point this far outside an edge, in metres times the edge's length, is on it: the two chunks of a seam hold its vertices rounded apart. */
 const ON_EDGE = 1e-5;
 

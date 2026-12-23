@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { createElement } from 'react';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { setActive, getInput, setIntent } from '../../src/input/inputState.js';
-import { TAP_HOLD_MS } from '../../src/input/aspectWheel.js';
+import { TAP_HOLD_MS } from '../../src/input/touchHold.js';
 
 // SOTA M3 #6 (touch dodge): touch had no dodge at all — Shift-only, unreachable on iPad. A dodge button
 // now dispatches the SAME edge-triggered intent the keyboard uses, and PULSES it: set, then cleared after

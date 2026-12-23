@@ -20,7 +20,11 @@ import type { Line } from '../i18n/i18n.ts';
 export type Role = 'solo' | 'host' | 'guest';
 /** The player who acted: whoever pressed, at this browser or a friend's. */
 export type Actor = Pick<Player, 'id' | 'x' | 'y' | 'z'>;
-type Handler = (args: any, by: Actor) => void;
+/** What an action was asked with. It may come from a friend's browser, so nothing is known of a field until it is checked. */
+export type Asked = { readonly [field: string]: unknown } | null | undefined;
+/** A number out of what was asked, and one that can be reckoned with. */
+export const isNumber = (v: unknown): v is number => Number.isFinite(v);
+type Handler = (args: Asked, by: Actor) => void;
 type Send = (name: string, args: unknown) => boolean;
 
 let role: Role = 'solo';
@@ -54,7 +58,7 @@ export function act(name: string, args: unknown = null, by: Actor | null = null)
   if (role === 'guest') return !!toLeader?.(name, args);
   const fn = handlers.get(name);
   if (!fn) return false;
-  fn(args, by ?? me());
+  fn(args as Asked, by ?? me());
   return true;
 }
 
@@ -83,6 +87,8 @@ interface Session {
   hazard(h: Hazard): void;
   /** A mob run here died; answers whose kill it is for this browser's player. */
   killed(mob: Mob, source?: DamageSource): DamageSource | undefined;
+  /** A hanging mob another browser runs is thrown from here (powers/bodies.ts). */
+  throws(mob: Mob, way: { x: number; z: number }, size: number): void;
   /** A mob was bound into this player's squad. */
   taken(mob: Mob): void;
   /** Take a remote mob out of the world with no kill (game/retireMob.js). */
@@ -107,5 +113,5 @@ interface Session {
 }
 export const net: { [K in keyof Session]: Session[K] | null } = {
   hit: null, strike: null, arrow: null, hazard: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
-  dragonMove: null, cast: null, swing: null, boltHits: null, rivals: null, save: null,
+  dragonMove: null, cast: null, swing: null, boltHits: null, rivals: null, throws: null, save: null,
 };

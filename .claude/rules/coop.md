@@ -26,7 +26,7 @@ world does; the others show it. Alone, every helper below is the single player's
    (`remote: true` here): a field crosses only if `FACTS` in `net/mobSync.ts` names it, or its name starts with `quest` or
    `mission`. What `LED` names there is the leader's to write, whoever runs the mob; anything else is its runner's (`!e.remote`).
    A mission's mobs are always drawn on the leader, however far off, and only the leader can make one: put every `mission...`
-   field it will ever have in its tag, since one a friend's browser adds later is dropped. Take one out with no
+   field it will ever have in its tag, since one a friend's browser adds later is dropped. What a mob holds of the elements crosses in `net/holdSync.ts`. Take one out with no
    kill through `retireMob` (`game/retireMob.ts`), and count `!e.remote` for a budget.
 7. **What must match on every screen is derived from the world's seed and the place,** never `Math.random`: a room's
    layout, a map piece's spot, which door is real.
@@ -38,7 +38,7 @@ world does; the others show it. Alone, every helper below is the single player's
 10. **Nothing stops the world for one player.** With friends in, a panel, a cutscene or a held view does not pause it: keep
     them short, safe to be hit in, and local to the player who sees them.
 11. **A giant is flown by the leader and dodged on every screen.** The leader moves it and starts its moves; each browser is
-    told of the windup and judges the strike against its own player (`net/dragonFeed.ts` and `render/BossEntity.jsx`).
+    told of the windup and judges the strike against its own player (`net/dragonFeed.ts` and `render/BossEntity.tsx`).
 12. A notice the leader raises for everyone goes to them too: `net.tell?.(key, kind)` beside `addNotification`.
 13. **Effects and sounds take a place in the world,** not "in front of the camera". A one-off moment every friend should see
     is an event listed in `SHARED_MOMENTS`.

@@ -22,7 +22,7 @@ function Menu() {
   return (
     <SoundProvider>
       <MenuSystem gameState={gameState} showAchievements={im.showAchievements} setShowAchievements={im.setShowAchievements}
-        showSpellUpgrades={im.showSpellUpgrades} setShowSpellUpgrades={im.setShowSpellUpgrades} isPointerLocked={useActiveInput()}
+        showPowers={im.showPowers} setShowPowers={im.setShowPowers} isPointerLocked={useActiveInput()}
         setIsPointerLocked={setActive} showStats={false} setShowStats={() => {}} questSystem={QUESTS} />
     </SoundProvider>
   );

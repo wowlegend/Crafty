@@ -1,0 +1,66 @@
+name: pace
+
+# Is the game slower than it was? The same minute of play in two builds, turn about on one machine
+# (frontend/tests/robot/pace.mjs): the page's own time a step, the draw calls, the triangles.
+#   on main: against main as it was twelve hours before. On a pull request that changes the measure, or is labelled `pace`:
+#   against main.
+# It holds up nothing. Red means something costs over 1.3 times what it did, and the log says what: a new thing may be worth
+# it, and a slip is not. What a graphics card makes of a frame is perf.yml's.
+on:
+  push:
+    branches: [main]
+    paths: ['frontend/src/**', 'frontend/public/**', 'frontend/package-lock.json', '.github/workflows/pace.yml']
+  pull_request:
+    types: [opened, synchronize, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pace-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  which:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      was: ${{ steps.was.outputs.was }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 300 }
+      - id: was
+        env:
+          LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'pace') }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then was=$(git rev-list -1 --first-parent --before='12 hours ago' HEAD)
+          elif [ "$LABELLED" = true ] || ! git diff --quiet HEAD^1 HEAD -- frontend/tests/robot/pace.mjs frontend/tests/robot/page/pace.js .github/workflows/pace.yml; then was=$(git rev-parse HEAD^1); fi
+          echo "was=$was" | tee -a "$GITHUB_OUTPUT"
+
+  measure:
+    needs: which
+    if: needs.which.outputs.was != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 300 }
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: npm run --silent build
+      - name: The build it is measured against
+        env:
+          WAS: ${{ needs.which.outputs.was }}
+        run: |
+          git log -1 --format='%h %ar: %s' "$WAS"
+          git worktree add --quiet "$RUNNER_TEMP/was" "$WAS"
+          cd "$RUNNER_TEMP/was/frontend" && npm install --no-audit --no-fund && npm run --silent build
+      - run: node tests/robot/pace.mjs --was "$RUNNER_TEMP/was/frontend/build" --now build
