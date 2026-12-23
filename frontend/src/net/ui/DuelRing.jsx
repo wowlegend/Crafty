@@ -6,12 +6,14 @@ import { useGameStore } from '../../store/useGameStore';
 import { surfaceBlockAt } from '../../world/climate.js';
 import { RING_M } from '../duel.js';
 
-const TURNS = 96;
-const WALL_M = 2.6;
+const TURNS = 144;
+const WALL_M = 1.5;
+const EDGE_M = 0.45;
 const EDGE = new THREE.Color('#FFB454');
 const TOP = new THREE.Color('#F2703A');
 
-/** A bright line on the ground and a wall of light that fades as it climbs, both walking the land's own height. */
+/** A bright line on the ground and a low fence of light, its stakes taller than what is between them, both walking the
+ *  land's own height. An even sheet read as orange hills behind it. */
 function build([cx, cy, cz]) {
   const ground = useGameStore.getState().getMobGroundLevel;
   const pos = [], col = [], index = [];
@@ -20,8 +22,9 @@ function build([cx, cy, cz]) {
     const x = Math.cos(a), z = Math.sin(a);
     let y = ground?.(cx + x * RING_M, cz + z * RING_M);
     if (!Number.isFinite(y) || Math.abs(y - cy) > 9) y = surfaceBlockAt(cx + x * RING_M, cz + z * RING_M).surfaceY + 1; // a tree over the line
-    // inner edge, outer edge, then the wall's foot and top
-    for (const [r, up, c, alpha] of [[RING_M - 0.22, 0.1, EDGE, 0], [RING_M, 0.12, EDGE, 1], [RING_M, 0.12, TOP, 0.55], [RING_M, WALL_M, TOP, 0]]) {
+    const stake = i % 6 === 0;
+    // inner edge, outer edge, then the fence's foot and top
+    for (const [r, up, c, alpha] of [[RING_M - EDGE_M, 0.1, EDGE, 0], [RING_M, 0.12, EDGE, 1], [RING_M, 0.12, TOP, stake ? 1 : 0.25], [RING_M, stake ? WALL_M : 0.5, TOP, 0]]) {
       pos.push(x * r, y + up, z * r);
       col.push(c.r, c.g, c.b, alpha);
     }
