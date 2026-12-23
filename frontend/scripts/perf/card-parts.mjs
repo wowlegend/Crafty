@@ -4,7 +4,7 @@
 // and the clock runs until the card is done, so a machine that is busy with something else hardly shows.
 //   node scripts/perf/card-parts.mjs [--build build] [--tiers high,med] [--screens laptop,phone] [--places field,village,walk,storm,night] [--software]
 //   --shots <dir> [--cases 'points 0.67']   no timing: the same moments drawn each way, in motion, as pictures
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { delay, launch, openPlay, serveBuild, settle } from './_page.mjs';
 import { SCENES } from './_scenes.mjs';
@@ -51,21 +51,15 @@ async function cardFrame({ share = 1, grass = 'plain', times = {}, frames = 3, r
     return best;
   } finally { window.__clock = clock; Object.assign(sward?.times ?? {}, usual); for (const f of none) f(); window.__pp.go(); }
 }
-/** IN THE PAGE: the game goes on by hand for `frames`, drawn this way, and the last one is the answer, a PNG. */
-async function shot({ share = 1, grass = 'plain', frames = 24 }) {
+/** IN THE PAGE: the game goes on by hand for `frames`, drawn this way, and stays there. */
+async function on({ share = 1, grass = 'plain', frames = 30 }) {
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device;
   window.__craftyShare = share;
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
-  let clock = window.__clock ?? performance.now(), url = '';
+  let clock = window.__clock ?? performance.now();
   window.__pp.hold();
-  try {
-    for (let i = 0; i < frames; i++) {
-      gl._nodes.nodeFrame.update(); advance(clock += 1000 / 60);
-      if (i === frames - 1) url = gl.domElement.toDataURL('image/png'); // before the browser takes the frame away
-      await queue.onSubmittedWorkDone();
-    }
-    return url;
-  } finally { window.__clock = clock; window.__pp.go(); }
+  for (let i = 0; i < frames; i++) { gl._nodes.nodeFrame.update(); advance(clock += 1000 / 60); await queue.onSubmittedWorkDone(); }
+  window.__clock = clock;
 }
 const middle = (a) => a.toSorted((x, y) => x - y)[a.length >> 1];
 
@@ -77,13 +71,13 @@ try {
   browser = await launch({ custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
     const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, search: '&grass=thick' });
-    for (const place of list('--places', 'field,night')) {
+    for (const place of list('--places', 'field,night')) try {
       if (place === 'field') { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, FIELD); await delay(4000); await settle(p, 30000); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); await SCENES[place].enter(p); }
       if (shots) {
         for (const [name, how] of [['as it is', {}], ...cases]) {
           await SCENES[place]?.act?.(p);
-          const url = await p.page.evaluate(shot, how);
-          writeFileSync(join(shots, `${screen}-${tier}-${place}-${name.replace(/[ ,]+/g, '-')}.png`), Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
+          await p.page.evaluate(on, how);
+          try { await p.page.screenshot({ path: join(shots, `${screen}-${tier}-${place}-${name.replace(/[ ,]+/g, '-')}.png`), timeout: 90000 }); } finally { await p.page.evaluate(() => { window.__pp.go(); }); }
         }
         if (place !== 'field') await SCENES[place].leave?.(p);
         continue;
@@ -97,7 +91,7 @@ try {
       const canvas = await p.page.evaluate(() => { const { gl } = window.__craftyLookbook.three(); return `${gl.domElement.width}x${gl.domElement.height}`; });
       console.log('PARTS', JSON.stringify({ screen, canvas, tier, place, frame: +middle(whole).toFixed(2), ...Object.fromEntries(Object.entries(got).map(([k, v]) => [k, +middle(v).toFixed(2)])) }));
       if (place !== 'field') await SCENES[place].leave?.(p);
-    }
+    } catch (e) { console.log(`${screen} ${tier} ${place}:`, e.message); }
     if (p.errors.length) console.log('errors', JSON.stringify(p.errors));
     await p.context.close();
   }

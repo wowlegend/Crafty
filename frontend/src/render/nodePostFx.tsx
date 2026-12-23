@@ -31,6 +31,7 @@ import { compileWorld, createWarmGate } from './warmWorld.ts';
 import { stageDraws, type StagedRenderer } from './stagedDraws.ts';
 import { handOver } from './behindNodes.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
+import { crisp } from './crisp.ts';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 3). GameScene's PostFX is pmndrs postprocessing, which is WebGL only; this is
@@ -421,16 +422,18 @@ export function buildNodePostChain(
     ambient = { pass, on, frame: beauty, input: rtt(beauty, null, null, { type: THREE.HalfFloatType }) };
   }
   let resolved = null;
-  let frame = beauty;
+  let frame = beauty, clear: Vec3 = beauty.rgb;
+  const crispness = uniform(0);
   if (temporal) {
     world.setTransparentMRT(transparentTargets());
     resolved = steadyTaau(ambient ? ambient.input : beauty, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera);
     // Where an overlay was drawn, the current frame; elsewhere the resolved one.
     const reactive = min(world.getTextureNode('velocity').a.mul(REACTIVE_GAIN), 1);
     frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
+    clear = mix(crisp(resolved.getTextureNode(), crispness).node, beauty.rgb, reactive);
   }
   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
-  const lit = shafts ? screenBlendNode(frame.rgb, shafts.rays.rgb, shafts.uniforms.on) : frame.rgb;
+  const lit = shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear;
   const graded = gradeNode(lit, u.saturation, u.contrast);
   // pmndrs' Bloom reads the pass's input, the frame before the grade, and its composite adds onto the graded colour.
   const glow = bloom(frame, BLOOM_BASE, BLOOM_RADIUS, BLOOM_THRESHOLD);
@@ -438,7 +441,7 @@ export function buildNodePostChain(
   const composed = vec4(graded.add(glow.rgb), 1);
   const mapped = toneCurveNode((resolved ? composed : smaa(composed) as Node as Vec4).rgb.mul(toneMappingExposure as Node as Float));
   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
-  return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient };
+  return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient, crispness };
 }
 
 export type PostChain = ReturnType<typeof buildNodePostChain>;
@@ -446,11 +449,15 @@ export type PostChain = ReturnType<typeof buildNodePostChain>;
 /** Of the points a frame would shade (`?points=0.67`), how many it does: TAAU rebuilds the rest. All of them until that is known to look the same. */
 const SHARE = Math.min(1, Math.max(0.25, Number(new URLSearchParams(globalThis.location?.search ?? '').get('points')) || 1));
 
+/** How much crisper for each part of the size that is rebuilt (crisp.ts). */
+const CRISP = 0.75;
+
 /** The share of the canvas's size the world is shaded at (render/pixelBudget.js renderScaleFor), and with it the
  *  ambient-lit frame and the ambient pass, so TAAU rebuilds the frame at the canvas's size from fewer shaded pixels.
  *  Only a chain with TAAU can rebuild it: any other stays whole. */
-export function applyRenderScale(chain: Pick<PostChain, 'temporal' | 'world' | 'ambient'>, scale: number) {
+export function applyRenderScale(chain: Pick<PostChain, 'temporal' | 'world' | 'ambient' | 'crispness'>, scale: number) {
   const s = chain.temporal ? scale : 1;
+  chain.crispness.value = globalThis.window?.__craftyCrisp ?? Math.min(1, (1 - s) * CRISP);
   if (chain.world.getResolutionScale() !== s) chain.world.setResolutionScale(s);
   if (!chain.ambient) return;
   if (chain.ambient.input.getResolutionScale() !== s) chain.ambient.input.setResolutionScale(s);
