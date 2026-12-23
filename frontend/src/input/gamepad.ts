@@ -93,13 +93,13 @@ export class PadReader {
     if (i === B.r1) { mouse('mousedown', 0); this.ends.set(i, () => mouse('mouseup', 0)); return; }
     if (i === B.r2) {
       // The trigger is the great blow by itself: no light one first, and let go early it still comes round.
-      if (!playerFight.ready || store.voidhandHeld || !padPlay.heavy) { this.hold(i, 'KeyT'); return; }
+      if (!playerFight.ready || !padPlay.heavy) { this.hold(i, 'KeyT'); return; }
       padPlay.heavy(at);
       this.ends.set(i, () => useGameStore.getState().releasePrimary?.('key', performance.now()));
       return;
     }
     if (i === B.l1) {
-      const t = playerFight.ready && !store.voidhandHeld && !store.beastFormActive ? playerFight.target : null;
+      const t = playerFight.ready && !store.beastFormActive ? playerFight.target : null;
       if (t && Math.hypot(t.x - playerFight.me.x, t.z - playerFight.me.z) < GUARD_M) { this.hold(i, 'KeyE'); return; }
       mouse('mousedown', 2); this.ends.set(i, () => mouse('mouseup', 2));
       return;

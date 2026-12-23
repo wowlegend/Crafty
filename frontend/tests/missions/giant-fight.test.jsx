@@ -31,7 +31,7 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { makeGiantPlayer, GROUND } = await import('../_support/giantPlayer.jsx');
-const { begin, nextAct, wakeFight } = await import('../../src/missions/giant/brain.ts');
+const { begin, crystalFoot, nextAct, wakeFight } = await import('../../src/missions/giant/brain.ts');
 const { shellTop } = await import('../../src/missions/giant/plan.ts');
 
 const { act: request } = await import('../../src/net/role.ts');
@@ -263,5 +263,24 @@ describe('the giant', () => {
     }
     expect(met).toBeGreaterThan(40);
     expect(lost, 'bearing and height of the spells that went for nothing').toEqual([]);
+  });
+  it('one of the greatest spells, fallen on its back, strikes the crystal through all the shell round it, as hard as a heavy', async () => {
+    const { GameMethods } = await import('../../src/GameMethods.ts'), { ringsRound, GREAT } = await import('../../src/game/spellRings.ts');
+    p.giant({ seen: true });
+    hold('stand', 60);
+    p.seconds(1);
+    const was = GameMethods.mission, c = crystalFoot(0);
+    // Four metres off it towards the middle, where the player stands.
+    const k = 1 - 4 / Math.hypot(c.x, c.z), at = { x: c.x * k, y: GROUND + shellTop(c.x * k, c.z * k), z: c.z * k };
+    p.place({ ...at, y: at.y + 0.2 });
+    p.seconds(0.5);
+    GameMethods.mission = p.run;
+    expect(p.run.struckBySpell({ ...at, y: at.y - 0.5 }), 'the shell only stops it').toBe('wall');
+    const before = p.S().giantFight;
+    expect(ringsRound(at, 5, 12, GREAT)).toBe(true);
+    GameMethods.mission = was;
+    p.seconds(0.2);
+    const now = p.S().giantFight;
+    expect(before.crust - now.crust).toBeGreaterThan(2);
   });
 });

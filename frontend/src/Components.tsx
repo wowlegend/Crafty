@@ -10,23 +10,20 @@ import { isWorldFrozen, realDelta, worldDelta, worldNow, playNow, isWorldPaused 
 import { BEAST_FORMS, BASE_CAPSULE, elementForSpell, resolveFormMelee, formMeleeCooldownMult, formLocomotion } from './game/beasts.ts';
 import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.ts';
 import { refuseFormSwap, cutTransformCam } from './game/formRefusal.ts';
-import { makeTransformState, decideTransform } from './game/beastTransform.ts';
-import { canAfford, ROAR_COST, GRAB_COST, SNARE_COST, FUSE_COST, IMBUE_COST } from './game/ember.ts';
+import { FORM_DURATION_SEC, makeTransformState, decideTransform } from './game/beastTransform.ts';
+import { canAfford, ROAR_COST } from './game/ember.ts';
 import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M } from './game/transformCam.ts';
 import { setPlayerPoint, clearPlayerPoint } from './game/playerPoint.ts';
 import { markFollowView } from './render/followView.ts';
 import { PanelBoundary } from './ui/panels/lazyPanels.ts';
 // The beast's body is its own chunk, out of the boot download: the player's mount fetches it, long before a first
 // transform can show it, and a failed fetch costs the form's look, not the form.
-// The thrown block's and the snare's flights: powers a player earns, so they come behind the first frame.
-const HurlSystem = lazy(() => import('./world/HurlSystem.tsx').then((m) => ({ default: m.HurlSystem })));
+// The snare's flight: a power a player earns, so it comes behind the first frame.
 const SnareTetherSystem = lazy(() => import('./world/SnareTetherSystem.tsx').then((m) => ({ default: m.SnareTetherSystem })));
 const FightHero = lazy(() => import('./fight/FightHero.tsx'));
 const BeastAvatar = lazy(() => import('./render/BeastAvatar.tsx').then((m) => ({ default: m.BeastAvatar })));
 import { StableMagicHands } from './render/playerRender.tsx';
 import { ViewmodelLayer } from './render/ViewmodelLayer.tsx';
-import { makeVoidhandState, decideVoidhand, PHANTOM_BLOCK_COLORS } from './game/voidhand.ts';
-import { buildCooldownMirror } from './game/cooldownMirror.ts';
 import { footstepTypeAt } from './world/climate.ts';
 import { EVENTS, emit } from './game/eventBus.ts';
 import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, anchorGround, spawnHold, respawnAnchor, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.ts';
@@ -45,26 +42,22 @@ import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal } f
 import { weaponMoves, SWORD_MOVES } from './game/weapons.ts';
 import { landStrike, landNova, blowsOf } from './arms/strike.ts';
 import { deeds, noteSwing } from './game/playerDeeds.ts';
-import { FIGHT_ON, playerFight } from './fight/playerFight.ts';
+import { playerFight } from './fight/playerFight.ts';
 import { Follow } from './fight/follow.ts';
 import { padPlay } from './input/gamepad.ts';
 import { padHeld } from './input/pad.ts';
 import { eyeIs } from './render/playerEye.ts';
 import { aheadOnScreen, fightLook, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
 import { otherView } from './fight/viewPick.ts';
-import { HERO_SPELL } from './fight/heroLife.ts';
 import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS } from './game/meleeString.ts';
 import { stanceFrame, stanceWalk, dodgeBurst, resetStance } from './game/combatStance.ts';
 import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick } from './game/cameraKick.ts';
 import { isNewHit } from './game/hurtFeel.ts';
 import { shakeOffset, SHAKE_WEIGHT_MAX } from './game/trauma.ts';
 import { shakeTrauma, shakeDir, decayShake } from './game/cameraShakeChannel.ts';
-import { makeSoulbindState, decideSoulbind, SNARE_CHANNEL_SEC, makeFuseState, decideFuse, FUSE_CHANNEL_SEC } from './game/soulbind.ts';
-import { makeImbueState, decideImbue, KIND_BY_SPELL } from './game/elemancer.ts';
-import { armImbueCast, consumeImbueCast } from './game/elemancerChannel.ts';
+import { makeSoulbindState, decideSoulbind, snareRest, BIND_LEVEL, SNARE_ARC, SNARE_HP_FRAC, SNARE_CHANNEL_SEC, makeFuseState, decideFuse, FUSE_CHANNEL_SEC } from './game/soulbind.ts';
 
-// Whether the ember bar holds `cost` now. Each Aspect verb reads the bar live, never from a store snapshot taken earlier
-// in the frame: the verbs ticked before it on this frame may already have spent from the one bar.
+// Whether the ember bar holds `cost` now.
 const barPays = (cost: number) => canAfford(useGameStore.getState().ember, cost);
 
 // music-motif v2: the stinger rarity guards (a stinger repeats no sooner than this)
@@ -107,13 +100,9 @@ function sweepCamera(world: Rapier.World, rapier: typeof Rapier, from: Point, di
 const waterAt = (world: Rapier.World, rapier: typeof Rapier, p: Point, body: RapierRigidBody | undefined, filter: Sees) => GameMethods.mission?.waterFace(p.x, p.y, p.z) ?? openWaterFace(p.x, p.y, p.z,
   (up) => !!world.castRay(new rapier.Ray(p, UP), up, true, rapier.QueryFilterFlags.ONLY_FIXED, undefined, undefined, body, filter));
 let _lastWildheartMotif = -Infinity;
-let _lastVoidhandMotif = -Infinity;
 import { ecs, alliesQuery, mobsQuery } from './ecs/world.ts';
 import { writeSnareState, clearSnareState, fireBindCeremony } from './game/snareChannel.ts';
 import { lookupHybrid, applyFusion, fuseKey, FUSE_RADIUS } from './game/hybrids.ts';
-import { requestHurl, requestSlam } from './game/hurlChannel.ts';
-import { phantomWorldPos } from './world/PhantomBlockSystem.tsx';
-import { PhantomBlockSystem } from './world/PhantomBlockSystem.tsx';
 import { SquadAISystem } from './world/SquadAISystem.tsx';
 import { ElementZoneSystem } from './world/ElementZoneSystem.tsx';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.ts';
@@ -145,7 +134,7 @@ import { installPrimaryMouse } from './input/compatMouse.ts';
 import { installPrimaryInput } from './input/primaryInput.ts';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { notifyDenied } from './ui/denyToast.ts';
-import { VERB_LEVELS } from './arms/verbGifts.ts';
+import { wornAdds } from './game/relics.ts';
 import { PLAYER_SPAWN } from './game/playerSpawn.ts';
 import { MOUNTS, rideEye, rideLoco, rideNow, rideSight, riding, rodeInto, stepRide } from './pets/ride.ts';
 import { landStands } from './world/loadedChunks.ts';
@@ -207,19 +196,14 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   const beastSMRef = useRef(makeTransformState());
   const prevRoarRef = useRef(false);
   const roarAskedRef = useRef(false); // a press asked for the roar, which is held until the change is made or refused
-  const voidhandSMRef = useRef(makeVoidhandState()); // S2-B2-M1: the VOIDHAND grab SM state
   const soulbindSMRef = useRef(makeSoulbindState()); // S2-B3-M4: the SOULBIND snare SM state
-  const _lastCdMirror = useRef(0); // W3 M-HUD.2: throttle clock for the ability-bar cooldown mirror
-  const imbueSMRef = useRef(makeImbueState()); // S2-B4-M5: the ELEMANCER imbue latch
-  const prevImbueRef = useRef(false);
+  const _lastCdMirror = useRef(0); // throttle clock for the HUD's mirrors
   const spawnProbeWaitRef = useRef(0); // KEVIN-FIX C1: the bounded spawn-probe wait, in seconds (game/spawnPlacement.js)
   const resumeWaitRef = useRef(0); // seconds the resumed save has been held (game/spawnPlacement.js resolveResumeSpawn)
   const blindFollowRef = useRef<{ left: number; anchor: Anchor | null }>({ left: 0, anchor: null }); // the spawn's blind drop, followed (game/spawnPlacement.js followBlindDrop)
   const stuckWatchRef = useRef(makeStuckWatch()); // the stuck-in-rock recovery's readings (game/stuckInRock.js)
   const fuseSMRef = useRef(makeFuseState()); // S2-B3-M6: the FUSE channel state
   const prevSnareRef = useRef(false);
-  const voidhandVerbRef = useRef({ attack: false, cast: false }); // M3: held-click edges -> SM
-  const prevGrabRef = useRef(false);
   // S2-B1-M7a: the third-person transform-cam window. { active, t (sec elapsed), fwd (facing captured
   // at roar-start so the behind-shot is stable) }. Started on the SM 'startCharge', applied in useFrame.
   const transformCamRef = useRef<TransformCam>({ active: false, t: 0, fwd: [0, 0, -1], phase: 'reveal', back: 0 });
@@ -248,8 +232,6 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   const spawnAnchorRef = useRef<Anchor | null>(null); // the light a respawn rises at, or null for the origin (game/spawnPlacement.js respawnAnchor)
   const spawnRefs = { placed: spawnPosSet, probeWait: spawnProbeWaitRef, anchor: spawnAnchorRef }; // game/spawnPlacement.js returnToSpawn
 
-  const lastCastTime = useRef(0);
-  const CAST_COOLDOWN = 333;
   const cameraInitialized = useRef(false);
 
   const dodgeStateRef = useRef({
@@ -390,7 +372,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     const beastEl = store.beastFormActive ? store.activeBeastForm : null;
     if (opts?.heavy && beastEl) {
       const { damage: raw } = solveMeleeDamage(store.getEffectiveAttributes(), getWeaponBaseDamage(store.equipment?.weapon, store.weaponTemper));
-      const dealt = resolveFormMelee(raw, beastEl, store.getVerbMods?.().beastMeleeMult).dealt;
+      const dealt = resolveFormMelee(raw, beastEl).dealt;
       if (GameMethods.beastPower?.(beastEl, dealt, camera)) { lastAttackTime.current = now; setAttackType('melee'); endAttackAfter(400); }
       return;
     }
@@ -443,9 +425,8 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // M5: resolveFormMelee applies the form damage mult on TOP of getEffectiveAttributes() (derive-
     // never-bake; x1 for human) AND derives the spark from the LOCKED form element (beastEl ==
     // activeBeastForm) — NOT the live activeSpell, so spell-switching mid-form can't desync the spark
-    // from the body (Digit1-4 is ungated in-form). Unit-locked in beasts.test.js (the wiring contract). Apex Predator's
-    // beastMeleeMult (game/verbMods.js) scales a form's swing only.
-    const { dealt, sparkType } = resolveFormMelee(damage, beastEl, store.getVerbMods ? store.getVerbMods().beastMeleeMult : 1);
+    // from the body (Digit1-4 is ungated in-form). Unit-locked in beasts.test.js (the wiring contract).
+    const { dealt, sparkType } = resolveFormMelee(damage, beastEl);
     const blow: Strike & { nova?: boolean } = { moves, shape, heavy: heavy ? moves.heavy : null, dealt, isCrit, sparkType, last: true };
     // A full charge of Everfrost freezes everything about the player; otherwise the blow lands as the weapon swings, at
     // once or when its weight comes down (arms/strike.js).
@@ -483,54 +464,6 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     return () => { if (GameMethods.loft === loft) for (const k of ['loft', 'castPose', 'carry', 'roar'] as const) delete GameMethods[k]; };
   }, [camera, world]);
 
-  const triggerSpellCast = useCallback(() => {
-    const now = performance.now();
-    if (now - lastCastTime.current < CAST_COOLDOWN) return;
-    lastCastTime.current = now;
-    { const _kf = new THREE.Vector3(); camera.getWorldDirection(_kf); addKick(kickRef.current, localToWorldKick(_kf.x, _kf.z, KICK_PROFILES.cast)); } // game-feel: cast push
-
-    const store = useGameStore.getState();
-
-    // ELEMANCER: the imbue latch resolves here, before the spawn, because the element a projectile carries is read at
-    // its spawn; a latch resolved in the frame loop would tag the next cast instead of this one. The mouse and the F key
-    // both cast through this function, so neither can leave the stance armed. The reducer decides; this call is its
-    // `castFired` input.
-    const imbue = decideImbue(imbueSMRef.current, {
-      imbueEdge: false,          // arming is the frame loop's job; this call is only ever a cast
-      castFired: true,
-      active: getInput().active,
-      alive: store.isAlive,
-      canIgnite: (store.unlockedTalents?.['elemancer_imbue'] ?? 0) > 0,
-      owned: (store.unlockedTalents?.['elemancer_imbue'] ?? 0) > 0,
-      canPay: canAfford(store.ember, IMBUE_COST),
-    });
-    if (imbue.action === 'consume') armImbueCast(KIND_BY_SPELL[store.activeSpell] || 'burning');
-
-    let cast = false;
-    if (store.castSpell) {
-      const currentSpell = store.activeSpell || 'fireball';
-      cast = store.castSpell(currentSpell) === true;
-      if (cast) { deeds.casts += 1; playerFight.act(HERO_SPELL[currentSpell] ?? 'void'); }
-    }
-
-    // The latch's decision is applied only to a cast that went out. castSpell refuses one it has no mana for, and says
-    // so: that press takes no ember, the stance stays armed, and the kind parked for it is withdrawn so no later cast
-    // carries it.
-    if ((imbue.action === 'consume' || imbue.action === 'unpaid') && !cast) {
-      consumeImbueCast();
-    } else {
-      imbueSMRef.current = imbue.sm;
-      // consume, unpaid and disarm all end the stance; disarm is a cast while dead or with input released, and charges nothing
-      if (imbue.action !== 'none') store.setImbueArmed(false);
-      if (imbue.action === 'consume') {
-        store.spendEmber(IMBUE_COST); // canPay above read the bar with nothing spent since
-      } else if (imbue.action === 'unpaid') notifyDenied('no-ember'); // spent by another verb since the arm: the cast went out plain
-    }
-
-    setAttackType('spell');
-    endAttackAfter(150);
-  }, [camera]); // reads store.activeSpell via getState (not the closure) -> depend on camera (used), not activeSpell -> stable callback, input-listener effect no longer re-subscribes on every spell switch
-
   useEffect(() => {
     // WRITER: the keyboard/mouse listeners are the INPUT SOURCE. They mirror movement keys into
     // the input-intent module so the verb loop reads intents, not raw keys. Bindings are UNCHANGED.
@@ -564,7 +497,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       // R wakes the Heart, and X binds a monster (powers/, game/soulbind.js).
       if (!e.repeat && isInputLive(useGameStore.getState(), getInput().active)) {
         if (e.code === 'KeyR') GameMethods.powers?.awaken();
-        else if (e.code === 'KeyX' && !((useGameStore.getState().unlockedTalents?.soulbind_snare ?? 0) > 0)) notifyDenied('bind-shut', `${VERB_LEVELS[0][0]}`);
+        else if (e.code === 'KeyX' && !useGameStore.getState().binds) notifyDenied('bind-shut', `${BIND_LEVEL}`);
       }
       if (e.code === 'KeyX') setIntent('snare', true);
 
@@ -581,11 +514,9 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       const express = titleViewOn() ? null : routeExpressVerb(e.code, useGameStore.getState(), getInput().active);
       if (express && !e.repeat && GameMethods.ship?.verb()) return;
       if (express === 'cast') { if (!e.repeat) GameMethods.powers?.press(); }
-      else if (express === 'slam' && !e.repeat) voidhandVerbRef.current.cast = true;
-      else if (express === 'hurl' && !e.repeat) voidhandVerbRef.current.attack = true;
       else if (express === 'melee' && !e.repeat) { // a held T CHARGES a heavy now; its key-repeat used to spam taps
         triggerMeleeAttack();
-        // The heavy is the human sword's: not in a beast form (R9.2), not with the voidhand full (R9.3, as LMB).
+        // The heavy is the human sword's: not in a beast form (R9.2).
         // input/primaryInput.js pressKey, the charge counted from the keydown's own time (review round 3).
         primary.pressKey(e.timeStamp);
       }
@@ -645,20 +576,14 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       });
       let verb = by === 'use' ? routeUse(ctx) : routeMouseVerb(button, ctx);
       // With someone at arm's length a click is a blow, wherever the ground is.
-      if (verb === 'mine' && playerFight.ready && (playerFight.faces(3.4) || playerFight.throws()) && !store.voidhandHeld) verb = 'attack';
+      if (verb === 'mine' && playerFight.ready && (playerFight.faces(3.4) || playerFight.throws())) verb = 'attack';
       // Neither a giant nor a dragon digs.
       if (button === 0 && GameMethods.powers?.body()) verb = 'attack';
       // The second button guards while a foe is near, and is "use" the rest of the time. A tap has nobody to let it go.
-      if (button === 2 && by && verb === 'cast' && playerFight.ready && playerFight.faces(4.5) && !store.voidhandHeld && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
+      if (button === 2 && by && verb === 'cast' && playerFight.ready && playerFight.faces(4.5) && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
 
-      if (verb === 'attack') {
-        if (store.voidhandHeld) voidhandVerbRef.current.attack = true; // M3: HELD re-skin -> SM 'hurl'
-        else triggerMeleeAttack();
-      } else if (verb === 'cast') {
-        if (store.voidhandHeld) voidhandVerbRef.current.cast = true;   // M3: HELD re-skin -> SM 'slam'
-        else if (GameMethods.powers) { castHeld = button === 2; GameMethods.powers.press(); }
-        else triggerSpellCast(); // S2-B4-M5: the latch resolves INSIDE this call, before the spawn
-      } else if (verb === 'mine') GameMethods.terrainVerbs?.mine(hit);
+      if (verb === 'attack') triggerMeleeAttack();
+      else if (verb === 'cast') { castHeld = button === 2; GameMethods.powers?.press(); } else if (verb === 'mine') GameMethods.terrainVerbs?.mine(hit);
       else if (verb === 'place') GameMethods.terrainVerbs?.place(hit);
       else if (verb === 'interact') GameMethods.terrainVerbs?.open(hit);
       if (verb === 'mine' || verb === 'place') { fightLook.workUntil = performance.now() + 3000; playerFight.act(verb === 'mine' ? 'dig' : 'place', verb === 'mine' ? 420 : 0); }
@@ -747,7 +672,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       padPlay.heavy = null;
       primary.remove(); // clears performVerb / pressPrimary / releasePrimary: symmetry with the playerRigidBodyRef teardown — don't retain a stale closure across remount
     }
-  }, [camera, triggerMeleeAttack, triggerSpellCast]);
+  }, [camera, triggerMeleeAttack]);
 
   /** A death or a fall out of the world: no run, fall, shove, roll or flight goes on where the player rises. */
   const dropMotion = () => {
@@ -796,7 +721,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // a script posed it, so this is one null read per frame in play. Same early-return shape as capture above, but
     // the world is NOT paused: the physics step, mobs, weather and the clock keep running — motion-on frames are its
     // whole point. What stops is THIS controller, from this return to the end of the callback: movement and the KCC,
-    // the death branch, the void-fall guard and the beast / voidhand / imbue state machines. And PositionTracker
+    // the death branch, the void-fall guard and the beast state machine. And PositionTracker
     // publishes camera.position as store.playerPosition, so while posed allies, chunk streaming, the spawner and a
     // manual save see the hero-shot camera, not the body; the mobs' senses read the body (render/lookbookSeam.js).
     const lookPose = lookbookPose();
@@ -817,8 +742,8 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // drops no gate, stops them too. Transient reads, no subscription (Game-Loop Isolation).
     const inputLive = isInputLive(useGameStore.getState(), getInput().active);
     // The Aspect verbs' clock, seconds: the play clock (game/worldClock.js playNow), so a pause holds the form's length,
-    // the grab's hold and every cooldown, while a hitstop, which holds the world and not the hands, lets a held roar or
-    // grab finish its charge. The HUD's cooldown mirror reads it for the Aspects, so their cooldownUntil is one domain.
+    // and every cooldown, while a hitstop, which holds the world and not the hands, lets a held roar
+    // finish its charge. The HUD's mirror of the snare's rest reads it too, so its cooldownUntil is one domain.
     const verbNow = playNow() / 1000;
 
     // S2-B1-M3: tick the beast-transform state machine (the ROAR verb) HERE — below the capture
@@ -832,12 +757,8 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // exit: the roarEdge + cooldown already block instant re-trigger.) `canPay` is a
     // full ember bar. set() fires only on transitions.
     //
-    // NOT ENOUGH EMBER is said here, once a frame at most, from the Aspect reducers below: each returns 'short' for a
-    // press only the price refused and 'unpaid' for a started verb whose price another verb spent before it landed (the
-    // imbue's 'unpaid', which needs the cast's outcome, is said in triggerSpellCast instead). The
-    // reducers hold every other gate, so a press that would do nothing at any bar says nothing, and the keyboard and the
-    // touch ring, which write the same intents, are told alike.
-    let emberShort = false;
+    // NOT ENOUGH EMBER: the reducer returns 'short' for a press only the price refused and 'unpaid' for a roar whose price was
+    // gone before it landed. It holds every other gate, so a press that would do nothing at any bar says nothing.
     {
       const roar = input.roar || roarAskedRef.current;
       const roarEdge = roar && !prevRoarRef.current;
@@ -850,12 +771,10 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         active: inputLive,
         alive: st.isAlive,
         now: verbNow,
-        // The Primal Roar talent and a full ember bar (the roar is a signature ability, not free); both gate the charge's
-        // start and its commit, and canPay is read this frame, so the spend below is covered.
+        // A full ember bar gates the charge's start and its commit; canPay is read this frame, so the spend below is covered.
         canEnter: !riding() && !GameMethods.ship?.aboard(),
         canPay: barPays(ROAR_COST),
-        // A longer roar (Primal Endurance, Untamed, Ember Fang): the form's length from the verb numbers.
-        formDurationSec: st.getVerbMods().roarSec,
+        formDurationSec: FORM_DURATION_SEC + wornAdds(st, 'roarSec'), // Ember Fang
       });
       beastSMRef.current = sm;
       if (!sm.charging) roarAskedRef.current = false;
@@ -898,93 +817,18 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         // to the return phase).
         cutTransformCam(transformCamRef.current);
         st.setBeastCharging(false); // M7c: charge cancelled
-        if (action === 'unpaid') emberShort = true;
+        if (action === 'unpaid') notifyDenied('no-ember');
       } else if (action === 'short') {
-        emberShort = true;
+        notifyDenied('no-ember');
       } else if (action === 'exitTimer' || action === 'exitManual') {
         st.exitBeastForm();
       }
     }
 
-    // S2-B2-M1: the VOIDHAND grab SM — tap V to grab a phantom block (orbits as a shield), re-press V to
-    // release. Transient intent reads; the store holds the single held-truth; set() only on transitions
-    // (Game-Loop-Isolation). A grab is ALWAYS a phantom (never a voxel edit -> no re-mesh). canGrab is the
-    // voidhand_grasp talent and canPay the ember bar; release is a hurl or slam (the attack/cast edges), a re-press, or
-    // the max-hold timer.
     {
-      const grab = input.grab;
-      const grabEdge = grab && !prevGrabRef.current;
-      prevGrabRef.current = grab;
-      // M3: single-frame held-click edges from the #72 dispatcher (consumed + cleared here)
-      const vAtk = voidhandVerbRef.current.attack; voidhandVerbRef.current.attack = false;
-      const vCast = voidhandVerbRef.current.cast; voidhandVerbRef.current.cast = false;
       const stv = useGameStore.getState();
-      const vmods = stv.getVerbMods(); // the grab's and the snare's numbers for this frame (talents and relic)
-      const { sm: vsm, action: vaction, keep: vkeep } = decideVoidhand(voidhandSMRef.current, {
-        held: stv.voidhandHeld,
-        grabEdge,
-        attack: vAtk,
-        cast: vCast,
-        active: inputLive,
-        alive: stv.isAlive,
-        now: verbNow,
-        canGrab: (stv.unlockedTalents?.['voidhand_grasp'] ?? 0) > 0,
-        // Read this frame, which is the frame a 'grab' commits, so the spend below is covered.
-        canPay: barPays(GRAB_COST),
-        throws: vmods.grabThrows, // a second grab (Twin Grasp, Lodestone): a hurl or slam keeps the next block
-        holdSec: vmods.holdSec,
-      });
-      voidhandSMRef.current = vsm;
-      if (vaction === 'grab') {
-        stv.spendEmber(GRAB_COST); // canPay vetted it this frame
-        emit(EVENTS.verbUsed, 'grab');
-        // M3: tint from the looked-at block when it's a KNOWN voxel (worldBlocks); else placeholder.
-        const gHit = GameMethods.castBuildRay ? GameMethods.castBuildRay() : null;
-        const known = gHit ? stv.worldBlocks?.get(gHit.targetCoords) : undefined;
-        stv.setVoidhandHeld(true);
-        // A monster in view is what it takes; with none, a boulder.
-        stv.setHeldPhantom(GameMethods.voidGrip?.seize(camera) ? null : { color: (known !== undefined && PHANTOM_BLOCK_COLORS[known]) || '#A9966E' });
-        const gp = stv.playerPosition; // AUDIO: the grab chirp carries the whole-tone Aspect motif
-        if (stv.playSpatialSound && gp) stv.playSpatialSound('grab', [gp.x, gp.y, gp.z], 1, 20);
-      } else if (vaction === 'hurl') {
-        // launch along camera-forward from just ahead of the head (the phantom visually snaps to it)
-        const hd = new THREE.Vector3();
-        camera.getWorldDirection(hd);
-        const ho = steadyEye(rigidBodyRef.current.translation(), new THREE.Vector3()).add(hd.clone().multiplyScalar(1.2));
-        if (GameMethods.voidGrip?.release(camera)) { if (vkeep) stv.setHeldPhantom({ color: '#A9966E' }); }
-        else {
-          requestHurl({ x: ho.x, y: ho.y, z: ho.z }, { x: hd.x, y: hd.y, z: hd.z }, stv.heldPhantom?.color ?? undefined);
-          if (stv.playSpatialSound) stv.playSpatialSound('hurl', [ho.x, ho.y, ho.z], 1, 25); // AUDIO: launch whoosh
-        }
-        if (!vkeep) { // a grab that held another block keeps it in hand
-          stv.setVoidhandHeld(false);
-          stv.setHeldPhantom(null);
-        }
-      } else if (vaction === 'slam') {
-        if (GameMethods.voidGrip?.release(camera, true)) { if (vkeep) stv.setHeldPhantom({ color: '#A9966E' }); }
-        else requestSlam({ x: phantomWorldPos.x, y: phantomWorldPos.y, z: phantomWorldPos.z }, stv.heldPhantom?.color ?? undefined);
-        if (stv.playSpatialSound) stv.playSpatialSound('slam', [phantomWorldPos.x, phantomWorldPos.y, phantomWorldPos.z], 1, 30); // AUDIO: the heavy thump
-        { const _kf = new THREE.Vector3(); camera.getWorldDirection(_kf); addKick(kickRef.current, localToWorldKick(_kf.x, _kf.z, KICK_PROFILES.slam)); } // game-feel: slam recoil (hard down + forward)
-        // music-motif v2: the VOIDHAND stinger on the slam (gravity's signature), 10s-guarded
-        if (stv.playSpatialSound) {
-          const nowS = performance.now() / 1000;
-          if (nowS - _lastVoidhandMotif > MOTIF_COOLDOWN_SEC) {
-            _lastVoidhandMotif = nowS;
-            stv.playSpatialSound('motifVoidhand', [phantomWorldPos.x, phantomWorldPos.y, phantomWorldPos.z], 1, 40);
-          }
-        }
-        if (!vkeep) {
-          stv.setVoidhandHeld(false);
-          stv.setHeldPhantom(null);
-        }
-      } else if (vaction === 'drop' || vaction === 'cancel' || vaction === 'unpaid') {
-        GameMethods.voidGrip?.drop();
-        stv.setVoidhandHeld(false);
-        stv.setHeldPhantom(null);
-      }
-      if (vaction === 'short' || vaction === 'unpaid') emberShort = true;
 
-      // S2-B3-M4: the SOULBIND snare SM — the voidhand block's sibling. Target validity is computed
+      // S2-B3-M4: the SOULBIND snare SM. Target validity is computed
       // PER FRAME (the mob keeps moving; holding aim IS the skill — design §2).
       const SNARE_RANGE = 12;
       const SOULBIND_JADE = '#3DFFB0';
@@ -997,37 +841,30 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         const sDir = new THREE.Vector3();
         camera.getWorldDirection(sDir); // unflattened — aim where you LOOK (the aimedMobDist precedent)
         const sFrom = steadyEye(rigidBodyRef.current.translation(), new THREE.Vector3());
-        // A wider snare (Wide Snare, Snare Knot) widens the aim cone; Communion raises the share of health a target binds at.
-        const candidates = GameMethods.checkMobsInMeleeCone(sFrom, sDir, SNARE_RANGE, vmods.snareArc) || [];
-        // nearest snareable: weakened (at or under snareHpFrac of its health), hostile and bindable (no elite, no villager)
+        // Snare Knot widens the aim cone.
+        const candidates = GameMethods.checkMobsInMeleeCone(sFrom, sDir, SNARE_RANGE, SNARE_ARC + wornAdds(stv, 'snareArc')) || [];
+        // nearest snareable: weakened (at or under SNARE_HP_FRAC of its health), hostile and bindable (no elite, no villager)
         // The one the tether is on keeps it, however near another steps: a channel ends on its own creature or not at all.
         const bound = soulbindSMRef.current.channeling ? soulbindSMRef.current.targetId : null;
         let best = null, bestD = Infinity;
         for (const e of candidates) {
-          if (!e || e.passive || !canBind(e) || e.health <= 0 || e.health > vmods.snareHpFrac * e.maxHealth) continue;
+          if (!e || e.passive || !canBind(e) || e.health <= 0 || e.health > SNARE_HP_FRAC * e.maxHealth) continue;
           const dx = e.position.x - sFrom.x, dz = e.position.z - sFrom.z;
           const d = e.id === bound ? -1 : dx * dx + dz * dz;
           if (d < bestD) { bestD = d; best = e; }
         }
         if (best) { snareTargetId = best.id; snareTarget = best; }
       }
-      const squadCap = vmods.squadCap;
       const { sm: ssm, action: saction } = decideSoulbind(soulbindSMRef.current, {
         snareEdge,
         active: inputLive,
         alive: stv.isAlive,
         now: verbNow,
-        canSnare: (stv.unlockedTalents?.['soulbind_snare'] ?? 0) > 0 && bound(alliesQuery.entities).length < squadCap,
-        // Read at the start and again at the bind: another verb may spend from the bar while the channel runs.
-        canPay: !!GameMethods.powers || barPays(SNARE_COST), // binding is free where the fire is the Heart's alone
+        canSnare: bound(alliesQuery.entities).length < stv.binds,
         targetId: snareTargetId,
       });
       soulbindSMRef.current = ssm;
-      if (saction === 'short' || saction === 'unpaid') emberShort = true;
-      if (saction === 'unpaid') {
-        clearSnareState();
-      } else if (saction === 'bind') {
-        if (!GameMethods.powers) stv.spendEmber(SNARE_COST); // canPay above read the bar with nothing spent since
+      if (saction === 'bind') {
         const caught = ssm.targetId ?? snareTargetId;
         const ally = caught !== null && GameMethods.captureMob ? GameMethods.captureMob(caught) : null;
         if (ally) {
@@ -1051,7 +888,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
 
       // S2-B3-M6: FUSE — the X key's second life via a deterministic arbiter: a valid SNARE
       // target WINS; with none, holding X by two bound creatures braids them into a hybrid.
-      // The channel only STARTS when fusion CAN complete (a recipe for the pair near the player) and the bar pays.
+      // The channel only STARTS when fusion CAN complete (a recipe for the pair near the player).
       let fusePair = null;
       if (!snareTargetId && bound(alliesQuery.entities).length >= 2) {
         const pp = stv.playerPosition;
@@ -1069,20 +906,16 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         alive: stv.isAlive,
         now: verbNow,
         canStart: !!fusePair && !!lookupHybrid(fusePair[0].baseType || fusePair[0].type, fusePair[1].baseType || fusePair[1].type),
-        canPay: !!GameMethods.powers || barPays(FUSE_COST),
         pairKey: fusePair ? fuseKey(fusePair[0].id, fusePair[1].id) : null,
       });
       fuseSMRef.current = fsm;
-      if (faction === 'short' || faction === 'unpaid') {
-        emberShort = true;
-      } else if (faction === 'fuse' && fusePair) {
+      if (faction === 'fuse' && fusePair) {
         const hy = applyFusion(ecs, fusePair[0], fusePair[1]);
         if (hy) {
-          if (!GameMethods.powers) stv.spendEmber(FUSE_COST); // only for a hybrid made; canPay above read the bar with nothing spent since
           if (stv.playSpatialSound) {
             // the bind chime down-pitched = the v1 fuse swell (deliberate reuse; M7 may upgrade)
             stv.playSpatialSound('bind', [hy.position.x, hy.position.y, hy.position.z], 0.7, 25);
-            // music-motif v2: a soul JOINS — the fuse is SOULBIND's signature (rare by its 50-ember price)
+            // music-motif v2: a soul JOINS — the fuse is SOULBIND's signature
             stv.playSpatialSound('motifSoulbind', [hy.position.x, hy.position.y, hy.position.z], 1, 40);
           }
           fireBindCeremony(hy.position); // the halo marks the hybrid's birth too
@@ -1096,31 +929,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
           to: { x: fusePair[1].position.x, y: fusePair[1].position.y + 0.4, z: fusePair[1].position.z },
         });
       }
-
-      // ELEMANCER (S2-B4-M5): the imbue LATCH — Z arms the next cast (talent- and ember-gated), and
-      // death or released input drops the stance. The CONSUME is not decided here: it belongs to
-      // triggerSpellCast, which is the call that spawns the projectile that reads the element. Deciding
-      // it here meant deciding it one frame after the projectile had already been built. `castFired` is
-      // therefore always false on this path — the frame loop cannot observe a cast that has, by
-      // construction, already resolved its own latch.
-      const imbueIn = input.imbue;
-      const imbueEdge = imbueIn && !prevImbueRef.current;
-      prevImbueRef.current = imbueIn;
-      const { sm: ism, action: iaction } = decideImbue(imbueSMRef.current, {
-        imbueEdge,
-        castFired: false,
-        active: inputLive,
-        alive: stv.isAlive,
-        canIgnite: (stv.unlockedTalents?.['elemancer_imbue'] ?? 0) > 0,
-        owned: (stv.unlockedTalents?.['elemancer_imbue'] ?? 0) > 0,
-        canPay: barPays(IMBUE_COST),
-      });
-      imbueSMRef.current = ism;
-      if (iaction === 'arm') stv.setImbueArmed(true);
-      else if (iaction === 'disarm') stv.setImbueArmed(false);
-      else if (iaction === 'short') emberShort = true;
     }
-    if (emberShort) notifyDenied('no-ember');
 
     // Phase 29: Freeze physics body on death to prevent void-falling loops and camera jitter
     const isPlayerAlive = useGameStore.getState().isAlive;
@@ -1382,28 +1191,11 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       else for (const b of blows.splice(0)) { if (performance.now() >= b.at) landBlow(b.s); else blows.push(b); }
     }
 
-    // W3 M-HUD.2: Mirror the Aspect/dodge cooldown timers into the store ~6.7x/s so the HUD ability bar
-    // can sweep them WITHOUT reading these component-local SM refs (Game-Loop-Isolation: a throttled
-    // setState, never per-frame React state). The Aspect SMs read the world clock's seconds (`verbNow`) and the dodge
-    // ref the frame clock's (`nowTime`), each passed in its own domain to `buildCooldownMirror`.
-    // owned flags come from unlockedTalents (the same gate the SM canEnter/canGrab/canSnare checks use).
+    // The snare's rest, mirrored into the store ~6.7x/s so the touch button can sweep it WITHOUT reading a component-local ref
+    // (Game-Loop-Isolation: a throttled setState, never per-frame React state).
     if (nowTime - _lastCdMirror.current > 0.15) {
       _lastCdMirror.current = nowTime;
-      const t = useGameStore.getState().unlockedTalents || {};
-      useGameStore.getState().setAbilityCooldowns(buildCooldownMirror({
-        now: verbNow,
-        dodgeNow: nowTime,
-        voidhand: voidhandSMRef.current,
-        soulbind: soulbindSMRef.current,
-        beast: beastSMRef.current,
-        dodge: dodgeStateRef.current,
-        owned: {
-          grab: (t['voidhand_grasp'] ?? 0) > 0,
-          snare: (t['soulbind_snare'] ?? 0) > 0,
-          roar: true,
-          imbue: (t['elemancer_imbue'] ?? 0) > 0,
-        },
-      }));
+      useGameStore.getState().setAbilityCooldowns({ snare: snareRest(soulbindSMRef.current, verbNow) });
 
       // W3 M-HUD.7: mirror the looked-at mob/NPC for the HUD TargetFrame nameplate. Reuses the EXACT
       // aim performVerb uses for aimedMobDist (input/aimContext.ts aimedMobs, off
@@ -1843,7 +1635,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
 
     // The view stands where this frame's move ends, not where the last world step left the body: the steps come at 60 Hz,
     // so on a faster screen the stepped body moves 23 cm on one frame and nothing on the next. What is drawn on the body
-    // (a beast, the block in the void hand) stands there too, over Rapier's own interpolation, which runs a step behind
+    // (a beast) stands there too, over Rapier's own interpolation, which runs a step behind
     // and unevenly between 60 Hz and its multiples. A teleport drops the move still owed, so nothing smears across one.
     const translation = rigidBodyRef.current.nextTranslation();
     playerVisualAnchorRef.current?.parent?.position.copy(translation);
@@ -2023,23 +1815,15 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         {/* S2-B1-M7b: the visible beast (self-gates on beastFormActive -> nothing as human). At the
             player (RigidBody child); revealed by the M7a transform-cam. */}
         <PanelBoundary><Suspense fallback={null}><BeastAvatar /></Suspense></PanelBoundary>
-        <PhantomBlockSystem />
-        {/* SquadAISystem and ElementZoneSystem render null — pure logic, so their parent is irrelevant
-            and moving them would be churn. PhantomBlockSystem must STAY: it orbits the player's origin
-            and reads its own getWorldPosition, so being a body child is the whole mechanism. */}
+        {/* SquadAISystem and ElementZoneSystem render null — pure logic, so their parent is irrelevant. */}
         <SquadAISystem />
         <ElementZoneSystem />
       </RigidBody>
-      {/* WORLD-SPACE effects, mounted at the scene root — NOT inside the RigidBody. 2026-08-09 audit:
-          both were children of the body, which rapier drives to the player's world translation every
-          step, while both assign mesh positions from world data (hurl origin from the camera, which is
-          a sibling of the body; tether endpoints from ECS mob world vectors). A child of a body at world
-          P given world W renders at P + W, and the player spawns at y=100. The tether hid it especially
-          well: length and angle are translation-invariant, so it had the right shape in the wrong place.
-          Each now asserts an untransformed parent at dev time via sceneSpace.js, so re-parenting either
-          of them back under a moving node says so out loud instead of silently offsetting the render. */}
-      <PanelBoundary><Suspense fallback={null}><HurlSystem /><SnareTetherSystem /></Suspense></PanelBoundary>
-      {FIGHT_ON && !inCapture && <PanelBoundary><Suspense fallback={null}><FightHero body={rigidBodyRef} wallAt={wallAt} /></Suspense></PanelBoundary>}
+      {/* WORLD-SPACE, mounted at the scene root — NOT inside the RigidBody, which rapier drives to the player's world
+          translation every step: a child of it given a world position renders at both added together. It asserts an
+          untransformed parent at dev time (sceneSpace.js). */}
+      <PanelBoundary><Suspense fallback={null}><SnareTetherSystem /></Suspense></PanelBoundary>
+      {!inCapture && <PanelBoundary><Suspense fallback={null}><FightHero body={rigidBodyRef} wallAt={wallAt} /></Suspense></PanelBoundary>}
       <TravelSlot part="air" />
       <FishingSlot part="Air" />
       <primitive object={camera} />

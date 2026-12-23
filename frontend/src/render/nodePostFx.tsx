@@ -573,13 +573,14 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     if (chain.crispness) chain.crispness.value = share < 1 ? (1 - scale) * CRISP : 0;
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
-    const off = window.__craftyPasses; // scripts/perf/play-perf.mjs, to price one pass
+    const off = window.__craftyPasses; // scripts/perf/play-perf.mjs and the speed test, to price one pass
     const tier = TIERS[st.qualityTier];
     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {
       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));
     }
+    chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
     if (chain.warm?.hold(st.titleCovering)) return;
     chain.pipeline.render();
     chain.stage?.(); // from the second frame on: the first shows the whole world or nothing

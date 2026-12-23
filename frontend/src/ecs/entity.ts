@@ -67,7 +67,7 @@ interface Body extends Marks {
   windupUntil?: number;
   /** It neither moves nor strikes until then, world. */
   staggerUntil?: number;
-  /** Held or thrown by Voidhand (arms/voidGrip.ts): the main thread owns where it is. */
+  /** Held or thrown (powers/bodies.ts): the main thread owns where it is. */
   gripped?: boolean;
   /** This browser's player has struck it, so its spoils are theirs too, whoever ends it (night/bloodPay.ts). */
   fought?: boolean;
@@ -111,7 +111,6 @@ interface Body extends Marks {
   ranAt?: number;
   spellSlowMult?: number;
   spellSlowUntil?: number;
-  zoneSlowMult?: number;
   /** What it is doing in a fight (game/mobBrain.ts): a move of game/mobMoves.ts, 'close' on its way in, '' for nothing. */
   act?: string;
   /** 'windup', 'go' for a body thrown at the player, 'rest'; since when, world; and the point it goes for. */
@@ -199,6 +198,9 @@ interface Body extends Marks {
   /** The giant a wave of the Ember Rift is led by, and how many times the size of its kind it is. */
   missionBoss?: boolean;
   missionSize?: number;
+  /** The statue whose knight it is (missions/secrets/knight.ts), and whether his blade is lit. */
+  missionSworn?: string;
+  missionLit?: boolean;
   /** How far a mission's big creature strikes, where that is past its kind's own reach (m). */
   missionReach?: number;
   /** The height of the ground it never steps down from of its own will (game/localPath.ts floorsFor). */

@@ -557,7 +557,6 @@ function Friend({ f }: { f: Known }) {
   const flown = useMemo((): Flown => ({ on: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, breathes: false, threwAt: -Infinity }), []);
   const own = useMemo(() => new THREE.Color(colour), [colour]);
   const weapon = useCallback(() => f.weapon, [f]);
-  const charged = useCallback(() => f.held === true, [f]);
   const built = useShadersBuilt(body, hero, null, gltf);
   // The friend as they stand on the ship: the same record but for the place, which is their place on her decks.
   const sailor = useMemo((): Aboard => Object.assign(Object.create(f), { x: 0, y: 0, z: 0, yaw: 0, steers: false, rudder: 0 }), [f]);
@@ -752,7 +751,7 @@ function Friend({ f }: { f: Known }) {
     <group name="friend" userData={{ friend: f.id }}>
       <group ref={root}>
         <group ref={body} visible={built}>
-          {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} charged={charged} />}
+          {hero && <HeroBody key={hero.root.uuid} hero={hero} weapon={weapon} />}
         </group>
         <FriendKite m={m} over={EYE_OVER_FEET_M} />
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BOSS_HIDE } from '../../src/game/bossCombat.js';
+import { bossHide } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
 import { DYING_MS, useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
@@ -9,6 +9,9 @@ import { blightHeartSite } from '../../src/world/blightHeart';
 import { bossTierStats, RETURN_NIGHTS, LEVEL_STEP, BOSS_BASE_LEVEL } from '../../src/game/bossTier.js';
 import { tIn } from '../../src/i18n/i18n.js';
 import { notificationText } from '../../src/ui/notifications.js';
+
+/** What a beginner's blow is divided by. */
+const BOSS_HIDE = bossHide(1);
 
 // The dragon's calls go to the notification channel: what the hook sent, as the toast stack shows it in English.
 const notices = () => (useGameStore.getState().addNotification?.mock?.calls ?? [])
@@ -47,7 +50,7 @@ const arm = (over = {}) => useGameStore.setState({
   addNotification: vi.fn(),
   playerPosition: atLair, gameWon: false, isCaptureMode: false, hitstopUntil: 0, hitstopStart: 0,
   bossHealth: bossTierStats(0).health, bossActive: false, bossDefeated: false, bossTier: 0, bossKillNight: 0,
-  nightCount: 5, getMobGroundLevel: null, unlockedTalents: {}, ...over,
+  nightCount: 5, getMobGroundLevel: null, ...over,
 });
 
 /** Spawn at `lvl`, kill it, and return the hook. */

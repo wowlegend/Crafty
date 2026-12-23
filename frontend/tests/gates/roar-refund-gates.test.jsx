@@ -42,8 +42,6 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
-vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
 vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
@@ -94,7 +92,7 @@ afterEach(() => {
   resetInput();
   delete GameMethods.placedCells;
   useGameStore.setState({
-    isAlive: saved.isAlive, getMobGroundLevel: saved.getMobGroundLevel, ember: saved.ember, unlockedTalents: saved.unlockedTalents,
+    isAlive: saved.isAlive, getMobGroundLevel: saved.getMobGroundLevel, ember: saved.ember,
     activeSpell: saved.activeSpell, beastFormActive: false, activeBeastForm: null, beastCharging: false,
   });
 });
@@ -104,7 +102,7 @@ describe('a roar whose form loses its room between the commit and the swap gives
     render(<Player isWorldBuilt />);
     for (let i = 0; i < 30; i++) frame();
     expect(h.body.translation().y, 'SETUP: the player does not stand on the floor').toBeCloseTo(50.95, 1);
-    useGameStore.setState({ unlockedTalents: { ...(saved.unlockedTalents || {}), wildheart_roar: 1 }, ember: ROAR_COST, activeSpell: 'arcane' });
+    useGameStore.setState({ ember: ROAR_COST, activeSpell: 'arcane' });
     setActive(true);
     setIntent('roar', true);
     let committed = null;

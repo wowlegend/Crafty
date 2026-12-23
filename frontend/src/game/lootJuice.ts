@@ -29,7 +29,7 @@ const BEAM_LOOK = {
 // rarity falls back to the common look (matches getItemRarity's common default). auraOpacity is
 // derived from intensity and CAPPED at 0.38 so the additive bloom-shell always reads as a soft
 // glow, never a solid coloured ball (the taste guard — the shell is toneMapped:false so the global
-// Bloom blows it into a halo, mirroring the spellVfx outer-glow-shell technique).
+// Bloom blows it into a halo).
 export function rarityBeam(rarity: string | null | undefined) {
   const tier = rarity && Object.hasOwn(BEAM_LOOK, rarity) ? rarity as Rarity : 'common';
   return {

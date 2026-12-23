@@ -78,6 +78,18 @@ export const KINDS: Readonly<Record<string, Kind>> = {
     },
   },
 
+  // The kneeling knight (missions/secrets/knight.ts), with a sword as long as he is: each move is named for the recording it is
+  // drawn by. He circles behind his guard, and is open for as long as each blow takes him to gather up again.
+  sworn: {
+    pool: 'melee', hold: 3.5, sway: 0.5, run: 2.2, near: 1.8,
+    moves: {
+      light1: { how: 'swing', from: 0, to: 2.7, reach: 3.1, windup: 620, rest: 750, cool: 450, weight: 3, then: ['light2', 0.6] },
+      light2: { how: 'swing', from: 0, to: 3.2, reach: 3.2, windup: 420, rest: 950, cool: 650, weight: 0.2 },
+      heavy: { how: 'swing', from: 0, to: 2.9, reach: 3.5, windup: 960, rest: 1250, cool: 700, again: 5200, hurt: 1.7, weight: 1.6 },
+      dash: { how: 'dash', from: 3.4, to: 8, reach: 1.3, speed: 15, past: 0.3, windup: 700, rest: 1000, cool: 700, again: 3400, hurt: 1.3, lead: 0.7, weight: 3 },
+    },
+  },
+
   // Holds its distance and shoots; a player who closes gets one hop's grace and then an arrow at arm's length.
   skeleton: {
     pool: 'ranged', hold: 10, sway: 0.4, run: 2.6, near: 1.7,

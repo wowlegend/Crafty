@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  createBossCombat, resetBossCombat, withBossTarget, bossTargets, registerBossHeavy, bossHitByCone, bossDamage,
+  createBossCombat, resetBossCombat, withBossTarget, bossTargets, registerBossHeavy, bossHitByCone, bossDamage, bossHide,
   BOSS_TARGET_ID, KNOCKDOWN_MS, RECOVER_IMMUNE_MS, BOSS_BODY_RADIUS,
 } from './bossCombat.js';
 import { applyPerfectDodge, STAGGER_MS } from './perfectDodge.js';
@@ -8,7 +8,7 @@ import { applyPerfectDodge, STAGGER_MS } from './perfectDodge.js';
 // THE DRAGON'S ONE COMBAT RECORD (DECISIONS 2026-10-30 items 123-125). Main chunk, duck-typed like a mob, so the perfect
 // dodge, the heavy, the melee cone and every system that hits mobs reach the dragon through the same rules: the move
 // machine (game/dragonMoves.js) writes it, a perfect dodge zeroes its windup, the heavy chains its stagger, and
-// bossTargets hands it to hurl, the squad and the element zones beside the mobs.
+// bossTargets hands it to the squad and the element zones beside the mobs.
 //
 // Mutation-Proof: each observed RED, an identity mutant (a comment edit) GREEN:
 //   K1 withBossTarget hands the mobs back unchanged -> "a perfect dodge in the dive-bite windup staggers the dragon"
@@ -129,12 +129,21 @@ describe('bossTargets: the dragon beside the mobs, for the systems that hit mobs
     expect(b, 'a new array per tick').toBe(a);
     expect(mobs).toHaveLength(2);
   });
-  it('zones and allies reach it only on the ground; a hurled block reaches it in the air too', () => {
+  it('zones and allies reach it only on the ground, and a caller that does not ask for that in the air too', () => {
     const mobs = [{ id: 1 }];
     const flying = live({ airborne: true });
     expect(bossTargets(mobs, flying, { groundOnly: true })).toBe(mobs);
     expect(bossTargets(mobs, flying)).toContain(flying);
     const landed = live({ airborne: false });
     expect(bossTargets(mobs, landed, { groundOnly: true })).toContain(landed);
+  });
+});
+
+describe('the dragon meets whoever fights it', () => {
+  it('a stronger blow always ends it sooner, but five times the blow does not end it five times as soon', () => {
+    const hits = [1, 2.5, 5, 12].map((blows) => bossHide(blows) / blows);
+    for (let i = 1; i < hits.length; i++) expect(hits[i]).toBeLessThan(hits[i - 1]);
+    expect(hits[1] / hits[3]).toBeLessThan(12 / 2.5);
+    expect(hits[1] / hits[3]).toBeGreaterThan(1.5);
   });
 });
