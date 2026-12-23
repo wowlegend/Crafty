@@ -24,7 +24,7 @@ export function ViewmodelLayer({ children }) {
     // DEV-only (the bridge is tree-shaken in prod): tests/e2e/viewmodel.spec.js reads the live viewmodel in the page.
     registerTestHook('viewmodel', getViewmodel);
   }, []);
-  useFrame((state, frameDelta) => {
+  useFrame((state, delta) => {
     const cam = state.camera;
     if (cam.aspect && vm.camera.aspect !== cam.aspect) {
       vm.camera.aspect = cam.aspect;
@@ -33,7 +33,7 @@ export function ViewmodelLayer({ children }) {
     cam.getWorldQuaternion(q);
     const f = skyFrameRef.current;
     // World time: a hitstop or a pause holds the fade where it is, with the world it follows.
-    const dt = worldDelta(frameDelta);
+    const dt = worldDelta(delta);
     shade.sinceProbe += dt;
     if (shade.sinceProbe >= HAND_SHADE.everyS && world && rapier) {
       shade.sinceProbe = 0;
