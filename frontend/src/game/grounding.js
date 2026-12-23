@@ -40,7 +40,7 @@ export const supportedGround = (kcc, world, body, collider, filter = undefined, 
 
 /** The same, answering the collider that bears the body, or null for none (undefined for one removed since the sweep). */
 export function groundUnder(kcc, world, body, collider, filter = undefined, flags = undefined) {
-  // eslint-disable-next-line no-restricted-syntax -- the one place that reads it
+  // oxlint-disable-next-line crafty/never -- the one place that reads it
   if (!kcc.computedGrounded()) return null;
   for (let i = 0; i < kcc.numComputedCollisions(); i++) {
     const c = kcc.computedCollision(i, _collision);

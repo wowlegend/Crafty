@@ -5,7 +5,7 @@ disable-model-invocation: true
 ---
 # Review the harness
 
-The harness is `CLAUDE.md`, `.claude/`, `frontend/eslint.config.js`, `.githooks/`, `frontend/.knip.json`, the scripts in
+The harness is `CLAUDE.md`, `.claude/`, `frontend/oxlint.config.ts`, `frontend/tsconfig*.json`, `.githooks/`, `frontend/.knip.json`, the scripts in
 `frontend/scripts/dev/` and `memory/registry.jsonl`. It exists to make sessions fast and right. Aim for an hour. **Nothing worth
 changing is a good result: then change nothing.**
 
@@ -26,7 +26,7 @@ changing is a good result: then change nothing.**
 6. **Prune the registry:** delete rows that are done, or that no player would notice.
 7. **Tools.** `npm outdated` for the linters and test runner, and the Claude Code changelog. Upgrade for a reason you can name.
 8. **Measure and write down:** `wc -c CLAUDE.md .claude/rules/*.md`, the time and size of `npm run orient`, the time of
-   `npm run lint`. Add `docs/superpowers/decisions.d/<date>-harness-review.md`: the commit reviewed, what changed and why, what
+   `npm run lint`, and `npm run types -- --all` (how much is still reported in the JavaScript). Add `docs/superpowers/decisions.d/<date>-harness-review.md`: the commit reviewed, what changed and why, what
    was tried and rejected. Land it as small PRs.
 
 The landing train, `.github/workflows/` and `frontend/scripts/ci/` belong to whoever is working on landing: suggest, do not

@@ -1,0 +1,307 @@
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { createGroundIndex } from '../../src/world/groundIndex.js';
+import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
+import { generateMesh } from '../../src/world/mesher.js';
+import { floorInColumn, columnFaces } from '../../src/game/mobFloor.js';
+import { mobGridsAt } from '../../src/game/localPath.js';
+import { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex, chunkOf } from '../../src/world/chunkLayout.js';
+import { isDungeonChunk } from '../../src/world/dungeonStamp.js';
+import { raycastFloor, raycastTop } from '../_support/rapierGroundProbes.js';
+
+/**
+ * THE GROUND INDEX ANSWERS WHAT THE COLLIDERS WOULD (src/world/groundIndex.js, the store's getMobFloor and
+ * getMobGroundLevel).
+ *
+ * A mob stands, plans and is stopped by the index's floors while the player stands on Rapier's trimeshes, so the two must
+ * hold the same ground. The real terrain worker's chunks (caves, trees, a dungeon, the Hearth) go into both, and thousands
+ * of columns are asked of both at the centres the AI grids read and at random points; then the worker edits the ground,
+ * chunks come and go, and cells are placed, with every kept answer asked for before the change, so a stale one shows.
+ *
+ * ONE DIFFERENCE IS THE RAY'S OWN FAULT and is allowed only where it is found: of two faces on one plane, back to back (a
+ * tree's foot on the ground, a room's ceiling against rock), a ray meets one and steps past the other, and then reads the
+ * solid below as air. The index reads both. Where the answers differ, the column must hold such a pair, and the index must
+ * give what every triangle of the world gives. mob-floor-gates holds the rule for the pair itself.
+ *
+ * BLIND SPOT: that Terrain.jsx feeds the index in the commit that makes the trimesh is structural in mob-floor-gates; the
+ * running game's is tests/e2e/mob-floor.spec.js.
+ *
+ * Mutation-Proof: see the commit's trailer.
+ */
+
+const posted = [];
+let handler;
+// The worker posts through `self`, and Rapier's wasm glue traps on a stand-in `self`, so it stands in only for a message.
+const standIn = { postMessage: (m) => posted.push(m), set onmessage(fn) { handler = fn; }, get onmessage() { return handler; } };
+function send(type, payload) {
+  globalThis.self = standIn;
+  try { handler({ data: { type, payload } }); } finally { delete globalThis.self; }
+}
+beforeAll(async () => {
+  await RAPIER.init({});
+  globalThis.self = standIn;
+  try { await import('../../src/world/terrain.worker.js'); } finally { delete globalThis.self; }
+});
+
+/** A run's random numbers, the same every run. */
+function seeded(s = 12345) {
+  return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+}
+
+/** The worker's chunks in a ground index and in a Rapier world, kept in step as Terrain.jsx keeps them. */
+function twoGrounds(ground) {
+  send('init', { ground });
+  posted.length = 0;
+  const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  const index = createGroundIndex();
+  const bodies = new Map(), meshes = new Map();
+  const drop = (cx, cz) => {
+    const key = `${cx}_${cz}`;
+    if (bodies.has(key)) world.removeRigidBody(bodies.get(key));
+    bodies.delete(key);
+    meshes.delete(key);
+  };
+  /** Lands every mesh the worker has posted; returns how many. */
+  const land = () => {
+    const landed = posted.splice(0).filter((m) => m.type === 'chunk_mesh').map((m) => m.payload);
+    for (const p of landed) {
+      drop(p.cx, p.cz);
+      const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(p.cx * CHUNK_SIZE, 0, p.cz * CHUNK_SIZE));
+      const parts = [p, p.treeShape].filter((m) => m?.indices.length);
+      for (const m of parts) world.createCollider(RAPIER.ColliderDesc.trimesh(m.positions, m.indices), body);
+      bodies.set(`${p.cx}_${p.cz}`, body);
+      meshes.set(`${p.cx}_${p.cz}`, { cx: p.cx, cz: p.cz, parts });
+      index.setChunk(p.cx, p.cz, p);
+    }
+    world.step();
+    return landed.length;
+  };
+  return {
+    index, world, meshes, land,
+    generate(cx0, cx1, cz0, cz1) {
+      for (let cx = cx0; cx <= cx1; cx++) for (let cz = cz0; cz <= cz1; cz++) send('generate', { cx, cz });
+      return land();
+    },
+    unload(cx, cz) {
+      drop(cx, cz);
+      index.dropChunk(cx, cz);
+      world.step();
+    },
+    edit(x, y, z, blockType) {
+      const cx = chunkOf(x), cz = chunkOf(z);
+      send('update_block', { cx, cz, x: x - cx * CHUNK_SIZE, y, z: z - cz * CHUNK_SIZE, blockType });
+      return land();
+    },
+  };
+}
+
+/** Every crossing of the vertical at world (px, pz), from every triangle of the chunks round it, the highest first. */
+function everyCrossing(meshes, px, pz) {
+  const out = [];
+  for (const { cx, cz, parts } of meshes.values()) {
+    const x = px - cx * CHUNK_SIZE, z = pz - cz * CHUNK_SIZE;
+    if (x < -1 || z < -1 || x > CHUNK_SIZE + 1 || z > CHUNK_SIZE + 1) continue;
+    for (const { positions: p, indices: ix } of parts) {
+      for (let t = 0; t < ix.length; t += 3) {
+        const [a, b, c] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3];
+        const up = (p[b + 2] - p[a + 2]) * (p[c] - p[a]) - (p[b] - p[a]) * (p[c + 2] - p[a + 2]);
+        if (Math.abs(up) < 1e-9) continue;
+        const l1 = ((p[c + 2] - p[b + 2]) * (x - p[b]) - (p[c] - p[b]) * (z - p[b + 2])) / -up;
+        const l2 = ((p[a + 2] - p[c + 2]) * (x - p[c]) - (p[a] - p[c]) * (z - p[c + 2])) / -up;
+        const w = [-l1, -l2, 1 + l1 + l2];
+        if (w.some((v) => v < -1e-5)) continue;
+        out.push({ y: w[0] * p[a + 1] + w[1] * p[b + 1] + w[2] * p[c + 1], enters: up > 0 });
+      }
+    }
+  }
+  return out.sort((m, n) => n.y - m.y);
+}
+const floorOfEvery = (all, feet) => floorInColumn(columnFaces(all.map((c) => c.y), all.map((c) => c.enters), all.length, []), feet);
+/** Whether two crossings that face apart lie within a ray's step past a face. */
+const backToBack = (all) => all.some((c, i) => all.slice(i + 1).some((d) => c.y - d.y < 0.0101 && c.enters !== d.enters));
+
+const same = (a, b) => a === b || (a !== null && b !== null && Math.abs(a - b) < 2e-3);
+
+/**
+ * Asks both grounds of `n` columns in x0..x1, z0..z1, half at column centres as the AI grids ask, half at random points,
+ * from feet near the top and down through the rock. Returns the counts and the answers that no back-to-back pair explains.
+ */
+function compare({ index, world, meshes }, [x0, x1, z0, z1], n, rnd) {
+  const top = raycastTop(RAPIER, world), floor = raycastFloor(RAPIER, world);
+  const seen = { asked: 0, floors: 0, walls: 0, buried: 0, none: 0, paired: 0 };
+  const wrong = [];
+  for (let i = 0; i < n; i++) {
+    let x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
+    if (i % 2) { x = Math.floor(x) + 0.4; z = Math.floor(z) + 0.4; }
+    const t = top(x, z);
+    if (!same(t, index.topAt(x, z))) wrong.push(`top (${x}, ${z}): ray ${t}, index ${index.topAt(x, z)}`);
+    const feet = i % 3 && t !== null ? t + rnd() * 6 - 5 : rnd() * 60;
+    const a = floor(x, z, feet), b = index.floorAt(x, z, feet);
+    seen.asked++;
+    if (a === null) seen.none++; else if (a === Infinity) seen.walls++; else seen.floors++;
+    if (Number.isFinite(a) && t - a > 3) seen.buried++; // a floor under a roof, a canopy or the rock
+    if (same(a, b)) continue;
+    const all = everyCrossing(meshes, x + 0.1, z + 0.1);
+    if (backToBack(all) && same(b, floorOfEvery(all, feet))) seen.paired++;
+    else wrong.push(`floor (${x}, ${z}) from ${feet}: ray ${a}, index ${b}, every triangle ${floorOfEvery(all, feet)}`);
+  }
+  return { ...seen, wrong };
+}
+
+/** The nearest dungeon chunk to the origin. */
+function dungeonChunk() {
+  for (let r = 0; r < 30; r++) for (let cx = -r; cx <= r; cx++) for (let cz = -r; cz <= r; cz++) if (isDungeonChunk(cx, cz)) return [cx, cz];
+  return null;
+}
+
+describe('over the worker\'s own ground', () => {
+  for (const [name, ground, at] of [
+    ['smooth, round the Hearth', 'smooth', () => [0, 0]],
+    ['cubes, round the Hearth', 'cubes', () => [0, 0]],
+    ['smooth, round a dungeon', 'smooth', dungeonChunk],
+  ]) {
+    it(`${name}: every top, and every floor from the feet up and down the rock, is the ray's`, () => {
+      const [cx, cz] = at();
+      const g = twoGrounds(ground);
+      expect(g.generate(cx - 1, cx + 1, cz - 1, cz + 1), 'SETUP: nine chunks').toBe(9);
+      // The edge columns too: past the outer chunks' last half cell the surface stops, for both.
+      const box = [(cx - 1) * CHUNK_SIZE - 1, (cx + 2) * CHUNK_SIZE + 1, (cz - 1) * CHUNK_SIZE - 1, (cz + 2) * CHUNK_SIZE + 1];
+      const r = compare(g, box, 12000, seeded());
+      expect(r.wrong.slice(0, 8), `${r.wrong.length} of ${r.asked}`).toEqual([]);
+      expect(r.floors, 'SETUP: floors asked for').toBeGreaterThan(5000);
+      expect(r.walls, 'SETUP: columns with no floor in reach').toBeGreaterThan(500);
+      expect(r.buried, 'SETUP: floors of caves, and under canopies').toBeGreaterThan(200);
+      expect(r.none, 'SETUP: columns off the chunks').toBeGreaterThan(20);
+      expect(r.paired / r.asked, 'answers put down to a pair of faces on one plane').toBeLessThan(0.01);
+      g.world.free();
+    });
+  }
+});
+
+describe('when the ground changes', () => {
+  let g, rnd;
+  const HOME = [-CHUNK_SIZE, 2 * CHUNK_SIZE, -CHUNK_SIZE, 2 * CHUNK_SIZE];
+  /** Ask the index for every column centre of the box, so an answer it fails to forget is there to be given. */
+  const keepAll = ([x0, x1, z0, z1]) => { for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) g.index.floorAt(x + 0.4, z + 0.4, 50); };
+  beforeEach(() => {
+    rnd = seeded(777);
+    g = twoGrounds('smooth');
+    g.generate(-1, 1, -1, 1);
+    keepAll(HOME);
+  });
+  afterEach(() => g.world.free());
+
+  it('a pit, a pillar and a roof across a chunk seam: every column of every chunk they re-mesh', () => {
+    // Column 15, 16 by z: the seam between chunks 0_0 and 1_0, so an edit on one side moves the other side's surface.
+    const top = Math.round(g.index.topAt(15.4, 20.4));
+    const before = [15, 16].map((x) => g.index.floorAt(x + 0.4, 20.4, top));
+    let landed = 0;
+    for (const x of [15, 16]) for (let y = top; y > top - 4; y--) landed += g.edit(x, y, 20, 0);
+    expect(landed, 'SETUP: each dig re-meshes both sides of the seam').toBeGreaterThan(8);
+    const dug = [15, 16].map((x) => g.index.floorAt(x + 0.4, 20.4, top - 3));
+    for (const i of [0, 1]) expect(before[i] - dug[i], `the pit's floor at column ${15 + i}`).toBeGreaterThan(2);
+    for (let y = top; y < top + 6; y++) g.edit(15, y, 24, 3);
+    for (let x = 13; x <= 18; x++) g.edit(x, top + 4, 27, 3);
+    expect(compare(g, [8, 24, 12, 31], 4000, rnd).wrong).toEqual([]);
+  });
+
+  it('a neighbour unloads and comes back: the edge columns, which read its overhang, follow it', () => {
+    const edge = [15.4, 5.4];
+    const had = g.index.floorAt(...edge, g.index.topAt(...edge));
+    g.unload(1, 0);
+    expect(compare(g, HOME, 6000, rnd).wrong).toEqual([]);
+    expect(g.index.topAt(20.4, 5.4), 'the unloaded chunk still answers').toBe(null);
+    expect(g.index.floorAt(20.4, 5.4, 50)).toBe(null);
+    keepAll(HOME);
+    g.generate(1, 1, 0, 0);
+    expect(g.index.floorAt(...edge, g.index.topAt(...edge))).toBeCloseTo(had, 6);
+    expect(compare(g, HOME, 6000, rnd).wrong).toEqual([]);
+  });
+
+  it('an aggro mob\'s two grids are the ones the rays build', () => {
+    const top = raycastTop(RAPIER, g.world), floor = raycastFloor(RAPIER, g.world);
+    let cells = 0;
+    for (let i = 0; i < 60; i++) {
+      const x = 2 + rnd() * 26 - 10, z = 2 + rnd() * 26 - 10, feet = g.index.topAt(x, z);
+      const ray = mobGridsAt(x, z, feet, floor, top), index = mobGridsAt(x, z, feet, g.index.floorAt, g.index.topAt);
+      for (const grid of ['heightGrid', 'sightGrid']) {
+        expect(index[grid] === null, `${grid} at (${x}, ${z})`).toBe(ray[grid] === null);
+        ray[grid]?.forEach((h, c) => { cells++; expect(same(h, index[grid][c]), `${grid}[${c}] at (${x}, ${z}): ray ${h}, index ${index[grid][c]}`).toBe(true); });
+      }
+    }
+    expect(cells, 'SETUP: some of the mobs carry a sight grid too').toBeGreaterThan(60 * 81);
+  });
+});
+
+describe('a placed cell is ground from the click until its chunk\'s mesh holds it', () => {
+  const GROUND = 52, ROOF = 56; // solid y 0..51, and a roof of cells at y 56
+  // Over the seam between chunks 0_0 and 1_0 (x 14..17), so both re-mesh in one commit, as a roof over any border does.
+  const ROOF_COLS = [14, 15, 16, 17].flatMap((x) => [5, 6, 7].map((z) => [x, z]));
+  const mesh = (cx, roofed) => {
+    const blocks = new Uint8Array(CHUNK_VOLUME);
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) for (let y = 0; y < GROUND; y++) blocks[voxelIndex(x, y, z)] = 1;
+    if (roofed) for (const [x, z] of ROOF_COLS) if (chunkOf(x) === cx) blocks[voxelIndex(x & 15, ROOF, z)] = 1;
+    return generateMesh(cx, 0, blocks, undefined);
+  };
+  let world, index, cells, trimeshes;
+  const trimesh = (cx, m) => world.createCollider(RAPIER.ColliderDesc.trimesh(m.positions, m.indices),
+    world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(cx * CHUNK_SIZE, 0, 0)));
+  const step = () => { world.step(); cells.afterStep(); };
+  beforeEach(() => {
+    world = new RAPIER.World({ x: 0, y: -30, z: 0 });
+    index = createGroundIndex();
+    cells = createPlacedCellColliders(world, RAPIER, createEditSeq(), index);
+    trimeshes = [0, 1].map((cx) => { const m = mesh(cx, false); index.setChunk(cx, 0, m); return trimesh(cx, m); });
+    trimeshes.forEach((t, cx) => cells.landed(cx, 0, 0, t));
+    step();
+    for (let x = 10; x < 22; x++) for (let z = 2; z < 11; z++) index.floorAt(x + 0.4, z + 0.4, GROUND); // kept, unroofed
+  });
+  afterEach(() => world.free());
+
+  /** The roof is over its columns and the ground is under it and beside it. */
+  function roofed(when) {
+    for (const [x, z] of ROOF_COLS) {
+      expect(index.topAt(x + 0.4, z + 0.4), `${when}: the top over the roof at ${x}, ${z}`).toBeCloseTo(ROOF + 1, 3);
+      expect(index.floorAt(x + 0.4, z + 0.4, GROUND), `${when}: the floor under the roof at ${x}, ${z}`).toBeCloseTo(GROUND, 3);
+      expect(index.floorAt(x + 0.4, z + 0.4, ROOF + 1), `${when}: standing on the roof at ${x}, ${z}`).toBeCloseTo(ROOF + 1, 3);
+    }
+    for (const [x, z] of [[10, 9], [20, 9], [13, 6], [18, 6]]) {
+      expect(index.topAt(x + 0.4, z + 0.4), `${when}: the ground beside the roof at ${x}, ${z}`).toBeCloseTo(GROUND, 3);
+    }
+  }
+  const bare = (when) => { for (const [x, z] of ROOF_COLS) expect(index.topAt(x + 0.4, z + 0.4), `${when}: a roof at ${x}, ${z}`).toBeCloseTo(GROUND, 3); };
+
+  it('holds through the click, the re-mesh of both chunks before any world step, and the step that retires the cuboids', () => {
+    bare('before');
+    let last = 0;
+    for (const [x, z] of ROOF_COLS) last = cells.add(x, ROOF, z);
+    roofed('at the click');
+    step();
+    // The world's own query loses the ground between the commit and the next step; the index must not.
+    trimeshes.forEach((t) => world.removeCollider(t, true));
+    [0, 1].forEach((cx) => { const m = mesh(cx, true); cells.landed(cx, 0, last, trimesh(cx, m)); index.setChunk(cx, 0, m); });
+    const ray = raycastTop(RAPIER, world);
+    expect([ray(10.4, 9.4), ray(20.4, 9.4)], 'SETUP: the world still sees both chunks, so this window measures nothing').toContain(null);
+    roofed('re-meshed, not stepped');
+    step();
+    expect(cells.size(), 'SETUP: the cuboids are gone').toBe(0);
+    roofed('retired');
+  });
+
+  it('goes with its chunk, and with a wipe', () => {
+    for (const [x, z] of ROOF_COLS) cells.add(x, ROOF, z);
+    cells.dropChunk(0, 0);
+    index.dropChunk(0, 0);
+    expect([index.topAt(14.4, 6.4), index.floorAt(14.4, 6.4, GROUND)], 'a cell outlived its chunk').toEqual([null, null]);
+    const on = () => [index.topAt(16.4, 6.4), index.floorAt(16.4, 6.4, ROOF + 1)];
+    expect(on().map(Math.round)).toEqual([ROOF + 1, ROOF + 1]);
+    cells.clear();
+    expect(on().map(Math.round), 'a wiped cell still holds a mob up').toEqual([GROUND, GROUND]);
+  });
+
+  it('a cell on the ground is a step up, not a slab over air', () => {
+    cells.add(12, GROUND, 6);
+    expect(index.floorAt(12.4, 6.4, GROUND)).toBeCloseTo(GROUND + 1, 3);
+    expect(index.floorAt(12.4, 6.4, 20), 'the rock under the cell read as air').toBe(Infinity);
+  });
+});

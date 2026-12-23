@@ -29,15 +29,17 @@ export function treeStands(blocks, rec) {
  * stands on. A standing tree's cells that still hold what it wrote leave the drawn copy for `shape` (a cell the player
  * has since filled with something else is drawn), so the chunk's collider can still be built from them: the drawn mesh
  * and the trees' shape together are the solid the chunk was before. With no standing tree the chunk's own blocks are
- * returned, uncopied, and `shape` is null.
+ * returned, uncopied, and `shape` is null. `scratch` ({ drawn, shape }, each as long as `blocks`) is written and returned
+ * in place of two new arrays, for a caller done with the last answer.
  */
-export function standingTrees(blocks, records, { originX, originZ, footY }) {
+export function standingTrees(blocks, records, { originX, originZ, footY, scratch }) {
   const none = { drawn: blocks, spots: new Float32Array(0), shape: null };
   if (!records || records.length === 0) return none;
   const up = records.filter((rec) => treeStands(blocks, rec));
   if (up.length === 0) return none;
-  const drawn = blocks.slice();
-  const shape = new Uint8Array(blocks.length);
+  const { drawn, shape } = scratch ?? { drawn: new Uint8Array(blocks.length), shape: new Uint8Array(blocks.length) };
+  drawn.set(blocks);
+  shape.fill(0);
   const spots = new Float32Array(up.length * TREE_STRIDE);
   up.forEach((rec, t) => {
     for (let i = 0; i < rec.cells.length; i++) {
