@@ -61,6 +61,10 @@ interface Methods {
   castWorldRay(origin: Point, dir: Point, maxToi: number): { toi: number } | null;
   terrainVerbs: { mine(hit: BuildHit): void; place(hit: BuildHit): void; open(hit: BuildHit): void };
 
+  // systems/MobHazardSystem.tsx
+  /** Plays the monsters' marks and fire on by `ms`, for a look at one moment of them (render/lookbookSeam.js). */
+  runHazards(ms: number): void;
+
   // missions/missions.js
   mission: MissionDoor;
   /** A blow of the player's own landed: once a swing, on the first it reached (missions/rift/run.ts). */

@@ -37,7 +37,7 @@ interface TowerGame {
 /** The tortoise as the mob it is (game/mobTypes.js), with what this mission keeps on it. */
 export interface Keeper {
   id: number; mission?: string; keeper?: boolean; position: Vector3; rotation: number; health: number; maxHealth: number; dyingUntil?: number;
-  crusted?: boolean; staggerUntil?: number; windupUntil?: number; waveAt?: number; waveX?: number; waveZ?: number; lastHit?: number;
+  crusted?: boolean; staggerUntil?: number; windupUntil?: number; windupMs?: number; waveAt?: number; waveX?: number; waveZ?: number; lastHit?: number;
   missionAsleep?: boolean; remote?: boolean; snapSync?: boolean; clangAt?: number; speed?: number; bodySize?: readonly number[];
 }
 interface Body { translation(): Xyz }

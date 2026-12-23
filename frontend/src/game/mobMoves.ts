@@ -1,0 +1,131 @@
+// mobMoves.ts: what each monster can do in a fight, as numbers. The mind that plays them is game/mobBrain.ts.
+//
+// A move is a promise to the player: a tell (`windup`), a blow that goes where the tell said, and a time after it when the
+// monster is open (`rest`). How a kind fights is which moves it has, how far off it waits between them (`hold`) and how it
+// comes back (`run`). Distances are metres across the ground, times ms of world time.
+
+/** Whose turns a move takes. The turns are few, so a crowd attacks one or two at a time and the rest wait round the player. */
+export type Pool = 'melee' | 'swarm' | 'ranged';
+
+export interface Move {
+  /**
+   * swing: a blow at arm's reach, where it stands. dash: its body thrown along a line, hurting whom it meets.
+   * slam: the ground round it. shoot, lob: from afar. hop: away, and harmless.
+   */
+  how: 'swing' | 'dash' | 'slam' | 'shoot' | 'lob' | 'hop';
+  /** It begins with the player this far off, from and to. */
+  from: number;
+  to: number;
+  windup: number;
+  rest: number;
+  /** From the end of the rest to its next move of any kind. */
+  cool: number;
+  /** And to this same move, for the ones that would tire if they came each time. */
+  again?: number;
+  /** Times the monster's own damage. */
+  hurt?: number;
+  /** A swing's arm, half the width a dash sweeps, the radius of a slam or a lob. */
+  reach?: number;
+  /** A dash's or a hop's metres a second; a lob's time in the air is `air`. */
+  speed?: number;
+  air?: number;
+  /** A dash runs this far past the player, and a lob's fire burns this long. */
+  past?: number;
+  burnMs?: number;
+  /** How high a leap goes. */
+  lift?: number;
+  /** Aimed when the tell begins, with a lane on the ground to say where: for what is too big to dodge late. */
+  lane?: boolean;
+  /** How much of the player's own motion it aims ahead by, 0 to 1. */
+  lead?: number;
+  weight?: number;
+  /** A second blow that may follow at once, and how often. */
+  then?: readonly [move: string, chance: number];
+}
+
+export interface Kind {
+  pool: Pool;
+  /** How far off it waits for a turn, or for an archer how far off it stays. */
+  hold: number;
+  /** How fast it goes round the player while it waits, radians a second. */
+  sway: number;
+  /** Times its own speed: from afar, and near. The near one is also what the player's combat stance is measured by. */
+  run: number;
+  near: number;
+  moves: Readonly<Record<string, Move>>;
+}
+
+const HUSK: Kind = {
+  pool: 'melee', hold: 3.6, sway: 0.35, run: 3.1, near: 1.5,
+  moves: {
+    swing: { how: 'swing', from: 0, to: 2.2, reach: 2.6, windup: 500, rest: 420, cool: 900, then: ['swing', 0.3] },
+    lunge: { how: 'dash', from: 2.6, to: 5.4, reach: 1.15, speed: 13, past: 0.6, windup: 620, rest: 850, cool: 1100, again: 3200, hurt: 1.2, lead: 0.4, weight: 1.6 },
+  },
+};
+
+export const KINDS: Readonly<Record<string, Kind>> = {
+  zombie: HUSK,
+
+  // Fire first, from where a sword does not reach, then the fists.
+  emberhusk: {
+    pool: 'melee', hold: 6.5, sway: 0.3, run: 2.8, near: 1.5,
+    moves: {
+      lob: { how: 'lob', from: 4.5, to: 15, reach: 2.3, air: 950, burnMs: 3200, windup: 700, rest: 500, cool: 1200, again: 5200, lead: 0.5, weight: 3 },
+      swing: { how: 'swing', from: 0, to: 2.2, reach: 2.6, windup: 460, rest: 420, cool: 900, then: ['swing', 0.55] },
+    },
+  },
+
+  // Holds its distance and shoots; a player who closes gets one hop's grace and then an arrow at arm's length.
+  skeleton: {
+    pool: 'ranged', hold: 10, sway: 0.4, run: 2.6, near: 1.7,
+    moves: {
+      shoot: { how: 'shoot', from: 0, to: 17, windup: 680, rest: 260, cool: 1000, lead: 0.7 },
+      hop: { how: 'hop', from: 0, to: 3.8, speed: 15, past: 6, lift: 0.7, windup: 130, rest: 120, cool: 150, again: 4200, weight: 6 },
+    },
+  },
+
+  // In and out: a leap that lands where the player stood, then back beyond reach.
+  spider: {
+    pool: 'melee', hold: 6, sway: 0.8, run: 3, near: 2,
+    moves: {
+      leap: { how: 'dash', from: 3, to: 8, reach: 1.25, speed: 15, past: 0.2, lift: 1.5, windup: 480, rest: 420, cool: 1100, hurt: 1.3, lead: 0.5, weight: 3 },
+      bite: { how: 'swing', from: 0, to: 2, reach: 2.3, windup: 340, rest: 260, cool: 700 },
+    },
+  },
+
+  // Little ones, and many: quick bites from every side at once.
+  skitterling: {
+    pool: 'swarm', hold: 2.9, sway: 1.1, run: 2.6, near: 1.7,
+    moves: {
+      nip: { how: 'dash', from: 1.4, to: 3.6, reach: 0.85, speed: 11, past: 0.9, lift: 0.5, windup: 320, rest: 280, cool: 800, lead: 0.3, weight: 2 },
+      bite: { how: 'swing', from: 0, to: 1.6, reach: 2, windup: 280, rest: 240, cool: 700 },
+    },
+  },
+
+  // Round and round, then straight through, and its fellow from the other side a moment after.
+  duskhound: {
+    pool: 'melee', hold: 7, sway: 1.15, run: 3.3, near: 1.9,
+    moves: {
+      rush: { how: 'dash', from: 3.6, to: 9.5, reach: 1.15, speed: 19, past: 5, windup: 430, rest: 260, cool: 1100, lead: 0.55, weight: 3 },
+      bite: { how: 'swing', from: 0, to: 2.1, reach: 2.5, windup: 330, rest: 300, cool: 700 },
+    },
+  },
+
+  // Slow, and the ground belongs to it: a slam to leave or jump, a charge to step out of.
+  moss_brute: {
+    pool: 'melee', hold: 3.8, sway: 0.15, run: 3.2, near: 1.7,
+    moves: {
+      slam: { how: 'slam', from: 0, to: 4.2, reach: 4.6, windup: 980, rest: 950, cool: 700, again: 2600, hurt: 1.1, weight: 2 },
+      back: { how: 'swing', from: 0, to: 3, reach: 3.4, windup: 600, rest: 500, cool: 700, hurt: 0.8 },
+      charge: { how: 'dash', from: 6, to: 15, reach: 1.6, speed: 15, past: 5, lane: true, windup: 850, rest: 1500, cool: 600, again: 6500, hurt: 1.3, weight: 4 },
+    },
+  },
+};
+
+/** What a creature nobody has designed fights like. */
+const PLAIN: Kind = { ...HUSK, moves: { swing: { how: 'swing', from: 0, to: 2.2, reach: 2.5, windup: 460, rest: 400, cool: 900 } } };
+
+export const kindOf = (type: string): Kind => KINDS[type] ?? PLAIN;
+
+export const poolOf = (kind: Kind, move: Move): Pool | null => (
+  move.how === 'hop' ? null : move.how === 'shoot' || move.how === 'lob' ? 'ranged' : kind.pool);
