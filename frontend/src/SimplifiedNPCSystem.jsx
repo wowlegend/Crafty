@@ -149,6 +149,8 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
           isXP={dmg.isXP}
           isAnvil={dmg.isAnvil}
           isPerfect={dmg.isPerfect}
+          isCounter={dmg.isCounter}
+          big={dmg.big}
           type={dmg.type}
           position={dmg.position}
           onComplete={removeDamageNumber}
@@ -161,6 +163,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
           id={wave.id}
           position={wave.position}
           type={wave.type}
+          big={wave.big}
           onComplete={(id) => setShockwaves(prev => prev.filter(w => w.id !== id))}
         />
       ))}
