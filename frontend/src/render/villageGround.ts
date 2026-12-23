@@ -52,18 +52,23 @@ function lane(points: readonly (readonly [x: number, z: number])[], wide: number
   return part(p, null, c, fx, loc, index);
 }
 
-const ball = new THREE.IcosahedronGeometry(1, 1);
-/** The unit ball's corners, each once, and its faces. */
-const BALL = (() => {
+/** A ball's corners, each once, and its faces but for those that lie in the ground. */
+function ball(detail: number) {
   const at = new Map<string, number>(), v: THREE.Vector3[] = [], index: number[] = [];
-  const q = ball.getAttribute('position');
-  for (let i = 0; i < q.count; i++) {
-    const a = new THREE.Vector3().fromBufferAttribute(q, i), key = a.toArray().map((k) => k.toFixed(3)).join();
-    if (!at.has(key)) { at.set(key, v.length); v.push(a); }
-    index.push(at.get(key)!);
+  const q = new THREE.IcosahedronGeometry(1, detail).getAttribute('position');
+  for (let i = 0; i < q.count; i += 3) {
+    const face = [i, i + 1, i + 2].map((k) => new THREE.Vector3().fromBufferAttribute(q, k));
+    if (Math.max(...face.map((a) => a.y)) < -0.4) continue;
+    for (const a of face) {
+      const key = a.toArray().map((k) => k.toFixed(3)).join();
+      if (!at.has(key)) { at.set(key, v.length); v.push(a); }
+      index.push(at.get(key)!);
+    }
   }
   return { v, index };
-})();
+}
+/** Most pebbles are a few centimetres across: twenty faces are round enough. */
+const PEBBLE = ball(0), COBBLE = ball(1), COBBLE_R = 0.07;
 
 function pebbles(spots: { x: number; z: number; r: number }[], ground: Ground): Part {
   const p: number[] = [], n: number[] = [], c: number[] = [], fx: number[] = [], loc: number[] = [], index: number[] = [];
@@ -71,7 +76,8 @@ function pebbles(spots: { x: number; z: number; r: number }[], ground: Ground): 
     const o = p.length / 3, turn = hash(i, 5) * 6.28, cs = Math.cos(turn), sn = Math.sin(turn);
     const sx = r * (0.8 + 0.5 * hash(i, 6)), sy = r * (0.45 + 0.3 * hash(i, 7)), sz = r * (0.7 + 0.4 * hash(i, 8));
     const y = ground(x, z) + sy * 0.4, tone = STONES[Math.floor(hash(i, 9) * STONES.length)], k = 0.82 + 0.3 * hash(i, 10);
-    for (const v of BALL.v) {
+    const stone = r < COBBLE_R ? PEBBLE : COBBLE;
+    for (const v of stone.v) {
       const lump = 1 + 0.16 * Math.sin(v.x * 4 + i) * Math.cos(v.z * 5 - i);
       const lx = v.x * sx * lump, lz = v.z * sz * lump;
       p.push(x + lx * cs + lz * sn, y + v.y * sy, z - lx * sn + lz * cs);
@@ -81,7 +87,7 @@ function pebbles(spots: { x: number; z: number; r: number }[], ground: Ground): 
       fx.push(ROCK, 0, 0, 0);
       loc.push(lx + i, v.y * sy + i * 0.7, lz);
     }
-    for (const j of BALL.index) index.push(o + j);
+    for (const j of stone.index) index.push(o + j);
   });
   return part(p, n, c, fx, loc, index);
 }
