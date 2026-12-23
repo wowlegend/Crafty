@@ -209,6 +209,7 @@ async function shootTarget(target, launchOpts, launchId) {
       report.pageErrors.push(text);
     });
     await page.addInitScript(trackGpuMemory);
+    if (arg('--off', '')) await page.addInitScript((names) => { window.__craftyPasses = new Set(names); }, arg('--off', '').split(','));
     await page.addInitScript(trackGpuStalls);
     await page.addInitScript(initScript, initArgs({ touch: target.touch }));
     await page.goto(`${url}/${QUERY}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
