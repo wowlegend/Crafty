@@ -12,6 +12,7 @@ import { isInputLive } from '../../input/inputLive.js';
 import { useActiveInput } from '../../input/useActiveInput';
 import { isTouchDevice } from '../../input/touchDevice';
 import { GameMethods } from '../../GameMethods';
+import { useGameSounds } from '../../SoundManager';
 import { colourHex, nameText } from '../names.js';
 import { arrive, currentPlay, emote, goHome, letIn, ping, turnAway, useCoop } from '../session.js';
 import { EMOTES, EMOTE_KINDS } from './emotes.js';
@@ -117,6 +118,7 @@ export function CoopLayer() {
   const [own, setOwn] = useState(null);
   const knock = requests[0] ?? null;
   const together = role !== 'solo' && status !== 'ended';
+  const { playUIOpen } = useGameSounds();
 
   useEffect(() => { if (started && built) arrive(); }, [started, built, status]);
   useEffect(() => { if (status === 'ended') { setPicking(false); } }, [status]);
@@ -126,7 +128,7 @@ export function CoopLayer() {
     const vars = { name: nameText(news.name, useGameStore.getState().locale) };
     const line = NEWS[news.kind];
     if (line) useGameStore.getState().addNotification?.(line, 'info', { vars, each: true });
-    if (news.kind === 'join' || news.kind === 'knock') useGameStore.getState().playUISound?.('open');
+    if (news.kind === 'join' || news.kind === 'knock') playUIOpen();
     if (news.kind !== 'self') return undefined;
     setOwn(news.emote);
     const timer = setTimeout(() => setOwn(null), 1800);
