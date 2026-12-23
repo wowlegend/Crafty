@@ -1,0 +1,23 @@
+ok   title (0 s played in 0 s) {} {"steps":2}
+ok   first fight (28 s played in 17 s) {} {"steps":845,"swings":18,"casts":6,"roars":1,"jumps":2,"metres":94}
+ok   first errand (2 s played in 1 s) {"level":3,"coins":67,"at":"11","left":16} {"steps":65,"metres":19}
+ok   mine and forge (9 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":null} {"steps":279,"metres":56}
+ok   watchtower (7 s played in 2 s) {"metres":28,"steps":61,"health":195} {"steps":202,"metres":59}
+ok   first night (380 s played in 73 s) {"night":1,"level":5,"flameLow":1,"lit":true} {"steps":11510,"swings":22,"casts":18,"dodges":2,"jumps":2,"metres":479}
+ok   save and reload (20 s played in 9 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[9,7],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":104,"falls":1,"metres":3}
+       13s fell: {"at":[8.7,52.9,6.9],"health":"0/235","alive":false,"level":5,"coins":161,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (74 s played in 14 s) {"metres":113,"level":6} {"steps":2245,"swings":2,"casts":3,"jumps":12,"metres":195}
+ok   bell (121 s played in 35 s) {"walked":185,"level":7,"picks":19,"falls":1} {"steps":3666,"swings":20,"casts":10,"dodges":1,"jumps":9,"metres":412}
+       129s walked 185 m to the bell
+ok   mirror (43 s played in 11 s) {"walked":168,"level":7,"falls":1} {"steps":1310,"swings":4,"casts":2,"heavies":1,"jumps":4,"metres":308}
+       262s walked 168 m to the mirror
+STOP pup (123 s played in 22 s) {} {"steps":3740,"swings":1,"casts":2,"roars":1,"jumps":13,"metres":611}
+::error title=The robot stopped at "pup" (touch)::waited 2 s for getting up on her back | {"at":[197.3,54.9,259.3],"health":"295/295","alive":true,"level":8,"coins":643,"day":false,"night":2,"story":{"index":3,"accepted":true,"done":true},"missionHere":"pup","goal":"mission.pup.go.climb","record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":false,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   tower (144 s played in 45 s) {"walked":672,"level":8,"falls":0} {"steps":4367,"swings":18,"casts":8,"roars":1,"jumps":9,"metres":896}
+       78s walked 672 m to the tower
+STOP captain (61 s played in 16 s) {} {"steps":1848,"swings":2,"dodges":1,"jumps":14,"metres":429}
+::error title=The robot stopped at "captain" (touch)::no touch-panels on the screen%0Aundefined
+ok   dragon (287 s played in 66 s) {"tries":1,"level":9,"weapon":null} {"steps":8692,"swings":75,"casts":14,"dodges":2,"roars":4,"jumps":66,"metres":1834}
+
+robot (touch): 13 of 15 legs, 22 min of play in 5.3 min; stopped at "pup", "captain"
