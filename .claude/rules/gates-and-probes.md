@@ -29,6 +29,9 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   or the fingers a player has, and stops at the first thing a player could not get past. It reads the game through one
   read-only door (`src/robotEyes.ts`) and writes nothing. A new mission or system gets a leg: `tests/robot/missions/<id>.js`,
   a walk in the mission's own coordinates. If a leg stops, find out which is wrong, the game or the robot, and fix that one.
+- **Speed** (`speed.yml`, `node scripts/perf/speed.mjs`): two builds take turns in one browser, never one after the other.
+  Here, without a card: `--was <build> --now <build> --undrawn --tiers low --size 160x100 --chromium <path>` compares the page's
+  own work. A new place that is heavy to draw gets a scene in `scripts/perf/_scenes.mjs`.
 - **Old saves** (`tests/saves/`): a change to what a save holds writes one first (`write-save.mjs`, its README).
 
 What makes one mean something:

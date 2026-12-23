@@ -1,0 +1,102 @@
+name: speed (real GPU)
+
+# DID A LANDING MAKE THE GAME SLOWER? After every landing that touches what is drawn or the frame loop, on the runner whose
+# browser draws on a real GPU (look.yml says why macos-26). frontend/scripts/perf/speed.mjs builds the last good commit beside
+# this one and times both on the same machine, turn by turn; how to read it is at the top of that file. It judges and holds
+# nothing: the answer is the `speed` status on the commit, and refs/speed/last for a cloud session.
+#
+# The train starts it (scripts/ci/train.mjs), since a push with a workflow's token starts nothing; the paths below are for a
+# landing made by hand. Landings that arrive together share a run: one goes, one waits, and the one that waits is the newest.
+#
+# Once a day, and when asked, twenty minutes of play instead (frontend/scripts/perf/session.mjs): does it stay fast and light?
+#
+# By hand: `gh workflow run speed.yml -f what=session`; `-f accept=true` takes a slowdown that was meant as the new measure.
+# On the speed work's branch a commit asks for itself: `[speed]`, `[speed self]` (one build against itself: the noise) or `[session]`.
+on:
+  push:
+    branches: [main, 'claude/project-thread-agtodd']
+    paths:
+      - 'frontend/src/render/**'
+      - 'frontend/src/world/**'
+      - 'frontend/src/ecs/**'
+      - 'frontend/src/systems/**'
+      - 'frontend/src/missions/**'
+      - 'frontend/src/game/**'
+      - 'frontend/src/fight/**'
+      - 'frontend/src/powers/**'
+      - 'frontend/src/creatures/**'
+      - 'frontend/src/night/**'
+      - 'frontend/src/arms/**'
+      - 'frontend/src/workers/**'
+      - 'frontend/src/*.jsx'
+      - 'frontend/src/*.tsx'
+      - 'frontend/public/**'
+      - 'frontend/vite.config.js'
+      - 'frontend/package-lock.json'
+      - 'frontend/scripts/perf/**'
+      - '.github/workflows/speed.yml'
+      - '!**/*.test.*'
+  schedule:
+    - cron: '40 19 * * *' # a quiet hour: twenty minutes of one of five Macs
+  workflow_dispatch:
+    inputs:
+      what: { description: 'speed or session', type: choice, options: [speed, session], default: speed }
+      accept: { description: 'take this commit as the last good one, whatever it measures', type: boolean, default: false }
+
+permissions:
+  contents: read
+
+# A landing that waits must not be replaced by the day's session, nor an `accept` by the next landing.
+concurrency:
+  group: speed-${{ (github.event_name == 'schedule' || inputs.what == 'session') && 'session' || inputs.accept && 'accept' || github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  speed:
+    name: against the last good build
+    if: >-
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[speed')))
+      || (github.event_name == 'workflow_dispatch' && inputs.what == 'speed')
+    # One Mac at a time for everything that measures (perf.yml too).
+    concurrency: { group: mac-measure, queue: max }
+    runs-on: macos-26
+    timeout-minutes: 25
+    permissions: { contents: write, statuses: write } # refs/speed, and the status
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: node scripts/perf/speed.mjs ${{ inputs.accept && '--accept' || '' }} ${{ contains(github.event.head_commit.message, '[speed self]') && '--self' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  session:
+    name: twenty minutes of play
+    if: >-
+      github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.what == 'session')
+      || (github.event_name == 'push' && github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[session]'))
+    concurrency: { group: mac-measure, queue: max }
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: npm run build
+      - run: node scripts/perf/session.mjs --minutes 20

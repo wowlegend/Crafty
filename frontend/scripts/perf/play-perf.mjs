@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
 //
-//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,places] [--passes] [--busy]
+//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,village,storm,rift,places] [--passes] [--busy]
 //        [--slow <times>] [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
 //
 // LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
@@ -10,26 +10,24 @@
 // WALK, STREAM and NIGHT run on a second page with the tier pinned and the frame cap off, so a frame's length is its cost
 // and not the display's. For each: the frame interval (p50, p95, p99, worst), the main thread's own work in it (every
 // animation-frame callback, timed), long tasks and heap growth. STREAM glides the body 14 m/s (the base run) over new
-// land at a fixed height, so every run meets the same chunks; NIGHT puts NIGHT_MOBS hostiles round the player.
+// land at a fixed height, so every run meets the same chunks; NIGHT puts a crowd of hostiles round the player.
+// VILLAGE, STORM and RIFT are speed.mjs's others (_scenes.mjs); they run when they are named.
 // PLACES stands still where the game asks most of the GPU (the watchtower's meadow, the cove), reads the frame, then reads
 // it again with one part of the picture off at a time: what a part costs is what the frame gains without it. It runs only
 // when it is named.
 //
 // An instrument: it prints and writes JSON and judges nothing. A frame time from a software renderer is refused (exit 3)
 // unless --allow-software, where only the main-thread numbers mean anything. Exit 3: could not measure.
-import { chromium } from '@playwright/test';
-import { createServer } from 'node:http';
-import { brotliCompressSync, constants } from 'node:zlib';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, extname, join, normalize, resolve } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import { standInPointerLock } from '../visual/_probe.mjs';
-import { profileSeed, seedStorage } from '../visual/_profile.mjs';
-import { classifyRenderer, WEBGPU_LAUNCH_ARGS } from '../visual/_lookbook.mjs';
 import { probePort } from '../visual/_serve.mjs';
+import { CouldNotMeasure, LINE, cardOf, census, clocks, delay, launch, openPage, openPlay, serveBuild, settle, viewReading, watch } from './_page.mjs';
+import { SCENES } from './_scenes.mjs';
 import { summarizeFrames, hotFunctions } from './_playPerf.mjs';
-import { stampPasses, passTable } from './_gpuPasses.mjs';
+import { passTable } from './_gpuPasses.mjs';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -41,10 +39,9 @@ const ONLY = new Set(arg('--only', 'load,walk,stream,night').split(','));
 const PORT = probePort(import.meta.url);
 const [VW, VH] = arg('--size', '1280x800').split('x').map(Number);
 const VIEWPORT = { width: VW, height: VH };
-const LINE = Object.freeze({ downMbps: 50, upMbps: 10, latencyMs: 20 });
 const SCENE_S = Number(arg('--seconds', '10'));
-const NIGHT_MOBS = 20;
 const STREAM_MPS = 14;
+const PLAYED = [...Object.keys(SCENES), 'stream'];
 const DPR = Number(arg('--dpr', '1'));
 // Each a camera on the default land: what fills most of the frame there is grass and trees, or water, sand and sky.
 const PLACES = {
@@ -54,124 +51,14 @@ const PLACES = {
 // Parts by the name of an object or of the group it hangs in, and the passes by name.
 const PARTS = { grass: '^grass-|^meadow', cover: '^cover-', trees: '^(forest|far-trees|trees-.*)$', far: '^far-(land|trees)', water: '^water', everything: '.' };
 const OFF = ['shadows', 'ambient', 'shafts'];
-const delay = (ms) => new Promise((r) => setTimeout(r, ms));
-class CouldNotMeasure extends Error {}
-// A page of the host's own to ask the browser for its GPU: navigator.gpu needs a secure context, which about:blank is not.
-const BLANK = '/__blank';
-
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
-const SQUEEZED = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.wasm']);
-
-/** The build over HTTP, brotli where the live host sends brotli. Compressed once, before the browser opens. */
-async function serveBuild() {
-  const packed = new Map();
-  const read = (path) => {
-    if (packed.has(path)) return packed.get(path);
-    const file = join(BUILD, normalize(path === '/' ? '/index.html' : path));
-    if (!file.startsWith(BUILD) || !existsSync(file) || !statSync(file).isFile()) return null;
-    const ext = extname(file);
-    const raw = readFileSync(file);
-    const br = SQUEEZED.has(ext);
-    const entry = { type: TYPES[ext] ?? 'application/octet-stream', br, body: br ? brotliCompressSync(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } }) : raw };
-    packed.set(path, entry);
-    return entry;
-  };
-  const server = createServer((req, res) => {
-    const { pathname } = new URL(req.url, 'http://x');
-    if (pathname === BLANK) { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><title>play-perf</title>'); return; }
-    const e = read(pathname);
-    if (!e) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { 'content-type': e.type, 'content-length': e.body.length, 'cache-control': 'public, max-age=0, must-revalidate', ...(e.br ? { 'content-encoding': 'br' } : {}) });
-    res.end(e.body);
-  });
-  await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
-  const html = readFileSync(join(BUILD, 'index.html'), 'utf8');
-  for (const m of html.matchAll(/"(\/assets\/[^"]+)"/g)) read(m[1]);
-  return { url: `http://localhost:${PORT}`, close: () => server.close() };
-}
-
-/** IN THE PAGE, before its scripts: every animation-frame callback timed, by frame, and the page's milestones. */
-function instrument() {
-  const P = window.__pp = { frames: null, long: [], marks: {} };
-  const mark = (k) => { if (!(k in P.marks)) P.marks[k] = performance.now(); };
-  P.mark = mark;
-  const native = window.requestAnimationFrame.bind(window);
-  let stamp = -1; let busy = 0;
-  // P.hz: a screen of that rate, for what the game costs a second rather than how fast it can go (--busy).
-  let due = 0, seen = -1, drawn = true;
-  window.requestAnimationFrame = (cb) => native((t) => {
-    if (P.hz) {
-      if (t !== seen) { seen = t; drawn = t >= due - 0.5; if (drawn) due = Math.max(due + 1000 / P.hz, t - 500 / P.hz); }
-      if (!drawn) { window.requestAnimationFrame(cb); return; }
-    }
-    if (t !== stamp) {
-      if (P.frames && stamp >= 0) P.frames.push([t - stamp, busy]);
-      stamp = t; busy = 0;
-    }
-    const s = performance.now();
-    try { cb(t); } finally { busy += performance.now() - s; }
-  });
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) P.long.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch { /* not exposed */ }
-  const watch = () => {
-    if (!('start' in P.marks)) {
-      const b = document.querySelector('[data-testid="title-start"], [data-testid="title-continue"]');
-      if (b) {
-        mark('startMounted');
-        let o = 1;
-        for (let el = b; el && el !== document.body; el = el.parentElement) o *= Number(getComputedStyle(el).opacity);
-        if (o > 0.5) mark('start');
-      }
-    }
-    const s = window.useGameStore?.getState?.();
-    if (s) {
-      mark('scriptsRan');
-      if (document.querySelector('canvas')) mark('canvas');
-      if (s.getGeneratedChunks?.().size) mark('firstLand');
-      if (s.isSpawnChunkLoaded) mark('worldBuilt');
-    }
-    if (!('playable' in P.marks) || !('viewFull' in P.marks)) native(watch);
-  };
-  native(watch);
-}
-
-/** IN THE PAGE: chunks standing round the camera, against the tier's square. */
-function viewReading() {
-  const s = window.useGameStore.getState();
-  const rb = s.playerRigidBodyRef?.current?.translation?.();
-  return { at: rb ? [rb.x, rb.y, rb.z] : null, chunks: s.getGeneratedChunks ? s.getGeneratedChunks().size : Object.keys(s.debugChunks || {}).length, tier: s.qualityTier };
-}
-
-async function launch() {
-  const custom = arg('--chromium', null);
-  const flags = [...WEBGPU_LAUNCH_ARGS, '--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-precise-memory-info', '--js-flags=--expose-gc'];
-  return chromium.launch(custom
-    ? { executablePath: custom, headless: true, args: [...flags, '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] }
-    : { channel: 'chromium', headless: true, args: flags });
-}
-
 const PASSES = has('--passes'), BUSY = has('--busy');
 /** How many times slower than this machine the main thread runs: 2 is about a middling phone against an M1. */
 const SLOW = Number(arg('--slow', '1'));
-async function openPage(browser, { line }) {
-  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: DPR });
-  const page = await context.newPage();
-  const cdp = await context.newCDPSession(page);
-  if (SLOW > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
-  if (BUSY) await cdp.send('Performance.enable');
-  const net = { bytes: 0, files: 0 };
-  await cdp.send('Network.enable');
-  cdp.on('Network.loadingFinished', (e) => { net.bytes += e.encodedDataLength; net.files += 1; });
-  if (line) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LINE.latencyMs, downloadThroughput: LINE.downMbps * 125000, uploadThroughput: LINE.upMbps * 125000 });
-  await page.addInitScript(seedStorage, { ...profileSeed('returning'), crafty_controls_seen: '1' });
-  await page.addInitScript(instrument);
-  if (PASSES) await page.addInitScript(stampPasses);
-  return { context, page, cdp, net, system: BUSY ? await browser.newBrowserCDPSession() : null };
-}
-
+const PAGE = { viewport: VIEWPORT, dpr: DPR, slow: SLOW, clocks: BUSY, passes: PASSES };
 const rendererSearch = RENDERER === 'webgl' ? 'renderer=webgl' : '';
 
 async function measureLoad(browser, url, { profile = false } = {}) {
-  const { context, page, net, cdp } = await openPage(browser, { line: true });
+  const { context, page, net, cdp } = await openPage(browser, { ...PAGE, line: true });
   try {
     if (profile) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await cdp.send('Profiler.start'); }
     await page.goto(`${url}/${rendererSearch ? `?${rendererSearch}` : ''}`, { waitUntil: 'commit' });
@@ -226,39 +113,11 @@ async function measureLoad(browser, url, { profile = false } = {}) {
   } finally { await context.close(); }
 }
 
-async function openPlay(browser, url) {
-  const p = await openPage(browser, { line: false });
-  const errors = [];
-  p.page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
-  await p.page.goto(`${url}/?lookbook=1${rendererSearch ? `&${rendererSearch}` : ''}`, { waitUntil: 'commit' });
-  await p.page.waitForFunction(() => window.__craftyLookbook && window.useGameStore, null, { timeout: 60000 });
-  await p.page.evaluate((tier) => { window.__craftyLookbook.pinTier(tier); window.useGameStore.setState({ frameCap: 0, renderDistancePin: null }); window.useGameStore.getState().markGameStarted(); }, TIER);
-  await p.page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded, null, { timeout: 120000, polling: 100 });
-  await delay(300);
-  await p.page.evaluate(standInPointerLock);
-  await p.page.evaluate(() => { window.__craftyLookbook.setCycle(0.2); window.useGameStore.setState({ takeDamage: () => {}, damagePlayer: () => {} }); });
-  // The view stands and the lazy models have drawn.
-  let count = -1; let since = Date.now();
-  for (const until = Date.now() + 90000; Date.now() < until && Date.now() - since < 4000;) {
-    const n = (await p.page.evaluate(viewReading)).chunks;
-    if (n !== count) { count = n; since = Date.now(); }
-    await delay(200);
-  }
-  return { ...p, errors };
-}
-
 async function scene(p, seconds, { profile = false } = {}) {
   await p.page.evaluate(() => globalThis.gc?.());
   if (profile) { await p.cdp.send('Profiler.enable'); await p.cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await p.cdp.send('Profiler.start'); }
-  const before = await p.page.evaluate(() => {
-    window.__pp.frames = [];
-    let last = performance.memory?.usedJSHeapSize ?? 0; let grown = 0;
-    window.__pp.heap = setInterval(() => { const n = performance.memory?.usedJSHeapSize ?? 0; if (n > last) grown += n - last; last = n; window.__pp.grown = grown; }, 100);
-    return { t: performance.now(), long: window.__pp.long.length };
-  });
-  await delay(seconds * 1000);
-  const raw = await p.page.evaluate((b) => { clearInterval(window.__pp.heap); const f = window.__pp.frames; window.__pp.frames = null; return { f, sec: (performance.now() - b.t) / 1000, grown: window.__pp.grown ?? 0, long: window.__pp.long.slice(b.long).map(([, d]) => d) }; }, before);
-  const out = { ...summarizeFrames(raw.f), longTasks: raw.long.length, longestTaskMs: Math.round(Math.max(0, ...raw.long)), allocMBps: +(raw.grown / 1048576 / raw.sec).toFixed(1) };
+  const raw = await watch(p, seconds);
+  const out = { ...summarizeFrames(raw.frames), longTasks: raw.long.length, longestTaskMs: Math.round(Math.max(0, ...raw.long)), allocMBps: +(raw.grown / 1048576 / raw.sec).toFixed(1) };
   if (PASSES) {
     await p.page.evaluate(() => { Object.assign(window.__passes, { on: true, frames: 0, by: {} }); });
     await delay(4000);
@@ -271,36 +130,13 @@ async function scene(p, seconds, { profile = false } = {}) {
 /** How busy the game keeps the machine each second on a screen of `hz`: the page's main thread, every thread of the page's
  *  and the card's processes, and the card itself, whose time is one frame's, drawn alone, times the frames a second. */
 async function busy(p, hz, seconds) {
-  const main = async () => (await p.cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration').value;
-  const cpu = async () => (await p.system.send('SystemInfo.getProcessInfo')).processInfo.reduce((a, { type, cpuTime }) => { a[type] = (a[type] ?? 0) + cpuTime; return a; }, {});
   await p.page.evaluate((n) => { window.__pp.hz = n; }, hz);
   await delay(1000);
-  const from = [await main(), await cpu(), performance.now()];
+  const a = await clocks(p);
   const s = await scene(p, seconds);
-  const sec = (performance.now() - from[2]) / 1000, to = [await main(), await cpu()];
-  const per = (a, b) => Math.round(((b - a) / sec) * 1000);
+  const b = await clocks(p), per = (k) => Math.round(((b[k] - a[k]) / (b.at - a.at)) * 1e6);
   await p.page.evaluate(() => { window.__pp.hz = 0; });
-  return { hz, fps: s.fps, frameP50: s.frameMs.p50, frameP95: s.frameMs.p95, mainMsPerS: per(from[0], to[0]), pageCpuMsPerS: per(from[1].renderer ?? 0, to[1].renderer ?? 0), gpuProcessCpuMsPerS: per(from[1].GPU ?? 0, to[1].GPU ?? 0) };
-}
-
-/** What one frame asks of the GPU, over about a second, apart from the timed scene because counting costs time too. */
-async function census(page) {
-  return page.evaluate(async () => {
-    if (!window.GPURenderPassEncoder) return null;
-    const n = { passes: 0, draws: 0, writes: 0, writeKB: 0, bundles: 0 };
-    const undo = [];
-    const wrap = (proto, name, count) => { const f = proto[name]; proto[name] = function counted(...a) { count(a); return f.apply(this, a); }; undo.push(() => { proto[name] = f; }); };
-    wrap(GPURenderPassEncoder.prototype, 'draw', () => { n.draws += 1; });
-    wrap(GPURenderPassEncoder.prototype, 'drawIndexed', () => { n.draws += 1; });
-    wrap(GPURenderPassEncoder.prototype, 'executeBundles', () => { n.bundles += 1; });
-    wrap(GPUCommandEncoder.prototype, 'beginRenderPass', () => { n.passes += 1; });
-    wrap(GPUQueue.prototype, 'writeBuffer', (a) => { n.writes += 1; n.writeKB += (a[4] ?? a[2]?.byteLength ?? 0) / 1024; });
-    let frames = 0;
-    const t0 = performance.now();
-    await new Promise((done) => { const tick = () => { frames += 1; if (performance.now() - t0 > 1200 && frames > 20) done(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
-    undo.forEach((f) => f());
-    return Object.fromEntries(Object.entries(n).map(([k, v]) => [k, +(v / frames).toFixed(1)]));
-  });
+  return { hz, fps: s.fps, frameP50: s.frameMs.p50, frameP95: s.frameMs.p95, mainMsPerS: per('main'), pageCpuMsPerS: per('page'), gpuProcessCpuMsPerS: per('card') };
 }
 
 /** IN THE PAGE: switches one part of the picture off, and gives back the way to put it on again. */
@@ -333,12 +169,7 @@ async function measurePlaces(p, report) {
   report.places = {};
   for (const [place, { cycle, pose }] of Object.entries(PLACES)) {
     await p.page.evaluate(({ c, at }) => { const l = window.__craftyLookbook; l.setCycle(c); l.pose(at); l.clearHostiles({ radius: 300 }); }, { c: cycle, at: pose });
-    let count = -1; let since = Date.now();
-    for (const until = Date.now() + 45000; Date.now() < until && Date.now() - since < 4000;) {
-      const n = (await p.page.evaluate(viewReading)).chunks;
-      if (n !== count) { count = n; since = Date.now(); }
-      await delay(200);
-    }
+    await settle(p);
     const whole = await middle(p, 5);
     const perFrame = await census(p.page);
     const gains = {};
@@ -354,45 +185,31 @@ async function measurePlaces(p, report) {
   }
 }
 
+/** One of _scenes.mjs, timed. */
+async function play(p, it, profile) {
+  const made = await it.enter(p);
+  let on = true;
+  const acting = (async () => { while (on && it.act) await it.act(p); })();
+  const out = { ...made, ...(await scene(p, SCENE_S, { profile })) };
+  out.perFrame = await census(p.page);
+  if (BUSY) out.busy = [await busy(p, 1, 4), await busy(p, 60, 8), await busy(p, 120, 8)];
+  on = false;
+  await acting;
+  out.hostilesAtEnd = await p.page.evaluate(() => window.__craftyLookbook.mobs().filter((m) => m.hostile).length);
+  await it.leave(p);
+  return out;
+}
+
 async function measurePlay(browser, url, report) {
-  const p = await openPlay(browser, url);
+  const p = await openPlay(browser, url, { ...PAGE, tier: TIER, renderer: RENDERER });
   const profile = has('--profile');
   try {
     report.play = { renderer: await p.page.evaluate(() => window.__craftyLookbook.info?.().gl ?? null), view: await p.page.evaluate(viewReading) };
-    if (ONLY.has('walk')) {
-      await p.page.evaluate(() => { window.__craftyLookbook.clearHostiles({ radius: 200 }); window.__craftyLookbook.look({ heading: 0, pitch: 0 }); });
-      await p.page.keyboard.down('KeyW');
-      report.walk = await scene(p, SCENE_S, { profile });
-      report.walk.perFrame = await census(p.page);
-      if (BUSY) report.walk.busy = [await busy(p, 1, 4), await busy(p, 60, 8), await busy(p, 120, 8)];
-      await p.page.keyboard.up('KeyW');
-      report.walk.end = (await p.page.evaluate(viewReading)).at;
-    }
-    if (ONLY.has('night')) {
-      await p.page.evaluate(() => window.__craftyLookbook.stand({ position: [0, 56, 6] }));
-      await delay(1500);
-      const n = await p.page.evaluate(({ want }) => {
-        const s = window.useGameStore.getState();
-        window.__craftyLookbook.setCycle(0.75);
-        window.__craftyLookbook.look({ heading: 0, pitch: -5 });
-        const b = s.playerRigidBodyRef.current.translation();
-        const types = ['zombie', 'skeleton', 'spider', 'zombie', 'skitterling'];
-        let made = 0;
-        for (let i = 0; i < want * 4 && made < want; i++) {
-          const a = i * 2.399963; const r = 7 + (i % 12);
-          const x = b.x + Math.cos(a) * r; const z = b.z + Math.sin(a) * r;
-          const y = s.getMobFloor?.(x, z, b.y - 1);
-          if (Number.isFinite(y) && s.spawnMob(x, z, types[made % types.length], y)) made += 1;
-        }
-        window.__ppHeal = setInterval(() => { const st = window.useGameStore.getState(); window.useGameStore.setState({ playerHealth: st.maxHealth }); }, 100);
-        return made;
-      }, { want: NIGHT_MOBS });
-      await delay(3000);
-      report.night = { spawned: n, ...(await scene(p, SCENE_S, { profile })) };
-      report.night.perFrame = await census(p.page);
-      if (BUSY) report.night.busy = [await busy(p, 1, 4), await busy(p, 60, 8), await busy(p, 120, 8)];
-      report.night.mobsAtEnd = await p.page.evaluate(() => window.__craftyLookbook.mobs().filter((m) => m.hostile).length);
-      report.night.alive = await p.page.evaluate(() => window.useGameStore.getState().isAlive);
+    for (const name of Object.keys(SCENES)) {
+      if (!ONLY.has(name)) continue;
+      report[name] = await play(p, SCENES[name], profile);
+      if (name === 'walk') report.walk.end = (await p.page.evaluate(viewReading)).at;
+      if (name === 'night') report.night.alive = await p.page.evaluate(() => window.useGameStore.getState().isAlive);
     }
     if (ONLY.has('stream')) {
       await p.page.evaluate(() => { window.__craftyLookbook.clearHostiles({ radius: 500 }); window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.stand({ position: [400, 100, 400] }); window.__craftyLookbook.look({ heading: 90, pitch: -12 }); });
@@ -415,17 +232,12 @@ async function measurePlay(browser, url, report) {
 const printHot = (hot) => { for (const h of hot ?? []) console.log(`   ${h.ms.toFixed(0).padStart(6)} ms  ${h.share.toFixed(1).padStart(5)} %  ${h.name}  ${h.at}`); };
 
 async function main() {
-  if (!existsSync(join(BUILD, 'index.html'))) throw new CouldNotMeasure(`no build at ${BUILD}: run npm run build first`);
-  const host = await serveBuild();
+  const host = await serveBuild(BUILD, PORT);
   let browser = null;
   const report = { build: arg('--label', BUILD), at: new Date().toISOString(), host: { cpu: os.cpus()[0]?.model, cores: os.cpus().length, load: +os.loadavg()[0].toFixed(1) }, line: LINE, tier: TIER, viewport: VIEWPORT };
   try {
-    browser = await launch();
-    const probe = await browser.newPage();
-    await probe.goto(`${host.url}${BLANK}`);
-    report.gpu = await probe.evaluate(async () => { const a = await navigator.gpu?.requestAdapter?.(); const gl = document.createElement('canvas').getContext('webgl2'); const e = gl?.getExtension('WEBGL_debug_renderer_info'); return { webgl: gl ? gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : null, webgpu: a ? `${a.info?.vendor} ${a.info?.architecture}${a.info?.isFallbackAdapter ? ' (fallback)' : ''}` : null }; }).catch((e) => ({ error: String(e.message) }));
-    await probe.close();
-    if (classifyRenderer(report.gpu.webgl ?? '') !== 'hardware' && !has('--allow-software')) throw new CouldNotMeasure(`no hardware renderer (${JSON.stringify(report.gpu)})`);
+    browser = await launch({ custom: arg('--chromium', null) });
+    report.gpu = await cardOf(browser, host.url, { software: has('--allow-software') });
     if (ONLY.has('load')) {
       const runs = [];
       for (let i = 0; i < Number(arg('--loads', '3')); i++) {
@@ -439,8 +251,8 @@ async function main() {
         printHot(hot);
       }
     }
-    if (['walk', 'stream', 'night', 'places'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
-    for (const s of ['walk', 'stream', 'night']) {
+    if ([...PLAYED, 'places'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
+    for (const s of PLAYED) {
       if (!report[s]) continue;
       const { hot, gpu, ...rest } = report[s];
       console.log(`${s.padEnd(6)} ${report.build} ${TIER} ${JSON.stringify(rest)}`);
