@@ -41,7 +41,7 @@
 // (world/coverKinds.js) and `share` thins the small and many. `meadow` is the WebGL fallback's clumps.
 export const TIERS = {
   low:  { godRays: false, godRaySamples: 0,   bloomMipmap: false, shadowMapSize: 512,  renderDistance: 2, weather: 0.25, dprCap: 1.25, budgetPx: 1.8e6, charOutline: true,  moteCount: 36,  ambient: false, meadow: { layers: 2, near: 4, end: 12 }, grass: { blades: 28, near: 5, end: 32 }, cover: { scale: 0.45, share: 0.4 } },
-  med:  { godRays: true,  godRaySamples: 60,  bloomMipmap: true,  shadowMapSize: 1024, renderDistance: 3, weather: 0.6,  dprCap: 1.5,  budgetPx: 2.8e6, charOutline: true,  moteCount: 80,  ambient: false, meadow: { layers: 4, near: 6, end: 20 }, grass: { blades: 60, near: 7, end: 50 }, cover: { scale: 0.65, share: 0.6 } },
+  med:  { godRays: true,  godRaySamples: 60,  bloomMipmap: true,  shadowMapSize: 1536, renderDistance: 3, weather: 0.6,  dprCap: 1.5,  budgetPx: 2.8e6, charOutline: true,  moteCount: 80,  ambient: false, meadow: { layers: 4, near: 6, end: 20 }, grass: { blades: 60, near: 7, end: 50 }, cover: { scale: 0.65, share: 0.6 } },
   // godRaySamples high 100 -> 60 (2026-09-22). This file's own header states the governing fact —
   // "GodRays cost scales ~linearly with samples" — which makes 100 the single most expensive knob in the
   // post chain, and it was never cost-budgeted: `selectTier` puts any machine with >=12 GB and >=8 cores
