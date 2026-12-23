@@ -59,6 +59,8 @@ export interface Shape { arcRad: number; damageMult: number; shoveMult: number; 
 /** One step of the string, as the hand draws it. */
 export interface Sweep { cut: Cut; dir: 1 | -1; durationS: number; widthMult: number }
 export interface Moves {
+  /** How many times as hard as its kind it hits: a giant's. */
+  might: number;
   style: Style; name: string | null; art: Art | null; giant: boolean; rarity: Rarity | null; trail: string | null;
   steps: number; reach: number; cooldownMs: number; windowMs: number; recoveryMs: number; landMs: number; staggerMs: number;
   /** By step, from 1; [0] is the first again. */
@@ -215,7 +217,7 @@ function movesOf(styleKey: Style, w: Weapon | null): Moves {
     sweeps.push(Object.freeze({ cut, dir: cut === 'back' ? -1 : 1, durationS: (last ? s.finisherS : s.swingS) * (on ? 1.2 : 1), widthMult: last ? 1.5 : 1 }));
   }
   return Object.freeze({
-    style: styleKey, name: w?.name || null, art: w?.art || null, giant: on, rarity: w?.rarity || null, trail: w?.trail || null,
+    style: styleKey, might: hit, name: w?.name || null, art: w?.art || null, giant: on, rarity: w?.rarity || null, trail: w?.trail || null,
     steps, reach, cooldownMs: s.cooldownMs * slow, windowMs: s.windowMs * slow, recoveryMs: s.recoveryMs * slow,
     landMs: s.landMs * (on ? 1.2 : 1), staggerMs: s.staggers || 0, shapes: Object.freeze([shapes[0], ...shapes]), sweeps: Object.freeze(sweeps),
     heavy: Object.freeze(heavyOf(s.heavy, reach, { on, hit })),

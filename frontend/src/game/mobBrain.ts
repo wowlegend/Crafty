@@ -8,7 +8,7 @@
 // tell said, and a rest in which the monster is open.
 import { senseFor, archetypeFor, marching } from './mobArchetypes.ts';
 import { clampMove, findLocalPath, CLIMBERS, gridOrigin, cellCentre } from './localPath.ts';
-import { kindOf, poolOf } from './mobMoves.ts';
+import { armsLength, kindOf, poolOf } from './mobMoves.ts';
 import type { Kind, Move, Pool } from './mobMoves.ts';
 import { pickPrey } from './mobPrey.ts';
 import type { Prey } from './mobPrey.ts';
@@ -282,8 +282,8 @@ function fight(k: Mind, ring: Ring, walk: Walk, now: number, attacks: MobAttack[
 }
 
 const paceOf = (k: Mind) => k.m.speed * (k.flat > RUN_M ? k.kind.run : k.kind.near);
-/** How near it comes: arm's length, or what a body too wide for that needs. */
-const standsAt = (k: Mind) => k.m.standoff || 1.2;
+/** How near it comes: both bodies are to be seen, so as far off as its shortest arm still lands from; or what a body too wide for that needs. */
+const standsAt = (k: Mind) => k.m.standoff || armsLength(k.kind);
 /** Whether coming closer would give it something to do: all of its moves but the ones it is tired of. */
 const inwards = (k: Mind, now: number) => Object.values(k.kind.moves).some((v) => v.how !== 'hop' && v.to < k.flat && (!v.again || now >= k.m.againAt));
 

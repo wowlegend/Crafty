@@ -6,6 +6,7 @@
 //
 // Friends' browsers talk only to the host's, which keeps a record of every mob it does not run (`known`) and passes each
 // friend the ones near them. A record becomes a drawn mob when it is near this browser's player.
+import { isPlayerSource } from '../combat/damageSource.ts';
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
@@ -635,7 +636,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     const r = known.get(e.id);
     if (!r) return;
     r.blowAt = performance.now();
-    blows.push({ e, d: Math.round(damage), y: type, own: source === 'player' || source === 'player-dot' });
+    blows.push({ e, d: Math.round(damage), y: type, own: isPlayerSource(source) });
   };
   net.strike = (prey, a) => send(prey, { t: 'strike', id: a.id, to: prey, y: a.type, d: a.damage, p: a.position });
   const toAll = (msg: Message) => { if (host) passOn(self(), msg); else send(0, msg); };
@@ -645,7 +646,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     f: h.kind === 'lob' || h.kind === 'line' ? [h.fx, h.fy, h.fz] : null, l: h.ttlMs, i: h.tickMs, h: h.height, b: h.burn,
   });
   net.killed = (e, source) => {
-    const by = source === 'player' || source === 'player-dot' ? self() : source === 'friend' ? e.hitBy ?? -1 : -1;
+    const by = isPlayerSource(source) ? self() : source === 'friend' ? e.hitBy ?? -1 : -1;
     pass(-1, e.id, { t: 'kill', id: e.id, b: by, p: at(e) });
     return source === 'friend' ? whose(e, by) : source;
   };
