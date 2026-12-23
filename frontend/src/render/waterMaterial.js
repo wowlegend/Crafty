@@ -1,0 +1,250 @@
+import { MeshBasicNodeMaterial } from 'three/webgpu';
+import {
+  Fn, If, Loop, Break, uniform, varying, texture, mrt, vec2, vec3, vec4, float, int, mix, clamp, min, max, abs, exp, sqrt, pow, dot, floor, fract, log2, exp2,
+  smoothstep, normalize, reflect, step as stepNode, length, positionGeometry, positionWorld, positionView, cameraPosition, cameraViewMatrix,
+  cameraWorldMatrix, cameraProjectionMatrix, cameraProjectionMatrixInverse, cameraNear, cameraFar, perspectiveDepthToViewZ, getViewPosition,
+  getScreenPosition, screenUV, screenCoordinate, viewportSharedTexture, viewportDepthTexture, interleavedGradientNoise,
+} from 'three/tsl';
+import * as THREE from 'three';
+import {
+  water, waterShape, waterKind, toWind, fromWind, swell, swellHeight, wash, washPhase, caustics, skyAlong, rainRings, onScreen,
+} from './waterNodes.js';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { windAt, windTime } from './windNode.js';
+import { aerialNode } from './landNodes.js';
+import { WAKE_SIZE, WAKE_STEP } from './waterWakes.js';
+
+// The water's surface, seen from above. The world is already on screen when it draws, so it reads that picture back:
+// bent by the ripples for the bed under it, and marched for what stands over it. Everything it draws goes through one
+// colour, with fog after. WebGPU path only.
+
+const lin = (hex) => vec3(...new THREE.Color(hex).toArray());
+const lerpKind = (sea, cold, swamp, [lake, open, ice, bog]) => mix(mix(mix(lake, open, sea), ice, cold), bog, swamp);
+
+/** Light lost to a metre of water, by colour (red goes first, so sand turns aqua, then blue). Lake, sea, snow country, swamp. */
+const LOSS = [vec3(0.62, 0.2, 0.2), vec3(0.36, 0.075, 0.065), vec3(0.4, 0.11, 0.06), vec3(0.75, 0.42, 0.95)];
+/** The water's own colour where it is thin, and where it is deep. */
+const THIN = [lin('#5CC4AC'), lin('#3FE0CC'), lin('#98E2EA'), lin('#98A452')];
+const DEEP = [lin('#2C7C86'), lin('#1583AC'), lin('#3C86AE'), lin('#46592F')];
+const FOAM = lin('#F4FAFA');
+const SAND = lin('#D9C08C');
+
+const depthAt = (uv) => perspectiveDepthToViewZ(viewportDepthTexture(uv).r, cameraNear, cameraFar).negate();
+
+/** What a ray from `from` along `dir` (view space) meets on screen: vec4(colour, how sure). `steps` 0 looks only at the sky. */
+const mirrored = (steps) => Fn(([from, dir, reach]) => {
+  const hit = vec4(0).toVar();
+  if (steps > 0) {
+    const jitter = interleavedGradientNoise(screenCoordinate.xy);
+    const last = float(0).toVar();
+    Loop({ start: int(0), end: int(steps), type: 'int', condition: '<' }, ({ i }) => {
+      const k = float(i).add(jitter).add(0.35).div(steps).toVar();
+      const t = k.mul(k).mul(reach).toVar();
+      const p = from.add(dir.mul(t)).toVar();
+      const at = getScreenPosition(p, cameraProjectionMatrix).toVar();
+      If(at.x.lessThan(0).or(at.x.greaterThan(1)).or(at.y.lessThan(0)).or(at.y.greaterThan(1)).or(p.z.greaterThan(-0.1)), () => { Break(); });
+      const behind = p.z.negate().sub(depthAt(at)).toVar();
+      If(behind.greaterThan(0).and(behind.lessThan(t.sub(last).mul(1.6).add(0.6))), () => {
+        // Halve the last stride twice, so an edge is not a stair.
+        const a = last.toVar(), b = t.toVar();
+        for (let n = 0; n < 3; n++) {
+          const m = a.add(b).mul(0.5).toVar();
+          const q = from.add(dir.mul(m)).toVar();
+          const over = q.z.negate().sub(depthAt(getScreenPosition(q, cameraProjectionMatrix))).greaterThan(0);
+          If(over, () => { b.assign(m); }).Else(() => { a.assign(m); });
+        }
+        const uv = getScreenPosition(from.add(dir.mul(b)), cameraProjectionMatrix).toVar();
+        const edge = smoothstep(0, 0.12, uv.x).mul(smoothstep(0, 0.12, float(1).sub(uv.x))).mul(smoothstep(0, 0.08, uv.y));
+        hit.assign(vec4(viewportSharedTexture(uv, 0).rgb, edge));
+        Break();
+      });
+      last.assign(t);
+    });
+  }
+  If(hit.a.lessThan(0.01), () => {
+    // Nothing in the way: the sky itself, clouds and all, where the picture holds it.
+    const uv = getScreenPosition(from.add(dir.mul(2600)), cameraProjectionMatrix).toVar();
+    const inside = smoothstep(0, 0.15, uv.x).mul(smoothstep(0, 0.15, float(1).sub(uv.x))).mul(smoothstep(0, 0.12, uv.y)).mul(smoothstep(0, 0.02, float(1).sub(uv.y)));
+    const open = stepNode(0.99999, viewportDepthTexture(onScreen(uv)).r);
+    hit.assign(vec4(viewportSharedTexture(onScreen(uv), 0).rgb, inside.mul(open).mul(stepNode(dir.z, -0.02))));
+  });
+  return hit;
+});
+
+/** The sheet's position and what its fragments need of the undisplaced point, shared by both faces. */
+export function waterVertex() {
+  const centre = uniform(new THREE.Vector2());
+  const flat = positionGeometry.xz.add(centre);
+  const position = Fn(() => {
+    const shape = waterShape(flat).toVar();
+    const kind = waterKind(flat);
+    const near = float(1).sub(smoothstep(160, 420, length(positionGeometry.xz)));
+    const s = swell(flat, swellHeight(shape.x, kind.x).mul(near));
+    // On the shore only the lift counts: a sheet that also slid sideways would tear off the sand.
+    return vec3(positionGeometry.x.add(s.disp.x), s.disp.y.add(wash(flat, shape.y, kind.x).mul(near)), positionGeometry.z.add(s.disp.z));
+  })();
+  return { centre, position, xz: varying(flat, 'vSheet') };
+}
+
+/**
+ * The surface's material at a tier: `mirror` steps of the reflection's march (0: the sky alone), and `detail` 2 all, 1 without
+ * the second flowing layer's price, 0 the plainest.
+ */
+export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
+  const steps = { high: 14, med: 7, low: 0 }[tier] ?? 7;
+  const plain = tier === 'low';
+  const { centre, position, xz } = waterVertex();
+
+  const shade = Fn(() => {
+    const p = xz;
+    const toEye = cameraPosition.sub(positionWorld).toVar();
+    const dist = length(toEye).toVar();
+    const V = toEye.div(dist).toVar();
+    const shape = waterShape(p).toVar();
+    // Under dry land there is no water: what a cave would show is the sheet through its wall.
+    shape.x.lessThan(-1.6).discard();
+    const kind = waterKind(p).toVar();
+    const sea = kind.x, storm = water.storm;
+    const flow = shape.zw, river = smoothstep(0.08, 0.5, length(shape.zw)).toVar();
+    const t = windTime;
+
+    // THE SURFACE. Two wind-driven layers and one the current carries; a gust darkens and roughens the patch it crosses.
+    const wp = toWind(p).toVar();
+    const wind = windAt(p).z.toVar();
+    const rough = mix(mix(float(0.3), float(0.62), sea), float(0.45), river).mul(wind.mul(0.75).add(0.7)).mul(storm.mul(0.9).add(1)).toVar();
+    const slopeOf = (texel) => texel.rg.sub(0.5).mul(2);
+    const a = texture(water.ripples, wp.div(vec2(13, 17)).sub(vec2(t.mul(0.05), 0)));
+    const turned = vec2(wp.x.mul(0.92).add(wp.y.mul(0.39)), wp.y.mul(0.92).sub(wp.x.mul(0.39)));
+    const b = texture(water.ripples, turned.div(5.1).sub(vec2(t.mul(0.085), t.mul(0.012))));
+    const carried = p.div(6.5).sub(vec2(0.8, 0.6).mul(t.mul(0.05)).mul(float(1).sub(river)));
+    const c0 = fract(t.mul(0.42)), c1 = fract(t.mul(0.42).add(0.5));
+    const f0 = texture(water.ripples, carried.sub(flow.mul(c0.mul(0.37))));
+    const f1 = plain ? f0 : texture(water.ripples, carried.sub(flow.mul(c1.mul(0.37))).add(0.37));
+    const half = plain ? float(0) : abs(c0.mul(2).sub(1));
+    const run = mix(f0, f1, half).toVar();
+    const windSlope = slopeOf(a).mul(0.42).add(slopeOf(b).mul(0.26)).toVar();
+    const slope = fromWind(windSlope).mul(mix(1, 0.45, river)).add(slopeOf(run).mul(mix(0.16, 0.42, river))).mul(rough).toVar();
+    const near = float(1).sub(smoothstep(160, 420, dist));
+    const sw = swell(p, swellHeight(shape.x, sea).mul(near));
+    slope.addAssign(sw.slope);
+    const wakeUv = p.sub(wakes.origin).div(WAKE_SIZE * WAKE_STEP);
+    const inPatch = stepNode(max(abs(wakeUv.x.sub(0.5)), abs(wakeUv.y.sub(0.5))), 0.49).mul(wakes.on);
+    const wake = wakes.texture.sample(wakeUv).level(0).toVar();
+    const px = 1 / WAKE_SIZE;
+    if (!plain) {
+      const dx = wakes.texture.sample(wakeUv.add(vec2(px, 0))).level(0).r.sub(wakes.texture.sample(wakeUv.sub(vec2(px, 0))).level(0).r);
+      const dz = wakes.texture.sample(wakeUv.add(vec2(0, px))).level(0).r.sub(wakes.texture.sample(wakeUv.sub(vec2(0, px))).level(0).r);
+      slope.addAssign(vec2(dx, dz).mul(2.2).mul(inPatch));
+      slope.addAssign(rainRings(p).mul(water.rain).mul(float(1).sub(smoothstep(10, 34, dist))).mul(0.55));
+    }
+
+    // THE BED. Bent by the ripples, never by something standing nearer than the water.
+    const surfZ = positionView.z.negate().toVar();
+    const z0 = depthAt(screenUV).toVar();
+    const nv = cameraViewMatrix.mul(vec4(slope.x.negate(), 0, slope.y.negate(), 0)).xy;
+    const bend = nv.mul(vec2(1, -1)).mul(min(z0.sub(surfZ), 2.2)).mul(0.5).div(max(surfZ, 1)).toVar();
+    const uvB = onScreen(screenUV.add(bend)).toVar();
+    const dB = viewportDepthTexture(uvB).r.toVar();
+    const zB = perspectiveDepthToViewZ(dB, cameraNear, cameraFar).negate();
+    If(zB.lessThan(surfZ), () => { uvB.assign(screenUV); dB.assign(viewportDepthTexture(screenUV).r); });
+    const bed = cameraWorldMatrix.mul(vec4(getViewPosition(uvB, dB, cameraProjectionMatrixInverse), 1)).xyz.toVar();
+    const bed0 = cameraWorldMatrix.mul(vec4(getViewPosition(screenUV, viewportDepthTexture(screenUV).r, cameraProjectionMatrixInverse), 1)).xyz;
+    const touch = max(positionWorld.y.sub(bed0.y), 0).toVar(); // metres of water straight under this very pixel's bed
+    const seen = max(positionWorld.y.sub(bed.y), 0).toVar();
+    // Past the loaded ground the horizon's own flat water lies a little under this sheet: the map says how deep it truly is.
+    const deepBed = max(seen, shape.x.mul(0.95));
+    const far = smoothstep(water.loaded.sub(14), water.loaded, dist).toVar();
+    const depth = mix(mix(seen, deepBed, smoothstep(1.4, 1.9, float(SEA_LEVEL).sub(bed.y))), max(shape.x, 0.15), far).toVar();
+
+    const cosT = sqrt(float(1).sub(float(1).sub(V.y.mul(V.y)).mul(0.565)));
+    const loss = lerpKind(kind.x, kind.y, kind.z, LOSS);
+    const path = depth.div(cosT).add(depth.mul(0.45));
+    const through = exp(loss.mul(path).negate()).toVar();
+    const light = water.sunLight.mul(0.8).add(water.skyLight).toVar();
+    const web = caustics(bed).mul(float(1).sub(smoothstep(0.5, 7, seen))).mul(smoothstep(0.02, 0.35, seen)).mul(float(1).sub(far));
+    const sunShare = water.sunLight.div(max(water.sunLight.add(water.skyLight), vec3(0.001)));
+    const sand = SAND.mul(water.sunLight.add(water.skyLight)).mul(run.a.mul(0.3).add(0.85));
+    const under = mix(viewportSharedTexture(uvB, 0).rgb.mul(sunShare.mul(web.mul(1.5).sub(0.12)).add(1)), sand, far);
+    const thin = lerpKind(kind.x, kind.y, kind.z, THIN), deep = lerpKind(kind.x, kind.y, kind.z, DEEP);
+    const own = mix(thin, deep, smoothstep(0.5, 13, depth)).mul(a.a.mul(0.24).add(0.88)).mul(light).mul(storm.mul(-0.3).add(1));
+    const body = under.mul(through).add(own.mul(float(1).sub(through))).toVar();
+    // Sun through the back of a swell.
+    const facing = max(dot(V.xz.negate(), water.keyDir.xz), 0);
+    body.addAssign(thin.mul(water.sunLight).mul(smoothstep(0.1, 1, sw.lift.add(run.b.sub(0.5)))).mul(facing.mul(0.8).add(0.12)).mul(sea).mul(smoothstep(1.5, 5, depth)).mul(0.5));
+
+    // THE MIRROR.
+    const calmN = normalize(vec3(slope.x.mul(-0.55), 1, slope.y.mul(-0.55))).toVar();
+    const nv0 = max(dot(calmN, V), 0.0);
+    const fresnel = float(0.02).add(pow(float(1).sub(nv0), 5).mul(0.98)).mul(mix(0.9, 0.72, smoothstep(0.4, 1.2, rough))).toVar();
+    const R = reflect(V.negate(), calmN).toVar();
+    R.assign(normalize(vec3(R.x, max(R.y, 0.012), R.z)));
+    const sky = skyAlong(R).toVar();
+    if (!plain) {
+      const got = mirrored(steps)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 24, 900)).toVar();
+      sky.assign(mix(sky, got.rgb, got.a));
+    }
+    const lit = mix(body, sky, fresnel).toVar();
+
+    // THE SUN ON IT, OR THE MOON. Sharp flecks whose size on screen holds at any distance, thick along the light's path.
+    const octave = log2(max(dist, 3)).toVar();
+    const o0 = floor(octave), of = fract(octave);
+    const fleck = (o, shift) => {
+      const s = exp2(o).mul(0.075);
+      const g0 = texture(water.ripples, wp.div(vec2(s, s.mul(1.7))).sub(vec2(t.mul(0.35), shift)).add(shift)).level(1.5);
+      return slopeOf(g0);
+    };
+    const flecks = plain ? slopeOf(b) : mix(fleck(o0, 0.13), fleck(o0.add(1), 0.61), of);
+    const churn = fromWind(flecks.mul(rough.mul(0.5).add(0.14)));
+    const glintN = normalize(vec3(slope.x.add(churn.x).negate(), 1, slope.y.add(churn.y).negate()));
+    const H = normalize(V.add(water.keyDir));
+    const spark = smoothstep(0.9965, 0.9992, dot(glintN, H)).toVar();
+    const sheen = pow(max(dot(normalize(vec3(slope.x.mul(-0.8), 1, slope.y.mul(-0.8))), H), 0), 220);
+    const sunUp = smoothstep(-0.02, 0.08, water.keyDir.y);
+    lit.addAssign(water.keyColor.mul(spark.mul(1.5).add(sheen.mul(0.35))).mul(sunUp).mul(smoothstep(0.02, 0.4, depth)));
+
+    // FOAM. One lace at two sizes; each kind of foam only says how much of it shows.
+    const drift = fromWind(vec2(t.mul(0.05), 0));
+    const laceUv = p.sub(drift).add(slope.mul(0.35)).toVar();
+    const w0 = texture(water.webs, laceUv.div(3.1));
+    const w1 = plain ? w0 : texture(water.webs, laceUv.div(8.7).add(0.31));
+    const lace = w0.g.mul(0.55).add(w1.g.mul(0.3)).add(w0.b.mul(0.15)).toVar();
+    const shore = shape.y;
+    // Lines that roll in along the shore's own shape: sharp at the front, torn to lace behind.
+    const phase = washPhase(p, shore).add(w1.a.mul(0.1)).toVar();
+    const behind = fract(phase);
+    const reach = mix(float(2.2), float(15), sea).mul(storm.mul(0.5).add(1)).toVar();
+    const inShore = smoothstep(-1.5, 0.3, shore).mul(float(1).sub(smoothstep(reach.mul(0.35), reach, shore)));
+    const torn = smoothstep(0.3, 0.62, run.a.mul(0.5).add(w1.a.mul(0.5)));
+    const roll = float(1).sub(smoothstep(0, 0.42, behind)).mul(smoothstep(0, 0.035, behind)).mul(inShore).mul(mix(0.55, 1, torn));
+    // The rim where water touches sand, rock or a leg.
+    const rimW = mix(float(0.07), float(0.16), sea).mul(storm.add(1)).mul(w1.a.mul(0.9).add(0.55));
+    const rim = float(1).sub(smoothstep(rimW.mul(0.25), rimW, touch)).mul(float(1).sub(smoothstep(60, 140, dist))).toVar();
+    const old = float(1).sub(smoothstep(0, rimW.mul(4), touch)).mul(0.36).mul(float(1).sub(smoothstep(40, 90, dist)));
+    // White horses in a blow, streaks and boils where a river hurries.
+    const caps = smoothstep(0.35, 1.0, sw.lift.add(a.b.sub(0.5).mul(1.2)).add(wind.mul(0.35))).mul(sea).mul(smoothstep(0.25, 1, storm)).mul(0.9);
+    const speed = length(flow);
+    const streaks = smoothstep(0.56, 0.8, run.b).mul(smoothstep(0.5, 1.7, speed)).mul(0.75)
+      .add(smoothstep(0.9, 2.2, speed).mul(float(1).sub(smoothstep(0.3, 3.2, shore))).mul(0.55));
+    const want = max(max(roll.mul(0.92), old), max(caps, max(streaks, wake.b.mul(inPatch)))).toVar();
+    const laced = smoothstep(float(1).sub(want), float(1.16).sub(want.mul(0.8)), lace);
+    const foam = clamp(max(laced.mul(smoothstep(0, 0.12, want)), rim), 0, 1).mul(mix(0.92, 0.55, smoothstep(120, 420, dist))).toVar();
+    lit.assign(mix(lit, FOAM.mul(water.sunLight.add(water.skyLight)).mul(0.92), foam));
+
+    // Nothing at all at the very edge, so the sheet never ends in a line.
+    const edge = smoothstep(0, 0.035, touch).max(far);
+    lit.assign(mix(viewportSharedTexture(screenUV, 0).rgb, lit, edge));
+
+    // Out to sea it takes the air's colour as the land does, and is one with the sky where they meet.
+    const hazed = aerialNode(lit, dist, water.skyHorizon);
+    return vec4(mix(hazed, water.skyHorizon, smoothstep(900, 2700, dist)), 1);
+  });
+
+  const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: true });
+  material.positionNode = position;
+  material.colorNode = shade();
+  // The ambient pass has nothing to add to a mirror: no albedo, so no bounce.
+  material.mrtNode = mrt({ diffuseColor: vec4(0, 0, 0, 1) });
+  material.userData.centre = centre;
+  material.name = `water (${tier})`;
+  return material;
+}

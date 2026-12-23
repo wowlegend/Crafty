@@ -1,0 +1,175 @@
+import {
+  Fn, uniform, texture, vec2, vec3, vec4, float, sin, cos, exp, mix, clamp, max, abs, dot, smoothstep, fract, floor, length, positionWorld,
+} from 'three/tsl';
+import * as THREE from 'three';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP } from '../world/waterMap.js';
+import { WATER_TILE } from './waterTextures.js';
+import { WIND_DIR } from './wind.js';
+import { windTime } from './windNode.js';
+
+// What every water shader shares: the maps of the ground under the water (world/waterMap.js), the light of the hour, the
+// swell and the wash on the shore. WebGPU path only (three/tsl stays out of the boot bundle).
+
+const mapTexture = (type) => {
+  const n = WATER_MAP_SIZE * WATER_MAP_SIZE * 4;
+  const t = new THREE.DataTexture(type === THREE.HalfFloatType ? new Uint16Array(n) : new Uint8Array(n), WATER_MAP_SIZE, WATER_MAP_SIZE, THREE.RGBAFormat, type);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+};
+// Flat until the worker has drawn them (render/waterTextures.js), a moment after the world opens.
+const tile = (texel) => {
+  const data = new Uint8Array(WATER_TILE * WATER_TILE * 4);
+  for (let i = 0; i < data.length; i++) data[i] = texel[i % 4];
+  const t = new THREE.DataTexture(data, WATER_TILE, WATER_TILE, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+};
+
+/** The water's live state: textures and uniforms, one set for the page. render/WaterSurface.jsx writes them. */
+export const water = {
+  nearShape: mapTexture(THREE.HalfFloatType),
+  farShape: mapTexture(THREE.HalfFloatType),
+  farKind: mapTexture(THREE.UnsignedByteType),
+  nearOrigin: uniform(new THREE.Vector2()),
+  farOrigin: uniform(new THREE.Vector2()),
+  nearReady: uniform(0),
+  farReady: uniform(0),
+  ripples: tile([128, 128, 128, 128]),
+  webs: tile([0, 60, 60, 128]),
+  storm: uniform(0),
+  rain: uniform(0),
+  // The hour's light on a flat sheet, as a diffuse surface of albedo 1 returns it.
+  sunLight: uniform(new THREE.Color(1, 1, 1)),
+  skyLight: uniform(new THREE.Color(0.4, 0.45, 0.5)),
+  keyDir: uniform(new THREE.Vector3(0, 1, 0)),
+  keyColor: uniform(new THREE.Color(1, 1, 1)),
+  skyTop: uniform(new THREE.Color()),
+  skyMid: uniform(new THREE.Color()),
+  skyHorizon: uniform(new THREE.Color()),
+  glow: uniform(new THREE.Color(0, 0, 0)),
+  loaded: uniform(64), // metres round the eye in which the real bed is on screen
+};
+
+const W = vec2(...WIND_DIR);
+const ACROSS = vec2(-WIND_DIR[1], WIND_DIR[0]);
+/** A world (x, z) in the wind's frame, and a vector there back in the world's. */
+export const toWind = (p) => vec2(dot(p, W), dot(p, ACROSS));
+export const fromWind = (v) => W.mul(v.x).add(ACROSS.mul(v.y));
+
+/**
+ * The ground under the water at a world (x, z): vec4(its depth under the still level, signed metres to the shore, the
+ * current's x and z in metres a second). Deep open water until the maps have come in.
+ */
+export const waterShape = Fn(([xz]) => {
+  const uvN = xz.sub(water.nearOrigin).div(WATER_NEAR_STEP).add(0.5).div(WATER_MAP_SIZE).toVar();
+  const uvF = xz.sub(water.farOrigin).div(WATER_FAR_STEP).add(0.5).div(WATER_MAP_SIZE).toVar();
+  const inN = float(1).sub(smoothstep(0.42, 0.485, max(abs(uvN.x.sub(0.5)), abs(uvN.y.sub(0.5))))).mul(water.nearReady).toVar();
+  const inF = float(1).sub(smoothstep(0.45, 0.495, max(abs(uvF.x.sub(0.5)), abs(uvF.y.sub(0.5))))).mul(water.farReady);
+  // A river is narrower than the far map's texel, and where the far water is on screen at all it is water.
+  const read = texture(water.farShape, uvF).level(0);
+  const far = mix(vec4(16, 60, 0, 0), vec4(max(read.xy, vec2(1.2, 5)), read.zw), inF);
+  return mix(far, texture(water.nearShape, uvN).level(0), inN);
+});
+
+/** What kind of water lies at a world (x, z): vec3(seaness, cold, swamp), 0 to 1 each. */
+export const waterKind = Fn(([xz]) => {
+  const uvF = xz.sub(water.farOrigin).div(WATER_FAR_STEP).add(0.5).div(WATER_MAP_SIZE);
+  return mix(vec3(0.6, 0, 0), texture(water.farKind, uvF).level(0).xyz, water.farReady);
+});
+
+// The swell: degrees off the wind, wavelength, height, a share of the open sea's. Deep-water speed, slowed for the eye.
+const SWELL = [[-14, 41, 0.24], [21, 26, 0.16], [-38, 16.5, 0.1], [47, 10.3, 0.055]].map(([deg, wl, amp]) => {
+  const a = Math.atan2(WIND_DIR[1], WIND_DIR[0]) + (deg * Math.PI) / 180;
+  const k = (Math.PI * 2) / wl;
+  return { x: Math.cos(a), z: Math.sin(a), k, amp, w: Math.sqrt(9.81 * k) * 0.62 };
+});
+/** The most the swell can lift or drop the sheet in a full storm: it must stay over the far field's water. */
+export const SWELL_MAX = SWELL.reduce((s, w) => s + w.amp, 0) * 2.6;
+
+/** How high the swell runs here: the open sea's in deep water, hardly any on a pond, gone where the bed comes up. */
+export const swellHeight = (depth, sea) => mix(float(0.1), float(1), sea).mul(smoothstep(0.4, 7, depth)).mul(water.storm.mul(1.6).add(1));
+
+/** The swell at a world (x, z), `amp` from swellHeight: { disp (metres, x y z), slope (dh/dx, dh/dz), lift (-1..1) }. */
+export function swell(p, amp) {
+  let dx = float(0), dz = float(0), h = float(0), sx = float(0), sz = float(0);
+  for (const { x, z, k, amp: a, w } of SWELL) {
+    const ph = p.x.mul(x * k).add(p.y.mul(z * k)).sub(windTime.mul(w)).toVar();
+    const c = cos(ph).toVar();
+    h = h.add(sin(ph).mul(a));
+    dx = dx.add(c.mul(a * x)); dz = dz.add(c.mul(a * z));
+    sx = sx.add(c.mul(a * k * x)); sz = sz.add(c.mul(a * k * z));
+  }
+  return { disp: vec3(dx, h, dz).mul(amp), slope: vec2(sx, sz).mul(amp), lift: h.div(SWELL.reduce((s, v) => s + v.amp, 0)) };
+}
+
+/** Where along its cycle the wash is at a place: 0 to 1, rising as a front runs in. Beaches a few tens of metres apart take turns. */
+export const washPhase = (xz, shore) => shore.mul(0.16).add(windTime.mul(0.13))
+  .add(sin(xz.x.mul(0.047).add(cos(xz.y.mul(0.031)).mul(1.3))).mul(0.32)).add(sin(xz.y.mul(0.06)).mul(0.2));
+/** Metres the wash climbs over the still level at its height. */
+export const washReach = (sea) => mix(float(0.025), float(0.11), sea).mul(water.storm.mul(1.2).add(1));
+/** The lift of the sheet by the wash, metres, at `shore` metres off the waterline (negative on the sand). */
+export const wash = (xz, shore, sea) => sin(washPhase(xz, shore).mul(Math.PI * 2)).mul(washReach(sea))
+  .mul(smoothstep(-9, -3, shore)).mul(float(1).sub(smoothstep(3, 14, shore)));
+
+/**
+ * How wet the ground is at a world position, 0 dry to 1 soaked: the band the wash keeps dark, and all that lies under
+ * water. The terrain's material multiplies its albedo by mix(1, 0.62, wet) and its roughness by mix(1, 0.35, wet).
+ */
+export const shoreWetness = Fn(() => {
+  const p = positionWorld;
+  const shape = waterShape(p.xz).toVar();
+  const reach = washReach(waterKind(p.xz).x);
+  const ragged = texture(water.webs, p.xz.div(9)).level(2).a.mul(0.6).add(0.7);
+  const up = p.y.sub(SEA_LEVEL);
+  // A cave under dry land is not a beach.
+  return float(1).sub(smoothstep(reach.mul(0.9), reach.mul(2.2).add(0.05), up.div(ragged))).mul(smoothstep(-3, -1.2, shape.x));
+});
+
+/**
+ * Sunlight gathered by the ripples on the bed at a world position: 0 between the threads, about 1 on them. Two webs that
+ * slide over each other, kept where both are bright, so threads join and part as they do in clear water.
+ */
+export const caustics = (at, level = null) => {
+  const slant = at.xz.sub(water.keyDir.xz.div(max(water.keyDir.y, 0.35)).mul(at.y.sub(SEA_LEVEL)));
+  const t = windTime;
+  const a = texture(water.webs, slant.div(6.4).add(vec2(t.mul(0.021), t.mul(0.013))));
+  const b = texture(water.webs, vec2(slant.y, slant.x.negate()).div(8.3).add(vec2(t.mul(-0.017), t.mul(0.019))));
+  const x = level === null ? a.r : a.level(level).r, y = level === null ? b.r : b.level(level).r;
+  return x.mul(y).mul(3).add(x.add(y).mul(0.16));
+};
+
+/** The dome's own gradient along a direction, with the sun's glow in it. */
+export const skyAlong = (dir) => {
+  const h = max(dir.y, 0);
+  const g = mix(mix(water.skyHorizon, water.skyMid, smoothstep(0, 0.22, h)), water.skyTop, smoothstep(0.28, 0.85, h));
+  const s = max(dot(dir, water.keyDir), 0);
+  return g.add(water.glow.mul(s.pow(8)));
+};
+
+const hash2 = (p) => fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))).mul(43758.5453));
+/** Rings from raindrops: the slope they lend the sheet at a world (x, z). One drop a cell, each in its own time. */
+export const rainRings = Fn(([p]) => {
+  const out = vec2(0).toVar();
+  for (const [size, rate, ox] of [[0.62, 1.15, 0], [0.41, 1.45, 37.2]]) {
+    const q = p.div(size).add(ox);
+    const cell = floor(q), local = fract(q).sub(0.5);
+    const h = hash2(cell);
+    const age = fract(windTime.mul(rate).add(h.x.mul(7.13)));
+    const at = local.sub(hash2(cell.add(floor(windTime.mul(rate).add(h.x.mul(7.13))))).sub(0.5).mul(0.5));
+    const r = length(at).toVar();
+    const front = r.sub(age.mul(0.42)).toVar();
+    const ring = sin(front.mul(58)).mul(exp(front.mul(front).mul(-420))).mul(float(1).sub(age));
+    out.addAssign(at.div(max(r, 0.02)).mul(ring));
+  }
+  return out;
+});
+
+/** Clamp to the screen's own texels, so a bent read never leaves the picture. */
+export const onScreen = (uv) => clamp(uv, 0.002, 0.998);
