@@ -2,6 +2,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
+import { pressPoise } from '../game/poise.ts';
 import { burning, burst, charged, hanging, iced, lit, sizeOf, struck, touch, wet, type World } from './states.ts';
 
 let now = 0;
@@ -141,4 +142,12 @@ it('an Emberhusk is a fire that walks: storm blows it up, frost puts it out', ()
   expect(touch(b, 'frost', world)).toBe('steam');
   expect(burning(b, now)).toBe(false);
   expect(touch(b, 'frost', world, 'player', 0.1)).toBe('ice');
+});
+
+it('a mighty one cracked by ice reels at the next heavy, though nothing had struck it for a while', () => {
+  const boss = husk(0, 0, { elite: 'captain', maxHealth: 900, health: 900 });
+  for (let i = 0; i < 5; i++) touch(boss, 'frost', world);
+  pass(3000);
+  burst(boss, world, { x: 1, z: 0 });
+  expect(pressPoise(boss, 40, now)).toBe('broke');
 });
