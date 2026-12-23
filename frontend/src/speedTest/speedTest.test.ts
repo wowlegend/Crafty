@@ -1,5 +1,7 @@
+import { Object3D, Mesh, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 import { borrow } from './borrowed.ts';
+import { without } from './card.ts';
 import { deviceOf } from './device.ts';
 import { FRAME_MS, pictures, watchFrames, type Frame } from './frames.ts';
 import { asText, limitOf, sceneOf, slowed, spare, type SpeedResult } from './result.ts';
@@ -75,6 +77,25 @@ describe('what a scene comes to', () => {
   it('the text to paste says what was lost, what gave up and what was not measured', () => {
     const text = asText(result({ scenes: [sceneOf('walk', many(100), null)!], lost: ['fight'], tiers: [{ tier: 'high', card: null }], stoppedAt: 'night' }));
     for (const said of ['graphics lost 1x: fight', 'high lost the graphics', 'stopped at: night', 'graphics time (no WebGPU)', 'heat and battery']) expect(text).toContain(said);
+  });
+});
+
+describe('a part of the picture is taken off', () => {
+  it('with what stands in it, and all of it comes back, what was named twice over too', () => {
+    const named = (name: string, ...inside: Object3D[]) => { const o = new Mesh(); o.name = name; if (inside.length) o.add(...inside); return o; };
+    const leaves = named(''), trees = named('trees', leaves), forest = named('forest', trees), land = named('land'), scene = new Scene().add(forest, land);
+    const put = without(scene, 'trees');
+    expect([forest, trees, leaves, land].map((o) => o.layers.mask)).toEqual([0, 0, 0, 1]);
+    put();
+    expect([forest, trees, leaves].map((o) => o.layers.mask)).toEqual([1, 1, 1]);
+  });
+  it('no shadow is drawn while they are off, a cascade\'s neither, which is no light of three\'s', () => {
+    const cascade = Object.assign(new Object3D(), { shadow: { needsUpdate: false } }), scene = new Scene().add(cascade), put = without(scene, 'shadows');
+    cascade.shadow.needsUpdate = true;
+    expect(cascade.shadow.needsUpdate).toBe(false);
+    put();
+    cascade.shadow.needsUpdate = true;
+    expect(cascade.shadow.needsUpdate).toBe(true);
   });
 });
 
