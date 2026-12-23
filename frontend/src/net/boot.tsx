@@ -31,7 +31,7 @@ export function saveHome(home: Home, slot: string | null) {
   let failing = false;
   return (position?: Point): boolean => {
     const st = useGameStore.getState();
-    if (st.isCaptureMode || !st.gameStarted || !home) return false;
+    if (!st.gameStarted || !home) return false;
     const built = buildSaveData(st, { position });
     const live = st.isAlive === false ? asRespawned(built) : built;
     if (!home.id) home.id = mintWorldId();

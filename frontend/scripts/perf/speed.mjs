@@ -11,6 +11,8 @@
 //   A slowdown that is meant: `gh workflow run speed.yml -f accept=true`. From then on the new speed is what counts.
 //
 //   node scripts/perf/speed.mjs [--accept] [--self]                    in the workflow. --self: this build against itself, the noise
+//   node scripts/perf/speed.mjs --find <good>..<slow> --tiers med --scenes walk    which landing between the two made that scene slower;
+//        on the Mac: push a commit to a claude/ branch that touches this folder and says [find <good>..<slow> walk med]
 //   node scripts/perf/speed.mjs --was <build> --now <build>            two builds that are already there; tells nobody
 //        [--tiers high,med] [--scenes walk,night] [--pairs 4] [--seconds 2.5] [--size 1280x800] [--no-card] [--large 2560x1600,3840x2400] [--allow-software] [--chromium <path>]
 //   On a machine with no card, --undrawn: nothing is sent to be drawn, and the page's own work is what is compared.
@@ -20,8 +22,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import os from 'node:os';
-import { git, setStatus, sh, tryGit, api, REPO, sleep } from '../ci/_gh.mjs';
-import { carried, landings } from '../ci/guard.mjs';
+import { git, setStatus, sh, tryGit, sleep } from '../ci/_gh.mjs';
 import { CouldNotMeasure, cardOf, census, clocks, delay, launch, openPlay, serveBuild, watch } from './_page.mjs';
 import { SCENES } from './_scenes.mjs';
 import { drawnFrames, summarizeFrames } from './_playPerf.mjs';
@@ -29,6 +30,8 @@ import { DRAWN, SLOWER, compare, fails, marginOf, middle, nameOf, narrow, sortFi
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const has = (k) => process.argv.includes(k);
+const asked = /\[find (\S+\.\.\S+) (\w+) (\w+)\]/.exec(process.env.SAID ?? '');
+if (asked) process.argv.push('--find', asked[1], '--scenes', asked[2], '--tiers', asked[3]);
 const list = (k, d) => arg(k, d).split(',');
 const TIERS = list('--tiers', 'high,med'), WANT = list('--scenes', 'village,walk,storm,night,rift');
 const SECONDS = Number(arg('--seconds', '2.5')), PAIRS = Number(arg('--pairs', '4'));
@@ -204,11 +207,19 @@ async function timeAll(was, now) {
   return { all, found, crept, missing, gpu: gpu.name };
 }
 
-/** The landings of main from one commit to another that changed what is drawn, oldest first. */
+/** The landings of main from one commit to another that changed what is drawn, oldest first, each on top of the one before. From the
+ *  history itself: GitHub lists the last hundred pushes, which is less than a day. */
 function between(from, to) {
-  let units;
-  try { units = landings(api(`repos/${REPO}/activity?ref=refs/heads/main&per_page=100`), from, to)?.flatMap(carried); } catch (e) { log(`GitHub does not list the landings: ${e.message.split('\n')[0]}`); }
-  units ??= carried({ before: from, after: to });
+  const all = git('rev-list', '--topo-order', '--reverse', '--no-commit-header', '--format=%H%x09%s', `${from}..${to}`).split('\n').map((l) => l.split('\t'));
+  const units = [];
+  let at = from;
+  for (const [sha, subject] of all) {
+    const pr = /^Land #(\d+)/.exec(subject)?.[1];
+    if (!pr || tryGit('merge-base', '--is-ancestor', at, sha) === null) continue;
+    units.push({ before: at, after: sha, pr: Number(pr) });
+    at = sha;
+  }
+  if (at !== to) units.push({ before: at, after: to, pr: null });
   return units.filter((u) => tryGit('diff', '--quiet', u.before, u.after, '--', ...DRAWN) === null);
 }
 
@@ -246,7 +257,31 @@ async function keep(ref, before, state, subject) {
   for (let left = 3; ; left--) try { return git('push', '--quiet', 'origin', `${commit}:${ref}`); } catch (e) { if (!left) throw e; await sleep(10_000); }
 }
 
+/** Which landing made one scene slower, and what every build on the way took. */
+async function find(range) {
+  const [from, to] = range.split('..').map((r) => git('rev-parse', r)), [tier] = TIERS, [scene] = WANT, units = between(from, to);
+  log(`${scene} on ${tier}: ${units.map(nameOf).join(' ')}`);
+  const was = await serveBuild(buildOf(from));
+  const at = async (sha) => {
+    const now = await serveBuild(buildOf(sha));
+    try {
+      const r = (await timeTier({ was, now }, tier, [scene]))[scene];
+      if (r.missing) throw new CouldNotMeasure(`${scene} at ${sha.slice(0, 10)}`);
+      const c = compare(r.slices, 'frame');
+      log(`${sha.slice(0, 10)}: x${c.ratio}, ${c.was} to ${c.now} ms a frame`);
+      return c.ratio;
+    } finally { now.close(); }
+  };
+  try {
+    const worst = await at(to);
+    if (worst < SLOWER) return log('no slower: nothing to find');
+    const left = await narrow(units, async (sha) => await at(sha) >= 1 + (worst - 1) / 2, () => Date.now() - began < MOST_MS - STEP_MS);
+    log(`FOUND ${left.map((u) => `${nameOf(u)} (${u.after.slice(0, 10)})`).join(' or ')}`);
+  } finally { was.close(); }
+}
+
 async function main() {
+  if (arg('--find', null)) return find(arg('--find'));
   if (arg('--was', null)) { // by hand
     const r = await timeAll(resolve(arg('--was')), resolve(arg('--now', 'build')));
     console.log(`\n${table(r.all)}\n${verdict({ ...r, slow: r.found.map((f) => ({ ...f, by: ['this build'] })) }).text}`);

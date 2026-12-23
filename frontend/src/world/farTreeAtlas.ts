@@ -62,15 +62,16 @@ function crownTone(grown: GrownTree): Rgb {
  */
 export function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMap<string, GrownTree>, layers: FoliageLayers, size: number): TreeAtlas {
   const rows = ATLAS_KINDS.length;
+  const depth = new THREE.DepthTexture(ATLAS_COLUMNS * size, rows * size); // both are drawn with it, and nothing reads it after
   const make = () => {
-    const rt = new RenderTarget(ATLAS_COLUMNS * size, rows * size, { depthBuffer: true, type: THREE.UnsignedByteType, samples: 0 });
+    const rt = new RenderTarget(ATLAS_COLUMNS * size, rows * size, { depthTexture: depth, type: THREE.UnsignedByteType, samples: 0 });
     rt.texture.minFilter = THREE.LinearMipmapLinearFilter;
     rt.texture.magFilter = THREE.LinearFilter;
     rt.texture.generateMipmaps = true;
     return rt;
   };
   const camera = new THREE.OrthographicCamera(0, ATLAS_COLUMNS, rows, 0, -20, 20);
-  const leaves = foliageTextures(layers, size >= 128 ? 'high' : 'med').detail, trash: { dispose(): void }[] = [];
+  const leaves = foliageTextures(layers, size >= 128 ? 'high' : 'med').detail, trash: { dispose(): void }[] = [depth];
   const quad = new THREE.PlaneGeometry(1, 1);
   trash.push(quad);
   const scenes = { colour: new THREE.Scene(), shape: new THREE.Scene() };

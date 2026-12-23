@@ -9,6 +9,7 @@
 // which is a world switch to the world the tab holds (game/worldBoot.js).
 import type { GameState } from '../store/gameState.ts';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
+import { comingBack } from '../render/letGo.ts';
 import { noteGraphicsLost } from '../render/quality.js';
 import { switchWorld, tabNote } from './worldBoot.js';
 
@@ -78,7 +79,7 @@ export async function onDeviceLost({ gl, reopen, getState, doc = document, now =
         const next = () => {
           left -= 1;
           from = Math.min(from, now());
-          if (left > 0 && now() - from < SETTLE_MS) whenDrawnAgain(gl, next, raf); else done();
+          if ((left > 0 || comingBack()) && now() - from < SETTLE_MS) whenDrawnAgain(gl, next, raf); else done();
         };
         whenDrawnAgain(gl, next, raf);
       });

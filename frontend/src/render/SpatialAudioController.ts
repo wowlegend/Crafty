@@ -110,8 +110,7 @@ const SpatialAudioController = () => {
           sound.setBuffer(voice.buffer);
           sound.setRefDistance(distance);
           sound.setRolloffFactor(2); // volume falloff roll
-          // +/-7% pitch variation kills the "machine-gun" fatigue of repeated combat/footstep SFX. Capture-
-          // safe (this fn early-returns when `sounds` is null in capture, so no RNG runs). Stingers/motifs go
+          // +/-7% pitch variation kills the "machine-gun" fatigue of repeated combat/footstep SFX. Stingers/motifs go
           // through non-spatial playSound; a caller can pass jitter=false to pin pitch.
           const pitch = playbackRate * voice.rate;
           const rate = jitter ? pitch * (0.93 + Math.random() * 0.14) : pitch;

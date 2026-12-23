@@ -10,7 +10,6 @@ import * as THREE from 'three';
 import type { Flat, Point } from '../types/place.ts';
 import { getInput } from '../input/inputState.ts';
 import { useGameStore } from '../store/useGameStore';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { lookbookPose } from './lookbookState.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { applyLook } from '../input/touchMath.js';
@@ -34,8 +33,8 @@ let weight = 0;
 let clock = 0;
 let place: (Flat & { bearing: number }) | null = null;
 
-/** PURE. Whether the title films this frame: the player is at it (MenuSystem), no one is playing, no harness holds the camera. */
-export const titleFilms = ({ atTitle, active, capture, posed }: { atTitle: boolean; active: boolean; capture: boolean; posed: boolean }) => !!atTitle && !active && !capture && !posed;
+/** PURE. Whether the title films this frame: the player is at it (MenuSystem), no one is playing, no lookbook pose holds the camera. */
+export const titleFilms = ({ atTitle, active, posed }: { atTitle: boolean; active: boolean; posed: boolean }) => !!atTitle && !active && !posed;
 
 /** PURE. 0 to 1 with a soft start and a softer landing. */
 export const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
@@ -79,11 +78,11 @@ export function titleViewEnd(of: THREE.Camera, body: Point | null | undefined, d
   const camera = of as THREE.PerspectiveCamera;
   const s = useGameStore.getState();
   const calm = s.reducedMotion; // the player's switch, or their system's (App.jsx)
-  const films = titleFilms({ atTitle: s.atTitle, active: getInput().active, capture: isCaptureMode(), posed: !!lookbookPose() });
+  const films = titleFilms({ atTitle: s.atTitle, active: getInput().active, posed: !!lookbookPose() });
   if (films) weight = 1;
   else if (weight > 0) {
     // Only a game that began comes down; a harness that opens the gate itself gets the player's camera at once.
-    weight = s.gameStarted && delta < TOO_SLOW_S && !calm && !isCaptureMode() && !lookbookPose() ? Math.max(0, weight - Math.min(delta, 0.1) / DESCENT_S) : 0;
+    weight = s.gameStarted && delta < TOO_SLOW_S && !calm && !lookbookPose() ? Math.max(0, weight - Math.min(delta, 0.1) / DESCENT_S) : 0;
   }
   if (weight === 0) { place = null; return; }
   if (!body || !(body.y > -50)) return;

@@ -70,7 +70,7 @@ beforeEach(() => {
   t = 0; mobs = [];
   resetInput();
   useGameStore.setState({ ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endingPending: false, isWebGLContextLost: false, gameStarted: true, atTitle: false,
-    isCaptureMode: false, isAlive: true, addNotification: () => {}, getMobGroundLevel: () => 50 });
+    isAlive: true, addNotification: () => {}, getMobGroundLevel: () => 50 });
   playerFight.kit = { style: 'sword', moves: {} };
   render(<Player isWorldBuilt />);
   setActive(true);

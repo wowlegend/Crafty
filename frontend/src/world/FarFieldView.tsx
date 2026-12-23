@@ -16,7 +16,7 @@
 // player. So real terrain and its impostor never overlap, and there is no sink to get wrong.
 //
 // Rebuilt ONLY when the player crosses a FAR_RECENTRE cell (HORIZON_RECENTRE for the horizon ring; snapCentre), never
-// per frame — the geometry is a pure function of that cell, so a ring does not swim and a capture (pinned player)
+// per frame — the geometry is a pure function of that cell, so a ring does not swim and a player who stands still
 // settles to one picture. A rebuild runs a few rows a frame into back buffers and is published whole (stepRing), so it
 // never costs one frame the whole sampling; the index is built once (QUEUE R3.10). The mask is rebuilt only when the
 // loaded set's version or the player's chunk changes.

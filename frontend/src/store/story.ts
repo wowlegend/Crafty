@@ -1,0 +1,62 @@
+// story.ts: the quests and the road through the story, the treasure in the wild, and the ears the quest log lends the rest of the game.
+import type { Journal } from '../QuestSystem.tsx';
+import type { Line } from '../i18n/i18n.ts';
+import type { Teller } from '../missions/secrets/tales.ts';
+import type { Triple } from '../types/place.ts';
+import type { NeighbourRole } from '../world/hubLayout.ts';
+import type { ComponentType } from 'react';
+import type { AddNotification, Published, QuestSpine, SetState, ShrineKey, Slice, SpinePlace } from './gameState.ts';
+
+export interface StoryFields {
+  /** The treasure in the wild, shut (QuestSystem.jsx); `resolved` once the ground under it was known. */
+  treasureChestsList: { id: number; position: Triple; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
+  openNearbyChest: Published<() => unknown>;
+  /** The Journal as it is saved (QuestSystem.jsx). */
+  questState: Partial<Journal> | null;
+  questSpine: QuestSpine | null;
+  spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number; /** A village story's teller, in place of a beat (missions/secrets/tales.ts). */ tale?: Teller } | null;
+  /** What the story has to say when the player talks to `who`: it took the talk, it only reminds, or it has nothing. */
+  spineTalk: Published<(role: NeighbourRole | undefined, who: string) => 'took' | 'wait' | null>;
+  spineViews: { Card: ComponentType; Objective: ComponentType; open(spine: QuestSpine | null): boolean; target(spine: QuestSpine | null): SpinePlace | null } | null;
+  /** What a new player's first fight asks of them now, a dictionary key (night/firstFight.ts). */
+  coach: Line | null;
+  addNotification: AddNotification | null;
+  onSpellCast: Published<() => void>;
+  onSpellHit: Published<() => void>;
+  onBlockPlace: Published<() => void>;
+  onBlockBreak: Published<() => void>;
+  onChestOpen: Published<() => void>;
+  onPlayerDeath: Published<() => void>;
+  onNightSurvived: Published<() => void>;
+  onLevelChanged: Published<(level: number) => void>;
+}
+export interface StoryTakes {
+  setQuestState: [journal: StoryFields['questState']];
+}
+
+export const story = (set: SetState) => ({
+  // The quest log's own record, as it is saved: the log owns the working copy (QuestSystem.tsx).
+  questState: null,
+  setQuestState: (qs) => set({ questState: qs }),
+  // The spine's record (night/questSpine.ts), saved with it; the line its card shows; and what the night's chunk lends, null until it is in.
+  questSpine: null,
+  spineCard: null,
+  spineTalk: null,
+  spineViews: null,
+  // The first fight's line (night/firstFight.ts).
+  coach: null,
+  // One list for as long as nothing in it changes, so no reader makes a new empty one of its own at every look.
+  treasureChestsList: [],
+  openNearbyChest: null,
+
+  // The quest log's ears, null until it mounts.
+  addNotification: null,
+  onSpellCast: null,
+  onSpellHit: null,
+  onBlockPlace: null,
+  onBlockBreak: null,
+  onChestOpen: null,
+  onPlayerDeath: null,
+  onNightSurvived: null,
+  onLevelChanged: null,
+}) satisfies Slice;

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
-import { isCaptureMode, getCaptureOpts } from '../devtest/captureMode.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { useT } from '../i18n/i18n.ts';
@@ -23,9 +22,8 @@ import { GuardPad } from './touch/GuardPad.tsx';
 import { useFoeNear } from './touch/fightNow.ts';
 
 /**
- * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Capture-safe + desktop-inert
- * BY CONSTRUCTION: under capture it renders the static surface only for a fixture that asks for it
- * (getCaptureOpts().showTouch); in play, only on touch devices. It writes ONLY through setIntent / setActive /
+ * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Desktop-inert
+ * BY CONSTRUCTION: it renders only on touch devices. It writes ONLY through setIntent / setActive /
  * store.performVerb -- NEVER reads the browser pointer-lock element (single-active-authority) and
  * NEVER setState per move (Game-Loop-Isolation, trap-6). The visible glyphs live in
  * <TouchControlsSurface> (pointerEvents:none); the transparent data-touch-btn hit-areas, aligned to
@@ -33,9 +31,6 @@ import { useFoeNear } from './touch/fightNow.ts';
  */
 interface Covered { powersOpen: boolean; otherPanelOpen: boolean }
 export default function TouchControls({ powersOpen = false, otherPanelOpen = false }: Partial<Covered>) {
-  if (isCaptureMode()) {
-    return getCaptureOpts().showTouch ? <TouchControlsSurface /> : null;
-  }
   if (!isTouchDevice()) return null;
   return <TouchControlsLive powersOpen={powersOpen} otherPanelOpen={otherPanelOpen} />;
 }
