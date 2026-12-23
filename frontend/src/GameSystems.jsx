@@ -198,7 +198,7 @@ export const DeathScreen = ({ onRespawn }) => {
         >
             <m.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
                 <Panel variant="raise" className="text-center px-10 py-8 max-w-sm">
-                    <h1 className="font-display text-5xl font-bold text-danger mb-2" style={{ textShadow: '3px 3px 0 var(--ui-ink)' }}>
+                    <h1 className="font-display text-5xl font-bold text-danger mb-2" style={{ textShadow: '3px 3px 0 rgb(var(--ui-ink))' }}>
                         {t('overlay.died')}
                     </h1>
                     <p className="text-text-muted mb-6">{t('overlay.deathLine')}</p>
@@ -234,7 +234,7 @@ export const VictoryOverlay = ({ onDismiss }) => {
         >
             <m.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
                 <Panel variant="raise" className="text-center px-10 py-8 max-w-md">
-                    <h1 className="font-display text-5xl font-bold text-warn mb-2" style={{ textShadow: '3px 3px 0 var(--ui-ink)' }}>
+                    <h1 className="font-display text-5xl font-bold text-warn mb-2" style={{ textShadow: '3px 3px 0 rgb(var(--ui-ink))' }}>
                         {t('overlay.victory')}
                     </h1>
                     <p className="text-text-muted mb-6 max-w-sm mx-auto">{t('overlay.victoryLine')}</p>

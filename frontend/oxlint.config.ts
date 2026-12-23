@@ -50,6 +50,10 @@ const GAME = [
     selector: 'Literal[value=/rgba\\(\\s*var\\(/], TemplateElement[value.raw=/rgba\\(\\s*var\\(/]',
     message: 'write rgb(var(--ui-name) / 0.5): a --ui-* colour is space-separated numbers, which rgba( , ) does not take',
   },
+  {
+    selector: 'Literal[value=/(^|[^(])var\\(--ui-/]',
+    message: 'write rgb(var(--ui-name)): a --ui-* colour is three bare numbers, no colour until rgb() is round it',
+  },
 ];
 
 // Every word on screen comes from t(), or a Chinese player reads English. Not seen: a word kept in a table or a state
