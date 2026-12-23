@@ -443,6 +443,9 @@ export function buildNodePostChain(
 
 export type PostChain = ReturnType<typeof buildNodePostChain>;
 
+/** Of the points a frame would shade (`?points=0.67`), how many it does: TAAU rebuilds the rest. All of them until that is known to look the same. */
+const SHARE = Math.min(1, Math.max(0.25, Number(new URLSearchParams(globalThis.location?.search ?? '').get('points')) || 1));
+
 /** The share of the canvas's size the world is shaded at (render/pixelBudget.js renderScaleFor), and with it the
  *  ambient-lit frame and the ambient pass, so TAAU rebuilds the frame at the canvas's size from fewer shaded pixels.
  *  Only a chain with TAAU can rebuild it: any other stays whole. */
@@ -558,7 +561,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.world.camera = state.camera;
     if (chain.temporal) chain.temporal.camera = state.camera;
     // The world is shaded at the tier's pixel budget whatever the canvas draws (GameScene's upscaled dpr).
-    applyRenderScale(chain, budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1);
+    applyRenderScale(chain, (budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1) * Math.sqrt(window.__craftyShare ?? SHARE));
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
     const off = window.__craftyPasses; // scripts/perf/play-perf.mjs, to price one pass

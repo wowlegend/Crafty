@@ -21,7 +21,6 @@ const S = 0x80, D = 0x8, U = 0x40, INDIRECT = 0x100, SRC = 0x4, INDEX = 0x10; //
 /** How far the tufts stand close, how far the wider ones reach beyond, and the least points a blade covers, by tier (quality.js). */
 export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9 }, med: { reach: 16, end: 44, least: 1.45 }, high: { reach: 21, end: 62, least: 1.35 } };
 
-const NOTHING = new Uint32Array(4);
 /** Which fields a draw takes: all, or for the price of a part of it only the leaves, none, or all with no point of theirs filled in. */
 const DRAWS: Record<'draw' | 'empty' | 'points' | 'leaves', [number, number]> = { draw: [0, 2], empty: [0, 0], points: [0, 2], leaves: [1, 2] };
 
@@ -98,7 +97,7 @@ export class Sward {
     const enc = device.createCommandEncoder({ label: 'sward' });
     // what was seen is kept for six pictures and then six more, in two books that take turns
     if (this.frame % 6 === 0) { this.book = 1 - this.book; for (const { b } of fields) enc.clearBuffer(b.seen[this.book]); }
-    for (const { b } of fields) device.queue.writeBuffer(b.near, 0, NOTHING);
+    for (const { b } of fields) enc.clearBuffer(b.near, 0, 16);
     const maps = (['height', 'shape', 'tip', 'root'] as const).map((k) => { const t = (coverMap.textures as Record<string, THREE.Texture>)[k]; renderer.initTexture(t); return backend.get(t).texture; });
     if (this.maps?.key !== maps[0]) this.maps = { key: maps[0], group: device.createBindGroup({ layout: kit.layouts.choose, entries: [{ buffer: kit.frame }, { buffer: grass.b.near }, { buffer: kit.tufts }, ...maps.map((t) => t.createView()), kit.smooth].map((resource, binding) => ({ binding, resource })) }) };
     const work = enc.beginComputePass({ label: 'sward' }), run = (pipe: GPUComputePipeline, x: number, y: number, z: number, ...g: GPUBindGroup[]) => { work.setPipeline(pipe); g.forEach((q, i) => work.setBindGroup(i, q)); work.dispatchWorkgroups(x, y, z); };

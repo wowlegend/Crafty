@@ -95,7 +95,7 @@ jobs:
   price:
     if: contains(github.event.head_commit.message, '[price]')
     runs-on: macos-26
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -109,7 +109,7 @@ jobs:
       - shell: bash --noprofile --norc {0}
         run: |
           mkdir -p ../vista-out; sleep 45; uptime
-          for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --size 2560x1600 --only grass --places field --shots ../vista-out; done
+node scripts/perf/card-parts.mjs
           uptime
       - name: Publish the pictures
         if: always()
