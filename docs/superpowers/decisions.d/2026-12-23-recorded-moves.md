@@ -37,3 +37,17 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
 - What goes on six or eight legs (spider, skitterling) has no recording and plays no clip: `src/motion/crawl.ts` gives each foot a place on the ground that it
   keeps until the body has left it behind and its turn in the stride has come, so it scuttles, sidles, turns and climbs without a sliding foot. What it does
   with that body (rear, slam, crouch, spring, reel, die on its back) is `src/render/crawling.ts`. The clips in its model are no longer played.
+- A limb is laid by its hinge, and the hinge's side at rest is said (`bends` in `sculpt/rig.py`), not guessed from where the knee or elbow points in that
+  frame. Guessed, nearly every move had a frame where an arm or a leg spun half round about itself, and where a blow settled into the guard the blade
+  whipped round at up to 100 m/s. `livingBody.test.js` reads every pack for it.
+- The great sword, the hammer and the spear are carried in two hands all day (`moves/_two.py`); the axe is swung in one and stays so. The second fist slides
+  along the shaft to where that arm reaches, so it never hovers beside it. Stops, turns and leaps are recorded with one hand: the two-handed rest is worn over them.
+- A blend turns each arm for itself, so between two blows a second fist left the shaft. A clip now says from when to when both fists hold (`both`), and the body puts
+  the left one back where the clip has it as the right one sees it (`clasp` in `life.ts`); out of that arm's reach both hands come in.
+- **In the water** the body goes by the water's face, not by its soles: it treads with its shoulders at the face, lies in it to swim, along the slope of
+  the wave, and dives the way it goes. The front crawl and the treading are written (`scripts/art/motion/strokes.py`): there was no recording of either, and
+  a falling pose stood in. The breaststroke, a recording, is the diver's.
+- A swimmer now rides the waves (`src/game/swim.ts`). The water's hold lagged a wave by half a metre, so a crest threw a swimmer into the air and a trough
+  put them under; and once under, a gaze a little below level, as it is all the time from behind, kept them there. Only looking down to dive takes one under.
+- What the hands hold goes to the back to swim, climb and glide (`src/net/ui/stow.ts`), and comes back for a blow.
+- A block is set down with the free hand at arm's length. It was the press of a button with the sword hand, and from behind nothing showed.

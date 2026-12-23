@@ -38,9 +38,15 @@ test('the ship: boarded from the dock, sailed out and turned, let go and left', 
   await page.keyboard.press('KeyG');
   await expect.poll(async () => (await ship(page)).steering).toBe(false);
   await expect.poll(async () => Math.abs((await ship(page)).way), { timeout: 40000 }).toBeLessThan(out.way * 0.6);
-  const lies = await ship(page);
+  // She still runs on: the store's own record is up to two seconds behind her, and a save brings it up to her.
+  const lies = await page.evaluate(() => {
+    const st = window.useGameStore.getState(), p = st.playerRigidBodyRef.current.translation();
+    st.saveActiveWorld({ x: p.x, y: p.y, z: p.z });
+    const door = window.__craftyTest.call('ship'), { x, z } = door.hull();
+    return { x, z, aboard: door.aboard(), saved: window.useGameStore.getState().ship };
+  });
   expect(lies.aboard).toBe(true);
-  expect(Math.hypot(lies.saved.x - lies.x, lies.saved.z - lies.z), 'where she lies is not what a save would keep').toBeLessThan(12);
+  expect(Math.hypot(lies.saved.x - lies.x, lies.saved.z - lies.z), 'where she lies is not what a save keeps').toBeLessThan(0.1);
 
   // Put over the side, the player is in the water and not dragged back.
   await page.evaluate(({ x, z }) => window.useGameStore.getState().playerRigidBodyRef.current.setTranslation({ x: x + 14, y: 29, z }, true), lies);

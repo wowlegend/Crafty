@@ -247,7 +247,7 @@ class Shell:
     def __init__(self, name, voxel=0.012, tris=800, kind='body', soft=0.035, edge=0.006, ao=1.0, light=1.0, warp=None):
         self.name, self.voxel, self.tris, self.kind = name, voxel, tris, kind
         self.soft, self.edge, self.ao, self.light, self.warp = soft, edge, ao, light, warp
-        self.ops = []     # (op, prim, k, colour, bone)
+        self.ops, self.box = [], None  # (op, prim, k, colour, bone)
         self.paints = []  # (prim, colour, feather, strength)
 
     def _push(self, op, prim, colour, bone, k, sym):
@@ -275,7 +275,14 @@ class Shell:
             self.paints.append((prim.mirrored(), c, feather, strength))
         return self
 
+    def within(self, lo, hi):
+        """The box this shell is all inside, where its forms are cut from something far larger."""
+        self.box = V(lo), V(hi)
+        return self
+
     def bounds(self):
+        if self.box:
+            return self.box
         lo, hi = np.full(3, BIG), np.full(3, -BIG)
         for op, prim, *_ in self.ops:
             if op == 'add':

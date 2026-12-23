@@ -71,7 +71,7 @@ describe('E4 — arriving at the lair lands a beat, not just a toast', () => {
   });
 
   it('SHAKES THE CAMERA — not the damage vignette, which is what it used to do', () => {
-    // setScreenShake drives DamageOverlay's intensity, i.e. the RED DAMAGE VIGNETTE. The arrival used to
+    // screenShake drives DamageOverlay's intensity, i.e. the RED DAMAGE VIGNETTE. The arrival used to
     // paint the take-damage cue over the climax, so the player read "I am being hurt" at the moment the
     // beat exists to make them stop. This gate asserted the wrong thing and stayed green through it.
     _resetShake();
@@ -104,7 +104,7 @@ describe('E4 — arriving at the lair lands a beat, not just a toast', () => {
   });
 
   it('the shake decays on its own, with no timeout to forget', () => {
-    // There used to be a setTimeout clearing setScreenShake after 900ms. Trauma decays itself, frame-rate
+    // There used to be a setTimeout clearing screenShake after 900ms. Trauma decays itself, frame-rate
     // independently, so the clear cannot be missed, double-fired, or leak past an unmount.
     _resetShake();
     spawn();
@@ -137,8 +137,8 @@ describe('E4 — the beat is suppressed where it would do harm', () => {
     expect(useGameStore.getState().hitstopUntil).toBe(0);
   });
 
-  it('does not fire in a game that has already been won', () => {
-    arm({ gameWon: true });
+  it('does not fire once the dragon is slain', () => {
+    arm({ bossDefeated: true });
     spawn();
     expect(useGameStore.getState().hitstopUntil).toBe(0);
   });

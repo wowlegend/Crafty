@@ -49,6 +49,9 @@ export interface Flight extends Point {
   tilt?: number;
   over?: boolean;
 }
+/** How far from `a` a house or a landmark stands on the way to `b`, metres, or null: the ground the bodies read knows none of them (PowersRig.tsx). */
+export const walls: { met: ((a: Point, b: Point) => number | null) | null } = { met: null };
+
 export const flights: Flight[] = [];
 
 /** An element on the ground. */

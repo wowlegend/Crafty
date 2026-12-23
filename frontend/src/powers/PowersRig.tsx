@@ -2,6 +2,7 @@
 // draws them (fx/draw.ts). A lazy chunk (PowersSlot.tsx); the looks come with it for the renderer that draws.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
@@ -30,7 +31,9 @@ import { Shades } from './fx/Shades.tsx';
 import { stepFields } from './fields.ts';
 import { eye, readEye } from './eye.ts';
 import { carryStep, clearSpells, held, hooks, press, release, releaseAll, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
-import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
+import { clearStage, flights, patches, pictures, runDue, walls } from './stage.ts';
+import { friendCast } from './friends.ts';
+import { makeStructureProbe } from '../world/structureColliders.ts';
 import { smoulder, touch, type Way } from './states.ts';
 import { skyWeather } from '../render/skyWeather.js';
 import { openWaterFace } from '../world/openWater.ts';
@@ -71,6 +74,12 @@ export function PowersRig({ looks }: { looks: Looks }) {
   const camera = useThree((s) => s.camera);
   const keep = useRef({ smoulder: 0, sky: 0, wasAlive: true });
   const drawHeld = useHeldPowers(looks);
+  const { world: solid, rapier } = useRapier();
+  useEffect(() => {
+    walls.met = makeStructureProbe(solid, rapier);
+    useGameStore.setState({ friendSpell: (spell, [x, y, z], [dx, dy, dz]) => friendCast(spell, { x, y, z }, { x: dx, y: dy, z: dz }) });
+    return () => { walls.met = null; useGameStore.setState({ friendSpell: null }); };
+  }, [solid, rapier]);
 
   useEffect(() => {
     hooks.thrown = thrown;

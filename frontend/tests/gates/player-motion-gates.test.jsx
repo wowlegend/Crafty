@@ -72,7 +72,7 @@ function box(x, y, z, hx, hy, hz) {
 }
 
 const initial = useGameStore.getInitialState();
-const CLEAR = { ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), victoryPending: false, isWebGLContextLost: false };
+const CLEAR = { ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endingPending: false, isWebGLContextLost: false };
 beforeEach(() => {
   useGameStore.setState(initial, true);
   h.world = new RAPIER.World({ x: 0, y: -30, z: 0 });
@@ -188,6 +188,29 @@ describe.each([60, 120, 144])('at %i Hz', (hz) => {
     expect(flat(at(), rose), 'the body slid off from where it rose').toBeLessThan(0.1);
     expect(smear, 'the view stood off the eye').toBeLessThan(0.2);
   });
+});
+
+it('a heavy blade on its way down when the player falls does not land after they rise', () => {
+  const landed = [];
+  const none = () => null;
+  GameMethods.powers = new Proxy({ down: () => { landed.push(t); return true; }, floats: () => false }, { get: (own, k) => own[k] ?? none });
+  try {
+    standPlayer();
+    useGameStore.setState({ equipment: { ...useGameStore.getState().equipment, weapon: 'Worldbreaker' } });
+    const swing = () => act(() => { for (const type of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(type, { code: 'KeyT', bubbles: true })); });
+    swing();
+    expect(landed.length, 'SETUP: its weight comes down later').toBe(0);
+    run(0.4);
+    expect(landed.length, 'SETUP: it never landed').toBe(1);
+    run(1);
+    swing();
+    run(0.05);
+    act(() => { useGameStore.setState({ isAlive: false }); });
+    run(1);
+    act(() => { useGameStore.setState({ isAlive: true }); setActive(true); }); // as the HUD does at once on a touch screen
+    run(1);
+    expect(landed.length).toBe(1);
+  } finally { delete GameMethods.powers; }
 });
 
 it('dying as a beast, the player rises looking out of their own eyes', () => {

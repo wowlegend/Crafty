@@ -137,3 +137,12 @@ describe('spell quests count spells that land on an enemy', () => {
     expect(quest(result, 'archmage').description).toMatch(/land 100 spells/i);
   });
 });
+
+// Every world is loaded before the Journal mounts, so what it finds is what an older save kept.
+it('a save whose counts are not all there still counts', () => {
+  useGameStore.setState({ questState: { stats: { kills: 24 } } });
+  const { result } = renderHook(() => useQuestSystem());
+  act(() => { emitMobKill('zombie', [0, 50, 0]); });
+  expect(result.current.stats).toMatchObject({ kills: 25, spells: 0, kills_by_type: { zombie: 1 } });
+  expect(result.current.unlockedAchievements).toContain('serial_killer');
+});

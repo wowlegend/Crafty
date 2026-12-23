@@ -19,15 +19,18 @@ const runOf = (id: string) => missionRuns()[id] as MissionRun as never;
 export function MissionScene() {
   const id = useGameStore((s) => s.missionHere);
   const sun = useGameStore((s) => hasPower('sunstone', s));
-  const won = useGameStore((s) => s.gameWon);
+  // The dragon's own winners were promised their stones before the giant had come (missions/rematch.ts).
+  const won = useGameStore((s) => s.gameWon || (s.missions?.rematch as { told?: boolean } | undefined)?.told === true);
   const at = MISSIONS.find((m) => m.id === id);
-  const site = at && missionRuns()[at.id]?.site();
   return (
     <>
-      {at && site ? <at.Scene key={`${id}:${site.x}:${site.z}`} run={runOf(at.id)} /> : null}
+      {MISSIONS.map((m) => {
+        const site = at && (m.id === id || m.id === at.within) ? missionRuns()[m.id]?.site() : null;
+        return site ? <group name={`mission-${m.id}`} key={`${m.id}:${site.x}:${site.z}`}><m.Scene run={runOf(m.id)} /></group> : null;
+      })}
       {MISSIONS.map((m) => {
         const far = missionRuns()[m.id]?.site();
-        return m.Far && far ? <m.Far key={`${m.id}:${far.x}:${far.z}`} run={runOf(m.id)} /> : null;
+        return m.Far && far ? <group name={`mission-${m.id}`} key={`${m.id}:${far.x}:${far.z}`}><m.Far run={runOf(m.id)} /></group> : null;
       })}
       <PetScene />
       <Shot />

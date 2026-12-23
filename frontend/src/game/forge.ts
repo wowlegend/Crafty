@@ -9,10 +9,11 @@
  * loot by its name ('Leather', 'Iron Nugget', 'Emerald'), so the drops the night pays are what the armour costs.
  * The goods stay listed, to be bought as often as the player pays.
  */
-import { RELIC_MAX_TIER, relicByName, relicTier } from './relics.ts';
+import { RELIC_MAX_TIER, isRelic, relicTier, type RelicName } from './relics.ts';
 import { inSession } from '../net/role.ts';
+import type { BagKey, BlockKey, ItemName } from '../data/items.ts';
+import type { Counts } from '../store/gameState.ts';
 
-type Counts = Record<string, number>;
 type Bag = 'blocks' | 'tools' | 'magic';
 type ArmourSlot = 'offhand' | 'head' | 'chest' | 'boots';
 
@@ -20,8 +21,8 @@ type ArmourSlot = 'offhand' | 'head' | 'chest' | 'boots';
 export interface Buyer {
   inventory?: Partial<Record<Bag, Counts>>;
   coins?: number;
-  equipment?: Partial<Record<ArmourSlot | 'weapon' | 'relic', string | null>>;
-  relicTiers?: Counts;
+  equipment?: Partial<Record<ArmourSlot | 'weapon' | 'relic', ItemName | null>>;
+  relicTiers?: Partial<Record<RelicName, number>>;
   chests?: ReadonlyMap<string, { inventory?: Counts }>;
 }
 
@@ -29,24 +30,25 @@ interface Price {
   readonly blocks: Readonly<Counts>;
   readonly coins: number;
 }
-interface Listed<L extends string, P = Price> { readonly id: string; readonly line: L; readonly give: string; readonly count: number; readonly price: P }
+interface Listed<L extends string, Give extends BagKey, P = Price> { readonly id: string; readonly line: L; readonly give: Give; readonly count: number; readonly price: P }
 /** `blade` is the one she reforges, which the price takes too. */
 export type Offer =
-  | (Listed<'weapon', Price & { readonly blade: string | null }> & { readonly tier: number })
-  | (Listed<'relic'> & { readonly tier: number })
-  | (Listed<'armour'> & { readonly slot: ArmourSlot; readonly tier: number })
-  | Listed<'goods'>;
+  | (Listed<'weapon', Blade, Price & { readonly blade: Blade | null }> & { readonly tier: number })
+  | (Listed<'relic', RelicName> & { readonly tier: number })
+  | (Listed<'armour', Armour> & { readonly slot: ArmourSlot; readonly tier: number })
+  | Listed<'goods', BlockKey>;
 export interface Short { key: string; need: number; have: number }
 /** `reason` is 'stale' when the id is no longer listed, 'short' when it cannot be paid, and `short` says what is missing. */
 export type Sale<S> = { ok: true; state: S; short?: undefined; reason?: undefined } | { ok: false; state: S; short: Short[]; reason: 'stale' | 'short' };
 
 /** The blades the Forge reforges, weakest first (damage in game/equipment.js). */
-export const WEAPON_LINE = Object.freeze(['sword', 'Stone Sword', 'Iron Sword', 'Diamond Sword']);
+export const WEAPON_LINE = Object.freeze(['sword', 'Stone Sword', 'Iron Sword', 'Diamond Sword'] as const);
+type Blade = (typeof WEAPON_LINE)[number];
 
 const price = (blocks: Counts, coins: number): Price => Object.freeze({ blocks: Object.freeze(blocks), coins });
 
 // The price of making each blade. The sword is sold only to a player holding no blade at all.
-const WEAPON_PRICE: Readonly<Record<string, Price>> = Object.freeze({
+const WEAPON_PRICE: Readonly<Record<Blade, Price>> = Object.freeze({
   sword: price({ wood: 4 }, 0),
   'Stone Sword': price({ stone: 4 }, 10),
   'Iron Sword': price({ iron: 4 }, 30),
@@ -54,16 +56,17 @@ const WEAPON_PRICE: Readonly<Record<string, Price>> = Object.freeze({
 });
 
 /** The armour the Forge makes, per equipment slot, weakest first (stats in store/useGameStore.jsx EQUIPMENT_STATS). */
-export const ARMOUR_LINES: Readonly<Record<ArmourSlot, readonly string[]>> = Object.freeze({
-  offhand: Object.freeze(['Wooden Shield', 'Iron Shield', 'Diamond Shield']),
-  head: Object.freeze(['Leather Helmet', 'Iron Helmet', 'Diamond Helmet']),
-  chest: Object.freeze(['Leather Chestplate', 'Iron Chestplate', 'Diamond Chestplate']),
-  boots: Object.freeze(['Leather Boots', 'Iron Boots', 'Diamond Boots']),
-});
+export const ARMOUR_LINES = Object.freeze({
+  offhand: Object.freeze(['Wooden Shield', 'Iron Shield', 'Diamond Shield'] as const),
+  head: Object.freeze(['Leather Helmet', 'Iron Helmet', 'Diamond Helmet'] as const),
+  chest: Object.freeze(['Leather Chestplate', 'Iron Chestplate', 'Diamond Chestplate'] as const),
+  boots: Object.freeze(['Leather Boots', 'Iron Boots', 'Diamond Boots'] as const),
+} satisfies Record<ArmourSlot, readonly ItemName[]>);
+type Armour = (typeof ARMOUR_LINES)[ArmourSlot][number];
 
 // The price of each piece: hide and string for leather, mined iron and the nuggets the night's dead drop for iron, mined
 // diamond and an emerald for diamond, each tier near the blade of its metal.
-const ARMOUR_PRICE: Readonly<Record<string, Price>> = Object.freeze({
+const ARMOUR_PRICE: Readonly<Record<Armour, Price>> = Object.freeze({
   'Wooden Shield': price({ wood: 6 }, 0),
   'Leather Helmet': price({ Leather: 3, String: 2 }, 0),
   'Leather Chestplate': price({ Leather: 5, String: 3 }, 5),
@@ -86,7 +89,7 @@ const RELIC_PRICE: Readonly<Record<number, Price>> = Object.freeze({ 2: price({ 
  * sand a block, the chest at eight wood, so no purchase gives more blocks than it spends. The lantern, the night's light
  * (W3-A L3), costs a night's mining and a little of its coin.
  */
-export const GOODS: readonly Listed<'goods'>[] = Object.freeze([
+export const GOODS: readonly Listed<'goods', BlockKey>[] = Object.freeze([
   Object.freeze({ id: 'goods:chest', line: 'goods', give: 'chest', count: 1, price: price({ wood: 8 }, 0) }),
   Object.freeze({ id: 'goods:cobblestone', line: 'goods', give: 'cobblestone', count: 4, price: price({ stone: 4 }, 0) }),
   Object.freeze({ id: 'goods:glass', line: 'goods', give: 'glass', count: 4, price: price({ sand: 4 }, 0) }),
@@ -108,20 +111,20 @@ const count = (v: unknown) => {
   const n = Math.floor(Number(v));
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
-const heldIn = (state: Buyer | null | undefined, bag: Bag, key: string) => count(state?.inventory?.[bag]?.[key]);
-const holds = (state: Buyer | null | undefined, slot: ArmourSlot | 'weapon', item: string) => state?.equipment?.[slot] === item || BAGS.some((bag) => heldIn(state, bag, item) > 0);
-const holdsBlade = (state: Buyer | null | undefined, blade: string) => holds(state, 'weapon', blade);
+const heldIn = (state: Buyer | null | undefined, bag: Bag, key: BagKey) => count(state?.inventory?.[bag]?.[key]);
+const holds = (state: Buyer | null | undefined, slot: ArmourSlot | 'weapon', item: ItemName) => state?.equipment?.[slot] === item || BAGS.some((bag) => heldIn(state, bag, item) > 0);
+const holdsBlade = (state: Buyer | null | undefined, blade: Blade) => holds(state, 'weapon', blade);
 // A chest is the player's own store, so an item kept there is owned; with friends in the world it may be anyone's.
-const stores = (state: Buyer | null | undefined, item: string) => {
+const stores = (state: Buyer | null | undefined, item: ItemName) => {
   const chests = state?.chests;
   if (!chests || typeof chests.values !== 'function' || inSession()) return false;
   for (const c of chests.values()) if (count(c?.inventory?.[item]) > 0) return true;
   return false;
 };
-const owns = (state: Buyer | null | undefined, slot: ArmourSlot | 'weapon', item: string) => holds(state, slot, item) || stores(state, item);
+const owns = (state: Buyer | null | undefined, slot: ArmourSlot | 'weapon', item: ItemName) => holds(state, slot, item) || stores(state, item);
 
 /** The highest blade on the line the player owns, in hand, in any bag or in a chest, or null. */
-export function bestBlade(state: Buyer | null | undefined): string | null {
+export function bestBlade(state: Buyer | null | undefined): Blade | null {
   return WEAPON_LINE.findLast((blade) => owns(state, 'weapon', blade)) ?? null;
 }
 
@@ -138,7 +141,7 @@ function weaponOffer(state: Buyer): Offer | null {
 
 function relicOffer(state: Buyer): Offer | null {
   const name = state?.equipment?.relic;
-  if (!name || !relicByName(name)) return null;
+  if (!isRelic(name)) return null;
   const tier = relicTier(state.relicTiers, name) + 1;
   if (tier > RELIC_MAX_TIER) return null;
   return { id: `relic:${name}:${tier}`, line: 'relic', give: name, count: 1, tier, price: RELIC_PRICE[tier] };
@@ -146,7 +149,7 @@ function relicOffer(state: Buyer): Offer | null {
 
 // The next piece for `slot` above the best the player owns on its line, or null when they own its top.
 function armourOffer(state: Buyer, slot: ArmourSlot): Offer | null {
-  const line = ARMOUR_LINES[slot];
+  const line: readonly Armour[] = ARMOUR_LINES[slot];
   let best = -1;
   for (let i = 0; i < line.length; i++) if (owns(state, slot, line[i])) best = i;
   const next = line[best + 1];
@@ -162,9 +165,9 @@ export function forgeOffers(state: Buyer): Offer[] {
 }
 
 /** What the player is short of for `offer`: one `{ key, need, have }` per block and for the coins, in price order. */
-export function shortfall(state: Buyer | null | undefined, offer: { price: Price & { blade?: string | null } } | null | undefined): Short[] {
+export function shortfall(state: Buyer | null | undefined, offer: { price: Price & { blade?: Blade | null } } | null | undefined): Short[] {
   const out: Short[] = [];
-  for (const [key, need] of Object.entries(offer?.price?.blocks || {})) {
+  for (const [key, need] of Object.entries(offer?.price?.blocks || {}) as [BagKey, number][]) {
     const have = heldIn(state, 'blocks', key);
     if (have < need) out.push({ key, need, have });
   }
@@ -182,7 +185,7 @@ export function canAfford(state: Buyer, offer: Offer | null | undefined) {
 }
 
 // The equipItem rule for a displaced item: into the bag the Gear panel and a chest show.
-function stow(inventory: Partial<Record<Bag, Counts>>, item: string) {
+function stow(inventory: Partial<Record<Bag, Counts>>, item: ItemName) {
   inventory.blocks = { ...inventory.blocks, [item]: count(inventory.blocks?.[item]) + 1 };
 }
 
@@ -200,7 +203,7 @@ export function buy<S extends Buyer>(state: S, offer: { id: string } | null | un
 
   const blocks: Counts = { ...state.inventory?.blocks };
   const inventory: Partial<Record<Bag, Counts>> = { ...state.inventory, blocks };
-  for (const [key, need] of Object.entries(listed.price.blocks)) blocks[key] = heldIn(state, 'blocks', key) - need;
+  for (const [key, need] of Object.entries(listed.price.blocks) as [BagKey, number][]) blocks[key] = heldIn(state, 'blocks', key) - need;
   const next = { ...state, inventory, coins: count(state.coins) - listed.price.coins };
 
   if (listed.line === 'weapon') {

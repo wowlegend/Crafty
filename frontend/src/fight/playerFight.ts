@@ -87,6 +87,8 @@ export class PlayerFight {
   act(name: string, ms = 0, rate = 1) { const at = worldNow(); this.deed = { name, at, until: ms ? at + ms : 0, rate }; }
   /** What the body is about while its feet are not on the ground to fight: 'swim', 'hang', 'climb', 'ride', or nothing. */
   doing = '';
+  /** The height of the water it swims in where that is no open sea: a flooded room's. */
+  pool: number | null = null;
   grounded = true;
   /** How fast it rises, m/s. */
   rises = 0;
@@ -143,6 +145,8 @@ export class PlayerFight {
     // What comes next finds them open.
     this.open = { until: this.clock + 1.1, move: 'counter', who: f };
   }
+  /** A parry or a slipped blow has left someone open: the next light blow is the great answer to it. */
+  get opening() { return !!this.open && this.clock < this.open.until && !this.open.who.dead; }
   private open: { until: number; move: string; who: Fighter } | null = null;
 
   /** A blow reaches the player at last (store damagePlayer), from whomever. Says how much of it gets through, 0 to 1; null for what is no blow. */
@@ -255,7 +259,7 @@ export class PlayerFight {
   private swing(kit: Kit, act: Act) {
     const { me, clock } = this, n = lightsOf(kit.style);
     let name: string, who = this.best();
-    if (act === 'heavy') { name = 'charged'; this.step_ = 0; } else if (this.open && clock < this.open.until && !this.open.who.dead) {
+    if (act === 'heavy') { name = 'charged'; this.step_ = 0; } else if (this.open && this.opening) {
       name = this.open.move; who = this.open.who; this.step_ = 0;
     } else {
       this.step_ = clock < this.stringUntil ? (this.step_ % n) + 1 : 1;
@@ -398,10 +402,10 @@ function inView(yaw: number, dir: Vec3): Vec3 {
 }
 const BLOW: Move = { id: 'mob.blow', clip: '', live: [[0, 1]], next: 1, out: 1, end: 1, step: [[0, 0]], turn: 0, path: [[0, -0.3, 1.2, 0.5, 0, 0, 1]], edge: [0, 0.1], blow: { damage: 1, force: 2, poise: 20, kind: 'claw' } };
 
-const bends = new WeakMap<Mob, Bend>();
+const bends = new WeakMap<Partial<Omit<Mob, 'id'>>, Bend>();
 /** How `e` gives way to blows: its drawn body lays this over whatever it is doing. */
 export function bendOf(e: Mob): Bend { let b = bends.get(e); if (!b) { b = new Bend(); bends.set(e, b); } return b; }
-export const bendIf = (e: Mob | null | undefined) => (e ? bends.get(e) : undefined);
+export const bendIf = (e: Partial<Omit<Mob, 'id'>> | null | undefined) => (e ? bends.get(e) : undefined);
 
 const told = new Set<(l: Landed) => void>();
 /** Tells the lights and the sounds of something no edge did. */

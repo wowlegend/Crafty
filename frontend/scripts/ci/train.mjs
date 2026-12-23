@@ -13,12 +13,16 @@
  * A stopped PR loses the label, gains `land:stopped`, carries the reason in the `landing` status on its head, and gets a
  * comment that says it. The line stands in git (`land/car-<n>` branches), so a new run of this script carries it on.
  *
+ * A landing is not a deployment: one car at most every twenty minutes switches it on for the commit it pushes (live.mjs).
+ * With nobody riding, a car leaves for that alone.
+ *
  * Run by .github/workflows/land.yml; `node scripts/dev/land.mjs go` puts the label on. The token GitHub gives a workflow
  * may not push a commit that edits .github/workflows, so such a PR lands from its own session: the train lets the line
  * empty, starts its check and waits for it.
  */
 import { writeFileSync } from 'node:fs';
 import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
+import { goesLive, isSwitch, ledger, owes, room, setLive } from './live.mjs';
 import { REPO, api, dispatch, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
 
 export const LAND = 'land';
@@ -114,7 +118,7 @@ function carryOn() {
     if (!ahead) { tryGit('push', '--quiet', 'origin', '--delete', car.branch); continue; }
     const riders = git('log', '--first-parent', '--reverse', '--format=%P\t%s', `${from}..${car.sha}`).split('\n')
       .map((l) => /^\w+ (\w+)\tLand #(\d+): (.*)$/.exec(l)).filter(Boolean).map(([, sha, number, title]) => ({ sha, number: Number(number), title }));
-    line.push({ ...car, riders, at: Date.now() });
+    line.push({ ...car, riders, live: goesLive(car.sha), at: Date.now() });
     from = car.sha;
   }
   if (line.length) log(`carrying on with ${line.map((c) => `car ${c.n} (${names(c.riders)})`).join(', ')}`);
@@ -122,8 +126,9 @@ function carryOn() {
 
 /** Take the cars from `i` back off the line. Their PRs keep the label, so they board again. */
 function drop(i, why) {
-  for (const car of line.splice(i)) {
+  for (const [k, car] of line.splice(i).entries()) {
     log(`car ${car.n} (${names(car.riders)}) is off the line: ${why}`);
+    if (car.live && k) tried = 0; // the one ahead of it is to blame
     const run = runOf(car.sha, CAR);
     if (run && run.status !== 'completed') { try { api(`repos/${REPO}/actions/runs/${run.id}/cancel`, '-X', 'POST'); } catch { /* it just ended */ } }
     tryGit('push', '--quiet', 'origin', '--delete', car.branch);
@@ -175,16 +180,31 @@ function depart(ready) {
     else if (no.stop) stop(pr, no.stop);
     else tell(pr, no.wait);
   }
-  if (!riders.length || git('rev-parse', 'HEAD') === git('rev-parse', tail)) return false;
-  const car = { n, branch: `land/car-${n}`, sha: git('rev-parse', 'HEAD'), riders, at: Date.now() };
+  const live = due() && owes(books.last, 'HEAD');
+  if ((!riders.length || git('rev-parse', 'HEAD') === git('rev-parse', tail)) && !live) return false;
+  setLive(live);
+  const car = { n, branch: `land/car-${n}`, sha: git('rev-parse', 'HEAD'), riders, live, at: Date.now() };
+  if (live) tried = Date.now();
   git('push', '--quiet', '--force', 'origin', `HEAD:refs/heads/${car.branch}`);
   dispatch('ci.yml', car.branch);
   line.push(car);
   departed = Date.now();
-  log(`car ${n}: ${names(riders)} at ${car.sha.slice(0, 10)}, ${line.length - 1} ahead`);
+  log(`car ${n}: ${names(riders) || 'nobody'} at ${car.sha.slice(0, 10)}, ${line.length - 1} ahead${live ? ', and it goes live' : ''}`);
   for (const p of riders) status(p.sha, 'pending', `in car ${n} at ${car.sha.slice(0, 10)}, ${line.length - 1} ahead of it`);
   return true;
 }
+
+let books = null; // live.mjs's ledger, read every two minutes
+let read = 0;
+let tried = 0; // when a car that goes live last left
+let shown = 0; // when one last arrived: Vercel lists it a moment later
+/** Whether the next car may go live. */
+function due() {
+  if (line.some((c) => c.live) || Date.now() - tried < 15 * TICK) return false;
+  if (Date.now() - read > 6 * TICK) { books = ledger(); read = Date.now(); }
+  return room({ ...books, made: [...books.made, shown] });
+}
+
 const waits = new Map(); // sha: what it was last said to wait for
 
 /** Move main to car `i`, and with it every car ahead. */
@@ -192,6 +212,15 @@ function arrive(i, labelled) {
   const { sha } = line[i];
   setStatus(sha, 'success', 'ci ok', 'every job of the run passed');
   try {
+    // Vercel builds what a push ends on, so a car that goes live is pushed by itself before the ones behind it.
+    for (const c of line.slice(0, i)) {
+      if (!c.live) continue;
+      // One behind it was quicker, and main ends on that: the next car to leave goes live in its place.
+      if (wordOf(c.sha, CAR) !== 'green') { tried = 0; continue; }
+      setStatus(c.sha, 'success', 'ci ok', 'every job of the run passed');
+      git('push', '--quiet', 'origin', `${c.sha}:refs/heads/main`);
+      shown = Date.now();
+    }
     git('push', '--quiet', 'origin', `${sha}:refs/heads/main`);
   } catch (e) {
     const why = String(e.stderr || e.message).trim();
@@ -200,6 +229,7 @@ function arrive(i, labelled) {
     return;
   }
   refused = 0;
+  if (line[i].live) shown = Date.now();
   // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand, before anything
   // that can fail.
   try { dispatch('full.yml', 'main'); } catch (e) { log(`full.yml did not start: ${e.message.split('\n')[0]}`); }
@@ -322,7 +352,10 @@ async function round() {
   const has = (p, name) => p.labels.some((l) => l.name === name);
   const labelled = new Map(open.filter((p) => has(p, LAND)).map((p) => [p.number, { number: p.number, title: p.title, sha: p.head.sha }]));
   const byHand = open.filter((p) => has(p, BY_HAND));
-  if (!labelled.size && !line.length && !byHand.length) return false;
+  if (!labelled.size && !line.length && !byHand.length) {
+    git('fetch', '--quiet', 'origin', 'main');
+    return depart([]); // the last landings go live, when it is time (land.yml looks every few minutes)
+  }
   firsts = new Map(open.filter((p) => has(p, FIRST)).map((p) => [p.number, p.head.sha]));
   runs = api(`repos/${REPO}/actions/workflows/ci.yml/runs?per_page=60`).workflow_runs;
   // Main moved by another hand: a car it holds has landed, and one that lacks it checks something that will never be main.
@@ -345,7 +378,7 @@ async function round() {
     if (!since.has(what)) since.set(what, Date.now());
     return Date.now() - since.get(what) < HOLD;
   });
-  if (!hand && !labelled.size && !line.length) return false;
+  if (!hand && !labelled.size && !line.length) return depart([]);
   if (hand) {
     // It holds the last car, or main when there is none: its whole check, which only this token may start. Its session
     // reads the answer (land.mjs).
@@ -360,6 +393,7 @@ async function round() {
     return true;
   }
   const go = ready(labelled);
+  if (!go.length && !line.length) return depart([]) || true;
   if (!go.length || line.length >= CARS || (line.length && Date.now() - departed < GAP && !go.some((p) => seats.has(p.number)))) return true;
   git('fetch', '--quiet', 'origin', ...go.map((p) => p.sha));
   // GitHub can still list a PR that landed seconds ago.

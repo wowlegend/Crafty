@@ -13,7 +13,8 @@ import type { Events } from '../game/eventBus.ts';
 import { chestHasItems } from '../game/chestState.js';
 import { isItemName } from '../data/items.js';
 import { STRINGS } from '../i18n/strings.js';
-import { NOTICE_KINDS, type Chest, type GameState } from '../store/gameState.ts';
+import { NOTICE_KINDS, type Chest, type Counts, type GameState } from '../store/gameState.ts';
+import type { BagKey } from '../data/items.ts';
 import { isDuel } from './duel.ts';
 import { isCount, readChest } from './guestSave.ts';
 import { dispatch, isInt, isNumber, isObject } from './messages.ts';
@@ -50,9 +51,9 @@ function fits(key: keyof SharedState, v: unknown, first: unknown) {
 
 /** What each item of a chest changed by between two of its records, or null for nothing. */
 function chestDelta(from: Chest, to: Chest) {
-  const d: Record<string, number> = {};
+  const d: Counts = {};
   const a = from?.inventory ?? {}, b = to.inventory ?? {};
-  for (const item of new Set([...Object.keys(a), ...Object.keys(b)])) {
+  for (const item of new Set([...Object.keys(a), ...Object.keys(b)] as BagKey[])) {
     const n = (b[item] || 0) - (a[item] || 0);
     if (n) d[item] = n;
   }
@@ -157,7 +158,7 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
   function settle(x: Record<string, unknown>) {
     const { inventory } = store.getState();
     const bag = { ...inventory.blocks };
-    for (const [item, n] of Object.entries(x)) if (isCount(n) && Object.hasOwn(bag, item)) bag[item] = Math.max(0, bag[item] + n);
+    for (const [item, n] of Object.entries(x)) if (isCount(n) && isItemName(item) && bag[item] !== undefined) bag[item] = Math.max(0, bag[item] + n);
     store.setState({ inventory: { ...inventory, blocks: bag } });
   }
 

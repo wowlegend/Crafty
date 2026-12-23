@@ -25,10 +25,10 @@ export interface Member {
   afterS: number;
 }
 export interface Wave { index: number; members: Member[] }
-/** `breath` and `wait` in seconds; `tough` multiplies every member's health and `fierce` its damage. */
+/** `breath` and `wait` in seconds. */
 export interface NightPlan {
   night: number; theme: string; blood: boolean; sectors: Sector[]; waves: Wave[];
-  tough: number; fierce: number; breath: number; wait: number; total: number;
+  breath: number; wait: number; total: number;
 }
 /** How many waves have launched, when the last did and when it was thinned out, ms of world time. */
 export interface Pace { launched: number; at: number; thinnedAt: number | null }
@@ -167,14 +167,18 @@ const CAPTAIN_GAP_S = 4;
  *  a few of whoever is there attack at a time (game/mobBrain.ts), so more of them is a ring to break and not a wall. */
 const THINNED = 1 / 2;
 /** The night's monsters stand this many times their type's health, and hurt this many times its damage: `first` on night 1
- *  and `aNight` more each night after, `most` at the end. A player's blow gains about 8 % a level and a better sword, and a
- *  monster's own numbers gain nothing, so without this a later night is cut down before any of it gets to do what it
- *  does. An elite's rank multiplies on top. */
-const TOUGH = Object.freeze({ first: 2, aNight: 0.45, most: 7 });
-const FIERCE = Object.freeze({ first: 1.5, aNight: 0.08, most: 2.6 });
-const grown = (by: { first: number; aNight: number; most: number }, night: number) => Math.min(by.most, by.first + by.aNight * Math.max(0, night - 1));
-export const toughness = (night: number) => grown(TOUGH, night);
-export const fierceness = (night: number) => grown(FIERCE, night);
+ *  and `aNight` more each night after, `most` at the end, whoever is there. Past that they meet the players' own strength
+ *  (night/might.ts), a little more each night (`harder`): to the power `meets`, so a better sword still cuts faster and a
+ *  level still stands longer. An elite's rank multiplies on top. */
+const TOUGH = Object.freeze({ first: 2, aNight: 0.45, most: 7, meets: 0.75, harder: 0.02 });
+const FIERCE = Object.freeze({ first: 1.35, aNight: 0.05, most: 2.2, meets: 0.3, harder: 0 });
+const grown = (by: typeof TOUGH | typeof FIERCE, night: number, might: number) => {
+  const past = Math.max(0, night - 1);
+  return Math.max(Math.min(by.most, by.first + by.aNight * past), by.first * might ** by.meets * (1 + by.harder * Math.min(past, 20)));
+};
+/** What a member's health and damage are multiplied by on night `night`, before players this many times a beginner. */
+export const toughness = (night: number, hit = 1) => grown(TOUGH, night, hit);
+export const fierceness = (night: number, hold = 1) => grown(FIERCE, night, hold);
 /** What later nights do to the pace, a night: seconds off the breath and off the longest wait, and the least of each. */
 const QUICKEN = Object.freeze({ breath: 0.2, wait: 1, leastBreath: 2.5, leastWait: 20 });
 /** A new group joins every so many nights: an ordinary night's, and a blood moon's, which stays few. */
@@ -274,9 +278,8 @@ export function chooseBearings({ night, seed = 0, landScore }: { night: number; 
 }
 
 /**
- * Night `night` in the world of `seed`: { night, theme, blood, sectors, breath, wait, tough, fierce, waves, total }, breath
- * and wait in seconds, `tough` and `fierce` what every member's health and damage are multiplied by. A wave is { index, members }, a member { type, role: 'wave' | 'lord' | 'captain', hunts, elite, group, side,
- * afterS }: `side` picks its sector, `group` whom it comes with, `afterS` how long after its wave's launch. The captain
+ * Night `night` in the world of `seed`: { night, theme, blood, sectors, breath, wait, waves, total }, breath and wait in seconds.
+ * A wave is { index, members }, a member { type, role: 'wave' | 'lord' | 'captain', hunts, elite, group, side, afterS }: `side` picks its sector, `group` whom it comes with, `afterS` how long after its wave's launch. The captain
  * is the last member of the last wave.
  */
 export function planNight({ night, seed = 0, blood = false, landScore = () => 0 }: { night: number; seed?: number; blood?: boolean; landScore?: (bearing: number) => number }): NightPlan {
@@ -314,7 +317,7 @@ export function planNight({ night, seed = 0, blood = false, landScore = () => 0 
   }
   const later = Math.max(0, night - ROUND_FROM);
   return {
-    night, theme, blood, sectors, waves, tough: toughness(night), fierce: fierceness(night),
+    night, theme, blood, sectors, waves,
     breath: Math.max(Math.min(breath, QUICKEN.leastBreath), breath - later * QUICKEN.breath),
     wait: Math.max(Math.min(wait, QUICKEN.leastWait), wait - later * QUICKEN.wait),
     total: waves.reduce((s, w) => s + w.members.length, 0),

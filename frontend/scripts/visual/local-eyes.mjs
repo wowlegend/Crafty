@@ -16,7 +16,7 @@
  * Needs a build: `npx vite build --outDir <dir>`.
  * Usage: node scripts/visual/local-eyes.mjs --build-dir <dir> [--renderer webgpu|webgl] [--out <dir>] [--size 800x500] [--frames 3]
  *          [--tier low|med|high] [--shots hearth@0.25,coast@0.5,eye:120@0.02,cam:-60/40/3/290/-5@0.48] [--seed N] [--query "&x=1"]
- *          [--hud] [--eval "js"] [--driver swiftshader]
+ *          [--hud] [--memory] [--eval "js"] [--driver swiftshader]
  *   cam:x/z/up/heading/pitch is a free camera `up` metres above the ground.
  *   hand:<weapon>[/<bearing>[/<swing step>/<t>]] is the player's own eye with that weapon in hand, its name's spaces as dots:
  *   hand:Iron.Sword/120, or hand:Everfrost/120/3/0.5 halfway through the third cut.
@@ -29,6 +29,8 @@
  *   (0.02 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight).
  * Exit 0 = every shot written; 3 = could not look, with the reason.
  */
+import { trackGpuMemory, gpuMemory } from '../perf/_gpuMemory.mjs';
+import { trackGpuStalls, gpuStalls } from '../perf/_gpuStalls.mjs';
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -211,6 +213,7 @@ async function main() {
       if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver|index count of 0/.test(m.text())) say(`console ${m.text().slice(0, 300)}`);
     });
     await page.addInitScript(grabInit);
+    if (process.argv.includes('--memory')) { await page.addInitScript(trackGpuMemory); await page.addInitScript(trackGpuStalls); }
     await page.addInitScript(initScript, initArgs());
     await page.goto(`${server.url}/?lookbook=1&renderer=${renderer}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__craftyLookbook, null, { timeout: 30000 });
@@ -254,6 +257,10 @@ async function main() {
       say(`${s.name}.png`);
     }
     const end = await info(page);
+    const stalls = await page.evaluate(gpuStalls);
+    if (stalls) say(`longest on the card:\n  ${stalls.long.join('\n  ')}`);
+    const held = await page.evaluate(gpuMemory, 24);
+    if (held) say(`on the card: ${held.now} MB now, ${held.most} at the most${held.lost ? `; LOST ${held.lost}` : ''}\n  ${held.list.join('\n  ')}`);
     say(`drew with ${end.gl?.renderer ?? 'unknown'}, tier ${end.tier}, dpr ${end.gl?.dpr}`);
     for (const [text, n] of errors) say(`page error x${n}: ${text}`);
   } finally {

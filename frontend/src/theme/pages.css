@@ -78,6 +78,7 @@
   .creature-look .look-art { width: 84px; height: 76px; } .creature-look .look-art svg { width: 84px; height: 84px; } .creature-look .look-kind { justify-content: flex-start; } .creature-look > .look-kind:last-child { grid-column: 1 / -1; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .feats > .menu-col { overflow-y: auto; }
   .aspect-tab { min-height: 44px; }
   .guide { grid-template-columns: minmax(0, 1fr) 260px; }
   .guide:has(.starters) { grid-template-columns: minmax(0, 1fr); } .guide:has(.starters) > .guide-side { display: none; } .starters { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } .starter { padding: 8px; gap: 3px; } .starter > svg { width: 84px; height: 84px; }

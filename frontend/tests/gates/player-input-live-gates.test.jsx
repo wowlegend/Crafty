@@ -94,7 +94,7 @@ const planar = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
 const saved = useGameStore.getState();
 const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
 const CLEAR = {
-  ...closed, victoryPending: false, isWebGLContextLost: false, isCaptureMode: false, isAlive: true,
+  ...closed, endingPending: false, isWebGLContextLost: false, isCaptureMode: false, isAlive: true,
   beastFormActive: false, activeBeastForm: null, beastCharging: false,
 };
 const allies = [];
@@ -169,7 +169,7 @@ const VERBS = {
 
 const SURFACES = [
   ...PANEL_FLAGS.map((f) => ({ name: f, write: { [f]: true } })),
-  { name: 'victoryPending', write: { victoryPending: true } },
+  { name: 'endingPending', write: { endingPending: true } },
   { name: 'isWebGLContextLost', write: { isWebGLContextLost: true } },
 ];
 
@@ -235,7 +235,7 @@ describe('a key for what is not had yet says nothing where it acts on nothing', 
     for (const ch of [...KEYS, ...'rex']) { act(() => { field.focus(); }); press(field, ch); }
     rows.worldManagerField = lockedToasts();
     rows.fieldFocused = document.activeElement === field;
-    act(() => { useGameStore.setState({ showWorldManager: false, victoryPending: true }); });
+    act(() => { useGameStore.setState({ showWorldManager: false, endingPending: true }); });
     h.denied.length = 0;
     for (const ch of KEYS) press(window, ch);
     rows.victory = lockedToasts();

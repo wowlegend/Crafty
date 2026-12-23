@@ -240,11 +240,11 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         // The mob FLOOR beside it (review #6, R7.1): the column top above is a roof or a tree canopy wherever
         // there is one, so every mob mover snaps and plans on the floor under its feet instead.
         // A mission's buried wall is no floor's air: what stands in a walker's own cell there is a wall (missions/ward.js). A
-        // spell asks with no clearance: it needs no room to stand.
+        // spell asks with no clearance: it needs no room to stand. A blow asks with no reach either, and stops there.
         useGameStore.getState().setGetMobFloor((x, z, feet, clearance, reach) => {
             const land = ground.floorAt(x, z, feet, clearance, reach), steps = clearance === 0 ? null : GameMethods.mission?.stepsAt?.(x, z) ?? null;
             const floor = steps !== null && steps > (land ?? -Infinity) && Math.abs(steps - feet) < 3 ? steps : steps === Infinity ? steps : land;
-            return clearance !== 0 && floor !== null && floor <= feet + 0.1 && GameMethods.mission?.fills?.(x, feet + 0.5, z) ? Infinity : floor;
+            return (clearance !== 0 || reach === 0) && floor !== null && floor <= feet + 0.1 && GameMethods.mission?.fills?.(x, feet + 0.5, z) ? Infinity : floor;
         });
         useGameStore.getState().setGetGroundRev(ground.rev);
 

@@ -7,6 +7,8 @@
  */
 import { bankForKill } from './mobBank.ts';
 import { isPlainObject } from './saveSchema.ts';
+import type { Line } from '../i18n/i18n.ts';
+import type { NoticeVars } from '../store/gameState.ts';
 
 export const EMBER_MAX = 100;
 
@@ -92,5 +94,5 @@ export function emberFromSave(progression: unknown) {
   return migrateBanks(progression);
 }
 
-/** The dusk warning (ui/DuskWarning.jsx): a full fire wakes the Heart, on its key where there is a keyboard. */
-export const duskNotice = (touch = false) => ({ key: 'notice.dusk', vars: { how: touch ? '' : { key: 'notice.keyHint', vars: { key: 'R' } } } });
+/** The dusk warning (ui/DuskWarning.tsx): a full fire wakes the Heart, on its key where there is a keyboard. */
+export const duskNotice = (touch = false): { key: Line; vars: NoticeVars } => ({ key: 'notice.dusk', vars: { how: touch ? '' : { key: 'notice.keyHint', vars: { key: 'R' } } } });

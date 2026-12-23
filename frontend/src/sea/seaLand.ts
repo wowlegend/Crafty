@@ -116,29 +116,22 @@ function reef(u: number, v: number) {
   return Math.max(up, hump < 0 ? seabedOff(-hump) : 1.9 * (1 - Math.pow(1 - hump / 8.6, 2)));
 }
 
-/** Where the treasure lies on the Sleeper's back, and the shelf round it a boss can stand on. */
-export const SLEEPER_TOP = 15;
-export const SLEEPER_R = 46;
-export const SLEEPER_SHELF = 74;
-const SLEEPER_WAY: readonly PathPoint[] = [[0, 41, 1.9], [0, 33, 3.4], [0, 12, 13.2], [0, 6, 15]];
+/**
+ * The Sleeper's Isle is a ring of sand. The green hill in its middle is no ground at all but the back of the giant that
+ * sleeps in it (missions/giant/plan.ts), which gets up and walks: the sand is level out to `SLEEPER_FLAT`, as far as its
+ * claws reach, and stands `SLEEPER_SAND` over the water.
+ */
+export const SLEEPER_SAND = 2;
+export const SLEEPER_FLAT = 64;
+export const SLEEPER_R = 75;
+/** The mark on its back that every map shows: metres from its middle along the world's own x, and up from the sand. */
+export const SLEEPER_MARK = Object.freeze({ x: 3.1, up: 16.23 });
 function sleeper(u: number, v: number) {
-  const out = Math.hypot(u / 1.06, v / 0.99) + 3.6 * lump(u, v, 34, 7) + 1.2 * lump(u, v, 12, 8) - SLEEPER_R;
-  let up;
-  if (out > 0) {
-    const shelf = SLEEPER_SHELF - SLEEPER_R;
-    up = -(2.4 * ease(out / 8) + 2.6 * Math.min(1, Math.max(0, (out - 8) / (shelf - 8)))) + (out > shelf ? seabedOff(out - shelf) : 0);
-    return up;
-  }
-  up = sands(-out);
-  const d = Math.hypot(u / 1.1, (v + 5) / 0.96) + 1.3 * lump(u, v, 22, 9);
-  if (d < 37) {
-    // The shell: round-backed, steepest at its rim, with ribs from the crown down.
-    const back = d <= 8 ? SLEEPER_TOP : SLEEPER_TOP * (1 - Math.pow((d - 8) / 29, 1.9));
-    const ribs = 0.55 * Math.cos(Math.atan2(u, v + 5) * 9) * ease((d - 10) / 8) * ease((35 - d) / 7);
-    up = smax(up, back + ribs, 1.4);
-  }
-  up = trodden(up, u, v, SLEEPER_WAY, 1.8, 3.4);
-  return level(up, Math.hypot(u, v + 5), 8, 2, SLEEPER_TOP);
+  const r = Math.hypot(u, v);
+  const q = SLEEPER_R + 2 * lump(u, v, 34, 7) + 1 * lump(u, v, 12, 8) - r;
+  if (q < 0) return seabedOff(-q);
+  const beach = SLEEPER_SAND * (1 - Math.pow(1 - Math.min(1, q / 8), 2));
+  return beach + 0.5 * Math.max(0, lump(u, v, 9, 15)) * ease((r - SLEEPER_FLAT) / 3) * ease(q / 5);
 }
 
 // Five small secrets.
@@ -205,7 +198,7 @@ const ROWS = [
   { id: 'wreck', x: -210, z: 215, r: 42, top: 11.3, reach: 100, shape: wreck, steep: true, bare: -0.15, land: { u: 6, v: 27 }, spots: { beach: [4, 21], hull: [-15, 27], clearing: [-19, 4], top: [2, -10] } },
   { id: 'skull', x: 235, z: 150, r: 36, top: 30, reach: 86, shape: skull, steep: true, bare: 0, land: { u: 3, v: 38 }, spots: { beach: [4, 29], cave: [0, 14.2], path: [13, 32], eye1: [-7.9, 5.4], eye2: [7.9, 5.4], top: [0, -10] } },
   { id: 'reef', x: -255, z: -115, r: 60, top: 8.4, reach: 111, shape: reef, steep: false, bare: 1, land: { u: 0, v: 8.6 }, spots: { hump: [0, 0] } },
-  { id: 'sleeper', x: 20, z: -275, r: SLEEPER_R, top: SLEEPER_TOP, reach: 117, shape: sleeper, steep: false, bare: 0.38, land: { u: 0, v: 46 }, spots: { beach: [0, 41], treasure: [0, -5] } },
+  { id: 'sleeper', x: 20, z: -275, r: SLEEPER_R, top: 2.3, reach: 117, shape: sleeper, steep: false, bare: 1, land: { u: 0, v: 74 }, spots: { beach: [0, 66] } },
   { id: 'secret1', x: 345, z: -95, r: 20, top: 5.3, reach: 66, shape: horseshoe, steep: true, bare: -1, land: { u: 0, v: 20.5 }, spots: { hoard: [-14.5, 0], pool: [0, 0] } },
   { id: 'secret2', x: -165, z: -300, r: 14, top: 24, reach: 62, shape: pillar, steep: true, bare: 1, land: { u: 0, v: 16 }, spots: { hoard: [0, 0], beach: [0, 11.5] } },
   { id: 'secret3', x: 200, z: -305, r: 20, top: 4.3, reach: 64, shape: sandbank, steep: false, bare: 1, land: { u: 0, v: 11 }, spots: { hoard: [9, -1] } },
@@ -256,9 +249,11 @@ export function islandAt(lx: number, lz: number): IsleColumn | null {
 
 /** The dock's line along the sea's z, shore end to sea end; its deck's height; and the ship's berth at its side. */
 export const DOCK = { x: 0, z0: 429, z1: 394, y: 30.6 } as const;
-export const BERTH = { x: 4.2, z: 402.8 } as const;
+export const BERTH = { x: 4.8, z: 402.8 } as const;
 export const TAVERN = { x: -29, z: 457, half: 6 } as const;
 export const OLD_MAN = { x: 6.5, z: 438 } as const;
+/** The broken stone of the mission that starts here (missions/mend): 9 m clear of the dock's walk, the tavern and the palms. */
+export const COVE_STONE = { x: 18, z: 453 } as const;
 /** The waterline under the dock. */
 const FRONT = 422;
 /** Rocky arms either side, that keep the swell out: a segment and its half width. */

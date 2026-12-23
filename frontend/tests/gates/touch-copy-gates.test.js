@@ -30,6 +30,8 @@ const NOT_FOR_TOUCH = {
   'chest.move': 'its press is any press',
   'ship.keys': 'the ship shows a finger its own line, ship.keys.touch',
   'controls.forcePlace': 'the list of keys is a desktop player\'s (ui/CombatInstructions.jsx)',
+  'maps.chart.key': 'the map shows a finger its own line, maps.chart.tap',
+  ...Object.fromEntries(['compass.maps.x', 'mission.maps.go.dig', 'mission.maps.card.captain.joined.text', 'maps.chart.whole'].map((k) => [k, 'its X is on the sand'])),
   'notice.keyHint': 'the key of a line that a touch device gets without one (game/ember.ts)',
 };
 const names = (locale) => Object.keys(STRINGS[locale]).filter((k) => !(k in NOT_FOR_TOUCH) && KEYBOARD.test(STRINGS[locale][k]));

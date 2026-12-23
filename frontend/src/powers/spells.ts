@@ -25,7 +25,7 @@ import { grow, lightUp, mayHold, nearest, woundDragon, world } from './deeds.ts'
 import { bites, goesOff, pounds, slash, sound, stop } from './weight.ts';
 import { build, woken } from './build.ts';
 import { ELEMENT_AT } from './book.ts';
-import { flights, later, lay, middle, patches, show, type Flight } from './stage.ts';
+import { flights, later, lay, middle, patches, show, walls, type Flight } from './stage.ts';
 
 /** What each costs. A stream's is a second of it; a great one's is on top of the quick one that began it. */
 export const COST: Readonly<Record<Cast, { quick: number; great: number }>> = Object.freeze({
@@ -411,6 +411,7 @@ function endStar(f: Flight) {
   show('implode', 'void', at, 420, 3.4);
   show('ring', 'void', { ...at, y: (floorAt(f.x, f.z, f.y) ?? f.y) + 0.05 }, 600, 3.6);
   goesOff('void', 1.6, at);
+  if (!f.worth) return;
   for (const e of nearest(at, 3.4, undefined, 4)) { world.hurt(e, world.blow(f.by) * 0.6, { el: 'void', by: f.by, force: 2 }); lightUp(e, 'void', f.by); }
   woundDragon(at, 3, world.blow(f.by), 'void');
 }
@@ -444,17 +445,20 @@ export function stepFlights(dt: number) {
     if (f.kind === 'rock') f.vy -= 13 * dt;
     if (f.kind === 'beast') { const g = floorAt(f.x + f.vx * 0.06, f.z + f.vz * 0.06, f.y + 1.2); if (g === null || g > f.y + 1.3) { endHeavy(f); flights.splice(i, 1); continue; } f.y += (g + 0.55 - f.y) * Math.min(1, dt * 14); }
     if (f.kind === 'star') { const k = Math.exp(-0.9 * dt); f.vx *= k; f.vy *= k; f.vz *= k; }
+    // A house stops all but what runs on the ground, which goes round it or climbs.
+    const wall = f.kind === 'beast' || f.kind === 'star' ? null : walls.met?.(f, { x: f.x + f.vx * dt, y: f.y + f.vy * dt, z: f.z + f.vz * dt }) ?? null;
+    const steps = wall === null ? n : Math.max(1, Math.ceil(n * wall / Math.max(1e-6, Math.hypot(f.vx, f.vy, f.vz) * dt)));
     for (let k = 0; k < n && !f.over; k++) {
       f.x += (f.vx * dt) / n; f.y += (f.vy * dt) / n; f.z += (f.vz * dt) / n;
       if (f.kind === 'star') { if (solid(f)) f.y += 0.3; continue; }
-      if (solid(f)) {
+      if (solid(f) || (wall !== null && k + 1 >= steps)) {
         if (f.kind === 'ball') endBall(f);
         else if (f.kind === 'rock' || f.kind === 'seed') endHeavy(f);
         else if (f.kind === 'crescent' || f.el === 'steel') { f.over = true; show('burst', f.el, f, 260, 0.9); } else {
           f.over = true;
           show('burst', 'frost', f, 380, 1);
           sound('freezeShatter', f, 1.6, 20);
-          lay('frost', { x: f.x, y: floorAt(f.x, f.z, f.y + 0.6) ?? f.y, z: f.z }, 1.5, 6000, f.by);
+          if (f.worth) lay('frost', { x: f.x, y: floorAt(f.x, f.z, f.y + 0.6) ?? f.y, z: f.z }, 1.5, 6000, f.by);
           freezeSea(f.x, f.z, 4);
         }
         break;
@@ -463,6 +467,7 @@ export function stepFlights(dt: number) {
         if (f.hit.has(e.id) || Math.abs(chest(e).y - f.y) > heightOf(e) * 0.75 + f.r) continue;
         f.hit.add(e.id);
         if (f.kind === 'ball') { endBall(f); break; }
+        if (!f.worth) { show('burst', f.el, chest(e), 260, 0.8); continue; }
         if (f.kind === 'seed') { hooks.planted(e, f.el as Cast, f.size); world.hurt(e, world.blow(f.by) * f.worth, { el: f.el as Cast, by: f.by, force: 1 }); lightUp(e, f.el as Cast, f.by, 0.5); f.over = true; break; }
         if (f.kind === 'spear' && f.el === 'steel') { world.hurt(e, world.blow(f.by) * f.worth, { el: null, by: f.by, force: 2 }); show('burst', 'steel', chest(e), 240, 0.8); continue; }
         if (f.kind === 'spear') {
@@ -486,10 +491,10 @@ export function stepFlights(dt: number) {
           if (el) lightUp(e, el, f.by);
         }
       }
-      if (!f.over && f.dragon !== true && woundDragon(f, f.r, world.blow(f.by) * f.worth * 1.2, f.el)) { f.dragon = true; if (f.kind === 'ball') endBall(f); }
+      if (!f.over && f.worth && f.dragon !== true && woundDragon(f, f.r, world.blow(f.by) * f.worth * 1.2, f.el)) { f.dragon = true; if (f.kind === 'ball') endBall(f); }
     }
     if (f.kind === 'star' && !f.over) {
-      for (const e of nearest(f, f.r, undefined, 5)) {
+      if (f.worth) for (const e of nearest(f, f.r, undefined, 5)) {
         const x = f.x - e.position.x, z = f.z - e.position.z, d = Math.hypot(x, z);
         if (d > 0.9) { if (e.gripped) nudge(e, (x / d) * 14 * dt, 0, (z / d) * 14 * dt); else slideMob(e, x, z, Math.min(d, 1.5) * 0.5, now); }
       }

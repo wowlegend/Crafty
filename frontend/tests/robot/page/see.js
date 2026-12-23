@@ -62,5 +62,5 @@ export function state() {
 }
 export function openPanel() {
   const s = S();
-  return Object.keys(s).filter((k) => /^show[A-Z]/.test(k) && s[k] === true).concat(s.victoryPending ? ['victory'] : []);
+  return Object.keys(s).filter((k) => /^show[A-Z]/.test(k) && s[k] === true).concat(s.endingPending ? ['victory'] : []);
 }

@@ -83,6 +83,8 @@ def _decimate(verts, quads, tris):
 
 def surface(shell):
     """(positions, normals, triangles) of a shell."""
+    if hasattr(shell, 'cloth'):  # a garment brings its own mesh (drape.py)
+        return shell.cloth()
     v, q = _net(shell)
     v, t = _decimate(v, q, shell.tris)
     for _ in range(3):

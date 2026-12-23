@@ -17,6 +17,7 @@ import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
 import { BASE_CAPSULE } from '../../game/beasts.ts';
 import { CONTROLLER_OFFSET } from '../../game/kinematicMove.ts';
 import { MAGIC, UI } from '../../theme/tokens.js';
+import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { casterMoved, markShadowCastersChanged } from '../../render/shadowSchedule.js';
 import { cleanName, colourHex, nameText } from '../names.ts';
@@ -25,6 +26,10 @@ import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, us
 import type { Style } from '../../game/weapons.ts';
 import { realDelta } from '../../game/worldClock.ts';
 import { heroMoves, styleOf } from '../../motion/heroMoves.ts';
+import { groundAt } from '../../motion/ground.ts';
+import { isSwimming } from '../../game/swim.ts';
+import { openWaterFace } from '../../world/openWater.ts';
+import { seaFaceAt } from '../../world/seaFace.ts';
 import { FriendLife } from './friendLife.ts';
 import { BladeTrail } from '../../render/BladeTrail.ts';
 import { FriendKite } from '../../travel/FriendKite.tsx';
@@ -70,13 +75,15 @@ export function makeMotion() {
   return {
     seen: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, speed: 0,
     phase: 0, back: 1, course: 0, // where in the stride, which way it runs, and the hips' turn toward the way they go
-    move: 0, air: 0, glide: 0, away: 0, land: 0, inAir: false,
+    move: 0, air: 0, glide: 0, away: 0, land: 0, helm: 0, inAir: false,
     rolling: false, rollAt: -1e9, rollYaw: 0, downAt: 0, down: 0, sunk: 0,
     cast: 0, flash: 0, breath: 0,
     pose: new Float32Array(Object.keys(B).length * 3), hipX: 0, hipY: 0, hipZ: 0,
   };
 }
 type Motion = ReturnType<typeof makeMotion>;
+/** A friend, and where they stand on the ship, whether they have her wheel and how far it is over. */
+type Aboard = Known & { steers?: boolean; rudder?: number };
 
 let P: Float32Array; // the pose being laid down; the functions below run one friend at a time
 function put(b: number, x: number, y: number, z: number) { const i = b * 3; P[i] = x; P[i + 1] = y; P[i + 2] = z; }
@@ -98,7 +105,7 @@ const since = (at: number, now: number) => (at > 0 ? (now - at) / 1000 : Infinit
  * drawing reads. `dt` is the frame, s, and `now` performance.now(). Speed comes from how far the record moved, so the
  * feet keep pace with the ground whatever the network did. Allocates nothing.
  */
-export function stepMotion(m: Motion, f: Known, dt: number, now: number) {
+export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
   P = m.pose;
   const x = num(f.x), y = num(f.y), z = num(f.z), yaw = num(f.yaw), pitch = num(f.pitch);
   if (dt > 0) {
@@ -226,6 +233,18 @@ export function stepMotion(m: Motion, f: Known, dt: number, now: number) {
     mix(B.legL, 0.3 + 0.08 * sway, 0.05, 0.06, w); mix(B.shinL, 0.35, 0, 0, w);
     mix(B.legR, 0.12 - 0.08 * sway, -0.05, -0.06, w); mix(B.shinR, 0.6, 0, 0, w);
     mix(B.cape, 0.9 + 0.1 * sin(t * 11), 0, 0, w); mix(B.hem, 0.5 + 0.2 * sin(t * 13 - 1), 0, 0, w); mix(B.cap, 0.6, 0, 0, w);
+  }
+
+  // --- At the ship's wheel: feet apart, a hand each side of the rim, climbing and dropping as it goes over.
+  m.helm += ((f.steers === true && alive ? 1 : 0) - m.helm) * soften(9);
+  if (m.helm > 0.01) {
+    const w = m.helm, over = num(f.rudder), sway = 0.03 * sin(t * 1.3);
+    mix(B.hips, 0.04, 0, -over * 0.1, w);
+    mix(B.spine, 0.16, -over * 0.2, -over * 0.12 + sway, w);
+    mix(B.armL, -1.35 - over * 0.38, 0.12, 0.1, w); mix(B.foreL, -0.35 - abs(over) * 0.25, 0, 0, w);
+    mix(B.armR, -1.35 + over * 0.38, -0.12, -0.1, w); mix(B.foreR, -0.35 - abs(over) * 0.25, 0, 0, w); mix(B.handR, 0, 0, 0, w);
+    mix(B.legL, -0.14, 0, 0.16, w); mix(B.shinL, 0.2, 0, 0, w); mix(B.legR, 0.1, 0, -0.16, w); mix(B.shinR, 0.12, 0, 0, w);
+    mix(B.cape, 0.5 + 0.1 * sin(t * 9), 0, 0, w); mix(B.hem, 0.35 + 0.12 * sin(t * 9 - 1), 0, 0, w); mix(B.cap, -0.25, 0, 0.08 * sin(t * 6), w);
   }
 
   // The head follows the look, the chest a little behind it.
@@ -386,6 +405,8 @@ const FAR_FROM_M = 34, FAR_AT_M = 42; // the tag hands over to the marker betwee
 const MARKER_REACH_M = 60; // the marker is drawn no further off than this, at the size of its true distance
 const DRAW_BODY_M = 170;
 const SHADOW_M = 80; // past the sun's shadow at any tier
+const UP = { x: 0, y: 1, z: 0 };
+const FEET_M = 30; // nearer than this their feet stand on the ground's own slope
 const DETAIL_M = 16, LOOSE_M = 24; // past the first the far copy is drawn, past the second hair and cloth hold still
 
 function canvasTexture<Args extends unknown[]>(width: number, height: number, draw: (ctx: CanvasRenderingContext2D, ...args: Args) => void) {
@@ -494,6 +515,9 @@ const _cam = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _to = new THREE.Vector3();
 const _p = new THREE.Vector3();
+const _tilt = new THREE.Quaternion(), _level = new THREE.Quaternion(), _none = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+/** How much of the deck's slope whoever stands on it takes on: the rest they lean against. */
+const LEANS = 0.55;
 const _danger = new THREE.Color(UI.color.danger);
 
 type Quad = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -517,7 +541,7 @@ function Friend({ f }: { f: Known }) {
   const gltf = useHero(look);
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
-  const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null }>({ hero: null, style: '', now: null });
+  const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean }>({ hero: null, style: '', now: null, swims: false });
   const trail = useMemo(() => new BladeTrail(), []);
   useEffect(() => () => trail.dispose(), [trail]);
   const [element, setElement] = useState<Element | null>(null);
@@ -529,6 +553,8 @@ function Friend({ f }: { f: Known }) {
   const own = useMemo(() => new THREE.Color(colour), [colour]);
   const weapon = useCallback(() => f.weapon, [f]);
   const built = useShadersBuilt(body, hero, null, gltf);
+  // The friend as they stand on the ship: the same record but for the place, which is their place on her decks.
+  const sailor = useMemo((): Aboard => Object.assign(Object.create(f), { x: 0, y: 0, z: 0, yaw: 0, steers: false, rudder: 0 }), [f]);
 
   useEffect(() => () => hero?.skeleton.dispose(), [hero]);
   useEffect(() => () => label.map.dispose(), [label]);
@@ -542,8 +568,21 @@ function Friend({ f }: { f: Known }) {
   useFrame(({ camera }, delta) => {
     const now = performance.now(), dt = realDelta(delta);
     const s = shown.current;
-    stepMotion(m, f, delta, now);
-    const x = num(f.x), y = num(f.y), z = num(f.z);
+    // Aboard, everything about their body is the ship's: their stride is measured on her planks, and she is asked where they
+    // are now, after she has moved, so they stand as still on her as she does under them.
+    const ship = f.deck ? GameMethods.ship : null;
+    let x = num(f.x), y = num(f.y), z = num(f.z), facing = num(f.yaw);
+    if (ship && f.deck) {
+      const hull = ship.hull();
+      sailor.x = f.deck.x; sailor.y = f.deck.y; sailor.z = f.deck.z;
+      sailor.steers = useGameStore.getState().helm === f.id;
+      sailor.yaw = sailor.steers ? 0 : f.deck.yaw;
+      sailor.rudder = hull.rudder;
+      ship.onShip(f.deck, _p);
+      x = _p.x; y = _p.y + EYE_OVER_FEET_M; z = _p.z;
+      facing = sailor.yaw + hull.yaw;
+    }
+    stepMotion(m, ship ? sailor : f, delta, now);
     const feet = y - EYE_OVER_FEET_M;
     camera.getWorldPosition(_cam);
     camera.getWorldQuaternion(_q);
@@ -551,7 +590,12 @@ function Friend({ f }: { f: Known }) {
     const alive = f.alive !== false;
 
     root.current.position.set(x, feet, z);
-    root.current.rotation.y = num(f.yaw) + PI; // the camera looks down -Z, the body faces +Z
+    root.current.rotation.set(0, facing + PI, 0); // the camera looks down -Z, the body faces +Z
+    if (ship) {
+      _level.setFromAxisAngle(_up, ship.hull().yaw);
+      _tilt.copy(ship.turn).multiply(_level.invert()).slerp(_none, 1 - LEANS);
+      root.current.quaternion.premultiply(_tilt);
+    }
     root.current.visible = dist < DRAW_BODY_M;
     if (dist < SHADOW_M) { if (now - (f.swingAt ?? -Infinity) < SWING_MS) markShadowCastersChanged(); else casterMoved(root.current); }
 
@@ -577,8 +621,11 @@ function Friend({ f }: { f: Known }) {
         heroMoves(style, true).then((motion) => { if (l.hero === hero && l.style === style) l.now = new FriendLife(hero.root, motion); }, () => {});
       }
       if (l.now) {
-        hero.ready(m.cast);
-        l.now.step(f, m, feet, dt, now);
+        hero.ready(m.cast, l.now.body.clasping);
+        const mid = { x, y: feet + 0.95, z }, sea = ship || !alive || f.gliding || f.grounded !== false ? null : openWaterFace(x, mid.y, z, (up) => !!GameMethods.castWorldRay?.(mid, UP, up));
+        l.swims = sea !== null && isSwimming(feet, sea, false, l.swims);
+        l.now.step(f, m, feet, dt, now, dist < FEET_M ? groundAt : undefined, l.swims ? seaFaceAt : undefined);
+        hero.stow.step(l.swims || !!f.gliding, styleOf(f.weapon), dt);
         root.current.rotation.y = l.now.body.yaw;
         hero.root.position.y = -0.75 * m.sunk;
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
