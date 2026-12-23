@@ -41,6 +41,25 @@ describe('a full charge', () => {
   });
 });
 
+describe('a string', () => {
+  it.each(STYLES)('of the %s goes on for a press made as the first blow lands, near or far and at any frame rate', (style) => {
+    for (const fps of [5, 9, 15, 30, 60, 120]) for (const z of [0.9, 1.3]) {
+      husk(z);
+      const { f, struck } = fighter(style), clips: string[] = [];
+      f.press('light');
+      let again = false;
+      for (let t = 0; t < 3; t += 1 / fps) {
+        f.step(1 / fps, HERE, 0, 0, 0, 0);
+        const { move } = f.me;
+        if (move && move.clip !== clips.at(-1)) clips.push(move.clip);
+        if (struck.length && !again) { again = true; f.press('light'); }
+      }
+      expect([fps, z, clips]).toEqual([fps, z, ['light1', 'light2']]);
+      ecs.remove(mobs.pop()!);
+    }
+  });
+});
+
 describe('a guard', () => {
   const blow = (f: PlayerFight, source: string, key: string, from = { x: 0, y: 1, z: 2 }, damage = 6) => f.receive(damage, source, from, key, 100);
   const guarding = (since: number) => { const all = fighter(); all.f.guard(true); all.run(since); return all; };

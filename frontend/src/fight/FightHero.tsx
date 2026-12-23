@@ -115,7 +115,7 @@ function Traveller({ gltf, colour, body, wallAt }: Props & { gltf: GLTF; colour:
 
   useEffect(() => registerTestHook('readFight', () => {
     const { me } = playerFight, { move } = me;
-    return { ready: playerFight.ready, move: move?.clip ?? '', ms: move ? me.ms : 0, reaction: me.reaction?.kind ?? '', guard: me.guard.up, out: fightLook.out };
+    return { ready: playerFight.ready, move: move?.clip ?? '', reaction: me.reaction?.kind ?? '', guard: me.guard.up, out: fightLook.out };
   }), []);
 
   useFrame((state, frameDelta) => {
