@@ -132,14 +132,26 @@ function setGreen(sha) {
 }
 
 /** PURE. The PR comment: what broke, with each spec's first error. */
-export function report(text, broken, unit) {
+export function report(text, broken, unit, undo = null) {
   const lines = broken.map((b) => `- \`${b.file}\` (${b.titles.join('; ')}): ${b.errors.replace(/\u001b\[[0-9;]*m/g, '').trim().split('\n')[0].slice(0, 300)}`);
-  return [`${text}.`, '', 'These specs passed before this landing and fail since:', ...lines, '', `Landing: ${unit.before.slice(0, 10)}..${unit.after.slice(0, 10)}. Posted by the guard (\`frontend/scripts/ci/guard.mjs\`).`].join('\n');
+  const back = undo ? ['', `To bring it back: on a new branch from main, \`git revert ${undo.slice(0, 10)}\`, then fix it. Merging main into the old branch takes the change out of it.`] : [];
+  return [`${text}.`, ...back, '', 'These specs passed before this landing and fail since:', ...lines, '', `Landing: ${unit.before.slice(0, 10)}..${unit.after.slice(0, 10)}. Posted by the guard (\`frontend/scripts/ci/guard.mjs\`).`].join('\n');
 }
 
-/** Undo one landing on main. Null when main is without it, else why it stays. The train waits while the branch exists. */
-async function revert(unit) {
-  if (git('diff', '--name-only', unit.before, unit.after, '--', ':/.github/workflows')) return 'it edits a workflow, which no workflow may undo';
+/** PURE. Why a landing blamed for these specs is not taken back, or null when it is to be. One answer each way named it, and
+ *  a spec that crashes now and then gives any answer: it is asked again. `fails(sha, files)` lists those that fail there. */
+export function spare(unit, files, main, fails) {
+  if (fails(unit.after, files).length < files.length || fails(unit.before, files).length) return 'the specs are unsteady';
+  if (main !== unit.after && !fails(main, files).length) return 'main is past it: they pass there now';
+  return null;
+}
+
+/** Undo one landing on main: { sha } of the revert, or { why } it stays. The train waits while the branch exists. */
+async function revert(unit, files) {
+  if (git('diff', '--name-only', unit.before, unit.after, '--', ':/.github/workflows')) return { why: 'it edits a workflow, which no workflow may undo' };
+  git('fetch', '--quiet', 'origin', 'main');
+  const why = spare(unit, files, git('rev-parse', 'origin/main'), failing);
+  if (why) return { why };
   const branch = `land/revert-${unit.after.slice(0, 10)}`;
   try {
     for (let i = 0; i < 3; i++) {
@@ -148,18 +160,18 @@ async function revert(unit) {
       // Not through sh(), which trims: a patch that ends on a blank context line would be corrupt.
       const patch = execFileSync('git', ['diff', '--binary', unit.after, unit.before], { cwd: top(), maxBuffer: 1 << 30 });
       const applied = spawnSync('git', ['apply', '--3way', '--index'], { cwd: top(), input: patch, encoding: 'utf8' });
-      if (applied.status !== 0) return `it does not revert cleanly: ${applied.stderr.trim().split('\n').pop()}`;
-      if (tryGit('diff', '--cached', '--quiet') !== null) return 'main is already without it';
+      if (applied.status !== 0) return { why: `it does not revert cleanly: ${applied.stderr.trim().split('\n').pop()}` };
+      if (tryGit('diff', '--cached', '--quiet') !== null) return { why: 'main is already without it' };
       git('commit', '--quiet', '-m', `Revert ${unit.pr ? `#${unit.pr}` : unit.after.slice(0, 10)}: it broke the game on main`);
       const sha = git('rev-parse', 'HEAD');
       git('push', '--quiet', '--force', 'origin', `${sha}:refs/heads/${branch}`);
       dispatch('ci.yml', branch);
-      if ((await waitForCi(sha, { restart: () => dispatch('ci.yml', branch) })) !== 'success') return `the revert is red: ${failedJobs(sha)}`;
-      if (tryGit('push', '--quiet', 'origin', `${sha}:refs/heads/main`) !== null) return null;
+      if ((await waitForCi(sha, { minutes: 20, restart: () => dispatch('ci.yml', branch) })) !== 'success') return { why: `the revert is red: ${failedJobs(sha)}` };
+      if (tryGit('push', '--quiet', 'origin', `${sha}:refs/heads/main`) !== null) return { sha };
     }
-    return 'main kept moving';
+    return { why: 'main kept moving' };
   } catch (e) {
-    return String(e.stderr || e.message).trim().split('\n').pop();
+    return { why: String(e.stderr || e.message).trim().split('\n').pop() };
   } finally {
     tryGit('push', '--quiet', 'origin', '--delete', branch);
   }
@@ -217,8 +229,11 @@ async function main(dir, shards) {
     unit.pr ??= api(`repos/${REPO}/commits/${unit.after}/pulls`)[0]?.number ?? null;
     const who = unit.pr ? `#${unit.pr}` : unit.after.slice(0, 10);
     let text = `${who} broke ${names(mine)}: fix the game or the spec`;
-    if (mine.some((b) => unplayable(b.errors))) {
-      const why = await revert(unit);
+    let undo = null;
+    const worst = mine.filter((b) => unplayable(b.errors));
+    if (worst.length) {
+      const { why, sha } = await revert(unit, worst.map((b) => b.file));
+      undo = sha;
       undone ||= !why;
       text = why ? `${who} broke the game (${names(mine)}), not reverted: ${why}` : `${who} broke the game (${names(mine)}): reverted`;
     }
@@ -228,10 +243,10 @@ async function main(dir, shards) {
     const known = api(`repos/${REPO}/issues/${unit.pr}/labels`).some((l) => l.name === 'broke-main');
     if (known) continue;
     api(`repos/${REPO}/issues/${unit.pr}/labels`, '-X', 'POST', '-f', 'labels[]=broke-main');
-    api(`repos/${REPO}/issues/${unit.pr}/comments`, '-X', 'POST', '-f', `body=${report(text, mine, unit)}`);
+    api(`repos/${REPO}/issues/${unit.pr}/comments`, '-X', 'POST', '-f', `body=${report(text, mine, unit, undo)}`);
   }
   say('failure', [...said, still].filter(Boolean).join('; '));
-  if (undone) for (const wf of ['full.yml', 'look.yml']) dispatch(wf, 'main');
+  if (undone) dispatch('full.yml', 'main');
 }
 
 if (import.meta.main) await main(resolve(process.argv[2]), Number(process.argv[3] || 3));
