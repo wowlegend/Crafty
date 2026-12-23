@@ -10,6 +10,8 @@ import { ANTICIPATION_SEC } from '../game/beastTransform';
 import { chargeFraction, chargeRingDeg, CHARGE_SWEEPS } from '../input/touchHold';
 import { useSpellAnchorRight } from '../input/useSpellAnchor';
 import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.js';
+import { viewIcon } from './viewChoice.tsx';
+import { useView } from '../fight/viewPick.ts';
 import { useHookButton } from './useHookButton.js';
 import { Icon } from './primitives/index.js';
 
@@ -60,7 +62,7 @@ export default function TouchControlsSurface({ wheelOpen = false, spellOpen = fa
   const aspects = unlockedAspectVerbs(unlockedTalents); // the live subset: only these can be cooling down
   const ringPositions = fanLayout(ring.length);
   const spellPositions = fanLayout(SPELL_ORDER.length);
-  const hookAt = useHookButton();
+  const hookAt = useHookButton(), view = useView();
   const spellAnchor = useSpellAnchorRight(); // the same anchor the hit-targets read (TouchControls)
   const activeSpell = useGameStore((st) => st.activeSpell);
 
@@ -144,6 +146,7 @@ export default function TouchControlsSurface({ wheelOpen = false, spellOpen = fa
       {hookAt && <Round data-testid="touch-hook-glyph" at={hookAt} icon="hook" size={32} />}
       <Round data-testid="touch-bag-glyph" at={TOP_CLUSTER.bag} icon="backpack" size={26} />
       <Round data-testid="touch-pause-glyph" at={TOP_CLUSTER.pause} icon="pause" size={24} />
+      <Round data-testid="touch-view-glyph" at={TOP_CLUSTER.view} icon={viewIcon(view)} size={24} />
     </div>
   );
 }

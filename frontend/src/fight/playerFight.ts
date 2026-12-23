@@ -21,8 +21,8 @@ import { Shake } from './shake.ts';
 import type { Blow, Move, Vec3 } from './types.ts';
 import { SHOULDER_M, type Meeting } from './contact.ts';
 
-/** `?fight` turns the new fight on, until it is the only one. */
-export const FIGHT_ON = typeof location !== 'undefined' && /[?&]fight\b/.test(location.search ?? '');
+/** `?fight=off` is the old way of fighting, until this one has been played for a while; then the old goes. */
+export const FIGHT_ON = typeof location !== 'undefined' && !/[?&]fight=off\b/.test(location.search ?? '');
 
 /** What the game does for a blow that landed: the damage, the weapon's art, the pay. */
 export interface Books {
@@ -85,9 +85,9 @@ export class PlayerFight {
   /** The body does `name`, a clip of the hero's (motion/packs/hero-life, hero-cast), once, or for `ms` where it is a loop. */
   act(name: string, ms = 0, rate = 1) { const at = worldNow(); this.deed = { name, at, until: ms ? at + ms : 0, rate }; }
   /** What the body is about while its feet are not on the ground to fight: 'swim', 'hang', 'climb', 'ride', or nothing. */
+  doing = '';
   /** The water's face over one who swims at the top of it. */
   face: number | null = null;
-  doing = '';
   grounded = true;
   /** How fast it rises, m/s. */
   rises = 0;

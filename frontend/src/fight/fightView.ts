@@ -9,16 +9,12 @@ import { standsOff } from '../render/playerEye.ts';
 import { moveSight } from '../input/reticle.ts';
 import { playerFight } from './playerFight.ts';
 import type { Off } from './shake.ts';
+import { viewNow } from './viewPick.ts';
 
-export type View = 'behind' | 'eyes';
-const KEY = 'crafty-view';
-const asked = (): View | null => { try { const q = new URLSearchParams(location.search).get('fight'); return q === 'eyes' || q === 'behind' ? q : localStorage.getItem(KEY) as View | null; } catch { return null; } };
 export const fightLook = {
-  /** What the player picked. What is drawn for one view asks `out` instead: a wall can bring the eye in. */
-  view: (typeof location === 'undefined' ? null : asked()) ?? 'behind' as View,
   /** Where the head has gone from where it rests, body space, metres: a crouch and a lunge carry the eye with them. */
   head: { x: 0, y: 0, z: 0 },
-  /** How far the eye stands off now, 0 in the head to 1 behind. */
+  /** How far the eye stands off now, 0 in the head to 1 behind. What is drawn for one view asks this and not what was picked: a wall can bring the eye in. */
   out: 0,
   /** How far round the hero it has come from where the player looks, so that hero and foe stand side by side: what "ahead" means turns with it. */
   round: 0,
@@ -32,9 +28,6 @@ export const handsAt = (on: boolean) => { drawn = on; };
 export function castPoint(which: keyof typeof hands, out: Vector3): boolean { if (drawn) out.copy(hands[which]); return drawn; }
 /** The hero's body says where they are, each frame it is drawn (FightHero.tsx). */
 export const handsNow = hands;
-
-export function setView(view: View) { fightLook.view = view; try { localStorage.setItem(KEY, view); } catch { /* a private window keeps it for the visit */ } }
-export const otherView = () => setView(fightLook.view === 'eyes' ? 'behind' : 'eyes');
 
 const laid: Off = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 0 };
 let on_: PerspectiveCamera | null = null; // the camera that wears it now
@@ -100,7 +93,7 @@ export function skipFight(camera: PerspectiveCamera) {
 export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, juice: number, room: Room) {
   const { shake } = playerFight, { rotation, position: p } = camera, h = fightLook.head;
   shake.amount = juice;
-  const o = shake.step(dt), behind = on && fightLook.view === 'behind';
+  const o = shake.step(dt), behind = on && viewNow() === 'behind';
   const want = behind && !tight ? 1 : 0;
   fightLook.out += (want - fightLook.out) * (1 - Math.exp(-dt * 9));
   if (Math.abs(want - fightLook.out) < 0.002) fightLook.out = want;

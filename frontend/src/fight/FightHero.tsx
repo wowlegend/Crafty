@@ -9,6 +9,7 @@ import { materialOf, sizeOf } from '../audio/bodies.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import type { Mob } from '../ecs/entity.ts';
+import { registerTestHook } from '../devtest/testBridge.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { damageBy } from '../arms/bladeBooks.ts';
 import type { Stance } from '../arms/strike.ts';
@@ -84,6 +85,11 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     const mob = mine ? null : (mobsQuery.entities as readonly Mob[]).find((e) => e.id === l.to.id);
     hear.contact({ kind, force }, mob ? materialOf(mob.type) : 'metal', l.answer, place, mob ? sizeOf(mob.type) : 1);
   }), [fx]);
+
+  useEffect(() => registerTestHook('readFight', () => {
+    const { me } = playerFight, { move } = me;
+    return { ready: playerFight.ready, move: move?.clip ?? '', reaction: me.reaction?.kind ?? '', guard: me.guard.up, out: fightLook.out };
+  }), []);
 
   useFrame((state, frameDelta) => {
     const g = group.current, rb = body.current, rec = moving.current, st = useGameStore.getState();
