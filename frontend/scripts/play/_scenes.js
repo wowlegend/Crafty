@@ -177,8 +177,9 @@ async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
       if (spine?.accepted) beat('errand taken');
       if (spine?.done) beat('errand done');
       if (spine?.index > 0) { beat('errand handed in'); handedIn = true; }
-      if (doing !== 'idle') return;
+      // The world stands still behind the crate's screen, so whatever was upon the player waits for it.
       if (S().showCrates) { beat('crate'); S().openCrate(); S().setShowCrates(false); return; }
+      if (doing !== 'idle') return;
       const box = lootDropsQuery.entities.find((e) => e.item === CRATE);
       if (box) { bot.walk(box.position.x, box.position.z, dt, 0.4); return; }
       if (S().hearthLit === false || first) return;
