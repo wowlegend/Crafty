@@ -4,6 +4,8 @@ import { float } from 'three/tsl';
 import { createHeightFogNode, mistDepthNode } from '../../src/render/heightFogNode.js';
 import { airOf, makeAir, MIST_FLOOR } from '../../src/render/air.js';
 import { sampleMood } from '../../src/render/mood.js';
+import { skyWeather } from '../../src/render/skyWeather.js';
+import { WEATHER } from '../../src/game/weather.js';
 import { evalNode } from './_nodeEval.js';
 import { buildNodeMesh } from './_nodeBuild.js';
 
@@ -20,6 +22,14 @@ describe('the hour\'s air', () => {
   it('closes in under a storm, and round a boss until the arena is the world', () => {
     expect(air(0.25, 1).clear).toBeLessThan(air(0.25).clear * 0.4);
     expect(air(0.25, 2).clear).toBeLessThan(60);
+  });
+
+  it('closes in under fog, a blizzard and a dust storm, and leaves a rainstorm the reach it has', () => {
+    const under = (w) => airOf(sampleMood(w.storm, 0.25), w.storm, makeAir(), { ...skyWeather, ...w }).clear;
+    expect(under(WEATHER.fog)).toBeLessThan(150);
+    expect(under({ ...WEATHER.storm, rain: 0, snow: 1 })).toBeLessThan(100);
+    expect(under({ ...WEATHER.storm, rain: 0, dust: 1 })).toBeLessThan(100);
+    expect(under(WEATHER.storm)).toBeCloseTo(under({ storm: WEATHER.storm.storm }), 6);
   });
 
   it('is finite and never glows past the sky at any hour', () => {

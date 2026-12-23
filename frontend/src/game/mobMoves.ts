@@ -87,11 +87,11 @@ export const KINDS: Readonly<Record<string, Kind>> = {
     },
   },
 
-  // In and out: a leap that lands where the player stood, then back beyond reach.
+  // In and out: a leap that lands a fang's length short of where the player stood (it is two metres across), then back beyond reach.
   spider: {
     pool: 'melee', hold: 6, sway: 0.8, run: 3, near: 2,
     moves: {
-      leap: { how: 'dash', from: 3, to: 8, reach: 1.25, speed: 15, past: -0.4, lift: 1.5, windup: 480, rest: 420, cool: 1100, hurt: 1.3, lead: 0.5, weight: 3 },
+      leap: { how: 'dash', from: 3, to: 8, reach: 1.5, speed: 15, past: -1.05, lift: 1.5, windup: 480, rest: 420, cool: 1100, hurt: 1.3, lead: 0.8, weight: 3 },
       bite: { how: 'swing', from: 0, to: 2, reach: 2.3, windup: 340, rest: 260, cool: 700 },
     },
   },
