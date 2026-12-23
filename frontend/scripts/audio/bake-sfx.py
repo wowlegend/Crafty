@@ -8,29 +8,19 @@ an optional material after a colon (audio/voicePick.js picks it), a level, a cou
 Source: npm @storytype/sounds-earshot 1.6.1 (MIT, Leon Lin's earshot; made from CC0 recordings). Read as data:
   mkdir -p /tmp/ear && curl -s "$(npm view @storytype/sounds-earshot@1.6.1 dist.tarball)" | tar xz -C /tmp/ear
   python3 -I scripts/audio/bake-sfx.py /tmp/ear/package/files .        (from frontend/; numpy, scipy, ffmpeg)
-A source named sg-* is a throat no recording has (a dead man's groan, a stone giant), rendered from its spec in SG by soundgen
-(pip install soundgen==1.7.1: Apache-2.0, in part Klang) and laid under recorded breath, bone and fire.
+The voices under MADE come from a model instead, for what nobody has recorded: a dragon, a stone giant, a dead man's groan.
 
 A level is the loudest 100 ms, K-weighted, in dB: the ear hears a short sound by its loudest moment, and an integrated
 loudness would rank a click with a long quiet tail below its tail. The levels were set beside the synth voices they replace
 (--levels prints any audio file's), so the mix keeps its balance; only footsteps came up, from a level nobody heard. The same recipes give the same bytes.
 """
-import json, os, re, subprocess, sys, tempfile, zlib
+import json, os, re, subprocess, sys, zlib
 import numpy as np
 from scipy.signal import butter, sosfilt, lfilter, resample_poly
 from fractions import Fraction
 
 SR = 44100
-
-# source: soundgen's kind and its parameters.
-SG = {
-    'sg-husk': ('creature', dict(kind='zombie', dur=1.5, seed=4)),
-    'sg-husk_short': ('monster', dict(size=1.7, pitch=190, dur=.55, aggression=.6, seed=3)),
-    'sg-brute': ('growl', dict(size=2.6, pitch=95, dur=1.6, aggression=.8, seed=5)),
-    'sg-brute_short': ('growl', dict(size=2.4, pitch=105, dur=.6, aggression=.9, seed=6)),
-    'sg-ember': ('monster', dict(size=1.5, pitch=230, dur=1.2, aggression=1.0, seed=8)),
-    'sg-dragon': ('roar', dict(size=2.8, aggression=.9, dur=3.0, seed=3)),
-}
+MADE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'made')
 
 # (source, options): gain dB, at (s), rate, hp/lp (Hz), start/len (s, cut from the source), fade (s, tail)
 V = {
@@ -54,11 +44,7 @@ V = {
     'heavyReady': (-21, 1, [('shine-blade', dict(rate=.8)), ('sword-draw', dict(gain=-5, start=.25, len=.7, rate=.9))]),
     # Hits: a body (punch), an edge (cut) and what the thing is made of.
     'hit:flesh': (-15, 4, [('punch-body', dict(start=.05, len=.25)), ('sword-cut', dict(gain=-5, start=.05, len=.3)), ('hit-slap', dict(gain=-10, len=.1, lp=5000))]),
-    'hit:bone': (-15, 4, [('hit-wood', dict(rate=1.25)), ('knock-wood', dict(gain=-3, at=.012, rate=1.4)), ('twigs-snap', dict(gain=-8, start=.01, len=.16)), ('punch-body', dict(gain=-8, start=.05, len=.2))]),
-    'hit:stone': (-14, 4, [('break-rock', dict(len=.3, fade=.15)), ('hit-metal', dict(gain=-9, len=.22, rate=.8)), ('step-stone', dict(gain=-4, len=.15, rate=.8))]),
     'hit:scale': (-14, 4, [('shield-block', dict(len=.3, rate=.85)), ('punch-body', dict(gain=-2, start=.05, len=.3, rate=.8)), ('clash-sword', dict(gain=-11, start=.04, len=.3))]),
-    'parry': (-14, 2, [('clash-sword', dict(start=.03)), ('hit-metal', dict(gain=-4, rate=1.35, len=.7)), ('shield-block', dict(gain=-5, len=.2))]),
-    'slam': (-13, 2, [('impact-deep', dict(len=1.1, fade=.7)), ('break-rock', dict(gain=-3, len=.5, fade=.3)), ('heavy_drop-floor', dict(gain=-14, len=.3))]),
     # Blocks.
     'blockBreak:stone': (-18, 3, [('break-rock', dict(len=.45, fade=.25, hp=70)), ('step-gravel', dict(gain=-3, at=.06, rate=.8)), ('step-pebbles', dict(gain=-8, at=.12, len=.3))]),
     'blockBreak:dirt': (-19, 3, [('step-gravel', dict(rate=.7, lp=3000)), ('land-dirt', dict(gain=-1, len=.2)), ('step-pebbles', dict(gain=-9, at=.08, len=.25))]),
@@ -74,46 +60,83 @@ V = {
     # Creatures and weather.
     'aggroGrowl': (-18, 3, [('bear-growl', dict(start=3.05, len=1.0, fade=.4)), ('snake-rattle', dict(gain=-19, len=.6, lp=5000))]),
     # Who it is, by ear alone: what it says when it sees you, when it is hurt and when it falls (once: nobody dies twice).
-    'aggroGrowl:zombie': (-18, 2, [('sg-husk', dict(fade=.4)), ('sigh-person', dict(gain=-7, start=.1, len=1.1, rate=.62, fade=.5))]),
-    'hurt:zombie': (-20, 3, [('sg-husk_short', dict(fade=.2)), ('gasp-breath', dict(gain=-5, start=.15, len=.35, rate=.7))]),
-    'death:zombie': (-18, 1, [('sg-husk', dict(rate=.8, fade=.8)), ('sigh-person', dict(gain=-3, at=.35, start=.1, len=1.4, rate=.55, fade=.8)), ('thump-soft', dict(gain=-4, at=.95))]),
-    'aggroGrowl:skeleton': (-19, 2, [('knuckles-crack', dict(start=.55, len=.7)), ('chain-rattle', dict(gain=-8, len=.9, rate=.8, fade=.3)), ('gasp-breath', dict(gain=-7, start=.15, len=.35, rate=.55))]),
     'hurt:skeleton': (-20, 3, [('knock-wood', dict(rate=1.7)), ('twigs-snap', dict(gain=-4, start=.4, len=.2)), ('gasp-breath', dict(gain=-10, start=.15, len=.3, rate=.6))]),
     'death:skeleton': (-17, 1, [('twigs-snap', dict(start=.4, len=.7)), ('knock-wood', dict(gain=-3, at=.10, rate=1.5)), ('hit-wood', dict(gain=-5, at=.24, rate=1.6)), ('knock-wood', dict(gain=-7, at=.41, rate=1.9)),
                                 ('hit-wood', dict(gain=-10, at=.60, rate=1.4)), ('knuckles-crack', dict(gain=-4, at=.2, start=1.05, len=.7))]),
-    'aggroGrowl:spider': (-20, 2, [('cat-hiss', dict(rate=.72, len=.75, fade=.3)), ('snake-rattle', dict(gain=-5, len=.7, rate=.8, fade=.3))]),
-    'hurt:spider': (-21, 3, [('cat-hiss', dict(rate=1.15, start=.05, len=.28, fade=.12)), ('egg-crack', dict(gain=-3, start=.08, len=.2))]),
-    'death:spider': (-19, 1, [('cat-hiss', dict(rate=.6, len=.7, fade=.4)), ('egg-crack', dict(gain=-1, at=.15, rate=.75, len=.7)), ('snake-rattle', dict(gain=-9, at=.2, rate=.7, len=.8, fade=.6))]),
-    'aggroGrowl:skitterling': (-22, 2, [('snake-rattle', dict(rate=1.35, len=.6, fade=.2)), ('cat-hiss', dict(gain=-5, rate=1.45, len=.4))]),
-    'hurt:skitterling': (-23, 3, [('cat-hiss', dict(rate=1.7, start=.05, len=.25, fade=.1)), ('egg-crack', dict(gain=-5, start=.08, len=.12, rate=1.4))]),
-    'death:skitterling': (-21, 1, [('egg-crack', dict(rate=1.25, len=.5)), ('cat-hiss', dict(gain=-5, rate=1.3, len=.6, fade=.4))]),
-    'aggroGrowl:duskhound': (-17, 2, [('wolf-howl', dict(start=.55, len=1.1, rate=.92, fade=.7)), ('bear-growl', dict(gain=-3, start=3.05, len=.9, rate=1.5, fade=.4))]),
-    'hurt:duskhound': (-20, 3, [('dog-small', dict(rate=1.05, start=.05, len=.4)), ('gasp-breath', dict(gain=-11, start=.15, len=.3))]),
-    'death:duskhound': (-19, 1, [('dog-small', dict(rate=.78, start=.05, len=.42)), ('wolf-howl', dict(gain=-5, at=.2, start=2.2, len=.9, rate=1.1, fade=.8)), ('thump-soft', dict(gain=-3, at=.7))]),
-    'aggroGrowl:moss_brute': (-15, 2, [('sg-brute', dict(fade=.6)), ('bear-growl', dict(gain=-2, start=3.0, len=1.1, rate=.62, fade=.7)), ('door-creak', dict(gain=-9, len=1.0, rate=.6, lp=1800, fade=.5))]),
-    'hurt:moss_brute': (-17, 3, [('sg-brute_short', dict(fade=.2)), ('bear-growl', dict(gain=-3, start=3.1, len=.4, rate=.7, fade=.2))]),
-    'death:moss_brute': (-14, 1, [('sg-brute', dict(rate=.8, fade=1.0)), ('door-creak', dict(gain=-6, at=.3, len=1.2, rate=.5, lp=1800, fade=.6)), ('impact-deep', dict(gain=-1, at=1.15, len=.9, fade=.6)), ('break-rock', dict(gain=-5, at=1.18, len=.6, fade=.3))]),
-    'aggroGrowl:emberhusk': (-17, 2, [('sg-ember', dict(fade=.4)), ('fire-whoosh', dict(gain=-3, len=1.1, fade=.5)), ('water-sizzle', dict(gain=-14, len=.9, fade=.5))]),
-    'hurt:emberhusk': (-19, 3, [('sg-husk_short', dict(rate=1.2, fade=.2)), ('water-sizzle', dict(gain=-7, len=.35, fade=.25))]),
-    'death:emberhusk': (-17, 1, [('sg-ember', dict(rate=.75, fade=.8)), ('fire-whoosh', dict(gain=-1, at=.25, rate=.8, fade=.8)), ('water-sizzle', dict(gain=-7, at=.6, fade=.6))]),
     'hurt:pig': (-19, 3, [('pig-oink', dict(rate=1.12))]),
     'death:pig': (-20, 1, [('pig-oink', dict(rate=.82, fade=.2)), ('thump-soft', dict(gain=-3, at=.45))]),
     'hurt:cow': (-19, 2, [('cow-moo', dict(rate=1.12, start=.9, len=.7, fade=.3))]),
     'death:cow': (-20, 1, [('cow-moo', dict(rate=.85, start=.8, len=1.4, fade=.6)), ('thump-soft', dict(gain=0, at=1.2, rate=.8))]),
     'hurt:villager': (-22, 3, [('gasp-breath', dict(start=.13, len=.4))]),
-    'attack': (-19, 3, [('swing-blade', dict(rate=.85)), ('bear-growl', dict(gain=-6, start=3.2, len=.35, fade=.2, rate=1.25))]),
-    'roar': (-12, 2, [('sg-dragon', dict(rate=.9, fade=1.0)), ('lion-roar', dict(gain=-2, rate=.72)), ('bear-growl', dict(gain=-4, start=2.9, len=2.0, rate=.75, fade=.8)), ('rumble-quake', dict(gain=-12, len=2.4, fade=1.0))]),
-    'thunder': (-14, 2, [('thunder-clap', dict(len=5.2, fade=2.5)), ('thunder-roll', dict(gain=-3, start=2.6, len=4.0, fade=2.5, at=.4))]),
     'magicExplosion': (-14, 2, [('explosion-near', dict(len=1.2, fade=.5)), ('fire-whoosh', dict(gain=-4, rate=1.2)), ('impact-deep', dict(gain=-6, len=.7, fade=.5))]),
-    'ignite': (-20, 2, [('fire-whoosh', dict(rate=1.35)), ('lighter-flick', dict(gain=-9, start=.1, len=.3, lp=7000))]),
-    'freeze': (-19, 2, [('ice-crack', dict(len=.8, fade=.3)), ('gem-sparkle', dict(gain=-9, rate=1.2)), ('step-snow', dict(gain=-5, rate=.7))]),
     # Hands.
-    'anvilHit': (-15, 2, [('anvil-strike', dict()), ('hit-metal', dict(gain=-6, rate=.9))]),
     'craft': (-19, 2, [('knock-wood', dict(rate=.9)), ('anvil-strike', dict(gain=-7, at=.13, rate=1.1, len=.7)), ('cloth-rustle', dict(gain=-13, start=.2, len=.4))]),
     'pickup': (-22, 3, [('leather-grab', dict(start=.06, len=.25)), ('tap-soft', dict(gain=-3))]),
     'uiOpen': (-25, 2, [('book-open', dict(start=.35, len=.4, fade=.15)), ('leather-grab', dict(gain=-7, start=.06, len=.2))]),
     'uiClose': (-25, 2, [('book-shut', dict()), ('paper-page', dict(gain=-9, start=.05, len=.25))]),
 }
+
+# Voices made by a model (Sony's Woosh) and not mixed from recordings: level and count of takes. The takes are in made/, as
+# picked from eight or more by two scorers that never saw each other (made/made.json has each one's words and seed), cut to
+# start on the sound. To redo one: scripts/audio/made/README.md.
+MADE = {
+    'roar': (-12, 2),
+    'aggroGrowl:zombie': (-18, 2),
+    'hurt:zombie': (-20, 3),
+    'death:zombie': (-18, 1),
+    'aggroGrowl:skeleton': (-19, 2),
+    'aggroGrowl:spider': (-20, 2),
+    'hurt:spider': (-21, 3),
+    'death:spider': (-19, 1),
+    'aggroGrowl:skitterling': (-22, 2),
+    'hurt:skitterling': (-23, 3),
+    'death:skitterling': (-21, 1),
+    'aggroGrowl:duskhound': (-17, 2),
+    'hurt:duskhound': (-20, 3),
+    'death:duskhound': (-19, 1),
+    'aggroGrowl:moss_brute': (-15, 2),
+    'hurt:moss_brute': (-17, 3),
+    'death:moss_brute': (-14, 1),
+    'aggroGrowl:emberhusk': (-17, 2),
+    'hurt:emberhusk': (-19, 3),
+    'death:emberhusk': (-17, 1),
+    'attack': (-19, 3),
+    'hit:bone': (-15, 3),
+    'hit:stone': (-14, 3),
+    'parry': (-14, 2),
+    'slam': (-13, 2),
+    'thunder': (-14, 2),
+    'ignite': (-20, 2),
+    'freeze': (-19, 2),
+    'magicCast': (-20, 2),
+    'magicHit': (-18, 2),
+    'zap': (-18, 2),
+    'rune': (-19, 1),
+    'siegeHorn': (-17, 1),
+    'anvilHit': (-15, 2),
+    'coin': (-22, 3),
+    'crate': (-19, 1),
+    'splash': (-17, 2),
+    'splashCast': (-23, 1),
+    'fishCatch': (-17, 1),
+    'reel': (-24, 1),
+    'hookShot': (-19, 1),
+    'shipCreak': (-28, 2),
+    'crabRoar': (-11, 2),
+    'crabStep': (-14, 2),
+    'freezeShatter': (-14, 1),
+    'dragonBreath': (-13, 1),
+    'wingFlap': (-17, 2),
+    'greatBell': (-15, 1),
+    'aggroGrowl:dragon': (-13, 2),
+    'death:dragon': (-11, 1),
+    'crustCrack': (-16, 1),
+    'toll': (-15, 1),
+    'tideBell': (-18, 1),
+    'clang': (-16, 2),
+    'tideTurn': (-19, 1),
+}
+V.update({v: (level, takes, [('made', dict(fade=.08))]) for v, (level, takes) in MADE.items()})
 
 _cache = {}
 
@@ -124,13 +147,6 @@ def decode(path):
 
 
 def source(root, name):
-    if name in SG and name not in _cache:
-        kind, params = SG[name]
-        with tempfile.TemporaryDirectory() as d:
-            wav = os.path.join(d, 's.wav')
-            subprocess.run([os.path.join(os.path.dirname(sys.executable), 'soundgen'), 'sfx', kind, *(a for k, v in params.items() for a in ('-p', f'{k}={v}')), '-o', wav],
-                           capture_output=True, check=True)
-            _cache[name] = decode(wav)
     if name not in _cache:
         _cache[name] = decode(os.path.join(root, name + '.mp3'))
     return _cache[name]
@@ -166,7 +182,7 @@ def layer(root, name, o, rng):
 
 def bake(root, voice, level, layers, take):
     rng = np.random.default_rng(zlib.crc32(f'{voice}#{take}'.encode()))
-    parts = [layer(root, n, o, rng) for n, o in layers]
+    parts = [layer(root, os.path.join(MADE_DIR, f"{voice.replace(':', '_')}-{take + 1}") if n == 'made' else n, o, rng) for n, o in layers]
     y = np.zeros(max(map(len, parts)))
     for p in parts:
         y[:len(p)] += p
@@ -194,10 +210,10 @@ def main():
     root, app = sys.argv[1:3]
     voices, used, blob = {}, set(), bytearray()
     for voice, (level, takes, layers) in V.items():
-        used.update(n for n, _ in layers)
+        used.update(n for n, _ in layers if n != 'made')
         voices[voice] = []
         for take in range(takes):
-            throat = voice.split(':')[0] in ('aggroGrowl', 'hurt', 'death')  # nothing in a throat is above 16 kHz
+            throat = voice.split(':')[0] in ('aggroGrowl', 'hurt', 'death', 'roar', 'crabRoar', 'siegeHorn', 'dragonBreath', 'shipCreak', 'thunder', 'greatBell', 'tideBell', 'toll', 'tideTurn', 'rune')  # nothing in a throat, a storm or a bell is above 16 kHz
             mp3 = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', *(['-ar', '32000', '-b:a', '48k'] if throat else ['-b:a', '64k']),
                                   '-bitexact', '-map_metadata', '-1', '-id3v2_version', '0', '-f', 'mp3', '-'],
                                  input=bake(root, voice, level, layers, take).astype(np.float32).tobytes(), capture_output=True, check=True).stdout
@@ -224,8 +240,8 @@ def credits(root, used, path):
     with open(path, 'w', encoding='utf-8') as f:
         f.write('# Crafty\'s recorded sounds\n\n`bank.bin` is mixed by `frontend/scripts/audio/bake-sfx.py` from the sounds of earshot 1.0.0 '
                 'by Leon Lin\n(<https://github.com/Leonxlnx/earshot>, MIT, below), taken from the npm package `@storytype/sounds-earshot` 1.6.1.\n\n'
-                'The throats of the Husk, the Ember Husk, the Moss Brute and the dragon are synthesised by soundgen 1.7.1 (PyPI, Apache-2.0),\nparts of '
-                'which derive from Klang by Chris Nash (Klang Open License 1.0). Powered by Klang.\n\n'
+                'The monsters\' voices, the weather, the magic and the metal (the list is `scripts/audio/made/made.json`) were generated with\n'
+                'Woosh by Sony AI (<https://github.com/SonyResearch/Woosh>), whose weights are for non-commercial use: Crafty is free.\n\n'
                 'Some of those sounds were made from recordings in the public domain, which ask for no credit. It is given anyway:\n\n')
         f.write('\n'.join(kept) + '\n\n## The earshot licence\n\n' + mit + '\n')
 

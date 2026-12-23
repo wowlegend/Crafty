@@ -19,7 +19,7 @@ describe('the recorded bank', () => {
       end = at + length;
     }
     expect(end).toBe(statSync(BANK).size);
-    expect(statSync(BANK).size).toBeLessThan(850_000); // fetched on a phone, mid-first-fight
+    expect(statSync(BANK).size).toBeLessThan(1_250_000); // one picture's worth, fetched after the first tap while the synth voices play
   });
 
   it('puts every take in the live bank over the synth voice', async () => {
