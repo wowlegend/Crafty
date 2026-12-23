@@ -2,7 +2,7 @@
 // tablet reaches every villager a keyboard does.
 import { mobsQuery } from '../ecs/world.js';
 import { GameMethods } from '../GameMethods.js';
-import { notifyDenied } from '../ui/denyToast.js';
+import { notifyDenied } from '../ui/denyToast.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { loadNight } from '../night/nightLoader.ts';
 import { useGameStore } from '../store/useGameStore';

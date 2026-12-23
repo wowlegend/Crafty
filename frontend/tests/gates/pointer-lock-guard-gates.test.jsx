@@ -9,7 +9,7 @@ import { GameSystemsProvider, useGameSystems } from '../../src/GameSystems.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { installAutosave } from '../../src/game/autosave.js';
 import { setActive, getInput } from '../../src/input/inputState.js';
-import { isAnyPanelOpen } from '../../src/ui/panelState.js';
+import { isAnyPanelOpen } from '../../src/ui/panelState.ts';
 
 // A DEATH, OR A PANEL KEY, ON A BROWSER WITH NO POINTER LOCK API.
 //

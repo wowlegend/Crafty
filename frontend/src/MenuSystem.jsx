@@ -23,15 +23,15 @@ import {
 import { Icon, Button } from './ui/primitives/index.js';
 import { PanelTabs } from './ui/PanelTabs.jsx';
 import { panelWrites, applyPanelWrites } from './ui/panelGroups.js';
-import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen } from './ui/panelState.js';
+import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen } from './ui/panelState.ts';
 import { isCaptureMode } from './devtest/captureMode.ts';
 import { isTouchDevice } from './input/touchDevice';
 import { requestGameLock } from './input/pointerLock.js';
 import { useT } from './i18n/i18n.ts';
 import { useGameStore } from './store/useGameStore';
-import { TitleScreen } from './ui/title/TitleScreen.jsx';
+import { TitleScreen } from './ui/title/TitleScreen.tsx';
 
-const CoopPanel = lazy(() => import('./net/ui/CoopPanel.jsx').then((m) => ({ default: m.CoopPanel })));
+const CoopPanel = lazy(() => import('./net/ui/CoopPanel.tsx').then((m) => ({ default: m.CoopPanel })));
 
 /** @param {{ gameState: import('./store/hudState.ts').HudState, [more: string]: any }} props */
 export function MenuSystem({

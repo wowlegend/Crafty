@@ -1,5 +1,5 @@
 import { useT } from '../../i18n/i18n.ts';
-import { TitleBackdrop } from './TitleBackdrop.jsx';
+import { TitleBackdrop } from './TitleBackdrop.tsx';
 
 /** What a player who pressed Play first waits on: the title's painting, still, and one line. */
 export function Waking() {

@@ -4,7 +4,7 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { Inventory } from '../../src/ui/GamePanels.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { RELICS, RELIC_MAX_TIER } from '../../src/game/relics.js';
-import { relicEffectText } from '../../src/ui/relicText.js';
+import { relicEffectText } from '../../src/ui/relicText.ts';
 import { t } from '../../src/i18n/i18n.ts';
 
 // THE INVENTORY'S INSPECTOR SAYS WHAT IS TRUE OF THE ITEM.

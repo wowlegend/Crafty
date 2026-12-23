@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { createElement } from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { PANEL_FLAGS, isAnyPanelOpen, shouldShowTitleMenu, shouldShowResumeOverlay, shouldOpenPauseOnUnlock } from './panelState.js';
+import { PANEL_FLAGS, isAnyPanelOpen, shouldShowTitleMenu, shouldShowResumeOverlay, shouldOpenPauseOnUnlock } from './panelState.ts';
 import { MenuSystem } from '../MenuSystem.jsx';
 import { SoundProvider } from '../SoundManager.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';

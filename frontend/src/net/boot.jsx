@@ -10,7 +10,7 @@ import { joinedSave, homeSave } from './guestSave.js';
 import { net, setNetRole } from './role.js';
 import { nameText } from './names.js';
 import { joinWorld, failJoin } from './session.js';
-import { JoinScreen } from './ui/JoinScreen.jsx';
+import { JoinScreen } from './ui/JoinScreen.tsx';
 
 /** This player's own latest world, or a new one's: { id, name, data }, id null until its first save. */
 function homeWorld() {

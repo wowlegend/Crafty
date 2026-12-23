@@ -155,7 +155,7 @@ describe('Toast', () => {
     expect(cls.filter((c) => /^p[xy]-/.test(c))).toEqual(['px-6', 'py-3']);
   });
 });
-import { LocaleToggle } from '../../src/ui/LocaleToggle.jsx';
+import { LocaleToggle } from '../../src/ui/LocaleToggle.tsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 describe('LocaleToggle', () => {

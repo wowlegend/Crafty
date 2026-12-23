@@ -8,7 +8,7 @@ import { ItemIcon } from '../panels/itemUi';
 import { useT } from '../../i18n/i18n.ts';
 import { forgeable } from '../../game/crates.js';
 import { TEMPER_MAX, weaponByName } from '../../game/weapons.js';
-import { RarityMark } from './weaponText.jsx';
+import { RarityMark } from './weaponText.tsx';
 
 export function GiantForge({ onForged }) {
   const t = useT();

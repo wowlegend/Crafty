@@ -60,7 +60,7 @@ import { inSession } from './net/role.js';
 // Rain and the element zones wait for the world, as the arms' pictures do.
 const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
 const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.jsx').then((m) => ({ default: m.WeatherSystem })));
-const CoopScene = React.lazy(() => import('./net/ui/CoopScene.jsx').then((m) => ({ default: m.CoopScene })));
+const CoopScene = React.lazy(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
 // fixed mood-driven direction (reads as infinitely far) and tints with the mood sun colour.

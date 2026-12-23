@@ -1,19 +1,20 @@
 // What the title stands on until the world behind it is drawn, and what a player waits on when they start before it is: the
 // frontier at first light, painted from a few hundred numbers so it is there with the first word. Ridges fade into the
 // haze, a shrine's light stands on the far one, and the Hearth burns in the foreground.
-import { Flame } from './Flame.jsx';
+import type { CSSProperties } from 'react';
+import { Flame } from './Flame.tsx';
 
 const W = 1600, H = 900;
-const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
-const noise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i) * (1 - u) + hash(i + 1) * u; };
+const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+const noise = (x: number) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i) * (1 - u) + hash(i + 1) * u; };
 /** A ridge's skyline: `amp` high over `base`, `freq` bumps a unit, its own `seed`; cut in straight facets `step` wide. */
-const skyline = (base, amp, freq, seed, step) => Array.from({ length: Math.ceil(W / step) + 1 }, (_, i) => {
+const skyline = (base: number, amp: number, freq: number, seed: number, step: number) => Array.from({ length: Math.ceil(W / step) + 1 }, (_, i) => {
   const x = i * step;
   const n = noise(x * freq + seed) * 0.65 + noise(x * freq * 2.7 + seed * 3) * 0.25 + noise(x * freq * 7 + seed * 7) * 0.1;
-  return [x, Math.round(base - amp * n)];
+  return [x, Math.round(base - amp * n)] as const;
 });
-const area = (pts) => `M0 ${H}L${pts.map((p) => p.join(' ')).join('L')}L${W} ${H}Z`;
-const pine = (x, y, h) => { const w = h * 0.36; return `M${x} ${y - h}l${w * 0.6} ${h * 0.42}h${-w * 0.25}l${w * 0.65} ${h * 0.4}h${-w * 2}l${w * 0.65} ${-h * 0.4}h${-w * 0.25}Z`; };
+const area = (pts: readonly (readonly [x: number, y: number])[]) => `M0 ${H}L${pts.map((p) => p.join(' ')).join('L')}L${W} ${H}Z`;
+const pine = (x: number, y: number, h: number) => { const w = h * 0.36; return `M${x} ${y - h}l${w * 0.6} ${h * 0.42}h${-w * 0.25}l${w * 0.65} ${h * 0.4}h${-w * 2}l${w * 0.65} ${-h * 0.4}h${-w * 0.25}Z`; };
 
 const RIDGES = [
   { d: area(skyline(660, 330, 0.0042, 3.1, 40)), fill: 'url(#tb-far)' },
@@ -25,7 +26,7 @@ const WOOD = NEAR.flatMap(([x, y], i) => (i % 1 === 0 && hash(i + 5) > 0.22 ? [p
 const FORE = skyline(888, 70, 0.0026, 71.3, 60);
 const STARS = Array.from({ length: 46 }, (_, i) => [hash(i + 1) * W, hash(i + 60) * 330, 1.5 + hash(i + 9) * 2]);
 
-export function TitleBackdrop({ className, style }) {
+export function TitleBackdrop({ className, style }: { className?: string; style?: CSSProperties }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" className={className} style={style} aria-hidden>
       <defs>

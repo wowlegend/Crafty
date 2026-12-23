@@ -10,7 +10,7 @@ import { mergeStrings } from '../night/nightStrings.js';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { isCaptureMode } from '../devtest/captureMode';
-import { notifyDenied } from '../ui/denyToast.js';
+import { notifyDenied } from '../ui/denyToast.ts';
 import { mobsQuery } from '../ecs/world';
 import { retireMob } from '../game/retireMob.js';
 import { on, EVENTS } from '../game/eventBus.js';

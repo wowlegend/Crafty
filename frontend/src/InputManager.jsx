@@ -6,7 +6,7 @@ import { HOTBAR_BLOCKS } from './world/Blocks';
 // (Components.jsx remains the authoritative writer). Deleting it pleases the linter and breaks the gate.
 // oxlint-disable-next-line no-unused-vars
 import { getInput, setActive } from './input/inputState';
-import { isAnyPanelOpen, coveringSurfaceUp } from './ui/panelState.js';
+import { isAnyPanelOpen, coveringSurfaceUp } from './ui/panelState.ts';
 import { isInputLive } from './input/inputLive.js';
 import { talk } from './input/talk.js';
 import { toggleGroupTarget, openTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.js';

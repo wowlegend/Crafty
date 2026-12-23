@@ -9,19 +9,19 @@ import { Grid, Square, Layers, Grid3x3, Box, Trash2, Map as MapIcon } from 'luci
 import { getItemRarity } from '../data/items.js';
 import { getItemSlot, getWeaponBaseDamage } from '../game/equipment.js';
 import { CRATE } from '../game/crates.js';
-import { WeaponLines } from './crates/weaponText.jsx';
+import { WeaponLines } from './crates/weaponText.tsx';
 import { relicByName, relicTier } from '../game/relics.js';
 import { isForgeMaterial } from '../game/forge.js';
 import { WARD_RADIUS_M } from '../game/lights.js';
 import { idForBlock } from '../world/blockIds.js';
 import { MAX_SIZE } from '../game/buildFootprint.js';
-import { relicEffectText, TIER_NUMERAL } from './relicText.js';
+import { relicEffectText, TIER_NUMERAL } from './relicText.ts';
 import { gearStatRows } from '../game/gearCompare.js';
 import { isConsumable, consumeEffect } from '../game/consumables.js';
-import { notifyDenied } from './denyToast.js';
+import { notifyDenied } from './denyToast.ts';
 import { replayOnboardingTips } from '../game/onboardingTips.js';
 import { ItemIcon } from './panels/itemUi';
-import { LocaleToggle } from './LocaleToggle.jsx';
+import { LocaleToggle } from './LocaleToggle.tsx';
 
 // Re-exported for the M3 loot/rarity characterization tests, which import
 // getItemRarity from this module. M3-T3 routed rarity through the single registry

@@ -1,23 +1,25 @@
 // The title: the wordmark and a short list over the world itself. The world is the player's own, drawn by the game's canvas
 // under this layer and filmed by render/titleView.js; until it is built the painted frontier stands in for it. Pressing
 // the first line plays: the list lets go and the camera comes down to the player's eyes.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { m } from 'framer-motion';
-import { Button, Icon } from '../primitives/index.js';
-import { LocaleToggle } from '../LocaleToggle.jsx';
+import { Button, Icon } from '../primitives/index.ts';
+import type { IconName } from '../primitives/Icon.tsx';
+import { LocaleToggle } from '../LocaleToggle.tsx';
 import { useT } from '../../i18n/i18n.ts';
-import { useGameStore } from '../../store/useGameStore';
-import { lastPlayedText } from '../lastPlayed.js';
+import type { GameState } from '../../store/gameState.ts';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { lastPlayedText } from '../lastPlayed.ts';
 import { goToWorld } from '../../game/worldSwitch.js';
-import { net } from '../../net/role.js';
+import { net } from '../../net/role.ts';
 import { recoverFromContextLoss } from '../../game/contextRecovery.js';
 import { sessionStore } from '../../game/worldSwitch.js';
 import { reloadPage } from '../../game/pageReload.js';
-import { Wordmark } from './Wordmark.jsx';
-import { TitleBackdrop } from './TitleBackdrop.jsx';
+import { Wordmark } from './Wordmark.tsx';
+import { TitleBackdrop } from './TitleBackdrop.tsx';
 
 /** The line under Continue: the world's name, its level, and when it was last saved in play. */
-function continueCaption(world, t, locale) {
+function continueCaption(world: NonNullable<GameState['continueWorld']>, t: ReturnType<typeof useT>, locale: string) {
   const parts = [world.name, t('menu.level', { n: world.level })];
   const when = lastPlayedText(world.savedAt, Date.now(), locale);
   if (when) parts.push(t('menu.lastPlayed', { when }));
@@ -27,7 +29,7 @@ function continueCaption(world, t, locale) {
 /** The page shows a friend's world. */
 const visiting = () => !!net.save;
 
-const Line = ({ icon, children, ...props }) => (
+const Line = ({ icon, children, ...props }: ComponentProps<'button'> & { icon: IconName }) => (
   <button type="button" className="title-line" {...props}><Icon name={icon} size={22} className="flex-none" /><span>{children}</span></button>
 );
 
@@ -36,7 +38,7 @@ const RESTORE_WAIT_MS = 4000;
 const RECOVERED = 'crafty_title_recovered';
 const recover = () => recoverFromContextLoss({ getState: useGameStore.getState, storage: sessionStore(), reload: reloadPage });
 
-export function TitleScreen({ onPlay, onOpen }) {
+export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (panel: 'friends' | 'worlds' | 'settings') => void }) {
   const t = useT();
   const locale = useGameStore((s) => s.locale);
   const world = useGameStore((s) => s.continueWorld);
@@ -64,13 +66,13 @@ export function TitleScreen({ onPlay, onOpen }) {
     return () => clearTimeout(id);
   }, [lost]);
 
-  const list = useRef(null);
-  const onKeyDown = useCallback((e) => {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  const list = useRef<HTMLElement>(null!);
+  const onKeyDown = useCallback((e: KeyboardEvent) => {
+    const step = ({ ArrowDown: 1, ArrowUp: -1 } as Record<string, number | undefined>)[e.key];
     if (!step) return;
     e.preventDefault();
     const items = [...list.current.querySelectorAll('button')];
-    const at = items.indexOf(document.activeElement);
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
     items[at < 0 ? 0 : (at + step + items.length) % items.length].focus();
   }, []);
   useEffect(() => {

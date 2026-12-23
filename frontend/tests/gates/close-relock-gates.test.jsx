@@ -11,7 +11,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 import { useActiveInput } from '../../src/input/useActiveInput';
 import { setActive } from '../../src/input/inputState.js';
-import { PANEL_FLAGS } from '../../src/ui/panelState.js';
+import { PANEL_FLAGS } from '../../src/ui/panelState.ts';
 
 // EVERY WAY BACK THE PLAYER CLICKS OR PRESSES ASKS FOR THE POINTER ONCE THE SURFACE IS GONE (lane L5).
 //

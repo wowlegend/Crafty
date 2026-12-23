@@ -4,7 +4,7 @@ vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isT
 import { render, screen, cleanup, fireEvent, act, within } from '@testing-library/react';
 import { AnimatePresence, m } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
-import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
+import { MotionProvider } from '../../src/ui/MotionProvider.tsx';
 import { SoundProvider } from '../../src/SoundManager.jsx';
 import { Modal } from '../../src/ui/primitives/Modal.jsx';
 import { ChestInventoryPanel } from '../../src/ui/ChestInventoryPanel.jsx';

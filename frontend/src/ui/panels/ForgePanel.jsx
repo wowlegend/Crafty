@@ -10,7 +10,7 @@ import { forgeOffers, bestBlade, WEAPON_LINE } from '../../game/forge.js';
 import { relicTier, RELIC_MAX_TIER } from '../../game/relics.js';
 import { ItemIcon } from './itemUi';
 import { GiantForge } from '../crates/GiantForge.jsx';
-import { relicEffectText, TIER_NUMERAL } from '../relicText.js';
+import { relicEffectText, TIER_NUMERAL } from '../relicText.ts';
 
 // Mara's Forge (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-65): one card listing what she can make now, each
 // line with its price beside what the player holds. A purchase the player cannot pay for is still pressable, so the

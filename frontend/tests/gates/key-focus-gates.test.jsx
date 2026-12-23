@@ -10,7 +10,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { selectHudState } from '../../src/store/hudState.js';
 import { useActiveInput } from '../../src/input/useActiveInput';
 import { setActive } from '../../src/input/inputState.js';
-import { PANEL_FLAGS, isAnyPanelOpen } from '../../src/ui/panelState.js';
+import { PANEL_FLAGS, isAnyPanelOpen } from '../../src/ui/panelState.ts';
 
 // A KEY AIMED AT A TEXT FIELD IS TEXT, A KEY MID-COMPOSITION IS THE IME'S, TAB IN A DIALOG IS THE DIALOG'S, AND A HELD KEY
 // TOGGLES ONCE (AUDIT:softlocks:world-manager-keys-stolen; the July review's panel-key repeat strobe).

@@ -11,7 +11,7 @@ import { ANTICIPATION_SEC } from '../game/beastTransform';
 import { chargeFraction, chargeRingDeg, CHARGE_SWEEPS } from '../input/touchHold';
 import { useSpellAnchorRight } from '../input/useSpellAnchor';
 import { THUMB_CLUSTER } from './thumbCluster.js';
-import { useHookButton } from './useHookButton.js';
+import { useHookButton } from './useHookButton.ts';
 
 // M3a: the panel-access tray openers (lucide, tintable) keyed by registry id -> the live overlay
 // drives togglePanel on tap; this surface only draws the glyphs (grid icon always; openers when open).

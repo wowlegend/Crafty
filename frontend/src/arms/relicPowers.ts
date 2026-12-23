@@ -16,7 +16,7 @@ import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { ALL_RELICS, BATTLE_RELICS, RELICS, RELIC_MAX_TIER, relicByName, relicTier, wornPower } from '../game/relics.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
-import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.js';
+import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.ts';
 import { t } from '../i18n/i18n.ts';
 import { reached, dragonOnLine, show, strikeLater } from './armsWorld.ts';
 import { stagger } from './strike.ts';

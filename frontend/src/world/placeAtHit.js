@@ -9,7 +9,7 @@ import { idForBlock } from './blockIds';
 import { buildFootprint } from '../game/buildFootprint.js';
 import { CHUNK_HEIGHT } from './chunkLayout.js';
 import { GOODS } from '../game/forge.js';
-import { notifyDenied } from '../ui/denyToast.js';
+import { notifyDenied } from '../ui/denyToast.ts';
 import { recordPlaced } from './blockRecord.js';
 import { placeTarget } from './buildTarget.js';
 import { GameMethods } from '../GameMethods.js';

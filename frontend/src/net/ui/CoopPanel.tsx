@@ -1,20 +1,20 @@
 import React, { useState } from 'react';
-import { useGameStore } from '../../store/useGameStore';
+import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT } from '../../i18n/i18n.ts';
-import { Button, Icon, Modal, Panel } from '../../ui/primitives/index.js';
-import { colourHex, nameText } from '../names.js';
-import { closeWorld, goHome, letIn, openWorld, removeFriend, turnAway, useCoop } from '../session.js';
-import { normalizeCode } from '../signal.js';
-import { isTouchDevice } from '../../input/touchDevice';
+import { Button, Icon, Modal, Panel } from '../../ui/primitives/index.ts';
+import { colourHex, nameText } from '../names.ts';
+import { closeWorld, goHome, letIn, openWorld, removeFriend, turnAway, useCoop } from '../session.ts';
+import { normalizeCode } from '../signal.ts';
+import { isTouchDevice } from '../../input/touchDevice.js';
 import { mergeStrings } from '../../night/nightStrings.js';
-import { CardPicker } from './CardPicker.jsx';
+import { CardPicker } from './CardPicker.tsx';
 import { COOP_STRINGS } from './coopStrings.ts';
 
 mergeStrings(COOP_STRINGS);
 
-const Gem = ({ colour }) => <span className="h-4 w-4 flex-none rotate-45 border-2 border-ink" style={{ background: colourHex(colour) }} />;
+const Gem = ({ colour }: { colour: number }) => <span className="h-4 w-4 flex-none rotate-45 border-2 border-ink" style={{ background: colourHex(colour) }} />;
 
-function Invite({ code, link }) {
+function Invite({ code, link }: { code: string; link: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const share = isTouchDevice() && !!navigator.share;
@@ -51,7 +51,7 @@ function JoinByCode() {
 }
 
 /** The friends panel: open the world, see who knocks and who is here; for a guest, the way home. */
-export function CoopPanel({ onClose }) {
+export function CoopPanel({ onClose }: { onClose: () => void }) {
   const t = useT();
   const { role, status, problem, code, link, requests, friends } = useCoop();
   const locale = useGameStore((s) => s.locale);
@@ -74,7 +74,7 @@ export function CoopPanel({ onClose }) {
               {!started && <JoinByCode />}
             </>
           )}
-          {role === 'host' && <Invite code={code} link={link} />}
+          {role === 'host' && code && link && <Invite code={code} link={link} />}
           {role === 'host' && problem && <p className="text-center text-sm text-warn">{t(`coop.why.${problem}`)}</p>}
           {role === 'guest' && <p className="text-center text-lg text-text">{t('coop.visiting', { name: nameText(friends.find((f) => f.id === 0)?.name, locale) })}</p>}
           {requests.map((r) => (

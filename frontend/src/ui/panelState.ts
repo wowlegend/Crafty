@@ -1,4 +1,4 @@
-// panelState.js — the SINGLE SOURCE OF TRUTH for "is a modal/panel open".
+// panelState.ts — the SINGLE SOURCE OF TRUTH for "is a modal/panel open".
 //
 // The title/pause menu must hide, and gameplay keys must be suppressed, whenever ANY panel is open.
 // Before this, TWO hand-maintained lists encoded that — MenuSystem's menu-overlay guard and
@@ -19,18 +19,30 @@
 // panelState.test.js now counts an open panel as a way back only when that panel RENDERS a control that closes it, so a
 // flag like this one goes red there instead of in a playtest.
 
+import type { GameState } from '../store/gameState.ts';
+
 export const PANEL_FLAGS = [
   'showInventory', 'showForge', 'showMagic', 'showBuildingTools', 'showSettings',
   'showChestInterface', 'showTradingInterface', 'showWorldManager', 'showCredits', 'showQuestLog', 'showControls',
   'showSpellUpgrades', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName',
-];
+] as const satisfies readonly (keyof GameState)[];
+export type PanelFlag = (typeof PANEL_FLAGS)[number];
+
+/** Every `show…` flag of the store is a panel: one the list above forgot stops here, where the world would have run on behind it. */
+export type Forgotten = None<Exclude<Extract<keyof GameState, `show${string}`>, PanelFlag>>;
+type None<Left extends never> = Left;
+
+type Panels = { readonly [K in PanelFlag]?: unknown };
+/** What the predicates below read: the store's state, or any object that carries these. A key that is missing is falsy. */
+type Surfaces = Panels & { readonly [K in 'victoryPending' | 'isWebGLContextLost' | 'slotConflict' | 'visitOver']?: unknown };
+type Shown = Surfaces & { readonly isPointerLocked?: boolean; readonly gameStarted?: boolean; readonly isAlive?: boolean };
 
 /**
  * isAnyPanelOpen(flags) -> true if ANY known panel flag in `flags` is truthy.
  * `flags` = the store's state, or any object carrying its panel flags. Missing keys read falsy
  * (treated as closed). Pure + unit-tested so the canonical list can't silently lose an entry.
  */
-export function isAnyPanelOpen(flags) {
+export function isAnyPanelOpen(flags: Panels | null | undefined): boolean {
   if (!flags) return false;
   for (const key of PANEL_FLAGS) {
     if (flags[key]) return true;
@@ -45,7 +57,7 @@ export function isAnyPanelOpen(flags) {
  * a friend's world (net/ui/CoopLayer.jsx). The death screen is the last surface over the game; it is `isAlive === false`, which every reader here already asks first
  * (input/inputLive.js blockingSurfaceUp counts it in).
  */
-export function coveringSurfaceUp(state) {
+export function coveringSurfaceUp(state: Surfaces | null | undefined): boolean {
   return !!state && (isAnyPanelOpen(state) || !!state.victoryPending || !!state.isWebGLContextLost || !!state.slotConflict || !!state.visitOver);
 }
 
@@ -53,7 +65,7 @@ export function coveringSurfaceUp(state) {
  * shouldShowTitleMenu(state) -> whether the title/pause menu overlay should render.
  * It shows ONLY when the pointer is unlocked AND no panel is open. Opening a panel exits pointer-lock,
  * so WITHOUT the panel check the menu wrongly renders OVER the panel (the 2026-06-07 U-key bug). Pure +
- * unit-tested so the exact gate — not just the panel list — is locked. `state` = { isPointerLocked, ...panelFlags }.
+ * unit-tested so the exact gate — not just the panel list — is locked. 
  */
 /**
  * shouldShowResumeOverlay(state) -> whether the "input is dead, here is the way back" overlay renders.
@@ -73,10 +85,8 @@ export function coveringSurfaceUp(state) {
  * in one branch; it was that no branch owned the refusal case. A predicate over state cannot be
  * bypassed by a path nobody thought of — including focus loss, a browser-initiated exit, or the next
  * panel someone adds with an optimistic relock in its onClose.
- *
- * @param {object} state { isPointerLocked, gameStarted, isAlive, ...panelFlags }
  */
-export function shouldShowResumeOverlay(state) {
+export function shouldShowResumeOverlay(state: Shown | null | undefined): boolean {
   if (!state) return false;
   if (state.isAlive === false) return false; // the DeathScreen owns that moment (as with the title menu)
   if (!state.gameStarted) return false; // pre-game unlock is the title/click-to-play screen's job
@@ -90,14 +100,13 @@ export function shouldShowResumeOverlay(state) {
  * VICTORY's Keep exploring, the context-loss tap are the way back; VICTORY releases the lock itself, and that unlock
  * must not open Settings under it); touch has no lock to lose; the DeathScreen owns death; before Start an unlock is
  * the title's.
- * @param {object} state { isTouch, isAlive, gameStarted, victoryPending, isWebGLContextLost, ...panelFlags }
  */
-export function shouldOpenPauseOnUnlock(state) {
+export function shouldOpenPauseOnUnlock(state: (Shown & { readonly isTouch?: boolean }) | null | undefined): boolean {
   if (!state || state.isTouch) return false;
   return !!state.isAlive && !!state.gameStarted && !coveringSurfaceUp(state);
 }
 
-export function shouldShowTitleMenu(state) {
+export function shouldShowTitleMenu(state: Shown | null | undefined): boolean {
   if (!state) return false;
   // KEVIN-FIX C5: dying exits pointer lock, and without this gate the z-9999 title menu
   // mounted OVER the DeathScreen (z-50) — the respawn UI was occluded (2026-06-10 playtest).

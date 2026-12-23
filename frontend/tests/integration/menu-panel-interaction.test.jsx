@@ -4,7 +4,7 @@ import { renderHook, act, cleanup } from '@testing-library/react';
 import { useInputManager } from '../../src/InputManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive } from '../../src/input/inputState.js';
-import { shouldShowTitleMenu } from '../../src/ui/panelState.js';
+import { shouldShowTitleMenu } from '../../src/ui/panelState.ts';
 
 // INTERACTION guard for the 2026-06-07 bug class: pressing U opened the Aspect tree, but the title MENU
 // popped OVER it (the menu gate had an incomplete panel list). Pure-logic tests can't catch this — it only

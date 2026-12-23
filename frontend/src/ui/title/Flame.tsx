@@ -1,5 +1,10 @@
+import type { CSSProperties } from 'react';
+
+/** Where the page puts it. */
+interface Placed { className?: string; style?: CSSProperties }
+
 /** The Hearth's fire: three tongues of cut flame, each on its own time (theme/firelight.css `.flame-tongue`). */
-export function Flame({ className, style }) {
+export function Flame({ className, style }: Placed) {
   return (
     <svg viewBox="0 0 40 60" className={className} style={{ overflow: 'visible', ...style }} aria-hidden>
       <path className="flame-tongue" fill="#E8641F" d="M20 0 L25 13 L32 9 L33 24 L39 32 L36 48 L28 60 H12 L4 49 L1 33 L8 22 L9 10 L15 16Z" />
@@ -10,7 +15,7 @@ export function Flame({ className, style }) {
 }
 
 /** The cubes a fire throws up: `n` of them, spread by index so every visit draws the same ones. */
-export function Sparks({ n = 14, rise = 260, spread = 90, className, style }) {
+export function Sparks({ n = 14, rise = 260, spread = 90, className, style }: Placed & { n?: number; rise?: number; spread?: number }) {
   return (
     <div className={className} style={{ pointerEvents: 'none', ...style }} aria-hidden>
       {Array.from({ length: n }, (_, i) => {
