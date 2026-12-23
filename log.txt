@@ -1,0 +1,11 @@
+ok   title (0 s played in 8 s) {} {"steps":15}
+ok   first fight (33 s played in 10 s) {"weapon":"Hunting Spear"} {"steps":988,"swings":18,"casts":11,"dodges":2,"roars":1,"jumps":4,"metres":134}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":65,"at":"10","left":17} {"steps":42,"metres":8}
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Hunting Spear"} {"steps":296,"metres":54}
+ok   powers (176 s played in 30 s) {"casts":2,"lit":1,"blows":1,"grown":2,"greats":1,"burst":1} {"steps":5334,"swings":1,"casts":2,"metres":29}
+  page error: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+
+STOP watchtower (85 s played in 22 s) {} {"steps":2588,"swings":95,"casts":24,"dodges":29,"heavies":1,"roars":2,"jumps":24,"metres":450}
+::error title=The robot stopped at "watchtower" (keys)::walking to the watchtower's floor (-9, 12) took over 25 s | {"at":[-11.3,52.5,7.9],"health":"275/275","alive":true,"level":6,"coins":221,"day":true,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+
+robot (keys): 5 of 6 legs, 5 min of play in 1.2 min; stopped at "watchtower"
