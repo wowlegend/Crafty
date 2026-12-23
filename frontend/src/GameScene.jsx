@@ -308,8 +308,8 @@ export const GameScene = React.memo(function GameSceneRender({
         top: extent,
         bottom: -extent,
         near: 0.1,
-        // The light rides SUN_OFFSET above the player, so `far` only has to span that offset plus the
-        // depth of the world below — not a fixed world distance.
+        // The light stands 140 m up the sun's direction from the player, so `far` only has to span that and the depth of the
+        // world below, not a fixed world distance.
         far: 400,
       },
     };
