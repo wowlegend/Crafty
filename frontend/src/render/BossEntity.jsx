@@ -347,6 +347,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             rec.move = null; rec.windupUntil = 0; rec.castUntil = 0;
             poseWings(leftWingRef.current, rightWingRef.current, hold === 'staggered' ? STAGGER_WING_Z : BOSS_REST.leftWingZ);
             const toward = { x: bx + Math.sin(yaw) * HOLD_TARGET_M, z: bz + Math.cos(yaw) * HOLD_TARGET_M };
+            /** @type {import('./dragonTelegraphs.js').Decal | null} */
             const held = hold === 'lava' ? { shape: 'ring', x: toward.x, z: toward.z, radius: LAVA_RADIUS_M }
                 : HELD_TELLS.includes(hold) ? decalFor({ move: hold, radius: DRAGON_MOVES[hold].reach ?? DRAGON_MOVES[hold].radius,
                     heading: yaw, at: toward }, rec.position) : null;
