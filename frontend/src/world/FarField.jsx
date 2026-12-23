@@ -114,10 +114,11 @@ export function setFarLandComponent(Component) {
 /** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const farLandComponent = () => FarLand;
 
-// Rows of the horizon ring built per frame: about 1.5k columns, a few milliseconds on an iPad, so a rebuild (once per
-// 256 m walked) spreads over some 25 frames and never lands in one. The near ring builds 10 rows a frame.
+// What a frame gives each ring's rebuild, in rows and in milliseconds, whichever ends first: a rebuild (once per 256 m
+// walked for the horizon) spreads over some tens of frames and never lands in one.
 const HORIZON_ROWS_PER_FRAME = 7;
 const NEAR_ROWS_PER_FRAME = 10;
+const REBUILD_MS = 1.5;
 const HOLE_OVERLAP = 34; // metres
 
 /** @internal Exported for tests/gates/far-field-gates.test.js, which reads the index and the normals the mesh draws. */
@@ -138,7 +139,7 @@ export function ringGeometry(rings, sectors, skirt) {
 
 /**
  * One step of a ring's rebuild, called every frame: starts a build when (cx, cz, r0) names a ring the job is neither
- * showing nor building, runs `job.rowsPerFrame` rows of it, and when the last row is done publishes the ring and calls
+ * showing nor building, runs up to `job.rowsPerFrame` rows of it for up to `job.ms`, and when the last row is done publishes the ring and calls
  * `job.onPublish(cx, cz)` with the centre it was built for. `job` holds the ring's fixed configuration (rings, sectors,
  * skirt, r1, sample, means) and its state; nothing is allocated on a frame that starts no build.
  */
@@ -154,8 +155,12 @@ export function stepRing(job, geo, cx, cz, r0) {
     });
   }
   if (!job.steps) return;
+  const until = performance.now() + (job.ms ?? Infinity);
   for (let k = 0; k < job.rowsPerFrame; k++) {
-    if (!job.steps.next().done) continue;
+    if (!job.steps.next().done) {
+      if (performance.now() > until) return;
+      continue;
+    }
     job.steps = null;
     job.shown = job.next;
     job.next = null;
@@ -168,7 +173,8 @@ export function stepRing(job, geo, cx, cz, r0) {
     color.needsUpdate = true;
     normal.needsUpdate = true;
     geo.setDrawRange(0, Infinity);
-    geo.computeBoundingSphere();
+    geo.boundingSphere ??= new THREE.Sphere(new THREE.Vector3(), job.r1); // what three sorts by; it is never culled
+    geo.boundingSphere.center.set(job.shown.cx, 0, job.shown.cz);
     job.onPublish?.(job.shown.cx, job.shown.cz);
     return;
   }
@@ -200,11 +206,11 @@ function FarRings({ renderDistance }) {
   if (!nearJob.current) {
     nearJob.current = {
       rings: FAR_RINGS, sectors: FAR_SECTORS, skirt: FAR_SKIRT, r1: FAR_OUTER, sample: farSurfaceAt, means,
-      rowsPerFrame: NEAR_ROWS_PER_FRAME, onPublish: (cx, cz) => hole.set(cx, cz, FAR_OUTER - HOLE_OVERLAP),
+      rowsPerFrame: NEAR_ROWS_PER_FRAME, ms: REBUILD_MS, onPublish: (cx, cz) => hole.set(cx, cz, FAR_OUTER - HOLE_OVERLAP),
     };
     horizonJob.current = {
       rings: HORIZON_RINGS, sectors: HORIZON_SECTORS, skirt: 0, r1: HORIZON_OUTER, sample: farSurfaceAt, means,
-      rowsPerFrame: HORIZON_ROWS_PER_FRAME,
+      rowsPerFrame: HORIZON_ROWS_PER_FRAME, ms: REBUILD_MS,
     };
   }
   const maskFor = useRef(null); // `${version},${chunkX},${chunkZ}` of the mask on the GPU
@@ -246,8 +252,8 @@ function FarRings({ renderDistance }) {
 
   return (
     <>
-      <mesh name="far-field" geometry={geo} material={mat} frustumCulled={false} castShadow={false} />
-      <mesh name="far-horizon" geometry={horizonGeo} material={horizonMat} frustumCulled={false} castShadow={false} />
+      <mesh name="far-field" matrixAutoUpdate={false} geometry={geo} material={mat} frustumCulled={false} castShadow={false} />
+      <mesh name="far-horizon" matrixAutoUpdate={false} geometry={horizonGeo} material={horizonMat} frustumCulled={false} castShadow={false} />
       <FarIsles material={mat} means={means} />
     </>
   );
