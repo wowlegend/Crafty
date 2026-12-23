@@ -8,6 +8,8 @@ import { useHookButton } from './useHookButton.ts';
 import { Icon } from './primitives/index.ts';
 import { useFoeNear, useOpening } from './touch/fightNow.ts';
 import type { IconName } from './primitives/Icon.tsx';
+import { viewIcon } from './viewChoice.tsx';
+import { useView } from '../fight/viewPick.ts';
 import { readReticle, subscribeReticle } from '../input/reticle.ts';
 
 /** One drawn button (theme/hud.css .tb): a round of dark glass with a glyph of ours. Its place is the hit-area's own. */
@@ -44,7 +46,7 @@ function paintRing(el: HTMLElement | null, deg: number, slot: Painted) {
  */
 export default function TouchControlsSurface() {
   const binds = useGameStore((s) => (s.unlockedTalents?.soulbind_snare ?? 0) > 0);
-  const hookAt = useHookButton(), open = useOpening(), foe = useFoeNear();
+  const hookAt = useHookButton(), view = useView(), open = useOpening(), foe = useFoeNear();
   // A self-contained rAF reads getState() and writes to DOM refs, so there is no per-frame React state.
   const sweepRef = useRef<HTMLSpanElement>(null);
   const heavyRingRef = useRef<HTMLSpanElement>(null);
@@ -96,6 +98,7 @@ export default function TouchControlsSurface() {
       {hookAt && <Round data-testid="touch-hook-glyph" at={hookAt} icon="hook" size={32} />}
       <Round data-testid="touch-bag-glyph" at={TOP_CLUSTER.bag} icon="backpack" size={26} />
       <Round data-testid="touch-pause-glyph" at={TOP_CLUSTER.pause} icon="pause" size={24} />
+      <Round data-testid="touch-view-glyph" at={TOP_CLUSTER.view} icon={viewIcon(view)} size={24} />
     </div>
   );
 }

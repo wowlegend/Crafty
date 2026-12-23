@@ -1,10 +1,9 @@
-// The fight's two views as a player picks them: behind the hero, or through the hero's eyes. These parts take no state of
-// their own: whoever owns the camera (fight/fightView.ts) says which view is on and is told which was picked.
+// The fight's two views as a player picks them: behind the hero, or through the hero's eyes. fight/viewPick.ts keeps
+// which one.
 import { Button, Icon } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
+import type { View } from '../fight/viewPick.ts';
 
-export type View = 'behind' | 'eyes';
-export const otherView = (view: View): View => (view === 'behind' ? 'eyes' : 'behind');
 const VIEWS = [['behind', 'shoulder', 'set.view.behind'], ['eyes', 'eye', 'set.view.eyes']] as const;
 
 /** What the corner button wears: the view a press goes to. */
