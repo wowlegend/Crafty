@@ -7,8 +7,9 @@ live, the open PRs, what is waiting to land and whether main is healthy.
 
 **Nothing is locked.** The game, its architecture, its design, these rules and any past decision, Kevin's included, may
 be changed or deleted as you judge best (2026-12-23: "you have full autonomy to enhance anything and everything including
-any of my past decisions . You can rewrite the entire game if you want"). Ask him nothing unless only he can answer. The aim is a SOTA game: visuals first, then gameplay, performance, sound. History
-and old plans are background, written by weaker models; use the best tools there are today.
+any of my past decisions . You can rewrite the entire game if you want"). Ask him nothing unless only he can answer.
+The aim is a SOTA game: visuals first, then gameplay, performance, sound. History and old plans are background, written
+by weaker models; use the best tools there are today.
 
 Judge work by what the player gets. Run it, look at it, play it. A test, a document or a rule that does not protect
 something a player would notice is a cost: delete it.
