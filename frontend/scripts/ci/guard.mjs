@@ -90,7 +90,8 @@ export function split({ before, after }, commits) {
   if (from !== after) units.push({ before: from, after, pr: null });
   return units;
 }
-const carried = (push) => split(push, git('rev-list', '--topo-order', '--reverse', '--no-commit-header', '--format=%H%x09%P%x09%s', `${push.before}..${push.after}`).split('\n').filter(Boolean)
+/** The PRs one push of main carried. */
+export const carried = (push) => split(push, git('rev-list', '--topo-order', '--reverse', '--no-commit-header', '--format=%H%x09%P%x09%s', `${push.before}..${push.after}`).split('\n').filter(Boolean)
   .map((l) => l.split('\t')).map(([sha, parents, subject]) => ({ sha, parent: parents.split(' ')[0], subject })));
 
 const top = () => git('rev-parse', '--show-toplevel');
