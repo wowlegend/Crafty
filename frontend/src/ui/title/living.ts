@@ -2,6 +2,8 @@
 // far off it is, how easily the wind bends it and how much sky shows through. One pass over the screen then sways each leaf and
 // blade, lets the clouds and their shadows drift, breathes, and pours light through the gold; nothing of the scene itself is drawn,
 // so a phone hardly notices. Its first frame is the still, point for point.
+import { isSoftwareRasteriser } from '../../render/softwareCard.ts';
+
 export type Shot = { picture: string; map: string; sky: string; lens: number; shift: [number, number]; eye: [number, number, number]; right: number[]; up: number[]; on: number[]; near: number; giant: number[]; wolf: number[]; fit: [number, number] };
 
 const VS = `#version 300 es
@@ -117,6 +119,8 @@ const RAW: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha
 export async function living(canvas: HTMLCanvasElement, shot: Shot, first: () => void, tired: () => void): Promise<() => void> {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
   if (!gl) throw new Error('no graphics card');
+  // Chrome started with its software card allowed hands that one out all the same, and it would draw on the game's own time.
+  if (isSoftwareRasteriser(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER))) { gl.getExtension('WEBGL_lose_context')?.loseContext(); throw new Error('no graphics card'); }
   const [pic, map, sky] = await Promise.all([open(shot.picture), open(shot.map, RAW), open(shot.sky)]);
   gl.bindVertexArray(gl.createVertexArray());
 

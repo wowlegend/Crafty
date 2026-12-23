@@ -18,3 +18,21 @@ aims at the cast, not off what the spell hits: storm hits nothing on its way, an
 The third is the sleeping head: its breath is rising air for the kite (`mission.air`, asked beside `updraftAt`), and five
 lights hang in it, to be caught in one flight. The column stands clear of the head itself, which a kite in the first version
 flew into. The air stays after the prize is taken.
+
+## The kneeling knight (added the same day)
+
+Bow, and a man of stone gets up for a duel. He guards between his blows; his spent blow, a held blow or his back opens him.
+
+- **A monster of its own kind, `sworn`**, that only this place stands up (weight 0, registered with the missions). Its moves in
+  `game/mobMoves.ts` are named for a hero's greatsword recordings, so the tell the player reads is the recording itself.
+- **The guard is the missions' crust**, worked out on each browser for its own player: a friend behind him gets through.
+- **The great ruin nearest home is now always the knight** (`landmarkDesigns.ts` WATCH_M): left to chance he stood 1.4 km off in
+  the usual world, where nobody would meet him.
+
+## The lions, the forest spirit and the skull (the same day: all seven hold something)
+
+Each asks for one thing no other place asks: walk backwards, do nothing at all, blow cold air up a nose.
+
+- **What the lions judge is where the picture looks**, not which way the hero's body faces: seen from behind, the body turns to run.
+- **The spirit counts on each browser** and asks the leader once it is done, as the kite's dreams do.
+- Films stand their camera by `eyeAt` (kind.ts), which keeps it out of the hillside.
