@@ -17,6 +17,8 @@ import { finest, setPlace, setKeyLight, writeCloths, writeLayer } from './farLan
 import { createFarLandNodeMaterial } from './farLandNodeMaterial.ts';
 import { LOADED_MASK_SIZE, buildLoadedMask, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.ts';
 import { ringSpot } from './ringSpot.ts';
+import { editsSince } from './farEdits.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from '../render/mood.js';
 import { FarTrees } from './FarTreesView.tsx';
 
@@ -51,6 +53,8 @@ export interface FarSource {
   generation: number;
   /** The seed and the great ring's place its land is made of; null until the first frame. */
   world: string | null;
+  /** The players' edits the worker has. */
+  edits: ReadonlyMap<string, number>;
   /** The maps' corners last asked for. */
   asked: string;
   maps: (PlacedMap | null)[];
@@ -63,10 +67,21 @@ export interface FarSource {
   treesVersion: number;
   timings: [what: string, level: number, ms: number][];
 }
+const NONE: ReadonlyMap<string, number> = new Map();
+
+/** Tells the worker what was cut, dug or put back since it was last told. */
+function tellEdits(s: FarSource) {
+  const now = useGameStore.getState().worldBlocks;
+  if (now === s.edits) return;
+  const cells = editsSince(s.edits, now);
+  s.edits = now;
+  if (cells.length) s.worker.postMessage({ type: 'edits', cells });
+}
+
 function createSource() {
   const worker = sureWorker(() => new FarWorker());
   const state: FarSource = {
-    worker, generation: 0, world: null, asked: '', maps: new Array(FAR_LEVELS).fill(null), layer: Array.from({ length: FAR_LEVELS }, (_, l) => l),
+    worker, generation: 0, world: null, edits: NONE, asked: '', maps: new Array(FAR_LEVELS).fill(null), layer: Array.from({ length: FAR_LEVELS }, (_, l) => l),
     spare: FAR_LEVELS, inbox: [], arriving: null, trees: new Map(), treesVersion: 0, timings: [],
   };
   worker.onmessage = ({ data }: MessageEvent<FromFar>) => {
@@ -150,6 +165,8 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
       s.world = world; s.generation += 1; s.asked = '';
       s.maps.fill(null); s.inbox.length = 0; s.arriving = null; s.trees.clear(); s.treesVersion += 1;
       s.worker.postMessage({ type: 'seed', seed, ring, generation: s.generation });
+      s.edits = NONE;
+      tellEdits(s);
     }
     const want = Array.from({ length: FAR_LEVELS }, (_, l) => `${levelOrigin(x, l)},${levelOrigin(z, l)}`).join(' ');
     if (s.asked !== want) { s.asked = want; s.worker.postMessage({ type: 'place', x, z }); }
@@ -158,6 +175,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
     const cx = chunkOf(x), cz = chunkOf(z), of = `${loadedChunksVersion()},${cx},${cz}`;
     if (cut.of !== of) {
       cut.of = of;
+      tellEdits(s); // a chunk that goes is seen from afar from now on
       cut.mask = buildLoadedMask(loadedChunkSet(), cx, cz, LOADED_MASK_SIZE, cut.data);
       cut.origin.set(cut.mask.originX, cut.mask.originZ);
       cut.tex.needsUpdate = true;
