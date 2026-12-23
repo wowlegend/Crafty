@@ -7,12 +7,14 @@
 // descriptor, NOT on nightCount>0 — otherwise a duplicate dawn double-counts the quest. grantDawnReward is
 // injected (it has the grant side effect); this module owns only the DECISION + notice.
 import type { dawnReward } from '../game/dayNight.ts';
+import type { Line } from '../i18n/i18n.ts';
+import type { NoticeVars } from '../store/gameState.ts';
 
 type Reward = Pick<ReturnType<typeof dawnReward>, 'xp' | 'coins' | 'lootRarity'>;
 // The dawn loot's name by its rarity (game/dayNight.ts DAWN_LOOT_BY_RARITY), as a dictionary key.
-const DAWN_LOOT_KEYS: Readonly<Record<Reward['lootRarity'], string>> = { rare: 'loot.dawn.rare', epic: 'loot.dawn.epic', legendary: 'loot.dawn.legendary' };
+const DAWN_LOOT_KEYS: Readonly<Record<Reward['lootRarity'], Line>> = { rare: 'loot.dawn.rare', epic: 'loot.dawn.epic', legendary: 'loot.dawn.legendary' };
 
-export function resolveDawn<R extends Reward>(nightCount: number, grantDawnReward: (night: number) => R | null) {
+export function resolveDawn<R extends Reward>(nightCount: number, grantDawnReward: (night: number) => R | null): { reward: R | null; creditSurvivedNight: boolean; notice: { key: Line; vars?: NoticeVars } } {
   const survived = nightCount;
   const reward = survived > 0 ? grantDawnReward(survived) : null;
   return {

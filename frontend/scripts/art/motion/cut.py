@@ -47,7 +47,11 @@ class Cut:
     lean: list = None               # [(ms, {joint: (x, y, z)})]: turns laid on top, degrees, about the body's own axes
     also: dict = None               # {joint: [(ms, (x, y, z))]}: the same for one joint with keys of its own: an ear, an eyelid
     air: bool = False               # the hips' height is the game's to give: take it out
+    gait: bool = False              # a loop on two feet: it begins as the left one lands, so that every gait keeps step with the others
+    turned: bool = False            # it turns round: the turn goes to the root, which the game turns, and so does all its travel
     aside: bool = False             # keep the sideways travel in the root too
+    over: str = None                # a gait's own legs under another's back and arms: that one's name
+    square: bool = False            # over: the back keeps facing as it does there, however these hips turn
     pole: bool = False              # the shaft lies through both hands (wear.py): a spear
     stance: float = 1.0
     reach: float = 1.0
@@ -96,14 +100,22 @@ class Made:
             if cut.aside:
                 root[:, 0] = smooth((hip[:, 0] - hip[0, 0])[:, None], max(1, self.n // 14))[:, 0]
             root[:, [0, 2]] += hip[0, [0, 2]] * [1, 1]
+        self.yaw = np.zeros(self.n)
+        if cut.turned:
+            face = np.array([s.at(f).R('Hips')[:, 2] for f in fr])
+            yaw = np.unwrap(np.arctan2(face[:, 0], face[:, 2]))
+            self.yaw = smooth((yaw - yaw[0])[:, None], max(1, self.n // 12))[:, 0]
+            self.yaw -= self.yaw[0]
+            root[:, [0, 2]] = smooth(hip[:, [0, 2]], max(1, self.n // 14))
         if cut.air:
-            base = np.median(hip[:, 1])
             root[:, 1] = hip[:, 1] - s.at(0).P('Hips')[1]
         self.root = (root - root[0]) * k
         rest_y = s.rest[s.ix['Hips']][1]
         poses = []
         for i, f in enumerate(fr):
             fm = s.at(f)
+            if cut.turned:
+                fm.about(-self.yaw[i], root[i][0], root[i][2])
             if cut.up != 1 and not beast:
                 low = min(fm.P('LeftToeBase')[1], fm.P('RightToeBase')[1]) - s.rest[s.ix['LeftToeBase']][1]
                 fm._P = fm._P - [0, max(0.0, low) * (1 - cut.up), 0]
@@ -123,8 +135,22 @@ class Made:
                     mix(p, to, u)
                     w.both(p, held)     # both hands stay on the shaft all the way
         if cut.loop:
+            if cut.gait:
+                k0 = landing(body, poses[:-1], (hip[-1] - hip[0])[[0, 2]])
+                poses = poses[k0:-1] + poses[:k0 + 1]
             poses[-1] = poses[0]
+        if cut.over:
+            top, js = others[cut.over].poses, above(body, 'spine')
+            for i, p in enumerate(poses[:-1] if cut.loop else poses):
+                u = i / (len(poses) - 1) * (len(top) - 1)
+                a, b = top[int(u)], top[min(int(u) + 1, len(top) - 1)]
+                for j in js:
+                    p.R[j] = between(a.R[j], b.R[j], u % 1)
+                if cut.square:
+                    j = body.i('spine')
+                    p.R[j] = p.world('hips')[0].T @ between(a.world('hips')[0], b.world('hips')[0], u % 1) @ p.R[j]
         self.poses = poses
+        self.two = bool(cut.loop and cut.second and not beast and w.holds[0] > 0.5)
         self.mps = float(np.linalg.norm((hip[-1] - hip[0])[[0, 2]]) * k / (ms1 / 1000)) if cut.loop else 0.0
         if cut.ahead:
             m, a, b = cut.ahead
@@ -134,9 +160,9 @@ class Made:
     def path(self, side='R', blade=(0.12, 0.79)):
         return np.array([np.r_[g, t] for g, t in (grip_path(self.body, p, side, blade) for p in self.poses)])
 
-    def steps(self):
-        """The root's way as few points: [ms, metres ahead]."""
-        z = self.root[:, 2]
+    def steps(self, z=None):
+        """The root's way (or its turn) as few points: [ms, metres ahead]."""
+        z = self.root[:, 2] if z is None else z
         keep, stack = {0, self.n - 1}, [(0, self.n - 1)]
         while stack:
             a, b = stack.pop()
@@ -149,6 +175,30 @@ class Made:
                 keep.add(a + i)
                 stack += [(a, a + i), (a + i, b)]
         return [[int(round(self.ms[i])), round(float(z[i]), 3)] for i in sorted(keep)]
+
+
+def landing(body, poses, way, foot='foot_L'):
+    """The frame a gait's foot comes down at: from there it is carried back under the body, low and against the way it goes."""
+    at = np.array([p.world(foot)[1] for p in poses])
+    back = -(np.roll(at, -1, 0) - at)[:, [0, 2]] @ (way / np.linalg.norm(way))
+    down = (at[:, 1] < at[:, 1].min() + 0.06) & (back > back.max() * 0.35)
+    n, best = len(down), (0, 0)
+    for i in range(n):
+        if down[i] and not down[i - 1]:
+            k = 0
+            while k < n and down[(i + k) % n]:
+                k += 1
+            best = max(best, (k, i))
+    return best[1]
+
+
+def above(body, name):
+    """A joint and all that hangs from it."""
+    out = {body.i(name)}
+    for j, p in enumerate(body.parent):     # a parent always stands before its children
+        if p in out:
+            out.add(j)
+    return sorted(out)
 
 
 def mix(p, q, u):

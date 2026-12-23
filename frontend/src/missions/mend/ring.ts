@@ -9,6 +9,7 @@ import { HOME_RING } from '../../world/hubLayout.ts';
 import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { MissionDeps } from '../types.ts';
+import type { Line } from '../../i18n/i18n.ts';
 import { film } from '../shot.ts';
 import { clearRound, type Mend } from './mend.ts';
 import { RING } from './arcs.ts';
@@ -18,6 +19,8 @@ import { riding } from '../../pets/ride.ts';
 /** The story in its order: the pieces' order too, from the foot up, a side at a time. */
 export const PARTS = Object.freeze(['bell', 'mirror', 'pup', 'tower', 'maps', 'giant'] as const);
 export type Part = typeof PARTS[number];
+/** The five with a stone before the ring; the giant's place needs none. */
+type Stone = Exclude<Part, 'giant'>;
 /** Which joint each piece stands on (arcs.ts arc). */
 export const JOINT: Readonly<Record<Part, number>> = Object.freeze({ bell: 5, mirror: 0, pup: 4, tower: 1, maps: 3, giant: 2 });
 
@@ -60,17 +63,17 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
     film([
       // From inside the village's banners, its flower beds and its fire (world/hubDressing.js).
       { from: spot(-5.8, 1.3, 7.4), to: spot(-2.8, 1.9, 8.6), look: spot(0, 1.8, 0), lookTo: mid, ms: ms * 0.5 },
-      { from: spot(2.6, 2, 9.2), to: spot(0.8, 2.9, 10.2), look: mid, lookTo: spot(0, MIDDLE + 0.3, 0), ms: ms * 0.5, title: `ring.${n}` },
+      { from: spot(2.6, 2, 9.2), to: spot(0.8, 2.9, 10.2), look: mid, lookTo: spot(0, MIDDLE + 0.3, 0), ms: ms * 0.5, title: `ring.${n as 1 | 2 | 3 | 4 | 5 | 6}` },
     ]);
     if (loud) getState().playSpatialSound?.('stoneRoll', [mid.x, mid.y, mid.z], 0.6, 80);
   };
 
   /** Where Talk would take the player from here: a part's place, or 'home'. */
-  const way = (): Part | 'home' | null => {
+  const way = (): Stone | 'home' | null => {
     if (getState().missionShot || getState().journey || riding()) return null; // Talk gets a rider down
     if (home()) {
       const q = p(), i = PARTS.findIndex((_, k) => { if (k > 4) return false; const w = wayAt(k); return Math.hypot(q.x - w.x, q.z - w.z) < NEAR_M && q.y < 4; });
-      return i >= 0 && done(PARTS[i]) && mend.places().some((k) => k.id === PARTS[i]) ? PARTS[i] : null;
+      return i >= 0 && done(PARTS[i]) && mend.places().some((k) => k.id === PARTS[i]) ? PARTS[i] as Stone : null;
     }
     const m = me();
     return mend.places().some((at) => done(at.id as Part) && Math.hypot(m.x - at.x, m.z - at.z) < SEAL_M && Math.abs(m.y - at.y) < 5) ? 'home' : null;
@@ -88,7 +91,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
     },
     age: (id: Part) => { const i = began?.ids.indexOf(id) ?? -1; return i >= 0 ? now() - began!.at - i * JOIN.each : joined()[id] === true ? Infinity : -1; },
     done,
-    offer() { const to = way(); return to && `act.go.${to}`; },
+    offer(): Line | null { const to = way(); return to && `act.go.${to}`; },
     use() {
       const to = way();
       if (!to) return false;

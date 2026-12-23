@@ -12,7 +12,7 @@ const UPPER: Readonly<Record<string, number>> = {
 };
 /** How much of a jolt each joint of the back gives. */
 const GIVE: Readonly<Record<string, number>> = { spine: 0.5, chest: 0.85, neck: 0.5, head: 0.9 };
-const GAITS = ['trot', 'walk', 'walkF', 'walkB', 'walkL', 'walkR', 'run', 'runF', 'runB', 'runL', 'runR'] as const;
+const GAITS = ['trot', 'stroll', 'sprint', 'walk', 'walkF', 'walkB', 'walkL', 'walkR', 'run', 'runF', 'runB', 'runL', 'runR'] as const;
 
 export interface Play {
   /** Where in the clip to begin, ms. */
@@ -22,7 +22,7 @@ export interface Play {
   /** The clip's pace: 1 is as recorded. */
   rate?: number;
 }
-interface Loop { clip: Clip; weight: number; want: number }
+export interface Loop { clip: Clip; weight: number; want: number }
 
 export class BodyMotion {
   /** The clip that has the body, or null while it stands and walks. */
@@ -31,10 +31,11 @@ export class BodyMotion {
   ms = 0;
   rate = 1;
   readonly motion: Motion;
-  private readonly J: number;
-  private readonly bones: (Object3D | undefined)[];
+  protected readonly J: number;
+  protected readonly bones: (Object3D | undefined)[];
   private readonly hips: Object3D | undefined;
-  private readonly rest: Clip;
+  /** The loop it stands in. */
+  protected rest: Clip;
   private readonly pose: Float32Array;
   private readonly over: Float32Array;
   private readonly shown: Float32Array;
@@ -45,11 +46,14 @@ export class BodyMotion {
   private half = 0.03;
   private live = false;
   private began = false;
-  private readonly loops: Loop[] = [];
-  private phase = 0;
-  private idleMs = 0;
-  private upper: Clip | null = null;
-  private upperMs = 0;
+  protected readonly loops: Loop[] = [];
+  /** How much longer its stride is than the clips', for one that goes faster than anyone was ever recorded. */
+  protected stretch = 1;
+  /** How far through a stride it is: the left foot lands at 0. */
+  protected phase = 0;
+  protected idleMs = 0;
+  protected upper: Clip | null = null;
+  protected upperMs = 0;
   private upperW = 0;
   private upperWant = 0;
   private readonly mask: Float32Array;
@@ -93,12 +97,24 @@ export class BodyMotion {
     this.began = true;
   }
 
-  /** Lay `name` on the upper body while the legs do as they will; null takes it off. */
-  wear(name: string | null): void {
+  /** Stand in another loop from now on. */
+  stand(name: string): void {
+    const clip = this.motion.clips.get(name);
+    if (!clip || clip === this.rest) return;
+    this.rest = clip;
+    if (!this.clip && this.live) { this.half = 0.05; this.began = true; }
+  }
+
+  /** Lay `name` on the upper body while the legs do as they will; null takes it off. `whole`: it has it at once, as a clip has the body. */
+  wear(name: string | null, whole = false): void {
     const clip = name === null ? null : this.motion.clips.get(name) ?? null;
-    if (clip && clip !== this.upper) { this.upper = clip; this.upperMs = 0; this.half = 0.03; this.began = this.upperW > 0.01; }
+    if (clip && clip !== this.upper) { this.upper = clip; this.upperMs = 0; if (whole || this.upperW > 0.01) { if (!this.began) this.half = 0.03; this.began = true; } }
+    if (clip && whole) this.upperW = 1;
     this.upperWant = clip ? 1 : 0;
   }
+
+  /** What the upper body wears now. */
+  get worn(): string | null { return this.upperWant ? this.upper?.name ?? null : null; }
 
   /** The body feels a blow going (x, z) in its own space: its back gives that way and springs home. force 1 to 5. */
   jolt(x: number, z: number, force: number): void {
@@ -142,19 +158,38 @@ export class BodyMotion {
       for (let c = 0; c < 3; c++) shown[n - 3 + c] += off[J * 3 + c];
     }
     this.feel(dt);
+    this.finish(shown, dt);
     for (let j = 0; j < J; j++) { const b = this.bones[j]; if (b) b.quaternion.set(shown[j * 4], shown[j * 4 + 1], shown[j * 4 + 2], shown[j * 4 + 3]); }
     this.hips?.position.set(shown[n - 3], shown[n - 2], shown[n - 1]);
   }
+
+  /** The last word on the pose before the bones take it (motion/life.ts). */
+  protected finish(_shown: Float32Array, _dt: number): void { /* as it stands */ }
 
   private along(clip: Clip, ms: number): number {
     return clip.loop ? ((ms % clip.ms) + clip.ms) % clip.ms : Math.min(clip.ms, ms);
   }
 
-  /** How much of each gait the ground speed asks for, and one stride's phase for them all. */
+  /** One stride's phase for all its gaits, each weighed by what the ground speed asks for. */
   private walk(dt: number, ahead: number, left: number): void {
     this.idleMs = this.along(this.rest, this.idleMs + dt * 1000);
     if (!this.loops.length) return;
-    const v = Math.hypot(ahead, left), sides = this.loops.some((l) => l.clip.name === 'walkL' || l.clip.name === 'runL');
+    const v = Math.hypot(ahead, left), k = 1 - Math.exp(-dt * 11);
+    this.gaits(v, ahead, left);
+    let stride = 0, total = 0;
+    for (const l of this.loops) {
+      l.weight += (l.want - l.weight) * k;
+      if (l.weight < 1e-3 && l.want === 0) l.weight = 0;
+      stride += l.weight * l.clip.mps * (l.clip.ms / 1000);
+      total += l.weight;
+    }
+    // One turn of the phase covers one stride, so a sole that is down holds its place.
+    if (total > 0.01) this.phase = (this.phase + Math.min(3.4 * dt, (v * dt) / Math.max(0.2, (stride / total) * this.stretch))) % 1;
+  }
+
+  /** How much of each gait it wants at `v` m/s, going (ahead, left). */
+  protected gaits(v: number, ahead: number, left: number): void {
+    const sides = this.loops.some((l) => l.clip.name === 'walkL' || l.clip.name === 'runL');
     let walk = 0, trot = 0, run = 0;
     for (const l of this.loops) { if (l.clip.name === 'trot') trot = l.clip.mps; if (l.clip.name === 'walk' || l.clip.name === 'walkF') walk = l.clip.mps; if (l.clip.name === 'run' || l.clip.name === 'runF') run = l.clip.mps; }
     if (!walk) walk = run * 0.4;
@@ -163,19 +198,11 @@ export class BodyMotion {
     const trotting = trot ? ramp(v, walk * 0.7 + trot * 0.3, walk * 0.4 + trot * 0.6) : 0;
     const running = run <= walk ? 0 : trot ? ramp(v, trot * 0.75 + run * 0.25, trot * 0.55 + run * 0.45) : ramp(v, walk * 1.25, walk * 1.25 + Math.max(0.2 * walk, (run - walk * 1.25) * 0.6));
     const f = v > 0 ? Math.max(0, ahead / v) : 0, b = v > 0 ? Math.max(0, -ahead / v) : 0, L = v > 0 ? Math.max(0, left / v) : 0, R = v > 0 ? Math.max(0, -left / v) : 0, all = f + b + L + R || 1;
-    let stride = 0, total = 0;
-    const k = 1 - Math.exp(-dt * 11);
     for (const l of this.loops) {
       const name = l.clip.name, fast = name.startsWith('run'), way = name.slice(fast ? 3 : 4);
       const share = !sides || name === 'trot' ? 1 : way === 'F' || way === '' ? f / all : way === 'B' ? b / all : way === 'L' ? L / all : R / all;
       l.want = going * share * (fast ? running : (run ? 1 - running : 1) * (name === 'trot' ? trotting : 1 - trotting));
-      l.weight += (l.want - l.weight) * k;
-      if (l.weight < 1e-3 && l.want === 0) l.weight = 0;
-      stride += l.weight * l.clip.mps * (l.clip.ms / 1000);
-      total += l.weight;
     }
-    // One turn of the phase covers one stride, so a sole that is down holds its place.
-    if (total > 0.01) this.phase = (this.phase + Math.min(3.4 * dt, (v * dt) / Math.max(0.2, stride / total))) % 1;
   }
 
   /** The pose the clips give now, before anything is laid on it. */
@@ -245,7 +272,7 @@ export class BodyMotion {
 const _v = new Float32Array(3);
 
 /** How far `v` is on the way between two values, 0 to 1. */
-function ramp(v: number, from: number, to: number): number { return Math.min(1, Math.max(0, (v - from) / (to - from))); }
+export function ramp(v: number, from: number, to: number): number { return Math.min(1, Math.max(0, (v - from) / (to - from))); }
 
 /** A clip's pose at `ms`, into `out`: J turns, then the hips' place. */
 function read(clip: Clip, ms: number, out: Float32Array, J: number): void {
@@ -282,7 +309,7 @@ function apart(a: Float32Array, i: number, b: Float32Array, j: number): void {
 }
 
 /** Turn q[i] further by the vector (x, y, z), about its parent's axes. */
-function lead(q: Float32Array, i: number, x: number, y: number, z: number): void {
+export function lead(q: Float32Array, i: number, x: number, y: number, z: number): void {
   const a = Math.sqrt(x * x + y * y + z * z);
   if (a < 1e-6) return;
   const s = Math.sin(a / 2) / a, tx = x * s, ty = y * s, tz = z * s, tw = Math.cos(a / 2), bx = q[i], by = q[i + 1], bz = q[i + 2], bw = q[i + 3];

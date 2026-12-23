@@ -1,7 +1,7 @@
 import { WebGPURenderer } from 'three/webgpu';
 import { setActiveTerrainMaterial, terrainTextures } from '../world/terrainMaterial.js';
 import { createTerrainNodeMaterial } from '../world/terrainNodeMaterial.js';
-import { setFarLandComponent } from '../world/FarField.jsx';
+import { setFarLandComponent } from '../world/FarFieldView.tsx';
 import { FarLand } from '../world/FarLand.jsx';
 import { setWaterSurface } from './Ocean.jsx';
 import { WaterSurface } from './WaterSurface.jsx';

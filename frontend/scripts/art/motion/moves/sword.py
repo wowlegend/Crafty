@@ -15,4 +15,5 @@ CUTS = [
     Cut('fall', 'Sword_And_Shield_Attack_2', [(0, 26), (240, 31.5), (330, 37), (560, 44), (900, 70)], live=[[240, 330]], next=600, out=540, air=False, up=0.35),
     Cut('counter', 'Sword_And_Shield_Attack_4', [(0, 6), (90, 13), (120, 15), (210, 20), (330, 24), (620, 39)], live=[[100, 210]], next=340, out=280, ahead=(0.6, 0, 200)),
     Cut('riposte', 'Thrust_Slash', [(0, 12.5), (150, 17.5), (230, 22.5), (400, 25), (520, 26)], live=[[150, 240]], next=480, out=420, ahead=(0.6, 60, 240), then=(420, 'ready')),
+    Cut('finish', 'K_sword_finish', [(0, 3.0), (270, 10.2), (380, 18.6), (820, 27.6), (1250, 52)], live=[[290, 390]], next=820, out=820, then=(820, 'ready')),
 ]

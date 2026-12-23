@@ -6,6 +6,7 @@
 import type { Vector3 } from 'three';
 import type { EliteRank } from '../game/eliteRank.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 export type EntityId = number | string;
 
@@ -67,6 +68,41 @@ interface Body extends Marks {
   frozenUntil?: number;
   /** Its ice broke with it inside: the shards are the body. */
   inPieces?: boolean;
+  // What it holds of the elements, and until when, world (powers/states.ts); one size, 1 to 3, for all of it
+  burnUntil?: number;
+  chargedUntil?: number;
+  wetUntil?: number;
+  /** Off its feet, hanging in the air. */
+  /** A parry has stopped it where it stands (powers, Stillness); a shade has its eye (Decoy); when it last leapt for its master (Point); it was raised, and until when (Rise). */
+  stillUntil?: number;
+  lureUntil?: number;
+  leaptAt?: number;
+  riseFor?: number;
+  /** It was a blade that sent it up, and nothing of the void is in it. */
+  thrownUp?: boolean;
+  liftedUntil?: number;
+  /** Cold gathering, 0 to 1, and when it last did. */
+  chill?: number;
+  chillAt?: number;
+  stateSize?: number;
+  grownAt?: number;
+  /** Who lit it. */
+  burnBy?: 'player' | 'friend' | 'ally' | 'world';
+  /** What fills before a big body takes a state. */
+  fillOf?: string;
+  fill?: number;
+  fillAt?: number;
+  /** Safe from ice and from hanging until then. */
+  steadyUntil?: number;
+  /** A mighty one: the next break cracks its balance; what knocks it off balance counts double. */
+  crackedUntil?: number;
+  looseUntil?: number;
+  /** A body of fire, put out until then. */
+  outUntil?: number;
+  /** The share of its health it loses when its ice breaks; all of it for Everfrost's. */
+  iceShare?: number;
+  /** When lightning last ran through it. */
+  ranAt?: number;
   spellSlowMult?: number;
   spellSlowUntil?: number;
   zoneSlowMult?: number;
@@ -84,6 +120,8 @@ interface Body extends Marks {
   againAt?: number;
   /** How long the tell it is in takes, ms. */
   windupMs?: number;
+  /** When the dash began that a blow of the player's met in the air (game/mobSlide.ts): it hurts nobody. */
+  foiledAt?: number;
   /** Its body is thrown: drawn close on its place, not eased to it. */
   rushing?: boolean;
   /** An archer whose arrow would have met a wall holds it until then, world. */
@@ -97,6 +135,8 @@ interface Body extends Marks {
   /** Where it last stood on ground it could reach (game/localPath.ts). */
   footX?: number;
   footZ?: number;
+  /** How high its drawn body and what it wears stand over its own point, metres (render/CharacterBody.jsx). */
+  bodyTop?: number;
   /** When it last cried out (audio/voicePick.ts). */
   criedAt?: number;
   wanderRoll?: number;
@@ -124,7 +164,7 @@ interface Body extends Marks {
   role?: string;
   npcName?: string;
   /** The line that says its own name in the player's language (game/creatureName.ts). */
-  nameKey?: string;
+  nameKey?: Line;
   glyph?: string;
   facing?: number;
   homeX?: number;
@@ -160,6 +200,8 @@ interface Body extends Marks {
   warden?: boolean;
   /** Nothing gets through until the mission's own way cracks it. */
   crusted?: boolean;
+  /** Its crust came off then, world: this browser's body of it saw it go, and reels (render/CharacterBody.tsx). */
+  crackedAt?: number;
   crustBackAt?: number;
   bareUntil?: number;
   keeper?: boolean;

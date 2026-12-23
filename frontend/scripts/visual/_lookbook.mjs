@@ -2,9 +2,9 @@
 // Chromium launch candidates, the real-GPU test, the per-shot validity verdict and the contact sheet. No browser and no
 // server here. Leading underscore: a helper, not a probe; it binds no port.
 
-import { LOOK_TIMES } from '../../src/render/colourScript.js';
+import { LOOK_TIMES } from '../../src/render/colourScript.ts';
 import { blightHeartSite } from '../../src/world/blightHeart.ts';
-import { DRAGON_POSES } from '../../src/render/lookbookSeam.js';
+import { DRAGON_POSES } from '../../src/render/lookbookSeam.ts';
 
 /** The programme's four times of day, as DAWN-origin cycle fractions (game/dayPhase.cycleFraction: 0 dawn, 0.25 noon,
  *  0.5 dusk, 0.75 midnight) — roadmap move 4's afternoon, golden hour, blue hour and midnight, read from the light

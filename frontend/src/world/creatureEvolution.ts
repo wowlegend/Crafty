@@ -46,7 +46,7 @@ export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getSt
       a.creatureWins = (a.creatureWins || 0) + 1;
       const next = evolutionAfter(a.type, a.creatureWins);
       if (!next) continue;
-      const from = t(`mob.${a.type}.one`);
+      const from = t(`mob.${a.type as CreatureId}.one`);
       const evolved = evolvedAlly(a, next);
       ecs.remove(a);
       ecs.add(evolved);

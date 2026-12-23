@@ -136,6 +136,31 @@ export function contactSound(blow: { kind: BlowKind; force: Force }, material: M
   return { layers, dip, room, twice: blow.force > 3 ? HOLD_MS[blow.force] : undefined };
 }
 
+// ---- the powers ------------------------------------------------------------------------------------------------------
+export type Burst = 'fire' | 'frost' | 'storm' | 'void' | 'water' | 'steel';
+/** What a burst is made of: the instant it goes, its body, and what comes down after it. `size` 1 to 3. */
+const BURST: Readonly<Record<Burst, Layer[]>> = {
+  storm: [layer('crack:edge', 3, 0.62), layer('crack:point', 1, 0.8, 26), layer('drum', 0, 1.15, 3), layer('guard:heavy', -6, 0.7, 6), layer('after:metal', -6, 0.8, 90)],
+  frost: [layer('crack:blunt', 2, 0.9), layer('body:ice', 5, 0.8, 2), layer('break', -3, 0.95, 4), layer('after:ice', 5, 0.95, 60), layer('after:ice', 1, 0.7, 170)],
+  fire: [layer('crack:blunt', 1, 0.7), layer('air:gust', 6, 0.55), layer('drum', 0, 0.85, 4), layer('after:ember', 5, 0.9, 80)],
+  void: [layer('air:gust', 3, 1.5), layer('wall', 2, 0.6, 70), layer('drum', 1, 0.7, 74)],
+  water: [layer('slap', 3, 0.7), layer('fall:heavy', -3, 1.2)],
+  steel: [layer('crack:edge', 3, 0.85), layer('guard:heavy', 0, 0.8), layer('sing:broad', 0, 0.8, 30)],
+};
+/**
+ * What a body held goes off in a burst. A small one is a hard blow; the biggest takes everything else down with it, and the ear is
+ * given a blink of nothing before the next thing.
+ */
+export function burstSound(el: Burst, size: number): Sound {
+  const big = Math.max(1, Math.min(3, size)), up = (big - 1) * 1.8;
+  return {
+    layers: [...BURST[el].map((l) => ({ ...l, db: l.db + up - 1, rate: l.rate * (1.1 - big * 0.06) })), layer('low', up, 1.05 - big * 0.1, 3), ...(big > 2 ? [layer('low', 2, 0.6, 60)] : [])],
+    dip: { music: -5 - 3 * big, world: -4 - 2 * big, ms: 90 + 50 * big },
+  };
+}
+/** A blade of light leaves the sword: the air a great sword makes, and the steel in it. */
+export const slashSound = (size: number): Sound => ({ layers: [layer('air:gust', size * 2 - 1, 1.15 - size * 0.1), layer('air:heavy', 2, 0.8, 12), layer('sing:broad', 2, 1.1 - size * 0.12, 8)] });
+
 /** The player is struck: close, dull and in the head, not out where the claws are. */
 export function hurtSound(force: Force, guarded = false): Sound {
   if (guarded) return contactSound({ kind: 'blunt', force: down(force) }, 'metal', 'guarded');

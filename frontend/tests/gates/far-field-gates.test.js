@@ -5,12 +5,12 @@ import {
   farInnerRadius, snapCentre, layerMeanLinear, farColumn, farFieldGeometry, farFieldVertices, farFieldIndex, carriesCanopy,
   farFieldVertexSteps, horizonInnerRadius, HORIZON_OUTER, HORIZON_RECENTRE, FAR_SKIRT, FAR_RINGS, FAR_SECTORS,
   HORIZON_RINGS, HORIZON_SECTORS, seamRadius,
-} from '../../src/world/farField.js';
+} from '../../src/world/farField.ts';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { BIOME_TINT, BIOME_ID } from '../../src/world/biomeTable.js';
 import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { SEA_LEVEL, WAVES } from '../../src/world/oceanProfile.js';
-import { makeFarMaterial, ringGeometry, stepRing } from '../../src/world/FarField.jsx';
+import { makeFarMaterial, ringGeometry, stepRing } from '../../src/world/FarFieldView.tsx';
 import { seedClimate, surfaceBlockAt } from '../../src/world/climate.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';

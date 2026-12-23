@@ -1,9 +1,9 @@
 // mobSlide.ts — a struck monster thrown back over a few frames, and tossed off its feet by the blows that lift.
 //
-// The knockback field (game/captureRest.js drainKnockback) moves a mob in one frame, which is right for a leap and for a
-// nudge and wrong for a blow with weight: the eye needs to follow the body. A slide is metres still to go, spent fast at
-// first and slower at the end, through the same wall rule. While it lasts, the main thread owns the position
-// (systems/AIWorkerSystem.jsx keeps a worker's older one out).
+// The knockback field (game/captureRest.js drainKnockback) moves a mob in one frame, which is right for a nudge and wrong
+// for a blow with weight: the eye needs to follow the body. A slide is metres still to go, spent fast at first and slower
+// at the end, through the same wall rule. While it lasts, the main thread owns the position (systems/AIWorkerSystem.jsx
+// keeps a worker's older one out).
 import type { Mob } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
 import { shoveAgainstWalls } from './captureRest.ts';
@@ -40,13 +40,14 @@ export function slideMob(e: Mob | null | undefined, dx: number, dz: number, metr
   const m = metres * heft(e);
   e.slide = { x: (dx / d) * m, z: (dz / d) * m };
   e.knockback = null;
+  if (e.rushing) e.foiledAt = e.actAt;
   if (toss > 0) e.toss = { at: now, h: toss * heft(e), ms: 380 + 160 * toss * heft(e) };
 }
 
 export const isSliding = (e: Mob) => !!e.slide;
 
 /** How high a tossed mob is over its feet at world time `now`, 0 when it is down (MobModel draws it there). */
-export function tossHeight(e: Mob, now: number) {
+export function tossHeight(e: Pick<Mob, 'toss'>, now: number) {
   if (!e.toss) return 0;
   const t = (now - e.toss.at) / e.toss.ms;
   if (t >= 1 || t < 0) return 0;
