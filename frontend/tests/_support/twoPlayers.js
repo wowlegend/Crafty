@@ -25,7 +25,7 @@ const FILES = {
   worldBoot: '/src/game/worldBoot.js', saves: '/src/game/worldSaves.js', input: '/src/input/inputState.ts', clock: '/src/game/worldClock.js', deeds: '/src/game/playerDeeds.js',
   ecs: '/src/ecs/world.ts', methods: '/src/GameMethods.ts', missions: '/src/missions/missions.js', live: '/src/missions/live.js', stamp: '/src/missions/stamp.js', ward: '/src/missions/ward.js', mirror: '/src/missions/mirror/run.js',
   climate: '/src/world/climate.js', height: '/src/world/heightAt.js', chunks: '/src/world/chunkLayout.js', edits: '/src/world/cellEdits.js', mine: '/src/world/mineAtHit.js', place: '/src/world/placeAtHit.js',
-  bus: '/src/game/eventBus.ts', floors: '/src/game/mobFloor.js',
+  bus: '/src/game/eventBus.ts', floors: '/src/game/mobFloor.js', panels: '/src/ui/panelState.js',
 };
 const SYSTEMS = {
   WorldClockTicker: '/src/systems/WorldClockTicker.jsx', SpawnerSystem: '/src/systems/SpawnerSystem.jsx', AIWorkerSystem: '/src/systems/AIWorkerSystem.jsx',
@@ -188,7 +188,8 @@ function player(name, space, opts) {
     solid: (x, y, z) => me.page.ground.solid(x, y, z),
 
     pause() { me.game.input.setActive(false); me.store.setState({ showInventory: true }); return me; },
-    resume() { me.store.setState({ showInventory: false }); me.game.input.setActive(true); return me; },
+    /** Whatever panel is up goes, and the game has the input again. */
+    resume() { me.store.setState(Object.fromEntries(me.game.panels.PANEL_FLAGS.map((f) => [f, false]))); me.game.input.setActive(true); return me; },
     hide() { me.page.hide(); return me; },
     show() { me.page.show(); return me; },
     save: () => me.S().saveActiveWorld({ x: me.page.camera.position.x, y: me.page.camera.position.y, z: me.page.camera.position.z }),
@@ -212,6 +213,8 @@ const hitOn = (x, y, z, [nx, ny, nz] = [0, 1, 0]) => ({
 export async function twoPlayers({ delay = 40, loss = 0, seed = 1, land = false, night = false, before = nothing, world = {} } = {}) {
   const space = makeSpace({ seed, delay, loss });
   const host = player('host', space, { land, night }), friend = player('friend', space, { land, night });
+  Object.assign(host, { other: friend });
+  Object.assign(friend, { other: host });
   const seconds = (s, onFrame) => space.run(s * 1000, onFrame);
 
   await host.open();
