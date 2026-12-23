@@ -2,7 +2,6 @@ import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { readSnareState, consumeBindCeremony } from '../game/snareChannel.ts';
-import { isCaptureMode } from '../devtest/captureMode';
 import { warnIfNotWorldSpace } from './sceneSpace.js';
 import { worldDelta } from '../game/worldClock.ts';
 
@@ -11,8 +10,7 @@ import { worldDelta } from '../game/worldClock.ts';
  * ONE always-mounted stretched cylinder driven transiently from the snareChannel module
  * (the impact-flash recipe: visible/position/scale/opacity in useFrame, zero setState,
  * zero light-count change). The channel VISIBLY tightens: opacity + a slight thinning
- * track progress. Capture-inert: snare intents never fire in capture AND the mesh
- * hard-hides under isCaptureMode(). NO voxel/worker seams.
+ * track progress. NO voxel/worker seams.
  */
 const _from = new THREE.Vector3();
 const _to = new THREE.Vector3();
@@ -38,7 +36,7 @@ export function SnareTetherSystem() {
     const ring = ringRef.current;
     if (ring) {
       const c = consumeBindCeremony();
-      if (c && !isCaptureMode()) {
+      if (c) {
         ceremonyRef.current.t = CEREMONY_SEC;
         ring.position.set(c.x, c.y + 0.1, c.z);
       }
@@ -58,7 +56,7 @@ export function SnareTetherSystem() {
     const m = meshRef.current;
     if (!m) return;
     const s = readSnareState();
-    if (!s.channeling || isCaptureMode()) {
+    if (!s.channeling) {
       if (m.visible) m.visible = false;
       return;
     }

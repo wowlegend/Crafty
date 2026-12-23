@@ -26,7 +26,7 @@ let unsub = null;
 const session = (st) => {
   if (unsub) unsub();
   useGameStore.setState(BOOT);
-  unsub = initSettingsPersistence(useGameStore, () => false, st);
+  unsub = initSettingsPersistence(useGameStore, st);
 };
 afterEach(() => { if (unsub) unsub(); unsub = null; useGameStore.setState(BOOT); });
 

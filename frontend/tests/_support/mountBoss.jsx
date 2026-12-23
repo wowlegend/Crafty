@@ -17,7 +17,7 @@ export async function mountBoss({ bossPhase, bossTier, bossHealth = 400, ground,
   const { BossEntity } = await import('../../src/render/BossEntity.jsx');
   extend(THREE);
   useGameStore.setState({ getMobGroundLevel: () => ground, isAlive: true, isPlayerInvincible: () => false,
-    damagePlayer: () => {}, triggerCameraShake: () => {}, hitstopUntil: 0, hitstopStart: 0, isCaptureMode: false,
+    damagePlayer: () => {}, triggerCameraShake: () => {}, hitstopUntil: 0, hitstopStart: 0,
     litShrines: [], ...storeState });
   let clock = 1000;
   tickWorldClock(clock);

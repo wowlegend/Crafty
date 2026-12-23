@@ -5,7 +5,6 @@ import { Outlines } from './Outlines.tsx';
 import * as THREE from 'three';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import { useGameStore } from '../store/useGameStore';
-import { isCaptureMode } from '../devtest/captureMode';
 import { MOB_TYPES } from '../game/mobTypes';
 import { hasHostileEyes } from '../game/mobFeatures';
 import { flinchTilt } from '../game/mobHitFx';
@@ -49,7 +48,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
 
   const mobConfig = MOB_TYPES[entity.type] || MOB_TYPES.pig;
   // S2-B3-M6: HYBRIDS carry their own parametric dims/legMode on the ENTITY (no MOB_TYPES entry);
-  // every pre-M6 entity lacks these fields, so the fallback chain changes nothing for baselines.
+  // every pre-M6 entity lacks these fields and falls back to its type's.
   const [bodyW, bodyH, bodyD] = entity.bodySize || mobConfig.bodySize;
   const [headW, headH, headD] = entity.headSize || mobConfig.headSize;
 
@@ -138,10 +137,9 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
 
     // 1. Sync position/rotation from the ECS entity (No React State!). The AI worker ticks at
     // 15Hz now (see AIWorkerSystem) — this exponential damp is what turns 15Hz authority updates
-    // into smooth render-rate motion. Capture mode + first frame pin an EXACT copy (determinism:
-    // a capture frame must not depend on how many settle frames the damp has seen).
-    if (isCaptureMode() || !syncedOnce.current || entity.snapSync) {
-      // exact copy: capture (determinism) / first frame / a knockback impulse this frame
+    // into smooth render-rate motion. The first frame pins an EXACT copy.
+    if (!syncedOnce.current || entity.snapSync) {
+      // exact copy: first frame / a knockback impulse this frame
       // (snapSync — review-fix: the damp must not low-pass the hit shove; flash+flinch+shove
       // together are the instant hit channel).
       groupRef.current.position.copy(entity.position);
@@ -151,8 +149,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     } else {
       // S2-B3 feel pass: the ALLY SWING PULSE — allies deal damage on a 1.5s cooldown but had
       // ZERO visible motion (a legibility gap). For 0.2s after the bridge stamps lastAllyAttack,
-      // a squash-stretch pulse reads as the swing. Transient scale only; capture takes the
-      // exact-pose branch above, so baselines never see it.
+      // a squash-stretch pulse reads as the swing. Transient scale only.
       if (entity.swung) { entity.swung = false; entity.lastAllyAttack = state.clock.elapsedTime; entity.lastAttackTime = wnow; } // a friend's
       if ((entity.isAlly || entity.isCompanion) && entity.lastAllyAttack) {
         const since = state.clock.elapsedTime - entity.lastAllyAttack;
@@ -253,11 +250,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     prevPos.current.x = gp.x;
     prevPos.current.z = gp.z;
 
-    // Dev capture-determinism: pin the gait clock so any mob present in a capture
-    // frame holds a fixed leg pose (wall-clock performance.now() differs run-to-run).
-    // Inert in normal gameplay. (Mob movement is already frozen in capture, so speed
-    // is ~0 and the swing is usually 0 anyway — this also covers the close-up fixtures.)
-    const time = isCaptureMode() ? 0 : wnow * 0.01; // the WORLD clock: legs hold through a hitstop
+    const time = wnow * 0.01; // the WORLD clock: legs hold through a hitstop
     const speed = velocity * 15;
     const swing = speed > 0.05 ? Math.sin(time) * 0.6 : 0;
     if ((entity.legMode ? entity.legMode !== 'spider' : entity.type !== 'spider')) {
@@ -394,8 +387,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
         </>)}
       </group></group>
       </group>
-      {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled, capture-
-          suppressed, name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the
+      {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled,
+          name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the
           double-bar (it stacked under the nametag bar on hostiles + showed a stray green bar on passives). */}
       {dialogue && (
         <Html position={[0, bodyH + headH + 0.8, 0]} center distanceFactor={8}>

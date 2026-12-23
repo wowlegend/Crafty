@@ -2,7 +2,6 @@ import { useMemo, useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { getLiveZones } from './ElementZoneSystem.tsx';
 import { makeWarmUp } from '../render/warmUp.js';
 import type { Point } from '../types/place.ts';
@@ -27,9 +26,6 @@ interface Mark extends Point { r: number }
  * a transformed parent would carry world-positioned rings along with it; and NOT a rotated
  * parent group: instance matrices compose in mesh-local space, so a -90° parent swizzles
  * world positions — the flat orientation is baked into the GEOMETRY instead).
- * THE CAPTURE STANCE (plan + review-verified): the LOGIC is gated (the bridge keeps the
- * live registry empty in every normal capture) — this renderer stays UN-gated so the
- * showcase card can inject zones and draw them; the breathing pulse freezes via now=0.
  * Char: a zone that vanishes leaves a scorch; a 2-frame grace after the dawn flip absorbs the bridge-order race
  * (the renderer mounts earlier in the tree and would otherwise see zones vanish AFTER
  * consuming the isDay edge — the review's one-frame-race finding).
@@ -73,7 +69,7 @@ export function ElementZoneRenderSystem() {
 
     const store = useGameStore.getState(); // transient read (Game-Loop-Isolation)
     const zones = getLiveZones().zones;
-    const now = isCaptureMode() ? 0 : state.clock.elapsedTime;
+    const now = state.clock.elapsedTime;
 
     // dawn: scorch doesn't outlive the night; the 2-frame grace absorbs the
     // renderer-before-bridge order on the flip frame (see the header note).
@@ -102,7 +98,7 @@ export function ElementZoneRenderSystem() {
     const warm = warming();
     for (const z of zones) prevZonesRef.current.set(z.id, { x: z.pos.x, y: z.pos.y, z: z.pos.z, r: z.radius });
 
-    // the zone rings: a gentle breath, frozen at now=0 under capture.
+    // the zone rings: a gentle breath.
     const n = Math.min(zones.length, ZONE_POOL);
     _q.identity();
     for (let i = 0; i < n; i++) {

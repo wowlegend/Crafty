@@ -11,7 +11,6 @@ export interface DragonFields {
   damageBoss: Published<(amount: number, source?: DamageSource, mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;
   getBossPosition: Published<() => Triple | null>;
-  forceBossSpawn: Published<(at: Triple | number[]) => unknown>;
   lookbookSpawnDragon: Published<(options?: { position?: Triple | number[] }) => unknown>;
 }
 export interface DragonTakes {
@@ -41,7 +40,6 @@ export const dragon = (set: SetState) => ({
   // Gives the fight up where the dragon's download never came (render/dragonLoader.ts).
   suspendBossEncounter: null,
   getBossPosition: null,
-  // For the tests' pictures and the lookbook alone.
-  forceBossSpawn: null,
+  // For the lookbook alone.
   lookbookSpawnDragon: null,
 }) satisfies Slice;

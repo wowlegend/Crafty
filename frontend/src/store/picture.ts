@@ -1,4 +1,4 @@
-// picture.ts: how the game is drawn: the quality in force, the mood of the sky, and the pictures the tests take.
+// picture.ts: how the game is drawn: the quality in force and the mood of the sky.
 import type { Tier } from '../render/tierGovernor.ts';
 import type { SetState, Slice } from './gameState.ts';
 
@@ -14,9 +14,6 @@ export interface PictureFields {
   renderDistancePin: Tier | null;
 }
 export interface PictureTakes {
-  setCaptureMode: [on: boolean];
-  setHudHidden: [on: boolean];
-  setCaptureStudio: [on: boolean];
   setQualityTier: [tier: Tier];
   setDangerLevel: [level: number];
   setWeatherMoodBoost: [boost: number, from?: 'weather' | 'mission'];
@@ -48,13 +45,4 @@ export const picture = (set: SetState) => ({
   sunAboveHorizon: true,
   // The player's eye is under the sea or a river (player/film.ts).
   submerged: false,
-
-  // The still pictures the tests take, on the dev server and the test build alone: a scene held still for one, the HUD put away, and a card
-  // of one hero with nothing drifting across it.
-  isCaptureMode: false,
-  setCaptureMode: (on) => set({ isCaptureMode: !!on }),
-  hudHidden: false,
-  setHudHidden: (on) => set({ hudHidden: !!on }),
-  captureStudio: false,
-  setCaptureStudio: (on) => set({ captureStudio: !!on }),
 }) satisfies Slice;

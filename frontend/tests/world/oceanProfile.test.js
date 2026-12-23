@@ -117,14 +117,14 @@ describe('ocean surface: real-ocean wave physics', () => {
     expect(maxShift).toBeGreaterThan(0.25);
   });
 
-  it('is deterministic — same (x,z,t) gives the same vertex, so capture stays byte-stable', () => {
+  it('is deterministic — same (x,z,t) gives the same vertex', () => {
     const a = gerstnerDisplace(11.3, -4.7, 3.25);
     const b = gerstnerDisplace(11.3, -4.7, 3.25);
     expect(a).toEqual(b);
     expect(gerstnerHeight(11.3, -4.7, 3.25)).toBe(gerstnerHeight(11.3, -4.7, 3.25));
   });
 
-  it('the surface actually MOVES — a frozen clock was the capture bug, not the design', () => {
+  it('the surface actually MOVES', () => {
     const t0 = gerstnerHeight(7, 7, 0);
     const t1 = gerstnerHeight(7, 7, 1.7);
     expect(Math.abs(t1 - t0)).toBeGreaterThan(0.05);

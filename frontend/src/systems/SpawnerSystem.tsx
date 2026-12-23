@@ -8,7 +8,6 @@ import { sweepExpiredCorpses } from './corpseSweep.ts';
 import { countHunters, fightSize } from '../audio/musicScene.js';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
 import { HEARTH_Y } from '../world/homeAnchor.js';
-import { isCaptureMode } from '../devtest/captureMode';
 import { siegeParams } from '../game/dayNight.ts';
 import { zoneTier } from '../world/zoneTier.ts';
 import { sightings } from '../game/fieldGuide.js';
@@ -80,12 +79,10 @@ export const SpawnerSystem = () => {
     useGameStore.setState({ spawnMob, recentSpawns: recent });
     const checkInterval = setInterval(() => {
       const state = useGameStore.getState();
-      // Dev capture mode: suppress mob spawns so frames are byte-stable. No-op in gameplay.
       // SKIP the tick — do NOT clearInterval. This interval is the sole caller of the one-shot hub-NPC
-      // bootstrap below, and the effect's deps are [], so nothing ever remounts it: tearing it down on the
-      // first capture tick killed the spawner for the rest of the session. Cost of staying armed through a
-      // capture is one getState() read every 500ms; it still self-clears at the end of a successful spawn.
-      if (isCaptureMode() || isWorldFrozenNow()) return;
+      // bootstrap below, and the effect's deps are [], so nothing ever remounts it.
+      // It self-clears at the end of a successful spawn.
+      if (isWorldFrozenNow()) return;
       if (state.getMobGroundLevel && state.getGeneratedChunks && state.getGeneratedChunks().size > 0 && state.isSpawnChunkLoaded) {
         for (let i = 0; i < 20 && leadsWorld(); i++) {
           const angle = (i / 20) * Math.PI * 2;
@@ -96,8 +93,7 @@ export const SpawnerSystem = () => {
           if (state.ambientGroups) state.ambientGroups.place(x, z, BOOT);
           else spawnMob(x, z, null, null, BOOT);
         }
-        // M-NPCS.2: spawn the 4 static hub NPCs ONCE (non-capture path — line 164 returns under capture,
-        // so they never appear in the deterministic baselines). They reuse the mob render, and the minimap
+        // M-NPCS.2: spawn the 4 static hub NPCs ONCE. They reuse the mob render, and the minimap
         // and compass find them in mobsQuery as type 'villager'; the worker tick + knockback loop skip them
         // (isStatic) so they hold their post. Each stands on
         // its terrace's stone, whatever the player has built over it and whether or not home is loaded yet.
@@ -137,13 +133,9 @@ export const SpawnerSystem = () => {
       const playerZ = here.z;
 
       // Dynamic spawning based on loaded chunks.
-      // Dev capture mode: suppress this per-frame spawner so capture frames are
-      // byte-stable (otherwise mobs pop in at random chunk positions during the
-      // capture settle window -> run-to-run jitter). Companion to the setInterval
-      // spawner gate above. No-op in normal gameplay.
       // The siege holds this refill from its horn until its last wave stands (night/siegeRun.js), and a shrine hold for
       // its whole length (night/shrineHoldRun.js): the room each cleared for its waves stays theirs.
-      if (!isCaptureMode() && (net.spawnsHere?.() ?? true) && !store.siege?.placing && !store.shrineHold && store.getGeneratedChunks && store.getGeneratedChunks().size > 0) {
+      if ((net.spawnsHere?.() ?? true) && !store.siege?.placing && !store.shrineHold && store.getGeneratedChunks && store.getGeneratedChunks().size > 0) {
         const activeMobs = countLiving(mobsQuery.entities);
         // M3b: the night siege raises the max-mob cap with nightCount (siegeParams);
         // day holds the calm baseline (siegeParams(0).maxMobs === DAY_MAX_MOBS).

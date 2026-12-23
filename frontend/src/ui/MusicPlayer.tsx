@@ -3,13 +3,11 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import { useShallow } from 'zustand/react/shallow';
 import { useSounds } from '../SoundManager.jsx';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { onPageAway, onUserGesture, pageHidden } from '../audio/audioRecovery.ts';
 import { MUSIC, musicScene, type Track } from '../audio/musicScene.ts';
 
 // The background music: audio/musicScene.js says which track and how loud, and this crossfades between them.
-// musicEnabled-gated; capture-safe (under capture no track starts, and a gesture pauses one already playing); renders
-// nothing.
+// musicEnabled-gated; renders nothing.
 const VOL = 0.4;
 // The crossfade's slope, in level per second: a step of 0.04 every 60 ms.
 const FADE_PER_SEC = 0.04 / 0.06;
@@ -41,11 +39,7 @@ export default function MusicPlayer() {
   // Mute All could not silence it. Each GainNode feeds the speakers beside the effects' master bus and its
   // limiter, through one gain that only a heavy blow moves (audio/masterBus.js `music`), where the media elements' own output went: the levels and the balance are the ones Kevin set.
   useEffect(() => {
-    // This guard is at MOUNT, and capture is enabled AFTER boot by a test-bridge hook that installs in a later
-    // effect -- so it has always read false and has never once suppressed anything. It is kept, because it is correct
-    // for the case where capture is entered before this mounts. What makes the suppression REAL is the check inside the
-    // gesture callback below and inside the playback effect, which runs on every state change.
-    if (isCaptureMode() || !audioContext) return undefined;
+    if (!audioContext) return undefined;
     const tracks = {} as Record<Track, Playing>;
     for (const key of Object.keys(MUSIC) as Track[]) {
       const el = new Audio(MUSIC[key]);
@@ -82,13 +76,8 @@ export default function MusicPlayer() {
     // (HTML, the play() method), so an event that carries no activation, a finger's pointerdown, primes nothing.
     // While no track can be heard (music off, Mute All, the slider at 0) a gesture plays no element, as before the tracks
     // went through Web Audio, so nothing decodes for a soundtrack nobody hears; the first gesture with a track wanted
-    // primes the rest. Under capture every track is held paused, the value capture declares for the soundtrack, checked
-    // here because capture begins after boot.
+    // primes the rest.
     const offGesture = onUserGesture(() => {
-      if (isCaptureMode()) {
-        for (const t of Object.values(tracks)) if (!t.el.paused) t.el.pause();
-        return;
-      }
       if (!wantRef.current || tracks[wantRef.current].target === 0) return;
       for (const [key, t] of Object.entries(tracks)) {
         const wanted = key === wantRef.current;
@@ -113,13 +102,13 @@ export default function MusicPlayer() {
     () => { for (const t of Object.values(tracksRef.current ?? {})) if (!t.el.paused) t.el.pause(); },
     () => {
       const t = wantRef.current && tracksRef.current?.[wantRef.current];
-      if (t && t.el.paused && t.target > 0 && !isCaptureMode()) playTrack(t);
+      if (t && t.el.paused && t.target > 0) playTrack(t);
     },
   ), []);
 
   useEffect(() => {
     const tracks = tracksRef.current;
-    if (isCaptureMode() || !tracks || !audioContext) return;
+    if (!tracks || !audioContext) return;
     // M3 #3 S3b: the wanted track's level is the music-volume slider * VOL; Mute All wants no track at all.
     const key = !musicEnabled || masterMuted ? null : track;
     wantRef.current = key;

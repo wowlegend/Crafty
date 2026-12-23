@@ -7,7 +7,7 @@
 // How: GameScene switches the Canvas to R3F's 'demand' loop while the cap is active (R3F's own loop then renders only
 // when invalidated), and one rAF loop here renders at most `fps` times a second, on vsync, so frames stay even (every
 // other vsync at 120 Hz). The simulation is unaffected: every system already steps by its frame delta. `fps` 0 =
-// uncapped ('always', the old loop). Never under capture or the perf probe: they step or time their own frames.
+// uncapped ('always', the old loop).
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree, type RootState } from '@react-three/fiber';
 import { registerTestHook } from '../devtest/testBridge.ts';

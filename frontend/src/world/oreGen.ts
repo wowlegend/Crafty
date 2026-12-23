@@ -1,8 +1,8 @@
 import type { BlockId } from './blockIds.ts';
 
 // S6 ores-by-depth: deterministic depth-banded ore placement for the terrain worker's deep-solid voxels.
-// Pure + position-deterministic (no Math.random, no world-seed dep) so chunks regenerate identically and
-// it's capture-safe. Returns the worker block code: 3 = plain stone, or an ore code that lines up
+// Pure + position-deterministic (no Math.random, no world-seed dep) so chunks regenerate identically.
+// Returns the worker block code: 3 = plain stone, or an ore code that lines up
 // end-to-end with the atlas layer (proceduralTextures.js) and the mine-drop map (Terrain.jsx BLOCK_ID_MAP):
 //   10 = coal, 11 = iron, 12 = gold, 13 = diamond.
 //

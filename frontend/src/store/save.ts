@@ -140,7 +140,7 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
   // one slot, for every plain visit opens the newest world, so a write that finds the slot newer than this tab knows refuses, and says so.
   // Answers whether it wrote.
   saveActiveWorld: (position) => {
-    if (get().isCaptureMode || get()._slotDeleted) return false;
+    if (get()._slotDeleted) return false;
     if (net.save) return net.save(position); // in a friend's world: the character goes home, the world stays theirs
     GameMethods.ship?.mark();
     const built = buildSaveData(get(), { position });

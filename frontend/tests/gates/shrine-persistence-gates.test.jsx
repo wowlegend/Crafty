@@ -10,7 +10,6 @@ import { nearestLandmark, nearestShrine } from '../../src/world/shrines.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 import { bootWorld, writeBootNote } from '../../src/game/worldBoot.js';
 import * as worldSaves from '../../src/game/worldSaves.js';
-import { exitCaptureMode } from '../../src/devtest/captureMode.js';
 import { notificationText } from '../../src/ui/notifications.js';
 import { tIn } from '../../src/i18n/i18n.js';
 import { setNetRole } from '../../src/net/role.js';
@@ -55,7 +54,7 @@ function page(at, { boot = true } = {}) {
   useGameStore.setState(useGameStore.getInitialState(), true);
   if (boot) bootWorld({ store: useGameStore, session: sessionStorage, saves: worldSaves });
   useGameStore.setState({
-    playerPosition: at, getMobGroundLevel: () => 59, isCaptureMode: false,
+    playerPosition: at, getMobGroundLevel: () => 59,
     gameCamera: { matrixWorld: new THREE.Matrix4() },
   });
   const view = render(<Harness />);
@@ -89,7 +88,6 @@ beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
   sessionStorage.clear();
-  exitCaptureMode();
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 

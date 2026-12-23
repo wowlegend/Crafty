@@ -412,8 +412,8 @@ if (import.meta.main) {
     //    question; Playwright's default state would add a visibility test the render check below already answers.
     await page.waitForSelector('canvas, [data-testid="title-screen"]', { state: 'attached', timeout: 45000 });
 
-    // 2. DOES IT RENDER? A mounted canvas that never presents is the blank-frame failure the capture
-    //    preflight exists for; a production bundle that boots and draws nothing looks identical to
+    // 2. DOES IT RENDER? A mounted canvas that never presents is a blank frame;
+    //    a production bundle that boots and draws nothing looks identical to
     //    "loaded fine" from the outside.
     // FOUR seconds, and the bar is ONE frame. Measured on this machine: the bundle renders at 1-3 rAF
     // per second under the SwiftShader CPU rasteriser, so a 1.5s window legitimately catches zero and the
@@ -495,7 +495,7 @@ if (import.meta.main) {
     // SETTINGS PERSISTENCE — a PRODUCTION-ONLY defect, which is why it belongs here and nowhere else.
     // `initSettingsPersistence` used to be the last statement of the DEV-only test-bridge effect, behind
     // `if (!import.meta.env.DEV) return;`. So in the build Vercel ships, settings never hydrated and never
-    // persisted — while the dev server, the capture harness and the e2e suite all run with DEV true and
+    // persisted — while the dev server and the e2e suite both run with DEV true and
     // saw it working. No unit test can see this: the difference IS the build.
     const persistence = await page.evaluate(async () => {
       const KEY = 'crafty_settings';

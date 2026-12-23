@@ -42,7 +42,7 @@ const settle = () => act(() => { hook.rerender(); });
 beforeEach(() => {
   vi.useFakeTimers();
   useGameStore.setState({ bossHealth: 300, bossActive: true, bossDefeated: false, bossTier: 0, gameWon: false,
-    isCaptureMode: false, hitstopUntil: 0, hitstopStart: 0, addNotification: vi.fn(), juiceIntensity: 1,
+    hitstopUntil: 0, hitstopStart: 0, addNotification: vi.fn(), juiceIntensity: 1,
     playerPosition: { x: 0, y: 60, z: 0 }, getMobGroundLevel: null });
   hook = renderHook(() => useBossSystem(9));
   render(<CombatSystem />);
