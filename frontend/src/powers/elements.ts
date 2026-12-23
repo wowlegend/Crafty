@@ -35,14 +35,16 @@ export const elementOfArt = (art: Art | null | undefined): Cast | null => (art ?
 /** What a kind of monster is made of: an Emberhusk is a fire that walks. */
 export const bornOf = (e: Pick<Mob, 'type'>): Element | null => (e.type === 'emberhusk' ? 'fire' : null);
 
+type Ranked = Pick<Mob, 'maxHealth' | 'elite' | 'missionBoss' | 'keeper' | 'warden'>;
 /**
  * How much of a state one touch puts on it: 1 is a man's weight. Small ones fill at once, big ones slowly, and the
  * strongest most slowly, so no state decides the fight with them.
  */
-export function yields(e: Pick<Mob, 'maxHealth' | 'elite' | 'mission'>): number {
+export function yields(e: Ranked): number {
   if (isMighty(e)) return 0.2;
   if (e.elite) return 0.6;
   return Math.min(1.6, Math.max(0.35, 100 / Math.max(1, e.maxHealth || 100)));
 }
-/** A captain, a guardian, a body of a boss's health: slowed and cracked, never held or killed by a state. */
-export const isMighty = (e: Pick<Mob, 'maxHealth' | 'elite' | 'mission'>) => e.elite === 'captain' || !!e.mission || (e.maxHealth || 0) >= 600;
+/** Who leads a night, a mission's guardian, a body of a boss's health: slowed and cracked, never held or killed by a state. The rest of what a
+ *  mission places is a monster like any other. */
+export const isMighty = (e: Ranked) => e.elite === 'captain' || e.elite === 'bloodlord' || !!(e.missionBoss || e.keeper || e.warden) || (e.maxHealth || 0) >= 600;

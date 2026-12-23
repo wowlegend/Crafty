@@ -23,12 +23,15 @@ const { ecs, mobsQuery } = await import('../../src/ecs/world.ts');
 const { GameMethods } = await import('../../src/GameMethods.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive } = await import('../../src/input/inputState.ts');
-const { tickWorldClock } = await import('../../src/game/worldClock.ts');
+const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.ts');
 const { stepSlides } = await import('../../src/game/mobSlide.ts');
 const { mobEntity } = await import('../../src/game/mobTypes.ts');
 const { weaponMoves } = await import('../../src/game/weapons.ts');
 const { CombatSystem } = await import('../../src/systems/CombatSystem.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
+const { canLift } = await import('../../src/powers/bodies.ts');
+const { lightUp } = await import('../../src/powers/deeds.ts');
+const { burning, iced } = await import('../../src/powers/states.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');
 const { COST, hand, held } = await import('../../src/powers/spells.ts');
 const { orbs } = await import('../../src/powers/fields.ts');
@@ -231,4 +234,25 @@ describe('a rune taken off ends what it had under way', () => {
     act(() => useGameStore.setState((s) => ({ runeBook: wearRune(s.runeBook, 'spell', null) })));
     expect(orbs.map((o) => !!o.rock)).toEqual([true]);
   });
+});
+
+it('a mission\'s common monsters burn and freeze as any other, its guardian and a night\'s leader do not, and the Ember Rift\'s can be thrown', () => {
+  const now = worldNow();
+  const takes = (tag) => {
+    const e = mob('zombie', 0, -5, tag);
+    const out = [];
+    lightUp(e, 'fire');
+    if (burning(e, now)) out.push('burns');
+    e.burnUntil = 0;
+    for (let i = 0; i < 2; i++) lightUp(e, 'frost', 'player', 0.6);
+    if (iced(e, now)) out.push('freezes');
+    e.frozenUntil = 0;
+    if (canLift(e)) out.push('lifts');
+    ecs.remove(e);
+    return out.join();
+  };
+  expect(takes({})).toBe('burns,freezes,lifts');
+  expect(takes({ mission: 'rift' })).toBe('burns,freezes,lifts');
+  expect(takes({ mission: 'pup' })).toBe('burns,freezes');
+  for (const mighty of [{ mission: 'rift', missionBoss: true }, { mission: 'mirror', keeper: true }, { mission: 'bell', warden: true }, { elite: 'captain' }, { elite: 'bloodlord' }]) expect(takes(mighty), JSON.stringify(mighty)).toBe('');
 });
