@@ -84,6 +84,9 @@ function GameAppWrapper() {
 const COLD_HEARTH_AT_BOOT = readPrologueEligible();
 if (COLD_HEARTH_AT_BOOT) useGameStore.setState({ hearthLit: false });
 
+/** How long after the land stands its picture may keep a player who pressed Start waiting (render/nodePostFx.tsx), ms. */
+const LONGEST_WAIT_MS = 20_000;
+
 function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof useSimpleExperience> }) {
   const withFriends = useGameStore((s) => s.withFriends);
   const gameState = useGameStore(useShallow(selectHudState));
@@ -106,6 +109,12 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
       }, 100);
     }
   }, [gameState.isSpawnChunkLoaded, gameState.worldDrawn, isWorldBuilt]);
+
+  useEffect(() => {
+    if (!gameState.isSpawnChunkLoaded || gameState.worldDrawn) return;
+    const id = setTimeout(() => useGameStore.setState({ worldDrawn: true }), LONGEST_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [gameState.isSpawnChunkLoaded, gameState.worldDrawn]);
 
   // First-session onboarding (broad-audience legibility): the title screen teaches the KEYS; this
   // teaches the GOAL LOOP in-world, ONCE (localStorage flag) — a brand-new player otherwise spawns

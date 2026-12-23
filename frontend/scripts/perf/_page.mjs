@@ -185,7 +185,7 @@ export async function openPlay(browser, url, { tier, renderer = 'webgpu', cap = 
   await p.page.goto(`${url}/?lookbook=1&renderer=${renderer}${search}`, { waitUntil: 'commit' });
   await p.page.waitForFunction(() => window.__craftyLookbook && window.useGameStore, null, { timeout: 60000 });
   await p.page.evaluate(([t, frameCap]) => { window.__craftyLookbook.pinTier(t); window.useGameStore.setState({ frameCap, renderDistancePin: null }); window.useGameStore.getState().markGameStarted(); }, [tier, cap]);
-  await p.page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded, null, { timeout: 120000, polling: 100 });
+  await p.page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 120000, polling: 100 });
   await delay(300);
   await p.page.evaluate(standInPointerLock);
   await p.page.evaluate(() => { window.__craftyLookbook.setCycle(0.2); window.useGameStore.setState({ takeDamage: () => {}, damagePlayer: () => {} }); });

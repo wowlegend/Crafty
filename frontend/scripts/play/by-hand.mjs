@@ -86,7 +86,7 @@ async function host() {
     page.on('pageerror', (e) => console.error(`page error: ${e.message}`));
     await page.addInitScript(code);
     await page.goto(`${server.url}/?renderer=webgl`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded, null, { timeout: 120000, polling: 250 });
+    await page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore?.getState()), null, { timeout: 120000, polling: 250 });
     await page.evaluate((h) => { window.__robot.begin({ hands: h, skill: 'steady', seed: 1 }); }, hands);
     const show = publish(page);
     done = (await turn())?.n ?? 0; // whatever an earlier game was told
