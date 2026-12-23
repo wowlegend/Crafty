@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useT } from '../../i18n/i18n.js';
 import { missionRuns } from '../live.ts';
-import { BOONS, BOON_IDS, boonNumber, held } from './boons.ts';
+import { BOONS, BOON_IDS, boonWords, held } from './boons.ts';
 import { shapesOf } from './icons.ts';
 import type { RiftRun } from './run.ts';
 
@@ -33,7 +33,7 @@ export function RiftLine() {
       </div>
       {view.seen && (
         <div data-testid="rift-seen" className="mt-1 landscape:hidden text-base leading-snug" style={{ textWrap: 'balance' }}>
-          <b style={{ color: BOONS[view.seen].color }}>{t(`rift.boon.${view.seen}`)}</b> <span className="text-text">{t(`rift.boon.${view.seen}.text`, { n: boonNumber(view.seen, held(view.boons, view.seen) + 1) })}</span>
+          <b style={{ color: BOONS[view.seen].color }}>{t(`rift.boon.${view.seen}`)}</b> <span className="text-text">{t(...boonWords(view.seen, held(view.boons, view.seen) + 1))}</span>
         </div>
       )}
       {view.boss && <div className="mt-1.5 h-2 w-full rounded-full overflow-hidden" style={{ background: 'rgba(20,10,8,0.75)', border: '1px solid rgba(255,190,120,0.5)' }}><div className="h-full" style={{ width: `${view.boss.health * 100}%`, background: 'linear-gradient(90deg, #FF4A1E, #FFB04A)' }} /></div>}
