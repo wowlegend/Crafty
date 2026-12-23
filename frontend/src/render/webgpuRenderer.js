@@ -35,6 +35,7 @@ import { setHeightFogNodeFactory } from './heightFog.js';
 import { createHeightFogNode } from './heightFogNode.js';
 import { installUniformArena } from './uniformArena.js';
 import { installQuickDraws } from './quickDraws.ts';
+import { installPictureLoader } from './pictureLoader.ts';
 import { makeSunCascades } from './sunCascadesNode.js';
 import { setPlaceMaterialFactory, setHearthFireFactory } from './placeMaterial.js';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.js';
@@ -60,7 +61,8 @@ export async function createWebGPURenderer(defaults, options) {
   const backend = /** @type {any} */ (renderer.backend);
   if (backend?.isWebGPUBackend) {
     installUniformArena(backend);
-    if (!location.search.includes('slowdraws')) installQuickDraws(/** @type {any} */ (renderer));
+    installQuickDraws(/** @type {any} */ (renderer));
+    installPictureLoader();
   }
   setActiveTerrainMaterial(createTerrainNodeMaterial());
   setFarLandComponent(FarLand);
