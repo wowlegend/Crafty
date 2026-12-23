@@ -3,6 +3,7 @@ import { computeHeight } from '../../src/world/heightAt.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../../src/world/worldSeed.js';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { surfaceBlockAt, seedClimate } from '../../src/world/climate.js';
+import { isPlayableSeed } from '../../src/world/worldMint.ts';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 import { useGameStore } from '../../src/store/useGameStore';
 
@@ -25,8 +26,7 @@ import { useGameStore } from '../../src/store/useGameStore';
 // The Hearth's eased ground (heightAt.js hearthGrade) set the origin to the pad's height, 51.5 under every seed, and
 // moved (17, -9), 4 m from the forge's terrace, a part of the way toward it; its climate fields kept their pins.
 //
-// Not checked here: that a seed other than 12345 gives a playable world (New World writes 12345), or that the Hearth,
-// shrines and Blight Heart follow a re-seed (they are placed for 12345).
+// Which seeds a new world may have is src/world/worldMint.ts's to say, and src/world/worldMint.test.ts's to check.
 
 // [x, z, continent, moisture, temperature, n, baseHeight]
 const HEIGHTS_12345 = [
@@ -104,12 +104,17 @@ describe('the seed in the save', () => {
   });
   afterEach(() => seedClimate(DEFAULT_WORLD_SEED));
 
-  it('a fresh world, and New World, write worldSeed 12345', () => {
+  it('a first visit writes 12345, and New World draws land of its own', () => {
     expect(buildSaveData(useGameStore.getInitialState()).game_state.worldSeed).toBe(12345);
-    useGameStore.setState({ worldSeed: 777 });
-    useGameStore.getState().startNewWorld(null);
-    expect(useGameStore.getState().worldSeed, 'New World kept the previous world\'s seed').toBe(12345);
-    expect(buildSaveData(useGameStore.getState()).game_state.worldSeed).toBe(12345);
+    const seen = new Set([12345]);
+    for (let i = 0; i < 4; i++) {
+      useGameStore.getState().startNewWorld(null);
+      const { worldSeed } = useGameStore.getState();
+      expect(seen.has(worldSeed), 'New World gave a land already seen').toBe(false);
+      seen.add(worldSeed);
+      expect(isPlayableSeed(worldSeed)).toBe(true);
+      expect(buildSaveData(useGameStore.getState()).game_state.worldSeed).toBe(worldSeed);
+    }
   });
 
   it('a save written before the field loads at 12345, whatever world was open, and tells the worker so', () => {

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { solveMeleeDamage } from './utils/combat';
 import { canBind } from './game/allegiance.js';
 import { getWeaponBaseDamage } from './game/equipment.js';
-import { worldTimeScale, hitstopForHit } from './game/hitstop.js';
+import { worldTimeScale } from './game/hitstop.js';
 import { realDelta, worldNow, playNow } from './game/worldClock.js';
 import { BEAST_FORMS, BASE_CAPSULE, elementForSpell, resolveFormMelee, formMeleeCooldownMult, formLocomotion } from './game/beasts.js';
 import { formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot } from './game/formFit.js';
@@ -18,6 +18,9 @@ import { markFollowView } from './render/followView.js';
 import { PanelBoundary } from './ui/panels/lazyPanels.js';
 // The beast's body is its own chunk, out of the boot download: the player's mount fetches it, long before a first
 // transform can show it, and a failed fetch costs the form's look, not the form.
+// The thrown block's and the snare's flights: powers a player earns, so they come behind the first frame.
+const HurlSystem = lazy(() => import('./world/HurlSystem.jsx').then((m) => ({ default: m.HurlSystem })));
+const SnareTetherSystem = lazy(() => import('./world/SnareTetherSystem.jsx').then((m) => ({ default: m.SnareTetherSystem })));
 const BeastAvatar = lazy(() => import('./render/BeastAvatar').then((m) => ({ default: m.BeastAvatar })));
 import { StableMagicHands } from './render/playerRender';
 import { ViewmodelLayer } from './render/ViewmodelLayer.jsx';
@@ -28,19 +31,23 @@ import { EVENTS, emit } from './game/eventBus.js';
 import { resolveSpawnGround, resolveResumeSpawn, resumeColumnProbe, resumeBesideEmptyColumn, spawnSpot, anchorGround, spawnHold, respawnAnchor, isVoidFall, returnToSpawn, followBlindDrop, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC } from './game/spawnPlacement.js';
 import { litLights } from './game/lights.js';
 import { makeStuckWatch, stuckInRock } from './game/stuckInRock.js';
+import { isSwimming, swimVelocity, SWIM_SPEED } from './game/swim.js';
 import { moveSpeed, jumpVelocity, applyGravity, moveVector, VAULT_VELOCITY, GLUE_VELOCITY } from './game/locomotion.js';
 import { coyoteOk, bufferOk, COYOTE_TIME, JUMP_BUFFER } from './game/gameFeel.js';
 import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './game/dodge.js';
 import { applyPerfectDodge, PERFECT_HITSTOP_MS } from './game/perfectDodge.js';
-import { bossCombat, withBossTarget, bossHitByCone, registerBossHeavy } from './game/bossCombat.js';
+import { withBossTarget } from './game/bossCombat.js';
+import { HEARTH_BRAZIER } from './world/homeAnchor.js';
 import { logImpulse } from './devtest/impulseLog.js';
-import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal, HEAVY_MULT, HEAVY_STAGGER_MS, HEAVY_SHOVE_MULT } from './game/heavyAttack.js';
+import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal } from './game/heavyAttack.js';
+import { weaponMoves, SWORD_MOVES } from './game/weapons.js';
+import { landStrike, landNova, blowsOf } from './arms/strike.js';
+import { deeds, noteSwing } from './game/playerDeeds.js';
 import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS } from './game/meleeString.js';
 import { stanceFrame, stanceWalk, dodgeBurst, resetStance } from './game/combatStance.js';
 import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick } from './game/cameraKick.js';
 import { isNewHit } from './game/hurtFeel.js';
-import { sparkFor } from './game/mobHitFx.js';
-import { shakeOffset, SHAKE_WEIGHT_MAX, HITSTOP } from './game/trauma.js';
+import { shakeOffset, SHAKE_WEIGHT_MAX } from './game/trauma.js';
 import { shakeTrauma, shakeDir, decayShake } from './game/cameraShakeChannel.js';
 import { makeSoulbindState, decideSoulbind, SNARE_CHANNEL_SEC, makeFuseState, decideFuse, FUSE_CHANNEL_SEC } from './game/soulbind.js';
 import { makeImbueState, decideImbue, KIND_BY_SPELL } from './game/elemancer.js';
@@ -58,6 +65,8 @@ const HELD_DAMP_PER_S = 25;
 // The ball the third-person cameras sweep for rock, made on first use (Rapier's classes exist once its module loads).
 const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
 const STILL = { x: 0, y: 0, z: 0 };
+const NO_KEYS = Object.freeze({});
+const UP = { x: 0, y: 1, z: 0 };
 let camBall = null;
 /**
  * How far a ball of BOOM_WALL_GAP_M goes from `from` along the unit `dir`, up to `len` metres, before it meets rock,
@@ -88,11 +97,8 @@ import { lookupHybrid, applyFusion, fuseKey, FUSE_RADIUS } from './game/hybrids.
 import { requestHurl, requestSlam } from './game/hurlChannel';
 import { phantomWorldPos } from './world/PhantomBlockSystem';
 import { PhantomBlockSystem } from './world/PhantomBlockSystem';
-import { HurlSystem } from './world/HurlSystem';
-import { SnareTetherSystem } from './world/SnareTetherSystem.jsx';
 import { SquadAISystem } from './world/SquadAISystem.jsx';
 import { ElementZoneSystem } from './world/ElementZoneSystem.jsx';
-import { isPointInCone } from './combat/cone.js';
 import { swingOrigin, steadyEye, EYE_HEIGHT_M, EYE_BOB_M } from './combat/swingOrigin.js';
 import { moveKinematic, placeBody, CONTROLLER_OFFSET } from './game/kinematicMove.js';
 import { supportedGround, MAX_SLOPE_CLIMB_RAD } from './game/grounding.js';
@@ -104,6 +110,7 @@ import { isInputLive } from './input/inputLive.js';
 import { RigidBody, CapsuleCollider, useRapier } from '@react-three/rapier';
 import { useGameStore } from './store/useGameStore';
 import { isCaptureMode, getCaptureOpts } from './devtest/captureMode';
+import { titleViewBegin, titleViewEnd, titleViewOn } from './render/titleView.js';
 import { lookbookPose, applyLookbookPose, subscribeLookbook, lookbookHidesHands } from './render/lookbookState.js';
 import { isPerfProbe } from './devtest/perfProbe';
 import { getInput, setIntent, setActive, resetInput } from './input/inputState';
@@ -114,6 +121,10 @@ import { registerTestHook } from './devtest/testBridge.js';
 import { notifyDenied } from './ui/denyToast';
 import { denyAspectPress } from './input/aspectDeny.js';
 import { PLAYER_SPAWN } from './game/playerSpawn.js';
+import { MOUNTS, rideEye, rideLoco, riding, rodeInto, stepRide } from './pets/ride.ts';
+import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.js';
+import { travelPlayer } from './travel/playerTravel.js';
+import { TravelSlot } from './travel/TravelSlot.jsx';
 
 // PositionTracker extracted -> src/systems/PositionTracker.jsx (v6 de-monolith A3).
 
@@ -143,6 +154,7 @@ export const Player = ({ isWorldBuilt }) => {
   const { rapier, world } = useRapier();
 
   const velocityY = useRef(0);
+  const wetRef = useRef(false); // the body was swimming last frame: the splash plays on the way in
   const planarVelRef = useRef({ x: 0, z: 0 }); // W4 game-feel: smoothed horizontal velocity (accel/decel ramp)
   const lastGroundedAtRef = useRef(0);     // W4 coyote-time: performance.now()/1000 of the last grounded frame
   const lastJumpPressRef = useRef(null);   // W4 jump-buffer: performance.now()/1000 of the last jump-intent rising edge
@@ -152,6 +164,8 @@ export const Player = ({ isWorldBuilt }) => {
   const kickRef = useRef(makeKick());   // game-feel: per-verb camera-kick impulse (decays in the follow-cam)
   const seenHitRef = useRef(0);         // E-ter: last consumed `lastHitDir.t`, so one hit = one hurt-kick
   const controllerRef = useRef(null);
+  const travelRef = useRef(null);       // the kite (src/travel/travel.js): what replaces the walk while it is on
+  travelRef.current ||= makeTravel();
   const knockbackVelocity = useRef(new THREE.Vector3(0, 0, 0));
   // S2-B1-M1: beast-form collider hot-swap. pendingFormSwapRef = a one-shot target capsule enqueued
   // on activeBeastForm transitions, consumed inside useFrame (atomic with the Rapier sweep), where game/formFit.js
@@ -238,6 +252,7 @@ export const Player = ({ isWorldBuilt }) => {
     useGameStore.setState({ playerRigidBodyRef: rigidBodyRef, playerVisualAnchorRef });
     return () => {
       clearPlayerPoint();
+      resetTravel(travelRef.current);
       useGameStore.setState({ playerRigidBodyRef: null, playerVisualAnchorRef: null });
     };
   }, []);
@@ -300,13 +315,30 @@ export const Player = ({ isWorldBuilt }) => {
       // fall the lit light nearest it is read from.
       const body = rigidBodyRef.current;
       const fell = body?.translation();
-      const anchor = fell ? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) : null;
+      // A fall inside a mission rises at its door, whatever light is near (missions/missions.js riseAt).
+      const anchor = fell ? GameMethods.mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) : null;
       returnToSpawn(world, body, camera, EYE_HEIGHT_M, spawnRefs, anchor);
       // The siege about that light routs (night/siegeRun.js rout), so the rise is not among the mobs that made the fall.
       if (anchor) emit(EVENTS.risen, anchor.kind, anchor.x, anchor.z);
     }
     lastAliveRef.current = isAlive;
   }, [isAlive]);
+
+  // Blows on their way down: each lands when its weapon does, aimed where the player looks then.
+  const blowsRef = useRef([]);
+  const landBlow = useCallback((s) => {
+    const body = rigidBodyRef.current;
+    if (!body) return;
+    if (s.nova) { landNova(s, { body }); return; }
+    landStrike(s, {
+      camera, body,
+      wallAt: (dir, reach) => {
+        const o = body.translation();
+        const hit = world.castRay(new rapier.Ray({ x: o.x, y: o.y + 0.4, z: o.z }, dir), reach, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body);
+        return hit ? Math.max(1, hit.timeOfImpact - 0.4) : reach;
+      },
+    });
+  }, [camera, world, rapier]);
 
   const triggerMeleeAttack = useCallback((opts) => {
     const now = performance.now();
@@ -329,8 +361,10 @@ export const Player = ({ isWorldBuilt }) => {
     // cooldown; a thrown heavy or a form's swing ends the string and holds the next light swing 300 ms.
     // The gate is game/meleeString.js gateSwing: the string step of this swing (0 for a heavy or a beast form's swing),
     // or -1 for none.
+    const moves = beastEl ? SWORD_MOVES : weaponMoves(store.equipment?.weapon);
     const step = gateSwing(now, {
       heavy,
+      moves,
       form: !!beastEl,
       bufferedStep: opts?.bufferedStep || 0,
       heavyHeld: isHeavyHeld(),
@@ -338,21 +372,22 @@ export const Player = ({ isWorldBuilt }) => {
     });
     if (step < 0) return;
     if (heavy) emit(EVENTS.verbUsed, 'heavy');
-    const shape = swingShape(step); // step 0 -> the light cone
+    const shape = swingShape(step, moves); // step 0 -> the light cone
     { const _kf = new THREE.Vector3(); camera.getWorldDirection(_kf); addKick(kickRef.current, localToWorldKick(_kf.x, _kf.z, KICK_PROFILES.melee)); } // game-feel: melee recoil
     lastAttackTime.current = now;
     // Every committed swing whooshes, hit or miss; what it lands on sounds at the target (the mob's 'hit', below the boss's).
     store.playAttackSounds?.(!!heavy);
+    noteSwing(step, heavy);
 
     setAttackType('melee');
     // The hand plays its sweep out on its own clock (game/meleeString.js handSwing); this clears the attack type after.
-    endAttackAfter(step ? slashSweep(step).durationS * 1000 : 200);
+    endAttackAfter(step ? slashSweep(step, moves).durationS * 1000 : 200);
 
     const effectiveStats = store.getEffectiveAttributes ? store.getEffectiveAttributes() : { strength: 10, agility: 10 };
     
     // Solve weapon base damage based on equipped weapon
     const equippedWeapon = store.equipment?.weapon;
-    const baseWeaponDmg = getWeaponBaseDamage(equippedWeapon);
+    const baseWeaponDmg = getWeaponBaseDamage(equippedWeapon, store.weaponTemper);
     
     const { damage, isCrit } = solveMeleeDamage(effectiveStats, baseWeaponDmg);
     // M5: resolveFormMelee applies the form damage mult on TOP of getEffectiveAttributes() (derive-
@@ -361,88 +396,15 @@ export const Player = ({ isWorldBuilt }) => {
     // from the body (Digit1-4 is ungated in-form). Unit-locked in beasts.test.js (the wiring contract). Apex Predator's
     // beastMeleeMult (game/verbMods.js) scales a form's swing only.
     const { dealt, sparkType } = resolveFormMelee(damage, beastEl, store.getVerbMods ? store.getVerbMods().beastMeleeMult : 1);
-    // The string's finisher hits for FINISHER_MULT; steps 1-2 and a beast form's swing deal `dealt` as today.
-    const swing = heavy ? Math.round(dealt * HEAVY_MULT) : shape.finisher ? Math.round(dealt * shape.damageMult) : dealt;
-
-    if (GameMethods.checkMobsInMeleeCone && GameMethods.damageMob && rigidBodyRef.current) {
-      const lookDir = new THREE.Vector3();
-      camera.getWorldDirection(lookDir);
-      
-      lookDir.y = 0;
-      lookDir.normalize();
-
-      const playerPos = swingOrigin(rigidBodyRef.current.translation(), new THREE.Vector3());
-
-      const range = 4.5;
-      const angleRad = shape.arcRad; // the full arc: 90 degrees, 140 for the string's finisher
-
-      const hitMobs = GameMethods.checkMobsInMeleeCone(playerPos, lookDir, range, angleRad);
-
-      let hitSomething = false;
-
-      if (hitMobs && hitMobs.length > 0) {
-        hitMobs.forEach(mob => {
-          GameMethods.damageMob(mob.id, swing, sparkType);
-          // A HEAVY staggers what it hits (the perfect dodge's stagger: the riposte then applies) and shoves it harder.
-          if (heavy && mob.health > 0) {
-            mob.staggerUntil = Math.max(mob.staggerUntil || 0, worldNow() + HEAVY_STAGGER_MS);
-            mob.windupUntil = 0;
-            if (mob.knockback) mob.knockback = [mob.knockback[0] * HEAVY_SHOVE_MULT, mob.knockback[1], mob.knockback[2] * HEAVY_SHOVE_MULT];
-          }
-          // The FINISHER shoves harder (no stagger: that is the heavy's).
-          if (shape.finisher && mob.knockback) mob.knockback = [mob.knockback[0] * shape.shoveMult, mob.knockback[1], mob.knockback[2] * shape.shoveMult];
-        });
-        hitSomething = true;
-      }
-
-      // Boss-cone branch: the boss is a SEPARATE entity (not in the ECS), so the
-      // mob loop above can never hit it. The SAME pure cone test, against the dragon's head, chest and hips
-      // (game/bossCombat.js bossHitByCone: its body is longer than the swing), or its centre before its record is up.
-      // A single swing can hit BOTH mobs (above) AND the boss (here).
-      if (store.bossActive && store.getBossPosition) {
-        const bp = store.getBossPosition();
-        if (bp) {
-          const bossPoint = { x: bp[0], y: bp[1], z: bp[2] };
-          const reached = bossCombat.active
-            ? bossHitByCone(bossCombat, playerPos, lookDir, range, angleRad)
-            : isPointInCone(playerPos, lookDir, bossPoint, range, angleRad);
-          if (reached && store.damageBoss) {
-            store.damageBoss(swing);
-            store.triggerHitstop?.(hitstopForHit(swing, store.juiceIntensity ?? 1)); // the boss's hits land too
-            // THE HEAVY CHAIN (game/bossCombat.js registerBossHeavy): a heavy on the staggered dragon refreshes the
-            // stagger, and the third knocks it down, landing with a crit's freeze and the slam's thump.
-            if (heavy && registerBossHeavy(bossCombat, worldNow()) === 'knockdown') {
-              store.triggerHitstop?.(HITSTOP.crit * (store.juiceIntensity ?? 1));
-              store.playSpatialSound?.('slam', bp, 0.8, 30);
-            }
-            // Mirror the melee mob-hit feedback at the player layer: a spatial 'hit'
-            // sound at the boss (damageBoss plays no SFX of its own, unlike the spell
-            // path) plus the same visceral crit camera-shake the mob path triggers.
-            if (store.playSpatialSound) {
-              store.playSpatialSound('hit:scale', bp, 1, 30);
-            }
-            // M6 #3: spark spray at the boss-hit point -- verb-consistency with the mob melee path (the
-            // mob loop sparks via damageMob; the boss is a separate entity so a melee hit on it sparked
-            // NOTHING). Reuses the GPU spark pool + the form sparkType; capture-inert (melee = real input).
-            if (store.triggerGPUSparks) {
-              const { color: sparkColor, count } = sparkFor(sparkType, isCrit);
-              store.triggerGPUSparks(new THREE.Vector3(bp[0], bp[1] + 0.8, bp[2]), sparkColor, count, sparkType, lookDir);
-            }
-            hitSomething = true;
-          }
-        }
-      }
-
-      if (hitSomething && isCrit && store.triggerCameraShake) {
-        store.triggerCameraShake(1.6); // Visceral Crit camera shake
-      }
-      // A finisher that lands: a heavy-tier hitstop and the slam's thump at the player.
-      if (hitSomething && shape.finisher) {
-        store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
-        store.playSpatialSound?.('slam', [camera.position.x, camera.position.y, camera.position.z], 1, 30);
-      }
+    const blow = { moves, shape, heavy: heavy ? moves.heavy : null, dealt, isCrit, sparkType, last: true };
+    // A full charge of Everfrost freezes everything about the player; otherwise the blow lands as the weapon swings, at
+    // once or when its weight comes down (arms/strike.js).
+    if (heavy && moves.art === 'freeze' && store.frostCharge >= 1) blow.nova = true;
+    for (const { s, at } of blow.nova ? [{ s: blow, at: 90 }] : blowsOf(blow)) {
+      if (at > 0) blowsRef.current.push({ s, at: now + at });
+      else landBlow(s);
     }
-  }, [camera]);
+  }, [camera, landBlow]);
 
   const triggerSpellCast = useCallback(() => {
     const now = performance.now();
@@ -471,6 +433,7 @@ export const Player = ({ isWorldBuilt }) => {
     if (store.castSpell) {
       const currentSpell = store.activeSpell || 'fireball';
       cast = store.castSpell(currentSpell) === true;
+      if (cast) deeds.casts += 1;
     }
 
     // The latch's decision is applied only to a cast that went out. castSpell refuses one it has no mana for, and says
@@ -502,7 +465,11 @@ export const Player = ({ isWorldBuilt }) => {
       else if (e.code === 'KeyA') setIntent('moveL', true);
       else if (e.code === 'KeyD') setIntent('moveR', true);
 
+      // The hook: a press throws it, and holding the key past the bite lets go at the release (src/travel/hook.js).
+      if (e.code === 'KeyQ' && !e.repeat) setIntent('hook', true);
+
       if (e.code === 'Space') {
+        if (!e.repeat) setIntent('kite', true);
         setIntent('jump', true);
       }
 
@@ -571,6 +538,7 @@ export const Player = ({ isWorldBuilt }) => {
       else if (e.code === 'KeyD') setIntent('moveR', false);
 
       if (e.code === 'Space') {
+        setIntent('kite', false);
         setIntent('jump', false);
       }
 
@@ -591,6 +559,7 @@ export const Player = ({ isWorldBuilt }) => {
       }
 
       if (e.code === 'KeyC') setIntent('forcePlace', false);
+      if (e.code === 'KeyQ') setIntent('hook', false);
 
       // Shift was the ONE held key with no release branch. Releasing it must clear the intent even if the
       // press was refused above, so a Shift held across a panel open/close cannot arrive as a queued roll.
@@ -658,8 +627,11 @@ export const Player = ({ isWorldBuilt }) => {
     // Centralized active gate: the ONE pointer-lock read in the controller. Pointer-lock is the
     // KB+mouse "input is live" source today; setActive() routes it into the intent module so the
     // verb loop gates on getInput().active (a future touch layer sets active from its own focus).
-    const handlePointerLockChange = () => {
+    const handlePointerLockChange = (e) => {
       const locked = !!document.pointerLockElement;
+      // Called without an event as the controller mounts. A lock already held then counts; no lock says nothing, since a
+      // finger takes none, and it may have pressed Start while the scene was still downloading (ui/lazyScene.js).
+      if (!locked && !e) return;
       setActive(locked);
       // W1: the FIRST real pointer-lock = the player has entered play -> latch the gameStarted flag
       // (the single authoritative writer; the one-way latch makes repeated calls a no-op).
@@ -671,7 +643,7 @@ export const Player = ({ isWorldBuilt }) => {
     const handlePointerLockError = () => {
       setActive(false);
     };
-    handlePointerLockChange(); // sync initial active state on mount (single read above)
+    handlePointerLockChange();
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     // REVIEW F2 (input/compatMouse.js): a touch tap is followed by compatibility mousedown / mouseup events, which reached
@@ -697,7 +669,8 @@ export const Player = ({ isWorldBuilt }) => {
     }
   }, [camera, triggerMeleeAttack, triggerSpellCast]);
 
-  useFrame((state, frameDelta) => {
+  const handsRef = useRef(null);
+  const stepPlayer = (state, frameDelta) => {
     // R2.6: the player controller runs on REAL time — the camera and input never freeze — and applies the
     // hitstop to its own motion below (hitstopScale), so the blow lands without the view seizing up.
     const delta = realDelta(frameDelta);
@@ -782,7 +755,7 @@ export const Player = ({ isWorldBuilt }) => {
         now: verbNow,
         // The Primal Roar talent and a full ember bar (the roar is a signature ability, not free); both gate the charge's
         // start and its commit, and canPay is read this frame, so the spend below is covered.
-        canEnter: st.unlockedTalents?.['wildheart_roar'] > 0,
+        canEnter: st.unlockedTalents?.['wildheart_roar'] > 0 && !riding(),
         canPay: barPays(ROAR_COST),
         // A longer roar (Primal Endurance, Untamed, Ember Fang): the form's length from the verb numbers.
         formDurationSec: st.getVerbMods().roarSec,
@@ -1052,6 +1025,8 @@ export const Player = ({ isWorldBuilt }) => {
       cancelHeavy(); // a heavy's charge dies with the player (this branch returns before the input checks below)
       endString(); // and so does the light string, with any buffered press
       resetStance(); // and so does the stance: no fight carries across a respawn
+      resetTravel(travelRef.current);
+      knockbackVelocity.current.x = knockbackVelocity.current.z = 0; // no shove waits for the respawn
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
       const translation = rigidBodyRef.current.translation();
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, translation.x, 0.85);
@@ -1064,7 +1039,8 @@ export const Player = ({ isWorldBuilt }) => {
     // subscription in useFrame); human (null) = the identity (all mults 1). `loco` is reused at the
     // jump + gravity sites below.
     const locoState = useGameStore.getState();
-    const loco = formLocomotion(locoState.beastFormActive ? locoState.activeBeastForm : null);
+    const mounted = rideLoco(); // in the saddle (src/pets/ride.ts), null on foot
+    const loco = mounted ?? formLocomotion(locoState.beastFormActive ? locoState.activeBeastForm : null);
     const now = performance.now();
     const walkMult = heavyWalkMult(now) * stringWalkMult(now); // charging a heavy, or throwing a swing, slows the walk
     const speed = moveSpeed(loco) * walkMult;
@@ -1081,15 +1057,18 @@ export const Player = ({ isWorldBuilt }) => {
     if (spawnPosSet.current && isVoidFall(currentTrans.y)) {
       console.warn('Player fell into void; teleporting to safety.');
       returnToSpawn(world, rigidBodyRef.current, camera, EYE_HEIGHT_M, spawnRefs); // the respawn's way: the camera goes too
+      resetTravel(travelRef.current);
       return;
     }
 
     // Freeze player in sky until world is built to prevent falling through floor
     if (!isWorldBuiltRef.current) {
+      resetTravel(travelRef.current);
       rigidBodyRef.current.setTranslation({ x: 0, y: SPAWN_FREEZE_Y, z: 0 }, true);
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
       return;
     } else if (!spawnPosSet.current || useGameStore.getState().resumeSpawn) {
+      resetTravel(travelRef.current); // a load in flight lands on its feet
       const store = useGameStore.getState();
       // 0. a LOADED save (the World Manager's Load, or the context-loss reload) stands the player where they were saved,
       //    once that column's colliders exist (game/spawnPlacement.js resolveResumeSpawn); a load in play enters here too,
@@ -1283,6 +1262,11 @@ export const Player = ({ isWorldBuilt }) => {
     // death have already ended the string above, so a press buffered before them fires nothing.
     const bufferedStep = takeBufferedSwing(performance.now());
     if (bufferedStep) triggerMeleeAttack({ bufferedStep });
+    const blows = blowsRef.current;
+    if (blows.length) {
+      if (!isLocked || dodge.isActive) blows.length = 0; // a roll, or input lost, drops the blow on its way down
+      else for (const b of blows.splice(0)) { if (performance.now() >= b.at) landBlow(b.s); else blows.push(b); }
+    }
 
     // W3 M-HUD.2: Mirror the Aspect/dodge cooldown timers into the store ~6.7x/s so the HUD ability bar
     // can sweep them WITHOUT reading these component-local SM refs (Game-Loop-Isolation: a throttled
@@ -1350,7 +1334,18 @@ export const Player = ({ isWorldBuilt }) => {
 
     // W4 game-feel: maintain coyote + jump-buffer timestamps (seconds; pure refs, no React state).
     const nowSec = performance.now() / 1000;
+    deeds.grounded = isGrounded;
+    deeds.dodging = dodge.isActive;
     if (isGrounded) lastGroundedAtRef.current = nowSec; // refresh the coyote anchor each grounded frame
+    // DEEP WATER (game/swim.js): the face the running mission says stands over this column, or none. The body's own lower
+    // end is what the water holds, whatever shape it wears.
+    const waterFace = GameMethods.mission?.waterFace(currentTrans.x, currentTrans.y, currentTrans.z) ?? null;
+    const swimCapsule = rigidBodyRef.current.collider(0);
+    const feetY = currentTrans.y - (swimCapsule ? swimCapsule.halfHeight() + swimCapsule.radius() : 0.9);
+    const swimming = waterFace !== null && isSwimming(feetY, waterFace, isGrounded);
+    if (swimming && !wetRef.current) useGameStore.getState().playSpatialSound?.('splash', [currentTrans.x, waterFace, currentTrans.z], 1, 14);
+    wetRef.current = swimming;
+
     // jump-buffer: stamp the RISING edge of the jump intent so a slightly-early press still fires on land.
     if (input.jump && !prevJumpIntentRef.current) lastJumpPressRef.current = nowSec;
     prevJumpIntentRef.current = !!input.jump;
@@ -1396,6 +1391,7 @@ export const Player = ({ isWorldBuilt }) => {
           // traversal-reliability / kid-floor choice (every form mantles a ledge identically). Per-
           // form mobility lives in the primary jump (x jumpMult); revisit if Kevin wants form-vault feel.
           velocityY.current = VAULT_VELOCITY;
+          foldTravel(travelRef.current); // a kite flown at a ledge folds there and its player climbs up
           
           // Apply a gentle forward push to land on top
           knockbackVelocity.current.x = lookDir.x * 3.5;
@@ -1421,7 +1417,12 @@ export const Player = ({ isWorldBuilt }) => {
     const gracePress = velocityY.current <= 0.001
       && coyoteOk(isGrounded, nowSec, lastGroundedAtRef.current, COYOTE_TIME)
       && bufferOk(lastJumpPressRef.current, nowSec, JUMP_BUFFER);
-    if (isLocked && !dodge.isActive && (groundedPress || gracePress)) {
+    const jumps = !swimming && isLocked && !dodge.isActive && (groundedPress || gracePress);
+    if (swimming) {
+      const hop = isLocked && !dodge.isActive && !!input.jump;
+      velocityY.current = swimVelocity(velocityY.current, feetY, waterFace, hop, delta);
+      if (hop) { setIntent('jump', false); lastJumpPressRef.current = null; }
+    } else if (jumps) {
       velocityY.current = jumpVelocity(loco); // M5: hawk hops higher (low-gravity), bull/golem lower
       useGameStore.getState().playSpatialSound?.('jump', [camera.position.x, camera.position.y, camera.position.z], 1, 6); // locomotion-audio: jump cue
       // Consume the live intent (OS key-repeat re-raises it -> bunny-hop) + the buffer/coyote stamps so one
@@ -1436,6 +1437,14 @@ export const Player = ({ isWorldBuilt }) => {
       // Apply gravity over time (clamped at terminal velocity) — game/locomotion.js
       velocityY.current = applyGravity(velocityY.current, loco.gravityMult, delta);
     }
+
+    // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
+    // walk's and gravity's below.
+    const trip = travelPlayer(travelRef.current, {
+      dt: delta, grounded: isGrounded || swimming, live: isLocked, jumped: jumps, input, world, rapier, body: rigidBodyRef.current, filter: filterPredicate, camera, pos: currentTrans,
+      vx: planarVelRef.current.x + knockbackVelocity.current.x, vy: velocityY.current, vz: planarVelRef.current.z + knockbackVelocity.current.z,
+    });
+    if (trip) velocityY.current = trip.vel.y;
 
     // Decay knockback velocity using exponential spring dampening
     knockbackVelocity.current.x *= Math.exp(-delta * 8.0);
@@ -1474,13 +1483,27 @@ export const Player = ({ isWorldBuilt }) => {
       // above (the i-frame burst must be immediate); only walking carries momentum.
       const cameraDir = new THREE.Vector3();
       camera.getWorldDirection(cameraDir);
-      const mv = moveVector(cameraDir.x, cameraDir.z, input, speed);
+      const mv = moveVector(cameraDir.x, cameraDir.z, input, swimming ? speed * SWIM_SPEED : speed);
       // The stance's clamp, then the ramp (game/combatStance.js stanceWalk, the unit-tested seam): at w = 0 the clamp is
       // the identity, so travel keeps 14 m/s. The ramped velocity is what the KCC is fed below.
       const ramped = stanceWalk(mv, stance, loco, walkMult, planarVelRef.current, delta);
       planarVelRef.current = ramped;
       desiredVelX = ramped.x;
       desiredVelZ = ramped.z;
+    }
+    if (mounted && !dodge.isActive && !trip?.on) {
+      camera.rotation.order = 'YXZ';
+      const v = stepRide(isLocked ? input : NO_KEYS, camera.rotation.y, delta);
+      desiredVelX = v.x;
+      desiredVelZ = v.z;
+      planarVelRef.current = dodgeBurst(v.x, v.z);
+    }
+    if (trip?.on) {
+      // A dodge in the air slips the kite sideways, with the roll's own i-frames.
+      const slip = dodge.isActive ? 0.5 : 0;
+      desiredVelX = trip.vel.x + desiredVelX * slip;
+      desiredVelZ = trip.vel.z + desiredVelZ * slip;
+      planarVelRef.current = dodgeBurst(trip.vel.x, trip.vel.z); // folded, the flight's speed runs down as a dodge's does
     }
 
     // Combine keyboard input velocity and knockback
@@ -1542,15 +1565,21 @@ export const Player = ({ isWorldBuilt }) => {
     // it is ground the capsule stands and stalls on for its 2 s.
     const collider = rigidBodyRef.current.collider(0);
     if (collider && controllerRef.current) {
-      moveKinematic(rigidBodyRef.current, controllerRef.current, collider, displacement, filterPredicate, GameMethods.placedCells?.unindexed(),
+      // moveKinematic answers for this frame's move and any the last step has not taken yet, so both are asked for.
+      const rb = rigidBodyRef.current, was = rb.translation(), due = rb.nextTranslation();
+      const asked = { x: displacement.x + due.x - was.x, y: displacement.y + due.y - was.y, z: displacement.z + due.z - was.z };
+      const moved = moveKinematic(rigidBodyRef.current, controllerRef.current, collider, displacement, filterPredicate, GameMethods.placedCells?.unindexed(),
         rapier.QueryFilterFlags.EXCLUDE_DYNAMIC);
+      if (trip?.on) movedTravel(travelRef.current, moved, asked, delta);
+      else if (mounted && Math.hypot(asked.x, asked.z) > 1e-4) rodeInto(Math.min(1, Math.hypot(moved.x, moved.z) / Math.hypot(asked.x, asked.z)), delta);
     }
 
     // Phase 9: Dynamic FOV Momentum & Camera Bobbing
     const horizontalSpeed = Math.sqrt(nextVelX * nextVelX + nextVelZ * nextVelZ);
     
     let targetFov = 75;
-    if (velocityY.current < -15) targetFov = 85; // falling fast
+    if (trip?.on) targetFov = viewFov();
+    else if (velocityY.current < -15) targetFov = 85; // falling fast
     else if (horizontalSpeed > 5) targetFov = 75 + (horizontalSpeed - 5) * 1.5; // moving fast
 
     camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.1);
@@ -1689,7 +1718,9 @@ export const Player = ({ isWorldBuilt }) => {
 
     if (!tc.active) {
       const targetX = translation.x + shakeX + kick.x;
-      const targetY = translation.y + EYE_HEIGHT_M + bobOffset + shakeY + kick.y;
+      // The saddle's height, as far as the roof over it lets the eye go.
+      const roof = riding() ? sweepCamera(world, rapier, { x: translation.x, y: translation.y + EYE_HEIGHT_M, z: translation.z }, UP, MOUNTS[riding()].eye, rigidBodyRef.current, filterPredicate, GameMethods.placedCells?.unindexed()) : null;
+      const targetY = translation.y + EYE_HEIGHT_M + rideEye(delta, roof ?? undefined) + bobOffset + shakeY + kick.y;
       const targetZ = translation.z + shakeZ + kick.z;
 
       // Use 0.85 lerp factor: eliminates camera coupling latency entirely while absorbing micro-stutter
@@ -1703,10 +1734,17 @@ export const Player = ({ isWorldBuilt }) => {
     camera.rotation.order = 'YXZ';
     const maxPitch = Math.PI / 2 - 0.05;
     camera.rotation.x = Math.max(-maxPitch, Math.min(maxPitch, camera.rotation.x));
+    // The kite's lean in a turn, eased in and out; the motion setting scales it (0 with reduced motion).
+    const roll = viewRoll(store.juiceIntensity ?? 1);
+    if (roll !== 0 || camera.rotation.z !== 0) {
+      camera.rotation.z += (roll - camera.rotation.z) * (1 - Math.exp(-7 * delta));
+      if (roll === 0 && Math.abs(camera.rotation.z) < 1e-3) camera.rotation.z = 0;
+    }
 
     // Force horizontal camera on first frame
     if (!cameraInitialized.current && translation.y > 0) {
-      camera.rotation.set(0, 0, 0);
+      // A new player opens facing the cold brazier, which the first fight comes over (night/firstFight.js).
+      camera.rotation.set(0, store.hearthLit === false ? Math.atan2(-HEARTH_BRAZIER.x, -HEARTH_BRAZIER.z) : 0, 0);
       cameraInitialized.current = true;
     }
 
@@ -1717,6 +1755,13 @@ export const Player = ({ isWorldBuilt }) => {
       }
       lastAttackTypeRef.current = attackType;
     }
+  };
+  // The title films the world with this camera between two steps of the loop (render/titleView.js), and gives it back.
+  useFrame((state, frameDelta) => {
+    titleViewBegin(state.camera);
+    stepPlayer(state, frameDelta);
+    titleViewEnd(state.camera, rigidBodyRef.current?.translation(), realDelta(frameDelta));
+    if (handsRef.current) handsRef.current.visible = !useGameStore.getState().beastFormActive && !titleViewOn();
   });
 
   // Hide the first-person hands and held FX during capture, so the capture frame is the world alone.
@@ -1762,8 +1807,8 @@ export const Player = ({ isWorldBuilt }) => {
           well: length and angle are translation-invariant, so it had the right shape in the wrong place.
           Each now asserts an untransformed parent at dev time via sceneSpace.js, so re-parenting either
           of them back under a moving node says so out loud instead of silently offsetting the render. */}
-      <HurlSystem />
-      <SnareTetherSystem />
+      <PanelBoundary><Suspense fallback={null}><HurlSystem /><SnareTetherSystem /></Suspense></PanelBoundary>
+      <TravelSlot part="air" />
       <primitive object={camera} />
       {/* The hands live in the viewmodel scene, not on the camera: the composer draws them after the world with their
           own FOV and depth range, so they never sink into a wall and cast no shadow (render/viewmodel.js). */}
@@ -1771,10 +1816,11 @@ export const Player = ({ isWorldBuilt }) => {
         {/* A worn form hides the hands rather than unmounting them: a remount compiles their programs again at the form's
             end, a hitch of a second on a software GPU, just as the view comes back to the eye. */}
         {!inCapture && !lookbookOn && (
-          <group visible={!inForm}>
+          <group ref={handsRef} visible={!inForm}>
             <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
           </group>
         )}
+        <TravelSlot part="view" />
       </ViewmodelLayer>
     </group>
   );

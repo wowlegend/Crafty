@@ -1,0 +1,250 @@
+// _scenes.js: what the playtester plays, in the page (scripts/play/playtest.mjs loads it). Each scene sets the game up
+// through its own doors, plays it with _bot.js on the stepped clock (_steppedClock.js) and returns plain numbers.
+import { makeBot, mobsQuery, S, body, bossCombat, HEARTH_BRAZIER, isHostile } from './_bot.js';
+import { ecs } from '../../src/ecs/world.js';
+import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { on, EVENTS } from '../../src/game/eventBus.js';
+import { subscribeMobKill } from '../../src/game/mobKillBus.js';
+import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
+import { worldNow } from '../../src/game/worldClock.js';
+import { setSimSeed } from '../../src/game/simRandom.js';
+import { loadNight } from '../../src/night/nightLoader.js';
+import { currentBeat } from '../../src/night/questSpine.js';
+import { CRATE } from '../../src/game/crates.js';
+import { xpOrbsQuery, lootDropsQuery } from '../../src/systems/_npcShared.js';
+
+const clock = window.__clock;
+const now = () => performance.now();
+const r2 = (x) => +x.toFixed(2);
+const r1 = (x) => +x.toFixed(1);
+const since = (t0) => r1((now() - t0) / 1000);
+/** How long a dead player looks at the death screen before pressing Respawn. */
+const DEATH_SCREEN_MS = 3000;
+
+/** Everything that happens to the player in a run, counted as it happens. */
+function watch() {
+  const w = { t0: now(), lowest: 1, taken: 0, hits: 0, kills: [], deaths: 0, engaged: 0, longestLull: 0, lull: 0, nearSum: 0, nearTicks: 0 };
+  let hp = S().playerHealth, alive = S().isAlive;
+  const offKill = subscribeMobKill((type) => w.kills.push({ t: since(w.t0), type }));
+  const offStore = useGameStore.subscribe((s) => {
+    if (s.playerHealth < hp - 0.01) { w.taken += hp - s.playerHealth; w.hits += 1; }
+    hp = s.playerHealth;
+    w.lowest = Math.min(w.lowest, hp / (s.maxHealth || 1));
+    if (alive && !s.isAlive) w.deaths += 1;
+    alive = s.isAlive;
+  });
+  w.tick = (dt) => {
+    const p = body();
+    const n = mobsQuery.entities.filter((e) => isHostile(e) && Math.hypot(e.position.x - p.x, e.position.z - p.z) < 8).length;
+    if (n > 0) { w.nearSum += n; w.nearTicks += 1; }
+    if (n > 0 || (bossCombat.active && bossCombat.health > 0)) { w.engaged += dt; w.lull = 0; } else { w.lull += dt; w.longestLull = Math.max(w.longestLull, w.lull); }
+  };
+  w.end = () => {
+    offKill?.();
+    offStore();
+    return { sec: since(w.t0), kills: w.kills.length, hits: w.hits, taken: Math.round(w.taken), lowest: +Math.max(0, w.lowest).toFixed(2), deaths: w.deaths,
+      engaged: r1(w.engaged), longestLull: r1(w.longestLull), meanNear: w.nearTicks ? r1(w.nearSum / w.nearTicks) : 0,
+      firstKill: w.kills[0]?.t ?? null, lastKill: w.kills.at(-1)?.t ?? null, killTimes: w.kills.map((x) => x.t) };
+  };
+  return w;
+}
+
+async function run({ bot, seconds, stepMs, until = () => false, each }) {
+  const w = watch();
+  const t0 = now();
+  let diedAt = null;
+  while (now() - t0 < seconds * 1000 && !until(w)) {
+    const doing = bot.tick(now(), stepMs / 1000);
+    each?.(doing, w, (now() - t0) / 1000);
+    if (S().isAlive) diedAt = null;
+    else if (diedAt === null) diedAt = now();
+    else if (now() - diedAt > DEATH_SCREEN_MS) S().respawn?.();
+    await clock.step(stepMs);
+    w.tick(stepMs / 1000);
+  }
+  bot.release();
+  return { ...w.end(), ...bot.m };
+}
+
+const settle = async (ms, stepMs) => { for (let t = 0; t < ms; t += stepMs) await clock.step(stepMs); };
+
+// What a fight changes about the player. Kept from the page's first moment and put back before each duel, so the twelfth
+// is fought by the same level 1 as the first.
+const PLAYER_KEYS = ['level', 'currentXP', 'totalXP', 'coins', 'equipment', 'relicTiers', 'talentPoints', 'unlockedTalents', 'inventory',
+  'maxHealth', 'playerHealth', 'maxMana', 'mana', 'ember', 'fieldGuide', 'questState', 'questSpine', 'damageLockouts', 'lastHurtAt',
+  'hitstopUntil', 'hitstopStart', 'slowMoStart', 'isAlive', 'gameTime', 'isDay'];
+let kept = null;
+
+async function freshDuel(seed, stepMs) {
+  if (!kept) {
+    kept = { state: Object.fromEntries(PLAYER_KEYS.map((k) => [k, S()[k]])), at: body() };
+    await loadNight(); // publishes the ambient groups, which are then replaced: nothing wanders into a duel
+  }
+  useGameStore.setState({ ...kept.state, hearthLit: true, hearthFlame: 1, ambientGroups: { place: () => null } });
+  for (const q of [mobsQuery, xpOrbsQuery, lootDropsQuery]) for (const e of [...q.entities]) if (!e.isStatic) ecs.remove(e);
+  setSimSeed(seed);
+  clock.seed(seed);
+  await settle(200, stepMs); // a respawn moves the body on the next frame: let it, then stand where every duel starts
+  const rb = S().playerRigidBodyRef.current;
+  rb.setTranslation({ x: 0, y: kept.at.y + 0.3, z: 0 }, true);
+  rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
+  S().gameCamera.rotation.set(0, 0, 0);
+  await settle(1300, stepMs);
+}
+
+function outfit({ level, weapon }) {
+  for (let i = 0; i < 200 && S().level < level; i++) S().grantXP?.(50, 'test');
+  if (weapon) useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon } }));
+  // _spawnTime 0: the five safe seconds after a spawn are over, so the first blow counts.
+  useGameStore.setState((s) => ({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana, _spawnTime: 0 }));
+}
+
+/** A group stands up round the player on open ground and is fought to the end. */
+async function duel({ skill, seed, stepMs, tune, group = ['zombie'], level = 1, weapon = null, dist = 9, seconds = 60 }) {
+  await freshDuel(seed, stepMs);
+  outfit({ level, weapon });
+  const p = body();
+  const ids = [];
+  group.forEach((type, i) => {
+    for (let k = 0; k < 24; k++) {
+      const a = seed * 2.399 + (i / group.length) * Math.PI * 2 + k * 0.35;
+      const id = S().spawnMob(p.x + Math.cos(a) * dist, p.z + Math.sin(a) * dist, type);
+      const e = id != null && mobsQuery.entities.find((q) => q.id === id);
+      if (e && Math.abs(e.position.y - p.y) < 2.5) { ids.push(id); return; }
+      if (e) ecs.remove(e);
+    }
+  });
+  const left = () => mobsQuery.entities.filter((e) => ids.includes(e.id) && e.health > 0).length;
+  const out = await run({ bot: makeBot({ skill, seed, tune }), seconds, stepMs, until: (w) => left() === 0 || w.deaths > 0 });
+  return { placed: ids.length, left: left(), ...out };
+}
+
+const pressTalk = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g', bubbles: true }));
+
+/** A new profile's first minutes, played as the game asks (night/firstFight.js): the husk, the pack, the brute, its crate,
+ *  then Old Pike. It ends when his first errand is handed in. */
+async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
+  setSimSeed(seed);
+  clock.seed(seed);
+  const beats = [];
+  const t0 = now();
+  const beat = (name) => { if (!beats.some((b) => b.name === name)) beats.push({ name, t: since(t0) }); };
+  useGameStore.setState({ gameStarted: true }); // as the first pointer lock does
+  const cold = S().hearthLit === false;
+  const bot = makeBot({ skill, seed, tune });
+  const off = on(EVENTS.kindle, () => { beat('kindled'); bot.mind.sight = 26; });
+  const dt = stepMs / 1000;
+  // Until the fire is lit it makes for the brazier and fights only what is upon it; then the lent beast form is there to try.
+  bot.mind.sight = 10;
+  bot.mind.eager = true;
+  let nextPress = 0, handedIn = false, first = cold;
+  const talkAt = (x, z, reach) => {
+    if (bot.walk(x, z, dt, reach) && now() > nextPress) { nextPress = now() + 900; pressTalk(); return true; }
+    return false;
+  };
+  const out = await run({
+    bot, seconds, stepMs, until: () => handedIn,
+    each: (doing, w) => {
+      // The first fight is over once its crate has been opened.
+      if (S().crates.opened > 0) first = false;
+      if (w.kills.length) beat('first kill');
+      if (mobsQuery.entities.some((e) => e.type === 'moss_brute' && e.isAggro)) beat('brute');
+      if (S().beastFormActive) beat('beast');
+      if (S().level > 1) beat('level 2');
+      if (!S().isAlive) beat('died');
+      const spine = S().questSpine;
+      if (spine?.accepted) beat('errand taken');
+      if (spine?.done) beat('errand done');
+      if (spine?.index > 0) { beat('errand handed in'); handedIn = true; }
+      if (doing !== 'idle') return;
+      if (S().showCrates) { beat('crate'); S().openCrate(); S().setShowCrates(false); return; }
+      const box = lootDropsQuery.entities.find((e) => e.item === CRATE);
+      if (box) { bot.walk(box.position.x, box.position.z, dt, 0.4); return; }
+      if (S().hearthLit === false || first) return;
+      if (currentBeat(spine)?.giver && (!spine.accepted || spine.done)) {
+        const who = mobsQuery.entities.find((e) => e.isNPC && e.role === currentBeat(spine).giver);
+        if (who) talkAt(who.position.x, who.position.z, 2.5);
+        return;
+      }
+      // Something to slay: the nearest hostile the compass would show, however far.
+      const p = body();
+      const foe = mobsQuery.entities.filter(isHostile).sort((a, b) => Math.hypot(a.position.x - p.x, a.position.z - p.z) - Math.hypot(b.position.x - p.x, b.position.z - p.z))[0];
+      if (foe) bot.walk(foe.position.x, foe.position.z, dt, 3);
+    },
+  });
+  off?.();
+  return { coldStart: cold, beats, level: S().level, ...out };
+}
+
+/** Night `n`, from just before the horn to dawn, by a player who holds the Hearth. */
+async function night({ skill, seed, stepMs, tune, n = 1, level = 1, weapon = null }) {
+  setSimSeed(seed);
+  clock.seed(seed);
+  const waves = [];
+  let broken = null;
+  await loadNight();
+  useGameStore.setState({ hearthLit: true, hearthFlame: 1, nightCount: n - 1 });
+  outfit({ level, weapon });
+  S().setGameTime(HALF_CYCLE_UNITS - 6);
+  const t0 = now();
+  const offs = [
+    on(EVENTS.siegeWave, (_n, w, ids) => waves.push({ w, count: ids.length, t: since(t0) })),
+    on(EVENTS.siegeBroken, () => { broken = since(t0); }),
+  ];
+  const bot = makeBot({ skill, seed, tune, home: { x: HEARTH_BRAZIER.x, z: HEARTH_BRAZIER.z }, leash: 22 });
+  let flameLow = 1, fell = false;
+  const health = [];
+  const out = await run({
+    bot, seconds: 300, stepMs,
+    until: () => { if (!S().isDay) fell = true; return fell && S().isDay; },
+    each: (_d, _w, t) => {
+      flameLow = Math.min(flameLow, S().hearthFlame ?? 1);
+      if (Math.floor(t / 10) >= health.length) health.push(+(S().playerHealth / S().maxHealth).toFixed(2));
+    },
+  });
+  offs.forEach((f) => f?.());
+  return { night: S().nightCount, dawn: fell && S().isDay, level: S().level, waves, broken, flameLow: +flameLow.toFixed(2), hearthLit: S().hearthLit, health, ...out };
+}
+
+/** The Shadow Dragon, on open ground, from its waking to its end or the player's. Counts what each phase is made of: how
+ *  long it lasted, how much of it the dragon was in a sword's reach, and which moves it made. */
+async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Sword', tier = 0, seconds = 240 }) {
+  await freshDuel(seed, stepMs);
+  outfit({ level, weapon });
+  const p = body();
+  useGameStore.setState((q) => ({ unlockedTalents: { ...q.unlockedTalents, wildheart_roar: 1 }, ember: 100 })); // the Hearth's gift, long since had
+  S().setBossEncounter({ health: 0, active: false, defeated: false, tier });
+  await settle(100, stepMs);
+  window.__craftyTest.call('spawnDragonAt', [p.x, p.y + 14, p.z - 18]);
+  const phases = [];
+  const moves = {};
+  const hurtBy = {};
+  let last = null, hp = S().playerHealth;
+  const bot = makeBot({ skill, seed, tune });
+  const out = await run({
+    bot, seconds, stepMs, until: (w) => w.deaths > 0 || S().bossDefeated,
+    each: () => {
+      const max = window.__dragonMax ??= S().bossHealth;
+      const f = S().bossHealth / max;
+      const i = f > 0.6 ? 0 : f > 0.3 ? 1 : 2;
+      const ph = (phases[i] ??= { sec: 0, reach: 0, down: 0, strain: 0 });
+      ph.strain = Math.max(ph.strain, r2(bossCombat.strain));
+      ph.sec += stepMs / 1000;
+      const at = body();
+      if (bossCombat.hitPoints.some((h) => Math.hypot(h.x - at.x, h.y - at.y, h.z - at.z) < 4.2)) ph.reach += stepMs / 1000;
+      if (bossCombat.staggerUntil > worldNow()) ph.down += stepMs / 1000;
+      if (bossCombat.move && bossCombat.move !== last) moves[bossCombat.move] = (moves[bossCombat.move] || 0) + 1;
+      last = bossCombat.move;
+      if (S().playerHealth < hp - 0.5) { const by = S().lastDamageSource || 'hit'; hurtBy[by] = (hurtBy[by] || 0) + Math.round(hp - S().playerHealth); }
+      hp = S().playerHealth;
+    },
+  });
+  delete window.__dragonMax;
+  const result = { won: !!S().bossDefeated, bossLeft: Math.round(S().bossHealth), phases: phases.map((q) => q && { sec: r1(q.sec), reach: +(q.reach / q.sec).toFixed(2), down: r1(q.down), strain: q.strain }), moves, hurtBy, ...out };
+  S().setBossEncounter({ health: 0, active: false, defeated: false, tier: 0 });
+  await settle(3500, stepMs);
+  useGameStore.setState({ victoryPending: false, gameWon: false });
+  return result;
+}
+
+export const SCENES = { duel, opening, night, dragon };

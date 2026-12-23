@@ -25,7 +25,7 @@ import { loadTerrainWorker, sendToWorker, readVoxel, workerVerbIo } from '../_su
 // footprint the verb then fills or takes.
 //
 // WHAT THIS DOES NOT CHECK: the build ray (the hits are made here, as world/buildRay.js castBuildRay makes them), the verb
-// router (tests/gates/verb-router-gates.test.js), random footprints and the economy over them
+// router (src/input/verbRouter.test.js), random footprints and the economy over them
 // (tests/gates/build-tools-worker-gates.test.js).
 //
 // Mutation-Proof: see the commit trailer.

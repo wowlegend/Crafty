@@ -152,7 +152,24 @@ export function farColumn(s, means, reach = 0) {
   // The ground as the smooth surface draws it (World W2: through groundY + 0.5 at a column's centre), so the far hills
   // are as smooth as the near ones and meet them without a step; a sampler with no groundY reads its top cell's face.
   const groundTop = s.groundY === undefined ? s.surfaceY + 1 : s.groundY + 0.5;
-  return { y: groundTop + cov * FAR_CANOPY_HEIGHT, r: c[0], g: c[1], b: c[2] };
+  return { y: groundTop + cov * FAR_CANOPY_HEIGHT, lift: cov * FAR_CANOPY_HEIGHT, r: c[0], g: c[1], b: c[2] };
+}
+
+// THE SEAM, FROM THE AIR. The canopy's height stood the ring up to 5 m over the loaded land's edge, and from a kite the
+// sky shone through under it, a white band round the whole square. So near the square the ring is bare ground and a
+// little under the land's own: from anywhere above, the land's edge then covers the seam. Only near it: a lower tier's
+// square is smaller, and past it the forests stand as they did.
+const SEAM_FADE_M = 45;
+const SEAM_UNDER_M = 0.8;
+/** The furthest from the ring's centre that the loaded land's edge can be: the square's corner, the two centres apart. */
+export function seamRadius(renderDistance, step = FAR_RECENTRE) {
+  return ((renderDistance + 1) * CHUNK + step / 2) * Math.SQRT2;
+}
+/** How much lower than farColumn's height the ring sits `r` metres out, for a column whose canopy is `lift` tall. */
+export function seamDrop(r, lift, seam) {
+  if (!(seam > 0)) return 0;
+  const t = Math.min(1, Math.max(0, (r - seam) / SEAM_FADE_M));
+  return (1 - t * t * (3 - 2 * t)) * (lift + SEAM_UNDER_M);
 }
 
 /**
@@ -160,8 +177,8 @@ export function farColumn(s, means, reach = 0) {
  * stitched into one indexed triangle list.
  */
 /** @internal No game code calls it; only its tests do (registry REVIEW:w2g:test-only-exports). */
-export function farFieldGeometry({ cx, cz, r0, r1, rings = FAR_RINGS, sectors = FAR_SECTORS, sample, means }) {
-  const { positions, colors } = farFieldVertices({ cx, cz, r0, r1, rings, sectors, sample, means });
+export function farFieldGeometry({ cx, cz, r0, r1, rings = FAR_RINGS, sectors = FAR_SECTORS, sample, means, seam }) {
+  const { positions, colors } = farFieldVertices({ cx, cz, r0, r1, rings, sectors, sample, means, seam });
   return { positions, colors, index: farFieldIndex(rings, sectors) };
 }
 
@@ -170,6 +187,7 @@ export function farFieldGeometry({ cx, cz, r0, r1, rings = FAR_RINGS, sectors = 
  * to allocate two 19k-float arrays and three BufferAttributes; the component now keeps one set and refills it).
  * With `skirt` > 0 one more row follows the outer ring: the same points, `skirt` metres lower, so the ring's edge
  * hangs a wall down behind it (rings + 1 rows in all; index it with farFieldIndex(rings + 1, sectors)).
+ * `seam` (seamRadius) lowers the ring where the loaded land's edge can be; 0 for a ring that meets none.
  */
 export function farFieldVertices(args) {
   const steps = farFieldVertexSteps(args);
@@ -183,7 +201,7 @@ export function farFieldVertices(args) {
  * normals }.
  * FarField.jsx runs a few rows a frame, so a rebuild is spread over frames instead of landing in one.
  */
-export function* farFieldVertexSteps({ cx, cz, r0, r1, rings = FAR_RINGS, sectors = FAR_SECTORS, sample, means, out, skirt = 0 }) {
+export function* farFieldVertexSteps({ cx, cz, r0, r1, rings = FAR_RINGS, sectors = FAR_SECTORS, sample, means, out, skirt = 0, seam = 0 }) {
   const rows = skirt > 0 ? rings + 1 : rings;
   const positions = out?.positions || new Float32Array(rows * sectors * 3);
   const colors = out?.colors || new Float32Array(rows * sectors * 3);
@@ -197,7 +215,7 @@ export function* farFieldVertexSteps({ cx, cz, r0, r1, rings = FAR_RINGS, sector
       const a = (j / sectors) * Math.PI * 2;
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       const col = farColumn(sample(x, z), means, reach);
-      positions[v] = x; positions[v + 1] = col.y; positions[v + 2] = z;
+      positions[v] = x; positions[v + 1] = col.lift === undefined ? col.y : col.y - seamDrop(r, col.lift, seam); positions[v + 2] = z;
       colors[v] = col.r; colors[v + 1] = col.g; colors[v + 2] = col.b;
       v += 3;
     }

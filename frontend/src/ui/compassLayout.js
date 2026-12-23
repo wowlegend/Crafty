@@ -4,13 +4,13 @@
 // edges. Labels are wider than their pips, so two markers a few degrees apart (HOME and an NPC at the Hearth) would print
 // one label over the other. Each label is placed in priority order, and a later one whose box would come within GAP_PX
 // of a placed label yields: its label is hidden, its pip stays, so the direction is still shown. A pinned kind (the
-// siege's bearing, the cold Hearth) is never dropped: out of view it sits at the nearer edge, its side in `pinned`, so a
-// threat behind the player still says which way to turn.
+// siege's bearing, the cold Hearth, the mission to go to) is never dropped: out of view it sits at the nearer edge, its
+// side in `pinned`, so what is behind the player still says which way to turn.
 
 /** Marker kinds, most important first: a later kind's label yields to an earlier one's. */
-export const COMPASS_PRIORITY = Object.freeze(['siege', 'hearth', 'boss', 'home', 'shrine', 'blight', 'npc', 'chest', 'cardinal']);
+export const COMPASS_PRIORITY = Object.freeze(['siege', 'hearth', 'boss', 'home', 'mission', 'shrine', 'blight', 'npc', 'chest', 'cardinal']);
 /** Kinds kept on the strip when out of view, pinned to the nearer edge. */
-export const PINNED_KINDS = Object.freeze(new Set(['siege', 'hearth']));
+export const PINNED_KINDS = Object.freeze(new Set(['siege', 'hearth', 'mission']));
 /** How far in from the edge a pinned pip's centre sits, px: the pip is 6 px wide, so it stays whole on the strip. */
 export const PIN_INSET_PX = 4;
 /** The least clear space between two shown labels, px. */

@@ -29,9 +29,10 @@ import { surfaceBlockAt } from './climate.js';
 import { sharedVoxelTextures } from './proceduralTextures.js';
 import { TERRAIN_SURFACE } from './terrainSurface.js';
 import {
-  farFieldVertexSteps, farFieldIndex, farInnerRadius, snapCentre, layerMeanLinear, FAR_OUTER, FAR_RINGS, FAR_SECTORS,
+  farFieldVertexSteps, farFieldIndex, farInnerRadius, seamRadius, snapCentre, layerMeanLinear, FAR_OUTER, FAR_RINGS, FAR_SECTORS,
   FAR_SKIRT, HORIZON_OUTER, HORIZON_RECENTRE, HORIZON_RINGS, HORIZON_SECTORS, horizonInnerRadius,
 } from './farField.js';
+import { travelPose } from '../travel/travel.js';
 import { LOADED_MASK_SIZE, buildLoadedMask, loadedMaskGlsl, loadedChunkSet, loadedChunksVersion, chunkOf } from './loadedChunks.js';
 import { aerialGlsl } from '../render/aerialPerspective.js';
 import { landGradeGlsl } from '../render/landGrade.js';
@@ -146,7 +147,7 @@ export function stepRing(job, geo, cx, cz, r0) {
   if (!showing && !building) {
     job.next = { cx, cz, r0 };
     job.steps = farFieldVertexSteps({
-      cx, cz, r0, r1: job.r1, rings: job.rings, sectors: job.sectors, skirt: job.skirt, sample: job.sample, means: job.means,
+      cx, cz, r0, r1: job.r1, rings: job.rings, sectors: job.sectors, skirt: job.skirt, seam: job.seam, sample: job.sample, means: job.means,
       out: geo.userData.back,
     });
   }
@@ -229,6 +230,8 @@ export function FarField({ renderDistance }) {
     }
 
     const c = snapCentre(p.x, p.z);
+    // In flight the land is asked for ahead of the player (travel.js travelLead), so its edge reaches a chunk further.
+    nearJob.current.seam = seamRadius(renderDistance + (travelPose.mode ? 1 : 0));
     stepRing(nearJob.current, geo, c.x, c.z, farInnerRadius(renderDistance));
     const h = snapCentre(p.x, p.z, HORIZON_RECENTRE);
     stepRing(horizonJob.current, horizonGeo, h.x, h.z, horizonInnerRadius());

@@ -1,10 +1,11 @@
 // compassMarkers.js — what the compass shows this frame (the HUD lane's task script, decision 4): the eight cardinals,
-// the boss while one is up, HOME at the Hearth, the nearest shrine, the Blight Heart, the hub NPCs (villagers in the ECS
+// the boss while one is up, HOME at the Hearth, the mission to go to, the nearest shrine, the Blight Heart, the hub NPCs (villagers in the ECS
 // mob query, read live, never a store copy), unopened chests nearby, each bearing a siege comes from while one runs
 // (store.siege.bearings, directions from the Hearth, so they read the same wherever the player stands) and the Hearth's
 // brazier while it is cold, in HOME's place, since kindling it is the evening's errand. Each marker carries its bearing and its
 // label through t(); compassLayout.js decides where it sits. Not React: ui/Compass.jsx calls it on the HUD ticker.
 import { mobsQuery } from '../ecs/world';
+import { GameMethods } from '../GameMethods';
 import { nearestLandmark } from '../world/shrines.js';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { t } from '../i18n/i18n.js';
@@ -27,7 +28,7 @@ const EMPTY_SET = new Set();
 /**
  * The markers to show this frame: [{ id, kind, bearing, text }]. `pp` is the player's position, `props` what the HUD
  * hands the compass ({ bossActive, chests, openedChestIds }), `shrineCache` an object the caller keeps between frames
- * (start it empty: the first call scans). Slot ids: `cardinal:<key>`, `siege:<n>`, hearth, boss, home, shrine, blight,
+ * (start it empty: the first call scans). Slot ids: `cardinal:<key>`, `siege:<n>`, hearth, boss, home, mission, shrine, blight,
  * `npc:<n>`, `chest:<n>`.
  */
 export function markersNow(state, pp, props, shrineCache) {
@@ -45,6 +46,8 @@ export function markersNow(state, pp, props, shrineCache) {
   }
   if (state.hearthLit === false) dest('hearth', HEARTH_BRAZIER.x, HEARTH_BRAZIER.z, 'compass.hearth', HIDE_WITHIN_M.hearth);
   else dest('home', 0, 0, 'compass.home', HIDE_WITHIN_M.home);
+  const mission = GameMethods.mission?.mark();
+  if (mission) dest('mission', mission.x, mission.z, mission.key, mission.hideWithin);
   const now = performance.now();
   if (shrineCache.at === undefined || now - shrineCache.at > SHRINE_SCAN_MS) {
     shrineCache.at = now;

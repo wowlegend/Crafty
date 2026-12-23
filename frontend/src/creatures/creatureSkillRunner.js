@@ -3,7 +3,7 @@
 // hit goes through damageMob as the squad's ('ally'), so an evolution counts it and the player's hit feel does not fire.
 import { mobsQuery, alliesQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
-import { lootDropsQuery } from '../systems/_npcShared';
+import { lootDropsQuery } from '../ecs/world.ts';
 import { worldNow } from '../game/worldClock.js';
 import { groundForMover } from '../game/mobFloor.js';
 import { CREATURES } from '../game/creatures.js';

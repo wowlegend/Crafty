@@ -25,6 +25,7 @@
 // chunks never draw one quad and never leave one out; the apron on every side lets the cells on the border, and their
 // occlusion, be computed the same by both chunks, which is what keeps the seam closed.
 import { CHUNK_SIZE, CHUNK_HEIGHT } from './chunkLayout.js';
+import { skyReach } from './caveCull.js';
 
 /**
  * Cells of apron read on each side of the chunk: one for the surface (a border cell's 2x2x2 samples), and one more for
@@ -37,6 +38,7 @@ export const SPAN = CHUNK_SIZE + 2 * APRON;
 export const AIR = 0, SMOOTH = 1, CUBE = 2;
 
 const LIMIT = 1;
+const WATER = 9;
 /**
  * How many cells from a column's natural top down a cube in place of ground is ground to the field. It takes in the
  * Hearth's whole plinth (world/homeAnchor.js PLINTH_DEPTH, five under the cap): a cube under the window is air to the
@@ -97,29 +99,30 @@ export const fieldIndex = (x, y, z) => (y * SPAN + (z + APRON)) * SPAN + (x + AP
  * @returns {Float32Array} s per sample
  */
 export function buildField({ kind, surface, topY, scale = surfaceScale(surface), out, height = CHUNK_HEIGHT }) {
-  const n = SPAN * SPAN * height;
+  const layer = SPAN * SPAN;
+  const n = layer * height;
   const s = out && out.length >= n ? out : new Float32Array(n);
-  for (let z = -APRON; z < CHUNK_SIZE + APRON; z++) {
-    for (let x = -APRON; x < CHUNK_SIZE + APRON; x++) {
-      const c = (z + APRON) * SPAN + (x + APRON);
-      const top = topY[c];
-      const h = groundHeight(surface[c], top);
-      const k = scale[c];
-      for (let y = 0; y < height; y++) {
-        const i = fieldIndex(x, y, z);
-        const buried = kind[i] === CUBE && y <= top && y > top - GROUND_CUBE_DEPTH;
-        const solid = kind[i] === SMOOTH || buried;
-        if (solid === (y <= top)) {
-          const v = (h - (y + 0.5)) * k;
-          s[i] = buried ? Math.min(v, CUBE_FIELD) : v > LIMIT ? LIMIT : v < -LIMIT ? -LIMIT : v;
-        } else {
-          s[i] = solid ? LIMIT : -LIMIT;
-        }
-      }
+  const h = COLUMN_H;
+  for (let c = 0; c < layer; c++) h[c] = groundHeight(surface[c], topY[c]);
+  // Layer by layer, as the samples lie in memory.
+  for (let y = 0; y < height; y++) {
+    const at = y * layer;
+    for (let c = 0; c < layer; c++) {
+      const i = at + c, top = topY[c], under = y <= top;
+      const buried = under && kind[i] === CUBE && y > top - GROUND_CUBE_DEPTH;
+      const solid = kind[i] === SMOOTH || buried;
+      if (solid !== under) { s[i] = solid ? LIMIT : -LIMIT; continue; }
+      const v = (h[c] - (y + 0.5)) * scale[c];
+      s[i] = buried ? Math.min(v, CUBE_FIELD) : v > LIMIT ? LIMIT : v < -LIMIT ? -LIMIT : v;
     }
   }
   return s;
 }
+const COLUMN_H = new Float64Array(SPAN * SPAN);
+
+/** Whether block `b` at height `y`, not natural ground, is ground to the field: a cube in place of the ground near its
+ *  column's natural top (see THE FIELD). */
+export const cubeIsGround = (b, y, top) => b !== 0 && b !== WATER && y <= top && y > top - GROUND_CUBE_DEPTH;
 
 // OCCLUSION. A vertex is shaded by how much more ground lies within AO_REACH of it than a plane through it would put
 // there. The field near the vertex is weighed against the field a plane with the vertex's own normal gives at the same
@@ -139,16 +142,18 @@ function occlusion(s, height, i, j, k, vx, vy, vz, nx, ny, nz) {
   for (let y = j - 1; y <= j + 2; y++) {
     const dy = y - vy, ry = AO_R2 - dy * dy;
     if (ry <= 0) continue;
+    const ey = ny * dy;
     for (let z = k - 1; z <= k + 2; z++) {
       const dz = z - vz, rz = ry - dz * dz;
       if (rz <= 0) continue;
+      const ez = nz * dz, row = fieldIndex(0, y, z);
       for (let x = i - 1; x <= i + 2; x++) {
         const dx = x - vx;
         const w = (rz - dx * dx) / AO_R2;
         if (w <= 0) continue;
         // Below the world is ground; above the field's height, air (no ground lies there).
-        const f = y < 0 ? LIMIT : y >= height ? -LIMIT : s[fieldIndex(x, y, z)];
-        const p = -(nx * dx + ny * dy + nz * dz);
+        const f = y < 0 ? LIMIT : y >= height ? -LIMIT : s[row + x];
+        const p = -(nx * dx + ey + ez);
         const plane = p > LIMIT ? LIMIT : p < -LIMIT ? -LIMIT : p;
         excess += w * (f - plane);
         wsum += w;
@@ -161,8 +166,55 @@ function occlusion(s, height, i, j, k, vx, vy, vz, nx, ny, nz) {
   return level > 3 ? 3 : level < 0 ? 0 : level;
 }
 
-// The 12 edges of a cell as pairs of corner numbers (corner bit 0 = +x, bit 1 = +y, bit 2 = +z).
-const EDGES = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];
+// THE SCRATCH a chunk's mesh is made in lives as long as the worker and doubles when a chunk needs more, so a chunk
+// allocates only the arrays it returns, which are cut to their exact length because the worker transfers them.
+const LAYER = SPAN * SPAN;
+// Which samples are ground, one bit each, by column: [(z + APRON) * SPAN + (x + APRON)) * COLUMN_WORDS + (y >> 5)], bit
+// y & 31. An edge along y crosses the surface where a column differs from itself shifted by one, one along x or z where
+// two columns differ, so the edges with a crossing are read off 32 at a time and nothing visits the rest.
+const COLUMN_WORDS = CHUNK_HEIGHT / 32;
+const GROUND_BITS = new Uint32Array(LAYER * COLUMN_WORDS);
+/** Which air samples are joined to the sky (caveCull.js skyReach), laid out the same. */
+const SKY_BITS = new Uint32Array(LAYER * COLUMN_WORDS);
+let fieldHeight = 0;
+/** What the last field meshed holds at sample (x, y, z), apron included: ground, air joined to the sky, or a cave's air. */
+export const GROUND = 0, SKY = 1, CAVE = 2;
+export function sampleAir(x, y, z) {
+  if (y < 0) return GROUND;
+  if (y >= fieldHeight) return SKY;
+  const w = ((z + APRON) * SPAN + x + APRON) * COLUMN_WORDS + (y >> 5), bit = 1 << (y & 31);
+  return GROUND_BITS[w] & bit ? GROUND : SKY_BITS[w] & bit ? SKY : CAVE;
+}
+// Cells span samples (i .. i + 1); cell i runs from -APRON to CHUNK_SIZE - 1 + APRON - 1 on x and z.
+const CELLS = SPAN - 1;
+/** Each cell's vertex, or -1. All -1 between chunks: a chunk puts back the cells it wrote. */
+const VERTEX_OF = new Int32Array(CELLS * CELLS * CHUNK_HEIGHT).fill(-1);
+let vertexCap = 4096, quadCap = 4096;
+let pos = new Float64Array(vertexCap * 3), acc = new Float32Array(vertexCap * 3), cell = new Int16Array(vertexCap * 3);
+let named = new Uint8Array(vertexCap * 2), keep = new Int32Array(vertexCap);
+let own = new Int32Array(quadCap * 6), ring = new Int32Array(quadCap * 6), inCave = new Uint8Array(quadCap);
+let vertices = 0;
+
+const doubled = (buf) => { const out = new buf.constructor(buf.length * 2); out.set(buf); return out; };
+function growVertices() {
+  pos = doubled(pos); acc = doubled(acc); cell = doubled(cell); named = doubled(named); keep = doubled(keep);
+  vertexCap *= 2;
+}
+function growQuads() { own = doubled(own); ring = doubled(ring); inCave = doubled(inCave); quadCap *= 2; }
+
+/** Adds the area-weighted normals of the triangles in `list` to `acc`. */
+function addNormals(list, length) {
+  for (let t = 0; t < length; t += 3) {
+    const a = list[t] * 3, b = list[t + 1] * 3, c = list[t + 2] * 3;
+    const ax = pos[a], ay = pos[a + 1], az = pos[a + 2];
+    const ux = pos[b] - ax, uy = pos[b + 1] - ay, uz = pos[b + 2] - az;
+    const vx = pos[c] - ax, vy = pos[c + 1] - ay, vz = pos[c + 2] - az;
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    acc[a] += nx; acc[a + 1] += ny; acc[a + 2] += nz;
+    acc[b] += nx; acc[b + 1] += ny; acc[b + 2] += nz;
+    acc[c] += nx; acc[c + 1] += ny; acc[c + 2] += nz;
+  }
+}
 
 /**
  * The smooth ground's mesh for one chunk, in chunk-local coordinates (a cell's centre is at x + 0.5).
@@ -171,124 +223,103 @@ const EDGES = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6,
  * @param {Uint8Array} type  the block id per sample
  * @param {Uint8Array} [biome] per apron column, the biome id
  * @returns {{positions: Float32Array, normals: Float32Array, colors: Float32Array, uvs: Float32Array,
- *   ao: Float32Array, indices: Uint32Array}} exact-length arrays, safe to transfer. color.r is the block id, color.g
- *   the biome and color.b 1, which marks the vertex as smooth ground to the terrain material.
+ *   ao: Float32Array, indices: Uint32Array, surfaceIndexCount: number}} exact-length arrays, safe to transfer. color.r is the block id, color.g
+ *   the biome and color.b 1, which marks the vertex as smooth ground to the terrain material. `surfaceIndexCount`: the
+ *   indices before it draw the ground on air joined to the sky, the rest the caves' (caveCull.js).
  */
 export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
-  // Cells span samples (i .. i + 1); cell i runs from -APRON to CHUNK_SIZE - 1 + APRON - 1 on x and z.
-  const cells = SPAN - 1;
-  const cellIndex = (i, j, k) => (j * cells + (k + APRON)) * cells + (i + APRON);
-  const vertexOf = new Int32Array(cells * cells * height).fill(-1);
-  const pos = [], col = [], cell = [];
-  // idx: the quads this chunk draws. ring: the quads on the samples one outside it, drawn by a neighbour; they only
-  // complete the normals of the vertices on the border, so a border vertex is lit the same from both sides.
-  const idx = [], ring = [];
-
-  const v = new Float32Array(8);
-  const vertex = (i, j, k) => {
-    const ci = cellIndex(i, j, k);
-    if (vertexOf[ci] >= 0) return vertexOf[ci];
-    for (let c = 0; c < 8; c++) v[c] = s[fieldIndex(i + (c & 1), j + ((c >> 1) & 1), k + ((c >> 2) & 1))];
-    let px = 0, py = 0, pz = 0, m = 0;
-    for (let e = 0; e < 24; e += 2) {
-      const a = EDGES[e], b = EDGES[e + 1];
-      if ((v[a] > 0) === (v[b] > 0)) continue;
-      const t = v[a] / (v[a] - v[b]);
-      px += (a & 1) + t * ((b & 1) - (a & 1));
-      py += ((a >> 1) & 1) + t * (((b >> 1) & 1) - ((a >> 1) & 1));
-      pz += ((a >> 2) & 1) + t * (((b >> 2) & 1) - ((a >> 2) & 1));
-      m++;
-    }
-    // The topmost solid corner names the vertex's block, so a slope shows its top block and not what lies under it.
-    let bt = 0;
-    for (let c = 7; c >= 0 && bt === 0; c--) {
-      if (v[c] > 0) bt = type[fieldIndex(i + (c & 1), j + ((c >> 1) & 1), k + ((c >> 2) & 1))];
-    }
-    const at = pos.length / 3;
-    // Samples sit at cell centres, so corner 0 of cell (i, j, k) is at (i + 0.5, j + 0.5, k + 0.5).
-    pos.push(i + 0.5 + px / m, j + 0.5 + py / m, k + 0.5 + pz / m);
-    cell.push(i, j, k);
-    const bx = Math.min(CHUNK_SIZE - 1 + APRON, Math.max(-APRON, i + 1)), bz = Math.min(CHUNK_SIZE - 1 + APRON, Math.max(-APRON, k + 1));
-    col.push(bt, biome ? biome[(bz + APRON) * SPAN + (bx + APRON)] : 0, 1);
-    vertexOf[ci] = at;
-    return at;
-  };
-
-  // Below a column's lowest air every sample is ground, so no edge there changes sign: the loops start just under it.
-  const lowAir = new Int32Array(SPAN * SPAN).fill(height);
-  for (let z = -APRON; z < CHUNK_SIZE + APRON; z++) {
-    for (let x = -APRON; x < CHUNK_SIZE + APRON; x++) {
-      let y = 0;
-      while (y < height && s[fieldIndex(x, y, z)] > 0) y++;
-      lowAir[(z + APRON) * SPAN + x + APRON] = y;
-    }
+  const words = (height + 31) >> 5;
+  for (let c = 0; c < LAYER; c++) GROUND_BITS.fill(0, c * COLUMN_WORDS, c * COLUMN_WORDS + words);
+  for (let y = 0; y < height; y++) {
+    const at = y * LAYER, word = y >> 5, bit = 1 << (y & 31);
+    for (let c = 0; c < LAYER; c++) if (s[at + c] > 0) GROUND_BITS[c * COLUMN_WORDS + word] |= bit;
   }
+  fieldHeight = height;
+  skyReach(GROUND_BITS, SPAN, height, SKY_BITS);
 
+  // idx: the quads this chunk draws (`own`). ring: the quads on the samples one outside it, drawn by a neighbour; they only
+  // complete the normals of the vertices on the border, so a border vertex is lit the same from both sides.
+  let owned = 0, ringed = 0;
+  vertices = 0;
   // For an edge along axis d from sample p, the four cells around it are p less 0 or 1 along each of the other two
-  // axes, u and v (d, u, v cyclic, so u x v points along +d and (0,0) (1,0) (1,1) (0,1) is CCW seen from +d).
-  const step = (axis, n) => [axis === 0 ? n : 0, axis === 1 ? n : 0, axis === 2 ? n : 0];
+  // axes, u and w (d, u, w cyclic, so u x w points along +d and (0,0) (1,0) (1,1) (0,1) is CCW seen from +d).
   for (let d = 0; d < 3; d++) {
     const u = (d + 1) % 3, w = (d + 2) % 3;
-    const eu = step(u, 1), ew = step(w, 1), ed = step(d, 1);
+    const ux = u === 0 ? 1 : 0, uy = u === 1 ? 1 : 0, uz = u === 2 ? 1 : 0;
+    const wx = w === 0 ? 1 : 0, wy = w === 1 ? 1 : 0, wz = w === 2 ? 1 : 0;
+    const next = d === 0 ? COLUMN_WORDS : d === 2 ? SPAN * COLUMN_WORDS : 0;
     for (let z = -1; z <= CHUNK_SIZE; z++) {
       for (let x = -1; x <= CHUNK_SIZE; x++) {
-        const from = Math.max(0, Math.min(lowAir[(z + APRON) * SPAN + x + APRON], lowAir[(z + ed[2] + APRON) * SPAN + x + ed[0] + APRON]) - 1);
-        for (let y = from; y < height; y++) {
-          const x1 = x + ed[0], y1 = y + ed[1], z1 = z + ed[2];
-          if (y1 >= height) continue;
-          // The four cells need samples one below on u and w: on the floor of the world there are none.
-          if ((u === 1 || w === 1) && (y === 0 || y + 1 >= height)) continue;
-          const a = s[fieldIndex(x, y, z)], b = s[fieldIndex(x1, y1, z1)];
-          const sa = a > 0, sb = b > 0;
-          if (sa === sb) continue;
-          const c00 = vertex(x - eu[0] - ew[0], y - eu[1] - ew[1], z - eu[2] - ew[2]);
-          const c10 = vertex(x - ew[0], y - ew[1], z - ew[2]);
-          const c11 = vertex(x, y, z);
-          const c01 = vertex(x - eu[0], y - eu[1], z - eu[2]);
-          // Solid at p and air past it: the surface faces +d, so CCW from +d; the other way, reversed.
-          const into = x < 0 || z < 0 || x >= CHUNK_SIZE || z >= CHUNK_SIZE ? ring : idx;
-          if (sa) into.push(c00, c10, c11, c00, c11, c01);
-          else into.push(c00, c11, c10, c00, c01, c11);
+        const column = ((z + APRON) * SPAN + x + APRON) * COLUMN_WORDS;
+        const outside = x < 0 || z < 0 || x >= CHUNK_SIZE || z >= CHUNK_SIZE;
+        for (let q = 0; q < words; q++) {
+          const a = GROUND_BITS[column + q];
+          // Along y a sample's far end is the one over it, whose bit is one up (the next word's first past bit 31).
+          let crossing = d === 1
+            ? a ^ ((a >>> 1) | (q + 1 < words ? GROUND_BITS[column + q + 1] << 31 : 0))
+            : a ^ GROUND_BITS[column + next + q];
+          // The four cells round an edge along x or z need the sample under it: on the floor of the world there is none.
+          if (q === 0 && d !== 1) crossing &= ~1;
+          while (crossing !== 0) {
+            const low = crossing & -crossing;
+            crossing ^= low;
+            const y = q * 32 + 31 - Math.clz32(low);
+            if (y + 1 >= height) break;
+            if (vertices + 4 > vertexCap) growVertices();
+            const c00 = vertexAt(s, type, biome, x - ux - wx, y - uy - wy, z - uz - wz);
+            const c10 = vertexAt(s, type, biome, x - wx, y - wy, z - wz);
+            const c11 = vertexAt(s, type, biome, x, y, z);
+            const c01 = vertexAt(s, type, biome, x - ux, y - uy, z - uz);
+            if ((outside ? ringed : owned) + 6 > quadCap * 6) growQuads();
+            const into = outside ? ring : own, n = outside ? ringed : owned;
+            // Solid at p and air past it: the surface faces +d, so CCW from +d; the other way, reversed.
+            const faces = (a & low) !== 0;
+            // The sample on the air side, whose air the quad is seen from.
+            if (!outside) {
+              inCave[owned / 6] = (faces ? sampleAir(x + (d === 0 ? 1 : 0), y + (d === 1 ? 1 : 0), z + (d === 2 ? 1 : 0)) : sampleAir(x, y, z)) === CAVE ? 1 : 0;
+            }
+            into[n] = c00; into[n + 1] = faces ? c10 : c11; into[n + 2] = faces ? c11 : c10;
+            into[n + 3] = c00; into[n + 4] = faces ? c11 : c01; into[n + 5] = faces ? c01 : c11;
+            if (outside) ringed += 6; else owned += 6;
+          }
         }
       }
     }
   }
 
   // Smooth normals: each vertex takes the area-weighted sum of its triangles' normals, the ring's included.
-  const all = pos.length / 3;
-  const acc = new Float32Array(pos.length);
-  for (const list of [idx, ring]) {
-    for (let t = 0; t < list.length; t += 3) {
-      const ia = list[t] * 3, ib = list[t + 1] * 3, ic = list[t + 2] * 3;
-      const ux = pos[ib] - pos[ia], uy = pos[ib + 1] - pos[ia + 1], uz = pos[ib + 2] - pos[ia + 2];
-      const vx = pos[ic] - pos[ia], vy = pos[ic + 1] - pos[ia + 1], vz = pos[ic + 2] - pos[ia + 2];
-      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-      for (const i of [ia, ib, ic]) { acc[i] += nx; acc[i + 1] += ny; acc[i + 2] += nz; }
-    }
-  }
+  const all = vertices;
+  acc.fill(0, 0, all * 3);
+  addNormals(own, owned);
+  addNormals(ring, ringed);
   // Keep only the vertices the chunk's own quads use, in the order they were made.
-  const keep = new Int32Array(all).fill(-1);
-  for (const v of idx) keep[v] = 0;
+  keep.fill(-1, 0, all);
+  for (let t = 0; t < owned; t++) keep[own[t]] = 0;
   let count = 0;
   for (let q = 0; q < all; q++) if (keep[q] === 0) keep[q] = count++;
   const positions = new Float32Array(count * 3), normals = new Float32Array(count * 3), ao = new Float32Array(count);
   const colors = new Float32Array(count * 3);
   for (let q = 0; q < all; q++) {
+    const q3 = q * 3, i = cell[q3], j = cell[q3 + 1], k = cell[q3 + 2];
+    VERTEX_OF[cellIndex(i, j, k)] = -1;
     const to = keep[q];
     if (to < 0) continue;
-    const q3 = q * 3, t3 = to * 3;
-    const l = Math.hypot(acc[q3], acc[q3 + 1], acc[q3 + 2]) || 1;
+    const t3 = to * 3;
+    const l = Math.sqrt(acc[q3] * acc[q3] + acc[q3 + 1] * acc[q3 + 1] + acc[q3 + 2] * acc[q3 + 2]) || 1;
     for (let c = 0; c < 3; c++) {
       positions[t3 + c] = pos[q3 + c];
       normals[t3 + c] = acc[q3 + c] / l;
-      colors[t3 + c] = col[q3 + c];
     }
+    colors[t3] = named[q * 2]; colors[t3 + 1] = named[q * 2 + 1]; colors[t3 + 2] = 1;
     // Sample n sits at n + 0.5 in chunk-local space, so a vertex is at its position less 0.5 in sample space.
-    ao[to] = occlusion(s, height, cell[q3], cell[q3 + 1], cell[q3 + 2],
-      pos[q3] - 0.5, pos[q3 + 1] - 0.5, pos[q3 + 2] - 0.5, normals[t3], normals[t3 + 1], normals[t3 + 2]);
+    ao[to] = occlusion(s, height, i, j, k, pos[q3] - 0.5, pos[q3 + 1] - 0.5, pos[q3 + 2] - 0.5, normals[t3], normals[t3 + 1], normals[t3 + 2]);
   }
-  const indices = new Uint32Array(idx.length);
-  for (let t = 0; t < idx.length; t++) indices[t] = keep[idx[t]];
+  const indices = new Uint32Array(owned);
+  let n = 0;
+  const list = (cave) => { for (let q = 0; q < owned; q += 6) if (inCave[q / 6] === cave) for (let t = q; t < q + 6; t++) indices[n++] = keep[own[t]]; };
+  list(0);
+  const surfaceIndexCount = n;
+  list(1);
   return {
     positions,
     normals,
@@ -296,5 +327,44 @@ export function smoothMesh(s, type, biome = null, height = CHUNK_HEIGHT) {
     uvs: new Float32Array(count * 2),
     ao,
     indices,
+    surfaceIndexCount,
   };
+}
+
+const cellIndex = (i, j, k) => (j * CELLS + (k + APRON)) * CELLS + (i + APRON);
+
+/** The vertex of cell (i, j, k), made the first time it is asked for: the mean of the cell's edge crossings, named after
+ *  its topmost solid corner's block, so a slope shows its top block and not what lies under it. */
+function vertexAt(s, type, biome, i, j, k) {
+  const ci = cellIndex(i, j, k);
+  if (VERTEX_OF[ci] >= 0) return VERTEX_OF[ci];
+  // The corners, by which of +x, +y and +z they are at.
+  const f = fieldIndex(i, j, k);
+  const v0 = s[f], vx = s[f + 1], vy = s[f + LAYER], vxy = s[f + LAYER + 1];
+  const vz = s[f + SPAN], vxz = s[f + SPAN + 1], vyz = s[f + LAYER + SPAN], vxyz = s[f + LAYER + SPAN + 1];
+  const b0 = v0 > 0, bx = vx > 0, by = vy > 0, bxy = vxy > 0, bz = vz > 0, bxz = vxz > 0, byz = vyz > 0, bxyz = vxyz > 0;
+  let px = 0, py = 0, pz = 0, m = 0;
+  // The edges along x, then y, then z.
+  if (b0 !== bx) { px += v0 / (v0 - vx); m++; }
+  if (by !== bxy) { px += vy / (vy - vxy); py += 1; m++; }
+  if (bz !== bxz) { px += vz / (vz - vxz); pz += 1; m++; }
+  if (byz !== bxyz) { px += vyz / (vyz - vxyz); py += 1; pz += 1; m++; }
+  if (b0 !== by) { py += v0 / (v0 - vy); m++; }
+  if (bx !== bxy) { px += 1; py += vx / (vx - vxy); m++; }
+  if (bz !== byz) { py += vz / (vz - vyz); pz += 1; m++; }
+  if (bxz !== bxyz) { px += 1; py += vxz / (vxz - vxyz); pz += 1; m++; }
+  if (b0 !== bz) { pz += v0 / (v0 - vz); m++; }
+  if (bx !== bxz) { px += 1; pz += vx / (vx - vxz); m++; }
+  if (by !== byz) { py += 1; pz += vy / (vy - vyz); m++; }
+  if (bxy !== bxyz) { px += 1; py += 1; pz += vxy / (vxy - vxyz); m++; }
+  const block = (bxyz && type[f + LAYER + SPAN + 1]) || (byz && type[f + LAYER + SPAN]) || (bxz && type[f + SPAN + 1]) || (bz && type[f + SPAN])
+    || (bxy && type[f + LAYER + 1]) || (by && type[f + LAYER]) || (bx && type[f + 1]) || (b0 && type[f]) || 0;
+  const at = vertices++, p = at * 3;
+  // Samples sit at cell centres, so corner 0 of cell (i, j, k) is at (i + 0.5, j + 0.5, k + 0.5).
+  pos[p] = i + 0.5 + px / m; pos[p + 1] = j + 0.5 + py / m; pos[p + 2] = k + 0.5 + pz / m;
+  cell[p] = i; cell[p + 1] = j; cell[p + 2] = k;
+  named[at * 2] = block;
+  named[at * 2 + 1] = biome ? biome[(k + 1 + APRON) * SPAN + (i + 1 + APRON)] : 0;
+  VERTEX_OF[ci] = at;
+  return at;
 }

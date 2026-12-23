@@ -1,0 +1,215 @@
+// chunkStreamer.js — which chunks the world holds, in what order they are asked for, and when each one lands. No React,
+// no worker and no Rapier import: Terrain.jsx hands it the ways to ask, drop and publish.
+//
+// THE WORKER IS THE PACE, NOT A CLOCK. The next chunk is asked for the moment one comes back, with IN_FLIGHT asked for at a
+// time, so the worker always has its next chunk waiting and never a long queue: a block edit waits behind at most those.
+// It used to be two requests every 150 ms, about 13 a second whatever the machine: 6 s to fill the high tier's square
+// for a worker that builds it in about 1, and slower than the 14.7 a second a fire form's run needs on a diagonal.
+//
+// NEAREST FIRST. The four chunks under the player's feet come first, then outward, the way they are facing a little ahead
+// of the way they came from, so the ground a player can reach or see is never last.
+//
+// LANDING IS SPREAD OVER FRAMES. A chunk that lands costs the frame a mesh, its GPU upload and a Rapier trimesh, and the
+// worker can finish several inside one frame. In play a new chunk lands LAND_PER_FRAME a frame, more only when the backlog
+// says the machine draws slower than the worker builds. Nothing is held back before the world is built (there is no
+// frame to protect), and an edit's re-mesh is never held back: a click must show at once.
+import { CHUNK_SIZE, chunkOf } from './chunkLayout.js';
+
+/** Chunks asked for and not answered, at most. One is being built and one waits; the third covers a slow message. */
+export const IN_FLIGHT = 3;
+/** New chunks landed in one frame of play. */
+export const LAND_PER_FRAME = 1;
+/** Backlog at which a second one lands with it, and each multiple another: a page drawing 10 frames a second still fills. */
+const BACKLOG_STEP = 4;
+/** Metres of distance a chunk straight ahead is forgiven against one at the side (and charged behind). */
+const AHEAD_M = 12;
+/** Rings kept past the tier's radius, so a player pacing over a border does not rebuild the same chunk each time. */
+const KEEP_RINGS = 2;
+// A tier step down leaves far more chunks standing than the new tier asks for, all inside KEEP_RINGS (at low its band is the
+// high tier's whole square), so past this share over the square one ring of the band is given up, a few a tick.
+const RECLAIM_SHARE = 1.5;
+const RECLAIM_PER_TICK = 4;
+
+export const chunkKey = (cx, cz) => `${cx}_${cz}`;
+
+/**
+ * PURE. The square of chunks `radius` round (x, z), nearest first: by the distance from the point to the chunk (0 inside
+ * it), less AHEAD_M along the heading (hx, hz), a unit vector or zero. Ties go by cx, then cz.
+ */
+export function chunkOrder(x, z, radius, hx = 0, hz = 0) {
+  const ccx = chunkOf(x), ccz = chunkOf(z);
+  const out = [];
+  for (let cx = ccx - radius; cx <= ccx + radius; cx++) {
+    for (let cz = ccz - radius; cz <= ccz + radius; cz++) {
+      const dx = Math.max(cx * CHUNK_SIZE - x, 0, x - (cx + 1) * CHUNK_SIZE);
+      const dz = Math.max(cz * CHUNK_SIZE - z, 0, z - (cz + 1) * CHUNK_SIZE);
+      const d = Math.hypot(dx, dz);
+      // The chunks a body touches are the ground it stands on: no heading moves them.
+      const mx = (cx + 0.5) * CHUNK_SIZE - x, mz = (cz + 0.5) * CHUNK_SIZE - z;
+      const l = Math.hypot(mx, mz) || 1;
+      out.push([d < 1 ? d - 1000 : d - AHEAD_M * ((mx * hx + mz * hz) / l), cx, cz]);
+    }
+  }
+  out.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  return out.map(([, cx, cz]) => [cx, cz]);
+}
+
+/** PURE. The chunks a body at (x, z) can touch: the four round a corner, two on an edge, else the one it stands in. */
+export function footingChunks(x, z, reach = 1) {
+  const out = [];
+  for (let cx = chunkOf(x - reach); cx <= chunkOf(x + reach); cx++) for (let cz = chunkOf(z - reach); cz <= chunkOf(z + reach); cz++) out.push(chunkKey(cx, cz));
+  return out;
+}
+
+/**
+ * A chunk's mesh made whole. A re-mesh leaves out what the edit did not touch and names it in `kept` (terrain.worker.js
+ * postChunkMesh): `held`, the chunk's last mesh, has it, and its very arrays are taken, so nothing built from them is
+ * built again. Null where no mesh is held: such a re-mesh answers an edit made before the chunk was asked for afresh,
+ * and the whole answer to that is behind it.
+ */
+export function keepUnchanged(payload, held) {
+  if (!payload.kept?.length) return payload;
+  if (!held) return null;
+  const whole = { ...payload, kept: [] };
+  for (const k of payload.kept) whole[k] = held[k];
+  return whole;
+}
+
+/**
+ * @param {object} io
+ * @param {(cx: number, cz: number) => void} io.request  ask the worker for a chunk
+ * @param {(cx: number, cz: number) => void} io.unload   tell the worker one is gone
+ * @param {(chunks: Record<string, {cx: number, cz: number, meshData: object}>) => void} io.publish  the standing chunks
+ *   changed: a new object each time, one call for everything that changed together
+ */
+export function createChunkStreamer({ request, unload, publish }) {
+  let standing = {};
+  let count = 0;
+  const asked = new Set(); // asked for and not standing: in the worker's hands, or here waiting to land
+  const landing = new Map(); // key -> payload, in the order they came
+  let waiting = 0; // asked for and not yet answered
+  let order = [];
+  let at = null; // { x, z, hx, hz, radius } the order was made for
+  let next = 0; // everything before it in the order stands or is asked for
+
+  const within = (c, rings) => Math.max(Math.abs(c.cx - chunkOf(at.x)), Math.abs(c.cz - chunkOf(at.z))) <= at.radius + rings;
+
+  function ask() {
+    while (waiting < IN_FLIGHT && next < order.length) {
+      const [cx, cz] = order[next];
+      const key = chunkKey(cx, cz);
+      if (!standing[key] && !asked.has(key)) {
+        asked.add(key);
+        waiting += 1;
+        request(cx, cz);
+      }
+      next += 1;
+    }
+  }
+
+  function land(payloads) {
+    if (!payloads.length) return;
+    const nextStanding = { ...standing };
+    for (const p of payloads) {
+      const key = chunkKey(p.cx, p.cz);
+      if (!nextStanding[key]) count += 1;
+      nextStanding[key] = { cx: p.cx, cz: p.cz, meshData: p };
+      asked.delete(key);
+      landing.delete(key);
+    }
+    standing = nextStanding;
+    publish(standing);
+  }
+
+  return {
+    /** Where the world is wanted: the eye (or the place a load will stand the player), its heading and the tier's radius. */
+    follow({ x, z, hx = 0, hz = 0, radius }) {
+      const moved = !at || chunkOf(at.x) !== chunkOf(x) || chunkOf(at.z) !== chunkOf(z) || at.radius !== radius;
+      const turned = at && next < order.length && at.hx * hx + at.hz * hz < 0.7;
+      if (moved || turned) {
+        at = { x, z, hx, hz, radius };
+        order = chunkOrder(x, z, radius, hx, hz);
+        next = 0;
+      }
+      ask();
+    },
+    /** A mesh from the worker. `hold`: a new chunk waits for its frame (landFrame) rather than landing now. */
+    arrived(message, { hold = false } = {}) {
+      const key = chunkKey(message.cx, message.cz);
+      const payload = keepUnchanged(message, landing.get(key) ?? standing[key]?.meshData);
+      if (!payload) return;
+      if (standing[key]) { land([payload]); return; } // an edit's re-mesh, or a neighbour's
+      if (asked.has(key) && !landing.has(key)) waiting = Math.max(0, waiting - 1);
+      if (at && !within(payload, KEEP_RINGS)) { // asked for, then left behind before it was built
+        asked.delete(key);
+        landing.delete(key);
+        unload(payload.cx, payload.cz);
+      } else if (hold) {
+        landing.set(key, payload); // a re-mesh of a chunk still waiting replaces it, in its place in the queue
+      } else {
+        land([payload]);
+      }
+      ask();
+    },
+    /**
+     * A chunk's meadow alone, regrown for a tier that draws more of it. It is put into the mesh that stands (or waits to
+     * land) and published, not landed as a new mesh: the ground's geometry and collider are built from the same object
+     * still, and only what draws the meadow sees a new one.
+     */
+    regrown({ cx, cz, meadow }) {
+      const key = chunkKey(cx, cz);
+      const held = landing.get(key) ?? standing[key]?.meshData;
+      if (!held) return;
+      held.meadow = meadow;
+      if (standing[key]?.meshData === held) publish(standing = { ...standing });
+    },
+    /** The worker threw on a request: it answers no more to it, so its place in the queue goes to the next chunk. */
+    lost() { waiting = Math.max(0, waiting - 1); ask(); },
+    /** One frame of play: lands what this frame can carry. */
+    landFrame() {
+      if (landing.size === 0) return;
+      const n = LAND_PER_FRAME + Math.floor(landing.size / BACKLOG_STEP);
+      const batch = [];
+      for (const p of landing.values()) { batch.push(p); if (batch.length >= n) break; }
+      land(batch);
+    },
+    /** Lands everything waiting (the page stopped drawing, or play has not begun). */
+    landAll() { land([...landing.values()]); },
+    /** Drops the chunks out of reach of where follow() last stood. */
+    cull() {
+      if (!at) return;
+      const over = count > ((2 * at.radius + 1) ** 2) * RECLAIM_SHARE;
+      let reclaimed = 0;
+      let left = null;
+      for (const key in standing) {
+        const c = standing[key];
+        if (within(c, KEEP_RINGS)) {
+          if (!over || reclaimed >= RECLAIM_PER_TICK || within(c, KEEP_RINGS - 1)) continue;
+          reclaimed += 1;
+        }
+        left ??= { ...standing };
+        delete left[key];
+        count -= 1;
+        unload(c.cx, c.cz);
+      }
+      for (const [key, p] of landing) if (!within(p, KEEP_RINGS)) { landing.delete(key); asked.delete(key); unload(p.cx, p.cz); }
+      if (left) { standing = left; publish(standing); }
+    },
+    /** The world was wiped (a load): nothing stands and nothing is asked for, so everything is asked for again. What the
+     *  worker still held of the old world was answered before the wipe that calls this. */
+    wipe() {
+      asked.clear();
+      landing.clear();
+      waiting = 0;
+      count = 0;
+      standing = {};
+      at = null;
+      order = [];
+      next = 0;
+      publish(standing);
+    },
+    has: (key) => !!standing[key],
+    /** Asked for and not standing. */
+    pending: () => asked.size,
+  };
+}

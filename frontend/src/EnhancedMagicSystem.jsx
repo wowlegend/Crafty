@@ -12,7 +12,8 @@ import { resolveCastBaseDamage, resolveCastManaCost } from './utils/spellCast';
 import { projectileGravity, projectileGrounded, advanceProjectile } from './game/projectilePhysics';
 import { freezeSlowMult } from './game/freeze';
 import { SPELL_TYPES, spellTypeOf } from './game/spells';
-import { spellOnDragon } from './game/bossCombat.js';
+import { spellOnDragon, SPELL_DRAGON_REACH } from './game/bossCombat.js';
+import { net } from './net/role.js';
 import { solveChainTargets } from './game/chainLightning';
 import { SPARK_PROFILE } from './game/spellVisualProfiles';
 import { isCaptureMode } from './devtest/captureMode';
@@ -26,6 +27,8 @@ import { registerTestHook } from './devtest/testBridge.js';
 import { mobsQuery } from './ecs/world';
 import { isHostile } from './combat/targeting';
 import { simStream } from './game/simRandom.js';
+
+const _boss = new THREE.Vector3();
 
 const SPELLS = simStream('spells');
 
@@ -97,6 +100,10 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     registerTestHook('readImpactPools', () => spellVfx?.impactPoolsLive() ?? null);
   }, []);
 
+  useEffect(() => {
+    GameMethods.burnMob = (id, secs, dps) => applyBurnEffect(id, secs, dps);
+    return () => { delete GameMethods.burnMob; };
+  });
   const applyBurnEffect = useCallback((mobId, duration, dps) => {
     // damageMob is read per-tick (via the getter) so the burn stops the instant it disappears.
     burnManagerRef.current.start(mobId, duration, dps, () => GameMethods.damageMob);
@@ -164,7 +171,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     setTelegraphs(prev => (prev.length > 12 ? [...prev.slice(prev.length - 12), tele] : [...prev, tele]));
   }, []);
 
-  const createSpellImpact = useCallback((position, spellType, wasKill = false) => {
+  const createSpellImpact = useCallback((position, spellType, wasKill = false, felt = true) => {
     const spell = SPELL_TYPES[spellType];
     const store = useGameStore.getState();
 
@@ -182,7 +189,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     }
 
     // (2) Transient bloom-spike (~80ms) — the flash that sells the hit.
-    if (store.triggerBloomSpike) store.triggerBloomSpike(80);
+    if (felt && store.triggerBloomSpike) store.triggerBloomSpike(80);
 
     // (2b) The ground's half of the contact: a scorch, frost, violet scorch or void mark on the floor under the impact,
     // a ring run out across it, and chunky debris thrown up (render/impactGrammar.js). Drawn once the spell chunk has
@@ -191,7 +198,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
 
     // (3) Camera-shake — spells previously never shook. Harder on a kill. The shake loop
     // is itself inert in capture mode (the player loop early-returns before reading it).
-    if (store.triggerCameraShake) store.triggerCameraShake(wasKill ? 0.8 : 0.4);
+    if (felt && store.triggerCameraShake) store.triggerCameraShake(wasKill ? 0.8 : 0.4);
 
     // (4) ONE pooled shockwave-ring + point-light pop. Lightweight transient: a single
     // ring mesh that scales up + fades, and a brief point light. NO per-particle spheres.
@@ -270,11 +277,27 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
 
       projectilesRef.current.push(newProjectile);
       projectilesDirty.current = true;
+      net.cast?.(spellType, startPos, direction);
 
       // Counted here, with the projectile out, so a press refused for mana or life adds no cast to the Stats panel or
       // the spell achievements. True only here: Components applies an armed imbue's spend to a cast that went out.
       useGameStore.getState().onSpellCast?.();
       return true;
+    }});
+
+    // A friend's spell (net/partySync.js): it flies and bursts as one of this player's does and harms nothing here, since
+    // the blow it lands is told by the friend's own browser.
+    useGameStore.setState({ friendSpell: (type, p, d) => {
+      const spell = spellTypeOf(type);
+      if (!spell || projectilesRef.current.length > 60) return;
+      const position = new THREE.Vector3(...p);
+      const way = new THREE.Vector3(...d);
+      if (!(way.lengthSq() > 0.5)) return;
+      way.normalize();
+      spawnTelegraph(position, way, type);
+      playSpatialSound?.('magicCast', position, 1.0, 20);
+      projectilesRef.current.push({ id: projectileId.current++, type, position, velocity: way.multiplyScalar(spell.speed), ...spell, damage: 0, age: 0, maxAge: 3000, friend: true });
+      projectilesDirty.current = true;
     }});
 
     // S1-D-M2: deterministic cast injector for the `spell-cast` visual-regression state.
@@ -353,9 +376,12 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     // every cast there burst at the muzzle. With no probe registered, the old floor of 12.5. Built once per frame,
     // not per projectile (review #7, R8.9).
     const probes = useGameStore.getState();
-    const grounded = probes.getMobGroundLevel
+    // A spell that meets one of a mission's bells ends there, as at a wall (missions/missions.js).
+    const struck = GameMethods.mission?.struckBySpell;
+    const onGround = probes.getMobGroundLevel
       ? (p) => projectileGrounded(p, probes.getMobFloor, probes.getMobGroundLevel)
       : (p) => p.y <= 12.5;
+    const grounded = (p) => onGround(p) || !!struck?.(p);
 
     for (let i = 0; i < projectilesRef.current.length; i++) {
       const projectile = projectilesRef.current[i];
@@ -366,12 +392,19 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       const drop = projectileGravity(projectile.type);
       if (drop) projectile.velocity.y -= drop * delta;
 
-      const landed = advanceProjectile(projectile.position, projectile.velocity, delta, grounded);
+      const landed = advanceProjectile(projectile.position, projectile.velocity, delta, projectile.friend ? onGround : grounded);
 
       let keep = true;
       let spentBy = null; // what ended this spell — read only by the DEV record below
 
-      if (projectile.age > projectile.maxAge) {
+      if (projectile.friend) {
+        const over = projectile.age > projectile.maxAge || landed || GameMethods.checkMobCollision?.(projectile.position, projectile.size + 1.5);
+        const boss = probes.bossActive && probes.getBossPosition?.();
+        if (over || (boss && projectile.position.distanceTo(_boss.fromArray(boss)) < SPELL_DRAGON_REACH)) {
+          createSpellImpact(projectile.position, projectile.type, false, false);
+          keep = false;
+        }
+      } else if (projectile.age > projectile.maxAge) {
         createSpellImpact(projectile.position, projectile.type);
         keep = false;
         spentBy = 'age';
@@ -388,6 +421,12 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
           spentBy = 'ground';
         }
 
+        if (keep && net.boltHits?.(projectile.position, projectile.size + 1.2)) {
+          createSpellImpact(projectile.position, projectile.type);
+          keep = false;
+          spentBy = 'friend';
+        }
+
         if (keep && GameMethods.checkMobCollision) {
           // B8 (arcane pierce): exclude mobs this projectile already hit, so a piercing shot advances to
           // DISTINCT targets instead of re-resolving against the SAME nearest mob every frame (which made
@@ -397,7 +436,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
             (projectile.hitIds || (projectile.hitIds = new Set())).add(hitMob.id);
             const spellConfig = SPELL_TYPES[projectile.type];
             // Read before the damage: the hit that kills an enemy no longer reads as one after it.
-            const onEnemy = isHostile(hitMob);
+            // A hit that slides off a guardian's crust (missions/) pays, heals and burns nothing.
+            const bounced = !!hitMob.crusted;
+            const onEnemy = isHostile(hitMob) && !bounced;
 
             // damageMob returns the entity; health<=0 means this hit killed it, so the
             // impact gets a beefier camera-shake + spark spray (S1-D-M1).
@@ -417,7 +458,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
 
             let willPierce = false;
             let chained = 0;
-            if (spellConfig?.secondary) {
+            if (spellConfig?.secondary && !bounced) {
               const sec = spellConfig.secondary;
 
               switch (sec.type) {

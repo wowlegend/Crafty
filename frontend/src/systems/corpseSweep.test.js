@@ -41,9 +41,9 @@ describe('corpseSweep — a corpse is retired on the frame its dissolve ends', (
   it('THE DEFECT: the same sweep under a 1000ms throttle is up to a second late', () => {
     // The control that makes the assertion above mean something. If this ever stops being late, the
     // simulation is not modelling the throttle and the test above proves nothing.
-    const m = mob(DEATH_DISSOLVE_MS);
+    const m = mob(1300);
     const removed = runFrames({ ms: 3000, entities: [m], throttleMs: 1000 });
-    expect(removed.get(m) - DEATH_DISSOLVE_MS).toBeGreaterThan(500);
+    expect(removed.get(m) - 1300).toBeGreaterThan(500);
   });
 
   it('leaves a corpse alone while it is still dissolving', () => {
