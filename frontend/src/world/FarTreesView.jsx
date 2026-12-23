@@ -1,4 +1,4 @@
-// FarTrees.jsx: the forest past the loaded chunks, every tree the one the generator will grow there (world/farTrees.js), as
+// FarTreesView.jsx: the forest past the loaded chunks, every tree the one the generator will grow there (world/farTrees.js), as
 // one draw of squares that show its shape's picture. Tiles of trees are asked of the far-land worker as the eye moves and
 // written nearest first, so near trees hide far ones before they are shaded.
 import { useEffect, useMemo, useRef } from 'react';

@@ -6,7 +6,7 @@
 // (climate.surfaceBlockAt -> heightAt.computeHeight), so it is the real world's silhouette, not a painted one.
 //
 // Pure: the sampler and the tile colours are injected, so a test drives synthetic worlds. The component that
-// draws it is world/FarField.jsx.
+// draws it is world/FarFieldView.jsx.
 //
 // The ring sits AT the true surface: it never has to hide under real terrain, because its fragment shader
 // discards every fragment over a loaded chunk (world/loadedChunks.js, QUEUE R3.9). A fixed sink was tried first
@@ -34,7 +34,7 @@ export const FAR_SECTORS = 160;
 
 // THE HORIZON RING (World W1): beyond the near ring, out to where a range 2.5 km away still stands over the haze. It
 // re-centres on a coarse grid, so it is rebuilt about once every 256 m walked, and it is built a few rings a frame
-// (FarField.jsx), so the rebuild costs no frame more than a few milliseconds even on an iPad. Its own hole is punched
+// (FarFieldView.jsx), so the rebuild costs no frame more than a few milliseconds even on an iPad. Its own hole is punched
 // round the NEAR ring's centre at FAR_OUTER, so the two never overlap; its inner radius reaches far enough in that no
 // position of the two centres leaves a gap between them (horizonInnerRadius).
 /** Outer radius of the horizon ring, metres. The camera's far plane (GameScene.jsx) sits past it. */
@@ -216,7 +216,7 @@ export function farFieldVertices(args) {
 /**
  * farFieldVertices one ring row at a time: a generator that yields after each row and returns { positions, colors,
  * normals }.
- * FarField.jsx runs a few rows a frame, so a rebuild is spread over frames instead of landing in one.
+ * FarFieldView.jsx runs a few rows a frame, so a rebuild is spread over frames instead of landing in one.
  */
 export function* farFieldVertexSteps({ cx, cz, r0, r1, rings = FAR_RINGS, sectors = FAR_SECTORS, sample, means, out, skirt = 0, seam = 0 }) {
   const rows = skirt > 0 ? rings + 1 : rings;
