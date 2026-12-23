@@ -7,7 +7,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { mobEntity } from '../game/mobTypes.ts';
 import { setActive } from '../input/inputState.ts';
-import { setFriends } from '../net/players.ts';
+import { setAway, setFriends } from '../net/players.ts';
 import { net } from '../net/role.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
@@ -193,4 +193,16 @@ it('a monster in the hand when this page was left, and another browser took it, 
   release('void');
   pass(100);
   expect(e.gripped).toBeFalsy();
+});
+
+it('a note that makes no sense stands nothing up, one told again nothing twice, and a passing one nothing on a page nobody looks at', () => {
+  const o: Told['o'] = [0, 0, 0], wall = [NOTE.spike, 20, 0, -30, 0, 15, 90];
+  shows(3, { o, a: [[NOTE.spike, 20, 1e19, -30, 0, 15, 90], [NOTE.pillar, 1, 1e300, 0, 0, 50, 1], [NOTE.flight, 99, 99], [777, 1]] });
+  expect([spikes.length, pillars.length, flights.length]).toEqual([0, 0, 0]);
+  shows(3, { o, a: [wall] }); shows(3, { o, a: [wall] }); shows(4, { o, a: [wall] });
+  expect(spikes.map((s) => s.theirs)).toEqual([3, 4]);
+  setAway(true);
+  shows(3, { o, a: [[NOTE.flight, 0, 0, 0, 10, -20, 0, 0, -200, 200, 5, 5, 0], [NOTE.spike, 60, 0, -30, 0, 15, 90]] });
+  setAway(false);
+  expect([flights.length, spikes.length]).toEqual([0, 3]);
 });

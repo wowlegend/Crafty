@@ -44,6 +44,9 @@ function readSelf() {
   return self;
 }
 
+/** The page of the player at this browser went out of sight, or is back. */
+export const setAway = (v: boolean) => { self.away = v; };
+
 /** The player at this browser. */
 export const me = () => readSelf();
 

@@ -18,7 +18,7 @@ import type { Link } from './link.ts';
 import { cleanName, COLOURS } from './names.ts';
 import { dispatch, isInt, isObject, isPlace } from './messages.ts';
 import type { Card, Handlers, Heard, Message, Messages, PlayerId } from './messages.ts';
-import { me, setFriends } from './players.ts';
+import { me, setAway, setFriends } from './players.ts';
 import type { Player } from './players.ts';
 import { net, setNetRole } from './role.ts';
 import { dragonFeed } from './dragonFeed.ts';
@@ -371,7 +371,9 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       const f = friend(from);
       if (!f || f.here) return;
       f.here = true;
+      // Everyone says again what stands and is worn; whoever has it already makes nothing new of it.
       party.again();
+      for (const o of friends) if (o !== f && o.here) send(o.id, { t: 'again' });
       lastLook = '';
       for (const o of friends) if (o !== f && o.look) send(from, { t: 'look', ...o.look, i: o.id });
       said('join', f);
@@ -397,6 +399,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(newFriend(f)); publish(); } },
     left(from, { i }) { drop(i); },
     look(from, msg) { const f = friend(msg.i); if (f && wear(f, msg)) publish(); },
+    again() { party.again(); },
     emote(from, { i, k }) { emoted(i, k); },
     ping(from, { i, p }) { const f = friend(i); if (f && isPlace(p)) said('ping', { ...f, at: p }); },
     // Known here only by name: the dragon's code may not have loaded, and it checks the name when it takes the move up.
@@ -494,7 +497,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     /** The page went out of sight or came back. A hidden page runs no mobs, so they go to whoever is near. */
     away(v: boolean) {
       if (self.away === v) return;
-      self.away = v;
+      setAway(self.away = v);
       if (v && this.shown) { mobs.settle(); broadcast(performance.now()); }
     },
     emote(k: string) {
@@ -521,6 +524,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       dragonFeed.reset();
       friends.length = 0;
       setFriends([], 0);
+      setAway(false);
       if (host) setNetRole('solo');
       changed(friends);
     },

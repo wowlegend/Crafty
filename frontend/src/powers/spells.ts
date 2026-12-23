@@ -611,6 +611,7 @@ function followFlights(dt: number) {
         }
       }
       if (!f.over && f.worth && f.dragon !== true && woundDragon(f, f.r, world.blow(f.by) * f.worth * 1.2, f.el)) { f.dragon = true; if (f.kind === 'ball') endBall(f); }
+      if (!f.over && f.theirs !== undefined && f.kind === 'ball' && nearDragon(f, f.r)) endBall(f);
     }
     if (f.kind === 'star' && !f.over) {
       if (f.worth) for (const e of nearest(f, f.r, undefined, 5)) {
