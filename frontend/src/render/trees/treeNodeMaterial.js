@@ -36,14 +36,17 @@ export class TreeLighting extends LightingModel {
 
   indirect(builder) {
     const { irradiance, reflectedLight } = builder.context;
-    const { ao, leaf } = this.s;
+    const { ao, leaf, key } = this.s;
     // Where the sky is shut out the light that is left has come through leaves: cool and green, never black.
     const shut = mix(vec3(0.34, 0.3, 0.3), vec3(0.42, 0.56, 0.62), leaf);
-    reflectedLight.indirectDiffuse.addAssign(irradiance.mul(mix(shut, vec3(1.12), ao)).mul(diffuseColor.rgb).div(Math.PI));
+    const sky = irradiance.mul(mix(shut, vec3(1.12), ao)).mul(mix(1, 1.3, leaf));
+    // A sunlit crown is full of light that has already been through a leaf or two: it fills the shade under it.
+    const filled = key.mul(mix(vec3(0.03), vec3(0.17, 0.2, 0.075), leaf)).mul(ao.mul(0.75).add(0.25));
+    reflectedLight.indirectDiffuse.addAssign(sky.add(filled).mul(diffuseColor.rgb).div(Math.PI));
   }
 }
 /** What sunlight becomes through a leaf: its blue gone, its green gold. */
-const GLOW = vec3(1.55, 1.42, 0.6);
+const GLOW = vec3(1.5, 1.42, 0.72);
 
 /** Moss grows on the side the sun never reaches (render/sunArc.js: its noon stands over -x, -z). */
 const SHADED = vec3(0.62, 0.35, 0.7);
@@ -58,6 +61,7 @@ export class TreeNodeMaterial extends NodeMaterial {
     this.shadowSide = THREE.DoubleSide;
     this.uniforms = {
       keyDir: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.fromArray(skyFrameRef.current.keyDir).normalize()),
+      keyLight: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.keyColor).multiplyScalar(skyFrameRef.current.keyIntensity)),
       sunDir: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.copy(sunDirRef.current)),
       haze: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.skyHorizon)),
       cover: uniform(1).onFrameUpdate(() => cloudCoverRef.current),
@@ -136,9 +140,9 @@ export class TreeNodeMaterial extends NodeMaterial {
       const v = texel.r.sub(0.5).mul(2);
       const h = texel.g.sub(0.5).mul(2);
       // One leaf from the next: lighter and warmer, darker and cooler.
-      const leafy = c.mul(v.mul(0.62).add(1)).mul(vec3(1).add(vec3(0.2, 0.03, -0.24).mul(h)));
+      const leafy = c.mul(v.mul(0.62).add(1)).mul(vec3(1).add(vec3(0.15, 0.03, -0.14).mul(h)));
       // One tree from the next.
-      const own = leafy.mul(vec3(1).add(vec3(0.24, 0.02, -0.26).mul(look2.x))).mul(look2.y);
+      const own = leafy.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))).mul(look2.y);
       const wood = c.mul(v.mul(0.95).add(1.04)).mul(vec3(1).add(vec3(0.09, 0, -0.1).mul(h))).mul(mix(1, look2.y, 0.6));
       const green = mix(vec3(0.075, 0.14, 0.032), vec3(0.24, 0.32, 0.07), texel.g).mul(v.mul(0.5).add(1.05));
       return vec4(mix(mix(wood, green, mossed().mul(0.85)), own, leaf), 1);
@@ -150,7 +154,7 @@ export class TreeNodeMaterial extends NodeMaterial {
     this.receivedShadowPositionNode = positionWorld.add(u.keyDir.mul(mix(0.06, 0.75, leaf)));
     const shade = varying(cloudShadeNode(at.xyz, u.sunDir, u.time, u.cover), 'vCloud');
     this.receivedShadowNode = Fn(([shadow]) => shadow.mul(shade));
-    this.surface = { leaf, through: through.mul(texel.b), ao: clamp(paint.a, 0, 1) };
+    this.surface = { leaf, through: through.mul(texel.b), ao: clamp(paint.a, 0, 1), key: u.keyLight };
   }
 
   setupLightingModel() {
