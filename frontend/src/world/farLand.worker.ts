@@ -1,9 +1,10 @@
-// The far land's worker: it holds the maps (world/farLevels.js) and the tree tiles (world/farTrees.js) round the player,
+// The far land's worker: it holds the maps (world/farLevels.js) and the tree tiles (world/farTreeTiles.ts) round the player,
 // off the main thread, and posts each one as it is done, coarsest map first, so the horizon stands within a tenth of a
 // second and sharpens inward. A newer place overtakes an older one between maps.
+import { standRing, type RingSpot } from './ringSpot.ts';
 import { makeWorldNoise, type Noise } from './worldNoise.ts';
 import { FAR_LEVELS, LEVEL_ARRAYS, makeLevel, levelOrigin, moveLevel, levelBounds, type Level, type LevelArray } from './farLevels.ts';
-import { tileTrees, type TreeTile } from './farTrees.ts';
+import { tileTrees, type TreeTile } from './farTreeTiles.ts';
 import type { Flat } from '../types/place.ts';
 import { clothTextures, roofTexture } from './farTextures.ts';
 
@@ -11,7 +12,7 @@ type Tile = [tx: number, tz: number];
 /** To the worker: the textures once, a world by its seed, where the eye is, and the tiles of trees wanted, nearest first. */
 export type ToFar =
   | { type: 'textures' }
-  | { type: 'seed'; seed: number; generation: number }
+  | { type: 'seed'; seed: number; ring: RingSpot; generation: number }
   | { type: 'place'; x: number; z: number }
   | { type: 'trees'; tiles: Tile[] };
 /** One map in place, its arrays with it. `generation` is the seed's it was made for, `ms` what it took. */
@@ -63,6 +64,7 @@ self.onmessage = ({ data }: MessageEvent<ToFar>) => {
   if (data.type === 'seed') {
     seed = data.seed;
     generation = data.generation;
+    standRing(data.ring);
     noise2D = makeWorldNoise(seed).noise2D;
     levels = Array.from({ length: FAR_LEVELS }, (_, l) => makeLevel(l));
     tiles = [];

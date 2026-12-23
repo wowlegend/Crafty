@@ -3,7 +3,7 @@ import { computeHeight, riverCut, RIVER_BED_Y, HOME_CALM_INNER, LAIR_CALM_INNER,
 import { columnSurface } from '../../src/world/columnSurface.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { SEA_LEVEL, OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.js';
-import { farRiver, HORIZON_OUTER, HORIZON_SECTORS } from '../../src/world/farField.js';
+import { farRiver, HORIZON_OUTER, HORIZON_SECTORS } from '../../src/world/farRings.ts';
 import { oceanVisibleNear, waterVisibleNear, OCEAN_SAMPLE_RADIUS } from '../../src/world/oceanVisibility.js';
 import { surfaceBlockAt, riverWaterWithin, seedClimate } from '../../src/world/climate.js';
 

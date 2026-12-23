@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.js';
-import { layerMeanLinear } from '../../src/world/farField.js';
+import { layerMeanLinear } from '../../src/world/farRings.ts';
 
 /**
  * Distant terrain stops sparkling, without changing its colour.

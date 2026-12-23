@@ -1,5 +1,5 @@
 import type { Mend } from './mend/mend.ts';
-import type { HomeRing } from './mend/ring.ts';
+import type { HomeRing } from './mend/ringStone.ts';
 import type { ComponentType } from 'react';
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';

@@ -347,7 +347,7 @@ export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'talentPoints', 'unlockedTalents', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
-  'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
+  'worldSeed', 'ringAt', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
@@ -456,6 +456,7 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       ...tomb.game_state,
       // The world's terrain seed. In game_state so a build that does not know the field carries it back (the tombstone).
       worldSeed: resolveWorldSeed(state.worldSeed),
+      ringAt: state.ringAt,
       selectedBlock: state.selectedBlock,
       activeSpell: state.activeSpell,
       isDay: state.isDay,

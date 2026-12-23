@@ -1,4 +1,4 @@
-// farField.js — THE FAR HORIZON: a flat-shaded heightfield ring beyond the loaded chunks.
+// farRings.ts — THE FAR HORIZON: a flat-shaded heightfield ring beyond the loaded chunks.
 // Spec: docs/superpowers/specs/2026-09-22-crafty-far-horizon-design.md (EXTERNAL-BASELINE runner-up #1).
 //
 // Past the loaded square (72 m at high) the world used to end in fog over sky colour. This builds land and sea out to

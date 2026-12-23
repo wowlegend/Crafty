@@ -18,7 +18,6 @@ import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { MOB_TYPES, type MobType } from './mobTypes.ts';
 import { archetypeFor } from './mobArchetypes.ts';
-import { chaseSpeedMult, SHOULDER_CHARGE_SPEED } from './mobMovement.ts';
 import { BASE_MOVE_SPEED } from './locomotion.ts';
 import { CLIMBERS } from './localPath.ts';
 import { LEAP_RANGE, mobSensePoint } from './mobSenses.ts';
@@ -40,16 +39,17 @@ export const STRAFE_MARGIN = 0.5;
  * Hostiles that do not pursue, each with the reason. The derivation skips them, and so does engagement (Task 4's
  * stanceStep): counted as a threat, an archer at the edge of its range would pin a player walking away.
  */
-export const NON_PURSUERS: Readonly<Record<string, string>> = {
-  skeleton: 'kites: retreats inside 8 m, shoots from 8-12 m, closes beyond 12 m (ai.worker.ts:198-211)',
-};
+export const NON_PURSUERS: Readonly<Record<string, string>> = Object.freeze({
+  skeleton: 'keeps its distance (game/mobMoves.ts)',
+});
 
 type Roster = Readonly<Record<string, Pick<MobType, 'speed' | 'passive'>>>;
-/** What closes on a still player: base speed x the aggro chase multiplier x the shoulder charge, if it charges. */
-export function pursuitSpeed(type: string, roster: Roster = MOB_TYPES): number {
-  const charge = archetypeFor(type).movement === 'shoulder' ? SHOULDER_CHARGE_SPEED : 1;
-  return roster[type].speed * chaseSpeedMult(type, true) * charge;
-}
+/** How fast each kind closes for good, times its own speed: what the caps are measured by. Its rushes are faster, and are
+ *  game/mobMoves.ts's. */
+const CHASE: Readonly<Record<string, number>> = Object.freeze({ spider: 2, moss_brute: 4.5 });
+const CHASE_USUAL = 1.5;
+/** What closes on a still player, m/s. */
+export const pursuitSpeed = (type: string, roster: Roster = MOB_TYPES) => roster[type].speed * (CHASE[type] ?? CHASE_USUAL);
 
 /** Every hostile (not passive) that is not a named non-pursuer. */
 export function pursuers(roster: Roster = MOB_TYPES): string[] {

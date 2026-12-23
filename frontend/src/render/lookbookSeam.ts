@@ -44,6 +44,7 @@ import type { EliteRank } from '../game/eliteRank.ts';
 import type { useGameStore } from '../store/useGameStore';
 import type { Triple } from '../types/place.ts';
 import { WINDUP_MS } from '../game/attackTelegraph.ts';
+import type { castHazard as CastHazard, HazardSpec } from '../game/mobHazards.ts';
 import { ELITE_RANKS } from '../game/eliteRank.ts';
 import { skyWeather } from './skyWeather.ts';
 import { holdWeather } from './weatherFront.ts';
@@ -243,6 +244,10 @@ export interface SeamDeps {
   roots?: () => ReadonlyMap<unknown, { store: { getState(): { scene: Scene; camera: Camera; gl: WebGLRenderer } } }>;
   /** React Three Fiber's addEffect, a callback run at the start of every frame, where a staged hit renews its stamp; it answers with the unsubscribe. */
   beforeFrame?: (cb: () => void) => () => void;
+  /** The monsters' marks and thrown fire (game/mobHazards.ts), and their clock. */
+  castHazard?: typeof CastHazard;
+  runHazards?: (ms: number) => void;
+  clearHazards?: () => void;
 }
 
 /**
@@ -250,7 +255,7 @@ export interface SeamDeps {
  */
 export function installLookbookSeam(win: { location?: { search?: string }; __craftyLookbook?: unknown } | null | undefined, {
   store, setActive, getActive, cycleOf, glInfo, contextLosses, hostiles, removeEntity, sunDir, handNodes,
-  spawnDragon, worldNow, keyDir, roots, beforeFrame,
+  spawnDragon, worldNow, keyDir, roots, beforeFrame, castHazard, runHazards, clearHazards,
 }: SeamDeps) {
   if (!win || !parseLookbookParam(win.location && win.location.search)) return false;
   const unposed = (verb: string) => {
@@ -392,7 +397,7 @@ export function installLookbookSeam(win: { location?: { search?: string }; __cra
       mob.rotation = Math.atan2(cam.position.x - x, cam.position.z - z) + turn;
       mob.snapSync = true; // a held world takes no damp step: copy the pose
       if (!_stage.holding) { st.triggerHitstop(STAGE_HOLD_MS); _stage.holding = true; }
-      if (moment === 'windup') mob.windupUntil = worldNow() + (1 - STAGE_WINDUP_RAMP) * WINDUP_MS;
+      if (moment === 'windup') mob.windupUntil = worldNow() + (1 - STAGE_WINDUP_RAMP) * (mob.windupMs || WINDUP_MS);
       if (moment === 'hit' || moment === 'windup') mob.lookbookMoment = moment;
       _stage.mobs.push(mob);
       if (mob.lookbookMoment) {
@@ -407,15 +412,35 @@ export function installLookbookSeam(win: { location?: { search?: string }; __cra
             const t = performance.now();
             for (const m of _stage.mobs) {
               if (m.lookbookMoment === 'hit') m.lastHit = t;
-              else if (m.lookbookMoment === 'windup') m.windupUntil = worldNow() + (1 - STAGE_WINDUP_RAMP) * WINDUP_MS;
+              else if (m.lookbookMoment === 'windup') m.windupUntil = worldNow() + (1 - STAGE_WINDUP_RAMP) * (m.windupMs || WINDUP_MS);
             }
           });
         }
       }
       return { id: mob.id ?? null, position: [mob.position.x, mob.position.y, mob.position.z] };
     },
+    /** Put a monster's hazard (game/mobHazards.ts) `ahead` metres along the eye's level forward and `side` to its right,
+     *  play it on to `at` ms and HOLD the world there. A lob's or a lane's start is `back` metres beyond it. Several calls
+     *  share one frame: each is played on by its own `at`, so cast the furthest along first. unstage() lets go. */
+    hazard: ({ ahead = 7, side = 0, back = 9, at = 0, ...h }: Omit<HazardSpec, 'x' | 'y' | 'z' | 'from'> & { ahead?: number; side?: number; back?: number; at?: number }) => {
+      const st = store.getState();
+      const cam = camera();
+      if (!cam || !castHazard || !runHazards) throw new Error('lookbook: hazard() needs the camera and the monsters');
+      const e = cam.matrixWorld.elements;
+      const fl = Math.hypot(e[8], e[10]) || 1;
+      const fx = -e[8] / fl, fz = -e[10] / fl;
+      const spot = (d: number) => [cam.position.x + fx * d - fz * side, cam.position.y - 1.6, cam.position.z + fz * d + fx * side];
+      const [x, y, z] = spot(ahead);
+      const from = spot(ahead + back);
+      from[1] = (st.getMobFloor?.(from[0], from[2], from[1]) ?? from[1]) + (h.kind === 'lob' ? 1.8 : 0);
+      if (!_stage.holding) { st.triggerHitstop(STAGE_HOLD_MS); _stage.holding = true; }
+      const made = castHazard({ x, y, z, from, ...h });
+      runHazards(finite(at, 'at'));
+      return made && { id: made.id, y: made.y, age: made.age };
+    },
     /** Remove every staged mob (no kill, XP or loot), then end the world's hold. Returns how many mobs it removed. */
     unstage: () => {
+      clearHazards?.();
       const n = _stage.mobs.length;
       for (const m of _stage.mobs) removeEntity?.(m);
       _stage.mobs = [];

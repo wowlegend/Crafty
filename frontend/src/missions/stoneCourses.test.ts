@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { AIR, box, rasterize } from './blueprint.ts';
-import { stonework } from './stonework.ts';
+import { stonework } from './stoneCourses.ts';
 
 const white = () => [1, 1, 1] as const;
 const faces = (g: { getAttribute(n: string): { count: number } }) => g.getAttribute('position').count / 6;
