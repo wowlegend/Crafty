@@ -38,7 +38,14 @@ export function makeLink({ safe, fast, end = () => {}, now = () => performance.n
   let parts = [];
   let size = 0;
   fast.binaryType = 'arraybuffer';
-  const link = { rtt: 0, onMessage: null, onFast: null, onClose: null };
+  // What comes before anyone listens waits: the first word can arrive with the opening itself, ahead of the news of it.
+  const early = [];
+  let hear = null;
+  const link = {
+    rtt: 0, onFast: null, onClose: null,
+    get onMessage() { return hear; },
+    set onMessage(fn) { hear = fn; while (hear && early.length) hear(early.shift()); },
+  };
 
   const finish = () => {
     if (closed) return;
@@ -76,7 +83,7 @@ export function makeLink({ safe, fast, end = () => {}, now = () => performance.n
     size = 0;
     let msg = null;
     try { msg = JSON.parse(text); } catch { return; }
-    if (msg && typeof msg === 'object' && typeof msg.t === 'string') link.onMessage?.(msg);
+    if (msg && typeof msg === 'object' && typeof msg.t === 'string') { if (hear) hear(msg); else if (early.length < 100) early.push(msg); }
   };
   fast.onmessage = ({ data }) => {
     heardAt = now();

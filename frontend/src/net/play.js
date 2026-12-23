@@ -339,12 +339,12 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     enter(link, { id: mine, players, state }) {
       id = mine;
       world.as(() => id);
-      attach(0, link);
       for (const p of Array.isArray(players) ? players.slice(0, MAX_PLAYERS) : []) if (Number.isInteger(p?.id) && p.id !== id && p.id >= 0 && p.id < 256) friends.push(newFriend(p));
       setFriends(friends, id); // the state below may name this player
       setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a }); return true; });
       world.on(0, { t: 'world', v: state });
       publish();
+      attach(0, link); // last: what changed since that state was taken is waiting in the link
     },
     /** The guest's world stands and they have started: the others may see them. */
     here() { send(0, { t: 'here' }); lastLook = ''; look(); this.shown = true; },
