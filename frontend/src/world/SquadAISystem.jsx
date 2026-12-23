@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
@@ -6,7 +6,11 @@ import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { releaseOverCap } from '../game/allegiance.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { squadOrders, ALLY_DPS_HIT } from '../game/squadAI';
-import { worldDelta } from '../game/worldClock.js';
+import { worldDelta, worldNow } from '../game/worldClock.js';
+import { takeTick } from '../game/frameStep.js';
+import { besidePlayer, settledAt } from '../game/beside.ts';
+import { blowLands, feetOf, feetUnderEye } from '../combat/blowPath.ts';
+import { me } from '../net/players.js';
 import { groundForMover } from '../game/mobFloor.js';
 
 const AI_TICK_SEC = 1 / 15; // the AIWorkerSystem cadence (SimplifiedNPCSystem :72)
@@ -21,38 +25,46 @@ const AI_TICK_SEC = 1 / 15; // the AIWorkerSystem cadence (SimplifiedNPCSystem :
  */
 export function SquadAISystem() {
   const accumRef = useRef(0);
+  const settled = useMemo(settledAt, []);
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // allies hold still through a hitstop, like the mobs (R2.6)
     if (isCaptureMode()) return;
     accumRef.current += delta;
-    if (accumRef.current < AI_TICK_SEC) return;
-    accumRef.current = 0;
+    const tickSec = takeTick(accumRef, AI_TICK_SEC);
+    if (!tickSec) return;
     if (alliesQuery.entities.length === 0) return;
     const store = useGameStore.getState();
     // R1.4: the cap is an invariant held every tick, so ANY way the cap falls (a respec refunding Pack
     // Warden or Warden Bulwark, a load) shrinks the squad — not only the snare gate that stops new binds.
     releaseOverCap(ecs, alliesQuery.entities, store.getVerbMods().squadCap);
     if (alliesQuery.entities.length === 0) return;
-    const p = store.playerPosition;
-    if (!p) return;
+    const p = me();
     const now = state.clock.getElapsedTime();
-    const { moves, attacks, teleports } = squadOrders(alliesQuery.entities, mobsQuery.entities, p, now, store.isAlive);
-    // Allies stand on the FLOOR under their feet, not the column top — a roof or a canopy (review #6, R7.1). A
-    // teleport lands beside the player, whose published y is the camera's, rounded: two below it is inside the
-    // ground or in the player's own gap, and either way the floor rule finds the player's floor.
-    const teleported = new Set(teleports.map((t) => t.id));
-    for (const m of moves.concat(teleports)) {
-      const a = alliesQuery.entities.find((e) => e.id === m.id);
-      if (!a) continue;
-      const feet = teleported.has(m.id) ? p.y - 2 : a.position.y - 0.5;
-      a.position.x = m.x;
-      a.position.z = m.z;
-      const gy = groundForMover(store.getMobFloor, store.getMobGroundLevel, m.x, m.z, feet, true);
-      if (gy !== null && Number.isFinite(gy)) a.position.y = gy + 0.5;
+    const { getMobFloor } = store;
+    const feet = { x: p.x, y: feetUnderEye(p.y), z: p.z };
+    const { moves, attacks, teleports, faces } = squadOrders(alliesQuery.entities, mobsQuery.entities, p, now, store.isAlive, undefined, {
+      tickSec, feet,
+      beside: settled(p.y, worldNow()) ? (a) => besidePlayer(getMobFloor, feet, Math.atan2(a.position.x - p.x, a.position.z - p.z)) : null,
+      reaches: (a, foe) => blowLands(getMobFloor, a.position, feetOf(a), foe.position, feetOf(foe)),
+    });
+    const ally = (id) => alliesQuery.entities.find((e) => e.id === id);
+    // Allies stand on the FLOOR under their feet, not the column top — a roof or a canopy (review #6, R7.1).
+    for (const m of moves) {
+      const a = ally(m.id);
+      const dx = m.x - a.position.x, dz = m.z - a.position.z;
+      if (dx * dx + dz * dz > 1e-4) a.rotation = Math.atan2(dx, dz);
+      setDown(store, a, m, a.position.y - 0.5);
+    }
+    // One left behind with no room beside the player lands on the ring: two below their eye is in their own gap of air.
+    for (const t of teleports) setDown(store, ally(t.id), t, t.y ?? p.y - 2);
+    for (const f of faces) {
+      const a = ally(f.id);
+      a.rotation = Math.atan2(f.x - a.position.x, f.z - a.position.z);
     }
     for (const at of attacks) {
-      const a = alliesQuery.entities.find((e) => e.id === at.id);
-      if (a) a.lastAllyAttack = now;
+      const a = ally(at.id);
+      a.lastAllyAttack = now; // the cooldown, on R3F's clock; its body strikes on the world's
+      a.lastAttackTime = worldNow();
       if (GameMethods.damageMob) GameMethods.damageMob(at.targetId, ALLY_DPS_HIT, 'physical', 'ally');
       const victim = mobsQuery.entities.find((e) => e.id === at.targetId);
       if (victim) victim.isAggro = true; // the siege notices (persists through the worker)
@@ -61,4 +73,11 @@ export function SquadAISystem() {
     store.creatureSkillStep?.();
   });
   return null;
+}
+
+function setDown(store, a, { x, z }, feet) {
+  a.position.x = x;
+  a.position.z = z;
+  const gy = groundForMover(store.getMobFloor, store.getMobGroundLevel, x, z, feet, true);
+  if (gy !== null && Number.isFinite(gy)) a.position.y = gy + 0.5;
 }

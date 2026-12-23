@@ -7,6 +7,8 @@ import type { GameState } from '../store/gameState.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { bossTargets, ON_THE_GROUND } from '../game/bossCombat.js';
 import { groundForMover } from '../game/mobFloor.js';
+import { APART_M } from '../game/beside.ts';
+import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.js';
 import { me } from '../net/players.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
@@ -59,6 +61,10 @@ function placeBy(s: PetGame, p: Feet, behind = 3) {
   pet.freeAt = worldNow();
 }
 
+/** Whether its bite gets to this one: near it up and down, with no wall or floor between. */
+const inBite = (s: PetGame, e: Foe) => Math.abs(e.position.y - 0.5 - pet.y) <= 2.5 + (e.bodyRadius || 0)
+  && blowLands(s.getMobFloor, pet, pet.y, e.position, feetOf(e));
+
 /** The foe nearest it, of those near its player, that a bite can hurt. */
 function foe(p: Feet) {
   let best: Foe | null = null, bestD = Infinity;
@@ -66,6 +72,7 @@ function foe(p: Feet) {
     if (!(e.health > 0) || e.passive || e.isStatic || e.dyingUntil || e.crusted || e.type === 'villager') continue;
     if (Math.hypot(e.position.x - p.x, e.position.z - p.z) > FIGHT_M || Math.abs(e.position.y - p.y) > 6) continue;
     const d = Math.hypot(e.position.x - pet.x, e.position.z - pet.z) - (e.bodyRadius || 0);
+    if (Math.abs(e.position.y - pet.y) > APART_M + Math.max(0, d)) continue; // on another floor than the pup's
     if (d < bestD) { bestD = d; best = e; }
   }
   return best && { e: best, d: bestD };
@@ -84,7 +91,7 @@ export function stepPet(dt: number) {
   let tx = p.x, tz = p.z, stop = FAR, run = 1;
   if (f) {
     tx = f.e.position.x; tz = f.e.position.z; stop = can.reach * 0.8 + (f.e.bodyRadius || 0); run = 1.15;
-    if (f.d < can.reach && now > biteAt) {
+    if (f.d < can.reach && now > biteAt && inBite(s, f.e)) {
       biteAt = now + can.everyMs;
       pet.lastAttackTime = now;
       GameMethods.damageMob?.(f.e.id, can.bite, 'physical', 'ally');
@@ -94,7 +101,8 @@ export function stepPet(dt: number) {
   }
   const dx = tx - pet.x, dz = tz - pet.z, d = Math.hypot(dx, dz);
   let went = 0;
-  if (d > stop || (!f && pet.mps > 0.5 && d > NEAR)) {
+  const going = d > stop || (!f && pet.mps > 0.5 && d > NEAR);
+  if (going) {
     const pace = Math.min(can.speed * run, f ? Infinity : 2 + (d - NEAR) * 3.2);
     const step = Math.min(pace * dt, Math.max(0, d - (f ? stop : NEAR)));
     const x = pet.x + (dx / d) * step, z = pet.z + (dz / d) * step;
@@ -104,12 +112,14 @@ export function stepPet(dt: number) {
       pet.x = x; pet.z = z; pet.y += (y - pet.y) * Math.min(1, dt * 14); went = step;
       pet.freeAt = now;
     } else if (now - pet.freeAt > STUCK_MS) placeBy(s, p);
-    const turn = Math.atan2(dx, dz) - pet.yaw;
-    pet.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 9);
   } else {
     pet.freeAt = now;
     const y = floorAt(s, pet.x, pet.z, pet.y);
     if (Number.isFinite(y)) pet.y += (y - pet.y) * Math.min(1, dt * 14);
+  }
+  if (f || going) {
+    const turn = Math.atan2(dx, dz) - pet.yaw;
+    pet.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 9);
   }
   pet.mps += (went / dt - pet.mps) * Math.min(1, dt * 12);
 }
@@ -123,7 +133,7 @@ function howl(s: PetGame, can: Howler, now: number) {
   for (const e of [...bossTargets(mobsQuery.entities, undefined, ON_THE_GROUND) as Foe[]]) {
     if (hit >= can.howlMost) break;
     if (!(e.health > 0) || e.passive || e.isStatic || e.dyingUntil || e.crusted || e.type === 'villager') continue;
-    if (Math.hypot(e.position.x - pet.x, e.position.z - pet.z) > can.howlReach) continue;
+    if (Math.hypot(e.position.x - pet.x, e.position.z - pet.z) > can.howlReach || Math.abs(e.position.y - pet.y) > 2 * APART_M) continue;
     hit++;
     s.triggerGPUSparks?.({ x: e.position.x, y: e.position.y + 1, z: e.position.z }, '#8FD8FF', 30, 'lightning');
     GameMethods.damageMob?.(e.id, can.howlHit, 'lightning', 'ally');
