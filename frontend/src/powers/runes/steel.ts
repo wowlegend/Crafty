@@ -8,12 +8,14 @@ import { worldNow } from '../../game/worldClock.ts';
 import { dash, hang } from '../bodies.ts';
 import { woken } from '../build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from '../caster.ts';
-import { breakIt, grow, lightUp, nearest, sound, woundDragon, world } from '../deeds.ts';
+import { breakIt, grow, lightUp, nearest, woundDragon, world } from '../deeds.ts';
 import type { Cast, Element } from '../elements.ts';
-import { QUICK, eye, floorAt } from '../spells.ts';
+import { eye } from '../eye.ts';
+import { QUICK, floorAt } from '../spells.ts';
 import { flights, later, lay, show } from '../stage.ts';
 import { S, me, shake, type Blow, type Deed } from './kit.ts';
 import type { Place } from '../runes.ts';
+import { pounds, slash, sound } from '../weight.ts';
 
 // ---- up, and down again
 const LEAP = 8.4, SLAM = -26, SLAM_M = 5, UP_M = 2.5, UP_MS = 1900;
@@ -30,7 +32,7 @@ export function crescent(b: Blow, r: number, worth: number, el: Element | null =
     kind: 'crescent', el: el ?? 'steel', x: b.from.x + b.dir.x * 1.1, y: b.from.y - 0.25, z: b.from.z + b.dir.z * 1.1, vx: b.dir.x * v, vy: eye.dir.y * v * 0.7, vz: b.dir.z * v,
     born: worldNow(), life: 620 + r * 90, r, hit: new Set(), worth, by: 'player', size: 1, tilt: up * -cut.dir,
   });
-  sound('swing:heavy', b.from, 1.5, 24);
+  slash(b.heavy ? 2.4 : 1.4, b.from);
 }
 
 /** From the air to the ground: everything near is broken, and what hung comes down with you. */
@@ -41,8 +43,7 @@ function slamDown() {
   const at = { x: b.x, y: b.y - 0.85, z: b.z }, el = bladeHolds();
   show('burst', 'dust', at, 420, SLAM_M * 0.8);
   show('arrive', el ?? 'steel', at, 520, SLAM_M);
-  sound('slam', at, 0.85, 45);
-  shake(2.4, true);
+  pounds(at, 5);
   let any = false;
   for (const e of nearest(at, SLAM_M, undefined, 6)) {
     const way = { x: e.position.x - at.x, z: e.position.z - at.z, y: -0.9 };
@@ -65,7 +66,7 @@ export function swingGreat(el: Cast, n: number) {
   if (!b) return;
   Object.assign(great, { el, at: worldNow(), side: great.side === 1 ? -1 : 1 });
   const d0 = great.dir.set(eye.dir.x, 0, eye.dir.z).normalize();
-  sound('swing:heavy', b, 0.55, 40);
+  slash(3, b);
   let met = 0;
   for (const e of nearest(b, GREAT_M, undefined, 5)) {
     const x = e.position.x - b.x, z = e.position.z - b.z, d = Math.hypot(x, z) || 1;
@@ -141,7 +142,7 @@ export const steel: Record<Place, Deed> = {
   great: { replaces: (el) => el !== 'storm', sent: (el, _on, n) => swingGreat(el, n), clear() { great.el = null; } },
   /** Through: you roll through them, and the blade cuts and keeps its element. */
   dodge: {
-    rolls() { cut.clear(); sound('swing:heavy', eye.at, 1.8, 14); },
+    rolls() { cut.clear(); slash(1, eye.at); },
     rolling(n) {
       const b = me(), el = bladeHolds();
       if (!b) return;
@@ -164,7 +165,7 @@ export const steel: Record<Place, Deed> = {
       if (!b || !by) return;
       const x = by.position.x - b.x, z = by.position.z - b.z, d = Math.hypot(x, z) || 1;
       flights.push({ kind: 'crescent', el: el ?? 'steel', x: b.x, y: b.y + 0.2, z: b.z, vx: (x / d) * 26, vy: 0, vz: (z / d) * 26, born: worldNow(), life: 750, r: 1.5 + 0.25 * n, hit: new Set(), worth: 1 + 0.4 * n, by: 'player', size: 1, tilt: 1.3 });
-      sound('swing:heavy', b, 1.7, 24);
+      slash(2, b);
     },
   },
   /** Thirst: a kill heals. */

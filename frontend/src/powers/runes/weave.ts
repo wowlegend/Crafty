@@ -5,14 +5,16 @@ import { worldNow } from '../../game/worldClock.ts';
 import { heightOf } from '../bodies.ts';
 import { build } from '../build.ts';
 import { bladeHolds, inHand, lightBlade } from '../caster.ts';
-import { lightUp, nearest, sound, world } from '../deeds.ts';
+import { lightUp, nearest, world } from '../deeds.ts';
 import { CAST, type Cast, type Element } from '../elements.ts';
 import { raise } from '../fields.ts';
 import type { Place } from '../runes.ts';
-import { QUICK, aimed, eye } from '../spells.ts';
+import { eye } from '../eye.ts';
+import { QUICK, aimed } from '../spells.ts';
 import { later, lay, middle, show } from '../stage.ts';
 import { burning, charged, hanging, iced, wet } from '../states.ts';
 import { flat, me, onFloor, shake, wave, type Deed } from './kit.ts';
+import { goesOff, sound } from '../weight.ts';
 
 /** What one holds, the strongest first; what a pillar or a passing takes of it. */
 export function holding(e: Mob): Element | null {
@@ -99,8 +101,7 @@ export const weave: Record<Place, Deed> = {
       const at = { x: p.x, y: p.y - 0.85, z: p.z }, r = 4.5 + 0.7 * n;
       show('ring', el, at, 620, r);
       show('burst', el, { ...at, y: p.y + 0.1 }, 480, 2.4);
-      sound('magicExplosion', at, 1.1, 40);
-      shake(1.4, true);
+      goesOff(el, 2, at);
       wave(at, r, 0.7 + 0.25 * n, el, { force: 4, toss: 0.8 });
     },
   },

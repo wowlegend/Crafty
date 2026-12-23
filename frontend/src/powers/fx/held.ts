@@ -9,7 +9,8 @@ import { CAST, LIGHT, type Tint } from '../elements.ts';
 import { bladeGlow } from '../caster.ts';
 import { woken } from '../build.ts';
 import { GREAT_M, GREAT_MS, great } from '../runes/steel.ts';
-import { eye, held, playerBody } from '../spells.ts';
+import { eye } from '../eye.ts';
+import { held, playerBody } from '../spells.ts';
 import type { Fx } from './draw.ts';
 import { MOTE, RING, type Looks } from './looks.ts';
 

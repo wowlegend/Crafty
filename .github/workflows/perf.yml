@@ -12,6 +12,8 @@ on:
     branches: ['claude/project-thread-agtodd']
     paths: ['.github/workflows/perf.yml', 'frontend/scripts/perf/**', 'frontend/src/**', 'frontend/index.html', 'frontend/vite.config.js', 'frontend/package-lock.json']
   workflow_dispatch:
+    inputs:
+      what: { description: 'one job alone: world, passes, numbers, profile or fight', default: '' }
 
 permissions:
   contents: read
@@ -42,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [world, passes, numbers, profile]
+        what: ${{ fromJSON(inputs.what && format('["{0}"]', inputs.what) || '["world","passes","numbers","profile"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -70,8 +72,12 @@ jobs:
             node scripts/perf/play-perf.mjs --tier $tier --label $at --build build-$at --only $([ $tier = high ] && echo load,walk,stream,night || echo walk,night)
           done; done
       - name: Build this commit
-        if: matrix.what == 'passes'
+        if: matrix.what == 'passes' || matrix.what == 'fight'
         run: npm run build
+      - name: A fight with the powers and without
+        if: matrix.what == 'fight'
+        shell: bash --noprofile --norc {0}
+        run: for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --only fight --label head; done
       - name: What each pass costs the graphics card
         if: matrix.what == 'passes'
         shell: bash --noprofile --norc {0}

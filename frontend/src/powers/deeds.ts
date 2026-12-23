@@ -1,7 +1,6 @@
 // deeds.ts: what the three rules (states.ts) ask of the world, answered by the game: who is near, how a wound lands, what is
 // drawn and heard. Every wound goes through GameMethods.damageMob, so the kill, its pay and its quests are any other blow's.
 import * as THREE from 'three';
-import type { VoiceName } from '../audio/voiceNames.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world.ts';
@@ -10,19 +9,17 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { isHostile } from '../combat/targeting.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { slideMob } from '../game/mobSlide.ts';
-import { HITSTOP } from '../game/trauma.js';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
 import { playerBlow } from '../utils/combat.js';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { KIND, type Element, type Tint } from './elements.ts';
 import { fling, hang, heightOf } from './bodies.ts';
+import { goesOff, sound } from './weight.ts';
 import { later, lay, middle, show } from './stage.ts';
 import { burst, struck, touch, type By, type Hurt, type Meeting, type Way, type World } from './states.ts';
 
 const SOURCE: Record<By, [blow: DamageSource, tick: DamageSource]> = { player: ['player', 'player-dot'], ally: ['ally', 'ally'], friend: ['friend', 'friend'], world: ['hazard', 'hazard'] };
 
-const sound = (name: VoiceName, p: Point, rate = 1, m = 40) => useGameStore.getState().playSpatialSound?.(name, [p.x, p.y, p.z], rate, m);
-const juice = () => useGameStore.getState().juiceIntensity ?? 1;
 
 /** Whether the rules may take hold of it: not the village's people, a crusted guardian or an animal minding its own. */
 export const mayHold = (e: Mob) => isHostile(e) && !e.crusted && !e.isStatic;
@@ -73,7 +70,6 @@ export const world: World = {
   fling(e: Mob, way: Way, by: By, size: number) { fling(e, way, by, size); sound('hurl', e.position, 0.9); },
   ground: (el, at, r, ms, by) => { lay(el, at, r, ms, by); },
   show(what, on, info = {}) {
-    const s = useGameStore.getState();
     const at = heart(on), low = feet(on);
     const mine = info.by === undefined || info.by === 'player';
     if (mine && info.by) fillHeart(what as Meeting);
@@ -99,17 +95,15 @@ export const world: World = {
         show('ring', 'fire', low, 620, r);
         show('burst', 'fire', at, 700, r);
         show('burst', 'storm', at, 460, r * 0.7);
+        goesOff('storm', 1, at);
+        goesOff('fire', 3, at);
         sound('magicExplosion', at, 0.75, 60);
-        sound('thunder', at, 1.6, 60);
-        s.triggerCameraShake?.(2.2);
-        s.triggerHitstop?.(HITSTOP.heavy * juice());
-        s.triggerBloomSpike?.(110);
         break;
       }
-      case 'burst:fire': show('ring', 'fire', low, 560, info.r ?? 4); show('burst', 'fire', at, 560, info.r ?? 4); sound('ignite', at, 0.8, 40); sound('magicExplosion', at, 1.25, 40); s.triggerCameraShake?.(1.4); break;
-      case 'burst:frost': show('shards', 'frost', at, 900, info.r ?? 4); show('ring', 'frost', low, 460, info.r ?? 4); sound('freezeShatter', at, 1, 45); s.triggerCameraShake?.(1.4); break;
-      case 'burst:storm': show('flash', 'storm', at, 160, 2.4 + (info.size ?? 1)); show('ring', 'storm', low, 420, 3 + (info.size ?? 1)); show('burst', 'storm', at, 380, 2 + (info.size ?? 1)); sound('thunder', at, 1.35 - 0.15 * (info.size ?? 1), 55); s.triggerCameraShake?.(1.5); s.triggerBloomSpike?.(70); break;
-      case 'burst:void': if ('id' in on && on.thrownUp) { show('burst', 'steel', at, 300, 1.4); break; } show('implode', 'void', at, 360, 2.2); show('burst', 'void', at, 420, 2); break;
+      case 'burst:fire': show('ring', 'fire', low, 560, info.r ?? 4); show('burst', 'fire', at, 560, info.r ?? 4); goesOff('fire', info.size ?? 1, at); break;
+      case 'burst:frost': show('shards', 'frost', at, 900, info.r ?? 4); show('ring', 'frost', low, 460, info.r ?? 4); sound('freezeShatter', at, 1, 45); goesOff('frost', info.size ?? 1, at); break;
+      case 'burst:storm': show('flash', 'storm', at, 160, 2.4 + (info.size ?? 1)); show('ring', 'storm', low, 420, 3 + (info.size ?? 1)); show('burst', 'storm', at, 380, 2 + (info.size ?? 1)); goesOff('storm', info.size ?? 1, at); break;
+      case 'burst:void': if ('id' in on && on.thrownUp) { show('burst', 'steel', at, 300, 1.4); goesOff('steel', 1, at); break; } show('implode', 'void', at, 360, 2.2); show('burst', 'void', at, 420, 2); goesOff('void', info.size ?? 1, at); break;
       case 'burst:water': show('splash', 'water', low, 600, info.r ?? 3); sound('splash', at, 1, 25); break;
     }
   },
@@ -131,4 +125,3 @@ export function woundDragon(at: Point, r: number, damage: number, el: Tint) {
   return true;
 }
 export const v3 = (p: Point) => new THREE.Vector3(p.x, p.y, p.z);
-export { sound };

@@ -38,8 +38,7 @@ export function stepCarry() {
   _p.y += Math.sin(u * Math.PI) * c.high;
   const g = floorAt(_p.x, _p.z, _p.y);
   if (g !== null && _p.y < g + 0.95) _p.y = g + 0.95;
-  b.setTranslation({ x: _p.x, y: _p.y, z: _p.z }, true);
-  GameMethods.loft?.(0);
+  GameMethods.carry?.({ x: _p.x, y: _p.y, z: _p.z });
   if (u >= 1) { going = null; c.end(); }
 }
 export function dropCarry() { going = null; }

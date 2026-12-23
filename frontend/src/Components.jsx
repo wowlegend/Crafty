@@ -421,9 +421,15 @@ export const Player = ({ isWorldBuilt }) => {
       setAttackType('spell');
       endAttackAfter(150);
     };
-    Object.assign(GameMethods, { loft, castPose });
-    return () => { if (GameMethods.loft === loft) { delete GameMethods.loft; delete GameMethods.castPose; } };
-  }, [camera]);
+    const carry = (p) => {
+      if (!rigidBodyRef.current) return;
+      placeBody(world, rigidBodyRef.current, p);
+      rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      velocityY.current = 0;
+    };
+    Object.assign(GameMethods, { loft, castPose, carry });
+    return () => { if (GameMethods.loft === loft) for (const k of ['loft', 'castPose', 'carry']) delete GameMethods[k]; };
+  }, [camera, world]);
 
   const triggerSpellCast = useCallback(() => {
     const now = performance.now();

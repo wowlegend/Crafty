@@ -192,8 +192,10 @@ export function makeFx(looks: Looks) {
   let nStars = 0;
   const star = (x: number, y: number, z: number, r: number, k: number, seed: number) => {
     if (nStars >= STARS) return;
+    // At the eye it would be a purple room: it fades as it fills the view.
+    const near = Math.min(1, Math.max(0, (Math.hypot(x - eye.x, y - eye.y, z - eye.z) - r * 0.5) / (r * 1.3)));
     stars.at[0].setXYZW(nStars, x, y, z, r);
-    stars.at[1].setXYZW(nStars, k, seed, 0, 0);
+    stars.at[1].setXYZW(nStars, k * near, seed, 0, 0);
     nStars += 1;
   };
 

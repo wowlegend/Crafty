@@ -1,3 +1,4 @@
+import { powersOn } from '../powers/on.ts';
 import { useEffect, useRef } from 'react';
 import { aspectRing, unlockedAspectVerbs, fanLayout, fanItemStyle, fanOpenerStyle, ASPECT_ROW_BOTTOM, SPELL_ROW_BOTTOM, cooldownFraction, anyOnCooldown } from '../input/aspectWheel';
 import { SPELL_ORDER, spellLabelKey, spellGlyph } from '../input/spellPicker';
@@ -123,7 +124,7 @@ export default function TouchControlsSurface({ wheelOpen = false, spellOpen = fa
         </Round>
       ))}
       {/* the spells: Cast wears the one in hand; the opener above it changes it */}
-      <Round data-testid="touch-spells-glyph" at={fanOpenerStyle(SPELL_ROW_BOTTOM, spellAnchor)} icon="book" size={28} />
+      {!powersOn && <Round data-testid="touch-spells-glyph" at={fanOpenerStyle(SPELL_ROW_BOTTOM, spellAnchor)} icon="book" size={28} />}
       {spellOpen && SPELL_ORDER.map((id, i) => (
         <Round key={id} at={fanItemStyle(SPELL_ROW_BOTTOM, spellPositions[i] || ORIGIN, spellAnchor)} icon={spellGlyph(id)} size={30} kind="tb-spell" spell={spellGlyph(id)}
           data-active={id === activeSpell} aria-label={t(spellLabelKey(id))} data-testid={`spell-glyph-${id}`} />
@@ -137,7 +138,7 @@ export default function TouchControlsSurface({ wheelOpen = false, spellOpen = fa
       <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon="sword" size={50} kind="tb-main">
         <span ref={heavyRingRef} data-testid="touch-charge-heavy" className="tb-charge" />
       </Round>
-      <Round data-testid="touch-cast-glyph" at={THUMB_CLUSTER.cast} icon={inHand} size={38} kind="tb-spell" spell={inHand} />
+      {!powersOn && <Round data-testid="touch-cast-glyph" at={THUMB_CLUSTER.cast} icon={inHand} size={38} kind="tb-spell" spell={inHand} />}
       <Round data-testid="touch-dodge-glyph" at={THUMB_CLUSTER.dodge} icon="dodge" size={34} />
       <Round data-testid="touch-jump-glyph" at={THUMB_CLUSTER.jump} icon="jump" size={34} />
       {hookAt && <Round data-testid="touch-hook-glyph" at={hookAt} icon="hook" size={32} />}
