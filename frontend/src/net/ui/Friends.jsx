@@ -274,7 +274,7 @@ function beastGeometry(element) {
 }
 
 /** The joints as three bones, under one root, in the rest pose the geometry was painted in. */
-function makeBones() {
+export function makeBones() {
   const root = new THREE.Group();
   const list = RIG.map(([name, x, y, z, parent]) => {
     const bone = new THREE.Bone();

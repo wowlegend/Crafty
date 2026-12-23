@@ -140,6 +140,7 @@ let now_ = null; // the frame being answered, for the closures below
 const frame = {
   pos: null, vel: { x: 0, y: 0, z: 0 },
   clearance() {
+    if (now_?.over < CLEARANCE_RAY_M) return now_.over; // aboard the ship: her deck, which no world ray meets
     const hit = GameMethods.castWorldRay?.(frame.pos, DOWN, CLEARANCE_RAY_M);
     return hit ? hit.toi - FEET_M : Infinity;
   },

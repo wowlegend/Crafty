@@ -667,6 +667,11 @@ export const useGameStore = create((set, get) => ({
     missionHere: null,
     missionCard: null,
     missionViews: null,
+    // The ship (ship/ship.ts): where she was left, { x, z, yaw }, null at her berth, saved in game_state.ship. The rest is her
+    // chunk's and is not saved: what the talk key would do about her here ('board', 'near', 'wheel'), and what draws her.
+    ship: null,
+    shipState: null,
+    shipViews: null,
     // What this player found to travel with (travel/gear.js), saved; and the word on how to use it while it shows, not saved.
     travelGear: {},
     travelHint: null,
@@ -1444,6 +1449,7 @@ export const useGameStore = create((set, get) => ({
                 rewardedShrines: shrines.rewarded,
                 litShrines: shrines.lit,
                 missions,
+                ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
                 missionCard: null,
                 chests,

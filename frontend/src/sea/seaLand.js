@@ -193,7 +193,7 @@ export const ISLANDS = Object.freeze([
   { id: 'secret3', x: 200, z: -305, r: 20, top: 4.3, reach: 64, shape: sandbank, steep: false, bare: 1, land: { u: 0, v: 11 }, spots: { hoard: [9, -1] } },
   { id: 'secret4', x: -350, z: 60, r: 19, top: 8.9, reach: 68, shape: twins, steep: true, bare: -1, land: { u: -6, v: 13 }, spots: { hoard: [9, -2], top: [-8.5, 1] } },
   { id: 'secret5', x: 90, z: 60, r: 21, top: 10.2, reach: 66, shape: crater, steep: true, bare: 0, land: { u: 0, v: 21 }, spots: { hoard: [0, 0], sill: [0, 13] } },
-].map(Object.freeze));
+].map((it) => Object.freeze(it)));
 
 /** Whether a tree's crown over (u, v) keeps clear of an island's named spots. */
 function roomFor(spots, u, v) {

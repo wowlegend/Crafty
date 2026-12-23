@@ -1,0 +1,34 @@
+import { TAU, bell, noise, synth } from '../missions/voices.js';
+import type { Voices } from '../missions/types.ts';
+
+/** The ship's own voices, `(ctx) => AudioBuffer`, by name. Her creak and the water's splash are recorded ones. */
+export const VOICES: Voices = {
+  // The bow gun: a crack, then the weight of it, rolling away over the water.
+  shipGun: (ctx) => {
+    let lp = 0, roll = 0;
+    return synth(ctx, 2.2, (t, k) => {
+      const n = noise();
+      lp += (n - lp) * (0.08 + 0.5 * Math.exp(-t * 18));
+      roll += (n - roll) * 0.018;
+      return (lp * 2.6 * Math.exp(-t * 7) + 0.9 * Math.sin(TAU * (34 + 60 * Math.exp(-t * 12)) * t) * Math.exp(-t * 5.5) + roll * 5 * Math.exp(-t * 1.7)) * (1 - k) * 0.9;
+    });
+  },
+  // A gust taken: the sails crack full, and the wind goes by.
+  shipGust: (ctx) => {
+    let lp = 0, hp = 0;
+    return synth(ctx, 1.7, (t, k) => {
+      const n = noise();
+      lp += (n - lp) * (0.06 + 0.22 * Math.sin(Math.PI * Math.min(1, k * 1.4)));
+      hp = lp - hp * 0.2;
+      const crack = t < 0.09 ? n * (1 - t / 0.09) * 0.8 : 0;
+      return (crack + hp * 1.7 * Math.sin(Math.PI * Math.min(1, k * 1.15))) * 0.7;
+    });
+  },
+  // Her keel or her side against the ground: timber, low.
+  shipBump: (ctx) => {
+    let lp = 0;
+    return synth(ctx, 0.8, (t, k) => { lp += (noise() - lp) * 0.06; return (lp * 3 * Math.exp(-t * 6) + 0.6 * Math.sin(TAU * (70 - 22 * k) * t) * Math.exp(-t * 9)) * (1 - k); });
+  },
+  // The ship's bell, two strokes: someone has the wheel.
+  shipBell: (ctx) => synth(ctx, 1.9, (t, k) => (bell(1318, t, 3.4) * 0.26 + (t > 0.24 ? bell(1318, t - 0.24, 2.6) * 0.32 : 0)) * (1 - k)),
+};

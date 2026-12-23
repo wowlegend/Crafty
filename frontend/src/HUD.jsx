@@ -92,6 +92,12 @@ function MissionCardSlot() {
   return Card ? <Card /> : null;
 }
 
+// The ship's own lines (ship/ShipHud.tsx): her wheel, and how she sails.
+function ShipHudSlot() {
+  const Hud = useGameStore((s) => (s.shipState ? s.shipViews?.Hud : null));
+  return Hud ? <Hud /> : null;
+}
+
 // How to reach the kite on the watchtower, and how to fly it (travel/lookout.js), one short line while it is wanted.
 function TravelHint({ live }) {
   const word = useGameStore((s) => (live ? s.travelHint : null));
@@ -484,6 +490,7 @@ export function HUD({
       <HoldBarSlot />
       <SpineCardSlot />
       <MissionCardSlot />
+      {isPointerLocked && gameSystems.isAlive && <ShipHudSlot />}
       <TravelHint live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />
       <WindupChevronsSlot />{/* combat-stance Task 7: a chevron at the edge for a windup off screen; ticker-driven, refs only */}
       <UISounds />
