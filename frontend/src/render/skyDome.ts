@@ -83,7 +83,7 @@ function makeClassicSkyDome(): DomeMaterial {
       uTime: { value: 0 }, // cloud drift clock — fed from the scene's clock
       uCloudTint: { value: new THREE.Color(1, 1, 1) }, // cloud colour, from the mood (cloudField.cloudTint)
       uBlood: { value: 0 }, // 0..1, the red moon's presence: the sky frame's `bloodMoon`
-      uCloudCover: { value: 1 }, // 0..1 — Atmosphere resets it to 0 for the sky-studio subject cards
+      uCloudCover: { value: 1 }, // 0..1
     } satisfies DomeUniforms,
     vertexShader: `
       varying vec3 vDir;
@@ -102,7 +102,7 @@ function makeClassicSkyDome(): DomeMaterial {
       uniform float uBlood;
       varying vec3 vDir;
       ${cloudGlsl()}
-      // GLSL hash: deterministic per integer cell (capture-stable: same vDir -> same stars each run).
+      // GLSL hash: deterministic per integer cell (same vDir -> same stars each run).
       float hash13(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       void main() {
         float h = vDir.y;

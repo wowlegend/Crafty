@@ -1,6 +1,6 @@
 name: safari
 
-# The build players get, in real Safari: on the Mac, and in Mobile Safari on an iPhone 16 Pro Max and an iPad Pro
+# The build players get, in real Safari: on the Mac, and in Mobile Safari on an iPhone 17 Pro Max and an iPad Pro
 # simulator. frontend/scripts/visual/safari.mjs plays it (title, Start, a thumb that walks and looks) and says which renderer drew,
 # what went wrong, and what a simulator cannot say about a phone: its speed, and that it has WebGPU.
 #

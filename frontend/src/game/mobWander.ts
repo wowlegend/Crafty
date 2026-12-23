@@ -8,7 +8,7 @@ import { makeSeededRandom } from './seededRandom.js';
  * at module scope, so importing it under vitest throws — the same reason the greedy mesher was pulled out
  * of `terrain.worker.js`. Every claim about this logic rested on reading it, and the claim was wrong.
  *
- * THE DEFECT. `makeSeededRandom(key)` returns a FRESH generator on every call — captureMode.js is a bare
+ * THE DEFECT. `makeSeededRandom(key)` returns a FRESH generator on every call — seededRandom.ts is a bare
  * `mulberry32(hashKey(key))` with no per-key stream cache — so draw #1 for a given key is a fixed
  * constant. The re-roll keyed on the mob id alone, INSIDE the `if (moveTimer <= 0)` branch, so every
  * re-roll rebuilt the identical sequence: each mob drew one heading and one hop length and repeated them

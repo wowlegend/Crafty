@@ -1,4 +1,4 @@
-// Dev-only bridge that lets the visual-regression harness drive the running
+// Dev-only bridge that lets the play specs and the probes drive the running
 // app into known states (start game, set time-of-day, later set dangerLevel).
 // In production builds this module's installer is a no-op.
 

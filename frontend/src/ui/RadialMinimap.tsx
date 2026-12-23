@@ -5,7 +5,6 @@
 // Drawn four times a second off an interval, on a canvas and through refs: no React state per draw.
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { isCaptureMode } from '../devtest/captureMode';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { shrinePoint } from '../game/frontier.ts';
 import { darkShrine, type ShrineCache } from './following.ts';
@@ -44,7 +43,7 @@ const DayRim = React.memo(() => {
     const apply = () => {
       if (!root.current || !orbit.current || !orb.current) return;
       const s = useGameStore.getState();
-      const p = dayPhase(isCaptureMode() ? 0 : s.gameTime, s.isDay);
+      const p = dayPhase(s.gameTime, s.isDay);
       const deg = Math.round(p.markerAngleDeg);
       orbit.current.style.transform = `rotate(${deg}deg)`;
       orb.current.style.transform = `rotate(${-deg}deg)`;

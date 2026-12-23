@@ -10,7 +10,7 @@
 //   - TRANSLUCENCY (fragment): light the leaf GIVES when the camera looks toward the sun through it — the leaf's own
 //     colour, warmed, times a back-light lobe and a day factor. Minecraft's Vibrant Visuals does this with a
 //     subsurface pass; here it is one term, no new texture.
-// Both read uTime / uSunDir, which the terrain drives from the capture-aware clock, so capture stays deterministic.
+// Both read uTime / uSunDir, which the terrain drives.
 // The GLSL is GENERATED from the constants below, and a node test evaluates it against the JS twins.
 import { BLOCK_ID } from './blockIds.ts';
 

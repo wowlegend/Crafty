@@ -13,6 +13,7 @@
  *   --pictures stops leaves a picture only where it stopped (drawing the world in software takes longer than playing it)
  *   --profile says after each leg where the page's processor time went
  *   --from file.json goes on from where a leg of another run ended (each leg leaves after-<leg>-<hands>.json beside its picture)
+ *   --browser brave|chrome|firefox plays in that one, on the machine's own card (browsers.yml)
  *   options: --seed 1  --skill steady|skilled  --build-dir build  --out robot-out (pictures and result.json)  --keep-going
  *
  * Exit 0 it got to the end, 1 it did not, 2 it could not start. The legs are in tests/robot/legs and tests/robot/missions.
@@ -22,7 +23,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
-import { chromium } from '@playwright/test';
+import { chromium, firefox } from '@playwright/test';
 import { screenFaults } from '../e2e/_screenFaults.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -32,22 +33,23 @@ const has = (k) => process.argv.includes(`--${k}`);
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary', '.webmanifest': 'application/manifest+json' };
 
-/** What is held, sideways: the page's size, and what its screen's edge takes of it (the notch, the round corners, the home bar), full
- *  screen as from the home screen. Upright is the same turned. */
+/** What is held, sideways: the page's size, and what its screen's edge takes of it (the notch, the round corners, the home bar). The
+ *  tablet is full screen, as from its home screen; the phone is in Safari with its address and its row of tabs showing, the lowest
+ *  screen anyone plays on (tests/phone/run.mjs reads it off the phone's own). `up` and `upright` are the same turned. */
 const FINGERS = { hasTouch: true, isMobile: true };
 const HELD = {
   touch: { ...FINGERS, deviceScaleFactor: 2, viewport: { width: 1210, height: 834 }, safe: { top: 24, right: 0, bottom: 20, left: 0 } }, // iPad Pro 11
-  phone: { ...FINGERS, deviceScaleFactor: 3, viewport: { width: 956, height: 440 }, safe: { top: 0, right: 62, bottom: 21, left: 62 }, upright: { top: 62, right: 0, bottom: 34, left: 0 } }, // iPhone 16 Pro Max
+  phone: { ...FINGERS, deviceScaleFactor: 3, viewport: { width: 956, height: 330 }, safe: { top: 0, right: 62, bottom: 21, left: 62 }, up: { width: 440, height: 796 }, upright: { top: 0, right: 0, bottom: 0, left: 0 } }, // iPhone 17 Pro Max
 };
 /** A page in the hands asked for, with the edge its screen takes of it. */
 export async function openPage(browser, hands) {
-  const { safe, upright, ...held } = HELD[hands] ?? { viewport: { width: 1280, height: 720 } };
+  const { safe, up, upright, ...held } = HELD[hands] ?? { viewport: { width: 1280, height: 720 } };
   const context = await browser.newContext({ serviceWorkers: 'block', ...held });
   const page = await context.newPage();
   const cdp = safe && await context.newCDPSession(page);
   const edges = (insets) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { ...insets, topMax: insets.top, rightMax: insets.right, bottomMax: insets.bottom, leftMax: insets.left } });
   if (safe) await edges(safe);
-  return { page, held, safe, upright, edges };
+  return { page, held, safe, up, upright, edges };
 }
 /** What of the game's screen is looked at when the phone is turned. */
 const SCREEN = '.hud, [data-touch-layer], .hud-edge', OVER = '[role="dialog"], [role="alertdialog"], .menu-head';
@@ -61,6 +63,26 @@ export function serve(dir) {
     res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
   });
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() })));
+}
+
+/** Another maker's browser with everything at its defaults: what it blocks and what it makes up, a player there gets too. */
+const THEIRS = { brave: '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser', chrome: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' };
+const openTheirs = (name) => (name === 'firefox' ? firefox.launch({ headless: false }) : chromium.launch({ headless: false, executablePath: THEIRS[name], ignoreDefaultArgs: ['--disable-component-update', '--disable-extensions'] }));
+
+/** IN THE PAGE: what this browser gives the game, for one line beside the others'. */
+async function offers() {
+  const gl = document.createElement('canvas').getContext('webgl2'), info = gl?.getExtension('WEBGL_debug_renderer_info');
+  const card = await navigator.gpu?.requestAdapter?.().catch(() => null);
+  const disk = await navigator.storage?.estimate?.().catch(() => null);
+  const drawn = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = drawn.getContext('2d');
+  g.fillStyle = '#4a7'; g.fillRect(0, 0, 64, 64);
+  const px = g.getImageData(0, 0, 64, 64).data;
+  return {
+    webgpu: card ? `${card.info?.vendor} ${card.info?.architecture}`.trim() || 'yes' : 'none', webgl: gl ? gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : 'none', largest: gl?.getParameter(gl.MAX_TEXTURE_SIZE),
+    cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory ?? 'not told', storage: disk ? `${Math.round(disk.quota / 1048576)} MB` : 'not told', worker: 'serviceWorker' in navigator,
+    sound: new AudioContext().sampleRate, clock: (() => { const t = performance.now(); let u = t; while (u === t) u = performance.now(); return +(u - t).toFixed(3); })(),
+    canvas: px.some((v, i) => v !== [68, 170, 119, 255][i % 4]) ? 'made up a little' : 'as drawn', agent: navigator.userAgent.split(') ').at(-1),
+  };
 }
 
 /** The robot's own code as one script, for the page to run before the game's. */
@@ -102,9 +124,10 @@ async function main() {
   const server = await serve(dir);
   const results = [], turned = [], pageErrors = [];
   let browser, reached = 0, names = [];
+  const theirs = arg('browser'); // somebody else's, on the machine's own card, as it comes
   try {
-    browser = await chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
-    const { page, held, safe, upright, edges } = await openPage(browser, hands);
+    browser = theirs ? await openTheirs(theirs) : await chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+    const { page, held, safe, up, upright, edges } = await openPage(browser, hands);
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
     await page.addInitScript(code);
     const save = arg('save'), from = arg('from');
@@ -123,19 +146,28 @@ async function main() {
       results.kept = data.progression;
     }
     const open = async (other = 0) => {
-      await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.useGameStore.getState().playerRigidBodyRef?.current, null, { timeout: 90000, polling: 250 });
-      await page.evaluate((o) => { window.__robot.begin(o); window.__robot.blind(true); }, { hands: hands === 'phone' ? 'touch' : hands, skill, seed: seed + other * 1000 });
+      await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.useGameStore.getState().worldDrawn && window.useGameStore.getState().playerRigidBodyRef?.current, null, { timeout: 90000, polling: 250 });
+      await page.evaluate((o) => { window.__robot.begin(o); window.__robot.blind(o.blind); }, { hands: hands === 'phone' ? 'touch' : hands, skill, seed: seed + other * 1000, blind: !theirs });
     };
     const shoot = async (name, wait = 60) => {
       const file = join(out, `${name.replace(/\W+/g, '-')}-${hands}.jpg`);
       try {
         await page.evaluate(async (n) => { if (n) await window.__robot.step(n); window.__robot.blind(false); await window.__robot.step(2); }, wait);
         await page.screenshot({ path: file, type: 'jpeg', quality: 70, scale: 'css', timeout: 60000 });
-        await page.evaluate(() => window.__robot.blind(true));
+        await page.evaluate((on) => window.__robot.blind(on), !theirs);
       } catch (e) { console.error(`  no picture: ${e.message.split('\n')[0]}`); }
       return file;
     };
     const pictures = arg('pictures', 'all') === 'all';
+    // What the page holds, once all it let go of is swept up: its own memory, and the card's.
+    const memory = theirs === 'firefox' ? null : await page.context().newCDPSession(page);
+    if (memory) await page.exposeFunction('__robotWeigh', async (what) => {
+      await memory.send('HeapProfiler.collectGarbage');
+      const [heap, card] = [await memory.send('Runtime.getHeapUsage'), await page.evaluate(() => window.__robot.weight())];
+      const w = { page: Math.round((heap.usedSize + (heap.embedderHeapUsedSize ?? 0) + (heap.backingStorageSize ?? 0)) / 1048576), card: card.now, cardMost: card.most };
+      console.log(`  holds ${w.page} MB and ${w.card} MB on the card (${w.cardMost} at the most) ${what}: ${card.list.join('; ')}`);
+      return w;
+    });
     if (pictures) await page.exposeFunction('__robotPicture', (name) => shoot(name, 0));
     /** Turn what is held, and say what is wrong with the screen after: what is cut off, covered, crossed or under the notch, and whether
      *  the picture fills the glass, as sharp as before. */
@@ -144,9 +176,8 @@ async function main() {
       return { dots: c.width / c.clientWidth, box: [r.left, r.top, r.right, r.bottom].map(Math.round), screen: [innerWidth, innerHeight], shape: c.width / c.height };
     });
     const turnTo = async (way) => {
-      const { width, height } = held.viewport;
       if (safe) await edges(way === 'upright' ? upright : safe);
-      await page.setViewportSize(way === 'upright' ? { width: height, height: width } : { width, height });
+      await page.setViewportSize(way === 'upright' ? up : held.viewport);
       // Asked from here: the page's own timers stand still between two steps.
       for (let i = 0, size; ; i++) {
         size = await page.evaluate(() => [innerWidth, innerHeight]);
@@ -188,7 +219,7 @@ async function main() {
       r.error = !offered ? 'the title does not offer Continue after a reload' : !played.ok ? played.error : lost.join('; ') || null;
       return { ...r, ok: !r.error, out: { moved: +moved.toFixed(1) }, game: 20 + (played?.game ?? 0), real: (Date.now() - t0) / 1000 };
     };
-    const start = `${server.url}/?renderer=webgl${save || from ? '' : `&seed=${seed}`}`;
+    const start = `${server.url}/?${theirs ? '' : 'renderer=webgl&'}${save || from ? '' : `seed=${seed}`}`;
     // After a leg that stopped, the next begins where the last good one ended: the save of that moment, opened again.
     let good = null;
     const keepGood = async (leg) => {
@@ -203,13 +234,15 @@ async function main() {
       return (await page.evaluate(() => window.__robot.play('title'))).error;
     };
     await page.goto(start, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    if (theirs) console.log(`${theirs} ${browser.version()} gives ${JSON.stringify(results.gives = await page.evaluate(offers))}`);
     if (upright) for (const way of ['upright', 'sideways', 'upright', 'sideways']) { await turnTo(way); await new Promise((ok) => setTimeout(ok, 700)); } // turned while the world loads
     await open();
     if (upright) { const at = await sharp(); if (Math.abs(at.shape / (at.screen[0] / at.screen[1]) - 1) > 0.02) throw new Error(`turned while the world loads, the picture came up ${at.box} on a screen of ${at.screen}`); }
     if (save && !await page.evaluate((was) => !!document.querySelector('[data-testid="title-continue"]') && window.useGameStore.getState().level >= was.level, results.kept)) throw new Error('the title does not go on with the save it was given');
+    if (theirs) console.log(`  drawn by ${await page.evaluate(() => (window.__gpuMemory?.held.size ? 'WebGPU' : 'WebGL'))}`);
     const all = await page.evaluate(() => window.__robot.legs);
-    const want = arg('legs')?.split(',').map((s) => s.trim());
-    const legs = want ? want.map((n) => all.find((l) => l.name === n) ?? { name: n, missing: true }) : all;
+    const want = arg('legs')?.split(',').map((s) => s.trim()), asked = await page.evaluate(() => window.__robot.asked);
+    const legs = want ? want.map((n) => [...all, ...asked].find((l) => l.name === n) ?? { name: n, missing: true }) : all;
     if (legs.some((l) => l.missing)) throw Object.assign(new Error(`no leg named ${legs.filter((l) => l.missing).map((l) => l.name)}: ${all.map((l) => l.name).join(', ')}`), { code: 2 });
     names = legs.map((l) => l.name);
     // With --keep-going a leg that stops is played once more, from the save before it and with other dice, as anyone would: what
@@ -227,7 +260,7 @@ async function main() {
       const bad = pageErrors.splice(0);
       if (bad.length && r.ok) { r.ok = false; r.error = `the page threw: ${bad[0]}`; }
       console.log(`${r.ok ? 'ok  ' : 'STOP'} ${leg.name} (${r.game.toFixed(0)} s played in ${r.real.toFixed(0)} s) ${JSON.stringify(r.out ?? {})} ${JSON.stringify(r.did)}`);
-      for (const s of r.said) console.log(`       ${s}`);
+      for (const s of r.said) console.log(process.env.GITHUB_ACTIONS && / KNOWN /.test(s) ? `::warning title=A known fault (${hands})::${s}` : `       ${s}`);
       const twice = !r.ok && has('keep-going') && good && !first && !leg.reload && !bad.length; // a crash or a lost save is never dice
       if (!r.ok) console.log(process.env.GITHUB_ACTIONS ? `::${twice ? 'warning' : 'error'} title=The robot stopped at "${leg.name}"${twice ? ' the first time' : ''} (${hands})::${r.error.replaceAll('%', '%25').replaceAll('\n', '%0A')}` : `       ${r.error}`);
       if (!r.ok || arg('pictures', 'all') === 'all') r.picture = await shoot(twice ? `${leg.name} 1` : leg.name, 60);

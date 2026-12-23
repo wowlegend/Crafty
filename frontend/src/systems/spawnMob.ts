@@ -156,7 +156,7 @@ export function makeSpawnMob({ getState, add, liveCount, liveTypes, player, now 
     const config = type && MOB_TYPES[type];
     if (!config) return null; // an unknown key spawns nothing, rather than an undefined mob (a NaN cascade)
     if (source && !config.passive && wardedFromNature(store, x, z, source)) return null;
-    // Explicit-Y placement (visual-capture fixtures) faces the mob toward +Z, so the camera posed on the +Z side sees
+    // Explicit-Y placement (the lookbook's, a spec's) faces the mob toward +Z, so the camera posed on the +Z side sees
     // its front; game spawns face anywhere.
     const mob = mobEntity(type, idBase() + nextId++, new THREE.Vector3(x, y + 0.5, z),
       explicitY !== null ? 0 : rng() * Math.PI * 2, rng() * 3);

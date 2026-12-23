@@ -59,7 +59,7 @@ export const ENCOUNTERS = Object.freeze([
   row('dungeon_warden', ['dungeon'], [2, 4], 1.0, [['moss_brute', 1, 1, 'ember'], ['skeleton', 2]]),
 ]);
 
-/** Stat multipliers by zone tier 0..4. Tier 0 is the identity, so near-spawn play and the capture showcases are unchanged. */
+/** Stat multipliers by zone tier 0..4. Tier 0 is the identity, so near-spawn play is unchanged. */
 const TIER_HP = Object.freeze([1, 1.15, 1.3, 1.45, 1.6]);
 const TIER_DAMAGE = Object.freeze([1, 1.1, 1.2, 1.3, 1.4]);
 /** At most this many elites live at once; past it an elite roll spawns as a normal mob. */
