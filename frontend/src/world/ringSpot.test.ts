@@ -4,6 +4,7 @@ import { columnSurface } from './columnSurface.js';
 import { landBeforeMissions } from './heightAt.js';
 import { HOME_RING, HUB_BUILDINGS, RING_AHEAD } from './hubLayout.js';
 import { findRing, liveRing, ringSpot, standRing } from './ringSpot.ts';
+import { outpostDistance } from './homeAnchor.js';
 import { makeWorldNoise } from './worldNoise.js';
 
 const AHEAD = [RING_AHEAD.x, RING_AHEAD.y, RING_AHEAD.z] as const;
@@ -37,6 +38,24 @@ it.each([12345, 7, 90210, 4242])('finds clear, level ground for it round the Hea
   expect(Math.sin(HOME_RING.yaw)).toBeCloseTo(-HOME_RING.x / d, 5);
   expect(Math.cos(HOME_RING.yaw)).toBeCloseTo(-HOME_RING.z / d, 5);
   expect(liveRing(JSON.parse(JSON.stringify(ringSpot())))).toEqual(ringSpot());
+});
+
+it('sees a build on low ground, which the ring\'s own level would bury', () => {
+  expect(findRing(new Map([['-8_44_-21', 5], ['-8_45_-21', 5]]), landBeforeMissions(landOf(39595)))).not.toEqual(AHEAD);
+});
+
+it('takes the ground with the least built on it when home is built over on every side', () => {
+  const land = landBeforeMissions(landOf(12345)), built = new Map<string, number>();
+  const spare = { x: -34, z: 20 };
+  for (let x = -80; x <= 80; x++) for (let z = -80; z <= 80; z++) if (Math.hypot(x - spare.x, z - spare.z) > 14) built.set(`${x}_${Math.floor(land(x, z)) + 1}_${z}`, 5);
+  const [x, , z] = findRing(built, land);
+  expect(Math.hypot(x - spare.x, z - spare.z)).toBeLessThan(3);
+});
+
+it('grows no grass and lays no boulder where it stands', () => {
+  standRing([29, 55.05, 0]);
+  expect(outpostDistance(29, 5)).toBe(0);
+  expect(outpostDistance(29 + HOME_RING.level + 3, 0)).toBeCloseTo(3);
 });
 
 it('takes no place a save cannot mean', () => {

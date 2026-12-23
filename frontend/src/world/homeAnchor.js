@@ -62,14 +62,16 @@ export const HEARTH_BLEND = 12;
 /**
  * Metres from (x, z) to the outpost's flat stone: the pad or a building's terrace (stampHub), 0 on either. The land is
  * eased from all of them, because a terrace is cut to the pad's height and natural ground a metre over it beside the
- * terrace is a step too, and the smooth surface sags a quarter metre where it meets the cut. `ahead`: with the great ring's
- * level ground too, where it stands ahead of the pad.
+ * terrace is a step too, and the smooth surface sags a quarter metre where it meets the cut. `ring` is where the
+ * great ring stands, whose ground is as bare, or null for none.
+ * @param {number} x @param {number} z @param {{ x: number, z: number } | null} [ring]
  */
-export function outpostDistance(x, z, ahead = ringAhead(HOME_RING.x, HOME_RING.z)) {
-  if (Math.abs(x) > OUTPOST_REACH || Math.abs(z) > OUTPOST_REACH) return Infinity;
+export function outpostDistance(x, z, ring = HOME_RING) {
+  const toRing = ring === null ? Infinity : Math.max(0, Math.hypot(x - ring.x, z - ring.z) - HOME_RING.level);
+  if (Math.abs(x) > OUTPOST_REACH || Math.abs(z) > OUTPOST_REACH) return toRing < HEARTH_BLEND ? toRing : Infinity;
   let d = hearthDistance(x, z);
   for (const b of HUB_BUILDINGS) d = Math.min(d, squareDistance(x, z, b.pos[0], b.pos[1], HUB_PAD));
-  return ahead ? Math.min(d, Math.max(0, Math.hypot(x - RING_AHEAD.x, z - RING_AHEAD.z) - HOME_RING.level)) : d;
+  return Math.min(d, toRing);
 }
 /** The great ring stands on the outpost's own level where a new world has it. Anywhere else (world/ringSpot.ts) it has a
  *  level of its own, eased into the land over RING_BLEND. */
