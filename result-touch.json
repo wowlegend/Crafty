@@ -1,0 +1,22 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2,
+ "reached": 0,
+ "of": 15,
+ "legs": [
+  {
+   "name": "title",
+   "ok": false,
+   "error": "Resume at 512,407 is covered by nav.title-list",
+   "out": null,
+   "game": 0.066,
+   "real": 2.1441999999999535,
+   "did": {
+    "steps": 2
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  }
+ ]
+}

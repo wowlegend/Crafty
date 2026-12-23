@@ -1,0 +1,5 @@
+STOP title (0 s played in 2 s) {} {"steps":2}
+::error title=The robot stopped at "title" (touch)::Resume at 512,407 is covered by nav.title-list
+       and could not go on: nothing was saved yet
+
+robot (touch): 0 of 15 legs, 0 min of play in 0.0 min; stopped at "title"
