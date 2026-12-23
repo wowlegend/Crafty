@@ -1,0 +1,84 @@
+"""Build the giant: its meshes, its pictures and src/missions/giant/solids.ts, all from src/missions/giant/plan.ts.
+
+    /path/to/bpy/bin/python -I frontend/scripts/art/giant/build.py [--quick] [--out DIR]     (needs numpy, scipy, pillow, gcc, Node 24)
+
+`--quick` draws the pictures at half size. CRAFTY_LIBRARY names the folder of the surface library (NOTICE says what is taken from
+it), NODE24 the node that runs pack.mjs. See it with preview.mjs."""
+import json
+import os
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit  # noqa: E402
+import crab  # noqa: E402
+import glow  # noqa: E402
+import land  # noqa: E402
+import leaf  # noqa: E402
+import props  # noqa: E402
+import scene  # noqa: E402
+from shellform import Form  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+NODE = os.environ.get('NODE24', '/opt/node24/bin/node')
+
+
+def solids(rows):
+    lines = ''.join(f"  {{ kind: '{k}', x: {p[0]:.2f}, y: {p[1]:.2f}, z: {p[2]:.2f}, r: {r:.2f}, h: {h:.2f} }},\n" for k, p, r, h in rows)
+    with open(os.path.join(HERE, '../../../src/missions/giant/solids.ts'), 'w') as f:
+        f.write(f"""// solids.ts: what stands on the giant's back and stops a player: palms, boulders, driftwood. `x, y, z` is the foot's middle in
+// the giant's frame, `r` how wide it is and `h` how tall. Written by scripts/art/giant/build.py with the model, so the two agree.
+
+export interface Solid {{ kind: 'palm' | 'rock' | 'wood'; x: number; y: number; z: number; r: number; h: number }}
+
+export const SOLIDS: readonly Solid[] = [
+{lines}];
+""")
+
+
+def main():
+    quick = '--quick' in sys.argv
+    out = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else os.path.join(HERE, '../../../src/missions/giant/model')
+    only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
+    tmp = os.environ.get('GIANT_TMP', '/tmp/crab/parts')
+    plan = json.loads(subprocess.check_output([NODE, os.path.join(HERE, 'numbers.mjs')]))
+    q = 0.5 if quick else 1.0
+    t0 = time.time()
+    chitin = kit.Atlas('chitin', int(2048 * q))
+    form = Form(plan)
+    chitin.fit([crab.want, crab.want_body, glow.want], 50 * q)
+    parts = crab.limbs(chitin, q, only) + [crab.rim(chitin, form), crab.belly(chitin, form), crab.face(chitin, form)] + crab.mouthparts(chitin, form)
+    print(f'limbs {time.time() - t0:.1f}s')
+    ground = kit.Atlas('land', int(2048 * q))
+    land.strips(ground)
+    print(f'strips {time.time() - t0:.1f}s')
+    parts += land.ground(ground, form)
+    props.rects(ground)
+    props.paint_wood(ground)
+    hill = scene.Hill(form, plan)
+    sheet = leaf.sheet()
+    parts += scene.stand(hill, sheet, ground) + scene.vines(hill, sheet) + props.barnacles(ground) + props.petals(ground)
+    gems, sizes = glow.crystals(chitin, plan)
+    light = glow.paint_gem(chitin)
+    glow.eyes(chitin, parts)
+    crusts, crack = props.crust(ground, sizes)
+    parts += gems + crusts
+    for i, c in enumerate(crusts):  # the light in its cracks: the same skin again, a finger's breadth out
+        import numpy as np
+        x, y, w, h = ground.at['crust']
+        u, v = (c.uv[:, 0] * ground.W - x) / w, (c.uv[:, 1] * ground.H - y) / h
+        parts.append(kit.Part(f'crack{i}', 'light', c.bone, c.v + c.n * 0.02, c.n, glow.light_uv('crack', np.clip(u, 0, 1), np.clip(v, 0, 1)), c.t))
+    parts.append(glow.maw())
+    glow.light_sheet(light, crack, out)
+    sheet.save(os.path.join(out, 'leaf.color.webp'))
+    print(f'ground {time.time() - t0:.1f}s')
+    chitin.save(out)
+    ground.save(out)
+    kit.save_parts(parts, tmp, {})
+    solids(hill.solids)
+    subprocess.run([NODE, os.path.join(HERE, 'pack.mjs'), tmp, out], check=True)
+    print(f'{time.time() - t0:.1f}s')
+
+
+main()
