@@ -64,6 +64,7 @@ describe('what a scene comes to', () => {
     expect(limitOf(at(25, 5, 5), here)).toBe('other');
     expect(limitOf(at(25, 5, null), here)).toBe('other');
     expect(limitOf(at(33.3, 5, 5), { beat: 30, cap: 60 })).toBe('beat'); // Low Power Mode
+    expect(limitOf(at(33.3, 22, 5), { beat: 15, cap: 60 })).toBe('script'); // it stumbled while it was asked
   });
   it('gives no share to spare where the chip could not be asked', () => {
     expect(spare({ script: 5, page: 1, card: null })).toBe(null);
