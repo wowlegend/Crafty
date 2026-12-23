@@ -1,0 +1,7 @@
+ok   title (1 s played in 7 s) {} {"steps":16}
+ok   first fight (31 s played in 8 s) {"weapon":"Sunsplitter"} {"steps":942,"swings":20,"casts":10,"dodges":5,"roars":1,"jumps":5,"metres":121}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":67,"at":"10","left":20} {"steps":43,"metres":10}
+ok   mine and forge (11 s played in 2 s) {"stone":16,"bought":"armour:Wooden Shield","weapon":"Sunsplitter"} {"steps":327,"jumps":1,"metres":52}
+ok   watchtower (7 s played in 1 s) {"metres":28,"steps":64,"health":260} {"steps":218,"metres":63}
+
+robot (keys): 5 of 5 legs, 1 min of play in 0.3 min
