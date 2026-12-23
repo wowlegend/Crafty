@@ -15,7 +15,7 @@ export const DAMAGE_KINDS = ['physical', 'fireball', 'iceball', 'lightning', 'ar
 export type DamageKind = (typeof DAMAGE_KINDS)[number];
 /** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.js). */
 export type DamageSource = 'player' | 'player-dot' | 'ally' | 'friend' | 'hazard';
-export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
+export type Power = 'toll' | 'mirror' | 'glider' | 'hook' | 'map';
 type Tint = string | number | Color;
 
 interface Methods {

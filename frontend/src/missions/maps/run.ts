@@ -7,7 +7,6 @@ import { makeGhost, type GhostGame } from './ghost.ts';
 import { missionKit } from '../kit.ts';
 import { missionRuns } from '../live.ts';
 import type { CompassMark, MissionDeps } from '../types.ts';
-import type { ShipDoor } from '../../ship/ship.ts';
 import type { Hull } from '../../ship/sail.ts';
 import { NOBODY, helm, sailsHere } from '../../ship/crew.ts';
 import { onBlast, setTargets, type Target } from '../../ship/gun.ts';
@@ -300,8 +299,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     /** What Talk would do where the player stands, in a word or two, for the line on screen. */
     offer(): string | null {
       const h = site() && kit.here() && !ship()?.steering() ? inHand() : null;
-      if (!h || (h.what === 'box' && barred(h.which))) return null;
-      return `mission.maps.offer.${h.what === 'captain' ? 'talk' : h.what === 'whistle' ? 'whistle' : h.what === 'x' && !record().dig ? 'dig' : 'open'}`;
+      if (!h) return null;
+      return `act.${h.what === 'captain' || h.what === 'whistle' ? h.what : h.what === 'x' && !record().dig ? 'dig' : 'hoard'}`;
     },
     use() {
       if (!site() || !kit.here()) return false;

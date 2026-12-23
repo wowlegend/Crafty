@@ -45,7 +45,7 @@ const REACH_M = 9;
 const SAVE_MS = 2000;
 
 /** What her model is drawn by (ShipBody.jsx). */
-export const look = { set: 0, fill: 0, side: 0.35, wheel: 0, rudder: 0, gunYaw: 0, gunPitch: 0.1, recoil: 0, night: 0, sails: 0 };
+export const look = { set: 0, fill: 0, side: -0.35, wheel: 0, rudder: 0, gunYaw: 0, gunPitch: 0.1, recoil: 0, night: 0, sails: 0 };
 /** Her turn in the world, the last step's, for what is drawn on her. */
 export const turn = new THREE.Quaternion();
 const hull: Hull = newHull({ x: 0, z: 0, yaw: 0 });
@@ -411,8 +411,8 @@ function dress(dt: number, keys: HelmKeys | null, dark: boolean) {
   look.set = hull.set;
   const full = keys?.go || hull.gust > 0 ? 0.75 + 0.25 * Math.min(1, v / SAIL.top) : Math.min(0.6, Math.abs(v) / 14);
   look.fill += ((hull.gust > 0 ? 1 : full) - look.fill) * k;
-  // The boom swings out to the outside of a turn, and lies to starboard when she runs straight.
-  const side = Math.abs(hull.spin) > 0.12 ? Math.sign(hull.spin) * Math.min(1, 0.35 + Math.abs(hull.spin)) : look.side >= 0 ? 0.42 : -0.42;
+  // The boom swings out to the outside of a turn, and lies to port, clear of the view, when she runs straight.
+  const side = Math.abs(hull.spin) > 0.12 ? Math.sign(hull.spin) * Math.min(1, 0.35 + Math.abs(hull.spin)) : -0.42;
   look.side += (side - look.side) * (1 - Math.exp(-1.3 * dt));
   look.wheel += (hull.rudder * 2.6 - look.wheel) * (1 - Math.exp(-6 * dt));
   look.rudder = hull.rudder * 0.55;
@@ -519,8 +519,10 @@ function film(view: THREE.Camera, dt: number) {
   camera.getWorldDirection(_v);
   // The point she is filmed about rides the swell half as high as she does, so the horizon stays steady.
   const px = hull.x + Math.sin(hull.yaw) * PIVOT.z, pz = hull.z + Math.cos(hull.yaw) * PIVOT.z, py = SEA_LEVEL + (hull.y - SEA_LEVEL) * 0.55 + PIVOT.y;
-  const away = 18.5 + 4 * fast;
-  _d.set(px - _v.x * away, py - _v.y * away + 3.6, pz - _v.z * away);
+  const away = 18.5 + 4 * fast, flat = Math.hypot(_v.x, _v.z) || 1;
+  // Off her starboard quarter: what the gun is laid on is beside her sails and not behind them. An upright phone has less room.
+  gun.shoulder = 4.6 * Math.min(1, camera.aspect / 1.5);
+  _d.set(px - _v.x * away - (_v.z / flat) * gun.shoulder, py - _v.y * away + 3.6, pz - _v.z * away + (_v.x / flat) * gun.shoulder);
   _d.y = Math.max(_d.y, waters.face(_d.x, _d.z) + 1.4, (surfaceBlockAt(_d.x, _d.z).groundY as number) + 2);
   const k = back * back * (3 - 2 * back);
   camera.position.lerpVectors(own.position, _d, k);

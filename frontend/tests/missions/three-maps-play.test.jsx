@@ -89,10 +89,10 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
   it('the captain gives his ship and a map drawn with his left foot', () => {
     expect(S().missionHere).toBe('maps');
     expect(goal()).toBe('mission.maps.go.captain');
-    expect(p.methods.mission.mark().key).toBe('compass.maps.captain');
+    expect(p.run().mark().key).toBe('compass.maps.captain');
     goTo(...local(spots().captain), { within: 3, limit: 10 });
     seconds(0.3);
-    expect(S().missionOffer, 'the screen says what Talk would do').toBe('mission.maps.offer.talk');
+    expect(p.methods.mission.offer(), 'the screen says what Talk would do').toBe('act.captain');
     use();
     expect(record().seen).toBe(true);
     expect(S().missionCard?.id).toBe('mission.maps.card.seen');
@@ -283,7 +283,7 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
     const isle = w.isle('secret5');
     land(isle.land.shore, 1.2);
     expect(goal()).toBe('mission.maps.go.whistle');
-    expect(S().missionOffer).toBe('mission.maps.offer.whistle');
+    expect(p.methods.mission.offer()).toBe('act.whistle');
     use();
     seconds(0.3);
     expect(Math.hypot(ship().hull().x - me().x, ship().hull().z - me().z)).toBeLessThan(25);

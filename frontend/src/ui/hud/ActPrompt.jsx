@@ -11,7 +11,7 @@ import { Icon, Key } from '../primitives/index.js';
 import { useHudMode } from '../hudLayout.js';
 
 const LOOK_MS = 200;
-const ICON = { kindle: 'ember', talk: 'talk', chest: 'chest-open', hold: 'shrine', fish: 'fish', ship: 'ship', stone: 'skull' };
+const ICON = { kindle: 'ember', talk: 'talk', chest: 'chest-open', hold: 'shrine', fish: 'fish', ship: 'ship', stone: 'skull', hoard: 'chest-open', dig: 'pickaxe', whistle: 'ship' };
 /** A name that is itself a line of the tables, with what goes in it. */
 const named = (t, v) => (typeof v === 'string' ? t(v) : t(v.key, v.vars));
 
