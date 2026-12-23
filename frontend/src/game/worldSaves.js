@@ -7,6 +7,7 @@
 const INDEX_KEY = 'crafty_world_saves';
 const BLOB_PREFIX = 'crafty_world_save_';
 const ACTIVE_WORLD_KEY = 'crafty_active_world';
+const COPY_KEY = 'crafty_world_before_visit';
 
 const safeGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const safeSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
@@ -46,7 +47,10 @@ export function readWorld(id) {
 export function writeWorld(id, meta, saveData) {
   // write the blob FIRST and confirm it landed; only then update the index — a quota failure must
   // not leave a dangling index entry pointing at a missing blob. Returns success.
-  const ok = safeSet(BLOB_PREFIX + id, JSON.stringify({ id, ...meta, ...saveData }));
+  const blob = JSON.stringify({ id, ...meta, ...saveData });
+  let ok = safeSet(BLOB_PREFIX + id, blob);
+  // A copy kept for later never costs the save of now.
+  if (!ok && worldCopy()) { dropWorldCopy(); ok = safeSet(BLOB_PREFIX + id, blob); }
   if (!ok) return false;
   const list = listWorlds().filter((w) => w.id !== id);
   list.unshift({ id, ...meta });
@@ -54,6 +58,14 @@ export function writeWorld(id, meta, saveData) {
   // know the save did not fully land rather than seeing a false success.
   return saveIndex(list);
 }
+
+/** The one copy of a world kept beside the saves (net/beforeVisit.ts), or null. Keeping one replaces the last; one that does
+ *  not fit is not kept. */
+export function worldCopy() {
+  try { return JSON.parse(safeGet(COPY_KEY)); } catch { return null; }
+}
+export const keepWorldCopy = (copy) => safeSet(COPY_KEY, JSON.stringify(copy));
+export const dropWorldCopy = () => safeRemove(COPY_KEY);
 
 /** The most worlds nobody named and nothing was earned in that a browser keeps (pruneEmptySlots). */
 export const KEEP_EMPTY_SLOTS = 3;
@@ -101,6 +113,7 @@ export function pruneEmptySlots(keepId = null, keep = KEEP_EMPTY_SLOTS) {
 export function deleteWorld(id) {
   saveIndex(listWorlds().filter((w) => w.id !== id));
   safeRemove(BLOB_PREFIX + id);
+  if (worldCopy()?.id === id) dropWorldCopy();
   if (getActiveWorldId() === id) setActiveWorldId(null);
 }
 

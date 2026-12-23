@@ -16,6 +16,7 @@ const WORLD_NIGHTS = ['nightCount', 'lastRewardedNight', 'emberBuildDay'];
 const IN_HAND = ['selectedBlock', 'activeSpell'];
 const HOST_STATE = ['gameTime', 'isDay', 'gameWon', 'hearthLit', 'shrines'];
 const MAX_BLOCKS = 200000;
+const WORLDS_REMEMBERED = 20;
 
 type Obj = Record<string, any>;
 export interface WorldPart {
@@ -62,32 +63,40 @@ export function readWorldPart(raw: unknown, extra: readonly string[] = []): Worl
   };
 }
 
+// A shrine's chest is each player's own. A guest's opened ones go home in their progression, by the host's slot, newest
+// world first: the world's own record says which its host has opened.
+type FriendShrines = [slot: string, opened: string[]][];
+const friendShrines = (save: Obj): FriendShrines => (Array.isArray(obj(save.progression).friendShrines) ? save.progression.friendShrines.filter((e: unknown) => Array.isArray(e) && Array.isArray(e[1])) : []);
+
 /**
  * The save a guest's page loads: `home` (their own latest save, or a new player's) in the host's `world`
- * (readWorldPart), standing at `position`.
+ * (readWorldPart), which its host keeps in `slot`, standing at `position`.
  */
-export function joinedSave(home: Obj, world: WorldPart, position: Point) {
+export function joinedSave(home: Obj, world: WorldPart, position: Point, slot: string | null = null) {
+  const rewarded = friendShrines(home).find(([s]) => s === slot)?.[1] ?? [];
   const night = world.game_state.isDay === false;
   return {
     ...home,
     id: undefined,
     world_data: world.world_data,
     chests: world.chests,
-    game_state: { ...world.game_state, ...pick(obj(home.game_state), IN_HAND) },
+    game_state: { ...world.game_state, shrines: { ...obj(world.game_state.shrines), rewarded }, ...pick(obj(home.game_state), IN_HAND) },
     player_data: { ...obj(home.player_data), position },
     // The night in progress still pays at its dawn; the nights before the visit were not this player's.
     progression: { ...obj(home.progression), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined },
   };
 }
 
-/** `live` (the save the visiting page would write) with `home`'s world under the character: what goes in their own slot. */
-export function homeSave(home: Obj, live: Obj) {
+/** `live` (the save the visiting page would write, in the world its host keeps in `slot`) with `home`'s world under the
+ *  character: what goes in their own slot. */
+export function homeSave(home: Obj, live: Obj, slot: string | null = null) {
   const h = obj(home.progression);
   const progression = { ...live.progression };
   for (const k of WORLD_NIGHTS) {
     if (h[k] === undefined) delete progression[k];
     else progression[k] = h[k];
   }
+  if (slot) progression.friendShrines = [[slot, obj(live.game_state.shrines).rewarded ?? []], ...friendShrines(home).filter(([s]) => s !== slot)].slice(0, WORLDS_REMEMBERED);
   return {
     ...live,
     world_data: obj(home.world_data),

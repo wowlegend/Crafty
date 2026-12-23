@@ -71,6 +71,9 @@ mergeStrings({
     'world.createFailed': 'The world could not be created.',
     'world.loadFailed': 'That world could not be loaded.',
     'world.deleteFailed': 'The world could not be deleted.',
+    'world.putBack': 'Put it back as it was before the visit ({when})',
+    'world.putBackAsk': 'Put {name} back as it was {when}, before friends came in? What was built, dug or put in chests since then is undone. You keep your character, your bag and your quests.',
+    'world.putBackDone': 'The world is as it was before the visit.',
   },
   'zh-CN': {
     'stat.dmg': '{n} 伤害',
@@ -140,5 +143,8 @@ mergeStrings({
     'world.createFailed': '世界没能创建。',
     'world.loadFailed': '这个世界无法载入。',
     'world.deleteFailed': '世界没能删除。',
+    'world.putBack': '恢复到好友来访之前的样子（{when}）',
+    'world.putBackAsk': '要把「{name}」恢复到{when}、好友来访之前的样子吗？在那之后建造、挖掘和放进箱子的东西都会撤销。你的角色、背包和任务会保留。',
+    'world.putBackDone': '世界已恢复到好友来访之前的样子。',
   },
 });

@@ -158,10 +158,9 @@ export function canAfford(state, offer) {
   return !!offer && shortfall(state, offer).length === 0;
 }
 
-// The equipItem rule for a displaced item: back into the bag that already keys it, else the blocks bag.
+// The equipItem rule for a displaced item: into the bag the Gear panel and a chest show.
 function stow(inventory, item) {
-  const bag = BAGS.find((b) => inventory[b] && Object.prototype.hasOwnProperty.call(inventory[b], item)) || 'blocks';
-  inventory[bag] = { ...inventory[bag], [item]: count(inventory[bag]?.[item]) + 1 };
+  inventory.blocks[item] = count(inventory.blocks[item]) + 1;
 }
 
 /**
