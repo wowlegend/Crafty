@@ -31,8 +31,7 @@ import { BIOMES, BIOME_NAMES, BIOME_ID, BIOME_TINT_RGB, hexToRgb01, tintPreservi
  * biomeTable.js restored from a cp backup and diffed byte-identical after each.
  *
  * BLIND SPOT, stated (R7): this proves the ARITHMETIC and the table. It does not prove the shader applies
- * it, nor that the ground and the grass agree: the meadow's clumps read the same table in the worker, and
- * tests/gates/grass-biome-tint-gates.test.js drives that half.
+ * it.
  */
 const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 

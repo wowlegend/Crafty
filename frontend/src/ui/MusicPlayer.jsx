@@ -25,7 +25,7 @@ export default function MusicPlayer() {
   const { track, level, musicVolume, masterMuted } = useGameStore(useShallow((s) => ({
     ...musicScene(s), musicVolume: s.musicVolume ?? 1, masterMuted: s.masterMuted || false,
   })));
-  const { musicEnabled, audioContext } = useSounds();
+  const { musicEnabled, audioContext, getMusicBus } = useSounds();
   const tracksRef = useRef(null);
   const wantRef = useRef(null);
   const fadeRef = useRef(0); // the frame that waits for the fade to end
@@ -33,8 +33,8 @@ export default function MusicPlayer() {
   // The tracks sound through the shared AudioContext, each through its own GainNode, which is where the fade, the
   // music slider and Mute All act. A media element's own volume is not a control on an iPhone: WebKit locks it on a
   // small screen and reads back 1 (HTMLMediaElement::setVolume), so a fade written there would play at full volume and
-  // Mute All could not silence it. Each GainNode feeds the speakers directly, beside the effects' master bus and its
-  // limiter, where the media elements' own output went: the levels and the balance are the ones Kevin set.
+  // Mute All could not silence it. Each GainNode feeds the speakers beside the effects' master bus and its
+  // limiter, through one gain that only a heavy blow moves (audio/masterBus.js `music`), where the media elements' own output went: the levels and the balance are the ones Kevin set.
   useEffect(() => {
     // This guard is at MOUNT, and capture is enabled AFTER boot by a test-bridge hook that installs in a later
     // effect -- so it has always read false and has never once suppressed anything. It is kept, because it is correct
@@ -48,7 +48,7 @@ export default function MusicPlayer() {
       const source = audioContext.createMediaElementSource(el);
       const gain = audioContext.createGain();
       gain.gain.value = 0;
-      source.connect(gain); gain.connect(audioContext.destination);
+      source.connect(gain); gain.connect(getMusicBus?.() ?? audioContext.destination);
       tracks[key] = { el, source, gain, target: 0, primed: false };
       // An element whose download broke off is silent for good, and does not say it is paused, until it is loaded anew.
       let wait = 4000;

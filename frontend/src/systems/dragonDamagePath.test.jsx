@@ -20,8 +20,8 @@ import { worldNow, tickWorldClock } from '../game/worldClock.js';
 // boss hook (damageBoss) and the real CombatSystem (damageMob, which routes the dragon's id to damageBoss) are mounted
 // over a restored fight at 300 HP; the dragon's record stands at a known place; then each way the Aspect kits deal
 // damage is driven through the pure step its system runs, with the target list its system builds (bossTargets), and
-// the HP read back from the hook. The systems' own wiring (HurlSystem, SquadAISystem, ElementZoneSystem, the spell's
-// burn in EnhancedMagicSystem) runs in the browser: tests/e2e/dragon-fight.spec.js.
+// the HP read back from the hook. NOT CHECKED: that the systems themselves (HurlSystem, SquadAISystem, ElementZoneSystem,
+// the spell's burn in EnhancedMagicSystem) build that list in the running game.
 //
 // Mutation-Proof: each observed RED, an identity mutant (a comment edit) GREEN:
 //   P1 damageMob does not route the dragon's id (CombatSystem.jsx) -> every case

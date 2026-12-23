@@ -25,8 +25,8 @@ import { isAnyPanelOpen } from '../../src/ui/panelState.js';
 //
 // The subject is the real store's damage path, the real GameSystemsProvider, the real useInputManager, the real
 // ErrorBoundary and the real autosave, and in the last case the real App on a touch device with only the two 3D scenes
-// stubbed. What it does not cover: a browser's own pointer lock, which CI's e2e covers as far as Chromium can
-// (tests/e2e/death-pointer-lock.spec.js), and a real iPhone or iPad (Kevin's device run, DECISIONS item 161).
+// stubbed. What it does not cover: a browser's own pointer lock, which the specs cover as far as Chromium can
+// (tests/e2e/input-live.spec.js, gameplay-flow.spec.js), and a real iPhone or iPad (Kevin's device run, DECISIONS item 161).
 
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
 // The title's 3D diorama is a lazy R3F canvas, which throws in jsdom (no ResizeObserver) when its chunk lands: a crash page

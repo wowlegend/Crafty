@@ -30,7 +30,7 @@ import { makeCompatMouseFilter, installCompatMouseFilter, makeMouseHandlers, ins
 //   M3 plausible-wrong: the release hands a time 40 ms early (a stale stamp)   M0 identity (a comment edit) SURVIVED.
 //
 // BLIND SPOT: installPrimaryMouse is the whole DOM wiring, driven here by real window events. That Components.jsx CALLS
-// it (rather than binding its own unfiltered listener beside it) is tests/e2e/touch-hold.spec.js (F2), which taps the
+// it (rather than binding its own unfiltered listener beside it) is tests/e2e/touch-controls.spec.js, which taps the
 // real action button and reads the presses per source and the drops per type through the dev test bridge.
 
 function rig() {

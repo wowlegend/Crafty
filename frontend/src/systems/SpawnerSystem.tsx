@@ -61,7 +61,7 @@ export const SpawnerSystem = () => {
   });
 
   // DEV: the ambient refill's own pick, `n` times from the player's live position, placing nothing and spending no
-  // budget: [x, z] where the door would stand a hostile, else null (first-night.spec.js beat (g) reads the ward by it).
+  // budget: [x, z] where the door would stand a hostile, else null (tests/gates/ambient-attempts-gates reads the lantern's ward by it).
   useEffect(() => {
     registerTestHook('ambientAttempts', (n: number) => {
       const store = useGameStore.getState();

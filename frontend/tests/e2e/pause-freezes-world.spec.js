@@ -1,18 +1,14 @@
 import { test, expect } from './_fixtures.js';
-import { devices } from '@playwright/test';
 import { bootDev, startPlayActive } from './_boot.js';
 import { archetypeFor } from '../../src/game/mobArchetypes.js';
 
 // A PAUSED GAME HOLDS THE WORLD: a mob that is chasing you stops where it is, and a mob that is close enough to hit
-// you does not hit you, however long you stay paused; the moment you resume, it chases and strikes again. Both pause
-// paths the player has are driven, because the world must not care which one cleared the input gate:
-//   - desktop ESC. The browser consumes the Escape keystroke while the pointer is locked; what reaches the page is the
-//     unlock, a `pointerlockchange` event, which Components' listener turns into setActive(false). Headless Chromium
-//     holds no lock, so the spec delivers that event itself (or exits a lock it does hold): the listener and everything
-//     after it are the game's own. It does not exercise the browser's ESC-to-unlock step, which no page can observe.
-//   - the touch Pause button, tapped as a finger would (Playwright's touchscreen tap after its hit-target check).
-// Both resume through the input gate's own writer (the test bridge's forcePlay), which is where a granted lock or a tap
-// on Resume also lands; the ESC case first closes the pause panel the unlock opened, as the player does.
+// you does not hit you, however long you stay paused; the moment you resume, it chases and strikes again. The pause is a
+// desktop ESC: the browser eats the keystroke while the pointer is locked, and what reaches the page is the unlock, a
+// `pointerlockchange` event, which Components' listener turns into setActive(false). Headless Chromium holds no lock, so
+// the spec delivers that event itself (or exits a lock it does hold): the listener and everything after it are the game's
+// own. The touch Pause button clears the same gate (touch-pause-gates.test.jsx) and nothing after the gate knows which one
+// did. The resume goes through the gate's own writer (the test bridge's forcePlay), where a granted lock also lands.
 //
 // TWO HOLDS, BECAUSE MOVEMENT AND STRIKES ARE SEPARATE CHANNELS. The first pause catches a zombie mid-chase, out of
 // its reach: its position and the world clock must not move. That hold says nothing about strikes, since a mob out of
@@ -223,33 +219,6 @@ test.describe('pause freezes the world', () => {
       // resume is the player's: the panel closed, then the gate opened again.
       resume: async () => {
         await page.evaluate(() => { window.useGameStore.getState().setShowSettings(false); window.__craftyTest.call('forcePlay'); });
-        await waitActive(page, true, 'the resume did not reach the input gate');
-      },
-    });
-  });
-});
-
-test.describe('pause freezes the world on touch', () => {
-  const IPAD = devices['iPad Pro 11 landscape'];
-  test.use({ viewport: IPAD.viewport, userAgent: IPAD.userAgent, isMobile: IPAD.isMobile, hasTouch: IPAD.hasTouch, deviceScaleFactor: 1 });
-  test.setTimeout(420000);
-
-  test('the touch Pause holds the world the same way, and the resume releases it', async ({ page }) => {
-    await bootDev(page);
-    await startPlayActive(page);
-    await page
-      .waitForFunction(() => !!document.querySelector('[data-testid="touch-pause"]'), null, { timeout: 20000 })
-      .catch(() => { throw new Error('SETUP: the touch Pause button never attached'); });
-    await pauseBesideChaser(page, {
-      pause: async () => {
-        await page.locator('[data-testid="touch-pause"]').tap({ timeout: 30000 });
-        await waitActive(page, false, 'the Pause tap did not reach the input gate');
-      },
-      // Resumed through the gate's own writer, as on desktop. The paused screen's top layer here is the resume overlay,
-      // and under Chromium's touch emulation its button does not hold the gate: it reads active, then the overlay is
-      // back. The subject is the hold, so the resume control is not what this case measures.
-      resume: async () => {
-        await page.evaluate(() => window.__craftyTest.call('forcePlay'));
         await waitActive(page, true, 'the resume did not reach the input gate');
       },
     });

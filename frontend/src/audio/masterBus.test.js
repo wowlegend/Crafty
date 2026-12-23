@@ -37,6 +37,12 @@ describe('createMasterBus — the single mix bus + limiter (SFX overhaul)', () =
     expect(bus.air.frequency._calls).toEqual([[20000, 0]]);
     expect(bus.limiter._conns).toContain(ctx.destination); // limiter -> destination
   });
+  it('takes the world through one gain into the limiter and the soundtrack through another beside it', () => {
+    const ctx = fakeCtx();
+    const bus = createMasterBus(ctx);
+    expect(bus.world._conns).toEqual([bus.input]);
+    expect(bus.music._conns).toEqual([ctx.destination]);
+  });
   it('sets all 5 limiter params (brickwall-ish: threshold/knee/ratio/attack/release)', () => {
     const bus = createMasterBus(fakeCtx());
     for (const p of ['threshold', 'knee', 'ratio', 'attack', 'release']) {
