@@ -17,6 +17,8 @@ export interface Vessel {
   put(pose: VesselPose, age: number): void;
   /** Whose browser moves her now, when it is not always the leader's: that one reads, and everyone else is put. */
   pilot?(): PlayerId;
+  /** Once a step of the session, a hidden page's too, where no frame would look after her. */
+  tend?(): void;
 }
 
 const vessels = new Map<string, Vessel>();

@@ -64,6 +64,7 @@ export function createVesselSync({ host, self, peers }: { host: boolean; self: (
     /** Once a frame, before the ships are drawn. */
     tick(now: number) {
       for (const [name, vessel] of sharedVessels()) {
+        vessel.tend?.();
         const pilot = pilotOf(name);
         if (pilot === self()) {
           heard.delete(name);
