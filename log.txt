@@ -1,0 +1,3 @@
+page.waitForFunction: Timeout 10000ms exceeded.
+
+robot (phone): 0 of 0 legs, 0 min of play in 0.0 min; stopped at the start
