@@ -9,7 +9,7 @@ import { asText, limitOf, sceneOf, slowed, spare, type SpeedResult } from './res
 const many = (n: number, f: Partial<Frame> = {}): Frame[] => Array.from({ length: n }, () => ({ gap: FRAME_MS, script: 4, page: 1, ...f }));
 const result = (r: Partial<SpeedResult>): SpeedResult => ({
   at: '2026-12-23 12:00', build: 'abc', device: { name: 'iPhone', browser: 'Safari 26.3' }, screen: [956, 440, 3], api: 'WebGPU (apple)', tier: 'med', canvas: [1792, 825], shaded: [1195, 550],
-  beat: 60, cap: 60, clock: 1, scenes: [], parts: [], whole: null, tiers: [], lost: [], chips: [], sends: null, minutes: 2, ...r,
+  beat: 60, cap: 60, clock: 1, opening: null, noCard: null, scenes: [], parts: [], whole: null, tiers: [], lost: [], chips: [], sends: null, minutes: 2, ...r,
 });
 
 describe('the pictures a screen showed', () => {

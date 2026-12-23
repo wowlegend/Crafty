@@ -41,7 +41,8 @@ import { fooled, stepFields } from './fields.ts';
 import { eye, readEye } from './eye.ts';
 import { callOff, carryStep, clearSpells, held, hooks, playerBody, press, release, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
 import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
-import { friendCast } from './friends.ts';
+import { forget, shows, tellAgain, tells, type Told } from './mirror.ts';
+import type { PlayerId } from '../net/messages.ts';
 import { makeStructureProbe } from '../world/structureColliders.ts';
 import { smoulder, touch, type Way } from './states.ts';
 import { dropWalls, stepWalls } from './wall.ts';
@@ -83,6 +84,12 @@ export interface PowersDoor {
   body(): 'giant' | 'dragon' | null;
   /** A blow met the likeness that stood in for the player (Decoy). */
   fooled(at: readonly [number, number, number]): void;
+  /** What this player's powers put on stage since it was last asked, for friends' pages, and what a friend's page told of theirs (mirror.ts). */
+  tells(): Told | null;
+  tellAgain(): void;
+  shows(id: PlayerId, told: Told): void;
+  /** A friend left; with none named, all did. */
+  forget(id?: PlayerId): void;
 }
 
 const SEEN_M = 55;
@@ -103,8 +110,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
   const { world: solid, rapier } = useRapier();
   useEffect(() => {
     GameMethods.wallBetween = makeStructureProbe(solid, rapier);
-    useGameStore.setState({ friendSpell: (spell, [x, y, z], [dx, dy, dz]) => friendCast(spell, { x, y, z }, { x: dx, y: dy, z: dz }) });
-    return () => { delete GameMethods.wallBetween; useGameStore.setState({ friendSpell: null }); };
+    return () => { delete GameMethods.wallBetween; };
   }, [solid, rapier]);
   // The dragon's body is two megabytes: only who wears its Heart fetches it.
   const winged = useGameStore((s) => s.runeBook.heart === 'dragon') || (powersAsked && build.heart === 'dragon');
@@ -116,7 +122,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const door: PowersDoor = {
       press(n) { if (n === undefined) held = CAST.indexOf(inHand()); press(CAST[n ?? held!]); },
       release(n) { if (n !== undefined) release(CAST[n]); else if (held !== null) { release(CAST[held]); held = null; } },
-      releaseAll: callOff, down, meets, met, done, dodging, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win,
+      releaseAll: callOff, down, meets, met, done, dodging, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win, tells, tellAgain, shows, forget,
       rest() { awake.until = Math.min(awake.until, worldNow()); },
       body: () => (woken('giant') ? 'giant' : woken('dragon') ? 'dragon' : null),
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },
@@ -131,7 +137,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
       if (GameMethods.powers === door) delete GameMethods.powers;
       for (const off of offs) off();
       Object.assign(hooks, { thrown: () => false, arrived() {}, replaces: () => false, sent() {}, planted() {} });
-      clearSpells(); clearMoments(); clearStage();
+      clearSpells(); clearMoments(); forget(); clearStage();
       fx.dispose(); solids.dispose();
     };
   }, [fx, solids]);
@@ -181,7 +187,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     _near.length = 0;
     for (const e of mobsQuery.entities) if (alight(e, now) && e.position.distanceToSquared(camera.position) < SEEN_M * SEEN_M) _near.push(e);
     fx.step(camera, dt, _near);
-    drawHeld(fx, camera, dt);
+    drawHeld(fx, dt);
     fx.send();
     solids.step();
     shine(lights.current, now);

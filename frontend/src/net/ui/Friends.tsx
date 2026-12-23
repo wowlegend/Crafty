@@ -34,6 +34,7 @@ import { FriendLife } from './friendLife.ts';
 import { BladeTrail } from '../../render/BladeTrail.ts';
 import { FriendKite } from '../../travel/FriendKite.tsx';
 import { TALL } from '../../powers/form.ts';
+import { axeAway } from '../../arms/armsWorld.ts';
 import { WornDragon, type Flown } from '../../powers/fx/WornDragon.tsx';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture, type EmoteKind, type Picture } from './emotes.ts';
 
@@ -556,7 +557,7 @@ function Friend({ f }: { f: Known }) {
   const [winged, setWinged] = useState(false); // once seen as a dragon, its body stays at hand
   const flown = useMemo((): Flown => ({ on: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, breathes: false, threwAt: -Infinity }), []);
   const own = useMemo(() => new THREE.Color(colour), [colour]);
-  const weapon = useCallback(() => f.weapon, [f]);
+  const weapon = useCallback(() => (axeAway(f.weapon ?? undefined, f.id) ? null : f.weapon), [f]);
   const built = useShadersBuilt(body, hero, null, gltf);
   // The friend as they stand on the ship: the same record but for the place, which is their place on her decks.
   const sailor = useMemo((): Aboard => Object.assign(Object.create(f), { x: 0, y: 0, z: 0, yaw: 0, steers: false, rudder: 0 }), [f]);

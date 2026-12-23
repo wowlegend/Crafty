@@ -4,10 +4,10 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { glInfo } from '../render/glDiagnostics.ts';
 import { gpuSpeed } from '../render/deviceTest.ts';
 import { pixelBudgetDpr } from '../render/pixelBudget.ts';
-import { openCard, type Whole } from './card.ts';
+import { openCard, type Card, type Whole } from './card.ts';
 import { deviceOf } from './device.ts';
 import type { Frames } from './frames.ts';
-import { sceneOf, type SceneId, type SpeedResult } from './result.ts';
+import { openingOf, sceneOf, type SceneId, type SpeedResult } from './result.ts';
 import { home, keepUp, PLAY, settled } from './scenes.ts';
 import type { Tier } from '../render/tierGovernor.ts';
 
@@ -19,8 +19,8 @@ const store = useGameStore.getState;
 const TIER = { low: 0, med: 1, high: 2 };
 /** Seconds: a scene plays this long before it is timed, and is timed this long. */
 const LEAD = 2.5, TIMED = 12;
-/** The first one plays longer first: what a page draws for the first time it has to get ready, once. */
-const FIRST = 6;
+/** Right after Start a page gets ready what it draws for the first time. That is timed too, and told apart from steady play. */
+const OPENING = 15;
 
 export class Left extends Error {}
 
@@ -64,7 +64,8 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
     left.addEventListener('abort', off, { once: true });
   });
   const root = stage(), three = (): RootState => root.getState();
-  const card = openCard(three(), frames, { quick, left }), unfollow = frames.follow(three(), root), fed = keepUp();
+  let card = openCard(three(), frames, { quick, left });
+  const unfollow = frames.follow(three(), root), fed = keepUp();
   const tier = store().qualityTier as Tier;
   /** One picture setting from the first scene to the last, and the pace players have. */
   const pin = () => useGameStore.setState({ qualityTier: tier, frameCap: 60 });
@@ -73,7 +74,7 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
 
   const chips = async () => {
     frames.hold();
-    try { return { card: card && await gpuSpeed(navigator.gpu, frames.clock), script: scriptSpeed(frames.clock) }; } finally { frames.go(); }
+    try { return { card: card && await gpuSpeed(navigator.gpu, frames.clock).catch(() => null), script: scriptSpeed(frames.clock) }; } finally { frames.go(); }
   };
   const began = frames.clock();
   const { innerWidth: w, innerHeight: h, devicePixelRatio: dpr } = window;
@@ -83,16 +84,29 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
   };
   const result: SpeedResult = {
     at: today(), build: document.querySelector<HTMLMetaElement>('meta[name=build]')?.content.slice(0, 8) ?? 'none', device: deviceOf({ userAgent: navigator.userAgent, touchPoints: navigator.maxTouchPoints }),
-    screen: [w, h, dpr], ...drawn(), tier, beat: null, cap: 60, clock: clockStep(frames.clock), scenes: [], parts: [], whole: null, tiers: [], lost: [], chips: [], sends: null, minutes: 0,
+    screen: [w, h, dpr], ...drawn(), tier, beat: null, cap: 60, clock: clockStep(frames.clock), opening: null, scenes: [], parts: [], whole: null, noCard: null, tiers: [], lost: [], chips: [], sends: null, minutes: 0,
   };
   const wrote = () => { result.minutes = (frames.clock() - began) / 60000; result.sends = card?.sends() ?? null; keep(result); };
+
+  /** Asks the chip. One that can't be asked on this device ends no test: the rest is still worth having, and the text says why. */
+  const asked = async (ask: (c: Card) => Promise<void>) => {
+    if (!card) return;
+    const before = result.lost.length;
+    try { await ask(card); } catch (e) {
+      left.throwIfAborted();
+      await wait(0.3); // a loss is heard of a moment later, and is another matter
+      if (result.lost.length > before) throw e;
+      result.noCard = String(e instanceof Error ? e.message : e).slice(0, 120);
+      card = null;
+    }
+  };
 
   const steps: Record<Step, () => Promise<void>> = {
     walk: () => scene('walk'), fight: () => scene('fight'), night: () => scene('night'), again: () => scene('again'),
     async parts() {
       home();
       await wait(1.5);
-      if (card) Object.assign(result, await card.parts(quick ? 1 : 3));
+      await asked(async (c) => { Object.assign(result, await c.parts(quick ? 1 : 3)); });
     },
     async tiers() {
       result.chips[1] = await chips(); // before the settings that this device was not meant to draw
@@ -105,7 +119,7 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
         await wait(1);
         await settled();
         left.throwIfAborted();
-        result.tiers.push({ tier: other, card: (await card.frame(3)).card });
+        await asked(async (c) => { result.tiers.push({ tier: other, card: (await c.frame(3)).card }); });
         wrote();
       }
     },
@@ -113,13 +127,13 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
   const scene = async (id: SceneId) => {
     const end = await PLAY[id]();
     try {
-      await wait(quick ? 0.5 : id === 'walk' ? LEAD + FIRST : LEAD);
+      await wait(quick ? 0.5 : LEAD);
       frames.start();
       await wait(quick ? 2 : TIMED);
       for (let more = 0; frames.seen() < 8 && more < 40; more++) await wait(0.5); // a machine with no card draws one or two a second
       const seen = frames.stop(), put = (alone: Whole | null) => { const s = sceneOf(id, seen, alone); result.scenes = [...result.scenes.filter((x) => x.id !== id), ...(s ? [s] : [])]; wrote(); };
       put(null); // told before the chip is asked, in case the page does not live through that
-      if (card) put(await card.frame(quick ? 2 : 4));
+      await asked(async (c) => put(await c.frame(quick ? 2 : 4)));
     } finally { frames.stop(); end(); }
   };
 
@@ -130,6 +144,14 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
   const back = async () => { for (let i = 0; store().isWebGLContextLost && i < 100; i++) await wait(0.2); };
 
   try {
+    at('walk');
+    frames.start();
+    const stop = await PLAY.walk();
+    await wait(quick ? 1 : OPENING);
+    result.opening = openingOf(frames.stop());
+    stop();
+    await back();
+    await settled(quick ? 500 : 2500);
     home();
     await wait(quick ? 0.5 : 1.5);
     result.beat = Math.round(1000 / (await frames.beat(700) ?? NaN)) || null;

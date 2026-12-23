@@ -200,13 +200,20 @@ function due(sha) {
   if (Date.now() - read > 6 * TICK) { books = ledger(); read = Date.now(); }
   return room({ ...books, made: [...books.made, shown] }) && owes(books.last, sha);
 }
-/** Send a commit out: it is the game that passed as `sha`, with the switch on. */
+/** Send a commit out: it is the game that passed as `sha`, with the switch on. No landing waits for one that fails: the next
+ *  is tried when a version is due again. */
 function send(on, sha) {
-  setStatus(on, 'success', 'ci ok', `the same game as ${sha.slice(0, 10)}, which passed`);
-  publish(on);
   shown = Date.now();
   read = 0;
-  log(`${on.slice(0, 10)} goes live`);
+  try {
+    setStatus(on, 'success', 'ci ok', `the same game as ${sha.slice(0, 10)}, which passed`);
+    publish(on);
+    log(`${on.slice(0, 10)} goes live`);
+    return true;
+  } catch (e) {
+    log(`${on.slice(0, 10)} DID NOT GO LIVE: ${String(e.stderr || e.message).trim().split('\n').pop()}`);
+    return false;
+  }
 }
 /** With no car on the line, main goes live as it stands, when it is time: no landing is coming that would take it along.
  *  True when it went, or with `idle` when it is still to go: this script has nothing else to do and waits for it. */
@@ -218,7 +225,8 @@ function rest(idle = false) {
   if (!now) return true;
   git('checkout', '--quiet', '--force', '--detach', sha);
   const { on, off } = pair();
-  send(on, sha);
+  git('push', '--quiet', '--force', 'origin', `${off}:refs/live/next`); // GitHub gives a status only to a commit it has
+  if (!send(on, sha)) return false;
   setStatus(off, 'success', 'ci ok', `the same game as ${sha.slice(0, 10)}, which passed`);
   git('push', '--quiet', 'origin', `${off}:refs/heads/main`);
   return true;

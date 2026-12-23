@@ -7,11 +7,16 @@ import type { VoiceName } from '../audio/voiceNames.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import type { Tint } from './elements.ts';
+import { TINTS, type Tint } from './elements.ts';
 import { eye } from './eye.ts';
+import { NOTE, noteOf } from './notes.ts';
+import { aside, stage } from './stage.ts';
 
 const S = () => useGameStore.getState();
-export const sound = (name: VoiceName, p: Point, rate = 1, m = 40) => S().playSpatialSound?.(name, [p.x, p.y, p.z], rate, m);
+export const sound = (name: VoiceName, p: Point, rate = 1, m = 40) => {
+  if (noteOf(name) >= 0) aside(() => [NOTE.sound, noteOf(name), p.x, p.y, p.z, rate, m]);
+  S().playSpatialSound?.(name, [p.x, p.y, p.z], rate, m);
+};
 /** 1 at the eye, 0 from 24 metres on. */
 const nearness = (at: Point) => Math.max(0, 1 - Math.hypot(at.x - eye.at.x, at.y - eye.at.y, at.z - eye.at.z) / 24);
 
@@ -22,18 +27,25 @@ let stopped = -Infinity, burstAt = -Infinity;
 /** Stand still for a blink: once for all that goes off together, or a chain would be a stutter. */
 export function stop(ms: number) {
   const now = performance.now();
-  if (now - stopped < 260) return;
+  if (stage.theirs || now - stopped < 260) return; // a friend's blow holds nobody else still
   stopped = now;
   S().triggerHitstop?.(ms * (S().juiceIntensity ?? 1));
 }
+/** What a friend's blow does to this player's view, of what it does to theirs. */
+const THEIRS = 0.45;
+/** Heard here, and told to friends as one: `f` is its parts. */
+function whole(note: () => readonly number[], f: () => void) { aside(note); const was = stage.hush; stage.hush = true; f(); stage.hush = was; }
+const near = (at: Point) => nearness(at) * (stage.theirs ? THEIRS : 1);
 /** What a body held goes off at `at`: `size` 1 to 3. */
 export function goesOff(el: Tint, size: number, at: Point) {
-  const k = nearness(at), now = worldNow(), first = now - burstAt > 120, heard = el === 'dust' ? 'steel' : el;
+  const k = near(at), now = worldNow(), first = now - burstAt > 120, heard = el === 'dust' ? 'steel' : el;
   burstAt = now;
-  if (fightLine.hear) fightLine.hear.burst(heard, first ? size : Math.max(1, size - 1), [at.x, at.y, at.z]);
-  else sound(OLD[el][0], at, OLD[el][1] - 0.1 * size, 55);
-  if (el === 'storm' && size > 1) sound('thunder', at, 1.5 - 0.2 * size, 60);
-  if (el === 'fire') sound('ignite', at, 0.8, 40);
+  whole(() => [NOTE.goesOff, TINTS.indexOf(el), at.x, at.y, at.z, size], () => {
+    if (fightLine.hear) fightLine.hear.burst(heard, first ? size : Math.max(1, size - 1), [at.x, at.y, at.z]);
+    else sound(OLD[el][0], at, OLD[el][1] - 0.1 * size, 55);
+    if (el === 'storm' && size > 1) sound('thunder', at, 1.5 - 0.2 * size, 60);
+    if (el === 'fire') sound('ignite', at, 0.8, 40);
+  });
   if (k <= 0) return;
   S().triggerCameraShake?.((0.9 + 0.6 * size) * k);
   if (first) stop((38 + 24 * size) * (0.4 + 0.6 * k));
@@ -53,8 +65,8 @@ export function slash(size: number, from: Point) {
 }
 /** Something heavy strikes the ground. */
 export function pounds(at: Point, force: Force) {
-  const k = nearness(at);
-  if (fightLine.hear) fightLine.hear.wall(force, [at.x, at.y, at.z], 1.3); else sound('slam', at, 1.2 - 0.1 * force, 40);
+  const k = near(at);
+  whole(() => [NOTE.pounds, force, at.x, at.y, at.z], () => { if (fightLine.hear) fightLine.hear.wall(force, [at.x, at.y, at.z], 1.3); else sound('slam', at, 1.2 - 0.1 * force, 40); });
   S().triggerCameraShake?.(0.5 * force * k);
   if (force > 3) stop(18 * force * k);
 }

@@ -19,6 +19,7 @@ import { canPlayerDamage } from '../combat/targeting.ts';
 import { feetUnderEye } from '../combat/blowPath.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
 import { deeds } from '../game/playerDeeds.ts';
+import { me } from '../net/players.ts';
 import { net } from '../net/role.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { getInput } from '../input/inputState.ts';
@@ -31,7 +32,7 @@ import { along, grow, inOpen, lightUp, mayHold, nearDragon, nearest, opens, ring
 import { bites, goesOff, pounds, slash, sound, stop } from './weight.ts';
 import { build, woken } from './build.ts';
 import { ELEMENT_AT } from './book.ts';
-import { flights, later, lay, middle, patches, show, type Flight } from './stage.ts';
+import { clearOwn, flights, later, lay, middle, patches, show, stage, stand, type Flight, type Mirrored } from './stage.ts';
 
 /** What each costs. A stream's is a second of it; a great one's is on top of the quick one that began it. */
 export const COST: Readonly<Record<Cast, { quick: number; great: number }>> = Object.freeze({
@@ -188,7 +189,7 @@ function stream() {
 const DOWN = { x: 0, y: -1, z: 0 };
 const RIDGE = { m: 11, everyM: 1.15, mps: 26, worth: 1.5, standsMs: 7000 };
 /** Ice standing out of the ground: what blocks and what is stood on (wall.ts gives each its body). */
-export interface Spike extends Point { from: number; until: number; yaw: number; h: number; seed: number }
+export interface Spike extends Point, Mirrored { from: number; until: number; yaw: number; h: number; seed: number }
 export const spikes: Spike[] = [];
 function ridge() {
   const flat = Math.hypot(eye.dir.x, eye.dir.z) || 1;
@@ -216,8 +217,7 @@ function ridge() {
     const at = { x, y, z };
     later((m / RIDGE.mps) * 1000, () => {
       const now = worldNow();
-      if (spikes.length > 26) spikes.shift();
-      spikes.push({ ...at, from: now, until: now + RIDGE.standsMs, yaw: Math.atan2(dx, dz), h: 1.3 + 0.9 * Math.min(1, i / 5) + 0.3 * Math.sin(i * 2.4), seed: Math.random() });
+      stand(spikes, 26, { ...at, from: now, until: now + RIDGE.standsMs, yaw: Math.atan2(dx, dz), h: 1.3 + 0.9 * Math.min(1, i / 5) + 0.3 * Math.sin(i * 2.4), seed: Math.random() });
       show('spike', 'frost', at, 500, 1.2);
       if (i % 2 === 0) sound('blockBreak', at, 1.5, 25);
       for (const e of inOpen({ x, y: at.y + 0.9, z }, 1.5, 3)) {
@@ -341,8 +341,7 @@ function castQuick(el: Cast) {
   if (!pay(COST[el].quick)) { notifyDenied('no-mana'); return false; }
   nextQuick = now + PACE_MS;
   setsOut();
-  // A friend is shown a bolt only when one left the hand: a rune may have kept the spell.
-  if (!hooks.thrown(el)) { QUICK[el](); net.cast?.(SPELL[el], eye.hand, eye.dir); }
+  if (!hooks.thrown(el)) QUICK[el]();
   cast(el);
   return true;
 }
@@ -529,22 +528,37 @@ function endHeavy(f: Flight) {
   show('burst', 'dust', at, 420, 2);
   show('ring', f.el === 'dust' ? 'steel' : f.el, { ...at, y: (floorAt(f.x, f.z, f.y + 0.5) ?? f.y) + 0.03 }, 460, r * 1.4);
   pounds(at, f.kind === 'rock' ? 4 : 3);
+  if (!f.worth) return;
   for (const e of inOpen(at, r, 3)) { if (f.hit.has(e.id)) continue; world.hurt(e, world.blow(f.by) * f.worth * 0.8, { el, by: f.by, force: 4, from: at, toss: 1.2, stagger: 700 }); if (el) lightUp(e, el, f.by); }
 }
 
 const inGround = (f: Flight) => { const g = floorAt(f.x, f.z, f.y); return g !== null && f.y <= g + 0.15; };
 /** A mission's own thing takes what flies into it as one blow, however long it is inside. */
-const ringsIt = (f: Flight) => !f.rang && (f.rang = rings(f));
+const ringsIt = (f: Flight) => !!f.worth && !f.rang && (f.rang = rings(f));
 /** Whom it can meet: anyone a blade can. What is wide goes over the animals. */
 const wideMeets = (e: Mob) => mayHold(e) || (!!e.crusted && canPlayerDamage(e));
 /** What counts in a friendly battle: the spells everyone has, and nothing a rune throws. */
 const duels = (f: Flight) => f.by === 'player' && !f.rival && f.el !== 'steel' && (f.kind === 'ball' || f.kind === 'spear' || f.kind === 'star' || f.kind === 'rock');
 
+/** One frame of what flies. A friend's, worth nothing here, flies and bursts as it does for them; and this player's own does on every friend's page. */
+/** And whether a rival's has met this player, on whose page it is only seen: theirs says what it took. */
+function meetsMe(f: Flight) {
+  if (f.theirs === undefined || f.rival || !net.rivals?.().length) return false;
+  const p = me();
+  return Math.hypot(p.x - f.x, p.y - 0.6 - f.y, p.z - f.z) <= f.r + 0.8;
+}
+
 export function stepFlights(dt: number) {
+  followFlights(dt);
+  stage.hush = stage.theirs = false;
+}
+function followFlights(dt: number) {
   if (dt <= 0) return;
   const now = worldNow();
   for (let i = flights.length - 1; i >= 0; i--) {
     const f = flights[i];
+    stage.theirs = f.theirs !== undefined;
+    stage.hush = stage.theirs || !!f.told; // one that ends before friends heard of it is told by its end
     const n = Math.max(1, Math.ceil((Math.hypot(f.vx, f.vy, f.vz) * dt) / 0.45));
     if (f.kind === 'ball' || f.kind === 'seed') f.vy -= 5 * dt;
     if (f.kind === 'rock') f.vy -= 13 * dt;
@@ -554,7 +568,7 @@ export function stepFlights(dt: number) {
     for (let k = 0; k < n && !f.over; k++) {
       const x = f.x, y = f.y, z = f.z, walled = (k + 1) * one >= wall;
       f.x += (f.vx * dt) / n; f.y += (f.vy * dt) / n; f.z += (f.vz * dt) / n;
-      if (duels(f) && meetsRival(f, f, f.kind === 'star' ? 1.6 : f.r + 1)) {
+      if ((duels(f) && meetsRival(f, f, f.kind === 'star' ? 1.6 : f.r + 1)) || meetsMe(f)) {
         f.rival = true;
         if (f.kind === 'ball') { endBall(f); break; }
         if (f.kind === 'star') { endStar(f); break; }
@@ -586,8 +600,8 @@ export function stepFlights(dt: number) {
         if (f.hit.has(e.id) || Math.abs(chest(e).y - f.y) > heightOf(e) * 0.75 + f.r || !opens(f, e)) continue;
         f.hit.add(e.id);
         if (f.kind === 'ball') { endBall(f, e); break; }
-        if (!f.worth) { show('burst', f.el, chest(e), 260, 0.8); continue; }
-        if (e.crusted) { world.hurt(e, 1, { el: null, by: f.by }); show('burst', f.el, f, 260, 0.9); f.over = true; break; }
+        if (!f.worth && !e.crusted) { show('burst', f.el, chest(e), 260, 0.8); if (f.kind === 'rock') { f.vx *= 0.75; f.vz *= 0.75; } if (f.kind === 'seed') { f.over = true; break; } continue; }
+        if (e.crusted) { if (f.worth) world.hurt(e, 1, { el: null, by: f.by }); show('burst', f.el, f, 260, 0.9); f.over = true; break; }
         if (f.kind === 'seed') { hooks.planted(e, f.el as Cast, f.size); world.hurt(e, world.blow(f.by) * f.worth, { el: f.el as Cast, by: f.by, force: 1 }); lightUp(e, f.el as Cast, f.by, 0.5); f.over = true; break; }
         if (f.kind === 'spear' && f.el === 'steel') { world.hurt(e, world.blow(f.by) * f.worth, { el: null, by: f.by, force: 2 }); show('burst', 'steel', chest(e), 240, 0.8); continue; }
         if (f.kind === 'spear') {
@@ -612,6 +626,7 @@ export function stepFlights(dt: number) {
         }
       }
       if (!f.over && f.worth && f.dragon !== true && woundDragon(f, f.r, world.blow(f.by) * f.worth * 1.2, f.el)) { f.dragon = true; if (f.kind === 'ball') endBall(f); }
+      if (!f.over && f.theirs !== undefined && f.kind === 'ball' && nearDragon(f, f.r)) endBall(f);
     }
     if (f.kind === 'star' && !f.over) {
       if (f.worth) for (const e of nearest(f, f.r, undefined, 5)) {
@@ -631,7 +646,7 @@ export function stepPatches() {
   for (let i = patches.length - 1; i >= 0; i--) {
     const p = patches[i];
     if (now > p.until) { patches.splice(i, 1); continue; }
-    if (now < p.tick) continue;
+    if (now < p.tick || p.theirs !== undefined) continue;
     p.tick = now + 400;
     for (const e of nearest(p, p.r, undefined, 2)) lightUp(e, p.el, p.by, p.el === 'frost' ? 0.2 : 0.5);
   }
@@ -641,6 +656,6 @@ export function stepPatches() {
 export function clearSpells() {
   callOff();
   step.on = false;
-  spikes.length = 0;
+  clearOwn(spikes);
   nextQuick = streamed = rangAt = 0;
 }

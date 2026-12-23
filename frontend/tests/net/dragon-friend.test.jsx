@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from 'vitest';
 import { mountBoss } from '../_support/mountBoss.jsx';
 import { setNetRole, net } from '../../src/net/role.js';
-import { setFriends } from '../../src/net/players.js';
+import { setAway, setFriends } from '../../src/net/players.js';
 import { dragonFeed } from '../../src/net/dragonFeed.js';
 import { worldNow } from '../../src/game/worldClock.js';
 
@@ -104,6 +104,28 @@ describe('the dragon on the leader\'s screen', () => {
     await run(120);
     expect(told[0]).toEqual(['fireball', [0, GROUND, 7]]);
     expect(Math.hypot(boss.posRef.current[0], boss.posRef.current[2] - 7), 'it circles the friend').toBeLessThan(24);
+    expect(hits).toEqual([]);
+  });
+
+  it('flies on while the leader looks at another tab: at the friend, never at the leader, with its moves told in time', async () => {
+    setNetRole('host');
+    // The leader stands under it, looking elsewhere (their page is away), and the friend further off.
+    setFriends([{ id: 1, self: false, alive: true, x: 0, y: GROUND + EYE, z: -9 }], 0);
+    setAway(true);
+    const told = [];
+    net.dragonMove = (m, aim, ms) => told.push([m, aim, ms]);
+    await run(2);
+    let flown = 0, was = [...boss.posRef.current];
+    for (let i = 0; i < 400; i++) {
+      await boss.beat();
+      const at = boss.posRef.current;
+      flown += Math.hypot(at[0] - was[0], at[2] - was[2]);
+      was = [...at];
+    }
+    setAway(false);
+    expect(flown, 'it hung in the air').toBeGreaterThan(20);
+    expect(told.length).toBeGreaterThan(3);
+    for (const [, aim, ms] of told) { expect(aim).toEqual([0, GROUND, -9]); expect(ms).toBeGreaterThan(300); }
     expect(hits).toEqual([]);
   });
 });
