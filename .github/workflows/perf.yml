@@ -1,0 +1,53 @@
+name: perf (real GPU)
+
+# What a player waits for and what a frame costs, on the runner whose browser draws on a real GPU (look.yml says why
+# macos-26). frontend/scripts/perf/play-perf.mjs measures; nothing here judges, so it is not a required check. The
+# numbers are the job's log, since a cloud session can read a log and not an artifact. A paravirtual GPU on three cores
+# is slower than a player's machine: read a change against the run before it, not against 60 frames a second.
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['.github/workflows/perf.yml', 'frontend/scripts/perf/**', 'frontend/src/**', 'frontend/index.html', 'frontend/vite.config.js', 'frontend/package-lock.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  measure:
+    name: play perf (${{ matrix.what }})
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [numbers, profile]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: npm run build
+        env:
+          CRAFTY_READABLE: ${{ matrix.what == 'profile' && '1' || '' }}
+      - name: Load, walk, night and stream
+        if: matrix.what == 'numbers'
+        run: node scripts/perf/play-perf.mjs --tier high
+      - name: The medium tier
+        if: matrix.what == 'numbers'
+        run: node scripts/perf/play-perf.mjs --tier med --only walk,night,stream
+      - name: Which functions the main thread's time goes to
+        if: matrix.what == 'profile'
+        run: node scripts/perf/play-perf.mjs --tier high --only walk,night,stream --profile
