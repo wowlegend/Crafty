@@ -166,7 +166,7 @@ async function main() {
       if (Math.abs(is.dots / was.dots - 1) > 0.05) faults.push(`the picture went from ${was.dots.toFixed(2)} to ${is.dots.toFixed(2)} dots a pixel`);
       const file = pictures ? await shoot(`turned ${way} ${name}`, 0) : null;
       await page.evaluate(() => { document.documentElement.style.opacity = ''; });
-      faults.push(...await page.evaluate(screenFaults, { root: SCREEN, touch: true, zh: false, keep: [], safe: way === 'upright' ? upright : safe }));
+      faults.push(...await page.evaluate(screenFaults, { root: SCREEN, touch: true, zh: false, keep: [], buttons: true, safe: way === 'upright' ? upright : safe }));
       await page.evaluate(() => window.__robot.blind(true));
       turned.push({ name, way, dots: is.dots, faults, file });
       console.log(`  turned ${way} ${name}: ${faults.length ? faults.join('; ') : `nothing wrong, ${is.dots.toFixed(2)} dots a pixel`}`);

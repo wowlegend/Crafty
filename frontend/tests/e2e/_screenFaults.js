@@ -3,13 +3,13 @@
 //   cut       it runs past the edge of what holds it, or of the screen, and nothing there scrolls to it
 //   short     it ends in an ellipsis
 //   covered   something solid is painted over its middle
-//   crossed   two texts are painted over each other
+//   crossed   two texts are painted over each other, or (`buttons`, for the game's own screen) a button and a text that is not its own
 //   small     its letters are under 10 px, or on touch the button is under 24 px a side
 //   faint     its contrast on a plain ground is under 3 to 1
 //   under     it lies under a phone's notch, its round corners or its home bar (`safe`, the insets, px)
 //   words     a string's key, a code name, an empty place in a sentence; English in the Chinese game; a mouse or a key on touch
 /** @returns {string[]} */
-export function screenFaults({ root, touch, zh, keep, safe = null }) {
+export function screenFaults({ root, touch, zh, keep, safe = null, buttons = false }) {
   const W = innerWidth, H = innerHeight;
   const all = document.createElement('style');
   all.textContent = '*, *::before, *::after { pointer-events: auto !important; transition: none !important; }';
@@ -157,6 +157,7 @@ export function screenFaults({ root, touch, zh, keep, safe = null }) {
       if (b.gone) continue;
       const by = over(el, (b.l + b.r) / 2, (b.t + b.b) / 2);
       if (by) out.add(`covered: the button ${label(el)} by ${label(by)}`);
+      if (buttons) for (const q of lines) if (!el.contains(q.el) && Math.min(b.r, q.r) - Math.max(b.l, q.l) > 4 && Math.min(b.b, q.b) - Math.max(b.t, q.t) > 4) out.add(`crossed: ${label(q.el)} and the button ${label(el)}`);
       const lost = edge(b, el);
       if (lost) out.add(`under: the button ${label(el)} by the phone's ${lost} edge`);
       if (touch && Math.min(r.width, r.height) < 24 && !(el.tagName === 'A' && getComputedStyle(el).display === 'inline')) out.add(`small: a ${Math.round(r.width)}x${Math.round(r.height)} button, ${label(el)}`);
