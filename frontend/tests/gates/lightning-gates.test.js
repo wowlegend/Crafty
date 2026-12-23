@@ -14,7 +14,6 @@ import { BLOCK_ID } from '../../src/world/blockIds.js';
  * Mutation-Proof: via scripts/dev/mutate.sh, each observed RED:
  *   N1 the strike floor dropped (strikes may come back to back) -> the spacing case
  *   N2 plausible-wrong: thunder delay in the wrong unit (m / 343, seconds read as ms) -> the delay case
- *   N3 the capture gate dropped -> the no-strike case
  *   N4 the envelope never returns to dark -> the envelope case
  *   N5 the juice dial ignored (0 still flashes — the photosensitivity control) -> the dial case
  *   and N0, an identity mutant (a comment edit in lightning.js, same harness and batch), SURVIVED.
@@ -38,17 +37,16 @@ const seeded = (seed) => () => { seed = (seed * 16807) % 2147483647; return (see
 describe('the schedule', () => {
   it('never closer than the floor, never further than floor + spread, averaging inside the band', () => {
     const rng = seeded(7);
-    const gaps = Array.from({ length: 2000 }, () => nextStrikeIn(rng, { storm: true, capture: false }));
+    const gaps = Array.from({ length: 2000 }, () => nextStrikeIn(rng, { storm: true }));
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(MIN_STRIKE_GAP_MS);
     expect(Math.max(...gaps)).toBeLessThanOrEqual(MIN_STRIKE_GAP_MS + STRIKE_SPREAD_MS);
     const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
     expect(mean).toBeGreaterThan(8000);
     expect(mean).toBeLessThan(20000);
   });
-  it('no strike in a clear sky, and none under capture — even in a storm', () => {
+  it('no strike in a clear sky', () => {
     const rng = seeded(3);
-    expect(nextStrikeIn(rng, { storm: false, capture: false })).toBe(Infinity);
-    expect(nextStrikeIn(rng, { storm: true, capture: true })).toBe(Infinity);
+    expect(nextStrikeIn(rng, { storm: false })).toBe(Infinity);
   });
 });
 

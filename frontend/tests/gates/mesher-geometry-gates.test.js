@@ -161,8 +161,7 @@ describe('greedy mesher — geometry contract', () => {
   });
 
   it('is deterministic — the same input yields byte-identical output', () => {
-    // Capture-determinism is load-bearing for the visual gate; a mesher that varies run to run would
-    // make every baseline flaky in a way that reads as a rendering bug.
+    // A mesher that varies run to run would read as a rendering bug.
     const a = generateMesh(3, -2, slab(5));
     const b = generateMesh(3, -2, slab(5));
     expect(Array.from(a.positions)).toEqual(Array.from(b.positions));

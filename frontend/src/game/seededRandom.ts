@@ -1,6 +1,5 @@
 // seededRandom.ts: keyed [0, 1) streams. One key gives one repeatable sequence, and distinct keys give independent ones.
-// Pure, with no game state, so the capture layer (devtest/captureMode.js) and the run's seed (game/simRandom.js) share
-// it without either importing the other.
+// Pure, with no game state, so what is drawn and the run's seed (game/simRandom.js) share it.
 
 const BASE_SEED = 0x9e3779b9; // golden-ratio constant, fixed across all runs
 

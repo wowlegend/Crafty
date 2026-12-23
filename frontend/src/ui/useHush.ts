@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { isCaptureMode } from '../devtest/captureMode.js';
 import { stance } from '../game/stanceState.ts';
 
 /** How long a player stands and only looks before the screen clears for the view. */
@@ -32,7 +31,7 @@ export function useHush(live: boolean, touch: boolean): boolean {
     for (const e of wakes) window.addEventListener(e, wake, { capture: true, passive: true });
     const id = setInterval(() => {
       const s = useGameStore.getState();
-      const calm = !isCaptureMode() && atEase(s, stance.engaged || (!!s.giantFight && s.missionHere === 'giant'), touch);
+      const calm = atEase(s, stance.engaged || (!!s.giantFight && s.missionHere === 'giant'), touch);
       if (!calm) wake();
       else if (!down.size && performance.now() - since >= HUSH_MS) setHush(true);
     }, LOOK_EVERY_MS);

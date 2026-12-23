@@ -1,7 +1,7 @@
 // BeastAvatar.tsx: the beast its player has become, mounted at the player's body (player/Player.tsx), and the three beats of the
 // change (game/beastMorph.js): a glow that grows while the roar is held, a flash that covers the swap, the beast growing out of
 // it. The body itself is render/BeastBody.tsx. Draws nothing while the player is themselves.
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
@@ -14,8 +14,7 @@ import { deeds } from '../game/playerDeeds.js';
 import { realDelta } from '../game/worldClock.js';
 import { PooledLight } from './lightPool.jsx';
 import { ANTICIPATION_SEC } from '../game/beastTransform.js';
-import { MORPH_SEC, BURST_SEC, morphEntrance, burstFlash, chargeGlow } from '../game/beastMorph.js';
-import { isCaptureMode } from '../devtest/captureMode';
+import { morphEntrance, burstFlash, chargeGlow } from '../game/beastMorph.js';
 
 const CHARGE_OPACITY = 0.85;
 const _feet = new THREE.Vector3();
@@ -78,19 +77,11 @@ export function BeastAvatar() {
   const reader = useMemo(makeReader, []);
   const { camera } = useThree();
 
-  // Where it renders, for a capture that frames it: under paused physics the body and what is drawn of it part ways.
-  useEffect(() => {
-    if (!element) return undefined;
-    useGameStore.setState({ beastGroupRef: group });
-    return () => useGameStore.setState({ beastGroupRef: null });
-  }, [element]);
-
   useFrame((state, delta) => {
-    const still = isCaptureMode();
     const now = state.clock.elapsedTime;
     if (charge.current && chargeEl) {
       if (clock.charged < 0) clock.charged = now;
-      const glow = chargeGlow(still ? 1 : Math.min(1, (now - clock.charged) / ANTICIPATION_SEC));
+      const glow = chargeGlow(Math.min(1, (now - clock.charged) / ANTICIPATION_SEC));
       charge.current.scale.setScalar(glow.scale);
       (charge.current.material as THREE.Material).opacity = CHARGE_OPACITY * (0.35 + 0.65 * glow.intensity);
     } else clock.charged = -1;
@@ -103,11 +94,11 @@ export function BeastAvatar() {
     g.rotation.y = yaw + Math.PI; // the camera looks down -Z, the beast faces +Z
     g.getWorldPosition(_feet);
     reader.step(_feet, yaw, realDelta(delta), ms, element);
-    const age = still ? MORPH_SEC + 1 : now - clock.born;
+    const age = now - clock.born;
     grows.current.scale.setScalar(morphEntrance(age).scale);
     const b = burst.current;
     if (b) {
-      const f = burstFlash(still ? BURST_SEC + 1 : age);
+      const f = burstFlash(age);
       b.visible = f.active && !followHoldsView();
       if (f.active) { b.scale.setScalar(f.scale); (b.material as THREE.Material).opacity = f.opacity; }
     }
@@ -126,7 +117,7 @@ export function BeastAvatar() {
         </mesh>
       )}
       {element && (
-        <group ref={group} position={[0, FEET_OFFSET, 0]}>
+        <group ref={group} name="beast" position={[0, FEET_OFFSET, 0]}>
           <group ref={grows} position={[0, formLift(element), 0]}>
             <BeastBody element={element} legend={legend} read={() => reader.out} seen={(cam) => !!group.current && !fromWithin(group.current, cam, BEASTS[element].reach)} />
             <mesh ref={burst} position={BEASTS[element].heart as unknown as THREE.Vector3Tuple} renderOrder={4} visible={false}>

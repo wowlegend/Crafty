@@ -6,7 +6,7 @@ describe('playerPoint (W3-A B1): the body\'s eye for the systems that follow the
   afterEach(() => clearPlayerPoint());
   const camera = { x: 9, y: 9, z: 9 };
 
-  it('reads the camera while unset (capture, a lookbook pose, no player)', () => {
+  it('reads the camera while unset (a lookbook pose, no player)', () => {
     expect(playerPoint(camera)).toBe(camera);
   });
 

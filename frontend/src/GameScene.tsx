@@ -40,7 +40,7 @@ import { packWith } from './render/packer.ts';
 import { ChainDrawsAlone, NodePostFxSlot, PostFxSlot } from './render/postFxSlot.jsx';
 import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
-import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
+import { usePixelBudgetDpr, upscaledDpr } from './render/pixelBudget.js';
 import { leftTier } from './render/deviceTier.ts';
 import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.js';
 import { registerTestHook } from './devtest/testBridge.ts';
@@ -67,7 +67,7 @@ const CoopScene = lazySlot(() => import('./net/ui/CoopScene.tsx').then((m) => ({
 
 
 // Desktop mouse-look: attach our own pointer-lock look handler to the live R3F camera (replaces drei's
-// pointer-lock controls). Suppressed in capture mode (the harness pins the camera). Renders nothing.
+// pointer-lock controls). Renders nothing.
 // PointerLook extracted -> src/render/PointerLook.ts (v6 de-monolith A2.4).
 
 // The renderer's construction options. Built once: R3F reads `gl` only when it creates the renderer.
@@ -107,14 +107,7 @@ export const GameScene = React.memo(function GameSceneRender({
   showStats
 }: SceneProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null); // the WebGL canvas (set in onCreated) — the element we pointer-lock
-  // Dev capture mode: freeze the physics simulation so the scene is byte-stable.
-  // Always false in normal gameplay -> Physics runs exactly as before.
-  const isCaptureMode = useGameStore(state => state.isCaptureMode);
-  // Studio-card captures (character/boss/spell-cast close-ups) suppress the explore-scene
-  // motes so the warm cloud doesn't drift across the framed hero. Always false in gameplay
-  // (a mount toggle that flips only during capture setup, never in the hot loop).
   const withFriends = useGameStore((s) => s.withFriends);
-  const captureStudio = useGameStore((s) => s.captureStudio);
   const qualityTier = useGameStore((s) => s.qualityTier);
   const dragonDying = useGameStore((s) => s.dragonDying);
   // (sunAboveHorizon is no longer subscribed here: it used to re-render this scene to mount/unmount the GodRays pass at
@@ -124,17 +117,17 @@ export const GameScene = React.memo(function GameSceneRender({
   const titleCovering = useGameStore((s) => s.titleCovering);
   const drawn = useGameStore((s) => s.worldDrawn); // until then a frame's length says how long shaders take to build
   const titleIdle = useIdle(titleCovering, TITLE_IDLE_MS);
-  // How often this canvas draws — render/canvasPace.js, the one decision (the harnesses step or time their own frames).
+  // How often this canvas draws — render/canvasPace.js, the one decision.
   // A panel's scrim (MenuSystem publishes it) paces the canvas to 30; an unfocused desktop window to 10 (item g).
   const panelCovering = useGameStore((s) => s.panelCovering);
   const [finePointer] = useState(() => !readDeviceSignals().coarsePointer);
   const focused = useWindowFocused({ finePointer });
   // A player who asked for friends keeps the full rate there: a friend can come in, or be in, while they look at another window.
-  const pace = paceFor({ frameCap, titleCovering, titleIdle, panelCovering, unfocused: !focused && !withFriends, harness: isCaptureMode });
-  // The PLAYER's frame cap in force, for the Show Stats readout (render/FrameStats.jsx): the setting, unless a harness
-  // steps its own frames. Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
+  const pace = paceFor({ frameCap, titleCovering, titleIdle, panelCovering, unfocused: !focused && !withFriends });
+  // The PLAYER's frame cap in force, for the Show Stats readout (render/FrameStats.jsx): the setting.
+  // Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
   // which the readout's own drawn-frame count already shows, and the cap line names the setting that play will run at.
-  const capActive = frameCap > 0 && !isCaptureMode;
+  const capActive = frameCap > 0;
   const q = TIERS[qualityTier as keyof typeof TIERS] || TIERS.low;
   const budgetDpr = usePixelBudgetDpr(qualityTier);
   // Where WebGPU itself draws, three's TAAU rebuilds the frame (render/nodePostFx.jsx): the canvas draws up to UPSCALE
@@ -241,10 +234,10 @@ export const GameScene = React.memo(function GameSceneRender({
         // version did exactly that — the e2e read 'always' under a 60 cap). FrameCap only paces the renders.
         frameloop={pace.loop}
         // THE PIXEL BUDGET (render/pixelBudget.js): the tier names the pixels it can afford, the window decides the
-        // ratio, recomputed on resize. Capture keeps the legacy [1, 2] range its baselines were shot under.
+        // ratio, recomputed on resize.
         // e2eDpr (devtest/e2eDpr.js): the e2e suite's pixel-ratio cap, a no-op outside it. It wraps the whole expression,
         // so every leg is capped and the cap applies after the budget.
-        dpr={e2eDpr(isCaptureMode ? [1, CAPTURE_DPR_CAP] : liveDpr)}
+        dpr={e2eDpr(liveDpr)}
         className="w-full h-full"
         // `?renderer=webgpu` (render/rendererBackend.js): the same options, given to three's WebGPURenderer by an async
         // factory R3F awaits, fetched only then. Without the flag R3F builds its WebGLRenderer from them, as always.
@@ -330,7 +323,7 @@ export const GameScene = React.memo(function GameSceneRender({
         }}
       >
         <WorldClockTicker />
-        {/* render/canvasPace.js `governor`: never under the capture harness, and never behind the title,
+        {/* render/canvasPace.js `governor`: never behind the title,
             whose own pace it would read as a slow machine. Unmounted there, so play starts it fresh. */}
         {pace.governor && (
           // S2-A-M4a: tier recovery. Previously onDecline ratcheted the tier ONE-WAY toward
@@ -350,8 +343,7 @@ export const GameScene = React.memo(function GameSceneRender({
           //      useGameStore selector + count-keyed useMemos) -> it re-thins/restores on a runtime tier
           //      change. RESOLVED; only (1)+(2) remain as real-device S3 tuning residues.
           // So onIncline ADDS recovery (the ratchet is no longer strictly one-way at the happy
-          // path) but is not yet bulletproof. The whole monitor stays inside !isCaptureMode so
-          // the deterministic forced-high capture path is never perturbed by recovery logic.
+          // path) but is not yet bulletproof.
           // flipflops REMOVED 2026-09-22 (was 3), restoring drei's own default of Infinity.
           // Read from the installed drei source: `flipflops = Infinity` IS the default, and the sampler opens
           // with `if (api.fallback) return;` under the comment "If the fallback has been reached do not continue
@@ -404,7 +396,7 @@ export const GameScene = React.memo(function GameSceneRender({
         <LanternLights />
 
         {/* W2 ocean: the stylized tropical-toon Gerstner water plane (replaces the old voxel water
-            tops -- the mesher no longer emits water faces). Capture-frozen wave phase. */}
+            tops -- the mesher no longer emits water faces). */}
         <Ocean />
 
         {/* The far horizon: land and sea beyond the loaded chunks, sunk under them, from the same surface
@@ -412,13 +404,11 @@ export const GameScene = React.memo(function GameSceneRender({
         <FarFieldSlot renderDistance={renderDistance} />
 
         {/* S1-D-M3: always-on warm light motes (spec §5① "drifting light motes").
-            Tier-gated count; capture-frozen drift; mood-tinted. Suppressed in the
-            sky-studio subject cards (captureStudio) so the cloud doesn't bleed across
-            the framed hero — it stays on in gameplay + all in-world capture frames. */}
-        {!captureStudio && <LightMotes count={q.moteCount} />}
+            Tier-gated count; mood-tinted. */}
+        <LightMotes count={q.moteCount} />
 
         <WeatherSystem />
-        {/* Storm lightning (EXTERNAL-BASELINE-R2 #4): flash + thunder while a storm is on; inert under capture. */}
+        {/* Storm lightning (EXTERNAL-BASELINE-R2 #4): flash + thunder while a storm is on. */}
         <LightningDriver />
 
         {/* Desktop mouse-look — our own pointer-lock handler (src/input/pointerLook.js), replacing drei's
@@ -434,7 +424,7 @@ export const GameScene = React.memo(function GameSceneRender({
 
         <Suspense fallback={null}>
           <ScatterView />
-          <Physics gravity={[0, -30, 0]} paused={isCaptureMode}>
+          <Physics gravity={[0, -30, 0]}>
             <SpatialAudioController />
             <MinecraftWorld />
 

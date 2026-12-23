@@ -53,7 +53,7 @@ function bootAndArrive() {
   useGameStore.setState(useGameStore.getInitialState(), true);
   const booted = bootWorld({ store: useGameStore, session: sessionStorage, saves: worldSaves });
   expect(booted, 'SETUP: the boot did not load the slot').toEqual({ kind: 'world', id: ID });
-  useGameStore.setState({ addNotification: vi.fn(), getMobGroundLevel: null, isCaptureMode: false, playerPosition: AT_LAIR });
+  useGameStore.setState({ addNotification: vi.fn(), getMobGroundLevel: null, playerPosition: AT_LAIR });
   const hook = renderHook(() => useBossSystem(9));
   settleBoot(sessionStorage, useGameStore.getState()._bootAttempt); // the world ran, so the next visit loads it again
   act(() => { vi.advanceTimersByTime(3200); }); // two of the arrival poll's 1500 ms ticks

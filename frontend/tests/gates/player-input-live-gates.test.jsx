@@ -93,7 +93,7 @@ const planar = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
 const saved = useGameStore.getState();
 const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
 const CLEAR = {
-  ...closed, endingPending: false, isWebGLContextLost: false, isCaptureMode: false, isAlive: true,
+  ...closed, endingPending: false, isWebGLContextLost: false, isAlive: true,
   beastFormActive: false, activeBeastForm: null, beastCharging: false,
 };
 const allies = [];
