@@ -50,7 +50,8 @@ interface Looks {
   burst: { seed: number };
   bolt: { tx: number; ty: number; tz: number; seed: number; wide?: number };
   nova: { r: number };
-  quake: Ring & { seed: number };
+  /** `bare`: the ground's own, with no light in it (fight/effects.ts draws its cracks and dust). */
+  quake: Ring & { seed: number; bare?: boolean };
   whirl: Ring;
   flash: Ring;
   gust: Ring & Way;
@@ -102,8 +103,8 @@ export function launch(f: Omit<Flight, 'gone' | 'back' | 'hit' | 'spin'>) {
   flights.push({ gone: 0, back: false, hit: new Set(), spin: 0, ...f });
 }
 
-/** The player's axe is out of the hand. */
-export const axeAway = () => flights.some((f) => f.kind === 'axe');
+/** The axe that `weapon` is, is out of the hand. */
+export const axeAway = (weapon: unknown) => flights.some((f) => f.kind === 'axe' && f.weapon === weapon);
 /** The hand wants its axe: it comes home at once, and fast. */
 export function callAxe() {
   for (const f of flights) if (f.kind === 'axe') { if (!f.back) { f.back = true; f.hit.clear(); f.onTurn?.(); } f.speed = 75; }

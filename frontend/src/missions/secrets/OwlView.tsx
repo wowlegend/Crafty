@@ -64,7 +64,7 @@ function make() {
   return {
     eyes: pair(new THREE.CircleGeometry(0.27, 28)), pupils: pair(new THREE.CircleGeometry(0.115, 20)), halos: pair(painted(new THREE.RingGeometry(0, 1.1, 28, 8), (x, y) => soft(Math.hypot(x, y) / 1.1))),
     // From the eyes down: half a metre wide there and as wide as its pool at the ground, brightest where it begins.
-    beam: painted(new THREE.PlaneGeometry(2, 1, 16, 14).translate(0, 0.5, 0), (x, y) => (1 - Math.abs(x)) ** 1.6 * (0.95 - 0.5 * y) * Math.min(1, y * 14) * (1 - y ** 6)),
+    beam: painted(new THREE.PlaneGeometry(2, 1, 16, 14).translate(0, 0.5, 0), (x, y) => (1 - Math.abs(x)) ** 1.6 * (1 - 0.3 * y) * Math.min(1, y * 14) * (1 - y ** 6)),
     mouse: mouse(),
     amber: new THREE.MeshBasicMaterial({ color: '#FFB52E', toneMapped: false }), dark: new THREE.MeshBasicMaterial({ color: '#2A1606' }),
     fur: new THREE.MeshStandardMaterial({ color: '#FFB43A', emissive: '#FF9A20', emissiveIntensity: 0.16, metalness: 0.75, roughness: 0.34 }),

@@ -9,7 +9,7 @@ import numpy as np
 
 from _beast import Beast, State
 from build import Character
-from merchant import Made
+from _made import Made
 from rig import Pose, bake, ease, ease_in, ease_out, keys, wave
 from sdf import Shell, V, ball, box, cone, curve, ell, plane, rot, srgb
 

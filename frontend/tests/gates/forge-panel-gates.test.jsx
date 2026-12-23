@@ -105,7 +105,7 @@ describe('the Forge card', () => {
     fireEvent.click(tid('forge-buy-weapon:Iron Sword'));
     expect(S().equipment.weapon, 'the purchase left the old blade in hand').toBe('Iron Sword');
     expect(getWeaponBaseDamage(S().equipment.weapon)).toBeGreaterThan(before);
-    expect([S().coins, S().inventory.blocks.iron, S().inventory.blocks['Stone Sword']]).toEqual([0, 0, 0]);
+    expect([S().coins, S().inventory.blocks.iron, S().inventory.blocks['Stone Sword'] ?? 0]).toEqual([0, 0, 0]);
     expect(sounds.playCraft, 'the purchase was silent').toHaveBeenCalledTimes(1);
     expect(tid('forge-message').textContent).toBe('Forged: Iron Sword');
     expect(tid('forge-offer-weapon:Diamond Sword'), 'the card did not move on to the next blade').toBeTruthy();

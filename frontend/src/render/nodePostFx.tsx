@@ -26,11 +26,13 @@ import { TIERS, type Tier } from './quality.ts';
 import { gradeNode, toneCurveNode } from './toneCurve.ts';
 import { indirectShare } from './skyLightNode.ts';
 import { renderScaleFor } from './pixelBudget.ts';
+import { Crowd } from './crowd.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { compileWorld, createWarmGate } from './warmWorld.ts';
 import { stageDraws, type StagedRenderer } from './stagedDraws.ts';
 import { handOver } from './behindNodes.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
+import { crisp } from './crisp.ts';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 3). GameScene's PostFX is pmndrs postprocessing, which is WebGL only; this is
@@ -56,6 +58,8 @@ export function vignetteNode(color: Vec3, offset: Float, darkness: Float) {
 export class WorldAndHandsPassNode extends PassNode {
   declare scene: THREE.Scene;
   viewmodel: Viewmodel;
+  /** The bodies drawn a kind at a time. */
+  crowd: Crowd;
   /** How many times the hands have been drawn over the world: once a frame, or they are drawn twice or not at all. */
   handDraws = 0;
   /** The targets the world's transparent surfaces draw under, once the temporal chain splits them from the opaque
@@ -65,6 +69,7 @@ export class WorldAndHandsPassNode extends PassNode {
   constructor(scene: THREE.Scene, camera: THREE.Camera, viewmodel: Viewmodel) {
     super(PassNode.COLOR, scene, camera);
     this.viewmodel = viewmodel;
+    this.crowd = new Crowd(scene);
   }
 
   /** Draw the world's opaque surfaces under the pass's own targets, then its transparent ones under `targets`, into
@@ -83,6 +88,9 @@ export class WorldAndHandsPassNode extends PassNode {
     const auto = world.matrixWorldAutoUpdate;
     if (auto) world.updateMatrixWorld();
     world.matrixWorldAutoUpdate = false;
+    // three brings the camera up to date as it draws, which is too late for who is in its view.
+    if (this.camera.parent === null) this.camera.updateMatrixWorld();
+    this.crowd.gather(this.camera, renderer.getDrawingBufferSize(_size).height * this.getResolutionScale());
     const onto = renderer.getRenderTarget(), under = renderer.getMRT();
     try {
       super.updateBefore(frame);
@@ -114,6 +122,11 @@ export class WorldAndHandsPassNode extends PassNode {
       renderer.setRenderTarget(target);
       renderer.autoClear = autoClear;
     }
+  }
+
+  override dispose() {
+    this.crowd.dispose();
+    super.dispose();
   }
 
   /** The world's transparent surfaces, drawn after its opaque ones under the pass's transparent targets. */
@@ -233,7 +246,7 @@ const gated = <B extends new (...args: any[]) => Draws>(Base: B) => class extend
 const GatedRTT = gated(RTTNode);
 const GatedBlur = gated(GaussianBlurNode);
 
-const _clear = new THREE.Color();
+const _clear = new THREE.Color(), _size = new THREE.Vector2();
 
 /** The sun alone, drawn from the world's camera onto black, with its own depth, which the light tests against the
  *  world's: GodRaysEffect's light pass. It draws a stand-in that shares the sun's geometry and material, placed where
@@ -421,16 +434,18 @@ export function buildNodePostChain(
     ambient = { pass, on, frame: beauty, input: rtt(beauty, null, null, { type: THREE.HalfFloatType }) };
   }
   let resolved = null;
-  let frame = beauty;
+  let frame = beauty, clear: Vec3 = beauty.rgb;
+  const crispness = pointsShare() === undefined ? null : uniform(0);
   if (temporal) {
     world.setTransparentMRT(transparentTargets());
     resolved = steadyTaau(ambient ? ambient.input : beauty, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera);
     // Where an overlay was drawn, the current frame; elsewhere the resolved one.
     const reactive = min(world.getTextureNode('velocity').a.mul(REACTIVE_GAIN), 1);
     frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
+    clear = crispness ? mix(crisp(resolved.getTextureNode(), crispness), beauty.rgb, reactive) : frame.rgb;
   }
   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
-  const lit = shafts ? screenBlendNode(frame.rgb, shafts.rays.rgb, shafts.uniforms.on) : frame.rgb;
+  const lit = shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear;
   const graded = gradeNode(lit, u.saturation, u.contrast);
   // pmndrs' Bloom reads the pass's input, the frame before the grade, and its composite adds onto the graded colour.
   const glow = bloom(frame, BLOOM_BASE, BLOOM_RADIUS, BLOOM_THRESHOLD);
@@ -438,10 +453,17 @@ export function buildNodePostChain(
   const composed = vec4(graded.add(glow.rgb), 1);
   const mapped = toneCurveNode((resolved ? composed : smaa(composed) as Node as Vec4).rgb.mul(toneMappingExposure as Node as Float));
   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
-  return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient };
+  return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient, crispness };
 }
 
 export type PostChain = ReturnType<typeof buildNodePostChain>;
+
+/** Of the points a frame would shade, how many it does, TAAU rebuilding the rest: `?points=0.67`, or a perf probe's own. Undefined, the game as it is. */
+const POINTS = Number(new URLSearchParams(globalThis.location?.search ?? '').get('points')) || undefined;
+function pointsShare(): number | undefined { return window.__craftyShare ?? POINTS; }
+
+/** How much crisper for each part of the size that is rebuilt (crisp.ts). */
+const CRISP = 0.75;
 
 /** The share of the canvas's size the world is shaded at (render/pixelBudget.js renderScaleFor), and with it the
  *  ambient-lit frame and the ambient pass, so TAAU rebuilds the frame at the canvas's size from fewer shaded pixels.
@@ -558,16 +580,19 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.world.camera = state.camera;
     if (chain.temporal) chain.temporal.camera = state.camera;
     // The world is shaded at the tier's pixel budget whatever the canvas draws (GameScene's upscaled dpr).
-    applyRenderScale(chain, budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1);
+    const share = Math.min(1, Math.max(0.25, pointsShare() ?? 1)), scale = (budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1) * Math.sqrt(share);
+    applyRenderScale(chain, scale);
+    if (chain.crispness) chain.crispness.value = share < 1 ? (1 - scale) * CRISP : 0;
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
-    const off = window.__craftyPasses; // scripts/perf/play-perf.mjs, to price one pass
+    const off = window.__craftyPasses; // scripts/perf/play-perf.mjs and the speed test, to price one pass
     const tier = TIERS[st.qualityTier];
     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {
       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));
     }
+    chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
     if (chain.warm?.hold(st.titleCovering)) return;
     chain.pipeline.render();
     chain.stage?.(); // from the second frame on: the first shows the whole world or nothing
