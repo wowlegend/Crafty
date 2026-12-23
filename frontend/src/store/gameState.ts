@@ -5,6 +5,8 @@
  */
 import type { ComponentType, RefObject } from 'react';
 import type { Camera, Object3D } from 'three';
+import type { EntityId, Mob } from '../ecs/entity.ts';
+import type { aspectUnlockHint } from '../game/aspectHints.js';
 import type { Place, Point, Triple } from '../types/place.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
@@ -30,7 +32,10 @@ export interface NoticeOptions {
   vars?: Record<string, unknown>;
   /** Show it even where the same one is still on screen. */
   each?: boolean;
-  [more: string]: unknown;
+  /** One of the dragon's own calls, which a single line shows first. */
+  boss?: boolean;
+  /** What it is a repeat of, where that is not its words. */
+  key?: string;
 }
 /** A dictionary key or plain words, as a toast. */
 export type AddNotification = (message: string, kind?: NoticeKind, options?: NoticeOptions) => void;
@@ -45,7 +50,7 @@ export interface SpawnOptions {
   group?: string | number | null;
   /** Merged onto the mob before it enters the world. */
   tag?: Record<string, unknown>;
-  onAdd?: (mob: any) => void;
+  onAdd?: (mob: Mob) => void;
   creatureOnly?: boolean;
 }
 export interface GroupOptions {
@@ -63,7 +68,8 @@ export interface Siege {
   captainId: number | null;
   members: number[];
   placing: boolean;
-  [more: string]: unknown;
+  /** Its captain fell: the rest flee and the night is won. */
+  broken?: boolean;
 }
 export interface ShrineHold {
   key: ShrineKey;
@@ -103,7 +109,8 @@ interface Filled {
   getMobGroundLevel: Published<(x: number, z: number) => number | null>;
   /** The floor under a mover whose feet are at `feet`: Infinity where the column is a wall to it, null with no ground yet. */
   getMobFloor: Published<(x: number, z: number, feet: number, clearance?: number, reach?: number) => number | null>;
-  debugChunks: any;
+  /** The loaded chunks by key, for the debug overlay. */
+  debugChunks: Record<string, unknown> | null;
 
   // The player
   playerRigidBodyRef: RefObject<RapierRigidBody | null> | null;
@@ -127,39 +134,43 @@ interface Filled {
   /** How far each giant weapon is tempered. */
   weaponTemper: Record<string, number>;
   inventory: { blocks: Record<string, number>; tools: Record<string, number>; magic: Record<string, number> };
-  unlockedTalents: Record<string, any>;
+  /** Ranks taken, by talent (game/talentTree.js). */
+  unlockedTalents: Record<string, number>;
   activeBeastForm: Element | null;
   heldPhantom: { color: string } | null;
-  aspectHint: any;
+  aspectHint: ReturnType<typeof aspectUnlockHint>;
   abilityCooldowns: { grab: AbilityCooldown | null; snare: AbilityCooldown | null; roar: AbilityCooldown | null; imbue: AbilityCooldown | null; dodge: AbilityCooldown };
   squad: Ally[];
   /** The storm pup, or null before its mission gave it. */
   pup: Pup | null;
   chests: Map<string, Chest>;
-  activeChestCoords: any;
-  selectedVillager: any;
-  treasureChestsList: { id: string; position: Triple | number[]; [more: string]: unknown }[];
+  activeChestCoords: Point | null;
+  selectedVillager: { id: EntityId; type: string; role?: string; npcName?: string; position: Triple } | null;
+  /** The treasure in the wild, shut (QuestSystem.jsx); `resolved` once the ground under it was known. */
+  treasureChestsList: { id: number; position: number[]; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
   openNearbyChest: Published<() => unknown>;
 
   // Quests, shrines and missions
-  questState: any;
+  /** The Journal as it is saved (QuestSystem.jsx). */
+  questState: { quests?: { id: string; completed?: boolean; claimed?: boolean }[]; completedQuestIds?: string[]; stats?: Record<string, number>; unlockedAchievements?: string[] } | null;
   questSpine: QuestSpine | null;
   spineCard: { mode: string; index: number; who?: string; at: number } | null;
-  spineTalk: Published<(...args: any[]) => unknown>;
-  spineViews: any;
+  /** What the story has to say when the player talks to `who`: it took the talk, it only reminds, or it has nothing. */
+  spineTalk: Published<(role: string | undefined, who: string) => 'took' | 'wait' | null>;
+  spineViews: { Card: ComponentType; Objective: ComponentType; open(spine: QuestSpine): boolean } | null;
   reachedShrines: ShrineKey[];
   rewardedShrines: ShrineKey[];
   litShrines: ShrineKey[];
   shrineHold: ShrineHold | null;
   holdShrine: Published<() => unknown>;
-  holdViews: any;
+  holdViews: { Ring: ComponentType; Bar: ComponentType } | null;
   /** Each mission's own record, by its id; the mission makes it safe where it reads it. */
   missions: Record<string, Record<string, any> | undefined>;
   missionHere: string | null;
   missionCard: { id: string; at: number } | null;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;
-  missionViews: any;
+  missionViews: { Card: ComponentType; Objective: ComponentType; Scene: ComponentType; open(state: GameState): boolean } | null;
 
   /** The friendly battle, or null. */
   duel: Duel | null;
@@ -181,8 +192,8 @@ interface Filled {
   // Monsters and the dragon
   /** Stands a mob at (x, z), on the ground unless told a height; its id, or null where nothing would take it. */
   spawnMob: Published<(x: number, z: number, type?: string | null, y?: number | null, options?: SpawnOptions | null) => number | null>;
-  recentSpawns: any;
-  spawnEnemyProjectile: Published<(from: any, at: Place) => boolean>;
+  recentSpawns: Published<() => { t: number; source: string; group: string | number | null; id: number; type: string; x: number; z: number; elite: string | null; tier: number; isDay: boolean }[]>;
+  spawnEnemyProjectile: Published<(from: Place, at: Place) => void>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
   friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */
@@ -191,9 +202,10 @@ interface Filled {
   getBossPosition: Published<() => any>;
   forceBossSpawn: Published<(at: Triple | number[]) => unknown>;
   lookbookSpawnDragon: Published<(options?: { position?: Triple | number[] }) => unknown>;
-  creatureSpawn: Published<(...args: any[]) => any>;
-  creatureSkillStep: Published<(...args: any[]) => any>;
-  legendCrest: any;
+  /** The creature that turns up here now, or null; the roster's chunk brings these three. */
+  creatureSpawn: Published<(at: { biome: string; isDay: boolean; rolls: [number, number]; liveTypes?: ReadonlySet<string> }) => string | null>;
+  creatureSkillStep: Published<() => void>;
+  legendCrest: Published<(element: string, bound: string[] | undefined) => readonly object[] | null>;
 
   // Spells, sounds and effects
   castSpell: Published<(spell?: string) => boolean | undefined>;
