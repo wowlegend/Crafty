@@ -181,6 +181,10 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   cast: Secrets['cast'];
   /** How fast the air rises at a point, m/s, where something of the missions breathes. */
   air: Secrets['air'];
+  /** The villager of `role` was talked to: true when a story of theirs was the whole of it (missions/secrets/tales.ts). */
+  tell: Secrets['tales']['talk'];
+  /** Where the village story under way leads. */
+  tale: Secrets['tales']['leads'];
   /** How high the steps under a great stone, or the sleeping giant, stand over a point: Infinity for the stone itself and for what
    *  is too high to step up from `feet`, null off them. */
   stepsAt(x: number, z: number, feet: number): number | null;
