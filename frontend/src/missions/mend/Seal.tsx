@@ -2,7 +2,7 @@
 // round steps, the pieces, the gold in the cracks, its light, and coral leaves and motes adrift round it.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldNow } from '../../game/worldClock.ts';
@@ -15,7 +15,7 @@ import { MEND, STONE, TREE, type Mend, type Place } from './mend.ts';
 
 const TOP = STONE.ends.length * STONE.rise, SUNK = 0.14, MID = TOP + STONE.r - SUNK;
 const DRAWN_M = 240, SOLID_M = 60;
-const COLOURS = { stone: '#CFC2AB', step: '#B9AC96', moss: '#66882A', gold: '#FFB24A', glow: '#FF9A3A', coral: '#F27A64' };
+const COLOURS = { stone: '#A99B84', step: '#A3967F', moss: '#66882A', gold: '#FFC46A', glow: '#FFC27A', glowNew: '#FFBE30', coral: '#F27A64' };
 
 const ease = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 
@@ -63,6 +63,9 @@ export function Seal({ place, age, solid }: { place: Place; age: () => number; s
   const lights = useRef<({ intensity: number } | null)[]>([]), stood = useRef(''), clinked = useRef(0);
   const LEAVES = 22, MOTES = 18;
 
+  const newer = useThree((s) => (s.gl as { isWebGPURenderer?: boolean }).isWebGPURenderer === true);
+  // The two renderers' tone curves part on a bright yellow: each has the colour that comes out as the same gold.
+  useMemo(() => { if (newer) looks.gold.emissive.set(COLOURS.glowNew); }, [newer, looks]);
   useFrame(() => {
     const t = age(), now = worldNow() / 1000, phase = t < 0 ? 'broken' : t > MEND.over ? 'whole' : '';
     // The pieces only move while they are being put together.
@@ -85,12 +88,13 @@ export function Seal({ place, age, solid }: { place: Place; age: () => number; s
       }
     }
     const run = t < 0 ? 0 : ease((t - MEND.gold) / (MEND.full - MEND.gold)), flash = t > MEND.full && t < MEND.over ? 1 - (t - MEND.full) / (MEND.over - MEND.full) : 0;
+    const night = useGameStore.getState().isDay === false;
     if (gold.current) {
       gold.current.visible = run > 0;
       seams.setDrawRange(0, Math.floor(((seams.getIndex()?.count ?? 0) / 3) * run) * 3);
-      looks.gold.emissiveIntensity = (useGameStore.getState().isDay === false ? 1.7 : 1) * (0.48 + 0.07 * Math.sin(now * 1.25)) * (1 + 1.6 * flash + (run > 0 && run < 1 ? 0.8 : 0));
+      looks.gold.emissiveIntensity = (night ? 1.7 : 1) * (newer ? 1.5 : 1) * (0.8 + 0.1 * Math.sin(now * 1.25)) * (1 + 1.6 * flash + (run > 0 && run < 1 ? 0.8 : 0));
     }
-    lights.current.forEach((l, i) => { if (l) l.intensity = run * (i ? 2.2 : 3.4) * (1 + flash) * (1 + 0.12 * Math.sin(now * 1.25)); });
+    lights.current.forEach((l, i) => { if (l) l.intensity = run * (night ? 1 : 0.35) * (i ? 2.2 : 3.4) * (1 + flash) * (1 + 0.12 * Math.sin(now * 1.25)); });
     const alive = t < 0 ? 0 : Math.min(1, Math.max(0, (t - MEND.leaf) / 900)), burst = t >= MEND.leaf && t < MEND.over ? (t - MEND.leaf) / 1000 : Infinity;
     const fall = leaves.current, air = motes.current;
     if (fall) {
