@@ -1,0 +1,39 @@
+ok   title (0 s played in 7 s) {} {"steps":15}
+ok   first fight (35 s played in 14 s) {"weapon":"Emberbrand"} {"steps":1058,"swings":36,"casts":10,"dodges":9,"roars":1,"jumps":1,"metres":198}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: crossed: "A rune to choose: tap the glowing rune" (notification) and "Looted: String, Spider Eye" (notification)
+  turned upright while Old Pike talks: nothing wrong, 1.25 dots a pixel
+  turned sideways while Old Pike talks: crossed: "Good. You can hold a line. Mara has steel fo" (spine-card) and "The Sunken Bell" (mission-card); crossed: "Done: The first horror. +40 XP" (spine-card) and "Far off, a bell rings under the ground. Foll" (mission-card)
+ok   first errand (78 s played in 30 s) {"level":3,"coins":68,"at":"12","left":16} {"steps":555,"metres":41}
+       143s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (93 s played in 39 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Emberbrand"} {"steps":2808,"swings":1,"casts":2,"jumps":5,"metres":820}
+  ... works, 45 s: 9544 steps, {"at":[-183.4,28.7,-456.2],"health":"285/285","alive":true,"level":5,"coins":153,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+  ... works, 90 s: 14027 steps, {"at":[95,47.7,-149.4],"health":"285/285","alive":true,"level":5,"coins":153,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... works, 135 s: 17067 steps, {"at":[41.6,53.6,-13],"health":"285/285","alive":true,"level":5,"coins":184,"day":true,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["skeleton 10.6 m","skeleton 10.6 m"],"panel":[]}
+STOP works (401 s played in 148 s) {} {"steps":12139,"swings":68,"casts":16,"dodges":20,"heavies":1,"roars":2,"jumps":35,"metres":3477}
+       386s walking to the oak (24, -9) took over 60 s | {"at":[-114.5,33.1,-385.6],"health":"278/285","alive":true,"level":5,"coins":150,"day":false,"n
+       453s walking to the oak (19, -17) took over 60 s | {"at":[-52.4,54.6,-214.8],"health":"285/285","alive":true,"level":5,"coins":153,"day":false,"n
+       519s walking to the oak (31, -7) took over 60 s | {"at":[18.8,46.2,110.2],"health":"285/285","alive":true,"level":5,"coins":153,"day":false,"nigh
+       588s walking to the oak (32, -18) took over 60 s | {"at":[197.2,64.4,-125.5],"health":"285/285","alive":true,"level":5,"coins":177,"day":true,"ni
+::warning title=A known fault (phone)::645s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+::warning title=The robot stopped at "works" the first time (phone)::no touch-use on the screen%0AError: no touch-use on the screen%0A    at reach (<anonymous>:2709:18)%0A    at tap (<anonymous>:2958:26)%0A    at Object.use (<anonymous>:3001:15)%0A    at Object.put (<anonymous>:4376:10)%0A    at async Object.play (<anonymous>:7324:7)%0A    at async Object.play (<anonymous>:7683:11)%0A    at async <anonymous>:381:23
+  ... works, 45 s: 704 steps, {"at":[22.3,54.4,-8.5],"health":"265/265","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   works (24 s played in 48 s) {"tree":"oak","chops":1,"wood":3,"dug":13,"built":6,"broken":6} {"steps":737,"jumps":2,"metres":31}
+::warning title=A known fault (phone)::14s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m
+ok   watchtower (17 s played in 6 s) {"metres":71,"steps":150,"health":265} {"steps":508,"jumps":6,"metres":124}
+STOP first night (87 s played in 33 s) {} {"steps":2644,"swings":135,"casts":16,"dodges":37,"heavies":3,"roars":2,"jumps":4,"metres":488}
+::warning title=The robot stopped at "first night" the first time (phone)::dawn came and the dawn errand is not met | {"at":[4.4,53,1.1],"health":"305/305","alive":true,"level":6,"coins":229,"day":true,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first night (89 s played in 35 s) {"night":2,"level":6,"flameLow":1,"lit":true} {"steps":2702,"swings":134,"casts":18,"dodges":30,"heavies":2,"roars":3,"jumps":7,"metres":417}
+ok   save and reload (21 s played in 11 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[8,9],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       16s fell: {"at":[8.2,53,8.8],"health":"0/305","alive":false,"level":6,"coins":257,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 45 s: 6571 steps, {"at":[3,52.9,3.4],"health":"178/305","alive":true,"level":6,"coins":257,"day":false,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 0.9 m","zombie 1.3 m","duskhound 1.7 m","duskhound 3.4 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+ok   powers (1439 s played in 65 s) {"casts":17,"lit":6,"blows":2,"grown":2,"greats":4,"burst":4} {"steps":7245,"swings":1,"casts":20,"jumps":2,"falls":1,"metres":150}
+       1423s put away for 20 minutes in a fight, and all stood as it was left
+       1446s fell: {"at":[-11.7,50.9,21.4],"health":"0/305","alive":false,"level":6,"coins":279,"day":false,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":["duskhound 0.9 m","duskhound 7 m","duskhound 8.2 m"],"panel":[]}
+  ... shrine, 45 s: 13605 steps, {"at":[9,46.3,-162.3],"health":"345/345","alive":true,"level":8,"coins":441,"day":true,"night":2,"story":{"index":3,"accepted":true,"done":false},"missionHere":null,"foes":["skeleton 6 m"],"panel":[]}
+  ... shrine, 90 s: 17838 steps, {"at":[38.1,55.8,150.5],"health":"339/345","alive":true,"level":8,"coins":535,"day":false,"night":3,"story":{"index":3,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 2.4 m","moss_brute 2.6 m","zombie 3.1 m","zombie 4.7 m"],"panel":[]}
