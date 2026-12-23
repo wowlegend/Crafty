@@ -16,3 +16,7 @@ toon ramp and the ink outline for physically lit bodies with smooth forms and fi
 - The sky lights these bodies through one small painted sky (`render/skyLight.js`), dimmed by the clock, until the world has an
   environment of its own. Metal is black without it.
 - The Silt Warden has its own body, its crust a part that comes off; the ox, the boar, the spider and the skitterling are new.
+- The hands wear the same maps. What they mirror is the sky the weapons brought into the viewmodel (`render/heldLook.js`).
+- **The Lost Pup's hounds are four bodies of one kind** (`cast/_storm.py`): what tells the ages apart at a glance is the build of
+  the face, the coat darkening, and horns of lightning that bud, branch and spread. They are drawn by the same component as
+  every other body, so a pat and a howl are clips (`joy`, `howl`) and not a shake of the whole model.

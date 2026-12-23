@@ -132,8 +132,8 @@ export const Hand = React.memo(({ gltf, core, onHand }) => {
 
 /** Whatever the hand holds, as it was forged (scripts/art/forge): its parts in their own baked materials, the loose ones
  *  adrift and its light alive (render/heldLook.js). */
-export const Held = React.memo(({ gltf }) => {
-  const held = useMemo(() => heldParts(gltf), [gltf]);
+export const Held = React.memo(({ gltf, sky = null, shadow = false }) => {
+  const held = useMemo(() => heldParts(gltf, { sky }), [gltf, sky]);
   const root = useRef();
   const clock = useRef(0);
   useEffect(() => () => { for (const p of held.parts) p.material.dispose(); }, [held]);
@@ -145,7 +145,7 @@ export const Held = React.memo(({ gltf }) => {
   return (
     <group ref={root}>
       {held.parts.map((p) => (
-        <mesh key={p.key} name={p.key} geometry={p.geometry} material={p.material} position={held.at[p.node] ?? ORIGIN} renderOrder={p.order} frustumCulled={false} />
+        <mesh key={p.key} name={p.key} geometry={p.geometry} material={p.material} position={held.at[p.node] ?? ORIGIN} renderOrder={p.order} frustumCulled={false} castShadow={shadow && p.kind === 'paint'} />
       ))}
     </group>
   );

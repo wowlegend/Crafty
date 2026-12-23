@@ -361,6 +361,14 @@ describe('two browsers in one world', () => {
     expect(hello.id).toBe(2);
   });
 
+  it('a friend is seen with the weapon they hold, whatever its name', () => {
+    for (const weapon of ['Twin Knives', "Watchman's Pike", 'Giant Everfrost', 'Iron Sword', null]) {
+      guest.store.setState({ equipment: { ...guest.store.getState().equipment, weapon } });
+      run(1500);
+      expect(host.play.friends[0].weapon, String(weapon)).toBe(weapon);
+    }
+  });
+
   it('nonsense from a friend changes nothing', () => {
     const before = host.store.getState();
     for (const m of [{ t: 'dig', c: 'x' }, { t: 'dig', c: [['a', 1], [KEY, 9999], [null]] }, { t: 'stow', k: '../..', r: {} }, { t: 'hit', id: 5, d: 1e99 },

@@ -118,7 +118,7 @@ export function makeCharacterInstance(gltf) {
   root.traverse((o) => {
     if (!o.isSkinnedMesh) return;
     const part = /-face$/.test(o.name) ? 'face' : /-glow$/.test(o.name) ? 'glow' : /-crust$/.test(o.name) ? 'crust' : 'body';
-    const real = !!o.material?.normalMap;
+    const real = !!(/** @type {THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>} */ (o)).material?.normalMap;
     meshes.push({ mesh: o, part, real, outline: part === 'body' });
   });
   if (!meshes.some((m) => m.part === 'body')) throw new Error('character model has no skinned body');
