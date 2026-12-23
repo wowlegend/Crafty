@@ -1,0 +1,22 @@
+ok   title (1 s played in 4 s) {} {"steps":16}
+ok   first fight (30 s played in 7 s) {"weapon":"Watchman's Pike"} {"steps":924,"swings":21,"casts":9,"dodges":6,"roars":1,"jumps":1,"metres":154}
+ok   first errand (7 s played in 1 s) {"level":3,"coins":67,"at":"11","left":16} {"steps":202,"jumps":3,"metres":47}
+ok   mine and forge (9 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Watchman's Pike"} {"steps":271,"metres":52}
+ok   watchtower (22 s played in 4 s) {"metres":180,"steps":522,"health":225} {"steps":675,"metres":214}
+ok   first night (194 s played in 33 s) {"night":1,"level":6,"flameLow":1,"lit":true} {"steps":5880,"swings":85,"casts":20,"dodges":22,"heavies":2,"roars":3,"jumps":6,"metres":602}
+ok   save and reload (21 s played in 9 s) {"moved":0} {}
+ok   death (3 s played in 2 s) {"fellAt":[8,8],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       14s fell: {"at":[8.1,53,8.2],"health":"0/285","alive":false,"level":6,"coins":245,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (259 s played in 39 s) {"metres":113,"level":8} {"steps":7861,"swings":68,"casts":15,"dodges":17,"roars":6,"jumps":2,"metres":650}
+ok   bell (107 s played in 21 s) {"walked":143,"level":8,"picks":3,"falls":1} {"steps":3237,"swings":5,"casts":3,"jumps":5,"metres":390}
+       312s walked 143 m to the bell
+ok   mirror (51 s played in 12 s) {"walked":171,"level":8,"falls":1} {"steps":1559,"swings":7,"casts":6,"dodges":1,"roars":1,"jumps":9,"metres":352}
+       443s walked 171 m to the mirror
+ok   pup (107 s played in 24 s) {"metres":420,"rode":275,"rodeFor":19} {"steps":3229,"swings":8,"casts":9,"dodges":3,"roars":1,"jumps":8,"metres":933}
+ok   tower (121 s played in 29 s) {"walked":403,"level":9,"falls":1} {"steps":3678,"swings":21,"casts":6,"dodges":4,"heavies":1,"roars":1,"jumps":8,"metres":666}
+       650s walked 403 m to the tower
+  ... captain, 45 s: 30103 steps, {"at":[19.8,53.4,-16.4],"health":"365/365","alive":true,"level":10,"coins":1461,"day":false,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":null,"foes":["moss_brute 6.8 m"],"panel":[]}
+ok   captain (322 s played in 64 s) {"night":3,"level":10,"flameLow":0.75,"lit":true} {"steps":9751,"swings":98,"casts":38,"dodges":29,"heavies":2,"roars":4,"jumps":6,"metres":1041}
+ok   dragon (143 s played in 35 s) {"tries":1,"level":10,"weapon":"Watchman's Pike"} {"steps":4348,"swings":57,"casts":19,"dodges":6,"heavies":1,"jumps":14,"metres":1301}
+
+robot (touch): 15 of 15 legs, 23 min of play in 4.8 min
