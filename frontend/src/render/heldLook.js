@@ -3,6 +3,7 @@
 // (render/mood.js), turned with the head by its reader, so a blade glints as the player looks round. Pure three, no JSX.
 import * as THREE from 'three';
 import { installValueFloor } from './valueFloor.js';
+import { WEBGPU } from './rendererBackend.js';
 
 const W = 128, H = 64;
 // Repaint when a colour has moved this far, as a share of the brightest: the clock turns slowly.
@@ -81,6 +82,8 @@ export function makeHeldSky() {
     }
     texture.needsUpdate = true;
     texture.needsPMREMUpdate = true;
+    // three's WebGLRenderer filters a picture once and keeps that for as long as the picture lives.
+    if (!WEBGPU) texture.dispose();
     return true;
   }
   return { texture, paint };
