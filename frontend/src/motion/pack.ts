@@ -1,5 +1,6 @@
 // pack.ts: a body's recorded moves, as scripts/art/motion/pack.py writes them: for each clip, every joint's turn and the hips'
 // place at a steady rate. They come beside the models, a second of motion in about two kilobytes, when a fighter first needs them.
+import { askAgain } from '../utils/askAgain.ts';
 export interface Clip {
   readonly name: string;
   readonly frames: number;
@@ -88,7 +89,8 @@ const packs = new Map<string, Promise<Motion>>();
 export function loadMotion(url: string): Promise<Motion> {
   let p = packs.get(url);
   if (!p) {
-    p = fetch(url).then((r) => {
+    p = askAgain(async () => {
+      const r = await fetch(url);
       if (!r.ok || !r.body) throw new Error(`no moves at ${url}`);
       return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     }).then(readMotion);

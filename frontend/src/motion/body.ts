@@ -47,6 +47,8 @@ export class BodyMotion {
   private live = false;
   private began = false;
   protected readonly loops: Loop[] = [];
+  /** Whether it has a gait for each way it can go, and not only ahead. */
+  private readonly sides: boolean;
   /** How much longer its stride is than the clips', for one that goes faster than anyone was ever recorded. */
   protected stretch = 1;
   /** How far through a stride it is: the left foot lands at 0. */
@@ -76,9 +78,12 @@ export class BodyMotion {
     this.last = new Float32Array(J * 4 + 3);
     this.off = new Float32Array(J * 3 + 3);
     this.offV = new Float32Array(J * 3 + 3);
-    this.mask = Float32Array.from(motion.joints, (n) => UPPER[n] ?? 0);
+    // What goes on four legs has two of them on its chest, so only its neck and head are free of its gait.
+    const four = !motion.joints.includes('arm_L');
+    this.mask = Float32Array.from(motion.joints, (n) => (four && (n === 'spine' || n === 'chest') ? 0 : UPPER[n] ?? 0));
     this.give = Float32Array.from(motion.joints, (n) => GIVE[n] ?? 0);
     for (const g of GAITS) { const clip = motion.clips.get(g); if (clip) this.loops.push({ clip, weight: 0, want: 0 }); }
+    this.sides = this.loops.some((l) => l.clip.name === 'walkL' || l.clip.name === 'runL');
   }
 
   has(name: string): boolean { return this.motion.clips.has(name); }
@@ -105,10 +110,10 @@ export class BodyMotion {
     if (!this.clip && this.live) { this.half = 0.05; this.began = true; }
   }
 
-  /** Lay `name` on the upper body while the legs do as they will; null takes it off. `whole`: it has it at once, as a clip has the body. */
-  wear(name: string | null, whole = false): void {
+  /** Lay `name` on the upper body, from `at` ms into it, while the legs do as they will; null takes it off. `whole`: it has it at once, as a clip has the body. */
+  wear(name: string | null, whole = false, at = 0): void {
     const clip = name === null ? null : this.motion.clips.get(name) ?? null;
-    if (clip && clip !== this.upper) { this.upper = clip; this.upperMs = 0; if (whole || this.upperW > 0.01) { if (!this.began) this.half = 0.03; this.began = true; } }
+    if (clip && clip !== this.upper) { this.upper = clip; this.upperMs = at; if (whole || this.upperW > 0.01) { if (!this.began) this.half = 0.03; this.began = true; } }
     if (clip && whole) this.upperW = 1;
     this.upperWant = clip ? 1 : 0;
   }
@@ -193,12 +198,16 @@ export class BodyMotion {
       total += l.weight;
     }
     // One turn of the phase covers one stride, so a sole that is down holds its place.
-    if (total > 0.01) this.phase = (this.phase + Math.min(3.4 * dt, (v * dt) / Math.max(0.2, (stride / total) * this.stretch))) % 1;
+    // What has no stride of its own for going backward takes the one it has the other way.
+    if (total > 0.01) {
+      const on = Math.min(3.4 * dt, (v * dt) / Math.max(0.2, (stride / total) * this.stretch));
+      this.phase = (this.phase + (ahead < -Math.abs(left) && !this.sides ? 1 - (on % 1) : on)) % 1;
+    }
   }
 
   /** How much of each gait it wants at `v` m/s, going (ahead, left). */
   protected gaits(v: number, ahead: number, left: number): void {
-    const sides = this.loops.some((l) => l.clip.name === 'walkL' || l.clip.name === 'runL');
+    const { sides } = this;
     let walk = 0, trot = 0, run = 0;
     for (const l of this.loops) { if (l.clip.name === 'trot') trot = l.clip.mps; if (l.clip.name === 'walk' || l.clip.name === 'walkF') walk = l.clip.mps; if (l.clip.name === 'run' || l.clip.name === 'runF') run = l.clip.mps; }
     if (!walk) walk = run * 0.4;

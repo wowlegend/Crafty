@@ -1,6 +1,7 @@
 // placeSurfaces.ts: the photographs the built places wear (scripts/art/bake-place-surfaces.py), ten layers in two array
 // textures. One plain texel a layer stands in until they have come, so a house is its painted colours first.
 import * as THREE from 'three';
+import { askAgain } from '../utils/askAgain.ts';
 
 const LAYERS = 10;
 const base = import.meta.env.BASE_URL;
@@ -46,7 +47,7 @@ export function onPlaceSurfaces(then: () => void) {
   waiting.add(then);
   if (asked) return;
   asked = true;
-  Promise.all([fetchStrip('color'), fetchStrip('relief')]).then(
+  Promise.all([askAgain(() => fetchStrip('color')), askAgain(() => fetchStrip('relief'))]).then(
     () => { for (const f of waiting) f(); },
     (err) => console.warn('[places] their surfaces did not load', err),
   );
