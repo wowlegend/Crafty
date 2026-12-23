@@ -23,6 +23,7 @@ import type { RelicName, RiftPowers } from '../game/relics.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
+import type { WorldSave } from '../game/worldSaves.ts';
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
@@ -36,7 +37,7 @@ import type { BagKey, BlockKey, ItemName } from '../data/items.ts';
 import type { Whereabouts } from '../night/questSpineViews.tsx';
 import type { Gear } from '../travel/gear.ts';
 import type { LookoutWord } from '../travel/lookout.ts';
-import type { firstState } from './useGameStore.jsx';
+import type { firstState } from './useGameStore.tsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
 export type Slot = 'head' | 'chest' | 'boots' | 'weapon' | 'offhand' | 'relic';
@@ -152,6 +153,7 @@ interface Filled {
   beastGroupRef: RefObject<Object3D | null> | null;
   gameCamera: Camera | null;
   requestPointerLock: Published<() => void>;
+  isPlayerInvincible: Published<() => boolean>;
   performVerb: Published<(button: 0 | 2) => Pressed | undefined>;
   pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Pressed | undefined>;
   releasePrimary: Published<(source: PressSource, at?: number) => void>;
@@ -298,7 +300,7 @@ type Flag = [show: boolean | ((was: boolean) => boolean)];
 /** A number, or what turns the old one into it. */
 type Amount = [to: number | ((was: number) => number)];
 
-/** What each action takes; what it answers is read off the store. An action with no line here takes anything. */
+/** What each action takes; what it answers is read off the store. One with no line here takes nothing. */
 interface Takes {
   setIsSpawnChunkLoaded: [loaded: boolean];
   setCaptureMode: [on: boolean];
@@ -321,6 +323,7 @@ interface Takes {
   addCoins: [coins: number];
   spendCoins: [coins: number];
   sellToMerchant: [item: ItemName];
+  buyForgeOffer: [offer: { id: string }];
   setFrostCharge: [charge: number];
   forgeGiant: [weapon: WeaponName];
   sellSpareWeapon: [weapon: string];
@@ -330,7 +333,10 @@ interface Takes {
   removeFromInventory: [item: BagKey, quantity?: number];
   consumeForPlacement: [block: BlockKey];
   transferItem: [chest: string, item: BagKey, quantity: number | undefined, direction: 'to_chest' | 'from_chest'];
+  setActiveChestCoords: [chest: string | null];
+  setSelectedVillager: [villager: Filled['selectedVillager']];
   spendTalentPoint: [talent: TalentId];
+  setAspectHint: [hint: Filled['aspectHint']];
   setQuestState: [journal: Filled['questState']];
   grantXP: [xp: number, reason?: string];
   gainEmber: [ember: number];
@@ -376,7 +382,7 @@ interface Takes {
 
   setMana: Amount;
   /** `source` is told to the player; `from` turns the hurt mark toward it; hits with one `key` are held to its lockout. */
-  damagePlayer: [amount: number, source?: string, from?: Place | null, key?: string | number | null];
+  damagePlayer: [amount: number, source?: string, from?: Place | null, key?: string | null];
   healPlayer: [amount: number];
   restoreMana: [amount: number];
   useMana: [amount: number];
@@ -399,8 +405,18 @@ interface Takes {
   setShowControls: [show: boolean];
   setShowPupName: [show: boolean];
   addControlsCardMs: [ms: number];
-  saveActiveWorld: [at: Point | null];
+  saveActiveWorld: [at: Point];
+  /** A save as it was stored, and the slot it is from. */
+  loadWorldData: [save: WorldSave];
+  startNewWorld: [slot: string | null];
 }
+
+/**
+ * What the store's first state is held to where it is written: a field to its line in `Filled`, an action to its line in
+ * `Takes`, which is where its parameters get their types. `void`, since what an action answers is not asked here: it is read
+ * off the store, and asking while the store is being read goes round in a circle.
+ */
+export type Written = Filled & { [K in keyof Takes]: (...args: Takes[K]) => void } & Record<string, unknown>;
 
 type First = ReturnType<typeof firstState>;
 type OnlyIn<All, Part extends keyof All> = Part;

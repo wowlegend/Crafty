@@ -1,60 +1,67 @@
 import { create } from 'zustand';
-import { readControlsSeen, writeControlsSeen, readControlsCardDone, writeControlsCardDone } from '../ui/controlsSeen.js';
-import { mitigateDamage } from '../utils/combat';
-import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.js';
-import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.js';
-import { spellStatsAt } from '../game/spellTiers.js';
-import { foldVerbMods } from '../game/verbMods.js';
-import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
-import { buy as forgeBuy } from '../game/forge.js';
-import { sellLoot } from '../game/merchant.js';
+import type { GameState, GameStore, Written } from './gameState.ts';
+import type { ItemName } from '../data/items.ts';
+import type { Stats } from '../game/gearCompare.ts';
+import type { Ranks } from '../game/talentTree.ts';
+import type { VerbMods } from '../game/verbMods.ts';
+import type { WorldMeta } from '../game/worldSaves.ts';
+import type { ToLand } from '../world/landMessages.ts';
+import { readControlsSeen, writeControlsSeen, readControlsCardDone, writeControlsCardDone } from '../ui/controlsSeen.ts';
+import { mitigateDamage } from '../utils/combat.ts';
+import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.ts';
+import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.ts';
+import { spellStatsAt } from '../game/spellTiers.ts';
+import { foldVerbMods } from '../game/verbMods.ts';
+import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.ts';
+import { buy as forgeBuy } from '../game/forge.ts';
+import { sellLoot } from '../game/merchant.ts';
 import { NO_TALLY, liveTally } from '../game/bloodTally.ts';
-import { isBloodNight } from '../game/bloodMoon.js';
-import { GameMethods } from '../GameMethods';
-import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
-import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
-import { aspectUnlockHint } from '../game/aspectHints.js';
-import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
-import { resolvePlacement } from '../world/placementEconomy.js';
-import { motionIntensity } from '../game/a11y.js';
-import { teleportPlayer } from '../game/stanceState.js';
-import { addShake, decayShake } from '../game/cameraShakeChannel.js';
-import { writeWorld, listWorlds, readWorld, mintWorldId, setActiveWorldId, pruneEmptySlots } from '../game/worldSaves.js';
-import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeForTimeOfDay } from '../game/dayNight.js';
-import { formHide, getBeastForm } from '../game/beasts.js';
-import { BOSS_CONFIG } from '../game/bossConfig.js';
-import { hydrateBossState } from '../game/bossPersistence.js';
-import { liveSquad } from '../game/squadRoster.js';
-import { liveGear } from '../travel/gear.js';
-import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
-import { liveBook } from '../fishing/book.js';
+import { isBloodNight } from '../game/bloodMoon.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.ts';
+import { ALL_WEAPONS, giantOf } from '../game/weapons.ts';
+import { aspectUnlockHint } from '../game/aspectHints.ts';
+import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.ts';
+import { resolvePlacement } from '../world/placementEconomy.ts';
+import { motionIntensity } from '../game/a11y.ts';
+import { teleportPlayer } from '../game/stanceState.ts';
+import { addShake, decayShake } from '../game/cameraShakeChannel.ts';
+import { writeWorld, listWorlds, readWorld, mintWorldId, setActiveWorldId, pruneEmptySlots } from '../game/worldSaves.ts';
+import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeForTimeOfDay } from '../game/dayNight.ts';
+import { formHide, getBeastForm } from '../game/beasts.ts';
+import { BOSS_CONFIG } from '../game/bossConfig.ts';
+import { hydrateBossState } from '../game/bossPersistence.ts';
+import { liveSquad } from '../game/squadRoster.ts';
+import { liveGear } from '../travel/gear.ts';
+import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.ts';
+import { liveBook } from '../fishing/book.ts';
 import { livePup } from '../pets/pup.ts';
-import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
-import { hitDirection } from '../game/damageDirection.js';
+import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.ts';
+import { hitDirection } from '../game/damageDirection.ts';
 import { playerPoint } from '../game/playerPoint.ts';
-import { hurtStopMs } from '../game/hurtFeel.js';
-import { stackHitstop } from '../game/hitstop.js';
-import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.js';
-import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.js';
-import { voxelIndex } from '../world/chunkLayout.js';
-import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.js';
+import { hurtStopMs } from '../game/hurtFeel.ts';
+import { stackHitstop } from '../game/hitstop.ts';
+import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.ts';
+import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.ts';
+import { voxelIndex } from '../world/chunkLayout.ts';
+import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.ts';
 import { mintWorldSeed } from '../world/worldMint.ts';
-import { seedClimate } from '../world/climate.js';
-import { BLOCK_ID } from '../world/blockIds.js';
-import { lanternsIn } from '../world/lanternIndex.js';
-import { worldNow } from '../game/worldClock.js';
-import { EVENTS, emit } from '../game/eventBus.js';
+import { seedClimate } from '../world/climate.ts';
+import { BLOCK_ID } from '../world/blockIds.ts';
+import { lanternsIn } from '../world/lanternIndex.ts';
+import { worldNow } from '../game/worldClock.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
 import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.js';
-import { rewardParts } from '../game/rewardNotice.js';
-import { net } from '../net/role.js';
-import { invitedTo } from '../net/invited.js';
+import { rewardParts } from '../game/rewardNotice.ts';
+import { net } from '../net/role.ts';
+import { invitedTo } from '../net/invited.ts';
 
 // How long ONE attacker must wait before it can damage the player again. This was an inline 500 applied
 // to a single global timestamp, which made it a world-wide budget rather than a per-attacker cooldown —
 // see the comment in damagePlayer. The duration is unchanged; only what it is keyed on moved.
 const DAMAGE_LOCKOUT_MS = 500;
 
-export const EQUIPMENT_STATS = {
+export const EQUIPMENT_STATS: Readonly<Partial<Record<ItemName, Stats>>> = {
     // Weapons
     'sword': { strength: 2, agility: 1 },
     'Stone Sword': { strength: 4, agility: 2 },
@@ -85,37 +92,30 @@ export const EQUIPMENT_STATS = {
 // The player's effective stats: the level's own (game/progression.js levelAttributes) plus the gear's. The single source
 // for every damage solver and maxStats derivation; getEffectiveAttributes is the get()-based equivalent, and this one
 // takes explicit pending args for the in-reducer recomputes where state is not committed yet.
-const effectiveWith = (level, equipment) => computeEffective(levelAttributes(level), equipment, EQUIPMENT_STATS);
+const effectiveWith = (level: number, equipment: Partial<GameState['equipment']>) => computeEffective(levelAttributes(level), equipment, EQUIPMENT_STATS);
 // A new player's caps: level 1's, with no gear, derived by the same rule as every later recompute, and full.
 const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, {}));
+
+// The locale last asked for: a flip to zh-CN waits for its lines, and a flip back to en meanwhile must win.
+let wantLocale = 'en';
 
 // getVerbMods is read every frame by the verb sites; the fold is redone only when the talent map or the relic tiers (each
 // replaced on every change, never mutated) or the relic changes, so a frame allocates nothing. Frozen, since every
 // caller shares it.
-// The locale last asked for: a flip to zh-CN waits for its lines, and a flip back to en meanwhile must win.
-let wantLocale = 'en';
-let _verbModsKey = { talents: undefined, relic: undefined, tiers: undefined, mods: null };
-/** @returns {Readonly<ReturnType<typeof foldVerbMods>>} */
-function verbModsFor(unlockedTalents, relic, relicTiers) {
-  const k = _verbModsKey;
-  if (!k.mods || k.talents !== unlockedTalents || k.relic !== relic || k.tiers !== relicTiers) {
-    const mods = Object.freeze(foldVerbMods(unlockedTalents, relic, relicTier(relicTiers, relic)));
-    _verbModsKey = { talents: unlockedTalents, relic, tiers: relicTiers, mods };
+interface Folded { talents: Ranks; relic: ItemName | null; tiers: GameState['relicTiers']; mods: Readonly<VerbMods> }
+let folded: Folded | null = null;
+function verbModsFor(talents: Folded['talents'], relic: Folded['relic'], tiers: Folded['tiers']) {
+  if (!folded || folded.talents !== talents || folded.relic !== relic || folded.tiers !== tiers) {
+    folded = { talents, relic, tiers, mods: Object.freeze(foldVerbMods(talents, relic, relicTier(tiers, relic))) };
   }
-  return _verbModsKey.mods;
+  return folded.mods;
 }
 
 // The terrain worker's `load_modifications` message for the store's block edits (`x_y_z` -> block id): one
 // [cx, cz, voxelIndex, blockType] per edit, and the world's seed. The worker REPLACES its edit table with this, so an
 // empty map clears it, and re-seeds its noise.
-/**
- * @param {Map<string, number>} worldBlocks
- * @param {number} seed
- * @returns {import('../world/landMessages.ts').ToLand}
- */
-function loadModificationsMessage(worldBlocks, seed) {
-  /** @type {[cx: number, cz: number, index: number, block: number][]} */
-  const modifications = [];
+function loadModificationsMessage(worldBlocks: GameState['worldBlocks'], seed: number): ToLand {
+  const modifications: [cx: number, cz: number, index: number, block: number][] = [];
   for (const [key, blockType] of worldBlocks.entries()) {
     const [wxStr, wyStr, wzStr] = key.split('_');
     const wx = parseInt(wxStr);
@@ -134,14 +134,27 @@ function loadModificationsMessage(worldBlocks, seed) {
 }
 
 // The saved_at the save index holds for slot `id`, or null: a slot never saved in play, or a save from before the field.
-const slotSavedAt = (id) => (listWorlds().find((w) => w.id === id) || {}).saved_at ?? null;
+const slotSavedAt = (id: string) => listWorlds().find((w) => w.id === id)?.saved_at ?? null;
 // Whether the index's `disk` saved_at is a later write than the `known` one (store saveActiveWorld): two ISO times, and
 // a time beside none is later. A disk with none is a slot nobody has saved in play since the tab read it.
-const writtenSince = (disk, known) => {
-  const d = Date.parse(disk);
+const writtenSince = (disk: string | undefined, known: string | null) => {
+  const d = Date.parse(disk ?? '');
   if (!Number.isFinite(d)) return false;
-  const k = Date.parse(known);
+  const k = Date.parse(known ?? '');
   return !Number.isFinite(k) || d > k;
+};
+
+// One of `item` out of the first bag that has any, and one back into the bag that names it, or among the blocks. Both write
+// the bags they are given.
+type Bags = GameState['inventory'];
+const takeOne = ({ blocks, tools, magic }: Bags, item: ItemName) => {
+  const bag = [blocks, tools, magic].find((b) => (b[item] ?? 0) > 0);
+  if (bag) bag[item] = (bag[item] ?? 0) - 1;
+  return !!bag;
+};
+const putBack = ({ blocks, tools, magic }: Bags, item: ItemName) => {
+  const bag = [blocks, tools, magic].find((b) => item in b) ?? blocks;
+  bag[item] = (bag[item] ?? 0) + 1;
 };
 
 // The notice a load's talent refund raises, by the plural form of the points it leaves to spend.
@@ -149,7 +162,7 @@ const RESPEC_NOTICE = Object.freeze({ one: 'notice.talentsRespec.one', other: 'n
 
 const skyBoosts = { weather: 0, mission: 0 };
 /** The store's fields and what may be done to them, as a page starts with them (types: store/gameState.ts). */
-export const firstState = (/** @type {import('./gameState.ts').GameStore['setState']} */ set, /** @type {() => import('./gameState.ts').GameState} */ get) => ({
+export const firstState = (set: GameStore['setState'], get: () => GameState) => ({
     // Transient World State (No need to persist)
     isSpawnChunkLoaded: false,
     setIsSpawnChunkLoaded: (loaded) => set({ isSpawnChunkLoaded: loaded }),
@@ -385,7 +398,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         const { weapon, crates } = rollCrate(s.crates, Math.random(), Math.random());
         const had = copiesOf(s, weapon.name);
         const isNew = had === 0 && copiesOf(s, giantOf(weapon.name)) === 0;
-        const { [CRATE]: _one, ...blocks } = s.inventory.blocks;
+        const blocks = { ...s.inventory.blocks };
+        delete blocks[CRATE];
         if (have > 1) blocks[CRATE] = have - 1;
         set({ crates, inventory: { ...s.inventory, blocks } });
         get().addToInventory(weapon.name);
@@ -423,35 +437,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         const currentEquipped = state.equipment[slot];
         const newEquipment = { ...state.equipment, [slot]: itemName };
         
-        const updatedBlocks = { ...state.inventory.blocks };
-        const updatedTools = { ...state.inventory.tools };
-        const updatedMagic = { ...state.inventory.magic };
-        
-        let found = false;
-        if (updatedBlocks[itemName] > 0) {
-            updatedBlocks[itemName]--;
-            found = true;
-        } else if (updatedTools[itemName] > 0) {
-            updatedTools[itemName]--;
-            found = true;
-        } else if (updatedMagic[itemName] > 0) {
-            updatedMagic[itemName]--;
-            found = true;
-        }
-        
-        if (!found) return {};
-
-        if (currentEquipped) {
-            if (currentEquipped in updatedBlocks) {
-                updatedBlocks[currentEquipped]++;
-            } else if (currentEquipped in updatedTools) {
-                updatedTools[currentEquipped]++;
-            } else if (currentEquipped in updatedMagic) {
-                updatedMagic[currentEquipped]++;
-            } else {
-                updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
-            }
-        }
+        const inventory = { blocks: { ...state.inventory.blocks }, tools: { ...state.inventory.tools }, magic: { ...state.inventory.magic } };
+        if (!takeOne(inventory, itemName)) return {};
+        if (currentEquipped) putBack(inventory, currentEquipped);
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -459,12 +447,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         return {
             equipment: newEquipment,
-            inventory: {
-                ...state.inventory,
-                blocks: updatedBlocks,
-                tools: updatedTools,
-                magic: updatedMagic
-            },
+            inventory: { ...state.inventory, ...inventory },
             maxHealth: newMaxHealth,
             maxMana: newMaxMana,
             playerHealth: Math.min(state.playerHealth, newMaxHealth),
@@ -477,19 +460,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         if (!currentEquipped) return {};
         
         const newEquipment = { ...state.equipment, [slot]: null };
-        const updatedBlocks = { ...state.inventory.blocks };
-        const updatedTools = { ...state.inventory.tools };
-        const updatedMagic = { ...state.inventory.magic };
-        
-        if (currentEquipped in updatedBlocks) {
-            updatedBlocks[currentEquipped]++;
-        } else if (currentEquipped in updatedTools) {
-            updatedTools[currentEquipped]++;
-        } else if (currentEquipped in updatedMagic) {
-            updatedMagic[currentEquipped]++;
-        } else {
-            updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
-        }
+        const inventory = { blocks: { ...state.inventory.blocks }, tools: { ...state.inventory.tools }, magic: { ...state.inventory.magic } };
+        putBack(inventory, currentEquipped);
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -497,12 +469,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         return {
             equipment: newEquipment,
-            inventory: {
-                ...state.inventory,
-                blocks: updatedBlocks,
-                tools: updatedTools,
-                magic: updatedMagic
-            },
+            inventory: { ...state.inventory, ...inventory },
             maxHealth: newMaxHealth,
             maxMana: newMaxMana,
             playerHealth: Math.min(state.playerHealth, newMaxHealth),
@@ -802,7 +769,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     unlockedTalents: {},
     // The Aspect verbs' numbers for the player's talents and equipped relic (game/verbMods.js). Every verb site reads it
     // through getState(), so a talent or a relic changes a verb with no subscription in the frame loop.
-    getVerbMods: () => verbModsFor(get().unlockedTalents, get().equipment?.relic, get().relicTiers),
+    getVerbMods: () => verbModsFor(get().unlockedTalents, get().equipment.relic, get().relicTiers),
     aspectHint: null, // just-in-time teaching toast on a fresh Aspect-verb unlock (auto-cleared by AspectHintToast)
     setAspectHint: (v) => set({ aspectHint: v }),
     // S2a: serializable mirror of useQuestSystem's persistable state (quest
@@ -884,7 +851,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     // The Building Tools panel's mode and size: the panel reads and writes them, and placeAtHit and mineAtHit read them.
     // 3 is the panel's opening size.
-    /** @type {import('../game/buildFootprint.ts').BuildMode} */
     buildingMode: 'single',
     setBuildingMode: (mode) => set({ buildingMode: mode }),
     buildSize: 3,
@@ -913,7 +879,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     controlsCardMs: 0,
     addControlsCardMs: (ms) => set((st) => ({ controlsCardMs: st.controlsCardMs + Math.max(0, ms) })),
 
-    /** @type {import('../data/items.ts').BlockKey} */
     selectedBlock: 'grass',
     setSelectedBlock: (block) => set({ selectedBlock: block }),
 
@@ -926,7 +891,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // another (world/worldMint.ts), and a load brings the save's own.
     worldSeed: DEFAULT_WORLD_SEED,
 
-    /** @type {import('../game/spells.ts').SpellId} */
     activeSpell: 'fireball',
     setActiveSpell: (spell) => set({ activeSpell: spell }),
 
@@ -1144,36 +1108,34 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     gameTime: 0,
     setGameTime: (timeArg) => {
-      let crossed = null; // the bus's moment, when this write crosses into night or day: [name, night, gameTime]
-      set((state) => {
+        const state = get();
         const newTime = typeof timeArg === 'function' ? timeArg(state.gameTime) : timeArg;
         // Flip isDay on a half-cycle BOUNDARY CROSSING (not an exact `% 600 === 0`
         // landing). Robust to any tick step + any resumed gameTime: a multi-step
         // jump that skips the exact multiple still flips, and a save resumed at a
         // non-aligned gameTime (e.g. 437) still flips when a step first lands >= 600.
-        if (crossedHalfCycle(state.gameTime, newTime)) {
-            // B2f: the siege night-count advances HERE — on a genuine clock crossing INTO night — and
-            // NOWHERE else. It used to be bumped by a reactive isDay-edge watcher in the survival hook,
-            // which cannot tell a real nightfall from a LOAD (loadWorldData sets isDay directly via
-            // isDayAtUnit, with no crossing) — so resuming a night save silently added a phantom siege
-            // night, and it ratcheted +1 on every reload. setGameTime is the single clock-ADVANCE writer,
-            // so gating the bump here makes a load / dev time-jump unable to advance the siege.
-            // Dawn empties the ember bar on this same crossing, for the same reason: the hook's isDay edge also fires on a
-            // load, and a day save loaded at night would lose its bar (a pre-cut save its just-migrated banks for good).
-            const enteringNight = crossedIntoNight(state.gameTime, newTime);
-            crossed = enteringNight ? [EVENTS.nightfall, state.nightCount + 1, newTime] : [EVENTS.dawn, state.nightCount, newTime];
-            return {
-                gameTime: newTime,
-                isDay: !state.isDay,
-                ...(enteringNight
-                    ? { nightCount: state.nightCount + 1, lastNightfall: { night: state.nightCount + 1, gameTime: newTime } }
-                    : { ember: 0, dawnRush: null }),
-            };
+        if (!crossedHalfCycle(state.gameTime, newTime)) {
+            set({ gameTime: newTime });
+            return;
         }
-        return { gameTime: newTime };
-      });
-      // After the write, so a reactor told of the night reads the store already in it.
-      if (crossed) emit(crossed[0], crossed[1], crossed[2]);
+        // B2f: the siege night-count advances HERE — on a genuine clock crossing INTO night — and
+        // NOWHERE else. It used to be bumped by a reactive isDay-edge watcher in the survival hook,
+        // which cannot tell a real nightfall from a LOAD (loadWorldData sets isDay directly via
+        // isDayAtUnit, with no crossing) — so resuming a night save silently added a phantom siege
+        // night, and it ratcheted +1 on every reload. setGameTime is the single clock-ADVANCE writer,
+        // so gating the bump here makes a load / dev time-jump unable to advance the siege.
+        // Dawn empties the ember bar on this same crossing, for the same reason: the hook's isDay edge also fires on a
+        // load, and a day save loaded at night would lose its bar (a pre-cut save its just-migrated banks for good).
+        // Each moment goes on the bus after the write, so a reactor told of the night reads the store already in it.
+        const isDay = !state.isDay;
+        if (crossedIntoNight(state.gameTime, newTime)) {
+            const night = state.nightCount + 1;
+            set({ gameTime: newTime, isDay, nightCount: night, lastNightfall: { night, gameTime: newTime } });
+            emit(EVENTS.nightfall, night, newTime);
+        } else {
+            set({ gameTime: newTime, isDay, ember: 0, dawnRush: null });
+            emit(EVENTS.dawn, state.nightCount, newTime);
+        }
     },
 
     // Force the clock to a normalized TIME OF DAY in [0, 1), 0 = midnight, 0.5 = noon.
@@ -1240,7 +1202,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         if (!state.isAlive || state.sparring || state.missionShot) return; // a friendly battle costs nobody a real heart, nor does a filmed moment
 
         // Ignore damage if player is currently in invincible dodge roll i-frames
-        if (state.isPlayerInvincible && state.isPlayerInvincible()) {
+        if (state.isPlayerInvincible?.()) {
             if (import.meta.env.DEV) console.log(`[i-frames] Damage ignored (source: ${source})`);
             return;
         }
@@ -1310,10 +1272,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             // soft-death screen (transient-safety; same 1-frame-race class the WILDHEART review caught).
             set({ isAlive: false, beastCharging: false, voidhandHeld: false, heldPhantom: null });
             get().exitBeastForm(); // death-edge: drop beast form NOW (before the soft-death screen) -- no-permanent-beast + kid-floor
-            if (useGameStore.getState().playDefeatSound) useGameStore.getState().playDefeatSound();
+            get().playDefeatSound?.();
         }
 
-        if (useGameStore.getState().playHitSound) useGameStore.getState().playHitSound();
+        get().playHitSound?.();
     },
 
     healPlayer: (amount) => {
@@ -1522,8 +1484,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 heldPhantom: null,
                 // S2a: the quest/achievement mirror, which useQuestSystem re-seeds from on the tick below. A save with no
                 // log is a fresh log, its key null (a new world's: buildSaveData writes `state.questState || null`) or
-                // absent (a save from before the log): never the session's, which is the world loaded before.
-                questState: liveQuestState(saveData.questState ?? null, owed.claimedQuestIds),
+                // absent (a save from before the log): never the session's, which is the world loaded before. The quest hook
+                // checks each part of it where it reads one (QuestSystem.tsx).
+                questState: liveQuestState(saveData.questState ?? null, owed.claimedQuestIds) as GameState['questState'],
                 questSpine: saveData.questState?.spine && typeof saveData.questState.spine === 'object' ? saveData.questState.spine : null,
                 spineCard: null,
                 worldLoadedAt: (state.worldLoadedAt || 0) + 1,
@@ -1535,8 +1498,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         // payload, a test fixture) the session owns no slot, not the one loaded before, and the next autosave mints a
         // fresh slot: never overwrite a world you cannot identify. After the reducer, so a save that throws as it loads
         // claims nothing (the deep audit's ultra-state-saves-input-1 and -2).
-        const loadedId = rawSaveData && rawSaveData.id;
-        set({ _sessionWorldId: loadedId || null, _slotSavedAt: loadedId ? slotSavedAt(loadedId) : null });
+        const loadedId = rawSaveData.id || null;
+        set({ _sessionWorldId: loadedId, _slotSavedAt: loadedId ? slotSavedAt(loadedId) : null });
         if (loadedId) setActiveWorldId(loadedId);
 
         // What the save was owed for retired quests, paid through the writers a claim uses, after the load so the XP
@@ -1627,10 +1590,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         // screen is not a way back to life where they fell.
         const built = buildSaveData(get(), { position });
         const data = get().isAlive === false ? asRespawned(built) : built;
-        let id = get()._sessionWorldId;
-        const minted = !id;
-        if (minted) {
-            id = mintWorldId();   // collision-proof: 'local_' + Date.now() alone can repeat within a ms
+        const owned = get()._sessionWorldId;
+        const id = owned || mintWorldId();   // collision-proof: 'local_' + Date.now() alone can repeat within a ms
+        if (!owned) {
             set({ _sessionWorldId: id });
             setActiveWorldId(id);
         }
@@ -1645,7 +1607,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         const name = (existing && existing.name) || data.save_name;
         const created_at = (existing && existing.created_at) || new Date().toISOString();
         const saved_at = new Date().toISOString();
-        const meta = { name, created_at, is_owner: true, saved_at };
+        const meta: WorldMeta = { name, created_at, is_owner: true, saved_at };
         if (existing && 'is_public' in existing) meta.is_public = existing.is_public;
         // A write that fails for room deletes every empty placeholder world but this one and tries once more; a new slot
         // leaves the newest few (worldSaves.js pruneEmptySlots). Only the first failure of a run prunes: the prune reads
@@ -1653,7 +1615,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         // comes with every autosave.
         let ok = writeWorld(id, meta, data);
         if (!ok && !get()._saveFailing && pruneEmptySlots(id, 0).length) ok = writeWorld(id, meta, data);
-        if (ok && minted) pruneEmptySlots(id);
+        if (ok && !owned) pruneEmptySlots(id);
         if (ok) set({ _slotSavedAt: saved_at, _saveFailing: false });
         else if (!get()._saveFailing) {
             // worldSaves swallows the storage's throw; without this a full storage stopped every save with no word.
@@ -1662,7 +1624,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         }
         return ok;
     }
-});
+} satisfies Written);
 
-/** @type {import('./gameState.ts').GameStore} */
-export const useGameStore = create(firstState);
+export const useGameStore: GameStore = create<GameState>(firstState);
