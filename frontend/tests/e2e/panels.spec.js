@@ -12,6 +12,8 @@ test.use({ lean: 'blind' });
 
 const shown = (page, id) => page.getByTestId(id);
 const press = async (page, key) => { await startPlayActive(page); await page.keyboard.press(key); };
+/** As a press on Start does, and forcePlay does not: before a game has begun the menu has only its settings. */
+const begun = (page) => page.evaluate(() => window.useGameStore.getState().markGameStarted());
 
 test.describe('desktop', () => {
   test('Tab, J, B and H open their panels; the strips switch tabs; the old keys open nothing; the controls card clears', async ({ page }) => {
@@ -35,6 +37,7 @@ test.describe('desktop', () => {
     // loads decides whether the card shows; the fold at 30 s is controls-panel-gates' subject, not this spec's.
     await page.evaluate(() => window.useGameStore.setState({ controlsCardMs: -60000 }));
     await startPlayActive(page);
+    await begun(page);
     await expect(shown(page, 'controls-card'), 'a fresh profile is not shown the controls card').toBeVisible({ timeout: 20000 });
 
     for (const k of ['e', 'm', 'u', 'l', 'q']) {
@@ -77,6 +80,7 @@ test.describe('desktop', () => {
     await page.reload();
     await bootDev(page);
     await startPlayActive(page);
+    await begun(page);
     await expect(shown(page, 'stat-stack'), 'SETUP: the HUD did not come back after the reload').toBeVisible({ timeout: 30000 });
     await expect(shown(page, 'controls-card'), 'the card came back after the panel was opened').toHaveCount(0);
   });
@@ -88,7 +92,7 @@ test.describe('phone 390x844', () => {
     test.setTimeout(240000);
     await bootDev(page);
     await startPlayActive(page);
-    await page.evaluate(() => window.useGameStore.getState().markGameStarted()); // as the tap on Start does: the menu has only its settings before it
+    await begun(page);
     await shown(page, 'touch-bag').tap();
     await expect(shown(page, 'inventory-modal'), 'the bag did not open the gear').toBeVisible({ timeout: 15000 });
     await shown(page, 'panel-tab-build').tap();
