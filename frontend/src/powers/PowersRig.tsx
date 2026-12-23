@@ -27,7 +27,7 @@ import { giveLessons } from './lessons.ts';
 import { powersAsked } from './on.ts';
 import { makeSolids } from './fx/solids.ts';
 import { Shades } from './fx/Shades.tsx';
-import { stepFields } from './fields.ts';
+import { fooled, stepFields } from './fields.ts';
 import { eye, readEye } from './eye.ts';
 import { carryStep, clearSpells, held, hooks, press, release, releaseAll, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
 import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
@@ -54,6 +54,8 @@ export interface PowersDoor {
   flung(e: Mob, way: Way, size: number): void;
   /** The player hangs in the air among those a blow threw up. */
   floats(): boolean;
+  /** A blow met the likeness that stood in for the player (Decoy). */
+  fooled(at: readonly [number, number, number]): void;
 }
 
 const SEEN_M = 55;
@@ -80,7 +82,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const door: PowersDoor = {
       press(n) { pressed = n ?? CAST.indexOf(inHand()); press(which(pressed)); },
       release(n) { release(which(n)); },
-      releaseAll, down, meets, met, done, dodging, awaken, floats, parried,
+      releaseAll, down, meets, met, done, dodging, awaken, floats, parried, fooled,
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },
     };
     GameMethods.powers = door;
