@@ -33,7 +33,7 @@ const { toWorld, toLocal, siteYaw } = await import('../../src/missions/sites.js'
  * @param {object} h the hoisted record the test's mocks read ({ frame, camera, body, world, wall })
  * @param {{ id: string, start: number[], middle: number[], doorsOf: (record: object) => Array }} o the mission, where the
  *   player starts and the middle of the ground to load (local x, h, z), and the scene's colliders for a record, each
- *   [name, whether it stands, half extents, centre]
+ *   [name, whether it stands, half extents, centre, and its turn about y if it has one]
  */
 export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
   const S = () => useGameStore.getState();
@@ -61,20 +61,22 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
   }
 
   /** The colliders the mission's scene mounts, by the same numbers. */
-  function setDoor(name, on, half, centre) {
+  function setDoor(name, on, half, centre, turned = 0) {
     if (doors[name] && !on) { h.world.removeCollider(doors[name], true); doors[name] = null; }
     if (on && !doors[name]) {
       const c = at(centre[0], centre[1], centre[2]);
-      const yaw = siteYaw(site);
+      const yaw = siteYaw(site) + turned;
       doors[name] = h.world.createCollider(RAPIER.ColliderDesc.cuboid(...half).setTranslation(c.x, c.y, c.z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }));
     }
   }
-  const syncDoors = () => { for (const [name, on, half, centre] of doorsOf(run().record())) setDoor(name, on, half, centre); };
+  const syncDoors = () => { for (const [name, on, half, centre, turned] of doorsOf(run().record())) setDoor(name, on, half, centre, turned); };
 
   let ticks = 0;
   function frame() {
     h.wall += 1 / 60;
     tickWorldClock(h.wall * 1000);
+    // What a mission does before anything else in the frame has looked at where the player is.
+    run().before?.({ camera: h.camera, world: h.world, body: h.body });
     const t = h.body.translation();
     useGameStore.setState({ playerPosition: { x: t.x, y: t.y + 0.67, z: t.z } });
     run().frame(1 / 60, { x: t.x, y: t.y - 0.9, z: t.z }, h.camera.getWorldDirection(new THREE.Vector3()));

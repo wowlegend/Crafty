@@ -1,16 +1,16 @@
 // _scenes.js: what the playtester plays, in the page (scripts/play/playtest.mjs loads it). Each scene sets the game up
 // through its own doors, plays it with _bot.js on the stepped clock (_steppedClock.js) and returns plain numbers.
 import { makeBot, mobsQuery, S, body, bossCombat, HEARTH_BRAZIER, isHostile } from './_bot.js';
-import { ecs } from '../../src/ecs/world.js';
+import { ecs } from '../../src/ecs/world.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { on, EVENTS } from '../../src/game/eventBus.js';
+import { on, EVENTS } from '../../src/game/eventBus.ts';
 import { subscribeMobKill } from '../../src/game/mobKillBus.js';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { worldNow } from '../../src/game/worldClock.js';
 import { setSimSeed } from '../../src/game/simRandom.js';
 import { loadNight } from '../../src/night/nightLoader.js';
 import { currentBeat } from '../../src/night/questSpine.js';
-import { CRATE } from '../../src/game/crates.js';
+import { CRATE } from '../../src/game/crates.ts';
 import { xpOrbsQuery, lootDropsQuery } from '../../src/systems/_npcShared.js';
 
 const clock = window.__clock;
