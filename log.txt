@@ -1,0 +1,16 @@
+ok   title (1 s played in 7 s) {} {"steps":16}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":5} {"steps":102,"falls":1,"metres":5}
+       9s fell: {"at":[272.5,95,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8.1,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (49 s played in 10 s) {"metres":28,"level":7} {"steps":1485,"swings":3,"casts":5,"dodges":2,"metres":81}
+ok   bell (112 s played in 27 s) {"walked":186,"level":8,"picks":2,"falls":1} {"steps":3393,"swings":7,"casts":4,"jumps":10,"metres":433}
+       104s walked 186 m to the bell
+       144s a fireball at the low bell met nothing: 174 mana, {"x":160.0025634765625,"y":36.62010757446289,"z":41.09965896606445}, looking [-814.9,-0.1]
+ok   mirror (91 s played in 23 s) {"walked":172,"level":8,"falls":1} {"steps":2755,"swings":6,"casts":3,"dodges":1,"roars":1,"jumps":28,"metres":440}
+       252s walked 172 m to the mirror
+ok   pup (171 s played in 45 s) {"metres":522,"rode":456,"rodeFor":27} {"steps":5182,"swings":83,"casts":13,"dodges":14,"heavies":2,"roars":2,"jumps":9,"metres":1484}
+ok   tower (112 s played in 26 s) {"walked":400,"level":10,"falls":1} {"steps":3408,"swings":8,"casts":1,"heavies":1,"jumps":9,"metres":607}
+       538s walked 400 m to the tower
+ok   dragon (155 s played in 38 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":4711,"swings":108,"casts":25,"dodges":23,"heavies":2,"roars":2,"jumps":5,"metres":1368}
+ok   save and reload (21 s played in 15 s) {"moved":0} {}
+
+robot (touch): 9 of 9 legs, 12 min of play in 3.2 min

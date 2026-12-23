@@ -1,0 +1,205 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 9,
+ "of": 9,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 6.743599999999991,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     273,
+     -114
+    ],
+    "roseAt": [
+     44,
+     -77
+    ],
+    "coinsLost": 0,
+    "mobs": 5
+   },
+   "game": 3.366,
+   "real": 1.6632999999999885,
+   "did": {
+    "steps": 102,
+    "falls": 1,
+    "metres": 5
+   },
+   "said": [
+    "9s fell: {\"at\":[272.5,95,-114.5],\"health\":\"0/325\",\"alive\":false,\"level\":7,\"coins\":1470,\"day\":true,\"night\":3,\"story\":{\"index\":4,\"accepted\":true,\"done\":false},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-3.5,8.1,-4.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/death-touch.jpg"
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 28,
+    "level": 7
+   },
+   "game": 49.005,
+   "real": 9.684300000000018,
+   "did": {
+    "steps": 1485,
+    "swings": 3,
+    "casts": 5,
+    "dodges": 2,
+    "metres": 81
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/shrine-touch.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 186,
+    "level": 8,
+    "picks": 2,
+    "falls": 1
+   },
+   "game": 111.96900000000001,
+   "real": 27.05679999999999,
+   "did": {
+    "steps": 3393,
+    "swings": 7,
+    "casts": 4,
+    "jumps": 10,
+    "metres": 433
+   },
+   "said": [
+    "104s walked 186 m to the bell",
+    "144s a fireball at the low bell met nothing: 174 mana, {\"x\":160.0025634765625,\"y\":36.62010757446289,\"z\":41.09965896606445}, looking [-814.9,-0.1]"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/bell-touch.jpg"
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 172,
+    "level": 8,
+    "falls": 1
+   },
+   "game": 90.915,
+   "real": 22.921600000000005,
+   "did": {
+    "steps": 2755,
+    "swings": 6,
+    "casts": 3,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 28,
+    "metres": 440
+   },
+   "said": [
+    "252s walked 172 m to the mirror"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mirror-touch.jpg"
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 522,
+    "rode": 456,
+    "rodeFor": 27
+   },
+   "game": 171.006,
+   "real": 44.98540000000002,
+   "did": {
+    "steps": 5182,
+    "swings": 83,
+    "casts": 13,
+    "dodges": 14,
+    "heavies": 2,
+    "roars": 2,
+    "jumps": 9,
+    "metres": 1484
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/pup-touch.jpg"
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 400,
+    "level": 10,
+    "falls": 1
+   },
+   "game": 112.46399999999994,
+   "real": 25.732,
+   "did": {
+    "steps": 3408,
+    "swings": 8,
+    "casts": 1,
+    "heavies": 1,
+    "jumps": 9,
+    "metres": 607
+   },
+   "said": [
+    "538s walked 400 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/tower-touch.jpg"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 10,
+    "weapon": "Iron Sword"
+   },
+   "game": 155.463,
+   "real": 38.178400000000025,
+   "did": {
+    "steps": 4711,
+    "swings": 108,
+    "casts": 25,
+    "dodges": 23,
+    "heavies": 2,
+    "roars": 2,
+    "jumps": 5,
+    "metres": 1368
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/dragon-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 14.511,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
