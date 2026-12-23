@@ -7,6 +7,7 @@ import { placeAtHit } from '../../src/world/placeAtHit.js';
 import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
 import { generateMesh } from '../../src/world/mesher.js';
 import { CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.js';
+import { addCarrier } from '../../src/game/movingGround.js';
 import { BASE_CAPSULE } from '../../src/game/beasts.js';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
 
@@ -104,5 +105,16 @@ describe('the build ray sees the cells and trimeshes made since the last world s
     expect(cells.unindexed().includes(trimesh), 'SETUP: the removed trimesh is no longer listed, so the case measures nothing').toBe(true);
     const after = castBuildRay(world, RAPIER, camera, cells.unindexed());
     expect(after && after.toi, 'the ray did not reach the ground past the removed trimesh').toBeCloseTo(ground.toi, 3);
+  });
+
+  it('a ship\'s deck or a giant\'s shell is aimed at as nothing: a block set there would hang in the air as it moved on', () => {
+    const deck = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0.5, TOP + 0.4, -2.5));
+    world.createCollider(RAPIER.ColliderDesc.cuboid(2, 0.3, 2), deck);
+    const off = addCarrier(deck);
+    world.step();
+    const ray = () => castBuildRay(world, RAPIER, camera, cells.unindexed());
+    expect(ray()).toBeNull();
+    off();
+    expect(ray(), 'the same box, standing still').not.toBeNull();
   });
 });

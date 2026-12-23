@@ -1,70 +1,56 @@
-name: Bug report
-description: Something in Crafty broke, looked wrong or ran badly.
+name: Something is broken
+description: It stopped, looked wrong, felt wrong or ran badly.
 labels: [bug]
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Thanks for taking the time. Exact steps and the diagnostics readout below are what make a bug fixable.
   - type: textarea
     id: what-happened
     attributes:
-      label: What happened
-      description: What you saw, and what you expected to see instead.
+      label: What happened?
+      description: What you saw, and what you thought you would see.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Steps to reproduce
-      description: From opening the game to the moment it went wrong.
+      label: How did you get there?
+      description: As much as you remember, from opening the game. Where you were, the time of day and who was with you all help.
       placeholder: |
-        1. Start a new world
-        2. Walk toward the coast at dusk
+        1. Opened my old world
+        2. Sailed out of the cove at dusk
         3. ...
-    validations:
-      required: true
-  - type: dropdown
-    id: device
-    attributes:
-      label: Device
-      options:
-        - Desktop or laptop
-        - iPad
-        - iPhone
-        - Android tablet or phone
-        - Other
-    validations:
-      required: true
-  - type: input
-    id: os
-    attributes:
-      label: Operating system and version
-      placeholder: macOS 15.4, iPadOS 18.2, Windows 11
-    validations:
-      required: true
-  - type: input
-    id: browser
-    attributes:
-      label: Browser and version
-      placeholder: Chrome 141, Safari 18.4, Firefox 144
-    validations:
-      required: true
-  - type: textarea
-    id: diagnostics
-    attributes:
-      label: Diagnostics readout
-      description: |
-        If the game starts, open Settings and turn on Show Stats (F3 on a keyboard). Copy the lines it shows in
-        the top-left corner (frames drawn, quality tier, pixel ratio, frame cap, GPU and GL context losses), or
-        attach a screenshot of them.
-      render: text
     validations:
       required: false
   - type: textarea
     id: media
     attributes:
-      label: Screenshots or a short video
-      description: Drag files here. A clip of the moment it happens helps most with visual and movement bugs.
+      label: A picture or a short film
+      description: Drop it here. For anything that looks or moves wrong, this is worth more than all the rest.
+    validations:
+      required: false
+  - type: dropdown
+    id: device
+    attributes:
+      label: What do you play on?
+      options:
+        - A computer, with keyboard and mouse
+        - An iPad
+        - An iPhone
+        - An Android phone or tablet
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Which browser and system?
+      placeholder: Chrome 143 on Windows 11, or Safari on iPadOS 26.3
+    validations:
+      required: true
+  - type: textarea
+    id: stats
+    attributes:
+      label: The game's own numbers
+      description: If it ran badly or went black, open Settings, switch on Performance numbers and copy the lines from the corner, or send a picture of them.
+      render: text
     validations:
       required: false

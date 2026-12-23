@@ -41,20 +41,44 @@ describe('a full charge', () => {
   });
 });
 
-it.each(STYLES)('a press as the %s\'s cut goes in is the next cut, at any frame rate', (style) => {
-  husk(1.15);
-  for (const fps of [15, 30, 60, 120]) {
-    const { f, struck } = fighter(style), moves: string[] = [];
-    f.press('light');
-    let asked = false;
-    for (let t = 0; t < 3; t += 1 / fps) {
-      f.step(1 / fps, HERE, 0, 0, 0, 0);
-      if (struck.length && !asked) { asked = true; f.press('light'); }
-      const id = f.me.move?.id;
-      if (id && id !== moves.at(-1)) moves.push(id);
+describe('a press made as a blow lands', () => {
+  it.each(STYLES)('is the next cut of the string with the %s, however slow the machine and however long the blow holds', (style) => {
+    for (const fps of [1, 2, 5, 12, 30, 60, 120]) {
+      const e = husk(1.15, { health: 1e6, maxHealth: 1e6 }), { f, struck, run } = fighter(style), seen: string[] = [];
+      const landed = (n: number) => { for (let i = 0; i < 6 * fps + 12 && struck.length < n; i++) { run(0.5 / fps, fps); const c = f.me.move?.clip; if (c && c !== seen.at(-1)) seen.push(c); } };
+      f.press('light'); landed(1);
+      f.press('light'); landed(2);
+      expect([fps, seen.at(-1)]).toEqual([fps, 'light2']);
+      ecs.remove(e);
     }
-    expect([fps, moves.length], moves.join()).toEqual([fps, 2]);
-  }
+  });
+});
+
+describe('a great blow of a monster', () => {
+  const brute = () => husk(2, { type: 'moss_brute', act: 'charge', actPhase: 'go' } as Partial<Mob>);
+  it('bowls the hero over, nobody strikes them while they lie, and a roll gets them up', () => {
+    const e = brute(), { f, run } = fighter();
+    expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, `mob:${e.id}`, 100)).toBe(1);
+    expect(f.me.reaction?.kind).toBe('knockdown');
+    run(0.4);
+    expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, 'mob:7', 100)).toBe(0);
+    f.dodge(1, 0);
+    expect(f.me.reaction).toBeNull();
+  });
+  it('held on a guard breaks it, and nobody falls who stood', () => {
+    const e = brute(), { f, run } = fighter();
+    f.guard(true); run(0.5);
+    expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, `mob:${e.id}`, 100)).toBe(0.5);
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) { run(0.05); seen.add(f.me.move?.clip ?? ''); }
+    expect(seen).toContain('guardBreak');
+    expect(seen).not.toContain('rise');
+  });
+  it('is no more than a sting where the move is a quick one', () => {
+    const e = husk(1.5, { act: 'swing' } as Partial<Mob>), { f } = fighter();
+    f.receive(6, 'melee', { x: 0, y: 1, z: 1.5 }, `mob:${e.id}`, 100);
+    expect(f.me.reaction?.kind).toBe('flinch');
+  });
 });
 
 describe('a guard', () => {

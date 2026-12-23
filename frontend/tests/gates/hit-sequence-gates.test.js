@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import {
-  hitSequence, squashAmp, mobLook, applyMobLook, FLASH_MS, MIN_SQUASH_FRAMES, SQUASH_MS, CONTACT,
-} from '../../src/render/feedbackGrammar.js';
+  hitSequence, squashAmp, mobLook, applyMobLook, FLASH_MS, MIN_SQUASH_FRAMES, SQUASH_MS, CONTACT, FLASH_SHARE } from '../../src/render/feedbackGrammar.js';
 import { installRim, FLASH_GLSL, OUTLINE } from '../../src/render/characterStyle.js';
 
 // CONTACT (feedback-grammar plan M2; W3-A PR A F2). A blow that lands used to white out the whole mob for 300 ms
@@ -78,7 +77,7 @@ describe('mobLook: contact is the lit band and a white edge', () => {
   it('a fresh hit flashes the body by juice, whitens the outline, and wins over a windup', () => {
     const o = mobLook({ lastHit: 1000, windupUntil: 99999 }, 1010, 50000, 1, {}, look());
     expect(o.phase).toBe('flash');
-    expect(o.flash).toBe(1);
+    expect(o.flash).toBe(FLASH_SHARE);
     expect(o.telegraph).toBe(0);
     expect(o.outline.getHexString()).toBe(new THREE.Color(CONTACT).getHexString());
   });
@@ -111,7 +110,7 @@ describe('applyMobLook: what a frame writes into a mob\'s materials', () => {
       const o = mobLook({ lastHit: 1000 }, t, 0, 1, seq, look());
       for (const m of [toon, hull, eye]) applyMobLook(m, o);
       if (t === 1000) {
-        expect(toon.userData.rim.uFlash.value).toBe(1);
+        expect(toon.userData.rim.uFlash.value).toBe(FLASH_SHARE);
         expect(hull.uniforms.color.value.getHexString()).toBe('ffffff');
       }
     }

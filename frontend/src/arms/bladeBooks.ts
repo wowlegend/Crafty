@@ -13,7 +13,9 @@ import { weaponMoves } from '../game/weapons.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { solveMeleeDamage } from '../utils/combat.js';
-import { bladeMeets, bladeSwings, landNova, type Stance, type Strike } from './strike.ts';
+import { bossCombat } from '../game/bossCombat.ts';
+import type { Great } from '../fight/dragonFoe.ts';
+import { bladeMeets, bladeOnDragon, bladeSwings, landNova, type Stance, type Strike } from './strike.ts';
 
 /** A full charge, which is the weapon's own great blow; and any that throws whom it meets off their feet. */
 const charged = (m: Move) => m.clip === 'charged', great = (m: Move) => !!m.blow.least;
@@ -25,7 +27,7 @@ function strikeOf(move: Move): Strike {
   return { moves, shape: moves.shapes[great(move) ? moves.steps : 1], heavy: charged(move) ? moves.heavy : null, dealt: damage, isCrit, sparkType: 'physical', last: true };
 }
 
-export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance['wallAt']): Books {
+export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance['wallAt']): Books & { dragon: NonNullable<Great['hurt']> } {
   let fresh = false; // a swing is one blow landed, however many it goes through
   let open = false, met = false; // and one for the powers, from the edge going live until it has gone through everyone
   return {
@@ -36,6 +38,13 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       if (fresh) { fresh = false; GameMethods.blowLanded?.(e); }
       if (!(e.health > 0)) return 'killed';
       return !reeled && isStaggered(e, worldNow()) ? 'broke' : null;
+    },
+    dragon(share, _blow, move) {
+      const reeled = isStaggered(bossCombat, worldNow()), s = strikeOf(move);
+      if (!bladeOnDragon(s, Math.round(s.dealt * share * s.moves.might), great(move))) return null;
+      met = true; fresh = false;
+      if (!(useGameStore.getState().bossHealth > 0)) return 'killed';
+      return !reeled && isStaggered(bossCombat, worldNow()) ? 'broke' : null;
     },
     ends(e, share) {
       const st = useGameStore.getState(), m = weaponMoves(st.equipment?.weapon);

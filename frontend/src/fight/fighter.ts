@@ -12,6 +12,8 @@ export interface Fighter extends Stand {
   shape: readonly Capsule[];
   /** Whom its edge has brushed the skin of and not yet bitten: it counts if nothing deeper comes of the swing. */
   brushed: { who: Fighter; hit: Meeting } | null;
+  /** How high over its soles a swing at it is aimed, where that is not its middle. */
+  aim?: number;
   /** How little it is moved: 1 a person. */
   mass: number;
   material: Material;

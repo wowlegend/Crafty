@@ -48,6 +48,17 @@ export function health() {
   return `full suite  no verdict yet${going}`;
 }
 
+/** What the last speed run on main said (scripts/perf/speed.mjs). */
+function speed() {
+  let runs = [];
+  try { runs = api(`repos/${REPO}/actions/workflows/speed.yml/runs?branch=main&status=completed&per_page=10`).workflow_runs; } catch { /* not on main yet */ }
+  for (const r of runs) {
+    const s = statusOf(r.head_sha, 'speed');
+    if (s) return `speed       ${{ success: 'good', failure: 'SLOWER', error: 'NOT TIMED' }[s.state] ?? s.state} at ${r.head_sha.slice(0, 10)}: ${s.description}`;
+  }
+  return 'speed       no verdict yet';
+}
+
 /** What the live address serves, read from the page itself, and whether `sha` is in it. */
 export async function liveLine(sha = 'origin/main') {
   const live = await liveCommit();
@@ -74,6 +85,7 @@ export function landingLines() {
     `landing     ${riding.length ? `on the train: ${riding.map((p) => `#${p.number}`).join(' ')}` : 'nothing waiting'}`,
     ...prs.filter((p) => has(p, STOPPED)).map((p) => `            #${p.number} stopped: ${statusOf(p.head.sha, 'landing')?.description || 'no reason recorded'}`),
     health(),
+    speed(),
   ];
 }
 
