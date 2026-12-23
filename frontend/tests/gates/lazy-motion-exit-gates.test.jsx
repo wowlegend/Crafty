@@ -4,7 +4,7 @@ import { render, screen, cleanup, act } from '@testing-library/react';
 import { AnimatePresence } from 'framer-motion';
 import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
 import { SpellUpgradePanel } from '../../src/ui/SpellUpgradePanel.jsx';
-import { slowPageClock, restorePageClock } from '../e2e/_motionSample.js';
+import { slowPageClock, restorePageClock } from '../_support/slowPageClock.js';
 
 // A PANEL STILL PLAYS ITS EXIT UNDER THE APP'S LazyMotion PROVIDER (W2-L, DECISIONS 2026-10-30 item 145).
 //
