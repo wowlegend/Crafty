@@ -67,6 +67,19 @@ function looksAt(far: number): Point {
   return _b.copy(eye.dir).multiplyScalar(hit?.toi ?? far).add(eye.at);
 }
 
+const _sight = new THREE.Vector3();
+/** Where a spell sent at `to` leaves from: the hand, or the eye's own line where a ledge, a sill or a wall's top the hero sees over would
+ *  stop it on its way from the hand. What the sight is on is what the spell meets. */
+function sendsFrom(from: Point, to: Point): Point {
+  if (from !== eye.hand) return from;
+  const x = to.x - from.x, y = to.y - from.y, z = to.z - from.z, d = Math.hypot(x, y, z), far = Math.min(d - 2, 14);
+  for (let m = 0.45; m < far; m += 0.45) {
+    const at = from.y + (y / d) * m, g = floorAt(from.x + (x / d) * m, from.z + (z / d) * m, at);
+    if (g !== null && at <= g + 0.2) return _sight.copy(eye.dir).multiplyScalar(0.7).add(eye.at);
+  }
+  return from;
+}
+
 const fly = (f: Partial<Flight> & Pick<Flight, 'kind' | 'el' | 'vx' | 'vy' | 'vz' | 'life' | 'r'>, from: Point = eye.hand) => {
   const it: Flight = { x: from.x, y: from.y, z: from.z, born: worldNow(), hit: new Set(), worth: 1, by: 'player', size: 1, ...f };
   flights.push(it);
@@ -80,12 +93,14 @@ const fly = (f: Partial<Flight> & Pick<Flight, 'kind' | 'el' | 'vx' | 'vy' | 'vz
 export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => void> = {
   fire(k = 1, on = null, from = eye.hand) {
     const e = on ?? aimed(34, 0.07), to = e ? chest(e) : looksAt(34), size = 0.6 + 0.4 * k;
+    from = sendsFrom(from, to);
     _a.set(to.x - from.x, to.y - from.y, to.z - from.z).normalize().multiplyScalar(30);
     fly({ kind: 'ball', el: 'fire', vx: _a.x, vy: _a.y + 0.6, vz: _a.z, life: 1700, r: 0.55, worth: k, size }, from);
     sound('ignite', from, 1.1, 20);
   },
   frost(k = 1, on = null, from = eye.hand) {
     const e = on ?? aimed(40, 0.05), to = e ? chest(e) : looksAt(40);
+    from = sendsFrom(from, to);
     _a.set(to.x - from.x, to.y - from.y, to.z - from.z).normalize().multiplyScalar(52);
     fly({ kind: 'spear', el: 'frost', vx: _a.x, vy: _a.y, vz: _a.z, life: 850, r: 0.75, worth: k, size: 0.6 + 0.4 * k }, from);
     sound('hookShot', from, 1.5, 20);

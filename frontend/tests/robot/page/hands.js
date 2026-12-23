@@ -123,7 +123,7 @@ function touch() {
     // A lift nobody claimed sends the click, hit-tested where the finger was, after the lift is handled.
     if (lift(TAP)) { const now = document.elementFromPoint(x, y) ?? top; now.closest?.('button,input,a')?.focus?.({ preventScroll: true }); now.dispatchEvent(new MouseEvent('click', at(x, y, { button: 0 }))); }
   };
-  const look = { x: 0, y: 0 };
+  const look = { x: 0, y: 0 }, ways = new Set();
   return {
     kind: 'touch',
     turn(yaw, pitch) {
@@ -156,7 +156,14 @@ function touch() {
     /** The prompt on the screen, which comes when there is something to press (ui/hud/ActPrompt.jsx looks five times a second). */
     async talk(step) { for (let i = 0; i < 20 && !byId('act-prompt'); i++) await step(1); tap(byId('act-prompt'), 'act-prompt'); },
     key: () => { throw new Error('a tablet has no keys'); },
-    hold: () => { throw new Error('a tablet has no keys'); },
+    /** The walk's keys by the stick, for whoever plays by hand (byHand.js). */
+    hold(code, on) {
+      if (code === 'Space') { this.jump(on); return; }
+      if (code === 'ShiftLeft') { this.dodge(on); return; }
+      if (!['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(code)) throw new Error('a phone has no keys but the stick: W A S D, space and shift are its thumbs');
+      if (on) ways.add(code); else ways.delete(code);
+      this.move({ f: ways.has('KeyW') - ways.has('KeyS'), s: ways.has('KeyD') - ways.has('KeyA') });
+    },
     /** One finger at a point of the page, down or up. */
     at(x, y, on, finger = TAP) {
       if (on) { press(finger, document.elementFromPoint(x, y) ?? document.body, x, y); return; }
