@@ -61,6 +61,14 @@ export async function findPupSite(noise2D: Noise2D, sliceMs = 4): Promise<void> 
 
 const CLEAR_M = 4, REST_CLEAR_M = 8;
 
+/** Metres from (x, z) to the middle of the great stone by the pup's rest, or Infinity far from it. */
+export function pupSealDistance(noise2D: Noise2D, x: number, z: number): number {
+  const d = Math.hypot(x, z);
+  if (d < 130 || d > 660) return Infinity;
+  const site = pupSite(noise2D);
+  return site ? Math.hypot(x - site.seal.x, z - site.seal.z) : Infinity;
+}
+
 /** Whether a column is one the trail keeps bare of trees: a trunk hides in that storm until it is walked into. */
 export function onPupTrail(noise2D: Noise2D, x: number, z: number): boolean {
   const d = Math.hypot(x, z);
