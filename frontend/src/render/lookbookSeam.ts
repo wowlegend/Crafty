@@ -37,11 +37,11 @@
 import {
   parseLookbookParam, lookbookPose, setLookbookPose, setLookbookHandPose, setLookbookDragonHold, lookbookHandPose,
   lookbookDragonHold, _resetLookbookStateForTest,
-} from './lookbookState.js';
+} from './lookbookState.ts';
 import type { Camera, Scene, WebGLRenderer } from 'three';
 import type { Entity, Mob } from '../ecs/entity.ts';
 import type { EliteRank } from '../game/eliteRank.ts';
-import type { useGameStore } from '../store/useGameStore';
+import type { useGameStore } from '../store/useGameStore.tsx';
 import type { Triple } from '../types/place.ts';
 import { WINDUP_MS } from '../game/attackTelegraph.ts';
 import type { castHazard as CastHazard, HazardSpec } from '../game/mobHazards.ts';
