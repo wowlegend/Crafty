@@ -1,0 +1,21 @@
+firefox 159.0 gives {"webgpu":"yes","webgl":"Apple M1, or similar","largest":8192,"cores":3,"memory":"not told","storage":"10240 MB","worker":true,"sound":48000,"clock":1,"canvas":"as drawn","agent":"Gecko/20100101 Firefox/159.0"}
+  drawn by WebGPU
+ok   title (0 s played in 13 s) {} {"steps":15}
+  no picture: page.screenshot: Timeout 60000ms exceeded.
+ok   first fight (31 s played in 30 s) {"weapon":"Reaver"} {"steps":944,"swings":11,"casts":10,"dodges":5,"roars":1,"jumps":2,"metres":179}
+ok   first errand (8 s played in 5 s) {"level":3,"coins":62,"at":"11","left":17} {"steps":228,"jumps":4,"metres":14}
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":293,"metres":55}
+ok   save and reload (20 s played in 28 s) {"moved":0} {}
+page.evaluate: this leg ran out of real time | {"at":[12,52.9,-4.6],"health":"225/225","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+Stuck@debugger eval code:3975:14
+fail@debugger eval code:4004:10
+step@debugger eval code:4047:39
+async*fight@debugger eval code:4235:12
+wait@debugger eval code:7602:23
+@debugger eval code line 370 > eval:1:36
+evaluate@debugger eval code:372:16
+@debugger eval code:1:44
+@debugger eval code:1:62
+
+
+robot (keys): 5 of 5 legs, 1 min of play in 1.4 min
