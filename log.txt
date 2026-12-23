@@ -1,0 +1,22 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (29 s played in 6 s) {"weapon":"Hunting Spear"} {"steps":886,"swings":25,"casts":9,"dodges":1,"roars":1,"metres":159}
+ok   first errand (4 s played in 1 s) {"level":4,"coins":72,"at":"11","left":18} {"steps":118,"metres":45}
+ok   mine and forge (10 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Hunting Spear"} {"steps":291,"metres":56}
+ok   watchtower (7 s played in 1 s) {"metres":28,"steps":61,"health":235} {"steps":202,"metres":60}
+ok   first night (210 s played in 21 s) {"night":1,"level":6,"flameLow":1,"lit":true} {"steps":6359,"swings":29,"casts":14,"roars":2,"jumps":2,"metres":403}
+ok   save and reload (20 s played in 7 s) {"moved":0} {}
+ok   death (3 s played in 0 s) {"fellAt":[9,7],"roseAt":[2,2],"coinsLost":0,"mobs":20} {"steps":104,"falls":1,"metres":3}
+       14s fell: {"at":[8.9,52.9,6.9],"health":"0/275","alive":false,"level":6,"coins":225,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (197 s played in 20 s) {"metres":113,"level":7} {"steps":5958,"swings":25,"casts":13,"dodges":1,"heavies":1,"roars":4,"jumps":1,"metres":451}
+ok   bell (98 s played in 12 s) {"walked":144,"level":8,"picks":3,"falls":1} {"steps":2973,"swings":11,"casts":5,"dodges":2,"heavies":1,"jumps":7,"metres":336}
+       250s walked 144 m to the bell
+STOP mirror (45 s played in 6 s) {} {"steps":1364,"casts":3,"jumps":13,"metres":248}
+       366s walked 171 m to the mirror
+::error title=The robot stopped at "mirror" (keys)::walking to (10, -, -7.5) of the mirror (276, -101) took over 15 s | {"at":[271.5,88.6,-106.5],"health":"267/315","alive":true,"level":8,"coins":528,"day":true,"night":1,"story":{"index":4,"accepted":false,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.chest","local":[4.5,1.7,-3.5],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":true,"seen":true,"first":true,"hand":true,"power":false,"court":false,"keeper":false,"done":false},"foes":["emberhusk 0.9 m","emberhusk 13.1 m"],"panel":[]}
+ok   pup (93 s played in 14 s) {"metres":217,"rode":315,"rodeFor":18} {"steps":2816,"swings":9,"casts":2,"dodges":3,"roars":1,"jumps":7,"metres":787}
+ok   tower (113 s played in 14 s) {"walked":405,"level":9,"falls":0} {"steps":3438,"swings":5,"casts":2,"heavies":1,"jumps":10,"metres":589}
+       145s walked 405 m to the tower
+ok   captain (76 s played in 11 s) {"night":3,"level":9,"flameLow":1,"lit":true} {"steps":2298,"swings":19,"casts":8,"dodges":2,"roars":1,"jumps":5,"metres":650}
+ok   dragon (156 s played in 21 s) {"tries":1,"level":9,"weapon":"Hunting Spear"} {"steps":4728,"swings":82,"casts":26,"dodges":5,"heavies":2,"jumps":7,"metres":1309}
+
+robot (keys): 14 of 15 legs, 18 min of play in 2.3 min; stopped at "mirror"
