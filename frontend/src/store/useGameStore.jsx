@@ -102,7 +102,13 @@ function verbModsFor(unlockedTalents, relic, relicTiers) {
 // The terrain worker's `load_modifications` message for the store's block edits (`x_y_z` -> block id): one
 // [cx, cz, voxelIndex, blockType] per edit, and the world's seed. The worker REPLACES its edit table with this, so an
 // empty map clears it, and re-seeds its noise.
+/**
+ * @param {Map<string, number>} worldBlocks
+ * @param {number} seed
+ * @returns {import('../world/landMessages.ts').ToLand}
+ */
 function loadModificationsMessage(worldBlocks, seed) {
+  /** @type {[cx: number, cz: number, index: number, block: number][]} */
   const modifications = [];
   for (const [key, blockType] of worldBlocks.entries()) {
     const [wxStr, wyStr, wzStr] = key.split('_');
