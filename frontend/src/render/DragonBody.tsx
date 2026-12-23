@@ -13,7 +13,7 @@ import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { bossCombat } from '../game/bossCombat.ts';
 import { lookbookDragonHold } from './lookbookState.ts';
 import { makeDragonInstance, stepDragonBody } from './dragonInstance.ts';
-import { dragonPose, heldTellPose, makeDragonMemory, makeDragonPose } from './dragonPose.ts';
+import { dragonPose, heldTellPose, makeDragonMemory, makeDragonPose, type DragonPose } from './dragonPose.ts';
 import { useShadersBuilt } from './useShadersBuilt.ts';
 
 // The Shadow Dragon's authored body (render/models/boss-dragon.glb, scripts/art/sculpt/cast/dragon.py), drawn inside
@@ -41,9 +41,11 @@ interface DragonBodyProps {
   headMatRef: RefObject<Burning | null>;
   /** How far into a held tell the lookbook shows it. */
   holdRamp: number; onReady?: () => void;
+  /** Another's body than the boss's (powers/fx/DragonSelf.tsx): its own pose each frame, in place of the fight's. */
+  poses?: (dt: number, out: DragonPose) => DragonPose;
 }
 
-export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensity, headMatRef, holdRamp, onReady }: DragonBodyProps) => {
+export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensity, headMatRef, holdRamp, onReady, poses }: DragonBodyProps) => {
   const inst = useMemo(() => {
     const i = makeDragonInstance(gltf);
     // The meshes are drawn below as JSX so they can wear their materials; their bones stay in the copied tree.
@@ -64,17 +66,18 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
   const mem = useMemo(makeDragonMemory, []);
   const pose = useMemo(makeDragonPose, []);
   const bones = useMemo(() => bonesOf(inst.root), [inst]);
-  useEffect(() => { dragonFoe.wear(inst.root); return () => dragonFoe.wear(null); }, [inst]);
+  const boss = !poses;
+  useEffect(() => { if (!boss) return; dragonFoe.wear(inst.root); return () => dragonFoe.wear(null); }, [inst, boss]);
 
   useFrame((_, frameDelta) => {
     const root = rootRef.current;
     if (!root) return;
     const dt = worldDelta(frameDelta);
     // A dragon the lookbook holds shows its held tell (or the stagger) at a fixed point, so a frame is the same frame.
-    const hold = lookbookDragonHold();
+    const hold = poses ? null : lookbookDragonHold();
     const now = worldNow();
     const downed = hold !== null ? hold === 'staggered' : bossCombat.staggerUntil > now || bossCombat.knockdownUntil > now;
-    const { strength } = dragonEdge(bossPhase, downed);
+    const { strength } = dragonEdge(bossPhase, downed && !poses);
     for (const child of root.children) {
       const material = (child as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material;
       const rim = material?.userData.rim;
@@ -92,6 +95,7 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
       stepDragonBody(inst, 0, heldTellPose(hold, holdRamp, pose));
       return;
     }
+    if (poses) { stepDragonBody(inst, dt, poses(dt, pose)); return; }
     root.getWorldPosition(_at);
     dragonFoe.lift();
     // A blade in it holds its body, and nobody else's.

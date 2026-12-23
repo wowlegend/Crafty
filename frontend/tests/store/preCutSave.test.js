@@ -33,6 +33,20 @@ beforeEach(() => {
   useGameStore.setState({ isCaptureMode: false, _sessionWorldId: null });
 });
 
+it('a save from before the powers keeps a place for every creature it had bound', () => {
+  useGameStore.setState({ level: 12, unlockedTalents: { soulbind_snare: 1, soulbind_pack: 1, soulbind_wide: 1, soulbind_bulwark: 1, wildheart_roar: 1 } });
+  const old = onDisk();
+  delete old.progression.runeBook;
+  let saved = old;
+  for (let i = 0; i < 2; i++) { // and again from the save it then writes
+    useGameStore.setState(useGameStore.getInitialState(), true);
+    useGameStore.getState().loadWorldData(saved);
+    saved = onDisk();
+    expect(useGameStore.getState().getVerbMods().squadCap).toBe(4);
+    expect(useGameStore.getState().unlockedTalents.wildheart_roar).toBeUndefined();
+  }
+});
+
 describe('the tombstone pass-through', () => {
   const planted = () => {
     const f = fixture();

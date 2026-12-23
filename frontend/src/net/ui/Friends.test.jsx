@@ -16,7 +16,7 @@ const { shadowCasterEpoch } = await import('../../render/shadowSchedule.js');
 const { SHIN_M } = await import('./heroBody.tsx');
 const { EMOTES, EMOTE_KINDS, EMOTE_MS } = await import('./emotes.js');
 
-const ANKLE_M = 0.096; // the ankle over its sole
+const ANKLE_M = 0.067; // the ankle over its sole
 const friend = (over = {}) => ({
   id: 1, name: [1, 2], colour: 0, x: 0, y: EYE_OVER_FEET_M, z: 0, yaw: 0, pitch: 0, alive: true, grounded: true, dodging: false,
   beast: null, held: false, weapon: 'Iron Sword', health: 1, level: 3, away: false, swingAt: 0, swingStep: 0, heavy: false,
@@ -199,6 +199,14 @@ describe('what they are doing shows', () => {
     f.weapon = 'Twin Knives';
     expect((await inHand('twin-knives')).map((g) => g.parent.name).sort()).toEqual(['fistL', 'fistR']);
     for (const nothing of [null, 'constructor']) { f.weapon = nothing; expect(await inHand('wand')).toHaveLength(1); }
+  });
+
+  it('wears the hero they chose, and changes when they do', async () => {
+    const f = friend({ hero: 0 });
+    const w = await world([f]);
+    expect(w.find('tail3'), 'only the Wayfinder has a braid').toBe(null);
+    f.hero = 1;
+    await vi.waitFor(async () => { await w.step(); if (!w.find('tail3')) throw new Error('still the Warden'); }, { timeout: 8000 });
   });
 
   it('a downed friend lies down, then sinks to a marker, and stands again', async () => {
