@@ -30,7 +30,7 @@ import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { bodySizeOf } from '../game/mobSlide.ts';
 import type { FloorAt } from '../game/mobFloor.ts';
-import { blowLands, feetOf, feetUnderSwing } from './blowPath.ts';
+import { blowLands, feetOf, feetUnderSwing, lineOpen } from './blowPath.ts';
 import { isPointInCone } from './cone.ts';
 
 type Maybe = Mob | null | undefined;
@@ -104,8 +104,9 @@ export function damageableInCone(entities: readonly Mob[] | null | undefined, pl
  * DISTINCT targets. Without it, a pierced projectile stays inside the hit mob's radius and re-resolves
  * against the SAME nearest mob every frame — the "pierce 3 targets" arcane spell triple-hit ONE target
  * (3x damage, 3x lifesteal, zero pierces). Absent/empty excludeIds -> unchanged single-hit behaviour.
+ * With `floorAt` (the store's getMobFloor) one behind a wall is out of reach, however near.
  */
-export function nearestDamageable(entities: readonly Mob[] | null | undefined, pos: Point, range = 3, excludeIds: ReadonlySet<number> | null = null): Mob | null {
+export function nearestDamageable(entities: readonly Mob[] | null | undefined, pos: Point, range = 3, excludeIds: ReadonlySet<number> | null = null, floorAt: FloorAt | null = null): Mob | null {
   let best: Mob | null = null;
   let bestDist = Infinity;
   for (const e of entities || []) {
@@ -115,7 +116,7 @@ export function nearestDamageable(entities: readonly Mob[] | null | undefined, p
     const dy = e.position.y - pos.y;
     const dz = e.position.z - pos.z;
     const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (dist < range && dist < bestDist) {
+    if (dist < range && dist < bestDist && lineOpen(floorAt, pos.x, pos.y, pos.z, e.position.x, e.position.y + 0.6, e.position.z)) {
       best = e;
       bestDist = dist;
     }
