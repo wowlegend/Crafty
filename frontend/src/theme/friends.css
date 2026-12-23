@@ -69,7 +69,7 @@
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   .counter-body.friends { grid-template-columns: minmax(0, 1fr) minmax(0, 330px); gap: 24px; } .friends-main { gap: 9px; } .friends-main > p { font-size: 16px; } .me-gem { width: 26px; height: 26px; margin: 6px 4px; } .me-who { display: flex; align-items: center; gap: 14px; } .me-name { font-size: 24px; } .me-card { gap: 7px; } .friends-code { font-size: 46px; padding-block: 0; } .friend { min-height: 50px; }
 }
-@media (prefers-reduced-motion: reduce) { .asks, .emotes, .duel-count, .emote-own { animation-duration: 1ms; } .emote-own { animation: none; } }
+[data-calm] :is(.asks, .emotes, .duel-count) { animation-duration: 1ms; } [data-calm] .emote-own { animation: none; } /* Reduced Motion (ui/MotionProvider.jsx) */
 .friends-keys { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 8px; font-size: 16px; color: rgb(var(--ui-text-muted)); } .friends-keys > span { display: inline-flex; align-items: center; gap: 9px; }
 /* a phone in a battle: the bars are the party, and the colour of a bar is who */
 .hud.coop:not([data-hud='keys']):has(.duel) .party, .hud.coop[data-hud='phone'] .duel-name > .gem { display: none; } .hud.coop[data-hud='phone'] .duel-name { font-size: 15px; gap: 5px; } .hud.coop[data-hud='phone'] .duel-won { gap: 6px; } .hud.coop[data-hud='phone'] .duel-won i { width: 8px; height: 8px; }
