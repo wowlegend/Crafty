@@ -30,4 +30,15 @@ export const VOICES = {
   },
   // The ship's bell, two strokes: someone has the wheel.
   shipBell: (ctx: BaseAudioContext) => synth(ctx, 1.9, (t, k) => (bell(1318, t, 3.4) * 0.26 + (t > 0.24 ? bell(1318, t - 0.24, 2.6) * 0.32 : 0)) * (1 - k)),
+  // A conch blown from a beach: a breath, then a low note that climbs a fifth and holds.
+  shipHorn: (ctx: BaseAudioContext) => {
+    let phase = 0, lp = 0;
+    return synth(ctx, 2.3, (t, k) => {
+      const up = Math.min(1, Math.max(0, (t - 0.55) / 0.18)), f = 164 * (1 + 0.5 * up * up * (3 - 2 * up)) * (1 + 0.006 * Math.sin(TAU * 5.2 * t) * Math.min(1, t));
+      phase += (TAU * f) / ctx.sampleRate;
+      lp += (noise() - lp) * 0.12;
+      const breath = Math.min(1, t * 9) * Math.min(1, (1 - k) * 5);
+      return (Math.sin(phase) + 0.55 * Math.sin(2 * phase + 0.4) + 0.3 * Math.sin(3 * phase) + 0.14 * Math.sin(5 * phase) + lp * 0.7) * 0.4 * breath * (0.8 + 0.2 * up);
+    });
+  },
 };

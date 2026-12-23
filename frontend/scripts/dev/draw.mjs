@@ -35,24 +35,24 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-/** Chrome's own WebGPU as a Node module, and a picture decoder. 180 MB, so they are fetched on the first use and kept out of
+/** Chrome's own WebGPU as a Node module, a picture decoder and a canvas to write on. 180 MB, so they are fetched on the first use and kept out of
  *  package.json, which every machine installs. */
 const TOOLS = join(APP, 'node_modules/.cache/crafty-draw');
 const SCENE = 'virtual:scene', SCENE_FILE = join(APP, 'src/draw-scene.tsx');
-const NEEDS = ['webgpu@0.6.2', 'sharp@0.35.1'];
+const NEEDS = ['webgpu@0.6.2', 'sharp@0.35.1', '@napi-rs/canvas@1.2.1'];
 
 async function tools() {
-  if (!existsSync(join(TOOLS, 'node_modules/webgpu'))) {
+  if (!NEEDS.every((n) => existsSync(join(TOOLS, 'node_modules', n.replace(/@[^@]*$/, ''))))) {
     console.error(`draw: fetching ${NEEDS.join(' and ')}, once`);
     execFileSync('npm', ['install', '--prefix', TOOLS, '--no-audit', '--no-fund', '--silent', ...NEEDS], { stdio: 'inherit' });
   }
   const from = createRequire(join(TOOLS, 'x.js'));
-  const [webgpu, sharp] = await Promise.all(['webgpu', 'sharp'].map((n) => import(pathToFileURL(from.resolve(n)).href)));
-  return { webgpu, sharp: sharp.default };
+  const [webgpu, sharp, paper] = await Promise.all(['webgpu', 'sharp', '@napi-rs/canvas'].map((n) => import(pathToFileURL(from.resolve(n)).href)));
+  return { webgpu, sharp: sharp.default, paper: paper.default ?? paper };
 }
 
 /** The parts of a page the game's modules and three look for. */
-async function page({ webgpu, sharp }, width, height) {
+async function page({ webgpu, sharp, paper }, width, height) {
   const { JSDOM } = await import('jsdom');
   const { window } = new JSDOM('<!doctype html><canvas></canvas>', { url: 'http://localhost/?renderer=webgpu', pretendToBeVisual: true });
   // Node keeps its own URL, Blob and fetch.
@@ -80,12 +80,20 @@ async function page({ webgpu, sharp }, width, height) {
     const { data, info } = await sharp(Buffer.from(await blob.arrayBuffer())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     return { width: info.width, height: info.height, data, close() {} };
   };
-  // What the ground's worker cuts its pictures with (src/world/groundSheets.worker.ts): a copy of a part, read back.
+  // A canvas the game writes a name or a rune on, and the one the ground's worker cuts its pictures with.
+  const papers = new WeakMap();
+  const paperOf = (el) => {
+    let own = papers.get(el);
+    if (!own || own.width !== el.width || own.height !== el.height) papers.set(el, own = paper.createCanvas(el.width, el.height));
+    return own;
+  };
+  window.HTMLCanvasElement.prototype.getContext = function getContext(kind) { return kind === '2d' ? paperOf(this).getContext('2d') : null; };
+  // The workers' own (src/world/groundSheets.worker.ts, render/trees/leafLayers.js): a copy of a picture or a part, read back.
   globalThis.OffscreenCanvas = class {
     constructor(w, h) { Object.assign(this, { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }); }
     getContext() {
       return {
-        drawImage: (from, x, y, w, h) => { for (let j = 0; j < h; j++) this.data.set(from.data.subarray(((y + j) * from.width + x) * 4, ((y + j) * from.width + x + w) * 4), j * this.width * 4); },
+        drawImage: (from, x, y, w = from.width, h = from.height) => { for (let j = 0; j < h; j++) this.data.set(from.data.subarray(((y + j) * from.width + x) * 4, ((y + j) * from.width + x + w) * 4), j * this.width * 4); },
         getImageData: () => ({ data: this.data }),
       };
     }
@@ -94,7 +102,7 @@ async function page({ webgpu, sharp }, width, height) {
   const queue = webgpu.globals.GPUQueue.prototype;
   queue.copyExternalImageToTexture = function copy({ source, flipY }, to, size) {
     const [w, h] = Array.isArray(size) ? size : [size.width, size.height];
-    let { data } = source;
+    let data = source.data ?? papers.get(source)?.data();
     if (flipY) { const row = w * 4, up = new Uint8Array(data.length); for (let y = 0; y < h; y++) up.set(data.subarray(y * row, (y + 1) * row), (h - 1 - y) * row); data = up; }
     this.writeTexture({ texture: to.texture, mipLevel: to.mipLevel, origin: to.origin }, data, { bytesPerRow: w * 4, rowsPerImage: h }, [w, h]);
   };
@@ -132,31 +140,38 @@ async function page({ webgpu, sharp }, width, height) {
 
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
-export async function draw(file, { width = 960, height = 540, time = 0, wgsl = false, finish = false, film = null } = {}) {
+export async function draw(file, { width = 960, height = 540, time = 0, wgsl = false, finish = false, film = null, parts = [] } = {}) {
   const kit = await tools();
   const { canvas, read } = await page(kit, width, height);
   const { createServer } = await import('vite');
   const workers = new Map(), busy = new Set();
+  let modules = 0; // modules read so far: a part of the game that comes by itself later is still on its way while this grows
   globalThis.__workerSelf = (f) => workers.get(f);
   const server = await createServer({
     root: APP, configFile: false, logLevel: 'error', appType: 'custom', oxc: { jsx: { runtime: 'automatic' } },
     server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
     // The scene is read as if it lay in src/, so it finds the game and its packages from wherever it is.
     plugins: [{ name: 'draw:scene', enforce: 'pre', resolveId: (id) => (id === SCENE ? SCENE_FILE : null), load: (id) => (id === SCENE_FILE ? readFileSync(file, 'utf8') : null),
-      transform: (code, id) => { for (const f of workers.keys()) if (id.split('?')[0].endsWith(f)) return `const self = globalThis.__workerSelf(${JSON.stringify(f)});${code}`; return null; } }],
+      transform: (code, id) => {
+        modules += 1;
+        if (id.endsWith('/render/stagedDraws.ts')) return code.replace(/BUILD_MS = \d+/, 'BUILD_MS = Infinity'); // a picture waits for all of it
+        const own = /[?&]w=(\d+)$/.exec(id);
+        return own ? `const self = globalThis.__workerSelf(${own[1]});${code}` : null;
+      } }],
   });
   try {
-    const load = (id) => server.ssrLoadModule(id);
+    /** By the file's own name, ending found: a file moves to TypeScript and is still here, and is never loaded twice. */
+    const load = (id) => server.ssrLoadModule(id + (['.tsx', '.ts', '.jsx', '.js'].find((end) => existsSync(join(APP, id + end))) ?? ''));
     // The game's workers, run here between its own steps: each hears its messages in order and answers the same way.
     globalThis.Worker = class {
       constructor(at) {
         // One written on the spot (the models' decoder) is a blob, gone as soon as it has started.
         const spot = /^blob:/.test(String(at)) && resolveObjectURL(String(at));
-        const file = new URL(at, 'http://localhost/').pathname.replace(/^\/@fs/, '');
+        const file = new URL(at, 'http://localhost/').pathname.replace(/^\/@fs/, ''), n = workers.size; // each its own copy of the file, as in a page
         const own = { onmessage: null, postMessage: (data) => setImmediate(() => { this.onmessage?.({ data }); for (const fn of this.heard) fn({ data }); }), addEventListener: (_, fn) => { own.onmessage = fn; } };
         this.heard = new Set();
-        workers.set(file, own);
-        this.done = spot ? spot.text().then((code) => { new Function('self', code)(own); }) : load(file);
+        workers.set(n, own);
+        this.done = spot ? spot.text().then((code) => { new Function('self', code)(own); }) : load(`${file}?w=${n}`);
         this.postMessage = (data) => { this.done = this.done.then(() => own.onmessage?.({ data })).catch((e) => console.error(e)); };
         busy.add(this);
       }
@@ -174,7 +189,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       }).catch((e) => { console.error(e.message); failed?.(e); });
       return img;
     };
-    const { createWebGPURenderer } = await load('/src/render/webgpuRenderer.js');
+    const { createWebGPURenderer } = await load('/src/render/webgpuRenderer');
     const renderer = await createWebGPURenderer({ canvas, antialias: !finish });
     renderer.setSize(width, height, false);
     renderer.shadowMap.enabled = true;
@@ -191,7 +206,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       for (let still = 0, was = -1; still < 5;) {
         await wait(16);
         await Promise.all([...busy].map((w) => w.done));
-        let n = 0;
+        let n = modules;
         scene.traverse(() => { n++; });
         still = loading || n !== was ? 0 : still + 1;
         was = n;
@@ -212,14 +227,15 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     };
 
     // three tells of a shader that will not compile and carries on without the thing it drew.
-    const broken = new Set(), told = console.error;
+    const broken = new Set(), told = console.error, warned = console.warn;
+    console.warn = (...a) => { if (a[0] instanceof Error || /did not load/.test(String(a[0]))) broken.add(a.map(String).join(' ')); warned(...a); };
     console.error = (...a) => { const line = a.map(String).join(' '); if (a.some((x) => x instanceof Error) || /WebGPU \w*Error|TSL:|THREE\.\w+: .*(?:rror|ailed)/.test(line)) { if (broken.has(line)) return; broken.add(line); } told(...a); };
 
     const world = async ({ x = 0, z = 40, eye = null, look = [0, 50, 0], hour = 10, tier = 'high', store = {} } = {}) => {
-      const at = ['/src/world/Terrain.jsx', '/src/render/Atmosphere.jsx', '/src/render/lightPool.tsx', '/src/render/sunCascades.ts', '/src/render/Ocean.tsx', '/src/world/FarFieldSlot.tsx', '/src/store/useGameStore.jsx', '/src/SoundManager.jsx', '/src/world/climate.ts'];
-      const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { Ocean }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }] = await Promise.all(at.map(load));
+      const at = ['/src/world/Terrain', '/src/render/Atmosphere', '/src/render/lightPool', '/src/render/sunCascades', '/src/render/Ocean', '/src/world/FarFieldSlot', '/src/store/useGameStore', '/src/SoundManager', '/src/world/climate', '/src/render/WeatherSystem'];
+      const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { Ocean }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }, { WeatherSystem }] = await Promise.all(at.map(load));
       const [{ createElement: h, Suspense }, { Physics }] = await Promise.all([import('react'), import('@react-three/rapier')]);
-      (await load('/src/world/groundLook.ts')).fetchGround();
+      (await load('/src/world/groundLook')).fetchGround();
       const from = eye ?? [x, surfaceBlockAt(x, z).groundY + 1.7, z], extent = 72;
       useGameStore.setState({ playerPosition: { x: from[0], y: from[1], z: from[2] }, gameStarted: true, qualityTier: tier, ...store });
       useGameStore.getState().setTimeOfDay(hour / 24);
@@ -229,7 +245,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       camera.lookAt(...look);
       return h(Suspense, { fallback: null },
         h(Atmosphere, { cascadeSplits: CASCADE_SPLITS[tier] ?? null, shadowConfig: { mapSize: [2048, 2048], extent, camera: { left: -extent, right: extent, top: extent, bottom: -extent, near: 0.1, far: 400 } } }),
-        h(PointLightPool), h(Ocean), h(FarFieldSlot, { renderDistance: 4 }),
+        h(PointLightPool), h(WeatherSystem), h(Ocean), h(FarFieldSlot, { renderDistance: 4 }),
         h(SoundProvider, null, h(Physics, { paused: true }, h(MinecraftWorld))));
     };
 
@@ -238,12 +254,13 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     if (typeof element !== 'object') element = null;
     // Frames before the last run the scene and are not drawn: a frame costs the processor a tenth of a second.
     const onScreen = renderer.render;
-    renderer.render = () => {};
+    // The pictures the game paints for itself on the way (the clouds) are drawn all the same: they are painted once.
+    renderer.render = (what, ...how) => { if (what.isQuadMesh && renderer.getRenderTarget()) onScreen.call(renderer, what, ...how); };
     let step = () => {};
     let shoot = () => renderer.render(scene, camera);
     if (element || finish) {
       const [{ createRoot, extend }, React] = await Promise.all([import('@react-three/fiber'), import('react')]);
-      const Finish = finish ? (await load('/src/render/nodePostFx.jsx')).NodePostFX : null;
+      const Finish = finish ? (await load('/src/render/nodePostFx')).NodePostFX : null;
       extend(THREE);
       const root = createRoot(canvas);
       await root.configure({ gl: renderer, scene, camera, shadows: 'percentage', frameloop: 'never', size: { width, height, top: 0, left: 0 }, dpr: 1 });
@@ -275,13 +292,39 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     // Twice: what looks at the last frame has one to look at.
     for (let k = 0; k < (finish ? 8 : 2); k++) { shoot(t); t += 1 / 60; await wait(0); }
     const px = await read();
+    // Which of `parts` the picture holds: `share` of its pixels change when what bears that name is not drawn (its shadow
+    // aside), beyond what changes by itself between two frames, `light` is how bright those are, and `dark` how many of them
+    // are as good as black. The clock is held meanwhile, or a creature's own breath would count.
+    const held = performance.now(), clock = performance.now;
+    if (parts.length) performance.now = () => held;
+    const frame = async () => { shoot(t); await wait(0); return read(); };
+    const apart = (a, b) => {
+      let n = 0, light = 0, dark = 0;
+      for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 36) { n++; light += a[k] + a[k + 1] + a[k + 2]; if (Math.max(a[k], a[k + 1], a[k + 2]) < 28) dark++; }
+      return { share: n / (width * height), light: n ? light / n / 765 : 0, dark: n ? dark / n : 0 };
+    };
+    const seen = {}, itself = parts.length ? apart(await frame(), await frame()).share : 0;
+    for (const part of parts) {
+      const its = [];
+      scene.traverse((o) => { if (o.name === part || o.name.startsWith(`${part}-`)) o.traverse((c) => { if (!c.name.includes('shadow')) its.push([c, c.layers.mask]); }); });
+      // What answers with nothing is asked again: now and then a frame comes out as the one before it.
+      for (let k = 0; k < 3 && !(seen[part]?.share > 0); k++) {
+        const before = await frame();
+        for (const [o] of its) o.layers.mask = 0;
+        const without = await frame();
+        for (const [o, mask] of its) o.layers.mask = mask;
+        const by = apart(before, without);
+        seen[part] = { share: its.length ? Math.max(0, by.share - itself) : 0, light: by.light, dark: by.dark };
+      }
+    }
+    performance.now = clock;
     const shaders = [];
     if (wgsl) {
       const meshes = [];
       scene.traverseVisible((o) => { if (o.isMesh) meshes.push(o); });
       for (const m of meshes) { const s = await renderer.debug.getShaderAsync(scene, camera, m); shaders.push(`// ${m.name || m.type} ${m.material.type}\n${s.vertexShader}\n${s.fragmentShader}`); }
     }
-    return { px, width, height, shaders, broken: [...broken], png: () => kit.sharp(px, { raw: { width, height, channels: 4 } }).png().toBuffer() };
+    return { px, width, height, shaders, seen, broken: [...broken], png: () => kit.sharp(px, { raw: { width, height, channels: 4 } }).png().toBuffer() };
   } finally {
     await server.close();
   }

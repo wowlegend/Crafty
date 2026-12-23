@@ -18,13 +18,13 @@ import {
   ChestInventoryPanel,
   AchievementsPanel,
   ControlsPanel,
-  FieldGuidePanel, PupNamePanel,
+  FieldGuidePanel, PupNamePanel, SeaMapPanel,
 } from './ui/panels/lazyPanels.ts';
 import { Standstill } from './ui/Standstill.tsx';
 import { PanelTabs } from './ui/PanelTabs.tsx';
 import { openTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.ts';
 import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen, type PanelFlag } from './ui/panelState.ts';
-import type { Quest } from './ui/QuestLog.tsx';
+import type { Quest } from './QuestSystem.tsx';
 import { isCaptureMode } from './devtest/captureMode.ts';
 import { isTouchDevice } from './input/touchDevice.ts';
 import { requestGameLock } from './input/pointerLock.ts';
@@ -206,6 +206,16 @@ export function MenuSystem({
             <PupNamePanel
               onClose={() => {
                 gameState.setShowPupName(false);
+                leavePanel();
+              }}
+            />
+          </Suspense>
+        )}
+        {gameState.showSeaMap && (
+          <Suspense key="SeaMapPanel" fallback={null}>
+            <SeaMapPanel
+              onClose={() => {
+                gameState.setShowSeaMap(false);
                 leavePanel();
               }}
             />

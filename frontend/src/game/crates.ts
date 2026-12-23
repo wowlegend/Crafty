@@ -4,7 +4,8 @@
 // reads ODDS. A guarantee counts crates since the last weapon that good, so a long dry run ends at a number the player can
 // see. Pure: state in, state out; the store (buyCrate, openCrate, forgeGiant, temperGiant, sellSpare) applies it.
 import type { GameState } from '../store/gameState.ts';
-import { CRATE_RARITIES, CRATE_WEAPONS, TEMPER_MAX, giantOf, weaponByName, type Rarity, type Weapon } from './weapons.ts';
+import { CRATE_RARITIES, CRATE_WEAPONS, TEMPER_MAX, giantOf, weaponByName, type GiantName, type Rarity, type Weapon, type WeaponName } from './weapons.ts';
+import type { BagKey } from '../data/items.ts';
 
 type Inventory = GameState['inventory'];
 type Equipment = GameState['equipment'];
@@ -89,22 +90,22 @@ export function reelStrip(winner: Weapon, random: () => number, length = 42, sto
 }
 
 const BAGS = ['blocks', 'tools', 'magic'] as const;
-const bagged = (inventory: Inventory | undefined, item: string) => BAGS.reduce((n, b) => n + whole(inventory?.[b]?.[item]), 0);
+const bagged = (inventory: Inventory | undefined, item: BagKey) => BAGS.reduce((n, b) => n + whole(inventory?.[b]?.[item]), 0);
 
 /** How many of `name` the player has, in the bag and in hand. */
-export const copiesOf = (state: Holder, name: string | null) => name === null ? 0 : bagged(state?.inventory, name) + (state?.equipment?.weapon === name ? 1 : 0);
+export const copiesOf = (state: Holder, name: BagKey | null) => name === null ? 0 : bagged(state?.inventory, name) + (state?.equipment?.weapon === name ? 1 : 0);
 
 /** The inventory with one `item` fewer, or null where no bag holds one. */
-function take(inventory: Inventory, item: string): Inventory | null {
+function take(inventory: Inventory, item: BagKey): Inventory | null {
   const bag = BAGS.find((b) => whole(inventory[b]?.[item]) > 0);
-  return bag ? { ...inventory, [bag]: { ...inventory[bag], [item]: inventory[bag][item] - 1 } } : null;
+  return bag ? { ...inventory, [bag]: { ...inventory[bag], [item]: (inventory[bag][item] ?? 0) - 1 } } : null;
 }
-const give = (inventory: Inventory, item: string, n = 1): Inventory => ({ ...inventory, blocks: { ...inventory.blocks, [item]: whole(inventory.blocks?.[item]) + n } });
+const give = (inventory: Inventory, item: BagKey, n = 1): Inventory => ({ ...inventory, blocks: { ...inventory.blocks, [item]: whole(inventory.blocks?.[item]) + n } });
 
 /** What Mara can make of a weapon's copies. */
 export interface Forging {
-  name: string;
-  giant: string;
+  name: WeaponName;
+  giant: GiantName;
   /** Two of a weapon make its giant; with the giant already owned, one spare tempers it. */
   kind: 'giant' | 'temper';
   copies: number;
@@ -136,7 +137,7 @@ export function forgeable(state: Holder): Forging[] {
  * Forge `name`'s copies as forgeable lists them. A giant made goes to the hand when one of its two was there, else to the
  * bag. Null when there is nothing to forge.
  */
-export function forgeCopies(state: Pick<GameState, 'inventory' | 'equipment' | 'weaponTemper'>, name: string) {
+export function forgeCopies(state: Pick<GameState, 'inventory' | 'equipment' | 'weaponTemper'>, name: WeaponName) {
   const offer = forgeable(state).find((o) => o.name === name);
   if (!offer) return null;
   let inventory: Inventory = state.inventory;
@@ -161,7 +162,7 @@ export function forgeCopies(state: Pick<GameState, 'inventory' | 'equipment' | '
 /** The spares the merchant buys: every weapon in the bag, `{ name, have, price }`, dearest first. The one in hand is not
  *  listed. */
 export function spares(state: Holder) {
-  return Object.keys(state?.inventory?.blocks || {})
+  return (Object.keys(state?.inventory?.blocks || {}) as BagKey[])
     .map((name) => ({ name, have: bagged(state?.inventory, name), price: weaponByName(name)?.resale || 0 }))
     .filter((r) => r.have > 0 && r.price > 0)
     .sort((a, b) => b.price - a.price);
@@ -170,6 +171,6 @@ export function spares(state: Holder) {
 /** Sell one spare: the bag and the coins after it, or null. */
 export function sellSpare(state: Pick<GameState, 'inventory' | 'coins'>, name: string) {
   const w = weaponByName(name);
-  const inventory = w ? take(state.inventory, name) : null;
+  const inventory = w ? take(state.inventory, w.name) : null;
   return w && inventory ? { inventory, coins: whole(state.coins) + w.resale } : null;
 }

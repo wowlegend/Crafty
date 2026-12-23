@@ -376,7 +376,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     <>
       <mesh name="sky" ref={domeRef} geometry={domeGeo} material={domeMat} renderOrder={-1} frustumCulled={false} />
       <ambientLight ref={ambientRef} intensity={0.6} />
-      <directionalLight
+      <directionalLight name="sunlight"
         key={cascaded ? 'sun-cascades' : 'sun-one-map'}
         ref={sunRef}
         // PHASE C: THE SUN CASTS SHADOWS IN THE GATED FRAMES NOW.

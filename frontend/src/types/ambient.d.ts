@@ -33,6 +33,7 @@ declare module 'three/src/renderers/WebGLRenderer.js' {
     // The canvas may hold a WebGPURenderer instead (render/webgpuRenderer.js).
     isWebGPURenderer?: boolean;
     backend?: any;
+    onDeviceLost?(info: { api: string; message: string; reason: string; originalEvent: unknown }): void;
   }
 }
 // The cascades' own step, which fits them to the view; three's types leave it out as private.
@@ -46,6 +47,9 @@ declare module 'three/src/nodes/core/Node.js' {
   interface NodeExtensions<TNodeType> {
     level(mip: number): this;
   }
+  interface Mat3Extensions {
+    element(column: number): import('three/webgpu').Node<'vec3'>;
+  }
   interface Mat4Extensions {
     element(column: number): import('three/webgpu').Node<'vec4'>;
   }
@@ -56,7 +60,7 @@ declare global {
     [hook: `__${string}`]: any;
     webkitAudioContext?: typeof AudioContext;
     /** The page's store and verbs, for whoever drives it from outside: the specs, the probes, prod-smoke (index.tsx). */
-    useGameStore?: typeof import('../store/useGameStore.jsx').useGameStore;
+    useGameStore?: typeof import('../store/useGameStore.tsx').useGameStore;
     GameMethods?: typeof import('../GameMethods.ts').GameMethods;
     gc?: () => void;
   }

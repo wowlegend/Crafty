@@ -2,19 +2,20 @@
 // (scripts/art/build-building.py chest), each on the ground, or on a landmark's altar, turned its own way.
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { BufferGeometry } from 'three';
-import { useGameStore } from '../store/useGameStore';
-import { isCaptureMode } from '../devtest/captureMode';
-import { landmarkAt } from '../world/shrines.js';
-import { landmarkStanding } from '../world/landmarkField.js';
-import { LANDMARK_DESIGNS } from '../world/landmarkDesigns.js';
-import { surfaceBlockAt } from '../world/climate.js';
-import { loadPlace } from './placeModels.js';
-import { makePlaceMaterial } from './placeMaterial.js';
-import { markShadowWorldChanged } from './shadowSchedule.js';
-import { PooledLight } from './lightPool.jsx';
+import { useGameStore } from '../store/useGameStore.tsx';
+import type { GameState } from '../store/gameState.ts';
+import { isCaptureMode } from '../devtest/captureMode.ts';
+import { landmarkAt } from '../world/shrines.ts';
+import { landmarkStanding } from '../world/landmarkField.ts';
+import { LANDMARK_DESIGNS } from '../world/landmarkDesigns.ts';
+import { surfaceBlockAt } from '../world/climate.ts';
+import { loadPlace } from './placeModels.ts';
+import { makePlaceMaterial } from './placeMaterial.ts';
+import { markShadowWorldChanged } from './shadowSchedule.ts';
+import { PooledLight } from './lightPool.tsx';
 import url from './models/building-chest.glb?url';
 
-type Chest = { id: number; position: number[]; shrineKey?: string | null };
+type Chest = GameState['treasureChestsList'][number];
 
 /** Its foot and its turn. A chest's own position is a metre over the ground it was set on (game/captureRest.ts). */
 function standing({ id, position: [x, y, z], shrineKey }: Chest) {
@@ -30,12 +31,12 @@ function standing({ id, position: [x, y, z], shrineKey }: Chest) {
 }
 
 export default function Chests() {
-  const chests = useGameStore((s) => s.treasureChestsList) as Chest[] | undefined;
+  const chests = useGameStore((s) => s.treasureChestsList);
   const [shape, setShape] = useState<BufferGeometry | null>(null);
   const paint = useMemo(() => makePlaceMaterial({ lamps: true, loose: true }), []);
   useEffect(() => {
     let live = true;
-    loadPlace(url).then(({ near }: Record<string, BufferGeometry>) => { if (live) setShape(paint.prepare(near)); }, (err) => console.warn('[chests] the model did not load', err));
+    loadPlace(url).then(({ near }) => { if (live && near) setShape(paint.prepare(near)); }, (err) => console.warn('[chests] the model did not load', err));
     return () => { live = false; paint.material.dispose(); };
   }, [paint]);
   // A chest is none of the casters Atmosphere watches, so the sun's map is drawn anew when one comes or goes.

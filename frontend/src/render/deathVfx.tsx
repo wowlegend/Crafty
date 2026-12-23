@@ -7,13 +7,14 @@ import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Triple } from '../types/place.ts';
+import type { Tint } from '../GameMethods.ts';
 import { isCaptureMode } from '../devtest/captureMode.ts';
 
 const DEATH_FX_MS = 420; // ground decal + flash lifetime
 
 // position: [x, y, z] ground anchor; flashY: world Y of the burst centre; color: mob body hue (tint-floored).
 type Glow = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-export const DeathFxRender = <Id,>({ position, flashY, color, id, onComplete }: { position: Triple; flashY: number; color: string; id: Id; onComplete: (id: Id) => void }) => {
+export const DeathFxRender = <Id,>({ position, flashY, color, id, onComplete }: { position: Triple; flashY: number; color: Tint; id: Id; onComplete: (id: Id) => void }) => {
   const ringRef = useRef<Glow>(null);
   const flashRef = useRef<Glow>(null);
   const startTime = useRef<number>(null);

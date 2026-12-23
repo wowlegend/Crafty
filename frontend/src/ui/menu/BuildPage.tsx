@@ -51,7 +51,7 @@ export const BuildingTools = React.memo(({ onClose }: { onClose: () => void }) =
           <div className="menu-scroll build-blocks">
             {(HOTBAR_BLOCKS as BlockKey[]).map((type) => (
               <button key={type} type="button" className="bag-item" aria-pressed={block === type} aria-label={itemName(t, type)} data-block-choice={type} onClick={() => pickBlock(type)}>
-                <Slot selected={block === type} className={blocks[type] > 0 ? '' : 'opacity-50'}><BlockIcon type={type} size={52} /></Slot>
+                <Slot selected={block === type} className={blocks[type] ? '' : 'opacity-50'}><BlockIcon type={type} size={52} /></Slot>
                 <span className="build-name">{itemName(t, type)}<b>{blocks[type] ?? 0}</b></span>
               </button>
             ))}

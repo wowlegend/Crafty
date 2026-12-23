@@ -10,6 +10,8 @@
 // unit-testable, keeping the load-bearing determinism contract off a static-text gate.
 import type { Line } from '../i18n/i18n.ts';
 
+import type { ItemName } from '../data/items.ts';
+
 /** Units of `gameTime` per half-cycle (one day half OR one night half). */
 export const HALF_CYCLE_UNITS = 600;
 
@@ -184,7 +186,7 @@ const DAWN_LOOT_BY_RARITY = {
   rare: 'Health Potion',
   epic: 'Emerald',
   legendary: 'Diamond',
-};
+} as const satisfies Record<string, ItemName>;
 
 /**
  * The rarity tier of the guaranteed dawn loot drop, climbing by night:

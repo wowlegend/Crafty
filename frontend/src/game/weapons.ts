@@ -37,8 +37,12 @@ interface StyleRow {
   heavy: HeavyRow;
 }
 
+/** A weapon a crate can hold, and the giant two of it make: their names are their keys in the bag. */
+export type WeaponName = (typeof ROWS)[number][0];
+export type GiantName = `${typeof GIANT_PREFIX}${WeaponName}`;
+
 export interface Weapon {
-  name: string;
+  name: WeaponName | GiantName;
   /** Its model, icon and lines. */
   slug: string;
   style: Style;
@@ -48,7 +52,7 @@ export interface Weapon {
   trail: string;
   giant: boolean;
   /** A giant: the weapon two of it were forged from. */
-  of?: string;
+  of?: WeaponName;
   base: number;
   stats: Readonly<{ strength: number; agility: number }>;
   resale: number;
@@ -59,6 +63,8 @@ export interface Shape { arcRad: number; damageMult: number; shoveMult: number; 
 /** One step of the string, as the hand draws it. */
 export interface Sweep { cut: Cut; dir: 1 | -1; durationS: number; widthMult: number }
 export interface Moves {
+  /** How many times as hard as its kind it hits: a giant's. */
+  might: number;
   style: Style; name: string | null; art: Art | null; giant: boolean; rarity: Rarity | null; trail: string | null;
   steps: number; reach: number; cooldownMs: number; windowMs: number; recoveryMs: number; landMs: number; staggerMs: number;
   /** By step, from 1; [0] is the first again. */
@@ -117,7 +123,7 @@ const RARITY: Record<Rarity, { base: number; stats: { strength: number; agility:
 };
 
 // name, slug (its model, icon and lines), style, rarity, art, the trail a swing leaves
-const ROWS: [name: string, slug: string, style: Style, rarity: Rarity, art: Art | null, trail: string][] = [
+const ROWS = [
   ['Militia Sword', 'militia-sword', 'sword', 'common', null, '#C9D3DC'],
   ['Twin Knives', 'twin-knives', 'knives', 'common', null, '#D9E2E8'],
   ['Hunting Spear', 'hunting-spear', 'spear', 'common', null, '#E8D9B4'],
@@ -134,7 +140,7 @@ const ROWS: [name: string, slug: string, style: Style, rarity: Rarity, art: Art 
   ['Sunsplitter', 'sunsplitter', 'great', 'legendary', 'sunwave', '#FFC23D'],
   ['Worldbreaker', 'worldbreaker', 'hammer', 'legendary', 'upheaval', '#FF6A2A'],
   ['Everfrost', 'everfrost', 'sword', 'mythic', 'freeze', '#BFF4FF'],
-];
+] as const satisfies readonly (readonly [name: string, slug: string, style: Style, rarity: Rarity, art: Art | null, trail: string])[];
 
 /** The frost Everfrost lets go (game/frost.js): how far it reaches, how long it holds, and the giant's. */
 export const FROST = Object.freeze({
@@ -147,7 +153,7 @@ export const GIANT_PREFIX = 'Giant ';
 export const TEMPER_MAX = 5;
 export const TEMPER_STEP = 0.06;
 
-const PLAIN: Record<string, Weapon> = {};
+const PLAIN: Record<string, Weapon & { readonly name: WeaponName }> = {};
 for (const [name, slug, style, rarity, art, trail] of ROWS) {
   const r = RARITY[rarity];
   PLAIN[name] = Object.freeze({ name, slug, style, rarity, art, trail, giant: false, base: r.base, stats: Object.freeze({ ...r.stats }), resale: r.resale });
@@ -159,7 +165,7 @@ const GIANT = { reach: 1.1, arc: 25, slow: 1.3, dps: 1.12, mythicDps: 1.7, shove
 
 const WEAPONS: Record<string, Weapon> = { ...PLAIN };
 for (const w of Object.values(PLAIN)) {
-  const name = GIANT_PREFIX + w.name;
+  const name: GiantName = `${GIANT_PREFIX}${w.name}`;
   WEAPONS[name] = Object.freeze({ ...w, name, giant: true, of: w.name, resale: w.resale * 3 });
 }
 Object.freeze(WEAPONS);
@@ -170,7 +176,7 @@ export const weaponByName = (name: string | null | undefined): Weapon | null => 
 export const CRATE_WEAPONS = Object.freeze(Object.values(PLAIN));
 export const ALL_WEAPONS = Object.freeze(Object.values(WEAPONS));
 /** The giant two of `name` are forged into, or null for what does not double. */
-export const giantOf = (name: string) => (Object.hasOwn(PLAIN, name) ? GIANT_PREFIX + name : null);
+export const giantOf = (name: string): GiantName | null => (Object.hasOwn(PLAIN, name) ? `${GIANT_PREFIX}${PLAIN[name].name}` : null);
 
 /** The blow of `name` before strength, with `temper` spares forged in; 0 for a name that is not one of these. */
 export function weaponBase(name: string | null | undefined, temper = 0): number {
@@ -215,7 +221,7 @@ function movesOf(styleKey: Style, w: Weapon | null): Moves {
     sweeps.push(Object.freeze({ cut, dir: cut === 'back' ? -1 : 1, durationS: (last ? s.finisherS : s.swingS) * (on ? 1.2 : 1), widthMult: last ? 1.5 : 1 }));
   }
   return Object.freeze({
-    style: styleKey, name: w?.name || null, art: w?.art || null, giant: on, rarity: w?.rarity || null, trail: w?.trail || null,
+    style: styleKey, might: hit, name: w?.name || null, art: w?.art || null, giant: on, rarity: w?.rarity || null, trail: w?.trail || null,
     steps, reach, cooldownMs: s.cooldownMs * slow, windowMs: s.windowMs * slow, recoveryMs: s.recoveryMs * slow,
     landMs: s.landMs * (on ? 1.2 : 1), staggerMs: s.staggers || 0, shapes: Object.freeze([shapes[0], ...shapes]), sweeps: Object.freeze(sweeps),
     heavy: Object.freeze(heavyOf(s.heavy, reach, { on, hit })),
