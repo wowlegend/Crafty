@@ -2,8 +2,8 @@
 // landmark stands on the highest ground of its square, a hilltop or a mountain's shoulder: without this its near side
 // hung in the air and its far side was buried. Called for every column of the world by world/heightAt.js, so a chunk with
 // no landmark near answers from one map lookup. Pure in the noise it is handed.
-import { isLandmarkChunk } from './landmarks.js';
-import { oceanGroundY, oceanBlend, baseForGround, isSeaColumn } from './oceanProfile.js';
+import { isLandmarkChunk } from './landmarks.ts';
+import { oceanGroundY, oceanBlend, baseForGround, isSeaColumn } from './oceanProfile.ts';
 
 const CHUNK = 16;
 /** Chunks on a side of the square that has one great landmark (768 m). */

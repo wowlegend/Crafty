@@ -618,14 +618,17 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
         }
         blows = [];
       }
-      // A perfect dodge staggers a mob with no blow: that is told too.
-      const now = worldNow();
+      // A perfect dodge staggers a mob with no blow, and a squad creature's chill slows one: those are told too.
+      const now = worldNow(), wall = performance.now();
       for (const r of known.values()) {
         const e = drawn(r);
-        const until = e?.staggerUntil ?? 0;
-        if (!(until > now) || until === r.seenStagger) continue;
-        r.seenStagger = until;
-        send(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, s: until - now, w: true, l: null });
+        const until = e?.staggerUntil ?? 0, chilled = e?.spellSlowUntil ?? 0;
+        const s = until > now && until !== r.seenStagger ? until - now : 0;
+        const l: [number, number] | null = chilled > wall && chilled !== r.seenSlow ? [e?.spellSlowMult ?? 1, chilled - wall] : null;
+        if (!s && !l) continue;
+        if (s) r.seenStagger = until;
+        if (l) r.seenSlow = chilled;
+        send(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, s, w: s > 0, l });
       }
       show();
     },

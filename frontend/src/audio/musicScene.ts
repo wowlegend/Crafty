@@ -1,0 +1,45 @@
+// musicScene.ts: which music plays, and how loud, from where the player is and what is after them.
+import type { Mob } from '../ecs/entity.ts';
+import type { Step } from '../missions/story.ts';
+import type { GameState } from '../store/gameState.ts';
+
+/** Track by scene. The .ogg loops are made and cut on the bar in scripts/audio/music/; the two .mp3 are ElevenLabs'. */
+export const MUSIC = Object.freeze({
+  day: '/music/day.mp3', night: '/music/night.ogg', fight: '/music/fight.ogg', boss: '/music/boss.mp3', temple: '/music/temple.ogg', pirate: '/music/pirate.ogg',
+});
+export type Track = keyof typeof MUSIC;
+
+/** A fight's music by how many hunt the player: one is a skirmish, three or more the whole band. */
+const FIGHT_LEVEL = [0, 0.65, 0.85, 1];
+/** The missions with a music of their own. */
+const PLACE: Readonly<Partial<Record<Step, Track>>> = { bell: 'temple', mirror: 'temple', tower: 'temple', maps: 'pirate' };
+
+/** PURE. `{ track, level }` for the store's state. */
+export function musicScene({ bossActive, fightSize = 0, missionHere, shipState, isDay }: Partial<Pick<GameState, 'bossActive' | 'fightSize' | 'missionHere' | 'shipState' | 'isDay'>>): { track: Track; level: number } {
+  if (bossActive || fightSize > 3) return { track: 'boss', level: 1 };
+  if (fightSize > 0) return { track: 'fight', level: FIGHT_LEVEL[Math.min(3, fightSize)] };
+  return { track: PLACE[missionHere as Step] ?? (shipState === 'wheel' ? 'pirate' : isDay ? 'day' : 'night'), level: 1 };
+}
+
+/** The fight goes on this long after the last hunter fell or lost the player, so one kill in a pack does not stop the band. */
+export const FIGHT_LINGER_MS = 7000;
+const HUNT_M = 26;
+
+/** PURE. How many live hostiles hunt a player at `x`, `z`, at most three; four where a mission's keeper or a giant of the Ember
+ *  Rift is one of them, which has the boss's music. */
+export function countHunters(entities: Iterable<Mob> | null | undefined, x: number, z: number) {
+  let n = 0;
+  for (const e of entities || []) {
+    if (!e || !(e.health > 0) || e.passive || !e.isAggro || Math.hypot(e.position.x - x, e.position.z - z) >= HUNT_M) continue;
+    if (e.missionBoss || e.keeper) return 4;
+    n += 1;
+  }
+  return Math.min(3, n);
+}
+
+/** The size of the fight at `now`, over one memory `{ size, at }`: it grows at once and ends only after FIGHT_LINGER_MS. */
+export function fightSize(mem: { size: number; at: number }, hunters: number, now: number) {
+  if (hunters > 0) { mem.size = Math.max(hunters, now - mem.at < FIGHT_LINGER_MS ? mem.size : 0); mem.at = now; }
+  else if (now - mem.at >= FIGHT_LINGER_MS || now < mem.at) mem.size = 0;
+  return mem.size;
+}
