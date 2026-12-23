@@ -20,7 +20,7 @@ import { useActiveInput } from './input/useActiveInput';
 import TouchControls from './ui/TouchControls';
 import { openTalents } from './ui/touchTray';
 import { isTouchDevice } from './input/touchDevice';
-import { GameScene } from './GameScene';
+import { GameScene } from './ui/lazyScene.js';
 import { MenuSystem } from './MenuSystem';
 import { MotionProvider } from './ui/MotionProvider.jsx';
 import { prefetchPanels } from './ui/panels/lazyPanels.js';
@@ -35,8 +35,6 @@ import { selectTier, readDeviceSignals } from './render/quality';
 import { installAutosave } from './game/autosave';
 import { saveWorldInPlay, leaveTabNote } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.js';
-import { installSquadPersistence } from './world/squadPersistence.js';
-import { loadCreatures } from './creatures/creatureLoader.js';
 import { useDayNightClock } from './game/useDayNightClock';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.js';
 import { requestGameLock, notePress } from './input/pointerLock.js';
@@ -221,10 +219,6 @@ function GameApp({ experienceSystem }) {
   // Local-first autosave (game/autosave.js): a change to any field the save records schedules one, and hiding the tab or
   // closing it saves a pending one at once. It saves only a world in play (game/worldBoot.js saveWorldInPlay). As the
   // page goes it leaves the tab a note naming its world, so a refresh continues it (game/worldBoot.js leaveTabNote).
-  // The bound squad's roster and its bodies kept as one, and the bodies rebuilt at the player from the loaded world's
-  // roster (world/squadPersistence.js). Installed after the boot's load, so its first rebuild is the loaded squad. Saved
-  // creatures wait for the roster's chunk, so a squad holding any fetches it at once rather than after the world builds.
-  useEffect(() => installSquadPersistence(useGameStore, { onWaiting: () => { loadCreatures().catch(() => {}); } }), []);
 
   useEffect(() => installAutosave(useGameStore, {
     save: () => saveWorldInPlay(useGameStore.getState),
@@ -309,15 +303,17 @@ function GameApp({ experienceSystem }) {
           element and no spread onto a child, and no identifier in the file reads the other three. Nothing
           broke -- the cost was the implication that the 3D scene reacts to an open panel, which it does
           not, and which is precisely the kind of thing a reader takes on trust from a prop list. */}
-      <GameScene
-        isWorldBuilt={isWorldBuilt}
-        bossActive={bossSystem.bossActive}
-        bossPositionRef={bossSystem.bossPositionRef}
-        bossPhase={bossSystem.bossPhase}
-        bossHealth={bossSystem.bossHealth}
-        bossTier={bossSystem.bossTier}
-        showStats={showStats}
-      />
+      <Suspense fallback={null}>
+        <GameScene
+          isWorldBuilt={isWorldBuilt}
+          bossActive={bossSystem.bossActive}
+          bossPositionRef={bossSystem.bossPositionRef}
+          bossPhase={bossSystem.bossPhase}
+          bossHealth={bossSystem.bossHealth}
+          bossTier={bossSystem.bossTier}
+          showStats={showStats}
+        />
+      </Suspense>
 
       {/* S2-B2-M2 perf probe (dev-only, self-nulls unless ?perf=A..E) — DOM layer, outside the Canvas */}
       {import.meta.env.DEV && <PerfProbeRunner />}
