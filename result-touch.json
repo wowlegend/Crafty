@@ -1,0 +1,389 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 11,
+ "of": 19,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 8.072,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul"
+   },
+   "game": 35.607,
+   "real": 11.448699999999953,
+   "did": {
+    "steps": 1079,
+    "swings": 26,
+    "casts": 13,
+    "dodges": 4,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 169
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": false,
+   "error": "Unexpected token 'l', \"local_1798045310905\" is not valid JSON",
+   "out": null,
+   "game": 0.297,
+   "real": 1.2213999999999068,
+   "did": {
+    "steps": 9,
+    "metres": 2
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg",
+   "first": "Unexpected token 'l', \"local_1798045310905\" is not valid JSON"
+  },
+  {
+   "name": "mine and forge",
+   "ok": false,
+   "error": "talked to the smith six times without handing the second errand in | {\"at\":[11.2,52.9,-6.9],\"health\":\"225/225\",\"alive\":true,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 21.549,
+   "real": 7.062,
+   "did": {
+    "steps": 653,
+    "jumps": 1,
+    "metres": 42
+   },
+   "said": [
+    "23s talking to the smith opened showForge",
+    "25s talking to the smith opened showForge",
+    "27s talking to the smith opened showForge",
+    "29s talking to the smith opened showForge",
+    "31s talking to the smith opened showForge",
+    "33s talking to the smith opened showForge"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg",
+   "first": "talked to the smith six times without handing the second errand in | {\"at\":[11.2,53,-7],\"health\":\"225/225\",\"alive\":true,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 1,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 4
+   },
+   "game": 23.397,
+   "real": 105.46190000000003,
+   "did": {
+    "steps": 709,
+    "jumps": 1,
+    "metres": 35
+   },
+   "said": [
+    "22s KNOWN the oak was cut through at 1.35 m, and wood of it still hangs at 2.6 m and 3.5 m"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/works-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 29,
+    "steps": 61,
+    "health": 220
+   },
+   "game": 11.781,
+   "real": 4.13020000000007,
+   "did": {
+    "steps": 357,
+    "jumps": 4,
+    "metres": 80
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  },
+  {
+   "name": "first night",
+   "ok": false,
+   "error": "talked to the healer six times without the dawn errand | {\"at\":[8.4,53,8.6],\"health\":\"220/220\",\"alive\":true,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 10.263,
+   "real": 3.009,
+   "did": {
+    "steps": 311,
+    "jumps": 1,
+    "metres": 27
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-night-touch.jpg",
+   "first": "talked to the healer six times without the dawn errand | {\"at\":[8.5,53,8.2],\"health\":\"220/220\",\"alive\":true,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 16.915,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save-and-reload-touch.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     -1,
+     -16
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.333,
+   "real": 1.5945,
+   "did": {
+    "steps": 101,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "19s fell: {\"at\":[-0.9,53.7,-16],\"health\":\"0/220\",\"alive\":false,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/death-touch.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": false,
+   "error": "Unexpected token 'l', \"local_1798045310905\" is not valid JSON",
+   "out": null,
+   "game": 107.613,
+   "real": 30.3105,
+   "did": {
+    "steps": 3261,
+    "metres": 2
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-touch.jpg",
+   "first": "Unexpected token 'l', \"local_1798045310905\" is not valid JSON"
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 113,
+    "level": 6
+   },
+   "game": 182.061,
+   "real": 36.788199999999954,
+   "did": {
+    "steps": 5517,
+    "swings": 36,
+    "casts": 15,
+    "dodges": 11,
+    "roars": 4,
+    "metres": 408
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/shrine-touch.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": false,
+   "error": "Unexpected token 'l', \"local_1798045310905\" is not valid JSON",
+   "out": null,
+   "game": 49.764,
+   "real": 13.74,
+   "did": {
+    "steps": 1508,
+    "jumps": 1,
+    "metres": 259
+   },
+   "said": [
+    "20s walked 185 m to the bell"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/bell-touch.jpg",
+   "first": "Unexpected token 'l', \"local_1798045310905\" is not valid JSON"
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 185,
+    "level": 7,
+    "falls": 0
+   },
+   "game": 90.717,
+   "real": 24.583699999999954,
+   "did": {
+    "steps": 2749,
+    "swings": 3,
+    "casts": 3,
+    "jumps": 30,
+    "metres": 475
+   },
+   "said": [
+    "69s walked 185 m to the mirror"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mirror-touch.jpg"
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 515,
+    "rode": 457,
+    "rodeFor": 26
+   },
+   "game": 244.827,
+   "real": 69.69430000000004,
+   "did": {
+    "steps": 7419,
+    "swings": 174,
+    "casts": 32,
+    "dodges": 29,
+    "heavies": 3,
+    "roars": 3,
+    "jumps": 42,
+    "metres": 1635
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/pup-touch.jpg"
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 402,
+    "level": 9,
+    "falls": 0
+   },
+   "game": 117.612,
+   "real": 29.33690000000014,
+   "did": {
+    "steps": 3564,
+    "swings": 12,
+    "casts": 4,
+    "roars": 1,
+    "jumps": 9,
+    "metres": 669
+   },
+   "said": [
+    "405s walked 402 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/tower-touch.jpg"
+  },
+  {
+   "name": "captain",
+   "ok": false,
+   "error": "talked to the merchant six times without the captain errand | {\"at\":[-11.5,55.7,-5.6],\"health\":\"340/340\",\"alive\":true,\"level\":9,\"coins\":1087,\"day\":true,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 85.173,
+   "real": 25.385699999999954,
+   "did": {
+    "steps": 2581,
+    "casts": 1,
+    "jumps": 27,
+    "metres": 534
+   },
+   "said": [
+    "50s talking to the merchant opened showTradingInterface",
+    "52s talking to the merchant opened showTradingInterface",
+    "54s talking to the merchant opened showTradingInterface",
+    "93s talking to the merchant opened showTradingInterface",
+    "95s talking to the merchant opened showTradingInterface"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/captain-touch.jpg",
+   "first": "talked to the merchant six times without the captain errand | {\"at\":[-10.4,55.6,-6.3],\"health\":\"340/340\",\"alive\":true,\"level\":9,\"coins\":1103,\"day\":true,\"night\":1,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 9,
+    "weapon": "Mason's Maul"
+   },
+   "game": 208.032,
+   "real": 59.06390000000014,
+   "did": {
+    "steps": 6304,
+    "swings": 214,
+    "casts": 28,
+    "dodges": 32,
+    "heavies": 4,
+    "roars": 4,
+    "jumps": 9,
+    "metres": 1564
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/dragon-touch.jpg"
+  },
+  {
+   "name": "maps",
+   "ok": false,
+   "error": "Unexpected token 'l', \"local_1798045310905\" is not valid JSON",
+   "out": null,
+   "game": 148.401,
+   "real": 48.778199999999956,
+   "did": {
+    "steps": 4497,
+    "swings": 11,
+    "casts": 3,
+    "dodges": 1,
+    "heavies": 2,
+    "jumps": 15,
+    "metres": 1501
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/maps-touch.jpg",
+   "first": "Unexpected token 'l', \"local_1798045310905\" is not valid JSON"
+  },
+  {
+   "name": "giant",
+   "ok": false,
+   "error": "waited 6 s for the giant to wake at the last spade | {\"at\":[717.7,46.1,739.7],\"health\":\"119/340\",\"alive\":true,\"level\":9,\"coins\":1251,\"day\":true,\"night\":2,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"skeleton 8.9 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 15.246,
+   "real": 4.00640000000014,
+   "did": {
+    "steps": 462,
+    "metres": 7
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/giant-touch.jpg",
+   "first": "waited 6 s for the giant to wake at the last spade | {\"at\":[713.6,46.2,743.4],\"health\":\"340/340\",\"alive\":true,\"level\":9,\"coins\":1251,\"day\":true,\"night\":2,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
