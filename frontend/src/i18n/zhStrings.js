@@ -285,6 +285,8 @@ export const ZH_STRINGS = {
   'deny.deleteRule': '删除工具只拆你放的方块，不拆箱子',
   'deny.alreadyFull': '已经满了，留着以后用吧',
   'deny.noRoom': '这里太窄，变不了身',
+  'deny.oldStone': '古老的石头，镐子留不下一点痕迹。',
+  'deny.crustedStone': '墙上爬满了活的硬壳。镐子没用，得靠更响的东西。',
   'talent.points': '天赋点',
   'talent.respec': '重置天赋',
   'talent.respecHint': '退还已投入的全部天赋点，重新加点。',

@@ -9,7 +9,9 @@ import { applyCaveCA } from './caveCA.js';
 // at the surface silhouette.
 const CAVE_CA_RANGE_HEIGHT = 20;
 import { pineShape, acaciaShape, swampShape, jungleShape } from './foliage.js';
-import { computeHeight } from './heightAt.js';
+import { computeHeight, landBeforeMissions } from './heightAt.js';
+import { stampMissions, wardAt } from '../missions/stamp.js';
+import { missionTreeless } from '../missions/sites.js';
 import { columnSurface, aboveTreeLine } from './columnSurface.js';
 import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
@@ -628,6 +630,7 @@ function generateChunkData(cx, cz) {
       }
 
       const fh = surfaceY > SEA_LEVEL && vegRandom(worldX, worldZ, 1) < 0.02 && hearthDistance(worldX, worldZ) > HEARTH_CLEAR
+        && !missionTreeless(noise2D, worldX, worldZ, landBeforeMissions(noise2D))
         ? computeHeight(noise2D, worldX, worldZ) : null;
       treeCells.length = 0;
       treeVals.length = 0;
@@ -784,6 +787,9 @@ function generateChunkData(cx, cz) {
   // 5c. Flatten a small terrace under each frontier-outpost building so they sit flush (M-HUB). Same
   //     timing/constraints as stampHomeAnchor (after foliage, before player-mod replay). NO-RE-MESH.
   stampHub(blocks, cx, cz);
+  // 5d. The missions' places (missions/stamp.js), over whatever grew there and under the player's own edits.
+  const landAt = landBeforeMissions(noise2D);
+  stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt);
 
   // Natural ground is what the terrain pass left and nothing after it touched; an edit below takes its cell from it.
   const ground = terrainPass ? groundMask(blocks, terrainPass) : null;
@@ -793,6 +799,10 @@ function generateChunkData(cx, cz) {
   if (chunkModifications.has(modKey)) {
     const mods = chunkModifications.get(modKey);
     for (const [idx, type] of mods.entries()) {
+      // A save from before a mission stood here may have dug or built where its walls are now: the walls win, or the room
+      // would open onto the rock (nothing in play can make such an edit).
+      const kind = wardAt(noise2D, landAt, startX + (idx % CHUNK_SIZE), Math.floor(idx / (CHUNK_SIZE * CHUNK_SIZE)), startZ + (Math.floor(idx / CHUNK_SIZE) % CHUNK_SIZE))?.kind;
+      if (kind === 'stone') continue;
       blocks[idx] = type;
       if (ground) clearGround(ground, idx);
     }
@@ -838,6 +848,8 @@ const BLOCK_COLORS = {
   //                          second transparent draw pass, tracked as a follow-up. Correct identity beats
   //                          a silent substitution to stone.)
   16: toLinear('#F2A93B'), // Lantern: debris in its flame's amber
+  17: toLinear('#9EBEB2'), // Tidestone
+  18: toLinear('#BC625C'), // Crusted stone
   255: [1, 1, 1]
 };
 

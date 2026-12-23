@@ -17,6 +17,9 @@ export function getClimateSeed() {
   return climateSeed;
 }
 
+/** The world's own noise, for what is placed by it (missions/ward.js). A re-seed gives another function. */
+export const climateNoise = () => noise2D;
+
 /** Sample the world seeded `seed` from now on (the store calls this when a world loads). */
 export function seedClimate(seed) {
   const s = resolveWorldSeed(seed);
