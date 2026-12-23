@@ -148,9 +148,10 @@ async function openPage(browser, { line }) {
 
 const rendererSearch = RENDERER === 'webgl' ? 'renderer=webgl' : '';
 
-async function measureLoad(browser, url) {
-  const { context, page, net } = await openPage(browser, { line: true });
+async function measureLoad(browser, url, { profile = false } = {}) {
+  const { context, page, net, cdp } = await openPage(browser, { line: true });
   try {
+    if (profile) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await cdp.send('Profiler.start'); }
     await page.goto(`${url}/${rendererSearch ? `?${rendererSearch}` : ''}`, { waitUntil: 'commit' });
     await page.waitForFunction(() => 'start' in window.__pp.marks, null, { timeout: 120000, polling: 50 });
     const atStart = { ...net };
@@ -180,6 +181,7 @@ async function measureLoad(browser, url) {
       throw new CouldNotMeasure(`the player never moved under a held W: ${JSON.stringify(why)}`);
     }
     const atPlay = { ...net };
+    const hot = profile ? hotFunctions((await cdp.send('Profiler.stop')).profile, 45) : undefined;
     await page.keyboard.up('KeyW');
     // The view is full once the chunk count has stood still for 1.5 s.
     let count = -1; let since = Date.now();
@@ -195,6 +197,8 @@ async function measureLoad(browser, url) {
     return {
       firstPaintMs: ms(r.fcp), scriptsRanMs: ms(r.marks.scriptsRan), startButtonMs: ms(r.marks.start), canvasMs: ms(r.marks.canvas), firstLandMs: ms(r.marks.firstLand), worldBuiltMs: ms(r.marks.worldBuilt), playableMs: ms(r.marks.playable),
       viewFullMs: ms(r.marks.viewFull), chunks: count, longTasksToPlayableMs: longTo(r.marks.playable), longestTaskMs: Math.round(Math.max(0, ...r.long.map(([, d]) => d))),
+      // When the page stopped answering on the way to play, and for how long: [at, ms].
+      stops: r.long.filter(([s, d]) => d > 80 && s < r.marks.playable).map(([s, d]) => [ms(s), ms(d)]), ...(hot && { hot }),
       kbToStart: Math.round(atStart.bytes / 1024), kbToPlayable: Math.round(atPlay.bytes / 1024), filesToPlayable: atPlay.files, tier: (await page.evaluate(viewReading)).tier,
     };
   } finally { await context.close(); }
@@ -317,6 +321,8 @@ async function measurePlay(browser, url, report) {
   } finally { await p.context.close(); }
 }
 
+const printHot = (hot) => { for (const h of hot ?? []) console.log(`   ${h.ms.toFixed(0).padStart(6)} ms  ${h.share.toFixed(1).padStart(5)} %  ${h.name}  ${h.at}`); };
+
 async function main() {
   if (!existsSync(join(BUILD, 'index.html'))) throw new CouldNotMeasure(`no build at ${BUILD}: run npm run build first`);
   const host = await serveBuild();
@@ -332,11 +338,15 @@ async function main() {
     if (ONLY.has('load')) {
       const runs = [];
       for (let i = 0; i < Number(arg('--loads', '3')); i++) {
-        try { runs.push(await measureLoad(browser, host.url)); } catch (e) { if (!(e instanceof CouldNotMeasure)) throw e; console.log(`load   ${report.build} run ${i}: ${e.message}`); }
+        try { runs.push(await measureLoad(browser, host.url, { profile: has('--profile') })); } catch (e) { if (!(e instanceof CouldNotMeasure)) throw e; console.log(`load   ${report.build} run ${i}: ${e.message}`); }
       }
       runs.sort((a, b) => a.playableMs - b.playableMs);
       if (runs.length) report.load = { ...runs[runs.length >> 1], runs: runs.map((r) => [r.startButtonMs, r.playableMs, r.viewFullMs]) };
-      if (runs.length) console.log(`load   ${report.build} ${JSON.stringify(report.load)}`);
+      if (runs.length) {
+        const { hot, ...rest } = report.load;
+        console.log(`load   ${report.build} ${JSON.stringify(rest)}`);
+        printHot(hot);
+      }
     }
     if (['walk', 'stream', 'night'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
     for (const s of ['walk', 'stream', 'night']) {
@@ -345,7 +355,7 @@ async function main() {
       console.log(`${s.padEnd(6)} ${report.build} ${TIER} ${JSON.stringify(rest)}`);
       if (gpu) console.log(`   graphics card: ${gpu.why ?? `${gpu.totalMs} ms a frame over ${gpu.frames} frames`}`);
       for (const [what, ms, draws] of gpu?.rows ?? []) console.log(`   ${ms.toFixed(2).padStart(6)} ms  ${String(draws).padStart(6)} draws  ${what}`);
-      if (hot) for (const h of hot) console.log(`   ${h.ms.toFixed(0).padStart(6)} ms  ${h.share.toFixed(1).padStart(5)} %  ${h.name}  ${h.at}`);
+      printHot(hot);
     }
     if (report.play) console.log(`play   ${JSON.stringify(report.play)}`);
     console.log(`host   ${JSON.stringify({ ...report.host, gpu: report.gpu, tier: TIER })}`);
