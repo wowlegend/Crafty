@@ -140,6 +140,23 @@ export function gerstnerDisplace(x, z, time) {
 }
 
 /**
+ * How far the drawn surface stands over SEA_LEVEL at a world (x, z), metres. The waves push the water sideways as well as
+ * up, so the parcel over a point has come from beside it: one step back along the push finds it to a few centimetres.
+ */
+export function waveHeight(x, z, time) {
+  let dx = 0;
+  let dz = 0;
+  for (const w of _WAVES_D) {
+    const c = Math.cos(w.k * (w.nx * x + w.nz * z) + time * w.spd * w.k);
+    dx += STEEPNESS * w.amp * w.nx * c;
+    dz += STEEPNESS * w.amp * w.nz * c;
+  }
+  let h = 0;
+  for (const w of _WAVES_D) h += w.amp * Math.sin(w.k * (w.nx * (x - dx) + w.nz * (z - dz)) + time * w.spd * w.k);
+  return h;
+}
+
+/**
  * Analytic normal of the DISPLACED surface -- this is what Fresnel, the glossy bands and the foam all
  * read off, so it has to describe the surface that is actually drawn.
  *
