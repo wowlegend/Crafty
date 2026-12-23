@@ -5,7 +5,7 @@ import { render, renderHook, cleanup, act } from '@testing-library/react';
 // CombatSystem's mob-hit sound comes from the SoundProvider the app mounts; the dragon's hit sound goes through the store.
 vi.mock('../SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 import { useGameStore } from '../store/useGameStore.jsx';
-import { useBossSystem } from '../world/bossSystem.js';
+import { useBossSystem } from '../world/bossSystem.ts';
 import { CombatSystem } from './CombatSystem.jsx';
 import { GameMethods } from '../GameMethods';
 import { bossCombat, bossTargets, resetBossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';

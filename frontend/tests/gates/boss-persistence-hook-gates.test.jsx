@@ -4,7 +4,7 @@ import { BOSS_HIDE, bossCombat, resetBossCombat } from '../../src/game/bossComba
 import React from 'react';
 import { renderHook, render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { useBossSystem } from '../../src/world/bossSystem.js';
+import { useBossSystem } from '../../src/world/bossSystem.ts';
 import { BOSS_CONFIG } from '../../src/game/bossConfig.ts';
 import { tIn } from '../../src/i18n/i18n.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';

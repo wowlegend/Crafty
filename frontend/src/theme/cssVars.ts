@@ -7,7 +7,7 @@
 import { UI } from './tokens.js';
 
 /** '#0B0E14' -> '11 14 20' (space-separated channels for `rgb(var() / a)`). */
-export function hexToRgbChannels(hex) {
+export function hexToRgbChannels(hex: string): string {
   const h = hex.replace('#', '');
   const r = parseInt(h.slice(0, 2), 16);
   const g = parseInt(h.slice(2, 4), 16);
@@ -70,18 +70,18 @@ const SCALAR_VARS = {
 };
 
 /** The full map applied to :root. Colors as channels, scalars as values. */
-export const CSS_VAR_MAP = {
+export const CSS_VAR_MAP: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.entries(COLOR_VARS).map(([k, v]) => [k, hexToRgbChannels(v)])),
   ...SCALAR_VARS,
 };
 
 /** Write every CSS_VAR_MAP entry onto a root (document.documentElement at boot). */
-export function applyThemeVars(root = (typeof document !== 'undefined' ? document.documentElement : null)) {
+export function applyThemeVars(root: { readonly style?: Pick<CSSStyleDeclaration, 'setProperty'> } | null = (typeof document !== 'undefined' ? document.documentElement : null)) {
   if (!root || !root.style) return;
   for (const [k, v] of Object.entries(CSS_VAR_MAP)) root.style.setProperty(k, v);
 }
 
-const tw = (name) => `rgb(var(${name}) / <alpha-value>)`;
+const tw = (name: keyof typeof COLOR_VARS) => `rgb(var(${name}) / <alpha-value>)`;
 /** @internal The source tailwind.config.cjs mirrors; the parity tests read it. */
 export const TW_COLORS = {
   ink: tw('--ui-ink'),

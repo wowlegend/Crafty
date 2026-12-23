@@ -207,7 +207,7 @@ interface Filled {
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */
   damageBoss: Published<(amount: number, source?: DamageSource, mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;
-  getBossPosition: Published<() => any>;
+  getBossPosition: Published<() => Triple | null>;
   forceBossSpawn: Published<(at: Triple | number[]) => unknown>;
   lookbookSpawnDragon: Published<(options?: { position?: Triple | number[] }) => unknown>;
   /** The creature that turns up here now, or null; the roster's chunk brings these three. */
@@ -262,6 +262,8 @@ interface Takes {
   setGetMobFloor: [fn: Filled['getMobFloor']];
   setPlayerPosition: [at: Point];
 
+  /** The whole of it; the tier and the night of the kill only when given, so no other write moves them. */
+  setBossEncounter: [now: { health: number; active: boolean; defeated: boolean; tier?: number; killNight?: number }];
   addCoins: [coins: number];
   spendCoins: [coins: number];
   sellToMerchant: [item: string];

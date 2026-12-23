@@ -1,21 +1,22 @@
 // The Shadow Dragon's terrain smash: the ground blocks inside a sphere broken, up to a count, in the worker and in the
 // store's record. Out of render/BossEntity.jsx so the unit suite drives the function the dragon calls
 // (tests/gates/build-edit-order-gates.test.js).
-import { useGameStore } from '../store/useGameStore';
+import type { Point } from '../types/place.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
 import { chunkOf, CHUNK_SIZE } from './loadedChunks.js';
 import { recordingAtClick } from './cellEdits.js';
 import { groundCellUnder } from './smoothHit.js';
-import { simStream } from '../game/simRandom.js';
+import { simStream } from '../game/simRandom.ts';
 
 const SMASH = simStream('boss-smash');
 
-export const destroyVoxelsInRadius = (centerPos, radius, maxCount) => {
+export const destroyVoxelsInRadius = (centerPos: Point, radius: number, maxCount: number) => {
     const store = useGameStore.getState();
     const worker = store.terrainWorker;
     const getGround = store.getMobGroundLevel;
     if (!worker || !getGround) return;
 
-    const blocksToBreak = [];
+    const blocksToBreak: Point[] = [];
     const minX = Math.floor(centerPos.x - radius);
     const maxX = Math.ceil(centerPos.x + radius);
     const minZ = Math.floor(centerPos.z - radius);
@@ -43,7 +44,7 @@ export const destroyVoxelsInRadius = (centerPos, radius, maxCount) => {
     if (blocksToBreak.length === 0) return;
 
     const countToBreak = Math.min(blocksToBreak.length, maxCount);
-    const chosen = [];
+    const chosen: Point[] = [];
     for (let i = 0; i < countToBreak; i++) {
         const randIdx = Math.floor(SMASH() * blocksToBreak.length);
         chosen.push(blocksToBreak.splice(randIdx, 1)[0]);

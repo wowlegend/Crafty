@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { UI } from '../../src/theme/tokens.js';
-import { contrastRatio, relativeLuminance, composite, WCAG_AA_NORMAL, WCAG_AA_LARGE } from '../../src/theme/contrast.js';
+import { contrastRatio, relativeLuminance, composite, WCAG_AA_NORMAL, WCAG_AA_LARGE } from '../../src/theme/contrast.ts';
 
 const C = UI.color;
 

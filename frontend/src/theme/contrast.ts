@@ -1,5 +1,5 @@
 /**
- * contrast.js — WCAG relative luminance and contrast ratio, over the design tokens.
+ * contrast.ts — WCAG relative luminance and contrast ratio, over the design tokens.
  *
  * WHY THIS EXISTS. This repo has shipped unreadable text twice from the same cause: applying
  * `text-inverse` (#231708, documented in tokens.js as "text on gold fills") to text sitting on a DARK
@@ -18,10 +18,14 @@
  * Arithmetic is cheaper and does not get tired. Pure functions, no dependency, per WCAG 2.2 §1.4.3.
  */
 
-/** WCAG 2.2 relative luminance of an sRGB colour. Accepts '#rgb', '#rrggbb', or [r,g,b] 0-255. */
-export function relativeLuminance(color) {
+type Rgb = readonly [r: number, g: number, b: number];
+/** '#rgb', '#rrggbb', or 0 to 255 a channel. */
+type Color = string | Rgb;
+
+/** WCAG 2.2 relative luminance of an sRGB colour. */
+export function relativeLuminance(color: Color): number {
   const [r, g, b] = toRgb(color);
-  const ch = (v) => {
+  const ch = (v: number) => {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
   };
@@ -29,7 +33,7 @@ export function relativeLuminance(color) {
 }
 
 /** WCAG contrast ratio between two colours. Symmetric; 1.0 (identical) to 21.0 (black on white). */
-export function contrastRatio(a, b) {
+export function contrastRatio(a: Color, b: Color): number {
   const la = relativeLuminance(a);
   const lb = relativeLuminance(b);
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
@@ -40,7 +44,7 @@ export function contrastRatio(a, b) {
  * `text-text/85` actually renders. Skipping this overstates contrast for every translucent token —
  * and the defect that prompted this file used /75.
  */
-export function composite(fg, bg, alpha) {
+export function composite(fg: Color, bg: Color, alpha: number): Rgb {
   const [fr, fg_, fb] = toRgb(fg);
   const [br, bg_, bb] = toRgb(bg);
   const a = Math.min(1, Math.max(0, alpha));
@@ -55,9 +59,9 @@ export function composite(fg, bg, alpha) {
 export const WCAG_AA_NORMAL = 4.5;
 export const WCAG_AA_LARGE = 3.0;
 
-function toRgb(color) {
-  if (Array.isArray(color)) return color;
-  let h = String(color).trim().replace(/^#/, '');
+function toRgb(color: Color): Rgb {
+  if (typeof color !== 'string') return color;
+  let h = color.trim().replace(/^#/, '');
   if (h.length === 3) h = h.split('').map((c) => c + c).join('');
   if (!/^[0-9a-fA-F]{6}$/.test(h)) throw new Error(`contrast: "${color}" is not a hex colour or [r,g,b]`);
   return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];

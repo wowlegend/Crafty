@@ -20,7 +20,7 @@ import { DragonFire, makeFire } from './DragonFire.jsx';
 import { blightHeartSite } from '../world/blightHeart.js';
 import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.js';
 import { dragonCollapse } from '../game/slowMo.ts';
-import { destroyVoxelsInRadius } from '../world/bossSmash.js';
+import { destroyVoxelsInRadius } from '../world/bossSmash.ts';
 import { windupRamp } from '../game/attackTelegraph.js';
 import { bossCaptureReset, BOSS_REST } from '../game/captureRest.js';
 import { DRAGON_HEARD_M, dragonVoice } from '../audio/dragonVoice.js';
