@@ -30,13 +30,18 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { makeGiantPlayer, GROUND } = await import('../_support/giantPlayer.jsx');
-const { shellPoint, VINES } = await import('../../src/missions/giant/plan.ts');
+const { begin, wakeFight } = await import('../../src/missions/giant/brain.ts');
 
 const p = makeGiantPlayer(h);
 beforeAll(() => p.begin({ x: 0, y: GROUND, z: 72 }), 60000);
 afterAll(p.end);
 beforeEach(() => { p.rate(60); p.keys(); });
 const on = () => { const q = p.where(); return `${p.S().giantFight?.act ?? 'asleep'} at ${JSON.stringify(q)}`; };
+/** Awake where it slept, and in this act; `len` seconds of it. */
+const hold = (act, len, more = {}) => {
+  const t = p.worldNow(), at = { x: 0, z: 0, yaw: 0 };
+  p.store.setState({ giantFight: begin({ ...wakeFight(t, 0, 0), n: 50 }, { act, len, ...more }, at, t) });
+};
 
 describe('the giant', () => {
   it('sleeps as a hill a player can climb to its chest', () => {
@@ -129,4 +134,22 @@ describe('the giant', () => {
     p.seconds(10);
     expect(p.run.record()).toMatchObject({ open: true, beaten: 6, done: true });
   }, 120000);
+  it('lets a player under it jump, and shoves them no further than its rim when it crouches', () => {
+    p.giant({});
+    const out = () => Math.hypot(p.feet().x, p.feet().z);
+    for (const x of [2, 10]) {
+      p.place({ x: 70, y: GROUND, z: 0 });
+      hold('stand', 99);
+      p.seconds(2);
+      p.place({ x, y: GROUND, z: 0 });
+      p.seconds(0.5);
+      p.jump();
+      p.seconds(1.5);
+      expect(out(), 'a jump').toBeCloseTo(x, 0);
+      hold('buck', 2.5);
+      p.seconds(2.4);
+      expect(out(), 'out from under it').toBeGreaterThan(24);
+      expect(out(), 'and no further').toBeLessThan(42);
+    }
+  });
 });
