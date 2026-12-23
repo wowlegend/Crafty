@@ -8,7 +8,7 @@
  * M1 store authority). "Am I a beast" is the store's single source of truth (`isBeast` in ctx), not
  * a flag duplicated here — the SM only owns the charge + the duration/cooldown timers.
  *
- * Tunable (Kevin — KEVIN-REVIEW-BATCH §8 #2; M4 may scale duration by talent/ferocity):
+ * Tunable (Kevin — KEVIN-REVIEW-BATCH §8 #2):
  */
 export const ANTICIPATION_SEC = 0.45; // hold-roar charge window before the transform commits
 export const FORM_DURATION_SEC = 14;  // how long a beast form lasts before auto-exit

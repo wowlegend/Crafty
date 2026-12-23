@@ -10,9 +10,9 @@ A voxel action-RPG that runs in the browser, on desktop and iPad. Four Aspects, 
 
 You set out from a hub into a generated frontier of forests, deserts, snowfields, swamps and coast. Night brings
 sieges that grow with each of the first few nights you survive, and the land turns more hostile the farther out you
-go. You fight with melee strikes, four elemental spells (fire, ice, lightning and arcane) and the Aspects you unlock
-with talents: Wildheart turns you into a beast, Voidhand grabs and hurls, Soulbind snares an enemy and binds it to
-your side, and Elemancer imbues your next cast. At the frontier's far edge the Shadow Dragon waits at the Blight
+go. You fight with melee strikes, four elements (fire, frost, storm and void), the runes your levels
+bring to change them, a Heart that turns you into a beast when your fire is full, and a snare that binds a weakened
+monster to your side. At the frontier's far edge the Shadow Dragon waits at the Blight
 Heart.
 
 Progress saves in your browser. There is no account and nothing to download.
@@ -32,15 +32,14 @@ Click into the game to capture the mouse, then move the mouse to look. Esc relea
 | **Combat** | <kbd>Left click</kbd> | Attack (hold: heavy) / mine |
 |  | <kbd>Right click</kbd> | Cast / place / interact |
 |  | <kbd>C</kbd> | Hold with RMB: place at a chest or a mob |
-|  | <kbd>F</kbd> | Cast spell |
 |  | <kbd>T</kbd> | Melee (hold: heavy) |
-|  | <kbd>1</kbd> to <kbd>4</kbd> | Select spell |
 |  | <kbd>Mouse wheel</kbd> | Cycle block |
-| **Aspects** | <kbd>R</kbd> | WILDHEART — roar |
-|  | <kbd>V</kbd> | VOIDHAND — grab &amp; hurl |
-|  | <kbd>X</kbd> | SOULBIND — snare &amp; fuse |
-|  | <kbd>Z</kbd> | ELEMANCER — imbue cast |
-| **Panels** | <kbd>Tab</kbd> | Character: gear, spells, talents |
+| **Aspects** | <kbd>1</kbd> to <kbd>4</kbd> | Fire, frost, storm, void (hold: the great one) |
+|  | <kbd>F</kbd> | Throw the last element again |
+|  | <kbd>R</kbd> | With a full fire: wake the Heart |
+|  | <kbd>X</kbd> | Bind a weak monster, or fuse two bound |
+| **Panels** | <kbd>Tab</kbd> | Character: gear and powers |
+|  | <kbd>K</kbd> | Powers: elements, runes, the Heart |
 |  | <kbd>J</kbd> | Journal: quests, achievements |
 |  | <kbd>B</kbd> | Build |
 |  | <kbd>G</kbd> | Talk (Mara: the Forge) / open chest |

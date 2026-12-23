@@ -7,7 +7,7 @@ import { CombatSystem } from '../../src/systems/CombatSystem';
 import { GameMethods } from '../../src/GameMethods';
 import { makeNpcEntity } from '../../src/world/npcSpawn';
 import { MOB_TYPES } from '../../src/game/mobTypes';
-import { isProtected, isAutoTargetable, canPlayerDamage } from '../../src/combat/targeting';
+import { isProtected, isHostile, canPlayerDamage } from '../../src/combat/targeting';
 import { useGameStore } from '../../src/store/useGameStore';
 import { useEmberAccrual } from '../../src/world/accrualHooks';
 import { useQuestSystem } from '../../src/QuestSystem';
@@ -130,16 +130,16 @@ describe('B1 friend/foe — the hub questgivers are not target practice', () => 
 
 describe('B1 friend/foe — auto-targeters may not pick their own victims', () => {
   it('the auto-target predicate is the one that draws the line', () => {
-    expect(isAutoTargetable({ id: 1, passive: false })).toBe(true);
-    expect(isAutoTargetable({ id: 2, passive: true })).toBe(false);               // livestock
-    expect(isAutoTargetable({ id: 3, passive: true, isNPC: true })).toBe(false);  // questgiver
+    expect(isHostile({ id: 1, passive: false })).toBe(true);
+    expect(isHostile({ id: 2, passive: true })).toBe(false);               // livestock
+    expect(isHostile({ id: 3, passive: true, isNPC: true })).toBe(false);  // questgiver
   });
 
   it('a PROTECTED-but-hostile entity is still refused — the guard is isNPC, not "passive" luck', () => {
     // The questgivers happen to be `passive: true`, so a `!passive` filter excludes them BY ACCIDENT.
     // This pins the real rule: protection comes from isNPC. Delete `isProtected` from `isHostile` and
     // this goes red while every other test stays green.
-    expect(isAutoTargetable({ id: 9, passive: false, isNPC: true })).toBe(false);
+    expect(isHostile({ id: 9, passive: false, isNPC: true })).toBe(false);
     expect(canPlayerDamage({ id: 9, passive: false, isNPC: true })).toBe(false);
   });
 });

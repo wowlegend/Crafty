@@ -22,7 +22,6 @@ export interface KeyRow {
   readonly group: KeyGroup;
   readonly power?: 'glider' | 'hook';
   readonly verb?: AspectVerb;
-  readonly talent?: string;
   /** Not on the controls panel. */
   readonly panelHide?: boolean;
 }

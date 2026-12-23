@@ -14,12 +14,12 @@ import RAPIER from '@dimforge/rapier3d-compat';
  * the real Player with the real Rapier, as tests/gates/player-view-hold-gates.test.jsx does (R3F stubbed so the test drives
  * the frame callback; a floor, a kinematic capsule and the loop's own character controller), stands the player on the
  * floor, raises the gate, and then, for each covering surface (every PANEL_FLAG, VICTORY and the lost-context panel, each
- * put up by a bare store write that drops no gate), drives each verb through its real intent with its talent and a full
+ * put up by a bare store write that drops no gate), drives each verb through its real intent with the binding had and a full
  * ember bar:
  *   - walk: W held for 20 frames moves the body; jump: Space lifts it; dodge: Shift's intent throws it forward;
- *   - roar starts the transform's charge, grab holds a phantom block, snare starts its channel on a weakened mob in the aim
+ *   - roar starts the transform's charge, snare starts its channel on a weakened mob in the aim
  *     (GameMethods.checkMobsInMeleeCone answers with one), fuse starts its channel between two allies near the player that
- *     have a hybrid, imbue arms the next cast.
+ *     have a hybrid.
  * Each verb is first measured with nothing up, in the same harness (PRESENCE), so a dead instrument cannot pass.
  *
  * And Components' keydown, which listens on the window, so a key typed into a text field reaches it: the binding's
