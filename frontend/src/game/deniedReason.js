@@ -31,9 +31,6 @@ export function deniedReason(kind, ctx = '') {
     // A Delete Tool click that took nothing (world/mineAtHit.js): the tool's rule, true of whatever the footprint held.
     case 'delete-rule':
       return t('deny.deleteRule');
-    // A potion Used at full health or mana (ui/menu/GearPage.jsx): it is kept, not spent for nothing.
-    case 'already-full':
-      return t('deny.alreadyFull');
     // A beast form with no room where the player stands (game/formFit.js).
     case 'no-room':
       return t('deny.noRoom');
@@ -47,6 +44,9 @@ export function deniedReason(kind, ctx = '') {
     // A block set down inside a tower that turns over (missions/tower/run.ts sheds).
     case 'tower-sheds':
       return t('deny.towerSheds');
+    // On the Ember Rift's island (missions/rift/run.ts sheds).
+    case 'rift-sheds':
+      return t('deny.riftSheds');
     // The talk verb (input/talk.js) with no villager and no chest in reach.
     case 'no-talk':
       return t('deny.noTalk');

@@ -55,6 +55,7 @@ function storm(s: GameState, n: number) {
     bolt(e.position);
     GameMethods.damageMob?.(e.id, hurt, 'lightning', 'player-dot', false);
     if (e.health > 0) stagger(e, 450);
+    if (e.health > 0 && s.riftPowers?.blizzard) freezeMob(e, worldNow(), 1500);
   }
   const dragon = near.length < n && dragonOnLine(p.x, p.y, p.z, 0, 0, 0, STORM_M);
   if (dragon) { bolt(bossCombat.position); GameMethods.damageMob?.(BOSS_TARGET_ID, hurt, 'lightning', 'player-dot', false); }
@@ -91,6 +92,8 @@ function thorns(from: string, amount: number, times: number) {
   GameMethods.damageMob?.(e.id, Math.round(amount * times), 'physical', 'player-dot');
   if (e.health > 0) stagger(e, 700);
   slideMob(e, e.position.x - p.x, e.position.z - p.z, 1.2, worldNow(), 0.3);
+  const s = useGameStore.getState();
+  if (s.riftPowers?.bloodthorn) s.healPlayer?.(Math.max(1, Math.round(amount * 0.6)));
 }
 
 /** The relics a player can have a use for: every battle relic, and a verb's own once the verb is learned. */
@@ -169,20 +172,21 @@ export function stepRelics(dt: number) {
   blades.length = 0;
   if (!p) return;
   turn += dt * BLADES_RAD_S;
+  const wide = s.riftPowers?.bladestorm ? BLADES_M * 1.5 : BLADES_M;
   for (let i = 0; i < n; i++) {
     const a = turn + (i / n) * Math.PI * 2;
-    blades.push({ x: p.x + Math.cos(a) * BLADES_M, y: p.y + 0.1 + Math.sin(turn * 1.7 + i) * 0.12, z: p.z + Math.sin(a) * BLADES_M, a });
+    blades.push({ x: p.x + Math.cos(a) * wide, y: p.y + 0.1 + Math.sin(turn * 1.7 + i) * 0.12, z: p.z + Math.sin(a) * wide, a });
   }
   if (dt <= 0) return;
   const now = worldNow();
-  const near = hostile(p, BLADES_M + 0.7, 2.5);
+  const near = hostile(p, wide + 0.7, 2.5);
   if (!near.length) { if (cutAt.size > 40) cutAt.clear(); return; }
   let hurt = 0;
   for (const e of near) {
     if (now - (cutAt.get(e.id) ?? -Infinity) < 320) continue;
     if (!blades.some((b) => Math.hypot(e.position.x - b.x, e.position.z - b.z) < 0.75 + bodyRadius(e))) continue;
     cutAt.set(e.id, now);
-    hurt ||= Math.max(3, Math.round(blow(s) * 0.4));
+    hurt ||= Math.max(3, Math.round(blow(s) * (s.riftPowers?.bladestorm ? 0.9 : 0.4)));
     GameMethods.damageMob?.(e.id, hurt, 'arcane', 'player-dot', false);
   }
 }

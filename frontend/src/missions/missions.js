@@ -26,6 +26,7 @@ import { hasPower } from './powers.js';
 import { MissionCard, MissionObjective } from './hud.jsx';
 import { overdue } from './shot.ts';
 import { MissionScene } from './scene.jsx';
+import { RiftLine } from './rift/hud.tsx';
 
 /** How near a mission's ground the player is when it wakes, and how far when it rests, metres from its middle. */
 const WAKE_M = 80;
@@ -49,6 +50,7 @@ export function makeMissions(deps) {
     const p = getState().playerPosition;
     if (!p) return null;
     const was = getState().missionHere;
+    for (const run of all) if (run.claims?.()) return run.id;
     for (const run of all) {
       const c = run.middle(), wake = run.wake ?? WAKE_M;
       if (c && Math.hypot(p.x - c.x, p.z - c.z) < (run.id === was ? wake + REST_M - WAKE_M : wake)) return run.id;
@@ -95,10 +97,11 @@ export function makeMissions(deps) {
     },
     softCells,
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
-    sheds: (x, y, z) => all.some((run) => run.sheds?.(x, y, z)),
+    sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
     use: () => all.some((run) => run.use?.()) || again.use() || touchPet(),
     offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return petOffer(); },
     stones: again.stones,
+    catches: () => all.some((run) => run.catches?.()),
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show.
      *  Nothing else calls while they are in the middle of one. */
@@ -114,7 +117,7 @@ export function makeMissions(deps) {
      *  have heard of and not done. `at` is null while it means the player to find their own way. */
     road() {
       for (const run of [missionRuns()[getState().missionHere], ...all].filter(Boolean)) {
-        if (known(run) && !run.record().done) return { id: run.id, at: run.mark?.() ?? null };
+        if (run.id !== 'rift' && known(run) && !run.record().done) return { id: run.id, at: run.mark?.() ?? null };
       }
       return null;
     },
@@ -176,7 +179,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, open: (s) => !!missionRuns()[s.missionHere]?.goal() } });
+  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, Rift: RiftLine, open: (s) => !!missionRuns()[s.missionHere]?.goal() } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {
