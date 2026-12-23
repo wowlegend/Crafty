@@ -16,7 +16,7 @@ export const TargetFrame = React.memo(() => {
   const binds = !target.isAlly && !villager && !target.elite && frac <= useGameStore.getState().getVerbMods().snareHpFrac;
   return (
     <div data-testid="target-frame" className="foe" data-ally={!!target.isAlly || binds}>
-      <div className="foe-name halo">{villager ? npcName(t, null, target.name) : mobNoun(t, locale, target.type, 1)}</div>
+      <div className="foe-name halo">{villager ? npcName(t, null, target.name) : target.name && target.name !== target.type ? target.name : mobNoun(t, locale, target.type, 1)}</div>
       {!villager && (
         <div className="foe-line" key={target.id}>
           <i className="foe-lost" style={{ transform: `scaleX(${frac})` }} />
