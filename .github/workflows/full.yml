@@ -1,0 +1,119 @@
+name: full suite
+
+# THE WHOLE BROWSER SUITE, AFTER A CHANGE IS LIVE. ci.yml holds a landing for about five minutes on the specs that decide
+# whether the game can be played; this runs everything else on main. One run at a time with one waiting, so landings that
+# arrive together share a run.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', 'memory/**', '**/*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-suite
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  e2e:
+    name: e2e (playwright) ${{ matrix.shard }}/12
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false # one red shard must not hide the results of the others
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium
+
+      # Runners of one label differ twofold in speed; the CPU's name tells a slow machine from slow code.
+      - name: Runner (before)
+        run: |
+          echo "[runner] $(nproc) cores · $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs) · $(free -g | awk '/Mem:/{print $2" GB"}') · load $(cut -d' ' -f1-3 /proc/loadavg)"
+
+      - name: E2E
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/12 --grep-invert="@local-only"
+
+      - name: Runner (after)
+        if: always()
+        run: |
+          echo "[runner] load $(cut -d' ' -f1-3 /proc/loadavg) after the shard"
+
+      - name: Flaky-spec report
+        if: always()
+        run: node scripts/ci/flaky-report.mjs
+
+      - name: Runtime reach (this shard's modules)
+        if: always()
+        run: node scripts/ci/runtime-reach.mjs --emit test-results/reach/shard-${{ matrix.shard }}.json --shard ${{ matrix.shard }}
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reach-shard-${{ matrix.shard }}
+          path: frontend/test-results/reach/
+          retention-days: 7
+          if-no-files-found: error # an upload path is a denominator too: a missing file must not read as a shard with nothing to say
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: title-shots-shard-${{ matrix.shard }}
+          path: frontend/test-results/title-shots/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v7
+        if: failure() || cancelled()
+        with:
+          name: playwright-traces-shard-${{ matrix.shard }} # per-shard: a fixed name collides across the matrix
+          path: |
+            frontend/test-results/
+            !frontend/test-results/coverage/
+          retention-days: 7
+          if-no-files-found: warn
+
+  runtime-reach:
+    name: runtime reach (merged)
+    needs: e2e
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            frontend/scripts/ci/runtime-reach.mjs
+            frontend/src/
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: reach-shard-*
+          path: frontend/test-results/reach
+          merge-multiple: true
+
+      - name: One report over the shards, and the must-reach contract
+        run: node scripts/ci/runtime-reach.mjs --merge test-results/reach --expect 12

@@ -7,7 +7,8 @@ name: First Night, awaiting beats
 # has none. NOT A REQUIRED CHECK: `ci ok` (ci.yml) does not need it; a red here is the unit's work to finish, read in the
 # run's log (each beat prints the reds it recorded).
 on:
-  pull_request:
+  # On main, not on pull requests: its three macOS jobs took three of the account's five macOS runners on every push.
+  push:
     branches: [main]
     paths:
       - '.github/workflows/first-night-awaiting.yml'
