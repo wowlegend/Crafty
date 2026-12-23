@@ -1,0 +1,100 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
+import React from 'react';
+import { render, cleanup } from '@testing-library/react';
+import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
+
+/** THE VIEW BEHIND THE HERO in the Player's own loop (src/Components.jsx, fight/fightView.ts), over real Rapier on a floor. */
+
+const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null }));
+vi.mock('@react-three/fiber', async (real) => ({
+  ...await real(),
+  useFrame: (cb) => { h.frame = cb; },
+  useThree: (sel) => (sel ? sel({ camera: h.camera }) : { camera: h.camera }),
+}));
+vi.mock('@react-three/rapier', async () => {
+  const R = await import('react');
+  return {
+    RigidBody: R.forwardRef(function RigidBody(_props, ref) {
+      R.useImperativeHandle(ref, () => h.body);
+      return null;
+    }),
+    CapsuleCollider: () => null,
+    useRapier: () => ({ rapier: RAPIER, world: h.world }),
+  };
+});
+vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
+vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
+vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
+vi.mock('../../src/fight/FightHero.tsx', () => ({ default: () => null }));
+vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
+vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
+vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
+vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
+
+const { Player } = await import('../../src/Components.jsx');
+const { useGameStore } = await import('../../src/store/useGameStore.jsx');
+const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
+const { tickWorldClock } = await import('../../src/game/worldClock.js');
+const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
+const { ecs } = await import('../../src/ecs/world.ts');
+const { playerFight } = await import('../../src/fight/playerFight.ts');
+const { fightLook, skipFight } = await import('../../src/fight/fightView.ts');
+
+beforeAll(async () => { await RAPIER.init(); });
+
+let t = 0, wall = 0, mobs = [];
+function frame() {
+  t += 1 / 60; wall += 1000 / 60;
+  tickWorldClock(wall);
+  h.frame({ camera: h.camera, clock: { getElapsedTime: () => t, elapsedTime: t } }, 1 / 60);
+  h.world.step();
+}
+const run = (seconds) => { for (let i = 0; i < Math.round(seconds * 60); i++) frame(); };
+const at = () => ({ ...h.body.translation() });
+const husk = (x, z) => { const p = at(), e = ecs.add({ isMob: true, id: 800 + mobs.length, type: 'zombie', position: new THREE.Vector3(p.x + x, 50.55, p.z + z), rotation: 0, health: 100, maxHealth: 100 }); mobs.push(e); return e; };
+/** The way the body goes, radians off straight ahead of the hero's eye. */
+function goes(seconds) { const a = at(); run(seconds); const b = at(); return Math.atan2(-(b.x - a.x), -(b.z - a.z)); }
+
+const saved = useGameStore.getInitialState();
+beforeEach(() => {
+  useGameStore.setState(saved, true);
+  h.world = new RAPIER.World({ x: 0, y: -30, z: 0 });
+  h.world.createCollider(RAPIER.ColliderDesc.cuboid(90, 0.5, 90), h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0, 49.5, 0)));
+  h.body = h.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 51, 0));
+  h.world.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.4), h.body);
+  h.camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.1, 500);
+  t = 0; mobs = [];
+  resetInput();
+  useGameStore.setState({ ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), endingPending: false, isWebGLContextLost: false, gameStarted: true, atTitle: false,
+    isCaptureMode: false, isAlive: true, addNotification: () => {}, getMobGroundLevel: () => 50 });
+  playerFight.kit = { style: 'sword', moves: {} };
+  render(<Player isWorldBuilt />);
+  setActive(true);
+  run(0.6);
+  h.camera.rotation.set(0, 0, 0, 'YXZ');
+});
+afterEach(() => {
+  for (const e of mobs) ecs.remove(e);
+  cleanup();
+  resetInput();
+  playerFight.afoot(false); playerFight.kit = null;
+  skipFight(h.camera);
+  useGameStore.setState(saved, true);
+});
+
+describe('beside a foe, where the picture stands round the hero', () => {
+  it('a dodge goes the way the same key walks', () => {
+    husk(0, -3.6);
+    run(3);
+    expect(Math.abs(fightLook.round), 'SETUP: the picture did not come round').toBeGreaterThan(0.2);
+    setIntent('moveF', true);
+    run(0.2); // up to its full pace
+    const round = fightLook.round, walk = goes(0.1);
+    setIntent('dodge', true);
+    const roll = goes(0.1);
+    expect([walk, roll].map((w) => Math.abs(w - round) < 0.06), `walked ${walk.toFixed(2)}, rolled ${roll.toFixed(2)}, the picture stands ${round.toFixed(2)} round`).toEqual([true, true]);
+  });
+});

@@ -1288,7 +1288,7 @@ export const Player = ({ isWorldBuilt }) => {
         // Dodge direction (pure — game/dodge.js): planar basis from the camera + the move intents,
         // forward when no directional input. Byte-equivalent to the prior inline THREE math.
         const cameraDir = new THREE.Vector3();
-        camera.getWorldDirection(cameraDir);
+        aheadOnScreen(camera.getWorldDirection(cameraDir));
         const dodgeDir = dodgeDirection(cameraDir.x, cameraDir.z, {
           moveF: isLocked && input.moveF,
           moveB: isLocked && input.moveB,
@@ -1476,7 +1476,7 @@ export const Player = ({ isWorldBuilt }) => {
     // Phase 23: Ledge Parkour Climb/Vault System
     if (!isGrounded && !aboard && isLocked && input.moveF && velocityY.current <= 2.0 && controllerRef.current) {
       const cameraDir = new THREE.Vector3();
-      camera.getWorldDirection(cameraDir);
+      aheadOnScreen(camera.getWorldDirection(cameraDir));
       const lookDir = new THREE.Vector3(cameraDir.x, 0, cameraDir.z).normalize();
       
       const chestRayStart = { x: currentTrans.x, y: currentTrans.y - 0.2, z: currentTrans.z };
