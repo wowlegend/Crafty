@@ -136,26 +136,30 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
     slope.addAssign(sw.slope);
     const wakeUv = p.sub(wakes.origin).div(WAKE_SIZE * WAKE_STEP);
     const inPatch = stepNode(max(abs(wakeUv.x.sub(0.5)), abs(wakeUv.y.sub(0.5))), 0.49).mul(wakes.on);
-    const wake = wakes.texture.sample(wakeUv).level(0).toVar();
-    const px = 1 / WAKE_SIZE;
-    if (!plain) {
+    const wakeFoam = float(0).toVar();
+    // Read only inside the patch, and only while something has stirred it.
+    If(inPatch.greaterThan(0), () => {
+      wakeFoam.assign(wakes.texture.sample(wakeUv).level(0).b.mul(inPatch));
+      if (plain) return;
+      const px = 1 / WAKE_SIZE;
       const dx = wakes.texture.sample(wakeUv.add(vec2(px, 0))).level(0).r.sub(wakes.texture.sample(wakeUv.sub(vec2(px, 0))).level(0).r);
       const dz = wakes.texture.sample(wakeUv.add(vec2(0, px))).level(0).r.sub(wakes.texture.sample(wakeUv.sub(vec2(0, px))).level(0).r);
       slope.addAssign(vec2(dx, dz).mul(2.2).mul(inPatch));
-      slope.addAssign(rainRings(p).mul(water.rain).mul(float(1).sub(smoothstep(10, 34, dist))).mul(0.55));
-    }
+    });
+    if (!plain) slope.addAssign(rainRings(p).mul(water.rain).mul(float(1).sub(smoothstep(10, 34, dist))).mul(0.55));
 
     // THE BED. Bent by the ripples, never by something standing nearer than the water.
     const surfZ = positionView.z.negate().toVar();
-    const z0 = depthAt(screenUV).toVar();
+    const d0 = viewportDepthTexture(screenUV).r.toVar();
+    const z0 = perspectiveDepthToViewZ(d0, cameraNear, cameraFar).negate().toVar();
     const nv = cameraViewMatrix.mul(vec4(slope.x.negate(), 0, slope.y.negate(), 0)).xy;
     const bend = nv.mul(vec2(1, -1)).mul(min(z0.sub(surfZ), 2.2)).mul(0.5).div(max(surfZ, 1)).toVar();
     const uvB = onScreen(screenUV.add(bend)).toVar();
     const dB = viewportDepthTexture(uvB).r.toVar();
     const zB = perspectiveDepthToViewZ(dB, cameraNear, cameraFar).negate();
-    If(zB.lessThan(surfZ), () => { uvB.assign(screenUV); dB.assign(viewportDepthTexture(screenUV).r); });
+    If(zB.lessThan(surfZ), () => { uvB.assign(screenUV); dB.assign(d0); });
     const bed = cameraWorldMatrix.mul(vec4(getViewPosition(uvB, dB, cameraProjectionMatrixInverse), 1)).xyz.toVar();
-    const bed0 = cameraWorldMatrix.mul(vec4(getViewPosition(screenUV, viewportDepthTexture(screenUV).r, cameraProjectionMatrixInverse), 1)).xyz;
+    const bed0 = cameraWorldMatrix.mul(vec4(getViewPosition(screenUV, d0, cameraProjectionMatrixInverse), 1)).xyz;
     const touch = max(positionWorld.y.sub(bed0.y), 0).toVar(); // metres of water straight under this very pixel's bed
     const seen = max(positionWorld.y.sub(bed.y), 0).toVar();
     // Past the loaded ground the horizon's own flat water lies a little under this sheet, or nothing does yet: there the
@@ -210,19 +214,22 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
       return slopeOf(g0);
     };
     const flecks = plain ? slopeOf(b) : mix(fleck(o0, 0.13), fleck(o0.add(1), 0.61), of);
-    const churn = fromWind(flecks.mul(rough.mul(0.5).add(0.14)));
+    // A low sun or moon is caught by every steeper ripple between it and the eye, so its path runs in to your feet.
+    const low = float(1).sub(smoothstep(0.06, 0.42, water.keyDir.y)).toVar();
+    const churn = fromWind(flecks.mul(rough.mul(0.5).add(0.14)).mul(low.mul(1.5).add(1)));
     const glintN = normalize(vec3(slope.x.add(churn.x).negate(), 1, slope.y.add(churn.y).negate()));
     const H = normalize(V.add(water.keyDir));
     const spark = smoothstep(0.9965, 0.9992, dot(glintN, H)).toVar();
-    const sheen = pow(max(dot(normalize(vec3(slope.x.mul(-0.8), 1, slope.y.mul(-0.8))), H), 0), 220);
+    const sheen = pow(max(dot(normalize(vec3(slope.x.mul(-0.8), 1, slope.y.mul(-0.8))), H), 0), mix(220, 70, low));
     const sunUp = smoothstep(-0.02, 0.08, water.keyDir.y);
     lit.addAssign(water.keyColor.mul(spark.mul(1.5).add(sheen.mul(0.35))).mul(sunUp).mul(smoothstep(0.02, 0.4, depth)));
 
     // FOAM. One lace at two sizes; each kind of foam only says how much of it shows.
     const drift = fromWind(vec2(t.mul(0.05), 0));
     const laceUv = p.sub(drift).add(slope.mul(0.35)).toVar();
-    const w0 = texture(water.webs, laceUv.div(3.1));
-    const w1 = plain ? w0 : texture(water.webs, laceUv.div(8.7).add(0.31));
+    const w1 = texture(water.webs, laceUv.div(8.7).add(0.31));
+    // The broad web pushes the fine one about, or its cells sit like cobbles.
+    const w0 = plain ? w1 : texture(water.webs, laceUv.add(w1.ag.sub(0.5).mul(0.9)).div(2.6));
     const lace = w0.g.mul(0.55).add(w1.g.mul(0.3)).add(w0.b.mul(0.15)).toVar();
     const shore = shape.y;
     // Lines that roll in along the shore's own shape: sharp at the front, torn to lace behind.
@@ -241,16 +248,17 @@ export function createWaterMaterial({ wakes, tier = 'high' } = {}) {
     const speed = length(flow);
     const streaks = smoothstep(0.56, 0.8, run.b).mul(smoothstep(0.5, 1.7, speed)).mul(0.75)
       .add(smoothstep(0.9, 2.2, speed).mul(float(1).sub(smoothstep(0.3, 3.2, shore))).mul(0.55));
-    const want = max(max(max(roll.mul(0.92), old), rim), max(caps, max(streaks, wake.b.mul(inPatch)))).toVar();
-    const laced = smoothstep(float(1).sub(want), float(1.16).sub(want.mul(0.8)), lace);
+    const want = max(max(max(roll.mul(0.92), old), rim), max(caps, max(streaks, wakeFoam))).toVar();
+    const laced = smoothstep(float(1).sub(want), float(1.34).sub(want.mul(0.86)), lace);
     const foam = clamp(max(laced.mul(smoothstep(0, 0.12, want)), smoothstep(0.8, 0.97, rim)), 0, 1).mul(mix(0.92, 0.55, smoothstep(120, 420, dist))).toVar();
     const white = water.sunLight.add(water.skyLight).toVar();
     // Foam is the brightest thing on the shore and nearly white at any hour but night.
     const foamLit = FOAM.mul(mix(white, vec3(luminance(white)), 0.55)).mul(1.25).mul(lace.mul(0.25).add(0.82));
     lit.assign(mix(lit, foamLit, foam));
 
-    // Nothing at all at the very edge, so the sheet never ends in a line.
-    const edge = smoothstep(0, 0.035, touch).max(far);
+    // Nothing at all at the very edge, so the sheet never ends in a line. Far off the coarse land can lie lower than it
+    // should: where the map says dry, that land shows.
+    const edge = mix(smoothstep(0, 0.035, touch), smoothstep(-0.3, 0.5, shape.x), far);
     lit.assign(mix(viewportSharedTexture(screenUV, 0).rgb, lit, edge));
 
     // Out to sea it takes the air's colour as the land does, and is one with the sky where they meet.
