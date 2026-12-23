@@ -78,8 +78,6 @@ class Wearer:
         for k, turns in (lean or {}).items():
             if k in W:
                 W[k] = rot(*turns) @ W[k]
-            else:       # a joint no recording has: a jaw
-                p.rot(k, *turns)
         for ours, _ in SPINE:
             i = b.i(ours)
             par = p.world(b.names[b.parent[i]])[0]
@@ -111,6 +109,12 @@ class Wearer:
             ahead = f.R(S + 'UpLeg') @ np.array([0, 0, 1.0])
             pole = knee / max(np.linalg.norm(knee), 0.04) + ahead * 0.35
             p.reach('thigh' + s, 'shin' + s, 'foot' + s, want, pole, foot, soft=0.995)
+        for k in sorted((k for k in lean or {} if k not in W), key=b.names.index):
+            if k.startswith(('arm', 'fore', 'hand')):   # laid on the arm once the recording's hand has been reached
+                up = p.world(b.names[b.parent[b.i(k)]])[0]
+                p.R[b.i(k)] = up.T @ rot(*lean[k]) @ up @ p.R[b.i(k)]
+            else:       # a joint no recording has: a jaw
+                p.rot(k, *lean[k])
         return p
 
     def both(self, p, hold=1.0):

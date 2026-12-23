@@ -1,0 +1,138 @@
+// moments.ts: what the player does, and which of the powers they wear answers it: the blade coming down, whom it meets, a spell
+// thrown, a dodge, a parry, a wound, a kill. The game calls these through GameMethods.powers (arms/strike.ts, Components.jsx);
+// what each rune does is in runes/, and here is only the rule every blade follows with none.
+import type { Mob } from '../ecs/entity.ts';
+import { worldNow } from '../game/worldClock.ts';
+import { again, dropBodies, fling, isLoose } from './bodies.ts';
+import { AWAKE_MS, awake, build, wears, woken } from './build.ts';
+import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from './caster.ts';
+import { dropCarry } from './carry.ts';
+import { breakIt, grow, lightUp, mayHold, nearest, setWoken, world } from './deeds.ts';
+import type { Cast } from './elements.ts';
+import { clearFields } from './fields.ts';
+import { PLACES, type Family, type Place } from './runes.ts';
+import { S, me, shake, type Blow, type Deed } from './runes/kit.ts';
+import { many } from './runes/many.ts';
+import { pull } from './runes/pull.ts';
+import { air, crescent, steel, swingGreat } from './runes/steel.ts';
+import { weave } from './runes/weave.ts';
+import { wild } from './runes/wild.ts';
+import { show } from './stage.ts';
+import type { Way } from './states.ts';
+import { sound } from './weight.ts';
+
+const DEEDS: Record<Family, Record<Place, Deed>> = { steel, weave, pull, wild, many };
+/** The rune worn in a place, and how great it is. */
+const worn = (p: Place): [Deed, number] | null => { const f = build.worn[p]; return f ? [DEEDS[f][p], wears(f, p)] : null; };
+/** Every rune that answers `k`, whatever its place. */
+function each<K extends keyof Deed>(k: K, call: (f: NonNullable<Deed[K]>, n: number) => void) {
+  for (const p of PLACES) { const w = worn(p), f = w?.[0][k]; if (w && f) call(f as NonNullable<Deed[K]>, w[1]); }
+}
+
+let now_: Blow | null = null;
+let burst = false;
+
+/** The blade comes down, before anyone is met. True when a power has taken the blow for its own. */
+export function down(b: Blow): boolean {
+  now_ = b;
+  burst = false;
+  if (woken('blade')) crescent(b, b.heavy ? 3.4 : 2.7, b.heavy ? 1.5 : 1);
+  let taken = false;
+  each('down', (f, n) => { if (!taken && f(b, n)) taken = true; });
+  if (taken) now_ = null;
+  return taken;
+}
+/** It meets `e`, before the wound. */
+export function meets(e: Mob, way: Way) {
+  const b = now_;
+  if (!b) return;
+  // Before the break, so a rune can still see what it held.
+  if (b.heavy) each('meets', (f, n) => f(e, way, b, false, n));
+  if (!b.heavy || !breakIt(e, { ...way, y: 0.12 })) return;
+  burst = true;
+  each('meets', (f, n) => f(e, way, b, true, n));
+}
+/** And after it. */
+export function met(e: Mob, way: Way) {
+  const b = now_;
+  if (!b || !mayHold(e) || e.dyingUntil) return;
+  if (!b.heavy) {
+    // One that hangs is sent off; among those thrown up with you, or drawn in, it hangs on.
+    if (isLoose(e)) { if (air.on || build.worn.blow === 'pull') again(e, 850, way.x, way.z); else fling(e, { x: way.x, z: way.z, y: 0.15 }, 'player', 1); }
+    grow(e);
+    const el = bladeHolds();
+    if (el) lightUp(e, el, 'player', b.finisher ? 0.8 : 0.5);
+  }
+  each('met', (f, n) => f(e, way, b, n));
+}
+/** The swing is over; `landed` when it met something. */
+export function done(landed: boolean) {
+  const b = now_;
+  now_ = null;
+  if (!b) return;
+  if (landed) feed(burst ? MANA.burst : MANA.swing);
+  each('done', (f, n) => f(b, landed, n));
+  if (landed && burst && !woken('blade')) emptyBlade();
+}
+
+/** A quick spell is thrown: true when a rune throws it in its own way. */
+export function thrown(el: Cast): boolean { const w = worn('spell'); return !!w?.[0].thrown?.(el, w[1]); }
+/** Whether a rune takes this great spell for its own. */
+export const replaces = (el: Cast) => !!worn('great')?.[0].replaces?.(el);
+export function sent(el: Cast, on: Mob | null) { const w = worn('great'); w?.[0].sent?.(el, on, w[1]); }
+/** The storm step has struck. */
+export function arrived() { const n = wears('steel', 'great'); if (n) swingGreat('storm', n); }
+
+let rolling = false;
+/** Every frame, whether the player is in a dodge. */
+export function dodging(on: boolean) {
+  if (on === rolling) { if (on) each('rolling', (f, n) => f(n)); return; }
+  rolling = on;
+  if (on) each('rolls', (f, n) => f(n)); else each('rolled', (f, n) => f(n));
+}
+export function parried(by: Mob | null) {
+  const el = bladeHolds();
+  if (by && el) lightUp(by, el);
+  each('parried', (f, n) => f(by, n));
+}
+export function hurt(by: Mob | null, amount: number) { each('hurt', (f, n) => f(by, amount, n)); }
+/** Something fell to the player's own hand. */
+export function killed(e: Mob) { each('killed', (f, n) => f(e, n)); }
+
+/** The Heart is full, and wakes. */
+export function awaken(): boolean {
+  if (woken() || !S().spendEmber?.(100)) return false;
+  Object.assign(awake, { heart: build.heart, from: worldNow(), until: worldNow() + AWAKE_MS });
+  setWoken(awake.until);
+  const b = me(), el = bladeHolds() ?? 'storm';
+  if (b) {
+    const at = { x: b.x, y: b.y - 0.85, z: b.z };
+    show('arrive', el, at, 700, 5.5);
+    show('ring', el, at, 800, 8);
+    show('flash', el, { ...at, y: b.y }, 200, 2.4);
+    sound('thunder', at, 0.8, 60);
+    sound('rune', at, 0.6, 40);
+    for (const e of nearest(at, 7)) world.hurt(e, world.blow('player') * 0.6, { el, by: 'player', force: 4, from: at, toss: 1.5, stagger: 1200 });
+  }
+  shake(2.6);
+  S().triggerBloomSpike?.(200);
+  lightBlade(el, AWAKE_MS);
+  return true;
+}
+export const floats = () => air.on && !air.slam;
+
+/** One frame of what the moments left under way. */
+export function stepMoments(dt: number) {
+  each('step', (f, n) => f(dt, n));
+  if (awake.heart && worldNow() >= awake.until) { awake.heart = null; emptyBlade(); }
+}
+export function clearMoments() {
+  for (const f of Object.values(DEEDS)) for (const p of PLACES) f[p].clear?.();
+  clearFields();
+  dropCarry();
+  dropBodies();
+  awake.heart = null;
+  rolling = false;
+  now_ = null;
+}
+export type { Blow };
