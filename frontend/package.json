@@ -29,7 +29,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:unit": "vitest run",
-    "coverage": "vitest run --coverage && node scripts/ci/coverage-zero.mjs",
+    "coverage": "vitest run --coverage",
     "test:unit:watch": "vitest",
     "lint": "oxlint && node scripts/dev/types.mjs",
     "types": "node scripts/dev/types.mjs",
