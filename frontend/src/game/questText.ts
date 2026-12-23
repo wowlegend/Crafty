@@ -50,6 +50,8 @@ export function questDescription(t: Say, locale: string, quest: Told | null | un
 /** A quest's title as a notification var: by its keys, so a toast reads it in the language shown when it is shown
  *  (ui/notifications.js); one with no key as authored. */
 export function questTitleVar(quest: Told | null | undefined) {
+  const nth = /^bounty_(\d+)$/.exec(quest?.id ?? '')?.[1];
+  if (nth) return { key: 'quest.bounty.title', vars: { n: Number(nth) + 1 }, or: quest?.title }; // the menu's line, as its page says it (ui/QuestLog.jsx)
   const key = `quest.${quest?.id}.title`;
   if (!Object.prototype.hasOwnProperty.call(STRINGS.en, key)) return quest?.title ?? '';
   if (!isHunt(quest)) return { key };
