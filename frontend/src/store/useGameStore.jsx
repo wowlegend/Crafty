@@ -257,7 +257,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
 
     activeHostilesCount: 0,
-    fightSize: 0, // how many hunt the player, 0 to 3, a while after the last (audio/musicScene.js)
+    fightSize: 0, // how many hunt the player, 0 to 3, or 4 with a boss among them, a while after the last (audio/musicScene.js)
     setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
@@ -696,7 +696,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missionCard: null,
     missionShot: null, // a filmed moment (missions/shot.ts)
     havens: [], // the places the missions have mended (missions/mend/mend.ts)
-    callStone: null,
+    callStone: null, journey: null,
     dragonCalled: false,
     missionViews: null,
     riftChoosing: false,
@@ -1239,7 +1239,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
         const state = get();
-        if (!state.isAlive || state.sparring || state.missionShot) return; // a friendly battle costs nobody a real heart, nor does a filmed moment
+        if (!state.isAlive || state.sparring || state.missionShot || state.journey) return; // a friendly battle costs nobody a real heart, nor does a filmed moment or a journey
 
         // Ignore damage if player is currently in invincible dodge roll i-frames
         if (state.isPlayerInvincible && state.isPlayerInvincible()) {
@@ -1507,7 +1507,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
                 missionCard: null, missionShot: null, riftPowers: null, riftChoosing: false,
-                callStone: null,
+                callStone: null, journey: null,
                 dragonCalled: boss.called === true,
                 chests,
                 maxHealth,
