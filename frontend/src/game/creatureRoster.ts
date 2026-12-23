@@ -13,7 +13,7 @@ import type { CreatureId } from './creatureIds.ts';
 
 /** The palette keys that glow; `w`, the light in an eye, is white where a palette gives it no colour. */
 export type GlowKey = 'g' | 'G' | 'h' | 'v' | 'w';
-export type PaletteKey = GlowKey | 'a' | 'b' | 'c' | 'd' | 'e' | 'j' | 'm' | 'p' | 's' | 't' | 'w2';
+export type PaletteKey = GlowKey | 'a' | 'b' | 'c' | 'd' | 'e' | 'j' | 'k' | 'm' | 'p' | 's' | 't' | 'w2';
 export type Palette = Readonly<Partial<Record<PaletteKey, string>>>;
 export interface Box { readonly p: Triple; readonly s: Triple; readonly c: PaletteKey; readonly r: Triple; readonly kids?: undefined }
 export interface SpinGroup { readonly p: Triple; readonly r: Triple; readonly spin: number; readonly kids: readonly Box[] }
@@ -81,20 +81,20 @@ export const CREATURE_DEFS: readonly CreatureDef[] = [
  parts:[b(0,.4,0,.5,.36,.6,'a'),b(0,.6,.05,.42,.08,.48,'b'),...m(.15,.13,.18,.1,.26,.1,'d'),...m(.15,.13,-.18,.1,.26,.1,'d'),b(0,.52,.38,.3,.3,.28,'d'),b(0,.69,.36,.32,.08,.24,'b'),
   ...m(.2,.56,.34,.14,.06,.08,'d',0,0,-.4),...m(.1,.75,.42,.07,.08,.07,'d'),...m(.1,.81,.42,.05,.04,.05,'g'),...eyes(.08,.55,.525,.07),b(0,.46,-.33,.12,.12,.1,'b')]},
 {id:'braziram',name:'Braziram',el:'fire',line:'Brazier line',stage:2,
- pal:{a:'#9a918b',b:'#cfc6be',d:'#2c2523',h:'#5a4a3e',g:'#ff8a3a',e:'#ffd38a'},
+ pal:{a:'#9a918b',b:'#cfc6be',d:'#2c2523',k:'#5a4a3e',g:'#ff8a3a',e:'#ffd38a'},
  blurb:'Its curling horns grew into iron-dark braziers, and it keeps a coal burning in each one. It headbutts to settle every argument.',
  found:'Fire zones and warm hills',role:'Bruiser: a horn ram that sets the target alight',evo:'Evolves after 25 victories',
  parts:[b(0,.75,0,.8,.6,1.05,'a'),b(0,1.08,.05,.7,.12,.9,'b'),b(0,.7,.5,.62,.5,.12,'b'),...m(.25,.27,.32,.16,.54,.16,'d'),...m(.25,.27,-.32,.16,.54,.16,'d'),
   b(0,1.05,.66,.38,.42,.38,'d'),b(0,.95,.9,.28,.24,.16,'d'),...eyes(.12,1.1,.855,.08,'g'),
-  ...m(.24,1.3,.6,.14,.16,.18,'h'),...m(.36,1.28,.48,.14,.24,.14,'h',0,0,.4),...m(.42,1.08,.5,.14,.22,.14,'h',0,0,-.3),...m(.4,.95,.62,.18,.1,.18,'h'),...m(.4,1.01,.62,.13,.05,.13,'g'),b(0,.8,-.56,.18,.16,.12,'b')]},
+  ...m(.24,1.3,.6,.14,.16,.18,'k'),...m(.36,1.28,.48,.14,.24,.14,'k',0,0,.4),...m(.42,1.08,.5,.14,.22,.14,'k',0,0,-.3),...m(.4,.95,.62,.18,.1,.18,'k'),...m(.4,1.01,.62,.13,.05,.13,'g'),b(0,.8,-.56,.18,.16,.12,'b')]},
 {id:'pyrehorn',name:'Pyrehorn',el:'fire',line:'Brazier line',stage:3,
- pal:{a:'#8f8680',b:'#cfc6be',d:'#2c2523',h:'#4d3f35',m:'#b8502c',g:'#ff8a3a',G:'#ffd27a',e:'#ffd38a'},
+ pal:{a:'#8f8680',b:'#cfc6be',d:'#2c2523',k:'#4d3f35',m:'#b8502c',g:'#ff8a3a',G:'#ffd27a',e:'#ffd38a'},
  blurb:'Flames stand in the bowls of its great horns. Herds follow the oldest Pyrehorn through winter by the light it carries.',
  found:'High fire zones, rare',role:'Guardian: a burning aura that scorches every foe that comes close',evo:'Final stage',
  parts:[b(0,1.25,0,1.3,1,1.7,'a'),b(0,1.8,.05,1.15,.16,1.5,'b'),...m(.42,.45,.55,.26,.9,.26,'d'),...m(.42,.45,-.55,.26,.9,.26,'d'),...m(.42,.05,.58,.3,.1,.32,'d'),...m(.42,.05,-.52,.3,.1,.32,'d'),
   b(0,1.3,.86,.9,.7,.16,'m'),b(-.2,1.25,.95,.06,.5,.02,'g'),b(.16,1.3,.95,.06,.56,.02,'g'),b(0,1.75,1.05,.6,.66,.6,'d'),b(0,1.58,1.42,.44,.38,.24,'d'),...eyes(.2,1.82,1.355,.1,'g'),
-  ...m(.36,2.12,.95,.22,.24,.28,'h'),...m(.58,2.18,.8,.22,.22,.3,'h',0,.3,.3),...m(.72,1.92,.74,.22,.36,.22,'h',0,0,-.2),...m(.66,1.66,.88,.24,.22,.26,'h',0,0,-.6),
-  ...m(.62,1.5,1.06,.3,.14,.3,'h'),...m(.62,1.68,1.06,.2,.24,.2,'g'),...m(.62,1.86,1.06,.1,.14,.1,'G'),b(0,1.35,-.9,.26,.26,.18,'b')]},
+  ...m(.36,2.12,.95,.22,.24,.28,'k'),...m(.58,2.18,.8,.22,.22,.3,'k',0,.3,.3),...m(.72,1.92,.74,.22,.36,.22,'k',0,0,-.2),...m(.66,1.66,.88,.24,.22,.26,'k',0,0,-.6),
+  ...m(.62,1.5,1.06,.3,.14,.3,'k'),...m(.62,1.68,1.06,.2,.24,.2,'g'),...m(.62,1.86,1.06,.1,.14,.1,'G'),b(0,1.35,-.9,.26,.26,.18,'b')]},
 // ---------- ICE: geode line (starter)
 {id:'rimelet',name:'Rimelet',el:'ice',line:'Geode line',stage:1,starter:true,
  pal:{a:'#a9cdd4',b:'#e8f3f6',d:'#2b4a63',g:'#9fe6ff',e:'#1a2a3a'},

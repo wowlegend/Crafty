@@ -85,6 +85,13 @@ describe('the roster', () => {
     }
   });
 
+  it('lights only what is bright: a dark part on a glow key is drawn flat, with no shade on it', () => {
+    for (const d of CREATURE_DEFS) for (const [key, hex] of Object.entries(d.pal)) {
+      const [r, g, b] = linearRgb(hex);
+      if (GLOW_KEYS.has(key)) expect(0.2126 * r + 0.7152 * g + 0.0722 * b, `${d.id} ${key} ${hex}`).toBeGreaterThan(0.2);
+    }
+  });
+
   it('marks the glow keys', () => {
     expect([...GLOW_KEYS].sort()).toEqual(['G', 'g', 'h', 'v', 'w']);
   });
