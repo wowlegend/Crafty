@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow';
 import { loadTouchStrings } from './i18n/i18n.ts';
-import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react';
 import './App.css';
 import { SoundProvider, useSounds, useGameSounds } from './SoundManager.tsx';
 import { useSimpleExperience } from './SimpleExperienceSystem.tsx';
@@ -25,6 +25,7 @@ import { MenuSystem } from './MenuSystem.tsx';
 import { Waking } from './ui/title/Waking.tsx';
 import { MotionProvider } from './ui/MotionProvider.tsx';
 import { prefetchPanels } from './ui/panels/lazyPanels.ts';
+import { lazySlot } from './utils/late.ts';
 import { initSettingsPersistence } from './game/settingsPersist.ts';
 import { ONBOARDING_TIPS } from './game/onboardingTips.ts';
 import { readPrologueEligible } from './game/prologueFlags.ts';
@@ -44,10 +45,10 @@ import { leadsWorld } from './net/role.ts';
 // The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and
 // lost a throwaway context on every boot (DECISIONS 2026-11-01 (W3-A PR C) item 480).
 const DebugOverlay = import.meta.env.DEV
-  ? lazy(() => import('./ui/DebugOverlay.tsx').then((m) => ({ default: m.DebugOverlay })))
+  ? lazySlot(() => import('./ui/DebugOverlay.tsx').then((m) => ({ default: m.DebugOverlay })))
   : () => null;
 
-const CoopLayer = lazy(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
+const CoopLayer = lazySlot(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
 
 loadTouchStrings(isTouchDevice());
 startPads();
@@ -345,9 +346,9 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
         questSystem={questSystem}
       />
 
-      {withFriends && !hudHidden && <Suspense fallback={null}><CoopLayer /></Suspense>}
+      {withFriends && !hudHidden && <CoopLayer />}
 
-      {import.meta.env.DEV && !hudHidden && (<Suspense fallback={null}><DebugOverlay isWorldBuilt={isWorldBuilt} /></Suspense>)}
+      {import.meta.env.DEV && !hudHidden && <DebugOverlay isWorldBuilt={isWorldBuilt} />}
 
     </div>
   );

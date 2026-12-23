@@ -24,11 +24,8 @@ import { fightHurts } from './hurts.ts';
 import { lightsOf } from './moves/shapes.ts';
 import { onLanded, strike, PARRY_MS, type Landed } from './strike.ts';
 import { Shake } from './shake.ts';
-import type { Blow, Move, Vec3 } from './types.ts';
+import type { Blow, Force, Move, Vec3 } from './types.ts';
 import { SHOULDER_M, type Meeting } from './contact.ts';
-
-/** `?fight=off` is the old way of fighting, until this one has been played for a while; then the old goes. */
-export const FIGHT_ON = typeof location !== 'undefined' && !/[?&]fight=off\b/.test(location.search ?? '');
 
 /** What the game does for a blow that landed: the damage, the weapon's art, the pay. */
 export interface Books {
@@ -47,7 +44,7 @@ export interface Books {
   /** And once it has gone through all it will. */
   over(): void;
   /** What runs on past the blade of this move, now that it is as far out or as low as it goes, from `at` along `way`: it shows and sounds from here. */
-  runs?(move: Move, at: Vec3, way: { x: number; z: number }): Runs | null;
+  runs?(move: Move, at: Vec3, way: { x: number; z: number }, soles: number): Runs | null;
 }
 /** A blow that goes further than its blade: out ahead of a spear's point, `wide` metres across, or all round where a hammer fell. */
 export interface Runs { ring: boolean; far: number; wide: number; /** Of what the blade itself does. */ share: number; toss: number }
@@ -56,7 +53,7 @@ const RUNS_ON = { line: 34, ring: 17 } as const;
 
 /** A tap, a full hold, and a hold let go before it was full: that one is the string's last and biggest cut. */
 export type Act = 'light' | 'heavy' | 'early';
-const REACH_M = 7.5;
+const REACH_M = 7.5, RUNS_M = 14;
 /** An axe goes for whoever is this near and looked at. */
 const THROW_M = 12;
 /** Faster ahead than this is a run: near a foe the hero goes no faster than 6.5. */
@@ -156,7 +153,8 @@ export class PlayerFight {
     if (on) return;
     const { me } = this;
     me.move = me.reaction = null; me.guard.up = false; me.held = me.slide.x = me.slide.z = 0;
-    this.want = null; this.target = me.target = this.looked = null; this.open = null;
+    this.want = null; this.target = me.target = this.looked = null; this.open = null; this.front = null; this.runsAt = Infinity;
+    if (this.cut) { this.cut = null; this.books?.over(); }
     this.charging = this.guardHeld = false;
     this.near.length = 0; this.foes.clear();
   }
@@ -236,6 +234,9 @@ export class PlayerFight {
     // What bursts where they stand comes from ahead of them.
     f.x = p.x; f.y = me.y; f.z = p.z; f.reaction = null; f.move = null;
     if (Math.hypot(f.x - me.x, f.z - me.z) < 0.3) { f.x = me.x + Math.sin(me.yaw); f.z = me.z + Math.cos(me.yaw); }
+    // A stamp that shakes an island: a guard breaks some of it, and no blade ever turns it.
+    this.raise();
+    if (!LIGHT.has(source)) this.me.guard.since = Math.max(this.me.guard.since, PARRY_MS + 1);
     return this.struck(null, f, damage, full, LIGHT.has(source) ? 'yes' : 'heavy', source === 'slam' ? 'throws' : null);
   };
   private readonly stranger = makeFighter('stranger', 1);
@@ -255,6 +256,8 @@ export class PlayerFight {
     const move: Move = { ...BLOW, blow: { damage: 1, force, poise: 25, kind: 'claw', push: 0.35 + force * 0.12, least: throws ? 'knockdown' : force > 3 || weight ? 'stagger' : 'flinch', guard: guard ?? (force > 3 ? 'heavy' : 'yes') } };
     let through = 1;
     f.move = move;
+    // A guard asked for since the last frame counts: pressed just as the blow lands is as well timed as it gets.
+    this.raise();
     const steady = this.clock < this.steady;
     if (steady) { me.poise = 0; move.blow.least = 'flinch'; }
     const l = strike(f, me, move, hit, { poise: () => (steady ? 1e9 : 75), hurt: () => null }, { to: this.bend, by: e ? bendOf(e) : this.great(f)?.bend }, kit.moves.parry);
@@ -306,9 +309,9 @@ export class PlayerFight {
     if (!kit) return out;
     this.gather(at);
     this.decide(kit);
-    // While a blow is on its way the body turns to whom it is for, a little: the eye stays the player's.
+    // While a blow is on its way the body turns to whom it is for, a little: the eye stays the player's. A guard turns to whoever strikes next.
     this.going = Math.hypot(vx, vz) > 0.5 ? Math.atan2(vx, vz) : null;
-    const t = this.target, faced = this.behind && t && Math.hypot(t.x - at.x, t.z - at.z) < 5 ? Math.atan2(t.x - at.x, t.z - at.z) : yaw;
+    const t = this.guardHeld && this.comer() || this.target, faced = this.behind && t && Math.hypot(t.x - at.x, t.z - at.z) < 5 ? Math.atan2(t.x - at.x, t.z - at.z) : yaw;
     if (!me.move?.live.length || me.ms >= me.move.next) me.yaw = faced;
     const c = Math.cos(me.yaw), s = Math.sin(me.yaw);
     me.vx = vx * c - vz * s; me.vz = vx * s + vz * c;
@@ -351,13 +354,32 @@ export class PlayerFight {
     return out;
   }
 
+  /** Not out on their feet from a blow, or no longer. */
+  private get free() { const r = this.me.reaction; return !r || r.ms > (r.kind === 'flinch' ? 160 : r.kind === 'stagger' || r.kind === 'reel' ? 620 : 1e9); }
+  /** The guard that is held goes up, if nothing the hero is about keeps it down. */
+  private raise() {
+    const { me } = this, m = me.move;
+    if (!this.guardHeld || me.guard.up || this.dodging || !this.free || m?.clip === 'parry') return;
+    if (m?.live.length && !(me.ms < m.live[0][0] - 40 && this.guardAsked > this.cutAt) && me.ms < m.out) return;
+    me.guard.up = true; me.guard.since = (this.clock - this.guardAsked) * 1000; me.reaction = null;
+    if (m?.live.length || m?.clip === 'charge') me.move = null;
+  }
+  /** Whose blow is on its way and comes first, for a guard to turn to. */
+  private comer(): Fighter | null {
+    const { me } = this, now = worldNow();
+    let first: Fighter | null = null, least = Infinity;
+    for (const { f, e, harm } of this.foes.values()) {
+      const at = e.windupUntil ?? 0;
+      if (harm && !f.dead && at > now && at < least && Math.hypot(f.x - me.x, f.z - me.z) < 5) { least = at; first = f; }
+    }
+    return first;
+  }
+
   /** What comes next, of what was asked. */
   private decide(kit: Kit) {
-    const { me, clock } = this, m = me.move;
-    const r = me.reaction, free = !r || r.ms > (r.kind === 'flinch' ? 160 : r.kind === 'stagger' || r.kind === 'reel' ? 620 : 1e9);
+    const { me, clock, free } = this, m = me.move;
     // A guard goes up the moment it may, and drops for a blow.
-    const mayGuard = this.guardHeld && free && !this.dodging && (!m || !m.live.length || me.ms < m.live[0][0] - 40 && this.guardAsked > this.cutAt || me.ms >= m.out);
-    if (mayGuard && !me.guard.up && m?.clip !== 'parry') { me.guard.up = true; me.guard.since = (clock - this.guardAsked) * 1000; me.reaction = null; if (m?.live.length || m?.clip === 'charge') me.move = null; }
+    this.raise();
     if (!this.guardHeld) me.guard.up = false;
     // A great blow was held for: it waits for the hammer that is still coming down.
     if (this.want && this.want.act !== 'heavy' && clock - this.want.at > KEEP_MS / 1000 && !(this.want.after && this.want.after === m)) this.want = null;
@@ -452,8 +474,10 @@ export class PlayerFight {
     if (clock - k.asked > 0.25) { k.asked = clock; if (this.reaches(k.e)) k.open = clock; }
     return clock - k.open < 0.8;
   }
-  /** Everyone near but `who`, on the hero's own floor. */
-  *others(who: Fighter | null) { for (const f of this.near) if (f !== who && Math.abs(f.y - this.me.y) < 2.2) yield f; }
+  /** Everyone near but `who`, on the hero's own floor. The player's own stand aside by themselves (render/CharacterBody.tsx). */
+  *others(who: Fighter | null) {
+    for (const f of this.near) { const e = this.foes.get(f.id as number)?.e; if (f !== who && Math.abs(f.y - this.me.y) < 2.2 && !e?.isAlly && !e?.isCompanion) yield f; }
+  }
 
   /** Someone to fight is within `far` metres, before the eye and not behind a wall. */
   faces(far: number): boolean {
@@ -468,7 +492,7 @@ export class PlayerFight {
 
   /** A weapon that is thrown has someone to throw it at, out where the eye looks. */
   throws(): boolean {
-    if (this.kit?.style !== 'axe') return false;
+    if (this.kit?.style !== 'axe' || this.pitch < -0.45) return false; // at one's own feet one digs
     const { me } = this;
     for (const e of mobsQuery.entities as Iterable<Mob>) {
       const dx = e.position.x - me.x, dz = e.position.z - me.z, d = Math.hypot(dx, dz);
@@ -480,12 +504,14 @@ export class PlayerFight {
   /** The monsters near enough to matter, as fighters. */
   private gather(at: Vec3) {
     const { foes, near, clock } = this;
+    // What runs on past the blade goes further than anyone is fought.
+    const reach = this.front || this.runsAt < Infinity ? RUNS_M : REACH_M;
     near.length = 0;
     let close = Infinity;
     this.target = null;
     for (const e of mobsQuery.entities as Iterable<Mob>) {
       const dx = e.position.x - at.x, dz = e.position.z - at.z;
-      if (Math.abs(dx) > REACH_M || Math.abs(dz) > REACH_M || Math.abs(e.position.y - at.y) > 5) continue;
+      if (Math.abs(dx) > reach || Math.abs(dz) > reach || Math.abs(e.position.y - at.y) > 5) continue;
       const k = this.known(e), { f } = k, d = Math.hypot(dx, dz);
       if (!f.dead) near.push(f);
       if (!f.dead && k.harm && d < close && this.within(k)) { close = d; this.target = f; }
@@ -525,9 +551,9 @@ export class PlayerFight {
   private runOn(m: Move) {
     const { me } = this, way = { x: Math.sin(me.yaw), z: Math.cos(me.yaw) }, [, , y, z, , , dz] = m.path.reduce((a, k) => (Math.abs(k[0] - this.runsAt) < Math.abs(a[0] - this.runsAt) ? k : a));
     this.runsAt = Infinity;
-    const out = Math.max(0.6, z + dz * m.edge[1]), at = { x: me.x + way.x * out, y: me.y, z: me.z + way.z * out }, runs = this.books?.runs?.(m, { ...at, y: me.y + y }, way);
+    const out = Math.max(0.6, z + dz * m.edge[1]), at = { x: me.x + way.x * out, y: me.y, z: me.z + way.z * out }, runs = this.books?.runs?.(m, { ...at, y: me.y + y }, way, me.y);
     if (!runs) return;
-    if (runs.ring) { thud({ at, weight: 3, loud: true }); this.shake.quake(1.5); }
+    if (runs.ring) { fightLine.hear?.fall(5, [at.x, at.y, at.z]); this.shake.quake(1.5); }
     this.front = { ...runs, m, ...at, way, gone: 0, met: new Set(me.met) };
   }
 
@@ -539,6 +565,7 @@ export class PlayerFight {
       const dx = f.x - r.x, dz = f.z - r.z, on = r.ring ? Math.hypot(dx, dz) : dx * r.way.x + dz * r.way.z, off = r.ring ? 0 : Math.abs(dx * r.way.z - dz * r.way.x), wide = f.shape[0].r;
       if (on - wide > Math.min(r.gone, r.far) || on < -0.6 || off - wide > r.wide / 2) continue;
       r.met.add(f.id);
+      if (me.move === r.m) me.met.add(f.id); // the blade that is still coming round does not strike them again
       const d = Math.hypot(dx, dz) || 1, w = r.ring ? { x: dx / d, z: dz / d } : r.way, up = r.ring ? 0.45 : 0.12, h = f.y + f.shape[0].b[1];
       this.landed(me, f, { ms: me.ms, at: { x: f.x - w.x * wide, y: h, z: f.z - w.z * wide }, dir: { x: w.x * (1 - up * up), y: up, z: w.z * (1 - up * up) }, along: 1, part: 'body' }, { ...r.m, blow: { ...r.m.blow, damage: r.m.blow.damage * r.share, force: 4, kind: r.ring ? 'blunt' : r.m.blow.kind } }, r.toss);
     }
@@ -587,10 +614,19 @@ export class PlayerFight {
     this.shake.land(inView(this.me.yaw, dir), force);
   };
 
+  /** And one struck a great body at `at`, from `from`. */
+  feltByGreat(at: Vec3, from: Vec3, force: Force) {
+    const g = this.greats[0], dx = at.x - from.x, dz = at.z - from.z, d = Math.hypot(dx, dz) || 1, dir = { x: (dx / d) * 0.95, y: 0.3, z: (dz / d) * 0.95 };
+    if (!g) return;
+    g.bend?.strike(inBody(g.f, dir), { x: 0, y: at.y - g.f.y, z: 0.4 }, force * 0.5);
+    tell({ blow: { damage: 1, force, poise: 0, kind: 'edge', by: this.me.id, to: g.f.id, at, dir, move: '' }, answer: 'hit', by: this.me, to: g.f, hold: 60, reaction: null });
+    this.shake.land(inView(this.me.yaw, dir), force * 0.7);
+  }
+
   /** A leap's blow has struck the ground, `fell` metres down: whoever stands near is thrown off their balance. */
   private quake(m: Move, fell: number) {
     const { me } = this, big = Math.min(1, 0.35 + Math.max(0, fell) * 0.12), at = { x: me.x + Math.sin(me.yaw) * 0.9, y: me.y, z: me.z + Math.cos(me.yaw) * 0.9 };
-    thud({ at, weight: Math.min(3, m.blow.force * 0.5 * (0.6 + big)), loud: true });
+    thud({ at, weight: Math.min(3, m.blow.force * 0.5 * (0.6 + big)), loud: true, ...(big > 0.5 && { rolls: 1.4 + big * 1.6 }) });
     this.shake.quake(0.6 + big);
     for (const { f, e, harm } of this.foes.values()) {
       const far = Math.hypot(f.x - at.x, f.z - at.z);
@@ -653,5 +689,5 @@ function tell(l: Landed) { for (const h of told) h(l); }
 export function onBlow(f: (l: Landed) => void) { told.add(f); const off = onLanded(f); return () => { told.delete(f); off(); }; }
 
 export const playerFight = new PlayerFight();
-if (FIGHT_ON) fightHurts.receive = playerFight.receive;
+fightHurts.receive = playerFight.receive;
 export { PARRY_MS };

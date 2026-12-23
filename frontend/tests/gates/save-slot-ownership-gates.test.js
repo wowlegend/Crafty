@@ -82,7 +82,7 @@ describe('B2a save-slot ownership — an autosave may not overwrite a world it n
   });
 
   it("an autosave does not clobber the player's chosen world NAME with Save_<timestamp>", () => {
-    // Kevin's son names his world. One autosave later it is called "Save_7/13/2026, 10:25:06 AM".
+    // The player names their world. One autosave later it is called "Save_7/13/2026, 10:25:06 AM".
     const data = buildSaveData(useGameStore.getState(), { position: { x: 0, y: 18, z: 0 } });
     writeWorld('w1', { name: "Skyhold Keep", created_at: 'x', is_owner: true }, data);
     setActiveWorldId('w1');

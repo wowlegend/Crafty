@@ -119,6 +119,7 @@ export function talkToNearest(store: GameState): Told | null {
   // Pike's, whose hint the reminder replaces.
   const told = store.spineTalk?.(villager.role, who);
   if (told === 'took' || (told === 'wait' && villager.role === 'guide')) return 'spine';
+  if (!told && GameMethods.mission?.tell?.(villager.role)) return 'spine'; // a story of their own that ends at a statue
   if (villager.role === 'smith') {
     store.setShowForge(true);
     return 'forge';

@@ -41,6 +41,7 @@ import type { LookoutWord } from '../travel/lookout.ts';
 import type { firstState } from './useGameStore.jsx';
 import type { Line } from '../i18n/i18n.ts';
 import type { Giver } from '../night/questSpine.ts';
+import type { Teller } from '../missions/secrets/tales.ts';
 import type { IconName } from '../ui/primitives/Icon.tsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -216,7 +217,7 @@ interface Filled {
   /** The Journal as it is saved (QuestSystem.jsx). */
   questState: Partial<Journal> | null;
   questSpine: QuestSpine | null;
-  spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number } | null;
+  spineCard: { mode: 'offer' | 'taken' | 'done' | 'wait'; index: number; who?: string; at: number; /** A village story's teller, in place of a beat (missions/secrets/tales.ts). */ tale?: Teller } | null;
   /** What the story has to say when the player talks to `who`: it took the talk, it only reminds, or it has nothing. */
   spineTalk: Published<(role: NeighbourRole | undefined, who: string) => 'took' | 'wait' | null>;
   spineViews: { Card: ComponentType; Objective: ComponentType; open(spine: QuestSpine | null): boolean; target(spine: QuestSpine | null): SpinePlace | null } | null;
@@ -278,8 +279,8 @@ interface Filled {
   relightHearth: Published<() => unknown>;
   /** What the player has won from the blood moon that is up. */
   bloodTally: Tally;
-  /** Its count on the HUD, and its coins and a lord's crate in the world (night/bloodViews.tsx, night/spoilsViews.tsx). */
-  bloodViews: { Tally: ComponentType; Coins: ComponentType; Crate: ComponentType<{ entity: LootDrop }> } | null;
+  /** Its count on the HUD, and a lord's crate in the world (night/bloodViews.tsx, night/spoilsViews.tsx). */
+  bloodViews: { Tally: ComponentType; Crate: ComponentType<{ entity: LootDrop }> } | null;
   /** Stands a group from the encounter table at (x, z): how many stood, or null when none did (night/groupPlacement.js). */
   ambientGroups: { place: (x: number, z: number, options: GroupOptions) => number | null } | null;
 
@@ -313,7 +314,7 @@ interface Filled {
   playHitSound: Published<() => void>;
   playDefeatSound: Published<() => void>;
   /** `kind` is the way they fly: a blow's own, or a death's (world/GPUSparkSystem.jsx). */
-  triggerGPUSparks: Published<(at: Point, color: string | number, count?: number, kind?: DamageKind | 'death', dir?: Point | Triple | null) => void>;
+  triggerGPUSparks: Published<(at: Point, color: string | number, count?: number, kind?: DamageKind, dir?: Point | Triple | null) => void>;
 
   // The quest log's ears
   addNotification: AddNotification | null;

@@ -314,11 +314,11 @@ describe('the floor under a point', () => {
   });
 });
 
-describe('an XP orb dropped under the canopy lands on the ground, not on the leaves', () => {
+describe('a wisp of XP under the canopy waits over the ground, not over the leaves', () => {
   const drop = (groundYAt) => {
     const orb = { position: { x: 2.4, y: 51.2, z: 2.4 }, velocity: { x: 0, y: 0, z: 0 }, age: 0 };
     const ctx = { playerPos: { x: 40, y: 50, z: 40 }, groundYAt }; // far: no magnet
-    for (let i = 0; i < 90; i++) stepXPOrb(orb, 1 / 60, ctx);
+    for (let i = 0; i < 180; i++) stepXPOrb(orb, 1 / 60, ctx);
     return orb.position.y;
   };
   it('the stepper never writes a non-finite floor: a groundYAt answering Infinity (the floor probe\'s "wall") is skipped', () => {
@@ -329,12 +329,12 @@ describe('an XP orb dropped under the canopy lands on the ground, not on the lea
   it('an orb buried inside the tall pillar surfaces on its top (a finite floor), it does not fall through it', () => {
     const orb = { position: { x: 15.4, y: 52, z: 1.4 }, velocity: { x: 0, y: 0, z: 0 }, age: 0 };
     const ctx = { playerPos: { x: 40, y: 50, z: 40 }, groundYAt: (x, z, y) => floorUnderPoint(floorAt, topAt, x, z, y) };
-    for (let i = 0; i < 90; i++) stepXPOrb(orb, 1 / 60, ctx);
-    expect(orb.position.y).toBeCloseTo(58.1, 2);
+    for (let i = 0; i < 180; i++) stepXPOrb(orb, 1 / 60, ctx);
+    expect(orb.position.y).toBeCloseTo(58.6, 1); // it waits 0.6 m over it
   });
   it('settles at the ground under the canopy; the column-top control snaps it onto the leaves', () => {
-    expect(drop((x, z, y) => floorUnderPoint(floorAt, topAt, x, z, y))).toBeCloseTo(50.1, 2);
-    expect(drop((x, z) => topAt(x, z)), 'control: the column top left it on the ground — the scenario is empty').toBeCloseTo(58.1, 2);
+    expect(drop((x, z, y) => floorUnderPoint(floorAt, topAt, x, z, y))).toBeCloseTo(50.6, 1);
+    expect(drop((x, z) => topAt(x, z)), 'control: the column top left it on the ground — the scenario is empty').toBeCloseTo(58.6, 1);
   });
 });
 

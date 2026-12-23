@@ -46,8 +46,8 @@ jobs:
       - run: npx playwright install chromium
       - name: The production build boots and draws
         run: node scripts/ci/prod-smoke.mjs
-      - name: Bundle size (advice, not a verdict)
-        continue-on-error: true
+      # Red only when the title has to wait for the 3D engine; what the rest weighs is advice.
+      - name: The title waits for its own code alone
         run: node scripts/ci/bundle-budget.mjs
 
   unit:

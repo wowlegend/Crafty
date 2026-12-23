@@ -7,9 +7,10 @@ their roots above and below, and small ones all down the body."""
 import numpy as np
 
 from build import Character
-from merchant import Made
+from _made import Made
+from fur import Fur
 from rig import Pose, Rig, bake, ease, ease_in, ease_out, keys, wave
-from sdf import Shell, V, ball, cone, curve, ell, rot, smin, srgb
+from sdf import Prim, Shell, V, ball, cone, curve, ell, noise, rot, smin, srgb
 
 GOLD, LIGHT, RUST, STORM, NIGHT = '#F2A81C', '#FFD766', '#B4591A', '#2C4FA8', '#16224F'
 BREAST, BREAST2 = '#FFF4D6', '#F3C977'
@@ -86,7 +87,8 @@ def make():
     s.add(cone(EL, WR, .050, .040), GOLD, 'wfore_L', .03, sym=True)
     s.add(cone(WR, TIP, .040, .018), GOLD, 'whand_L', .03, sym=True)
     under = [ell((0, 1.24, .22), (.235, .235, .34), rot(-14)), ell((0, 1.17, -.16), (.185, .175, .34), rot(-6)), cone((0, 1.33, .42), (0, 1.52, .66), .175, .130), cone((0, 1.50, .64), (0, 1.64, .78), .130, .118)]
-    s.paint(ell((0, 1.02, .36), (.17, .20, .42)), BREAST, .10)
+    s.paint(Prim(lambda p: np.maximum(p[:, 1] - np.interp(p[:, 2], (-.45, .14, .40, .61, .78), (1.13, 1.20, 1.28, 1.46, 1.58)), np.abs(p[:, 0]) - .26), (0, 1.2, .2), 2.0), BREAST, .05)
+    s.paint(ell((0, 1.18, .50), (.16, .10, .16)), BREAST2, .10, .7)
     sh = [s]
 
     def skin(p):
@@ -114,10 +116,12 @@ def make():
             way = V(np.sin(a), 0, 0) + up * np.cos(a)
             q, n = settle(V(0, y, z) + way * .5, (0, y, z))
             belly = -np.cos(a) > .15
+            if belly:                                                       # its breast is down, not tiles
+                continue
             d = V(0, -.18, -1) if i <= 9 else V(0, -.75, -.62)
             d = d - n * (d @ n) + n * .13 + rng.normal(0, .04, 3)
-            col = ((0, BREAST), (.6, BREAST), (.85, BREAST2 if i % 2 else BREAST), (1, BREAST)) if belly else ((0, RUST), (.35, GOLD), (.8, GOLD), (1, LIGHT))
-            if not belly and i < 6:
+            col = (0, RUST), (.35, GOLD), (.8, GOLD), (1, LIGHT)
+            if i < 6:
                 col = ((0, NIGHT), (.35, STORM), (.75, GOLD), (1, LIGHT))
             z0 = q[2]
             bone = {'hips': 1.0} if z0 < 0 else {'hips': 1 - z0 / .12, 'chest': z0 / .12} if z0 < .12 else {'chest': 1.0} if z0 < .42 else {'neck': 1.0} if z0 < .62 else {'neck1': 1.0}
@@ -240,7 +244,7 @@ def make():
 
     # --- The light in it: the eyes, the crest.
     eyes = Shell('eyes', .005, 220, 'glow', ao=0)
-    eyes.add(ell(H + V(.092, .012, .074), (.014, .017, .022)), EYE, 'head', 0, sym=True)
+    eyes.add(ell(H + V(.092, .012, .074), (.010, .012, .018)), EYE, 'head', 0, sym=True)
     eyes.paint(ball(H + V(.108, .012, .080), .0085), NIGHT, .002, sym=True)
     sh.append(eyes)
     for x, z, L, lean in ((0, .02, .34, 0), (.045, .00, .27, .35), (-.045, .00, .27, -.35), (.075, -.03, .20, .7), (-.075, -.03, .20, -.7)):
@@ -250,6 +254,9 @@ def make():
         pts = [q + up * L * u + across * L * o for u, o in ((-.08, 0), (.30, .10), (.26, -.05), (.62, .07), (.58, -.04), (1.0, .02))]
         light.sweep(pts, (.022, .021, .017, .015, .010, .002), (BOLT2, BOLT), 'head', seg=5, n=len(pts) - 1, smooth_=False)
     sh.append(light)
+    low = lambda p: np.interp(p[:, 2], (-.45, .14, .40, .61, .78), (1.13, 1.20, 1.28, 1.46, 1.58)) - p[:, 1]  # noqa: E731
+    sh.append(Fur('down', s, 1000, lambda p, w: (low(p) > 0) * (np.abs(p[:, 0]) < .25) * (p[:, 2] < .80) * (.085 + .03 * noise(p, .12, 3)), lambda p, w: np.tile([0, -.55, -.9], (len(p), 1)), width=.55, lift=16, droop=14, seed=3,
+                  tip=lambda c: np.clip(c * V(1.06, 1.02, .94), 0, 1)))
     return Character('form-hawk', r, sh, moves(r), scale=1.0, lift=0, size=1.0)
 
 
@@ -318,3 +325,5 @@ def moves(r):
         return wings(p, 48 + 10 * e, 48 - 30 * e, 14, 30 * e, -16)
     return [bake(r, 'idle', .72, idle, True), bake(r, 'run', .50, flap, True), bake(r, 'glide', 2.0, glide, True), bake(r, 'dive', 1.0, dive, True),
             bake(r, 'strike', .45, strike), bake(r, 'roar', 1.0, roar), bake(r, 'hit', .35, hit)]
+STRANDS = {'hairs': 40, 'wide': (0.014, 0.030), 'spread': 0.92, 'blunt': 0.5}
+DEPTH = 0.35

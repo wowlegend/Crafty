@@ -24,6 +24,78 @@ export const VOICES = {
       return k < 1 ? (Math.sin(p) + 0.25 * Math.sin(1.5 * p)) * Math.sin(Math.PI * k) * 0.42 : 0;
     });
   },
+  // An old tin whistle, not quite in tune with itself: three notes, the last held.
+  tinWhistle: (ctx) => {
+    const tone = makePhaseAccumulator(ctx.sampleRate);
+    let air = 0;
+    return synth(ctx, 1.7, (t) => {
+      const i = t < 0.26 ? 0 : t < 0.52 ? 1 : 2, from = [0, 0.26, 0.52][i], long = [0.24, 0.24, 1.1][i], k = Math.min(1, (t - from) / long);
+      const p = tone([1175, 1397, 1760][i] * (1 + 0.006 * Math.sin(TAU * 5.5 * t) * k) - 60 * Math.exp(-(t - from) * 40));
+      air += (noise() - air) * 0.5;
+      return (Math.sin(p) * 0.7 + 0.12 * Math.sin(2 * p) + air * 0.12) * Math.min(1, (t - from) * 60) * (1 - k ** 3) * 0.4;
+    });
+  },
+  // Stone that has not moved for a thousand years gets up: a long grind that catches twice, then grit falling.
+  stoneRise: (ctx) => {
+    let low = 0, grit = 0;
+    return synth(ctx, 2.6, (t, k) => {
+      const haul = Math.sin(Math.PI * Math.min(1, k * 1.35)) ** 0.8 * (0.55 + 0.45 * Math.sin(TAU * (2.1 + 1.6 * k) * t) ** 2), stick = 0.5 + 0.5 * Math.sign(Math.sin(TAU * (34 + 22 * k) * t));
+      low += (noise() * stick - low) * 0.07;
+      grit += (noise() - grit) * 0.6;
+      return low * 3.4 * haul + (noise() > 0.985 ? grit * 0.8 : 0) * k * (1 - k) * 3 + 0.28 * Math.sin(TAU * 46 * t) * haul;
+    });
+  },
+  // A lion of stone, low in its chest, and then not.
+  lionGrowl: (ctx) => {
+    const throat = makePhaseAccumulator(ctx.sampleRate);
+    let low = 0, mouth = 0;
+    return synth(ctx, 1.5, (t, k) => {
+      const swell = Math.sin(Math.PI * Math.min(1, k * 1.08)) ** 0.7, p = throat(62 + 26 * Math.sin(Math.PI * k) + 6 * Math.sin(TAU * 21 * t)), buzz = ((p / TAU) % 1) * 2 - 1;
+      low += (buzz * (0.6 + 0.4 * Math.sin(TAU * 27 * t)) + noise() * 0.8 - low) * (0.06 + 0.09 * swell);
+      mouth += (low - mouth) * 0.3;
+      return (mouth * 2.4 + 0.25 * Math.sin(p)) * swell * 0.85;
+    });
+  },
+  lionPurr: (ctx) => {
+    let low = 0;
+    return synth(ctx, 2.6, (t, k) => {
+      const beat = Math.max(0, Math.sin(TAU * 23 * t)) ** 3, swell = 0.65 + 0.35 * Math.sin(TAU * 0.8 * t);
+      low += (noise() * beat - low) * 0.1;
+      return (low * 3 + 0.3 * Math.sin(TAU * 46 * t) * beat) * swell * Math.min(1, k * 8) * Math.min(1, (1 - k) * 4);
+    });
+  },
+  // Leaves, all at once, with nobody near them.
+  leafSigh: (ctx) => {
+    let hi = 0, lo = 0;
+    return synth(ctx, 1.1, (t, k) => {
+      const n = noise(); hi += (n - hi) * 0.5; lo += (n - lo) * 0.12;
+      return (hi - lo) * (0.5 + 0.5 * Math.sin(TAU * 7 * t + 3 * Math.sin(TAU * 1.7 * t)) ** 2) * Math.sin(Math.PI * k) ** 1.5 * 0.42;
+    });
+  },
+  // Something very large and very old, pleased.
+  spiritHum: (ctx) => synth(ctx, 2.8, (t, k) => {
+    const v = 1 + 0.004 * Math.sin(TAU * 4.6 * t), open = Math.sin(Math.PI * Math.min(1, k * 1.05)) ** 0.8;
+    return [[98, 0.5], [147, 0.3], [196, 0.2], [294, 0.1 * k]].reduce((sum, [f, a]) => sum + a * Math.sin(TAU * f * v * t), 0) * open * 0.6;
+  }),
+  // A breath drawn in through a nose the size of a door, catching on the way.
+  skullSniff: (ctx) => {
+    let air = 0;
+    return synth(ctx, 0.95, (t, k) => {
+      const catches = 0.45 + 0.55 * Math.abs(Math.sin(TAU * (2 + 2.6 * k) * t));
+      air += (noise() - air) * (0.05 + 0.3 * k);
+      return air * k ** 1.2 * catches * Math.min(1, (1 - k) * 12) * 1.5;
+    });
+  },
+  // And out again.
+  skullSneeze: (ctx) => {
+    const throat = makePhaseAccumulator(ctx.sampleRate);
+    let low = 0;
+    return synth(ctx, 1.9, (t, k) => {
+      const hit = Math.exp(-t * 3.4) * Math.min(1, t * 90), p = throat(150 * Math.exp(-t * 3) + 44), n = noise();
+      low += (n - low) * (0.5 * Math.exp(-t * 4) + 0.03);
+      return (low * 1.5 + 0.55 * Math.sin(p) + 0.18 * n * Math.exp(-t * 9)) * hit * (1 - k * 0.3) * 1.1;
+    });
+  },
   // A head of stone, talking: grit dragged through a throat as wide as a well, in five slow words.
   stoneVoice: (ctx) => {
     const throat = makePhaseAccumulator(ctx.sampleRate);

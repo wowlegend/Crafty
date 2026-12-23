@@ -23,12 +23,10 @@ interface Deps {
   dropCrate: (at: Triple, away?: Flat | null) => void;
   /** A lord is here, so a crate may fall soon. */
   crateComing?: () => void;
-  /** The number over the monster. */
-  showCoins?: (coins: number, at: Triple) => void;
   play?: (voice: VoiceName, at: Triple) => void;
 }
 
-function makeBloodPay({ getState, setState, spill, dropCrate, crateComing, showCoins, play }: Deps) {
+function makeBloodPay({ getState, setState, spill, dropCrate, crateComing, play }: Deps) {
   const met = new Set<EntityId>();
   const say: AddNotification = (key, type, opts) => getState().addNotification?.(key, type, opts);
   return {
@@ -48,7 +46,6 @@ function makeBloodPay({ getState, setState, spill, dropCrate, crateComing, showC
       const coins = killCoins(type, mob.elite);
       setState({ bloodTally: tallied(getState(), coins, lord ? 1 : 0) });
       spill(coins, at);
-      showCoins?.(coins, at);
       if (lord) {
         dropCrate(at, mob.hitDirection);
         say('notice.blood.lordFell', 'reward', { each: true });

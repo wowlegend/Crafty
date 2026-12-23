@@ -16,12 +16,11 @@ import { me, nearestPlayer, players, type Player } from '../net/players.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { show } from '../arms/armsWorld.ts';
 import { getInput } from '../input/inputState.ts';
-import { GameMethods } from '../GameMethods.ts';
 import { KINDLE_RANGE, unlitShrineNear } from '../input/talk.ts';
 import { startDawnPayoff } from './dawnPayoff.ts';
 import { startBloodPay } from './bloodPay.ts';
 import { BloodTally } from './bloodViews.tsx';
-import { CoinField, CrateDropRender } from './spoilsViews.tsx';
+import { CrateDropRender } from './spoilsViews.tsx';
 import { spillCoins, dropCrate } from './spoils.ts';
 import { installBloodSky } from '../render/bloodSky.ts';
 import { fetchCrate } from '../render/CrateModel.tsx';
@@ -68,10 +67,9 @@ export function installNight() {
     spill: spillCoins,
     dropCrate,
     crateComing: fetchCrate,
-    showCoins: (coins, at) => GameMethods.spawnCoinText?.(coins, at),
     play: (voice, at) => useGameStore.getState().playSpatialSound?.(voice, at, 1, 60, false),
   });
-  useGameStore.setState({ bloodViews: { Tally: BloodTally, Coins: CoinField, Crate: CrateDropRender } });
+  useGameStore.setState({ bloodViews: { Tally: BloodTally, Crate: CrateDropRender } });
   // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer.
   useGameStore.setState({
     // One Hearth for everyone: whoever presses, its leader lights it (net/role.js act).
@@ -105,10 +103,11 @@ export function installNight() {
       s.playSpatialSound?.('ignite', [x, y, z], 0.7, 40);
       s.triggerCameraShake?.(1);
     },
-    drop: (item, at) => GameMethods.spawnLootDrop?.(item, 0, at),
+    drop: (at) => dropCrate(at),
     coach: (coach) => { if (useGameStore.getState().coach !== coach) useGameStore.setState({ coach }); },
   });
   if (first.stage() !== 'done') {
+    setTimeout(fetchCrate, 8000); // the brute's is a minute away
     const offKill = on(EVENTS.mobKill, (_type, at, _source, entity) => { if (at && entity) first.fell(entity, at); });
     let quarter = 0;
     const timer = setInterval(() => {
