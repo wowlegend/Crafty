@@ -49,7 +49,7 @@ export function createCoverPropNodeMaterial(textures) {
     normal.assign(turn(attribute('normal', 'vec3')));
     world.assign(p);
     const sap = max(fx.y, 0);
-    light.assign(vec4(sap, select(fx.y.lessThan(0), dye.w.negate(), sap.mul(0.35)), 1, fx.z.mul(nightShare).mul(2.6)));
+    light.assign(vec4(sap, select(fx.y.lessThan(0), dye.w.negate(), sap.mul(0.35)), 1, fx.z.mul(nightShare).mul(1.3)));
     return p;
   });
 
