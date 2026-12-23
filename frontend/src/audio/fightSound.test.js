@@ -9,12 +9,13 @@ const BANK = readFileSync(new URL('../../public/sfx/fight.bin', import.meta.url)
 
 /** A context that keeps what was started and what each gain was told, on a clock the test turns. */
 function bench() {
-  const started = [];
+  const started = [], gains = [];
   const param = (value = 0) => ({ value, told: [], cancelScheduledValues() {}, setTargetAtTime(v, t) { this.told.push(['to', v, t]); } });
   const node = () => ({ connect() {}, disconnect() {} });
   const ctx = {
     currentTime: 0,
-    createGain: () => ({ ...node(), gain: param(1) }),
+    createGain: () => { const g = { ...node(), gain: param(1) }; gains.push(g.gain); return g; },
+    createWaveShaper: () => ({ ...node() }),
     createBiquadFilter: () => ({ ...node(), type: '', frequency: param() }),
     createPanner: () => ({ ...node(), positionX: param(), positionY: param(), positionZ: param() }),
     createBufferSource() {
@@ -25,7 +26,7 @@ function bench() {
   const grains = Object.fromEntries(Object.entries(manifest.voices).map(([grain, takes]) => [grain, { takes: takes.map((_, take) => ({ grain, take })) }]));
   const music = param(1), world = param(1);
   const mixer = createFightMixer({ ctx, out: node(), music, world, grains }, { ear: () => [0, 0, 0] });
-  return { ctx, mixer, started, music, world, hear: createHearFight(mixer, ctx) };
+  return { ctx, mixer, started, gains, music, world, hear: createHearFight(mixer, ctx) };
 }
 
 describe('the sound of a fight', () => {
@@ -71,6 +72,22 @@ describe('the sound of a fight', () => {
     expect(air.flatMap((s) => s.stops)).toEqual([]);
     hear.strikes('zombie', [0, 1, -2]);
     expect(air.every((s) => s.stops.length === 1)).toBe(true);
+  });
+
+  it('leaves a breath of quiet before the edge lands, and gives the air back when it met nobody', () => {
+    const { hear, gains } = bench();
+    const before = gains.length;
+    hear.swing('axe', 'light', null, 80);
+    const [down, up] = gains[before].told;
+    expect(down[1]).toBeLessThan(0.1);
+    expect(down[2]).toBeLessThan(0.08);
+    expect(up[1]).toBe(1);
+    expect(up[2]).toBeGreaterThan(0.08);
+  });
+
+  it('has weight a phone can play: a knock in every blow, harder with the force', () => {
+    const knock = (force) => contactSound({ kind: 'edge', force }, 'hide', 'hit').layers.filter((l) => l.grain.startsWith('knock')).map((l) => l.db)[0];
+    expect([1, 2, 3, 4, 5].map(knock).every((db, i, all) => db !== undefined && (i === 0 || db >= all[i - 1]))).toBe(true);
   });
 
   it('brings the music and the world back after a dip, and a light blow inside a heavy one does not lift it early', () => {

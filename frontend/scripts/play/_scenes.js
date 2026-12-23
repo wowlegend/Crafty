@@ -23,7 +23,7 @@ const DEATH_SCREEN_MS = 3000;
 
 /** Everything that happens to the player in a run, counted as it happens. */
 function watch() {
-  const w = { t0: now(), told: 0, lowest: 1, taken: 0, hits: 0, kills: [], deaths: 0, engaged: 0, longestLull: 0, lull: 0, nearSum: 0, nearTicks: 0 };
+  const w = { t0: now(), told: 0, lowest: 1, taken: 0, hits: 0, kills: [], deaths: 0, engaged: 0, longestLull: 0, lull: 0, nearSum: 0, nearTicks: 0, coins: S().coins || 0 };
   let hp = S().playerHealth, alive = S().isAlive;
   const offKill = subscribeMobKill((type) => w.kills.push({ t: since(w.t0), type }));
   const offTell = on(EVENTS.windupStart, () => { w.told += 1; });
@@ -44,7 +44,7 @@ function watch() {
     offKill?.();
     offTell?.();
     offStore();
-    return { sec: since(w.t0), kills: w.kills.length, told: w.told, hits: w.hits, taken: Math.round(w.taken), lowest: +Math.max(0, w.lowest).toFixed(2), deaths: w.deaths,
+    return { sec: since(w.t0), kills: w.kills.length, told: w.told, hits: w.hits, taken: Math.round(w.taken), lowest: +Math.max(0, w.lowest).toFixed(2), deaths: w.deaths, coins: S().coins - w.coins,
       engaged: r1(w.engaged), longestLull: r1(w.longestLull), meanNear: w.nearTicks ? r1(w.nearSum / w.nearTicks) : 0,
       firstKill: w.kills[0]?.t ?? null, lastKill: w.kills.at(-1)?.t ?? null, killTimes: w.kills.map((x) => x.t) };
   };
@@ -269,7 +269,7 @@ async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword
   const R = missionRuns().rift, site = R.site(), rb = S().playerRigidBodyRef.current;
   const p = toWorld(site, 0, 8);
   for (let i = 0; i < 12; i++) { rb.setTranslation({ x: p.x, y: site.floor + 1.5, z: p.z }, true); await settle(300, stepMs); }
-  const coins = S().coins, waves = [], picks = [];
+  const waves = [], picks = [];
   R.use();
   if (from > 1) useGameStore.setState((q) => ({ missions: { ...q.missions, rift: { ...q.missions.rift, run: { ...q.missions.rift.run, wave: from } } } }));
   const bot = makeBot({ skill, seed, tune, home: { x: site.x, z: site.z }, leash: 20 });
@@ -291,7 +291,7 @@ async function rift({ skill, seed, stepMs, tune, level = 3, weapon = 'Iron Sword
     },
   });
   delete out.killTimes;
-  return { level, reached: waves.at(-1)?.wave ?? 0, coins: S().coins - coins, waves: waves.map((w) => `${w.wave}: ${w.sec}s -${w.taken}`), picks, card: S().missionCard, ...out };
+  return { level, reached: waves.at(-1)?.wave ?? 0, waves: waves.map((w) => `${w.wave}: ${w.sec}s -${w.taken}`), picks, card: S().missionCard, ...out };
 }
 
 export const SCENES = { duel, opening, night, dragon, rift };

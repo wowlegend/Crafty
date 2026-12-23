@@ -19,6 +19,7 @@ beforeEach(() => {
     const ctx = {
       measureText: (t) => ({ width: t.length * 30 }),
       clearRect() {},
+      getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(7) }),
       strokeText: (t, x, y) => calls.push({ op: 'stroke', t, style: ctx.strokeStyle, lineWidth: ctx.lineWidth, x, y }),
       fillText: (t, x, y) => calls.push({ op: 'fill', t, style: ctx.fillStyle, x, y }),
     };
@@ -41,7 +42,9 @@ describe('the canvas text', () => {
     // The outline is outlineWidth metres each side of the glyph, at the canvas's scale of 64 px per em of fontSize.
     expect(stroke.lineWidth).toBeCloseTo((0.02 / 0.34) * 64 * 2, 6);
     expect([fill.x, fill.y]).toEqual([m.canvas.width / 2, m.canvas.height / 2]);
-    expect(m.material.map.image).toBe(m.canvas);
+    // Handed over as pixels: a copy of the canvas on the card would wait for all the card has to do.
+    expect(m.material.map.isDataTexture).toBe(true);
+    expect([m.material.map.image.width, m.material.map.image.height, m.material.map.image.data[0]]).toEqual([m.canvas.width, m.canvas.height, 7]);
     expect([m.material.side, m.material.transparent]).toEqual([THREE.DoubleSide, true]);
   });
 
