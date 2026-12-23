@@ -47,7 +47,7 @@ export const STRINGS = {
     'notice.siege.relentless': 'Night {n}. The siege is relentless.',
     // The first session's three tips (game/onboardingTips.ts), said again from How to Play.
     'notice.tip.loop': 'Build by day, hold the Hearth by night. Beating foes unlocks new powers.',
-    'notice.tip.goal': 'Relight the shrines, then shatter the Blight Heart. The compass shows the way.',
+    'notice.tip.goal': 'The compass leads from one adventure to the next, and to the dragon at the end.',
     'notice.tip.dodge': 'Dodge (Shift) just as a foe lunges: it staggers, and your next hits land harder.',
     'notice.dawn': 'Dawn breaks! You survived the night!',
     'notice.dawnReward': 'Dawn! +{xp} XP, +{coins} coins, {item}!',
@@ -107,11 +107,11 @@ export const STRINGS = {
 
     // Combat-stat rows. These are the SPELLED-OUT readouts in the character sheet; the four-letter
     // stat.atk/def/spd/crit above are the HUD's abbreviations of the same underlying numbers.
-    'stat.physicalHit': 'Physical Hit',
-    'stat.critStrike': 'Crit Strike',
-    'stat.mitigation': 'Mitigation',
-    'stat.spellPower': 'Spell Power',
-    'stat.moveVelocity': 'Move Velocity',
+    'stat.physicalHit': 'Blow damage',
+    'stat.critStrike': 'Critical chance',
+    'stat.mitigation': 'Damage blocked',
+    'stat.spellPower': 'Spell damage',
+    'stat.moveVelocity': 'Speed',
     // Magic / building / settings panels (GamePanels).
     'panel.magicSpells': 'Magic Spells',
     'panel.buildingTools': 'Building Tools',
@@ -330,6 +330,7 @@ export const STRINGS = {
     'deny.alreadyFull': 'Already full: keep it for later',
     'deny.noRoom': 'No room to change shape here',
     'deny.oldStone': 'Old stone. No pick will mark it.',
+    'deny.crustedToll': 'Hold your attack beside the crust, then let go: the Toll cracks it.',
     'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',
     'deny.towerSheds': 'Nothing set down in here would stay put.',
     // World manager.
