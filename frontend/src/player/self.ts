@@ -71,6 +71,8 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     under: false,
     lastStep: 0,
     prevGrounded: true,
+    /** How fast it was coming down the frame before. */
+    fell: 0,
 
     // The fight
     lastAttackTime: 0,

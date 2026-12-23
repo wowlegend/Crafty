@@ -57,12 +57,18 @@ async function check(page, state, ids) {
   console.log(`hud ${got.w}x${got.h} ${state}: ${JSON.stringify(got.boxes)}`);
   expect.soft(got.pairs, `pieces of the HUD meet at ${got.w}x${got.h}, ${state}`).toEqual([]);
   expect.soft(got.off, `pieces off the screen at ${got.w}x${got.h}, ${state}`).toEqual([]);
+  const under = got.boxes.filter(([id, l, t, r]) => id !== 'notification-stack' && (l < page.edge.left - 1 || r > got.w - page.edge.right + 1 || t < page.edge.top - 1)).map(([id]) => id);
+  expect.soft(under, `pieces under the notch at ${got.w}x${got.h}, ${state}`).toEqual([]);
   expect.soft(got.slots, `slots of the hotbar on screen at ${got.w}x${got.h}`).toBe(9);
 }
 
 async function walk(page, sizes, controls) {
   await enter(page);
-  for (const [width, height] of sizes) {
+  const cdp = controls === THUMBS && await page.context().newCDPSession(page);
+  for (const [width, height, edge = {}] of sizes) {
+    const safe = { top: 0, right: 0, bottom: 0, left: 0, ...edge };
+    if (cdp) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: safe });
+    page.edge = safe; // what the glass takes of the page: a notch, a home bar
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(400);
     await check(page, 'at rest', [...HUD, ...controls]);
@@ -119,6 +125,7 @@ test.describe('under the thumbs', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   test('nothing meets on an iPad or a phone, either way up', async ({ page }) => {
     test.setTimeout(300000);
-    await walk(page, [[390, 844], [390, 664], [375, 667], [844, 390], [820, 1180], [1180, 820]], THUMBS);
+    // An iPhone 16 Pro Max from the home screen, both ways up, then browsers' own pages and an iPad.
+    await walk(page, [[440, 956, { top: 62, bottom: 34 }], [956, 440, { left: 62, right: 62, bottom: 21 }], [874, 402, { left: 62, right: 62, bottom: 21 }], [390, 664], [375, 667], [844, 390], [820, 1180], [1180, 820]], THUMBS);
   });
 });
