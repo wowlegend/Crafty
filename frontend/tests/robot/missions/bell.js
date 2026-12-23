@@ -1,5 +1,5 @@
 import { missionLeg } from './_site.js';
-import * as plan from '../../../src/missions/bell/plan.js';
+import * as plan from '../../../src/missions/bell/plan.ts';
 
 export const bell = missionLeg('bell', {
   does: 'the Sunken Bell: the stair is dug out, the tides are called, the Warden falls, the treasure opens',

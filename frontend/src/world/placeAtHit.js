@@ -78,7 +78,8 @@ export function placeAtHit(h, { editCells, playPlace, cells: solidCells }) {
     const placePos = h.hitPoint.clone().add(placeDirection.multiplyScalar(0.01));
     const { x: tx, y: ty, z: tz } = placeTarget(h.hitPoint, h.normal, h.direction, store.worldBlocks);
 
-    if (GameMethods.mission?.sheds(tx, ty, tz)) { notifyDenied('tower-sheds'); return Promise.resolve(0); }
+    const sheds = GameMethods.mission?.sheds(tx, ty, tz);
+    if (sheds) { notifyDenied(sheds); return Promise.resolve(0); }
 
     // Transient getState reads, not a subscription, so Game-Loop-Isolation holds. buildFootprint caps the cell count;
     // its header says why the cap is an economy decision, given the per-cell debit below. A chest is one storage

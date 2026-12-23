@@ -44,6 +44,9 @@ export function deniedReason(kind, ctx = '') {
     // A block set down inside a tower that turns over (missions/tower/run.ts sheds).
     case 'tower-sheds':
       return t('deny.towerSheds');
+    // On the Ember Rift's island (missions/rift/run.ts sheds).
+    case 'rift-sheds':
+      return t('deny.riftSheds');
     // The talk verb (input/talk.js) with no villager and no chest in reach.
     case 'no-talk':
       return t('deny.noTalk');

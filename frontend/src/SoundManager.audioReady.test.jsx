@@ -51,7 +51,7 @@ describe('SoundProvider audio-ready propagation (B8 spatial-audio init)', () => 
   afterEach(() => { vi.restoreAllMocks(); });
 
   it('exposes the initialized audioContext + sounds to consumers at the first press, and the synth voices when they load', async () => {
-    render(<SoundProvider><Probe /></SoundProvider>);
+    render(<SoundProvider openAfterMs={900}><Probe /></SoundProvider>);
     expect(captured.audioContext, 'the title is drawn before the sound device is opened').toBeFalsy();
     act(() => { fireEvent.pointerDown(window); });
     // Once the audio starts, the provider must

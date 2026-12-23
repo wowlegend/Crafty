@@ -50,7 +50,7 @@ export default function HubModels({ buildings, fallback, load = hubGeometries })
       <Static key={i} position={[b.pos[0], 0, b.pos[1]]} rotation={[0, b.rot || 0, 0]}>
         {geometry ? (
           <mesh geometry={geometry} castShadow receiveShadow>
-            <MobToonMaterial color="#ffffff" vertexColors />
+            <MobToonMaterial color="#ffffff" vertexColors moonlit />
           </mesh>
         ) : fallback(b.kind)}
       </Static>

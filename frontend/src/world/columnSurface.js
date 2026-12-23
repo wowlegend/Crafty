@@ -5,7 +5,7 @@
 import { pickBiome } from './biomeTable.js';
 import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanGroundY } from './oceanProfile.js';
 import { computeHeight, landBeforeMissions } from './heightAt.js';
-import { inMissionBowl, missionIsle } from '../missions/sites.js';
+import { inMissionBowl, missionIsle } from '../missions/sites.ts';
 
 // THE ALTITUDE LINES (World W1). The wild lands' ranges climb to about y 200; a peak of grass and broadleaf trees reads
 // as a bump, not a mountain. Above the tree line nothing grows; above the rock line the slopes are bare stone; above

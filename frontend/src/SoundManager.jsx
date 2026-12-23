@@ -46,15 +46,15 @@ export const useSounds = () => {
   return context;
 };
 
-/** Opening the sound device holds the page, three quarters of a second on a machine that has to start it: the title is drawn
- *  first. A press comes sooner: Safari opens sound only inside one. */
-const AUDIO_AFTER_MS = 900;
+// Opening the sound device holds the page, three quarters of a second on a machine that has to start it, so App has it wait
+// for the title (openAfterMs). A press comes sooner: Safari opens sound only inside one.
 const GESTURES = ['pointerdown', 'keydown'];
 
 /** The wind's share of its noise: a murmur under the music. */
 const WIND_LEVEL = 0.06;
 
-export const SoundProvider = ({ children }) => {
+/** `openAfterMs`: how long the sound device waits; 0 opens it as this mounts. */
+export const SoundProvider = ({ children, openAfterMs = 0 }) => {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(true);
   const [volume, setVolume] = useState(0.5);
@@ -148,9 +148,10 @@ export const SoundProvider = ({ children }) => {
   useEffect(() => stopWind, []);
 
   useEffect(() => {
+    if (openAfterMs === 0) return startAudio();
     let end = null;
     const begin = () => { waiting(); end = startAudio(); };
-    const id = setTimeout(begin, AUDIO_AFTER_MS);
+    const id = setTimeout(begin, openAfterMs);
     const waiting = () => { clearTimeout(id); for (const on of GESTURES) window.removeEventListener(on, begin, true); };
     for (const on of GESTURES) window.addEventListener(on, begin, true);
     return () => { waiting(); end?.(); };
@@ -300,9 +301,20 @@ export const SoundProvider = ({ children }) => {
   );
 };
 
+// A purse of coins lands over half a second: the run climbs, and two in one frame are one clink.
+const coinRun = { at: -Infinity, n: 0 };
+const COIN_GAP_MS = 35, COIN_RUN_MS = 450;
+
 // Sound effect hooks for different actions
 export const useGameSounds = () => {
   const { playSound } = useSounds();
+  const playCoin = () => {
+    const now = performance.now(), since = now - coinRun.at;
+    if (since < COIN_GAP_MS) return;
+    coinRun.n = since < COIN_RUN_MS ? Math.min(coinRun.n + 1, 9) : 0;
+    coinRun.at = now;
+    playSound('coin', 2 ** (coinRun.n / 12));
+  };
   const spatialTrigger = useGameStore(state => state.playSpatialSound);
 
   return {
@@ -319,6 +331,8 @@ export const useGameSounds = () => {
     playCraft: () => playSound('craft'),
     playHeartbeat: () => playSound('heartbeat'), // low-health danger pulse (HeartbeatAudio)
     playSiegeHorn: () => playSound('siegeHorn'), // day->night transition sting (DayNightAudio)
+    playBloodHorn: () => playSound('bloodHorn'), // ... on the night of a blood moon (night/voices.js)
+    playCoin, // a coin lands in the purse, each of a run a step higher than the last
     playDawnChime: () => playSound('dawnChime'), // night->day transition sting (DayNightAudio)
     // Combat sounds
     playSwing: (heavy) => playSound(heavy ? 'swing:heavy' : 'swing', 0.93 + Math.random() * 0.14),
