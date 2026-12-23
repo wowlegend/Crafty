@@ -3,6 +3,20 @@
 const at = (sorted, q) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] : null);
 const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
 
+/** Ticks on which the game drew nothing, folded into the next one on which it did: after a stall the browser may give a page a
+ *  run of ticks a hundredth of a millisecond apart, and half of a scene's frames then cost nothing. */
+export function drawnFrames(ticks) {
+  const out = [];
+  let gap = 0, spent = 0;
+  for (const [ms, main] of ticks) {
+    gap += ms; spent += main;
+    if (main < 0.3) continue;
+    out.push([gap, spent]);
+    gap = spent = 0;
+  }
+  return out;
+}
+
 /** Frames as [interval ms, main-thread ms] pairs into the numbers a run is read by. */
 export function summarizeFrames(frames) {
   const gap = frames.map((f) => f[0]).sort((a, b) => a - b);

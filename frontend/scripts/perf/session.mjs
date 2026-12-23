@@ -14,7 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CouldNotMeasure, cardOf, clocks, delay, launch, openPlay, serveBuild, watch } from './_page.mjs';
 import { SCENES } from './_scenes.mjs';
-import { summarizeFrames } from './_playPerf.mjs';
+import { drawnFrames, summarizeFrames } from './_playPerf.mjs';
 import { drift } from './_speed.mjs';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -77,7 +77,7 @@ async function main() {
       const did = act?.(() => ends);
       const a = await clocks(p), w = await watch(p, SAMPLE_S), b = await clocks(p);
       ends = 0;
-      const walked = await did, per = (k) => Math.round(((b[k] - a[k]) / (b.at - a.at)) * 1e6), s = summarizeFrames(w.frames);
+      const walked = await did, per = (k) => Math.round(((b[k] - a[k]) / (b.at - a.at)) * 1e6), s = summarizeFrames(drawnFrames(w.frames));
       const held = await p.page.evaluate(() => {
         globalThis.gc?.();
         const { gl, scene } = window.__craftyLookbook.three() ?? {}, m = gl?.info?.memory ?? {};
