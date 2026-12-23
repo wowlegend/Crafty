@@ -16,6 +16,7 @@ import { me, players } from '../../net/players.js';
 import { isHostile } from '../../combat/targeting.ts';
 import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import { surfaceBlockAt } from '../../world/climate.js';
+import { seaCalm } from '../../sea/seaCalm.ts';
 import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -386,6 +387,9 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     riseAt(fell: Vec) {
       const s = site();
       if (!s || !kit.here() || Math.hypot(fell.x - s.x, fell.z - s.z) > 520) return null;
+      // The sea reaches in under a coast that is the world's own land: a fall there is the nearest light's.
+      const hull = ship()?.hull();
+      if (!seaCalm(fell.x, fell.z) && !(hull && by(fell, hull, 12))) return null;
       const isle = s.islands.reduce((a, b) => (Math.hypot(fell.x - b.x, fell.z - b.z) < Math.hypot(fell.x - a.x, fell.z - a.z) ? b : a));
       if (Math.hypot(fell.x - s.cove.x, fell.z - s.cove.z) < Math.hypot(fell.x - isle.x, fell.z - isle.z) - isle.r) {
         request('missions.mapsShip', 'cove');
