@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { KingSecret } from './KingView.tsx';
 import { OwlSecret } from './OwlView.tsx';
+import { SleeperSecret } from './SleeperView.tsx';
 import type { Secrets } from './secrets.ts';
 
-const VIEWS = { owl: OwlSecret, king: KingSecret } as const;
+const VIEWS = { owl: OwlSecret, king: KingSecret, head: SleeperSecret } as const;
 
 export function SecretsScene({ secrets }: { secrets: Secrets }) {
   const [near, setNear] = useState(secrets.near);

@@ -7,6 +7,8 @@ import { newBook, owe } from '../../powers/book.ts';
 import { HOME, mouseAt, hidesOf } from './owl.ts';
 import { FACE, FLY } from './king.ts';
 import { OPEN, fromStatue } from './kind.ts';
+import { AIR, DREAMS, airAt, dreamAt } from './sleeper.ts';
+import { glideVelocity, openGlide, stepGlide } from '../../travel/glide.ts';
 import { makeSecrets } from './secrets.ts';
 import { statuesNear, type Statue } from './statues.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
@@ -97,4 +99,22 @@ it('is answered by the right magic, said to his face, and pays when the stone is
   run(FLY.to + 1500);
   expect(card()).toBe('secret.king.won');
   expect([state.runeBook.owed, said.filter((k) => k === 'secret.king.rune').length]).toEqual([['spell'], 1]);
+});
+
+it('breathes a wind that carries a kite past every dream in one flight', () => {
+  const [head] = statuesNear({ x: 0, z: 0 }, 900, ['head']), air = fromStatue(head, AIR);
+  const p = { x: air.x, y: head.y + 2, z: air.z }, g = openGlide(0, 0, 0, 0), v = { x: 0, y: 0, z: 0 }, left = new Set([0, 1, 2, 3, 4]);
+  for (let t = 0; t < 60 && left.size; t += 1 / 30) {
+    // As a player flies it: the light that is least out of the way, one above before one below, holding back to turn tight.
+    const cost = (d: { x: number; y: number; z: number }) => Math.hypot(d.x - p.x, d.z - p.z) + (d.y > p.y ? d.y - p.y : (p.y - d.y) * 4);
+    const to = [...left].map((i) => dreamAt(head, i)).reduce((a, b) => (cost(b) < cost(a) ? b : a));
+    // Too high for it: out of the wind and down, then in again.
+    const out = Math.hypot(p.x - air.x, p.z - air.z), low = to.y < p.y - 3, leave = low && out < AIR.r + 4;
+    stepGlide(g, { yaw: leave ? Math.atan2(air.x - p.x, air.z - p.z) : Math.atan2(p.x - to.x, p.z - to.z), pitch: low ? -0.5 : 0, left: false, right: false, back: !low, updraft: airAt(head, p, t * 1000) }, 1 / 30);
+    glideVelocity(g, v);
+    p.x += v.x / 30; p.y += v.y / 30; p.z += v.z / 30;
+    expect(p.y).toBeGreaterThan(head.y);
+    for (const i of [...left]) { const d = dreamAt(head, i); if (Math.hypot(d.x - p.x, d.y - p.y, d.z - p.z) < DREAMS.catch) left.delete(i); }
+  }
+  expect([...left]).toEqual([]);
 });

@@ -36,6 +36,17 @@ export const VOICES = {
       return (mouth * 2.2 + 0.35 * Math.sin(p)) * word * 0.8;
     });
   },
+  // Fast asleep: air drawn over stone and let go again, once a breath.
+  stoneSnore: (ctx) => {
+    const rattle = makePhaseAccumulator(ctx.sampleRate);
+    let low = 0, air = 0;
+    return synth(ctx, 3.4, (t, k) => {
+      const swell = Math.sin(Math.PI * k) ** 1.3, p = rattle(27 + 5 * swell), flap = 0.55 + 0.45 * Math.max(0, Math.sin(p));
+      air += (noise() - air) * (0.02 + 0.09 * swell);
+      low += (air - low) * 0.35;
+      return (low * 2.6 * flap + 0.12 * Math.sin(p * 2)) * swell * 0.8;
+    });
+  },
   stoneLaugh: (ctx) => {
     const throat = makePhaseAccumulator(ctx.sampleRate);
     let low = 0;

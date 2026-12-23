@@ -14,3 +14,7 @@ times, the owl's eyes follow, and it goes to ground where a chest comes up.
 The second is the fallen king: he asks three riddles, and the answer to each is a spell cast at his face (fire, frost,
 storm). He says when a player has not the power yet, so he is a reason to come back. An answer is read off where the player
 aims at the cast, not off what the spell hits: storm hits nothing on its way, and a thumb is not that exact.
+
+The third is the sleeping head: its breath is rising air for the kite (`mission.air`, asked beside `updraftAt`), and five
+lights hang in it, to be caught in one flight. The column stands clear of the head itself, which a kite in the first version
+flew into. The air stays after the prize is taken.
