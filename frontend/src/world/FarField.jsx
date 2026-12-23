@@ -38,7 +38,6 @@ import { aerialGlsl } from '../render/aerialPerspective.js';
 import { landGradeGlsl } from '../render/landGrade.js';
 import { cloudShadowGlsl } from '../render/cloudField.js';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood.js';
-import { frameElapsed } from '../devtest/captureClock.js';
 import { farWaterNightGlsl } from './farWater.js';
 
 const AERIAL_GLSL = aerialGlsl();
@@ -217,7 +216,7 @@ function FarRings({ renderDistance }) {
       // The published sky frame's horizon, not a no-cycle re-sample (the noon horizon).
       shader.uniforms.skyHorizon.value.copy(skyFrameRef.current.skyHorizon);
       shader.uniforms.mood.value = moodRef.current;
-      shader.uniforms.uTime.value = frameElapsed(state.clock.elapsedTime);
+      shader.uniforms.uTime.value = state.clock.elapsedTime;
       shader.uniforms.uSunDir.value.copy(sunDirRef.current);
       shader.uniforms.uCloudCover.value = cloudCoverRef.current;
     }

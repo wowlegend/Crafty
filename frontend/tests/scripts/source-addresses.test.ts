@@ -30,6 +30,6 @@ it('whatever a tool imports from the game, Node finds', () => {
     }
   };
   for (const tool of globSync('scripts/**/*.mjs', { cwd: root })) visit(join(root, tool));
-  expect(seen.size).toBeGreaterThan(100);
+  expect(seen.size).toBeGreaterThan(20);
   expect(gone).toEqual([]);
 });

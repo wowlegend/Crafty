@@ -13,7 +13,6 @@ import { greatTreesAround } from './trees/greatTrees.js';
 import { useGameStore } from '../store/useGameStore';
 import { skyFrameRef } from './mood.js';
 import { markShadowCastersChanged } from './shadowSchedule.js';
-import { frameElapsed } from '../devtest/captureClock.js';
 import { useWebGPUCanvas } from './webgpuCanvas.js';
 
 /** How far off a great tree is drawn, metres, and how far the player walks before they are looked for again. */
@@ -101,7 +100,7 @@ export default function TreeField({ loaded = loadedTrees }) {
   useFrame(({ camera, clock }) => {
     stage.current?.frame({
       camera, loaded, tier: useGameStore.getState().qualityTier, key: skyFrameRef.current.keyDir,
-      now: clock.elapsedTime, time: frameElapsed(clock.elapsedTime),
+      now: clock.elapsedTime, time: clock.elapsedTime,
     });
   });
   return <group ref={group} name="forest" />;
