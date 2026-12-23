@@ -19,6 +19,7 @@ import TouchControlsSurface from './TouchControlsSurface';
 import { coveringSurfaceUp } from './panelState.js';
 import { THUMB_CLUSTER } from './thumbCluster.js';
 import { useHookButton } from './useHookButton.js';
+import { GameMethods } from '../GameMethods.js';
 
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Capture-safe + desktop-inert
@@ -65,6 +66,7 @@ const noMenu = (e) => e.preventDefault();
 function dropHolds(roarHold, actionClaim) {
   roarHold.drop();
   if (actionClaim.clear()) cancelHeavy();
+  GameMethods.fishing?.release();
   for (const held of ['hook', 'kite', 'jump']) setIntent(held, false);
 }
 
