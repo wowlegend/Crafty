@@ -167,7 +167,8 @@
 
 /* ── The fight, under the way in its own column: the hold at a shrine, the one you aim at, the dragon ── */
 .fight { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 14px; width: min(520px, calc(100vw - 32px)); }
-.hud[data-hud='phone'] .fight { width: calc(100vw - 28px); gap: 10px; }
+/* between the powers down the left and the view button under the map */
+.hud[data-hud='phone'] .fight { width: calc(100vw - 160px); gap: 10px; }
 .hud[data-hud='short'] .fight { width: 340px; gap: 6px; margin-top: 7px; }
 @media (max-width: 1120px) { .hud[data-hud='keys'] .fight { width: 420px; } }
 @media (max-width: 900px) { .hud[data-hud='tall'] .fight { width: 320px; } }

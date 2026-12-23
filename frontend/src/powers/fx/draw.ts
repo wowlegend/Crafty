@@ -26,7 +26,7 @@ const TAU = Math.PI * 2;
 /** Repeatable noise, 0 to 1. */
 const h1 = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
-const MOTES = 4096, FLAMES = 220, RINGS = 48, STRIP = 5200, STARS = 8;
+const MOTES = 4096, FLAMES = 320, RINGS = 48, STRIP = 5200, STARS = 8;
 
 function instanced(count: number, names: readonly string[]) {
   const quad = new THREE.PlaneGeometry(1, 1);
@@ -361,7 +361,7 @@ export function makeFx(looks: Looks) {
     }
   };
 
-  const stream: { x: number; y: number; z: number; vx: number; vy: number; vz: number; at: number; life: number; seed: number; r: number }[] = [];
+  const stream: { x: number; y: number; z: number; vx: number; vy: number; vz: number; at: number; life: number; seed: number; r: number; slow: number; left: number }[] = [];
   let toStream = 0;
 
   /** A beast of the element at a gallop: its back in one stroke from tail to head, four legs under it, and what flies off it. */
@@ -439,16 +439,19 @@ export function makeFx(looks: Looks) {
     mats,
     mote, spray, flame, ring, lightning, star,
     /** Fire out of the hand, a little more of it each frame. */
-    pour(from: THREE.Vector3, dir: THREE.Vector3, dt: number, k = 1) {
-      toStream += dt * 58 * (k > 1 ? 1.5 : 1);
-      const now = worldNow();
+    pour(from: THREE.Vector3, dir: THREE.Vector3, dt: number, k = 1, lands = Infinity) {
+      const huge = k > 1;
+      toStream += dt * (huge ? 110 : 58);
+      const now = worldNow(), sp = huge ? 0.1 : 0.12;
       for (; toStream >= 1; toStream -= 1) {
-        const s = rand(15, 21) * (1 + 0.2 * (k - 1)), sp = 0.12;
-        if (stream.length > (k > 1 ? 150 : 90)) stream.shift();
-        stream.push({ x: from.x + dir.x * 0.3, y: from.y, z: from.z + dir.z * 0.3, vx: (dir.x + rand(-sp, sp)) * s, vy: (dir.y + rand(-sp, sp) * 0.7) * s, vz: (dir.z + rand(-sp, sp)) * s, at: now, life: rand(380, 560) * (1 + 0.45 * (k - 1)), seed: Math.random(), r: rand(0.8, 1.25) * k });
-        if (Math.random() < 0.7) mote(MOTE.ember, from.x + dir.x, from.y + dir.y, from.z + dir.z, dir.x * s * rand(0.5, 1) + rand(-2, 2), dir.y * s * 0.8 + rand(-1, 2.5), dir.z * s * rand(0.5, 1) + rand(-2, 2), TINT.fire.glow, rand(0.05, 0.1), rand(0.4, 1.1), -1, 1.4);
+        const s = huge ? rand(27, 34) : rand(15, 21);
+        if (stream.length > (huge ? 210 : 90)) stream.shift();
+        stream.push({ x: from.x + dir.x * 0.3, y: from.y, z: from.z + dir.z * 0.3, vx: (dir.x + rand(-sp, sp)) * s, vy: (dir.y + rand(-sp, sp) * 0.7) * s, vz: (dir.z + rand(-sp, sp)) * s, at: now, life: huge ? rand(900, 1250) : rand(380, 560), seed: Math.random(), r: rand(0.8, 1.25) * k, slow: huge ? 0.55 : 1.1, left: lands });
+        if (Math.random() < 0.7) mote(MOTE.ember, from.x + dir.x, from.y + dir.y, from.z + dir.z, dir.x * s * rand(0.5, 1) + rand(-2, 2), dir.y * s * 0.8 + rand(-1, 2.5), dir.z * s * rand(0.5, 1) + rand(-2, 2), TINT.fire.glow, rand(0.05, 0.1) * (huge ? 1.8 : 1), rand(0.4, 1.1), -1, 1.4);
         if (Math.random() < 0.55) mote(MOTE.glow, from.x + dir.x * 0.4, from.y + dir.y * 0.4, from.z + dir.z * 0.4, dir.x * s * 0.8, dir.y * s * 0.8, dir.z * s * 0.8, TINT.fire.deep, rand(0.7, 1.1) * k, rand(0.3, 0.45), 0, 1.2);
-        if (Math.random() < 0.22) mote(MOTE.puff, from.x + dir.x * 6, from.y + dir.y * 6 + 0.5, from.z + dir.z * 6, dir.x * 3, 1.4, dir.z * 3, SMOKE, rand(1.4, 2.2), rand(0.7, 1.3), -1, 1.5);
+        // White-hot down the middle of it, so that it reads from behind the one who breathes.
+        if (huge && Math.random() < 0.5) mote(MOTE.glow, from.x + dir.x * 0.5, from.y + dir.y * 0.5, from.z + dir.z * 0.5, dir.x * s, dir.y * s, dir.z * s, TINT.fire.core, rand(0.9, 1.5), Math.min(lands / s, 0.6), 0, 0.3, 0.05);
+        if (!huge && Math.random() < 0.22) mote(MOTE.puff, from.x + dir.x * 6, from.y + dir.y * 6 + 0.5, from.z + dir.z * 6, dir.x * 3, 1.4, dir.z * 3, SMOKE, rand(1.4, 2.2), rand(0.7, 1.3), -1, 1.5);
       }
     },
     /** A huge blade of light going round `at` from one side to the other, `u` of the way, and the air it has burnt behind it. */
@@ -534,9 +537,16 @@ export function makeFx(looks: Looks) {
       for (let i = stream.length - 1; i >= 0; i--) {
         const s = stream[i], u = (now - s.at) / s.life;
         if (u >= 1) { stream.splice(i, 1); continue; }
-        const slow = Math.exp(-1.1 * dt);
+        const slow = Math.exp(-s.slow * dt);
         s.vx *= slow; s.vz *= slow; s.vy = s.vy * slow + 5 * dt;
         s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+        s.left -= Math.hypot(s.vx, s.vy, s.vz) * dt;
+        if (s.left < 0) {
+          // It has met the ground: it rolls on along it, and out to every side.
+          const a = s.seed * TAU * 7, out = 3 + 6 * h1(s.seed * 51);
+          s.vx = s.vx * 0.3 + Math.cos(a) * out; s.vz = s.vz * 0.3 + Math.sin(a) * out; s.vy = 0.4;
+          s.y += 0.5; s.left = Infinity; s.slow = 2.2; s.at = now - s.life * 0.35; s.life *= 1.25;
+        }
         const w = (0.35 + 1.7 * u) * s.r;
         flame(s.x, s.y - w * 0.5, s.z, w, w * 1.25, Math.min(1, u * 8) * (1 - u * u), s.seed);
       }

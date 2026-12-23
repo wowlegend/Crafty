@@ -74,11 +74,12 @@ const TALL: Stand[] = [
 ];
 const WIDE = [FIGHT, WORK, WALK], mix: Stand = { ...WALK };
 /** The stand for this shape of picture: all of the upright one below 0.6 wide, all of the wide one from a square on. */
-function pick(which: number, aspect: number): Stand {
-  const t = narrow = Math.max(0, Math.min(1, (1 - aspect) / 0.4)), a = WIDE[which], b = TALL[which];
+function pick(a: Stand, b: Stand, aspect: number): Stand {
+  const t = narrow = Math.max(0, Math.min(1, (1 - aspect) / 0.4));
   for (const k of Object.keys(mix) as (keyof Stand)[]) mix[k] = a[k] + (b[k] - a[k]) * t;
   return mix;
 }
+const afoot = (which: number, aspect: number) => pick(WIDE[which], TALL[which], aspect);
 /** How upright the picture is, 0 to 1: there the nod always counts, so that the hero stands over the thumbs and not behind them. */
 let narrow = 0;
 /** Under the kite, and in the water or the saddle: further off, and nothing to stand beside. */
@@ -89,9 +90,9 @@ const CLIMB: Stand = { back: 4, side: 0.45, up: -0.35, round: 0, fov: 0, nod: -0
 const END: Stand = { back: 2.15, side: 1.1, up: -0.38, round: 0.85, fov: -24, nod: 0.02 };
 const SWIM: Stand = { back: 4, side: 0.3, up: 1.05, round: 0, fov: -2, nod: 0.15 };
 /** Behind the wings of the dragon the player is, and off to one side: its fire and whom it burns are past its neck. */
-const WINGED: Stand = { back: 8.6, side: 3.8, up: 3.9, round: 0, fov: 2, nod: 0 };
-/** How far down it looks past the dragon's wings, or over a giant's shoulder: what they fight is on the ground. */
-const LOOKS_DOWN = 0.12;
+const WINGED: Stand = { back: 9, side: 5.2, up: 4.6, round: 0, fov: -9, nod: 0 }, WINGED_TALL: Stand = { back: 12, side: 0.8, up: 6.4, round: 0, fov: -2, nod: 0.1 };
+/** How far down it looks over a giant's shoulder: what they fight is at its feet. */
+const LOOKS_DOWN = 0.07;
 /** Below the face: close over the diver, so that the lens is under it too. */
 const DIVE: Stand = { back: 2.8, side: 0.4, up: 0.12, round: 0, fov: -2, nod: 0.05 };
 /** How far off the water's face or the planks the lens keeps, metres, and how near a diver it may come for it. */
@@ -131,7 +132,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     // Whether the hero's head is under the water that the lens would hang in, and how much of the way back leaves it on the same side.
     const face = room.face({ x: p.x + s * cp * now.back, y: p.y, z: p.z + c * cp * now.back }), dives = face !== null && p.y < face;
     const foe = playerFight.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
-    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = form.dragon > 0 ? WINGED : playerFight.ending ? END : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : pick(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
+    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = form.dragon > 0 ? pick(WINGED, WINGED_TALL, camera.aspect) : playerFight.ending ? END : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : afoot(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
     const ending = playerFight.ending, ease = 1 - Math.exp(-dt * (ending ? 9 : 5));
     // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
     now.back += ((dives && sp < 0 ? Math.min(stand.back, Math.max(STRIDE, (face - DRY - p.y - now.up) / -sp)) : stand.back) + big + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
@@ -169,7 +170,8 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
 
     // Up from the head, then off to its side, then back along the look: as far as there is room. A ball that began past a ceiling would meet
     // nothing on its way back, and the picture would be taken from inside the rock.
-    const nowUp = now.up * size, nowBack = now.back * size ** 0.86, nowSide = Math.abs(now.side) * size;
+    // Looking up past the wings, the eye comes down to them.
+    const nowUp = now.up * size * (1 - form.dragon * Math.max(0, sp) * 1.4), nowBack = now.back * size ** 0.86, nowSide = Math.abs(now.side) * size;
     const high = lift + nowUp + rise * 0.95 + (fighting && size < 1.1 ? Math.max(0, boom - stand.back) * 0.3 : 0), roof = high > 0 ? room.sweep(p, UP, high) : null, lost = roof === null ? 0 : high - Math.max(0, roof - 0.02);
     under = lost > under ? lost : under + (lost - under) * (1 - Math.exp(-dt * 5));
     const climb = Math.max(Math.min(0, high), high - under);
@@ -185,7 +187,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     const look = { x: -Math.sin(rotation.y) * cp, y: sp, z: -Math.cos(rotation.y) * cp }, d = aimedAt(p, look, room), ease2 = 1 - Math.exp(-dt * 6), toe = 1 - Math.min(1, Math.abs(fightLook.round) * 3);
     toeX += (Math.atan2(across, boom + d) * toe - toeX) * ease2;
     toeY += (-Math.atan2(Math.min(nowUp + lift, climb), boom + d) * toe - toeY) * ease2;
-    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - LOOKS_DOWN * Math.max(form.dragon, Math.min(1, (size - 1) / 4) * 0.6)) * k;
+    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - LOOKS_DOWN * Math.min(1, (size - 1) / 4)) * k;
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
   } else { fightLook.round = roundV = 0; tight = false; }
 
