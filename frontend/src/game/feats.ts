@@ -44,10 +44,10 @@ const FEAT_ROWS: readonly Mark[] = [
   { id: 'feat_dodge', title: 'Light on Your Feet', description: 'Dodge 10 times', icon: 'run', verb: 'dodge', target: 10 },
   { id: 'feat_heavy', title: 'Heavy Hand', description: 'Throw 10 charged heavy swings', icon: 'impact', verb: 'heavy', target: 10 },
   { id: 'feat_perfect', title: 'Perfect Timing', description: "Dodge a strike in its last instant", icon: 'crit', verb: 'perfectDodge', target: 1 },
-  { id: 'feat_grab', title: 'Voidhand', description: 'Grab a block with the Voidhand', icon: 'force', verb: 'grab', target: 1 },
+  { id: 'feat_grab', title: 'Voidhand', description: 'Seize a monster with the great hand of void, and throw it', icon: 'force', verb: 'grab', target: 1 },
   { id: 'feat_snare', title: 'Soulbound', description: 'Bind a creature with the Soulbind snare', icon: 'magic', verb: 'snare', target: 1 },
   { id: 'feat_roar', title: 'Wildheart', description: 'Roar into a beast form', icon: 'strength', verb: 'roar', target: 1 },
-  { id: 'feat_imbue', title: 'Elemancer', description: 'Cast an imbued spell', icon: 'fire', verb: 'imbue', target: 1 },
+  { id: 'feat_imbue', title: 'Elemancer', description: 'Make two elements meet in one monster', icon: 'fire', verb: 'imbue', target: 1 },
   { id: 'feat_siege', title: 'Held the Hearth', description: "Break a night's siege", icon: 'shield', stat: 'sieges', target: 1 },
 ];
 /** The feats, in the Journal's order. */
