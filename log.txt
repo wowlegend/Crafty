@@ -1,0 +1,7 @@
+ok   title (1 s played in 7 s) {} {"steps":16}
+ok   first fight (27 s played in 9 s) {"weapon":"Hunting Spear"} {"steps":823,"swings":22,"casts":6,"dodges":4,"roars":1,"metres":128}
+ok   first errand (1 s played in 1 s) {"level":3,"coins":67,"at":"10","left":16} {"steps":45,"metres":12}
+ok   mine and forge (10 s played in 2 s) {"stone":16,"bought":"armour:Wooden Shield","weapon":"Hunting Spear"} {"steps":300,"jumps":1,"metres":52}
+ok   watchtower (22 s played in 5 s) {"metres":180,"steps":523,"health":215} {"steps":681,"metres":215}
+
+robot (keys): 5 of 5 legs, 1 min of play in 0.4 min
