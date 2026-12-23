@@ -15,6 +15,7 @@ import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
 import { coverTile } from './coverTile.js';
 import { coverProps } from './coverProps.js';
+import { withSolids } from './coverSolids.js';
 import { cactusRecord, standingCacti } from './cactusSpots.js';
 import { generateMesh } from './mesher.js';
 import { TREE_KIND } from './treeKinds.js';
@@ -265,9 +266,10 @@ function postChunkMesh(cx, cz, key, chunkBlocksAll) {
   });
   // On smooth land a cactus is drawn as its model too.
   const { spots: cacti, drawn: blocks, shape } = standingCacti(treeless, smoothGround ? cactusChunks.get(key) : null, treeless, trunks);
-  const treeShape = shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null;
   const meshData = smoothGround ? smoothChunkMesh(cx, cz, key, blocks) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
   const cover = chunkCover(cx, cz, key, blocks, trees, cacti);
+  const grown = shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null;
+  const treeShape = cover ? withSolids(grown, cover.props, cx, cz) : grown;
   self.postMessage({
     type: 'chunk_mesh',
     payload: {

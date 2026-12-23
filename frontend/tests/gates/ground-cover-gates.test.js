@@ -4,6 +4,7 @@ import { biomeShares } from '../../src/world/coverBiomes.js';
 import { pickBiome, BIOME_NAMES } from '../../src/world/biomeTable.js';
 import { COVER_KINDS, PROP_STRIDE } from '../../src/world/coverKinds.js';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
+import { withSolids } from '../../src/world/coverSolids.js';
 import { coverModel } from '../../src/render/coverModels.js';
 import { propLists, listProps } from '../../src/render/propLists.js';
 import { createCoverMap, COVER_SIZE } from '../../src/render/coverMap.js';
@@ -139,5 +140,30 @@ describe('the lists of what stands on the land', () => {
     expect([lists[bush][0].count, lists[bush][1].count]).toEqual([100, 200]);
     expect([lists[daisy][0].count, lists[daisy][1].count]).toEqual([0, 0]);
     expect(lists[bush][1].data.subarray(0, 200 * PROP_STRIDE).every((v) => v === bush + 1)).toBe(true);
+  });
+});
+
+describe('what a body cannot walk through', () => {
+  it('is closed, faces out, and stands where its model does, tilted or not', () => {
+    const k = COVER_KINDS.findIndex((c) => c.name === 'boulderA');
+    const starts = new Uint32Array(COVER_KINDS.length + 1);
+    for (let i = k + 1; i < starts.length; i++) starts[i] = 2;
+    const data = new Float32Array(2 * PROP_STRIDE);
+    data.set([20, 50, 24, 1.2, 0.7, 0.2, -0.3], 0);
+    data.set([25, 50, 24, 0.5, 0, 0, 0], PROP_STRIDE); // small enough to step over: not solid
+    const { positions: p, indices } = withSolids(null, { data, starts }, 1, 1);
+    const at = (i) => new THREE.Vector3().fromArray(p, i * 3);
+    let volume = 0;
+    const edges = new Map();
+    for (let t = 0; t < indices.length; t += 3) {
+      const [a, b, c] = indices.subarray(t, t + 3);
+      volume += at(a).dot(at(b).cross(at(c))) / 6;
+      for (const [u, v] of [[a, b], [b, c], [c, a]]) edges.set(`${u}_${v}`, (edges.get(`${u}_${v}`) ?? 0) + 1);
+    }
+    expect(volume, 'inside out').toBeGreaterThan(0.5);
+    expect(volume, 'one boulder, not two').toBeLessThan(3);
+    for (const e of edges.keys()) expect(edges.has(e.split('_').reverse().join('_')), `open at ${e}`).toBe(true);
+    const box = new THREE.Box3().setFromArray(p);
+    expect(box.getCenter(new THREE.Vector3()).distanceTo(new THREE.Vector3(4, 50.4, 8))).toBeLessThan(0.6);
   });
 });
