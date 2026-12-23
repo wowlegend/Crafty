@@ -185,7 +185,7 @@ export const fierceness = (night: number, hold = 1) => grown(FIERCE, night, hold
  * a gentler one, and one that hardly touched them by one a little fiercer. It is the same promise at every level, in any gear
  * and whatever a sword does: danger all night, and a way through it.
  */
-export const PRESS = Object.freeze({ least: 0.45, most: 1.35, end: 0.35, eases: 0.6, grows: 1.07, late: 0.88, kept: 0.6 });
+export const PRESS = Object.freeze({ least: 0.45, most: 1.8, end: 0.35, eases: 0.6, grows: 1.13, late: 0.88, kept: 0.6 });
 export interface Toll {
   /** The health of whoever has least, 0 to 1: when the last wave came, at its worst since, and now. */
   had: number; low: number; left: number;
