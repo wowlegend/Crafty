@@ -13,7 +13,7 @@ export const HUB_BUILDINGS = [
   { kind: 'watchtower', pos: [-9, 12], rot: 0, walls: [-1.5, -1.5, 1.5, 1.5] },     // the guide's watchtower over the frontier (SW)
   { kind: 'cabin', pos: [12, 9], rot: -0.3, walls: [-1.6, -1.5, 1.6, 1.5] },        // the healer's herb cabin (SE)
 ];
-/** The lodge on the pad itself (world/Terrain.jsx HomeAnchorRender), its middle and its walls. */
+/** The lodge on the pad itself (homeAnchor.js HEARTH_BOXES), its middle and its walls. */
 export const LODGE = Object.freeze({ pos: [-2.5, -2.5], rot: 0, walls: [-1.5, -1.5, 1.5, 1.5] });
 
 /** The ground columns whose middle stands inside a building, [[x, z]]: a wall to a monster (world/groundIndex.js). */
