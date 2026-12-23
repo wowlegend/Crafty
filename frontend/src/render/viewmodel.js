@@ -9,7 +9,7 @@ import { realMaterial } from './realMaterial.js';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
 import { TIERS } from './quality.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
-import { ELEMENT_COLOR } from './beastAvatarParts.js';
+import { ELEMENT_COLOR } from './beastForms.ts';
 import { installValueFloor } from './valueFloor.js';
 
 /**
@@ -287,7 +287,7 @@ export const makeCoreMaterial = () => new THREE.MeshBasicMaterial({ color: _embe
 /**
  * The form's colour on the gauntlets (DECISIONS 2026-10-29 item 87). In first person the player's own beast draws
  * nothing but its shadow, so while a form is on the gauntlets carry the form's element glow
- * (render/beastAvatarParts.js ELEMENT_COLOR, the beast's own rim and core) as the beast does: on their edge light, the
+ * (render/beastForms.ts ELEMENT_COLOR, the beast's own rim and core) as the beast does: on their edge light, the
  * rim that runs round every edge the player sees, and in the ember core at the core's gain, which the bloom carries. Not
  * on the plates: added to their ember gold, a cool glow reads salmon or pink, not the form. It eases toward the form with
  * time constant `tauS`, in and out. `colour` is each form's colour on the gauntlets: the beast's own glow, but for fire,
