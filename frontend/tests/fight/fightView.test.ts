@@ -66,3 +66,12 @@ describe('ahead', () => {
     expect(astray()).toBeLessThan(0.03);
   });
 });
+
+it('a foe fought on the shore has no hold on the picture of a swimmer', () => {
+  husk(0, -2.4);
+  see(3);
+  playerFight.press('light');
+  see(0.3);
+  see(3, { feet: false });
+  expect(Math.abs(fightLook.round)).toBeLessThan(0.02);
+});
