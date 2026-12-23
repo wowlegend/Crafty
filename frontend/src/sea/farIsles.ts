@@ -4,7 +4,7 @@
 // rings leave the islands out (world/climate.ts farSurfaceAt). Pure; FarIsles.tsx draws it.
 import { ISLANDS } from './seaLand.ts';
 import { toWorld } from '../missions/sites.ts';
-import { farGround } from '../world/farField.js';
+import { farGround } from '../world/farField.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { chunkOf } from '../world/chunkLayout.ts';

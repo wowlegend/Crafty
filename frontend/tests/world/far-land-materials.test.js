@@ -4,6 +4,8 @@ import * as W from 'three/webgpu';
 import { buildNodeMesh } from '../gates/_nodeBuild.js';
 import { createFarLandNodeMaterial } from '../../src/world/farLandNodeMaterial.js';
 import { createFarTreeNodeMaterial } from '../../src/world/farTreeNodeMaterial.js';
+import { wine } from '../../src/world/farGround.js';
+import { skyFrameRef } from '../../src/render/mood.js';
 import { patchGrid, PATCH_STRIDE } from '../../src/world/farPatches.js';
 import { TREE_KINDS } from '../../src/world/treeKinds.js';
 import { LOADED_MASK_SIZE } from '../../src/world/loadedChunks.js';
@@ -42,10 +44,25 @@ describe('the far land\'s shaders', () => {
     expect(textures(fragment)).toBeLessThanOrEqual(MAX_TEXTURES);
   });
 
+  const trees = () => createFarTreeNodeMaterial({
+    atlas: { colour: new W.RenderTarget(4, 4), shape: new W.RenderTarget(4, 4), bounds: TREE_KINDS.flatMap(() => [new W.Vector2(3, 4), new W.Vector2(3, 4)]) },
+    reach: W.TSL.uniform(new W.Vector2(1, 2)), cut: cut(),
+  });
   it('trees', async () => {
-    const atlas = { colour: new W.RenderTarget(4, 4), shape: new W.RenderTarget(4, 4), bounds: TREE_KINDS.flatMap(() => [new W.Vector2(3, 4), new W.Vector2(3, 4)]) };
-    const { fragment, logged } = await build(new W.PlaneGeometry(2, 2), ['farTree', 'farTreeLook'], createFarTreeNodeMaterial({ atlas, reach: W.TSL.uniform(new W.Vector2(1, 2)), cut: cut() }));
+    const { fragment, logged } = await build(new W.PlaneGeometry(2, 2), ['farTree', 'farTreeLook'], trees());
     expect(logged).toEqual([]);
     expect(textures(fragment)).toBeLessThanOrEqual(MAX_TEXTURES);
+  });
+
+  it('a red moon takes the green out of the far woods, trees and roof, as it does of the near ones', () => {
+    for (const material of [trees(), createFarLandNodeMaterial()]) {
+      let read = false;
+      material.colorNode.traverse((node) => { read ||= node === wine; });
+      expect(read, material.name).toBe(true);
+    }
+    skyFrameRef.current.leaf.setRGB(0.46, 0.2, 0.4);
+    wine.update({});
+    expect(wine.value.toArray()).toEqual([0.46, 0.2, 0.4]);
+    skyFrameRef.current.leaf.setRGB(1, 1, 1);
   });
 });
