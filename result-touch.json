@@ -1,0 +1,39 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 8.7425,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "this leg ran out of real time | {\"at\":[18.9,55.1,-0.1],\"health\":\"170/170\",\"alive\":true,\"level\":2,\"coins\":43,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"skitterling 3.5 m\",\"emberhusk 3.5 m\",\"zombie 16.6 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 11.583,
+   "real": 150.3429,
+   "did": {
+    "steps": 351,
+    "swings": 12,
+    "casts": 6,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 89
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  }
+ ]
+}
