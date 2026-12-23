@@ -11,6 +11,7 @@ import { adoptHurlRequest, flightSlot, stepHurlChunked, applySlam, resolveAnvil,
 import { warnIfNotWorldSpace } from './sceneSpace.js';
 import { playerBlow } from '../utils/combat.js';
 import { worldDelta } from '../game/worldClock.js';
+import { skipWhileHidden } from '../render/matrixWalk.js';
 
 /**
  * HurlSystem — S2-B2-M3: consumes hurlChannel requests and runs the PURE flight/impact core.
@@ -26,6 +27,7 @@ const BLOCK_COLOR = '#A9966E';
 
 export function HurlSystem() {
   const slotsRef = useRef(Array.from({ length: MAX_FLIGHTS }, () => null)); // each { h, color } or null
+  const groupRef = useRef(null);
   const meshesRef = useRef([]);
   const setMesh = useMemo(() => Array.from({ length: MAX_FLIGHTS }, (_, i) => (m) => { meshesRef.current[i] = m; }), []);
   // M7 impact flash: ONE always-mounted additive core, driven transiently (visible/scale/opacity
@@ -99,10 +101,10 @@ export function HurlSystem() {
         const element = store.activeSpell; // read at impact
         // M4 BASE-AS-ANVIL: a wall within ANVIL_RANGE along the hurl line past the impact -> 3x
         // total ("building MATTERS in combat" — the design-closure loop, spec §3e). Walls stay
-        // PRISTINE (Decision #3 rec). The gold "WALL HIT!" label is M7-T3.
+        // PRISTINE (Decision #3 rec). The wall slam's label is M7-T3.
         const anvil = GameMethods.castWorldRay ? resolveAnvil(GameMethods.castWorldRay, r.hit) : 1;
         fireFlash(r.hit.pos, anvil > 1 ? 2.2 : 1.6); // M7: the impact core (anvil hits flash bigger)
-        if (anvil > 1 && GameMethods.spawnAnvilText) GameMethods.spawnAnvilText(r.hit.pos); // M7-T3: gold WALL HIT!
+        if (anvil > 1 && GameMethods.spawnAnvilText) GameMethods.spawnAnvilText(r.hit.pos); // M7-T3: its label
         if (anvil > 1 && store.playSpatialSound) store.playSpatialSound('anvilHit', [r.hit.pos.x, r.hit.pos.y, r.hit.pos.z], 1, 35); // AUDIO: the gold ping
         if (GameMethods.damageMob) GameMethods.damageMob(r.hit.id, Math.round(Math.max(HURL_DAMAGE, playerBlow(store) * 1.6) * anvil), element);
         const entity = mobsQuery.entities.find((e) => e.id === r.hit.id);
@@ -113,10 +115,11 @@ export function HurlSystem() {
         if (m) m.visible = false;
       }
     }
+    if (groupRef.current) groupRef.current.visible = fl.t > 0 || slots.some(Boolean);
   });
 
   return (
-    <group>
+    <group ref={(g) => { groupRef.current = g; skipWhileHidden(g); }} visible={false}>
       {/* the M7 impact core — always mounted, visibility/scale/opacity driven transiently */}
       <mesh ref={flashMeshRef} visible={false}>
         <sphereGeometry args={[0.55, 12, 12]} />

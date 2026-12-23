@@ -14,7 +14,6 @@ const LIFE = 0.9;
 export function createSplash() {
   const from = new THREE.InstancedBufferAttribute(new Float32Array(DROPS * 4).fill(-99), 4); // x, z, when, size
   const speed = new THREE.InstancedBufferAttribute(new Float32Array(DROPS * 3), 3);
-  from.setUsage(THREE.DynamicDrawUsage); speed.setUsage(THREE.DynamicDrawUsage);
   const now = uniform(0);
   const f = instancedBufferAttribute(from), v = instancedBufferAttribute(speed);
   const age = now.sub(f.z);
