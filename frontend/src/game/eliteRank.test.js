@@ -36,6 +36,7 @@ describe('elites (W3-A N6b)', () => {
     expect(nametagFor(addMob(), 5).color).toBe('#3DFFB0');
     expect(nametagFor(addMob({ elite: 'ember' }), 5).color).not.toBe('#3DFFB0');
     expect(nametagFor(addMob({ elite: 'captain' }), 5).color).not.toBe('#3DFFB0');
+    expect(nametagFor(addMob({ mission: 'bell' }), 5).color, "a mission's own, which the snare refuses").not.toBe('#3DFFB0');
   });
 
   it('pay their rank\'s XP, and a plain kill its type\'s', () => {
