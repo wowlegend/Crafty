@@ -32,6 +32,7 @@ let body: Promise<GiantBody> | null = null;
 export function GiantFar({ run }: RunProps) {
   const [near, setNear] = useState(false), [close, setClose] = useState(false);
   const wait = useRef(0);
+  useEffect(() => { run.onWin(() => showEnding()); return () => run.onWin(null); }, [run]);
   useFrame(({ camera }) => {
     if (wait.current-- > 0) return;
     wait.current = 30;
@@ -148,7 +149,6 @@ function Treasure({ run }: RunProps) {
 }
 
 export function GiantScene({ run }: RunProps) {
-  useEffect(() => { run.onWin(() => showEnding()); return () => run.onWin(null); }, [run]);
   const awake = useGameStore((s) => !!s.giantFight);
   useEffect(() => { if (awake && !run.record().done) preloadEnding(); }, [awake, run]);
   return <GiantFx run={run} />;

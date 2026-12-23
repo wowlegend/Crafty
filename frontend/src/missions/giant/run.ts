@@ -19,6 +19,7 @@ import { makeRig } from './rig.ts';
 import { makeFeel } from './feel.ts';
 import { makeColliders, type Colliders } from './colliders.ts';
 import { missionKit } from '../kit.ts';
+import { makeEar } from '../calls.ts';
 import { missionRuns } from '../live.ts';
 import type { CompassMark, Deck, MissionDeps, MissionKit } from '../types.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -38,7 +39,7 @@ import { getWeaponBaseDamage } from '../../game/equipment.ts';
 
 interface Xyz { x: number; y: number; z: number }
 type GiantGame = Partial<Pick<GameState, 'giantFight' | 'markGameWon' | 'isAlive' | 'maxHealth' | 'nightCount' | 'juiceIntensity' | 'weaponTemper' | 'equipment' | 'pup' | 'missions' | 'missionHere'
-  | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'triggerHitstop' | 'triggerGPUSparks' | 'addNotification' | 'playerRigidBodyRef' | 'gameCamera'>>;
+  | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'triggerHitstop' | 'triggerGPUSparks' | 'addNotification' | 'playerRigidBodyRef' | 'gameCamera' | 'endingPending' | 'missionShot'>>;
 /** One-off moments of the fight, for the scene to draw: dust, water, splinters. `at` is the world. */
 export interface Puff { kind: 'dust' | 'slam' | 'wave' | 'rock' | 'splash' | 'shards' | 'chips' | 'burst'; x: number; y: number; z: number; r: number; at: number }
 
@@ -58,7 +59,7 @@ export type GiantRun = ReturnType<typeof makeGiant>;
 export function makeGiant(deps: MissionDeps<GiantGame>) {
   const { getState, setState, now } = deps;
   const id = 'giant';
-  const kit: MissionKit<GiantStory, Site> = missionKit(id, { sanitize, step: stepStory, fresh: FRESH, leads: ['heard', 'seen', 'woke', 'broke'] }, deps, changedTo);
+  const kit: MissionKit<GiantStory, Site> = missionKit(id, { sanitize, step: stepStory, fresh: FRESH, leads: ['heard', 'seen', 'woke', 'broke', 'ended'] }, deps, changedTo);
   const { record, ask, site, near } = kit;
 
   const feel = makeFeel(getState);
@@ -71,6 +72,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   const puffs: Puff[] = [], marks: Mark[] = [];
   const pace = new Map<unknown, { x: number; z: number; t: number; vx: number; vz: number }>();
   let onWin: (() => void) | null = null;
+  const ear = makeEar(now, deps.mobs);
   let hollow = false, here = 1;
   let gripped = -1, struckAt = -Infinity;
   let asked = -1, holder = -1; // the slam this browser's pup went for, and may hold
@@ -534,6 +536,9 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     } else if (was.crust > 0 && f.crust <= 0) { const w = at(f.crystal); feel.bared(w, far(w)); puff('chips', toArena(w), 3); }
   }
 
+  /** The ending has not been answered: the page went in front of it, or a friend took the treasure while its host was elsewhere. */
+  const owes = () => { const s = getState(); return leadsWorld() && record().owed && !s.endingPending && !s.missionShot && s.isAlive !== false && ear.ready(true, 6000); };
+
   const chestAt = () => (record().open ? { x: 0, y: 14.72, z: 0 } : CHEST);
   const byChest = (m: Mine) => { const c = chestAt(); return !fight() && !mapped() && (record().open || !hollow) && Math.hypot(m.q.x - c.x, m.q.z - c.z) < 3.4 && Math.abs(m.q.y - c.y) < 3; };
 
@@ -660,7 +665,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     tick() {
       if (!site()) return;
       kit.hearOfIt();
-      if (winAt && onWin && now() > winAt) { winAt = 0; onWin(); }
+      if (winAt) { if (onWin && now() > winAt) { winAt = 0; onWin(); } } else if (owes()) onWin?.();
       if (!leadsWorld()) return;
       if (!record().seen && !mapped() && players().some((p) => p.alive && near(p, 95))) ask('seen');
       // The leader is somewhere else, or behind another tab, and a friend fights it: nothing draws it here, and it is directed all the same.
@@ -670,7 +675,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       placed = false; known = null; skew = 0; begun = -1; beats = []; recent = []; aloneSince = deadSince = 0; ringed = swept = -1; winAt = 0; framedAt = -Infinity;
       spits.length = puffs.length = 0; toldAt = new Map(); pace.clear();
       if (leadsWorld() && fight()) setState({ giantFight: null });
-      kit.reset();
+      kit.reset(); ear.reset();
       dug = mapDug();
     },
   };

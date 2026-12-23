@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { act } from '@testing-library/react';
 
 /**
  * THE GIANT, FOUGHT by a stepped player (tests/_support/giantPlayer.jsx) with keys, gaze and swings only: from the hill it
@@ -33,6 +34,7 @@ const { makeGiantPlayer, GROUND } = await import('../_support/giantPlayer.jsx');
 const { begin, nextAct, wakeFight } = await import('../../src/missions/giant/brain.ts');
 const { shellTop } = await import('../../src/missions/giant/plan.ts');
 
+const { answered, closeEnding } = await import('../../src/ui/ending/ending.ts');
 const { pet, resetPet, stepPet } = await import('../../src/pets/petBrain.ts');
 const { newPup } = await import('../../src/pets/pup.ts');
 const { floorWithSteps } = await import('../../src/game/mobFloor.ts');
@@ -78,7 +80,7 @@ describe('the giant', () => {
   }, 120000);
   it('gives up its treasure once, and that wins the game', () => {
     let won = 0;
-    p.run.onWin(() => { won += 1; });
+    p.run.onWin(() => { won += 1; answered(); });
     expect(p.climb(() => p.where().r < 5, 60), on()).toBe(true);
     p.seconds(0.3);
     expect(p.run.offer()).toBe('act.chest');
@@ -97,6 +99,20 @@ describe('the giant', () => {
     expect(p.said.at(-1)).toBe('giant.again.asleep');
     expect(won).toBe(1);
   }, 60000);
+  it('shows its ending again to whoever lost the page in front of it, until they have answered', () => {
+    let shown = 0;
+    p.run.onWin(() => { shown += 1; p.store.setState({ endingPending: true }); });
+    const saved = { ...p.run.record(), owed: true };
+    for (const [missions, times] of [[{ giant: saved }, 1], [{ giant: { ...saved, owed: false } }, 0], [{ giant: { heard: true, seen: true, woke: true, done: true, beaten: 1 } }, 0]]) {
+      shown = 0;
+      p.giant({ missions, endingPending: false });
+      p.place({ x: 20, y: GROUND, z: 60 });
+      p.seconds(10);
+      expect(shown, JSON.stringify(missions)).toBe(times);
+      if (times) { act(() => closeEnding()); expect(p.run.record().owed).toBe(false); }
+    }
+    p.run.onWin(null);
+  });
   it('never closes round someone a world opens on, who was left standing on its back', () => {
     for (const [missions, x] of [[{}, 9], [{ giant: { heard: true, seen: true, woke: true, broken: 4, open: true, beaten: 1 } }, 1], [{ giant: { heard: true, seen: true, woke: true, done: true, beaten: 1 } }, 24]]) {
       p.rest();
