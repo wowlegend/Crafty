@@ -20,11 +20,13 @@ const CASES = {
   'points 0.67': { share: 0.67 }, 'no grass': { grass: 'none' }, 'thick grass': thick, 'thick grass, points 0.67': { ...thick, share: 0.67 },
   // what lights a point, and what paints it
   'no shadow on it': { less: ['shadow'] }, 'no fog': { less: ['fog'] }, 'no light': { less: ['light'] }, 'no paint': { less: ['paint'] }, 'no ambient': { less: ['ambient'] }, 'flat': { less: ['shadow', 'fog', 'light', 'paint', 'ambient'] },
+  // what stands in the view, by name
+  ...Object.fromEntries(Object.entries({ trees: '^trees', cover: '^cover$', water: '^(water|depths)', 'far land': '^far-', land: '^land$', sky: '^sky$', shadows: '-shadows$', everything: '.' }).map(([name, hide]) => [`without ${name}`, { hide }])),
   'its choosing': more('choose'), 'its marking': more('mark'), 'its drawing': more('draw'), 'its leaves': more('leaves'),
 };
 
 /** IN THE PAGE: sets the case, lets the picture settle, and answers with the quickest of `rounds`, ms a frame. */
-async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], frames = 3, rounds = 6 }) {
+async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], hide = null, frames = 3, rounds = 6 }) {
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device, { submit } = queue;
   window.__craftyShare = share;
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
@@ -47,7 +49,8 @@ async function cardFrame({ share = 1, grass = 'plain', times = {}, less = [], fr
     for (let i = 0; i < (touched.size ? 40 : 14); i++) {
       step();
       if (touched.size) await new Promise((done) => { setTimeout(done, 40); }); // its shader is on the way
-      if (grass === 'none') scene.traverse((o) => { if (/^(grass-|sward$)/.test(o.name) && o.layers.mask) { const { mask } = o.layers; none.push(() => { o.layers.mask = mask; }); o.layers.mask = 0; } });
+      const gone = hide ? new RegExp(hide) : grass === 'none' ? /^(grass-|sward$)/ : null;
+      if (gone) scene.traverse((o) => { if ((o.isMesh || o.isPoints) && gone.test(o.name || '-') && o.layers.mask) { const { mask } = o.layers; none.push(() => { o.layers.mask = mask; }); o.layers.mask = 0; } });
       await queue.onSubmittedWorkDone();
     }
     for (let k = 0; k < rounds; k++) {

@@ -137,13 +137,15 @@ export const markShader = (a: Kind, b: Kind) => FRAME + BLADES + /* wgsl */ `
 @group(1) @binding(0) var ids: texture_2d<u32>;
 @group(1) @binding(1) var ours: texture_depth_2d;
 @group(1) @binding(2) var worlds: texture_depth_2d;
+/** From this level on a leaf is a point or two, which one point in eight misses, and a crown thinned out: seeing one shows the three beside it too. */
+const SMALL = 2u;
 const TURNS = array<vec2u, 8>(vec2u(0u, 0u), vec2u(2u, 1u), vec2u(1u, 1u), vec2u(3u, 0u), vec2u(1u, 0u), vec2u(3u, 1u), vec2u(0u, 1u), vec2u(2u, 0u));
 @compute @workgroup_size(8, 8) fn mark(@builtin(global_invocation_id) g: vec3u) {
   let at = g.xy * vec2u(4u, 2u) + TURNS[(u32(F.grid.z) + g.y * 3u) & 7u]; let size = textureDimensions(ids); if (at.x >= size.x || at.y >= size.y) { return; } let told = textureLoad(ids, at, 0).r; if (told == 0u) { return; }
   if (all(textureDimensions(worlds) == size) && textureLoad(worlds, at, 0) < textureLoad(ours, at, 0) - 1e-6) { return; }
   let i = (told & 0x7fffffffu) - 1u;
-  if ((told >> 31u) == 0u) { let k = i & ${(1 << a.shift) - 1}u; let w = near0.at[i >> ${a.shift}u].own * ${a.words}u + (k >> 5u); let bit = 1u << (k & 31u); if ((atomicLoad(&bits0[w]) & bit) == 0u) { atomicOr(&bits0[w], bit); } }
-  else { let k = i & ${(1 << b.shift) - 1}u; let w = near1.at[i >> ${b.shift}u].own * ${b.words}u + (k >> 5u); let bit = 1u << (k & 31u); if ((atomicLoad(&bits1[w]) & bit) == 0u) { atomicOr(&bits1[w], bit); } }
+  if ((told >> 31u) == 0u) { let k = i & ${(1 << a.shift) - 1}u; let w = near0.at[i >> ${a.shift}u].own * ${a.words}u + (k >> 5u); let bit = 1u << (k & 31u); if ((atomicLoad(&bits0[w]) & bit) != bit) { atomicOr(&bits0[w], bit); } }
+  else { let k = i & ${(1 << b.shift) - 1}u; let me = near1.at[i >> ${b.shift}u]; let w = me.own * ${b.words}u + (k >> 5u); let bit = select(1u << (k & 31u), 15u << (k & 28u), me.lod >= SMALL); if ((atomicLoad(&bits1[w]) & bit) != bit) { atomicOr(&bits1[w], bit); } }
 }
 `;
 
