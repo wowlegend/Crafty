@@ -31,7 +31,7 @@ export const REWARD = Object.freeze({ piece: { xp: 160, coins: 60 }, done: { xp:
 const CREW: Record<'wreck' | 'skull', readonly (readonly [type: string, u: number, v: number])[]> = {
   // Those that come to the player: one that stands off does it through the planks.
   wreck: [['zombie', -13, 0.5], ['zombie', 11.5, -1], ['skitterling', -12, -4], ['skitterling', 10.5, -4], ['skitterling', -12.5, 2.5]],
-  skull: [['skeleton', -4.2, 0.6], ['skeleton', 4.2, 0.6], ['zombie', 0, -2.4], ['skitterling', -5, -3], ['skitterling', 5, -3]],
+  skull: [['skeleton', -4.2, 0.6], ['skeleton', 4.2, 0.6], ['zombie', 0, -2.4], ['skitterling', -3, -4.4], ['skitterling', 3, -4.4]],
 };
 const WATCH_M = 16, TALK_M = 4.8, BOX_M = 3.6, FUSE_MS = 1500, DIG_REST_MS = 850;
 /** A ship nearer the Sleeper's middle than this is turned by the fog, until the map is whole. */
@@ -232,6 +232,8 @@ export function makeMaps(deps: MissionDeps<MapsGame> & { methods: { ship?: ShipD
 
   const guards = () => {
     const r = record(), p = at();
+    // One that found its way up onto the rock can be neither fought nor waited for.
+    kit.sweep((e) => (e as Foe).missionAt === 'skull' && Math.abs((e as Foe).position.y - p.caveMiddle.y) > 6);
     for (const where of ['wreck', 'skull'] as const) {
       const open = where === 'wreck' ? r.wreck && now() - wrecked > 1200 : r.eyes === 3;
       const middle: Vec = where === 'wreck' ? p.wreck : p.caveMiddle;
