@@ -8,6 +8,12 @@ describe('local-eyes', () => {
     expect(eye).toEqual({ name: 'eye-120-0.25', heading: 120, cycle: 0.25 });
   });
 
+  it('stages a monster at a moment, at rest when none is named', () => {
+    const [rest, windup] = parseShots('mob:duskhound,mob:zombie/windup@0.5');
+    expect(rest).toMatchObject({ name: 'mob-duskhound-0.25', mob: { type: 'duskhound', moment: 'idle' } });
+    expect(windup).toMatchObject({ name: 'mob-zombie-windup-0.50', mob: { type: 'zombie', moment: 'windup' } });
+  });
+
   it('refuses a place, bearing or time nobody defined, naming it', () => {
     expect(() => parseShots('atlantis@0.5')).toThrow(/no place "atlantis"/);
     expect(() => parseShots('eye:north')).toThrow(/bearing/);
