@@ -11,13 +11,28 @@
 // member-weighted hostile share at tier 0 is 0.927 / 0.942 / 0.957 for nights 1-3 against the per-type pick's 0.926 /
 // 0.941 / 0.955. By day at tier 0 it is 0.611 against 0.703: near the Hearth days are calmer, with no brute, no hound
 // pack and no elite. An ambient group has at most 3 members, the spike guard's limit.
-import { MOB_TYPES } from '../game/mobTypes.js';
-import { ELITE_RANKS } from '../game/eliteRank.js';
+import { MOB_TYPES } from '../game/mobTypes.ts';
+import { ELITE_RANKS, type EliteRank } from '../game/eliteRank.ts';
+import type { Rng } from '../game/simRandom.ts';
 
-const row = (id, contexts, tiers, weight, members) => Object.freeze({
+/** Who draws a row: the ambient refill by day or by night, or a dungeon's guard. */
+export type Context = 'day' | 'night' | 'dungeon';
+export interface EncounterRow {
+  readonly id: string;
+  readonly contexts: readonly Context[];
+  /** The lowest and the highest zone tier it is drawn at. */
+  readonly tiers: readonly [lo: number, hi: number];
+  readonly weight: number;
+  readonly members: readonly { readonly type: string; readonly count: readonly [lo: number, hi: number]; readonly elite?: EliteRank }[];
+}
+/** One of a group about to stand. */
+export interface GroupMember { type: string; elite?: EliteRank }
+export interface Group { id: string; members: GroupMember[] }
+
+const row = (id: string, contexts: Context[], tiers: [number, number], weight: number, members: [type: string, lo: number, hi?: number, elite?: EliteRank][]): EncounterRow => Object.freeze({
   id, contexts: Object.freeze(contexts), tiers: Object.freeze(tiers), weight,
   members: Object.freeze(members.map(([type, lo, hi = lo, elite]) => Object.freeze({
-    type, count: Object.freeze([lo, hi]), ...(elite ? { elite } : {}),
+    type, count: Object.freeze([lo, hi] as const), ...(elite ? { elite } : {}),
   }))),
 });
 
@@ -52,19 +67,19 @@ export const ELITE_ALIVE_CAP = 4;
 const ELITE_MIN_TIER = 2;
 const ELITE_CHANCE = 0.15;
 
-const tierOf = (zoneTier) => Math.min(TIER_HP.length - 1, Math.max(0, Math.floor(Number(zoneTier) || 0)));
-const isHostile = (type) => !MOB_TYPES[type].passive;
-const allHostile = (r) => r.members.every((m) => isHostile(m.type));
-const allPassive = (r) => r.members.every((m) => !isHostile(m.type));
+const tierOf = (zoneTier: number) => Math.min(TIER_HP.length - 1, Math.max(0, Math.floor(Number(zoneTier) || 0)));
+const isHostile = (type: string) => !MOB_TYPES[type].passive;
+const allHostile = (r: EncounterRow) => r.members.every((m) => isHostile(m.type));
+const allPassive = (r: EncounterRow) => r.members.every((m) => !isHostile(m.type));
 
 /** The rows drawable in `context` at `zoneTier`; `passiveOnly` keeps the rows with no hostile member. */
-export function eligibleRows({ context, zoneTier = 0, passiveOnly = false }) {
+export function eligibleRows({ context, zoneTier = 0, passiveOnly = false }: { context: Context; zoneTier?: number; passiveOnly?: boolean }) {
   const t = tierOf(zoneTier);
   return ENCOUNTERS.filter((r) => r.contexts.includes(context) && t >= r.tiers[0] && t <= r.tiers[1]
     && (!passiveOnly || allPassive(r)));
 }
 
-function drawRow(rows, r) {
+function drawRow(rows: readonly EncounterRow[], r: number) {
   let total = 0;
   for (const x of rows) total += x.weight;
   let roll = r * total;
@@ -78,7 +93,9 @@ function drawRow(rows, r) {
  * its first hostile member; a row's own affix (the dungeon warden) also counts, and neither passes `elitesAlive` up to
  * the cap. `rng` is consumed in a fixed order (bias, row, counts, elite), so a seeded stream replays.
  */
-export function pickEncounter({ context, zoneTier = 0, rng = Math.random, passiveOnly = false, hostileBias = 0, elitesAlive = 0 }) {
+export function pickEncounter({ context, zoneTier = 0, rng = Math.random, passiveOnly = false, hostileBias = 0, elitesAlive = 0 }: {
+  context: Context; zoneTier?: number; rng?: Rng; passiveOnly?: boolean; hostileBias?: number; elitesAlive?: number;
+}): Group | null {
   let rows = eligibleRows({ context, zoneTier, passiveOnly });
   if (!rows.length) return null;
   if (!passiveOnly && hostileBias > 0 && rng() < hostileBias) {
@@ -86,7 +103,7 @@ export function pickEncounter({ context, zoneTier = 0, rng = Math.random, passiv
     if (hostile.length) rows = hostile;
   }
   const chosen = drawRow(rows, rng());
-  const members = [];
+  const members: GroupMember[] = [];
   for (const m of chosen.members) {
     const n = m.count[0] + Math.floor(rng() * (m.count[1] - m.count[0] + 1));
     for (let i = 0; i < n; i++) members.push(i === 0 && m.elite ? { type: m.type, elite: m.elite } : { type: m.type });
@@ -106,8 +123,8 @@ export function pickEncounter({ context, zoneTier = 0, rng = Math.random, passiv
 
 /** The expected hostile share of the members `pickEncounter` spawns in `context` at `zoneTier` under `hostileBias`.
  *  @internal the table's own tests hold it to the kid-safety band and to today's night shares. */
-export function memberShare({ context, zoneTier = 0, hostileBias = 0 }) {
-  const expect = (rows) => {
+export function memberShare({ context, zoneTier = 0, hostileBias = 0 }: { context: Context; zoneTier?: number; hostileBias?: number }) {
+  const expect = (rows: readonly EncounterRow[]) => {
     const w = rows.reduce((s, r) => s + r.weight, 0);
     let all = 0;
     let hostile = 0;
@@ -129,10 +146,10 @@ export function memberShare({ context, zoneTier = 0, hostileBias = 0 }) {
 }
 
 /** A mob's health, damage and XP at `zoneTier`, with an elite's `rank` ('ember' or 'captain') on top. */
-export function scaledStats(type, zoneTier = 0, rank = null) {
+export function scaledStats(type: string, zoneTier = 0, rank: EliteRank | null = null) {
   const base = MOB_TYPES[type];
   const t = tierOf(zoneTier);
-  const e = ELITE_RANKS[rank] || { hp: 1, damage: 1, xp: 1 };
+  const e = rank ? ELITE_RANKS[rank] : { hp: 1, damage: 1, xp: 1 };
   return {
     health: Math.round(base.health * TIER_HP[t] * e.hp),
     damage: Math.round(base.damage * TIER_DAMAGE[t] * e.damage),

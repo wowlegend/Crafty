@@ -14,6 +14,9 @@
  * one can. The two boss callers discard the list, which is why the report lives here and not in them.
  */
 
+export type Effect = readonly [name: string, fn: (() => unknown) | null | undefined];
+declare global { interface Window { __isolatedFailures?: { count: number; last: string } } }
+
 let failureCount = 0;
 // Published at load, not at the first failure: a counter that exists only after a failure cannot tell a page with none
 // from a page that never had the instrument. The window test comes first: Playwright's runner loads this module in Node
@@ -26,10 +29,9 @@ if (typeof window !== 'undefined' && import.meta.env.DEV) window.__isolatedFailu
  * read (window.__isolatedFailures = { count, last }). Isolation keeps one failure from stranding the rest; it
  * must not also make the failure invisible. The production build drops every console call (the build minifier's drop in vite.config.js), so
  * there is no console to report to there and the counter is dev only.
- * @param {string} where  the event or the effect that threw
- * @param {unknown} error
+ * `where` names the event or the effect that threw.
  */
-export function reportIsolatedFailure(where, error) {
+export function reportIsolatedFailure(where: string, error: unknown) {
   if (!import.meta.env.DEV) return;
   failureCount++;
   console.error(`isolated failure in ${where}:`, error);
@@ -39,12 +41,11 @@ export function reportIsolatedFailure(where, error) {
 }
 
 /**
- * Run each `[name, fn]` in order, catching per effect.
- * @returns {Array<{name: string, error: unknown}>} the effects that threw, in order.
+ * Run each `[name, fn]` in order, catching per effect. Returns the effects that threw, in order.
  */
-export function runIsolatedEffects(effects) {
-  const failed = [];
-  const isolate = (name, fn) => {
+export function runIsolatedEffects(effects: Iterable<Effect> | null | undefined) {
+  const failed: { name: string; error: unknown }[] = [];
+  const isolate = (name: string, fn: Effect[1]) => {
     try { fn?.(); } catch (error) { failed.push({ name, error }); reportIsolatedFailure(name, error); }
   };
   for (const [name, fn] of effects || []) isolate(name, fn);
