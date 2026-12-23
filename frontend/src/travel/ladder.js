@@ -12,6 +12,7 @@ const HALF_WIDE = 0.8;
 const NEAR = -0.25, FAR = 1.05; // metres out from the rungs
 const WALK = 14; // m/s, the most a walker crosses that in a frame at
 const LANDED = -0.85; // this far in over the top, the feet are on the floor
+const LOW = 2.4; // metres up, under which a sideways step leaves it
 const LEFT_S = 0.35; // after a leap, before a rung is taken again
 
 export const makeLadder = () => ({ on: null, off: 0, vel: { x: 0, y: 0, z: 0 } });
@@ -55,14 +56,16 @@ export function stepLadder(s, f, ladders = LADDERS) {
   }
   const inward = f.live && f.wish ? -(f.wx * l.ox + f.wz * l.oz) : 0;
   let out, up = 0;
-  if (inward > 0.3) {
+  // Feet over the floor at the top, or low down and walking off along the wall: standing, not on the ladder.
+  const standing = (at.along < 0 && at.up > l.top - 0.1) || at.up < (f.live && f.wish ? LOW : 1);
+  // High up, a look round at the view does not stop the climb: only backing away from the wall turns it.
+  if (inward > 0.3 || (f.live && f.wish && inward > -0.3 && !standing)) {
     // The last of the way is over the edge: up past the floor's lip, then in.
     const over = at.up >= l.top + 0.04;
     out = over || at.along < 0.2 ? -CLIMB.over : (CLIMB.hold - at.along) * 8;
     up = over ? 0 : CLIMB.speed;
   } else {
-    // Feet over the floor at the top, or low down and walking off along the wall: standing, not hanging.
-    if (inward > -0.3 && ((at.along < 0 && at.up > l.top - 0.1) || at.up < (f.live && f.wish ? 2.4 : 1))) return drop();
+    if (inward > -0.3 && standing) return drop();
     if (inward < -0.3) {
       if (f.grounded && at.up < l.top - 1) return drop();
       up = at.along < CLIMB.hold - 0.15 ? 0 : -CLIMB.speed; // clear of the lip before going down past it

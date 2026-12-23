@@ -93,6 +93,11 @@ describe('the watchtower is climbed by walking at its ladder', () => {
       expect(path.at(-1).z).toBeGreaterThan(W.z - 1.8);
     }
   });
+  it('a look round from high on it does not stop the climb', () => {
+    const path = walk(foot, 4, (p) => (p.y > W.y + 4 && p.z < W.z - 1.7 ? { x: -1, z: 0 } : p.z < W.z - 1.7 ? toward : null));
+    expect(path.at(-1).y).toBeGreaterThan(W.y + W.floor - 0.1);
+    expect(path.at(-1).z).toBeGreaterThan(W.z - 1.8);
+  });
   it('at the foot a touch of it holds nobody', () => {
     let t = 0;
     const path = walk({ x: W.x, y: W.y, z: W.z - 2.6 }, 2, () => ((t += 1 / 60) < 0.25 ? toward : { x: 1, z: 0 }));
