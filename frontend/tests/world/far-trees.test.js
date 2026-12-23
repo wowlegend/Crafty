@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
-import { chunkTrees } from '../../src/world/farTrees.js';
+import { chunkTrees } from '../../src/world/farTrees.ts';
 
 // A tree drawn on a far hill (world/farTrees.js) is the tree the generator roots there: the same column, kind and turn,
 // standing at the same height. If they part, the forest a player walks toward rearranges itself as it loads.
