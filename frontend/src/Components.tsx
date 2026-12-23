@@ -1972,7 +1972,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     eyeIs(eye);
     if (playerFight.able) {
       const body = rigidBodyRef.current, handle = body?.handle, mine: Sees = (c) => c.parent()?.handle !== handle, unindexed = GameMethods.placedCells?.unindexed();
-      const deck = GameMethods.ship?.footing?.() && GameMethods.ship, face = (at: Point) => (deck ? deck.planksUnder(at) : waterAt(world, rapier, at, body, mine));
+      const deck = GameMethods.ship?.footing?.() && GameMethods.ship, face = (at: Point) => (deck ? deck.planksUnder(at) : waterAt(world, rapier, at, body ?? undefined, mine));
       if (filmed || !body) skipFight(eye);
       else seeFight(eye, afootRef.current, realDelta(frameDelta), useGameStore.getState().juiceIntensity ?? 1, {
         sweep: (from, dir, far) => sweepCamera(world, rapier, from, dir, far, body, mine, unindexed),
