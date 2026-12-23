@@ -16,6 +16,9 @@ export const NOBODY = -1;
 const LOST_S = 2.5;
 /** A friend at the wheel who has said nothing for this long has lost it, ms. */
 const SILENT_MS = 4000;
+/** Faster than she sails on a gust, m/s, and how far off her place may be besides: a friend's page may say anything, and she is
+ *  nowhere she cannot have come to since she was last heard of. */
+const FASTEST_MPS = 40, SLACK_M = 40;
 /** From this far off a friend may ask for the wheel, m: what the leader has of them is a little old. */
 const REACH_M = 40;
 
@@ -80,12 +83,15 @@ interface Yard {
 }
 /** Join her to the session. */
 export function shareShip({ hull, gun, fly, flies, call, keep }: Yard) {
-  let shotAt = -Infinity, tendedAt = 0;
+  let shotAt = -Infinity, tendedAt = 0, heardAt = 0;
   shareVessel('sloop', {
     read: (): VesselPose => [...WAY.map((k) => hull[k]), gun.yaw, gun.pitch, ...[lastShot.x, lastShot.y, lastShot.z].map((v) => Math.round(v * DM)), ...COUNTS.map((k) => count[k] % 65536)],
     put(pose, age) {
       if (!pose || pose.length !== LONG) return;
       if (age > LOST_S) return;
+      const now = performance.now();
+      if (leadsWorld() && Math.hypot(pose[0] - hull.x, pose[1] - hull.z) > (FASTEST_MPS * (now - heardAt)) / 1000 + SLACK_M) return;
+      heardAt = now;
       quiet = 0;
       if (unseen()) WAY.forEach((k, i) => { hull[k] = pose[i]; });
       WAY.forEach((k, i) => { told.way[k] = pose[i]; });
@@ -100,6 +106,7 @@ export function shareShip({ hull, gun, fly, flies, call, keep }: Yard) {
       mindTheWheel();
       const now = performance.now(), dt = Math.min(1.5, (now - tendedAt) / 1000);
       tendedAt = now;
+      if (helm() <= 0) heardAt = now;
       if (!unseen()) return;
       // The leader looked away with the wheel in hand: she stops, and a friend may take it.
       if (helm() === 0) { setHelm(NOBODY); Object.assign(hull, STILL); }
