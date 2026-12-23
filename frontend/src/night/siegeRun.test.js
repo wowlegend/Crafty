@@ -5,7 +5,7 @@ import { WAVE_UNITS, CAPTAIN_SCALE, ROUT, waveSizes, memberGapUnits } from './si
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 import { EVENTS } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
-import { recordPlaced } from '../world/blockRecord.js';
+import { recordPlaced } from '../world/blockRecord.ts';
 
 // THE SIEGE, RUN (W3-A task script, unit N5): the director over a fake world. Each case drives nightfall and the 1 Hz
 // tick as the game does, and reads what the world and the store hold, never the director's insides.

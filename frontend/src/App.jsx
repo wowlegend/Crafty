@@ -11,7 +11,7 @@ import { isCaptureMode } from './devtest/captureMode';
 import { useQuestSystem, useTreasureChests } from './QuestSystem';
 import { useBossSystem } from './world/bossSystem';
 import { useSurvivalMode } from './world/survivalSystem';
-import { useEmberAccrual } from './world/accrualHooks';
+import { useEmberAccrual } from './world/accrualHooks.ts';
 
 import { useInputManager } from './InputManager';
 import { setActive, getInput } from './input/inputState';

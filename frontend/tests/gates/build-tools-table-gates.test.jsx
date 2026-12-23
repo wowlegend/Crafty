@@ -4,8 +4,8 @@ import { render, screen, cleanup, fireEvent, within } from '@testing-library/rea
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { BuildingTools } from '../../src/ui/GamePanels.jsx';
-import { placeAtHit } from '../../src/world/placeAtHit.js';
-import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.js';
+import { placeAtHit } from '../../src/world/placeAtHit.ts';
+import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.ts';
 import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.ts';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
 import { loadTerrainWorker, sendToWorker, readVoxel, workerVerbIo } from '../_support/terrainWorker.js';

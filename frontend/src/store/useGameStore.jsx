@@ -12,7 +12,7 @@ import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, li
 import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
 import { aspectUnlockHint } from '../game/aspectHints.js';
 import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
-import { resolvePlacement } from '../world/placementEconomy.js';
+import { resolvePlacement } from '../world/placementEconomy.ts';
 import { motionIntensity } from '../game/a11y.js';
 import { teleportPlayer } from '../game/stanceState.js';
 import { addShake, decayShake } from '../game/cameraShakeChannel.js';

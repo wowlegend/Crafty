@@ -1,4 +1,4 @@
-// dawnSurvival.js — the pure dawn-transition decision: does this dawn credit a survived night, and what
+// dawnSurvival.ts — the pure dawn-transition decision: does this dawn credit a survived night, and what
 // HUD message does it show? Extracted from survivalSystem.js's isDay-edge effect. The load-bearing
 // invariant: the survive_nights quest is credited EXACTLY ONCE per genuinely-survived night. nightCount is
 // bumped at nightfall, so it equals the night just survived; grantDawnReward guards once-per-night
@@ -6,10 +6,13 @@
 // on a re-fired transition / hook remount / mid-run reload). Crediting the quest is therefore gated on that
 // descriptor, NOT on nightCount>0 — otherwise a duplicate dawn double-counts the quest. grantDawnReward is
 // injected (it has the grant side effect); this module owns only the DECISION + notice.
-// The dawn loot's name by its rarity (game/dayNight.js DAWN_LOOT_BY_RARITY), as a dictionary key.
-const DAWN_LOOT_KEYS = Object.freeze({ rare: 'loot.dawn.rare', epic: 'loot.dawn.epic', legendary: 'loot.dawn.legendary' });
+import type { dawnReward } from '../game/dayNight.ts';
 
-export function resolveDawn(nightCount, grantDawnReward) {
+// The dawn loot's name by its rarity (game/dayNight.js DAWN_LOOT_BY_RARITY), as a dictionary key.
+type Reward = Pick<ReturnType<typeof dawnReward>, 'xp' | 'coins' | 'lootRarity'>;
+const DAWN_LOOT_KEYS: Readonly<Record<Reward['lootRarity'], string>> = { rare: 'loot.dawn.rare', epic: 'loot.dawn.epic', legendary: 'loot.dawn.legendary' };
+
+export function resolveDawn<R extends Reward>(nightCount: number, grantDawnReward: (night: number) => R | null) {
   const survived = nightCount;
   const reward = survived > 0 ? grantDawnReward(survived) : null;
   return {

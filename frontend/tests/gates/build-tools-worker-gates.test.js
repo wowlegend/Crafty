@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { placeAtHit } from '../../src/world/placeAtHit.js';
-import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.js';
+import { placeAtHit } from '../../src/world/placeAtHit.ts';
+import { mineAtHit, creditBrokenBlock } from '../../src/world/mineAtHit.ts';
 import { buildFootprint } from '../../src/game/buildFootprint.js';
 import { idForBlock, blockForId } from '../../src/world/blockIds.ts';
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from '../../src/world/chunkLayout.ts';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
 import { loadTerrainWorker, sendToWorker, readVoxel, workerVerbIo } from '../_support/terrainWorker.js';
-import { debrisBursts, DEBRIS_BLOCKS_PER_EDIT } from '../../src/world/debrisBursts.js';
+import { debrisBursts, DEBRIS_BLOCKS_PER_EDIT } from '../../src/world/debrisBursts.ts';
 
 // THE BUILD TOOLS CHANGE ONLY WHAT THEY SAY, AND PAY FOR EXACTLY WHAT THEY CHANGE (DECISIONS 2026-10-31 items 230-232).
 // A multi-cell placement wrote every cell of its footprint whatever the cell held: ore, built blocks and a chest's wood

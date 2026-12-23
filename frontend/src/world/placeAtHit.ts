@@ -3,19 +3,25 @@
 // the unit suite drives the same function the verb router calls (tests/gates/place-executor-gates.test.jsx,
 // tests/gates/build-tools-worker-gates.test.js).
 import * as THREE from 'three';
-import { useGameStore } from '../store/useGameStore';
-import { BLOCK_TYPES } from './Blocks';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { BLOCK_TYPES } from './Blocks.js';
 import { idForBlock } from './blockIds.ts';
 import { buildFootprint } from '../game/buildFootprint.js';
 import { CHUNK_HEIGHT } from './chunkLayout.ts';
-import { GOODS } from '../game/forge.js';
+import { GOODS } from '../game/forge.ts';
 import { notifyDenied } from '../ui/denyToast.js';
-import { recordPlaced } from './blockRecord.js';
-import { placeTarget } from './buildTarget.js';
-import { GameMethods } from '../GameMethods.js';
+import { recordPlaced } from './blockRecord.ts';
+import { placeTarget } from './buildTarget.ts';
+import { GameMethods } from '../GameMethods.ts';
+import type { BuildRayHit } from './buildRay.ts';
+import type { EditCells } from './cellEdits.ts';
+import type { GameState } from '../store/gameState.ts';
+import type { Point } from '../types/place.ts';
+
+const LOOKS: Readonly<Record<string, { name: string; color: string } | undefined>> = BLOCK_TYPES;
 
 // The blocks only Mara's Forge makes: their refusal says where more come from.
-const FORGED = new Set(GOODS.map((g) => g.give));
+const FORGED: ReadonlySet<string> = new Set(GOODS.map((g) => g.give));
 
 // A block written into a cell the player's body fills holds them for good: the chunk's trimesh collider stops the
 // capsule from inside, the build ray from inside hits the block's inner face (so mining takes the cell beyond it), and
@@ -24,10 +30,11 @@ const FORGED = new Set(GOODS.map((g) => g.give));
 // fills is placed. The test is the capsule itself, not the KCC's 0.05 m offset around it: a cell inside that offset
 // band but clear of the capsule does not hold the player (measured at gaps 0 to 0.1 m against real Rapier), and
 // refusing it would refuse a block laid against the player's side.
-function bodyCapsules(store) {
+interface Capsule extends Point { halfHeight: number; radius: number }
+function bodyCapsules(store: GameState): Capsule[] {
     const body = store.playerRigidBodyRef?.current;
     if (!body) return [];
-    const out = [];
+    const out: Capsule[] = [];
     // Where the body is and where it is going: the world steps before the Player loop moves the body, so between frames,
     // where a click is handled, the frame's move is in nextTranslation() and not yet in translation(), at any frame rate
     // (game/kinematicMove.js), and the next step puts the body there.
@@ -50,7 +57,7 @@ function bodyCapsules(store) {
 
 // The body's rotations are locked, so each capsule's core is a vertical segment; the distance from it to the unit cell
 // is the box distance on each axis, and the cell overlaps the capsule when that is under the radius.
-function cellInCapsule(cell, cap) {
+function cellInCapsule(cell: Point, cap: Capsule) {
     const dx = Math.max(cell.x - cap.x, 0, cap.x - (cell.x + 1));
     const dz = Math.max(cell.z - cap.z, 0, cap.z - (cell.z + 1));
     const dy = Math.max(cell.y - (cap.y + cap.halfHeight), 0, (cap.y - cap.halfHeight) - (cell.y + 1));
@@ -58,22 +65,20 @@ function cellInCapsule(cell, cap) {
 }
 
 /**
- * @param {{hitPoint: THREE.Vector3, normal: ({x:number,y:number,z:number}|null), direction: THREE.Vector3}|null} h the build-ray hit
- * @param {{editCells: (edit: {blockType: number, cells: {x: number, y: number, z: number, seq?: number}[]},
- *   onApplied: (applied: number[], recordable?: number[]) => void) => void, playPlace?: (pos: THREE.Vector3, block: string) => void,
- *   cells?: {add: (x: number, y: number, z: number) => number}}} io `editCells` sends the cells to the terrain worker as
- *   one batch and hands back the ones it filled, and of those the ones no later edit has recorded since (world/cellEdits.js;
- *   all of them when it does not say); `cells` holds each sent cell solid from the click (world/placedCellColliders.js)
- *   and numbers its edit
- * @returns {Promise<number>} the cells placed, once the worker has said which it filled (0 = refused)
+ * Fills the cell in front of what the build ray met, or the build mode's footprint of them, and answers how many were
+ * placed once the worker has said which it filled (0 = refused). `cells` holds each sent cell solid from the click
+ * (world/placedCellColliders.ts) and numbers its edit.
  */
-export function placeAtHit(h, { editCells, playPlace, cells: solidCells }) {
+export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'direction'> | null, { editCells, playPlace, cells: solidCells }: {
+    editCells: EditCells; playPlace?(at: THREE.Vector3, block: string): void; cells?: { add(x: number, y: number, z: number): number };
+}): Promise<number> {
     if (!h) return Promise.resolve(0);
     const store = useGameStore.getState();
     const type = store.selectedBlock || 'grass';
     // `null` means the engine has no voxel for this block: refused, never substituted (world/blockIds.js).
-    const numericType = idForBlock(type);
-    if (numericType === null) return Promise.resolve(0);
+    const id = idForBlock(type);
+    if (id === null) return Promise.resolve(0);
+    const numericType: number = id;
     const placeDirection = h.normal ? new THREE.Vector3(h.normal.x, h.normal.y, h.normal.z) : h.direction.clone().multiplyScalar(-1);
     const placePos = h.hitPoint.clone().add(placeDirection.multiplyScalar(0.01));
     const { x: tx, y: ty, z: tz } = placeTarget(h.hitPoint, h.normal, h.direction, store.worldBlocks);
@@ -90,7 +95,7 @@ export function placeAtHit(h, { editCells, playPlace, cells: solidCells }) {
     // the player built, a chest's wood included (store.worldBlocks records every placed cell; the worker would refuse it
     // too), and a cell the body fills.
     const inWorld = footprint.filter((c) => c.y >= 0 && c.y < CHUNK_HEIGHT);
-    const open = inWorld.filter((c) => !(store.worldBlocks.get(`${c.x}_${c.y}_${c.z}`) > 0));
+    const open = inWorld.filter((c) => !((store.worldBlocks.get(`${c.x}_${c.y}_${c.z}`) ?? 0) > 0));
     const body = bodyCapsules(store);
     const cells = open.filter((c) => !body.some((cap) => cellInCapsule(c, cap)));
     // Said whenever a cell is held back, a footprint's included: a gap the player did not see coming reads as a bug. One
@@ -102,14 +107,14 @@ export function placeAtHit(h, { editCells, playPlace, cells: solidCells }) {
     // Placement spends the block, and the debit is the stop condition: a footprint the stack cannot cover pays for what
     // it can afford. Mining grants +1, so any free cell is an infinite-material loop. It is spent at the click, so a
     // second click before the worker answers cannot spend the same blocks, and what the worker does not fill is paid back.
-    const paid = [];
+    const paid: Point[] = [];
     for (const c of cells) {
         if (!store.consumeForPlacement(type)) break;
         paid.push(c);
     }
     if (paid.length === 0) {
         // Not one cell affordable: say so, or an empty stack reads as a dead button.
-        if (cells.length > 0) notifyDenied(FORGED.has(type) ? 'no-block-forge' : 'no-block', BLOCK_TYPES[type]?.name || type);
+        if (cells.length > 0) notifyDenied(FORGED.has(type) ? 'no-block-forge' : 'no-block', LOOKS[type]?.name || type);
         return Promise.resolve(0);
     }
     // Solid now, not when the chunk's trimesh lands some frames later; the worker echoes `seq` on the meshes it makes
@@ -123,7 +128,7 @@ export function placeAtHit(h, { editCells, playPlace, cells: solidCells }) {
 
     /** The worker's answer: pay back what it did not fill; credit and sound what it did, and record the cells it filled
      *  that no edit since the click has recorded (a mine of the stand-in before the answer: the worker holds its air). */
-    function settle(applied, recordable) {
+    function settle(applied: number[], recordable: number[]) {
         const s = useGameStore.getState();
         const filled = applied.map((i) => paid[i]);
         if (filled.length < paid.length) {
@@ -137,7 +142,7 @@ export function placeAtHit(h, { editCells, playPlace, cells: solidCells }) {
         s.accrueBuildEmber();
         playPlace?.(placePos, type);
         // A low spark count keeps the iPad fill-rate envelope.
-        const puffColor = (BLOCK_TYPES[type] && BLOCK_TYPES[type].color) || '#cccccc';
+        const puffColor = LOOKS[type]?.color || '#cccccc';
         s.triggerGPUSparks?.(placePos, puffColor, 6, 'physical');
 
         const kept = recordable.map((i) => paid[i]);

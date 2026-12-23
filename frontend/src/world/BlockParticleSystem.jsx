@@ -4,7 +4,7 @@ import { InstancedRigidBodies } from '@react-three/rapier';
 import * as THREE from 'three';
 import { parkDeadDebris } from '../game/debrisPark.js';
 import { realDelta } from '../game/worldClock.js';
-import { debrisBursts } from './debrisBursts.js';
+import { debrisBursts } from './debrisBursts.ts';
 
 const MAX_PARTICLES = 200;
 const PARTICLES_PER_BLOCK = 8;

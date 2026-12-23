@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { placeAtHit } from '../../src/world/placeAtHit.js';
+import { placeAtHit } from '../../src/world/placeAtHit.ts';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks.js';
 import { GOODS, forgeOffers } from '../../src/game/forge.js';
 import { blockForId } from '../../src/world/blockIds.ts';

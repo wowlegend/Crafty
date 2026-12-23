@@ -1,7 +1,9 @@
 // The cell a left click mines and the build outline frames, from the build ray's hit (world/buildRay.js castBuildRay and
 // Terrain.jsx's TargetOutline share it, so the outline always frames the cell the click takes).
-import { steadyEye } from '../combat/swingOrigin.js';
-import { smoothHitCell } from './smoothHit.ts';
+import { steadyEye } from '../combat/swingOrigin.ts';
+import { smoothHitCell, type Edits } from './smoothHit.ts';
+import type { Point } from '../types/place.ts';
+import type { GameState } from '../store/gameState.ts';
 
 const _eye = { x: 0, y: 0, z: 0 };
 
@@ -17,16 +19,11 @@ const _eye = { x: 0, y: 0, z: 0 };
  * 2.2 m above the body (game/transformCam.js). Asked of the camera, a roar inside the player's own walls took the wall
  * block the camera sat in, behind the player.
  *
- * @param {{x:number,y:number,z:number}} hitPoint where the build ray met a collider
- * @param {{x:number,y:number,z:number}} scaledDirection the ray's direction already multiplied by its time of impact
- *   (castBuildRay's preserved quirk: the step into the hit block is 0.01 of that, not 0.01 m)
- * @param {{playerRigidBodyRef?: {current: ?{translation: () => {x:number,y:number,z:number}}}, worldBlocks?: Map<string, number>}} store
- *   the store's state: the player's body, and the placed blocks keyed `x_y_z` (0 = mined)
- * @param {?{x:number,y:number,z:number}} [normal] the surface normal at the hit: off a cube's face (smooth ground), the
- *   cell is the one behind the hit along it (world/smoothHit.js)
- * @returns {{x:number,y:number,z:number}} the cell
+ * `scaledDirection` is the ray's direction already multiplied by its time of impact (castBuildRay's preserved quirk: the
+ * step into the hit block is 0.01 of that, not 0.01 m). With a `normal` off a cube's face (smooth ground), the cell is the
+ * one behind the hit along it (world/smoothHit.ts).
  */
-export function mineTarget(hitPoint, scaledDirection, { playerRigidBodyRef, worldBlocks }, normal = null) {
+export function mineTarget(hitPoint: Point, scaledDirection: Point, { playerRigidBodyRef, worldBlocks }: Partial<Pick<GameState, 'playerRigidBodyRef' | 'worldBlocks'>>, normal: Point | null = null): Point {
     const body = playerRigidBodyRef?.current;
     if (body) {
         const eye = steadyEye(body.translation(), _eye);
@@ -47,14 +44,8 @@ export function mineTarget(hitPoint, scaledDirection, { playerRigidBodyRef, worl
  * normal (world/smoothHit.js), on a cube's face the cell 0.01 m out along the normal (with no normal, back along the
  * ray). The build ray hands it out (world/buildRay.js placeCell) so a test reads the cell the click fills, not its own
  * copy of the rule: the cube rule, asked of a smooth slope, names the solid cell under the hit.
- *
- * @param {{x:number,y:number,z:number}} hitPoint where the build ray met a collider
- * @param {?{x:number,y:number,z:number}} normal the surface normal at the hit
- * @param {{x:number,y:number,z:number}} direction the ray's direction (castBuildRay's is scaled by the time of impact)
- * @param {Map<string, number>} [worldBlocks] the placed blocks keyed `x_y_z` (0 = mined)
- * @returns {{x:number,y:number,z:number}} the cell
  */
-export function placeTarget(hitPoint, normal, direction, worldBlocks) {
+export function placeTarget(hitPoint: Point, normal: Point | null, direction: Point, worldBlocks?: Edits): Point {
     const air = smoothHitCell(hitPoint, normal, 1, worldBlocks);
     if (air) return air;
     const d = normal || { x: -direction.x, y: -direction.y, z: -direction.z };

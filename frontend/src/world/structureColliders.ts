@@ -1,4 +1,4 @@
-// structureColliders.js: what makes a tower, an arch or an outpost building solid.
+// structureColliders.ts: what makes a tower, an arch or an outpost building solid.
 //
 // They are drawn models, not terrain, and were drawn only: a player walked through the cabin's wall and fell through the
 // top of an arch. These colliders are the player's (and the hook's, an arrow's, a sound's): they stand in their own
@@ -10,6 +10,13 @@
 import { landmarkAt } from './shrines.js';
 import { archBoxes, shrineBoxes } from './landmarkShapes.js';
 import { chunkOf } from './chunkLayout.ts';
+import type RAPIER from '@dimforge/rapier3d-compat';
+import type { BufferGeometry } from 'three';
+import type { LandmarkType } from './landmarks.ts';
+import type { Point } from '../types/place.ts';
+
+/** A box in the world by its middle and its half sizes. */
+interface SolidBox extends Point { hx: number; hy: number; hz: number }
 
 const STRUCTURE_BIT = 0x8000;
 const ALL = 0xffff;
@@ -18,8 +25,8 @@ export const STRUCTURE_GROUPS = ((STRUCTURE_BIT << 16) | ALL) >>> 0;
 export const LAND_ONLY = ((ALL << 16) | (ALL & ~STRUCTURE_BIT)) >>> 0;
 
 const PLINTH_M = 4;
-/** The boxes of a landmark a body meets, [{ x, y, z, hx, hy, hz }] in the world. */
-export function solidBoxes(site) {
+/** The boxes of a landmark a body meets, in the world. */
+export function solidBoxes(site: { type: LandmarkType; surfaceY: number; worldX: number; worldZ: number }): SolidBox[] {
   const boxes = site.type === 0 ? shrineBoxes(site.surfaceY) : archBoxes(site.surfaceY);
   return boxes
     .filter((b) => !b.glow && (site.type !== 0 || b.position[1] + b.size[1] / 2 > site.surfaceY + PLINTH_M + 0.01))
@@ -29,19 +36,19 @@ export function solidBoxes(site) {
 const REACH_CHUNKS = 5; // past the hook's reach and a second and a half of the fastest flight
 
 const BODY_M = 1;
-const within = (b, p) => Math.abs(p.x - b.x) < b.hx + BODY_M && Math.abs(p.y - b.y) < b.hy + 2 && Math.abs(p.z - b.z) < b.hz + BODY_M;
+const within = (b: SolidBox, p: Point) => Math.abs(p.x - b.x) < b.hx + BODY_M && Math.abs(p.y - b.y) < b.hy + 2 && Math.abs(p.z - b.z) < b.hz + BODY_M;
 
-/** Keeps the landmarks round `p` ({ x, y, z }) solid. Cheap to call again from the same chunk. */
-export function createLandmarkColliders(world, rapier) {
-  const standing = new Map(); // `${cx}_${cz}` -> its colliders
-  let here = null;
-  const drop = (list) => { for (const c of list) if (world.getCollider(c.handle)) world.removeCollider(c, false); };
+/** Keeps the landmarks round a player solid. Cheap to call again from the same chunk. */
+export function createLandmarkColliders(world: RAPIER.World, rapier: typeof RAPIER) {
+  const standing = new Map<string, RAPIER.Collider[]>(); // by `${cx}_${cz}`
+  let here: string | null = null;
+  const drop = (list: readonly RAPIER.Collider[]) => { for (const c of list) if (world.getCollider(c.handle)) world.removeCollider(c, false); };
   return {
-    at(p) {
+    at(p: Point) {
       const cx = chunkOf(p.x), cz = chunkOf(p.z), key = `${cx}_${cz}`;
       if (key === here) return;
       here = key;
-      const keep = new Set();
+      const keep = new Set<string>();
       for (let i = cx - REACH_CHUNKS; i <= cx + REACH_CHUNKS; i++) {
         for (let j = cz - REACH_CHUNKS; j <= cz + REACH_CHUNKS; j++) {
           const site = landmarkAt(i, j);
@@ -69,7 +76,7 @@ export function createLandmarkColliders(world, rapier) {
 }
 
 /** A building's own model as a collider, standing at `pos` (its foot) turned by `rot` about the vertical. */
-export function modelCollider(world, rapier, geometry, pos, rot) {
+export function modelCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry, pos: readonly [x: number, y: number, z: number], rot: number) {
   const p = geometry.getAttribute('position');
   const index = geometry.index ? Uint32Array.from(geometry.index.array) : Uint32Array.from({ length: p.count }, (_, i) => i);
   return world.createCollider(rapier.ColliderDesc.trimesh(new Float32Array(p.array), index)

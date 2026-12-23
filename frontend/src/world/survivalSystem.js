@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { siegeWarning } from '../game/dayNight.js';
 import { EVENTS, on } from '../game/eventBus.js';
-import { resolveDawn } from './dawnSurvival.js';
+import { resolveDawn } from './dawnSurvival.ts';
 
 // The nightfall and dawn notices go to the one notification channel (ui/notifications.js) as dictionary keys.
 const notify = (notice, type) => useGameStore.getState().addNotification?.(notice.key, type, { vars: notice.vars });
