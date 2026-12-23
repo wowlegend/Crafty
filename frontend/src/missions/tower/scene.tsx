@@ -107,7 +107,7 @@ function useTortoise(run: TowerRun) {
   return (t: number, dt: number) => {
     const model = models().tortoise, e = run.body();
     if (!model) return;
-    model.group.visible = !!e;
+    model.group.visible = model.shade.visible = !!e;
     if (!e) return;
     const s = v.current, store = useGameStore.getState();
     if (e.id !== s.id) Object.assign(s, { id: e.id, over: 0, rise: 0, dead: 0, asleep: e.missionAsleep ? 1 : 0, x: e.position.x, z: e.position.z, yaw: e.rotation, crusted: true, landed: true });
@@ -139,6 +139,8 @@ function useTortoise(run: TowerRun) {
     if (!s.landed && up === 0) { s.landed = true; store.playSpatialSound?.('stoneLand', [s.x, e.position.y, s.z], 0.8, 60); store.triggerCameraShake?.(1.8); }
     model.group.position.set(s.x, e.position.y - 0.5 + up, s.z);
     model.group.rotation.y = s.yaw;
+    model.shade.position.set(s.x, e.position.y - 0.5, s.z);
+    model.shade.material.opacity = 0.75 * Math.max(0.15, 1 - up / 5);
     const hit = e.lastHit ? performance.now() - e.lastHit : Infinity;
     model.pose({ t: t / 1000, dt, speed: s.speed, gait: s.gait, side: s.side, windup: s.windup, strike: s.strike, asleep: s.asleep, hurt: hit < 260 ? Math.sin((hit / 260) * Math.PI) : 0, over: s.over, rise: s.rise, dead: s.dead });
   };
@@ -215,7 +217,7 @@ export function TowerScene({ run }: RunProps) {
     m.rails?.set({ t: t / 1000, pressed: e.press });
     if (m.stone) { m.stone.group.position.set(stone.x, stone.n, stone.z); m.stone.set({ t: t / 1000, lit: r.works ? 1 : 0.25 }); }
 
-    if (m.tortoise && m.tortoise.group.parent !== free.current) { m.tortoise.group.visible = false; free.current.add(m.tortoise.group); }
+    if (m.tortoise && m.tortoise.group.parent !== free.current) { m.tortoise.group.visible = m.tortoise.shade.visible = false; free.current.add(m.tortoise.group, m.tortoise.shade); }
     if (m.ring && m.ring.group.parent !== free.current) free.current.add(m.ring.group);
     tortoise(t, dt);
     const w = run.wave();
