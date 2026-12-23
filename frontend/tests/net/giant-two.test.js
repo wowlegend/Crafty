@@ -1,6 +1,7 @@
 // The giant with two in the world (tests/_support/twoPlayers.js): fought by a friend while the host is at home, and side by side.
 // Who climbs it is stood where they would have climbed to; the climb itself is tests/missions/giant-climb.test.jsx's.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import RAPIER from '@dimforge/rapier3d-compat';
 import { twoPlayers } from '../_support/twoPlayers.js';
 
 const w = {};
@@ -40,6 +41,7 @@ describe('the giant with two in the world', () => {
     for (const p of w.both) { p.resume(); p.store.setState({ isAlive: true, playerHealth: p.S().maxHealth, isPlayerInvincible: () => true, pup: null }); p.go({ x: 0, z: 0 }); }
     w.host.store.setState({ gameWon: false, giantFight: null, missions: { giant: NEW, maps: DUG }, gameTime: 100, isDay: true, nightCount: 4 });
     await w.seconds(1);
+    for (const p of w.both) giant(p).step(9); // flat asleep again: with no fight and no scene nothing else lays it down
   });
 
   for (const [title, both] of [['a friend beats it alone while the host is at home, and it is the world\'s', false], ['two beat it side by side', true]]) {
@@ -61,7 +63,14 @@ describe('the giant with two in the world', () => {
       expect(record(friend)).toEqual(record(host));
       expect(paid.friend.length - before, `the treasure paid ${paid.friend}`).toBe(1);
       if (both) expect(paid.host).toEqual(paid.friend); else expect(paid.friend.length).toBeGreaterThan(3);
-      if (!both) expect(host.S().gameWon, 'the world is won, wherever its host was').toBe(true);
+      if (!both) {
+        expect(host.S().gameWon, 'the world is won, wherever its host was').toBe(true);
+        let told = false;
+        giant(host).onWin(() => { told = true; });
+        await w.seconds(9);
+        expect(told, 'and its host is shown the ending').toBe(true);
+        giant(host).onWin(null);
+      }
       expect(friend.bag().Diamond, 'the friend\'s share').toBeGreaterThan(0);
     });
   }
@@ -81,6 +90,61 @@ describe('the giant with two in the world', () => {
     giant(friend).use();
     await w.seconds(1);
     expect(fight(host)?.crystal).toBe(1);
+  });
+
+  it('it fights on for a friend while the host, beside it, has another tab in front', async () => {
+    const { host, friend } = w;
+    await play(friend, [], 0);
+    await RAPIER.init();
+    const world = new RAPIER.World({ x: 0, y: -30, z: 0 }), { stepCarriers } = await host.page.load('/src/game/movingGround.ts');
+    w.undo.push(giant(host).attach(world, RAPIER), () => host.show());
+    let t = 0;
+    const drawn = () => { if (!host.page.hidden) { stepCarriers((t += 1), 1 / 30); world.step(); } }; // the scene's, whose frames a hidden page has none of
+    await w.seconds(8, drawn);
+    host.go({ x: giant(host).middle().x + 40, z: giant(host).middle().z });
+    host.hide();
+    const { n } = fight(host), broken = record(host).broken ?? 0;
+    for (let i = 0; i < 80 && (record(host).broken ?? 0) < broken + 2; i++) { strikeAt(friend); await w.seconds(0.5, drawn); }
+    expect(record(host).broken, `it stood in ${JSON.stringify(fight(host))}`).toBe(broken + 2);
+    expect(fight(host).n - n, 'acts it began with nobody looking at the host\'s').toBeGreaterThan(4);
+    host.show();
+    await w.seconds(2, drawn);
+    expect(fight(friend).n).toBe(fight(host).n);
+  });
+
+  it('a friend who stands on its back is seen to stand there, while it bucks and while it walks', async () => {
+    const { host, friend } = w, spot = { x: 0, y: 14.1, z: 10 };
+    await play(friend, [], 0);
+    await w.seconds(8);
+    const at = { x: 0, z: 0, yaw: 0 };
+    for (const [act, len, to] of [['buck', 2.5, at], ['walk', 3, { x: 8, z: -6, yaw: 1.2 }]]) {
+      host.store.setState({ giantFight: { ...fight(host), n: fight(host).n + 7, act, len, from: host.game.clock.worldNow(), at, to, crystal: 1 } });
+      let worst = 0;
+      await w.seconds(len - 0.1, () => {
+        // As the last frame drew them, on the giant of that frame.
+        const f = host.friends()[0], q = giant(host).bodyWorld(spot);
+        if (fight(friend).act === act && giant(friend).into() > 0.2) worst = Math.max(worst, Math.hypot(f.x - q.x, f.y - EYE - q.y, f.z - q.z));
+        for (const p of w.both) giant(p).step(1 / 30);
+        friend.page.camera.position.set(...Object.values(giant(friend).bodyWorld(spot)).map((v, i) => v + (i === 1 ? EYE : 0)));
+      });
+      expect(worst, `metres off where they stand, while it does this: ${act}`).toBeLessThan(0.35);
+    }
+  });
+
+  it('a friendly battle, in which nobody is hurt, is no shield from it', async () => {
+    const { host, friend } = w;
+    stand(friend, giant(friend).chestAt());
+    stand(host, { x: 0, y: 16.5, z: 3 });
+    await w.seconds(0.6);
+    friend.act('duel.ask');
+    await w.seconds(0.5);
+    expect(host.S().duel?.phase, 'SETUP: they may battle while it sleeps').toBe('ask');
+    giant(friend).use();
+    await w.seconds(1);
+    expect(w.both.map((p) => p.S().duel)).toEqual([null, null]);
+    friend.act('duel.ask');
+    await w.seconds(0.5);
+    expect(w.both.map((p) => p.S().duel)).toEqual([null, null]);
   });
 
   it('the last spade of sand on the map\'s X wakes it, for whoever digs; till then there is no chest', async () => {
