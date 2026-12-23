@@ -22,7 +22,7 @@ export interface Piece { on: 'head' | 'chest'; stuff: Stuff; pos: Triple; box: T
 /** What each stuff is made of. Its glow stays under the bloom's threshold: at night it reads, and the eyes still win. */
 export const STUFFS: Readonly<Record<Stuff, THREE.MeshStandardMaterialParameters>> = Object.freeze({
   ember: { color: '#FF7A2A', emissive: '#FF7A2A', emissiveIntensity: 0.6, roughness: 0.8, metalness: 0 },
-  blood: { color: '#A80E22', emissive: '#FF1024', emissiveIntensity: 0.2, roughness: 0.2, metalness: 0 }, // cut and wet, so each face is lit by itself
+  blood: { color: '#BE1028', emissive: '#FF1024', emissiveIntensity: 0.32, roughness: 0.2, metalness: 0 }, // cut and wet, so each face is lit by itself
   pole: { color: '#3A2A1E', roughness: 0.9, metalness: 0 },
 });
 

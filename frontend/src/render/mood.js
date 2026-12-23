@@ -121,8 +121,8 @@ export const STORM_DESAT = 0.15;
 // How much of a blood moon a full storm hides: some of it always shows, because that night is the warning it is.
 const STORM_BLOOD_VEIL = 0.35;
 /** The moonlight along an edge on a blood moon's night (linear, over 1: at the rim's usual strength a crimson no brighter
- *  than the pale rim is not seen). */
-const BLOOD_RIM = new THREE.Color('#ff2a22').multiplyScalar(1.7);
+ *  than the pale rim is not seen; much over it, and every tree wears a neon line). */
+const BLOOD_RIM = new THREE.Color('#ff2a22').multiplyScalar(1.15);
 const PALE_RIM = new THREE.Color(RIM.color);
 /** What a red moon's night multiplies leaves by: green under crimson light turns gold, and that night the Hearth is the
  *  one gold thing. The woods go to wine instead. */
