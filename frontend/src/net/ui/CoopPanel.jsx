@@ -4,7 +4,7 @@ import { useT } from '../../i18n/i18n.js';
 import { Button, Icon, Key, Panel } from '../../ui/primitives/index.js';
 import { Counter } from '../../ui/menu/Counter.jsx';
 import { nameText } from '../names.js';
-import { closeWorld, goHome, letIn, openWorld, removeFriend, turnAway, useCoop } from '../session.js';
+import { closeWorld, goHome, letIn, newCode, openWorld, removeFriend, turnAway, useCoop } from '../session.js';
 import { normalizeCode } from '../signal.js';
 import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
@@ -29,7 +29,8 @@ function Invite({ code, link }) {
       <div className="menu-key">{t('coop.code')}</div>
       <div className="friends-code" data-testid="coop-code">{code}</div>
       <Button size="lg" onClick={send} data-testid="coop-copy">{copied && <Icon name="check" size={20} />}{t(copied ? 'coop.copied' : share ? 'coop.share' : 'coop.copy')}</Button>
-      <p>{t('coop.howto')}</p>
+      <p>{t('coop.howto')} {t('coop.direct')}</p>
+      <div className="friends-new"><Button variant="ghost" onClick={() => newCode()} data-testid="coop-new-code">{t('coop.newCode')}</Button>{t('coop.newCode.about')}</div>
     </>
   );
 }
@@ -74,7 +75,7 @@ export function CoopPanel({ onClose }) {
             <Button size="lg" onClick={openWorld} disabled={status === 'opening'} data-testid="coop-open">{t(status === 'opening' ? 'coop.opening' : 'coop.open')}</Button>
           </>
         )}
-        {role === 'host' && <><Invite code={code} link={link} /><Problem problem={problem} /></>}
+        {role === 'host' && <><Invite key={code} code={code} link={link} /><Problem problem={problem} /></>}
         {role === 'guest' && (
           <>
             {host && <Gem colour={host.colour} className="me-gem" />}
@@ -91,7 +92,7 @@ export function CoopPanel({ onClose }) {
               <Gem colour={r.colour} />
               <b>{t('coop.wants', { name: nameText(r.name, locale) })}</b>
               <Button onClick={() => letIn(r.id)} data-testid="coop-let-in">{t('coop.letIn')}</Button>
-              <Button variant="secondary" onClick={() => turnAway(r.id)}>{t('coop.notNow')}</Button>
+              <Button variant="secondary" onClick={() => turnAway(r.id)}>{t(r.refused ? 'coop.block' : 'coop.notNow')}</Button>
             </Panel>
           ))}
           <h3 className="menu-h">{t('coop.here')}</h3>
