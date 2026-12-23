@@ -32,12 +32,15 @@ const HOLD_MPS = 2.6;     // over this the stride itself keeps the soles still, 
 const TURN = 1.05, ABOUT = 2.3;
 const APEX_MS = 430;      // where in `air` it hangs at the top
 const LEAN = 0.0085;
+const CLASP_S = 0.09;      // how long a second fist takes to close on the shaft, or to let it go
 /** What a body does with its legs alone: who carries a weapon in both hands keeps both on it. */
 const LEGWORK: ReadonlySet<string> = new Set(['stop', 'turnL', 'turnR', 'readyTurnL', 'readyTurnR', 'about', 'pivot', 'air', 'drop', 'land', 'landHard']);
 const TOE_M = 0.2;        // how far off its ankle a sole feels for the slope
 const OFF_M = 0.18;       // a body whose soles are this far off the ground under it stands on something else
 const STEEP = 0.9;        // more than this in so short a way is a step's edge, and a sole stays level on a step
 const _w = new Float32Array(4), _r = new Float32Array(4), _b = new Float32Array(3);
+const _hq = new Float32Array(4), _root = new Float32Array(3), _pl = new Float32Array(3), _pr = new Float32Array(3), _ql = new Float32Array(4), _qr = new Float32Array(4), _v = new Float32Array(3), _rel = new Float32Array(3);
+const LEVEL = new Float32Array([0, 0, 0, 1]);
 
 interface Leg {
   thigh: number; shin: number; foot: number;
@@ -52,6 +55,9 @@ interface Leg {
   /** How the ground slopes under it, along the body and across: metres up a metre. */
   rises: number; leans: number;
 }
+
+/** An arm on the chest: where its joints' turns are, and the way from each to the next. */
+interface Arm { arm: number; fore: number; hand: number; at: Float32Array; toFore: Float32Array; toHand: Float32Array }
 
 export class LivingBody extends BodyMotion {
   /** Where it faces: the turn to give its root. */
@@ -85,6 +91,8 @@ export class LivingBody extends BodyMotion {
   private deedMs = 0;
   private deedRate = 1;
   private grip = '';
+  private readonly arms: readonly [Arm, Arm] | null;
+  private hold = 0;
 
   /** `size`: how much larger than its model the body is drawn. */
   constructor(root: Object3D, motion: Motion, size = 1) {
@@ -92,6 +100,9 @@ export class LivingBody extends BodyMotion {
     this.size = size;
     const ix = (n: string) => motion.joints.indexOf(n), off = (n: string) => Float32Array.from((root.getObjectByName(n)?.position ?? { toArray: () => [0, 0, 0] }).toArray() as number[]);
     this.at = { hips: ix('hips'), spine: ix('spine'), chest: ix('chest'), neck: ix('neck'), head: ix('head') };
+    const arm = (s: string): Arm => ({ arm: ix(`arm_${s}`) * 4, fore: ix(`fore_${s}`) * 4, hand: ix(`hand_${s}`) * 4, at: off(`arm_${s}`), toFore: off(`fore_${s}`), toHand: off(`hand_${s}`) });
+    const l = arm('L'), r = arm('R');
+    this.arms = [l, r].every((a) => a.arm >= 0 && a.fore >= 0 && a.hand >= 0) ? [l, r] : null;
     for (const s of LEGS) {
       const leg = { thigh: ix(`thigh_${s}`), shin: ix(`shin_${s}`), foot: ix(`foot_${s}`), at: off(`thigh_${s}`), toShin: off(`shin_${s}`), toFoot: off(`foot_${s}`), rest: 0, p: new Float32Array(3), q: new Float32Array(4), to: new Float32Array(3), long: 0, down: false, lockX: 0, lockZ: 0, offX: 0, offZ: 0, lift: 0, rises: 0, leans: 0 };
       leg.rest = off('hips')[1] + leg.at[1] + leg.toShin[1] + leg.toFoot[1];
@@ -237,6 +248,11 @@ export class LivingBody extends BodyMotion {
   }
 
   protected override finish(q: Float32Array, dt: number): void {
+    this.stance(q, dt);
+    this.clasp(q, dt);
+  }
+
+  private stance(q: Float32Array, dt: number): void {
     const { told: t, at, legs, J } = this, P = J * 4, k = 1 - Math.exp(-dt * 9), s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     const afoot = t.ground && !t.doing;
     for (const l of legs) { this.reach(q, l, l.p, l.q); if (afoot && !this.clip) l.p[2] = q[P + 2] + (l.p[2] - q[P + 2]) * this.stretch; }
@@ -337,40 +353,37 @@ export class LivingBody extends BodyMotion {
 
   /** Bend a leg so that its foot stands at `to`, turned as the clip has it. */
   private plant(q: Float32Array, l: Leg, to: Float32Array): void {
-    const h = this.at.hips * 4, P = this.J * 4, th = l.thigh * 4, sh = l.shin * 4, ft = l.foot * 4;
-    // The hip joint, the knee and the ankle as they are.
-    copy(_w, q, h);
-    let hx = q[P], hy = q[P + 1], hz = q[P + 2];
-    _b[0] = hx; _b[1] = hy; _b[2] = hz; carry(_b, _w, l.at); hx = _b[0]; hy = _b[1]; hz = _b[2];
-    times(_w, q, th);
-    carry(_b, _w, l.toShin);
-    const kx = _b[0], ky = _b[1], kz = _b[2];
-    _r.set(_w); times(_r, q, sh); carry(_b, _r, l.toFoot);
-    const a = Math.hypot(l.toShin[0], l.toShin[1], l.toShin[2]), b = Math.hypot(l.toFoot[0], l.toFoot[1], l.toFoot[2]);
-    const fx = _b[0] - hx, fy = _b[1] - hy, fz = _b[2] - hz, was = Math.hypot(fx, fy, fz);
-    let tx = to[0] - hx, ty = to[1] - hy, tz = to[2] - hz;
-    const far = Math.hypot(tx, ty, tz), is = Math.min((a + b) * 0.998, Math.max(0.12, far));
-    if (far < 1e-4 || was < 1e-4) return;
-    tx /= far; ty /= far; tz /= far;
-    // The knee opens or shuts about its own hinge.
-    let nx = fy * (kz - hz) - fz * (ky - hy), ny = fz * (kx - hx) - fx * (kz - hz), nz = fx * (ky - hy) - fy * (kx - hx), n = Math.hypot(nx, ny, nz);
-    if (n < 1e-4) { nx = -1; ny = 0; nz = 0; n = 1; }
-    nx /= n; ny /= n; nz /= n;
-    const hip = angle((a * a + is * is - b * b) / (2 * a * is)) - angle((a * a + was * was - b * b) / (2 * a * was));
-    const knee = angle((a * a + b * b - is * is) / (2 * a * b)) - angle((a * a + b * b - was * was) / (2 * a * b));
-    world(q, th, h, nx * hip, ny * hip, nz * hip);
-    copy(_w, q, h); times(_w, q, th);
-    under(q, sh, _w, nx * knee, ny * knee, nz * knee);
-    // And the whole leg swings to where the foot goes.
-    const ux = fx / was, uy = fy / was, uz = fz / was;
-    let sx = uy * tz - uz * ty, sy = uz * tx - ux * tz, sz = ux * ty - uy * tx;
-    const m = Math.hypot(sx, sy, sz);
-    if (m > 1e-6) { const g = Math.atan2(m, ux * tx + uy * ty + uz * tz) / m; sx *= g; sy *= g; sz *= g; world(q, th, h, sx, sy, sz); }
-    copy(_w, q, h); times(_w, q, th); times(_w, q, sh);
-    // The sole keeps the turn the clip gave it.
-    _r[0] = -_w[0]; _r[1] = -_w[1]; _r[2] = -_w[2]; _r[3] = _w[3];
-    times(_r, l.q, 0);
-    q[ft] = _r[0]; q[ft + 1] = _r[1]; q[ft + 2] = _r[2]; q[ft + 3] = _r[3];
+    const P = this.J * 4;
+    copy(_hq, q, this.at.hips * 4);
+    _root[0] = q[P]; _root[1] = q[P + 1]; _root[2] = q[P + 2];
+    carry(_root, _hq, l.at);
+    limb(q, l.thigh * 4, l.shin * 4, l.foot * 4, _hq, _root, l.toShin, l.toFoot, to, l.q);
+  }
+
+  /** While the clip has both fists on the weapon, so has the body: a blend turns each arm for itself, and would part them. */
+  private clasp(q: Float32Array, dt: number): void {
+    const { arms } = this;
+    if (!arms) return;
+    this.hold = Math.max(0, Math.min(1, this.hold + (this.clasped ? dt : -dt) / CLASP_S));
+    if (!this.hold) return;
+    const [L, R] = arms, k = this.hold * this.hold * (3 - 2 * this.hold);
+    // Where the left hand is to the right one in the clip's own pose.
+    hand(this.pose, L, _pl, _ql); hand(this.pose, R, _pr, _qr);
+    _qr[0] = -_qr[0]; _qr[1] = -_qr[1]; _qr[2] = -_qr[2];
+    for (let i = 0; i < 3; i++) { _v[i] = _pl[i] - _pr[i]; _rel[i] = 0; }
+    carry(_rel, _qr, _v);
+    times(_qr, _ql, 0);
+    // And so it is to where the right hand really is.
+    hand(q, R, _pr, _w); hand(q, L, _pl, _ql);
+    carry(_pr, _w, _rel);
+    times(_w, _qr, 0);
+    const near = _w[0] * _ql[0] + _w[1] * _ql[1] + _w[2] * _ql[2] + _w[3] * _ql[3] < 0 ? -1 : 1;
+    let n = 0;
+    for (let i = 0; i < 4; i++) { _ql[i] = _ql[i] * (1 - k) + _w[i] * near * k; n += _ql[i] * _ql[i]; }
+    n = 1 / Math.sqrt(n || 1);
+    for (let i = 0; i < 4; i++) _ql[i] *= n;
+    for (let i = 0; i < 3; i++) _pl[i] += (_pr[i] - _pl[i]) * k;
+    limb(q, L.arm, L.fore, L.hand, LEVEL, L.at, L.toFore, L.toHand, _pl, _ql);
   }
 }
 
@@ -379,6 +392,50 @@ const f0 = (ahead: number, v: number): number => (v > 0 ? Math.max(0, ahead / v)
 const slope = (up: number): number => (Math.abs(up) < STEEP * TOE_M ? up / TOE_M : 0);
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const angle = (cos: number): number => Math.acos(Math.max(-1, Math.min(1, cos)));
+
+/** Where an arm's hand is and how it is turned, in the chest's space. */
+function hand(q: Float32Array, a: Arm, p: Float32Array, turn: Float32Array): void {
+  p.set(a.at);
+  copy(turn, q, a.arm); carry(p, turn, a.toFore);
+  times(turn, q, a.fore); carry(p, turn, a.toHand);
+  times(turn, q, a.hand);
+}
+
+/** Bend a limb so that its end stands at `to`, turned as `turn`. Its root is at `root`, in the space all of these are told in; the bone it hangs
+ *  from is turned as `parent` there. i, j and k: where the three joints' turns are in q. */
+function limb(q: Float32Array, i: number, j: number, k: number, parent: Float32Array, root: Float32Array, toMid: Float32Array, toEnd: Float32Array, to: Float32Array, turn: Float32Array): void {
+  // The root, the knee and the ankle as they are.
+  const hx = root[0], hy = root[1], hz = root[2];
+  _w.set(parent); times(_w, q, i);
+  _b[0] = hx; _b[1] = hy; _b[2] = hz;
+  carry(_b, _w, toMid);
+  const kx = _b[0], ky = _b[1], kz = _b[2];
+  _r.set(_w); times(_r, q, j); carry(_b, _r, toEnd);
+  const a = Math.hypot(toMid[0], toMid[1], toMid[2]), b = Math.hypot(toEnd[0], toEnd[1], toEnd[2]);
+  const fx = _b[0] - hx, fy = _b[1] - hy, fz = _b[2] - hz, was = Math.hypot(fx, fy, fz);
+  let tx = to[0] - hx, ty = to[1] - hy, tz = to[2] - hz;
+  const far = Math.hypot(tx, ty, tz), is = Math.min((a + b) * 0.998, Math.max(0.12, far));
+  if (far < 1e-4 || was < 1e-4) return;
+  tx /= far; ty /= far; tz /= far;
+  // The knee opens or shuts about its own hinge.
+  let nx = fy * (kz - hz) - fz * (ky - hy), ny = fz * (kx - hx) - fx * (kz - hz), nz = fx * (ky - hy) - fy * (kx - hx), n = Math.hypot(nx, ny, nz);
+  if (n < 1e-4) { nx = -1; ny = 0; nz = 0; n = 1; }
+  nx /= n; ny /= n; nz /= n;
+  const top = angle((a * a + is * is - b * b) / (2 * a * is)) - angle((a * a + was * was - b * b) / (2 * a * was));
+  const mid = angle((a * a + b * b - is * is) / (2 * a * b)) - angle((a * a + b * b - was * was) / (2 * a * b));
+  under(q, i, parent, nx * top, ny * top, nz * top);
+  _w.set(parent); times(_w, q, i);
+  under(q, j, _w, nx * mid, ny * mid, nz * mid);
+  // And the whole limb swings to where its end goes.
+  const ux = fx / was, uy = fy / was, uz = fz / was;
+  let sx = uy * tz - uz * ty, sy = uz * tx - ux * tz, sz = ux * ty - uy * tx;
+  const m = Math.hypot(sx, sy, sz);
+  if (m > 1e-6) { const g = Math.atan2(m, ux * tx + uy * ty + uz * tz) / m; sx *= g; sy *= g; sz *= g; under(q, i, parent, sx, sy, sz); }
+  _w.set(parent); times(_w, q, i); times(_w, q, j);
+  _r[0] = -_w[0]; _r[1] = -_w[1]; _r[2] = -_w[2]; _r[3] = _w[3];
+  times(_r, turn, 0);
+  q[k] = _r[0]; q[k + 1] = _r[1]; q[k + 2] = _r[2]; q[k + 3] = _r[3];
+}
 
 function copy(out: Float32Array, q: Float32Array, i: number): void { out[0] = q[i]; out[1] = q[i + 1]; out[2] = q[i + 2]; out[3] = q[i + 3]; }
 
@@ -395,12 +452,7 @@ function carry(p: Float32Array, q: Float32Array, v: Float32Array): void {
   p[0] += v[0] + w * tx + y * tz - z * ty; p[1] += v[1] + w * ty + z * tx - x * tz; p[2] += v[2] + w * tz + x * ty - y * tx;
 }
 
-/** Turn joint q[i], whose parent is q[p], by the vector (x, y, z) of the body's own space. */
-function world(q: Float32Array, i: number, p: number, x: number, y: number, z: number): void {
-  copy(_r, q, p);
-  under(q, i, _r, x, y, z);
-}
-
+/** Turn joint q[i], whose parent is turned as `parent`, by the vector (x, y, z) of the space that is told in. */
 function under(q: Float32Array, i: number, parent: Float32Array, x: number, y: number, z: number): void {
   const px = -parent[0], py = -parent[1], pz = -parent[2], w = parent[3], tx = 2 * (py * z - pz * y), ty = 2 * (pz * x - px * z), tz = 2 * (px * y - py * x);
   lead(q, i, x + w * tx + py * tz - pz * ty, y + w * ty + pz * tx - px * tz, z + w * tz + px * ty - py * tx);

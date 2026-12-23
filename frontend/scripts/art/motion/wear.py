@@ -147,6 +147,14 @@ class Wearer:
         want = spot(far)
         self._arm(p, '_L', lp * (1 - hold) + want * hold, self._elbow(p, '_L'), blend(LL, L, hold))
 
+    def off(self, p):
+        """How far the left fist is from the line of the shaft the right one holds, metres."""
+        RR, rp = p.world('hand_R')
+        LL, lp = p.world('hand_L')
+        v = lp + LL @ self.grip['L'] - rp - RR @ self.grip['R']
+        shaft = RR @ self.shaft['R']
+        return float(np.linalg.norm(v - shaft * (v @ shaft)) + max(0.0, abs(v @ shaft) - 0.7))
+
     def held(self, p):
         """How much of the left fist is on the shaft now, 0 to 1."""
         if self.second is None:
