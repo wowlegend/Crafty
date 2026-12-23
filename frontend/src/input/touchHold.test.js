@@ -19,7 +19,7 @@ import { TAP_HOLD_MS } from './aspectWheel.js';
 //
 // BLIND SPOT: this proves the module. Whether TouchControls binds it to the right pointer events is
 // tests/gates/touch-hold-gates.test.jsx; whether a held touch commits the beast form in the running game is
-// tests/e2e/touch-hold.spec.js.
+// tests/e2e/touch-controls.spec.js.
 
 /** A fake clock plus a scheduler that runs due callbacks when the clock is advanced. */
 function rig() {

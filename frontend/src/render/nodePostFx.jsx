@@ -62,7 +62,7 @@ export class WorldAndHandsPassNode extends PassNode {
   constructor(scene, camera, viewmodel) {
     super(PassNode.COLOR, scene, camera);
     this.viewmodel = viewmodel;
-    // How many times the hands have been drawn over the world: viewmodel.spec's count of the hands' draws per frame.
+    // How many times the hands have been drawn over the world: once a frame, or they are drawn twice or not at all.
     this.handDraws = 0;
     // The targets the world's transparent surfaces draw under, once the temporal chain splits them from the opaque
     // ones (setTransparentMRT); null draws the whole world in one go.
@@ -379,7 +379,7 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
     const on = uniform(0).setName('ambientOn');
     const pass = new AmbientPassNode(beauty, world.getTextureNode('depth'), sample((at) => unpackRGBToNormal(normal.sample(at))), camera, on);
     // three's SSGI example's composite: the frame darkened by the occlusion, plus the bounce tinted by the surface.
-    const lit = beauty.rgb.mul(pass.getAONode().r).add(world.getTextureNode('diffuseColor').rgb.mul(pass.getGINode().rgb));
+    const lit = beauty.rgb.mul(mix(float(1), pass.getAONode().r, beauty.a)).add(world.getTextureNode('diffuseColor').rgb.mul(pass.getGINode().rgb));
     beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb), beauty.a);
     ambient = { pass, on, frame: beauty };
   }
@@ -503,7 +503,7 @@ function NodePostChain({ sun, budgetDpr }) {
   useEffect(() => () => chain.pipeline.dispose(), [chain]);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    // DEV-only: the post-fx e2e's reads (tests/e2e/post-fx-once, light-pool, composer-dpr), from this chain.
+    // DEV-only: the specs' reads (tests/e2e/quality-tiers, gl-churn, smoke), from this chain.
     registerTestHook('readPostFx', () => readNodePostFx(chain, get().gl));
     registerTestHook('readComposerSize', () => readNodeComposerSize(chain, get().gl, window));
   }, [chain, get]);
@@ -515,7 +515,9 @@ function NodePostChain({ sun, budgetDpr }) {
     applyRenderScale(chain, budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1);
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
-    const q = TIERS[st.qualityTier] || TIERS.low;
+    const off = window.__craftyPasses; // scripts/perf/play-perf.mjs, to price one pass
+    const tier = TIERS[st.qualityTier] || TIERS.low;
+    const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {
       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));

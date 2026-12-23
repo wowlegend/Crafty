@@ -151,18 +151,6 @@ export function createChunkStreamer({ request, unload, publish }) {
       }
       ask();
     },
-    /**
-     * A chunk's meadow alone, regrown for a tier that draws more of it. It is put into the mesh that stands (or waits to
-     * land) and published, not landed as a new mesh: the ground's geometry and collider are built from the same object
-     * still, and only what draws the meadow sees a new one.
-     */
-    regrown({ cx, cz, meadow }) {
-      const key = chunkKey(cx, cz);
-      const held = landing.get(key) ?? standing[key]?.meshData;
-      if (!held) return;
-      held.meadow = meadow;
-      if (standing[key]?.meshData === held) publish(standing = { ...standing });
-    },
     /** The worker threw on a request: it answers no more to it, so its place in the queue goes to the next chunk. */
     lost() { waiting = Math.max(0, waiting - 1); ask(); },
     /** One frame of play: lands what this frame can carry. */
