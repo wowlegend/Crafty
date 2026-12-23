@@ -7,11 +7,10 @@ import { mobsQuery } from '../ecs/world';
 import { readString } from '../game/meleeString.js';
 import { worldNow } from '../game/worldClock.js';
 import { registerTestHook, installTestBridge } from './testBridge.js';
-import { loadPanels } from '../ui/panels/lazyPanels.js';
 import { requestGameLock } from '../input/pointerLock.js';
 
-/** Register every hook and expose window.__craftyTest. The two setters are App's panel flags, held in React state. */
-export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) {
+/** Register every hook and expose window.__craftyTest. */
+export function installDevBridge() {
   // `start` mirrors the "Start Adventure" button (MenuSystem): flip the menu
   // gate via the optimistic setActive writer (the active SoT), then best-effort
   // pointer lock (Components.jsx's listener is the authoritative active writer).
@@ -43,17 +42,5 @@ export function installDevBridge({ setShowAchievements, setShowSpellUpgrades }) 
   // `setTimeOfDay` writes the same `isDay` state the day/night cycle reads.
   registerTestHook('setTimeOfDay', (t) => useGameStore.getState().setTimeOfDay(t));
   registerTestHook('setQualityTier', (tier) => useGameStore.getState().setQualityTier(tier));
-  // Open a modal (inventory, the Forge). The panels are a lazy chunk, so this WAITS for it first (page.evaluate awaits the
-  // promise): a shot must never be of the empty Suspense frame.
-  registerTestHook('openModal', async (which = 'inventory') => {
-    await loadPanels();
-    const store = useGameStore.getState();
-    if (which === 'inventory') store.setShowInventory(true);
-    else if (which === 'forge') store.setShowForge(true);
-    else if (which === 'settings') store.setShowSettings(true);
-    else if (which === 'credits') store.setShowCredits(true);
-    // The Talents page: showSpellUpgrades is App's own state, not the store's, so its setter is handed in.
-    else if (which === 'spellUpgrades') { store.setShowInventory?.(false); setShowAchievements?.(false); setShowSpellUpgrades(true); }
-  });
   installTestBridge();
 }

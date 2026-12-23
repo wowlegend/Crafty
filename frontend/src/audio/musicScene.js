@@ -11,7 +11,7 @@ const PLACE = { bell: 'temple', mirror: 'temple', shrine: 'temple', tower: 'temp
 
 /** PURE. `{ track, level }` for the store's state. */
 export function musicScene({ bossActive, fightSize = 0, missionHere, isDay }) {
-  if (bossActive) return { track: 'boss', level: 1 };
+  if (bossActive || fightSize > 3) return { track: 'boss', level: 1 };
   if (fightSize > 0) return { track: 'fight', level: FIGHT_LEVEL[Math.min(3, fightSize)] };
   return { track: PLACE[missionHere] ?? (isDay ? 'day' : 'night'), level: 1 };
 }
@@ -20,13 +20,16 @@ export function musicScene({ bossActive, fightSize = 0, missionHere, isDay }) {
 export const FIGHT_LINGER_MS = 7000;
 const HUNT_M = 26;
 
-/** PURE. How many live hostiles hunt a player at `x`, `z`, at most three. */
+/** PURE. How many live hostiles hunt a player at `x`, `z`, at most three; four where a mission's keeper or a giant of the Ember
+ *  Rift is one of them, which has the boss's music. */
 export function countHunters(entities, x, z) {
   let n = 0;
   for (const e of entities || []) {
-    if (e && e.health > 0 && !e.passive && e.isAggro && Math.hypot(e.position.x - x, e.position.z - z) < HUNT_M && ++n === 3) break;
+    if (!e || !(e.health > 0) || e.passive || !e.isAggro || Math.hypot(e.position.x - x, e.position.z - z) >= HUNT_M) continue;
+    if (e.missionBoss || e.keeper) return 4;
+    n += 1;
   }
-  return n;
+  return Math.min(3, n);
 }
 
 /** The size of the fight at `now`, over one memory `{ size, at }`: it grows at once and ends only after FIGHT_LINGER_MS. */
