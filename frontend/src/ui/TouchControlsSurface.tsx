@@ -3,8 +3,10 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { isCaptureMode } from '../devtest/captureMode.ts';
 import { heavyChargeLevel } from '../game/heavyAttack.ts';
 import { chargeRingDeg, cooldownFraction, CHARGE_SWEEPS } from '../input/touchHold.ts';
-import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.ts';
+import { THUMB_CLUSTER, TOP_CLUSTER, viewButtonAt } from './thumbCluster.ts';
+import { useHudMode } from './hudLayout.ts';
 import { useHookButton } from './useHookButton.ts';
+import '../theme/fightPad.css';
 import { Icon } from './primitives/index.ts';
 import { useFoeNear, useOpening } from './touch/fightNow.ts';
 import type { IconName } from './primitives/Icon.tsx';
@@ -12,9 +14,9 @@ import { viewIcon } from './viewChoice.tsx';
 import { useView } from '../fight/viewPick.ts';
 import { readReticle, subscribeReticle } from '../input/reticle.ts';
 
-/** One drawn button (theme/hud.css .tb): a round of dark glass with a glyph of ours. Its place is the hit-area's own. */
+/** One drawn button (theme/fightPad.css .fp): a round of dark glass with a glyph of ours. Its place is the hit-area's own. */
 const Round = ({ at, icon, size, kind = '', children, ...props }: ComponentProps<'div'> & { at: CSSProperties; icon: IconName; size: number; kind?: string; [data: `data-${string}`]: unknown }) => (
-  <div className={`tb ${kind}`} style={at} {...props}>
+  <div className={`fp ${kind}`} style={at} {...props}>
     <Icon name={icon} size={size} />
     {children}
   </div>
@@ -46,6 +48,7 @@ function paintRing(el: HTMLElement | null, deg: number, slot: Painted) {
  */
 export default function TouchControlsSurface() {
   const binds = useGameStore((s) => (s.unlockedTalents?.soulbind_snare ?? 0) > 0);
+  const viewAt = viewButtonAt(useHudMode());
   const hookAt = useHookButton(), view = useView(), open = useOpening(), foe = useFoeNear();
   // A self-contained rAF reads getState() and writes to DOM refs, so there is no per-frame React state.
   const sweepRef = useRef<HTMLSpanElement>(null);
@@ -82,23 +85,23 @@ export default function TouchControlsSurface() {
   }, []);
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 42, pointerEvents: 'none' }}>
-      {binds && <Round data-testid="touch-bind-glyph" at={THUMB_CLUSTER.bind} icon="tether" size={30}><span ref={sweepRef} className="tb-sweep" /></Round>}
+      {binds && <Round data-testid="touch-bind-glyph" at={THUMB_CLUSTER.bind} icon="tether" size={30}><span ref={sweepRef} className="fp-sweep" /></Round>}
       {/* data-touch-zone: the place the drawn stick sends the thumb, so no control may sit on it. The knob's position is
           TouchControls' to write, never a prop's. */}
       <div data-touch-zone="joystick" className="stick"
         style={{ position: 'absolute', left: 'max(env(safe-area-inset-left,0px), 7%)', bottom: '13%', width: 148, height: 148 }}>
         <div data-touch-knob className="stick-knob" style={{ transform: 'translate(-50%, -50%)' }} />
       </div>
-      <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon={open ? 'finisher' : 'sword'} size={50} kind={open ? 'tb-main fp-finish' : 'tb-main'}>
-        <span ref={heavyRingRef} data-testid="touch-charge-heavy" className="tb-charge" />
+      <Round data-testid="touch-action-glyph" at={THUMB_CLUSTER.action} icon={open ? 'finisher' : 'sword'} size={50} kind={open ? 'fp-main fp-finish' : 'fp-main'}>
+        <span ref={heavyRingRef} data-testid="touch-charge-heavy" className="fp-charge" />
       </Round>
-      {!foe && <div ref={handRef} className="tb tb-use" style={THUMB_CLUSTER.use} data-testid="touch-use-glyph"><Icon name="cube" size={34} /></div>}
+      {!foe && <div ref={handRef} className="fp fp-use" style={THUMB_CLUSTER.use} data-testid="touch-use-glyph"><Icon name="cube" size={34} /></div>}
       <Round data-testid="touch-dodge-glyph" at={THUMB_CLUSTER.dodge} icon="dodge" size={34} />
       <Round data-testid="touch-jump-glyph" at={THUMB_CLUSTER.jump} icon="jump" size={34} />
       {hookAt && <Round data-testid="touch-hook-glyph" at={hookAt} icon="hook" size={32} />}
       <Round data-testid="touch-bag-glyph" at={TOP_CLUSTER.bag} icon="backpack" size={26} />
       <Round data-testid="touch-pause-glyph" at={TOP_CLUSTER.pause} icon="pause" size={24} />
-      <Round data-testid="touch-view-glyph" at={TOP_CLUSTER.view} icon={viewIcon(view)} size={24} />
+      <Round data-testid="touch-view-glyph" at={viewAt} icon={viewIcon(view)} size={24} />
     </div>
   );
 }
