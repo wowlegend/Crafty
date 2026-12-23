@@ -130,6 +130,8 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     stones: again.stones,
     cast: secrets.cast,
     air: secrets.air,
+    tell: secrets.tales.talk,
+    tale: secrets.tales.leads,
     mend, ring, secrets,
     deck: () => missionRuns().giant?.deck ?? null,
     stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,

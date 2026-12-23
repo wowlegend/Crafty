@@ -118,3 +118,24 @@ it('breathes a wind that carries a kite past every dream in one flight', () => {
   }
   expect([...left]).toEqual([]);
 });
+
+it('tells a story that begins with Old Pike, turns at the owl and ends with him', () => {
+  const [owl] = statuesNear({ x: 0, z: 0 }, 400, ['owl']).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+  stand({ x: 0, z: 0 }); run(500);
+  expect([secrets.tales.talk('guide'), said]).toEqual([false, []]); // the gate comes first
+  state.questSpine = { index: 1, accepted: false, done: false }; run(500);
+  expect(said).toEqual(['tale.guide.heard']);
+  expect(secrets.tales.talk('guide')).toBe(true);
+  expect([state.spineCard.mode, secrets.tales.leads()]).toEqual(['offer', { x: owl.x, z: owl.z, to: null }]);
+  expect(secrets.tales.talk('guide')).toBe(true); // asked again, he says when to go
+  expect(state.spineCard.mode).toBe('wait');
+  // The owl's chest is opened.
+  stand(owl); run(250);
+  state.missions = { ...state.missions, secrets: { [owl.key]: HOME } }; secrets.changed(); run(3000);
+  stand(secrets.owl.of(owl).burrow); expect(secrets.use()).toBe(true);
+  expect(secrets.tales.leads()).toEqual({ x: 0, z: 0, to: 'guide' });
+  run(12000); expect(state.missionCard.id).toBe('tale.guide.found');
+  stand({ x: 0, z: 0 }); const had = state.coins;
+  expect(secrets.tales.talk('guide')).toBe(true);
+  expect([state.spineCard.mode, state.coins > had, secrets.tales.leads(), secrets.tales.talk('guide')]).toEqual(['done', true, null, false]);
+});
