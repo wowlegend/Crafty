@@ -59,6 +59,10 @@ export interface Mob extends Marks {
   windupUntil?: number;
   /** It neither moves nor strikes until then, world. */
   staggerUntil?: number;
+  /** Held in Everfrost's ice until then, world (game/frost.js). */
+  frozenUntil?: number;
+  /** Its ice broke with it inside: the shards are the body. */
+  inPieces?: boolean;
   spellSlowMult?: number;
   spellSlowUntil?: number;
   zoneSlowMult?: number;
