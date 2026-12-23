@@ -117,6 +117,8 @@ async function bootLookbookPage() {
 // frames, and a service worker's downloads in the background would be one more thing running beside them.
 if (typeof window !== 'undefined' && parseLookbookParam(window.location?.search)) {
   bootLookbookPage();
+} else if (typeof window !== 'undefined' && /[?&]speed\b/.test(window.location?.search ?? '')) {
+  import('./speedTest/page.tsx').then(({ openSpeedTest }) => openSpeedTest(() => boot(null)), () => boot(null));
 } else {
   boot(null);
   loadNightWhenBuilt(useGameStore, registerServiceWorker);

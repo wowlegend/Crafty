@@ -1,0 +1,118 @@
+import { useEffect, useRef, useState } from 'react';
+import { useT, type Say } from '../i18n/i18n.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { Button, Icon } from '../ui/primitives/index.ts';
+import { TitleBackdrop } from '../ui/title/TitleBackdrop.tsx';
+import { asText, hardest, limitOf, slowed, spare, type Scene, type SpeedResult } from './result.ts';
+import { FRAME_MS } from './frames.ts';
+import { STEPS, type Step } from './run.ts';
+import './speed.css';
+
+/** Where the test stands: waiting for its one press, getting the world ready, playing, or done. */
+export type At = { is: 'asked' | 'ready' } | { is: 'playing'; step: Step } | { is: 'done'; result: SpeedResult | null; whole: boolean };
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const stepName = (t: Say, step: Step) => t(step === 'parts' || step === 'tiers' ? `speed.step.${step}` : `speed.scene.${step}`);
+
+export function SpeedTest({ at, onStart, onStop, onLeave, onAgain }: { at: At; onStart: () => void; onStop: () => void; onLeave: () => void; onAgain: () => void }) {
+  const t = useT();
+  if (at.is === 'playing') {
+    return (
+      <div className="speed-over" data-testid="speed-playing">
+        <div className="speed-strip" role="status">
+          <span>{t('speed.now', { name: stepName(t, at.step), n: STEPS.indexOf(at.step) + 1, total: STEPS.length })}</span>
+          <button type="button" className="speed-stop" onClick={onStop}>{t('speed.stop')}</button>
+        </div>
+      </div>
+    );
+  }
+  if (at.is === 'done') return <Result result={at.result} whole={at.whole} onLeave={onLeave} onAgain={onAgain} />;
+  return (
+    <div className="speed-cover" role="dialog" aria-label={t('speed.title')} data-testid="speed-cover">
+      <TitleBackdrop />
+      <div className="speed-shade" />
+      <div className="speed-ask">
+        <h1>{t('speed.title')}</h1>
+        <p>{t('speed.what')}</p>
+        {at.is === 'asked'
+          ? <><p>{t('speed.hold')}</p><div className="speed-press"><Button size="lg" onClick={onStart} data-testid="speed-start">{t('speed.start')}</Button><Button size="lg" variant="ghost" onClick={onLeave}>{t('speed.leave')}</Button></div></>
+          : <p role="status" className="speed-waits">{t('speed.ready')}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** What it comes to, in a sentence. */
+function verdict(t: Say, r: SpeedResult) {
+  const s = hardest(r);
+  if (!s) return t('speed.nothing');
+  const limit = r.scenes.map((x) => limitOf(x, r)).find((l) => l === 'beat') ?? limitOf(s, r), fps = Math.round(s.fps);
+  if (limit === 'beat') return t('speed.held.beat', { fps: r.beat ?? fps });
+  if (limit) return t(`speed.held.${limit}`, { scene: t(`speed.scene.${s.id}`), fps });
+  const left = r.scenes.map(spare);
+  return left.includes(null) ? t('speed.steady.unknown', { fps }) : t('speed.steady', { fps, pct: pct(Math.min(...left as number[])) });
+}
+function heat(t: Say, r: SpeedResult) {
+  const lost = Math.max(...Object.values(slowed(r)).map((v) => v ?? -1));
+  if (lost === -1) return null;
+  return lost < 0.05 ? t('speed.heat.same') : t('speed.heat.slower', { pct: pct(lost) });
+}
+
+/** How much of a sixtieth of a second it takes. */
+function Bar({ name, ms, t }: { name: string; ms: number | null; t: Say }) {
+  const full = ms === null ? 0 : Math.min(1, ms / FRAME_MS);
+  return <div className="speed-bar" data-full={full > 0.85 || undefined}><span>{name}</span><i><i style={{ transform: `scaleX(${full})` }} /></i><b>{ms === null ? t('speed.notTold') : t('speed.ms', { ms: ms.toFixed(1) })}</b></div>;
+}
+function SceneRow({ s, t }: { s: Scene; t: Say }) {
+  const left = spare(s);
+  return (
+    <li className="speed-scene">
+      <h2>{t(`speed.scene.${s.id}`)}</h2>
+      <b>{t('speed.fps', { n: Math.round(s.fps) })}</b>
+      <small>{t('speed.slow', { ms: Math.round(s.slow) })} · {s.stutters === 0 ? t('speed.stutters.none') : s.stutters === 1 ? t('speed.stutters.one') : t('speed.stutters.many', { n: s.stutters })}{left === null ? '' : ` · ${t('speed.spare', { pct: pct(left) })}`}</small>
+      <Bar name={t('speed.script')} ms={s.script} t={t} />
+      <Bar name={t('speed.card')} ms={s.card} t={t} />
+    </li>
+  );
+}
+
+function Result({ result: r, whole, onLeave, onAgain }: { result: SpeedResult | null; whole: boolean; onLeave: () => void; onAgain: () => void }) {
+  const t = useT();
+  const [copied, setCopied] = useState<'no' | 'yes' | 'byHand'>('no');
+  const text = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (copied === 'byHand') { text.current?.focus(); text.current?.select(); } }, [copied]);
+  // The world under this screen is no longer looked at.
+  useEffect(() => { useGameStore.setState({ frameCap: 5 }); }, []);
+  if (!r?.scenes.length) {
+    return (
+      <div className="speed-page speed-none" role="dialog" aria-label={t('speed.title')} data-testid="speed-result">
+        <p>{t('speed.nothing')}</p>
+        <div className="speed-press"><Button size="lg" onClick={onAgain}>{t('speed.again')}</Button><Button size="lg" variant="secondary" onClick={onLeave}>{t('speed.leave')}</Button></div>
+      </div>
+    );
+  }
+  const said = asText(r), most = Math.max(1, ...r.parts.map((p) => p.ms));
+  const copy = () => { const failed = () => setCopied('byHand'); try { navigator.clipboard.writeText(said).then(() => setCopied('yes'), failed); } catch { failed(); } };
+  return (
+    <div className="speed-page scroll" role="dialog" aria-label={t('speed.title')} data-testid="speed-result">
+      <header>
+        <h1>{verdict(t, r)}</h1>
+        <p>{[whole ? heat(t, r) : t('speed.stopped')].filter(Boolean).join(' ')}</p>
+      </header>
+      <ul className="speed-scenes">{r.scenes.map((s) => <SceneRow key={s.id} s={s} t={t} />)}</ul>
+      <section className="speed-parts">
+        {r.parts.length > 0 && <>
+          <h2>{t('speed.parts')}<small>{t('speed.parts.note')}</small></h2>
+          <ul>{r.parts.filter((p) => p.ms >= 0.1).map((p) => <li key={p.part}><span>{t(`speed.part.${p.part}`)}</span><i><i style={{ transform: `scaleX(${Math.max(0, p.ms) / most})` }} /></i><b>{p.ms.toFixed(1)}</b></li>)}</ul>
+        </>}
+        {r.tiers.length > 0 && <p className="speed-tiers">{r.tiers.map((x) => <span key={x.tier} data-now={x.tier === r.tier || undefined}>{t(`speed.tier.${x.tier}`)} <b>{t('speed.ms', { ms: x.card.toFixed(1) })}</b></span>)}</p>}
+        <p className="speed-device">{r.device.name} · {r.device.browser} · {r.api.split(' ')[0]} · {t(`speed.tier.${r.tier}`)} · {r.canvas.join(' \u00D7 ')} · {r.build}</p>
+      </section>
+      {copied === 'byHand' && <textarea ref={text} readOnly value={said} aria-label={t('speed.copyBy.hand')} />}
+      <footer className="speed-press">
+        <Button size="lg" onClick={copy} data-testid="speed-copy"><Icon name={copied === 'yes' ? 'check' : 'copy'} size={22} />{t(copied === 'yes' ? 'speed.copied' : 'speed.copy')}</Button>
+        <Button size="lg" variant="secondary" onClick={onLeave} data-testid="speed-leave">{t('speed.leave')}</Button>
+      </footer>
+    </div>
+  );
+}
