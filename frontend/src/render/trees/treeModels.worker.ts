@@ -1,6 +1,6 @@
 // Unpacks the trees' textures and grows their shapes off the main thread: a shape is grown the first time a tree of it
-// comes into the world (render/TreeField.jsx).
-import { growTree } from './growTree.js';
+// comes into the world (render/TreeField.tsx).
+import { growTree } from './growTree.ts';
 import type { TreeKind } from './forest.ts';
 import { fetchLeafLayers } from './leafLayers.ts';
 
@@ -14,6 +14,6 @@ self.onmessage = ({ data }: MessageEvent<Ask>) => {
   }
   const { kind, variant, apart } = data;
   const grown = [0, 1, 2].map((level) => growTree(kind, variant, level));
-  const bare = apart ? growTree(kind, variant, 0, true) : null;
-  self.postMessage({ type: 'shape', shape: `${kind}-${variant}`, grown, bare }, { transfer: [...grown, ...(bare ? [bare] : [])].flatMap((g) => [g.place.buffer, g.look.buffer, g.index.buffer]) });
+  if (apart) grown.push(growTree(kind, variant, 0, true));
+  self.postMessage({ type: 'shape', shape: `${kind}-${variant}`, grown, twigs: grown[3]?.twigs }, { transfer: grown.flatMap((g) => [g.place.buffer, g.look.buffer, g.index.buffer]) });
 };

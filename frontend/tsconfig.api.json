@@ -1,0 +1,6 @@
+{
+  // The co-op service (api/) stays JavaScript, which the host runs as it is written. Read loosely: a value whose type nobody wrote is `any`.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "strict": false, "checkJs": true, "noImplicitReturns": false },
+  "include": ["api/_coop"]
+}

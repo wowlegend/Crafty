@@ -1,7 +1,7 @@
 // PowersSlot.tsx: mounts the powers' chunk once the world is up, where they are on (on.ts).
 import { lazy, Suspense } from 'react';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
-import { powersAsked, powersOn } from './on.ts';
+import { powersAsked } from './on.ts';
 import { WEBGPU } from '../render/rendererBackend.js';
 
 
@@ -11,4 +11,4 @@ const Rig = lazy(async () => {
   return { default: () => <PowersRig looks={looks} /> };
 });
 
-export const PowersSlot = () => (!powersOn ? null : <PanelBoundary><Suspense fallback={null}><Rig /></Suspense></PanelBoundary>);
+export const PowersSlot = () => <PanelBoundary><Suspense fallback={null}><Rig /></Suspense></PanelBoundary>;

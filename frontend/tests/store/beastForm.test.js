@@ -114,26 +114,14 @@ describe('no-permanent-beast invariant', () => {
   // you mid-beast, permanently, which the no-permanent-beast invariant exists to prevent.
   //
   // What "transient" MEANS is that the save is the same either way. That is directly checkable.
-  it('a save built mid-transformation is IDENTICAL to one built as a human', () => {
+  it('a save built mid-transformation is IDENTICAL to one built as a human, whichever beast it is', () => {
     useGameStore.getState().exitBeastForm();
     const human = JSON.stringify(buildSaveData(useGameStore.getState()));
-
-    useGameStore.getState().enterBeastForm('arcane');
-    expect(useGameStore.getState().isBeastFormActive(), 'no form is active, so this compares two human saves').toBe(true);
-    const beast = JSON.stringify(buildSaveData(useGameStore.getState()));
-
-    expect(beast, 'the beast form leaked into the save — a reload would load you mid-transformation').toBe(human);
-  });
-
-  it('the form IDENTITY appears nowhere in the save, under any key name', () => {
-    // The complement, catching the case where the state is serialized under a name nobody thought to
-    // grep for. Every element is checked, since a leak could be element-specific (a per-form stat block).
     for (const element of ['fire', 'ice', 'arcane', 'lightning']) {
       useGameStore.getState().exitBeastForm();
       useGameStore.getState().enterBeastForm(element);
       expect(useGameStore.getState().activeBeastForm, `${element} did not activate`).toBe(element);
-      const json = JSON.stringify(buildSaveData(useGameStore.getState()));
-      expect(json.includes(`"${element}"`), `the active form "${element}" was serialized into the save`).toBe(false);
+      expect(JSON.stringify(buildSaveData(useGameStore.getState())), 'the beast form leaked into the save: a reload would load you mid-transformation').toBe(human);
     }
   });
 

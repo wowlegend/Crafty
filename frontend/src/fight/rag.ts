@@ -107,6 +107,23 @@ export function pointsOf(rig: Rig, world: THREE.Matrix4): THREE.Vector3[] {
     return _v.clone().applyMatrix4(world);
   });
 }
+/** The same from the bones themselves, whatever posed them: world. */
+export function pointsOfBones(root: THREE.Object3D): THREE.Vector3[] {
+  root.updateWorldMatrix(true, true);
+  const at = (n: string, x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z).applyMatrix4(root.getObjectByName(n)!.matrixWorld);
+  return POINTS.map((n) => {
+    const s = n.slice(-1);
+    if (n === 'crown') return at('head', 0, 0.34, 0.04);
+    if (n === 'tip_L' || n === 'tip_R') { const h = at(`hand_${s}`); return h.clone().sub(at(`fore_${s}`)).setLength(0.16).add(h); }
+    if (n === 'toe_L' || n === 'toe_R') return at(`foot_${s}`, 0, -0.06, 0.16);
+    return at(n);
+  });
+}
+/** How a killing blow throws the body: away from whoever struck, bent the way the edge went; a great blow lifts it off its feet. */
+export function throwOf(dir: Vec3, away: Vec3, force: number) {
+  const w = force > 3 ? 0.8 : 0.62, x = dir.x * (1 - w) + away.x * w, z = dir.z * (1 - w) + away.z * w, n = Math.hypot(x, z) || 1;
+  return { dir: { x: x / n, y: Math.max(-0.3, dir.y) * (1 - w), z: z / n }, speed: force > 3 ? 3.5 + force * 1.7 : 4.2 + force * 1.3, lift: force > 3 ? 3.3 : 1.5 };
+}
 const _d = new THREE.Quaternion();
 const delta = (rig: Rig, name: string) => _d.copy(rig.turnOf(name)).multiply(rig.restOf(name).q.clone().invert());
 export const indexOf = (n: Point) => I[n];

@@ -24,14 +24,14 @@ export class PaintedTexture extends THREE.DataTexture {
     this.needsUpdate = true;
   }
 
-  /** Shows what the canvas holds now. */
-  take() {
+  /** Shows what the canvas holds now. `asModel` is for a picture that a glTF's own coordinates read: their first row is the top. */
+  take(asModel = false) {
     if (this.ctx === null) return;
     const { width, height } = this.canvas;
     const from = new Uint32Array(this.ctx.getImageData(0, 0, width, height).data.buffer);
     // A texture's first row is its lowest.
-    const px = new Uint32Array(from.length);
-    for (let y = 0; y < height; y++) px.set(from.subarray(y * width, (y + 1) * width), (height - 1 - y) * width);
+    const px = asModel ? from : new Uint32Array(from.length);
+    if (!asModel) for (let y = 0; y < height; y++) px.set(from.subarray(y * width, (y + 1) * width), (height - 1 - y) * width);
     // A texture keeps the size it was first uploaded at; a new size needs a new upload.
     if (this.image.width !== width || this.image.height !== height) this.dispose();
     this.image = { data: new Uint8Array(px.buffer), width, height };

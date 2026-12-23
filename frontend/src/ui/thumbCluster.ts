@@ -1,32 +1,26 @@
-// thumbCluster.js — where the right thumb's four buttons sit: the primary, cast, jump and dodge. One rectangle each,
-// read by the glyph a player sees (ui/TouchControlsSurface.jsx) and by the hit-target a finger lands on
-// (ui/TouchControls.jsx), so the two layers cannot drift apart: they did, and 11 to 40% of each drawn button took no tap
-// (AUDIT:ultra-1101:4-ui-3). The glyphs took the hit-targets' rectangles, not the other way: the hit-targets' are the
-// ones tests/gates/touch-layout-gates.test.jsx proves clear of every other control in every viewport, and the larger
-// glyph rectangles overlapped the Aspect ring and the spell opener. That gate holds the two layers to one rectangle.
+// thumbCluster.js: where the thumb's buttons sit. One rectangle each, read by the glyph a player sees
+// (ui/TouchControlsSurface.jsx) and by the area a finger lands on (ui/TouchControls.jsx), so the two layers cannot drift
+// apart: they did, and 11 to 40% of each drawn button took no tap (AUDIT:ultra-1101:4-ui-3).
+import { FIGHT_PAD } from './touch/fightPad.ts';
 
 const fromRight = (px: number) => `calc(env(safe-area-inset-right,0px) + ${px}px)`;
 
-/** Each button's rectangle as inline style: its right offset (inside the safe area), bottom and size. */
+/** The right thumb's: the attack, the power, the hand (`use`), the dodge and the jump close round it, the rest outside those. */
 export const THUMB_CLUSTER = Object.freeze({
-  action: Object.freeze({ right: fromRight(26), bottom: '11%', width: 84, height: 84 }),
-  cast: Object.freeze({ right: fromRight(124), bottom: '9%', width: 64, height: 64 }),
-  dodge: Object.freeze({ right: fromRight(124), bottom: 'calc(9% + 86px)', width: 60, height: 60 }),
-  jump: Object.freeze({ right: fromRight(40), bottom: 'calc(11% + 96px)', width: 60, height: 60 }),
+  action: FIGHT_PAD.attack, cast: FIGHT_PAD.power, guard: FIGHT_PAD.guard, use: FIGHT_PAD.guard, dodge: FIGHT_PAD.dodge, jump: FIGHT_PAD.jump,
+  awaken: FIGHT_PAD.awaken, hook: FIGHT_PAD.hook, bind: FIGHT_PAD.bind,
 });
 
 const TOP = 'max(env(safe-area-inset-top,0px), 12px)';
-/** The buttons of the top right corner, out of the thumbs' way: the bag, the pause and the fight's view. */
+/** The buttons of the top right corner, out of the thumbs' way: the bag and the pause. */
 export const TOP_CLUSTER = Object.freeze({
   pause: Object.freeze({ right: fromRight(12), top: TOP, width: 46, height: 46 }),
   bag: Object.freeze({ right: fromRight(68), top: TOP, width: 46, height: 46 }),
-  view: Object.freeze({ right: fromRight(12), top: `calc(${TOP} + 56px)`, width: 46, height: 46 }),
 });
-/** The hook's button, for a player who owns one: beside the cast where the screen is wide enough to leave the joystick
- *  clear, above the spell row on a phone held upright. */
-export const HOOK_BUTTON = Object.freeze({
-  wide: Object.freeze({ right: fromRight(200), bottom: 'calc(9% + 34px)', width: 60, height: 60 }),
-  tall: Object.freeze({ right: fromRight(26), bottom: 'calc(13% + 274px)', width: 56, height: 56 }),
+/** The fight's view: under the pause on a phone held sideways, and under the map wherever the map is under the pause (theme/hud.css .minimap). */
+const VIEW = Object.freeze({
+  short: Object.freeze({ right: fromRight(12), top: `calc(${TOP} + 56px)`, width: 46, height: 46 }),
+  phone: Object.freeze({ right: fromRight(26), top: 'calc(env(safe-area-inset-top,0px) + 154px)', width: 46, height: 46 }),
+  tall: Object.freeze({ right: fromRight(60), top: 'calc(max(env(safe-area-inset-top,0px), 16px) + 206px)', width: 46, height: 46 }),
 });
-const HOOK_WIDE_W = 500;
-export const hookButtonAt = (viewportW: number) => (viewportW >= HOOK_WIDE_W ? HOOK_BUTTON.wide : HOOK_BUTTON.tall);
+export const viewButtonAt = (mode: string) => VIEW[mode as keyof typeof VIEW] ?? VIEW.tall;

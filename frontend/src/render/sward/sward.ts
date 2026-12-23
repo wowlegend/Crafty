@@ -5,7 +5,7 @@
 // own, colour and lie, before the world is; the world's own pass then lights them once a pixel (swardMaterial.ts).
 import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
-import { coverMap } from '../coverMap.js';
+import { coverMap } from '../coverMap.ts';
 import { wind } from '../wind.ts';
 import { crowns, TWIG_ROOM } from './crowns.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS, TWIGS_SHADER, leafShader } from './leafShaders.ts';

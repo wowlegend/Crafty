@@ -19,7 +19,7 @@ function hero(moves = motion) {
   for (const n of nodes) if (!n.parent) root.add(n);
   const body = new LivingBody(root, moves), at = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true };
   return {
-    body, at,
+    body, at, root,
     go(seconds, each = null, dt = 1 / 60) {
       for (let i = 0; i < Math.round(seconds / dt); i++) {
         at.x += at.vx * dt; at.z += at.vz * dt;
@@ -34,6 +34,8 @@ function hero(moves = motion) {
   };
 }
 const FEET = ['foot_L', 'foot_R'];
+/** How a weapon lies in each fist, as the model says. */
+function fists() { const glb = read('render/models/hero-a.glb'); return JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, new DataView(glb).getUint32(12, true)))).scenes[0].extras.fists; }
 
 it('has a bone for every joint its moves turn, and every move the game calls by name', () => {
   const { body } = hero();
@@ -61,12 +63,64 @@ it('turns round with steps of its own, whichever way, and ends where it looks', 
   }
 });
 
+describe('in the water', () => {
+  const wave = (x, z) => 0.5 * Math.sin(z * 0.6), swim = (face = () => 0.8) => { const h = hero(); Object.assign(h.at, { ground: false, doing: 'swim', face }); return h; };
+
+  it('treads it with its head out, and lies in its face to swim, over the waves too', () => {
+    const h = swim();
+    h.go(1.5);
+    expect(h.where('head').y).toBeGreaterThan(0.85);
+    expect(h.where('hips').y).toBeLessThan(0.4);
+    h.at.face = wave; h.at.vz = 6;
+    const ride = () => { h.at.y = wave(0, h.at.z + h.at.vz / 60) - 0.8; };
+    h.go(1, ride);
+    h.go(4, () => {
+      ride();
+      const p = h.where('hips');
+      expect(Math.abs(p.y - (wave(0, p.z) - 0.13)), `at ${p.z.toFixed(1)}`).toBeLessThan(0.2);
+    });
+    expect(h.where('head').z - h.where('hips').z).toBeGreaterThan(0.3);
+  });
+
+  it('points the way it dives', () => {
+    const h = swim(() => 6);
+    Object.assign(h.at, { vz: 3, vy: -4 });
+    h.go(1.5);
+    expect(h.where('head').y).toBeLessThan(h.where('hips').y - 0.1);
+  });
+
+  it('stands up to strike, and swims on after', () => {
+    const h = swim();
+    h.at.vz = 5;
+    h.go(1);
+    h.body.act('fire');
+    h.go(0.3);
+    expect(h.where('head').y).toBeGreaterThan(h.where('hips').y + 0.4);
+    h.go(2.5);
+    expect(h.where('head').y).toBeLessThan(h.where('hips').y + 0.3);
+  });
+});
+
 it('plants a foot on whatever ground is under it', () => {
   const h = hero(), slope = (x, z) => z * 0.35;
   h.at.floor = slope;
   h.at.z = 2; h.at.y = slope(0, 2);
   h.go(1);
   for (const f of FEET) { const p = h.where(f); expect(p.y - slope(p.x, p.z), f).toBeCloseTo(0.09, 1); }
+});
+
+it('brings a foot that a landing left wide back under it, with a step and not a slide', () => {
+  const DT = 1 / 60, h = hero(), rest = hero();
+  rest.go(1.5);
+  Object.assign(h.at, { ground: false, vy: 6 });
+  h.go(0.4, () => { h.at.vy -= 32 * DT; h.at.y = Math.max(0, h.at.y + h.at.vy * DT); });
+  Object.assign(h.at, { ground: true, vy: 0, y: 0 });
+  h.go(0.3);
+  let slid = 0;
+  const was = FEET.map((f) => h.where(f).clone());
+  h.go(3, () => FEET.forEach((f, i) => { const p = h.where(f); if (Math.max(p.y, was[i].y) < 0.1) slid = Math.max(slid, Math.hypot(p.x - was[i].x, p.z - was[i].z) / DT); was[i].copy(p); }));
+  for (const f of FEET) { const a = h.where(f), b = rest.where(f); expect(Math.hypot(a.x - b.x, a.z - b.z), f).toBeLessThan(0.09); }
+  expect(slid, 'a planted sole slid, m/s').toBeLessThan(1.2);
 });
 
 it('lays its soles on the slope it stands on, and keeps them level on a step and beside a wall', () => {
@@ -83,6 +137,13 @@ it('lays its soles on the slope it stands on, and keeps them level on a step and
     for (const i of [0, 1]) expect(none[i].up.angleTo(flat[i].up), FEET[i]).toBeLessThan(0.12);
   }
   for (const i of [0, 1]) expect(toes((x) => (x > 0 ? Infinity : 0))[i].y).toBeCloseTo(flat[i].y, 1);
+  // At the edge of a paving, wherever it runs between the feet: it stands on both legs, not on one with the other knee up.
+  for (const edge of [2.02, 2.08, 2.14]) {
+    const h = hero(), level = hero();
+    Object.assign(h.at, { z: 2, y: 0.05, floor: (x, z) => (z > edge ? -0.22 : 0) }); level.at.z = 2;
+    h.go(1); level.go(1);
+    expect(h.where('hips').y - 0.05, `edge ${edge}`).toBeCloseTo(level.where('hips').y, 1);
+  }
   // On a ship's deck, two metres over the bed of the bay.
   const h = hero();
   Object.assign(h.at, { y: 2, floor: (x, z) => z * 0.35 });
@@ -180,6 +241,25 @@ it('never turns an arm or a leg half round about itself from one frame to the ne
     });
   }
   expect(spins).toEqual([]);
+});
+
+it('keeps the second fist on the shaft from one blow into the next, and at a hit', () => {
+  const h = hero(joinMotion(pack('hero-life'), pack('hero'), pack('hero-cast'), pack('hero-hammer')));
+  h.at.fight = true;
+  h.go(0.6);
+  // Where the left hand is in the right one's eyes: it may slide along the shaft, never leave it.
+  const shaft = new Vector3(0, 0, 0), off = [];
+  const see = () => {
+    const R = h.root.getObjectByName('hand_R'), l = R.worldToLocal(h.where('grip_L')).sub(R.getObjectByName('grip_R').position);
+    off.push(l.addScaledVector(shaft, -l.dot(shaft)).length());
+  };
+  shaft.fromArray(fists().R.shaft).normalize();
+  h.go(0.2, see);
+  h.body.play('light1', { blend: 85 }); h.go(0.5, see);
+  h.body.play('light2', { blend: 85 }); h.go(0.5, see);
+  h.body.flinch('hurtF', 1); h.go(0.2, see);
+  h.body.play('light3', { blend: 85 }); h.go(0.6, see);
+  expect(Math.max(...off)).toBeLessThan(0.06);
 });
 
 describe('a move played by name', () => {

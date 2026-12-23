@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
-import { releaseOverCap } from '../game/allegiance.ts';
+import { bound, releaseOverCap } from '../game/allegiance.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { squadOrders, ALLY_DPS_HIT } from '../game/squadAI.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
@@ -41,7 +41,7 @@ export function SquadAISystem() {
     const store = useGameStore.getState();
     // R1.4: the cap is an invariant held every tick, so ANY way the cap falls (a respec refunding Pack
     // Warden or Warden Bulwark, a load) shrinks the squad — not only the snare gate that stops new binds.
-    releaseOverCap(ecs, alliesQuery.entities, store.getVerbMods().squadCap);
+    releaseOverCap(ecs, bound(alliesQuery.entities), store.getVerbMods().squadCap);
     if (alliesQuery.entities.length === 0) return;
     const p = me();
     const now = state.clock.elapsedTime;

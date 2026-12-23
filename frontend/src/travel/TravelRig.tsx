@@ -5,6 +5,7 @@
 //               embers over a relit shrine, wisps in the wind before the watchtower.
 //   HookLine    in the world: the hook's line and claw, and the mark on what it would bite.
 // Everything reads travelPose transiently; nothing here re-renders in flight.
+import { fightLook } from '../fight/fightView.ts';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -51,8 +52,8 @@ export function TravelView() {
     const dt = worldDelta(delta);
     const flying = travelPose.mode === 'glide';
     out.current = flying ? Math.min(1, out.current + dt / 0.32) : Math.max(0, out.current - dt / 0.18);
-    root.current.visible = out.current > 0;
-    if (out.current <= 0) return;
+    root.current.visible = out.current > 0 && fightLook.out < 0.35; // from behind it is over the hero's own body (fight/FightHero.tsx)
+    if (!root.current.visible) return;
     const time = worldNow() / 1000;
     state.camera.getWorldQuaternion(_cam);
     _e.set(travelPose.path * 0.45 + 0.06, travelPose.heading, travelPose.bank * 0.5);

@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
-import { render, act } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, act, cleanup } from '@testing-library/react';
 import { Compass } from '../../src/ui/Compass.jsx';
 import { COMPASS_PRIORITY, PINNED_KINDS } from '../../src/ui/compassLayout.js';
 import { SIEGE_SLOTS, CHEST_SLOTS } from '../../src/ui/compassMarkers.js';
+import * as layout from '../../src/ui/compassLayout.js';
+import { Matrix4 } from 'three';
+import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // A RE-RENDER OF THE COMPASS WRITES NOTHING UNDER ITS STRIP. Its props (the chests, the boss system) change identity
 // with every App render, and when the slots were rendered inline each of those re-renders made React 19 re-apply the
@@ -41,5 +44,35 @@ describe('the compass strip under a re-render', () => {
     for (const kind of PINNED_KINDS) {
       expect(container.querySelectorAll(`[data-compass-label="${kind}"] [data-compass-chevron]`).length, `${kind}'s chevron cells`).toBe(count(kind));
     }
+  });
+
+  // The strip is worked out for every frame the game draws: 7 KB of garbage each, and a label's width read back makes the
+  // browser lay the page out in the middle of the frame.
+  it('costs nothing while the player stands, and no measuring as the metres count down', () => {
+    cleanup(); // the strips above still tick on the page's own clock
+    let now = 1000;
+    const frames = [];
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.stubGlobal('requestAnimationFrame', (fn) => frames.push(fn));
+    const frame = (n = 1) => { for (; n > 0; n--) { now += 16; for (const fn of frames.splice(0)) fn(now); } };
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600);
+    const widths = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(40);
+    const laid = vi.spyOn(layout, 'layoutCompass');
+    useGameStore.setState({ gameCamera: { matrixWorld: new Matrix4() }, playerPosition: { x: 60, y: 30, z: 0 }, spineViews: null, missionHere: null });
+    const { container, unmount } = render(<Compass />);
+    try {
+      const words = () => [...container.querySelectorAll('[data-followed="true"]')].map((n) => n.textContent).join();
+      frame(2);
+      expect(words(), 'SETUP: a place is followed, with its distance').toMatch(/\d/);
+      laid.mockClear();
+      frame(60);
+      expect(laid.mock.calls.length, 'laid out a second time each frame, standing still').toBeLessThanOrEqual(8);
+      const before = words();
+      widths.mockClear();
+      for (let i = 0; i < 20; i++) { useGameStore.setState({ playerPosition: { x: 60 - i / 2, y: 30, z: i / 4 } }); frame(); }
+      expect(words()).not.toBe(before);
+      expect(laid.mock.calls.length, 'SETUP: walking moves the strip').toBeGreaterThan(20);
+      expect(widths.mock.calls.length, 'the page laid out again for a number as wide as the last').toBe(0);
+    } finally { unmount(); vi.unstubAllGlobals(); vi.restoreAllMocks(); }
   });
 });

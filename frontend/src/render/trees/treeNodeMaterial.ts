@@ -6,6 +6,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import type { FoliageTextures } from './foliage.ts';
+import type { Float, Tint, Vec3 } from '../../types/nodes.ts';
 import { windAt, windTime } from '../windNode.js';
 import { cloudShadeNode } from '../landNodes.js';
 import { skyFrameRef, sunDirRef, cloudCoverRef } from '../mood.js';
@@ -14,8 +15,6 @@ import { skyFrameRef, sunDirRef, cloudCoverRef } from '../mood.js';
 // tree is comes in three instanced vectors: `treeAt` its foot and size, `treeTurn` its heading and lean, `treeLook` its
 // hue, its value, a phase of its own and which share of a cross-fade it draws (render/trees/forest.ts).
 
-type Float = Node<'float'>;
-type Vec3 = Node<'vec3'>;
 /** What the light falls on: how much of a leaf it is, the sun it lets through, the sky it sees, and the key light's own colour. */
 export interface TreeSurface { leaf: Float; through: Float; ao: Float; key: Vec3 }
 
@@ -85,6 +84,18 @@ const SHADED = vec3(0.62, 0.35, 0.7);
 /** `layers`: { detail, relief }, treeGeometry.js leafTexture's. */
 export class TreeNodeMaterial extends NodeMaterial {
   declare surface: TreeSurface;
+  uniforms = {
+    keyDir: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.fromArray(skyFrameRef.current.keyDir).normalize()),
+    keyLight: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.keyColor).multiplyScalar(skyFrameRef.current.keyIntensity)) as unknown as Tint,
+    sunDir: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.copy(sunDirRef.current)),
+    haze: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.skyHorizon)) as unknown as Tint,
+    cover: uniform(1).onFrameUpdate(() => cloudCoverRef.current),
+    wine: uniform(new THREE.Color(1, 1, 1)).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.leaf)) as unknown as Tint, // a red moon's night takes the green out
+    // render/TreeField.jsx writes these two: the frames drawn, and the cloud shadows' clock, the terrain's own.
+    tick: uniform(0),
+    time: uniform(0),
+  };
+
   constructor(layers: FoliageTextures) {
     super();
     this.name = 'trees (node)';
@@ -93,17 +104,6 @@ export class TreeNodeMaterial extends NodeMaterial {
     this.fog = true;
     this.side = THREE.DoubleSide;
     this.shadowSide = THREE.DoubleSide;
-    this.uniforms = {
-      keyDir: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.fromArray(skyFrameRef.current.keyDir).normalize()),
-      keyLight: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.keyColor).multiplyScalar(skyFrameRef.current.keyIntensity)),
-      sunDir: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.copy(sunDirRef.current)),
-      haze: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.skyHorizon)),
-      cover: uniform(1).onFrameUpdate(() => cloudCoverRef.current),
-      wine: uniform(new THREE.Color(1, 1, 1)).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.leaf)), // a red moon's night takes the green out
-      // render/TreeField.jsx writes these two: the frames drawn, and the cloud shadows' clock, the terrain's own.
-      tick: uniform(0),
-      time: uniform(0),
-    };
     this.compose(layers);
   }
 

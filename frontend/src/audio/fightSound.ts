@@ -10,6 +10,7 @@
  *   the after  what comes off it: straw, splinters, a ring. It starts as the hold ends, when the picture moves again.
  * Force sets all of it, damage none of it, as in the fight itself.
  */
+import { HOLD_MS } from '../fight/holds.ts';
 import type manifest from './fightManifest.json';
 
 export type Grain = keyof typeof manifest.voices;
@@ -59,8 +60,8 @@ export function swingSound(weapon: Weapon, weight: Weight = 'light'): Sound {
 }
 
 // ---- contact ---------------------------------------------------------------------------------------------------------
-/** Milliseconds both fighters hold still on contact (the fight's own table): the low end fills it, the after breaks it. */
-export const HOLD_MS: Readonly<Record<Force, number>> = { 1: 35, 2: 60, 3: 120, 4: 185, 5: 240 };
+// Milliseconds both fighters hold still on contact, the fight's own table: the low end fills it, the after breaks it.
+export { HOLD_MS };
 
 /**
  * What a force sounds like. Every blow is as big as it can be made (Kevin chose the version that went too far), so a heavy one

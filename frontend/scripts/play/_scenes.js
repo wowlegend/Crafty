@@ -97,6 +97,8 @@ async function freshDuel(seed, stepMs) {
 function outfit({ level, weapon }) {
   for (let i = 0; i < 200 && S().level < level; i++) S().grantXP?.(50, 'test');
   if (weapon) useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon } }));
+  // By level eight the forge and the crates have dressed them.
+  if (level >= 8) useGameStore.setState((s) => ({ equipment: { ...s.equipment, head: 'Iron Helmet', chest: 'Iron Chestplate', boots: 'Iron Boots' } }));
   // What a player of that level has been given (arms/verbGifts.ts), and the Hearth's gift of the roar.
   const given = Object.fromEntries(VERB_LEVELS.filter(([at]) => level >= at).map(([, id]) => [id, 1]));
   if (level > 1) useGameStore.setState((s) => ({ unlockedTalents: { wildheart_roar: 1, ...given, ...s.unlockedTalents } }));
@@ -254,7 +256,7 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
   const result = { won: !!S().bossDefeated, bossLeft: Math.round(S().bossHealth), phases: phases.map((q) => q && { sec: r1(q.sec), reach: +(q.reach / q.sec).toFixed(2), down: r1(q.down), strain: q.strain }), moves, hurtBy, ...out };
   S().setBossEncounter({ health: 0, active: false, defeated: false, tier: 0 });
   await settle(3500, stepMs);
-  useGameStore.setState({ victoryPending: false, gameWon: false });
+  useGameStore.setState({ endingPending: false, gameWon: false });
   return result;
 }
 

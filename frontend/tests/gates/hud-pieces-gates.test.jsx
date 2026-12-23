@@ -18,9 +18,8 @@ import { TargetFrame } from '../../src/ui/TargetFrame.jsx';
 import { BossHealthBar } from '../../src/ui/BossHealthBar.jsx';
 import { leadQuest } from '../../src/QuestSystem.jsx';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
-import { EMBER_MAX, GRAB_COST, IMBUE_COST, SNARE_COST, ROAR_COST } from '../../src/game/ember.js';
+import { EMBER_MAX } from '../../src/game/ember.js';
 import { ownsTouch } from '../../src/input/touchOwnership.js';
-import { claimHudTick, emitHudTick } from '../../src/ui/hudTicker.js';
 
 const S = () => useGameStore.getState();
 const set = (patch) => act(() => useGameStore.setState(patch));
@@ -63,35 +62,37 @@ describe('the vitals', () => {
     expect(lit(), 'a full fire is cut off at its tip').toMatch(/^inset\(-/);
   });
 
-  const ALL = { voidhand_grasp: 1, elemancer_imbue: 1, soulbind_snare: 1, wildheart_roar: 1 };
-  const verbs = () => screen.queryAllByTestId('ember-verb').map((el) => [el.dataset.verb, el.textContent, Number(el.dataset.cost), el.dataset.lit]);
-  it('each unlocked verb has a round with its key, lit once the fire pays for it; a thumb screen has them on its own ring', () => {
-    set({ ember: 30, unlockedTalents: {} });
-    const { rerender } = render(<Vitals gameSystems={FULL} />);
-    expect(verbs()).toEqual([]);
-    set({ unlockedTalents: ALL });
-    expect(verbs()).toEqual([['grab', 'V', GRAB_COST, 'true'], ['imbue', 'Z', IMBUE_COST, 'true'], ['snare', 'X', SNARE_COST, 'false'], ['roar', 'R', ROAR_COST, 'false']]);
-    isTouchUIMode.mockReturnValue(true);
-    act(() => window.dispatchEvent(new Event('resize')));
-    rerender(<Vitals gameSystems={FULL} />);
-    expect(verbs()).toEqual([]);
+  const keys = () => [...screen.getByTestId('powers').querySelectorAll('.power')].map((el) => [el.dataset.testid, el.textContent, el.dataset.lit]);
+  const book = (b) => set({ runeBook: { ...useGameStore.getInitialState().runeBook, ...b } });
+  it('each element in hand has a round with its key, dark while the mana is short for it, and the one last thrown is bright', () => {
+    set({ mana: 100, ember: 30, activeSpell: 'iceball' });
+    book({ open: ['fire', 'frost', 'storm'] });
+    render(<Vitals gameSystems={FULL} />);
+    expect(keys()).toEqual([['element-fire', '1', 'true'], ['element-frost', '2', 'true'], ['element-storm', '3', 'true']]);
+    expect([...document.querySelectorAll('[data-inhand="true"]')].map((el) => el.dataset.testid)).toEqual(['element-frost']);
+    set({ mana: 9 });
+    expect(keys().map(([, , lit]) => lit)).toEqual(['false', 'true', 'false']);
   });
 
-  it('a verb on cooldown is swept from the ticker, and an unchanged cooldown writes nothing', () => {
-    const release = claimHudTick();
-    set({ ember: 100, unlockedTalents: ALL, abilityCooldowns: { grab: { remaining: 2, duration: 4, ready: false } } });
+  it('the full fire shows the key that wakes the Heart, and a rune to choose shows the key to its page', () => {
+    set({ ember: EMBER_MAX });
+    book({ owed: ['spell', 'heavy'] });
     render(<Vitals gameSystems={FULL} />);
-    act(() => emitHudTick(10));
-    const sweep = document.querySelector('[data-verb="grab"] .power-sweep');
-    expect([sweep.style.opacity, sweep.style.getPropertyValue('--sweep')]).toEqual(['1', '0.50']);
-    const write = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty');
-    act(() => { emitHudTick(20); emitHudTick(30); });
-    expect(write).not.toHaveBeenCalled();
-    set({ abilityCooldowns: { grab: { remaining: 0, duration: 4, ready: true } } });
-    act(() => emitHudTick(40));
-    expect(sweep.style.opacity).toBe('0');
-    write.mockRestore();
-    release();
+    expect(screen.getByTestId('awaken-key').textContent).toBe('R');
+    const waiting = screen.getByTestId('rune-waiting');
+    expect(waiting.textContent).toBe('K2');
+    fireEvent.click(waiting);
+    expect(useGameStore.getState().showPowers).toBe(true);
+    set({ showPowers: false, ember: 60 });
+    expect(screen.queryByTestId('awaken-key')).toBeNull();
+  });
+
+  it('a thumb screen has the elements on its own button, and keeps the rune to choose', () => {
+    isTouchUIMode.mockReturnValue(true);
+    set({ ember: EMBER_MAX });
+    book({ open: ['fire', 'frost'], owed: ['spell'] });
+    render(<Vitals gameSystems={FULL} />);
+    expect(keys().map(([id]) => id)).toEqual(['rune-waiting']);
   });
 
   it('the powers and the clue take no room until one is given', () => {

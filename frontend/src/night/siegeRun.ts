@@ -21,8 +21,9 @@ import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.ts';
 import {
   type HornRow, type March, type Member, type NightPlan, type Pace, type Wave,
-  planNight, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, routPoint,
+  planNight, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, routPoint, toughness, fierceness,
 } from './siegeDirector.ts';
+import { type Might, NOVICE, mightOf } from './might.ts';
 import { scaledStats } from './encounters.ts';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
@@ -30,7 +31,7 @@ import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFla
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { wayToFire } from '../world/villageWays.js';
 import { simStream } from '../game/simRandom.ts';
-import { act, leadsWorld, net, onAct } from '../net/role.ts';
+import { act, isNumber, leadsWorld, net, onAct } from '../net/role.ts';
 import { players as everyone } from '../net/players.ts';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
@@ -67,6 +68,8 @@ export interface SiegeDeps extends Pick<StoreApi<GameState>, 'getState' | 'setSt
   landScore: (bearing: number) => number;
   emit: typeof emit;
   lend?: (night: number) => void;
+  /** How strong whoever is here is; a beginner when absent. */
+  might?: () => Might;
   /** The Hearth's drain per marcher-second; night/hearthFlame.ts FLAME_DRAIN when absent. */
   flameDrain?: number;
 }
@@ -76,7 +79,7 @@ interface Queued { wave: Wave; member: Member; group: Company; at: number }
 
 /** A siege director over `deps`. Each thing it does is idempotent where the clock can repeat it. */
 export function createSiegeDirector(deps: SiegeDeps) {
-  const { getState, setState, mobs, spawn, players, now, rng, landScore, emit: send, lend = () => {} } = deps;
+  const { getState, setState, mobs, spawn, players, now, rng, landScore, emit: send, lend = () => {}, might = () => NOVICE } = deps;
   let plan: NightPlan | null = null;
   let pace: Pace | null = null;
   let queue: Queued[] = []; // waiting for a place, `at` the world time it comes
@@ -151,7 +154,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
   };
 
   /** Place one member of the queue: beside its own group, else on its side, else on the other, else anywhere round. */
-  const stand = ({ sectors, tough, fierce }: NightPlan, { wave, member, group }: Queued) => {
+  const stand = ({ night, sectors }: NightPlan, { wave, member, group }: Queued) => {
     const list = players();
     const prey = list[group.turn % list.length];
     const roaming = far(prey, HOME) > ROAM.away;
@@ -168,8 +171,9 @@ export function createSiegeDirector(deps: SiegeDeps) {
     group.angle ??= got.angle;
     const { mob } = got;
     const stats = scaledStats(member.type, zoneTier(mob.position.x, mob.position.z), member.elite);
-    mob.health = mob.maxHealth = Math.round(stats.health * tough);
-    mob.damage = Math.round(stats.damage * fierce);
+    const { hit, hold } = might();
+    mob.health = mob.maxHealth = Math.round(stats.health * toughness(night, hit));
+    mob.damage = Math.round(stats.damage * fierceness(night, hold));
     tracks.set(mob.id, null);
     return mob;
   };
@@ -400,6 +404,7 @@ export function startSiegeDirector() {
       const living = everyone().filter((p) => p.alive);
       return living.length ? living : [store.getState().playerPosition ?? HOME];
     },
+    might: () => mightOf(store.getState(), everyone()),
     now: worldNow,
     rng: simStream('siege'),
     landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),
@@ -419,8 +424,9 @@ export function startSiegeDirector() {
     on(EVENTS.risen, (kind, x, z) => { act('night.risen', { x, z }); }),
     // The siege is the leader's, and so is its word on where a light burns: a friend who fell is still seen where they lay.
     onAct('night.risen', (at) => {
-      if (!Number.isFinite(at?.x) || !Number.isFinite(at?.z)) return;
-      if (litLights(store.getState()).some((l) => Math.hypot(l.x - at.x, l.z - at.z) < SHRINE_RISE_M + 2)) director.rout(at.x, at.z);
+      const { x, z } = at ?? {};
+      if (!isNumber(x) || !isNumber(z)) return;
+      if (litLights(store.getState()).some((l) => Math.hypot(l.x - x, l.z - z) < SHRINE_RISE_M + 2)) director.rout(x, z);
     }),
   ];
   const timer = setInterval(() => {

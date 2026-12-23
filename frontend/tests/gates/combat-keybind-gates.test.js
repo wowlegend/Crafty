@@ -85,14 +85,14 @@ describe('the liveness gate is inside the router, not left to the caller', () =>
 });
 
 describe('both keys are ADVERTISED, so a player can find them', () => {
-  it('keyMap teaches F = Cast and T = Melee', () => {
+  it('keyMap teaches F = throw an element and T = Melee', () => {
     // Driven off the real table rather than grepped out of its source. Two live keybinds once shipped
     // advertised nowhere at all (8a5e008); the keyMap suite gates that correspondence in both directions,
     // and this pins the two rows this binding change created.
     const byCode = Object.fromEntries(KEY_MAP.filter((r) => r.code).map((r) => [r.code, r]));
     expect(byCode.KeyF, 'F is not advertised').toBeTruthy();
     expect(byCode.KeyT, 'T is not advertised').toBeTruthy();
-    expect(byCode.KeyF.label, `F is advertised as "${byCode.KeyF?.label}"`).toMatch(/cast/i);
+    expect(byCode.KeyF.label, `F is advertised as "${byCode.KeyF?.label}"`).toMatch(/throw/i);
     expect(byCode.KeyT.label, `T is advertised as "${byCode.KeyT?.label}"`).toMatch(/melee/i);
   });
 
@@ -103,7 +103,7 @@ describe('both keys are ADVERTISED, so a player can find them', () => {
     for (const [code, verb] of Object.entries(EXPRESS_VERBS)) {
       expect(byCode[code], `${code} routes to "${verb}" but is advertised nowhere`).toBeTruthy();
       expect(byCode[code].label.toLowerCase(),
-        `${code} routes to "${verb}" but is advertised as "${byCode[code].label}"`).toContain(verb);
+        `${code} routes to "${verb}" but is advertised as "${byCode[code].label}"`).toContain(verb === 'cast' ? 'throw' : verb);
     }
   });
 });

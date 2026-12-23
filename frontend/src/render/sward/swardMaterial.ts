@@ -6,7 +6,7 @@ import {
   positionPrevious, positionView, positionViewDirection, positionWorld, screenCoordinate, screenUV, select, smoothstep, textureLoad, uniform, vec2, vec3, vec4, overrideNodes, sign, abs, pow,
 } from 'three/tsl';
 import type { Vec3 } from '../../types/nodes.ts';
-import { CoverNodeMaterial, coverVaryings } from '../coverNodes.js';
+import { CoverNodeMaterial, coverVaryings } from '../coverNodes.ts';
 import { skyFrameRef } from '../mood.ts';
 import type { Sward } from './sward.ts';
 

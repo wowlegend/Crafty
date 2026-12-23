@@ -12,14 +12,19 @@ import { OUTLINE } from './characterStyle.ts';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './modelDecoder.ts';
-import { worldDelta, worldNow } from '../game/worldClock.ts';
-import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, swing, type CharacterInstance, type Skinned } from './characterInstance.ts';
+import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
+import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, type CharacterInstance, type Skinned } from './characterInstance.ts';
+import { FlatBones } from './flatBones.ts';
 import { isFrozen } from '../game/frost.ts';
 import { heldByIce } from '../game/freeze.ts';
+import { groundAt } from '../motion/ground.ts';
+import { bendIf } from '../fight/playerFight.ts';
+import { fightLook } from '../fight/fightView.ts';
+import { eyeOf } from './playerEye.ts';
+import { showsAs } from '../fight/seen.ts';
 import { canCrawl } from './crawling.ts';
 import { isCreatureType } from '../game/creatureIds.ts';
 import { recordingOf } from '../motion/recordings.ts';
-import { useGameStore } from '../store/useGameStore.jsx';
 import { useShadersBuilt } from './useShadersBuilt.js';
 import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
@@ -44,10 +49,12 @@ interface Memory { x: number; z: number; mps: number; met: boolean; waved: numbe
 const _at = new THREE.Vector3();
 const _to = new THREE.Vector3();
 
-// Past NEAR_M from the eye the loose parts hold still; past FAR_M a body takes every third frame's step.
+// Past NEAR_M from the eye the loose parts hold still; past FAR_M, or where neither it nor its shadow has been drawn for some frames, a
+// body takes every third frame's step.
 const NEAR_M = 24;
 const DETAIL_M = 20; // past it a baked body draws its far copy; its shadow always does
 const FAR_M = 48;
+const UNSEEN = 4;
 // Faster than anything runs: a body that was put somewhere else did not run there.
 const FASTEST_MPS = 26;
 // How near something has to be for a body to watch it: a neighbour greets you, a hunter never takes its eyes off you.
@@ -113,9 +120,10 @@ interface Props { gltf: GLTF; motion?: Motion | null; outline?: boolean; eyes?: 
 
 export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = true, entity = null, onReady }: Props) => {
   const inst = useMemo(() => {
-    const i = makeCharacterInstance(gltf, motion) as Omit<CharacterInstance, 'meshes'> & { meshes: Part[]; body: Skinned; far?: boolean }; // finished below
+    const i = makeCharacterInstance(gltf, motion) as Omit<CharacterInstance, 'meshes'> & { meshes: Part[]; body: Skinned; far?: boolean; unseen: number }; // finished below
     // Only bones are left in it, and the renderer walks what is visible in every pass: some 700 joints on a full night.
     i.root.visible = false;
+    i.unseen = 0;
     // The meshes are drawn below as JSX so they can wear the toon material; their bones stay in the copied tree.
     for (const m of i.meshes) {
       m.mesh.removeFromParent();
@@ -125,14 +133,15 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       // One generous sphere for the life of the body: left null, three skins every vertex on the CPU to find it.
       m.sphere = new THREE.Sphere(center.clone(), radius * 1.7 + 0.4);
       const geometry = m.mesh.geometry;
-      m.drawn = () => drawAs(geometry, i.far ? 'far' : 'near');
-      m.shaded = () => drawAs(geometry, 'far');
+      m.drawn = () => { i.unseen = 0; drawAs(geometry, i.far ? 'far' : 'near'); };
+      m.shaded = () => { i.unseen = 0; drawAs(geometry, 'far'); };
       if (m.real) m.lift = Math.min(6, (BLOOM_THRESHOLD * 1.25) / Math.max(0.05, gltf.scene.userData.glow || 1));
       if (m.part === 'glow') m.glow = new THREE.Color(1, 1, 1).multiplyScalar(glowGain(m.mesh));
     }
     i.body = i.meshes.find((m) => m.part === 'body')!.mesh;
+    if (entity) showsAs(entity, i.root, () => i.recorded?.body.clip?.name ?? null);
     return i;
-  }, [gltf, motion]);
+  }, [gltf, motion, entity]);
   const rootRef = useRef<THREE.Group>(null);
   const crustRef = useRef<THREE.SkinnedMesh>(null);
   const realRef = useRef<(Skinned | null)[]>([]);
@@ -154,7 +163,9 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const eye = state.camera.position;
     const far = _at.distanceTo(eye);
     inst.far = far > DETAIL_M;
-    if (far > FAR_M) {
+    // One who stands in the picture's own eye, behind the hero, is not drawn.
+    if (built) root.visible = !(fightLook.out > 0.5 && far < 1.25);
+    if (far > FAR_M || ++inst.unseen > UNSEEN) {
       me.skipped += dt;
       if (++me.frame % 3) return;
       dt = me.skipped;
@@ -168,6 +179,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       me.x = _at.x;
       me.z = _at.z;
     }
+    // Held where the player's blade met it, and by nobody else.
+    if ((entity?.heldUntil ?? 0) > performance.now()) dt *= 0.03;
     const wnow = worldNow();
     if (isFrozen(entity, wnow) || heldByIce(entity, wnow)) return; // ice holds the pose it was caught in
     // The entity is the mob's live record (read here, never subscribed): its stamps say which clip holds.
@@ -179,7 +192,12 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     }
     for (const m of realRef.current) if (m) m.material.envMapIntensity = skyLevel.value * SKY;
     let pose = null, dying = false;
-    if (inst.crawling) dying = stepCrawlingCharacter(inst, inst.crawling, entity, dt, performance.now(), wnow, far < DETAIL_M ? useGameStore.getState().getMobFloor : null);
+    const bend = bendIf(entity);
+    if (entity && inst.felled?.step(entity, dt, bend, inst.bones)) {
+      inst.flat.place(far < NEAR_M ? root.matrixWorld : null, dt, 0.25);
+      return;
+    }
+    if (inst.crawling) dying = stepCrawlingCharacter(inst, inst.crawling, entity, dt, performance.now(), wnow, far < DETAIL_M ? groundAt : null);
     else if (inst.recorded) dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
     else {
       pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
@@ -188,10 +206,11 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       stepCharacter(inst, dt, me.mps, pose);
       dying = pose?.clip === 'death';
     }
-    if (far > FAR_M) return;
+    if (bend && !bend.still) { bend.step(dt, realDelta(frameDelta)); bend.lay(inst.bones, 1, !!inst.recorded); }
+    if (far > FAR_M) { inst.flat.place(null, dt); return; }
     const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && !(pose?.clip === 'work');
-    lookAt(inst, dt, watching ? root.worldToLocal(_to.copy(eye)) : null, inst.headY);
-    if (far < NEAR_M) swing(inst, dt, dying ? 0.25 : 1);
+    lookAt(inst, dt, watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null, inst.headY);
+    inst.flat.place(far < NEAR_M ? root.matrixWorld : null, dt, dying ? 0.25 : 1);
   });
 
   return (
@@ -208,7 +227,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
             geometry={mesh.geometry}
             skeleton={mesh.skeleton}
             boundingSphere={sphere}
-            onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
+            onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
           >
             <meshBasicMaterial vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
           </skinnedMesh>
@@ -225,7 +244,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
           receiveShadow
           onBeforeRender={drawn}
           onBeforeShadow={shaded}
-          onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
+          onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
         >
           {real
             ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity?.type ?? '') : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : lift} />

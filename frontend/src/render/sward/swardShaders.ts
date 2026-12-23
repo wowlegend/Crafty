@@ -1,7 +1,7 @@
 import { WIND_DIR } from '../wind.ts';
-import { COVER_SIZE } from '../coverMap.js';
-import { BEND_SLOTS } from '../../game/grassBend.js';
-import { WAKE } from '../grassPatch.js';
+import { COVER_SIZE } from '../coverMap.ts';
+import { BEND_SLOTS } from '../../game/grassBend.ts';
+import { WAKE } from '../grassPatch.ts';
 
 /** Metres between tufts, and how many a side the field round the eye holds; two layers of them, the tall and what fills in at its foot, and round both a
  *  field of wider tufts further apart. */

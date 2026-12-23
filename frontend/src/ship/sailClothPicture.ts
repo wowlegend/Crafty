@@ -1,6 +1,7 @@
 // sailClothPicture.ts: the ship's sails in other colours, and a ghost's. All are painted in memory from the one picture she loads
 // (textures/sails-color.webp: cream cloth, red dye, a mark in ink), so a new suit of sails costs no download and no shader.
 import * as THREE from 'three';
+import { PaintedTexture } from '../render/paintedTexture.ts';
 
 type RGB = readonly [number, number, number];
 /** Where each cloth lies on the picture, of 1024 (sailCloth.js BOX), and how much of it a ghost has lost. */
@@ -50,9 +51,9 @@ function noise(x: number, y: number): number {
 }
 
 /** Take the picture apart into cloth, dye and ink, and put it together from others. `keep` answers how much of a pixel is left. */
-function repaint(picture: THREE.Texture, dye: Dye, keep: ((x: number, y: number, t: number, loss: number) => number) | null): THREE.CanvasTexture {
-  const c = document.createElement('canvas'); c.width = c.height = PX;
-  const g = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
+function repaint(picture: THREE.Texture, dye: Dye, keep: ((x: number, y: number, t: number, loss: number) => number) | null): PaintedTexture {
+  const out = new PaintedTexture(PX, PX), g = out.ctx;
+  if (!g) return out;
   g.drawImage(picture.image as CanvasImageSource, 0, 0, PX, PX);
   const im = g.getImageData(0, 0, PX, PX), d = im.data;
   for (const [x0, y0, x1, y1, loss] of CLOTHS) for (let y = y0; y < y1; y++) {
@@ -66,8 +67,8 @@ function repaint(picture: THREE.Texture, dye: Dye, keep: ((x: number, y: number,
   }
   g.putImageData(im, 0, 0);
   dye.more?.(g);
-  const out = new THREE.CanvasTexture(c);
-  out.flipY = false; out.colorSpace = THREE.SRGBColorSpace; out.anisotropy = 8; out.wrapS = THREE.RepeatWrapping;
+  out.anisotropy = 8; out.wrapS = THREE.RepeatWrapping;
+  out.take(true);
   return out;
 }
 

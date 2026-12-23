@@ -93,7 +93,19 @@ describe('what a night brings', () => {
     }
     expect(toughness(9)).toBeGreaterThan(toughness(1));
     expect(toughness(400)).toBe(toughness(100));
-    expect([fierceness(1), fierceness(5) > 1.5, fierceness(400) < 3]).toEqual([1.5, true, true]);
+    expect(fierceness(5)).toBeGreaterThan(fierceness(1));
+    expect(fierceness(400)).toBeLessThan(3);
+  });
+
+  it('meets the players it finds: a stronger one has more to cut through, and is still the stronger for it', () => {
+    expect(toughness(1, 1)).toBe(2);
+    for (const night of [1, 3, 8]) {
+      const [one, two] = [toughness(night, 4), toughness(night, 8)];
+      expect(two).toBeGreaterThan(one);
+      expect(two / 8, 'fewer blows for twice the blade').toBeLessThan(one / 4);
+      expect(fierceness(night, 4) / 4, 'and a smaller part of a bigger bar').toBeLessThan(fierceness(night, 2) / 2);
+    }
+    expect(toughness(8, 1), 'late nights ask something of whoever stayed weak').toBeGreaterThan(2 * toughness(1, 1));
   });
 });
 

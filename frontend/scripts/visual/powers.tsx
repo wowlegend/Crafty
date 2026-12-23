@@ -1,5 +1,5 @@
 // The powers page alone, over a painted day, with a player to look at: no world, no renderer, up in a second.
-//   npx vite --port 4242, then http://localhost:4242/scripts/visual/powers.html?at=early|late|choice|pad|pad-pick|pad-full|view&zh
+//   npx vite --port 4242, then http://localhost:4242/scripts/visual/powers.html?at=early|late|choice|view&zh
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../src/theme/hud.css';
@@ -16,8 +16,8 @@ import { mergeStrings } from '../../src/night/nightStrings.js';
 import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
 import { HeartPage, RuneChoice } from '../../src/ui/powers/HeartPage.tsx';
 import { PanelTabs } from '../../src/ui/PanelTabs.jsx';
-import { FightPad } from '../../src/ui/touch/FightPadView.tsx';
-import { ViewRow, viewIcon, type View } from '../../src/ui/viewChoice.tsx';
+import { ViewRow, viewIcon } from '../../src/ui/viewChoice.tsx';
+import type { View } from '../../src/fight/viewPick.ts';
 import { Icon } from '../../src/ui/primitives/index.js';
 import { TOP_CLUSTER } from '../../src/ui/thumbCluster.js';
 import type { PowersView } from '../../src/ui/powers/roster.ts';
@@ -40,20 +40,13 @@ function Look() {
   return (
     <>
       <div className="menu-frame" />
-      <PanelTabs flags={{ showSpellUpgrades: true, gameStarted: true }} onSelect={() => {}} onClose={() => {}} />
+      <PanelTabs flags={{ showPowers: true, gameStarted: true }} onSelect={() => {}} onClose={() => {}} />
       <HeartPage view={view} onClose={() => {}} acts={{
         wear: (p, rune) => setView((v) => ({ ...v, places: { ...v.places, [p]: { ...v.places[p], rune } } })), wake: (heart) => setView((v) => ({ ...v, heart })) }} />
       {at === 'choice' && <RuneChoice offer={['pull-heavy', 'steel-heavy', 'wild-heavy']} owned={{ 'steel-heavy': 1 }} onTake={() => {}} />}
     </>
   );
 }
-const Pad = () => (
-  <div data-testid="powers-page" style={{ position: 'fixed', inset: 0, background: 'linear-gradient(180deg, #7fb2e0, #b9d2e0 45%, #7ea653 46%, #3f6a2a)' }}><div className="stick" style={{ position: 'fixed', left: '7%', bottom: '13%', width: 148, height: 148 }}><div className="stick-knob" style={{ transform: 'translate(-50%, -50%)' }} /></div>
-    {at === 'pad' ? <FightPad fight={false} use="talk" element="frost" open={['fire', 'frost', 'storm']} hook />
-      : at === 'pad-pick' ? <FightPad fight element="storm" open={['fire', 'frost', 'storm']} picking held="power" charge={0.65} hook />
-        : <FightPad fight element="fire" open={['fire', 'frost', 'storm', 'void']} awaken finish held="guard" hook />}
-  </div>
-);
 const Views = () => {
   const [view, pick] = useState<View>('behind');
   return (
@@ -63,4 +56,4 @@ const Views = () => {
     </div>
   );
 };
-createRoot(document.getElementById('root')!).render(at === 'view' ? <Views /> : at.startsWith('pad') ? <Pad /> : <Look />);
+createRoot(document.getElementById('root')!).render(at === 'view' ? <Views /> : <Look />);

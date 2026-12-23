@@ -194,7 +194,7 @@ export function touch(e: Mob, el: Element, w: World, by: By = 'player', amount =
     case 'void': {
       if (hanging(e, now) || holds(e.steadyUntil, now)) return null;
       if (!fill(e, el, amount, now)) return null;
-      if (isMighty(e) || !w.lift(e, HANG_MS, by)) { e.looseUntil = now + 5000; w.show('lift', e, { size: 0 }); return null; }
+      if (isMighty(e) || !w.lift(e, HANG_MS, by)) { w.show('lift', e, { size: 0 }); return null; }
       if (!lit(e, now)) e.stateSize = 1;
       e.liftedUntil = now + HANG_MS;
       e.steadyUntil = e.liftedUntil + FIRM_MS;
@@ -316,7 +316,8 @@ export function burst(e: Mob, w: World, way: Way, by: By = 'player', how: 'break
 /** What it holds as it walks: called a few times a second, `dt` world seconds since the last. */
 export function smoulder(e: Mob, w: World, dt: number) {
   const now = w.now();
-  if (holds(e.burnUntil, now) && bornOf(e) !== 'fire') w.hurt(e, w.blow(e.burnBy ?? 'world') * 0.22 * sizeOf(e) * dt, { el: 'fire', by: e.burnBy ?? 'world', quiet: true });
+  // A friend's fire wounds on the friend's screen, and the world's where the monster is run.
+  if (holds(e.burnUntil, now) && bornOf(e) !== 'fire' && e.burnBy !== 'friend' && !(e.remote && (e.burnBy ?? 'world') === 'world')) w.hurt(e, w.blow(e.burnBy ?? 'world') * 0.22 * sizeOf(e) * dt, { el: 'fire', by: e.burnBy ?? 'world', quiet: true });
   // Rule one, on legs: what burns lights what it brushes against.
   if (burning(e, now)) for (const m of w.near(e.position, 1.7, e)) if (!burning(m, now) && !iced(m, now)) touch(m, 'fire', w, e.burnBy ?? 'world', 0.35);
 }

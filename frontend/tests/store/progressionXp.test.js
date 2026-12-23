@@ -1,16 +1,16 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { xpForLevel, levelAttributes } from '../../src/game/progression.js';
+import { newBook } from '../../src/powers/book.ts';
 
 const reset = () => useGameStore.setState({
   level: 1, currentXP: 0, totalXP: 0,
   equipment: { head: null, chest: null, boots: null, weapon: null, offhand: null, relic: null },
-  talentPoints: 0, unlockedTalents: {},
+  talentPoints: 0, unlockedTalents: {}, runeBook: newBook(),
   playerHealth: 50, maxHealth: 150, mana: 50, maxMana: 120,
 });
 
-// A level pays exactly one talent point and no attribute points (DECISIONS 2026-10-28 W1-H item 6); its stats come from
-// the level itself (game/progression.js levelAttributes).
+// A level gives what powers/book.ts says, and its stats come from the level itself (game/progression.js levelAttributes).
 describe('store grantXP / level-up', () => {
   beforeEach(reset);
 
@@ -20,19 +20,17 @@ describe('store grantXP / level-up', () => {
     expect(s.level).toBe(1); expect(s.currentXP).toBe(50); expect(s.totalXP).toBe(50);
     expect(s.talentPoints).toBe(0);
   });
-  it('levels up at the threshold, carries overflow, and pays exactly one talent point and no attribute point', () => {
+  it('levels up at the threshold, carries overflow, and gives the level\'s element and its choice', () => {
     useGameStore.getState().grantXP(xpForLevel(1) + 30, 'test'); // 100 + 30
     const s = useGameStore.getState();
     expect(s.level).toBe(2); expect(s.currentXP).toBe(30); expect(s.totalXP).toBe(130);
-    expect(s.talentPoints, 'a level paid other than one talent point').toBe(1);
-    expect('attributes' in s, 'the store holds attribute points again').toBe(false);
-    expect('allocateAttribute' in s, 'hand allocation came back').toBe(false);
+    expect(s.runeBook).toMatchObject({ open: ['fire', 'frost'], owed: ['spell'] });
   });
-  it('pays one talent point per level across a multi-level grant', () => {
+  it('gives every level of a multi-level grant', () => {
     useGameStore.getState().grantXP(xpForLevel(1) + xpForLevel(2) + xpForLevel(3) + 10, 'big');
     const s = useGameStore.getState();
     expect(s.level).toBe(4); expect(s.currentXP).toBe(10);
-    expect(s.talentPoints).toBe(3);
+    expect(s.runeBook).toMatchObject({ open: ['fire', 'frost', 'storm'], owed: ['spell', 'heavy', 'dodge'] });
   });
   it('raises maxHealth and maxMana from the level\'s own stats and heals to the new max on level-up', () => {
     useGameStore.getState().grantXP(xpForLevel(1), 'ding'); // -> level 2
@@ -92,16 +90,16 @@ describe('talent ranks through the store (limits, prerequisites, unknown ids)', 
   });
 });
 
-describe('loadWorldData refunds stale talent ids (pre-A4 saves)', () => {
+describe('a save from before the powers', () => {
   beforeEach(() => useGameStore.setState({ terrainWorker: null, playerRigidBodyRef: null }));
-  it('drops non-tree ids on load and refunds their ranks into talentPoints', () => {
+  it('turns every rank and point it held into a choice of runes, those of talents long gone too', () => {
     useGameStore.getState().loadWorldData({
-      progression: { talentPoints: 1, unlockedTalents: { frost_shield: 2, voidhand_grasp: 1 } },
+      progression: { level: 1, talentPoints: 1, unlockedTalents: { frost_shield: 2, voidhand_grasp: 1 } },
       world_data: { blocks: [] }, player_data: { inventory: { blocks: {} }, stats: {} }, game_state: {},
     });
     const s = useGameStore.getState();
-    expect(s.unlockedTalents.frost_shield).toBeUndefined(); // stale dropped
-    expect(s.unlockedTalents.voidhand_grasp).toBe(1);        // valid kept
-    expect(s.talentPoints).toBe(3);                           // 1 + 2 refunded
+    expect([s.unlockedTalents, s.talentPoints]).toEqual([{}, 0]);
+    expect(s.runeBook.owed).toHaveLength(4);
+    expect(s.runeBook.open).toEqual(['fire', 'frost', 'storm', 'void']);
   });
 });

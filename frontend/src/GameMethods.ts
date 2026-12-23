@@ -16,7 +16,7 @@ import type { createPlacedCellColliders } from './world/placedCellColliders.js';
 export const DAMAGE_KINDS = ['physical', 'fireball', 'iceball', 'lightning', 'arcane'] as const;
 export type DamageKind = (typeof DAMAGE_KINDS)[number];
 /** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.js). */
-export type DamageSource = 'player' | 'player-dot' | 'ally' | 'friend' | 'hazard';
+export type DamageSource = 'player' | 'player-blade' | 'player-dot' | 'ally' | 'friend' | 'hazard';
 export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
 export type Tint = string | number | Color;
 
@@ -69,6 +69,8 @@ interface Methods {
   castPose(el: string): void;
   /** Send the player's own body up or down at once, metres a second (Components.jsx). */
   loft(speed: number): void;
+  /** Turn into the beast, as holding the roar's key does: false when the fire does not pay for it. */
+  roar(): boolean;
   /** Put the player's body, and its collider with it, at `p`: a power carries it. */
   carry(p: Point): void;
 

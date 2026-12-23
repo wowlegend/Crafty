@@ -39,7 +39,7 @@ async function mountSystems(page, camera) {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   const { game } = page;
   const parts = await Promise.all(Object.entries(SYSTEMS).map(async ([name, file]) => (await page.load(file))[name]));
-  const { SoundProvider } = await page.load('/src/SoundManager.jsx');
+  const { SoundProvider } = await page.load('/src/SoundManager.tsx');
   const { useDayNightClock } = await page.load('/src/game/useDayNightClock.ts');
   // What GameScene mounts with the friends' bodies (net/ui/CoopScene.jsx), at its own place in the frame.
   const Friends = () => { useFrame(() => { game.session.currentPlay()?.tick(); }, -9000); useDayNightClock({ isWorldBuilt: true }); return null; };
@@ -47,9 +47,8 @@ async function mountSystems(page, camera) {
   const root = createRoot(canvas);
   const gl = { domElement: canvas, shadowMap: {}, xr: null, setPixelRatio: nothing, getPixelRatio: () => 1, setSize: nothing, render: nothing, dispose: nothing };
   await act(async () => { await root.configure({ gl: () => gl, camera, frameloop: 'never', size: { width: 1, height: 1, top: 0, left: 0 } }); });
-  const props = { setDamageNumbers: nothing, setShockwaves: nothing, damageId: { current: 0 } };
   let made;
-  await act(async () => { made = root.render(React.createElement(SoundProvider, null, React.createElement(Friends), ...parts.map((C, i) => React.createElement(C, { key: i, ...props })))); });
+  await act(async () => { made = root.render(React.createElement(SoundProvider, null, React.createElement(Friends), ...parts.map((C, i) => React.createElement(C, { key: i })))); });
   let t = 0;
   return (dt) => { t += dt; advance(t, true, made.getState()); };
 }
@@ -108,7 +107,7 @@ async function start(page, { land, night }) {
   });
   page.go({ x: at.x, z: at.z, y: S().resumeSpawn ? at.y - 0.9 : ground.top(at.x, at.z) });
   if (land) {
-    const w = new page.window.Worker('/src/world/terrain.worker.js');
+    const w = new page.window.Worker('/src/world/terrain.worker.ts');
     await w.ready;
     page.heard = [];
     const edits = game.edits.createCellEdits((m) => w.postMessage(m), { onBroken: (b) => game.mine.creditBrokenBlock(b) });

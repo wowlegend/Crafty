@@ -49,11 +49,11 @@ export function toNotification(message: unknown, type: NoticeKind = 'info', opts
 }
 
 /** What the first fight says itself, under the compass (night/firstFight.ts). */
-const COACHED = new Set<Line | undefined>(['notice.hearthLends', 'notice.aspect.roar', 'notice.emberSleeps']);
+const COACHED = new Set<Line | undefined>(['notice.hearthLends', 'notice.emberSleeps']);
 /** PURE. Whether a notification waits its turn in a new player's first fight, `coach` its line: feats and loot can be read later. */
 export const hushed = (n: Pick<Notification, 'type' | 'key'>, coach: Line | null | undefined) => !!coach && (n.type === 'achievement' || n.type === 'loot' || COACHED.has(n.key));
 /** PURE. Whether it is told after that fight instead, one every WAIT_MS: an errand done, a new power, a place to go. */
-export const waits = (n: Pick<Notification, 'type' | 'key'>, coach: Line | null | undefined) => !!coach && (n.type === 'quest' || n.type === 'reward' || /^(notice\.aspect|mission)\./.test(n.key ?? ''));
+export const waits = (n: Pick<Notification, 'type' | 'key'>, coach: Line | null | undefined) => !!coach && (n.type === 'quest' || n.type === 'reward' || /^(notice\.(element|bind|rune)|mission\.)/.test(n.key ?? ''));
 export const WAIT_MS = 3000;
 
 /** PURE. Whether a notification with `dedupe` may show at `now`, given `recent` (dedupe -> when one last showed). One

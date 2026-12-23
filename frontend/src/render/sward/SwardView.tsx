@@ -4,14 +4,14 @@ import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import { crowns } from './crowns.ts';
 import { SWARD_TIERS, Sward } from './sward.ts';
-import { useGameStore } from '../../store/useGameStore';
+import { useGameStore } from '../../store/useGameStore.tsx';
 import { SwardMaterial } from './swardMaterial.ts';
 
 /** scripts/perf/play-perf.mjs turns it off for a moment, to price it. */
 export const swardShows = () => !(globalThis as { __craftyPasses?: Set<string> }).__craftyPasses?.has('sward');
 
-/** The grass near the eye (sward.ts), once its tufts are here. `bodies` press it; `onReady` hears where the plainer grass is to begin: nowhere, while this one is here. */
-export function SwardView({ bodies, onReady }: { bodies: THREE.Vector4[]; onReady: (reach: number) => void }) {
+/** The meadow's grass (sward.ts), once its tufts are here. `bodies` press it. */
+export function SwardView({ bodies, shown, onStands }: { bodies: THREE.Vector4[]; shown: () => boolean; onStands: (stands: boolean) => void }) {
   const [here, setHere] = useState(false);
   const sward = useMemo(() => new Sward(), []);
   const tier = useGameStore((s) => s.qualityTier);
@@ -19,9 +19,9 @@ export function SwardView({ bodies, onReady }: { bodies: THREE.Vector4[]; onRead
   useEffect(() => {
     let gone = false;
     sward.bodies = bodies;
-    sward.load().then(() => { if (!gone) { setHere(true); onReady(1e4); } }, (e) => console.warn('The thick grass did not load; the plain grass stays.', e));
-    return () => { gone = true; onReady(0); crowns.on = false; sward.dispose(); };
-  }, [sward, bodies, onReady]);
+    sward.load().then(() => { if (!gone) { setHere(true); onStands(true); } }, (e) => console.warn('The thick grass did not load; the plain grass stays.', e));
+    return () => { gone = true; onStands(false); crowns.on = false; sward.dispose(); };
+  }, [sward, bodies, onStands]);
   const mesh = useMemo(() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -33,6 +33,6 @@ export function SwardView({ bodies, onReady }: { bodies: THREE.Vector4[]; onRead
     return m;
   }, [sward]);
   useEffect(() => () => { mesh.geometry.dispose(); mesh.material.dispose(); }, [mesh]);
-  useFrame(() => { mesh.visible = crowns.on = swardShows(); });
+  useFrame(() => { mesh.visible = crowns.on = swardShows() && shown(); });
   return here && <primitive object={mesh} />;
 }

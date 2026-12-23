@@ -6,6 +6,7 @@
 //
 // Friends' browsers talk only to the host's, which keeps a record of every mob it does not run (`known`) and passes each
 // friend the ones near them. A record becomes a drawn mob when it is near this browser's player.
+import { isPlayerSource } from '../combat/damageSource.ts';
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
@@ -30,6 +31,7 @@ import { me } from './players.ts';
 import type { Player } from './players.ts';
 import { leaderAhead, net, setLeaderAhead } from './role.ts';
 import { isHazardKind, spawnHazard } from '../game/mobHazards.ts';
+import { createHoldSync } from './holdSync.ts';
 
 /** A mob is shown to a player within this, metres, and dropped past the second number: apart, so none flickers. */
 export const SHOW_M = 96;
@@ -204,6 +206,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   /** The mobs run here, repacked with each roll. */
   const texts = new Map<number, { m: PackedMob; text: string } & Point>();
   const budgets = new Map<PlayerId, { at: number; n: number }>();
+  let rolled = 0;
   /** Who first told the leader of a mob. */
   const brought = new Map<number, PlayerId>();
   const blows: { e: Mob; d: number; y: DamageKind; own: boolean }[] = [];
@@ -217,6 +220,11 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   const shownTo = (id: PlayerId) => { let seen = shown.get(id); if (!seen) shown.set(id, (seen = new Map())); return seen; };
   /** A record's mob as it stands in this world, null once it is gone from it (swept, or never drawn). */
   const drawn = (r: Known): Mob | null => (r.entity && ecs.has(r.entity) ? r.entity : (r.entity = null));
+
+  const holds = createHoldSync({
+    find, send,
+    hearers: (e, from) => (host ? friends().map((f) => f.id).filter((id) => id !== from && (shown.get(id)?.has(e.id) || known.get(e.id)?.owner === id)) : from === null ? [0] : []),
+  });
 
   /* ---------- what this browser tells the others ---------- */
 
@@ -588,6 +596,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (!inView(h.p) && !(h.f && inView(h.f))) return;
       spawnHazard({ kind: h.k, x: h.p[0], y: h.p[1], z: h.p[2], r: h.r, warnMs: h.w, damage: h.d, owner: h.o, from: h.f, ttlMs: h.l, tickMs: h.i, height: h.h, burn: h.b });
     },
+    holds(from, msg) { if (may(from)) holds.heard(from, msg); },
     // A friend bound this mob into their squad: it is theirs now, and no longer in the crowd.
     bound(from, { id }) {
       const r = named(id);
@@ -633,7 +642,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     const r = known.get(e.id);
     if (!r) return;
     r.blowAt = performance.now();
-    blows.push({ e, d: Math.round(damage), y: type, own: source === 'player' || source === 'player-dot' });
+    blows.push({ e, d: Math.round(damage), y: type, own: isPlayerSource(source) });
   };
   net.strike = (prey, a) => send(prey, { t: 'strike', id: a.id, to: prey, y: a.type, d: a.damage, p: a.position });
   const toAll = (msg: Message) => { if (host) passOn(self(), msg); else send(0, msg); };
@@ -643,7 +652,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     f: h.kind === 'lob' || h.kind === 'line' ? [h.fx, h.fy, h.fz] : null, l: h.ttlMs, i: h.tickMs, h: h.height, b: h.burn,
   });
   net.killed = (e, source) => {
-    const by = source === 'player' || source === 'player-dot' ? self() : source === 'friend' ? e.hitBy ?? -1 : -1;
+    const by = isPlayerSource(source) ? self() : source === 'friend' ? e.hitBy ?? -1 : -1;
     pass(-1, e.id, { t: 'kill', id: e.id, b: by, p: at(e) });
     return source === 'friend' ? whose(e, by) : source;
   };
@@ -682,6 +691,8 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
         e.knockback = null;
         e.slide = null;
       }
+      rolled += 1;
+      holds.step(rolled % 15 === 0);
       blows.length = 0;
       // What is done to a mob with no blow is told too: a dodge that staggered it, ice under it, a lure that turned it.
       for (const r of known.values()) {
@@ -697,7 +708,8 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     /** The world is one player's again: the host keeps the mobs near them, and the rest go. */
     stop() {
       for (const r of [...known.values()]) { if (host && drawn(r)) adopt(r); else forget(r.id); }
-      Object.assign(net, { hit: null, strike: null, arrow: null, hazard: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
+      holds.stop();
+      Object.assign(net, { hit: null, strike: null, arrow: null, hazard: null, throws: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
     },
     /** @internal tests and the dev readout */
     known,

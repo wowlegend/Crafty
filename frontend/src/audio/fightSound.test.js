@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import manifest from './fightManifest.json';
-import { createHearFight, loadGrains, materialOf, sizeOf } from './fightAudio.ts';
+import { materialOf, sizeOf } from './bodies.ts';
+import { createHearFight, loadGrains } from './fightAudio.ts';
 import { createFightMixer } from './fightMixer.ts';
 import { contactSound, HOLD_MS } from './fightSound.ts';
 

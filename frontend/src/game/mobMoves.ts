@@ -60,8 +60,8 @@ export interface Kind {
 const HUSK: Kind = {
   pool: 'melee', hold: 3.6, sway: 0.35, run: 3.1, near: 1.5,
   moves: {
-    swing: { how: 'swing', from: 0, to: 2.2, reach: 2.6, windup: 540, rest: 480, cool: 600, weight: 3, then: ['swing', 0.4] },
-    slam: { how: 'swing', from: 0, to: 2.2, reach: 2.9, windup: 880, rest: 800, cool: 600, again: 4500, hurt: 1.7, weight: 1.4 },
+    swing: { how: 'swing', from: 0, to: 2.1, reach: 2.45, windup: 540, rest: 480, cool: 600, weight: 3, then: ['swing', 0.4] },
+    slam: { how: 'swing', from: 0, to: 2.1, reach: 2.8, windup: 880, rest: 800, cool: 600, again: 4500, hurt: 1.7, weight: 1.4 },
     lunge: { how: 'dash', from: 2.6, to: 5.4, reach: 1.2, speed: 13, past: -0.5, windup: 700, rest: 800, cool: 700, again: 2600, hurt: 1.2, lead: 0.65, weight: 4 },
   },
 };
@@ -130,6 +130,8 @@ const PLAIN: Kind = { ...HUSK, moves: { swing: { how: 'swing', from: 0, to: 2.2,
 
 export const kindOf = (type: string): Kind => KINDS[type] ?? PLAIN;
 
+/** As far off as every blow of its arms still begins from, and no nearer than two bodies need to be told apart. */
+export const armsLength = (kind: Kind) => Math.min(1.7, ...Object.values(kind.moves).filter((m) => m.how === 'swing').map((m) => m.to - 0.15));
 /** The most any move multiplies a monster's own damage by. */
 export const HARDEST = Math.max(...[PLAIN, ...Object.values(KINDS)].flatMap((k) => Object.values(k.moves).map((m) => m.hurt ?? 1)));
 

@@ -1,12 +1,12 @@
 // dragonLoader.js — the Shadow Dragon's code is its own chunk, downloaded when a fight is due (DECISIONS 2026-10-30
 // item 121). world/bossSystem.js preloads it once the player qualifies for a fight, so the chunk is normally in long
 // before the arrival; GameScene mounts <LazyDragon> only while the fight is on.
-import { lazy, createElement, Component, Suspense, useRef, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
+import { lazy, createElement, Component, Suspense, useRef, type ComponentProps, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 import { onceRetrying } from '../ui/panels/lazyPanels.js';
 import { useGameStore } from '../store/useGameStore';
 
 type DragonModule = Pick<typeof import('./BossEntity.jsx'), 'BossEntity'>;
-type DragonProps = Record<string, unknown>;
+type DragonProps = ComponentProps<DragonModule['BossEntity']>;
 
 /** `importer` run at most once while pending or loaded, and again after a rejection (offline, a CDN hiccup). */
 export function makeDragonLoader(importer: () => Promise<DragonModule>) {

@@ -3,7 +3,7 @@
 //
 // Anyone may fish any sea or river from its bank; the deep, where the great ones are, takes a ship. What a friend catches is
 // theirs: nothing here is shared (.claude/rules/coop.md rule 3).
-import type { Camera } from 'three';
+import { Vector3, type Camera } from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
@@ -51,6 +51,8 @@ function waterAt(x: number, z: number): Water | null {
 
 let line: Cast | null = null; // the cast that is out
 let at: (Point & { dx: number; dz: number }) | null = null; // where it was made from, and which way: { x, y, z, dx, dz }
+/** The same on her deck, in the ship's own space, for a cast made aboard: the line goes where she goes, and trolls behind her. */
+let deck: { place: Vector3; turn: number } | null = null;
 let held = false, keyHeld = false, looked = 0;
 let spot: Spot | null = null;
 
@@ -86,6 +88,8 @@ function throwLine(where: Spot) {
   line = castLine(where.dist, takeBait(water, Math.random), Math.random);
   const dx = where.x - cam.position.x, dz = where.z - cam.position.z, d = Math.hypot(dx, dz) || 1;
   at = { x: cam.position.x, y: cam.position.y, z: cam.position.z, dx: dx / d, dz: dz / d };
+  const ship = GameMethods.ship;
+  deck = ship?.aboard() ? { place: ship.fromShip(at, new Vector3()), turn: Math.atan2(at.dx, at.dz) - ship.hull().yaw } : null;
   fishPose.cast = line;
   fishPose.from = at;
   useGameStore.setState({ fishing: true, fishPrompt: false, fishCard: null });
@@ -95,7 +99,7 @@ function throwLine(where: Spot) {
 
 function stop() {
   line = null;
-  at = null;
+  at = deck = null;
   held = false;
   fishPose.cast = null;
   useGameStore.setState({ fishing: false, fishMonster: false });
@@ -129,6 +133,16 @@ function press(hold = true) {
 const HEARD: Partial<Record<LineWord, VoiceName>> = { splash: 'splash', nibble: 'nibble', bite: 'biteDown', run: 'fishRun', snapped: 'lineSnap', land: 'fishCatch', rear: 'wyrmRear', slam: 'wyrmSlam', away: 'lineIn' };
 const TOLD: Partial<Record<LineWord, FishingLine>> = { snapped: 'fish.snapped', away: 'fish.away' };
 
+const _on = new Vector3();
+/** Where the angler stands on her now, or false: she has carried the float ashore. */
+function troll(from: NonNullable<typeof at>) {
+  const ship = GameMethods.ship;
+  if (!deck || !ship?.aboard()) { deck = null; return true; }
+  const { x, y, z } = ship.onShip(deck.place, _on), turn = deck.turn + ship.hull().yaw;
+  Object.assign(from, { x, y, z, dx: Math.sin(turn), dz: Math.cos(turn) });
+  return line?.phase !== 'wait' || !!waterAt(fishPose.fx, fishPose.fz);
+}
+
 /** One frame of world time. */
 function step(dt: number) {
   const s = state(), cam = s.gameCamera;
@@ -144,7 +158,7 @@ function step(dt: number) {
   }
   const p = cam.position;
   // A fish already out of the water is caught, whatever comes at its angler.
-  if (line.phase !== 'land' && (Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > STRAY_M || !(line.prey.monster && line.phase === 'fight' ? hands(s) : free(s)))) { say('lineIn', floatPlace()); stop(); return; }
+  if (line.phase !== 'land' && (!troll(at) || Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > STRAY_M || !(line.prey.monster && line.phase === 'fight' ? hands(s) : free(s)))) { say('lineIn', floatPlace()); stop(); return; }
   const what = stepLine(line, held || keyHeld, dt, Math.random);
   const heard = what && HEARD[what], told = what && TOLD[what];
   if (heard) say(heard, floatPlace(), 1, 34);

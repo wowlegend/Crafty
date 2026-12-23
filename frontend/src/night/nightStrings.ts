@@ -14,8 +14,8 @@ import { STRINGS, LOCALES } from '../i18n/strings.ts';
  */
 export const NIGHT_STRINGS = {
   en: {
-    'notice.hearthLends': 'The Hearth lends you its fire. Hold R.',
-    'notice.emberSleeps': 'Your ember is spent. Fight and build by day to fill it.',
+    'notice.hearthLends': 'The Hearth lends you its fire. Press R!',
+    'notice.emberSleeps': 'Your fire is spent. Fight with your magic to fill it again.',
     'notice.kindled': 'The Hearth burns, and wakes a roar in you. A pack is coming!',
     'coach.husk': 'Strike the husk!',
     'coach.light': 'Its fire leaps to the Hearth',
@@ -95,10 +95,11 @@ export const NIGHT_STRINGS = {
     'spine.dragon.offer': 'The dragon sleeps at the Blight Heart. Every shrine you lit has weakened it. Go and end it.',
     'spine.dragon.wait': 'Follow the violet light to the Heart. Light more shrines first if it is too strong.',
     'spine.dragon.done': 'The frontier is free. The Hearth will tell this one for a long time.',
+    'spine.dragon.doneOn': 'The frontier is free. One tale is left: far out at sea lies an island that sleeps, with a treasure on it. The missions will lead you there.',
   },
   'zh-CN': {
-    'notice.hearthLends': '炉火借你一身火力。按住 R。',
-    'notice.emberSleeps': '余烬已用尽。白天战斗和建造可重新积满。',
+    'notice.hearthLends': '炉火借你一身火力。按 R！',
+    'notice.emberSleeps': '火焰已用尽。用魔法战斗来重新积满。',
     'notice.kindled': '火塘燃起，唤醒了你体内的咆哮。一群怪物来了！',
     'coach.husk': '打倒这个尸傀！',
     'coach.light': '它的火跃向炉心',
@@ -178,6 +179,7 @@ export const NIGHT_STRINGS = {
     'spine.dragon.offer': '巨龙在凋敝之心沉睡。你点亮的每一座神龛都削弱了它。去结束这一切吧。',
     'spine.dragon.wait': '循着紫光走向凋敝之心。如果它太强，先去多点亮几座神龛。',
     'spine.dragon.done': '边境自由了。炉火边的人会把这个故事讲很久。',
+    'spine.dragon.doneOn': '边境自由了。还剩最后一个传说：远海上有一座沉睡的岛，岛上藏着宝藏。一个个任务会带你到那里。',
   },
 };
 

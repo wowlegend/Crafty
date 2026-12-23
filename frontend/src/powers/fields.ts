@@ -44,7 +44,7 @@ export const ORB_M = 2.3;
 export const mantle: { el: Cast | null; until: number; next: number; n: number } = { el: null, until: 0, next: 0, n: 1 };
 
 /** A likeness of the player: it stands, strikes or casts, and is gone. `act` is what it does with its body (fx/shades.tsx). */
-export interface Shade extends Point { id: number; act: 'stand' | 'strike' | 'cast' | 'leap'; yaw: number; from: number; until: number; el: Tint; to?: Point; end?: () => void }
+export interface Shade extends Point { id: number; act: 'stand' | 'strike' | 'cast' | 'leap'; yaw: number; from: number; until: number; el: Tint; to?: Point; end?: () => void; bait?: boolean }
 export const shades: Shade[] = [];
 let shadeId = 0;
 export function shade(s: Omit<Shade, 'id' | 'from' | 'until'> & { ms: number }) {
@@ -54,6 +54,12 @@ export function shade(s: Omit<Shade, 'id' | 'from' | 'until'> & { ms: number }) 
   shades.push(it);
   show('motes', it.el, { x: it.x, y: it.y + 0.4, z: it.z }, 420, 1.2);
   return it;
+}
+
+/** A blow meant for the player has met the likeness that stood in for them, near `at`: it bursts there and then. */
+export function fooled(at: readonly [number, number, number]) {
+  const s = shades.filter((it) => it.bait).sort((a, b) => Math.hypot(a.x - at[0], a.z - at[2]) - Math.hypot(b.x - at[0], b.z - at[2]))[0];
+  if (s) s.until = Math.min(s.until, worldNow());
 }
 
 export interface Idol extends Point { el: Cast; from: number; until: number; next: number; n: number }

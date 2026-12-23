@@ -74,7 +74,7 @@ export function bakeBlockTexels() {
 // fill the line behind the title's own files. The renderer's own chunks are asked for by a line of script, since a tag cannot
 // ask whether the page has WebGPU: three's node build where it has, pmndrs' post chain where it has not.
 const SCENE_MODULE = '/src/GameScene.tsx';
-const WEBGPU_MODULE = '/src/render/webgpuRenderer.js';
+const WEBGPU_MODULE = '/src/render/webgpuRenderer.ts';
 const WEBGL_MODULE = '/src/render/postChain.tsx';
 export function preloadScene() {
     let base = '/';
@@ -129,8 +129,8 @@ const buildMark = () => ({
 });
 
 // The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is
-// the page, every file the bundle wrote under assets/ (lazy chunks and workers included) but the models, which are listed
-// apart and kept as they are met, and the files of public/ a page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, the title's wordmark, and
+// the page, every file the bundle wrote under assets/ (lazy chunks and workers included) but the models and their moves, which are
+// listed apart and kept as they are met, and the files of public/ a page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, the title's wordmark, and
 // the manifest and icons. The CJK fonts load only once a player picks that language, and the music streams in Range requests that pass
 // through, so neither is precached.
 //
@@ -141,6 +141,8 @@ const buildMark = () => ({
 // index.html and vite:build-import-analysis rewrites each chunk's preload list in plain generateBundle hooks, so only an
 // ordered hook digests the bytes shipped.
 const PUBLIC = new URL('./public', import.meta.url);
+// A model, or the recorded moves of one (src/motion/packs): the hero's own moves are needed from the first step.
+const MET = /\.glb$|\/(boss|creature|form|mob|pet)-[^/]+\.bin$/;
 // three's WebGPU build (three/webgpu) and the TSL module it imports, fetched where WebGPU draws (render/rendererBackend.js):
 // kept out of the `three` vendor chunk below, which every page loads.
 const THREE_WEBGPU = /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl|nodes)\.js$/;
@@ -176,8 +178,8 @@ export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLI
             if (!bundle['index.html']) throw new Error('crafty:service-worker: the bundle holds no index.html yet, so the page cannot be versioned');
             const absent = publicFiles.filter((f) => !existsSync(inPublic(f)));
             if (absent.length) throw new Error(`crafty:service-worker: public/ has no ${absent.join(', ')}, so the install would fail`);
-            const models = built.filter((f) => f.endsWith('.glb'));
-            const precache = ['/', ...built.filter((f) => !f.endsWith('.glb')), ...publicFiles];
+            const models = built.filter((f) => MET.test(f));
+            const precache = ['/', ...built.filter((f) => !MET.test(f)), ...publicFiles];
             const source = readFileSync(workerSource, 'utf8');
             const emitted = (version) => `self.__CRAFTY_SW__ = ${JSON.stringify({ version, precache, models })};\n${source}`;
             // Each part goes in with its name and length, so no bytes can move from one file into the next unseen; the

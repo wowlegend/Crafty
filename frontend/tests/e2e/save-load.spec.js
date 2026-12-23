@@ -121,6 +121,7 @@ test('a returning player continues from the title with what they had, and stands
     const s = window.useGameStore.getState();
     s.grantXP(6000, 'e2e');
     s.addToInventory('Iron Sword', 1);
+    window.useGameStore.setState({ missions: { ...s.missions, giant: { done: true } } }); // its treasure is what wins a world (missions/story.ts)
     s.markGameWon();
   });
 

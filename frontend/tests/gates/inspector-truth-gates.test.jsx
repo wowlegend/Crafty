@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { RELICS, RELIC_MAX_TIER } from '../../src/game/relics.js';
+import { RELICS, RUNE_RELICS, RELIC_MAX_TIER } from '../../src/game/relics.js';
 import { relicEffectText } from '../../src/ui/relicText.js';
 import { t } from '../../src/i18n/i18n.js';
 
@@ -36,18 +36,17 @@ beforeEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); 
 afterEach(() => { cleanup(); useGameStore.setState(useGameStore.getInitialState(), true); });
 
 describe('a relic reads what it does at its own tier', () => {
-  // Ember Fang +4 s a tier; Lodestone +1 throw; Snare Knot +1 base arc (so tier N is N+1 times as wide); Prism Shard +1
-  // leap.
+  // Ember Fang +4 s a tier; Snare Knot +1 base arc (so tier N is N+1 times as wide); the rune relics one more each tier.
   const WORDS = {
-    'Ember Fang': ['Your roar lasts 4 s longer.', 'Your roar lasts 8 s longer.', 'Your roar lasts 12 s longer.'],
-    Lodestone: ['A grab holds one more block to hurl.', 'A grab holds 2 more blocks to hurl.', 'A grab holds 3 more blocks to hurl.'],
+    'Ember Fang': ['Your beast lasts 4 s longer.', 'Your beast lasts 8 s longer.', 'Your beast lasts 12 s longer.'],
+    Lodestone: [3, 4, 5].map((n) => `What you kill leaves a stone circling you, up to ${n}. A heavy blow sends them.`),
     'Snare Knot': ['Your snare\'s aim is twice as wide.', 'Your snare\'s aim is 3 times as wide.', 'Your snare\'s aim is 4 times as wide.'],
-    'Prism Shard': ['An imbued zone leaps to one more hostile.', 'An imbued zone leaps to 2 more hostiles.', 'An imbued zone leaps to 3 more hostiles.'],
+    'Prism Shard': [2, 3, 4].map((n) => `What a dying monster held jumps to the ${n} nearest.`),
   };
 
   it('at every relic and tier, the words match the modifier the game folds', () => {
     let checked = 0;
-    for (const name of Object.keys(RELICS)) {
+    for (const name of Object.keys({ ...RELICS, ...RUNE_RELICS })) {
       for (let tier = 1; tier <= RELIC_MAX_TIER; tier++) {
         expect(relicEffectText(t, name, tier), `${name} at tier ${tier}`).toBe(WORDS[name][tier - 1]);
         checked++;
@@ -60,10 +59,10 @@ describe('a relic reads what it does at its own tier', () => {
     bag({ 'Ember Fang': 1, Lodestone: 1 }, { relicTiers: { 'Ember Fang': 3 } });
     render(<Inventory onClose={() => {}} />);
     hover('Ember Fang');
-    expect(screen.getByTestId('relic-effect').textContent, 'a tier-III Ember Fang read its tier-I words').toBe('Your roar lasts 12 s longer.');
+    expect(screen.getByTestId('relic-effect').textContent, 'a tier-III Ember Fang read its tier-I words').toBe('Your beast lasts 12 s longer.');
     expect(screen.getByTestId('relic-tier').textContent).toBe('Tier III');
     hover('Lodestone');
-    expect(screen.getByTestId('relic-effect').textContent).toBe('A grab holds one more block to hurl.');
+    expect(screen.getByTestId('relic-effect').textContent).toBe('What you kill leaves a stone circling you, up to 3. A heavy blow sends them.');
     expect(screen.getByTestId('relic-tier').textContent).toBe('Tier I');
   });
 
@@ -72,7 +71,7 @@ describe('a relic reads what it does at its own tier', () => {
     useGameStore.setState({ equipment: { ...useGameStore.getState().equipment, relic: 'Prism Shard' } });
     render(<Inventory onClose={() => {}} />);
     fireEvent.focus(screen.getByTestId('relic-slot'));
-    expect(screen.getByTestId('relic-effect').textContent, 'the worn tier-II Prism Shard read its tier-I words').toBe('An imbued zone leaps to 2 more hostiles.');
+    expect(screen.getByTestId('relic-effect').textContent, 'the worn tier-II Prism Shard read its tier-I words').toBe('What a dying monster held jumps to the 3 nearest.');
   });
 });
 

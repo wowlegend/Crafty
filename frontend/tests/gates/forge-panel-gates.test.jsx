@@ -157,12 +157,12 @@ describe('the Forge card', () => {
     useGameStore.setState({ equipment: { ...S().equipment, relic: 'Ember Fang' } });
     render(<ForgePanel onClose={() => {}} />);
     look('relic:Ember Fang:2');
-    expect(tid('forge-effect-relic:Ember Fang:2').textContent, 'the tier II offer does not say what tier II does').toBe('Tempered: Your roar lasts 8 s longer.');
+    expect(tid('forge-effect-relic:Ember Fang:2').textContent, 'the tier II offer does not say what tier II does').toBe('Tempered: Your beast lasts 8 s longer.');
     cleanup();
     useGameStore.setState({ relicTiers: { 'Ember Fang': 2 }, locale: 'zh-CN' });
     render(<ForgePanel onClose={() => {}} />);
     look('relic:Ember Fang:3');
-    expect(tid('forge-effect-relic:Ember Fang:3').textContent).toBe('淬炼后：你的咆哮多持续 12 秒。');
+    expect(tid('forge-effect-relic:Ember Fang:3').textContent).toBe('淬炼后：野兽形态多持续 12 秒。');
   });
 });
 
@@ -310,7 +310,6 @@ describe('the talk verb', () => {
 });
 
 describe('the G key (the InputManager handler, as a keyboard reaches it)', () => {
-  const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, quests: [] };
   // A living player: the hook releases the pointer on mount for a dead one, which would count as the G press's release.
   const ALIVE = { isAlive: true };
   const at = (x, z) => useGameStore.setState({ gameCamera: { position: new THREE.Vector3(x, 21.6, z) }, openNearbyChest: () => null });
@@ -324,7 +323,7 @@ describe('the G key (the InputManager handler, as a keyboard reaches it)', () =>
   it('beside Mara opens the Forge and releases the pointer, so the cursor can reach the card', () => {
     npc('smith', [8, -7]);
     at(8, -6);
-    renderHook(() => useInputManager({}, ALIVE, QUEST_STUB));
+    renderHook(() => useInputManager(ALIVE));
     pressG();
     expect(S().showForge, 'G beside Mara did not open the Forge').toBe(true);
     expect(document.exitPointerLock, 'the Forge opened with the pointer still locked, so the card cannot be clicked').toHaveBeenCalledTimes(1);
@@ -334,7 +333,7 @@ describe('the G key (the InputManager handler, as a keyboard reaches it)', () =>
     npc('healer', [10, 8]);
     at(10, 9);
     useGameStore.setState({ playerHealth: 10 });
-    renderHook(() => useInputManager({}, ALIVE, QUEST_STUB));
+    renderHook(() => useInputManager(ALIVE));
     pressG();
     expect(S().playerHealth, 'SETUP: G beside the healer did not reach the talk verb').toBe(S().maxHealth);
     expect(document.exitPointerLock, 'a talk that opened no panel released the pointer').not.toHaveBeenCalled();

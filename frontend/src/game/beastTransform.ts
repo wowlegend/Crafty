@@ -44,7 +44,7 @@ const formLength = ({ formDurationSec }: TransformTick) => (formDurationSec !== 
  * relic taken off mid-form takes its seconds with it and one slot never lends one relic's roar to the next relic's verb.
  *   - 'enter'  -> Components reads activeSpell -> enterBeastForm(element), and spends ROAR_COST
  *   - 'exit*'  -> Components calls exitBeastForm()
- * `canEnter` is every gate but the price (the wildheart_roar talent); `canPay` is the ember bar holding ROAR_COST on the
+ * `canEnter` is every gate but the price; `canPay` is the ember bar holding ROAR_COST on the
  * frame it is read. One bar pays every Aspect verb, so the price is the reducer's to judge at both ends: a press that
  * would start the charge but for it is 'short', and a charge whose price another verb spent before it committed is
  * 'unpaid'. Neither starts anything nor arms a cooldown, and the caller says why the press did nothing.

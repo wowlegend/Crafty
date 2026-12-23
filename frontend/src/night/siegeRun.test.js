@@ -265,7 +265,7 @@ describe('what each one is made of', () => {
       expect(Math.abs(e.maxHealth - MOB_TYPES[e.type].health * rank.hp * toughness(4)), e.type).toBeLessThan(3);
     }
     const plain = world().run(FIRST_WAVE_S).foes()[0];
-    expect(plain).toMatchObject({ health: 100 * toughness(1), maxHealth: 100 * toughness(1), damage: MOB_TYPES.zombie.damage * fierceness(1) });
+    expect(plain).toMatchObject({ health: 100 * toughness(1), maxHealth: 100 * toughness(1), damage: Math.round(MOB_TYPES.zombie.damage * fierceness(1)) });
   });
 
   it('stands on the other side, or anywhere there is ground, when its own side has none', () => {

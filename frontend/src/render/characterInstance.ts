@@ -8,9 +8,12 @@ import type { Point } from '../types/place.ts';
 import { cloneSkinned } from './cloneSkinned.ts';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.ts';
 import { DEATH_FALL_MS, DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
-import { makeSprings, stepSprings, type SpringSpec } from './springBones.ts';
+import { FlatBones } from './flatBones.ts';
+import { makeSprings, type SpringSpec } from './springBones.ts';
 import { makeRecorded, stepRecorded, type Fighter, type Recorded } from './recorded.ts';
 import { canCrawl, makeCrawling, stepCrawling, type Crawling } from './crawling.ts';
+import { bonesOf } from '../fight/bend.ts';
+import { Felled } from '../fight/felled.ts';
 
 // The ground speed the walk and run clips are keyed for, in m/s, where the model does not say (its scene extras walkMps
 // and runMps, scripts/art/sculpt): at that speed a planted foot holds its place on the ground.
@@ -174,13 +177,15 @@ export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) 
   const head = root.getObjectByName('head') || null;
   const neck = root.getObjectByName('neck') || null;
   root.updateMatrixWorld(true);
-  const moved = [...new Set([head, neck, ...springs.map((s) => s.bone)])].filter((bone) => bone !== null).map((bone) => ({ bone, q: bone.quaternion.clone() }));
+  const bones = bonesOf(root); // what gives way to a blow (fight/bend.ts)
+  const moved = [...new Set([head, neck, ...springs.map((s) => s.bone), ...Object.values(bones)])].filter((bone) => bone != null).map((bone) => ({ bone, q: bone.quaternion.clone() }));
+  const flat = new FlatBones(root, new Set(meshes.map((m) => m.mesh.skeleton)), springs);
   const ms = (a: THREE.AnimationAction | undefined) => (a ? a.getClip().duration * 1000 : 0);
   return {
     recorded: motion ? makeRecorded(root, motion) : null,
     crawling: canCrawl(root) ? makeCrawling(root) : null,
-    root, meshes, mixer, idle, walk, run, combat, folk,
-    head, neck, springs, moved, headY: head ? head.matrixWorld.elements[13] : 1,
+    root, flat, meshes, mixer, idle, walk, run, combat, folk,
+    head, neck, springs, moved, bones, felled: Felled.for(root), headY: head ? head.matrixWorld.elements[13] : 1,
     walkMps: extras.walkMps || WALK_MPS, runMps: extras.runMps || 0,
     walkWeight: 0, runWeight: 0, phase: 0, taken: null as THREE.AnimationAction | null, takenWeight: 0, look: { yaw: 0, pitch: 0 },
     strikeMs: ms(combat.strike), hitMs: ms(combat.hit) || HIT_MS, pose: { clip: '', t: 0 } as ClipPose,
@@ -280,11 +285,4 @@ export function lookAt(inst: Pick<CharacterInstance, 'look' | 'takenWeight' | 'n
   for (const [bone, share] of [[inst.neck, 0.35], [inst.head, 0.65]] as const) {
     if (bone) bone.quaternion.premultiply(_q.setFromEuler(_e.set(inst.look.pitch * share * w, inst.look.yaw * share * w, 0)));
   }
-}
-
-/** Follow-through, after the clip and the look: hair, cloth and tails. `weight` 0 leaves them where the clip has them. */
-export function swing(inst: Pick<CharacterInstance, 'springs' | 'root'>, dt: number, weight = 1) {
-  if (!inst.springs.length) return;
-  inst.root.updateWorldMatrix(true, true);
-  stepSprings(inst.springs, dt, weight);
 }

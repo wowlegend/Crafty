@@ -13,7 +13,7 @@ it('every refusal says why, in the player\'s language', () => {
   }
 });
 
-it('a locked Aspect is named, with the way to it', () => {
-  expect(deniedReason('aspect-locked', 'WILDHEART')).toMatch(/WILDHEART.*Talents.*\(Tab\)/);
-  expect(deniedReason('aspect-locked')).toContain('Talents');
+it('what comes later says at which level', () => {
+  expect(deniedReason('element-shut', 5)).toBe('This element comes at level 5');
+  expect(deniedReason('bind-shut', 4)).toBe('Binding monsters comes at level 4');
 });

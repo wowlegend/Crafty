@@ -11,10 +11,12 @@ const W = { x: 24, y: 26, z: 22, yaw: 23, pitch: 25, roll: 21, fov: 17 }, Z = { 
 export class Shake {
   readonly off: Off = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 0 };
   private vel: Off = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 0 };
-  private rattle = { size: 0, ms: 0 };
+  private rattle = { size: 0, ms: 0, last: 95 };
   private own: Off = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 0 };
   /** 0 for a player who wants none. */
   amount = 1;
+  /** Who else feels a blow: the motors of a controller, the low one and the high one, 0 to 1, for so many ms (input/gamepad.ts). */
+  felt: ((strong: number, weak: number, ms: number) => void) | null = null;
 
   kick(k: Partial<Off>) { for (const n of KEYS) this.vel[n] += (k[n] ?? 0) * W[n] * 1.9; }
 
@@ -22,13 +24,21 @@ export class Shake {
   land(dir: Vec3, force: number) {
     const f = [0, 0.5, 0.8, 1.35, 1.9, 2.6][force] ?? 1;
     this.kick({ x: dir.x * 0.022 * f, y: dir.y * 0.02 * f, z: 0.03 * f, yaw: -dir.x * 0.017 * f, pitch: dir.y * 0.02 * f - 0.004 * f, roll: -dir.x * 0.021 * f, fov: -1.5 * f });
-    if (force >= 3) this.rattle = { size: Math.max(this.rattle.size, 0.0035 * f), ms: 0 };
+    if (force >= 3) this.rattle = { size: Math.max(this.rattle.size, 0.0035 * f), ms: 0, last: 95 };
+    if (this.amount > 0) this.felt?.(force >= 3 ? 0.3 * f * this.amount : 0.1 * f * this.amount, 0.35 * f * this.amount, 45 + 40 * f);
   }
   /** One's own body is struck: thrown the way the blow went. */
   hurt(dir: Vec3, force: number) {
     const f = [0, 0.7, 1, 1.5, 2, 2.6][force] ?? 1;
     this.kick({ x: dir.x * 0.07 * f, y: -0.03 * f, z: dir.z * 0.09 * f, yaw: -dir.x * 0.045 * f, pitch: dir.z * -0.05 * f, roll: -dir.x * 0.06 * f, fov: 2.2 * f });
-    this.rattle = { size: 0.006 * f, ms: 0 };
+    this.rattle = { size: 0.006 * f, ms: 0, last: 95 };
+    if (this.amount > 0) this.felt?.(0.45 * f * this.amount, 0.3 * f * this.amount, 90 + 60 * f);
+  }
+  /** The ground, or something that burst near: `weight` as the game's other shakes count it, 0.4 a spell, 1 a blow, 2 a giant's foot. */
+  quake(weight: number, right = 0, ahead = 0) {
+    this.kick({ x: right * 0.03 * weight, y: -0.028 * weight, z: ahead * 0.04 * weight, pitch: -0.011 * weight, roll: right * 0.014 * weight, fov: 1.1 * weight });
+    this.rattle = { size: Math.max(this.rattle.size * Math.exp(-this.rattle.ms / this.rattle.last), 0.0055 * weight), ms: 0, last: 90 + 90 * weight };
+    if (this.amount > 0) this.felt?.(0.3 * weight * this.amount, 0.12 * weight * this.amount, 60 + 90 * weight);
   }
 
   step(dt: number): Off {
@@ -39,7 +49,7 @@ export class Shake {
     }
     const r = this.rattle, o = this.own, a = this.amount;
     r.ms += dt * 1000;
-    const s = r.size * Math.exp(-r.ms / 95);
+    const s = r.size * Math.exp(-r.ms / r.last);
     for (const k of KEYS) o[k] = this.off[k] * a;
     o.yaw += s * Math.sin(r.ms * 0.19) * a; o.pitch += s * Math.sin(r.ms * 0.23 + 1.1) * a; o.y += s * 1.4 * Math.sin(r.ms * 0.27) * a;
     return o;

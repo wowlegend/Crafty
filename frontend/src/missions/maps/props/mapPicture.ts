@@ -1,7 +1,7 @@
 // mapPicture.ts: the torn treasure map as a picture: one parchment, inked with a coast, islands, a sea serpent and a way across, and torn
 // in three along two lines, so that any two pieces held together meet. It is no real chart: the true one is drawn from the world
 // when the three are joined.
-import * as THREE from 'three';
+import { PaintedTexture } from '../../../render/paintedTexture.ts';
 
 /** The whole sheet in metres; piece 0 is its left, 1 its middle and 2 its right. */
 export const SHEET: readonly [number, number] = [1.5, 0.82];
@@ -45,20 +45,23 @@ function draw(): HTMLCanvasElement {
   g.lineWidth = 13; g.beginPath(); g.moveTo(W * 0.825, H * 0.43); g.lineTo(W * 0.875, H * 0.53); g.moveTo(W * 0.878, H * 0.425); g.lineTo(W * 0.822, H * 0.535); g.stroke();
   return sheet = c;
 }
-const pieces = new Map<number, THREE.CanvasTexture>();
+const pieces = new Map<number, PaintedTexture>();
 /** One torn piece's picture; what is not paper is clear. */
-export function piecePicture(i: 0 | 1 | 2): THREE.CanvasTexture {
+export function piecePicture(i: 0 | 1 | 2): PaintedTexture {
   let t = pieces.get(i);
   if (t) return t;
-  const whole = draw(), w = Math.round(PIECE_W * W), x0 = pieceFrom(i) * W, c = document.createElement('canvas'); c.width = w; c.height = H;
-  const g = c.getContext('2d') as CanvasRenderingContext2D;
+  const whole = draw(), w = Math.round(PIECE_W * W), x0 = pieceFrom(i) * W;
+  t = new PaintedTexture(w, H);
+  pieces.set(i, t);
+  const g = t.ctx;
+  if (!g) return t;
   const line = (tear: number | null, back: boolean) => { const pts: [number, number][] = []; for (let k = 0; k <= 120; k++) { const v = k / 120; pts.push([(tear === null ? (back ? 1 + rag(v, 9) * 0.4 - 0.008 : 0.008 + rag(v, 8) * 0.4) : TEARS[tear](v)) * W - x0, H * (1 - v)]); } return back ? pts.reverse() : pts; };
   g.beginPath();
   [...line(i === 0 ? null : i - 1, false), ...line(i === 2 ? null : i, true)].forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x, Math.min(H - 5 + 3 * Math.sin(x * 0.11), Math.max(5 + 3 * Math.sin(x * 0.13), y))));
   g.closePath(); g.save(); g.clip(); g.drawImage(whole, -x0, 0); g.restore();
   // torn fibre: pale at the very edge
   g.globalCompositeOperation = 'source-atop'; g.strokeStyle = 'rgba(255,246,222,0.9)'; g.lineWidth = 7; g.stroke(); g.strokeStyle = 'rgba(120,70,30,0.35)'; g.lineWidth = 16; g.stroke(); g.globalCompositeOperation = 'source-over';
-  t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  pieces.set(i, t);
+  t.anisotropy = 4;
+  t.take();
   return t;
 }
