@@ -4,7 +4,9 @@
 import * as THREE from 'three';
 import type { Draw } from './forest.ts';
 import type { FoliageLayers, FoliageTextures } from './foliage.ts';
-import { treeGeometry, setCapacity, INSTANCE_FLOATS, type Grown } from './treeGeometry.ts';
+import { PiecePool, drawPiece, type PiecedMesh, type Shape } from '../pieces.ts';
+import { drawsPieces } from '../quickDraws.ts';
+import { INSTANCE_FLOATS, type Grown } from './treeGeometry.ts';
 import type { LeafLevel } from './leafLayers.ts';
 
 type MakeMaterials = (layers: FoliageTextures) => Record<'body' | 'shadow', THREE.Material>;
@@ -15,53 +17,81 @@ export function setTreeMaterials(make: MakeMaterials) { makeNodeMaterials = make
 /** Room a draw starts with; it doubles when full. */
 const ROOM = 16;
 
-export interface TreePainter {
-  /** Whether a tree's shadow is a draw apart from the tree, or falls from the tree itself. */
-  casts: 'apart' | 'itself';
-  uniforms: Record<'time' | 'tick', { value: number }> | null;
-  /** A mesh for one level of a shape, with nothing in it yet. */
-  mesh(grown: Grown, isShadow: boolean): THREE.Mesh;
+type Uniforms = Record<'time' | 'tick', { value: number }>;
+/** The forest as two meshes, each every shape at every level: what stands in view, and what casts a shadow. */
+export interface PoolPainter {
+  casts: 'apart';
+  uniforms: Uniforms | null;
+  meshes: [stand: PiecedMesh, cast: PiecedMesh];
+  /** The forest's draws for this frame; `grownOf(shape)` its three levels, or null while they grow. True when a new shape casts. */
+  all(draws: readonly Draw[], grownOf: (shape: string) => readonly Grown[] | null | undefined): boolean;
+  dispose(): void;
+}
+/** A mesh for each level of each shape: a tree's shadow falls from the tree itself. */
+export interface PlainPainter {
+  casts: 'itself';
+  uniforms: null;
+  /** With nothing in it yet. */
+  mesh(grown: Grown): THREE.Mesh;
   /** Put this frame's trees in it. */
   fill(mesh: THREE.Mesh, d: Pick<Draw, 'trees' | 'shares' | 'count'>): void;
   dispose(): void;
 }
 
 /** `textures(layers)` puts the layers on the card for the node material (foliage.ts). */
-export function treePainter(layers: FoliageLayers, webgpu: boolean, textures: (layers: FoliageLayers) => FoliageTextures): TreePainter {
-  return webgpu && makeNodeMaterials ? nodePainter(textures(layers), makeNodeMaterials) : plainPainter(layers.detail);
+export function treePainter(layers: FoliageLayers, webgpu: boolean, textures: (layers: FoliageLayers) => FoliageTextures): PoolPainter | PlainPainter {
+  return webgpu && makeNodeMaterials && drawsPieces ? poolPainter(textures(layers), makeNodeMaterials) : plainPainter(layers.detail);
 }
 
-function nodePainter(layers: FoliageTextures, make: MakeMaterials): TreePainter {
+export function poolPainter(layers: FoliageTextures, make: MakeMaterials): PoolPainter {
   const { body, shadow } = make(layers);
+  const pool = new PiecePool(
+    [{ of: Float32Array, stride: 5, parts: [['position', 3, 0], ['uv', 2, 3]] }, { of: Uint8Array, stride: 16, parts: ['facing', 'tint', 'sway', 'skin'].map((name, i) => [name, 4, i * 4] as [string, number, number]) }],
+    { stride: INSTANCE_FLOATS, parts: ['treeAt', 'treeTurn', 'treeLook'].map((name, i) => [name, 4, i * 4] as [string, number, number]) },
+  );
+  const stand = pool.mesh(body), cast = pool.mesh(shadow);
+  stand.name = 'trees'; cast.name = 'tree-shadows';
+  stand.receiveShadow = true; cast.castShadow = true;
+  cast.castsOnly = true;
+  const shapes = new Map<string, Shape>(); // `${shape}-${level}` -> where it lies in the pool
   return {
     casts: 'apart',
-    uniforms: body.uniforms,
-    mesh(grown, isShadow) {
-      const mesh = new THREE.Mesh(treeGeometry(grown, ROOM), isShadow ? shadow : body);
-      mesh.castShadow = isShadow;
-      mesh.receiveShadow = !isShadow;
-      return mesh;
-    },
-    fill(mesh, d) {
-      const g = mesh.geometry as THREE.InstancedBufferGeometry;
-      let { trees } = g.userData;
-      if (d.count > trees.count) { setCapacity(g, Math.max(d.count, trees.count * 2)); trees = g.userData.trees; }
-      const a = trees.array;
-      for (let i = 0; i < d.count; i++) {
-        const o = i * INSTANCE_FLOATS, from = d.trees[i].data;
-        for (let k = 0; k < INSTANCE_FLOATS - 1; k++) a[o + k] = from[k];
-        a[o + INSTANCE_FLOATS - 1] = d.shares[i];
+    uniforms: (body as THREE.Material & { uniforms?: Uniforms }).uniforms ?? null,
+    meshes: [stand, cast],
+    all(draws, grownOf) {
+      let n = 0, fresh = false;
+      stand.pieces.count = cast.pieces.count = 0;
+      for (const d of draws) n += d.count;
+      pool.roomFor(n);
+      const a = pool.placed;
+      let at = 0;
+      // The near trees first: what they hide is not shaded.
+      for (let level = 0; level < 3; level++) for (const d of draws) {
+        if (d.level !== level || d.count === 0) continue;
+        const key = `${d.shape}-${level}`;
+        let shape = shapes.get(key);
+        if (!shape) {
+          const grown = grownOf(d.shape)?.[level];
+          if (!grown) continue;
+          shapes.set(key, shape = pool.add([grown.place, grown.look], grown.index));
+          fresh = true;
+        }
+        for (let i = 0; i < d.count; i++) {
+          const o = (at + i) * INSTANCE_FLOATS, from = d.trees[i].data;
+          for (let k = 0; k < INSTANCE_FLOATS - 1; k++) a[o + k] = from[k];
+          a[o + INSTANCE_FLOATS - 1] = d.shares[i];
+        }
+        drawPiece(d.shadow ? cast.pieces : stand.pieces, shape, at, d.count);
+        at += d.count;
       }
-      trees.clearUpdateRanges();
-      trees.addUpdateRange(0, d.count * INSTANCE_FLOATS);
-      trees.needsUpdate = true;
-      g.instanceCount = d.count;
+      pool.sent(at);
+      return fresh;
     },
-    dispose() { body.dispose(); shadow.dispose(); },
+    dispose() { body.dispose(); shadow.dispose(); pool.geometry.dispose(); },
   };
 }
 
-function plainPainter(levels: LeafLevel[]): TreePainter {
+function plainPainter(levels: LeafLevel[]): PlainPainter {
   const { width: size } = levels[0], px = levels[0].data.slice(0, size * size * 4);
   for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = 255;
   const map = new THREE.DataTexture(px, size, size);

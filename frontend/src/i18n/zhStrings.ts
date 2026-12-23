@@ -255,7 +255,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'kite.word.fly': '看向哪里就飞向哪里，往下看可俯冲。按 Space 收起风筝。',
   'kite.word.again': '想再飞，就从高处跳下，在空中按 Space。',
   'notice.power.glider': '余烬风筝归你了！从高处跳下，再按 Space 就能滑翔。向下看俯冲，向上看爬升。',
-  'controls.dodge': '翻滚闪避（在敌人扑来时：完美闪避）',
+  'controls.dodge': '翻滚闪避（在敌人扑来时：完美闪避）', 'controls.guard': '按住格挡；在挨打前一刻举起：弹反', 'controls.view': '从身后看，或用主角的眼睛看',
   'controls.attack': '攻击（按住：重击）/ 挖掘', 'controls.use': '施法 / 放置 / 互动', 'controls.cast': '再放一次上一种元素',
   'controls.forcePlace': '按住再右键：对着箱子或怪物也能放置方块',
   'controls.melee': '近战（按住：重击）', 'controls.elements': '火、霜、雷、虚空（按住：大法术）', 'controls.powers': '力量',
