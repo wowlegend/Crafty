@@ -12,6 +12,7 @@ import { pineShape, acaciaShape, swampShape, jungleShape } from './foliage.js';
 import { computeHeight, landBeforeMissions } from './heightAt.js';
 import { stampMissions, wardAt } from '../missions/stamp.js';
 import { missionTreeless } from '../missions/sites.js';
+import { seaKeepsWhole, seaTreeless } from '../sea/pirateSea.js';
 import { columnSurface, aboveTreeLine } from './columnSurface.js';
 import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
@@ -476,6 +477,7 @@ function stampStructures(blocks, cx, cz, terrainPass) {
         const dCenterX = dcx * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
         const dCenterY = DUNGEON_FLOOR_Y - 1; // the stone floor layer
         const dCenterZ = dcz * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
+        if (seaKeepsWhole(noise2D, dCenterX, dCenterZ, landBeforeMissions(noise2D))) continue;
 
         for (const [dx, dy, dz, blockType] of DUNGEON_BLUEPRINT) {
           const ax = dCenterX + dx;
@@ -586,6 +588,7 @@ function generateChunkData(cx, cz) {
   const biomeIds = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE);
   const startX = cx * CHUNK_SIZE;
   const startZ = cz * CHUNK_SIZE;
+  const landAt = landBeforeMissions(noise2D);
 
   // 1. Raw Biome & Height Grid Generation
   for (let z = 0; z < CHUNK_SIZE; z++) {
@@ -601,6 +604,7 @@ function generateChunkData(cx, cz) {
       // column into a different biome. Tinting a beach by its parent biome is correct — a jungle beach and a snow beach
       // should not read the same.
       biomeIds[columnIndex(x, z)] = BIOME_ID[picked.name] ?? 0;
+      const whole = seaKeepsWhole(noise2D, worldX, worldZ, landAt); // no cave under the pirate sea or its islands
 
       for (let y = 0; y < CHUNK_HEIGHT; y++) {
         const index = getIndex(x, y, z);
@@ -611,7 +615,7 @@ function generateChunkData(cx, cz) {
           // Swiss Cheese 3D Caves Noise carving
           // Under the wild lands' ranges a column is up to 200 m of rock; caves stop at CAVE_TOP, so a mountain costs
           // the generator no more 3D noise than the home valley's columns do.
-          const caveNoise = y < CAVE_TOP ? noise3D(worldX * 0.04, y * 0.08, worldZ * 0.04) : 0;
+          const caveNoise = y < CAVE_TOP && !whole ? noise3D(worldX * 0.04, y * 0.08, worldZ * 0.04) : 0;
           const caveThreshold = y < 20 ? 0.3 : 0.45;
 
           // THE CELLS AT y 0 ARE THE WORLD'S FLOOR: nothing lies under them. Carved, a cave floor opened onto the void in
@@ -664,7 +668,7 @@ function generateChunkData(cx, cz) {
       }
 
       const fh = surfaceY > SEA_LEVEL && vegRandom(worldX, worldZ, 1) < 0.02 && hearthDistance(worldX, worldZ) > HEARTH_CLEAR
-        && !missionTreeless(noise2D, worldX, worldZ, landBeforeMissions(noise2D))
+        && !missionTreeless(noise2D, worldX, worldZ, landAt) && !seaTreeless(noise2D, worldX, worldZ, landAt)
         ? computeHeight(noise2D, worldX, worldZ) : null;
       treeCells.length = 0;
       treeVals.length = 0;
@@ -822,7 +826,6 @@ function generateChunkData(cx, cz) {
   //     timing/constraints as stampHomeAnchor (after foliage, before player-mod replay). NO-RE-MESH.
   stampHub(blocks, cx, cz);
   // 5d. The missions' places (missions/stamp.js), over whatever grew there and under the player's own edits.
-  const landAt = landBeforeMissions(noise2D);
   stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt);
 
   // Natural ground is what the terrain pass left and nothing after it touched; an edit below takes its cell from it.

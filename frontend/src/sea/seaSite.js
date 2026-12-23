@@ -6,23 +6,23 @@
 import { missionSites, missionPlan, MISSION_SITES, toWorld } from '../missions/sites.js';
 import { isLandmarkChunk } from '../world/landmarks.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
-import { climateFields, LAIR_SITE } from '../world/wilds.js';
+import { climateFields, LAIR_CALM_INNER, LAIR_SITE } from '../world/wilds.js';
 
 /** Radius of the water no shore reaches into (but the cove's), metres. */
 export const SEA_R = 460;
 /** Metres past SEA_R within which the shore wanders, and past the shore within which the land is lowered to meet it. */
-export const SHORE_WANDER = 80;
+export const SHORE_WANDER = 124;
 export const SHORE_EDGE = 90;
 /** No column nearer the Hearth than this is the sea's to touch, metres. */
 export const HOME_KEEP = 285;
 /** The sea's middle lies this far from the Hearth, and at least this far from the dragon's lair. */
-export const SEA_NEAR = 850;
+export const SEA_NEAR = 900;
 export const SEA_FAR = 1100;
-export const LAIR_CLEAR = 780;
+export const LAIR_CLEAR = SEA_R + SHORE_WANDER + SHORE_EDGE + LAIR_CALM_INNER;
 /** The cove's beach in the sea's frame: +z is home. */
 const COVE_Z = 445;
 
-const RINGS = [850, 890, 930, 970, 1010, 1055, 1100];
+const RINGS = [SEA_NEAR, 940, 980, 1020, 1060, SEA_FAR];
 const BEARINGS = 48;
 // The natural land is read on a grid this coarse: a continent's shore bends over hundreds of metres.
 const GRID = 44;

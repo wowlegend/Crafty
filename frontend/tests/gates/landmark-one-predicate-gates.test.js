@@ -2,6 +2,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { nearestLandmark } from '../../src/world/shrines.js';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
 import { surfaceBlockAt, seedClimate } from '../../src/world/climate.js';
+import { seaClearHere } from '../../src/sea/seaHere.js';
 
 /**
  * ONE FACT, ONE PREDICATE: WHERE IS A LANDMARK? (AUDIT:ultra:ultra-player-world-6)
@@ -29,7 +30,8 @@ const centre = (c) => c * 16 + 8;
 
 const standsOnLand = (cx, cz) => {
   const s = surfaceBlockAt(centre(cx), centre(cz));
-  return !s.isWater && s.surfaceY >= 32;
+  // The pirate sea keeps its islands, its beaches and its cove clear of them (sea/pirateSea.js seaKeepsClear).
+  return !s.isWater && s.surfaceY >= 32 && !seaClearHere(centre(cx), centre(cz));
 };
 
 const hashed = [];
