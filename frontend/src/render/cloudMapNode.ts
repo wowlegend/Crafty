@@ -32,9 +32,12 @@ export const CLOUD_TIERS: Readonly<Record<Tier, CloudTier>> = {
   low: { size: [1024, 224], steps: 32, frames: 128 },
 };
 
-/** The frames a picture wanted at once is spread over, so that no one frame is long: a whole one holds a laptop's card for
- *  a third of a second and more, and a card held too long is taken from the page, the world with it. */
+/** The fewest frames a picture wanted at once is spread over. */
 const HURRY = 12;
+/** The columns marched at once: as many as the card is done with inside SOON, and none while it is still at the last ones.
+ *  A whole picture holds a laptop's card for seconds, and the system takes a card held that long from the page, the world
+ *  with it (kIOGPUCommandBufferCallbackErrorTimeout, seen on an M1). */
+const FEWEST = 32, MOST = 256, FIRST = 48, SOON = 33;
 
 /** Metres along a ray of slope `dy` from height `from` to the curved shell at height `to`. */
 const shellAt = (dy: Float, from: Float, to: number | Float) => {
@@ -232,6 +235,8 @@ export class CloudMap {
   new: Picture | null = null;
   hurry = false;
   column = 0;
+  slice = FIRST;
+  marching = false;
   fresh = true;
   blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   older = texture(this.blank);
@@ -292,6 +297,15 @@ export class CloudMap {
     quad.render(renderer);
     renderer.setRenderTarget(was);
     renderer.autoClear = autoClear;
+    const { queue } = (renderer.backend as { device?: GPUDevice }).device ?? {};
+    if (!queue) return;
+    this.marching = true;
+    const since = performance.now();
+    queue.onSubmittedWorkDone().then(() => {
+      this.marching = false;
+      const fits = this.slice * Math.min(1.5, Math.max(0.5, SOON / (performance.now() - since)));
+      this.slice = Math.round(Math.min(MOST, Math.max(FEWEST, fits)));
+    }, () => {}); // a lost card answers nothing, and has nothing left to draw
   }
 
   /**
@@ -303,9 +317,10 @@ export class CloudMap {
     drawCloudField(renderer);
     if (!this.tier) return;
     const [width] = this.tier.size;
+    if (this.marching && !now) { this.fresh ||= jump; this.show(state); return; }
     if (this.fresh || jump) { this.hurry = true; this.column = 0; this.fresh = false; }
     if (this.column === 0) this.open(state);
-    const to = now ? width : Math.min(width, this.column + Math.ceil(width / (this.hurry ? HURRY : this.tier.frames)));
+    const to = now ? width : Math.min(width, this.column + Math.min(this.slice, Math.ceil(width / (this.hurry ? HURRY : this.tier.frames))));
     this.march(renderer, this.column, to);
     this.column = to;
     if (to === width) {
@@ -318,6 +333,13 @@ export class CloudMap {
       for (const p of this.retired) if (p !== this.old) p.target.dispose();
       this.retired = this.retired.filter((p) => p === this.old);
     }
+    this.show(state);
+  }
+
+  /** The dome reads the two finished pictures as the world has moved since. */
+  show(state: CloudState) {
+    if (!this.tier) return;
+    const [width] = this.tier.size;
     if (this.new === null || this.old === null) return; // the first picture is not finished: no clouds yet
     this.older.value = this.old.target.texture;
     this.newer.value = this.new.target.texture;
