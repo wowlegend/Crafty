@@ -120,18 +120,13 @@ export const wash = (xz, shore, sea) => sin(washPhase(xz, shore).mul(Math.PI * 2
   .mul(smoothstep(-9, -3, shore)).mul(float(1).sub(smoothstep(3, 14, shore)));
 
 /**
- * How wet the ground is at a world position, 0 dry to 1 soaked: the band the wash keeps dark, and all that lies under
- * water. The terrain's material multiplies its albedo by mix(1, 0.62, wet) and its roughness by mix(1, 0.35, wet).
+ * How far the sea wets the ground at a vertex: vec2(metres the wash climbs over the still level, 1 by water to 0 inland), for
+ * wetByShore in the pixels. The maps are coarser than the land's metre, so its vertices lose nothing by reading them.
  */
-export const shoreWetness = Fn(() => {
-  const p = positionWorld;
-  const shape = waterShape(p.xz).toVar();
-  const reach = washReach(waterKind(p.xz).x);
-  const ragged = texture(water.webs, p.xz.div(9)).level(2).a.mul(0.6).add(0.7);
-  const up = p.y.sub(SEA_LEVEL);
-  // A cave under dry land is not a beach.
-  return float(1).sub(smoothstep(reach.mul(0.9), reach.mul(2.2).add(0.05), up.div(ragged))).mul(smoothstep(-3, -1.2, shape.x));
-});
+export const shoreReach = (xz) => vec2(washReach(waterKind(xz).x), smoothstep(-3, -1.2, waterShape(xz).x));
+/** How wet the ground is at height `y`, 0 dry to 1 soaked, from shoreReach's answer; `ragged` 0 to 1 frays the edge. */
+export const wetByShore = (reach, y, ragged) => float(1).sub(smoothstep(reach.x.mul(0.9), reach.x.mul(2.2).add(0.05), y.sub(SEA_LEVEL).div(ragged.mul(0.6).add(0.7))))
+  .mul(reach.y); // a cave under dry land is not a beach
 
 /**
  * Sunlight gathered by the ripples on the bed at a world position: 0 between the threads, about 1 on them. Two webs that
