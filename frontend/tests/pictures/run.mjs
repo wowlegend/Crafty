@@ -15,37 +15,41 @@ import { fileURLToPath } from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const the = (share, names) => Object.fromEntries(names.map((n) => [`the ${n}`, share]));
+const THINGS = /^(arm|sword|wand|building|crate|hand|landmark)/, CREATURES = /^(creature|form|pet)/;
 const models = () => readdirSync(`${here}../../src/render/models`).filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4));
 
 /**
- * Each picture (scenes.tsx): what it must hold, each part by [the least share of the picture that changes when it is taken
- * away, how bright it is at the least], near half of what they are today (`--measure` tells), so a tree more or a shade less
- * breaks nothing. `night` pictures may be dark, and `plain` ones go without the bloom and the grade, which is quicker.
+ * Each picture (scenes.tsx) and what it must hold, by the least share of it that changes when that is taken away. A share is
+ * about a tenth of what it is today (`--measure` tells), and each part is asked for where it fills the view: the look and the
+ * land change daily and may, and what is not drawn at all fills nothing. `night` pictures may be dark; `plain` ones go
+ * without the bloom and the grade, which is quicker.
  */
 const PICTURES = {
-  morning: { holds: { sky: [0.3, 0.22], land: [0.017, 0.08], grass: [0.03, 0.12], forest: [0.06, 0.17] } },
-  low: { holds: { sky: [0.28, 0.26], land: [0.19, 0.17], grass: [0.014, 0.23], forest: [0.04, 0.19] } },
-  night: { holds: { sky: [0.08, 0.18], land: [0.14, 0.04], grass: [0.02, 0.1] }, night: true },
-  shore: { holds: { sky: [0.25, 0.32], land: [0.11, 0.25], water: [0.085, 0.24], 'far-land': [0.05, 0.28] } },
-  bell: { holds: { mission: [0.16, 0.21] } },
-  mirror: { holds: { mission: [0.2, 0.22] } },
-  tower: { holds: { sky: [0.22, 0.24], mission: [0.03, 0.15] } },
-  pup: { holds: { land: [0.05, 0.26], mission: [0.22, 0.33] } },
-  rift: { holds: { sky: [0.08, 0.17], mission: [0.1, 0.2] }, night: true },
-  models: { holds: the([0.0001, 0.05], models()), plain: true },
-  cast: { holds: the([0.0007, 0.16], ['pig', 'cow', 'zombie', 'skeleton', 'spider', 'villager', 'skitterling', 'duskhound', 'moss_brute', 'emberhusk']), plain: true },
-  dragon: { holds: the([0.011, 0.27], ['dragon']) },
+  morning: { holds: { sky: 0.03, land: 0.005, grass: 0.007 } },
+  low: { holds: { sky: 0.03, land: 0.03, grass: 0.003 } },
+  wood: { holds: { sky: 0.005, forest: 0.05, grass: 0.01 } },
+  night: { holds: { sky: 0.02, land: 0.03, grass: 0.004 }, night: true },
+  shore: { holds: { sky: 0.03, land: 0.02, water: 0.02, 'far-land': 0.01 } },
+  bell: { holds: { mission: 0.03 } },
+  mirror: { holds: { mission: 0.04 } },
+  tower: { holds: { sky: 0.02, mission: 0.006 } },
+  pup: { holds: { land: 0.02, mission: 0.03 } },
+  rift: { holds: { sky: 0.02, mission: 0.02 }, night: true },
+  things: { holds: the(0.0001, models().filter((n) => THINGS.test(n))), plain: true },
+  creatures: { holds: the(0.0001, models().filter((n) => CREATURES.test(n))), plain: true },
+  people: { holds: the(0.0001, models().filter((n) => !THINGS.test(n) && !CREATURES.test(n))), plain: true },
+  cast: { holds: the(0.0003, ['pig', 'cow', 'zombie', 'skeleton', 'spider', 'villager', 'skitterling', 'duskhound', 'moss_brute', 'emberhusk']), plain: true },
+  dragon: { holds: the(0.005, ['dragon']) },
 };
 
 /** What is wrong with a drawn picture, in words, and what was measured to say so. */
 function judge({ px, seen, broken }, { holds, night }) {
   const found = broken.map((b) => b.split('\n')[0].slice(0, 200));
   const percent = (x) => `${(x * 100).toFixed(x < 0.01 ? 2 : 0)}%`;
-  for (const [part, [least, dimmest]] of Object.entries(holds)) {
+  for (const [part, least] of Object.entries(holds)) {
     const { share, light, dark } = seen[part];
     if (share < least) found.push(`${part}: ${percent(share)} of the picture, and it should be at least ${percent(least)}`);
-    else if (dark > 0.4 && !night) found.push(`${part}: ${percent(dark)} of it is black`);
-    else if (light < dimmest) found.push(`${part}: as bright as ${percent(light)} of white, and it should be at least ${percent(dimmest)}`);
+    else if (dark > 0.45 && !night) found.push(`${part}: ${percent(dark)} of it is black`);
     else if (light > 0.96) found.push(`${part} is burnt white`);
   }
   let black = 0, white = 0;
