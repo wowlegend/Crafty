@@ -90,7 +90,7 @@ function Cave({ at, open, taken }: { at: Places; open: boolean; taken: boolean }
         <GlowLamp at={[5.8, 0, -3]} lamp={9} />
         <GlowLamp at={[-1.9, 0, 6.2]} />
         {/* The fires in the eyes shine down through the rock on what the skull has been keeping. */}
-        <PooledLight position={[0, 4.2, 2.2]} intensity={open ? 34 : 0} distance={20} decay={1.5} color="#FFC062" />
+        <PooledLight position={[0, 4.2, 2.2]} intensity={open ? 17 : 0} distance={20} decay={1.5} color="#FFCE8C" />
       </At>
       <At at={at.gate} m={260}><JawGate open={open} wide={6} /></At>
       <At at={at.caveBox} m={70}><Strongbox open={taken} /></At>

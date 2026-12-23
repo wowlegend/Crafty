@@ -61,7 +61,7 @@ const isTriple = (v: unknown): v is number[] => Array.isArray(v) && v.length ===
 /** Join her to the session. `fly` puts a friend's shot in the air as a true one, which hurts and breaks: the leader's alone. */
 export function shareShip({ hull, gun, fly, call }: { hull: Hull; gun: Gun; fly: (at: number[], v: number[], left: number) => void; call: (by: Actor) => void }) {
   let shotAt = -Infinity;
-  shareVessel('ship', {
+  shareVessel('sloop', {
     read: (): VesselPose => [...WAY.map((k) => hull[k]), gun.yaw, gun.pitch, lastShot.x, lastShot.y, lastShot.z, ...COUNTS.map((k) => count[k] % 65536)],
     put(pose, age) {
       if (!pose || pose.length !== LONG) return;

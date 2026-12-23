@@ -231,8 +231,8 @@ describe('one ship, two browsers', () => {
   });
 
   it('only whoever has the wheel may say where she is, and nonsense says nothing', () => {
-    const was = { ...host.ship.hull() }, words = guest.encodeVessel('ship', 0, 1e9, Array.from({ length: 17 }, () => 500));
-    for (const buf of [words, words.slice(0, 40), guest.encodeVessel('ship', 1, 1e9, [NaN]), guest.encodeVessel('raft', 1, 1e9, [1])]) { net.b.sendFast(buf); net.b.sendFast(buf); }
+    const was = { ...host.ship.hull() }, words = guest.encodeVessel('sloop', 0, 1e9, Array.from({ length: 17 }, () => 500));
+    for (const buf of [words, words.slice(0, 40), guest.encodeVessel('sloop', 1, 1e9, [NaN]), guest.encodeVessel('raft', 1, 1e9, [1])]) { net.b.sendFast(buf); net.b.sendFast(buf); }
     guest.role.act('ship.fire', { at: [was.x, 30, was.z], v: [0, 1, 0], left: 1 });
     run(1);
     expect(Math.hypot(host.ship.hull().x - was.x, host.ship.hull().z - was.z)).toBeLessThan(0.1);

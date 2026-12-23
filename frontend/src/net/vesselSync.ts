@@ -5,10 +5,11 @@ import { poseTrack, type PoseTrack } from './poseTrack.ts';
 import { sharedVessels, type VesselPose } from './vessels.ts';
 
 const MAGIC = 0xc8;
-/** Between two packets while she moves, and while she lies still, ms. */
-const EVERY_MS = 66, STILL_MS = 1000;
-/** Told at the full rate this long after she stopped: the last packet is the one that says where. */
-const SETTLES_MS = 400;
+/** Between two packets while she moves, while she has just come to rest, and while she lies still, ms: where she lies is in the
+ *  store too (ship/ship.ts), and a slow line has no room to hear it again. */
+const EVERY_MS = 66, STILL_MS = 1000, MOORED_MS = 5000;
+/** Told at the full rate this long after she stopped: the last packet is the one that says where. And how long the next few last. */
+const SETTLES_MS = 400, RESTS_MS = 4000;
 const SLOWEST_MS = 400;
 const MAX_NUMBERS = 48, NONE = 255;
 const LIMIT = 1e7;
@@ -71,7 +72,8 @@ export function createVesselSync({ host, self, peers }: { host: boolean; self: (
           if (![...peers()].length) continue;
           const pose = vessel.read(), was = said.get(name) ?? { pose: null, at: -Infinity, movedAt: now };
           if (moved(pose, was.pose)) was.movedAt = now;
-          if (now - was.at < (now - was.movedAt < SETTLES_MS ? EVERY_MS : STILL_MS) - 4) continue;
+          const still = now - was.movedAt;
+          if (now - was.at < (still < SETTLES_MS ? EVERY_MS : still < RESTS_MS ? STILL_MS : pose ? MOORED_MS : Infinity) - 4) continue;
           said.set(name, { pose, at: now, movedAt: was.movedAt });
           send(name, encodeVessel(name, pilot, now, pose), now);
           continue;

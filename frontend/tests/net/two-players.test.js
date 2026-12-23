@@ -240,6 +240,17 @@ const FIGHTS = {
     },
     end: (w, p) => openChest(w, p, 'tower', tower.toCopy('down', tower.TREASURE)),
   },
+  // The wreck's crew, with the other two pieces already found: what is left is her strongbox, and the X.
+  maps: {
+    record: { heard: true, seen: true, wreck: true, eyes: 3, m2: true, ghost: 5, m3: true }, won: (r) => r.m1, n: 5,
+    at: (p) => p.mission('maps').places().wreckBox,
+    fight(p, [first]) { if (first) p.hit(first, 30); p.game.methods.GameMethods.mission.use(); },
+    async end(w, p) {
+      p.go(p.mission('maps').places().x);
+      for (let i = 0; i < 6; i++) { await w.seconds(1.7); p.game.methods.GameMethods.mission.use(); }
+      await w.seconds(0.5);
+    },
+  },
 };
 function inWorld(p, id, local) { const w = p.mission(id).world(local); return { x: w.x, y: w.y, z: w.z }; }
 async function openChest(w, p, id, at) {
@@ -271,7 +282,7 @@ async function win(w, p, id, limit = 30) {
   for (let i = 0; i < limit * 2 && !won(record(w.host, id)); i++) {
     const seen = p.mobs().filter((e) => e.mission === id);
     if (seen.length > FIGHTS[id].n + 5) throw new Error(`${seen.length} of them stand round the player`);
-    if (seen.length) fight(p, seen);
+    if (seen.length || id === 'maps') fight(p, seen); // a strongbox is still to open when the last has fallen
     await w.seconds(0.5);
   }
   return won(record(w.host, id));
