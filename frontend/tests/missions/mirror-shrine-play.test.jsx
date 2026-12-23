@@ -38,6 +38,7 @@ const plan = await import('../../src/missions/mirror/plan.js');
 const { KEEP } = await import('../../src/missions/mirror/run.js');
 const { landBeforeMissions } = await import('../../src/world/heightAt.js');
 const { climateNoise } = await import('../../src/world/climate.js');
+const { worldNow } = await import('../../src/game/worldClock.js');
 const { act: request } = await import('../../src/net/role.js');
 const { buildSaveData } = await import('../../src/game/saveSchema.js');
 
@@ -148,17 +149,35 @@ describe('the Mirror Shrine, start to finish', () => {
     expect(record().keeper).toBe(true);
   });
 
-  it('the treasure gives the glider, and the back door opens on the ledge', () => {
+  it('the treasure gives the sunstone, and the back door opens on the ledge', () => {
     goTo(0.5, -26, { limit: 10 }); goTo(0.5, -31, { limit: 10 });
     walkTo(3, -36.2, { limit: 3 });
     expect(bodyAt().z, 'the way out is shut').toBeGreaterThan(-36.6);
     goTo(0.5, -31.5);
     expect(p.methods.mission.use()).toBe(true);
-    expect(hasPower('glider')).toBe(true);
+    expect(hasPower('sunstone')).toBe(true);
+    expect(hasPower('glider'), 'whoever has won the shrine flies').toBe(true);
     expect(goal()).toBe(null);
     seconds(0.5);
     goTo(3, -33.5); goTo(1.2, -35.5); goTo(0.5, -38.4, { limit: 8 });
     expect(bodyAt().h).toBeGreaterThan(-1.5);
+  });
+
+  it('a charged blow throws daylight far ahead, and a wall stops it', () => {
+    goTo(0.5, -34.5, { limit: 8 }); goTo(0.5, -31.5, { limit: 8 });
+    p.frames(240); // the last heavy's rest
+    const put = (type, x, z) => { const w = at(x, 1, z); let e; p.act(() => { e = S().spawnMob(w.x, w.z, type, w.y, { source: 'mission', group: 'test', tag: {} }); }); return p.mobs().at(-1) ?? e; };
+    const husk = put('zombie', 0.5, -22), brute = put('moss_brute', 0.8, -20), behind = put('zombie', 0.5, -35.6), walled = put('zombie', 5, -21);
+    const full = [husk, brute, behind, walled].map((m) => m.health);
+    p.heavy(at(0.5, 1.6, -20));
+    expect(full[0] - husk.health, 'the dark burns').toBeGreaterThan(40);
+    expect(full[1] - brute.health).toBeGreaterThan(10);
+    for (const m of [husk, brute]) expect(m.staggerUntil).toBeGreaterThan(worldNow());
+    for (const m of [behind, walled]) expect(m.staggerUntil || 0, 'not what is behind, nor past a wall').toBe(0);
+    const left = brute.health;
+    p.heavy(at(0.5, 1.6, -20));
+    expect(brute.health, 'it gathers light before it flashes again').toBe(left);
+    p.act(() => { for (const m of [husk, brute, behind, walled]) p.methods.damageMob(m.id, 99999); });
   });
 
   it('a chest an old save left under the raised mountain gives its things back', () => {

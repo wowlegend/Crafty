@@ -30,7 +30,11 @@ export async function loadBuildingGeometries(load = (url) => new GLTFLoader().lo
   return out;
 }
 
-export default function HubModels({ buildings, fallback, load = loadBuildingGeometries }) {
+let shared = null;
+/** The buildings' geometries, loaded once: the drawn building and its collider (world/StructureColliders.jsx) are one shape. */
+export const hubGeometries = () => (shared ||= loadBuildingGeometries());
+
+export default function HubModels({ buildings, fallback, load = hubGeometries }) {
   const [geometries, setGeometries] = useState(null);
   useEffect(() => {
     let live = true;

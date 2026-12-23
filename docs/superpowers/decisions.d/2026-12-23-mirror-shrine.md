@@ -8,8 +8,13 @@
   the record can never describe a room the player cannot leave.
 - **Each browser traces the light its own player bends** and asks the leader for what it woke (coop.md): a beam is a
   picture and a question, the door is the shared fact.
-- **Its treasure is the glider**, and its back door opens on the mountain's edge, so the first flight is the way home.
-  `missions/powers.js` `hasPower('glider')` answers from the mission's record; the hook will be the tower's.
+- **Its treasure is the sunstone** (`missions/sunstone.ts`): the hand mirror keeps the sun, so a charged blow throws a flash
+  of daylight 15 m the way the player looks. What it falls on reels, what the dark keeps alive takes three times the hurt,
+  and a wall stops it. It rides the heavy, as the bell's Toll does, so it asks for no new button on a phone; the Toll is
+  close and all round, the flash far and one way. A later mission hears it through `flash(on)` (an eye across a gap) and
+  `flashed(mob)` (its own keeper).
+- **The glider was its treasure first**, and moved to the watchtower so that everyone flies from the start. Whoever has won
+  the shrine keeps the glider: `missions/powers.js` still answers yes for them.
 - **Flying cannot skip it**: the temple is roofed and its stone turns a pick (missions/ward.js), and no eye can be lit
   from outside.
 - `missions/kit.js` is what the bell and the shrine turned out to share. New missions start from it.

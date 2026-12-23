@@ -31,7 +31,11 @@ export function TravelSlot({ part }) {
     const due = ['glider', 'hook'];
     const ask = () => {
       if (isCaptureMode()) return;
-      for (const name of [...due]) if (hasPower(name)) { due.splice(due.indexOf(name), 1); teach(name); }
+      for (const name of [...due]) {
+        if (!hasPower(name)) continue;
+        due.splice(due.indexOf(name), 1);
+        if (!useGameStore.getState().travelGear[name]) teach(name); // one found is taught where it is found (lookout.js)
+      }
       if (!due.length) clearInterval(timer);
     };
     const timer = setInterval(ask, 500);
