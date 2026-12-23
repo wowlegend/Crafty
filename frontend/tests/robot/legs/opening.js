@@ -21,16 +21,16 @@ export const title = {
 
 export const firstFight = {
   name: 'first fight', does: 'one husk, the Hearth lights, the pack, the brute, and the crate it drops', limit: 150,
-  async play(p, { S, eyes }) {
+  async play(p, { S, eyes, body }) {
     if (S().hearthLit !== false) p.fail('a new player should find the Hearth cold');
     await p.until(() => p && eyes().mobs.entities.some((e) => e.isAggro), 15, 'the first husk to come');
     await p.fight({ m: 30, limit: 60, done: () => S().hearthLit === true });
     await p.until(() => S().hearthLit === true, 10, 'the Hearth to light when the husk falls');
     // The pack, then the brute, then the crate it leaves.
     for (let i = 0; i < 12 && S().crates.opened === 0; i++) {
-      await p.fight({ m: 40, limit: 40, home: HEARTH, leash: 40, done: () => !!byId('crate-open') || [...eyes().loot.entities].some((e) => e.item === CRATE) });
-      if (byId('crate-open')) {
-        await p.tap('crate-open');
+      await p.fight({ m: 40, limit: 40, home: HEARTH, leash: 40, done: () => S().showCrates || [...eyes().loot.entities].some((e) => e.item === CRATE) });
+      if (S().showCrates) { // the game brings it up itself, between two presses of a fight's buttons
+        await p.tap('crate-open', 15);
         const won = (await p.show('crate-won', 15)).dataset.weapon;
         await p.seconds(1);
         if (byId('crate-equip')) {
@@ -41,7 +41,7 @@ export const firstFight = {
         break;
       }
       const box = [...eyes().loot.entities].find((e) => e.item === CRATE);
-      if (box) await p.walk(() => ([...eyes().loot.entities].includes(box) ? box.position : S().playerPosition), { within: 0.5, limit: 40, what: 'the crate' });
+      if (box) await p.walk(() => ([...eyes().loot.entities].includes(box) ? box.position : body()), { within: 0.5, limit: 40, what: 'the crate' });
       await p.seconds(1);
     }
     if (S().crates.opened < 1) p.fail('the first fight ended with no crate opened');

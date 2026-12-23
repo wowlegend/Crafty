@@ -1,7 +1,7 @@
 """The axe: one hand swings it and the other comes to it for the big ones. A chop, a backhand and a chop to the ground, as one fighter threw them."""
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'hero-a', 'hero-axe', 'arm-reaver', (0.42, 0.67)
+BODY, PACK, WEAPON, BLADE = 'hero-warden', 'hero-axe', 'arm-reaver', (0.42, 0.67)
 TWO = (-0.24, 0.36)
 CUTS = [
     Cut('ready', 'Standing_Melee_Attack_Horizontal', [(0, 0), (1300, 3), (2600, 0)], loop=True, fps=30, second=TWO),

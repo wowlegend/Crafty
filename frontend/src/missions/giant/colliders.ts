@@ -1,10 +1,11 @@
 // colliders.ts — what of the giant stops a player and carries them: its shell with all that stands on it, one body that
 // moves (game/movingGround.ts), the claw while it lies in the sand, and the legs while their feet are down.
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import type { Collider, RigidBody, World } from '@dimforge/rapier3d-compat';
+import type { Collider, ColliderDesc as Desc, RigidBody, World } from '@dimforge/rapier3d-compat';
 import { addCarrier } from '../../game/movingGround.ts';
 import { addHolds } from '../../travel/climb.ts';
 import { BARNACLES, CRYSTALS, footOf } from './plan.ts';
+import { CREATURE_GROUPS } from '../../world/structureColliders.ts';
 import { crownPlug, shellMesh, vineHolds } from './shell.ts';
 import { SOLIDS } from './solids.ts';
 import type { LimbName } from './body.ts';
@@ -27,20 +28,21 @@ const LEG_R = 1.25;
 export function makeColliders(world: World, rapier: Rapier, step: (dt: number) => void): Colliders {
   const { ColliderDesc, RigidBodyDesc } = rapier;
   const fixed = () => world.createRigidBody(RigidBodyDesc.fixed());
+  const solid = (d: Desc, body: RigidBody) => world.createCollider(d.setCollisionGroups(CREATURE_GROUPS), body);
   const shell = fixed();
   const mesh = shellMesh(true);
-  world.createCollider(ColliderDesc.trimesh(mesh.vertices, mesh.indices), shell); // first, at the body's own origin: the ride reads its pose
-  const plug = world.createCollider(ColliderDesc.convexHull(crownPlug())!, shell);
-  const post = (r: number, h: number, p: Place) => world.createCollider(ColliderDesc.cylinder(h / 2, r).setTranslation(p.x, p.y + h / 2, p.z), shell);
+  solid(ColliderDesc.trimesh(mesh.vertices, mesh.indices), shell); // first, at the body's own origin: the ride reads its pose
+  const plug = solid(ColliderDesc.convexHull(crownPlug())!, shell);
+  const post = (r: number, h: number, p: Place) => solid(ColliderDesc.cylinder(h / 2, r).setTranslation(p.x, p.y + h / 2, p.z), shell);
   for (const s of SOLIDS) post(s.kind === 'palm' ? s.r : s.r * 0.82, s.kind === 'palm' ? s.h * 0.8 : s.h * 0.9, s);
   for (const b of BARNACLES) post(0.75, 1.0, footOf(b));
   const crystals: Collider[] = [...CRYSTALS.map((c) => post(c.wide * 0.8, c.h, footOf(c))), post(1.3, 5, { x: 0, y: 16.3, z: 0 })];
   const arms = [0, 1].map((i) => {
-    const parts = ARM_BOXES.map(([name, a, l, b, y]) => { const body = fixed(); return { name: `arm${i}_${name}` as LimbName, body, c: world.createCollider(ColliderDesc.cuboid(a, l, b).setTranslation(0, y, 0), body) }; });
+    const parts = ARM_BOXES.map(([name, a, l, b, y]) => { const body = fixed(); return { name: `arm${i}_${name}` as LimbName, body, c: solid(ColliderDesc.cuboid(a, l, b).setTranslation(0, y, 0), body) }; });
     for (const p of parts) p.c.setEnabled(false);
     return parts;
   });
-  const legs = [0, 1, 2, 3, 4, 5].map((i) => { const body = fixed(); const c = world.createCollider(ColliderDesc.capsule(7, LEG_R).setTranslation(0, 9.5, 0), body); c.setEnabled(false); return { name: `leg${i}_lower` as LimbName, body, c }; });
+  const legs = [0, 1, 2, 3, 4, 5].map((i) => { const body = fixed(); const c = solid(ColliderDesc.capsule(7, LEG_R).setTranslation(0, 9.5, 0), body); c.setEnabled(false); return { name: `leg${i}_lower` as LimbName, body, c }; });
   const offs = [addCarrier(shell, step), addHolds(vineHolds(shell))];
   const bodies = [shell, ...arms.flat().map((p) => p.body), ...legs.map((l) => l.body)];
 

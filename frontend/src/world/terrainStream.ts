@@ -3,8 +3,9 @@
 // line: the chunks round the player wait here for world/Terrain.jsx to mount, which cannot happen before all of that has
 // arrived. Nothing here imports three.
 import TerrainWorker from './terrain.worker.ts?worker';
+import { sureWorker } from '../utils/sureWorker.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { selectTier, readDeviceSignals } from '../render/quality.ts';
+import { openingTier } from '../render/deviceTier.ts';
 import { renderDistanceFor } from '../render/tierGovernor.ts';
 import { createChunkStreamer, footingChunks, type Standing } from './chunkStreamer.ts';
 import type { FromLand, LandWorker } from './landMessages.ts';
@@ -29,7 +30,7 @@ export function startTerrain() {
 
 function start() {
   const state = useGameStore.getState;
-  const worker: LandWorker = new TerrainWorker();
+  const worker: LandWorker = sureWorker(() => new TerrainWorker());
   let view: View | null = null; // the mounted Terrain (show, below)
   let standing: Standing = {};
   let wiped = false; // a wipe no Terrain has been told of
@@ -64,11 +65,10 @@ function start() {
 
   // The tier App picks when it mounts (App.jsx), picked here the same way because that comes later. The heading is the
   // camera's first.
-  const signals = readDeviceSignals();
-  const bootTier = selectTier(signals);
+  const bootTier = openingTier().tier;
   const first = () => {
     const at = state().resumeSpawn ?? SPAWN_CORNER;
-    follow({ x: at.x, z: at.z, hx: 0, hz: -1 }, bootTier, signals.coarsePointer ? bootTier : null);
+    follow({ x: at.x, z: at.z, hx: 0, hz: -1 }, bootTier, null);
   };
   function follow(at: Follow, tier = state().qualityTier, pin = state().renderDistancePin) {
     const radius = renderDistanceFor(tier, pin);

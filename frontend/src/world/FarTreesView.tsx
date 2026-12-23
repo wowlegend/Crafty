@@ -6,7 +6,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { uniform } from 'three/tsl';
 import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
-import TreeModelsWorker from '../render/trees/treeModels.worker.js?worker';
+import TreeModelsWorker from '../render/trees/treeModels.worker.ts?worker';
+import { sureWorker } from '../utils/sureWorker.ts';
 import { foliageLayers, type FoliageLayers } from '../render/trees/foliage.ts';
 import { TREE_TILE, FAR_TREE_STRIDE, FAR_SHAPES } from './farTrees.ts';
 import { ATLAS_KINDS, bakeTreeAtlas, type GrownTree, type TreeAtlas } from './farTreeAtlas.ts';
@@ -61,7 +62,7 @@ interface Grown { shapes: Map<string, GrownTree>; layers: FoliageLayers }
 interface FromModels { type: 'shape'; shape: string; grown: GrownTree[] }
 /** Every shape the pictures are taken of, grown by the forest's own worker. */
 function growShapes() {
-  const worker = new TreeModelsWorker();
+  const worker = sureWorker(() => new TreeModelsWorker());
   const shapes = new Map<string, GrownTree>();
   const done = new Promise<Grown>((resolve) => {
     worker.onmessage = ({ data }: MessageEvent<FromModels>) => {

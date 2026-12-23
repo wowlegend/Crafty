@@ -111,7 +111,7 @@ export const weave: Record<Place, Deed> = {
       const el = holding(e) ?? bladeHolds();
       if (!el) return;
       const from = middle(e, heightOf(e));
-      nearest(e.position, 9, e, 5).filter((o) => flat(o.position, e.position) > 0.1).slice(0, 1 + n).forEach((o, i) => later(90 + i * 60, () => {
+      nearest(e.position, 9, e, 5).filter((o) => flat(o.position, e.position) > 0.1).slice(0, 2 + n).forEach((o, i) => later(90 + i * 60, () => {
         show('bolt', el === 'storm' ? 'storm' : el, from, 280, 0.7, middle(o, heightOf(o)));
         world.hurt(o, world.blow('player') * 0.3, { el, by: 'player', quiet: true });
         lightUp(o, el);

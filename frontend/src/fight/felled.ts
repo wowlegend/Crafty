@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { thud } from './thuds.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import type { Bend, Bones } from './bend.ts';
 import { POINTS, Rag, pointsOfBones, throwOf } from './rag.ts';
@@ -46,7 +47,7 @@ export class Felled {
     const hips = rag.p[0];
     this.look(hips);
     const g = this.ground;
-    rag.step(Math.min(dt, 0.05), (x, z) => g.y + (x - g.x) * g.dx + (z - g.z) * g.dz, (speed, at) => { fightLine.hear?.fall(speed > 4.5 ? 4 : 2, [at.x, at.y, at.z]); });
+    rag.step(Math.min(dt, 0.05), (x, z) => g.y + (x - g.x) * g.dx + (z - g.z) * g.dz, (speed, at) => { fightLine.hear?.fall(speed > 4.5 ? 4 : 2, [at.x, at.y, at.z]); thud({ at: { x: at.x, y: at.y, z: at.z }, weight: Math.min(2, speed * 0.24) }); });
     // Where it lies is where it is: what it leaves behind drops there.
     if (e.position) { e.position.x = hips.x; e.position.z = hips.z; }
     e.snapSync = true;

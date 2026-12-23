@@ -42,6 +42,9 @@ export function wearRune(b: Book, place: Place, rune: Rune | null): Book {
 }
 export const wearHeart = (b: Book, heart: Heart): Book => (heartsOf(b).includes(heart) ? { ...b, heart } : b);
 
+/** A Heart won from a boss: kept for good. It is worn by choice, so nothing changes in the hand. */
+export const winHeart = (b: Book, heart: Heart): Book => (b.won.includes(heart) ? b : { ...b, won: [...b.won, heart] });
+
 /** A rune found or taken: a second copy makes it greater. It goes into its place at once if the place is open and bare. */
 export function gain(b: Book, rune: Rune, level: number, tiers = 1): Book {
   const had = b.owned[rune] ?? 0, next = { ...b, owned: { ...b.owned, [rune]: Math.min(TIERS, had + tiers) } }, p = placeOf(rune);

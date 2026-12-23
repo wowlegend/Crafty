@@ -23,7 +23,7 @@ something a player would notice is a cost: delete it.
    ready PR in a car within a minute, checks up to three cars side by side, each on top of the ones ahead of it, and
    moves main as they pass. **Landed is not live:** Vercel gives a hundred deployments a day, so main goes live every
    twenty minutes at most, with every landing since the last (`scripts/ci/live.mjs`). `land.mjs status` says which commit the
-   live page serves; never say live from a merge. A conflict or a red check is told on the PR as soon as it is seen. No lock, no turn to wait for, no need to
+   live page serves, when the next version goes out, and whether Vercel refused the last; never say live from a merge. A conflict or a red check is told on the PR as soon as it is seen. No lock, no turn to wait for, no need to
    merge main yourself or to wait for your own green first. Exit 0 landed, 1 stopped with the reason, 3 call it again.
    You may also run `go` without `--wait` and carry on; look at `land.mjs status` later.
    A rewrite of many files goes with `go --first`: a PR that changes the same lines then waits for it.
@@ -32,6 +32,8 @@ something a player would notice is a cost: delete it.
 4. After the landing `full.yml` runs every spec on a real GPU. When something broke, the guard finds the landing that did
    it. A game that cannot be played is reverted by itself; anything else is named on main's `full suite` status and the PR
    gets `broke-main`: **if it is yours, fix the game or the spec next, before new work.**
+5. A landing that touches the picture or the frame loop is timed on a Mac against the last good build (`speed.yml`, about a
+   quarter of an hour). `speed` in `npm run orient` says SLOWER with the scene and whose it is: **if it is yours, look at it.**
 
 Land small and often: a PR that does one thing rides, bisects and reverts cleanly. A big rewrite lands in steps that each
 leave the game playable, behind a `?flag` until it is better than what it replaces; then delete what it replaced.
@@ -63,10 +65,9 @@ npm. `npm run dev` · `build` · `lint` · `types` · `test:unit` · `test:e2e`.
 (`window.__craftyTest`); the production build does not. After a clone: `npm install` in `frontend/`, which
 also turns on the commit hook (it lints, type-checks and tests what a commit touches, in seconds).
 
-**A new file in `src/` is TypeScript** (`.ts`, or `.tsx` with markup): strict, imports written with the real extension, types
-for what crosses the file's edge and inference inside. Files move from JavaScript one at a time, and `./x.js` still finds
-an `x.ts`; do not move one another PR has open. `npm run types` (2 seconds, in the hook and in `lint`) fails only on what
-your branch adds, in either language.
+**The game is TypeScript**, strict (`.ts`, or `.tsx` with markup): imports written with the real extension (an old `./x.js` still
+finds its `x.ts`), types for what crosses the file's edge and inference inside. `npm run types` (3 seconds, in the hook and in
+`lint`) says nothing on main, so whatever it says is yours.
 
 **Read the rule file before your first edit in its area.** Cloud sessions never load these by themselves:
 

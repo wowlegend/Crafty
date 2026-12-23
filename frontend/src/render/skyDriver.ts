@@ -59,8 +59,9 @@ export class SkyDriver {
       || Math.abs(boss - (this.lastBoss ?? boss)) > 0.2;
     this.lastCycle = cycle; this.lastEye.copy(eye); this.lastLeap = w.leaps; this.lastBoss = boss;
     cloudMap.setTier(tier);
-    const off = (window as { __craftyPasses?: Set<string> }).__craftyPasses; // scripts/perf/play-perf.mjs, to price them
-    if (!off?.has('clouds')) cloudMap.update(renderer, st, jump, !moving);
+    // The tools' own: play-perf.mjs prices the clouds, and local-eyes.mjs, whose frames take a second, wants a new sky whole.
+    const { __craftyPasses: off, __craftySkyAtOnce: atOnce } = window as { __craftyPasses?: Set<string>; __craftySkyAtOnce?: boolean };
+    if (!off?.has('clouds')) cloudMap.update(renderer, st, jump, !moving || (!!atOnce && (jump || cloudMap.fresh)));
 
     // The colours.
     const grey = Math.min(1, Math.max(w.deck * 0.85, w.storm));
