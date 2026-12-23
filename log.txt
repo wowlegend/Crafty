@@ -1,0 +1,2 @@
+ok   title (0 s played in 0 s) {} {"steps":2}
+ok   first fight (30 s played in 9 s) {"weapon":"Wood Axe"} {"steps":908,"swings":22,"casts":9,"dodges":1,"roars":1,"jumps":1,"metres":135}
