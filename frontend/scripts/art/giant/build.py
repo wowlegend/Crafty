@@ -53,12 +53,14 @@ def main():
     ground = kit.Atlas('land', int(2048 * q))
     land.strips(ground)
     print(f'strips {time.time() - t0:.1f}s')
-    parts += land.ground(ground, form)
+    grounds = land.ground(ground, form)
+    parts += grounds
     props.rects(ground)
     props.paint_wood(ground)
     hill = scene.Hill(form, plan)
     sheet = leaf.sheet()
     parts += scene.stand(hill, sheet, ground) + scene.vines(hill, sheet) + props.barnacles(ground) + props.petals(ground)
+    land.settle(grounds, hill.solids)
     gems, sizes = glow.crystals(chitin, plan)
     light = glow.paint_gem(chitin)
     glow.eyes(chitin, parts)
@@ -70,6 +72,7 @@ def main():
         u, v = (c.uv[:, 0] * ground.W - x) / w, (c.uv[:, 1] * ground.H - y) / h
         parts.append(kit.Part(f'crack{i}', 'light', c.bone, c.v + c.n * 0.02, c.n, glow.light_uv('crack', np.clip(u, 0, 1), np.clip(v, 0, 1)), c.t))
     parts.append(glow.maw())
+    parts += glow.druse(chitin, props.PETALS, props.PETAL_R)
     glow.light_sheet(light, crack, out)
     sheet.save(os.path.join(out, 'leaf.color.webp'))
     print(f'ground {time.time() - t0:.1f}s')

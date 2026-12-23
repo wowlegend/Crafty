@@ -239,20 +239,21 @@ def crust(atlas, gems):
         if made is None:
             f, f2, a = cells(c + 0.25 * noise(c, 0.5, 2, 243)[..., None], 0.62, 242)
             near = f2 - f
-            crack = step(0.085, 0.02, near) * step(0.02, 0.2, s) * step(1.0, 0.92, s)
+            open_ = step(0.0, 0.35, noise(c, 0.9, 2, 248) + 0.25)      # some have healed
+            crack = step(0.040 * open_ + 0.004, 0.0, near) * open_ * step(0.02, 0.2, s) * step(1.0, 0.92, s)
             deep = step(0.20, 0.05, near)
             fine = noise(c, 0.10, 3, 244)
             relief = 0.07 * (a - 0.5) - 0.10 * deep + 0.02 * fine + 0.04 * lump
-            col = ramp(np.clip(0.34 + 0.20 * (a - 0.5) + 0.22 * fine + 0.14 * lump, 0, 1), [(0, '#1f2226'), (0.35, '#454a4d'), (0.7, '#777b78'), (1, '#b3b3a6')])
-            col = mix(col, lin('#2faea6'), 0.5 * deep)
+            col = ramp(np.clip(0.56 + 0.30 * (a - 0.5) + 0.22 * fine + 0.14 * lump, 0, 1), [(0, '#24272a'), (0.35, '#50534f'), (0.7, '#85867c'), (1, '#c2beab')])
+            col = mix(col, lin('#2faea6'), 0.30 * deep * open_)
             moss = step(0.15, 0.5, noise(c, 0.5, 3, 245) + 0.3 - 0.5 * s)
-            col = mix(col, ramp(np.clip(0.5 + fine, 0, 1), MOSS), moss * 0.8 * (1 - deep))
+            col = mix(col, ramp(np.clip(0.5 + fine, 0, 1), MOSS), moss * 0.45 * (1 - deep) * step(0.55, 0.2, s))
             f, _, q = cells(c, 0.26, 246, 0.7)
             on = (q > 0.62) * step(0.0, 0.3, noise(c, 0.9, 2, 247))
             cone, hole = step(0.34, 0.12, f) * on, step(0.13, 0.08, f) * on
             relief = relief + 0.07 * cone - 0.06 * hole
             col = mix(mix(col, ramp(np.clip(0.6 + fine, 0, 1), PLATE), np.clip(cone * 2, 0, 1)), lin('#1c1815'), hole)
-            col = mix(col, lin('#bff7ee'), crack * 0.8)
+            col = mix(col, lin('#9ff0e6'), crack * 0.8)
             ao = np.clip(1 - 0.5 * deep, 0, 1) * np.clip(0.5 + s * 3, 0, 1)
             made = (relief.astype(np.float32), np.clip(col, 0, 1).astype(np.float32), ao, 0.7 - 0.2 * fine, crack)
         relief, col, ao, rough, crack = made

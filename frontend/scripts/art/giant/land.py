@@ -9,7 +9,7 @@ from shellform import along, rounded
 TURN = 34.0       # metres of ground across the picture, at a strip's own middle
 GRASS = [(0.0, '#31591a'), (0.3, '#527f26'), (0.55, '#7ba63a'), (0.8, '#a9c855'), (1.0, '#d9e08a')]
 SAND = [(0.0, '#c39a5f'), (0.3, '#e0bd80'), (0.6, '#f3daa4'), (0.85, '#fdecc6'), (1.0, '#fff8e6')]
-ROCK = [(0.0, '#3b322b'), (0.2, '#665a4e'), (0.45, '#94867a'), (0.68, '#bbad9b'), (0.88, '#dccfba'), (1.0, '#f2e8d6')]
+ROCK = [(0.0, '#4a3f35'), (0.2, '#7a6c5d'), (0.45, '#a8998a'), (0.68, '#cbbdab'), (0.88, '#e6dac6'), (1.0, '#f8efdf')]
 MOSS = [(0.0, '#2c4a10'), (0.45, '#5a8a1c'), (0.8, '#93bc36'), (1.0, '#c6dc66')]
 
 #         rows of the picture: metres each strip is deep
@@ -133,19 +133,19 @@ def rock(g, seed=0, top=1.0, warm=1.0):
         f, f2, a, b, c, dx, dy = shards(p, (TURN / n, tall, 1.0), 151 + seed + k * 7, 0.95, px=n)
         near = (f2 - f) * tall
         h = h + high * (a - 0.5) + tilt * (dx * (b - 0.5) * 2 + dy * (c - 0.75) * 1.6) * (1.0 if k else 0.9)
-        some = step(0.25, 0.6, a * 0.5 + 0.5 * (g.n(3.0, 2, 160 + seed + k) * 0.5 + 0.5))
+        some = step(0.36, 0.62, a * 0.4 + 0.6 * (g.n(2.4, 2, 160 + seed + k) * 0.6 + 0.5))
         crease = np.exp(-(near / (0.075, 0.05, 0.03)[k]) ** 2) * some
-        creases = np.maximum(creases, crease * (1.0, 0.85, 0.5)[k])
+        creases = np.maximum(creases, crease * (1.0, 0.55, 0.22)[k])
         tone = tone + (0.13, 0.12, 0.08)[k] * (b - 0.5) * 2
     # The beds' own lines, coming and going.
     beds = np.sin(bed * 2 * np.pi / 0.46 + 1.5 * g.n(2.0, 2, 163 + seed)) * step(-0.25, 0.45, g.n(4.0, 2, 164 + seed))
     band = g.n(5.0, 2, 165 + seed, squash=0.13, y=bed)
-    h = g.soft(h, 0.028) + 0.028 * beds - 0.10 * creases + 0.05 * band
+    h = g.soft(h, 0.028) + 0.042 * beds - 0.10 * creases + 0.05 * band
     photo = g.pic('rock-cliff', 'orh', 4.8)[..., 2] - 0.5
     photo2 = g.pic('rock-rough', 'orh', 2.4)[..., 2] - 0.5
     h = h + 0.15 * photo + 0.05 * photo2 + 0.03 * g.n(0.35, 3, 166 + seed)
     a, b = flat_lum(g.pic('rock-cliff', 'color', 4.8)), flat_lum(g.pic('rock-rough', 'color', 2.4))
-    t = 0.60 + tone + 0.16 * band + 0.05 * beds + 0.22 * (np.clip(a, 0.4, 2.0) - 1) + 0.22 * (np.clip(b, 0.4, 2) - 1) + 0.10 * g.n(2.4, 3, 167 + seed) + 0.35 * photo
+    t = 0.60 + tone + 0.20 * band + 0.08 * beds + 0.22 * (np.clip(a, 0.4, 2.0) - 1) + 0.22 * (np.clip(b, 0.4, 2) - 1) + 0.10 * g.n(2.4, 3, 167 + seed) + 0.35 * photo
     col = ramp(np.clip(t, 0, 1), ROCK)
     hue = np.clip(0.5 + 0.9 * g.n(3.4, 2, 168 + seed, squash=0.25, y=bed), 0, 1)
     col = col * mix(np.array([0.93, 1.0, 1.09]), np.array([1.14, 0.98, 0.80]), hue)  # warm beds beside cool ones
@@ -156,9 +156,9 @@ def rock(g, seed=0, top=1.0, warm=1.0):
     fl, _, kl = g.c(0.36, 171 + seed)
     lich = step(0.55, 0.30, fl + 0.45 * g.n(0.16, 2, 172 + seed)) * (kl > 0.62) * step(0.05, 0.4, g.n(2.8, 2, 173 + seed))
     col = mix(col, ramp((kl * 53) % 1, [(0, '#e9e6c8'), (0.5, '#c9d49a'), (0.8, '#e8c367'), (1, '#f3efdf')]), lich * 0.7)
-    col = col * (1 - 0.66 * np.clip(creases, 0, 1))[..., None]
+    col = col * (1 - 0.6 * np.clip(creases, 0, 1))[..., None]
     cav = np.mean([g.soft(h, 0.10) - h, g.soft(h, 0.4) - h], 0)
-    col = col * np.clip(1 - 3.6 * cav, 0.30, 1.5)[..., None]
+    col = col * np.clip(1 - 3.2 * cav, 0.38, 1.5)[..., None]
     # Moss sits on the ledges, where the face lies back, and in families, not everywhere.
     lie = -np.gradient(g.soft(h, 0.07), axis=0) / g.px[1]
     m = step(0.22, 0.62, lie * 0.7 + g.n(3.0, 4, 174 + seed) * 1.0 + 0.16 * g.n(0.12, 2, 175) - 0.05) * top
@@ -353,8 +353,8 @@ def ground(atlas, form):
     foot, lip, end = at(21.4), at(20.62), s[-1]
     # The strip's own lengths against the outline's: a stretch each, so the turf turns at the cliff's edge.
     uvy = lambda y: np.interp(y, [0, foot, lip, end], [0, BEACH, BEACH + CLIFF, BEACH + CLIFF + GREEN])
-    ys = np.concatenate([np.linspace(0, foot - 0.25, 11), np.linspace(foot, lip - 0.35, 13), lip + np.array([-0.1, 0.15, 0.45, 0.9]), np.linspace(lip + 1.7, end, 8)])
-    parts.append(band(atlas, form, 'outer', line, ys, 0.16, 0, 256, 4, lambda y: 1.0 if foot < y < lip + 0.2 else 0.8, 0, tint_outer, uvy))
+    ys = np.concatenate([np.linspace(0, foot - 0.25, 8), np.linspace(foot, lip - 0.35, 12), lip + np.array([-0.1, 0.15, 0.45, 0.9]), np.linspace(lip + 2.2, end, 5)])
+    parts.append(band(atlas, form, 'outer', line, ys, 0.16, 0, 224, 4, lambda y: 1.0 if foot < y < lip + 0.2 else 0.8, 0, tint_outer, uvy))
 
     def tint_inner(V, n, s, a):
         t = macro(V, 5)
@@ -362,18 +362,26 @@ def ground(atlas, form):
     line = [(14.0, 8.62), (13.62, 8.80), (12.9, 13.3), (12.1, 13.6), (9.6, 14.0), (7.3, 14.34)]
     p, s = rounded(line, 2000, 0.16)
     lip, end = float(np.interp(-12.85, -p[:, 0], s)), s[-1]
-    ys = np.concatenate([[0, 0.35], np.linspace(0.6, lip - 0.35, 11), lip + np.array([-0.1, 0.15, 0.45, 0.9]), np.linspace(lip + 1.6, end, 6)])
+    ys = np.concatenate([[0, 0.35], np.linspace(0.6, lip - 0.35, 11), lip + np.array([-0.1, 0.15, 0.45, 0.9]), np.linspace(lip + 2.0, end, 4)])
     keys = ['inner' if y < lip + 0.9 else 'outer' for y in ys]
     cut = lip + 0.9
     # Past the edge it is the same turf as below: the strip changes under a row that is kept twice.
     a_ys = np.array([y for y in ys if y <= cut + 1e-6])
     b_ys = np.array([cut] + [y for y in ys if y > cut + 1e-6])
     uvi = lambda y: np.interp(y, [0, lip, cut], [0, 5.15, 6.25])
-    parts.append(band(atlas, form, 'inner', line, a_ys, 0.16, 0, 192, 3, lambda y: 1.0 if y < lip else 0.7, 0.13, tint_inner, uvi))
-    parts.append(band(atlas, form, 'outer', line, b_ys, 0.16, 0, 192, 3, lambda y: 0.7, 0.31, tint_inner, lambda y: BEACH + CLIFF + 1.2 + (y - cut) * 1.1))
+    parts.append(band(atlas, form, 'inner', line, a_ys, 0.16, 0, 160, 3, lambda y: 1.0 if y < lip else 0.7, 0.13, tint_inner, uvi))
+    parts.append(band(atlas, form, 'outer', line, b_ys, 0.16, 0, 160, 3, lambda y: 0.7, 0.31, tint_inner, lambda y: BEACH + CLIFF + 1.2 + (y - cut) * 1.1))
 
     line = [(7.95, 14.22), (7.58, 14.34), (7.2, 15.5), (6.4, 15.8), (3.2, 16.2), (2.55, 16.24)]
     p, s = rounded(line, 2000, 0.10)
     ys = np.concatenate([[0, 0.38], np.linspace(0.65, 1.45, 4), np.linspace(1.8, s[-1], 8)])
-    parts.append(band(atlas, form, 'crown', line, ys, 0.10, 0, 96, 2, lambda y: 0.8, 0.2, lambda V, n, s, a: macro(V, 9) * (1 - 0.4 * np.exp(-np.abs(s - 0.35) / 0.4))[..., None], lambda y: y * CROWN / s[-1]))
+    parts.append(band(atlas, form, 'crown', line, ys, 0.10, 0, 96, 1, lambda y: 0.8, 0.2, lambda V, n, s, a: macro(V, 9) * (1 - 0.4 * np.exp(-np.abs(s - 0.35) / 0.4))[..., None], lambda y: y * CROWN / s[-1]))
     return parts
+
+
+def settle(parts, solids):
+    """Shade the ground where something stands on it."""
+    for g in parts:
+        for kind, p, r, h in solids:
+            d = np.linalg.norm(g.v - p, axis=1)
+            g.c *= (1 - 0.45 * np.exp(-np.maximum(d - r, 0) / 0.45) * (0.5 + 0.5 * (kind != 'palm')))[:, None]

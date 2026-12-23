@@ -9,7 +9,7 @@ const EYE = 1.7;
 /** Where each view stands. `up` is how high the giant's rim is over the sand; the camera is in the world (sand at 0), or on the
  *  giant when `on` names the outline's radius and angle in degrees; `to` likewise. */
 const VIEWS = {
-  hero: { up: 9, eye: [12, EYE, 66], to: [0, 13, 0], fov: 62 },
+  hero: { up: 9, eye: [9, EYE, 74], to: [2, 13.5, 0], fov: 60 },
   front: { up: 9, eye: [0, EYE, 60], to: [0, 9, 0], fov: 60 },
   side: { up: 9, eye: [64, 5, 26], to: [0, 10, 0], fov: 60 },
   back: { up: 9, eye: [-40, 6, -58], to: [0, 10, 0], fov: 60 },
@@ -24,16 +24,19 @@ const VIEWS = {
   terrace2: { up: 9, on: [17.4, 200], look: [13.4, 178, 11.5], fov: 75 },
   upper: { up: 9, on: [11.0, 80], look: [4.0, 110, 17], fov: 75 },
   crown: { up: 9, on: [6.6, 40], look: [0.5, 215, 17.6], fov: 75 },
-  hollow: { up: 9, on: [6.2, 40], h: 1.2, look: [0.5, 215, 15.6], fov: 75, crown: 1 },
+  hollow: { up: 9, on: [6.4, 40], look: [0.5, 215, 14.8], fov: 75, crown: 1 },
+  belly: { up: 9, eye: [14, 0.6, 40], to: [0, 6, 10], fov: 60 },
+  joint: { up: 9, eye: [33, 9, 44], to: [25, 12, 30], fov: 50 },
+  palm: { up: 9, eye: [-26, 9, 60], to: [-21, 5, 40], fov: 55 },
   asleep: { up: 0, eye: [22, EYE + 1, 104], to: [0, 7, 0], fov: 55 },
   asleepNear: { up: 0, eye: [14, EYE, 46], to: [2, 6, 10], fov: 70 },
-  night: { up: 9, eye: [12, EYE, 66], to: [0, 13, 0], fov: 62, time: 0.75, state: 'bare', heat: 0.6 },
+  night: { up: 9, eye: [9, EYE, 74], to: [2, 13.5, 0], fov: 60, time: 0.75, state: 'bare', heat: 0.6 },
   nightCrown: { up: 9, on: [6.6, 40], look: [0.5, 215, 17.6], fov: 75, time: 0.75, state: 'bare' },
 };
 
 function sand(size, tile) {
   const load = (k) => { const t = new THREE.TextureLoader().load(`/lib/textures/sand-soft.${k}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.setScalar(size / tile); t.anisotropy = 8; if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const m = new THREE.Mesh(new THREE.CircleGeometry(size / 2, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: load('color'), normalMap: load('normal'), color: '#fff0d6', roughness: 0.95 }));
+  const m = new THREE.Mesh(new THREE.CircleGeometry(size / 2, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: load('color'), normalMap: load('normal'), color: new THREE.Color(1.45, 1.36, 1.2), roughness: 0.95 }));
   m.receiveShadow = true;
   return m;
 }
@@ -99,7 +102,7 @@ function pose(up, folded) {
     const T = new THREE.Matrix4();
     let elbow, wrist, tip, out;
     if (folded) { elbow = V(side * 8, -7, 24); wrist = V(side * 6, -9, 14); tip = V(side * 4, -9, 4); out = V(side, 0, 0.2); }
-    else if (side > 0) { elbow = a.clone().add(V(6.6, 4.2, 7.6).setLength(l.upper)); wrist = elbow.clone().add(V(2.2, 11.5, 5.6).setLength(l.fore)); tip = wrist.clone().add(V(-4.4, 11.6, 2.4).setLength(l.claw)); out = V(1, 0.15, -0.25); }
+    else if (side > 0) { elbow = a.clone().add(V(8.6, 1.4, 6.0).setLength(l.upper)); wrist = elbow.clone().add(V(4.4, 10.6, 5.6).setLength(l.fore)); tip = wrist.clone().add(V(-6.4, 9.6, 4.6).setLength(l.claw)); out = V(1, 0.45, -0.35); }
     else { elbow = a.clone().add(V(-7.2, 1.0, 8.2).setLength(l.upper)); wrist = elbow.clone().add(V(-1.0, -5.2, 11.6).setLength(l.fore)); tip = wrist.clone().add(V(4.6, -3.0, 11).setLength(l.claw)); out = V(-0.35, 1, 0.1); }
     write(`arm${i}_upper`, frame(a, elbow.clone().sub(a), out)); write(`arm${i}_fore`, frame(elbow, wrist.clone().sub(elbow), out));
     const claw = frame(wrist, tip.clone().sub(wrist), out); write(`arm${i}_claw`, claw);
@@ -145,6 +148,8 @@ async function shoot(name) {
   // Folk for scale: some on the sand, one on the terrace ahead.
   const spots = v.on ? [[15.5, v.on[1] + 18], [23.5, v.on[1] + 22], [9.6, v.on[1] + 26]].map((s) => on(s, 0)) : [V(9, 0, 50), V(-6, 0, 42), on([24.2, 20], 0)];
   stand.forEach((h, i) => h.position.copy(spots[i]));
+  if (v.crown) { giant.crystal(3, 'broken', 0); giant.crystal(1, 'broken', 0); }
+  giant.crown(v.crown ?? 0);
   await new Promise((r) => setTimeout(r, 50));
   gl.render(scene, cam);
   if (gl.isWebGPURenderer) { gl.render(scene, cam); await new Promise((r) => requestAnimationFrame(r)); gl.render(scene, cam); }

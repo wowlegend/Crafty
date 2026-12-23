@@ -130,7 +130,7 @@ def stand(hill, sheet, atlas):
     y.at, o.at = young, old
     parts += [y, o]
 
-    stones = {0: [], 1: [], 2: []}
+    stones, pebbles = {0: [], 1: [], 2: []}, []
     for k, r, a, s, t in ROCKS:
         p = hill.at(r, a)
         yaw = a * D + t * 1.05
@@ -138,21 +138,23 @@ def stand(hill, sheet, atlas):
         stones[k].append(row(p - [0, 0.12 * s, 0], turn(yaw, rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1)), (wide, tall, s), rng.uniform(0.95, 1.12)))
         if s > 0.95:
             hill.solids.append(('rock', p, 0.50 * wide, 0.80 * tall))
-        for i in range(3):  # rubble at its foot
+        for i in range(2):  # rubble at its foot, on the side away from the cliff
+            q = hill.at(r + rng.uniform(0.35, 0.75) * s, a + rng.uniform(-1, 1) * s * 40 / r, -0.05)
             b = rng.uniform(0, 6.28)
-            q = p + np.array([np.sin(b), 0, np.cos(b)]) * s * rng.uniform(0.6, 0.95)
-            q[1] = form.height(np.clip(plan_r(form, q), 0, 27)) - 0.05
-            stones[(k + i) % 3].append(row(q, turn(b), rng.uniform(0.18, 0.4) * s ** 0.5, rng.uniform(0.9, 1.15)))
+            pebbles.append(row(q, turn(b), rng.uniform(0.18, 0.4) * s ** 0.5, rng.uniform(0.9, 1.15)))
     # The brows: long stones over each eye, tipped down toward the middle.
     for s in (1, -1):
         e = form.point(26.6, 0.0, s * 13 * D)
-        for dx, dy, dz, w, h, d, roll, k in ((0.1, 0.16, 0.75, 2.5, 1.0, 1.35, 0.20, 0), (1.9, 0.42, 0.25, 1.7, 1.15, 1.3, 0.30, 1), (-1.75, -0.12, 0.7, 1.7, 0.75, 1.1, 0.12, 2)):
-            stones[k].append(row(e + [s * dx, dy - 0.45, dz], turn(s * 0.25 + 0.4 * k, 0.12, s * roll), (w, h, d), 0.98))
+        for dx, dy, dz, w, h, d, roll, k, yaw in ((0.15, 0.02, 0.62, 3.3, 1.45, 1.9, 0.24, 0, 0.0), (2.2, 0.50, -0.15, 2.3, 1.7, 1.9, 0.38, 1, 0.5), (-1.95, -0.32, 0.72, 2.1, 1.0, 1.5, 0.16, 2, -0.15)):
+            stones[k].append(row(e + [s * dx, dy - 0.45, dz], turn(s * (0.22 + yaw), 0.10, s * roll), (w, h, d), 1.05))
     for k in range(3):
-        b = props.boulder(atlas, k, (0.8, 0.95, 0.72)[k])
+        b = props.boulder(atlas, k, (0.8, 0.95, 0.72)[k], 8, 12)
         b.at = stones[k]
         parts.append(b)
-    nut = props.boulder(atlas, 5, 1.0, 5, 7)
+    pebble = props.boulder(atlas, 4, 0.8, 6, 8)
+    pebble.name, pebble.at = 'pebble', pebbles
+    parts.append(pebble)
+    nut = props.boulder(atlas, 5, 1.0, 5, 6)
     nut.name, nut.at = 'nut', nuts
     parts.append(nut)
 
@@ -214,7 +216,7 @@ def stand(hill, sheet, atlas):
     for (k, r, a, s, t) in ROCKS:
         for i in range(2):
             if r < 24:
-                sow(r + rng.uniform(-0.2, 0.9) * s * 0.6, a + rng.uniform(-1, 1) * s * 1.6 * 20 / r, 0.8)
+                sow(r + rng.uniform(0.0, 0.5) * s, a + rng.choice([-1, 1]) * rng.uniform(0.62, 0.9) * s * 62 / r, 0.8)
     for r, a, s in ((22.2, 8, 1.0), (22.1, 75, 1.2), (22.2, 120, 0.9), (22.2, 190, 1.1), (22.1, 252, 1.2), (22.2, 320, 1.0), (14.5, 12, 1.1), (14.4, 96, 1.2), (14.5, 207, 1.0), (14.4, 254, 1.2), (14.5, 340, 1.0),
                     (18.9, 50, 0.9), (18.8, 138, 0.9), (18.7, 306, 1.0), (8.4, 100, 0.8), (8.4, 210, 0.8), (8.3, 324, 0.8), (11.9, 40, 0.8), (11.9, 218, 0.8)):
         p = hill.at(r, a, -0.05)

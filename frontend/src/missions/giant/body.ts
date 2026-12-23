@@ -130,7 +130,8 @@ export async function loadGiantBody(): Promise<GiantBody> {
   });
 
   const eyeAt = EYES.map((e) => shellPoint(e.r, e.y, e.a));
-  EYES.forEach((_, i) => { for (const n of ['up', 'low']) bone(`lid${i}_${n}`); bone(`jaw${i}`); });
+  EYES.forEach((_, i) => { for (const n of ['up', 'low']) bone(`lid${i}_${n}`); bone(`jaw${i}`); bone(`whip${i}`); });
+  bone('hollow');
 
   const spots: V3[] = [...CRYSTALS.map(footOf), shellPoint(0, 16.4, 0)];
   spots.forEach((_, i) => { for (const k of CRYSTAL_STATES) bone(`crystal${i}_${k}`); });
@@ -194,18 +195,18 @@ export async function loadGiantBody(): Promise<GiantBody> {
   const show = (name: string, p: V3, on: boolean): void => { const b = get(name); b.matrix.makeScale(on ? 1 : 0, on ? 1 : 0, on ? 1 : 0).setPosition(p.x, p.y, p.z); wrote(b); };
   const glow = root.getObjectByName('giant-light') as THREE.SkinnedMesh, tint = glow.geometry.getAttribute('color') as THREE.BufferAttribute;
   tint.setUsage(THREE.DynamicDrawUsage);
-  const was = new Map<string, number>();
+  const own = (tint.array as Float32Array).slice(), was = new Map<string, number>();
   /** How bright the light on one bone is, each channel. */
   const shine = (name: string, r: number, g: number, b: number): void => {
     const k = r * 4096 + g * 64 + b;
     if (was.get(name) === k) return;
     was.set(name, k);
-    for (const [from, to] of lit.get(at.get(name)!) ?? []) for (let i = from; i < to; i++) tint.setXYZ(i, r, g, b);
+    for (const [from, to] of lit.get(at.get(name)!) ?? []) for (let i = from; i < to; i++) tint.setXYZ(i, own[i * 3]! * r, own[i * 3 + 1]! * g, own[i * 3 + 2]! * b);
     tint.needsUpdate = true;
   };
-  const M = new THREE.Matrix4(), axis = new THREE.Vector3();
+  const M = new THREE.Matrix4(), axis = new THREE.Vector3(), turn = new THREE.Euler(), whipZ = shellPoint(27.4, -0.9, 0.05).z;
   const now: CrystalState[] = ['crusted', 'crusted', 'crusted', 'crusted'];
-  let crowned = 0;
+  let crowned = 0, shining = 1;
   const api: GiantBody = {
     root, limbs,
     eyes(open, heat, yaw, pitch) {
@@ -220,16 +221,20 @@ export async function loadGiantBody(): Promise<GiantBody> {
           if (k < 0) b.matrix.multiply(M.makeRotationZ(Math.PI));
           b.matrix.setPosition(p.x, p.y, p.z); wrote(b);
         }
-        const k = open > 0.03 ? 1.15 + heat * 0.9 : 0;
+        const k = open > 0.03 ? 0.9 + heat * 0.5 : 0;
         shine(`eye${i}`, k * (1 + 0.35 * heat), k * (1 - 0.68 * heat), k * (1 - 0.72 * heat));
+        // A feeler stands up beside each eye; asleep it lies down behind the brow, under the sand.
+        const whip = get(`whip${i}`), up = Math.min(1, open * 1.5);
+        whip.matrix.makeRotationFromEuler(turn.set(2.2 - 1.45 * up, e.side * (0.2 + 0.25 * up), -0.5 * e.side, 'YXZ')).setPosition(e.side * 2.6, -0.95, whipZ - 0.8 * (1 - up)); wrote(whip);
       });
     },
     crystal(i, state, k) {
       now[i] = state;
+      if (i === 3) shining = k;
       const p = spots[i]!, sink = i === 3 ? crowned : 0;
       for (const s of CRYSTAL_STATES) show(`crystal${i}_${s}`, { x: p.x, y: p.y - sink * 2.6, z: p.z }, s === state && sink < 0.98);
-      shine(`crystal${i}_bare`, k, k, k);
-      shine(`crystal${i}_crusted`, k * 0.9, k * 0.9, k * 0.9);
+      shine(`crystal${i}_bare`, k * 0.8, k * 0.8, k * 0.8);
+      shine(`crystal${i}_crusted`, k, k, k);
     },
     barnacle(i, state) {
       const b = BARNACLES[i];
@@ -237,12 +242,13 @@ export async function loadGiantBody(): Promise<GiantBody> {
     },
     tier() {},
     crown(open) {
-      if (open !== crowned) { crowned = open; api.crystal(3, now[3]!, (was.get('crystal3_bare') ?? 0) / (4096 + 64 + 1)); }
+      if (open !== crowned) { crowned = open; api.crystal(3, now[3]!, shining); }
       for (let i = 0; i < PETALS; i++) {
         const a = (i + 0.5) / PETALS * 2 * Math.PI, x = Math.sin(a) * PETAL_R, z = Math.cos(a) * PETAL_R, b = get(`petal${i}`);
         b.matrix.makeTranslation(x, CROWN_Y, z).multiply(M.makeRotationAxis(axis.set(Math.cos(a), 0, -Math.sin(a)), open * 1.75)).multiply(M.makeTranslation(-x, -CROWN_Y, -z));
         wrote(b);
       }
+      shine('hollow', open * 0.5, open * 0.5, open * 0.5);
     },
     mouth(open) {
       for (const [i, s] of [[0, 1], [1, -1]] as const) { const b = get(`jaw${i}`); b.matrix.makeTranslation(s * open * 0.55, -open * 0.10, open * 0.18); wrote(b); }

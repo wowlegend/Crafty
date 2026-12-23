@@ -40,9 +40,9 @@ def paint(P, N, scale, out, dark=None, cream=None, horn=None, ivory=None, moss=0
     a, b, c = cells(W, 1.5, 14)
     net = step(0.16, 0.0, b - a)
 
-    relief = 0.085 * knob * (0.6 + size) + 0.02 * grain - 0.008 * pit + 0.03 * mid * (1 - soft) + 0.006 * fine
+    relief = 0.085 * knob * (0.6 + size) + 0.028 * grain - 0.012 * pit + 0.03 * mid * (1 - soft) + 0.006 * fine
     tone = 0.5 + 0.17 * up + 0.22 * big + 0.13 * mid + 0.05 * fine + 0.16 * net * (1 - np.abs(big)) - 0.05
-    tone = tone + 0.26 * knob + 0.07 * grain - 0.13 * pit - 0.10 * on * step(0.75, 1.0, q) * step(1.35, 1.0, f / size)
+    tone = tone + 0.09 * noise(Q, 0.10, 2, 15) * (1 - soft) + 0.26 * knob + 0.09 * grain - 0.13 * pit - 0.10 * on * step(0.75, 1.0, q) * step(1.35, 1.0, f / size)
     col = ramp(np.clip(tone, 0.03, 0.97), CORAL)
     under = np.clip(cream, 0, 1)
     col = mix(col, ramp(np.clip(0.62 + 0.2 * mid + 0.14 * big + 0.08 * fine - 0.2 * pit, 0, 1), CREAM), under)
@@ -50,8 +50,8 @@ def paint(P, N, scale, out, dark=None, cream=None, horn=None, ivory=None, moss=0
     col = mix(col, lin('#ef8f5c'), 0.5 * under * (1 - under) * 4 * 0.5)
     rough = 0.36 + 0.1 * mid + 0.08 * fine - 0.05 * knob + 0.12 * under
     # Joints: a soft dark skin in folds.
-    fold = np.sin((P[..., 1] + 0.15 * mid) * 17.0)
-    col = mix(col, ramp(np.clip(0.12 + 0.1 * fold + 0.12 * mid + 0.05, 0, 1), [(0, '#2e0a09'), (0.3, '#6d1a12'), (1, '#a63a20')]), dark)
+    fold = np.sin((P[..., 1] + 0.22 * mid) * 11.0)
+    col = mix(col, ramp(np.clip(0.20 + 0.07 * fold + 0.16 * mid + 0.06 * fine, 0, 1), [(0, '#2e0a09'), (0.3, '#6d1a12'), (1, '#a63a20')]), dark)
     relief = relief + dark * 0.02 * fold
     rough = mix(rough, 0.45, dark)
     grain_l = noise(Q * np.array([1, 0.16, 1]), 0.14, 3, 21)
@@ -111,7 +111,8 @@ class Loft:
         r = (np.abs(S / side) ** e + np.abs(C / half) ** e) ** (-1 / e)
         # The spine leans with its middle's line.
         dz = np.gradient(z) / np.maximum(np.gradient(y), 1e-4)
-        dz = np.clip(dz, -0.8, 0.8) * 0.6 * (np.gradient(y) > 1e-4)
+        from scipy.ndimage import gaussian_filter1d
+        dz = gaussian_filter1d(np.clip(dz, -0.8, 0.8) * 0.6 * (np.gradient(y) > 1e-4), H / 28)
         k = np.sqrt(1 + dz ** 2)
         self.P = np.stack([r * S, y[:, None] - r * C * (dz / k)[:, None], z[:, None] + r * C / k[:, None]], -1)
         self.out = np.broadcast_to(C, (H, W))
@@ -137,8 +138,10 @@ class Loft:
         self.P[:, 0] = self.P[:, -1] = m
 
 
-def ball_keys(r, to=0.42, n=4):
+def ball_keys(r, to=0.13, n=4, whole=False):
     """The ball a segment turns on, up to where its shell begins."""
+    if whole:
+        return [[r * np.sin(t), r * np.cos(t), r * np.cos(t), r * np.cos(t), 0, 2] for t in np.linspace(-np.pi / 2 + 0.02, np.arcsin(to), n + 4)]
     a = np.linspace(-0.9, np.arcsin(to), n)  # its far side is always inside the segment before
     return [[-r * 0.72, 0.02, 0.02, 0.02, 0, 2]] + [[r * np.sin(t), r * np.cos(t), r * np.cos(t), r * np.cos(t), 0, 2] for t in a]
 
@@ -159,7 +162,7 @@ def limb(atlas, key, lo, density, rows, cols, seed, collar, end, marks=(), cream
     near = np.exp(-np.maximum(lo.y - collar, 0) / 1.1)[:, None] + np.exp(-np.maximum(end - lo.y, 0) / 1.1)[:, None]
     for g in marks:
         near = near + np.exp(-np.abs(lo.y - g) / 0.7)[:, None]
-    belly = step(-0.30, -0.88, lo.out + 0.45 * n1 + 0.10 * noise(Q, 0.4, 2, 62)) * cream / 0.55 * 0.9
+    belly = step(-0.62, -1.10, lo.out + 0.45 * n1 + 0.10 * noise(Q, 0.4, 2, 62)) * cream / 0.55 * 0.9
     belly = np.clip(belly, 0, 1) * (1 - np.clip(near, 0, 1) * 0.8)
     horn = None if tip is None else step(tip[0], tip[1], lo.y[:, None] + 0.5 * n1)
     color, relief, rough = paint(P, N, lo.long / H, lo.out, dark=np.clip(dark, 0, 1), cream=belly, horn=horn if tip and tip[2] == 'horn' else None,
@@ -192,14 +195,28 @@ def limbs(atlas, q, only=None):
         saw = 1 + teeth * (np.abs(((lo.y / each) % 1) - 0.5) * 2 - 0.5)
         lo.push(g * (env * saw * high)[:, None])
 
+    thorns = {}
+
+    def spines(lo, key, seed, at, size):
+        """Swellings down both edges, no two alike, each to carry a thorn."""
+        rng = np.random.default_rng(seed)
+        spots = []
+        for s in (1, -1):
+            for y, th in at:
+                k = rng.uniform(0.6, 1.25) * size
+                yy, tt = y + rng.uniform(-0.3, 0.3), s * (th + rng.uniform(-9, 9))
+                lo.bump(yy, tt, 0.55 + 0.75 * k, 0.40 * k, 2.0)
+                spots.append((yy, tt, k))
+        thorns[key] = (lo, spots)
+
     def leg_up(lo):
         ridge(lo, 0, 0.30, 0.42, 1.9, 12.0, 0.9, 1.25)
         ridge(lo, 62, 0.22, 0.14, 2.2, 11.8, 0.7, 0.8)
         ridge(lo, -62, 0.22, 0.14, 2.2, 11.8, 0.7, 0.8)
         lo.push(0.10 * noise(lo.P, 3.0, 2, 71))
-    make('leg_upper', ball_keys(1.72) + [[0.95, 1.5, 1.56, 1.5, 0, 2], [1.05, 1.74, 1.9, 1.8, 0, 2.1], [1.7, 1.8, 2.05, 1.9, 0, 2.2], [4.2, 1.86, 2.35, 2.1, 0.05, 2.2], [8.2, 1.78, 2.42, 2.0, 0.1, 2.2],
-         [11.0, 1.62, 2.1, 1.8, 0.05, 2.2], [12.1, 1.76, 2.2, 1.95, 0, 2.2], [12.55, 1.74, 2.12, 1.9, 0, 2.2], [12.72, 1.4, 1.6, 1.5, 0, 2.1], [12.6, 0.02, 0.02, 0.02, 0, 2]],
-         (13, 9), rows=26, cols=16, seed=1, collar=0.98, end=12.66, shape=leg_up)
+    make('leg_upper', ball_keys(1.72, whole=True) + [[0.30, 1.62, 1.64, 1.62, 0, 2], [0.42, 1.80, 1.92, 1.84, 0, 2.1], [1.5, 1.82, 2.05, 1.9, 0, 2.2], [4.2, 1.86, 2.35, 2.1, 0.05, 2.2], [8.2, 1.78, 2.42, 2.0, 0.1, 2.2],
+         [11.0, 1.62, 2.1, 1.8, 0.05, 2.2], [12.35, 1.80, 2.2, 1.95, 0, 2.2], [12.85, 1.78, 2.1, 1.9, 0, 2.2], [12.98, 1.5, 1.7, 1.6, 0, 2.1], [12.85, 0.02, 0.02, 0.02, 0, 2]],
+         (13, 9), rows=26, cols=16, seed=1, collar=0.36, end=12.92, shape=leg_up)
 
     def leg_low(lo):
         ridge(lo, 0, 0.30, 0.30, 1.8, 4.3, 0.6, 0.9)
@@ -208,26 +225,22 @@ def limbs(atlas, q, only=None):
         ridge(lo, 70, 0.22, 0.10, 5.0, 18.0, 0.0)
         ridge(lo, -70, 0.22, 0.10, 5.0, 18.0, 0.0)
         lo.push(0.07 * noise(lo.P, 2.4, 2, 72))
-    make('leg_lower', ball_keys(1.62) + [[0.88, 1.42, 1.48, 1.42, 0, 2], [0.98, 1.66, 1.82, 1.68, 0, 2.1], [2.8, 1.74, 2.15, 1.8, 0.08, 2.2], [4.1, 1.52, 1.85, 1.6, 0.12, 2.2], [4.55, 1.18, 1.35, 1.25, 0.15, 2], [5.0, 1.46, 1.75, 1.5, 0.18, 2.2],
+    make('leg_lower', ball_keys(1.62) + [[0.28, 1.52, 1.54, 1.52, 0, 2], [0.40, 1.70, 1.84, 1.72, 0, 2.1], [2.8, 1.74, 2.15, 1.8, 0.08, 2.2], [4.1, 1.52, 1.85, 1.6, 0.12, 2.2], [4.55, 1.18, 1.35, 1.25, 0.15, 2], [5.0, 1.46, 1.75, 1.5, 0.18, 2.2],
          [8.5, 1.32, 1.6, 1.32, 0.34, 2.2], [11.4, 1.08, 1.32, 1.1, 0.36, 2.2], [12.1, 1.08, 1.3, 1.1, 0.34, 2.2], [12.45, 0.8, 0.92, 0.84, 0.33, 2], [12.85, 0.98, 1.16, 1.0, 0.33, 2.1], [15.2, 0.68, 0.82, 0.7, 0.30, 2],
          [17.2, 0.4, 0.5, 0.42, 0.18, 2], [18.4, 0.2, 0.24, 0.2, 0.06, 2], [19.0, 0.02, 0.02, 0.02, 0, 2]],
-         (19, 7), rows=38, cols=14, seed=2, collar=0.92, end=99, marks=(4.55, 12.45), tip=(14.6, 17.0, 'horn'), shape=leg_low, moss=0.35, crust=0.8)
+         (19, 7), rows=38, cols=14, seed=2, collar=0.34, end=99, marks=(4.55, 12.45), tip=(14.6, 17.0, 'horn'), shape=leg_low, moss=0.35, crust=0.8)
 
     def arm_up(lo):
-        for s in (1, -1):
-            for y, r in ((3.6, 0.8), (5.4, 0.9), (7.2, 1.0), (8.9, 0.9)):
-                lo.bump(y, s * 78, r, 0.5 * r)
+        spines(lo, 'arm_upper', 31, ((3.2, 74), (4.9, 80), (6.4, 72), (8.0, 82), (9.3, 74)), 0.7)
         lo.push(0.12 * noise(lo.P, 3.4, 2, 73))
-    make('arm_upper', ball_keys(2.15) + [[1.2, 1.9, 1.95, 1.95, 0, 2], [1.32, 2.2, 2.3, 2.25, 0, 2.2], [2.7, 2.3, 2.4, 2.35, 0, 2.4], [5.5, 2.5, 2.65, 2.5, 0, 2.6], [8.8, 2.65, 2.85, 2.6, 0, 2.6], [9.9, 2.72, 2.9, 2.65, 0, 2.5], [10.35, 2.6, 2.75, 2.55, 0, 2.4], [10.55, 2.1, 2.2, 2.1, 0, 2.2], [10.4, 0.02, 0.02, 0.02, 0, 2]],
-         (11, 14), rows=22, cols=20, seed=3, collar=1.25, end=10.45, shape=arm_up)
+    make('arm_upper', ball_keys(2.15, whole=True) + [[0.36, 2.06, 2.08, 2.06, 0, 2], [0.52, 2.30, 2.38, 2.32, 0, 2.2], [2.4, 2.36, 2.46, 2.4, 0, 2.4], [5.5, 2.5, 2.65, 2.5, 0, 2.6], [8.8, 2.65, 2.85, 2.6, 0, 2.6], [10.1, 2.72, 2.9, 2.65, 0, 2.5], [10.8, 2.64, 2.78, 2.58, 0, 2.4], [10.97, 2.25, 2.35, 2.2, 0, 2.2], [10.8, 0.02, 0.02, 0.02, 0, 2]],
+         (11, 14), rows=26, cols=22, seed=3, collar=0.44, end=10.88, shape=arm_up)
 
     def fore(lo):
-        for s in (1, -1):
-            for y, r, h in ((3.2, 0.9, 0.4), (5.0, 1.05, 0.7), (7.0, 1.15, 0.85), (9.0, 1.05, 0.7), (10.7, 0.85, 0.45)):
-                lo.bump(y, s * 84, r, h, 1.8)
+        spines(lo, 'arm_fore', 32, ((2.3, 84), (3.7, 78), (5.3, 88), (7.1, 80), (8.6, 90), (10.0, 80), (11.2, 86)), 0.95)
         lo.push(0.14 * noise(lo.P, 3.6, 2, 74))
-    make('arm_fore', ball_keys(2.3) + [[1.25, 2.05, 2.1, 2.1, 0, 2], [1.38, 2.42, 2.55, 2.45, 0, 2.3], [3.0, 2.75, 2.85, 2.75, 0, 2.7], [5.5, 3.0, 3.1, 3.0, 0, 3.0], [9.0, 2.95, 3.1, 3.0, 0, 3.0], [11.3, 2.5, 2.7, 2.6, 0, 2.7], [12.0, 2.45, 2.6, 2.55, 0, 2.5], [12.4, 2.3, 2.45, 2.4, 0, 2.4], [12.55, 1.9, 2.0, 1.9, 0, 2.2], [12.4, 0.02, 0.02, 0.02, 0, 2]],
-         (13, 17), rows=24, cols=22, seed=4, collar=1.31, end=12.45, shape=fore)
+    make('arm_fore', ball_keys(2.3) + [[0.38, 2.20, 2.24, 2.22, 0, 2], [0.55, 2.48, 2.60, 2.5, 0, 2.3], [2.6, 2.75, 2.85, 2.75, 0, 2.7], [5.5, 3.0, 3.1, 3.0, 0, 3.0], [9.0, 2.95, 3.1, 3.0, 0, 3.0], [11.3, 2.5, 2.7, 2.6, 0, 2.7], [12.2, 2.45, 2.6, 2.55, 0, 2.5], [12.8, 2.38, 2.52, 2.46, 0, 2.4], [12.96, 2.0, 2.1, 2.0, 0, 2.2], [12.8, 0.02, 0.02, 0.02, 0, 2]],
+         (13, 17), rows=30, cols=24, seed=4, collar=0.47, end=12.88, shape=fore)
 
     def claw(lo):
         ivory = np.zeros((lo.H, lo.W))
@@ -240,9 +253,9 @@ def limbs(atlas, q, only=None):
                 lo.bump(y, s * th, r, h, 1.6)
         lo.push(0.14 * noise(lo.P, 3.8, 2, 75))
         return step(0.35, 0.75, ivory)
-    make('arm_claw', ball_keys(2.0) + [[1.05, 1.8, 1.85, 1.85, 0, 2], [1.17, 2.08, 2.4, 2.3, 0, 2.2], [2.6, 2.2, 3.0, 2.95, 0.0, 2.2], [4.0, 2.3, 3.55, 3.4, 0.05, 2.2], [5.2, 2.28, 3.35, 3.1, 0.3, 2.2], [6.2, 2.1, 2.7, 2.6, 0.85, 2.2], [7.1, 1.82, 1.9, 1.85, 1.5, 2.2],
+    make('arm_claw', ball_keys(2.0) + [[0.34, 1.92, 1.95, 1.93, 0, 2], [0.48, 2.16, 2.36, 2.30, 0, 2.2], [2.0, 2.24, 2.95, 2.9, 0.0, 2.2], [4.0, 2.3, 3.55, 3.4, 0.05, 2.2], [5.2, 2.28, 3.35, 3.1, 0.3, 2.2], [6.2, 2.1, 2.7, 2.6, 0.85, 2.2], [7.1, 1.82, 1.9, 1.85, 1.5, 2.2],
          [8.2, 1.55, 1.55, 1.45, 1.8, 2.2], [9.6, 1.22, 1.3, 1.25, 1.68, 2.1], [10.8, 0.9, 0.98, 0.95, 1.22, 2], [11.8, 0.5, 0.56, 0.55, 0.62, 2], [12.35, 0.2, 0.22, 0.22, 0.15, 2], [12.5, 0.02, 0.02, 0.02, 0.0, 2]],
-         (15, 20), rows=46, cols=28, seed=5, collar=1.1, end=99, tip=(9.4, 11.6, 'ivory'), shape=claw, moss=0.75)
+         (15, 20), rows=46, cols=28, seed=5, collar=0.41, end=99, tip=(9.4, 11.6, 'ivory'), shape=claw, moss=0.75)
 
     def thumb(lo):
         ivory = np.zeros((lo.H, lo.W))
@@ -255,6 +268,22 @@ def limbs(atlas, q, only=None):
         return step(0.35, 0.75, ivory)
     make('arm_thumb', ball_keys(1.42) + [[0.75, 1.38, 1.38, 1.42, -0.05, 2.1], [1.9, 1.32, 1.32, 1.38, -0.22, 2.2], [3.1, 1.12, 1.15, 1.2, -0.12, 2.2], [4.4, 0.86, 0.88, 0.95, 0.38, 2.1], [5.5, 0.58, 0.58, 0.64, 1.05, 2], [6.4, 0.3, 0.32, 0.34, 1.68, 2], [6.85, 0.12, 0.12, 0.13, 2.0, 2], [6.98, 0.02, 0.02, 0.02, 2.1, 2]],
          (8, 9), rows=32, cols=20, seed=6, collar=0.6, end=99, tip=(3.6, 5.6, 'ivory'), shape=thumb)
+    # One thorn, bent a little toward the claw, set on every swelling.
+    if thorns:
+        _, _, W, H = atlas.at['thorn']
+        lo = Loft([[-0.25, 0.5, 0.5, 0.5, 0, 2], [0.0, 0.42, 0.42, 0.42, 0, 2], [0.35, 0.27, 0.27, 0.27, 0.02, 2], [0.75, 0.12, 0.12, 0.12, 0.10, 2], [1.05, 0.01, 0.01, 0.01, 0.20, 2]], H, W)
+        one = limb(atlas, 'thorn', lo, None, 7, 7, 14, -1, 99, cream=0.0, tip=(0.38, 0.72, 'ivory'), moss=0.0, crust=0.0, knobs=0.3)
+        for key, (body, spots) in thorns.items():
+            N = normals(body.P)
+            rows = []
+            for y, th, k in spots:
+                i, j = int(np.argmin(np.abs(body.y - y))), int(np.argmin(np.abs(body.th - th * D)))
+                up = unit(N[i, j] + np.array([0, 0.25, 0.1]))
+                z = unit(np.array([0, 1.0, 0]) - up * up[1])
+                R = np.stack([np.cross(up, z), up, z], -1)
+                pitch = np.arcsin(np.clip(-R[1, 2], -1, 1))
+                rows.append([*(body.P[i, j] - up * 0.05), np.arctan2(R[0, 2], R[2, 2]), pitch, np.arctan2(R[1, 0], R[1, 1]), k, k * 1.15, k, 1, 1, 1])
+            parts.append(Part('thorn', 'chitin', key, one.v, one.n, one.uv, one.t, at=rows))
     return parts
 
 
@@ -265,14 +294,25 @@ SIZES = {'leg_upper': (15, 11.5), 'leg_lower': (20.5, 8.8), 'arm_upper': (13, 15
 def want(atlas, density):
     for k, (l, r) in SIZES.items():
         atlas.want(k, r * density, l * density)
+    atlas.want('thorn', 2.2 * density, 1.6 * density)
+
+
+def spill(P, down, color, relief, rough):
+    """The beach running over the shell's edge: `down` is metres below it."""
+    n = 0.34 + 0.55 * np.clip(noise(P, 1.7, 3, 91) + 0.1, 0, 1) + 0.20 * noise(P, 0.35, 2, 92) + 0.05 * noise(P, 0.08, 1, 93)
+    t = step(0.03, -0.03, down - n)
+    grain = noise(P, 0.06, 2, 94)
+    sand = ramp(np.clip(0.60 + 0.12 * grain + 0.25 * noise(P, 0.8, 2, 95) - 0.35 * step(0.35, 0.0, n - down), 0, 1), [(0, '#a87a45'), (0.4, '#dcb67a'), (0.8, '#f6e0b0'), (1, '#fff3d6')])
+    under = step(0.22, 0.0, down - n) * (1 - t)
+    return mix(color * (1 - 0.4 * under)[..., None], sand, t), relief + 0.07 * t, mix(rough, 0.9, t)
 
 
 # ------------------------------------------------------------------------------------------------- rim, belly, face, mouth
 
 RIM_FROM, RIM_SPAN, RIM_TIMES = 33, 42, 7     # degrees: the rim's picture goes round seven times, the face takes the rest
 BELLY_TIMES = 8
-RIM_LINE = [(27.12, 0.06), (27.25, -0.35), (27.0, -0.95), (25.6, -2.2), (22.6, -3.05), (19.0, -4.0)]
-BELLY_LINE = [(19.0, -4.0), (14.5, -4.55), (10.0, -5.0), (5.0, -5.25), (0.02, -5.4)]
+RIM_LINE = [(27.12, 0.06), (27.25, -0.35), (27.0, -0.95), (25.6, -2.2), (22.6, -3.05), (19.0, -4.0), (18.2, -4.06)]
+BELLY_LINE = [(19.4, -3.88), (19.0, -4.0), (14.5, -4.55), (10.0, -5.0), (5.0, -5.25), (0.02, -5.4)]
 
 
 def want_body(atlas, density):
@@ -283,9 +323,10 @@ def want_body(atlas, density):
     atlas.want('palp', 2.4 * density, 3.4 * density)
     atlas.want('whip', 0.9 * density, 9 * density)
     atlas.want('lid', 6.0 * density, 3.2 * density)
+    atlas.want('socket', 8.0 * density, 2.6 * density)
 
 
-def ring(atlas, key, form, line, span, times, start, shape, marks, rows, cols, seed, soft, smooth, cream, dark):
+def ring(atlas, key, form, line, span, times, start, shape, marks, rows, cols, seed, soft, smooth, cream, dark, sandy=False):
     """A picture that goes `times` round the body: painted once on a plain arc, cut to the outline's own wander everywhere."""
     _, _, W, H = atlas.at[key]
     prof, s = __import__('shellform').rounded(line, H, soft)
@@ -302,6 +343,8 @@ def ring(atlas, key, form, line, span, times, start, shape, marks, rows, cols, s
     c = np.stack([np.cos(round_) * wide, np.broadcast_to(s[:, None], (H, W)), np.sin(round_) * wide], -1)
     color, relief, rough = paint(c, N0, s[-1] / H, marks(u, s[:, None], prof), dark=np.clip(lines + dark(u, s[:, None]), 0, 1), cream=cream(u, s[:, None], prof), seed=seed, moss=0.25, crust=0.9)
     color = color * (1 - 0.45 * np.clip(blur(lines, (0.25 * H / s[-1],) * 2, True), 0, 1))[..., None]
+    if sandy:
+        color, relief, rough = spill(c, np.broadcast_to(s[:, None], (H, W)) - 0.05, color, relief, rough)
     ao = np.clip(1 - 4 * np.clip(cavity(push + relief, [0.15 * H / s[-1], 0.5 * H / s[-1]], True), 0, 1), 0.3, 1)
     one = patch(atlas, key, P[:, ::-1], np.linspace(0, H - 1, rows).round(), np.linspace(0, W - 1, cols + 1).round(), relief[:, ::-1], color[:, ::-1].astype(np.float32), ao[:, ::-1], rough[:, ::-1], smooth=smooth)
     # The light mesh again, once round, on the wandering outline.
@@ -360,7 +403,7 @@ def rim(atlas, form):
         return push, np.broadcast_to(line, push.shape).copy()
     up = lambda u, s, prof: np.broadcast_to(1 - 1.7 * step(0.6, 3.4, s), (s.shape[0], u.shape[1]))
     cream = lambda u, s, prof: np.broadcast_to(step(2.2, 5.4, s + 0.5 * np.sin(u * 2 * np.pi * N)) * 0.95, (s.shape[0], u.shape[1]))
-    return ring(atlas, 'rim', form, RIM_LINE, RIM_SPAN, RIM_TIMES, RIM_FROM, shape, up, 16, 20, 7, 0.35, (5, 5), cream, lambda u, s: 0)
+    return ring(atlas, 'rim', form, RIM_LINE, RIM_SPAN, RIM_TIMES, RIM_FROM, shape, up, 16, 20, 7, 0.35, (5, 5), cream, lambda u, s: 0, sandy=True)
 
 
 def belly(atlas, form):
@@ -374,7 +417,7 @@ def belly(atlas, form):
             w = g + 0.35 * np.cos((u - 0.5) * np.pi * 2)
             line = np.maximum(line, np.exp(-((s - w) / 0.15) ** 2))
             push = push + 0.16 * step(0.0, 1.0, s - w) * step(3.6, 0.6, s - w)
-        return push - 0.18 * line, line
+        return (push - 0.18 * line) * step(0.2, 2.4, s), line
     up = lambda u, s, prof: np.full((s.shape[0], u.shape[1]), -0.9)
     cream = lambda u, s, prof: np.broadcast_to(0.92 - 0.35 * step(4.0, 0.0, s), (s.shape[0], u.shape[1]))
     return ring(atlas, 'belly', form, BELLY_LINE, 360 / BELLY_TIMES, BELLY_TIMES, 0, shape, up, 12, 8, 8, 0.6, (4, 4), cream, lambda u, s: 0)
@@ -444,6 +487,7 @@ def face(atlas, form):
     N = normals(P)
     color, relief, rough = paint(P, N, 33 / W, up, dark=np.clip(dark, 0, 1), cream=cream, ivory=ivory, seed=9, moss=0.4, crust=0.8, wrap=False)
     color = color * (1 - 0.8 * np.clip(mouth, 0, 1))[..., None]
+    color, relief, rough = spill(P, np.clip(top - y, 0, 9) * 0.8 + 0.5 * np.clip(dark, 0, 1) + 0.25 * np.exp(-((np.abs(x) - 6.6) / 2.2) ** 2), color, relief, rough)
     ao = np.clip(1 - 5 * np.clip(cavity(relief, [5, 16]), 0, 1), 0.35, 1) * (1 - 0.6 * np.clip(dark, 0, 1))
     return patch(atlas, 'face', P, np.linspace(0, H - 1, 27).round(), np.linspace(0, W - 1, 73).round(), relief, color.astype(np.float32), ao, rough, smooth=(4, 4), name='face')
 
@@ -469,10 +513,28 @@ def mouthparts(atlas, form):
     L = 9.5
     lo = Loft([[-0.2, 0.05, 0.05, 0.05, 0, 2], [0, 0.26, 0.26, 0.26, 0, 2], [0.8, 0.22, 0.22, 0.22, 0.05, 2], [0.95, 0.13, 0.13, 0.13, 0.08, 2], [3.5, 0.10, 0.10, 0.10, 1.0, 2], [6.5, 0.06, 0.06, 0.06, 2.0, 2], [L, 0.015, 0.015, 0.015, 2.2, 2]], H, W)
     whip = limb(atlas, 'whip', lo, None, 18, 5, 12, -1, 99, marks=(0.88,), cream=0.0, moss=0, crust=0)
-    whip.bone = 'body'
     z = form.point(27.4, -0.9, 3 * D)[2]
-    whip.at = [place(s * 2.6, -0.95, z, 0.45 * s, 0.75, -0.5 * s, 1.0) for s in (1, -1)]
-    parts.append(whip)
+    for i, s in enumerate((1, -1)):  # its bone lays it down along the shell while the crab sleeps
+        parts.append(Part('whip', 'chitin', f'whip{i}', whip.v, whip.n, whip.uv, whip.t))
+    # The rings the limbs' first joints sit in, seen from below.
+    _, _, W, H = atlas.at['socket']
+    th, q = np.meshgrid(np.linspace(0, -2 * np.pi, W), np.linspace(-0.5, 1.15 * np.pi, H))
+    R = 2.0 + 0.10 * np.sin(th * 5)
+    P = np.stack([np.sin(th) * (R + 0.55 * np.cos(q)), 0.75 * np.sin(q), np.cos(th) * (R + 0.55 * np.cos(q))], -1)
+    color, relief, rough = paint(P, normals(P), 8 / W * 1.6, np.full(P.shape[:2], -0.3), dark=0.8 * step(2.4, 3.2, q), cream=np.full(P.shape[:2], 0.25), seed=15, moss=0.1, crust=0.9)
+    ringed = patch(atlas, 'socket', P, np.linspace(0, H - 1, 6).round(), np.linspace(0, W - 1, 15).round(), relief, color.astype(np.float32), np.clip(1 - 0.6 * step(2.2, 3.2, q), 0, 1), rough, wrap=True, name='socket')
+    rows = []
+    for l in form.plan['LEGS'] + form.plan['ARMS']:
+        arm = 'fore' in l
+        p = form.point(l['r'] if arm else l['hip'], l['y'] if arm else l['hipY'], l['a'])
+        out = form.out(l['a'])
+        up = unit(out * (0.75 if arm else 0.35) - np.array([0, 1.0, 0]) * (0.35 if arm else 1.0))
+        x = unit(np.cross(up, out + 1e-3))
+        M = np.stack([x, up, np.cross(x, up)], -1)
+        k = 1.22 if arm else 1.0
+        rows.append([*(p + up * (0.35 if arm else 0.15)), np.arctan2(M[0, 2], M[2, 2]), np.arcsin(np.clip(-M[1, 2], -1, 1)), np.arctan2(M[1, 0], M[1, 1]), k, k, k, 1, 1, 1])
+    ringed.at = rows
+    parts.append(ringed)
     # A lid: the upper half of a shell round the eye, turned about x by the bone; the lower one is the same, turned over.
     _, _, W, H = atlas.at['lid']
     lon, lat = np.linspace(np.pi, 0, W), np.linspace(0.0, np.pi / 2 + 0.25, H)
