@@ -5,6 +5,7 @@ import { playerPoint } from '../game/playerPoint.js';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { sweepExpiredCorpses } from './corpseSweep.js';
 import { countLiveHostiles } from './hostileCount.js';
+import { countHunters, fightSize } from '../audio/musicScene.js';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.js';
 import { HEARTH_Y } from '../world/homeAnchor.js';
 import { isCaptureMode } from '../devtest/captureMode';
@@ -15,7 +16,7 @@ import { runSpawnPlacement, spawnCandidates, spawnPick } from './spawnPlacement.
 import { registerTestHook } from '../devtest/testBridge.js';
 import { makeSpawnMob } from './spawnMob.js';
 import { turnAwayFromCalm } from '../night/hearthCalm.js';
-import { isWorldFrozen, isWorldFrozenNow } from '../game/worldClock.js';
+import { isWorldFrozen, isWorldFrozenNow, worldNow } from '../game/worldClock.js';
 import { simStream, pinSimRolls } from '../game/simRandom.js';
 import { leadsWorld, net } from '../net/role.js';
 import { me, anyPlayerWithin } from '../net/players.js';
@@ -33,6 +34,7 @@ const BOOT = Object.freeze({ source: 'boot' });
 const AMBIENT = Object.freeze({ source: 'ambient' });
 /** Each player's browser numbers its mobs in its own range, so two friends' never share an id. */
 const MOB_IDS_EACH = 1_000_000;
+const fightMem = { size: 0, at: -Infinity };
 /** The living mobs this browser runs: a friend's are theirs to count. */
 const countLiving = (mobs) => {
   let n = 0;
@@ -203,6 +205,8 @@ export const SpawnerSystem = () => {
       // Written only when it changes: the music subscribes to it, and an unchanged write would re-render that provider.
       const hostiles = countLiveHostiles(mobsQuery.entities);
       if (store.activeHostilesCount !== hostiles) store.setActiveHostilesCount(hostiles);
+      const fight = fightSize(fightMem, countHunters(mobsQuery.entities, playerX, playerZ), worldNow());
+      if (store.fightSize !== fight) useGameStore.setState({ fightSize: fight });
     }
   });
   return null;

@@ -87,7 +87,7 @@ test.describe('the soundtrack in Chromium', () => {
     await page.waitForFunction(() => window.__musicProbe.routes === 3, null, { timeout: 30000, polling: 250 })
       .catch(async (e) => { throw new Error(`the three tracks were never routed into the context: ${JSON.stringify(await state('routes'))} — ${e.message}`); });
     expect((await state('the tracks')).tracks.map((t) => t.src).sort(), 'SETUP: the tracks the MusicPlayer made')
-      .toEqual(['boss.mp3', 'day.mp3', 'night.mp3']);
+      .toEqual(['boss.mp3', 'day.mp3', 'fight.ogg', 'night.ogg', 'pirate.ogg', 'temple.ogg']);
 
     await startPlayActive(page);
     // Before the key press the day track must be paused, or the reads below could not tell a track the gesture started
