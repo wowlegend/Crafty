@@ -195,7 +195,7 @@ export class PlayerFight {
     if (l.answer === 'dodged') { if (e) this.slipped(e); return 0; }
     if (l.answer === 'parried') {
       through = 0;
-      GameMethods.powers?.parried(e);
+      GameMethods.powers?.parried(e, f);
       this.shake.kick({ z: -0.05, fov: -4.5, roll: 0.03, pitch: 0.012 });
       if (e) {
         e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1700);

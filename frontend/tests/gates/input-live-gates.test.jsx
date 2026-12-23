@@ -87,7 +87,7 @@ function Game() {
   const [looks, setLooks] = useState(0);
   look = () => setLooks((n) => n + 1);
   const isAlive = useGameStore((s) => s.isAlive);
-  const hook = useInputManager({}, { isAlive });
+  const hook = useInputManager({ isAlive });
   const ref = useRef(hook);
   ref.current = hook;
   im = ref.current;

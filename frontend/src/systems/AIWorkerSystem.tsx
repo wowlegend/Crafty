@@ -33,6 +33,8 @@ import { castHazard } from '../game/mobHazards.ts';
 import { kindOf } from '../game/mobMoves.ts';
 import { makeChaseWays } from '../game/chaseWays.ts';
 import { bloodMoonUp } from '../game/bloodMoon.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { DECOY } from '../game/mobPrey.ts';
 import type { Prey } from '../game/mobPrey.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Triple } from '../types/place.ts';
@@ -77,16 +79,18 @@ function withPace(p: Prey, dt: number): Prey {
 
 /** Past this nobody asks whether a wall stands between: no blow and no body thrown lands from there. */
 const NEAR_M = 8;
+/** Who it goes for, or the likeness that has its eye. */
+const markOf = (e: Mob, prey: readonly Prey[]) => (e.prey === DECOY && e.lureAt) || (prey.find((q) => q.id === (e.prey ?? 0)) ?? prey[0]);
 /** Whether something solid keeps this mob's blows from the player it goes for. */
 function walledOff(e: Mob, prey: readonly Prey[], floorAt: GameState['getMobFloor']) {
-  const p = prey.find((q) => q.id === (e.prey ?? 0)) ?? prey[0];
+  const p = markOf(e, prey);
   return Math.hypot(p.x - e.position.x, p.z - e.position.z) <= NEAR_M && !blowLands(floorAt, e.position, feetOf(e), p, feetUnderEye(p.y));
 }
 
 /** An archer about to draw at a player its arrow would not reach comes round for a moment first. */
 function lookFirst(e: Mob, prey: readonly Prey[], now: number, arrowFlies: GameState['arrowFlies']) {
   if (!arrowFlies || e.act || (e.readyAt || 0) > now || kindOf(e.type).pool !== 'ranged') return;
-  const p = prey.find((q) => q.id === (e.prey ?? 0)) ?? prey[0], { x, y, z } = e.position;
+  const p = markOf(e, prey), { x, y, z } = e.position;
   if (Math.hypot(p.x - x, p.z - z) <= kindOf(e.type).moves.shoot.to && !arrowFlies([x, y, z], [p.x, p.y, p.z])) e.blindUntil = now + LOOK_MS;
 }
 
@@ -102,7 +106,8 @@ function strike(attack: MobAttack, mob: Mob, camera: Camera): boolean {
   const friend = friendPrey(attack);
   const { id, damage, position, at, r, warnMs, ttlMs } = attack;
   if (attack.type === 'melee') {
-    if (friend) net.strike?.(friend.id, attack); // their browser holds their dodge, their armour and their health
+    if (attack.prey === DECOY) GameMethods.powers?.fooled(position);
+    else if (friend) net.strike?.(friend.id, attack); // their browser holds their dodge, their armour and their health
     else {
       store.damagePlayer?.(...damageArgsForAttack(attack));
       store.playSpatialSound?.('attack', position, 1.1, 15);
