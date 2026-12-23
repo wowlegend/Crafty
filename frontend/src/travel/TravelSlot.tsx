@@ -34,7 +34,7 @@ export function TravelSlot({ part }: { part: keyof typeof PARTS }) {
       for (const name of [...due]) {
         if (!hasPower(name)) continue;
         due.splice(due.indexOf(name), 1);
-        if (!useGameStore.getState().travelGear[name]) teach(name); // one found is taught where it is found (lookout.js)
+        if (!useGameStore.getState().travelGear[name]) teach(name); // one found is taught where it is found (lookoutSpot.ts)
       }
       if (!due.length) clearInterval(timer);
     };

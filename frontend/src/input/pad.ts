@@ -8,7 +8,7 @@ export type PadMaker = 'xbox' | 'playstation' | 'nintendo';
 /** What a key does in play, on a controller (the fight's input map). In a menu a hint names its own button (Key's `pad`). */
 const PAD_FOR_KEY: Record<string, PadButton> = {
   WASD: 'lstick', Space: 'south', Shift: 'east', G: 'west', Q: 'north', LMB: 'r1', T: 'r2', RMB: 'l1', F: 'l2', Tab: 'select', ESC: 'start',
-  O: 'up', P: 'down', Y: 'left', N: 'right',
+  V: 'up', O: 'down', Y: 'left', N: 'right',
 };
 
 /** Xbox letters, PlayStation shapes (drawn in Pad.tsx), Nintendo's letters the other way round. */

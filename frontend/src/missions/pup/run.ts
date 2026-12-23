@@ -4,7 +4,7 @@
 import { CALLS, FRESH, LAST, LEGS, objective, sanitize, step } from './rules.ts';
 import { missionKit } from '../kit.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
-import { film, type Cut } from '../shot.ts';
+import { film, type Cut } from '../shotFrames.ts';
 import type { PupStory } from './rules.ts';
 import { stonesOf, type Spot } from './trail.ts';
 import type { PupSite } from './where.ts';
@@ -97,7 +97,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
     }
   }
 
-  // The story's moments, filmed for whoever is there (missions/shot.ts). Each is worked out when it starts: by then the
+  // The story's moments, filmed for whoever is there (missions/shotFrames.ts). Each is worked out when it starts: by then the
   // bodies it looks at stand where they will.
   let coming: { at: number; cuts: () => Cut[] | null }[] = [];
   const later = (ms: number, cuts: () => Cut[] | null) => { if (kit.here()) coming.push({ at: now() + ms, cuts }); };

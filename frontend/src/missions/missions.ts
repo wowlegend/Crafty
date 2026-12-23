@@ -28,12 +28,12 @@ import { missionRuns, rematches, setMissionRuns } from './live.ts';
 import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
 import { makeMend } from './mend/mend.ts';
-import { makeRing } from './mend/ring.ts';
+import { makeRing } from './mend/ringStone.ts';
 import { sealShapes } from './mend/Seal.tsx';
 import { ringShapes } from './mend/Ring.tsx';
 import { hasPower } from './powers.ts';
 import { Journey, MissionCard, MissionObjective } from './hud.tsx';
-import { overdue } from './shot.ts';
+import { overdue } from './shotFrames.ts';
 import { MissionScene } from './scene.tsx';
 import { RiftLine } from './rift/hud.tsx';
 
@@ -111,8 +111,8 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     softCells,
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
     sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
-    use: () => all.some((run) => run.use?.()) || again.use() || touchPet() || ring.use(),
-    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return petOffer() ?? ring.offer(); },
+    use: () => all.some((run) => run.use?.()) || again.use() || (ring.onWay() && ring.use()) || touchPet() || ring.use(),
+    offer: () => { for (const run of all) { const line = run.offer?.(); if (line) return line; } return (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
     stones: again.stones,
     mend, ring,
     stepsAt: (x, z) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z),

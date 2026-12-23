@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { BONES, STEP, poseSpine, skinGeometry, wrapSkin, headGeometry } from './serpent.js';
+import { BONES, STEP, poseSpine, skinGeometry, wrapSkin, headGeometry } from './serpentShape.js';
 import { takeBait } from './fish.js';
 import { describe, it, expect } from 'vitest';
 import { FISH } from './fish.js';

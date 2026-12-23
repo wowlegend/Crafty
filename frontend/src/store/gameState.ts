@@ -17,12 +17,12 @@ import type { Tally } from '../game/bloodTally.ts';
 import type { Crates } from '../game/crates.ts';
 import type { LootDrop } from '../ecs/entity.ts';
 import type { RiftPowers } from '../game/relics.ts';
+import type { ArrowShot } from '../game/enemyProjectiles.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
-import type { Shot } from '../game/enemyProjectiles.ts';
 import type { CallStone } from '../missions/rematch.ts';
 import type { SpawnSource } from '../systems/spawnMob.ts';
 import type { Book } from '../fishing/book.ts';
@@ -30,7 +30,7 @@ import type { CatchId } from '../fishing/fish.ts';
 import type { Rarity } from '../game/weapons.ts';
 import type { Gear } from '../travel/gear.ts';
 import type { Tier } from '../render/tierGovernor.ts';
-import type { LookoutWord } from '../travel/lookout.ts';
+import type { LookoutWord } from '../travel/lookoutSpot.ts';
 import type { firstState } from './useGameStore.jsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -136,6 +136,8 @@ interface Filled {
   getMobGroundLevel: Published<(x: number, z: number) => number | null>;
   /** The floor under a mover whose feet are at `feet`: Infinity where the column is a wall to it, null with no ground yet. */
   getMobFloor: Published<(x: number, z: number, feet: number, clearance?: number, reach?: number) => number | null>;
+  /** A number that goes up whenever any of that ground changes: a chunk lands or goes, a cell is placed (world/groundIndex.js rev). */
+  getGroundRev: Published<() => number>;
   /** The loaded chunks by key, for the debug overlay. */
   debugChunks: Record<string, unknown> | null;
 
@@ -194,10 +196,12 @@ interface Filled {
   holdViews: { Ring: ComponentType; Bar: ComponentType } | null;
   /** Each mission's own record, by its id; the mission makes it safe where it reads it. */
   missions: Record<string, Record<string, any> | undefined>;
+  /** Where the great ring stands in this world (world/ringSpot.ts). */
+  ringAt: import('../world/ringSpot.ts').RingSpot;
   missionHere: string | null;
   /** `vars` fill the numbers in its words. */
   missionCard: { id: string; at: number; title?: string; text?: string; over?: string; vars?: Record<string, string | number> } | null;
-  missionShot: import('../missions/shot.ts').MissionShot | null;
+  missionShot: import('../missions/shotFrames.ts').MissionShot | null;
   /** What a new player's first fight asks of them now, a dictionary key (night/firstFight.ts). */
   coach: string | null;
   /** The places the missions have mended (missions/mend/mend.ts): where a fall rises. Worked out from the missions' records, never saved. */
@@ -205,7 +209,7 @@ interface Filled {
   riftPowers: RiftPowers | null;
   /** Three powers stand before the player: the hands are out of the way. */
   riftChoosing: boolean;
-  /** The place the player is on their way to between mended places (missions/mend/ring.ts), its name and since when. */
+  /** The place the player is on their way to between mended places (missions/mend/ringStone.ts), its name and since when. */
   journey: { to: string; at: number } | null;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;
@@ -246,7 +250,8 @@ interface Filled {
   /** Stands a mob at (x, z), on the ground unless told a height; its id, or null where nothing would take it. */
   spawnMob: Published<(x: number, z: number, type?: string | null, y?: number | null, options?: SpawnOptions | null) => number | null>;
   recentSpawns: Published<() => { t: number; source: string; group: string | number | null; id: number; type: string; x: number; z: number; elite: string | null; tier: number; isDay: boolean }[]>;
-  spawnEnemyProjectile: Published<(from: Triple, at: Triple, shot: Shot) => boolean>;
+  /** An archer at `from`, a mob's place, looses at `at`: false when solid ground stands in the way or the air is full of arrows. */
+  spawnEnemyProjectile: Published<(from: Triple, at: Triple, shot?: ArrowShot) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
   friendSpell: Published<(spell: SpellId, from: Triple, dir: Triple) => void>;
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */
@@ -308,6 +313,7 @@ interface Takes {
   setGetGeneratedChunks: [fn: Filled['getGeneratedChunks']];
   setGetMobGroundLevel: [fn: Filled['getMobGroundLevel']];
   setGetMobFloor: [fn: Filled['getMobFloor']];
+  setGetGroundRev: [fn: Filled['getGroundRev']];
   setPlayerPosition: [at: Point];
 
   /** The whole of it; the tier and the night of the kill only when given, so no other write moves them. */
