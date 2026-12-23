@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { afterRed, reach, word } from '../../scripts/ci/train.mjs';
+import { deal, seconds } from '../../scripts/ci/shards.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
 import { failedSpecs, history, landings, unplayable, verdicts } from '../../scripts/ci/guard.mjs';
 
@@ -40,6 +41,18 @@ describe('the registry merge', () => {
   it('keeps the copy further along where both changed it, and drops a row one side deleted', () => {
     const base = file(row('a', 'open', ''), row('b', 'open', ''));
     expect(mergeRegistry(base, file(row('a', 'closed', 'ours')), file(row('a', 'open', 'theirs'), row('b', 'open', '')))).toBe(file(row('a', 'closed', 'ours')));
+  });
+});
+
+describe('the full suite\'s machines', () => {
+  it('deals the long files first onto the least loaded machine, every file once, the same way each time', () => {
+    const took = new Map([['a', 300], ['b', 100], ['c', 100], ['d', 90]]);
+    expect(deal(['d', 'c', 'b', 'a'], took, 2)).toEqual([['a'], ['b', 'c', 'd']]);
+    expect(deal(['a', 'b', 'new'], took, 2).flat().sort()).toEqual(['a', 'b', 'new']);
+    expect(deal(['a', 'b', 'c'], new Map(), 2)).toEqual([['a', 'c'], ['b']]);
+  });
+  it('counts a retried test once', () => {
+    expect(seconds([{ suites: [{ file: 'a', specs: [{ tests: [{ results: [{ duration: 9000 }, { duration: 4000 }] }] }] }] }]).get('a')).toBe(4);
   });
 });
 
