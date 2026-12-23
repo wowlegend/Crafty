@@ -24,6 +24,8 @@ env:
   # What every run is measured against, on the same machine in the same job: the build of 23 Dec 2026, before the speed
   # work. Two builds on one runner compare; two runners do not.
   BASE: bfe3b292cd
+  # The start, against main as it was before the change.
+  WAS: e42b4be78
 
 jobs:
   measure:
@@ -37,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [numbers, passes, profile]
+        what: [start, passes, profile, numbers]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -54,6 +56,18 @@ jobs:
         env:
           CRAFTY_READABLE: ${{ matrix.what == 'profile' && '1' || '' }}
         run: npm run build
+      - name: The start, before and after in turn
+        if: matrix.what == 'start'
+        shell: bash --noprofile --norc {0}
+        run: |
+          npm run build || exit 1
+          git worktree add -q ../../was "$WAS"
+          (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir) || exit 1
+          sleep 30; uptime
+          for i in 1 2 3; do
+            node scripts/perf/play-perf.mjs --only load --loads 3 --label was --build build-was
+            node scripts/perf/play-perf.mjs --only load --loads 3 --label head
+          done
       - name: What each pass costs the graphics card
         if: matrix.what == 'passes'
         shell: bash --noprofile --norc {0}
