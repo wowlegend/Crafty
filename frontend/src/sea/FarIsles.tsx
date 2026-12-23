@@ -33,7 +33,7 @@ export function FarIsles({ material, means }: { material: THREE.Material & { rec
       const sea = seaPlace(noise2D, landBeforeMissions(noise2D));
       if (Math.hypot(p.x - sea.x, p.z - sea.z) > SIGHT) return;
       built.current.steps = isleSteps({
-        sea, index: built.current.count, sample: surfaceBlockAt, means, noise2D, landAt: landBeforeMissions(noise2D), seed: getClimateSeed(),
+        sea, index: built.current.count, sample: surfaceBlockAt, means, noise2D, seed: getClimateSeed(),
       });
     }
     const step = built.current.steps.next();
