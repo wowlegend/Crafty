@@ -6,6 +6,7 @@ import { preloadShip } from '../../../ship/ShipBody.jsx';
 import { loadParts } from '../../../ship/shipModel.js';
 import coveUrl from './models/cove.glb?url';
 import islesUrl from './models/isles.glb?url';
+import { askAgain } from '../../../utils/askAgain.ts';
 
 const FILES = { cove: coveUrl, isles: islesUrl } as const;
 export type PartsFile = keyof typeof FILES;
@@ -16,7 +17,7 @@ const here = new Map<PartsFile, Parts>(), coming = new Map<PartsFile, Promise<Pa
 export function preloadParts(file: PartsFile): Promise<Parts> {
   let p = coming.get(file);
   if (!p) {
-    p = Promise.all([loadParts(FILES[file]), preloadShip()]).then(([geometry, ship]) => {
+    p = Promise.all([askAgain(() => loadParts(FILES[file])), preloadShip()]).then(([geometry, ship]) => {
       const parts: Parts = { shape: (name) => geometry[name]?.geometry, solid: ship.solid, lit: ship.lit };
       here.set(file, parts);
       return parts;

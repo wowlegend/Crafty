@@ -8,7 +8,7 @@ import type { Flat, Point } from '../types/place.ts';
 import type { Hold } from './ladder.ts';
 import { openGlide, stepGlide, glideVelocity, GLIDE, type Glide, type GlideKeys } from './glide.ts';
 import { takePress } from '../input/inputState.ts';
-import { stepClimb, CLIMB, type Hold as Strip } from './climb.ts';
+import { stepClimb, facing, CLIMB, type Hold as Strip } from './climb.ts';
 import { makeRide, holdRide, leaveRide, type Ride } from '../game/movingGround.ts';
 import type { RigidBody } from '@dimforge/rapier3d-compat';
 import { HOOK, throwHook, biteHook, stepHaul, flingFrom, leapFrom, mantle, stepFling, speedOf, type Anchor, type Hook } from './hook.ts';
@@ -355,7 +355,8 @@ export function stepTravel(tr: Travel, f: TravelFrame): Trip {
     travelPose.mode = tr.mode;
     travelPose.speed = speedOf(tr.vel);
     travelPose.bank = 0;
-    if (travelPose.speed > 1 && tr.mode !== 'hang' && tr.mode !== 'climb') {
+    if (tr.climb) travelPose.heading = facing(tr.climb);
+    else if (travelPose.speed > 1 && tr.mode !== 'hang') {
       travelPose.heading = Math.atan2(-tr.vel.x, -tr.vel.z);
       travelPose.path = Math.asin(Math.max(-1, Math.min(1, tr.vel.y / travelPose.speed)));
     }
