@@ -551,8 +551,9 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
 
   return {
     id, site, record, ask, changed, mapped, deck, wake: WAKE_M,
-    /** The island is its own from the moment the map has been followed, though it lies in the pirates' sea. */
-    claims: () => !!site() && !mapped() && near(me(), kit.here() ? WAKE_M + 45 : WAKE_M), pose, rig, fight, puffs, spits, swell, chestAt,
+    /** The island is its own from the moment the map has been followed, though it lies in the pirates' sea: its sand, and round a
+     *  fight as far as that reaches. The nearest secret island, 185 m off, is the maps'. */
+    claims: () => { const f = fight() !== null; return !!site() && !mapped() && near(me(), (f ? WAKE_M : 115) + (kit.here() ? 20 : 0)); }, pose, rig, fight, puffs, spits, swell, chestAt,
     clock, bodyWorld,
     into: () => { const f = fight(); return f ? into(f, clock()) : 0; },
     marks: () => { const f = fight(); return f ? marksOf(f, marks) : (marks.length = 0, marks); },
