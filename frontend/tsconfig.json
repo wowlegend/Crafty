@@ -17,7 +17,9 @@
     // Node runs some of these files as they are, and strips types without rewriting code.
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
-    "noImplicitOverride": true
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true
   },
   "include": ["src"]
 }
