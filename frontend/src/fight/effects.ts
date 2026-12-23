@@ -63,7 +63,7 @@ class Quads {
     for (const [name, a, size] of [['position', this.pos, 3], ['color', this.col, 4], ['uv', this.uv, 2]] as const) g.setAttribute(name, new THREE.BufferAttribute(a, size));
     g.setIndex(new THREE.BufferAttribute(index, 1));
     g.setDrawRange(0, 0);
-    const material = new THREE.MeshBasicMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false });
+    const material = new THREE.MeshBasicMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false, polygonOffset: !additive, polygonOffsetFactor: -4, polygonOffsetUnits: -60 }); // cracks lie on ground that is drawn a little over where a foot stands
     this.mesh = new THREE.Mesh(g, material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = additive ? 12 : 11;
@@ -91,7 +91,7 @@ class Quads {
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; cell: number; r: number; g: number; b: number; a: number; drag: number; fall: number; spin: number; turn: number; tilt: number; kind: 'spark' | 'puff' | 'bit' }
 /** Broken ground: each piece lies along (ax, ay, az), (bx, bz) wide, and opens once the shock is `from` metres out. */
 interface Crack { quads: { x: number; y: number; z: number; ax: number; ay: number; az: number; bx: number; bz: number; from: number }[]; age: number; hot: boolean; r: number; g: number; b: number }
-const CRACK_S = 4.2;
+const CRACK_S = 4.2, CRACK_MOST = 130;
 interface Flash { x: number; y: number; z: number; a: THREE.Vector3; cell: number; age: number; life: number; size: number; wide: number; r: number; g: number; b: number; face: boolean; solid?: boolean; /** It goes with this one's edge. */ on?: Fighter }
 
 const COLOURS: Record<Material, { bits: number[]; dust: number; sparks: number; cells: number[] }> = {
@@ -178,17 +178,17 @@ export class Effects {
     const R = this.random, y = floor(at.x, at.z), quads: Crack['quads'] = [], branch = (x: number, z: number, way: number, r: number, end: number, wide: number, forks: number) => {
       const from = r;
       let h = floor(x, z);
-      while (r < end) {
+      while (r < end && quads.length < CRACK_MOST) {
         const long = Math.min(end - r, 0.2 + R() * 0.26) + 0.02, a = way + (R() - 0.5) * 0.9, nx = x + Math.cos(a) * long, nz = z + Math.sin(a) * long, nh = floor(nx, nz), w = wide * (1 - (r - from) / (end - from + 0.2)) + 0.012;
         if (Math.abs(nh - h) > 0.5) return; // over an edge, or up a wall
-        quads.push({ x: (x + nx) / 2, y: (h + nh) / 2 + 0.03, z: (z + nz) / 2, ax: (nx - x) * 0.62, ay: (nh - h) * 0.62, az: (nz - z) * 0.62, bx: -Math.sin(a) * w, bz: Math.cos(a) * w, from: r });
+        quads.push({ x: (x + nx) / 2, y: (h + nh) / 2 + 0.06, z: (z + nz) / 2, ax: (nx - x) * 0.62, ay: (nh - h) * 0.62, az: (nz - z) * 0.62, bx: -Math.sin(a) * w, bz: Math.cos(a) * w, from: r });
         if (forks && r - from > 0.3 && R() < 0.34) branch(nx, nz, a + (R() < 0.5 ? -1 : 1) * (0.6 + R() * 0.5), r, r + (end - r) * 0.6, w * 0.7, 0);
         x = nx; z = nz; h = nh; r += long;
       }
     };
     const n = Math.round(6 + far * 0.6), turn = R() * 6.3;
-    for (let i = 0; i < n; i++) { const a = turn + (i / n) * 6.283 + (R() - 0.5) * 0.5; branch(at.x + Math.cos(a) * 0.12, at.z + Math.sin(a) * 0.12, a, 0.1, far * (0.26 + R() * 0.24), 0.09 + far * 0.016, 1); }
-    if (this.cracks.length > 2) this.cracks.shift();
+    for (let i = 0; i < n; i++) { const a = turn + (i / n) * 6.283 + (R() - 0.5) * 0.5; branch(at.x + Math.cos(a) * 0.12, at.z + Math.sin(a) * 0.12, a, 0.1, far * (0.26 + R() * 0.24), 0.12 + far * 0.016, 1); }
+    if (this.cracks.length > 1) this.cracks.shift();
     _c.setHex(earth.under);
     this.cracks.push({ quads, age: 0, hot, r: _c.r, g: _c.g, b: _c.b });
     const m = Math.round(14 + far * 3.4);
