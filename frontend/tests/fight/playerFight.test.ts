@@ -5,6 +5,7 @@ import type { Mob } from '../../src/ecs/entity.ts';
 import { ecs } from '../../src/ecs/world.ts';
 import { PlayerFight } from '../../src/fight/playerFight.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
+import { lightsOf } from '../../src/fight/moves/shapes.ts';
 import { weaponMoves, type Style } from '../../src/game/weapons.ts';
 import { worldNow } from '../../src/game/worldClock.ts';
 import { KITS, STYLES } from './kits.ts';
@@ -86,6 +87,19 @@ describe('a guard', () => {
 });
 
 describe('a blade', () => {
+  it.each(STYLES)('of the %s reaches down to a small one with every blow of its string', (style) => {
+    for (const z of [1, 1.4, 1.8]) {
+      const e = husk(z, { type: 'skitterling' }), { f, struck } = fighter(style), at = { ...HERE }, landed: number[] = [];
+      for (let n = 0; n < lightsOf(style); n++) {
+        const had = struck.length;
+        f.press('light');
+        do { const o = f.step(1 / 60, at, 0, 0, 0, 0); at.x += o.x; at.z += o.z; } while (f.me.move);
+        landed.push(struck.length - had);
+      }
+      expect([z, ...landed]).toEqual([z, ...landed.map(() => 1)]);
+      ecs.remove(e);
+    }
+  });
   it('passes by who cannot be harmed', () => {
     husk(1.3, { type: 'villager', isNPC: true, passive: true } as Partial<Mob>);
     const { f, struck, run } = fighter();
