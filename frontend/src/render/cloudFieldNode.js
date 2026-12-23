@@ -184,5 +184,5 @@ export const cloudShadowNode = Fn(([worldPos, sunDir, strength]) => {
   const b = billowNode(vec3(at.div(2048), 0.3)).x;
   const heap = smoothstep(0.06, 0.34, s.add(b.sub(0.62).mul(0.7)));
   const veil = max(heap, cloudDeck.mul(0.8));
-  return float(1).sub(veil.mul(strength).mul(cloudShadeOn).mul(smoothstep(0.05, 0.22, sun.y)));
+  return float(1).sub(veil.mul(strength).mul(cloudShadeOn).mul(smoothstep(0.1, 0.36, sun.y)));
 });

@@ -233,6 +233,9 @@ describe('when the ground changes', () => {
   });
 
   it('a mob\'s grid is the one the rays build', () => {
+    // A wall among them: level village ground has no column it cannot stand in.
+    const foot = Math.floor(g.index.topAt(5.4, 5.4));
+    for (let x = 2; x < 9; x++) for (let y = foot; y < foot + 8; y++) g.edit(x, y, 5, 3);
     const floor = raycastFloor(RAPIER, g.world);
     let cells = 0;
     for (let i = 0; i < 60; i++) {

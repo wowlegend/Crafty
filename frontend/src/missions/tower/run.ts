@@ -14,7 +14,9 @@ import {
 import { CLEAR_MS, DIM_MS, ROLL_MS, rollLeft, rollSide, turnVector, turnView } from './turn.ts';
 import { missionKit } from '../kit.ts';
 import { toWorld } from '../sites.ts';
-import type { BuiltSite, CompassMark, MissionDeps, MissionKit } from '../types.ts';
+import type { BuiltSite, CompassMark, MissionDeps, MissionKit, Rematch } from '../types.ts';
+import { strength } from '../rematch.ts';
+import { MOB_TYPES } from '../../game/mobTypes.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
@@ -72,7 +74,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   let struck = { id: '', at: -Infinity }, shovedAt = 0;
   let thornAt = -Infinity, landed = true, waveHit: number | null = null;
   let overUntil = 0, stompAt = 0, hurt = Infinity, placed = false, pressAt: number | null = null;
-  let films: { at: number; roll: () => void }[] = [], slept = false, skySeen = false;
+  let films: { at: number; roll: () => void }[] = [], slept = false, skySeen = false, called = 0; // `called`: which time the tortoise that is up was called back
   let show: ((copy: Copy) => void) | null = null; // the scene's: which copy its one tower stands in
 
   const ownOf = (p: Xyz): { copy: Copy; at: Own } => { const l = kit.local(p.x, p.y, p.z), copy = copyAt(l.h); return { copy, at: toOwn(copy, l) }; };
@@ -315,7 +317,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   /** The fight, in the browser that runs the tortoise. */
   function fight(e: Keeper, inside: Here[], inHall: Here[]) {
     const t = now();
-    if (!inside.length) { hurt = e.health; remove(e); return; }
+    if (!inside.length) { hurt = e.again ? Infinity : e.health; remove(e); return; }
     if (!inHall.length) return;
     // The hall it lies in is the hall they stand in, whichever way up they came.
     const p = ownOf(e.position);
@@ -339,6 +341,28 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     }
     e.speed = 1.5 + 0.7 * (1 - e.health / e.maxHealth);
   }
+
+  const maxHealth = () => SLABBACK.health + SLABBACK.perLevel * Math.max(1, getState().level || 1);
+  /** The tortoise, on the hall's floor of `copy`. */
+  function lay(copy: Copy, tag: Partial<Mob>) {
+    kit.place('moss_brute', toCopy(copy, { ...KEEPER, n: copy === 'up' ? ROOMS.hall.n[1] : 0 }), { keeper: true, missionBody: true, crusted: true, npcName: 'The Slabback', nameKey: 'mission.tower.card.keeper', speed: 1.5, missionStandoff: SLABBACK.standsM, ...tag });
+    overUntil = 0;
+    stompAt = 0;
+  }
+  /** The Slabback again, once the game is won (missions/rematch.ts): its stone stands in the hall, whichever way up that is. */
+  const rematch: Rematch = {
+    name: 'mission.tower.card.keeper',
+    at() {
+      if (!site() || !near(me(), 110)) return null;
+      const { copy } = mine();
+      return place(copy, { x: 4.4, z: 5, n: ROOMS.hall.n[copy === 'up' ? 1 : 0] });
+    },
+    live: () => !!keeper(),
+    start(tier) {
+      const by = strength(tier), health = Math.round(maxHealth() * by.health), who = players().find((p) => p.alive && near(p, REACH_M) && roomAt(ownOf(p).at) === 'hall');
+      lay(who ? ownOf(who).copy : 'down', { again: tier, health, maxHealth: health, damage: Math.round(MOB_TYPES.moss_brute.damage * by.damage), staggerUntil: now() + 3000 });
+    },
+  };
 
   /** The tortoise is as solid as it looks: whoever its shell comes against is pushed out of its way. */
   function shove(copy: Copy) {
@@ -367,6 +391,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   return {
     id, site, world, local: kit.local, record, ask, changed: kit.changed, keeper, body, awake, shut, mine, place, stone, wave,
     turnedAt: () => turnedAt, sandMs, struck: () => struck,
+    rematch,
     middle: () => { const s = site(); return s ? { x: s.x, z: s.z } : null; },
     goal(): string | null {
       const r = record(), m = near(me(), REACH_M) ? mine() : null, room = m && roomAt(m.at);
@@ -434,7 +459,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       const room = near(me(), REACH_M) && roomAt(mine().at);
       return room ? kit.mark(at, this.goal(), (goal) => { const p = whereOf(goal, room, mine().copy); return p && toCopy(mine().copy, p); }) : at;
     },
-    killed(e: Keeper) { if (e?.mission === id && e.keeper) ask('keeper'); },
+    killed(e: Keeper) { if (e?.mission !== id || !e.keeper) return; if (e.again) kit.beaten(); else ask('keeper'); },
 
     tick() {
       if (!site()) return;
@@ -443,7 +468,9 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       const film = roll || carry ? null : films.find((f) => t >= f.at);
       if (film) { films = films.filter((f) => f !== film); film.roll(); }
       const up = awake();
-      if (slept && up && kit.here() && roomAt(mine().at) === 'hall') later(0, seeKeeper);
+      const again = keeper()?.again ?? 0;
+      if ((slept || again > called) && up && kit.here() && roomAt(mine().at) === 'hall') later(0, seeKeeper);
+      called = again;
       slept = !!keeper()?.missionAsleep;
       const all = players().filter((p) => p.alive && near(p, 110));
       const e = keeper();
@@ -462,10 +489,8 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       // Out of this browser's sight, a friend's runs the one it was given.
       if (!e && (!placed || near(me(), 80))) {
         placed = true;
-        const maxHealth = SLABBACK.health + SLABBACK.perLevel * Math.max(1, getState().level || 1);
-        const copy = inHall[0].copy, at = toCopy(copy, { ...KEEPER, n: copy === 'up' ? ROOMS.hall.n[1] : 0 });
-        kit.place('moss_brute', at, { keeper: true, missionBody: true, missionAsleep: true, crusted: true, health: Math.min(hurt, maxHealth), maxHealth, npcName: 'The Slabback', nameKey: 'mission.tower.card.keeper', staggerUntil: t + 1500, speed: 1.5, missionStandoff: SLABBACK.standsM });
-        overUntil = 0;
+        const health = maxHealth();
+        lay(inHall[0].copy, { missionAsleep: true, health: Math.min(hurt, health), maxHealth: health, staggerUntil: t + 1500 });
       }
     },
 
@@ -528,7 +553,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     },
 
     reset() {
-      carry = null; roll = null; turnedAt = ledAt = pushedAt = thornAt = -Infinity; dimAt = null; stoneFrom = null; landed = true; waveHit = null; overUntil = stompAt = 0; hurt = Infinity; pressAt = null; placed = false; films = []; slept = skySeen = false;
+      carry = null; roll = null; turnedAt = ledAt = pushedAt = thornAt = -Infinity; dimAt = null; stoneFrom = null; landed = true; waveHit = null; overUntil = stompAt = 0; hurt = Infinity; pressAt = null; placed = false; films = []; slept = skySeen = false; called = 0;
       struck = { id: '', at: -Infinity };
       kit.reset();
     },

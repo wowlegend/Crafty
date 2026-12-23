@@ -56,7 +56,7 @@ export function bloodAt(state: NightClock, f: number) {
 const BLOOD_AUTHORED = {
   night: {
     sun: { color: '#FFB062', intensity: 0 },
-    moon: { color: '#FF5C38', intensity: 2.2 },
+    moon: { color: '#FF5C38', intensity: 3.0 },
     ambient: { color: '#6E7F98', intensity: 0.50 },
     hemi: { sky: '#667A9C', ground: '#524A52', intensity: 0.76 },
     fog: { color: '#43182A', density: 0.0026 },

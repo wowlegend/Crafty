@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { mergePaintedGeometry } from '../render/paintedModel.js';
+import { loadPlace, placeLoader } from '../render/placeModels.js';
 import { modelCollider } from '../world/structureColliders.js';
 import { WATCHTOWER } from '../world/hubLayout.js';
 import { makeLadder, stepLadder } from './ladder.js';
@@ -17,10 +16,10 @@ let world, body, kcc, col;
 beforeAll(async () => {
   await RAPIER.init();
   const file = readFileSync(new URL('../render/models/building-watchtower.glb', import.meta.url));
-  const gltf = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');
+  const { solid } = await loadPlace('', () => placeLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), ''));
   world = new RAPIER.World({ x: 0, y: 0, z: 0 });
   world.createCollider(RAPIER.ColliderDesc.cuboid(60, 1, 60).setTranslation(W.x, W.y - 1, W.z));
-  modelCollider(world, RAPIER, mergePaintedGeometry(gltf.scene), [W.x, W.y, W.z], 0);
+  modelCollider(world, RAPIER, solid, [W.x, W.y, W.z], 0);
   body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
   col = world.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.4), body);
   kcc = world.createCharacterController(0.05);

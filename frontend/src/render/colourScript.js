@@ -19,25 +19,12 @@
 // it only keeps the colour channel continuous through the keys where that body is down, so each one is the colour of
 // the neighbouring key where the body is up.
 //
-// THE VALUES ARE SOLVED ON THE DISPLAYED MODEL (tests/gates/_lightModel.js: the rig, the grade and NEUTRAL's toe), not
-// on the linear light, because NEUTRAL crushes a dark linear value far below where it reads. Each key holds a bound in
-// tests/gates/colour-script-gates.test.js:
-//   night    the moonlit stone must read, and not as navy: exposure 1.7 with a near-neutral ambient #7E8496 x0.42 and
-//            moon #B4C2E8 x0.85 display it at L 0.337 C 0.036 hue 268 (in shadow L 0.236). The grade's contrast stays
-//            0.02, because contrast pivots at sRGB 0.5 and so crushes every night value.
-//   preDawn  half of the light at the instant the sun crosses the horizon, where the key has faded to 0, so they carry
-//   / dusk   the ground there: ambient x0.85 and hemi x1.50 hold it at midnight's lightness or above, for the grey card
-//            and for the darker terrain stone alike. Their light is a steel blue (#7E8CA2, hemi sky #788AAC), not
-//            lavender: the Hearth's orange on a violet light lands on maroon by the pad, and on the real GPU the pad
-//            reads 10-20 deg redder than this model, so these were chosen to keep the model's pad 1 m from the brazier
-//            near chroma 0.02 in maroon's hue band; G2 does not assert that margin. The dusk SKY stays violet: its horizon #9A90C0 displays hue 294 (a pink
-//            one, hue 331, hazes the land maroon).
-//   sunrise  the sun grazes (its arc peaks at 32 deg, so the up face takes about 7% of the key at golden hour), so the
-//   / sunset ground is lit by the indirect terms: ambient x0.80 and hemi x1.80 put the up face at L 0.42, between
-//            midnight's 0.337 and noon's 0.491. Exposure stays 1.0 so the dome keeps its authored warmth. The ambient
-//            and hemisphere sky are warm yellow-greys (#C6B698 / #C2BAAC and #C6B496 / #C2BAA8), which read the
-//            ground gold (hue 78-79) and keep the brazier's light on it orange; a redder or bluer grey turns the
-//            fire-lit pad pink, a step from maroon.
+// THE VALUES ARE A LIGHT BALANCE, judged on the drawn frame (render/toneCurve.ts shows a dark colour as it was lit). The
+// sun is about five times the sky's fill and warm, the fill is the sky's blue, and what comes from below is the land's own
+// colour, which render/skyAmbient.ts works out from the sun and the land under the player and lays over `hemi.ground`. The
+// flat `ambient` term is only a floor, so that a hall no sky reaches can still be read. Shade is therefore open and
+// coloured, never grey and never black, and form comes from the sun. By night the moon is the sun's place in the same
+// balance at about a fifth of the light, silver on a deep blue fill, so a lantern still burns warm against it.
 import * as THREE from 'three';
 import { AO_FLOOR, AO_SKY_STRENGTH, aoFloorColor } from '../world/biomeTable.js';
 import { weatherTheAir } from './skyWeather.js';
@@ -57,68 +44,68 @@ export const LOOK_TIMES = Object.freeze({ afternoon: 0.30, 'golden hour': 0.48, 
 const AUTHORED = {
   night: {
     sun: { color: '#FFB062', intensity: 0 },
-    moon: { color: '#B4C2E8', intensity: 0.85 },
-    ambient: { color: '#7E8496', intensity: 0.42 },
-    hemi: { sky: '#7A84A2', ground: '#4A4A56', intensity: 0.68 },
+    moon: { color: '#B6CCFF', intensity: 1.25 },
+    ambient: { color: '#5C6C9C', intensity: 0.2 },
+    hemi: { sky: '#7F98DC', ground: '#46506C', intensity: 0.62 },
     fog: { color: '#333B58', density: 0.0024 },
     sky: { top: '#0B1030', mid: '#14284E', horizon: '#354E7C' },
     glow: { color: '#000000', strength: 0 },
-    grade: { saturation: -0.10, brightness: 0.03, contrast: 0.02 },
+    grade: { saturation: -0.12, brightness: 0, contrast: 0.12 },
     stars: 1, motes: 1, exposure: 1.7,
   },
   preDawn: {
     sun: { color: '#FFB870', intensity: 0 },
-    moon: { color: '#B4BEE6', intensity: 0.55 },
-    ambient: { color: '#7E8CA2', intensity: 0.85 },
-    hemi: { sky: '#788AAC', ground: '#5A5262', intensity: 1.50 },
+    moon: { color: '#B4C4FF', intensity: 0.7 },
+    ambient: { color: '#7A84B4', intensity: 0.22 },
+    hemi: { sky: '#93A0DC', ground: '#6A6484', intensity: 1.15 },
     fog: { color: '#5A6690', density: 0.0016 },
     sky: { top: '#141C46', mid: '#34447E', horizon: '#8A90C0' },
     glow: { color: '#8A90C0', strength: 0.15 },
-    grade: { saturation: -0.02, brightness: 0.03, contrast: 0.04 },
+    grade: { saturation: 0.03, brightness: 0, contrast: 0.12 },
     stars: 0.14, motes: 0.3, exposure: 1.4,
   },
   sunrise: {
-    sun: { color: '#FFB870', intensity: 2.4 },
-    moon: { color: '#B4BEE6', intensity: 0 },
-    ambient: { color: '#C6B698', intensity: 0.80 },
-    hemi: { sky: '#C2BAAC', ground: '#C8906A', intensity: 1.80 },
+    sun: { color: '#FFB478', intensity: 3.5 },
+    moon: { color: '#B4C4FF', intensity: 0 },
+    ambient: { color: '#E8BCA0', intensity: 0.3 },
+    hemi: { sky: '#C9C4E6', ground: '#BC9078', intensity: 1.5 },
     fog: { color: '#E8C2A8', density: 0.0006 },
     sky: { top: '#3A5CA8', mid: '#9AA8D0', horizon: '#FFB8A0' },
     glow: { color: '#FFC08A', strength: 0.55 },
-    grade: { saturation: 0.16, brightness: 0.03, contrast: 0.07 },
+    grade: { saturation: 0.1, brightness: 0, contrast: 0.12 },
     stars: 0, motes: 0, exposure: 1.0,
   },
   day: {
-    sun: { color: '#FFE6C4', intensity: 2.8 },
-    moon: { color: '#B4BEE6', intensity: 0 },
-    ambient: { color: '#C4C6CC', intensity: 0.26 },
-    hemi: { sky: '#9DB8D6', ground: '#B49670', intensity: 0.80 },
+    sun: { color: '#FFF0D6', intensity: 3.9 },
+    moon: { color: '#B4C4FF', intensity: 0 },
+    ambient: { color: '#C4D0D8', intensity: 0.12 },
+    hemi: { sky: '#BEDCFF', ground: '#A8B884', intensity: 0.92 },
     fog: { color: '#CFE3EC', density: 0.00045 },
     sky: { top: '#3C6CCB', mid: '#5F9DE2', horizon: '#CFE6F2' },
     glow: { color: '#FFF0D8', strength: 0.20 },
-    grade: { saturation: 0.12, brightness: 0.04, contrast: 0.06 },
+    grade: { saturation: 0.1, brightness: 0, contrast: 0.18 },
     stars: 0, motes: 0, exposure: 1.0,
   },
   sunset: {
-    sun: { color: '#FFAA55', intensity: 2.6 },
-    moon: { color: '#B4BEE6', intensity: 0 },
-    ambient: { color: '#C6B496', intensity: 0.80 },
-    hemi: { sky: '#C2BAA8', ground: '#C88E5C', intensity: 1.80 },
+    sun: { color: '#FFAA62', intensity: 3.7 },
+    moon: { color: '#B4C4FF', intensity: 0 },
+    ambient: { color: '#E8BC90', intensity: 0.34 },
+    hemi: { sky: '#CDC2E0', ground: '#C08E64', intensity: 1.55 },
     fog: { color: '#E8C6A0', density: 0.0006 },
     sky: { top: '#3A5CA8', mid: '#8FA8D0', horizon: '#FFC27A' },
     glow: { color: '#FFB060', strength: 0.60 },
-    grade: { saturation: 0.18, brightness: 0.03, contrast: 0.08 },
+    grade: { saturation: 0.1, brightness: 0, contrast: 0.12 },
     stars: 0, motes: 0, exposure: 1.0,
   },
   dusk: {
-    sun: { color: '#FFAA55', intensity: 0 },
-    moon: { color: '#B4BEE6', intensity: 0.55 },
-    ambient: { color: '#7E8CA2', intensity: 0.85 },
-    hemi: { sky: '#788AAC', ground: '#5A5262', intensity: 1.50 },
+    sun: { color: '#FFAA62', intensity: 0 },
+    moon: { color: '#B4C4FF', intensity: 0.7 },
+    ambient: { color: '#7A84B4', intensity: 0.22 },
+    hemi: { sky: '#98A0E0', ground: '#6E6484', intensity: 1.15 },
     fog: { color: '#5A6690', density: 0.0016 },
     sky: { top: '#1A2350', mid: '#3A4C88', horizon: '#9A90C0' },
     glow: { color: '#9A90C0', strength: 0.20 },
-    grade: { saturation: 0.0, brightness: 0.03, contrast: 0.04 },
+    grade: { saturation: 0.04, brightness: 0, contrast: 0.12 },
     stars: 0.14, motes: 0.6, exposure: 1.4,
   },
 };
