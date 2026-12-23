@@ -1,14 +1,15 @@
 import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { ENERGY_PROFILE, _defaultEnergy } from '../game/spellVisualProfiles';
-import { computeSpellMotion } from '../game/spellMotion';
-import { buildFireTeardrop, buildIceShards, seededUnit } from './spellGeometry';
-import { isCaptureMode } from '../devtest/captureMode';
-import { worldDelta } from '../game/worldClock.js';
+import type { Triple } from '../types/place.ts';
+import { ENERGY_PROFILE, _defaultEnergy } from '../game/spellVisualProfiles.ts';
+import { computeSpellMotion } from '../game/spellMotion.ts';
+import { buildFireTeardrop, buildIceShards, seededUnit } from './spellGeometry.ts';
+import { isCaptureMode } from '../devtest/captureMode.ts';
+import { worldDelta } from '../game/worldClock.ts';
 // Every projectile and every impact mounted its own pointLight: from the fixed light pool now (render/lightPool.jsx),
 // so a cast changes no light count and re-links no shader. The impact's fade still drives its light through the ref.
-import { PooledLight } from './lightPool.jsx';
+import { PooledLight } from './lightPool.tsx';
 
 // v7-S3.4/S3.5: per-element silhouette geometries, built ONCE at module load (deterministic, capture-safe).
 const FIRE_TEARDROP = buildFireTeardrop();
@@ -28,7 +29,7 @@ const _trailUp = new THREE.Vector3(0, 1, 0);
 // Each segment is a short cylinder rotated by a seeded jitter angle off the bolt axis so
 // the silhouette reads as a crackling forked bolt, not a smooth cylinder. Fixed at module
 // load -> identical every frame + every capture run.
-const BOLT_SEGMENTS = Array.from({ length: 5 }, (_, i) => {
+const BOLT_SEGMENTS = Array.from({ length: 5 }, (_, i: number) => {
   const t = (i - 2) / 2.4;                 // -0.83 .. 0.83 along the axis
   return {
     y: t,                                  // height fraction along the bolt
@@ -44,12 +45,12 @@ const BOLT_FORKS = [
 
 // W2-T4 IMPACT geometry seeds (all deterministic — frozen-frame stable):
 // ice `shatter` = radial angular shard spokes fanning out from the strike point.
-const SHATTER_SPOKES = Array.from({ length: 7 }, (_, i) => ({
+const SHATTER_SPOKES = Array.from({ length: 7 }, (_, i: number) => ({
   angle: (i / 7) * Math.PI * 2 + seededUnit(i + 3) * 0.18,
   len: 0.7 + Math.abs(seededUnit(i + 11)) * 0.5,
 }));
 // lightning `fork` = a few jagged flash lines radiating up/out from the hit.
-const FORK_LINES = Array.from({ length: 4 }, (_, i) => ({
+const FORK_LINES = Array.from({ length: 4 }, (_, i: number) => ({
   angle: (i / 4) * Math.PI * 2 + seededUnit(i + 17) * 0.4,
   tilt: 0.5 + seededUnit(i + 23) * 0.4,
   len: 0.8 + Math.abs(seededUnit(i + 29)) * 0.6,
@@ -59,13 +60,20 @@ const FORK_LINES = Array.from({ length: 4 }, (_, i) => ({
 // cast-telegraph / chain-arc / wand renderers. EMS imports the 4 it renders directly (EnhancedSpellProjectile,
 // SpellImpactPop, CastTelegraph, ChainArc); SpellProjectileCore is internal (used by EnhancedSpellProjectile);
 // MagicWand is exported (Components -> playerRender uses it).
-const EnhancedSpellProjectile = React.memo(({ projectile }) => {
-  const groupRef = useRef();
-  const trailRef = useRef();
+/** A spell in flight, as the magic system keeps it (EnhancedMagicSystem.jsx). */
+interface Shot { type: string; position: THREE.Vector3; velocity: THREE.Vector3; size: number; color: string; trailColor: string; speed?: number }
+/** What a spell leaves where it lands, and what gathers where it is cast from: each ages on the parent's clock. */
+interface Pop { type: string; position: Triple; color: string; size: number; age: number; maxAge: number }
+type Glow = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+const energyOf = (type: string) => (ENERGY_PROFILE as Partial<Record<string, typeof _defaultEnergy>>)[type] ?? _defaultEnergy;
+
+const EnhancedSpellProjectile = React.memo(({ projectile }: { projectile: Shot }) => {
+  const groupRef = useRef<THREE.Group>(null);
+  const trailRef = useRef<THREE.Mesh>(null);
   // W2-T4: the trail GEOMETRY now varies per element (read off the profile) so each spell
   // leaves a distinct wake — fire embers / ice shard streak / lightning segments / arcane
   // ribbon — instead of one shared cylinder.
-  const profile = ENERGY_PROFILE[projectile.type] || _defaultEnergy;
+  const profile = energyOf(projectile.type);
 
   useFrame(() => {
     // The whole projectile group tracks the head position; the layered energy core
@@ -147,10 +155,10 @@ const EnhancedSpellProjectile = React.memo(({ projectile }) => {
 // FROZEN at a hand-picked flattering phase (`profile.capturePhase`) so the byte-stable
 // regression frame holds the projectile at a pleasing, slightly-alive pose — never a flat
 // rest scale, never a clock/Math.random read.
-const SpellProjectileCore = React.memo(({ projectile }) => {
-  const outerRef = useRef();
-  const meshRef = useRef();
-  const profile = ENERGY_PROFILE[projectile.type] || _defaultEnergy;
+const SpellProjectileCore = React.memo(({ projectile }: { projectile: Shot }) => {
+  const outerRef = useRef<THREE.Mesh>(null);
+  const meshRef = useRef<THREE.Mesh>(null);
+  const profile = energyOf(projectile.type);
   const size = projectile.size || 1;
 
   useFrame((state, frameDelta) => {
@@ -282,7 +290,7 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
             </mesh>
             {/* v7-S3.7: orbiting glyph MOTES (cyan) at seeded angles around the wheel -> secondary
                 motion / "intelligent mechanism" read (they ride the orbit spin; frozen in capture). */}
-            {[0, 1, 2, 3].map((i) => {
+            {[0, 1, 2, 3].map((i: number) => {
               const a = (i / 4) * Math.PI * 2 + seededUnit(i + 40) * 0.25;
               const r = size * 0.56;
               return (
@@ -360,14 +368,14 @@ const SpellProjectileCore = React.memo(({ projectile }) => {
 // driver no-ops in capture, and camera-shake is inert (player loop early-returns). This
 // ring ages off `impact.age` (advanced by the parent's useFrame deltaMs); in capture the
 // clock is frozen so age stays put — a stable frozen frame. No Math.random / clock reads.
-const SpellImpactPop = React.memo(({ impact }) => {
-  const ringRef = useRef();
-  const flashRef = useRef();
-  const lightRef = useRef();
-  const decoRef = useRef();
+const SpellImpactPop = React.memo(({ impact }: { impact: Pop }) => {
+  const ringRef = useRef<Glow>(null);
+  const flashRef = useRef<Glow>(null);
+  const lightRef = useRef<THREE.PointLight>(null);
+  const decoRef = useRef<THREE.Group>(null);
   // S1-D POLISH: derive the impact's energy hues from the projectile energy palette so the
   // hit flash matches the projectile's saturated glow + hot-white heart (consistent grammar).
-  const energy = ENERGY_PROFILE[impact.type] || _defaultEnergy;
+  const energy = energyOf(impact.type);
   // W2-T4: the impact GEOMETRY now branches on energy.impact so each element resolves with
   // a distinct hit — fireball burst / ice shard shatter / forked lightning flash (+ chain
   // segment) / arcane imploding rune.
@@ -401,7 +409,7 @@ const SpellImpactPop = React.memo(({ impact }) => {
       const s = kind === 'rune' ? (1.4 - eased * 1.05) : (0.4 + eased * 2.6);
       decoRef.current.scale.set(s, s, s);
       decoRef.current.children.forEach((c) => {
-        if (c.material) c.material.opacity = (kind === 'rune' ? 0.9 : 0.85) * (1 - progress);
+        if (c instanceof THREE.Mesh) c.material.opacity = (kind === 'rune' ? 0.9 : 0.85) * (1 - progress);
       });
     }
   });
@@ -552,15 +560,15 @@ const SpellImpactPop = React.memo(({ impact }) => {
 //
 // Capture-safe: ages off `telegraph.age` (advanced by the parent useFrame deltaMs, frozen
 // at 0 in capture) -> a held telegraph renders a stable frozen pose. No clock/Math.random.
-const CastTelegraph = React.memo(({ telegraph }) => {
-  const groupRef = useRef();
-  const outerRef = useRef();
-  const ringRef = useRef();
-  const innerRef = useRef();
-  const spokesRef = useRef();
+const CastTelegraph = React.memo(({ telegraph }: { telegraph: Pop }) => {
+  const groupRef = useRef<THREE.Group>(null);
+  const outerRef = useRef<Glow>(null);
+  const ringRef = useRef<Glow>(null);
+  const innerRef = useRef<Glow>(null);
+  const spokesRef = useRef<Glow>(null);
   // S1-D POLISH: telegraph hues from the energy palette so the cast sigil's saturated rune
   // color + hot-white heart match the projectile that follows (one consistent VFX grammar).
-  const energy = ENERGY_PROFILE[telegraph.type] || _defaultEnergy;
+  const energy = energyOf(telegraph.type);
 
   useFrame((state) => {
     // Billboard the rune-disc to face the camera so it always reads as a full circle (a
@@ -660,8 +668,8 @@ const CastTelegraph = React.memo(({ telegraph }) => {
 // (game/chainArc.chainArcPoints, deterministic); only opacity fades by age via a ref (GLI-clean, no per-
 // frame React state). Capture-safe: EMS freezes age at 0 in capture AND no chain is cast there (chainArcs
 // stays empty), so it never perturbs a baseline. `arc` = { id, points: flat number[], color, age, maxAge }.
-const ChainArc = React.memo(({ arc }) => {
-  const matRef = useRef();
+const ChainArc = React.memo(({ arc }: { arc: { points: number[]; color?: string; age: number; maxAge: number } }) => {
+  const matRef = useRef<THREE.LineBasicMaterial>(null);
   const positions = useMemo(() => new Float32Array(arc.points), [arc.points]);
   useFrame(() => {
     if (!matRef.current) return;
@@ -685,4 +693,4 @@ EnhancedSpellProjectile.displayName = 'crafty:spell-vfx';
 
 export { EnhancedSpellProjectile, SpellImpactPop, CastTelegraph, ChainArc };
 // The ground's half of an impact (the mark, the ring, the debris), lazy with the rest of the spell look.
-export { ImpactPools, spawnImpact, advanceImpactPools } from './ImpactPools.jsx';
+export { ImpactPools, spawnImpact, advanceImpactPools } from './ImpactPools.tsx';

@@ -2,18 +2,18 @@
 // items b and c). The chain itself is declared in render/postChain.jsx (PostFX);
 // this file holds what that declaration cannot express.
 import { useContext, useEffect, useMemo, useState } from 'react';
-import { Vector2 } from 'three';
+import { Vector2, type Camera, type Mesh, type WebGLRenderer, type WebGLRenderTarget } from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { EffectComposerContext } from '@react-three/postprocessing';
-import { BloomEffect, GodRaysEffect } from 'postprocessing';
-import { registerTestHook } from '../devtest/testBridge.js';
-import { useGameStore } from '../store/useGameStore';
-import { TIERS } from './quality.js';
-import { viewmodelPass, oneDepthCopy } from './viewmodelPass.js';
-import { skyFrameRef } from './mood';
-import { shaftStrength } from './sunShafts.js';
-import { litStateVersion } from './litStateVersion.js';
-import { liveEffect } from './liveEffect.js';
+import { BloomEffect, GodRaysEffect, type EffectComposer } from 'postprocessing';
+import { registerTestHook } from '../devtest/testBridge.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { TIERS, type Tier } from './quality.ts';
+import { viewmodelPass, oneDepthCopy } from './viewmodelPass.ts';
+import { skyFrameRef } from './mood.ts';
+import { shaftStrength } from './sunShafts.ts';
+import { litStateVersion } from './litStateVersion.ts';
+import { liveEffect } from './liveEffect.ts';
 
 /**
  * ITEM c — EACH EFFECT BUILT ONCE, TOGGLED IN PLACE, DISPOSED ON UNMOUNT.
@@ -34,6 +34,11 @@ import { liveEffect } from './liveEffect.js';
  * horizon flip re-renders no composer child.
  */
 
+type BloomOptions = NonNullable<ConstructorParameters<typeof BloomEffect>[0]>;
+type ShaftOptions = NonNullable<ConstructorParameters<typeof GodRaysEffect>[2]> & { sun: Mesh };
+type TierRow = (typeof TIERS)[Tier];
+interface Live { godRays: GatedGodRaysEffect | null; bloom: BloomEffect | null }
+
 /** Construction counts, for the DEV read path (the post-fx e2e asserts they stay flat across tier steps). */
 export const postFxBuilds = { bloom: 0, godRays: 0 };
 
@@ -44,19 +49,19 @@ export const postFxBuilds = { bloom: 0, godRays: 0 };
  * update() returns at once and the blend OPACITY is 0, a uniform the merged shader already reads.
  */
 export class GatedGodRaysEffect extends GodRaysEffect {
-  constructor(camera, lightSource, options) {
-    super(camera, lightSource, options);
-    this.gated = false;
+  gated = false;
+  constructor(...args: ConstructorParameters<typeof GodRaysEffect>) {
+    super(...args);
     postFxBuilds.godRays += 1;
   }
-  update(renderer, inputBuffer, deltaTime) {
+  override update(renderer: WebGLRenderer, inputBuffer: WebGLRenderTarget, deltaTime?: number) {
     if (this.gated) return;
     super.update(renderer, inputBuffer, deltaTime);
   }
 }
 
 /** Bloom, built once per mount from its first props. Its mipmap blur is the driver's (setBloomMipmap), not a prop. */
-export function useBloomOnce(props) {
+export function useBloomOnce(props: BloomOptions) {
   const [bloom] = useState(() => {
     postFxBuilds.bloom += 1;
     return new BloomEffect({ ...props, mipmapBlur: true });
@@ -66,23 +71,23 @@ export function useBloomOnce(props) {
 }
 
 /** GodRays, built once per mount (the sun mesh arrives once, at boot, before this mounts). */
-export function useGodRaysOnce({ sun, ...options }) {
-  const camera = useThree((s) => s.camera);
+export function useGodRaysOnce({ sun, ...options }: ShaftOptions) {
+  const camera: Camera = useThree((s) => s.camera);
   const [fx] = useState(() => new GatedGodRaysEffect(camera, sun, options));
   useEffect(() => () => fx.dispose(), [fx]);
   return fx;
 }
 
-export function Bloom(props) {
+export function Bloom(props: BloomOptions) {
   return <primitive object={useBloomOnce(props)} dispose={null} />;
 }
-export function GodRays(props) {
+export function GodRays(props: ShaftOptions) {
   return <primitive object={useGodRaysOnce(props)} dispose={null} />;
 }
 
-/** Gate or ungate GodRays, blending at `strength` while on (sunShafts.js shaftStrength). Write-on-change.
- *  @returns {boolean} true when it changed */
-export function setGodRaysOn(fx, on, strength = 1) {
+/** Gate or ungate GodRays, blending at `strength` while on (sunShafts.js shaftStrength). Write-on-change:
+ *  true when it changed. */
+export function setGodRaysOn(fx: GatedGodRaysEffect | null, on: boolean, strength = 1) {
   if (!fx) return false;
   const opacity = on ? strength : 0;
   if (fx.gated === !on && fx.blendMode.opacity.value === opacity) return false;
@@ -93,30 +98,31 @@ export function setGodRaysOn(fx, on, strength = 1) {
 
 /** Switch Bloom between its mipmap blur and its Kawase blur, and point the composite at the one that runs (the
  *  constructor is the only place postprocessing sets that uniform). Write-on-change. */
-export function setBloomMipmap(bloom, on) {
+export function setBloomMipmap(bloom: BloomEffect | null, on: boolean) {
   if (!bloom || bloom.mipmapBlurPass.enabled === on) return false;
   bloom.mipmapBlurPass.enabled = on;
-  bloom.uniforms.get('map').value = bloom.texture;
+  bloom.uniforms.get('map')!.value = bloom.texture;
   return true;
 }
 
-/** Apply a tier's post settings, the horizon and the shafts' strength by the sun's height to the live effects.
- *  @returns {boolean} true when anything changed */
-export function applyPostTier(fx, q, sunAboveHorizon, strength = 1) {
+/** Apply a tier's post settings, the horizon and the shafts' strength by the sun's height to the live effects:
+ *  true when anything changed. */
+export function applyPostTier(fx: Live, q: Pick<TierRow, 'godRays' | 'godRaySamples' | 'bloomMipmap'>, sunAboveHorizon: boolean, strength = 1) {
   let changed = false;
   if (fx.godRays) {
-    if (setGodRaysOn(fx.godRays, !!q.godRays && !!sunAboveHorizon, strength)) changed = true;
+    if (setGodRaysOn(fx.godRays, q.godRays && sunAboveHorizon, strength)) changed = true;
     if (q.godRaySamples > 0 && fx.godRays.samples !== q.godRaySamples) {
       fx.godRays.samples = q.godRaySamples;
       changed = true;
     }
   }
-  if (setBloomMipmap(fx.bloom, !!q.bloomMipmap)) changed = true;
+  if (setBloomMipmap(fx.bloom, q.bloomMipmap)) changed = true;
   return changed;
 }
 
 /** The live instances in the composer's passes, for `applyPostTier`. */
-export function liveEffects(composer, out = { godRays: null, bloom: null }) {
+type Composer = Pick<EffectComposer, 'passes'> | null | undefined;
+export function liveEffects(composer: Composer, out: Live = { godRays: null, bloom: null }) {
   out.godRays = liveEffect(composer, GatedGodRaysEffect);
   out.bloom = liveEffect(composer, BloomEffect);
   return out;
@@ -133,11 +139,11 @@ export function PostTierDriver() {
   const ctx = useContext(EffectComposerContext);
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
-  const fx = useMemo(() => ({ godRays: null, bloom: null }), []);
+  const fx = useMemo<Live>(() => ({ godRays: null, bloom: null }), []);
   useFrame(() => {
     const st = useGameStore.getState();
     liveEffects(ctx && ctx.composer, fx);
-    applyPostTier(fx, TIERS[st.qualityTier] || TIERS.low, st.sunAboveHorizon, shaftStrength(skyFrameRef.current.sunDir[1]));
+    applyPostTier(fx, TIERS[st.qualityTier], st.sunAboveHorizon, shaftStrength(skyFrameRef.current.sunDir[1]));
     oneDepthCopy(ctx && ctx.composer, viewmodelPass());
   });
   useEffect(() => {
@@ -175,15 +181,15 @@ export function PostTierDriver() {
  *
  * PURE apart from the resize it performs. Compares the composer's buffer with the renderer's drawing buffer — the
  * invariant itself, not a remembered ratio — so any path that changes either (R3F's setDpr, a CSS resize the package
- * has not handled yet) is caught.
- * @returns {boolean} true when it resized
+ * has not handled yet) is caught. True when it resized.
  */
-export function syncComposerToPixelRatio(composer, gl, v) {
+export function syncComposerToPixelRatio(composer: EffectComposer | null | undefined, gl: Pick<WebGLRenderer, 'getDrawingBufferSize'>, v: Vector2) {
   if (!composer || !composer.inputBuffer || !gl) return false;
   gl.getDrawingBufferSize(v);
   const b = composer.inputBuffer;
   if (b.width === v.x && b.height === v.y) return false;
-  composer.setSize();
+  // With no size it takes the canvas's own. Its types ask for one.
+  (composer as unknown as { setSize(): void }).setSize();
   return true;
 }
 

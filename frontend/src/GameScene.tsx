@@ -2,58 +2,58 @@ import React, { Suspense, useMemo, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { Canvas } from '@react-three/fiber';
 import type { Mesh, WebGLRendererParameters } from 'three';
-import { useGameStore } from './store/useGameStore.jsx';
+import { useGameStore } from './store/useGameStore.tsx';
 import { PerformanceMonitor } from '@react-three/drei';
 import { PointerLook } from './render/PointerLook.ts';
 import { SpatialAudioController } from './render/SpatialAudioController.ts';
-import { LightningDriver } from './render/LightningDriver.jsx';
+import { LightningDriver } from './render/LightningDriver.ts';
 import { Physics } from '@react-three/rapier';
-import { TIERS, graphicsLostAt, readDeviceSignals } from './render/quality';
-import { CASCADE_SPLITS } from './render/sunCascades.js';
-import { useWindowFocused } from './render/useWindowFocused.js';
-import { Atmosphere } from './render/Atmosphere.jsx';
-import { Ocean } from './render/Ocean.jsx';
+import { TIERS, graphicsLostAt, readDeviceSignals } from './render/quality.ts';
+import { CASCADE_SPLITS } from './render/sunCascades.ts';
+import { useWindowFocused } from './render/useWindowFocused.ts';
+import { Atmosphere } from './render/Atmosphere.tsx';
+import { Ocean } from './render/Ocean.tsx';
 import { FarFieldSlot } from './world/FarFieldSlot.tsx';
-import { LightMotes } from './render/LightMotes.jsx';
-import { Sun } from './render/Sun';
-import { Player } from './Components';
-import { PositionTracker } from './systems/PositionTracker';
-import { BootSettle } from './systems/BootSettle.jsx';
-import { MinecraftWorld } from './world/Terrain';
-import { EnhancedMagicSystemInWorld } from './EnhancedMagicSystem';
-import { ArmsSlot } from './arms/ArmsSlot.jsx';
+import { LightMotes } from './render/LightMotes.tsx';
+import { Sun } from './render/Sun.tsx';
+import { Player } from './Components.jsx';
+import { PositionTracker } from './systems/PositionTracker.tsx';
+import { BootSettle } from './systems/BootSettle.tsx';
+import { MinecraftWorld } from './world/Terrain.jsx';
+import { EnhancedMagicSystemInWorld } from './EnhancedMagicSystem.jsx';
+import { ArmsSlot } from './arms/ArmsSlot.tsx';
 import { PowersSlot } from './powers/PowersSlot.tsx';
-import { NPCSystem } from './SimplifiedNPCSystem';
-import { Nametags } from './render/Nametags';
+import { NPCSystem } from './SimplifiedNPCSystem.tsx';
+import { Nametags } from './render/Nametags.tsx';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
-import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
-import { GPUSparkSystem } from './world/GPUSparkSystem';
-import { e2eDpr } from './devtest/e2eDpr.js';
-import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
+import { LazyDragon, dragonMounted } from './render/dragonLoader.ts';
+import { GPUSparkSystem } from './world/GPUSparkSystem.tsx';
+import { e2eDpr } from './devtest/e2eDpr.ts';
+import { WorldClockTicker } from './systems/WorldClockTicker.tsx';
 import { FrameCap, governorBounds } from './render/FrameCap.ts';
-import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
-import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
-import { WEBGPU } from './render/rendererBackend.js';
-import { configureCreatedRenderer } from './render/createdRenderer.js';
-import { ChainDrawsAlone, NodePostFxSlot, PostFxSlot } from './render/postFxSlot.jsx';
-import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
+import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.ts';
+import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.ts';
+import { WEBGPU } from './render/rendererBackend.ts';
+import { configureCreatedRenderer } from './render/createdRenderer.ts';
+import { ChainDrawsAlone, NodePostFxSlot, PostFxSlot } from './render/postFxSlot.tsx';
+import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.ts';
 import { useIdle } from './render/useIdle.ts';
-import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
-import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.js';
+import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.ts';
+import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.ts';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { holdLean } from './devtest/leanScene.ts';
-import { activeTerrainMaterial } from './world/terrainMaterial.js';
-import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.js';
+import { activeTerrainMaterial } from './world/terrainMaterial.ts';
+import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.ts';
 import { FrameStall } from './devtest/FrameStall.tsx';
-import { PointLightPool } from './render/lightPool.jsx';
-import { LanternLights } from './render/LanternLights.jsx';
+import { PointLightPool } from './render/lightPool.tsx';
+import { LanternLights } from './render/LanternLights.tsx';
 import { useSquadPersistence } from './world/useSquadPersistence.ts';
 import { onContextLost, onContextRestored } from './game/contextRecovery.ts';
 import type { Triple } from './types/place.ts';
 
 // Rain and the element zones wait for the world, as the arms' pictures do.
-const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.jsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
-const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.jsx').then((m) => ({ default: m.WeatherSystem })));
+const ElementZoneRenderSystem = React.lazy(() => import('./world/ElementZoneRenderSystem.tsx').then((m) => ({ default: m.ElementZoneRenderSystem })));
+const WeatherSystem = React.lazy(() => import('./render/WeatherSystem.tsx').then((m) => ({ default: m.WeatherSystem })));
 const CoopScene = React.lazy(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
 
 // Bright sun disc in the sky — the GodRays light source. Follows the camera at a
@@ -212,7 +212,7 @@ export const GameScene = React.memo(function GameSceneRender({
     const CHUNK = 16; // src/world/terrain.worker.js CHUNK_SIZE
     const extent = (renderDistance + 0.5) * CHUNK;
     return {
-      mapSize: [q.shadowMapSize, q.shadowMapSize],
+      mapSize: [q.shadowMapSize, q.shadowMapSize] as [number, number],
       // The frustum the light looks THROUGH; <Atmosphere> keeps it centred on the player.
       extent,
       camera: {
@@ -244,7 +244,7 @@ export const GameScene = React.memo(function GameSceneRender({
         className="w-full h-full"
         // `?renderer=webgpu` (render/rendererBackend.js): the same options, given to three's WebGPURenderer by an async
         // factory R3F awaits, fetched only then. Without the flag R3F builds its WebGLRenderer from them, as always.
-        gl={WEBGPU ? (defaults) => import('./render/webgpuRenderer.js').then((m) => m.createWebGPURenderer(defaults, GL_OPTIONS)) : GL_OPTIONS}
+        gl={WEBGPU ? (defaults) => import('./render/webgpuRenderer.ts').then((m) => m.createWebGPURenderer(defaults, GL_OPTIONS)) : GL_OPTIONS}
         camera={{
           fov: 75,
           near: 0.1,

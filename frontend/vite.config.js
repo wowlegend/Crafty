@@ -74,7 +74,7 @@ export function bakeBlockTexels() {
 // fill the line behind the title's own files. The renderer's own chunks are asked for by a line of script, since a tag cannot
 // ask whether the page has WebGPU: three's node build where it has, pmndrs' post chain where it has not.
 const SCENE_MODULE = '/src/GameScene.tsx';
-const WEBGPU_MODULE = '/src/render/webgpuRenderer.js';
+const WEBGPU_MODULE = '/src/render/webgpuRenderer.ts';
 const WEBGL_MODULE = '/src/render/postChain.tsx';
 export function preloadScene() {
     let base = '/';

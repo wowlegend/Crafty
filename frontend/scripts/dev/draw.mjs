@@ -174,7 +174,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       }).catch((e) => { console.error(e.message); failed?.(e); });
       return img;
     };
-    const { createWebGPURenderer } = await load('/src/render/webgpuRenderer.js');
+    const { createWebGPURenderer } = await load('/src/render/webgpuRenderer.ts');
     const renderer = await createWebGPURenderer({ canvas, antialias: !finish });
     renderer.setSize(width, height, false);
     renderer.shadowMap.enabled = true;
@@ -216,7 +216,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     console.error = (...a) => { const line = a.map(String).join(' '); if (a.some((x) => x instanceof Error) || /WebGPU \w*Error|TSL:|THREE\.\w+: .*(?:rror|ailed)/.test(line)) { if (broken.has(line)) return; broken.add(line); } told(...a); };
 
     const world = async ({ x = 0, z = 40, eye = null, look = [0, 50, 0], hour = 10, tier = 'high', store = {} } = {}) => {
-      const at = ['/src/world/Terrain.jsx', '/src/render/Atmosphere.jsx', '/src/render/lightPool.tsx', '/src/render/sunCascades.ts', '/src/render/Ocean.tsx', '/src/world/FarFieldSlot.tsx', '/src/store/useGameStore.tsx', '/src/SoundManager.jsx', '/src/world/climate.ts'];
+      const at = ['/src/world/Terrain.jsx', '/src/render/Atmosphere.tsx', '/src/render/lightPool.tsx', '/src/render/sunCascades.ts', '/src/render/Ocean.tsx', '/src/world/FarFieldSlot.tsx', '/src/store/useGameStore.tsx', '/src/SoundManager.jsx', '/src/world/climate.ts'];
       const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { Ocean }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }] = await Promise.all(at.map(load));
       const [{ createElement: h, Suspense }, { Physics }] = await Promise.all([import('react'), import('@react-three/rapier')]);
       (await load('/src/world/groundLook.ts')).fetchGround();
@@ -243,7 +243,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     let shoot = () => renderer.render(scene, camera);
     if (element || finish) {
       const [{ createRoot, extend }, React] = await Promise.all([import('@react-three/fiber'), import('react')]);
-      const Finish = finish ? (await load('/src/render/nodePostFx.jsx')).NodePostFX : null;
+      const Finish = finish ? (await load('/src/render/nodePostFx.tsx')).NodePostFX : null;
       extend(THREE);
       const root = createRoot(canvas);
       await root.configure({ gl: renderer, scene, camera, shadows: 'percentage', frameloop: 'never', size: { width, height, top: 0, left: 0 }, dpr: 1 });

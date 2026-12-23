@@ -4,7 +4,7 @@ import React from 'react';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('./_r3f.jsx');
-const { LightningDriver } = await import('../../src/render/LightningDriver.jsx');
+const { LightningDriver } = await import('../../src/render/LightningDriver.ts');
 const { lightningFlashRef } = await import('../../src/render/mood.js');
 const { skyWeather, strikeNow } = await import('../../src/render/skyWeather.js');
 const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js');
