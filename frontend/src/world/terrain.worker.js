@@ -13,6 +13,7 @@ import { computeHeight, landBeforeMissions } from './heightAt.js';
 import { stampMissions, wardAt } from '../missions/stamp.js';
 import { missionTreeless } from '../missions/sites.js';
 import { onPupTrail } from '../missions/pup/where.ts';
+import { seaKeepsWhole, seaTreeless } from '../sea/seaColumn.js';
 import { aboveTreeLine } from './columnSurface.js';
 import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
@@ -106,6 +107,10 @@ function clearDerived() {
   columnChunks.clear();
 }
 
+/** @type {(message: import('./landMessages.ts').FromLand, buffers?: Transferable[]) => void} */
+const tell = (message, buffers) => self.postMessage(message, buffers);
+
+/** @param {MessageEvent<import('./landMessages.ts').ToLand>} e */
 self.onmessage = function(e) {
   const { type, payload } = e.data;
 
@@ -114,7 +119,7 @@ self.onmessage = function(e) {
     meadowLayers = payload?.meadowLayers ?? MEADOW_LAYERS;
     loadedKeys.clear(); // a new worker's game has loaded nothing yet
     seedWorld(payload && payload.seed);
-    self.postMessage({ type: 'init_done' });
+    tell({ type: 'init_done' });
   }
   else if (type === 'generate') {
     const { cx, cz } = payload;
@@ -137,7 +142,7 @@ self.onmessage = function(e) {
       const prevBlock = blocks[index];
       const groundChanged = writeVoxel(cx, cz, x, z, blocks, index, blockType);
       if (blockType === 0 && prevBlock !== 0) {
-        self.postMessage({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, x, y, z, prevBlock), source, drop } });
+        tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, x, y, z, prevBlock), source, drop } });
       }
       postChunkMesh(cx, cz, key);
       if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, x, z)) remeshIfLoaded(ncx, ncz);
@@ -170,7 +175,7 @@ self.onmessage = function(e) {
       if (blockType === 0) broken.push(brokenBlock(cx, cz, x, c.y, z, prevBlock));
       applied.push(i);
     });
-    self.postMessage({ type: 'cells_edited', payload: { id, applied, broken } });
+    tell({ type: 'cells_edited', payload: { id, applied, broken } });
     for (const [key, [cx, cz]] of named) postChunkMesh(cx, cz, key);
     for (const [key, [ncx, ncz]] of seams) if (!named.has(key)) remeshIfLoaded(ncx, ncz);
   }
@@ -197,7 +202,7 @@ self.onmessage = function(e) {
       else if (blocks) {
         const was = blocks[index];
         const groundChanged = writeVoxel(cx, cz, lx, lz, blocks, index, blockType);
-        if (blockType === 0 && was !== 0) self.postMessage({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, lx, y, lz, was), source: 'friend' } });
+        if (blockType === 0 && was !== 0) tell({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, lx, y, lz, was), source: 'friend' } });
         drawn.set(key, [cx, cz]);
         if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) drawn.set(`${ncx}_${ncz}`, [ncx, ncz]);
       } else {
@@ -245,7 +250,7 @@ self.onmessage = function(e) {
         chunkModifications.get(modKey).set(index, blockType);
       }
     }
-    self.postMessage({ type: 'load_modifications_done' });
+    tell({ type: 'load_modifications_done' });
   }
 };
 
@@ -352,7 +357,7 @@ function postChunkMesh(cx, cz, key) {
     payload.treeShape = treeShape ? { positions: treeShape.positions, indices: packIndices(treeShape.indices, treeShape.positions.length / 3) } : null;
     treesHeld.add(key);
   } else payload.kept.push('trees', 'treeShape');
-  self.postMessage({ type: 'chunk_mesh', payload }, arrayBuffers(payload));
+  tell({ type: 'chunk_mesh', payload }, arrayBuffers(payload));
 }
 
 /** A chunk with no grass has every layer it will ever have. */
@@ -367,7 +372,7 @@ function regrowNext() {
     const [cx, cz] = key.split('_').map(Number);
     const { meadow } = buildChunk(cx, cz, key);
     sentMeadow.set(key, { digest: arrayDigest(meadow.origins), layers: heldLayers(meadow) });
-    self.postMessage({ type: 'chunk_meadow', payload: { cx, cz, meadow } }, arrayBuffers(meadow));
+    tell({ type: 'chunk_meadow', payload: { cx, cz, meadow } }, arrayBuffers(meadow));
     regrowing = true;
     setTimeout(regrowNext, 0);
     return;
@@ -544,6 +549,7 @@ function stampStructures(blocks, cx, cz, terrainPass) {
         const dCenterX = dcx * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
         const dCenterY = DUNGEON_FLOOR_Y - 1; // the stone floor layer
         const dCenterZ = dcz * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
+        if (seaKeepsWhole(noise2D, dCenterX, dCenterZ, landBeforeMissions(noise2D))) continue;
 
         for (const [dx, dy, dz, blockType] of DUNGEON_BLUEPRINT) {
           const ax = dCenterX + dx;
@@ -653,6 +659,7 @@ function generateChunkData(cx, cz) {
   const blocks = new Uint8Array(VOLUME);
   const startX = cx * CHUNK_SIZE;
   const startZ = cz * CHUNK_SIZE;
+  const landAt = landBeforeMissions(noise2D);
 
   // 1. Raw Biome & Height Grid Generation. The columns' surfaces (height, climate biome, beach and the altitude lines) come
   // from the shared world/columnSurface.js, which reads world/heightAt.js computeHeight: climate.js reads the SAME
@@ -678,7 +685,8 @@ function generateChunkData(cx, cz) {
       // REVIEW:l4:caves-open-the-world-floor), and a player walking a cave fell out of the world
       // (tests/gates/world-floor-gates.test.js). Under the wild lands' ranges a column is up to 200 m of rock; caves stop
       // at CAVE_TOP, so a mountain costs the generator no more 3D noise than the home valley's columns do.
-      const caveTop = Math.min(surfaceY - 4, CAVE_TOP);
+      // None under the pirate sea or its islands (src/sea/seaColumn.js).
+      const caveTop = seaKeepsWhole(noise2D, worldX, worldZ, landAt) ? 0 : Math.min(surfaceY - 4, CAVE_TOP);
       for (let y = 1; y < caveTop; y++) {
         if (noise3D(worldX * 0.04, y * 0.08, worldZ * 0.04) > (y < 20 ? 0.3 : 0.45)) blocks[voxelIndex(x, y, z)] = 0;
       }
@@ -718,7 +726,7 @@ function generateChunkData(cx, cz) {
       }
 
       const fh = surfaceY > SEA_LEVEL && hearthDistance(worldX, worldZ) > HEARTH_CLEAR
-        && !missionTreeless(noise2D, worldX, worldZ, landBeforeMissions(noise2D)) && !onPupTrail(noise2D, worldX, worldZ)
+        && !missionTreeless(noise2D, worldX, worldZ, landAt) && !seaTreeless(noise2D, worldX, worldZ, landAt) && !onPupTrail(noise2D, worldX, worldZ)
         ? computeHeight(noise2D, worldX, worldZ) : null;
       treeCells.length = 0;
       treeVals.length = 0;
@@ -876,7 +884,6 @@ function generateChunkData(cx, cz) {
   //     timing/constraints as stampHomeAnchor (after foliage, before player-mod replay). NO-RE-MESH.
   stampHub(blocks, cx, cz);
   // 5d. The missions' places (missions/stamp.js), over whatever grew there and under the player's own edits.
-  const landAt = landBeforeMissions(noise2D);
   stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt);
 
   // Natural ground is what the terrain pass left and nothing after it touched; an edit below takes its cell from it.

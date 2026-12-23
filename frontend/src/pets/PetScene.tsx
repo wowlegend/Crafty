@@ -2,49 +2,44 @@
 import React, { useMemo, useSyncExternalStore } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
-import { worldDelta, worldNow } from '../game/worldClock.js';
+import { worldDelta } from '../game/worldClock.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
-import { HoundBody, type HoundAt } from './HoundBody.tsx';
-import { STAGES } from './pup.ts';
+import { HoundBody, type HoundAt, type HoundKind } from './HoundBody.tsx';
 import { MOUNTS, dismount, onRide, rideNow, riding } from './ride.ts';
 import { pet, stepPet } from './petBrain.ts';
 
+const AGES: Record<1 | 2 | 3, HoundKind> = { 1: 'pup', 2: 'youth', 3: 'grown' };
+
 export function PetScene() {
-  const has = useGameStore((s) => !!s.pup);
+  const stage = useGameStore((s) => (s.pup as { stage: 1 | 2 | 3 } | null)?.stage);
   const up = useSyncExternalStore(onRide, riding);
   useFrame((_, delta) => stepPet(worldDelta(delta)));
   const readPet = useMemo(() => {
     const at = {} as HoundAt;
     return () => {
       if (!pet.placed) return null;
-      const happy = Math.max(0, pet.happyUntil - worldNow());
-      at.x = pet.x; at.z = pet.z; at.yaw = pet.yaw + (happy ? Math.sin(happy / 45) * 0.12 : 0);
-      at.y = pet.y + (happy ? Math.abs(Math.sin(happy / 130)) * 0.28 : 0);
-      at.scale = STAGES[pet.stage].scale; at.mps = pet.mps; at.entity = pet;
+      at.x = pet.x; at.y = pet.y; at.z = pet.z; at.yaw = pet.yaw;
       return at;
     };
   }, []);
-  return <>{has && <HoundBody key="pet" read={readPet} />}{up && <Mount />}</>;
+  return <>{stage && <HoundBody key="pet" kind={AGES[stage]} read={readPet} mind={pet} />}{up && <Mount kind={up === 'pup' ? 'grown' : 'mother'} />}</>;
 }
 
 /** The mount under the player: placed off the eye, which the Player loop has already moved this frame. */
-function Mount() {
+function Mount({ kind }: { kind: HoundKind }) {
   const camera = useThree((s) => s.camera);
   const read = useMemo(() => {
     const at = {} as HoundAt;
     return () => {
       if (!riding()) return null;
       if (useGameStore.getState().isAlive === false) { dismount(); return null; }
-      const r = rideNow(), { scale } = MOUNTS[r.on!];
-      // The saddle is behind the shoulders, so the neck and head run on ahead of the eye.
-      const back = 0.12 * scale;
+      const r = rideNow(), { back } = MOUNTS[r.on!];
       at.x = camera.position.x - Math.sin(r.heading) * back;
       at.z = camera.position.z - Math.cos(r.heading) * back;
       at.y = camera.position.y - EYE_HEIGHT_M - 0.9 - r.eye;
       at.yaw = r.heading + Math.PI;
-      at.scale = scale; at.mps = Math.abs(r.speed);
       return at;
     };
   }, [camera]);
-  return <HoundBody read={read} />;
+  return <HoundBody kind={kind} read={read} />;
 }

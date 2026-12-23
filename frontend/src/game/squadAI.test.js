@@ -65,7 +65,7 @@ describe('S2-B3-M5: the squad brain (pure)', () => {
 
 // THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): an ally strikes a body with a
 // bodyRadius (the dragon's record, game/bossCombat.js) from its edge rather than walking into it; a mob as before.
-// Mutation-Proof: via scripts/dev/mutate.sh, observed RED, an identity mutant GREEN: Q1 the attack range ignores bodyRadius.
+// Mutation-Proof: observed RED, an identity mutant GREEN: Q1 the attack range ignores bodyRadius.
 describe('an ally strikes a big body from its edge (row 25)', () => {
   it('3.5 m from the dragon\'s centre the ally attacks it; 3.5 m from a mob it closes in', () => {
     const near = { position: { x: 0, y: 10, z: 3.5 } };

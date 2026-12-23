@@ -34,7 +34,7 @@ import { pressHeavy, releaseHeavy, cancelHeavy } from '../game/heavyAttack.js';
  *             releasePrimary(source: string, at?: number): void, pressKey(at?: number): void,
  *             presses(): Record<string, number>, verbs(): Record<string, string | null>, remove(): void }}
  */
-export function installPrimaryInput({ performVerb, setState, getState, isInputLive, throwHeavy, now }) {
+export function installPrimaryInput({ performVerb, setState, getState, isInputLive, throwHeavy, now, rod = () => null }) {
   // Presses per source, for the dev test bridge: the e2e F2 case asserts a real tap presses once as 'touch' and never
   // as 'mouse'. One integer per press, not per frame. `verbs` is the verb each source's last press was routed to, null
   // when the router refused it (input dead, no body): a failed click then names the verb it became.
@@ -42,16 +42,20 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
   const verbs = { mouse: null, touch: null };
   const pressPrimary = (button, source, at) => {
     presses[source] = (presses[source] || 0) + 1;
+    // A line in the water has the hands: the press strikes and reels (fishing/fishing.js).
+    if (button === 0 && isInputLive() && rod()?.press()) { verbs[source] = 'fish'; return 'fish'; }
     const verb = performVerb(button);
     verbs[source] = verb ?? null;
     const st = getState();
-    if (button === 0 && verb === 'attack' && !st.voidhandHeld && !st.beastFormActive) pressHeavy(now(), source, at);
+    // A beast's power (arms/beastPower.ts) is worth letting go at what claws cannot reach yet.
+    if (button === 0 && (verb === 'attack' || st.beastFormActive) && !st.voidhandHeld) pressHeavy(now(), source, at);
     return verb;
   };
   // `source` is the input coming up: only the one holding the charge can release it (R9.3 — T's keyup used to end a
   // charge the mouse held).
   const releasePrimary = (source, at) => {
     const t = now();
+    rod()?.release();
     // A grab made mid-charge fills the hand the heavy would swing with: the charge ends unthrown, as the press refuses one.
     if (!isInputLive() || getState().voidhandHeld) { cancelHeavy(); return; }
     if (releaseHeavy(t, source, at)) throwHeavy();
@@ -60,7 +64,7 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
   // primary's rule for the 'key' source, counted from the keydown's own time. Its keyup is releasePrimary('key', at).
   const pressKey = (at) => {
     const st = getState();
-    if (!st.voidhandHeld && !st.beastFormActive) pressHeavy(now(), 'key', at);
+    if (!st.voidhandHeld) pressHeavy(now(), 'key', at);
   };
   setState({ performVerb, pressPrimary, releasePrimary });
   return {

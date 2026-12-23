@@ -1,6 +1,6 @@
 // _firstNightMarch.js — what beat (b) of tests/e2e/first-night.spec.js counts as a march on the Hearth (the brief:
 // "waves ... marching on the Hearth"; the task script: "wave 1 closing 10 m on the Hearth in 20 s"; DECISIONS 2026-11-01
-// (W3-A PR C) item 487). Pure, so tests/gates/first-night-march-gates.test.js drives it on tracks whose answer is known.
+// (W3-A PR C) item 487). Pure, so tests/gates/spec-verdicts.test.js drives it on tracks whose answer is known.
 //
 // A track is a hostile's distance to the Hearth (dH) and to the player (dP), read every 5 s for 20 s: five readings.
 // A march closes 10 m on the Hearth over the 20 s, closes at every step until it is within ARRIVED_M of it, and ends
