@@ -4,12 +4,14 @@ import { slideMob } from '../../game/mobSlide.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { carried, carryTo } from '../carry.ts';
 import { MANA, bladeHolds, emptyBlade, feed, inHand } from '../caster.ts';
-import { breakIt, lightUp, nearest, sound, world } from '../deeds.ts';
+import { breakIt, lightUp, nearest, world } from '../deeds.ts';
 import type { Cast } from '../elements.ts';
 import type { Place } from '../runes.ts';
-import { aimed, eye } from '../spells.ts';
+import { eye } from '../eye.ts';
+import { aimed } from '../spells.ts';
 import { flights, later, show } from '../stage.ts';
 import { S, flat, me, onFloor, shake, wave, type Deed } from './kit.ts';
+import { bites, goesOff, pounds, sound } from '../weight.ts';
 
 let row = 0, rowAt = 0;
 let rush = 0;
@@ -25,7 +27,7 @@ export function burstSeeds() {
     const at = { x: e.position.x, y: e.position.y + 0.3, z: e.position.z };
     show('burst', s.el, at, 420, 2);
     show('ring', s.el, onFloor(at), 420, 2.8);
-    sound('magicExplosion', at, 1.4, 30);
+    goesOff(s.el, 1 + 0.3 * s.n, at);
     wave(at, 2.8, 0.55 + 0.15 * s.n, s.el, { force: 3, toss: 0.5, stagger: 400 });
   });
   seeds.clear();
@@ -53,7 +55,7 @@ export const wild: Record<Place, Deed> = {
       carryTo(e, 130, 0.5, () => {
         claw(e);
         sound('aggroGrowl', e.position, 0.75, 30);
-        sound('swing:heavy', e.position, 1.3, 20);
+        bites(e, 'bite', 4);
         world.hurt(e, world.blow('player') * (1.3 + 0.35 * n), { el: bladeHolds(), by: 'player', force: 4, stagger: 700 });
         S().healPlayer?.(Math.round(S().maxHealth * (0.05 + 0.02 * n)));
         shake(1.4, true);
@@ -75,8 +77,8 @@ export const wild: Record<Place, Deed> = {
         show('burst', 'dust', at, 420, 3);
         show('ring', el ?? 'steel', at, 520, 4.5);
         claw(e);
-        sound('slam', at, 0.9, 40);
-        shake(2, true);
+        pounds(at, 5);
+        bites(e, 'claw', 4);
         let any = breakIt(e, { x: e.position.x - from.x, z: e.position.z - from.z, y: 0.1 });
         world.hurt(e, world.blow('player') * (2 + 0.35 * n), { el, by: 'player', force: 5, from: at, toss: 1, stagger: 1000 });
         for (const o of nearest(at, 3.2, e, 3)) { if (breakIt(o, { x: o.position.x - at.x, z: o.position.z - at.z })) any = true; world.hurt(o, world.blow('player') * 1.1, { el, by: 'player', force: 4, from: at, toss: 1.2, stagger: 800 }); }
@@ -126,8 +128,7 @@ export const wild: Record<Place, Deed> = {
         world.hurt(e, world.blow('player') * (0.5 + 0.2 * n), { el: null, by: 'player', force: 4, stagger: 1100 + 200 * n });
         slideMob(e, e.position.x - p.x, e.position.z - p.z, 3 + n, worldNow(), 1.4);
         show('burst', 'dust', { x: e.position.x, y: e.position.y, z: e.position.z }, 320, 1.6);
-        sound('slam', e.position, 1.3, 24);
-        shake(0.9);
+        bites(e, 'blunt', 4);
       }
     },
   },
@@ -153,8 +154,7 @@ export const wild: Record<Place, Deed> = {
         world.hurt(e, world.blow('player') * (1 + 0.3 * n), { el: bladeHolds(), by: 'player', force: 3, stagger: 700 });
         const el = bladeHolds();
         if (el) lightUp(e, el);
-        sound('swing:heavy', e.position, 1.4, 20);
-        shake(1, true);
+        bites(e, 'claw', 4);
       })) return;
       rush = 0;
       const p = me();

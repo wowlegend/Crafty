@@ -5,11 +5,12 @@ import type { Point } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { hang, isLoose, nudge } from './bodies.ts';
-import { lightUp, nearest, sound, world } from './deeds.ts';
+import { lightUp, nearest, world } from './deeds.ts';
 import type { Cast, Element, Tint } from './elements.ts';
 import { later, middle, show } from './stage.ts';
 import { heightOf } from './bodies.ts';
 import { QUICK, playerBody } from './spells.ts';
+import { goesOff, sound } from './weight.ts';
 
 /** `n`: how great the rune that made it is. */
 export interface Pillar extends Point { el: Tint; from: number; until: number; next: number; n: number; seed: number }
@@ -92,7 +93,7 @@ export function stepFields(dt: number) {
       holes.splice(i, 1);
       show('implode', 'void', h, 380, 2.6);
       if (h.end) {
-        sound('magicExplosion', h, 0.7, 40);
+        goesOff('void', 2, h);
         for (const e of nearest(h, 3.2, undefined, 5)) { world.hurt(e, world.blow('player') * h.end, { el: 'void', by: 'player', force: 3, stagger: 600 }); lightUp(e, 'void'); }
       }
       continue;

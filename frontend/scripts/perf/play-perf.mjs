@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
 //
-//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,places] [--passes]
+//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,places,fight] [--passes]
 //        [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
 //
 // LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
@@ -14,6 +14,9 @@
 // PLACES stands still where the game asks most of the GPU (the watchtower's meadow, the cove), reads the frame, then reads
 // it again with one part of the picture off at a time: what a part costs is what the frame gains without it. It runs only
 // when it is named.
+//
+// FIGHT is six husks round a player who swings, casts the storm at them and wakes the Heart, once with the powers and once without.
+// It runs only when it is named.
 //
 // An instrument: it prints and writes JSON and judges nothing. A frame time from a software renderer is refused (exit 3)
 // unless --allow-software, where only the main-thread numbers mean anything. Exit 3: could not measure.
@@ -216,11 +219,11 @@ async function measureLoad(browser, url, { profile = false } = {}) {
   } finally { await context.close(); }
 }
 
-async function openPlay(browser, url) {
+async function openPlay(browser, url, search = '') {
   const p = await openPage(browser, { line: false });
   const errors = [];
   p.page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
-  await p.page.goto(`${url}/?lookbook=1${rendererSearch ? `&${rendererSearch}` : ''}`, { waitUntil: 'commit' });
+  await p.page.goto(`${url}/?lookbook=1${rendererSearch ? `&${rendererSearch}` : ''}${search}`, { waitUntil: 'commit' });
   await p.page.waitForFunction(() => window.__craftyLookbook && window.useGameStore, null, { timeout: 60000 });
   await p.page.evaluate((tier) => { window.__craftyLookbook.pinTier(tier); window.useGameStore.setState({ frameCap: 0, renderDistancePin: null }); window.useGameStore.getState().markGameStarted(); }, TIER);
   await p.page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded, null, { timeout: 120000, polling: 100 });
@@ -385,6 +388,34 @@ async function measurePlay(browser, url, report) {
   } finally { await p.context.close(); }
 }
 
+/** Six husks, always six, round a player who never stops: a swing every 0.4 s, a bolt every 0.9 s, the Heart awake. */
+async function measureFight(browser, url, report) {
+  for (const [name, search] of [['plain', ''], ['powers', '&powers=steel']]) {
+    const p = await openPlay(browser, url, search);
+    try {
+      await p.page.evaluate(() => {
+        const lb = window.__craftyLookbook, store = window.useGameStore;
+        lb.clearHostiles({ radius: 200 }); lb.look({ heading: 0, pitch: -6 });
+        const b = store.getState().playerRigidBodyRef.current.translation();
+        const key = (code, type) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code.slice(-1), bubbles: true }));
+        let i = 0;
+        window.__ppFight = setInterval(() => {
+          const s = store.getState();
+          store.setState({ playerHealth: s.maxHealth, mana: s.maxMana, ember: 100 });
+          for (let n = lb.mobs().filter((m) => m.hostile).length; n < 6; n++) { const a = (i++ % 6) * 0.42 - 1.05, d = 3.4 + (i % 2) * 1.6, x = b.x - Math.sin(a) * d, z = b.z - Math.cos(a) * d; s.spawnMob(x, z, 'zombie', s.getMobFloor?.(x, z, b.y - 1)); }
+          key('KeyR', 'keydown'); key('KeyR', 'keyup');
+        }, 250);
+        window.__ppSwing = setInterval(() => { const s = store.getState(); s.pressPrimary?.(0, 'mouse'); s.releasePrimary?.('mouse'); }, 400);
+        window.__ppBolt = setInterval(() => { key('Digit3', 'keydown'); setTimeout(() => key('Digit3', 'keyup'), 60); }, 900);
+      });
+      await delay(4000);
+      const at = await scene(p, SCENE_S, { profile: has('--profile') });
+      (report.fight ??= {})[name] = { ...at, perFrame: await census(p.page), husks: await p.page.evaluate(() => window.__craftyLookbook.mobs().filter((m) => m.hostile).length), errors: p.errors };
+      if (has('--shot')) await p.page.screenshot({ path: `${arg('--shot', 'fight')}-${name}.png` });
+    } finally { await p.context.close(); }
+  }
+}
+
 const printHot = (hot) => { for (const h of hot ?? []) console.log(`   ${h.ms.toFixed(0).padStart(6)} ms  ${h.share.toFixed(1).padStart(5)} %  ${h.name}  ${h.at}`); };
 
 async function main() {
@@ -413,6 +444,14 @@ async function main() {
       }
     }
     if (['walk', 'stream', 'night', 'places'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
+    if (ONLY.has('fight')) {
+      await measureFight(browser, host.url, report);
+      for (const [name, { hot, gpu, ...rest }] of Object.entries(report.fight)) {
+        console.log(`fight  ${name.padEnd(6)} ${TIER} ${JSON.stringify(rest)}`);
+        for (const [what, ms, draws] of gpu?.rows ?? []) console.log(`   ${ms.toFixed(2).padStart(6)} ms  ${String(draws).padStart(6)} draws  ${what}`);
+        printHot(hot);
+      }
+    }
     for (const s of ['walk', 'stream', 'night']) {
       if (!report[s]) continue;
       const { hot, gpu, ...rest } = report[s];

@@ -13,7 +13,6 @@ import { mobsQuery } from '../ecs/world.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { slideMob } from '../game/mobSlide.ts';
-import { HITSTOP } from '../game/trauma.js';
 import { notifyDenied } from '../ui/denyToast.js';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
@@ -21,7 +20,9 @@ import { net } from '../net/role.ts';
 import { SPELL, type Cast } from './elements.ts';
 import { fling as letFly, grip, heightOf, heldAt, nudge } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
-import { grow, lightUp, mayHold, nearest, sound, woundDragon, world } from './deeds.ts';
+import { eye } from './eye.ts';
+import { grow, lightUp, mayHold, nearest, woundDragon, world } from './deeds.ts';
+import { bites, goesOff, pounds, slash, sound, stop } from './weight.ts';
 import { woken } from './build.ts';
 import { flights, later, lay, middle, patches, show, type Flight } from './stage.ts';
 
@@ -37,16 +38,7 @@ export const hooks: { thrown(el: Cast): boolean; arrived(el: Cast): void; replac
 const PACE_MS = 330;
 export const HOLD_MS = 240;
 
-/** Where the player stands and looks this frame, written by PowersRig before anything is cast. */
-export const eye = { at: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), hand: new THREE.Vector3() };
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _side = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-export function readEye(camera: THREE.Camera) {
-  camera.getWorldPosition(eye.at);
-  camera.getWorldDirection(eye.dir);
-  _side.crossVectors(eye.dir, UP).normalize();
-  eye.hand.copy(eye.at).addScaledVector(eye.dir, 0.7).addScaledVector(_side, -0.34).addScaledVector(UP, -0.26);
-}
-
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const S = () => useGameStore.getState();
 export const playerBody = () => S().playerRigidBodyRef?.current ?? null;
 export const floorAt = (x: number, z: number, y: number) => { const s = S(); const g = floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y); return Number.isFinite(g) ? (g as number) : null; };
@@ -220,7 +212,7 @@ function stormStep() {
   show('depart', 'storm', { ...step.from }, 420, 1.6);
   show('bolt', 'storm', { x: b.x, y: b.y + 0.2, z: b.z }, 420, 2.6, { x: step.to.x, y: step.to.y + 0.2, z: step.to.z });
   sound('thunder', step.from, 1.9, 40);
-  sound('swing:heavy', step.from, 1.6, 20);
+  slash(2, step.from);
   // Everything on the way is run through.
   _a.subVectors(step.to, step.from);
   const len = _a.length() || 1;
@@ -241,9 +233,9 @@ function arrive() {
   show('arrive', 'storm', { x: at.x, y: at.y - 0.85, z: at.z }, 520, STEP.ring);
   show('flash', 'storm', { x: at.x, y: at.y, z: at.z }, 120, 1.6);
   sound('zap', at, 0.6, 40);
-  s.triggerCameraShake?.(1.8);
+  goesOff('storm', 2, at);
   s.triggerBloomSpike?.(90);
-  s.triggerHitstop?.(HITSTOP.heavy * (s.juiceIntensity ?? 1));
+  if (onto) stop(80);
   for (const e of nearest(at, STEP.ring, undefined, 3.5)) {
     if (e === onto) continue;
     world.hurt(e, world.blow('player') * STEP.ringWorth, { el: 'storm', by: 'player', force: 3, from: at, stagger: 500 });
@@ -260,8 +252,7 @@ export function carryStep() {
   if (!b || !S().isAlive) { step.on = false; return; }
   const u = Math.min(1, (worldNow() - step.at) / STEP.ms);
   _a.lerpVectors(step.from, step.to, u);
-  b.setTranslation({ x: _a.x, y: _a.y, z: _a.z }, true);
-  b.setLinvel({ x: 0, y: 0, z: 0 }, true);
+  GameMethods.carry?.({ x: _a.x, y: _a.y, z: _a.z });
   if (u >= 1) arrive();
 }
 
@@ -400,8 +391,7 @@ function endBall(f: Flight) {
   show('burst', 'fire', at, 520, r);
   show('ring', 'fire', at, 420, r);
   show('flash', 'fire', at, 130, 1.8);
-  sound('magicExplosion', at, 1.1, 45);
-  S().triggerCameraShake?.(0.7);
+  goesOff('fire', 1, at);
   if (!f.worth) return;
   const g = floorAt(f.x, f.z, f.y + 0.5);
   if (g !== null && f.y - g < 1.8) lay('fire', { x: f.x, y: g, z: f.z }, 1.7, 5200, f.by);
@@ -417,7 +407,7 @@ function endStar(f: Flight) {
   const at = { x: f.x, y: f.y, z: f.z };
   show('implode', 'void', at, 420, 3.4);
   show('ring', 'void', { ...at, y: (floorAt(f.x, f.z, f.y) ?? f.y) + 0.05 }, 600, 3.6);
-  sound('magicExplosion', at, 0.65, 40);
+  goesOff('void', 1.6, at);
   for (const e of nearest(at, 3.4, undefined, 4)) { world.hurt(e, world.blow(f.by) * 0.6, { el: 'void', by: f.by, force: 2 }); lightUp(e, 'void', f.by); }
   woundDragon(at, 3, world.blow(f.by), 'void');
 }
@@ -431,8 +421,7 @@ function endHeavy(f: Flight) {
   show('burst', f.el, at, 420, r);
   show('burst', 'dust', at, 420, 2);
   show('ring', f.el === 'dust' ? 'steel' : f.el, { ...at, y: (floorAt(f.x, f.z, f.y + 0.5) ?? f.y) + 0.03 }, 460, r * 1.4);
-  sound('slam', at, f.kind === 'rock' ? 1 : 1.5, 36);
-  S().triggerCameraShake?.(0.9);
+  pounds(at, f.kind === 'rock' ? 4 : 3);
   for (const e of nearest(at, r, undefined, 3)) { if (f.hit.has(e.id)) continue; world.hurt(e, world.blow(f.by) * f.worth * 0.8, { el, by: f.by, force: 4, from: at, toss: 1.2, stagger: 700 }); if (el) lightUp(e, el, f.by); }
 }
 
@@ -476,16 +465,20 @@ export function stepFlights(dt: number) {
         if (f.kind === 'spear') {
           world.hurt(e, world.blow(f.by) * f.worth, { el: 'frost', by: f.by, force: 2, from: { x: f.x - f.vx, y: f.y, z: f.z - f.vz } });
           show('burst', 'frost', chest(e), 300, 0.8);
+          bites(e, 'point', 2);
           lightUp(e, 'frost', f.by, 0.6);
         } else if (f.kind === 'rock' || f.kind === 'beast') {
           const el = f.el === 'steel' || f.el === 'dust' ? null : f.el;
           world.hurt(e, world.blow(f.by) * f.worth, { el, by: f.by, force: 4, from: { x: f.x - f.vx, y: f.y, z: f.z - f.vz }, toss: f.kind === 'beast' ? 1.4 : 0.8, stagger: 800 });
           if (el) lightUp(e, el, f.by);
           show('burst', f.el, chest(e), 260, 1);
+          bites(e, 'blunt', f.kind === 'rock' ? 4 : 3);
           if (f.kind === 'rock') { f.vx *= 0.75; f.vz *= 0.75; }
         } else if (f.kind === 'crescent') {
           const el = f.el === 'steel' || f.el === 'dust' ? null : f.el;
           world.hurt(e, world.blow(f.by) * f.worth, { el, by: f.by, force: 3, from: { x: f.x - f.vx, y: f.y, z: f.z - f.vz }, stagger: 400 });
+          bites(e, 'edge', f.r > 2.4 ? 4 : 3);
+          show('burst', f.el, chest(e), 240, 1);
           grow(e, f.by);
           if (el) lightUp(e, el, f.by);
         }

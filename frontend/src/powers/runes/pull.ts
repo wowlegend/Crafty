@@ -4,12 +4,14 @@ import { worldNow } from '../../game/worldClock.ts';
 import { slideMob } from '../../game/mobSlide.ts';
 import { again, hang, isLoose } from '../bodies.ts';
 import { bladeHolds } from '../caster.ts';
-import { nearest, sound, world } from '../deeds.ts';
+import { nearest, world } from '../deeds.ts';
 import { mantle, open, orbs, type Orb } from '../fields.ts';
 import type { Place } from '../runes.ts';
-import { aimed, eye } from '../spells.ts';
+import { eye } from '../eye.ts';
+import { aimed } from '../spells.ts';
 import { flights, later, show } from '../stage.ts';
 import { me, onFloor, shake, type Deed } from './kit.ts';
+import { sound } from '../weight.ts';
 
 const lift = (e: Mob, ms: number) => {
   if (!hang(e, ms, 'player')) return false;

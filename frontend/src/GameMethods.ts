@@ -68,6 +68,8 @@ interface Methods {
   castPose(el: string): void;
   /** Send the player's own body up or down at once, metres a second (Components.jsx). */
   loft(speed: number): void;
+  /** Put the player's body, and its collider with it, at `p`: a power carries it. */
+  carry(p: Point): void;
 
   // missions/missions.js
   mission: MissionDoor;

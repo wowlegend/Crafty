@@ -3,13 +3,15 @@ import type { Mob } from '../../ecs/entity.ts';
 import { alliesQuery, mobsQuery } from '../../ecs/world.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { bladeHolds, inHand } from '../caster.ts';
-import { breakIt, grow, lightUp, nearest, sound, world } from '../deeds.ts';
+import { breakIt, grow, lightUp, nearest, world } from '../deeds.ts';
 import { idols, shade } from '../fields.ts';
 import type { Place } from '../runes.ts';
-import { aimed, eye } from '../spells.ts';
+import { eye } from '../eye.ts';
+import { aimed } from '../spells.ts';
 import { flights, later, middle, show } from '../stage.ts';
 import { heightOf } from '../bodies.ts';
-import { flat, me, onFloor, shake, wave, type Blow, type Deed } from './kit.ts';
+import { flat, me, onFloor, wave, type Blow, type Deed } from './kit.ts';
+import { bites, goesOff, pounds, slash, sound } from '../weight.ts';
 
 const beside = (e: Mob, back = 1.4) => {
   const p = me() ?? e.position, x = e.position.x - p.x, z = e.position.z - p.z, d = Math.hypot(x, z) || 1, side = Math.random() < 0.5 ? 1 : -1;
@@ -28,7 +30,7 @@ function sent(e: Mob, worth: number) {
   }
   const { at } = beside(e);
   shade({ ...at, act: 'strike', yaw: face(at, e.position), el: el ?? 'steel', ms: 520 });
-  later(190, () => { world.hurt(e, world.blow('player') * worth, { el, by: 'player', force: 2, from: at, stagger: 350 }); grow(e); if (el) lightUp(e, el, 'player', 0.6); show('burst', el ?? 'steel', middle(e, heightOf(e)), 240, 0.8); sound('swing:heavy', at, 1.5, 20); });
+  later(190, () => { world.hurt(e, world.blow('player') * worth, { el, by: 'player', force: 2, from: at, stagger: 350 }); grow(e); if (el) lightUp(e, el, 'player', 0.6); show('burst', el ?? 'steel', middle(e, heightOf(e)), 240, 0.8); bites(e, 'edge', 2); });
 }
 
 let again: { hit: Mob[]; b: Blow } | null = null;
@@ -47,8 +49,8 @@ export const many: Record<Place, Deed> = {
       later(260, () => shade({ ...at, act: 'strike', yaw: face(at, { x: at.x + b.dir.x, z: at.z + b.dir.z }), el, ms: 700 }));
       later(520, () => {
         show('ring', el, { ...at }, 420, 4);
-        sound('swing:heavy', at, 0.85, 30);
-        shake(1);
+        slash(2.2, at);
+        for (const e of it.hit.slice(0, 2)) bites(e, 'edge', 4);
         for (const e of it.hit) {
           if (e.dyingUntil || e.health <= 0) continue;
           world.hurt(e, world.blow('player') * (0.8 + 0.3 * n), { el, by: 'player', force: 3, from: at, stagger: 500 });
@@ -84,8 +86,7 @@ export const many: Record<Place, Deed> = {
       idols.push({ ...at, el, from: worldNow(), until: worldNow() + 9000 + 3000 * n, next: worldNow() + 500, n });
       show('ring', el, at, 620, 3);
       show('burst', 'dust', at, 420, 2);
-      sound('slam', at, 1.1, 30);
-      shake(0.9);
+      pounds(at, 3);
     },
     clear() { idols.length = 0; },
   },
@@ -99,7 +100,7 @@ export const many: Record<Place, Deed> = {
       shade({ ...at, act: 'stand', yaw: Math.atan2(-eye.dir.x, -eye.dir.z), el, ms: 1100, end: () => {
         show('burst', el, { ...at, y: at.y + 0.9 }, 460, 3);
         show('ring', el, at, 520, 4);
-        sound('magicExplosion', at, 1.1, 36);
+        goesOff(el, 2, at);
         wave(at, 3.6, 0.8 + 0.3 * n, el, { force: 4, toss: 1 });
       } });
     },

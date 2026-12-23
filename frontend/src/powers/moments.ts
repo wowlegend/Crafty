@@ -7,7 +7,7 @@ import { again, dropBodies, fling, isLoose } from './bodies.ts';
 import { AWAKE_MS, awake, build, wears, woken } from './build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from './caster.ts';
 import { dropCarry } from './carry.ts';
-import { breakIt, grow, lightUp, mayHold, nearest, setWoken, sound, world } from './deeds.ts';
+import { breakIt, grow, lightUp, mayHold, nearest, setWoken, world } from './deeds.ts';
 import type { Cast } from './elements.ts';
 import { clearFields } from './fields.ts';
 import { PLACES, type Family, type Place } from './runes.ts';
@@ -19,6 +19,7 @@ import { weave } from './runes/weave.ts';
 import { wild } from './runes/wild.ts';
 import { show } from './stage.ts';
 import type { Way } from './states.ts';
+import { sound } from './weight.ts';
 
 const DEEDS: Record<Family, Record<Place, Deed>> = { steel, weave, pull, wild, many };
 /** The rune worn in a place, and how great it is. */

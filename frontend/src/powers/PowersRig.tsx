@@ -21,7 +21,8 @@ import { arrived, awaken, clearMoments, dodging, done, down, floats, hurt, kille
 import { plant } from './runes/wild.ts';
 import { stepCarry } from './carry.ts';
 import { stepFields } from './fields.ts';
-import { carryStep, clearSpells, eye, held, hooks, press, readEye, release, releaseAll, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
+import { eye, readEye } from './eye.ts';
+import { carryStep, clearSpells, held, hooks, press, release, releaseAll, stepFlights, stepHeld, stepPatches, step } from './spells.ts';
 import { clearStage, flights, patches, pictures, runDue } from './stage.ts';
 import { smoulder, touch, type Way } from './states.ts';
 import { skyWeather } from '../render/skyWeather.js';

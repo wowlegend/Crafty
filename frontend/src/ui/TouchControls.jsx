@@ -19,6 +19,8 @@ import { coveringSurfaceUp } from './panelState.js';
 import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.js';
 import { useHookButton } from './useHookButton.js';
 import { GameMethods } from '../GameMethods.js';
+import { powersOn } from '../powers/on.ts';
+import { PowerPad } from './touch/PowerPad.tsx';
 
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Capture-safe + desktop-inert
@@ -285,7 +287,8 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
           onContextMenu={noMenu}
           style={{ ...hit, ...THUMB_CLUSTER.action }} />
       )}
-      {active && (
+      {powersOn && <PowerPad live={active && !panelOpen} />}
+      {active && !powersOn && (
         <button data-touch-btn onPointerUp={() => dispatch(2)} aria-label={t('a11y.cast')} data-testid="touch-cast"
           style={{ ...hit, ...THUMB_CLUSTER.cast }} />
       )}
@@ -385,7 +388,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
           mechanism as the Aspect wheel, one row higher on the same thumb. UNGATED, matching the keyboard:
           gating touch when Digit1-4 is ungated would make touch stricter than desktop, which is the
           opposite of the bug. Writes the EXISTING `setActiveSpell` seam — no new downstream path. */}
-      {active && (
+      {active && !powersOn && (
         <button data-touch-btn onPointerUp={() => setSpellOpen((o) => !o)} aria-label={t('a11y.selectSpell')} data-testid="touch-spells"
           style={{ ...hit, ...fanOpenerStyle(SPELL_ROW_BOTTOM, spellAnchor) }} />
       )}
