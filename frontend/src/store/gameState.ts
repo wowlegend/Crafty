@@ -150,8 +150,8 @@ interface Filled {
   beastGroupRef: RefObject<Object3D | null> | null;
   gameCamera: Camera | null;
   requestPointerLock: Published<() => void>;
-  /** `use`: the hand's own button, which never casts (input/verbRouter.ts routeUse). */
-  performVerb: Published<(button: 0 | 2, use?: boolean) => Pressed | undefined>;
+  /** `by` 'use': the hand's own button on a touch screen, which never casts (input/verbRouter.ts routeUse). */
+  performVerb: Published<(button: 0 | 2, by?: PressSource | 'use') => Pressed | undefined>;
   pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Pressed | undefined>;
   releasePrimary: Published<(source: PressSource, at?: number) => void>;
   targetEntity: { id: number; type: string; npcName?: string; nameKey?: string; role?: string; health: number; maxHealth: number; isAlly: boolean; elite: EliteRank | null } | null;

@@ -589,7 +589,7 @@ export const Player = ({ isWorldBuilt }) => {
     // build ray via the GameMethods registry (this file stays worker-token-free — gated).
     // #72 VERB ROUTER (unchanged logic): extracted to performVerb(button) so the touch overlay
     // (M1) reuses the identical ctx-build + routeMouseVerb dispatch (spec section 2 seam table).
-    const performVerb = (button, use = false) => {
+    const performVerb = (button, by) => {
       if (button !== 0 && button !== 2) return;
       const store = useGameStore.getState();
       // KEVIN-FIX C2: fire shares movement's gates — dead players don't shoot (the old
@@ -605,7 +605,7 @@ export const Player = ({ isWorldBuilt }) => {
       const { ctx, hit } = aimContext({
         camera, body: rigidBodyRef.current, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace,
       });
-      const verb = use ? routeUse(ctx) : routeMouseVerb(button, ctx);
+      const verb = by === 'use' ? routeUse(ctx) : routeMouseVerb(button, ctx);
 
       if (verb === 'attack') {
         if (store.voidhandHeld) voidhandVerbRef.current.attack = true; // M3: HELD re-skin -> SM 'hurl'
