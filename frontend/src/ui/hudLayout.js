@@ -142,6 +142,13 @@ export function bossWidth(mode) {
   return `clamp(${BOSS_MIN_W}px, calc(100vw - ${2 * bossInset(mode)}px), ${BOSS_MAX_W}px)`;
 }
 
+/** PURE. Where the quest line stands at the top left, two lines tall (48 px): left of the Pause (right 64 px, 46 px wide) on
+ *  touch, and on a short screen over the tray's opener (55 px down on a 390 px screen) and left of the compass. */
+export function trackerPlace(mode) {
+  if (mode.short) return { top: 6, maxWidth: 'calc(50vw - 124px)' };
+  return { top: 16, maxWidth: mode.touch ? 'min(280px, calc(100vw - 134px))' : 280 };
+}
+
 /**
  * PURE. Where a card that speaks for a few seconds stands (the story's in night/questSpineViews.jsx, a mission's in
  * missions/hud.jsx): low in the middle, clear of the thumbs. A phone held upright has its controls right across that

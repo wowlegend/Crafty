@@ -26,7 +26,7 @@ import { reduceClaim, MAX_ACTIVE_QUESTS } from './game/questClaim.js';
 import { resolveChestHeights } from './game/captureRest.js';
 import { CHEST_CAP, countNearChests, retireFarChests } from './game/chestBoard.js';
 import { toNotification, admits, notificationText, TOAST_MS } from './ui/notifications.js';
-import { TOUCH_TOAST_TOP } from './ui/hudLayout.js';
+import { TOUCH_TOAST_TOP, trackerPlace, useHudMode } from './ui/hudLayout.js';
 import { simStream } from './game/simRandom.js';
 
 const LOOT = simStream('loot');
@@ -572,7 +572,6 @@ const QuestRow = ({ quest, t, locale }) => (
 // only under pointer lock, where no click or hover reaches it: the full list is the Journal's (J). A quest claims itself
 // when it completes, so nothing here waits on a key.
 export const QuestTracker = React.memo(({ quests }) => {
-    const touch = isTouchUIMode();
     const [expanded, setExpanded] = useState(false);
     const t = useT();
     const locale = useGameStore((s) => s.locale) || 'en';
@@ -587,7 +586,7 @@ export const QuestTracker = React.memo(({ quests }) => {
     });
 
     return (
-        <div data-testid="quest-tracker" data-hud-interactive className="absolute top-4 left-4 z-20 pointer-events-auto" style={{ maxWidth: touch ? 'min(280px, calc(100vw - 134px))' : 280 }}>{/* on touch, clear of the Pause */}
+        <div data-testid="quest-tracker" data-hud-interactive className="absolute left-4 z-20 pointer-events-auto" style={trackerPlace(useHudMode())}>
             <Panel variant="raise" shadow="shadow-none" className="overflow-hidden p-0">
                 <div className="flex items-center bg-panel-raise">
                     <button
