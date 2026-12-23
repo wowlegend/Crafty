@@ -50,11 +50,19 @@ export const LootSystem = () => {
     for (const entity of [...lootDropsQuery.entities]) {
       // physics extracted to the pure game/xpOrbStepper.js stepLootDrop (S3-M6, byte-equivalent;
       // magnet range 7 / base 40 / floor 3); the component keeps the loot collect side-effects.
-      const step = (cut && cut.get(entity)) || stepLootDrop(entity, delta, {
+      const step = (cut && cut.get(entity)) || (entity.step ?? stepLootDrop)(entity, delta, {
         playerPos,
         groundYAt, // the floor of the air gap the drop is in, not the column top (R7.9)
       });
+      if (step.landed) entity.landed(entity, playerPos);
       if (step.collected) {
+        // A drop with its own welcome (a lord's crate, night/spoils.ts) puts itself in the bag.
+        if (entity.taken) {
+          entity.taken(entity, !step.expired);
+          if (!step.expired) playPickup();
+          ecs.remove(entity);
+          continue;
+        }
         // A relic goes where it does the most: on, into its own next tier, or in the bag (arms/relicPowers.ts).
         if (relicByName(entity.item) && GameMethods.takeRelic?.(entity.item)) {
           playPickup();

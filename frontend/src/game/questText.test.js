@@ -8,7 +8,7 @@ import { QUEST_LIST } from '../QuestSystem.jsx';
 // that hunts one creature names it through the locale's t() keys, with the count in the plural form the locale's rules
 // pick. The English nouns are generated from MOB_TYPES[type].displayName, the word on the nametag (src/i18n/strings.js),
 // so a creature renamed in the registry is renamed in every English quest. The zh-CN nouns are written by hand and the
-// nametag stays English in every locale, so a zh-CN quest and a nametag can name one creature in two words.
+// nametag reads the same keys (game/mobName.ts), so a quest and a nametag name one creature in one word.
 //
 // WHAT THIS DOES NOT CHECK: the HUD tracker and the quest log rendering this text (tests/gates/quest-text-gates.test.jsx),
 // or a saved quest seeding the hook (tests/store/questKeyMap.test.js).

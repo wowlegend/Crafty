@@ -9,7 +9,9 @@ import type { Place, Point, Triple } from '../types/place.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { StoreApi, UseBoundStore } from 'zustand';
+import type { Tally } from '../game/bloodTally.ts';
 import type { Crates } from '../game/crates.ts';
+import type { LootDrop } from '../ecs/entity.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
 import type { Duel } from '../net/duel.ts';
@@ -172,6 +174,10 @@ interface Filled {
   dawnRush: { night: number; startedAt: number } | null;
   kindleHearth: Published<() => unknown>;
   relightHearth: Published<() => unknown>;
+  /** What the player has won from the blood moon that is up. */
+  bloodTally: Tally;
+  /** Its count on the HUD, and its coins and a lord's crate in the world (night/bloodViews.tsx, night/spoilsViews.tsx). */
+  bloodViews: { Tally: ComponentType; Coins: ComponentType; Crate: ComponentType<{ entity: LootDrop }> } | null;
   /** Stands a group from the encounter table at (x, z): how many stood, or null when none did (night/groupPlacement.js). */
   ambientGroups: { place: (x: number, z: number, options: GroupOptions) => number | null } | null;
 

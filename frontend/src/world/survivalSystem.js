@@ -5,10 +5,14 @@ import { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { siegeWarning } from '../game/dayNight.js';
 import { EVENTS, on } from '../game/eventBus.js';
+import { isBloodNight } from '../game/bloodMoon.js';
+import { tallyOf } from '../game/bloodTally.ts';
 import { resolveDawn } from './dawnSurvival.js';
 
 // The nightfall and dawn notices go to the one notification channel (ui/notifications.js) as dictionary keys.
 const notify = (notice, type) => useGameStore.getState().addNotification?.(notice.key, type, { vars: notice.vars });
+
+const isBloodMoon = (night) => isBloodNight(useGameStore.getState().worldSeed ?? 0, night);
 
 export const useSurvivalMode = (isDay) => {
     // nightCount is the STORE's single source of truth (lifted out of local useState in M3b) so the spawn system
@@ -17,7 +21,7 @@ export const useSurvivalMode = (isDay) => {
 
     // Night falls: a NUMBERED, tiered warning, so the siege has a readable ladder. On the clock's nightfall event, never
     // the isDay edge, which a load into night also flips (W3-A N5): the night it names is the one the crossing counted.
-    useEffect(() => on(EVENTS.nightfall, (night) => notify(siegeWarning(night), 'danger')), []);
+    useEffect(() => on(EVENTS.nightfall, (night) => notify(isBloodMoon(night) ? { key: 'notice.blood.night', vars: { n: night } } : siegeWarning(night), 'danger')), []);
 
     useEffect(() => {
         if (!prevIsDay.current && isDay) {
@@ -31,12 +35,14 @@ export const useSurvivalMode = (isDay) => {
             // night, gated on the grant descriptor so a re-fired/duplicate dawn cannot double-count) + the
             // notice. grantDawnReward is injected — it carries the grant side effect AND the persisted
             // once-per-night guard (null on remount/reload). Behavioral seam: world/dawnSurvival.test.js.
-            const { creditSurvivedNight, notice } = resolveDawn(
-                useGameStore.getState().nightCount,
-                useGameStore.getState().grantDawnReward,
+            const state = useGameStore.getState();
+            const { creditSurvivedNight, notices } = resolveDawn(
+                state.nightCount,
+                state.grantDawnReward,
+                isBloodMoon(state.nightCount) ? tallyOf(state) : null,
             );
             if (creditSurvivedNight) useGameStore.getState().onNightSurvived?.();
-            notify(notice, 'warn');
+            for (const notice of notices) notify(notice, notice.type ?? 'warn');
         }
 
         prevIsDay.current = isDay;

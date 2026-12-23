@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { dawnPayoffBeat, dawnLine, routPoint, startDawnPayoff, ROUT_RADIUS_M, ROUT_TO_M, ROUT_MS, DAWN_SWELL_MS, LANTERN_LINE_MS } from './dawnPayoff.js';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { FIRST_BLOOD_NIGHT } from '../game/bloodMoon.js';
 
 // DAWN'S PAYOFF (W3-A D3): the beat's order and membership, the line held or survived, the rout, and that only the bus's
 // dawn crossing fires it (a load at dawn flips isDay and crosses nothing).
@@ -26,7 +27,7 @@ afterEach(() => { stop?.(); stop = null; });
 
 describe('the dawn payoff', () => {
   it('runs in order: the Hearth\'s line, the swell, the flare at the brazier, the rout, and later the lantern line', () => {
-    expect(dawnPayoffBeat.map(([n]) => n)).toEqual(['notice', 'swell', 'flare', 'rout', 'lantern']);
+    expect(dawnPayoffBeat.map(([n]) => n)).toEqual(['notice', 'swell', 'flare', 'rout', 'lastWord']);
     const r = rig();
     stop = startDawnPayoff(r.deps);
     emit(EVENTS.dawn, 1, 0);
@@ -40,6 +41,22 @@ describe('the dawn payoff', () => {
     r.timers[0][0]();
     expect(r.calls.at(-1)).toEqual(['note', 'notice.lanternHint', 'quest']);
     expect(r.calls.filter(([, k]) => /^notice\.dawn/.test(k ?? '')), 'the payoff added a second notice.dawn* line').toEqual([]);
+  });
+
+  it('ends on the blood moon to come instead, and on no line after one, so the count of what was won stands last', () => {
+    const wordsAfter = (night) => {
+      const r = rig();
+      Object.assign(r.state, { worldSeed: 7, nightCount: night, isDay: true });
+      stop = startDawnPayoff(r.deps);
+      emit(EVENTS.dawn, night, 0);
+      stop();
+      r.calls.length = 0;
+      for (const [fn] of r.timers) fn();
+      return r.calls.map(([, key]) => key);
+    };
+    expect(wordsAfter(FIRST_BLOOD_NIGHT - 1)).toEqual(['notice.blood.morning']);
+    expect(wordsAfter(FIRST_BLOOD_NIGHT)).toEqual([]);
+    expect(wordsAfter(FIRST_BLOOD_NIGHT + 1)).toEqual(['notice.lanternHint']);
   });
 
   it('reads held while the Hearth burns, and survived when it is out or was never lit', () => {
