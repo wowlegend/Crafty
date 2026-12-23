@@ -1,13 +1,16 @@
 // The player's fight as the controller and the store use it: who is struck, how often, and what a guard keeps out.
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Mob } from '../../src/ecs/entity.ts';
 import { GameMethods } from '../../src/GameMethods.ts';
 import { damageBy } from '../../src/arms/bladeBooks.ts';
 import { ecs } from '../../src/ecs/world.ts';
-import { PlayerFight, onBlow } from '../../src/fight/playerFight.ts';
+import { bossCombat, resetBossCombat } from '../../src/game/bossCombat.ts';
+import { useGameStore } from '../../src/store/useGameStore.jsx';
+import { PlayerFight, onBlow, playerFight } from '../../src/fight/playerFight.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
 import { lightsOf } from '../../src/fight/moves/shapes.ts';
+import type { Vec3 } from '../../src/fight/types.ts';
 import { weaponMoves, type Style } from '../../src/game/weapons.ts';
 import { worldNow } from '../../src/game/worldClock.ts';
 import { KITS, STYLES } from './kits.ts';
@@ -146,6 +149,48 @@ describe('a blade', () => {
     expect(f.faces(3.4)).toBe(false);
     e.position.set(0, 0.55, -1.6); run(0.05);
     expect(f.faces(3.4)).toBe(false);
+  });
+});
+
+describe('seen from behind, a blow goes the way the hero has turned', () => {
+  const was = useGameStore.getState(), ahead = new PerspectiveCamera();
+  ahead.rotation.y = Math.PI; ahead.updateMatrixWorld(); // the view goes along +z
+  afterEach(() => { useGameStore.setState(was, true); resetBossCombat(bossCombat); playerFight.behind = false; delete GameMethods.damageMob; delete GameMethods.mission; });
+  /** The game's own fighter and books, the hero running along yaw `goes` while the view looks along +z. */
+  const blow = (style: Style, act: 'light' | 'heavy', goes: number | null) => {
+    const f = playerFight, dragon: number[] = [], struck: number[] = [], v = goes === null ? [0, 0] as const : [Math.sin(goes) * 6, Math.cos(goes) * 6] as const;
+    GameMethods.damageMob = (id) => { struck.push(id as number); return null; };
+    useGameStore.setState({ gameCamera: ahead, equipment: { ...was.equipment, weapon: NAMED[style] }, bossActive: true, damageBoss: (n: number) => { dragon.push(n); }, getBossPosition: () => [0, 1, 0] } as never);
+    f.kit = { style, moves: KITS[style] } as unknown as Kit;
+    f.books = damageBy({ current: { translation: () => ({ x: 0, y: 0.95, z: 0 }) } } as never, (_way, reach) => reach);
+    f.afoot(false); f.afoot(true); f.behind = true;
+    const run = (s: number) => { for (let t = 0; t < s; t += 1 / 60) f.step(1 / 60, HERE, 0, 0, v[0], v[1]); };
+    run(0.05); f.press(act); run(1.5);
+    return { dragon, struck };
+  };
+
+  it('the spear\'s great thrust and the hammer\'s ring, at whom the hero turned to', () => {
+    for (const style of ['spear', 'hammer'] as const) for (const off of [0, 60, 110, 180]) {
+      const a = (off * Math.PI) / 180, e = husk(0);
+      e.position.set(Math.sin(a) * 2.4, 0.55, Math.cos(a) * 2.4);
+      expect([style, off, blow(style, 'heavy', null).struck]).toEqual([style, off, [e.id]]);
+      ecs.remove(e);
+    }
+  });
+  it('at the dragon, where the hero runs at it, and not where the view does', () => {
+    const at = (x: number, z: number) => { Object.assign(bossCombat, { active: true, health: 100 }); for (const p of bossCombat.hitPoints) Object.assign(p, { x, y: 1.4, z }); };
+    at(3, 0);
+    expect(blow('sword', 'light', Math.PI / 2).dragon).toHaveLength(1);
+    at(0, 3);
+    expect(blow('sword', 'light', Math.PI).dragon).toHaveLength(0);
+    // Circled with the view on it, the hero turns to it.
+    expect(blow('sword', 'light', Math.PI / 2).dragon).toHaveLength(1);
+  });
+  it('at what a mission has there', () => {
+    const tried: number[][] = [];
+    GameMethods.mission = { swing: (_at: Vec3, dir: Vec3, _heavy: boolean, _to: unknown, turned: Vec3) => { tried.push([dir.z, turned.x].map(Math.round)); return true; } } as never;
+    blow('sword', 'light', Math.PI / 2);
+    expect(tried).toEqual([[1, 1]]);
   });
 });
 

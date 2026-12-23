@@ -7,6 +7,10 @@ import { GameMethods } from '../GameMethods.ts';
 import { playerFight, type Books } from '../fight/playerFight.ts';
 import type { Move } from '../fight/types.ts';
 import { blowLands, feetOf } from '../combat/blowPath.ts';
+import { BOSS_BODY_RADIUS, bossCombat } from '../game/bossCombat.ts';
+import { net } from '../net/role.ts';
+import type { Point } from '../types/place.ts';
+import { wrap } from '../fight/fighter.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
 import { getWeaponBaseDamage } from '../game/equipment.ts';
 import { weaponMoves } from '../game/weapons.ts';
@@ -40,6 +44,16 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       return e.health > 0 && e.health <= e.maxHealth * 0.4 && e.health <= getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * share * m.might;
     },
     reaches: (e, from) => blowLands(useGameStore.getState().getMobFloor, from, from.y, e.position, feetOf(e)),
+    toward(from, way, wide) {
+      let yaw: number | null = null, least = Infinity;
+      const tried = (p: Point, r: number) => {
+        const to = Math.atan2(p.x - from.x, p.z - from.z), d = Math.hypot(p.x - from.x, p.z - from.z) - r, off = Math.abs(wrap(to - way)), cost = d + off * 1.5;
+        if (d < 4.2 && off < wide && Math.abs(p.y - from.y - 1) < 3.2 && cost < least) { least = cost; yaw = to; }
+      };
+      if (bossCombat.active && bossCombat.health > 0) for (const p of bossCombat.hitPoints) tried(p, BOSS_BODY_RADIUS);
+      for (const p of net.rivals?.() ?? []) tried(p, 0.4);
+      return yaw;
+    },
     swung(move) {
       const st = useGameStore.getState(), camera = st.gameCamera, s = strikeOf(move);
       fresh = true;
@@ -49,7 +63,7 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       if (s.heavy && s.moves.art === 'freeze' && (st.frostCharge ?? 0) >= 1) { landNova(s, { body: body.current }); return true; }
       // A flurry's many cuts are one to what no blade of this kind meets.
       if (s.heavy?.kind === 'flurry') s.dealt *= s.heavy.blows;
-      return bladeSwings(s, { camera, body: body.current, wallAt });
+      return bladeSwings(s, { camera, body: body.current, wallAt, way: playerFight.behind ? playerFight.me.yaw : undefined });
     },
   };
 }
