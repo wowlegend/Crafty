@@ -1,0 +1,40 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 4.268599999999991,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "waited 10 s for the Hearth to light when the husk falls | {\"at\":[-5.9,47.6,-22.1],\"health\":\"0/150\",\"alive\":false,\"level\":1,\"coins\":4,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"skitterling 0.9 m\",\"zombie 2.1 m\",\"zombie 3.2 m\",\"zombie 3.3 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 25.344,
+   "real": 5.837899999999994,
+   "did": {
+    "steps": 768,
+    "casts": 3,
+    "dodges": 1,
+    "falls": 1,
+    "metres": 32
+   },
+   "said": [
+    "26s fell: {\"at\":[-5.9,47.6,-22.1],\"health\":\"0/150\",\"alive\":false,\"level\":1,\"coins\":4,\"day\":true,\"night\":0,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 0.5 m\",\"zombie 2.1 m\",\"skitterling 2.3 m\",\"zombie 2.8 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  }
+ ]
+}
