@@ -103,7 +103,7 @@ export function glVerdict(count, frames, ledger) {
 }
 
 /** The seam methods the probes call (scripts/visual/lookbook.mjs, media.mjs and first-night.mjs). */
-export const LOOKBOOK_SEAM_METHODS = Object.freeze(['clear', 'clearHostiles', 'dragon', 'form', 'frame', 'groundAt', 'handPose', 'info', 'look', 'mobs', 'night', 'passTimes', 'passesOff', 'pinTier', 'play', 'pose', 'setCycle', 'stage', 'stand', 'three', 'unstage']);
+export const LOOKBOOK_SEAM_METHODS = Object.freeze(['clear', 'clearHostiles', 'dragon', 'form', 'frame', 'groundAt', 'handPose', 'hold', 'info', 'look', 'mobs', 'night', 'passTimes', 'passesOff', 'pinTier', 'play', 'pose', 'setCycle', 'stage', 'stand', 'three', 'unstage']);
 
 /**
  * PURE: the verdict on the lookbook seam in the production bundle. The lookbook judges looks on this bundle, through

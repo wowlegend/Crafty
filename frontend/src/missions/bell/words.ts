@@ -1,5 +1,7 @@
 // The Sunken Bell's words, in every locale, merged into the table when the missions' chunk installs (missions/missions.js).
-export const WORDS = {
+import type { Words } from '../types.ts';
+
+export const WORDS: Words = {
   en: {
     'compass.bell': 'SUNKEN BELL {m}m',
     'mission.bell.title': 'The Sunken Bell',

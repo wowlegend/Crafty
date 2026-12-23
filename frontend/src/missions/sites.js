@@ -8,23 +8,12 @@
 
 import { isLandmarkChunk } from '../world/landmarks.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
-import { BELL_SITE } from './bell/site.js';
-import { MIRROR_SITE } from './mirror/site.js';
+import { BELL_SITE } from './bell/site.ts';
+import { MIRROR_SITE } from './mirror/site.ts';
 import { CHUNK_SIZE, chunkOf } from '../world/chunkLayout.js';
 
-/**
- * A mission built into the land says where it may stand (missions/<id>/site.js), in its local frame:
- *   id, salt       its number in the story: which bearing a world tries first. Never changed once a player has the mission.
- *   rings          metres from the Hearth to try, nearest first
- *   box            the land laid flat, and `blend` metres past it over which the ground eases back
- *   sea            true for an island: every column of it is deep water before it rises, and minY..maxY is not read
- *   rise           metres its flat stands over the land round it, or over the sea
- *   bowl           { depth, flat, rim } sunk in the middle of it, or none
- *   clear, bare    local circles, and metres round the box, where no tree stands
- *   depth          how far the rooms' floor lies under the flat
- *   minY, maxY     the heights the flat may have
- * Append a new one: a world places them in this order, each clear of the ones before, so an earlier one never moves.
- */
+/** Every mission built into the land (types.ts SitePlan says what each field is). Append a new one: a world places them in
+ *  this order, each clear of the ones before, so an earlier one never moves. */
 export const MISSION_SITES = Object.freeze([BELL_SITE, MIRROR_SITE]);
 
 

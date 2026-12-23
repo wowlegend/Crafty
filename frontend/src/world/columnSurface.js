@@ -36,12 +36,6 @@ export function aboveTreeLine(surfaceY, n) {
 /** The sea's bed at a column, or the mission's island that rises there. */
 const seaGround = (noise2D, x, z, baseHeight, n, continent) => missionIsle(noise2D, oceanGroundY(baseHeight, n, continent), x, z, landBeforeMissions(noise2D));
 
-/** One column's groundY alone, as columnSurface gives it: for a reader that needs the ground's shape and not its blocks. */
-export function columnGround(noise2D, worldX, worldZ) {
-  const { continent, n, baseHeight } = computeHeight(noise2D, worldX, worldZ);
-  return { groundY: continent < OCEAN_CONTINENT_THRESHOLD ? seaGround(noise2D, worldX, worldZ, baseHeight, n, continent) : baseHeight };
-}
-
 /**
  * One column's surface: { surfaceY, groundY (the unfloored height), surfaceBlock, secondaryBlock, biome (the pickBiome result, with its name), n,
  * continent, moisture, temperature, river (heightAt.js riverAt) }. The beach override and the altitude lines are applied here, once.

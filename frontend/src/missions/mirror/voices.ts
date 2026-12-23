@@ -1,7 +1,8 @@
 import { TAU, bell, noise, synth } from '../voices.js';
+import type { Voices } from '../types.ts';
 
 /** The Mirror Shrine's voices, `(ctx) => AudioBuffer`, by name. */
-export const VOICES = {
+export const VOICES: Voices = {
   // A stone mirror ground round on its foot, and the ring of its glass as it settles.
   mirrorTurn: (ctx) => {
     let lp = 0;

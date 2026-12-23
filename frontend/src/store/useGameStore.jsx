@@ -264,7 +264,7 @@ export const useGameStore = create((set, get) => ({
     
     getMobGroundLevel: null,
     setGetMobGroundLevel: (fn) => set({ getMobGroundLevel: fn }),
-    // (x, z, feet) -> the floor a mob at those feet stands on (world/mobFloorProbe.js); the column TOP above is
+    // (x, z, feet) -> the floor a mob at those feet stands on (world/groundIndex.js); the column TOP above is
     // a roof or a canopy wherever there is one (review #6, R7.1). Terrain.jsx registers both.
     getMobFloor: null,
     setGetMobFloor: (fn) => set({ getMobFloor: fn }),
@@ -1107,9 +1107,13 @@ export const useGameStore = create((set, get) => ({
     // and the camera controller read is `lastHitDir.t`, below.
     damageLockouts: {},
 
+    // The friendly battle (net/duel.js), whole or null, and whether this player is fighting in it.
+    duel: null,
+    sparring: false,
+
     damagePlayer: (amount, source = 'unknown', sourcePos = null, sourceKey = null) => {
         const state = get();
-        if (!state.isAlive) return;
+        if (!state.isAlive || state.sparring) return; // a friendly battle costs nobody a real heart
 
         // Ignore damage if player is currently in invincible dodge roll i-frames
         if (state.isPlayerInvincible && state.isPlayerInvincible()) {

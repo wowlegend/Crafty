@@ -16,7 +16,7 @@ import { setNetRole } from './role.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 
 /** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. */
-export const SPEAKS = 1;
+export const SPEAKS = 2;
 const POLL_MS = 2500;
 const POLL_IDLE_MS = 8000; // after ten minutes with nobody at the door
 const RENEW_MS = 4 * 60_000; // the service forgets a room ten minutes after it was last renewed
@@ -61,7 +61,7 @@ export const currentPlay = () => play;
 // DEV-only: the friends' records and the link's delay, for tests/e2e/coop.spec.js.
 if (import.meta.env.DEV) {
   registerTestHook('readFriends', () => (play?.friends ?? []).map((f) => ({
-    id: f.id, seen: f.seen, x: f.x, y: f.y, z: f.z, yaw: f.yaw, alive: f.alive, swings: f.swings, emote: f.emote?.kind ?? null, rtt: play.link(f.id)?.rtt ?? null,
+    id: f.id, seen: f.seen, x: f.x, y: f.y, z: f.z, yaw: f.yaw, alive: f.alive, away: f.away, swings: f.swings, emote: f.emote?.kind ?? null, rtt: play.link(f.id)?.rtt ?? null,
   })));
 }
 

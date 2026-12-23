@@ -7,7 +7,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 // GainNode each), so its fade, the music slider and Mute All act on a gain an iPhone cannot lock. jsdom has no Web
 // Audio, so tests/gates/apple-audio-gates.test.jsx runs that route on a model; this runs it in Chromium. Before any
 // script on the page, the media element, the context and createMediaElementSource are wrapped so the spec can see them,
-// and each wrapper calls the real one (eslint.config.js bans a stub here). The spec enters play the way the suite does
+// and each wrapper calls the real one (oxlint.config.ts bans a stub here). The spec enters play the way the suite does
 // (_boot.js startPlayActive: the `low` tier, the input gate held), reads that the day track is paused, makes one
 // trusted key press (F2, which the game binds to nothing; a keydown carries user activation), and reads that the day
 // track plays through a running context and its clock advances, that Mute All pauses every track and that unmute

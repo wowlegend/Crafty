@@ -1,5 +1,7 @@
 // The Mirror Shrine's words, in every locale, merged into the table when the missions' chunk installs (missions/missions.js).
-export const WORDS = {
+import type { Words } from '../types.ts';
+
+export const WORDS: Words = {
   en: {
     'compass.mirror': 'MIRROR SHRINE {m}m',
     'mission.mirror.title': 'The Mirror Shrine',

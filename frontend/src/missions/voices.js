@@ -5,7 +5,13 @@ import { limitPeak } from '../audio/headroom.js';
 export const TAU = 2 * Math.PI;
 export const noise = () => Math.random() * 2 - 1;
 
-/** `fn(seconds, share of the length)` as a buffer. */
+/**
+ * `fn` as a buffer.
+ * @param {BaseAudioContext} ctx
+ * @param {number} seconds
+ * @param {(t: number, k: number) => number} fn the sample at `t` seconds, `k` of the way through
+ * @param {number} [peak]
+ */
 export function synth(ctx, seconds, fn, peak = 0.9) {
   if (!ctx) return null;
   const n = Math.floor(ctx.sampleRate * seconds);

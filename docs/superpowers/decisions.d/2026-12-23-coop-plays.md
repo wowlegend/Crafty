@@ -15,7 +15,13 @@ set up: the friend is told to try Wi-Fi.
 
 **A guest's save** is their own character over their own world. The host's world is never written on a guest's machine.
 
-**Not shared yet:** the dragon (only the host can wake it), friends' spells in flight, squads.
+**The dragon is one dragon.** The host's browser flies it at whoever is nearest and says what it winds up; each browser
+judges the strike against its own player where they truly stand, so a dodge in time on your screen is in time. Everyone in
+the world is paid for the kill.
+
+**A friend's squad and spells are drawn here and do nothing here:** what they hit is told by the friend's own browser.
+
+**A player's story (`questSpine`) is their own,** as their quests are; a mission's stage is the world's.
 
 `coop.yml` plays it with two real browsers, on a GPU with pictures (`git fetch origin refs/coop/<sha>`) and over a slow,
 lossy link.
