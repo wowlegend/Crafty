@@ -165,6 +165,10 @@ export function gerstnerNormal(x, z, time) {
   return [nx / len, ny / len, nz / len];
 }
 
+/** How a wave fades with the width of the sheet's cells against its own length: whole at a fifth of it, gone at two fifths. */
+export const CELL_KEEP = 2;
+export const CELL_LOSE = 5;
+
 /**
  * THE SAME WAVES, ON THE GPU. GLSL for `void gerstnerWave(vec2 p, float t, out vec3 disp, out vec3 nrm)`:
  * `p` is world (x, z), `disp` is (horizontal x shift, height above SEA_LEVEL, horizontal z shift) and `nrm`
@@ -172,13 +176,13 @@ export function gerstnerNormal(x, z, time) {
  *
  * Generated from the wave table with every constant substituted BY VALUE and the waves unrolled, so the
  * shader cannot drift from the functions above by a retuned row, and ocean-gpu-waves-gates can INTERPRET the
- * text against them. Scalar locals only, for that reason. Ocean.jsx displaces the plane with it, which
+ * text against them. Scalar locals only, for that reason. With `cell` the function takes the width of the sheet's cells there. Ocean.jsx displaces the plane with it, which
  * removed a ~9,400-vertex CPU loop that ran every frame.
  */
-export function gerstnerGlsl(waves = WAVES, q = STEEPNESS) {
+export function gerstnerGlsl(waves = WAVES, q = STEEPNESS, { cell = false } = {}) {
   const f = (n) => Number(n).toFixed(9);
   const lines = [
-    'void gerstnerWave(vec2 p, float t, out vec3 disp, out vec3 nrm) {',
+    `void gerstnerWave(vec2 p, float t, ${cell ? 'float cell, ' : ''}out vec3 disp, out vec3 nrm) {`,
     '  float dx = 0.0; float dz = 0.0; float h = 0.0;',
     '  float nx = 0.0; float nz = 0.0; float ny = 1.0;',
   ];
@@ -186,8 +190,10 @@ export function gerstnerGlsl(waves = WAVES, q = STEEPNESS) {
     const [wx, wz] = _norm(dirX, dirZ);
     const k = (Math.PI * 2) / wl;
     const wa = k * amp;
+    // A sheet drawn in cells too wide for a wave leaves it out, so the far water rests instead of flickering.
+    const a = cell ? ` * clamp(${f(CELL_KEEP)} - cell * ${f(CELL_LOSE / wl)}, 0.0, 1.0)` : '';
     lines.push(
-      `  float ph${i} = ${f(k)} * (${f(wx)} * p.x + ${f(wz)} * p.y) + t * ${f(spd * k)}; float c${i} = cos(ph${i}); float s${i} = sin(ph${i});`,
+      `  float ph${i} = ${f(k)} * (${f(wx)} * p.x + ${f(wz)} * p.y) + t * ${f(spd * k)}; float c${i} = cos(ph${i})${a}; float s${i} = sin(ph${i})${a};`,
       `  dx += ${f(q * amp * wx)} * c${i}; dz += ${f(q * amp * wz)} * c${i}; h += ${f(amp)} * s${i};`,
       `  nx -= ${f(wx * wa)} * c${i}; nz -= ${f(wz * wa)} * c${i}; ny -= ${f(q * wa)} * s${i};`,
     );

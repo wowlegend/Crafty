@@ -12,7 +12,7 @@
 // discards every fragment over a loaded chunk (world/loadedChunks.js, QUEUE R3.9). A fixed sink was tried first
 // and could not be right — the sink must be deep exactly where a chunk IS loaded, and that set moves.
 import * as THREE from 'three';
-import { BIOME_TINT, BIOME_ID } from './biomeTable.js';
+import { BIOME_TINT, BIOME_ID, groundBiomeId } from './biomeTable.js';
 import { BLOCK_ID } from './blockIds.js';
 import { BIOME_TINTED_BLOCKS } from './terrainTint.js';
 import { SEA_LEVEL, WAVES } from './oceanProfile.js';
@@ -71,6 +71,10 @@ export const FAR_CANOPY = Object.freeze({
 export const FAR_CANOPY_HEIGHT = 5;
 /** The ocean plane's own colour (render/Ocean.jsx), linear — so far sea and near sea agree. */
 export const FAR_WATER_LINEAR = Object.freeze(new THREE.Color('#10BCC6').toArray());
+
+/** Water shallower than this shows the sand under it, metres, and how much of it at the water's edge. */
+const SHOAL_M = 6;
+const SHOAL_TINT = 0.9;
 
 const TINTED = new Set(BIOME_TINTED_BLOCKS.map((b) => BLOCK_ID[b]));
 
@@ -132,24 +136,36 @@ export function farRiver(river, reach = 0) {
   return !!river && river.strength >= RIVER_WATER_STRENGTH && river.dist <= Math.max(river.halfWidth, reach);
 }
 
+/** A column's bare ground from afar, linear: its top block's mean colour in its biome's tint. */
+export function farGround(s, means) {
+  const c = means[s.surfaceBlock] || means[BLOCK_ID.stone];
+  if (!TINTED.has(s.surfaceBlock)) return c;
+  const bi = groundBiomeId(s.biome, s.surfaceBlock) * 3;
+  return [c[0] * BIOME_TINT[bi], c[1] * BIOME_TINT[bi + 1], c[2] * BIOME_TINT[bi + 2]];
+}
+
 /**
  * One column of the far field: its height (the ground, plus canopy) and linear colour. `s` is a surfaceBlockAt result;
  * `reach` is half the spacing of the vertices it stands for (farRiver).
  */
 export function farColumn(s, means, reach = 0) {
   if (s.isWater || farRiver(s.river, reach)) {
-    return { y: SEA_LEVEL - FAR_WATER_SINK, r: FAR_WATER_LINEAR[0], g: FAR_WATER_LINEAR[1], b: FAR_WATER_LINEAR[2] };
+    const w = FAR_WATER_LINEAR, sand = means[BLOCK_ID.sand];
+    // Over a shallow bed the water shows its sand. The ring runs from this column straight up to the next one on land, and
+    // where the first was open water's blue, the blue was drawn up every beach and cliff in tongues.
+    const shoal = s.isWater && s.groundY > SEA_LEVEL - SHOAL_M && sand ? SHOAL_TINT * Math.min(1, 1 - (SEA_LEVEL - s.groundY) / SHOAL_M) : 0;
+    const c = shoal > 0 ? w.map((v, k) => v + (sand[k] - v) * shoal) : w;
+    return { y: SEA_LEVEL - FAR_WATER_SINK, r: c[0], g: c[1], b: c[2] };
   }
   const bi = BIOME_ID[s.biome] ?? 0;
   const tint = [BIOME_TINT[bi * 3], BIOME_TINT[bi * 3 + 1], BIOME_TINT[bi * 3 + 2]];
-  const ground = means[s.surfaceBlock] || means[BLOCK_ID.stone];
-  const gt = TINTED.has(s.surfaceBlock) ? tint : [1, 1, 1];
+  const ground = farGround(s, means);
   const leaves = means[BLOCK_ID.leaves];
   // No canopy above the tree line (world/columnSurface.js), where the worker grows nothing. A sampler that gives no
   // height noise `n` (the synthetic worlds of the tests) is read at the line's middle.
   const bare = aboveTreeLine(s.surfaceY, s.n ?? 0.5);
   const cov = !bare && carriesCanopy(s.surfaceBlock, s.biome) ? (FAR_CANOPY[s.biome] || 0) : 0;
-  const c = [0, 1, 2].map((k) => ground[k] * gt[k] * (1 - cov) + leaves[k] * tint[k] * cov);
+  const c = [0, 1, 2].map((k) => ground[k] * (1 - cov) + leaves[k] * tint[k] * cov);
   // The ground as the smooth surface draws it (World W2: through groundY + 0.5 at a column's centre), so the far hills
   // are as smooth as the near ones and meet them without a step; a sampler with no groundY reads its top cell's face.
   const groundTop = s.groundY === undefined ? s.surfaceY + 1 : s.groundY + 0.5;
