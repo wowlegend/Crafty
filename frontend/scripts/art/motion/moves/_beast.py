@@ -6,6 +6,22 @@ STAND = 'Dog_Idle'
 AT = 540    # a frame of it where the dog stands square
 
 
+def alert(ms, ears=1.0):
+    """What never stops while it stands: an ear turned to a sound, a blink."""
+    def bumps(turn, *when, wide=70):
+        keys = [(0, (0, 0, 0))]
+        for at, k in when:
+            keys += [(at * ms - wide, (0, 0, 0)), (at * ms, tuple(k * v for v in turn)), (at * ms + wide, (0, 0, 0))]
+        return keys + [(ms, (0, 0, 0))]
+    blink = [(t, (0.1 + k[0], 0, 0)) for t, k in bumps((0.9, 0, 0), (0.22, 1), (0.54, 1), (0.58, 1), (0.83, 1))]
+    return {'ear_L': bumps((-12, 22, -20), (0.17, ears), (0.41, 0.7 * ears), (0.45, 0.5 * ears)), 'ear_R': bumps((-12, -22, 20), (0.31, 0.6 * ears), (0.72, ears)), 'shut': blink}
+
+
+def flat(ms, by=-34):
+    """Ears laid back all through: a gallop, a snarl."""
+    return {j: [(0, (by, 0, 0)), (ms, (by, 0, 0))] for j in ('ear_L', 'ear_R')}
+
+
 def keyed(name, *keys, src=STAND, frames=None, base=None, size=1.0, **more):
     """A move of leans alone: (ms, {joint: turn}) keys, over the standing dog or `frames` of another take. size scales every length."""
     end = keys[-1][0]
@@ -31,7 +47,7 @@ def joy(size=1.0, base=None, wag=34):
 def reactions(size=1.0, base=None, slow=1.0):
     def k(name, *keys, **more):
         return keyed(name, *((round(ms * slow), d) for ms, d in keys), size=size, base=base, **more)
-    jaw, rest = {'jaw': (26, 0, 0)}, {}
+    jaw, rest = {'jaw': (26, 0, 0), 'ear_L': (-34, 0, 0), 'ear_R': (-34, 0, 0), 'shut': (.9, 0, 0)}, {'shut': (.1, 0, 0)}
     back = (round(520 * slow), 'idle')
     return [
         k('flinchF', (0, rest), (80, {'place': (0, -.02, -.10), 'chest': (-7, 0, 0), 'neck': (-14, 0, 0), 'head': (22, 0, 8), **jaw}), (180, {'place': (0, -.03, -.06), 'neck': (6, 0, 0), 'head': (-6, 0, -4)}), (360, rest)),
@@ -63,5 +79,5 @@ def reactions(size=1.0, base=None, slow=1.0):
           (480, {'place': (.16, -.50, 0), 'hips': (8, 6, -52), 'chest': (0, 0, -4), 'neck': (16, 0, -10), 'head': (4, 0, -12), 'slack': (.85, 0, 0), 'jaw': (12, 0, 0)}),
           (640, {'place': (.22, -.60, 0), 'hips': (2, 8, -84), 'neck': (4, 0, -4), 'head': (-4, 0, -4), 'slack': (1, 0, 0), 'jaw': (14, 0, 0)}),
           (760, {'place': (.22, -.57, 0), 'hips': (2, 8, -78), 'neck': (-2, 0, 0), 'head': (-2, 0, 4), 'slack': (1, 0, 0), 'jaw': (18, 0, 0)}),
-          (1100, {'place': (.22, -.61, 0), 'hips': (2, 8, -86), 'slack': (1, 0, 0), 'jaw': (12, 0, 0)})),
+          (1100, {'place': (.22, -.61, 0), 'hips': (2, 8, -86), 'slack': (1, 0, 0), 'jaw': (12, 0, 0), 'shut': (1, 0, 0)})),
     ]
