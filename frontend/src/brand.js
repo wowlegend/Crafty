@@ -14,8 +14,8 @@ export const BRAND = Object.freeze({
   accentDeep: UI.color.accentDeep,
   ink: UI.color.text,
   inkMuted: UI.color.textMuted,
-  // Describes public/og-image.png; it changes whenever that card is re-shot.
-  ogImageAlt: 'The Crafty wordmark over a golden-hour view of the Hearth from above: Bram the Trader\'s market stall and the brazier on the stone pad, snow-dusted forested hills, and a low sun over the trees.',
+  // Describes public/og-image.jpg; it changes whenever that card is re-shot.
+  ogImageAlt: 'The Crafty wordmark over a sunny meadow: a violet wolf in the flowers, a stone giant with gold in its seams, a watchtower and a snowy peak.',
 });
 
 // `glyphRadius` is the radius, as a share of the icon size, of the circle that holds the corners of the

@@ -5,7 +5,7 @@ import type { RapierRigidBody } from '@react-three/rapier';
 import type { Mob } from '../ecs/entity.ts';
 import { playerFight, type Books } from '../fight/playerFight.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
-import { getWeaponBaseDamage } from '../game/equipment.js';
+import { getWeaponBaseDamage } from '../game/equipment.ts';
 import { weaponMoves } from '../game/weapons.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';

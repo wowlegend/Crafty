@@ -69,7 +69,7 @@ export class PlayerFight {
   get style(): Style { return this.kit?.style ?? 'sword'; }
   get ready() { return FIGHT_ON && !!this.kit; }
   /** The fighter who stands for `e`, if it is near. */
-  foeOf(e: Mob) { return this.foes.get(e.id as number)?.f ?? null; }
+  foeOf(e: { id?: unknown }) { return this.foes.get(e.id as number)?.f ?? null; }
   /** The nearest who means harm, for the head to follow. */
   target: Fighter | null = null;
   /** The player is seen from behind (fightView.ts): the body turns to whom it fights, wherever the eye looks. */
@@ -101,7 +101,7 @@ export class PlayerFight {
     fightLine.hear?.dodge();
   }
   /** A dodge that a blow went past. */
-  slipped(e: Mob) {
+  slipped(e: { id?: unknown }) {
     const f = this.foeOf(e), { me } = this;
     if (!f) return;
     const at = { x: me.x, y: me.y + 1.1, z: me.z };

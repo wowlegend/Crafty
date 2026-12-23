@@ -6,8 +6,9 @@ const PATROL_R = 1.7;      // the lap's radius: it passes through the post
 const ROUND_S = 58;        // one round: work, then the lap
 const LAP_S = 18;          // about 0.6 m/s
 
-/** Where a neighbour of post (homeX, homeZ) means to stand at `t` seconds, into `out`. Allocates nothing. */
-export function routinePositionInto<P extends Flat>(out: P, homeX: number, homeZ: number, t: number, isDay: boolean): P {
+/** Where a neighbour of post (homeX, homeZ) means to stand at `t` seconds, into `out`. Allocates nothing. `roam` is the
+ *  lap's radius: a post between walls has less room (world/hubLayout.js). */
+export function routinePositionInto<P extends Flat>(out: P, homeX: number, homeZ: number, t: number, isDay: boolean, roam = PATROL_R): P {
   out.x = homeX;
   out.z = homeZ;
   if (!isDay) return out;
@@ -17,8 +18,8 @@ export function routinePositionInto<P extends Flat>(out: P, homeX: number, homeZ
   if (at < ROUND_S - LAP_S) return out;
   const u = (at - (ROUND_S - LAP_S)) / LAP_S;
   const a = Math.PI * 2 * (u * u * (3 - 2 * u));
-  out.x = homeX + Math.sin(a) * PATROL_R;
-  out.z = homeZ + (1 - Math.cos(a)) * PATROL_R;
+  out.x = homeX + Math.sin(a) * roam;
+  out.z = homeZ + (1 - Math.cos(a)) * roam;
   return out;
 }
 

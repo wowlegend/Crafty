@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { WAND, heldBlade } from './heldItems.js';
 import { heldSky } from './heldLook.js';
 import { useHeldModel } from './playerRender.jsx';
+import { useWebGPUCanvas } from './webgpuCanvas.js';
 import { useShadersBuilt } from './useShadersBuilt.js';
 import { MAGIC } from '../theme/tokens.js';
 
@@ -38,10 +39,12 @@ function Fists({ model, blade, right, left, size }: { model: Model; blade: Blade
   }, [right.bone]);
   const built = useShadersBuilt(bones, model.url, null, model.gltf);
   const { Held, WandGem } = model.kit;
+  // Under WebGPU the scene's own light is the sky (render/skyLightNode.ts); a painted one beside it would light the blade twice.
+  const sky = useWebGPUCanvas() ? null : heldSky().texture;
   const k = size * (blade?.scale ?? 1);
   const inFist = (fist: Fist, mirror: number) => createPortal(
     <group name="held-outside" visible={built} position={fist.position} rotation={OUT} scale={[k, k, k * mirror]}>
-      <Held gltf={model.gltf} sky={heldSky().texture} shadow />
+      <Held gltf={model.gltf} sky={sky} shadow />
       {!blade && <WandGem material={gem} />}
     </group>, fist.bone as unknown as THREE.Scene);
   return <>{inFist(right, 1)}{blade?.pair && inFist(left, -1)}</>;
