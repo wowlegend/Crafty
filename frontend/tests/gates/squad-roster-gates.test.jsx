@@ -21,7 +21,8 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
  * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit.
  */
 
-vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__worldRan?.(); return null; } }));
+// The stand-in keeps the squad by the scene's own hook, this page load's copy of it: a mock outlives vi.resetModules.
+vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__useSquadPersistence(); globalThis.__worldRan?.(); return null; } }));
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
@@ -53,9 +54,13 @@ async function pageLoad() {
   const { MOB_TYPES } = await import('../../src/game/mobTypes.js');
   const THREE = await import('three');
   const boot = await import('../../src/game/worldBoot.js');
-  globalThis.__worldRan = () => boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt);
+  ({ useSquadPersistence: globalThis.__useSquadPersistence } = await import('../../src/world/useSquadPersistence.js'));
+  let sceneUp = false;
+  globalThis.__worldRan = () => { sceneUp = true; boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt); };
   await act(async () => { startGame({ render: (el) => render(el) }); });
-  await act(async () => { await Promise.resolve(); });
+  // The scene is a lazy chunk (ui/lazyScene.js), so it mounts some turns after the title.
+  for (let i = 0; i < 200 && !sceneUp; i++) await act(async () => { await new Promise((r) => { setImmediate(r); }); });
+  expect(sceneUp, 'SETUP: the scene never mounted').toBe(true);
   let nextId = 100;
   /** A mob as the spawner makes one (systems/SpawnerSystem.jsx), wounded to the snare's low HP, beside the player. */
   const mob = (type) => {
