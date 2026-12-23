@@ -8,12 +8,12 @@ import { TREE_KIND } from './treeKinds.js';
  *  column in fifty) that grow one; `kind` which. */
 export const FAR_BIOME = Object.freeze({
   snow: { ground: '#EEF3FA', arid: 0, trees: 1, kind: TREE_KIND.snowpine },
-  taiga: { ground: '#86A35F', arid: 0, trees: 1, kind: TREE_KIND.pine },
-  plains: { ground: '#9CBC58', arid: 0.1, trees: 0.5, kind: TREE_KIND.oak },
-  forest: { ground: '#83AA4C', arid: 0, trees: 1, kind: TREE_KIND.oak },
-  meadow: { ground: '#A6C45C', arid: 0.1, trees: 0.5, kind: TREE_KIND.oak },
-  swamp: { ground: '#7F8C52', arid: 0.1, trees: 1, kind: TREE_KIND.willow },
-  jungle: { ground: '#74AE4A', arid: 0.15, trees: 1, kind: TREE_KIND.jungle },
+  taiga: { ground: '#87AB55', arid: 0, trees: 1, kind: TREE_KIND.pine },
+  plains: { ground: '#9DC44C', arid: 0.1, trees: 0.5, kind: TREE_KIND.oak },
+  forest: { ground: '#84B142', arid: 0, trees: 1, kind: TREE_KIND.oak },
+  meadow: { ground: '#A9CD52', arid: 0.1, trees: 0.5, kind: TREE_KIND.oak },
+  swamp: { ground: '#83934C', arid: 0.1, trees: 1, kind: TREE_KIND.willow },
+  jungle: { ground: '#72B442', arid: 0.15, trees: 1, kind: TREE_KIND.jungle },
   savanna: { ground: '#CDBA66', arid: 0.6, trees: 0.5, kind: TREE_KIND.acacia },
   desert: { ground: '#E5CF98', arid: 0.8, trees: 0, kind: -1 },
   mesa: { ground: '#D09A66', arid: 1, trees: 0, kind: -1 },

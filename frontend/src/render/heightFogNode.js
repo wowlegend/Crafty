@@ -39,7 +39,7 @@ export const throughAirNode = Fn(([rgb, point, eye]) => {
   const glow = pow(toward, 7).mul(0.7).add(pow(toward, 2).mul(0.22)).mul(u.warmth);
   const lit = mix(u.color, u.sunward, glow);
   // Colour goes before light does: a far wood is a blue-grey mass before it is sky.
-  const plain = mix(rgb, vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(0.92, 0.99, 1.12)), float(1).sub(exp(clear.mul(-0.9))).mul(0.7));
+  const plain = mix(rgb, vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(0.92, 0.99, 1.12)), float(1).sub(exp(clear.mul(-0.9))).mul(0.55));
   const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
   // The mist lies in banks a few hundred metres across.
   const banks = sin(point.x.mul(0.013).add(sin(point.z.mul(0.009)).mul(1.7))).mul(sin(point.z.mul(0.011).add(sin(point.x.mul(0.007)).mul(1.9)))).mul(0.35).add(0.85);
