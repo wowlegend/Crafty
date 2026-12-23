@@ -1,4 +1,4 @@
-import { makePhaseAccumulator, triangleFromPhase } from './phase.js';
+import { makePhaseAccumulator, sawFromPhase, triangleFromPhase } from './phase.js';
 import { limitPeak } from './headroom.js';
 /**
  * synthVoices.js — the all-synth voice bank (#74): EVERY game sound as a pure
@@ -68,12 +68,14 @@ export const makeRoarSound = (ctx) => {
     const frameCount = Math.floor(sampleRate * duration);
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const d = buffer.getChannelData(0);
+    const ph = makePhaseAccumulator(sampleRate);
     for (let i = 0; i < frameCount; i++) {
       const t = i / sampleRate;
       const k = t / duration;
       const freq = 80 - 35 * k; // feral low sweep 80 -> 45Hz
-      const saw = 2 * (t * freq - Math.floor(t * freq + 0.5));
-      const growl = Math.sin(2 * Math.PI * freq * 2.02 * t) * 0.5; // slow-beating layer
+      const phase = ph(freq);
+      const saw = sawFromPhase(phase);
+      const growl = Math.sin(phase * 2.02) * 0.5; // slow-beating layer
       const noise = (Math.random() * 2 - 1) * Math.exp(-t * 6) * 0.35;
       const sub = Math.sin(2 * Math.PI * 38 * t) * Math.exp(-t * 3) * 0.5;
       const env = Math.min(t * 18, 1) * Math.exp(-t * 2.2);
@@ -92,12 +94,14 @@ export const makeAggroGrowl = (ctx) => {
     const frameCount = Math.floor(sampleRate * duration);
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const d = buffer.getChannelData(0);
+    const ph = makePhaseAccumulator(sampleRate);
     for (let i = 0; i < frameCount; i++) {
       const t = i / sampleRate;
       const k = t / duration;
       const freq = 130 + 60 * Math.exp(-k * 6) - 40 * k; // a lunge: ~190 snaps down to ~90Hz
-      const saw = 2 * (t * freq - Math.floor(t * freq + 0.5));
-      const rasp = Math.sin(2 * Math.PI * freq * 1.5 * t) * 0.4; // a dissonant fifth = menace
+      const phase = ph(freq);
+      const saw = sawFromPhase(phase);
+      const rasp = Math.sin(phase * 1.5) * 0.4; // a dissonant fifth = menace
       const noise = (Math.random() * 2 - 1) * Math.exp(-t * 10) * 0.4; // a teeth/bite transient
       const env = Math.min(t * 60, 1) * Math.exp(-t * 5.5);          // snap-attack, quick decay
       d[i] = (saw * 0.55 + rasp + noise) * env * 0.42;               // peak ~0.5 (headroom safe)
@@ -113,13 +117,14 @@ export const makeGrabSound = (ctx) => {
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const d = buffer.getChannelData(0);
     const WT = Math.pow(2, 2 / 12); // a whole tone
+    const ph = makePhaseAccumulator(sampleRate);
     for (let i = 0; i < frameCount; i++) {
       const t = i / sampleRate;
       const k = t / duration;
-      const f = 220 + 300 * k; // weightless rise
-      const tri = 2 * Math.abs(2 * (t * f - Math.floor(t * f + 0.5))) - 1;
-      const sh1 = Math.sin(2 * Math.PI * f * WT * WT * t) * 0.3;  // +2 whole tones
-      const sh2 = Math.sin(2 * Math.PI * f * WT * WT * WT * WT * t) * 0.18; // +4 whole tones
+      const phase = ph(220 + 300 * k); // weightless rise
+      const tri = triangleFromPhase(phase);
+      const sh1 = Math.sin(phase * WT * WT) * 0.3;  // +2 whole tones
+      const sh2 = Math.sin(phase * WT * WT * WT * WT) * 0.18; // +4 whole tones
       const env = Math.min(t * 30, 1) * Math.exp(-t * 7);
       d[i] = (tri * 0.5 + sh1 + sh2) * env * 0.35;
     }
@@ -134,12 +139,13 @@ export const makeHurlSound = (ctx) => {
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const d = buffer.getChannelData(0);
     let lp = 0;
+    const ph = makePhaseAccumulator(sampleRate);
     for (let i = 0; i < frameCount; i++) {
       const t = i / sampleRate;
       const k = t / duration;
       const cutoff = 0.45 - 0.38 * k; // crude one-pole sweep down
       lp = lp + cutoff * ((Math.random() * 2 - 1) - lp);
-      const body = Math.sin(2 * Math.PI * (600 - 450 * k) * t) * 0.25;
+      const body = Math.sin(ph(600 - 450 * k)) * 0.25;
       const env = Math.min(t * 25, 1) * Math.exp(-t * 6);
       d[i] = (lp * 0.8 + body) * env * 0.5;
     }
@@ -153,10 +159,11 @@ export const makeSlamSound = (ctx) => {
     const frameCount = Math.floor(sampleRate * duration);
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const d = buffer.getChannelData(0);
+    const ph = makePhaseAccumulator(sampleRate);
     for (let i = 0; i < frameCount; i++) {
       const t = i / sampleRate;
       const click = (Math.random() * 2 - 1) * Math.exp(-t * 120) * 0.6;
-      const thump = Math.sin(2 * Math.PI * (90 - 40 * t / duration) * t) * Math.exp(-t * 10);
+      const thump = Math.sin(ph(90 - 40 * t / duration)) * Math.exp(-t * 10);
       const sub = Math.sin(2 * Math.PI * 45 * t) * Math.exp(-t * 7) * 0.6;
       d[i] = (click + thump + sub) * 0.55;
     }
@@ -213,11 +220,12 @@ export const makeHeavyReadySound = (ctx) => {
     const frameCount = Math.floor(sampleRate * duration);
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const d = buffer.getChannelData(0);
+    const ph = makePhaseAccumulator(sampleRate);
     for (let i = 0; i < frameCount; i++) {
       const t = i / sampleRate;
-      const f = 900 + 1400 * (t / duration); // rising
+      const phase = ph(900 + 1400 * (t / duration)); // rising
       const env = Math.min(t * 300, 1) * Math.exp(-t * 18);
-      d[i] = (Math.sin(2 * Math.PI * f * t) + Math.sin(2 * Math.PI * f * 1.5 * t) * 0.35) * env * 0.3;
+      d[i] = (Math.sin(phase) + Math.sin(phase * 1.5) * 0.35) * env * 0.3;
     }
     return buffer;
 };
@@ -341,10 +349,11 @@ export const makeAttackSound = (ctx) => {
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const channelData = buffer.getChannelData(0);
 
+    const ph = makePhaseAccumulator(sampleRate);
     for (let i = 0; i < frameCount; i++) {
       const t = i / sampleRate;
       const freq = 180 + Math.sin(t * 50) * 30;
-      const sample = Math.sin(2 * Math.PI * freq * t);
+      const sample = Math.sin(ph(freq));
       const envelope = Math.exp(-t * 8);
       channelData[i] = sample * envelope * 0.3;
     }
@@ -404,11 +413,12 @@ export const makeSwingSound = (ctx) => {
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const channelData = buffer.getChannelData(0);
 
+    const ph = makePhaseAccumulator(sampleRate);
     for (let i = 0; i < frameCount; i++) {
       const t = i / sampleRate;
       const freq = 80 + t * 200; // Rising whoosh sound
       const noise = (Math.random() - 0.5) * 2;
-      const tone = Math.sin(2 * Math.PI * freq * t);
+      const tone = Math.sin(ph(freq));
       const envelope = Math.sin(Math.PI * t / duration);
       channelData[i] = (noise * 0.8 + tone * 0.2) * envelope * 0.2;
     }
@@ -425,15 +435,16 @@ export const makeMagicCastSound = (ctx) => {
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const channelData = buffer.getChannelData(0);
 
+    const ph1 = makePhaseAccumulator(sampleRate), ph2 = makePhaseAccumulator(sampleRate), ph3 = makePhaseAccumulator(sampleRate);
     for (let i = 0; i < frameCount; i++) {
       const t = i / sampleRate;
       const freq1 = 440 + Math.sin(t * 30) * 150;
       const freq2 = 880 + Math.cos(t * 25) * 200;
       const freq3 = 220 + Math.sin(t * 40) * 100;
 
-      const sample1 = Math.sin(2 * Math.PI * freq1 * t);
-      const sample2 = Math.sin(2 * Math.PI * freq2 * t) * 0.5;
-      const sample3 = Math.sin(2 * Math.PI * freq3 * t) * 0.3;
+      const sample1 = Math.sin(ph1(freq1));
+      const sample2 = Math.sin(ph2(freq2)) * 0.5;
+      const sample3 = Math.sin(ph3(freq3)) * 0.3;
 
       const envelope = Math.sin(Math.PI * t / duration) * Math.exp(-t * 1.5);
       channelData[i] = (sample1 + sample2 + sample3) * envelope * 0.15;
@@ -451,11 +462,12 @@ export const makeMagicHitSound = (ctx) => {
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const channelData = buffer.getChannelData(0);
 
+    const ph = makePhaseAccumulator(sampleRate);
     for (let i = 0; i < frameCount; i++) {
       const t = i / sampleRate;
       const noise = (Math.random() - 0.5) * 2;
       const freq = 300 + Math.sin(t * 50) * 200;
-      const tone = Math.sin(2 * Math.PI * freq * t);
+      const tone = Math.sin(ph(freq));
 
       const envelope = Math.exp(-t * 8);
       channelData[i] = (noise * 0.4 + tone * 0.6) * envelope * 0.3;
@@ -473,11 +485,12 @@ export const makeMagicExplosionSound = (ctx) => {
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const channelData = buffer.getChannelData(0);
 
+    const ph = makePhaseAccumulator(sampleRate);
     for (let i = 0; i < frameCount; i++) {
       const t = i / sampleRate;
       const noise = (Math.random() - 0.5) * 2;
       const freq = 100 - t * 80; // Descending boom
-      const tone = Math.sin(2 * Math.PI * freq * t);
+      const tone = Math.sin(ph(freq));
 
       const envelope = Math.exp(-t * 3);
       channelData[i] = (noise * 0.7 + tone * 0.3) * envelope * 0.4;
@@ -523,11 +536,12 @@ export const makeUIOpen = (ctx) => {
     if (!ctx) return null;
     const sr = ctx.sampleRate, dur = 0.13, n = Math.floor(sr * dur);
     const b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0);
+    const ph = makePhaseAccumulator(sr);
     for (let i = 0; i < n; i++) {
       const t = i / sr, k = t / dur;
       const f = 480 + 260 * k; // gentle rise 480 -> 740
       const env = Math.min(t * 60, 1) * Math.exp(-t * 9);
-      d[i] = Math.sin(2 * Math.PI * f * t) * env * 0.22;
+      d[i] = Math.sin(ph(f)) * env * 0.22;
     }
     return b;
 };
@@ -535,11 +549,12 @@ export const makeUIClose = (ctx) => {
     if (!ctx) return null;
     const sr = ctx.sampleRate, dur = 0.13, n = Math.floor(sr * dur);
     const b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0);
+    const ph = makePhaseAccumulator(sr);
     for (let i = 0; i < n; i++) {
       const t = i / sr, k = t / dur;
       const f = 620 - 220 * k; // gentle fall 620 -> 400
       const env = Math.min(t * 60, 1) * Math.exp(-t * 10);
-      d[i] = Math.sin(2 * Math.PI * f * t) * env * 0.2;
+      d[i] = Math.sin(ph(f)) * env * 0.2;
     }
     return b;
 };
@@ -577,12 +592,14 @@ export const makeSiegeHorn = (ctx) => {
     const frameCount = Math.floor(sampleRate * duration);
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const d = buffer.getChannelData(0);
+    const ph = makePhaseAccumulator(sampleRate);
     for (let i = 0; i < frameCount; i++) {
       const t = i / sampleRate;
       const f = t < 0.38 ? 92.5 : 138.6;             // F#2 -> C#3 (up a fifth): the "to arms" lift
-      const saw = 2 * (t * f - Math.floor(t * f + 0.5));
-      const twin = 2 * (t * f * 1.008 - Math.floor(t * f * 1.008 + 0.5)) * 0.5; // a detuned twin = unease
-      const sub = Math.sin(2 * Math.PI * f * 0.5 * t) * 0.4;     // an octave-below body
+      const phase = ph(f);
+      const saw = sawFromPhase(phase);
+      const twin = sawFromPhase(phase * 1.008) * 0.5;            // a detuned twin = unease
+      const sub = Math.sin(phase * 0.5) * 0.4;                   // an octave-below body
       const vib = 1 + 0.04 * Math.sin(2 * Math.PI * 5.5 * t);    // a slow horn vibrato
       const env = Math.min(t * 3.2, 1) * Math.exp(-Math.max(t - 0.5, 0) * 2.2); // swell -> sustain -> fade
       d[i] = (saw * 0.5 + twin + sub) * vib * env * 0.34;
