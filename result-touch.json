@@ -1,0 +1,97 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.7955,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe"
+   },
+   "game": 30.195,
+   "real": 6.660199999999997,
+   "did": {
+    "steps": 915,
+    "swings": 18,
+    "casts": 8,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 151
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 67,
+    "at": "11",
+    "left": 16
+   },
+   "game": 2.145,
+   "real": 0.3906999999999971,
+   "did": {
+    "steps": 65,
+    "metres": 22
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Wood Axe"
+   },
+   "game": 9.273,
+   "real": 1.4904000000000088,
+   "did": {
+    "steps": 281,
+    "metres": 57
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 28,
+    "steps": 63,
+    "health": 215
+   },
+   "game": 6.831,
+   "real": 0.9241999999999971,
+   "did": {
+    "steps": 207,
+    "metres": 59
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg"
+  }
+ ]
+}
