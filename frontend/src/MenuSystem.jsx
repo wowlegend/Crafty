@@ -6,6 +6,7 @@ import { AnimatePresence } from 'framer-motion';
 import {
   Inventory,
   ForgePanel,
+  CratePanel,
   BuildingTools,
   SettingsPanel,
   MagicSystem,
@@ -204,6 +205,16 @@ export function MenuSystem({
               onClose={() => {
                 gameState.setShowForge(false);
                 gameState.setSelectedVillager(null);
+                leavePanel();
+              }}
+            />
+          </Suspense>
+        )}
+        {gameState.showCrates && (
+          <Suspense key="CratePanel" fallback={null}>
+            <CratePanel
+              onClose={() => {
+                gameState.setShowCrates(false);
                 leavePanel();
               }}
             />
