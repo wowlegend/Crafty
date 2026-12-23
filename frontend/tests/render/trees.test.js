@@ -113,7 +113,6 @@ describe('the forest', () => {
     const ahead = [-1, 0, -0.35];
     const spots = [[-12, 0, -4], [-34, 0, -12], [-70, 0, -24], [8, 0, 3], [70, 0, 24]].map(([x, y, z], i) => [x, y, z, TREE_KIND.oak, 0.1 + i * 0.17]);
     f.sync(field(...spots));
-    f.deal(look(ahead[0] * 10, 2, ahead[2] * 10), KEY, LEVEL_AT.high, 0);
     f.deal(look(ahead[0] * 10, 2, ahead[2] * 10), KEY, LEVEL_AT.high, 5);
     const seen = dealt(f, false), cast = dealt(f, true).map((d) => d.x);
     expect(seen.filter((d) => d.share > 0).map((d) => d.x).sort((a, b) => a - b)).toEqual([-70, -34, -12]);
@@ -129,7 +128,8 @@ describe('the forest', () => {
     f.sync(l);
     const c = look(-10, 2, -3);
     f.deal(c, KEY, LEVEL_AT.high, 0);
-    expect(f.deal(c, KEY, LEVEL_AT.high, 1)).toBe(false);
+    f.deal(c, KEY, LEVEL_AT.high, 1);
+    expect(f.deal(c, KEY, LEVEL_AT.high, 1.1)).toBe(false);
     l.set('1_0', new Float32Array([-15, 0, 0, TREE_KIND.pine, 0.3]));
     expect(f.sync(l)).toBe(true);
     expect(f.deal(c, KEY, LEVEL_AT.high, 2)).toBe(true);
@@ -140,14 +140,19 @@ describe('the forest', () => {
     const c = look(-10, 2, -1);
     f.sync(l);
     f.deal(c, KEY, LEVEL_AT.high, 10);
-    expect(dealt(f, false), 'a tree just loaded is not there in full').toEqual([]);
-    f.deal(c, KEY, LEVEL_AT.high, 10.4);
-    expect(dealt(f, false).every((d) => d.share > 0 && d.share < 1)).toBe(true);
+    const size = () => f.trees[0].data[3] / f.trees[0].scale;
+    expect(size(), 'a tree just loaded is not there in full').toBeLessThan(0.01);
+    f.deal(c, KEY, LEVEL_AT.high, 10.3);
+    expect(size()).toBeGreaterThan(0.3);
+    expect(size()).toBeLessThan(1);
+    f.deal(c, KEY, LEVEL_AT.high, 12);
+    expect(size()).toBe(1);
     // One is felled: the chunk's array comes again without it.
     l.set('0_0', new Float32Array([-12, 0, -4, TREE_KIND.oak, 0.2]));
     f.sync(l);
     f.deal(c, KEY, LEVEL_AT.high, 20);
     expect(dealt(f, false)).toEqual([{ x: -12, level: 0, share: 1 }]);
+    expect(size(), 'it does not grow in again').toBe(1);
     l.delete('0_0');
     f.sync(l);
     f.deal(c, KEY, LEVEL_AT.high, 21);
