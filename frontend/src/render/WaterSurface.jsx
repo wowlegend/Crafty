@@ -9,8 +9,8 @@ import * as THREE from 'three';
 import WaterMapWorker from '../world/waterMap.worker.js?worker';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.js';
-import { getClimateSeed, surfaceBlockUnderfoot } from '../world/climate.js';
-import { sea, rideSwell, seaFaceAt } from '../world/seaFace.ts';
+import { getClimateSeed } from '../world/climate.js';
+import { sea, rideSwell } from '../world/seaFace.ts';
 import { readDepths } from '../world/seaDepth.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { mobsQuery, alliesQuery } from '../ecs/world.js';
@@ -107,16 +107,6 @@ function createMaps() {
   };
 }
 
-/**
- * Is an eye under the sea, a lake or a river? Below their level the land has caves and mines too, and those are dry; and in
- * a storm's trough a swimmer's head, or the ship's view, is in the air below the level the sea rests at.
- */
-export function underWater(x, y, z) {
-  if (y >= SEA_LEVEL - 0.05) return false;
-  const { isWater, groundY } = surfaceBlockUnderfoot(x, z);
-  return isWater && y > groundY && y < seaFaceAt(x, z) - 0.05;
-}
-
 const INV_PI = 1 / Math.PI;
 
 /** The hour's light, from the frame Atmosphere published, as the water's shaders read it. */
@@ -193,7 +183,8 @@ export function WaterSurface() {
     writeWaterLight(skyFrameRef.current);
     water.dither.value = (water.dither.value + 0.618034) % 1;
     water.loaded.value = (TIERS[tier] || TIERS.med).renderDistance * 16;
-    const under = underWater(x, y, z);
+    // As the body and the sound have it (Components.jsx): a cave, a room on the sea bed and a storm's trough are dry.
+    const under = y < SEA_LEVEL - 0.05 && useGameStore.getState().submerged;
     for (const [ref, on] of /** @type {const} */ ([[topRef, !under], [belowRef, y < SEA_LEVEL + 0.6], [depthsRef, under]])) {
       const m = ref.current;
       if (!m) continue;

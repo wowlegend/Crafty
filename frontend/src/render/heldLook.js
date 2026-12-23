@@ -13,6 +13,7 @@ const TURN = 0.15;
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+const COLOURS = ['skyTop', 'skyMid', 'skyHorizon', 'hemiGround', 'keyColor'], CHANNELS = ['r', 'g', 'b'];
 /** Soft clouds round the horizon, once: a mirror with nothing in it but a gradient looks like plastic. */
 function cloudField() {
   const at = (u, v, n) => {
@@ -50,8 +51,7 @@ export function makeHeldSky() {
   const painting = { skyTop: new THREE.Color(), skyMid: new THREE.Color(), skyHorizon: new THREE.Color(), hemiGround: new THREE.Color(), keyColor: new THREE.Color(), keyIntensity: 0, hemiIntensity: 0, daylight: 0 };
   let row = H; // the next to paint; H when the picture is whole
   function begin(f) {
-    const cols = [f.skyTop, f.skyMid, f.skyHorizon, f.hemiGround, f.keyColor];
-    cols.forEach((c, i) => { now[i * 3] = c.r; now[i * 3 + 1] = c.g; now[i * 3 + 2] = c.b; });
+    for (let i = 0; i < COLOURS.length; i++) f[COLOURS[i]].toArray(now, i * 3);
     now[15] = f.keyIntensity / 3; now[16] = f.keyDir[0]; now[17] = f.keyDir[1]; now[18] = f.keyDir[2]; now[19] = f.daylight;
     let far = 0;
     for (let i = 0; i < 20; i++) far = Math.max(far, Math.abs(now[i] - was[i]) * (i > 15 && i < 19 ? DRIFT / TURN : 1));
@@ -83,7 +83,7 @@ export function makeHeldSky() {
         const c = clouds[y * W + x] * smooth(0.0, 0.18, up) * smooth(1, 0.55, up) * cloud;
         const o = (y * W + x) * 4;
         for (let i = 0; i < 3; i++) {
-          const p = ['r', 'g', 'b'][i];
+          const p = CHANNELS[i];
           let s = f.skyHorizon[p] + (f.skyMid[p] - f.skyHorizon[p]) * toMid;
           s += (f.skyTop[p] - s) * toTop;
           s += (Math.max(f.skyHorizon[p], f.skyMid[p]) * 1.25 - s) * Math.min(1, c);

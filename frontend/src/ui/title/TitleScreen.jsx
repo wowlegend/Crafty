@@ -47,13 +47,14 @@ export function TitleScreen({ onPlay, onOpen }) {
   const held = useGameStore((s) => s.bootHeld);
   const notice = useGameStore((s) => s.titleNotice);
   const built = useGameStore((s) => s.isSpawnChunkLoaded);
-  // The painting leaves a beat after the world is built, so the first thing seen through it is a whole land.
+  const pictureHeld = useGameStore((s) => s.pictureHeld);
+  // The painting leaves a beat after the world is built and drawn, so the first thing seen through it is a whole land.
   const [reveal, setReveal] = useState(false);
   useEffect(() => {
-    if (!built) return undefined;
+    if (!built || pictureHeld) return undefined;
     const id = setTimeout(() => setReveal(true), 350);
     return () => clearTimeout(id);
-  }, [built]);
+  }, [built, pictureHeld]);
 
   // Graphics lost behind the title (a phone short of memory): the painting stands in again, and there is no game to lose, so
   // the page recovers by itself when the browser has not. Once a tab, or a phone that loses it every time would loop.

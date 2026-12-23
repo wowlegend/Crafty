@@ -23,6 +23,20 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState({ isWebGLContextLost: false, titleCovering: false }); });
 
+it('the painting stays over a built world until it has been drawn, and is not brought back by a later wait for a shader', () => {
+  useGameStore.setState({ pictureHeld: true });
+  mount();
+  act(() => vi.advanceTimersByTime(3000));
+  expect(paint(), 'the title stands on an empty canvas').toBe(1);
+  act(() => useGameStore.setState({ pictureHeld: false }));
+  act(() => vi.advanceTimersByTime(400));
+  expect(paint()).toBe(0);
+  act(() => useGameStore.setState({ pictureHeld: true }));
+  act(() => vi.advanceTimersByTime(400));
+  expect(paint()).toBe(0);
+  act(() => useGameStore.setState({ pictureHeld: false }));
+});
+
 describe('graphics lost behind the title', () => {
   it('the painting comes back, no panel covers the title, and the page reloads by itself once a tab', () => {
     mount();
