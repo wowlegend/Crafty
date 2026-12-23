@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 /**
  * THE GAUNTLETS SAY WHICH FORM THE PLAYER IS IN (render/viewmodel.js stepFormTint, render/playerRender.jsx).
@@ -150,10 +151,8 @@ describe('StableMagicHands, stepped through R3F', () => {
   it('lights both hands\' stones and edges in the form\'s colour while it is on, and gives them back after', async () => {
     r = await mountR3F(<StableMagicHands selectedBlock={1} attackType={null} attackStartTime={{ current: 0 }} />);
     const scene = () => r.three().scene;
-    await vi.waitFor(async () => {
-      await r.step(1);
-      for (const n of ['hand-right-glow', 'hand-left-glow', 'wand']) if (!scene().getObjectByName(n)) throw new Error(`${n} has not loaded`);
-    }, { timeout: 10000 });
+    const parts = ['hand-right-glow', 'hand-left-glow', 'wand'];
+    expect(await whenLoaded(() => parts.every((n) => scene().getObjectByName(n)), () => r.step(1)), 'SETUP: the hands and the wand').toBe(true);
     const cores = [], rims = [];
     scene().traverse((o) => {
       if (!o.isMesh) return;

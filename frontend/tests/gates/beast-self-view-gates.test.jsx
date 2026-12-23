@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 /**
  * THE PLAYER'S OWN BEAST, SEEN AND NOT SEEN (render/BeastAvatar.tsx, with the real models). From behind, where the held view
@@ -35,7 +36,7 @@ async function become(el) {
   r = await mountR3F(<BeastAvatar />);
   const { camera, scene } = r.three();
   camera.rotation.set(0, YAW, 0, 'YXZ');
-  await vi.waitFor(async () => { await r.step(1); if (!scene.getObjectByName('beast-body')) throw new Error('the beast has not loaded'); }, { timeout: 8000 });
+  expect(await whenLoaded(() => scene.getObjectByName('beast-body'), () => r.step(1)), 'SETUP: the beast has not loaded').toBeTruthy();
   await r.step(90); // past its entrance
   return { camera, scene };
 }

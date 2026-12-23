@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 /**
  * THE FIST STAYS IN FRAME THROUGH EVERY SWING AND THE HEAVY CHARGE (render/handPose.js).
@@ -245,8 +246,7 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
       for (const [weapon, model] of [['Iron Sword', 'sword-iron'], ['Diamond Sword', 'sword-diamond'], ['sword', 'sword-iron']]) {
         useGameStore.setState({ equipment: { ...saved, weapon } });
         r = await mountR3F(<StableMagicHands selectedBlock={null} attackType={null} attackStartTime={{ current: 0 }} />);
-        await vi.waitFor(async () => { await r.step(1); if (!r.three().scene.getObjectByName(model)) throw new Error(`${model} has not loaded`); }, { timeout: 10000 });
-        const mesh = r.three().scene.getObjectByName(model);
+        const mesh = await whenLoaded(() => r.three().scene.getObjectByName(model), () => r.step(1));
         expect(mesh, `${weapon} is not drawn as ${model}`).toBeTruthy();
         expect(mesh.material.userData.valueFloor?.value, `${weapon} reads near black at night without a value floor`).toBeGreaterThan(0.1);
         await r.unmount();
@@ -265,7 +265,7 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
       r = await mountR3F(<StableMagicHands selectedBlock={1} attackType="melee" attackStartTime={attackStartTime} />, { width: 1280, height: 800 });
       const hands = () => findHands(r.three().scene);
       const knives = () => hands().map((h) => h.getObjectByName('twin-knives'));
-      await vi.waitFor(async () => { await r.step(1); if (!knives().every(Boolean)) throw new Error('the knives have not loaded'); }, { timeout: 10000 });
+      expect(await whenLoaded(() => knives().every(Boolean), () => r.step(1)), 'SETUP: the knives have not loaded').toBe(true);
       knives()[1].updateWorldMatrix(true, false);
       expect(knives()[1].matrixWorld.determinant(), 'the left knife is not the right one in a mirror').toBeLessThan(0);
       await r.step(30);

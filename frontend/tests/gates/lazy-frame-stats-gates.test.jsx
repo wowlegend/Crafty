@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
-import { render, cleanup, waitFor } from '@testing-library/react';
+import { render, cleanup } from '@testing-library/react';
+import { whenLoaded } from '../_support/whenLoaded.js';
 
 /**
  * THE SHOW STATS READOUT LOADS WHEN IT IS ASKED FOR (W3-A C0, DECISIONS 2026-11-01 (W3-A PR C) item 480). The readout
@@ -52,8 +53,7 @@ describe('the Show Stats readout, lazy', () => {
   it('is absent from the first commit of Show Stats, then resolves to the real readout through the panel chunk', async () => {
     render(<GameScene isWorldBuilt showStats />);
     expect(readout(), 'the readout rendered in the first commit: it is statically imported, not lazy').toBeNull();
-    await waitFor(() => { if (!readout()) throw new Error('not yet'); }, { timeout: 15000 })
-      .catch(() => { throw new Error('the lazy readout never resolved to the real readout through the panel chunk'); });
+    expect(await whenLoaded(readout), 'the lazy readout never resolved to the real readout through the panel chunk').toBeTruthy();
     expect(typeof h.frame, 'presence: the real readout subscribed its frame counter').toBe('function');
   });
 });

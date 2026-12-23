@@ -49,6 +49,11 @@ What makes one mean something:
    may stall for seconds, and the world takes a stall as one capped step.
 4. Aim at where the target stands inside the input event, not where it stood a wait ago.
 5. A setup that needs a cliff or a wall builds one; the generated world will change under it.
+6. Wait for the thing, never for a while. What an `import()` brings comes when the machine has read it: `await
+   whenLoaded(() => screen.queryByTestId(...))` (`tests/_support/whenLoaded.js`), not `findBy` or `waitFor`, which give up
+   after a second. A fake clock goes on only while the work under test sleeps on it, never while it hashes or loads.
+7. A case has twenty seconds and a hook ten, on a machine that may be ten times busier than yours. Read the game at the top of
+   the file, not in a hook, and take a case that lasts two seconds alone for one to make cheaper.
 
 `tests/e2e/_boot.js` boots the game and enters play (`startPlayActive` for real input). `lean: 'blind'` (`_fixtures.js`)
 stops the page drawing, for a rules spec that reads no pixel: several times the frame rate on CI. `E2E_GPU=1` draws on the
