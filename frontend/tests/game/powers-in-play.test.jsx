@@ -30,7 +30,8 @@ const { weaponMoves } = await import('../../src/game/weapons.ts');
 const { CombatSystem } = await import('../../src/systems/CombatSystem.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
 const { gain } = await import('../../src/powers/book.ts');
-const { hand, held } = await import('../../src/powers/spells.ts');
+const { COST, hand, held } = await import('../../src/powers/spells.ts');
+const { flights } = await import('../../src/powers/stage.ts');
 const { landStrike } = await import('../../src/arms/strike.ts');
 
 const S = () => useGameStore.getState();
@@ -132,5 +133,23 @@ describe('a great spell held', () => {
     run(400);
     expect([hand.mob, e.gripped, e.position.y < 0.7]).toEqual([null, false, true]);
     expect(Math.hypot(e.position.x, e.position.z), 'it was thrown').toBeLessThan(7);
+  });
+
+  it('the void hand costs mana, and with none it takes nobody', () => {
+    const e = mob('zombie', 0, -5);
+    look(0, 1, -5);
+    press(VOID);
+    run(20);
+    const { mana } = S();
+    run(400);
+    expect([hand.mob, S().mana]).toEqual([e, mana - COST.void.great]);
+    release(VOID);
+    run(600);
+    useGameStore.setState({ mana: 0 });
+    press(VOID);
+    run(800);
+    expect([hand.mob, hand.rock, held.el]).toEqual([null, null, null]);
+    release(VOID);
+    expect(flights).toEqual([]);
   });
 });

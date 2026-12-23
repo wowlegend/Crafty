@@ -308,11 +308,14 @@ export function callOff() {
 }
 
 function begin(el: Cast) {
+  const own = !(hooks.replaces(el) && aimed(24, 0.45));
+  // The hand is paid for as it takes hold; the others as they are let go.
+  if (el === 'void' && own && !pay(COST.void.great)) { delete down.void; notifyDenied('no-mana'); return; }
   held.el = el;
   held.from = worldNow();
   held.to = null;
-  held.own = !(hooks.replaces(el) && aimed(24, 0.45));
-  if (el === 'void' && held.own) takeHold();
+  held.own = own;
+  if (el === 'void' && own) takeHold();
   if (el === 'fire' && held.own) sound('dragonBreath', eye.hand, 1.4, 24);
   else sound('rune', eye.hand, el === 'storm' ? 1.6 : 1, 16);
 }
