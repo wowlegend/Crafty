@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
  * CONTROLS TABLE — the README's keyboard and mouse table, rendered from KEY_MAP (src/game/keyMap.js), the
- * same list the in-game controls panel reads. doc-currency fails when the README's block differs from a fresh
- * render, so a rebound key cannot leave the README teaching the old one.
+ * same list the in-game controls panel reads. Run it with --write in the change that rebinds a key.
  *
  *   node scripts/ci/controls-table.mjs           print the block
  *   node scripts/ci/controls-table.mjs --write   regenerate the block inside README.md
@@ -51,19 +50,6 @@ export function renderBlock(keyMap = KEY_MAP, groups = KEY_GROUPS) {
     throw new Error(`controls-table: rows in no known group: ${orphans.map((r) => r.key).join(', ')}`);
   }
   return [BEGIN, '| | Key | What it does |', '|---|---|---|', ...rows, END].join('\n');
-}
-
-/** Is the README's block present exactly once and identical to a fresh render? */
-export function checkBlock(md, keyMap = KEY_MAP, groups = KEY_GROUPS) {
-  const want = renderBlock(keyMap, groups);
-  const rows = keyMap.length;
-  const begins = md.split(BEGIN).length - 1;
-  const ends = md.split(END).length - 1;
-  if (begins === 0 || ends === 0) return { ok: false, reason: 'CONTROLS block missing', rows };
-  if (begins > 1 || ends > 1) return { ok: false, reason: 'CONTROLS block appears more than once', rows };
-  const i = md.indexOf(BEGIN);
-  const got = md.slice(i, md.indexOf(END, i) + END.length);
-  return { ok: got === want, reason: got === want ? '' : 'CONTROLS block is stale', rows };
 }
 
 export function writeBlock(path = README) {

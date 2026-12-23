@@ -31,11 +31,7 @@ import { Nametags } from './render/Nametags';
 // The dragon is its own chunk, mounted only while a fight is on (render/dragonLoader.js).
 import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { GPUSparkSystem } from './world/GPUSparkSystem';
-import { isPerfProbe } from './devtest/perfProbe';
-import { PROBE_DPR } from './devtest/perfScenarios';
 import { e2eDpr } from './devtest/e2eDpr.js';
-import { PerfProbeSystem } from './devtest/PerfProbeSystem';
-import { CaptureClockTicker } from './devtest/CaptureClockTicker.jsx';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
 import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
@@ -217,11 +213,11 @@ export const GameScene = React.memo(function GameSceneRender({
   const panelCovering = useGameStore((s) => s.panelCovering);
   const [finePointer] = useState(() => !readDeviceSignals().coarsePointer);
   const focused = useWindowFocused({ finePointer });
-  const pace = paceFor({ frameCap, titleCovering, titleIdle, panelCovering, unfocused: !focused && !inSession(), harness: isCaptureMode || isPerfProbe() });
+  const pace = paceFor({ frameCap, titleCovering, titleIdle, panelCovering, unfocused: !focused && !inSession(), harness: isCaptureMode });
   // The PLAYER's frame cap in force, for the Show Stats readout (render/FrameStats.jsx): the setting, unless a harness
   // steps its own frames. Not `pace.loop`: behind the title, a panel or an unfocused window that is the reduced pace,
   // which the readout's own drawn-frame count already shows, and the cap line names the setting that play will run at.
-  const capActive = frameCap > 0 && !isCaptureMode && !isPerfProbe();
+  const capActive = frameCap > 0 && !isCaptureMode;
   const q = TIERS[qualityTier] || TIERS.low;
   const budgetDpr = usePixelBudgetDpr(qualityTier);
   // Where WebGPU itself draws, three's TAAU rebuilds the frame (render/nodePostFx.jsx): the canvas draws up to UPSCALE
@@ -310,8 +306,8 @@ export const GameScene = React.memo(function GameSceneRender({
         top: extent,
         bottom: -extent,
         near: 0.1,
-        // The light rides SUN_OFFSET above the player, so `far` only has to span that offset plus the
-        // depth of the world below — not a fixed world distance.
+        // The light stands 140 m up the sun's direction from the player, so `far` only has to span that and the depth of the
+        // world below, not a fixed world distance.
         far: 400,
       },
     };
@@ -329,7 +325,7 @@ export const GameScene = React.memo(function GameSceneRender({
         // ratio, recomputed on resize. Capture keeps the legacy [1, 2] range its baselines were shot under.
         // e2eDpr (devtest/e2eDpr.js): the e2e suite's pixel-ratio cap, a no-op outside it. It wraps the whole expression,
         // so every leg is capped and the cap applies after the budget.
-        dpr={e2eDpr(isPerfProbe() ? PROBE_DPR : isCaptureMode ? [1, CAPTURE_DPR_CAP] : liveDpr)}
+        dpr={e2eDpr(isCaptureMode ? [1, CAPTURE_DPR_CAP] : liveDpr)}
         className="w-full h-full"
         // `?renderer=webgpu` (render/rendererBackend.js): the same options, given to three's WebGPURenderer by an async
         // factory R3F awaits, fetched only then. Without the flag R3F builds its WebGLRenderer from them, as always.
@@ -410,10 +406,9 @@ export const GameScene = React.memo(function GameSceneRender({
           fitFilteringToRenderer(sharedVoxelTextures(), trackedRenderer()); // a software rasteriser drops anisotropy
         }}
       >
-        <CaptureClockTicker />
         <WorldClockTicker />
-        {/* render/canvasPace.js `governor`: never under the capture harness or the perf probe, and never behind the
-            title, whose own pace it would read as a slow machine. Unmounted there, so play starts it fresh. */}
+        {/* render/canvasPace.js `governor`: never under the capture harness, and never behind the title,
+            whose own pace it would read as a slow machine. Unmounted there, so play starts it fresh. */}
         {pace.governor && (
           // S2-A-M4a: tier recovery. Previously onDecline ratcheted the tier ONE-WAY toward
           // `low` under any transient FPS dip and never recovered. onIncline mirrors it:
@@ -516,7 +511,6 @@ export const GameScene = React.memo(function GameSceneRender({
           <GPUSparkSystem />
           <PanelBoundary><Suspense fallback={null}><ElementZoneRenderSystem /></Suspense></PanelBoundary>
           <Physics gravity={[0, -30, 0]} paused={isCaptureMode}>
-            {import.meta.env.DEV && <PerfProbeSystem />}
             <SpatialAudioController />
             <MinecraftWorld />
 
@@ -572,7 +566,7 @@ export const GameScene = React.memo(function GameSceneRender({
               between a texture and its clones. Confirmed for r172 at pmndrs/postprocessing#750.
               This prop stays on its own merits: a redundant buffer is still redundant.
 
-              To revert: delete the prop. Tests/scripts/effect-chain-cost pins it and will red. */}
+              To revert: delete the prop. */}
           {/* pmndrs postprocessing is WebGL only: under `?renderer=webgpu` the chain is rebuilt on three's node
               PostProcessing in the WebGPU plan's step 3, and until then the renderer tone maps (rendererBackend.js). */}
           {WEBGPU ? <NodePostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} budgetDpr={budgetDpr} /> : <PostFX sunMesh={sunMesh} withGodRays={withGodRays} />}

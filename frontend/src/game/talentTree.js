@@ -17,7 +17,7 @@ export const ASPECT_TREES = [
   {
     aspect: 'voidhand', title: 'Voidhand', icon: 'force', accent: 'text-stat-atk', dot: 'bg-stat-atk',
     nodes: [
-      { id: 'voidhand_grasp', name: 'Kinetic Grasp', desc: `Unlocks the VOIDHAND grab: press V in combat to seize a phantom block (costs ${GRAB_COST} ember); hurl it (attack) or slam it down (cast).`, limit: 1, prereq: null },
+      { id: 'voidhand_grasp', name: 'Kinetic Grasp', desc: `Lift the monster you look at with V (costs ${GRAB_COST} ember): attack throws it through the others, cast slams it down. With none in view, a boulder.`, limit: 1, prereq: null },
       { id: 'voidhand_twin', name: 'Twin Grasp', desc: 'A grab holds two blocks: the first hurl or slam leaves the second in hand.', limit: 1, prereq: 'voidhand_grasp', mod: { key: 'grabThrows', add: 1 } },
       { id: 'voidhand_reach', name: 'Long Hold', desc: 'A grabbed block stays in hand 4 s longer per rank.', limit: 2, prereq: 'voidhand_grasp', mod: { key: 'holdSec', add: 4 } },
       { id: 'voidhand_singularity', name: 'Singularity', desc: 'A slam lands 1.5 m wider. Excludes Event Horizon.', limit: 1, prereq: 'voidhand_twin', excludes: 'voidhand_horizon', mod: { key: 'slamRadius', add: 1.5 } },
@@ -46,7 +46,7 @@ export const ASPECT_TREES = [
   {
     aspect: 'elemancer', title: 'Elemancer', icon: 'magic', accent: 'text-spell-arcane', dot: 'bg-spell-arcane',
     nodes: [
-      { id: 'elemancer_imbue', name: 'Elemental Imbue', desc: 'Unlocks IMBUE: charge your next cast to paint an element zone into the world (Z).', limit: 1, prereq: null },
+      { id: 'elemancer_imbue', name: 'Elemental Imbue', desc: 'Press Z, then cast: fire calls down a meteor, ice freezes everything, lightning brings a storm, arcane opens a black hole.', limit: 1, prereq: null },
       { id: 'elemancer_chain', name: 'Chain Imbue', desc: 'An imbued zone leaps to one more hostile within 8 m per rank.', limit: 2, prereq: 'elemancer_imbue', mod: { key: 'imbueChain', add: 1 } },
       { id: 'elemancer_conflux', name: 'Conflux', desc: 'Imbued zones are 50% wider. Excludes Wildfire.', limit: 1, prereq: 'elemancer_chain', excludes: 'elemancer_wildfire', mod: { key: 'zoneRadiusMult', add: 0.5 } },
       { id: 'elemancer_wildfire', name: 'Wildfire', desc: 'An imbued zone leaps to two more hostiles. Excludes Conflux.', limit: 1, prereq: 'elemancer_chain', excludes: 'elemancer_conflux', mod: { key: 'imbueChain', add: 2 } },

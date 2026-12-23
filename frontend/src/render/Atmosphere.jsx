@@ -1,23 +1,24 @@
 // The atmosphere: one component owns the gradient skydome, fog, the light rig (ambient, the one directional KEY light,
 // fill, hemisphere) and the smoothed danger mood. Each frame it lerps moodRef toward moodTarget(dangerLevel,
 // weatherBoost), resolves THE SKY FRAME for the clock's cycle (render/mood.js sampleMood: the colour script under the
-// danger overlays) and publishes a copy of it (publishSkyFrame -> skyFrameRef) for every other reader: the sun
-// billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (the sky-readers gate in
-// tests/gates/atmosphere-isolation-gates.test.js). In capture mode the mood SNAPS to target and the cycle is DECLARED
+// danger overlays) into the one frame (skyFrameRef) every other reader reads: the sun
+// billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (tests/gates/sky-readers-wiring-gates.test.jsx).
+// In capture mode the mood SNAPS to target and the cycle is DECLARED
 // (captureCycle), for deterministic frames.
+import { setSkyLevel } from './skyLight.js';
 import { useRef, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { isCaptureMode } from '../devtest/captureMode.js';
 import {
-  moodRef, moodTarget, sampleMood, publishSkyFrame, skyFrameRef, captureCycle, liveCycle, sunDirRef, cloudCoverRef,
+  moodRef, moodTarget, sampleMood, skyFrameRef, captureCycle, liveCycle, sunDirRef, cloudCoverRef,
   lightningFlashRef,
 } from './mood.js';
+import { advanceWind } from './wind.js';
 import { makeSkyDomeMaterial } from './skyDome.js';
 import { cloudTint } from './cloudField.js';
 import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.js';
-import { frameElapsed } from '../devtest/captureClock.js';
 import { realDelta } from '../game/worldClock.js';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
 import { resetShadowForConfig } from './shadowReset.js';
@@ -25,6 +26,7 @@ import { TERRAIN_SURFACE } from '../world/terrainSurface.js';
 import { registerTestHook, callTestHook } from '../devtest/testBridge.js';
 import { createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch } from './shadowSchedule.js';
 import { CASCADE_SPLITS, disposeCascades, sunCascadeFactory } from './sunCascades.js';
+import { aimShadow, makeShadowAim } from './shadowAim.js';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
 import { WorldPointLight } from './lightPool.jsx';
@@ -103,84 +105,14 @@ export function installHeightFog() {
 installHeightFog();
 
 
-/**
- * PURE. Where the shadow frustum's centre belongs this frame, texel-snapped.
- *
- * WHY SNAP. A directional shadow map is a grid in light space. Slide its centre by a fraction of a texel
- * and every shadow edge re-samples on a different boundary, so the whole world's shadows CRAWL as the
- * player walks — the classic artefact, and far more visible on voxel geometry where every edge is a
- * straight line. Quantising the centre to whole-texel steps means the map slides in discrete jumps and
- * the edges stay put between them. It is one multiply and two rounds per frame.
- *
- * HEIGHT. The centre sits at the player's height, not y=0: the frustum is a box along the light ray, so a centre on
- * the ground plane slides the box down that ray, and at a low sun the ground the player stands on (28 to 90 m up)
- * falls outside the low tier's +-40 m, where a fragment reads as lit. The height snaps in whole SHADOW_Y_STEP steps
- * so a jump or a one-block step does not move the map.
- *
- * @param {{x:number,y?:number,z:number}} pos  the player's world position (transient read at the call site)
- * @param {number} extent                half-width of the ortho frustum, world units
- * @param {number} mapSize               shadow map resolution in texels
- * @returns {{x:number,y:number,z:number}} the snapped centre
- */
-export const SHADOW_Y_STEP = 4;
-export function snapShadowCentre(pos, extent, mapSize) {
-  if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return { x: 0, y: 0, z: 0 };
-  const y = Number.isFinite(pos.y) ? Math.round(pos.y / SHADOW_Y_STEP) * SHADOW_Y_STEP : 0;
-  const unitsPerTexel = (extent * 2) / Math.max(1, mapSize);
-  if (!Number.isFinite(unitsPerTexel) || unitsPerTexel <= 0) return { x: pos.x, y, z: pos.z };
-  return {
-    x: Math.round(pos.x / unitsPerTexel) * unitsPerTexel,
-    y,
-    z: Math.round(pos.z / unitsPerTexel) * unitsPerTexel,
-  };
-}
-
-/** Fallback bearing if a mood ever supplies no sunPos. Same bearing as the historical constant. */
-export const SUN_OFFSET = { x: 50, y: 100, z: 50 };
-
-/** How far up the light-direction ray the sun sits. Only has to clear terrain so nothing is clipped by
- *  the shadow camera's `near`; a directional light's position otherwise carries no distance meaning. */
-export const SUN_DISTANCE = 140;
-
+/** How far up the light's direction it stands: far enough that no ground is behind the shadow camera's `near`. A
+ *  directional light's place means nothing else. */
+const SUN_DISTANCE = 140;
 
 /** Above this y-component the sun counts as above the horizon (god rays allowed). A small positive
  *  epsilon rather than 0: exactly at the horizon the screen-space projection is at its least stable,
  *  which is the three.js#18446 sign-flip region. */
 export const SUN_HORIZON_EPS = 0.02;
-
-/**
- * PURE. Where the sun light belongs: the MOOD owns the direction, the PLAYER owns the centre.
- *
- * WHY THIS EXISTS AS ONE FUNCTION. Both facts were being written to `sunRef.current.position` from two
- * places in the same useFrame — my player-follow write near the top, and the long-standing
- * `position.set(m.sunPos)` in the mood block below. The later one silently won, so the follow was dead
- * code AND the target still moved, which left the light-to-target vector rotating as the player walked.
- * That swings every shadow's DIRECTION while you move, which is worse than the pinned frustum it replaced.
- *
- * A second writer is not a bug you fix by reordering, because the next edit reorders it back. It is a bug
- * you fix by leaving exactly one place that can write the value, and that is what this function is for.
- *
- * The direction is treated as a DIRECTION, not a location — which is also what made the sun-arc work
- * (QUEUE.md B1) a drop-in: an arc changes this vector, and the shadow sweeps for free. The caller passes the sky
- * frame's KEY direction (the moon's at night), not the sun's.
- *
- * @param {{x:number,y?:number,z:number}} centre  texel-snapped frustum centre (the player)
- * @param {number[]|null} sunPos        the light's direction, e.g. [-55, 48, -52] (magnitude ignored)
- * @returns {{x:number,y:number,z:number}}
- */
-export function sunWorldPosition(centre, sunPos) {
-  const c = centre && Number.isFinite(centre.x) ? centre : { x: 0, z: 0 };
-  const cy = Number.isFinite(c.y) ? c.y : 0;
-  const v = Array.isArray(sunPos) && sunPos.length === 3 && sunPos.every(Number.isFinite)
-    ? sunPos
-    : [SUN_OFFSET.x, SUN_OFFSET.y, SUN_OFFSET.z];
-  const len = Math.hypot(v[0], v[1], v[2]) || 1;
-  return {
-    x: c.x + (v[0] / len) * SUN_DISTANCE,
-    y: cy + (v[1] / len) * SUN_DISTANCE, // the target's height too, so the light-to-target vector stays the direction
-    z: c.z + (v[2] / len) * SUN_DISTANCE,
-  };
-}
 
 export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   const { scene, camera, gl } = useThree();
@@ -201,13 +133,28 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   useLayoutEffect(() => {
     resetShadowForConfig(sunRef.current?.shadow, gl);
   }, [gl, mapW, mapH, cam.left, cam.right, cam.top, cam.bottom, cam.near, cam.far, cascaded]);
+  // The light's aim point, and where its shadow is drawn from (render/shadowAim.js). three moves a target's and a stand's
+  // matrices only when they are in the scene, and a directional light with no target aims at the world's origin.
+  const sunTarget = useMemo(() => new THREE.Object3D(), []);
+  const shadowStand = useMemo(() => Object.assign(new THREE.Object3D(), { target: sunTarget }), [sunTarget]);
+  const aim = useMemo(makeShadowAim, []);
+  useLayoutEffect(() => {
+    const sun = sunRef.current;
+    if (!sun) return undefined;
+    scene.add(sunTarget, shadowStand);
+    sun.target = sunTarget;
+    // three draws a light's shadow from the light. The light follows the sun smoothly and the shadow turns in steps.
+    const fromLight = sun.shadow.updateMatrices;
+    sun.shadow.updateMatrices = () => fromLight.call(sun.shadow, shadowStand);
+    return () => { scene.remove(sunTarget, shadowStand); };
+  }, [scene, sunTarget, shadowStand, cascaded]);
   const cascadesRef = useRef(null);
   useLayoutEffect(() => {
     const make = sunCascadeFactory();
     const sun = sunRef.current;
     if (!cascaded || !make || !sun) return undefined;
     const live = { splits: cascadeSplits };
-    const node = make(sun, live);
+    const node = make(sun, live, shadowStand);
     sun.shadow.shadowNode = node;
     cascadesRef.current = { node, live, view: new THREE.Matrix4() };
     return () => { cascadesRef.current = null; sun.shadow.shadowNode = undefined; disposeCascades(node); };
@@ -225,7 +172,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   const shadowSched = useMemo(createShadowSchedule, []);
   // The tree casters' epoch the shadow last rendered with (render/shadowSchedule.js markShadowCastersChanged).
   const castersDrawnRef = useRef(-1);
-  const sunUnit = useMemo(() => [0, 0, 0], []);
   useLayoutEffect(() => {
     const sh = sunRef.current?.shadow;
     if (!sh) return;
@@ -256,11 +202,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
         : null;
     });
   }, [shadowSched]);
-  // The light's aim point. A directional light with no `target` aims at the world ORIGIN, which is
-  // exactly how the shadowed region ended up pinned to spawn. three.js only updates a target's
-  // matrixWorld if it is in the scene graph, so it is added here rather than just assigned.
-  const sunTarget = useMemo(() => new THREE.Object3D(), []);
-  const shadowCentreRef = useRef({ x: 0, y: 0, z: 0 });
   const sunAboveHorizonRef = useRef(true);
   const fillRef = useRef();
   const hemiRef = useRef();
@@ -269,11 +210,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
   const domeGeo = useMemo(() => new THREE.SphereGeometry(100, 32, 16), []);
   // prop-attached sky-dome material + geometry -> dispose on unmount
   useEffect(() => () => { domeMat.dispose(); domeGeo.dispose(); }, [domeMat, domeGeo]);
-  useEffect(() => {
-    scene.add(sunTarget);
-    if (sunRef.current) sunRef.current.target = sunTarget;
-    return () => { scene.remove(sunTarget); };
-  }, [scene, sunTarget, cascaded]);
   const framesRef = useRef(0); // frames this component has run, for the DEV grey card's "wait three frames"
   const drawnAtRef = useRef(0); // when the last frame ran (performance.now ms): a DEV reader times drawn frames by it
   // THE SKY'S CLOCK (render/skyClock.js): the 1 Hz game clock, followed every frame, so the light ramps instead of
@@ -430,20 +366,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     const st = useGameStore.getState();
     const cap = isCaptureMode();
 
-    // KEEP THE SHADOW FRUSTUM ON THE PLAYER. Transient read via getState() — never a subscription
-    // (Game-Loop-Isolation). This runs in capture too, deliberately: the player's capture position is
-    // itself deterministic, so the frames stay reproducible, and adding a 128th isCaptureMode branch
-    // would make the oracle depict one more thing nobody plays. It DOES change the gated frames, which
-    // folds into the re-baseline already owed since postprocessing 6.39.1 -> 6.39.5.
-    if (sunRef.current && shadowConfig?.extent) {
-      // ONLY the target here. The light's POSITION is written once, in the mood block below, via
-      // sunWorldPosition — because it depends on the mood direction as well as this centre, and two
-      // writers to one property is how the first version of this change silently did nothing.
-      const c = snapShadowCentre(st.playerPosition, shadowConfig.extent, shadowConfig.mapSize?.[0] ?? 1024);
-      shadowCentreRef.current = c;
-      sunTarget.position.set(c.x, c.y, c.z);
-      sunTarget.updateMatrixWorld();
-    }
     // W4-T8: the storm sky-darken boost is FORCED to 0 in capture. The weather state machine still ticks
     // during a capture (which runs >90s, longer than the 90s weather cycle), so a live weatherMoodBoost
     // would darken every frame captured after the first transition -> non-deterministic baselines. Capture
@@ -471,8 +393,8 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
     const cycle = cap ? captureCycle(st) : liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     cycleRef.current = cycle;
-    const m = sampleMood(moodRef.current, cycle);
-    publishSkyFrame(m); // THE copy every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+    advanceWind(delta, st.weatherMoodBoost);
+    const m = sampleMood(moodRef.current, cycle, skyFrameRef.current); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
     framesRef.current += 1;
     drawnAtRef.current = performance.now();
     // Above the horizon? The GodRays shaft is a screen-space effect whose light source is the sun
@@ -525,7 +447,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
       sunDirRef.current.copy(u.sunDir.value);
       u.uStar.value = m.stars;           // the script's stars (night 1, twilight 0.5), less the storm overlay
       u.uMoonDir.value.fromArray(m.moonDir); // the painted moon rides its own arc, where the moon key light comes from
-      u.uTime.value = frameElapsed(state.clock.elapsedTime); // cloud drift: the CAPTURE clock under capture
+      u.uTime.value = state.clock.elapsedTime; // cloud drift
       cloudTint(m, u.uCloudTint.value);                     // clouds take the mood, not a painted white
       // The sky-studio subject cards sit ~74 m under the cloud plane, where clouds loom behind the subject:
       // a declared reset for those cards only (the same call LightMotes makes), never an early return.
@@ -542,9 +464,12 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
       // intensity fades to 0 at the horizon, so the direction swaps only under a dark key.
       sunRef.current.color.copy(m.keyColor);
       sunRef.current.intensity = m.keyIntensity;
-      // THE ONE PLACE the light's position is written. The frame owns the direction (the KEY's), the player the centre.
-      const sp = sunWorldPosition(shadowCentreRef.current, m.keyDir);
-      sunRef.current.position.set(sp.x, sp.y, sp.z);
+      // THE MAP LIES ON THE PLAYER'S GROUND (render/shadowAim.js), whatever the ground's height: past its edge the world
+      // reads as lit. The light stands up the key's direction from there, its shadow's stand up the direction held.
+      aimShadow(aim, st.playerPosition, m.keyDir, shadowConfig.extent, mapW, cap);
+      sunTarget.position.copy(aim.centre);
+      shadowStand.position.copy(aim.centre).addScaledVector(aim.dir, SUN_DISTANCE);
+      sunRef.current.position.fromArray(m.keyDir).normalize().multiplyScalar(SUN_DISTANCE).add(aim.centre);
       // SHADOW ON DEMAND. Capture renders it every frame, as before (the oracle is not this change's to move). In play,
       // a dynamic caster is any ECS mob, villager, ally or pickup, the boss, the beast form, or a held phantom block.
       // The camera is not one: nothing in the world scene rides it (the hands are in the viewmodel scene and cast no
@@ -556,10 +481,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
         sh.needsUpdate = true;
         if (cascades) for (const l of cascades.node.lights) l.shadow.needsUpdate = true;
       } else {
-        // Fed the KEY's direction, the same one the light is positioned from above: the moon's shadows step as it
-        // moves, and the dawn and dusk swaps (a step far past SUN_STEP_DEG) render at once.
-        const p = m.keyDir, len = Math.hypot(p[0], p[1], p[2]) || 1;
-        sunUnit[0] = p[0] / len; sunUnit[1] = p[1] / len; sunUnit[2] = p[2] / len;
         const casters = shadowCasterEpoch();
         const dynamic = mobsQuery.entities.length > 0 || alliesQuery.entities.length > 0
           || lootQuery.entities.length > 0 || orbQuery.entities.length > 0
@@ -567,7 +488,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
         // The cascades are fitted to the view, so a moved or turned camera is a reason to render them too; their
         // shadow matrices move only when they render, so a skipped frame samples the last maps where they were drawn.
         const viewMoved = !!cascades && !cascades.view.equals(camera.matrixWorld);
-        if (shadowDue(shadowSched, { now: performance.now(), sunDir: sunUnit, centre: shadowCentreRef.current, worldEpoch: shadowWorldEpoch(), dynamic: dynamic || viewMoved })) {
+        if (shadowDue(shadowSched, { now: performance.now(), aim, worldEpoch: shadowWorldEpoch(), dynamic: dynamic || viewMoved })) {
           sh.needsUpdate = true;
           castersDrawnRef.current = casters;
           if (cascades) {
@@ -581,6 +502,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
       fillRef.current.color.copy(m.fill);
       fillRef.current.intensity = m.fillIntensity;
     }
+    setSkyLevel(m.hemiSky, m.hemiIntensity);
     if (hemiRef.current) {
       // Sky bounce (top) and ground bounce (bottom). STORM LIGHTNING (render/LightningDriver.jsx): the flash is sky
       // light, so it rides the hemisphere's sky term — as WHITE light added to it, not as intensity on the night sky's

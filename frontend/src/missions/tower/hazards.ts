@@ -1,6 +1,8 @@
 // hazards.ts: what hurts in the tower and is not alive: the bed of thorns on the library's far ceiling, at its place in
 // the tower's own frame, and the wave a stomp of the tortoise sends over the hall's floor.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { clayOf, shaped } from './clay.ts';
 import { plain } from './surfaces.ts';
 import { THORNS, ROOMS, inOctagon } from './plan.ts';
 import { TAU, clamp01, ease, seeded, turned, bar, laid, put, mesh } from './shapes.ts';
@@ -28,12 +30,16 @@ function thicket() {
     face.set([l * (50 + 60 * v), l * (112 - 52 * v), l * (66 + 60 * v), 255], o * 4);
     lean.set([128 - clamp01(0.5 + (high[y * N + wrap(x + 1)] - high[y * N + wrap(x - 1)]) * 2.4) * 200 + 100, 128 - clamp01(0.5 + (high[wrap(y + 1) * N + x] - high[wrap(y - 1) * N + x]) * 2.4) * 200 + 100, 215, 255], o * 4);
   }
+  return { face, lean };
+}
+function thicketOf({ face, lean }: ReturnType<typeof thicket>) {
+  const N = 256;
   const skin = (data: Uint8Array<ArrayBuffer>, space: THREE.ColorSpace) => { const t = new THREE.DataTexture(data, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.5, 0.5); t.colorSpace = space; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
   return new THREE.MeshStandardMaterial({ map: skin(face, THREE.SRGBColorSpace), normalMap: skin(lean, THREE.NoColorSpace), color: '#8E98B4', roughness: 0.65 });
 }
 
-/** The bed of thorns on the library's far ceiling, at its place in the tower, hanging toward -n. */
-export function buildThorns(): { group: THREE.Group; set: () => void } {
+/** The bed's shapes, and the picture of its depths. */
+export function thornsClay() {
   const rand = seeded(35), [x0, x1] = THORNS.x, [z0, z1] = THORNS.z, parts: THREE.BufferGeometry[] = [], DEEP = 0.7;
   const green = new THREE.Color('#2E6B3C'), violet = new THREE.Color('#6A3A78'), pale = new THREE.Color('#F2E2BC'), red = new THREE.Color('#E0322E'), c = new THREE.Color();
   const paint = (g: THREE.BufferGeometry, colour: (depth: number, i: number) => THREE.Color) => { // colour(depth 0..1, i) for each corner
@@ -46,7 +52,7 @@ export function buildThorns(): { group: THREE.Group; set: () => void } {
   // Built growing up from y = 0, turned over at the end. First its depths, a lumpy mat, so no floor shows through.
   const mat = new THREE.PlaneGeometry(x1 - x0, z1 - z0, 14, 16).rotateX(lying), mp = mat.getAttribute('position');
   for (let i = 0; i < mp.count; i++) { const edge = Math.abs(mp.getX(i)) > (x1 - x0) / 2 - 0.01 || Math.abs(mp.getZ(i)) > (z1 - z0) / 2 - 0.01; mp.setY(i, edge ? 0 : 0.05 + 0.24 * rand()); }
-  const bed = mesh([laid(mat.translate((x0 + x1) / 2, 0, (z0 + z1) / 2), 1.5)], plain('thicket', thicket), { cast: false });
+  const bed = laid(mat.translate((x0 + x1) / 2, 0, (z0 + z1) / 2), 1.5);
 
   const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), at = new THREE.Vector3(), along = new THREE.Vector3(), turn = new THREE.Quaternion();
   // A stem that starts at (x, z), rises to `high` and dives again, its thorns leaning along it.
@@ -89,8 +95,12 @@ export function buildThorns(): { group: THREE.Group; set: () => void } {
     const bud = turned([[0, -0.05], [0.05, -0.015], [0.066, 0.025], [0.05, 0.07], [0, 0.125]], 6, { lobes: 3, twist: 9, crease: 1.4 }), v = bud.getAttribute('uv');
     paint(put(bud, at.x, Math.min(at.y + 0.02, DEEP - 0.13), at.z, (rand() - 0.5) * 0.9, 0, (rand() - 0.5) * 0.9), (_, k) => c.copy(v.getY(k) < 0.06 ? green : red));
   });
-  const group = new THREE.Group(), turnedOver = new THREE.Group();
-  turnedOver.add(bed, mesh(parts, plain('bramble', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }))));
+  return { bed: clayOf(bed), bramble: clayOf(mergeGeometries(parts)), ...thicket() };
+}
+/** The bed of thorns on the library's far ceiling, at its place in the tower, hanging toward -n. */
+export function buildThorns(made = thornsClay()): { group: THREE.Group; set: () => void } {
+  const [z0, z1] = THORNS.z, group = new THREE.Group(), turnedOver = new THREE.Group();
+  turnedOver.add(mesh([shaped(made.bed)], plain('thicket', () => thicketOf(made)), { cast: false }), mesh([shaped(made.bramble)], plain('bramble', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }))));
   turnedOver.rotation.x = Math.PI; // about the bed's own middle, so it still covers the same floor
   turnedOver.position.set(0, THORNS.n, z0 + z1);
   group.add(turnedOver);

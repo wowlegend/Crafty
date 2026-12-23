@@ -1,7 +1,7 @@
 import { UI } from './theme/tokens.js';
 
-// The page head and noscript, the web manifest, the README lead and the GitHub About line are rendered
-// from this module by scripts/ci/public-face.mjs, and doc-currency fails when any of them drifts from it.
+// The game's public words and colours, for the tools that draw the icons and the share card (scripts/visual/make-icons.mjs,
+// media.mjs). index.html's head and the README say the same words by hand: change them together.
 export const BRAND = Object.freeze({
   name: 'Crafty',
   title: 'Crafty: a voxel action-RPG in your browser',

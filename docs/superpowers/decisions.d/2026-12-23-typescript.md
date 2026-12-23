@@ -23,6 +23,17 @@ And while files moved, from writing down what a thing can be:
   read as a cone with an arc of 0, so neither could land on a friend in a friendly battle, and a thrown axe left before a
   mission's power was asked, so the bell's Toll and the shrine's flash never came with an axe in hand.
 
+- the dragon's fall asked for `hurt:dragon`, which no bank holds, so it fell without a sound; and the crate panel handed its
+  volume to a parameter that is the speed, so a legendary's fanfare played slow and low.
+
+**A name that finds nothing fails in silence, so the names are types read off the thing they name.** `audio/voiceNames.ts` takes
+every sound from the banks themselves, the recorded bank's JSON included; a missing one fails where it is asked for. The
+dragon's voices are a `Record` of its moves, so a new move without a voice does not compile, and the test that looked is gone.
+Notices got the same (`NoticeKind`). Worth the same treatment next: items, talents, spells.
+
+**How a move is checked:** strip the types from the new file and compare it with the old one, line by line. What is left is
+what changed, and it fits on a page for thirty files.
+
 **Types that arrive with a name are what make this worth having.** `useGameStore` was `any` to the checker; the store, the event
 bus and `GameMethods` come first for that reason.
 

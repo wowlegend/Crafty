@@ -10,7 +10,7 @@ import { installWorldHold } from './_worldHold.js';
 //
 // tests/store/preCutSave.test.js proves the pass-through against the store in jsdom. This proves it through the real
 // browser's localStorage and the real save path: the frozen pre-cut world blob (tests/fixtures/pre-cut-save.json, see
-// that test's header for how it was written) is loaded the way the World Manager's Load button loads it
+// that test's header) is loaded the way the World Manager's Load button loads it
 // (MenuSystem.jsx -> loadWorldData), saved by the autosave's own action, and read back from localStorage.
 //
 // One costed mode (step 2, W1-H item 4) through real input: the mouse wheel picks the block, a right-click on the canvas
@@ -135,7 +135,7 @@ test.describe('the Cut', () => {
       const g = () => window.useGameStore.getState();
       save.progression.futureField = { nested: [1, 2], word: 'kept' };
       save.game_state.futureFlag = 'kept';
-      // Step 6: an empty stomach and a stack of meat, as a save could hold them (tests/store/hungerCut.test.js states the rule).
+      // Step 6: an empty stomach and a stack of meat, as a save could hold them (they leave the bag, and ride back in the save).
       save.progression.hunger = 0;
       save.player_data.inventory.blocks['Raw Beef'] = 4;
       g().loadWorldData(save);
