@@ -20,12 +20,13 @@ import { columnSurface } from '../../src/world/columnSurface.js';
 // reached into its shore-ramp share (world/heightAt.js riverAt); the home valley's two kept theirs. On, natural ground
 // is one smooth surface and only what was built or grown on it is cubes; two chunks meet without a crack, before and
 // after a dig on their seam. All four were retaken when the meadow's clumps (world/meadow.js) took the place of the grass
-// tops; (0, 0) again when they met the eased Hearth ground.
+// tops; (0, 0) again when they met the eased Hearth ground, and all but the treeless (-375, -375) when the woods were
+// planted by world/treePlanting.js.
 const TODAY = [
-  [2, -3, '3ff9a93fc479686d5c2eb5439e8ac146'],
-  [0, 0, 'f74fe835fed8aecb85734971374ae99f'],
+  [2, -3, '375ba81a859c4b80d85a3669c1558024'],
+  [0, 0, 'd5bfd4d02a1d808e21ae956f8c7d52b8'],
   [-375, -375, '51998b239af9bf48d052e51e76bbd29f'],
-  [2, 153, 'df31c834dfb9bba4ef4266b960029022'],
+  [2, 153, '2a8c60a3222da36b5d39dfe9b84be672'],
 ];
 // Natural ground's blocks (grass, dirt, stone, sand, snow, the ores): none of them is ever a cube on unbuilt land.
 const GROUND = new Set([1, 2, 3, 4, 5, 10, 11, 12, 13]);
@@ -171,7 +172,7 @@ describe('switch on: natural ground is one smooth surface', () => {
   beforeAll(fresh);
 
   it('natural ground is smooth vertices, and no cube face is drawn for it; what grows on it stays cubes', () => {
-    for (const [cx, cz] of [[2, -3], [-16, 25], [2, 153]]) {
+    for (const [cx, cz] of [[2, -3], [-16, 25], [3, 153]]) {
       const m = generate(cx, cz);
       const { colors: c } = m;
       let smooth = 0, cube = 0;
@@ -183,7 +184,7 @@ describe('switch on: natural ground is one smooth surface', () => {
       }
       expect(smooth, `chunk (${cx}, ${cz}): smooth vertices`).toBeGreaterThan(500);
       expect([...cubeTypes].filter((t) => GROUND.has(t)), `chunk (${cx}, ${cz}): ground drawn as cubes`).toEqual([]);
-      // What grows on it is drawn as its authored model (world/treeSpots.js) and collides as cubes, its own trimesh.
+      // What grows on it is drawn as a grown tree (world/treeSpots.js) and collides as cubes, its own trimesh.
       expect(m.trees.length, `SETUP: chunk (${cx}, ${cz}) has trees`).toBeGreaterThan(0);
       expect(m.treeShape && m.treeShape.indices.length, `chunk (${cx}, ${cz}): its trees collide`).toBeGreaterThan(0);
     }
