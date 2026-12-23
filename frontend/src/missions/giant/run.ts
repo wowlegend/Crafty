@@ -603,6 +603,15 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       if (!rested()) { kit.say('giant.again.asleep'); return true; }
       return request('giant.wake', {});
     },
+    /** The hill it sleeps as, for the pup at its player's heels and whatever else walks there. */
+    stepsAt(x: number, z: number, feet: number) {
+      const s = site();
+      if (!s || fight() || Math.abs(x - s.x) > 32 || Math.abs(z - s.z) > 32) return null;
+      const { r } = shellAt(x - s.x, z - s.z), top = hollow && r < 3.2 ? 14.72 : heightAt(r);
+      if (top === -Infinity) return null;
+      // A cliff is a wall from its foot, and not a slope that steps up it a hand's breadth at a time.
+      return r > 3.2 && s.floor + heightAt(r - 0.4) - feet > 1.4 ? Infinity : s.floor + top;
+    },
     swing(p: Xyz, dir: Xyz, heavy = false) {
       const f = fight();
       if (!f || !site()) return false;

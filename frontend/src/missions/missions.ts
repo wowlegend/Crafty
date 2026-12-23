@@ -120,7 +120,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     stones: again.stones,
     mend, ring,
     deck: () => missionRuns().giant?.deck ?? null,
-    stepsAt: (x, z) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z),
+    stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,
     catches: () => all.some((run) => run.catches?.()),
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show.
