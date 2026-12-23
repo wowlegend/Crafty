@@ -7,7 +7,7 @@ import { again, dropBodies, fling, isLoose } from './bodies.ts';
 import { AWAKE_MS, awake, build, wears, woken } from './build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from './caster.ts';
 import { dropCarry } from './carry.ts';
-import { breakIt, grow, lightUp, mayHold, nearest, setWoken, world } from './deeds.ts';
+import { breakIt, grow, lightUp, mayHold, nearest, world } from './deeds.ts';
 import type { Cast } from './elements.ts';
 import { clearFields } from './fields.ts';
 import { FAMILIES, PLACES, familyOf, placeOf, runeOf, type Family, type Place, type Rune } from './runes.ts';
@@ -121,7 +121,6 @@ export function awaken(): boolean {
   if (becomesBeast(build.heart) || (S().beastFormActive && GameMethods.roar)) return GameMethods.roar!();
   if (!S().spendEmber?.(100)) { notifyDenied('no-ember'); return false; }
   Object.assign(awake, { heart: build.heart, from: worldNow(), until: worldNow() + AWAKE_MS });
-  setWoken(awake.until);
   const b = me(), el = bladeHolds() ?? 'storm';
   if (b) {
     const at = { x: b.x, y: b.y - 0.85, z: b.z };

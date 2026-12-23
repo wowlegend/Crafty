@@ -34,7 +34,7 @@ const { MANA } = await import('../../src/powers/caster.ts');
 const { canLift } = await import('../../src/powers/bodies.ts');
 const { QUICK_SHARE } = await import('../../src/powers/elements.ts');
 const { playerBlow } = await import('../../src/utils/combat.ts');
-const { lightUp } = await import('../../src/powers/deeds.ts');
+const { breakIt, lightUp } = await import('../../src/powers/deeds.ts');
 const { burning, iced } = await import('../../src/powers/states.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');
 const { COST, HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
@@ -417,4 +417,17 @@ it('a quick spell takes what the gear page says of it', () => {
     ecs.remove(e);
     run(400);
   }
+});
+
+it('a player who falls with their Heart awake fills the fire again as soon as they rise', () => {
+  act(() => useGameStore.setState((s) => ({ ember: 100, runeBook: { ...s.runeBook, won: ['prism'], heart: 'prism' } })));
+  const burn = () => { const e = mob('zombie', 0, -4); lightUp(e, 'fire'); const { ember } = S(); act(() => breakIt(e, { x: 0, z: -1 })); return S().ember - ember; };
+  act(() => GameMethods.powers.awaken());
+  run(500);
+  expect(burn(), 'an awakened Heart pays for itself').toBe(0);
+  act(() => useGameStore.setState({ isAlive: false }));
+  run(1000);
+  act(() => useGameStore.setState({ isAlive: true }));
+  run(100);
+  expect(burn()).toBeGreaterThan(0);
 });

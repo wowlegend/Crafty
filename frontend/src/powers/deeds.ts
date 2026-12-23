@@ -16,6 +16,7 @@ import { playerBlow } from '../utils/combat.js';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { KIND, type Element, type Tint } from './elements.ts';
 import { fling, hang, heightOf } from './bodies.ts';
+import { woken } from './build.ts';
 import { goesOff, sound } from './weight.ts';
 import { later, lay, middle, show } from './stage.ts';
 import { burst, struck, touch, type By, type Hurt, type Meeting, type Way, type World } from './states.ts';
@@ -51,11 +52,9 @@ const FILL: Partial<Record<Meeting, number>> = { steam: 3, thaw: 5, ice: 4, run:
 /** Two elements in one body, which the Journal asks for once; a chain of them is told as one. */
 const MEETS: ReadonlySet<string> = new Set<Meeting>(['steam', 'thaw', 'ice', 'run', 'blast']);
 let metAt = -Infinity;
-let wokenUntil = 0;
-export const setWoken = (until: number) => { wokenUntil = until; };
 function fillHeart(what: Meeting) {
   const n = FILL[what];
-  if (!n || worldNow() < wokenUntil) return;
+  if (!n || woken()) return;
   const share = lastFilled.what === what ? 0.5 ** Math.min(3, ++lastFilled.n) : 2;
   if (lastFilled.what !== what) { lastFilled.what = what; lastFilled.n = 0; }
   useGameStore.getState().gainEmber?.(n * share);
