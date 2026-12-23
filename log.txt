@@ -1,0 +1,7 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... maps, 45 s: 6153 steps, {"at":[109.8,42.4,-289.8],"health":"375/375","alive":true,"level":11,"coins":1897,"day":true,"night":4,"story":{"index":5,"accepted":true,"done":true},"missionHere":null,"foes":[],"panel":[]}
+STOP maps (303 s played in 70 s) {} {"steps":9183,"swings":178,"casts":35,"dodges":36,"heavies":4,"roars":1,"jumps":20,"metres":2479}
+::error title=The robot stopped at "maps" (keys)::waited 3 s for a piece of the map from the wreck's strongbox | {"at":[-222.3,30.6,-661.1],"health":"375/375","alive":true,"level":11,"coins":1901,"day":true,"night":4,"story":{"index":5,"accepted":true,"done":true},"missionHere":"maps","goal":"mission.maps.go.box","record":{"heard":true,"seen":true,"wreck":true,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys): 1 of 3 legs, 5 min of play in 1.2 min; stopped at "maps"

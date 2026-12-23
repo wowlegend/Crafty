@@ -1,0 +1,42 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.1504000000000234,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "maps",
+   "ok": false,
+   "error": "waited 3 s for a piece of the map from the wreck's strongbox | {\"at\":[-222.3,30.6,-661.1],\"health\":\"375/375\",\"alive\":true,\"level\":11,\"coins\":1901,\"day\":true,\"night\":4,\"story\":{\"index\":5,\"accepted\":true,\"done\":true},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.box\",\"record\":{\"heard\":true,\"seen\":true,\"wreck\":true,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 303.039,
+   "real": 70.11240000000002,
+   "did": {
+    "steps": 9183,
+    "swings": 178,
+    "casts": 35,
+    "dodges": 36,
+    "heavies": 4,
+    "roars": 1,
+    "jumps": 20,
+    "metres": 2479
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/maps-keys.jpg"
+  }
+ ],
+ "turned": []
+}
