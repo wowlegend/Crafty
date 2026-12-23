@@ -38,11 +38,11 @@ import { drainKnockback } from '../../src/game/captureRest.js';
  *   M11 allies set y from the column top again   M12 the leg IK reaches for the column top again (both structural)
  *   (R7.9, spells and drops:) P1 projectileGrounded reads the column top (a cast under a canopy bursts at the
  *   muzzle)  P2 plausible-wrong: the point query asks a mob's headroom  P3 the orb stepper drops its own y
- *   P4 EnhancedMagicSystem on the column top (structural)  P5 loot on the column top (structural)
+ *   P5 loot on the column top (structural)
  *   P6 a point buried past reach answers Infinity (an orb falls through the pillar)  P7 the bounce writes an
  *   Infinity floor — SURVIVED the first time (P6 made it unreachable through floorUnderPoint); pinned directly
  *   S1 advanceProjectile in one step (a slow frame tunnels the wall)  S2 plausible-wrong: grounded checked only
- *   at the end of the frame  S3 EnhancedMagicSystem moves the spell in one unchecked step again (structural)
+ *   at the end of the frame
  *
  * BLIND SPOTS: a point exactly on a column seam (x + 0.1 a whole number) reads both columns' faces (measure zero for
  * float positions); spawn placement still reads the column top (a mob can SPAWN on a canopy;

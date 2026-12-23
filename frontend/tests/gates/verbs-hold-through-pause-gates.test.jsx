@@ -79,7 +79,7 @@ const saved = useGameStore.getState();
 const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
 const CLEAR = {
   ...closed, victoryPending: false, isWebGLContextLost: false, isCaptureMode: false, isAlive: true,
-  beastFormActive: false, activeBeastForm: null, beastCharging: false, voidhandHeld: false, heldPhantom: null, imbueArmed: false,
+  beastFormActive: false, activeBeastForm: null, beastCharging: false, voidhandHeld: false, heldPhantom: null,
 };
 const TALENTS = { wildheart_roar: 1, voidhand_grasp: 1 };
 beforeEach(() => {

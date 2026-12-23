@@ -18,7 +18,6 @@ import { Player } from './Components';
 import { PositionTracker } from './systems/PositionTracker';
 import { BootSettle } from './systems/BootSettle.jsx';
 import { MinecraftWorld } from './world/Terrain';
-import { EnhancedMagicSystemInWorld } from './EnhancedMagicSystem';
 import { ArmsSlot } from './arms/ArmsSlot.jsx';
 import { PowersSlot } from './powers/PowersSlot.tsx';
 import { NPCSystem } from './SimplifiedNPCSystem';
@@ -422,7 +421,6 @@ export const GameScene = React.memo(function GameSceneRender({
             {/* After the world and the player: the boot's attempt is taken back on the world's first frame. */}
             <BootSettle />
 
-            <EnhancedMagicSystemInWorld />
             <ArmsSlot />
             <PowersSlot />
 

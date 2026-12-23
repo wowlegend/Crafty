@@ -28,6 +28,9 @@ export interface SoulbindState { channeling: boolean; channelStart: number; targ
 /** What every channel's tick reads: the input live, the player alive, and the bar holding the price now. */
 interface ChannelTick { active: boolean; alive: boolean; now: number; canPay: boolean }
 export interface SnareTick extends ChannelTick { snareEdge: boolean; canSnare: boolean; targetId: EntityId | null }
+/** How long the snare still rests, for the button's sweep. */
+export const snareRest = ({ cooldownUntil }: SoulbindState, now: number) => ({ ready: cooldownUntil <= now, remaining: Math.max(0, cooldownUntil - now), duration: SNARE_COOLDOWN_SEC });
+
 export type SnareAction = 'none' | 'startChannel' | 'short' | 'channelBreak' | 'bind' | 'unpaid' | 'cancel';
 
 export function makeSoulbindState(): SoulbindState {

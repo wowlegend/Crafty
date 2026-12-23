@@ -132,14 +132,3 @@ export const SPELL_COLORS = {
     lightning: MAGIC.lightning,
     arcane: MAGIC.arcane,
 };
-
-export const SPELL_MANA_COSTS = {
-    fireball: 15,
-    iceball: 12,
-    lightning: 25,
-    arcane: 18,
-};
-
-// (A dead re-export of solveMeleeDamage / solveSpellDamage / mitigateDamage from utils/combat lived
-// here. Components.jsx and EnhancedMagicSystem.jsx both import them from utils/combat directly, so
-// this barrel offered a second path to the same three functions that nothing used.)

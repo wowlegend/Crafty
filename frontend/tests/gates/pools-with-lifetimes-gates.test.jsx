@@ -370,12 +370,10 @@ describe('the audit gate: the player 600 m away for ten simulated minutes', () =
 
     const zones = makeZoneRegistry();
     let zoneNow = 0;
-    const kinds = ['burning', 'frozen', 'conductive', 'resonant'];
     let zoneCasts = 0;
     const castZone = () => {
-      // Positions spread far apart so the dedupe does not merge them, and kinds that do not annihilate each other:
-      // the registry is filled to its cap and held there by casts, evicting.
-      spawnZone(zones, { kind: kinds[zoneCasts % 3 === 0 ? 0 : 2], pos: { x: (zoneCasts % 40) * 9, y: 50, z: 0 } }, zoneNow);
+      // Far enough apart that none renews another: the registry is filled to its cap and held there, evicting.
+      spawnZone(zones, { x: (zoneCasts % 40) * 9, y: 50, z: 0 }, zoneNow);
       zoneCasts += 1;
     };
     for (let i = 0; i < ZONE_BOUND + 2; i++) { castZone(); zoneNow += 1; }

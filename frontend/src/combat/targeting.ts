@@ -26,7 +26,7 @@
  * `isNPC` is the exact key: it is set in exactly one place (`world/npcSpawn.js:25`) and only on the
  * four hub NPCs. Wild `villager`-type Settlers do not carry it.
  */
-import type { EntityId, Mob } from '../ecs/entity.ts';
+import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { bodySizeOf } from '../game/mobSlide.ts';
 import type { FloorAt } from '../game/mobFloor.ts';
@@ -100,18 +100,13 @@ export function damageableInCone(entities: readonly Mob[] | null | undefined, pl
  * to hold first. A fireball aimed dead at a zombie standing in front of a cow would resolve against
  * the COW if the cow was inserted first. Projectile hit-resolution must be a nearest-hit test.
  *
- * B8 (arcane pierce): `excludeIds` skips entities a piercing projectile has ALREADY hit, so it pierces to
- * DISTINCT targets. Without it, a pierced projectile stays inside the hit mob's radius and re-resolves
- * against the SAME nearest mob every frame — the "pierce 3 targets" arcane spell triple-hit ONE target
- * (3x damage, 3x lifesteal, zero pierces). Absent/empty excludeIds -> unchanged single-hit behaviour.
  * With `floorAt` (the store's getMobFloor) one behind a wall is out of reach, however near.
  */
-export function nearestDamageable(entities: readonly Mob[] | null | undefined, pos: Point, range = 3, excludeIds: ReadonlySet<EntityId> | null = null, floorAt: FloorAt | null = null): Mob | null {
+export function nearestDamageable(entities: readonly Mob[] | null | undefined, pos: Point, range = 3, floorAt: FloorAt | null = null): Mob | null {
   let best: Mob | null = null;
   let bestDist = Infinity;
   for (const e of entities || []) {
     if (!canPlayerDamage(e) || !e.position) continue;
-    if (excludeIds && excludeIds.has(e.id)) continue;
     const dx = e.position.x - pos.x;
     const dy = e.position.y - pos.y;
     const dz = e.position.z - pos.z;

@@ -13,7 +13,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods, type DamageKind } from '../GameMethods.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { requestZone } from '../game/elemancerChannel.ts';
+import { requestZone } from '../game/elementZones.ts';
 import { freezeMob } from '../game/frost.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { HITSTOP } from '../game/trauma.ts';
@@ -142,7 +142,7 @@ export function stepBeastPower(dt: number, camera: THREE.Camera) {
       dragonToo(mine, p, power.reach, dealt * power.mult * 1.4);
       if (form === 'fire' && age >= mine.next) {
         mine.next = age + 110;
-        requestZone({ kind: 'burning', pos: { x: p.x, y: p.y - 0.9, z: p.z } });
+        requestZone({ x: p.x, y: p.y - 0.9, z: p.z });
         const { color } = sparkFor('fireball', true);
         s.triggerGPUSparks?.(new THREE.Vector3(p.x, p.y, p.z), color, 26, 'fireball', _look.set(-mine.dx, 0.4, -mine.dz));
       }

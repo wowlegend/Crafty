@@ -33,8 +33,8 @@ export function touchBottomInsetPx(h: number): number {
   return Math.round(0.11 * h) + 170;
 }
 /**
- * Every edge of the frame stays at least this far (px) from the screen centre, where the crosshair and the imbue tell
- * sit. On touch the bottom inset exceeds half the height below about 436 px (every landscape iPhone), so without this
+ * Every edge of the frame stays at least this far (px) from the screen centre, where the crosshair
+ * sits. On touch the bottom inset exceeds half the height below about 436 px (every landscape iPhone), so without this
  * the frame's bottom edge rises above the centre and a windup behind the player draws its chevron ON the crosshair.
  * Where the insets do not fit, the frame gives way toward the HUD and the controls, never toward the centre.
  */

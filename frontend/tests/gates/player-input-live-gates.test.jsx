@@ -10,7 +10,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
  *
  * The input gate (getInput().active) stays up under two openers: a chest opened from the world on touch (there is no lock
  * to lose) and VICTORY, a store write under a held lock. So the Player's frame reads isInputLive once, and the five Aspect
- * machines (roar, grab, snare, fuse, imbue) and the walk, jump and dodge all take that answer, not the gate. This mounts
+ * machines (roar, grab, snare, fuse) and the walk, jump and dodge all take that answer, not the gate. This mounts
  * the real Player with the real Rapier, as tests/gates/player-view-hold-gates.test.jsx does (R3F stubbed so the test drives
  * the frame callback; a floor, a kinematic capsule and the loop's own character controller), stands the player on the
  * floor, raises the gate, and then, for each covering surface (every PANEL_FLAG, VICTORY and the lost-context panel, each
@@ -97,7 +97,7 @@ const saved = useGameStore.getState();
 const closed = Object.fromEntries(PANEL_FLAGS.map((f) => [f, false]));
 const CLEAR = {
   ...closed, victoryPending: false, isWebGLContextLost: false, isCaptureMode: false, isAlive: true,
-  beastFormActive: false, activeBeastForm: null, beastCharging: false, voidhandHeld: false, heldPhantom: null, imbueArmed: false,
+  beastFormActive: false, activeBeastForm: null, beastCharging: false, voidhandHeld: false, heldPhantom: null,
 };
 const allies = [];
 beforeEach(() => {
@@ -139,7 +139,7 @@ function standPlayer() {
 
 // Each verb: what it needs beyond the raised gate, and what it did. A movement verb returns metres moved; an Aspect verb
 // returns whether it started.
-const TALENTS = { wildheart_roar: 1, voidhand_grasp: 1, soulbind_snare: 1, elemancer_imbue: 1 };
+const TALENTS = { wildheart_roar: 1, voidhand_grasp: 1, soulbind_snare: 1 };
 const VERBS = {
   walk: { min: 0.5, run: () => { const a = at(); setIntent('moveF', true); frames(20); setIntent('moveF', false); return planar(a, at()); } },
   jump: { min: 0.2, run: () => { const y0 = at().y; let top = y0; setIntent('jump', true); for (let i = 0; i < 12; i++) { frame(); top = Math.max(top, at().y); } return top - y0; } },
@@ -170,7 +170,6 @@ const VERBS = {
       return readSnareState().channeling;
     },
   },
-  imbue: { run: () => { setIntent('imbue', true); frames(2); return useGameStore.getState().imbueArmed; } },
 };
 
 const SURFACES = [

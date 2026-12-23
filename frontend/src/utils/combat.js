@@ -23,27 +23,6 @@ export const spellHit = (stats, base) => Math.round(base * (1.0 + (stats.intelle
 /** What the light blow of the player of store state `s` is worth now with no critical: what a power scales with. */
 export const playerBlow = (s) => getWeaponBaseDamage(s.equipment?.weapon, s.weaponTemper) + (s.getEffectiveAttributes?.().strength || 10) * 1.5;
 
-// `_spellType` is retained in the signature and deliberately unused: EnhancedMagicSystem.jsx:204 passes it
-// positionally, and its only reader was the element-colour ladder removed with the dead `color` field.
-// Dropping the parameter would silently change the arity of a call site that still supplies three args.
-export const solveSpellDamage = (attackerStats, baseSpellDmg = 20, _spellType = 'fireball') => {
-    const agility = attackerStats.agility || 10;
-    const finalDmg = spellHit(attackerStats, baseSpellDmg);
-    const critChance = Math.min(0.50, 0.05 + (agility * 0.003));
-    const isCrit = CRIT() < critChance;
-    
-    // NO `color` HERE. This used to return a per-element hex, read by nothing: both production callers
-    // destructure damage/isCrit only (Components.jsx:235, EnhancedMagicSystem.jsx:204). Worse, the four
-    // hexes were a SECOND palette that disagreed with the canonical one in src/theme/tokens.js on every
-    // entry — fire #FF4500 against MAGIC.fire #FF7A3C, ice #00BFFF against #6FC8FF, lightning #FFD700
-    // against #FFE066, arcane #9932CC against #B36BFF. A damage solver is not a palette; the renderer
-    // reads MAGIC. Removed rather than corrected, so there is one source of element colour and not two.
-    return {
-        damage: isCrit ? Math.round(finalDmg * 1.8) : finalDmg, // finalDmg is already rounded (L20); only crit needs re-rounding
-        isCrit
-    };
-};
-
 export const mitigateDamage = (targetStats, incomingDmg) => {
     const armor = targetStats.armor || 0;
     const dr = armor / (armor + 100);

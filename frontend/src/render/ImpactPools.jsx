@@ -2,7 +2,7 @@
 // (scorch, frost, violet scorch or void, and the ring that runs out over the ground) and the debris cubes. Each mesh is
 // hidden while it holds nothing live, so an idle world pays no draw for either. The pools are module state, so the
 // spell system spawns into them from its own handler with no React state and no re-render; the meshes read them each
-// frame. Lazy with the spell chunk (render/spellVfx.jsx), mounted inside EnhancedMagicSystem's group.
+// frame. Lazy with the spell chunk (render/spellVfx.jsx), mounted by net/ui/FriendSpells.tsx.
 import React, { useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -33,7 +33,7 @@ export function impactPoolsLive() {
   return { marks: poolLive(marks, now), debris: poolLive(debris, now) };
 }
 
-/** The pools' clock. EnhancedMagicSystem drives it with its own frame delta, which is the world's and 0 in capture. */
+/** The pools' clock. net/ui/FriendSpells.tsx drives it with its own frame delta, which is the world's and 0 in capture. */
 export function advanceImpactPools(ms) { now += ms; }
 
 /** @internal Tests only: the live marks and rings, where they lie. */

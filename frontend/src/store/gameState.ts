@@ -178,7 +178,7 @@ interface Filled {
   gainRune?: (rune: Rune, tiers?: number) => void;
   activeBeastForm: Element | null;
   heldPhantom: { color: string } | null;
-  abilityCooldowns: { grab: AbilityCooldown | null; snare: AbilityCooldown | null; roar: AbilityCooldown | null; imbue: AbilityCooldown | null; dodge: AbilityCooldown };
+  abilityCooldowns: { snare: AbilityCooldown | null };
   squad: Ally[];
   /** The storm pup, or null before its mission gave it. */
   pup: Pup | null;
@@ -281,7 +281,6 @@ interface Filled {
 
   // Spells, sounds and effects
   activeSpell: SpellId;
-  castSpell: Published<(spell?: SpellId) => boolean | undefined>;
   /** A sound at a place in the world, muffled by the walls between (render/SpatialAudioController.jsx). */
   playSpatialSound: PlaySpatial | null;
   playAttackSounds: Published<(heavy: boolean) => void>;
@@ -375,11 +374,9 @@ interface Takes {
   enterBeastForm: [element: Element];
   setVoidhandHeld: [on: boolean];
   setHeldPhantom: [phantom: Filled['heldPhantom']];
-  setImbueArmed: [on: boolean];
   setAbilityCooldowns: [cooldowns: Filled['abilityCooldowns']];
   setTargetEntity: [target: Filled['targetEntity']];
   setActiveSpell: [spell: SpellId];
-  getSpellStats: [spell: SpellId];
   setBuildingMode: [mode: string];
   setBuildSize: [size: number];
   setSelectedBlock: [block: string];

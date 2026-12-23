@@ -1,4 +1,4 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ENERGY_PROFILE, _defaultEnergy } from '../game/spellVisualProfiles';
@@ -15,10 +15,6 @@ const FIRE_TEARDROP = buildFireTeardrop();
 const ICE_SHARDS = buildIceShards();
 
 // Shared scratch objects for the stretch-billboard trail math (avoid per-frame allocs).
-// Defined HERE, in the module that uses them: they were orphaned in EnhancedMagicSystem
-// during the iter-152 spellVfx extraction, throwing `_trailDir is not defined` EVERY frame a
-// spell projectile rendered (live + capture) — a broken-main hidden by the stale-diff hole.
-// An extraction moves every dependency of the code it moves.
 const _trailDir = new THREE.Vector3();
 const _trailMid = new THREE.Vector3();
 const _trailQuat = new THREE.Quaternion();
@@ -55,10 +51,8 @@ const FORK_LINES = Array.from({ length: 4 }, (_, i) => ({
   len: 0.8 + Math.abs(seededUnit(i + 29)) * 0.6,
 }));
 
-// Spell-VFX render group (S3 de-monolith from EnhancedMagicSystem): the projectile / core / impact-pop /
-// cast-telegraph / chain-arc / wand renderers. EMS imports the 4 it renders directly (EnhancedSpellProjectile,
-// SpellImpactPop, CastTelegraph, ChainArc); SpellProjectileCore is internal (used by EnhancedSpellProjectile);
-// MagicWand is exported (Components -> playerRender uses it).
+// A friend's spell as net/ui/FriendSpells.tsx shows it: the projectile, its impact and the telegraph at the hand.
+// SpellProjectileCore is internal.
 const EnhancedSpellProjectile = React.memo(({ projectile }) => {
   const groupRef = useRef();
   const trailRef = useRef();
@@ -655,34 +649,9 @@ const CastTelegraph = React.memo(({ telegraph }) => {
   );
 });
 
-// Chain-lightning ARC — a short-lived additive jagged polyline between two chained targets (the signature
-// inter-target bolt that was missing; applyChainLightning only dealt damage per hop). Geometry is static
-// (game/chainArc.chainArcPoints, deterministic); only opacity fades by age via a ref (GLI-clean, no per-
-// frame React state). Capture-safe: EMS freezes age at 0 in capture AND no chain is cast there (chainArcs
-// stays empty), so it never perturbs a baseline. `arc` = { id, points: flat number[], color, age, maxAge }.
-const ChainArc = React.memo(({ arc }) => {
-  const matRef = useRef();
-  const positions = useMemo(() => new Float32Array(arc.points), [arc.points]);
-  useFrame(() => {
-    if (!matRef.current) return;
-    const progress = Math.min(1, arc.age / arc.maxAge);
-    matRef.current.opacity = 0.9 * (1 - progress); // fade out over the arc's short life
-  });
-  return (
-    <line>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <lineBasicMaterial ref={matRef} color={arc.color || '#FFE066'} transparent opacity={0.9}
-        blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
-    </line>
-  );
-});
-
-// The chunk's name, an inline literal only this module carries: scripts/ci/bundle-budget.mjs finds it in one lazy chunk
-// and none at boot (EnhancedMagicSystem.jsx fetches this module after boot).
+// An inline literal only this module carries: scripts/ci/bundle-budget.mjs finds it in one lazy chunk (the friends') and none at boot.
 EnhancedSpellProjectile.displayName = 'crafty:spell-vfx';
 
-export { EnhancedSpellProjectile, SpellImpactPop, CastTelegraph, ChainArc };
+export { EnhancedSpellProjectile, SpellImpactPop, CastTelegraph };
 // The ground's half of an impact (the mark, the ring, the debris), lazy with the rest of the spell look.
 export { ImpactPools, spawnImpact, advanceImpactPools } from './ImpactPools.jsx';

@@ -26,18 +26,16 @@ interface Methods {
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;
-  /** Set it alight: `dps` for `secs` (EnhancedMagicSystem.jsx). */
+  /** Set it alight: `dps` for `secs` (systems/BurnSystem.tsx). */
   burnMob(id: EntityId, secs: number, dps: number): void;
   /** Lets a beast form's own power go (arms/beastPower.ts): false while the last one rests. */
   /** Puts a relic just picked up where it does the most (arms/relicPowers.ts): false when it is not up yet. */
   takeRelic(name: string): boolean;
   /** Voidhand's hand on a monster (arms/voidGrip.ts); each answers false when there is none to take or to let go. */
   voidGrip: { seize(camera: unknown): boolean; release(camera: unknown, slam?: boolean): boolean; drop(): void };
-  /** What an imbued spell of zone `kind` brings down at `pos` (arms/cataclysm.ts). */
-  cataclysm(kind: string, pos: { x: number; y: number; z: number }): void;
   beastPower(form: string, dealt: number, camera: unknown): boolean;
   /** The nearest mob a shot at `pos` hits. */
-  checkMobCollision(pos: Point, range?: number, excludeIds?: ReadonlySet<EntityId> | null): Mob | null;
+  checkMobCollision(pos: Point, range?: number): Mob | null;
   checkMobsInMeleeCone(playerPos: Point, lookDir: Point, range?: number, angleRad?: number): Mob[];
 
   // systems/_npcShared.js, SimpleExperienceSystem.jsx
