@@ -1,0 +1,21 @@
+ok   title (0 s played in 1 s) {} {"steps":2}
+ok   first fight (26 s played in 12 s) {} {"steps":790,"swings":12,"casts":11,"dodges":1,"roars":1,"jumps":2,"metres":147}
+ok   first errand (2 s played in 0 s) {"level":4,"coins":86,"at":"11","left":16} {"steps":51,"metres":15}
+ok   mine and forge (9 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":null} {"steps":279,"metres":56}
+ok   watchtower (7 s played in 1 s) {"metres":28,"steps":61,"health":215} {"steps":203,"metres":59}
+ok   first night (385 s played in 52 s) {"night":1,"level":5,"flameLow":1,"lit":true} {"steps":11667,"swings":27,"casts":18,"dodges":1,"jumps":5,"metres":448}
+ok   save and reload (20 s played in 9 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[9,7],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":104,"falls":1,"metres":3}
+       15s fell: {"at":[8.9,52.9,7],"health":"0/235","alive":false,"level":5,"coins":167,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (68 s played in 11 s) {"metres":113,"level":6} {"steps":2070,"casts":4,"metres":267}
+ok   bell (116 s played in 26 s) {"walked":144,"level":7,"picks":20,"falls":1} {"steps":3517,"swings":17,"casts":10,"dodges":1,"jumps":8,"metres":365}
+       122s walked 144 m to the bell
+ok   mirror (39 s played in 8 s) {"walked":169,"level":7,"falls":1} {"steps":1167,"swings":4,"casts":2,"heavies":1,"jumps":2,"metres":307}
+       251s walked 169 m to the mirror
+ok   pup (108 s played in 20 s) {"metres":375,"rode":318,"rodeFor":16} {"steps":3259,"swings":4,"casts":1,"roars":1,"jumps":15,"metres":976}
+ok   tower (120 s played in 38 s) {"walked":409,"level":9,"falls":1} {"steps":3637,"swings":16,"casts":5,"dodges":1,"roars":1,"jumps":1,"metres":637}
+       445s walked 409 m to the tower
+ok   captain (311 s played in 63 s) {"night":3,"level":9,"flameLow":1,"lit":true} {"steps":9415,"swings":7,"casts":15,"dodges":1,"jumps":9,"metres":785}
+ok   dragon (126 s played in 50 s) {"tries":1,"level":10,"weapon":null} {"steps":3806,"swings":59,"casts":15,"dodges":1,"roars":2,"jumps":7,"metres":1207}
+
+robot (touch): 15 of 15 legs, 22 min of play in 4.9 min
