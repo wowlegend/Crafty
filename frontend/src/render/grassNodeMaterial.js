@@ -1,26 +1,26 @@
 import {
   Fn, uniform, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, clamp, max, min, pow, sqrt,
-  smoothstep, cameraPosition, positionGeometry, cross, If, Loop, int,
+  smoothstep, positionGeometry, cross, If, Loop, int,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { BEND_SLOTS, INACTIVE as BEND_IDLE } from '../game/grassBend.js';
 import { GRASS_MAX } from '../world/coverTile.js';
 import { PATCH } from './grassPatch.js';
 import { windAt, windTime } from './windNode.js';
-import { coverReader, groundNormal, coverVaryings, CoverNodeMaterial } from './coverNodes.js';
+import { coverReader, groundNormal, coverVaryings, CoverNodeMaterial, eye } from './coverNodes.js';
 
 // The grass (render/grassPatch.js lays its blades out, render/GroundCover.jsx draws them): every blade is placed, grown,
 // bent and coloured in the vertex stage from the ground's own textures, so the field costs the CPU a list of patches.
 
 /** A blade's half-width at its root, metres. */
-const HALF_WIDTH = 0.026;
+const HALF_WIDTH = 0.017;
 /** How far a body presses the grass aside, metres. */
 export const PRESS_RADIUS = 1.5;
 
 const hash2 = (p) => fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))).mul(43758.5453));
 
 /** `u`: { near, end, slots }: the density's full reach, where the grass ends, and the bodies pressing it. */
-export function createGrassMaterial(textures) {
+export function createGrassNodeMaterial(textures) {
   const read = coverReader(textures);
   const slots = Array.from({ length: BEND_SLOTS }, () => new THREE.Vector3(BEND_IDLE, BEND_IDLE, BEND_IDLE));
   const u = { near: uniform(12), end: uniform(72) };
@@ -35,7 +35,7 @@ export function createGrassMaterial(textures) {
     const tuft = fract(hashes.x.add(own.x)).toVar();
     const blade = fract(hashes.y.add(own.y)).toVar();
     const xz = patch.add(foot.xy).toVar();
-    const away = xz.sub(cameraPosition.xz);
+    const away = xz.sub(eye.xz);
     const d = length(away).toVar();
 
     const shape = read.shape(xz).toVar();
@@ -80,7 +80,7 @@ export function createGrassMaterial(textures) {
     const h = high.mul(float(1).sub(pressed.mul(0.45)));
     // A curve that leaves the ground upright and arrives at the lean.
     const bow = t.mul(t);
-    const centre = vec3(xz.x, read.height(xz).sub(0.03), xz.y)
+    const centre = vec3(xz.x, read.height(xz).sub(0.05), xz.y)
       .add(up.mul(h.mul(t).mul(mix(float(1), rise, t))))
       .add(along.mul(h.mul(bow)));
 
@@ -89,7 +89,7 @@ export function createGrassMaterial(textures) {
     const own2 = vec2(lean2.y.negate(), lean2.x);
     const faced = select(dot(own2, across).lessThan(0), own2.negate(), own2);
     const wide = normalize(mix(faced, across, smoothstep(4, 22, d).mul(0.65).add(0.3))).toVar();
-    const w = float(HALF_WIDTH).mul(mix(0.75, 1.35, fract(blade.mul(3.7)))).mul(pow(share, -0.62)).mul(smoothstep(0, 0.25, grow));
+    const w = float(HALF_WIDTH).mul(mix(0.75, 1.35, fract(blade.mul(3.7)))).mul(pow(share, -0.64)).mul(smoothstep(0, 0.25, grow)).mul(mix(0.55, 1.15, smoothstep(0.1, 0.8, high)));
     const taper = pow(max(float(1).sub(t), 0), 0.62).mul(t.mul(0.5).add(0.85));
     const p = centre.add(vec3(wide.x, 0, wide.y).mul(side.mul(w).mul(taper)));
 
@@ -113,6 +113,6 @@ export function createGrassMaterial(textures) {
   });
 
   const material = new CoverNodeMaterial('grass', place);
-  material.userData = { u, slots };
+  material.userData = { u, slots, eye };
   return material;
 }

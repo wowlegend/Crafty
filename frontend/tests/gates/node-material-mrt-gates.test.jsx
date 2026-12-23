@@ -11,6 +11,7 @@ vi.mock('three/webgpu', async (importOriginal) => {
 });
 const { buildNodeMesh } = await import('./_nodeBuild.js');
 const { buildNodePostChain, transparentTargets } = await import('../../src/render/nodePostFx.jsx');
+const { createCoverMap } = await import('../../src/render/coverMap.js');
 const { LOADED_MASK_SIZE } = await import('../../src/world/loadedChunks.js');
 
 /**
@@ -27,6 +28,8 @@ const { LOADED_MASK_SIZE } = await import('../../src/world/loadedChunks.js');
 // Every module that exports a node material factory; a new one is built here without being listed.
 const MODULES = import.meta.glob(['../../src/**/*NodeMaterial.js', '../../src/render/outlineNode.jsx']);
 const ARGS = {
+  createGrassNodeMaterial: () => [createCoverMap().textures],
+  createCoverPropNodeMaterial: () => [createCoverMap().textures],
   createFarFieldNodeMaterial: () => [
     new W.DataTexture(new Uint8Array(LOADED_MASK_SIZE * LOADED_MASK_SIZE), LOADED_MASK_SIZE, LOADED_MASK_SIZE, W.RedFormat),
     new W.Vector2(),
@@ -57,7 +60,7 @@ describe('node materials under the WebGPU world pass', () => {
   it('finds every node material factory the game has', () => {
     expect(factories.map(([n]) => n).sort()).toEqual(expect.arrayContaining([
       'createSkyDomeNodeMaterial', 'createSparkNodeMaterial', 'createOutlineNodeMaterial', 'createMoteNodeMaterial',
-      'createRibbonNodeMaterial', 'createTerrainNodeMaterial', 'createOceanNodeMaterial', 'createMeadowNodeMaterial',
+      'createRibbonNodeMaterial', 'createTerrainNodeMaterial', 'createOceanNodeMaterial', 'createGrassNodeMaterial', 'createCoverPropNodeMaterial',
     ]));
   });
 

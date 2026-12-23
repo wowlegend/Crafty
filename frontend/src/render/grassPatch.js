@@ -3,11 +3,11 @@
 // more blades, cut into more pieces; blade i stands in the same place at every level, so as the camera walks a blade
 // only narrows, widens or sinks away and never jumps. Pure: render/grassNodeMaterial.js reads the attributes.
 
-export const PATCH = 8;
+export const PATCH = 4;
 
 /** The levels: from `from` metres (a patch's nearest point) a blade has `cuts` segments. */
 export const LEVELS = Object.freeze([
-  { from: 0, cuts: 5 }, { from: 9, cuts: 3 }, { from: 17, cuts: 3 }, { from: 27, cuts: 2 }, { from: 40, cuts: 1 }, { from: 56, cuts: 1 },
+  { from: 0, cuts: 5 }, { from: 5, cuts: 3 }, { from: 13, cuts: 3 }, { from: 22, cuts: 2 }, { from: 34, cuts: 1 }, { from: 52, cuts: 1 },
 ]);
 
 /** The share of a patch's blades standing `d` metres away: all of them inside `near`, then as the blades' size on screen falls. */

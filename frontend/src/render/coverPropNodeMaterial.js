@@ -1,15 +1,14 @@
 import {
-  Fn, uniform, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross,
-  cameraPosition, positionGeometry,
+  Fn, uniform, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry,
 } from 'three/tsl';
 import { windAt, windTime } from './windNode.js';
-import { coverReader, coverVaryings, CoverNodeMaterial, nightShare } from './coverNodes.js';
+import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.js';
 
 // The one material of everything that stands on the land besides grass (render/coverModels.js): each thing is turned,
 // leaned, tinted and swayed in the vertex stage from the twelve floats the terrain worker gave it (world/coverKinds.js
 // PROP_STRIDE), and shrinks away over the last of its kind's reach.
 
-export function createPropMaterial(textures) {
+export function createCoverPropNodeMaterial(textures) {
   const read = coverReader(textures);
   const reach = uniform(60).onObjectUpdate(({ object }) => object.userData.reach);
   const share = uniform(1).onObjectUpdate(({ object }) => object.userData.share);
@@ -18,7 +17,7 @@ export function createPropMaterial(textures) {
     const at = attribute('iAt', 'vec4'), stand = attribute('iStand', 'vec4'), dye = attribute('iDye', 'vec4');
     const paint = attribute('color', 'vec4'), fx = attribute('aFx', 'vec4');
     const seed = stand.w;
-    const d = length(at.xz.sub(cameraPosition.xz)).add(seed.mul(5)).toVar();
+    const d = length(at.xz.sub(eye.xz)).add(seed.mul(5)).toVar();
     const grow = float(1).sub(smoothstep(reach.mul(0.84), reach, d)).mul(select(seed.lessThanEqual(share), float(1), float(0)));
     const size = at.w.mul(grow).toVar();
 
@@ -50,5 +49,6 @@ export function createPropMaterial(textures) {
   });
 
   const material = new CoverNodeMaterial('cover props', place);
+  material.userData = { eye };
   return material;
 }

@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
-import { HEARTH_RADIUS, HEARTH_Y, HEARTH_CLEAR, HUB_PAD, hearthDistance } from '../../src/world/homeAnchor.js';
+import { HEARTH_RADIUS, HEARTH_Y, HEARTH_CLEAR, HUB_PAD, hearthDistance, outpostDistance } from '../../src/world/homeAnchor.js';
 import { TREE_STRIDE } from '../../src/world/treeKinds.js';
 import { STEP_UP } from '../../src/game/localPath.js';
-import { ORIGIN_STRIDE, HIDDEN_LAYER } from '../../src/world/meadow.js';
+import { PROP_STRIDE } from '../../src/world/coverKinds.js';
 import { columnFaces, floorInColumn, spawnGroundAt, SPAWN_SOLID_DEPTH } from '../../src/game/mobFloor.js';
 import { HUB_BUILDINGS } from '../../src/world/hubLayout.js';
 
@@ -194,23 +194,21 @@ describe("the Hearth's ground", () => {
     expect(near).toEqual([]);
   });
 
-  it('stands every meadow clump on the ground where it is drawn, none in the stone', () => {
-    let feet = 0, worst = 0, where = '';
+  it('keeps the pad, the terraces and the ground at their feet clear of everything that grows', () => {
+    let grass = 0;
+    const inside = (x, z) => outpostDistance(x, z) <= 0;
     for (const m of meshes.values()) {
-      if (!inner(m.cx, m.cz)) continue;
-      const o = m.meadow.origins;
-      for (let i = 0; i < o.length; i += ORIGIN_STRIDE) {
-        if (o[i + 3] >= HIDDEN_LAYER) continue;
-        // The highest surface of any kind: a clump under the pad's or a terrace's stone reads as far off as one in the air.
-        const off = Math.abs(o[i + 1] - topAt(o[i], o[i + 2]));
-        feet++;
-        if (off > worst) { worst = off; where = `(${o[i].toFixed(2)}, ${o[i + 2].toFixed(2)}) y ${o[i + 1].toFixed(2)} smooth ${topAt(o[i], o[i + 2], true).toFixed(2)} layer ${o[i + 3]}`; }
+      const { shape } = m.cover.tile;
+      for (let i = 0; i < 256; i++) {
+        const x = m.cx * 16 + (i % 16) + 0.5, z = m.cz * 16 + (i >> 4) + 0.5;
+        if (shape[i * 4 + 3] === 0) continue;
+        grass++;
+        expect(inside(x, z), `grass in the stone at ${x}, ${z}`).toBe(false);
       }
+      const { data } = m.cover.props;
+      for (let p = 0; p < data.length; p += PROP_STRIDE) expect(outpostDistance(data[p], data[p + 2]), 'something stands on the stonework').toBeGreaterThan(0.5);
     }
-    expect(feet, 'SETUP: clumps to stand').toBeGreaterThan(1000);
-    // On the eased ground and across a chunk's edge a clump stands on its chunk's own triangles or the blend; a grass
-    // blade over the bend by the stone once stood 0.4 to 0.8 m off it.
-    expect(worst, `clump at ${where}`).toBeLessThan(0.2);
+    expect(grass, 'SETUP: grass round the Hearth').toBeGreaterThan(500);
   });
 
   it('reads every column of the pad and the terraces as ground, and their inner columns as ground a mob may spawn on', () => {
