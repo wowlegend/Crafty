@@ -14,13 +14,13 @@ import { siteYaw } from '../sites.js';
 import { BEAM } from './site.ts';
 import { BOONS, boonNumber, held, isGold } from './boons.ts';
 import { shapesOf } from './icons.ts';
-import { STONES, drift, island, stones } from './rock.ts';
+import { STONES, drift, island, markAt, stones } from './rock.ts';
 import { VENT, type Offer, type RiftRun } from './run.ts';
 
 interface RunProps { run: RiftRun }
 type Light = { intensity: number };
 const SEEN_M = 1100, NEAR_M = 160;
-const BLACK_ROCK = { color: '#6A5F63', tile: 3.4, shaded: true, rough: 0.8 };
+const BLACK_ROCK = { color: '#4B4852', tile: 3.4, shaded: true, rough: 0.8 };
 const FIRE = '#FF7A2A';
 
 const loader = new THREE.TextureLoader();
@@ -68,6 +68,14 @@ const round = (inner: number, soft = 1) => drawn(128, 128, (c) => {
   c.fillStyle = g; c.fillRect(0, 0, 128, 128);
 });
 
+/** The shape of the tear, solid in its middle and soft at its edge. */
+const deep = () => drawn(64, 128, (c) => {
+  c.scale(1, 2);
+  const g = c.createRadialGradient(32, 32, 0, 32, 32, 31);
+  g.addColorStop(0, 'rgba(255,255,255,0.96)'); g.addColorStop(0.6, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+});
+
 /** An open tube with its colour let go at both ends, so no edge of it shows. */
 function shaft(r: number, h: number, top = 0) {
   const g = new THREE.CylinderGeometry(r, r, h, 28, 8, true).translate(0, h / 2, 0), y = g.getAttribute('position'), c = new Float32Array(y.count * 3);
@@ -83,6 +91,8 @@ function make() {
   return {
     island: island(), stones: stones(), drift: [drift(0), drift(1)], beam, ring,
     floor: light(picture('cracks')), belly: light(picture('cracks')), tear: light(picture('tear'), { side: THREE.DoubleSide }),
+    // What is seen through the tear is darker than any sky.
+    dark: new THREE.MeshBasicMaterial({ map: deep(), color: '#140309', transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
     shaft: light(beam, { vertexColors: true, side: THREE.DoubleSide }), halo: light(glow, { color: FIRE }), foot: light(ring, { color: '#FFB060' }),
     runes: light(null, { color: '#FFFFFF' }), blast: light(beam, { vertexColors: true, side: THREE.DoubleSide, color: '#FFB060' }),
   };
@@ -142,16 +152,7 @@ export function RiftFar({ run }: RunProps) {
   useEffect(() => {
     const m = runes.current;
     if (!m) return;
-    const o = new THREE.Object3D();
-    o.rotation.order = 'YXZ';
-    STONES.forEach((s, i) => {
-      const r = Math.hypot(s.x, s.z) - s.w * 0.56;
-      o.position.set(Math.sin(s.a) * r, s.h * 0.48, Math.cos(s.a) * r);
-      o.rotation.set(s.lean + 0.06, s.a + Math.PI, 0);
-      o.scale.set(0.15, s.h * 0.52, 1);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-    });
+    STONES.forEach((s, i) => m.setMatrixAt(i, markAt(s)));
     m.instanceMatrix.needsUpdate = true;
   }, [here]);
   if (!here) return null;
@@ -167,6 +168,7 @@ export function RiftFar({ run }: RunProps) {
       {k.drift.map((g, i) => <group key={i} ref={(o) => { rocks.current[i] = o; }}><mesh geometry={g} material={rock} dispose={null} /></group>)}
       <group ref={tear} position={[0, 13.5, 0]}>
         <mesh material={k.halo} scale={[21, 25, 1]} position={[0, 0, -0.4]} dispose={null} renderOrder={5}><planeGeometry args={[1, 1]} /></mesh>
+        <mesh material={k.dark} scale={[6.4, 14.4, 1]} position={[0, 0, -0.2]} dispose={null} renderOrder={5}><planeGeometry args={[1, 1]} /></mesh>
         <mesh material={k.tear} scale={[8, 15.5, 1]} dispose={null} renderOrder={6}><planeGeometry args={[1, 1]} /></mesh>
       </group>
       <group ref={foot} position={[BEAM.x, low - site.floor, BEAM.z]}>
@@ -208,8 +210,8 @@ export function RiftScene({ run }: RunProps) {
         </RigidBody>
         <Heart run={run} />
         <Embers run={run} />
-        <PooledLight position={[0, 6, 0]} intensity={26} distance={34} color="#FF8A3A" />
-        <PooledLight position={[0, 1.5, 21]} intensity={9} distance={16} color="#FFA050" />
+        <PooledLight position={[0, 7, 0]} intensity={22} distance={34} color="#FF8A3A" />
+        <PooledLight position={[0, 3, 27]} intensity={5} distance={14} color="#FFA050" />
       </group>
       <Offers run={run} />
       <Vents run={run} />
@@ -346,7 +348,7 @@ function Stone({ o, i, have }: { o: Offer; i: number; have: number }) {
   return (
     <>
       <group ref={root}>
-        <mesh geometry={slab} material={surface('rock', { color: '#6A5F63', rough: 0.8 })} castShadow dispose={null} />
+        <mesh geometry={slab} material={surface('rock', { color: '#4B4852', rough: 0.8 })} castShadow dispose={null} />
         <mesh material={face} position={[0, 0, 0.105]}><planeGeometry args={[STONE_W, STONE_H]} /></mesh>
       </group>
       <mesh ref={ring} material={edge} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}><planeGeometry args={[1, 1]} /></mesh>
