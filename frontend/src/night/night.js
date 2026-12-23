@@ -23,6 +23,7 @@ import { startBloodPay } from './bloodPay.ts';
 import { BloodTally } from './bloodViews.tsx';
 import { CoinField, CrateDropRender } from './spoilsViews.tsx';
 import { spillCoins, dropCrate } from './spoils.ts';
+import { installBloodSky } from '../render/bloodSky.ts';
 import { fetchCrate } from '../render/CrateModel.tsx';
 import { makeDungeonGuardians } from './dungeonGuardians.js';
 import { makeShrineHold } from './shrineHoldRun.js';
@@ -55,6 +56,7 @@ export function installNight() {
   startSiegeDirector();
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });
+  installBloodSky();
   startBloodPay({
     on,
     added: (cb) => mobsQuery.onEntityAdded.subscribe(cb),

@@ -48,7 +48,8 @@ import DayNightAudio from '../../src/ui/DayNightAudio.jsx';
 import { startBloodPay } from '../../src/night/bloodPay.ts';
 import { useSurvivalMode } from '../../src/world/survivalSystem.js';
 import { killCoins } from '../../src/game/killCoins.js';
-import { tallyOf } from '../../src/game/bloodTally.ts';
+import { tallyOf } from '../../src/night/tally.ts';
+import { startDawnPayoff } from '../../src/night/dawnPayoff.js';
 import { CRATE } from '../../src/game/crates.js';
 import { FIRST_BLOOD_NIGHT } from '../../src/game/bloodMoon.js';
 import { PICKUP_CULL_RANGE, PICKUP_LIFETIME_S } from '../../src/game/xpOrbStepper.js';
@@ -199,6 +200,7 @@ describe('its nightfall', () => {
   it('has a line and a horn of its own, and the next night the siege\'s', () => {
     render(<DayNightAudio />);
     renderHook(() => useSurvivalMode(true));
+    useGameStore.setState({ bloodViews: {} }); // the night's chunk is in
     heard.horns.length = 0;
     act(() => { for (const n of [FIRST_BLOOD_NIGHT, FIRST_BLOOD_NIGHT + 1]) emit(EVENTS.nightfall, n, 600); });
     expect(heard.horns).toEqual(['blood', 'siege']);
@@ -209,15 +211,19 @@ describe('its nightfall', () => {
 describe('the morning after', () => {
   const dawn = () => {
     const h = renderHook(({ isDay }) => useSurvivalMode(isDay), { initialProps: { isDay: false } });
+    const after = [];
+    const off = startDawnPayoff({ store: useGameStore, mobs: () => [], later: (fn) => after.push(fn) });
     said.length = 0;
-    act(() => { useGameStore.setState({ isDay: true }); });
+    act(() => { useGameStore.setState({ isDay: true }); emit(EVENTS.dawn, S().nightCount, 0); });
     h.rerender({ isDay: true });
+    act(() => { for (const fn of after) fn(); });
+    off();
   };
 
   it('pays no coins for hiding, and says where they were', () => {
     dawn();
     expect(S().coins).toBe(0);
-    expect(keys()).toEqual(['notice.blood.reward', 'notice.blood.dawnNone']);
+    expect(keys().slice(-2)).toEqual(['notice.blood.reward', 'notice.blood.dawnNone']);
   });
 
   it('counts back what the player won, and the next night starts a new count', () => {

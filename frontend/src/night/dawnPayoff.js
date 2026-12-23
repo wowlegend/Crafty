@@ -7,6 +7,7 @@ import { Vector3 } from 'three';
 import { runIsolatedEffects } from '../game/isolatedEffects.js';
 import { EVENTS, on } from '../game/eventBus.js';
 import { bloodTonight, isBloodNight } from '../game/bloodMoon.js';
+import { tallyNotice, tallyOf } from './tally.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.js';
 import { leadsWorld } from '../net/role.js';
 
@@ -27,11 +28,11 @@ export const LANTERN_LINE_MS = 2000;
 /** The Hearth's line at dawn: held while it burns, out otherwise. The dawn's one notice.dawn* line stays the reward's. */
 export const dawnLine = ({ hearthLit, hearthFlame }) => (hearthLit === true && hearthFlame > 0 ? 'notice.hearthHeld' : 'notice.hearthOut');
 
-/** The night's last word: that a blood moon rises tonight, else Mara's lantern. After a blood moon there is none, so the
- *  count of what the player won stands last (world/dawnSurvival.js). */
+/** The night's last word: what the player won from the blood moon that set, or that one rises tonight, else Mara's lantern.
+ *  @returns {import('./tally.ts').Notice} */
 function lastWord(state) {
-  if (bloodTonight(state)) return 'notice.blood.morning';
-  return isBloodNight(state.worldSeed ?? 0, state.nightCount) ? null : 'notice.lanternHint';
+  if (isBloodNight(state.worldSeed ?? 0, state.nightCount)) return tallyNotice(tallyOf(state));
+  return { key: bloodTonight(state) ? 'notice.blood.morning' : 'notice.lanternHint' };
 }
 
 /** PURE. Where a hostile at (x, z) is routed to: ROUT_TO_M from the brazier along its own bearing from it (straight out
@@ -79,8 +80,8 @@ export const dawnPayoffBeat = Object.freeze([
   ['flare', ({ store }) => store.getState().triggerGPUSparks?.(new Vector3(HEARTH_BRAZIER.x, FLARE.y, HEARTH_BRAZIER.z), FLARE.color, FLARE.count, 'physical')],
   ['rout', ({ mobs, later }) => { if (leadsWorld()) rout(mobs(), later); }],
   ['lastWord', ({ store, later }) => {
-    const line = lastWord(store.getState());
-    if (line) later(() => store.getState().addNotification?.(line, 'quest'), LANTERN_LINE_MS);
+    const { key, type = 'quest', vars } = lastWord(store.getState());
+    later(() => store.getState().addNotification?.(key, type, { vars }), LANTERN_LINE_MS);
   }],
 ].map((step) => Object.freeze(step)));
 

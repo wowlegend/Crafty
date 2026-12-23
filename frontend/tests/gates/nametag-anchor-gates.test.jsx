@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import React from 'react';
 
-// THE MOUNTED NAMETAG STANDS WHERE eliteLook.js SAYS (W3-A PR A round 2). tests/gates/elite-clearance-gates.test.js proves
+// THE MOUNTED NAMETAG STANDS WHERE eliteLook.js SAYS (W3-A PR A round 2). tests/render/rankWear.test.tsx proves
 // nametagY clears every hostile's silhouette, crest and banner; this proves render/Nametags.jsx PLACES the tag there: it
 // mounts the real Nametags through R3F's own reconciler (tests/gates/_r3f.jsx), with drei's <Billboard> and <Text> as
 // plain groups, puts mobs in the real ECS world beside the player, steps a frame, and reads each tag's position.

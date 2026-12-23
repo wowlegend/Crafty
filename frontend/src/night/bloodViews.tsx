@@ -4,7 +4,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { Icon } from '../ui/primitives/index.js';
 import { ON_WORLD_TEXT } from '../ui/onWorldText.js';
 import { useT } from '../i18n/i18n.js';
-import { tallyOf } from '../game/bloodTally.ts';
+import { tallyOf } from './tally.ts';
 
 const ON_ICON = { filter: 'drop-shadow(0 1px 1px rgb(var(--ui-ink)))' };
 

@@ -186,7 +186,7 @@ function greyToward(c, a) {
  * carries 1), which darkens the clouds' sunlit body: `daylight` does not move under a storm.
  *
  * `blood` (0..1, render/bloodSky.ts bloodAt) is how much of a blood moon's night it is. It turns the whole script (the
- * colours under BLOOD_AUTHORED in colourScript.js) and lowers the moon; the frame carries it on as `blood`, for whoever
+ * colours in bloodSky.ts) and lowers the moon; the frame carries it on as `blood`, for whoever
  * else shows that night, with `bloodMoon`, the red moon's own presence in the sky (veiled by a storm, gone under the
  * boss), `rim`, the moonlight along an edge, and `leaf`, the tint the woods take.
  */

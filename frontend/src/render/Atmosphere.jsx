@@ -16,7 +16,7 @@ import {
   lightningFlashRef,
 } from './mood.js';
 import { makeSkyDomeMaterial } from './skyDome.js';
-import { bloodAt } from './bloodSky.ts';
+import { bloodSky } from './colourScript.js';
 import { cloudTint } from './cloudField.js';
 import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.js';
 import { realDelta } from '../game/worldClock.js';
@@ -393,7 +393,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
     const cycle = cap ? captureCycle(st) : liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     cycleRef.current = cycle;
-    const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodAt(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+    const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
     framesRef.current += 1;
     drawnAtRef.current = performance.now();
     // Above the horizon? The GodRays shaft is a screen-space effect whose light source is the sun

@@ -31,7 +31,7 @@ export default function DuskWarning() {
       if (isDuskApproaching(s.gameTime, s.isDay)) {
         if (armed.current) {
           armed.current = false;
-          const n = bloodTonight(s) ? { key: 'notice.blood.dusk' } : duskNotice(s.unlockedTalents, isTouchUIMode());
+          const n = s.bloodViews && bloodTonight(s) ? { key: 'notice.blood.dusk' } : duskNotice(s.unlockedTalents, isTouchUIMode());
           if (n.vars) s.addNotification?.(n.key, 'warn', { vars: n.vars });
           else s.addNotification?.(n.key, 'warn');
         }

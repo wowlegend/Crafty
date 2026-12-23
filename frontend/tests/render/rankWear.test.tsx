@@ -13,6 +13,7 @@ modelsFromDisk();
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { CharacterBody, loadCharacter } = await import('../../src/render/CharacterBody.jsx');
 const { wearDims } = await import('../../src/render/RankWear.tsx');
+const { nametagY, rankStature } = await import('../../src/night/eliteLook.js');
 const { MOB_MODEL_URLS } = await import('../../src/render/characterModels.js');
 const { MOB_TYPES } = await import('../../src/game/mobTypes.ts');
 const { makeCharacterInstance } = await import('../../src/render/characterInstance.js');
@@ -65,9 +66,9 @@ describe('a rank on an authored body', () => {
         const each = pieces(crest[0], body, size);
         expect(each.length, `${t} ${rank}: pieces on the head`).toBe(count);
         for (const b of each) {
-          expect(b.min.y, `${t} ${rank}: air under a piece`).toBeLessThan(d.bodyH + d.headH + 0.03);
-          expect(b.min.y, `${t} ${rank}: a piece sunk to the eyes`).toBeGreaterThan(d.bodyH + d.headH * 0.35);
-          expect(b.max.y, `${t} ${rank}: a piece inside the head`).toBeGreaterThan(d.bodyH + d.headH);
+          expect(b.min.y, `${t} ${rank}: air under a piece`).toBeLessThan(d.headTop + 0.03);
+          expect(b.min.y, `${t} ${rank}: a piece sunk to the eyes`).toBeGreaterThan(d.headTop - d.headW * 0.5);
+          expect(b.max.y, `${t} ${rank}: a piece inside the head`).toBeGreaterThan(d.headTop);
         }
         const tip = new THREE.Vector3().fromBufferAttribute(crest[0].geometry.getAttribute('position'), 0);
         const at = crest[0].localToWorld(tip.clone());
@@ -83,9 +84,23 @@ describe('a rank on an authored body', () => {
     const { h, scene, worn } = await mount('emberhusk', 'captain');
     const body = bodyMesh('emberhusk');
     const banner = worn.filter((o) => o.parent === scene.getObjectByName('chest'));
-    expect(banner.map((o) => o.name).sort(), 'the pole and the flag').toEqual(['rank-dark', 'rank-ember']);
+    expect(banner.map((o) => o.name).sort(), 'the pole and the flag').toEqual(['rank-ember', 'rank-pole']);
     for (const o of banner) for (const b of pieces(o, body, BOX)) expect(b.max.z).toBeLessThan(wearDims(body).chestBack);
     await h.unmount();
+  });
+
+  it('the nametag\'s bar clears the body and all it wears, at every rank', async () => {
+    const BAR_HALF_M = 0.06; // render/Nametags.jsx: a unit plane scaled to 0.12 m, centred on the tag's anchor
+    for (const t of TYPES) for (const rank of [null, 'ember', 'captain', 'blood', 'bloodlord']) {
+      const { h, scene, worn } = await mount(t, rank), body = bodyMesh(t);
+      const { scale, position } = rankStature(rank);
+      body.geometry.computeBoundingBox();
+      const tops = worn.flatMap((o) => pieces(o, body, o.geometry.getAttribute('position').count)).map((b) => b.max.y);
+      const top = Math.max(body.geometry.boundingBox.max.y, ...tops) * scale + position[1];
+      expect(scene.getObjectByName('character-body'), 'SETUP').toBeTruthy();
+      expect(nametagY({ type: t, elite: rank }) - BAR_HALF_M, `${t} ${rank}: its top is ${top.toFixed(2)} m up`).toBeGreaterThan(top);
+      await h.unmount();
+    }
   });
 
   it('a lord walks in its mist; its followers and a plain one do not', async () => {

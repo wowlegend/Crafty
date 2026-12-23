@@ -3,6 +3,10 @@ import { dawnPayoffBeat, dawnLine, routPoint, startDawnPayoff, ROUT_RADIUS_M, RO
 import { EVENTS, emit } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { FIRST_BLOOD_NIGHT } from '../game/bloodMoon.js';
+import { tallyNotice } from './tally.ts';
+import { NIGHT_STRINGS, mergeStrings } from './nightStrings.js';
+import { notificationText, toNotification } from '../ui/notifications.js';
+import { tIn } from '../i18n/i18n.js';
 
 // DAWN'S PAYOFF (W3-A D3): the beat's order and membership, the line held or survived, the rout, and that only the bus's
 // dawn crossing fires it (a load at dawn flips isDay and crosses nothing).
@@ -43,7 +47,7 @@ describe('the dawn payoff', () => {
     expect(r.calls.filter(([, k]) => /^notice\.dawn/.test(k ?? '')), 'the payoff added a second notice.dawn* line').toEqual([]);
   });
 
-  it('ends on the blood moon to come instead, and on no line after one, so the count of what was won stands last', () => {
+  it('ends on the blood moon to come instead, and after one on the count of what was won', () => {
     const wordsAfter = (night) => {
       const r = rig();
       Object.assign(r.state, { worldSeed: 7, nightCount: night, isDay: true });
@@ -55,8 +59,23 @@ describe('the dawn payoff', () => {
       return r.calls.map(([, key]) => key);
     };
     expect(wordsAfter(FIRST_BLOOD_NIGHT - 1)).toEqual(['notice.blood.morning']);
-    expect(wordsAfter(FIRST_BLOOD_NIGHT)).toEqual([]);
+    expect(wordsAfter(FIRST_BLOOD_NIGHT)).toEqual(['notice.blood.dawnNone']);
     expect(wordsAfter(FIRST_BLOOD_NIGHT + 1)).toEqual(['notice.lanternHint']);
+  });
+
+  it('says what the player won from a blood moon, in both languages, and kindly where it was if they won none', () => {
+    mergeStrings(NIGHT_STRINGS);
+    const say = (tally, locale = 'en') => {
+      const { key, type, vars } = tallyNotice({ night: 4, ...tally });
+      return notificationText(toNotification(key, type, { vars }), (k, v) => tIn(locale, k, v));
+    };
+    const [won, one, hid, noLord] = [{ felled: 11, coins: 140, crates: 3 }, { felled: 4, coins: 40, crates: 1 }, { felled: 0, coins: 0, crates: 0 }, { felled: 2, coins: 14, crates: 0 }];
+    expect(say(won)).toBe('The blood moon sets. You felled 11, for 140 coins and 3 crates.');
+    expect(say(one)).toBe('The blood moon sets. You felled 4, for 40 coins and 1 crate.');
+    expect(say(won, 'zh-CN')).toBe('血月落下。你击倒了 11 只怪物，赢得 140 枚金币和 3 个武器箱。');
+    expect(say(hid)).toMatch(/monsters carry the coins and the crates/);
+    expect(say(noLord)).toMatch(/You felled 2, for 14 coins\. Its lords carry the crates/);
+    for (const t of [hid, noLord]) expect(say(t, 'zh-CN'), 'a line left a placeholder or fell back to its key').not.toMatch(/[{}]|notice\./);
   });
 
   it('reads held while the Hearth burns, and survived when it is out or was never lit', () => {
