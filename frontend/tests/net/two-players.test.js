@@ -89,7 +89,7 @@ const wrong = (w, was) => [
 describe('nothing is made or lost', () => {
   for (const [kind, names, test] of [
     ['thing with one word for a name', NAMES.filter((n) => !/\W/.test(n)), it],
-    ['thing with a space in its name', NAMES.filter((n) => /\W/.test(n)), (title, fn) => known(`${title} (P3-1, P8-3)`, /Iron Nugget|Stormcaller|…\(52\)/, fn)],
+    ['thing with a space in its name', NAMES.filter((n) => /\W/.test(n)), (title, fn) => known(`${title} (P3-1, P8-3)`, /made or lost/, fn)],
   ]) {
     for (const [putter, taker] of [['friend', 'host'], ['host', 'friend']]) {
       test(`every ${kind} the ${putter} puts in a chest is there for the ${taker}, and once`, async () => {
@@ -98,10 +98,10 @@ describe('nothing is made or lost', () => {
         const was = census(w);
         for (const item of names) w[putter].put(CHEST, item, 2);
         await w.seconds(1);
-        expect(wrong(w, was)).toEqual([]);
+        expect(wrong(w, was), 'made or lost').toEqual([]);
         for (const item of names) { w[taker].take(CHEST, item); w[putter].take(CHEST, item); }
         await w.seconds(1);
-        expect(wrong(w, was)).toEqual([]);
+        expect(wrong(w, was), 'made or lost').toEqual([]);
         expect(names.filter((item) => w.host.chest(CHEST)[item] > 0)).toEqual([]);
       });
     }
@@ -115,7 +115,7 @@ describe('nothing is made or lost', () => {
       await w.seconds(1);
       for (const item of names) for (const p of w.both) p.take(CHEST, item, 3);
       await w.seconds(1);
-      expect(wrong(w, was)).toEqual([]);
+      expect(wrong(w, was), 'made or lost').toEqual([]);
     });
 
     test(`five hundred moves of every fourth ${kind} between two bags and two chests over a bad line`, async () => {
@@ -136,12 +136,12 @@ describe('nothing is made or lost', () => {
           if (roll() < 0.3) await w.seconds(roll() * 0.2);
         }
         await w.seconds(1.2);
-        expect(wrong(w, was), `after ${did.slice(-20).join('; ')}`).toEqual([]);
+        expect(wrong(w, was), `made or lost after ${did.slice(-20).join('; ')}`).toEqual([]);
       }
     });
   }
 
-  known('the last one of a thing goes to one of the two who reach for it (P3-11, P8-18)', /Diamond/, async () => {
+  known('the last one of a thing goes to one of the two who reach for it (P3-11, P8-18)', /made or lost/, async () => {
     await chests(w, CHEST);
     w.host.give('Diamond');
     const was = census(w);
@@ -149,17 +149,17 @@ describe('nothing is made or lost', () => {
     await w.seconds(0.5);
     for (const p of w.both) p.take(CHEST, 'Diamond');
     await w.seconds(0.5);
-    expect(wrong(w, was)).toEqual([]);
+    expect(wrong(w, was), 'made or lost').toEqual([]);
   });
 
-  known('what is put into a chest that the other has just broken comes back (P3-11)', /Iron Sword/, async () => {
+  known('what is put into a chest that the other has just broken comes back (P3-11)', /made or lost/, async () => {
     await chests(w, CHEST);
     w.friend.give('Iron Sword');
     const was = census(w);
     w.host.store.setState({ chests: new Map() });
     w.friend.put(CHEST, 'Iron Sword');
     await w.seconds(0.5);
-    expect(wrong(w, was)).toEqual([]);
+    expect(wrong(w, was), 'made or lost').toEqual([]);
   });
 
   known('what one keeps in a chest does not change what Mara offers the other (P3-7, P8-24)', /Mara offers/, async () => {
@@ -175,7 +175,7 @@ describe('nothing is made or lost', () => {
     expect(offers(), 'Mara offers').toEqual(was);
   });
 
-  known('a friend who comes in is given nothing out of the host\'s chests (P3-4, P7-1)', /Diamond/, async () => {
+  known('a friend who comes in is given nothing out of the host\'s chests (P3-4, P7-1)', /made or lost/, async () => {
     // Beside the sea, on dry land, where the missions' chunk took a player's own chest for one an old save had left.
     const at = '-106_33_-124';
     await chests(w, at);
@@ -186,7 +186,7 @@ describe('nothing is made or lost', () => {
     w.friend.save();
     const was = census(w);
     await w.reload(w.friend);
-    expect(wrong(w, was)).toEqual([]);
+    expect(wrong(w, was), 'made or lost').toEqual([]);
   });
 });
 
@@ -279,9 +279,9 @@ async function win(w, p, id, limit = 30) {
 
 /** The findings that keep a case red, by mission, and the words it is red with. */
 const KNOWN = {
-  alone: { bell: ['P3-2, P7-2, P8-1', /the friend sees them/], mirror: ['P3-2, P7-2, P8-1', /the friend sees them/], tower: ['P3-2', /the friend sees them/] },
-  beaten: { bell: ['P3-2, P8-10', /stand round|left alive/], mirror: ['P3-2, P3-3, P7-3, P8-2', /stand round|"court":true/], tower: ['P3-2', /stand round/], pup: ['P3-2', /left alive/] },
-  beside: { mirror: ['P3-3, P4-10, P7-3, P8-2', /"court":true/] },
+  alone: { bell: ['P3-2, P7-2, P8-1', /the friend sees them/], mirror: ['P3-2, P7-2, P8-1', /the friend sees them/] },
+  beaten: { bell: ['P3-2, P8-10', /stand round|left alive/], mirror: ['P3-2, P3-3, P7-3, P8-2', /stand round|"court":true/], pup: ['not in the findings: won without a blow, the root is P3-2', /left alive/] },
+  beside: {},
   afar: { bell: ['P7-12, P8-14', /moved it/], mirror: ['P7-12, P8-14', /moved it/], pup: ['P7-12', /moved it/], tower: ['P7-12', /moved it/] },
 };
 const each = (group, title, fn) => {
