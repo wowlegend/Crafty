@@ -9,6 +9,7 @@ import { mobsQuery } from '../ecs/world.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { CREATURE_MODEL_URLS, loadCharacterModel } from '../render/characterModels.ts';
 import { PooledLight } from '../render/lightPool.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { useHeldPowers } from './fx/held.ts';
@@ -21,7 +22,7 @@ import { CAST, LIGHT } from './elements.ts';
 import { arrived, awaken, clearMoments, dodging, done, down, floats, hurt, killed, meets, met, parried, replaces, sent, stepMoments, thrown, type Blow } from './moments.ts';
 import { plant } from './runes/wild.ts';
 import { stepCarry } from './carry.ts';
-import { build, putOn, woken } from './build.ts';
+import { awake, build, putOn, woken } from './build.ts';
 import { form, strides, type Strides } from './form.ts';
 import { breath, flies, strikes } from './titan.ts';
 import { WornDragon, type Flown } from './fx/WornDragon.tsx';
@@ -67,8 +68,10 @@ export interface PowersDoor {
   /** The attack key while the player is a dragon: true when it was the dragon's. */
   strikes(heavy: boolean): boolean;
   /** The way the dragon flies this frame, m/s, or null; and what a giant's legs change of the walk. */
-  flies(yaw: number, pitch: number, live: boolean, dt: number): Point | null;
+  flies(yaw: number, pitch: number, live: boolean, wet: boolean, dt: number): Point | null;
   strides(): Strides | null;
+  /** The Heart sleeps again, before its time: where the player goes now is no place for a giant. */
+  rest(): void;
   /** The body the player has instead of their own, for a friend to see. */
   body(): 'giant' | 'dragon' | null;
   /** A blow met the likeness that stood in for the player (Decoy). */
@@ -102,6 +105,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
       press(n) { pressed = n ?? CAST.indexOf(inHand()); press(which(pressed)); },
       release(n) { release(which(n)); },
       releaseAll, down, meets, met, done, dodging, awaken, floats, parried, fooled, bears, strikes, flies, strides, won: win,
+      rest() { awake.until = Math.min(awake.until, worldNow()); },
       body: () => (woken('giant') ? 'giant' : woken('dragon') ? 'dragon' : null),
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },
     };
@@ -130,6 +134,10 @@ export function PowersRig({ looks }: { looks: Looks }) {
     dress(useGameStore.getState());
     return useGameStore.subscribe(dress);
   }, []);
+
+  // The pack's giants are fetched while its Heart is worn, and not as they are called.
+  const pack = useGameStore((s) => (s.runeBook.heart === 'pack' || (powersAsked && build.heart === 'pack') ? s.fieldGuide.bound.join() : ''));
+  useEffect(() => { for (const type of pack.split(',')) { const url = CREATURE_MODEL_URLS[type]; if (url) void loadCharacterModel(url); } }, [pack]);
 
   useFrame((_, delta) => {
     const dt = worldDelta(delta), now = worldNow(), s = useGameStore.getState();

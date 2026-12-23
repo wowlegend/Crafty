@@ -11,7 +11,7 @@ import { bladeGlow } from '../caster.ts';
 import { woken } from '../build.ts';
 import { GREAT_MS, great } from '../runes/steel.ts';
 import { eye } from '../eye.ts';
-import { breath } from '../titan.ts';
+import { breath, breaths } from '../titan.ts';
 import { held, playerBody } from '../spells.ts';
 import type { Fx } from './draw.ts';
 import { MOTE, RING, type Looks } from './looks.ts';
@@ -71,6 +71,8 @@ export function useHeldPowers(looks: Looks) {
       kit.mesh.scale.set(wide * k, long * k, wide * k);
     }
 
+    for (const b of breaths) fx.pour(b.from, b.dir, dt, 3);
+    breaths.length = 0;
     if (breath.on) fx.pour(breath.from, breath.dir, dt, 3);
 
     // ---- the great spell in the hand
