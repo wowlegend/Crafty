@@ -3,38 +3,43 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.js';
-import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
+import { DEATH_FALL_MS, DEATH_DISSOLVE_MS } from '../game/deathFx.js';
+import { makeSprings, stepSprings } from './springBones.js';
 
-// The walk clip's stride is authored for this ground speed: two steps a second of about 0.65 m each (the legs swing 26
-// degrees either way from a 0.75 m hip). A slower or faster walk plays the clip slower or faster, so the feet keep pace
-// with the ground; the patrol's 0.5 m/s (game/npcRoutine.js) plays it at about 0.4.
+// The ground speed the walk and run clips are keyed for, in m/s, where the model does not say (its scene extras walkMps
+// and runMps, scripts/art/sculpt): at that speed a planted foot holds its place on the ground.
 export const WALK_MPS = 1.3;
 // Below this ground speed, in m/s, the body stands.
 export const WALK_FROM_MPS = 0.15;
-// How fast the walk fades in and out, a second: about a quarter second either way.
-const BLEND_RATE = 4;
-// The flinch the mob render draws after a hit lands (render/MobModel.jsx), which the hit clip fills.
+// How fast one gait gives way to another, a second.
+const BLEND_RATE = 6;
+// How fast a fight's clip takes the body and lets it go, a second: about 60 ms in, so a blow still lands on time.
+const TAKE_RATE = 22;
+const RELEASE_RATE = 9;
+// The flinch after a hit, where the model's own hit clip does not say.
 export const HIT_MS = 250;
-// The clips a model may carry for a fight, each played in place of idle and walk while it lasts.
+// The clips a model may carry for a fight, each played in place of the gaits while it lasts.
 const COMBAT_CLIPS = ['windup', 'strike', 'hit', 'death'];
+// The clips a friendly body plays of its own accord while it stands: a greeting, its trade.
+const FOLK_CLIPS = ['wave', 'work'];
 
 /**
  * The combat clip a mob's body takes this frame and how far through it (0 to 1), from the stamps the mob render reads:
- * the death dissolve (`dyingUntil`, wall clock) wins, then the flinch after a hit (`lastHit`, wall clock), then the
+ * the death (`dyingUntil`, wall clock: the fall, then the dissolve) wins, then the flinch after a hit (`lastHit`, wall clock), then the
  * windup (`windupUntil`, world clock), then the strike, for `strikeMs` after the worker's `lastAttackTime` (world clock).
  * `out` is filled and returned; null means none, and idle and walk play. Allocates nothing.
  */
-export function combatPose(entity, now, wnow, strikeMs, out) {
+export function combatPose(entity, now, wnow, strikeMs, out, hitMs = HIT_MS) {
   if (!entity) return null;
   if (entity.dyingUntil) {
     out.clip = 'death';
-    out.t = windupRamp(now, entity.dyingUntil, DEATH_DISSOLVE_MS);
+    out.t = Math.min(1, Math.max(0, now - entity.dyingUntil + DEATH_DISSOLVE_MS) / DEATH_FALL_MS);
     return out;
   }
   const sinceHit = entity.lastHit ? now - entity.lastHit : Infinity;
-  if (sinceHit >= 0 && sinceHit < HIT_MS) {
+  if (sinceHit >= 0 && sinceHit < hitMs) {
     out.clip = 'hit';
-    out.t = sinceHit / HIT_MS;
+    out.t = sinceHit / hitMs;
     return out;
   }
   if (entity.windupUntil && wnow < entity.windupUntil) {
@@ -53,9 +58,9 @@ export function combatPose(entity, now, wnow, strikeMs, out) {
 
 /**
  * One drawable copy of a loaded model: its own bones and skinned meshes (SkeletonUtils.clone, so two characters never
- * share a pose), an AnimationMixer on them, and the idle and walk clips playing, the walk at weight 0. `meshes` lists
- * each skinned mesh with its part: the `body` wears the ink outline; the `face` paint (a mesh named `*-face`) does not,
- * nor does the `glow` (`*-glow`, a hostile's eyes, drawn unlit and only while it is hostile).
+ * share a pose), an AnimationMixer on them, and every clip playing at weight 0 but the idle. `meshes` lists each skinned
+ * mesh with its part: the `body` wears the ink outline; the `face` paint (a mesh named `*-face`) does not, nor does the
+ * `glow` (`*-glow`, drawn unlit: eyes, embers).
  */
 export function makeCharacterInstance(gltf) {
   const root = cloneSkinned(gltf.scene);
@@ -67,51 +72,128 @@ export function makeCharacterInstance(gltf) {
   });
   if (!meshes.some((m) => m.part === 'body')) throw new Error('character model has no skinned body');
   const mixer = new THREE.AnimationMixer(root);
-  const clip = (name) => gltf.animations.find((a) => a.name === name) || null;
-  const idle = clip('idle') && mixer.clipAction(clip('idle'));
-  const walk = clip('walk') && mixer.clipAction(clip('walk'));
-  if (idle) idle.play();
-  if (walk) { walk.play(); walk.setEffectiveWeight(0); }
-  // A combat clip is scrubbed, not played: paused, its time set each frame from the fight's own clocks.
-  const combat = {};
-  for (const name of COMBAT_CLIPS) {
-    if (!clip(name)) continue;
-    const a = mixer.clipAction(clip(name));
+  const extras = gltf.scene.userData || {};
+  const action = (name) => {
+    const c = gltf.animations.find((a) => a.name === name);
+    if (!c) return null;
+    const a = mixer.clipAction(c);
     a.play();
-    a.paused = true;
     a.setEffectiveWeight(0);
-    combat[name] = a;
-  }
-  const strikeMs = combat.strike ? combat.strike.getClip().duration * 1000 : 0;
-  return { root, meshes, mixer, idle, walk, walkWeight: 0, combat, strikeMs, pose: { clip: '', t: 0 } };
+    return a;
+  };
+  const idle = action('idle');
+  if (idle) idle.setEffectiveWeight(1);
+  // The gaits are stepped by hand on one shared phase, so a walk becomes a run on the same foot.
+  const walk = action('walk');
+  const run = action('run');
+  for (const a of [walk, run]) if (a) a.paused = true;
+  // A combat clip is scrubbed, not played: paused, its time set each frame from the fight's own clocks.
+  const scrubbed = (names) => {
+    const out = {};
+    for (const name of names) {
+      const a = action(name);
+      if (a) { a.paused = true; out[name] = a; }
+    }
+    return out;
+  };
+  const combat = scrubbed(COMBAT_CLIPS);
+  const folk = scrubbed(FOLK_CLIPS);
+  // Bones moved after the mixer (a turned head, a swung braid). The mixer writes a bone only when its clip's value
+  // changes, so each frame starts by putting back what the clip last gave, or the turns would pile up.
+  const springs = makeSprings(root, extras.springs);
+  const head = root.getObjectByName('head') || null;
+  const neck = root.getObjectByName('neck') || null;
+  const moved = [...new Set([head, neck, ...springs.map((s) => s.bone)])].filter(Boolean).map((bone) => ({ bone, q: bone.quaternion.clone() }));
+  const ms = (a) => (a ? a.getClip().duration * 1000 : 0);
+  return {
+    root, meshes, mixer, idle, walk, run, combat, folk,
+    head, neck, springs, moved,
+    walkMps: extras.walkMps || WALK_MPS, runMps: extras.runMps || 0,
+    walkWeight: 0, runWeight: 0, phase: 0, taken: null, takenWeight: 0, look: { yaw: 0, pitch: 0 },
+    strikeMs: ms(combat.strike), hitMs: ms(combat.hit) || HIT_MS, pose: { clip: '', t: 0 },
+  };
 }
 
+const toward = (v, target, k) => (Math.abs(target - v) < 1e-3 ? target : v + (target - v) * k);
+
 /**
- * Advance an instance by `dt` world seconds while its body moves over the ground at `mps` metres a second: the walk
- * fades in when it moves and out when it stands, at the rate its stride matches. A `pose` from combatPose whose clip
- * the model carries holds that clip at its point, alone, until the pose ends. Allocates nothing.
+ * Advance an instance by `dt` world seconds while its body moves over the ground at `mps` metres a second: it stands,
+ * walks or runs by that speed, its stride matched to it. A `pose` ({ clip, t }, from combatPose, or a folk clip) whose clip
+ * the model carries takes the body, at its point, until the pose ends. Allocates nothing.
  */
 export function stepCharacter(inst, dt, mps, pose = null) {
   const moving = mps > WALK_FROM_MPS;
-  const target = moving ? 1 : 0;
   const k = Math.min(1, dt * BLEND_RATE);
-  inst.walkWeight += (target - inst.walkWeight) * k;
-  if (Math.abs(inst.walkWeight - target) < 1e-3) inst.walkWeight = target;
-  if (inst.walk) {
-    inst.walk.setEffectiveWeight(inst.walkWeight);
-    inst.walk.setEffectiveTimeScale(moving ? Math.min(2.5, Math.max(0.3, mps / WALK_MPS)) : 1);
+  inst.walkWeight = toward(inst.walkWeight, moving ? 1 : 0, k);
+  // The run takes over across the middle of the gap between the two speeds.
+  let running = 0;
+  if (inst.run && inst.runMps > inst.walkMps) {
+    const u = (mps - inst.walkMps) / (inst.runMps - inst.walkMps);
+    running = Math.min(1, Math.max(0, (u - 0.3) / 0.4));
   }
-  if (inst.idle) inst.idle.setEffectiveWeight(1 - inst.walkWeight);
-  const held = pose && inst.combat[pose.clip];
-  for (const name of COMBAT_CLIPS) {
-    const a = inst.combat[name];
-    if (a) a.setEffectiveWeight(a === held ? 1 : 0);
+  inst.runWeight = toward(inst.runWeight, running, k);
+  const walkS = inst.walk ? inst.walk.getClip().duration : 1;
+  const runS = inst.run ? inst.run.getClip().duration : walkS;
+  if (moving) {
+    // One turn of the shared phase covers a stride: each gait's own length on the ground, mixed as they are.
+    const stride = inst.walkMps * walkS * (1 - inst.runWeight) + (inst.runMps || inst.walkMps) * runS * inst.runWeight;
+    inst.phase = (inst.phase + Math.min(4 * dt, (mps * dt) / Math.max(0.05, stride))) % 1;
   }
-  if (held) {
+  const wanted = pose && (inst.combat[pose.clip] || inst.folk[pose.clip]);
+  if (wanted) {
+    if (inst.taken !== wanted) {
+      // From one held clip to the next (a windup into its strike) the body is already taken: no dip back to the gait.
+      if (inst.taken) inst.taken.setEffectiveWeight(0);
+      inst.taken = wanted;
+    }
     // Just short of the end, so a clip at t = 1 holds its last pose rather than wrapping to its first.
-    held.time = Math.min(1, Math.max(0, pose.t)) * held.getClip().duration * 0.999;
-    if (inst.walk) inst.walk.setEffectiveWeight(0);
-    if (inst.idle) inst.idle.setEffectiveWeight(0);
+    wanted.time = Math.min(1, Math.max(0, pose.t)) * wanted.getClip().duration * 0.999;
+    inst.takenWeight = pose.clip in inst.folk ? toward(inst.takenWeight, 1, k) : toward(inst.takenWeight, 1, Math.min(1, dt * TAKE_RATE));
+  } else {
+    inst.takenWeight = toward(inst.takenWeight, 0, Math.min(1, dt * RELEASE_RATE));
+    if (inst.takenWeight === 0 && inst.taken) { inst.taken.setEffectiveWeight(0); inst.taken = null; }
   }
+  const free = 1 - inst.takenWeight;
+  if (inst.taken) inst.taken.setEffectiveWeight(inst.takenWeight);
+  const gait = inst.walkWeight * free;
+  if (inst.walk) { inst.walk.time = inst.phase * walkS; inst.walk.setEffectiveWeight(gait * (1 - inst.runWeight)); }
+  if (inst.run) { inst.run.time = inst.phase * runS; inst.run.setEffectiveWeight(gait * inst.runWeight); }
+  if (inst.idle) inst.idle.setEffectiveWeight((inst.walk ? 1 - inst.walkWeight : 1) * free);
+  for (let i = 0; i < inst.moved.length; i++) inst.moved[i].bone.quaternion.copy(inst.moved[i].q);
   inst.mixer.update(dt);
+  for (let i = 0; i < inst.moved.length; i++) inst.moved[i].q.copy(inst.moved[i].bone.quaternion);
+}
+
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const LOOK_YAW = 1.05;
+const LOOK_PITCH = 0.5;
+
+/**
+ * Turn the head and neck toward a point `to` in the body's own frame (or back, for null), eased, over the clip's pose. Beyond a
+ * comfortable turn it gives up and faces ahead.
+ */
+export function lookAt(inst, dt, to, headY = 1.4) {
+  let yaw = 0, pitch = 0;
+  if (to) {
+    yaw = Math.atan2(to.x, to.z);
+    pitch = -Math.atan2(to.y - headY, Math.hypot(to.x, to.z));
+    if (Math.abs(yaw) > LOOK_YAW * 1.5) { yaw = 0; pitch = 0; }
+    yaw = Math.min(LOOK_YAW, Math.max(-LOOK_YAW, yaw));
+    pitch = Math.min(LOOK_PITCH, Math.max(-LOOK_PITCH, pitch));
+  }
+  const k = Math.min(1, dt * 5) * (1 - inst.takenWeight * 0.8);
+  inst.look.yaw += (yaw - inst.look.yaw) * k;
+  inst.look.pitch += (pitch - inst.look.pitch) * k;
+  const w = 1 - inst.takenWeight;
+  for (const [bone, share] of [[inst.neck, 0.35], [inst.head, 0.65]]) {
+    if (bone) bone.quaternion.premultiply(_q.setFromEuler(_e.set(inst.look.pitch * share * w, inst.look.yaw * share * w, 0)));
+  }
+}
+
+/** Follow-through, after the clip and the look: hair, cloth and tails. `weight` 0 leaves them where the clip has them. */
+export function swing(inst, dt, weight = 1) {
+  if (!inst.springs.length) return;
+  inst.root.updateWorldMatrix(true, true);
+  stepSprings(inst.springs, dt, weight);
 }

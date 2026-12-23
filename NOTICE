@@ -29,6 +29,13 @@ Mob nametags are drawn with a font that the troika-three-text library chooses an
 cdn.jsdelivr.net (lojjic/unicode-font-resolver) while the game runs. That font is not stored here.
 
 
+MODELS
+
+The Duskhound (frontend/src/render/models/mob-duskhound.glb) is made from the wolf of Quaternius's Animated Animal Pack
+(https://quaternius.com, https://poly.pizza/bundle/Animated-Animal-Pack-ILAPXeUYiS), CC0 1.0. Crafty reshaped it, painted it
+and keyed its walk and run again. CC0 asks for no credit; it is given anyway.
+
+
 ICONS
 
 The filled game icons in frontend/src/ui/primitives/gameIcons.js come from game-icons.net
