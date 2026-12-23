@@ -7,6 +7,9 @@ import { LEGS } from '../legs/index.js';
 
 installSteppedClock();
 lendPointerLock();
+// Motion hands its animations to the browser, which runs them on real time from a start read off the stepped clock: none
+// would ever end. Without this door it plays them itself, frame by frame.
+delete Element.prototype.animate;
 
 // Nothing is drawn unless a picture is asked for: a software renderer would spend nine tenths of the run on pixels.
 let blind = false;
@@ -41,8 +44,6 @@ window.__robot = {
   wait: (s) => player.fight({ home: see.body(), m: 12, limit: s }),
   state: () => see.state(),
   step: (n) => player.step(n),
-  /** `ms` of real time in which no game time passes. */
-  async rest(ms) { for (const end = window.__clock.realNow() + ms; window.__clock.realNow() < end;) await window.__clock.breathe(); },
   keep: () => ({ level: see.S().level, coins: see.S().coins, blocks: see.S().worldBlocks.size, story: see.S().questSpine, missions: see.S().missions, equipment: see.S().equipment, night: see.S().nightCount, hearthLit: see.S().hearthLit, litShrines: see.S().litShrines, bossDefeated: see.S().bossDefeated, bag: see.S().inventory }),
   at: () => see.body(),
 };
