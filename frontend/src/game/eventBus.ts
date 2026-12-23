@@ -45,6 +45,8 @@ export interface Events {
   verbUsed: [verb: string];
   /** Everfrost let its frost go (arms/strike.js). */
   frostNova: [x: number, z: number, radius: number, giant: boolean];
+  /** A blow of `amount` reached the player; `from` names who struck (`mob:<id>`, game/mobDamage.js). */
+  playerHurt: [from: string, amount: number];
   /** A weapon crate was opened (store openCrate). */
   crateOpened: [weapon: string, rarity: string];
 }
@@ -53,7 +55,7 @@ export type EventName = keyof Events;
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
   mobKill: 'mobKill', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
   windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', kindle: 'kindle', dragonSlain: 'dragonSlain',
-  risen: 'risen', forgeBought: 'forgeBought', verbUsed: 'verbUsed', frostNova: 'frostNova', crateOpened: 'crateOpened',
+  risen: 'risen', forgeBought: 'forgeBought', verbUsed: 'verbUsed', frostNova: 'frostNova', crateOpened: 'crateOpened', playerHurt: 'playerHurt',
 });
 
 type Subscriber = (...payload: any[]) => void;

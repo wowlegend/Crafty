@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP } from '../world/waterMap.js';
 import { WATER_TILE } from './waterTextures.js';
+import { SWELL, SWELL_DEPTH, POND_SWELL, STORM_SWELL } from '../world/waterSwell.ts';
+import { CALM_WAVES } from '../world/seaFace.ts';
 import { WIND_DIR } from './wind.js';
 import { windTime } from './windNode.js';
 
@@ -44,6 +46,7 @@ export const water = {
   ripples: tile([128, 128, 128, 128]),
   webs: tile([0, 60, 60, 128]),
   storm: uniform(0),
+  calm: uniform(new THREE.Vector4(1e6, 1e6, 0, 1)), // the harbour (x, z) that lies calm, `near` metres to `far`
   rain: uniform(0),
   night: uniform(0),
   // The hour's light on a flat sheet, as a diffuse surface of albedo 1 returns it.
@@ -86,23 +89,19 @@ export const waterKind = Fn(([xz]) => {
   return mix(vec3(0.6, 0, 0), texture(water.farKind, uvF).level(0).xyz, water.farReady);
 });
 
-// The swell: degrees off the wind, wavelength, height, a share of the open sea's. Deep-water speed, slowed for the eye.
-const SWELL = [[-14, 41, 0.24], [21, 26, 0.16], [-38, 16.5, 0.1], [47, 10.3, 0.055]].map(([deg, wl, amp]) => {
-  const a = Math.atan2(WIND_DIR[1], WIND_DIR[0]) + (deg * Math.PI) / 180;
-  const k = (Math.PI * 2) / wl;
-  return { x: Math.cos(a), z: Math.sin(a), k, amp, w: Math.sqrt(9.81 * k) * 0.62 };
-});
 /** The most the swell can lift or drop the sheet in a full storm: it must stay over the far field's water. */
-export const SWELL_MAX = SWELL.reduce((s, w) => s + w.amp, 0) * 2.6;
+export const SWELL_MAX = SWELL.reduce((s, w) => s + w.amp, 0) * (1 + STORM_SWELL);
 
-/** How high the swell runs here: the open sea's in deep water, hardly any on a pond, gone where the bed comes up. */
-export const swellHeight = (depth, sea) => mix(float(0.1), float(1), sea).mul(smoothstep(0.4, 7, depth)).mul(water.storm.mul(1.6).add(1));
+/** How high the swell runs here: the open sea's in deep water, hardly any on a pond, gone where the bed comes up, and
+ *  little in the harbour the ship keeps calm. world/waterSwell.ts swellShare is this sum on the page. */
+export const swellHeight = (xz, depth, sea) => mix(float(POND_SWELL), float(1), sea).mul(smoothstep(...SWELL_DEPTH, depth)).mul(water.storm.mul(STORM_SWELL).add(1))
+  .mul(mix(float(CALM_WAVES), float(1), smoothstep(water.calm.z, water.calm.w, length(xz.sub(water.calm.xy)))));
 
 /** The swell at a world (x, z), `amp` from swellHeight: { disp (metres, x y z), slope (dh/dx, dh/dz), lift (-1..1) }. */
 export function swell(p, amp) {
   let dx = float(0), dz = float(0), h = float(0), sx = float(0), sz = float(0);
-  for (const { x, z, k, amp: a, w } of SWELL) {
-    const ph = p.x.mul(x * k).add(p.y.mul(z * k)).sub(windTime.mul(w)).toVar();
+  for (const { nx: x, nz: z, k, amp: a, rate } of SWELL) {
+    const ph = p.x.mul(x * k).add(p.y.mul(z * k)).add(windTime.mul(rate)).toVar();
     const c = cos(ph).toVar();
     h = h.add(sin(ph).mul(a));
     dx = dx.add(c.mul(a * x)); dz = dz.add(c.mul(a * z));

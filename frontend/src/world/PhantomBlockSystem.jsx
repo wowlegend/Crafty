@@ -8,8 +8,8 @@ import { WorldPointLight } from '../render/lightPool.jsx';
 /**
  * PhantomBlockSystem — S2-B2-M1: the VOIDHAND held "phantom block". A pooled VISUAL proxy of the grabbed
  * block that orbits the player as a shield + aim-reference. It is NEVER a voxel edit — grabbing it does NOT
- * touch the terrain worker, so a combat grab never re-meshes (the load-bearing no-re-mesh invariant; the
- * static gate `voidhand-noremesh-gates` keeps this file off every voxel/worker seam).
+ * touch the terrain worker, so a combat grab never re-meshes (the load-bearing no-re-mesh invariant:
+ * keep this file off every voxel/worker seam).
  *
  * M1 = a single held phantom (a 1×1×1 cube) orbiting via a kinematic RENDER write (group.position each
  * frame — NOT a Rapier constraint solve, so ~zero physics cost). The hurl/slam impulse-proxy + the cap-4

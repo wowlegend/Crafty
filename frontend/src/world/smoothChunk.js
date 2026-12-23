@@ -9,7 +9,7 @@ import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex } from 
 import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, fieldScale, sampleAir, SKY, CAVE } from './smoothMesher.js';
 import { sectionMasks } from './caveCull.js';
 import { columnSurface } from './columnSurface.js';
-import { BIOME_ID } from './biomeTable.js';
+import { groundBiomeId } from './biomeTable.js';
 
 const WATER = 9;
 const STONE = 3;
@@ -54,10 +54,9 @@ export function chunkSurface(noise2D, cx, cz) {
       out.topY[c] = col.surfaceY;
       out.top[c] = col.surfaceBlock;
       out.second[c] = col.secondaryBlock;
-      // Recorded from the CLIMATE pick: the beach and the altitude lines swap the surface BLOCK, they do not move the
-      // column into a different biome. Tinting a beach by its parent biome is correct: a jungle beach and a snow beach
-      // should not read the same.
-      out.biome[c] = BIOME_ID[col.biome.name] ?? 0;
+      // Recorded from the CLIMATE pick: the altitude lines swap the surface BLOCK, they do not move the column into a
+      // different biome. A beach is the exception (biomeTable.js groundBiomeId).
+      out.biome[c] = groundBiomeId(col.biome.name, col.surfaceBlock);
     }
   }
   return out;

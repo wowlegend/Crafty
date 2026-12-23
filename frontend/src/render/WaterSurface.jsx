@@ -10,6 +10,8 @@ import WaterMapWorker from '../world/waterMap.worker.js?worker';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.js';
 import { getClimateSeed } from '../world/climate.js';
+import { sea, rideSwell } from '../world/seaFace.ts';
+import { readDepths } from '../world/seaDepth.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { mobsQuery, alliesQuery } from '../ecs/world.js';
 import { skyFrameRef } from './mood.js';
@@ -164,6 +166,7 @@ export function WaterSurface() {
   const player = useRef({});
 
   useEffect(() => { maps.current = createMaps(); return () => { maps.current.dispose(); maps.current = null; }; }, []);
+  useEffect(() => { rideSwell(true); return () => rideSwell(false); }, []);
   useEffect(() => () => sheet.dispose(), [sheet]);
   useEffect(() => () => top.dispose(), [top]);
   useEffect(() => () => { screen.dispose(); wakes.dispose(); splash.dispose(); below.dispose(); depths.dispose(); }, [screen, wakes, splash, below, depths]);
@@ -172,6 +175,11 @@ export function WaterSurface() {
     const delta = realDelta(frameDelta);
     const { x, y, z } = camera.position;
     maps.current?.follow(x, z);
+    // What floats on the water rides these waves (world/seaFace.ts).
+    readDepths(x, z);
+    sea.time = wind.time;
+    sea.storm = water.storm.value;
+    if (sea.calm.far > 0) water.calm.value.set(sea.calm.x, sea.calm.z, sea.calm.near, sea.calm.far);
     writeWaterLight(skyFrameRef.current);
     water.dither.value = (water.dither.value + 0.618034) % 1;
     water.loaded.value = (TIERS[tier] || TIERS.med).renderDistance * 16;
