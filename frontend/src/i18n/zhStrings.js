@@ -190,6 +190,7 @@ export const ZH_STRINGS = {
   'a11y.tapToPlay': '点击开始',
   'a11y.action': '动作',
   'a11y.cast': '施法',
+  'a11y.awaken': '觉醒',
   'a11y.jump': '跳跃',
   'a11y.dodge': '闪避翻滚',
   'combat.wallHit': '撞墙！',
