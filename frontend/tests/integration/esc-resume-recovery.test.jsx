@@ -86,7 +86,7 @@ describe('ESC -> pause -> ESC with a REFUSED relock (Kevin 2026-08-05)', () => {
     const requestPointerLock = refusingLock();
     useGameStore.setState({ showSettings: true, requestPointerLock });
 
-    renderHook(() => useInputManager({}, {}, QUEST_STUB));
+    renderHook(() => useInputManager({}));
 
     pressKey('Escape'); // the SECOND ESC — "press esc to quit it"
 
