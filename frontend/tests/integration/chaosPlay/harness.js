@@ -482,7 +482,8 @@ function tick(S, input) {
   S.stats.frames++;
   // PositionTracker: the camera's position, rounded, is the store's playerPosition (a manual save writes it).
   const e = steadyEye(S.p.body.translation(), {});
-  useGameStore.getState().setPlayerPosition({ x: Math.round(e.x), y: Math.round(e.y), z: Math.round(e.z) });
+  const x = Math.round(e.x), y = Math.round(e.y), z = Math.round(e.z), { playerPosition: was, setPlayerPosition } = useGameStore.getState();
+  if (x !== was?.x || y !== was.y || z !== was.z) setPlayerPosition({ x, y, z });
   frameChecks(S);
 }
 

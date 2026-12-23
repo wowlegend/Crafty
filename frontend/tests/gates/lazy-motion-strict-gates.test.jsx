@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import { motion, m } from 'framer-motion';
 import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
@@ -41,9 +41,6 @@ import { setActive } from '../../src/input/inputState.js';
 
 const NOOP = () => {};
 
-// framer-motion runs on performance.now, so slowing it stretches a tween across a stalled frame.
-const slowPageClock = (factor) => { const real = performance.now.bind(performance), base = real(); performance.now = () => base + (real() - base) * factor; };
-const restorePageClock = () => { if (Object.prototype.hasOwnProperty.call(performance, 'now')) delete performance.now; };
 const PANELS_CLOSED = {
   showInventory: false, showForge: false, showBuildingTools: false,
   showSettings: false, showChestInterface: false, showTradingInterface: false,
@@ -78,7 +75,7 @@ const ROWS = [
 
 const INITIAL = useGameStore.getInitialState();
 beforeEach(() => { useGameStore.setState(INITIAL, true); });
-afterEach(() => { cleanup(); restorePageClock(); useGameStore.setState(INITIAL, true); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); useGameStore.setState(INITIAL, true); });
 
 describe('the provider is strict and its features are live (the instrument sees both ways)', () => {
   it('a motion.div under the app provider throws, naming the rule', () => {
@@ -94,26 +91,24 @@ describe('the provider is strict and its features are live (the instrument sees 
   });
 
   it('an m.div under the app provider animates: a value strictly between its start and its end is drawn', async () => {
-    // Sampled on every animation frame the page gets. The tween runs against the clock framer-motion reads with
-    // performance.now(): its frame loop clamps only its own delta (motion-dom batcher, maxElapsed 40), never an
-    // animation's elapsed time, so a frame that stalls for longer than the tween steps over the whole of it and no middle
-    // is ever drawn. The clock is slowed to a tenth (the sampler's own device), so the 0.5 s tween lasts 5 s and a stall
-    // of a second still lands inside it. A provider whose features never loaded leaves the element at its `initial` forever.
-    slowPageClock(0.1);
+    // Sampled on every animation frame. framer-motion's tweens run against performance.now(), which goes on 20 ms a frame
+    // here however long the frame took, so a stall cannot step over the middle. A provider whose features never loaded
+    // leaves the element at its `initial` for good.
+    let now = performance.now();
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
     render(<m.div data-testid="probe" initial={{ scale: 0.5 }} animate={{ scale: 1 }} transition={{ duration: 0.5, ease: 'linear' }} />, { wrapper: MotionProvider });
     const scaleOf = () => Number(/scale\(([\d.]+)\)/.exec(screen.getByTestId('probe').style.transform)?.[1] ?? 1);
     const seen = [];
-    const deadline = Date.now() + 15000; // real time: performance.now is slowed
-    while (Date.now() < deadline) {
+    while (seen.length < 100 && !(seen.length > 3 && seen.at(-1) === 1)) {
       seen.push(scaleOf());
-      if (seen.length > 3 && seen[seen.length - 1] === 1) break;
-      await new Promise((r) => requestAnimationFrame(r));
+      now += 20;
+      await new Promise((r) => { requestAnimationFrame(r); });
     }
     const between = seen.filter((v) => v > 0.5 && v < 1);
     expect(seen[0], `the start was not the initial value: ${JSON.stringify(seen.slice(0, 5))}`).toBe(0.5);
     expect(seen[seen.length - 1], `it never reached its end in ${seen.length} samples`).toBe(1);
     expect(between.length, `it went from start to end with no value between them in ${seen.length} samples`).toBeGreaterThan(0);
-  }, 30000);
+  });
 });
 
 describe('every module that renders an animated element mounts under the strict provider', () => {
