@@ -47,3 +47,8 @@ def make():
     c.add(torus((0, 0.128, 0), 0.0365, 0.0052, (0.75, 1, 0)), GUT, 'root', 0.001).add(torus((0, 0.128, 0), 0.0365, 0.0052, (-0.75, 1, 0)), GUT, 'root', 0.001)
     c.add(curve([(0.022, 0.082, 0.018), (0.036, 0.066, 0.022), (0.034, 0.040, 0.020)], [0.0046, 0.0040, 0.0030], 6), GUT, 'root', 0.001)
     return weapon('sword-stone', [b, s, c])
+
+
+MATTER = {FLINT: 'stone', PALE: 'stone', CORE: 'stone', WOOD: 'bark', WOOD2: 'bark', GUT: 'straw', '*': 'stone'}
+APART = True
+FINE = {'*': .35}

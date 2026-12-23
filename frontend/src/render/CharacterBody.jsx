@@ -3,16 +3,19 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Outlines } from './Outlines.jsx';
 import { MobToonMaterial } from './MobToonMaterial';
+import { MobRealMaterial } from './MobRealMaterial.jsx';
+import { skyLevel } from './skyLight.js';
 import { OUTLINE } from './characterStyle';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
-import { combatPose, lookAt, makeCharacterInstance, stepCharacter, swing } from './characterInstance.js';
+import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, swing } from './characterInstance.js';
 import { useShadersBuilt } from './useShadersBuilt.js';
 
 // An authored character body (render/characterModels.js), drawn inside MobModel in place of the box body, so it keeps
-// every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. The
-// skinned meshes wear the mobs' toon material, lit by their painted vertex colour; the body also wears the ink outline,
+// every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. A mesh
+// with baked maps wears the realistic material (render/MobRealMaterial.jsx) and no ink. The other skinned meshes wear the mobs' toon material, lit by their painted vertex colour; the body also wears the ink outline,
 // which follows the skin, and the face paint does not. What glows (eyes, embers) is drawn unlit in its own painted
 // colour, lifted over the bloom threshold. Its bones come from the model's own copy (one for each mounted character):
 // they stand, walk or run by how fast the body moves over the ground, take a fight's clips from the stamps on its
@@ -24,6 +27,7 @@ const _to = new THREE.Vector3();
 
 // Past NEAR_M from the eye the loose parts hold still; past FAR_M a body takes every third frame's step.
 const NEAR_M = 24;
+const DETAIL_M = 20; // past it a baked body draws its far copy; its shadow always does
 const FAR_M = 48;
 // How near something has to be for a body to watch it: a neighbour greets you, a hunter never takes its eyes off you.
 const WATCH_M = 9;
@@ -58,6 +62,9 @@ function glowGain(mesh, margin = 1.25) {
   return Math.min(6, (BLOOM_THRESHOLD * margin) / Math.max(0.02, linearLuminance(mean)));
 }
 
+// The sky's share of a realistic body's light at noon, beside the world's own hemisphere and ambient light.
+const SKY = 0.42;
+
 const ALLY_TINT = '#B9FFE2'; // a bound ally's coat, washed with the bind's jade
 const ALLY_GLOW = new THREE.Color('#3DFFB0');
 
@@ -71,11 +78,17 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
       if (!g.boundingSphere) g.computeBoundingSphere();
       // One generous sphere for the life of the body: left null, three skins every vertex on the CPU to find it.
       m.sphere = new THREE.Sphere(g.boundingSphere.center.clone(), g.boundingSphere.radius * 1.7 + 0.4);
+      const geometry = m.mesh.geometry;
+      m.drawn = () => drawAs(geometry, i.far ? 'far' : 'near');
+      m.shaded = () => drawAs(geometry, 'far');
+      if (m.real) m.glow = Math.min(6, (BLOOM_THRESHOLD * 1.25) / Math.max(0.05, gltf.scene.userData.glow || 1));
       if (m.part === 'glow') m.glow = new THREE.Color(1, 1, 1).multiplyScalar(glowGain(m.mesh));
     }
     return i;
   }, [gltf]);
   const rootRef = useRef(null);
+  const crustRef = useRef(null);
+  const realRef = useRef([]);
   const built = useShadersBuilt(rootRef, inst, onReady, gltf);
   const me = useRef({ x: NaN, z: NaN, mps: 0, met: false, waved: -Infinity, standing: 0, skipped: 0, frame: 0 }).current;
 
@@ -86,6 +99,7 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
     root.getWorldPosition(_at);
     const eye = state.camera.position;
     const far = _at.distanceTo(eye);
+    inst.far = far > DETAIL_M;
     if (far > FAR_M) {
       me.skipped += dt;
       if (++me.frame % 3) return;
@@ -102,7 +116,14 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
     }
     const wnow = worldNow();
     // The entity is the mob's live record (read here, never subscribed): its stamps say which clip holds.
-    let pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs);
+    if (crustRef.current) {
+      const on = !!entity?.crusted;
+      if (me.crusted && !on) entity.crackedAt = wnow;
+      me.crusted = on;
+      crustRef.current.visible = on;
+    }
+    for (const m of realRef.current) if (m) m.material.envMapIntensity = skyLevel.value * SKY;
+    let pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
     if (!pose && entity?.isNPC) pose = folkPose(inst, me, entity, wnow, me.mps < 0.1);
     stepCharacter(inst, dt, me.mps, pose);
     if (far > FAR_M) return;
@@ -117,7 +138,7 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
     // name: what a test or the lookbook finds an authored body by
     <group ref={rootRef} name="character-body" visible={built}>
       <primitive object={inst.root} />
-      {inst.meshes.map(({ mesh, part, outline: inked, sphere, glow }) => (part === 'glow' ? (
+      {inst.meshes.map(({ mesh, part, real, outline: inked, sphere, glow, drawn, shaded }, i) => (part === 'glow' ? (
         eyes && (
           <skinnedMesh
             key={mesh.name}
@@ -137,13 +158,18 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
           geometry={mesh.geometry}
           skeleton={mesh.skeleton}
           boundingSphere={sphere}
-          castShadow={inked}
+          ref={(o) => { if (real) realRef.current[i] = o; if (part === 'crust') crustRef.current = o; }}
+          castShadow={part !== 'face'}
           receiveShadow
+          onBeforeRender={drawn}
+          onBeforeShadow={shaded}
           onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
         >
-          <MobToonMaterial color={ally ? ALLY_TINT : '#ffffff'} vertexColors />
+          {real
+            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={ally ? ALLY_TINT : '#ffffff'} emissive={ally ? ALLY_GLOW : '#ffffff'} emissiveIntensity={eyes ? glow : 0} />
+            : <MobToonMaterial color={ally ? ALLY_TINT : '#ffffff'} vertexColors />}
           {/* angle 0: the hull shares the body's own vertices and smooth normals, where creasing would copy them for every mob. */}
-          {outline && inked && <Outlines angle={0} thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
+          {outline && inked && !real && <Outlines angle={0} thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
         </skinnedMesh>
       )))}
     </group>
@@ -152,6 +178,6 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
 
 /** Load the model at `url`: the glTF, and this component to draw it (render/characterModels.js caches the pair). */
 export async function loadCharacter(url) {
-  const gltf = await new GLTFLoader().loadAsync(url);
+  const gltf = foldFar(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url));
   return { gltf, Body: CharacterBody };
 }

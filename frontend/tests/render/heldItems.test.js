@@ -1,14 +1,13 @@
 // What the player's hands are and hold (render/heldItems.js, render/handModel.jsx): the files carry what the game asks of them.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { modelsFromDisk } from './_modelsFromDisk.js';
 import { BLADES, WAND, heldBlade } from '../../src/render/heldItems.js';
-import { makeHand } from '../../src/render/handModel.jsx';
+import { loadHeldModel, makeHand } from '../../src/render/handModel.jsx';
 import { makeSway, stepSway } from '../../src/render/handSway.js';
 
 modelsFromDisk();
-const load = (url) => new GLTFLoader().loadAsync(url);
+const load = loadHeldModel;
 const box = (gltf) => {
   const b = new THREE.Box3();
   gltf.scene.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox); } });

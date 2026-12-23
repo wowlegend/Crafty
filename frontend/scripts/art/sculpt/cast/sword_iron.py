@@ -42,3 +42,8 @@ def make():
     collar = lambda r, y: np.array([[r * np.cos(a), y, r * np.sin(a)] for a in np.radians(np.arange(0, 360, 30))])[::-1]
     k.turn([collar(0.012, -0.095), collar(0.0215, -0.092), collar(0.0215, -0.084), collar(0.016, -0.081)], ['#A8762E', BRASS, '#F2CC78'])
     return weapon('sword-iron', [b, k, g, f, h])
+
+
+MATTER = {STEEL: 'metal', EDGE: 'metal', FULLER: 'metal', DARK: 'metal', LEATHER: 'leather', BRASS: 'metal', '*': 'metal'}
+APART = True
+FINE = {'*': .35}
