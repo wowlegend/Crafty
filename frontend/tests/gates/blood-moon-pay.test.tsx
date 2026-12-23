@@ -83,7 +83,7 @@ beforeEach(() => {
     playSpatialSound: (name) => { voices.push(name); },
   });
   stand(0, 0);
-  render(<><CombatSystem setDamageNumbers={() => {}} setShockwaves={() => {}} damageId={{ current: 0 }} /><XPOrbSystem /><LootSystem /></>);
+  render(<><CombatSystem /><XPOrbSystem /><LootSystem /></>);
   stop = startBloodPay({
     on, added: (cb) => mobsQuery.onEntityAdded.subscribe(cb), getState: useGameStore.getState, setState: useGameStore.setState,
     spill: spillCoins, dropCrate, play: (v) => voices.push(v),

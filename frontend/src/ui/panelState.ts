@@ -5,7 +5,7 @@
 // InputManager's key gate — and they DRIFTED: the menu guard listed only 5 of the 13 panels, so opening
 // the Aspect tree (or achievements / chest / world-manager / credits / trading / auth / stats) popped the
 // main menu OVER the panel (2026-06-07, caught in playtest). Both call-sites now read THIS list, so a new
-// panel can't be half-wired. Every flag is a store flag (showSpellUpgrades and showAchievements were React state in
+// panel can't be half-wired. Every flag is a store flag (showPowers and showAchievements were React state in
 // useInputManager until 2026-10-30), so one read of the store answers for the world clock and the verb gate.
 //
 // WHAT A PANEL IS, and why Show Stats is not one (2026-10-27). Every flag here mounts a full-screen surface with a scrim
@@ -22,9 +22,9 @@
 import type { GameState } from '../store/gameState.ts';
 
 export const PANEL_FLAGS = [
-  'showInventory', 'showForge', 'showMagic', 'showBuildingTools', 'showSettings',
+  'showInventory', 'showForge', 'showBuildingTools', 'showSettings',
   'showChestInterface', 'showTradingInterface', 'showWorldManager', 'showCredits', 'showQuestLog', 'showControls',
-  'showSpellUpgrades', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap',
+  'showPowers', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap',
 ] as const satisfies readonly (keyof GameState)[];
 export type PanelFlag = (typeof PANEL_FLAGS)[number];
 

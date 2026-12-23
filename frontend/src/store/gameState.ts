@@ -3,11 +3,12 @@
  * for what that state cannot say: a field that starts null, empty or as a bare list, and what it holds afterwards. Give yours
  * a line there and every reader of it is checked, in JavaScript too.
  */
+import type { Book as RuneBook } from '../powers/book.ts';
+import type { Heart, Place as RunePlace, Rune } from '../powers/runes.ts';
 import type { ComponentType, RefObject } from 'react';
 import type { Camera, Object3D } from 'three';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { EliteRank } from '../game/eliteRank.ts';
-import type { aspectUnlockHint } from '../game/aspectHints.ts';
 import type { Place, Point, Triple } from '../types/place.ts';
 import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
@@ -169,7 +170,8 @@ interface Filled {
   gameCamera: Camera | null;
   requestPointerLock: Published<() => void>;
   isPlayerInvincible: Published<() => boolean>;
-  performVerb: Published<(button: 0 | 2) => Pressed | undefined>;
+  /** `by` 'use': the hand's own button on a touch screen, which never casts (input/verbRouter.ts routeUse). */
+  performVerb: Published<(button: 0 | 2, by?: PressSource | 'use') => Pressed | undefined>;
   pressPrimary: Published<(button: 0 | 2, source: PressSource, at?: number) => Pressed | undefined>;
   releasePrimary: Published<(source: PressSource, at?: number) => void>;
   targetEntity: { id: number; type: string; npcName?: string; nameKey?: Line; role?: string; health: number; maxHealth: number; isAlly: boolean; elite: EliteRank | null } | null;
@@ -189,9 +191,14 @@ interface Filled {
   buildingMode: BuildMode;
   /** Ranks taken, by talent (game/talentTree.js). */
   unlockedTalents: Ranks;
+  runeBook: RuneBook;
+  wearRune?: (place: RunePlace, rune: Rune | null) => void;
+  wearHeart?: (heart: Heart) => void;
+  offerRunes?: () => void;
+  takeRune?: (rune: Rune) => void;
+  gainRune?: (rune: Rune, tiers?: number) => void;
   activeBeastForm: Element | null;
   heldPhantom: { color: string } | null;
-  aspectHint: ReturnType<typeof aspectUnlockHint>;
   abilityCooldowns: { grab: AbilityCooldown | null; snare: AbilityCooldown | null; roar: AbilityCooldown | null; imbue: AbilityCooldown | null; dodge: AbilityCooldown };
   squad: Ally[];
   /** The storm pup, or null before its mission gave it. */
@@ -371,7 +378,6 @@ interface Takes {
   setActiveChestCoords: [chest: string | null];
   setSelectedVillager: [villager: Filled['selectedVillager']];
   spendTalentPoint: [talent: TalentId];
-  setAspectHint: [hint: Filled['aspectHint']];
   setQuestState: [journal: Filled['questState']];
   grantXP: [xp: number, reason?: string];
   gainEmber: [ember: number];
@@ -426,13 +432,12 @@ interface Takes {
   setShowQuestLog: Flag;
   setShowCrates: [show: boolean];
   setShowForge: Flag;
-  setShowMagic: Flag;
   setShowSettings: Flag;
   setShowBuildingTools: Flag;
   setShowWorldManager: Flag;
   setShowFriends: [show: boolean];
   setShowCredits: Flag;
-  setShowSpellUpgrades: Flag;
+  setShowPowers: Flag;
   setShowAchievements: Flag;
   setShowFieldGuide: Flag;
   setShowTradingInterface: Flag;
