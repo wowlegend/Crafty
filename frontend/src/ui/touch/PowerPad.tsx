@@ -8,7 +8,7 @@ import { GameMethods } from '../../GameMethods.ts';
 import { Icon } from '../primitives/index.ts';
 import { ELEMENTS, ELEMENT_LOOK, type ElementId } from '../powers/roster.ts';
 import { THUMB_CLUSTER } from '../thumbCluster.js';
-import { FIGHT_PAD, FLICK, flicked } from './fightPad.ts';
+import { FLICK, flicked } from './fightPad.ts';
 
 /** Under this the flick may still come: a throw waits for it, and past it the first element goes. */
 const PICK_MS = 90;
@@ -53,7 +53,7 @@ export function PowerPad({ live }: { live: boolean }) {
           </div>
         )}
         <div className="fp fp-power" data-testid="pad-power" data-held={picking || undefined} style={{ ...at, '--tone': ELEMENT_LOOK[el].tone } as CSSProperties}><Icon name={ELEMENT_LOOK[el].icon} size={40} /></div>
-        {full && <div className="fp fp-awaken" style={FIGHT_PAD.awaken}><Icon name="ember" size={46} /></div>}
+        {full && <div className="fp fp-awaken" style={THUMB_CLUSTER.awaken}><Icon name="ember" size={46} /></div>}
       </div>
       <button type="button" data-touch-btn data-testid="touch-power" aria-label={t('a11y.cast')} style={{ position: 'absolute', opacity: 0, touchAction: 'none', pointerEvents: 'auto', ...at }}
         onPointerDown={(e) => {
@@ -74,7 +74,7 @@ export function PowerPad({ live }: { live: boolean }) {
           send();
         }}
         onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onContextMenu={(e) => e.preventDefault()} />
-      {full && <button type="button" data-touch-btn data-testid="touch-awaken" aria-label={t('a11y.awaken')} style={{ position: 'absolute', opacity: 0, pointerEvents: 'auto', ...FIGHT_PAD.awaken }} onPointerDown={() => GameMethods.powers?.awaken()} />}
+      {full && <button type="button" data-touch-btn data-testid="touch-awaken" aria-label={t('a11y.awaken')} style={{ position: 'absolute', opacity: 0, pointerEvents: 'auto', ...THUMB_CLUSTER.awaken }} onPointerDown={() => GameMethods.powers?.awaken()} />}
     </>
   );
 }

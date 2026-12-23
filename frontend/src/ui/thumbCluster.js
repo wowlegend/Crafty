@@ -1,4 +1,4 @@
-// thumbCluster.js — where the right thumb's buttons sit: the primary, the power (`cast`), jump, dodge and the binding. One rectangle each,
+// thumbCluster.js — where the right thumb's buttons sit: the primary, the power (`cast`), jump, dodge, the binding and the full fire (`awaken`). One rectangle each,
 // read by the glyph a player sees (ui/TouchControlsSurface.jsx) and by the hit-target a finger lands on
 // (ui/TouchControls.jsx), so the two layers cannot drift apart: they did, and 11 to 40% of each drawn button took no tap
 // (AUDIT:ultra-1101:4-ui-3). The glyphs took the hit-targets' rectangles, not the other way: the hit-targets' are the
@@ -13,6 +13,7 @@ export const THUMB_CLUSTER = Object.freeze({
   dodge: Object.freeze({ right: fromRight(124), bottom: 'calc(9% + 86px)', width: 60, height: 60 }),
   jump: Object.freeze({ right: fromRight(40), bottom: 'calc(11% + 96px)', width: 60, height: 60 }),
   bind: Object.freeze({ right: fromRight(26), bottom: 'calc(13% + 156px)', width: 52, height: 52 }),
+  awaken: Object.freeze({ right: fromRight(104), bottom: 'calc(9% + 149px)', width: 72, height: 72 }),
 });
 
 const TOP = 'max(env(safe-area-inset-top,0px), 12px)';

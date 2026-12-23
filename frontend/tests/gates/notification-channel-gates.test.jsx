@@ -56,7 +56,7 @@ describe('the notification channel', () => {
     expect(screen.getByTestId('notification').getAttribute('data-notification-key')).toBe('notice.dusk');
     act(() => useGameStore.setState({ locale: 'zh-CN' }));
     rerender(<NotificationStack notifications={result.current.notifications} />);
-    expect(screen.getByTestId('notification').textContent).toBe('黄昏将至，做好准备。火焰积满即可唤醒你的心。');
+    expect(screen.getByTestId('notification').textContent).toBe('黄昏将至。火焰积满即可唤醒你的心。');
   });
 
   it('the dusk watcher sends the dusk KEY once on the edge, and again only after a night', () => {

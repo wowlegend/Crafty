@@ -103,7 +103,9 @@
 .hud:is([data-hud='phone'], [data-hud='short']) .belt-xp { bottom: calc(100% + 7px); }
 @media (max-width: 920px) { .hud[data-hud='short'] .belt { transform: translateX(-50%) scale(0.72); } }
 @media (max-width: 1120px) { .hud[data-hud='keys'] .belt { transform: translateX(-50%) scale(0.86); } }
-@media (max-width: 1020px) { .hud[data-hud='keys'] .vitals { bottom: calc(var(--b) + 78px); } .hud[data-hud='keys'] .minimap { bottom: calc(var(--b) + 78px); } }
+/* The elements over the vitals are as wide as the bars: they stand clear of the belt, or over it. */
+@media (max-width: 1264px) { .hud[data-hud='keys'] .vitals { bottom: calc(var(--b) + 78px); } }
+@media (max-width: 1020px) { .hud[data-hud='keys'] .minimap { bottom: calc(var(--b) + 78px); } }
 
 /* ── The way: the compass strip, what to do, and a clue when one is held ── */
 .way { position: absolute; left: 50%; top: var(--t); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; width: min(420px, calc(100vw - 480px)); min-width: 200px; }

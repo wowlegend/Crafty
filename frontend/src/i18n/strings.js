@@ -34,7 +34,7 @@ export const STRINGS = {
     'notice.dragonLoadFailed': 'The dragon could not be loaded. Trying again...',
     'notice.dragonLoadGaveUp': 'The dragon could not be loaded. Reload the page, especially if Crafty was just updated, or leave the lair and come back to try again. Its health is kept.',
     // {how} is notice.keyHint on a keyboard and nothing on touch (game/ember.js duskNotice).
-    'notice.dusk': 'Dusk approaches. Make ready. A full fire wakes your Heart{how}.',
+    'notice.dusk': 'Dusk approaches. A full fire wakes your Heart{how}.',
     'notice.keyHint': ' ({key})',
     // The siege notice by night tier (game/dayNight.js siegeWarning), the dawn notice (world/dawnSurvival.js), the
     // dragon's calls (world/bossSystem.js) and what a level brings (powers/lessons.ts): every one is a toast in the

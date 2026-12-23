@@ -49,12 +49,12 @@ describe('the dusk warning', () => {
 
   it('on a desktop names the key that wakes the Heart, in both languages', () => {
     const s = shown();
-    expect([s.en, s.zh]).toEqual(['Dusk approaches. Make ready. A full fire wakes your Heart (R).', '黄昏将至，做好准备。火焰积满即可唤醒你的心（R）。']);
+    expect([s.en, s.zh]).toEqual(['Dusk approaches. A full fire wakes your Heart (R).', '黄昏将至。火焰积满即可唤醒你的心（R）。']);
   });
 
   it('on touch names none', () => {
     h.touch = true;
     const s = shown();
-    expect([s.en, s.zh]).toEqual(['Dusk approaches. Make ready. A full fire wakes your Heart.', '黄昏将至，做好准备。火焰积满即可唤醒你的心。']);
+    expect([s.en, s.zh]).toEqual(['Dusk approaches. A full fire wakes your Heart.', '黄昏将至。火焰积满即可唤醒你的心。']);
   });
 });
