@@ -72,6 +72,10 @@ export const FAR_CANOPY_HEIGHT = 5;
 /** The ocean plane's own colour (render/Ocean.jsx), linear — so far sea and near sea agree. */
 export const FAR_WATER_LINEAR = Object.freeze(new THREE.Color('#10BCC6').toArray());
 
+/** Water shallower than this shows the sand under it, metres, and how much of it at the water's edge. */
+const SHOAL_M = 6;
+const SHOAL_TINT = 0.9;
+
 const TINTED = new Set(BIOME_TINTED_BLOCKS.map((b) => BLOCK_ID[b]));
 
 /**
@@ -145,7 +149,12 @@ export function farGround(s, means) {
  */
 export function farColumn(s, means, reach = 0) {
   if (s.isWater || farRiver(s.river, reach)) {
-    return { y: SEA_LEVEL - FAR_WATER_SINK, r: FAR_WATER_LINEAR[0], g: FAR_WATER_LINEAR[1], b: FAR_WATER_LINEAR[2] };
+    const w = FAR_WATER_LINEAR, sand = means[BLOCK_ID.sand];
+    // Over a shallow bed the water shows its sand. The ring runs from this column straight up to the next one on land, and
+    // where the first was open water's blue, the blue was drawn up every beach and cliff in tongues.
+    const shoal = s.isWater && s.groundY > SEA_LEVEL - SHOAL_M && sand ? SHOAL_TINT * Math.min(1, 1 - (SEA_LEVEL - s.groundY) / SHOAL_M) : 0;
+    const c = shoal > 0 ? w.map((v, k) => v + (sand[k] - v) * shoal) : w;
+    return { y: SEA_LEVEL - FAR_WATER_SINK, r: c[0], g: c[1], b: c[2] };
   }
   const bi = BIOME_ID[s.biome] ?? 0;
   const tint = [BIOME_TINT[bi * 3], BIOME_TINT[bi * 3 + 1], BIOME_TINT[bi * 3 + 2]];

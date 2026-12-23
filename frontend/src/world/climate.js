@@ -7,7 +7,7 @@
 import { isSeaColumn } from './oceanProfile.js';
 import { columnSurface } from './columnSurface.js';
 import { landBeforeMissions } from './heightAt.js';
-import { onOpenSea } from '../sea/pirateSea.js';
+import { onOpenSea } from '../sea/seaColumn.js';
 import { makeWorldNoise } from './worldNoise.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
 

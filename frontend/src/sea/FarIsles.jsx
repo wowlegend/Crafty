@@ -9,7 +9,7 @@ import { climateNoise, getClimateSeed, surfaceBlockAt } from '../world/climate.j
 import { landBeforeMissions } from '../world/heightAt.js';
 import { ISLANDS } from './seaLand.js';
 import { isleSteps } from './farIsles.js';
-import { seaHere } from './seaHere.js';
+import { seaPlace } from './seaColumn.js';
 
 /** The haze has an island by this far, metres from the sea's middle to the player. */
 const SIGHT = 1700;
@@ -27,7 +27,7 @@ export function FarIsles({ material, means }) {
     if (!built.current.steps) {
       const p = useGameStore.getState().playerPosition;
       if (!p) return;
-      const sea = seaHere();
+      const sea = seaPlace(noise2D, landBeforeMissions(noise2D));
       if (Math.hypot(p.x - sea.x, p.z - sea.z) > SIGHT) return;
       built.current.steps = isleSteps({
         sea, index: built.current.count, sample: surfaceBlockAt, means, noise2D, landAt: landBeforeMissions(noise2D), seed: getClimateSeed(),
