@@ -26,7 +26,7 @@ function Balance() {
             if (down > now && down !== until) { until = down; from = now; }
             const share = down > now ? (until - now) / Math.max(1, until - from) : strainNow(bossCombat, now);
             el.style.transform = `scaleX(${Math.min(1, share).toFixed(3)})`;
-            el.style.background = down > now ? 'var(--ui-warn)' : 'var(--ui-text)';
+            el.style.background = down > now ? 'rgb(var(--ui-warn))' : 'rgb(var(--ui-text))';
         }, 100);
         return () => clearInterval(id);
     }, []);
