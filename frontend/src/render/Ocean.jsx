@@ -16,7 +16,7 @@ import { SEA_LEVEL, gerstnerGlsl } from '../world/oceanProfile.js';
 const GERSTNER_GLSL = gerstnerGlsl();
 import { isCaptureMode } from '../devtest/captureMode.js';
 import { waterVisibleNear } from '../world/oceanVisibility.js';
-import { surfaceBlockAt, riverWaterWithin } from '../world/climate.js';
+import { surfaceBlockAt, riverWaterWithin, getClimateSeed } from '../world/climate.js';
 import { skyFrameRef } from './mood.js';
 import { OCEAN_SURFACE, oceanLookUniforms, writeOceanLight, patchOceanFragment } from './oceanLook.js';
 
@@ -88,6 +88,7 @@ export const oceanMaterialFactory = () => makeMaterial;
 
 export function Ocean() {
   const meshRef = useRef();
+  const near = useRef({ cx: NaN, cz: NaN, seed: null, water: false }); // the last metre asked about, and the answer
   const { camera } = useThree();
   const geo = useMemo(() => new THREE.PlaneGeometry(PLANE, PLANE, SEG, SEG), []);
   const mat = useMemo(() => makeMaterial({ time: CAPTURE_TIME }), []);
@@ -98,15 +99,19 @@ export function Ocean() {
 
   useFrame((state) => {
     const mesh = meshRef.current; if (!mesh) return;
-    writeOceanLight(oceanUniforms, skyFrameRef.current);
     const cx = Math.round(camera.position.x), cz = Math.round(camera.position.z);
     // B8: the plane only COVERS ~110m around the camera, so skip its render (and, since 9860eaa9, its
     // vertex-shader wave pass — the CPU loop is gone) when no water, sea or river, is within reach — deep inland / inside an inland cave, where the plane
     // is fully buried under terrain (invisible) yet used to burn ~14% of the frame budget and render through
     // cave walls. Always on in capture so the visual baselines stay byte-identical (a live-play perf gate).
-    const visible = isCaptureMode() || waterVisibleNear(cx, cz, sampleSurfaceY, riverWaterWithin);
+    const at = near.current, seed = getClimateSeed();
+    if (at.cx !== cx || at.cz !== cz || at.seed !== seed) {
+      Object.assign(at, { cx, cz, seed, water: waterVisibleNear(cx, cz, sampleSurfaceY, riverWaterWithin) });
+    }
+    const visible = isCaptureMode() || at.water;
     mesh.visible = visible;
     if (!visible) return;
+    writeOceanLight(oceanUniforms, skyFrameRef.current);
     oceanUniforms.uTime.value = isCaptureMode() ? CAPTURE_TIME : state.clock.elapsedTime;
     // snap the plane centre to the camera's XZ (so it always covers the view); keep it at SEA_LEVEL.
     mesh.position.set(cx, SEA_LEVEL, cz);

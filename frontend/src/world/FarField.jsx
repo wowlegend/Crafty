@@ -241,8 +241,8 @@ export function FarField({ renderDistance }) {
   // shadows; the classic patch dims the direct light itself, so it keeps the shadow lookup off.
   return (
     <>
-      <mesh name="far-field" geometry={geo} material={mat} frustumCulled={false} receiveShadow={!!mat.receivedShadowNode} castShadow={false} />
-      <mesh name="far-horizon" geometry={horizonGeo} material={horizonMat} frustumCulled={false} receiveShadow={!!horizonMat.receivedShadowNode} castShadow={false} />
+      <mesh name="far-field" matrixAutoUpdate={false} geometry={geo} material={mat} frustumCulled={false} receiveShadow={!!mat.receivedShadowNode} castShadow={false} />
+      <mesh name="far-horizon" matrixAutoUpdate={false} geometry={horizonGeo} material={horizonMat} frustumCulled={false} receiveShadow={!!horizonMat.receivedShadowNode} castShadow={false} />
     </>
   );
 }
