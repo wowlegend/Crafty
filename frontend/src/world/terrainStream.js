@@ -22,6 +22,7 @@ let started = null;
 export function startTerrain() {
   if (started) return started;
   const state = useGameStore.getState;
+  /** @type {import('./landMessages.ts').LandWorker} */
   const worker = new TerrainWorker();
   let view = null; // the mounted Terrain (show, below)
   let standing = {};
@@ -75,7 +76,7 @@ export function startTerrain() {
     streamer.follow({ x: at.x + (lead?.x ?? 0), z: at.z + (lead?.z ?? 0), hx: at.hx, hz: at.hz, radius });
   }
 
-  worker.addEventListener('message', ({ data: { type, payload } }) => {
+  worker.addEventListener('message', (/** @type {MessageEvent<import('./landMessages.ts').FromLand>} */ { data: { type, payload } }) => {
     if (type === 'chunk_mesh') {
       // In play a new chunk waits for its frame (landFrame). Before the world is built, behind the title (which draws 10
       // frames a second) and in a hidden tab (none) it lands as it comes.

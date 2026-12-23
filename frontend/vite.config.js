@@ -188,13 +188,22 @@ const buildMinify = (command, mode) => (command !== 'build' ? undefined : proces
 // The e2e build only: a spec reaches the game's own modules in the page by their source path, as `import('/src/net/role.js')`.
 // The dev server answers those; here each path a spec names is a chunk under that name, onto the very module the game runs.
 const E2E = new URL('./tests/e2e/', import.meta.url);
+const served = (path) => path.replace(/\.tsx?$/, '$&.js');
 const specModules = () => ({
     name: 'crafty:spec-modules',
     buildStart() {
         const text = readdirSync(E2E).filter((f) => f.endsWith('.js')).map((f) => readFileSync(new URL(f, E2E), 'utf8')).join('\n');
-        for (const path of new Set([...text.matchAll(/['"`]\/(src\/[\w./-]+\.jsx?)['"`]/g)].map((m) => m[1]))) {
-            this.emitFile({ type: 'chunk', id: fileURLToPath(new URL(`./${path}`, import.meta.url)), fileName: path, preserveSignature: 'strict' });
+        for (const path of new Set([...text.matchAll(/['"`]\/(src\/[\w./-]+\.[jt]sx?)['"`]/g)].map((m) => m[1]))) {
+            this.emitFile({ type: 'chunk', id: fileURLToPath(new URL(`./${path}`, import.meta.url)), fileName: served(path), preserveSignature: 'strict' });
         }
+    },
+    // A file server calls a .ts file video, which a page will not run: its chunk is x.ts.js, and answers to x.ts.
+    configurePreviewServer(server) {
+        server.middlewares.use((req, _res, next) => {
+            const [path, query] = req.url.split('?');
+            if (path.startsWith('/src/')) req.url = served(path) + (query ? `?${query}` : '');
+            next();
+        });
     },
 });
 
@@ -204,7 +213,7 @@ const specModules = () => ({
 // `vite build --mode e2e` is the build the play specs run on (playwright.config.js): what players get, bundled the same
 // way with React's production build, plus the test bridge and the names, which specs read. A page loads its few files
 // at once where the dev server sends it several hundred modules.
-export default defineConfig(({ command, mode }) => ({
+export default defineConfig(({ command, mode, isPreview }) => ({
     ...(mode === 'e2e' && command === 'build' ? { define: { 'import.meta.env.DEV': 'true', 'import.meta.env.PROD': 'false' } } : {}),
     plugins: [
         react(),
@@ -213,7 +222,7 @@ export default defineConfig(({ command, mode }) => ({
         preloadScene(),
         serviceWorker(),
         coopApi(),
-        ...(command === 'build' && mode === 'e2e' ? [specModules()] : []),
+        ...(mode === 'e2e' && (command === 'build' || isPreview) ? [specModules()] : []),
     ],
     server: {
         port: 3000,

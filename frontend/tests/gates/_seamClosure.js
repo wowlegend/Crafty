@@ -45,7 +45,8 @@ const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\
 function resolveSpec(fromFile, spec) {
   if (!spec.startsWith('.')) return null; // bare specifiers are node_modules; not our source
   const base = resolve(dirname(fromFile), spec);
-  for (const c of [base, `${base}.js`, `${base}.jsx`, `${base}/index.js`, `${base}/index.jsx`]) {
+  // Vite finds x.ts behind './x.js'.
+  for (const c of [base, base.replace(/\.js(x?)$/, '.ts$1'), ...['.js', '.jsx', '.ts', '.tsx', '/index.js', '/index.jsx'].map((end) => base + end)]) {
     if (existsSync(c) && statSync(c).isFile()) return c;
   }
   return null;
@@ -61,7 +62,8 @@ export function importClosure(entry) {
     const f = stack.pop();
     if (seen.has(f)) continue;
     seen.add(f);
-    const code = readFileSync(f, 'utf8');
+    // A type is gone before the game runs, so it reaches nothing.
+    const code = stripComments(readFileSync(f, 'utf8')).replace(/(import|export) type [^;]+;/g, '');
     for (const m of code.matchAll(/from\s+'([^']+)'|import\(\s*'([^']+)'\s*\)/g)) {
       const r = resolveSpec(f, m[1] || m[2]);
       if (r) stack.push(r);

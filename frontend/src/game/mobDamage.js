@@ -20,6 +20,8 @@ export const mobLockoutKey = (attack) => `mob:${attack.id}`;
  * PURE. Spread straight into `damagePlayer(amount, source, sourcePos, sourceKey)`.
  * `type` stays the DISPLAY/attribution string ('melee', 'projectile') — it is what the hit log and the
  * death screen read, and it is deliberately not the lockout key.
+ * @param {{ id: number, type: string, damage: number, position: import('../types/place.ts').Place }} attack
+ * @returns {[damage: number, type: string, from: import('../types/place.ts').Place, key: string]}
  */
 export function damageArgsForAttack(attack) {
   return [attack.damage, attack.type, attack.position, mobLockoutKey(attack)];
