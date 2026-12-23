@@ -48,7 +48,8 @@ const FAR_WATER_NIGHT_GLSL = farWaterNightGlsl();
 
 // The horizon ring (farField.js HORIZON_*) is the same material with another hole: not the loaded chunks (it lies past
 // them all) but the disk the near ring covers, round the near ring's centre, so the two rings never draw the same land.
-function makeFarMaterial(maskTex, maskOrigin, hole = null) {
+/** @internal Exported for the tests, which read its shader. */
+export function makeFarMaterial(maskTex, maskOrigin, hole = null) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: TERRAIN_SURFACE.metalness });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.skyHorizon = { value: new THREE.Color(0.6, 0.75, 0.9) };
