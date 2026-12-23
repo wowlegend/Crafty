@@ -52,6 +52,7 @@ function fillHeart(what: Meeting) {
 const feet = (e: Mob | Point): Point => ('position' in e ? { x: e.position.x, y: e.position.y - 0.45, z: e.position.z } : e);
 const heart = (e: Mob | Point): Point => ('position' in e ? middle(e, heightOf(e)) : e);
 
+let landedAt = -Infinity;
 export const world: World = {
   now: worldNow,
   blow: () => playerBlow(useGameStore.getState()),
@@ -62,6 +63,8 @@ export const world: World = {
     const hurt = GameMethods.damageMob?.(e.id, Math.max(1, Math.round(damage)), h.el ? KIND[h.el] : 'physical', h.quiet || (h.force ?? 1) < 3 ? tick : blow, false);
     if (!hurt || e.dyingUntil && !h.from) return;
     const now = worldNow();
+    // A spell that lands counts for the quests once, however many it reaches.
+    if (h.el && h.by === 'player' && !h.quiet && now - landedAt > 120) { landedAt = now; useGameStore.getState().onSpellHit?.(); }
     if (h.stagger && e.health > 0) { e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + h.stagger); e.windupUntil = 0; }
     if (h.from && !e.gripped) slideMob(e, e.position.x - h.from.x, e.position.z - h.from.z, 0.5 * (h.force ?? 1), now, h.toss ?? 0);
   },

@@ -7,7 +7,6 @@ import type { Triple } from '../../types/place.ts';
 import { currentPlay, useCoop } from '../session.ts';
 import Friends from './Friends.tsx';
 import { DuelRing } from './DuelRing.tsx';
-import { FriendSpells } from './FriendSpells.tsx';
 
 /** After the world clock, before every system that moves or strikes a mob: they meet the friends' mobs where they are now. */
 const PRIORITY = -9000;
@@ -59,7 +58,6 @@ export function CoopScene() {
     <>
       <Friends friends={() => (currentPlay()?.friends ?? []).filter((f) => f.seen)} version={version} />
       <DuelRing />
-      <FriendSpells />
       {pings.map((p) => <Ping key={p.id} at={p.at} colour={p.colour} born={p.born} />)}
     </>
   );

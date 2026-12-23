@@ -17,6 +17,7 @@ import { notifyDenied } from '../ui/denyToast.js';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
 import { net } from '../net/role.ts';
+import { deeds } from '../game/playerDeeds.ts';
 import { SPELL, type Cast } from './elements.ts';
 import { fling as letFly, grip, heightOf, heldAt, nudge } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
@@ -65,6 +66,17 @@ function looksAt(far: number): Point {
   return _b.copy(eye.dir).multiplyScalar(hit?.toi ?? far).add(eye.at);
 }
 
+/** The friend being battled nearest the middle of the view, by their middle, or null (net/duelRun.ts). */
+function rival(far: number, wide: number): Point | null {
+  let best: Point | null = null, score = wide;
+  for (const p of net.rivals?.() ?? []) {
+    _a.set(p.x - eye.at.x, p.y - eye.at.y, p.z - eye.at.z);
+    const d = _a.length(), off = _a.angleTo(eye.dir);
+    if (d < far && off < score) { score = off; best = { x: p.x, y: p.y, z: p.z }; }
+  }
+  return best;
+}
+
 const fly = (f: Partial<Flight> & Pick<Flight, 'kind' | 'el' | 'vx' | 'vy' | 'vz' | 'life' | 'r'>, from: Point = eye.hand) => {
   const it: Flight = { x: from.x, y: from.y, z: from.z, born: worldNow(), hit: new Set(), worth: 1, by: 'player', size: 1, ...f };
   flights.push(it);
@@ -90,8 +102,9 @@ export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => 
     sound('freeze', from, 2, 14);
   },
   storm(k = 1, on = null, from = eye.hand) {
-    const e = on ?? aimed(28, 0.13), blow = world.blow('player') * 0.95 * k;
-    const to = e ? chest(e) : { ...looksAt(26) };
+    const e = on ?? aimed(28, 0.13), blow = world.blow('player') * 0.95 * k, foe = e ? null : rival(28, 0.13);
+    const to = e ? chest(e) : foe ?? { ...looksAt(26) };
+    if (foe) net.boltHits?.(foe, 0.5);
     show('bolt', 'storm', { ...from }, 260, 0.75 + 0.4 * k, to);
     sound('zap', from, 0.8, 30);
     if (woundDragon(to, 2.2, blow, 'storm')) return;
@@ -279,6 +292,7 @@ function cast(el: Cast) {
   show('motes', el, { ...eye.hand }, 300, 0.7);
   lightBlade(el);
   S().onSpellCast?.();
+  deeds.casts += 1; // a friend sees the hand go up (net/play.ts)
   GameMethods.castPose?.(el);
 }
 
@@ -463,6 +477,7 @@ export function stepFlights(dt: number) {
         }
         break;
       }
+      if (f.by === 'player' && !f.duelled && net.boltHits?.(f, f.r + 0.6)) { f.duelled = true; if (f.kind === 'ball') { endBall(f); break; } show('burst', f.el, f, 260, 0.9); }
       for (const e of nearest(f, f.r, undefined, 2.2)) {
         if (f.hit.has(e.id) || Math.abs(chest(e).y - f.y) > heightOf(e) * 0.75 + f.r) continue;
         f.hit.add(e.id);

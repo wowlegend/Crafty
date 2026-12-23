@@ -20,8 +20,6 @@ import { MobRealNodeMaterial, MobToonNodeMaterial } from './mobToonNodeMaterial.
 import { setRibbonMaterialFactory } from './ribbonMaterial.ts';
 import { createRibbonNodeMaterial } from './ribbonNodeMaterial.ts';
 import { setMoteMaterialFactory } from './moteMaterial.ts';
-import { setImpactMarkMaterialFactory } from './impactMarkMaterial.ts';
-import { createImpactMarkNodeMaterial } from './impactMarkNodeMaterial.ts';
 import { createMoteNodeMaterial } from './moteNodeMaterial.ts';
 import { setHazardMarkMaterialFactory } from './hazardMarkMaterial.ts';
 import { createHazardMarkNodeMaterial } from './hazardMarkNodeMaterial.ts';
@@ -73,7 +71,6 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   setMobRealMaterialClass(MobRealNodeMaterial);
   setRibbonMaterialFactory(createRibbonNodeMaterial);
   setMoteMaterialFactory(createMoteNodeMaterial);
-  setImpactMarkMaterialFactory(createImpactMarkNodeMaterial);
   setHazardMarkMaterialFactory(createHazardMarkNodeMaterial);
   setHazardPuffMaterialFactory(createHazardPuffNodeMaterial);
   setValueFloorInstaller(installValueFloorNode);

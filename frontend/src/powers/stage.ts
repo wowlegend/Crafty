@@ -41,6 +41,8 @@ export interface Flight extends Point {
   r: number;
   hit: Set<EntityId>;
   dragon?: boolean;
+  /** It has struck the friend it is thrown at in a duel. */
+  duelled?: boolean;
   /** What it is worth, on the caster's light blow; 0 for a friend's, which only shows. */
   worth: number;
   by: By;
