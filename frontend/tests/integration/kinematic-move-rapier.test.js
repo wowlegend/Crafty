@@ -9,7 +9,7 @@ import { BASE_CAPSULE } from '../../src/game/beasts.js';
 // The app's <Physics> (@react-three/rapier 2.2.0, GameScene.jsx, no timeStep prop) steps the world on a fixed 1/60 s
 // accumulator with the frame's delta clamped to 0.5 s; stepLikePhysics below is that loop. A frame that takes no step
 // leaves the previous kinematic target unapplied, and a plain write replaced it: the player lost that frame's move.
-// The controller's KCC settings are Components.jsx's (offset 0.05, autostep 1.05 / 0.2, snap 0.5, 45 degree slope).
+// The controller's KCC settings are player/Player.tsx's (offset 0.05, autostep 1.05 / 0.2, snap 0.5, 45 degree slope).
 
 const SPEED = 14; // the travel speed, m/s (game/locomotion.js BASE_MOVE_SPEED)
 

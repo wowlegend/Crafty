@@ -380,7 +380,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
     if (ownOf(e.position).copy !== copy || feet > SLABBACK.tallM || feet < -1) return;
     const dx = m.x - e.position.x, dz = m.z - e.position.z, d = Math.hypot(dx, dz), deep = SLABBACK.shellM + 0.4 - d;
     if (deep <= 0) return;
-    // A shove dies away at 8 a second (Components.jsx), so this much a frame holds it at `mps`.
+    // A shove dies away at 8 a second (player/stride.ts), so this much a frame holds it at `mps`.
     const mps = Math.min(11, 2 + deep * 14), by = mps * (1 - Math.exp(-8 * dt));
     getState().playerRigidBodyRef?.current?.applyImpulse?.({ x: (d > 0.05 ? dx / d : 1) * by, y: 0, z: (d > 0.05 ? dz / d : 0) * by });
   }
@@ -510,7 +510,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
         const left = rollLeft(t - roll.at, roll.side);
         stage.camera.rotation.order = 'YXZ';
         stage.camera.rotation.z = left ?? 0;
-        // The player's loop leaves the view's roll alone while this holds it (Components.jsx).
+        // The player's loop leaves the view's roll alone while this holds it (player/view.ts).
         stage.camera.userData.rolling = left !== null;
         veil.edge = Math.sin(Math.min(1, (t - roll.at) / ROLL_MS) * Math.PI);
         if (left === null) { roll = null; veil.edge = 0; }

@@ -6,7 +6,7 @@ import {
 
 // S2-B1-M3: the beast-transform state machine is a PURE reducer (no React/store/Rapier) so the
 // roar charge -> anticipation -> commit -> duration -> exit -> cooldown logic is unit-testable.
-// Components.jsx holds the state in a ref + applies the returned action (enter/exitBeastForm).
+// player/roar.ts holds the state in a ref + applies the returned action (enter/exitBeastForm).
 
 const base = (over = {}) => ({
   isBeast: false, roar: false, roarEdge: false, active: true, alive: true, now: 100, canEnter: true, canPay: true, ...over,
@@ -85,7 +85,7 @@ describe('decideTransform — active (beast) -> exit', () => {
 });
 
 describe('B1 regression — a charge interrupted by DEATH must not auto-fire on respawn', () => {
-  // The Components fix ticks the SM ABOVE the dead-window early-return, so it runs while dead and
+  // The player's fix ticks the SM ABOVE the dead-window early-return, so it runs while dead and
   // cancels the in-flight charge via its own !alive guard (instead of the charge tunnelling through
   // the dead window and firing on respawn with R still held). This locks that frame sequence.
   it('cancels at the death frame, then stays HUMAN on respawn with roar still held (no fresh edge)', () => {

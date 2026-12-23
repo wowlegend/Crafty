@@ -124,7 +124,7 @@ export const CombatSystem = () => {
       entity.hitDirection = new THREE.Vector3(hitDir[0], hitDir[1], hitDir[2]);
 
       // NOTE (M5 review [B]): this is a MAGNITUDE proxy ("big hit -> bigger spray"), NOT the crit
-      // source-of-truth (that's the real isCrit at Components.jsx triggerMeleeAttack). Since M5 the
+      // source-of-truth (that's the real isCrit at player/swing.ts triggerMeleeAttack). Since M5 the
       // incoming `damage` is form-multiplied, so heavy beast forms (ice/golem) cross 40 more often and
       // light forms (comet/hawk) less — intended feel. Thread the real isCrit here only if Kevin wants
       // the spray to track the crit ROLL rather than the damage magnitude (combat-differentiation depth).
@@ -231,7 +231,7 @@ export const CombatSystem = () => {
     const checkMobCollision = (pos: Point, range = 3) => nearestDamageable(mobsQuery.entities, pos, range, useGameStore.getState().getMobFloor);
 
     // Cone geometry lives in the pure, unit-tested `isPointInCone` (src/combat/cone.js) so the SAME
-    // front-arc test is reused for the boss (Components.jsx triggerMeleeAttack). B1 adds the allegiance
+    // front-arc test is reused for the boss (player/swing.ts triggerMeleeAttack). B1 adds the allegiance
     // filter: `damageableInCone` = in-cone AND not a hub questgiver. Livestock stay in — hunting is a
     // feature; deleting the merchant is not. A wall in the way stops the swing, the snare and the aim alike (combat/blowPath.ts).
     const checkMobsInMeleeCone = (playerPos: Point, lookDir: Point, range = 4.5, angleRad = Math.PI / 2) =>

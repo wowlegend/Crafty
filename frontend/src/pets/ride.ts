@@ -1,5 +1,5 @@
 // ride.js — riding: what replaces the walk while the player sits on something with legs. One rider, this browser's own
-// player, so it is a module record and not the store's: the Player loop reads it every frame (Components.jsx).
+// player, so it is a module record and not the store's: the Player loop reads it every frame (player/stride.ts).
 //
 // A mount has weight. Its head comes round to where the player looks over time, less nimbly the faster it goes, and it
 // needs a stretch to reach a gallop and another to stop. It jumps far. Everything a sword or a spell does, it does from

@@ -24,7 +24,7 @@ vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.rand
  * castBuildRay, castWorldRay, ground probe and target outline, the real mine and place verbs, and the real quest hook. The
  * real terrain worker runs in this process; its replies are delivered when the test pumps them, so a click before the pump
  * is a click inside the window between the click and the worker's answer. Clicks are routed by the real verb router as
- * Components.jsx performVerb routes them with no mob in reach. Each row compares what the player got against what the
+ * player/keys.ts performVerb routes them with no mob in reach. Each row compares what the player got against what the
  * worker reported in the same run:
  *  - a mine clicked twice before the worker answers is one break: one block, one count, one sound, heard at the block;
  *  - every block the hotbar holds and every good the Forge sells, placed and mined, comes back as itself;
@@ -194,7 +194,7 @@ function aim(eye, at) {
   camera().lookAt(...at);
   camera().updateMatrixWorld(true);
 }
-/** One click as Components.jsx performVerb makes it with no mob in reach: the build ray, the router, the verb. */
+/** One click as player/keys.ts performVerb makes it with no mob in reach: the build ray, the router, the verb. */
 async function click(button) {
   let hit, verb;
   await act(async () => {

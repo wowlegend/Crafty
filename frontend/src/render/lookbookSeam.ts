@@ -21,7 +21,7 @@
 //
 // WHAT KEEPS RUNNING WHILE POSED, AND WHAT STOPS. It does not pause the world: the physics step, mobs, weather,
 // particles and the day clock keep running (the clock is live, so the probe re-sets the time just before each shot and
-// records where it actually was). But the pose is applied by the Player's useFrame (Components.jsx) right after the
+// records where it actually was). But the pose is applied by the Player's useFrame (player/Player.tsx) right after the
 // capture branch, with the same EARLY RETURN, so everything below that return in the Player's controller does not run
 // while a pose is set: movement and the kinematic character controller, the death branch, the void-fall guard and the
 // beast's state machine. And the camera is the game's position source: PositionTracker mirrors
@@ -140,7 +140,7 @@ function checkHandPose(p: HandAsked): HandHold | null {
 }
 
 const DEG = Math.PI / 180;
-// The Player clamps pitch to just under straight up or down (Components.jsx); a look past it would be clamped away.
+// The Player clamps pitch to just under straight up or down (player/view.ts); a look past it would be clamped away.
 const MAX_PITCH_DEG = 85;
 
 /**

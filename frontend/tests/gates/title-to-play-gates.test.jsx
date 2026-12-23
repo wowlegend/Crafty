@@ -5,7 +5,7 @@ import { render, act, cleanup, fireEvent, screen } from '@testing-library/react'
 // FROM THE TITLE TO THE FIRST MINUTE OF PLAY, through the real App on a desktop, with the two 3D scenes, the HUD and the
 // sound stubbed. The title is left by its own buttons and nothing else, and what a new player is told waits until there
 // is a HUD to read it on. The store's requester stands in for the scene's; the browser's grant is the `active` gate, as
-// Components.jsx sets it.
+// player/Player.tsx sets it.
 const said = vi.hoisted(() => ({ now: [] }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => false, isTouchUIMode: () => false }));
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));

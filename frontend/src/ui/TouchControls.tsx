@@ -144,7 +144,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
     // look-drag router. Reading the covering surfaces (panelState.js coveringSurfaceUp: every panel, the ending,
     // the lost-context panel) instead of lowering `active` in a third place: two hand-maintained copies of
     // this invariant already drifted once (2026-06-07), which is why panelState.js exists. Not the death
-    // screen: a death drops `active` itself (Components.jsx resetInput). Transient getState read
+    // screen: a death drops `active` itself (player/Player.tsx resetInput). Transient getState read
     // at EVENT time — not a subscription, so Game-Loop-Isolation holds.
     const touchFocusOpen = () => getInput().active && !coveringSurfaceUp(useGameStore.getState());
 
@@ -242,7 +242,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       {active && (
         // PHASE 0c: the primary is press-and-hold, as on the mouse. The press swings AT ONCE (never delayed to the
         // release) and, on an attack, begins the heavy's charge; the release throws it once charged. Both go through
-        // the store seams Components publishes beside performVerb, as the 'touch' source, so a compat mouseup from a
+        // the store seams player/keys.ts publishes beside performVerb, as the 'touch' source, so a compat mouseup from a
         // second finger's tap cannot end this charge (heavyAttack.releaseHeavy checks the source). This used to
         // dispatch on pointerup with no release at all, so the heavy could never be performed on touch.
         // Per finger (F6): only the claiming pointer presses and only it releases; refused while a panel is open (F3).
@@ -274,7 +274,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
           style={{ ...hit, ...THUMB_CLUSTER.jump }} />
       )}
       {active && (
-        // M3 #6: touch DODGE -- edge-triggered (the dodge state machine in Components consumes the intent,
+        // M3 #6: touch DODGE -- edge-triggered (the dodge state machine in player/dodge.ts consumes the intent,
         // so one press = one roll); mirrors the glyph in TouchControlsSurface.
         <button data-touch-btn aria-label={t('a11y.dodge')} data-testid="touch-dodge"
           onPointerDown={() => {

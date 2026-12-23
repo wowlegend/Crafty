@@ -75,7 +75,7 @@ export function coveringSurfaceUp(state: Surfaces | null | undefined): boolean {
  * explicit that calling requestPointerLock() immediately after that gesture "will fail, even if a
  * transient activation is available". So the relock-on-close every panel performs (KEVIN-FIX C4) is
  * GUARANTEED to be refused on the ESC path — not racily, always. On refusal the player held:
- * no panel, active=false (Components.jsx:861 gates all movement on it), and no title menu (it is
+ * no panel, active=false (player/keys.ts gates all movement on it), and no title menu (it is
  * suppressed once gameStarted). No surface, no input, and mobs that do not care.
  *
  * Retrying cannot fix this: the browser requires a fresh user gesture, by design, to stop a page

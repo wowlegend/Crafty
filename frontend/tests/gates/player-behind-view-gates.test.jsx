@@ -5,7 +5,7 @@ import { render, cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-/** THE VIEW BEHIND THE HERO in the Player's own loop (src/Components.jsx, fight/fightView.ts), over real Rapier on a floor. */
+/** THE VIEW BEHIND THE HERO in the Player's own loop (src/player/Player.tsx, fight/fightView.ts), over real Rapier on a floor. */
 
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null }));
 vi.mock('@react-three/fiber', async (real) => ({

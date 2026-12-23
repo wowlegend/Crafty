@@ -185,7 +185,7 @@ function slashGeometry() {
 // The cast orb is an HDR colour so the composer's bloom gives it its glow.
 const ORB_GAIN = 2.5;
 const GEM_GAIN = 2.2;
-// The cast's gesture lasts while the Player holds attackType 'spell' (Components.jsx, 150 ms).
+// The cast's gesture lasts while the Player holds attackType 'spell' (player/Player.tsx, 150 ms).
 const CAST_S = 0.15;
 // A gesture takes the hand over TAKE_S, so a swing starts from where the hand was, and gives it back over SETTLE_S: the
 // arm carries through and comes home instead of jumping there.

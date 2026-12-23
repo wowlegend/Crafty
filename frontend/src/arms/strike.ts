@@ -1,6 +1,6 @@
 // strike.ts — a melee blow landing: whom it reaches, how hard, how far it throws them, and what the weapon's art adds.
 //
-// The controller (Components.jsx) decides that a swing happens and when it lands; this is the landing. A light swing is a
+// The controller (player/swing.ts) decides that a swing happens and when it lands; this is the landing. A light swing is a
 // cone of the weapon's reach and arc (game/weapons.js weaponMoves); a full charge is the weapon's own heavy. Every blow
 // goes through GameMethods.damageMob or the store's damageBoss, so the riposte, the hitstop, the sparks, the kill and its
 // rewards are the ones every other hit gets.

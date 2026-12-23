@@ -1,6 +1,6 @@
 // bossCombat.ts — the Shadow Dragon's one combat record, in the boot chunk (DECISIONS 2026-10-30 items 123-125).
 //
-// The dragon's code is a lazy chunk (render/dragonLoader.js), but the dodge start (Components.jsx), the melee cone,
+// The dragon's code is a lazy chunk (render/dragonLoader.js), but the dodge start (player/dodge.ts), the melee cone,
 // damageBoss (world/bossSystem.js) and the systems that hit mobs must read the dragon before that chunk has ever
 // loaded. So the record lives here, duck-typed like a mob (id, passive, health, position, windupUntil, staggerUntil),
 // and the move machine (game/dragonMoves.js) MUTATES it, as applyPerfectDodge mutates mobs: one source of truth, so a

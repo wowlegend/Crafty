@@ -210,7 +210,7 @@ export function fitCapsule(world: RAPIER.World, rapier: Physics, body: RAPIER.Ri
 }
 
 /**
- * Where a loaded save stands the base capsule (Components.jsx's resume branch, once the saved column's colliders are
+ * Where a loaded save stands the base capsule (player/place.ts's resume branch, once the saved column's colliders are
  * in): the saved centre where the capsule is clear of every collider and its centre's cell is not solid ground, else the
  * nearest such spot within LOAD_REACH sideways, LOAD_DROP down and LOAD_RISE up, else the nearest within LOAD_WIDE
  * sideways that a straight move through open cells reaches, else on the highest of the columns the capsule stands across
