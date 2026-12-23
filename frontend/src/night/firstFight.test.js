@@ -18,7 +18,7 @@ const start = (over = {}) => {
   };
   fight = makeFirstFight({
     getState: () => state, playing: () => true, now: () => t, player: () => player, mobs: () => mobs,
-    kindle: () => { state.hearthLit = true; }, drop: (item, at) => drops.push({ item, at }), coach: (line) => { state.coach = line; },
+    kindle: () => { state.hearthLit = true; }, drop: (at) => drops.push(at), coach: (line) => { state.coach = line; },
   });
 };
 beforeEach(() => start());
@@ -86,7 +86,7 @@ describe('the first fight', () => {
     const brute = mobs.find((e) => e.type === 'moss_brute');
     expect(brute).toBeTruthy();
     kill(brute);
-    expect(drops).toEqual([{ item: CRATE, at: [brute.position.x, 51, brute.position.z] }]);
+    expect(drops).toEqual([[brute.position.x, 51, brute.position.z]]);
     state.inventory.blocks[CRATE] = 1;
     mobs[0].position = { x: 3, y: 51, z: 0 };
     run(1000);

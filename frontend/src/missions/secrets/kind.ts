@@ -5,6 +5,7 @@ import type { Line, Vars } from '../../i18n/i18n.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { Flat, Point } from '../../types/place.ts';
 import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
+import { surfaceBlockAt } from '../../world/climate.ts';
 import type { Statue } from './statues.ts';
 
 /** A secret's record is a count: how many of its steps are done. From OPEN on it is out: OPEN gave a rune, OPEN + 1 coins. */
@@ -36,6 +37,10 @@ export interface Shared {
   remove(mob: Mob): void;
   /** Stands one of a secret's own up on the ground at a place. The leader only. */
   spawn(x: number, z: number, type: string, tag: Partial<Mob>): void;
+  /** The way this player looks, along the ground: 1 long. */
+  look(): Flat;
+  /** Throws this player, m/s. */
+  push(by: Point): void;
   /** This player's level. */
   level(): number;
 }
@@ -63,4 +68,19 @@ export interface Kind {
 export function fromStatue({ x, z, yaw }: Statue, at: Flat): Flat {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   return { x: x + at.x * c + at.z * s, z: z - at.x * s + at.z * c };
+}
+/** And back: a place in the world, in the statue's own frame. */
+export function toStatue({ x, z, yaw }: Statue, p: Flat): Flat {
+  const c = Math.cos(yaw), s = Math.sin(yaw), dx = p.x - x, dz = p.z - z;
+  return { x: dx * c - dz * s, z: dx * s + dz * c };
+}
+/** Whether what goes from `from` along `dir` passes within `near` metres of `at`, no further off than `reach`. */
+export function aimedAt(at: Point, from: Point, dir: Point, reach: number, near: number): boolean {
+  const dx = at.x - from.x, dy = at.y - from.y, dz = at.z - from.z, along = dx * dir.x + dy * dir.y + dz * dir.z;
+  return along > 0 && along < reach && Math.hypot(dx - dir.x * along, dy - dir.y * along, dz - dir.z * along) < near;
+}
+/** Where a camera stands to film a statue: a place in its frame, and never in the hillside. */
+export function eyeAt(s: Statue, x: number, up: number, z: number): Point {
+  const p = fromStatue(s, { x, z });
+  return { ...p, y: Math.max(s.y + up, surfaceBlockAt(p.x, p.z).groundY + 1.8) };
 }
