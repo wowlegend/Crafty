@@ -9,7 +9,7 @@ import {
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import GaussianBlurNode from 'three/examples/jsm/tsl/display/GaussianBlurNode.js';
 import { smaa } from 'three/examples/jsm/tsl/display/SMAANode.js';
-import { taau } from 'three/examples/jsm/tsl/display/TAAUNode.js';
+import { steadyTaau } from './steadyTaau.ts';
 import SSGINode from 'three/examples/jsm/tsl/display/SSGINode.js';
 import * as THREE from 'three';
 import { getViewmodel } from './viewmodel.js';
@@ -390,7 +390,7 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
     // own, scaled with the world pass (applyRenderScale), where convertToTexture's would follow the canvas.
     const input = ambient ? rtt(beauty, null, null, { type: THREE.HalfFloatType }) : beauty;
     if (ambient) ambient.input = input;
-    resolved = taau(input, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera);
+    resolved = steadyTaau(input, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera);
     // Where an overlay was drawn, the current frame; elsewhere the resolved one.
     const reactive = min(world.getTextureNode('velocity').a.mul(REACTIVE_GAIN), 1);
     frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
