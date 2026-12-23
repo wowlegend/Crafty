@@ -12,7 +12,7 @@
 //    React commit (every old trimesh removed, then each new one created, then landed);
 //  - each placed cell held solid from the click by world/placedCellColliders.js, retired one step after its trimesh;
 //  - a display frame: @react-three/rapier's stepper first (a fixed 1/60 s accumulator, so at 120 Hz every other frame
-//    takes no step, each step followed by placedCells.afterStep), then the Player frame (Components.jsx): the void guard,
+//    takes no step, each step followed by placedCells.afterStep), then the Player frame (player/Player.tsx): the void guard,
 //    the spawn branch, the blind drop's follow and the stuck-in-rock recovery, grounded from the last sweep where a
 //    walkable face bears the capsule (game/grounding.js), the ledge
 //    vault, jump / glue / gravity with the form's multipliers, the queued form swap, and one moveKinematic write with the
@@ -23,7 +23,7 @@
 //    answer to a batched edit reaches the main thread half the trimesh lag later (rounded up: the reply is posted before
 //    the meshes), so a click can land between an edit and its answer; a load drops the answers still owed, as the
 //    page's reload does (registry REVIEW:l6:edit-answer-lost-at-reload);
-//  - a form swap through the store (enterBeastForm / exitBeastForm) and Components.jsx's activeBeastForm sync (syncFormSwap);
+//  - a form swap through the store (enterBeastForm / exitBeastForm) and player/roar.ts's activeBeastForm sync (syncFormSwap);
 //  - a save written by buildSaveData and loaded by the store's loadWorldData, its worker answered as terrain.worker.js
 //    answers it and its wipe done as Terrain.jsx does it.
 //
@@ -245,7 +245,7 @@ function groundProbe(S, x, z) {
   return hit ? 255 - hit.timeOfImpact : null;
 }
 
-/** Components.jsx's spawn branch once the world is built: a loaded save's position held until its column's colliders
+/** player/place.ts's spawn branch once the world is built: a loaded save's position held until its column's colliders
  *  answer (never while the old world's wipe is uncommitted), else the ground probe over the four columns the spawn
  *  corner stands across, through resolveSpawnGround. */
 function spawnBranch(S) {
@@ -305,7 +305,7 @@ function released(S, spot) {
   else if (frames > LOAD_RELEASE_FRAMES(S.lag) && !L.late) note(S, 'I5', { why: `held ${frames} frames`, saved: L.saved, spot: vec(spot) });
 }
 
-/** One Player frame (Components.jsx useFrame, after the stepper), in its order. */
+/** One Player frame (player/Player.tsx useFrame, after the stepper), in its order. */
 function playerFrame(S, input) {
   const dt = 1 / S.hz;
   const { body, kcc, filter } = S.p;
@@ -370,7 +370,7 @@ function playerFrame(S, input) {
   }
 }
 
-/** The void guard's reset (Components.jsx): I6 reads whether the player had ground under their feet when it fired (the guard
+/** The void guard's reset (player/place.ts): I6 reads whether the player had ground under their feet when it fired (the guard
  *  took them out of a world they stood in, to the origin), then the body goes back to the origin spawn's wait the game's
  *  way (game/spawnPlacement.js returnToSpawn; the harness's camera is a stand-in, since nothing here streams by it). */
 export function voidReset(S) {
@@ -422,7 +422,7 @@ export function clipInto(S, p) {
   S.stats.clips++;
   S.recent.push(`f${S.f} clip into the rock at ${JSON.stringify(vec(p))}`);
 }
-/** The Player stood a body it read in the rock at `spot` (Components.jsx's stuck-in-rock recovery): I7 reads whether the
+/** The Player stood a body it read in the rock at `spot` (player/place.ts's stuck-in-rock recovery): I7 reads whether the
  *  body had clipped, and whether the spot is near where it clipped, not the origin. */
 export function recovered(S, spot) {
   S.stats.stuckRecoveries++;
@@ -437,7 +437,7 @@ export function recovered(S, spot) {
   S.clip = null;
 }
 
-// Components.jsx: syncFormSwap, run after the frame that changed the form and before the next one,
+// player/roar.ts: syncFormSwap, run after the frame that changed the form and before the next one,
 // queues an enter for the frame and restores the base shape at once on exit, placed where it fits; the frame consumes the
 // queued enter immediately before its sweep, placed where it fits or refused.
 const FORM_SWAP = {
@@ -854,7 +854,7 @@ function againstWall(S, gap) {
   return false;
 }
 
-/** The roar's commit (Components.jsx 'enter'): refused where the form has no room, else the store's enterBeastForm. */
+/** The roar's commit (player/roar.ts 'enter'): refused where the form has no room, else the store's enterBeastForm. */
 export function enterForm(S, element) {
   const ceiling = underCeiling(S, 0.6), wall = againstWall(S, 0.1);
   if (useGameStore.getState().beastFormActive) return false;

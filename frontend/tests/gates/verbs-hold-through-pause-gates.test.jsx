@@ -43,7 +43,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 vi.mock('../../src/ui/denyToast', () => ({ notifyDenied: (kind) => { h.denied.push(kind); } }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => h.touch, isTouchUIMode: () => h.touch }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
 const { tickWorldClock } = await import('../../src/game/worldClock.js');

@@ -194,19 +194,21 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     const level = far(0), needs = Math.min(1.7, nowBack * 0.7);
     if (level >= needs + (wantClimb ? 0.3 : 0) || dives || form.dragon > 0 || size > 1.1) wantClimb = 0;
     else if (!wantClimb || far(wantClimb) < needs) wantClimb = CLIMBS.find((u) => far(u) >= needs) ?? 0;
-    climb += (wantClimb - climb) * (1 - Math.exp(-dt * 9));
+    climb += (wantClimb - climb) * (1 - Math.exp(-dt * 5));
     if (climb < 0.004 && !wantClimb) climb = 0;
     const slope = Math.max(-1.4, rotation.x - climb), sink = Math.sin(slope), dry = face !== null && !dives && sink > 0 ? Math.max(0, (from.y - face - DRY * Math.min(1, sink * 4)) / sink) : nowBack;
     const free = Math.min(climb ? far(climb) : level, dry), could = wantClimb ? Math.max(needs, free) : free;
     boom += (free - boom) * (free < boom ? 1 : 1 - Math.exp(-dt * 5));
     // No room behind: into the eyes, until there is some again.
     tight = tight ? could < Math.min(1.5, nowBack) : could < 0.9;
-    right += across * k; up += (rose - lift - sink * boom) * k; ahead -= Math.cos(slope) * boom * k;
+    // Close in, a shoulder's width to the side is half the picture: the nearer the lens has to come, the more it is straight behind their head. (Over water it keeps its height.)
+    const wide = Math.min(1, boom / (nowBack * 0.8)), shy = across * wide, over_ = face === null && rose > lift ? lift + (rose - lift) * Math.max(0.25, wide) : rose;
+    right += shy * k; up += (over_ - lift - sink * boom) * k; ahead -= Math.cos(slope) * boom * k;
 
     // The eye turns in to what the hero aims at, so the sight stays by the middle.
     const look = { x: -Math.sin(rotation.y) * cp, y: sp, z: -Math.cos(rotation.y) * cp }, d = aimedAt(p, look, room), ease2 = 1 - Math.exp(-dt * 6), toe = 1 - Math.min(1, Math.abs(fightLook.round) * 3);
-    toeX += (Math.atan2(across, boom + d) * toe - toeX) * ease2;
-    toeY += (-Math.atan2(Math.min(nowUp + lift, rose), boom + d) * toe - toeY) * ease2;
+    toeX += (Math.atan2(shy, boom + d) * toe - toeX) * ease2;
+    toeY += (-Math.atan2(Math.min(nowUp + lift, over_), boom + d) * toe - toeY) * ease2;
     yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - climb * 0.8 - LOOKS_DOWN * Math.max(form.dragon * 0.8, Math.min(1, (size - 1) / 4))) * k;
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
   } else { fightLook.round = roundV = climb = wantClimb = 0; tight = false; }

@@ -100,6 +100,18 @@ function shrineBeside(site: Landmark) {
   return null;
 }
 
+const greatCells = (at: number) => Math.floor(at / (CHUNK * GREAT_CELL)), GREAT_REACH = Math.ceil(FAR_REACH / (CHUNK * GREAT_CELL));
+/** Whether every great landmark in sight of (px, pz) is found. A call looks for `ms` at most: all of them at once are half a second. */
+export function greatOnesFound(px: number, pz: number, ms: number, now = () => performance.now()) {
+  const until = now() + ms, seed = getClimateSeed(), pgx = greatCells(px), pgz = greatCells(pz);
+  for (let gz = pgz - GREAT_REACH; gz <= pgz + GREAT_REACH; gz++) for (let gx = pgx - GREAT_REACH; gx <= pgx + GREAT_REACH; gx++) {
+    if (seed === greatSeed && greatCache.has(`${gx}_${gz}`)) continue;
+    if (now() >= until) return false;
+    greatLandmarkOf(gx, gz);
+  }
+  return true;
+}
+
 /** A landmark as it is drawn: `fade` 0 to 1. */
 export interface Mark extends Standing { key: string; x: number; z: number; lit: boolean; fade: number; /** It is the one the player is being led to (render/LandmarkModels.jsx sets it). */ guide?: boolean }
 /**
@@ -120,8 +132,7 @@ export function landmarksInSight(px: number, pz: number, lit: readonly string[] 
     out.push({ key, ...landmarkStanding(site), x: site.worldX, z: site.worldZ, lit: isLit && site.type === 0, fade });
   };
   // The great ones first, then every lit shrine, then the near ones: a site is taken once, at its longest reach.
-  const pgx = Math.floor(px / (CHUNK * GREAT_CELL)), pgz = Math.floor(pz / (CHUNK * GREAT_CELL));
-  const cells = Math.ceil(FAR_REACH / (CHUNK * GREAT_CELL));
+  const pgx = greatCells(px), pgz = greatCells(pz), cells = GREAT_REACH;
   for (let gz = pgz - cells; gz <= pgz + cells; gz++) {
     for (let gx = pgx - cells; gx <= pgx + cells; gx++) {
       const g = greatLandmarkOf(gx, gz);

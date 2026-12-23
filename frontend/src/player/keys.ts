@@ -1,0 +1,172 @@
+// keys.ts: the keyboard, the mouse and the pointer lock, turned into what the player asks for. What is held goes into the intents
+// (input/inputState.ts), which the frame reads and the touch pads write as well; what a press does at once is done here. The one click is
+// routed to exactly one verb (input/verbRouter.ts), and the touch overlay and the controller go through the same three doors, which
+// input/primaryInput.ts publishes to the store.
+import { GameMethods } from '../GameMethods.ts';
+import { registerTestHook } from '../devtest/testBridge.ts';
+import { fightLook } from '../fight/fightView.ts';
+import { playerFight } from '../fight/playerFight.ts';
+import { otherView } from '../fight/viewPick.ts';
+import { cancelHeavy } from '../game/heavyAttack.ts';
+import { BIND_LEVEL } from '../game/soulbind.ts';
+import { aimContext } from '../input/aimContext.ts';
+import { installBlurReset } from '../input/blurReset.ts';
+import { installPrimaryMouse } from '../input/compatMouse.ts';
+import { routeExpressVerb } from '../input/expressVerbs.ts';
+import { padPlay, rumble } from '../input/gamepad.ts';
+import { blockingSurfaceUp, isInputLive } from '../input/inputLive.ts';
+import { clearHeldIntents, getInput, setActive, setIntent, type Intent } from '../input/inputState.ts';
+import { releasePointerLock } from '../input/pointerLock.ts';
+import { installPrimaryInput } from '../input/primaryInput.ts';
+import { routeMouseVerb, routeUse } from '../input/verbRouter.ts';
+import { titleViewOn } from '../render/titleView.ts';
+import type { GameState } from '../store/gameState.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { notifyDenied } from '../ui/denyToast.ts';
+import type { Self } from './self.ts';
+import { swing } from './swing.ts';
+
+const live = () => isInputLive(useGameStore.getState(), getInput().active);
+
+/** What a key holds for as long as it is down. */
+const HELD: Readonly<Record<string, Intent>> = { KeyW: 'moveF', KeyS: 'moveB', KeyA: 'moveL', KeyD: 'moveR', KeyX: 'snare', KeyC: 'forcePlace', KeyQ: 'hook', ShiftLeft: 'dodge', ShiftRight: 'dodge' };
+
+/** Listen for the player `p`; returns the way to stop. */
+export function installKeys(p: Self): () => void {
+  let castHeld = false; // the second button's own press began a spell, so its release ends one
+
+  const onDown = (e: KeyboardEvent) => {
+    const first = !e.repeat, { code } = e;
+    if (/^Key[WASD]$/.test(code)) setIntent(HELD[code], true);
+    // The hook: a press throws it, and holding the key past the bite lets go at the release (travel/hook.ts).
+    if (code === 'KeyQ' && first) setIntent('hook', true);
+    if (code === 'Space') {
+      if (first) setIntent('kite', true);
+      setIntent('jump', true);
+    }
+    if (first && live()) {
+      // Only the press itself rolls, since Windows repeats a held Shift, and only in play, or a Shift pressed in a panel rolls as it closes.
+      if (code === 'ShiftLeft' || code === 'ShiftRight') setIntent('dodge', true);
+      else if (code === 'KeyV' && playerFight.able) otherView();
+      else if (code === 'KeyR') GameMethods.powers?.awaken();
+      else if (code === 'KeyX' && !useGameStore.getState().binds) notifyDenied('bind-shut', `${BIND_LEVEL}`);
+    }
+    if (code === 'KeyX') setIntent('snare', true);
+
+    // Held C: a right click places where it would open a chest or cast at a mob (input/verbRouter.ts). C, not Alt: on
+    // Windows an Alt press and release dropped the pointer lock in Chromium before main@{#1577353} (bug 40734020), and
+    // Firefox raises its menu bar on Alt. On macOS a key let go while Cmd is down sends no keyup (Mozilla bug 1299553),
+    // so any keydown with Cmd or Ctrl down, the modifier's own included, lets go of C: a C pressed with one is copy.
+    if (e.metaKey || e.ctrlKey) setIntent('forcePlace', false);
+    else if (code === 'KeyC') setIntent('forcePlace', true);
+
+    if (titleViewOn()) return;
+    if (code === 'KeyE' && live()) playerFight.guard(true);
+    const express = routeExpressVerb(code, useGameStore.getState(), getInput().active);
+    if (!express || !first || GameMethods.ship?.verb()) return;
+    if (express === 'cast') GameMethods.powers?.press();
+    else if (express === 'melee') {
+      swing(p);
+      primary.pressKey(e.timeStamp); // held on, it charges the heavy, counted from the keydown's own time
+    }
+  };
+
+  const onUp = (e: KeyboardEvent) => {
+    const { code } = e;
+    if (code === 'KeyF') GameMethods.powers?.release();
+    else if (/^Digit[1-4]$/.test(code)) GameMethods.powers?.release(Number(code[5]) - 1);
+    // macOS sends no keyup for a key let go while Cmd is down (Mozilla bug 1299553): the player ran on by themselves until
+    // W was pressed again. What is still held when Cmd comes up is let go here; a key really held repeats itself back.
+    if (code === 'MetaLeft' || code === 'MetaRight') { clearHeldIntents(); cancelHeavy(); playerFight.guard(false); GameMethods.powers?.releaseAll(); }
+    if (code === 'KeyT') primary.releasePrimary('key', e.timeStamp);
+    if (code === 'KeyE') playerFight.guard(false);
+    if (code === 'Space') { setIntent('kite', false); setIntent('jump', false); }
+    if (HELD[code]) setIntent(HELD[code], false);
+  };
+
+  const performVerb: NonNullable<GameState['performVerb']> = (button, by) => {
+    if (button !== 0 && button !== 2) return;
+    // The camera may still be the title's, coming down from above and behind: a second click on Start is not a verb.
+    const body = p.body.current, store = useGameStore.getState();
+    if (!live() || titleViewOn() || !body) return;
+    if (GameMethods.ship?.verb()) return 'ship'; // her wheel in hand: a click is her gun's
+
+    // The aim and the build ray's hit, by the same function the crosshair's state is.
+    const { ctx, hit } = aimContext({ camera: p.camera, body, store, methods: GameMethods, now: performance.now(), forcePlace: getInput().forcePlace });
+    let verb = by === 'use' ? routeUse(ctx) : routeMouseVerb(button, ctx);
+    // With someone at arm's length a click is a blow, wherever the ground is.
+    if (verb === 'mine' && playerFight.ready && (playerFight.faces(3.4) || playerFight.throws())) verb = 'attack';
+    // Neither a giant nor a dragon digs.
+    if (button === 0 && GameMethods.powers?.body()) verb = 'attack';
+    // The second button guards while a foe is near, and is "use" the rest of the time. A tap has nobody to let it go.
+    if (button === 2 && by && verb === 'cast' && playerFight.ready && playerFight.faces(4.5) && !store.beastFormActive) { playerFight.guard(true); return 'guard'; }
+
+    if (verb === 'attack') swing(p);
+    else if (verb === 'cast') { castHeld = button === 2; GameMethods.powers?.press(); }
+    else if (verb === 'mine') GameMethods.terrainVerbs?.mine(hit);
+    else if (verb === 'place') GameMethods.terrainVerbs?.place(hit);
+    else if (verb === 'interact') GameMethods.terrainVerbs?.open(hit);
+    if (verb === 'mine' || verb === 'place') { fightLook.workUntil = performance.now() + 3000; playerFight.act(verb === 'mine' ? 'dig' : 'place', verb === 'mine' ? 420 : 0); }
+    return verb;
+  };
+
+  // A press swings at once, and held on an attack it charges the heavy the release throws (input/primaryInput.ts). Each input that holds
+  // it is named, so another's release cannot end it, and each hands over its event's own time, which a stalled handler does not change.
+  const primary = installPrimaryInput({
+    performVerb,
+    setState: useGameStore.setState,
+    getState: useGameStore.getState,
+    isInputLive: live,
+    throwHeavy: () => swing(p, { heavy: true }),
+    letGo: () => playerFight.letGo(),
+    rod: () => GameMethods.fishing,
+    now: () => performance.now(),
+  });
+  // A tap on a screen is followed by a mouse press the browser makes up: installPrimaryMouse drops those echoes.
+  const mouse = installPrimaryMouse({ pressPrimary: primary.pressPrimary, releaseHeavySwing: primary.releasePrimary, now: () => performance.now() });
+  registerTestHook('readCompatMouse', () => ({ dropped: mouse.dropped(), presses: primary.presses(), verbs: primary.verbs() }));
+  padPlay.heavy = (at) => { playerFight.mean(); primary.pressKey(at); };
+  padPlay.fight = playerFight;
+  playerFight.shake.felt = rumble;
+
+  /** Input is live while the pointer is locked: the one place the player's loop hears of the lock. */
+  const onLock = (e?: Event) => {
+    const locked = !!document.pointerLockElement;
+    // Called without an event as the player mounts. A lock already held then counts; no lock says nothing, since a
+    // finger takes none, and it may have pressed Start while the scene was still downloading (ui/lazyScene.ts).
+    if (!locked && !e) return;
+    // Asked for before a surface went up, granted after it: with the lock held, nothing on that surface can be clicked.
+    if (locked && blockingSurfaceUp(useGameStore.getState())) { releasePointerLock(); return; }
+    setActive(locked);
+    if (locked) useGameStore.getState().markGameStarted();
+  };
+  // A lock refused (Chrome's rest after Esc, a click that was no click) would leave input live with nothing to turn the view by.
+  const onLockRefused = () => setActive(false);
+  const onSecondUp = (e: MouseEvent) => {
+    if (e.button !== 2) return;
+    if (castHeld) { castHeld = false; GameMethods.powers?.release(); }
+    playerFight.guard(false);
+  };
+  const onBlur = () => { playerFight.guard(false); GameMethods.powers?.releaseAll(); }; // the other window gets the key's release
+
+  onLock();
+  window.addEventListener('keydown', onDown);
+  window.addEventListener('keyup', onUp);
+  window.addEventListener('mouseup', onSecondUp);
+  window.addEventListener('blur', onBlur);
+  document.addEventListener('pointerlockchange', onLock);
+  document.addEventListener('pointerlockerror', onLockRefused);
+  const removeBlurReset = installBlurReset();
+  return () => {
+    window.removeEventListener('keydown', onDown);
+    window.removeEventListener('keyup', onUp);
+    window.removeEventListener('mouseup', onSecondUp);
+    window.removeEventListener('blur', onBlur);
+    document.removeEventListener('pointerlockchange', onLock);
+    document.removeEventListener('pointerlockerror', onLockRefused);
+    removeBlurReset();
+    mouse.remove();
+    padPlay.heavy = padPlay.fight = playerFight.shake.felt = null;
+    primary.remove();
+  };
+}

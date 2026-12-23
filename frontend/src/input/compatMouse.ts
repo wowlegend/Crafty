@@ -5,7 +5,7 @@
  * THE BUG IT CLOSES. A browser follows a touch tap with compatibility mouse events at the same spot: the Pointer Events
  * spec maps a primary touch's pointerdown to a `mousedown` and its pointerup to a `mouseup`, unless the page cancels the
  * pointerdown (w3c.github.io/pointerevents, "Compatibility mapping with mouse events", read 2026-10-27). The game's
- * primary listens to `mousedown` on window (Components.jsx), and the touch action button presses the SAME primary
+ * primary listens to `mousedown` on window (player/keys.ts), and the touch action button presses the SAME primary
  * through the store at its pointerdown. So one tap on the action button swung twice — once as 'touch' at the press,
  * again as 'mouse' from the compat event after the lift — and a tap on ANY touch control (jump, dodge, an Aspect
  * sector) also swung, mined or placed, because its echo reached the same window listener.
@@ -21,7 +21,7 @@
  * touch is dropped. A mouse-only desktop never sees a touch event, so it is never filtered.
  *
  * Pure wiring like blurReset.ts: the clock is injected, and every installer takes the target, so it is jsdom-testable.
- * installPrimaryMouse is the whole DOM wiring Components uses (review round 2): the filter, its touch listeners and the
+ * installPrimaryMouse is the whole DOM wiring player/keys.ts uses (review round 2): the filter, its touch listeners and the
  * mousedown / mouseup pair, so a test can drive real window events through exactly what the game installs.
  */
 import type { PrimaryInput } from './primaryInput.ts';

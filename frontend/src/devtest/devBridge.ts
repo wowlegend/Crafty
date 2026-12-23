@@ -14,7 +14,7 @@ import type { Tier } from '../render/tierGovernor.ts';
 export function installDevBridge() {
   // `start` mirrors the "Start Adventure" button (MenuSystem): flip the menu
   // gate via the optimistic setActive writer (the active SoT), then best-effort
-  // pointer lock (Components.jsx's listener is the authoritative active writer).
+  // pointer lock (player/keys.ts's listener is the authoritative active writer).
   registerTestHook('start', () => {
     setActive(true);
     requestGameLock(useGameStore.getState());

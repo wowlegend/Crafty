@@ -98,6 +98,8 @@ export interface MissionRun {
   struckBySpell?(p: Point, weight?: number): boolean | 'wall';
   /** Whether a swing from `at` along `dir` would reach a thing of the mission and not a block. */
   bellAhead?(at: Point, dir: Point): unknown;
+  /** This player cast a spell from `at` along `dir`, whatever it reaches. */
+  cast?(at: Point, dir: Point): void;
   /** The player swung. True when the blow landed on the mission. */
   swing?(at: Point, dir: Point, heavy?: boolean): boolean;
   /** A blow met a guardian nothing gets through yet. */

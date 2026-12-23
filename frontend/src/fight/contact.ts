@@ -79,10 +79,10 @@ const _e = [0, 0, 0, 0, 0, 0], _was = [0, 0, 0, 0, 0, 0], _q = [0, 0, 0, 0, 0, 0
 export function sweep(path: Path, edge: readonly [number, number], from: number, to: number, s0: Stand, s1: Stand, body: readonly Capsule[], at: Stand, kind = 0.1, deep = 1): Meeting | null {
   const steps = Math.max(1, Math.ceil((to - from) / STEP_MS));
   const stand: Stand = { x: 0, y: 0, z: 0, yaw: 0, tilt: s1.tilt };
-  const c = Math.cos(at.yaw), n = Math.sin(at.yaw);
+  const c = Math.cos(at.yaw), n = Math.sin(at.yaw), turn = s1.yaw - s0.yaw, turned = turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI)); // from just under half a turn to just over it is a hair, not all the way round
   for (let i = 0; i <= steps; i++) {
     const u = i / steps, ms = from + (to - from) * u;
-    stand.x = s0.x + (s1.x - s0.x) * u; stand.y = s0.y + (s1.y - s0.y) * u; stand.z = s0.z + (s1.z - s0.z) * u; stand.yaw = s0.yaw + (s1.yaw - s0.yaw) * u;
+    stand.x = s0.x + (s1.x - s0.x) * u; stand.y = s0.y + (s1.y - s0.y) * u; stand.z = s0.z + (s1.z - s0.z) * u; stand.yaw = s0.yaw + turned * u;
     for (let k = 0; k < 6; k++) _was[k] = _e[k];
     edgeAt(path, edge, ms, stand, _e);
     for (const cap of body) {

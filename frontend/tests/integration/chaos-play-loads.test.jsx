@@ -11,7 +11,7 @@
 // origin) from the release on, that the player stands sideways near the saved spot, and that they can walk away. The
 // random sessions (chaos-play-*.test.jsx) load such saves too; these cases pin one of each where it is known to be bad.
 //
-// WHAT THIS DOES NOT CHECK: Components.jsx's own wiring of the load (tests/e2e/load-hold.spec.js drives it in the game,
+// WHAT THIS DOES NOT CHECK: player/place.ts's own wiring of the load (tests/e2e/load-hold.spec.js drives it in the game,
 // and tests/gates/player-placement-gates.test.jsx runs its frame at 120 Hz against real Rapier).
 import { describe, it, expect } from 'vitest';
 import PRE_CUT from '../fixtures/pre-cut-save.json';
