@@ -20,6 +20,10 @@ import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore';
 import { cleanName, colourHex, nameText } from '../names.js';
 import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
+import { realDelta } from '../../game/worldClock.ts';
+import { heroMoves, styleOf } from '../../motion/heroMoves.ts';
+import { FriendLife } from './friendLife.ts';
+import { BladeTrail } from '../../render/BladeTrail.ts';
 import { FriendKite } from '../../travel/FriendKite.jsx';
 import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture } from './emotes.js';
 
@@ -36,6 +40,8 @@ const wrap = (a) => a - 2 * PI * floor((a + PI) / (2 * PI));
 
 /** The colour a swing leaves behind: the blade's own, or the wand's. */
 const swingLight = (weapon) => (typeof weapon === 'string' && heldBlade(weapon)?.trail) || '#D8C0FF';
+/** From where to where along it each kind of weapon cuts, m from the fist. */
+const EDGE = { sword: [0.2, 0.95], knives: [0.06, 0.42], spear: [0.9, 1.6], axe: [0.45, 0.95], great: [0.3, 1.5], hammer: [0.7, 1.25] };
 const B = BONES;
 
 /** Where a form's feet stand over a friend's own: their record carries the eye, and each form's capsule rests it differently. */
@@ -63,7 +69,7 @@ export function makeMotion() {
     phase: 0, back: 1, course: 0, // where in the stride, which way it runs, and the hips' turn toward the way they go
     move: 0, air: 0, glide: 0, away: 0, land: 0, inAir: false,
     rolling: false, rollAt: -1e9, rollYaw: 0, downAt: 0, down: 0, sunk: 0,
-    arc: 0, arcSpin: 0, arcStep: 0, cast: 0, flash: 0, breath: 0,
+    cast: 0, flash: 0, breath: 0,
     pose: new Float32Array(Object.keys(B).length * 3), hipX: 0, hipY: 0, hipZ: 0,
   };
 }
@@ -257,14 +263,12 @@ export function stepMotion(m, f, dt, now) {
   }
 
   // --- The sword. Each swing starts from where the last one ends, so the string reads as one line.
-  m.arc = 0;
   const swingT = since(f.swingAt, now);
   const step = f.swingStep === 2 ? 2 : f.swingStep === 3 ? 3 : 1;
   const heavy = f.heavy === true;
   const swingS = heavy ? HEAVY_S : SWING_S[step - 1];
   if (alive && swingT >= 0 && swingT < swingS) {
     const w = envelope(swingT, 0.045, 0.16, swingS);
-    m.arcStep = heavy ? 4 : step;
     if (heavy) {
       // Up over the head on the toes, then down into the ground with the whole back.
       const cut = ease((swingT - 0.17) / 0.12);
@@ -278,8 +282,6 @@ export function stepMotion(m, f, dt, now) {
       mix(B.legL, lerp(-0.7, -0.95, cut), 0, 0, w); mix(B.shinL, lerp(1.0, 0.95, cut), 0, 0, w);
       mix(B.legR, lerp(0.2, 0.6, cut), 0, 0, w); mix(B.shinR, lerp(0.5, 0.5, cut), 0, 0, w);
       hop += (0.3 * sin(PI * clamp01(swingT / 0.29)) - 0.16 * cut) * w;
-      m.arc = envelope(swingT - 0.17, 0.03, 0.22, 0.34);
-      m.arcSpin = cut;
     } else if (step === 3) {
       // The finisher: a full turn with the blade held out.
       const turn = ease(swingT / 0.36);
@@ -295,8 +297,6 @@ export function stepMotion(m, f, dt, now) {
       mix(B.legR, 0.15, 0, -0.2, inOut); mix(B.shinR, 0.45, 0, 0, inOut);
       mix(B.cape, 1.25, 0, 0, inOut); mix(B.hem, 0.4, 0, 0, inOut);
       hop += 0.1 * sin(PI * clamp01(swingT / 0.36)) * inOut;
-      m.arc = envelope(swingT, 0.06, 0.2, 0.5);
-      m.arcSpin = turn;
     } else {
       // Right to left and down, then back up the other way.
       const cut = ease((swingT - 0.03) / 0.17);
@@ -313,8 +313,6 @@ export function stepMotion(m, f, dt, now) {
       mix(B.legR, 0.42, -0.2, -0.08, lunge); mix(B.shinR, 0.22, 0, 0, lunge);
       m.hipY -= 0.07 * lunge;
       m.hipZ += 0.12 * lunge;
-      m.arc = envelope(swingT - 0.04, 0.05, 0.16, 0.3);
-      m.arcSpin = a;
     }
   }
 
@@ -478,15 +476,7 @@ function sharedParts() {
   const quad = new THREE.PlaneGeometry(1, 1);
   const fill = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0); // grows from its left edge
   // The blade's path: a crescent lying flat, bright at its leading end (angle 0) and at its rim.
-  const arc = new THREE.RingGeometry(0.75, 1.72, 28, 3, 0, 2.5);
-  const p = arc.attributes.position, tint = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    const r = hypot(p.getX(i), p.getY(i)), a = atan2(p.getY(i), p.getX(i));
-    tint.fill(clamp01(1 - a / 2.5) ** 1.4 * clamp01((r - 0.75) / 0.97) ** 1.2, i * 3, i * 3 + 3);
-  }
-  arc.setAttribute('color', new THREE.BufferAttribute(tint, 3));
-  arc.rotateX(PI / 2);
-  shared = { icons, asleep: picture(ASLEEP_ICON, false), glow: glow.map, marker: marker.map, quad, fill, arc };
+  shared = { icons, asleep: picture(ASLEEP_ICON, false), glow: glow.map, marker: marker.map, quad, fill };
   return shared;
 }
 
@@ -516,9 +506,12 @@ function Friend({ f }) {
   const gltf = useHero(look);
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
+  const life = useRef({ hero: null, style: '', now: null });
+  const trail = useMemo(() => new BladeTrail(), []);
+  useEffect(() => () => trail.dispose(), [trail]);
   const [element, setElement] = useState(null);
   const beast = useMemo(() => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 }), []);
-  const root = useRef(null), body = useRef(null), arc = useRef(null), glow = useRef(null);
+  const root = useRef(null), body = useRef(null), glow = useRef(null);
   const tag = useRef(null), plate = useRef(null), bar = useRef(null), bubble = useRef(null), marker = useRef(null);
   const label = useMemo(() => canvasTexture(TAG_W, TAG_H, drawTag), []);
   const shown = useRef({ a: -1, b: -1, level: -1, locale: '', colour: '', emote: '', element: '', spell: '' });
@@ -537,7 +530,7 @@ function Friend({ f }) {
   }, []);
 
   useFrame(({ camera }, delta) => {
-    const now = performance.now();
+    const now = performance.now(), dt = realDelta(delta);
     const s = shown.current;
     stepMotion(m, f, delta, now);
     const x = num(f.x), y = num(f.y), z = num(f.z);
@@ -565,30 +558,28 @@ function Friend({ f }) {
       hero.far = dist > DETAIL_M;
       hero.flash = m.flash;
       hero.light = 1 - 0.5 * m.away;
-      hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
+      const l = life.current, style = styleOf(f.weapon);
+      if (l.hero !== hero || l.style !== style) {
+        if (l.hero !== hero) l.now = null;
+        l.hero = hero; l.style = style;
+        // Until its moves have come, or if they never do, the puppet's poses stand in.
+        heroMoves(style, true).then((motion) => { if (l.hero === hero && l.style === style) l.now = new FriendLife(hero.root, motion); }, () => {});
+      }
+      if (l.now) {
+        hero.ready(m.cast);
+        l.now.step(f, m, feet, dt, now);
+        root.current.rotation.y = l.now.body.yaw;
+        hero.root.position.y = -0.75 * m.sunk;
+      } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
       if (dist < LOOSE_M) stepLoose(hero, delta);
     }
 
-    // The blade's light, on the plane the blade cuts.
-    const a = arc.current;
-    a.visible = m.arc > 0.01 && !form;
-    if (a.visible) {
-      a.material.color.set(swingLight(f.weapon));
-      a.material.opacity = 0.85 * m.arc;
-      const k = m.arcSpin;
-      // The crescent trails its leading end, which angle 0 (+X, the body's left) carries round with the hand.
-      if (m.arcStep === 4) { // stood on edge: from over the head, forward and down
-        a.position.set(-0.12, 1.1, 0.1);
-        a.scale.set(1, 1, -1);
-        a.rotation.set(lerp(-0.4, 2.0, k), 0, PI / 2);
-      } else {
-        const back = m.arcStep === 2;
-        a.position.set(0, m.arcStep === 3 ? 1.02 : 1.22, 0.05);
-        a.scale.set(1, 1, back ? -1 : 1);
-        a.rotation.set(m.arcStep === 3 ? 0.06 : 0.16, 0, m.arcStep === 3 ? 0 : -0.24);
-        a.rotation.y = m.arcStep === 3 ? -PI + 2 * PI * k : lerp(-PI, 0.35, k);
-      }
-    }
+    // The light the blade leaves, through where it has been.
+    if (hero && !form && dist < LOOSE_M * 2) {
+      const [from, to] = EDGE[styleOf(f.weapon)];
+      trail.mesh.material.color.set(swingLight(f.weapon));
+      trail.step(hero.fistR, from, to, dt);
+    } else trail.mesh.visible = false;
 
     // One soft light: a downed friend's place, a beast's heart, or the spell in the hand.
     const g = glow.current;
@@ -685,10 +676,8 @@ function Friend({ f }) {
         </group>
         <FriendKite m={m} over={EYE_OVER_FEET_M} />
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}
-        <mesh ref={arc} geometry={parts.arc} visible={false} renderOrder={5}>
-          <meshBasicMaterial vertexColors transparent depthWrite={false} side={THREE.DoubleSide} forceSinglePass blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
-        </mesh>
       </group>
+      <primitive object={trail.mesh} />
       <mesh ref={glow} geometry={parts.quad} visible={false} renderOrder={6}>
         <meshBasicMaterial map={parts.glow} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
       </mesh>

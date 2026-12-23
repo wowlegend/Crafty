@@ -1,0 +1,62 @@
+// friendLife.ts: a friend's body lives by what their record says of them: motion/life.ts moves it, this tells it what they do.
+import type { Object3D } from 'three';
+import { LivingBody, type Told } from '../../motion/life.ts';
+import type { Motion } from '../../motion/pack.ts';
+import { EMOTE_MS } from './emotes.js';
+
+/** What of a friend's record (net/play.ts) their body shows. */
+export interface FriendRecord {
+  x: number; y: number; z: number; yaw: number; pitch: number;
+  alive?: boolean; grounded?: boolean; dodging?: boolean; gliding?: boolean; away?: boolean;
+  swingAt?: number; swingStep?: number; heavy?: boolean; castAt?: number; spell?: string | null; hurtAt?: number;
+  emote?: { kind: string; at: number } | null;
+}
+
+const SPELLS: Readonly<Record<string, string>> = { fireball: 'fire', iceball: 'frost', lightning: 'storm', arcane: 'void' };
+/** A field a friend's browser never sent must not become NaN. */
+const num = (v: number): number => (Number.isFinite(v) ? v : 0);
+const GUARD_MS = 5000; // after a blow, given or taken, it stays on its guard this long
+const FRESH_MS = 400;  // an older stamp is news of before we met
+
+export class FriendLife {
+  readonly body: LivingBody;
+  private swing = 0;
+  private cast = 0;
+  private hurt = 0;
+  private emote = 0;
+  private rolling = false;
+  private down = false;
+  private readonly told: Told = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true };
+
+  constructor(root: Object3D, motion: Motion) { this.body = new LivingBody(root, motion, root.scale.x); }
+
+  /** One frame: their record, how fast it moved (Friends.jsx eases that), and where their soles are. */
+  step(f: FriendRecord, m: { vx: number; vy: number; vz: number }, feet: number, dt: number, now: number): void {
+    const { body, told } = this, alive = f.alive !== false, fresh = (at = 0, was = 0) => at > 0 && at !== was && now - at < FRESH_MS;
+    if (!alive && !this.down) { this.down = true; body.act(null); body.play('die', { blend: 90, stays: true }); }
+    if (alive && this.down) { this.down = false; body.play('rise', { blend: 260 }); }
+    if (alive) {
+      if (fresh(f.swingAt, this.swing)) body.act(f.heavy ? 'heavy' : `light${Math.min(3, Math.max(1, f.swingStep || 1))}`, { at: Math.max(0, now - f.swingAt!) });
+      if (fresh(f.castAt, this.cast)) body.act(SPELLS[f.spell ?? ''] ?? 'void', { at: Math.max(0, now - f.castAt!) });
+      if (fresh(f.hurtAt, this.hurt)) { body.flinch('hurtF', 0.8); body.jolt(0, -1, 2); }
+      const e = f.emote;
+      if (e && e.at > 0 && e.at !== this.emote && now - e.at < EMOTE_MS - 300) body.act(`say.${e.kind}`, { at: Math.max(0, now - e.at) });
+      if (f.dodging && !this.rolling) {
+        const s = Math.sin(body.yaw), c = Math.cos(body.yaw), ahead = m.vx * s + m.vz * c, left = m.vx * c - m.vz * s;
+        body.act(null);
+        body.play(Math.abs(left) > Math.abs(ahead) ? (left > 0 ? 'dodgeL' : 'dodgeR') : ahead < -1 ? 'dodgeB' : 'dodgeF', { blend: 60, rate: 1.2 });
+      }
+      this.emote = e?.at ?? this.emote;
+    }
+    this.rolling = f.dodging === true;
+    this.swing = f.swingAt ?? 0; this.cast = f.castAt ?? 0; this.hurt = f.hurtAt ?? 0;
+    told.x = num(f.x); told.y = feet; told.z = num(f.z);
+    told.vx = alive ? m.vx : 0; told.vy = m.vy; told.vz = alive ? m.vz : 0;
+    told.yaw = num(f.yaw) + Math.PI; // a camera looks down -Z, a body faces +Z
+    told.look = alive ? num(f.pitch) : 0;
+    told.ground = f.grounded !== false || !alive;
+    told.doing = !alive ? '' : f.gliding ? 'hang' : f.away ? 'away' : '';
+    told.fight = alive && now - Math.max(this.swing, this.hurt) < GUARD_MS && Math.max(this.swing, this.hurt) > 0;
+    body.go(dt, told);
+  }
+}
