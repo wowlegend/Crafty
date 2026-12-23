@@ -14,7 +14,9 @@ export const trianglesOf = (rows: number, across: number) => (rows - 1) * (acros
 export const TUFTS = 14;
 const BODIES = BEND_SLOTS + WAKE;
 
-export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4;
+export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4 + 16 + 4;
+/** Where in it the last picture's own begins. */
+export const PAST = FRAME_FLOATS - 20;
 export const FRAME = /* wgsl */ `
 struct Frame {
   viewProj: mat4x4f,
@@ -25,6 +27,8 @@ struct Frame {
   grid: vec4i,                // the least cell of the field, what frame it is, whether all of it is drawn
   wine: vec4f,                // what a red moon's night leaves of the leaves' colour
   bodies: array<vec4f, ${BODIES}>,
+  past: mat4x4f,              // the last picture's viewProj
+  lens: vec4f,                // what turns its depths into metres, and whether there is one
 };
 @group(0) @binding(0) var<uniform> F: Frame;
 struct Tuft { at: vec3f, turn: u32, tip: u32, root: u32, scale: f32, high: f32, tilt: vec2f, own: u32, kind: u32, many: f32, lod: u32, grown: u32, wind: u32 };
@@ -76,23 +80,43 @@ struct Now { n: u32, a: u32, b: u32, c: u32, at: array<Tuft> };
 `;
 /** What is drawn piece by piece: tufts of blades, twigs of leaves. `words` of bits each holds, `most` of them in sight, `room` pieces a level of detail,
  *  `shift` bits for which piece of its bunch one is. */
-export interface Kind { words: number; most: number; room: number; slots: number; shift: number; lods: readonly (readonly [number, number, number])[] }
-export const GRASS: Kind = { words: WORDS, most: MOST, room: ROOM, slots: SLOTS, shift: 10, lods: LODS };
+export interface Kind { words: number; most: number; room: number; slots: number; shift: number; lods: readonly (readonly [number, number, number])[];
+  /** WGSL, `spots(g, k) -> array<vec3f, 2>`: two points of piece `k` of the `g`th bunch in sight, nearly enough, from `near` and the kind's `table`; `Near` is what a bunch is. */
+  spots: string }
+export const GRASS: Kind = { words: WORDS, most: MOST, room: ROOM, slots: SLOTS, shift: 10, lods: LODS, spots: /* wgsl */ `
+struct Near { n: u32, a: u32, b: u32, c: u32, at: array<Tuft> };
+fn spots(g: u32, k: u32) -> array<vec3f, 2> {
+  let me = near.at[g]; let o = ${TUFTS * 4}u + (table[(me.kind & 255u) * 4u] + k) * 7u; let rt = unpack2x16snorm(table[o]); let h = unpack2x16float(table[o + 1u]).x * me.high; let f = unpack4x8unorm(table[o + 2u]); let cs = unpack2x16snorm(me.turn); let az = f.x * 6.2584;
+  let ha = vec2f(cos(az), -sin(az)) * f.z * 2. * h; let H = vec2f(ha.x * cs.x + ha.y * cs.y, ha.y * cs.x - ha.x * cs.y) + unpack2x16float(me.wind) * .5 * h; let foot = vec2f(rt.x * cs.x + rt.y * cs.y, rt.y * cs.x - rt.x * cs.y) * me.scale; let at = me.at + vec3f(foot.x, -dot(foot, me.tilt), foot.y);
+  return array<vec3f, 2>(at + vec3f(H.x, h * (1. - f.w), H.y) * .92, at + vec3f(H.x * .31, h * (.5 - f.w * .11), H.y * .31));
+}
+` };
 /** Of those, the pieces that could be seen in the last few pictures, and an eighth of the rest in turn, to find what has come into sight. */
-export const expandShader = ({ words: WORDS, most: MOST, room: ROOM, shift, lods: LODS }: Kind) => FRAME + BLADES + /* wgsl */ `
-@group(0) @binding(1) var<storage, read_write> near: Now;
+export const expandShader = ({ words: WORDS, most: MOST, room: ROOM, shift, lods: LODS, spots }: Kind) => FRAME + spots + /* wgsl */ `
+@group(0) @binding(1) var<storage, read_write> near: Near;
 @group(0) @binding(2) var<storage, read_write> bitsNow: array<atomic<u32>>;
 @group(0) @binding(3) var<storage, read> bitsPast: array<u32>;
 @group(0) @binding(4) var<storage, read_write> last: array<u32>;
 @group(0) @binding(5) var<storage, read_write> list: array<u32>;
 @group(0) @binding(6) var<storage, read_write> counts: array<atomic<u32>, ${LODS.length}>;
 @group(0) @binding(7) var<storage, read_write> args: array<u32>;
+@group(0) @binding(8) var<storage, read> table: array<u32>;
+@group(1) @binding(0) var before: texture_depth_2d;
+/** Whether the last picture had nothing much nearer before a point. */
+fn open(p: vec3f) -> bool {
+  let c = F.past * vec4f(p, 1.); let at = c.xy / c.w * vec2f(.5, -.5) + .5; if (c.w < .1 || any(at < vec2f(0.)) || any(at >= vec2f(1.))) { return true; }
+  let front = F.lens.y / (textureLoad(before, vec2u(at * vec2f(textureDimensions(before))), 0) + F.lens.x); return c.w < front + .07 + front * .012;
+}
 const TRIS = array<u32, ${LODS.length}>(${LODS.map(([r, a]) => `${trianglesOf(r, a)}u`).join(', ')});
 @compute @workgroup_size(1) fn count() { args[0] = min(near.n, ${MOST - 1}u); args[1] = 1u; args[2] = 1u; for (var i = 0; i < ${LODS.length}; i++) { atomicStore(&counts[i], 0u); } }
 @compute @workgroup_size(${WORDS}) fn expand(@builtin(workgroup_id) g: vec3u, @builtin(local_invocation_index) w: u32) {
   let me = near.at[g.x]; let k = me.own * ${WORDS}u + w; let first = w * 32u; let most = u32(ceil(me.many)); if (first >= most) { return; } let frame = u32(F.grid.z);
   var mask = select((1u << ((most - first) & 31u)) - 1u, 0xffffffffu, most - first >= 32u); let known = frame - last[me.own] < 16u;
-  if (known && F.grid.w == 0) { mask &= atomicLoad(&bitsNow[k]) | bitsPast[k] | (0x01010101u << ((frame + me.own + w * 3u) & 7u)); }
+  if (known && F.grid.w == 0) {
+    // of those in turn only the ones with nothing before them: most hide behind others and would be drawn for nothing
+    let shown = mask & (atomicLoad(&bitsNow[k]) | bitsPast[k]); var turn = mask & ~shown & (0x01010101u << ((frame + me.own + w * 3u) & 7u)); mask = shown;
+    for (; turn != 0u; turn &= turn - 1u) { let bit = firstTrailingBit(turn); if (F.lens.z == 0.) { mask |= 1u << bit; continue; } let s = spots(g.x, first + bit); if (open(s[0]) || open(s[1])) { mask |= 1u << bit; } }
+  }
   let n = countOneBits(mask); if (n == 0u) { return; } var at = atomicAdd(&counts[me.lod], n); let lane = me.lod * ${ROOM}u;
   for (; mask != 0u; mask &= mask - 1u) { if (at < ${ROOM}u) { list[lane + at] = (g.x << ${shift}u) | (first + firstTrailingBit(mask)); } at++; }
 }
