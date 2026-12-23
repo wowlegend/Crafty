@@ -132,11 +132,10 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
   100% { transform: translate(var(--dx, 20px), var(--dy, -240px)) rotate(200deg); opacity: 0; background: rgb(var(--ui-accent-deep)); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .flame-tongue, .fire-breath { animation: none; }
-  .spark { display: none; }
-  .btn, .toggle, .toggle-coal, .cut::after { transition: none; }
-}
+/* Reduced Motion, the device's or the player's own (ui/MotionProvider.jsx) */
+[data-calm] .flame-tongue, [data-calm] .fire-breath { animation: none; }
+[data-calm] .spark { display: none; }
+[data-calm] :is(.btn, .toggle, .toggle-coal), [data-calm] .cut::after { transition: none; }
 
 /* The title (ui/title/TitleScreen.jsx). Wide: the mark and the list stand at the left and the world has the rest. Tall: the
    mark stands in the sky and the list at the thumb. */
