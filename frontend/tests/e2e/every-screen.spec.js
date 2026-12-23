@@ -71,7 +71,7 @@ for (const { name, touch, sizes } of HANDS) {
             const key = `${screen}, ${lang}: ${f}`;
             faults.set(key, [...(faults.get(key) ?? []), `${width}x${height}`]);
           }
-          if (process.env.SCREENS) { mkdirSync(process.env.SCREENS, { recursive: true }); await page.screenshot({ path: `${process.env.SCREENS}/${touch ? 'touch' : 'keys'}-${lang}-${screen.replace(/ /g, '-')}-${width}x${height}.png` }); }
+          if (process.env.SCREENS) { mkdirSync(process.env.SCREENS, { recursive: true }); await page.screenshot({ path: `${process.env.SCREENS}/${touch ? 'touch' : 'keys'}-${lang}-${screen.replace(/ /g, '-')}-${width}x${height}.jpg`, type: 'jpeg', quality: 45 }); }
         }
       };
 
