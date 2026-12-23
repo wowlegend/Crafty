@@ -135,7 +135,7 @@ describe('what goes live', () => {
   const now = Date.parse('2026-12-23T12:00:00Z');
   const ago = (minutes) => now - minutes * 60_000;
 
-  it('is one version every twenty minutes, later when Vercel refused or a spec is broken', () => {
+  it('is one version every twenty minutes, later when Vercel refused or the game is broken', () => {
     expect(room({ made: [ago(19), ago(40)] }, now)).toBe(false);
     expect(room({ made: [ago(21), ago(40)] }, now)).toBe(true);
     expect(room({ made: [ago(90)], refused: ago(5) }, now)).toBe(false);
