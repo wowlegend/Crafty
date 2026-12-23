@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useGameStore, EQUIPMENT_STATS } from '../../store/useGameStore.jsx';
+import { useGameStore } from '../../store/useGameStore.tsx';
 import type { Counts, GameState } from '../../store/gameState.ts';
 import type { GiantName } from '../../game/weapons.ts';
 import type { Rarity } from '../../theme/tokens.ts';
@@ -8,7 +8,7 @@ import { Icon, Panel, RarityPips } from '../primitives/index.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { ItemIcon } from '../panels/itemUi.tsx';
 import { getItemRarity, type BagKey } from '../../data/items.ts';
-import { getItemSlot } from '../../game/equipment.ts';
+import { EQUIPMENT_STATS, getItemSlot } from '../../game/equipment.ts';
 import { relicByName, relicTier } from '../../game/relics.ts';
 import { isForgeMaterial } from '../../game/forge.ts';
 import { LOOT_BUY_PRICE } from '../../game/merchant.ts';

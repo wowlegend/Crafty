@@ -140,7 +140,7 @@ const NO_OP_STUB = (() => {
 })();
 
 export default defineConfig({
-  plugins: [],
+  plugins: ['import'],
   categories: { correctness: 'off' },
   jsPlugins: [{ name: 'crafty', specifier: new URL('./scripts/dev/lintRules.js', import.meta.url).pathname }],
   env: { builtin: true, browser: true, worker: true, node: true },
@@ -153,7 +153,15 @@ export default defineConfig({
     {
       files: ['src/**'],
       excludeFiles: ['src/**/*.test.*'],
-      rules: { 'crafty/never': ['error', ...GAME], 'crafty/frame-delta': 'error' },
+      rules: {
+        'crafty/never': ['error', ...GAME],
+        'crafty/frame-delta': 'error',
+        // Files that import each other in a ring load in an order nobody chose, and one of them reads another before it is there. Types do
+        // not count. Out of one: move what both need to a file of its own that asks for neither (net/company.ts, game/clock.ts).
+        'import/no-cycle': ['error', { ignoreTypes: true }],
+        // Split by what changes together (.claude/rules/structure.md), never to pass this.
+        'max-lines': ['error', { max: 900 }],
+      },
     },
     // The debug overlay and the capture tools are never drawn for a player.
     {
