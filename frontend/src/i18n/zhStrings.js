@@ -228,6 +228,7 @@ export const ZH_STRINGS = {
   'hud.ember': '余烬',
   'hud.level': '{level} 级',
   'hud.levelUp': '升级！',
+  'hud.xp': '经验',
   'hud.levelReached': '{level} 级',
   'hud.questsDone': '任务全部完成！',
   'hud.quests': '任务',

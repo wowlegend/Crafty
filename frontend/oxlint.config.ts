@@ -45,6 +45,11 @@ const GAME = [
     selector: "AssignmentExpression[left.property.name='fragmentNode'], Property[key.name='fragmentNode']",
     message: 'set colorNode (and opacityNode): a material with a fragmentNode is not drawn under WebGPU',
   },
+  // A --ui-* colour is three bare numbers, so rgba(var(--ui-x), 0.5) is invalid CSS and the browser drops the whole line in silence.
+  {
+    selector: 'Literal[value=/rgba\\(\\s*var\\(/], TemplateElement[value.raw=/rgba\\(\\s*var\\(/]',
+    message: 'write rgb(var(--ui-name) / 0.5): a --ui-* colour is space-separated numbers, which rgba( , ) does not take',
+  },
 ];
 
 // Git exports GIT_DIR to every hook, and the commit hook runs tests: a test that shells out to git with it works on the
