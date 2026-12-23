@@ -1,0 +1,6 @@
+ok   title (0 s played in 5 s) {} {"steps":15}
+STOP first fight (64 s played in 14 s) {} {"steps":1953,"swings":20,"casts":10,"dodges":7,"roars":2,"jumps":18,"metres":185}
+::error title=The robot stopped at "first fight" (keys)::walking to the crate (4, 6) took over 40 s | {"at":[3.5,52.9,5.6],"health":"210/210","alive":true,"level":4,"coins":63,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":["showCrates"]}
+       and could not go on: nothing was saved yet
+
+robot (keys): 1 of 5 legs, 1 min of play in 0.3 min; stopped at "first fight"
