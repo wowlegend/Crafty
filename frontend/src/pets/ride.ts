@@ -52,8 +52,12 @@ export function dismount() {
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** One frame in the saddle: `input` is the walk's keys, `yaw` the camera's. Answers the velocity along the ground, m/s. */
-export function stepRide(input: RideKeys, yaw: number, dt: number) {
+/** How far ahead of it, metres, a mount looks for its footing: what it needs to stop from the gallop it is at. */
+export const rideSight = () => 3 + (ride.speed * ride.speed) / (2 * BRAKE);
+
+/** One frame in the saddle: `input` is the walk's keys, `yaw` the camera's, `footing` whether there is ground rideSight()
+ *  ahead: it outruns the land's streaming, and stops short of what has not come in. Answers the velocity along the ground, m/s. */
+export function stepRide(input: RideKeys, yaw: number, dt: number, footing = true) {
   const { top } = MOUNTS[ride.on!];
   const go = !!input.moveF, back = !!input.moveB && !go;
   const lean = (input.moveL ? 1 : 0) - (input.moveR ? 1 : 0);
@@ -62,8 +66,8 @@ export function stepRide(input: RideKeys, yaw: number, dt: number) {
   const moving = go || (lean !== 0 && !back);
   const rate = 4.2 - 2.2 * Math.min(1, Math.abs(ride.speed) / top);
   if (moving || Math.abs(ride.speed) > 0.5) ride.heading += Math.max(-rate * dt, Math.min(rate * dt, wrap(want - ride.heading)));
-  const to = go ? top : moving ? top * 0.45 : back ? BACK : 0;
-  const a = to > ride.speed ? GO : back || (moving && to < ride.speed) ? BRAKE : COAST;
+  const to = back ? BACK : !footing ? 0 : go ? top : moving ? top * 0.45 : 0;
+  const a = to > ride.speed ? GO : back || !footing || (moving && to < ride.speed) ? BRAKE : COAST;
   ride.speed += Math.max(-a * dt, Math.min(a * dt, to - ride.speed));
   ride.vel.x = -Math.sin(ride.heading) * ride.speed;
   ride.vel.z = -Math.cos(ride.heading) * ride.speed;

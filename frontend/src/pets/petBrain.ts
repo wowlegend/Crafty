@@ -35,11 +35,12 @@ const NEAR = 2.6, FAR = 5; // the ring it keeps round its player
 const FIGHT_M = 15; // a foe this near the player is one it goes for
 const LOST_M = 42;
 const STUCK_MS = 2500;
+const STOREY_M = 4; // beside its player and this far over or under them, it is on another floor
 const PET_M = 3;
 const FEET = 0.9 + EYE_HEIGHT_M; // the eye over the feet of a player on foot
 
 /** Its body: feet at (x, y, z), `yaw` its heading (0 looks down +z, as the models do), and the stamps its clips read. */
-export const pet = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, stage: 1 as Stage, lastAttackTime: 0, happyUntil: 0, howlUntil: 0, freeAt: 0 };
+export const pet = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, stage: 1 as Stage, lastAttackTime: 0, happyUntil: 0, howlUntil: 0, freeAt: 0, withAt: 0 };
 const GREW: Record<number, string> = { 2: 'pup.grew.2', 3: 'pup.grew.3' };
 let biteAt = 0, howlAt = 0;
 
@@ -50,13 +51,14 @@ export function playerFeet(): Feet {
 }
 const floorAt = (s: PetGame, x: number, z: number, feet: number): number => groundForMover(s.getMobFloor, s.getMobGroundLevel, x, z, feet, true);
 
-function placeBy(s: PetGame, p: Feet, behind = 3) {
+/** Stand it behind its player on the floor they stand on, `level`; where that spot is a wall or another floor, at their feet. */
+function placeBy(s: PetGame, p: Feet, level: number, behind = 3) {
   const a = pet.yaw + Math.PI;
   const x = p.x + Math.sin(a) * behind, z = p.z + Math.cos(a) * behind;
-  const y = floorAt(s, x, z, p.y);
-  if (!Number.isFinite(y) || Math.abs(y - p.y) > 6) { pet.x = p.x; pet.y = p.y; pet.z = p.z; } else { pet.x = x; pet.y = y; pet.z = z; }
+  const y = floorAt(s, x, z, level);
+  if (!Number.isFinite(y) || Math.abs(y - level) >= STOREY_M) { pet.x = p.x; pet.y = level; pet.z = p.z; } else { pet.x = x; pet.y = y; pet.z = z; }
   pet.placed = true;
-  pet.freeAt = worldNow();
+  pet.freeAt = pet.withAt = worldNow();
 }
 
 /** The foe nearest it, of those near its player, that a bite can hurt. */
@@ -74,11 +76,16 @@ function foe(p: Feet) {
 /** Everything it does this frame, `dt` world seconds on. */
 export function stepPet(dt: number) {
   const s: PetGame = useGameStore.getState();
+  if (s.isAlive === false) dismount();
   if (!s.pup) { pet.placed = false; return; }
   const p = playerFeet(), now = worldNow(), can = STAGES[s.pup.stage];
   pet.stage = s.pup.stage;
   if (riding() === 'pup') { pet.placed = false; return; } // the body under the player is the saddle's to draw
-  if (!pet.placed || Math.hypot(pet.x - p.x, pet.z - p.z) > LOST_M || Math.abs(pet.y - p.y) > 30) placeBy(s, p);
+  // The ground under a player who flies, hangs or falls is where it keeps up with them.
+  const under = floorAt(s, p.x, p.z, p.y), level = Number.isFinite(under) ? under : pet.placed ? pet.y : p.y;
+  const apart = Math.hypot(pet.x - p.x, pet.z - p.z), off = Math.abs(pet.y - level);
+  if (apart > FAR + NEAR || off < STOREY_M) pet.withAt = now;
+  if (!pet.placed || apart > LOST_M || off > 30 || now - pet.withAt > STUCK_MS) placeBy(s, p, level);
   if (!(dt > 0)) return;
   const f = p.alive && s.isAlive !== false ? foe(p) : null;
   let tx = p.x, tz = p.z, stop = FAR, run = 1;
@@ -103,7 +110,7 @@ export function stepPet(dt: number) {
     if (Number.isFinite(y) && y - pet.y < 2.4) {
       pet.x = x; pet.z = z; pet.y += (y - pet.y) * Math.min(1, dt * 14); went = step;
       pet.freeAt = now;
-    } else if (now - pet.freeAt > STUCK_MS) placeBy(s, p);
+    } else if (now - pet.freeAt > STUCK_MS) placeBy(s, p, level);
     const turn = Math.atan2(dx, dz) - pet.yaw;
     pet.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 9);
   } else {
