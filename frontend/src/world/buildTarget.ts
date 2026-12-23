@@ -1,4 +1,4 @@
-// The cell a left click mines and the build outline frames, from the build ray's hit (world/buildRay.js castBuildRay and
+// The cell a left click mines and the build outline frames, from the build ray's hit (world/buildRay.ts castBuildRay and
 // Terrain.jsx's TargetOutline share it, so the outline always frames the cell the click takes).
 import { steadyEye } from '../combat/swingOrigin.ts';
 import { smoothHitCell, type Edits } from './smoothHit.ts';
@@ -10,11 +10,11 @@ const _eye = { x: 0, y: 0, z: 0 };
 /**
  * A player whose eye is inside a placed block takes that block. From inside, the ray meets the block's own inner face, so
  * the step past the hit lands in the cell beyond, and a left click mined a neighbour while the block around the player
- * stayed: the player could neither see it (its faces point outward) nor clear it. world/placeAtHit.js no longer places
+ * stayed: the player could neither see it (its faces point outward) nor clear it. world/placeAtHit.ts no longer places
  * into the body, but a save written before it can still hold such a block (Kevin, 2026-10-30). Only placed blocks are
  * known on the main thread (store.worldBlocks); generated terrain is the worker's.
  *
- * The eye is the body's (combat/swingOrigin.js steadyEye), not the camera: the camera carries the walk bob, screen shake
+ * The eye is the body's (combat/swingOrigin.ts steadyEye), not the camera: the camera carries the walk bob, screen shake
  * (2.43 m off the body in a dodge's first frame) and, through a beast form, a third-person view up to 4.5 m behind and
  * 2.2 m above the body (game/transformCam.js). Asked of the camera, a roar inside the player's own walls took the wall
  * block the camera sat in, behind the player.
@@ -41,8 +41,8 @@ export function mineTarget(hitPoint: Point, scaledDirection: Point, { playerRigi
 
 /**
  * The cell a right click places into, from the same hit: on smooth ground the air cell in front of the hit along its
- * normal (world/smoothHit.js), on a cube's face the cell 0.01 m out along the normal (with no normal, back along the
- * ray). The build ray hands it out (world/buildRay.js placeCell) so a test reads the cell the click fills, not its own
+ * normal (world/smoothHit.ts), on a cube's face the cell 0.01 m out along the normal (with no normal, back along the
+ * ray). The build ray hands it out (world/buildRay.ts placeCell) so a test reads the cell the click fills, not its own
  * copy of the rule: the cube rule, asked of a smooth slope, names the solid cell under the hit.
  */
 export function placeTarget(hitPoint: Point, normal: Point | null, direction: Point, worldBlocks?: Edits): Point {

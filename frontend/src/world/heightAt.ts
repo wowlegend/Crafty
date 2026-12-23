@@ -1,15 +1,15 @@
 // SINGLE SOURCE OF TRUTH for the procedural surface formula.
-// terrain.worker.js (the renderer) AND climate.js (the main-thread sampler for footstep audio /
+// terrain.worker.js (the renderer) AND climate.ts (the main-thread sampler for footstep audio /
 // biome ambience / landmark base-Y) BOTH import computeHeight, so they CANNOT drift apart.
 //
-// History: climate.js used to hand-copy this formula and silently went stale (kept 30+n*40 while
+// History: climate.ts used to hand-copy this formula and silently went stale (kept 30+n*40 while
 // the worker moved to 40+n*18+highland^2*120). The "characterization test pins it" claim was false
 // (the test only checked biome category, never height), so landmarks were placed at the wrong Y and
 // footstep/ambience read the wrong surface. The mirror+test approach failed; this shared module +
 // the heightat-single-source gate make a re-copy structurally impossible.
 //
 // Pure: callers pass their own seeded `noise2D`; the terrain worker and the climate sampler both build it from the
-// world's seed through worldNoise.js.
+// world's seed through worldNoise.ts.
 
 import { HEARTH_Y, HEARTH_BLEND, outpostDistance } from './homeAnchor.ts';
 import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.ts';
@@ -69,7 +69,7 @@ export function computeHeight(noise2D: Noise, worldX: number, worldZ: number): L
   if (sea !== null && sea.open) return seaColumn(sea, heightNoise(noise2D, worldX, worldZ));
   // W2-T7 de-island (2026-06-17): continent frequency lowered 0.002 -> 0.0011 so landmasses are larger
   // (lower freq = broader continents), paired with OCEAN_CONTINENT_THRESHOLD -0.15 -> -0.35 in
-  // oceanProfile.js. This only enlarges the continent footprint; the base SURFACE height uses the
+  // oceanProfile.ts. This only enlarges the continent footprint; the base SURFACE height uses the
   // 0.01/0.05/0.0018 octaves below, so the origin grade is unchanged (still ~y49). Measured (seed
   // 12345): nearest deep water moved 27m -> 98m, so spawn reads continent, not a tiny island.
   let continent = noise2D(worldX * 0.0011, worldZ * 0.0011);
@@ -123,7 +123,7 @@ export const FOOTHILL_AMP = 18;
  * The land round the Hearth: on the pad and the buildings' terraces the ground is half a cell over HEARTH_Y, so the
  * smooth surface (its ground + 0.5) meets their stone tops flush; out from them the ground eases to the land's own height
  * over HEARTH_BLEND metres, raising a dip and lowering a rise alike. Steps of cubes round the pad instead stand a metre
- * and more over smooth land beside them, a wall to a marcher (game/localPath.js STEP_UP).
+ * and more over smooth land beside them, a wall to a marcher (game/localPath.ts STEP_UP).
  */
 export function hearthGrade(land: number, worldX: number, worldZ: number) {
   const d = outpostDistance(worldX, worldZ);
@@ -136,7 +136,7 @@ export function hearthGrade(land: number, worldX: number, worldZ: number) {
 export function wildRelief(noise2D: Noise, worldX: number, worldZ: number, continent: number) {
   const wild = wildness(worldX, worldZ);
   if (wild === 0) return 0;
-  // Inland only: ranges fade out over the last stretch of continent before the shore ramp (oceanProfile.js -0.35).
+  // Inland only: ranges fade out over the last stretch of continent before the shore ramp (oceanProfile.ts -0.35).
   const inland = smooth01(-0.3, 0.05, continent);
   if (inland === 0) return 0;
   // Where massifs stand: about a third of the land, in blobs a kilometre or two across.
@@ -163,7 +163,7 @@ export function wildRelief(noise2D: Noise, worldX: number, worldZ: number, conti
 // RIVERS (World W2; REVIEW:world-w1:rivers). A river runs where a low-frequency noise crosses zero, so it is a line that
 // wanders for kilometres, never a dot, and the lines form a network of channels about a kilometre or two apart. Its
 // bed sits RIVER_BED_DEPTH under the sea's own level, which makes every river the sea's water: the voxels fill it
-// (oceanProfile.js seaFillsCell), a swimmer swims in it, the ocean plane covers it, and where a river meets the coast
+// (oceanProfile.ts seaFillsCell), a swimmer swims in it, the ocean plane covers it, and where a river meets the coast
 // it simply joins the sea, with no water to keep level along a slope. The ground falls to the bed through a valley
 // whose banks climb RIVER_BANK_RUN metres for each metre of height, so a lowland river lies in a shallow vale and a
 // mountain river in a gorge, its walls steepened where they would otherwise run past the river's reach.
@@ -176,7 +176,7 @@ export const RIVER_FREQ = 0.00065;
 /** Meander: the river line's coordinates are pushed about by this much (metres) of a finer noise. */
 export const RIVER_MEANDER = 55;
 export const RIVER_MEANDER_FREQ = 0.0035;
-/** The sea's level (oceanProfile.js SEA_LEVEL), typed here so the height formula imports nothing; a test pins the two. */
+/** The sea's level (oceanProfile.ts SEA_LEVEL), typed here so the height formula imports nothing; a test pins the two. */
 export const RIVER_SEA_LEVEL = 28;
 export const RIVER_BED_DEPTH = 3;
 /** The bed's ground height: the bed's top cell is the floor of this, and the sea fills the cells above it. */
@@ -192,7 +192,7 @@ export const RIVER_BANK_RUN = 1.7;
  * gullies at the sources fall short of it.
  */
 export const RIVER_WATER_STRENGTH = 0.95;
-/** Continent levels: above RIVER_SOURCE no river; by RIVER_MOUTH (the shore ramp, oceanProfile.js) a river is widest. */
+/** Continent levels: above RIVER_SOURCE no river; by RIVER_MOUTH (the shore ramp, oceanProfile.ts) a river is widest. */
 export const RIVER_SOURCE = 0.45;
 export const RIVER_MOUTH = -0.35;
 /** Past this |noise| no column is near enough a river to be carved: the early out that keeps most columns at one call. */

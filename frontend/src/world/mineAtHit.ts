@@ -17,7 +17,7 @@ import type { Point } from '../types/place.ts';
 /** The break sound, at a place in the world; `block` is what broke (SoundManager.jsx playBlockBreak). */
 type PlayBreak = (at: Point, block: number) => void;
 
-/** The blocks a removal took go into the inventory as themselves (an ore drops its ore, world/blockIds.js), with one
+/** The blocks a removal took go into the inventory as themselves (an ore drops its ore, world/blockIds.ts), with one
  *  inventory write per kind of block, not per block. */
 function payBrokenBlocks(broken: readonly Pick<BrokenBlock, 'blockType'>[]) {
     const counts = new Map<string, number>();
@@ -30,7 +30,7 @@ function payBrokenBlocks(broken: readonly Pick<BrokenBlock, 'blockType'>[]) {
 }
 
 /**
- * A lone removal's `block_broken` (world/cellEdits.js `heard`): the single mine's is paid as the block it took (a chest as
+ * A lone removal's `block_broken` (world/cellEdits.ts `heard`): the single mine's is paid as the block it took (a chest as
  * the chest it was), counted once toward Miner and Deep Digger and heard where the block was. Any other removal, the
  * dragon's smash, pays, counts and sounds nothing: no player asked for it.
  */
@@ -77,7 +77,7 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
     // Paid, counted toward Miner and Deep Digger and heard when the worker says what it broke (creditBrokenBlock), never at
     // the click: a second click before the rebuilt trimesh lands aims at the cell this one emptied and breaks nothing. A
     // chest's voxel is wood and its record is deleted below, before the answer, so what it is owed is said here; a chest
-    // still owed its placement's answer has no record yet, and the batch says so (world/cellEdits.js takeOwedDrop).
+    // still owed its placement's answer has no record yet, and the batch says so (world/cellEdits.ts takeOwedDrop).
     const owedDrop = takeOwedDrop(`${tx}_${ty}_${tz}`);
     const chest = !!(store.chests && store.chests.has(h.targetCoords)) || owedDrop === 'chest';
     post({ type: 'update_block', payload: { cx, cz, x: lx, y: ty, z: lz, blockType: 0, source: 'player', drop: chest ? 'chest' : undefined } });

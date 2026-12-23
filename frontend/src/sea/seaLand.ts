@@ -1,6 +1,6 @@
 // seaLand.ts — the shapes that stand in the pirate sea: its islands and its cove, each a height over the still water in the
 // sea's own frame (+z home, metres). Pure. One noise shapes them in every world, so what was looked at once is what
-// every player lands on; the shore round them and the land behind the cove are the world's own (pirateSea.js).
+// every player lands on; the shore round them and the land behind the cove are the world's own (pirateSea.ts).
 //
 // A height here is `up`: metres of the ground a foot stands on over the sea's level, negative under water.
 import { makeWorldNoise } from '../world/worldNoise.ts';

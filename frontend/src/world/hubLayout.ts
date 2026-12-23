@@ -3,8 +3,8 @@
 // + NPC spawns are capture-suppressed). Buildings ring the raised plinth so the spawn vista reads as
 // "a small settlement at the edge of the frontier", not a generic MMO town. Coords are world X/Z
 // offsets from origin; the render group (render/HubRender.jsx) sits them on the HEARTH_Y grade and
-// world/homeAnchor.js flattens each footprint so they sit flush (no floating buildings).
-/** The height every building's foot stands at: the stone cap (homeAnchor.js HEARTH_Y, 51) and half a block. */
+// world/homeAnchor.ts flattens each footprint so they sit flush (no floating buildings).
+/** The height every building's foot stands at: the stone cap (homeAnchor.ts HEARTH_Y, 51) and half a block. */
 export const HUB_FOOT_Y = 51.5;
 interface Building { kind: 'forge' | 'stall' | 'watchtower' | 'cabin'; pos: readonly [x: number, z: number]; rot: number }
 export type BuildingKind = Building['kind'];

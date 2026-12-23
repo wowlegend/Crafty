@@ -1,6 +1,6 @@
 // THE HEARTH — the crafted home-anchor plinth at the world origin (World-Design M1).
 // A flat, above-water, fully deterministic platform stamped at chunk-gen time. The spawn probe
-// (game/spawnPlacement.js resolveSpawnGround/spawnTargetY) resolves ground at (0,0) and drops the player groundY+1.2, so this
+// (game/spawnPlacement.ts resolveSpawnGround/spawnTargetY) resolves ground at (0,0) and drops the player groundY+1.2, so this
 // flat top simply BECOMES the spawn floor — no spawn code changes. Pure coordinate math (NO RNG):
 // the same seed regenerates the identical Hearth every load, zero save data (like the dungeon).
 //
@@ -23,7 +23,7 @@ const WOOD = 6;
 const LEAVES = 7;
 /**
  * How far out from the pad the ground is raised into steps of one block, so nothing stands under a wall at its edge:
- * a mob steps up at most game/localPath.js STEP_UP (1.25 blocks), and the footprint's grade falls as low as 45, six under
+ * a mob steps up at most game/localPath.ts STEP_UP (1.25 blocks), and the footprint's grade falls as low as 45, six under
  * the cap. Without it the siege's marchers and the player stood for minutes under a two-block ledge on the pad's low
  * sides, unable to reach the brazier (J1 on afff99c4).
  */
@@ -41,7 +41,7 @@ export const HEARTH_FIRE = { color: '#FFB050', intensity: 1.6, distance: 9, heig
 
 /**
  * Where the brazier stands on the pad, world x and z (world/Terrain.jsx HomeAnchorRender's brazier group): the Hearth as
- * a light (game/lights.js), which the siege marches on (night/siegeRun.js).
+ * a light (game/lights.ts), which the siege marches on (night/siegeRun.ts).
  */
 export const HEARTH_BRAZIER: Readonly<Flat> = { x: 2.4, z: 2.4 };
 
@@ -54,7 +54,7 @@ export function hearthDistance(x: number, z: number) {
 }
 
 /**
- * How far out the land eases from the pad's height to its own (world/heightAt.js hearthGrade). The natural grade round
+ * How far out the land eases from the pad's height to its own (world/heightAt.ts hearthGrade). The natural grade round
  * the origin runs 45 to 54, so over 12 m the steepest the eased ground gets is about 0.75 m a metre: walkable, and a
  * slope rather than a step on smooth ground.
  */
@@ -86,9 +86,9 @@ const idx = voxelIndex;
  * How many cells under the cap the pad and the buildings' terraces are stone whatever the land held. A column walked
  * down from the sky meets the stone's top, then its bottom (the cube mesher draws a face where a cube meets natural
  * ground), and no ground surface under it: a shallow plinth read as a slab over the next cave. The plinth lies within the
- * cells where the smooth field takes a cube for ground (world/smoothMesher.js GROUND_CUBE_DEPTH), or the field draws a
+ * cells where the smooth field takes a cube for ground (world/smoothMesher.ts GROUND_CUBE_DEPTH), or the field draws a
  * surface inside the stone between the two. Stone deeper than a spawn's solid probe
- * (game/mobFloor.js SPAWN_SOLID_DEPTH, 4) keeps the pad ground to a spawn, an orb and a dropped item; a literal, so the
+ * (game/mobFloor.ts SPAWN_SOLID_DEPTH, 4) keeps the pad ground to a spawn, an orb and a dropped item; a literal, so the
  * boot bundle does not take the floor module for one number (hearth-ground-gates reads them together).
  */
 const PLINTH_DEPTH = 5;
@@ -148,7 +148,7 @@ export const HUB_PAD = 3;
 // world, and all but the home valley's skip the five squares.
 const OUTPOST_REACH = Math.max(HEARTH_RADIUS, ...HUB_BUILDINGS.map((b) => Math.max(Math.abs(b.pos[0]), Math.abs(b.pos[1])) + HUB_PAD)) + HEARTH_BLEND;
 
-// Flatten a small terrace under EACH frontier-outpost building (world/hubLayout.js HUB_BUILDINGS) to
+// Flatten a small terrace under EACH frontier-outpost building (world/hubLayout.ts HUB_BUILDINGS) to
 // HEARTH_Y — same fill/cap/clear as stampHomeAnchor. Per-building patches (NOT one big disc) keep the
 // natural terrain + trees BETWEEN buildings, so the outpost reads as a settlement carved into the
 // frontier rather than a bald plaza. The buildings ring the plinth at r≈12-15 (off the [-7,7] core),

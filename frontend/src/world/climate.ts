@@ -1,7 +1,7 @@
 // Main-thread climate sampler (World — locomotion-audio interleave). Uses the SAME seeded noise
-// (world/worldNoise.js) as terrain.worker.js so the main thread can know the player's biome/surface — for
+// (world/worldNoise.ts) as terrain.worker.js so the main thread can know the player's biome/surface — for
 // surface-keyed footstep audio, biome-ambient music, and landmark base-Y. The surface comes from the shared
-// world/columnSurface.js, which reads world/heightAt.js computeHeight (single source — NO hand-copied mirror; this
+// world/columnSurface.ts, which reads world/heightAt.ts computeHeight (single source — NO hand-copied mirror; this
 // file's copy drifted once: it kept a stale, shallower base-height formula while the worker deepened its relief,
 // mis-placing landmarks + mis-keying footstep/ambience).
 import { isSeaColumn } from './oceanProfile.ts';
@@ -22,7 +22,7 @@ export function getClimateSeed() {
   return climateSeed;
 }
 
-/** The world's own noise, for what is placed by it (missions/ward.js). A re-seed gives another function. */
+/** The world's own noise, for what is placed by it (missions/ward.ts). A re-seed gives another function. */
 export const climateNoise = () => noise2D;
 
 /** Sample the world seeded `seed` from now on (the store calls this when a world loads). */
@@ -47,14 +47,14 @@ export interface SurfaceHere {
 }
 
 // The gen surface block at a world column (ignores player edits + the Hearth stamp — see the plan).
-// The column comes from world/columnSurface.js, the same function the worker fills its voxels from (beach, rock and
+// The column comes from world/columnSurface.ts, the same function the worker fills its voxels from (beach, rock and
 // snow lines included). `n` rides along so the far field can find the tree line the worker used.
 export function surfaceBlockAt(worldX: number, worldZ: number): SurfaceHere {
   const { surfaceBlock, surfaceY, groundY, biome, n, river } = columnSurface(noise2D, worldX, worldZ);
   return { surfaceBlock, surfaceY, groundY, isWater: isSeaColumn(surfaceY), biome: biome.name, n, river };
 }
 
-// What the far field's rings draw over the pirate sea: water, its islands having meshes of their own (sea/farIsles.js).
+// What the far field's rings draw over the pirate sea: water, its islands having meshes of their own (sea/farIsles.ts).
 const OPEN_WATER: Readonly<SurfaceHere> = { surfaceBlock: 4, surfaceY: 8, groundY: 8, isWater: true, biome: 'jungle', n: 0.5, river: null };
 
 /** surfaceBlockAt for the far field's rings (world/FarField.jsx). */
@@ -63,7 +63,7 @@ export function farSurfaceAt(worldX: number, worldZ: number): Readonly<SurfaceHe
 }
 
 /**
- * Is a river's water within `radius` metres of the column (world/heightAt.js riverAt: its centre line's estimated
+ * Is a river's water within `radius` metres of the column (world/heightAt.ts riverAt: its centre line's estimated
  * distance less its half width)? The ocean plane (render/Ocean.jsx) covers a river's water as it covers the sea's, and a
  * river is too narrow for the plane's ring of surface samples to be sure of meeting it.
  */

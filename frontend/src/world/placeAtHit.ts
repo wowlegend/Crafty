@@ -1,5 +1,5 @@
 // The PLACE verb's executor: what one placement on a face does to the world and the inventory. Terrain.jsx owns the
-// build ray and the terrain worker and hands the worker's batched edit in (world/cellEdits.js); the rest lives here so
+// build ray and the terrain worker and hands the worker's batched edit in (world/cellEdits.ts); the rest lives here so
 // the unit suite drives the same function the verb router calls (tests/gates/place-executor-gates.test.jsx,
 // tests/gates/build-tools-worker-gates.test.js).
 import * as THREE from 'three';
@@ -77,7 +77,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
     if (!h) return Promise.resolve(0);
     const store = useGameStore.getState();
     const type = store.selectedBlock || 'grass';
-    // `null` means the engine has no voxel for this block: refused, never substituted (world/blockIds.js).
+    // `null` means the engine has no voxel for this block: refused, never substituted (world/blockIds.ts).
     const id = idForBlock(type);
     if (id === null) return Promise.resolve(0);
     const numericType: number = id;
@@ -90,7 +90,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
     // Transient getState reads, not a subscription, so Game-Loop-Isolation holds. buildFootprint caps the cell count;
     // its header says why the cap is an economy decision, given the per-cell debit below. A chest is one storage
     // container keyed by its own cell, so it always places as a single cell at the aimed one, whatever the build mode;
-    // the Delete Tool's footprint is its left-click's (world/mineAtHit.js), so its right-click places one block.
+    // the Delete Tool's footprint is its left-click's (world/mineAtHit.ts), so its right-click places one block.
     const mode = type === 'chest' || store.buildingMode === 'delete' ? 'single' : store.buildingMode || 'single';
     const footprint = buildFootprint(mode, store.buildSize || 1, { x: tx, y: ty, z: tz }, h.normal);
     // Held back before anything is spent: a cell outside the world (the worker has no voxel there and drops it), a block
@@ -140,7 +140,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
         if (filled.length === 0) return 0;
 
         // Once per action, not per cell: a 64-cell footprint must not bank 64 ember ticks or stack 64 place sounds. The
-        // store pays it only by day and only up to the day's building allowance (game/ember.js).
+        // store pays it only by day and only up to the day's building allowance (game/ember.ts).
         s.accrueBuildEmber();
         playPlace?.(placePos, type);
         // A low spark count keeps the iPad fill-rate envelope.
@@ -152,7 +152,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
             s.setWorldBlocks(recordPlaced(s.worldBlocks, kept.map((c) => `${c.x}_${c.y}_${c.z}`), numericType));
         }
 
-        // The chest's identity lives in the `chests` Map; its voxel is wood (world/blockIds.js BLOCK_ALIAS).
+        // The chest's identity lives in the `chests` Map; its voxel is wood (world/blockIds.ts BLOCK_ALIAS).
         if (type === 'chest' && kept.length) {
             const newChests = new Map(s.chests);
             newChests.set(`${tx}_${ty}_${tz}`, { inventory: {}, name: 'Wooden Chest' });

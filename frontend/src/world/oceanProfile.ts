@@ -14,7 +14,7 @@ export const DEEP_FLOOR = 6;        // deepest seabed -> max divable depth = SEA
 /**
  * Does the sea fill the cell at height `y` of a column whose surface block is at `surfaceY`? The terrain worker fills
  * with this, and `isSeaColumn` is derived from it, so the voxels and the main thread's "is this column under water"
- * (climate.js: the wind bed, the far-field ring) are one fact. A column whose surface IS the sea level is dry sand:
+ * (climate.ts: the wind bed, the far-field ring) are one fact. A column whose surface IS the sea level is dry sand:
  * nothing lies above it up to SEA_LEVEL.
  */
 export function seaFillsCell(y: number, surfaceY: number) {
@@ -30,7 +30,7 @@ export function isSeaColumn(surfaceY: number) {
 // baseHeight down toward the deep seabed over a transition band (the shore -> deep ramp).
 // De-island (Kevin "seemingly on an island") EXECUTED in W2-T7 (2026-06-17): the threshold dropped
 // -0.15 -> -0.35 to push every coastline outward, paired with a lower continent-noise frequency in
-// heightAt.js (0.002 -> 0.0011, bigger landmasses). Measured (seed 12345): nearest deep water moved
+// heightAt.ts (0.002 -> 0.0011, bigger landmasses). Measured (seed 12345): nearest deep water moved
 // from 27m to 98m (8-cardinal). The ocean-depth/ocean-coast/hearth capture cameras were re-posed to
 // the new coast in the same slice. OCEAN_FULL_SPAN (the shore->deep RAMP width) is unchanged — it's a
 // separate concern from WHERE the shore sits; the ramp now runs continent [-0.50, -0.35].

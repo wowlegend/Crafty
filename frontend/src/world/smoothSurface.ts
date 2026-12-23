@@ -1,4 +1,4 @@
-// smoothSurface.ts — how the terrain material paints smooth ground (world/smoothMesher.js), in both materials.
+// smoothSurface.ts — how the terrain material paints smooth ground (world/smoothMesher.ts), in both materials.
 //
 // Smooth ground has no faces to hang a tile on, so it is projected: the block texture array is sampled at the world
 // position along each axis the surface faces, and blended by how much it faces that axis (triplanar mapping). The

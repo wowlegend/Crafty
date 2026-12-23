@@ -1,4 +1,4 @@
-// StructureColliders.tsx: keeps the landmarks round the player and the Hearth's buildings solid (structureColliders.js).
+// StructureColliders.tsx: keeps the landmarks round the player and the Hearth's buildings solid (structureColliders.ts).
 import { useEffect } from 'react';
 import { useRapier } from '@react-three/rapier';
 import type { Collider } from '@dimforge/rapier3d-compat';

@@ -8,7 +8,7 @@
 // injected (it has the grant side effect); this module owns only the DECISION + notice.
 import type { dawnReward } from '../game/dayNight.ts';
 
-// The dawn loot's name by its rarity (game/dayNight.js DAWN_LOOT_BY_RARITY), as a dictionary key.
+// The dawn loot's name by its rarity (game/dayNight.ts DAWN_LOOT_BY_RARITY), as a dictionary key.
 type Reward = Pick<ReturnType<typeof dawnReward>, 'xp' | 'coins' | 'lootRarity'>;
 const DAWN_LOOT_KEYS: Readonly<Record<Reward['lootRarity'], string>> = { rare: 'loot.dawn.rare', epic: 'loot.dawn.epic', legendary: 'loot.dawn.legendary' };
 

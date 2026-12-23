@@ -199,7 +199,7 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
 
     const sizeU = u === 1 ? CHUNK_HEIGHT : CHUNK_SIZE;
     const sizeV = v === 1 ? CHUNK_HEIGHT : CHUNK_SIZE;
-    // The block-array strides of one step along d, u and v, from chunkLayout.js's one definition.
+    // The block-array strides of one step along d, u and v, from chunkLayout.ts's one definition.
     const strideOf = (axis: number) => voxelIndex(axis === 0 ? 1 : 0, axis === 1 ? 1 : 0, axis === 2 ? 1 : 0);
     const sd = strideOf(d), su = strideOf(u), sv = strideOf(v);
     // The slices and rows that can hold a face: those beside or over a solid layer.
@@ -318,7 +318,7 @@ export function generateMesh(cx: number, cz: number, blocks: Uint8Array, biomeId
             //   extra bytes and no second attribute. `biomeIds` is per COLUMN, hence indexed by x/z only. Absent (an
             //   older caller, or a chunk meshed before the ids existed) -> 0, which the tint table maps to a real
             //   biome rather than to garbage.
-            // color.b = 0: a block face. Smooth ground writes 1 there (world/smoothSurface.js). The face's texture layer is NOT
+            // color.b = 0: a block face. Smooth ground writes 1 there (world/smoothSurface.ts). The face's texture layer is NOT
             //   baked here: the terrain's vertex stage derives it from the normal (world/materialGrammar.js).
             // The biome comes out of the merge KEY (`faceKey`), so every cell this quad covers has it — the
             // quad cannot straddle a border (QUEUE R1.1).

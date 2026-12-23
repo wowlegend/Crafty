@@ -1,5 +1,5 @@
 // What the drawn water knows of the land under it, on a square grid: how deep it is, how far the shore is, which way it
-// runs, and what kind of water it is. Built by world/waterMap.worker.js from the generator's own columns, read by
+// runs, and what kind of water it is. Built by world/waterMap.worker.ts from the generator's own columns, read by
 // render/waterNodes.js as two small textures. Pure: the caller passes the world's seeded noise.
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { columnSurface } from './columnSurface.ts';
