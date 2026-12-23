@@ -19,7 +19,7 @@ export function sparkFor(type: DamageKind, isCrit: boolean): { color: string; co
     case 'lightning': return { color: '#8FB0FF', count };
     case 'arcane': return { color: '#d900ff', count };
     case 'physical':
-    default: return { color: isCrit ? '#ffcc00' : '#ff2200', count };
+    default: return { color: isCrit ? '#ffc37a' : '#ffd9ae', count };
   }
 }
 

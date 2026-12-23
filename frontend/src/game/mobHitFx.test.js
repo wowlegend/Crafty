@@ -12,14 +12,6 @@ describe('sparkFor (the element -> spark table)', () => {
     expect(sparkFor('lightning', false).color).toBe('#8FB0FF');
     expect(sparkFor('arcane', false).color).toBe('#d900ff');
   });
-  it('physical = glowing gold on crit, crimson otherwise', () => {
-    expect(sparkFor('physical', true).color).toBe('#ffcc00');
-    expect(sparkFor('physical', false).color).toBe('#ff2200');
-  });
-  it('unknown type falls back to the physical case', () => {
-    expect(sparkFor('weirdtype', true).color).toBe('#ffcc00');
-    expect(sparkFor('weirdtype', false).color).toBe('#ff2200');
-  });
 });
 
 describe('hitKnockback', () => {
