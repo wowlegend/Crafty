@@ -2,6 +2,7 @@
 // sword, shards about to reach the next frozen monster, bolts, rings and ice. Plain records in module state, stepped on
 // world time by arms/ArmsVfx.jsx, which draws them; nothing here touches React or THREE.
 import type { Mob } from '../ecs/entity.ts';
+import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
@@ -9,6 +10,7 @@ import { canPlayerDamage } from '../combat/targeting.js';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
 import { worldNow } from '../game/worldClock.js';
 import { bodySizeOf } from '../game/mobSlide.js';
+import { blowLands, feetOf, feetUnderSwing, lineOpen } from '../combat/blowPath.ts';
 import { SHARD_RADIUS, SHARD_SHARE, SHARD_DELAY_MS, isFrozen } from '../game/frost.js';
 
 /** Something thrown: a heavy's axe, which comes back, or a wave of light, which does not. */
@@ -59,6 +61,14 @@ export function* reached(x: number, y: number, z: number, r: number, up = 3): Ge
     if (Math.hypot(e.position.x - x, e.position.z - z) <= r + bodyRadius(e)) yield e;
   }
 }
+/** Whether a blow from chest height at `from` gets to this mob, or a wall stops it. */
+export const reachesMob = (floorAt: GameState['getMobFloor'], from: Point, e: Mob) => blowLands(floorAt, from, feetUnderSwing(from.y), e.position, feetOf(e));
+/** The same of the dragon: to its head, its chest or its hips. */
+export function reachesDragon(floorAt: GameState['getMobFloor'], from: Point) {
+  if (!bossCombat.active) return true; // no body to look for yet
+  const pts = bossCombat.hitPoints.length ? bossCombat.hitPoints : [bossCombat.position];
+  return pts.some((p: Point) => lineOpen(floorAt, from.x, from.y, from.z, p.x, p.y, p.z));
+}
 export const bodyRadius = (e: Mob) => { const [w, , d] = bodySizeOf(e); return Math.max(w, d) / 2; };
 
 /** Whether the dragon's head, chest or hips come within `r` of the segment from (x, y, z) along (dx, dz) for `len`. */
@@ -91,8 +101,8 @@ export function throwShards(at: Point, maxHealth: number) {
 /** A blow of `damage` on `id` after `ms` of world time. */
 export const strikeLater = (id: number, damage: number, ms: number) => { due.push({ at: worldNow() + ms, id, damage }); };
 
-/** One frame: `dt` world seconds, `player` where a thrown axe comes back to. */
-export function stepArms(dt: number, player: Point) {
+/** One frame: `dt` world seconds, `player` where a thrown axe comes back to, `floorAt` the ground whose walls stop a blow. */
+export function stepArms(dt: number, player: Point, floorAt: GameState['getMobFloor'] = null) {
   const now = worldNow();
   for (let i = due.length - 1; i >= 0; i--) {
     if (due[i].at > now) continue;
@@ -101,11 +111,11 @@ export function stepArms(dt: number, player: Point) {
   }
   for (let i = pictures.length - 1; i >= 0; i--) if (now - pictures[i].at > pictures[i].life) pictures.splice(i, 1);
   if (dt <= 0) return;
-  for (let i = flights.length - 1; i >= 0; i--) if (stepFlight(flights[i], dt, player)) flights.splice(i, 1);
+  for (let i = flights.length - 1; i >= 0; i--) if (stepFlight(flights[i], dt, player, floorAt)) flights.splice(i, 1);
 }
 
 /** Moves one flight; true when it is over. */
-function stepFlight(f: Flight, dt: number, player: Point) {
+function stepFlight(f: Flight, dt: number, player: Point, floorAt: GameState['getMobFloor']) {
   f.spin += dt * 22;
   const step = f.speed * dt;
   if (f.back) {
@@ -119,8 +129,8 @@ function stepFlight(f: Flight, dt: number, player: Point) {
   f.x += f.dx * step;
   f.z += f.dz * step;
   f.gone += step;
-  for (const e of reached(f.x, f.y - 0.5, f.z, f.width)) if (!f.hit.has(e.id)) { f.hit.add(e.id); f.onHit(e, f); }
-  if (!f.hit.has(BOSS_TARGET_ID) && dragonOnLine(f.x, f.y, f.z, f.dx, f.dz, 0, f.width)) { f.hit.add(BOSS_TARGET_ID); f.onHit(null, f); }
+  for (const e of reached(f.x, f.y - 0.5, f.z, f.width)) if (!f.hit.has(e.id) && reachesMob(floorAt, f, e)) { f.hit.add(e.id); f.onHit(e, f); }
+  if (!f.hit.has(BOSS_TARGET_ID) && dragonOnLine(f.x, f.y, f.z, f.dx, f.dz, 0, f.width) && reachesDragon(floorAt, f)) { f.hit.add(BOSS_TARGET_ID); f.onHit(null, f); }
   if (f.gone < f.reach) return false;
   if (f.kind === 'axe' && !f.back) { f.back = true; f.hit.clear(); return false; }
   return !f.back;

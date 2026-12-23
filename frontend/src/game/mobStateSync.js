@@ -24,9 +24,9 @@ export const MOB_STATE_FIELDS = Object.freeze([
 /**
  * What AIWorkerSystem sends the worker for one mob. `speed`, `heightGrid` and `sightGrid` are computed by the caller
  * (zone and spell slows; the terrain samples, game/localPath.js mobGridsAt) because they depend on main-thread state
- * this module must not import.
+ * this module must not import, as is `walled`: something solid stands between it and the player it goes for.
  */
-export function buildMobPayload(e, { speed, heightGrid, sightGrid = null }) {
+export function buildMobPayload(e, { speed, heightGrid, sightGrid = null, walled = false }) {
   return {
     id: e.id,
     passive: e.passive,
@@ -64,6 +64,7 @@ export function buildMobPayload(e, { speed, heightGrid, sightGrid = null }) {
     maxHealth: e.maxHealth,
     heightGrid,
     sightGrid,
+    walled,
   };
 }
 

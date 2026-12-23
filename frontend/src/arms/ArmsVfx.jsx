@@ -234,7 +234,7 @@ export function ArmsVfx() {
   useFrame((state, frameDelta) => {
     const dt = worldDelta(frameDelta);
     const now = worldNow();
-    stepArms(dt, playerPoint(state.camera.position));
+    stepArms(dt, playerPoint(state.camera.position), useGameStore.getState().getMobFloor);
 
     const { kinds, ice, shards, rocks, axes } = kit;
     for (const k in kinds) for (const m of kinds[k]) m.visible = false;
