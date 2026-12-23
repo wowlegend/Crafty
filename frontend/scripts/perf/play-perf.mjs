@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
 //
-//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night] [--passes]
-//        [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
+//   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,places] [--passes]
+//        [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--profile] [--allow-software] [--chromium <path>]
 //
 // LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
 // is from navigation: first paint, the Start button drawn, the world built, the player moving under a held W (the moment
@@ -11,6 +11,9 @@
 // and not the display's. For each: the frame interval (p50, p95, p99, worst), the main thread's own work in it (every
 // animation-frame callback, timed), long tasks and heap growth. STREAM glides the body 14 m/s (the base run) over new
 // land at a fixed height, so every run meets the same chunks; NIGHT puts NIGHT_MOBS hostiles round the player.
+// PLACES stands still where the game asks most of the GPU (the watchtower's meadow, the cove), reads the frame, then reads
+// it again with one part of the picture off at a time: what a part costs is what the frame gains without it. It runs only
+// when it is named.
 //
 // An instrument: it prints and writes JSON and judges nothing. A frame time from a software renderer is refused (exit 3)
 // unless --allow-software, where only the main-thread numbers mean anything. Exit 3: could not measure.
@@ -42,6 +45,15 @@ const LINE = Object.freeze({ downMbps: 50, upMbps: 10, latencyMs: 20 });
 const SCENE_S = Number(arg('--seconds', '10'));
 const NIGHT_MOBS = 20;
 const STREAM_MPS = 14;
+const DPR = Number(arg('--dpr', '1'));
+// Each a camera on the default land: what fills most of the frame there is grass and trees, or water, sand and sky.
+const PLACES = {
+  watchtower: { cycle: 0.4, pose: { position: [0, 53.6, 0], lookAt: [-17.3, 53.6, 10] } },
+  cove: { cycle: 0.32, pose: { position: [-22, 39.5, -458], lookAt: [-13.6, 36.7, -476] } },
+};
+// Parts by the name of an object or of the group it hangs in, and the passes by name.
+const PARTS = { grass: '^grass-|^meadow', cover: '^cover-', trees: '^(forest|far-trees|trees-.*)$', far: '^far-(land|trees)', water: '^water', everything: '.' };
+const OFF = ['shadows', 'ambient', 'shafts'];
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 class CouldNotMeasure extends Error {}
 // A page of the host's own to ask the browser for its GPU: navigator.gpu needs a secure context, which about:blank is not.
@@ -133,7 +145,7 @@ async function launch() {
 
 const PASSES = has('--passes');
 async function openPage(browser, { line }) {
-  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: DPR });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   const net = { bytes: 0, files: 0 };
@@ -266,6 +278,57 @@ async function census(page) {
   });
 }
 
+/** IN THE PAGE: switches one part of the picture off, and gives back the way to put it on again. */
+function without({ part, name }) {
+  const { scene } = window.__craftyLookbook.three();
+  const undo = [];
+  if (name) {
+    const like = new RegExp(name);
+    // `visible` is written every frame by some of the game; a layer nobody draws is not.
+    const hide = (o) => { if (!o.isLight) { const m = o.layers.mask; o.layers.mask = 0; undo.push(() => { o.layers.mask = m; }); } };
+    scene.traverse((o) => { if (like.test(o.name) || (name === '.' && (o.isMesh || o.isPoints || o.isSprite))) o.traverse(hide); });
+  } else if (part === 'shadows') {
+    scene.traverse((o) => { if (o.isLight && o.shadow) { const at = Object.getOwnPropertyDescriptor(o.shadow, 'needsUpdate'); Object.defineProperty(o.shadow, 'needsUpdate', { configurable: true, get: () => false, set: () => {} }); undo.push(() => { if (at) Object.defineProperty(o.shadow, 'needsUpdate', at); else delete o.shadow.needsUpdate; }); } });
+  } else {
+    const off = window.__craftyPasses ??= new Set();
+    off.add(part); undo.push(() => off.delete(part));
+  }
+  window.__ppPutBack = () => undo.forEach((f) => f());
+  return undo.length;
+}
+
+/** The frame's middle time over `s` seconds, the main thread's beside it. */
+async function middle(p, s) {
+  await delay(400);
+  const { frameMs, mainMs, frames } = await scene(p, s);
+  return { ms: frameMs.p50, p95: frameMs.p95, main: mainMs.p50, frames };
+}
+
+async function measurePlaces(p, report) {
+  report.places = {};
+  for (const [place, { cycle, pose }] of Object.entries(PLACES)) {
+    await p.page.evaluate(({ c, at }) => { const l = window.__craftyLookbook; l.setCycle(c); l.pose(at); l.clearHostiles({ radius: 300 }); }, { c: cycle, at: pose });
+    let count = -1; let since = Date.now();
+    for (const until = Date.now() + 45000; Date.now() < until && Date.now() - since < 4000;) {
+      const n = (await p.page.evaluate(viewReading)).chunks;
+      if (n !== count) { count = n; since = Date.now(); }
+      await delay(200);
+    }
+    const whole = await middle(p, 5);
+    const perFrame = await census(p.page);
+    const gains = {};
+    for (const part of has('--parts') ? [...Object.keys(PARTS), ...OFF] : []) {
+      const n = await p.page.evaluate(without, { part, name: PARTS[part] });
+      const r = await middle(p, 2.5);
+      await p.page.evaluate(() => window.__ppPutBack());
+      gains[part] = n ? +(whole.ms - r.ms).toFixed(1) : 'not here';
+    }
+    const again = has('--parts') ? (await middle(p, 2.5)).ms : undefined;
+    report.places[place] = { ...whole, again, gains, perFrame };
+    console.log(`place  ${report.build} ${TIER} dpr ${DPR} ${place} ${JSON.stringify(report.places[place])}`);
+  }
+}
+
 async function measurePlay(browser, url, report) {
   const p = await openPlay(browser, url);
   const profile = has('--profile');
@@ -317,6 +380,7 @@ async function measurePlay(browser, url, report) {
       report.stream.view = await p.page.evaluate(viewReading);
       await p.page.evaluate(() => { window.__ppGlide = false; });
     }
+    if (ONLY.has('places')) await measurePlaces(p, report);
     report.play.errors = p.errors;
   } finally { await p.context.close(); }
 }
@@ -348,7 +412,7 @@ async function main() {
         printHot(hot);
       }
     }
-    if (['walk', 'stream', 'night'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
+    if (['walk', 'stream', 'night', 'places'].some((s) => ONLY.has(s))) await measurePlay(browser, host.url, report);
     for (const s of ['walk', 'stream', 'night']) {
       if (!report[s]) continue;
       const { hot, gpu, ...rest } = report[s];

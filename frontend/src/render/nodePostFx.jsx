@@ -376,7 +376,7 @@ export function buildNodePostChain(scene, camera, viewmodel = getViewmodel(), su
     const on = uniform(0).setName('ambientOn');
     const pass = new AmbientPassNode(beauty, world.getTextureNode('depth'), sample((at) => unpackRGBToNormal(normal.sample(at))), camera, on);
     // three's SSGI example's composite: the frame darkened by the occlusion, plus the bounce tinted by the surface.
-    const lit = beauty.rgb.mul(pass.getAONode().r).add(world.getTextureNode('diffuseColor').rgb.mul(pass.getGINode().rgb));
+    const lit = beauty.rgb.mul(mix(float(1), pass.getAONode().r, beauty.a)).add(world.getTextureNode('diffuseColor').rgb.mul(pass.getGINode().rgb));
     beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb), beauty.a);
     ambient = { pass, on, frame: beauty };
   }
@@ -512,7 +512,9 @@ function NodePostChain({ sun, budgetDpr }) {
     applyRenderScale(chain, budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1);
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
-    const q = TIERS[st.qualityTier] || TIERS.low;
+    const off = window.__craftyPasses; // scripts/perf/play-perf.mjs, to price one pass
+    const tier = TIERS[st.qualityTier] || TIERS.low;
+    const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {
       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));
