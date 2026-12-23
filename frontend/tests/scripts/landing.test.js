@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { afterRed, reach, word } from '../../scripts/ci/train.mjs';
+import { afterRed, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
 import { broke, split, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
@@ -28,6 +28,16 @@ describe('the train', () => {
     expect(afterRed([4, 5, 6], [5])).toEqual({ stop: [5], seats: 0 });
     expect(afterRed([4], [])).toEqual({ stop: [4], seats: 0 });
     expect(afterRed([4, 5, 6], [])).toEqual({ stop: [], seats: 1 });
+  });
+
+  it('one that goes first keeps its place while its check runs, and loses it red or idle', () => {
+    const now = Date.parse('2026-12-23T10:00:00Z'), old = now - 60 * 60_000;
+    const run = (status, minutes) => ({ status, updated_at: new Date(now - minutes * 60_000).toISOString() });
+    expect(loses([run('in_progress', 20)], false, old, now)).toBe(null);
+    expect(loses([run('completed', 5)], false, old, now)).toBe(null);
+    expect(loses([run('completed', 11)], false, old, now)).toMatch(/nothing moved/);
+    expect(loses([], false, now, now)).toBe(null);
+    expect(loses([run('completed', 1)], true, now, now)).toMatch(/red/);
   });
 });
 
