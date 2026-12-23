@@ -16,6 +16,7 @@ import { slideMob } from '../game/mobSlide.ts';
 import { notifyDenied } from '../ui/denyToast.js';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
+import { deeds as seen } from '../game/playerDeeds.ts';
 import { net } from '../net/role.ts';
 import { SPELL, type Cast } from './elements.ts';
 import { asks, fling as letFly, grip, heightOf, heldAt, nudge } from './bodies.ts';
@@ -292,6 +293,7 @@ function cast(el: Cast) {
   show('motes', el, { ...eye.hand }, 300, 0.7);
   lightBlade(el);
   S().onSpellCast?.();
+  seen.casts += 1; // a friend sees the hand go up
   GameMethods.castPose?.(el);
 }
 

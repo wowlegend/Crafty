@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ecs } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { deeds } from '../game/playerDeeds.ts';
 import { mobEntity } from '../game/mobTypes.ts';
 import { net } from '../net/role.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -50,6 +51,17 @@ it('every spell of the four elements, quick and great, counts on the friend they
   expect(cast('storm', 400)).toBe(2);
   rival.x = 9;
   expect(CAST.map((el) => cast(el, 40)), 'and not one that is out of the way').toEqual([0, 0, 0, 0]);
+});
+
+it('a friend sees the hand go up for each spell that leaves it, and for none that is refused', () => {
+  const { casts } = deeds;
+  press('fire'); release('fire'); pass(400);
+  press('frost'); pass(500); release('frost'); // the quick one, and the ridge
+  pass(400);
+  expect(deeds.casts - casts).toBe(3);
+  useGameStore.setState({ useMana: () => false });
+  press('fire'); release('fire'); pass(400);
+  expect(deeds.casts - casts).toBe(3);
 });
 
 it('the great hand waits for a monster a friend\'s browser runs, holds it once it is here, and throws it', () => {
