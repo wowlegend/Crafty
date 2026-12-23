@@ -1,0 +1,24 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+ok   first fight (30 s played in 8 s) {"weapon":"Wood Axe"} {"steps":897,"swings":35,"casts":8,"dodges":3,"roars":1,"jumps":2,"metres":141}
+  turned upright on open ground: nothing wrong, 1.25 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.25 dots a pixel
+  turned upright while Old Pike talks: words: a mouse or a key on touch, "Good. You can hold a line. Mara has steel for anyone who can" in "Good. You can hold a line. Mara has steel fo" (spine-card)
+  turned sideways while Old Pike talks: words: a mouse or a key on touch, "Good. You can hold a line. Mara has steel for anyone who can" in "Good. You can hold a line. Mara has steel fo" (spine-card)
+ok   first errand (16 s played in 17 s) {"level":3,"coins":69,"at":"10","left":16} {"steps":484,"metres":31}
+  turned upright with the bag open: nothing wrong, 1.25 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.25 dots a pixel
+ok   mine and forge (14 s played in 8 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Wood Axe"} {"steps":426,"jumps":1,"metres":51}
+ok   watchtower (14 s played in 3 s) {"metres":124,"steps":283,"health":224} {"steps":437,"metres":158}
+  turned upright in a fight: nothing wrong, 1.25 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.25 dots a pixel
+  ... powers, 45 s: 10016 steps, {"at":[-9.7,52.7,-2.6],"health":"150/255","alive":true,"level":5,"coins":179,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.1 m","zombie 1.2 m","zombie 3 m","zombie 3.3 m"],"panel":[]}
+STOP powers (330 s played in 69 s) {} {"steps":9996,"swings":23,"casts":52,"dodges":2,"heavies":1,"roars":1,"jumps":56,"falls":2,"metres":473}
+       322s fell: {"at":[0.5,53.5,-2.7],"health":"0/235","alive":false,"level":4,"coins":97,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 2.6 m","zombie 2.7 m","zombie 3.2 m","zombie 4.1 m"],"panel":[]}
+       369s fell: {"at":[-7.4,52.7,4.4],"health":"0/255","alive":false,"level":5,"coins":197,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 1.8 m","emberhusk 5.8 m","emberhusk 6.5 m","emberhusk 6.8 m"],"panel":[]}
+::error title=The robot stopped at "powers" (phone)::the three rules were not seen: {"casts":48,"lit":20,"blows":12,"grown":7,"greats":0,"burst":0} | {"at":[-11.9,52.9,-5.3],"health":"275/275","alive":true,"level":6,"coins":243,"day":true,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   first night (218 s played in 40 s) {"night":1,"level":6,"flameLow":0.5,"lit":true} {"steps":6606,"swings":131,"casts":19,"dodges":33,"heavies":3,"roars":3,"jumps":8,"falls":1,"metres":580}
+       188s fell: {"at":[-10.1,53,-5],"health":"0/255","alive":false,"level":5,"coins":189,"day":false,"night":1,"story":{"index":2,"accepted":true,"done":false},"missionHere":null,"foes":["zombie 1.8 m","zombie 3 m","zombie 3.1 m","zombie 3.4 m"],"panel":[]}
+ok   save and reload (21 s played in 7 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[7,9],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       14s fell: {"at":[6.7,52.9,8.7],"health":"0/275","alive":false,"level":6,"coins":250,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (78 s played in 13 s) {"metres":113,"level":6} {"steps":2362,"swings":6,"casts":8,"dodges":3,"jumps":1,"metres":314}
