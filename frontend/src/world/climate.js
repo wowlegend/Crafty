@@ -6,6 +6,8 @@
 // mis-placing landmarks + mis-keying footstep/ambience).
 import { isSeaColumn } from './oceanProfile.js';
 import { columnSurface } from './columnSurface.js';
+import { landBeforeMissions } from './heightAt.js';
+import { onOpenSea } from '../sea/pirateSea.js';
 import { makeWorldNoise } from './worldNoise.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
 
@@ -36,6 +38,14 @@ export function surfaceBlockAt(worldX, worldZ) {
   // biome: the far field colours by it; groundY: the continuous ground height it stands on; river: the far field draws a
   // river its coarse grid would step over (world/farField.js farColumn)
   return { surfaceBlock, surfaceY, groundY, isWater: isSeaColumn(surfaceY), biome: biome.name, n, river };
+}
+
+// What the far field's rings draw over the pirate sea: water, its islands having meshes of their own (sea/farIsles.js).
+const OPEN_WATER = Object.freeze({ surfaceBlock: 4, surfaceY: 8, groundY: 8, isWater: true, biome: 'jungle', n: 0.5, river: null });
+
+/** surfaceBlockAt for the far field's rings (world/FarField.jsx). */
+export function farSurfaceAt(worldX, worldZ) {
+  return onOpenSea(noise2D, worldX, worldZ, landBeforeMissions(noise2D)) ? OPEN_WATER : surfaceBlockAt(worldX, worldZ);
 }
 
 /**

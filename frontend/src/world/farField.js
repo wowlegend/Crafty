@@ -131,6 +131,14 @@ export function farRiver(river, reach = 0) {
   return !!river && river.strength >= RIVER_WATER_STRENGTH && river.dist <= Math.max(river.halfWidth, reach);
 }
 
+/** A column's bare ground from afar, linear: its top block's mean colour in its biome's tint. */
+export function farGround(s, means) {
+  const c = means[s.surfaceBlock] || means[BLOCK_ID.stone];
+  if (!TINTED.has(s.surfaceBlock)) return c;
+  const bi = (BIOME_ID[s.biome] ?? 0) * 3;
+  return [c[0] * BIOME_TINT[bi], c[1] * BIOME_TINT[bi + 1], c[2] * BIOME_TINT[bi + 2]];
+}
+
 /**
  * One column of the far field: its height (the ground, plus canopy) and linear colour. `s` is a surfaceBlockAt result;
  * `reach` is half the spacing of the vertices it stands for (farRiver).
@@ -141,14 +149,13 @@ export function farColumn(s, means, reach = 0) {
   }
   const bi = BIOME_ID[s.biome] ?? 0;
   const tint = [BIOME_TINT[bi * 3], BIOME_TINT[bi * 3 + 1], BIOME_TINT[bi * 3 + 2]];
-  const ground = means[s.surfaceBlock] || means[BLOCK_ID.stone];
-  const gt = TINTED.has(s.surfaceBlock) ? tint : [1, 1, 1];
+  const ground = farGround(s, means);
   const leaves = means[BLOCK_ID.leaves];
   // No canopy above the tree line (world/columnSurface.js), where the worker grows nothing. A sampler that gives no
   // height noise `n` (the synthetic worlds of the tests) is read at the line's middle.
   const bare = aboveTreeLine(s.surfaceY, s.n ?? 0.5);
   const cov = !bare && carriesCanopy(s.surfaceBlock, s.biome) ? (FAR_CANOPY[s.biome] || 0) : 0;
-  const c = [0, 1, 2].map((k) => ground[k] * gt[k] * (1 - cov) + leaves[k] * tint[k] * cov);
+  const c = [0, 1, 2].map((k) => ground[k] * (1 - cov) + leaves[k] * tint[k] * cov);
   // The ground as the smooth surface draws it (World W2: through groundY + 0.5 at a column's centre), so the far hills
   // are as smooth as the near ones and meet them without a step; a sampler with no groundY reads its top cell's face.
   const groundTop = s.groundY === undefined ? s.surfaceY + 1 : s.groundY + 0.5;

@@ -134,10 +134,12 @@ export function seaAt(noise2D, wx, wz, landAt) {
   // The cove's tongue of land and its arms stand inside the water's round.
   const nearCove = col.lz > 320 && col.lx < 170 && col.lx > -170;
   if (r < SEA_R + OFFING && !nearCove) { col.shore = OFFING * 2; col.open = true; return col; }
-  let shore = r - (SEA_R + SHORE_WANDER * 0.6
-    + 25 * noise2D(wx / 230 + 91.3, wz / 230 - 17.9) + 9 * noise2D(wx / 71 - 44.1, wz / 71 + 63.7) + 3 * noise2D(wx / 23 + 12.7, wz / 23 + 5.1));
+  // Bays and heads: the shore wanders by SHORE_WANDER in all, outward only.
+  const fine = 4 * noise2D(wx / 23 + 12.7, wz / 23 + 5.1);
+  let shore = r - (SEA_R + SHORE_WANDER / 2
+    + 43 * noise2D(wx / 250 + 91.3, wz / 250 - 17.9) + 15 * noise2D(wx / 78 - 44.1, wz / 78 + 63.7) + fine);
   // The home valley keeps its ground: the sea never comes nearer the Hearth than a shore's width past it.
-  shore = Math.max(shore, HOME_KEEP + SHORE_EDGE - Math.sqrt(d2));
+  shore = Math.max(shore, HOME_KEEP + SHORE_EDGE + 6 + fine - Math.sqrt(d2));
   if (shore > INLAND) return null;
   if (nearCove) shore = smax(shore, coveShore(col.lx, col.lz), 14);
   col.shore = shore;
@@ -203,6 +205,37 @@ export function coastColumn(c, noise2D, wx, wz, own) {
     continent: FINISHED, n: own.n, river, block, baseHeight: Math.max(ground, bed),
     moisture: mix(own.moisture, WET, warm), temperature: mix(own.temperature, WARM, warm),
   };
+}
+
+// ---- What keeps off it ---------------------------------------------------------------------------------------------------
+
+/** Ground this far inland of the shore has no cave in it, metres: one would open in a cliff's foot, under the water. */
+const SOUND = 35;
+/** A shrine or an arch keeps this far back from the water, metres. */
+const SHRINE_BACK = 10;
+
+/** Whether a column (seaAt's answer) is the sea's own `inland` metres in from its shore: water, islands, beach, and all the cove. */
+const holds = (c, inland) => c !== null && (c.shore < inland || (c.lx < 75 && c.lx > -75 && c.lz < 522));
+
+/** Whether a column's ground is the sea's to keep whole: no cave is dug and no room is buried under it. */
+export const seaKeepsWhole = (noise2D, wx, wz, landAt) => holds(seaAt(noise2D, wx, wz, landAt), SOUND);
+
+/** Whether the sea keeps a place clear of what the world sets down by itself: a shrine, an arch. */
+export const seaKeepsClear = (noise2D, wx, wz, landAt) => holds(seaAt(noise2D, wx, wz, landAt), SHRINE_BACK);
+
+/** Whether a column is the open sea's, water or island: out where none of the world's own land shows. */
+export function onOpenSea(noise2D, wx, wz, landAt) {
+  const c = seaAt(noise2D, wx, wz, landAt);
+  return c !== null && c.open;
+}
+
+/** Whether the sea keeps a column clear of the trees the world grows: its beaches, its paths, the cove, and all but the
+ *  islands' groves. */
+export function seaTreeless(noise2D, wx, wz, landAt) {
+  const c = seaAt(noise2D, wx, wz, landAt);
+  if (!holds(c, SOUND)) return false;
+  if (c.open) return !islandAt(c.lx, c.lz)?.grove;
+  return c.lz > 260 && Math.abs(c.lx) < 110 && (coveHold(c.lx, c.lz) > 0.15 || coveArms(c.lx, c.lz) > 0);
 }
 
 // ---- What grows ------------------------------------------------------------------------------------------------------------
