@@ -1,12 +1,36 @@
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
-import { cascadeData } from './sunCascades.js';
+import { CASCADE_FOV_DEG, cascadeData } from './sunCascades.js';
 import { fitShadowBias, softenSunShadow } from './sunShadowFilter.ts';
 
-/** CSMShadowNode, with each cascade's step off the surface cut to its own texel whenever the cascades are fitted. */
+/** three sizes the cascades to the camera's view only when it is told to: these also follow the window's shape. Each
+ *  cascade's step off the surface is cut to its own texel whenever they are fitted. */
 class SunCascades extends CSMShadowNode {
+  aspect = 0;
+
+  get view() { return /** @type {import('three').PerspectiveCamera} */ (this.camera); }
+
   _updateShadowBounds() {
     super._updateShadowBounds();
     for (const l of this.lights) fitShadowBias(l.shadow);
+  }
+
+  updateFrustums() {
+    const camera = this.view;
+    if (!camera) return;
+    const { fov } = camera;
+    camera.fov = CASCADE_FOV_DEG;
+    super.updateFrustums(); // reads the projection it makes from the camera
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    this.aspect = camera.aspect;
+  }
+
+  updateBefore(frame) {
+    if (this.view.aspect !== this.aspect) {
+      this.updateFrustums();
+      for (const l of this.lights) l.shadow.needsUpdate = true;
+    }
+    super.updateBefore(frame);
   }
 }
 

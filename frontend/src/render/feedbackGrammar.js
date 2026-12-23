@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.js';
 import { isStaggered } from '../game/perfectDodge.js';
+import { spellSlowFactor } from '../game/freeze.js';
 import { OUTLINE, REAL_RIM, RIM } from './characterStyle.js';
 import { skyFrameRef } from './mood.js';
 import { isBloodRank } from '../game/eliteRank.js';
@@ -18,6 +19,8 @@ export const DANGER_ON_RED = '#ffa23a';
 /** Contact (M2): the outline's colour while a hit flashes. The body's lit band goes white with it (characterStyle.js
  *  FLASH_GLSL), by the feedback dial, so reduced motion keeps the white edge alone. */
 export const CONTACT = '#ffffff';
+/** The colour of cold, which an edge takes the more the slower ice has made it. */
+export const CHILL = '#7fd4ff';
 // The contact sequence. FLASH holds while the stamp is younger than FLASH_MS OR fewer than MIN_FLASH_FRAMES have been
 // drawn, so a slow frame still shows one; SQUASH then holds for SQUASH_MS AND at least MIN_SQUASH_FRAMES, so it lasts
 // about 50 ms at 120 Hz and at 30 fps alike (a frame count would last 25 ms on one and 100 ms on the other).
@@ -37,6 +40,7 @@ const BLOOD_REST = new THREE.Color('#ff1626').multiplyScalar(2.4);
 const BLOOD_EDGE_POWER = 4;
 const HOT_EDGE_POWER = 1.8;
 const WHITE = new THREE.Color(CONTACT);
+const COLD = new THREE.Color(CHILL), COLD_RIM = COLD.clone().multiplyScalar(2); // the rim at rest is pale blue already: cold is brighter too
 const _hot = new THREE.Color();
 
 /** One mob's contact sequence for this frame: 'flash', 'squash' or 'rest'. `seq` is the mob's own record ({} at mount),
@@ -67,12 +71,12 @@ export function squashAmp(seq, now) {
 }
 
 /**
- * The look this frame, into `out` ({ phase, telegraph, flash, squash, blood, red, outline: Color, rim: Color }). `now` is the wall
+ * The look this frame, into `out` ({ phase, telegraph, flash, squash, chill, blood, red, outline: Color, rim: Color }). `now` is the wall
  * clock the hit is stamped on, `wnow` the world clock the worker stamps windupUntil on, `juice` the feedback dial
  * (0 under reduced motion), `seq` the mob's contact record. Contact beats a stagger, which beats a telegraph, which
  * beats rest. A windup ramps over the entity's own windupMs when it has one. At rest the rim is the hour's own light
  * (render/mood.js skyFrameRef `rim`), or a blood monster's crimson; the redder the night, the further past red a windup
- * burns, so it still reads as the hottest thing on the body. `blood` says the edge is a blood monster's own; `red` (0..1)
+ * burns, so it still reads as the hottest thing on the body. `chill` (0..1) is how far ice has slowed it. `blood` says the edge is a blood monster's own; `red` (0..1)
  * how red the edges around it are.
  */
 export function mobLook(entity, now, wnow, juice, seq, out) {
@@ -86,14 +90,16 @@ export function mobLook(entity, now, wnow, juice, seq, out) {
   out.telegraph = r * r;
   out.flash = flash ? juice : 0;
   out.squash = out.phase === 'squash' ? squashAmp(seq, now) * juice : 0;
+  // A spell's cold and a frozen zone's: at a third of its pace the edge is most of the way to ice, held still it is all ice.
+  out.chill = entity.dyingUntil ? 0 : Math.min(1, 1.3 * (1 - spellSlowFactor(entity, wnow) * (entity.zoneSlowMult || 1)));
   const sky = skyFrameRef.current;
   const blood = out.blood = isBloodRank(entity.elite);
   const red = out.red = blood ? 1 : sky.blood;
   _hot.copy(HOT).lerp(HOT_ON_RED, red);
-  out.outline.copy(INK).lerp(_hot, out.telegraph);
+  out.outline.copy(INK).lerp(COLD, out.chill * 0.6).lerp(_hot, out.telegraph);
   if (flash) out.outline.copy(WHITE);
   _hot.multiplyScalar(hotGain(red));
-  out.rim.copy(blood ? BLOOD_REST : sky.rim).lerp(_hot, out.telegraph);
+  out.rim.copy(blood ? BLOOD_REST : sky.rim).lerp(COLD_RIM, out.chill).lerp(_hot, out.telegraph);
   return out;
 }
 
@@ -107,13 +113,14 @@ export function applyMobLook(m, look) {
   }
   else if (m.userData?.rim) {
     const { uRimColor, uRimPower, uRimStrength, uFlash } = m.userData.rim;
-    const told = m.userData.told; // a body with no hull says a coming blow with its edge alone
+    const told = m.userData.told; // a body with no hull says a coming blow, and the cold, with its edge alone
     uRimColor.value.copy(look.rim);
     uFlash.value = look.flash;
     const narrow = look.blood ? BLOOD_EDGE_POWER : told ? REAL_RIM.power : RIM.power;
     uRimPower.value = narrow + (HOT_EDGE_POWER - narrow) * look.telegraph * look.red;
     if (told) {
-      const rest = look.blood ? REAL_RIM.blood : told[0];
+      let rest = look.blood ? REAL_RIM.blood : told[0];
+      rest += (told[1] - rest) * look.chill * 0.5;
       uRimStrength.value = rest + (told[1] / hotGain(look.red) - rest) * look.telegraph;
     }
   }

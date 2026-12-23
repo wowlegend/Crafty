@@ -65,6 +65,7 @@ function makeAudioContextClass(world) {
       this.sampleRate = 44100; this.state = 'suspended'; this.calls = [];
       this.destination = new FakeNode(this, 'destination');
       this._started = false; this._stuck = false; this._frozen = false; this._clock = 0; this._since = 0;
+      this.slow = 0; this._asked = 0; // ms a resume() takes to land; a suspend() asked for meanwhile lands after it
       world.contexts.push(this);
     }
     get currentTime() {
@@ -80,13 +81,17 @@ function makeAudioContextClass(world) {
       // resume() on a running context has nothing to do (Web Audio, the resume() method), so a stopped clock stays stopped.
       if (this.state === 'running') return Promise.resolve();
       if (!this._started && !world.inGesture) return new Promise(() => {});
+      if (this.slow) {
+        const asked = ++this._asked;
+        return new Promise((land) => { setTimeout(() => { if (asked === this._asked) this._setState('running'); land(); }, this.slow); });
+      }
       this._started = true; this._frozen = false; this._setState('running');
       return Promise.resolve();
     }
     suspend() {
       this.calls.push('suspend');
       if (this.state === 'closed') return Promise.reject(new DOMException('closed', 'InvalidStateError'));
-      this._stuck = false; this._frozen = false; this._setState('suspended');
+      this._asked += 1; this._stuck = false; this._frozen = false; this._setState('suspended');
       return Promise.resolve();
     }
     close() { this._setState('closed'); return Promise.resolve(); }
@@ -117,7 +122,7 @@ function makeAudioClass(world, device) {
     constructor(src = '') {
       this.src = src; this.loop = false; this.preload = ''; this.muted = false;
       this._paused = true; this._volume = 1; this.unlocked = false; this.routedBy = null;
-      this.plays = 0; this.refused = 0; this.autoPaused = 0;
+      this.plays = 0; this.refused = 0; this.autoPaused = 0; this.error = null; this.onerror = null;
       world.audios.push(this);
     }
     get paused() { return this._paused; }
@@ -130,6 +135,10 @@ function makeAudioClass(world, device) {
     }
     play() {
       this.plays += 1;
+      if (this.error) {
+        this._paused = false;
+        return Promise.reject(new DOMException('no supported source', 'NotSupportedError'));
+      }
       const atZero = device !== 'iphone' && !this.muted && this._volume === 0;
       if (!world.inGesture && !this.unlocked && !atZero) {
         this.refused += 1;
@@ -140,12 +149,15 @@ function makeAudioClass(world, device) {
       return Promise.resolve();
     }
     pause() { this._paused = true; }
+    /** The download broke off: it says it plays and is silent, until load() (HTML, the media element load algorithm). */
+    breakOff() { this.error = { code: 2 }; this.onerror?.(new Event('error')); }
+    load() { this.error = null; this._paused = true; }
   };
 }
 
 /** The gain an element reaches the speakers at: its route's gains, or its own volume when it is not routed. */
 function audibleLevel(el) {
-  if (el.paused) return 0;
+  if (el.paused || el.error) return 0;
   const src = el.routedBy;
   if (!src) return el.volume;
   const ctx = src.context;

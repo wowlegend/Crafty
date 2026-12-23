@@ -337,7 +337,7 @@ export function ArmsVfx() {
   useFrame((state, frameDelta) => {
     const dt = worldDelta(frameDelta);
     const now = worldNow();
-    stepArms(dt, playerPoint(state.camera.position));
+    stepArms(dt, playerPoint(state.camera.position), useGameStore.getState().getMobFloor);
     stepBeastPower(dt, state.camera);
     stepRelics(dt);
     stepGrip(dt, eyeOf(state.camera));

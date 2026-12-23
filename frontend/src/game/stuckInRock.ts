@@ -10,9 +10,8 @@
 // under 1483 of 6400 columns within 40 m of the spawn). The void line handles a fall out of the world; this handles a
 // body in the rock.
 //
-// The centre (and, when it is clear, the lowest point) is read from the trimeshes (formFit.js pointSolid: more faces
-// looking up than down lie over it inside the ground; read at the body's own point, since the middle of its cell is under
-// the ground for one who stands low on a slope, which took their speed away three times a second) once every STUCK_CHECK_SEC, and the body is moved only once every reading for
+// The centre (and, when it is clear, the lowest point) is read from the trimeshes (formFit.ts pointSolid: more faces
+// looking up than down lie over a point inside the ground) once every STUCK_CHECK_SEC, and the body is moved only once every reading for
 // STUCK_CONFIRM_SEC has been solid: a reading is of the colliders, which change between steps as chunks land and re-mesh,
 // and a body truly in the rock is still in it three readings on. The spot is the load fit's search (formFit.js
 // fitLoadedSpot, for the body's own shape): the nearest spot within a few decimetres whose cell is not solid and where the
@@ -25,7 +24,7 @@
 // runs only when the body is moved.
 import type * as Rapier from '@dimforge/rapier3d-compat';
 import type { Point } from '../types/place.ts';
-import { fitLoadedSpot, pointSolid } from './formFit.ts';
+import { pointSolid, fitLoadedSpot } from './formFit.ts';
 
 /** Rapier's module, as useRapier() hands it over. */
 type RapierApi = typeof Rapier;

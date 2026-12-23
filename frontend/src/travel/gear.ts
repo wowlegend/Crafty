@@ -1,9 +1,39 @@
-// gear.ts: what this player has found to travel with, and whether they have flown: { glider, flown }. Theirs, not the
-// world's: every friend finds their own, and a guest takes it home (saved in the progression slice).
+// gear.ts: what this player has found to travel with, whether they have flown, and the powers the missions gave them.
+// Theirs, not the world's: every friend finds their own, and a guest takes it home (saved in the progression slice).
+import type { Power } from '../missions/powers.ts';
+import type { GameState } from '../store/gameState.ts';
 
-export const GEAR = ['glider', 'flown'] as const;
-/** The hook is a power too (powers.ts), only won and never found. */
-export type Gear = { [K in (typeof GEAR)[number]]?: true } & { hook?: undefined };
+export interface Gear {
+  /** The kite from the watchtower. */
+  glider?: true;
+  flown?: true;
+  /** The powers they won, in any world. */
+  won?: readonly Power[];
+}
+type Missions = GameState['missions'] | null | undefined;
+
+export const GEAR = Object.freeze(['glider', 'flown'] as const);
+
+/** The powers the missions give: the mission, and the flag of its record that says it was given. */
+const PRIZES = Object.freeze({
+  toll: ['bell', 'power'], mirror: ['mirror', 'power'], sunstone: ['mirror', 'done'], glider: ['mirror', 'done'], hook: ['tower', 'done'],
+} as const satisfies Record<Power, readonly [mission: string, flag: string]>);
+const POWERS = Object.keys(PRIZES) as Power[];
+const givenBy = (missions: Missions, name: Power) => { const [id, flag] = PRIZES[name] ?? []; return missions?.[id]?.[flag] === true; };
+
+/** Whether the player has the power `name`: won by them in any world, or by this world's players. */
+export const holds = ({ travelGear, missions }: { travelGear?: Gear; missions?: Missions }, name: Power) => !!travelGear?.won?.includes(name) || givenBy(missions, name);
+
+/** `gear` with every power that `missions` has given, or only mission `id`'s: the same object when that is no more than it held. */
+export function withPrizes(gear: Gear, missions: Missions, id: string | null = null): Gear {
+  const won = gear.won ?? [];
+  const more = POWERS.filter((name) => givenBy(missions, name) && !won.includes(name) && (!id || PRIZES[name][0] === id));
+  return more.length ? { ...gear, won: [...won, ...more] } : gear;
+}
 
 /** A saved record made safe. */
-export const liveGear = (raw: unknown): Gear => Object.fromEntries(GEAR.filter((k) => (raw as Partial<Record<string, unknown>> | null | undefined)?.[k] === true).map((k) => [k, true]));
+export function liveGear(raw: unknown): Gear {
+  const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won;
+  const won = Array.isArray(had) ? POWERS.filter((name) => had.includes(name)) : [];
+  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }) };
+}

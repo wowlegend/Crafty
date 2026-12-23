@@ -32,6 +32,20 @@ it('leaves no gap to fall through in a floe', () => {
   for (let x = 8; x <= 16; x += 0.37) for (let z = -4; z <= 4; z += 0.41) expect(top(x, z), `${x}, ${z}`).toBeCloseTo(ICE_TOP, 3);
 });
 
+it('closes round a swimmer and never through them', () => {
+  const feet = { x: 12, y: ICE_TOP - 1.75, z: 0 };
+  freezeSea(12, 0, 6);
+  stepIce(physics(), feet, false);
+  expect(top(12, 0), 'the ice took the swimmer in').toBeNull();
+  expect(top(15.4, 0)).toBeCloseTo(ICE_TOP, 3);
+  // A slow frame can carry them into a slab all the same: that one gives way, and no other.
+  feet.x = 15.4;
+  const had = slabs.size;
+  stepIce(physics(), feet, false);
+  expect(top(15.4, 0)).toBeNull();
+  expect(had - slabs.size).toBeLessThan(4);
+});
+
 it('goes under when its time is up', () => {
   freezeSea(12, 0, 4);
   stepIce(physics(), null, false);

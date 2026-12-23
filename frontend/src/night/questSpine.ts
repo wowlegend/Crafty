@@ -13,23 +13,27 @@ export type Giver = 'guide' | 'smith' | 'healer' | 'merchant';
 /** What meets a taken beat. */
 export type BeatEvent = 'kill' | 'buy' | 'dawn' | 'shrine' | 'captain' | 'dragon';
 /** What a beat may read of the world as it stands. */
-export type SpineWorld = Partial<Pick<GameState, 'questState' | 'litShrines' | 'bossDefeated'>>;
+export type SpineWorld = Partial<Pick<GameState, 'questState' | 'litShrines' | 'bossDefeated' | 'hearthLit' | 'hearthFlame'>>;
 export interface Beat {
   readonly id: string;
   readonly giver: Giver;
   readonly on: BeatEvent;
+  readonly holds?: (world: SpineWorld) => boolean;
   readonly standing?: (world: SpineWorld) => boolean;
   readonly xp: number;
   readonly coins: number;
 }
 
+/** Whether the Hearth burns. */
+const fireHeld = (world: SpineWorld) => world.hearthLit === true && (world.hearthFlame ?? 1) > 0;
+
 /** The beats in order. `giver` is the villager's role (world/npcSpawn.js): guide is Old Pike, smith Mara, healer Sister
- *  Wren, merchant Bram. `on` is the game event that meets the ask once the beat is taken on; `standing(world)` meets it
- *  from the world as it already is (a shrine lit before Pike asked counts). */
+ *  Wren, merchant Bram. `on` is the game event that meets the ask once the beat is taken on, if `holds(world)` is true of
+ *  the world then; `standing(world)` meets it from the world as it already is (a shrine lit before Pike asked counts). */
 export const BEATS: readonly Beat[] = [
   { id: 'gate', giver: 'guide', on: 'kill', standing: (w) => (w.questState?.stats?.kills || 0) > 0, xp: 40, coins: 10 },
   { id: 'forge', giver: 'smith', on: 'buy', xp: 60, coins: 0 },
-  { id: 'siege', giver: 'healer', on: 'dawn', xp: 120, coins: 20 },
+  { id: 'siege', giver: 'healer', on: 'dawn', holds: fireHeld, xp: 120, coins: 20 },
   { id: 'shrine', giver: 'guide', on: 'shrine', standing: (w) => (w.litShrines?.length || 0) > 0, xp: 120, coins: 30 },
   { id: 'captain', giver: 'merchant', on: 'captain', xp: 150, coins: 40 },
   { id: 'dragon', giver: 'guide', on: 'dragon', standing: (w) => !!w.bossDefeated, xp: 400, coins: 0 },
@@ -84,7 +88,7 @@ export function handIn(spine: QuestSpine): QuestSpine {
 export function onEvent(spine: QuestSpine, event: BeatEvent | 'world', world: SpineWorld = {}): QuestSpine {
   const beat = currentBeat(spine);
   if (!beat || !spine.accepted || spine.done) return spine;
-  const met = event === 'world' ? !!beat.standing?.(world) : event === beat.on;
+  const met = event === 'world' ? !!beat.standing?.(world) : event === beat.on && (beat.holds?.(world) ?? true);
   return met ? { ...spine, done: true } : spine;
 }
 

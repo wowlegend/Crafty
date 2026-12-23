@@ -5,17 +5,19 @@ import { eyeOf } from '../../render/playerEye.ts';
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
+import { RigidBody, CylinderCollider } from '@react-three/rapier';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
+import { ShutDoor } from '../ShutDoor.tsx';
 import { PooledLight } from '../../render/lightPool.jsx';
+import { casterMoved } from '../../render/shadowSchedule.js';
 import { GLOAM_MODEL_URL, loadCharacterModel } from '../../render/characterModels.ts';
 import { BRONZE, Block, GILT, GLASS, Glow, Post, Ring, type Look } from '../pieces.tsx';
 import { Chest, GlowLamp } from '../props.tsx';
 import { Burst } from '../Burst.tsx';
 import { BLAZE } from './run.ts';
 import { siteYaw } from '../sites.ts';
-import { Stonework } from '../Stonework.tsx';
+import { Stonework } from '../StoneworkView.tsx';
 import { weathered, type Shade } from '../stonework.ts';
 import type { Local } from '../types.ts';
 import { mirrorPlan, DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE, type Door as Doorway, type MirrorKey } from './plan.ts';
@@ -77,6 +79,7 @@ function StandingMirror({ run, name }: RunProps & { name: MirrorKey }) {
     const cur = head.current.rotation.y;
     const gap = Math.atan2(Math.sin((to - cur) * 2), Math.cos((to - cur) * 2)) / 2; // either face will do
     head.current.rotation.y = cur + gap * Math.min(1, worldDelta(delta) * 9);
+    casterMoved(head.current);
   });
   return (
     <group position={[at.x, 0, at.z]}>
@@ -97,7 +100,7 @@ const SUN_GLASS: Look = { ...GLASS, glow: '#FFE3A0', glowing: 0.35 };
 /** The great mirror over the roof, turning slowly with the day. */
 function SunMirror() {
   const glass = useRef<THREE.Group>(null);
-  useFrame(() => { if (glass.current) glass.current.rotation.y = 0.35 * Math.sin(worldNow() / 9000); });
+  useFrame(() => { if (glass.current) { glass.current.rotation.y = 0.35 * Math.sin(worldNow() / 9000); casterMoved(glass.current); } });
   const { at, radius } = SUN_MIRROR;
   return (
     <group ref={glass} position={[at.x, at.h, at.z]}>
@@ -138,6 +141,7 @@ function Door({ door, open }: { door: Doorway; open: boolean }) {
     if (!slab.current) return;
     const to = open ? -(height + 0.4) : 0, step = worldDelta(delta) * 2.2;
     slab.current.position.y += Math.max(-step, Math.min(step, to - slab.current.position.y));
+    casterMoved(slab.current);
   });
   return (
     <group position={[at.x, at.h, at.z]} rotation={[0, across === 'z' ? Math.PI / 2 : 0, 0]}>
@@ -146,7 +150,7 @@ function Door({ door, open }: { door: Doorway; open: boolean }) {
         <Block position={[0, height - 0.5, 0]} size={[width + 0.14, 0.16, 0.56]} look={GILT} />
         <Block position={[0, 0.4, 0]} size={[width + 0.14, 0.16, 0.56]} look={GILT} />
       </group>
-      {!open && <RigidBody type="fixed" colliders={false}><CuboidCollider args={[width / 2 + 0.05, height / 2, 0.25]} position={[0, height / 2, 0]} /></RigidBody>}
+      {!open && <ShutDoor half={[width / 2 + 0.05, height / 2, 0.25]} at={[0, height / 2, 0]} />}
     </group>
   );
 }

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { HUB_BUILDINGS, HUB_FIRE, HUB_FOOT_Y, standsAt } from '../world/hubLayout.js';
 import { villageGround } from './villageGround.ts';
 import { HUB_PROPS, HUB_LIGHTS, HUB_WALLS, HUB_PROP_WALLS, HUB_SMOKE } from '../world/hubDressing.js';
+import { wallColumns } from '../world/structureColliders.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
 const ONE = new THREE.Vector3(1, 1, 1);
@@ -150,4 +151,20 @@ export function villageWalls(ground, top) {
     out.push({ p: new THREE.Vector3(c.x + Math.cos(a) * 1.42, top + 0.8, c.z - Math.sin(a) * 1.42), q: new THREE.Quaternion(), half: [0.26, 1.05, 0.26] });
   }
   return out;
+}
+
+/** Between these heights over the stone a house is a wall to a monster's feet: from more than a step under it, so a cellar
+ *  dug below is open, to lower than every roof. A wall that a body steps over or walks under is none. */
+export const WALL_FOOT_M = -1, WALL_TOP_M = 3;
+const STEP_M = 0.7, HEAD_M = 1.2;
+/** The lodge is longer than a monster sees round (it looks four cells off, game/localPath.ts): one straight behind it would
+ *  stand there all night, so to them its hall is open from the door to the back, this far either side of its middle. */
+const HALL_M = 1;
+/** The ground columns the village fills, for world/groundIndex.js setWalls. */
+export function villageColumns(ground, top) {
+  const tower = villageThings(ground, top).find((v) => v.kind === 'watchtower');
+  const boxes = HUB_WALLS.watchtower.map((b) => ({ p: new THREE.Vector3(...b.at).applyMatrix4(tower.matrix), q: new THREE.Quaternion(), half: b.half }));
+  const lodge = HUB_BUILDINGS.find((b) => b.kind === 'lodge'), { x, z } = standsAt(lodge), c = Math.cos(lodge.rot), s = Math.sin(lodge.rot);
+  const inHall = ([cx, cz]) => Math.abs((cx + 0.5 - x) * c - (cz + 0.5 - z) * s) < HALL_M && Math.hypot(cx - x, cz - z) < 8;
+  return wallColumns([...villageWalls(ground, top), ...boxes], top + STEP_M, top + HEAD_M).filter((col) => !inHall(col));
 }
