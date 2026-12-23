@@ -175,12 +175,13 @@ export async function settle(p, most = 45000) {
   }
 }
 
-/** The game in play at noon, its tier pinned, nobody able to hurt the player. `cap`: the game's own frame cap (0 is none). */
-export async function openPlay(browser, url, { tier, renderer = 'webgpu', cap = 0, ...page }) {
+/** The game in play at noon, its tier pinned, nobody able to hurt the player. `cap`: the game's own frame cap (0 is none).
+ *  `search`: more for the address, as '&powers=steel'. */
+export async function openPlay(browser, url, { tier, renderer = 'webgpu', cap = 0, search = '', ...page }) {
   const p = await openPage(browser, page);
   const errors = [];
   p.page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
-  await p.page.goto(`${url}/?lookbook=1&renderer=${renderer}`, { waitUntil: 'commit' });
+  await p.page.goto(`${url}/?lookbook=1&renderer=${renderer}${search}`, { waitUntil: 'commit' });
   await p.page.waitForFunction(() => window.__craftyLookbook && window.useGameStore, null, { timeout: 60000 });
   await p.page.evaluate(([t, frameCap]) => { window.__craftyLookbook.pinTier(t); window.useGameStore.setState({ frameCap, renderDistancePin: null }); window.useGameStore.getState().markGameStarted(); }, [tier, cap]);
   await p.page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded, null, { timeout: 120000, polling: 100 });
