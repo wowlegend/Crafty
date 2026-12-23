@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { installValueFloor } from './valueFloor.ts';
+import { WEBGPU } from './rendererBackend.ts';
 
 const W = 128, H = 64;
 const RGB = ['r', 'g', 'b'] as const;
@@ -56,7 +57,7 @@ export function makeHeldSky() {
   const painting = { skyTop: new THREE.Color(), skyMid: new THREE.Color(), skyHorizon: new THREE.Color(), hemiGround: new THREE.Color(), keyColor: new THREE.Color(), keyIntensity: 0, hemiIntensity: 0, daylight: 0 };
   let row = H; // the next to paint; H when the picture is whole
   function begin(f: Sky) {
-    COLOURS.forEach((k, i) => { const c = f[k]; now[i * 3] = c.r; now[i * 3 + 1] = c.g; now[i * 3 + 2] = c.b; });
+    for (let i = 0; i < COLOURS.length; i++) f[COLOURS[i]].toArray(now, i * 3);
     now[15] = f.keyIntensity / 3; now[16] = f.keyDir[0]; now[17] = f.keyDir[1]; now[18] = f.keyDir[2]; now[19] = f.daylight;
     let far = 0;
     for (let i = 0; i < 20; i++) far = Math.max(far, Math.abs(now[i] - was[i]) * (i > 15 && i < 19 ? DRIFT / TURN : 1));
@@ -102,6 +103,8 @@ export function makeHeldSky() {
     if (row < H) return false;
     texture.needsUpdate = true;
     texture.needsPMREMUpdate = true;
+    // three's WebGLRenderer filters a picture once and keeps that for as long as the picture lives.
+    if (!WEBGPU) texture.dispose();
     return true;
   }
   return { texture, paint };

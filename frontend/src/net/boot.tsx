@@ -4,7 +4,8 @@ import React, { type ReactElement } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { buildSaveData, asRespawned, type Stored } from '../game/saveSchema.ts';
 import { listWorlds, readWorld, writeWorld, mintWorldId, emptyPlaceholder } from '../game/worldSaves.js';
-import { forgetLoad, latestOwnedWorld } from '../game/worldBoot.js';
+import { forgetLoad, takeBootNote, visitorsWorld } from '../game/worldBoot.js';
+import { sessionStore } from '../game/worldSwitch.js';
 import { readPrologueEligible } from '../game/prologueFlags.ts';
 import { joinedSave, homeSave } from './guestSave.ts';
 import { net, setNetRole } from './role.ts';
@@ -17,15 +18,15 @@ import { JoinScreen } from './ui/JoinScreen.tsx';
 interface Home { id: string | null; name: string | null; data: Stored }
 
 function homeWorld(): Home {
-  const found = latestOwnedWorld({ listWorlds, readWorld, emptyPlaceholder }) as { entry: { id: string; name?: string | null }; data: Stored & { name?: string | null } } | null;
+  const found = visitorsWorld({ listWorlds, readWorld, emptyPlaceholder }, sessionStore()) as { entry: { id: string; name?: string | null }; data: Stored & { name?: string | null } } | null;
   if (found) return { id: found.entry.id, name: found.entry.name || found.data.name || null, data: found.data };
   const data = buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } });
   data.game_state.hearthLit = !readPrologueEligible(); // their own first night is still ahead of them
   return { id: null, name: null, data };
 }
 
-/** Every save made on this page writes the character home, and never the world it visits. */
-export function saveHome(home: Home) {
+/** Every save made on this page writes the character home, and never the world it visits, which its host keeps in `slot`. */
+export function saveHome(home: Home, slot: string | null) {
   let savedAt = home.id ? listWorlds().find((w) => w.id === home.id)?.saved_at ?? null : null;
   let failing = false;
   return (position?: Point): boolean => {
@@ -35,16 +36,17 @@ export function saveHome(home: Home) {
     const live = st.isAlive === false ? asRespawned(built) : built;
     if (!home.id) home.id = mintWorldId();
     const entry = listWorlds().find((w) => w.id === home.id);
-    if (savedAt && !entry) return false; // their own world was deleted, in the World Manager or another tab
+    // Their own world was deleted, in the World Manager or another tab: nothing is left to save, or to keep them here.
+    if (savedAt && !entry) { useGameStore.setState({ _slotDeleted: true }); return false; }
     // The same character is being played in another tab, which saved since: this one stops, as a world's own save does.
     if (entry?.saved_at && savedAt && entry.saved_at > savedAt) {
       if (!st.slotConflict) useGameStore.setState({ slotConflict: { id: home.id } });
       return false;
     }
     const now = new Date().toISOString();
-    const meta: { [field: string]: unknown } = { name: home.name || live.save_name, created_at: entry?.created_at || now, is_owner: true, saved_at: now };
+    const meta: { [field: string]: unknown } = { name: entry?.name || home.name || live.save_name, created_at: entry?.created_at || now, is_owner: true, saved_at: now };
     if (entry && 'is_public' in entry) meta.is_public = entry.is_public;
-    const ok = writeWorld(home.id, meta, homeSave(home.data, live));
+    const ok = writeWorld(home.id, meta, homeSave(home.data, live, slot));
     if (ok) savedAt = now;
     else if (!failing) st.addNotification?.('save.failed', 'warning');
     failing = !ok;
@@ -62,7 +64,7 @@ export function joinFromInvite(root: { render(el: ReactElement): void }, code: s
     const guestOfSelf = home.id !== null && home.id === found.slot;
     const store = useGameStore;
     try {
-      store.getState().loadWorldData(joinedSave(home.data, found.world, found.at));
+      store.getState().loadWorldData(joinedSave(home.data, found.world, found.at, found.slot));
     } catch (err) {
       console.error('coop: the world did not load', err);
       forgetLoad(store);
@@ -73,7 +75,10 @@ export function joinFromInvite(root: { render(el: ReactElement): void }, code: s
     const name = nameText(found.host.name, store.getState().locale);
     store.setState({ continueWorld: { id: null, name, level: store.getState().level, savedAt: null } });
     setNetRole('guest');
-    net.save = guestOfSelf ? () => true : saveHome(home);
+    net.save = guestOfSelf ? () => true : saveHome(home, found.slot);
+    // From here a plain load goes home, to the world this visit saves last.
+    const session = sessionStore();
+    if (session) takeBootNote(session);
     found.enter();
     go.play();
   };

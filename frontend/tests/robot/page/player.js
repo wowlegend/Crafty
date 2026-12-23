@@ -227,7 +227,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   /** The world has the input: a click on the resume screen where a panel or the browser took it. */
   async function play() {
     for (let i = 0; i < 40; i++) {
-      const back = byId('resume-button') ?? byId('touch-tap-to-play');
+      const back = byId('resume-button');
       if (back) hands.tap(back, 'Resume');
       else if (hands.kind === 'touch' ? byId('touch-action') : document.pointerLockElement) return;
       else if (hands.kind === 'keys' && i % 8 === 7) hands.primary(true), hands.primary(false);

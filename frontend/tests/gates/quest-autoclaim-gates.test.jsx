@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { useQuestSystem } from '../../src/QuestSystem.jsx';
 import { GameMethods } from '../../src/GameMethods';
@@ -16,20 +18,20 @@ const NEAR = () => [
   { id: 'zombie_slayer', title: 'Zombie Slayer', type: 'kill_type', mobType: 'zombie', target: 10, xpReward: 120, tier: 2, progress: 9, completed: false, claimed: false },
 ];
 
+const xp = () => useGameStore.getState().totalXP;
+
 describe('automatic claim', () => {
   beforeEach(() => {
-    GameMethods.grantXP = vi.fn();
     GameMethods.spawnLootDrop = vi.fn();
-    useGameStore.setState({ coins: 0, questState: { quests: NEAR(), completedQuestIds: [], stats: { ...STATS }, unlockedAchievements: ['first_step'] } });
+    useGameStore.setState({ coins: 0, level: 1, currentXP: 0, totalXP: 0, questState: { quests: NEAR(), completedQuestIds: [], stats: { ...STATS }, unlockedAchievements: ['first_step'] } });
   });
   afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
   it('one kill completes two quests in one tick: each pays exactly once, with no key pressed', () => {
     const { result } = renderHook(() => useQuestSystem());
-    expect(GameMethods.grantXP, 'SETUP: something paid before any quest completed').not.toHaveBeenCalled();
+    expect(xp(), 'SETUP: something paid before any quest completed').toBe(0);
     act(() => emitMobKill('zombie', [0, 0, 0], 'player'));
-    const paid = GameMethods.grantXP.mock.calls.filter((c) => c[1] === 'Quest Reward').map((c) => c[0]).sort((a, b) => a - b);
-    expect(paid, 'the two completed quests did not each pay once').toEqual([30, 120]);
+    expect(xp(), 'the two completed quests did not each pay once').toBe(150);
     expect(useGameStore.getState().coins).toBe(questRewards({ xpReward: 30 }).coins + questRewards({ xpReward: 120 }).coins);
     expect(useGameStore.getState().questState.completedQuestIds, 'a completed quest was left unclaimed')
       .toEqual(expect.arrayContaining(['first_blood', 'zombie_slayer']));
@@ -37,8 +39,43 @@ describe('automatic claim', () => {
 
     // More kills, and a manual claim of an already-claimed quest: nothing pays twice.
     act(() => { emitMobKill('zombie', [0, 0, 0], 'player'); result.current.claimQuest('first_blood'); });
-    const again = GameMethods.grantXP.mock.calls.filter((c) => c[1] === 'Quest Reward').map((c) => c[0]);
-    expect(again.filter((x) => x === 30), 'First Blood paid twice').toHaveLength(1);
-    expect(again.filter((x) => x === 120), 'the hunt paid twice').toHaveLength(1);
+    expect(xp(), 'a claimed quest paid twice').toBe(150);
+  });
+
+  it('a quest an old save left finished and unclaimed pays its XP too, though it is claimed as the page mounts', () => {
+    delete GameMethods.grantXP; // no bridge stands yet: the quests mount before the experience bar
+    useGameStore.setState({ questState: { quests: [{ ...NEAR()[1], progress: 10, completed: true }], completedQuestIds: [], stats: { ...STATS }, unlockedAchievements: ['first_step'] } });
+    renderHook(() => useQuestSystem());
+    expect(useGameStore.getState().questState.completedQuestIds).toEqual(['zombie_slayer']);
+    expect(xp()).toBe(120);
+  });
+
+  it('a log whose counters are damaged counts from the next kill, and the kill still drops its loot', () => {
+    useGameStore.setState({ questState: { quests: NEAR(), completedQuestIds: [], stats: { kills: 3 }, unlockedAchievements: ['first_step'] } });
+    renderHook(() => useQuestSystem());
+    act(() => emitMobKill('zombie', [0, 0, 0], 'player'));
+    expect(useGameStore.getState().questState.stats).toMatchObject({ kills: 4, kills_by_type: { zombie: 1 } });
+  });
+
+  it('a kill that lands between a finished quest and its claim counts', async () => {
+    const quest = (o) => ({ xpReward: 10, tier: 1, progress: 0, completed: false, claimed: false, ...o });
+    useGameStore.setState({ questState: { quests: [quest({ id: 'hunter', title: 'Hunter', type: 'kill', target: 5, progress: 4 }), quest({ id: 'miner', title: 'Miner', type: 'block_break', target: 30, progress: 29 })], completedQuestIds: [], stats: { ...STATS }, unlockedAchievements: ['first_step'] } });
+    let landed = false, mounted = false;
+    const App = () => {
+      const { quests } = useQuestSystem(), did = useRef(false);
+      // The frame a loop draws once React has committed the finished quest and before it runs the claim.
+      useLayoutEffect(() => { if (!did.current && quests.some((q) => q.id === 'miner' && q.completed && !q.claimed)) { did.current = landed = true; emitMobKill('zombie', [0, 0, 0], 'player'); } });
+      useEffect(() => { mounted = true; }, []);
+      return null;
+    };
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false; // React's own scheduler: act() leaves no gap there
+    const root = createRoot(document.createElement('div'));
+    try {
+      root.render(<App />);
+      await vi.waitFor(() => expect(mounted).toBe(true), { timeout: 5000 });
+      useGameStore.getState().onBlockBreak();
+      await vi.waitFor(() => expect(useGameStore.getState().questState.completedQuestIds).toEqual(expect.arrayContaining(['miner', 'hunter'])), { timeout: 5000 });
+      expect(landed, 'SETUP: no kill landed in the gap').toBe(true);
+    } finally { root.unmount(); globalThis.IS_REACT_ACT_ENVIRONMENT = true; }
   });
 });

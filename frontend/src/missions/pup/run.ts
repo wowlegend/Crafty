@@ -34,6 +34,7 @@ const STORM_IN = 48, STORM_OUT = 80; // metres off the trail the storm is full a
 const HOME_M = 24;
 const CRY_MS = 4200, CALL_REST_MS = 900;
 const PACK = 3;
+const isHome = (p: Spot) => Math.hypot(p.x, p.z) < HOME_M;
 const MOTHER_MPS = 14;
 const PUP_MS = 4000; // how long the pup is looked at, once it has come to the hand
 
@@ -45,7 +46,11 @@ export type PupRun = ReturnType<typeof makePup>;
 export function makePup(deps: MissionDeps<PupGame>) {
   const { getState, setState, now } = deps;
   const id = 'pup';
-  const kit: MissionKit<PupStory, PupSite> = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo);
+  const kit: MissionKit<PupStory, PupSite> = missionKit(id, {
+    sanitize, step, fresh: FRESH, leads: ['heard', 'way', 'found', 'pack'],
+    // The trail runs further than one circle round its middle, and the way home ends at the Hearth.
+    reaches: (p, event) => (event === 'home' ? Math.hypot(p.x, p.z) < HOME_M + 10 : toTrail(p) < 90),
+  }, deps, changedTo);
   const { record, ask, site } = kit;
   const mother: Mother = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, leaving: 0, howlUntil: 0 };
   const cub = { x: 0, y: 0, z: 0, yaw: 0, mps: 0, happyUntil: 0 };
@@ -91,7 +96,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
     if (won('done')) {
       kit.pay(REWARD.home);
       kit.card('mission.pup.card.done');
-      if (riding() === 'mother') dismount();
+      if (riding() === 'mother' && isHome(me())) dismount(); // a friend behind the first one home rides on in
       if (kit.here()) mother.leaving = now() + 14000;
       later(500, seeLeave);
     }
@@ -299,10 +304,9 @@ export function makePup(deps: MissionDeps<PupGame>) {
       }
       const mine = me();
       if (r.pet && !r.done) {
-        if (toTrail(mine) < 90) homeward = true;
-        // A lone player who loaded on the way is still on it.
-        const going = homeward || players().length < 2;
-        if (going && mine.alive && Math.hypot(mine.x, mine.z) < HOME_M) { homeward = true; setState({ missionHere: id }); ask('home'); return; }
+        // A lone player is on the way home wherever they loaded; one of several only once they have been on the trail.
+        if (toTrail(mine) < 90 || players().length < 2) homeward = true;
+        if (homeward && mine.alive && isHome(mine)) { setState({ missionHere: id }); ask('home'); return; }
       }
       kit.hearOfIt();
       if (!leadsWorld() || r.done) return;

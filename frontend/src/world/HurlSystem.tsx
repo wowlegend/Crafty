@@ -7,10 +7,11 @@ import { mobsQuery } from '../ecs/world.ts';
 import { bossTargets } from '../game/bossCombat.ts';
 import { isCaptureMode } from '../devtest/captureMode.ts';
 import { consumeHurlRequest, consumeSlamRequest } from '../game/hurlChannel.ts';
-import { adoptHurlRequest, flightSlot, stepHurlChunked, applySlam, resolveAnvil, HURL_DAMAGE, HURL_KNOCK, MAX_FLIGHTS, type Flight } from '../game/hurl.ts';
+import { adoptHurlRequest, flightSlot, stepHurlChunked, applySlam, resolveAnvil, HURL_DAMAGE, HURL_KNOCK, HURL_TTL_SEC, MAX_FLIGHTS, type Flight } from '../game/hurl.ts';
 import { warnIfNotWorldSpace } from './sceneSpace.ts';
 import { playerBlow } from '../utils/combat.js';
 import { worldDelta } from '../game/worldClock.ts';
+import { projectileGrounded } from '../game/projectilePhysics.ts';
 import { skipWhileHidden } from '../render/matrixWalk.js';
 import type { Point } from '../types/place.ts';
 
@@ -26,6 +27,12 @@ import type { Point } from '../types/place.ts';
 const FLASH_SEC = 0.18; // M7: the one-shot white-hot impact core (the SpellProjectileCore recipe)
 const BLOCK_COLOR = '#A9966E';
 type Block = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+
+/** Whether a flying block has met the ground or a wall, as a spell does. */
+const inGround = (p: { x: number; y: number; z: number }) => {
+  const { getMobFloor, getMobGroundLevel } = useGameStore.getState();
+  return !!getMobGroundLevel && projectileGrounded(p, getMobFloor, getMobGroundLevel);
+};
 
 export function HurlSystem() {
   const slotsRef = useRef<(Flight | null)[]>(Array.from({ length: MAX_FLIGHTS }, () => null));
@@ -92,7 +99,7 @@ export function HurlSystem() {
     for (let i = 0; i < slots.length; i++) {
       const f = slots[i];
       if (!f) continue;
-      const r = stepHurlChunked(f.h, delta, bossTargets(mobsQuery.entities)); // substepped: frame spikes can't tunnel
+      const r = stepHurlChunked(f.h, delta, bossTargets(mobsQuery.entities), inGround); // substepped: frame spikes can't tunnel
       const m = meshesRef.current[i];
       if (m) {
         m.position.set(f.h.position.x, f.h.position.y, f.h.position.z);
@@ -109,11 +116,16 @@ export function HurlSystem() {
         fireFlash(hit.pos, anvil > 1 ? 2.2 : 1.6); // M7: the impact core (anvil hits flash bigger)
         if (anvil > 1 && GameMethods.spawnAnvilText) GameMethods.spawnAnvilText(hit.pos); // M7-T3: its label
         if (anvil > 1 && store.playSpatialSound) store.playSpatialSound('anvilHit', [hit.pos.x, hit.pos.y, hit.pos.z], 1, 35); // AUDIO: the gold ping
-        if (GameMethods.damageMob) GameMethods.damageMob(hit.id, Math.round(Math.max(HURL_DAMAGE, playerBlow(store) * 1.6) * anvil), element);
-        const entity = mobsQuery.entities.find((e) => e.id === hit.id);
+        const hurt = GameMethods.damageMob?.(hit.id, Math.round(Math.max(HURL_DAMAGE, playerBlow(store) * 1.6) * anvil), element);
+        const entity = hurt !== null && mobsQuery.entities.find((e) => e.id === hit.id);
         if (entity) entity.knockback = [hit.dir.x * HURL_KNOCK, 2, hit.dir.z * HURL_KNOCK];
       }
       if (r.done) {
+        // A block the ground stopped bursts there.
+        if (!r.hit && f.h.age < HURL_TTL_SEC) {
+          fireFlash(f.h.position, 1);
+          store.playSpatialSound?.('slam', [f.h.position.x, f.h.position.y, f.h.position.z], 1.4, 20);
+        }
         slots[i] = null;
         if (m) m.visible = false;
       }

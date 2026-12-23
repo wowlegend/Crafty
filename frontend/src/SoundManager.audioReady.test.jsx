@@ -10,7 +10,7 @@ import { SoundProvider, useSounds } from './SoundManager';
 // provider keeps handing consumers the STALE first-render undefined/{} until some UNRELATED state change
 // re-renders it. SpatialAudioController's effect early-returns on `!audioContext`, so playSpatialSound never
 // registers -- and footsteps/jump/swing are silent -- until the first hostile spawn re-renders the provider
-// (its music effect keys on activeHostiles). Fix: force one re-render after the audio mount-effect so the
+// (its music effect keyed on them). Fix: force one re-render after the audio mount-effect so the
 // context value carries the populated refs immediately.
 //
 // MUTATION-PROOF: remove the `setAudioReady(true)` from the audio init effect and this test goes RED

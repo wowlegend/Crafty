@@ -1,10 +1,11 @@
 // HUD: what is drawn over the world while playing (theme/hud.css says where each piece stands, ui/hudLayout.js which of the
 // four layouts this window takes). Declarative: it re-renders on events, and whatever moves with the frame is written through
 // refs on ui/hudTicker.js or an interval of the piece's own.
-import React, { useEffect, type ComponentProps, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
+import React, { type ComponentProps, type ReactNode } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { useGameStore } from './store/useGameStore.jsx';
-import { isTouchUIMode } from './input/touchDevice.ts';
+import { isTouchDevice, isTouchUIMode } from './input/touchDevice.ts';
+import { setActive } from './input/inputState.ts';
 import { requestGameLock } from './input/pointerLock.ts';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from './SimpleExperienceSystem.jsx';
 import { useHudMode, type HudMode } from './ui/hudLayout.ts';
@@ -28,17 +29,14 @@ import DayNightAudio from './ui/DayNightAudio.tsx';
 import DuskWarning from './ui/DuskWarning.tsx';
 import UISounds from './ui/UISounds.tsx';
 import AspectHintToast from './ui/AspectHintToast.tsx';
-import { PanelBoundary, onceRetrying, BossHealthBar } from './ui/panels/lazyPanels.ts';
+import { PanelBoundary, lazySlot, onceRetrying, BossHealthBar } from './ui/panels/lazyPanels.ts';
 
 // The music waits for the player's first press anyway.
 const MusicPlayer = React.lazy(() => import('./ui/MusicPlayer.tsx'));
 
 const loadLate = onceRetrying(() => import('./ui/hudLate.ts'));
 /** A piece of ui/hudLate.js, absent until its chunk is in, and if it never comes. */
-const late = (name: keyof typeof import('./ui/hudLate.ts')) => {
-  const Piece = React.lazy(() => loadLate().then((m) => ({ default: m[name] })));
-  return function LatePiece() { return <PanelBoundary><React.Suspense fallback={null}><Piece /></React.Suspense></PanelBoundary>; };
-};
+const late = (name: keyof typeof import('./ui/hudLate.ts')) => lazySlot(() => loadLate().then((m) => ({ default: m[name] })));
 const TargetFrame = late('TargetFrame');
 const RadialMinimap = late('RadialMinimap');
 
@@ -46,32 +44,7 @@ const RadialMinimap = late('RadialMinimap');
 // chunk is +9,000 B (plan Global Constraints and Task 12 Step 3), and the build with it in the boot chunk measured
 // +9,024 B. The layer is DOM-only and reads nothing until a windup is off screen, so it arriving a moment after the HUD
 // mounts costs nothing a player can see.
-const loadChevrons = onceRetrying(() => import('./ui/WindupChevrons.tsx'));
-let ChevronsLazy: LazyExoticComponent<ComponentType> | null = null;
-/** After a failed load the slot asks again this many times, CHEVRON_RETRY_MS after the failure and doubling. */
-export const CHEVRON_RETRIES = 4;
-export const CHEVRON_RETRY_MS = 4000;
-// A rejected React.lazy rethrows on every render, and the nearest boundary would be the app-wide one, which replaces
-// the game with the reload screen; the panels' boundary (ui/panels/lazyPanels.js PanelBoundary) holds the failure in
-// the slot instead. A React.lazy also keeps its rejection for good, so a failure drops that lazy, and the slot mounts
-// a fresh one on a retry or a remount: one failed fetch at boot (flaky Wi-Fi) no longer drops the chevrons for the
-// session. The retries are bounded, so a tab left open across a deploy, whose hashed chunk now 404s, stops asking.
-export function WindupChevronsSlot() {
-  const [attempt, setAttempt] = React.useState(0);
-  const [failed, setFailed] = React.useState(false);
-  useEffect(() => {
-    if (!failed || attempt >= CHEVRON_RETRIES) return undefined;
-    const t = setTimeout(() => { setFailed(false); setAttempt((a) => a + 1); }, CHEVRON_RETRY_MS * 2 ** attempt);
-    return () => clearTimeout(t);
-  }, [failed, attempt]);
-  if (failed) return null;
-  if (!ChevronsLazy) ChevronsLazy = React.lazy(loadChevrons);
-  return (
-    <PanelBoundary onFail={() => { ChevronsLazy = null; setFailed(true); }}>
-      <React.Suspense fallback={null}><ChevronsLazy /></React.Suspense>
-    </PanelBoundary>
-  );
-}
+export const WindupChevronsSlot = lazySlot(() => import('./ui/WindupChevrons.tsx'));
 
 // The bar of a hold at a shrine (W3-B): the night chunk's (night/shrineHoldViews.jsx), mounted only while one is live.
 function HoldBarSlot() {
@@ -225,6 +198,9 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
           useGameStore.getState().onPlayerDeath?.();
           // Pointer lock is the one writer of play on a desktop: a failed lock falls back to click-to-play.
           requestGameLock(useGameStore.getState());
+          // A finger has no lock to be granted, and the death dropped its input (Components.jsx resetInput): without this
+          // the player rose behind PAUSED while the five safe seconds ran out.
+          if (isTouchDevice()) setActive(true);
         }} />
       )}
       {victoryPending && (

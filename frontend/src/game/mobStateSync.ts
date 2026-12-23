@@ -64,10 +64,12 @@ export interface Seen {
   heightGrid?: Heights | null;
   /** The next step of the shortest way to its player (game/chaseWays.ts), and how long that way is; null where there is none. */
   way?: { x: number; z: number; dist: number; open: boolean } | null;
+  /** Something solid stands between it and its player, and it is near enough to strike (combat/blowPath.ts). */
+  walled?: boolean;
   now?: number;
 }
 
-export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = null, now = 0 }: Seen = {}) {
+export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = null, walled = false, now = 0 }: Seen = {}) {
   return {
     id: e.id,
     passive: e.passive,
@@ -96,7 +98,7 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
     actAt: e.actAt || 0,
     actX: e.actX || 0,
     actZ: e.actZ || 0,
-    actHit: e.actHit === true,
+    actHit: e.actHit === true || (e.foiledAt != null && e.foiledAt === e.actAt),
     readyAt: e.readyAt || 0,
     againAt: e.againAt || 0,
     windupMs: e.windupMs || 0,
@@ -110,6 +112,7 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
     wayX: way ? way.x : 0,
     wayZ: way ? way.z : 0,
     open: way ? way.open : true,
+    walled,
     standoff: Number(e.missionStandoff) || 0, // how far off a mission's big creature stops (game/mobBrain.ts); 0 for the usual
     reach: Number(e.missionReach) || 0, // and how far it strikes from there
     damage: e.damage,

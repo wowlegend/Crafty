@@ -5,33 +5,41 @@ import { create } from 'zustand';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { buildSaveData, savePosition } from '../game/saveSchema.js';
 import { deeds } from '../game/playerDeeds.js';
+import { tickWorldClock } from '../game/worldClock.js';
 import type { Point, Triple } from '../types/place.ts';
-import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, waitAnswer, lendRelay, STRAIGHT, inviteLink, normalizeCode, SignalError } from './signal.ts';
+import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor, waitAnswer, lendRelay, STRAIGHT, inviteLink, normalizeCode, SignalError } from './signal.ts';
 import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
+import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
 import type { WorldPart } from './guestSave.ts';
 import { SHARED_STATE } from './shared.ts';
 import { cleanName, colourHex, randomName, COLOURS } from './names.ts';
 import { isInt, isObject, isPlace } from './messages.ts';
 import type { Card, Heard, PlayerId } from './messages.ts';
+import { gameMark } from './sameGame.ts';
 import { EMOTES } from './ui/emotes.js';
 import { createPlay, MAX_PLAYERS } from './play.ts';
 import type { Friend, Play, Said } from './play.ts';
-import { setNetRole } from './role.ts';
+import { inSession, setNetRole } from './role.ts';
 import type { Role } from './role.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 
-/** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. */
-export const SPEAKS = 2;
+/** What both browsers must speak: a build that changes a message's meaning adds one, and the two are told to reload. What
+ *  else must agree is worked out from the game itself (net/sameGame.ts). */
+export const SPEAKS = 3;
 const POLL_MS = 2500;
 const POLL_IDLE_MS = 8000; // after ten minutes with nobody at the door
 const RENEW_MS = 4 * 60_000; // the service forgets a room ten minutes after it was last renewed
 const LINK_MS = 20000;
 const AGAIN_MS = 60_000; // how long a friend let in may take to come back by the relay
 const WAIT_MS = 5 * 60_000;
+const WAIT_POLL_MS = 2000;
+/** Checks at the door that may fail in a row: a phone in a lift, or a class behind one address asking too often. */
+const MISSES = 6;
 const CARD_KEY = 'crafty.friendCard';
+const WHO_KEY = 'crafty.friendWho';
 
 const sleep = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
 const within = <T>(promise: Promise<T>, ms: number, why: string): Promise<T> => Promise.race([promise, sleep(ms).then(() => { throw new Error(why); })]);
@@ -45,9 +53,21 @@ function readCard(): Card {
   return { name: randomName(), colour: Math.floor(Math.random() * COLOURS.length) };
 }
 
-/** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is all lent. */
-export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'left';
-export type NewsKind = 'join' | 'left' | 'emote' | 'ping' | 'knock' | 'missed' | 'self';
+/** This browser at a friend's door, so that a host can turn it away for good (rooms.js knock). Nobody else is told it. */
+function readWho(): string {
+  try {
+    const kept = localStorage.getItem(WHO_KEY);
+    if (kept && /^[\w-]{16}$/.test(kept)) return kept;
+  } catch { /* unreadable: a new one */ }
+  const who = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+  try { localStorage.setItem(WHO_KEY, who); } catch { /* this visit only */ }
+  return who;
+}
+
+/** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is all lent;
+ *  'noanswer': nobody came to the door. */
+export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'left';
+export type NewsKind = 'join' | 'left' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
 export interface Coop {
@@ -59,8 +79,8 @@ export interface Coop {
   link: string | null;
   /** This player's own. */
   card: Card;
-  /** Who is at the door. */
-  requests: ({ id: string } & Card)[];
+  /** Who is at the door; `refused`: turned away once already, so the next no is for good. */
+  requests: ({ id: string; refused: boolean } & Card)[];
   friends: ({ id: PlayerId; level: number; here: boolean } & Card)[];
   /** Grows whenever that list changes. */
   version: number;
@@ -74,7 +94,22 @@ const get = () => useCoop.getState();
 
 let play: Play | null = null;
 let room: Room | null = null;
-const doors = new Map<string, Knock & { taken?: boolean }>(); // knock id -> the knock, for the host
+/** A knock as the host has it; `taken`: answered, or being answered, so its card is down. */
+type Caller = Knock & { taken?: boolean };
+const doors = new Map<string, Caller>(); // by knock id
+/** How often each browser was turned away under this code: the second time is for good, and so is being asked to leave. A knock
+ *  told no is here too, for good, in case the word does not reach the service. A new code is a new door, open to whoever it is
+ *  given to. */
+const refusals = new Map<string, number>();
+const FOR_GOOD = 2;
+const shutOut = (k: Caller) => [k.id, k.who].some((mark) => !!mark && (refusals.get(mark) ?? 0) >= FOR_GOOD);
+/** The browser each friend who is in came from. */
+const inside = new Map<PlayerId, string>();
+/** What is left here of this caller, whose page went away without a word and is back: they take their own place again. */
+const ghosts = (p: Play, k: Caller) => p.friends.filter((f) => !!k.who && inside.get(f.id) === k.who);
+const full = (p: Play, k: Caller) => p.friends.length - ghosts(p, k).length >= MAX_PLAYERS - 1;
+const cardOf = (k: Caller): Card => ({ name: cleanName([k.name.first, k.name.second]), colour: COLOURS[k.name.colour] ? k.name.colour : 0 });
+let visited = false; // a friend has come in since this world was opened
 
 /** The running session, for the frame loop (net/ui/FriendsLayer.jsx). */
 export const currentPlay = () => play;
@@ -100,13 +135,16 @@ const changed = (friends: Friend[]) => set({
   friends: friends.map((f) => ({ id: f.id, name: f.name, colour: f.colour, level: f.level, here: f.seen })), version: get().version + 1,
 });
 
-/** The page draws nothing while it is hidden, so a timer keeps the world going between friends. */
+/** The page draws nothing while it is hidden, so a timer keeps the world and its clock going between friends. */
 function keepGoing(p: Play) {
   const seen = () => p.away(document.visibilityState === 'hidden');
   document.addEventListener('visibilitychange', seen);
   const timer = setInterval(() => {
     if (play !== p) { clearInterval(timer); document.removeEventListener('visibilitychange', seen); return; }
-    if (document.visibilityState === 'hidden') p.tick();
+    if (document.visibilityState === 'hidden') {
+      if (inSession()) tickWorldClock();
+      p.tick();
+    }
     if (get().role === 'host') footing();
   }, 250);
 }
@@ -123,6 +161,7 @@ export async function openWorld() {
     set({ status: 'idle', problem: whyOf(err) ?? 'offline' });
     return;
   }
+  gameMark(); // now, not while a friend is let in and the world runs
   play = createPlay({ host: true, card: get().card, changed, said: say });
   set({ role: 'host', status: 'open', code: room.code, link: inviteLink(room.code) });
   keepGoing(play);
@@ -138,46 +177,62 @@ async function answerDoor(r: Room) {
       renewed = Date.now();
       renewRoom(r).catch(() => {}); // the poll below says what is wrong, if anything is
     }
-    // A full world asks nobody, and says so to whoever knocks by never answering; a place that frees starts it again.
-    if (play && play.friends.length < MAX_PLAYERS - 1) {
-      try {
-        const knocks = await pollRoom(r);
-        if (room !== r) return;
-        if (knocks.length) quietSince = Date.now();
-        for (const k of knocks) {
-          if (doors.has(k.id)) continue;
+    try {
+      const knocks = await pollRoom(r);
+      if (room !== r || !play) return;
+      if (knocks.length) quietSince = Date.now();
+      for (const [id, d] of [...doors]) if (!d.taken && !knocks.some((k) => k.id === id)) doors.delete(id);
+      for (const k of knocks) {
+        const known = doors.get(k.id);
+        if (known?.taken) continue;
+        if (shutOut(k)) refuse(k);
+        else if (full(play, k)) refuse(k, 'full');
+        else if (!known) {
           doors.set(k.id, k);
           // Let in once, and the two could not connect: they come back by the relay, and the host is not asked again.
           if (k.again && !cameBack.has(k.again) && letInAt.get(k.again)! > Date.now() - AGAIN_MS - LINK_MS) { cameBack.add(k.again); letIn(k.id); }
         }
-        for (const [id, d] of [...doors]) if (!d.taken && !knocks.some((k) => k.id === id)) doors.delete(id);
-        showDoor();
-        if (get().problem === 'offline') set({ problem: null });
-      } catch (err) {
-        if (whyOf(err) === 'gone') { await reopen(r); return; }
-        set({ problem: 'offline' }); // those already in play on; asked again below
       }
+      showDoor();
+      if (get().problem === 'offline') set({ problem: null });
+    } catch (err) {
+      if (whyOf(err) === 'gone') { await newCode(r); return; }
+      set({ problem: 'offline' }); // those already in play on; asked again below
     }
     await sleep(Date.now() - quietSince > 600_000 ? POLL_IDLE_MS : POLL_MS);
   }
 }
 
 const showDoor = () => {
-  const requests = [...doors.values()].filter((k) => !k.taken).map((k) => ({ id: k.id, name: cleanName([k.name.first, k.name.second]), colour: COLOURS[k.name.colour] ? k.name.colour : 0 }));
+  const requests = [...doors.values()].filter((k) => !k.taken).map((k) => ({ id: k.id, ...cardOf(k), refused: !!k.who && refusals.has(k.who) }));
   if (requests.length > get().requests.length) say('knock', requests[requests.length - 1]);
   if (requests.length || get().requests.length) set({ requests });
 };
 
-/** The room ran out while the host slept: a new code for the same world. */
-async function reopen(r: Room) {
+/** A no at the door, with the card down at once. One lost on the way is made again when the next poll brings the knock back. */
+function refuse(k: Caller, why?: 'full') {
+  if (why && doors.has(k.id)) say('noRoom', cardOf(k)); // the host saw them there
+  k.taken = true;
+  doors.set(k.id, k);
+  showDoor();
+  if (room) answerKnock(room, k, null, why).catch(() => {}).finally(() => doors.delete(k.id));
+}
+
+/** A new code for the same world, when the host asks for one or the room `r` ran out while they slept. The old code and its
+ *  link open nothing any more, for whoever has them; the friends who are in stay. */
+export async function newCode(r = room) {
+  if (!r || room !== r) return;
   try {
     const next = await openRoom();
     if (room !== r) { closeRoom(next); return; }
     room = next;
+    // A friend being let in this moment hears of it through the old room, which else runs out by itself.
+    if (![...doors.values()].some((k) => k.taken)) closeRoom(r);
     doors.clear();
-    set({ code: next.code, link: inviteLink(next.code), requests: [] });
+    refusals.clear();
+    set({ code: next.code, link: inviteLink(next.code), requests: [], problem: null });
     answerDoor(next);
-  } catch { set({ problem: 'offline' }); setTimeout(() => { if (room === r) reopen(r); }, 10_000); }
+  } catch { set({ problem: 'offline' }); setTimeout(() => newCode(r), 10_000); }
 }
 
 /** Where a friend arrives: where the host last stood on ground, so nobody arrives in the air under a glider. */
@@ -194,48 +249,65 @@ const cameBack = new Set<string>();
 
 export async function letIn(id: string) {
   const k = doors.get(id);
-  const p = play;
-  if (!k || !room || !p || p.friends.length >= MAX_PLAYERS - 1) return;
+  const r = room, p = play;
+  if (!k || k.taken || !r || !p) return;
+  if (full(p, k)) { refuse(k, 'full'); return; }
+  if (k.who) refusals.delete(k.who); // welcome after all: a later no is a first one again
   k.taken = true;
   letInAt.set(id, Date.now());
   showDoor();
-  const name = cleanName([k.name.first, k.name.second]);
+  const card = cardOf(k);
   let link: Link | null = null;
   try {
-    const relay = k.again ? (await lendRelay(room.code, k.again)).servers : null;
+    const relay = k.again ? (await lendRelay(r.code, k.again)).servers : null;
     const made = await answerLink(relay ?? STRAIGHT, k.offer);
     const to = link = made.link;
-    await answerKnock(room, k, made.answer);
+    await answerKnock(r, k, made.answer);
     await within(to.open, LINK_MS, 'link');
     letInAt.delete(id); // they are linked: this knock brings nobody back
     const hello = await within(new Promise<{ t: string } & Heard<'hello'>>((done) => { to.onMessage = (m) => { to.onMessage = null; done(m); }; }), 10_000, 'link');
     if (play !== p) { to.close(); return; }
-    if (hello.v !== SPEAKS) { to.send({ t: 'no', why: 'version' }); setTimeout(to.close, 500); return; }
-    if (p.friends.length >= MAX_PLAYERS - 1) { to.send({ t: 'no', why: 'full' }); setTimeout(to.close, 500); return; }
-    p.let(to, { name, colour: k.name.colour }, (w) => {
+    const no = hello.v !== SPEAKS || hello.g !== gameMark() ? 'version' : full(p, k) ? 'full' : null;
+    if (no) {
+      say(no === 'full' ? 'noRoom' : no, card);
+      to.send({ t: 'no', why: no });
+      setTimeout(to.close, 500);
+      return;
+    }
+    for (const old of ghosts(p, k)) p.link(old.id)?.close();
+    const first = !p.friends.length;
+    const f = p.let(to, { name: card.name, colour: k.name.colour }, (w) => {
       const st = useGameStore.getState();
-      to.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(st, { position: savePosition(st) })), at: footing(), slot: st._sessionWorldId, level: st.level });
+      const save = buildSaveData(st, { position: savePosition(st) });
+      if (first && st._sessionWorldId) keepBeforeVisit(st._sessionWorldId, save);
+      visited = true;
+      to.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(save), at: footing(), slot: st._sessionWorldId, level: st.level });
     });
+    if (k.who) inside.set(f.id, k.who);
   } catch (err) {
     link?.close();
+    if (whyOf(err) === 'gone') { if (play === p) say('wentAway', card); }
     // Not news while they may still come back by the relay.
-    setTimeout(() => { if (play === p && !cameBack.has(id)) say('missed', { name, colour: k.name.colour }); }, k.again ? 0 : 25_000);
+    else setTimeout(() => { if (play === p && !cameBack.has(id)) say('missed', card); }, k.again ? 0 : 25_000);
     console.warn('coop: a friend could not be let in', err);
   } finally { doors.delete(id); }
 }
 
 export function turnAway(id: string) {
   const k = doors.get(id);
-  if (!k || !room) return;
-  k.taken = true;
-  showDoor();
-  answerKnock(room, k, null).catch(() => {}).finally(() => doors.delete(id));
+  if (!k || k.taken) return;
+  refusals.set(id, FOR_GOOD);
+  if (k.who) refusals.set(k.who, (refusals.get(k.who) ?? 0) + 1);
+  refuse(k);
+  if (k.who && (refusals.get(k.who) ?? 0) >= FOR_GOOD) say('shut', cardOf(k));
 }
 
-/** Ask a friend who is in the world to leave it. */
+/** Ask a friend who is in the world to leave it. Under this code they do not come back. */
 export function removeFriend(id: PlayerId) {
-  const link = play?.link(id);
-  if (!link || get().role !== 'host') return;
+  const link = play?.link(id), f = play?.friends.find((x) => x.id === id);
+  if (!link || !f || get().role !== 'host') return;
+  const who = inside.get(id);
+  if (who) { refusals.set(who, FOR_GOOD); say('shut', f); }
   link.send({ t: 'bye', r: 'removed' });
   setTimeout(link.close, 200);
 }
@@ -246,14 +318,21 @@ export function closeWorld() {
   if (room) closeRoom(room);
   room = null;
   doors.clear();
+  refusals.clear();
+  inside.clear();
   play?.stop('closed');
   play = null;
   set({ role: 'solo', status: 'idle', problem: null, code: null, link: null, requests: [] });
+  const { _sessionWorldId, addNotification } = useGameStore.getState();
+  if (visited && _sessionWorldId && keptBeforeVisit()?.id === _sessionWorldId) addNotification?.('coop.putBack', 'info');
+  visited = false;
 }
 
 /* ---------- the friend ---------- */
 
 let attempt = 0;
+/** Go away from the door this browser stands at, if it stands at one. */
+let leaveTheDoor = () => {};
 
 /** A friend's world, sent and checked, and not entered yet. */
 export interface Visit {
@@ -276,49 +355,64 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
   const code = normalizeCode(asked);
   if (!code) return fail('gone');
   set({ status: 'asking', problem: null, code });
-  const { name, colour } = get().card;
+  const { name, colour } = get().card, who = readWho();
   let made: Awaited<ReturnType<typeof offerLink>> | null = null;
+  let ticket: Ticket | null = null;
+  const leave = leaveTheDoor = () => { if (ticket) leaveDoor(ticket); ticket = null; };
+  window.addEventListener('pagehide', leave);
   try {
+    gameMark(); // now, while there is a wait anyway
     let ice = STRAIGHT;
     let again: string | null = null;
-    for (;;) {
-      let answer: string | null = null;
-      let ticket: Ticket | null = null;
-      // A knock can be lost to another friend's at the same moment, so one that is gone is made once more.
-      for (let tries = 0; tries < 2 && !answer; tries++) {
-        made?.link.close();
-        made = await offerLink(ice);
-        ticket = await knock(code, { name: { first: name[0], second: name[1], colour }, offer: made.offer, again });
-        for (const until = Date.now() + WAIT_MS; Date.now() < until;) {
-          await sleep(2000);
-          if (!still()) { made.link.close(); return null; }
-          const said = await waitAnswer(ticket);
-          if (said.state === 'refused') { made.link.close(); return fail('refused'); }
-          if (said.state === 'answer') { answer = said.sdp; break; }
-          if (said.state === 'gone') break;
+    let misses = 0;
+    for (let until = Date.now() + WAIT_MS; ; await sleep(WAIT_POLL_MS)) {
+      if (!still()) { leave(); made?.link.close(); return null; }
+      if (Date.now() >= until) { leave(); made?.link.close(); return fail('noanswer'); }
+      const first = !made;
+      let said;
+      try {
+        // A knock stands two minutes, and can be lost to another friend's at the same moment: one that is gone is made again.
+        if (!ticket) {
+          made?.link.close();
+          made = await offerLink(ice);
+          ticket = await knock(code, { name: { first: name[0], second: name[1], colour }, offer: made.offer, who, again });
+          continue;
         }
+        said = await waitAnswer(ticket);
+        misses = 0;
+      } catch (err) {
+        const why = whyOf(err);
+        if (first || !why || why === 'gone' || ++misses > MISSES) throw err; // else the knock still stands
+        continue;
       }
-      if (!answer || !made || !ticket) { made?.link.close(); return fail('gone'); }
+      if (said.state === 'waiting') continue;
+      const id = ticket?.id;
+      ticket = null;
+      if (said.state === 'gone') continue;
+      if (said.state === 'refused') { made!.link.close(); return fail(said.why === 'full' ? 'full' : 'refused'); }
+      if (!still() || !id) { made!.link.close(); return null; }
       set({ status: 'linking' });
-      await made.accept(answer);
-      if (await within(made.link.open.then(() => true), LINK_MS, 'link').catch(() => false)) break;
+      await made!.accept(said.sdp);
+      if (await within(made!.link.open.then(() => true), LINK_MS, 'link').catch(() => false)) break;
       // The two networks let no straight link through: once more by the relay, if it is to be had.
-      made.link.close();
+      made!.link.close();
       if (!still()) return null;
       if (again) return fail('link');
-      const { servers, spent } = await lendRelay(code, ticket.id);
+      const { servers, spent } = await lendRelay(code, id);
       if (!servers) return fail(spent ? 'relay' : 'link');
       ice = servers;
-      again = ticket.id;
+      again = id;
+      until = Date.now() + AGAIN_MS;
     }
-    const { link } = made;
-    const reply = within(new Promise<{ t: string } & Heard<'welcome'> & Heard<'no'>>((done, lost) => {
+    const { link } = made!;
+    const reply = new Promise<({ t: string } & Heard<'welcome'> & Heard<'no'>) | null>((done) => {
       link.onMessage = (m) => { if (m.t === 'welcome' || m.t === 'no') { link.onMessage = null; done(m); } }; // the rest waits in the link
-      link.onClose = () => lost(Object.assign(new Error('link'), { kind: 'link' })); // the host gave up
-    }), 120_000, 'link'); // a big world over a slow line
-    link.send({ t: 'hello', v: SPEAKS });
-    const w = await reply;
+      link.onClose = () => done(null); // the host's page went away
+    });
+    link.send({ t: 'hello', v: SPEAKS, g: gameMark() });
+    const w = await Promise.race([reply, sleep(120_000).then(() => null)]); // a big world over a slow line
     if (!still()) { link.close(); return null; }
+    if (!w) { link.close(); return fail('lost'); }
     const world = w.t === 'welcome' && w.v === SPEAKS ? readWorldPart(w.world, SHARED_STATE) : null;
     const { id, players, state } = w;
     const { x, y, z } = isObject(w.at) ? w.at : {};
@@ -339,10 +433,11 @@ export async function joinWorld(asked: string): Promise<Visit | null> {
     const host = (Array.isArray(players) ? players : []).find((p) => p?.id === 0) ?? {};
     return { world, at: { x: at[0], y: at[1], z: at[2] }, slot: typeof w.slot === 'string' ? w.slot : null, host: { name: cleanName(host.name), colour: isInt(host.colour) ? host.colour : 0 }, enter, leave: link.close };
   } catch (err) {
+    leave();
     made?.link.close();
     console.warn('coop: could not join', err);
     return fail(whyOf(err) ?? 'link');
-  }
+  } finally { window.removeEventListener('pagehide', leave); }
 }
 
 /** The world came and could not be opened here. */
@@ -351,6 +446,7 @@ export const failJoin = (problem: Problem) => set({ status: 'idle', role: 'solo'
 /** Stop knocking. */
 export function giveUp() {
   attempt += 1;
+  leaveTheDoor();
   set({ status: 'idle', problem: null });
 }
 
@@ -365,7 +461,7 @@ export function arrive() {
 function end(why: Problem) {
   if (!play || get().role !== 'guest') return;
   window.removeEventListener('pagehide', leaveWorld);
-  play.stop('left');
+  play.stop(why);
   play = null;
   const s = useGameStore.getState();
   s.saveActiveWorld(savePosition(s));
