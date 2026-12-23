@@ -1,0 +1,71 @@
+{
+ "card": "apple  Apple Paravirtual device",
+ "stamps": false,
+ "rows": [
+  {
+   "place": "hero",
+   "w": 1280,
+   "h": 720,
+   "js": 39,
+   "wall": 142.5,
+   "plantTris": 24653320,
+   "meshTris": 6528769
+  },
+  {
+   "place": "hero",
+   "w": 1920,
+   "h": 1080,
+   "js": 37.3,
+   "wall": 170.7,
+   "plantTris": 37183192,
+   "meshTris": 6528769
+  },
+  {
+   "place": "hero",
+   "w": 2560,
+   "h": 1440,
+   "js": 38,
+   "wall": 218.1,
+   "plantTris": 47886896,
+   "meshTris": 6527107
+  },
+  {
+   "place": "wolf",
+   "w": 1920,
+   "h": 1080,
+   "js": 26.6,
+   "wall": 151.9,
+   "plantTris": 29667080,
+   "meshTris": 4583531
+  },
+  {
+   "place": "giant",
+   "w": 1920,
+   "h": 1080,
+   "js": 23.3,
+   "wall": 112.9,
+   "plantTris": 18841344,
+   "meshTris": 2952237
+  },
+  {
+   "place": "path",
+   "w": 1920,
+   "h": 1080,
+   "js": 27.3,
+   "wall": 146.4,
+   "plantTris": 29183352,
+   "meshTris": 5929580
+  },
+  {
+   "place": "right",
+   "w": 1920,
+   "h": 1080,
+   "js": 26.5,
+   "wall": 133.7,
+   "plantTris": 24729488,
+   "meshTris": 4937446
+  }
+ ],
+ "wrong": [],
+ "done": true
+}
