@@ -163,7 +163,7 @@ export class Effects {
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: RING, age: 0, life: 0.34, size: 1.1, wide: 1, r: 0.55, g: 0.95, b: 0.85, face: true });
       return;
     }
-    if (l.answer === 'parried' || l.answer === 'guarded') {
+    if (l.answer === 'parried' || l.answer === 'guarded' || l.answer === 'immune') {
       const big = l.answer === 'parried' ? 1 : 0.5;
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: STAR, age: 0, life: 0.2 * (0.6 + big * 0.5), size: 0.72 * big, wide: 1, r: 3, g: 3.5, b: 4.2, face: true });
       this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: GLOW, age: 0, life: 0.1, size: 0.4 * big, wide: 1, r: 1.3, g: 1.6, b: 2.1, face: true });

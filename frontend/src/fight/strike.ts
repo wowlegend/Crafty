@@ -23,8 +23,8 @@ export const onLanded = (f: Hear) => { hears.add(f); return () => { hears.delete
 export interface Rules {
   /** Poise it breaks at. */
   poise(f: Fighter): number;
-  /** Takes the blow off its health, and says if that killed it, or broke its footing by the game's own books. */
-  hurt(blow: Blow, to: Fighter): 'killed' | 'broke' | null;
+  /** Takes the blow off its health, and says if that killed it, broke its footing by the game's own books, or did nothing to it at all. */
+  hurt(blow: Blow, to: Fighter): 'killed' | 'broke' | 'immune' | null;
 }
 /** Whatever can bend to a blow: a body of ours, or the give laid on a recorded one. */
 interface Bends { strike(dir: Vec3, at: Vec3, force: number, fling?: 'L' | 'R'): void }
@@ -94,6 +94,8 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
     if (blow.least && (!reaction || ANSWER[blow.least].rank > ANSWER[reaction].rank) && !steel) reaction = blow.least;
     const end = rules.hurt(blow, to);
     if (end === 'killed') { answer = 'killed'; to.dead = true; if (blow.force < 4) ms = Math.min(185, ms * 1.5); }
+    const slid = end === 'immune'; // off a crust or a shell: the blade comes back, and what it met stands as it stood
+    if (slid) { answer = 'immune'; reaction = null; ms = 80; }
     if (end === 'broke') { answer = 'broke'; if (!reaction || ANSWER[reaction].rank < ANSWER.reel.rank) reaction = 'reel'; }
     // A light blow does not stop a heavy one on its way, nor any that is already landing. Once it has swung, it is open.
     const m = to.move, swings = m && to.ms < (m.live[m.live.length - 1]?.[1] ?? 0) && (m.tell === 'heavy' || to.ms > m.live[0][0] - 60);
@@ -101,9 +103,11 @@ export function strike(by: Fighter, to: Fighter, move: Move, hit: Meeting, rules
     const out = reaction && to.reaction && ANSWER[to.reaction.kind].rank > ANSWER[reaction].rank;
     let gone = 0;
     if (reaction && !out && !to.dead && !(reaction === 'flinch' && swings)) gone = react(to, reaction, own);
-    push(to, by, Math.max(0, ((blow.push ?? 0.4) * FARTHER[blow.force]) / to.mass - gone), hit);
-    bodies.to?.strike(own, at, blow.force / Math.sqrt(to.mass));
-    if (steel) { by.slide.x -= hit.dir.x * 0.2; by.slide.z -= hit.dir.z * 0.2; }
+    if (!slid) {
+      push(to, by, Math.max(0, ((blow.push ?? 0.4) * FARTHER[blow.force]) / to.mass - gone), hit);
+      bodies.to?.strike(own, at, blow.force / Math.sqrt(to.mass));
+    }
+    if (steel || slid) { by.slide.x -= hit.dir.x * 0.2; by.slide.z -= hit.dir.z * 0.2; }
   }
   // Only these two stop. One who meets several at once is not stopped by each in full.
   const share = by.met.size > 1 ? 0.55 : 1;
