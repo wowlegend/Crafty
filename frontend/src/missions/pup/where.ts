@@ -5,7 +5,7 @@ import { columnSurface } from '../../world/columnSurface.js';
 import { LAIR_SITE, landBeforeMissions } from '../../world/heightAt.js';
 import { isSeaColumn } from '../../world/oceanProfile.js';
 import { SEAL_CLEAR_M, missionSites } from '../sites.ts';
-import { findTrail, type Noise2D, type Spot, type Trail } from './trail.ts';
+import { trailSteps, type Noise2D, type Spot, type Trail } from './trail.ts';
 
 export interface PupSite extends Trail {
   /** Where its great stone stands (missions/mend): beside the hound's rest, the way it faces home. */
@@ -31,17 +31,32 @@ function besideRest(trail: Trail, ground: (x: number, z: number) => { exact: num
 
 const byNoise = new WeakMap<Noise2D, PupSite | null>();
 
+/** The search for a world's trail (trail.js trailSteps), and what it finds kept. */
+function* siteSteps(noise2D: Noise2D): Generator<void, void> {
+  const ground = (x: number, z: number) => {
+    const c = columnSurface(noise2D, Math.round(x), Math.round(z));
+    return { y: c.surfaceY, exact: c.groundY, wet: isSeaColumn(c.surfaceY) || c.river.strength > 0, cold: c.surfaceBlock === BLOCK_ID.snow };
+  };
+  const trail = yield* trailSteps(noise2D, ground, [...Object.values(missionSites(noise2D, landBeforeMissions(noise2D))) as Spot[], LAIR_SITE]);
+  byNoise.set(noise2D, trail && Object.freeze({ ...trail, seal: besideRest(trail, ground), ground: (x: number, z: number) => columnSurface(noise2D, x, z).groundY }));
+}
+
 /** The Lost Pup's place in the world of `noise2D`: trail.js findTrail's answer, with `ground(x, z)` the land's height. */
 export function pupSite(noise2D: Noise2D): PupSite | null {
-  if (!byNoise.has(noise2D)) {
-    const ground = (x: number, z: number) => {
-      const c = columnSurface(noise2D, Math.round(x), Math.round(z));
-      return { y: c.surfaceY, exact: c.groundY, wet: isSeaColumn(c.surfaceY) || c.river.strength > 0, cold: c.surfaceBlock === BLOCK_ID.snow };
-    };
-    const trail = findTrail(noise2D, ground, [...Object.values(missionSites(noise2D, landBeforeMissions(noise2D))) as Spot[], LAIR_SITE]);
-    byNoise.set(noise2D, trail && Object.freeze({ ...trail, seal: besideRest(trail, ground), ground: (x: number, z: number) => columnSurface(noise2D, x, z).groundY }));
-  }
+  if (!byNoise.has(noise2D)) for (const search = siteSteps(noise2D); !search.next().done;);
   return byNoise.get(noise2D) as PupSite | null;
+}
+
+/** Finds it a few milliseconds at a time, before anything asks. */
+export async function findPupSite(noise2D: Noise2D, sliceMs = 4): Promise<void> {
+  if (byNoise.has(noise2D)) return;
+  const search = siteSteps(noise2D);
+  for (let until = performance.now() + sliceMs; !search.next().done;) {
+    if (performance.now() < until) continue;
+    await new Promise((next) => { setTimeout(next, 0); });
+    if (byNoise.has(noise2D)) return;
+    until = performance.now() + sliceMs;
+  }
 }
 
 const CLEAR_M = 4, REST_CLEAR_M = 8;
