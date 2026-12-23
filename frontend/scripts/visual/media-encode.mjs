@@ -23,6 +23,8 @@ const FILMS = resolve(arg('films')), ART = resolve(arg('art', '/tmp/crafty-art')
 const SHADE = "190*pow(clip((Y/H-.55)/.45,0,1),1.1)*pow(clip(1-abs(X/W-.5)/.55,0,1),.75)";
 /** The lettering at the foot of the picture, `share` of its width. */
 const lettered = (share) => ({ mark: ['mark-tall', share, '(main_w-overlay_w)/2', 'main_h-overlay_h'], shade: SHADE });
+/** The same at the right of the foot, in the grass beside the one who fights. */
+const beside = { mark: ['mark-tall', 0.44, 'main_w*.54', 'main_h-overlay_h'], shade: SHADE.replace('X/W-.5', 'X/W-.76') };
 /** name: the film, its width, how hard it is squeezed (AV1 crf), the lettering over it. `still`: one picture, cut so, and
  *  where it goes. `poster`: the frame that stands for the film where nothing may move. */
 const PICTURES = {
@@ -31,15 +33,15 @@ const PICTURES = {
   'opening-day-tall': { film: 'home-day-tall', width: 800, crf: 36, ...lettered(0.8) },
   'opening-night-tall': { film: 'home-night-tall', width: 800, crf: 34, ...lettered(0.8) },
   mend: { film: 'mend', width: 1200, crf: 46, poster: 90 },
-  fight: { film: 'fight', width: 1080, crf: 48, poster: 48 },
+  fight: { film: 'fight', width: 1200, crf: 50, poster: 44 },
   family: { film: 'family', width: 1200, crf: 53 },
   'blood-moon': { film: 'blood-moon', width: 1200, crf: 44 },
   ship: { film: 'ship', width: 1200, crf: 46 },
   heroes: { film: 'heroes', width: 1200, crf: 50 },
   giant: { film: 'giant', width: 1200, crf: 46, poster: 124 },
   // What a link to the game shows (index.html), and what one to this repository does (its Settings, Social preview: uploaded by hand).
-  'link-card': { film: 'home-day', width: 1200, still: 'crop=1200:630:0:(ih-630)*.35', to: 'frontend/public/og-image.jpg', ...lettered(0.5) },
-  'social-preview': { film: 'home-day', width: 1280, still: 'crop=1280:640:0:(ih-640)*.35', to: 'docs/media/social-preview.jpg', ...lettered(0.5) },
+  'link-card': { film: 'fight', width: 1260, still: 'crop=1200:630:0:0', to: 'frontend/public/og-image.jpg', ...beside },
+  'social-preview': { film: 'fight', width: 1280, still: 'crop=1280:640:0:0', to: 'docs/media/social-preview.jpg', ...beside },
 };
 
 const ffmpeg = (...a) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a], { stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, SVT_LOG: '1' } });
