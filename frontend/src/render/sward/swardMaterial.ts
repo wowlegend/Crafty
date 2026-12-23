@@ -22,10 +22,10 @@ export class SwardMaterial extends CoverNodeMaterial {
     const away = normalize(world.sub(cameraWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz)), leaf = lie.w.greaterThan(0.95), faced = select(leaf.not().and(dot(own, away).greaterThan(0)), own.negate(), own), tall = select(leaf, float(0), lie.w.mul(1.6)); // a tree's leaf says 1 there
     // most blades end well below the longest: how high up among them this is
     const high = clamp(lie.z.mul(1.2 / 0.74), 0, 1);
-    const n = select(leaf, faced, normalize(mix(faced, vec3(0, 1, 0), mix(float(0.92), float(0.58), smoothstep(16, 60, view.z.negate()).oneMinus())))), albedo = paint.rgb.mul(paint.rgb), sap = paint.a;
+    const n = select(leaf, faced, normalize(mix(faced, vec3(0, 1, 0), mix(float(0.95), float(0.58), smoothstep(8, 40, view.z.negate()).oneMinus())))), albedo = paint.rgb.mul(paint.rgb), sap = paint.a;
     // over it stand the others: the sun comes down through them, and the sky, and in short turf there is little over anything
     // Afar it is one lawn with the ground it stands on, which has no such shade.
-    const near = smoothstep(16, 60, view.z.negate()).oneMinus(), thick = high.oneMinus().mul(smoothstep(0, 0.22, tall)).mul(near), sunny = mix(exp(thick.mul(-1.3).div(max(sun.y, 0.3))), float(1), 0.2), open = mix(mix(float(1.1), float(1.45), near), float(0.6), pow(thick, 0.7)); // in the shade the sky alone draws the blades, so their tips take more of it
+    const near = smoothstep(8, 40, view.z.negate()).oneMinus(), thick = high.oneMinus().mul(smoothstep(0.05, 0.5, tall)).mul(near), sunny = mix(exp(thick.mul(-1.2).div(max(sun.y, 0.3))), float(1), 0.28), open = mix(mix(float(1.25), float(1.45), near), float(0.72), pow(thick, 0.7)); // in the shade the sky alone draws the blades, so their tips take more of it
     const sees = clamp(lie.z, 0, 1); // a leaf: how much sky it sees through the crown
     const fx = select(leaf, vec4(sap.mul(1.5), sees.mul(0.5), mix(float(0.62), float(1.3), sees), key.mul(sees.mul(0.7).add(0.3)).mul(0.085)), vec4(sap.mul(high.mul(0.9).add(0.35)), high.mul(high).mul(0.55), open, 0));
     this.vertexNode = vec4(positionGeometry.xy, 0, 1);
