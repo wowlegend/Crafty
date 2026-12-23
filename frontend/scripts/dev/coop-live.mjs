@@ -84,6 +84,7 @@ try {
     await play().catch(async (e) => { await told(); await shot(`${side}-stuck`); throw new Error(`never got in: ${await page.getByTestId('join-problem').textContent({ timeout: 1000 }).catch(() => '') || await page.locator('body').innerText()}`, { cause: e }); });
   }
   const beside = page.waitForFunction(() => /\w/.test(document.querySelector('[data-testid="coop-party"]')?.innerText ?? ''), null, { timeout: 90000 });
+  beside.catch(() => {}); // awaited below, after the links have told
   await sleep(15000);
   await told();
   await beside;
