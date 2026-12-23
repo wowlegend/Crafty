@@ -78,8 +78,10 @@ function mergeMain() {
 
 /** The landing of a PR that edits a workflow. Same exit codes as `go --wait`. */
 async function byHand(pr, until) {
-  // The next train waits while this one's checks run; the label comes off when it lands or is red.
+  // No car leaves while the label is on; it comes off when this one lands or is red.
   api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${BY_HAND}`);
+  while (Date.now() < until && git('ls-remote', 'origin', 'refs/heads/land/car-*')) await sleep(10_000); // those that left before it
+  git('fetch', '--quiet', 'origin', 'main');
   mergeMain();
   let sha = git('rev-parse', 'HEAD');
   if (sha !== pr.head.sha) git('push', '--quiet', 'origin', 'HEAD');
