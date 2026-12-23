@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// three first, whole: the scene and the panels ask for it in parallel, one by import and one by require, and Node refuses a
+// require of a module that is still loading.
+import 'three';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, within, waitFor, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -19,8 +22,6 @@ import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 
 const seen = { showStats: undefined };
 vi.mock('../../src/GameScene', () => ({ GameScene: (p) => { seen.showStats = p.showStats; return null; } }));
-// The title's 3D diorama is a lazy R3F canvas, which throws in jsdom (no ResizeObserver) when its chunk lands.
-vi.mock('../../src/render/TitleDiorama', () => ({ TitleDiorama: () => null }));
 vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
 const ROAR = ASPECT_VERBS.find((a) => a.verb === 'roar');

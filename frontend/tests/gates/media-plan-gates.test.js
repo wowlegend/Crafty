@@ -530,13 +530,12 @@ describe('merging a re-shoot into the manifest', () => {
 });
 
 describe('the og card', () => {
-  const html = ogCardHtml({ frame: 'og-frame.png', wordmarkFont: 'data:font/woff2;base64,BBBB',
+  const html = ogCardHtml({ frame: 'og-frame.png', wordmark: 'data:image/webp;base64,BBBB',
     textFont: 'data:font/woff2;base64,CCCC', width: OG_CARD.width, height: OG_CARD.height });
 
-  it('carries the wordmark in the game\'s Lilita One, gold on ink, with the brand subtitle and the frame', () => {
-    expect(html).toContain(`>${BRAND.name}<`);
-    expect(html).toContain('Lilita One');
-    expect(html).toContain(BRAND.accent);
+  it('carries the title\'s wordmark on the ground colour, with the brand subtitle and the frame', () => {
+    expect(html).toContain('data:image/webp;base64,BBBB');
+    expect(html).toContain(`alt="${BRAND.name}"`);
     expect(html).toContain(BRAND.ground);
     expect(html).toContain(cardSubtitle());
     expect(html.match(/<img class="frame" src="og-frame\.png"/g), 'the frame is drawn by exactly one img.frame, which media.mjs checks loaded')
@@ -550,7 +549,7 @@ describe('the og card', () => {
 
   it('takes its subtitle from the brand title, capitalised, and escapes what it prints', () => {
     expect(cardSubtitle({ ...BRAND, title: 'Crafty: a voxel action-RPG in your browser' })).toBe('A voxel action-RPG in your browser');
-    expect(ogCardHtml({ frame: 'x', wordmarkFont: 'y', textFont: 'z', width: 10, height: 5,
+    expect(ogCardHtml({ frame: 'x', wordmark: 'y', textFont: 'z', width: 10, height: 5,
       brand: { ...BRAND, name: '<b>', title: 'X: a & b' } })).toContain('&lt;b&gt;');
   });
 });

@@ -4,27 +4,6 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// The game-icon set is a lazy chunk so its ~75 KB of path data stays out of the boot chunk, but the title button's
-// sword needs it by the end of the button's 0.9 s fade-in. A dynamic import is requested only once the boot chunk
-// has downloaded and run; a modulepreload in index.html starts the fetch beside the boot chunk's own.
-const GAME_ICONS_MODULE = '/src/ui/primitives/gameIcons.js';
-function preloadGameIcons() {
-    let base = '/';
-    return {
-        name: 'crafty:preload-game-icons',
-        apply: 'build',
-        configResolved(config) { base = config.base; },
-        transformIndexHtml: {
-            order: 'post',
-            handler(html, ctx) {
-                const chunk = Object.values(ctx.bundle ?? {}).find((c) => c.type === 'chunk' && c.facadeModuleId?.endsWith(GAME_ICONS_MODULE));
-                if (!chunk) throw new Error(`crafty:preload-game-icons: no chunk is built from ${GAME_ICONS_MODULE}, so there is nothing to preload`);
-                return [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `${base}${chunk.fileName}` }, injectTo: 'head' }];
-            },
-        },
-    };
-}
-
 // The world's scene is a lazy chunk (src/ui/lazyScene.js), so the browser would learn of it, of three, Rapier and the rest
 // it imports, only once the entry had arrived and run. These tags ask for them beside the entry, at low priority, so they
 // fill the line behind the title's own files. The WebGPU renderer's chunk is asked for only where the page has WebGPU, by a
@@ -70,8 +49,8 @@ export function preloadScene() {
 
 // The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is
 // the page, every file the bundle wrote under assets/ (lazy chunks and workers included), and the files of public/ a
-// page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, and the manifest and
-// icons. The CJK fonts load only once a player picks that language, and the music streams in Range requests that pass
+// page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, the title's wordmark, and
+// the manifest and icons. The CJK fonts load only once a player picks that language, and the music streams in Range requests that pass
 // through, so neither is precached.
 //
 // The version is a digest of that list, of every byte in it and of the worker itself: the page, the icons and the
@@ -97,7 +76,7 @@ const isNodeAddon = (id) => {
 const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]loaders[\\/]GLTFLoader\.js$/;
 const fontsCss = readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const BOOT_FONTS = [...new Set([...fontsCss.matchAll(/url\(\s*(?:'(\/fonts\/[^']+)'|"(\/fonts\/[^"]+)"|(\/fonts\/[^)\s]+))\s*\)/g)].map((m) => m[1] ?? m[2] ?? m[3]))];
-const PRECACHE_PUBLIC = [...BOOT_FONTS, '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
+const PRECACHE_PUBLIC = [...BOOT_FONTS, '/brand/wordmark-stone.webp', '/brand/wordmark-fire.webp', '/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
 export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLIC, workerSource = new URL('./src/pwa/sw.js', import.meta.url) } = {}) {
     const inPublic = (f) => new URL(`.${f}`, `${publicDir.href.replace(/\/?$/, '/')}`);
     const onDisk = (p) => (p instanceof URL ? fileURLToPath(p) : p);
@@ -145,7 +124,6 @@ const buildMinify = (command) => (command !== 'build' ? undefined : process.env.
 export default defineConfig(({ command }) => ({
     plugins: [
         react(),
-        preloadGameIcons(),
         preloadScene(),
         serviceWorker(),
     ],
