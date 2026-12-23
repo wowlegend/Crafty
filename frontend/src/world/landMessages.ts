@@ -4,6 +4,7 @@ import type { packMesh, packIndices } from './chunkPayload.ts';
 import type { groundMode } from './groundMode.ts';
 import type { Cover } from './loadedCover.ts';
 import type { RingSpot } from './ringSpot.ts';
+import type { TreeLeft } from './treeCut.ts';
 
 interface Cell { x: number; y: number; z: number }
 interface ChunkAt { cx: number; cz: number }
@@ -23,11 +24,24 @@ export type ToLand =
   | { type: 'update_block'; payload: ChunkAt & Cell & { blockType: number; seq?: number; source?: Breaker; drop?: Drop } }
   /** A batch, answered by `cells_edited` under its `id`: a block fills only air or water, a removal takes only a block. */
   | { type: 'edit_cells'; payload: { id: number; blockType: number; cells: readonly (Cell & { seq?: number })[] } }
+  /** The last blow on the tree, or on the stump, whose trunk stands in this column of the chunk: answered by `tree_felled`. */
+  | { type: 'fell'; payload: ChunkAt & { x: number; z: number; source?: Breaker } }
   /** What friends changed, [x, y, z, block]; null puts a cell back as the world made it. */
   | { type: 'friend_edits'; payload: { cells: [x: number, y: number, z: number, block: number | null][] } }
   /** Another world: its seed and its edits, [cx, cz, cell, block]. */
   | { type: 'load_modifications'; payload: { seed?: number; ring?: RingSpot; modifications: [cx: number, cz: number, index: number, block: number][] } };
 
+/** A tree that is down, or a stump that is out, whoever and whatever took it (world/treeCut.ts). */
+export interface FelledTree extends Cell {
+  /** Its kind's number and its seed, as in a chunk's `trees`; x, y, z the middle of its foot. */
+  kind: number; seed: number;
+  was: TreeLeft; left: TreeLeft;
+  /** The cells of wood and of leaves that went with it. */
+  wood: number; leaves: number;
+  /** The cells the blow itself cut, for the record: the rest follows from them. */
+  cells: [x: number, y: number, z: number][];
+  source?: Breaker;
+}
 export interface BrokenBlock extends Cell { blockType: number; color: string; source?: Breaker; drop?: Drop }
 
 /** A chunk as the page draws it, stands on it and dresses it. */
@@ -37,7 +51,7 @@ export interface ChunkMesh extends ChunkAt, ReturnType<typeof packMesh> {
   /** The parts it left out because the page holds them (world/chunkStreamer.ts keepUnchanged). */
   kept: ChunkPart[];
   cover?: Cover | null;
-  /** Its standing trees (world/treeSpots.ts). */
+  /** Its trees and stumps (world/treeSpots.ts). */
   trees?: Float32Array;
   /** What of its trees and stones a body meets. */
   treeShape?: { positions: Float32Array; indices: ReturnType<typeof packIndices> } | null;
@@ -50,6 +64,7 @@ export type FromLand =
   | { type: 'block_broken'; payload: BrokenBlock }
   /** `applied`: which of the batch's cells changed, by index. */
   | { type: 'cells_edited'; payload: { id: number; applied: number[]; broken: BrokenBlock[] } }
+  | { type: 'tree_felled'; payload: FelledTree }
   | { type: 'chunk_mesh'; payload: ChunkMesh };
 
 /** The worker as the page holds it. */

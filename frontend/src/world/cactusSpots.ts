@@ -34,3 +34,15 @@ export function standingCacti(blocks: Uint8Array, records: readonly CactusRecord
   }
   return { spots, drawn, shape };
 }
+
+/** A cactus cut anywhere ends there: the cells over the first that is gone leave `blocks`, but for what a player has put there. Answers their heights. */
+export function settleCactus(blocks: Uint8Array, rec: CactusRecord, edits: ReadonlyMap<number, number> | null | undefined) {
+  const out: number[] = [];
+  let cut = !!edits && edits.get(voxelIndex(rec.x, rec.y - 1, rec.z)) === 0;
+  for (let c = 0; c < rec.cells; c++) {
+    const i = voxelIndex(rec.x, rec.y + c, rec.z);
+    if (blocks[i] !== CACTUS || edits?.has(i)) cut = true;
+    else if (cut) { blocks[i] = 0; out.push(rec.y + c); }
+  }
+  return out;
+}
