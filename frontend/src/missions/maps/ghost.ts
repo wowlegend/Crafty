@@ -36,7 +36,7 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
 }) {
   const hull: Hull = newHull({ x: 0, z: 0, yaw: 0 });
   const keys: HelmKeys = {};
-  let up = false, volley: Volley | null = null, flown = 0, judged = true, rest = FIRST_S, minding = false, metAt = -Infinity;
+  let up = false, volley: Volley | null = null, flown = 0, judged = true, rest = FIRST_S, minding = false, met = false, metAt = -Infinity;
   let reelAt = -Infinity, sunkAt = -Infinity, ramAt = -Infinity, sungAt = 0, count = 0;
   let shots: Spot[] = [];
   const seen = new Map<unknown, Mark & { at: number }>();
@@ -91,6 +91,9 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
     } else if (mine && nearestShot(shots, mine) < 16) s.triggerCameraShake?.(0.18);
   };
 
+  /** Whether this page's own player is in the duel: each hears her howl and is told how to fight her on their own screen. */
+  const mindsMe = () => { const p = players()[0]; return up && minding && Math.hypot(p.x - hull.x, p.z - hull.z) < MINDS_M + 10; };
+
   /** Whether a place is on her, `slack` metres about her. */
   const meets = (p: Vec, slack = 0.6) => {
     if (!up || sunkAt > -Infinity) return false;
@@ -137,7 +140,7 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
     }
     let prey: Mark | null = null, best = MINDS_M;
     for (const m of sailors()) { const d = Math.hypot(m.x - hull.x, m.z - hull.z); if (d < best) { best = d; prey = m; } }
-    if (prey && !minding) { rest = Math.max(rest, FIRST_S); metAt = now(); sound('ghostHowl', hull, 1, 220); }
+    if (prey && !minding) rest = Math.max(rest, FIRST_S);
     minding = !!prey;
     steer(hull, at, prey, deep, keys);
     stepSail(hull, keys, waters, dt);
@@ -157,14 +160,15 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
       if (!up) return null;
       const v = volley && !judged ? volley : null;
       return [hull.x, hull.y, hull.z, hull.yaw, hull.pitch, hull.roll, hull.vx, hull.vz, hull.set,
-        ...(v ? [v.n, v.at.x, v.at.z, v.at.vx, v.at.vz, v.from.x, v.from.z, v.shots] : [-1, 0, 0, 0, 0, 0, 0, 0])];
+        ...(v ? [v.n, v.at.x, v.at.z, v.at.vx, v.at.vz, v.from.x, v.from.z, v.shots] : [-1, 0, 0, 0, 0, 0, 0, 0]), minding ? 1 : 0];
     },
     put(pose, age) {
       if (leadsWorld()) return;
       up = !!pose;
       if (!pose) return;
-      const [x, y, z, yaw, pitch, roll, vx, vz, set, n, ax, az, avx, avz, fx, fz, many] = pose;
+      const [x, y, z, yaw, pitch, roll, vx, vz, set, n, ax, az, avx, avz, fx, fz, many, minds] = pose;
       Object.assign(hull, { x: x + vx * age, y, z: z + vz * age, yaw, pitch, roll, vx, vz, set });
+      minding = minds === 1;
       if (n < 0 || n === volley?.n) return;
       fire({ n, at: { x: ax, z: az, vx: avx, vz: avz }, from: { x: fx, z: fz }, shots: Math.min(8, Math.max(1, many | 0)) });
     },
@@ -174,7 +178,7 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
     hull,
     /** Whether she is afloat here, or going under. */
     shown: () => up || (now() - sunkAt) / 1000 < SINK_S,
-    fighting: () => up && minding,
+    fighting: mindsMe,
     metAt: () => metAt,
     meets,
     strike,
@@ -194,6 +198,9 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
     step(dt: number) {
       if (!(dt > 0)) return;
       if (leadsWorld()) sail(dt);
+      const mine = mindsMe();
+      if (mine && !met) { metAt = now(); sound('ghostHowl', hull, 1, 220); }
+      met = mine;
       if (up) collide();
       if (!judged) { flown += dt; if (flown >= FLIGHT_S) land(); }
     },
@@ -206,7 +213,7 @@ export function makeGhost({ getState, now, reef, ship, blows, blow }: {
       if (up) { sunkAt = now(); sound('ghostSink', hull, 1, 260); }
       volley = null; judged = true; up = false;
     },
-    reset() { up = false; volley = null; judged = true; minding = false; reelAt = sunkAt = ramAt = metAt = -Infinity; rest = FIRST_S; seen.clear(); landed.length = 0; },
+    reset() { up = false; volley = null; judged = true; minding = met = false; reelAt = sunkAt = ramAt = metAt = -Infinity; rest = FIRST_S; seen.clear(); landed.length = 0; },
   };
 }
 export type Ghost = ReturnType<typeof makeGhost>;
