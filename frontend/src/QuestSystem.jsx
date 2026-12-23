@@ -13,7 +13,7 @@ import { isTouchUIMode } from './input/touchDevice';
 import { Panel, Icon, Toast } from './ui/primitives/index.js';
 import { useT, tIn } from './i18n/i18n.js';
 import { questTitle, questDescription, questTitleVar } from './game/questText.js';
-import { useStoryTasks } from './ui/storyTasks.js';
+import { useStoryTasks } from './ui/storyTasks.ts';
 import { rewardParts } from './game/rewardNotice.js';
 import { LOOT_TABLES, CHEST_LOOT } from './data/lootTables.js';
 import { zoneTier } from './world/zoneTier.js';

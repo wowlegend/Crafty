@@ -27,6 +27,7 @@ import { SPINE_VIEWS } from './questSpineViews.jsx';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world';
+import { seaWholeHere } from '../sea/seaClear.js';
 import { Vector3 } from 'three';
 import { simStream } from '../game/simRandom.js';
 
@@ -101,6 +102,7 @@ export function installNight() {
     spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
     mobs: () => mobsQuery.entities,
     rng: simStream('guardians'),
+    built: (x, z) => !seaWholeHere(x, z), // the worker makes no room under the pirate sea
   });
   setInterval(() => {
     if (isWorldFrozenNow() || !leadsWorld()) return;

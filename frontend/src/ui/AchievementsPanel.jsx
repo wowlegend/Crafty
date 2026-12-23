@@ -2,7 +2,7 @@ import React from 'react';
 import { m } from 'framer-motion';
 import { Panel, Button, Icon, Modal } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
-import { named } from '../i18n/names.js';
+import { named } from '../i18n/names.ts';
 import './panels/panelStrings.js';
 
 // The Journal's feats tab: the achievements and the run's stats. An on-demand panel, so it rides the lazy panel chunk

@@ -13,7 +13,7 @@ import { useActiveInput } from '../../input/useActiveInput';
 import { isTouchDevice } from '../../input/touchDevice';
 import { GameMethods } from '../../GameMethods';
 import { useGameSounds } from '../../SoundManager';
-import { colourHex, nameText } from '../names.js';
+import { colourHex, nameText } from '../names.ts';
 import { arrive, currentPlay, emote, goHome, letIn, ping, turnAway, useCoop } from '../session.js';
 import { EMOTES, EMOTE_KINDS } from './emotes.js';
 import { COOP_STRINGS } from './coopStrings.js';

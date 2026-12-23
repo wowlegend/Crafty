@@ -1,6 +1,6 @@
 // zhStrings.js — the zh-CN table: a chunk of its own, fetched when the locale flips to zh-CN (store setLocale, through
 // strings.js loadZhStrings), so an English player never downloads it. Its keys are en's (tests/i18n/i18n.test.js).
-import { ZH_NAMES } from './zhNames.js';
+import { ZH_NAMES } from './zhNames.ts';
 
 export const ZH_STRINGS = {
   ...ZH_NAMES,
@@ -26,6 +26,9 @@ export const ZH_STRINGS = {
   'notice.siege.intensifies': '第 {n} 夜：围攻愈演愈烈，坚守到黎明！',
   'notice.siege.ferocious': '第 {n} 夜：凶猛的围攻来袭，坚守到黎明！',
   'notice.siege.relentless': '第 {n} 夜：无休无止的围攻在咆哮，坚守到黎明！',
+  'notice.tip.loop': '白天建造，夜里守住围攻。击败怪物，解锁强大的化身之力。',
+  'notice.tip.goal': '你的目标：前往边境的神龛，再去世界边缘击碎凋敝之心。跟着罗盘走。',
+  'notice.tip.dodge': '在敌人扑来的瞬间闪避（Shift）：完美闪避会让它踉跄，你接下来的几击更重。',
   'notice.dawn': '黎明破晓！你熬过了这一夜！',
   'notice.dawnReward': '黎明！+{xp} 经验，+{coins} 金币，{item}！',
   'notice.listSep': '、',
@@ -64,9 +67,9 @@ export const ZH_STRINGS = {
   'boss.weakened1': '已被 1 座重燃的神龛削弱',
   'boss.weakenedN': '已被 {n} 座重燃的神龛削弱',
   'notice.aspect.roar': 'WILDHEART 已解锁：按 {key} 咆哮',
-  'notice.aspect.grab': 'VOIDHAND 已解锁：按 {key} 抓取并投掷',
-  'notice.aspect.snare': 'SOULBIND 已解锁：按 {key} 束缚与融合',
-  'notice.aspect.imbue': 'ELEMANCER 已解锁：按 {key} 为法术灌注',
+  'notice.aspect.grab': '新能力！看着怪物按 {key} 把它举起来。攻击把它扔出去，施法把它砸下来。',
+  'notice.aspect.snare': '新能力！先削弱怪物，再对它按住 {key}，它就会为你而战。',
+  'notice.aspect.imbue': '新能力！按 {key} 再施法：火焰召来陨石，冰召来冻结，闪电召来风暴，奥术召来黑洞。',
   'ui.level': '等级 {n}',
   'ui.locale': 'EN',
   'ui.backpack': '道具栏',
@@ -296,6 +299,7 @@ export const ZH_STRINGS = {
   'deny.noRoom': '这里太窄，变不了身',
   'deny.oldStone': '古老的石头，镐子留不下一点痕迹。',
   'deny.crustedStone': '墙上爬满了活的硬壳。镐子没用，得靠更响的东西。',
+  'deny.towerSheds': '塔会翻转，放在这里的东西都待不住。',
   'talent.points': '天赋点',
   'talent.respec': '重置天赋',
   'talent.respecHint': '退还已投入的全部天赋点，重新加点。',

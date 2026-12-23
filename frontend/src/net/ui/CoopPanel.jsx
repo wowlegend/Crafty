@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.js';
 import { Button, Icon, Modal, Panel } from '../../ui/primitives/index.js';
-import { colourHex, nameText } from '../names.js';
+import { colourHex, nameText } from '../names.ts';
 import { closeWorld, goHome, letIn, openWorld, removeFriend, turnAway, useCoop } from '../session.js';
 import { normalizeCode } from '../signal.js';
 import { isTouchDevice } from '../../input/touchDevice';

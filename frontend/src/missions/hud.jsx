@@ -8,6 +8,7 @@ import { useHudMode, cardPlace } from '../ui/hudLayout.js';
 import { missionRuns } from './live.js';
 
 const CARD_MS = 9000;
+const ASK = 'rematch.ask'; // among the missions' own words (strings.js)
 
 export function MissionCard() {
   const t = useT();
@@ -38,9 +39,19 @@ export function MissionObjective() {
   const t = useT();
   const id = useGameStore((s) => s.missionHere);
   const key = useGameStore((s) => (s.missionHere && s.worldBlocks ? missionRuns()?.[s.missionHere]?.goal() : null));
+  const stone = useGameStore((s) => s.callStone);
   const [kept] = useState(() => ({ key: null }));
   if (key) kept.key = key;
   const line = key || kept.key;
+  if (stone && !key) {
+    const { key: name, vars } = typeof stone.name === 'string' ? { key: stone.name } : stone.name;
+    return (
+      <span data-testid="mission-objective" data-call-stone={stone.id} className="min-w-0 text-xs leading-snug">
+        <span className="font-bold text-text">{t(name, vars)}</span>
+        <span className="text-text-muted">{' \u00B7 '}{t(ASK, { n: stone.tier })}</span>
+      </span>
+    );
+  }
   if (!id || !line) return null;
   return (
     <span data-testid="mission-objective" data-mission-goal={line} className="min-w-0 text-xs leading-snug">

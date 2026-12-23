@@ -4,7 +4,7 @@ import { useGameStore, EQUIPMENT_STATS } from '../store/useGameStore';
 import { useShallow } from 'zustand/react/shallow';
 import { BLOCK_TYPES } from '../world/Blocks';
 import { useT } from '../i18n/i18n.js';
-import { itemName as nameOf } from '../i18n/names.js';
+import { itemName as nameOf } from '../i18n/names.ts';
 import { Panel, Button, Slot, Icon, SpellRing, Slider, Modal, Toast } from './primitives/index.js';
 import { Grid, Square, Layers, Grid3x3, Box, Trash2, Map as MapIcon } from 'lucide-react';
 import { getItemRarity } from '../data/items.js';

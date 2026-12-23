@@ -1,7 +1,7 @@
-// passesOff.js — switch named post passes off in the live composer, for the lookbook's whole-frame differential
-// (scripts/visual/lookbook.mjs --passes; plan docs/superpowers/plans/2026-10-28-crafty-w2i-passes.md). The set comes
-// from the lookbook seam (render/lookbookState.js lookbookPassesOff, which render/lookbookSeam.js writes) and is empty
-// for every player, so for them this is a loop over a handful of passes that finds nothing to do.
+// passesOff.js — switch named post passes off in the live composer, for a spec that must see a frame without one of them
+// (the dev bridge's passesOff hook: the feedback-grammar E2E reads a hit with bloom off). The set lives in
+// render/lookbookState.js and is empty for every player, so for them this is a loop over a handful of passes that finds
+// nothing to do.
 //
 // "Off" has to cost what a deletion would on the GPU, so an effect is switched off in both places its work lives: its
 // blend function goes to SKIP, which postprocessing 6.39.5 leaves out of the merged shader (EffectPass.updateMaterial)
@@ -18,17 +18,6 @@ const EFFECTS = {
   grade: ['HueSaturationEffect', 'BrightnessContrastEffect'],
   vignette: ['VignetteEffect'],
 };
-/** Every name the seam accepts: the effects above and the Sun billboard (render/Sun.jsx reads that one). */
-export const LOOKBOOK_PASS_NAMES = Object.freeze([...Object.keys(EFFECTS), 'sun'].sort());
-
-/** The postprocessing effect names a set of LOOKBOOK_PASS_NAMES switches off, sorted: what the composer's chain must
- *  show skipped while they are off. 'sun' is a mesh, not an effect, and adds none. */
-export function lookbookEffectNames(names) {
-  const out = new Set();
-  for (const n of names) for (const e of EFFECTS[n] || []) out.add(e);
-  return [...out].sort();
-}
-
 const NOOP_UPDATE = () => {};
 
 function offNamesOf(effect, off) {
@@ -52,8 +41,8 @@ function restore(obj, held) {
 }
 
 /**
- * Bring the composer's effects in line with `off` (a Set of LOOKBOOK_PASS_NAMES). `state` holds what each switched-off
- * effect had, so it is restored exactly; keep one per composer. Write-on-change.
+ * Bring the composer's effects in line with `off` (a Set of EFFECTS' names, and 'sun', which render/Sun.jsx reads).
+ * `state` holds what each switched-off effect had, so it is restored exactly; keep one per composer. Write-on-change.
  * @returns {boolean} true when anything changed
  */
 export function applyPassesOff(composer, off, state) {

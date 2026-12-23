@@ -12,7 +12,7 @@
 // are read from the ground (render/BossEntity.jsx decals; DECISIONS 2026-10-30 item 124).
 import { STRINGS } from '../i18n/strings.js';
 import { t as translate } from '../i18n/i18n.js';
-import { itemName, named } from '../i18n/names.js';
+import { itemName, named } from '../i18n/names.ts';
 
 /** How long a toast is on screen, ms; a repeat inside it is dropped (the dedupe window is one toast's life). */
 export const TOAST_MS = 4000;

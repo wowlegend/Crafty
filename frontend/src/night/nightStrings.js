@@ -83,7 +83,7 @@ export const NIGHT_STRINGS = {
     'notice.lightHearth': '老派克：门口有僵尸！打倒它，它的火会点燃火塘。',
     'notice.firstBrute': '大地在颤抖。是苔藓巨兽！它举起拳头时闪避，然后反击。',
     'notice.firstCrate': '它掉落了一个武器箱！快去捡起来。',
-    'notice.healerBusy': '{who} 无法在战斗中为你疗伤。等战斗平息再来。',
+    'notice.healerBusy': '{who}无法在战斗中为你疗伤。等战斗平息再来。',
     'notice.hearthDoused': '火塘熄灭了。清开火盆旁的敌人，再对话（G）重新点燃。',
     'notice.hearthRelit': '火塘重新燃起。',
     'notice.hearthHeld': '火塘守住了整整一夜。',

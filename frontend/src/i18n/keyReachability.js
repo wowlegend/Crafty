@@ -64,7 +64,7 @@ export function stripComments(src) {
  */
 export function dynamicPrefixes(sources) {
   const out = new Set();
-  const re = /(?<![A-Za-z0-9_$])(?:t\(|named\(t,)\s*`([^`$]*)\$\{/g; // named(t, `quest.${id}`, ...) is i18n/names.js
+  const re = /(?<![A-Za-z0-9_$])(?:t\(|named\(t,)\s*`([^`$]*)\$\{/g; // named(t, `quest.${id}`, ...) is i18n/names.ts
   for (const src of sources) for (const m of src.matchAll(re)) if (m[1]) out.add(m[1]);
   return [...out];
 }

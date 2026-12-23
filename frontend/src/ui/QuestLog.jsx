@@ -3,7 +3,7 @@ import { Modal, Panel, Icon, Button } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { questTitle, questDescription, questGiver, questLore } from '../game/questText.js';
-import { useStoryTasks } from './storyTasks.js';
+import { useStoryTasks } from './storyTasks.ts';
 
 // The Journal's Quests tab (J): what the story asks and the mission in hand, whole, then each counter quest with its giver,
 // what they said (game/questLore.js), its objective and its count. It is only read: a quest claims itself.
