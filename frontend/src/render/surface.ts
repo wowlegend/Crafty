@@ -11,6 +11,7 @@ const KINDS = {
   tiles: { tile: 2.4, bump: 1, rough: 0.55, metal: 0 },
   marble: { tile: 2.2, bump: 0.8, rough: 0.32, metal: 0 },
   rock: { tile: 2.4, bump: 1.3, rough: 0.85, metal: 0 },
+  worn: { tile: 2.2, bump: 0.9, rough: 0.84, metal: 0 },
   metal: { tile: 1.3, bump: 0.8, rough: 0.34, metal: 0.85 },
   wood: { tile: 1.1, bump: 1, rough: 0.6, metal: 0 },
   bark: { tile: 1.4, bump: 1.2, rough: 0.95, metal: 0 },
