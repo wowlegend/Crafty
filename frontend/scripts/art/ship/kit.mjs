@@ -35,7 +35,7 @@ export function plank(colour, spread = 0.1, shade = 1) {
 const pingpong = (x) => { const t = Math.abs(x) % 2; return t > 1 ? 2 - t : t; };
 
 export class Mesh {
-  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; this.keep = []; }
+  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; this.keep = []; this.open = []; }
   get count() { return this.p.length / 3; }
   /** u in metres along the stuff, k 0..1 across its row. */
   vert(p, n, s, u, k, shade = 1) {
@@ -59,6 +59,7 @@ export class Mesh {
   add(o, m = null, bend = null) {
     const at = this.count, p = v3(), n = v3();
     if (o.whole) this.keep.push([at, at + o.count]);   // carved work, thinned already
+    for (const [a, z] of o.wide ? [[0, o.count]] : o.open) this.open.push([at + a, at + z]);   // broad faces with corners only at their rim: the rim's shade is not theirs
     const nm = m ? new THREE.Matrix3().getNormalMatrix(m) : null;
     const flip = m && m.determinant() < 0;
     for (let k = 0; k < o.count; k++) {
