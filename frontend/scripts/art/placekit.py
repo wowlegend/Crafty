@@ -355,7 +355,7 @@ class Kit:
         return bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
 
     # Finish ------------------------------------------------------------------------------------------------------------
-    def arrays(self, ground=True, rays=40, reach=4.0, shade=(0.40, 0.44, 0.60), ao_power=1.0, seat=1.2):
+    def arrays(self, ground=True, rays=40, reach=4.0, shade=(0.50, 0.53, 0.68), ao_power=1.0, seat=1.2):
         """The model as arrays: position, normal, colour (linear, with the shade in it), occlusion, fx and the index."""
         tris, owner = [], []
         V, o = [], 0

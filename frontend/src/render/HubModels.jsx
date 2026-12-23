@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { HEARTH_Y } from '../world/homeAnchor.js';
 import { HUB_FIRE, HUB_BUILDINGS } from '../world/hubLayout.js';
@@ -46,14 +47,22 @@ export async function loadVillageModels(load = loadPlace) {
   return out;
 }
 
-/** A teardrop 1 high standing on its fat end, u round it and v up it. */
+// Where the fire's tongues stand on its bed: [x, z, size, time], the tall one in the middle.
+const TONGUES = [[0, 0, 1, 0], [0.30, 0.10, 0.66, 1.9], [-0.27, 0.16, 0.6, 3.7], [0.05, -0.31, 0.63, 5.2], [-0.16, -0.2, 0.74, 7.7], [0.17, 0.29, 0.52, 9.1]];
+/** The fire's tongues in one geometry: teardrops 1 high standing on their fat ends, u round each and v up it. */
 function flameGeometry() {
   const pts = [];
-  for (let i = 0; i <= 14; i++) {
-    const v = i / 14;
-    pts.push(new THREE.Vector2(0.5 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.52)), 0.8) * (1 - 0.35 * v) + 0.0005, v));
+  for (let i = 0; i <= 13; i++) {
+    const v = i / 13;
+    pts.push(new THREE.Vector2(0.36 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.48)), 0.85) * (1 - 0.45 * v) + 0.0005, v));
   }
-  return new THREE.LatheGeometry(pts, 22);
+  const one = new THREE.LatheGeometry(pts, 16);
+  const n = one.getAttribute('position').count;
+  return mergeGeometries(TONGUES.map((t) => {
+    const g = one.clone();
+    g.setAttribute('tongue', new THREE.BufferAttribute(new Float32Array(n * 4).map((_, i) => t[i % 4]), 4));
+    return g;
+  }));
 }
 
 /** `n` quads for the smoke or the sparks: from each of `mouths` ([{ p, size }]) in turn. */
@@ -85,7 +94,7 @@ function Fire({ smoke }) {
     const flame = flameGeometry();
     if (!kit) return { flame, outer: new THREE.MeshBasicMaterial({ color: '#FF8A2A', toneMapped: false }) };
     const at = [{ p: new THREE.Vector3(HUB_FIRE.x, PAD_TOP + 0.5, HUB_FIRE.z), size: 1 }];
-    return { flame, outer: kit.flame(0), heart: kit.flame(1), sparks: puffGeometry(at, 22), sparkMat: kit.embers(), puffs: smoke.length ? puffGeometry(smoke, 13) : null, puffMat: kit.smoke() };
+    return { flame, outer: kit.flame(0), heart: kit.flame(1), sparks: puffGeometry(at, 22), sparkMat: kit.embers(), puffs: smoke.length ? puffGeometry(smoke, 22) : null, puffMat: kit.smoke() };
   }, [smoke]);
   useEffect(() => () => { for (const x of Object.values(made)) x?.dispose?.(); }, [made]);
   const tongue = useRef(null);
@@ -93,8 +102,8 @@ function Fire({ smoke }) {
   return (
     <>
       <group ref={tongue} position={[HUB_FIRE.x, PAD_TOP + 0.38, HUB_FIRE.z]}>
-        <mesh name="hearth-flame" geometry={made.flame} material={made.outer} scale={[1.75, 2.35, 1.75]} frustumCulled={false} />
-        {made.heart && <mesh geometry={made.flame} material={made.heart} scale={[1.05, 1.45, 1.05]} frustumCulled={false} />}
+        <mesh name="hearth-flame" geometry={made.flame} material={made.outer} scale={[1.9, 2.5, 1.9]} frustumCulled={false} />
+        {made.heart && <mesh geometry={made.flame} material={made.heart} scale={[1.25, 1.55, 1.25]} frustumCulled={false} />}
       </group>
       {made.sparks && <mesh name="hearth-sparks" geometry={made.sparks} material={made.sparkMat} />}
       {made.puffs && <mesh name="village-smoke" geometry={made.puffs} material={made.puffMat} renderOrder={3} />}
