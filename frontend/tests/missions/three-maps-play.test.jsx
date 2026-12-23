@@ -273,6 +273,8 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
   it('the secret islands: each hoard opens once, dyes the sails, and a player left ashore can whistle for the ship', () => {
     const w = spots();
     for (let i = 0; i < 5; i++) {
+      // The two nearest the giant are sailed to from its sand, where its own story has the player.
+      if (i === 1 || i === 2) { land(w.isle('sleeper').land.shore, 1.2); expect(S().missionHere).toBe('giant'); }
       land(w.hoards[i], 1.5);
       expect(Math.hypot(me().x - w.hoards[i].x, me().z - w.hoards[i].z)).toBeLessThan(3.4);
       const coins = S().coins;
@@ -281,13 +283,14 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
       expect(S().coins).toBeGreaterThan(coins);
       expect(record().sail).toBe(i + 1);
     }
-    const isle = w.isle('secret5');
-    land(isle.land.shore, 1.2);
-    expect(goal()).toBe('mission.maps.go.whistle');
-    expect(p.methods.mission.offer()).toBe('act.whistle');
-    use();
-    seconds(0.3);
-    expect(Math.hypot(ship().hull().x - me().x, ship().hull().z - me().z)).toBeLessThan(25);
+    for (const id of ['secret5', 'sleeper', 'secret5']) {
+      land(w.isle(id).land.shore, 1.2);
+      if (id !== 'sleeper') expect(goal()).toBe('mission.maps.go.whistle');
+      expect(p.methods.mission.offer(), id).toBe('act.whistle');
+      use();
+      seconds(0.3);
+      expect(Math.hypot(ship().hull().x - me().x, ship().hull().z - me().z), id).toBeLessThan(25);
+    }
     expect(goal(), 'nothing is left to say').toBe(null);
     // Whatever she wears, the captain will change it, and she is brought home to him if she is not there.
     const c = w.captain;
