@@ -37,7 +37,7 @@ export function readPosition(p) {
 }
 
 /**
- * Choose the up-to-8 world positions the grass should bend around: the player first, then mobs.
+ * Choose the up-to-8 world positions the grass should bend around: the player first, then the mobs nearest them.
  *
  * Pure — no THREE, no store, no ECS import — so the selection is node-testable. The caller writes the
  * result into the uniform's Vector3 slots.
@@ -51,10 +51,15 @@ export function collectBendSources(playerPos, mobs) {
   const player = readPosition(playerPos);
   if (player) out.push([player.x, player.y, player.z]);
 
+  const near = [];
   for (const m of mobs || []) {
-    if (out.length >= BEND_SLOTS) break;
     const p = readPosition(m && m.position);
-    if (p) out.push([p.x, p.y, p.z]);
+    if (p) near.push([p.x, p.y, p.z, player ? (p.x - player.x) ** 2 + (p.z - player.z) ** 2 : near.length]);
+  }
+  near.sort((a, b) => a[3] - b[3]);
+  for (const [x, y, z] of near) {
+    if (out.length >= BEND_SLOTS) break;
+    out.push([x, y, z]);
   }
 
   while (out.length < BEND_SLOTS) out.push([INACTIVE, INACTIVE, INACTIVE]);
