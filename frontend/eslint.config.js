@@ -4,7 +4,6 @@
 // the line, in the commit hook. Add one when a mistake has happened twice and a selector can see it; put the fix in its
 // message. Delete one that has only ever flagged good code.
 import globals from 'globals';
-import reactPlugin from 'eslint-plugin-react';
 
 // Mistakes that throw or silently do nothing. An undefined name shipped four crashes (a symbol left behind by a file
 // split), and the build does not catch it.
@@ -119,15 +118,10 @@ const NO_OP_STUB = (() => {
 export default [
   {
     files: ['src/**/*.{js,jsx}'],
-    plugins: { react: reactPlugin },
     languageOptions: language(),
-    settings: { react: { version: '19.0' } },
     rules: {
       ...BUGS,
-      'react/jsx-no-undef': 'error',
-      'react/jsx-uses-vars': 'error',
-      'react/jsx-uses-react': 'error',
-      'no-unused-vars': ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_', ignoreRestSiblings: true }],
+      'no-unused-vars': ['error', { varsIgnorePattern: '^(_|React$)', argsIgnorePattern: '^_', ignoreRestSiblings: true }],
     },
   },
   {

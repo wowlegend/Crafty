@@ -83,6 +83,12 @@ function HoldBarSlot() {
   return Bar ? <Bar /> : null;
 }
 
+// A mission's card (missions/hud.jsx): what was just won or woken, for a few seconds.
+function MissionCardSlot() {
+  const Card = useGameStore((s) => (s.missionCard ? s.missionViews?.Card : null));
+  return Card ? <Card /> : null;
+}
+
 // The quest spine's dialogue card (W3-B): the night chunk's (night/questSpineViews.jsx), mounted only while it shows.
 function SpineCardSlot() {
   const Card = useGameStore((s) => (s.spineCard ? s.spineViews?.Card : null));
@@ -446,6 +452,7 @@ export function HUD({
       <DamageDirection />
       <HoldBarSlot />
       <SpineCardSlot />
+      <MissionCardSlot />
       <WindupChevronsSlot />{/* combat-stance Task 7: a chevron at the edge for a windup off screen; ticker-driven, refs only */}
       <UISounds />
       <AspectHintToast live={isPointerLocked && gameSystems.isAlive && isWorldBuilt} />

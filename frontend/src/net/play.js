@@ -11,6 +11,7 @@ import { encodeState, decodeState, mobRoom, newer, P } from './codec.js';
 import { cleanName, COLOURS } from './names.js';
 import { me, setFriends } from './players.js';
 import { setNetRole } from './role.js';
+import { worldNow } from '../game/worldClock.js';
 import { createMobSync } from './mobSync.js';
 import { createWorldSync } from './worldSync.js';
 
@@ -118,7 +119,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     const mine = selfPacket();
     const at = me();
     const state = (peer, players) => {
-      const buf = encodeState({ seq, time: now, origin: peer.all ? at : peer, players, mobs: mobs.snapshot(peer, mobRoom(players.length)) });
+      const buf = encodeState({ seq, time: now, world: worldNow(), origin: peer.all ? at : peer, players, mobs: mobs.snapshot(peer, mobRoom(players.length)) });
       links.get(peer.id)?.link.sendFast(buf);
     };
     seq = (seq + 1) & 0xffff;
@@ -197,6 +198,7 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       return;
     }
     for (const p of s.players) { const f = friend(p.id); if (f) hearPlayer(f, p, s.time, now); }
+    mobs.leaderClock(s.world);
     mobs.onState(0, s.mobs);
   }
 

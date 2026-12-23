@@ -77,6 +77,11 @@ const GAME = [
   ['a fragmentNode passed', 'new M({ fragmentNode: n });', 'new M({ colorNode: n });'],
 ];
 describe('ESLint holds how the game code is written', () => {
+  // Four crashes shipped from a name left behind by a file split, one of them a component.
+  it('a component or a value nobody imported is an error', async () => {
+    const [r] = await eslint.lintText('export const X = () => <Missing size={gone} />;', { filePath: join(APP, 'src/ui/x.jsx') });
+    expect(r.messages.map((m) => m.message)).toEqual(["'Missing' is not defined.", "'gone' is not defined."]);
+  });
   it.each(GAME)('%s is an error, and the right form is not', async (_label, wrong, right) => {
     expect(await lint(wrong, 'src/world/x.jsx')).toHaveLength(1);
     expect(await lint(right, 'src/world/x.jsx')).toHaveLength(0);

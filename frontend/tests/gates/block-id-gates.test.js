@@ -18,7 +18,9 @@ import { BLOCK_TYPES, HOTBAR_BLOCKS } from '../../src/world/Blocks.js';
 
 describe('R4a — block id round-trip (the hotbar must not lie)', () => {
   it('every engine-supported block round-trips: place(x) -> read back == x', () => {
-    const names = Object.keys(BLOCK_ID).filter((n) => n !== 'air');
+    // A block with an id that UNPLACEABLE names is the generator's alone (a mission's stone), and is refused below.
+    const names = Object.keys(BLOCK_ID).filter((n) => n !== 'air' && !UNPLACEABLE.includes(n));
+    expect(names.length).toBeGreaterThan(12);
     for (const name of names) {
       const id = idForBlock(name);
       expect(id, `${name} must resolve to an id`).not.toBeNull();

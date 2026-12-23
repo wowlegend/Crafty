@@ -7,6 +7,7 @@ import { buildFootprint } from '../game/buildFootprint.js';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.js';
 import { recordingAtClick, editsOwed, takeOwedDrop } from './cellEdits.js';
 import { notifyDenied } from '../ui/denyToast.js';
+import { GameMethods } from '../GameMethods.js';
 
 /** The blocks a removal took go into the inventory as themselves (an ore drops its ore, world/blockIds.js), with one
  *  inventory write per kind of block, not per block. */
@@ -55,6 +56,15 @@ export function mineAtHit(h, { post, editCells, playBreak }) {
     const ty = h.targetedY;
     const tz = h.targetedZ;
 
+    // A mission's stone (missions/) never gives. A block the player put where its sand or its crust was is theirs to take.
+    let ward = GameMethods.mission?.ward(tx, ty, tz);
+    if (ward !== 'stone' && store.worldBlocks?.get(h.targetCoords) > 0) ward = null;
+    if (ward && ward !== 'soft') {
+        notifyDenied(ward === 'crack' ? 'crusted-stone' : 'old-stone');
+        return Promise.resolve(0);
+    }
+    if (ward) return digSoft({ x: tx, y: ty, z: tz }, h, store, editCells, playBreak);
+
     const cx = chunkOf(tx);
     const cz = chunkOf(tz);
     const lx = tx - cx * CHUNK_SIZE;
@@ -80,6 +90,25 @@ export function mineAtHit(h, { post, editCells, playBreak }) {
         useGameStore.setState({ chests: newChests });
     }
     return Promise.resolve(1);
+}
+
+/** A pick into a mission's packed sand: the sand round the cell gives way with it, so a buried stair is a minute's digging
+ *  and not five. One sound and one Miner count a click, and the sand is the player's. */
+function digSoft(cell, h, store, editCells, playBreak) {
+    const cells = GameMethods.mission.softCells(cell, store.worldBlocks);
+    return new Promise((resolve) => {
+        editCells({ blockType: 0, cells }, (applied, recordable = applied, broken = []) => {
+            if (applied.length === 0) { resolve(0); return; }
+            const s = useGameStore.getState();
+            payBrokenBlocks(broken);
+            const newBlocks = new Map(s.worldBlocks);
+            for (const i of recordable) newBlocks.set(`${cells[i].x}_${cells[i].y}_${cells[i].z}`, 0);
+            s.setWorldBlocks(newBlocks);
+            playBreak?.(h.hitPoint);
+            s.onBlockBreak?.();
+            resolve(applied.length);
+        });
+    });
 }
 
 /**

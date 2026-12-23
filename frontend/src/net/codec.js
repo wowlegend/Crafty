@@ -6,7 +6,7 @@
 
 export const MAX_BYTES = 1150;
 const MAGIC = 0xc7;
-const HEAD = 24;
+const HEAD = 28;
 const PLAYER = 28;
 const MOB = 18;
 const POS = 32; // a mob's place is held to 1/32 m, relative to the packet's origin
@@ -21,13 +21,13 @@ const clamp = (v, lo, hi) => (v > lo ? (v < hi ? v : hi) : lo);
 const byte = (v) => clamp(Math.round(v) || 0, 0, 255);
 
 /**
- * @param {{ seq: number, time: number, origin: {x: number, y: number, z: number}, players: object[], mobs: object[] }} s
+ * @param {{ seq: number, time: number, world: number, origin: {x: number, y: number, z: number}, players: object[], mobs: object[] }} s
  *   players: { id, x, y, z, yaw, pitch, flags, health (0..1), swings, step, casts, spell, hurts }: the three counters let a
  *   lost packet lose no swing; mobs: { id, x, y, z, rotation, health, flags, windup, stagger, struck } with the last three
  *   in ms: left of a windup, left of a stagger, since its last strike
  * @returns {ArrayBuffer}
  */
-export function encodeState({ seq, time, origin, players, mobs }) {
+export function encodeState({ seq, time, world = 0, origin, players, mobs }) {
   const buf = new ArrayBuffer(HEAD + players.length * PLAYER + mobs.length * MOB);
   const v = new DataView(buf);
   v.setUint8(0, MAGIC);
@@ -39,6 +39,7 @@ export function encodeState({ seq, time, origin, players, mobs }) {
   v.setInt32(12, ox);
   v.setInt32(16, oy);
   v.setInt32(20, oz);
+  v.setUint32(24, world >>> 0);
   let o = HEAD;
   for (const p of players) {
     v.setUint8(o, p.id);
@@ -89,7 +90,7 @@ export function decodeState(buf) {
   const np = v.getUint8(1), nm = v.getUint8(2);
   if (v.getUint8(0) !== MAGIC || buf.byteLength !== HEAD + np * PLAYER + nm * MOB) return null;
   const ox = v.getInt32(12), oy = v.getInt32(16), oz = v.getInt32(20);
-  const out = { seq: v.getUint16(4), time: v.getUint32(8), players: [], mobs: [] };
+  const out = { seq: v.getUint16(4), time: v.getUint32(8), world: v.getUint32(24), players: [], mobs: [] };
   let o = HEAD;
   for (let i = 0; i < np; i++, o += PLAYER) {
     const p = {

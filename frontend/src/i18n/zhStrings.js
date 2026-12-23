@@ -285,6 +285,8 @@ export const ZH_STRINGS = {
   'deny.deleteRule': '删除工具只拆你放的方块，不拆箱子',
   'deny.alreadyFull': '已经满了，留着以后用吧',
   'deny.noRoom': '这里太窄，变不了身',
+  'deny.oldStone': '古老的石头，镐子留不下一点痕迹。',
+  'deny.crustedStone': '墙上爬满了活的硬壳。镐子没用，得靠更响的东西。',
   'talent.points': '天赋点',
   'talent.respec': '重置天赋',
   'talent.respecHint': '退还已投入的全部天赋点，重新加点。',
@@ -313,6 +315,6 @@ export const ZH_STRINGS = {
   'credits.font_puhuiti': '阿里巴巴普惠体 / Alibaba PuHuiTi 3.0',
   'credits.license_free_commercial': '免费商用',
   'credits.sounds_heading': '音效',
-  'credits.sounds_note': '由 Leon Lin 的 earshot 混制，源自公有领域录音。',
+  'credits.sounds_note': '由 Leon Lin 的 earshot 混制，源自公有领域录音。部分怪物叫声由 soundgen 合成。Powered by Klang。',
   'credits.built_with': '基于 React 与 Three.js 构建。',
 };
