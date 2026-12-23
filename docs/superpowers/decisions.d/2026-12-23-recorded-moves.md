@@ -7,6 +7,10 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
 
 - **Source:** 1,703 fighting and walking recordings of Adobe's Mixamo, on one skeleton. Better than the generated motion and the free
   packs tried beside them: whole weapon sets, real weight, clean feet. NOTICE says where they come from.
+- **Beasts:** nobody shares recordings of a fighting dog that a public repo may hold, so ours are made by a controller that learned a real
+  dog (`scripts/art/motion/dog.py`: AI4AnimationPy, non-commercial, listed in `scripts/lab/NONCOMMERCIAL.md`), driven to walk, trot, gallop,
+  crouch, spring and rear. `beast.py` lays that on the Duskhound, the boar, the ox and the storm hounds. What a dog never did for it (a tusk
+  thrown up, a howl's muzzle, a death) is keyed over its motion. The two that are ridden gallop level: a free neck fills the rider's view.
 - **How a move is made:** `frontend/scripts/art/motion`. A move is a line in `moves/<body>.py`: which recording, and which of its
   frames falls at which millisecond. The recording's limbs are laid on our own skeleton by where the hands and soles go, so a short
   or a stooped body strikes the same place. `make.py` packs a body's whole set: about 2 KB a second, fetched with its model.
@@ -20,3 +24,13 @@ of weapon are made (`moves/hero.py` and one file a weapon) and are next.
 - A blow that finds nobody there is swung all the same, and misses. It used to be dropped in mid-air.
 - The whole-body tilt and squash of a struck mob are off for a recorded body: it bends by itself.
 - A body with no pack, or whose pack does not come, plays the clips in its model as before.
+- **The hero's day** (both cameras are in, so its body is on screen all the time): `src/motion/life.ts` lives it. The game tells it where it
+  is, how fast it goes and where it should face; it picks among clips of one person walking, running, stopping and turning
+  (`moves/life.py`), and does after them what no clip can know: feet that hold the ground they stand on, on a slope too, a lean into the
+  speed, eyes that turn before the feet, knees that take a landing. The leap has no length of its own: its pose goes by how fast the
+  body still rises. At 14 m/s, faster than anyone was ever recorded, the stride is drawn out by up to a third.
+- The hands work alone: `act('fire')` plays with the whole body where the hero stands, and with its back and arms while its legs run.
+- Friends' heroes were the first to live this way (`src/net/ui/friendLife.ts`). The puppet they were stays for the second before the moves have come.
+- The light of a swing is drawn through where the blade was (`src/render/BladeTrail.ts`), not painted beside it, so any weapon and any swing has it.
+- A finishing blow for each kind of weapon (`finish`) is nobody's recording: it was made with NVIDIA Kimodo from words and key poses for both hands, and
+  its six short takes stay in `scripts/art/motion/made/`, since they cannot be fetched again. A spear set made the same way was tried and left: it hunches.

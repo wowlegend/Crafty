@@ -11,6 +11,7 @@ import { applyCaveCA } from './caveCA.js';
 const CAVE_CA_RANGE_HEIGHT = 20;
 import { plantChunk, treeCells } from './treePlanting.js';
 import { treelessAt } from './treeless.js';
+import { standRing } from './ringSpot.ts';
 import { landBeforeMissions } from './heightAt.js';
 import { stampMissions, wardAt } from '../missions/stamp.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.js';
@@ -223,6 +224,7 @@ self.onmessage = function(e) {
     const { modifications } = payload;
     // A world load carries that world's seed (the store's loadModificationsMessage).
     if ('seed' in payload) seedWorld(payload.seed);
+    if (payload.ring) standRing(payload.ring);
     chunkModifications.clear();
     chunks.clear();
     biomeChunks.clear(); // same lockstep as the delete above
