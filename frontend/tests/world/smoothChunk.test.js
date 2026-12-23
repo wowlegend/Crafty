@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cubeBlocks, mergeMeshes, groundMask, isGround, clearGround, fieldInputs, slotOf, chunkColumns } from '../../src/world/smoothChunk.js';
+import { cubeBlocks, mergeMeshes, groundMask, isGround, clearGround, fieldInputs, slotOf, chunkSurface, chunkColumns } from '../../src/world/smoothChunk.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { SPAN, APRON, SMOOTH, CUBE, AIR, fieldIndex } from '../../src/world/smoothMesher.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex, CHUNK_VOLUME } from '../../src/world/chunkLayout.js';
@@ -116,7 +116,11 @@ describe("the field's scale on real ground", () => {
     const { noise2D } = makeWorldNoise(12345);
     // A jungle hillside 1.1 km west climbing three metres a metre, where a one-sided rim would read another slope.
     const cx = -68, cz = 29;
-    const pairs = [[chunkColumns(noise2D, cx, cz), chunkColumns(noise2D, cx + 1, cz), 1, 0], [chunkColumns(noise2D, cx, cz), chunkColumns(noise2D, cx, cz + 1), 0, 1]];
+    const columns = (cx, cz) => {
+      const near = Array.from({ length: 9 }, (_, slot) => chunkSurface(noise2D, cx + (slot % 3) - 1, cz + Math.floor(slot / 3) - 1));
+      return chunkColumns((dx, dz) => near[slotOf(dx, dz)]);
+    };
+    const pairs = [[columns(cx, cz), columns(cx + 1, cz), 1, 0], [columns(cx, cz), columns(cx, cz + 1), 0, 1]];
     let shared = 0, steep = 0;
     for (const [a, b, dx, dz] of pairs) {
       for (let z = -APRON; z < CHUNK_SIZE + APRON; z++) {
