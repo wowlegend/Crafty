@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useCallback, useSyncExternalStore, lazy, Suspense } from 'react';
+import React, { useRef, useEffect, useState, useCallback, useSyncExternalStore } from 'react';
 import { useFrame, useThree, type RootState } from '@react-three/fiber';
 import { GameMethods } from './GameMethods.ts';
 import * as THREE from 'three';
@@ -15,13 +15,13 @@ import { canAfford, ROAR_COST } from './game/ember.ts';
 import { TRANSFORM_CAM_SEC, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M } from './game/transformCam.ts';
 import { setPlayerPoint, clearPlayerPoint } from './game/playerPoint.ts';
 import { markFollowView } from './render/followView.ts';
-import { PanelBoundary } from './ui/panels/lazyPanels.ts';
+import { lazySlot } from './utils/late.ts';
 // The beast's body is its own chunk, out of the boot download: the player's mount fetches it, long before a first
 // transform can show it, and a failed fetch costs the form's look, not the form.
 // The snare's flight: a power a player earns, so it comes behind the first frame.
-const SnareTetherSystem = lazy(() => import('./world/SnareTetherSystem.tsx').then((m) => ({ default: m.SnareTetherSystem })));
-const FightHero = lazy(() => import('./fight/FightHero.tsx'));
-const BeastAvatar = lazy(() => import('./render/BeastAvatar.tsx').then((m) => ({ default: m.BeastAvatar })));
+const SnareTetherSystem = lazySlot(() => import('./world/SnareTetherSystem.tsx').then((m) => ({ default: m.SnareTetherSystem })));
+const FightHero = lazySlot(() => import('./fight/FightHero.tsx'));
+const BeastAvatar = lazySlot(() => import('./render/BeastAvatar.tsx').then((m) => ({ default: m.BeastAvatar })));
 import { StableMagicHands } from './render/playerRender.tsx';
 import { ViewmodelLayer } from './render/ViewmodelLayer.tsx';
 import { footstepTypeAt } from './world/climate.ts';
@@ -44,7 +44,7 @@ import { landStrike, landNova, blowsOf } from './arms/strike.ts';
 import { deeds, noteSwing } from './game/playerDeeds.ts';
 import { playerFight } from './fight/playerFight.ts';
 import { Follow } from './fight/follow.ts';
-import { padPlay } from './input/gamepad.ts';
+import { padPlay, rumble } from './input/gamepad.ts';
 import { padHeld } from './input/pad.ts';
 import { eyeIs } from './render/playerEye.ts';
 import { aheadOnScreen, fightLook, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
@@ -615,6 +615,8 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     });
     const { pressPrimary, releasePrimary: releaseHeavySwing } = primary;
     padPlay.heavy = (at) => { playerFight.mean(); primary.pressKey(at); };
+    padPlay.fight = playerFight;
+    playerFight.shake.felt = rumble;
     // Centralized active gate: the ONE pointer-lock read in the controller. Pointer-lock is the
     // KB+mouse "input is live" source today; setActive() routes it into the intent module so the
     // verb loop gates on getInput().active (a future touch layer sets active from its own focus).
@@ -669,7 +671,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       document.removeEventListener('pointerlockchange', handlePointerLockChange);
       document.removeEventListener('pointerlockerror', handlePointerLockError);
       removeBlurReset();
-      padPlay.heavy = null;
+      padPlay.heavy = padPlay.fight = playerFight.shake.felt = null;
       primary.remove(); // clears performVerb / pressPrimary / releasePrimary: symmetry with the playerRigidBodyRef teardown — don't retain a stale closure across remount
     }
   }, [camera, triggerMeleeAttack]);
@@ -1814,7 +1816,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
         <group ref={playerVisualAnchorRef} />
         {/* S2-B1-M7b: the visible beast (self-gates on beastFormActive -> nothing as human). At the
             player (RigidBody child); revealed by the M7a transform-cam. */}
-        <PanelBoundary><Suspense fallback={null}><BeastAvatar /></Suspense></PanelBoundary>
+        <BeastAvatar />
         {/* SquadAISystem and ElementZoneSystem render null — pure logic, so their parent is irrelevant. */}
         <SquadAISystem />
         <ElementZoneSystem />
@@ -1822,8 +1824,8 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       {/* WORLD-SPACE, mounted at the scene root — NOT inside the RigidBody, which rapier drives to the player's world
           translation every step: a child of it given a world position renders at both added together. It asserts an
           untransformed parent at dev time (sceneSpace.js). */}
-      <PanelBoundary><Suspense fallback={null}><SnareTetherSystem /></Suspense></PanelBoundary>
-      {!inCapture && <PanelBoundary><Suspense fallback={null}><FightHero body={rigidBodyRef} wallAt={wallAt} /></Suspense></PanelBoundary>}
+      <SnareTetherSystem />
+      {!inCapture && <FightHero body={rigidBodyRef} wallAt={wallAt} />}
       <TravelSlot part="air" />
       <FishingSlot part="Air" />
       <primitive object={camera} />

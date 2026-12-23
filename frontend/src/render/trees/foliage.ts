@@ -4,7 +4,7 @@ import type { CompressedArrayTexture } from 'three';
 import type { LeafLayers } from './leafLayers.ts';
 import TreeModelsWorker from './treeModels.worker.ts?worker';
 import { leafTexture } from './treeGeometry.ts';
-import { SLOT_RETRIES, SLOT_RETRY_MS } from '../../ui/panels/lazyPanels.js';
+import { SLOT_RETRIES, SLOT_RETRY_MS } from '../../utils/late.ts';
 
 export type FoliageLayers = LeafLayers;
 export interface FoliageTextures { detail: CompressedArrayTexture; relief: CompressedArrayTexture }

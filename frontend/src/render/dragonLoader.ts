@@ -2,7 +2,7 @@
 // item 121). world/bossSystem.js preloads it once the player qualifies for a fight, so the chunk is normally in long
 // before the arrival; GameScene mounts <LazyDragon> only while the fight is on.
 import { lazy, createElement, Component, Suspense, useRef, type ComponentProps, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
-import { onceRetrying } from '../ui/panels/lazyPanels.js';
+import { onceRetrying } from '../utils/late.ts';
 import { useGameStore } from '../store/useGameStore';
 
 type DragonModule = Pick<typeof import('./BossEntity.jsx'), 'BossEntity'>;
@@ -80,6 +80,7 @@ export function makeLazyDragon(loader: ReturnType<typeof makeDragonLoader>, { no
     if (direct.current) return createElement(loader.loaded()!.BossEntity, props);
     return createElement(DragonBoundary, { notify, onGiveUp, children: (attempt: number) => {
       if (!lazies.current[attempt]) {
+        // oxlint-disable-next-line crafty/never -- a fresh one an attempt
         lazies.current[attempt] = lazy(() => loader.load().then((m) => ({ default: m.BossEntity })));
       }
       const el = createElement(lazies.current[attempt], props);

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { mobsQuery, alliesQuery, companionsQuery } from './ecs/world.ts';
 import { GameMethods, type Tint } from './GameMethods.ts';
 import { useGameStore } from './store/useGameStore.jsx';
@@ -7,7 +7,7 @@ import { XPOrbRender, LootDropRender, LootPopRender } from './render/pickupVfx.j
 import { DeathFxRender } from './render/deathVfx.jsx';
 import { getItemRarity } from './data/items.ts';
 import { MobModel } from './render/MobModel.jsx';
-import { PanelBoundary } from './ui/panels/lazyPanels.ts';
+import { lazySlot } from './utils/late.ts';
 import { SpawnerSystem } from './systems/SpawnerSystem.tsx';
 import { isRenderableMob } from './systems/corpseSweep.ts';
 import { AIWorkerSystem } from './systems/AIWorkerSystem.tsx';
@@ -19,7 +19,7 @@ import { CombatSystem } from './systems/CombatSystem.tsx';
 import { BurnSystem } from './systems/BurnSystem.tsx';
 import type { Triple } from './types/place.ts';
 
-const MobStrikes = lazy(() => import('./systems/MobStrikes.tsx'));
+const MobStrikes = lazySlot(() => import('./systems/MobStrikes.tsx'));
 
 
 // XP/loot queries + _spawnId/spawnLootDrop + the useEntities miniplex hook hoisted ->
@@ -99,7 +99,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
       <CombatSystem />
       <BurnSystem />
       <HitMarks />
-      <PanelBoundary><Suspense fallback={null}><MobStrikes /></Suspense></PanelBoundary>
+      <MobStrikes />
       <XPOrbSystem />
       <LootSystem />
 

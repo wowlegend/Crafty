@@ -4,17 +4,17 @@
 import type { StoreApi } from 'zustand';
 import type { GameState } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { onceRetrying } from '../ui/panels/lazyPanels.js';
+import { onceRetrying, surely } from '../utils/late.ts';
 
 /** The night's chunk, imported once (and again after a failure: onceRetrying) and installed when it arrives. */
 export const loadNight = onceRetrying(() => import('./night.js').then((m) => m.installNight()));
 
 /**
  * Fetch the night once the world is built (the store's isSpawnChunkLoaded, which Terrain sets when the spawn chunk
- * stands): at once when it already is, else on the first write that builds it. A failed fetch is silent here; a later
- * loadNight() call, from whatever needs the night, tries again. Returns the unsubscribe.
+ * stands): at once when it already is, else on the first write that builds it. A failed fetch is silent and made again: the
+ * siege itself is in there. `load` is any other part that waits for the world the same way. Returns the unsubscribe.
  */
-export function loadNightWhenBuilt(store: Pick<StoreApi<GameState>, 'getState' | 'subscribe'> = useGameStore, load: () => Promise<unknown> = loadNight) {
+export function loadNightWhenBuilt(store: Pick<StoreApi<GameState>, 'getState' | 'subscribe'> = useGameStore, load: () => Promise<unknown> = surely(loadNight)) {
   const go = (s: GameState) => {
     if (s.isSpawnChunkLoaded) load().catch(() => {});
     return s.isSpawnChunkLoaded;
