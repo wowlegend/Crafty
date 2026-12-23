@@ -526,7 +526,7 @@ export class PlayerFight {
     this.runsAt = Infinity;
     const out = Math.max(0.6, z + dz * m.edge[1]), at = { x: me.x + way.x * out, y: me.y, z: me.z + way.z * out }, runs = this.books?.runs?.(m, { ...at, y: me.y + y }, way);
     if (!runs) return;
-    if (runs.ring) { thud({ at, weight: 3, loud: true }); this.shake.quake(1.5); }
+    if (runs.ring) { fightLine.hear?.fall(5, [at.x, at.y, at.z]); this.shake.quake(1.5); }
     this.front = { ...runs, m, ...at, way, gone: 0, met: new Set(me.met) };
   }
 
@@ -589,7 +589,7 @@ export class PlayerFight {
   /** A leap's blow has struck the ground, `fell` metres down: whoever stands near is thrown off their balance. */
   private quake(m: Move, fell: number) {
     const { me } = this, big = Math.min(1, 0.35 + Math.max(0, fell) * 0.12), at = { x: me.x + Math.sin(me.yaw) * 0.9, y: me.y, z: me.z + Math.cos(me.yaw) * 0.9 };
-    thud({ at, weight: Math.min(3, m.blow.force * 0.5 * (0.6 + big)), loud: true });
+    thud({ at, weight: Math.min(3, m.blow.force * 0.5 * (0.6 + big)), loud: true, ...(big > 0.5 && { rolls: 1.4 + big * 1.6 }) });
     this.shake.quake(0.6 + big);
     for (const { f, e, harm } of this.foes.values()) {
       const far = Math.hypot(f.x - at.x, f.z - at.z);
