@@ -105,6 +105,9 @@ const now: Stand = { ...WALK };
 let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, under = 0, lastYaw = 0; // `under`: metres of its height a ceiling keeps from it
 /** How far over the hero the eye has gone up from what is behind them, radians; where it is going; and what it tries. */
 let climb = 0, wantClimb = 0;
+/** What it takes to have both of them in the picture from their feet to their heads, where a hill or a giant's height has them out of it: a tilt, radians, and metres further back. */
+let tilt = 0, stretch = 0;
+const TILTS = 0.34, STRETCHES = 2.6;
 const CLIMBS = [0.45, 0.9];
 const FAR = 60;
 /** The eye over the soles (FightHero.tsx). */
@@ -114,7 +117,7 @@ const _p = new Vector3(), _at = new Vector3();
 /** Someone else has the camera, for a film or a title: nothing of the fight's is on it. */
 export function skipFight(camera: PerspectiveCamera) {
   if (fightLook.out) camera.updateProjectionMatrix();
-  fightLook.out = fightLook.round = roundV = 0; tight = false;
+  fightLook.out = fightLook.round = roundV = tilt = stretch = 0; tight = false;
   playerFight.behind = false;
   sightline.value.w = 0;
   moveSight(0, 0);
@@ -142,7 +145,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = form.dragon > 0 ? pick(WINGED, WINGED_TALL, camera.aspect) : playerFight.ending ? END : fallen ? FALLEN : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : afoot(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
     const ending = playerFight.ending, ease = 1 - Math.exp(-dt * (ending ? 9 : fallen ? 0.9 : 5));
     // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
-    now.back += ((dives && sp < 0 ? Math.min(stand.back, Math.max(STRIDE, (face - DRY - p.y - now.up) / -sp)) : stand.back) + big + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
+    now.back += ((dives && sp < 0 ? Math.min(stand.back, Math.max(STRIDE, (face - DRY - p.y - now.up) / -sp)) : stand.back) + big + stretch + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
     now.side += (stand.side * over - now.side) * ease;
     now.up += (stand.up + big * 0.3 - now.up) * ease;
     now.fov += (stand.fov + big * 3 - now.fov) * ease;
@@ -173,7 +176,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     let block = 0;
     for (const f of playerFight.others(faced ? foe : null)) {
       const x = f.x - p.x, z = f.z - p.z, back = x * s + z * c, side = x * c - z * s - now.side * 0.6;
-      if (back > 0.2 && back < now.back + 1.1) block = Math.max(block, 1 - Math.max(0, Math.abs(side) - 0.35) / 0.8);
+      if (back > 0.2 && back < now.back + 1.1) block = Math.max(block, (1 - Math.max(0, Math.abs(side) - 0.35 - f.shape[1].r * 0.5) / 0.8) * Math.max(1, Math.min(1.9, (f.shape[1].b[1] + f.shape[1].r) / 1.8)));
     }
     rise += (Math.max(0, block) - rise) * (1 - Math.exp(-dt * 4));
 
@@ -210,8 +213,20 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     toeX += (Math.atan2(shy, boom + d) * toe - toeX) * ease2;
     toeY += (-Math.atan2(Math.min(nowUp + lift, over_), boom + d) * toe - toeY) * ease2;
     yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - climb * 0.95 - LOOKS_DOWN * Math.max(form.dragon * 0.8, Math.min(1, (size - 1) / 4))) * k;
+    let wantTilt = 0, crowded = -1;
+    if (fighting && foe && faced && !ending && size < 1.1 && !form.dragon) {
+      const x = p.x + c * right - s * ahead, y = p.y + up, z = p.z - s * right - c * ahead, half = ((camera.fov + now.fov) * Math.PI) / 360;
+      const rises = (at: number, to: P3) => Math.atan2(at - y, Math.hypot(to.x - x, to.z - z));
+      const head = rises(foe.y + tall, foe), feet = Math.min(rises(p.y - EYE_M, p), rises(foe.y, foe)), mid = rotation.x + pitch, top = mid + half * 0.84, low = mid - half * 0.9;
+      // The foe's head before the hero's shins, and the hero's belt before the foe's head.
+      wantTilt = head > top ? Math.min(head - top, Math.max(0, rises(p.y - EYE_M * 0.45, p) - low)) : feet < low ? Math.max(feet - low, head - top) : 0;
+      crowded = ((head - feet) / (half * 1.74) - 1) * (gap + boom);
+    }
+    tilt += (Math.max(-TILTS, Math.min(TILTS, wantTilt)) - tilt) * (1 - Math.exp(-dt * 4.5));
+    stretch = Math.max(0, Math.min(STRETCHES, stretch + crowded * (1 - Math.exp(-dt * (crowded < 0 ? 1 : 3)))));
+    pitch += tilt * k;
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
-  } else { fightLook.round = roundV = climb = wantClimb = 0; tight = false; }
+  } else { fightLook.round = roundV = climb = wantClimb = tilt = stretch = 0; tight = false; }
 
   const hx = p.x, hy = p.y + lift * 0.4 - 0.5, hz = p.z; // the hero's middle: the camera is still in their head
   laid.x = c * right - s * ahead; laid.y = up; laid.z = -s * right - c * ahead;

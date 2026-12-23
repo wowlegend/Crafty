@@ -8,3 +8,8 @@ Watching the scripted fight (`node scripts/visual/media.mjs --try --sheet 12 --o
   `damageMob(…, seeps)` hurts and pays, and shows nothing; a friend's game is told (`q` in the `hit` packet).
 - `.github/workflows/film.yml` films any shot of `scripts/visual/_shots.mjs` on the Mac, with the game's own sound, when a commit on a `claude/` branch
   says `[film battle]`. A cloud machine draws a third of a picture a second; the Mac draws the real ones.
+- A brute on a hill was a pair of legs. The picture tilts, and stands further back where that is not enough, until both are in it from head to foot
+  (`tilt`, `stretch`), whatever the player looks at. Over a tall one in the way it rises as high as that one is tall.
+- Nothing that burns or warns stands between the lens and the hero: a warning's red wall, flames and flowers thin out there, and the mark on the ground
+  leaves the hero's feet free. All of them read `sightline` (`render/seeThrough.ts`), whose `w` is 0 in the hero's own eyes, where nothing changes.
+- The monsters' fire is drawn by the powers' own flame. Its noise is `render/grain.ts` now, for both.

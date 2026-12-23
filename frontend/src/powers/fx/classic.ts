@@ -1,6 +1,6 @@
 // classic.ts: the powers' materials for the WebGL renderer, the twins of fx/node.ts term for term (fx/looks.ts says what each draws).
 import * as THREE from 'three';
-import { grain, SPAN } from './grain.ts';
+import { grain, SPAN } from '../../render/grain.ts';
 import type { Looks } from './looks.ts';
 
 const NOISE = /* glsl */ `
