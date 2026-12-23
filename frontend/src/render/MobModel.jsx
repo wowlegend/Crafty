@@ -83,13 +83,15 @@ const MobModel = React.memo(({ entity }) => {
   }, []);
 
   // A character with an authored body (render/characterModels.js: the hub NPCs and the mob types in its table) draws it once
-  // loaded and its shaders are built; until then, or if it fails, the box.
+  // loaded and its shaders are built; until then a shade of its size stands there. The box is for a kind with no body yet,
+  // and for one whose body failed to load.
   const bodyModelUrl = characterModelUrl(entity);
   const [bodyModel, setBodyModel] = useState(() => (bodyModelUrl ? characterModel(bodyModelUrl) : null));
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!bodyModelUrl || bodyModel) return undefined;
     let live = true;
-    loadCharacterModel(bodyModelUrl).then((model) => { if (live && model) setBodyModel(model); });
+    loadCharacterModel(bodyModelUrl).then((model) => { if (!live) return; if (model) setBodyModel(model); else setFailed(true); });
     return () => { live = false; };
   }, [bodyModelUrl, bodyModel]);
   // A model whose body has built before is drawn at once, and the box never shows (render/useShadersBuilt.js).
@@ -319,7 +321,13 @@ const MobModel = React.memo(({ entity }) => {
           {/* The authored body draws its own silhouette; an elite's crest and a captain's banner still join it. */}
           {bodyReady && features.filter((f) => f.elite).map(featureMesh)}
         </>)}
-        {!bodyReady && (<>
+        {!bodyReady && bodyModelUrl && !failed && (
+          <mesh name="mob-shade" position={[0, (bodyH + headH) / 2 - 0.3, 0]}>
+            <capsuleGeometry args={[bodyW * 0.45, Math.max(0.1, bodyH + headH - bodyW * 0.5), 4, 12]} />
+            <meshBasicMaterial color="#1E1A34" transparent opacity={0.45} depthWrite={false} />
+          </mesh>
+        )}
+        {!bodyReady && (!bodyModelUrl || failed) && (<>
         {/* Body */}
         <mesh castShadow receiveShadow position={[0, bodyH / 2, 0]}>
           <boxGeometry args={[bodyW, bodyH, bodyD]} />

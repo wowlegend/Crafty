@@ -51,7 +51,7 @@ const FACTS = {
   passive: isFlag, natural: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
   siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), marchX: isPlace, marchZ: isPlace,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
-  warden: isFlag, crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isPlace, waveZ: isPlace,
+  warden: isFlag, keeper: isFlag, crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isPlace, waveZ: isPlace,
 };
 /** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. */
 const LED = ['siegeRole', 'siegeWave', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'];
