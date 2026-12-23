@@ -1,0 +1,5 @@
+[7s] starting iPhone 17 Pro Max, iOS 26.5
+[125s] iPhone 17 Pro Max simulator, iOS 26.5
+::error title=In an iPhone's Safari::it could not be played to the end: xcrun simctl openurl AA26C915-CE74-446A-B7A0-FC2B5FE1C5D0: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
+
+1 wrong in an iPhone's Safari
