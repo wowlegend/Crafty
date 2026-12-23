@@ -8,14 +8,15 @@
 // cast here also casts against each collider made since the last step (world/placedCellColliders.js `unindexed`) and takes
 // the nearer hit, as the build ray does (world/buildRay.js). Gate: tests/gates/ground-probes-unindexed-gates.test.js.
 import { columnFaces, floorInColumn } from '../game/mobFloor.js';
+import { LAND_ONLY } from './structureColliders.js';
 
 /**
  * The nearest hit's time of impact along `ray` within `maxToi`, from the world's query or from a collider made since the
  * last step, or null. The colliders listed are terrain (fixed), so the world's flags and `excludeBody` need not be
  * re-applied to them. A collider removed since it was listed (a chunk re-meshed twice between steps) is skipped.
  */
-function castToi(world, ray, maxToi, solid, flags, excludeBody, unindexed) {
-  const hit = world.castRay(ray, maxToi, solid, flags, undefined, undefined, excludeBody);
+function castToi(world, ray, maxToi, solid, flags, excludeBody, unindexed, groups) {
+  const hit = world.castRay(ray, maxToi, solid, flags, groups, undefined, excludeBody);
   let best = hit ? hit.timeOfImpact : maxToi;
   for (const c of unindexed?.() ?? []) {
     // Collider.castRay answers -1 on a miss, and only a hit nearer than its max otherwise.
@@ -48,7 +49,7 @@ function enteringSolid(rapier, collider, featureId, origin) {
  * step (as castToi), as `{ y, entering }` for game/mobFloor.js columnFaces, or null.
  */
 function castFace(rapier, world, ray, maxToi, flags, unindexed) {
-  const hit = world.castRayAndGetNormal(ray, maxToi, false, flags);
+  const hit = world.castRayAndGetNormal(ray, maxToi, false, flags, LAND_ONLY);
   let best = hit ? hit.timeOfImpact : maxToi;
   let entering = hit ? enteringSolid(rapier, hit.collider, hit.featureId, ray.origin) : true;
   for (const c of unindexed?.() ?? []) {
@@ -76,7 +77,7 @@ export function makeMobGroundProbe(rapier, world, unindexed, playerBody) {
     // +0.1 so the ray does not fall exactly between voxel seams.
     ray.origin.x = x + 0.1;
     ray.origin.z = z + 0.1;
-    const toi = castToi(world, ray, 300, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerBody?.(), unindexed);
+    const toi = castToi(world, ray, 300, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerBody?.(), unindexed, LAND_ONLY);
     return toi === null ? null : 255 - toi;
   };
 }
@@ -86,7 +87,7 @@ export function makeMobGroundProbe(rapier, world, unindexed, playerBody) {
  * null (no data). `clearance` and `reach` default to a mob's; floorUnderPoint passes clearance 0 for a point, the
  * spawn check its own reach.
  *
- * Casts meet FIXED colliders only — the chunks' terrain trimeshes. The player capsule (kinematic) and flying
+ * Casts meet the land's FIXED colliders only, never a building's (world/structureColliders.js): the chunks' terrain trimeshes. The player capsule (kinematic) and flying
  * debris cuboids (dynamic) would each add a face the alternation does not expect and flip every gap below them.
  * `solid = false` so a cast starting inside a convex shape reports where it leaves it, like a trimesh does.
  * Same +0.1 seam jitter as the top-down probe, so both read the same column for the same (x, z).
