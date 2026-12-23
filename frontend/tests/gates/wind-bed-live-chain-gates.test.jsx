@@ -27,7 +27,7 @@ import { loadTerrainWorker, sendToWorker as send, workerVoxel, pickEdgeColumns }
  * This drives the whole chain with no model of its links: the camera at a float position, the real PositionTracker
  * frame callback writing the real store, the real SoundProvider's 8 s step interval, and the cutoff it ramps the wind
  * bed's bandpass filter to. The one modelled link is the Player publishing the R3F camera as `gameCamera`
- * (Components.jsx, `useGameStore.setState({ gameCamera: camera })`): the same object PositionTracker reads through
+ * (player/Player.tsx, `useGameStore.setState({ gameCamera: camera })`): the same object PositionTracker reads through
  * useThree. The truth is what the real terrain worker put above the column the camera stands in (Math.floor of x and z:
  * the mesher puts a block at local x over [x, x + 1) and the chunk group at cx * 16).
  *

@@ -68,7 +68,7 @@ describe('joystickToMove', () => {
 describe('applyLook', () => {
   it('exposes the PointerLockControls-verbatim constants', () => {
     expect(LOOK_BASE_SENSITIVITY).toBe(0.002);             // three PLC base rad/px
-    expect(MAX_PITCH).toBeCloseTo(Math.PI / 2 - 0.05, 10); // matches Components:1218 clamp
+    expect(MAX_PITCH).toBeCloseTo(Math.PI / 2 - 0.05, 10); // matches player/keys.ts clamp
   });
 
   it('drag right (+dx) decreases yaw; drag down (+dy) decreases pitch (PLC sign convention)', () => {

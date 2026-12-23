@@ -3,7 +3,7 @@
 // EXTERNAL-BASELINE-R2's #1 gap: three genre leaders shipped a held/charged heavy attack beside the light one this year,
 // and Crafty's melee was one instant cone check. The tap stays EXACTLY today's light swing, fired on press — a light
 // attack that waited for the release would feel late on every click. KEEPING the button held past HEAVY_HOLD_MS begins
-// a charge; releasing once it has run HEAVY_CHARGE_MS throws the heavy (Components.jsx triggerMeleeAttack({heavy})).
+// a charge; releasing once it has run HEAVY_CHARGE_MS throws the heavy (player/swing.ts triggerMeleeAttack({heavy})).
 //
 // Module state, read transiently (Game-Loop Isolation): the controller presses/releases/cancels it from input events,
 // the walk and the FPV hand read it per frame. Times are the REAL clock (performance.now): the player's hold is real
@@ -54,7 +54,7 @@ export function pressHeavy(now: number, source: PressSource = 'mouse', at?: numb
   }
 }
 
-/** Is a charge held (by either input)? While it is, the arm is drawn back: no light swing fires (Components). */
+/** Is a charge held (by either input)? While it is, the arm is drawn back: no light swing fires (player/swing.ts). */
 export function isHeavyHeld() {
   return pressedAt !== 0;
 }

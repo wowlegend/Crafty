@@ -1,6 +1,6 @@
 ---
 paths:
-  - "frontend/src/Components.tsx"
+  - "frontend/src/player/**"
   - "frontend/src/GameScene.tsx"
   - "frontend/src/game/frameStep.ts"
   - "frontend/src/game/grounding.ts"

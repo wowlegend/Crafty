@@ -5,7 +5,7 @@
 // It never touches the player's camera, it borrows it: `titleViewBegin` gives the player loop its own camera back before
 // it runs and `titleViewEnd` puts the title's over it for the draw, so everything the loop keeps in the camera (where it
 // looks, its speed's field of view) is as if the title were not there. Module state, read each frame (Game-Loop
-// Isolation); Components.jsx calls both.
+// Isolation); player/film.ts calls both.
 import * as THREE from 'three';
 import type { Flat, Point } from '../types/place.ts';
 import { getInput } from '../input/inputState.ts';

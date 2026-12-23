@@ -1,0 +1,32 @@
+---
+paths:
+  - "frontend/src/**"
+---
+# How the code is laid out
+
+The game is layers, and an import goes down or sideways, never up. Put a new file by what it is, not by what asked for it.
+
+| Layer | Folders | What it is |
+|---|---|---|
+| Words and numbers | `types` `data` `theme` `i18n` `utils` | nothing here knows a game is running |
+| Rules | `game` `combat` `ecs` | plain functions: no React, no picture, no store; what they need is handed in |
+| State | `store` | one store, one file a subject |
+| Machine | `input` `audio` `motion` `world` `render` `net` | the hands, the ears, the ground, the picture, the wire |
+| Parts of play | `player` `fight` `arms` `powers` `missions` `night` `creatures` `drops` `ship` `sea` `travel` `fishing` `pets` `systems` | see below |
+| Screens | `ui` | menus, panels, the HUD |
+| Shell | `index` `startGame` `App` `GameScene` | mounts the rest; nothing imports it |
+
+`GameMethods.ts` is the list of doors: what one part asks of another inside a frame, by name, without importing it.
+
+**A part of play is one folder** with its rules, its frame, its scene, its words and its voices. The rest of the game meets it through
+its door on `GameMethods`, its slice of the store and the one slot that loads it. It comes late through `utils/late.ts` (`lazySlot`,
+`surely`), which asks again after a lost request. A new part is a new folder built that way, not more lines in an old file.
+
+**A frame is a list.** `player/Player.tsx` is the pattern: `stepPlayer` names the steps in order and each step is a function in a file of
+its own. What they share is one object made at the mount (`self.ts`) and one filled each frame, so no step holds state of its own and
+none can redraw React. A frame that has grown past a screen is split the same way.
+
+**Moving code:** a move changes no behaviour, and a change moves nothing, so that each can be read. To prove a move of something
+stateful, run the old and the new through the same seeded script and compare every frame; the tests alone did not see everything.
+
+Split by what changes together, never to make a number smaller.

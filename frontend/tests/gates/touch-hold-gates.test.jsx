@@ -133,7 +133,7 @@ describe('the binding', () => {
   });
 });
 
-// The action button talks to the game only through the store seams Components publishes beside performVerb
+// The action button talks to the game only through the store seams the player publishes beside performVerb
 // (pressPrimary / releasePrimary). They are stand-ins here that RECORD each call, because the real ones live inside the
 // R3F Player and cannot run in jsdom: this proves the overlay's half of the seam. The game's half — the press swinging
 // the light attack and charging, the release throwing the heavy — is primary-input-gates and, by the mouse on
@@ -252,7 +252,7 @@ describe('the action button is press-and-hold: the light swing at the press, the
     for (const [name, open, close] of openers) {
       setActive(true);
       calls.length = 0;
-      // The press stand-in charges the real heavyAttack module, as Components' pressPrimary does for 'touch'.
+      // The press stand-in charges the real heavyAttack module, as the player's pressPrimary does for 'touch'.
       useGameStore.setState({ pressPrimary: (button, source) => { calls.push(['press', button, source]); pressHeavy(performance.now(), source); return 'attack'; } });
       const { rerender } = render(<TouchControls />);
       fireEvent.pointerDown(action(), { pointerId: 3, pointerType: 'touch' });

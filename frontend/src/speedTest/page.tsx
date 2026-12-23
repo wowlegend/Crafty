@@ -58,7 +58,7 @@ export function openSpeedTest(boot: () => void) {
     show({ is: 'ready' });
     try {
       const late = setTimeout(() => stop('the world never came'), NO_WORLD_MS);
-      await when((s) => s.isSpawnChunkLoaded && !!s.gameCamera && !!s.playerRigidBodyRef?.current, left.signal);
+      await when((s) => s.isSpawnChunkLoaded && s.worldDrawn && !!s.gameCamera && !!s.playerRigidBodyRef?.current, left.signal);
       clearTimeout(late);
       // The page has the input, as after a press on Start; it never asks for the mouse.
       useGameStore.setState({ requestPointerLock: null });
