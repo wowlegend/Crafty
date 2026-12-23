@@ -1,5 +1,5 @@
 // site.ts — where the Ember Rift hangs: an island of black rock in the sky near the Hearth, with a beam of light up to it. It
-// takes no land, so it moves no other place and stands clear of whatever a player has built. The terrain worker lays its rock
+// takes no land, so it moves no other place and leaves what a player built on the ground. The terrain worker lays its rock
 // (missions/stamp.js) and keeps the beam's foot clear of trees; the main thread asks where it is. Pure.
 //
 // Its frame is a mission site's (missions/sites.js): +z faces home. `floor` is the height walked on, h = 0.
@@ -24,7 +24,7 @@ const DEEP = 9;
 export const BEAM = Object.freeze({ x: 0, z: 29, r: 2.1 });
 export const LIP = Object.freeze({ half: 2.6, from: 16, to: 26 });
 /** Two places' middles keep this between them. */
-const APART_M = 80;
+const APART_M = 131;
 
 /** How far the rock reaches from the middle, along the local bearing of (x, z). */
 export function edgeAt(x: number, z: number): number {

@@ -19,7 +19,8 @@ import type { GameState } from '../../store/gameState.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
-import { riding } from '../../pets/ride.ts';
+import { dismount, riding } from '../../pets/ride.ts';
+import { surfaceBlockAt } from '../../world/climate.js';
 import { missionKit } from '../kit.js';
 import type { MissionDeps, MissionKit } from '../types.ts';
 import { BEAM, overRock, type RiftSite } from './site.ts';
@@ -37,7 +38,7 @@ export interface Offer extends Xyz { id: BoonId; /** How long they have stood in
 /** Where the ground is about to split. */
 export interface Vent extends Xyz { at: number; blown: boolean }
 /** One player's part in a run. */
-interface Part { id: number; wave: number; cleared: number; coins: number; crates: number; relics: number; kills: number; boons: Boons; risen: number; over: boolean }
+interface Part { id: number; wave: number; cleared: number; coins: number; crates: number; relics: number; kills: number; boons: Boons; risen: number; over: boolean; /** The world's best when they came in. */ before: number }
 type Way = 'fell' | 'left';
 
 export const VENT = Object.freeze({ r: 2.9, fuseMs: 1250, damage: 16 });
@@ -48,7 +49,7 @@ const BODY_M = 0.97; // the body's middle over the ground it stands on
 const FEET_M = BODY_M + EYE_HEIGHT_M;
 const HEART_M = 1.9, STONE_M = 1.15, STONE_REACH_M = 3.4, TAKE_S = 0.32;
 const REST_MOST_MS = 30000, BREATH_MS = 1900, EMPTY_MS = 1600;
-const WAKE_M = 70;
+const WAKE_M = 48; // the beam's foot and a little round it
 
 export type RiftRun = ReturnType<typeof makeRift>;
 
@@ -80,7 +81,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
   const fighting = () => !!part && !part.over && !!record().run;
   const boons = () => (fighting() ? part!.boons : null);
   /** The ground at the beam's foot: what is loaded there, or the land's own height. */
-  const footY = () => {
+  const footY = (): number | null => {
     const w = kit.world({ x: BEAM.x, h: 0, z: DOWN_Z });
     const y = getState().getMobFloor?.(w.x, w.z, site()!.floor - 14, 0);
     return Number.isFinite(y) ? (y as number) : null;
@@ -91,13 +92,13 @@ export function makeRift(deps: MissionDeps<GameState>) {
     if (after.heard && !before.heard && !after.seen) getState().addNotification?.('mission.rift.heard', 'quest');
     if (a && (!b || b.id !== a.id || b.wave !== a.wave)) { wavedAt = now(); offers = []; vents = []; ventAt = now() + 6000; if (upThere(me())) sound('riftOpens', { x: 0, h: 3, z: 0 }, waveOf(a.wave).boss ? 0.7 : 1); }
     if (a && b && a.id === b.id && a.phase === 'rest' && b.phase === 'fight' && fighting() && upThere(me())) cleared(a.wave, after.best > before.best);
-    if (b && !a) { if (part && !part.over) finish('left'); part = null; setState({ riftPowers: null }); offers = []; vents = []; queue = []; }
+    if (b && !a) { if (part && !part.over) finish('left'); part = null; setState({ riftPowers: null }); offers = []; vents = []; }
   }
 
   const setPowers = () => setState({ riftPowers: part ? powersOf(part.boons) : null });
   /** This player comes into the run that is on, or back into it. */
   function join(run: { id: number; wave: number; phase: string }) {
-    part = { id: run.id, wave: run.wave, cleared: 0, coins: 0, crates: 0, relics: 0, kills: 0, boons: {}, risen: 0, over: false };
+    part = { id: run.id, wave: run.wave, cleared: 0, coins: 0, crates: 0, relics: 0, kills: 0, boons: {}, risen: 0, over: false, before: record().best };
     powers.reset();
     setPowers();
     if (run.phase === 'rest') offer();
@@ -147,7 +148,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     request('missions.rift.ready');
   }
   onAct('missions.rift.ready', (_args, by) => { ready.add(by.id); });
-  onAct('missions.rift.wake', () => { if (!record().run) { queue = []; ask('begin', Math.max(1, Math.round(Date.now() / 1000))); } });
+  onAct('missions.rift.wake', () => { if (!record().run) { clearAway(); ask('begin', Math.max(1, Math.round(Date.now() / 1000))); } });
 
   /** The run is over for this player, whichever way: what they carry off, said once. */
   function finish(way: Way) {
@@ -157,17 +158,19 @@ export function makeRift(deps: MissionDeps<GameState>) {
     offers = []; vents = [];
     setState({ riftPowers: null });
     const best = record().best;
-    setState({ missionCard: { id: `mission.rift.card.${p.cleared >= best && best > 0 ? 'best' : way}`, at: now(), vars: { wave: p.cleared, coins: p.coins, crates: p.crates, kills: p.kills, best } } });
+    setState({ missionCard: { id: `mission.rift.card.${p.cleared > p.before ? 'best' : way}`, at: now(), vars: { wave: p.cleared, coins: p.coins, crates: p.crates, kills: p.kills, best } } });
   }
 
+  /** Nothing of the last run is left for the next. */
+  const clearAway = () => { queue = []; sentAt = 0; restAt = 0; readyAt = 0; emptyAt = 0; ready.clear(); };
   /** The leader's part in the waves. */
   function lead() {
     const r = record(), run = r.run, t = now();
-    if (!run) { if (mine().length) kit.sweep(() => true); return; }
+    if (!run) { clearAway(); if (mine().length) kit.sweep(() => true); return; }
     const here = inside();
     if (here.length) emptyAt = 0;
     else if (!emptyAt) emptyAt = t;
-    else if (t - emptyAt > EMPTY_MS) { emptyAt = 0; queue = []; kit.sweep(() => true); ask('end'); return; }
+    else if (t - emptyAt > EMPTY_MS) { clearAway(); kit.sweep(() => true); ask('end'); return; }
     if (run.phase === 'fight') {
       if (!sentAt) { queue = [...waveOf(run.wave, Math.max(1, here.length)).foes]; sentAt = t + BREATH_MS; ready.clear(); restAt = 0; readyAt = 0; }
       const up = mine().length;
@@ -195,10 +198,10 @@ export function makeRift(deps: MissionDeps<GameState>) {
       if (near > best) { best = near; at = p; }
     }
     const s = strengthOf(wave, getState().level), rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
-    const g = foe.boss, health = Math.round((g ? g.health : kind.health * rank.hp * 0.7) * s.health);
+    const g = foe.boss, health = Math.min(60000, Math.round((g ? g.health : kind.health * rank.hp * 0.7) * s.health));
     kit.place(type, at, {
-      health, maxHealth: health, damage: Math.round(kind.damage * rank.damage * s.damage * (g ? 1.4 : 1)), speed: kind.speed * s.speed * (g?.speed ?? 1),
-      passive: false, isAggro: true, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { missionBoss: true, missionSize: g.size, missionStandoff: g.stands } : {}),
+      health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage * (g ? 1.4 : 1))), speed: kind.speed * s.speed * (g?.speed ?? 1),
+      passive: false, isAggro: true, missionFloor: site()!.floor, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { missionBoss: true, missionSize: g.size, missionStandoff: g.stands } : {}),
     });
   }
 
@@ -246,9 +249,10 @@ export function makeRift(deps: MissionDeps<GameState>) {
     const t = now(), p = kit.me(), ground = footY();
     const place = (l: Local) => placeBody(world as never, body as never, kit.world(l));
     if (thrown) {
-      // Fallen up there: set down by the beam's foot, on their feet.
+      // Fallen up there: set down by the beam's foot, on their feet; at the land's own height where that ground is not loaded.
+      const w = kit.world({ x: BEAM.x, h: 0, z: DOWN_Z });
       thrown = false;
-      if (ground !== null) place({ x: BEAM.x, h: ground - site()!.floor + BODY_M, z: DOWN_Z });
+      place({ x: BEAM.x, h: (ground ?? surfaceBlockAt(w.x, w.z).surfaceY + 1) - site()!.floor + BODY_M, z: DOWN_Z });
       landedAt = t;
       return;
     }
@@ -262,10 +266,11 @@ export function makeRift(deps: MissionDeps<GameState>) {
       landedAt = t;
       return;
     }
-    if (t - landedAt < 700 || ground === null || Math.hypot(p.x - BEAM.x, p.z - BEAM.z) > BEAM.r * 0.85 || getState().isAlive === false || riding()) return;
+    if (t - landedAt < 700 || ground === null || Math.hypot(p.x - BEAM.x, p.z - BEAM.z) > BEAM.r * 0.85 || getState().isAlive === false) return;
     const low = ground - site()!.floor, feet = p.h - FEET_M;
     const up = feet < low + 5, down = Math.abs(feet) < 5;
     if (!up && !down) return;
+    if (riding()) dismount();
     ride = { up, at: t, from: feet + BODY_M, to: (up ? 0 : low) + BODY_M + 0.05 };
     sound('riftRise', { x: BEAM.x, h: up ? low : 0, z: BEAM.z }, up ? 1 : 0.8);
   }
@@ -280,6 +285,8 @@ export function makeRift(deps: MissionDeps<GameState>) {
   return {
     id, site, record, ask, changed: kit.changed,
     wake: WAKE_M,
+    /** On the island nothing else has the player, however near another mission's ground comes under it. */
+    claims: () => upThere(me()),
     middle: () => { const s = site(); return s && { x: s.x, z: s.z }; },
     near: (m: number) => !!site() && kit.near(me(), m),
     upHere: () => upThere(me()),
@@ -309,7 +316,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const w = kit.world({ x: BEAM.x, h: 0, z: BEAM.z });
       return { x: w.x, z: w.z, key: 'compass.rift', hideWithin: 6 };
     },
-    sheds: (x: number, y: number, z: number) => { if (!site() || y < site()!.floor || y > site()!.floor + 24) return false; const l = kit.local(x + 0.5, y, z + 0.5); return overRock(l.x, l.z, -2); },
+    sheds: (x: number, y: number, z: number) => { if (!site() || y < site()!.floor || y > site()!.floor + 24) return false; const l = kit.local(x + 0.5, y, z + 0.5); return overRock(l.x, l.z, -2) && 'rift-sheds'; },
     /** A swing at the heart begins a run; at a power's stone, takes it. */
     swing(at: Vector3, dir: Vector3) {
       if (!upThere(at)) return false;
@@ -357,7 +364,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       if (!r.heard && leadsWorld() && s.hearthLit && (s.level ?? 1) >= 2 && s.isDay !== false && !s.siege) ask('heard');
       const up = s.isAlive !== false && upThere(me());
       if (run) {
-        if (up && !ride && (!part || part.id !== run.id || part.over)) join(run);
+        if (up && !ride && !thrown && (!part || part.id !== run.id || part.over)) join(run);
         if (part && !part.over) {
           // Off the edge, or down the beam: a run ends where the island does, a moment later than a stumble.
           if (up) offAt = 0;
@@ -390,7 +397,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     },
     away() { if (part && !part.over) finish('left'); },
     reset() {
-      part = null; offers = []; vents = []; queue = []; sentAt = 0; restAt = 0; readyAt = 0; emptyAt = 0; ride = null; thrown = false; ready.clear(); met.clear(); powers.reset();
+      clearAway(); part = null; offers = []; vents = []; ride = null; thrown = false; met.clear(); powers.reset();
       if (getState().riftPowers) setState({ riftPowers: null });
       kit.reset();
       if (leadsWorld() && record().run) ask('end'); // a world saved in the middle of a run opens with none
