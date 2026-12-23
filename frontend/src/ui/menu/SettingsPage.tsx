@@ -9,6 +9,7 @@ import { sessionStore } from '../../game/worldSwitch.ts';
 import { replayOnboardingTips } from '../../game/onboardingTips.ts';
 import { ViewRow } from '../viewChoice.tsx';
 import { setView, useView } from '../../fight/viewPick.ts';
+import { canFill, needsIcon, setFull, useIsFull } from '../../input/fullScreen.ts';
 import { MenuPage, Heading } from './MenuPage.jsx';
 
 const Row = ({ name, what, children }: { name: string; what?: string; children: ReactNode }) => <div className="set-row"><b>{name}</b>{what && <small>{what}</small>}<div className="set-ctl">{children}</div></div>;
@@ -20,9 +21,9 @@ function speedTest() {
 }
 
 /** What Esc brings: the ways on from here at the left, the dials at the right. Each dial acts as it is turned. */
-export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onOpenWorldManager, onOpenCredits, onOpenControls, onOpenFriends }: {
+export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onOpenWorldManager, onOpenCredits, onOpenControls, onOpenFriends, onOpenHomeScreen }: {
   onClose: () => void; showStats: boolean; setShowStats: (on: boolean) => void;
-  onOpenWorldManager?: () => void; onOpenCredits?: () => void; onOpenControls?: () => void; onOpenFriends?: (() => void) | null;
+  onOpenWorldManager?: () => void; onOpenCredits?: () => void; onOpenControls?: () => void; onOpenFriends?: (() => void) | null; onOpenHomeScreen?: () => void;
 }) => {
   const t = useT();
   const s = useGameStore(useShallow((g) => ({
@@ -30,7 +31,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
     sfx: g.sfxVolume ?? 1, setSfx: g.setSfxVolume, music: g.musicVolume ?? 1, setMusic: g.setMusicVolume, muted: g.masterMuted, setMuted: g.setMasterMuted,
     still: g.reducedMotion, setStill: g.setReducedMotion, locale: g.locale || 'en', setLocale: g.setLocale, playing: g.gameStarted, friends: g.withFriends,
   })));
-  const view = useView();
+  const view = useView(), full = useIsFull();
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const dial = (value: number, set: (to: number) => void, label: string, { min = 0, max = 1, step = 0.05, say = pct } = {}) => <>
     <Slider min={min} max={max} step={step} value={value} onChange={(e) => set(parseFloat(e.target.value))} aria-label={label} /><output>{say(value)}</output>
@@ -68,6 +69,8 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats, onO
           </section>
           <section>
             <Heading>{t('set.picture')}</Heading>
+            {canFill() && <Row name={t('full.name')}><Toggle on={full} onChange={setFull} label={t('full.name')} data-testid="full-screen-toggle" /></Row>}
+            {needsIcon() && onOpenHomeScreen && <Row name={t('full.name')} what={t('home.lead')}><Button variant="secondary" size="sm" className="min-h-[40px]" onClick={onOpenHomeScreen} data-testid="settings-home-screen">{t('home.how')}</Button></Row>}
             <Row name={t('set.smooth')} what={t('set.smooth.what')}><Toggle on={s.cap === 0} onChange={(on) => s.setCap(on ? 0 : 60)} label={t('a11y.frameRate')} data-testid="frame-cap-toggle" /></Row>
             <Row name={t('set.stats')}><Toggle on={showStats} onChange={setShowStats} label={t('set.stats')} data-testid="stats-toggle" /></Row>
             {!s.friends && <Row name={t('set.speed')} what={t('set.speed.what')}><Button variant="secondary" size="sm" className="min-h-[40px]" onClick={speedTest} data-testid="settings-speed">{t('set.speed.go')}</Button></Row>}
