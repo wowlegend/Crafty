@@ -39,7 +39,7 @@ async function mountSystems(page, camera) {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   const { game } = page;
   const parts = await Promise.all(Object.entries(SYSTEMS).map(async ([name, file]) => (await page.load(file))[name]));
-  const { SoundProvider } = await page.load('/src/SoundManager.jsx');
+  const { SoundProvider } = await page.load('/src/SoundManager.tsx');
   const { useDayNightClock } = await page.load('/src/game/useDayNightClock.ts');
   // What GameScene mounts with the friends' bodies (net/ui/CoopScene.jsx), at its own place in the frame.
   const Friends = () => { useFrame(() => { game.session.currentPlay()?.tick(); }, -9000); useDayNightClock({ isWorldBuilt: true }); return null; };

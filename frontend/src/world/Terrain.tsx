@@ -1,40 +1,43 @@
 import React, { useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useGameStore } from '../store/useGameStore';
-import { useGameSounds } from '../SoundManager';
+import type RAPIER from '@dimforge/rapier3d-compat';
+import type { Point } from '../types/place.ts';
+import type { BuildRayHit } from './buildRay.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { useGameSounds } from '../SoundManager.jsx';
 import { useRapier, useAfterPhysicsStep } from '@react-three/rapier';
-import { startTerrain } from './terrainStream.js';
-import { BlockParticleSystem } from './BlockParticleSystem';
-import { activeTerrainMaterial } from './terrainMaterial.js';
-import { isCaptureMode } from '../devtest/captureMode';
-import { GameMethods } from '../GameMethods';
-import { getInput } from '../input/inputState';
-import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood';
-import { HubRender } from '../render/HubRender';
-import { LookoutSlot } from '../travel/LookoutSlot.jsx';
-import { LAND_ONLY } from './structureColliders.js';
-import { placeAtHit } from './placeAtHit.js';
-import { mineAtHit, creditBrokenBlock } from './mineAtHit.js';
-import { createCellEdits } from './cellEdits.js';
-import { mineTarget } from './buildTarget.js';
-import { readReticle } from '../input/reticle.js';
+import { startTerrain } from './terrainStream.ts';
+import { BlockParticleSystem } from './BlockParticleSystem.tsx';
+import { activeTerrainMaterial } from './terrainMaterial.ts';
+import { isCaptureMode } from '../devtest/captureMode.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { getInput } from '../input/inputState.ts';
+import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood.ts';
+import { HubRender } from '../render/HubRender.tsx';
+import { LookoutSlot } from '../travel/LookoutSlot.tsx';
+import { LAND_ONLY } from './structureColliders.ts';
+import { placeAtHit } from './placeAtHit.ts';
+import { mineAtHit, creditBrokenBlock } from './mineAtHit.ts';
+import { createCellEdits } from './cellEdits.ts';
+import { mineTarget } from './buildTarget.ts';
+import { readReticle } from '../input/reticle.ts';
 import { eyeOf } from '../render/playerEye.ts';
-import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.js';
-import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.js';
-import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.js';
-import { createLand } from './land.js';
-import { renderDistanceFor } from '../render/tierGovernor.js';
-import { createGroundIndex } from './groundIndex.js';
-import { travelLead } from '../travel/travel.js';
-import { lazySlot } from '../ui/panels/lazyPanels.js';
+import { castBuildRay as castBuildRayFrom, castRayNearest } from './buildRay.ts';
+import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.ts';
+import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.ts';
+import { createLand } from './land.ts';
+import { renderDistanceFor } from '../render/tierGovernor.ts';
+import { createGroundIndex } from './groundIndex.ts';
+import { travelLead } from '../travel/travel.ts';
+import { lazySlot } from '../ui/panels/lazyPanels.ts';
 
 const Chests = lazySlot(() => import('../render/Chests.tsx'));
-const LandmarkModels = lazySlot(() => import('../render/LandmarkModels.jsx'));
+const LandmarkModels = lazySlot(() => import('../render/LandmarkModels.tsx'));
 // The trees load after the world first draws (render/trees).
-const TreeField = lazySlot(() => import('../render/TreeField.jsx'));
+const TreeField = lazySlot(() => import('../render/TreeField.tsx'));
 // What grows on the ground too: its shaders and geometry come in one lazy chunk, and the land draws bare until it lands.
-const GroundCover = lazySlot(() => import('../render/GroundCover.jsx'));
+const GroundCover = lazySlot(() => import('../render/GroundCover.tsx'));
 
 /** How many chunks each way the player sees now. */
 const viewRadius = () => { const { qualityTier, renderDistancePin } = useGameStore.getState(); return renderDistanceFor(qualityTier, renderDistancePin); };
@@ -51,13 +54,13 @@ const nextEditSeq = createEditSeq();
 // the worker lives, not while Terrain is mounted, so what a click spent or took is paid back and recorded whatever
 // unmounts before the answer (world/cellEdits.js). A player's lone mine is heard by the break sound MinecraftWorld hands in
 // while it is mounted, its sound hook's; one answered after it unmounts is paid and counted, unheard.
-const breakHeard = { play: null };
+const breakHeard: { play: ReturnType<typeof useGameSounds>['playBlockBreak'] | null } = { play: null };
 const cellEdits = createCellEdits((msg) => worker.postMessage(msg), { onBroken: (b) => creditBrokenBlock(b, breakHeard.play) });
 worker.addEventListener('message', (e) => cellEdits.heard(e.data));
 
 // --- TARGET BLOCK OUTLINE ---
 const TargetOutline = () => {
-    const meshRef = useRef();
+    const meshRef = useRef<THREE.LineSegments>(null);
     const { camera } = useThree();
     const { rapier, world } = useRapier();
     const playerRigidBodyRef = useGameStore(state => state.playerRigidBodyRef);
@@ -106,7 +109,7 @@ const TargetOutline = () => {
         
         const playerRigidBody = playerRigidBodyRef?.current;
         const playerHandle = playerRigidBody?.handle;
-        const filterPredicate = (collider) => {
+        const filterPredicate = (collider: RAPIER.Collider) => {
             if (playerHandle === undefined) return true;
             const parent = collider.parent();
             return !parent || parent.handle !== playerHandle;
@@ -122,7 +125,7 @@ const TargetOutline = () => {
             const cell = mineTarget(hitPoint, direction, useGameStore.getState(), hit.normal);
             meshRef.current.position.set(cell.x + 0.5, cell.y + 0.5, cell.z + 0.5);
             // A mission's own stone takes no blow and no block, so it is not framed (missions/ward.js).
-            meshRef.current.visible = GameMethods.mission?.ward(cell.x, cell.y, cell.z) !== 'stone' || useGameStore.getState().worldBlocks.get(`${cell.x}_${cell.y}_${cell.z}`) > 0;
+            meshRef.current.visible = GameMethods.mission?.ward(cell.x, cell.y, cell.z) !== 'stone' || (useGameStore.getState().worldBlocks.get(`${cell.x}_${cell.y}_${cell.z}`) ?? 0) > 0;
         } else {
             meshRef.current.visible = false;
         }
@@ -260,16 +263,16 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     // save, and never the origin first). The tier's radius is read here each tick, not subscribed (Game-Loop Isolation); on
     // a coarse pointer it is pinned to the boot tier (render/tierGovernor.js renderDistanceFor).
     useEffect(() => {
-        let timer = null;
+        let timer = 0;
         const leadOut = { x: 0, z: 0 };
         const tick = () => {
             const e = camera.matrixWorld.elements;
             const l = Math.hypot(e[8], e[10]) || 1;
             const at = useGameStore.getState().resumeSpawn ?? camera.position;
-            terrain.follow({ x: at.x, z: at.z, hx: -e[8] / l, hz: -e[10] / l, leadFor: (radius) => travelLead(radius, CHUNK_SIZE, leadOut) });
+            terrain.follow({ x: at.x, z: at.z, hx: -e[8] / l, hz: -e[10] / l, leadFor: (radius: number) => travelLead(radius, CHUNK_SIZE, leadOut) });
             streamer.cull();
             if (document.visibilityState !== 'visible') streamer.landAll();
-            timer = setTimeout(tick, FOLLOW_MS);
+            timer = window.setTimeout(tick, FOLLOW_MS);
         };
         tick();
         return () => clearTimeout(timer);
@@ -291,10 +294,10 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         const castBuildRay = () => castBuildRayFrom(world, rapier, eyeOf(camera), placedCells.unindexed());
 
         // The executors live in mineAtHit.js and placeAtHit.js so the unit suite drives the real verbs; the worker stays here.
-        const mine = (h) => mineAtHit(h, { post: (msg) => worker.postMessage(msg), editCells: cellEdits.request, playBreak: playBlockBreak });
-        const place = (h) => placeAtHit(h, { editCells: cellEdits.request, playPlace: playBlockPlace, cells: placedCells });
+        const mine = (h: BuildRayHit | null) => mineAtHit(h, { post: (msg) => worker.postMessage(msg), editCells: cellEdits.request, playBreak: playBlockBreak });
+        const place = (h: BuildRayHit | null) => placeAtHit(h, { editCells: cellEdits.request, playPlace: playBlockPlace, cells: placedCells });
 
-        const open = (h) => {
+        const open = (h: BuildRayHit | null) => {
             if (!h || !h.chestTargeted) return;
             const store = useGameStore.getState();
             store.setActiveChestCoords(h.targetCoords);
@@ -303,16 +306,16 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         };
 
         // M4: parametrized world ray (the anvil wall check) — same player-filtered cast, any origin/dir.
-        const castWorldRay = (origin, dir, maxToi) => {
+        const castWorldRay = (origin: Point, dir: Point, maxToi: number) => {
             const playerRigidBody = useGameStore.getState().playerRigidBodyRef?.current;
             const playerHandle = playerRigidBody?.handle;
             const ray = new rapier.Ray(origin, dir);
-            const filterPredicate = (collider) => {
+            const filterPredicate = (collider: RAPIER.Collider) => {
                 if (playerHandle === undefined) return true;
                 const parent = collider.parent();
                 return !parent || parent.handle !== playerHandle;
             };
-            const h = world.castRay(ray, maxToi, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, playerRigidBody, filterPredicate);
+            const h = world.castRay(ray, maxToi, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, playerRigidBody ?? undefined, filterPredicate);
             return h ? { toi: h.timeOfImpact } : null;
         };
 
