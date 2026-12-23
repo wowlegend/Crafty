@@ -1,6 +1,7 @@
 // tally.ts: counting what the player wins from a blood moon (game/bloodTally.ts holds it), and telling them at dawn.
-import type { NoticeKind } from '../store/gameState.ts';
+import type { NoticeKind, NoticeVars } from '../store/gameState.ts';
 import { NO_TALLY, type Tally } from '../game/bloodTally.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 type Counted = { bloodTally?: Tally; nightCount: number };
 
@@ -13,7 +14,7 @@ export function tallied(state: Counted, coins: number, crates: number): Tally {
   return { night: state.nightCount, felled: was.felled + 1, coins: was.coins + coins, crates: was.crates + crates };
 }
 
-export interface Notice { key: string; type?: NoticeKind; vars?: Record<string, unknown> }
+export interface Notice { key: Line; type?: NoticeKind; vars?: NoticeVars }
 /** What the morning after a blood moon says of the player's own night: a notification's key and vars, and its kind where it
  *  is good news. */
 export function tallyNotice({ felled, coins, crates }: Tally): Notice {

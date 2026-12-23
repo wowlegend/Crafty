@@ -1,7 +1,7 @@
-import type { Words } from '../missions/types.ts';
+import type { LinesOf } from '../i18n/strings.ts';
 
 /** The ship's own lines. */
-export const WORDS: Words = {
+export const WORDS = {
   en: {
     'ship.word.board': 'Climb aboard and take the wheel',
     'ship.word.near': 'Take the wheel',
@@ -17,3 +17,4 @@ export const WORDS: Words = {
     'ship.keys.touch': '摇杆向上前进，左右转向。闪避借一阵风，跳跃让船跃起，攻击开炮。',
   },
 };
+export type ShipLine = LinesOf<typeof WORDS>;

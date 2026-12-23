@@ -21,7 +21,7 @@ afterAll(closeServer);
 
 /** What a page of the game is made of, by the name the tests use. */
 const FILES = {
-  store: '/src/store/useGameStore.jsx', session: '/src/net/session.ts', role: '/src/net/role.ts', players: '/src/net/players.ts', boot: '/src/net/boot.jsx',
+  store: '/src/store/useGameStore.jsx', session: '/src/net/session.ts', role: '/src/net/role.ts', players: '/src/net/players.ts', boot: '/src/net/boot.tsx',
   worldBoot: '/src/game/worldBoot.js', saves: '/src/game/worldSaves.js', input: '/src/input/inputState.ts', clock: '/src/game/worldClock.ts', deeds: '/src/game/playerDeeds.ts',
   ecs: '/src/ecs/world.ts', methods: '/src/GameMethods.ts', missions: '/src/missions/missions.ts', live: '/src/missions/live.ts', stamp: '/src/missions/stamp.ts', ward: '/src/missions/ward.ts', mirror: '/src/missions/mirror/run.ts',
   climate: '/src/world/climate.ts', height: '/src/world/heightAt.ts', chunks: '/src/world/chunkLayout.ts', edits: '/src/world/cellEdits.ts', mine: '/src/world/mineAtHit.ts', place: '/src/world/placeAtHit.ts',

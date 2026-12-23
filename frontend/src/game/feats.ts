@@ -3,9 +3,15 @@
 // older achievements only counted kills and blocks. Each verb is counted in the quest stats' `verbs` map from the
 // verbUsed event (the frame loop emits it the moment the verb goes out); a broken siege counts in `sieges`.
 
+import type { Line } from '../i18n/i18n.ts';
+import type { IconName } from '../ui/primitives/Icon.tsx';
+
 /** The verbs the frame loop reports through EVENTS.verbUsed. */
 export const VERBS = ['dodge', 'heavy', 'perfectDodge', 'grab', 'snare', 'roar', 'imbue'] as const;
 export type Verb = (typeof VERBS)[number];
+
+/** A mark with its two lines in the Journal: one without words does not compile. */
+export type FeatId<L = Line> = L extends `feat.${infer Id}.what` ? Id : never;
 
 /** What the Journal counts (QuestSystem.jsx _statsOr). */
 export interface QuestStats {
@@ -25,10 +31,10 @@ type Counted = { [K in keyof QuestStats]: QuestStats[K] extends number ? K : nev
 /** A mark in the Journal: `verb` counts a verb's uses, `stat` one of the Journal's own numbers, up to `target`; one that is
  *  `auto` every player starts with (QuestSystem.jsx MILESTONES). */
 export interface Mark {
-  readonly id: string;
+  readonly id: FeatId;
   readonly title: string;
   readonly description: string;
-  readonly icon: string;
+  readonly icon: IconName;
   readonly verb?: Verb;
   readonly stat?: Counted;
   readonly target?: number;

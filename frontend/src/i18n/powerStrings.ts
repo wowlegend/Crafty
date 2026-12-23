@@ -1,3 +1,5 @@
+import type { LinesOf } from './strings.ts';
+
 // The words of the powers page: the elements, the runes and the Hearts (ui/powers). Merged when the page's chunk loads.
 export const POWER_STRINGS = {
   en: {
@@ -289,3 +291,4 @@ export const POWER_STRINGS = {
     'element.void.leaves': '失重：悬在空中，一击便飞出去。',
   },
 };
+export type PowerLine = LinesOf<typeof POWER_STRINGS>;
