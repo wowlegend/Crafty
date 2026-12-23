@@ -838,9 +838,9 @@ function burn(fire, rec, now, dt, x, y, z) {
     const mx = x + hx * 3, my = y + 1.3, mz = z + hz * 3;
     if (rec.strike === 'breath') {
         const m = DRAGON_MOVES.breath;
-        for (let n = Math.random() + dt * 130; n >= 1; n--) {
-            const a = rec.yaw + (Math.random() - 0.5) * m.arc * 0.9, v = (m.reach / 0.62) * (0.75 + Math.random() * 0.35);
-            fire.spark(mx, my, mz, Math.sin(a) * v, -1.6 + spread(1), Math.cos(a) * v, 2.2 + Math.random() * 1.6, 0.75, 'breath', 2);
+        for (let n = Math.random() + dt * 190; n >= 1; n--) {
+            const a = rec.yaw + (Math.random() - 0.5) * m.arc * 0.9, v = (m.reach / 0.48) * (0.75 + Math.random() * 0.35);
+            fire.spark(mx, my, mz, Math.sin(a) * v, -0.5 + spread(1.2), Math.cos(a) * v, 0.9 + Math.random() * 1.1, 0.62, 'breath', 3);
         }
     } else if ((rec.move === 'breath' || rec.move === 'fireball' || rec.move === 'barrage') && Math.random() < dt * 40) {
         fire.spark(mx + spread(0.9), my + spread(0.7), mz + spread(0.9), -hx, 0.5, -hz, 1.1, 0.35, 'flame', 0);

@@ -9,6 +9,7 @@ import type { VOICES as bell } from '../missions/bell/voices.ts';
 import type { VOICES as mirror } from '../missions/mirror/voices.ts';
 import type { VOICES as pup } from '../missions/pup/voices.ts';
 import type { VOICES as tower } from '../missions/tower/voices.ts';
+import type { VOICES as ship } from '../ship/voices.ts';
 import type { TRAVEL_VOICES } from '../travel/voices.js';
 import type { VOICES } from './synthVoices.js';
 import type recorded from './sfxManifest.json';
@@ -16,7 +17,7 @@ import type recorded from './sfxManifest.json';
 type Synth = keyof typeof VOICES;
 type Recorded = keyof typeof recorded.voices;
 type Added = keyof typeof NIGHT_VOICES | keyof typeof MISSION_VOICES | keyof typeof TRAVEL_VOICES
-  | keyof typeof bell | keyof typeof mirror | keyof typeof pup | keyof typeof tower;
+  | keyof typeof bell | keyof typeof mirror | keyof typeof pup | keyof typeof tower | keyof typeof ship;
 
 /** What it is made of, or who makes it: one with no take of its own plays the synth voice before the colon (voicePick.js pickVoice). */
 type Of = 'footstep' | 'land' | 'hit' | 'blockBreak' | 'blockPlace' | 'aggroGrowl';

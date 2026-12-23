@@ -25,7 +25,7 @@ import { useShadersBuilt } from './useShadersBuilt.js';
 const _at = new THREE.Vector3();
 const HIT_RED = '#ef4444';
 /** A black dragon under a black sky: enough of its own light that its shape is never lost. */
-const LIT_BY_ITSELF = 0.14;
+const LIT_BY_ITSELF = 0.07;
 
 export const DragonBody = React.memo(({ gltf, outline, flashing, edgeColor, bossPhase, glowColor, glowIntensity, headMatRef, holdRamp, onReady }) => {
   const inst = useMemo(() => {
