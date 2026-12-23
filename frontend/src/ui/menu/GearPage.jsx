@@ -143,7 +143,7 @@ export const Inventory = ({ onClose }) => {
                 {act && <Button variant={act.off ? 'secondary' : 'primary'} className="w-full mt-1" data-testid="item-act" onClick={act.run}>{act.label}</Button>}
                 {also && <Button variant="secondary" className="w-full" onClick={also.run}>{also.label}</Button>}
               </ItemLook>
-            ) : <Panel variant="inset" className="look text-text-muted"><Icon name="backpack" size={44} className="opacity-40" /><p className="look-text text-text-muted">{t(touch ? 'gear.hintTouch' : 'gear.hint')}</p></Panel>}
+            ) : <Panel variant="inset" className="look text-text-muted"><Icon name="backpack" size={44} className="opacity-40" /><p className="look-text text-text-muted">{t('gear.hint')}</p></Panel>}
           </div>
           <Fighter equipment={equipment} />
           <div className="coins" aria-label={t('gear.coins', { n: coins })}><Coin size={26} />{coins}</div>
