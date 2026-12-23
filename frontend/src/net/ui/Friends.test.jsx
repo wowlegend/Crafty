@@ -165,6 +165,9 @@ describe('what they are doing shows', () => {
     f.weapon = null;
     await w.step();
     const wand = shown();
+    f.weapon = 'Everfrost'; // out of a crate, with no look of its own here
+    await w.step();
+    expect(shown()).not.toEqual(wand);
     f.weapon = 'constructor';
     await w.step();
     expect(diamond).toHaveLength(1);

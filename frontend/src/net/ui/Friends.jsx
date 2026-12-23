@@ -21,6 +21,7 @@ import { useShadersBuilt } from '../../render/useShadersBuilt.js';
 import { beastAvatarParts, formLift, FEET_OFFSET, BEAST_GLOW } from '../../render/beastAvatarParts.js';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
 import { BASE_CAPSULE, BEAST_FORMS } from '../../game/beasts.js';
+import { getItemSlot } from '../../game/equipment.js';
 import { CONTROLLER_OFFSET } from '../../game/kinematicMove.js';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { useGameStore } from '../../store/useGameStore';
@@ -247,7 +248,8 @@ const GEAR = {
 };
 const WAND = { arc: '#D8C0FF' };
 const GEAR_KINDS = [...Object.keys(GEAR), 'wand'];
-const gearIndex = (weapon) => (typeof weapon === 'string' && Object.hasOwn(GEAR, weapon) ? GEAR_KINDS.indexOf(weapon) : GEAR_KINDS.length - 1);
+// A weapon with no look of its own here is still a blade in the hand, never the wand of an empty one.
+const gearIndex = (weapon) => GEAR_KINDS.indexOf(typeof weapon === 'string' && Object.hasOwn(GEAR, weapon) ? weapon : getItemSlot(weapon) === 'weapon' ? 'sword' : 'wand');
 
 function paintGear(p, kind) {
   const x = -0.5, y = 0.76;
