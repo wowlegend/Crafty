@@ -5,8 +5,8 @@
  *
  *   1. The full suites before this one say when each failed spec last passed. One that failed there too is an old break,
  *      named and left. One that passed broke in the landings since.
- *   2. Those run once more on this commit, together: one that passes now is unsteady. The rest are looked for by halves
- *      in the landings since they passed; with one landing since, that is the one.
+ *   2. Those are looked for by halves in the landings since they passed. One that fails on none of them runs once more on
+ *      this commit: it is the last landing's, or it is unsteady.
  *   3. If the break is one a player cannot play past (the page threw, the world never built, the GPU context died), its
  *      landing is reverted on main through ci.yml. Any other break is an expectation that moved, which the change may
  *      have meant, so it is only named. Either way: `full suite` on main's commit, and the `broke-main` label and a
@@ -93,9 +93,11 @@ let at = null;
 /** Stand a second worktree on `sha` with its own dependencies and browsers. Throws when it cannot: that is no verdict. */
 function stand(sha) {
   if (at === sha) return;
+  const last = at;
   if (!at) git('worktree', 'add', '--quiet', '--force', '--detach', tree, sha);
   else git('-C', tree, 'checkout', '--quiet', '--force', '--detach', sha);
   at = null;
+  if (last && tryGit('diff', '--quiet', last, sha, '--', ':/frontend/package.json', ':/frontend/package-lock.json') !== null) { at = sha; return; } // the same packages
   for (const [cmd, ...args] of [['npm', 'install', '--no-audit', '--no-fund'], ['npx', 'playwright', 'install', 'chromium', 'webkit']]) {
     if (spawnSync(cmd, args, { cwd: join(tree, 'frontend'), stdio: 'inherit' }).status !== 0) throw new Error(`${cmd} ${args[0]} failed on ${sha.slice(0, 10)}`);
   }
@@ -211,28 +213,30 @@ async function main(dir) {
   const fresh = failed.filter((f) => !f.old);
   const still = old.length ? `still failing: ${names(old)}` : '';
   if (!fresh.length) return say('failure', still);
-  const bad = failing(head, fresh.map((f) => f.file));
-  const broken = fresh.filter((f) => bad.includes(f.file));
+  // The landings since each one passed. The longest range holds them all.
+  const activity = api(`repos/${REPO}/activity?ref=refs/heads/main&per_page=100`);
+  const line = [...new Set(fresh.map((f) => f.since ?? green))].map((from) => landings(activity, from, head)).filter(Boolean).sort((a, b) => b.length - a.length)[0]?.flatMap(split);
+  if (!line) return say('failure', `broke, and no landing to look in: ${names(fresh)}`);
+  for (const f of fresh) {
+    f.lo = Math.max(0, line.findIndex((u) => u.before === (f.since ?? green)));
+    f.hi = line.length - 1;
+  }
+  // By halves, every spec whose range holds the commit at once: two breaks are two landings' as often as one's.
+  for (let next; (next = fresh.find((f) => f.lo < f.hi)); ) {
+    const mid = (next.lo + next.hi) >> 1;
+    const asked = fresh.filter((f) => f.lo <= mid && mid < f.hi);
+    const down = failing(line[mid].after, asked.map((f) => f.file));
+    for (const f of asked) if (down.includes(f.file)) { f.hi = mid; f.seen = true; } else f.lo = mid + 1;
+  }
+  // One that failed on no commit so far is blamed on the last landing, or it is unsteady: only that one is asked on the head.
+  const unseen = fresh.filter((f) => !f.seen).map((f) => f.file);
+  const bad = unseen.length ? failing(head, unseen) : [];
+  const broken = fresh.filter((f) => f.seen || bad.includes(f.file));
   if (!broken.length) {
     if (!whole || all.length > failed.length) return say('failure', `not every spec was judged (${reports.length} of ${want} pieces reported): ${names(all)}`);
     if (old.length) return say('failure', `${still}; unsteady: ${names(fresh)}`);
     setGreen(head);
     return say('success', `nothing broke; unsteady: ${names(fresh)}`);
-  }
-  // The landings since each one passed. The longest range holds them all.
-  const activity = api(`repos/${REPO}/activity?ref=refs/heads/main&per_page=100`);
-  const line = [...new Set(broken.map((f) => f.since ?? green))].map((from) => landings(activity, from, head)).filter(Boolean).sort((a, b) => b.length - a.length)[0]?.flatMap(split);
-  if (!line) return say('failure', `broke, and no landing to look in: ${names(broken)}`);
-  for (const f of broken) {
-    f.lo = Math.max(0, line.findIndex((u) => u.before === (f.since ?? green)));
-    f.hi = line.length - 1;
-  }
-  // By halves, every spec whose range holds the commit at once: two breaks are two landings' as often as one's.
-  for (let next; (next = broken.find((f) => f.lo < f.hi)); ) {
-    const mid = (next.lo + next.hi) >> 1;
-    const asked = broken.filter((f) => f.lo <= mid && mid < f.hi);
-    const down = failing(line[mid].after, asked.map((f) => f.file));
-    for (const f of asked) if (down.includes(f.file)) f.hi = mid; else f.lo = mid + 1;
   }
   const by = new Map();
   for (const f of broken) by.set(f.lo, [...(by.get(f.lo) || []), f]);
