@@ -150,7 +150,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
   };
 
   /** Place one member of the queue: beside its own group, else on its side, else on the other, else anywhere round. */
-  const stand = ({ sectors, tough }: NightPlan, { wave, member, group }: Queued) => {
+  const stand = ({ sectors, tough, fierce }: NightPlan, { wave, member, group }: Queued) => {
     const list = players();
     const prey = list[group.turn % list.length];
     const roaming = far(prey, HOME) > ROAM.away;
@@ -168,7 +168,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const { mob } = got;
     const stats = scaledStats(member.type, zoneTier(mob.position.x, mob.position.z), member.elite);
     mob.health = mob.maxHealth = Math.round(stats.health * tough);
-    mob.damage = stats.damage;
+    mob.damage = Math.round(stats.damage * fierce);
     tracks.set(mob.id, null);
     return mob;
   };
