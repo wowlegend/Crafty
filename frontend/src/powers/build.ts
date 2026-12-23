@@ -2,7 +2,7 @@
 import { worldNow } from '../game/worldClock.ts';
 import type { Book } from './book.ts';
 import { CAST, type Cast } from './elements.ts';
-import { FAMILIES, HEART_OF, PLACES, TIERS, familyOf, isRune, placeOf, runeOf, type Family, type Heart, type Place, type Rune } from './runes.ts';
+import { FAMILIES, HEARTS, HEART_OF, PLACES, TIERS, familyOf, isRune, placeOf, runeOf, type Family, type Heart, type Place, type Rune } from './runes.ts';
 
 export interface Build { worn: Partial<Record<Place, Family>>; tier: Partial<Record<Rune, number>>; heart: Heart; open: Cast[]; /** The rune the worn relic is, and how great (game/relics.ts). */ relic: readonly [Rune, number] | null }
 export const build: Build = { worn: {}, tier: {}, heart: 'beast', open: [...CAST], relic: null };
@@ -19,15 +19,17 @@ export function putOn(b: Book) {
   build.open = b.open;
 }
 
-export const AWAKE_MS = 15000;
+/** The two won from the bosses last longer: there is a flight in one, and a walk in the other. */
+export const awakeMs = (h: Heart) => (h === 'dragon' || h === 'giant' ? 20000 : 15000);
 /** The Heart awake now, or null. */
 export const awake: { heart: Heart | null; until: number; from: number } = { heart: null, until: 0, from: 0 };
 export const woken = (h?: Heart) => awake.heart !== null && worldNow() < awake.until && (!h || awake.heart === h);
 
-/** `?powers=steel` wears a whole family; `?powers=steel-blow,wild-dodge` what it names. For trying one before it is found. */
+/** `?powers=steel` wears a whole family; `?powers=steel-blow,wild-dodge,dragon` what it names, a Heart too. For trying one before it is found. */
 export function wearNamed(names: string) {
   for (const n of names.split(',')) {
     if ((FAMILIES as readonly string[]).includes(n)) { for (const p of PLACES) wear(n as Family, p); build.heart = HEART_OF[n as Family]; }
+    if ((HEARTS as readonly string[]).includes(n)) build.heart = n as Heart;
     if (isRune(n)) wear(familyOf(n), placeOf(n));
   }
 }

@@ -12,6 +12,8 @@ const STRUCTURE_BIT = 0x8000;
 const ALL = 0xffff;
 /** Collision groups, Rapier's packing: membership in the high half, what it meets in the low. */
 export const STRUCTURE_GROUPS = ((STRUCTURE_BIT << 16) | ALL) >>> 0;
+/** A creature's body to walk on: no pick or block is for it, and a spell asks the creature, not makeStructureProbe. */
+export const CREATURE_GROUPS = ((STRUCTURE_BIT << 16) | (ALL - 1)) >>> 0;
 export const LAND_ONLY = ((ALL << 16) | (ALL & ~STRUCTURE_BIT)) >>> 0;
 
 const turned = (rot: number) => ({ x: 0, y: Math.sin(rot / 2), z: 0, w: Math.cos(rot / 2) });
@@ -76,7 +78,7 @@ export function wallColumns(walls: readonly Wall[], foot: number, top: number): 
 }
 
 /** (a, b) -> how far from `a` a landmark or a house stands on the way to `b`, metres, or null: what stops a spell
- *  the land does not (EnhancedMagicSystem.jsx). */
+ *  the land does not (powers/spells.ts). */
 export function makeStructureProbe(world: RAPIER.World, rapier: typeof RAPIER) {
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
   const structure = (c: RAPIER.Collider) => c.collisionGroups() === STRUCTURE_GROUPS;

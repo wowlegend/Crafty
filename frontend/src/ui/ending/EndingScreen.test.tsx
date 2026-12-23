@@ -120,6 +120,17 @@ describe('with friends', () => {
     expect(goHome).toHaveBeenCalledTimes(1);
     expect(startWorld).not.toHaveBeenCalled();
   });
+  it('a friend whose browser has no room is not sent home without what they earned', async () => {
+    setNetRole('guest');
+    Object.assign(net, { save: () => false });
+    open();
+    pass(TELLING_MS + STILL_MS);
+    click('ending-home');
+    click('ending-yes');
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect(goHome).not.toHaveBeenCalled();
+    expect(screen.getByTestId('ending-ask').textContent).toContain('would not save what you earned');
+  });
   it('a host is told that leaving sends the friends home', () => {
     setNetRole('host');
     setFriends([{ id: 1, self: false, alive: true, x: 0, y: 0, z: 0 }], 0);

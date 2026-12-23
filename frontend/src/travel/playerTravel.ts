@@ -1,5 +1,6 @@
-// playerTravel.ts: the Player loop's side of travel (Components.jsx): reads the world for travel.ts and says what the
+// playerTravel.ts: the Player loop's side of travel (player/Player.tsx): reads the world for travel.ts and says what the
 // player should hear.
+import { reshaped } from '../powers/form.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { Vector3, type Camera } from 'three';
 import type { VoiceName } from '../audio/voiceNames.ts';
@@ -18,7 +19,7 @@ import { opensItself, noteFlown } from './lookout.ts';
 import { updraftAt } from './updrafts.ts';
 import { takePress } from '../input/inputState.ts';
 import { riding } from '../pets/ride.ts';
-import { stepTravel, noteKite, noteHook, hookCue, tossDue, dropToss, travelPose, type ClimbWord, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
+import { stepTravel, foldTravel, noteKite, noteHook, hookCue, tossDue, dropToss, travelPose, type ClimbWord, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
 import { HOOK, AIM_RINGS, type Anchor } from './hook.ts';
 import { anyHolds, holdAt } from './climb.ts';
 import { carrierOf, dirFromBody, dirToBody, fromBody, toBody, type V3 } from '../game/movingGround.ts';
@@ -30,7 +31,7 @@ const HELD: Readonly<Trip> = { on: true, vel: { x: 0, y: 0, z: 0 }, opened: fals
 const HOOK_NEAR_M = 2.5;
 const FALL_CATCH_MPS = -5; // falling this fast past a hold, a hand catches it
 
-/** The frame, as the Player loop has it (Components.jsx). */
+/** The frame, as the Player loop has it (player/Player.tsx). */
 interface Now {
   dt: number;
   grounded: boolean;
@@ -161,6 +162,7 @@ function climb(tr: Travel, now: Now, press: boolean) {
   rung.wish = wish.moving; rung.wx = wish.x; rung.wz = wish.z;
   const vel = stepLadder(s, rung);
   if (!vel) { s.climbed = 0; return null; }
+  if (s.on) travelPose.heading = Math.atan2(s.on.ox, s.on.oz);
   s.climbed = (s.climbed ?? 0) + Math.abs(vel.y) * now.dt;
   if (s.climbed > RUNG_M / 2) {
     s.climbed -= RUNG_M / 2;
@@ -200,6 +202,7 @@ export function handsFull(tr: Travel, input: Readonly<Input>) {
   noteKite(tr, input.kite, takePress('kite'));
   noteHook(tr, input.hook, takePress('hook'));
   tr.pressed = tr.hookPressed = false;
+  foldTravel(tr); // they came to it on the hook's line, which else hauls them off her deck once they let go
   tr.next = null;
   dropToss();
   travelPose.line = 0;
@@ -216,7 +219,7 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   if (!now.live) tr.pressed = tr.hookPressed = false; // pressed in a panel, meant for the panel
   if (tr.mode && isWorldFrozen()) return HELD; // a pause or a hitstop holds the player where they hang
   const s = useGameStore.getState();
-  const own = !s.beastFormActive && !s.beastCharging && !riding();
+  const own = !s.beastFormActive && !s.beastCharging && !riding() && !reshaped();
   if (own && !(hook && thrown)) {
     const rungs = climb(tr, now, press);
     if (rungs) { hookCue.on = false; tr.pressed = false; return rungs; }
@@ -243,7 +246,7 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   frame.fx = -Math.sin(frame.yaw); frame.fz = -Math.cos(frame.yaw);
   const wish = moveVector(frame.fx, frame.fz, input, 1);
   frame.wish = wish.moving && now.live; frame.wx = wish.x; frame.wz = wish.z;
-  frame.updraft = updraftAt(pos.x, pos.y, pos.z, s.litShrines);
+  frame.updraft = Math.max(updraftAt(pos.x, pos.y, pos.z, s.litShrines), GameMethods.mission?.air?.(pos) ?? 0);
   frame.water = now.face !== null && pos.y - FEET_M < now.face + 0.4;
   const trip = stepTravel(tr, frame);
   now_ = null;

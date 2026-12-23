@@ -21,7 +21,7 @@ interface Capsule { halfHeight: number; radius: number }
 /** Where a respawn rises: a light, its floor where it has one. */
 export type Anchor = Flat & { y?: number };
 /** The spawn's ground this frame, or that it waits. */
-export interface SpawnGround { groundY: number | null; retry: boolean; incFails: boolean; blind?: boolean }
+export type SpawnGround = { groundY: null; retry: true; incFails: true } | { groundY: number; retry: false; incFails: boolean; blind?: boolean };
 interface Ref<T> { current: T }
 
 export const SPAWN_FREEZE_Y = 120;      // hold in the sky until the world builds / on void-fall
@@ -64,7 +64,7 @@ const SPAWN_HOLD = Object.freeze({ x: 0, y: SPAWN_FREEZE_Y, z: 0 });
 const STILL = Object.freeze({ x: 0, y: 0, z: 0 });
 
 /**
- * BACK TO THE ORIGIN SPAWN'S WAIT, ONE WAY: the void guard's reset and the respawn after a death (Components.jsx). The body
+ * BACK TO THE ORIGIN SPAWN'S WAIT, ONE WAY: the void guard's reset and the respawn after a death (player/place.ts). The body
  * is held over the origin and stopped, its collider with it (kinematicMove.js placeBody), and the fight is left behind
  * (stanceState.js). The camera goes there too: chunk streaming follows the camera (world/Terrain.jsx), and the void
  * guard's reset, which once left it where the player fell, held the body over an origin that never streamed in until the
@@ -97,7 +97,7 @@ export function spawnHold(anchor: Flat | null | undefined): Point {
 // THE RESPAWN RISES AT THE LIT LIGHT NEAREST THE FALL (W3-A N8; the brief's rule, game/lights.js). The Hearth is the origin
 // spawn's own plinth, so a fall nearest it, or one with no light lit, rises at the origin corner as before; a fall
 // nearest a lantern, or a shrine, rises beside that light. The fall is where the body lies: it is held there while the
-// player is dead (Components.jsx). A void fall is not a death and still goes to the origin.
+// player is dead (player/place.ts). A void fall is not a death and still goes to the origin.
 /** The light a fall at (x, z) rises at ({ kind, x, z, y? }), or null for the origin spawn. */
 export function respawnAnchor(x: number, z: number, lights: readonly Light[]): Light | null {
   const near = nearestLit(x, z, lights);
@@ -169,7 +169,7 @@ function groundUnder(probe: Probe, x: number, z: number, ground: number, shape: 
 }
 
 /**
- * Where the spawn stands the body (Components.jsx's spawn branch): over the corner on resolveSpawnGround's ground, or, once
+ * Where the spawn stands the body (player/place.ts's spawn branch): over the corner on resolveSpawnGround's ground, or, once
  * its wait has run out (`blind`), on the nearest column whose ground answers, as high as the highest column the body's
  * capsule reaches there. Returns { x, y, z, blind }: the centre to place the body at, and whether the drop is blind (the
  * caller follows it, followBlindDrop).

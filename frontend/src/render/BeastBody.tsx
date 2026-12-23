@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { Motion } from '../motion/pack.ts';
+import { BeastMotion } from './beastMotion.ts';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { BEASTS, beastPose, faceWay, makeBeastPose, type BeastDeed, type Element } from './beastForms.ts';
 import { makeLayers, stepLayers } from './clipLayers.ts';
@@ -15,7 +17,7 @@ import { useShadersBuilt } from './useShadersBuilt.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 
 // Over the bloom's threshold; the sky's share of its light; and enough light of its own, in its own colours, for the night.
-const GLOW = 2.0, SKY = 0.5, LIT_BY_ITSELF = 0.10;
+const GLOW = 1.25, SKY = 0.5, LIT_BY_ITSELF = 0.10;
 const RATES = { fade: 6, take: 22, give: 9 };
 const DETAIL_M = 20;
 const _at = new THREE.Vector3();
@@ -29,16 +31,17 @@ export interface BeastRead {
   flash: number;
 }
 
-/** The model of `el`, or null while it loads. */
-function useBeast(el: Element): GLTF | null {
+interface Model { gltf: GLTF; motion?: Motion | null }
+/** The model of `el`, with its recorded moves where it has them, or null while it loads. */
+function useBeast(el: Element): Model | null {
   const { url } = BEASTS[el];
-  const [got, setGot] = useState<{ url: string; gltf: GLTF } | null>(() => { const m = characterModel(url); return m && { url, gltf: m.gltf }; });
+  const [got, setGot] = useState<{ url: string; model: Model } | null>(() => { const model = characterModel(url) as Model | null; return model && { url, model }; });
   useEffect(() => {
     let on = true;
-    loadCharacterModel(url).then((m: { gltf: GLTF } | null) => { if (on && m) setGot({ url, gltf: m.gltf }); });
+    loadCharacterModel(url).then((model: Model | null) => { if (on && model) setGot({ url, model }); });
     return () => { on = false; };
   }, [url]);
-  return got?.url === url ? got.gltf : null;
+  return got?.url === url ? got.model : null;
 }
 
 export function BeastBody({ element, read, seen, legend = null }: {
@@ -46,11 +49,11 @@ export function BeastBody({ element, read, seen, legend = null }: {
   /** A bound legendary's own light, which its element's beast burns with. */
   legend?: string | null;
 }) {
-  const gltf = useBeast(element);
-  return gltf && <Body key={element} gltf={gltf} element={element} read={read} seen={seen} legend={legend} />;
+  const model = useBeast(element);
+  return model && <Body key={element} gltf={model.gltf} motion={model.motion ?? null} element={element} read={read} seen={seen} legend={legend} />;
 }
 
-function Body({ gltf, element, read, seen, legend }: { gltf: GLTF; element: Element; read: () => BeastRead | null; seen?: (camera: THREE.Camera) => boolean; legend: string | null }) {
+function Body({ gltf, motion, element, read, seen, legend }: { gltf: GLTF; motion: Motion | null; element: Element; read: () => BeastRead | null; seen?: (camera: THREE.Camera) => boolean; legend: string | null }) {
   const root = useRef<THREE.Group>(null), turn = useRef<THREE.Group>(null), glow = useRef<THREE.MeshBasicMaterial>(null), body = useRef<THREE.SkinnedMesh>(null);
   const it = useMemo(() => {
     const { loops, held } = BEASTS[element];
@@ -62,8 +65,8 @@ function Body({ gltf, element, read, seen, legend }: { gltf: GLTF; element: Elem
       return { mesh, part, like };
     });
     const springs = makeSprings(layers.root, gltf.scene.userData.springs);
-    return { layers, meshes, springs, loose: springs.map((s) => ({ bone: s.bone, q: s.bone.quaternion.clone() })), pose: makeBeastPose(), far: false, yaw: 0, lift: 0, pitch: 0, bank: 0, began: false };
-  }, [gltf, element]);
+    return { layers, moves: motion && new BeastMotion(layers.root, motion, element), meshes, springs, loose: springs.map((s) => ({ bone: s.bone, q: s.bone.quaternion.clone() })), pose: makeBeastPose(), far: false, yaw: 0, lift: 0, pitch: 0, bank: 0, began: false };
+  }, [gltf, motion, element]);
   const built = useShadersBuilt(root, it, null, gltf);
 
   useFrame(({ camera }, delta) => {
@@ -83,11 +86,11 @@ function Body({ gltf, element, read, seen, legend }: { gltf: GLTF; element: Elem
     g.position.y = it.lift;
     g.rotation.set(it.pitch, it.yaw, it.bank, 'YXZ');
     for (const s of it.loose) s.bone.quaternion.copy(s.q);
-    stepLayers(it.layers, dt, pose, RATES);
+    if (it.moves) it.moves.step(now.deed, pose, dt, performance.now(), wnow); else stepLayers(it.layers, dt, pose, RATES);
     g.getWorldPosition(_at);
     const off = _at.distanceTo(camera.position);
     it.far = off > DETAIL_M;
-    if (!it.far && it.springs.length) { g.updateWorldMatrix(true, true); stepSprings(it.springs, dt); }
+    if (!it.far && it.springs.length) { it.layers.root.updateWorldMatrix(true, false); stepSprings(it.springs, dt); }
     if (body.current) {
       const m = body.current.material as Rimmed;
       m.envMapIntensity = Math.max(0.3, skyLevel.value) * SKY;

@@ -9,6 +9,7 @@
  * subscriber added or removed during a dispatch takes effect from the next one, and an emit allocates nothing. One throwing
  * subscriber never stops the rest, and is reported (isolatedEffects.js).
  */
+import type { Verb } from './feats.ts';
 import type { DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
@@ -36,13 +37,13 @@ export interface Events {
   kindle: [];
   /** The dragon of that tier fell (world/bossSystem.js); every player there is paid for it. */
   dragonSlain: [tier: number];
-  /** The player rose after a death at the light at (x, z) (Components.jsx's respawn, game/spawnPlacement.js respawnAnchor); a
+  /** The player rose after a death at the light at (x, z) (player/place.ts's respawn, game/spawnPlacement.js respawnAnchor); a
    *  rise at the origin spawn sends none. */
   risen: [kind: string, x: number, z: number];
   /** A Forge purchase went through (store buyForgeOffer). */
   forgeBought: [];
   /** The player's verb went out: one of game/feats.js VERBS, or what they travel with. */
-  verbUsed: [verb: string];
+  verbUsed: [verb: Verb | 'glide' | 'hook' | 'fish'];
   /** Everfrost let its frost go (arms/strike.js). */
   frostNova: [x: number, z: number, radius: number, giant: boolean];
   /** A blow of `amount` reached the player; `from` names who struck (`mob:<id>`, game/mobDamage.js). */

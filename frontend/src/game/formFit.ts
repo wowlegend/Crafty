@@ -86,8 +86,7 @@ function offsets(reach = REACH, drop = DROP, rise = RISE, step = STEP): readonly
 /** Whether a capsule of `shape` centred at a point would touch any collider but the body's own (and no dynamic body). */
 function clearTest(world: RAPIER.World, rapier: Physics, body: RAPIER.RigidBody, shape: CapsuleSize, { filter, unindexed }: Reads = {}) {
   const capsule = new rapier.Capsule(shape.halfHeight, shape.radius + MARGIN);
-  // Dynamic bodies are not obstacles: block debris (world/BlockParticleSystem.jsx, 0.25 m cubes thrown for 2 s by every
-  // mined block) is shoved aside by the controller, and counted here it refused a form or lifted it off the floor.
+  // What moves by itself is no obstacle: the controller shoves it aside.
   const blocked = (s: RAPIER.Shape, p: Point) => !!world.intersectionWithShape(p, IDENTITY, s, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body, filter)
     || !!(unindexed && unindexed.some((o) => o.isValid() && o.intersectsShape(s, p, IDENTITY)));
   // The capsule query, then balls along the capsule's axis: rapier3d-compat 0.19.2's capsule query read a golem's capsule
@@ -210,7 +209,7 @@ export function fitCapsule(world: RAPIER.World, rapier: Physics, body: RAPIER.Ri
 }
 
 /**
- * Where a loaded save stands the base capsule (Components.jsx's resume branch, once the saved column's colliders are
+ * Where a loaded save stands the base capsule (player/place.ts's resume branch, once the saved column's colliders are
  * in): the saved centre where the capsule is clear of every collider and its centre's cell is not solid ground, else the
  * nearest such spot within LOAD_REACH sideways, LOAD_DROP down and LOAD_RISE up, else the nearest within LOAD_WIDE
  * sideways that a straight move through open cells reaches, else on the highest of the columns the capsule stands across

@@ -6,12 +6,14 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { uniform } from 'three/tsl';
 import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
-import TreeModelsWorker from '../render/trees/treeModels.worker.js?worker';
+import TreeModelsWorker from '../render/trees/treeModels.worker.ts?worker';
+import { sureWorker } from '../utils/sureWorker.ts';
 import { foliageLayers, type FoliageLayers } from '../render/trees/foliage.ts';
 import { TREE_TILE, FAR_TREE_STRIDE, FAR_SHAPES } from './farTrees.ts';
 import { ATLAS_KINDS, bakeTreeAtlas, type GrownTree, type TreeAtlas } from './farTreeAtlas.ts';
 import { createFarTreeNodeMaterial } from './farTreeNodeMaterial.ts';
 import { setCrownTones } from './farGround.ts';
+import { onGraphicsBack } from '../render/graphicsBack.ts';
 import type { FarSource } from './FarLand.tsx';
 import type { ChunkCut } from './farLandNodeMaterial.ts';
 
@@ -60,7 +62,7 @@ interface Grown { shapes: Map<string, GrownTree>; layers: FoliageLayers }
 interface FromModels { type: 'shape'; shape: string; grown: GrownTree[] }
 /** Every shape the pictures are taken of, grown by the forest's own worker. */
 function growShapes() {
-  const worker = new TreeModelsWorker();
+  const worker = sureWorker(() => new TreeModelsWorker());
   const shapes = new Map<string, GrownTree>();
   const done = new Promise<Grown>((resolve) => {
     worker.onmessage = ({ data }: MessageEvent<FromModels>) => {
@@ -92,9 +94,13 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
     if (b) { b.atlas.colour.dispose(); b.atlas.shape.dispose(); b.material.dispose(); baked.current = null; }
   }, [mesh]);
 
+  const gone = useRef(false);
+  useEffect(() => onGraphicsBack(() => { gone.current = true; }), []);
+
   useFrame(({ camera }) => {
     const size = pictureSize(full);
-    if (grown.current && baked.current?.size !== size) {
+    if (grown.current && (baked.current?.size !== size || gone.current)) {
+      gone.current = false;
       const old = baked.current;
       const atlas = bakeTreeAtlas(gl, grown.current.shapes, grown.current.layers, size);
       baked.current = { size, atlas, material: createFarTreeNodeMaterial({ atlas, reach: uReach, cut }) };

@@ -156,7 +156,8 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
 
 const seedOf = () => Number(process.argv[process.argv.indexOf('--seed') + 1] * (process.argv.includes('--seed') ? 1 : NaN)) || undefined;
 let noise = null;
-const groundAt = (x, z) => computeHeight((noise ??= makeWorldNoise(seedOf())).noise2D, x, z).baseHeight;
+/** The ground of the default seed, by the generator. */
+export const groundAt = (x, z) => computeHeight((noise ??= makeWorldNoise(seedOf())).noise2D, x, z).baseHeight;
 
 /** PURE. A free camera shot as the lookbook's pose. The ground is the generator's own height. */
 export function camPose({ x, z, up, heading, pitch }) {
@@ -213,6 +214,7 @@ async function main() {
       if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver|index count of 0/.test(m.text())) say(`console ${m.text().slice(0, 300)}`);
     });
     await page.addInitScript(grabInit);
+    await page.addInitScript(() => { window.__craftySkyAtOnce = true; });
     if (process.argv.includes('--memory')) { await page.addInitScript(trackGpuMemory); await page.addInitScript(trackGpuStalls); }
     await page.addInitScript(initScript, initArgs());
     await page.goto(`${server.url}/?lookbook=1&renderer=${renderer}&seed=${arg('--seed', '12345')}${arg('--query', '')}`, { waitUntil: 'domcontentloaded' });

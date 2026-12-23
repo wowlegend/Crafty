@@ -38,6 +38,14 @@ import { shadersBuiltBefore } from './useShadersBuilt.js';
 /** A mob's look this frame, as mobLook fills it, and what writes it into one of its meshes. */
 interface Look extends MobLook { seq: Contact; visit(child: THREE.Object3D): void }
 
+const _over = new THREE.Vector3();
+/** Where a villager's words stand: over their head, and never up in the compass and the goal at the top of the screen. */
+function underTheWay(el: THREE.Object3D, camera: THREE.Camera, size: { width: number; height: number }): number[] {
+  _over.setFromMatrixPosition(el.matrixWorld).project(camera);
+  const top = size.height < 560 ? 132 : size.height > size.width ? 250 : 190;
+  return [Math.max(130, Math.min(size.width - 130, ((_over.x + 1) * size.width) / 2)), Math.max(top, ((1 - _over.y) * size.height) / 2)];
+}
+
 const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const t = useT();
   const groupRef = useRef<THREE.Group>(null);
@@ -114,18 +122,27 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
 
       const near = dist < 3.5;
       if (!entity.isNPC) entity.met = near; // a settler waves with its greeting; a neighbour's is the systems' to say (AIWorkerSystem)
-      setDialogue(near ? myGreeting : null);
+      setDialogue(near && !useGameStore.getState().spineCard ? myGreeting : null); // not over what they are telling
     }, 250);
 
     return () => clearInterval(interval);
   }, [entity.position, entity.type]);
 
+  const sizeRef = useRef<THREE.Group>(null), sized = useRef(entity.missionSize || 1);
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // the whole model holds through a hitstop (R2.6)
     // The windup telegraph and the leg cycle read the WORLD clock — the worker stamps windupUntil in it (R2.7).
     // The hit flash and the death dissolve stay on the wall clock: they are stamped by it, and the flash IS the impact.
     const wnow = worldNow();
     if (!groupRef.current) return;
+    // One that grows, or shrinks back (powers/hearts.ts), does it in a breath.
+    const size = entity.missionSize || 1;
+    if (sizeRef.current && sized.current !== size) {
+      sized.current += (size - sized.current) * (1 - Math.exp(-delta * 9));
+      if (Math.abs(size - sized.current) < 0.01) sized.current = size;
+      sizeRef.current.scale.setScalar(sized.current);
+      sizeRef.current.position.y = (sized.current - 1) / 2;
+    }
 
     // 1. Sync position/rotation from the ECS entity (No React State!). The AI worker ticks at
     // 15Hz now (see AIWorkerSystem) — this exponential damp is what turns 15Hz authority updates
@@ -298,7 +315,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
       {/* A giant of its kind (missionSize) grows from its feet, half a metre under the mob's own point. */}
-      <group scale={entity.missionSize || 1} position={[0, ((entity.missionSize || 1) - 1) / 2, 0]}>
+      <group ref={sizeRef} scale={entity.missionSize || 1} position={[0, ((entity.missionSize || 1) - 1) / 2, 0]}>
       <group ref={modelRef}><group {...rankStature(entity.elite)}>
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
         {entity.missionBody ? null : (<>
@@ -389,16 +406,16 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
           suppressed, name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the
           double-bar (it stacked under the nametag bar on hostiles + showed a stray green bar on passives). */}
       {dialogue && (
-        <Html position={[0, bodyH + headH + 0.8, 0]} center distanceFactor={8}>
+        <Html position={[0, bodyH + headH + 0.8, 0]} center calculatePosition={underTheWay}>
           <Panel
             variant="raise"
-            className="px-3 py-1.5 text-text text-xs text-center flex flex-col items-center justify-center pointer-events-none select-none animate-bounce"
+            className="px-3 py-2 text-text text-center flex flex-col items-center justify-center pointer-events-none select-none"
             style={{ minWidth: '160px', maxWidth: '240px', whiteSpace: 'normal', wordBreak: 'break-word' }}
           >
-            <div className="flex items-center gap-1 text-accent font-display mb-0.5 text-[10px] tracking-wider uppercase">
+            <div className="flex items-center gap-1 text-accent font-display mb-0.5 text-xs tracking-wider uppercase">
               <Icon name="rune" size={12} /> {t('compass.villager')}
             </div>
-            <div className="text-[11px] leading-snug">{t(dialogue)}</div>
+            <div className="text-sm leading-snug">{t(dialogue)}</div>
           </Panel>
         </Html>
       )}

@@ -7,7 +7,7 @@ import { useGameStore } from './store/useGameStore.jsx';
 import { isTouchDevice, isTouchUIMode } from './input/touchDevice.ts';
 import { setActive } from './input/inputState.ts';
 import { requestGameLock } from './input/pointerLock.ts';
-import { SimpleXPGainVisual, SimpleLevelUpEffect } from './SimpleExperienceSystem.jsx';
+import { SimpleXPGainVisual, SimpleLevelUpEffect, type LevelGained } from './SimpleExperienceSystem.jsx';
 import { useHudMode, type HudMode } from './ui/hudLayout.ts';
 import { bloodMoonUp } from './game/bloodMoon.ts';
 import { Vitals } from './ui/hud/Vitals.tsx';
@@ -29,10 +29,11 @@ import HeartbeatAudio from './ui/HeartbeatAudio.tsx';
 import DayNightAudio from './ui/DayNightAudio.tsx';
 import DuskWarning from './ui/DuskWarning.tsx';
 import UISounds from './ui/UISounds.tsx';
-import { PanelBoundary, lazySlot, onceRetrying, BossHealthBar } from './ui/panels/lazyPanels.ts';
+import { BossHealthBar } from './ui/panels/lazyPanels.ts';
+import { PanelBoundary, lazySlot, onceRetrying } from './utils/late.ts';
 
 // The music waits for the player's first press anyway.
-const MusicPlayer = React.lazy(() => import('./ui/MusicPlayer.tsx'));
+const MusicPlayer = lazySlot(() => import('./ui/MusicPlayer.tsx'));
 
 const loadLate = onceRetrying(() => import('./ui/hudLate.ts'));
 /** A piece of ui/hudLate.js, absent until its chunk is in, and if it never comes. */
@@ -149,12 +150,11 @@ interface HudProps extends Pick<ComponentProps<typeof Way>, 'treasureChests'> {
   experienceSystem: {
     playerLevel: number; xpProgress: number;
     xpGains: { id: number; amount: number }[];
-    levelUpEffects: LevelUp[]; setLevelUpEffects: (next: (was: LevelUp[]) => LevelUp[]) => void;
+    levelUpEffects: LevelGained[]; setLevelUpEffects: (next: (was: LevelGained[]) => LevelGained[]) => void;
   };
   questSystem: { quests: readonly Quest[]; notifications: ComponentProps<typeof NotificationStack>['notifications'] };
   bossSystem: BossSystem;
 }
-interface LevelUp { id: number; level: number }
 
 export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, experienceSystem, questSystem, treasureChests, bossSystem }: HudProps) {
   const mode = useHudMode();
@@ -200,7 +200,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
       <HeartbeatAudio />
       <DayNightAudio />
       <DuskWarning />
-      <PanelBoundary><React.Suspense fallback={null}><MusicPlayer /></React.Suspense></PanelBoundary>
+      <MusicPlayer />
       <UISounds />
 
       {!gameSystems.isAlive && (
@@ -209,7 +209,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
           useGameStore.getState().onPlayerDeath?.();
           // Pointer lock is the one writer of play on a desktop: a failed lock falls back to click-to-play.
           requestGameLock(useGameStore.getState());
-          // A finger has no lock to be granted, and the death dropped its input (Components.jsx resetInput): without this
+          // A finger has no lock to be granted, and the death dropped its input (player/Player.tsx resetInput): without this
           // the player rose behind PAUSED while the five safe seconds ran out.
           if (isTouchDevice()) setActive(true);
         }} />

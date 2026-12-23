@@ -9,7 +9,7 @@ import { GameMethods, type DamageKind, type DamageSource } from '../GameMethods.
 import { convertMobToAlly } from '../game/allegiance.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
 import { isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
-import { sparkFor, hitKnockback, deathBurst } from '../game/mobHitFx.ts';
+import { sparkFor, hitKnockback } from '../game/mobHitFx.ts';
 import { emitMobKill } from '../game/mobKillBus.ts';
 import { killXP } from '../game/killReward.ts';
 import { killCoins } from '../game/killCoins.ts';
@@ -21,20 +21,18 @@ import { hitstopForHit } from '../game/hitstop.ts';
 import { riposteDamage } from '../game/perfectDodge.ts';
 import { glassDealt } from '../game/relics.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { nextSpawnId } from './_npcShared.ts';
+import { spillPurse, spillWisps } from '../drops/spill.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
-import { simStream } from '../game/simRandom.ts';
 import { net } from '../net/role.ts';
 import { fightLine } from '../audio/fightLine.ts';
+import { showsBlow } from '../fight/friendFight.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';
 import { pressPoise } from '../game/poise.ts';
 import { playerBlow } from '../utils/combat.js';
 import { HITSTOP } from '../game/trauma.ts';
-import { showNumber, showRing, showWord } from '../render/hitMarks.ts';
-
-const DROP_POP = simStream('drop-pop');
+import { showNumber, showWord } from '../fight/numbers.ts';
 
 const _from = { x: 0, y: 0, z: 0 };
 
@@ -46,61 +44,23 @@ export const CombatSystem = () => {
   useEffect(() => {
     /** A mob's death as this browser shows and pays it: the motes and the drops of `source`'s kill, the burst, the event. */
     const killMob = (entity: Mob, source: DamageSource = 'player') => {
-      const store = useGameStore.getState();
-
-      // Spawn warm-gold XP motes (recoloured from the old garish green). XP drops only on YOUR kills
-      // (S2-B3-M1: ally kills would farm pickups). CAP the COUNT so a high-XP kill is a tasteful few
-      // motes, not a confetti storm — and scale each mote's value to totalXP/count so no XP is lost.
-      const totalXP = isPlayerSource(source) ? killXP(entity.type, entity.elite) : 0; // attribution: a burn kill is YOUR kill
-      // A blood monster's coins spill too (night/bloodPay.ts, off the kill event), so its XP comes in fewer, larger motes.
-      const blood = isBloodRank(entity.elite);
-      const count = totalXP > 0 ? Math.min(blood ? 3 : 6, Math.max(1, Math.round(totalXP / 8))) : 0;
-      const orbValue = count > 0 ? Math.ceil(totalXP / count) : 0;
-      for (let i = 0; i < count; i++) {
-        const angle = DROP_POP() * Math.PI * 2;
-        const speed = 1.0 + DROP_POP() * 1.4;  // gentler scatter (was 1.5 + 2.5 -> "spilled like confetti")
-        const vx = Math.cos(angle) * speed;
-        const vy = 3 + DROP_POP() * 2.2; // softer upward pop (was 4 + 4)
-        const vz = Math.sin(angle) * speed;
-
-        ecs.add({
-          id: nextSpawnId(),
-          isXPOrb: true,
-          position: new THREE.Vector3(entity.position.x, entity.position.y + 0.2, entity.position.z),
-          velocity: new THREE.Vector3(vx, vy, vz),
-          amount: orbValue,
-          spawnTime: performance.now(),
-          age: 0
-        });
-      }
-
-      // Death FINISHER: a bigger, mob-coloured spark burst so a kill reads as a payoff (was silent --
-      // the mob just vanished). Reuses the proven GPU spark pool; capture-safe (no kills under capture).
-      // W2-T5: pass the FULL deathBurst descriptor -- db.color carries the hue-preserving dark-mob
-      // tint floor, db.burst selects the upward-biased death velocity branch, hitDir gives the rise
-      // a directional lean away from the player. A t=0 flash + a fading ground decal are spawned too.
-      const db = deathBurst(entity.type);
-      const deathPos = new THREE.Vector3(entity.position.x, entity.position.y + 0.8, entity.position.z);
-      if (store.triggerGPUSparks && source !== 'player-blade') {
-        store.triggerGPUSparks(deathPos, db.color, db.count, db.burst, entity.hitDirection);
-      }
-      if (GameMethods.spawnDeathFx && source !== 'player-blade') { // a body thrown by a blade says it itself (fight/felled.ts)
-        GameMethods.spawnDeathFx([entity.position.x, entity.position.y, entity.position.z], deathPos.y, db.color);
-      }
-      const purse = isPlayerSource(source) && !blood ? Math.round(killCoins(entity.type, entity.elite) * (entity.mission === 'rift' ? 0.25 : 1)) : 0; // up there they come by the dozen
-      if (purse > 0) {
-        store.addCoins(purse);
-        store.playSpatialSound?.('coin', [entity.position.x, entity.position.y, entity.position.z], 1, 14);
-        showWord('coin', [entity.position.x, entity.position.y + 0.5, entity.position.z], purse);
-      }
+      // Its experience is drawn out of it as wisps, few enough to follow with the eye, its purse is thrown out as coins, and gold motes rise
+      // off it as it falls (drops/). Only for the player's own kills, a burn's too: an ally's would farm them. A blood monster's coins
+      // are its own (night/bloodPay.ts, off the kill event), so its wisps are fewer and larger.
+      const mine = isPlayerSource(source), blood = isBloodRank(entity.elite), totalXP = mine ? killXP(entity.type, entity.elite) : 0;
+      const wisps = totalXP > 0 ? Math.min(blood ? 3 : 6, Math.max(1, Math.round(totalXP / 8))) : 0;
+      if (wisps) spillWisps(totalXP, wisps, entity);
+      GameMethods.spawnDeathFx?.(entity);
+      const purse = mine && !blood ? Math.round(killCoins(entity.type, entity.elite) * (entity.mission === 'rift' ? 0.25 : 1)) : 0; // up there they come by the dozen
+      if (purse > 0) spillPurse(purse, 3, [entity.position.x, entity.position.y, entity.position.z]);
       emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity); // M3.5 fan-out + B3-M1 attribution
       // M2 #7 death weight: defer removal behind a dissolve so a kill has WEIGHT (XP / spark / kill-bus
       // already fired this frame). The dying-sweep removes the corpse after the dissolve elapses.
       entity.dyingUntil = performance.now() + DEATH_DISSOLVE_MS;
     };
 
-    const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player', spawnRing = true) => {
-      // THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): hurl and its slam, the
+    const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player') => {
+      // THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): the
       // squad, the element zones and the burns find the dragon beside the mobs (game/bossCombat.js bossTargets) and
       // hand its id here, as they hand a mob's.
       if (id === BOSS_TARGET_ID) return hitDragon(damage, type, source);
@@ -108,15 +68,16 @@ export const CombatSystem = () => {
       if (!entity) return null;
 
       // B1 (18-domain review): THE choke point. Every damage path in the game funnels through here —
-      // melee, spell projectiles, the fireball DoT, chain lightning, element zones (which apply to
-      // `mobsQuery.entities` wholesale), hurl impacts, and ally squad AI. The hub questgivers sit in
+      // melee, the powers, the burns, element zones (which apply to
+      // `mobsQuery.entities` wholesale), and ally squad AI. The hub questgivers sit in
       // mobsQuery on purpose (they reuse the MobModel renderer), so ONE guard here is what makes
       // "you cannot delete the game's service layer by mashing left-click" an invariant rather than
       // a filter each caller has to remember. Refuse before any side effect fires.
       if (!canPlayerDamage(entity)) return null;
 
       // A guardian under its crust (missions/): nothing gets through until the bell's toll cracks it off.
-      if (entity.crusted) { GameMethods.mission?.clang(entity, source); return null; }
+      // The knight's guard faces one way, and a friend's own browser has asked whether their blow met it (missions/secrets/knight.ts).
+      if (entity.crusted && !(entity.missionSworn && source === 'friend')) { GameMethods.mission?.clang(entity, source); return null; }
       if (isPlayerSource(source)) entity.fought = true; // this player had a hand in it, whoever ends it (night/bloodPay.ts)
 
       if (isPlayerSource(source)) damage = Math.round(damage * glassDealt(useGameStore.getState()));
@@ -164,7 +125,7 @@ export const CombatSystem = () => {
       entity.hitDirection = new THREE.Vector3(hitDir[0], hitDir[1], hitDir[2]);
 
       // NOTE (M5 review [B]): this is a MAGNITUDE proxy ("big hit -> bigger spray"), NOT the crit
-      // source-of-truth (that's the real isCrit at Components.jsx triggerMeleeAttack). Since M5 the
+      // source-of-truth (that's the real isCrit at player/swing.ts triggerMeleeAttack). Since M5 the
       // incoming `damage` is form-multiplied, so heavy beast forms (ice/golem) cross 40 more often and
       // light forms (comet/hawk) less — intended feel. Thread the real isCrit here only if Kevin wants
       // the spray to track the crit ROLL rather than the damage magnitude (combat-differentiation depth).
@@ -175,7 +136,9 @@ export const CombatSystem = () => {
       }
 
       // Phase 11: Spatial Hit Sound
-      if (source === 'player-blade' && !broken) { /* the blade sounds its own (fight/FightHero.tsx) */ } else if (type === 'physical' && !broken && isDirectPlayerHit(source) && fightLine.hear) {
+      // A blade sounds and sparks its own (fight/FightHero.tsx), and so does that of a friend who is near.
+      const byBlade = source === 'player-blade' || source === 'friend' && type === 'physical' && showsBlow(entity.hitBy, entity.position);
+      if (byBlade && !broken) { /* there */ } else if (type === 'physical' && !broken && isDirectPlayerHit(source) && fightLine.hear) {
         fightLine.hear.strikes(entity.type, [entity.position.x, entity.position.y + 0.8, entity.position.z], entity.health <= damage);
       } else if (store.playSpatialSound) {
         store.playSpatialSound(broken ? 'freezeShatter' : hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
@@ -184,7 +147,7 @@ export const CombatSystem = () => {
       }
 
       // SOTA High-performance fully GPU-driven particle burst triggering
-      if (store.triggerGPUSparks && !(source === 'player-blade' && type === 'physical')) {
+      if (store.triggerGPUSparks && !(byBlade && type === 'physical')) {
         const { color: sparkColor, count } = sparkFor(type, isCrit); // pure pull -> game/mobHitFx.js (S3-M6)
 
         store.triggerGPUSparks(
@@ -206,7 +169,7 @@ export const CombatSystem = () => {
           else store.playSpatialSound?.(reels === 'counter' ? 'parry' : 'slam', at, reels === 'counter' ? 1.1 : 1.5, 20);
           if (reels === 'counter' && performance.now() - counterSaidAt.current > 300) {
             counterSaidAt.current = performance.now();
-            showWord('counter', at);
+            showWord(entity, 'counter');
           }
         }
       }
@@ -222,12 +185,7 @@ export const CombatSystem = () => {
       // A calm roster creature turns on whoever strikes it, and only then can Soulbind take it (game/creatures.js).
       provokeCreature(entity);
 
-      showNumber(damage, [entity.position.x, entity.position.y, entity.position.z], { type, big: isCrit, slow: source === 'player-dot', of: entity });
-
-      // spawnRing=false from spell-projectile hits, which render their own SpellImpactPop ring
-      // (EnhancedMagicSystem.createSpellImpact).
-      // Also direct-only: a shockwave ring is the visual report of an IMPACT, and a DoT tick is not one.
-      if (spawnRing && isDirectPlayerHit(source)) showRing([entity.position.x, entity.position.y + 0.1, entity.position.z], type, isCrit);
+      showNumber(entity, damage, { type, big: isCrit && isPlayersBlow(source), small: !isPlayersBlow(source) });
 
       if (broken && entity.health <= (entity.remote ? 1 : 0)) entity.inPieces = true; // the shards are the body
       if (entity.health <= 0 && !entity.dyingUntil) killMob(entity, net.killed ? net.killed(entity, source) : source);
@@ -240,7 +198,10 @@ export const CombatSystem = () => {
     const hitDragon = (damage: number, type: DamageKind, source: DamageSource) => {
       const store = useGameStore.getState();
       if (!bossCombat.active || !(bossCombat.health > 0) || typeof store.damageBoss !== 'function') return null;
+      const had = store.bossHealth, own = isPlayersBlow(source);
       store.damageBoss(damage, source);
+      // As strong as the blow was: its hide takes most of it, and its bar says how much is left.
+      if (useGameStore.getState().bossHealth < had) showNumber(bossCombat, damage, { type, big: own && damage >= 40, small: !own });
       if (isDirectPlayerHit(source)) store.triggerHitstop(hitstopForHit(damage, store.juiceIntensity ?? 1));
       const p = bossCombat.position;
       store.playSpatialSound?.('hit:scale', [p.x, p.y, p.z]);
@@ -269,10 +230,10 @@ export const CombatSystem = () => {
     // resolved against a cow standing behind it if the cow was inserted first. `nearestDamageable`
     // also skips the questgivers, so a spell now passes THROUGH the healer to the enemy behind her
     // instead of detonating on her face.
-    const checkMobCollision = (pos: Point, range = 3, excludeIds: ReadonlySet<EntityId> | null = null) => nearestDamageable(mobsQuery.entities, pos, range, excludeIds, useGameStore.getState().getMobFloor);
+    const checkMobCollision = (pos: Point, range = 3) => nearestDamageable(mobsQuery.entities, pos, range, useGameStore.getState().getMobFloor);
 
     // Cone geometry lives in the pure, unit-tested `isPointInCone` (src/combat/cone.js) so the SAME
-    // front-arc test is reused for the boss (Components.jsx triggerMeleeAttack). B1 adds the allegiance
+    // front-arc test is reused for the boss (player/swing.ts triggerMeleeAttack). B1 adds the allegiance
     // filter: `damageableInCone` = in-cone AND not a hub questgiver. Livestock stay in — hunting is a
     // feature; deleting the merchant is not. A wall in the way stops the swing, the snare and the aim alike (combat/blowPath.ts).
     const checkMobsInMeleeCone = (playerPos: Point, lookDir: Point, range = 4.5, angleRad = Math.PI / 2) =>

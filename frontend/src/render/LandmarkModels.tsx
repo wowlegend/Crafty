@@ -12,7 +12,7 @@ import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { getClimateSeed } from '../world/climate.ts';
-import { landmarksInSight, type Mark } from '../world/landmarkField.ts';
+import { greatOnesFound, landmarksInSight, type Mark } from '../world/landmarkField.ts';
 import { nearestShrine } from '../world/shrines.ts';
 import { LANDMARK_DESIGNS, LANDMARK_WEAR, placedLandmarksVersion, type LandmarkKind } from '../world/landmarkDesigns.ts';
 import { loadPlace } from './placeModels.ts';
@@ -91,7 +91,7 @@ type Stars = NonNullable<ReturnType<typeof createStars>>;
  *  is its own, and shows by day too. */
 function writeStar(stars: Stars, n: number, m: Mark, at: THREE.Vector3) {
   if (n >= STARS) return n;
-  const tint = m.kind === 'lair' ? VIOLET : m.lit || LANDMARK_DESIGNS[m.kind].light === null || m.kind === 'guardian' ? EMBER : COLD;
+  const tint = m.kind === 'lair' ? VIOLET : m.lit || LANDMARK_DESIGNS[m.kind].light === null ? EMBER : COLD;
   at.toArray(stars.geometry.getAttribute('aBase').array as Float32Array, n * 3);
   (stars.geometry.getAttribute('aPuff').array as Float32Array).set([tint[0] * m.fade, tint[1] * m.fade, tint[2] * m.fade, m.kind === 'lair' || m.lit ? 0.25 : m.guide ? 0.4 : 0], n * 4);
   return n + 1;
@@ -104,7 +104,7 @@ export default function LandmarkModels() {
   const group = useRef<THREE.Group>(null);
   const { world, rapier } = useRapier();
   const state = useMemo(() => {
-    const solid = makePlaceMaterial();
+    const solid = makePlaceMaterial({ opens: true });
     const s = {
       solid: solid.material, drawn: new Map<string, THREE.Mesh>(), walls: new Map<string, RAPIER.Collider>(),
       /** A shrine being mended before the player's eyes, and when it began. */
@@ -132,6 +132,7 @@ export default function LandmarkModels() {
     }
     const key = `${Math.floor(p.x / REBUILD_M)},${Math.floor(p.z / REBUILD_M)},${getClimateSeed()},${placedLandmarksVersion()}`;
     if (!state.stale && state.key === key && state.lit === litShrines) return;
+    if (!greatOnesFound(p.x, p.z, 3)) return; // those found before stand meanwhile
     state.key = key; state.lit = litShrines; state.stale = false;
     const seen = new Set<string>();
     let casters = false;

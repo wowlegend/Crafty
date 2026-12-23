@@ -28,7 +28,7 @@ vi.mock('@react-three/fiber', async (importOriginal) => {
 });
 const heard = vi.hoisted(() => ({ coins: 0, pickups: 0, horns: [] }));
 vi.mock('../../src/SoundManager', () => ({
-  useGameSounds: () => ({ playHit() {}, playPickup() { heard.pickups += 1; }, playCoin() { heard.coins += 1; },
+  useGameSounds: () => ({ playHit() {}, playPickup() { heard.pickups += 1; }, playWisp() {}, playCoin() { heard.coins += 1; },
     playSiegeHorn() { heard.horns.push('siege'); }, playBloodHorn() { heard.horns.push('blood'); } }),
 }));
 let clock = 1000;
@@ -39,7 +39,7 @@ import { CombatSystem } from '../../src/systems/CombatSystem.jsx';
 import { XPOrbSystem } from '../../src/systems/XPOrbSystem.jsx';
 import { LootSystem } from '../../src/systems/LootSystem.jsx';
 import { spawnLootDrop } from '../../src/systems/_npcShared.js';
-import { coinsQuery, spillCoins, dropCrate } from '../../src/night/spoils.ts';
+import { spillCoins, dropCrate } from '../../src/night/spoils.ts';
 import { ecs, lootDropsQuery, mobsQuery } from '../../src/ecs/world.ts';
 import { GameMethods } from '../../src/GameMethods.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -56,6 +56,7 @@ import { PICKUP_CULL_RANGE, PICKUP_LIFETIME_S } from '../../src/game/xpOrbSteppe
 import { buildSaveData } from '../../src/game/saveSchema.js';
 
 const GROUND = 30;
+const coinsQuery = ecs.with('isXPOrb', 'coin');
 const S = () => useGameStore.getState();
 const bagged = () => S().inventory.blocks[CRATE] || 0;
 const lying = () => lootDropsQuery.entities.filter((e) => e.crate);
@@ -68,7 +69,7 @@ const run = (seconds) => act(() => {
 const monster = (elite, at = [3, 0], type = 'zombie', extra = {}) => ecs.add({
   isMob: true, id: nextId++, type, elite, health: 100, maxHealth: 100, passive: false, position: new THREE.Vector3(at[0], GROUND + 0.5, at[1]), ...extra,
 });
-const strike = (mob, damage = 999, source = 'player') => act(() => { GameMethods.damageMob(mob.id, damage, 'physical', source, false); });
+const strike = (mob, damage = 999, source = 'player') => act(() => { GameMethods.damageMob(mob.id, damage, 'physical', source); });
 const keys = () => said.map(([k]) => k);
 
 beforeEach(() => {
@@ -137,8 +138,10 @@ describe('beating the blood moon\'s monsters', () => {
     expect(paid(), 'a friend beside the player was not paid for the kill').toEqual([2, 2]);
   });
 
-  it('an ordinary monster pays the purse at once, as it always has, and counts for nothing here', () => {
+  it('an ordinary monster drops its few coins too, and counts for nothing here', () => {
     strike(monster(null));
+    expect(S().coins, 'paid before they were picked up').toBe(0);
+    run(4);
     expect([S().coins, coinsQuery.entities.length, tallyOf(S()).felled]).toEqual([killCoins('zombie'), 0, 0]);
   });
 });

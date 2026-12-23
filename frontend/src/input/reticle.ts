@@ -2,7 +2,7 @@
 // decision, so a player aiming past a mob at a wall sees the click will strike the mob, not mine the wall behind it,
 // and one aiming at a chest that holds things sees the click opens it.
 //
-// Written by the Player loop's throttled mirror (Components.jsx) and read by the HUD's Crosshair through a listener
+// Written by the Player loop's throttled mirror (player/mirror.ts) and read by the HUD's Crosshair through a listener
 // that sets the DOM directly: the verb changes a few times a second at most, and React never re-renders for it
 // (Game-Loop Isolation).
 import { routeMouseVerb, type ClickAim } from './verbRouter.ts';
@@ -13,7 +13,7 @@ export type Reticle = 'none' | 'strike' | 'open' | 'mine';
  * PURE. The crosshair's state for the router's ctx (input/aimContext.js): 'strike' a mob or the dragon the click
  * reaches, 'open' a loaded chest, 'mine' the block outlined, 'none' when the click would only swing at the air.
  * The router answers 'attack' for a click at nothing too (a whiff), so 'attack' is a strike only when a mob or the dragon
- * is in the melee cone or the aim cone; holding a block (voidhand) the attack is a hurl, which strikes what it is aimed at.
+ * is in the melee cone or the aim cone.
  */
 export function reticleState(ctx: Readonly<ClickAim>): Reticle {
   const verb = routeMouseVerb(0, ctx);

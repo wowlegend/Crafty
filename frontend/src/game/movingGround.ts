@@ -1,5 +1,5 @@
 // movingGround.js — bodies that move and carry whoever stands on them: the giant's shell, a ship's deck. Pure of React; the
-// Player loop (Components.jsx) and its controller write (game/kinematicMove.js) use it.
+// Player loop (player/footing.ts) and its controller write (game/kinematicMove.js) use it.
 //
 // THE PLAYER'S OWN MOVE AND THE RIDE ARE TWO MOVES. Rapier moves a carrier and the player in the same world step, so the
 // player's own move is swept against the carrier where it still is, and the carrier's move from that pose to its next is
@@ -49,6 +49,9 @@ export function carrierOf(collider: Collider | null | undefined): RigidBody | nu
   const body = collider?.parent();
   return body ? carriers.get(body.handle)?.body ?? null : null;
 }
+
+/** Whether a thing moves about, whoever rides it: a deck, a shell, a ship's hull. No cell of the world stands in it. */
+export const movesAbout = (collider: Collider | null | undefined): boolean => carrierOf(collider) !== null || collider?.parent()?.isKinematic() === true;
 
 export const makeRide = (): Ride => ({ on: null, air: 0, given: { x: 0, y: 0, z: 0 }, yaw: null });
 

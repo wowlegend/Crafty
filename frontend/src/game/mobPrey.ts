@@ -8,12 +8,17 @@ import type { Point } from '../types/place.ts';
 /** Another player takes a chasing mob over at this share of the distance to the one it chases. */
 export const TURN_AT = 0.6;
 
-/** `vx`, `vz`: how it moves, metres a second. */
-export interface Prey extends Point { id: number; vx?: number; vz?: number }
+/** `vx`, `vz`: how it moves, metres a second. `low`: nearly down, so one fewer dares attack at a time. */
+export interface Prey extends Point { id: number; vx?: number; vz?: number; low?: boolean }
+/** The share of its health a player is nearly down at. */
+export const LOW = 0.3;
+
+/** What a mob goes for while a likeness of a player has its eye: no player's number. */
+export const DECOY = -1;
 
 /** `players` holds at least one. */
-export function pickPrey<P extends Prey>(mob: Point & { prey?: number; isAggro?: boolean }, players: readonly P[]): P {
-  let nearest = players[0], held: P | null = null;
+export function pickPrey(mob: Point & { prey?: number; isAggro?: boolean }, players: readonly Prey[]): Prey {
+  let nearest = players[0], held: Prey | null = null;
   if (players.length === 1) return players[0];
   let nearestSq = Infinity, heldSq = Infinity;
   for (const p of players) {

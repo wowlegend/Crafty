@@ -5,11 +5,12 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { loadedCover } from '../world/loadedCover.ts';
 import { COVER_KINDS, PROP_STRIDE } from '../world/coverKinds.ts';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
-import { coverModel } from './coverModels.ts';
+import { coverModel, leafyModel, LEAFY_KINDS } from './coverModels.ts';
+import { crowns, thickGrass } from './sward/crowns.ts';
 import { foliageLayers, foliageTextures, type FoliageTextures } from './trees/foliage.ts';
 import type { CoverMap } from './coverMap.ts';
 import type { createCoverPropNodeMaterial } from './coverPropNodeMaterial.ts';
-import { listProps, propLists, type PropChunk } from './propLists.ts';
+import { listProps, propLists, type PropChunk, type PropList } from './propLists.ts';
 import type { Tier } from './tierGovernor.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';
 import { TIERS } from './quality.ts';
@@ -22,13 +23,19 @@ import { PiecePool, drawPiece } from './pieces.ts';
 const STEP = 2;
 const TURN_COS = Math.cos((7 * Math.PI) / 180);
 
+/** Metres within which a bush's leaves are drawn as leaves (render/sward), at the high tier. */
+const LEAFY_REACH = 22;
+
 /** Every kind's two models in one pool (pieces.ts), and the two meshes that draw it: what stands in view, and what casts. */
 function modelPool(material: THREE.Material) {
   const pool = new PiecePool([{ of: Float32Array, stride: 18, parts: [['position', 3, 0], ['normal', 3, 3], ['color', 4, 6], ['aFx', 4, 10], ['aLeaf', 3, 14], ['aKind', 1, 17]] }],
     { stride: PROP_STRIDE, parts: [['iAt', 4, 0], ['iStand', 4, 4], ['iDye', 4, 8]] });
   const shapes = COVER_KINDS.map((kind, k) => {
     const model = coverModel(kind.name);
-    return [model.near, model.far].map(({ position, normal, color, fx, leaf, index }) => {
+    // and a leafy kind's near one without its leaves, for the bushes close enough for leaves of their own
+    const bare = thickGrass() && LEAFY_KINDS.includes(kind.name) ? leafyModel(kind.name) : null;
+    if (bare) crowns.shape(kind.name, bare.twigs);
+    return [model.near, model.far, ...(bare ? [bare.near] : [])].map(({ position, normal, color, fx, leaf, index }) => {
       const n = position.length / 3, a = new Float32Array(n * 18);
       for (let i = 0; i < n; i++) {
         const o = i * 18;
@@ -44,6 +51,20 @@ function modelPool(material: THREE.Material) {
   stand.receiveShadow = cast.receiveShadow = true;
   cast.castShadow = cast.castsOnly = true;
   return { pool, shapes, stand, cast };
+}
+
+/** Brings those of a leafy kind that are near enough to the front of its list and tells `crowns` of them; how many. A snowy one keeps its white model. */
+function dealLeaves(kind: string, { data, count }: PropList, eye: THREE.Vector3, reach: number) {
+  let n = 0;
+  for (let i = 0; i < count; i++) {
+    const o = i * PROP_STRIDE;
+    if (Math.hypot(data[o] - eye.x, data[o + 2] - eye.z) > reach || data[o + 11] > 0.3) continue;
+    const it = data.slice(o, o + PROP_STRIDE), seed = it[7], [r, g, b] = kind === 'rosebush' ? [1, 1, 1] : it.subarray(8, 11);
+    data.copyWithin(o, n * PROP_STRIDE, (n + 1) * PROP_STRIDE);
+    data.set(it, n++ * PROP_STRIDE);
+    crowns.shrubs.push({ shape: kind, data: [it[0], it[1], it[2], it[3], Math.cos(it[4]), Math.sin(it[4]), 0, 0, (5 * (r - b)) / (r + b), g * (0.9 + 0.2 * ((seed * 13.7) % 1)), seed, 1] });
+  }
+  return n;
 }
 
 const _m = new THREE.Matrix4();
@@ -67,14 +88,14 @@ function Props({ createMaterial, map, isShown, leaves }: Given & { leaves: Folia
   const material = useMemo(() => createMaterial(map.textures, leaves), [createMaterial, map, leaves]);
   const models = useMemo(() => modelPool(material), [material]);
   const held = useMemo(() => ({
-    lists: propLists(), chunks: [] as (PropChunk & { y: number; r: number })[], version: -1, tier: null as Tier | null, shown: true, at: new THREE.Vector3(Infinity, 0, 0), ahead: new THREE.Vector3(),
+    lists: propLists(), chunks: [] as (PropChunk & { y: number; r: number })[], version: -1, leafy: false, tier: null as Tier | null, shown: true, at: new THREE.Vector3(Infinity, 0, 0), ahead: new THREE.Vector3(),
   }), []);
-  useEffect(() => () => { models.pool.geometry.dispose(); material.dispose(); }, [models, material]);
+  useEffect(() => () => { crowns.shrubs = []; models.pool.geometry.dispose(); material.dispose(); }, [models, material]);
   useFrame(({ camera }) => {
     const tier = useGameStore.getState().qualityTier;
     camera.getWorldDirection(_ahead);
     const shown = isShown();
-    if (held.version === loadedCover.version && held.tier === tier && held.shown === shown && held.at.distanceToSquared(camera.position) < STEP * STEP && held.ahead.dot(_ahead) > TURN_COS) return;
+    if (held.version === loadedCover.version && held.tier === tier && held.shown === shown && held.leafy === crowns.on && held.at.distanceToSquared(camera.position) < STEP * STEP && held.ahead.dot(_ahead) > TURN_COS) return;
     if (held.version !== loadedCover.version) {
       held.version = loadedCover.version;
       held.chunks = [];
@@ -89,6 +110,8 @@ function Props({ createMaterial, map, isShown, leaves }: Given & { leaves: Folia
     const { scale, share } = TIERS[tier].cover;
     held.tier = tier;
     held.shown = shown;
+    held.leafy = crowns.on;
+    crowns.shrubs = [];
     held.at.copy(camera.position);
     held.ahead.copy(_ahead);
     camera.updateMatrixWorld();
@@ -108,8 +131,10 @@ function Props({ createMaterial, map, isShown, leaves }: Given & { leaves: Folia
       for (let far = 0; far < 2; far++) {
         const { data, count } = held.lists[k][far];
         if (count === 0) continue;
+        const leafy = far === 0 && crowns.on && shapes[k][2] ? dealLeaves(kind.name, held.lists[k][0], camera.position, LEAFY_REACH * scale) : 0;
         pool.placed.set(data.subarray(0, count * PROP_STRIDE), at * PROP_STRIDE);
-        drawPiece(stand.pieces, shapes[k][far], at, count);
+        if (leafy) drawPiece(stand.pieces, shapes[k][2], at, leafy);
+        if (count > leafy) drawPiece(stand.pieces, shapes[k][far], at + leafy, count - leafy);
         if (kind.casts) drawPiece(cast.pieces, shapes[k][far], at, count);
         at += count;
       }

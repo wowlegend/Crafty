@@ -16,12 +16,12 @@ import { HOME_RING, RING_AHEAD } from './hubLayout.ts';
 import { landmarkGrade, type Asker } from './landmarkGrade.ts';
 import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.ts';
 import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
-import { climateFields, smooth01, wildness, LAIR_SITE } from './wilds.ts';
+import { climateFields, smooth01, wildness, LAIR_SITE, type Way } from './wilds.ts';
 import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
 import type { BlockId } from './blockIds.ts';
 import type { LandAt, Noise } from './worldNoise.ts';
 
-export { climateFields, wildness, HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_CALM_INNER, LAIR_CALM_OUTER, LAIR_SITE, REGION_FREQ, EDGE_FREQ, EDGE_AMP } from './wilds.ts';
+export { wildness, HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_CALM_INNER, LAIR_CALM_OUTER, LAIR_SITE, REGION_FREQ, EDGE_FREQ, EDGE_AMP } from './wilds.ts';
 
 keepOffSea((noise2D, landAt) => { const { x, z } = seaPlace(noise2D, landAt); return { x, z, apart: SEA_APART }; });
 
@@ -64,6 +64,17 @@ export interface LandColumn {
   block: BlockId;
 }
 
+const warmWays = new WeakMap<Noise, Way>();
+/** A column's moisture and temperature, each about 0 to 1. The warm country lies toward the pirate cove, whose palms want it. */
+export function climateAt(noise2D: Noise, worldX: number, worldZ: number) {
+  let warm = warmWays.get(noise2D);
+  if (!warm) {
+    const { x, z } = seaPlace(noise2D, landBeforeMissions(noise2D)), far = Math.hypot(x, z);
+    warmWays.set(noise2D, warm = { x: x / far, z: z / far });
+  }
+  return climateFields(noise2D, worldX, worldZ, warm);
+}
+
 /** The climate fields and the base surface height of a world column. */
 export function computeHeight(noise2D: Noise, worldX: number, worldZ: number): LandColumn {
   const landAt = landBeforeMissions(noise2D);
@@ -100,7 +111,7 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
   // 12345): nearest deep water moved 27m -> 98m, so spawn reads continent, not a tiny island.
   let continent = noise2D(worldX * 0.0011, worldZ * 0.0011);
   if (sea !== null) continent = coastContinent(sea, continent);
-  const { moisture, temperature } = climateFields(noise2D, worldX, worldZ);
+  const { moisture, temperature } = climateAt(noise2D, worldX, worldZ);
   const n = heightNoise(noise2D, worldX, worldZ);
 
   const highland = Math.max(0, noise2D(worldX * 0.0018, worldZ * 0.0018) - HIGHLAND_THRESHOLD);

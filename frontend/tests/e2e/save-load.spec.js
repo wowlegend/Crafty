@@ -1,5 +1,5 @@
 import { test, expect } from './_fixtures.js';
-import { bootDev, startPlayActive } from './_boot.js';
+import { bootDev, holdOffMonsters, startPlayActive } from './_boot.js';
 // Reads the store, the body and the page, never a pixel: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });
 
@@ -111,6 +111,7 @@ test('a returning player continues from the title with what they had, and stands
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));
   await page.addInitScript(lockOnGestureOnly);
+  await holdOffMonsters(page); // a blow moves whoever takes it a step, and where the boot stands them is asked here
 
   // 1. A first visit: the title starts a world, and the player comes by a level, a sword and the win.
   await bootDev(page);

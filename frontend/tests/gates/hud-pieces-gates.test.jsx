@@ -10,7 +10,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { hudMode } from '../../src/ui/hudLayout.js';
 import { Vitals } from '../../src/ui/hud/Vitals.jsx';
 import { Belt } from '../../src/ui/hud/Belt.jsx';
-import { ObjectiveLine, ClueLine } from '../../src/ui/hud/Way.jsx';
+import { ObjectiveLine } from '../../src/ui/hud/Way.jsx';
 import { NotificationStack } from '../../src/ui/hud/News.jsx';
 import { ActPrompt } from '../../src/ui/hud/ActPrompt.jsx';
 import { DeathScreen } from '../../src/ui/hud/Over.jsx';
@@ -20,6 +20,7 @@ import { leadQuest } from '../../src/QuestSystem.jsx';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
 import { EMBER_MAX } from '../../src/game/ember.js';
 import { ownsTouch } from '../../src/input/touchOwnership.js';
+import { ecs } from '../../src/ecs/world.js';
 
 const S = () => useGameStore.getState();
 const set = (patch) => act(() => useGameStore.setState(patch));
@@ -95,14 +96,11 @@ describe('the vitals', () => {
     expect(keys().map(([id]) => id)).toEqual(['rune-waiting']);
   });
 
-  it('the powers and the clue take no room until one is given', () => {
-    render(<><Vitals gameSystems={FULL} /><ClueLine /></>);
-    expect([screen.queryByTestId('earned-power'), screen.queryByTestId('clue-line')]).toEqual([null, null]);
-    set({ powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }], clue: 'The bell is under the hill' });
+  it('the earned powers take no room until one is given', () => {
+    render(<Vitals gameSystems={FULL} />);
+    expect(screen.queryByTestId('earned-power')).toBeNull();
+    set({ powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }] });
     expect(screen.getByTestId('earned-power').getAttribute('aria-label')).toBe('Dive');
-    expect(screen.getByTestId('clue-line').textContent).toBe('The bell is under the hill');
-    set({ clue: { key: 'hud.levelReached', vars: { level: 3 } } });
-    expect(screen.getByTestId('clue-line').textContent, 'a clue given as a key').toBe('Level 3');
   });
 });
 
@@ -209,6 +207,15 @@ describe('what Talk would do', () => {
     expect([button.tagName, !!ownsTouch(button)]).toEqual(['BUTTON', true]);
     fireEvent.click(button);
     expect(openNearbyChest).toHaveBeenCalledTimes(1);
+  });
+  it('Talk stays while a villager is still speaking: a thumb has no other way to press it', () => {
+    const smith = ecs.add({ isMob: true, type: 'villager', health: 20, role: 'smith', npcName: 'Mara', id: 'smith', position: { x: 501, y: 60, z: 500 } });
+    try {
+      set({ ...at(500, 500), treasureChestsList: [], hearthLit: true, hearthFlame: 1, spineCard: { mode: 'taken', index: 1, who: 'smith', at: 0 } });
+      isTouchUIMode.mockReturnValue(true);
+      render(<ActPrompt />);
+      expect(screen.getByTestId('act-prompt').dataset.act).toBe('talk');
+    } finally { ecs.remove(smith); set({ spineCard: null }); }
   });
 });
 

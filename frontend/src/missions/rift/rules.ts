@@ -69,7 +69,7 @@ export function waveOf(wave: number, players = 1): Wave {
 /** What a wave's monsters are worth against the ones outside, for a player of `level`. */
 export function strengthOf(wave: number, level = 1): { health: number; damage: number; speed: number } {
   const w = wave - 1, l = Math.max(0, level - 1);
-  return { health: (1 + 0.1 * l) * 1.16 ** w, damage: (1.25 + 0.05 * l) * 1.09 ** w, speed: Math.min(1.35, 1 + 0.012 * w) };
+  return { health: (1 + 0.1 * l) * 1.17 ** w, damage: (1.25 + 0.05 * l) * 1.115 ** w, speed: Math.min(1.35, 1 + 0.012 * w) };
 }
 
 /** How many may stand at once, so the fight can be read and drawn. */

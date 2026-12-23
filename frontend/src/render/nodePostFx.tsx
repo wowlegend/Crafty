@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
   RenderPipeline, PassNode, RTTNode, Node, BlendMode, type MRTNode, type NodeBuilder, type NodeFrame, type Renderer, type TextureNode, type UniformNode,
@@ -26,11 +26,13 @@ import { TIERS, type Tier } from './quality.ts';
 import { gradeNode, toneCurveNode } from './toneCurve.ts';
 import { indirectShare } from './skyLightNode.ts';
 import { renderScaleFor } from './pixelBudget.ts';
+import { Crowd } from './crowd.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { compileWorld, createWarmGate } from './warmWorld.ts';
-import { stageDraws, type StagedRenderer } from './stagedDraws.ts';
+import { stageDraws, untilBuilt, type StagedRenderer } from './stagedDraws.ts';
+import { markShadowWorldChanged } from './shadowSchedule.ts';
 import { handOver } from './behindNodes.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
+import { crisp } from './crisp.ts';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
 // 2026-12-01-webgpu-renderer-plan.md, step 3). GameScene's PostFX is pmndrs postprocessing, which is WebGL only; this is
@@ -56,6 +58,8 @@ export function vignetteNode(color: Vec3, offset: Float, darkness: Float) {
 export class WorldAndHandsPassNode extends PassNode {
   declare scene: THREE.Scene;
   viewmodel: Viewmodel;
+  /** The bodies drawn a kind at a time. */
+  crowd: Crowd;
   /** How many times the hands have been drawn over the world: once a frame, or they are drawn twice or not at all. */
   handDraws = 0;
   /** The targets the world's transparent surfaces draw under, once the temporal chain splits them from the opaque
@@ -65,6 +69,7 @@ export class WorldAndHandsPassNode extends PassNode {
   constructor(scene: THREE.Scene, camera: THREE.Camera, viewmodel: Viewmodel) {
     super(PassNode.COLOR, scene, camera);
     this.viewmodel = viewmodel;
+    this.crowd = new Crowd(scene);
   }
 
   /** Draw the world's opaque surfaces under the pass's own targets, then its transparent ones under `targets`, into
@@ -83,6 +88,9 @@ export class WorldAndHandsPassNode extends PassNode {
     const auto = world.matrixWorldAutoUpdate;
     if (auto) world.updateMatrixWorld();
     world.matrixWorldAutoUpdate = false;
+    // three brings the camera up to date as it draws, which is too late for who is in its view.
+    if (this.camera.parent === null) this.camera.updateMatrixWorld();
+    this.crowd.gather(this.camera, renderer.getDrawingBufferSize(_size).height * this.getResolutionScale());
     const onto = renderer.getRenderTarget(), under = renderer.getMRT();
     try {
       super.updateBefore(frame);
@@ -114,6 +122,11 @@ export class WorldAndHandsPassNode extends PassNode {
       renderer.setRenderTarget(target);
       renderer.autoClear = autoClear;
     }
+  }
+
+  override dispose() {
+    this.crowd.dispose();
+    super.dispose();
   }
 
   /** The world's transparent surfaces, drawn after its opaque ones under the pass's transparent targets. */
@@ -233,7 +246,7 @@ const gated = <B extends new (...args: any[]) => Draws>(Base: B) => class extend
 const GatedRTT = gated(RTTNode);
 const GatedBlur = gated(GaussianBlurNode);
 
-const _clear = new THREE.Color();
+const _clear = new THREE.Color(), _size = new THREE.Vector2();
 
 /** The sun alone, drawn from the world's camera onto black, with its own depth, which the light tests against the
  *  world's: GodRaysEffect's light pass. It draws a stand-in that shares the sun's geometry and material, placed where
@@ -421,16 +434,18 @@ export function buildNodePostChain(
     ambient = { pass, on, frame: beauty, input: rtt(beauty, null, null, { type: THREE.HalfFloatType }) };
   }
   let resolved = null;
-  let frame = beauty;
+  let frame = beauty, clear: Vec3 = beauty.rgb;
+  const crispness = pointsShare() === undefined ? null : uniform(0);
   if (temporal) {
     world.setTransparentMRT(transparentTargets());
     resolved = steadyTaau(ambient ? ambient.input : beauty, world.getTextureNode('depth'), world.getTextureNode('velocity'), camera);
     // Where an overlay was drawn, the current frame; elsewhere the resolved one.
     const reactive = min(world.getTextureNode('velocity').a.mul(REACTIVE_GAIN), 1);
     frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
+    clear = crispness ? mix(crisp(resolved.getTextureNode(), crispness), beauty.rgb, reactive) : frame.rgb;
   }
   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
-  const lit = shafts ? screenBlendNode(frame.rgb, shafts.rays.rgb, shafts.uniforms.on) : frame.rgb;
+  const lit = shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear;
   const graded = gradeNode(lit, u.saturation, u.contrast);
   // pmndrs' Bloom reads the pass's input, the frame before the grade, and its composite adds onto the graded colour.
   const glow = bloom(frame, BLOOM_BASE, BLOOM_RADIUS, BLOOM_THRESHOLD);
@@ -438,10 +453,17 @@ export function buildNodePostChain(
   const composed = vec4(graded.add(glow.rgb), 1);
   const mapped = toneCurveNode((resolved ? composed : smaa(composed) as Node as Vec4).rgb.mul(toneMappingExposure as Node as Float));
   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
-  return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient };
+  return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient, crispness };
 }
 
 export type PostChain = ReturnType<typeof buildNodePostChain>;
+
+/** Of the points a frame would shade, how many it does, TAAU rebuilding the rest: `?points=0.67`, or a perf probe's own. Undefined, the game as it is. */
+const POINTS = Number(new URLSearchParams(globalThis.location?.search ?? '').get('points')) || undefined;
+function pointsShare(): number | undefined { return window.__craftyShare ?? POINTS; }
+
+/** How much crisper for each part of the size that is rebuilt (crisp.ts). */
+const CRISP = 0.75;
 
 /** The share of the canvas's size the world is shaded at (render/pixelBudget.js renderScaleFor), and with it the
  *  ambient-lit frame and the ambient pass, so TAAU rebuilds the frame at the canvas's size from fewer shaded pixels.
@@ -519,12 +541,53 @@ export function NodePostFX({ sunMesh = null, withGodRays = false, withAmbient = 
   return <NodePostChain key={`${sun ? sun.uuid : 'no-shafts'}${withAmbient ? '-ambient' : ''}`} sun={sun} withAmbient={withAmbient} budgetDpr={budgetDpr} />;
 }
 
+/** Milliseconds a frame behind the title may build for, and how often one is drawn all the same. */
+const WARM_MS = 10, UNSEEN_MS = 500;
+/** Frames after the land stands before what is seen from there is asked for: the player is put on it, and the camera follows. */
+const STANDS = 3;
+
+/** The materials of the chain's own full-screen passes, some of them made as their pass is first drawn. TAAU's seed is left out: it is drawn once, when the size changes. */
+function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline }: PostChain & { pipeline: RenderPipeline }) {
+  const found = new Set<object>();
+  for (const node of [temporal, ambient?.input, ambient?.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world, pipeline]) {
+    for (const held of Object.values(node ?? {}).flat() as ({ isMaterial?: boolean; isQuadMesh?: boolean; material?: THREE.Material; name?: string } | null | undefined)[]) {
+      const material = held?.isMaterial ? held : held?.isQuadMesh ? held.material : null;
+      if (material && material.name !== 'TAAU.seed') found.add(material);
+    }
+  }
+  return found;
+}
+
+type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number };
+/** Builds some of what the picture waits for, and goes on between frames until nothing does. */
+function warm(chain: StagedChain, gl: WebGPURenderer) {
+  const { stage, built, pipeline } = chain;
+  if (chain.gone || !stage || !built) return;
+  let quads = quadMaterials(chain);
+  stage.warm(WARM_MS, { has: (m) => quads.has(m) || (quads = quadMaterials(chain)).has(m) });
+  pipeline.render();
+  chain.warmed = true;
+  const left = stage.waiting().size > 0;
+  markShadowWorldChanged(); // a shadow map draws nothing it is not due to, and this frame's drew nothing at all
+  if (!useGameStore.getState().worldDrawn && chain.stood > STANDS && built()) { useGameStore.setState({ worldDrawn: true }); stage.play(); return; }
+  if (!left || chain.again) return;
+  chain.again = true;
+  setTimeout(() => {
+    chain.again = false;
+    const { worldDrawn, titleCovering } = useGameStore.getState();
+    if (worldDrawn && !titleCovering) return;
+    (gl as unknown as { _nodes: { nodeFrame: { update(): void } } })._nodes.nodeFrame.update(); // a pass draws once for each of these
+    warm(chain, gl);
+  }, 0);
+}
+
 /** The chain, built once per mount; it renders the frame (priority 1). */
 function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null; withAmbient: boolean; budgetDpr: number | null }) {
   const get = useThree((s) => s.get);
   // Read by the frame loop through a ref, never as React state (Game-Loop Isolation).
   const budget = useRef(budgetDpr);
   budget.current = budgetDpr;
+  const whole = useRef(-Infinity);
   const [chain] = useState(() => {
     const { gl: canvas, scene, camera } = get();
     // This chain mounts only where R3F's canvas holds three's WebGPURenderer.
@@ -540,13 +603,17 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     if (c.shafts) nodePostBuilds.godRays += 1;
     const pipeline = new RenderPipeline(gl, c.output);
     pipeline.outputColorTransform = false;
-    // A renderer with no compileAsync (the tests' stand-ins) has nothing to build ahead.
-    const warm = (gl as Partial<WebGPURenderer>).compileAsync ? createWarmGate(scene, () => compileWorld(gl, c.world)) : null;
-    const three = canvas as unknown as Partial<StagedRenderer>;
+    const three = canvas as unknown as Partial<StagedRenderer>; // the tests' stand-ins have nothing to build ahead
     const stage = three._renderObjectDirect ? stageDraws(three as StagedRenderer, [scene, c.world.viewmodel.scene]) : null;
-    return { ...c, pipeline, warm, stage };
+    return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0 };
   });
-  useEffect(() => () => disposeChain(chain), [chain]);
+  const tier = useGameStore((s) => s.qualityTier);
+  // What the picture waits for is asked anew: another chain has targets of its own, another tier other lights.
+  useLayoutEffect(() => {
+    chain.built = chain.stage && untilBuilt(chain.stage.waiting);
+    if (!useGameStore.getState().gameStarted) useGameStore.setState({ worldDrawn: !chain.stage });
+  }, [chain, tier]);
+  useEffect(() => { chain.gone = false; return () => { chain.gone = true; disposeChain(chain); }; }, [chain]);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     // DEV-only: the specs' reads (tests/e2e/quality-tiers, gl-churn, smoke), from this chain.
@@ -558,19 +625,33 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.world.camera = state.camera;
     if (chain.temporal) chain.temporal.camera = state.camera;
     // The world is shaded at the tier's pixel budget whatever the canvas draws (GameScene's upscaled dpr).
-    applyRenderScale(chain, budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1);
+    const share = Math.min(1, Math.max(0.25, pointsShare() ?? 1)), scale = (budget.current ? renderScaleFor(budget.current, state.viewport.dpr) : 1) * Math.sqrt(share);
+    applyRenderScale(chain, scale);
+    if (chain.crispness) chain.crispness.value = share < 1 ? (1 - scale) * CRISP : 0;
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
-    const off = window.__craftyPasses; // scripts/perf/play-perf.mjs, to price one pass
+    const off = window.__craftyPasses; // scripts/perf/play-perf.mjs and the speed test, to price one pass
     const tier = TIERS[st.qualityTier];
     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {
       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));
     }
-    if (chain.warm?.hold(st.titleCovering)) return;
-    chain.pipeline.render();
-    chain.stage?.(); // from the second frame on: the first shows the whole world or nothing
+    chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
+    if (!chain.stage) { chain.pipeline.render(); return; }
+    if (st.worldDrawn && !st.titleCovering) {
+      if (chain.warmed) chain.stage.play();
+      chain.warmed = false;
+      chain.pipeline.render();
+      chain.stage.play(); // from the second frame on: a new chain's first shows the whole world or nothing
+      return;
+    }
+    // What is seen is asked for once the player stands where the save left them.
+    chain.stood = st.isSpawnChunkLoaded && !st.resumeSpawn ? chain.stood + 1 : 0;
+    // Nobody sees this frame. One drawn whole now and then sends the card what has changed since, so the first of play need not.
+    const now = performance.now();
+    if (st.worldDrawn && chain.stage.waiting().size === 0 && now - whole.current > UNSEEN_MS) { whole.current = now; chain.stage.play(); chain.pipeline.render(); chain.warmed = false; }
+    else warm(chain, get().gl as unknown as WebGPURenderer);
   }, 1);
   return null;
 }

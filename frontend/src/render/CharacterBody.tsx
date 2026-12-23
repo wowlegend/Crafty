@@ -10,8 +10,8 @@ import { MobRealMaterial } from './MobRealMaterial.tsx';
 import { skyLevel } from './skyLight.js';
 import { OUTLINE } from './characterStyle.ts';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from './modelDecoder.ts';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadModel } from './modelLoader.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepCrawlingCharacter, stepRecordedCharacter, type CharacterInstance, type Skinned } from './characterInstance.ts';
 import { FlatBones } from './flatBones.ts';
@@ -25,11 +25,13 @@ import { showsAs } from '../fight/seen.ts';
 import { canCrawl } from './crawling.ts';
 import { isCreatureType } from '../game/creatureIds.ts';
 import { recordingOf } from '../motion/recordings.ts';
+import { makeFolkMind, stepFolk } from './folk.ts';
 import { useShadersBuilt } from './useShadersBuilt.js';
 import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
+import { joinCrowd } from './crowdMembers.ts';
 
 // An authored character body (render/characterModels.ts), drawn inside MobModel in place of the box body, so it keeps
 // every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. A mesh
@@ -44,10 +46,22 @@ import { isBloodRank } from '../game/eliteRank.ts';
 /** Whose body it is: a creature's live record, or the stamps of a hound, which is no creature. */
 type Owner = Fighter & HoundMind;
 /** What a body remembers between frames. */
-interface Memory { x: number; z: number; mps: number; met: boolean; waved: number; standing: number; skipped: number; frame: number; crusted: boolean }
+interface Memory { x: number; z: number; mps: number; skipped: number; frame: number; crusted: boolean; veil: number }
 
 const _at = new THREE.Vector3();
 const _to = new THREE.Vector3();
+const _ray = new THREE.Ray(), _box = new THREE.Box3(), _hit = new THREE.Vector3();
+
+/** This body stands between the lens at `eye` and the hero, whose own eye is at `head`. */
+function hides(root: THREE.Object3D, box: THREE.Box3, eye: THREE.Vector3, head: THREE.Vector3) {
+  _ray.origin.copy(root.worldToLocal(_to.copy(eye)));
+  const to = root.worldToLocal(_to.set(head.x, head.y - 0.45, head.z)), far = to.distanceTo(_ray.origin);
+  _ray.direction.copy(to).sub(_ray.origin).divideScalar(far || 1);
+  _box.copy(box).expandByScalar(0.12);
+  return _box.containsPoint(_ray.origin) || !!_ray.intersectBox(_box, _hit) && _hit.distanceTo(_ray.origin) < far - 0.25;
+}
+/** How much of a companion is left to see there. */
+const VEILED = 0.16;
 
 // Past NEAR_M from the eye the loose parts hold still; past FAR_M, or where neither it nor its shadow has been drawn for some frames, a
 // body takes every third frame's step.
@@ -60,27 +74,6 @@ const FASTEST_MPS = 26;
 // How near something has to be for a body to watch it: a neighbour greets you, a hunter never takes its eyes off you.
 const WATCH_M = 9;
 const HUNT_M = 26;
-// A neighbour who has gone unvisited this long, in world ms, waves when you come up.
-const WAVE_AGAIN_MS = 45_000;
-
-/** What a neighbour's body, or a settler's, does of its own accord: a wave as you come up, its trade while it stands at its post alone. */
-function folkPose(inst: CharacterInstance, me: Memory, entity: Owner, wnow: number, standing: boolean) {
-  const { wave, work } = inst.folk;
-  const met = !!entity.met && (!!entity.isNPC || standing); // a neighbour stops for you; a settler goes on as it was
-  if (met && !me.met && wave && !(wnow - me.waved < WAVE_AGAIN_MS)) me.waved = wnow;
-  me.met = met;
-  if (wave && wnow >= me.waved) {
-    const t = (wnow - me.waved) / (wave.getClip().duration * 1000);
-    if (t < 1 && (entity.isNPC || standing)) { inst.pose.clip = 'wave'; inst.pose.t = t; return inst.pose; }
-  }
-  if (!work || !standing || entity.met) { me.standing = wnow; return null; }
-  if (wnow - me.standing < 1500) return null;
-  const s = work.getClip().duration * 1000;
-  inst.pose.clip = 'work';
-  inst.pose.t = ((wnow - me.standing - 1500) % s) / s;
-  return inst.pose;
-}
-
 /** What a pet does about its player: its joy at a pat for as long as that lasts, and the howl that calls the lightning. */
 function petPose(inst: CharacterInstance, entity: Owner, wnow: number) {
   const { joy, howl } = inst.folk, { howlUntil = 0, happyUntil = 0 } = entity;
@@ -120,7 +113,7 @@ interface Props { gltf: GLTF; motion?: Motion | null; outline?: boolean; eyes?: 
 
 export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = true, entity = null, onReady }: Props) => {
   const inst = useMemo(() => {
-    const i = makeCharacterInstance(gltf, motion) as Omit<CharacterInstance, 'meshes'> & { meshes: Part[]; body: Skinned; far?: boolean; unseen: number }; // finished below
+    const i = makeCharacterInstance(gltf, motion) as Omit<CharacterInstance, 'meshes'> & { meshes: Part[]; body: Skinned; box: THREE.Box3; far?: boolean; unseen: number }; // finished below
     // Only bones are left in it, and the renderer walks what is visible in every pass: some 700 joints on a full night.
     i.root.visible = false;
     i.unseen = 0;
@@ -139,6 +132,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       if (m.part === 'glow') m.glow = new THREE.Color(1, 1, 1).multiplyScalar(glowGain(m.mesh));
     }
     i.body = i.meshes.find((m) => m.part === 'body')!.mesh;
+    if (!i.body.geometry.boundingBox) i.body.geometry.computeBoundingBox();
+    i.box = i.body.geometry.boundingBox!;
     if (entity) showsAs(entity, i.root, () => i.recorded?.body.clip?.name ?? null);
     return i;
   }, [gltf, motion, entity]);
@@ -147,13 +142,23 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const realRef = useRef<(Skinned | null)[]>([]);
   const ally = !!(entity?.isAlly || entity?.isCompanion);
   const bound = ally && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours
+  // The player's own: a hound has no id, being no creature. They never leave the hero's side, so they thin out where they would hide them.
+  const own = ally || !!entity && !('id' in entity);
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
   useLayoutEffect(() => { if (entity) entity.bodyTop = drawnTop(inst.body, worn); }, [entity, inst, worn]);
+  useLayoutEffect(() => {
+    const seen = () => { inst.unseen = 0; };
+    const leave = inst.meshes.map(({ mesh, real, part, sphere }, i) => {
+      const drawn = realRef.current[i];
+      return real && !own && part !== 'face' && drawn ? joinCrowd({ mesh: drawn, root: rootRef.current!, sphere, like: mesh.material, seen }) : null;
+    });
+    return () => { for (const l of leave) l?.(); };
+  }, [inst, own]);
   // A rank's stuff is a program of its own: the first body to wear it builds before it shows, though its model has been seen.
-  const built = useShadersBuilt(rootRef, inst, onReady, worn ?? gltf);
-  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, met: false, waved: -Infinity, standing: 0, skipped: 0, frame: 0, crusted: false }).current;
+  const built = useShadersBuilt(rootRef, inst, onReady, worn ?? (own ? gltf.scene : gltf)); // and so is one that can thin out
+  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, skipped: 0, frame: 0, crusted: false, veil: 0 }).current, mind = useRef(makeFolkMind()).current;
 
   useFrame((state, frameDelta) => {
     const root = rootRef.current;
@@ -163,8 +168,15 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     const eye = state.camera.position;
     const far = _at.distanceTo(eye);
     inst.far = far > DETAIL_M;
-    // One who stands in the picture's own eye, behind the hero, is not drawn.
-    if (built) root.visible = !(fightLook.out > 0.5 && far < 1.25);
+    // One whose body the picture's own eye stands in, behind the hero, is not drawn.
+    if (built) root.visible = !(fightLook.out > 0.5 && far < 8 && inst.box.distanceToPoint(root.worldToLocal(_to.copy(eye))) < (root.visible ? 0.2 : 0.45));
+    if (own) {
+      const want = fightLook.out > 0.5 && far < 12 && hides(root, inst.box, eye, eyeOf(state.camera).position) ? 1 : 0;
+      if (want !== me.veil) {
+        me.veil = Math.abs(want - me.veil) < 0.01 ? want : me.veil + (want - me.veil) * (1 - Math.exp(-realDelta(frameDelta) * (want ? 12 : 5)));
+        root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m?.alphaHash) m.opacity = 1 - me.veil * (1 - VEILED); });
+      }
+    }
     if (far > FAR_M || ++inst.unseen > UNSEEN) {
       me.skipped += dt;
       if (++me.frame % 3) return;
@@ -198,17 +210,18 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       return;
     }
     if (inst.crawling) dying = stepCrawlingCharacter(inst, inst.crawling, entity, dt, performance.now(), wnow, far < DETAIL_M ? groundAt : null);
-    else if (inst.recorded) dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
-    else {
+    else if (inst.recorded) {
+      if (entity && (entity.isNPC || entity.type === 'villager')) stepFolk(mind, inst.recorded.body, { met: !!entity.met, stops: !!entity.isNPC, standing: me.mps < 0.1 }, wnow);
+      dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
+    } else {
       pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
-      if (!pose && entity && (entity.isNPC || entity.type === 'villager')) pose = folkPose(inst, me, entity, wnow, me.mps < 0.1);
       if (!pose && (entity?.happyUntil || entity?.howlUntil)) pose = petPose(inst, entity, wnow);
       stepCharacter(inst, dt, me.mps, pose);
       dying = pose?.clip === 'death';
     }
     if (bend && !bend.still) { bend.step(dt, realDelta(frameDelta)); bend.lay(inst.bones, 1, !!inst.recorded); }
     if (far > FAR_M) { inst.flat.place(null, dt); return; }
-    const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && !(pose?.clip === 'work');
+    const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && inst.recorded?.body.clip?.name !== 'work';
     lookAt(inst, dt, watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null, inst.headY);
     inst.flat.place(far < NEAR_M ? root.matrixWorld : null, dt, dying ? 0.25 : 1);
   });
@@ -229,7 +242,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
             boundingSphere={sphere}
             onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
           >
-            <meshBasicMaterial vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
+            <meshBasicMaterial alphaHash={own} vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
           </skinnedMesh>
         )
       ) : (
@@ -247,8 +260,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
           onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
         >
           {real
-            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity?.type ?? '') : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : lift} />
-            : <MobToonMaterial color={bound ? ALLY_TINT : '#ffffff'} vertexColors />}
+            ? <MobRealMaterial alphaHash={own} like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity?.type ?? '') : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : lift} />
+            : <MobToonMaterial alphaHash={own} color={bound ? ALLY_TINT : '#ffffff'} vertexColors />}
           {/* angle 0: the hull shares the body's own vertices and smooth normals, where creasing would copy them for every mob. */}
           {outline && inked && !real && <Outlines angle={0} thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
         </skinnedMesh>
@@ -259,6 +272,6 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
 
 /** Load the model at `url`: the glTF, its recorded moves where it has them (motion/recordings.ts), and this component to draw it (render/characterModels.js caches the pair). */
 export async function loadCharacter(url: string) {
-  const [gltf, motion] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), recordingOf(url)]);
+  const [gltf, motion] = await Promise.all([loadModel(url), recordingOf(url)]);
   return { gltf: foldFar(gltf), motion, crawls: canCrawl(gltf.scene), Body: CharacterBody };
 }

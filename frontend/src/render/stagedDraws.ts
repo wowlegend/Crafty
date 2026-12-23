@@ -3,6 +3,11 @@
 // milliseconds for a new kind of material, and a landmark or a mission's site brings several. Here a frame builds what fits
 // its budget, the rest stays out of this frame, and a pipeline compiles off the page. What has been drawn once is never held
 // back, so nothing that stands on the screen blinks.
+//
+// Before there is a picture to join (the title covers the canvas, or Start was pressed early and its painting still stands) a
+// frame is a warm one: it builds what it meets the same way, the post chain's own passes too, and draws nothing. Built
+// inside the first frame of play, as three does by itself, a rented Mac stood still for four seconds after Start: the browser
+// compiled every pipeline one after the other while the page waited to hand over its textures.
 
 /** Milliseconds of a frame that may go to building what it has never drawn. One object is built whatever it costs. */
 export const BUILD_MS = 4;
@@ -21,31 +26,59 @@ export interface StagedRenderer {
 interface RenderObject { drawRange?: object; group?: object | null }
 type Draw = [object: { geometry: { drawRange: object } }, material: object, scene: object, camera: object, lights: object, group: object | null, clipping: object, pass?: string];
 
+/** Which materials are full-screen passes'. */
+export interface Passes { has(material: object): boolean }
+/** How a renderer draws from its next frame on. */
+export interface Stage {
+  /** A frame of play: `BUILD_MS` goes to what is new. Until this is first called a frame builds everything it meets. */
+  play(): void;
+  /** A frame nobody sees: it builds for `ms`, `quads`' full-screen passes too, and draws nothing of either. */
+  warm(ms: number, quads: Passes): void; // the passes whatever they cost: one that waits hides what it reads
+  /** What the last frame met and has not built yet, or is still compiling. */
+  waiting(): ReadonlySet<object>;
+}
+
 /** The renderers that stage already, and how to let one draw a whole frame. */
-const staging = new WeakMap<StagedRenderer, { next: () => void; whole: () => void }>();
+const staging = new WeakMap<StagedRenderer, { stage: Stage; whole: () => void; over: () => void }>();
+
+/** Stages `renderer` again after its own drawing was put back. Its next frame is whole: nothing is on the card yet. */
+export function restage(renderer: StagedRenderer) {
+  const already = staging.get(renderer);
+  already?.over();
+  already?.whole();
+}
+
+const NONE: Passes = new Set();
 
 /**
- * Holds back new objects of `scenes` from now on. Call the result once before each frame of play; a frame it was not called
- * for (a warm-up behind the title, a first frame) builds everything it meets. A post chain that takes another's place draws
- * into targets of its own, where nothing was drawn yet, so its first frame is whole too: held back, the world would go out.
+ * Holds back new objects of `scenes` from now on. Tell the answer what each frame is: a post chain that takes another's place
+ * draws into targets of its own, where nothing was drawn yet, so its first frame is whole: held back, the world would go out.
  */
-export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () => performance.now()): () => void {
+export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () => performance.now()): Stage {
   const already = staging.get(renderer);
-  if (already) { already.whole(); return already.next; }
-  const direct = renderer._renderObjectDirect;
+  if (already) { already.whole(); return already.stage; }
+  let direct = renderer._renderObjectDirect;
   const staged = new WeakSet(scenes);
   const drawn = new WeakMap<object, WeakSet<object>>(); // by where it draws: the world's target, each shadow map
-  let left = Infinity;
-  renderer._renderObjectDirect = function drawOrStage(...draw) {
+  const missed = new Set<object>(), compiling = new Map<object, number>();
+  let left = Infinity, warming = false, passes = NONE;
+  const compiled = (what: object) => { const n = compiling.get(what)! - 1; if (n > 0) compiling.set(what, n); else compiling.delete(what); };
+  function drawOrStage(this: StagedRenderer, ...draw: Draw) {
     const [object, material, scene, camera, lights, group, clipping, pass] = draw;
-    if (staged.has(scene) && this._currentRenderBundle === null) {
+    // One quad draws every full-screen pass in turn: what tells them apart is the material.
+    const mine = staged.has(scene), quad = !mine && warming && passes.has(material);
+    if ((mine || quad) && this._currentRenderBundle === null) {
+      const what = quad ? material : object;
       let here = drawn.get(this._currentRenderContext);
       if (!here) drawn.set(this._currentRenderContext, here = new WeakSet());
-      if (!here.has(object)) {
-        if (left <= 0) return;
+      const known = here.has(what);
+      // Out of sight, what was built is looked at again: a step of the tier behind the title brings other lights to all of it.
+      if (!known || warming) {
+        if (left <= 0 && !known && !quad) { missed.add(what); return; }
         const o = this._objects.get(object, material, scene, camera, lights, this._currentRenderContext, clipping, pass);
         if (left !== Infinity && !this._pipelines.get(o).pipeline) {
-          const from = now();
+          if (left <= 0 && !quad) { missed.add(what); return; }
+          const from = now(), made: Promise<unknown>[] = [];
           o.drawRange = object.geometry.drawRange;
           o.group = group;
           this._nodes.updateBefore(o);
@@ -53,15 +86,39 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
           this._nodes.updateForRender(o);
           this._bindings.updateForRender(o);
           // With a list to put its promise in, three compiles off the page, and skips the draw until that is done.
-          this._pipelines.getForRender(o, []);
+          this._pipelines.getForRender(o, made);
+          for (const one of made) { compiling.set(what, (compiling.get(what) ?? 0) + 1); one.then(() => compiled(what), () => compiled(what)); }
           left -= now() - from;
         }
-        here.add(object);
+        else if (warming) this._nodes.updateBefore(o); // the passes it reads, and the lights' shadow maps
+        here.add(what);
       }
+      if (warming) return;
     }
     direct.apply(this, draw);
+  }
+  const over = () => { direct = renderer._renderObjectDirect; renderer._renderObjectDirect = drawOrStage; };
+  over();
+  const begin = (ms: number, quads: Passes | null) => { left = ms; warming = quads !== null; passes = quads ?? NONE; missed.clear(); };
+  const stage: Stage = {
+    play: () => begin(BUILD_MS, null),
+    warm: (ms, quads) => begin(ms, quads),
+    waiting: () => new Set([...missed, ...compiling.keys()]),
   };
-  const next = () => { left = BUILD_MS; };
-  staging.set(renderer, { next, whole: () => { left = Infinity; } });
-  return next;
+  staging.set(renderer, { stage, whole: () => begin(Infinity, null), over });
+  return stage;
+}
+
+/**
+ * True once all that `waiting` said when it was first asked is built. What arrived meanwhile may still wait: things come in for
+ * as long as a player looks around.
+ */
+export function untilBuilt(waiting: () => ReadonlySet<object>) {
+  let wanted: Set<object> | null = null;
+  return () => {
+    const now = waiting();
+    wanted ??= new Set(now);
+    for (const one of wanted) if (!now.has(one)) wanted.delete(one);
+    return wanted.size === 0;
+  };
 }

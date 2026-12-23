@@ -7,6 +7,7 @@ import type { EntityId, Mob } from './ecs/entity.ts';
 import type { ItemName } from './data/items.ts';
 import type { BuildHit, MissionDoor } from './missions/types.ts';
 import type { PowersDoor } from './powers/PowersRig.tsx';
+import type { Scatter } from './scatter/scatter.ts';
 import type { ShipDoor } from './ship/ship.ts';
 import type { Point, Triple } from './types/place.ts';
 import type { createCellEdits } from './world/cellEdits.js';
@@ -23,22 +24,18 @@ export type Tint = string | number | Color;
 interface Methods {
   // systems/CombatSystem.jsx
   /** The mob it hurt, the dragon's combat record for the dragon, or null when the blow did nothing. */
-  damageMob(id: EntityId, damage?: number, type?: DamageKind, source?: DamageSource, spawnRing?: boolean): { id?: EntityId; health: number } | null;
+  damageMob(id: EntityId, damage?: number, type?: DamageKind, source?: DamageSource): { id?: EntityId; health: number } | null;
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;
-  /** Set it alight: `dps` for `secs` (EnhancedMagicSystem.jsx). */
+  /** Set it alight: `dps` for `secs` (systems/BurnSystem.tsx). */
   burnMob(id: EntityId, secs: number, dps: number): void;
   /** Lets a beast form's own power go (arms/beastPower.ts): false while the last one rests. */
   /** Puts a relic just picked up where it does the most (arms/relicPowers.ts): false when it is not up yet. */
   takeRelic(name: string): boolean;
-  /** Voidhand's hand on a monster (arms/voidGrip.ts); each answers false when there is none to take or to let go. */
-  voidGrip: { seize(camera: unknown): boolean; release(camera: unknown, slam?: boolean): boolean; drop(): void };
-  /** What an imbued spell of zone `kind` brings down at `pos` (arms/cataclysm.ts). */
-  cataclysm(kind: string, pos: { x: number; y: number; z: number }): void;
   beastPower(form: string, dealt: number, camera: unknown): boolean;
   /** The nearest mob a shot at `pos` hits. */
-  checkMobCollision(pos: Point, range?: number, excludeIds?: ReadonlySet<EntityId> | null): Mob | null;
+  checkMobCollision(pos: Point, range?: number): Mob | null;
   checkMobsInMeleeCone(playerPos: Point, lookDir: Point, range?: number, angleRad?: number): Mob[];
 
   // systems/_npcShared.js, SimpleExperienceSystem.jsx
@@ -46,13 +43,15 @@ interface Methods {
   grantXP(amount: number, reason?: string): void;
 
   // SimplifiedNPCSystem.jsx: words and bursts over the world
-  spawnXPText(amount: number, position: Point): void;
-  /** The purse a blood monster spills, over where it stood (night/bloodPay.ts). */
-  spawnCoinText(coins: number, at: Triple): void;
-  spawnAnvilText(position: Point): void;
   spawnPerfectText(position: Point): void;
+
+  // drops/DropsView.tsx: a thing is in the bag, a wisp is in, a monster gives up its light as it falls
   spawnLootPop(position: Point, color: Tint): void;
-  spawnDeathFx(position: Triple, flashY: number, color: Tint): void;
+  spawnWispPop(position: Point): void;
+  spawnDeathFx(body: { position: Point; bodyTop?: number }): void;
+
+  // scatter/ScatterView.tsx: dust, water thrown up, and what a block falls into
+  scatter: Scatter;
 
   // world/Terrain.jsx
   /** The colliders of cells placed since the last physics step, which a sweep cannot see yet. */
@@ -61,13 +60,15 @@ interface Methods {
   castBuildRay(): BuildHit;
   /** The ground or a build along a ray, never the player: how far, or null. */
   castWorldRay(origin: Point, dir: Point, maxToi: number): { toi: number } | null;
+  /** How far from `a` a house, an arch or a tower stands on the way to `b`, or null: the land's own index does not know them. */
+  wallBetween(a: Point, b: Point): number | null;
   terrainVerbs: { mine(hit: BuildHit): void; place(hit: BuildHit): void; open(hit: BuildHit): void };
 
   // powers/PowersRig.tsx: the elements, the runes and the Heart. Missing until its chunk is in, and then a blow is a blow.
   powers: PowersDoor;
-  /** The hand's gesture for a spell (Components.jsx). */
+  /** The hand's gesture for a spell (player/Player.tsx). */
   castPose(el: string): void;
-  /** Send the player's own body up or down at once, metres a second (Components.jsx). */
+  /** Send the player's own body up or down at once, metres a second (player/footing.ts). */
   loft(speed: number): void;
   /** Turn into the beast, as holding the roar's key does: false when the fire does not pay for it. */
   roar(): boolean;

@@ -4,11 +4,13 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { BONES, HIP_M, makeHero, useHero } from '../../net/ui/heroBody.tsx';
+import { useOwnHero } from '../../game/heroes.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { TINT } from './draw.ts';
 import { shades, type Shade } from '../fields.ts';
 
 const MOST = 4;
+const drawn: Shade[] = [];
 const pose = new Float32Array(Object.keys(BONES).length * 3);
 const set = (bone: keyof typeof BONES, x: number, y = 0, z = 0) => { const i = BONES[bone] * 3; pose[i] = x; pose[i + 1] = y; pose[i + 2] = z; };
 const ease = (u: number) => { const k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k); };
@@ -32,7 +34,7 @@ function poseOf(s: Shade, now: number) {
 }
 
 export function Shades() {
-  const gltf = useHero(0);
+  const gltf = useHero(useOwnHero((o) => o.hero));
   const bodies = useMemo(() => (gltf ? Array.from({ length: MOST }, () => {
     const hero = makeHero(gltf, '#ffffff'), material = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: true });
     const skin = new THREE.SkinnedMesh(hero.geometry, material);
@@ -51,8 +53,12 @@ export function Shades() {
   useEffect(() => () => { for (const b of bodies) { b.material.dispose(); b.blade.geometry.dispose(); } }, [bodies]);
   useFrame(() => {
     const now = worldNow();
+    // The player's own before their friends', of whom there may be more than there are bodies.
+    drawn.length = 0;
+    for (const s of shades) if (s.theirs === undefined) drawn.push(s);
+    for (const s of shades) if (s.theirs !== undefined) drawn.push(s);
     bodies.forEach((b, i) => {
-      const s = shades[i];
+      const s = drawn[i];
       b.group.visible = !!s;
       if (!s) return;
       const lit = Math.min(1, (now - s.from) / 70) * Math.min(1, Math.max(0, (s.until - now) / 160)), [r, g, bl] = TINT[s.el].glow;

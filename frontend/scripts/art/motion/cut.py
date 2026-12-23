@@ -54,6 +54,8 @@ class Cut:
     square: bool = False            # over: the back keeps facing as it does there, however these hips turn
     pole: bool = False              # the shaft lies through both hands (wear.py): a spear
     upright: float = 0              # degrees a stoop is taken out of the back by (wear.py)
+    staff: tuple = None             # where the right fist holds a pole upright (wear.py)
+    free: bool = False              # the right hand is empty
     stance: float = 1.0
     reach: float = 1.0
     give: dict = None               # a beast's: how much of the dog's bend a joint of its trunk takes (beast.py)
@@ -70,6 +72,22 @@ def smooth(v, k):
     return np.stack([np.convolve(p[:, i], w, 'valid') for i in range(v.shape[1])], 1)
 
 
+def unspin(body, poses, wide=5):
+    """An arm that turned half round about itself between two frames, on its way into the next clip, takes ten of them for it."""
+    for s in ('_L', '_R'):
+        js = [body.i(n + s) for n in ('arm', 'fore', 'hand')]
+        i = 1
+        while i < len(poses):
+            if (np.trace(poses[i].R[js[0]] @ poses[i - 1].R[js[0]].T) - 1) / 2 < np.cos(1.6):
+                a, b = max(0, i - wide), min(len(poses) - 1, i + wide)
+                ends = [(poses[a].R[j].copy(), poses[b].R[j].copy()) for j in js]
+                for k in range(a + 1, b):
+                    for j, (A, B) in zip(js, ends):
+                        poses[k].R[j] = between(A, B, (k - a) / (b - a))
+                i = b
+            i += 1
+
+
 class Made:
     def __init__(self, cut, body, others=None):
         self.cut, self.body = cut, body
@@ -80,7 +98,7 @@ class Made:
         if beast:
             w = Beast(body, s, stance=cut.stance, give=cut.give)
         else:
-            w = Wearer(body, s, second=cut.second, stance=cut.stance, reach=cut.reach, pole=cut.pole, upright=cut.upright)
+            w = Wearer(body, s, second=cut.second, stance=cut.stance, reach=cut.reach, pole=cut.pole, upright=cut.upright, staff=cut.staff, free=cut.free)
         ms1 = cut.keys[-1][0]
         self.fps = cut.fps
         self.n = max(2, int(round(ms1 / 1000 * cut.fps)) + 1)
@@ -135,6 +153,7 @@ class Made:
                     held = w.held(p) * (1 - u) + w.held(to) * u
                     mix(p, to, u)
                     w.both(p, held)     # both hands stay on the shaft all the way
+            unspin(body, poses)
         if cut.loop:
             if cut.gait:
                 k0 = landing(body, poses[:-1], (hip[-1] - hip[0])[[0, 2]])

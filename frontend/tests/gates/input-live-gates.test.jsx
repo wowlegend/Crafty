@@ -43,7 +43,7 @@ import { selectHudState } from '../../src/store/hudState.js';
 // Each case first shows the same probes reading live play (PRESENCE), so a dead instrument cannot pass.
 //
 // The lock is a stand-in: pointerLockElement reads the body while held, exitPointerLock releases it and fires
-// `pointerlockchange`, the store's requester takes it. Components' lock listener is mirrored in one line (onLockChange):
+// `pointerlockchange`, the store's requester takes it. The player's lock listener is mirrored in one line (onLockChange):
 // active follows the lock and the first lock starts the game. Not covered here: the click itself in a browser (the
 // victory e2e, tests/e2e/input-live.spec.js), and the R3F Player's half (performVerb, the walk and the Aspect machines),
 // which reads the same predicate (input/inputLive.js) and is gated in tests/gates/player-input-live-gates.test.jsx.
@@ -87,7 +87,7 @@ function Game() {
   const [looks, setLooks] = useState(0);
   look = () => setLooks((n) => n + 1);
   const isAlive = useGameStore((s) => s.isAlive);
-  const hook = useInputManager({}, { isAlive });
+  const hook = useInputManager({ isAlive });
   const ref = useRef(hook);
   ref.current = hook;
   im = ref.current;
@@ -110,7 +110,7 @@ function resetWorld() {
   useGameStore.setState({
     ...closed, endingPending: false, isWebGLContextLost: false, slotConflict: null, isAlive: true, gameStarted: true,
     selectedBlock: HOTBAR_BLOCKS[0], activeSpell: 'fireball', selectedVillager: null, activeChestCoords: null,
-    unlockedTalents: {}, hitstopUntil: 0, hitstopStart: 0, hitstopFrozenTotal: 0,
+    hitstopUntil: 0, hitstopStart: 0, hitstopFrozenTotal: 0,
     gameCamera: { position: { x: 0, y: 0, z: 0 } }, requestPointerLock: null,
   });
   setActive(false);
@@ -347,7 +347,7 @@ describe('the resume overlay, fed as App feeds MenuSystem, stands aside for ever
   }
   it('PAUSED shows with the pointer free in play, and over none of them', () => {
     resetWorld();
-    useGameStore.setState({ isSpawnChunkLoaded: true });
+    useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true });
     render(<Menu />);
     const overlay = () => !!screen.queryByTestId('resume-overlay');
     const rows = { play: overlay() };

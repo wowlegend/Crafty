@@ -99,6 +99,12 @@ export function contextLossCount() {
   return _losses;
 }
 
+/** Megabytes of pictures and buffers three holds on the card, by its own count; 0 where it keeps none (WebGL). */
+export function cardMemory() {
+  const memory = _gl?.info.memory as { total?: number } | undefined;
+  return Math.round((memory?.total ?? 0) / 1048576);
+}
+
 /** Record the game's WebGLRenderer (GameScene's onCreated). Its renderer string is read lazily, once. */
 export function trackRenderer(gl: WebGLRenderer) {
   _gl = gl;

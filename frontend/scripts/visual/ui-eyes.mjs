@@ -36,7 +36,7 @@ const STOCK = {
 };
 
 const PROGRESS = {
-  talentPoints: 2, unlockedTalents: { voidhand_grasp: 1, voidhand_twin: 1, wildheart_roar: 1, wildheart_endurance: 1, elemancer_imbue: 1 },
+  binds: 2,
   questSpine: { index: 2, accepted: true, done: false }, missions: { bell: { heard: true, done: true }, mirror: { heard: true } },
   fieldGuide: { seen: ['scorchnewt', 'slagrunner', 'coalkid', 'pyrehorn'], bound: ['scorchnewt'] }, pup: { name: 'Biscuit', stage: 2 },
 };
@@ -132,8 +132,7 @@ const SCREENS = {
       const s = window.useGameStore.getState();
       // held: the game mirrors its own aim over the target several times a second
       window.useGameStore.setState({ playerHealth: 38, ember: 62, setTargetEntity: () => {}, targetEntity: { id: 'x', name: 'zombie', type: 'zombie', health: 30, maxHealth: 60 },
-        unlockedTalents: { ...s.unlockedTalents, wildheart_roar: 1, voidhand_grasp: 1, soulbind_snare: 1, elemancer_imbue: 1 },
-        clue: 'The bell rings where the river goes under the hill', powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }] });
+        binds: 2, powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }] });
       import('/src/GameMethods.ts').then((g) => { g.GameMethods.mission.mended = () => [{ x: -16, z: -22 }]; }); // a mission's place, near enough for the map
       s.addNotification?.('Night falls. Hold the Hearth.', 'warning');
       s.addNotification?.('Quest complete', 'success');
@@ -316,14 +315,14 @@ async function main() {
         if (locale !== 'en') await page.evaluate((l) => window.useGameStore.getState().setLocale(l), locale);
         prefix = `${id}-${locale}`;
         if (screens.includes('title-world')) {
-          await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded, null, { timeout: 90000 });
+          await page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 90000 });
           await page.waitForTimeout(6000);
           await shot(page, 'title-world'); say(`${prefix}-title-world`);
         }
         if (screens.includes('title')) { await SCREENS.title(page); await shot(page, 'title'); say(`${prefix}-title`); }
         const rest = screens.filter((s) => !s.startsWith('title'));
         if (rest.length) {
-          await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded, null, { timeout: 90000 });
+          await page.waitForFunction(() => ((s) => !!s?.isSpawnChunkLoaded && s.worldDrawn !== false)(window.useGameStore.getState()), null, { timeout: 90000 });
           await page.evaluate((stock) => {
             window.__craftyTest.call('setQualityTier', 'low');
             const s = window.useGameStore.getState();

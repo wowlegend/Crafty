@@ -7,7 +7,7 @@ import { render, cleanup, act } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive, setIntent, resetInput } = await import('../../src/input/inputState');
 const { tickWorldClock, worldDelta, worldNow } = await import('../../src/game/worldClock.js');
@@ -17,6 +17,9 @@ const { stepCarriers, toBody, fromBody } = await import('../../src/game/movingGr
 const { VINES, shellAt, shellPoint, shellTop } = await import('../../src/missions/giant/plan.ts');
 const { makeGiant } = await import('../../src/missions/giant/run.ts');
 const { act: request } = await import('../../src/net/role.ts');
+const { markChunkLoaded } = await import('../../src/world/loadedChunks.ts');
+// The flat is all there: whoever is thrown is held up over land that is still on its way (travel/travel.ts).
+for (let x = -8; x < 8; x++) for (let z = -8; z < 8; z++) markChunkLoaded(`${x}_${z}`);
 
 export const GROUND = 30;
 const KEYS = ['moveF', 'moveB', 'moveL', 'moveR'];

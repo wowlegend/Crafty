@@ -21,32 +21,35 @@ export const HERO_SHAPES = {
 } satisfies Record<string, Shape>;
 
 interface Arm { force: Force; edge: readonly [number, number]; kind: BlowShape['kind']; poise: number; push: number; lights: readonly number[] }
-/** Each kind of weapon: how hard its light blow lands, which part of it cuts (metres from the grip), and what each light of its string is worth. */
+/** Each kind of weapon: how hard its light blow lands, which part of it cuts (metres from the grip), and what each light of its string is worth.
+ *  A second of anyone's string does about three times the weapon's own damage; a slow one a sixth more, for it is easier to be hit behind. */
 const ARMS: Readonly<Record<Style, Arm>> = {
   sword: { force: 2, edge: [0.1, 0.92], kind: 'edge', poise: 20, push: 0.4, lights: [1, 1, 1.6] },
-  knives: { force: 1, edge: [0.02, 0.5], kind: 'edge', poise: 11, push: 0.2, lights: [0.6, 0.6, 0.6, 0.7, 1.4] },
-  spear: { force: 2, edge: [0.3, 1.3], kind: 'point', poise: 24, push: 0.6, lights: [1.15, 1.15, 1.8] },
-  axe: { force: 3, edge: [0.2, 0.8], kind: 'edge', poise: 34, push: 0.7, lights: [1.4, 1.4, 2.2] },
-  great: { force: 4, edge: [0.15, 1.25], kind: 'edge', poise: 55, push: 1.1, lights: [2.1, 2.1, 3] },
-  hammer: { force: 5, edge: [0.35, 0.8], kind: 'blunt', poise: 80, push: 1.4, lights: [2.5, 2.7, 3.7] },
+  knives: { force: 1, edge: [0.02, 0.5], kind: 'edge', poise: 11, push: 0.2, lights: [0.65, 0.65, 0.65, 0.8, 1.6] },
+  spear: { force: 2, edge: [0.3, 1.3], kind: 'point', poise: 24, push: 0.6, lights: [1, 1, 1.5] },
+  axe: { force: 3, edge: [0.2, 0.8], kind: 'edge', poise: 34, push: 0.7, lights: [1.3, 1.3, 2] },
+  great: { force: 4, edge: [0.15, 1.25], kind: 'edge', poise: 55, push: 1.1, lights: [1.7, 1.7, 2.5] },
+  hammer: { force: 5, edge: [0.35, 0.8], kind: 'blunt', poise: 80, push: 1.4, lights: [2, 2.1, 3] },
 };
 const up = (f: Force, by: number) => Math.min(5, f + by) as Force;
 
 /** The moves of one kind of weapon. A giant's reach goes further: `long` times. */
 export function armShapes(style: Style, long = 1): Record<string, Shape> {
   const a = ARMS[style], edge = [a.edge[0], a.edge[1] * long] as const, pace = { sword: 1, knives: 0.7, spear: 1.05, axe: 1.2, great: 1.45, hammer: 1.7 }[style];
+  // A great blow is great for what is swung: a hammer's more than a knife's, as its string is.
+  const weight = (a.lights[a.lights.length - 1] / 1.6) ** 0.55, big = (d: number, more: number, poise: number, push: number, least?: Reaction) => blow(Math.round(d * weight * 100) / 100, more, poise, push, least);
   const blow = (damage: number, more: number, poise: number, push: number, least?: Reaction): BlowShape => ({ damage, force: up(a.force, more), poise: a.poise * poise, kind: a.kind, push: a.push * push, ...(least && { least }) });
   const turn = (t: number) => t / pace;
   const out: Record<string, Shape> = {
-    heavy: { turn: turn(9), edge, tell: 'heavy', blow: { ...blow(2, 2, 3, 3, 'stagger'), guard: 'heavy' } },
+    heavy: { turn: turn(9), edge, tell: 'heavy', blow: { ...big(2.4, 2, 3, 3, 'stagger'), guard: 'heavy' } },
     charge: { hold: 1e9 },
-    charged: { turn: turn(8), edge, tell: 'heavy', blow: { ...blow(3, 3, 5, 5, 'knockdown'), guard: 'heavy' }, ...(style === 'sword' && { live: [[285, 410]] }), ...(style === 'great' && { live: [[470, 640]] }) },
-    dash: { turn: turn(10), edge, blow: blow(1.6, 1, 2, 2.6, 'stagger') },
-    fall: { turn: turn(8), edge, blow: blow(2, 2, 3, 2, 'stagger') },
-    counter: { turn: turn(18), edge, blow: blow(2.4, 2, 4, 3, 'reel') },
+    charged: { turn: turn(8), edge, tell: 'heavy', blow: { ...big(3.6, 3, 5, 5, 'knockdown'), guard: 'heavy' }, ...(style === 'sword' && { live: [[285, 410]] }), ...(style === 'great' && { live: [[470, 640]] }) },
+    dash: { turn: turn(10), edge, blow: big(1.6, 1, 2, 2.6, 'stagger') },
+    fall: { turn: turn(8), edge, blow: big(2, 2, 3, 2, 'stagger') },
+    counter: { turn: turn(18), edge, blow: big(2.4, 2, 4, 3, 'reel') },
     // The end of someone already beaten: nobody comes between.
     finish: { turn: 30, safe: [0, 1e9], edge, tell: 'heavy', blow: { ...blow(7, 5, 20, 3, 'knockdown'), guard: 'no' } },
-    riposte: { turn: turn(20), edge, blow: { ...blow(3, 2, 10, 3.4, 'reel'), kind: style === 'hammer' ? 'blunt' : 'point' } },
+    riposte: { turn: turn(20), edge, blow: { ...big(3, 2, 10, 3.4, 'reel'), kind: style === 'hammer' ? 'blunt' : 'point' } },
   };
   // The last of the string is its great one.
   a.lights.forEach((d, i) => { const last = i === a.lights.length - 1; out[`light${i + 1}`] = { turn: turn(last ? 10 : 14), edge, blow: last ? blow(d, 1, 2.2, 2.7, 'stagger') : blow(d, 0, 1, 1) }; });

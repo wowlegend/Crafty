@@ -30,14 +30,12 @@ import { registerTestHook } from '../devtest/testBridge.ts';
 import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch, type ShadowSchedule } from './shadowSchedule.ts';
 import { CASCADE_COUNT, CASCADE_SPLITS, disposeCascades, sunCascadeFactory, type LiveSplits } from './sunCascades.ts';
 import { aimShadow, makeShadowAim } from './shadowAim.ts';
-import { ecs, mobsQuery, alliesQuery } from '../ecs/world.ts';
+import { cratesQuery, mobsQuery, alliesQuery } from '../ecs/world.ts';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
 import { FOG_SEA_LEVEL, FOG_HEIGHT_FALLOFF, FOG_RESIDUAL, heightFogNodeFactory } from './heightFog.ts';
 
-// The shadow's DYNAMIC CASTERS that live in the ECS (render/shadowSchedule.js): mobs and villagers, squad allies, and the
-// loot and XP pickups (pickupVfx casts). The same component sets the systems use; miniplex reuses a query per key.
-const lootQuery = ecs.with('isLootDrop', 'position');
-const orbQuery = ecs.with('isXPOrb', 'position');
+// The shadow's DYNAMIC CASTERS that live in the ECS (render/shadowSchedule.js): mobs and villagers, squad allies, and a lord's
+// crate (the other drops cast none). 
 
 // The lightning flash's colour in the working (linear) space, parsed once.
 const _flashColor = new THREE.Color(FLASH_COLOR);
@@ -333,7 +331,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
       shadowStand.position.copy(aim.centre).addScaledVector(aim.dir, SUN_DISTANCE);
       sunRef.current.position.fromArray(m.keyDir).normalize().multiplyScalar(SUN_DISTANCE).add(aim.centre);
       // SHADOW ON DEMAND. Capture renders it every frame, as before (the oracle is not this change's to move). In play,
-      // a dynamic caster is any ECS mob, villager, ally or pickup, the boss, the beast form, or a held phantom block.
+      // a dynamic caster is any ECS mob, villager, ally or pickup, the boss, or the beast form.
       // The camera is not one: nothing in the world scene rides it (the hands are in the viewmodel scene and cast no
       // shadow, render/viewmodel.js), and the frustum's following the player is the schedule's centre check.
       // Transient reads only.
@@ -345,8 +343,8 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
       } else {
         const casters = shadowCasterEpoch();
         const dynamic = mobsQuery.entities.length > 0 || alliesQuery.entities.length > 0
-          || lootQuery.entities.length > 0 || orbQuery.entities.length > 0
-          || !!st.bossActive || !!st.beastFormActive || !!st.voidhandHeld || casters !== castersDrawnRef.current;
+          || cratesQuery.entities.length > 0
+          || !!st.bossActive || !!st.beastFormActive || casters !== castersDrawnRef.current;
         // The cascades are fitted to the view, so a moved or turned camera is a reason to render them too; their
         // shadow matrices move only when they render, so a skipped frame samples the last maps where they were drawn.
         const frame = { now: performance.now(), aim, worldEpoch: shadowWorldEpoch(), dynamic };

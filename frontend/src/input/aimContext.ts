@@ -1,5 +1,5 @@
 // What the router reads about the current aim (input/verbRouter.js's ctx), built in one place for the click that fires a
-// verb (Components.jsx performVerb) and for the crosshair that shows which verb a click would fire (input/reticle.js).
+// verb (player/keys.ts performVerb) and for the crosshair that shows which verb a click would fire (input/reticle.js).
 // Two builders would drift, and then the crosshair would promise a verb the click does not fire.
 import * as THREE from 'three';
 import type { GameMethods } from '../GameMethods.ts';
@@ -30,7 +30,7 @@ function offLevel(from: Point, dir: Point, p: Point) {
 /** Whether the gaze is on `p`: on the plane for what is about level with the player, and in space for the rest. */
 const inGaze = (from: Point, dir: Point, p: Point) => isPointInCone(from, dir, p, AIM_CONE_RANGE, AIM_CONE_ARC) || offLevel(from, dir, p);
 
-/** The monsters the player looks at: for the click, the crosshair and the name over a monster (Components.jsx). */
+/** The monsters the player looks at: for the click, the crosshair and the name over a monster (player/mirror.ts). */
 export function aimedMobs(methods: Pick<typeof GameMethods, 'checkMobsInMeleeCone'>, from: Point, dir: Point): Mob[] {
   return [...methods.checkMobsInMeleeCone?.(from, dir, AIM_CONE_RANGE, AIM_CONE_ARC) ?? [], ...mobsQuery.entities.filter((e) => canPlayerDamage(e) && offLevel(from, dir, e.position))];
 }
@@ -39,7 +39,7 @@ interface Aim {
   camera: THREE.Camera;
   body: { translation(): Point };
   /** The game store's state. */
-  store: Pick<GameState, 'voidhandHeld' | 'beastFormActive' | 'equipment' | 'bossActive' | 'getBossPosition' | 'worldBlocks' | 'getMobFloor'>;
+  store: Pick<GameState, 'beastFormActive' | 'equipment' | 'bossActive' | 'getBossPosition' | 'worldBlocks' | 'getMobFloor'>;
   methods: Pick<typeof GameMethods, 'checkMobsInMeleeCone' | 'castBuildRay' | 'mission'>;
   /** performance.now(), the string's clock. */
   now: number;
@@ -57,7 +57,7 @@ export function aimContext({ camera, body, store, methods, now, forcePlace }: Ai
   // meleeHit — the EXACT live-damage test (mobs + boss). The reach and the arc are the ones this press would swing: the
   // weapon's own, and the string's finisher sweeps wider (game/meleeString.js peekStep, no side effect), so a mob only it reaches still
   // routes the click to 'attack' instead of letting the ground behind win it for 'mine'. A human light swing only.
-  const lightSwing = !store.voidhandHeld && !store.beastFormActive;
+  const lightSwing = !store.beastFormActive;
   const moves = lightSwing ? weaponMoves(store.equipment?.weapon) : SWORD_MOVES;
   const { arcRad: meleeArc } = swingShape(lightSwing ? peekStep(now) : 0, moves);
   const reach = moves.reach;
@@ -99,7 +99,6 @@ export function aimContext({ camera, body, store, methods, now, forcePlace }: Ai
   return {
     hit,
     ctx: {
-      held: store.voidhandHeld,
       meleeHit,
       aimedMobDist,
       terrainDist: hit && !past ? hit.toi : Infinity,

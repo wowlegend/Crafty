@@ -48,10 +48,11 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHo
   // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
   out.clear = 1 / (thin + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss);
   out.mist = MIST_FULL * pick(rising ? MIST_DAWN : MIST_DUSK, s) * (1 - boss) * (1 + storm * 0.5);
-  // By day the sky's palest band lies along the horizon; the air over the land is lit by the blue above it, or hills go to milk.
+  // By day the sky's palest band lies along the horizon; the air over the land is lit by the blue above it, or hills go to milk;
+  // by night still more of it, or they stand paler than the sky behind them.
   // In a fog, a blizzard or a dust storm milk is what it is: no blue reaches the ground through it.
-  const closed = Math.max(storm, Math.min(1, hazeOf(weather) / 0.006));
-  out.color.copy(f.skyHorizon).lerp(f.skyMid, 0.42 * f.daylight * (1 - closed)).lerp(f.fog, boss);
+  const closed = Math.min(1, hazeOf(weather) / 0.006) * (1 - storm);
+  out.color.copy(f.skyHorizon).lerp(f.skyMid, (0.62 - 0.2 * f.daylight * (1 - storm)) * (1 - closed)).lerp(f.fog, boss);
   // The glow round the sun is the sky's own (render/colourScript.js glow), laid over the horizon's colour.
   out.warmth = Math.min(1, f.glowStrength * 1.5) * (1 - storm * 0.8);
   out.sunward.copy(f.glowColor).lerp(out.color, 0.25);

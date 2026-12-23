@@ -2,7 +2,7 @@
 import { byId } from '../page/hands.js';
 import { WATCHTOWER } from '../../../src/world/hubLayout.js';
 
-const HEARTH = { x: 2.4, z: 2.4 };
+export const HEARTH = { x: 2.4, z: 2.4 };
 const CRATE = 'Weapon Crate'; // game/crates.ts
 
 export const title = {
@@ -21,16 +21,16 @@ export const title = {
 
 export const firstFight = {
   name: 'first fight', does: 'one husk, the Hearth lights, the pack, the brute, and the crate it drops', limit: 150,
-  async play(p, { S, eyes }) {
+  async play(p, { S, eyes, body }) {
     if (S().hearthLit !== false) p.fail('a new player should find the Hearth cold');
     await p.until(() => p && eyes().mobs.entities.some((e) => e.isAggro), 15, 'the first husk to come');
     await p.fight({ m: 30, limit: 60, done: () => S().hearthLit === true });
     await p.until(() => S().hearthLit === true, 10, 'the Hearth to light when the husk falls');
     // The pack, then the brute, then the crate it leaves.
     for (let i = 0; i < 12 && S().crates.opened === 0; i++) {
-      await p.fight({ m: 40, limit: 40, home: HEARTH, leash: 40, done: () => !!byId('crate-open') || [...eyes().loot.entities].some((e) => e.item === CRATE) });
-      if (byId('crate-open')) {
-        await p.tap('crate-open');
+      await p.fight({ m: 40, limit: 40, home: HEARTH, leash: 40, done: () => S().showCrates || [...eyes().loot.entities].some((e) => e.item === CRATE) });
+      if (S().showCrates) { // the game brings it up itself, between two presses of a fight's buttons
+        await p.tap('crate-open', 15);
         const won = (await p.show('crate-won', 15)).dataset.weapon;
         await p.seconds(1);
         if (byId('crate-equip')) {
@@ -41,7 +41,7 @@ export const firstFight = {
         break;
       }
       const box = [...eyes().loot.entities].find((e) => e.item === CRATE);
-      if (box) await p.walk(() => ([...eyes().loot.entities].includes(box) ? box.position : S().playerPosition), { within: 0.5, limit: 40, what: 'the crate' });
+      if (box) await p.walk(() => ([...eyes().loot.entities].includes(box) ? box.position : body()), { within: 0.5, limit: 40, what: 'the crate' });
       await p.seconds(1);
     }
     if (S().crates.opened < 1) p.fail('the first fight ended with no crate opened');
@@ -54,7 +54,9 @@ export const firstErrand = {
   name: 'first errand', does: 'Old Pike asks for one kill, it is made, and he pays', limit: 120,
   async play(p, { S, foes, eyes, body, far }) {
     const coins = S().coins;
+    await p.turn('on open ground');
     await p.talkTo('guide', () => S().questSpine?.accepted || S().questSpine?.index > 0, 'being given the first errand');
+    await p.turn('while Old Pike talks');
     for (let i = 0; i < 8 && !(S().questSpine.done || S().questSpine.index > 0); i++) {
       const near = foes(200, 40)[0];
       if (!near) { await p.seconds(5); continue; }
@@ -94,6 +96,13 @@ export const mineAndForge = {
     if (!(await p.put(at))) p.fail(`placing ${S().selectedBlock} on open ground did nothing`);
     if (count(S().selectedBlock) !== had - 1) p.fail('a placed block was not spent');
     if (S().worldBlocks.size <= blocks) p.fail('the placed block is not in the world');
+    if (p.hands.kind === 'touch') {
+      await p.tap('touch-bag');
+      await p.until(() => S().showInventory, 3, 'the bag to open');
+      await p.seconds(0.6);
+      await p.turn('with the bag open');
+      await p.close();
+    }
     await p.talkTo('smith', () => S().showForge, 'opening the Forge');
     // Each thing on the counter is looked at until one can be paid for.
     let buy = null;

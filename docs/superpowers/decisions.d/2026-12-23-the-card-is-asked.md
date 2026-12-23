@@ -8,3 +8,7 @@ frame would keep the card busy for only a part of a 60th of a second on this scr
 A card that runs flat out holds 60 for a minute, then the phone is hot and the laptop's fans are on, so the governor never
 climbs past what was measured, and a tier that play had to leave is not tried again for three days: play counts for more
 than the test. Under WebGL, where there is nothing to ask with, the old guess stands.
+
+What a tier asks of the card is still an estimate, so the test only ever raises the tier the old guess gives.
+`scripts/perf/card.mjs` times a frame on the card alone, beside the test, on the screens people play on; its numbers replace
+the estimate.

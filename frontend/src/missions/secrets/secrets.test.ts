@@ -1,0 +1,224 @@
+// The statues' secrets as play goes through them. The owl: asleep by day, a mouse that runs each time a player comes near by night, a chest
+// that comes up where it went to ground, and a prize given once.
+// The king: three riddles, each answered by the spell it is made of.
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { seedClimate, surfaceBlockAt } from '../../world/climate.ts';
+import { newBook, owe } from '../../powers/book.ts';
+import { HOME, mouseAt, hidesOf } from './owl.ts';
+import { FACE, FLY } from './king.ts';
+import { OPEN, fromStatue } from './kind.ts';
+import { AIR, DREAMS, airAt, dreamAt } from './sleeper.ts';
+import { glideVelocity, openGlide, stepGlide } from '../../travel/glide.ts';
+import { DUEL, registerSworn } from './knight.ts';
+import { makeSecrets } from './secrets.ts';
+import { NOSE } from './skull.ts';
+import { statuesNear, type Statue } from './statues.ts';
+import { useGameStore } from '../../store/useGameStore.tsx';
+
+vi.mock('../../game/worldClock.ts', async (load) => ({ ...await load<object>(), worldNow: () => clock }));
+const net = vi.hoisted(() => ({ leads: true, at: { id: 0, x: 0, y: 0, z: 0 } }));
+vi.mock('../../net/role.ts', () => {
+  const does: Record<string, (args: unknown, by: unknown) => void> = {};
+  return { leadsWorld: () => net.leads, onAct: (name: string, fn: () => void) => { does[name] = fn; }, act: (name: string, args: unknown) => { does[name](args, net.at); return true; } };
+});
+vi.mock('../../net/players.ts', () => ({ me: () => net.at, players: () => [net.at], anyPlayerWithin: (x: number, z: number, r: number) => Math.hypot(net.at.x - x, net.at.z - z) <= r }));
+
+const owls = () => statuesNear({ x: 0, z: 0 }, 1500, ['owl']);
+let mobs: any[] = [];
+let state: any, clock: number, said: string[], secrets: ReturnType<typeof makeSecrets>;
+beforeAll(() => { seedClimate(12345); });
+beforeEach(() => {
+  clock = 5000; said = []; net.leads = true;
+  state = { missions: {}, isDay: true, gameTime: 100, level: 1, runeBook: newBook(), coins: 0, addNotification: (k: string) => said.push(k), addCoins: (n: number) => { state.coins += n; } };
+  secrets = makeSecrets({ getState: () => state, setState: (p) => { const was = state.missions; Object.assign(state, p); if (state.missions !== was) secrets.changed(); }, now: () => clock, mobs: () => mobs, remove: (e) => { mobs = mobs.filter((m) => m !== e); } });
+});
+const run = (ms: number) => { for (const end = clock + ms; clock < end; clock += 250) secrets.tick(); };
+const stand = (p: { x: number; z: number }) => Object.assign(net.at, { x: p.x, z: p.z });
+
+it('sleeps by day, and by night leads a player to a rune in three runs', () => {
+  const [owl] = owls(), [a, b, c] = hidesOf(owl);
+  stand(owl); run(1000); stand(a); run(3000);
+  expect([secrets.found(owl.key), said]).toEqual([0, ['secret.owl.asleep']]);
+  state.isDay = false; run(500);
+  expect(secrets.found(owl.key)).toBe(1);
+  run(8000);
+  expect(secrets.found(owl.key)).toBe(1); // it has run, and nobody has followed it
+  stand(b); run(500); expect(secrets.found(owl.key)).toBe(2);
+  // On its way it cannot be startled again.
+  stand(secrets.owl.mouse(owl)); run(250); expect(secrets.found(owl.key)).toBe(2);
+  stand(c); run(6000); expect(secrets.found(owl.key)).toBe(HOME);
+  stand(secrets.owl.of(owl).burrow); run(1000);
+  expect(secrets.offer()).toBe('act.chest');
+  expect(secrets.use()).toBe(true);
+  expect([secrets.found(owl.key), state.runeBook.owed, secrets.offer()]).toEqual([OPEN, ['spell'], null]);
+  expect(said.filter((k) => k === 'secret.owl.rune')).toHaveLength(1);
+});
+
+it('gives a rune once in a world, and coins at every owl after', () => {
+  const [one, two] = owls();
+  state.missions = { secrets: { [one.key]: OPEN, [two.key]: HOME } }; secrets.reset();
+  stand(two); run(250); stand(secrets.owl.of(two).burrow);
+  expect(secrets.use()).toBe(true);
+  expect([secrets.found(two.key), state.runeBook.owed, state.coins > 0]).toEqual([OPEN + 1, [], true]);
+});
+
+it('hides the mouse on dry, near level ground at every owl, the same places each time', () => {
+  for (const owl of owls()) {
+    const hides = hidesOf(owl);
+    expect(hidesOf(owl)).toEqual(hides);
+    for (const p of hides) {
+      const g = surfaceBlockAt(p.x, p.z);
+      expect([g.isWater, Math.abs(g.groundY - owl.y) < 4]).toEqual([false, true]);
+    }
+    // It never runs through the owl.
+    for (const n of [1, 2, 3]) for (let ms = 0; ms < 4000; ms += 100) {
+      const m = mouseAt(hides, { x: owl.x + Math.sin(owl.yaw) * 6.5, z: owl.z + Math.cos(owl.yaw) * 6.5 }, n, ms);
+      expect(Math.hypot(m.x - (owl.x - Math.sin(owl.yaw) * 4.4), m.z - (owl.z - Math.cos(owl.yaw) * 4.4))).toBeGreaterThan(3);
+    }
+  }
+});
+
+it('owes a rune to someone who has no place open yet', () => {
+  expect([owe(newBook(), 1).owed, owe(newBook(), 9).owed]).toEqual([['spell'], ['any']]);
+});
+
+/** The player casts `el` standing 6 m before the king, at his face or away from it. */
+const cast = (el: 'fire' | 'frost' | 'storm' | 'void', king: Statue, away = false) => {
+  const f = fromStatue(king, FACE), from = { x: net.at.x, y: king.y + 1.5, z: net.at.z }, d = { x: f.x - from.x, y: king.y + FACE.up - from.y, z: f.z - from.z }, n = Math.hypot(d.x, d.y, d.z) * (away ? -1 : 1);
+  secrets.cast(el, from, { x: d.x / n, y: d.y / n, z: d.z / n });
+};
+it('is answered by the right magic, said to his face, and pays when the stone is in his crown', () => {
+  const [king] = statuesNear({ x: 0, z: 0 }, 400, ['king']), card = () => useGameStore.getState().missionCard?.id;
+  stand(fromStatue(king, { x: 1, z: 6 }));
+  cast('fire', king); expect(secrets.found(king.key)).toBe(0); // he has not asked yet
+  run(500); expect(card()).toBe('secret.king.1');
+  cast('frost', king); expect([secrets.found(king.key), said.at(-1)]).toEqual([0, 'secret.king.no']);
+  cast('fire', king, true); expect(secrets.found(king.key)).toBe(0);
+  cast('fire', king); expect(secrets.found(king.key)).toBe(1);
+  run(3000); expect(card()).toBe('secret.king.2');
+  expect(said).toContain('secret.king.later'); // no frost at level one: he says so
+  cast('frost', king); run(3000); cast('storm', king);
+  expect([secrets.found(king.key), card(), state.runeBook.owed]).toEqual([OPEN, undefined, []]);
+  run(FLY.to + 1500);
+  expect(card()).toBe('secret.king.won');
+  expect([state.runeBook.owed, said.filter((k) => k === 'secret.king.rune').length]).toEqual([['spell'], 1]);
+});
+
+it('breathes a wind that carries a kite past every dream in one flight', () => {
+  const [head] = statuesNear({ x: 0, z: 0 }, 900, ['head']), air = fromStatue(head, AIR);
+  const p = { x: air.x, y: head.y + 2, z: air.z }, g = openGlide(0, 0, 0, 0), v = { x: 0, y: 0, z: 0 }, left = new Set([0, 1, 2, 3, 4]);
+  for (let t = 0; t < 60 && left.size; t += 1 / 30) {
+    // As a player flies it: the light that is least out of the way, one above before one below, holding back to turn tight.
+    const cost = (d: { x: number; y: number; z: number }) => Math.hypot(d.x - p.x, d.z - p.z) + (d.y > p.y ? d.y - p.y : (p.y - d.y) * 4);
+    const to = [...left].map((i) => dreamAt(head, i)).reduce((a, b) => (cost(b) < cost(a) ? b : a));
+    // Too high for it: out of the wind and down, then in again.
+    const out = Math.hypot(p.x - air.x, p.z - air.z), low = to.y < p.y - 3, leave = low && out < AIR.r + 4;
+    stepGlide(g, { yaw: leave ? Math.atan2(air.x - p.x, air.z - p.z) : Math.atan2(p.x - to.x, p.z - to.z), pitch: low ? -0.5 : 0, left: false, right: false, back: !low, updraft: airAt(head, p, t * 1000) }, 1 / 30);
+    glideVelocity(g, v);
+    p.x += v.x / 30; p.y += v.y / 30; p.z += v.z / 30;
+    expect(p.y).toBeGreaterThan(head.y);
+    for (const i of [...left]) { const d = dreamAt(head, i); if (Math.hypot(d.x - p.x, d.y - p.y, d.z - p.z) < DREAMS.catch) left.delete(i); }
+  }
+  expect([...left]).toEqual([]);
+});
+
+it('tells a story that begins with Old Pike, turns at the owl and ends with him', () => {
+  const [owl] = statuesNear({ x: 0, z: 0 }, 400, ['owl']).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+  stand({ x: 0, z: 0 }); run(500);
+  expect([secrets.tales.talk('guide'), said]).toEqual([false, []]); // the gate comes first
+  state.questSpine = { index: 1, accepted: false, done: false }; run(500);
+  expect(said).toEqual(['tale.guide.heard']);
+  expect(secrets.tales.talk('guide')).toBe(true);
+  expect([state.spineCard.mode, secrets.tales.leads()]).toEqual(['offer', { x: owl.x, z: owl.z, to: null }]);
+  expect(secrets.tales.talk('guide')).toBe(true); // asked again, he says when to go
+  expect(state.spineCard.mode).toBe('wait');
+  // The owl's chest is opened.
+  stand(owl); run(250);
+  state.missions = { ...state.missions, secrets: { [owl.key]: HOME } }; secrets.changed(); run(3000);
+  stand(secrets.owl.of(owl).burrow); expect(secrets.use()).toBe(true);
+  expect(secrets.tales.leads()).toEqual({ x: 0, z: 0, to: 'guide' });
+  run(12000); expect(state.missionCard.id).toBe('tale.guide.found');
+  stand({ x: 0, z: 0 }); const had = state.coins;
+  expect(secrets.tales.talk('guide')).toBe(true);
+  expect([state.spineCard.mode, state.coins > had, secrets.tales.leads(), secrets.tales.talk('guide')]).toEqual(['done', true, null, false]);
+});
+
+it('bows to the knight, meets his guard, opens it, and is paid once for beating him', () => {
+  registerSworn();
+  const knight = statuesNear({ x: 0, z: 0 }, 900, ['guardian'])[0], front = fromStatue(knight, { x: 0, z: 11 });
+  expect(knight, 'one kneels within reach of home').toBeTruthy();
+  mobs = [];
+  state.spawnMob = (x: number, z: number, type: string, _y: null, { tag }: any) => { mobs.push({ id: mobs.length + 1, type, position: { x, y: 0, z }, ...tag }); return mobs.length; };
+  stand(front); run(500);
+  expect(secrets.offer()).toBe('secret.knight.bow');
+  expect(secrets.use()).toBe(true);
+  secrets.use(); // one at a time
+  expect(mobs).toHaveLength(1);
+  const he = mobs[0], frame = () => secrets.knight.frame(he, clock);
+  expect(frame(), 'while he gets up he is open').toBe(false);
+  run(DUEL.wakeMs + 250);
+  expect(frame()).toBe(true);
+  stand({ x: he.position.x - Math.sin(he.rotation) * 2, z: he.position.z - Math.cos(he.rotation) * 2 });
+  expect(frame(), 'from behind').toBe(false);
+  stand(front);
+  Object.assign(he, { act: 'light1', windupUntil: clock + 500 }); frame(); run(750);
+  expect(frame(), 'his blow is spent').toBe(false);
+  run(1000);
+  expect(frame()).toBe(true);
+  secrets.swing({ ...front, y: 0 }, { x: Math.sin(knight.yaw + Math.PI), y: 0, z: Math.cos(knight.yaw + Math.PI) }, true);
+  expect(frame(), 'a great blow breaks it, near enough').toBe(Math.hypot(front.x - he.position.x, front.z - he.position.z) > 4.4);
+  he.health = 1; run(250);
+  expect(he.missionLit).toBe(true);
+  he.dyingUntil = 1; secrets.killed(he); secrets.killed(he); mobs = [];
+  run(8000);
+  expect([secrets.found(knight.key), state.runeBook.owed, said.filter((k) => k === 'secret.knight.rune').length]).toEqual([OPEN, ['spell'], 1]);
+  run(3000);
+  expect(secrets.offer()).toBe('secret.knight.again');
+});
+
+it('sends the knight back to his post when everyone has gone', () => {
+  registerSworn();
+  const knight = statuesNear({ x: 0, z: 0 }, 900, ['guardian'])[0];
+  mobs = [{ id: 1, type: 'sworn', missionSworn: knight.key, position: { x: knight.x, y: 0, z: knight.z }, health: 100, maxHealth: 100 }];
+  stand(fromStatue(knight, { x: 0, z: 52 })); run(500);
+  expect(mobs).toEqual([]);
+});
+
+/** This player looks along `to` from a statue's middle, in its own frame. */
+const lookAlong = (s: Statue, z: number) => { const e = Array(16).fill(0); e[8] = -Math.sin(s.yaw) * z; e[10] = -Math.cos(s.yaw) * z; state.gameCamera = { matrixWorld: { elements: e } }; };
+
+it('the lions throw out a turned back, and let through whoever keeps their eyes on them', () => {
+  const [gate] = statuesNear({ x: 0, z: 0 }, 900, ['gate']), thrown: { x: number; z: number }[] = [];
+  state.playerRigidBodyRef = { current: { applyImpulse: (v: { x: number; z: number }) => thrown.push(v) } };
+  const walk = (zs: number[]) => { for (const z of zs) { stand(fromStatue(gate, { x: 0, z })); run(250); } };
+  lookAlong(gate, -1); walk([12, 9, 6, 3.5, 1.5, -0.5]);
+  expect([thrown.length, secrets.found(gate.key)]).toEqual([1, 0]);
+  expect(thrown[0].x * Math.sin(gate.yaw) + thrown[0].z * Math.cos(gate.yaw), 'out of the front').toBeGreaterThan(50);
+  run(1000);
+  lookAlong(gate, 1); walk([-4, -1, 3, 9]); // the other way nobody minds
+  expect(thrown).toHaveLength(1);
+  walk([8, 6, 4, 2, 0]); run(3000);
+  expect([thrown.length, secrets.found(gate.key), state.runeBook.owed]).toEqual([1, OPEN, ['spell']]);
+});
+
+it('the forest spirit wakes for nine still seconds, and starts again at a step', () => {
+  const [spirit] = statuesNear({ x: 0, z: 0 }, 900, ['spirit']);
+  stand(fromStatue(spirit, { x: 0, z: 5 })); run(6000);
+  expect(secrets.spirit.calm(spirit.key)).toBeGreaterThan(0.4);
+  stand(fromStatue(spirit, { x: 1, z: 5 })); run(6000);
+  expect([secrets.found(spirit.key), said.includes('secret.spirit.moved')]).toEqual([0, true]);
+  run(4000);
+  expect(secrets.found(spirit.key)).toBe(OPEN);
+});
+
+it('three breaths of frost up its nose, and the skull sneezes a rune', () => {
+  const [skull] = statuesNear({ x: 0, z: 0 }, 900, ['skull']), at = fromStatue(skull, { x: 4, z: 5 }), n = fromStatue(skull, NOSE);
+  stand(at); run(500);
+  const from = { ...at, y: skull.y + 1.6 }, d = { x: n.x - from.x, y: skull.y + NOSE.up - from.y, z: n.z - from.z }, l = Math.hypot(d.x, d.y, d.z), dir = { x: d.x / l, y: d.y / l, z: d.z / l };
+  secrets.cast('fire', from, dir); expect([secrets.found(skull.key), said.at(-1)]).toEqual([0, 'secret.skull.warm']);
+  secrets.cast('frost', from, { x: -dir.x, y: 0, z: -dir.z }); expect(secrets.found(skull.key)).toBe(0);
+  for (let i = 0; i < 3; i++) { secrets.cast('frost', from, dir); run(1000); }
+  expect(secrets.found(skull.key)).toBe(OPEN);
+  run(6000);
+  expect(state.runeBook.owed).toEqual(['spell']);
+});

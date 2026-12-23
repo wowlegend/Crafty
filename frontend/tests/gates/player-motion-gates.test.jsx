@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * HOW THE PLAYER MOVES AND WHAT THE VIEW DOES WITH IT (src/Components.jsx): the Player's own loop over real Rapier, stepped at
+ * HOW THE PLAYER MOVES AND WHAT THE VIEW DOES WITH IT (src/player/Player.tsx): the Player's own loop over real Rapier, stepped at
  * 60, 120 and 144 Hz with @react-three/rapier's 1/60 s accumulator before each frame, on a performance.now the test owns.
  */
 
@@ -29,14 +29,11 @@ vi.mock('@react-three/rapier', async () => {
 vi.mock('../../src/render/playerRender', () => ({ StableMagicHands: () => null }));
 vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ children }) => <>{children}</> }));
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
-vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
-vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 vi.mock('../../src/travel/powers.js', () => ({ hasPower: (name) => name === 'glider' }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { placeBody } = await import('../../src/game/kinematicMove.js');
 const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
@@ -46,6 +43,8 @@ const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
 const { travelPose } = await import('../../src/travel/travel.js');
 const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
+
+const { playerFight } = await import('../../src/fight/playerFight.ts');
 
 const STEP = 1 / 60;
 const TOP = 30; // the floor's top face
@@ -97,6 +96,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  playerFight.kit = null;
   delete GameMethods.castWorldRay;
   delete GameMethods.checkMobsInMeleeCone;
   delete GameMethods.captureMob;
@@ -215,9 +215,23 @@ it('a heavy blade on its way down when the player falls does not land after they
   } finally { delete GameMethods.powers; }
 });
 
+it('killed by a great blow, the player rises on steady feet', () => {
+  playerFight.kit = { style: 'sword', moves: {} };
+  standPlayer();
+  playerFight.receive(60, 'slam', { x: 0, y: TOP, z: 2 }, 'hazard:1', 100);
+  expect(playerFight.me.reaction?.kind, 'SETUP: the blow did not fell').toBe('knockdown');
+  act(() => { useGameStore.setState({ isAlive: false }); });
+  run(1);
+  act(() => { useGameStore.setState({ isAlive: true }); setActive(true); });
+  frame(STEP);
+  const rose = at();
+  run(1);
+  expect(flat(at(), rose)).toBeLessThan(0.1);
+});
+
 it('dying as a beast, the player rises looking out of their own eyes', () => {
   standPlayer();
-  useGameStore.setState({ unlockedTalents: { wildheart_roar: 1 }, ember: 100, activeSpell: 'fireball' });
+  useGameStore.setState({ ember: 100, activeSpell: 'fireball' });
   setIntent('roar', true);
   run(1.2);
   setIntent('roar', false);
@@ -232,6 +246,26 @@ it('dying as a beast, the player rises looking out of their own eyes', () => {
 });
 
 describe('what holds the world holds the body, and it goes on from there', () => {
+  it('a swing stands still in the freeze it gives, and carries the player as far as without one', () => {
+    const cut = { id: 'cut', clip: 'light1', live: [[120, 220]], next: 400, out: 400, end: 500, step: [[0, 0], [400, 1.2]], turn: 0, path: [[0, 0, 1, 0, 0, 0, 1]], edge: [0, 1], blow: { damage: 1, force: 2, poise: 1, kind: 'edge' } };
+    const went = [0, 130].map((ms) => {
+      cleanup();
+      standPlayer();
+      playerFight.kit = { style: 'sword', moves: { light1: cut } };
+      frame(STEP);
+      playerFight.press('light');
+      const from = at();
+      run(0.15);
+      freeze(ms);
+      const was = playerFight.me.ms;
+      run(0.1);
+      if (ms) expect(playerFight.me.ms, 'the blade sailed on').toBe(was);
+      run(0.8);
+      return flat(at(), from);
+    });
+    expect(went[0], 'SETUP: it carries nobody').toBeGreaterThan(1);
+    expect(went[1]).toBeCloseTo(went[0], 1);
+  });
   it('a jump reaches the same height whatever blow lands at its start', () => {
     const tops = [0, 45, 90, 130].map((ms) => {
       cleanup();
@@ -335,7 +369,7 @@ it('with motion turned off the view keeps still at the eye: no bob, no dip, no k
 
 it('the snare binds the creature it is on, though another weakened one steps nearer', () => {
   standPlayer();
-  useGameStore.setState({ unlockedTalents: { soulbind_snare: 1 }, ember: 100 });
+  useGameStore.setState({ binds: 2, ember: 100 });
   const mob = (id, x) => ({ id, type: 'zombie', health: 2, maxHealth: 20, position: new THREE.Vector3(x, STAND, 0), color: '#557755' });
   const first = mob('first', -4), other = mob('other', -8);
   GameMethods.checkMobsInMeleeCone = () => [first, other];

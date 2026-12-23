@@ -9,6 +9,7 @@ import { serializeBossState } from './bossPersistence.js';
 import { questRewards } from './questRewards.js';
 import { resolveWorldSeed } from '../world/worldSeed.js';
 import { BASE_CAPSULE } from './beasts.js';
+import { asTalents } from './soulbind.ts';
 import { CRATE } from './crates.js';
 import type { Chest, GameState, QuestSpine } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
@@ -136,6 +137,17 @@ export function attributePointsHeld(attributes: unknown): number {
 
 /** The name the Cut's talent refund is recorded under. A store that has loaded nothing starts with it recorded too. */
 export const TALENT_CUT = 'talents.cut';
+
+/** The talents a save's `progression` holds and its points unspent, after the Cut's refund where it is owed one. */
+export function talentsOf(prog: Bag, owed: { readonly talentPoints: number; readonly respec: boolean }): { talents: Record<string, number>; points: number } {
+  const talents: Record<string, number> = {};
+  for (const [id, held] of Object.entries(isPlainObject(prog.unlockedTalents) ? prog.unlockedTalents : {})) {
+    const rank = Math.floor(Number(held));
+    if (rank > 0 && Number.isFinite(rank)) talents[id] = rank;
+  }
+  const points = (Number(prog.talentPoints) || 0) + owed.talentPoints;
+  return owed.respec ? { talents: {}, points: Object.values(talents).reduce((sum, rank) => sum + rank, points) } : { talents, points };
+}
 
 const talentCutMigration: Migration = Object.freeze({
   name: TALENT_CUT,
@@ -347,7 +359,7 @@ export function splitTombstone(saveData: Stored, paidQuestIds: string[] = []): T
  */
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
-  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'talentPoints', 'unlockedTalents', 'runeBook', 'coins',
+  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'binds', 'runeBook', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
   'worldSeed', 'ringAt', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
@@ -434,8 +446,9 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       crates: state.crates,
       weaponTemper: state.weaponTemper,
       bloodTally: state.bloodTally,
-      talentPoints: state.talentPoints,
-      unlockedTalents: state.unlockedTalents,
+      // The binding and its places, as the version before keeps them: talents, with none left to spend.
+      talentPoints: 0,
+      unlockedTalents: asTalents(state.binds ?? 0),
       // The runes, the Heart and the choices still to make (powers/book.ts).
       runeBook: state.runeBook,
       coins: state.coins,

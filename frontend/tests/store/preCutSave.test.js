@@ -33,6 +33,21 @@ beforeEach(() => {
   useGameStore.setState({ isCaptureMode: false, _sessionWorldId: null });
 });
 
+it('a save from before the powers keeps a place for every creature it had bound', () => {
+  useGameStore.setState({ level: 6 });
+  const old = onDisk();
+  delete old.progression.runeBook;
+  old.progression.unlockedTalents = { soulbind_snare: 1, soulbind_pack: 1, soulbind_wide: 1, soulbind_bulwark: 1, wildheart_roar: 1 };
+  let saved = old;
+  for (let i = 0; i < 2; i++) { // and again from the save it then writes
+    useGameStore.setState(useGameStore.getInitialState(), true);
+    useGameStore.getState().loadWorldData(saved);
+    saved = onDisk();
+    expect(useGameStore.getState().binds).toBe(4);
+    expect(saved.progression.unlockedTalents).toEqual({ soulbind_snare: 1, soulbind_pack: 1, soulbind_bulwark: 1 });
+  }
+});
+
 describe('the tombstone pass-through', () => {
   const planted = () => {
     const f = fixture();
@@ -211,15 +226,16 @@ describe('the attribute points a save holds', () => {
   });
 });
 
-// THE CUT'S RECORD, THE HELD GRAB AND THE NOTICE. A pre-Cut build writes `attributes` into every save it touches, so a
+// THE CUT'S RECORD AND THE NOTICE. A pre-Cut build writes `attributes` into every save it touches, so a
 // rollback makes a post-Cut save look pre-Cut to the next load here; only the record (talents.cut, written on every save
 // this build makes or loads) tells the two apart.
-describe('the Cut is recorded on every save, a load ends a held grab, and the notice counts what is spendable', () => {
+describe('the Cut is recorded on every save, and the notice counts what is spendable', () => {
   const PRE_CUT_DEFAULTS = { strength: 10, agility: 10, intellect: 10, armor: 0 };
   const postCut = () => {
-    useGameStore.setState({ level: 6, talentPoints: 1, unlockedTalents: { wildheart_roar: 1, wildheart_endurance: 2 } });
+    useGameStore.setState({ level: 6 });
     const blob = onDisk();
     delete blob.progression.runeBook; // written before the powers
+    Object.assign(blob.progression, { talentPoints: 1, unlockedTalents: { wildheart_roar: 1, wildheart_endurance: 2 } });
     useGameStore.setState(useGameStore.getInitialState(), true);
     return blob;
   };
@@ -261,16 +277,6 @@ describe('the Cut is recorded on every save, a load ends a held grab, and the no
     expect(useGameStore.getState().runeBook.was, 'SETUP: an unrecorded save with attributes was not refunded').toEqual({ talents: {}, points: 1 + 3 + 2 });
   });
 
-  it('every load ends a held grab: the refund\'s respec, and any other world', () => {
-    for (const blob of [fixture(), postCut()]) {
-      useGameStore.setState({ voidhandHeld: true, heldPhantom: { color: '#8A8E94' } });
-      useGameStore.getState().loadWorldData(blob);
-      const s = useGameStore.getState();
-      expect(s.voidhandHeld, 'a grabbed block was carried through a load').toBe(false);
-      expect(s.heldPhantom).toBe(null);
-    }
-  });
-
   it('the notice counts the runes to choose after the load paid a retired quest\'s XP, and is said once', () => {
     const f = fixture();
     const q = f.questState.quests.find((e) => e.id === 'builder');
@@ -280,7 +286,7 @@ describe('the Cut is recorded on every save, a load ends a held grab, and the no
     const s = useGameStore.getState();
     expect(s.level, 'SETUP: the Builder XP did not level the player').toBe(6);
     expect(s.runeBook.owed, 'eight points, and the level the Builder brought').toHaveLength(8 + 1);
-    expect(cutNotes()).toEqual(['Magic is new! 9 runes are yours to choose: press K']);
+    expect(cutNotes()).toEqual(['Magic is new! Runes for you to choose: 9. Press K']);
     notes.length = 0;
     const again = onDisk();
     useGameStore.getState().loadWorldData(again);

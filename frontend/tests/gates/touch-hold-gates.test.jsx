@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'Date'] });
   captured = [];
   Element.prototype.setPointerCapture = function setPointerCapture(id) { captured.push({ el: this, id }); };
-  useGameStore.setState({ unlockedTalents: {}, ember: 0 });
+  useGameStore.setState({ binds: 0, ember: 0 });
   setActive(true);
 });
 afterEach(() => {
@@ -122,7 +122,7 @@ describe('the binding', () => {
   it('has its button once it is had, and a tap holds the intent long enough for a frame to see', () => {
     const { rerender } = render(<TouchControls />);
     expect(screen.queryByTestId('touch-bind')).toBeNull();
-    act(() => useGameStore.setState({ unlockedTalents: { soulbind_snare: 1 } }));
+    act(() => useGameStore.setState({ binds: 2 }));
     rerender(<TouchControls />);
     expect(screen.getByTestId('touch-bind-glyph')).toBeInTheDocument();
     fireEvent.pointerDown(screen.getByTestId('touch-bind'), { pointerId: 4 });
@@ -133,7 +133,7 @@ describe('the binding', () => {
   });
 });
 
-// The action button talks to the game only through the store seams Components publishes beside performVerb
+// The action button talks to the game only through the store seams the player publishes beside performVerb
 // (pressPrimary / releasePrimary). They are stand-ins here that RECORD each call, because the real ones live inside the
 // R3F Player and cannot run in jsdom: this proves the overlay's half of the seam. The game's half — the press swinging
 // the light attack and charging, the release throwing the heavy — is primary-input-gates and, by the mouse on
@@ -252,7 +252,7 @@ describe('the action button is press-and-hold: the light swing at the press, the
     for (const [name, open, close] of openers) {
       setActive(true);
       calls.length = 0;
-      // The press stand-in charges the real heavyAttack module, as Components' pressPrimary does for 'touch'.
+      // The press stand-in charges the real heavyAttack module, as the player's pressPrimary does for 'touch'.
       useGameStore.setState({ pressPrimary: (button, source) => { calls.push(['press', button, source]); pressHeavy(performance.now(), source); return 'attack'; } });
       const { rerender } = render(<TouchControls />);
       fireEvent.pointerDown(action(), { pointerId: 3, pointerType: 'touch' });

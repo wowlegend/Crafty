@@ -386,7 +386,7 @@ def _picture(a, kind, half=False, slow=True):
     return f.getvalue(), im
 
 
-COMP = {'float32': 5126, 'uint16': 5123, 'uint8': 5121, 'int8': 5120}
+COMP = {'float32': 5126, 'uint16': 5123, 'int16': 5122, 'uint8': 5121, 'int8': 5120}
 
 
 class Glb:

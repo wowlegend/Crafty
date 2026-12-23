@@ -7,10 +7,10 @@ test.use({ lean: 'blind' });
 
 // WHERE THE HUD STANDS, in a browser (jsdom has no layout; tests/gates/hud-pieces-gates.test.jsx says what renders). At each
 // size a player holds, with everything the HUD can carry up at once, no two pieces meet, none lies over the crosshair and
-// none leaves the screen: at rest, with two notices and a foe in the aim, and in the dragon's fight.
+// none leaves the screen: at rest, with two notices and a foe in the aim, in the dragon's fight, and by the pirate's dock.
 
-const HUD = ['stat-stack', 'powers', 'hotbar', 'hud-compass', 'objective-line', 'clue-line', 'radial-minimap', 'coin-readout'];
-const THUMBS = ['touch-pause', 'touch-bag', 'touch-action', 'touch-power', 'touch-use', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-bind'];
+const HUD = ['stat-stack', 'powers', 'hotbar', 'hud-compass', 'objective-line', 'radial-minimap', 'coin-readout'];
+const THUMBS = ['touch-pause', 'touch-bag', 'touch-view', 'touch-action', 'touch-power', 'touch-use', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-bind'];
 const CENTRE = 48; // the crosshair's keep-out, px on a side
 
 async function enter(page) {
@@ -26,9 +26,8 @@ async function enter(page) {
     s.addCoins(120);
     s.triggerHitstop(600000);
     window.useGameStore.setState({ ember: 100, playerHealth: 38, mana: 40, setTargetEntity: () => {}, targetEntity: null,
-      unlockedTalents: { ...s.unlockedTalents, soulbind_snare: 1 },
+      binds: 2,
       runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm', 'void'], owed: ['spell', 'heavy'] },
-      clue: 'The bell rings where the river goes under the hill',
       powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }, { id: 'glide', icon: 'stamina', label: 'Glide' }] });
   });
 }
@@ -58,12 +57,18 @@ async function check(page, state, ids) {
   console.log(`hud ${got.w}x${got.h} ${state}: ${JSON.stringify(got.boxes)}`);
   expect.soft(got.pairs, `pieces of the HUD meet at ${got.w}x${got.h}, ${state}`).toEqual([]);
   expect.soft(got.off, `pieces off the screen at ${got.w}x${got.h}, ${state}`).toEqual([]);
+  const under = got.boxes.filter(([id, l, t, r]) => id !== 'notification-stack' && (l < page.edge.left - 1 || r > got.w - page.edge.right + 1 || t < page.edge.top - 1)).map(([id]) => id);
+  expect.soft(under, `pieces under the notch at ${got.w}x${got.h}, ${state}`).toEqual([]);
   expect.soft(got.slots, `slots of the hotbar on screen at ${got.w}x${got.h}`).toBe(9);
 }
 
 async function walk(page, sizes, controls) {
   await enter(page);
-  for (const [width, height] of sizes) {
+  const cdp = controls === THUMBS && await page.context().newCDPSession(page);
+  for (const [width, height, edge = {}] of sizes) {
+    const safe = { top: 0, right: 0, bottom: 0, left: 0, ...edge };
+    if (cdp) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: safe });
+    page.edge = safe; // what the glass takes of the page: a notch, a home bar
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(400);
     await check(page, 'at rest', [...HUD, ...controls]);
@@ -84,6 +89,16 @@ async function walk(page, sizes, controls) {
     await check(page, 'in the dragon\'s fight', [...HUD, ...controls, 'boss-health-bar', 'notification-stack']);
     await page.evaluate(() => window.useGameStore.setState({ bossActive: false }));
     await page.waitForTimeout(600);
+    // Beside the old captain, with his map in the bag: the one place the HUD has a button more. The world is held, so what
+    // is said of where the player is stays said.
+    const stand = (x, y, z, here) => page.evaluate(({ at, here }) => {
+      window.useGameStore.getState().playerRigidBodyRef.current.setTranslation(at, true);
+      window.useGameStore.setState((s) => ({ missionHere: here, missions: { ...s.missions, maps: { ...s.missions?.maps, heard: true, seen: true } } }));
+    }, { at: { x, y, z }, here });
+    await stand(11.5, 33, -461, 'maps');
+    await check(page, 'by the pirate\'s dock', [...HUD, ...controls, 'sea-map-open', 'act-prompt']);
+    await stand(0, 60, 0, null);
+    await expect(page.locator('[data-testid="sea-map-open"]')).toHaveCount(0);
   }
 }
 
@@ -110,6 +125,7 @@ test.describe('under the thumbs', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   test('nothing meets on an iPad or a phone, either way up', async ({ page }) => {
     test.setTimeout(300000);
-    await walk(page, [[390, 844], [390, 664], [375, 667], [844, 390], [820, 1180], [1180, 820]], THUMBS);
+    // An iPhone 16 Pro Max from the home screen, both ways up, then browsers' own pages and an iPad.
+    await walk(page, [[440, 956, { top: 62, bottom: 34 }], [956, 440, { left: 62, right: 62, bottom: 21 }], [874, 402, { left: 62, right: 62, bottom: 21 }], [390, 664], [375, 667], [844, 390], [820, 1180], [1180, 820]], THUMBS);
   });
 });

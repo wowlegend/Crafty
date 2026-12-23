@@ -2,18 +2,14 @@ import { create } from 'zustand';
 import type { GameState, GameStore, Written } from './gameState.ts';
 import type { ItemName } from '../data/items.ts';
 import type { Stats } from '../game/gearCompare.ts';
-import type { Ranks } from '../game/talentTree.ts';
-import type { VerbMods } from '../game/verbMods.ts';
 import type { WorldMeta } from '../game/worldSaves.ts';
 import type { ToLand } from '../world/landMessages.ts';
 import { readControlsSeen, writeControlsSeen, readControlsCardDone, writeControlsCardDone } from '../ui/controlsSeen.ts';
 import { mitigateDamage } from '../utils/combat.ts';
 import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.ts';
-import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.ts';
-import { atLevel, choose, fromOld, gain, liveBook as liveRunes, newBook, offered, wearHeart, wearRune } from '../powers/book.ts';
-import { spellStatsAt } from '../game/spellTiers.ts';
-import { foldVerbMods } from '../game/verbMods.ts';
-import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.ts';
+import { atLevel, choicesNow, choose, fromOld, gain, liveBook as liveRunes, newBook, offered, wearHeart, wearRune } from '../powers/book.ts';
+import { normalizeRelicTiers, glassTaken } from '../game/relics.ts';
+import { placesAt, placesOf } from '../game/soulbind.ts';
 import { buy as forgeBuy } from '../game/forge.ts';
 import { sellLoot } from '../game/merchant.ts';
 import { NO_TALLY, liveTally } from '../game/bloodTally.ts';
@@ -21,7 +17,7 @@ import { isBloodNight } from '../game/bloodMoon.js';
 import { GameMethods } from '../GameMethods';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
 import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
-import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
+import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, talentsOf, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
 import { resolvePlacement } from '../world/placementEconomy.js';
 import { motionIntensity } from '../game/a11y.js';
 import { teleportPlayer } from '../game/stanceState.js';
@@ -43,7 +39,7 @@ import { playerPoint } from '../game/playerPoint.ts';
 import { hurtStopMs } from '../game/hurtFeel.ts';
 import { stackHitstop } from '../game/hitstop.ts';
 import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.ts';
-import { STARTING_BAG } from '../game/startingBag.ts';
+import { STARTING_BAG, STARTING_BLADE } from '../game/startingBag.ts';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.ts';
 import { voxelIndex } from '../world/chunkLayout.ts';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.ts';
@@ -66,6 +62,9 @@ import { invitedTo } from '../net/invited.ts';
 // to a single global timestamp, which made it a world-wide budget rather than a per-attacker cooldown —
 // see the comment in damagePlayer. The duration is unchanged; only what it is keyed on moved.
 const DAMAGE_LOCKOUT_MS = 500;
+/** A monster's own arm times its blows itself, and the second swipe of a double comes a third of a second after the first
+ *  (game/mobMoves.ts `then`): only one told twice is refused. */
+const SWIPE_LOCKOUT_MS = 250;
 
 export const EQUIPMENT_STATS: Readonly<Partial<Record<ItemName, Stats>>> = {
     // Weapons
@@ -100,22 +99,10 @@ export const EQUIPMENT_STATS: Readonly<Partial<Record<ItemName, Stats>>> = {
 // takes explicit pending args for the in-reducer recomputes where state is not committed yet.
 const effectiveWith = (level: number, equipment: Partial<GameState['equipment']>) => computeEffective(levelAttributes(level), equipment, EQUIPMENT_STATS);
 // A new player's caps: level 1's, with no gear, derived by the same rule as every later recompute, and full.
-const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, {}));
+const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, { weapon: STARTING_BLADE }));
 
 // The locale last asked for: a flip to zh-CN waits for its lines, and a flip back to en meanwhile must win.
 let wantLocale = 'en';
-
-// getVerbMods is read every frame by the verb sites; the fold is redone only when the talent map or the relic tiers (each
-// replaced on every change, never mutated) or the relic changes, so a frame allocates nothing. Frozen, since every
-// caller shares it.
-interface Folded { talents: Ranks; relic: ItemName | null; tiers: GameState['relicTiers']; mods: Readonly<VerbMods> }
-let folded: Folded | null = null;
-function verbModsFor(talents: Folded['talents'], relic: Folded['relic'], tiers: Folded['tiers']) {
-  if (!folded || folded.talents !== talents || folded.relic !== relic || folded.tiers !== tiers) {
-    folded = { talents, relic, tiers, mods: Object.freeze(foldVerbMods(talents, relic, relicTier(tiers, relic))) };
-  }
-  return folded.mods;
-}
 
 // The terrain worker's `load_modifications` message for the store's block edits (`x_y_z` -> block id): one
 // [cx, cz, voxelIndex, blockType] per edit, and the world's seed. The worker REPLACES its edit table with this, so an
@@ -163,6 +150,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // Transient World State (No need to persist)
     isSpawnChunkLoaded: false,
     setIsSpawnChunkLoaded: (loaded) => set({ isSpawnChunkLoaded: loaded }),
+    // What the world shows as it stands is built and on the card (render/nodePostFx.tsx): play can begin without a stop.
+    worldDrawn: false,
 
     // Dev-only visual-regression capture mode. When true, the scene is driven into a
     // byte-stable state: physics paused, follow-cam pinned to a fixed pose, mob spawns
@@ -267,6 +256,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
 
 
     isWebGLContextLost: false,
+    graphicsReturning: false,
+    setGraphicsReturning: (returning) => set({ graphicsReturning: returning }),
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
 
     fightSize: 0, // how many hunt the player, 0 to 3, or 4 with a boss among them, a while after the last (audio/musicScene.js)
@@ -285,7 +276,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // True while the store holds block edits the terrain worker has not been sent (see setTerrainWorker).
     _worldEditsPending: false,
     // Where a LOADED save puts the player (set by loadWorldData; the boot's load, game/worldBoot.js), or null: one-shot,
-    // read and cleared by the Player's spawn (Components.jsx, game/spawnPlacement.js resolveResumeSpawn). Without it the
+    // read and cleared by the Player's spawn (player/place.ts, game/spawnPlacement.js resolveResumeSpawn). Without it the
     // boot spawn always lands on the origin column, wherever the save was made.
     resumeSpawn: null,
     // True from a save's load until Terrain.jsx has committed the wipe of the old world's chunks: until then the ground
@@ -307,7 +298,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     playerRigidBodyRef: null,
     beastGroupRef: null, // the RENDERED beast avatar group (transient ref; see BeastAvatar)
     playerVisualAnchorRef: null, // .parent === the player RigidBody's Object3D (the VISUAL side)
-    submerged: false, // the player's eye is under the sea or a river (Components.jsx)
+    submerged: false, // the player's eye is under the sea or a river (player/film.ts)
 
     // Declared so no reader needs an allocating fallback. Terrain read it as
     // `state => state.treasureChestsList || []`; undeclared, that selector returned a BRAND NEW array on
@@ -337,7 +328,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         head: null,
         chest: null,
         boots: null,
-        weapon: null,
+        weapon: STARTING_BLADE,
         offhand: null,
         relic: null
     },
@@ -636,8 +627,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
     spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.tsx
     arrowFlies: null, // the same
-    friendSpell: null, // EnhancedMagicSystem.jsx
-    triggerGPUSparks: null, // world/GPUSparkSystem.jsx
+    triggerGPUSparks: null, // scatter/ScatterView.tsx
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
     onLevelChanged: null, // QuestSystem.jsx: the level quest's counter, called by SimpleExperienceSystem.jsx
     // The primary action's seams (input/primaryInput.js): the touch overlay presses and releases through them.
@@ -701,16 +691,14 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // the GameMethods singleton that all eleven live consumers actually read. Two publication mechanisms
     // where one is read is worse than one -- the next author has to work out which is authoritative.
     
-    castSpell: null,
-
     damageBoss: null,
     // The boss system's give-up path for a dragon chunk that never loaded (render/dragonLoader.js LazyDragon).
     suspendBossEncounter: null,
     // The lookbook's dragon spawn: set only on a ?lookbook=1 page (world/bossSystem.js), null in the game.
     lookbookSpawnDragon: null,
     getBossPosition: null,
-    // Whether the dragon fight is on: SoundManager gates the boss battle music on it, and the melee and spell branches that
-    // can hit the dragon read it (Components.jsx, EnhancedMagicSystem.jsx). It is written with the rest of the encounter,
+    // Whether the dragon fight is on: SoundManager gates the boss battle music on it, and the melee branch that can hit
+    // the dragon reads it (player/Player.tsx). It is written with the rest of the encounter,
     // by setBossEncounter and by loadWorldData, never alone.
     bossActive: false,
     // THE ENCOUNTER, persisted (A-bis B2g) and owned here (deep audit lane L3): `useBossSystem` selects these and writes
@@ -732,27 +720,17 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
       }),
     // S2-B1 WILDHEART -- single-writer beast-form authority (mirrors bossActive above). TRANSIENT:
     // never serialized (absent from saveSchema), so load/respawn ALWAYS returns to human -- this IS
-    // the no-permanent-beast invariant. Components.jsx subscribes to `activeBeastForm` (a rare
+    // the no-permanent-beast invariant. player/roar.ts subscribes to `activeBeastForm` (a rare
     // transition, game-loop-isolation-safe) and does the imperative Rapier collider setShape; the
     // store NEVER touches Rapier (keeps the invariant unit-testable). All exits route through exitBeastForm.
     beastFormActive: false,
     activeBeastForm: null,
     setBeastFormActive: (active, form = null) => set({ beastFormActive: !!active, activeBeastForm: active ? (form ?? null) : null }),
     isBeastFormActive: () => get().beastFormActive,
-    // M7c: the hold-roar ANTICIPATION flag (transient — NOT persisted). Set by the Components SM on
+    // M7c: the hold-roar ANTICIPATION flag (transient — NOT persisted). Set by player/roar.ts on
     // startCharge, cleared on cancel/commit. Drives the anticipation charge-glow (beat 1 of the morph).
     beastCharging: false,
     setBeastCharging: (v) => set({ beastCharging: !!v }),
-    // S2-B2-M1: VOIDHAND grab — TRANSIENT (NOT serialized, like beastFormActive). `voidhandHeld` is the
-    // single active-truth (the pure SM in voidhand.js owns the timers); `heldPhantom` = { color } of the
-    // orbiting phantom block (a pooled visual proxy — NEVER a voxel edit, so a combat grab never re-meshes).
-    voidhandHeld: false,
-    setVoidhandHeld: (v) => set({ voidhandHeld: !!v }),
-    heldPhantom: null,
-    setHeldPhantom: (p) => set({ heldPhantom: p || null }),
-    // S2-B4-M5: the armed-reticle tell (edge-written only — arm/disarm events, GLI-clean).
-    imbueArmed: false,
-    setImbueArmed: (v) => set({ imbueArmed: v }),
     enterBeastForm: (element) => {
         if (!getBeastForm(element) || !get().isAlive || get().beastFormActive) return false;
         get().setBeastFormActive(true, element);
@@ -765,12 +743,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // Dev-only: visual-fixture force-spawn for the boss-closeup state (set by useBossSystem).
     forceBossSpawn: null,
 
-    // The tier row a spell casts at: the highest its caster's level has reached (game/spellTiers.js). Read by the cast.
-    getSpellStats: (spellType) => spellStatsAt(spellType, get().level),
-
-    // Phase 23: Skill Talent Tree & Placeable Container Chests
-    talentPoints: 0,
-    unlockedTalents: {},
+    // Whether they can bind monsters: a gift of level 4 (arms/verbGifts.ts).
+    binds: 0,
     // The powers (powers/book.ts): the elements, the runes found and worn, the Heart, and the choices still to make.
     runeBook: newBook(),
     wearRune: (place, rune) => set((s) => ({ runeBook: wearRune(s.runeBook, place, rune) })),
@@ -779,9 +753,6 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     offerRunes: () => set((s) => ({ runeBook: offered(s.runeBook, s.level) })),
     takeRune: (rune) => set((s) => ({ runeBook: offered(choose(s.runeBook, rune, s.level), s.level) })),
     gainRune: (rune, tiers = 1) => set((s) => ({ runeBook: gain(s.runeBook, rune, s.level, tiers) })),
-    // The Aspect verbs' numbers for the player's talents and equipped relic (game/verbMods.js). Every verb site reads it
-    // through getState(), so a talent or a relic changes a verb with no subscription in the frame loop.
-    getVerbMods: () => verbModsFor(get().unlockedTalents, get().equipment.relic, get().relicTiers),
     // S2a: serializable mirror of useQuestSystem's persistable state (quest
     // progress + achievement counters). The gameplay hook owns the working
     // state; this is a JSON-safe snapshot for buildSaveData.
@@ -796,40 +767,6 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     showChestInterface: false,
     setShowChestInterface: (show) => set({ showChestInterface: show }),
     setActiveChestCoords: (coords) => set({ activeChestCoords: coords }),
-    // C4/Q24: a choice you cannot revisit is a one-way door, and the second-run problem is precisely
-    // that there is no build to come back and try differently. Refunds every rank; reuses the shape
-    // refundUnknownTalents already established.
-    respecTalentPoints: () => set((state) => {
-        const r = respecTalents(state.unlockedTalents, state.talentPoints);
-        return {
-            unlockedTalents: r.unlockedTalents,
-            talentPoints: r.talentPoints,
-            // R1.4: refunding a verb must also END what the verb is doing, or respec is a free exploit —
-            // hold a beast form or a grab through it and keep both. These are the same store flags each
-            // Aspect SM reads as its ACTIVE state, so clearing them IS the SM's own exit path (the form's
-            // collider swap is driven by activeBeastForm). The squad-cap half lives in SquadAISystem,
-            // because the store never touches the ECS world; the imbue stance is owned by its SM's ref,
-            // which disarms itself when the talent is no longer owned (game/elemancer.js `owned`).
-            beastFormActive: false, activeBeastForm: null, beastCharging: false,
-            voidhandHeld: false, heldPhantom: null,
-        };
-    }),
-
-    spendTalentPoint: (talentId) => set((state) => {
-        // C4/Q24: ONE authority for "may this rank be taken". This used to check points and limit only
-        // — it did NOT enforce `prereq`, so the store would happily rank a node whose prerequisite was
-        // untaken and the tree's own shape was advisory, held up by whatever the panel chose to grey
-        // out. `canUnlockTalent` enforces points, limit, prereq AND the new exclusivity in one place,
-        // which is also what stops `excludes` being a data field nothing reads.
-        if (!canUnlockTalent(talentId, state.unlockedTalents, state.talentPoints)) return {};
-        const currentVal = state.unlockedTalents[talentId] || 0;
-        
-        const newUnlocked = { ...state.unlockedTalents, [talentId]: currentVal + 1 };
-        return {
-            talentPoints: state.talentPoints - 1,
-            unlockedTalents: newUnlocked,
-        };
-    }),
     transferItem: (coords, item, quantity = 1, direction) => set((state) => {
         const chest = state.chests.get(coords);
         if (!chest) return {}; // a friend broke it with this panel open: put in, a thing would be nowhere
@@ -913,19 +850,16 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     selectedVillager: null,
     setSelectedVillager: (villager) => set({ selectedVillager: villager }),
 
-    // W3 M-HUD.2: the ability-bar cooldown mirror — a JSON-safe snapshot of the Aspect/dodge cooldown
-    // timers written ~6.7x/s from Components.jsx's useFrame (Game-Loop-Isolation: a throttled setState,
-    // never per-frame React state). The HUD reads this (ui/hud/Vitals.jsx EmberVerbs), never the component-local SM refs.
-    abilityCooldowns: { grab: null, snare: null, roar: null, imbue: null, dodge: { ready: true, remaining: 0, duration: 0.8 } },
+    // The snare's rest, written ~6.7x/s by player/mirror.ts's useFrame (Game-Loop-Isolation: a throttled setState), read by the
+    // touch button's sweep (ui/TouchControlsSurface.jsx).
+    abilityCooldowns: { snare: null },
     setAbilityCooldowns: (m) => set({ abilityCooldowns: m }),
 
     // W3 M-HUD.7: the looked-at mob/NPC mirror for the HUD TargetFrame (nameplate). A throttled,
-    // JSON-safe transient write from Components.jsx's useFrame (Game-Loop-Isolation) off the aim-cone
+    // JSON-safe transient write from player/mirror.ts's useFrame (Game-Loop-Isolation) off the aim-cone
     // seam; null when nothing is aimed at. The TargetFrame component is the sole reader.
     targetEntity: null,
-    // The line under the objective and the rounds beside the vitals (ui/hud/Way.jsx ClueLine, ui/hud/Vitals.jsx
-    // EarnedPowers): a clue the player holds, a string or { key, vars }, and the powers earned, [{ id, icon, label }].
-    clue: null,
+    // The rounds beside the vitals for the powers earned (ui/hud/Vitals.tsx EarnedPowers).
     powers: [],
     setTargetEntity: (t) => set({ targetEntity: t }),
 
@@ -992,7 +926,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     showCredits: false,
     setShowCredits: (show) => set((state) => ({ showCredits: typeof show === 'function' ? show(state.showCredits) : show })),
 
-    // The Talents panel and the Journal's Feats tab. Store flags like every other panel, so one read of the store answers
+    // The Powers panel and the Journal's Feats tab. Store flags like every other panel, so one read of the store answers
     // whether any panel is up (ui/panelState.js) for the world clock and the verb gate, which cannot see React state.
     showPowers: false,
     setShowPowers: (show) => set((state) => ({ showPowers: typeof show === 'function' ? show(state.showPowers) : show })),
@@ -1057,8 +991,8 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         const ember = clampEmber(s.ember + n);
         return ember === s.ember ? s : { ember };
     }),
-    // One bank pays four verbs, so a price vetted when a verb started (a bind's channel, an armed imbue) may no longer
-    // be covered when it lands: the spend checks again and refuses, taking nothing, rather than selling it for less.
+    // A price vetted when a verb started may no longer be covered when it lands: the spend checks again and refuses,
+    // taking nothing, rather than selling it for less.
     spendEmber: (cost) => {
         if (!canAfford(get().ember, cost)) return false;
         set((s) => ({ ember: clampEmber(s.ember - cost) }));
@@ -1177,7 +1111,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     isAlive: true,
     // W1 BUG-FIX: `gameStarted` was read at 5 guard-sites (App ESC=pause + 3 MenuSystem relock guards)
     // but never defined -> always undefined -> all 5 dead. One-way latch: set true the first time the
-    // player enters play (Components pointer-lock OR touch enterPlay) and never unset (pre-game vs mid-game).
+    // player enters play (the pointer lock OR touch enterPlay) and never unset (pre-game vs mid-game).
     gameStarted: false,
     markGameStarted: () => set((state) => (state.gameStarted ? {} : { gameStarted: true })),
     // The world is won: its treasure was taken (missions/story.ts). One-way, saved in game_state. Whether the dragon was slain is bossTier's to say.
@@ -1229,7 +1163,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         // silently losing one — per-class instead of per-entity, which is strictly better than global.
         const key = sourceKey || source;
         const lockouts = state.damageLockouts || {};
-        if (now - (lockouts[key] || 0) < DAMAGE_LOCKOUT_MS) return;
+        if (now - (lockouts[key] || 0) < (source === 'melee' ? SWIPE_LOCKOUT_MS : DAMAGE_LOCKOUT_MS)) return;
 
         // The new fight (fight/playerFight.ts): a guard, a parry, or a blow that lands, which holds the two who meet and not the world.
         const through = fightHurts.receive?.(amount, source, sourcePos, key, state.maxHealth) ?? null;
@@ -1238,7 +1172,10 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
 
         // Apply Armor Damage Mitigation
         const effective = state.getEffectiveAttributes();
-        const finalDamage = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
+        const wound = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
+        const finalDamage = wound > 0 ? GameMethods.powers?.bears(wound) ?? wound : wound;
+        // All of it met the shield (powers/ward.ts).
+        if (wound > 0 && finalDamage <= 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }
 
         if (import.meta.env.DEV) {
             const armor = effective.armor || 0;
@@ -1280,11 +1217,10 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         emit(EVENTS.playerHurt, key, amount);
         
         if (newHealth <= 0) {
-            // death-edge: cancel any in-flight roar CHARGE + drop any VOIDHAND held phantom atomically with
-            // the death flag -- without this, beastCharging / voidhandHeld leak true for 1 frame until the
-            // SM's own !alive catches up next frame, flashing the charge-glow / orbiting phantom over the
+            // death-edge: cancel any in-flight roar CHARGE atomically with the death flag -- without this, beastCharging
+            // leaks true for 1 frame until the SM's own !alive catches up next frame, flashing the charge-glow over the
             // soft-death screen (transient-safety; same 1-frame-race class the WILDHEART review caught).
-            set({ isAlive: false, beastCharging: false, voidhandHeld: false, heldPhantom: null });
+            set({ isAlive: false, beastCharging: false });
             get().exitBeastForm(); // death-edge: drop beast form NOW (before the soft-death screen) -- no-permanent-beast + kid-floor
             get().playDefeatSound?.();
         }
@@ -1382,20 +1318,10 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
             const relicTiers = normalizeRelicTiers(prog ? prog.relicTiers : state.relicTiers);
             const crates = liveCrates(prog ? prog.crates : state.crates);
             const weaponTemper = liveTempers(prog ? prog.weaponTemper : state.weaponTemper);
-            const talentPoints = prog?.talentPoints ?? state.talentPoints;
-            const unlockedTalents = prog?.unlockedTalents ?? state.unlockedTalents;
-            // Migrate pre-A4 saves: drop talent ids no longer in the trees + refund their ranks into points.
-            const _known = refundUnknownTalents(unlockedTalents, talentPoints);
-            // A pre-Cut save gets every rank back and its attribute points as talent points (saveSchema talents.cut).
-            const _cut = owed.respec ? respecTalents(_known.unlockedTalents, _known.talentPoints) : _known;
-            const _talentRefund = { unlockedTalents: _cut.unlockedTalents, talentPoints: _cut.talentPoints + owed.talentPoints };
-            // A save from before the powers turns its talents into choices, once; the binding stays as it was.
-            const _book = liveRunes(prog?.runeBook);
-            const runeBook = _book ?? (prog ? fromOld(level, _talentRefund.unlockedTalents, _talentRefund.talentPoints) : state.runeBook);
-            if (!_book && prog) {
-                _talentRefund.unlockedTalents = (_talentRefund.unlockedTalents.soulbind_snare ?? 0) > 0 ? { soulbind_snare: 1 } : {};
-                _talentRefund.talentPoints = 0;
-            }
+            // A save from before the powers turns its talents into choices, once; the binding stays as it was, with every place it
+            // had: a squad over its cap is let go for good (world/SquadAISystem.tsx).
+            const had = prog && talentsOf(prog, owed);
+            const runeBook = liveRunes(prog?.runeBook) ?? (had ? fromOld(level, had.talents, had.points) : state.runeBook);
             const coins = prog?.coins ?? state.coins;
             const bloodTally = liveTally(prog?.bloodTally);
             // Siege progression (durable across reload): siege intensity + reward scaling.
@@ -1477,8 +1403,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
                 cratesOut: 0,
                 bloodTally,
                 frostCharge: 0,
-                talentPoints: _talentRefund.talentPoints,
-                unlockedTalents: _talentRefund.unlockedTalents,
+                binds: had ? Math.max(placesOf(had.talents), placesAt(level)) : state.binds,
                 runeBook,
                 coins,
                 nightCount,
@@ -1506,11 +1431,6 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
                 playerHealth: loadedVital(saveData.player_data?.health, maxHealth, Number.MIN_VALUE),
                 mana: loadedVital(saveData.player_data?.mana, maxMana, 0),
                 playerPosition: position || state.playerPosition,
-                // A grabbed block belongs to the world it was grabbed in, and the loaded build may not hold the grab at
-                // all (the Cut's respec, a rank refunded as unknown): the held branch of game/voidhand.js reads no
-                // talent, so a block carried through the load would be thrown by a verb the player does not have.
-                voidhandHeld: false,
-                heldPhantom: null,
                 // S2a: the quest/achievement mirror, which useQuestSystem re-seeds from on the tick below. A save with no
                 // log is a fresh log, its key null (a new world's: buildSaveData writes `state.questState || null`) or
                 // absent (a save from before the log): never the session's, which is the world loaded before. The quest hook
@@ -1542,7 +1462,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         }
         // A save from before the powers: its talents are runes now, some of them to choose. Read after the grants above, whose XP
         // can bring a level more.
-        const choices = saveData.progression && !liveRunes(saveData.progression.runeBook) ? get().runeBook.owed.length : 0;
+        const choices = saveData.progression && !liveRunes(saveData.progression.runeBook) ? choicesNow(get().runeBook, get().level) : 0;
         if (choices > 0) s.addNotification?.('notice.powersNew', 'reward', { vars: { n: choices, key: 'K' } });
 
         // Teleport the live Rapier body (imperative; outside the reactive set) if present, leaving any fight behind
@@ -1555,10 +1475,10 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         // The worker re-streams every chunk with the save's edits, and the old chunks are wiped first (Terrain.jsx
         // load_modifications_done): with no ground in between, the player fell through the gap and the new chunk
         // landed around them (tests/integration/chaos-play-loads.test.jsx). So the Player holds the body at the save's
-        // position until that column has colliders again (Components.jsx, game/spawnPlacement.js resolveResumeSpawn).
+        // position until that column has colliders again (player/place.ts, game/spawnPlacement.js resolveResumeSpawn).
         set({ worldReloading: true, resumeSpawn: pos && Number.isFinite(pos.x) && Number.isFinite(pos.z) ? { x: pos.x, y: pos.y, z: pos.z } : null });
         // No-permanent-beast: a same-session load while transformed returns to human (the beast-form
-        // state is transient/never serialized; this also drives Components.jsx to restore the base
+        // state is transient/never serialized; this also drives player/roar.ts to restore the base
         // collider via the activeBeastForm subscription).
         get().exitBeastForm();
     },

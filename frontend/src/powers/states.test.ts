@@ -2,7 +2,9 @@
 import { beforeEach, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Mob } from '../ecs/entity.ts';
-import { burning, burst, charged, hanging, iced, lit, sizeOf, struck, touch, wet, type World } from './states.ts';
+import { freezeMob } from '../game/frost.ts';
+import { pressPoise } from '../game/poise.ts';
+import { burning, burst, charged, hanging, iced, lit, sizeOf, smoulder, struck, touch, wet, type World } from './states.ts';
 
 let now = 0;
 let due: { at: number; act: () => void }[] = [];
@@ -37,6 +39,17 @@ const pass = (ms: number) => {
 };
 const seen = (what: string) => log.filter((l) => l === what).length;
 beforeEach(() => { now = 1000; due = []; mobs = []; log = []; flung = []; });
+
+it('ice on one with a boss\'s health breaks for a share of it, whatever froze it', () => {
+  for (const [who, most] of [[{ health: 1200, maxHealth: 1200, mission: 'bell' }, 0.4], [{ health: 900, maxHealth: 900, elite: 'captain' }, 0.5], [{ health: 1000, maxHealth: 1000, elite: 'bloodlord' }, 0.4]] as const) {
+    const e = husk(0, 0, who as Partial<Mob>);
+    freezeMob(Object.assign(e, { isHostile: true }), now, 5000);
+    expect(iced(e, now), 'SETUP: it froze').toBe(true);
+    burst(e, world, { x: 0, z: 1 });
+    expect(e.health).toBeGreaterThan(e.maxHealth! * (1 - most));
+    expect(e.health).toBeLessThan(e.maxHealth!);
+  }
+});
 
 it('fire lights, storm charges, and the two in one body blow up everything near', () => {
   const a = husk(0), b = husk(3), far = husk(20);
@@ -141,4 +154,43 @@ it('an Emberhusk is a fire that walks: storm blows it up, frost puts it out', ()
   expect(touch(b, 'frost', world)).toBe('steam');
   expect(burning(b, now)).toBe(false);
   expect(touch(b, 'frost', world, 'player', 0.1)).toBe('ice');
+});
+
+it('a mighty one cracked by ice reels at the next heavy, though nothing had struck it for a while', () => {
+  const boss = husk(0, 0, { elite: 'captain', maxHealth: 900, health: 900 });
+  for (let i = 0; i < 5; i++) touch(boss, 'frost', world);
+  pass(3000);
+  burst(boss, world, { x: 1, z: 0 });
+  expect(pressPoise(boss, 40, now)).toBe('broke');
+});
+
+it('an Emberhusk does not burn its own pack to death, and a body on fire lights whom it brushes', () => {
+  const ember = husk(0, 0, { type: 'emberhusk' }), mate = husk(1), lit = husk(30), near = husk(31);
+  touch(lit, 'fire', world);
+  for (let i = 0; i < 20; i++) { smoulder(ember, world, 0.2); smoulder(lit, world, 0.2); pass(200); }
+  expect([burning(mate, now), mate.health]).toEqual([false, 100]);
+  expect(burning(near, now)).toBe(true);
+});
+
+it('the player\'s fire on one the world had lit makes it theirs, so the kill is too', () => {
+  const by: string[] = [], told: World = { ...world, hurt: (_e, _d, how) => { by.push(how.by); } };
+  const e = husk(0);
+  touch(e, 'fire', told, 'world');
+  smoulder(e, told, 0.2);
+  touch(e, 'fire', told, 'player');
+  smoulder(e, told, 0.2);
+  expect(by).toEqual(['world', 'player']);
+});
+
+it('what burns lights whom it brushes against, and with a friend in the world only where it is run', () => {
+  const a = husk(0), b = husk(1);
+  touch(a, 'fire', world);
+  touch(b, 'storm', world);
+  const before = b.health;
+  a.remote = true;
+  for (let i = 0; i < 15; i++) { smoulder(a, world, 0.2); pass(200); }
+  expect([charged(b, now), b.health]).toEqual([true, before]);
+  a.remote = undefined;
+  for (let i = 0; i < 15; i++) { smoulder(a, world, 0.2); pass(200); }
+  expect(seen('blast')).toBe(1);
 });

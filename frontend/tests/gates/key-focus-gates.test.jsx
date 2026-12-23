@@ -30,7 +30,7 @@ const QUEST_STUB = { achievements: [], unlockedAchievements: [], stats: {}, ques
 let im = null;
 function Harness() {
   const gameState = useGameStore(useShallow(selectHudState));
-  im = useInputManager(gameState, { isAlive: true });
+  im = useInputManager({ isAlive: true });
   const isPointerLocked = useActiveInput();
   return (
     <SoundProvider>
@@ -134,7 +134,7 @@ describe('a held panel key', () => {
   it('toggles its panel once: the auto-repeat leaves it as the first press did, and the next press toggles again', () => {
     render(<Harness />);
     const rows = [];
-    for (const [ch, flag] of [['b', 'showBuildingTools'], ['h', 'showControls'], ['j', 'showQuestLog'], ['Tab', 'showInventory']]) {
+    for (const [ch, flag] of [['b', 'showBuildingTools'], ['h', 'showControls'], ['j', 'showQuestLog'], ['k', 'showPowers'], ['Tab', 'showInventory']]) {
       act(() => { useGameStore.setState(Object.fromEntries(PANEL_FLAGS.map((k) => [k, false]))); setActive(true); });
       keydown(document.body, ch);
       const first = openPanels();
@@ -147,7 +147,7 @@ describe('a held panel key', () => {
       const again = openPanels();
       rows.push({ ch, first, held, heldLong, again, flag });
     }
-    expect(rows.length, 'the denominator: B, H, J and Tab').toBe(4);
+    expect(rows.length, 'the denominator: B, H, J, K and Tab').toBe(5);
     const presence = rows.filter((r) => r.first.join() !== r.flag || r.again.length !== 0);
     expect(presence, 'PRESENCE: a press did not open its panel, or the next press did not close it').toEqual([]);
     const strobed = rows.filter((r) => r.held.join() !== r.flag || r.heldLong.join() !== r.flag);

@@ -17,7 +17,7 @@ import { rendererFromEnv } from './_renderer.js';
 //   E2 the boot's load removed (startGame.jsx)                                                  -> RED expected: "the reload did not resume the world"
 //   E3 handleContextLost no longer sets the flag (GameScene.jsx)                                -> RED expected: "no panel after the loss"
 //   E4 Terrain publishes the worker with a bare setState again (bypassing setTerrainWorker)     -> RED expected: "did not resume the block"
-//   E5 the Player's spawn ignores resumeSpawn (Components.jsx)                                  -> RED expected: "where they stood"
+//   E5 the Player's spawn ignores resumeSpawn (player/place.ts)                                  -> RED expected: "where they stood"
 //   E6 the DEV `restore` op dispatches a bare `webglcontextrestored` event instead of restoring the context (GameScene.jsx):
 //      the panel goes and the frame loop runs, but the GPU never came back — the case the old frame-count check passed
 //                                                                                               -> RED expected: "did not draw after the restore"

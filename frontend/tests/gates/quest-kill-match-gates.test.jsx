@@ -99,8 +99,8 @@ describe('B6 wiring — the real hook credits kills correctly', () => {
 });
 
 // Spell quests count spells that land on an enemy, not casts: ten casts at the sky must not finish Spellcaster, or the
-// day quests are claimed automatically casting at nothing pays 40 XP. The magic system calls the store's onSpellHit on a
-// hostile landing (tests/gates/spent-spell-record-gates); this is the quest side of that seam.
+// day quests are claimed automatically casting at nothing pays 40 XP. The store's onSpellHit is called on a
+// hostile landing; this is the quest side of that seam.
 describe('spell quests count spells that land on an enemy', () => {
   // The shape a save written before the retype holds: the old ask, and progress made under it.
   const oldSpellcaster = {

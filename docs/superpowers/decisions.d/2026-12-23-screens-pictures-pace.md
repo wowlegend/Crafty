@@ -10,8 +10,7 @@ looked at any of them.
   in it. No stored picture to compare with: the look changes daily, and a comparison would be red daily. Of 14 faults put in
   on purpose (a shader that fails, a black ground, trees that never pass their cut-out, a misnamed model, a sea of no size, no
   sunlight) it notices all 14.
-- **Pace.** The same minute of play in the build before and the build now, turn about on one machine: the page's own time a
-  step, the draw calls, the triangles. Red over 1.3 times. Stored numbers were tried before and meant nothing on another
-  machine.
+- **Pace.** Two builds taking turns on one machine; `speed.yml` does it on a real card after a landing, so the robot's own
+  count of steps and draw calls, made the same day, went again.
 - **By hand.** Someone who is told only a goal plays from the pictures alone. It is not a check; it says what is unclear. The
   first one held the first night in 135 looks and named 18 things that puzzled them.
