@@ -119,7 +119,7 @@ class Tree {
         const crown = this.sky(p, 0.62);
         const ground = 0.6 + 0.4 * smooth(-0.1, 1.1, p[1]);
         const col = colour ? colour(p, t) : bark.colour;
-        m.vert(p, n, s / S * girth, run / (bark.tile * bark.stretch), col, clamp01(lerp(0.55, 1, under) * crown * ground), [this.bend(p[1]), swing * t, 0, phase], bark.layer, 0, bark.moss);
+        m.vert(p, n, s / S * girth, run / (bark.tile * bark.stretch), col, lerp(clamp01(lerp(0.55, 1, under) * crown * ground), 1, bark.open ?? 0), [this.bend(p[1]), swing * t, 0, phase], bark.layer, 0, bark.moss);
       }
     }
     for (let i = 0; i < R; i++) for (let s = 0; s < S; s++) {
@@ -283,7 +283,7 @@ const SKY_RAYS = [[[0, 1, 0], 1.3], ...[0, 1, 2, 3, 4].map((i) => [norm([Math.co
 
 const BARK = {
   oak: { layer: LAYER.barkOak, moss: 0.9, colour: hex('#8C8075'), tile: 1.05, stretch: 1 },
-  birch: { layer: LAYER.barkBirch, moss: 0.25, colour: hex('#EDE8DC'), tile: 0.8, stretch: 1.1 },
+  birch: { layer: LAYER.barkBirch, moss: 0.12, open: 0.5, colour: hex('#F5F2EA'), tile: 0.8, stretch: 1.1 },
   maple: { layer: LAYER.barkOak, moss: 0.7, colour: hex('#80766D'), tile: 0.8, stretch: 1.1 },
   pine: { layer: LAYER.barkPine, moss: 0.5, colour: hex('#8A6B58'), tile: 0.9, stretch: 1.15 },
   jungle: { layer: LAYER.barkSmooth, moss: 1, colour: hex('#A79C8E'), tile: 1.5, stretch: 1.2 },
@@ -307,7 +307,7 @@ const LEAF = {
   acacia: { deep: hex('#5B7430'), body: hex('#93A83E'), tip: hex('#CFD062') },
   willow: { deep: hex('#4C7836'), body: hex('#8DB04A'), tip: hex('#CBDB72') },
   palm: { deep: hex('#2F6E3A'), body: hex('#6BA83C'), tip: hex('#B8D458') },
-  sapling: { deep: hex('#458A34'), body: hex('#86BC3E'), tip: hex('#CBE062') },
+  sapling: { deep: hex('#458A34'), body: hex('#72A83A'), tip: hex('#B9D250') },
   great: { deep: hex('#2C6A34'), body: hex('#5C9E38'), tip: hex('#B0D050') },
   moss: { deep: hex('#47652A'), body: hex('#74903A'), tip: hex('#AEBD58') },
 };
@@ -359,7 +359,7 @@ const GROW = {
     });
     lines.forEach((line, s) => {
       const k = stems[s][2] / 11.5;
-      t.tube(line, (u) => lerp(0.2, 0.035, Math.pow(u, 0.9)) * k, { sides: 8, rings: 9, flare: (u, a) => 1 + 0.55 * Math.exp(-Math.max(0, along(line, u)[1]) / 0.35) * (0.6 + 0.4 * Math.cos(a * 4)), colour: (p) => mix3(hex('#4A4038'), BARK.birch.colour, smooth(0.05, 1.3, p[1] + 0.25 * Math.sin(p[0] * 9 + p[2] * 7))) });
+      t.tube(line, (u) => lerp(0.2, 0.035, Math.pow(u, 0.9)) * k, { sides: 8, rings: 9, flare: (u, a) => 1 + 0.55 * Math.exp(-Math.max(0, along(line, u)[1]) / 0.35) * (0.6 + 0.4 * Math.cos(a * 4)), colour: (p) => mix3(hex('#4A4038'), BARK.birch.colour, smooth(0, 0.55, p[1] + 0.2 * Math.sin(p[0] * 9 + p[2] * 7))) });
     });
     const n = t.masses.length / lines.length;
     t.masses.slice().forEach((b, i) => {
