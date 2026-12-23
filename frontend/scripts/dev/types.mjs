@@ -30,7 +30,7 @@ const JS_GUESSES = [
   /^TS2353 .* in type '\{/,
   /^TS(2739|2740|2741) /, // a prop or an option with no default is "missing" where it is left out
   /^TS2322 (.*\[\]'|(?!.* to type '(IntrinsicAttributes( & [^O'][^']*)?|string|number|boolean)'))/, // no array is a pair, no style a CSSProperties
-  /^TS2345 .*('(readonly )?\w+\[\]'|type '(string|number)' is .* type '(\d|")|'object'|'string \| number')/,
+  /^TS2345 .*('(readonly )?\w+\[\]'|type '(string|number)' is .* type '(\d|")|'object'|'string \| number'|type 'string' is .* type '(keyof )?[A-Z]\w*')/, // a string in a variable is no longer one of the words it can be
   /^TS2554 Expected 0 arguments/, // a callback whose default does nothing
   /^TS(2362|2363|2365|2556|2810|4104) /, // [name, number] rows, resolve() with nothing
   /^TS2769 |Node(<|'|Builder)/, // TSL, whose types follow a graph written as one chain and no other
@@ -145,6 +145,8 @@ if (import.meta.main ?? process.argv[1] === fileURLToPath(import.meta.url)) {
     const base = baseCommit(flag === '--base' ? value : null);
     const [before, now] = await Promise.all([checkAt(base), check(APP)]);
     const fresh = added(before, now);
+    const js = git('diff', '--name-only', '--diff-filter=A', '-M', base, '--', 'src').split('\n').filter((f) => /\.jsx?$/.test(f) && !/\.test\./.test(f));
+    if (js.length) console.log(`types: new and in JavaScript, where a new file is TypeScript: ${js.map((f) => f.replace('frontend/', '')).join(', ')}`);
     if (fresh.length) {
       console.error(`${show(fresh)}\n\ntypes: ${fresh.length} new since ${base.slice(0, 10)}. Each is a value used as something it is not: fix the code, or its type where the type is wrong.`);
       process.exit(1);

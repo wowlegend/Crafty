@@ -5,6 +5,8 @@ import { ecs, mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
 import { damageableInCone } from '../combat/targeting.js';
+import { isPointInCone } from '../combat/cone.js';
+import { net } from '../net/role.js';
 import { resetWorldClock, worldNow } from '../game/worldClock.js';
 import { isFrozen, shatter } from '../game/frost.js';
 import { weaponMoves } from '../game/weapons.js';
@@ -85,6 +87,31 @@ describe('each kind of weapon reaches its own way', () => {
     expect(flights).toHaveLength(0);
     expect(1000 - e.health).toBe(2 * Math.round(20 * weaponMoves('Wood Axe').heavy.mult));
     expect(beyond.health).toBe(100);
+  });
+});
+
+describe('every heavy reaches more than monsters', () => {
+  const HEAVIES = ['Militia Sword', 'Twin Knives', 'Hunting Spear', 'Wood Axe', 'Gravecleaver', "Mason's Maul"];
+  afterEach(() => { GameMethods.mission = null; net.swing = null; });
+
+  // A thrown axe left before it was asked, so the bell's Toll and the shrine's flash never came with an axe in hand.
+  it('the power a mission gave answers it, whatever the weapon', () => {
+    const asked = [];
+    GameMethods.mission = { swing: (_at, _dir, heavy) => { asked.push(heavy); return false; } };
+    for (const name of HEAVIES) landStrike(swing(name, { heavy: true }), env());
+    expect(asked).toEqual(HEAVIES.map(() => true));
+  });
+
+  // A spear's line and a hammer's ring were asked as a cone of no width, so neither ever touched a friend.
+  it('and in a friendly battle it lands on a friend who stands in front', () => {
+    const friend = { x: 0.3, y: 1, z: -3 };
+    const hits = HEAVIES.filter((name) => {
+      let hit = false;
+      net.swing = (at, dir, reach, arc, kind) => (hit = kind === 'heavy' && isPointInCone(at, dir, friend, reach, arc));
+      landStrike(swing(name, { heavy: true }), env());
+      return hit;
+    });
+    expect(hits).toEqual(HEAVIES);
   });
 });
 
