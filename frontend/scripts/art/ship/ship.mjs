@@ -114,6 +114,20 @@ function hullSides(m) {
   m.add(side).add(side, MIRROR);
 }
 
+/** A cut stud: a low four-sided gem, `w` by `h`. */
+function stud(w, h, d, s) {
+  const m = new Mesh(), P = [v3(-w, 0, 0), v3(0, -h, 0), v3(w, 0, 0), v3(0, h, 0)], top = v3(0, 0, d);
+  P.forEach((a, i) => { const b = P[(i + 1) % 4], n = b.clone().sub(a).cross(top.clone().sub(a)).normalize(), q = [a, b, top].map((p, j) => m.vert(p, n, s, p.x, 0.3 + 0.2 * j)); m.tri(...q); });
+  return m;
+}
+/** Gilt studs along the painted band, down both sides and across the stern. */
+function studs(m) {
+  const gold = stuff('gold', 'gold'), o = new Mesh();
+  for (let z = -8.35; z < 8; z += 0.82) if (z < GAP[0] - 0.2 || z > GAP[1] + 0.1) o.add(stud(0.085, 0.062, 0.035, gold), null, bendSide(z, sheer(z) + BAND / 2));
+  m.add(o).add(o, MIRROR);
+  for (let i = -3; i <= 3; i++) m.add(stud(0.085, 0.062, 0.035, gold), null, bendStern(i * 0.64, 2.97));
+}
+
 /** Inside the bulwarks, over each deck. */
 function bulwarkInside(m) {
   const s = new Mesh(), T = RAIL.thick;
@@ -307,7 +321,8 @@ function decks(m) {
   }
   for (let i = 1; i < 10; i++) m.add(box(0.05, 0.05, hz * 2, g, { bevel: 0 }), move(mix(-hx, hx, i / 10), y - 0.018, cz));
   for (let i = 1; i < 12; i++) m.add(box(hx * 2, 0.042, 0.045, g, { bevel: 0 }), move(0, y - 0.022, cz - hz + i / 12 * hz * 2));
-  m.add(box(hx * 2, 0.02, hz * 2, stuff('paint', 'soot')), move(0, y - 0.062, cz));
+  const pit = box(hx * 2, 0.02, hz * 2, stuff('paint', 'soot'), { bevel: 0 }); pit.whole = true;
+  m.add(pit, move(0, y - 0.062, cz));
   // the waterway: a dark plank round the edge of every deck, easing deck into bulwark
   const way = [[-0.2, 0], [-0.2, 0.018], [-0.19, 0.028], [-0.06, 0.034], [0, 0.07], [0.03, 0.12], [0.05, 0]];
   const run = (zs, y0) => {
@@ -782,7 +797,7 @@ function hoop() {
 /** Every mesh of the ship: { name: { mesh, at: pivot } }. */
 export function build() {
   const body = new Mesh(), glow = new Mesh();
-  for (const part of [hullSides, bulwarkInside, rail, stern, backbone, decks, breaks, mast, bowsprit, figurehead, gear]) {
+  for (const part of [hullSides, studs, bulwarkInside, rail, stern, backbone, decks, breaks, mast, bowsprit, figurehead, gear]) {
     const was = body.i.length;
     part(body, glow);
     if (process.env.AUDIT) console.log('  ', part.name.padEnd(14), (body.i.length - was) / 3);

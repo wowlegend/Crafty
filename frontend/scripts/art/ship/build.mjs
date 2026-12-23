@@ -19,10 +19,9 @@ function bake() {
   const world = tree(pos, idx), rnd = random(5), RAYS = 72, FAR = 2.6;
   const dirs = Array.from({ length: RAYS }, (_, i) => { const u = (i + 0.5) / RAYS, a = i * 2.399963, r = Math.sqrt(u); return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });
   const ray = new THREE.Ray(), n = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3();
-  for (const [name, { mesh: m, at }] of Object.entries(parts)) {
+  for (const [name, { mesh: m }] of Object.entries(parts)) {
     if (name === 'glow' || name === 'line') continue;
-    const own = name === 'body' ? world : tree(m.p, m.i), off = new THREE.Vector3(...(name === 'body' ? [0, 0, 0] : [0, 0, 0])), memo = new Map();
-    void at; void off;
+    const own = name === 'body' ? world : tree(m.p, m.i), memo = new Map(), sky = new Float32Array(m.count);
     for (let i = 0; i < m.count; i++) {
       const key = [m.p[i * 3], m.p[i * 3 + 1], m.p[i * 3 + 2], m.n[i * 3], m.n[i * 3 + 1], m.n[i * 3 + 2]].map((x) => Math.round(x * 200)).join();
       let ao = memo.get(key);
@@ -40,10 +39,29 @@ function bake() {
         ao = Math.max(0, 1 - hit / RAYS * 1.5);
         memo.set(key, ao);
       }
+      sky[i] = ao;
       // Shade in old wood is warm and brown, never grey.
       const k = 0.16 + 0.84 * ao;
       m.c[i * 3] *= k ** 0.9; m.c[i * 3 + 1] *= k; m.c[i * 3 + 2] *= k ** 1.12;
     }
+    // Faces shut inside other things (a crate's inner boards, a post's foot in the deck): nothing can look at them.
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), spots = [[1 / 3, 1 / 3], [0.8, 0.1], [0.1, 0.8], [0.1, 0.1]], kept = [];
+    for (let q = 0; q < m.i.length; q += 3) {
+      const [i, j, k] = [m.i[q], m.i[q + 1], m.i[q + 2]];
+      let seen = Math.max(sky[i], sky[j], sky[k]) > 0.45 || m.keep.some(([a, z]) => i >= a && i < z);
+      if (!seen) {
+        A.fromArray(m.p, i * 3); B.fromArray(m.p, j * 3).sub(A); C.fromArray(m.p, k * 3).sub(A); n.copy(B).cross(C).normalize();
+        t.set(Math.abs(n.y) > 0.9 ? 1 : 0, Math.abs(n.y) > 0.9 ? 0 : 1, 0).cross(n).normalize(); b.copy(n).cross(t);
+        out: for (const [u, v] of spots) for (let d = 0; d < dirs.length; d += 2) {
+          const [x, y, z] = dirs[d];
+          ray.origin.copy(A).addScaledVector(B, u).addScaledVector(C, v).addScaledVector(n, 0.002);
+          ray.direction.set(0, 0, 0).addScaledVector(t, x).addScaledVector(b, y).addScaledVector(n, z);
+          if (!own.raycastFirst(ray, THREE.DoubleSide, 0, 1.6)) { seen = true; break out; }
+        }
+      }
+      if (seen) kept.push(i, j, k);
+    }
+    m.i = kept;
   }
 }
 if (!process.argv.includes('--no-ao')) bake();
@@ -62,7 +80,7 @@ function view(bytes, count, stride, mode) {
   return views.length - 1;
 }
 /** Take out the triangles nobody would miss: `ERR` metres off, or as much again in shine, grain or shade. */
-const ERR = +(process.env.ERR ?? 0.005);
+const ERR = +(process.env.ERR ?? 0.0055);
 function thin(index, verts, locked) {
   const P = new Float32Array(verts.length * 3), A = new Float32Array(verts.length * 8);
   verts.forEach((v, i) => { for (let q = 0; q < 3; q++) { P[i * 3 + q] = v[q] * STEP; A[i * 8 + q] = v[3 + q] / 127; A[i * 8 + 5 + q] = v[8 + q] / 255; } A[i * 8 + 3] = v[6] * UV; A[i * 8 + 4] = v[7] * UV / 8; });
