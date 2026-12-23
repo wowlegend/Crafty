@@ -71,7 +71,7 @@ export function BeastAvatar() {
   const spell = useGameStore((s) => s.activeSpell);
   const element = active && isBeast(form) ? form : null;
   // A bound legendary of this element lends it the colour it burns with (render/legendCrests.js, with the creature chunk).
-  const legend = useGameStore((s) => (element ? (s.legendCrest?.(element, s.fieldGuide?.bound) as string | null | undefined) ?? null : null));
+  const legend = useGameStore((s) => (element ? (s.legendCrest?.(element, [...(s.fieldGuide?.bound ?? [])]) as string | null | undefined) ?? null : null));
   const chargeEl = charging && !active ? elementForSpell(spell) : null;
   const group = useRef<THREE.Group>(null), grows = useRef<THREE.Group>(null), burst = useRef<THREE.Mesh>(null), charge = useRef<THREE.Mesh>(null);
   const clock = useRef({ born: -1, charged: -1 }).current;
