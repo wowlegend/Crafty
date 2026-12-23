@@ -256,7 +256,7 @@ async function dragon({ skill, seed, stepMs, tune, level = 6, weapon = 'Iron Swo
   const result = { won: !!S().bossDefeated, bossLeft: Math.round(S().bossHealth), phases: phases.map((q) => q && { sec: r1(q.sec), reach: +(q.reach / q.sec).toFixed(2), down: r1(q.down), strain: q.strain }), moves, hurtBy, ...out };
   S().setBossEncounter({ health: 0, active: false, defeated: false, tier: 0 });
   await settle(3500, stepMs);
-  useGameStore.setState({ victoryPending: false, gameWon: false });
+  useGameStore.setState({ endingPending: false, gameWon: false });
   return result;
 }
 

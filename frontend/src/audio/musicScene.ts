@@ -15,8 +15,9 @@ const FIGHT_LEVEL = [0, 0.65, 0.85, 1];
 const PLACE: Readonly<Partial<Record<Step, Track>>> = { bell: 'temple', mirror: 'temple', tower: 'temple', maps: 'pirate' };
 
 /** PURE. `{ track, level }` for the store's state. */
-export function musicScene({ bossActive, fightSize = 0, missionHere, shipState, isDay }: Partial<Pick<GameState, 'bossActive' | 'fightSize' | 'missionHere' | 'shipState' | 'isDay'>>): { track: Track; level: number } {
-  if (bossActive || fightSize > 3) return { track: 'boss', level: 1 };
+export function musicScene({ endingPending, bossActive, giantFight = null, fightSize = 0, missionHere, shipState, isDay }: Partial<Pick<GameState, 'endingPending' | 'bossActive' | 'giantFight' | 'fightSize' | 'missionHere' | 'shipState' | 'isDay'>>): { track: Track; level: number } {
+  if (endingPending) return { track: 'day', level: 1 }; // it is morning in the ending's picture, whatever the hour was
+  if (bossActive || fightSize > 3 || (giantFight && missionHere === 'giant')) return { track: 'boss', level: 1 };
   if (fightSize > 0) return { track: 'fight', level: FIGHT_LEVEL[Math.min(3, fightSize)] };
   return { track: PLACE[missionHere as Step] ?? (shipState === 'wheel' ? 'pirate' : isDay ? 'day' : 'night'), level: 1 };
 }

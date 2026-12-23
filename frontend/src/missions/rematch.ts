@@ -47,7 +47,8 @@ export function makeRematches(deps: MissionDeps<GameState>, runs: () => readonly
   const record = () => getState().missions?.rematch as Record<string, unknown> | undefined;
   const keep = (patch: object) => setState({ missions: { ...getState().missions, rematch: { ...record(), ...patch } } });
   const find = (id: string): Rematch | null => {
-    if (!getState().gameWon) return null;
+    // Once told of them they stand: a world its dragon won, before there was a giant, keeps its stones.
+    if (!getState().gameWon && record()?.told !== true) return null;
     if (id === 'dragon') return getState().bossDefeated ? dragon : null;
     return getState().missions?.[id]?.done === true ? runs().find((r) => r.id === id)?.rematch ?? null : null;
   };
@@ -76,7 +77,7 @@ export function makeRematches(deps: MissionDeps<GameState>, runs: () => readonly
       const p = me(), by = p.alive ? stones().find((s) => near(p, s.at, USE_M)) ?? null : null, was = getState().callStone;
       if (by?.id !== was?.id || by?.tier !== was?.tier) setState({ callStone: by && { id: by.id, name: by.name, tier: by.tier } });
       // Once in a world, after its win has been seen.
-      if (leadsWorld() && !record()?.told && !getState().dragonDying && !getState().victoryPending && stones().length) keep({ told: true });
+      if (leadsWorld() && !record()?.told && !getState().dragonDying && !getState().endingPending && stones().length) keep({ told: true });
     },
     /** One called back has fallen again: the leader counts it. */
     beaten(id: string) {
