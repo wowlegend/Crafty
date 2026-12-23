@@ -19,13 +19,26 @@ export function grabInit() {
     }
     return r;
   };
+  /** The last frame drawn while `want` was on, as `{ w, h, px }`, RGBA from the top. */
+  const read = async () => {
+    const g = st.last; if (!g) throw new Error('no frame ' + st.err);
+    await g.buf.mapAsync(GPUMapMode.READ); const a = new Uint32Array(g.buf.getMappedRange()); const px = new Uint32Array(g.w * g.h);
+    const bgr = g.fmt.startsWith('bgra'), row = g.bpr / 4;
+    for (let y = 0; y < g.h; y++) for (let x = 0, i = y * row, j = y * g.w; x < g.w; x++, i++, j++) { const v = a[i]; px[j] = 0xff000000 | (bgr ? (v & 0xff00) | ((v & 0xff) << 16) | ((v >>> 16) & 0xff) : v & 0xffffff); }
+    return { w: g.w, h: g.h, px: new Uint8ClampedArray(px.buffer) };
+  };
+  const paint = ({ w, h, px }) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0); return c; };
   window.__grab = async () => {
     st.last = null; st.tex = null; st.want = true;
     for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
-    st.want = false; const g = st.last; if (!g) throw new Error('no frame ' + st.err);
-    await g.buf.mapAsync(GPUMapMode.READ); const a = new Uint8Array(g.buf.getMappedRange()); const o = new Uint8ClampedArray(g.w * g.h * 4);
-    const bgr = g.fmt.startsWith('bgra');
-    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) { const i = y * g.bpr + x * 4, j = (y * g.w + x) * 4; o[j] = a[i + (bgr ? 2 : 0)]; o[j + 1] = a[i + 1]; o[j + 2] = a[i + (bgr ? 0 : 2)]; o[j + 3] = 255; }
-    const c = document.createElement('canvas'); c.width = g.w; c.height = g.h; c.getContext('2d').putImageData(new ImageData(o, g.w, g.h), 0, 0); return c.toDataURL('image/png');
+    st.want = false;
+    return paint(await read()).toDataURL('image/png');
+  };
+  /** The frame `draw` draws, for a page whose clock is stepped by hand (media.mjs), as a JPEG. */
+  window.__grabStep = async (draw, quality = 0.97) => {
+    st.last = null; st.want = true;
+    await draw();
+    st.want = false;
+    return paint(await read()).toDataURL('image/jpeg', quality);
   };
 }

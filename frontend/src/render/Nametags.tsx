@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { Vector3 } from 'three';
 import type * as THREE from 'three';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import { CanvasTextComponent as Text, type CanvasText } from './canvasText.tsx';
@@ -15,6 +16,9 @@ import { t } from '../i18n/i18n.ts';
 import { entityName } from '../game/creatureName.ts';
 
 const INK = '#0B141C';
+/** From here on a tag is as big as it is in the world: this far off through a right angle's view, metres. */
+const FULL_M = 6;
+const _eye = new Vector3();
 
 // Billboarded overhead nametags over mobs/NPCs/allies. Drives off the LIVE miniplex entities
 // (mobsQuery + alliesQuery) + entity.health/maxHealth — the data already exists; this is a pure
@@ -57,6 +61,9 @@ function Tag({ entity }: { entity: Bearer }) {
     if (!lift.current || lift.current[0] !== entity.elite || lift.current[1] !== entity.bodyTop) lift.current = [entity.elite, entity.bodyTop, nametagY(entity) * (entity.missionSize || 1)];
     g.position.set(entity.position.x, entity.position.y + lift.current[2], entity.position.z);
     camera.getWorldQuaternion(g.quaternion);
+    // The same size on the screen from arm's length out to a few steps, and smaller with the distance after that.
+    const away = _eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(g.position) * Math.tan(((camera as THREE.PerspectiveCamera).fov ?? 70) * Math.PI / 360);
+    g.scale.setScalar(Math.max(0.12, Math.min(1, away / FULL_M)));
     if (textRef.current) { textRef.current.text = text; textRef.current.color = color; }
     // name-only tags (passive mobs / NPCs / bound allies return showBar:false) must NOT render the
     // dark bar BACKGROUND either — gate it with the same flag as the fill, else a stray empty

@@ -85,11 +85,14 @@ const END: Stand = { back: 2.15, side: 1.1, up: -0.38, round: 0.85, fov: -24, no
 const SWIM: Stand = { back: 4, side: 0.3, up: 1.05, round: 0, fov: -2, nod: 0.15 };
 /** Behind the wings of the dragon the player is, and off to one side: its fire and whom it burns are past its neck. */
 const WINGED: Stand = { back: 9, side: 5.2, up: 4.6, round: 0, fov: -9, nod: 0 }, WINGED_TALL: Stand = { back: 12, side: 0.8, up: 6.4, round: 0, fov: -2, nod: 0.1 };
-/** How far down it looks over a giant's shoulder: what they fight is at its feet. */
+/** How far down it looks over a giant's shoulder or a dragon's wings: what they fight is below them. */
 const LOOKS_DOWN = 0.07;
 const SEAT: Stand = { back: 4.4, side: 0.35, up: 0.5, round: 0, fov: -2, nod: 0.06 };
 const now: Stand = { ...WALK };
 let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, lastYaw = 0;
+/** How far over the hero the eye has gone up from what is behind them, radians; where it is going; and what it tries. */
+let climb = 0, wantClimb = 0;
+const CLIMBS = [0.45, 0.9];
 const FAR = 60;
 /** The eye over the soles (FightHero.tsx). */
 const EYE_M = 0.95 + EYE_HEIGHT_M;
@@ -156,24 +159,36 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     rise += (Math.max(0, block) - rise) * (1 - Math.exp(-dt * 4));
 
     // Off to the side of the head, then back along the look: as far as there is room.
-    // Looking up past the wings, the eye comes down to them.
-    const nowUp = now.up * size * (1 - form.dragon * Math.max(0, sp) * 1.4), nowBack = now.back * size ** 0.86, nowSide = Math.abs(now.side) * size;
+    // The higher the look past the wings, the lower the eye: they stay in the picture.
+    const nowUp = now.up * size * (1 - form.dragon * Math.max(0, Math.min(0.6, 0.24 + sp * 1.5))), nowBack = now.back * size ** 0.86, nowSide = Math.abs(now.side) * size;
     const from = { x: p.x, y: p.y + lift + nowUp + rise * 0.95, z: p.z }, to = Math.sign(now.side) || 1, beside = room.sweep(from, { x: c * to, y: 0, z: -s * to }, nowSide), across = to * Math.min(nowSide, beside ?? 99);
     const at = { x: from.x + c * across, y: from.y, z: from.z - s * across };
-    const wall = room.sweep(at, { x: s * cp, y: -sp, z: c * cp }, nowBack), free = Math.min(nowBack, wall ?? nowBack);
+    const far = (up_: number) => {
+      const a = Math.max(-1.4, rotation.x - up_), way = { x: s * Math.cos(a), y: -Math.sin(a), z: c * Math.cos(a) };
+      let d = Math.min(nowBack, room.sweep(at, way, nowBack) ?? nowBack);
+      for (const g of playerFight.greats) d = g.clear(at, way, d);
+      return d;
+    };
+    // With its back to something the eye goes up over it and looks down at the hero, before it gives up and goes into their head.
+    const level = far(0), needs = Math.min(1.7, nowBack * 0.7);
+    if (level >= needs + (wantClimb ? 0.3 : 0) || form.dragon > 0 || size > 1.1) wantClimb = 0;
+    else if (!wantClimb || far(wantClimb) < needs) wantClimb = CLIMBS.find((u) => far(u) >= needs) ?? 0;
+    climb += (wantClimb - climb) * (1 - Math.exp(-dt * 9));
+    if (climb < 0.004 && !wantClimb) climb = 0;
+    const free = climb ? far(climb) : level, could = wantClimb ? Math.max(needs, free) : level, slope = Math.max(-1.4, rotation.x - climb);
     boom += (free - boom) * (free < boom ? 1 : 1 - Math.exp(-dt * 5));
     // No room behind: into the eyes, until there is some again.
-    tight = tight ? free < Math.min(1.5, nowBack) : free < 0.9;
+    tight = tight ? could < Math.min(1.5, nowBack) : could < 0.9;
     const over_ = fighting && size < 1.1 ? Math.max(0, boom - stand.back) * 0.3 : 0;
-    right += across * k; up += (nowUp + rise * 0.95 + over_ - sp * boom) * k; ahead -= cp * boom * k;
+    right += across * k; up += (nowUp + rise * 0.95 + over_ - Math.sin(slope) * boom) * k; ahead -= Math.cos(slope) * boom * k;
 
     // The eye turns in to what the hero aims at, so the sight stays by the middle.
     const look = { x: -Math.sin(rotation.y) * cp, y: sp, z: -Math.cos(rotation.y) * cp }, d = aimedAt(p, look, room), ease2 = 1 - Math.exp(-dt * 6), toe = 1 - Math.min(1, Math.abs(fightLook.round) * 3);
     toeX += (Math.atan2(across, boom + d) * toe - toeX) * ease2;
     toeY += (-Math.atan2(nowUp + lift, boom + d) * toe - toeY) * ease2;
-    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - LOOKS_DOWN * Math.min(1, (size - 1) / 4)) * k;
+    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - climb * 0.8 - LOOKS_DOWN * Math.max(form.dragon * 0.8, Math.min(1, (size - 1) / 4))) * k;
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
-  } else { fightLook.round = roundV = 0; tight = false; }
+  } else { fightLook.round = roundV = climb = wantClimb = 0; tight = false; }
 
   laid.x = c * right - s * ahead; laid.y = up; laid.z = -s * right - c * ahead;
   laid.yaw = yaw; laid.pitch = pitch; laid.roll = o.roll;

@@ -1,9 +1,27 @@
 import { describe, it, expect } from 'vitest';
-import { stepSquad, FOLLOW_RING, ENGAGE_RADIUS, ATTACK_COOLDOWN_SEC, LEASH_DIST } from './squadAI';
+import { stepSquad, natureOf, FOLLOW_RING, ENGAGE_RADIUS, LEASH_DIST } from './squadAI';
 
 const P = { x: 0, y: 10, z: 0 };
 const ally = (over = {}) => ({ id: 1, position: { x: 10, y: 10, z: 0 }, type: 'zombie', lastAllyAttack: 0, ...over });
 const hostile = (over = {}) => ({ id: 50, position: { x: 3, y: 10, z: 0 }, health: 50, passive: false, ...over });
+
+describe('each fights for the player as it fought against them', () => {
+  const kind = (type) => natureOf({ type });
+  it('a brute slow and hard, so that foes reel; a skitterling fast and light; a hound the first to arrive', () => {
+    const [brute, husk, nip, hound] = ['moss_brute', 'zombie', 'skitterling', 'duskhound'].map(kind);
+    expect(brute.blow).toBeGreaterThan(husk.blow * 1.7);
+    expect(brute.every).toBeGreaterThan(husk.every * 1.3);
+    expect([brute.heavy, husk.heavy, nip.heavy]).toEqual([true, false, false]);
+    expect(nip.blow).toBeLessThan(husk.blow * 0.75);
+    expect(nip.every).toBeLessThan(husk.every * 0.85);
+    expect(hound.pace).toBeGreaterThan(brute.pace * 1.4);
+  });
+
+  it('one bound on a hard night is worth its kind and no more', () => {
+    expect(natureOf({ type: 'zombie', damage: 60, speed: 2 })).toEqual(kind('zombie'));
+    expect(natureOf({ type: 'hybrid_of_two', damage: 16, speed: 3.4 }).pace).toBeGreaterThan(kind('zombie').pace);
+  });
+});
 
 describe('S2-B3-M5: the squad brain (pure)', () => {
   it('no hostiles near the player -> FOLLOW: moves toward the ring, never inside it', () => {
@@ -30,11 +48,11 @@ describe('S2-B3-M5: the squad brain (pure)', () => {
     const r2 = stepSquad([near], [h], P, 10, true);
     expect(r2.attacks).toEqual([{ id: near.id, targetId: h.id }]);
   });
-  it('attack cooldown: a fresh hit blocks until ATTACK_COOLDOWN_SEC elapses', () => {
+  it('attack cooldown: a fresh hit blocks as long as its kind takes between two', () => {
     const h = hostile();
     const a = ally({ position: { x: h.position.x + 1, y: 10, z: h.position.z }, lastAllyAttack: 9.0 });
-    expect(stepSquad([a], [h], P, 10, true).attacks).toEqual([]); // 1.0s < 1.5s
-    expect(stepSquad([a], [h], P, 10 + ATTACK_COOLDOWN_SEC, true).attacks).toHaveLength(1);
+    expect(stepSquad([a], [h], P, 10, true).attacks).toEqual([]); // a second is too soon for a husk
+    expect(stepSquad([a], [h], P, 9 + natureOf(a).every + 0.01, true).attacks).toHaveLength(1);
   });
   it('hostiles beyond ENGAGE_RADIUS of the player are IGNORED (the leash keeps squads home)', () => {
     const h = hostile({ position: { x: ENGAGE_RADIUS + 10, y: 10, z: 0 } });

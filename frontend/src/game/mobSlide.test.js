@@ -36,10 +36,12 @@ describe('a blow throws a monster', () => {
     const heard = [], floor = (_x, z) => (z < -1 ? 6 : 0.5);
     slams.hear = (e, left, way) => { heard.push([e.id, left > 0.55, Math.round(way.z)]); };
     const e = mob('zombie');
-    slideMob(e, 0, -1, 3, 0); run(e, 1 / 60, floor);
+    slideMob(e, 0, -1, 3, 0, 1); run(e, 1 / 60, floor);
     expect(heard).toEqual([[1, true, -1]]);
-    slideMob(e, 0, -1, 0.3, 0); run(e, 1 / 60, floor);
-    slideMob(mob('zombie'), 0, 1, 3, 0);
+    slideMob(e, 0, -1, 0.3, 0, 1); run(e, 1 / 60, floor);
+    slideMob(mob('zombie'), 0, 1, 3, 0, 1);
+    // A hole behind the wall draws it along every frame: that is no throw.
+    for (let i = 0; i < 60; i++) { slideMob(e, 0, -1, 1.4, 0); stepSlides([e], 1 / 60, floor); }
     expect(heard).toHaveLength(1);
     slams.hear = null;
   });
