@@ -9,10 +9,11 @@ import { ItemIcon } from '../panels/itemUi';
 import { getItemRarity, CURRENCY_KEYS } from '../../data/items.js';
 import { RARITY_ORDER } from '../../theme/tokens.js';
 import { getItemSlot, getWeaponBaseDamage } from '../../game/equipment.js';
+import { castNumbers } from '../../utils/spellCast.js';
+import { spellLabelKey } from '../../input/spellPicker';
 import { CRATE } from '../../game/crates.js';
 import { idForBlock } from '../../world/blockIds.js';
 import { isConsumable, consumeEffect } from '../../game/consumables.js';
-import { notifyDenied } from '../denyToast.js';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { ItemLook } from './ItemLook.jsx';
 import { itemName } from './names.js';
@@ -23,13 +24,18 @@ const WORN = [['weapon', 'sword'], ['offhand', 'shield'], ['head', 'helmet'], ['
 const shelfOf = (name) => (getItemSlot(name) ? 'gear' : name === CRATE ? 'use' : isConsumable(name) ? 'use' : idForBlock(name) !== null ? 'block' : 'part');
 const SHELVES = ['gear', 'use', 'part', 'block'];
 
+/** A potion whose every effect the cap would clamp away now: it is kept, not spent for nothing. */
+const wasted = (item) => {
+  const fx = consumeEffect(item);
+  const s = useGameStore.getState();
+  return !!fx && !fx.xp && (!fx.heal || s.playerHealth >= s.maxHealth) && (!fx.mana || s.mana >= s.maxMana);
+};
+
 /** Drink, eat or cash in one of `item`. */
 function consume(item) {
   const fx = consumeEffect(item);
-  if (!fx) return;
+  if (!fx || wasted(item)) return;
   const s = useGameStore.getState();
-  // A potion whose every effect the cap would clamp away is refused, not spent for nothing.
-  if (!fx.xp && (!fx.heal || s.playerHealth >= s.maxHealth) && (!fx.mana || s.mana >= s.maxMana)) { notifyDenied('already-full'); return; }
   if (fx.heal) s.healPlayer?.(fx.heal);
   if (fx.mana) s.restoreMana?.(fx.mana);
   if (fx.xp) GameMethods.grantXP?.(fx.xp, item);
@@ -44,13 +50,13 @@ function Fighter({ equipment }) {
   // Read again when the level, and with it the attributes, changes; what is worn arrives as a prop.
   const level = useGameStore((s) => s.level);
   const temper = useGameStore((s) => s.weaponTemper);
+  const spell = useGameStore((s) => s.activeSpell);
   const a = useGameStore.getState().getEffectiveAttributes?.() ?? { strength: 10, agility: 10, intellect: 10, armor: 0 };
   const rows = /** @type {[import('../primitives/Icon.tsx').IconName, string, string, string | number][]} */ ([
     ['sword', 'text-stat-atk', 'stat.physicalHit', Math.round(getWeaponBaseDamage(equipment.weapon, temper) + a.strength * 1.5)],
-    ['magic', 'text-spell-arcane', 'stat.spellPower', Math.round(20 * (1 + a.intellect * 0.02))],
+    ['magic', 'text-spell-arcane', spellLabelKey(spell), castNumbers(useGameStore.getState(), spell).damage],
     ['force', 'text-stat-crit', 'stat.critStrike', `${Math.min(75, Math.round((0.05 + a.agility * 0.005) * 100))}%`],
     ['shield', 'text-stat-def', 'stat.mitigation', `${Math.round((a.armor / (a.armor + 100)) * 100)}%`],
-    ['run', 'text-stat-spd', 'stat.moveVelocity', `+${Math.round(a.agility * 2)}%`],
   ]);
   return (
     <div className="fighter menu-col">
@@ -78,7 +84,8 @@ export const Inventory = ({ onClose }) => {
   const actOn = (name) => {
     if (name === CRATE) return { label: t('crate.open'), run: openCrates };
     if (getItemSlot(name)) return { label: t('gear.wear'), run: () => wear(name) };
-    if (isConsumable(name)) return { label: t('gear.use'), run: () => consume(name) };
+    // The refusal is the button's own words: a notice would wait under the menu until it closed.
+    if (isConsumable(name)) return { label: t(wasted(name) ? 'deny.alreadyFull' : 'gear.use'), run: () => consume(name), off: wasted(name) };
     if (idForBlock(name) !== null) return { label: t('gear.build'), run: () => build(name) };
     return null;
   };
@@ -143,7 +150,7 @@ export const Inventory = ({ onClose }) => {
                 {act && <Button variant={act.off ? 'secondary' : 'primary'} className="w-full mt-1" data-testid="item-act" onClick={act.run}>{act.label}</Button>}
                 {also && <Button variant="secondary" className="w-full" onClick={also.run}>{also.label}</Button>}
               </ItemLook>
-            ) : <Panel variant="inset" className="look text-text-muted"><Icon name="backpack" size={44} className="opacity-40" /><p className="look-text text-text-muted">{t(touch ? 'gear.hintTouch' : 'gear.hint')}</p></Panel>}
+            ) : <Panel variant="inset" className="look text-text-muted"><Icon name="backpack" size={44} className="opacity-40" /><p className="look-text text-text-muted">{t('gear.hint')}</p></Panel>}
           </div>
           <Fighter equipment={equipment} />
           <div className="coins" aria-label={t('gear.coins', { n: coins })}><Coin size={26} />{coins}</div>

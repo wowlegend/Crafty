@@ -35,6 +35,8 @@ export function sanitizeSettings(raw) {
   // A sanitizer that inherits from the attacker is the opposite of a sanitizer.
   const has = (k) => Object.prototype.hasOwnProperty.call(raw, k);
   if (has('masterMuted')) out.masterMuted = !!raw.masterMuted;
+  // Kept only as the player's own say: absent, the game follows the device's preference.
+  if (has('reducedMotion') && typeof raw.reducedMotion === 'boolean') out.reducedMotion = raw.reducedMotion;
   // The frame cap is a CHOICE of two, never a number to clamp: 60 or 0 (unlimited). Anything else is dropped.
   if (has('frameCap') && (raw.frameCap === 0 || raw.frameCap === 60)) out.frameCap = raw.frameCap;
   if (has('locale') && LOCALES.has(raw.locale)) out.locale = raw.locale;
@@ -73,6 +75,7 @@ const pick = (state) => ({
   // OS preference into the player's own setting, and they would find their juice dial at zero next
   // session with the OS preference long since turned off.
   juiceIntensity: state.juiceIntensityChoice,
+  reducedMotion: state.reducedMotionChoice,
   sfxVolume: state.sfxVolume,
   musicVolume: state.musicVolume,
   masterMuted: state.masterMuted,
@@ -82,7 +85,7 @@ const pick = (state) => ({
 });
 
 const sameSettings = (a, b) =>
-  a.juiceIntensity === b.juiceIntensity && a.sfxVolume === b.sfxVolume &&
+  a.juiceIntensity === b.juiceIntensity && a.reducedMotion === b.reducedMotion && a.sfxVolume === b.sfxVolume &&
   a.musicVolume === b.musicVolume && a.masterMuted === b.masterMuted &&
   a.lookSensitivity === b.lookSensitivity && a.frameCap === b.frameCap && a.locale === b.locale;
 
@@ -99,6 +102,8 @@ export function initSettingsPersistence(store, isCapture, storage = (typeof loca
   // The saved juice is the player's CHOICE (pick, below, persists juiceIntensityChoice), so it restores the choice as well
   // as the value in effect: the next save of any dial reads the choice.
   if (Object.prototype.hasOwnProperty.call(loaded, 'juiceIntensity')) loaded.juiceIntensityChoice = loaded.juiceIntensity;
+  if (Object.prototype.hasOwnProperty.call(loaded, 'reducedMotion')) loaded.reducedMotionChoice = loaded.reducedMotion;
+  if (loaded.reducedMotion) loaded.juiceIntensity = 0;
   // The locale goes through setLocale, which fetches the Chinese lines before it flips: a raw write would show their
   // keys until the fetch, and would leave <html lang> behind.
   const { locale, ...dials } = loaded;

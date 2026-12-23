@@ -236,7 +236,7 @@ button.act.cut { position: absolute; }
 .earned small { font-size: 15px; letter-spacing: 0.04em; opacity: 0.85; }
 .earned p { margin-top: 8px; font-size: 18px; line-height: 1.35; text-wrap: pretty; }
 .hud:is([data-hud='phone'], [data-hud='short']) .earned { padding: 12px 22px 16px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned h3 { font-size: 25px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned p { font-size: 16px; }
-.hud[data-hud='short'] .earned { top: 17%; width: min(420px, calc(100vw - 420px)); }
+.hud[data-hud='short'] .earned { top: 15%; width: min(420px, calc(100vw - 420px)); }
 
 /* ── First steps: the keys a new player needs, once ── */
 .keys-card { position: absolute; left: 50%; bottom: calc(var(--b) + 116px); transform: translateX(-50%); display: flex; align-items: center; gap: 20px; white-space: nowrap; font-size: 17px; line-height: 1; }
@@ -294,11 +294,10 @@ button.act.cut { position: absolute; }
 [data-touch-layer]:has([data-testid='touch-dodge']:active) [data-testid='touch-dodge-glyph'],
 [data-touch-layer]:has([data-testid='touch-jump']:active) [data-testid='touch-jump-glyph'] { transform: scale(0.92); background-color: rgb(var(--ui-text) / 0.24); }
 
-@media (prefers-reduced-motion: reduce) {
-  .vital-low .vital-track, .minimap-orb, .sight-armed, .act, .belt-name { animation: none !important; }
-  .belt-name { display: none; }
-  .vital-fill, .vital-lost, .fire-lit, .foe-line > i, .boss-line > i, .belt-slot, .belt-thread > i, .sight-cross, .tb { transition: none; }
-}
+/* Reduced Motion, the device's or the player's own (ui/MotionProvider.jsx) */
+[data-calm] :is(.vital-low .vital-track, .minimap-orb, .sight-armed, .act, .purse-pop, .catch, .earned) { animation: none !important; }
+[data-calm] .belt-name { display: none; }
+[data-calm] :is(.vital-fill, .vital-lost, .fire-lit, .foe-line > i, .boss-line > i, .belt-slot, .belt-thread > i, .sight-cross, .tb) { transition: none; }
 .objective > span { display: inline-block; }
 .objective > span::first-letter { text-transform: uppercase; }
 .belt-spell .spell-ring { background: radial-gradient(circle at 50% 120%, rgb(var(--spell) / 0.5), transparent 68%), rgb(var(--ui-ink) / 0.6); }

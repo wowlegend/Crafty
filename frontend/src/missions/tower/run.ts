@@ -479,7 +479,7 @@ export function makeTower(deps: MissionDeps<TowerGame> & { mobs(): Keeper[]; rem
         placed = true;
         const maxHealth = SLABBACK.health + SLABBACK.perLevel * Math.max(1, getState().level || 1);
         const copy = inHall[0].copy, at = toCopy(copy, { ...KEEPER, n: copy === 'up' ? ROOMS.hall.n[1] : 0 });
-        kit.place('moss_brute', at, { keeper: true, missionBody: true, missionAsleep: true, crusted: true, health: Math.min(hurt, maxHealth), maxHealth, npcName: 'The Slabback', staggerUntil: t + 1500, speed: 1.5, missionStandoff: SLABBACK.standsM });
+        kit.place('moss_brute', at, { keeper: true, missionBody: true, missionAsleep: true, crusted: true, health: Math.min(hurt, maxHealth), maxHealth, npcName: 'The Slabback', nameKey: 'mission.tower.card.keeper', staggerUntil: t + 1500, speed: 1.5, missionStandoff: SLABBACK.standsM });
         overUntil = 0;
       }
     },
