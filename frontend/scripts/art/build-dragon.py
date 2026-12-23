@@ -35,11 +35,13 @@ FEET_Z = -0.8
 SEGMENTS = 2
 
 LOOK = {
-    # Sooty indigo scales with a violet sheen on top, a dusk-violet belly of plates, wing skin the colour of a bruise
-    # that the game's phase light shows through, ash-pale horns and claws of black glass, violet eyes (the box dragon's
-    # phase-one eye colour) and embers in the throat.
-    'scale': '#2E2A55', 'scale_dark': '#1E1B3A', 'belly': '#5A4E7E', 'membrane': '#4A2A70', 'spar': '#262247',
-    'horn': '#BDB3A2', 'claw': '#16121F', 'spike': '#3B3466', 'socket': '#0C0A14', 'tooth': '#E6DFCF',
+    # Dusk-indigo scales with a violet sheen on top, a lavender belly of plates, wing skin the colour of a bruise that
+    # the game's phase light shows through, ash-pale horns and claws of black glass, violet eyes (the box dragon's
+    # phase-one eye colour) and embers in the throat. Dark, but not black: the boss fight's light is a dim red key and
+    # fill (render/mood.js, the obsidian state), and a scale that reflects 2% of it draws as a hole in the sky.
+    # tests/render/dragonModel.test.js holds the body's mean reflectance to a floor.
+    'scale': '#4B4488', 'scale_dark': '#352F63', 'belly': '#8676B4', 'membrane': '#6E3EA6', 'spar': '#3D366E',
+    'horn': '#BDB3A2', 'claw': '#241D33', 'spike': '#5A4E92', 'socket': '#0C0A14', 'tooth': '#E6DFCF',
     'glow': '#C084FC', 'ember': '#FF7A2A',
 }
 
