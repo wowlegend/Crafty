@@ -27,6 +27,7 @@ export function GlowLamp({ at, lamp = 0, color = SEA_GLOW }) {
 }
 
 // A blade of light, bright at the prize and gone at its end, seen from both sides.
+const GOLDEN = { ...GILT, glow: '#FFC24A', glowing: 1.1 };
 const SHAFT = new THREE.BufferGeometry();
 SHAFT.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.17, 1.5, 0, 0.17, 1.5, 0], 3));
 SHAFT.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0, 0, 0, 0, 0, 0], 3));
@@ -77,7 +78,10 @@ export function Chest({ at, yaw = 0, open, glow, prize = null }) {
         <Lid position={[0, 0.02, 0.47]} length={1.28} r={0.46} look={OAK} />
         {[-0.5, 0, 0.5].map((x) => <Lid key={x} position={[x, 0.02, 0.47]} length={0.13} r={0.49} look={BRONZE} />)}
         <Block position={[0, 0.02, 0.98]} size={[0.3, 0.34, 0.09]} look={GILT} />
+        {/* the lid's own underside: open, it is what faces the player */}
+        <Block position={[0, 0.04, 0.47]} size={[1.24, 0.05, 0.88]} look={OAK} />
       </group>
+      {open && <Block position={[0, 0.4, 0]} size={[1.08, 0.03, 0.74]} look={GOLDEN} />}
       {open && !was.current && prize && <Prize glow={glow}>{prize}</Prize>}
       {!open && <Glow position={[0, 1.15, 0]} size={0.2} color={glow} intensity={2.4} />}
       {!open && <PooledLight position={[0, 1.3, 0]} intensity={2.2} distance={9} color={glow} />}

@@ -28,6 +28,8 @@ import { MissionScene } from './scene.jsx';
 
 /** How near a mission's ground the player is when it wakes, and how far when it rests, metres from its middle. */
 const WAKE_M = 80;
+/** The longest one stay in a mission keeps the day: past it, whoever lives there has their nights back. */
+const HOLD_DAY_MS = 12 * 60 * 1000;
 const REST_M = 105;
 const TICK_MS = 250;
 
@@ -37,6 +39,7 @@ export function makeMissions(deps) {
   /** @type {import('./types.ts').MissionRun[]} */
   const all = Object.values(missionRuns());
   const { getState, setState } = deps;
+  let heldFrom = null; // since when the day has waited
   const sunstone = makeSunstone(deps, () => all);
   const again = makeRematches(deps, () => all);
   rematches.beaten = again.beaten;
@@ -73,11 +76,16 @@ export function makeMissions(deps) {
     ward: wardHere,
     fills: builtAt,
     /** The day waits for whoever is inside a mission: a first dusk comes four minutes into play, and the horde goes for the
-     *  Hearth. Only while everyone is, and never the night. */
+     *  Hearth. Only while everyone is, never the night, and no longer than HOLD_DAY_MS at a time. */
     holdsDay() {
       const s = getState();
-      if (!s.missionHere || s.isDay === false) return false;
-      return players().every((p) => all.some((run) => { const r = run.record?.(), c = run.middle(); return r?.seen && !r.done && c && Math.hypot(p.x - c.x, p.z - c.z) < (run.wake ?? WAKE_M); }));
+      const waits = !!s.missionHere && s.isDay !== false && players().every((p) => all.some((run) => {
+        const r = run.record?.(), c = run.middle();
+        return r?.seen && !r.done && c && (run.inside ? run.inside(p) : Math.hypot(p.x - c.x, p.z - c.z) < (run.wake ?? WAKE_M));
+      }));
+      if (!waits) { heldFrom = null; return false; }
+      heldFrom ??= deps.now();
+      return deps.now() - heldFrom < HOLD_DAY_MS;
     },
     aimsPast(at, dir, hit, blocks) {
       // A block the player set down is theirs to mine, whatever stands behind it.

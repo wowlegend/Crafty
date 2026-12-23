@@ -17,7 +17,7 @@ import { strength } from '../rematch.ts';
 import { rematches } from '../live.js';
 import { announce, makeEar } from '../calls.ts';
 import { makeGuide } from '../guide.ts';
-import { film } from '../shot.ts';
+import { film, unveil } from '../shot.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 
@@ -154,11 +154,11 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
   };
 
   /** Whether this browser's player is down in the rooms. */
-  const inHall = () => { const m = me(), p = local(m.x, m.y, m.z); return near(m, 60) && p.h < LAND_H - 6 && p.z < -8; };
+  const inHall = (/** @type {{ x: number, y: number, z: number }} */ m = me()) => { const p = local(m.x, m.y, m.z); return near(m, 60) && p.h < LAND_H - 6 && p.z < -8; };
 
   function happened(event) {
     if (event === 'seen') card('mission.bell.card.seen');
-    if (event === 'power') { pay(REWARD.power); sound('missionWon', POWER_CHEST); card('mission.bell.card.power'); }
+    if (event === 'power') { pay(REWARD.power); sound('missionWon', POWER_CHEST); card('mission.bell.card.power'); if (inHall()) film(unveil(world, POWER_CHEST, 'mission.bell.card.power', -Math.PI / 2)); }
     if (event === 'tolled') {
       rungAt.great = now();
       sound('greatBell', GREAT_BELL.at, 1, 120);
@@ -178,7 +178,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
       }
     }
     if (event === 'warden') { pay(REWARD.warden); sound('gateOpen', { x: 0.5, h: 2, z: HALL_Z - 10 }, 1, 60); say('mission.bell.said.gate'); }
-    if (event === 'done') { pay(REWARD.treasure); sound('missionWon', TREASURE); card('mission.bell.card.done'); }
+    if (event === 'done') { pay(REWARD.treasure); sound('missionWon', TREASURE); card('mission.bell.card.done'); if (inHall()) film(unveil(world, TREASURE, 'mission.bell.card.done')); }
   }
 
   /** The living guardians of this mission. */
@@ -339,6 +339,7 @@ export function makeBell({ getState, setState, methods, sites, mobs, remove, now
     id, fx, rematch, ask, changed, site, world, local, record, dug, toll,
     face: () => face ?? target(),
     rungAt: (key) => rungAt[key],
+    inside: inHall,
     middle: () => { const s = site(); return s ? world({ x: 0, h: 0, z: -18 }) : null; },
     /** What to do next, as a line key, or null when the mission is over. */
     goal: () => (chestNear() ? 'mission.open' : objective(record(), dug())),

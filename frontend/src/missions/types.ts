@@ -44,6 +44,8 @@ export interface CompassMark extends Flat { key: string; hideWithin?: number }
 /** A mission's run: what missions.js asks of it. Only what it needs, past the first three. */
 export interface MissionRun {
   id: string;
+  /** Whether a player at `p` (world) is in its rooms, where it has any. */
+  inside?(p: Point): boolean;
   /** The middle of its ground, or null in a world without it. */
   middle(): Flat | null;
   /** Its story so far, made safe. */
@@ -148,6 +150,7 @@ export interface MissionKit<Story, Site> {
   hearOfIt(ms?: number): void;
   announce(): void;
   film(cuts: { from: Spot; to?: Spot; look: Spot; lookTo?: Spot; ms: number; title?: string }[]): void;
+  unveil(at: Spot, title: string, yaw?: number): void;
   mark(at: CompassMark, goal: string | null, where: (goal: string) => { x: number; z: number } | null, m?: number): CompassMark | null;
   /** False when the story does not move for it. */
   ask(event: string, arg?: unknown): boolean;
