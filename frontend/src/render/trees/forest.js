@@ -14,7 +14,7 @@ const NATURE = {
   sapling: [0.7, 1.35, 0.08, 0.7], great: [0.95, 1.1, 0.01, 0.2],
 };
 /** Roughly how tall and how wide a kind stands, for the first look at whether it can be seen (growTree.js measures the rest). */
-const SPAN = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.2], snowpine: [15.2, 4.2], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 4.8], snag: [8.2, 4.2], sapling: [4.1, 1.8], great: [34.6, 18.4] };
+const SPAN = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.5], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], great: [34.6, 18.4] };
 
 const frac = (v) => v - Math.floor(v);
 /** The n-th draw from a tree's seed. */
