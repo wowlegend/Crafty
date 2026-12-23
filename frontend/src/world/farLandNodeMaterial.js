@@ -115,7 +115,9 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
   material.colorNode = vec4(landGradeNode(mix(dry, waterColour, wet), live.mood), 1);
   const lit = mix(mix(paint.normal, paint.roofed.normal, roofed), ripple, wet);
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(lit, 0)).xyz);
-  material.aoNode = mix(openness, float(1), wet);
+  // In shade the only light is the sky's. More of it comes from the side away from the hill, so the shape still turns.
+  const fill = normalize(vec3(live.keyDir.x.negate().mul(0.5), 0.9, live.keyDir.z.negate().mul(0.5)));
+  material.aoNode = mix(openness.mul(dot(lit, fill).mul(0.75).add(0.42)), float(1), wet);
   const cloud = cloudShadeNode(vWorld, live.sunDir, windTime, live.cover);
   material.receivedShadowNode = Fn(([shadow]) => shadow.mul(cloud).mul(land.key).mul(mix(treeShade, float(1), wet)));
   material.overWater = (rgb) => {
