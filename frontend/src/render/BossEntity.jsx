@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { PooledLight } from './lightPool.jsx';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
-import { bossEmissiveIntensity, OUTLINE } from './characterStyle';
+import { bossEmissiveIntensity, dragonEdge, OUTLINE } from './characterStyle';
 import { TIERS } from './quality';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { bossTierStats, tierDamage } from '../game/bossTier.js';
@@ -623,7 +623,8 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     // pass through was dimmer than the surface it should only graze.
     const plateEmissive = bossEmissiveIntensity('plate', bossPhase, isFlashing);
     const membraneEmissive = bossEmissiveIntensity('membrane', bossPhase, isFlashing);
-    const eyeColor = isFlashing ? "#ffffff" : (bossPhase === 2 ? "#f43f5e" : (bossPhase === 1 ? "#fbbf24" : "#c084fc"));
+    const edgeColor = dragonEdge(bossPhase).color;
+    const eyeColor = isFlashing ? "#ffffff" : edgeColor;
 
     return (
         <group name="crafty:dragon-chunk">
@@ -634,7 +635,8 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                         gltf={model.gltf}
                         outline={!!charOutline}
                         flashing={isFlashing}
-                        phaseColor={phase.color}
+                        edgeColor={edgeColor}
+                        bossPhase={bossPhase}
                         glowColor={BOSS_CONFIG.secondaryColor}
                         glowIntensity={HEAD_REST_GLOW}
                         headMatRef={headMatRef}

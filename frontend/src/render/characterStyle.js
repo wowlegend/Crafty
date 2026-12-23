@@ -125,3 +125,14 @@ export function bossEmissiveIntensity(kind, bossPhase, isFlashing = false) {
   const i = Math.min(band.length - 1, Math.max(0, Math.floor(Number(bossPhase) || 0)));
   return band[i];
 }
+
+// The Shadow Dragon's edge light, per fight phase: its eyes' colour, at a strength that draws its outline against the
+// boss fight's near-black sky at any hour (render/mood.js: the obsidian state replaces the clock's light, so a dark body
+// lit by its own phase colour vanished at noon as at midnight). A downed dragon's edge burns brighter: the window to
+// strike reads from across the arena. tests/render/dragonEdge.test.js holds the contrast.
+export const DRAGON_EDGE = Object.freeze({ colors: Object.freeze(['#c084fc', '#fbbf24', '#f43f5e']), strength: 0.9, downed: 1.5 });
+
+export function dragonEdge(bossPhase, downed = false) {
+  const i = Math.min(DRAGON_EDGE.colors.length - 1, Math.max(0, Math.floor(Number(bossPhase) || 0)));
+  return { color: DRAGON_EDGE.colors[i], strength: downed ? DRAGON_EDGE.downed : DRAGON_EDGE.strength };
+}
