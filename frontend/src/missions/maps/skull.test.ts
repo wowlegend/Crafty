@@ -1,15 +1,28 @@
 import { expect, it } from 'vitest';
 import * as THREE from 'three';
-import { skullFace } from './skull.ts';
+import { face, skullShapes, solid as walked } from './skull.ts';
+import { makeShapesAhead } from '../pieces.tsx';
 
-const mesh = (cell: number, side: THREE.Side) => { const m = new THREE.Mesh(skullFace(cell), new THREE.MeshBasicMaterial({ side })); m.updateMatrixWorld(); return m; };
+const mesh = (side: THREE.Side) => { const m = new THREE.Mesh(walked.whole(), new THREE.MeshBasicMaterial({ side })); m.updateMatrixWorld(); return m; };
 const cast = (m: THREE.Mesh, from: [number, number, number], to: [number, number, number]) => {
   const a = new THREE.Vector3(...from), d = new THREE.Vector3(...to).sub(a);
   return new THREE.Raycaster(a, d.clone().normalize(), 0, d.length()).intersectObject(m)[0]?.distance ?? null;
 };
 
+it('is made a little at a time before anybody is near, and once', () => {
+  const idle: (() => void)[] = [];
+  makeShapesAhead(skullShapes, (work) => idle.push(work));
+  let slices = 0;
+  while (idle.length) { idle.shift()!(); slices++; }
+  expect(slices, 'whole, it stops the game for a third of a second').toBeGreaterThan(150);
+  expect([face.slice(), walked.slice()], 'nothing is left for whoever comes near').toEqual([true, true]);
+  const g = face.whole();
+  expect(face.whole()).toBe(g);
+  expect(g.index!.count).toBeGreaterThan(50000);
+});
+
 it('from the crown of the rock the skull is seen before it is walked into, and the way through its mouth is clear', () => {
-  const drawn = mesh(1, THREE.FrontSide), solid = mesh(1, THREE.DoubleSide);
+  const drawn = mesh(THREE.FrontSide), solid = mesh(THREE.DoubleSide);
   // The crown is 30 m over the sea and the forehead 34.8: eyes at 31.6, looking and walking out toward the water.
   for (let x = -9; x <= 9; x += 1.5) for (const y of [30.8, 31.6, 32.6]) {
     const seen = cast(drawn, [x, y, -8], [x, y, 14]), met = cast(solid, [x, y, -8], [x, y, 14]);

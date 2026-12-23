@@ -48,15 +48,24 @@ function field(px: number, y: number, z: number) {
 
 const LO: P = [-17, 10.6, -1], HI: P = [17, 36, 17.5];
 
-/** The face as a mesh of cells `cell` metres wide, with `color` baked in: pale bone, dark where the light does not reach. */
-export function skullFace(cell = 0.5): THREE.BufferGeometry {
+/** Places worked out before it stops for breath: about three milliseconds. */
+const BREATH = 1000;
+
+/** The face as a mesh of cells `cell` metres wide, with `color` baked in: pale bone, dark where the light does not reach. In slices:
+ *  whole, it is a third of a second. */
+function* build(cell: number): Generator<void, THREE.BufferGeometry> {
+  let worked = 0;
   const n = [0, 1, 2].map((i) => Math.ceil((HI[i] - LO[i]) / cell) + 1), at = (i: number, j: number, k: number) => i + n[0] * (j + n[1] * k);
   const f = new Float32Array(n[0] * n[1] * n[2]);
-  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) f[at(i, j, k)] = field(LO[0] + i * cell, LO[1] + j * cell, LO[2] + k * cell);
+  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) {
+    for (let i = 0; i < n[0]; i++) f[at(i, j, k)] = field(LO[0] + i * cell, LO[1] + j * cell, LO[2] + k * cell);
+    if ((worked += n[0]) > BREATH) { worked = 0; yield; }
+  }
   const slot = new Int32Array(f.length).fill(-1), pos: number[] = [], index: number[] = [];
   const corners = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]];
   const edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
   for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
+    if (++worked > BREATH / 2) { worked = 0; yield; }
     const v = corners.map(([a, b, c]) => f[at(i + a, j + b, k + c)]);
     let x = 0, y = 0, z = 0, m = 0;
     for (const [a, b] of edges) {
@@ -72,7 +81,7 @@ export function skullFace(cell = 0.5): THREE.BufferGeometry {
     if (a < 0 || b < 0 || c < 0 || d < 0) return;
     if (flip) index.push(a, c, b, a, d, c); else index.push(a, b, c, a, c, d);
   };
-  for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) {
+  for (let k = 1; k < n[2] - 1; k++, yield) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) {
     const s = f[at(i, j, k)] < 0;
     if (s !== f[at(i + 1, j, k)] < 0) quad(slot[at(i, j - 1, k - 1)], slot[at(i, j, k - 1)], slot[at(i, j, k)], slot[at(i, j - 1, k)], !s);
     if (s !== f[at(i, j + 1, k)] < 0) quad(slot[at(i - 1, j, k - 1)], slot[at(i - 1, j, k)], slot[at(i, j, k)], slot[at(i, j, k - 1)], !s);
@@ -82,6 +91,7 @@ export function skullFace(cell = 0.5): THREE.BufferGeometry {
   const bone = new THREE.Color('#F2E6C8'), deep = new THREE.Color('#3B2F2A'), stain = new THREE.Color('#A8946C'), moss = new THREE.Color('#7F9A54'), c = new THREE.Color();
   const e = cell * 0.4, u = new THREE.Vector3();
   for (let i = 0; i < count; i++) {
+    if ((worked += 8) > BREATH) { worked = 0; yield; }
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
     u.set(field(x + e, y, z) - field(x - e, y, z), field(x, y + e, z) - field(x, y - e, z), field(x, y, z + e) - field(x, y, z - e)).normalize().toArray(nor, i * 3);
     // How open a place is: how fast the clay falls away from it, two metres out.
@@ -100,3 +110,15 @@ export function skullFace(cell = 0.5): THREE.BufferGeometry {
   g.setIndex(index);
   return g;
 }
+
+/** One made once and kept: `slice` works a little more of it and says whether it is done, `whole` finishes it now. */
+function kept(cell: number) {
+  const work = build(cell);
+  let made: THREE.BufferGeometry | null = null;
+  const slice = () => { if (!made) { const step = work.next(); if (step.done) made = step.value; } return !!made; };
+  return { slice, whole(): THREE.BufferGeometry { while (!slice()); return made!; } };
+}
+/** The face as it is drawn, and as it is walked into. */
+export const face = kept(0.5), solid = kept(1);
+/** Both, for whoever makes them before anybody is near (pieces.tsx makeShapesAhead). */
+export const skullShapes = [face.slice, solid.slice];
