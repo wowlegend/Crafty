@@ -36,6 +36,12 @@ import { openSession } from './_webdriver.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 export const delay = (ms) => new Promise((r) => { setTimeout(r, ms); });
+/** `ask` again while the simulator says that it ran out of time over it: six times, ten seconds between. */
+async function patiently(ask) {
+  for (let i = 1; ; i++) {
+    try { return await ask(); } catch (e) { if (i === 6) throw e; await delay(10000); }
+  }
+}
 const PORT = probePort(import.meta.url), DRIVER_PORT = PORT + 100;
 const BUILD = resolve(arg('build', 'build')), OUT = resolve(arg('out', join(tmpdir(), 'safari-out')));
 export const URL_ = `http://127.0.0.1:${PORT}/${arg('query', '') && `?${arg('query', '')}`}`;
@@ -151,17 +157,20 @@ const simulator = (family, wanted) => async (say) => {
     say(`starting ${kind.name}, ${ios.name}`);
     await run('xcrun', ['simctl', 'boot', udid], 90000);
     await run('xcrun', ['simctl', 'bootstatus', udid, '-b'], 240000);
+    // Booted is not ready: for its first minutes a phone can let an ask run out of its own time ("NSPOSIXErrorDomain, code=60").
+    await patiently(() => run('xcrun', ['simctl', 'launch', udid, 'com.apple.mobilesafari'], 90000));
     ({ driver, noDriver } = await tryDriver({
       command: 'safaridriver', args: ['-p', String(DRIVER_PORT)], port: DRIVER_PORT, openMs: 90000,
       capabilities: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': udid, pageLoadStrategy: 'none' },
     }));
   } catch (e) { await close(); throw e; }
-  const byName = () => run('xcrun', ['simctl', 'openurl', udid, URL_], 60000);
+  const openUrl = (url) => patiently(() => run('xcrun', ['simctl', 'openurl', udid, url], 60000));
+  const byName = () => openUrl(URL_);
   return {
     system: `${kind.name} simulator, ${ios.name}`, simulator: true, driver, noDriver, hands: 'touch', close,
     go: () => goBy(driver, byName), again: byName, udid,
     /** Another page in a tab of its own, or another app in front: the game goes on behind it, or does not. */
-    open: (url) => run('xcrun', ['simctl', 'openurl', udid, url], 60000), launch: (app) => run('xcrun', ['simctl', 'launch', udid, app], 60000),
+    open: openUrl, launch: (app) => run('xcrun', ['simctl', 'launch', udid, app], 60000),
     picture: (file) => run('xcrun', ['simctl', 'io', udid, 'screenshot', file], 40000),
     /** On its side, as it is held to play. Only the Simulator's own menu can turn it. */
     async sideways(way = 'sideways') {
