@@ -1328,6 +1328,7 @@ export const Player = ({ isWorldBuilt }) => {
           moveB: isLocked && input.moveB,
           moveL: isLocked && input.moveL,
           moveR: isLocked && input.moveR,
+          stick: isLocked ? input.stick : null,
         });
 
         cancelHeavy(); // a dodge drops a heavy's charge

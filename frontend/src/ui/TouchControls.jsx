@@ -5,14 +5,14 @@ import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
 import { useActiveInput } from '../input/useActiveInput';
 import { useSpellAnchorRight } from '../input/useSpellAnchor';
-import { setIntent, setActive, getInput } from '../input/inputState';
+import { setIntent, setStick, setActive, getInput } from '../input/inputState';
 import { aspectRing, fanLayout, fanItemStyle, fanOpenerStyle, ASPECT_ROW_BOTTOM, SPELL_ROW_BOTTOM, TAP_HOLD_MS } from '../input/aspectWheel';
 import { makeIntentHold, makePointerClaim } from '../input/touchHold';
 import { cancelHeavy } from '../game/heavyAttack';
 import { SPELL_ORDER, spellLabelKey } from '../input/spellPicker';
 import { makeTouchRouter } from '../input/touchMath';
 import { ownsTouch } from '../input/touchOwnership';
-import { handleTouchMove, handleTouchEnd, MOVE_KEYS } from '../input/touchHandlers';
+import { handleTouchMove, handleTouchEnd } from '../input/touchHandlers';
 import { onTap } from '../input/touchTap.ts';
 import TouchControlsSurface from './TouchControlsSurface';
 import { coveringSurfaceUp } from './panelState.js';
@@ -27,7 +27,7 @@ import { GuardPad } from './touch/GuardPad.tsx';
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Capture-safe + desktop-inert
  * BY CONSTRUCTION: under capture it renders the static surface only for a fixture that asks for it
- * (getCaptureOpts().showTouch); in play, only on touch devices. It writes ONLY through setIntent / setActive /
+ * (getCaptureOpts().showTouch); in play, only on touch devices. It writes ONLY through setIntent / setStick / setActive /
  * store.performVerb -- NEVER reads the browser pointer-lock element (single-active-authority) and
  * NEVER setState per move (Game-Loop-Isolation, trap-6). The visible glyphs live in
  * <TouchControlsSurface> (pointerEvents:none); the transparent data-touch-btn hit-areas, aligned to
@@ -174,7 +174,7 @@ function TouchControlsLive({ talentsOpen, otherPanelOpen, onOpenTalents }) {
     };
     const onMove = (e) => {
       if (!touchFocusOpen()) return; // focus gate: let panel scroll / native touch through
-      const n = handleTouchMove(router, e.changedTouches, { camera: camera(), setIntent, sensitivity: useGameStore.getState().lookSensitivity ?? 1 });
+      const n = handleTouchMove(router, e.changedTouches, { camera: camera(), setStick, sensitivity: useGameStore.getState().lookSensitivity ?? 1 });
       e.preventDefault();
       // The move INTENTS are written every event inside handleTouchMove; this only nudges the drawn knob, and only when
       // the move thumb is in this batch (n is null on a look-only event -> the held stick is not recentred).
@@ -189,7 +189,7 @@ function TouchControlsLive({ talentsOpen, otherPanelOpen, onOpenTalents }) {
     const onEnd = (e) => {
       // Cleanup runs UNCONDITIONALLY and before any gate: a touch that ends after the gate closed (a panel
       // opened mid-drag) must still clear its intents, or the player keeps walking with no finger down.
-      const thumbLifted = handleTouchEnd(router, e.changedTouches, { setIntent });
+      const thumbLifted = handleTouchEnd(router, e.changedTouches, { setStick });
       // preventDefault, however, is ONLY for touches we actually own. This handler used to be bound to the
       // root layer, which never saw a menu touch, so an unconditional preventDefault here was harmless.
       // Bound to `window` (X3) it sees every touchend in the app — and it suppressed the synthesized click
@@ -219,7 +219,7 @@ function TouchControlsLive({ talentsOpen, otherPanelOpen, onOpenTalents }) {
       window.removeEventListener('touchend', onEnd);
       window.removeEventListener('touchcancel', onEnd);
       cancelAnimationFrame(nubRafRef.current);
-      for (const k of MOVE_KEYS) setIntent(k, false); // clear on unmount
+      setStick(0, 0); // clear on unmount
       setActive(false); // relinquish the active gate so it never stays stuck with no touch surface
     };
   }, []);
