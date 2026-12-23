@@ -10,6 +10,7 @@ import { useT } from '../../i18n/i18n.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { lastPlayedText } from '../lastPlayed.ts';
+import { worldName } from '../worldName.ts';
 import { goToWorld } from '../../game/worldSwitch.ts';
 import { net } from '../../net/role.ts';
 import { recoverFromContextLoss } from '../../game/contextRecovery.ts';
@@ -21,11 +22,14 @@ import { TitleBackdrop } from './TitleBackdrop.tsx';
 
 /** The line under Continue: the world's name, its level, and when it was last saved in play. */
 function continueCaption(world: NonNullable<GameState['continueWorld']>, t: ReturnType<typeof useT>, locale: string) {
-  const parts = [world.name, t('menu.level', { n: world.level })];
+  const parts = [worldName(world, locale), t('menu.level', { n: world.level })];
   const when = lastPlayedText(world.savedAt, Date.now(), locale);
   if (when) parts.push(t('menu.lastPlayed', { when }));
   return parts.filter(Boolean).join(' · ');
 }
+
+/** Leave for another world, or say why the browser would not. */
+const go = (note: Parameters<typeof goToWorld>[0]) => { const refused = goToWorld(note); if (refused) useGameStore.setState({ titleNotice: refused }); };
 
 /** The page shows a friend's world. */
 const visiting = () => !!net.save;
@@ -44,8 +48,10 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   const locale = useGameStore((s) => s.locale);
   const world = useGameStore((s) => s.continueWorld);
   const held = useGameStore((s) => s.bootHeld);
+  const notice = useGameStore((s) => s.titleNotice);
   const built = useGameStore((s) => s.isSpawnChunkLoaded);
-  // Graphics lost behind the title (a phone short of memory): there is no game to lose, so the page recovers by itself when the browser has not. Once a tab, or a phone that loses it every time would loop.
+  // Graphics lost behind the title (a phone short of memory): there is no game to lose, so the page recovers by itself when
+  // the browser has not. Once a tab, or a phone that loses it every time would loop.
   const lost = useGameStore((s) => s.isWebGLContextLost);
   useEffect(() => {
     if (!lost) return undefined;
@@ -91,14 +97,15 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
             {world && <p data-testid="title-continue-meta" className="title-note">{continueCaption(world, t, locale)}</p>}
             {/* The boot did not open the newest world (game/worldBoot.js bootHeld): the title says why. */}
             {!world && held && (
-              <p data-testid="title-held" className="title-note">{t(held.reason === 'stopped' ? 'menu.heldStopped' : 'menu.heldUnreadable', { name: held.name ?? '' })}</p>
+              <p data-testid="title-held" className="title-note">{t(held.reason === 'stopped' ? 'menu.heldStopped' : 'menu.heldUnreadable', { name: worldName(held, locale) })}</p>
             )}
           </div>
-          {!world && held?.reason === 'stopped' && <Line icon="replay" onClick={() => goToWorld({ world: held.id })} data-testid="title-held-retry">{t('menu.openAnyway')}</Line>}
-          {world && <Line icon="seed" onClick={() => goToWorld({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
+          {!world && held?.reason === 'stopped' && <Line icon="replay" onClick={() => go({ world: held.id })} data-testid="title-held-retry">{t('menu.openAnyway')}</Line>}
+          {world && <Line icon="seed" onClick={() => go({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
           {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>
           <Line icon="settings" onClick={() => onOpen('settings')} data-testid="title-settings">{t('ui.settings')}</Line>
+          {notice && <p role="alert" data-testid="title-notice" className="title-note">{t(notice)}</p>}
         </m.nav>
       </div>
       <div className="title-corner">

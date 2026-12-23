@@ -10,11 +10,11 @@ describe('the Sunken Bell: its record', () => {
   it('the told order ends it, each step asking for the next', () => {
     const goals = [];
     let s = { ...FRESH };
-    for (const [e, a] of [['seen'], ['ring', 'mid'], ['ring', 'low'], ['ring', 'high'], ['power'], ['toll'], ['warden'], ['treasure']]) {
-      goals.push(objective(s));
+    for (const [e, a, inShaft] of [['seen'], ['ring', 'mid'], ['ring', 'low'], ['ring', 'high'], ['power', null, true], ['toll'], ['warden'], ['treasure']]) {
+      goals.push(objective(s, inShaft, inShaft));
       s = step(s, e, a);
     }
-    expect(goals).toEqual(['dig', 'ring', 'bars', 'plug', 'plug', 'toll', 'warden', 'treasure'].map((k) => `mission.bell.go.${k}`));
+    expect(goals).toEqual(['dig', 'ring', 'bars', 'plug', 'rise', 'toll', 'warden', 'treasure'].map((k) => `mission.bell.go.${k}`));
     expect(objective(s)).toBe(null);
     expect(s.done).toBe(true);
   });
@@ -35,6 +35,16 @@ describe('the Sunken Bell: its record', () => {
       expect(objective(s) === null, JSON.stringify(s)).toBe(s.done);
       expect(sanitize(JSON.parse(JSON.stringify(s)))).toEqual(s);
     }
+  });
+
+  it('asks for the bells again whenever the water is back over the sand, but not of a player it is lifting', () => {
+    const back = play([['seen'], ['ring', 'low'], ['ring', 'high']]);
+    for (const dug of [true, false]) {
+      expect(objective(back, dug)).toBe('mission.bell.go.ring');
+      expect(objective(step(back, 'ring', 'mid'), dug)).toBe('mission.bell.go.bars');
+      expect(objective(step(back, 'ring', 'low'), dug)).toBe(dug ? 'mission.bell.go.rise' : 'mission.bell.go.plug');
+    }
+    expect(objective(back, true, true)).toBe('mission.bell.go.rise');
   });
 
   it('nothing is won early: no toll without its power, no treasure past a living Warden', () => {

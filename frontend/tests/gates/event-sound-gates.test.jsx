@@ -147,7 +147,7 @@ describe('the win screen plays the victory sting', () => {
     expect(starts('victory'), 'SETUP: a victory played before the win').toBe(0);
     view.rerender(createElement(withSound, null, createElement(VictoryOverlay, { onDismiss: () => {} })));
     expect(await screen.findByTestId('victory-overlay', {}, { timeout: 10000 }), 'presence: the win screen did not render').toBeTruthy();
-    expect(starts('victory'), 'the win screen is silent').toBe(1);
+    await vi.waitFor(() => expect(starts('victory'), 'the win screen is silent').toBe(1));
     view.rerender(createElement(withSound, null, createElement(VictoryOverlay, { onDismiss: () => {} })));
     expect(starts('victory'), 'the sting re-fired on a re-render').toBe(1);
   });
