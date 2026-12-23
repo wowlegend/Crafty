@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import manifest from './sfxManifest.json';
+import { MOB_TYPES } from '../game/mobTypes.js';
+import { pickVoice, hitVoice, breakVoice, placeVoice, VOICED_BLOCKS } from './voicePick.js';
+
+describe('pickVoice', () => {
+  it('never plays the same recorded take twice running, and plays them all', () => {
+    const bank = { 'hit:bone': { takes: ['a', 'b', 'c'] } };
+    const heard = Array.from({ length: 200 }, () => pickVoice(bank, 'hit:bone').buffer);
+    expect(heard.every((take, i) => i === 0 || take !== heard[i - 1])).toBe(true);
+    expect(new Set(heard)).toEqual(new Set(['a', 'b', 'c']));
+  });
+
+  it('plays the synth voice, at the material\'s rate, until the recorded one has loaded', () => {
+    const bank = { footstep: 'synth step', hit: 'synth hit' };
+    expect(pickVoice(bank, 'footstep:stone')).toEqual({ buffer: 'synth step', rate: 0.8 });
+    expect(pickVoice(bank, 'land:stone')).toEqual({ buffer: 'synth step', rate: 0.7 });
+    expect(pickVoice(bank, 'hit:scale')).toEqual({ buffer: 'synth hit', rate: 1 });
+    bank['footstep:stone'] = { takes: ['stone'] };
+    expect(pickVoice(bank, 'footstep:stone')).toEqual({ buffer: 'stone', rate: 1 });
+    expect(pickVoice(bank, 'nobody:here')).toBeNull();
+    expect(pickVoice(undefined, 'hit')).toBeNull();
+  });
+});
+
+describe('the recorded bank answers for what the game asks', () => {
+  const has = (name) => expect(manifest.voices[name], name).toBeTruthy();
+  it('every ground underfoot, every mob struck, every block broken and placed', () => {
+    for (const ground of ['grass', 'dirt', 'stone', 'sand', 'snow', 'wood']) { has(`footstep:${ground}`); has(`land:${ground}`); }
+    for (const type of Object.keys(MOB_TYPES)) has(hitVoice(type));
+    for (const block of VOICED_BLOCKS) { has(breakVoice(block)); has(placeVoice(block)); }
+    for (const name of ['hit:scale', 'swing', 'swing:heavy']) has(name);
+  });
+  it('tells bone from stone from flesh, by name or engine id', () => {
+    expect([hitVoice('skeleton'), hitVoice('moss_brute'), hitVoice('zombie')]).toEqual(['hit:bone', 'hit:stone', 'hit:flesh']);
+    expect([breakVoice(6), breakVoice('wood'), breakVoice('iron'), breakVoice(undefined)]).toEqual(['blockBreak:wood', 'blockBreak:wood', 'blockBreak:stone', 'blockBreak:stone']);
+  });
+});
