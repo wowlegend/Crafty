@@ -70,7 +70,8 @@ test('slow frames step the tier down; low gives the chunks back; every tier draw
     expect(after.declines > before.declines || drawn >= STALL_FRAMES, `SETUP: only ${drawn} frames were drawn, too few for the monitor to decide: ${where}`).toBe(true);
     expect(after.declines, `the governor never stepped down over ${drawn} frames of 70 ms: ${where}`).toBeGreaterThan(before.declines);
     expect(after.tier, `the governor declined and the tier stayed: ${where}`).toBe('low');
-    // A second decline settles it, so it never steps back up under what follows.
+    // A second decline settles it, so it never steps back up under what follows. At low there is nothing left to decline.
+    await page.evaluate(() => window.__craftyTest.call('setQualityTier', 'med'));
     await page.evaluate(() => window.__craftyTest.call('governorSignal', 'decline'));
     expect((await governor()).settled, 'SETUP: the governor did not settle after its second decline').toBe(true);
   });
