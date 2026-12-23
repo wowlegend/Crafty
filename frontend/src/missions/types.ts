@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
+import type { makeRematches } from './rematch.ts';
 import type { castBuildRay } from '../world/buildRay.js';
 import type { GameMethods } from '../GameMethods.ts';
 import type { missionKit } from './kit.ts';
@@ -56,6 +57,8 @@ export interface MissionRun {
   id: string;
   /** Where it stands, or null in a world without it. */
   site(): Placed | null;
+  /** Its story as every one of them tells it (rules.ts). */
+  record?(): { readonly heard?: boolean; readonly seen?: boolean; readonly done?: boolean };
   /** The middle of its ground, or null in a world without it. */
   middle(): Flat | null;
   /** Four times a second, near or far. */
@@ -93,6 +96,20 @@ export interface MissionRun {
   changed?(): void;
   /** Another world was loaded. */
   reset?(): void;
+  /** Its boss can be called back once the game is won (missions/rematch.ts). It calls the kit's beaten() when it falls again. */
+  rematch?: Rematch;
+}
+
+/** A boss that can be fought again, in its own place. */
+export interface Rematch {
+  /** Its name, a line key or one with its vars. */
+  readonly name: string | { key: string; vars?: Record<string, unknown> };
+  /** Where its stone stands, or null while there is no ground there. */
+  at(): Point | null;
+  /** Whether it is up now. */
+  live(): boolean;
+  /** Bring it back, `tier` times as strong as rematch.ts strength says: the leader only. */
+  start(tier: number): void;
 }
 
 /** What a cell of a mission is to a pick: never, by a heavy blow, or by hand. */
@@ -102,7 +119,7 @@ export type BuildHit = ReturnType<typeof castBuildRay>;
 export type PlacedBlocks = ReadonlyMap<string, number>;
 
 /** GameMethods.mission, the missions as the rest of the game asks them: the first with an answer gives it. */
-export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'riseAt' | 'mark'>> {
+export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'riseAt'>> {
   ward(x: number, y: number, z: number): Ward | null;
   /** The player swung; `clearTo` is how far something may fly that way before it meets a wall. */
   swing(at: Point, dir: Point, heavy: boolean, clearTo?: (dir: Point, reach: number) => number): boolean;
@@ -110,6 +127,10 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   /** The sunstone's flash, for the scene that draws it. */
   flashFx: Sunstone['fx'];
   /** Whether the player aims at a mission's own thing, so the click is a blow and not a mine. */
+  /** Where bosses can be called back, once the game is won (missions/rematch.ts). */
+  stones: ReturnType<typeof makeRematches>['stones'];
+  mark(): CompassMark | null;
+  road(): { id: string; at: CompassMark | null } | null;
   aimsPast(at: Point, dir: Point, hit: BuildHit, blocks?: PlacedBlocks | null): boolean;
   /** The packed sand that falls with `cell`, itself first. */
   softCells(cell: Point, blocks?: PlacedBlocks | null): Point[];

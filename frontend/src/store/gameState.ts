@@ -16,6 +16,7 @@ import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
+import type { CallStone } from '../missions/rematch.ts';
 import type { firstState } from './useGameStore.jsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -86,6 +87,9 @@ export interface Ally { type: string; wins?: number }
 
 type Published<F extends (...args: any[]) => unknown> = F | null;
 
+/** The player's body: moved by the game and not by Rapier, so a shove goes into its own velocity (Components.jsx). */
+export type PlayerBody = RapierRigidBody & { applyImpulse(shove: Point): void };
+
 interface Filled {
   // The world's slot, and what the page that loaded it says of it
   _sessionWorldId: string | null;
@@ -112,7 +116,7 @@ interface Filled {
   debugChunks: Record<string, unknown> | null;
 
   // The player
-  playerRigidBodyRef: RefObject<RapierRigidBody | null> | null;
+  playerRigidBodyRef: RefObject<PlayerBody | null> | null;
   playerVisualAnchorRef: RefObject<Object3D | null> | null;
   beastGroupRef: RefObject<Object3D | null> | null;
   gameCamera: Camera | null;
@@ -167,6 +171,8 @@ interface Filled {
   missions: Record<string, Record<string, any> | undefined>;
   missionHere: string | null;
   missionCard: { id: string; at: number } | null;
+  /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
+  callStone: CallStone | null;
   missionViews: { Card: ComponentType; Objective: ComponentType; Scene: ComponentType; open(state: GameState): boolean } | null;
 
   /** The friendly battle, or null. */

@@ -8,7 +8,7 @@
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Flat, Point } from '../../types/place.ts';
-import type { BuiltSite, Local, MissionDeps, MissionKit } from '../types.ts';
+import type { BuiltSite, Local, MissionDeps, MissionKit, Rematch } from '../types.ts';
 import { FRESH, objective, sanitize, step, type BellEvent, type BellStory } from './rules.ts';
 import {
   BELLS, GRATE, GREAT_BELL, HALL_Z, HIGH, LAND_H, MID, PLUG, POWER_CHEST, TIDES, TREASURE, WATER, WELL_FACE, bellPlan, type BellKey,
@@ -18,6 +18,7 @@ import { missionKit } from '../kit.ts';
 import { toWorld } from '../sites.js';
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { WARDEN, crackCrust, wardenFrame, wardenTag } from './warden.ts';
+import { strength } from '../rematch.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';
 import { me, players } from '../../net/players.js';
 
@@ -236,8 +237,19 @@ export function makeBell(deps: MissionDeps<Game>) {
     return inBox(WATER.shelf, p) && f > HIGH ? f : null;
   };
 
+  /** The Warden again, once the game is won (missions/rematch.ts): its stone stands under the south gallery. */
+  const rematch: Rematch = {
+    name: 'rematch.bell',
+    at: () => (site() ? world({ x: 3.5, h: 0, z: HALL_Z + 4.5 }) : null),
+    live: () => mine().some((e) => e.warden),
+    start: (tier) => {
+      kit.place('moss_brute', { x: -3.5, z: HALL_Z - 2.5 }, wardenTag(getState().level || 1, now(), tier));
+      sound('greatBell', GREAT_BELL.at, 1, 120);
+    },
+  };
+
   return {
-    id, fx, ask, changed: kit.changed, site, world, local, record, dug, toll,
+    id, fx, rematch, ask, changed: kit.changed, site, world, local, record, dug, toll,
     face: () => face ?? target(),
     rungAt: (key: BellKey | 'great') => rungAt[key],
     middle: () => { const s = site(); return s ? world({ x: 0, h: 0, z: -18 }) : null; },
@@ -319,7 +331,8 @@ export function makeBell(deps: MissionDeps<Game>) {
 
     /** A guardian fell. */
     killed(e: Mob | undefined) {
-      if (e?.mission === id && e.warden) ask('warden');
+      if (e?.mission !== id || !e.warden) return;
+      if (e.again) kit.beaten(); else ask('warden');
     },
 
     /** Four times a second, and only what the world's leader decides: who stands in the hall, and when. */
@@ -368,16 +381,16 @@ export function makeBell(deps: MissionDeps<Game>) {
       const far = Math.hypot(feet.x - w.x, feet.z - w.z);
       if (Math.abs(far - w.r) < 0.45 && feet.y < w.y + 0.55) {
         waveHit = w.t;
-        getState().damagePlayer?.(WARDEN.waveDamage, 'Silt Warden', { x: w.x, y: w.y, z: w.z }, 'silt-warden-wave');
+        getState().damagePlayer?.(Math.round(WARDEN.waveDamage * strength(w.again).damage), 'Silt Warden', { x: w.x, y: w.y, z: w.z }, 'silt-warden-wave');
       }
     },
 
     /** The Warden's wave as it runs, `r` metres out since `t`: read off its own fields, which every browser holds. */
-    wave(): (Point & { t: number; r: number }) | null {
+    wave(): (Point & { t: number; r: number; again: number }) | null {
       for (const e of mobs()) {
         if (e.mission !== id || !e.warden || !e.waveAt) continue;
         const r = ((now() - e.waveAt) / 1000) * WARDEN.waveMps;
-        if (r >= 0 && r < WARDEN.waveReach) return { x: e.waveX ?? 0, y: world({ x: 0, h: 0, z: 0 }).y, z: e.waveZ ?? 0, t: e.waveAt, r };
+        if (r >= 0 && r < WARDEN.waveReach) return { x: e.waveX ?? 0, y: world({ x: 0, h: 0, z: 0 }).y, z: e.waveZ ?? 0, t: e.waveAt, r, again: e.again || 0 };
       }
       return null;
     },
