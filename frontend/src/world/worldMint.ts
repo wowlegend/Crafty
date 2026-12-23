@@ -10,7 +10,7 @@ import { blightHeartSite } from './blightHeart.js';
 import { landBeforeMissions } from './heightAt.js';
 import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
 import { DEFAULT_WORLD_SEED } from './worldSeed.js';
-import { missionSites } from '../missions/sites.js';
+import { missionSites } from '../missions/sites.ts';
 import { seaPlace } from '../sea/seaColumn.js';
 import { SEA_R } from '../sea/seaSite.js';
 

@@ -36,7 +36,7 @@ export function treeGeometry(a, capacity) {
 
 /** Room for `capacity` trees. */
 export function setCapacity(g, capacity) {
-  const trees = new THREE.InstancedInterleavedBuffer(new Float32Array(capacity * INSTANCE_FLOATS), INSTANCE_FLOATS).setUsage(THREE.DynamicDrawUsage);
+  const trees = new THREE.InstancedInterleavedBuffer(new Float32Array(capacity * INSTANCE_FLOATS), INSTANCE_FLOATS);
   ['treeAt', 'treeTurn', 'treeLook'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(trees, 4, i * 4)));
   g.userData.trees = trees;
 }

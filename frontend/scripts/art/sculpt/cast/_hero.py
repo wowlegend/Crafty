@@ -1,10 +1,9 @@
 """The player seen from outside: a young traveller in the gloves, bracers and rolled sleeves that they see on their own
-hands (cast/_hand.py). One skeleton, one body and one set of clips for every hero; the thin hero_*.py files give each
-its colours and its head. The clips are in _hero_moves.py."""
+hands (cast/_hand.py). One skeleton and one body for every hero; the thin hero_*.py files give each its head. No clips: the
+game poses it from what a friend is doing (net/ui/heroBody.tsx)."""
 import numpy as np
 
 from _folk import folk_rig
-from _hero_moves import RUN_MPS, WALK_MPS, clips
 from _settler import strap
 from build import Character
 from rig import frame
@@ -16,6 +15,13 @@ LEATHER, LEATHER2, STRAP = '#8E5532', '#5E3A28', '#7A4A30'
 GOLD, RIM = '#E99A3A', '#FFC766'
 TROUSER, BOOT, CUFF, SOLE = '#B8A488', '#74492F', '#B98350', '#3E2D28'
 EMBER, EMBER2 = '#FF9A2E', '#FFE08A'
+# What a friend's own colour dyes (net/ui/heroBody.tsx): woven nearly white, so any dye takes.
+CLOTHES = dict(cloth='#E4E4E6', light='#FFFFFF', deep='#8E8E96', cape='#C2C2C8', trim='#EBC981', scarf='#F1E6CE', scarf2='#DCCBA6')
+DYED = ('tunic', 'sleeves', 'rolls', 'cape', 'hood', 'headscarf')
+MATTER = {c: m for m, cs in dict(
+    leather=(LEATHER, LEATHER2, STRAP, BOOT, CUFF, SOLE), metal=(GOLD, RIM, '#D0822E'),
+    cloth=(TROUSER, *CLOTHES.values())).items() for c in cs}
+EYE_M = 1.6       # how high the eyes stand, m: the player's own
 S = 1.28          # how much larger than life the hands are
 GRIP_R = 0.016    # the radius of what the fists close round
 TILT = 0.55       # how far the shaft leans out of square with the forearm, toward the fingers
@@ -334,10 +340,18 @@ def head(r, F):
     return [h, m, *es, b], h
 
 
+def matter(face, *hair):
+    """What a hero's paint is made of."""
+    return {**MATTER, **{c: 'hair' for c in hair}, **{face[k]: 'skin' for k in ('skin', 'skin2', 'blush', 'lip', 'stubble') if k in face},
+            face['brow']: 'hair', '*': 'smooth'}
+
+
 def make_hero(palette, look):
-    """palette: cloth, light, deep, cape, trim, scarf, scarf2. look: name, face (see head) and hair(rig, head, palette)."""
+    """palette: what of CLOTHES is this one's own. look: name, face (see head) and hair(rig, head, palette)."""
     r = hero_rig()
+    palette = dict(CLOTHES, **palette)
     face, h = head(r, look['face'])
     body, _ = trunk(r, palette)
     shells = [*face, *look['hair'](r, h, palette), *body, *arms_shells(r, palette), *hands(r, look['face']['skin']), *legs_shells(r)]
-    return Character(look['name'], r, shells, clips(r), scale=1.0, lift=-0.9, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS})
+    return Character(look['name'], r, shells, [], scale=EYE_M / 1.505, lift=0,
+                     extras={'fists': {s[1]: {'shaft': fist[1].round(4).tolist(), 'edge': fist[2].round(4).tolist()} for s, fist in r.grips.items()}})

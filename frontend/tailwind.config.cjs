@@ -8,6 +8,8 @@ const c = (v) => `rgb(var(${v}) / <alpha-value>)`;
 
 module.exports = {
   content: ['./src/**/*.{js,jsx,ts,tsx}', './index.html'],
+  // Read off data (an item's rarity, a spell's element), so no source file spells them out.
+  safelist: [{ pattern: /^text-(rarity|spell)-/ }],
   theme: {
     extend: {
       colors: {

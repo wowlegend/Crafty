@@ -1,9 +1,9 @@
-"""Hero A, in the teal of the first-person sleeves: wind-swept chestnut hair, two feathers tucked in it."""
+"""Hero A: wind-swept chestnut hair, two feathers tucked in it."""
 from _hero import *  # noqa: F403
 
 HAIR, HAIR2, HAIR3 = '#8A4E2C', '#5E3322', '#B06A3A'
-PALETTE = dict(cloth='#3F8090', light='#64A9B2', deep='#27566A', cape='#2F6C86', trim='#EBC981', scarf='#E8A548', scarf2='#D18C35')
 FACE = dict(skin='#E2A472', skin2='#C97D50', blush='#E0765A', lip='#8A3A32', iris='#3F9A8E', lash='#3A221C', brow=HAIR2, jaw=1.04, thick=1.15, wing=0.2, smirk=0.16)
+MATTER, DYED = matter(FACE, HAIR, HAIR2, HAIR3), DYED  # noqa: F405
 
 
 def hair(r, h, C):
@@ -26,7 +26,7 @@ def hair(r, h, C):
     fe = Shell('feathers', 0.0062, 170, edge=0.003)
     root = V(0.168, 1.625, -0.050)
     fe.add(ell(root, (0.012, 0.020, 0.020)), RIM, 'head', 0.002)
-    for tip, w, c, end in ((V(0.262, 1.790, -0.255), 0.026, '#F2E9D2', C['cloth']), (V(0.270, 1.690, -0.250), 0.021, C['scarf'], '#8C3F28')):
+    for tip, w, c, end in ((V(0.262, 1.790, -0.255), 0.026, '#F2E9D2', '#3F8090'), (V(0.270, 1.690, -0.250), 0.021, '#E8A548', '#8C3F28')):
         P = [root, root * 0.62 + tip * 0.38 + V(0.026, 0.010, 0), root * 0.25 + tip * 0.75 + V(0.018, 0.010, 0), tip]
         fe.add(curve(P, (0.006, w, w * 1.05, 0.003), 8, flat=((0.9, -0.1, 0.45), 0.30)), c, 'head', 0.002)
         fe.paint(ball(tip, 0.062), end, 0.006)
@@ -34,4 +34,4 @@ def hair(r, h, C):
 
 
 def make():
-    return make_hero(PALETTE, dict(name='hero-a', face=FACE, hair=hair))
+    return make_hero({}, dict(name='hero-a', face=FACE, hair=hair))

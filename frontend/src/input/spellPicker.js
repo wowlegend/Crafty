@@ -46,3 +46,6 @@ export function spellLabelKey(id) {
 export function spellAccent(id) {
   return SPELL_TYPES[id]?.color ?? null;
 }
+
+/** The element a spell is drawn as: its glyph's name (ui/primitives/glyphs.js) and its colour token (`--ui-spell-<element>`). */
+export const spellGlyph = (id) => LABEL_SUFFIX[id] ?? (id in SPELL_TYPES ? id : 'arcane');
