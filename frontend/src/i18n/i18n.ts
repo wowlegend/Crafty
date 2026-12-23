@@ -14,6 +14,7 @@ import type { RiftLine } from '../missions/rift/words.ts';
 import type { TowerLine } from '../missions/tower/words.ts';
 import type { MapsLine } from '../missions/maps/words.ts';
 import type { MissionLine } from '../missions/strings.ts';
+import type { SecretLine } from '../missions/secrets/words.ts';
 import type { CoopLine } from '../net/ui/coopStrings.ts';
 import type { NIGHT_STRINGS } from '../night/nightStrings.js';
 import type { ShipLine } from '../ship/words.ts';
@@ -22,7 +23,7 @@ import type { EndingLine } from '../ui/ending/words.ts';
 
 /** Every line there is, the boot's and each chunk's: a key no table holds does not compile. A new table joins here. */
 export type Line = BootLine | MenuLine | PowerLine | CounterLine | CreatureLine | ArmsLine | FishingLine | ShipLine | CoopLine
-  | LinesOf<typeof NIGHT_STRINGS> | MissionLine | BellLine | MirrorLine | PupLine | RiftLine | TowerLine | MapsLine | GiantLine | EndingLine;
+  | LinesOf<typeof NIGHT_STRINGS> | MissionLine | BellLine | MirrorLine | PupLine | RiftLine | TowerLine | MapsLine | GiantLine | SecretLine | EndingLine;
 
 /** What stands in a line's `{braces}`. A name that is null would be read out as "null". */
 export type Vars = Readonly<Record<string, string | number>>;

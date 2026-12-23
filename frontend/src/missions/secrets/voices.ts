@@ -1,0 +1,27 @@
+import { TAU, noise, synth } from '../voices.ts';
+import { makePhaseAccumulator } from '../../audio/phase.js';
+import type { Voices } from '../types.ts';
+
+/** The statues' secrets' voices, `(ctx) => AudioBuffer`, by name. */
+export const VOICES = {
+  // An owl made of stone: a short call and a long one, breath in both.
+  owlCall: (ctx) => {
+    const low = makePhaseAccumulator(ctx.sampleRate);
+    let air = 0;
+    return synth(ctx, 1.7, (t) => {
+      const one = Math.sin(Math.PI * Math.min(1, Math.max(0, t / 0.22))) ** 1.4, two = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.42) / 0.95))) ** 1.2;
+      const call = Math.max(one * 0.7, two), p = low(292 + 26 * two - 30 * Math.max(0, t - 0.8) + 5 * Math.sin(TAU * 13 * t) * two);
+      air += (noise() - air) * 0.12;
+      return (Math.sin(p) + 0.22 * Math.sin(2 * p) + 0.07 * Math.sin(3 * p) + air * 0.5) * call * 0.6;
+    });
+  },
+  // A small gold thing in a hurry: four chirps, each a little higher.
+  mouseRun: (ctx) => {
+    const high = makePhaseAccumulator(ctx.sampleRate);
+    return synth(ctx, 0.62, (t) => {
+      const i = Math.min(3, Math.floor(t / 0.13)), k = (t - i * 0.13) / 0.1;
+      const p = high(2100 + 260 * i + 900 * Math.sin(Math.PI * Math.min(1, k)));
+      return k < 1 ? (Math.sin(p) + 0.25 * Math.sin(1.5 * p)) * Math.sin(Math.PI * k) * 0.42 : 0;
+    });
+  },
+} satisfies Voices;

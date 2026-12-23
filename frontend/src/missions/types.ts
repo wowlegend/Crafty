@@ -1,5 +1,6 @@
 import type { Mend } from './mend/mend.ts';
 import type { HomeRing } from './mend/ring.ts';
+import type { Secrets } from './secrets/secrets.ts';
 import type { ComponentType } from 'react';
 import type { Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
@@ -159,6 +160,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   mend: Mend;
   /** The great ring at the Hearth, and the ways between mended places. */
   ring: HomeRing;
+  /** What the statues between the missions hold. */
+  secrets: Secrets;
   /** How high the steps under a great stone stand over a point, Infinity where the stone itself is, null off them. */
   stepsAt(x: number, z: number): number | null;
   mark(): CompassMark | null;
