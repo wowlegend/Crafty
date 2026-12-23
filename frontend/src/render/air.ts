@@ -1,0 +1,65 @@
+// air.js: the air between the eye and the land, for the hour and the weather. Land takes on the sky's colour with
+// distance, blue first, so each range of hills stands lighter and bluer than the one before it; toward the sun the air is
+// warm; and mist lies in the low ground round dawn, dusk and night. render/heightFogNode.js draws it over everything the world
+// pass fogs. Pure: one sky frame (render/mood.js) and the weather in, numbers out.
+import * as THREE from 'three';
+import type { SkyFrame } from './mood.ts';
+import { hazeOf, skyWeather } from './skyWeather.ts';
+
+/** One number for each of HOURS. */
+type ByHour = readonly [night: number, horizon: number, golden: number, day: number];
+/** Metres over which clear air hides all but a third of what lies behind it, by the sun's height: night, the sun on the
+ *  horizon, golden hour, full day. */
+export const CLEAR: ByHour = [1400, 1400, 1700, 2700];
+/** How much of the mist's full thickness (MIST_FULL) lies there at the same hours, sunrise and sunset. */
+export const MIST_DAWN: ByHour = [0.42, 1, 0.55, 0.015];
+export const MIST_DUSK: ByHour = [0.42, 0.7, 0.22, 0.015];
+/** The sine of the sun's height at those hours, as a share of its noon height. */
+const HOURS: ByHour = [-0.3, 0.02, 0.2, 0.5];
+/** The mist's extinction a metre at its floor, the floor's height, and the metres over which it thins by two thirds. */
+export const MIST_FULL = 0.0075;
+export const MIST_FLOOR = 29;
+export const MIST_RISE = 10;
+/** The channels' share of the clear air's extinction: blue scatters first. */
+export const AIR_BETA: readonly [r: number, g: number, b: number] = [0.78, 1, 1.3];
+/** Metres of visibility a storm and a boss's sky leave of the clear air. */
+const STORM_CLEAR = 420;
+const BOSS_CLEAR = 48;
+
+const pick = (values: ByHour, s: number) => {
+  let i = 0;
+  while (i < HOURS.length - 2 && s > HOURS[i + 1]) i += 1;
+  const t = Math.min(1, Math.max(0, (s - HOURS[i]) / (HOURS[i + 1] - HOURS[i])));
+  return values[i] + (values[i + 1] - values[i]) * t * t * (3 - 2 * t);
+};
+
+export const makeAir = () => ({ clear: CLEAR[3], mist: 0, color: new THREE.Color(), leeward: new THREE.Color(), sunward: new THREE.Color(), mistColor: new THREE.Color(), warmth: 0, sunDir: new THREE.Vector3(0, 1, 0) });
+
+export type Air = ReturnType<typeof makeAir>;
+
+const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+
+/** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky) and the weather, into `out`. */
+export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather) {
+  const s = f.sunDir[1] / 0.53; // the sun stands about 32 degrees up at noon (render/sunArc.js)
+  const boss = Math.min(1, Math.max(0, mood - 1)), storm = f.storm;
+  const rising = f.sunDir[0] * RISE[0] + f.sunDir[2] * RISE[1] > 0;
+  const thin = 1 / pick(CLEAR, s);
+  // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
+  out.clear = 1 / (thin + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss);
+  out.mist = MIST_FULL * pick(rising ? MIST_DAWN : MIST_DUSK, s) * (1 - boss) * (1 + storm * 0.5);
+  // By day the sky's palest band lies along the horizon; the air over the land is lit by the blue above it, or hills go to milk.
+  out.color.copy(f.skyHorizon).lerp(f.skyMid, 0.42 * f.daylight * (1 - storm)).lerp(f.fog, boss);
+  // The glow round the sun is the sky's own (render/colourScript.js glow), laid over the horizon's colour.
+  out.warmth = Math.min(1, f.glowStrength * 1.5) * (1 - storm * 0.8);
+  out.sunward.copy(f.glowColor).lerp(out.color, 0.25);
+  // Away from a low sun the air holds the sky's own blue and violet, not the sunset's gold.
+  out.leeward.copy(out.color).lerp(f.skyMid, 0.6 * out.warmth);
+  // Mist is lit by the whole sky: paler and less blue than the air, never brighter than the horizon behind it.
+  const y = lum(out.color);
+  out.mistColor.setRGB(y, y, y).lerp(out.color, 0.72).multiplyScalar(0.96);
+  out.sunDir.set(f.sunDir[0], Math.max(0, f.sunDir[1]), f.sunDir[2]).normalize();
+  return out;
+}
+/** The compass side the sun rises on, as (x, z): a quarter turn from its noon bearing (render/mood.js sunPos). */
+const RISE: readonly [x: number, z: number] = [-52, 55];

@@ -9,7 +9,7 @@ name: perf (real GPU)
 # wait for the same ones. Any other branch asks: `gh api -X POST repos/{owner}/{repo}/actions/workflows/perf.yml/dispatches -f ref=<branch>`.
 on:
   push:
-    branches: ['claude/project-thread-agtodd', 'claude/project-thread-rrnlo8']
+    branches: ['claude/project-thread-agtodd']
     paths: ['.github/workflows/perf.yml', 'frontend/scripts/perf/**', 'frontend/src/**', 'frontend/index.html', 'frontend/vite.config.js', 'frontend/package-lock.json']
   workflow_dispatch:
 
@@ -35,11 +35,11 @@ jobs:
     # One Mac at a time, in turn. Not coop.yml's: a branch's outdated runs wait there for an hour before a measurement.
     concurrency: { group: mac-measure, queue: max }
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        what: [land, lost]
+        what: [start, passes]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -76,31 +76,6 @@ jobs:
         if: matrix.what == 'passes'
         shell: bash --noprofile --norc {0}
         run: for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --only walk,night --passes --size 1920x1200 --label head; done
-      - name: The land of this morning beside today's, at rest, on foot and in a crowded night
-        if: matrix.what == 'land'
-        shell: bash --noprofile --norc {0}
-        run: |
-          npm run build || exit 1
-          git worktree add -q ../../was 59f6705a7f2adf2d4095d0ac9c05fb8f297115cf
-          (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir --logLevel error) || exit 1
-          sleep 30; uptime
-          for tier in high med; do
-            node scripts/perf/play-perf.mjs --tier $tier --only walk,night,places --passes --seconds 8 --label head
-            node scripts/perf/play-perf.mjs --tier $tier --only walk,night,places --passes --seconds 8 --label was --build build-was
-          done
-          node scripts/perf/play-perf.mjs --tier high --only places --dpr 2 --parts --passes --label head-sharp
-          node scripts/perf/play-perf.mjs --tier high --only places --dpr 2 --passes --label was-sharp --build build-was
-      - name: The pictures at the sharpest, twice, and what the browser says of its graphics process
-        if: matrix.what == 'lost'
-        shell: bash --noprofile --norc {0}
-        run: |
-          npm run build || exit 1
-          for i in 1 2; do
-            DEBUG=pw:browser node scripts/visual/lookbook.mjs --out ../look/$i --targets chromium-1280x800 --sets eye,hero --tier high --renderer webgpu > look$i.log 2>&1
-            grep -v 'pw:browser' look$i.log | tail -60
-            grep -iE 'gpu|metal|exit_code|crash|out of memory|watchdog|dawn' look$i.log | grep -v '<launching>' | cut -c1-400 | sort | uniq -c | sort -rn | head -40
-          done
-          ls -t ~/Library/Logs/DiagnosticReports | head; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*GPU* 2>/dev/null | head -2); do head -c 6000 "$f"; done
       - name: Build this commit and the base
         if: matrix.what == 'numbers'
         run: |
