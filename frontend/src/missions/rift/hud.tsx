@@ -32,7 +32,7 @@ export function RiftLine() {
         {view.offers.length ? t('rift.pick') : view.phase === 'rest' ? t('rift.wait') : t('rift.left', { n: view.left })}
       </div>
       {view.seen && (
-        <div data-testid="rift-seen" className="mt-1 text-base leading-snug" style={{ textWrap: 'balance' }}>
+        <div data-testid="rift-seen" className="mt-1 landscape:hidden text-base leading-snug" style={{ textWrap: 'balance' }}>
           <b style={{ color: BOONS[view.seen].color }}>{t(`rift.boon.${view.seen}`)}</b> <span className="text-text">{t(`rift.boon.${view.seen}.text`, { n: boonNumber(view.seen, held(view.boons, view.seen) + 1) })}</span>
         </div>
       )}
