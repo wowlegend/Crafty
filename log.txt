@@ -1,0 +1,21 @@
+firefox 159.0 gives {"webgpu":"yes","webgl":"Apple M1, or similar","largest":8192,"cores":3,"memory":"not told","storage":"10240 MB","worker":true,"sound":48000,"clock":1,"canvas":"as drawn","agent":"Gecko/20100101 Firefox/159.0"}
+  drawn by WebGPU
+ok   title (0 s played in 6 s) {} {"steps":15}
+ok   first fight (29 s played in 21 s) {"weapon":"Reaver"} {"steps":888,"swings":17,"casts":9,"dodges":5,"roars":1,"jumps":1,"metres":181}
+ok   first errand (65 s played in 4 s) {"level":3,"coins":67,"at":"11","left":16} {"steps":153,"metres":38}
+       127s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":296,"metres":55}
+ok   save and reload (20 s played in 23 s) {"moved":0} {}
+page.evaluate: this leg ran out of real time | {"at":[12,53,-4.6],"health":"225/225","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+Stuck@debugger eval code:3980:14
+fail@debugger eval code:4020:10
+step@debugger eval code:4063:39
+async*fight@debugger eval code:4251:12
+async*wait@debugger eval code:7703:23
+@debugger eval code line 370 > eval:1:36
+evaluate@debugger eval code:372:16
+@debugger eval code:1:44
+@debugger eval code:1:62
+
+
+robot (keys): 5 of 5 legs, 2 min of play in 1.0 min
