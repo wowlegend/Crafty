@@ -30,8 +30,12 @@ export const firstFight = {
       await p.fight({ m: 40, limit: 40, home: HEARTH, leash: 40, done: () => !!byId('crate-open') || [...eyes().loot.entities].some((e) => e.item === CRATE) });
       if (byId('crate-open')) {
         await p.tap('crate-open');
-        await p.show('crate-won', 15);
+        const won = (await p.show('crate-won', 15)).dataset.weapon;
         await p.seconds(1);
+        if (byId('crate-equip')) {
+          await p.tap('crate-equip');
+          if (S().equipment.weapon !== won) p.fail(`"Equip it" left ${S().equipment.weapon} in hand, not ${won}`);
+        }
         await p.close();
         break;
       }
@@ -41,6 +45,7 @@ export const firstFight = {
     }
     if (S().crates.opened < 1) p.fail('the first fight ended with no crate opened');
     await p.play();
+    return { weapon: S().equipment.weapon };
   },
 };
 
