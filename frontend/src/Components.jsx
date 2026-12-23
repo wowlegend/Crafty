@@ -659,8 +659,11 @@ export const Player = ({ isWorldBuilt }) => {
     // Centralized active gate: the ONE pointer-lock read in the controller. Pointer-lock is the
     // KB+mouse "input is live" source today; setActive() routes it into the intent module so the
     // verb loop gates on getInput().active (a future touch layer sets active from its own focus).
-    const handlePointerLockChange = () => {
+    const handlePointerLockChange = (e) => {
       const locked = !!document.pointerLockElement;
+      // Called without an event as the controller mounts. A lock already held then counts; no lock says nothing, since a
+      // finger takes none, and it may have pressed Start while the scene was still downloading (ui/lazyScene.js).
+      if (!locked && !e) return;
       setActive(locked);
       // W1: the FIRST real pointer-lock = the player has entered play -> latch the gameStarted flag
       // (the single authoritative writer; the one-way latch makes repeated calls a no-op).
@@ -672,7 +675,7 @@ export const Player = ({ isWorldBuilt }) => {
     const handlePointerLockError = () => {
       setActive(false);
     };
-    handlePointerLockChange(); // sync initial active state on mount (single read above)
+    handlePointerLockChange();
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     // REVIEW F2 (input/compatMouse.js): a touch tap is followed by compatibility mousedown / mouseup events, which reached

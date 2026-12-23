@@ -35,7 +35,7 @@ const DIRS = ['scripts/visual', 'scripts/perf'].map((d) => resolve(APP, d));
  * that rots — it has to be edited by whoever adds a file, which is exactly the person not thinking about
  * this gate. Asking whether the file spawns vite cannot go stale that way.
  */
-const bindsAPort = (src) => /serveVite\s*\(|['"]vite['"]\s*,\s*'--port'|'--port'/.test(src);
+const bindsAPort = (src) => /probePort\s*\(import|serveVite\s*\(|['"]vite['"]\s*,\s*'--port'|'--port'/.test(src);
 
 const probePaths = () =>
   DIRS.flatMap((dir) => readdirSync(dir).filter((f) => f.endsWith('.mjs') && !f.startsWith('_')).map((f) => resolve(dir, f)))
