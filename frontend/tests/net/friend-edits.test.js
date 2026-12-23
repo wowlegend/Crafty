@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { surfaceBlockAt } from '../../src/world/climate.js';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { loadTerrainWorker, sendToWorker, readVoxel, workerVerbIo } from '../_support/terrainWorker.js';
 
@@ -34,5 +35,18 @@ describe('a friend\'s edits in the ground', () => {
     expect(chunks(edit([...cell, null]))).toEqual(['5_5']);
     expect(readVoxel(...cell)).toBe(was);
     expect(readVoxel(...at(5, 5, 8, 120, 8))).toBe(3);
+  });
+
+  it('a dig taken back at a chunk\'s edge closes the chunk beside it too', () => {
+    sendToWorker('generate', { cx: 7, cz: 5 });
+    const made = workerVerbIo({});
+    made.post({ type: 'generate', payload: { cx: 6, cz: 5 } });
+    const meshOf = (msgs) => msgs.findLast((m) => m.type === 'chunk_mesh' && m.payload.cx === 6)?.payload.positions;
+    const [x, , z] = at(7, 5, 0, 0, 8);
+    const cell = [x, surfaceBlockAt(x, z).surfaceY, z];
+    expect(meshOf(edit([...cell, 0])), 'SETUP: the dig did not reach the chunk beside it').not.toEqual(meshOf(made.received));
+    const back = edit([...cell, null]);
+    expect(chunks(back)).toEqual(['7_5', '6_5']);
+    expect(meshOf(back)).toEqual(meshOf(made.received));
   });
 });

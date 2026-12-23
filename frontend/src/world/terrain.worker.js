@@ -3,7 +3,7 @@ import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
 import { stampHomeAnchor, stampHub } from './homeAnchor.js';
 import { SEA_LEVEL, seaFillsCell } from './oceanProfile.js';
 import { BIOME_TINT } from './biomeTable.js';
-import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y } from './dungeonStamp.js';
+import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, roomCovered, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y, DUNGEON_CEILING_Y, DUNGEON_HALF_EXTENT } from './dungeonStamp.js';
 import { applyCaveCA } from './caveCA.js';
 // How many y layers the cave CA covers. Caves are a below-y20 feature; smoothing above that would chew
 // at the surface silhouette.
@@ -179,8 +179,9 @@ self.onmessage = function(e) {
   // Cells a friend changed (net/worldSync.js), wherever they are: every one is kept for when its chunk loads, and only a
   // chunk drawn now is written and meshed again.
   else if (type === 'friend_edits') {
-    const drawn = new Map();
-    // Null puts a cell back as it was made, which only making its chunk again can tell.
+    const drawn = new Map(), seams = new Map();
+    // Null puts a cell back as it was made, which only making its chunk again can tell. A chunk beside it drew its edge
+    // round what the cell held, so it is meshed again too.
     const remade = new Set();
     for (const [x, , z, blockType] of payload.cells) if (blockType === null) remade.add(`${chunkOf(x)}_${chunkOf(z)}`);
     for (const [x, y, z, blockType] of payload.cells) {
@@ -189,6 +190,7 @@ self.onmessage = function(e) {
       const key = `${cx}_${cz}`;
       const blocks = remade.has(key) ? null : chunks.get(key);
       const index = getIndex(lx, y, lz);
+      if (remade.has(key) && chunks.has(key)) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) seams.set(`${ncx}_${ncz}`, [ncx, ncz]);
       if (blockType === null) chunkModifications.get(key)?.delete(index);
       else if (blocks) {
         const was = blocks[index];
@@ -208,6 +210,7 @@ self.onmessage = function(e) {
       forgetSent(key);
       drawn.set(key, [cx, cz]);
     }
+    for (const [key, at] of seams) if (!drawn.has(key)) drawn.set(key, at);
     for (const [key, [cx, cz]] of drawn) if (smoothGround ? loadedKeys.has(key) : chunks.has(key) || remade.has(key)) postChunkMesh(cx, cz, key);
   }
   else if (type === 'unload') {
@@ -521,6 +524,12 @@ function initDungeonBlueprint() {
   }
 }
 
+/** The top cell of the land at a world column, as this worker builds it. */
+function surfaceTopAt(x, z) {
+  const cx = chunkOf(x), cz = chunkOf(z);
+  return surfaceOf(cx, cz).topY[columnIndex(x - cx * CHUNK_SIZE, z - cz * CHUNK_SIZE)];
+}
+
 /** Writes the dungeons; with `terrainPass`, clears each cell written there too, so a wall that matches the rock it
  *  replaced is still a cube and not ground. */
 function stampStructures(blocks, cx, cz, terrainPass) {
@@ -540,6 +549,7 @@ function stampStructures(blocks, cx, cz, terrainPass) {
         const dCenterX = dcx * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
         const dCenterY = DUNGEON_FLOOR_Y - 1; // the stone floor layer
         const dCenterZ = dcz * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET;
+        if (!roomCovered(dCenterX, dCenterZ, surfaceTopAt)) continue;
         if (seaKeepsWhole(noise2D, dCenterX, dCenterZ, landBeforeMissions(noise2D))) continue;
 
         for (const [dx, dy, dz, blockType] of DUNGEON_BLUEPRINT) {
@@ -600,40 +610,18 @@ function spawnSupportBeams(blocks, cx, cz) {
           if (ceilingY !== -1) {
             const tunnelHeight = ceilingY - y;
             if (tunnelHeight >= 3 && tunnelHeight <= 6) {
-              const isAlignX = (worldX % 20 === 0);
-              
-              const offsetL = isAlignX ? { dx: 0, dz: -1 } : { dx: -1, dz: 0 };
-              const offsetR = isAlignX ? { dx: 0, dz: 1 } : { dx: 1, dz: 0 };
-
-              const lxL = x + offsetL.dx;
-              const lzL = z + offsetL.dz;
-              const lxR = x + offsetR.dx;
-              const lzR = z + offsetR.dz;
-
-              // Left Post
-              if (lxL >= 0 && lxL < CHUNK_SIZE && lzL >= 0 && lzL < CHUNK_SIZE) {
-                for (let py = y; py < ceilingY; py++) {
-                  blocks[getIndex(lxL, py, lzL)] = 6;
+              // Along z every twentieth metre, along x between. A frame whose post falls in the next chunk is not built: that
+              // chunk never writes it, and the wood hung from nothing. Nor is one in a dungeon's room, whose floor and
+              // ceiling read as a tunnel's: its posts stood on the guardians' places.
+              const alongZ = worldX % 20 === 0, across = alongZ ? z : x;
+              const inRoom = isDungeonChunk(cx, cz) && Math.abs(x - DUNGEON_CENTRE_OFFSET) <= DUNGEON_HALF_EXTENT + 1 && Math.abs(z - DUNGEON_CENTRE_OFFSET) <= DUNGEON_HALF_EXTENT + 1
+                && ceilingY >= DUNGEON_FLOOR_Y - 1 && y <= DUNGEON_CEILING_Y;
+              if (across > 0 && across < CHUNK_SIZE - 1 && !inRoom) {
+                for (let step = -1; step <= 1; step++) {
+                  const px = alongZ ? x : x + step, pz = alongZ ? z + step : z;
+                  for (let py = step === 0 ? ceilingY - 1 : y; py < ceilingY; py++) blocks[getIndex(px, py, pz)] = 6;
                 }
               }
-
-              // Right Post
-              if (lxR >= 0 && lxR < CHUNK_SIZE && lzR >= 0 && lzR < CHUNK_SIZE) {
-                for (let py = y; py < ceilingY; py++) {
-                  blocks[getIndex(lxR, py, lzR)] = 6;
-                }
-              }
-
-              // Top horizontal support arch crossbar
-              const topY = ceilingY - 1;
-              for (let step = -1; step <= 1; step++) {
-                const cxVal = x + (isAlignX ? 0 : step);
-                const czVal = z + (isAlignX ? step : 0);
-                if (cxVal >= 0 && cxVal < CHUNK_SIZE && czVal >= 0 && czVal < CHUNK_SIZE) {
-                  blocks[getIndex(cxVal, topY, czVal)] = 6;
-                }
-              }
-              
               y = ceilingY;
             }
           }

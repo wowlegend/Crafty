@@ -20,6 +20,8 @@ import { GameMethods } from '../GameMethods.js';
 import { KINDLE_RANGE, unlitShrineNear } from '../input/talk.js';
 import { startDawnPayoff } from './dawnPayoff.js';
 import { makeDungeonGuardians } from './dungeonGuardians.js';
+import { roomCovered } from '../world/dungeonStamp.js';
+import { surfaceBlockAt } from '../world/climate.js';
 import { makeShrineHold } from './shrineHoldRun.js';
 import { HoldRing, HoldBar } from './shrineHoldViews.jsx';
 import { makeQuestSpine } from './questSpineRun.js';
@@ -103,7 +105,7 @@ export function installNight() {
     spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
     mobs: () => mobsQuery.entities,
     rng: simStream('guardians'),
-    built: (x, z) => !seaWholeHere(x, z), // the worker makes no room under the pirate sea
+    built: (x, z) => !seaWholeHere(x, z) && roomCovered(x, z, (px, pz) => surfaceBlockAt(px, pz).surfaceY), // the worker makes no room under the pirate sea, nor over a deep bed
   });
   setInterval(() => {
     if (isWorldFrozenNow() || !leadsWorld()) return;
