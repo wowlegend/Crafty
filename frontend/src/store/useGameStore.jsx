@@ -208,8 +208,8 @@ export const useGameStore = create((set, get) => ({
     weatherMoodBoost: 0,
     setWeatherMoodBoost: (n) => set({ weatherMoodBoost: Number(n) || 0 }),
 
-    // UI locale (S1-C): 'en' default + togglable 'zh-CN'. setLocale lazy-loads the
-    // CJK fonts on the flip to zh-CN (see the dynamic import below).
+    // UI locale (S1-C): 'en' default + togglable 'zh-CN'. The Chinese faces load by themselves at the first Chinese
+    // character drawn (theme/cjkFonts.css).
     locale: 'en',
     setLocale: (loc) => {
       const next = loc === 'zh-CN' ? 'zh-CN' : 'en';
@@ -226,12 +226,8 @@ export const useGameStore = create((set, get) => ({
       // M6 #5: keep <html lang> in sync (was static 'en' -> wrong for screen readers/SEO under zh-CN).
       // The locale values are valid BCP-47 codes; harmless under capture (the attr is invisible).
       if (typeof document !== 'undefined') document.documentElement.lang = next;
-      if (next === 'zh-CN') import('../i18n/cjkFonts.js').then((m) => m.loadCjkFonts());
     },
 
-    // Dev-only: full-screen primitives showcase for the visual-regression gate.
-    showcaseView: false,
-    setShowcaseView: (on) => set({ showcaseView: !!on }),
 
     isWebGLContextLost: false,
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
@@ -462,6 +458,7 @@ export const useGameStore = create((set, get) => ({
     // The opaque title screen covers the game canvas (render/canvasPace.js paces it down). ONE writer: MenuSystem,
     // from its own titleMenuVisible — a second derivation of "is the title up" is how two copies drift.
     titleCovering: false,
+    atTitle: false,
     // A panel's full-screen scrim covers the game canvas (render/canvasPace.js paces it to 30). ONE writer: MenuSystem.
     panelCovering: false,
     juiceIntensity: 1,
@@ -977,12 +974,10 @@ export const useGameStore = create((set, get) => ({
     fieldGuide: EMPTY_GUIDE,
     // The creature chunk's seams (creatures/creatureChunk.js): the spawner's creature pick, the squad creatures' skills (a
     // step world/SquadAISystem.jsx calls each squad tick), a bound legendary's crest on the beast form (render/
-    // legendCrests.js, which render/BeastAvatar.jsx draws), the title's parade of bound creatures (render/
-    // CreatureParade.jsx, which render/TitleDiorama.jsx mounts), and whether the roster is in.
+    // legendCrests.js, which render/BeastAvatar.jsx draws), and whether the roster is in.
     creatureSpawn: null,
     creatureSkillStep: null,
     legendCrest: null,
-    creatureParade: null,
     creaturesReady: false,
     noteCreatures: (seen, bound) => set((s) => {
         const fieldGuide = noteInGuide(s.fieldGuide, seen, bound);

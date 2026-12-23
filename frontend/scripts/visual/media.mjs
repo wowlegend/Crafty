@@ -169,15 +169,15 @@ async function writeOgCard(context, r, out) {
   writeFileSync(frameFile, readFileSync(r.master));
   const master = imageSize(readFileSync(frameFile));
   const cardHtml = join(WORK, 'og-card.html');
-  writeFileSync(cardHtml, ogCardHtml({ frame: 'og-frame.png', wordmarkFont: font('lilita-one-v15-latin-regular.woff2'),
-    textFont: font('space-grotesk-v16-latin-regular.woff2'), width: w, height: h }));
+  writeFileSync(cardHtml, ogCardHtml({ frame: 'og-frame.png', wordmark: `data:image/webp;base64,${readFileSync(join(APP, 'public/brand/wordmark-fire.webp')).toString('base64')}`,
+    textFont: font('alegreya-sans-500.woff2'), width: w, height: h }));
   const page = await context.newPage();
   try {
     await page.setViewportSize({ width: w, height: h });
     await page.goto(pathToFileURL(cardHtml).href, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
-    const fonts = await page.evaluate(() => [document.fonts.check('100px "Lilita One"'), document.fonts.check('30px "Space Grotesk"')]);
-    if (!fonts.every(Boolean)) throw new Error(`the og card's fonts did not load (Lilita One ${fonts[0]}, Space Grotesk ${fonts[1]})`);
+    const drawn = await page.evaluate(() => document.fonts.check('30px "Alegreya Sans"') && document.querySelector('img.word')?.naturalWidth > 0);
+    if (!drawn) throw new Error('the og card drew without its wordmark or its font');
     const img = await page.evaluate(() => {
       const el = document.querySelector('img.frame');
       return el ? { complete: el.complete, width: el.naturalWidth, height: el.naturalHeight } : null;
