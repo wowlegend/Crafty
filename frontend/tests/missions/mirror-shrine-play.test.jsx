@@ -225,7 +225,7 @@ describe('the Mirror Shrine, start to finish', () => {
     const far = '3_40_3';
     const given = [];
     p.act(() => {
-      p.store.setState({ chests: new Map([[key, { inventory: { emerald: 3 } }], [far, { inventory: { bone: 1 } }]]), addToInventory: (item, n) => given.push([item, n]) });
+      p.store.setState({ _tombstone: { migrated: [] }, chests: new Map([[key, { inventory: { emerald: 3 } }], [far, { inventory: { bone: 1 } }]]), addToInventory: (item, n) => given.push([item, n]) });
       p.reset();
     });
     expect(given).toEqual([['emerald', 3]]);

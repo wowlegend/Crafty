@@ -19,6 +19,8 @@ import { coveringSurfaceUp } from './panelState.js';
 import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.js';
 import { useHookButton } from './useHookButton.js';
 import { GameMethods } from '../GameMethods.js';
+import { powersOn } from '../powers/on.ts';
+import { PowerPad } from './touch/PowerPad.tsx';
 
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Capture-safe + desktop-inert
@@ -29,12 +31,12 @@ import { GameMethods } from '../GameMethods.js';
  * <TouchControlsSurface> (pointerEvents:none); the transparent data-touch-btn hit-areas, aligned to
  * those glyphs, are the real targets.
  */
-export default function TouchControls({ isWorldBuilt, talentsOpen = false, otherPanelOpen = false, onOpenTalents }) {
+export default function TouchControls({ talentsOpen = false, otherPanelOpen = false, onOpenTalents }) {
   if (isCaptureMode()) {
     return getCaptureOpts().showTouch ? <TouchControlsSurface /> : null;
   }
   if (!isTouchDevice()) return null;
-  return <TouchControlsLive isWorldBuilt={isWorldBuilt} talentsOpen={talentsOpen} otherPanelOpen={otherPanelOpen} onOpenTalents={onOpenTalents} />;
+  return <TouchControlsLive talentsOpen={talentsOpen} otherPanelOpen={otherPanelOpen} onOpenTalents={onOpenTalents} />;
 }
 
 // PHASE 0c — PRESS-AND-HOLD CONTROLS (plan docs/superpowers/plans/2026-10-27-crafty-touch-hold.md).
@@ -66,16 +68,14 @@ function dropHolds(roarHold, actionClaim) {
   for (const held of ['hook', 'kite', 'jump']) setIntent(held, false);
 }
 
-// isWorldBuilt is App-LOCAL useState (App.jsx:105 -- verified NOT a store key) -> passed as a prop.
 // talentsOpen / onOpenTalents: the Talents panel's flag and its opener, from App (Phase 0c, F9).
 // otherPanelOpen: the Feats (Achievements) flag, from App, for the hold cancel below (review F3). Show Stats is not a
 // panel (ui/panelState.js): it draws a readout in the canvas, and the action button and the roar stay live under it.
-function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTalents }) {
+function TouchControlsLive({ talentsOpen, otherPanelOpen, onOpenTalents }) {
   const t = useT();
   const rootRef = useRef(null);
   const routerRef = useRef(makeTouchRouter());
   const active = useActiveInput();              // SAFE reactive read (transition-state only)
-  const isAlive = useGameStore((s) => s.isAlive);
   const [wheelOpen, setWheelOpen] = useState(false);
   const [spellOpen, setSpellOpen] = useState(false);
   // W4-T11: the drawn knob follows the thumb by a direct DOM write, one a frame, never React state (GLI trap-6): where it
@@ -120,6 +120,9 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
     };
   }, [roarHold, actionClaim]);
   useEffect(() => { if (!wheelOpen) roarHold.close(); }, [wheelOpen, roarHold]);
+  // The first fight asks for the paw: it is there to be held (night/firstFight.ts).
+  const askedToRoar = useGameStore((s) => s.coach === 'coach.roar');
+  useEffect(() => { if (askedToRoar) setWheelOpen(true); }, [askedToRoar]);
   useEffect(() => () => dropHolds(roarHold, actionClaim), [roarHold, actionClaim]);
 
   useEffect(() => {
@@ -151,7 +154,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
     // look-drag router. Reading the covering surfaces (panelState.js coveringSurfaceUp: every panel, VICTORY,
     // the lost-context panel) instead of lowering `active` in a third place: two hand-maintained copies of
     // this invariant already drifted once (2026-06-07), which is why panelState.js exists. Not the death
-    // screen: play stays live on touch at a death (DECISIONS 2026-10-30 item 164). Transient getState read
+    // screen: a death drops `active` itself (Components.jsx resetInput). Transient getState read
     // at EVENT time — not a subscription, so Game-Loop-Isolation holds.
     const touchFocusOpen = () => getInput().active && !coveringSurfaceUp(useGameStore.getState());
 
@@ -220,9 +223,6 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
   }, []);
 
   const dispatch = (b) => useGameStore.getState().performVerb?.(b);
-  // Focus model (spec section 3 trap-3): touch owns setActive. Tap-to-Play when world is up + alive + not live.
-  // Under any panel it would lie over the panel and take its next tap; the panel's own close is the way back.
-  const showTapToPlay = isWorldBuilt && isAlive && !active && !panelOpen;
   // transparent hit-target geometry mirrors the visible glyphs in TouchControlsSurface.
   // REACTIVE, not getState(): this was a non-reactive read during render, so unlocking an Aspect did not
   // re-render the ring — the new sector appeared only when something ELSE happened to re-render this
@@ -257,11 +257,6 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
     >
       {active && <TouchControlsSurface wheelOpen={wheelOpen} spellOpen={spellOpen} />}
 
-      {showTapToPlay && (
-        <button data-touch-btn onPointerUp={() => setActive(true)} aria-label={t('a11y.tapToPlay')} data-testid="touch-tap-to-play"
-          style={{ ...hit, inset: 0, width: '100%', height: '100%' }} />
-      )}
-
       {active && (
         <button data-touch-btn {...onTap(() => setActive(false))} aria-label={t('a11y.pause')} data-testid="touch-pause"
           style={{ ...hit, ...TOP_CLUSTER.pause }} />
@@ -285,7 +280,8 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
           onContextMenu={noMenu}
           style={{ ...hit, ...THUMB_CLUSTER.action }} />
       )}
-      {active && (
+      {powersOn && <PowerPad live={active && !panelOpen} />}
+      {active && !powersOn && (
         <button data-touch-btn onPointerUp={() => dispatch(2)} aria-label={t('a11y.cast')} data-testid="touch-cast"
           style={{ ...hit, ...THUMB_CLUSTER.cast }} />
       )}
@@ -385,7 +381,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
           mechanism as the Aspect wheel, one row higher on the same thumb. UNGATED, matching the keyboard:
           gating touch when Digit1-4 is ungated would make touch stricter than desktop, which is the
           opposite of the bug. Writes the EXISTING `setActiveSpell` seam — no new downstream path. */}
-      {active && (
+      {active && !powersOn && (
         <button data-touch-btn onPointerUp={() => setSpellOpen((o) => !o)} aria-label={t('a11y.selectSpell')} data-testid="touch-spells"
           style={{ ...hit, ...fanOpenerStyle(SPELL_ROW_BOTTOM, spellAnchor) }} />
       )}

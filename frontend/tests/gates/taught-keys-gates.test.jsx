@@ -27,7 +27,7 @@ import { QuestLog } from '../../src/ui/QuestLog.jsx';
 import { Inventory, MagicSystem, BuildingTools, SettingsPanel, SpellUpgradePanel } from '../../src/ui/panels/panelBundle.js';
 import { ControlsCard } from '../../src/ui/CombatInstructions.jsx';
 import { ControlsPanel } from '../../src/ui/ControlsPanel.jsx';
-import { deniedReason } from '../../src/game/deniedReason.js';
+import { DENIED, deniedReason } from '../../src/game/deniedReason.ts';
 import { VILLAGER_GREETINGS } from '../../src/game/villagerGreetings.js';
 
 afterEach(() => { cleanup(); useGameStore.setState({ locale: 'en' }); });
@@ -107,7 +107,7 @@ function taught(locale) {
     out.push([where, parts.join('\n')]);
     unmount();
   }
-  for (const kind of ['no-mana', 'no-ember', 'aspect-locked', 'no-block', 'no-block-forge', 'no-talk', 'unknown']) {
+  for (const kind of Object.keys(DENIED)) {
     out.push([`denied ${kind}`, deniedReason(kind, kind === 'aspect-locked' ? 'WILDHEART' : '')]);
   }
   for (const k of VILLAGER_GREETINGS) out.push([`villager ${k}`, tIn(locale, k)]);
@@ -158,7 +158,7 @@ describe('every key a player-facing string names is a key KEY_MAP binds', () => 
       'A storm is brewing.', '3 级', '由 Leon Lin 的 earshot 混制，源自公有领域录音。', 'Hold still']) {
       expect(keysNamed(prose), prose).toEqual([]);
     }
-    expect(['L', 'U', 'O', 'E', 'M'].filter((k) => BOUND.has(k)), 'a deleted key is bound again').toEqual([]);
+    expect(['L', 'U', 'O', 'E'].filter((k) => BOUND.has(k)), 'a deleted key is bound again').toEqual([]);
     expect(['Tab', 'J', 'B', 'H', 'G', 'ESC', '3', 'W'].every((k) => BOUND.has(k))).toBe(true);
   });
 });

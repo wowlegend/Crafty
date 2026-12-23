@@ -55,7 +55,8 @@ function Hud({ isAlive }) {
 const closed = Object.fromEntries(PANEL_FLAGS.map((k) => [k, false]));
 let asks;
 beforeAll(async () => {
-  await import('../../src/ui/panels/panelBundle.js');
+  // The panels' chunks first: a busy machine takes longer over them than the search for a close control waits.
+  await Promise.all([import('../../src/ui/panels/lazyPanels.js').then((m) => m.loadPanels()), import('../../src/net/ui/CoopPanel.jsx')]);
   // jsdom implements no media playback (play() returns undefined); the HUD's MusicPlayer calls play().catch().
   window.HTMLMediaElement.prototype.play = () => Promise.resolve();
   window.HTMLMediaElement.prototype.pause = () => {};
@@ -84,7 +85,7 @@ describe('a panel closed by the player asks for the pointer once it is gone', ()
       cleanup();
     }
     console.log(`[close-relock] ${rows.length} panels by their close control: ${JSON.stringify(rows.map((r) => [r.flag, r.asks]))}`);
-    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(17);
+    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(18);
     expect(rows.filter((r) => !r.controls || !r.closed).map((r) => r.flag), 'SETUP: no close control found, or it did not close its panel').toEqual([]);
     expect(rows.filter((r) => r.asks !== 1).map((r) => `${r.flag}: ${r.asks} requests`), 'closed by its own control, the pointer was not asked for once').toEqual([]);
   });
@@ -99,7 +100,7 @@ describe('a panel closed by the player asks for the pointer once it is gone', ()
       rows.push({ flag, closed: !useGameStore.getState()[flag], asks: asks.mock.calls.length });
       cleanup();
     }
-    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(17);
+    expect(rows.length, 'the denominator: every PANEL_FLAG').toBe(18);
     expect(rows.filter((r) => !r.closed).map((r) => r.flag), 'SETUP: Esc did not close the panel').toEqual([]);
     expect(rows.filter((r) => r.asks !== 1).map((r) => `${r.flag}: ${r.asks} requests`), 'closed by Esc, the pointer was not asked for once').toEqual([]);
   });

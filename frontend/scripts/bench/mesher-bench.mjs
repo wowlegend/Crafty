@@ -5,7 +5,7 @@
 // its two imports pointed back at src/world/), it times both, interleaved, and says whether their output matches.
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { generateMesh } from '../../src/world/mesher.js';
+import { generateMesh } from '../../src/world/mesher.ts';
 import { realChunk } from '../../tests/gates/_terrainFixture.js';
 
 const fixtures = [];

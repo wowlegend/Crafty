@@ -4,7 +4,9 @@
  */
 import type { Color } from 'three';
 import type { EntityId, Mob } from './ecs/entity.ts';
+import type { ItemName } from './data/items.ts';
 import type { BuildHit, MissionDoor } from './missions/types.ts';
+import type { PowersDoor } from './powers/PowersRig.tsx';
 import type { ShipDoor } from './ship/ship.ts';
 import type { Point, Triple } from './types/place.ts';
 import type { createCellEdits } from './world/cellEdits.js';
@@ -14,9 +16,9 @@ import type { createPlacedCellColliders } from './world/placedCellColliders.js';
 export const DAMAGE_KINDS = ['physical', 'fireball', 'iceball', 'lightning', 'arcane'] as const;
 export type DamageKind = (typeof DAMAGE_KINDS)[number];
 /** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.js). */
-export type DamageSource = 'player' | 'player-dot' | 'ally' | 'friend' | 'hazard';
+export type DamageSource = 'player' | 'player-blade' | 'player-dot' | 'ally' | 'friend' | 'hazard';
 export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
-type Tint = string | number | Color;
+export type Tint = string | number | Color;
 
 interface Methods {
   // systems/CombatSystem.jsx
@@ -40,7 +42,7 @@ interface Methods {
   checkMobsInMeleeCone(playerPos: Point, lookDir: Point, range?: number, angleRad?: number): Mob[];
 
   // systems/_npcShared.js, SimpleExperienceSystem.jsx
-  spawnLootDrop(item: string, xp: number, pos: Triple | null): void;
+  spawnLootDrop(item: ItemName, xp: number, pos: Triple | null): void;
   grantXP(amount: number, reason?: string): void;
 
   // SimplifiedNPCSystem.jsx: words and bursts over the world
@@ -61,12 +63,25 @@ interface Methods {
   castWorldRay(origin: Point, dir: Point, maxToi: number): { toi: number } | null;
   terrainVerbs: { mine(hit: BuildHit): void; place(hit: BuildHit): void; open(hit: BuildHit): void };
 
+  // powers/PowersRig.tsx: the elements, the runes and the Heart. Missing until its chunk is in, and then a blow is a blow.
+  powers: PowersDoor;
+  /** The hand's gesture for a spell (Components.jsx). */
+  castPose(el: string): void;
+  /** Send the player's own body up or down at once, metres a second (Components.jsx). */
+  loft(speed: number): void;
+  /** Put the player's body, and its collider with it, at `p`: a power carries it. */
+  carry(p: Point): void;
+
+  // systems/MobHazardSystem.tsx
+  /** Plays the monsters' marks and fire on by `ms`, for a look at one moment of them (render/lookbookSeam.js). */
+  runHazards(ms: number): void;
+
   // missions/missions.js
   mission: MissionDoor;
   /** A blow of the player's own landed: once a swing, on the first it reached (missions/rift/run.ts). */
   blowLanded(mob: Mob): void;
   /** A thing picked up in the Ember Rift, told with the rest of its wave (missions/rift/run.ts). */
-  riftLoot(item: string): void;
+  riftLoot(item: ItemName): void;
   hasPower(name: Power): boolean;
 
   // ship/ship.ts

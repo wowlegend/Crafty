@@ -2,10 +2,11 @@
 // the rule).
 import { climateNoise } from '../world/climate.js';
 import { useGameStore } from '../store/useGameStore';
-import { computeHeight, landBeforeMissions } from '../world/heightAt.js';
+import { landBeforeMissions } from '../world/heightAt.js';
 import { madeAt, wardAt } from './stamp.ts';
-import { missionSites } from './sites.ts';
+import { MISSION_SITES, missionGrade, missionSites } from './sites.ts';
 import { pupSite } from './pup/where.ts';
+import { mapsSite } from './maps/where.ts';
 import { riftSite } from './rift/site.ts';
 import type { Noise2D } from './pup/trail.ts';
 import type { BuildHit, PlacedBlocks, Placed, Ward } from './types.ts';
@@ -35,19 +36,24 @@ export function hitsMission(hit: BuildHit, worldBlocks: PlacedBlocks | null | un
   return made === 'stone' || made === 'crack' || made === 'air';
 }
 
-/** Whether a mission took this cell from a save older than it: temple stone stands there now, or ground it raised. */
-export function takenByMission(x: number, y: number, z: number): boolean {
-  if (wardHere(x, y, z) === 'stone') return true;
-  const noise = climateNoise();
-  const before = landBeforeMissions(noise)(x, z), now = computeHeight(noise, x, z).baseHeight;
-  return now - before > 1 && y >= before - 1 && y < now - 0.5;
+/** The mission that took this cell from a save older than it, by id, or null: temple stone stands there now, or ground it
+ *  raised. */
+export function takenByMission(x: number, y: number, z: number): string | null {
+  const noise = climateNoise(), landAt = landBeforeMissions(noise);
+  if (wardHere(x, y, z) !== 'stone') {
+    const before = landAt(x, z), now = missionGrade(noise, before, x, z, landAt);
+    if (now - before <= 1 || y < before - 1 || y >= now - 0.5) return null;
+  }
+  const sites = sitesHere();
+  const far = ({ id }: { id: string }) => { const s = sites[id]; return s ? Math.hypot(s.x - x, s.z - z) : Infinity; };
+  return MISSION_SITES.reduce((a, b) => (far(b) < far(a) ? b : a)).id;
 }
 
 let here: { noise: Noise2D | null; sites: Readonly<Record<string, Placed | null>> } = { noise: null, sites: {} };
-/** This world's mission sites by id: the ones built into the land (missions/sites.ts) and the Lost Pup's trail over it. */
+/** This world's mission sites by id: the ones built into the land (missions/sites.ts), the Lost Pup's trail over it, the pirate sea and the Rift. */
 export function sitesHere() {
   const noise = climateNoise();
-  if (here.noise !== noise) here = { noise, sites: Object.freeze({ ...missionSites(noise, landBeforeMissions(noise)), pup: pupSite(noise), rift: riftSite(noise, landBeforeMissions(noise)) }) };
+  if (here.noise !== noise) here = { noise, sites: Object.freeze({ ...missionSites(noise, landBeforeMissions(noise)), pup: pupSite(noise), maps: mapsSite(), rift: riftSite(noise, landBeforeMissions(noise)) }) };
   return here.sites;
 }
 

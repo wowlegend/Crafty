@@ -35,16 +35,17 @@ describe('isAnyPanelOpen — single source of truth for panel-open', () => {
     }
   });
 
-  it('is the COMPLETE set of 17 panels (catch a forgotten new panel)', () => {
+  it('is the COMPLETE set of 18 panels (catch a forgotten new panel)', () => {
     // W1: the auth panel was deleted (auth subsystem purge) -> the auth flag is gone.
     // M-NARRATIVE.3: showQuestLog added (the quest LOG panel, now the Journal's Quests tab).
     // 2026-10-27: showStats REMOVED — the F3 readout is not a panel (panelState.js header: it stranded a player on ESC).
     // 2026-10-29: showControls added — H opens a controls panel with a scrim and a close button (the HUD lane).
-    // 2026-12-23: showFriends added (play with friends: net/ui/CoopPanel.jsx), and showPupName (the pup's name: PupNamePanel.jsx).
+    // 2026-12-23: showFriends added (play with friends: net/ui/CoopPanel.jsx), showPupName (the pup's name: PupNamePanel.jsx)
+    // and showSeaMap (the treasure map: SeaMapPanel.tsx).
     expect(PANEL_FLAGS).toEqual([
       'showInventory', 'showForge', 'showMagic', 'showBuildingTools', 'showSettings',
       'showChestInterface', 'showTradingInterface', 'showWorldManager', 'showCredits', 'showQuestLog', 'showControls',
-      'showSpellUpgrades', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName',
+      'showSpellUpgrades', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap',
     ]);
   });
 });
@@ -118,6 +119,11 @@ describe('shouldShowResumeOverlay — the recovery surface for a REFUSED pointer
   it('is SUPPRESSED by VICTORY and the lost-context panel — each is its own way back, and the overlay would cover it', () => {
     expect(shouldShowResumeOverlay({ ...live, victoryPending: true }), 'a second scrim over Keep exploring').toBe(false);
     expect(shouldShowResumeOverlay({ ...live, isWebGLContextLost: true }), 'a second scrim over the recovery tap').toBe(false);
+  });
+
+  it('does NOT show over a world still waking — Start was pressed early, nothing runs, and no lock can be taken yet', () => {
+    expect(shouldShowResumeOverlay({ ...live, isSpawnChunkLoaded: false })).toBe(false);
+    expect(shouldShowResumeOverlay({ ...live, isSpawnChunkLoaded: true })).toBe(true);
   });
 
   it('never throws on empty/null input', () => {

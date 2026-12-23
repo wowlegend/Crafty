@@ -221,7 +221,7 @@ def main():
             blob += mp3
     # One file, so the game asks once: the manifest says where each take's MP3 starts and how long it is.
     os.makedirs(os.path.join(app, 'public', 'sfx'), exist_ok=True)
-    with open(os.path.join(app, 'public', 'sfx', 'bank.bin'), 'wb') as f:
+    with open(os.path.join(app, 'src', 'audio', 'bank.bin'), 'wb') as f:
         f.write(blob)
     with open(os.path.join(app, 'src', 'audio', 'sfxManifest.json'), 'w') as f:
         f.write('{\n  "bytes": %d,\n  "voices": {\n' % len(blob))
@@ -238,7 +238,7 @@ def credits(root, used, path):
     kept = [re.sub(r': `.*$', '', ln) for ln in lines if ln.startswith('- ') and ids & set(re.findall(r'`([^`]+)`', ln))]
     mit = open(os.path.join(root, 'LICENSE-EARSHOT.md'), encoding='utf-8').read().split('## The earshot licence')[1].strip()
     with open(path, 'w', encoding='utf-8') as f:
-        f.write('# Crafty\'s recorded sounds\n\n`bank.bin` is mixed by `frontend/scripts/audio/bake-sfx.py` from the sounds of earshot 1.0.0 '
+        f.write('# Crafty\'s recorded sounds\n\n`src/audio/bank.bin` is mixed by `frontend/scripts/audio/bake-sfx.py` from the sounds of earshot 1.0.0 '
                 'by Leon Lin\n(<https://github.com/Leonxlnx/earshot>, MIT, below), taken from the npm package `@storytype/sounds-earshot` 1.6.1.\n\n'
                 'The monsters\' voices, the weather, the magic and the metal (the list is `scripts/audio/made/made.json`) were generated with\n'
                 'Woosh by Sony AI (<https://github.com/SonyResearch/Woosh>), whose weights are for non-commercial use: Crafty is free.\n\n'
