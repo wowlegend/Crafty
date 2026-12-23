@@ -20,7 +20,7 @@ import { windTime } from '../render/windNode.js';
 // WebGPU path imports this module.
 
 /** The crowns' middle over the ground, metres: how far a tree's shadow falls from it. */
-const CROWN_HEIGHT = 5;
+const CROWN_HEIGHT = 7;
 
 /** Whether `xz` lies over a loaded chunk, and stays over one 0.4 m further out, so the two grounds overlap by a hand. */
 function overLoaded(xz, maskTex, origin) {
