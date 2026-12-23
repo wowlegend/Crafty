@@ -7,7 +7,7 @@
 //               a mission that stands on the land as it is answers for its own place in missions/ward.js sitesHere
 import type { Mission } from './types.ts';
 import { makeBell } from './bell/run.ts';
-import { BellScene } from './bell/scene.jsx';
+import { BellFar, BellScene } from './bell/scene.jsx';
 import { WORDS as bellWords } from './bell/words.ts';
 import { VOICES as bellVoices } from './bell/voices.ts';
 import { makeMirror } from './mirror/run.ts';
@@ -36,7 +36,7 @@ import { WORDS as riftWords } from './rift/words.ts';
 import { VOICES as riftVoices } from './rift/voices.ts';
 
 export const MISSIONS: readonly Mission[] = [
-  { id: 'bell', make: makeBell, Scene: BellScene, words: bellWords, voices: bellVoices },
+  { id: 'bell', make: makeBell, Scene: BellScene, Far: BellFar, words: bellWords, voices: bellVoices },
   { id: 'mirror', make: makeMirror, Scene: MirrorScene, Far: MirrorFar, words: mirrorWords, voices: mirrorVoices },
   { id: 'pup', make: makePup, Scene: PupScene, words: pupWords, voices: pupVoices },
   { id: 'tower', make: makeTower, Scene: TowerScene, Far: TowerFar, words: towerWords, voices: towerVoices },
