@@ -117,8 +117,6 @@ export const STRINGS = {
     'stat.physicalHit': 'Physical Hit',
     'stat.critStrike': 'Crit Strike',
     'stat.mitigation': 'Mitigation',
-    'stat.spellPower': 'Spell Power',
-    'stat.moveVelocity': 'Move Velocity',
     // Magic / building / settings panels (GamePanels).
     'panel.magicSpells': 'Magic Spells',
     'panel.buildingTools': 'Building Tools',

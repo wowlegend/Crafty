@@ -84,8 +84,6 @@ export const ZH_STRINGS = {
   'stat.physicalHit': '物理伤害',
   'stat.critStrike': '暴击几率',
   'stat.mitigation': '伤害减免',
-  'stat.spellPower': '法术强度',
-  'stat.moveVelocity': '移动速度',
   'panel.magicSpells': '魔法法术',
   'panel.buildingTools': '建造工具',
   'panel.buildSize': '建造尺寸',

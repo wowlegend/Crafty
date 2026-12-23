@@ -18,7 +18,10 @@ import { gearStatRows } from '../game/gearCompare.js';
 import { isConsumable, consumeEffect } from '../game/consumables.js';
 import { notifyDenied } from './denyToast.js';
 import { replayOnboardingTips } from '../game/onboardingTips.js';
+import { castNumbers } from '../utils/spellCast.js';
+import { SPELL_ORDER, spellLabelKey } from '../input/spellPicker.js';
 import { ItemIcon } from './panels/itemUi';
+import './panels/panelStrings.js';
 import { LocaleToggle } from './LocaleToggle.jsx';
 
 // Re-exported for the M3 loot/rarity characterization tests, which import
@@ -196,6 +199,7 @@ export const Inventory = ({ onClose }) => {
         unequipItem: state.unequipItem,
         getEffectiveAttributes: state.getEffectiveAttributes,
         getPlayerLevel: state.getPlayerLevel,
+        activeSpell: state.activeSpell,
         // A subscription so the combat readout re-derives when the level, and with it the stats, changes.
         level: state.level
     })));
@@ -246,9 +250,7 @@ export const Inventory = ({ onClose }) => {
     const meleeDmg = Math.round(baseWeaponDmg + effective.strength * 1.5);
     const critChance = Math.min(75, Math.round((0.05 + effective.agility * 0.005) * 100));
     const armorMitigation = Math.round((effective.armor / (effective.armor + 100)) * 100);
-    const spellDmgMultiplier = 1.0 + (effective.intellect * 0.02);
-    const spellDmg = Math.round(20 * spellDmgMultiplier);
-    const speedBonus = Math.round(effective.agility * 2);
+    const spellDmg = castNumbers(useGameStore.getState(), gameState.activeSpell).damage;
 
     const slotsUsed = Object.values(gameState.inventory.blocks).filter(v => v > 0).length;
 
@@ -372,11 +374,10 @@ export const Inventory = ({ onClose }) => {
                         <Panel variant="base" bg="bg-slot" className="px-4 py-3 flex-none">
                             <h4 className="font-display text-[10px] font-bold text-accent uppercase tracking-[2px] mb-2">{t('panel.combatStats')}</h4>
                             <div className="space-y-1.5 text-xs">
-                                <div className="flex items-center gap-2"><Icon name="sword" size={16} className="text-stat-atk flex-none" /><span className="flex-1 text-text-muted">{t('stat.physicalHit')}</span><span className="font-bold tabular-nums">{meleeDmg} DMG</span></div>
+                                <div className="flex items-center gap-2"><Icon name="sword" size={16} className="text-stat-atk flex-none" /><span className="flex-1 text-text-muted">{t('stat.physicalHit')}</span><span className="font-bold tabular-nums">{t('stat.dmg', { n: meleeDmg })}</span></div>
                                 <div className="flex items-center gap-2"><Icon name="force" size={16} className="text-stat-crit flex-none" /><span className="flex-1 text-text-muted">{t('stat.critStrike')}</span><span className="font-bold tabular-nums">{critChance}%</span></div>
                                 <div className="flex items-center gap-2"><Icon name="shield" size={16} className="text-stat-def flex-none" /><span className="flex-1 text-text-muted">{t('stat.mitigation')}</span><span className="font-bold tabular-nums">-{armorMitigation}%</span></div>
-                                <div className="flex items-center gap-2"><Icon name="magic" size={16} className="text-spell-arcane flex-none" /><span className="flex-1 text-text-muted">{t('stat.spellPower')}</span><span className="font-bold tabular-nums">{spellDmg} DMG</span></div>
-                                <div className="flex items-center gap-2"><Icon name="run" size={16} className="text-stat-spd flex-none" /><span className="flex-1 text-text-muted">{t('stat.moveVelocity')}</span><span className="font-bold tabular-nums">+{speedBonus}%</span></div>
+                                <div className="flex items-center gap-2" data-testid="stat-spell"><Icon name="magic" size={16} className="text-spell-arcane flex-none" /><span className="flex-1 text-text-muted">{t(spellLabelKey(gameState.activeSpell))}</span><span className="font-bold tabular-nums">{t('stat.dmg', { n: spellDmg })}</span></div>
                             </div>
                         </Panel>
                     </div>
@@ -464,16 +465,17 @@ export const Inventory = ({ onClose }) => {
 };
 
 
+// Each spell's ring and glyph; its colour is the ring's --ui-spell-<ring>.
+const SPELL_LOOK = {
+    fireball: { ring: 'fire', icon: 'fire' }, iceball: { ring: 'ice', icon: 'ice' },
+    lightning: { ring: 'lightning', icon: 'lightning' }, arcane: { ring: 'arcane', icon: 'magic' },
+};
+
 export const MagicSystem = ({ onClose }) => {
     const t = useT();
-    // `spell` keys the bold-flat SpellRing comp (color via --ui-spell-<spell>); `icon`
-    // keys the 2-tone game-icon. Each ring's color IS the spell's MAGIC color.
-    const spells = [
-        { name: 'Fireball', spell: 'fire', icon: 'fire', key: '1', damage: 50, mana: 15, description: 'Launches a fiery projectile that burns on impact' },
-        { name: 'Iceball', spell: 'ice', icon: 'ice', key: '2', damage: 40, mana: 12, description: 'Freezes and slows enemies on impact' },
-        { name: 'Lightning', spell: 'lightning', icon: 'lightning', key: '3', damage: 75, mana: 25, description: 'Fast electric strike that chains to nearby enemies' },
-        { name: 'Arcane', spell: 'arcane', icon: 'magic', key: '4', damage: 60, mana: 18, description: 'Mystical blast that pierces through enemies' },
-    ];
+    // Read for the redraw: a level or a new hat changes every number below.
+    useGameStore(useShallow((s) => [s.level, s.equipment]));
+    const state = useGameStore.getState();
 
     return (
         <Modal testId="magic-panel" className="absolute inset-0 bg-ink/75 grid place-items-center z-50 select-none animate-fade-in" label={t('panel.magicSpells')} onClose={onClose}>
@@ -496,31 +498,29 @@ export const MagicSystem = ({ onClose }) => {
 
                 {/* Body — spell rows */}
                 <div className="min-h-0 overflow-y-auto flex flex-col gap-3 px-5 pt-5 pb-5">
-                    {spells.map((spell, i) => (
-                        <Panel
-                            key={i}
-                            variant="inset"
-                            bg="bg-slot"
-                            text={`text-spell-${spell.spell}`}
-                            className="flex items-center gap-4 p-3"
-                        >
-                            <SpellRing spell={spell.spell} keyLabel={spell.key} size={52} className="flex-none">
-                                <Icon name={spell.icon} size={28} />
-                            </SpellRing>
-                            <div className="flex-1 min-w-0">
-                                <div className="font-display font-bold tracking-wide text-text">{spell.name}</div>
-                                <div className="text-xs text-text-muted leading-tight">{spell.description}</div>
-                                <div className="flex gap-4 text-xs mt-1.5">
-                                    <span className="flex items-center gap-1 text-stat-atk font-bold tabular-nums">
-                                        <Icon name="sword" size={13} className="flex-none" />{spell.damage} DMG
-                                    </span>
-                                    <span className="flex items-center gap-1 text-spell-ice font-bold tabular-nums">
-                                        <Icon name="mana" size={13} className="flex-none" />{spell.mana} MP
-                                    </span>
+                    {SPELL_ORDER.map((id, i) => {
+                        const { ring, icon } = SPELL_LOOK[id];
+                        const { damage, mana } = castNumbers(state, id);
+                        return (
+                            <Panel key={id} variant="inset" bg="bg-slot" text={`text-spell-${ring}`} className="flex items-center gap-4 p-3" data-testid={`spell-row-${id}`}>
+                                <SpellRing spell={ring} keyLabel={String(i + 1)} size={52} className="flex-none">
+                                    <Icon name={icon} size={28} />
+                                </SpellRing>
+                                <div className="flex-1 min-w-0">
+                                    <div className="font-display font-bold tracking-wide text-text">{t(spellLabelKey(id))}</div>
+                                    <div className="text-xs text-text-muted leading-tight">{t(`spellDesc.${ring}`)}</div>
+                                    <div className="flex gap-4 text-xs mt-1.5">
+                                        <span className="flex items-center gap-1 text-stat-atk font-bold tabular-nums">
+                                            <Icon name="sword" size={13} className="flex-none" />{t('stat.dmg', { n: damage })}
+                                        </span>
+                                        <span className="flex items-center gap-1 text-spell-ice font-bold tabular-nums">
+                                            <Icon name="mana" size={13} className="flex-none" />{t('stat.mp', { n: mana })}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        </Panel>
-                    ))}
+                            </Panel>
+                        );
+                    })}
                 </div>
 
                 {/* Footer Tip */}
