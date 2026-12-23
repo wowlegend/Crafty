@@ -236,7 +236,7 @@ button.act.cut { position: absolute; }
 .earned small { font-size: 15px; letter-spacing: 0.04em; opacity: 0.85; }
 .earned p { margin-top: 8px; font-size: 18px; line-height: 1.35; text-wrap: pretty; }
 .hud:is([data-hud='phone'], [data-hud='short']) .earned { padding: 12px 22px 16px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned h3 { font-size: 25px; } .hud:is([data-hud='phone'], [data-hud='short']) .earned p { font-size: 16px; }
-.hud[data-hud='short'] .earned { top: 17%; width: min(420px, calc(100vw - 420px)); }
+.hud[data-hud='short'] .earned { top: 15%; width: min(420px, calc(100vw - 420px)); }
 
 /* ── First steps: the keys a new player needs, once ── */
 .keys-card { position: absolute; left: 50%; bottom: calc(var(--b) + 116px); transform: translateX(-50%); display: flex; align-items: center; gap: 20px; white-space: nowrap; font-size: 17px; line-height: 1; }
