@@ -200,7 +200,7 @@ export function TowerScene({ run }: RunProps) {
     if (m.great) glass(m.great, 'great', 1, 'attic');
     m.glasses?.forEach((g, i) => glass(g, GLASSES[i].id, GLASSES[i].up, GLASSES[i].room));
 
-    const e = ease.current, slow = dt * 0.8;
+    const e = ease.current, slow = dt * 0.45; // slowly enough to be seen going, once the film is on them
     e.library = toward(e.library, run.shut('library') ? 0 : 1, slow);
     e.works = toward(e.works, run.shut('works') ? 0 : 1, slow);
     e.gate = toward(e.gate, r.keeper ? 1 : 0, dt * 0.4);

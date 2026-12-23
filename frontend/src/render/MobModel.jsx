@@ -306,6 +306,8 @@ const MobModel = React.memo(({ entity }) => {
   return (
     // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
+      {/* A giant of its kind (missionSize) grows from its feet, half a metre under the mob's own point. */}
+      <group scale={entity.missionSize || 1} position={[0, ((entity.missionSize || 1) - 1) / 2, 0]}>
       <group ref={modelRef}>
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
         {entity.missionBody ? null : creature ? (
@@ -396,6 +398,7 @@ const MobModel = React.memo(({ entity }) => {
         {features.map(featureMesh)}
         </>)}
         </>)}
+      </group>
       </group>
       {/* The floating HP bar is now owned by render/Nametags.jsx (token-colored, LOD-culled, capture-
           suppressed, name-only for passives/allies) — the legacy plane HealthBar was deleted to stop the

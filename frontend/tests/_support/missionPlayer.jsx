@@ -21,10 +21,10 @@ const { castBuildRay } = await import('../../src/world/buildRay.js');
 const { mineAtHit } = await import('../../src/world/mineAtHit.js');
 const { raycastFloor, raycastTop } = await import('./rapierGroundProbes.js');
 const { advanceProjectile, projectileGrounded } = await import('../../src/game/projectilePhysics.js');
-const { makeMissions } = await import('../../src/missions/missions.js');
-const { missionRuns } = await import('../../src/missions/live.js');
+const { makeMissions } = await import('../../src/missions/missions.ts');
+const { missionRuns } = await import('../../src/missions/live.ts');
 const { growPet } = await import('../../src/pets/petBrain.ts');
-const { sitesHere } = await import('../../src/missions/ward.js');
+const { sitesHere } = await import('../../src/missions/ward.ts');
 const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
 const { toWorld, toLocal, siteYaw } = await import('../../src/missions/sites.ts');
 
@@ -206,7 +206,7 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
   }
 
   return {
-    begin, end, load, site: () => site, reset: () => missions.reset(), at, bodyAt, frames, seconds, look, walkTo, goTo, press, lift, swing, heavy, dig, shoot, syncDoors, run,
+    begin, end, load, site: () => site, reset: () => missions.reset(), at, bodyAt, frames, seconds, look, walkTo, goTo, press, lift, watch, swing, heavy, dig, shoot, syncDoors, run,
     record: () => run().record(), goal: () => run().goal(), mobs: () => mobs, hurts, S,
     store: useGameStore, methods: GameMethods, jump: () => setIntent('jump', true), hold: (key, on) => setIntent(key, on), changed: () => { missions.changed(); growPet(); }, step: frame, act, worldNow,
     pickAt: (p) => { look(p); act(() => { mineAtHit(castBuildRay(h.world, RAPIER, h.camera, undefined), { post: io.post, editCells: io.editCells }); }); },
