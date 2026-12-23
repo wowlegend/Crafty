@@ -11,7 +11,9 @@ const forced = (() => {
 /** A way to travel. */
 export type TravelPower = 'glider' | 'hook';
 
-export function hasPower(name: TravelPower) {
+/** Whether the player has it; `map` is the pirate's, for the list of keys. */
+export function hasPower(name: TravelPower | 'map') {
+  if (name === 'map') return useGameStore.getState().missions?.maps?.seen === true;
   if (forced !== null) return forced !== '0';
   return (name === 'glider' && !!useGameStore.getState().travelGear?.glider) || !!GameMethods.hasPower?.(name);
 }

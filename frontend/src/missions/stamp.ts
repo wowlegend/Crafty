@@ -7,6 +7,8 @@ import { missionSites, toLocal, MISSION_SITES } from './sites.ts';
 import { bellPlan } from './bell/plan.ts';
 import { mirrorPlan } from './mirror/plan.ts';
 import { towerPlan } from './tower/plan.ts';
+import { carveCave } from './maps/cave.ts';
+import { seaPlace } from '../sea/seaColumn.js';
 import { riftMadeAt, stampRift } from './rift/site.ts';
 import type { BuiltSite } from './types.ts';
 import type { LandAt, Noise } from '../world/worldNoise.ts';
@@ -39,6 +41,7 @@ const reachOf = (id: string) => {
 export function stampMissions(blocks: Uint8Array, cx: number, cz: number, terrainPass: Uint8Array | null, noise2D: Noise, landAt: LandAt) {
   const sites = missionSites(noise2D, landAt);
   const baseX = cx * CHUNK_SIZE, baseZ = cz * CHUNK_SIZE;
+  carveCave(blocks, cx, cz, terrainPass, seaPlace(noise2D, landAt));
   for (const { id } of MISSION_SITES) {
     const site = sites[id];
     if (!PLANS[id]) continue; // an island may be land alone
