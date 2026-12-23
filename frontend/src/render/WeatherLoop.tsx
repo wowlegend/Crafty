@@ -50,7 +50,7 @@ export default function WeatherLoop() {
     country.due -= delta;
     if (country.due <= 0) {
       country.due = 0.7;
-      const falls = fallsOn(surfaceBlockAt(pos.x, pos.z).surfaceBlock);
+      const falls = fallsOn(surfaceBlockAt(pos.x, pos.z));
       country.cold = falls === 'snow' ? 1 : 0;
       country.dry = falls === 'none' ? 1 : 0;
     }
