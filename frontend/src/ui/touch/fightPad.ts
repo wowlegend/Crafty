@@ -1,5 +1,5 @@
 // Where the right thumb's buttons stand for the new fight: the attack under the thumb, and four round it on one arc, so each is
-// the same reach away and none needs a look. The drawing (FightPad.tsx) and the areas a finger lands on read the same places.
+// the same reach away and none needs a look. The drawing (FightPadView.tsx) and the areas a finger lands on read the same places.
 import type { CSSProperties } from 'react';
 import type { ElementId } from '../powers/roster.ts';
 

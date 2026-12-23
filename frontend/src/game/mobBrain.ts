@@ -268,7 +268,7 @@ function fight(k: Mind, ring: Ring, walk: Walk, now: number, attacks: MobAttack[
       }
       if (m.act === CLOSE) {
         if (now - m.actAt < CLOSE_MS) {
-          if (k.flat < standsAt(k)) { walk.stand(); walk.face(k.foe.x, k.foe.z); } else walk.toFoe(paceOf(k));
+          if (k.flat < standsAt(k) && !m.walled) { walk.stand(); walk.face(k.foe.x, k.foe.z); } else walk.toFoe(paceOf(k));
           return;
         }
         // It could not get there: let another try.
@@ -297,6 +297,8 @@ function choose(k: Mind, ring: Ring, now: number): string | null {
     const far = v.how === 'shoot' || v.how === 'lob';
     if (!far && Math.abs(dy) > (v.lift ? Math.max(k.up, 5) : k.up)) continue;
     if (far && m.blind) continue;
+    // Arms, teeth and a body thrown reach nobody through a wall.
+    if (!far && m.walled && v.how !== 'hop') continue;
     // Nothing throws itself at a player it would have to go round a wall to reach.
     if (v.how === 'dash' && m.way !== null && (!m.open || m.way > flat * FAR_WAY + 2)) continue;
     const pool = poolOf(kind, v);
@@ -402,7 +404,7 @@ function perform(k: Mind, move: Move, ring: Ring, walk: Walk, now: number, attac
     m.isMoving = true;
     if (move.how === 'dash') {
       walk.face(m.actX, m.actZ);
-      if (!m.actHit && passes(fromX, fromZ, m.x, m.z, foe) <= (move.reach ?? 1.1) && Math.abs(k.dy) <= k.up + 0.6) {
+      if (!m.actHit && !m.walled && passes(fromX, fromZ, m.x, m.z, foe) <= (move.reach ?? 1.1) && Math.abs(k.dy) <= k.up + 0.6) {
         m.actHit = true;
         attacks.push({ id: m.id, prey: foe.id, position: [m.x, m.y, m.z], damage: blow(m, move), type: 'melee' });
       }
@@ -421,9 +423,9 @@ function perform(k: Mind, move: Move, ring: Ring, walk: Walk, now: number, attac
   m.readyAt = now + move.cool * (0.75 + chance(m.id, now | 0) * 0.6);
 }
 
-/** Whether a swing that comes down now meets the player: near enough, and in front. */
+/** Whether a swing that comes down now meets the player: near enough, in front, and no wall between. */
 function lands({ m, dx, dy, dz, flat, up }: Mind, move: Move) {
-  if (flat > reachOf(m, move) || Math.abs(dy) > up) return false;
+  if (m.walled || flat > reachOf(m, move) || Math.abs(dy) > up) return false;
   return flat < 0.6 || (dx * Math.sin(m.rotation) + dz * Math.cos(m.rotation)) / flat >= SWING_ARC;
 }
 
@@ -440,7 +442,7 @@ function wait(k: Mind, ring: Ring, walk: Walk, now: number) {
   const { m, foe, kind, flat } = k;
   const hold = Math.max(kind.hold * (0.88 + chance(m.id, 3) * 0.24), standsAt(k) + 0.4);
   // Too far, or with a wall between: come by the way there is.
-  if (flat > hold + 2.5 || m.blind || (m.way !== null && (!m.open || m.way > flat * FAR_WAY + 2))) {
+  if (flat > hold + 2.5 || m.blind || m.walled || (m.way !== null && (!m.open || m.way > flat * FAR_WAY + 2))) {
     walk.toFoe(paceOf(k));
     return;
   }

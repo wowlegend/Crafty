@@ -8,7 +8,7 @@ import { mergeStrings } from '../../night/nightStrings.js';
 import { Icon, Key } from '../../ui/primitives/index.js';
 import { Standstill } from '../../ui/Standstill.jsx';
 import { useHudMode } from '../../ui/hudLayout.js';
-import { getInput } from '../../input/inputState';
+import { getInput, takeDigits } from '../../input/inputState';
 import { isInputLive } from '../../input/inputLive.js';
 import { useActiveInput } from '../../input/useActiveInput';
 import { GameMethods } from '../../GameMethods';
@@ -25,7 +25,7 @@ import { me } from '../players.js';
 
 mergeStrings(COOP_STRINGS);
 
-const NEWS = { join: 'coop.news.join', left: 'coop.news.left', missed: 'coop.news.missed' };
+const NEWS = { join: 'coop.news.join', left: 'coop.news.left', missed: 'coop.news.missed', wentAway: 'coop.news.wentAway', noRoom: 'coop.news.noRoom', shut: 'coop.news.shut', version: 'coop.news.version' };
 
 const EmoteIcon = ({ kind, size = 40 }) => (
   <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden>
@@ -85,13 +85,15 @@ function EmoteBar({ keys, onPick }) {
       <button type="button" data-testid="duel-start" onClick={() => onPick('duel')} className="emote emote-duel cut">
         {keys && <Key>9</Key>}<Icon name="sword" size={44} />{t(fighting ? 'coop.duel.quit' : 'coop.duel')}
       </button>
+      {!keys && <button type="button" data-testid="coop-point" onClick={() => onPick('point')} className="emote cut"><Icon name="eye" size={44} />{t('coop.point')}</button>}
     </div>
   );
 }
 
-/** What the bar's tiles do: a greeting, or the friendly battle, begun or given up. */
+/** What the bar's tiles do: a greeting, a place pointed out, or the friendly battle, begun or given up. */
 function pick(k) {
-  if (k !== 'duel') emote(k);
+  if (k === 'point') pointAhead();
+  else if (k !== 'duel') emote(k);
   else if (useGameStore.getState().sparring) act('duel.quit', null, me());
   else askForDuel();
 }
@@ -125,13 +127,14 @@ export function CoopLayer() {
     return () => clearTimeout(timer);
   }, [news]);
 
-  // Before the game's own keys (its digits pick a spell), and only while the player's input is the world's.
+  useEffect(() => { takeDigits(picking && together); return () => takeDigits(false); }, [picking, together]);
+  // Only while the player's input is the world's.
   useEffect(() => {
     if (!together) return undefined;
     const down = (e) => {
       if (e.repeat || !isInputLive(useGameStore.getState(), getInput().active)) return;
       const digit = /^Digit([1-9])$/.exec(e.code);
-      if (picking && digit) { pick(EMOTE_KINDS[digit[1] - 1] ?? 'duel'); setPicking(false); e.stopImmediatePropagation(); }
+      if (picking && digit) { pick(EMOTE_KINDS[digit[1] - 1] ?? 'duel'); setPicking(false); }
       else if (e.code === 'KeyY') setPicking((v) => !v);
       else if (e.code === 'KeyN') pointAhead();
       else if (knock && e.code === 'KeyO') letIn(knock.id);
@@ -153,7 +156,7 @@ export function CoopLayer() {
       <DuelHud keys={keys} />
       {knock && (
         <Asks testId="coop-knock" keys={keys} colour={knock.colour} line={t('coop.wants', { name: nameText(knock.name, locale) })}
-          yes={t('coop.letIn')} no={t('coop.notNow')} onYes={() => letIn(knock.id)} onNo={() => turnAway(knock.id)} />
+          yes={t('coop.letIn')} no={t(knock.refused ? 'coop.block' : 'coop.notNow')} onYes={() => letIn(knock.id)} onNo={() => turnAway(knock.id)} />
       )}
       {picking && <EmoteBar keys={keys} onPick={(k) => { pick(k); setPicking(false); }} />}
       {own && <div className="emote-own"><EmoteIcon kind={own} /></div>}
