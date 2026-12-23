@@ -108,7 +108,7 @@ jobs:
       - run: npm run build
       - shell: bash --noprofile --norc {0}
         run: |
-          mkdir -p ../vista-out; uptime
+          mkdir -p ../vista-out; sleep 45; uptime
           for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --size 2560x1600 --only grass --places field --shots ../vista-out; done
           uptime
       - name: Publish the pictures
