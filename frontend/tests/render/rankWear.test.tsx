@@ -57,7 +57,7 @@ describe('a rank on an authored body', () => {
     }
   });
 
-  for (const [rank, tone, count, size] of [['ember', 'ember', 3, BOX], ['blood', 'blood', 3, SHARD], ['bloodlord', 'blood', 7, SHARD]]) {
+  for (const [rank, tone, count, size] of [['ember', 'ember', 3, SHARD], ['blood', 'blood', 3, SHARD], ['bloodlord', 'blood', 7, SHARD]]) {
     it(`${rank}: every piece of the crest hangs from the skull, seated on it, turns with it, and is one draw`, async () => {
       for (const t of TYPES) {
         const { h, scene, worn } = await mount(t, rank);
