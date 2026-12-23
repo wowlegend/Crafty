@@ -19,8 +19,9 @@ import { makeRig } from './rig.ts';
 import { makeFeel } from './feel.ts';
 import { makeColliders, type Colliders } from './colliders.ts';
 import { missionKit } from '../kit.ts';
-import type { MissionDeps, MissionKit } from '../types.ts';
+import type { CompassMark, MissionDeps, MissionKit } from '../types.ts';
 import type { GameState } from '../../store/gameState.ts';
+import type { Line } from '../../i18n/i18n.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.ts';
 import { me, players } from '../../net/players.ts';
@@ -101,9 +102,9 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   const quake = (p: Flat, weight: number, reach = 90) => { const e = toArena(me()), d = Math.hypot(e.x - p.x, e.z - p.z); if (d < reach) getState().triggerCameraShake?.(weight * (1 - d / reach)); };
   const puff = (kind: Puff['kind'], p: Xyz, r = 1) => { if (puffs.length > 60) puffs.shift(); puffs.push({ kind, ...toWorld(p), r, at: now() }); };
   const face = () => ({ ...offBody({ x: 0, y: -1, z: 26 }) });
-  const say = (key: string, restMs = 20000) => { const t = now(); if (t - (toldAt.get(key) ?? -Infinity) < restMs) return; toldAt.set(key, t); kit.say(key); };
+  const say = (key: Line, restMs = 20000) => { const t = now(); if (t - (toldAt.get(key) ?? -Infinity) < restMs) return; toldAt.set(key, t); kit.say(key); };
 
-  const say2 = (key: string, vars: Record<string, unknown>) => { if (kit.here()) getState().addNotification?.(key, 'quest', { vars: vars as never }); };
+  const say2 = (key: Line, vars: Record<string, unknown>) => { if (kit.here()) getState().addNotification?.(key, 'quest', { vars: vars as never }); };
 
   function hurt(share: number, key: string, from: Flat) {
     const s = getState(), f = fight();
@@ -432,7 +433,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     const won = (k: 'heard' | 'seen' | 'done' | 'open') => after[k] && !before[k];
     if (won('heard') && !after.seen) getState().addNotification?.('mission.giant.heard', 'quest');
     if (won('seen') && !after.woke) kit.card('mission.giant.card.seen');
-    if (after.broken > before.broken && !after.open && kit.here()) { kit.pay({ xp: 120 }); kit.say(`mission.giant.said.left.${3 - after.broken}`); }
+    if (after.broken > before.broken && !after.open && kit.here()) { kit.pay({ xp: 120 }); kit.say(`mission.giant.said.left.${(3 - after.broken) as 0 | 1 | 2}`); }
     if (won('open')) { kit.pay({ xp: 300 }); if (kit.here()) setState({ missionCard: { id: 'mission.giant.card.won', at: now(), grand: true } }); }
     if (before.open && !after.open) {
       // The first is the game's own treasure; the rest are a rematch's prize.
@@ -542,7 +543,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     step,
     onWin(cb: (() => void) | null) { onWin = cb; },
 
-    goal(): string | null {
+    goal(): Line | null {
       const r = record(), f = fight();
       if (!site()) return null;
       const m = mine();
@@ -576,7 +577,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       return false;
     },
     /** A thumb screen's only button for `use`. */
-    offer: () => (site() && kit.here() && byChest(mine()) && (record().open || rested()) ? 'act.chest' : null),
+    offer: (): Line | null => (site() && kit.here() && byChest(mine()) && (record().open || rested()) ? 'act.chest' : null),
     bellAhead: (p: Xyz, dir: Xyz) => aimed(p, dir) !== null || (site() && near(p, 60) && mine().on ? true : false),
     struckBySpell(w: Xyz) {
       const f = fight();
@@ -607,7 +608,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       const s = site();
       return s && near(fell, 115) && record().seen ? { kind: 'mission', x: s.beach.x, z: s.beach.z, y: s.floor } : null;
     },
-    mark() { const s = site(), r = record(); return s && r.heard && !r.done ? { x: s.x, z: s.z, key: 'compass.giant', hideWithin: 70 } : null; },
+    mark(): CompassMark | null { const s = site(), r = record(); return s && r.heard && !r.done ? { x: s.x, z: s.z, key: 'compass.giant', hideWithin: 70 } : null; },
 
     tick() {
       if (!site()) return;

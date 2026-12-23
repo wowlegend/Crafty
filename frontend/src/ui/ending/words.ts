@@ -1,8 +1,8 @@
 // The ending's words, in every locale, merged into the table when its chunk loads (EndingScreen.tsx). `ending.unloaded`,
 // which is said when that chunk will not come, is in i18n/strings.js.
-import type { Words } from '../../missions/types.ts';
+import type { LinesOf } from '../../i18n/strings.ts';
 
-export const WORDS: Words = {
+export const WORDS = {
   en: {
     'ending.kicker': 'You beat Crafty',
     'ending.title': 'The Frontier Is Yours',
@@ -86,3 +86,4 @@ export const WORDS: Words = {
     'ending.name.new': '新的边境',
   },
 };
+export type EndingLine = LinesOf<typeof WORDS>;

@@ -2,11 +2,12 @@
 // leads the quest tracker's line while the player is on a mission's ground. Both mount through the boot chunk's slots.
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.js';
+import { useT, type Line } from '../i18n/i18n.js';
 import { m } from 'framer-motion';
 import { Sparks } from '../ui/title/Flame.jsx';
 import { missionRuns } from './live.ts';
 import { RiftFlash } from './rift/hud.tsx';
+import type { CardId } from './types.ts';
 
 const CARD_MS = 9000;
 
@@ -14,7 +15,7 @@ const CARD_MS = 9000;
 export function Journey() {
   const t = useT();
   const to = useGameStore((s) => s.journey?.to);
-  const [kept, setKept] = useState<string | null>(null);
+  const [kept, setKept] = useState<Line | null>(null);
   useEffect(() => {
     if (to) { setKept(to); return undefined; }
     const id = setTimeout(() => setKept(null), 700);
@@ -36,14 +37,14 @@ export function MissionCard() {
     return () => clearTimeout(id);
   }, [shown]);
   if (!shown) return <RiftFlash />;
-  if (shown.grand) return <><RiftFlash /><GrandCard key={shown.at} id={shown.id} /></>;
+  if (shown.grand) return <><RiftFlash /><GrandCard key={shown.at} id={shown.id as CardId} /></>;
   return (
     <>
       <RiftFlash />
       <div data-testid="mission-card" data-mission-card={shown.id} className="earned">
         {shown.over && <small>{t(shown.over, shown.vars)}</small>}
         <h3>{t(shown.title ?? shown.id, shown.vars)}</h3>
-        <p>{t(shown.text ?? `${shown.id}.text`, shown.vars)}</p>
+        <p>{t(shown.text ?? `${shown.id as CardId}.text`, shown.vars)}</p>
       </div>
     </>
   );
@@ -51,7 +52,7 @@ export function MissionCard() {
 
 /** A card for the few moments a player tells of afterwards (`grand`): a line of light across the sky over the fight, with
  *  the game going on under it. */
-function GrandCard({ id }: { id: string }) {
+function GrandCard({ id }: { id: CardId }) {
   const t = useT();
   return (
     <m.div data-testid="mission-card" data-mission-card={id} data-grand
@@ -74,7 +75,7 @@ export function MissionObjective() {
   const t = useT();
   const id = useGameStore((s) => s.missionHere);
   const key = useGameStore((s) => (s.missionHere && s.worldBlocks ? missionRuns()[s.missionHere]?.goal?.() : null));
-  const [kept] = useState((): { key: string | null } => ({ key: null }));
+  const [kept] = useState((): { key: Line | null } => ({ key: null }));
   if (key) kept.key = key;
   const line = key || kept.key;
   if (!id || !line) return null;

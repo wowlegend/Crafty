@@ -3,6 +3,7 @@
 //
 // The record: { heard, seen, way, found, pack, calm, pet, done }. `way` is the last point of the trail reached.
 import { WAYS } from './trail.ts';
+import type { Line } from '../../i18n/i18n.ts';
 
 const FLAGS = ['heard', 'seen', 'found', 'pack', 'pet', 'done'] as const;
 type Flag = typeof FLAGS[number];
@@ -48,10 +49,10 @@ export function step(s: PupStory, event: string, arg?: unknown): PupStory {
 
 /** The kinds of ground the trail crosses, by the leg that ends at each point: plain prints, two trails at once, prints the
  *  wind keeps covering, and none at all, only a whimper. */
-export const LEGS = Object.freeze(['', 'plain', 'plain', 'fork', 'wind', 'wind', 'cry', 'cry']);
+export const LEGS: readonly ('' | 'plain' | 'fork' | 'wind' | 'cry')[] = Object.freeze(['', 'plain', 'plain', 'fork', 'wind', 'wind', 'cry', 'cry']);
 
 /** The next step's line key, or null once the mission is done. */
-export function objective(s: PupStory): string | null {
+export function objective(s: PupStory): Line | null {
   if (s.done) return null;
   if (!s.seen) return 'mission.pup.go.den';
   if (s.pet) return 'mission.pup.go.home';

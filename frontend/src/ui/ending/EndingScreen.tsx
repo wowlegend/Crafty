@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { m } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.ts';
+import { useT, type Line } from '../../i18n/i18n.ts';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { mobNoun, pluralForm } from '../../game/questText.js';
 import { EVENTS, emit } from '../../game/eventBus.ts';
@@ -73,12 +73,12 @@ function FactTile({ fact, i }: { fact: Fact; i: number }) {
   return (
     <li className="ending-fact" style={{ '--i': i } as React.CSSProperties} data-fact={fact.id} data-long={friend && wide(friend) ? '' : undefined}>
       <b><Icon name={fact.icon} size={24} className="ending-fact-icon" />{friend ?? fact.n?.toLocaleString(locale)}</b>
-      <span>{t(label)}</span>
+      <span>{t(label as Line)}</span>
     </li>
   );
 }
 
-interface ChoiceProps { id: 'stay' | Way; line: string; main?: boolean; onPick: () => void }
+interface ChoiceProps { id: 'stay' | Way; line: Line; main?: boolean; onPick: () => void }
 function Choice({ id, line, main, onPick }: ChoiceProps) {
   const t = useT();
   return (

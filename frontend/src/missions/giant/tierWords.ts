@@ -1,7 +1,5 @@
 // The giant's names, a tier each (tiers.ts), and what a rematch says, in every locale; they join the giant's own words.
-import type { Words } from '../types.ts';
-
-export const TIER_WORDS: Words = {
+export const TIER_WORDS = {
   en: {
     'giant.name': 'Isleback',
     'giant.nameN': 'Isleback {roman}',

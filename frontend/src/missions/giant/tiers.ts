@@ -2,6 +2,7 @@
 // one after is a little tougher, knows one trick more until it knows them all, and pays more. It is for fun: one night's
 // rest, no level asked, and no tier that a player who beat the last cannot beat. Pure.
 import { ROMAN } from '../../game/bossTier.ts';
+import type { Line } from '../../i18n/i18n.ts';
 
 /** What a tier does that the first does not: `double` two claws one after the other · `spitfast` barnacles spit twice as
  *  often · `beam` the crystals' beam from the first crystal, not the second · `spin` a full circle of the claws · `storm`
@@ -14,7 +15,7 @@ export interface Reward { xp: number; coins: number; items: ReadonlyArray<readon
 export interface GiantTier {
   tier: number;
   /** Its name, a key of tierWords.ts and what fills it. */
-  name: { key: string; vars?: { roman: string; n: number } };
+  name: { key: Line; vars?: { roman: string; n: number } };
   /** Factors on the story fight's numbers. */
   health: number; damage: number; speed: number;
   tricks: readonly Trick[];

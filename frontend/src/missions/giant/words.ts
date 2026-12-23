@@ -1,8 +1,8 @@
 // The giant's words, in every locale, merged into the table when the missions' chunk installs (missions/missions.js).
-import type { Words } from '../types.ts';
+import type { LinesOf } from '../../i18n/strings.ts';
 import { TIER_WORDS } from './tierWords.ts';
 
-const WORDS_EN: Record<string, string> = {
+const WORDS_EN = {
   'compass.giant': 'SLEEPING ISLAND {m}m',
   'mission.giant.title': 'The Sleeping Island',
   'mission.giant.heard': 'Every old map ends at one island, and none of them says why its sand is warm. Follow SLEEPING ISLAND on the compass.',
@@ -38,7 +38,7 @@ const WORDS_EN: Record<string, string> = {
   'mission.giant.said.left.0': 'Only the great crystal is left.',
   'mission.giant.said.again': 'The treasure is yours again. It will be stronger next time.',
 };
-const WORDS_ZH: Record<string, string> = {
+const WORDS_ZH = {
   'compass.giant': '沉睡之岛 {m}米',
   'mission.giant.title': '沉睡之岛',
   'mission.giant.heard': '每张老地图都画到同一座岛为止，却没有一张说明那里的沙子为什么是暖的。跟着罗盘上的“沉睡之岛”走。',
@@ -74,4 +74,5 @@ const WORDS_ZH: Record<string, string> = {
   'mission.giant.said.left.0': '只剩那块巨大的水晶了。',
   'mission.giant.said.again': '宝藏又归你了。下次它会更强。',
 };
-export const WORDS: Words = { en: { ...WORDS_EN, ...TIER_WORDS.en }, 'zh-CN': { ...WORDS_ZH, ...TIER_WORDS['zh-CN'] } };
+export const WORDS = { en: { ...WORDS_EN, ...TIER_WORDS.en }, 'zh-CN': { ...WORDS_ZH, ...TIER_WORDS['zh-CN'] } };
+export type GiantLine = LinesOf<typeof WORDS>;
