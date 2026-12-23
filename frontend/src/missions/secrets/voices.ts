@@ -24,6 +24,17 @@ export const VOICES = {
       return k < 1 ? (Math.sin(p) + 0.25 * Math.sin(1.5 * p)) * Math.sin(Math.PI * k) * 0.42 : 0;
     });
   },
+  // An old tin whistle, not quite in tune with itself: three notes, the last held.
+  tinWhistle: (ctx) => {
+    const tone = makePhaseAccumulator(ctx.sampleRate);
+    let air = 0;
+    return synth(ctx, 1.7, (t) => {
+      const i = t < 0.26 ? 0 : t < 0.52 ? 1 : 2, from = [0, 0.26, 0.52][i], long = [0.24, 0.24, 1.1][i], k = Math.min(1, (t - from) / long);
+      const p = tone([1175, 1397, 1760][i] * (1 + 0.006 * Math.sin(TAU * 5.5 * t) * k) - 60 * Math.exp(-(t - from) * 40));
+      air += (noise() - air) * 0.5;
+      return (Math.sin(p) * 0.7 + 0.12 * Math.sin(2 * p) + air * 0.12) * Math.min(1, (t - from) * 60) * (1 - k ** 3) * 0.4;
+    });
+  },
   // A head of stone, talking: grit dragged through a throat as wide as a well, in five slow words.
   stoneVoice: (ctx) => {
     const throat = makePhaseAccumulator(ctx.sampleRate);
