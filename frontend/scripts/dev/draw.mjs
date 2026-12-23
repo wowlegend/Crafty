@@ -5,14 +5,18 @@
  *
  *   npm run draw -- scene.tsx [--out pic.png] [--size 960x540] [--time 2] [--finish] [--wgsl]
  *
- * scene.tsx is one file, anywhere. It default-exports a function of { THREE, scene, camera, renderer, model, day }, which fills
- * the scene and may return a React element that is mounted in it. It imports the game by '/src/...':
+ * scene.tsx is one file, anywhere. It default-exports a function of { THREE, scene, camera, renderer, model, day, world }, which
+ * fills the scene and may return a React element that is mounted in it. It imports the game by '/src/...':
  *
  *   import { Rock } from '/src/missions/pieces.tsx';
  *   export default ({ day, model, scene }) => {
  *     day();                                       // a noon sun with shadows, sky light and grass
  *     return <Rock look={{ kind: 'rock', color: '#8a8f98' }} />;
  *   };
+ *
+ * The land itself, with its village, trees, sky and sea, from (x, z) or from `eye`, at an hour of the day, in 15 seconds:
+ *
+ *   export default ({ world }) => world({ x: 0, z: 40, look: [0, 50, 0], hour: 9 });
  *
  * `await model('hub-smith')` is src/render/models/hub-smith.glb. --time runs that many seconds of frames first. --finish adds
  * the game's own last step (render/nodePostFx.jsx: bloom, grade, anti-aliasing, vignette). --wgsl writes every mesh's
@@ -117,14 +121,32 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
   const kit = await tools();
   const { canvas, read } = await page(kit, width, height);
   const { createServer } = await import('vite');
+  const workers = new Map(), busy = new Set();
+  globalThis.__workerSelf = (f) => workers.get(f);
   const server = await createServer({
     root: APP, configFile: false, logLevel: 'error', appType: 'custom', oxc: { jsx: { runtime: 'automatic' } },
     server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
     // The scene is read as if it lay in src/, so it finds the game and its packages from wherever it is.
-    plugins: [{ name: 'draw:scene', enforce: 'pre', resolveId: (id) => (id === SCENE ? SCENE_FILE : null), load: (id) => (id === SCENE_FILE ? readFileSync(file, 'utf8') : null) }],
+    plugins: [{ name: 'draw:scene', enforce: 'pre', resolveId: (id) => (id === SCENE ? SCENE_FILE : null), load: (id) => (id === SCENE_FILE ? readFileSync(file, 'utf8') : null),
+      transform: (code, id) => { for (const f of workers.keys()) if (id.split('?')[0].endsWith(f)) return `const self = globalThis.__workerSelf(${JSON.stringify(f)});${code}`; return null; } }],
   });
   try {
     const load = (id) => server.ssrLoadModule(id);
+    // The game's workers, run here between its own steps: each hears its messages in order and answers the same way.
+    globalThis.Worker = class {
+      constructor(at) {
+        const file = new URL(at, 'http://localhost/').pathname.replace(/^\/@fs/, '');
+        const own = { onmessage: null, postMessage: (data) => setImmediate(() => { this.onmessage?.({ data }); for (const fn of this.heard) fn({ data }); }), addEventListener: (_, fn) => { own.onmessage = fn; } };
+        this.heard = new Set();
+        workers.set(file, own);
+        this.done = load(file);
+        this.postMessage = (data) => { this.done = this.done.then(() => own.onmessage?.({ data })).catch((e) => console.error(e)); };
+        busy.add(this);
+      }
+      addEventListener(type, fn) { if (type === 'message') this.heard.add(fn); }
+      removeEventListener(_, fn) { this.heard.delete(fn); }
+      terminate() { busy.delete(this); }
+    };
     const THREE = await import('three/webgpu');
     THREE.ImageLoader.prototype.load = function loadPicture(url, done, _progress, failed) {
       const img = {};
@@ -151,6 +173,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     const settle = async () => {
       for (let still = 0, was = -1; still < 5;) {
         await wait(16);
+        await Promise.all([...busy].map((w) => w.done));
         let n = 0;
         scene.traverse(() => { n++; });
         still = loading || n !== was ? 0 : still + 1;
@@ -175,8 +198,25 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     const broken = new Set(), told = console.error;
     console.error = (...a) => { const line = a.map(String).join(' '); if (a.some((x) => x instanceof Error) || /WebGPU \w*Error|TSL:|THREE\.\w+: .*(?:rror|ailed)/.test(line)) { if (broken.has(line)) return; broken.add(line); } told(...a); };
 
+    const world = async ({ x = 0, z = 40, eye = null, look = [0, 50, 0], hour = 10, tier = 'high', store = {} } = {}) => {
+      const at = ['/src/world/Terrain.jsx', '/src/render/Atmosphere.jsx', '/src/render/lightPool.jsx', '/src/render/sunCascades.js', '/src/render/Ocean.jsx', '/src/world/FarFieldSlot.jsx', '/src/store/useGameStore.jsx', '/src/SoundManager.jsx', '/src/world/climate.js'];
+      const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { Ocean }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }] = await Promise.all(at.map(load));
+      const [{ createElement: h, Suspense }, { Physics }] = await Promise.all([import('react'), import('@react-three/rapier')]);
+      const from = eye ?? [x, surfaceBlockAt(x, z).groundY + 1.7, z], extent = 72;
+      useGameStore.setState({ playerPosition: { x: from[0], y: from[1], z: from[2] }, gameStarted: true, qualityTier: tier, ...store });
+      useGameStore.getState().setTimeOfDay(hour / 24);
+      Object.assign(camera, { fov: 70, far: 1500 });
+      camera.updateProjectionMatrix();
+      camera.position.set(...from);
+      camera.lookAt(...look);
+      return h(Suspense, { fallback: null },
+        h(Atmosphere, { cascadeSplits: CASCADE_SPLITS[tier] ?? null, shadowConfig: { mapSize: [2048, 2048], extent, camera: { left: -extent, right: extent, top: extent, bottom: -extent, near: 0.1, far: 400 } } }),
+        h(PointLightPool), h(Ocean), h(FarFieldSlot, { renderDistance: 4 }),
+        h(SoundProvider, null, h(Physics, { paused: true }, h(MinecraftWorld))));
+    };
+
     const { default: fill } = await load(SCENE);
-    let element = await fill({ THREE, scene, camera, renderer, model, day });
+    let element = await fill({ THREE, scene, camera, renderer, model, day, world });
     if (typeof element !== 'object') element = null;
     // Frames before the last run the scene and are not drawn: a frame costs the processor a tenth of a second.
     const onScreen = renderer.render;
