@@ -4,7 +4,6 @@ import type { Query } from 'miniplex';
 import type { Triple } from '../types/place.ts';
 import type { ItemName } from '../data/items.ts';
 import { ecs } from '../ecs/world.ts';
-import { isCaptureMode } from '../devtest/captureMode';
 import { GameMethods } from '../GameMethods';
 import { simStream } from '../game/simRandom.ts';
 
@@ -19,34 +18,18 @@ let _spawnId = 0;
 const DROP_POP = simStream('drop-pop');
 export const nextSpawnId = () => _spawnId++;
 
+/** `item` thrown out of what fell at `pos`; it is on its own from here (game/xpOrbStepper.ts stepLootDrop). */
 export const spawnLootDrop = (item: ItemName, xp: number, pos: Triple | null) => {
-  // Capture-determinism: in capture mode the LootSystem physics loop is frozen, so the
-  // drop never moves -> a zero velocity keeps the drop pinned exactly at its spawn pos
-  // (no reliance on Math.random in the capture path). Gameplay keeps the random pop arc.
-  const capture = isCaptureMode();
-  const angle = capture ? 0 : DROP_POP() * Math.PI * 2;
-  const speed = capture ? 0 : 1.0 + DROP_POP() * 2.0;
-  const vx = Math.cos(angle) * speed;
-  const vy = capture ? 0 : 3 + DROP_POP() * 3; // vertical pop
-  const vz = Math.sin(angle) * speed;
-
-  const spawnPos = pos
-    ? new THREE.Vector3(pos[0], pos[1] + 0.3, pos[2])
-    : new THREE.Vector3(0, 15, 0);
-
+  const angle = DROP_POP() * Math.PI * 2, out = 0.6 + DROP_POP() * 1.3;
   ecs.add({
     id: nextSpawnId(),
     isLootDrop: true,
     item,
     xp: xp || 0,
-    position: spawnPos,
-    // The DECLARED rest height, recorded at birth. Capture settles every drop back to this rather than
-    // stopping its parabola wherever it had got to -- capture is entered after a boot of run-dependent
-    // length, so a stopped arc is a run-dependent pose and the fixture frames varied with machine load.
-    spawnY: spawnPos.y,
-    velocity: new THREE.Vector3(vx, vy, vz),
-    spawnTime: performance.now(),
-    age: 0
+    position: pos ? new THREE.Vector3(pos[0], pos[1] + 0.5, pos[2]) : new THREE.Vector3(0, 15, 0),
+    velocity: new THREE.Vector3(Math.cos(angle) * out, 4.6 + DROP_POP() * 1.8, Math.sin(angle) * out),
+    spin: DROP_POP() * Math.PI * 2,
+    age: 0,
   });
 };
 GameMethods.spawnLootDrop = spawnLootDrop;
