@@ -137,7 +137,14 @@ describe('the Sunken Bell, start to finish', () => {
     walkTo(-15, -28, { limit: 3 });
     expect(bodyAt().z).toBeGreaterThan(-25.9);
     goTo(-15, -21, { y: 5 });
-    shoot(bell('low'));
+    // Aimed at the bell from a hand no higher than the sill, which is where it leaves a hero seen from behind.
+    const hand = at(-16, 5.85, -21.4), to = bell('low'), d = Math.hypot(to.x - hand.x, to.y - hand.y, to.z - hand.z);
+    const dir = { x: (to.x - hand.x) / d, y: (to.y - hand.y) / d, z: (to.z - hand.z) / d };
+    p.act(() => p.methods.mission.cast('fire', hand, { x: -dir.x, y: dir.y, z: -dir.z }));
+    seconds(1);
+    expect(record().low).toBe(false);
+    p.act(() => p.methods.mission.cast('fire', hand, dir));
+    seconds(1);
     expect(record()).toMatchObject({ tide: 0, low: true });
     seconds(4);
     expect(goal()).toBe('mission.bell.go.plug');
