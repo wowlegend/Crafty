@@ -1,0 +1,14 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (55 s played in 12 s) {"weapon":"Stormcaller"} {"steps":1658,"swings":18,"casts":8,"dodges":2,"roars":1,"jumps":1,"metres":145}
+ok   first errand (3 s played in 1 s) {"level":3,"coins":62,"at":"10","left":17} {"steps":93,"metres":29}
+ok   mine and forge (11 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Stormcaller"} {"steps":324,"metres":54}
+  ... powers, 45 s: 10160 steps, {"at":[0,53,0],"health":"313/320","alive":true,"level":6,"coins":210,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP powers (282 s played in 55 s) {} {"steps":8533,"casts":53,"jumps":6,"falls":3,"metres":359}
+       285s fell: {"at":[-7.6,52.7,-4.4],"health":"0/280","alive":false,"level":4,"coins":105,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 2.3 m","zombie 3.3 m","zombie 3.5 m"],"panel":[]}
+       308s fell: {"at":[-10.1,53,-3.9],"health":"0/300","alive":false,"level":5,"coins":172,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["zombie 1.1 m","zombie 2.7 m","zombie 3.1 m","emberhusk 7.4 m"],"panel":[]}
+       331s fell: {"at":[-3.7,53,-4.2],"health":"0/300","alive":false,"level":5,"coins":184,"day":false,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":["emberhusk 1.9 m","zombie 3.7 m","zombie 3.7 m","emberhusk 6.3 m"],"panel":[]}
+::warning title=The robot stopped at "powers" the first time (touch)::great blows on burning monsters and nothing burst: {"casts":53,"lit":9,"blows":1,"grown":7,"greats":9,"burst":0} | {"at":[4.4,52.9,3.1],"health":"320/320","alive":true,"level":6,"coins":233,"day":true,"night":1,"story":{"index":2,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (166 s played in 30 s) {"casts":8,"lit":5,"blows":1,"grown":2,"greats":4,"burst":1} {"steps":5030,"casts":8,"metres":47}
+ok   watchtower (34 s played in 9 s) {"metres":29,"steps":62,"health":320} {"steps":1020,"swings":42,"casts":7,"dodges":8,"roars":1,"jumps":5,"metres":204}
+
+robot (touch): 6 of 6 legs, 4 min of play in 1.0 min, "powers" at the second try
