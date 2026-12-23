@@ -16,10 +16,10 @@ test.use({ lean: 'blind' }); // the page's boxes and words, never a pixel of the
 const PAGES = Object.fromEntries(PANEL_FLAGS.map((flag) => [flag.slice(4).replace(/(?<=[a-z])(?=[A-Z])/g, ' ').toLowerCase(), flag]));
 /** What closes one: the strip's X for the menu's pages, its own for the rest. */
 const X = ':is([data-testid="menu-close"], .counter-close, [data-testid="pup-name-panel"] button[aria-label], [data-testid="sea-map-close"])';
-/** What covers the game without being a panel: how to raise it, and what the store goes back to. */
+/** What covers the game without being a panel: how to raise it, what the store goes back to, and what says it is all there. */
 const NOTICES = {
   death: { up: { isAlive: false }, down: { isAlive: true } },
-  victory: { up: { victoryPending: true }, down: { victoryPending: false } },
+  'the ending': { up: { endingPending: true }, down: { endingPending: false }, there: '[data-testid="ending-choices"][data-awake]' },
   'the other tab': { up: { slotConflict: { id: 'x' } }, down: { slotConflict: null } },
   'the lost picture': { up: { isWebGLContextLost: true }, down: { isWebGLContextLost: false } },
 };
@@ -101,8 +101,9 @@ for (const { name, touch, sizes } of HANDS) {
             await page.evaluate((f) => window.useGameStore.getState()[`set${f[0].toUpperCase()}${f.slice(1)}`](false), flag);
           }
         }
-        for (const [screen, { up, down }] of Object.entries(NOTICES)) {
+        for (const [screen, { up, down, there }] of Object.entries(NOTICES)) {
           await page.evaluate((s) => window.useGameStore.setState(s), up);
+          if (there) await page.locator(there).waitFor({ timeout: 20000 });
           await read(screen, lang);
           await page.evaluate((s) => window.useGameStore.setState(s), down);
         }
