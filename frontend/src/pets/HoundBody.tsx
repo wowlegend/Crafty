@@ -63,6 +63,7 @@ function Hound({ gltf, read }: HoundProps & { gltf: GLTF }) {
   const root = useRef<THREE.Group>(null);
   const inst = useMemo(() => {
     const i = makeCharacterInstance(gltf);
+    i.root.visible = false; // only bones are left in it (render/CharacterBody.jsx)
     for (const m of i.meshes) {
       m.mesh.removeFromParent();
       const g = m.mesh.geometry;

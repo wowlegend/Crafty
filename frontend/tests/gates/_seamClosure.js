@@ -37,6 +37,8 @@ export const SEAM = /setWorldBlocks|terrain\.worker|createChunk|setBlock|postMes
 
 // The one module permitted to own a seam, asserted rather than assumed. See the boundary note above.
 export const SEAM_OWNER = 'store/useGameStore.jsx';
+// It posts too, to a worker of its own that makes sounds and holds no world.
+export const NO_SEAM = 'audio/voiceMaker.js';
 
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 

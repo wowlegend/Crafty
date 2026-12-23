@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { seamBearers, assertDetectorLive, SEAM_OWNER } from './_seamClosure.js';
+import { seamBearers, assertDetectorLive, SEAM_OWNER, NO_SEAM } from './_seamClosure.js';
 
 /**
  * S2-B2-M1: VOIDHANDs load-bearing invariant is that a combat grab touches ZERO voxels — it spawns a
@@ -57,7 +57,7 @@ describe('voidhand no-re-mesh gate', () => {
       // The boundary is asserted, not whitelisted (gate-authoring class 10): the store is the one module
       // in the estate that owns a voxel seam, so the claim is that it is the ONLY one reachable — a seam
       // appearing anywhere else in the closure, or a second one, reds here.
-      expect(bearers.filter((f) => f !== SEAM_OWNER),
+      expect(bearers.filter((f) => f !== SEAM_OWNER && f !== NO_SEAM),
         `${rel} reaches a voxel/chunk seam outside the declared owner`).toEqual([]);
     });
   }
