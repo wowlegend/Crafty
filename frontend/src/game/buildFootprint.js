@@ -46,7 +46,7 @@ export const MAX_SIZE = {
  * @param {string} mode  single | wall | floor | cube | delete
  * @param {number} size  the slider value, clamped per mode against MAX_SIZE
  * @param {{x:number,y:number,z:number}} cell  the block-space cell the ray resolved to
- * @param {{x:number,y:number,z:number}} [normal]  the hit face's normal
+ * @param {{x:number,y:number,z:number}|null} [normal]  the hit face's normal
  * @returns {{x:number,y:number,z:number}[]} distinct cells, always including `cell`
  */
 export function buildFootprint(mode, size, cell, normal) {

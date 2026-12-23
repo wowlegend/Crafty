@@ -212,7 +212,8 @@ function finite(v, name) {
  *          sunDir?: () => number[], handNodes?: () => number,
  *          spawnDragon?: (o: {position?: number[]}) => {position: number[], ground: number|null},
  *          worldNow?: () => number, keyDir?: () => number[], roots?: () => Map<any, {store: any}>,
- *          beforeFrame?: (cb: () => void) => () => void}} deps  `hostiles`: the
+ *          beforeFrame?: (cb: () => void) => () => void, castHazard?: (h: object) => object | null,
+ *          runHazards?: (ms: number) => void, clearHazards?: () => void}} deps  `hostiles`: the
  *          ECS mob query, every mob (the seam picks the hostiles out). `sunDir`: the sun's direction this frame
  *          (render/mood.js skyFrameRef). `handNodes`: the objects mounted in the viewmodel's hands group
  *          (render/viewmodel.js handNodeCount). `spawnDragon`: the boss system's lookbook spawn (world/bossSystem.js).
@@ -220,11 +221,12 @@ function finite(v, name) {
  *          light's direction this frame, the sun by day and the moon by night (render/mood.js skyFrameRef). `roots`:
  *          React Three Fiber's roots (its `_roots`), where three() finds the scene the game camera draws. `beforeFrame`:
  *          React Three Fiber's addEffect, a callback run at the start of every render-loop frame (it returns the
- *          unsubscribe), where a staged hit renews its stamp.
+ *          unsubscribe), where a staged hit renews its stamp. `castHazard` and `runHazards`: the monsters' marks and
+ *          thrown fire (game/mobHazards.ts), and their clock.
  */
 export function installLookbookSeam(win, {
   store, setActive, getActive, cycleOf, glInfo, contextLosses, hostiles, removeEntity, sunDir, handNodes,
-  spawnDragon, worldNow, keyDir, roots, beforeFrame,
+  spawnDragon, worldNow, keyDir, roots, beforeFrame, castHazard, runHazards, clearHazards,
 }) {
   if (!win || !parseLookbookParam(win.location && win.location.search)) return false;
   const unposed = (verb) => {
@@ -368,7 +370,7 @@ export function installLookbookSeam(win, {
       mob.rotation = Math.atan2(cam.position.x - x, cam.position.z - z) + turn;
       mob.snapSync = true; // a held world takes no damp step: copy the pose
       if (!_stage.holding) { st.triggerHitstop(STAGE_HOLD_MS); _stage.holding = true; }
-      if (moment === 'windup') mob.windupUntil = worldNow() + (1 - STAGE_WINDUP_RAMP) * (mob.windupMs ?? WINDUP_MS);
+      if (moment === 'windup') mob.windupUntil = worldNow() + (1 - STAGE_WINDUP_RAMP) * (mob.windupMs || WINDUP_MS);
       if (moment === 'hit' || moment === 'windup') mob.lookbookMoment = moment;
       _stage.mobs.push(mob);
       if (mob.lookbookMoment) {
@@ -383,15 +385,35 @@ export function installLookbookSeam(win, {
             const t = performance.now();
             for (const m of _stage.mobs) {
               if (m.lookbookMoment === 'hit') m.lastHit = t;
-              else if (m.lookbookMoment === 'windup') m.windupUntil = worldNow() + (1 - STAGE_WINDUP_RAMP) * (m.windupMs ?? WINDUP_MS);
+              else if (m.lookbookMoment === 'windup') m.windupUntil = worldNow() + (1 - STAGE_WINDUP_RAMP) * (m.windupMs || WINDUP_MS);
             }
           });
         }
       }
       return { id: mob.id ?? null, position: [mob.position.x, mob.position.y, mob.position.z] };
     },
+    /** Put a monster's hazard (game/mobHazards.ts) `ahead` metres along the eye's level forward and `side` to its right,
+     *  play it on to `at` ms and HOLD the world there. A lob's or a lane's start is `back` metres beyond it. Several calls
+     *  share one frame: each is played on by its own `at`, so cast the furthest along first. unstage() lets go. */
+    hazard: ({ ahead = 7, side = 0, back = 9, at = 0, ...h } = {}) => {
+      const st = store.getState();
+      const cam = camera();
+      if (!cam || !castHazard || !runHazards) throw new Error('lookbook: hazard() needs the camera and the monsters');
+      const e = cam.matrixWorld.elements;
+      const fl = Math.hypot(e[8], e[10]) || 1;
+      const fx = -e[8] / fl, fz = -e[10] / fl;
+      const spot = (d) => [cam.position.x + fx * d - fz * side, cam.position.y - 1.6, cam.position.z + fz * d + fx * side];
+      const [x, y, z] = spot(ahead);
+      const from = spot(ahead + back);
+      from[1] = (st.getMobFloor?.(from[0], from[2], from[1]) ?? from[1]) + (h.kind === 'lob' ? 1.8 : 0);
+      if (!_stage.holding) { st.triggerHitstop(STAGE_HOLD_MS); _stage.holding = true; }
+      const made = castHazard({ x, y, z, from, ...h });
+      runHazards(finite(at, 'at'));
+      return made && { id: made.id, y: made.y, age: made.age };
+    },
     /** Remove every staged mob (no kill, XP or loot), then end the world's hold. Returns how many mobs it removed. */
     unstage: () => {
+      clearHazards?.();
       const n = _stage.mobs.length;
       for (const m of _stage.mobs) removeEntity?.(m);
       _stage.mobs = [];
