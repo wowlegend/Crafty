@@ -53,6 +53,7 @@ export const ZH_STRINGS = {
   'notice.bossAwakens': '凋敝之心躁动，{boss}苏醒了！决战开始！',
   'notice.bossPhase2': '巨龙受伤，飞不起来了。绕到火焰后面，当心尾巴，引它撞上岩石！',
   'notice.bossPhase3': '巨龙燃烧起来了！火焰将从天而降。避开红色标记，把它打下来！',
+  'notice.dragonLeaves': '巨龙回到了巢穴，等你再来。',
   'notice.bossDefeated': '首领已被击败！你击杀了{boss}！+{xp} 经验！',
   'boss.phase1': '翱翔',
   'boss.phase2': '负伤',

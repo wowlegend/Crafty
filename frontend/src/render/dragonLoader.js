@@ -1,6 +1,6 @@
 // dragonLoader.js — the Shadow Dragon's code is its own chunk, downloaded when a fight is due (DECISIONS 2026-10-30
-// item 121). world/bossSystem.js preloads it once the player qualifies for a fight, or at mount when a reload restored
-// one, so the chunk is normally in long before the arrival; GameScene mounts <LazyDragon> only while the fight is on.
+// item 121). world/bossSystem.js preloads it once the player qualifies for a fight, so the chunk is normally in long
+// before the arrival; GameScene mounts <LazyDragon> only while the fight is on.
 import { lazy, createElement, Component, Suspense, useRef } from 'react';
 import { onceRetrying } from '../ui/panels/lazyPanels.js';
 import { useGameStore } from '../store/useGameStore';
@@ -24,9 +24,6 @@ export const preloadDragon = () => dragonLoader.preload();
 
 /** The dragon is drawn while its fight is on, and after the kill while it collapses (the store's dragonDying). */
 export const dragonMounted = ({ bossActive, dragonDying }) => !!(bossActive || dragonDying);
-
-/** A fight the save restored is on from the first frame, so its chunk is wanted at mount, not at an arrival. */
-export const shouldPreloadAtMount = (state) => state?.bossActive === true;
 
 /** A failed chunk is tried again this long after the failure, this many times, before the encounter is suspended. */
 export const DRAGON_RETRY_MS = 5000;

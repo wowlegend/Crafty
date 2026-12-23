@@ -129,7 +129,7 @@ describe('the context-loss resume keeps the world it saved', () => {
       act(() => { p.useGameStore.setState({ playerPosition: { x: 5, y: 30, z: 5 }, ...pre }); });
       fireEvent.click(screen.getByTestId('title-start'));
       act(() => { for (let i = 0; i < 12; i++) p.bus.emitMobKill('zombie', [0, 0, 0], 'player'); });
-      const played = { quest: quest(p.S().questState), boss: storeBoss(p.S()) };
+      const played = { quest: quest(p.S().questState), boss: { ...storeBoss(p.S()), active: false } }; // a loaded world has the dragon at its lair
       expect(played.quest.kills, 'SETUP: the kills never reached the quest log').toBe(12);
       expect(played.quest.completed.length, 'SETUP: no quest completed').toBeGreaterThan(0);
       act(() => { p.S().setIsWebGLContextLost(true); });

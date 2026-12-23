@@ -69,6 +69,8 @@ const BEHIND = 105 * DEG;
 
 /** How far above or below the dragon a blow of its body still reaches. */
 const BODY_REACH_Y = 3.5;
+/** And how far what goes out from it in a ring does: the roar and the beat of its wings, up a slope but not through rock. */
+const SHOVE_REACH_Y = 6;
 /** How far over the aimed-at feet the fireball bursts: the height of a standing player's chest. */
 export const FIREBALL_BURST_UP = 1.1;
 
@@ -101,7 +103,7 @@ export function dragonCtx({ bossTier, shrinesLit = 0, phase, player, prey = play
   out.phase = phase;
   out.tricks = tricksOf(bossTier, shrinesLit);
   out.player = player; // the player at this browser: what lands is judged against them
-  out.prey = prey; // whoever it hunts, a friend perhaps: what it starts is aimed at them
+  out.prey = prey; // whoever it hunts, a friend perhaps: what it starts is aimed at them. Null: nobody, so it starts nothing
   out.follows = follows; // another browser flies it, and starts its moves
   out.playerAlive = playerAlive;
   out.invincible = invincible;
@@ -273,8 +275,7 @@ function resolve(name, rec, ctx, now) {
   const lands = open(ctx) && (name === 'bite' ? biteLands(rec, ctx.player)
     : name === 'tailSweep' ? sweepLands(rec, ctx.player)
       : name === 'diveBomb' ? diveBombLands({ x: rec.aimX, y: rec.aimY, z: rec.aimZ }, ctx.player)
-        : name === 'roar' ? roarFalloff(d) > 0
-          : d <= m.radius && level(rec, ctx.player, 6));
+        : d <= m.radius && level(rec, ctx.player, SHOVE_REACH_Y));
   if (!lands) return [{ type: 'whiff', move: name }];
   if (name === 'bite') return [{ type: 'strike', move: name, damage: ctx.damage * m.hit, knockback: null }];
   if (name === 'roar') { const f = roarFalloff(d); return [shove(name, ctx, p.x, p.z, m.hit * f, ROAR_PUSH * f, ROAR_LIFT * f)]; }
@@ -315,7 +316,7 @@ function nextInSky(rec, ctx, now) {
 }
 
 function nextOnGround(rec, ctx, now) {
-  const prey = ctx.prey ?? ctx.player;
+  const prey = ctx.prey;
   const d = flat(rec, prey);
   const ready = (name) => knows(name, ctx) && now >= (rec.cooldowns[name] || 0);
   if (!(d < CROWDED_M)) rec.closeSince = 0;
@@ -389,7 +390,7 @@ export function stepDragon(rec, ctx, now) {
     rec.struck = true;
     return [{ type: 'strike', move: name, damage: ctx.damage * DRAGON_MOVES[name].hit, knockback: null }];
   }
-  if (ctx.follows || now < rec.nextAt) return NO_EVENTS;
+  if (ctx.follows || !ctx.prey || now < rec.nextAt) return NO_EVENTS;
   const name = rec.stance === 'sky' ? nextInSky(rec, ctx, now) : nextOnGround(rec, ctx, now);
   if (rec.stance === 'ground' && name !== 'bite') rec.bites = 0;
   return name ? start(name, rec, ctx, now) : NO_EVENTS;

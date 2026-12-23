@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { makeDragonLoader, shouldPreloadAtMount } from './dragonLoader.js';
+import { makeDragonLoader } from './dragonLoader.js';
 
 // THE DRAGON'S CHUNK LOADER (DECISIONS 2026-10-30 item 121): the code of the fight downloads once a fight is due, at
 // most once while that load is pending or has succeeded, and again after a failure (offline, a CDN hiccup, a tab left
@@ -8,7 +8,6 @@ import { makeDragonLoader, shouldPreloadAtMount } from './dragonLoader.js';
 // Mutation-Proof: via scripts/dev/mutate.sh, each observed RED, with an identity mutant (a comment edit) GREEN:
 //   L1 makeDragonLoader without onceRetrying (a bare importer() per call) -> "loads once while pending or loaded"
 //   L2 onceRetrying keeps a rejected promise -> "a rejected load is retried by the next call"
-//   P1 shouldPreloadAtMount ignores the store -> "a fight restored by a reload preloads at mount"
 describe('makeDragonLoader', () => {
   it('loads once while pending or loaded', async () => {
     const importer = vi.fn(() => Promise.resolve({ BossEntity: 'X' }));
@@ -38,13 +37,5 @@ describe('makeDragonLoader', () => {
     await new Promise((r) => setTimeout(r, 0));
     await expect(L.load()).resolves.toEqual({ BossEntity: 'X' });
     expect(importer).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('shouldPreloadAtMount', () => {
-  it('a fight restored by a reload preloads at mount; no fight does not', () => {
-    expect(shouldPreloadAtMount({ bossActive: true })).toBe(true);
-    expect(shouldPreloadAtMount({ bossActive: false })).toBe(false);
-    expect(shouldPreloadAtMount(null)).toBe(false);
   });
 });
