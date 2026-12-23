@@ -77,8 +77,8 @@ export function sceneOf(id: SceneId, frames: readonly Frame[], whole: Whole | nu
   return {
     id, fps: rate(frames), slow: r1(at(gaps, 0.99)), stutters: gaps.filter((g) => g > STUTTER_MS).length,
     script: r1(mean(frames.map((f) => f.script))), page: r1(mean(frames.map((f) => f.page))),
-    card: whole && r1(whole.card), code: whole && r1(whole.code), seconds: r1(total / 1000),
-    range: { fps: over(rate), script: over((p) => mean(p.map((f) => f.script))), card: whole && [r1(whole.range[0]), r1(whole.range[1])] },
+    card: whole?.card ? r1(whole.card) : null, code: whole && r1(whole.code), seconds: r1(total / 1000),
+    range: { fps: over(rate), script: over((p) => mean(p.map((f) => f.script))), card: whole?.range ? [r1(whole.range[0]), r1(whole.range[1])] : null },
   };
 }
 
@@ -129,7 +129,7 @@ const SEEN = 0.2;
 export function asText(r: SpeedResult): string {
   const s = slowed(r), minus = (v: number | null) => (v === null ? '?' : `${v > 0 ? '-' : '+'}${Math.abs(Math.round(v * 100))}%`);
   const missing = [
-    ...(r.scenes.some((x) => x.card === null) ? [r.noCard ? `graphics time (${r.noCard})` : 'graphics time (no WebGPU)'] : []),
+    ...(r.scenes.some((x) => x.card === null) ? [`graphics time (${r.noCard ?? (r.sends ? 'the chip was busy with something else' : 'no WebGPU')})`] : []),
     ...(/^(iPhone|iPad)$/.test(r.device.name) ? ['model and system version (hidden by the browser)'] : []),
     'heat and battery (no browser tells them)',
   ];
