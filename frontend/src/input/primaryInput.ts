@@ -35,6 +35,8 @@ interface Deps {
   getState(): Partial<Pick<GameState, 'voidhandHeld' | 'beastFormActive'>>;
   isInputLive(): boolean;
   throwHeavy(): void;
+  /** The hold ended before the great blow was ready. */
+  letGo?(): void;
   now(): number;
   /** Fishing's door, once its chunk is in. */
   rod?(): Pick<NonNullable<typeof GameMethods.fishing>, 'press' | 'release'> | null | undefined;
@@ -48,7 +50,7 @@ export interface PrimaryInput {
   remove(): void;
 }
 
-export function installPrimaryInput({ performVerb, setState, getState, isInputLive, throwHeavy, now, rod = () => null }: Deps): PrimaryInput {
+export function installPrimaryInput({ performVerb, setState, getState, isInputLive, throwHeavy, letGo, now, rod = () => null }: Deps): PrimaryInput {
   // Presses per source, for the dev test bridge: the e2e F2 case asserts a real tap presses once as 'touch' and never
   // as 'mouse'. One integer per press, not per frame. `verbs` is the verb each source's last press was routed to, null
   // when the router refused it (input dead, no body): a failed click then names the verb it became.
@@ -72,7 +74,7 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
     rod()?.release();
     // A grab made mid-charge fills the hand the heavy would swing with: the charge ends unthrown, as the press refuses one.
     if (!isInputLive() || getState().voidhandHeld) { cancelHeavy(); return; }
-    if (releaseHeavy(t, source, at)) throwHeavy();
+    if (releaseHeavy(t, source, at)) throwHeavy(); else letGo?.();
   };
   // T, the melee key (Kevin 2026-06-28), has no verb router: Components swings at its keydown, and the charge is the
   // primary's rule for the 'key' source, counted from the keydown's own time. Its keyup is releasePrimary('key', at).

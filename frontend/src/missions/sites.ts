@@ -17,7 +17,7 @@ import type { Flat } from '../types/place.ts';
 import type { LandAt, Noise } from '../world/worldNoise.ts';
 
 /** Where a site's frame stands and how it is turned. */
-type Frame = Pick<BuiltSite, 'x' | 'z' | 'turn'>;
+export type Frame = Pick<BuiltSite, 'x' | 'z' | 'turn'>;
 /** Something a site keeps clear of; `apart` when not the usual distance. */
 type Neighbour = Flat & { apart?: number };
 

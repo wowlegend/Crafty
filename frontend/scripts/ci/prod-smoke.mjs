@@ -29,7 +29,7 @@ import { serveVite } from '../visual/_serve.mjs';
 import { LOOKBOOK_PLACES } from '../visual/_lookbook.mjs';
 import { createProceduralVoxelTextures } from '../../src/world/proceduralTextures.ts';
 import { TERRAIN_SURFACE } from '../../src/world/terrainSurface.ts';
-import { OCEAN_SURFACE } from '../../src/render/oceanLook.js';
+import { OCEAN_SURFACE } from '../../src/render/oceanLook.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // A dedicated port outside _serve.mjs's probe table: e2e=4179, this=4180. Never an ad-hoc port: the one time a probe
