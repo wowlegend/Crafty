@@ -120,7 +120,7 @@ import { registerTestHook } from './devtest/testBridge.js';
 import { notifyDenied } from './ui/denyToast';
 import { denyAspectPress } from './input/aspectDeny.js';
 import { PLAYER_SPAWN } from './game/playerSpawn.js';
-import { MOUNTS, rideEye, rideLoco, riding, rodeInto, stepRide } from './pets/ride.js';
+import { MOUNTS, rideEye, rideLoco, riding, rodeInto, stepRide } from './pets/ride.ts';
 import { makeTravel, movedTravel, resetTravel, foldTravel, viewRoll, viewFov } from './travel/travel.js';
 import { travelPlayer } from './travel/playerTravel.js';
 import { TravelSlot } from './travel/TravelSlot.jsx';
@@ -1097,7 +1097,7 @@ export const Player = ({ isWorldBuilt }) => {
     // subscription in useFrame); human (null) = the identity (all mults 1). `loco` is reused at the
     // jump + gravity sites below.
     const locoState = useGameStore.getState();
-    const mounted = rideLoco(); // in the saddle (src/pets/ride.js), null on foot
+    const mounted = rideLoco(); // in the saddle (src/pets/ride.ts), null on foot
     const loco = mounted ?? formLocomotion(locoState.beastFormActive ? locoState.activeBeastForm : null);
     const now = performance.now();
     const walkMult = heavyWalkMult(now) * stringWalkMult(now); // charging a heavy, or throwing a swing, slows the walk

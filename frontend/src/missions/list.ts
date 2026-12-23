@@ -14,8 +14,8 @@ import { makeMirror } from './mirror/run.js';
 import { MirrorScene } from './mirror/scene.jsx';
 import { WORDS as mirrorWords } from './mirror/words.ts';
 import { VOICES as mirrorVoices } from './mirror/voices.ts';
-import { makePup } from './pup/run.js';
-import { PupScene } from './pup/scene.jsx';
+import { makePup } from './pup/run.ts';
+import { PupScene } from './pup/scene.tsx';
 import { WORDS as pupWords } from './pup/words.ts';
 import { VOICES as pupVoices } from './pup/voices.ts';
 

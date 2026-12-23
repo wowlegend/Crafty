@@ -1,7 +1,7 @@
 // scene.jsx — the scene of the mission the player is at, mounted by the boot chunk's slot (world/Terrain.jsx MissionSlot).
 import React from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { PetScene } from '../pets/PetScene.jsx';
+import { PetScene } from '../pets/PetScene.tsx';
 import { missionRuns } from './live.js';
 import { MISSIONS } from './list.ts';
 

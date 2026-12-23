@@ -12,7 +12,7 @@ import { pineShape, acaciaShape, swampShape, jungleShape } from './foliage.js';
 import { computeHeight, landBeforeMissions } from './heightAt.js';
 import { stampMissions, wardAt } from '../missions/stamp.js';
 import { missionTreeless } from '../missions/sites.js';
-import { onPupTrail } from '../missions/pup/where.js';
+import { onPupTrail } from '../missions/pup/where.ts';
 import { aboveTreeLine } from './columnSurface.js';
 import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';

@@ -4,7 +4,7 @@ import { climateNoise } from '../world/climate.js';
 import { computeHeight, landBeforeMissions } from '../world/heightAt.js';
 import { madeAt, wardAt } from './stamp.js';
 import { missionSites } from './sites.js';
-import { pupSite } from './pup/where.js';
+import { pupSite } from './pup/where.ts';
 
 /** What a mission made of the cell: 'stone', 'crack' or 'soft', or null where the ground is the world's. */
 export function wardHere(x, y, z) {

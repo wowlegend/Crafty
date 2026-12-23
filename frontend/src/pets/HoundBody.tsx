@@ -3,23 +3,35 @@
 // blue. Its bones and gaits are render/characterInstance.js's, as every sculpted body's are.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as THREE from 'three';
 import { characterModel, loadCharacterModel, MOB_MODEL_URLS } from '../render/characterModels.js';
 import { combatPose, makeCharacterInstance, stepCharacter } from '../render/characterInstance.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 
+/** Where a hound stands this frame: its feet, its heading, how big it is and how fast it goes. */
+export interface HoundAt {
+  x: number; y: number; z: number;
+  yaw: number;
+  scale: number;
+  mps: number;
+  /** The stamps its fighting clips read. */
+  entity?: { lastAttackTime?: number };
+}
+interface HoundProps { read: () => HoundAt | null }
+
 const DARK = new THREE.Color('#2E62B8'), PALE = new THREE.Color('#F4F8FF');
 
 /** The coat's painted colours, light kept and hue changed: one copy for every storm hound. */
-let coats = new WeakMap();
-function coat(geometry) {
+let coats = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+function coat(geometry: THREE.BufferGeometry) {
   let g = coats.get(geometry);
   if (g) return g;
   g = geometry.clone();
   const from = geometry.getAttribute('color');
   if (from) {
     let lo = Infinity, hi = 0;
-    const lum = (i) => 0.3 * from.getX(i) + 0.6 * from.getY(i) + 0.1 * from.getZ(i);
+    const lum = (i: number) => 0.3 * from.getX(i) + 0.6 * from.getY(i) + 0.1 * from.getZ(i);
     for (let i = 0; i < from.count; i++) { const l = lum(i); lo = Math.min(lo, l); hi = Math.max(hi, l); }
     const out = new Float32Array(from.count * 3), c = new THREE.Color();
     for (let i = 0; i < from.count; i++) {
@@ -36,19 +48,19 @@ function coat(geometry) {
  * @param {{ read: () => ({ x, y, z, yaw, scale, mps, entity?, show? }) | null }} props `read` answers where it stands this
  *   frame (feet, yaw 0 facing +z) and how fast it goes; `entity` carries the stamps of a bite.
  */
-export function HoundBody({ read }) {
+export function HoundBody({ read }: HoundProps) {
   const url = MOB_MODEL_URLS.duskhound;
   const [model, setModel] = useState(() => characterModel(url));
   useEffect(() => {
     let on = true;
-    if (!model) loadCharacterModel(url).then((m) => { if (on) setModel(m); });
+    if (!model) loadCharacterModel(url).then((m: { gltf: GLTF } | null) => { if (on) setModel(m); });
     return () => { on = false; };
   }, [model, url]);
   return model ? <Hound gltf={model.gltf} read={read} /> : null;
 }
 
-function Hound({ gltf, read }) {
-  const root = useRef(null);
+function Hound({ gltf, read }: HoundProps & { gltf: GLTF }) {
+  const root = useRef<THREE.Group>(null);
   const inst = useMemo(() => {
     const i = makeCharacterInstance(gltf);
     for (const m of i.meshes) {

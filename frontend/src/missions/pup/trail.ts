@@ -4,6 +4,21 @@
 // `ground(x, z)` answers { y, wet, cold } for a column. The trail is WAYS points STEP_M apart, the den first and the pup's
 // hiding place last, and every step between two of them is a walk.
 
+export interface Spot { readonly x: number; readonly z: number }
+/** The world's own noise: a smooth number from -1 to 1 for a place. */
+export type Noise2D = (x: number, y: number) => number;
+/** What the trail asks of a column. */
+export type Ground = (x: number, z: number) => { y: number; wet: boolean; cold: boolean };
+/** A trail as it was found, the way a mission's site is told: (x, z) the den, no turn of its own and no floor. */
+export interface Trail extends Spot {
+  readonly id: string;
+  readonly turn: number;
+  readonly floor: number;
+  readonly points: readonly Spot[];
+  readonly cold: number;
+  readonly cost: number;
+}
+
 const RINGS = [330, 370, 410, 450];
 const BEARINGS = 24;
 export const STEP_M = 27;
@@ -16,7 +31,7 @@ const STEEP = 0.8;
 const APART_M = 150;
 
 /** What walking from a to b meets: its steepest metre, how much of it is cold, and whether any of it is wet. */
-function leg(a, b, ground) {
+function leg(a: Spot, b: Spot, ground: Ground) {
   let last = ground(a.x, a.z), steep = 0, cold = 0, wet = false;
   const n = STEP_M / 3;
   for (let i = 1; i <= n; i++) {
@@ -30,7 +45,7 @@ function leg(a, b, ground) {
 }
 
 /** Whether a disc of ground is level enough to lie down on: the den's and the hiding place's. */
-function level(p, ground, r = 5) {
+function level(p: Spot, ground: Ground, r = 5) {
   let lo = Infinity, hi = -Infinity;
   for (let k = 0; k < 8; k++) {
     const g = ground(p.x + Math.cos(k * 0.785) * r, p.z + Math.sin(k * 0.785) * r);
@@ -40,12 +55,12 @@ function level(p, ground, r = 5) {
   return hi - lo;
 }
 
-function walkFrom(den, bearing, noise2D, ground, others) {
+function walkFrom(den: Spot, bearing: number, noise2D: Noise2D, ground: Ground, others: readonly Spot[]) {
   const points = [den];
   let way = bearing, cost = level(den, ground) * 2, cold = 0;
   for (let i = 1; i < WAYS; i++) {
     const from = points[i - 1];
-    let best = null;
+    let best: { c: number; to: Spot; a: number; cold: number } | null = null;
     for (let k = -3; k <= 3; k++) {
       const a = way + (k / 3) * TURN;
       const to = { x: Math.round(from.x + Math.cos(a) * STEP_M), z: Math.round(from.z + Math.sin(a) * STEP_M) };
@@ -57,19 +72,19 @@ function walkFrom(den, bearing, noise2D, ground, others) {
       const c = (l.wet ? 300 : 0) + (l.steep > STEEP ? 60 + l.steep * 20 : l.steep * 4) + straight + wander - l.cold * 1.5 + (crowded ? 200 : 0);
       if (!best || c < best.c) best = { c, to, a, cold: l.cold };
     }
-    points.push(best.to);
-    way = best.a;
-    cost += best.c;
-    cold += best.cold / (WAYS - 1);
+    points.push(best!.to);
+    way = best!.a;
+    cost += best!.c;
+    cold += best!.cold / (WAYS - 1);
   }
   cost += level(points[WAYS - 1], ground) * 2;
   return { points, cost, cold };
 }
 
 /** The world's trail: { x, z, points, cold, cost }, (x, z) the den. `others` are the places it keeps clear of. */
-export function findTrail(noise2D, ground, others) {
+export function findTrail(noise2D: Noise2D, ground: Ground, others: readonly Spot[]): Trail | null {
   const first = Math.floor((noise2D(1333.1, 77.9) * 0.5 + 0.5) * BEARINGS);
-  let best = null;
+  let best: Pick<Trail, 'x' | 'z' | 'points' | 'cold' | 'cost'> | null = null;
   for (let ring = 0; ring < RINGS.length; ring++) {
     for (let k = 0; k < BEARINGS; k++) {
       const a = ((first + k) % BEARINGS) * ((2 * Math.PI) / BEARINGS);
@@ -83,5 +98,5 @@ export function findTrail(noise2D, ground, others) {
       }
     }
   }
-  return best && Object.freeze({ id: 'pup', turn: 0, floor: 0, ...best, points: Object.freeze(best.points.map(Object.freeze)) });
+  return best && Object.freeze({ id: 'pup', turn: 0, floor: 0, ...best, points: Object.freeze(best.points.map(Object.freeze) as Spot[]) });
 }

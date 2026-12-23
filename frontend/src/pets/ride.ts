@@ -12,19 +12,31 @@ export const MOUNTS = Object.freeze({
 });
 const GO = 15, BRAKE = 30, COAST = 11, BACK = -4;
 
-const ride = { on: null, heading: 0, speed: 0, eye: 0, vel: { x: 0, z: 0 }, loco: null };
+export type MountKind = keyof typeof MOUNTS;
+/** The walk's keys, those a mount answers to. */
+export interface RideKeys { moveF?: boolean; moveB?: boolean; moveL?: boolean; moveR?: boolean }
+export interface Ride {
+  on: MountKind | null;
+  heading: number;
+  speed: number;
+  eye: number;
+  vel: { x: number; z: number };
+  loco: { moveMult: number; gravityMult: number; jumpMult: number } | null;
+}
 
-const heard = new Set();
+const ride: Ride = { on: null, heading: 0, speed: 0, eye: 0, vel: { x: 0, z: 0 }, loco: null };
+
+const heard = new Set<() => void>();
 /** Hear of every mounting and dismounting, for what draws one (PetScene.jsx). Answers the way to stop. */
-export const onRide = (cb) => { heard.add(cb); return () => heard.delete(cb); };
+export const onRide = (cb: () => void) => { heard.add(cb); return () => heard.delete(cb); };
 /** The mount under the player, 'mother' or 'pup', or null on foot. */
-export const riding = () => ride.on;
+export const riding = (): MountKind | null => ride.on;
 /** The live record: heading (radians, 0 looks down -z, as the camera's yaw does), speed (m/s) and the eye's lift (m). */
-export const rideNow = () => ride;
+export const rideNow = (): Readonly<Ride> => ride;
 /** The movement multipliers a mount gives the Player loop, in the shape game/beasts.js formLocomotion has, or null. */
 export const rideLoco = () => (ride.on ? ride.loco : null);
 
-export function mount(kind, yaw) {
+export function mount(kind: MountKind, yaw: number) {
   ride.on = kind;
   ride.heading = yaw;
   ride.speed = 0;
@@ -38,11 +50,11 @@ export function dismount() {
   heard.forEach((cb) => cb());
 }
 
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** One frame in the saddle: `input` is the walk's keys, `yaw` the camera's. Answers the velocity along the ground, m/s. */
-export function stepRide(input, yaw, dt) {
-  const { top } = MOUNTS[ride.on];
+export function stepRide(input: RideKeys, yaw: number, dt: number) {
+  const { top } = MOUNTS[ride.on!];
   const go = !!input.moveF, back = !!input.moveB && !go;
   const lean = (input.moveL ? 1 : 0) - (input.moveR ? 1 : 0);
   // A side key alone walks it off that way; with a gallop on, it cuts across.
@@ -59,13 +71,13 @@ export function stepRide(input, yaw, dt) {
 }
 
 /** What the sweep let through, as a share of what was asked: a mount that meets a wall stops trying to run through it. */
-export function rodeInto(share, dt) {
+export function rodeInto(share: number, dt: number) {
   if (ride.on && share < 0.4) ride.speed *= Math.max(0, 1 - 6 * dt);
 }
 
 /** The eye's lift over a walker's, eased up into the saddle and down out of it, and never past `room` metres: under a
  *  low roof the rider ducks. */
-export function rideEye(dt, room = Infinity) {
+export function rideEye(dt: number, room = Infinity) {
   const to = ride.on ? Math.min(MOUNTS[ride.on].eye, room) : 0;
   ride.eye += (to - ride.eye) * (1 - Math.exp(-7 * dt));
   if (ride.eye > room) ride.eye = Math.max(0, room);

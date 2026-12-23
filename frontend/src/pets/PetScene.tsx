@@ -4,17 +4,17 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
-import { HoundBody } from './HoundBody.jsx';
-import { STAGES } from './pup.js';
-import { MOUNTS, dismount, onRide, rideNow, riding } from './ride.js';
-import { pet, stepPet } from './petBrain.js';
+import { HoundBody, type HoundAt } from './HoundBody.tsx';
+import { STAGES } from './pup.ts';
+import { MOUNTS, dismount, onRide, rideNow, riding } from './ride.ts';
+import { pet, stepPet } from './petBrain.ts';
 
 export function PetScene() {
   const has = useGameStore((s) => !!s.pup);
   const up = useSyncExternalStore(onRide, riding);
   useFrame((_, delta) => stepPet(worldDelta(delta)));
   const readPet = useMemo(() => {
-    const at = {};
+    const at = {} as HoundAt;
     return () => {
       if (!pet.placed) return null;
       const happy = Math.max(0, pet.happyUntil - worldNow());
@@ -31,11 +31,11 @@ export function PetScene() {
 function Mount() {
   const camera = useThree((s) => s.camera);
   const read = useMemo(() => {
-    const at = {};
+    const at = {} as HoundAt;
     return () => {
       if (!riding()) return null;
       if (useGameStore.getState().isAlive === false) { dismount(); return null; }
-      const r = rideNow(), { scale } = MOUNTS[r.on];
+      const r = rideNow(), { scale } = MOUNTS[r.on!];
       // The saddle is behind the shoulders, so the neck and head run on ahead of the eye.
       const back = 0.12 * scale;
       at.x = camera.position.x - Math.sin(r.heading) * back;

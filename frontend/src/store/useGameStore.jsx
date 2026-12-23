@@ -21,7 +21,7 @@ import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
 import { liveSquad } from '../game/squadRoster.js';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
-import { livePup } from '../pets/pup.js';
+import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
 import { hitDirection } from '../game/damageDirection.js';
 import { hurtStopMs } from '../game/hurtFeel.js';
@@ -980,7 +980,7 @@ export const useGameStore = create((set, get) => ({
     squad: [],
     // The creatures this world has seen and bound (game/fieldGuide.js), the Field Guide's record, saved beside the squad.
     fieldGuide: EMPTY_GUIDE,
-    // The storm pup the Lost Pup's mission gave this player (pets/pup.js): { name, stage, wins }, or null before it.
+    // The storm pup the Lost Pup's mission gave this player (pets/pup.ts): { name, stage, wins }, or null before it.
     pup: null,
     // The panel it is named in (ui/PupNamePanel.jsx).
     showPupName: false,

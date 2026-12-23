@@ -390,7 +390,7 @@ export function buildSaveData(state, { position } = {}) {
       squad: state.squad,
       // The creatures this world has seen and bound (game/fieldGuide.js).
       fieldGuide: state.fieldGuide,
-      // The storm pup and what the player called it (pets/pup.js).
+      // The storm pup and what the player called it (pets/pup.ts).
       pup: state.pup,
     },
     game_state: {
