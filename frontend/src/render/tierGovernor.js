@@ -32,9 +32,13 @@ export const SETTLE_AFTER_DECLINES = 2;
 const up = (t) => (t === 'low' ? 'med' : 'high');
 const down = (t) => (t === 'high' ? 'med' : 'low');
 
-/** A fresh governor: one per game canvas, for the session. */
-export function createGovernor() {
-  return { declines: 0, settled: false, blockedUntil: {} };
+/**
+ * A fresh governor: one per game canvas, for the session. It never climbs to `lostAt`, the tier this tab lost its graphics
+ * at (quality.js graphicsLostAt), nor past it.
+ * @param {string | null} [lostAt]
+ */
+export function createGovernor(lostAt = null) {
+  return { declines: 0, settled: false, blockedUntil: lostAt ? { [lostAt]: Infinity } : {} };
 }
 
 /**
@@ -47,7 +51,7 @@ export function governorDecline(g, cur, now) {
   const next = down(cur);
   if (next === cur) return null;
   g.declines += 1;
-  g.blockedUntil[cur] = now + REINCLINE_BLOCK_MS;
+  g.blockedUntil[cur] = Math.max(g.blockedUntil[cur] ?? 0, now + REINCLINE_BLOCK_MS);
   if (g.declines >= SETTLE_AFTER_DECLINES) g.settled = true;
   return next;
 }
