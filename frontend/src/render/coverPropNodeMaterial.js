@@ -1,6 +1,7 @@
 import {
-  Fn, If, mx_noise_float, uniform, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry,
+  Fn, If, mx_noise_float, uniform, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, mix, select, max, smoothstep, sqrt, cross, positionGeometry, normalLocal, varying, texture, int,
 } from 'three/tsl';
+import { leafPaint } from './trees/treeNodeMaterial.js';
 import { windAt, windTime } from './windNode.js';
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.js';
 
@@ -8,7 +9,8 @@ import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from '
 // leaned, tinted and swayed in the vertex stage from the twelve floats the terrain worker gave it (world/coverKinds.js
 // PROP_STRIDE), and shrinks away over the last of its kind's reach.
 
-export function createCoverPropNodeMaterial(textures) {
+/** `textures` the ground's (render/coverMap.js), `leaves` the twigs' (render/trees/foliage.ts). */
+export function createCoverPropNodeMaterial(textures, leaves) {
   const read = coverReader(textures);
   const reach = uniform(60).onObjectUpdate(({ object }) => object.userData.reach);
   const drape = uniform(0).onObjectUpdate(({ object }) => object.userData.drape);
@@ -47,6 +49,7 @@ export function createCoverPropNodeMaterial(textures) {
     const foot = float(1).sub(smoothstep(-0.02, 0.2, local.y)).mul(dye.w).mul(0.55);
     albedo.assign(mix(own, mix(land, tip, 0.25), max(lies, foot)));
     normal.assign(turn(attribute('normal', 'vec3')));
+    normalLocal.assign(normal);
     world.assign(p);
     const sap = max(fx.y, 0);
     light.assign(vec4(sap, select(fx.y.lessThan(0), dye.w.negate(), sap.mul(0.35)), 1, fx.z.mul(nightShare).mul(1.3)));
@@ -54,8 +57,11 @@ export function createCoverPropNodeMaterial(textures) {
   });
 
   // Stone is worked over with a dry brush: broad stains, streaks that run down it, and pale lichen in blots.
+  const leaf = varying(attribute('aLeaf', 'vec3'), 'vCoverLeaf');
+  const worn = leaf.z.greaterThan(-0.5);
+  const texel = texture(leaves.detail, leaf.xy).depth(int(max(leaf.z, 0).add(0.5)));
   const paint = Fn(([albedo]) => {
-    const c = albedo.toVar();
+    const c = select(worn, leafPaint(albedo, texel), albedo).toVar();
     const { world, fx } = coverVaryings;
     If(fx.y.lessThan(-0.01), () => {
       const broad = mx_noise_float(world.mul(2.1));
@@ -68,6 +74,7 @@ export function createCoverPropNodeMaterial(textures) {
   });
 
   const material = new CoverNodeMaterial('cover props', place, paint);
-  material.userData = { eye };
+  material.maskNode = worn.not().or(texel.a.greaterThan(0.5));
+  material.userData = { eye, leafy: true };
   return material;
 }

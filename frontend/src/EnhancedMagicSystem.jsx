@@ -1,8 +1,9 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { floorUnderPoint } from './game/mobFloor.js';
 import { consumeImbueCast } from './game/elemancerChannel';
 import { requestZone } from './game/elemancerChannel';
 import { useFrame } from '@react-three/fiber';
+import { useRapier } from '@react-three/rapier';
 import { GameMethods } from './GameMethods';
 import { useGameStore } from './store/useGameStore';
 import { hitstopForHit } from './game/hitstop.js';
@@ -13,7 +14,7 @@ import { resolveCastBaseDamage, resolveCastManaCost } from './utils/spellCast';
 import { projectileGravity, projectileGrounded, advanceProjectile } from './game/projectilePhysics';
 import { freezeSlowMult } from './game/freeze';
 import { SPELL_TYPES, spellTypeOf } from './game/spells';
-import { spellOnDragon, SPELL_DRAGON_REACH } from './game/bossCombat.js';
+import { bossCombat, spellOnDragon, SPELL_DRAGON_REACH } from './game/bossCombat.js';
 import { net } from './net/role.js';
 import { solveChainTargets } from './game/chainLightning';
 import { SPARK_PROFILE } from './game/spellVisualProfiles';
@@ -23,11 +24,12 @@ import * as THREE from 'three';
 import { onceRetrying } from './ui/panels/lazyPanels.js';
 import { chainArcPoints } from './game/chainArc';
 import { makeBurnManager } from './game/burnManager';
-import { worldDelta } from './game/worldClock.js';
+import { worldDelta, worldNow } from './game/worldClock.js';
 import { registerTestHook } from './devtest/testBridge.js';
 import { mobsQuery } from './ecs/world';
 import { isHostile } from './combat/targeting';
 import { simStream } from './game/simRandom.js';
+import { makeStructureProbe } from './world/structureColliders.js';
 
 const _boss = new THREE.Vector3();
 
@@ -42,10 +44,10 @@ const loadSpellVfx = onceRetrying(() => import('./render/spellVfx').then((m) => 
 
 // An imbued impact asks for its zone with the imbue's verb numbers (game/verbMods.js): how many hostiles it leaps to
 // (imbueChain) and how wide it paints (zoneRadiusMult).
-function requestImbuedZone(projectile) {
+function requestImbuedZone(projectile, at = projectile.position) {
   const mods = useGameStore.getState().getVerbMods();
   // On the ground under where it met something, which may be a monster's chest.
-  const { x, y, z } = projectile.position, s = useGameStore.getState();
+  const { x, y, z } = at, s = useGameStore.getState();
   const floor = floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y);
   const pos = { x, y: Number.isFinite(floor) ? floor : y, z };
   requestZone({ kind: projectile.imbueKind, pos, chain: mods.imbueChain, radiusMult: mods.zoneRadiusMult });
@@ -59,7 +61,9 @@ const countLanding = (projectile) => {
   useGameStore.getState().onSpellHit?.();
 };
 
-export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender() {
+/** `metWall(a, b)` says how far from `a` a building, an arch or a tower stands on the way to `b`, or null (world/structureColliders.js
+ *  makeStructureProbe); without it, in a scene with no physics world, spells meet the land alone. */
+export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender({ metWall = null }) {
   // New functions every render: read through a ref, or each render would install the casts below in the store again.
   const sounds = useRef(null);
   sounds.current = useGameSounds();
@@ -118,7 +122,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
   const applyChainLightning = useCallback((startPos, excludeId, baseDamage, maxChains, range, damageReduction) => {
     // The live ECS, never a mirror: a mob killed or moved since a snapshot was taken would take a hop it cannot
     // receive, and its arc would land on empty ground.
-    const hits = solveChainTargets(mobsQuery.entities, startPos, { excludeId, baseDamage, maxChains, range, damageReduction });
+    const hits = solveChainTargets(mobsQuery.entities, startPos, { excludeId, baseDamage, maxChains, range, damageReduction, floorAt: useGameStore.getState().getMobFloor });
     const arcColor = (SPELL_TYPES.lightning && SPELL_TYPES.lightning.glowColor) || '#FFE066';
     const arcs = [];
     let landed = 0;
@@ -253,7 +257,9 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       const direction = new THREE.Vector3();
       camera.getWorldDirection(direction);
 
-      const startPos = camera.position.clone().add(direction.clone().multiplyScalar(2));
+      // Two metres out, or this side of a wall nearer than that: its flight then meets the wall instead of starting past it.
+      const wall = GameMethods.castWorldRay?.(camera.position, direction, 2);
+      const startPos = camera.position.clone().addScaledVector(direction, wall ? Math.max(0, wall.toi - 0.2) : 2);
 
       // S1-D-M2: telegraph the cast at the muzzle (cast-start rune-circle), oriented to
       // face the cast direction. Per-element hue. Gameplay-inert (purely cosmetic).
@@ -272,6 +278,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
         position: startPos.clone(),
         velocity: direction.clone().multiplyScalar(spell.speed),
         ...spell,
+        from: camera.position.clone(), // not the muzzle, which may be past the wall the caster stands at
         damage: finalDamage,
         age: 0,
         maxAge: 3000,
@@ -300,7 +307,7 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       way.normalize();
       spawnTelegraph(position, way, type);
       useGameStore.getState().playSpatialSound?.('magicCast', position, 1.0, 20);
-      projectilesRef.current.push({ id: projectileId.current++, type, position, velocity: way.multiplyScalar(spell.speed), ...spell, damage: 0, age: 0, maxAge: 3000, friend: true });
+      projectilesRef.current.push({ id: projectileId.current++, type, position, velocity: way.multiplyScalar(spell.speed), ...spell, from: position.clone(), damage: 0, age: 0, maxAge: 3000, friend: true });
       projectilesDirty.current = true;
     }});
   }, [spawnTelegraph, createSpellImpact]);
@@ -331,6 +338,17 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       ? (p) => projectileGrounded(p, probes.getMobFloor, probes.getMobGroundLevel)
       : (p) => p.y <= 12.5;
     const grounded = (p) => onGround(p) || !!struck?.(p);
+    // Whom it can hit is asked at every one of those steps too, and before the ground, for they stand on it: asked once, at
+    // the frame's end, lightning went past whoever stood in its way on a slow machine.
+    const boss = probes.bossActive && probes.getBossPosition?.();
+    let flying = null, met = null, atDragon = false;
+    // B8 (arcane pierce): mobs this projectile already hit are passed over, so a piercing shot advances to DISTINCT targets
+    // instead of re-resolving against the SAME nearest mob every frame (which made "pierce 3 targets" triple-hit ONE target).
+    const stops = (p) => {
+      met = GameMethods.checkMobCollision?.(p, flying.size + 1.5, flying.hitIds) ?? null;
+      atDragon = !met && !!boss && p.distanceTo(_boss.fromArray(boss)) < SPELL_DRAGON_REACH;
+      return !!met || atDragon || (flying.friend ? onGround : grounded)(p);
+    };
 
     for (let i = 0; i < projectilesRef.current.length; i++) {
       const projectile = projectilesRef.current[i];
@@ -341,15 +359,23 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       const drop = projectileGravity(projectile.type);
       if (drop) projectile.velocity.y -= drop * delta;
 
-      const landed = advanceProjectile(projectile.position, projectile.velocity, delta, projectile.friend ? onGround : grounded);
+      flying = projectile;
+      let stopped = advanceProjectile(projectile.position, projectile.velocity, delta, stops);
+      // A building is no ground to the index the land is asked of, so what was flown over this frame is asked of the walls: one
+      // met on the way comes before whoever stands past it.
+      const wall = metWall?.(projectile.from, projectile.position) ?? null;
+      if (wall !== null) {
+        projectile.position.sub(projectile.from).setLength(wall).add(projectile.from);
+        stopped = true; met = null; atDragon = false;
+      }
+      projectile.from.copy(projectile.position);
+      const landed = stopped && !met && !atDragon;
 
       let keep = true;
       let spentBy = null; // what ended this spell — read only by the DEV record below
 
       if (projectile.friend) {
-        const over = projectile.age > projectile.maxAge || landed || GameMethods.checkMobCollision?.(projectile.position, projectile.size + 1.5);
-        const boss = probes.bossActive && probes.getBossPosition?.();
-        if (over || (boss && projectile.position.distanceTo(_boss.fromArray(boss)) < SPELL_DRAGON_REACH)) {
+        if (stopped || projectile.age > projectile.maxAge) {
           createSpellImpact(projectile.position, projectile.type, false, false);
           keep = false;
         }
@@ -375,84 +401,79 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
           spentBy = 'friend';
         }
 
-        if (keep && GameMethods.checkMobCollision) {
-          // B8 (arcane pierce): exclude mobs this projectile already hit, so a piercing shot advances to
-          // DISTINCT targets instead of re-resolving against the SAME nearest mob every frame (which made
-          // "pierce 3 targets" triple-hit ONE target).
-          const hitMob = GameMethods.checkMobCollision(projectile.position, projectile.size + 1.5, projectile.hitIds);
-          if (hitMob) {
-            (projectile.hitIds || (projectile.hitIds = new Set())).add(hitMob.id);
-            const spellConfig = SPELL_TYPES[projectile.type];
-            // Read before the damage: the hit that kills an enemy no longer reads as one after it.
-            // A hit that slides off a guardian's crust (missions/) pays, heals and burns nothing.
-            const bounced = !!hitMob.crusted;
-            const onEnemy = isHostile(hitMob) && !bounced;
+        const hitMob = keep ? met : null;
+        if (hitMob) {
+          (projectile.hitIds || (projectile.hitIds = new Set())).add(hitMob.id);
+          const spellConfig = SPELL_TYPES[projectile.type];
+          // Read before the damage: the hit that kills an enemy no longer reads as one after it.
+          // A hit that slides off a guardian's crust (missions/) pays, heals and burns nothing.
+          const bounced = !!hitMob.crusted;
+          const onEnemy = isHostile(hitMob) && !bounced;
 
-            // damageMob returns the entity; health<=0 means this hit killed it, so the
-            // impact gets a beefier camera-shake + spark spray (S1-D-M1).
-            let wasKill = false;
-            if (GameMethods.damageMob) {
-              // spawnRing=false: this direct projectile hit renders its own SpellImpactPop below
-              // (createSpellImpact) — skip damageMob's ImpactShockwave so spells show ONE ring, not two.
-              const hitEntity = GameMethods.damageMob(hitMob.id, projectile.damage, projectile.type, 'player', false);
-              if (hitEntity && hitEntity.health <= 0) wasKill = true;
-            }
-            // S2-B4-M5: a mob hit grounds the zone at the impact point (zone effects are
-            // 2D x/z); null-out so a piercing projectile spawns at most ONE zone.
-            if (projectile.imbueKind) {
-              requestImbuedZone(projectile);
-              projectile.imbueKind = null;
-            }
+          // damageMob returns the entity; health<=0 means this hit killed it, so the
+          // impact gets a beefier camera-shake + spark spray (S1-D-M1).
+          let wasKill = false;
+          if (GameMethods.damageMob) {
+            // spawnRing=false: this direct projectile hit renders its own SpellImpactPop below
+            // (createSpellImpact) — skip damageMob's ImpactShockwave so spells show ONE ring, not two.
+            const hitEntity = GameMethods.damageMob(hitMob.id, projectile.damage, projectile.type, 'player', false);
+            if (hitEntity && hitEntity.health <= 0) wasKill = true;
+          }
+          // S2-B4-M5: a mob hit grounds the zone at the impact point (zone effects are
+          // 2D x/z); null-out so a piercing projectile spawns at most ONE zone.
+          if (projectile.imbueKind) {
+            requestImbuedZone(projectile);
+            projectile.imbueKind = null;
+          }
 
-            let willPierce = false;
-            let chained = 0;
-            if (spellConfig?.secondary && !bounced) {
-              const sec = spellConfig.secondary;
+          let willPierce = false;
+          let chained = 0;
+          if (spellConfig?.secondary && !bounced) {
+            const sec = spellConfig.secondary;
 
-              switch (sec.type) {
-                case 'burn':
-                  applyBurnEffect(hitMob.id, sec.duration, sec.damagePerSecond);
-                  break;
-                case 'freeze': {
-                  // iceball slow/freeze: stamp a temporary slow on the hit mob via a channel the
-                  // zone system won't reset (spellSlowMult/Until); the mob-speed line consumes it.
-                  hitMob.spellSlowMult = freezeSlowMult(sec.slowPercent, SPELLS(), sec.freezeChance);
-                  hitMob.spellSlowUntil = performance.now() + (sec.duration || 0) * 1000;
-                  break;
+            switch (sec.type) {
+              case 'burn':
+                applyBurnEffect(hitMob.id, sec.duration, sec.damagePerSecond);
+                break;
+              case 'freeze': {
+                // iceball slow/freeze: stamp a temporary slow on the hit mob via a channel the
+                // zone system won't reset (spellSlowMult/Until); the mob-speed line consumes it.
+                hitMob.spellSlowMult = freezeSlowMult(sec.slowPercent, SPELLS(), sec.freezeChance);
+                hitMob.spellSlowUntil = worldNow() + (sec.duration || 0) * 1000;
+                break;
+              }
+              case 'chain':
+                chained = applyChainLightning(
+                  projectile.position,
+                  hitMob.id,
+                  projectile.damage,
+                  sec.maxChains,
+                  sec.chainRange,
+                  sec.chainDamageReduction
+                );
+                break;
+              case 'pierce': {
+                const healAmount = Math.floor(projectile.damage * sec.lifestealPercent / 100);
+                if (useGameStore.getState().healPlayer) useGameStore.getState().healPlayer(healAmount);
+                projectile.pierceCount = (projectile.pierceCount || 0) + 1;
+                if (projectile.pierceCount < sec.pierceCount) {
+                  willPierce = true;
                 }
-                case 'chain':
-                  chained = applyChainLightning(
-                    projectile.position,
-                    hitMob.id,
-                    projectile.damage,
-                    sec.maxChains,
-                    sec.chainRange,
-                    sec.chainDamageReduction
-                  );
-                  break;
-                case 'pierce': {
-                  const healAmount = Math.floor(projectile.damage * sec.lifestealPercent / 100);
-                  if (useGameStore.getState().healPlayer) useGameStore.getState().healPlayer(healAmount);
-                  projectile.pierceCount = (projectile.pierceCount || 0) + 1;
-                  if (projectile.pierceCount < sec.pierceCount) {
-                    willPierce = true;
-                  }
-                  break;
-                }
+                break;
               }
             }
-
-            if (!willPierce) {
-              createSpellImpact(projectile.position, projectile.type, wasKill);
-              keep = false;
-              spentBy = 'mob';
-            }
-
-            // Levels come from fighting: a hit on a Settler or on livestock pays no XP. The chain hops only onto enemies,
-            // so a bolt aimed at a Settler that arcs into a Husk has landed on an enemy.
-            if (onEnemy && GameMethods.grantXP) GameMethods.grantXP(5);
-            if (onEnemy || chained > 0) countLanding(projectile);
           }
+
+          if (!willPierce) {
+            createSpellImpact(projectile.position, projectile.type, wasKill);
+            keep = false;
+            spentBy = 'mob';
+          }
+
+          // Levels come from fighting: a hit on a Settler or on livestock pays no XP. The chain hops only onto enemies,
+          // so a bolt aimed at a Settler that arcs into a Husk has landed on an enemy.
+          if (onEnemy && GameMethods.grantXP) GameMethods.grantXP(5);
+          if (onEnemy || chained > 0) countLanding(projectile);
         }
 
         if (keep) {
@@ -462,7 +483,8 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
           if (spellOnDragon(projectile.position, bossPos, projectile.damage, sec, { damageBoss: store.damageBoss, burn: applyBurnEffect })) {
             if (store.damageBoss) store.triggerHitstop?.(hitstopForHit(projectile.damage, store.juiceIntensity ?? 1));
             countLanding(projectile);
-            if (projectile.imbueKind) requestImbuedZone(projectile);
+            // A bolt bursts up to 6 m from its middle, further than a zone is wide: under it, while it is down to be reached.
+            if (projectile.imbueKind) requestImbuedZone(projectile, bossCombat.airborne ? undefined : bossCombat.position);
             createSpellImpact(projectile.position, projectile.type);
             store.playSpatialSound?.('magicHit', projectile.position, 1.2, 30);
             keep = false;
@@ -548,6 +570,13 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
     </group>
   );
 });
+
+/** The spells in the physics world, where the buildings, the arches and the towers stop them. */
+export function EnhancedMagicSystemInWorld() {
+  const { rapier, world } = useRapier();
+  const metWall = useMemo(() => makeStructureProbe(world, rapier), [rapier, world]);
+  return <EnhancedMagicSystem metWall={metWall} />;
+}
 
 // S1-D POLISH: per-element ENERGY identity. The old projectile was ONE flat emissive
 // sphere reading as a pastel ball. The premium-energy read is a LAYERED body: a hot,

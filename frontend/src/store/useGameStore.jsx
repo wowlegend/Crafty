@@ -24,6 +24,7 @@ import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeFo
 import { formHide, getBeastForm } from '../game/beasts.js';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
+import { MISSION_CHESTS } from '../missions/sites.ts';
 import { liveSquad } from '../game/squadRoster.js';
 import { liveGear } from '../travel/gear.js';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
@@ -31,6 +32,7 @@ import { liveBook } from '../fishing/book.js';
 import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
 import { hitDirection } from '../game/damageDirection.js';
+import { playerPoint } from '../game/playerPoint.ts';
 import { hurtStopMs } from '../game/hurtFeel.js';
 import { stackHitstop } from '../game/hitstop.js';
 import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.js';
@@ -38,7 +40,9 @@ import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.js';
 import { voxelIndex } from '../world/chunkLayout.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.js';
 import { mintWorldSeed } from '../world/worldMint.ts';
-import { seedClimate } from '../world/climate.js';
+import { climateNoise, seedClimate } from '../world/climate.js';
+import { landBeforeMissions } from '../world/heightAt.js';
+import { findRing, liveRing, ringSpot, standRing } from '../world/ringSpot.ts';
 import { BLOCK_ID } from '../world/blockIds.js';
 import { lanternsIn } from '../world/lanternIndex.js';
 import { worldNow } from '../game/worldClock.js';
@@ -94,6 +98,7 @@ const FRESH_CAPS = deriveMaxStats(1, effectiveWith(1, {}));
 // The locale last asked for: a flip to zh-CN waits for its lines, and a flip back to en meanwhile must win.
 let wantLocale = 'en';
 let _verbModsKey = { talents: undefined, relic: undefined, tiers: undefined, mods: null };
+/** @returns {Readonly<ReturnType<typeof foldVerbMods>>} */
 function verbModsFor(unlockedTalents, relic, relicTiers) {
   const k = _verbModsKey;
   if (!k.mods || k.talents !== unlockedTalents || k.relic !== relic || k.tiers !== relicTiers) {
@@ -109,9 +114,10 @@ function verbModsFor(unlockedTalents, relic, relicTiers) {
 /**
  * @param {Map<string, number>} worldBlocks
  * @param {number} seed
+ * @param {import('../world/ringSpot.ts').RingSpot} ring
  * @returns {import('../world/landMessages.ts').ToLand}
  */
-function loadModificationsMessage(worldBlocks, seed) {
+function loadModificationsMessage(worldBlocks, seed, ring) {
   /** @type {[cx: number, cz: number, index: number, block: number][]} */
   const modifications = [];
   for (const [key, blockType] of worldBlocks.entries()) {
@@ -128,7 +134,7 @@ function loadModificationsMessage(worldBlocks, seed) {
 
     modifications.push([cx, cz, index, blockType]);
   }
-  return { type: 'load_modifications', payload: { modifications, seed } };
+  return { type: 'load_modifications', payload: { modifications, seed, ring } };
 }
 
 // The saved_at the save index holds for slot `id`, or null: a slot never saved in play, or a save from before the field.
@@ -174,7 +180,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // Whether the tab's last save failed to write (a full or refused storage): the first failure of a run raises the
     // save.failed notice, and a save that lands ends the run (saveActiveWorld). Transient.
     _saveFailing: false,
-    // Set when the World Manager deleted the world this tab plays: the tab saves nothing more, and the page reloads
+    // Set when the World Manager deleted or put back the world this tab plays: the tab saves nothing more, and the page reloads
     // (WorldManager.jsx). Transient.
     _slotDeleted: false,
     // The world the boot loaded, for the title's Continue: { id, name, level, savedAt } or null (game/worldBoot.js
@@ -193,8 +199,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // The save keys this build does not write, as loaded (game/saveSchema.js splitTombstone); buildSaveData writes them
     // back. Replaced wholesale by every load, so a new world never inherits the last one's. A session that has loaded
     // nothing plays a post-Cut build, so its saves record the Cut's refund as run (saveSchema.js TALENT_CUT), and it was
-    // never under the resume wipe, so they record its repair as run too (BOSS_WIPE_REPAIR).
-    _tombstone: { migrated: [TALENT_CUT, BOSS_WIPE_REPAIR] },
+    // never under the resume wipe, so they record its repair as run too (BOSS_WIPE_REPAIR). Nor was any mission's land laid
+    // over a chest of its (missions/missions.js clearGround).
+    _tombstone: { migrated: [TALENT_CUT, BOSS_WIPE_REPAIR, ...MISSION_CHESTS] },
 
     // Capture-only: hide the gameplay HUD for clean character-studio shots
     // (e.g. the character-closeup visual fixture). Default false -> HUD always shows
@@ -255,9 +262,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     isWebGLContextLost: false,
     setIsWebGLContextLost: (lost) => set({ isWebGLContextLost: lost }),
 
-    activeHostilesCount: 0,
     fightSize: 0, // how many hunt the player, 0 to 3, or 4 with a boss among them, a while after the last (audio/musicScene.js)
-    setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
     // Published by world/terrainStream.js as it starts the worker. The world the page opens with is loaded before that
@@ -266,7 +271,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setTerrainWorker: (worker) => {
         set({ terrainWorker: worker });
         if (worker && get()._worldEditsPending) {
-            worker.postMessage(loadModificationsMessage(get().worldBlocks, get().worldSeed));
+            worker.postMessage(loadModificationsMessage(get().worldBlocks, get().worldSeed, get().ringAt));
             set({ _worldEditsPending: false });
         }
     },
@@ -289,10 +294,13 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // a roof or a canopy wherever there is one (review #6, R7.1). Terrain.jsx registers both.
     getMobFloor: null,
     setGetMobFloor: (fn) => set({ getMobFloor: fn }),
+    getGroundRev: null,
+    setGetGroundRev: (fn) => set({ getGroundRev: fn }),
 
     playerRigidBodyRef: null,
     beastGroupRef: null, // the RENDERED beast avatar group (transient ref; see BeastAvatar)
     playerVisualAnchorRef: null, // .parent === the player RigidBody's Object3D (the VISUAL side)
+    submerged: false, // the player's eye is under the sea or a river (Components.jsx)
 
     // Declared so no reader needs an allocating fallback. Terrain read it as
     // `state => state.treasureChestsList || []`; undeclared, that selector returned a BRAND NEW array on
@@ -439,17 +447,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         
         if (!found) return {};
 
-        if (currentEquipped) {
-            if (currentEquipped in updatedBlocks) {
-                updatedBlocks[currentEquipped]++;
-            } else if (currentEquipped in updatedTools) {
-                updatedTools[currentEquipped]++;
-            } else if (currentEquipped in updatedMagic) {
-                updatedMagic[currentEquipped]++;
-            } else {
-                updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
-            }
-        }
+        // To the bag the Gear panel and a chest show (inventory.blocks), whichever bag it came from.
+        if (currentEquipped) updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -475,19 +474,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         if (!currentEquipped) return {};
         
         const newEquipment = { ...state.equipment, [slot]: null };
-        const updatedBlocks = { ...state.inventory.blocks };
-        const updatedTools = { ...state.inventory.tools };
-        const updatedMagic = { ...state.inventory.magic };
-        
-        if (currentEquipped in updatedBlocks) {
-            updatedBlocks[currentEquipped]++;
-        } else if (currentEquipped in updatedTools) {
-            updatedTools[currentEquipped]++;
-        } else if (currentEquipped in updatedMagic) {
-            updatedMagic[currentEquipped]++;
-        } else {
-            updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
-        }
+        const blocks = { ...state.inventory.blocks, [currentEquipped]: (state.inventory.blocks[currentEquipped] || 0) + 1 };
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -495,12 +482,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         return {
             equipment: newEquipment,
-            inventory: {
-                ...state.inventory,
-                blocks: updatedBlocks,
-                tools: updatedTools,
-                magic: updatedMagic
-            },
+            inventory: { ...state.inventory, blocks },
             maxHealth: newMaxHealth,
             maxMana: newMaxMana,
             playerHealth: Math.min(state.playerHealth, newMaxHealth),
@@ -546,6 +528,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // from its own titleMenuVisible — a second derivation of "is the title up" is how two copies drift.
     titleCovering: false,
     atTitle: false,
+    // The key of what went wrong at the title (a refused world switch, a panel that did not load), for the title to say.
+    titleNotice: null,
     // A panel's full-screen scrim covers the game canvas (render/canvasPace.js paces it to 30). ONE writer: MenuSystem.
     panelCovering: false,
     juiceIntensity: 1,
@@ -665,7 +649,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     spawnMob: null, // systems/SpawnerSystem.jsx
     recentSpawns: null, // systems/SpawnerSystem.jsx: the last 64 game spawns (systems/spawnMob.js)
     ambientGroups: null, // night/night.js: the group placer (night/groupPlacement.js), once the night's chunk is in
-    spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.jsx
+    spawnEnemyProjectile: null, // systems/EnemyProjectileSystem.tsx
+    arrowFlies: null, // the same
     friendSpell: null, // EnhancedMagicSystem.jsx
     triggerGPUSparks: null, // world/GPUSparkSystem.jsx
     onNightSurvived: null, // QuestSystem.jsx: the night quest's counter
@@ -693,6 +678,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missions: {},
     missionHere: null,
     missionCard: null,
+    coach: null, // the first fight's line (night/firstFight.ts)
     missionShot: null, // a filmed moment (missions/shot.ts)
     havens: [], // the places the missions have mended (missions/mend/mend.ts)
     callStone: null, journey: null,
@@ -855,7 +841,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         };
     }),
     transferItem: (coords, item, quantity = 1, direction) => set((state) => {
-        const chest = state.chests.get(coords) || { inventory: {} };
+        const chest = state.chests.get(coords);
+        if (!chest) return {}; // a friend broke it with this panel open: put in, a thing would be nowhere
         const chestInv = { ...chest.inventory };
         const playerBlocks = { ...state.inventory.blocks };
         
@@ -908,6 +895,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     controlsCardDone: readControlsCardDone(),
     markControlsCardDone: () => { writeControlsCardDone(); set({ controlsCardDone: true }); },
     controlsCardMs: 0,
+    // The keys of that card this session has used: each leaves it.
+    controlsUsed: [],
+    markControlUsed: (key) => set((st) => (key && !st.controlsUsed.includes(key) ? { controlsUsed: [...st.controlsUsed, key] } : st)),
     addControlsCardMs: (ms) => set((st) => ({ controlsCardMs: st.controlsCardMs + Math.max(0, ms) })),
 
     selectedBlock: 'grass',
@@ -921,7 +911,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // The open world's terrain seed (world/worldSeed.js). A first visit plays 12345; New World draws
     // another (world/worldMint.ts), and a load brings the save's own.
     worldSeed: DEFAULT_WORLD_SEED,
+    // Where the great ring stands in this world (world/ringSpot.ts): [x, y, z].
+    ringAt: ringSpot(),
 
+    /** @type {import('../game/spells.ts').SpellId} */
     activeSpell: 'fireball',
     setActiveSpell: (spell) => set({ activeSpell: spell }),
 
@@ -1273,7 +1266,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         // Combat-legibility: when the caller supplies the attacker position, record the screen-relative
         // hit direction (read the live camera yaw + player pos) so the HUD can point you at the threat.
-        const dir = sourcePos ? hitDirection(state.playerPosition, sourcePos, state.gameCamera?.rotation?.y) : null;
+        // From where the player is now: `playerPosition` is five times a second and in whole metres, which beside a monster
+        // is a hit from the wrong side.
+        const dir = sourcePos ? hitDirection(playerPoint(state.gameCamera?.position ?? state.playerPosition), sourcePos, state.gameCamera?.rotation?.y) : null;
         // E-ter: incoming hits now FREEZE, tiered by what the blow actually cost you. Hitstop existed only
         // for outgoing damage, so the player's swings had weight and the enemies' did not — a moss brute's
         // 25 landed exactly like a skitterling's 5. `hurtStopMs` returns 0 for a fully-mitigated hit, so
@@ -1446,7 +1441,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             // No worker yet (a load at boot, before the world mounted): the edits wait for setTerrainWorker to deliver
             // them. Sending only when a worker existed is how a resumed save came back with its coins and without the
             // blocks its player placed (review 2026-10-27, steady-cool HIGH 2).
-            if (state.terrainWorker) state.terrainWorker.postMessage(loadModificationsMessage(worldBlocks, worldSeed));
+            // A save from before the great ring, or before its place was kept, names none: it keeps clear of what they built.
+            const ringAt = liveRing(saveData.game_state?.ringAt) ?? findRing(worldBlocks, landBeforeMissions(climateNoise()));
+            standRing(ringAt);
+            if (state.terrainWorker) state.terrainWorker.postMessage(loadModificationsMessage(worldBlocks, worldSeed, ringAt));
 
             return {
                 _worldEditsPending: !state.terrainWorker,
@@ -1460,9 +1458,11 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 lastNightfall: null,
                 siege: null,
                 shrineHold: null,
+                fightSize: 0,
                 dawnRush: null,
                 hearthFlame: 1,
                 worldSeed,
+                ringAt,
                 inventory,
                 selectedBlock,
                 activeSpell,
@@ -1505,7 +1505,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 missions,
                 ship: saveData.game_state?.ship ?? null,
                 missionHere: null,
-                missionCard: null, missionShot: null, riftPowers: null, riftChoosing: false,
+                missionCard: null, missionShot: null, coach: null, riftPowers: null, riftChoosing: false,
                 callStone: null, journey: null,
                 dragonCalled: boss.called === true,
                 chests,

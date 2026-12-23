@@ -31,6 +31,7 @@ export function RiftLine() {
       <div className="mt-0.5 text-text text-base leading-tight">
         {view.offers.length ? t('rift.pick') : view.phase === 'rest' ? t('rift.wait') : t('rift.left', { n: view.left })}
       </div>
+      {view.phase === 'rest' && view.prize && <div className="mt-0.5 text-sm leading-tight" style={{ color: view.prize[1] === 'mythic' ? '#7FE9FF' : '#FFC24A' }}>{t(`rift.prize.${view.prize[1]}`, { n: view.prize[0] })}</div>}
       {view.seen && (
         <div data-testid="rift-seen" className="mt-1 landscape:hidden text-base leading-snug" style={{ textWrap: 'balance' }}>
           <b style={{ color: BOONS[view.seen].color }}>{t(`rift.boon.${view.seen}`)}</b> <span className="text-text">{t(...boonWords(view.seen, held(view.boons, view.seen) + 1))}</span>

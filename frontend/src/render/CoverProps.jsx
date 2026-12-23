@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
@@ -6,6 +6,7 @@ import { loadedCover } from '../world/loadedCover.js';
 import { COVER_KINDS, PROP_STRIDE } from '../world/coverKinds.js';
 import { CHUNK_SIZE } from '../world/chunkLayout.js';
 import { coverModel } from './coverModels.js';
+import { foliageLayers, foliageTextures } from './trees/foliage.ts';
 import { listProps, propLists } from './propLists.js';
 import { markShadowCastersChanged } from './shadowSchedule.js';
 import { TIERS } from './quality.js';
@@ -26,6 +27,7 @@ function modelMeshes(material) {
       g.setAttribute('normal', new THREE.BufferAttribute(part.normal, 3));
       g.setAttribute('color', new THREE.BufferAttribute(part.color, 4));
       g.setAttribute('aFx', new THREE.BufferAttribute(part.fx, 4));
+      g.setAttribute('aLeaf', new THREE.BufferAttribute(part.leaf, 3));
       g.setIndex(new THREE.BufferAttribute(part.index, 1));
       g.instanceCount = 0;
       const mesh = new THREE.Mesh(g, material);
@@ -65,8 +67,19 @@ const _frustum = new THREE.Frustum();
 const _ball = new THREE.Sphere();
 const _ahead = new THREE.Vector3();
 
-export function CoverProps({ createMaterial, map, isShown }) {
-  const material = useMemo(() => createMaterial(map.textures), [createMaterial, map]);
+/** Once the pictures of leaves the bushes wear are here (render/trees/foliage.ts). */
+export function CoverProps(props) {
+  const [leaves, setLeaves] = useState(null);
+  useEffect(() => {
+    let here = true;
+    foliageLayers().then((layers) => { if (here) setLeaves(foliageTextures(layers, useGameStore.getState().qualityTier)); });
+    return () => { here = false; };
+  }, []);
+  return leaves && <Props {...props} leaves={leaves} />;
+}
+
+function Props({ createMaterial, map, isShown, leaves }) {
+  const material = useMemo(() => createMaterial(map.textures, leaves), [createMaterial, map, leaves]);
   const meshes = useMemo(() => modelMeshes(material), [material]);
   const held = useMemo(() => ({ lists: propLists(), chunks: [], version: -1, tier: null, shown: true, at: new THREE.Vector3(Infinity, 0, 0), ahead: new THREE.Vector3() }), []);
   useEffect(() => () => { for (const pair of meshes) for (const m of pair) m.geometry.dispose(); material.dispose(); }, [meshes, material]);

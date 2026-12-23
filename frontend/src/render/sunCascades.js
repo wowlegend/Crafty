@@ -18,13 +18,24 @@ export const CASCADE_SPLITS = {
  *  CSMShadowNode's own default, inside the sun shadow camera's 400 m `far` (GameScene shadowConfig). */
 export const CASCADE_LIGHT_MARGIN = 200;
 
-/** The game camera's vertical field of view (GameScene's Canvas camera), and the screen shape the widths are judged on. */
-export const CAMERA_FOV_DEG = 75;
+/** The vertical field of view the cascades are sized for, whatever the camera's is as they are: a little over play's 75, so
+ *  a sprint or a fall stays inside them, at a twelfth of their sharpness. The title films at 46, and maps sized then left the
+ *  sides of the view with no shadow for the whole session. */
+export const CASCADE_FOV_DEG = 80;
+/** The screen shape the widths are judged on. */
 export const JUDGED_ASPECT = 16 / 9;
 
 // render/webgpuRenderer.js installs the cascades' maker here after init (render/sunCascadesNode.js): three's WebGPU
 // build stays out of the boot chunk, and under the WebGL renderer there is no maker and the sun keeps its one map.
 let makeCascades = null;
+let soften = null;
+/** The soft edge of the sun's shadow (render/sunShadowFilter.ts), for a tier's one map as for the cascades. */
+export function setShadowSoftener(fn) { soften = fn; }
+export function softenShadow(shadow) {
+  if (!shadow) return;
+  if (soften) soften(shadow);
+  else shadow.bias = -0.0001;
+}
 export function setSunCascadeFactory(make) { makeCascades = make; }
 export const sunCascadeFactory = () => makeCascades;
 
@@ -68,7 +79,7 @@ export function writeBreaks(splits, far, target) {
  * margin): the longer of the far plane's diagonal and the diagonal from the near plane's corner to the far plane's
  * opposite one, for the slice of the view between `near` and `far`.
  */
-export function cascadeWidth(near, far, fovDeg = CAMERA_FOV_DEG, aspect = JUDGED_ASPECT) {
+export function cascadeWidth(near, far, fovDeg = CASCADE_FOV_DEG, aspect = JUDGED_ASPECT) {
   const t = Math.tan((fovDeg * Math.PI) / 360);
   const hn = near * t, wn = hn * aspect, hf = far * t, wf = hf * aspect;
   const acrossFar = 2 * Math.hypot(wf, hf);

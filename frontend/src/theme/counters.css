@@ -49,6 +49,8 @@
 .world-do { display: flex; align-items: center; gap: 4px; } .world-do .btn:not(.w-11) { min-height: 44px; min-width: 104px; margin-left: 10px; }
 .world-name, .world-ask { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; } .world-name .btn, .world-ask .btn { min-height: 44px; }
 .world-ask p { flex: 1 1 240px; font-size: 18px; }
+/* a row that can be put back as it was before a visit says so on a line of its own */
+.world:has(> .world-visited) { flex-wrap: wrap; row-gap: 8px; } .world-visited { flex: 1 0 100%; min-height: 44px; white-space: normal; }
 .field { flex: 1 1 220px; min-width: 0; height: 46px; padding: 0 14px; font: 500 18px theme('fontFamily.body'); color: rgb(var(--ui-text)); background: rgb(var(--ui-ink) / 0.8); box-shadow: inset 0 0 0 1.5px rgb(var(--ui-line)); outline: none; user-select: text; -webkit-user-select: text; }
 .field:focus { box-shadow: inset 0 0 0 2px rgb(var(--ui-accent)); } .field::placeholder { color: rgb(var(--ui-text-muted) / 0.8); }
 
@@ -64,6 +66,7 @@
 .standstill { position: fixed; inset: 0; z-index: theme('zIndex.modal'); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: rgb(var(--ui-text)); font-family: theme('fontFamily.body');
   background: radial-gradient(60% 46% at 50% 62%, rgb(var(--ui-ember) / 0.3), transparent), rgb(var(--ui-ink) / 0.8); }
 .standstill-solid { background: radial-gradient(60% 46% at 50% 62%, rgb(var(--ui-ember) / 0.3), transparent), rgb(var(--ui-ink)); }
+.standstill-late { animation: menu-in 150ms ease-out 400ms both; }
 .standstill h2 { font: 600 44px/1 theme('fontFamily.display'); } .standstill p { max-width: 25em; font-size: 19px; line-height: 1.4; text-wrap: balance; } .standstill .btn { min-width: 220px; margin-top: 12px; }
 .standstill-fire { width: 58px; height: 87px; margin-bottom: 6px; }
 
@@ -91,7 +94,7 @@ button.crate-window { cursor: pointer; }
 .crate-reel { display: flex; gap: 12px; width: max-content; will-change: transform; }
 .crate-window > .crate-reel { margin-left: 50%; translate: calc(var(--tile) / -2) 0; }
 /* the crate itself: it rattles, then throws its lid up */
-.crate-box { position: relative; width: clamp(150px, 42vh, 360px); } button.crate-box { cursor: pointer; }
+.crate-box { position: relative; width: clamp(110px, min(42vh, 100vh - 415px), 360px); /* the odds stand under it */ } button.crate-box { cursor: pointer; }
 .crate-glow { position: absolute; inset: -22%; background: radial-gradient(closest-side, rgb(var(--ui-ember) / 0.6), transparent); opacity: 0.6; transition: opacity 300ms, scale 300ms; } .crate-box-open .crate-glow { opacity: 1; scale: 1.25; }
 .crate-box-rattle { animation: crate-rattle 420ms linear infinite; } .crate-box-open { animation: crate-up 400ms ease-out both; }
 @keyframes crate-rattle { 20% { rotate: -2.4deg; translate: 0 -3px; } 40% { rotate: 2.4deg; } 60% { rotate: -2deg; translate: 0 -2px; } 80% { rotate: 2deg; } }

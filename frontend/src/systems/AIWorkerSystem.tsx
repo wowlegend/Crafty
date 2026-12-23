@@ -1,12 +1,13 @@
 import { useRef, useEffect } from 'react';
 import type { Mob } from '../ecs/entity.ts';
 import { useFrame, useThree } from '@react-three/fiber';
+import type { Camera } from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world.ts';
 import { isCaptureMode } from '../devtest/captureMode';
 import { routinePositionInto, npcFollowT, turnToward } from '../game/npcRoutine.ts';
-import { floorsFor, mobGridsAt, snapMob } from '../game/localPath.ts';
-import { groundForMover } from '../game/mobFloor.ts';
+import { floorsFor, heightGridAt, snapMob } from '../game/localPath.ts';
+import { floorUnderPoint } from '../game/mobFloor.ts';
 import { strikesToApply, holdStagger } from '../game/perfectDodge.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
 
@@ -25,15 +26,23 @@ import { spellSlowFactor } from '../game/freeze.ts';
 import AIWorker from '../workers/ai.worker.ts?worker';
 import { drainKnockback } from '../game/captureRest.ts';
 import { isSliding, stepSlides } from '../game/mobSlide.ts';
-import { worldDelta, worldNow } from '../game/worldClock.ts';
+import { leaderNow, worldDelta, worldNow } from '../game/worldClock.ts';
 import { takeTick } from '../game/frameStep.ts';
-import { damageArgsForAttack, mobLockoutKey } from '../game/mobDamage.ts';
+import { damageArgsForAttack } from '../game/mobDamage.ts';
+import { castHazard } from '../game/mobHazards.ts';
+import { kindOf } from '../game/mobMoves.ts';
+import { makeChaseWays } from '../game/chaseWays.ts';
+import { bloodMoonUp } from '../game/bloodMoon.ts';
+import type { Prey } from '../game/mobPrey.ts';
+import type { GameState } from '../store/gameState.ts';
+import type { Triple } from '../types/place.ts';
 import { buildMobPayload, applyMobUpdate, type MindReply, type MindTick, type MobAttack } from '../game/mobStateSync.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
-import { noticeVoice } from '../audio/voicePick.ts';
+import { noticeCry } from '../audio/voicePick.ts';
 import { simSeed } from '../game/simRandom.ts';
 import { net } from '../net/role.ts';
 import { players } from '../net/players.ts';
+import { blowLands, feetOf, feetUnderEye } from '../combat/blowPath.ts';
 
 // AIWorkerSystem: hands every mob to its mind in a worker 15 times a second and does what comes back (moves, blows, who it
 // is after), spends the shoves on this thread, and walks the hub's people through their day.
@@ -41,9 +50,88 @@ import { players } from '../net/players.ts';
 /** The mind's rate, not the screen's (see the second useFrame below). */
 const AI_TICK_SEC = 1 / 15;
 
-// Enemy-presence audio: a single global cooldown so a whole siege turning aggro snarls ONCE, not 20x.
-const AGGRO_GROWL_COOLDOWN_SEC = 2.5;
-let _lastAggroGrowl = -Infinity;
+/** How many monsters attack one player at a time: the rest circle and wait. Later nights press harder, and an arena, where a
+ *  player went to fight (`missionFloor`: the Ember Rift's own), hardest of all once it is full. */
+function turnsNow(s: GameState, mobs: readonly Mob[]) {
+  let arena = 0;
+  for (const e of mobs) if (e.missionFloor != null && e.health > 0) arena += 1;
+  if (arena) return arena > 6 ? 4 : 3;
+  return !s.isDay && (bloodMoonUp(s) || s.nightCount >= 3) ? 3 : 2;
+}
+
+/** The ways to each player, and how each has moved since the last tick. */
+const _ways = makeChaseWays();
+const _moved = new Map<number, { x: number; z: number; vx: number; vz: number }>();
+/** Player `p` with their pace, metres a second, eased over a few ticks: what an archer leads by. */
+function withPace(p: Prey, dt: number): Prey {
+  const was = _moved.get(p.id);
+  const now = was ?? { x: p.x, z: p.z, vx: 0, vz: 0 };
+  const leapt = was ? Math.hypot(p.x - was.x, p.z - was.z) > 40 * dt + 1 : true; // a blink or a respawn is no pace
+  now.vx = leapt ? 0 : now.vx + ((p.x - now.x) / dt - now.vx) * 0.5;
+  now.vz = leapt ? 0 : now.vz + ((p.z - now.z) / dt - now.vz) * 0.5;
+  now.x = p.x;
+  now.z = p.z;
+  _moved.set(p.id, now);
+  return { ...p, vx: now.vx, vz: now.vz };
+}
+
+/** Past this nobody asks whether a wall stands between: no blow and no body thrown lands from there. */
+const NEAR_M = 8;
+/** Whether something solid keeps this mob's blows from the player it goes for. */
+function walledOff(e: Mob, prey: readonly Prey[], floorAt: GameState['getMobFloor']) {
+  const p = prey.find((q) => q.id === (e.prey ?? 0)) ?? prey[0];
+  return Math.hypot(p.x - e.position.x, p.z - e.position.z) <= NEAR_M && !blowLands(floorAt, e.position, feetOf(e), p, feetUnderEye(p.y));
+}
+
+/** An archer about to draw at a player its arrow would not reach comes round for a moment first. */
+function lookFirst(e: Mob, prey: readonly Prey[], now: number, arrowFlies: GameState['arrowFlies']) {
+  if (!arrowFlies || e.act || (e.readyAt || 0) > now || kindOf(e.type).pool !== 'ranged') return;
+  const p = prey.find((q) => q.id === (e.prey ?? 0)) ?? prey[0], { x, y, z } = e.position;
+  if (Math.hypot(p.x - x, p.z - z) <= kindOf(e.type).moves.shoot.to && !arrowFlies([x, y, z], [p.x, p.y, p.z])) e.blindUntil = now + LOOK_MS;
+}
+
+const FEET_M = 0.5; // a mob's origin over its feet
+const HAND_M = 1; // where a thrown fire leaves it, over its origin
+const EYE_M = 1.6; // a player's eye over their feet
+const BLIND_MS = 2500;
+const LOOK_MS = 300;
+
+/** Put one attack into the world. False when it could not be: the mark had no room, or no ground. */
+function strike(attack: MobAttack, mob: Mob, camera: Camera): boolean {
+  const store = useGameStore.getState();
+  const friend = friendPrey(attack);
+  const { id, damage, position, at, r, warnMs, ttlMs } = attack;
+  if (attack.type === 'melee') {
+    if (friend) net.strike?.(friend.id, attack); // their browser holds their dodge, their armour and their health
+    else {
+      store.damagePlayer?.(...damageArgsForAttack(attack));
+      store.playSpatialSound?.('attack', position, 1.1, 15);
+    }
+    return true;
+  }
+  if (attack.type === 'leap') {
+    mob.toss = { at: worldNow(), h: attack.lift ?? 1, ms: attack.ms ?? 400 };
+    store.playSpatialSound?.('swing', position, 0.7, 14);
+    return true;
+  }
+  if (!at) return true;
+  const eye = friend ?? playerSensePoint(camera, _target);
+  if (attack.type === 'projectile') {
+    const to: Triple = [at[0], eye.y, at[1]], shot = { damage, owner: id };
+    if (store.spawnEnemyProjectile?.(position, to, shot)) net.arrow?.(position, to, shot);
+    else mob.blindUntil = worldNow() + BLIND_MS;
+    return true;
+  }
+  const feet = position[1] - FEET_M;
+  const [x, z] = at;
+  if (attack.type === 'slam') return !!castHazard({ kind: 'slam', x, y: feet, z, r, warnMs, damage, owner: id });
+  if (attack.type === 'line') return !!castHazard({ kind: 'line', x, y: feet, z, r, warnMs, owner: id, from: [position[0], feet, position[2]] });
+  if (attack.type === 'lob') {
+    castHazard({ kind: 'lob', x, y: eye.y - EYE_M, z, r, warnMs, ttlMs, damage, owner: id, from: [position[0], position[1] + HAND_M, position[2]] });
+    store.playSpatialSound?.('magicCast', position, 0.7, 18);
+  }
+  return true;
+}
 
 export const AIWorkerSystem = () => {
   const tickAccumRef = useRef(0);
@@ -58,45 +146,12 @@ export const AIWorkerSystem = () => {
       if (type === 'TICK_RESULT') {
         const store = useGameStore.getState();
 
-        // Handle attacks — minus any from a mob the player's perfect dodge staggered after this reply was computed.
+        // Minus any from a mob the player's perfect dodge staggered after this reply was computed.
         const byId = (id: number) => mobsQuery.entities.find((ent) => ent.id === id);
+        const refused = new Set<number>();
         for (const attack of strikesToApply(attacks, byId, worldNow())) {
-          const friend = friendPrey(attack);
-          if (attack.type === 'projectile') {
-            // Phase 12: Archer System - Spawn Arrow
-            if (store.spawnEnemyProjectile) {
-              const p = friend ?? playerSensePoint(camera, _target);
-              store.spawnEnemyProjectile(attack.position, [p.x, p.y, p.z], { damage: attack.damage, key: mobLockoutKey(attack) });
-              net.arrow?.(attack.position, [p.x, p.y, p.z], attack.id, attack.damage);
-            }
-          } else if (attack.type === 'leap') {
-            // Phase 12: Leap System - Physics Impulse
-            const entity = mobsQuery.entities.find(ent => ent.id === attack.id);
-            if (entity) {
-                const p = friend ?? playerSensePoint(camera, _target);
-                const dir = [
-                    p.x - entity.position.x,
-                    0, // no vertical term: the knockback consumer (below) applies X/Z only, so the leap is horizontal
-                    p.z - entity.position.z
-                ];
-                const mag = Math.sqrt(dir[0]*dir[0] + dir[2]*dir[2]) || 1; // guard: mob directly under player -> 0 -> NaN position
-                entity.knockback = [dir[0]/mag * 15, dir[1], dir[2]/mag * 15]; // Reuse knockback for leap
-            }
-          } else if (friend) {
-            net.strike?.(friend.id, attack); // their browser holds their dodge, their armour and their health
-          } else if (store.damagePlayer) {
-            // (amount, displaySource, sourcePos -> directional hit cue, ATTACKER KEY). This passed only
-            // (damage, type, position) and discarded `attack.id`, so every melee mob in the world shared
-            // the lockout key 'melee' and a pack of six was rate-limited as one attacker. The mapping
-            // lives in game/mobDamage.js so the producer is testable — inline here, reverting it would
-            // leave the whole suite green.
-            store.damagePlayer(...damageArgsForAttack(attack));
-
-            // Phase 11: Spatial Attack Sound
-            if (store.playSpatialSound) {
-              store.playSpatialSound('attack', attack.position, 1.1, 15);
-            }
-          }
+          const mob = byId(attack.id);
+          if (mob && !strike(attack, mob, camera)) refused.add(attack.id);
         }
 
         // Apply updates
@@ -110,13 +165,10 @@ export const AIWorkerSystem = () => {
           const entity = entityMap.get(update.id);
           if (entity && entity.health > 0) {
             // AUDIO (enemy-presence split): the false->true aggro edge SNARLS spatially — you HEAR a
-            // hostile notice you before it reaches you (global cooldown so a siege turn isn't a wall of growls).
+            // hostile notice you before it reaches you.
             if (!entity.passive && !entity.isAggro && update.isAggro && store.playSpatialSound) {
-              const nowS = performance.now() / 1000;
-              if (nowS - _lastAggroGrowl > AGGRO_GROWL_COOLDOWN_SEC) {
-                _lastAggroGrowl = nowS;
-                store.playSpatialSound(noticeVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z], 0.9, 22);
-              }
+              const cry = noticeCry(entity.type, performance.now());
+              if (cry) store.playSpatialSound(cry, [entity.position.x, entity.position.y, entity.position.z], 0.9, 22);
             }
             // Position, heading, aggro and EVERY worker-owned state field, from the one list the payload
             // below also reads (game/mobStateSync.js). The growl above runs first because it needs the
@@ -128,6 +180,9 @@ export const AIWorkerSystem = () => {
             // A blow is throwing it (game/mobSlide.js): this reply was computed from where it stood before.
             if (isSliding(entity) || entity.gripped) { entity.position.x = slidX; entity.position.z = slidZ; }
             holdStagger(entity, worldNow()); // a reply from before a perfect dodge must not relight its windup (R8.1)
+            if (refused.has(entity.id)) { // the world would not take its mark: it does not strike without one
+              Object.assign(entity, { act: '', actPhase: '', windupUntil: 0, readyAt: worldNow() + 500 });
+            }
 
             // The snap REFUSES a climb (review #4, R5.3/R5.6): every mover — the worker's chase or wander, a
             // knockback shove, the first aggro tick — lands here, so the wall rule holds for all of them. It snaps
@@ -155,7 +210,7 @@ export const AIWorkerSystem = () => {
     const delta = worldDelta(frameDelta); // hub NPCs hold through a hitstop like the rest of the world (R4.6)
     const store = useGameStore.getState();
     const isDay = store.isDay;
-    const seconds = worldNow() / 1000;
+    const seconds = leaderNow() / 1000; // one round, on every friend's screen
     const capture = isCaptureMode();
     // SNAP, do not stop. Under capture this used to `return` before the lerp, which freezes each NPC
     // wherever it happened to be -- and capture is entered after a boot of run-dependent length, so the
@@ -168,7 +223,7 @@ export const AIWorkerSystem = () => {
     let i = 0;
     for (const e of mobsQuery.entities) {
       if (!e?.isNPC || e.homeX === undefined || e.homeZ === undefined) continue;
-      routinePositionInto(_npcTarget, e.homeX, e.homeZ, seconds, isDay);
+      routinePositionInto(_npcTarget, e.homeX, e.homeZ, seconds, isDay, e.roam);
       if (capture) {
         e.position.x = _npcTarget.x;
         e.position.z = _npcTarget.z;
@@ -189,9 +244,9 @@ export const AIWorkerSystem = () => {
       // At a 0.04 lerp an NPC moves a few centimetres a frame, so asking every frame answers the same question sixty
       // times a second. Staggered by index so the four hub NPCs do not all ask on the same frame.
       if (store.getMobGroundLevel && (capture || (frame + i) % NPC_GROUND_PROBE_EVERY === 0)) {
-        // The floor under its feet (a hub NPC under an awning stays under it, R7.1); the patrol is scripted, not
-        // stepped, so a floorless column falls back to its top as a climber's would.
-        const gy = groundForMover(store.getMobFloor, store.getMobGroundLevel, e.position.x, e.position.z, e.position.y - 0.5, true);
+        // The floor under its feet (a hub NPC under an awning stays under it, R7.1), asked as a point: the patrol is
+        // scripted, not stepped, and brushes the houses, whose columns are a wall to a body (world/groundIndex.js).
+        const gy = floorUnderPoint(store.getMobFloor, store.getMobGroundLevel, e.position.x, e.position.z, e.position.y);
         if (gy != null && Number.isFinite(gy)) {
           // Under capture, SNAP to the ground too -- a lerp toward it is another run-dependent pose.
           e.position.y = capture ? gy + 0.5 : e.position.y + ((gy + 0.5) - e.position.y) * 0.1;
@@ -235,34 +290,37 @@ export const AIWorkerSystem = () => {
     if (tickDelta === 0) return;
 
     const store = useGameStore.getState();
-    const getMobFloor = store.getMobFloor;
-    const mobsData = mobsQuery.entities.filter(e => e && e.health > 0 && !e.isStatic && !e.remote).map(e => {
-      let grids: Omit<Parameters<typeof buildMobPayload>[1], 'speed'> = { heightGrid: null, sightGrid: null };
-      if (!e.passive && (e.isAggro || Number.isFinite(e.marchX))) {
-        // The one grid framing (game/localPath.js, review #4 R5.1), of FLOORS as the mob's feet see them — a roof
-        // over a column is not a wall in it (review #6, R7.1) — and the sight grid beside it, which keeps a wall's
-        // true top where the floor says Infinity.
-        grids = getMobFloor ? mobGridsAt(e.position.x, e.position.z, e.position.y - 0.5, floorsFor(e, getMobFloor), store.getMobGroundLevel) : { heightGrid: [], sightGrid: null };
-      }
-      return buildMobPayload(e, {
-        speed: e.speed * (e.zoneSlowMult || 1) * spellSlowFactor(e, performance.now()), // zone slow + iceball spell-freeze (separate channels)
-        ...grids,
-      });
-    });
-
-    // The worker measures every sense and reach test from this point, and the combat stance reads the same one
-    // (game/mobSenses.js mobSensePoint), so the two cannot disagree about which mobs can reach the player.
+    const { getMobFloor } = store;
+    // The mind measures every sense and reach test from this point, and the combat stance reads the same one
+    // (game/mobSenses.ts mobSensePoint), so the two cannot disagree about which mobs can reach the player.
     const sense = playerSensePoint(camera, _sense);
     const everyone = players();
     const awake = everyone.length > 1 ? everyone.filter((p) => p.alive && !p.away) : everyone;
+    const prey = (awake.length ? awake : everyone).map((p) => withPace({ id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z }, tickDelta));
+    _ways.update(prey, now, getMobFloor, store.getGroundRev?.());
+
+    const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote).map((e) => {
+      const { x, y, z } = e.position;
+      // A zone's slow and a spell's; and one in Voidhand's hand, or thrown from it, does nothing at all.
+      const slow = e.gripped ? 0 : (e.zoneSlowMult || 1) * spellSlowFactor(e, now);
+      if (e.passive || !(e.isAggro || Number.isFinite(e.marchX))) return buildMobPayload(e, { slow, now });
+      // Of FLOORS as its feet see them: a roof over a column is not a wall in it.
+      const heightGrid = getMobFloor ? heightGridAt(x, z, y - FEET_M, floorsFor(e, getMobFloor)) : [];
+      // One that keeps to a height of its own (floorsFor) finds its own way: the shortest may be over the edge.
+      const way = e.isAggro && e.missionFloor == null ? _ways.step(e.prey ?? 0, x, z, y - FEET_M) : null;
+      if (e.isAggro) lookFirst(e, prey, now, store.arrowFlies);
+      return buildMobPayload(e, { slow, heightGrid, way, walled: walledOff(e, prey, getMobFloor), now });
+    });
+
     const tick: MindTick = {
       type: 'TICK',
       playerPos: [sense.x, sense.y, sense.z],
-      players: (awake.length ? awake : everyone).map((p) => (p.self ? { id: p.id, x: sense.x, y: sense.y, z: sense.z } : { id: p.id, x: p.x, y: p.y, z: p.z })),
+      players: prey,
       now,
       delta: tickDelta,
-      mobs: mobsData,
-      // The worker is its own module realm, so the run's seed (game/simRandom.js, `?seed=`) reaches its wander
+      mobs,
+      turns: turnsNow(store, mobsQuery.entities),
+      // The worker is its own module realm, so the run's seed (game/simRandom.ts, `?seed=`) reaches its wander
       // re-roll only by message: a replayed seed then replays where an idle mob strolls, not only what spawned.
       wanderSeed: `sim:${simSeed()}`,
     };

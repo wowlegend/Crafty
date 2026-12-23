@@ -13,7 +13,7 @@ import { bossEmissiveIntensity, dragonEdge, OUTLINE } from './characterStyle';
 import { TIERS } from './quality';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { bossTierStats, tierDamage } from '../game/bossTier.js';
-import { bossCombat, resetBossCombat } from '../game/bossCombat.js';
+import { bossCombat, den, dragonPrey, FIGHT_M, resetBossCombat } from '../game/bossCombat.js';
 import { stepDragon, dragonCtx, dashUnderWay, DRAGON_MOVES, windUp, windupMsFor, launchFireball, stepFireball, fireballSource, lavaBurns } from '../game/dragonMoves.js';
 import { flyDragon, LANDED_Y } from '../game/dragonFlight.js';
 import { DragonFire, makeFire } from './DragonFire.jsx';
@@ -31,8 +31,8 @@ import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LI
 import { UI } from '../theme/tokens.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { simStream } from '../game/simRandom.js';
+import { mobsQuery } from '../ecs/world';
 import { leadsWorld, net } from '../net/role.js';
-import { nearestPlayer } from '../net/players.js';
 import { followDragon } from '../net/dragonFeed.js';
 import { surfaceBlockAt } from '../world/climate.js';
 
@@ -109,11 +109,18 @@ const FIREBALL_MARK_OPACITY = 0.75;
 const BURST_LOG = 8;
 /** It circles once in view before its first fireball. */
 const ENTERS_MS = 2200;
+/** It calls no more skeletons while this many stand in its lair. */
+const CALLED_MAX = 6;
+const countCalled = () => {
+    let n = 0;
+    for (const e of mobsQuery.entities) if (e.type === 'skeleton' && e.health > 0 && Math.hypot(e.position.x - den.x, e.position.z - den.z) <= FIGHT_M) n++;
+    return n;
+};
 
 
 export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionRef, bossPhase, bossHealth, bossTier = 0 }) => {
     // C3: a returning dragon's per-phase speed and damage are its TIER's (game/bossTier.js); tier 0 is BOSS_CONFIG.
-    const tierPhases = useMemo(() => bossTierStats(bossTier).phases, [bossTier]);
+    const { phases: tierPhases, health: fullHealth } = useMemo(() => bossTierStats(bossTier), [bossTier]);
     const meshRef = useRef();
     const headMatRef = useRef();
     // The box head's own material: the box and the authored body are both up while the body's shaders build.
@@ -168,7 +175,8 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     }, []);
 
     // The move machine's context, written in place each frame (game/dragonMoves.js dragonCtx).
-    const ctxInRef = useRef({ bossTier: 0, shrinesLit: 0, phase: 0, player: { x: 0, y: 0, z: 0 }, playerAlive: true, invincible: false, groundY: 0, damage: 0, prey: { x: 0, y: 0, z: 0 }, follows: false });
+    const ctxInRef = useRef({ bossTier: 0, shrinesLit: 0, phase: 0, player: { x: 0, y: 0, z: 0 }, playerAlive: true, invincible: false, groundY: 0, damage: 0, prey: null, follows: false });
+    const preyRef = useRef({ x: 0, y: 0, z: 0 });
     const ctxRef = useRef({});
 
     // THE GROUND DECALS (render/dragonTelegraphs.js): one mesh per shape, always mounted, one shown at a time while a
@@ -260,9 +268,6 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
     const placeRef = useRef({ x: 0, y: 0, z: 0, yaw: 0, vy: 0 });
     const leanRef = useRef({ pitch: 0, roll: 0 });
 
-    // The world ms the kill was first drawn at, while the slain dragon collapses (null otherwise).
-    const dyingAtRef = useRef(null);
-
     useFrame((state, rawDelta) => {
         // Hitstop holds the WORLD, the boss included: its flight, pitch and fireballs take no step while frozen.
         const delta = worldDelta(rawDelta);
@@ -276,23 +281,25 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
             }
             bossCombat.active = false;
             bossCombat.move = null;
-            if (dyingAtRef.current === null) {
-                dyingAtRef.current = worldNow();
+            if (!bossCombat.dyingAt) {
+                bossCombat.dyingAt = worldNow();
                 useGameStore.getState().playSpatialSound?.('death:dragon', bossPositionRef.current, 1, DRAGON_HEARD_M);
             }
-            bossCombat.dyingAt = dyingAtRef.current;
-            const k = dragonCollapse(worldNow() - dyingAtRef.current);
+            const k = dragonCollapse(worldNow() - bossCombat.dyingAt);
             const [bx, by, bz] = bossPositionRef.current;
             const gy = useGameStore.getState().getMobGroundLevel?.(bx, bz);
-            const floor = Number.isFinite(gy) ? gy + 1.5 : by;
+            // The authored body dies by its own clip (render/dragonPose.js), level and on the ground; the boxes tip over.
+            const lies = bodyReady ? LANDED_Y : 1.5;
+            const floor = Number.isFinite(gy) ? gy + lies : by;
             const mesh = meshRef.current;
             // It falls toward the ground below it, never up into the air.
             mesh.position.set(bx, by - Math.max(0, by - floor) * k.fall, bz);
-            mesh.rotation.x = k.pitch;
+            mesh.rotation.x = bodyReady ? leanRef.current.pitch * (1 - k.fall) : k.pitch;
+            mesh.rotation.z = leanRef.current.roll * (1 - k.fall);
             poseWings(leftWingRef.current, rightWingRef.current, k.wingZ);
             return;
         }
-        dyingAtRef.current = null;
+        bossCombat.dyingAt = 0;
         if (!bossActive || !bossPositionRef?.current || !meshRef.current) {
             // Clean up any remaining visual effects if boss becomes inactive
             if (fireballsRef.current.length > 0 || lavaZonesRef.current.length > 0) {
@@ -325,6 +332,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         const bx = pos[0], by = pos[1], bz = pos[2];
         rec.active = true;
         rec.health = bossHealth;
+        rec.maxHealth = fullHealth;
         rec.position.x = bx; rec.position.y = by; rec.position.z = bz;
 
         // A dragon the lookbook holds (render/lookbookSeam.js dragon()) stays where it was woken, facing the camera, and
@@ -366,19 +374,20 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         const now = worldNow();
         const phase = tierPhases[bossPhase] || tierPhases[0];
         const lead = leadsWorld();
-        // It flies at whoever stands nearest, and every browser judges what lands against its own player.
-        const near = nearestPlayer(bx, bz).player;
-        const prey = ctxInRef.current.prey;
-        if (!near || near.self) { prey.x = camera.position.x; prey.y = camera.position.y - PLAYER_EYE_M; prey.z = camera.position.z; }
-        else { prey.x = near.x; prey.y = near.y - PLAYER_EYE_M; prey.z = near.z; }
+        // It flies at whoever stands nearest, and every browser judges what lands against its own player. With nobody left to
+        // fight it turns for its lair, and the encounter ends soon after (world/bossSystem.js).
+        const near = dragonPrey(bx, bz);
+        const prey = preyRef.current;
+        const eye = !near ? den : near.self ? camera.position : near;
+        prey.x = eye.x; prey.y = eye.y - PLAYER_EYE_M; prey.z = eye.z;
 
         // --- Step 1: where its body goes (game/dragonFlight.js) ---
         let currentGroundY = 16;
         if (useGameStore.getState().getMobGroundLevel) {
             const gy = useGameStore.getState().getMobGroundLevel(bx, bz);
             if (gy !== null && !isNaN(gy)) currentGroundY = gy;
-            // Over ground only a friend has loaded, it keeps to the land's own height.
-            else if (near && !near.self) currentGroundY = surfaceBlockAt(bx, bz).surfaceY + 1;
+            // Over ground that is not loaded here, it keeps to the land's own height.
+            else currentGroundY = surfaceBlockAt(bx, bz).surfaceY + 1;
         }
 
         const downed = rec.staggerUntil > now || rec.knockdownUntil > now;
@@ -428,6 +437,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         cin.phase = bossPhase;
         cin.player.x = camera.position.x; cin.player.y = camera.position.y - PLAYER_EYE_M; cin.player.z = camera.position.z;
         cin.follows = !lead;
+        cin.prey = near ? prey : null;
         cin.playerAlive = s.isAlive !== false;
         cin.invincible = !!s.isPlayerInvincible?.();
         cin.groundY = currentGroundY;
@@ -457,7 +467,8 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 showDecal(decalFor(ev, rec.position), ev.until, ev.until - now);
                 if (lead) net.dragonMove?.(ev.move, [rec.aimX, rec.aimY, rec.aimZ], Math.round(ev.until - now));
             } else if (ev.type === 'strike') {
-                s.damagePlayer?.(ev.damage, STRIKE_SOURCE[ev.move], [nextX, nextY, nextZ]);
+                // The wind of its takeoff and of its rage throws and does not hurt; a blow of 0 handed on would take 1, the least any does.
+                if (ev.damage > 0) s.damagePlayer?.(ev.damage, STRIKE_SOURCE[ev.move], [nextX, nextY, nextZ]);
                 if (ev.knockback) s.playerRigidBodyRef?.current?.applyImpulse(ev.knockback, true);
             } else if (ev.type === 'launch') {
                 // From the mouth (the LOCAL offset turned by the dragon's rotation, then at its world position) to the
@@ -465,7 +476,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 const mouth = new THREE.Vector3(0, 1.2, 1.5).applyEuler(meshRef.current.rotation).add(new THREE.Vector3(nextX, nextY, nextZ));
                 spawnFireball(mouth, ev.at);
             } else if (ev.type === 'lava') {
-                let playerGroundY = prey.y;
+                let playerGroundY = near ? prey.y : currentGroundY;
                 const pgy = s.getMobGroundLevel?.(ev.at.x, ev.at.z);
                 if (pgy !== null && pgy !== undefined && !isNaN(pgy)) playerGroundY = pgy;
                 spawnLavaZone(new THREE.Vector3(ev.at.x, playerGroundY + 0.05, ev.at.z));
@@ -479,7 +490,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 fire.burst(nextX + hx * 2.5, nextY + 0.5, nextZ + hz * 2.5, 30, 8, 2.4, 0.9, 'dust', -4);
                 s.playSpatialSound?.('slam', [nextX, nextY, nextZ], 0.7, DRAGON_HEARD_M);
             } else if (ev.type === 'summon') {
-                if (lead) for (const p of ev.at) s.spawnMob?.(p.x, p.z, 'skeleton');
+                if (lead) for (const p of ev.at) if (countCalled() < CALLED_MAX) s.spawnMob?.(p.x, p.z, 'skeleton');
             }
             if ((ev.type === 'strike' || ev.type === 'whiff') && ev.move === 'diveBomb') {
                 // The dive-bomb lands whether or not it caught the player: the ground breaks at its mark.

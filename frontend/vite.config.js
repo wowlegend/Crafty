@@ -47,16 +47,16 @@ export function streamRapier() {
     };
 }
 
-// The block textures, painted here by the game's own painter and written as a file (src/world/blockTexels.js says why).
+// The block textures, painted here by the game's own painter and written as a file (src/world/blockTexels.ts says why).
 export function bakeBlockTexels() {
     return {
         name: 'crafty:bake-block-texels',
         apply: 'build',
         load: {
-            filter: { id: /[\\/]src[\\/]world[\\/]blockTexelsUrl\.js$/ },
+            filter: { id: /[\\/]src[\\/]world[\\/]blockTexelsUrl\.ts$/ },
             async handler() {
                 const [{ paintBlockTexels }, { packTexels, unpackTexels }, { TILE_TEXELS, TEXTURE_LAYER_COUNT }] = await Promise.all([
-                    import('./src/world/proceduralTextures.js'), import('./src/world/blockTexels.js'), import('./src/world/materialGrammar.js'),
+                    import('./src/world/proceduralTextures.ts'), import('./src/world/blockTexels.ts'), import('./src/world/materialGrammar.ts'),
                 ]);
                 const texels = paintBlockTexels();
                 const packed = packTexels(texels, TILE_TEXELS, TEXTURE_LAYER_COUNT);
@@ -116,8 +116,8 @@ export function preloadScene() {
 }
 
 // The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is
-// the page, every file the bundle wrote under assets/ (lazy chunks and workers included), and the files of public/ a
-// page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, the title's wordmark, and
+// the page, every file the bundle wrote under assets/ (lazy chunks and workers included) but the models, which are listed
+// apart and kept as they are met, and the files of public/ a page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, the title's wordmark, and
 // the manifest and icons. The CJK fonts load only once a player picks that language, and the music streams in Range requests that pass
 // through, so neither is precached.
 //
@@ -163,9 +163,10 @@ export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLI
             if (!bundle['index.html']) throw new Error('crafty:service-worker: the bundle holds no index.html yet, so the page cannot be versioned');
             const absent = publicFiles.filter((f) => !existsSync(inPublic(f)));
             if (absent.length) throw new Error(`crafty:service-worker: public/ has no ${absent.join(', ')}, so the install would fail`);
-            const precache = ['/', ...built, ...publicFiles];
+            const models = built.filter((f) => f.endsWith('.glb'));
+            const precache = ['/', ...built.filter((f) => !f.endsWith('.glb')), ...publicFiles];
             const source = readFileSync(workerSource, 'utf8');
-            const emitted = (version) => `self.__CRAFTY_SW__ = ${JSON.stringify({ version, precache })};\n${source}`;
+            const emitted = (version) => `self.__CRAFTY_SW__ = ${JSON.stringify({ version, precache, models })};\n${source}`;
             // Each part goes in with its name and length, so no bytes can move from one file into the next unseen; the
             // emitted text goes in with the version left blank, so nothing in /sw.js changes without the version.
             const digest = createHash('sha256');

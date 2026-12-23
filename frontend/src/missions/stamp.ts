@@ -3,15 +3,18 @@
 // block or a blast touches a cell.
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from '../world/chunkLayout.js';
 import { AIR, UNTOUCHED, planCell, wardOf, type Blueprint } from './blueprint.ts';
-import { missionSites, toLocal, MISSION_SITES, type LandAt, type Noise } from './sites.ts';
+import { missionSites, toLocal, MISSION_SITES } from './sites.ts';
 import { bellPlan } from './bell/plan.ts';
 import { mirrorPlan } from './mirror/plan.ts';
 import { towerPlan } from './tower/plan.ts';
 import { riftMadeAt, stampRift } from './rift/site.ts';
 import type { BuiltSite } from './types.ts';
+import type { LandAt, Noise } from '../world/worldNoise.ts';
 
 /** Each mission's rooms, by id. */
 const PLANS: Readonly<Record<string, () => Blueprint>> = { bell: bellPlan, mirror: mirrorPlan, tower: towerPlan };
+/** The rooms of the mission `id`, a blueprint (blueprint.ts), or null where it is land alone. */
+export const missionRooms = (id: string) => PLANS[id]?.() ?? null;
 
 /** A world column's and height's cell in the site's own frame. */
 function localCell(site: BuiltSite, wx: number, y: number, wz: number) {

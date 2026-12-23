@@ -10,12 +10,12 @@
 //   - otherwise when the map's aim turned or moved (render/shadowAim.js: whole steps of both), or a dynamic caster is
 //     present — and never more often than SHADOW_MAX_HZ.
 //
-// F2, with the real arc: 0.5 deg steps of the sun (mood.js sunArcDirection) are about 723 renders a cycle, whatever the
+// F2, with the real arc: 0.25 deg steps of the sun (mood.js sunArcDirection) are about 1450 renders a cycle, whatever the
 // day length; at the 480 s day (game/dayNight.js) that is about 1.5 a second. The loaded square's mobs and villagers
 // make a dynamic caster present most of the time in play, so the main saving there is the 30 Hz cap — half the shadow
 // renders at 60 fps; the static path pays off when no caster is loaded. The player's own hands cast no shadow (they draw
 // in the viewmodel scene, render/viewmodel.js), so turning the view is not a reason to render. A moving caster's shadow
-// updates at 30 Hz; a long shadow can step by up to 0.5 deg between sun steps.
+// updates at 30 Hz; a long shadow can step by up to 0.25 deg between sun steps.
 
 export const SHADOW_MAX_HZ = 30;
 // Half a millisecond of slack so a 60 fps frame landing a hair before the 33.3 ms mark is not pushed to the next one.
@@ -35,6 +35,18 @@ let casterEpoch = 0;
  *  shadow renders as it does for a moving caster, at most SHADOW_MAX_HZ. */
 export function markShadowCastersChanged() {
   casterEpoch += 1;
+}
+const MOVED_M = 0.02;
+const TURNED = Math.cos((0.25 * Math.PI) / 180); // half a degree, the sun's own step, as a quaternion's dot has it
+const stood = new WeakMap();
+/** `o` casts a shadow and is no mob, villager, ally or pickup, which Atmosphere.jsx watches itself: a friend, a bell, a
+ *  mirror. Call it each frame after posing it: the shadow follows once it has moved or turned enough to see. */
+export function casterMoved(o) {
+  const was = stood.get(o);
+  if (was && was.position.distanceTo(o.position) < MOVED_M && Math.abs(was.quaternion.dot(o.quaternion)) > TURNED) return;
+  if (was) { was.position.copy(o.position); was.quaternion.copy(o.quaternion); }
+  else stood.set(o, { position: o.position.clone(), quaternion: o.quaternion.clone() });
+  markShadowCastersChanged();
 }
 export function shadowCasterEpoch() {
   return casterEpoch;

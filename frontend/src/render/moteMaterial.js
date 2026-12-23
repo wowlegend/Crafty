@@ -29,16 +29,14 @@ const vertexShader = /* glsl */ `
     float swayFreq = aPhase.y;
     float swayPhase = aPhase.z;
 
-    // Vertical rise, wrapped within the box height so the layer is steady-state.
-    float boxH2 = uBox.y * 2.0;
-    float y = aSeed.y + uTime * rise;
-    y = mod(y + uBox.y, boxH2) - uBox.y;   // wrap into [-h, +h]
-
     // Gentle lateral sway so the cloud breathes (no straight-line march).
     float sway = sin(uTime * swayFreq + swayPhase) * ${MOTE_SWAY_AMP.toFixed(3)};
     float swayZ = cos(uTime * swayFreq * 0.7 + swayPhase) * ${(MOTE_SWAY_AMP * 0.6).toFixed(3)};
 
-    vec3 worldCenter = uOrigin + vec3(aSeed.x + sway, y, aSeed.z + swayZ);
+    // They live in the world, not on the camera: each leaves the box round it on one side and comes in on the other.
+    vec3 drift = vec3(sway, uTime * rise, swayZ);
+    vec3 worldCenter = uOrigin + mod(aSeed + drift - uOrigin + uBox, 2.0 * uBox) - uBox;
+    vec3 side = abs(worldCenter - uOrigin) / uBox;
 
     // Soft twinkle (intensity oscillation) so motes shimmer subtly.
     vTwinkle = 0.55 + 0.45 * sin(uTime * (0.6 + aPhase.w) + aPhase.w * 9.0);
@@ -49,6 +47,7 @@ const vertexShader = /* glsl */ `
     float sizeVar = 0.6 + aPhase.w * 0.8;
     vec4 mv = modelViewMatrix * vec4(worldCenter, 1.0);
     vNear = ${moteNearFadeGlsl('length(mv.xyz)')};
+    vNear *= 1.0 - smoothstep(0.85, 1.0, max(side.x, max(side.y, side.z))); // unseen where it changes sides
     mv.xyz += position * uScale * sizeVar;
     gl_Position = projectionMatrix * mv;
   }

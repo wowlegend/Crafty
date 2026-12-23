@@ -1,6 +1,6 @@
 // see.js: what the robot can see. It plays the build players get, so it looks through two doors that ship: the store on
 // window, and window.__craftyEyes (src/robotEyes.ts), which only reads.
-import { nearestLandmark } from '../../../src/world/shrines.js';
+import { nearestShrine as shrineFrom } from '../../../src/world/shrines.js';
 import { seedClimate } from '../../../src/world/climate.js';
 import { isHostile } from '../../../src/combat/targeting.js';
 
@@ -42,15 +42,7 @@ export const mission = (id) => eyes().missions()[id];
 export function nearestShrine(chunks = 40) {
   seedClimate(S().worldSeed);
   const p = body(), lit = S().litShrines ?? [];
-  let best = null;
-  const seen = new Set();
-  // nearestLandmark gives any kind; a shrine is type 0, so pass over the others one by one.
-  for (let i = 0; i < 40; i++) {
-    const at = nearestLandmark(p.x, p.z, chunks, (key) => seen.has(key) || lit.includes(key));
-    if (!at) break;
-    if (at.type === 0) { best = at; break; }
-    seen.add(`${at.cx}_${at.cz}`);
-  }
+  const best = shrineFrom(p.x, p.z, chunks, (key) => lit.includes(key));
   return best && { x: best.worldX, z: best.worldZ, y: best.surfaceY, key: `${best.cx}_${best.cz}` };
 }
 

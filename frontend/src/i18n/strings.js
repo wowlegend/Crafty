@@ -27,6 +27,10 @@ export const STRINGS = {
     'ui.paused': 'Paused',
     'ui.resume': 'Resume',
     'ui.resume_hint': 'Your browser released the mouse. Click to take control again.',
+    // The same surface when Start was pressed before the world was ready: nothing was lost, one click begins.
+    'ui.awake': 'The world is awake',
+    'ui.awake_hint': 'Click to step into it.',
+    'ui.play': 'Play',
     // A lost WebGL context (ui/ContextLossPanel.jsx): one tap saves and reloads into the same world.
     'ui.contextLost': 'Your device reset the graphics. Resume saves your world and brings it back.',
     'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
@@ -61,7 +65,7 @@ export const STRINGS = {
     'notice.xp': '+{n} XP',
     'notice.coins': '+{n} coins',
     'notice.itemCount': '+{n} {item}',
-    'notice.mobDropped': 'Mob dropped: {items}',
+    'notice.mobDropped': 'Dropped: {items}',
     'notice.chestDropped': 'Chest dropped: {items}',
     'notice.looted': 'Looted: {items}',
     'notice.lootedMany': 'Looted: {n} items',
@@ -81,6 +85,7 @@ export const STRINGS = {
     'notice.bossAwakens': 'The {boss} awakens!',
     'notice.bossPhase2': 'It is wounded and cannot fly. Get behind its fire, and make it charge into rock!',
     'notice.bossPhase3': 'It burns, and fire rains. Keep off the red marks!',
+    'notice.dragonLeaves': 'The dragon goes back to its lair, and waits.',
     'notice.bossDefeated': 'You have slain the {boss}! +{xp} XP',
     // The dragon's bar: its phase line and numbers (ui/BossHealthBar.jsx). Its attacks are read from the ground
     // (render/BossEntity.jsx decals), not from toasts.
@@ -216,7 +221,7 @@ export const STRINGS = {
     'menu.openAnyway': 'Open it anyway',
     'save.otherTab': 'This world was saved in another tab, so this tab no longer saves it. Reload to play on from that save.',
     'save.switchRefused': 'This browser blocked the switch to another world, so nothing changed.',
-    'save.failed': 'The game could not save: this browser\'s storage is full or blocked. Deleting an old world in the World Manager makes room.',
+    'save.failed': 'The game could not save: this browser\'s storage is full or blocked. Deleting an old world, under Worlds in Settings, makes room.',
     // Chest prompt (QuestSystem), world-gen splash (App), objective banner (HUD).
     'world.generating': 'Waking the world',
     // ErrorBoundary fallback (index.jsx — a CLASS component, so it uses the non-hook t()).
@@ -224,9 +229,9 @@ export const STRINGS = {
     'error.body': 'The game hit an unexpected error. Reload to get back to the frontier.',
     'ui.reload': 'Reload',
     // Icon-only controls: the aria-label IS the only name a screen reader gets.
-    'a11y.tapToPlay': 'Tap to play',
     'a11y.action': 'Action',
     'a11y.cast': 'Cast',
+    'a11y.awaken': 'Awaken',
     'a11y.jump': 'Jump',
     'a11y.dodge': 'Dodge-roll',
     'combat.wallHit': 'Wall slam!',
@@ -287,6 +292,7 @@ export const STRINGS = {
     'hud.levelReached': 'Level {level}',
     'controls.move': 'Move', 'controls.jump': 'Jump', 'controls.glide': 'In the air: open or fold the Ember Kite',
     'controls.hook': 'Throw the Ember Hook (hold, then let go to swing)', 'a11y.hook': 'Throw the hook',
+    'notice.swim': 'The water holds you up. Look down and swim forward to dive; stop, and you float back to the air.',
     'notice.power.hook': 'The Ember Hook is yours! Look at a cliff or a tower and press Q to zip to it. Hold Q and let go halfway to swing. Hanging there, Space leaps and S drops.',
     'kite.word.climb': 'Something glows at the top. Walk into the ladder to climb.',
     'kite.word.leap': 'The Ember Kite is yours! Run off the end of the board.',

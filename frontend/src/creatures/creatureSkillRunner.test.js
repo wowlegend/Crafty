@@ -3,6 +3,7 @@ import { ecs, alliesQuery, mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { registerCreatureTypes } from '../game/creatures.js';
 import { makeCreatureSkillRunner } from './creatureSkillRunner.js';
+import { worldNow } from '../game/worldClock.js';
 
 // The skill runner over the real ECS queries: what game/creatureSkills.js decides lands on the foe it names, through
 // damageMob as the squad, with the hold it carries. The choice of targets is creatureSkills.test.js's; this is the doing.
@@ -39,12 +40,12 @@ describe('the squad creatures\' skills in play', () => {
     GameMethods.damageMob = vi.fn(() => true);
     const free = foe('free', 1, 0);
     const held = foe('held', 0, 1);
-    const until = performance.now() + 60_000;
+    const until = worldNow() + 60_000;
     Object.assign(held, { spellSlowMult: 0.3, spellSlowUntil: until });
     ally('rimelet', 0, 0);
     makeCreatureSkillRunner(store())();
     expect(free.spellSlowMult, 'the burst did not slow the foe').toBe(0.6);
-    expect(free.spellSlowUntil).toBeGreaterThan(performance.now());
+    expect(free.spellSlowUntil).toBeGreaterThan(worldNow());
     expect([held.spellSlowMult, held.spellSlowUntil], 'a weaker slow touched a stronger one').toEqual([0.3, until]);
   });
 
