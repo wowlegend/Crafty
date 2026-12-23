@@ -257,9 +257,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setActiveHostilesCount: (count) => set({ activeHostilesCount: count }),
     
     terrainWorker: null,
-    // Published by world/Terrain.jsx when the world mounts (null when it unmounts). A world LOADED before that — the
-    // context-loss resume runs at App mount, before the Canvas's children exist — had no worker to send its block edits
-    // to: loadWorldData marks them pending and the publish delivers them, ahead of the streamer's first chunk request.
+    // Published by world/terrainStream.js as it starts the worker. The world the page opens with is loaded before that
+    // (game/worldBoot.js) and has no worker to send its block edits to: loadWorldData marks them pending and the publish
+    // delivers them, ahead of the streamer's first chunk request.
     setTerrainWorker: (worker) => {
         set({ terrainWorker: worker });
         if (worker && get()._worldEditsPending) {
@@ -909,7 +909,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     // W3 M-HUD.2: the ability-bar cooldown mirror — a JSON-safe snapshot of the Aspect/dodge cooldown
     // timers written ~6.7x/s from Components.jsx's useFrame (Game-Loop-Isolation: a throttled setState,
-    // never per-frame React state). The HUD AbilityBar reads this, never the component-local SM refs.
+    // never per-frame React state). The HUD reads this (ui/hud/Vitals.jsx EmberVerbs), never the component-local SM refs.
     abilityCooldowns: { grab: null, snare: null, roar: null, imbue: null, dodge: { ready: true, remaining: 0, duration: 0.8 } },
     setAbilityCooldowns: (m) => set({ abilityCooldowns: m }),
 
@@ -917,6 +917,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // JSON-safe transient write from Components.jsx's useFrame (Game-Loop-Isolation) off the aim-cone
     // seam; null when nothing is aimed at. The TargetFrame component is the sole reader.
     targetEntity: null,
+    // The line under the objective and the rounds beside the vitals (ui/hud/Way.jsx ClueLine, ui/hud/Vitals.jsx
+    // EarnedPowers): a clue the player holds, a string or { key, vars }, and the powers earned, [{ id, icon, label }].
+    clue: null,
+    powers: [],
     setTargetEntity: (t) => set({ targetEntity: t }),
 
     // B6 (Phase B, Kevin 2026-06-22): a HUMBLE frontier start so the loot and Forge loop matters: building basics,

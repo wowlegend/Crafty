@@ -72,22 +72,28 @@ export const Rock = ({ seed = 0, look, ...rest }: Placed & { seed?: number; look
 
 const CORAL: Look = { kind: 'rock', color: '#FFFFFF', tile: 1, shaded: true };
 const FINGERS = [[0.3, 0.85, 0.2, 0.62], [-0.45, 0.72, 0.3, 0.5], [0.1, 0.7, -0.55, 0.46], [0.75, 0.35, -0.2, 0.42], [-0.7, 0.2, -0.3, 0.44]];
+const coralShape = (seed: number) => once(`coral ${seed}`, () => {
+  const root = new THREE.Color('#F2625F'), tip = new THREE.Color('#FFC08F');
+  const part = (g: THREE.BufferGeometry, at: THREE.Matrix4, from: THREE.Color, to: THREE.Color) => {
+    const c = g.clone().applyMatrix4(at), y = g.getAttribute('position'), out = new Float32Array(y.count * 3), mixed = new THREE.Color();
+    for (let i = 0; i < y.count; i++) mixed.lerpColors(from, to, THREE.MathUtils.smoothstep(y.getY(i), -0.4, 0.8)).toArray(out, i * 3);
+    return c.setAttribute('color', new THREE.BufferAttribute(out, 3));
+  };
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  return mergeGeometries([
+    part(rockShape(seed % 4), m.makeScale(1.05, 1.05, 1.05), root, root),
+    ...FINGERS.map(([x, y, z, s], i) => part(rockShape((seed + i) % 4), m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(z, seed, -x)), new THREE.Vector3(s * 0.5, s, s * 0.5)), root, tip)),
+  ]);
+});
+
 /** A knuckle of coral, `scale` metres round, its fingers paler than its root: one mesh. */
-export function Coral({ seed = 0, ...rest }: Placed & { seed?: number }) {
-  const geometry = once(`coral ${seed}`, () => {
-    const root = new THREE.Color('#F2625F'), tip = new THREE.Color('#FFC08F');
-    const part = (g: THREE.BufferGeometry, at: THREE.Matrix4, from: THREE.Color, to: THREE.Color) => {
-      const c = g.clone().applyMatrix4(at), y = g.getAttribute('position'), out = new Float32Array(y.count * 3), mixed = new THREE.Color();
-      for (let i = 0; i < y.count; i++) mixed.lerpColors(from, to, THREE.MathUtils.smoothstep(y.getY(i), -0.4, 0.8)).toArray(out, i * 3);
-      return c.setAttribute('color', new THREE.BufferAttribute(out, 3));
-    };
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    return mergeGeometries([
-      part(rockShape(seed % 4), m.makeScale(1.05, 1.05, 1.05), root, root),
-      ...FINGERS.map(([x, y, z, s], i) => part(rockShape((seed + i) % 4), m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(z, seed, -x)), new THREE.Vector3(s * 0.5, s, s * 0.5)), root, tip)),
-    ]);
-  });
-  return <Worn geometry={geometry} look={CORAL} {...rest} />;
+export const Coral = ({ seed = 0, ...rest }: Placed & { seed?: number }) => <Worn geometry={coralShape(seed)} look={CORAL} {...rest} />;
+
+/** Makes the shapes that take milliseconds each, one to an idle moment, so the walk up to a site does not stop for them. */
+export function makeShapesAhead(whenIdle: (work: () => void) => void = (work) => ('requestIdleCallback' in globalThis ? requestIdleCallback(work, { timeout: 4000 }) : setTimeout(work, 200))) {
+  const left = [0, 1, 2, 3].flatMap((seed) => [() => rockShape(seed), () => coralShape(seed)]);
+  const next = () => { left.shift()?.(); if (left.length) whenIdle(next); };
+  whenIdle(next);
 }
 
 /** A bell's outline from lip to crown, for one a metre tall and one wide at the lip: a thick lip, two cast bands. */

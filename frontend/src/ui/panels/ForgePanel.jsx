@@ -1,22 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { m } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore';
 import { useGameSounds } from '../../SoundManager';
-import { Panel, Button, Icon, Toast, Modal } from '../primitives/index.js';
+import { Button, Icon, Panel, RarityPips, Slot } from '../primitives/index.js';
 import { useT } from '../../i18n/i18n.js';
-import { BLOCK_TYPES } from '../../world/Blocks';
+import { getItemRarity } from '../../data/items.js';
 import { forgeOffers, bestBlade, WEAPON_LINE } from '../../game/forge.js';
 import { relicTier, RELIC_MAX_TIER } from '../../game/relics.js';
-import { ItemIcon } from './itemUi';
-import { GiantForge } from '../crates/GiantForge.jsx';
 import { relicEffectText, TIER_NUMERAL } from '../relicText.js';
+import { Counter, PriceChip, PricePart } from '../menu/Counter.jsx';
+import { Heading } from '../menu/MenuPage.jsx';
+import { ItemLook } from '../menu/ItemLook.jsx';
+import { itemName } from '../menu/names.js';
+import { forgeable } from '../../game/crates.js';
+import { TEMPER_MAX, weaponByName } from '../../game/weapons.js';
+import { WeaponLines } from '../crates/weaponText.jsx';
+import { ItemIcon } from './itemUi';
 
-// Mara's Forge (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-65): one card listing what she can make now, each
-// line with its price beside what the player holds. A purchase the player cannot pay for is still pressable, so the
-// press says what is short instead of a dead button; game/forge.js decides what is listed and what a purchase spends.
-
-const nameOf = (key) => BLOCK_TYPES[key]?.name || key;
+// Mara's Forge (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-65): what she can make now down the left, and at the
+// right the one looked at: what it changes, what it costs beside what the player holds, and the hammer. A thing the player
+// cannot pay for is still pressable, so the press says what is short; game/forge.js decides what is listed and spent.
 
 /**
  * How long a row's Buy rests, disabled where the player sees it, after a purchase on that row. A bought blade or
@@ -30,83 +33,112 @@ const BUY_REPEAT_MS = 500;
 // row, each good its own.
 const rowOf = (offer) => (offer.line === 'goods' ? offer.id : offer.line === 'armour' ? `armour:${offer.slot}` : offer.line);
 
-function offerTitle(t, offer) {
-  if (offer.line === 'armour') return t('forge.forgeNew', { give: offer.give });
-  if (offer.line === 'weapon') {
-    return offer.price.blade ? t('forge.reforge', { blade: offer.price.blade, give: offer.give }) : t('forge.forgeNew', { give: offer.give });
-  }
-  if (offer.line === 'relic') return t('forge.temper', { relic: offer.give, tier: TIER_NUMERAL[offer.tier] });
-  return t('forge.make', { count: offer.count, give: nameOf(offer.give) });
+function offerLine(t, offer) {
+  const give = itemName(t, offer.give);
+  if (offer.line === 'weapon' && offer.price.blade) return t('forge.reforge', { blade: itemName(t, offer.price.blade), give });
+  if (offer.line === 'relic') return t('forge.temper', { relic: give, tier: TIER_NUMERAL[offer.tier] });
+  if (offer.line === 'goods') return t('forge.make', { count: offer.count, give });
+  return t('forge.forgeNew', { give });
 }
 
-/** One price part as the card shows it: what it takes, and what the player holds of it. */
-function priceParts(t, state, offer) {
-  const held = (key) => Math.max(0, Math.floor(Number(state.inventory?.blocks?.[key])) || 0);
-  const parts = Object.entries(offer.price.blocks).map(([key, need]) => ({ key, need, have: held(key), label: nameOf(key) }));
-  if (offer.price.coins > 0) {
-    parts.push({ key: 'coins', need: offer.price.coins, have: Math.max(0, Math.floor(Number(state.coins)) || 0), label: t('forge.coins') });
-  }
+const giantRow = (offer) => `giant:${offer.name}`;
+
+/** What the price takes, each part with what the player holds of it. */
+function priceParts(state, offer) {
+  const whole = (v) => Math.max(0, Math.floor(Number(v)) || 0);
+  const parts = Object.entries(offer.price.blocks).map(([item, need]) => ({ item, need, have: whole(state.inventory?.blocks?.[item]) }));
+  if (offer.price.coins > 0) parts.push({ item: 'coins', need: offer.price.coins, have: whole(state.coins) });
   return parts;
 }
 
 // A pointer press does not focus Buy, so Space or Enter pressed for the game cannot fire the last Buy clicked. Keyboard
-// focus does not reach a Buy in the game (InputManager closes the Forge on Tab); a Buy focused some other way keeps its
-// keys.
+// focus does not reach a Buy in the game (InputManager closes the Forge on Tab); a Buy focused some other way keeps its keys.
 const keepFocus = (e) => e.preventDefault();
 
-const OfferRow = ({ offer, state, onBuy, resting }) => {
+function OfferRow({ offer, state, on, onLook }) {
   const t = useT();
-  const parts = priceParts(t, state, offer);
-  const title = offerTitle(t, offer);
+  const parts = priceParts(state, offer);
+  const rarity = getItemRarity(offer.give);
   return (
-    <Panel variant="inset" className="flex items-center justify-between gap-3 p-3" data-testid={`forge-offer-${offer.id}`}>
-      <div className="flex items-center gap-3 min-w-0">
-        <ItemIcon itemName={offer.give} size={30} />
-        <div className="flex flex-col min-w-0">
-          <span className="text-sm font-display tracking-wide text-text">{title}</span>
-          {offer.line === 'relic' && (
-            <span className="text-xs text-text mt-0.5" data-testid={`forge-effect-${offer.id}`}>
-              {t('forge.temperEffect', { effect: relicEffectText(t, offer.give, offer.tier) })}
-            </span>
-          )}
-          <span className="text-xs mt-0.5 flex flex-wrap gap-x-2">
-            {parts.map((p) => (
-              <span key={p.key} data-testid={`forge-price-${offer.id}-${p.key}`} data-short={p.have < p.need ? 'true' : 'false'}
-                className={p.have < p.need ? 'text-danger font-bold' : 'text-text-muted'}>
-                {t('forge.held', { need: p.need, item: p.label, have: p.have })}
-              </span>
-            ))}
-          </span>
-        </div>
-      </div>
-      <Button variant={parts.every((p) => p.have >= p.need) ? 'primary' : 'secondary'} size="sm"
-        aria-label={`${t('forge.buy')}: ${title}`} data-testid={`forge-buy-${offer.id}`} disabled={resting}
-        onMouseDown={keepFocus} onClick={() => onBuy(offer)}>
-        {t('forge.buy')}
-      </Button>
+    <button type="button" className="cut lit-row offer" aria-pressed={on} data-testid={`forge-offer-${offer.id}`} onMouseDown={keepFocus} onClick={() => onLook(rowOf(offer))}>
+      <Slot rarity={rarity} className="w-14"><ItemIcon itemName={offer.give} size={36} /></Slot>
+      <span className="offer-name"><b>{itemName(t, offer.give)}{offer.count > 1 && ` ×${offer.count}`}{offer.line === 'relic' && ` ${TIER_NUMERAL[offer.tier]}`}</b><RarityPips rarity={rarity} /></span>
+      <span className="offer-price">{parts.map((p) => <PriceChip key={p.item} {...p} />)}</span>
+    </button>
+  );
+}
+
+/** The offer looked at. Keyed by the offer where it is drawn, so a bought tier's button leaves with it and cannot buy the
+ *  offer that took its place. */
+function OfferLook({ offer, state, resting, onBuy }) {
+  const t = useT();
+  const parts = priceParts(state, offer);
+  const pays = parts.every((p) => p.have >= p.need);
+  const relic = offer.line === 'relic';
+  const rarity = getItemRarity(offer.give);
+  const foot = <>
+    <p className="look-text text-text-muted">{offerLine(t, offer)}</p>
+    <div className="prices">{parts.map((p) => <PricePart key={p.item} {...p} testId={`forge-price-${offer.id}-${p.item}`} />)}</div>
+    <Button variant={pays ? 'primary' : 'secondary'} size="lg" className="w-full" aria-label={`${t('forge.buy')}: ${offerLine(t, offer)}`} data-testid={`forge-buy-${offer.id}`} disabled={resting}
+      onMouseDown={keepFocus} onClick={() => onBuy(offer)}><Icon name="hammer" size={22} />{t(relic ? 'forge.doTemper' : 'forge.doForge')}</Button>
+  </>;
+  if (!relic) return <ItemLook name={offer.give} equipment={state.equipment}>{foot}</ItemLook>;
+  return (
+    <Panel variant="base" className="look">
+      <div className={`look-art text-rarity-${rarity}`}><ItemIcon itemName={offer.give} size={86} /></div>
+      <div className="look-name">{itemName(t, offer.give)}</div>
+      <div className="look-kind text-accent-raise">{t('relic.tier', { tier: TIER_NUMERAL[offer.tier - 1] })}<Icon name="arrow-right" size={14} />{t('relic.tier', { tier: TIER_NUMERAL[offer.tier] })}</div>
+      <div className="look-text text-text-muted">{relicEffectText(t, offer.give, offer.tier - 1)}</div>
+      <div className="look-text" data-testid={`forge-effect-${offer.id}`}>{t('forge.temperEffect', { effect: relicEffectText(t, offer.give, offer.tier) })}</div>
+      {foot}
     </Panel>
   );
-};
+}
 
-const Section = ({ label, children }) => (
-  <div className="space-y-2">
-    <h3 className="font-display text-xs font-bold tracking-[2px] uppercase text-accent">{label}</h3>
-    {children}
-  </div>
-);
+/** A giant to make of two of the same crate weapon, or a spare to forge into one already made. */
+function GiantRow({ offer, on, onLook }) {
+  const t = useT();
+  const { rarity } = weaponByName(offer.name);
+  return (
+    <button type="button" className="cut lit-row offer" aria-pressed={on} data-testid={`forge-giant-${offer.name}`} onMouseDown={keepFocus} onClick={() => onLook(giantRow(offer))}>
+      <Slot rarity={rarity} className="w-14"><ItemIcon itemName={offer.giant} size={40} /></Slot>
+      <span className="offer-name"><b>{itemName(t, offer.giant)}</b><RarityPips rarity={rarity} /></span>
+      <span className="offer-price"><PriceChip item={offer.name} need={offer.kind === 'giant' ? 2 : 1} have={offer.copies} /></span>
+    </button>
+  );
+}
 
-const Note = ({ testId, children }) => (
-  <Panel variant="inset" text="text-text-muted" className="p-3 text-xs" data-testid={testId}>{children}</Panel>
-);
+/** Using up the one in the player's hand is asked first. */
+function GiantLook({ offer, onForge }) {
+  const t = useT();
+  const [asking, setAsking] = useState(false);
+  const { rarity } = weaponByName(offer.name);
+  const name = itemName(t, offer.name);
+  return (
+    <Panel variant="base" className="look" data-testid="forge-giant-look">
+      <div className={`look-art text-rarity-${rarity}`}><ItemIcon itemName={offer.giant} size={110} /></div>
+      <div className="look-name">{itemName(t, offer.giant)}</div>
+      <div className={`look-kind text-rarity-${rarity}`}><RarityPips rarity={rarity} />{t(`rarity.${rarity}`)}</div>
+      <WeaponLines name={offer.giant} temper={offer.temper} className="look-text" />
+      <p className="look-text text-text-muted">{t(offer.kind === 'giant' ? 'forge.giantMake' : 'forge.giantTemper', { name, giant: itemName(t, offer.giant), n: offer.temper, max: TEMPER_MAX })}. {offer.kind === 'giant' && `${t(rarity === 'mythic' ? 'forge.giantGainMythic' : 'forge.giantGain')}.`}</p>
+      {asking
+        ? <div className="look-ask" data-testid="forge-giant-ask"><p>{t('forge.giantHeld', { name })}</p><Button variant="secondary" onClick={() => setAsking(false)}>{t('forge.no')}</Button><Button onClick={() => onForge(offer)} data-testid="forge-giant-yes">{t('forge.yes')}</Button></div>
+        : <Button size="lg" className="w-full" onMouseDown={keepFocus} onClick={() => (offer.usesHeld ? setAsking(true) : onForge(offer))} data-testid={`forge-giant-buy-${offer.name}`}><Icon name="hammer" size={22} />{t('forge.forgeIt')}</Button>}
+    </Panel>
+  );
+}
+
+const Note = ({ testId, children }) => <p className="counter-note" data-testid={testId}>{children}</p>;
 
 export const ForgePanel = React.memo(({ villager, onClose }) => {
   const t = useT();
   const state = useGameStore(useShallow((s) => ({
-    inventory: s.inventory, coins: s.coins, equipment: s.equipment, relicTiers: s.relicTiers, chests: s.chests,
-    buyForgeOffer: s.buyForgeOffer,
+    inventory: s.inventory, coins: s.coins, equipment: s.equipment, relicTiers: s.relicTiers, chests: s.chests, weaponTemper: s.weaponTemper,
+    buyForgeOffer: s.buyForgeOffer, forgeGiant: s.forgeGiant,
   })));
   const { playCraft } = useGameSounds();
-  const [message, setMessage] = useState(null);
+  const [said, setSaid] = useState(null);
+  const [look, setLook] = useState(null);
   const [resting, setResting] = useState(() => new Set());
   const restTimers = useRef(new Map());
   useEffect(() => {
@@ -122,86 +154,56 @@ export const ForgePanel = React.memo(({ villager, onClose }) => {
   };
 
   const offers = forgeOffers(state);
-  const weapon = offers.find((o) => o.line === 'weapon');
-  const relic = offers.find((o) => o.line === 'relic');
-  const armour = offers.filter((o) => o.line === 'armour');
-  const goods = offers.filter((o) => o.line === 'goods');
+  const of = (line) => offers.filter((o) => o.line === line);
   const relicName = state.equipment?.relic;
+  // The row looked at stays through a purchase and shows the line's next offer; a line that ran out gives way to the first.
+  const giants = forgeable(state);
+  const giant = giants.find((o) => giantRow(o) === look);
+  const shown = giant ? null : offers.find((o) => rowOf(o) === look) ?? offers[0];
 
   const onBuy = (offer) => {
     const r = state.buyForgeOffer(offer);
+    const n = (said?.n ?? 0) + 1;
     if (r.ok) {
       rest(rowOf(offer));
+      setLook(rowOf(offer));
       playCraft?.();
-      setMessage({ ok: true, text: t('forge.bought', { give: offer.line === 'goods' ? nameOf(offer.give) : offer.give }) });
+      setSaid({ n, ok: true, text: t('forge.bought', { give: itemName(t, offer.give) }) });
     } else if (r.reason === 'short') {
-      const list = r.short.map((s) => t('forge.held', { need: s.need, item: s.key === 'coins' ? t('forge.coins') : nameOf(s.key), have: s.have })).join(', ');
-      setMessage({ ok: false, text: t('forge.short', { list }) });
+      const list = r.short.map((s) => t('forge.held', { need: s.need, item: s.key === 'coins' ? t('forge.coins') : itemName(t, s.key), have: s.have })).join(', ');
+      setSaid({ n, ok: false, text: t('forge.short', { list }) });
     }
   };
+  const onForge = (offer) => {
+    const made = state.forgeGiant(offer.name);
+    if (!made) return;
+    playCraft?.();
+    setLook(giantRow(offer));
+    setSaid((was) => ({ n: (was?.n ?? 0) + 1, ok: true, text: t('forge.bought', { give: itemName(t, made.giant) }) }));
+  };
+  const rows = (line) => of(line).map((o) => <OfferRow key={o.id} offer={o} state={state} on={o === shown} onLook={setLook} />);
 
   return (
-    <Modal className="fixed inset-0 z-modal flex items-center justify-center bg-ink/75" label={villager?.npcName || t('forge.title')} onClose={onClose}>
-      <m.div
-        initial={{ opacity: 0, scale: 0.9, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.9, y: 20 }}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg"
-        data-testid="forge-panel"
-      >
-        <Panel variant="raise" className="relative overflow-hidden p-0">
-          <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
-            <div className="flex items-center gap-3">
-              <Icon name="hammer" size={22} className="text-accent" />
-              <h2 className="font-display text-xl tracking-wide text-accent uppercase">{t('forge.title')}</h2>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="flex items-center gap-1.5 text-sm" data-testid="forge-coins">
-                <Icon name="coins" size={14} className="text-accent" />
-                <span className="font-display text-text tabular-nums">{Math.max(0, Math.floor(Number(state.coins)) || 0)}</span>
-              </span>
-              <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-9 h-9">
-                <Icon name="close" size={18} />
-              </Button>
-            </div>
-          </div>
-
-          <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
-            {message && (
-              <Toast status={message.ok ? 'success' : 'danger'} className="w-full justify-center text-sm" data-testid="forge-message">
-                {message.text}
-              </Toast>
-            )}
-            {/* Each row is keyed by its offer, so a bought tier's button leaves with it: a button that held focus
-                cannot buy the offer that replaced it. Tab does not reach a Buy in the game today (InputManager closes
-                the Forge on it), so this guards a focus a later build allows. */}
-            <Section label={t('forge.weapon')}>
-              {weapon
-                ? <OfferRow key={weapon.id} offer={weapon} state={state} onBuy={onBuy} resting={resting.has(rowOf(weapon))} />
-                : <Note testId="forge-weapon-max">{t('forge.weaponMax', { blade: bestBlade(state) || WEAPON_LINE[WEAPON_LINE.length - 1] })}</Note>}
-            </Section>
-            <Section label={t('forge.giants')}>
-              <GiantForge onForged={(give) => { playCraft?.(); setMessage({ ok: true, text: t('forge.bought', { give }) }); }} />
-            </Section>
-            <Section label={t('forge.relic')}>
-              {relic
-                ? <OfferRow key={relic.id} offer={relic} state={state} onBuy={onBuy} resting={resting.has(rowOf(relic))} />
-                : relicName && relicTier(state.relicTiers, relicName) >= RELIC_MAX_TIER
-                  ? <Note testId="forge-relic-max">{t('forge.relicMax', { relic: relicName })}</Note>
-                  : <Note testId="forge-relic-none">{t('forge.noRelic')}</Note>}
-            </Section>
-            <Section label={t('forge.armour')}>
-              {armour.length
-                ? armour.map((o) => <OfferRow key={o.id} offer={o} state={state} onBuy={onBuy} resting={resting.has(rowOf(o))} />)
-                : <Note testId="forge-armour-max">{t('forge.armourMax')}</Note>}
-            </Section>
-            <Section label={t('forge.goods')}>
-              {goods.map((o) => <OfferRow key={o.id} offer={o} state={state} onBuy={onBuy} resting={resting.has(rowOf(o))} />)}
-            </Section>
-          </div>
-        </Panel>
-      </m.div>
-    </Modal>
+    <Counter label={villager?.npcName || t('forge.title')} testId="forge-panel" icon="anvil" title={t('forge.title')} who={t('forge.who')}
+      coins={Math.max(0, Math.floor(Number(state.coins)) || 0)} coinsTestId="forge-coins" said={said} saidTestId="forge-message" onClose={onClose}>
+      <div className="menu-scroll counter-list">
+        <Heading>{t('forge.weapon')}</Heading>
+        {of('weapon').length ? rows('weapon') : <Note testId="forge-weapon-max">{t('forge.weaponMax', { blade: itemName(t, bestBlade(state) || WEAPON_LINE[WEAPON_LINE.length - 1]) })}</Note>}
+        <Heading>{t('forge.giants')}</Heading>
+        {giants.length ? giants.map((o) => <GiantRow key={o.name} offer={o} on={o === giant} onLook={setLook} />) : <Note testId="forge-giant-none">{t('forge.giantNone')}</Note>}
+        <Heading>{t('forge.armour')}</Heading>
+        {of('armour').length ? rows('armour') : <Note testId="forge-armour-max">{t('forge.armourMax')}</Note>}
+        <Heading>{t('forge.relic')}</Heading>
+        {of('relic').length ? rows('relic') : relicName && relicTier(state.relicTiers, relicName) >= RELIC_MAX_TIER
+          ? <Note testId="forge-relic-max">{t('forge.relicMax', { relic: itemName(t, relicName) })}</Note>
+          : <Note testId="forge-relic-none">{t('forge.noRelic')}</Note>}
+        <Heading>{t('forge.goods')}</Heading>
+        {rows('goods')}
+      </div>
+      <div className="menu-scroll counter-look" data-testid="forge-look">
+        {giant ? <GiantLook key={`${giant.name}${giant.kind}${giant.temper}`} offer={giant} onForge={onForge} />
+          : <OfferLook key={shown.id} offer={shown} state={state} resting={resting.has(rowOf(shown))} onBuy={onBuy} />}
+      </div>
+    </Counter>
   );
 });

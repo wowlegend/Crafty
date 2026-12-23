@@ -103,7 +103,8 @@ export async function icon({ url, time, crate, pair }, size = 256, over = size >
   const key = new THREE.DirectionalLight(f.keyColor, f.keyIntensity * 1.25);
   key.position.set(-2.5, 4, 3.5);
   scene.add(new THREE.AmbientLight(f.ambient, f.ambientIntensity), new THREE.HemisphereLight(f.hemiSky, f.hemiGround, f.hemiIntensity), key);
-  const { parts, at } = heldParts(await new GLTFLoader().loadAsync(url));
+  const file = await new GLTFLoader().loadAsync(url);
+  const { parts, at } = heldParts(file);
   const m = new THREE.Group(), tilt = new THREE.Group();
   for (const p of parts) {
     const o = new THREE.Mesh(p.geometry, p.material);
@@ -117,6 +118,12 @@ export async function icon({ url, time, crate, pair }, size = 256, over = size >
   scene.add(all);
   m.rotation.y = (crate ? -32 : 24) * Math.PI / 180;
   tilt.rotation.set(crate ? 0.3 : 0, 0, crate ? 0 : -0.76);
+  const { view } = file.scene.userData; // goods.py says how each thing in the bag is turned to the camera: yaw, pitch, roll
+  if (view) {
+    const [yaw, pitch, roll] = view.map((q) => q * Math.PI / 180);
+    m.rotation.y = yaw;
+    tilt.rotation.set(pitch, 0, roll, 'ZXY');
+  }
   if (pair) { // the second of a pair crosses behind the first
     tilt.position.x = -0.12;
     const other = tilt.clone();
@@ -147,7 +154,7 @@ export async function icon({ url, time, crate, pair }, size = 256, over = size >
   }
   g.putImageData(b, 0, 0);
   r.dispose();
-  return c.toDataURL('image/webp', 0.9);
+  return c.toDataURL('image/webp', view ? 0.82 : 0.9);
 }
 
 /** The crate opening, as two strips of `frames` squares side by side: the crate by daylight with its own light out, and that
