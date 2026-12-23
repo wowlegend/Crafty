@@ -219,6 +219,9 @@ describe('when the ground changes', () => {
   });
 
   it('an aggro mob\'s two grids are the ones the rays build', () => {
+    // A wall among them: a column with no floor to stand on is what makes the two grids differ, and level village ground has none.
+    const foot = Math.floor(g.index.topAt(5.4, 5.4));
+    for (let x = 2; x < 9; x++) for (let y = foot; y < foot + 8; y++) g.edit(x, y, 5, 3);
     const top = raycastTop(RAPIER, g.world), floor = raycastFloor(RAPIER, g.world);
     let cells = 0;
     for (let i = 0; i < 60; i++) {
