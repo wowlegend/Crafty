@@ -210,7 +210,7 @@ export function createSkyDomeNodeMaterial() {
     // Cloud lost in the far air glows with the sun behind it rather than hiding it.
     const seen = mix(light, air.add(glare).mul(cover), haze);
     const over = smoothstep(-0.03, 0.01, h);
-    const hides = cover.mul(float(1).sub(haze.mul(disc).mul(0.75))).mul(over);
+    const hides = cover.mul(float(1).sub(smoothstep(0.45, 0.95, haze).mul(disc).mul(0.75))).mul(over);
     col.assign(col.mul(float(1).sub(hides)).add(seen.mul(over)));
     // So near the sun the eye is dazzled: its glare lies over the clouds round it too.
     col.addAssign(u.halo.mul(pow(s, 14).mul(0.1).add(pow(s, 90).mul(0.42)).add(pow(s, 600).mul(0.5))).mul(cover.mul(over)));
