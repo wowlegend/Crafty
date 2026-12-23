@@ -24,6 +24,8 @@ import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { simStream } from '../game/simRandom.js';
 import { net } from '../net/role.js';
 import { hitVoice, painVoice } from '../audio/voicePick.js';
+import { pressPoise } from '../game/poise.js';
+import { HITSTOP } from '../game/trauma.js';
 
 const DROP_POP = simStream('drop-pop');
 
@@ -132,9 +134,11 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       // scale by the global juiceIntensity dial.
       // isDirectPlayerHit, not isPlayerSource: a burn TICK is the player's damage but not the player's
       // input, and clamping their motion four times after the cast is a bug wearing feel's clothes.
+      // How hard it lands is what it takes out of this one: thirty is a third of a husk and a scratch on a brute.
+      const force = Math.min(damage, (damage * 100) / (entity.maxHealth || 100));
       if (isDirectPlayerHit(source)) {
         const ji = useGameStore.getState().juiceIntensity ?? 1;
-        useGameStore.getState().triggerHitstop(hitstopForHit(damage, ji));
+        useGameStore.getState().triggerHitstop(hitstopForHit(force, ji));
       }
 
       const store = useGameStore.getState();
@@ -152,7 +156,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       // incoming `damage` is form-multiplied, so heavy beast forms (ice/golem) cross 40 more often and
       // light forms (comet/hawk) less — intended feel. Thread the real isCrit here only if Kevin wants
       // the spray to track the crit ROLL rather than the damage magnitude (combat-differentiation depth).
-      const isCrit = damage >= 40;
+      const isCrit = force >= 40;
       // S2-B3-M1: camera shake is PLAYER feel — 3 allies on attack cooldowns would judder it continuously.
       if (isDirectPlayerHit(source) && store.triggerCameraShake) {
         store.triggerCameraShake(isCrit ? 1.6 : 1.0, hitDir[0], hitDir[2]);
@@ -178,6 +182,17 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
         );
       }
 
+      // Its poise wears down with every blow, and breaks (game/poise.js).
+      if (isDirectPlayerHit(source) && !broken && !entity.passive && entity.health > damage && !entity.dyingUntil) {
+        const reels = pressPoise(entity, damage, worldNow());
+        if (reels) {
+          const at = [entity.position.x, entity.position.y + 0.6, entity.position.z];
+          store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
+          store.playSpatialSound?.(reels === 'counter' ? 'parry' : 'slam', at, reels === 'counter' ? 1.1 : 1.5, 20);
+          if (reels === 'counter') setDamageNumbers((nums) => [...nums, { id: damageId.current++, damage: 0, isCounter: true, position: at }]);
+        }
+      }
+
       // A mob a friend's browser runs is struck there; here it only shows the blow, and never dies of it (net/mobSync.js).
       if (entity.remote) {
         entity.health = Math.max(1, entity.health - damage);
@@ -193,6 +208,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
         id: damageId.current++,
         damage,
         type,
+        big: isCrit,
         position: [entity.position.x, entity.position.y, entity.position.z]
       }]);
 
@@ -202,6 +218,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       if (spawnRing && isDirectPlayerHit(source)) setShockwaves(waves => [...waves, {
         id: damageId.current++,
         type,
+        big: isCrit,
         position: [entity.position.x, entity.position.y + 0.1, entity.position.z]
       }]);
 
