@@ -1,4 +1,4 @@
-// Ring.tsx: the great broken ring before the Hearth as it is drawn (ring.ts says which pieces have joined): round steps, six
+// RingView.tsx: the great broken ring before the Hearth as it is drawn (ring.ts says which pieces have joined): round steps, six
 // pieces lying where they fell or standing in gold, and the five stones that lead away.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ import { PooledLight } from '../../render/lightPool.jsx';
 import { surface } from '../../render/surface.ts';
 import { arc, RING, signShape, SIGNS, type Arc } from './arcs.ts';
 import { COLOURS, ease, goldLook, Kerb, Moss, once, stepsOf, stoneLook } from './Seal.tsx';
-import { JOIN, JOINT, MIDDLE, PARTS, STEPS, WAY, wayAt, type HomeRing, type Part } from './ringStone.ts';
+import { JOIN, JOINT, MIDDLE, PARTS, STEPS, WAY, wayAt, type HomeRing, type Part } from './ring.ts';
 
 const DRAWN_M = 260;
 const signs = Object.fromEntries(Object.keys(SIGNS).map((id) => [id, once(() => signShape(id))]));

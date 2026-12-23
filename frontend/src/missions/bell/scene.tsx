@@ -15,10 +15,10 @@ import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterMode
 import { RoomWater } from '../water.tsx';
 import { Chest, GlowLamp, SEA_GLOW } from '../props.tsx';
 import { siteYaw } from '../sites.ts';
-import { Stonework } from '../Stonework.tsx';
-import { weathered } from '../stoneCourses.ts';
+import { Stonework } from '../StoneworkView.tsx';
+import { weathered } from '../stonework.ts';
 import { Burst } from '../Burst.tsx';
-import type { Shade } from '../stoneCourses.ts';
+import type { Shade } from '../stonework.ts';
 import { bellPlan, ARCH, LAND_H, BOWL_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
 import { RISE, TOLL, type BellRun } from './run.ts';
 import { WARDEN } from './warden.ts';

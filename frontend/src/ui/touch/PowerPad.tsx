@@ -8,7 +8,7 @@ import { GameMethods } from '../../GameMethods.ts';
 import { Icon } from '../primitives/index.ts';
 import { ELEMENTS, ELEMENT_LOOK, type ElementId } from '../powers/roster.ts';
 import { THUMB_CLUSTER } from '../thumbCluster.js';
-import { FIGHT_PAD, FLICK, flicked } from './fightPadRules.ts';
+import { FIGHT_PAD, FLICK, flicked } from './fightPad.ts';
 
 /** Under this the flick may still come: a throw waits for it, and past it the first element goes. */
 const PICK_MS = 90;
