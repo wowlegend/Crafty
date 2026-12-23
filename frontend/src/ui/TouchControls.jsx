@@ -31,13 +31,13 @@ import { useHookButton } from './useHookButton.js';
  * <TouchControlsSurface> (pointerEvents:none); the transparent data-touch-btn hit-areas, aligned to
  * those glyphs, are the real targets.
  */
-export default function TouchControls({ isWorldBuilt, talentsOpen = false, otherPanelOpen = false, onOpenTalents }) {
+export default function TouchControls({ talentsOpen = false, otherPanelOpen = false, onOpenTalents }) {
   if (isCaptureMode()) {
     // capture renders the tray OPEN so mobile.png locks the full M3a feature (grid icon + 4 openers).
     return getCaptureOpts().showTouch ? <TouchControlsSurface trayOpen /> : null;
   }
   if (!isTouchDevice()) return null;
-  return <TouchControlsLive isWorldBuilt={isWorldBuilt} talentsOpen={talentsOpen} otherPanelOpen={otherPanelOpen} onOpenTalents={onOpenTalents} />;
+  return <TouchControlsLive talentsOpen={talentsOpen} otherPanelOpen={otherPanelOpen} onOpenTalents={onOpenTalents} />;
 }
 
 // PHASE 0c — PRESS-AND-HOLD CONTROLS (plan docs/superpowers/plans/2026-10-27-crafty-touch-hold.md).
@@ -68,16 +68,14 @@ function dropHolds(roarHold, actionClaim) {
   for (const held of ['hook', 'kite', 'jump']) setIntent(held, false);
 }
 
-// isWorldBuilt is App-LOCAL useState (App.jsx:105 -- verified NOT a store key) -> passed as a prop.
 // talentsOpen / onOpenTalents: the Talents panel's flag and its opener, from App (Phase 0c, F9).
 // otherPanelOpen: the Feats (Achievements) flag, from App, for the hold cancel below (review F3). Show Stats is not a
 // panel (ui/panelState.js): it draws a readout in the canvas, and the action button and the roar stay live under it.
-function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTalents }) {
+function TouchControlsLive({ talentsOpen, otherPanelOpen, onOpenTalents }) {
   const t = useT();
   const rootRef = useRef(null);
   const routerRef = useRef(makeTouchRouter());
   const active = useActiveInput();              // SAFE reactive read (transition-state only)
-  const isAlive = useGameStore((s) => s.isAlive);
   const [trayOpen, setTrayOpen] = useState(false);
   const [wheelOpen, setWheelOpen] = useState(false);
   const [spellOpen, setSpellOpen] = useState(false);
@@ -154,7 +152,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
     // look-drag router. Reading the covering surfaces (panelState.js coveringSurfaceUp: every panel, VICTORY,
     // the lost-context panel) instead of lowering `active` in a third place: two hand-maintained copies of
     // this invariant already drifted once (2026-06-07), which is why panelState.js exists. Not the death
-    // screen: play stays live on touch at a death (DECISIONS 2026-10-30 item 164). Transient getState read
+    // screen: a death drops `active` itself (Components.jsx resetInput). Transient getState read
     // at EVENT time — not a subscription, so Game-Loop-Isolation holds.
     const touchFocusOpen = () => getInput().active && !coveringSurfaceUp(useGameStore.getState());
 
@@ -224,9 +222,6 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
   }, []);
 
   const dispatch = (b) => useGameStore.getState().performVerb?.(b);
-  // Focus model (spec section 3 trap-3): touch owns setActive. Tap-to-Play when world is up + alive + not live.
-  // Under any panel it would lie over the panel and take its next tap; the panel's own close is the way back.
-  const showTapToPlay = isWorldBuilt && isAlive && !active && !panelOpen;
   // transparent hit-target geometry mirrors the visible glyphs in TouchControlsSurface.
   // REACTIVE, not getState(): this was a non-reactive read during render, so unlocking an Aspect did not
   // re-render the ring — the new sector appeared only when something ELSE happened to re-render this
@@ -260,11 +255,6 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
       }}
     >
       {active && <TouchControlsSurface trayOpen={trayOpen} wheelOpen={wheelOpen} spellOpen={spellOpen} />}
-
-      {showTapToPlay && (
-        <button data-touch-btn onPointerUp={() => setActive(true)} aria-label={t('a11y.tapToPlay')} data-testid="touch-tap-to-play"
-          style={{ ...hit, inset: 0, width: '100%', height: '100%' }} />
-      )}
 
       {active && (
         // B7: the hit-target MUST mirror the visible Pause glyph (TouchControlsSurface `right: 64, 46x46`).

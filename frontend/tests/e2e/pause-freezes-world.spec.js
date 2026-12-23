@@ -12,7 +12,7 @@ import { archetypeFor } from '../../src/game/mobArchetypes.js';
 //     after it are the game's own. It does not exercise the browser's ESC-to-unlock step, which no page can observe.
 //   - the touch Pause button, tapped as a finger would (Playwright's touchscreen tap after its hit-target check).
 // Both resume through the input gate's own writer (the test bridge's forcePlay), which is where a granted lock or a tap
-// on Tap to Play also lands; the ESC case first closes the pause panel the unlock opened, as the player does.
+// on Resume also lands; the ESC case first closes the pause panel the unlock opened, as the player does.
 //
 // TWO HOLDS, BECAUSE MOVEMENT AND STRIKES ARE SEPARATE CHANNELS. The first pause catches a zombie mid-chase, out of
 // its reach: its position and the world clock must not move. That hold says nothing about strikes, since a mob out of

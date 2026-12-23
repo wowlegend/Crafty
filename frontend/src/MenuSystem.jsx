@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 // The on-demand panels come from ONE lazy chunk (ui/panels/lazyPanels.js, plan 2026-09-23-crafty-lazy-panels): each
 // renders inside its own keyed <Suspense> below, so a panel opened before the chunk arrives shows nothing for that
@@ -69,8 +69,11 @@ export function MenuSystem({
   useEffect(() => {
     useGameStore.setState({ panelCovering });
   }, [panelCovering]);
-  const resumeOverlayVisible = !isCaptureMode() &&
-    shouldShowResumeOverlay({ isPointerLocked, ...gameState, showSpellUpgrades, showAchievements });
+  const wayBackOwed = useGameStore(shouldShowResumeOverlay);
+  const resumeOverlayVisible = !isPointerLocked && wayBackOwed && !isCaptureMode();
+  // Whether play was ever live. Until then the overlay is the last step of a Start pressed early, not a pause.
+  const [played, setPlayed] = useState(isPointerLocked);
+  if (isPointerLocked && !played) setPlayed(true);
 
   // Enter (or re-enter) play = open the active gate. On desktop the active SoT is Pointer Lock
   // (Components.jsx's pointerlockchange -> setActive). iPad/iPhone have NO Pointer Lock, and the title
@@ -270,8 +273,7 @@ export function MenuSystem({
             <WorldManager
               onClose={() => {
                 gameState.setShowWorldManager(false);
-                // KEVIN-FIX C4: the relock-on-close the other panels already do (in-game only)
-                if (gameState.gameStarted) requestGameLock(useGameStore.getState());
+                leavePanel();
               }}
             />
           </Suspense>
@@ -312,8 +314,7 @@ export function MenuSystem({
               onClose={() => {
                 gameState.setShowTradingInterface(false);
                 gameState.setSelectedVillager(null);
-                // KEVIN-FIX C4: trading never relocked — the player landed unlocked needing a click
-                if (gameState.gameStarted) requestGameLock(useGameStore.getState());
+                leavePanel();
               }}
             />
           </Suspense>
@@ -326,32 +327,34 @@ export function MenuSystem({
 
       {/* PAUSED / click-to-resume. Deliberately NOT animated and NOT lazy: this is the surface a
           player sees when they have already lost control, so it must paint on the first frame it is
-          true. The whole overlay is the click target (a fresh user gesture is the ONE thing that can
+          true. Before play was ever live no control was lost: it asks for the click that begins it, and fades in late,
+          since App asks for the lock itself a moment after the world is built and is usually given it. The whole overlay is the click target (a fresh user gesture is the ONE thing that can
           restore pointer lock), with an explicit button for keyboard/screen-reader users. */}
       {resumeOverlayVisible && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={t('ui.paused')}
+          aria-label={t(played ? 'ui.paused' : 'ui.awake')}
           data-testid="resume-overlay"
           onClick={enterPlay}
           // Bold-flat scrim, not frosted glass: the S1-C language draws in-game UI as solid fills with no blur,
           // and static-gates.test.js refuses a blurred backdrop on shipped in-game UI. Same tokens the panels use.
-          className="fixed inset-0 z-modal flex flex-col items-center justify-center gap-5 bg-ink/75 cursor-pointer"
+          className={`fixed inset-0 z-modal flex flex-col items-center justify-center gap-5 bg-ink/75 cursor-pointer ${played ? '' : 'animate-fade-in'}`}
+          style={played ? undefined : { animationDelay: '400ms', animationFillMode: 'both' }}
         >
           {/* `text-text` (#ECECEF), NOT `text-text-inverse` — the inverse token is '#231708', documented in
               tokens.js as "text on gold fills". The first draft used it on a near-black scrim and the word
               PAUSED came out dark-brown-on-black: legible in a jsdom assertion, unreadable in the frame. */}
           <h2 className="text-3xl font-bold tracking-wide text-text" style={{ textShadow: '0 2px 12px rgba(0,0,0,0.9)' }}>
-            {t('ui.paused')}
+            {t(played ? 'ui.paused' : 'ui.awake')}
           </h2>
           <p className="max-w-sm px-6 text-center text-sm text-text/85" style={{ textShadow: '0 1px 8px rgba(0,0,0,0.9)' }}>
-            {t('ui.resume_hint')}
+            {t(played ? 'ui.resume_hint' : 'ui.awake_hint')}
           </p>
           {/* No onClick of its own: a click here — including one synthesized by keyboard activation —
               bubbles to the overlay handler, so the gesture is handled exactly once. */}
           <Button variant="primary" size="lg" data-testid="resume-button">
-            <Icon name="sword" size={20} className="flex-none" /> {t('ui.resume')}
+            <Icon name="sword" size={20} className="flex-none" /> {t(played ? 'ui.resume' : 'ui.play')}
           </Button>
         </div>
       )}

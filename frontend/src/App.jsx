@@ -339,8 +339,8 @@ function GameApp({ experienceSystem }) {
       )}
 
       {/* Phase 0c (F9): touch gets the Talents and Feats flags and the Talents opener as props — the locked ring sector
-          opens Talents (nothing else on touch can), and tap-to-play stays off it while it is open. */}
-      <TouchSlot isWorldBuilt={isWorldBuilt} talentsOpen={showSpellUpgrades} otherPanelOpen={showAchievements}
+          opens Talents (nothing else on touch can). */}
+      <TouchSlot talentsOpen={showSpellUpgrades} otherPanelOpen={showAchievements}
         onOpenTalents={() => openTalents(useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements })} />
 
       {/* MenuSystem's setIsPointerLocked prop is wired to setActive — the OPTIMISTIC

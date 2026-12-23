@@ -51,8 +51,7 @@ const PAGE_BUDGET = { ticks: 8, frames: 10, leftTicks: 5 };
 
 /** In the page, in ONE task once every `extra` element and every notice in `keys` is on screen (PAGE_BUDGET at most): the HUD
  *  rects for `ids`, each `optional` element that is on screen (the notice surfaces), the box at the screen's centre, on
- *  touch the touch controls a player sees at rest (the joystick's ring and every hit target the touch layer draws; the
- *  full-screen tap-to-play is not one: it shows only before play), and every notice shown (where: the stack or the boss
+ *  touch the touch controls a player sees at rest (the joystick's ring and every hit target the touch layer draws), and every notice shown (where: the stack or the boss
  *  bar's line), with the keys that never showed. One task, so nothing comes or goes between one rect and the next, and
  *  a notice is read the moment it shows: its 4 s run from when it was raised, and the page can stall for seconds in CI.
  *  `plate`: the nameplate the real aim cone raised (window.__hudPlate) is raised again whenever something has cleared it
@@ -86,7 +85,7 @@ async function readPage({ ids, optional, extra, keys, touch, plate, centre, budg
     const b = box(el);
     return { id: el.getAttribute('data-testid') || (el.hasAttribute('data-touch-zone') ? 'touch-joystick' : el.getAttribute('aria-label')),
       ...b, shown: b.w > 0 && b.h > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' };
-  }).filter((t) => t.shown && t.id !== 'touch-tap-to-play') : [];
+  }).filter((t) => t.shown) : [];
   const notices = [...document.querySelectorAll('[data-notification-key]')].map((el) => ({
     where: el.closest('[data-testid="boss-health-bar"]') ? 'bar' : el.closest('[data-testid="notification-stack"]') ? 'stack' : 'elsewhere',
     key: el.getAttribute('data-notification-key') || el.textContent }));
