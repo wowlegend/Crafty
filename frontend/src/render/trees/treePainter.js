@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { PiecePool, drawPiece } from '../pieces.ts';
 import { drawsPieces } from '../quickDraws.ts';
-import { treeGeometry, setCapacity, INSTANCE_FLOATS } from './treeGeometry.js';
+import { INSTANCE_FLOATS } from './treeGeometry.js';
 
 let makeNodeMaterials = null;
 /** `make({ detail, relief })` answers { body, shadow }: render/webgpuRenderer.js installs it. */
@@ -15,8 +15,7 @@ const ROOM = 16;
 
 /** `layers` is leafLayers.js's answer; `textures(layers)` puts them on the card for the node material (foliage.ts). */
 export function treePainter(layers, webgpu, textures) {
-  if (!webgpu || !makeNodeMaterials) return plainPainter(layers.detail);
-  return (drawsPieces ? poolPainter : nodePainter)(textures(layers));
+  return webgpu && makeNodeMaterials && drawsPieces ? poolPainter(textures(layers)) : plainPainter(layers.detail);
 }
 
 /** Every shape and level in one pool, and the whole forest in two meshes: what stands in view, and what casts a shadow. */
@@ -29,7 +28,7 @@ export function poolPainter(layers, make = makeNodeMaterials) {
   const stand = pool.mesh(body), cast = pool.mesh(shadow);
   stand.name = 'trees'; cast.name = 'tree-shadows';
   stand.receiveShadow = true; cast.castShadow = true;
-  shadow.castsOnly = true;
+  cast.castsOnly = true;
   const shapes = new Map(); // `${shape}-${level}` -> where it lies in the pool
   return {
     casts: 'apart',
@@ -66,36 +65,6 @@ export function poolPainter(layers, make = makeNodeMaterials) {
       return fresh;
     },
     dispose() { body.dispose(); shadow.dispose(); pool.geometry.dispose(); },
-  };
-}
-
-function nodePainter(layers) {
-  const { body, shadow } = makeNodeMaterials(layers);
-  return {
-    casts: 'apart',
-    uniforms: body.uniforms,
-    mesh(grown, isShadow) {
-      const mesh = new THREE.Mesh(treeGeometry(grown, ROOM), isShadow ? shadow : body);
-      mesh.castShadow = isShadow;
-      mesh.receiveShadow = !isShadow;
-      return mesh;
-    },
-    fill(mesh, d) {
-      const g = mesh.geometry;
-      let { trees } = g.userData;
-      if (d.count > trees.count) { setCapacity(g, Math.max(d.count, trees.count * 2)); trees = g.userData.trees; }
-      const a = trees.array;
-      for (let i = 0; i < d.count; i++) {
-        const o = i * INSTANCE_FLOATS, from = d.trees[i].data;
-        for (let k = 0; k < INSTANCE_FLOATS - 1; k++) a[o + k] = from[k];
-        a[o + INSTANCE_FLOATS - 1] = d.shares[i];
-      }
-      trees.clearUpdateRanges();
-      trees.addUpdateRange(0, d.count * INSTANCE_FLOATS);
-      trees.needsUpdate = true;
-      g.instanceCount = d.count;
-    },
-    dispose() { body.dispose(); shadow.dispose(); },
   };
 }
 

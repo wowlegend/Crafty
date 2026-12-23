@@ -13,6 +13,7 @@ import { TIERS } from './quality.js';
 import { Meadow } from './Meadow.jsx';
 import { CoverProps } from './CoverProps.jsx';
 import { PlainProps } from './PlainProps.jsx';
+import { drawsPieces } from './quickDraws.ts';
 
 // What grows and lies on the land: the grass (render/grassPatch.js), drawn from the loaded chunks' cover tiles
 // (world/coverTile.js), and everything else (render/CoverProps.jsx). One lazy chunk, mounted once the world streams.
@@ -109,7 +110,7 @@ export default function GroundCover() {
   return (
     <>
       <Grass map={coverMap} />
-      <CoverProps createMaterial={materials.props} map={coverMap} isShown={isShown} />
+      {drawsPieces ? <CoverProps createMaterial={materials.props} map={coverMap} isShown={isShown} /> : <PlainProps />}
     </>
   );
 }

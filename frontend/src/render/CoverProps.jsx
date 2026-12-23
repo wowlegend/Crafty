@@ -10,56 +10,37 @@ import { foliageLayers, foliageTextures } from './trees/foliage.ts';
 import { listProps, propLists } from './propLists.js';
 import { markShadowCastersChanged } from './shadowSchedule.js';
 import { TIERS } from './quality.js';
+import { PiecePool, drawPiece } from './pieces.ts';
 
-// The flowers, bushes, stones and the rest, drawn: two instanced meshes a kind (its near and its far model), their lists
+// The flowers, bushes, stones and the rest, drawn: each kind has a near and a far model, all in one pool, and their lists are
 // rebuilt only when the eye has moved or turned enough to matter or a chunk has come or gone (render/propLists.js).
 
 /** The eye moves this far, or turns past this angle, before the lists are made again; the view is widened by as much. */
 const STEP = 2;
 const TURN_COS = Math.cos((7 * Math.PI) / 180);
 
-function modelMeshes(material) {
-  return COVER_KINDS.map((kind) => {
+/** Every kind's two models in one pool (pieces.ts), and the two meshes that draw it: what stands in view, and what casts. */
+function modelPool(material) {
+  const pool = new PiecePool([{ of: Float32Array, stride: 18, parts: [['position', 3, 0], ['normal', 3, 3], ['color', 4, 6], ['aFx', 4, 10], ['aLeaf', 3, 14], ['aKind', 1, 17]] }],
+    { stride: PROP_STRIDE, parts: [['iAt', 4, 0], ['iStand', 4, 4], ['iDye', 4, 8]] });
+  const shapes = COVER_KINDS.map((kind, k) => {
     const model = coverModel(kind.name);
-    return [model.near, model.far].map((part, far) => {
-      const g = new THREE.InstancedBufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(part.position, 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(part.normal, 3));
-      g.setAttribute('color', new THREE.BufferAttribute(part.color, 4));
-      g.setAttribute('aFx', new THREE.BufferAttribute(part.fx, 4));
-      g.setAttribute('aLeaf', new THREE.BufferAttribute(part.leaf, 3));
-      g.setIndex(new THREE.BufferAttribute(part.index, 1));
-      g.instanceCount = 0;
-      const mesh = new THREE.Mesh(g, material);
-      mesh.name = `cover-${kind.name}${far ? '-far' : ''}`;
-      mesh.frustumCulled = false; // propLists holds only the chunks in view
-      mesh.matrixAutoUpdate = false;
-      mesh.receiveShadow = true;
-      mesh.castShadow = kind.casts;
-      mesh.visible = false;
-      mesh.userData.drape = kind.drape ? 1 : 0;
-      return mesh;
+    return [model.near, model.far].map(({ position, normal, color, fx, leaf, index }) => {
+      const n = position.length / 3, a = new Float32Array(n * 18);
+      for (let i = 0; i < n; i++) {
+        const o = i * 18;
+        for (let c = 0; c < 3; c++) { a[o + c] = position[i * 3 + c]; a[o + 3 + c] = normal[i * 3 + c]; a[o + 14 + c] = leaf[i * 3 + c]; }
+        for (let c = 0; c < 4; c++) { a[o + 6 + c] = color[i * 4 + c]; a[o + 10 + c] = fx[i * 4 + c]; }
+        a[o + 17] = k;
+      }
+      return pool.add([a], index);
     });
   });
-}
-
-/** Point a mesh's instances at `data`, a new buffer only when the list has outgrown the last. */
-function setInstances(mesh, { data, count }) {
-  const g = mesh.geometry;
-  g.instanceCount = count;
-  mesh.visible = count > 0;
-  if (count === 0) return;
-  let buffer = mesh.userData.buffer;
-  if (buffer?.array !== data) {
-    buffer = new THREE.InstancedInterleavedBuffer(data, PROP_STRIDE, 1);
-    mesh.userData.buffer = buffer;
-    g.setAttribute('iAt', new THREE.InterleavedBufferAttribute(buffer, 4, 0));
-    g.setAttribute('iStand', new THREE.InterleavedBufferAttribute(buffer, 4, 4));
-    g.setAttribute('iDye', new THREE.InterleavedBufferAttribute(buffer, 4, 8));
-  }
-  buffer.clearUpdateRanges();
-  buffer.addUpdateRange(0, count * PROP_STRIDE);
-  buffer.needsUpdate = true;
+  const stand = pool.mesh(material), cast = pool.mesh(material);
+  stand.name = 'cover'; cast.name = 'cover-shadows';
+  stand.receiveShadow = cast.receiveShadow = true;
+  cast.castShadow = cast.castsOnly = true;
+  return { pool, shapes, stand, cast };
 }
 
 const _m = new THREE.Matrix4();
@@ -80,9 +61,9 @@ export function CoverProps(props) {
 
 function Props({ createMaterial, map, isShown, leaves }) {
   const material = useMemo(() => createMaterial(map.textures, leaves), [createMaterial, map, leaves]);
-  const meshes = useMemo(() => modelMeshes(material), [material]);
+  const models = useMemo(() => modelPool(material), [material]);
   const held = useMemo(() => ({ lists: propLists(), chunks: [], version: -1, tier: null, shown: true, at: new THREE.Vector3(Infinity, 0, 0), ahead: new THREE.Vector3() }), []);
-  useEffect(() => () => { for (const pair of meshes) for (const m of pair) m.geometry.dispose(); material.dispose(); }, [meshes, material]);
+  useEffect(() => () => { models.pool.geometry.dispose(); material.dispose(); }, [models, material]);
   useFrame(({ camera }) => {
     const tier = useGameStore.getState().qualityTier;
     camera.getWorldDirection(_ahead);
@@ -112,12 +93,23 @@ function Props({ createMaterial, map, isShown, leaves }) {
       c.seen = _frustum.intersectsSphere(_ball);
     }
     listProps(held.lists, shown ? held.chunks : [], { x: camera.position.x, z: camera.position.z, scale });
-    meshes.forEach((pair, k) => pair.forEach((mesh, far) => {
-      mesh.userData.reach = COVER_KINDS[k].reach * scale;
-      mesh.userData.share = COVER_KINDS[k].share ? share : 1;
-      setInstances(mesh, held.lists[k][far]);
-    }));
+    const { pool, shapes, stand, cast } = models;
+    stand.pieces.count = cast.pieces.count = 0;
+    pool.roomFor(held.lists.reduce((n, [near, far]) => n + near.count + far.count, 0));
+    let at = 0;
+    COVER_KINDS.forEach((kind, k) => {
+      material.userData.kinds[k].set(kind.reach * scale, kind.drape ? 1 : 0, kind.share ? share : 1, 0);
+      for (let far = 0; far < 2; far++) {
+        const { data, count } = held.lists[k][far];
+        if (count === 0) continue;
+        pool.placed.set(data.subarray(0, count * PROP_STRIDE), at * PROP_STRIDE);
+        drawPiece(stand.pieces, shapes[k][far], at, count);
+        if (kind.casts) drawPiece(cast.pieces, shapes[k][far], at, count);
+        at += count;
+      }
+    });
+    pool.sent(at);
     markShadowCastersChanged();
   });
-  return meshes.flat().map((m) => <primitive key={m.name} object={m} />);
+  return <><primitive object={models.stand} /><primitive object={models.cast} /></>;
 }
