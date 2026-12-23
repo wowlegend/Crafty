@@ -10,7 +10,7 @@ import { worldNow } from '../../game/worldClock.ts';
 import { dash, hang } from '../bodies.ts';
 import { woken } from '../build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from '../caster.ts';
-import { breakIt, grow, lightUp, nearest, woundDragon, world } from '../deeds.ts';
+import { along, breakIt, grow, inOpen, lightUp, nearest, rings, woundDragon, world } from '../deeds.ts';
 import type { Cast, Element } from '../elements.ts';
 import { eye } from '../eye.ts';
 import { QUICK, floorAt } from '../spells.ts';
@@ -77,7 +77,7 @@ export function swingGreat(el: Cast, n: number) {
   const d0 = great.dir.set(eye.dir.x, 0, eye.dir.z).normalize();
   slash(3, b);
   let met = 0;
-  for (const e of nearest(b, GREAT_M, undefined, 5)) {
+  for (const e of inOpen(b, GREAT_M, 5)) {
     const x = e.position.x - b.x, z = e.position.z - b.z, d = Math.hypot(x, z) || 1;
     // It reaches each when the edge does.
     const side = ((x * -d0.z + z * d0.x) / d) * great.side, ahead = (x * d0.x + z * d0.z) / d;
@@ -91,6 +91,7 @@ export function swingGreat(el: Cast, n: number) {
   }
   later(GREAT_MS * 0.5, () => {
     shake(met ? 1.9 : 0.8);
+    along(b, d0, GREAT_M, rings);
     woundDragon({ x: b.x + d0.x * 5, y: b.y, z: b.z + d0.z * 5 }, 4.5, world.blow('player') * (2.4 + 0.5 * n), el);
     if (el !== 'storm' && el !== 'void') for (const k of [-0.7, 0, 0.7]) lay(el, { x: b.x + (d0.x * Math.cos(k) - d0.z * Math.sin(k)) * 5.4, y: b.y - 0.9, z: b.z + (d0.z * Math.cos(k) + d0.x * Math.sin(k)) * 5.4 }, 1.6, 3800, 'player');
   });

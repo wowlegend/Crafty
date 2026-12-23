@@ -33,10 +33,11 @@ const { canLift } = await import('../../src/powers/bodies.ts');
 const { lightUp } = await import('../../src/powers/deeds.ts');
 const { burning, iced } = await import('../../src/powers/states.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');
-const { COST, hand, held } = await import('../../src/powers/spells.ts');
+const { COST, HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
 const { orbs } = await import('../../src/powers/fields.ts');
 const { flights } = await import('../../src/powers/stage.ts');
 const { deeds: feet } = await import('../../src/game/playerDeeds.ts');
+const { bossCombat } = await import('../../src/game/bossCombat.ts');
 const { landStrike } = await import('../../src/arms/strike.ts');
 
 const S = () => useGameStore.getState();
@@ -60,7 +61,7 @@ const run = (ms, step = 16) => {
     stepSlides(mobsQuery.entities, step / 1000);
   });
 };
-const look = (x, y, z) => { h.camera.lookAt(x, y, z); run(32); };
+const look = (x, y, z) => { h.camera.position.set(at.x, at.y + 0.7, at.z); h.camera.lookAt(x, y, z); run(32); };
 const swing = (heavy, n = 0) => {
   const moves = weaponMoves(S().equipment?.weapon);
   landStrike({ moves, shape: moves.shapes[n], heavy: heavy ? moves.heavy : null, dealt: 40, isCrit: false, sparkType: 'physical', last: true }, { camera: h.camera, body, wallAt: (_d, r) => r });
@@ -255,4 +256,104 @@ it('a mission\'s common monsters burn and freeze as any other, its guardian and 
   expect(takes({ mission: 'rift' })).toBe('burns,freezes,lifts');
   expect(takes({ mission: 'pup' })).toBe('burns,freezes');
   for (const mighty of [{ mission: 'rift', missionBoss: true }, { mission: 'mirror', keeper: true }, { mission: 'bell', warden: true }, { elite: 'captain' }, { elite: 'bloodlord' }]) expect(takes(mighty), JSON.stringify(mighty)).toBe('');
+});
+
+describe('what stands in a spell\'s way', () => {
+  /** A wall five metres high across the way at z -4. */
+  const wall = (z) => Math.floor(z) === -4;
+  const land = { getMobGroundLevel: (_x, z) => (wall(z) ? 5 : 0), getMobFloor: (_x, z, feet, clearance, reach) => (!wall(z) ? 0 : feet >= 5 ? 5 : clearance === 0 && reach === 0 ? Infinity : 5) };
+  const struckBy = (n, ms, e) => { const { health } = e; useGameStore.setState({ mana: 100 }); press(n); run(ms); release(n); run(1500); return health - e.health; };
+  afterEach(() => { delete GameMethods.castWorldRay; delete GameMethods.wallBetween; delete GameMethods.mission; Object.assign(bossCombat, { active: false, hitPoints: [], health: 0 }); });
+
+  it.each(['the land\'s own', 'a house\'s, which is not land'])('a wall, %s: nobody behind it is struck or taken', (which) => {
+    const e = mob('zombie', 0, -7);
+    look(0, 1, -7);
+    for (const [n, el] of [[FIRE, 'fire'], [FROST, 'frost'], [STORM, 'storm'], [VOID, 'void']]) expect(struckBy(n, 100, e), `${el} does not reach it on open ground`).toBeGreaterThan(0);
+    run(8000); // what they lit and lifted is over
+    e.position.set(0, 0.5, -7);
+    GameMethods.castWorldRay = (_o, d) => ({ toi: 3.2 / -d.z });
+    if (which.startsWith('the')) useGameStore.setState(land);
+    else GameMethods.wallBetween = (a, b) => (a.z > -4 && b.z < -4 ? (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) * (a.z + 4)) / (a.z - b.z) : null);
+    for (const [n, el] of [[FIRE, 'fire'], [FROST, 'frost'], [STORM, 'storm'], [VOID, 'void']]) for (const ms of [100, 500]) expect([hand.mob, struckBy(n, ms, e)], `${el}, ${ms > HOLD_MS ? 'held' : 'thrown'}`).toEqual([null, 0]);
+  });
+
+  it('the dragon: the bolt and the storm step end at it, near or far', () => {
+    GameMethods.damageMob = vi.fn();
+    for (const z of [-8, -14, -26]) for (const ms of [100, 500]) {
+      at.z = 0;
+      Object.assign(bossCombat, { active: true, health: 900, hitPoints: [{ x: 0, y: 1.6, z }] });
+      look(0, 1.6, z);
+      GameMethods.damageMob.mockClear();
+      press(STORM);
+      run(ms);
+      expect(GameMethods.damageMob, `the bolt at ${-z} m`).toHaveBeenCalledTimes(1);
+      release(STORM);
+      run(400);
+      if (ms < HOLD_MS || z === -26) continue;
+      expect(GameMethods.damageMob, `the step at ${-z} m`).toHaveBeenCalledTimes(2);
+      expect(at.z, 'the step went through it').toBeGreaterThan(z);
+    }
+  });
+
+  it('a mission\'s bell: every spell rings it, each once', () => {
+    const rung = vi.fn((p) => Math.hypot(p.x, p.y - 1.6, p.z + 6) < 1.25);
+    const times = () => rung.mock.results.filter((r) => r.value).length;
+    GameMethods.mission = { struckBySpell: rung, waterFace: () => null, clang() {} };
+    look(0, 1.6, -6);
+    for (const [n, el] of [[FIRE, 'fire'], [FROST, 'frost'], [STORM, 'storm'], [VOID, 'void']]) {
+      rung.mockClear();
+      useGameStore.setState({ mana: 100 });
+      press(n);
+      run(30);
+      release(n);
+      run(1600);
+      expect(times(), el).toBe(1);
+    }
+    for (const [n, el] of [[FROST, 'the ridge'], [STORM, 'the step']]) {
+      at.z = 0;
+      useGameStore.setState({ mana: 100 });
+      press(n);
+      run(1000);
+      rung.mockClear();
+      release(n);
+      run(1000);
+      expect(times(), el).toBe(1);
+    }
+    at.z = 0;
+    look(0, 1.6, -6);
+    press(FIRE);
+    run(400);
+    rung.mockClear();
+    run(1200);
+    release(FIRE);
+    expect(times(), 'the stream, a blow now and then').toBeGreaterThan(0);
+    expect(times(), 'the stream strikes it at every breath').toBeLessThan(4);
+  });
+
+  it('a crust answers a spell as it does a blade, and an ox can be hunted with one', () => {
+    const clang = vi.fn();
+    GameMethods.mission = { struckBySpell: () => false, waterFace: () => null, clang };
+    const e = mob('zombie', 0, -6, { mission: 'mirror', keeper: true, crusted: true });
+    look(0, 1, -6);
+    for (const [n, el] of [[FIRE, 'fire'], [FROST, 'frost'], [STORM, 'storm']]) {
+      clang.mockClear();
+      expect(struckBy(n, 30, e), el).toBe(0);
+      expect(clang, el).toHaveBeenCalled();
+    }
+    ecs.remove(e);
+    const ox = mob('cow', 0, -6, { passive: true });
+    for (const [n, el] of [[FIRE, 'fire'], [FROST, 'frost'], [STORM, 'storm']]) expect(struckBy(n, 30, ox), el).toBeGreaterThan(0);
+  });
+
+  it('a tree beside the way of a storm step: it ends short of it, on the ground, and not on its crown', () => {
+    const trunk = (x, z) => Math.floor(x) === 0 && Math.floor(z) === -17;
+    useGameStore.setState({ getMobGroundLevel: (x, z) => (trunk(x, z) ? 9 : 0), getMobFloor: (x, z, feet, _c, reach) => (!trunk(x, z) ? 0 : feet >= 9 ? 9 : reach === 0 ? Infinity : 9) });
+    look(0.5, 1.6, -100);
+    press(STORM);
+    run(400);
+    release(STORM);
+    run(400);
+    expect(at.z, 'the step never went').toBeLessThan(-10);
+    expect(at.y).toBeLessThan(2);
+  });
 });
