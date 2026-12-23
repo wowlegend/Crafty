@@ -55,11 +55,14 @@ export interface Kind {
   moves: Readonly<Record<string, Move>>;
 }
 
+// Its times are its recordings' own (motion/packs/mob-husk, scripts/art/motion/moves/husk.py): a swipe or two, both fists
+// from overhead, and a falling grab.
 const HUSK: Kind = {
   pool: 'melee', hold: 3.6, sway: 0.35, run: 3.1, near: 1.5,
   moves: {
-    swing: { how: 'swing', from: 0, to: 2.2, reach: 2.6, windup: 500, rest: 420, cool: 900, then: ['swing', 0.3] },
-    lunge: { how: 'dash', from: 2.6, to: 5.4, reach: 1.15, speed: 13, past: 0.6, windup: 620, rest: 850, cool: 1100, again: 3200, hurt: 1.2, lead: 0.4, weight: 1.6 },
+    swing: { how: 'swing', from: 0, to: 2.2, reach: 2.6, windup: 540, rest: 520, cool: 800, weight: 3, then: ['swing', 0.4] },
+    slam: { how: 'swing', from: 0, to: 2.2, reach: 2.9, windup: 880, rest: 800, cool: 800, again: 5000, hurt: 1.7, weight: 1.4 },
+    lunge: { how: 'dash', from: 2.6, to: 5.4, reach: 1.15, speed: 13, past: 0.6, windup: 700, rest: 850, cool: 1000, again: 3200, hurt: 1.2, lead: 0.4, weight: 4 },
   },
 };
 

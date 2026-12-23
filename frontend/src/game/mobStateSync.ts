@@ -111,6 +111,7 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
     wayZ: way ? way.z : 0,
     open: way ? way.open : true,
     standoff: Number(e.missionStandoff) || 0, // how far off a mission's big creature stops (game/mobBrain.ts); 0 for the usual
+    reach: Number(e.missionReach) || 0, // and how far it strikes from there
     damage: e.damage,
     type: e.type,
     slow,

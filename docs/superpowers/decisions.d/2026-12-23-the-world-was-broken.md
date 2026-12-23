@@ -1,0 +1,12 @@
+# The world was broken, and each mission mends its place
+
+By each mission's way in stands a great round stone in pieces, beside a bare tree. Once the mission is done and someone is
+there to see it, the pieces rise and join, gold runs up the cracks, and the tree comes into coral leaf. The picked look keeps
+gold for magic; this is where it is earned.
+
+- **It counts in play.** A mended place is a haven: no monster comes up within 36 m, and a fall rises there.
+- **It waits to be seen.** The pup's mission ends at the Hearth and older worlds have missions already done, so the record
+  (`missions.mend`) is apart from `done` and is written only when a player is within 48 m.
+- **One mesh, one draw for the gold.** The gold's beads are sorted lowest first, so how much has run is its draw range.
+- A site plan's `seal` says where its stone stands, on a level round of bare earth no tree grows near (`missions/sites.ts`).
+  The next mission gives its own `seal` and needs nothing else.

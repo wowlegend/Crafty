@@ -223,6 +223,14 @@ describe('walls and heights', () => {
     expect(blows.length).toBeGreaterThan(1);
     expect(near).toBeGreaterThan(1.8);
   });
+
+  it('a giant that stands off at five metres strikes from there', () => {
+    for (const type of ['zombie', 'moss_brute', 'emberhusk']) {
+      const m = mob(type, 12, 0, { missionStandoff: 5, missionReach: 5.4 });
+      const blows = fight([m], { seconds: 14 });
+      expect(blows.filter((b) => b.type === 'melee' || b.type === 'slam').length, type).toBeGreaterThan(1);
+    }
+  });
 });
 
 it('the same tick gives the same answer: two browsers never disagree', () => {

@@ -88,3 +88,8 @@ export function offerThree(b: Boons, random: () => number = Math.random): BoonId
   if (gold.length && out.length > 1) [out[0], out[1]] = [out[1], out[0]];
   return out;
 }
+
+/** What a stone says its power does, with `n` of it in hand once it is taken: the key of the line and its number. */
+export function boonWords(id: BoonId, n: number): [string, { n: number }] {
+  return [id === 'phoenix' && n === 1 ? 'rift.boon.phoenix.once' : `rift.boon.${id}.text`, { n: boonNumber(id, n) }];
+}
