@@ -11,6 +11,9 @@ screen with fingers. What was wrong and what was chosen:
 - **At the wheel the attack button shows a cannon**, because that is what it does there.
 - **The compass leads up the path at Skull Rock, corner by corner**, and the words say to take it: straight at the open jaw is
   a cliff.
+- **The Map button has a place of its own at every size**: beside the view's button on an upright phone and a tablet, between
+  the vitals and the compass on a phone held sideways, where it had covered the rune to choose. The upright phone's stick
+  stands 110 px up at the least, so that two lines of what Talk would do fit under it (`hud-at-rest.spec.js` looks at it).
 - **The build ray meets nothing on a thing that moves** (a ship's deck, the giant's shell). It framed a block there, and one
   could be set, which hung in the air when the deck moved on.
 - **The treasure is filmed from in front as it rises, and it is a cut jewel** (`missions/giant/treasure.tsx`). From behind
