@@ -1,0 +1,8 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (32 s played in 8 s) {"weapon":"Gravecleaver"} {"steps":974,"swings":26,"casts":12,"dodges":6,"roars":1,"jumps":2,"metres":133}
+ok   first errand (2 s played in 1 s) {"level":3,"coins":67,"at":"10","left":16} {"steps":65,"metres":21}
+ok   mine and forge (11 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Gravecleaver"} {"steps":322,"metres":54}
+ok   powers (183 s played in 22 s) {"casts":4,"lit":2,"blows":1,"grown":1,"greats":2,"burst":1} {"steps":5533,"casts":4,"metres":25}
+ok   watchtower (49 s played in 11 s) {"metres":31,"steps":65,"health":305} {"steps":1486,"swings":70,"casts":15,"dodges":17,"roars":2,"jumps":6,"metres":287}
+
+robot (touch): 6 of 6 legs, 5 min of play in 0.8 min
