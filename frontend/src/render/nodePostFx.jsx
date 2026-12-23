@@ -521,8 +521,8 @@ function NodePostChain({ sun, budgetDpr }) {
       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));
     }
     if (chain.warm?.hold(st.titleCovering)) return;
-    chain.stage?.();
     chain.pipeline.render();
+    chain.stage?.(); // from the second frame on: the first shows the whole world or nothing
   }, 1);
   return null;
 }
