@@ -6,6 +6,7 @@ import { globSync } from 'node:fs';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { WORDS as PUP_WORDS } from '../../src/missions/pup/words.ts';
+import { WORDS as MAPS_WORDS } from '../../src/missions/maps/words.ts';
 import { FISHING_STRINGS } from '../../src/fishing/strings.js';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
@@ -22,6 +23,7 @@ const CREATURES_MERGED = mergeStrings(CREATURE_STRINGS);
 mergeStrings(COOP_STRINGS); // the friends' chunk (net/ui)
 mergeStrings(FISHING_STRINGS); // the fishing chunk (fishing/fishing.js)
 mergeStrings(PUP_WORDS); // the missions' chunk (missions/missions.js), whose pup the panels name
+mergeStrings(MAPS_WORDS); // and whose treasure map is a panel
 
 // EVERY t() CALL SITE RESOLVES TO A REAL KEY.
 //

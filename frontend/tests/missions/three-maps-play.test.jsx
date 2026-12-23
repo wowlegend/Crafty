@@ -284,5 +284,13 @@ describe('the Pirate\'s Three Maps, start to finish', () => {
     seconds(0.3);
     expect(Math.hypot(ship().hull().x - me().x, ship().hull().z - me().z)).toBeLessThan(25);
     expect(goal(), 'nothing is left to say').toBe(null);
+    // Whatever she wears, the captain will change it, and she is brought home to him if she is not there.
+    const c = w.captain;
+    land({ x: c.x + Math.sin(p.site().cove.yaw) * -2, y: c.y, z: c.z + Math.cos(p.site().cove.yaw) * -2 }, 1.2);
+    use();
+    expect(S().missionCard?.id).toBe('mission.maps.card.captain.ship');
+    seconds(0.5);
+    const worn = [0, 1, 2, 3, 4, 5].map(() => { use(); return record().sail; });
+    expect([...worn].sort(), 'every suit once round').toEqual([0, 1, 2, 3, 4, 5]);
   });
 });
