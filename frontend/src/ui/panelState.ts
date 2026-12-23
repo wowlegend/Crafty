@@ -35,7 +35,7 @@ type None<Left extends never> = Left;
 type Panels = { readonly [K in PanelFlag]?: unknown };
 /** What the predicates below read: the store's state, or any object that carries these. A key that is missing is falsy. */
 type Surfaces = Panels & { readonly [K in 'endingPending' | 'isWebGLContextLost' | 'slotConflict' | 'visitOver']?: unknown };
-type Shown = Surfaces & { readonly isPointerLocked?: boolean; readonly gameStarted?: boolean; readonly isAlive?: boolean; readonly isSpawnChunkLoaded?: boolean; readonly worldDrawn?: boolean };
+type Shown = Surfaces & { readonly isPointerLocked?: boolean; readonly gameStarted?: boolean; readonly isAlive?: boolean; readonly isSpawnChunkLoaded?: boolean };
 
 /**
  * isAnyPanelOpen(flags) -> true if ANY known panel flag in `flags` is truthy.
@@ -95,7 +95,7 @@ export function shouldShowResumeOverlay(state: Shown | null | undefined): boolea
   if (!state.gameStarted) return false; // pre-game unlock is the title/click-to-play screen's job
   // Start was pressed before the world was there: the painting has the screen (ui/title/Waking.jsx), nothing runs, and
   // there may be no canvas yet to take a lock.
-  if (state.isSpawnChunkLoaded === false || state.worldDrawn === false) return false;
+  if (state.isSpawnChunkLoaded === false) return false;
   // A covering surface is already a way back; the overlay over the ending would hide Keep exploring under a second scrim.
   return !state.isPointerLocked && !coveringSurfaceUp(state);
 }

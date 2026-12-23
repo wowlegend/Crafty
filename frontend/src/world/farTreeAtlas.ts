@@ -91,12 +91,7 @@ export function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMap<stri
     return m;
   };
   const treePaint = { colour: flat(paints.colour, cut), shape: flat(paints.shape, cut) };
-  // Behind each picture its own crown's colour at no opacity, so a leaf's edge never mixes with black in a coarser mip. All
-  // of them in one draw: a colour written into a material is a program of its own for the browser to compile, one a shape.
-  const n = ATLAS_LIFTS.length * ATLAS_SIDES, behind = new Float32Array(rows * FAR_SHAPES * n * 3), grounds: THREE.Matrix4[] = [];
-  const ground = { colour: flat(vec4(attribute('tone', 'vec3'), 0)), shape: flat(vec4(0.5, 0.75, 0.5, 0.6)) };
 
-  const put = (name: 'colour' | 'shape', mesh: THREE.InstancedMesh) => { mesh.frustumCulled = false; scenes[name].add(mesh); trash.push(mesh); };
   ATLAS_KINDS.forEach((kind, row) => {
     for (let s = 0; s < FAR_SHAPES; s++) {
       const grown = shapes.get(`${kind}-${s}`);
@@ -107,26 +102,23 @@ export function bakeTreeAtlas(renderer: WebGPURenderer, shapes: ReadonlyMap<stri
       if (s === 0) tones[kind] = tone;
       const geometry = geometryOf(grown);
       trash.push(geometry);
-      const trees = { colour: new THREE.InstancedMesh(geometry, treePaint.colour, n), shape: new THREE.InstancedMesh(geometry, treePaint.shape, n) };
-      for (let i = 0; i < n; i++) {
-        const x = s * n + i + 0.5, y = row + 0.5, side = ((i % ATLAS_SIDES) / ATLAS_SIDES) * Math.PI * 2;
-        // Turned so that the eye's side faces +z, tipped so that the eye looks down on it, then set in its square.
-        _m.makeTranslation(0, -middle, 0).premultiply(_r.makeRotationY(-side)).premultiply(_r.makeRotationX(ATLAS_LIFTS[Math.floor(i / ATLAS_SIDES)]));
-        _m.premultiply(_r.makeScale(0.5 / half, 0.5 / half, 0.5 / half)).premultiply(_r.makeTranslation(x, y, 0));
-        for (const mesh of [trees.colour, trees.shape]) mesh.setMatrixAt(i, _m);
-        behind.set(tone.map((v) => Math.sqrt(v * 0.8)), grounds.length * 3);
-        grounds.push(new THREE.Matrix4().makeTranslation(x, y, -10));
+      // Behind each picture its own crown's colour at no opacity, so a leaf's edge never mixes with black in a coarser mip.
+      const grounds = { colour: flat(vec4(...tone.map((x) => Math.sqrt(x * 0.8)), 0)), shape: flat(vec4(0.5, 0.75, 0.5, 0.6)) };
+      for (const name of ['colour', 'shape'] as const) {
+        const n = ATLAS_LIFTS.length * ATLAS_SIDES;
+        const back = new THREE.InstancedMesh(quad, grounds[name], n), tree = new THREE.InstancedMesh(geometry, treePaint[name], n);
+        for (let i = 0; i < n; i++) {
+          const x = s * n + i + 0.5, y = row + 0.5, side = ((i % ATLAS_SIDES) / ATLAS_SIDES) * Math.PI * 2;
+          // Turned so that the eye's side faces +z, tipped so that the eye looks down on it, then set in its square.
+          _m.makeTranslation(0, -middle, 0).premultiply(_r.makeRotationY(-side)).premultiply(_r.makeRotationX(ATLAS_LIFTS[Math.floor(i / ATLAS_SIDES)]));
+          _m.premultiply(_r.makeScale(0.5 / half, 0.5 / half, 0.5 / half)).premultiply(_r.makeTranslation(x, y, 0));
+          tree.setMatrixAt(i, _m);
+          back.setMatrixAt(i, _m.makeTranslation(x, y, -10));
+        }
+        for (const mesh of [back, tree]) { mesh.frustumCulled = false; scenes[name].add(mesh); trash.push(mesh); }
       }
-      put('colour', trees.colour);
-      put('shape', trees.shape);
     }
   });
-  quad.setAttribute('tone', new THREE.InstancedBufferAttribute(behind, 3));
-  for (const name of ['colour', 'shape'] as const) {
-    const back = new THREE.InstancedMesh(quad, ground[name], grounds.length);
-    grounds.forEach((at, i) => back.setMatrixAt(i, at));
-    put(name, back);
-  }
 
   const out = { colour: make(), shape: make(), bounds, tones };
   const before = { target: renderer.getRenderTarget(), mrt: renderer.getMRT(), autoClear: renderer.autoClear, shadows: renderer.shadowMap.enabled, tone: renderer.toneMapping };

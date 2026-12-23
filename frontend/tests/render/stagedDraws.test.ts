@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stageDraws, untilBuilt, BUILD_MS, type StagedRenderer } from '../../src/render/stagedDraws.ts';
+import { stageDraws, BUILD_MS, type StagedRenderer } from '../../src/render/stagedDraws.ts';
 
 /** three's renderer: a draw shows its object once its pipeline is compiled, and builds what it lacks on the spot. */
 function fake(costMs: number) {
@@ -18,7 +18,7 @@ function fake(costMs: number) {
     },
     _renderObjectDirect(object: { name: string }) { const d = of(object); d.pipeline ??= { ready: true }; if (d.pipeline.ready) shown.push(object.name); },
   } as unknown as StagedRenderer;
-  const frame = (scene: object, objects: object[], material: object = {}) => { shown.length = 0; for (const o of objects) renderer._renderObjectDirect(o as never, material, scene, {}, {}, null, {}); return [...shown]; };
+  const frame = (scene: object, objects: object[]) => { shown.length = 0; for (const o of objects) renderer._renderObjectDirect(o as never, {}, scene, {}, {}, null, {}); return [...shown]; };
   return { renderer, frame, now: () => clock, compiled: () => compiling.splice(0).forEach((f) => f()) };
 }
 const thing = (name: string) => ({ name, geometry: { drawRange: {} } });
@@ -26,52 +26,34 @@ const thing = (name: string) => ({ name, geometry: { drawRange: {} } });
 describe('things seen for the first time', () => {
   it('join over the next frames, a frame building only what its budget holds, and never leave again', () => {
     const world = {}, three = fake(BUILD_MS * 0.6);
-    const { play } = stageDraws(three.renderer, [world], three.now);
+    const next = stageDraws(three.renderer, [world], three.now);
     const land = thing('land'), site = [thing('a'), thing('b'), thing('c')];
     expect(three.frame(world, [land])).toEqual(['land']); // the first frame builds all it meets
-    play();
+    next();
     expect(three.frame(world, [land, ...site])).toEqual(['land']); // a and b are compiling, c waits
-    three.compiled(); play();
+    three.compiled(); next();
     expect(three.frame(world, [land, ...site])).toEqual(['land', 'a', 'b']);
-    three.compiled(); play();
+    three.compiled(); next();
     expect(three.frame(world, [land, ...site])).toEqual(['land', 'a', 'b', 'c']);
   });
 
   it('are staged once on a renderer, however often the post chain is built, and the world does not go out while one takes over', () => {
     const world = {}, three = fake(BUILD_MS * 2), land = ['hill', 'trees', 'sky'].map(thing);
-    const stage = stageDraws(three.renderer, [world], three.now), { play } = stage, wrapped = three.renderer._renderObjectDirect;
+    const next = stageDraws(three.renderer, [world], three.now), wrapped = three.renderer._renderObjectDirect;
     three.frame(world, land);
-    play();
+    next();
     three.renderer._currentRenderContext = {}; // the new chain's own targets
-    expect(stageDraws(three.renderer, [world], three.now)).toBe(stage);
+    expect(stageDraws(three.renderer, [world], three.now)).toBe(next);
     expect(three.renderer._renderObjectDirect).toBe(wrapped);
     expect(three.frame(world, [...land, thing('new light')])).toEqual(['hill', 'trees', 'sky', 'new light']);
-    play();
+    next();
     expect(three.frame(world, [...land, thing('site')])).toEqual(['hill', 'trees', 'sky']);
   });
 
   it('leaves the full-screen passes and other scenes alone', () => {
     const three = fake(50);
-    const { play } = stageDraws(three.renderer, [{}], three.now);
-    play();
+    const next = stageDraws(three.renderer, [{}], three.now);
+    next();
     expect(three.frame({}, [thing('bloom'), thing('grade')])).toEqual(['bloom', 'grade']);
-  });
-
-  it('are built behind the title without a draw, the full-screen passes with them, and said to be ready once they compiled', async () => {
-    const world = {}, three = fake(BUILD_MS), bloom = {}, other = {};
-    const stage = stageDraws(three.renderer, [world], three.now), built = untilBuilt(stage.waiting);
-    const land = ['hill', 'trees', 'sky'].map(thing), quad = thing('quad');
-    const frame = () => { stage.warm(BUILD_MS * 1.5, { has: (m) => m === bloom }); const shown = three.frame(world, land); shown.push(...three.frame({}, [quad], bloom)); return shown; };
-    expect(frame()).toEqual([]); // hill, trees and bloom are compiling, sky waits
-    expect(stage.waiting().size).toBe(4);
-    expect(built()).toBe(false);
-    three.compiled(); await Promise.resolve();
-    expect(frame()).toEqual([]);
-    land.push(thing('late')); // arrives while the last of the first ones compile
-    three.compiled(); await Promise.resolve(); frame();
-    expect(built()).toBe(true);
-    expect(three.frame({}, [quad], other)).toEqual(['quad']); // a pass that is not the chain's, a bake, draws
-    stage.play();
-    expect(three.frame(world, land.slice(0, 3))).toEqual(['hill', 'trees', 'sky']);
   });
 });

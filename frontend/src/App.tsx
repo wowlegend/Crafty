@@ -95,7 +95,7 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
   const [isWorldBuilt, setIsWorldBuilt] = useState(false);
 
   useEffect(() => {
-    if (gameState.isSpawnChunkLoaded && gameState.worldDrawn && !isWorldBuilt) {
+    if (gameState.isSpawnChunkLoaded && !isWorldBuilt) {
       setIsWorldBuilt(true);
       setTimeout(() => {
         const state = useGameStore.getState();
@@ -105,7 +105,7 @@ function GameApp({ experienceSystem }: { experienceSystem: ReturnType<typeof use
         requestGameLock(state);
       }, 100);
     }
-  }, [gameState.isSpawnChunkLoaded, gameState.worldDrawn, isWorldBuilt]);
+  }, [gameState.isSpawnChunkLoaded, isWorldBuilt]);
 
   // First-session onboarding (broad-audience legibility): the title screen teaches the KEYS; this
   // teaches the GOAL LOOP in-world, ONCE (localStorage flag) — a brand-new player otherwise spawns

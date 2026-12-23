@@ -49,7 +49,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   const world = useGameStore((s) => s.continueWorld);
   const held = useGameStore((s) => s.bootHeld);
   const notice = useGameStore((s) => s.titleNotice);
-  const built = useGameStore((s) => s.isSpawnChunkLoaded), drawn = useGameStore((s) => s.worldDrawn);
+  const built = useGameStore((s) => s.isSpawnChunkLoaded);
   // Graphics lost behind the title (a phone short of memory): there is no game to lose, so the page recovers by itself when
   // the browser has not. Once a tab, or a phone that loses it every time would loop.
   // While the game is getting its graphics back by itself (game/contextRecovery.ts onDeviceLost) there is nothing to do.
@@ -110,7 +110,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
         </m.nav>
       </div>
       <div className="title-corner">
-        {!(built && drawn) && <span className="title-waking" role="status">{t('world.generating')}</span>}
+        {!built && <span className="title-waking" role="status">{t('world.generating')}</span>}
         <LocaleToggle />
       </div>
     </m.div>
