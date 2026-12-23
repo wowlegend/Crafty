@@ -8,10 +8,11 @@ export const death = {
   async play(p, { S, body, eyes }) {
     const keep = { level: S().level, coins: S().coins, weapon: S().equipment.weapon, blocks: S().worldBlocks.size };
     const falls = p.tally.falls;
-    // The longest way down there is: the hurt is the game's own, from things that hunt the player where they stand.
+    // The one thing the robot does to the game and not through it: a blow nothing survives. The first seconds after
+    // standing up take no harm, so it is dealt until it lands.
     const b = body();
-    for (let i = 0; i < 4 && S().isAlive; i++) S().damagePlayer?.(S().maxHealth * 4, 'test'), await p.seconds(0.6);
-    if (S().isAlive) p.fail('four mortal blows did not end the player');
+    for (let i = 0; i < 20 && S().isAlive; i++) { S().damagePlayer(S().maxHealth * 9, 'robot'); await p.seconds(0.6); }
+    if (S().isAlive) p.fail('twelve seconds of mortal blows did not end the player');
     await p.show('death-screen');
     await p.rise();
     if (p.tally.falls !== falls + 1) p.fail('one death was counted as another number');

@@ -63,6 +63,7 @@ export async function closePanels(p, S) {
 export const firstErrand = {
   name: 'first errand', does: 'Old Pike asks for one kill, it is made, and he pays', limit: 120,
   async play(p, { S, foes, eyes, body, far }) {
+    const coins = S().coins;
     await p.talkTo('guide', () => S().questSpine?.accepted || S().questSpine?.index > 0, 'being given the first errand');
     for (let i = 0; i < 8 && !(S().questSpine.done || S().questSpine.index > 0); i++) {
       const near = foes(200, 40)[0];
@@ -71,7 +72,6 @@ export const firstErrand = {
       await p.fight({ m: 20 });
     }
     if (!S().questSpine.done && S().questSpine.index === 0) p.fail('nothing to slay for the first errand');
-    const coins = S().coins;
     await p.talkTo('guide', () => S().questSpine.index > 0, 'handing the first errand in');
     if (!(S().coins > coins)) p.fail('the first errand paid nothing');
     return { level: S().level, coins: S().coins, at: far(body(), HEARTH).toFixed(0), left: eyes().mobs.size };
