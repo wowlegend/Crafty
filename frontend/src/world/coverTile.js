@@ -6,6 +6,7 @@ import { APRON, SPAN, groundHeight } from './smoothMesher.js';
 import { isGround } from './smoothChunk.js';
 import { BIOME_NAMES } from './biomeTable.js';
 import { climateFields, landBeforeMissions } from './heightAt.js';
+import { coveStoneDistance, seaKeepsWhole } from '../sea/seaColumn.js';
 import { SEAL_M, sealDistance } from '../missions/sites.ts';
 import { pupSealDistance } from '../missions/pup/where.ts';
 import { outpostDistance } from './homeAnchor.js';
@@ -16,13 +17,13 @@ import { trodden as troddenTrail } from './trails.ts';
 import { biomeShares, blendGrass, driftGrass, newGrass, smoothstep } from './coverBiomes.js';
 
 /** 0 on the bare round of a mission's great stone to 1 clear of it: its steps stand there, and grass grew up through them. */
-const sealClear = (noise2D, x, z) => smoothstep(SEAL_M - 0.4, SEAL_M + 2.2, Math.min(sealDistance(noise2D, x, z, landBeforeMissions(noise2D)), pupSealDistance(noise2D, x + 0.5, z + 0.5)));
+const sealClear = (noise2D, x, z, landAt = landBeforeMissions(noise2D)) => smoothstep(SEAL_M - 0.4, SEAL_M + 2.2, Math.min(sealDistance(noise2D, x, z, landAt), pupSealDistance(noise2D, x + 0.5, z + 0.5), coveStoneDistance(noise2D, x, z, landAt)));
 
 export const TILE_BYTES = CHUNK_SIZE * CHUNK_SIZE * 4;
 /** The tallest grass a tile's byte can hold, metres. */
 export const GRASS_MAX = 1.6;
 
-const STONE = 3;
+const STONE = 3, SAND = 4;
 /** The land's own blocks, by the channel of `mat` that says how much of a column's ground they are. */
 const MAT_OF = { 5: 0, 4: 1, 3: 2, 2: 3 };
 /** How a block's share spreads to the columns round it: two each way, so no edge follows the metre grid. */
@@ -70,6 +71,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
   const height = new Float32Array(n);
   const shape = new Uint8Array(n * 4), tip = new Uint8Array(n * 4), root = new Uint8Array(n * 4), mat = new Uint8Array(n * 4), wild = new Uint8Array(n * 4);
   let any = false;
+  const landAt = landBeforeMissions(noise2D);
   const biomes = BIOME_NAMES.length;
   const site = {
     shares: new Float32Array(n * biomes), ny: new Float32Array(n), clear: new Float32Array(n), dry: new Float32Array(n), whole: new Uint8Array(n),
@@ -89,7 +91,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
       const { moisture, temperature } = climateFields(noise2D, wx, wz);
       biomeShares(temperature, moisture, columns.continent ? columns.continent[c] : noise2D(wx * 0.0011, wz * 0.0011), shares);
       // The beach band is sand under any climate: marram stands on it, thinner toward the water.
-      const shore = 1 - smoothstep(SEA_LEVEL + 1.8, SEA_LEVEL + 4.5, h);
+      // So is all the sand of the pirate sea's islands and its cove, however high it lies.
+      const shore = columns.top[c] === SAND && seaKeepsWhole(noise2D, wx, wz, landAt) ? 1 : 1 - smoothstep(SEA_LEVEL + 1.8, SEA_LEVEL + 4.5, h);
       const g = driftGrass(blendGrass(shares, shore, grass), noise2D, wx, wz);
       for (let k = 0; k < 3; k++) { tip[o + k] = byte(g.tip[k]); root[o + k] = byte(g.ground[k]); }
       tip[o + 3] = byte(g.dry);
@@ -104,8 +107,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground }) {
       if (room < 1) for (let k = 1; k < 4; k++) mix4[k] *= room;
       for (let k = 0; k < 4; k++) mat[o + k] = byte(mix4[k]);
       wild[o] = byte((shares[I.forest] + shares[I.taiga] * 0.85 + shares[I.jungle] + shares[I.swamp] * 0.7) * (1 - shore));
-      wild[o + 1] = byte(shares[I.savanna] * 0.35 + shares[I.desert] * 0.8 + shares[I.mesa]);
-      wild[o + 2] = byte(shares[I.mesa]);
+      wild[o + 1] = byte(shares[I.savanna] * 0.35 + shares[I.desert] * 0.8 + shares[I.mesa] * (1 - shore));
+      wild[o + 2] = byte(shares[I.mesa] * (1 - shore)); // no beach is rust
       wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.1, 1.5, outpostDistance(wx + 0.5, wz + 0.5)))));
       site.shares.set(shares, i * biomes);
       site.ny[i] = ny;

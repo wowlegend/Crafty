@@ -20,7 +20,7 @@ import { Crosshair } from './ui/Crosshair.tsx';
 import { ControlsCardUntilSeen } from './ui/CombatInstructions.tsx';
 import { useHush } from './ui/useHush.ts';
 import { Coin } from './ui/primitives/index.ts';
-import type { Quest } from './ui/QuestLog.tsx';
+import type { Quest } from './QuestSystem.tsx';
 import { useT } from './i18n/i18n.ts';
 import DamageDirection, { DamageFlash } from './ui/DamageDirection.tsx';
 import LowHealthVignette from './ui/LowHealthVignette.tsx';
@@ -61,6 +61,12 @@ function MissionCardSlot() {
 function JourneySlot() {
   const Light = useGameStore((s) => s.missionViews?.Journey);
   return Light ? <Light /> : null;
+}
+
+// The pirate's map, on his sea and once he has given it (missions/hud.tsx).
+function SeaMapSlot() {
+  const Open = useGameStore((s) => (s.missionHere === 'maps' && s.missions?.maps?.seen === true ? s.missionViews?.SeaMap : null));
+  return Open ? <Open /> : null;
 }
 
 // The ship's own lines (ship/ShipHud.tsx): how she sails. Boarding her and her wheel are ActPrompt's.
@@ -171,6 +177,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
             <TravelHint live={playing} />
             <FishingHudSlot live={playing} />
             <ShipHudSlot />
+            <SeaMapSlot />
             {!isTouchUIMode() && <ControlsCardUntilSeen />}
             <SimpleXPGainVisual xpGains={experienceSystem.xpGains} />
             <SimpleLevelUpEffect

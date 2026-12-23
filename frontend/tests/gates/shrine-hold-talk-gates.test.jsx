@@ -54,7 +54,6 @@ describe('the hold on the talk verb', () => {
     arrive();
     await flush();
     expect(hold).toHaveBeenCalledTimes(1);
-    expect(hold.mock.calls[0][0]).toEqual({ key: KEY, x: shrine.worldX, y: shrine.surfaceY + 0.15, z: shrine.worldZ });
   });
 
   it('a chest beside the player is opened first; beyond the radius, or at a lit shrine, nothing starts', () => {

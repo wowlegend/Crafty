@@ -15,7 +15,7 @@ import { findSea, HOME_KEEP, SEA_FAR, SEA_R, SHORE_EDGE, SHORE_WANDER } from './
 import type { LandColumn, River } from '../world/heightAt.ts';
 import type { LandAt, Noise } from '../world/worldNoise.ts';
 import type { Flat } from '../types/place.ts';
-import { armRock, coveArms, coveBeach, coveHold, coveSand, coveShore, dredged, ease, islandAt, mix, seabedOff, smax, smin } from './seaLand.ts';
+import { COVE_STONE, armRock, coveArms, coveBeach, coveHold, coveSand, coveShore, dredged, ease, islandAt, mix, seabedOff, smax, smin } from './seaLand.ts';
 
 const { sand: SAND, stone: STONE } = BLOCK_ID;
 /** What a foot stands on is the smooth surface, half a cell over a column's ground height (world/smoothMesher.ts). */
@@ -224,4 +224,10 @@ export function seaTreeless(noise2D: Noise, wx: number, wz: number, landAt: Land
   if (!holds(c, SOUND)) return false;
   if (c.open) return !islandAt(c.lx, c.lz)?.grove;
   return c.lz > 260 && Math.abs(c.lx) < 110 && (coveHold(c.lx, c.lz) > 0.15 || coveArms(c.lx, c.lz) > 0);
+}
+
+/** Metres from a column to the middle of the great stone at the cove, or Infinity far from it. */
+export function coveStoneDistance(noise2D: Noise, wx: number, wz: number, landAt: LandAt) {
+  const c = seaAt(noise2D, wx, wz, landAt);
+  return c && !c.open ? Math.hypot(c.lx - COVE_STONE.x, c.lz - COVE_STONE.z) : Infinity;
 }

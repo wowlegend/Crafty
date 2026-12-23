@@ -160,7 +160,8 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       } }],
   });
   try {
-    const load = (id) => server.ssrLoadModule(id);
+    /** By the file's own name, ending found: a file moves to TypeScript and is still here, and is never loaded twice. */
+    const load = (id) => server.ssrLoadModule(id + (['.tsx', '.ts', '.jsx', '.js'].find((end) => existsSync(join(APP, id + end))) ?? ''));
     // The game's workers, run here between its own steps: each hears its messages in order and answers the same way.
     globalThis.Worker = class {
       constructor(at) {
@@ -188,7 +189,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
       }).catch((e) => { console.error(e.message); failed?.(e); });
       return img;
     };
-    const { createWebGPURenderer } = await load('/src/render/webgpuRenderer.js');
+    const { createWebGPURenderer } = await load('/src/render/webgpuRenderer');
     const renderer = await createWebGPURenderer({ canvas, antialias: !finish });
     renderer.setSize(width, height, false);
     renderer.shadowMap.enabled = true;
@@ -227,14 +228,14 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
 
     // three tells of a shader that will not compile and carries on without the thing it drew.
     const broken = new Set(), told = console.error, warned = console.warn;
-    console.warn = (...a) => { if (/did not load/.test(String(a[0]))) broken.add(a.map(String).join(' ')); warned(...a); };
+    console.warn = (...a) => { if (a[0] instanceof Error || /did not load/.test(String(a[0]))) broken.add(a.map(String).join(' ')); warned(...a); };
     console.error = (...a) => { const line = a.map(String).join(' '); if (a.some((x) => x instanceof Error) || /WebGPU \w*Error|TSL:|THREE\.\w+: .*(?:rror|ailed)/.test(line)) { if (broken.has(line)) return; broken.add(line); } told(...a); };
 
     const world = async ({ x = 0, z = 40, eye = null, look = [0, 50, 0], hour = 10, tier = 'high', store = {} } = {}) => {
-      const at = ['/src/world/Terrain.jsx', '/src/render/Atmosphere.jsx', '/src/render/lightPool.tsx', '/src/render/sunCascades.ts', '/src/render/Ocean.tsx', '/src/world/FarFieldSlot.tsx', '/src/store/useGameStore.jsx', '/src/SoundManager.jsx', '/src/world/climate.ts', '/src/render/WeatherSystem.tsx'];
+      const at = ['/src/world/Terrain', '/src/render/Atmosphere', '/src/render/lightPool', '/src/render/sunCascades', '/src/render/Ocean', '/src/world/FarFieldSlot', '/src/store/useGameStore', '/src/SoundManager', '/src/world/climate', '/src/render/WeatherSystem'];
       const [{ MinecraftWorld }, { Atmosphere }, { PointLightPool }, { CASCADE_SPLITS }, { Ocean }, { FarFieldSlot }, { useGameStore }, { SoundProvider }, { surfaceBlockAt }, { WeatherSystem }] = await Promise.all(at.map(load));
       const [{ createElement: h, Suspense }, { Physics }] = await Promise.all([import('react'), import('@react-three/rapier')]);
-      (await load('/src/world/groundLook.ts')).fetchGround();
+      (await load('/src/world/groundLook')).fetchGround();
       const from = eye ?? [x, surfaceBlockAt(x, z).groundY + 1.7, z], extent = 72;
       useGameStore.setState({ playerPosition: { x: from[0], y: from[1], z: from[2] }, gameStarted: true, qualityTier: tier, ...store });
       useGameStore.getState().setTimeOfDay(hour / 24);
@@ -259,7 +260,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     let shoot = () => renderer.render(scene, camera);
     if (element || finish) {
       const [{ createRoot, extend }, React] = await Promise.all([import('@react-three/fiber'), import('react')]);
-      const Finish = finish ? (await load('/src/render/nodePostFx.jsx')).NodePostFX : null;
+      const Finish = finish ? (await load('/src/render/nodePostFx')).NodePostFX : null;
       extend(THREE);
       const root = createRoot(canvas);
       await root.configure({ gl: renderer, scene, camera, shadows: 'percentage', frameloop: 'never', size: { width, height, top: 0, left: 0 }, dpr: 1 });
@@ -292,8 +293,10 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     for (let k = 0; k < (finish ? 8 : 2); k++) { shoot(t); t += 1 / 60; await wait(0); }
     const px = await read();
     // Which of `parts` the picture holds: `share` of its pixels change when what bears that name is not drawn (its shadow
-    // aside), beyond what changes by itself between two frames of the same moment, `light` is how bright those are, and `dark` how many of them are
-    // as good as black.
+    // aside), beyond what changes by itself between two frames, `light` is how bright those are, and `dark` how many of them
+    // are as good as black. The clock is held meanwhile, or a creature's own breath would count.
+    const held = performance.now(), clock = performance.now;
+    if (parts.length) performance.now = () => held;
     const frame = async () => { shoot(t); await wait(0); return read(); };
     const apart = (a, b) => {
       let n = 0, light = 0, dark = 0;
@@ -314,6 +317,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
         seen[part] = { share: its.length ? Math.max(0, by.share - itself) : 0, light: by.light, dark: by.dark };
       }
     }
+    performance.now = clock;
     const shaders = [];
     if (wgsl) {
       const meshes = [];
