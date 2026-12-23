@@ -15,7 +15,7 @@ import type { GameState } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 
 /** The break sound, at a place in the world; `block` is what broke (SoundManager.jsx playBlockBreak). */
-type PlayBreak = (at: Point, block?: number) => void;
+type PlayBreak = (at: Point, block: number) => void;
 
 /** The blocks a removal took go into the inventory as themselves (an ore drops its ore, world/blockIds.js), with one
  *  inventory write per kind of block, not per block. */
@@ -108,7 +108,7 @@ function digSoft(cell: Point, h: Hit, store: GameState, editCells: EditCells, pl
             const newBlocks = new Map(s.worldBlocks);
             for (const i of recordable) newBlocks.set(`${cells[i].x}_${cells[i].y}_${cells[i].z}`, 0);
             s.setWorldBlocks(newBlocks);
-            playBreak?.(h.hitPoint);
+            playBreak?.(h.hitPoint, broken[0]?.blockType);
             s.onBlockBreak?.();
             resolve(applied.length);
         });
