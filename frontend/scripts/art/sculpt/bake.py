@@ -287,7 +287,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
             atlas.add_mesh((g[1] * (1.75 if near_face else 1)).astype(np.float32), g[3].astype(np.uint32), g[2].astype(np.float32))
         coats = [g for g in got if ch.shells[g[0]].kind == 'fur']
         if coats:  # the strand picture's own square on the sheet
-            side = 0.34 * np.sqrt(sum(np.linalg.norm(np.cross(g[1][g[3][:, 1]] - g[1][g[3][:, 0]], g[1][g[3][:, 2]] - g[1][g[3][:, 0]]), axis=1).sum() / 2 for g in skin))
+            side = getattr(cast, 'COAT_SHARE', 0.34) * np.sqrt(sum(np.linalg.norm(np.cross(g[1][g[3][:, 1]] - g[1][g[3][:, 0]], g[1][g[3][:, 2]] - g[1][g[3][:, 0]]), axis=1).sum() / 2 for g in skin))
             square = np.array([[0, 0, 0], [side, 0, 0], [side, side, 0], [0, side, 0]], np.float32)
             atlas.add_mesh(square, np.array([[0, 1, 2], [0, 2, 3]], np.uint32), np.tile(np.float32([0, 0, 1]), (4, 1)))
         co, po = xatlas.ChartOptions(), xatlas.PackOptions()
@@ -352,11 +352,11 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
         uv = uv * np.array([W, H]) / fit
         px, tr, ba = raster(uv, ti, size)
         st = np.einsum('ij,ijk->ik', ba, (square[vm][:, :2] / side)[ti[tr]])
-        a, light = fur.strands(1024)
+        a, light = fur.strands(1024, **getattr(cast, 'STRANDS', {}))
         light = 1 - getattr(cast, 'DEPTH', 1.0) * (1 - light)
         r, q = np.clip((st[:, 1] * 1024).astype(int), 0, 1023), np.clip((st[:, 0] * 1024).astype(int), 0, 1023)
         img['alpha'][px, 0], img['albedo'][px] = a[r, q], light[r, q, None]
-        img['orm'][px], img['normal'][px], full[px] = [1, 0.82, 0], [0, 0, 1], True
+        img['orm'][px], img['normal'][px], full[px] = [getattr(cast, 'COAT_OPEN', 1.0), getattr(cast, 'COAT_ROUGH', 0.82), 0], [0, 0, 1], True
         corner = [uv[np.nonzero((square[vm][:, :2] == square[k, :2]).all(1))[0][0]] for k in (0, 1, 3)]
     print(f'  texels {time.time() - t0:.0f}s, {full.mean() * 100:.0f}% of the sheet')
     from scipy.ndimage import distance_transform_edt
@@ -395,7 +395,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
         m['v'] = m['v'] * k + up
         m['t'], m['far'] = lighter(m, np.concatenate([p['t'] + b for p, b in zip(ps, base)]), tris, FAR if kind == 'body' else 700)
         if coats:
-            m['c'] = np.ones((len(m['v']), 4))
+            m.setdefault('c', np.ones((len(m['v']), 4)))  # a hero's cloth has said already what its player dyes
             for g in coats:
                 if getattr(ch.shells[g[0]], 'on', 'body') != kind:
                     continue
@@ -403,9 +403,11 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
                 uv = corner[0] + g[6][:, :1] * (corner[1] - corner[0]) + g[6][:, 1:] * (corner[2] - corner[0])
                 for a, x in (('v', g[1] * k + up), ('n', g[2]), ('uv', uv), ('j', g[7]), ('w', g[8]), ('c', np.hstack([g[4], np.ones((len(uv), 1))]))):
                     m[a] = np.concatenate([m[a], x])
-                m['t'] = np.concatenate([m['t'], g[3] + b])
-                if getattr(cast, 'FAR_KEEPS', ()) and hasattr(ch.shells[g[0]], 'steps'):  # a head of hair: every third lock, whole
-                    m['far'] = np.concatenate([m['far'], g[3][(g[3][:, 0] // (2 * ch.shells[g[0]].steps + 2)) % 3 == 0] + b])
+                # Both faces, drawn one at a time: a double-sided material would light a lock's back as if it faced the skull.
+                both = np.vstack([g[3], g[3][:, ::-1]])
+                m['t'] = np.concatenate([m['t'], both + b])
+                if getattr(cast, 'FAR_KEEPS', ()) and hasattr(ch.shells[g[0]], 'steps'):  # a head of hair: a few of its locks, whole
+                    m['far'] = np.concatenate([m['far'], both[(both.min(1) // (2 * ch.shells[g[0]].steps + 2)) % (3 if ch.shells[g[0]].count < 500 else 7) == 0] + b])
         meshes.append((ch.name + SUFFIX[kind], m))
     if lamps:
         base = np.cumsum([0] + [len(g[1]) for g in lamps])

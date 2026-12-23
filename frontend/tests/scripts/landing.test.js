@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { afterRed, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { builtFrom, isSwitch, room } from '../../scripts/ci/live.mjs';
+import { builtFrom, isSwitch, next, room } from '../../scripts/ci/live.mjs';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
 import { broke, firstBad, split, failedSpecs, history, landings, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
 
@@ -142,6 +142,7 @@ describe('what goes live', () => {
     expect(room({ made: [ago(90)], refused: ago(21) }, now)).toBe(true);
     expect(room({ made: [ago(30)], good: false }, now)).toBe(false);
     expect(room({ made: [ago(61)], good: false }, now)).toBe(true);
+    expect(next({ made: [ago(90)], refused: ago(5) })).toBe(now + 15 * 60_000);
   });
 
   it('is read from the page', () => {
@@ -151,7 +152,7 @@ describe('what goes live', () => {
 
   it('is nobody\'s change when the guard looks for a culprit', () => {
     expect(isSwitch('Live: every landing so far')).toBe(true);
-    const commits = [['a', 'm', 'Land #1: one'], ['b', 'a', 'Live: every landing so far'], ['c', 'b', 'Land #2: two'], ['d', 'c', 'Not a live version']].map(([sha, parent, subject]) => ({ sha, parent, subject }));
-    expect(split({ before: 'm', after: 'd' }, commits)).toEqual([{ before: 'm', after: 'a', pr: 1 }, { before: 'b', after: 'c', pr: 2 }]);
+    const commits = [['a', 'm', 'Land #1: one'], ['b', 'a', 'Goes live from here, when a version is due'], ['c', 'b', 'Not a live version'], ['d', 'c', 'Land #2: two']].map(([sha, parent, subject]) => ({ sha, parent, subject }));
+    expect(split({ before: 'm', after: 'd' }, commits)).toEqual([{ before: 'm', after: 'a', pr: 1 }, { before: 'c', after: 'd', pr: 2 }]);
   });
 });

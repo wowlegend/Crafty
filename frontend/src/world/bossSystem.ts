@@ -94,6 +94,7 @@ function slain(tier: number): Effect[] {
     return [
         ['notify', () => !first && bossNotice('notice.bossDefeated', { boss: bossNameKey(tier), xp: stats.xpReward })],
         ['grantXP', () => GameMethods.grantXP && GameMethods.grantXP(stats.xpReward, `${stats.name} Defeated!`)],
+        ['heart', () => GameMethods.powers?.won('dragon')],
         ['loot', () => { if (store.addToInventory) for (const [item, qty] of stats.loot) store.addToInventory(item, qty); }],
         // A freeze, then the slow motion from its end (game/slowMo.js), at most once per 10 s, and a flash.
         ['hitstop', () => useGameStore.getState().triggerHitstop(HITSTOP.boss)],

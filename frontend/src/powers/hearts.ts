@@ -1,22 +1,25 @@
 // hearts.ts: what the player becomes when the fire is full, but for the beast (Components.jsx turns into it) and the blade, whose slashes
 // are the crescent every swing throws (moments.ts). Each answers what a rune answers, for as long as it is awake.
 import { GameMethods } from '../GameMethods.ts';
-import { alliesQuery } from '../ecs/world.ts';
-import type { Mob } from '../ecs/entity.ts';
+import { alliesQuery, ecs } from '../ecs/world.ts';
+import { raiseFallen } from '../world/squadPersistence.ts';
+import type { Ally, Mob } from '../ecs/entity.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { fling, grip, heightOf, heldAt } from './bodies.ts';
+import { awake } from './build.ts';
 import { bladeHolds, lightBlade } from './caster.ts';
 import { grow, lightUp, mayHold, nearest, world } from './deeds.ts';
 import { CAST } from './elements.ts';
 import { eye } from './eye.ts';
 import { orbs, shade } from './fields.ts';
 import type { Heart } from './runes.ts';
-import { flat, me, onFloor, type Deed } from './runes/kit.ts';
+import { S, flat, me, onFloor, wave, type Deed } from './runes/kit.ts';
 import { crescent } from './runes/steel.ts';
 import { nextOf } from './runes/weave.ts';
 import { QUICK, aimed } from './spells.ts';
 import { flights, later, middle, show } from './stage.ts';
+import { dragon, giant } from './titan.ts';
 import { bites, pounds, slash, sound } from './weight.ts';
 
 interface Woken extends Deed { wakes?(): void }
@@ -93,13 +96,63 @@ const voidHeart: Woken = {
   clear() { for (const e of round) if (!e.dyingUntil) fling(e, { x: e.position.x - (me()?.x ?? 0), y: 0.3, z: e.position.z - (me()?.z ?? 0) }, 'player', 1); round.length = 0; for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].rock) orbs.splice(i, 1); },
 };
 
-// ---- pack: you are never one
+// ---- pack: all you ever bound, as giants; with none yet, shades of you
+const HUGE = 2.3, PACK = 5, REST_MS = 850;
+interface Beast { a: Ally; raised: boolean; was: number | undefined; next: number }
+let beasts: Beast[] = [];
+function callPack() {
+  const p = me();
+  if (!p) return;
+  const now = worldNow();
+  for (const a of alliesQuery.entities) if (beasts.length < PACK && a.health > 0 && flat(a.position, p) < 40) beasts.push({ a, raised: false, was: a.missionSize, next: now + 700 });
+  // Those that are not beside the player come too, for as long as the Heart is awake.
+  const here = new Set(beasts.map((b) => b.a.type)), els = [...CAST];
+  for (const type of S().fieldGuide.bound) {
+    if (beasts.length >= PACK || here.has(type)) continue;
+    const n = beasts.length, turn = Math.atan2(eye.dir.x, eye.dir.z) + (n % 2 ? 1 : -1) * (0.7 + 0.55 * Math.floor(n / 2));
+    const a = raiseFallen(type, onFloor({ x: p.x + Math.sin(turn) * 3.4, y: p.y, z: p.z + Math.cos(turn) * 3.4 }), awake.until);
+    if (a) { a.position.y += 0.5; beasts.push({ a, raised: true, was: undefined, next: now + 700 }); }
+  }
+  beasts.forEach(({ a }, i) => {
+    a.missionSize = HUGE;
+    const at = { x: a.position.x, y: a.position.y - 0.45, z: a.position.z };
+    show('ring', els[i % 4], at, 700, 3.6); show('burst', els[i % 4], { ...at, y: at.y + 1.2 }, 480, 2.4); pounds(at, 3);
+  });
+}
+/** One of them comes down on `e`. */
+function pounce(b: Beast, e: Mob) {
+  const { a } = b, el = bladeHolds(), from = a.position.clone(), d = flat(from, e.position) || 1, stop = Math.max(0, d - bodyRadius(e) - 1.1);
+  const to = { x: from.x + ((e.position.x - from.x) / d) * stop, z: from.z + ((e.position.z - from.z) / d) * stop };
+  a.rotation = Math.atan2(e.position.x - from.x, e.position.z - from.z);
+  a.lastAttackTime = worldNow();
+  b.next = worldNow() + REST_MS + Math.random() * 200;
+  for (let i = 1; i <= 9; i++) later(i * 26, () => { const u = i / 9; a.position.set(from.x + (to.x - from.x) * u, from.y + (e.position.y - from.y) * u + Math.sin(u * Math.PI) * 1.8, from.z + (to.z - from.z) * u); });
+  later(240, () => {
+    const at = { x: to.x, y: e.position.y - 0.45, z: to.z };
+    show('ring', el ?? 'dust', at, 460, 3.4); show('burst', 'dust', at, 420, 1.8); pounds(at, 4);
+    wave(at, 3, 0.5, el, { by: 'ally', force: 4, toss: 1.2, stagger: 700, but: e });
+    world.hurt(e, world.blow('ally') * 1.5, { el, by: 'ally', force: 5, from, toss: 1.6, stagger: 900 });
+    if (el) lightUp(e, el, 'ally');
+    grow(e, 'ally');
+  });
+}
 let turn = 0, nextAt = 0;
 const pack: Woken = {
-  wakes() { nextAt = 0; turn = 0; for (const a of alliesQuery.entities) show('ring', 'steel', { x: a.position.x, y: a.position.y - 0.45, z: a.position.z }, 600, 2.4); sound('aggroGrowl', me() ?? eye.at, 0.7, 40); },
+  wakes() { nextAt = 0; turn = 0; beasts = []; callPack(); sound('aggroGrowl', me() ?? eye.at, 0.6, 50); },
+  clear() {
+    for (const { a, raised, was } of beasts) if (raised && alliesQuery.has(a)) { show('burst', 'void', { ...a.position }, 460, 2); ecs.remove(a); } else a.missionSize = was;
+    beasts = [];
+  },
   step() {
     const now = worldNow(), p = me();
-    if (!p || now < nextAt) return;
+    if (!p) return;
+    const up = beasts.filter((b) => alliesQuery.has(b.a) && b.a.health > 0);
+    if (up.length) {
+      const foes = nearest(p, 18, undefined, 6);
+      up.forEach((b, i) => { if (now >= b.next && foes.length) pounce(b, foes[i % foes.length]); });
+      return;
+    }
+    if (now < nextAt) return;
     const near = nearest(p, 15, undefined, 5);
     nextAt = now + (near.length ? 210 : 300);
     const e = near[turn++ % Math.max(1, near.length)];
@@ -116,6 +169,6 @@ const pack: Woken = {
   },
 };
 
-export const HEARTS_DO: Partial<Record<Heart, Woken>> = { prism, void: voidHeart, pack };
+export const HEARTS_DO: Partial<Record<Heart, Woken>> = { prism, void: voidHeart, pack, dragon, giant };
 /** The beast is a body of its own, and turning into it is the game's (Components.jsx, on the roar). */
 export const becomesBeast = (h: Heart) => h === 'beast' && !!GameMethods.roar;
