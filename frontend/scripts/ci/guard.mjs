@@ -256,7 +256,12 @@ async function main(dir) {
   const all = failedSpecs(reports).sort((a, b) => Number(unplayable(b.errors)) - Number(unplayable(a.errors)));
   const failed = all.slice(0, 8);
   for (const f of all) first.set(f.file, f.first);
-  if (!failed.length) return say('failure', `${pieces} of ${want} pieces reported, and none named a failed spec`);
+  if (!failed.length) {
+    if (!whole) return say('failure', `${pieces} of ${want} pieces reported, and none named a failed spec`);
+    // A machine that came late and played nothing can still end red, on an upload that timed out.
+    setGreen(head);
+    return say('success', 'every spec passed');
+  }
   log(`failed on ${head.slice(0, 10)}: ${names(all)}`);
   tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
   const green = tryGit('rev-parse', '-q', '--verify', GREEN);
