@@ -78,7 +78,7 @@ const APPLIED_TOL = 0.1;
 const FED_FLOOR = RETREAT / 2;
 const CAUGHT_GAP_M = 2.6;
 // WHERE THE HELD S AND W CASES STAGE THE HUSK. The aggro'd husk walks in at 3 m/s (speed 2.0 x the chase multiplier
-// 1.5, game/mobMovement.js) while the player stands for the engage, and closes on a held retreat at only 1 m/s, so the
+// 1.5, game/mobMoves.ts) while the player stands for the engage, and closes on a held retreat at only 1 m/s, so the
 // chase is judged on the frames between the hold's first and the catch. From 5 m, every CI attempt at a median frame of
 // 547 ms or longer (each frame a capped 0.25 s step) left no such frame: 5 of 5 under WebGPU on 2026-12-06, while the
 // one at 19 ms judged five. 8 m keeps chase room at that step, and the walked paths the survey reads for flatness are

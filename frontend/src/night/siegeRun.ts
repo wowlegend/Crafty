@@ -33,7 +33,7 @@ import { players as everyone } from '../net/players.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
-export const PLACE_PER_TICK = 3;
+export const PLACE_PER_TICK = 4;
 /** Nothing is placed nearer a player than this, metres. */
 export const CLEAR_OF_PLAYER_M = 12;
 /** A player this far from the Hearth has the hunters come round them, not round the Hearth; past `away` the whole wave
