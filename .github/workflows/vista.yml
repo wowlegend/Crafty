@@ -95,7 +95,11 @@ jobs:
   price:
     if: contains(github.event.head_commit.message, '[price]')
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [cost, shots]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -109,10 +113,14 @@ jobs:
       - shell: bash --noprofile --norc {0}
         run: |
           mkdir -p ../vista-out; sleep 45; uptime
-node scripts/perf/card-parts.mjs
+          if [ ${{ matrix.what }} = cost ]; then node scripts/perf/card-parts.mjs
+          else
+            node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'points 0.67' --screens laptop --tiers high --places walk,storm,night
+            node scripts/perf/card-parts.mjs --shots ../vista-out --cases 'points 0.67' --screens phone --tiers med,low --places walk,storm,night
+          fi
           uptime
       - name: Publish the pictures
-        if: always()
+        if: always() && matrix.what == 'shots'
         run: |
           shopt -s nullglob; for f in ../vista-out/*.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/vista-index"
