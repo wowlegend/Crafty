@@ -193,8 +193,7 @@ export const DAWN_XP_PER_NIGHT = 50;
 export const DAWN_COINS_PER_NIGHT = 10;
 
 // The guaranteed loot item per rarity tier. Picked as a fixed, registry-consistent
-// representative of each tier (verified by tests/data/loot-characterization.test.js:
-// Health Potion=rare, Emerald=epic, Diamond=legendary) so the drop is deterministic.
+// representative of each tier (Health Potion=rare, Emerald=epic, Diamond=legendary) so the drop is deterministic.
 const DAWN_LOOT_BY_RARITY = {
   rare: 'Health Potion',
   epic: 'Emerald',

@@ -7,6 +7,7 @@ import { missionSites, toLocal, MISSION_SITES } from './sites.js';
 import { bellPlan } from './bell/plan.js';
 import { mirrorPlan } from './mirror/plan.js';
 
+/** Each mission's rooms, by id. */
 const PLANS = { bell: bellPlan, mirror: mirrorPlan };
 
 /** A world column's and height's cell in the site's own frame. */
@@ -15,8 +16,15 @@ function localCell(site, wx, y, wz) {
   return { x: Math.floor(p.x), h: y - site.floor, z: Math.floor(p.z) };
 }
 
-/** The furthest any blueprint reaches from its site, metres: past it a chunk is never asked cell by cell. */
-const REACH = 52;
+const reaches = {};
+/** How far a blueprint reaches from its site, metres: past it a chunk is never asked cell by cell. */
+const reachOf = (id) => {
+  if (!reaches[id]) {
+    const p = PLANS[id]();
+    reaches[id] = Math.max(-p.x0, p.x0 + p.nx, -p.z0, p.z0 + p.nz) + 1;
+  }
+  return reaches[id];
+};
 
 /**
  * Write the missions' rooms into chunk (cx, cz). With `terrainPass`, clear each cell written there too, so a wall that
@@ -27,6 +35,8 @@ export function stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt) {
   const baseX = cx * CHUNK_SIZE, baseZ = cz * CHUNK_SIZE;
   for (const { id } of MISSION_SITES) {
     const site = sites[id];
+    if (!PLANS[id]) continue; // an island may be land alone
+    const REACH = reachOf(id);
     if (baseX > site.x + REACH || baseX + CHUNK_SIZE < site.x - REACH) continue;
     if (baseZ > site.z + REACH || baseZ + CHUNK_SIZE < site.z - REACH) continue;
     const plan = PLANS[id]();
@@ -58,7 +68,7 @@ export function madeAt(noise2D, landAt, wx, y, wz) {
   const sites = missionSites(noise2D, landAt);
   for (const { id } of MISSION_SITES) {
     const site = sites[id];
-    if (!site || Math.abs(wx - site.x) > REACH || Math.abs(wz - site.z) > REACH) continue;
+    if (!site || !PLANS[id] || Math.abs(wx - site.x) > reachOf(id) || Math.abs(wz - site.z) > reachOf(id)) continue;
     const c = localCell(site, wx, y, wz);
     const block = planCell(PLANS[id](), c.x, c.h, c.z);
     if (block !== UNTOUCHED) return block === AIR ? 'air' : wardOf(block);

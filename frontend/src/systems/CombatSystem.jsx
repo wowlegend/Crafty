@@ -10,6 +10,9 @@ import { isPlayerSource, isDirectPlayerHit, attributionSource } from '../combat/
 import { sparkFor, hitKnockback, deathBurst } from '../game/mobHitFx';
 import { emitMobKill } from '../game/mobKillBus.js';
 import { killXP } from '../game/killReward.js';
+import { killCoins } from '../game/killCoins.js';
+import { isFrozen, shatter } from '../game/frost.js';
+import { throwShards } from '../arms/armsWorld.js';
 import { provokeCreature } from '../game/mobTypes.js';
 import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
 import { hitstopForHit } from '../game/hitstop.js';
@@ -74,6 +77,11 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       if (GameMethods.spawnDeathFx) {
         GameMethods.spawnDeathFx([entity.position.x, entity.position.y, entity.position.z], deathPos.y, db.color);
       }
+      const purse = isPlayerSource(source) ? killCoins(entity.type, entity.elite) : 0;
+      if (purse > 0) {
+        store.addCoins(purse);
+        setDamageNumbers((nums) => [...nums, { id: damageId.current++, damage: purse, type: 'coin', position: [entity.position.x, entity.position.y + 0.5, entity.position.z] }]);
+      }
       emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity); // M3.5 fan-out + B3-M1 attribution
       // M2 #7 death weight: defer removal behind a dissolve so a kill has WEIGHT (XP / spark / kill-bus
       // already fired this frame). The dying-sweep removes the corpse after the dissolve elapses.
@@ -102,7 +110,13 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       // THE RIPOSTE (game/perfectDodge.js): a mob a perfect dodge staggered takes 1.5x from the PLAYER's damage —
       // melee, spells and their burns — for as long as the stagger lasts on the world clock. Not an ally's or a
       // hazard's: the opening is the player's reward, and an ally's 30 must not become a 45 "crit" (R8.5).
-      if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
+      // A frozen monster breaks at the next direct blow instead (game/frost.js), and its shards fly on.
+      const broken = isDirectPlayerHit(source) && isFrozen(entity, worldNow());
+      if (broken) {
+        damage = shatter(entity, damage);
+        type = 'iceball';
+        throwShards(entity.position, entity.maxHealth || 60);
+      } else if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
 
       // Phase 9 / S1-D-M1: Visceral Hitstop (micro-freeze for game feel).
       // Was a MAIN-THREAD BUSY-WAIT (a spin loop on the wall clock) that froze
@@ -146,7 +160,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
 
       // Phase 11: Spatial Hit Sound
       if (store.playSpatialSound) {
-        store.playSpatialSound(hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
+        store.playSpatialSound(broken ? 'freeze' : hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
       } else {
         playHit();
       }
@@ -191,6 +205,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
         position: [entity.position.x, entity.position.y + 0.1, entity.position.z]
       }]);
 
+      if (broken && entity.health <= (entity.remote ? 1 : 0)) entity.inPieces = true; // the shards are the body
       if (entity.health <= 0 && !entity.dyingUntil) killMob(entity, net.killed ? net.killed(entity, source) : source);
       return entity;
     };
