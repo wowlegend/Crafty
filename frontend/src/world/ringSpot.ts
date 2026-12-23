@@ -5,6 +5,7 @@ import { HOME_RING, HUB_BUILDINGS, RING_AHEAD } from './hubLayout.js';
 import { hearthDistance, RING_BLEND } from './homeAnchor.js';
 import { hearthGrade } from './heightAt.js';
 import { isLandmarkChunk } from './landmarks.js';
+import { LANDMARK_PAD } from './landmarkGrade.js';
 import { CHUNK_SIZE, chunkOf } from './chunkLayout.js';
 
 /** The ring's middle, and the height of the level ground it stands on. */
@@ -56,7 +57,7 @@ export function findRing(blocks: ReadonlyMap<string, number>, landAt: LandAt): R
       // From straight ahead, a side at a time.
       const a = -Math.PI / 2 + Math.ceil(k / 2) * (k % 2 ? 1 : -1) * (Math.PI / 16);
       const x = Math.round(Math.cos(a) * r), z = Math.round(Math.sin(a) * r);
-      if (hearthDistance(x, z) < wide || HUB_BUILDINGS.some((b) => Math.hypot(b.pos[0] - x, b.pos[1] - z) < wide + 4) || landmarkBy(x, z, wide + 4)) continue;
+      if (hearthDistance(x, z) < wide || HUB_BUILDINGS.some((b) => Math.hypot(b.pos[0] - x, b.pos[1] - z) < wide + 4) || onRoad(x, z) || landmarkBy(x, z, HOME_RING.level + LANDMARK_PAD.great.flat + LANDMARK_PAD.great.blend - 6)) continue;
       const own = (out: number) => { const at: number[] = []; for (let b = 0; b < 8; b++) { const px = x + Math.cos(b * Math.PI / 4) * out, pz = z + Math.sin(b * Math.PI / 4) * out; at.push(hearthGrade(landAt(px, pz), px, pz, null)); } return at; };
       const on = [...own(0.01), ...own(HOME_RING.level / 2), ...own(HOME_RING.level)], lo = Math.min(...on), hi = Math.max(...on);
       if (lo < 34) continue; // the beach, or the sea
@@ -73,7 +74,10 @@ export function findRing(blocks: ReadonlyMap<string, number>, landAt: LandAt): R
   return best;
 }
 
-/** A shrine or an arch (world/landmarks.js, one to a chunk, at its middle) within `m`. */
+/** The road out of the village (world/hubDressing.js HUB_LANES, which boot does not load) runs south to about (2, 30). */
+const onRoad = (x: number, z: number) => Math.hypot(x - 2, Math.max(0, z - 32, -z)) < HOME_RING.level + 3;
+
+/** A landmark (world/landmarks.js, one to a chunk, at its middle) within `m`, whose levelled land would tilt the ring's. */
 function landmarkBy(x: number, z: number, m: number) {
   for (let cz = chunkOf(z - m); cz <= chunkOf(z + m); cz++) {
     for (let cx = chunkOf(x - m); cx <= chunkOf(x + m); cx++) {
