@@ -33,13 +33,14 @@ jobs:
     # A push measures only when its last commit asks for it, since the Macs are few and a waiting run cannot be taken back.
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[measure]')
     # One Mac at a time, in turn. Not coop.yml's: a branch's outdated runs wait there for an hour before a measurement.
-    concurrency: { group: mac-measure, queue: max }
+    # But where a frame goes is asked for by itself: it holds the game still, and waits for nobody.
+    concurrency: { group: "${{ matrix.what == 'split' && 'mac-split' || 'mac-measure' }}", queue: max }
     runs-on: macos-26
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        what: [card]
+        what: [split]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,9 +53,9 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - name: Build this commit
-        if: contains(fromJSON('["passes","profile","card","busy","begin"]'), matrix.what)
+        if: contains(fromJSON('["passes","profile","card","busy","begin","split"]'), matrix.what)
         env:
-          CRAFTY_READABLE: ${{ matrix.what == 'profile' && '1' || '' }}
+          CRAFTY_READABLE: ${{ (matrix.what == 'profile' || matrix.what == 'split') && '1' || '' }}
         run: npm run build
       - name: The start, before and after in turn
         if: matrix.what == 'start'
@@ -94,6 +95,10 @@ jobs:
         if: matrix.what == 'passes'
         shell: bash --noprofile --norc {0}
         run: for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --only walk,night --passes --size 1920x1200 --label head; done
+      - name: Where a frame goes, part by part
+        if: matrix.what == 'split'
+        shell: bash --noprofile --norc {0}
+        run: sleep 20; node scripts/perf/split.mjs --scenes walk,village,night
       # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
       # given out by the two together (src/render/deviceTier.ts).
       - name: What the card scores and what each tier asks of it
