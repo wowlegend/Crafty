@@ -3,7 +3,7 @@ import {
   log, sin, cos, atan, pow, normalize, length, dot,
 } from 'three/tsl';
 import * as THREE from 'three';
-import { NodeMaterial, QuadMesh, type WebGPURenderer } from 'three/webgpu';
+import { NodeMaterial, QuadMesh, type Node, type TextureNode, type WebGPURenderer } from 'three/webgpu';
 import type { Tier } from './tierGovernor.ts';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 import { CLOUD_BASE, CLOUD_THICK, SKY_RADIUS, FIELD_PERIOD, cloudLive } from './cloudShape.ts';
@@ -12,7 +12,7 @@ import { WIND_DIR } from './wind.ts';
 import { billowNode, fieldNode, nearThinNode, drawCloudField } from './cloudFieldNode.ts';
 
 // THE SKY'S CLOUDS, marched into a picture of the whole sky (all round, horizon to zenith) a few columns a frame, and read
-// back by the dome with two texture reads a pixel. A finished picture is slid by the wind and by the player's own
+// back by the dome with a few texture reads a pixel. A finished picture is slid by the wind and by the player's own
 // movement until the next one is ready, and the two cross-fade, so the clouds move every frame though each part of the
 // sky is only marched every second or so.
 //
@@ -246,6 +246,8 @@ export class CloudMap {
   slideOld = uniform(new THREE.Vector3());
   slideNew = uniform(new THREE.Vector3());
   eyeY = uniform(60);
+  sizeOld = uniform(new THREE.Vector2(1, 1));
+  sizeNew = uniform(new THREE.Vector2(1, 1));
   constructor() {
     this.blank.needsUpdate = true;
     onGraphicsBack(() => { this.fresh = true; this.marching = false; });
@@ -347,6 +349,8 @@ export class CloudMap {
     if (this.new === null || this.old === null) return; // the first picture is not finished: no clouds yet
     this.older.value = this.old.target.texture;
     this.newer.value = this.new.target.texture;
+    this.sizeOld.value.set(this.old.target.width, this.old.target.height);
+    this.sizeNew.value.set(this.new.target.width, this.new.target.height);
     this.fade.value = this.hurry ? 1 : this.column / width;
     this.eyeY.value = state.eye.y;
     for (const [{ shot: s }, slide] of [[this.old, this.slideOld], [this.new, this.slideNew]] as const) {
@@ -356,16 +360,39 @@ export class CloudMap {
     }
   }
 
-  /** The clouds along a view direction: two texture reads. */
+  /** The clouds along a view direction. */
   node(dir: Vec3) {
     const reach = dir.mul(shellAt(max(dir.y, -0.02), this.eyeY, CLOUD_BASE + 420));
-    const a = this.older.sample(dirToUv(normalize(reach.add(this.slideOld)))).level(0);
-    const b = this.newer.sample(dirToUv(normalize(reach.add(this.slideNew)))).level(0);
-    const c = mix(a, b, this.fade).toVar();
-    // The picture is softer than the screen: steepen its edges again.
-    const w = c.w;
-    return c.mul(mix(w.mul(w).mul(w.mul(-2).add(3)).div(max(w, 0.001)), float(1), 0.35));
+    const a = smoothRead(this.older, this.sizeOld, dirToUv(normalize(reach.add(this.slideOld))));
+    const b = smoothRead(this.newer, this.sizeNew, dirToUv(normalize(reach.add(this.slideNew))));
+    return mix(a, b, this.fade).toVar();
   }
+}
+
+/**
+ * A picture read as a smooth surface (a cubic B-spline, in four reads). One texel is several of the screen's pixels, and
+ * read plainly a cloud's edge climbs the sky in steps. The curve is soft, so where the cover goes from none to full within
+ * a texel or two, a heap's edge and not a wisp's, it is cut again along its middle: sharp, and still a curve.
+ */
+function smoothRead(picture: TextureNode, size: Node<'vec2'>, at: Vec2) {
+  const p = at.mul(size).sub(0.5).toVar();
+  const cell = floor(p).toVar();
+  const f = p.sub(cell).toVar();
+  const f2 = f.mul(f), f3 = f2.mul(f);
+  const one = float(1).sub(f);
+  const w0 = one.mul(one).mul(one).div(6);
+  const w1 = f3.mul(0.5).sub(f2).add(2 / 3);
+  const w3 = f3.div(6);
+  const right = float(1).sub(w0).sub(w1).toVar();
+  const lo = cell.sub(0.5).add(w1.div(w0.add(w1))).div(size).toVar();
+  const hi = cell.add(1.5).add(w3.div(right)).div(size).toVar();
+  const read = (x: Float, y: Float) => picture.sample(vec2(x, y)).level(0).toVar();
+  const a = read(lo.x, lo.y), b = read(hi.x, lo.y), c = read(lo.x, hi.y), d = read(hi.x, hi.y);
+  const all = mix(mix(a, b, right.x), mix(c, d, right.x), right.y).toVar();
+  const most = max(max(a.w, b.w), max(c.w, d.w)).toVar(), least = min(min(a.w, b.w), min(c.w, d.w)).toVar();
+  // Never below what stands on the edge's thinner side, so a wisp behind a heap is still there right up to it.
+  const cut = max(smoothstep(0.24, 0.76, all.w), least);
+  return all.mul(mix(float(1), cut.div(max(all.w, 0.001)), smoothstep(0.08, 0.4, most.sub(least))));
 }
 
 export const cloudMap = new CloudMap();

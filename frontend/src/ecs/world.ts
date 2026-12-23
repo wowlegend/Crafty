@@ -14,4 +14,6 @@ export const alliesQuery = all<Ally>('isAlly', 'position', 'type');
 // A friend's squad, drawn beside them here and nothing more (net/partySync.js).
 export const companionsQuery = all<Ally>('isCompanion', 'position', 'type');
 export const lootDropsQuery = all<LootDrop>('isLootDrop', 'position', 'item', 'xp');
+/** Of the drops, a lord's crates: they are drawn and cast by themselves (night/spoilsViews.tsx). */
+export const cratesQuery = all<LootDrop>('isLootDrop', 'crate', 'position', 'item', 'xp');
 export const xpOrbsQuery = all<XpOrb>('isXPOrb', 'position', 'amount');

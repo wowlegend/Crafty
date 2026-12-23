@@ -42,7 +42,7 @@ import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal } f
 import { weaponMoves, SWORD_MOVES } from './game/weapons.ts';
 import { landStrike, landNova, blowsOf } from './arms/strike.ts';
 import { deeds, noteSwing } from './game/playerDeeds.ts';
-import { FIGHT_ON, playerFight } from './fight/playerFight.ts';
+import { playerFight } from './fight/playerFight.ts';
 import { Follow } from './fight/follow.ts';
 import { padPlay } from './input/gamepad.ts';
 import { padHeld } from './input/pad.ts';
@@ -939,6 +939,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
       blowsRef.current.length = 0; // and a heavy blade still on its way down
       resetStance(); // and so does the stance: no fight carries across a respawn
       playerFight.afoot(false); // nor the blow that killed, half felt
+      playerFight.doing = 'fallen';
       dropMotion(); // every dead frame: the blow that killed shoves after it has
       transformCamRef.current.active = false; // a form's view behind the body ends with it
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -1823,7 +1824,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
           translation every step: a child of it given a world position renders at both added together. It asserts an
           untransformed parent at dev time (sceneSpace.js). */}
       <PanelBoundary><Suspense fallback={null}><SnareTetherSystem /></Suspense></PanelBoundary>
-      {FIGHT_ON && !inCapture && <PanelBoundary><Suspense fallback={null}><FightHero body={rigidBodyRef} wallAt={wallAt} /></Suspense></PanelBoundary>}
+      {!inCapture && <PanelBoundary><Suspense fallback={null}><FightHero body={rigidBodyRef} wallAt={wallAt} /></Suspense></PanelBoundary>}
       <TravelSlot part="air" />
       <FishingSlot part="Air" />
       <primitive object={camera} />

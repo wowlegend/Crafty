@@ -23,10 +23,11 @@ def stitches(p, hem, at=0.012, roll=0.0016):
     return roll * smooth(at + 0.001, at - 0.006, hem) - 0.0012 * gauss(hem - at - 0.002, 0.0018)
 
 
-def trousers(m, hem=1.9, ease=0.016, top=None, key=''):
+def trousers(m, hem=1.9, ease=0.016, top=None, belt=False, key=''):
+    """belt: their waistband is held where it was cut, on a belly that would push them off."""
     top = m.at['spine'][1] - 0.02 if top is None else top
     return drape(m, lambda p: (p[:, 1] < top) & (m.down(p) < 0) & (m.down(p, 'leg') < hem), ease=ease,
-                 tight=lambda p: 0.30 * gauss(p[:, 1] - top + 0.02, 0.02) - 0.06 * np.clip((0.75 - p[:, 1]) / 0.3, 0, 1), frames=40, key=key)
+                 tight=lambda p: 0.30 * gauss(p[:, 1] - top + 0.02, 0.02) - 0.06 * np.clip((0.75 - p[:, 1]) / 0.3, 0, 1), pin=(lambda p: (p[:, 1] > top - 0.03) * 0.9) if belt else None, frames=40, key=key)
 
 
 def shirt(m, sleeve=1.92, ease=0.024, tail=None, open_=0.10, wide=0.10, cuff=0.30, wear=(), key='', extra=-0.06, high=0.030):
@@ -203,10 +204,13 @@ def boots(m, colour, sole, cuff, top=1.52, thick=0.009, heel=0.016, wrinkle=0.00
     """A pair to `top` down the leg, over whatever the leg wears."""
     A = m.at
     leg, last = m.plain(9), m.plain(60)
+    t = m.v[(m.v[:, 1] < 0.05) & (m.v[:, 0] > 0)]
+    t = t[t[:, 2] > t[:, 2].max() - 0.075]                                   # the toe of the boot, one round cap over all five
+    toe = ((t.min(0) + t.max(0)) / 2, (t.max(0) - t.min(0)) / 2 * [0.96, 1.05, 1.0])
 
     def form(p):  # over the foot no toe shows
         w = smooth(A['foot_L'][1] + 0.05, A['foot_L'][1] - 0.01, p[:, 1]) * smooth(-0.02, 0.05, p[:, 2])
-        return leg(p) * (1 - w) + (last(p) - 0.006) * w
+        return leg(p) * (1 - w) + np.minimum(last(p) - 0.006, box(*toe, 0.022)(np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1))) * w
     s = Worn(m, 'boots', 0.0045, tris, follow=4, edge=0.002)
     ank = A['foot_L'][1]
     high = A['shin_L'][1] + (A['foot_L'][1] - A['shin_L'][1]) * (top - 1)

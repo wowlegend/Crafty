@@ -68,6 +68,9 @@ const SMALL_RUINS: Partial<Record<BiomeName, readonly LandmarkKind[]>> & { plain
   plains: ['gate', 'head', 'king', 'owl', 'waypost'],
   forest: ['spirit', 'gate', 'spirit', 'owl', 'head'], jungle: ['spirit', 'king', 'spirit', 'head', 'gate'], swamp: ['spirit', 'king', 'head', 'waypost'], taiga: ['spirit', 'owl', 'gate', 'head', 'waypost'],
 };
+/** A great ruin this near the Hearth is always the kneeling knight: who bows to him finds a fight (missions/secrets/knight.ts), and
+ *  left to chance he stood a mile off in most worlds. */
+export const WATCH_M = 900;
 /** Within this of the Blight Heart half the small ruins are the bones of what came before it: the way to the dragon. */
 export const BONES_M = 620;
 
@@ -94,6 +97,7 @@ export function siteHash(cx: number, cz: number, salt: number) {
  *  (`bones`) may be a skull. */
 export function landmarkKind({ cx, cz, type }: { cx: number; cz: number; type: LandmarkType }, great: boolean, biome: BiomeName, guards = false, bones = false): LandmarkKind {
   const pick = (list: readonly LandmarkKind[]) => list[Math.floor(siteHash(cx, cz, 31) * list.length)];
+  if (great && type !== 0 && Math.hypot(cx + 0.5, cz + 0.5) * 16 < WATCH_M) return 'guardian';
   if (great) return pick((type === 0 ? GREAT_SHRINES : GREAT_RUINS)[biome] || (type === 0 ? GREAT_SHRINES : GREAT_RUINS).plains);
   if (type === 0) return 'shrine';
   if (guards) return 'gate';
