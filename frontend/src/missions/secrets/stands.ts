@@ -19,8 +19,9 @@ import { statueAt } from './statues.ts';
 /** From one side of the arc to the other, the knight in its middle. */
 export const SEVEN = Object.freeze(['gate', 'owl', 'king', 'guardian', 'head', 'spirit', 'skull'] as const);
 export type Small = typeof SEVEN[number];
-/** The arc behind the ring, metres from its middle, and a stand's own measures. */
-export const ARC = Object.freeze({ r: 9.6, step: 0.36 }), STAND = Object.freeze({ r: 0.62, h: 0.62 });
+/** The arc behind the ring, metres from its middle, inside the ground world/ringSpot.ts keeps clear of what a player built; and a
+ *  stand's own measures. */
+export const ARC = Object.freeze({ r: 8.85, step: 0.385 }), STAND = Object.freeze({ r: 0.62, h: 0.62 });
 /** One coming up, ms, and the time between one's start and the next's. */
 export const COME = Object.freeze({ rise: 1900, gold: 1300, over: 3600, each: 800 });
 const HOME_M = 30, NEAR_M = 2.2;
