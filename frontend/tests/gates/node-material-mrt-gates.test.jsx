@@ -21,7 +21,7 @@ const { LOADED_MASK_SIZE } = await import('../../src/world/loadedChunks.js');
  * WebGPU rejects a pipeline whose fragment shader writes fewer outputs than the pass has targets: the draw is skipped,
  * with one console warning ("Invalid RenderPipeline"). A material that sets `fragmentNode` writes only its own colour,
  * so three never adds the pass's other outputs; that is how the sky dome went missing under WebGPU (the frame showed the
- * flat background colour where the gradient and the clouds should be), and the sparks, outlines, motes and the sword
+ * flat background colour where the gradient and the clouds should be), and the outlines, motes and the sword
  * ribbon with it. This builds every node material the game makes, by WGSL, for the pass's own targets (the transparent
  * ones for a transparent material) and counts the outputs of the program's entry point.
  */
@@ -62,7 +62,7 @@ beforeAll(async () => {
 describe('node materials under the WebGPU world pass', () => {
   it('finds every node material factory the game has', () => {
     expect(factories.map(([n]) => n).sort()).toEqual(expect.arrayContaining([
-      'createSkyDomeNodeMaterial', 'createSparkNodeMaterial', 'createOutlineNodeMaterial', 'createMoteNodeMaterial',
+      'createSkyDomeNodeMaterial', 'createOutlineNodeMaterial', 'createMoteNodeMaterial',
       'createRibbonNodeMaterial', 'createTerrainNodeMaterial', 'createGrassNodeMaterial', 'createCoverPropNodeMaterial',
     ]));
   });
@@ -73,7 +73,7 @@ describe('node materials under the WebGPU world pass', () => {
     for (const [name, create] of factories) {
       const material = create(...(ARGS[name]?.() ?? []));
       const targets = material.transparent ? transparentTargets() : pass.getMRT();
-      // Instanced, since the sparks and motes read the instance matrix; the others ignore it.
+      // Instanced, since the motes read the instance matrix; the others ignore it.
       const mesh = new W.InstancedMesh(new W.PlaneGeometry(1, 1), material, 2);
       const { fragment, logged } = await buildNodeMesh(W.WGSLNodeBuilder, mesh, new W.Scene(), undefined, {
         features: ['rg11b10ufloat-renderable'], target: pass.renderTarget, mrt: targets,

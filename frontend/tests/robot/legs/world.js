@@ -1,5 +1,6 @@
 // The open world: a death and the way back, a shrine held, the dragon and the end of the story.
 import { byId } from '../page/hands.js';
+import { HEARTH } from './opening.js';
 import { blightHeartSite } from '../../../src/world/blightHeart.js';
 
 export const death = {
@@ -19,6 +20,46 @@ export const death = {
     for (const [k, v] of Object.entries({ level: S().level, coins: S().coins, weapon: S().equipment.weapon, blocks: S().worldBlocks.size })) if (k !== 'coins' && v !== keep[k]) p.fail(`a death changed the player's ${k} from ${keep[k]} to ${v}`);
     await p.walk({ x: body().x + 3, z: body().z + 3 }, { limit: 20, what: 'the first steps after a death' });
     return { fellAt: [b.x, b.z].map(Math.round), roseAt: [body().x, body().z].map(Math.round), coinsLost: keep.coins - S().coins, mobs: eyes().mobs.size };
+  },
+};
+
+/**
+ * The powers' three rules (src/powers/states.ts) met by the blade: a spell lights a monster, a light blow makes what it holds
+ * grow, a great one bursts it out. The fight and the powers once went live fit each alone and deaf to each other, with every
+ * test green.
+ */
+export const powers = {
+  name: 'powers', does: 'a spell lights a monster, a blow makes the fire grow, and a great blow bursts it', limit: 240,
+  async play(p, { S, eyes, foes }) {
+    const seen = { casts: 0, lit: 0, blows: 0, grown: 0, greats: 0, burst: 0 };
+    const now = () => eyes().now(), burns = (e) => (e.burnUntil ?? 0) > now(), there = (e) => e.health > 0 && !e.dyingUntil;
+    // Few walk the land by day: it waits by the fire for the first of the night's.
+    await p.fight({ home: HEARTH, limit: 700, done: () => !S().isDay });
+    await p.until(() => foes(12).length, 120, 'the night\'s first monsters to come');
+    await p.picture('fight');
+    await p.turn('in a fight');
+    // The game's own count of what came of it (powers/deeds.ts), since a monster can fall to the very blow that is asked about.
+    const met = eyes().met, was = { ...met }, came = (what) => (met[what] ?? 0) - (was[what] ?? 0);
+    for (let i = 0; i < 60 && !(came('grow') && came('burst:fire')); i++) {
+      if (!S().isAlive) await p.rise();
+      const f = foes(60, 40).filter((x) => !x.boss && there(x.e)).sort((a, b) => a.d - b.d - (a.e.health - b.e.health) / 40)[0]; // near, and not one that falls at a touch
+      if (!f) { await p.fight({ home: HEARTH, m: 24, limit: 5 }); continue; }
+      const { e } = f, at = () => ({ x: e.position.x, y: e.position.y + 0.5, z: e.position.z });
+      if (f.d > 9) await p.walk(() => e.position, { within: 8, limit: 60, fight: false, what: `a ${e.type}` }).catch(() => p.still());
+      if (!there(e)) continue;
+      await p.shoot(at); seen.casts += 1;
+      if (burns(e)) seen.lit += 1;
+      for (const blow of [came('grow') ? null : 'hit', 'heavy']) {
+        if (!blow || !burns(e) || !there(e)) continue;
+        await p.walk(() => e.position, { within: 2.1, limit: 8, fight: false, what: `the burning ${e.type}` }).catch(() => p.still());
+        await p[blow](at); seen[blow === 'hit' ? 'blows' : 'greats'] += 1;
+      }
+    }
+    Object.assign(seen, { grown: came('grow'), burst: came('burst:fire') });
+    if (!seen.lit) p.fail(`no fireball lit anything: ${JSON.stringify(seen)}`);
+    if (!seen.grown) p.fail(`blows on burning monsters and no fire grew: ${JSON.stringify(seen)}`);
+    if (!seen.burst) p.fail(`great blows on burning monsters and nothing burst: ${JSON.stringify(seen)}`);
+    return seen;
   },
 };
 
