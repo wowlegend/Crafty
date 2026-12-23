@@ -21,7 +21,7 @@ import { GameUI } from '../../src/ui/GameHud.jsx';
 import { useInputManager } from '../../src/InputManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive } from '../../src/input/inputState.js';
-import { readControlsSeen, readControlsCardDone } from '../../src/ui/controlsSeen.js';
+import { readControlsSeen, readControlsCardDone } from '../../src/ui/controlsSeen.ts';
 
 const HUD_STATE = {
   selectedBlock: null, inventory: { blocks: {} },

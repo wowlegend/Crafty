@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { readControlsSeen, writeControlsSeen, readControlsCardDone, writeControlsCardDone } from '../ui/controlsSeen.js';
+import { readControlsSeen, writeControlsSeen, readControlsCardDone, writeControlsCardDone } from '../ui/controlsSeen.ts';
 import { mitigateDamage } from '../utils/combat';
 import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.js';
 import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.js';

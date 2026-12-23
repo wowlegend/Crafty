@@ -1,19 +1,19 @@
 import React from 'react';
 import { useT } from '../../i18n/i18n.ts';
 import { mergeStrings } from '../../night/nightStrings.js';
-import { Button, Icon } from '../../ui/primitives/index.js';
-import { TitleBackdrop } from '../../ui/title/TitleBackdrop.jsx';
-import { Wordmark } from '../../ui/title/Wordmark.jsx';
-import { giveUp, useCoop } from '../session.js';
-import { CardPicker } from './CardPicker.jsx';
-import { COOP_STRINGS } from './coopStrings.ts';
+import { Button, Icon } from '../../ui/primitives/index.ts';
+import { TitleBackdrop } from '../../ui/title/TitleBackdrop.tsx';
+import { Wordmark } from '../../ui/title/Wordmark.tsx';
+import { giveUp, useCoop, type Coop } from '../session.ts';
+import { CardPicker } from './CardPicker.tsx';
+import { COOP_STRINGS, type CoopLine } from './coopStrings.ts';
 
 mergeStrings(COOP_STRINGS);
 
-const WAITING = { asking: 'coop.join.asking', linking: 'coop.join.linking', loading: 'coop.join.loading' };
+const WAITING: Readonly<Partial<Record<Coop['status'], CoopLine>>> = { asking: 'coop.join.asking', linking: 'coop.join.linking', loading: 'coop.join.loading' };
 
 /** What an invite opens, in front of the game: who you will be, the knock, and why it did not work when it did not. */
-export function JoinScreen({ onJoin, onHome }) {
+export function JoinScreen({ onJoin, onHome }: { onJoin: () => void; onHome: () => void }) {
   const t = useT();
   const { status, problem } = useCoop();
   const waiting = WAITING[status];

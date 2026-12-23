@@ -10,7 +10,7 @@ import { getItemSlot } from '../game/equipment.js';
 import { ALL_RELICS, BATTLE_RELICS, glassDealt, glassTaken } from '../game/relics.js';
 import { isFrozen } from '../game/frost.js';
 import { worldNow } from '../game/worldClock.js';
-import { relicEffectText } from '../ui/relicText.js';
+import { relicEffectText } from '../ui/relicText.ts';
 import { t } from '../i18n/i18n.ts';
 import '../ui/crates/armsStrings.js';
 import { resetArms, stepArms } from './armsWorld.js';

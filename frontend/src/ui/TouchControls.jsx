@@ -15,9 +15,9 @@ import { ownsTouch } from '../input/touchOwnership';
 import { handleTouchMove, handleTouchEnd, MOVE_KEYS } from '../input/touchHandlers';
 import { TRAY_PANELS, activateTrayRow } from './touchTray';
 import TouchControlsSurface from './TouchControlsSurface';
-import { coveringSurfaceUp } from './panelState.js';
+import { coveringSurfaceUp } from './panelState.ts';
 import { THUMB_CLUSTER } from './thumbCluster.js';
-import { useHookButton } from './useHookButton.js';
+import { useHookButton } from './useHookButton.ts';
 import { GameMethods } from '../GameMethods.js';
 
 /**

@@ -11,7 +11,7 @@ import TouchControls from '../../src/ui/TouchControls.jsx';
 import { openTalents } from '../../src/ui/touchTray.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setActive, getInput } from '../../src/input/inputState.js';
-import { PANEL_FLAGS, isAnyPanelOpen, shouldOpenPauseOnUnlock } from '../../src/ui/panelState.js';
+import { PANEL_FLAGS, isAnyPanelOpen, shouldOpenPauseOnUnlock } from '../../src/ui/panelState.ts';
 import { tickWorldClock, isWorldFrozen } from '../../src/game/worldClock.js';
 import { routeExpressVerb } from '../../src/input/expressVerbs.js';
 import { requestGameLock } from '../../src/input/pointerLock.js';

@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { motion, m } from 'framer-motion';
-import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
+import { MotionProvider } from '../../src/ui/MotionProvider.tsx';
 import { SoundProvider } from '../../src/SoundManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { MenuSystem } from '../../src/MenuSystem.jsx';

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { PANEL_GROUPS, openTab, panelWrites, toggleGroupTarget, applyPanelWrites, CLOSED_ON_SWITCH } from '../../src/ui/panelGroups.js';
 import { PanelTabs } from '../../src/ui/PanelTabs.jsx';
-import { PANEL_FLAGS } from '../../src/ui/panelState.js';
+import { PANEL_FLAGS } from '../../src/ui/panelState.ts';
 
 // THREE PANELS WHERE THERE WERE SEVEN (the HUD lane, DECISIONS 2026-10-29 item 96): Character holds the gear, spells and
 // talents; Journal the quests and the feats; each tab is the panel that was there before, opened by its own flag, and a

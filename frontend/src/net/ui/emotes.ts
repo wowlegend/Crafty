@@ -62,7 +62,7 @@ export type Mix = (b: number, x: number, y: number, z: number, w: number) => voi
  * Returns how high the body hops, m. The legs are left to the walk, so a friend can wave on the run; the sword hand is
  * the right, so what one hand does is done by the left. Allocates nothing.
  */
-export function gesture(kind: string, t: number, B: typeof BONES, mix: Mix) {
+export function gesture(kind: EmoteKind, t: number, B: typeof BONES, mix: Mix) {
   const w = envelope(t, 0.18, 0.3, EMOTE_MS / 1000);
   if (w <= 0) return 0;
   const beat = Math.sin(t * 11);

@@ -16,7 +16,7 @@ import { getAudioBridge } from '../../audio/audioBridge.ts';
 import { CRATE, CRATE_PRICE, ODDS, cratesUntil, reelStrip } from '../../game/crates.js';
 import { CRATE_RARITIES, giantOf, weaponByName } from '../../game/weapons.js';
 import { CrateFilm, LID_MS } from './CrateFilm.tsx';
-import { RarityMark, WeaponLines } from './weaponText.jsx';
+import { RarityMark, WeaponLines } from './weaponText.tsx';
 
 const TILE = 112; // px, the tile and its gap
 const STOP = 37;

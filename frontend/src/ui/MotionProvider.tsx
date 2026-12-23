@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { LazyMotion, domAnimation } from 'framer-motion';
 
 // The one place framer-motion's feature set is chosen. Components render `m`, never `motion`: `motion` carries every
@@ -6,6 +7,6 @@ import { LazyMotion, domAnimation } from 'framer-motion';
 // loader would show `initial` until a second request resolved, and for good if it failed. `strict` makes a stray
 // `motion.*` throw in dev and test; framer-motion 12.43 skips that check in a production build, so the bundle budget
 // (scripts/ci/bundle-budget.mjs) is what holds the line on the shipped artifact.
-export function MotionProvider({ children }) {
+export function MotionProvider({ children }: { children: ReactNode }) {
   return <LazyMotion features={domAnimation} strict>{children}</LazyMotion>;
 }

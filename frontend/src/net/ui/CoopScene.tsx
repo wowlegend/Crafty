@@ -1,21 +1,25 @@
-// CoopScene.jsx — the friends' part of the world: their bodies, the places they point out, and the session's own step
+// CoopScene.tsx — the friends' part of the world: their bodies, the places they point out, and the session's own step
 // each frame. Mounted inside the canvas by GameScene with CoopLayer, its own chunk.
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { currentPlay, useCoop } from '../session.js';
-import Friends from './Friends.jsx';
-import { DuelRing } from './DuelRing.jsx';
+import type { Triple } from '../../types/place.ts';
+import { currentPlay, useCoop } from '../session.ts';
+import Friends from './Friends.tsx';
+import { DuelRing } from './DuelRing.tsx';
 
 /** After the world clock, before every system that moves or strikes a mob: they meet the friends' mobs where they are now. */
 const PRIORITY = -9000;
 const PING_MS = 6000;
 const _p = new THREE.Vector3();
 
+interface Pointed { at: Triple; colour: string; born: number }
+type Light = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+
 /** A beam and a falling ring where a friend points, for six seconds. */
-function Ping({ at, colour, born }) {
-  const root = useRef();
-  const ring = useRef();
+function Ping({ at, colour, born }: Pointed) {
+  const root = useRef<THREE.Group>();
+  const ring = useRef<Light>();
   const geo = useMemo(() => ({ beam: new THREE.CylinderGeometry(0.09, 0.09, 1, 8, 1, true).translate(0, 0.5, 0), ring: new THREE.RingGeometry(0.75, 1, 40).rotateX(-Math.PI / 2) }), []);
   useFrame(({ camera }) => {
     const age = performance.now() - born;
@@ -26,7 +30,7 @@ function Ping({ at, colour, born }) {
     const s = Math.max(1, far * 0.05);
     const fade = Math.min(1, (PING_MS - age) / 800);
     g.scale.set(s, Math.max(6, far * 0.25), s);
-    g.children[0].material.opacity = 0.75 * fade;
+    (g.children[0] as Light).material.opacity = 0.75 * fade;
     const beat = (age % 900) / 900;
     ring.current.scale.set(s * (1 + beat), 1, s * (1 + beat));
     ring.current.material.opacity = (1 - beat) * fade;
@@ -44,8 +48,8 @@ function Ping({ at, colour, born }) {
 export function CoopScene() {
   const version = useCoop((s) => s.version);
   const news = useCoop((s) => s.news);
-  const pings = useRef([]);
-  if (news?.kind === 'ping' && pings.current.at(-1)?.id !== news.id) {
+  const pings = useRef<(Pointed & { id: number })[]>([]);
+  if (news?.kind === 'ping' && news.at && pings.current.at(-1)?.id !== news.id) {
     pings.current = [...pings.current.slice(-3), { id: news.id, at: news.at, colour: news.colour, born: performance.now() }];
   }
   useFrame(() => { currentPlay()?.tick(); }, PRIORITY);

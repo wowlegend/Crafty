@@ -1,14 +1,15 @@
-// relicText.js — a relic's change in words at a given tier. The amount comes from foldVerbMods, the fold every verb site
+// relicText.ts — a relic's change in words at a given tier. The amount comes from foldVerbMods, the fold every verb site
 // reads (game/verbMods.js), folded over the relic alone: the words are the relic's own share and follow its tier and
 // modifier. They leave out a talent that moves the same key (Wide Snare adds to snareArc, game/talentTree.js).
-import { relicByName } from '../game/relics.js';
+import { relicByName } from '../game/relics.ts';
 import { foldVerbMods, VERB_BASE } from '../game/verbMods.js';
 
 /** Roman numerals for the tiers a relic can reach (game/relics.js RELIC_MAX_TIER). */
 export const TIER_NUMERAL = Object.freeze(['', 'I', 'II', 'III']);
 
+type Verb = NonNullable<NonNullable<ReturnType<typeof relicByName>>['verb']>;
 // Each verb's string key, and the amounts English writes as a word ("one more", "twice"), which take their own key.
-const WORDS = Object.freeze({
+const WORDS: Readonly<Record<Verb, Readonly<{ all: string; [n: number]: string }>>> = Object.freeze({
   roar: { all: 'relic.roar' },
   grab: { all: 'relic.grab', 1: 'relic.grab.one' },
   snare: { all: 'relic.snare', 2: 'relic.snare.two' },
@@ -16,7 +17,7 @@ const WORDS = Object.freeze({
 });
 
 /** What relic `name` does at `tier`, through `t`; '' for a name no relic has. */
-export function relicEffectText(t, name, tier) {
+export function relicEffectText(t: (key: string, vars?: Record<string, unknown>) => string, name: string, tier: number) {
   const relic = relicByName(name);
   if (relic?.power) return t(`relic.power.${relic.power}`, { n: relic.n[Math.min(relic.n.length, Math.max(1, tier)) - 1] });
   const words = relic && WORDS[relic.verb];

@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup, act } from '@testing-library/react';
 import { AnimatePresence } from 'framer-motion';
-import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
+import { MotionProvider } from '../../src/ui/MotionProvider.tsx';
 import { SpellUpgradePanel } from '../../src/ui/SpellUpgradePanel.jsx';
 import { slowPageClock, restorePageClock } from '../e2e/_motionSample.js';
 

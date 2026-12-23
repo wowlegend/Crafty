@@ -1,7 +1,7 @@
 // When a world was last saved in play, for the title's Continue: "5 minutes ago", "yesterday", "3 days ago" in the UI
 // locale (Intl.RelativeTimeFormat, so zh-CN reads "5分钟前" and "昨天"); MenuSystem wraps it in menu.lastPlayed.
 
-const STEPS = [
+const STEPS: readonly (readonly [unit: Intl.RelativeTimeFormatUnit, ms: number, limit: number])[] = [
   ['minute', 60 * 1000, 60],
   ['hour', 60 * 60 * 1000, 24],
   ['day', 24 * 60 * 60 * 1000, 30],
@@ -9,13 +9,8 @@ const STEPS = [
 ];
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
-/**
- * @param {string|null|undefined} savedAt an ISO time (the save index's `saved_at`)
- * @param {number} now epoch ms
- * @param {string} locale 'en' or 'zh-CN'
- * @returns {string|null} null for a save with no time, or one this browser cannot read
- */
-export function lastPlayedText(savedAt, now, locale) {
+/** `savedAt` is an ISO time (the save index's `saved_at`), `now` epoch ms. Null for a save with no time, or one this browser cannot read. */
+export function lastPlayedText(savedAt: string | null | undefined, now: number, locale: string): string | null {
   const at = typeof savedAt === 'string' ? Date.parse(savedAt) : NaN;
   if (!Number.isFinite(at)) return null;
   const ago = Math.max(0, now - at);

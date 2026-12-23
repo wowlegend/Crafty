@@ -1,9 +1,9 @@
 import React from 'react';
-import { useGameStore } from '../../store/useGameStore';
+import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT } from '../../i18n/i18n.ts';
-import { Button } from '../../ui/primitives/index.js';
-import { COLOURS, nameText, randomName } from '../names.js';
-import { setCard, useCoop } from '../session.js';
+import { Button } from '../../ui/primitives/index.ts';
+import { COLOURS, nameText, randomName } from '../names.ts';
+import { setCard, useCoop } from '../session.ts';
 
 /** Which name and colour friends will see. The name is drawn from a list, never typed (net/names.js says why). */
 export function CardPicker() {

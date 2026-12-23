@@ -1,4 +1,4 @@
-// Friends.jsx — the friends in this world, as this player sees them.
+// Friends.tsx — the friends in this world, as this player sees them.
 //
 // The game is first person, so it had no body for a player. What a friend is made of is heroBody.tsx; here is how they
 // move (stepMotion, a pose of fifteen joints worked out from their record), what stands over their head, and their emotes.
@@ -6,39 +6,40 @@
 // React renders on a join or a leave (`version`) and never for a frame: every moving value is read off the friend's
 // record, which the session (net/) moves in place, inside one useFrame a friend.
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, type ThreeElements } from '@react-three/fiber';
 import * as THREE from 'three';
 import { heldBlade } from '../../render/heldItems.js';
 import { useShadersBuilt } from '../../render/useShadersBuilt.js';
-import { BEASTS, ELEMENT_COLOR, FEET_OFFSET, formLift } from '../../render/beastForms.ts';
-import { BeastBody } from '../../render/BeastBody.tsx';
-import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
+import { BEASTS, ELEMENT_COLOR, FEET_OFFSET, formLift, isBeast, type Element } from '../../render/beastForms.ts';
+import { BeastBody, type BeastRead } from '../../render/BeastBody.tsx';
+import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
 import { BASE_CAPSULE } from '../../game/beasts.js';
 import { CONTROLLER_OFFSET } from '../../game/kinematicMove.js';
 import { MAGIC, UI } from '../../theme/tokens.js';
-import { useGameStore } from '../../store/useGameStore';
-import { cleanName, colourHex, nameText } from '../names.js';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { cleanName, colourHex, nameText } from '../names.ts';
+import type { Friend as Known } from '../play.ts';
 import { BONES, HeroBody, HIP_M, LOOKS, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from './heroBody.tsx';
 import { FriendKite } from '../../travel/FriendKite.jsx';
-import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture } from './emotes.ts';
+import { ASLEEP_ICON, EMOTES, EMOTE_MS, envelope, gesture, type EmoteKind, type Picture } from './emotes.ts';
 
 /** The eye over the soles, m: a friend's record carries the eye. */
 export const EYE_OVER_FEET_M = EYE_HEIGHT_M + BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius + CONTROLLER_OFFSET;
 
 const { PI, abs, cos, exp, hypot, max, min, sin, atan2, floor } = Math;
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const ease = (t) => { const v = clamp01(t); return v * v * (3 - 2 * v); };
-const lerp = (a, b, t) => a + (b - a) * t;
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const ease = (t: number) => { const v = clamp01(t); return v * v * (3 - 2 * v); };
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** `v` where it is a finite number, else `d`: a record field a friend's browser never sent must not become NaN. */
-const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
-const wrap = (a) => a - 2 * PI * floor((a + PI) / (2 * PI));
+const num = (v: unknown, d = 0) => (Number.isFinite(v) ? v as number : d);
+const wrap = (a: number) => a - 2 * PI * floor((a + PI) / (2 * PI));
 
 /** The colour a swing leaves behind: the blade's own, or the wand's. */
-const swingLight = (weapon) => (typeof weapon === 'string' && heldBlade(weapon)?.trail) || '#D8C0FF';
+const swingLight = (weapon: string | null) => (typeof weapon === 'string' && heldBlade(weapon)?.trail) || '#D8C0FF';
 const B = BONES;
 
 /** Where a form's feet stand over a friend's own: their record carries the eye, and each form's capsule rests it differently. */
-const beastLift = (el) => formLift(el) + FEET_OFFSET + EYE_OVER_FEET_M - EYE_HEIGHT_M;
+const beastLift = (el: Element) => formLift(el) + FEET_OFFSET + EYE_OVER_FEET_M - EYE_HEIGHT_M;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The motion.
@@ -53,7 +54,7 @@ const SINK_FROM_S = 1.8;
 const SINK_S = 0.9;
 
 /** How far one full stride (two steps) carries the body at `speed` m/s: longer and quicker together, as a child runs. */
-export const strideLength = (speed) => 1.1 + 0.26 * speed;
+export const strideLength = (speed: number) => 1.1 + 0.26 * speed;
 
 /** A friend's motion between frames. */
 export function makeMotion() {
@@ -66,28 +67,29 @@ export function makeMotion() {
     pose: new Float32Array(Object.keys(B).length * 3), hipX: 0, hipY: 0, hipZ: 0,
   };
 }
+type Motion = ReturnType<typeof makeMotion>;
 
-let P = null; // the pose being laid down; the functions below run one friend at a time
-function put(b, x, y, z) { const i = b * 3; P[i] = x; P[i + 1] = y; P[i + 2] = z; }
-function mix(b, x, y, z, w) {
+let P: Float32Array; // the pose being laid down; the functions below run one friend at a time
+function put(b: number, x: number, y: number, z: number) { const i = b * 3; P[i] = x; P[i + 1] = y; P[i + 2] = z; }
+function mix(b: number, x: number, y: number, z: number, w: number) {
   if (w <= 0) return;
   const i = b * 3;
   P[i] += (x - P[i]) * w; P[i + 1] += (y - P[i + 1]) * w; P[i + 2] += (z - P[i + 2]) * w;
 }
-function add(b, x, y, z) { const i = b * 3; P[i] += x; P[i + 1] += y; P[i + 2] += z; }
+function add(b: number, x: number, y: number, z: number) { const i = b * 3; P[i] += x; P[i + 1] += y; P[i + 2] += z; }
 
 /** How far under the hip the sole hangs with the thigh at `a` and the knee bent `k`. */
-const reach = (a, k) => THIGH_M * cos(a) + SHIN_M * cos(a + k);
+const reach = (a: number, k: number) => THIGH_M * cos(a) + SHIN_M * cos(a + k);
 
 /** Seconds since the stamp `at` (performance.now ms), or Infinity where there is none. */
-const since = (at, now) => (at > 0 ? (now - at) / 1000 : Infinity);
+const since = (at: number, now: number) => (at > 0 ? (now - at) / 1000 : Infinity);
 
 /**
  * One frame of a friend's motion: reads the record `f`, writes `m.pose` (each bone's x, y, z turn) and the values the
  * drawing reads. `dt` is the frame, s, and `now` performance.now(). Speed comes from how far the record moved, so the
  * feet keep pace with the ground whatever the network did. Allocates nothing.
  */
-export function stepMotion(m, f, dt, now) {
+export function stepMotion(m: Motion, f: Known, dt: number, now: number) {
   P = m.pose;
   const x = num(f.x), y = num(f.y), z = num(f.z), yaw = num(f.yaw), pitch = num(f.pitch);
   if (dt > 0) {
@@ -100,7 +102,7 @@ export function stepMotion(m, f, dt, now) {
   }
   const speed = m.speed = hypot(m.vx, m.vz);
   const alive = f.alive !== false;
-  const soften = (rate) => 1 - exp(-dt * rate);
+  const soften = (rate: number) => 1 - exp(-dt * rate);
   m.breath += dt;
   const t = m.breath;
 
@@ -239,7 +241,7 @@ export function stepMotion(m, f, dt, now) {
   const emote = f.emote;
   if (alive && emote && !m.rolling) {
     const at = since(emote.at, now);
-    if (at >= 0 && at * 1000 < EMOTE_MS) hop = gesture(emote.kind, at, B, mix);
+    if (at >= 0 && at * 1000 < EMOTE_MS) hop = gesture(emote.kind as EmoteKind, at, B, mix); // a kind a newer page has moves nothing here
   }
 
   // --- The off hand throws the spell: drawn back, thrust at what they look at, held.
@@ -384,12 +386,12 @@ const MARKER_REACH_M = 60; // the marker is drawn no further off than this, at t
 const DRAW_BODY_M = 170;
 const DETAIL_M = 16, LOOSE_M = 24; // past the first the far copy is drawn, past the second hair and cloth hold still
 
-function canvasTexture(width, height, draw) {
+function canvasTexture<Args extends unknown[]>(width: number, height: number, draw: (ctx: CanvasRenderingContext2D, ...args: Args) => void) {
   const canvas = document.createElement('canvas');
   canvas.width = width; canvas.height = height;
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  const redraw = (...args) => {
+  const redraw = (...args: Args) => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return; // no 2D canvas (a test's DOM): the quad stays blank
     ctx.clearRect(0, 0, width, height);
@@ -404,9 +406,9 @@ const TAG_W = 512, TAG_H = 144;
 const TAG_M = 1.75; // the tag's width at the head, m
 const BAR = { x: 106, y: 98, w: 300, h: 26 }; // canvas px, inside the ink
 
-function drawTag(ctx, name, level, colour) {
+function drawTag(ctx: CanvasRenderingContext2D, name: string, level: number, colour: string) {
   let size = 62;
-  const font = (px) => `${px}px ${UI.type.family.display.replace(', system-ui', ", 'Smiley Sans', system-ui")}`;
+  const font = (px: number) => `${px}px ${UI.type.family.display.replace(', system-ui', ", 'Smiley Sans', system-ui")}`;
   const room = TAG_W - 40;
   ctx.font = font(size);
   const wide = ctx.measureText(name).width;
@@ -419,7 +421,7 @@ function drawTag(ctx, name, level, colour) {
   ctx.fillStyle = UI.color.slot; ctx.fillRect(BAR.x, BAR.y, BAR.w, BAR.h);
   // The level, on a gem of the friend's colour at the bar's head.
   const cx = BAR.x - 12, cy = BAR.y + BAR.h / 2;
-  const gem = (r, fill) => {
+  const gem = (r: number, fill: string) => {
     ctx.fillStyle = fill; ctx.beginPath();
     ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy); ctx.closePath(); ctx.fill();
   };
@@ -431,9 +433,9 @@ function drawTag(ctx, name, level, colour) {
   }
 }
 
-function drawIcon(ctx, parts, bubble) {
+function drawIcon(ctx: CanvasRenderingContext2D, parts: Picture, bubble: boolean) {
   if (bubble) {
-    const plate = (inset, fill) => {
+    const plate = (inset: number, fill: string) => {
       ctx.fillStyle = fill; ctx.beginPath();
       ctx.roundRect(8 + inset, 8 + inset, 144 - inset * 2, 128 - inset * 2, 36 - inset); ctx.fill();
       ctx.beginPath(); ctx.moveTo(58 + inset, 128 - inset); ctx.lineTo(80, 156 - inset * 1.6); ctx.lineTo(102 - inset, 128 - inset); ctx.fill();
@@ -442,7 +444,7 @@ function drawIcon(ctx, parts, bubble) {
     ctx.translate(35, 27); ctx.scale(1.4, 1.4);
   } else ctx.scale(2.5, 2.5);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const pass = (grow, ink) => {
+  const pass = (grow: number, ink: string | null) => {
     for (const { d, c, w } of parts) {
       const path = new Path2D(d);
       ctx.strokeStyle = ink || c; ctx.fillStyle = ink || c;
@@ -455,11 +457,14 @@ function drawIcon(ctx, parts, bubble) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-let shared = null;
+let shared: {
+  icons: Record<string, THREE.Texture>; asleep: THREE.Texture; glow: THREE.Texture; marker: THREE.Texture;
+  quad: THREE.BufferGeometry; fill: THREE.BufferGeometry; arc: THREE.BufferGeometry;
+} | null = null;
 /** The pictures, geometry and light every friend shares, made with the first friend and kept. */
 function sharedParts() {
   if (shared) return shared;
-  const picture = (parts, bubble) => { const c = canvasTexture(160, 160, drawIcon); c.redraw(parts, bubble); return c.map; };
+  const picture = (parts: Picture, bubble: boolean) => { const c = canvasTexture(160, 160, drawIcon); c.redraw(parts, bubble); return c.map; };
   const icons = Object.fromEntries(Object.entries(EMOTES).map(([kind, e]) => [kind, picture(e.icon, true)]));
   const glow = canvasTexture(64, 64, (ctx) => {
     const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -470,10 +475,10 @@ function sharedParts() {
   glow.redraw();
   const marker = canvasTexture(96, 128, (ctx) => {
     // A white gem over a chevron, tinted by the material; the ink stays ink.
-    const gem = (r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(48, 46 - r); ctx.lineTo(48 + r * 0.86, 46); ctx.lineTo(48, 46 + r); ctx.lineTo(48 - r * 0.86, 46); ctx.closePath(); ctx.fill(); };
+    const gem = (r: number, fill: string) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(48, 46 - r); ctx.lineTo(48 + r * 0.86, 46); ctx.lineTo(48, 46 + r); ctx.lineTo(48 - r * 0.86, 46); ctx.closePath(); ctx.fill(); };
     gem(45, INK); gem(31, '#FFFFFF');
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for (const [w, c] of [[24, INK], [10, '#FFFFFF']]) {
+    for (const [w, c] of [[24, INK], [10, '#FFFFFF']] as const) {
       ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(26, 96); ctx.lineTo(48, 114); ctx.lineTo(70, 96); ctx.stroke();
     }
   });
@@ -493,8 +498,8 @@ function sharedParts() {
   return shared;
 }
 
-const SPELL = { fireball: MAGIC.fire, iceball: MAGIC.ice, lightning: MAGIC.lightning, arcane: MAGIC.arcane, fire: MAGIC.fire, ice: MAGIC.ice };
-const spellHex = (spell) => (Object.hasOwn(SPELL, spell) ? SPELL[spell] : MAGIC.default);
+const SPELL: Readonly<Record<string, string>> = { fireball: MAGIC.fire, iceball: MAGIC.ice, lightning: MAGIC.lightning, arcane: MAGIC.arcane, fire: MAGIC.fire, ice: MAGIC.ice };
+const spellHex = (spell: string | null) => (spell && Object.hasOwn(SPELL, spell) ? SPELL[spell] : MAGIC.default);
 
 const _cam = new THREE.Vector3();
 const _q = new THREE.Quaternion();
@@ -502,8 +507,9 @@ const _to = new THREE.Vector3();
 const _p = new THREE.Vector3();
 const _danger = new THREE.Color(UI.color.danger);
 
+type Quad = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 /** A quad over the world: drawn last, through whatever stands before it, so a friend is found behind a hill. */
-const Over = React.forwardRef(function Over({ geometry, map = null, color = '#ffffff', order = 0, visible = true, ...props }, ref) {
+const Over = React.forwardRef<Quad, ThreeElements['mesh'] & { map?: THREE.Texture | null; color?: string; order?: number }>(function Over({ geometry, map = null, color = '#ffffff', order = 0, visible = true, ...props }, ref) {
   return (
     <mesh ref={ref} geometry={geometry} renderOrder={900 + order} visible={visible} {...props}>
       <meshBasicMaterial map={map} color={color} transparent depthTest={false} depthWrite={false} fog={false} />
@@ -511,7 +517,7 @@ const Over = React.forwardRef(function Over({ geometry, map = null, color = '#ff
   );
 });
 
-function Friend({ f }) {
+function Friend({ f }: { f: Known }) {
   const colour = colourHex(f.colour);
   const name = cleanName(f.name);
   const look = (name[0] * 7 + name[1]) % LOOKS;
@@ -519,12 +525,12 @@ function Friend({ f }) {
   const gltf = useHero(look);
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
-  const [element, setElement] = useState(null);
-  const beast = useMemo(() => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 }), []);
-  const root = useRef(null), body = useRef(null), arc = useRef(null), glow = useRef(null);
-  const tag = useRef(null), plate = useRef(null), bar = useRef(null), bubble = useRef(null), marker = useRef(null);
+  const [element, setElement] = useState<Element | null>(null);
+  const beast = useMemo((): BeastRead => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 }), []);
+  const root = useRef<THREE.Group>(null!), body = useRef<THREE.Group>(null!), arc = useRef<Quad>(null!), glow = useRef<Quad>(null!);
+  const tag = useRef<THREE.Group>(null!), plate = useRef<Quad>(null!), bar = useRef<Quad>(null!), bubble = useRef<Quad>(null!), marker = useRef<Quad>(null!);
   const label = useMemo(() => canvasTexture(TAG_W, TAG_H, drawTag), []);
-  const shown = useRef({ a: -1, b: -1, level: -1, locale: '', colour: '', emote: '', element: '', spell: '' });
+  const shown = useRef({ a: -1, b: -1, level: -1, locale: '', colour: '', emote: '', element: '' as string | null, spell: '' as string | null });
   const own = useMemo(() => new THREE.Color(colour), [colour]);
   const weapon = useCallback(() => f.weapon, [f]);
   const charged = useCallback(() => f.held === true, [f]);
@@ -554,7 +560,7 @@ function Friend({ f }) {
     root.current.rotation.y = num(f.yaw) + PI; // the camera looks down -Z, the body faces +Z
     root.current.visible = dist < DRAW_BODY_M;
 
-    const el = alive && Object.hasOwn(BEASTS, f.beast) ? f.beast : null;
+    const el = alive && isBeast(f.beast) ? f.beast : null;
     const form = el && BEASTS[el];
     if (el !== s.element) { s.element = el; beast.deed.bornAt = now; setElement(el); }
     body.current.visible = built && !!hero && !form && m.sunk < 0.999;
@@ -596,20 +602,20 @@ function Friend({ f }) {
     // One soft light: a downed friend's place, a beast's heart, or the spell in the hand.
     const g = glow.current;
     const ghost = m.sunk;
-    g.visible = root.current.visible && (ghost > 0.01 || !!form || (hero && m.cast > 0.01));
+    g.visible = root.current.visible && (ghost > 0.01 || !!form || (!!hero && m.cast > 0.01));
     if (g.visible) {
       const pulse = 1 + 0.12 * sin(now * 0.003);
       if (ghost > 0.01) {
         g.position.set(x, feet + 0.45 + 0.06 * sin(now * 0.0016), z);
         g.material.color.copy(own); g.material.opacity = 0.75 * ghost; g.scale.setScalar(1.5 * pulse);
         s.spell = '';
-      } else if (form) {
+      } else if (el && form) {
         const [cx, cy, cz] = form.heart;
         _p.set(cx, cy + beastLift(el), cz).applyAxisAngle(THREE.Object3D.DEFAULT_UP, root.current.rotation.y);
         g.position.set(x + _p.x, feet + _p.y, z + _p.z);
         if (s.spell !== f.beast) { s.spell = f.beast; g.material.color.set(ELEMENT_COLOR[el].glow).multiplyScalar(1.6); }
         g.material.opacity = 0.22 + 0.5 * m.cast; g.scale.setScalar(form.height * 1.6 * pulse * (1 + 0.5 * m.cast));
-      } else {
+      } else if (hero) {
         root.current.updateMatrixWorld();
         g.position.set(0, -0.12, 0.05).applyMatrix4(hero.palm.matrixWorld);
         if (s.spell !== f.spell) { s.spell = f.spell; g.material.color.set(spellHex(f.spell)).multiplyScalar(1.4); }
@@ -645,13 +651,14 @@ function Friend({ f }) {
       bar.current.material.opacity = seen;
 
       const e = f.emote;
-      const at = e && Object.hasOwn(EMOTES, e.kind) ? since(e.at, now) * 1000 : Infinity;
-      const says = at >= 0 && at < EMOTE_MS && alive;
+      const kind = e && Object.hasOwn(EMOTES, e.kind) ? e.kind as EmoteKind : null;
+      const at = e && kind ? since(e.at, now) * 1000 : Infinity;
+      const says = !!kind && at >= 0 && at < EMOTE_MS && alive;
       const asleep = !says && m.away > 0.5;
       bubble.current.visible = says || asleep;
       if (bubble.current.visible) {
-        const picture = says ? e.kind : 'asleep';
-        if (s.emote !== picture) { s.emote = picture; bubble.current.material.map = says ? parts.icons[e.kind] : parts.asleep; }
+        const picture = says ? kind : 'asleep';
+        if (s.emote !== picture) { s.emote = picture; bubble.current.material.map = says ? parts.icons[kind] : parts.asleep; }
         const k = clamp01(at / 200);
         const pop = says ? (1 + 1.1 * (1 - k) * k * 2) * ease(k * 1.6) : 0.62;
         bubble.current.scale.setScalar(max(0.01, 0.86 * pop));
@@ -711,7 +718,7 @@ function Friend({ f }) {
  * Every friend in the world. `friends` returns the session's live records; `version` is a number that changes when one
  * joins or leaves, or changes name or colour, and is the only thing that renders React again.
  */
-function Friends({ friends }) {
+function Friends({ friends }: { friends?: () => readonly Known[]; version: unknown }) {
   const list = friends?.() ?? [];
   return <group name="friends">{list.map((f) => (f ? <Friend key={f.id} f={f} /> : null))}</group>;
 }

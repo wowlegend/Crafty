@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import DuskWarning from '../../src/ui/DuskWarning.jsx';
+import DuskWarning from '../../src/ui/DuskWarning.tsx';
 import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
 import { KEY_MAP } from '../../src/game/keyMap.js';
 import { STRINGS } from '../../src/i18n/strings.js';

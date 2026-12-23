@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { useGameSounds } from '../SoundManager';
-import { EVENTS, on } from '../game/eventBus.js';
+import { useGameSounds } from '../SoundManager.jsx';
+import { EVENTS, on } from '../game/eventBus.ts';
 
 /**
  * DayNightAudio — the one-shot audio for the day/night crossings: the siege horn at nightfall and the dawn chime at dawn.

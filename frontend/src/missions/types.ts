@@ -4,6 +4,7 @@ import type { Flat, Point } from '../types/place.ts';
 import type { makeRematches } from './rematch.ts';
 import type { castBuildRay } from '../world/buildRay.js';
 import type { GameMethods } from '../GameMethods.ts';
+import type { DenyKind } from '../ui/denyToast.ts';
 import type { missionKit } from './kit.ts';
 import type { Sunstone } from './sunstone.ts';
 
@@ -148,8 +149,8 @@ export interface MissionDeps<Game> {
   /** Takes a creature out of the world with no kill. */
   remove(mob: Mob): void;
   methods: Partial<typeof GameMethods>;
-  /** Tells the player why a press did nothing (ui/denyToast.js). */
-  deny?(reason: string): void;
+  /** Tells the player why a press did nothing (ui/denyToast.ts). */
+  deny?(reason: DenyKind): void;
 }
 
 /** What missions/kit.ts gives a mission's run. */

@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { useGameStore } from '../store/useGameStore';
-import { isCaptureMode } from '../devtest/captureMode';
-import { isDuskApproaching } from '../game/dayPhase';
-import { duskNotice } from '../game/ember.js';
-import { isTouchUIMode } from '../input/touchDevice';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { isCaptureMode } from '../devtest/captureMode.ts';
+import { isDuskApproaching } from '../game/dayPhase.js';
+import { duskNotice } from '../game/ember.ts';
+import { isTouchUIMode } from '../input/touchDevice.js';
 
 /**
  * DuskWarning — the actionable "night is coming" pre-warning that completes the siege loop:

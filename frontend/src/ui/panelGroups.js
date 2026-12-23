@@ -3,7 +3,7 @@
 // the panel that was there before, opened through its own flag, so every reader of those flags (the key gate, the
 // pause-on-unlock, the resume overlay, the canvas pace: ui/panelState.js) keeps working; a group is open when any of its
 // tabs is, and a strip of tabs above it switches between them.
-import { PANEL_FLAGS } from './panelState.js';
+import { PANEL_FLAGS } from './panelState.ts';
 
 /** Each group's tabs, in strip order. `flag` is the panel flag the tab opens. */
 export const PANEL_GROUPS = Object.freeze({
