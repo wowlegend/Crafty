@@ -1,0 +1,27 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   first fight (32 s played in 7 s) {"weapon":"Reaver"} {"steps":956,"swings":19,"casts":11,"dodges":7,"roars":1,"jumps":4,"metres":179}
+ok   first errand (2 s played in 0 s) {"level":3,"coins":72,"at":"10","left":18} {"steps":73,"metres":25}
+ok   mine and forge (11 s played in 2 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Reaver"} {"steps":327,"jumps":1,"metres":52}
+ok   watchtower (22 s played in 3 s) {"metres":180,"steps":521,"health":245} {"steps":675,"metres":214}
+ok   first night (201 s played in 28 s) {"night":1,"level":6,"flameLow":0.75,"lit":true} {"steps":6097,"swings":105,"casts":18,"dodges":25,"heavies":1,"roars":3,"jumps":8,"metres":563}
+ok   save and reload (21 s played in 8 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[8,9],"roseAt":[2,2],"coinsLost":0,"mobs":20} {"steps":104,"falls":1,"metres":3}
+       14s fell: {"at":[8.1,53,8.9],"health":"0/285","alive":false,"level":6,"coins":250,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+STOP shrine (264 s played in 32 s) {} {"steps":8001,"swings":72,"casts":26,"dodges":22,"roars":5,"jumps":2,"metres":633}
+::error title=The robot stopped at "shrine" (keys)::four holds and the shrine is still dark | {"at":[38.6,98.9,-103.4],"health":"325/325","alive":true,"level":8,"coins":419,"day":true,"night":1,"story":{"index":3,"accepted":true,"done":false},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":true,"best":7,"run":{"id":1798040189,"wave":7,"phase":"rest"}},"foes":[],"panel":[]}
+ok   bell (102 s played in 18 s) {"walked":137,"level":7,"picks":3,"falls":0} {"steps":3090,"swings":4,"casts":3,"jumps":13,"metres":338}
+       15s walked 137 m to the bell
+ok   mirror (90 s played in 15 s) {"walked":171,"level":7,"falls":0} {"steps":2737,"swings":23,"casts":4,"dodges":3,"heavies":1,"jumps":32,"metres":506}
+       175s walked 171 m to the mirror
+ok   pup (198 s played in 36 s) {"metres":512,"rode":457,"rodeFor":26} {"steps":5987,"swings":111,"casts":28,"dodges":31,"heavies":1,"roars":3,"jumps":23,"metres":1689}
+ok   tower (114 s played in 18 s) {"walked":402,"level":9,"falls":0} {"steps":3452,"swings":6,"casts":2,"heavies":1,"jumps":9,"metres":590}
+       462s walked 402 m to the tower
+STOP captain (71 s played in 12 s) {} {"steps":2142,"swings":5,"casts":4,"dodges":2,"roars":3,"jumps":10,"metres":502}
+       617s talking to the merchant opened showTradingInterface
+       619s talking to the merchant opened showTradingInterface
+       621s talking to the merchant opened showTradingInterface
+       623s talking to the merchant opened showTradingInterface
+::error title=The robot stopped at "captain" (keys)::talked to the merchant six times without the captain errand | {"at":[-12,53.7,-7.3],"health":"345/345","alive":true,"level":9,"coins":1288,"day":true,"night":2,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   dragon (144 s played in 24 s) {"tries":1,"level":9,"weapon":"Reaver"} {"steps":4373,"swings":112,"casts":12,"dodges":9,"heavies":1,"roars":1,"jumps":6,"metres":1224}
+
+robot (keys): 13 of 15 legs, 21 min of play in 3.4 min; stopped at "shrine", "captain"

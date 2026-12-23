@@ -1,0 +1,328 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 13,
+ "of": 15,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 3.468,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver"
+   },
+   "game": 31.548,
+   "real": 6.772899999999995,
+   "did": {
+    "steps": 956,
+    "swings": 19,
+    "casts": 11,
+    "dodges": 7,
+    "roars": 1,
+    "jumps": 4,
+    "metres": 179
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 72,
+    "at": "10",
+    "left": 18
+   },
+   "game": 2.409,
+   "real": 0.40529999999998834,
+   "did": {
+    "steps": 73,
+    "metres": 25
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Reaver"
+   },
+   "game": 10.791,
+   "real": 1.5324000000000233,
+   "did": {
+    "steps": 327,
+    "jumps": 1,
+    "metres": 52
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 180,
+    "steps": 521,
+    "health": 245
+   },
+   "game": 22.275,
+   "real": 3.2066000000000057,
+   "did": {
+    "steps": 675,
+    "metres": 214
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-keys.jpg"
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 0.75,
+    "lit": true
+   },
+   "game": 201.201,
+   "real": 27.503899999999994,
+   "did": {
+    "steps": 6097,
+    "swings": 105,
+    "casts": 18,
+    "dodges": 25,
+    "heavies": 1,
+    "roars": 3,
+    "jumps": 8,
+    "metres": 563
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-night-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 8.161,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save-and-reload-keys.jpg"
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     8,
+     9
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 20
+   },
+   "game": 3.432,
+   "real": 0.6694000000000233,
+   "did": {
+    "steps": 104,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "14s fell: {\"at\":[8.1,53,8.9],\"health\":\"0/285\",\"alive\":false,\"level\":6,\"coins\":250,\"day\":true,\"night\":1,\"story\":{\"index\":3,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/death-keys.jpg"
+  },
+  {
+   "name": "shrine",
+   "ok": false,
+   "error": "four holds and the shrine is still dark | {\"at\":[38.6,98.9,-103.4],\"health\":\"325/325\",\"alive\":true,\"level\":8,\"coins\":419,\"day\":true,\"night\":1,\"story\":{\"index\":3,\"accepted\":true,\"done\":false},\"missionHere\":\"rift\",\"goal\":null,\"record\":{\"heard\":true,\"seen\":true,\"best\":7,\"run\":{\"id\":1798040189,\"wave\":7,\"phase\":\"rest\"}},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 264.033,
+   "real": 31.728900000000024,
+   "did": {
+    "steps": 8001,
+    "swings": 72,
+    "casts": 26,
+    "dodges": 22,
+    "roars": 5,
+    "jumps": 2,
+    "metres": 633
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/shrine-keys.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 137,
+    "level": 7,
+    "picks": 3,
+    "falls": 0
+   },
+   "game": 101.97,
+   "real": 17.896900000000024,
+   "did": {
+    "steps": 3090,
+    "swings": 4,
+    "casts": 3,
+    "jumps": 13,
+    "metres": 338
+   },
+   "said": [
+    "15s walked 137 m to the bell"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/bell-keys.jpg"
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 171,
+    "level": 7,
+    "falls": 0
+   },
+   "game": 90.321,
+   "real": 14.828799999999989,
+   "did": {
+    "steps": 2737,
+    "swings": 23,
+    "casts": 4,
+    "dodges": 3,
+    "heavies": 1,
+    "jumps": 32,
+    "metres": 506
+   },
+   "said": [
+    "175s walked 171 m to the mirror"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mirror-keys.jpg"
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 512,
+    "rode": 457,
+    "rodeFor": 26
+   },
+   "game": 197.571,
+   "real": 35.94,
+   "did": {
+    "steps": 5987,
+    "swings": 111,
+    "casts": 28,
+    "dodges": 31,
+    "heavies": 1,
+    "roars": 3,
+    "jumps": 23,
+    "metres": 1689
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/pup-keys.jpg"
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 402,
+    "level": 9,
+    "falls": 0
+   },
+   "game": 113.91600000000005,
+   "real": 17.89970000000001,
+   "did": {
+    "steps": 3452,
+    "swings": 6,
+    "casts": 2,
+    "heavies": 1,
+    "jumps": 9,
+    "metres": 590
+   },
+   "said": [
+    "462s walked 402 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/tower-keys.jpg"
+  },
+  {
+   "name": "captain",
+   "ok": false,
+   "error": "talked to the merchant six times without the captain errand | {\"at\":[-12,53.7,-7.3],\"health\":\"345/345\",\"alive\":true,\"level\":9,\"coins\":1288,\"day\":true,\"night\":2,\"story\":{\"index\":3,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 70.686,
+   "real": 12.028599999999976,
+   "did": {
+    "steps": 2142,
+    "swings": 5,
+    "casts": 4,
+    "dodges": 2,
+    "roars": 3,
+    "jumps": 10,
+    "metres": 502
+   },
+   "said": [
+    "617s talking to the merchant opened showTradingInterface",
+    "619s talking to the merchant opened showTradingInterface",
+    "621s talking to the merchant opened showTradingInterface",
+    "623s talking to the merchant opened showTradingInterface"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/captain-keys.jpg"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 9,
+    "weapon": "Reaver"
+   },
+   "game": 144.309,
+   "real": 23.65229999999999,
+   "did": {
+    "steps": 4373,
+    "swings": 112,
+    "casts": 12,
+    "dodges": 9,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 6,
+    "metres": 1224
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/dragon-keys.jpg"
+  }
+ ]
+}
