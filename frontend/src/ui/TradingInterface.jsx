@@ -50,17 +50,17 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
   ];
 
   return (
-    <Modal className="fixed inset-0 z-modal flex items-center justify-center bg-ink/75" label={villager?.npcName || t('trade.merchant')} onClose={onClose}>
+    <Modal className="fixed inset-0 z-modal flex items-center justify-center p-3 bg-ink/75" label={villager?.npcName || t('trade.merchant')} onClose={onClose}>
       <m.div
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.9, y: 20 }}
         onClick={e => e.stopPropagation()}
-        className="w-full max-w-lg"
+        className="w-full max-w-lg max-h-full flex flex-col"
       >
-        <Panel variant="raise" className="relative overflow-hidden p-0">
+        <Panel variant="raise" className="relative min-h-0 flex flex-col overflow-hidden p-0">
           {/* Header */}
-          <div className="flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
+          <div className="flex-none flex items-center justify-between px-5 py-4 bg-panel-raise border-b-chrome border-ink">
             <div className="flex items-center gap-3">
               <Icon name="coins" size={22} className="text-accent" />
               <h2 className="font-display text-xl tracking-wide text-accent uppercase">
@@ -72,7 +72,7 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
             </Button>
           </div>
 
-          <div className="p-5">
+          <div className="p-5 min-h-0 overflow-y-auto">
             {/* Resources Panel */}
             <Panel variant="inset" className="p-3 mb-4 flex items-center justify-center gap-1.5 text-xs">
               <Icon name="coins" size={14} className="text-accent" />
