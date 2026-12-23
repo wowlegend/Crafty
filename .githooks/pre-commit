@@ -1,18 +1,30 @@
 #!/bin/sh
-# Lint what is staged and run the unit tests that import it. Everything else is CI's (.github/workflows/ci.yml).
+# Seconds, or it gets skipped: lint what is staged, and run the tests that sit beside it or import it by name. A module half
+# the suite imports is left to CI (.github/workflows/ci.yml), which runs every test in minutes on its own machines.
 set -u
 ROOT=$(git rev-parse --show-toplevel) || exit 1
 GUARD="$HOME/Code/Agentic-Brain/hooks/git-attribution-guard.sh"
 if [ -x "$GUARD" ]; then GIT_HOOK_NAME=pre-commit "$GUARD" || exit 1; fi
+# A merge's files were tested where they came from.
+[ -f "$(git rev-parse --git-path MERGE_HEAD)" ] && MERGING=1 || MERGING=
 FILES=$(git diff --cached --name-only --relative=frontend/ --diff-filter=ACMR | grep -E '\.(js|jsx|mjs)$')
-# In a merge, only what differs from both sides is new here: the resolved conflicts.
-if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
-  THEIRS=$(git diff --cached --name-only --relative=frontend/ --diff-filter=ACMR MERGE_HEAD)
-  FILES=$(for f in $FILES; do echo "$THEIRS" | grep -qxF "$f" && echo "$f"; done)
-fi
 [ -z "$FILES" ] && exit 0
 cd "$ROOT/frontend" || exit 1
 # A hook's GIT_DIR must not reach a test that makes a throwaway repository.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 npx eslint --no-warn-ignored $FILES || exit 1
-npx vitest related --run --passWithNoTests --reporter=dot $FILES
+[ -n "$MERGING" ] && exit 0
+TESTS=$(for f in $FILES; do
+  case $f in
+    *.test.js | *.test.jsx) echo "$f" ;;
+    *) b=$(basename "$f" | sed 's/\.[a-z]*$//'); git grep -lE "/$b(\.jsx?|\.mjs)?['\"]" -- '*.test.js' '*.test.jsx' ;;
+  esac
+done | sort -u)
+N=$(printf '%s\n' "$TESTS" | grep -c .)
+[ "$N" -eq 0 ] && exit 0
+if [ "$N" -gt 40 ]; then
+  TESTS=$(printf '%s\n' $FILES | grep '\.test\.jsx\?$')
+  echo "pre-commit: $N tests import these files; CI runs them. Here: ${TESTS:-none}"
+  [ -z "$TESTS" ] && exit 0
+fi
+npx vitest run --reporter=dot $TESTS
