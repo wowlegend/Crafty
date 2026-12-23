@@ -2,7 +2,7 @@
 // alone, so without this a felled wood stood again and a dug pit closed as soon as the player walked away. The far-land
 // worker (world/farLand.worker.ts) keeps one of these and asks it as it plants and maps. Pure.
 import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
-import { BLOCK_ID } from './blockIds.ts';
+import { trunkLeft } from './treeCut.ts';
 import { treeCells, type TreeKind } from './treePlanting.ts';
 
 /** A cell a player changed: 0 where they left air, null where it is as it was made again. */
@@ -10,22 +10,12 @@ export type FarEdit = [x: number, y: number, z: number, block: number | null];
 /** The block an edit left in a cell, undefined where nobody touched it. */
 export type EditAt = (x: number, y: number, z: number) => number | undefined;
 
-const WOOD = BLOCK_ID.wood, GREAT_STANDS = 0.7;
-
-/** Whether a tree rooted on (x, z), its ground's top cell at `surfaceY`, still stands: treeSpots.ts treeStands, told from
- *  the edits. `roll` is the draw its height came from. A tree is only ever the cells of its own chunk. */
+/** Whether a tree rooted on (x, z), its ground's top cell at `surfaceY`, is down: the terrain worker's rule (world/treeCut.ts), told
+ *  from the edits. `roll` is the draw its height came from. A tree is only ever the cells of its own chunk. */
 export function treeFelled(edit: EditAt, kind: TreeKind, roll: number, x: number, surfaceY: number, z: number) {
-  const { trunk, leaves } = treeCells(kind, roll);
-  const cx = chunkOf(x), cz = chunkOf(z);
-  let cut = 0, bare = 0, grown = 0;
-  for (const [dx, dy, dz] of trunk) if ((edit(x + dx, surfaceY + dy, z + dz) ?? WOOD) !== WOOD) cut += 1;
-  if (cut > (kind === 'great' ? trunk.length * (1 - GREAT_STANDS) : 0)) return true;
-  for (const [dx, dy, dz] of leaves) {
-    if (chunkOf(x + dx) !== cx || chunkOf(z + dz) !== cz) continue;
-    grown += 1;
-    if (edit(x + dx, surfaceY + dy, z + dz) !== undefined) bare += 1;
-  }
-  return bare * 2 > grown;
+  const { trunk } = treeCells(kind, roll);
+  const cell = (i: number) => { const [dx, dy, dz] = trunk[i]; return edit(x + dx, surfaceY + dy, z + dz); };
+  return trunkLeft(trunk.length, (i) => trunk[i][1] - 1, (i) => cell(i) !== undefined, edit(x, surfaceY, z) === 0) !== 'whole';
 }
 
 /** A column dug down: how many metres its ground sank. */
