@@ -147,6 +147,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   stones: ReturnType<typeof makeRematches>['stones'];
   mark(): CompassMark | null;
   road(): { id: string; at: CompassMark | null } | null;
+  /** The middles of the places whose missions are done. */
+  mended(): Flat[];
   aimsPast(at: Point, dir: Point, hit: BuildHit, blocks?: PlacedBlocks | null): boolean;
   /** The packed sand that falls with `cell`, itself first. */
   softCells(cell: Point, blocks?: PlacedBlocks | null): Point[];

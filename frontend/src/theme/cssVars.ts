@@ -35,6 +35,7 @@ const COLOR_VARS = {
   '--ui-line': C.line,
   '--ui-line-raise': C.lineRaise,
   '--ui-magic': C.magic,
+  '--ui-mended': C.mended,
   '--ui-danger': C.danger,
   '--ui-success': C.success,
   '--ui-warn': C.warn,

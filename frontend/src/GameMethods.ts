@@ -65,6 +65,8 @@ interface Methods {
   mission: MissionDoor;
   /** A blow of the player's own landed: once a swing, on the first it reached (missions/rift/run.ts). */
   blowLanded(mob: Mob): void;
+  /** A thing picked up in the Ember Rift, told with the rest of its wave (missions/rift/run.ts). */
+  riftLoot(item: string): void;
   hasPower(name: Power): boolean;
 
   // ship/ship.ts

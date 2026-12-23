@@ -19,7 +19,7 @@
 import type { Point } from '../types/place.ts';
 
 /** What lies on the ground to be picked up: an XP orb or a drop (ecs/entity.ts). */
-interface Pickup { age: number; position: Point; velocity: Point }
+interface Pickup { age: number; position: Point; velocity: Point; /** It flies to the player from wherever it lies (the Ember Rift, between waves). */ called?: boolean }
 export interface Step { readonly collected: boolean; readonly expired?: boolean; /** It reached the ground this frame (night/spoils.ts, whose drops step themselves). */ readonly landed?: boolean }
 export interface StepCtx { playerPos: Point; groundYAt?: ((x: number, z: number, y: number) => number | null) | null }
 
@@ -78,9 +78,13 @@ export const cutXPOrbs = <P extends Lying>(entities: readonly P[], playerPos: Po
 /** The loot drops to cut past MAX_LOOT_DROPS, with what the cut does to each (see cutOverBound). */
 export const cutLootDrops = <P extends Lying>(entities: readonly P[], playerPos: Point) => cutOverBound(entities, MAX_LOOT_DROPS, playerPos, DROP_PARAMS.magnetRange);
 
+/** How fast a pickup that was called flies in, m/s. */
+const CALLED_PULL = 22;
+
 // Shared magnet-pickup step.
 function _stepMagnet(orb: Pickup, delta: number, ctx: StepCtx, { magnetRange, pullBase, pullFloor }: Magnet): Step {
   const p = orb.position, v = orb.velocity;
+  if (orb.called) { magnetRange = Infinity; pullFloor = CALLED_PULL; } // it comes from wherever it lies
   orb.age += delta;
   if (orb.age < 0.8) {
     // explosion phase: gravity + ground bounce (identical for both pickups)
