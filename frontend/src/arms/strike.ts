@@ -5,6 +5,7 @@
 // goes through GameMethods.damageMob or the store's damageBoss, so the riposte, the hitstop, the sparks, the kill and its
 // rewards are the ones every other hit gets.
 import type { Runs } from '../fight/playerFight.ts';
+import { thud } from '../fight/thuds.ts';
 import * as THREE from 'three';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { EntityId, Mob } from '../ecs/entity.ts';
@@ -364,7 +365,8 @@ function aim(reach: number) {
 
 const quakeOf = (s: Strike, radius: number) => radius * (s.moves.art === 'upheaval' ? 1.5 : 1);
 function showQuake(s: Strike, x: number, y: number, z: number, r: number) {
-  show('quake', 700, { x, y, z, r, color: s.moves.art === 'upheaval' ? '#FF7A2A' : '#E8DCC2', seed: Math.random() });
+  show('quake', 700, { x, y, z, r: r * 0.7, color: '#E8DCC2', seed: Math.random(), bare: true });
+  thud({ at: { x, y, z }, weight: 3, rolls: r, hot: s.moves.art === 'upheaval' });
   useGameStore.getState().playSpatialSound?.('slam', [x, y, z], 1.3, 40);
 }
 

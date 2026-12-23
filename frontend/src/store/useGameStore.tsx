@@ -43,7 +43,7 @@ import { playerPoint } from '../game/playerPoint.ts';
 import { hurtStopMs } from '../game/hurtFeel.ts';
 import { stackHitstop } from '../game/hitstop.ts';
 import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.ts';
-import { STARTING_BAG } from '../game/startingBag.ts';
+import { STARTING_BAG, STARTING_BLADE } from '../game/startingBag.ts';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.ts';
 import { voxelIndex } from '../world/chunkLayout.ts';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.ts';
@@ -342,7 +342,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         head: null,
         chest: null,
         boots: null,
-        weapon: null,
+        weapon: STARTING_BLADE,
         offhand: null,
         relic: null
     },
