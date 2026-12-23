@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { headway, newHull, SAIL, stepSail, type HelmKeys, type Hull, type News, type Waters } from './sail.ts';
-import { DRAFT } from './shipShape.ts';
+import { DRAFT } from './shipShape.js';
 
 /** She must answer the wheel at once, never be lost to a shore, and be steady enough to stand on. */
 const FLAT: Waters = { face: () => 28, depth: () => 20 };

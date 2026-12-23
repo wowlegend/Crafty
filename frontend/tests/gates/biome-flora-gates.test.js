@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BIOMES } from '../../src/world/biomeTable.ts';
+import { BIOMES } from '../../src/world/biomeTable.js';
 
 /**
  * Phase B M1 — biome-flora wiring: the foliage decorator branches on the biome's `flora` kind, not just

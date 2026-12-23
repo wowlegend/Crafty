@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore';
-import { damageArgsForAttack, mobLockoutKey } from '../../src/game/mobDamage.ts';
+import { damageArgsForAttack, mobLockoutKey } from '../../src/game/mobDamage.js';
 
 /**
  * C1/Q21 — A PACK MUST OUT-DAMAGE A SINGLE ATTACKER. The gate the fix never got.

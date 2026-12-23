@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { LOOT_TABLES, CHEST_LOOT } from '../../src/data/lootTables.ts';
-import { MOB_TYPES } from '../../src/game/mobTypes.ts';
+import { LOOT_TABLES, CHEST_LOOT } from '../../src/data/lootTables.js';
+import { MOB_TYPES } from '../../src/game/mobTypes.js';
 import { NAME_TO_ID } from '../../src/data/items.js';
 
 // Loot-coverage gate (content-coherence, 2026-06-14). The kill -> loot -> reward loop is

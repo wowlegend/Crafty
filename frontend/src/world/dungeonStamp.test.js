@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
   stampChunkRadius, blueprintHalfExtent, isDungeonChunk, dungeonSiteNear, roomOverlapsHome, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y,
   DUNGEON_HALF_EXTENT,
-} from './dungeonStamp.ts';
-import { HEARTH_RADIUS, HUB_PAD } from './homeAnchor.ts';
-import { HUB_BUILDINGS } from './hubLayout.ts';
+} from './dungeonStamp.js';
+import { HEARTH_RADIUS, HUB_PAD } from './homeAnchor.js';
+import { HUB_BUILDINGS } from './hubLayout.js';
 
 const CHUNK = 16;
 const CENTRE = 8;

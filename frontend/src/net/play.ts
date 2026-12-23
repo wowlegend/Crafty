@@ -4,11 +4,11 @@
 // one, to the host (docs/superpowers/decisions.d/2026-12-23-coop-shape.md). Twenty times a second each side sends a state
 // packet (net/codec.js) that may be lost; everything that must arrive goes over the other channel as JSON, routed by its
 // `t` to the world (net/worldSync.js), the mobs (net/mobSync.js) or here.
-import { travelPose } from '../travel/travel.ts';
+import { travelPose } from '../travel/travel.js';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { deeds } from '../game/playerDeeds.ts';
-import { BEAST_FORMS } from '../game/beasts.ts';
-import { getItemSlot } from '../game/equipment.ts';
+import { deeds } from '../game/playerDeeds.js';
+import { BEAST_FORMS } from '../game/beasts.js';
+import { getItemSlot } from '../game/equipment.js';
 import type { Triple } from '../types/place.ts';
 import { encodeState, decodeState, mobRoom, newer, P } from './codec.ts';
 import type { BossState, PlayerState } from './codec.ts';
@@ -20,8 +20,8 @@ import { me, setFriends } from './players.ts';
 import type { Player } from './players.ts';
 import { net, setNetRole } from './role.ts';
 import { dragonFeed } from './dragonFeed.ts';
-import { bossCombat } from '../game/bossCombat.ts';
-import { worldNow } from '../game/worldClock.ts';
+import { bossCombat } from '../game/bossCombat.js';
+import { worldNow } from '../game/worldClock.js';
 import { createMobSync } from './mobSync.ts';
 import { createPartySync } from './partySync.ts';
 import { createDuelRun } from './duelRun.ts';

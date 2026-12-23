@@ -12,15 +12,15 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 //   - hearthFlame (full until H1 drains it), siege, dawnRush and startDawnRush(): never saved; a load resets them.
 // Mutation-proven in the commit that adds it (its Mutation-Proof trailer).
 // NOT CHECKED HERE: the readers (the units that build them), and the bus events at the same crossings (night-bus-gates).
-vi.mock('../../src/world/blockIds.ts', async (orig) => {
+vi.mock('../../src/world/blockIds.js', async (orig) => {
   const real = await orig();
   return { ...real, BLOCK_ID: Object.freeze({ ...real.BLOCK_ID, lantern: 16 }) };
 });
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { buildSaveData, PERSISTED_KEYS } = await import('../../src/game/saveSchema.ts');
-const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.ts');
-const { setActive } = await import('../../src/input/inputState.ts');
-const { HALF_CYCLE_UNITS } = await import('../../src/game/dayNight.ts');
+const { buildSaveData, PERSISTED_KEYS } = await import('../../src/game/saveSchema.js');
+const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.js');
+const { setActive } = await import('../../src/input/inputState.js');
+const { HALF_CYCLE_UNITS } = await import('../../src/game/dayNight.js');
 
 const INITIAL = useGameStore.getInitialState();
 const LANTERN = 16;

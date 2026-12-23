@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "src/workers/ai.worker.js!",
+    "src/workers/ai.worker.ts!",
     "src/world/terrain.worker.js!",
     "src/pwa/sw.js!",
     "api/coop.js!",
@@ -15,7 +15,7 @@
     "tests/_support/**/*.js",
     "!src/brand.js!",
     "!src/i18n/keyReachability.js!",
-    "!src/theme/contrast.js!",
+    "!src/theme/contrast.ts!",
     "!src/world/detile.ts!"
   ],
   "ignoreExportsUsedInFile": true,

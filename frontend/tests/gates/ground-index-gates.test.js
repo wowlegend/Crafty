@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
-import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.ts';
-import { generateMesh } from '../../src/world/mesher.ts';
-import { floorInColumn, columnFaces } from '../../src/game/mobFloor.ts';
-import { mobGridsAt } from '../../src/game/localPath.ts';
-import { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex, chunkOf } from '../../src/world/chunkLayout.ts';
-import { isDungeonChunk } from '../../src/world/dungeonStamp.ts';
+import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
+import { generateMesh } from '../../src/world/mesher.js';
+import { floorInColumn, columnFaces } from '../../src/game/mobFloor.js';
+import { mobGridsAt } from '../../src/game/localPath.js';
+import { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex, chunkOf } from '../../src/world/chunkLayout.js';
+import { isDungeonChunk } from '../../src/world/dungeonStamp.js';
 import { raycastFloor, raycastTop } from '../_support/rapierGroundProbes.js';
 
 /**

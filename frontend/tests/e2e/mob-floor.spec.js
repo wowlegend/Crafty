@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
-import { SEA_LEVEL } from '../../src/world/oceanProfile.ts';
+import { SEA_LEVEL } from '../../src/world/oceanProfile.js';
 import { BURST_M, flown, stoppedShort } from './_spellEnd.js';
 import { MIN_UNDER, TEST_BUDGET_MS, colOf, floorEvidence, watchUntilEvidence } from './_floorSamples.js';
 

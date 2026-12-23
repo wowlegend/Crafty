@@ -2,7 +2,7 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { ZH_STRINGS } from '../../src/i18n/zhStrings.js';
-import { HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.ts';
+import { HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../../src/game/dayNight.js';
 import { installPageProgress, pageTicks } from './_pageProgress.js';
 
 // Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).

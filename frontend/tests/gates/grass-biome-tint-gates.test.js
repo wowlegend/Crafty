@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { columnTops, GRASS_CODE } from '../../src/world/grassField.js';
 import { meadowClumps } from '../../src/world/meadow.js';
-import { biomeTintTable, BIOME_ID, BIOME_NAMES, BIOME_TINT_STRENGTH, BIOME_TINT } from '../../src/world/biomeTable.ts';
+import { biomeTintTable, BIOME_ID, BIOME_NAMES, BIOME_TINT_STRENGTH, BIOME_TINT } from '../../src/world/biomeTable.js';
 
 /**
  * Q14 — the meadow's clumps take their biome hue from the SAME table as the ground beneath them.

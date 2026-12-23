@@ -6,7 +6,7 @@ paths:
   - "frontend/src/HUD.jsx"
   - "frontend/src/InputManager.jsx"
   - "frontend/src/MenuSystem.jsx"
-  - "frontend/src/game/keyMap.js"
+  - "frontend/src/game/keyMap.ts"
   - "frontend/src/input/**"
   - "frontend/src/ui/panelState.ts"
   - "frontend/src/ui/TouchControls.jsx"

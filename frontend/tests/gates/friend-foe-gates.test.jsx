@@ -10,7 +10,7 @@ import { MOB_TYPES } from '../../src/game/mobTypes';
 import { solveChainTargets } from '../../src/game/chainLightning';
 import { isProtected, isAutoTargetable, canPlayerDamage } from '../../src/combat/targeting';
 import { useGameStore } from '../../src/store/useGameStore';
-import { useEmberAccrual } from '../../src/world/accrualHooks.ts';
+import { useEmberAccrual } from '../../src/world/accrualHooks';
 import { useQuestSystem } from '../../src/QuestSystem';
 
 // B1 — FRIEND/FOE. The 18-domain review's #1 CRITICAL: the player could permanently kill all four hub

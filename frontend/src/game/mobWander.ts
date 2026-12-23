@@ -1,5 +1,5 @@
 import type { EntityId } from '../ecs/entity.ts';
-import { makeSeededRandom } from './seededRandom.ts';
+import { makeSeededRandom } from './seededRandom.js';
 
 /**
  * mobWander.js — the idle wander re-roll, as a pure function.

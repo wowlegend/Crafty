@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateMesh } from '../../src/world/mesher.ts';
+import { generateMesh } from '../../src/world/mesher.js';
 
 /**
  * W2-T2: THE MESHER MUST NOT EMIT WATER FACES — Ocean.jsx owns water.

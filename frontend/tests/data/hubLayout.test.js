@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { HUB_BUILDINGS, HUB_NPC_ANCHORS } from '../../src/world/hubLayout.ts';
-import { HEARTH_RADIUS } from '../../src/world/homeAnchor.ts';
+import { HUB_BUILDINGS, HUB_NPC_ANCHORS } from '../../src/world/hubLayout.js';
+import { HEARTH_RADIUS } from '../../src/world/homeAnchor.js';
 
 describe('hub layout', () => {
   it('defines 3-4 buildings (forge, stall, watchtower) with kind + position + a footprint', () => {

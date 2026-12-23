@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import * as W from 'three/webgpu';
-import { BLOCK_ID } from '../../src/world/blockIds.ts';
+import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { FACE_ROLE, faceLayer, faceLayerTable } from '../../src/world/materialGrammar.js';
 import {
   SMOOTH_SHARPNESS, SMOOTH_SKIP, SMOOTH_MACRO_SHARE, smoothWeightsOf, smoothLayersOf, smoothSurfaceGlsl, smoothMacroUv,
-} from '../../src/world/smoothSurface.ts';
+} from '../../src/world/smoothSurface.js';
 import { sharedVoxelTextures } from '../../src/world/proceduralTextures.js';
 import { TILE_TEXELS } from '../../src/world/materialGrammar.js';
 import { terrainMaterial } from '../../src/world/terrainMaterial.js';

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { steadyNoise } from './noise.ts';
+import { steadyNoise } from './noise.js';
 
 it('noise that loops is as loud at its end as at its start: a fading buffer pulsed every two seconds', () => {
   const data = [];

@@ -5,13 +5,13 @@ import { useGameStore } from '../../src/store/useGameStore';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { writeWorld } from '../../src/game/worldSaves.js';
 import { ContextLossPanel } from '../../src/ui/ContextLossPanel.jsx';
-import { recoverFromContextLoss, whenDrawnAgain, onContextLost, onContextRestored } from '../../src/game/contextRecovery.ts';
+import { recoverFromContextLoss, whenDrawnAgain, onContextLost, onContextRestored } from '../../src/game/contextRecovery.js';
 import { bootWorld, takeBootNote, BOOT_NOTE_KEY } from '../../src/game/worldBoot.js';
 import { listWorlds, readWorld } from '../../src/game/worldSaves.js';
 import { shadowWorldEpoch } from '../../src/render/shadowSchedule.js';
-import { resolveResumeSpawn, RESUME_PROBE_MAX_SEC, SPAWN_PROBE_MAX_SEC } from '../../src/game/spawnPlacement.ts';
-import { voxelIndex } from '../../src/world/chunkLayout.ts';
-import { DEEP_FLOOR } from '../../src/world/oceanProfile.ts';
+import { resolveResumeSpawn, RESUME_PROBE_MAX_SEC, SPAWN_PROBE_MAX_SEC } from '../../src/game/spawnPlacement.js';
+import { voxelIndex } from '../../src/world/chunkLayout.js';
+import { DEEP_FLOOR } from '../../src/world/oceanProfile.js';
 
 /**
  * A LOST WEBGL CONTEXT HAS A WAY BACK (plan 2026-10-27-crafty-steady-cool, item e; masterpiece 0f).

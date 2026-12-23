@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { blightHeartSite, BLIGHT_RADIUS } from './blightHeart.ts';
+import { blightHeartSite, BLIGHT_RADIUS } from './blightHeart.js';
 
 describe('blightHeart site + chunk', () => {
   it('the site sits at >= BLIGHT_RADIUS on the NE diagonal', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyCaveCA, NEIGHBOURHOOD, CARVE_AT_OR_BELOW, FILL_AT_OR_ABOVE } from './caveCA.ts';
+import { applyCaveCA, NEIGHBOURHOOD, CARVE_AT_OR_BELOW, FILL_AT_OR_ABOVE } from './caveCA.js';
 
 // CAVES WALLED OFF AT EVERY 16-BLOCK SEAM.
 //

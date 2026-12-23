@@ -3,13 +3,13 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { youngBytesPerCall, NO_ALLOCATION_BYTES } from './_youngGrowth.js';
 import { chargePose, swingPose, castPose } from '../../src/render/handPose.js';
-import { playerSensePoint } from '../../src/systems/playerSensePoint.ts';
-import { stanceFrame } from '../../src/game/combatStance.ts';
-import { stance } from '../../src/game/stanceState.ts';
+import { playerSensePoint } from '../../src/systems/playerSensePoint.js';
+import { stanceFrame } from '../../src/game/combatStance.js';
+import { stance } from '../../src/game/stanceState.js';
 import { useGameStore } from '../../src/store/useGameStore';
-import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
-import { stepDragon, launchFireball, stepFireball } from '../../src/game/dragonMoves.ts';
-import { createBossCombat } from '../../src/game/bossCombat.ts';
+import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
+import { stepDragon, launchFireball, stepFireball } from '../../src/game/dragonMoves.js';
+import { createBossCombat } from '../../src/game/bossCombat.js';
 
 /**
  * PER-FRAME CALLS ALLOCATE NOTHING (CLAUDE.md game-code: no allocation in the hot path).

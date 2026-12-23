@@ -3,10 +3,10 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, createEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive, getInput, setIntent } from '../../src/input/inputState.ts';
+import { setActive, getInput, setIntent } from '../../src/input/inputState.js';
 import { ASPECT_VERBS, TAP_HOLD_MS } from '../../src/input/aspectWheel.js';
-import { t as translate } from '../../src/i18n/i18n.ts';
-import { pressHeavy, releaseHeavy, cancelHeavy, isHeavyHeld, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } from '../../src/game/heavyAttack.ts';
+import { t as translate } from '../../src/i18n/i18n.js';
+import { pressHeavy, releaseHeavy, cancelHeavy, isHeavyHeld, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } from '../../src/game/heavyAttack.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 import TouchControlsSurface from '../../src/ui/TouchControlsSurface.jsx';
 
@@ -70,7 +70,7 @@ import TouchControlsSurface from '../../src/ui/TouchControlsSurface.jsx';
 // BLIND SPOT: jsdom has no layout and no real pointer capture; whether a thumb on an iPad reaches these targets, and
 // whether a held touch commits the beast form in the running game, is tests/e2e/touch-hold.spec.js.
 
-vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
+vi.mock('../../src/input/touchDevice', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

@@ -3,8 +3,8 @@
 // (idle, walk, glide, flap, hover) and, over it on the bones it keys, a held clip scrubbed from the fight's timers. The
 // record is read, never written; what it does not keep (that a windup ran out rather than being dodged, that a hit
 // landed, how fast the body moves) this module remembers in its own `mem`. Pure: no three, no React.
-import { DRAGON_MOVES } from '../game/dragonMoves.ts';
-import { windupRamp } from '../game/attackTelegraph.ts';
+import { DRAGON_MOVES } from '../game/dragonMoves.js';
+import { windupRamp } from '../game/attackTelegraph.js';
 
 /** The length in seconds of each held clip the model carries (scripts/art/sculpt/cast/dragon.py). */
 export const DRAGON_CLIP_S = Object.freeze({

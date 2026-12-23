@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { TRANSFORM_CAM_SEC, transformCamEnvelope, transformCamPose, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, REVEAL_TOP,
-  BOOM_DIST_M, BOOM_AIM_Y, BOOM_WALL_GAP_M, RETURN_SEC } from './transformCam.ts';
-import { cutTransformCam } from './formRefusal.ts';
-import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
-import { BEAST_FORMS, BASE_CAPSULE } from './beasts.ts';
+  BOOM_DIST_M, BOOM_AIM_Y, BOOM_WALL_GAP_M, RETURN_SEC } from './transformCam.js';
+import { cutTransformCam } from './formRefusal.js';
+import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
+import { BEAST_FORMS, BASE_CAPSULE } from './beasts.js';
 
 // S2-B1-M7a: the third-person transform-cam is PURE geometry+timing -> the pull-back/return envelope
 // and the FPV<->TPV blended pose are unit-testable. Components owns the ref-timer + applies the pose.

@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BOSS_HIDE, bossCombat, resetBossCombat } from '../../src/game/bossCombat.ts';
+import { BOSS_HIDE, bossCombat, resetBossCombat } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
 import { useBossSystem } from '../../src/world/bossSystem';
 import { useQuestSystem, QUEST_LIST } from '../../src/QuestSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
-import { bossTierStats } from '../../src/game/bossTier.ts';
-import { buildSaveData } from '../../src/game/saveSchema.ts';
+import { bossTierStats } from '../../src/game/bossTier.js';
+import { buildSaveData } from '../../src/game/saveSchema.js';
 
 /**
  * THE STORE OWNS THE ENCOUNTER AND THE QUEST LOG: A LOAD INTO A MOUNTED GAME REACHES THE HOOKS (deep audit 2026-10-30,

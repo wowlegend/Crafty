@@ -3,12 +3,12 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { routeMouseVerb } from '../../src/input/verbRouter.ts';
-import { placeAtHit } from '../../src/world/placeAtHit.ts';
-import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.ts';
+import { routeMouseVerb } from '../../src/input/verbRouter.js';
+import { placeAtHit } from '../../src/world/placeAtHit.js';
+import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
-import { generateMesh } from '../../src/world/mesher.ts';
-import { snapMob } from '../../src/game/localPath.ts';
+import { generateMesh } from '../../src/world/mesher.js';
+import { snapMob } from '../../src/game/localPath.js';
 
 /**
  * A FORCED BLOCK AIMED AT A MOB'S FEET IS PLACED, AND THE MOB STANDS ON IT (registry QUEUE:Q26/b; DECISIONS 2026-11-01

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeSkyClock, followSkyClock } from './skyClock.js';
-import { clockStep, DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND, HALF_CYCLE_UNITS } from '../game/dayNight.ts';
+import { clockStep, DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 
 // THE DAWN RUSH'S SKY (W3-A N6a): after the captain falls the clock steps 60 units a tick, and the sky pans through it.
 // A cut is a frame in which the sky moved further than the rush could pan it in that frame's time.

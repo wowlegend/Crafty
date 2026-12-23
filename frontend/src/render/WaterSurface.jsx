@@ -2,18 +2,18 @@
 // rivers alike (they share one level, world/oceanProfile.js SEA_LEVEL). It follows the eye; the waves, the depth and the
 // shore are the world's (render/waterNodes.js). Costs one draw (50k triangles) above the surface, two below it, and nothing
 // where no water is near. render/Ocean.jsx mounts it once render/webgpuRenderer.js has installed it.
-import { realDelta } from '../game/worldClock.ts';
+import { realDelta } from '../game/worldClock.js';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import WaterMapWorker from '../world/waterMap.worker.ts?worker';
-import { SEA_LEVEL } from '../world/oceanProfile.ts';
-import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.ts';
-import { getClimateSeed } from '../world/climate.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.js';
+import { getClimateSeed } from '../world/climate.js';
 import { sea, rideSwell } from '../world/seaFace.ts';
 import { readDepths } from '../world/seaDepth.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { mobsQuery, alliesQuery } from '../ecs/world.ts';
+import { mobsQuery, alliesQuery } from '../ecs/world.js';
 import { skyFrameRef } from './mood.js';
 import { nightOf } from './oceanLook.js';
 import { TIERS } from './quality.js';

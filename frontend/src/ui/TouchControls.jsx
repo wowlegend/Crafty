@@ -1,24 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { isCaptureMode, getCaptureOpts } from '../devtest/captureMode';
-import { isTouchDevice } from '../input/touchDevice.ts';
+import { isTouchDevice } from '../input/touchDevice';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.ts';
+import { useT } from '../i18n/i18n.js';
 import { useActiveInput } from '../input/useActiveInput';
 import { useSpellAnchorRight } from '../input/useSpellAnchor';
 import { setIntent, setActive, getInput } from '../input/inputState';
 import { aspectRing, fanLayout, fanItemStyle, fanOpenerStyle, ASPECT_ROW_BOTTOM, SPELL_ROW_BOTTOM, TAP_HOLD_MS } from '../input/aspectWheel';
-import { makeIntentHold, makePointerClaim } from '../input/touchHold.ts';
+import { makeIntentHold, makePointerClaim } from '../input/touchHold';
 import { cancelHeavy } from '../game/heavyAttack';
 import { SPELL_ORDER, spellLabelKey } from '../input/spellPicker';
-import { makeTouchRouter } from '../input/touchMath.ts';
+import { makeTouchRouter } from '../input/touchMath';
 import { ownsTouch } from '../input/touchOwnership';
 import { handleTouchMove, handleTouchEnd, MOVE_KEYS } from '../input/touchHandlers';
 import { onTap } from '../input/touchTap.ts';
 import TouchControlsSurface from './TouchControlsSurface';
-import { coveringSurfaceUp } from './panelState.ts';
+import { coveringSurfaceUp } from './panelState.js';
 import { THUMB_CLUSTER, TOP_CLUSTER } from './thumbCluster.js';
-import { useHookButton } from './useHookButton.ts';
-import { GameMethods } from '../GameMethods.ts';
+import { useHookButton } from './useHookButton.js';
+import { GameMethods } from '../GameMethods.js';
 
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Capture-safe + desktop-inert

@@ -28,7 +28,7 @@ import { renderHook, act, cleanup } from '@testing-library/react';
 import { useQuestSystem } from '../../src/QuestSystem.jsx';
 import { GameMethods } from '../../src/GameMethods';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { questRewards } from '../../src/game/questRewards.ts';
+import { questRewards } from '../../src/game/questRewards.js';
 
 /** Two quests that a SINGLE zombie kill completes together — the real-world trigger. */
 const TWO_COMPLETED = () => [

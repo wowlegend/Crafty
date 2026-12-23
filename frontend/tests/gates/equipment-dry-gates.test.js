@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getWeaponBaseDamage } from '../../src/game/equipment.ts';
+import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 
 /**
  * Equipment DRY gate — the weapon damage ladder has exactly one home.

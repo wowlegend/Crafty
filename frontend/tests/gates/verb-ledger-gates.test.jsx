@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.
-vi.mock('../../src/game/simRandom.ts', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
+vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
 /**
  * THE VERB LEDGER: every player verb pays, counts and sounds what the world's owner says it did, not what the click asked.
@@ -102,13 +102,13 @@ beforeAll(async () => {
   ({ GameMethods } = await import('../../src/GameMethods'));
   ({ useGameStore: store } = await import('../../src/store/useGameStore.jsx'));
   S = () => store.getState();
-  ({ blockForId } = await import('../../src/world/blockIds.ts'));
-  ({ routeMouseVerb } = await import('../../src/input/verbRouter.ts'));
+  ({ blockForId } = await import('../../src/world/blockIds.js'));
+  ({ routeMouseVerb } = await import('../../src/input/verbRouter.js'));
   ({ HOTBAR_BLOCKS } = await import('../../src/world/Blocks.js'));
-  ({ GOODS } = await import('../../src/game/forge.ts'));
-  ({ destroyVoxelsInRadius } = await import('../../src/world/bossSmash.ts'));
-  ({ mineTarget } = await import('../../src/world/buildTarget.ts'));
-  ({ setActive } = await import('../../src/input/inputState.ts'));
+  ({ GOODS } = await import('../../src/game/forge.js'));
+  ({ destroyVoxelsInRadius } = await import('../../src/world/bossSmash.js'));
+  ({ mineTarget } = await import('../../src/world/buildTarget.js'));
+  ({ setActive } = await import('../../src/input/inputState.js'));
   const { MinecraftWorld } = await import('../../src/world/Terrain.jsx');
   const { useQuestSystem } = await import('../../src/QuestSystem.jsx');
   const { mountR3F } = await import('./_r3f.jsx');
@@ -454,7 +454,7 @@ describe('a cell placed since the last world step is seen by the next click and 
 // no block, so the outline that framed the wall behind the mob promised a mine the click would not make (QUEUE:Q26/a).
 describe('the outline steps aside while the click would strike a mob (Terrain.jsx, input/reticle.js)', () => {
   it('hidden while the crosshair reads strike, on the aimed cell the frame after it does not', async () => {
-    const { setReticle } = await import('../../src/input/reticle.ts');
+    const { setReticle } = await import('../../src/input/reticle.js');
     const lines = [];
     r.three().scene.traverse((o) => { if (o.isLineSegments) lines.push(o); });
     expect(lines.length, 'SETUP: the target outline is not in the scene').toBe(1);

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore';
-import { resolvePlacement } from '../../src/world/placementEconomy.ts';
+import { resolvePlacement } from '../../src/world/placementEconomy';
 
 // ONE COSTED BUILD MODE (DECISIONS 2026-10-28 W1-H item 4). Placing a block spends one of it, in every game: the
 // worker's block_broken handler grants +1 on every mine, so a free placement is an infinite-material loop, and a free

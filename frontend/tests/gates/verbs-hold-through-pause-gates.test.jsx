@@ -40,22 +40,22 @@ vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ child
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.tsx', () => ({ SnareTetherSystem: () => null }));
-vi.mock('../../src/world/SquadAISystem.tsx', () => ({ SquadAISystem: () => null }));
-vi.mock('../../src/world/ElementZoneSystem.tsx', () => ({ ElementZoneSystem: () => null }));
+vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
+vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 // The toast pipe throttles to one a second; the case counts each refusal the press would raise.
 vi.mock('../../src/ui/denyToast', () => ({ notifyDenied: (kind) => { h.denied.push(kind); } }));
-vi.mock('../../src/input/touchDevice.ts', async (orig) => ({ ...(await orig()), isTouchDevice: () => h.touch, isTouchUIMode: () => h.touch }));
+vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => h.touch, isTouchUIMode: () => h.touch }));
 
 const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setIntent, setActive, resetInput } = await import('../../src/input/inputState');
-const { tickWorldClock } = await import('../../src/game/worldClock.ts');
-const { _resetShake } = await import('../../src/game/cameraShakeChannel.ts');
-const { EMBER_MAX } = await import('../../src/game/ember.ts');
-const { PANEL_FLAGS } = await import('../../src/ui/panelState.ts');
-const { FORM_DURATION_SEC, ANTICIPATION_SEC, COOLDOWN_SEC } = await import('../../src/game/beastTransform.ts');
-const { MAX_HOLD_SEC } = await import('../../src/game/voidhand.ts');
+const { tickWorldClock } = await import('../../src/game/worldClock.js');
+const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
+const { EMBER_MAX } = await import('../../src/game/ember.js');
+const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
+const { FORM_DURATION_SEC, ANTICIPATION_SEC, COOLDOWN_SEC } = await import('../../src/game/beastTransform.js');
+const { MAX_HOLD_SEC } = await import('../../src/game/voidhand.js');
 
 beforeAll(async () => {
   await RAPIER.init();

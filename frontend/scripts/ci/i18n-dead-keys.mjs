@@ -49,7 +49,7 @@ export function tableKeys() {
 }
 /** Where a key's two locales live, for the advice that names the file to remove it from. */
 export const homeOf = (k) => (NIGHT_KEYS.has(k) ? 'src/night/nightStrings.js'
-  : CREATURE_KEYS.has(k) ? 'src/i18n/creatureStrings.js'
+  : CREATURE_KEYS.has(k) ? 'src/i18n/creatureStrings.ts'
   : MENU_STRINGS.en[k] ? 'src/i18n/menuStrings.js' : COUNTER_KEYS.has(k) ? 'src/i18n/counterStrings.js' : 'src/i18n/strings.js and src/i18n/zhStrings.js');
 
 export function report() {

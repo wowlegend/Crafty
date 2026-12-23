@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { UI } from '../../src/theme/tokens.js';
-import { CSS_VAR_MAP, TW_COLORS, TW_SCALES } from '../../src/theme/cssVars.ts';
+import { CSS_VAR_MAP, TW_COLORS, TW_SCALES } from '../../src/theme/cssVars.js';
 import twConfig from '../../tailwind.config.cjs';
 
 // TOKENS THAT REACHED NOTHING.

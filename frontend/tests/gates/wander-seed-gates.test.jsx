@@ -26,8 +26,8 @@ vi.mock('../../src/workers/ai.worker.ts?worker', () => ({
   },
 }));
 const { mountR3F } = await import('./_r3f.jsx');
-const { AIWorkerSystem } = await import('../../src/systems/AIWorkerSystem.tsx');
-const { setSimSeed } = await import('../../src/game/simRandom.ts');
+const { AIWorkerSystem } = await import('../../src/systems/AIWorkerSystem.jsx');
+const { setSimSeed } = await import('../../src/game/simRandom.js');
 
 let r = null;
 afterEach(async () => {

@@ -3,9 +3,9 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { RELICS, RELIC_MAX_TIER } from '../../src/game/relics.ts';
-import { relicEffectText } from '../../src/ui/relicText.ts';
-import { t } from '../../src/i18n/i18n.ts';
+import { RELICS, RELIC_MAX_TIER } from '../../src/game/relics.js';
+import { relicEffectText } from '../../src/ui/relicText.js';
+import { t } from '../../src/i18n/i18n.js';
 
 // THE INVENTORY'S INSPECTOR SAYS WHAT IS TRUE OF THE ITEM.
 //

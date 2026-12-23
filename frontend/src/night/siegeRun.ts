@@ -16,7 +16,7 @@ import { isBloodNight } from '../game/bloodMoon.ts';
 import { retireMob } from '../game/retireMob.ts';
 import { litLights, objectiveFor, type Objective } from '../game/lights.ts';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
-import { surfaceBlockAt } from '../world/climate.ts';
+import { surfaceBlockAt } from '../world/climate.js';
 import { zoneTier } from '../world/zoneTier.ts';
 import {
   type HornRow, type March, type Member, type NightPlan, type Pace, type Wave,
@@ -26,11 +26,11 @@ import { scaledStats } from './encounters.ts';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
 import { FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown } from './hearthFlame.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { simStream } from '../game/simRandom.ts';
 import { leadsWorld, net } from '../net/role.ts';
 import { players as everyone } from '../net/players.ts';
-import { registerTestHook } from '../devtest/testBridge.ts';
+import { registerTestHook } from '../devtest/testBridge.js';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
 export const PLACE_PER_TICK = 3;

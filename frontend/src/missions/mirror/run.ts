@@ -16,8 +16,8 @@ import { missionKit } from '../kit.ts';
 import { UNVEIL_MS } from '../shot.ts';
 import { strength } from '../rematch.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
-import { act as request, leadsWorld, onAct } from '../../net/role.ts';
-import { me, players } from '../../net/players.ts';
+import { act as request, leadsWorld, onAct } from '../../net/role.js';
+import { me, players } from '../../net/players.js';
 
 export const REWARD = Object.freeze({ power: { xp: 140 }, keeper: { xp: 180 }, treasure: { xp: 350, coins: 200 } });
 const DOOR_KEYS = Object.keys(DOORS) as DoorKey[];

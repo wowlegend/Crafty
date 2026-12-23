@@ -6,7 +6,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import '../../src/ui/panels/panelBundle.js'; // the panels' chunk, here already
-import { getInput } from '../../src/input/inputState.ts';
+import { getInput } from '../../src/input/inputState.js';
 import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 
 // SHOW STATS ON TOUCH LEAVES THE ACTION BUTTON AND THE ROAR WORKING.
@@ -25,7 +25,7 @@ const seen = { showStats: undefined };
 // The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
 vi.mock('../../src/render/postChain.jsx', () => ({}));
 vi.mock('../../src/GameScene', () => ({ GameScene: (p) => { seen.showStats = p.showStats; return null; } }));
-vi.mock('../../src/input/touchDevice.ts', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
+vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
 const ROAR = ASPECT_VERBS.find((a) => a.verb === 'roar');
 const presses = [];

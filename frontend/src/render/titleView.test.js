@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import * as THREE from 'three';
 import { arcPose, titleFilms, titleViewBegin, titleViewEnd, titleViewOn, ARC, DESCENT_S } from './titleView.js';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { setActive } from '../input/inputState.ts';
+import { setActive } from '../input/inputState.js';
 
 const at = { x: 100, y: 60, z: -40 };
 const flat = () => 50;

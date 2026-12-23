@@ -18,17 +18,17 @@ import { render, cleanup } from '@testing-library/react';
  * NOT READ: an English literal passed straight to addNotification at a call site that is not one of these (registry
  * REVIEW:w2d:notifications-english-literals), and text drawn on a canvas.
  */
-vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
+vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
 import { STRINGS } from '../../src/i18n/strings.js';
-import { tIn } from '../../src/i18n/i18n.ts';
-import { KEY_MAP } from '../../src/game/keyMap.ts';
+import { tIn } from '../../src/i18n/i18n.js';
+import { KEY_MAP } from '../../src/game/keyMap.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { QuestLog } from '../../src/ui/QuestLog.jsx';
 import { Inventory, MagicSystem, BuildingTools, SettingsPanel, SpellUpgradePanel } from '../../src/ui/panels/panelBundle.js';
 import { ControlsCard } from '../../src/ui/CombatInstructions.jsx';
 import { ControlsPanel } from '../../src/ui/ControlsPanel.jsx';
 import { DENIED, deniedReason } from '../../src/game/deniedReason.ts';
-import { VILLAGER_GREETINGS } from '../../src/game/villagerGreetings.ts';
+import { VILLAGER_GREETINGS } from '../../src/game/villagerGreetings.js';
 
 afterEach(() => { cleanup(); useGameStore.setState({ locale: 'en' }); });
 

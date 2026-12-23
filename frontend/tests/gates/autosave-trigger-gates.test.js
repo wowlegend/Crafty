@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { buildSaveData, PERSISTED_KEYS } from '../../src/game/saveSchema.ts';
-import { installAutosave } from '../../src/game/autosave.ts';
+import { buildSaveData, PERSISTED_KEYS } from '../../src/game/saveSchema.js';
+import { installAutosave } from '../../src/game/autosave.js';
 import { useGameStore } from '../../src/store/useGameStore';
 
 // EVERY FIELD A SAVE RECORDS CAN SCHEDULE A SAVE (reset plan row 41, arch A20).

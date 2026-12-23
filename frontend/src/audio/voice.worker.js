@@ -1,10 +1,10 @@
 // voice.worker.js — makes the synth voices off the page: a long bell is a third of a second of sines, and made on the page
 // it was a frozen frame in the middle of play. `{ name, sampleRate }` in; `{ name, channels }` out, or `channels: null` for
 // a voice this bundle does not know, which the page then makes itself (audio/voiceBank.js).
-import { VOICES } from './synthVoices.ts';
-import { MISSION_VOICES } from '../missions/voices.ts';
-import { NIGHT_VOICES } from '../night/voices.ts';
-import { TRAVEL_VOICES } from '../travel/voices.ts';
+import { VOICES } from './synthVoices.js';
+import { MISSION_VOICES } from '../missions/voices.js';
+import { NIGHT_VOICES } from '../night/voices.js';
+import { TRAVEL_VOICES } from '../travel/voices.js';
 
 /** @type {any[]} */
 const files = Object.values(import.meta.glob('../missions/*/voices.{js,ts}', { eager: true }));

@@ -2,13 +2,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import DuskWarning from '../../src/ui/DuskWarning.tsx';
-import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.ts';
-import { KEY_MAP } from '../../src/game/keyMap.ts';
-import { FIRST_BLOOD_NIGHT } from '../../src/game/bloodMoon.ts';
+import DuskWarning from '../../src/ui/DuskWarning.jsx';
+import { HALF_CYCLE_UNITS } from '../../src/game/dayNight.js';
+import { KEY_MAP } from '../../src/game/keyMap.js';
+import { FIRST_BLOOD_NIGHT } from '../../src/game/bloodMoon.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
-import { tIn } from '../../src/i18n/i18n.ts';
+import { tIn } from '../../src/i18n/i18n.js';
 import { toNotification, notificationText } from '../../src/ui/notifications.js';
 
 // THE DUSK WARNING NAMES THE ROAR ONCE IT IS UNLOCKED, AND ITS KEY ONLY WHERE THERE IS A KEYBOARD (game/ember.js
@@ -20,7 +20,7 @@ import { toNotification, notificationText } from '../../src/ui/notifications.js'
 // WHAT THIS DOES NOT CHECK: the toast on screen (tests/e2e/dusk-warning.spec.js reads the plain line in en and zh-CN).
 
 const h = vi.hoisted(() => ({ touch: false }));
-vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchUIMode: () => h.touch, isTouchDevice: () => h.touch }));
+vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: () => h.touch, isTouchDevice: () => h.touch }));
 
 const ROAR = KEY_MAP.find((r) => r.verb === 'roar');
 let raised;

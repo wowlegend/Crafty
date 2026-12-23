@@ -6,7 +6,7 @@ import { useGameStore } from '../store/useGameStore';
 import { subscribeHudTick } from './hudTicker.js';
 import { layoutCompass } from './compassLayout.js';
 import { markersNow, CARDINALS, CHEST_SLOTS, SIEGE_SLOTS } from './compassMarkers.js';
-import { Icon } from './primitives/index.ts';
+import { Icon } from './primitives/index.js';
 
 const FOV = Math.PI; // the half of the horizon ahead
 const TICKS = 12; // one every 15 degrees

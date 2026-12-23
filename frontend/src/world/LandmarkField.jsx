@@ -13,7 +13,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
-import { getClimateSeed } from './climate.ts';
+import { getClimateSeed } from './climate.js';
 import { MobToonMaterial } from '../render/MobToonMaterial';
 import { landmarksInSight, fillLandmarkBoxes, boxIndex, BOX_VERTS } from './landmarkField.js';
 import { landmarkAt } from './shrines.js';

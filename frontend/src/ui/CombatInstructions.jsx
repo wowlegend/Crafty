@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
-import { KEY_MAP } from '../game/keyMap.ts';
-import { useT } from '../i18n/i18n.ts';
+import { KEY_MAP } from '../game/keyMap.js';
+import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore';
-import { Icon, Key } from './primitives/index.ts';
+import { Icon, Key } from './primitives/index.js';
 
 // The first-run controls: the keys a new player needs before anything else, in one line over the belt, once. Each is a
 // KEY_MAP key, so a rebinding or a removal shows here. The whole list is a page of the menu (H, ui/ControlsPanel.jsx).

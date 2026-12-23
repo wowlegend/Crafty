@@ -2,13 +2,13 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { castBuildRay } from '../../src/world/buildRay.ts';
-import { placeAtHit } from '../../src/world/placeAtHit.ts';
-import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.ts';
-import { generateMesh } from '../../src/world/mesher.ts';
-import { CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.ts';
-import { BASE_CAPSULE } from '../../src/game/beasts.ts';
-import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
+import { castBuildRay } from '../../src/world/buildRay.js';
+import { placeAtHit } from '../../src/world/placeAtHit.js';
+import { createPlacedCellColliders, createEditSeq } from '../../src/world/placedCellColliders.js';
+import { generateMesh } from '../../src/world/mesher.js';
+import { CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.js';
+import { BASE_CAPSULE } from '../../src/game/beasts.js';
+import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
 
 /**
  * THE BUILD RAY SEES WHAT WAS MADE SINCE THE LAST WORLD STEP (src/world/buildRay.js, which Terrain.jsx hands the verbs as

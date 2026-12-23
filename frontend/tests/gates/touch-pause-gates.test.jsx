@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
-import { setActive, getInput } from '../../src/input/inputState.ts';
+import { setActive, getInput } from '../../src/input/inputState.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 
 // Pause under the thumb that is not on the stick. A browser makes no click of a tap while another finger is down, so the
@@ -10,7 +10,7 @@ import TouchControls from '../../src/ui/TouchControls.jsx';
 // and makes no click, so what is read is the lift's own effect and whether it called the click off.
 // The lived check is tests/e2e/pause-freezes-world.spec.js (the touch case), which CI runs.
 
-vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
+vi.mock('../../src/input/touchDevice', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

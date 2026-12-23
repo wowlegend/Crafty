@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { makeCompatMouseFilter, installCompatMouseFilter, makeMouseHandlers, installPrimaryMouse, COMPAT_MOUSE_WINDOW_MS } from './compatMouse.ts';
+import { makeCompatMouseFilter, installCompatMouseFilter, makeMouseHandlers, installPrimaryMouse, COMPAT_MOUSE_WINDOW_MS } from './compatMouse.js';
 
 // compatMouse.js — review F2: a touch tap's compatibility mousedown reached the game's window `mousedown` listener and
 // pressed the primary a second time (one tap on the action button swung twice; a tap on any touch control swung, mined

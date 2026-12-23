@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FEATS, VERBS, verbsOr, withVerb, progressOf } from './feats.ts';
+import { FEATS, VERBS, verbsOr, withVerb, progressOf } from './feats.js';
 
 describe('feats', () => {
   it('every feat counts a reported verb or a named stat, and has a target of at least 1', () => {

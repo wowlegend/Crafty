@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { computeHeight, riverCut, RIVER_BED_Y, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE, RIVER_SEA_LEVEL, RIVER_WATER_STRENGTH } from '../../src/world/heightAt.ts';
-import { columnSurface } from '../../src/world/columnSurface.ts';
-import { makeWorldNoise } from '../../src/world/worldNoise.ts';
-import { SEA_LEVEL, OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.ts';
+import { computeHeight, riverCut, RIVER_BED_Y, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE, RIVER_SEA_LEVEL, RIVER_WATER_STRENGTH } from '../../src/world/heightAt.js';
+import { columnSurface } from '../../src/world/columnSurface.js';
+import { makeWorldNoise } from '../../src/world/worldNoise.js';
+import { SEA_LEVEL, OCEAN_CONTINENT_THRESHOLD } from '../../src/world/oceanProfile.js';
 import { farRiver, HORIZON_OUTER, HORIZON_SECTORS } from '../../src/world/farField.js';
 import { oceanVisibleNear, waterVisibleNear, OCEAN_SAMPLE_RADIUS } from '../../src/world/oceanVisibility.js';
-import { surfaceBlockAt, riverWaterWithin, seedClimate } from '../../src/world/climate.ts';
+import { surfaceBlockAt, riverWaterWithin, seedClimate } from '../../src/world/climate.js';
 
 // RIVERS (World W2; registry REVIEW:world-w1:rivers; world/heightAt.js riverAt). Measured on seed 12345 over a 6.4 km
 // square of wild land at 8 m: rivers hold about 3% of its land as water, four fifths of that water is one body with the

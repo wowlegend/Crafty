@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { dawnPayoffBeat, dawnLine, routPoint, startDawnPayoff, ROUT_RADIUS_M, ROUT_TO_M, ROUT_MS, DAWN_SWELL_MS, LANTERN_LINE_MS } from './dawnPayoff.ts';
-import { EVENTS, emit } from '../game/eventBus.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
-import { FIRST_BLOOD_NIGHT } from '../game/bloodMoon.ts';
+import { dawnPayoffBeat, dawnLine, routPoint, startDawnPayoff, ROUT_RADIUS_M, ROUT_TO_M, ROUT_MS, DAWN_SWELL_MS, LANTERN_LINE_MS } from './dawnPayoff.js';
+import { EVENTS, emit } from '../game/eventBus.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { FIRST_BLOOD_NIGHT } from '../game/bloodMoon.js';
 import { tallyNotice } from './tally.ts';
 import { NIGHT_STRINGS, mergeStrings } from './nightStrings.js';
 import { notificationText, toNotification } from '../ui/notifications.js';
-import { tIn } from '../i18n/i18n.ts';
+import { tIn } from '../i18n/i18n.js';
 
 // DAWN'S PAYOFF (W3-A D3): the beat's order and membership, the line held or survived, the rout, and that only the bus's
 // dawn crossing fires it (a load at dawn flips isDay and crosses nothing).

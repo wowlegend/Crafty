@@ -14,9 +14,9 @@ vi.mock('@react-three/fiber', async (importOriginal) => {
 });
 
 import { HurlSystem } from './HurlSystem.jsx';
-import { requestHurl } from '../game/hurlChannel.ts';
-import { makeHurl, stepHurl, MAX_FLIGHTS } from '../game/hurl.ts';
-import { ecs } from '../ecs/world.ts';
+import { requestHurl } from '../game/hurlChannel.js';
+import { makeHurl, stepHurl, MAX_FLIGHTS } from '../game/hurl.js';
+import { ecs } from '../ecs/world.js';
 import { GameMethods } from '../GameMethods';
 
 const DT = 1 / 60;

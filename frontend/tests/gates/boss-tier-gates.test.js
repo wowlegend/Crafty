@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   RETURN_NIGHTS, LEVEL_STEP, BOSS_BASE_LEVEL, SPEED_CAP, bossTierStats, bossCanReturn, tierLabel,
-} from '../../src/game/bossTier.ts';
-import { BOSS_CONFIG, BOSS_LOOT } from '../../src/game/bossConfig.ts';
+} from '../../src/game/bossTier.js';
+import { BOSS_CONFIG, BOSS_LOOT } from '../../src/game/bossConfig.js';
 import { ITEMS } from '../../src/data/items.js';
 
 /**

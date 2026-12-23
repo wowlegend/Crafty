@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { audioGain } from './audioSettings.ts';
+import { audioGain } from './audioSettings.js';
 
 describe('audioGain (volume slider -> GainNode value)', () => {
   it('passes through a 0..1 volume', () => {

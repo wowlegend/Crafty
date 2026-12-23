@@ -3,7 +3,7 @@ import {
   ASPECT_TREES, TALENT_LIMITS,
   canUnlockTalent, talentBlockedBy, respecTalents,
 } from '../../src/game/talentTree.js';
-import { VERB_BASE, foldVerbMods } from '../../src/game/verbMods.ts';
+import { VERB_BASE, foldVerbMods } from '../../src/game/verbMods.js';
 import { useGameStore } from '../../src/store/useGameStore';
 
 const NODES = ASPECT_TREES.flatMap((t) => t.nodes);

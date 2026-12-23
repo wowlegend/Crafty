@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { poiseOf, pressPoise } from './poise.ts';
+import { poiseOf, pressPoise } from './poise.js';
 
 const mob = (type, extra) => ({ type, maxHealth: 100, ...extra });
 

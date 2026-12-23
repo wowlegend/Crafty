@@ -2,9 +2,9 @@
 // offer to cast is the HUD's own prompt (ui/hud/ActPrompt.jsx).
 import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
-import { useT } from '../i18n/i18n.ts';
-import { Coin, RarityPips } from '../ui/primitives/index.ts';
-import { fishPose } from './fishPose.ts';
+import { useT } from '../i18n/i18n.js';
+import { Coin, RarityPips } from '../ui/primitives/index.js';
+import { fishPose } from './fishPose.js';
 
 /** Written every frame to the elements themselves: the gauge is the line's strain, and a React render a frame is not. */
 export function LineGauge() {

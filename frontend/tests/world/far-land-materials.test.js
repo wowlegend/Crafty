@@ -6,7 +6,7 @@ import { createFarLandNodeMaterial } from '../../src/world/farLandNodeMaterial.j
 import { createFarTreeNodeMaterial } from '../../src/world/farTreeNodeMaterial.js';
 import { patchGrid, PATCH_STRIDE } from '../../src/world/farPatches.js';
 import { TREE_KINDS } from '../../src/world/treeKinds.js';
-import { LOADED_MASK_SIZE } from '../../src/world/loadedChunks.ts';
+import { LOADED_MASK_SIZE } from '../../src/world/loadedChunks.js';
 import { createHeightFogNode } from '../../src/render/heightFogNode.js';
 
 // The far land's shaders build for WebGPU, and read few enough textures for the plainest adapter: a stage may bind 16,

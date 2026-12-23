@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseSeedParam, simSeed, setSimSeed, simStream, pinSimRolls } from './simRandom.ts';
+import { parseSeedParam, simSeed, setSimSeed, simStream, pinSimRolls } from './simRandom.js';
 
 const take = (draw, n) => Array.from({ length: n }, () => draw());
 

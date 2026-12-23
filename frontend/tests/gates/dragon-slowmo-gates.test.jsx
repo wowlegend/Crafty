@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BOSS_HIDE } from '../../src/game/bossCombat.ts';
+import { BOSS_HIDE } from '../../src/game/bossCombat.js';
 import { renderHook, cleanup, act } from '@testing-library/react';
 import { useBossSystem } from '../../src/world/bossSystem';
 import { useGameStore } from '../../src/store/useGameStore';
 import { GameMethods } from '../../src/GameMethods';
 import { blightHeartSite } from '../../src/world/blightHeart';
-import { bossTierStats, BOSS_BASE_LEVEL } from '../../src/game/bossTier.ts';
-import { HITSTOP } from '../../src/game/trauma.ts';
-import { SLOWMO } from '../../src/game/slowMo.ts';
-import { tickWorldClock, worldNow, worldDelta } from '../../src/game/worldClock.ts';
+import { bossTierStats, BOSS_BASE_LEVEL } from '../../src/game/bossTier.js';
+import { HITSTOP } from '../../src/game/trauma.js';
+import { SLOWMO } from '../../src/game/slowMo.js';
+import { tickWorldClock, worldNow, worldDelta } from '../../src/game/worldClock.js';
 import { dragonMounted } from '../../src/render/dragonLoader.js';
-import { bossCombat } from '../../src/game/bossCombat.ts';
+import { bossCombat } from '../../src/game/bossCombat.js';
 
 /**
  * THE SLOW-MOTION KILLING BLOW (Shadow Dragon plan, Unit 6), through the real world clock, the real store and the real

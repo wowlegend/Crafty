@@ -3,9 +3,9 @@
 // everything that asks what is in view this frame asks about the film.
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { worldNow } from '../game/worldClock.ts';
-import { gameIsUp } from '../input/inputLive.ts';
-import { getInput } from '../input/inputState.ts';
+import { worldNow } from '../game/worldClock.js';
+import { gameIsUp } from '../input/inputLive.js';
+import { getInput } from '../input/inputState.js';
 import { cutAt, endShot, type Spot } from '../missions/shot.ts';
 
 const own = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() };

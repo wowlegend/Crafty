@@ -30,17 +30,17 @@ vi.mock('../../src/workers/ai.worker.ts?worker', () => ({
   },
 }));
 const { mountR3F } = await import('./_r3f.jsx');
-const { AIWorkerSystem } = await import('../../src/systems/AIWorkerSystem.tsx');
-const { CombatSystem } = await import('../../src/systems/CombatSystem.tsx');
+const { AIWorkerSystem } = await import('../../src/systems/AIWorkerSystem.jsx');
+const { CombatSystem } = await import('../../src/systems/CombatSystem.jsx');
 const { GameMethods } = await import('../../src/GameMethods');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { buildSaveData } = await import('../../src/game/saveSchema.ts');
-const { EVENTS, on } = await import('../../src/game/eventBus.ts');
-const { subscribeMobKill } = await import('../../src/game/mobKillBus.ts');
-const { ecs } = await import('../../src/ecs/world.ts');
-const { MOB_TYPES } = await import('../../src/game/mobTypes.ts');
-const { HALF_CYCLE_UNITS } = await import('../../src/game/dayNight.ts');
-const { worldNow } = await import('../../src/game/worldClock.ts');
+const { buildSaveData } = await import('../../src/game/saveSchema.js');
+const { EVENTS, on } = await import('../../src/game/eventBus.js');
+const { subscribeMobKill } = await import('../../src/game/mobKillBus.js');
+const { ecs } = await import('../../src/ecs/world.js');
+const { MOB_TYPES } = await import('../../src/game/mobTypes.js');
+const { HALF_CYCLE_UNITS } = await import('../../src/game/dayNight.js');
+const { worldNow } = await import('../../src/game/worldClock.js');
 
 const INITIAL = useGameStore.getInitialState();
 const offs = [];

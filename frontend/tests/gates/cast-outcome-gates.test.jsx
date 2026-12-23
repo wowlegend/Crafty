@@ -32,8 +32,8 @@ vi.mock('../../src/SoundManager', () => ({
 
 const { EnhancedMagicSystem } = await import('../../src/EnhancedMagicSystem.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { callTestHook, _resetBridge } = await import('../../src/devtest/testBridge.ts');
-const { armImbueCast, consumeImbueCast } = await import('../../src/game/elemancerChannel.ts');
+const { callTestHook, _resetBridge } = await import('../../src/devtest/testBridge.js');
+const { armImbueCast, consumeImbueCast } = await import('../../src/game/elemancerChannel.js');
 
 const live = () => callTestHook('readProjectiles');
 const cast = (type = 'fireball') => {

@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { makeWorldNoise } from '../../src/world/worldNoise.ts';
-import { landBeforeMissions } from '../../src/world/heightAt.ts';
+import { makeWorldNoise } from '../../src/world/worldNoise.js';
+import { landBeforeMissions } from '../../src/world/heightAt.js';
 import { missionSites, toWorld } from '../../src/missions/sites.ts';
-import { bellPlan } from '../../src/missions/bell/plan.ts';
+import { bellPlan } from '../../src/missions/bell/plan.js';
 import { wardAt } from '../../src/missions/stamp.ts';
-import { CHUNK_SIZE, chunkOf, voxelIndex } from '../../src/world/chunkLayout.ts';
+import { CHUNK_SIZE, chunkOf, voxelIndex } from '../../src/world/chunkLayout.js';
 import { loadTerrainWorker, readVoxel, sendToWorker } from '../_support/terrainWorker.js';
 
 /**

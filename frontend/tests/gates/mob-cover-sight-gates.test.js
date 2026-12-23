@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { generateMesh } from '../../src/world/mesher.ts';
+import { generateMesh } from '../../src/world/mesher.js';
 import { createGroundIndex } from '../../src/world/groundIndex.js';
-import { mobGridsAt, gridOrigin } from '../../src/game/localPath.ts';
-import { hasLineOfSight } from '../../src/game/mobLineOfSight.ts';
-import { buildMobPayload } from '../../src/game/mobStateSync.ts';
+import { mobGridsAt, gridOrigin } from '../../src/game/localPath.js';
+import { hasLineOfSight } from '../../src/game/mobLineOfSight.js';
+import { buildMobPayload } from '../../src/game/mobStateSync.js';
 
 /**
  * ONE FACT, ONE PREDICATE: HOW HIGH IS THE COLUMN BETWEEN US? (AUDIT:ultra:ultra-game-logic-3)

@@ -5,11 +5,11 @@ import { growTree, VARIANTS } from '../../src/render/trees/growTree.js';
 import { paintLeafLayers, LAYERS, FIRST_BARK } from '../../src/render/trees/leafLayers.js';
 import { createForest, levelShares, makeTree, LEVEL_AT, TREE_SHADOW_REACH } from '../../src/render/trees/forest.js';
 import { greatTreesAround } from '../../src/render/trees/greatTrees.js';
-import { plantChunk } from '../../src/world/treePlanting.ts';
-import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.ts';
-import { columnSurface } from '../../src/world/columnSurface.ts';
+import { plantChunk } from '../../src/world/treePlanting.js';
+import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
+import { columnSurface } from '../../src/world/columnSurface.js';
 import { createTreeStage } from '../../src/render/TreeField.jsx';
-import { createLoadedTrees } from '../../src/world/loadedTrees.ts';
+import { createLoadedTrees } from '../../src/world/loadedTrees.js';
 import { TREE_KIND, TREE_KINDS } from '../../src/world/treeKinds.js';
 
 // What one tree may cost at each level: a wood holds some 15 near, 60 mid and 200 far in view, each drawn again for its

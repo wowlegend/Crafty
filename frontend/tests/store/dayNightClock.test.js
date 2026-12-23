@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { buildSaveData } from '../../src/game/saveSchema.ts';
+import { buildSaveData } from '../../src/game/saveSchema.js';
 
 // Bug-fix gate: `setGameTime` must flip `isDay` on a half-cycle BOUNDARY CROSSING,
 // not only on an exact `gameTime % 600 === 0` landing. A save resumed at a

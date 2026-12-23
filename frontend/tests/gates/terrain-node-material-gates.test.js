@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as W from 'three/webgpu';
-import { generateMesh } from '../../src/world/mesher.ts';
-import { packMesh } from '../../src/world/chunkPayload.ts';
-import { CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.ts';
-import { BLOCK_ID } from '../../src/world/blockIds.ts';
+import { generateMesh } from '../../src/world/mesher.js';
+import { packMesh } from '../../src/world/chunkPayload.js';
+import { CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.js';
+import { BLOCK_ID } from '../../src/world/blockIds.js';
 import { createTerrainNodeMaterial } from '../../src/world/terrainNodeMaterial.js';
 import { terrainMaterial, terrainTextures, activeTerrainMaterial, setActiveTerrainMaterial } from '../../src/world/terrainMaterial.js';
 import { buildNodeMesh, boundTextures } from './_nodeBuild.js';

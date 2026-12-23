@@ -11,30 +11,30 @@ import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
 import { bossEmissiveIntensity, dragonEdge, OUTLINE } from './characterStyle';
 import { TIERS } from './quality';
-import { BOSS_CONFIG } from '../game/bossConfig.ts';
-import { bossTierStats, tierDamage } from '../game/bossTier.ts';
-import { bossCombat, resetBossCombat } from '../game/bossCombat.ts';
-import { stepDragon, dragonCtx, dashUnderWay, DRAGON_MOVES, windUp, windupMsFor, launchFireball, stepFireball, fireballSource, lavaBurns } from '../game/dragonMoves.ts';
-import { flyDragon, LANDED_Y } from '../game/dragonFlight.ts';
+import { BOSS_CONFIG } from '../game/bossConfig.js';
+import { bossTierStats, tierDamage } from '../game/bossTier.js';
+import { bossCombat, resetBossCombat } from '../game/bossCombat.js';
+import { stepDragon, dragonCtx, dashUnderWay, DRAGON_MOVES, windUp, windupMsFor, launchFireball, stepFireball, fireballSource, lavaBurns } from '../game/dragonMoves.js';
+import { flyDragon, LANDED_Y } from '../game/dragonFlight.js';
 import { DragonFire, makeFire } from './DragonFire.jsx';
-import { blightHeartSite } from '../world/blightHeart.ts';
-import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.ts';
-import { dragonCollapse } from '../game/slowMo.ts';
-import { destroyVoxelsInRadius } from '../world/bossSmash.ts';
-import { windupRamp } from '../game/attackTelegraph.ts';
-import { bossCaptureReset, BOSS_REST } from '../game/captureRest.ts';
-import { DRAGON_HEARD_M, dragonVoice } from '../audio/dragonVoice.ts';
+import { blightHeartSite } from '../world/blightHeart.js';
+import { worldDelta, isWorldFrozen, worldNow } from '../game/worldClock.js';
+import { dragonCollapse } from '../game/slowMo.js';
+import { destroyVoxelsInRadius } from '../world/bossSmash.js';
+import { windupRamp } from '../game/attackTelegraph.js';
+import { bossCaptureReset, BOSS_REST } from '../game/captureRest.js';
+import { DRAGON_HEARD_M, dragonVoice } from '../audio/dragonVoice.js';
 import { lookbookDragonHold } from './lookbookState.js';
 import { dragonModel, loadDragonModel } from './dragonModel.js';
 import { shadersBuiltBefore } from './useShadersBuilt.js';
 import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LIFT } from './dragonTelegraphs.js';
 import { UI } from '../theme/tokens.js';
-import { registerTestHook } from '../devtest/testBridge.ts';
-import { simStream } from '../game/simRandom.ts';
-import { leadsWorld, net } from '../net/role.ts';
-import { nearestPlayer } from '../net/players.ts';
-import { followDragon } from '../net/dragonFeed.ts';
-import { surfaceBlockAt } from '../world/climate.ts';
+import { registerTestHook } from '../devtest/testBridge.js';
+import { simStream } from '../game/simRandom.js';
+import { leadsWorld, net } from '../net/role.js';
+import { nearestPlayer } from '../net/players.js';
+import { followDragon } from '../net/dragonFeed.js';
+import { surfaceBlockAt } from '../world/climate.js';
 
 const SMASH = simStream('boss-smash');
 
@@ -113,7 +113,7 @@ const ENTERS_MS = 2200;
 
 export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionRef, bossPhase, bossHealth, bossTier = 0 }) => {
     // C3: a returning dragon's per-phase speed and damage are its TIER's (game/bossTier.js); tier 0 is BOSS_CONFIG.
-    const tierPhases = useMemo(() => bossTierStats(bossTier).phases, [bossTier]);
+    const { phases: tierPhases, health: fullHealth } = useMemo(() => bossTierStats(bossTier), [bossTier]);
     const meshRef = useRef();
     const headMatRef = useRef();
     // The box head's own material: the box and the authored body are both up while the body's shaders build.
@@ -355,6 +355,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         const bx = pos[0], by = pos[1], bz = pos[2];
         rec.active = true;
         rec.health = bossHealth;
+        rec.maxHealth = fullHealth;
         rec.position.x = bx; rec.position.y = by; rec.position.z = bz;
 
         // A dragon the lookbook holds (render/lookbookSeam.js dragon()) stays where it was woken, facing the camera, and

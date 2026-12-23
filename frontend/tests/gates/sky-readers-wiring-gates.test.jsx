@@ -40,8 +40,8 @@ const { sunArcDirection } = await import('../../src/render/sunArc.js');
 const { moonArcDirection, MOON_NOON } = await import('../../src/render/keyLight.js');
 const { sampleScript } = await import('../../src/render/colourScript.js');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.ts');
-const { CYCLE_UNITS } = await import('../../src/game/dayNight.ts');
+const { enterCaptureMode, exitCaptureMode } = await import('../../src/devtest/captureMode.js');
+const { CYCLE_UNITS } = await import('../../src/game/dayNight.js');
 const { TIERS } = await import('../../src/render/quality.js');
 const { setHeightFogNodeFactory } = await import('../../src/render/heightFog.js');
 

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import '../../src/ui/panels/panelBundle.js'; // the panels' chunk, here already
-import { getInput, setActive } from '../../src/input/inputState.ts';
+import { getInput, setActive } from '../../src/input/inputState.js';
 
 // ON TOUCH, A TAP ON A CONTROL REACHES THE CONTROL, WHILE THE WORLD STILL TAKES A TAP ON THE WORLD.
 //
@@ -21,7 +21,7 @@ import { getInput, setActive } from '../../src/input/inputState.ts';
 // router must still own and cancel.
 
 vi.mock('../../src/GameScene', () => ({ GameScene: () => null }));
-vi.mock('../../src/input/touchDevice.ts', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
+vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => true, isTouchUIMode: () => true }));
 
 /** A one-finger tap's touchstart and touchend, dispatched ON `el` (they bubble to the window listeners). */
 function tap(el, x = 400, y = 300) {

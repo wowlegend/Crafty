@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { deriveMaxStats, xpForLevel } from '../../src/game/progression.ts';
+import { deriveMaxStats, xpForLevel } from '../../src/game/progression.js';
 
 /**
  * A3 progression single-source gate — the max-stat formula has exactly one home.

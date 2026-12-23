@@ -2,7 +2,7 @@
 // Pure, so node tests drive it.
 import { TIERS } from './quality.js';
 import { renderDistanceFor } from './tierGovernor.js';
-import { CHUNK_SIZE } from '../world/chunkLayout.ts';
+import { CHUNK_SIZE } from '../world/chunkLayout.js';
 
 /** Blades in one clump, and the levels each blade is cut into below its tip. */
 export const CLUMP_BLADES = 3;

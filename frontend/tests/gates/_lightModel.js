@@ -36,7 +36,7 @@
 // OKLab/OKLCH from linear sRGB (Ottosson's matrices). Hue in degrees, [0, 360).
 import * as THREE from 'three';
 import { AERIAL_DESAT, AERIAL_HAZE } from '../../src/render/aerialPerspective.js';
-import { TERRAIN_SURFACE } from '../../src/world/terrainSurface.ts';
+import { TERRAIN_SURFACE } from '../../src/world/terrainSurface.js';
 
 export const STONE_HEX = '#8C8C8C';
 export const STONE_METALNESS = TERRAIN_SURFACE.metalness;

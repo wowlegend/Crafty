@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { moveVector, BASE_MOVE_SPEED } from '../../src/game/locomotion.ts';
-import { dodgeDirection } from '../../src/game/dodge.ts';
+import { moveVector, BASE_MOVE_SPEED } from '../../src/game/locomotion.js';
+import { dodgeDirection } from '../../src/game/dodge.js';
 
 /**
  * ONE FACT, ONE BASIS: WHICH WAY IS "FORWARD"? (AUDIT:ultra:ultra-game-logic-7)

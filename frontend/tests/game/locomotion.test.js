@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { moveSpeed, jumpVelocity, applyGravity, moveVector, BASE_MOVE_SPEED, JUMP_VELOCITY, GRAVITY, TERMINAL_VELOCITY } from '../../src/game/locomotion.ts';
+import { moveSpeed, jumpVelocity, applyGravity, moveVector, BASE_MOVE_SPEED, JUMP_VELOCITY, GRAVITY, TERMINAL_VELOCITY } from '../../src/game/locomotion.js';
 
 describe('locomotion (S3-M5 p2) — movement math (pinned to the old inline literals)', () => {
   it('move speed = 14 * moveMult (base bumped 10 -> 14 for snappier travel, Kevin 2026-06-18)', () => {

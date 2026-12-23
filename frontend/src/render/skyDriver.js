@@ -4,7 +4,7 @@ import { advanceClouds, cloudLive } from './cloudShape.js';
 import { sampleSkyPalette } from './skyPalette.js';
 import { solarPhase } from './colourScript.js';
 import { skyWeather, strikeNow } from './skyWeather.js';
-import { LAIR_SITE } from '../world/heightAt.ts';
+import { LAIR_SITE } from '../world/heightAt.js';
 
 // What the sky does each frame, under the WebGPU renderer: it moves the clouds, gives the dome its colours for the hour
 // and the weather, turns the stars, looses a shooting star now and then, and has the cloud map draw its next columns.

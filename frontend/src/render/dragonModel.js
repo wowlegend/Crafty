@@ -3,7 +3,7 @@
 // draws it and three's GLTFLoader are a lazy chunk (render/DragonBody.jsx), fetched with the model. If it
 // fails to load, BossEntity draws the box dragon.
 import dragonUrl from './models/boss-dragon.glb?url';
-import { characterModel, loadCharacterModel } from './characterModels.ts';
+import { characterModel, loadCharacterModel } from './characterModels.js';
 
 export const DRAGON_MODEL_URL = dragonUrl;
 

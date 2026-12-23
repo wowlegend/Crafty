@@ -27,18 +27,18 @@ vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ child
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.tsx', () => ({ SnareTetherSystem: () => null }));
-vi.mock('../../src/world/SquadAISystem.tsx', () => ({ SquadAISystem: () => null }));
-vi.mock('../../src/world/ElementZoneSystem.tsx', () => ({ ElementZoneSystem: () => null }));
+vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
+vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { S, onDisk, boot, leave, play } = await import('./_page.jsx');
 const { sitesHere, takenByMission, wardHere } = await import('../../src/missions/ward.ts');
 const { missionRuns } = await import('../../src/missions/live.ts');
 const { Inventory } = await import('../../src/ui/panels/panelBundle.js');
-const { PERSISTED_KEYS, SAVE_VERSION, buildSaveData } = await import('../../src/game/saveSchema.ts');
-const { idForBlock } = await import('../../src/world/blockIds.ts');
-const { deriveMaxStats } = await import('../../src/game/progression.ts');
-const { litLights } = await import('../../src/game/lights.ts');
+const { PERSISTED_KEYS, SAVE_VERSION, buildSaveData } = await import('../../src/game/saveSchema.js');
+const { idForBlock } = await import('../../src/world/blockIds.js');
+const { deriveMaxStats } = await import('../../src/game/progression.js');
+const { litLights } = await import('../../src/game/lights.js');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 
 const SAVES = Object.entries(import.meta.glob('./*.json', { eager: true, import: 'default' })).map(([path, save]) => [path.slice(2, -5), save]);

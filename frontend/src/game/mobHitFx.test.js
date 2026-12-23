@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sparkFor, hitKnockback, deathBurst, flinchTilt, biasAlong } from './mobHitFx.ts';
+import { sparkFor, hitKnockback, deathBurst, flinchTilt, biasAlong } from './mobHitFx.js';
 
 describe('sparkFor (the element -> spark table)', () => {
   it('count is 60 on crit, 25 otherwise', () => {

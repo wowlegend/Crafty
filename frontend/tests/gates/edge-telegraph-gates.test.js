@@ -4,7 +4,7 @@ import { applyMobLook, mobLook, DANGER } from '../../src/render/feedbackGrammar.
 import { installRim, OUTLINE, REAL_RIM, RIM } from '../../src/render/characterStyle.js';
 import { sampleMood, skyFrameRef } from '../../src/render/mood.js';
 import { linearLuminance } from '../../src/render/hdrGain.js';
-import { WINDUP_MS } from '../../src/game/attackTelegraph.ts';
+import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
 import { neutralToneMap, toneMappedSrgb } from './_toneMap.js';
 
 // DANGER READS AT THE EDGE (feedback-grammar plan M1; W3-A PR A F1). A windup used to flood the whole body's emissive

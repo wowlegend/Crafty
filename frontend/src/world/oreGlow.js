@@ -14,7 +14,7 @@
 //   - night     0 while the sun is up — a day frame is untouched — and 1 once it is down, smooth through dusk.
 // The GLSL is GENERATED from these constants, so the shader cannot drift from what the test measures.
 import * as THREE from 'three';
-import { BLOCK_ID } from './blockIds.ts';
+import { BLOCK_ID } from './blockIds.js';
 import { linearLightMipChain } from './proceduralTextures.js';
 import { TEXTURE_LAYER_COUNT } from './materialGrammar.js';
 

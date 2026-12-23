@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { eulerMatrix, linearRgb, flattenParts, shapeBounds, creatureArrays, GLOW_KEYS, creaturePortrait } from './creatureShape.ts';
-import { CREATURE_DEFS } from './creatureRoster.ts';
+import { eulerMatrix, linearRgb, flattenParts, shapeBounds, creatureArrays, GLOW_KEYS, creaturePortrait } from './creatureShape.js';
+import { CREATURE_DEFS } from './creatureRoster.js';
 
 const box = (p, s, c = 'a', r = [0, 0, 0]) => ({ p, s, c, r });
 

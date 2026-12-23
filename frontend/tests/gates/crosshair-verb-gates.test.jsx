@@ -42,17 +42,17 @@ vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ child
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/PhantomBlockSystem', () => ({ PhantomBlockSystem: () => null, phantomWorldPos: { x: 0, y: 0, z: 0 } }));
 vi.mock('../../src/world/HurlSystem', () => ({ HurlSystem: () => null }));
-vi.mock('../../src/world/SnareTetherSystem.tsx', () => ({ SnareTetherSystem: () => null }));
-vi.mock('../../src/world/SquadAISystem.tsx', () => ({ SquadAISystem: () => null }));
-vi.mock('../../src/world/ElementZoneSystem.tsx', () => ({ ElementZoneSystem: () => null }));
+vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () => null }));
+vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
+vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { GameMethods } = await import('../../src/GameMethods.ts');
+const { GameMethods } = await import('../../src/GameMethods.js');
 const { setActive, resetInput } = await import('../../src/input/inputState');
-const { routeMouseVerb } = await import('../../src/input/verbRouter.ts');
-const { reticleState, readReticle, setReticle } = await import('../../src/input/reticle.ts');
-const { isPointInCone } = await import('../../src/combat/cone.ts');
+const { routeMouseVerb } = await import('../../src/input/verbRouter.js');
+const { reticleState, readReticle, setReticle } = await import('../../src/input/reticle.js');
+const { isPointInCone } = await import('../../src/combat/cone.js');
 const { Crosshair, RETICLE_LOOK } = await import('../../src/ui/Crosshair.jsx');
 
 const ctxOf = (o) => ({ held: false, meleeHit: false, aimedMobDist: Infinity, terrainDist: Infinity,

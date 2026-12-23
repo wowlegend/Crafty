@@ -11,9 +11,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { callTestHook, _resetBridge } from '../../src/devtest/testBridge.ts';
-import { WARD_RADIUS_M } from '../../src/game/lights.ts';
-import { ecs } from '../../src/ecs/world.ts';
+import { callTestHook, _resetBridge } from '../../src/devtest/testBridge.js';
+import { WARD_RADIUS_M } from '../../src/game/lights.js';
+import { ecs } from '../../src/ecs/world.js';
 
 const PLAYER = vi.hoisted(() => ({ x: 20, y: 12, z: 0 }));
 vi.mock('@react-three/fiber', () => ({
@@ -40,7 +40,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); });
 
 async function attempts(n) {
-  const { SpawnerSystem } = await import('../../src/systems/SpawnerSystem.tsx');
+  const { SpawnerSystem } = await import('../../src/systems/SpawnerSystem.jsx');
   render(<SpawnerSystem />);
   return callTestHook('ambientAttempts', n);
 }

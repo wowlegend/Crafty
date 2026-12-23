@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import { subscribeHudTick } from './hudTicker.js';
 import {
   offscreenWindups, chevronPlacement, touchBottomInsetPx, BOTTOM_INSET_DESKTOP_PX, CHEVRON_MAX,
-} from '../game/windupChevrons.ts';
-import { worldNow } from '../game/worldClock.ts';
+} from '../game/windupChevrons.js';
+import { worldNow } from '../game/worldClock.js';
 import { mobsQuery } from '../ecs/world';
-import { isTouchDevice } from '../input/touchDevice.ts';
+import { isTouchDevice } from '../input/touchDevice.js';
 import { useGameStore } from '../store/useGameStore';
 import { isCaptureMode } from '../devtest/captureMode';
 

@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { createSiegeDirector, PLACE_PER_TICK, CLEAR_OF_PLAYER_M } from './siegeRun.ts';
-import { NIGHTS, FIRST_WAVE_S, ROUT, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.ts';
-import { LEND_WAVE } from './hearthLend.ts';
-import { MOB_TYPES } from '../game/mobTypes.ts';
-import { ELITE_RANKS } from '../game/eliteRank.ts';
-import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.ts';
-import { EVENTS } from '../game/eventBus.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
-import { recordPlaced } from '../world/blockRecord.ts';
+import { createSiegeDirector, PLACE_PER_TICK, CLEAR_OF_PLAYER_M } from './siegeRun.js';
+import { NIGHTS, FIRST_WAVE_S, ROUT, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.js';
+import { LEND_WAVE } from './hearthLend.js';
+import { MOB_TYPES } from '../game/mobTypes.js';
+import { ELITE_RANKS } from '../game/eliteRank.js';
+import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
+import { EVENTS } from '../game/eventBus.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { recordPlaced } from '../world/blockRecord.js';
 
 // THE NIGHT, RUN: the director over a fake world. Each case drives nightfall and the one-second tick as the game does and
 // reads what the world and the store hold, never the director's insides.

@@ -4,7 +4,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { FLOE_MS, freezeSea, ICE_TOP, resetIce, slabs, stepIce } from './iceWalk.ts';
 
 // East of x = 0 is open water.
-vi.mock('../world/climate.ts', () => ({ surfaceBlockUnderfoot: (x: number) => ({ isWater: x > 0 }) }));
+vi.mock('../world/climate.js', () => ({ surfaceBlockUnderfoot: (x: number) => ({ isWater: x > 0 }) }));
 
 let world: RAPIER.World;
 const physics = () => ({ world, rapier: RAPIER }) as never;

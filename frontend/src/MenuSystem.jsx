@@ -23,15 +23,15 @@ import {
 import { Standstill } from './ui/Standstill.jsx';
 import { PanelTabs } from './ui/PanelTabs.jsx';
 import { openTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.js';
-import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen } from './ui/panelState.ts';
-import { isCaptureMode } from './devtest/captureMode.ts';
+import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen } from './ui/panelState.js';
+import { isCaptureMode } from './devtest/captureMode.js';
 import { isTouchDevice } from './input/touchDevice';
-import { requestGameLock } from './input/pointerLock.ts';
-import { useT } from './i18n/i18n.ts';
+import { requestGameLock } from './input/pointerLock.js';
+import { useT } from './i18n/i18n.js';
 import { useGameStore } from './store/useGameStore';
-import { TitleScreen } from './ui/title/TitleScreen.tsx';
+import { TitleScreen } from './ui/title/TitleScreen.jsx';
 
-const CoopPanel = lazy(() => import('./net/ui/CoopPanel.tsx').then((m) => ({ default: m.CoopPanel })));
+const CoopPanel = lazy(() => import('./net/ui/CoopPanel.jsx').then((m) => ({ default: m.CoopPanel })));
 
 /** @param {{ gameState: import('./store/hudState.ts').HudState, [more: string]: any }} props */
 export function MenuSystem({

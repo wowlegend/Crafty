@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { MOB_TYPES } from '../../src/game/mobTypes.ts';
-import { bankForKill, PER_KILL_DEFAULT } from '../../src/game/mobBank.ts';
-import { emberForKill } from '../../src/game/ember.ts';
+import { MOB_TYPES } from '../../src/game/mobTypes.js';
+import { bankForKill, PER_KILL_DEFAULT } from '../../src/game/mobBank.js';
+import { emberForKill } from '../../src/game/ember.js';
 
 // THREE COPIES OF ONE TABLE, ALL MISSING THE SAME FOUR MOBS.
 //

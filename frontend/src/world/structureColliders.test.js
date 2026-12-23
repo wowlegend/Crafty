@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { solidBoxes, createLandmarkColliders, modelCollider, LAND_ONLY } from './structureColliders.ts';
-import { castRayNearest } from './buildRay.ts';
+import { solidBoxes, createLandmarkColliders, modelCollider, LAND_ONLY } from './structureColliders.js';
+import { castRayNearest } from './buildRay.js';
 import { landmarkAt } from './shrines.js';
 
 beforeAll(() => RAPIER.init());

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NEIGHBOR_OFFSETS, octileHeuristic, DIAG_COST } from './aStarNeighbors.ts';
+import { NEIGHBOR_OFFSETS, octileHeuristic, DIAG_COST } from './aStarNeighbors.js';
 
 describe('NEIGHBOR_OFFSETS', () => {
   it('covers all eight neighbours of a cell, exactly once each', () => {

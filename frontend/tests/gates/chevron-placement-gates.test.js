@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chevronPlacement, touchBottomInsetPx } from '../../src/game/windupChevrons.ts';
+import { chevronPlacement, touchBottomInsetPx } from '../../src/game/windupChevrons.js';
 import { VIEWPORTS } from './_touchViewports.js';
 
 /**

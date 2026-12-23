@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { Mesh, MeshBasicMaterial, RingGeometry, DoubleSide, Raycaster, Vector3 } from 'three';
 import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LIFT, DRAPE_STEP } from './dragonTelegraphs.js';
-import { stepDragon, windUp, launchFireball, stepFireball, DRAGON_MOVES, FIREBALL_BURST_UP } from '../game/dragonMoves.ts';
-import { createBossCombat } from '../game/bossCombat.ts';
+import { stepDragon, windUp, launchFireball, stepFireball, DRAGON_MOVES, FIREBALL_BURST_UP } from '../game/dragonMoves.js';
+import { createBossCombat } from '../game/bossCombat.js';
 import { STRINGS } from '../i18n/strings.js';
 
 const recAt = (x = 0, z = 0) => { const r = createBossCombat(); r.active = true; r.health = 300; r.position.x = x; r.position.z = z; return r; };

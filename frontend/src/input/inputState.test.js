@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach } from 'vitest';
-import { getInput, setIntent, setActive, resetInput, INTENT_KEYS, subscribeActive, getActiveSnapshot } from './inputState.ts';
+import { getInput, setIntent, setActive, resetInput, INTENT_KEYS, subscribeActive, getActiveSnapshot } from './inputState.js';
 
 describe('input intent module', () => {
   beforeEach(() => resetInput());

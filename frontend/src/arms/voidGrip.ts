@@ -14,7 +14,7 @@ import { mobsQuery } from '../ecs/world.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { bodyRadius, bodySizeOf, slideMob } from '../game/mobSlide.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
-import { HITSTOP } from '../game/trauma.ts';
+import { HITSTOP } from '../game/trauma.js';
 import { worldNow } from '../game/worldClock.ts';
 import { playerBlow } from '../utils/combat.js';
 import { reached, dragonOnLine, show } from './armsWorld.ts';

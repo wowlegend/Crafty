@@ -1,31 +1,31 @@
-import { makeWorldNoise, vegRandom as vegRandomFor } from './worldNoise.ts';
-import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
-import { stampHomeAnchor, stampHub } from './homeAnchor.ts';
-import { SEA_LEVEL, seaFillsCell } from './oceanProfile.ts';
-import { BIOME_TINT } from './biomeTable.ts';
-import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y } from './dungeonStamp.ts';
-import { applyCaveCA } from './caveCA.ts';
+import { makeWorldNoise, vegRandom as vegRandomFor } from './worldNoise.js';
+import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
+import { stampHomeAnchor, stampHub } from './homeAnchor.js';
+import { SEA_LEVEL, seaFillsCell } from './oceanProfile.js';
+import { BIOME_TINT } from './biomeTable.js';
+import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y } from './dungeonStamp.js';
+import { applyCaveCA } from './caveCA.js';
 // How many y layers the cave CA covers. Caves are a below-y20 feature; smoothing above that would chew
 // at the surface silhouette.
 const CAVE_CA_RANGE_HEIGHT = 20;
-import { plantChunk, treeCells } from './treePlanting.ts';
-import { treelessAt } from './treeless.ts';
-import { landBeforeMissions } from './heightAt.ts';
+import { plantChunk, treeCells } from './treePlanting.js';
+import { treelessAt } from './treeless.js';
+import { landBeforeMissions } from './heightAt.js';
 import { stampMissions, wardAt } from '../missions/stamp.ts';
-import { seaKeepsWhole } from '../sea/seaColumn.ts';
-import { columnSurface, aboveTreeLine } from './columnSurface.ts';
-import { oreCodeFor } from './oreGen.ts';
-import { linearRgbToHex } from '../game/colorHex.ts';
+import { seaKeepsWhole } from '../sea/seaColumn.js';
+import { columnSurface, aboveTreeLine } from './columnSurface.js';
+import { oreCodeFor } from './oreGen.js';
+import { linearRgbToHex } from '../game/colorHex.js';
 import { columnTops, GRASS_CODE } from './grassField.js';
 import { meadowClumps, standingGround, MEADOW_LAYERS } from './meadow.js';
-import { generateMesh } from './mesher.ts';
+import { generateMesh } from './mesher.js';
 import { TREE_KIND } from './treeKinds.js';
 import { treeRecord, standingTrees } from './treeSpots.js';
-import { packMesh, packIndices } from './chunkPayload.ts';
-import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.ts';
+import { packMesh, packIndices } from './chunkPayload.js';
+import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.js';
 import { chunkSurface, chunkColumns, meshSmoothChunk, slotOf, groundMask, isGround, clearGround, meadowGround } from './smoothChunk.js';
-import { GROUND_SMOOTH } from './groundMode.ts';
-import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, CHUNK_AREA, voxelIndex, columnIndex, chunkOf, layersUsed } from './chunkLayout.ts';
+import { GROUND_SMOOTH } from './groundMode.js';
+import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, CHUNK_AREA, voxelIndex, columnIndex, chunkOf, layersUsed } from './chunkLayout.js';
 
 // Constants: the chunk geometry and the block layout are chunkLayout.js's (R7.2/R7.3).
 const VOLUME = CHUNK_VOLUME;

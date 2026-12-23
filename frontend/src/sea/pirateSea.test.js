@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { makeWorldNoise } from '../world/worldNoise.ts';
-import { computeHeight, landBeforeMissions, LAIR_SITE, LAIR_CALM_INNER } from '../world/heightAt.ts';
-import { columnSurface } from '../world/columnSurface.ts';
-import { surfaceBlockAt, seedClimate, farSurfaceAt } from '../world/climate.ts';
+import { makeWorldNoise } from '../world/worldNoise.js';
+import { computeHeight, landBeforeMissions, LAIR_SITE, LAIR_CALM_INNER } from '../world/heightAt.js';
+import { columnSurface } from '../world/columnSurface.js';
+import { surfaceBlockAt, seedClimate, farSurfaceAt } from '../world/climate.js';
 import { landmarkAt } from '../world/shrines.js';
 import { missionSites, missionPlan, MISSION_SITES } from '../missions/sites.ts';
-import { SEA_LEVEL } from '../world/oceanProfile.ts';
-import { BLOCK_ID } from '../world/blockIds.ts';
-import { MAX_SLOPE_CLIMB_RAD } from '../game/grounding.ts';
-import { palmSpots, pirateSea, seaAt, seaKeepsWhole, seaToWorld, seaTreeless, worldToSea } from './pirateSea.ts';
-import { ISLANDS, SLEEPER_SHELF, islandAt } from './seaLand.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
+import { BLOCK_ID } from '../world/blockIds.js';
+import { MAX_SLOPE_CLIMB_RAD } from '../game/grounding.js';
+import { palmSpots, pirateSea, seaAt, seaKeepsWhole, seaToWorld, seaTreeless, worldToSea } from './pirateSea.js';
+import { ISLANDS, SLEEPER_SHELF, islandAt } from './seaLand.js';
 import { isPlayableSeed } from '../world/worldMint.ts';
 import { HOME_KEEP, SEA_FAR, SEA_R, SHORE_EDGE, SHORE_WANDER } from './seaSite.js';
 

@@ -1,12 +1,12 @@
 import { test, expect, E2E_DPR_CAP } from './_fixtures.js';
 import { rendererFromEnv } from './_renderer.js';
 import { bootDev, startPlayActive } from './_boot.js';
-import { STAGGER_MS, PERFECT_WINDOW_MS } from '../../src/game/perfectDodge.ts';
-import { roarFalloff, DRAGON_MOVES } from '../../src/game/dragonMoves.ts';
-import { SPELL_TYPES } from '../../src/game/spells.ts';
-import { ZONE_DEFS } from '../../src/game/elementZones.ts';
+import { STAGGER_MS, PERFECT_WINDOW_MS } from '../../src/game/perfectDodge.js';
+import { roarFalloff, DRAGON_MOVES } from '../../src/game/dragonMoves.js';
+import { SPELL_TYPES } from '../../src/game/spells.js';
+import { ZONE_DEFS } from '../../src/game/elementZones.js';
 import { UI } from '../../src/theme/tokens.js';
-import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.ts';
+import { MAX_FRAME_STEP_SEC } from '../../src/game/frameStep.js';
 
 // Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });

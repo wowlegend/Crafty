@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MORPH_SEC, BURST_SEC, morphEntrance, burstFlash, chargeGlow } from './beastMorph.ts';
+import { MORPH_SEC, BURST_SEC, morphEntrance, burstFlash, chargeGlow } from './beastMorph.js';
 
 // S2-B1-M7c: the morph choreography is PURE timing/easing -> the entrance pop, the swap-masking burst,
 // and the anticipation glow are unit-testable. BeastAvatar tracks the clock + applies them; capture

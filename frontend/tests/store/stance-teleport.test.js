@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { stanceFrame, getStance, resetStance } from '../../src/game/combatStance.ts';
+import { stanceFrame, getStance, resetStance } from '../../src/game/combatStance.js';
 
 // A SAVE LOAD LEAVES THE FIGHT BEHIND. loadWorldData teleports the live body to the save's position through
 // game/stanceState.js teleportPlayer, which resets the stance: kept, the walk at the loaded site would be clamped

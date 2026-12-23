@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { damageableInCone, nearestDamageable, canPlayerDamage, isAutoTargetable } from './targeting.ts';
+import { damageableInCone, nearestDamageable, canPlayerDamage, isAutoTargetable } from './targeting.js';
 
 // A plain entity (no isNPC) is damageable — isProtected only shields the hub questgivers.
 const at = (x, y, z) => ({ id: `${x},${y},${z}`, position: { x, y, z } });

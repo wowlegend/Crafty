@@ -33,7 +33,7 @@ const { ViewmodelLayer } = await import('../../src/render/ViewmodelLayer.jsx');
 const { getViewmodel, handNodeCount, ViewmodelCamera, HAND_SHADE } = await import('../../src/render/viewmodel.js');
 const { skyFrameRef, lightningFlashRef } = await import('../../src/render/mood.js');
 const { TIERS } = await import('../../src/render/quality.js');
-const { CHUNK_SIZE } = await import('../../src/world/chunkLayout.ts');
+const { CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
 const { WorldPointLight, worldPointLights, PointLightPool, PooledLight, POOL_SIZE } = await import('../../src/render/lightPool.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore');
 

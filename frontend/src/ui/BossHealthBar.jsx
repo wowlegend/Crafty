@@ -1,11 +1,11 @@
 // The dragon's name and its life, cut where its fight changes (game/bossConfig.js phases), and what the lit shrines take from
 // it. Lazy (ui/panels/lazyPanels.js): fetched with the first fight.
 import React, { useEffect, useRef } from 'react';
-import { useT } from '../i18n/i18n.ts';
-import { bossNameKey } from '../game/bossTier.ts';
-import { bossCombat, strainNow } from '../game/bossCombat.ts';
-import { worldNow } from '../game/worldClock.ts';
-import { BOSS_CONFIG } from '../game/bossConfig.ts';
+import { useT } from '../i18n/i18n.js';
+import { bossNameKey } from '../game/bossTier.js';
+import { bossCombat, strainNow } from '../game/bossCombat.js';
+import { worldNow } from '../game/worldClock.js';
+import { BOSS_CONFIG } from '../game/bossConfig.js';
 
 const PHASE_AT = BOSS_CONFIG.phases.map((p) => p.hpPercent).filter((at) => at < 1);
 

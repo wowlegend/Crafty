@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CHEST_CAP, CHEST_COUNT_RADIUS, CHEST_RETIRE_RADIUS, CHEST_BOARD_MAX, countNearChests, retireFarChests } from './chestBoard.ts';
+import { CHEST_CAP, CHEST_COUNT_RADIUS, CHEST_RETIRE_RADIUS, CHEST_BOARD_MAX, countNearChests, retireFarChests } from './chestBoard.js';
 
 // AUDIT:leaks:chest-board-slots-never-reclaimed. The periodic spawner capped the board at 5 UNOPENED chests wherever they
 // stood, so five the player walked away from held every slot for the session. The cap now counts the chests within reach,

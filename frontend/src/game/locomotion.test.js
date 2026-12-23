@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   moveVector, moveSpeed, jumpVelocity, applyGravity,
   BASE_MOVE_SPEED, JUMP_VELOCITY, GRAVITY, TERMINAL_VELOCITY,
-} from './locomotion.ts';
+} from './locomotion.js';
 
 // Pure locomotion math extracted from the Player loop. Locks: camera-relative WASD basis, diagonal
 // normalization (no diagonal speed boost), opposing-input cancel, the degenerate-camera fallback, and

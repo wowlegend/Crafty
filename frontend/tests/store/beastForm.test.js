@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { buildSaveData } from '../../src/game/saveSchema.ts';
+import { buildSaveData } from '../../src/game/saveSchema.js';
 
 // S2-B1-M1 T2: the single-writer beast-form authority + the NO-PERMANENT-BEAST invariant.
 // The store owns the form STATE (Rapier-free, so this is unit-testable); Components.jsx does the

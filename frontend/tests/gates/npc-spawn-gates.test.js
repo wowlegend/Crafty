@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.ts';
-import { ecs } from '../../src/ecs/world.ts';
+import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
+import { ecs } from '../../src/ecs/world.js';
 import { talkToNearest } from '../../src/input/talk.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 

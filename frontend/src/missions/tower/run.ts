@@ -17,10 +17,10 @@ import { toWorld } from '../sites.ts';
 import type { BuiltSite, CompassMark, MissionDeps, MissionKit } from '../types.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
-import { act as request, leadsWorld, onAct } from '../../net/role.ts';
-import { me, players } from '../../net/players.ts';
+import { act as request, leadsWorld, onAct } from '../../net/role.js';
+import { me, players } from '../../net/players.js';
 import { placeBody, type PhysicsWorld } from '../../game/kinematicMove.ts';
-import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
+import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
 
 interface Xyz { x: number; y: number; z: number }
 type TowerGame = Partial<Pick<GameState, 'missions' | 'missionHere' | 'level' | 'isAlive' | 'juiceIntensity' | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'addNotification' | 'playerRigidBodyRef'>>;

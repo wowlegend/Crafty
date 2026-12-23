@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { killCoins } from './killCoins.ts';
-import { killXP } from './killReward.ts';
+import { killCoins } from './killCoins.js';
+import { killXP } from './killReward.js';
 import { MOB_TYPES } from './mobTypes.ts';
 import { CRATE_PRICE } from './crates.ts';
 import type { EliteRank } from './eliteRank.ts';

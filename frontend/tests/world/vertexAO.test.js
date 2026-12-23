@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cornerAO } from '../../src/world/vertexAO.ts';
+import { cornerAO } from '../../src/world/vertexAO.js';
 
 // The classic "0fps" voxel ambient-occlusion corner formula. Each arg is whether the
 // corresponding occluder voxel (the two edge-adjacent + the diagonal corner, all on the

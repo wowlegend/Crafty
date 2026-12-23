@@ -2,10 +2,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive, setIntent, getInput } from '../../src/input/inputState.ts';
+import { setActive, setIntent, getInput } from '../../src/input/inputState.js';
 import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
-import { denyAspectPress } from '../../src/input/aspectDeny.ts';
-import { ROAR_COST, GRAB_COST, SNARE_COST, IMBUE_COST, EMBER_MAX } from '../../src/game/ember.ts';
+import { denyAspectPress } from '../../src/input/aspectDeny.js';
+import { ROAR_COST, GRAB_COST, SNARE_COST, IMBUE_COST, EMBER_MAX } from '../../src/game/ember.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 
 // WHERE AN ASPECT PRESS IS TOLD WHY IT DID NOTHING (DECISIONS 2026-10-28 W1-H item 5). Two notices, said in two places:
@@ -23,7 +23,7 @@ import TouchControls from '../../src/ui/TouchControls.jsx';
 //
 // Mutation-Proof: see the commit trailer.
 
-vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
+vi.mock('../../src/input/touchDevice', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

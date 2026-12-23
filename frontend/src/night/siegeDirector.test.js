@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest';
 import {
   NIGHTS, FIRST_WAVE_S, CLEAR_BEYOND_M, STUCK, SECTOR_HALF, ARRIVED_M, toughness,
   planNight, themeFor, hornPace, nextWave, chooseBearings, landScoreFrom, hornClearance, hornSweep, marchStep,
-} from './siegeDirector.ts';
-import { HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
-import { isBloodNight, FIRST_BLOOD_NIGHT } from '../game/bloodMoon.ts';
-import { MOB_TYPES } from '../game/mobTypes.ts';
-import { SEA_LEVEL } from '../world/oceanProfile.ts';
+} from './siegeDirector.js';
+import { HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
+import { isBloodNight, FIRST_BLOOD_NIGHT } from '../game/bloodMoon.js';
+import { MOB_TYPES } from '../game/mobTypes.js';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
 
 // THE NIGHT'S RULES, pure: what each night brings, that its waves follow the fight, the captain last, the blood moon's
 // ranks, that a night fits before its dawn, where it comes from, and a marcher's way round a wall.

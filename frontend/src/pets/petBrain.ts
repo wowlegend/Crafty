@@ -5,7 +5,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import { bossTargets, ON_THE_GROUND } from '../game/bossCombat.ts';
+import { bossTargets, ON_THE_GROUND } from '../game/bossCombat.js';
 import { groundForMover } from '../game/mobFloor.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { me } from '../net/players.ts';

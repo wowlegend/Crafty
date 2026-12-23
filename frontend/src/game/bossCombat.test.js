@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   createBossCombat, resetBossCombat, withBossTarget, bossTargets, registerBossHeavy, bossHitByCone, bossDamage,
   BOSS_TARGET_ID, KNOCKDOWN_MS, RECOVER_IMMUNE_MS, BOSS_BODY_RADIUS,
-} from './bossCombat.ts';
-import { applyPerfectDodge, STAGGER_MS } from './perfectDodge.ts';
+} from './bossCombat.js';
+import { applyPerfectDodge, STAGGER_MS } from './perfectDodge.js';
 
 // THE DRAGON'S ONE COMBAT RECORD (DECISIONS 2026-10-30 items 123-125). Main chunk, duck-typed like a mob, so the perfect
 // dodge, the heavy, the melee cone and every system that hits mobs reach the dragon through the same rules: the move

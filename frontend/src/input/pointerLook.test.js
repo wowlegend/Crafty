@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { applyMouseLook, attachPointerLook } from './pointerLook.ts';
+import { applyMouseLook, attachPointerLook } from './pointerLook.js';
 
 // Desktop mouse-look math (the fix for the dead camera: drei PLC was element-match-fragile + untestable).
 // applyMouseLook reuses the touch applyLook, so this also guards that desktop + touch look identically.

@@ -6,10 +6,10 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { installCreatures } from '../creatures/creatureChunk.ts';
-import { installSquadPersistence } from '../world/squadPersistence.ts';
+import { installCreatures } from '../creatures/creatureChunk.js';
+import { installSquadPersistence } from '../world/squadPersistence.js';
 import { ecs, alliesQuery } from '../ecs/world';
-import { EMPTY_GUIDE, noteInGuide } from '../game/fieldGuide.ts';
+import { EMPTY_GUIDE, noteInGuide } from '../game/fieldGuide.js';
 import { FieldGuidePanel } from './FieldGuidePanel.jsx';
 
 let off = null;

@@ -1,7 +1,7 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { installWorldHold } from './_worldHold.js';
-import { idForBlock } from '../../src/world/blockIds.ts';
+import { idForBlock } from '../../src/world/blockIds.js';
 
 // THE ORE GLOW, IN A RENDERED FRAME (plan 2026-09-23-crafty-emissive-ores, Task 3; EXTERNAL-BASELINE-R2 #3).
 //

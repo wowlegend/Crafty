@@ -4,7 +4,7 @@
 // rapier3d-compat 0.19.2 each call builds a wasm vector and a fresh object, and this runs every frame an arrow flies.
 // Before the loop has sampled the body there is no body to read, so the camera stands in.
 import type { Point } from '../types/place.ts';
-import { stance } from '../game/stanceState.ts';
+import { stance } from '../game/stanceState.js';
 import { mobSensePoint } from '../game/mobSenses.ts';
 
 const _body = { x: 0, y: 0, z: 0 };

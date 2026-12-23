@@ -1,6 +1,6 @@
 // wingGeometry.js: the wing (wingShape.js) as a mesh's geometry, and the ripple in its cloth.
 import * as THREE from 'three';
-import { buildWing } from './wingShape.ts';
+import { buildWing } from './wingShape.js';
 
 export function wingGeometry() {
   const w = buildWing();

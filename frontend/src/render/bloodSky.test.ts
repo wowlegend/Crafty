@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { bloodAt, bloodRamp } from './bloodSky.ts';
 import { FIRST_BLOOD_NIGHT } from '../game/bloodMoon.ts';
 import { followSkyClock, makeSkyClock } from './skyClock.js';
-import { CYCLE_UNITS, DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND, crossedIntoNight, isDayAtUnit } from '../game/dayNight.ts';
-import { cycleFraction } from '../game/dayPhase.ts';
+import { CYCLE_UNITS, DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND, crossedIntoNight, isDayAtUnit } from '../game/dayNight.js';
+import { cycleFraction } from '../game/dayPhase.js';
 
 const NIGHTFALL = 0.5;
 const sec = (s: number) => (s * GAME_UNITS_PER_SECOND) / CYCLE_UNITS; // game seconds as a share of the cycle

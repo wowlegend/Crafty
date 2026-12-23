@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { makeTouchRouter } from './touchMath.ts';
+import { makeTouchRouter } from './touchMath.js';
 import { handleTouchMove, handleTouchEnd, MOVE_KEYS, NUB_MAX } from './touchHandlers.js';
 
 const T = (identifier, clientX, clientY) => ({ identifier, clientX, clientY });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tileValueOffset } from '../../src/world/detile.ts';
+import { tileValueOffset } from '../../src/world/detile.js';
 
 describe('de-tile — the JS and the GLSL are the same formula', () => {
 

@@ -4,8 +4,8 @@ import { renderHook, act, cleanup } from '@testing-library/react';
 import { useQuestSystem, QUEST_LIST } from '../../src/QuestSystem.jsx';
 import { GameMethods } from '../../src/GameMethods';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { emitMobKill } from '../../src/game/mobKillBus.ts';
-import { BEATS, isGateKill } from '../../src/night/questSpine.ts';
+import { emitMobKill } from '../../src/game/mobKillBus.js';
+import { BEATS, isGateKill } from '../../src/night/questSpine.js';
 
 // THE FIRST KILL PAYS ONCE. The quest spine's gate beat (Old Pike: cut down the first horror at the gate) is met by the
 // first hostile the player kills and pays on its hand-in. A counter quest beside it that a single kill completes (the

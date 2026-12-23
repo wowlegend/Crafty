@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   LOADED_MASK_SIZE, buildLoadedMask, loadedMaskGlsl,
   markChunkLoaded, markChunkUnloaded, loadedChunkSet, loadedChunksVersion, chunkOf,
-} from '../../src/world/loadedChunks.ts';
+} from '../../src/world/loadedChunks.js';
 import { FAR_OUTER } from '../../src/world/farField.js';
 
 /**

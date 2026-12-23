@@ -5,8 +5,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { useQuestSystem } from '../../src/QuestSystem.jsx';
-import { EVENTS, emit } from '../../src/game/eventBus.ts';
-import { FEATS } from '../../src/game/feats.ts';
+import { EVENTS, emit } from '../../src/game/eventBus.js';
+import { FEATS } from '../../src/game/feats.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 describe('skill feats', () => {

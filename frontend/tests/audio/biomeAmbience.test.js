@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { biomeAmbience } from '../../src/audio/biomeAmbience.ts';
+import { biomeAmbience } from '../../src/audio/biomeAmbience.js';
 
 describe('biomeAmbience (interleave) — per-biome wind character', () => {
   it('every land biome returns sane filter cutoff (120..8000 Hz) + gain (0..0.12)', () => {

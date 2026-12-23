@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getItemSlot, getWeaponBaseDamage } from './equipment.ts';
+import { getItemSlot, getWeaponBaseDamage } from './equipment.js';
 
 describe('getItemSlot', () => {
   it('maps gear names to slots', () => {

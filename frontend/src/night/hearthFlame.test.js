@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { flameStep, flameShown, relightHearth, FLAME_DRAIN, RELIT_NOTICE } from './hearthFlame.ts';
-import { EVENTS, on } from '../game/eventBus.ts';
+import { flameStep, flameShown, relightHearth, FLAME_DRAIN, RELIT_NOTICE } from './hearthFlame.js';
+import { EVENTS, on } from '../game/eventBus.js';
 
 // THE HEARTH'S FLAME (W3-A H1): the pure drain, the quarters the store shows, and the relight.
 describe('flameStep', () => {

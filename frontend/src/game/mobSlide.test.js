@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { slideMob, stepSlides, tossHeight, heft } from './mobSlide.ts';
-import { freezeMob, isFrozen, shatter } from './frost.ts';
+import { slideMob, stepSlides, tossHeight, heft } from './mobSlide.js';
+import { freezeMob, isFrozen, shatter } from './frost.js';
 
 const mob = (type, extra) => ({ id: 1, type, health: 100, maxHealth: 100, position: { x: 0, y: 1, z: 0 }, ...extra });
 const run = (e, dt, floor) => { for (let t = 0; t < 1.2; t += dt) stepSlides([e], dt, floor); return e; };

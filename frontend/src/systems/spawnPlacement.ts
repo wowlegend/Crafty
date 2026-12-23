@@ -12,7 +12,7 @@
 // MUTATION-PROOF: move `attempts++` back inside the `dist >= 28 && dist <= 85` guard and the placement
 // gate test goes RED (it spawns maxAttempts mobs instead of the in-range subset).
 import type { Flat } from '../types/place.ts';
-import { CHUNK_SIZE } from '../world/chunkLayout.ts';
+import { CHUNK_SIZE } from '../world/chunkLayout.js';
 
 export interface Refill {
   /** Chunk keys, 'x_z'. */

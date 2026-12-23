@@ -1,7 +1,7 @@
 // hud.tsx — the Rift on the screen while the player is in a run: the wave, how many are left, the powers they hold, and while
 // three stones stand before them, what to do; and the flash of a fall.
 import React, { useEffect, useState } from 'react';
-import { useT } from '../../i18n/i18n.ts';
+import { useT } from '../../i18n/i18n.js';
 import { missionRuns } from '../live.ts';
 import { BOONS, BOON_IDS, boonNumber, held } from './boons.ts';
 import { shapesOf } from './icons.ts';

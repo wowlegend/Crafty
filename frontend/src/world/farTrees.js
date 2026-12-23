@@ -1,11 +1,11 @@
 // farTrees.js: the trees past the loaded chunks, planted by the generator's own rule (world/treePlanting.js) without
 // building a chunk: a tree drawn on a hill 600 m off is the tree, in its own size and turn, that stands there when the
 // player arrives. tests/world/far-trees.test.js holds the two to each other. Pure.
-import { CHUNK_SIZE } from './chunkLayout.ts';
-import { columnSurface } from './columnSurface.ts';
-import { vegRandom } from './worldNoise.ts';
+import { CHUNK_SIZE } from './chunkLayout.js';
+import { columnSurface } from './columnSurface.js';
+import { vegRandom } from './worldNoise.js';
 import { TREE_KIND } from './treeKinds.js';
-import { plantChunk } from './treePlanting.ts';
+import { plantChunk } from './treePlanting.js';
 import { makeTree } from '../render/trees/forest.js';
 
 /** Metres a side of a tile of far trees. */

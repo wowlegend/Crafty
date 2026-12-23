@@ -12,7 +12,7 @@ import { runIsolatedEffects } from '../game/isolatedEffects.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { bloodTonight, isBloodNight } from '../game/bloodMoon.ts';
 import { tallyNotice, tallyOf, type Notice } from './tally.ts';
-import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
+import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.js';
 import { leadsWorld } from '../net/role.ts';
 
 /** The swell, ms (longer than the kindle's: the whole night lets go). */

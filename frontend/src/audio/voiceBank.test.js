@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { holdVoice, makeVoicesWhenIdle } from './voiceBank.js';
-import { pickVoice } from './voicePick.ts';
+import { pickVoice } from './voicePick.js';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 

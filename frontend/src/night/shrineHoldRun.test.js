@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { makeShrineHold, HOLD_NOTICE } from './shrineHoldRun.ts';
-import { HOLD, shrineWaves } from './shrineHold.ts';
-import { DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
+import { makeShrineHold, HOLD_NOTICE } from './shrineHoldRun.js';
+import { HOLD, shrineWaves } from './shrineHold.js';
+import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
 
 const SITE = { key: '2_-6', x: 40, z: -88 };
 

@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { VERB_BASE, foldVerbMods } from './verbMods.ts';
+import { VERB_BASE, foldVerbMods } from './verbMods.js';
 import { ASPECT_TREES } from './talentTree.js';
-import { RELICS } from './relics.ts';
-import { FORM_DURATION_SEC, ENDURANCE_SEC_PER_RANK } from './beastTransform.ts';
-import { MAX_HOLD_SEC } from './voidhand.ts';
-import { SLAM_RADIUS } from './hurl.ts';
-import { BASE_SQUAD_CAP } from './soulbind.ts';
+import { RELICS } from './relics.js';
+import { FORM_DURATION_SEC, ENDURANCE_SEC_PER_RANK } from './beastTransform.js';
+import { MAX_HOLD_SEC } from './voidhand.js';
+import { SLAM_RADIUS } from './hurl.js';
+import { BASE_SQUAD_CAP } from './soulbind.js';
 
 // One vocabulary for talents and relics (DECISIONS 2026-10-28 W1-H item 6): the fold over no talent and no relic is the
 // verbs as they played before, each node moves its own key by `add` a rank, and a relic moves its key once.

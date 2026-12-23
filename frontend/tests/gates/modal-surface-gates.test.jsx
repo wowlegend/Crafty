@@ -4,15 +4,15 @@ vi.mock('../../src/input/touchDevice', async (orig) => ({ ...(await orig()), isT
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { AnimatePresence, m } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
-import { MotionProvider } from '../../src/ui/MotionProvider.tsx';
+import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
 import { SoundProvider } from '../../src/SoundManager.jsx';
-import { Modal } from '../../src/ui/primitives/Modal.tsx';
+import { Modal } from '../../src/ui/primitives/Modal.jsx';
 import TouchControls from '../../src/ui/TouchControls.jsx';
 import { MenuSystem } from '../../src/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { selectHudState } from '../../src/store/hudState.ts';
-import { setActive } from '../../src/input/inputState.ts';
-import { useActiveInput } from '../../src/input/useActiveInput.ts';
+import { selectHudState } from '../../src/store/hudState.js';
+import { setActive } from '../../src/input/inputState.js';
+import { useActiveInput } from '../../src/input/useActiveInput.js';
 import { ownsTouch } from '../../src/input/touchOwnership.js';
 
 // A MODAL'S BACKDROP CLOSES ONLY FOR A PRESS THAT BEGAN ON IT, AND A MODAL ON ITS WAY OUT IS NO LONGER A SURFACE.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SEA_LEVEL, BEACH_BAND_TOP, DEEP_FLOOR, OCEAN_CONTINENT_THRESHOLD, OCEAN_FULL_SPAN, oceanBlend, oceanSurfaceY, oceanGroundY, WAVES, GRAVITY, WAVE_TIME_SCALE, STEEPNESS, gerstnerDisplace } from '../../src/world/oceanProfile.ts';
+import { SEA_LEVEL, BEACH_BAND_TOP, DEEP_FLOOR, OCEAN_CONTINENT_THRESHOLD, OCEAN_FULL_SPAN, oceanBlend, oceanSurfaceY, oceanGroundY, WAVES, GRAVITY, WAVE_TIME_SCALE, STEEPNESS, gerstnerDisplace } from '../../src/world/oceanProfile.js';
 
 // The height-only form was deleted (no runtime caller, review #3 R4.7); it was exactly the displaced parcel's y.
 const gerstnerHeight = (x, z, t) => gerstnerDisplace(x, z, t).y;

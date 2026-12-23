@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { stampHomeAnchor, isHearthChunk, HEARTH_Y, HEARTH_RADIUS, HEARTH_APRON } from '../../src/world/homeAnchor.ts';
-import { STEP_UP } from '../../src/game/localPath.ts';
+import { stampHomeAnchor, isHearthChunk, HEARTH_Y, HEARTH_RADIUS, HEARTH_APRON } from '../../src/world/homeAnchor.js';
+import { STEP_UP } from '../../src/game/localPath.js';
 
 const CHUNK_SIZE = 16, CHUNK_HEIGHT = 256;
 const VOLUME = CHUNK_SIZE * CHUNK_SIZE * CHUNK_HEIGHT;

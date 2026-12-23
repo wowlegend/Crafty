@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { freezeSlowMult, spellSlowFactor } from './freeze.ts';
+import { freezeSlowMult, spellSlowFactor } from './freeze.js';
 
 describe('iceball freeze secondary', () => {
   it('freezeSlowMult: a roll under the full-stop chance fully freezes (0)', () => {

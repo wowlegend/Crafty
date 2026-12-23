@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FIRST_BLOOD_NIGHT, GAP, isBloodNight, bloodTonight, bloodMoonUp } from './bloodMoon.ts';
+import { FIRST_BLOOD_NIGHT, GAP, isBloodNight, bloodTonight, bloodMoonUp } from './bloodMoon.js';
 
 const nights = (seed, upTo = 80) => Array.from({ length: upTo }, (_, i) => i + 1).filter((n) => isBloodNight(seed, n));
 

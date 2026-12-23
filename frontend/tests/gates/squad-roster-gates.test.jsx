@@ -28,14 +28,14 @@ vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__useSquad
 vi.mock('../../src/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
 vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
-vi.mock('../../src/devtest/devBridge.ts', () => ({ installDevBridge: () => {} }));
+vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/render/dragonLoader.js', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/SoundManager', () => ({
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
-vi.mock('../../src/game/pageReload.ts', () => ({ reloadPage: () => { globalThis.__reloads.push(sessionStorage.getItem('crafty.boot')); } }));
+vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => { globalThis.__reloads.push(sessionStorage.getItem('crafty.boot')); } }));
 
 const AUTOSAVE_MS = 5000; // App.jsx's delay
 const advance = (ms) => act(() => { vi.advanceTimersByTime(ms); });
@@ -46,15 +46,15 @@ async function pageLoad() {
   const { useGameStore } = await import('../../src/store/useGameStore');
   const { startGame } = await import('../../src/startGame.jsx');
   const saves = await import('../../src/game/worldSaves.js');
-  const ecsWorld = await import('../../src/ecs/world.ts');
-  const { convertMobToAlly } = await import('../../src/game/allegiance.ts');
-  const { applyFusion } = await import('../../src/game/hybrids.ts');
-  const { releaseOverCap } = await import('../../src/game/allegiance.ts');
-  const { buildSaveData } = await import('../../src/game/saveSchema.ts');
-  const { MOB_TYPES } = await import('../../src/game/mobTypes.ts');
+  const ecsWorld = await import('../../src/ecs/world.js');
+  const { convertMobToAlly } = await import('../../src/game/allegiance.js');
+  const { applyFusion } = await import('../../src/game/hybrids.js');
+  const { releaseOverCap } = await import('../../src/game/allegiance.js');
+  const { buildSaveData } = await import('../../src/game/saveSchema.js');
+  const { MOB_TYPES } = await import('../../src/game/mobTypes.js');
   const THREE = await import('three');
   const boot = await import('../../src/game/worldBoot.js');
-  ({ useSquadPersistence: globalThis.__useSquadPersistence } = await import('../../src/world/useSquadPersistence.ts'));
+  ({ useSquadPersistence: globalThis.__useSquadPersistence } = await import('../../src/world/useSquadPersistence.js'));
   let sceneUp = false;
   globalThis.__worldRan = () => { sceneUp = true; boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt); };
   await act(async () => { startGame({ render: (el) => render(el) }); });
@@ -149,9 +149,9 @@ describe('a bound squad comes back with its world, at the player, and a new worl
   it('a rebuilt creature starts just outside the follow ring at the player\'s feet, and on its own floor where that is known', async () => {
     vi.resetModules();
     const { useGameStore } = await import('../../src/store/useGameStore');
-    const { alliesQuery } = await import('../../src/ecs/world.ts');
-    const { installSquadPersistence } = await import('../../src/world/squadPersistence.ts');
-    const { FOLLOW_RING } = await import('../../src/game/squadAI.ts');
+    const { alliesQuery } = await import('../../src/ecs/world.js');
+    const { installSquadPersistence } = await import('../../src/world/squadPersistence.js');
+    const { FOLLOW_RING } = await import('../../src/game/squadAI.js');
     // A load's player position is the save's: the base capsule's centre (game/saveSchema.js savePosition), 0.9 m over its
     // lower end, so these feet are at 20.05. The camera would be 0.67 m over the centre.
     const CENTRE = { x: 40, y: 20.95, z: -12 };

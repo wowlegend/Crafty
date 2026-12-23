@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { skyReach, sectionMasks, pairBit, FACE, SECTION_HEIGHT, ALL_JOINED } from './caveCull.ts';
-import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex } from './chunkLayout.ts';
-import { buildField, smoothMesh, fieldIndex, sampleAir, SPAN, APRON, SMOOTH, AIR, GROUND, SKY, CAVE } from './smoothMesher.ts';
+import { skyReach, sectionMasks, pairBit, FACE, SECTION_HEIGHT, ALL_JOINED } from './caveCull.js';
+import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex } from './chunkLayout.js';
+import { buildField, smoothMesh, fieldIndex, sampleAir, SPAN, APRON, SMOOTH, AIR, GROUND, SKY, CAVE } from './smoothMesher.js';
 import { meshSmoothChunk, groundMask, clearGround } from './smoothChunk.js';
-import { generateMesh } from './mesher.ts';
+import { generateMesh } from './mesher.js';
 
 // The two answers are found on bit sets, 32 cells at a time; here each is held to a flood that visits one cell at a time,
 // over random rock from nearly solid to nearly open, and then to shapes whose answer can be read off.

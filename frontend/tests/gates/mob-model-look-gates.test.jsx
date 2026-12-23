@@ -34,12 +34,12 @@ vi.mock('@react-three/drei', async () => ({
 const { mountR3F } = await import('./_r3f.jsx');
 const { MobModel } = await import('../../src/render/MobModel.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore');
-const { mobEntity, MOB_TYPES } = await import('../../src/game/mobTypes.ts');
+const { mobEntity, MOB_TYPES } = await import('../../src/game/mobTypes.js');
 const { mobTones } = await import('../../src/render/mobTones.js');
 const { FLASH_MS, SQUASH_MS, CONTACT } = await import('../../src/render/feedbackGrammar.js');
 const { OUTLINE } = await import('../../src/render/characterStyle.js');
-const { WINDUP_MS } = await import('../../src/game/attackTelegraph.ts');
-const { DEATH_DISSOLVE_MS } = await import('../../src/game/deathFx.ts');
+const { WINDUP_MS } = await import('../../src/game/attackTelegraph.js');
+const { DEATH_DISSOLVE_MS } = await import('../../src/game/deathFx.js');
 
 let T = 1_000_000;
 beforeEach(() => {

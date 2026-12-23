@@ -1,7 +1,7 @@
-import { Icon, Modal, Coin } from '../primitives/index.ts';
+import { Icon, Modal, Coin } from '../primitives/index.js';
 import { ItemIcon } from '../panels/itemUi';
-import { useT } from '../../i18n/i18n.ts';
-import { cn } from '../primitives/cn.ts';
+import { useT } from '../../i18n/i18n.js';
+import { cn } from '../primitives/cn.js';
 import { itemName } from './names.js';
 
 /** A counter: two sides over the darkened world, whoever stands behind it named along the top. The Forge, a trade and a

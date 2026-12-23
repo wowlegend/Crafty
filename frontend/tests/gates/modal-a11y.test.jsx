@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import { Modal } from '../../src/ui/primitives/Modal.tsx';
+import { Modal } from '../../src/ui/primitives/Modal.jsx';
 
 afterEach(cleanup);
 

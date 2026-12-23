@@ -1,6 +1,6 @@
-import { Modal, Icon } from '../primitives/index.ts';
-import { useT } from '../../i18n/i18n.ts';
-import { cn } from '../primitives/cn.ts';
+import { Modal, Icon } from '../primitives/index.js';
+import { useT } from '../../i18n/i18n.js';
+import { cn } from '../primitives/cn.js';
 
 /** One page of the menu, under the strip of tabs (ui/PanelTabs.jsx). `onBack` draws the way back to the page it was opened
  *  from. A press beside the content does nothing: a page fills the screen, and a near miss must not end it. */

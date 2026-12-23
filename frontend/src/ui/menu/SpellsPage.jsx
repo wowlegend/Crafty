@@ -1,7 +1,7 @@
 import { useGameStore } from '../../store/useGameStore';
-import { useT } from '../../i18n/i18n.ts';
+import { useT } from '../../i18n/i18n.js';
 import { isTouchDevice } from '../../input/touchDevice';
-import { Icon, Key, SpellRing } from '../primitives/index.ts';
+import { Icon, Key, SpellRing } from '../primitives/index.js';
 import { castNumbers } from '../../utils/spellCast.js';
 import { MenuPage, Heading } from './MenuPage.jsx';
 

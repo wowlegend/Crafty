@@ -5,9 +5,9 @@ import { useGameStore } from '../../store/useGameStore';
 import { actNear, talk, talkOpenedPanel } from '../../input/talk.js';
 import { setActive } from '../../input/inputState';
 import { onTap } from '../../input/touchTap.ts';
-import { useT } from '../../i18n/i18n.ts';
+import { useT } from '../../i18n/i18n.js';
 import { npcName } from '../npcName.js';
-import { Icon, Key } from '../primitives/index.ts';
+import { Icon, Key } from '../primitives/index.js';
 import { useHudMode } from '../hudLayout.js';
 
 const LOOK_MS = 200;

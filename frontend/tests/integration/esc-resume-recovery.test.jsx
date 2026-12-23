@@ -4,8 +4,8 @@ import { render, renderHook, act, cleanup, screen, fireEvent } from '@testing-li
 import { useInputManager } from '../../src/InputManager.jsx';
 import { MenuSystem } from '../../src/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive, getInput } from '../../src/input/inputState.ts';
-import { shouldShowResumeOverlay, shouldShowTitleMenu, isAnyPanelOpen } from '../../src/ui/panelState.ts';
+import { setActive, getInput } from '../../src/input/inputState.js';
+import { shouldShowResumeOverlay, shouldShowTitleMenu, isAnyPanelOpen } from '../../src/ui/panelState.js';
 
 // KEVIN, 2026-08-05: "whenever I press ESC to bring up the menus, and then press ESC to quit it, I'm
 // unable to navigate / move — the character remains frozen, and dies from a mob hitting."

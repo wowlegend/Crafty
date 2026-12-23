@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { gerstnerDisplace, gerstnerNormal, WAVES, SEA_LEVEL } from '../../src/world/oceanProfile.ts';
+import { gerstnerDisplace, gerstnerNormal, WAVES, SEA_LEVEL } from '../../src/world/oceanProfile.js';
 
 // The surface HEIGHT is the displaced parcel's y — the exported height-only function had no runtime caller and
 // was deleted (review #3, R4.7); these properties of the wave table still hold, read through the full form.

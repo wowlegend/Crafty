@@ -1,5 +1,5 @@
 import React from 'react';
-import { t } from '../i18n/i18n.ts';
+import { t } from '../i18n/i18n.js';
 
 // M6 #8: the last-resort crash screen. Lifted out of index.jsx 2026-08-12 so it can be RENDERED by a
 // test rather than grepped. It used to live inside the bootstrap module, next to

@@ -5,10 +5,10 @@
 import { mobsQuery } from '../../src/ecs/world.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { getInput, setIntent, setActive } from '../../src/input/inputState.ts';
-import { worldNow } from '../../src/game/worldClock.ts';
-import { isHostile } from '../../src/combat/targeting.ts';
-import { bossCombat } from '../../src/game/bossCombat.ts';
-import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.ts';
+import { worldNow } from '../../src/game/worldClock.js';
+import { isHostile } from '../../src/combat/targeting.js';
+import { bossCombat } from '../../src/game/bossCombat.js';
+import { HEARTH_BRAZIER } from '../../src/world/homeAnchor.js';
 
 /** `reactMs` from a monster's windup to the dodge; `aimDeg` how far off the aim settles; `turn` degrees a second;
  *  `clickMs` between presses; `dodge` the share of windups it answers; `heavy` the share of openings it charges for;

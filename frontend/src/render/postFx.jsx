@@ -6,7 +6,7 @@ import { Vector2 } from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { EffectComposerContext } from '@react-three/postprocessing';
 import { BloomEffect, GodRaysEffect } from 'postprocessing';
-import { registerTestHook } from '../devtest/testBridge.ts';
+import { registerTestHook } from '../devtest/testBridge.js';
 import { useGameStore } from '../store/useGameStore';
 import { TIERS } from './quality.js';
 import { lookbookPassesOff } from './lookbookState.js';

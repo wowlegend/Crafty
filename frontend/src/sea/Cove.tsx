@@ -5,12 +5,12 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
-import { realDelta, worldNow } from '../game/worldClock.ts';
+import { realDelta, worldNow } from '../game/worldClock.js';
 import { PooledLight } from '../render/lightPool.jsx';
 import { surface } from '../render/surface.ts';
 import { GameMethods } from '../GameMethods';
 import { seaHere } from './seaHere.js';
-import { palmSpots, seaToWorld } from './pirateSea.ts';
+import { palmSpots, seaToWorld } from './pirateSea.js';
 import { buildDock, dockEnd, dockSolids, dockStand, LAMPS, PILES } from './dock.ts';
 import { buildPalm } from './palm.ts';
 

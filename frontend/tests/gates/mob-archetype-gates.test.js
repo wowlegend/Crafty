@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { DEFAULT_ARCHETYPE } from '../../src/game/mobArchetypes.ts';
+import { DEFAULT_ARCHETYPE } from '../../src/game/mobArchetypes.js';
 
 // STATUS §E3 — ten silhouettes, three behaviour arms. Five hostiles (zombie, skitterling, duskhound,
 // moss_brute, emberhusk) shared one beeline-and-bonk brain, so the moss brute LOOKED like a tank and PLAYED

@@ -1,7 +1,7 @@
 // blueprint.ts — a mission's rooms as a list of box writes, rasterized once into one block array, and the questions the
 // worker and the main thread ask of it. Pure. A cell is named by the lowest corner of its local (x, h, z): h = 0 is the
 // cell whose bottom is the rooms' floor, so cell -1 is the floor itself and a ledge "at 5" is the top of cell 4.
-import { BLOCK_ID } from '../world/blockIds.ts';
+import { BLOCK_ID } from '../world/blockIds.js';
 import type { Ward } from './types.ts';
 
 /** From and to, both in it. */

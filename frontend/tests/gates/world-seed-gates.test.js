@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
-import { computeHeight } from '../../src/world/heightAt.ts';
-import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../../src/world/worldSeed.ts';
-import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.ts';
-import { surfaceBlockAt, seedClimate } from '../../src/world/climate.ts';
+import { computeHeight } from '../../src/world/heightAt.js';
+import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../../src/world/worldSeed.js';
+import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
+import { surfaceBlockAt, seedClimate } from '../../src/world/climate.js';
 import { isPlayableSeed } from '../../src/world/worldMint.ts';
-import { buildSaveData } from '../../src/game/saveSchema.ts';
+import { buildSaveData } from '../../src/game/saveSchema.js';
 import { useGameStore } from '../../src/store/useGameStore';
 
 // A WORLD RECORDS ITS SEED, AND EVERY SAVE WRITTEN BEFORE THAT LOADS THE TERRAIN IT WAS PLAYED ON (reset plan row 27).

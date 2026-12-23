@@ -3,8 +3,8 @@
 import { useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
-import { t } from '../i18n/i18n.ts';
-import { worldNow } from '../game/worldClock.ts';
+import { t } from '../i18n/i18n.js';
+import { worldNow } from '../game/worldClock.js';
 import { cutAt, endShot, HOLD_MS } from './shot.ts';
 
 const PASSES = new Set(['Space', 'Enter', 'Escape']);

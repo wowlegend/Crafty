@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest';
 import {
   respawnAnchor, besideLightGround, anchorGround, spawnHold, spawnSpot, followBlindDrop, returnToSpawn, spawnTargetY,
   SPAWN_FREEZE_Y, SPAWN_FALLBACK_Y, SPAWN_PROBE_MAX_SEC,
-} from './spawnPlacement.ts';
-import { litLights } from './lights.ts';
-import { SHRINE_RISE_M } from './frontier.ts';
-import { BASE_CAPSULE, BEAST_FORMS } from './beasts.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+} from './spawnPlacement.js';
+import { litLights } from './lights.js';
+import { SHRINE_RISE_M } from './frontier.js';
+import { BASE_CAPSULE, BEAST_FORMS } from './beasts.js';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 
 /**
  * W3-A N8, RESPAWN AT THE LIT LIGHT NEAREST THE FALL (the First Night brief; game/spawnPlacement.js respawnAnchor and

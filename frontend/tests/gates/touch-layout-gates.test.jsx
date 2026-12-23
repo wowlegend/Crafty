@@ -2,11 +2,11 @@
 import { describe, it, expect, afterEach, beforeAll, afterAll, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive } from '../../src/input/inputState.ts';
+import { setActive } from '../../src/input/inputState.js';
 import { ASPECT_VERBS } from '../../src/input/aspectWheel.js';
 import { SPELL_ORDER } from '../../src/input/spellPicker.js';
 import TouchControls from '../../src/ui/TouchControls.jsx';
-import { GameMethods } from '../../src/GameMethods.ts';
+import { GameMethods } from '../../src/GameMethods.js';
 import { vp, VIEWPORTS } from './_touchViewports.js';
 
 GameMethods.hasPower = () => true; // the hook's button too
@@ -49,7 +49,7 @@ GameMethods.hasPower = () => true; // the hook's button too
 // BLIND SPOTS: this is geometry, not hit-testing (tests/e2e/touch-hold.spec.js's "every control owns its own centre"), and it
 // models the overlay alone: the HUD's own pieces, the belt and the Talk prompt among them, are tests/e2e/hud-at-rest.spec.js's.
 
-vi.mock('../../src/input/touchDevice.ts', async (orig) => ({
+vi.mock('../../src/input/touchDevice', async (orig) => ({
   ...(await orig()),
   isTouchDevice: () => true,
   isTouchUIMode: () => true,

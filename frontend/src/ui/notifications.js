@@ -7,7 +7,7 @@
 // plain string is never dropped: the denial notices say why each press was refused, and a press the player repeats must
 // answer each time.
 import { STRINGS } from '../i18n/strings.js';
-import { t as translate } from '../i18n/i18n.ts';
+import { t as translate } from '../i18n/i18n.js';
 import { itemName } from './menu/names.js';
 
 /** How long a toast is on screen, ms; a repeat inside it is dropped (the dedupe window is one toast's life). */

@@ -9,7 +9,7 @@ import { describe, it, expect, vi, afterAll } from 'vitest';
 //
 // The store is imported FIRST: combatStance.js imports worldClock.js, which imports the store, so importing the stance
 // first would load the store inside the stance's own import and hide a store that needs the stance to load.
-vi.mock('../../src/game/mobTypes.ts', async (importOriginal) => {
+vi.mock('../../src/game/mobTypes.js', async (importOriginal) => {
   const real = await importOriginal();
   return { ...real, MOB_TYPES: { ...real.MOB_TYPES, crawler: { ...real.MOB_TYPES.zombie, speed: 1.0 } } };
 });
@@ -24,7 +24,7 @@ describe('a roster that breaks the stance\'s floor', () => {
     const { useGameStore } = await import('../../src/store/useGameStore.jsx');
     expect(typeof useGameStore.getState().loadWorldData, 'the store did not load').toBe('function');
 
-    const stance = await import('../../src/game/combatStance.ts');
+    const stance = await import('../../src/game/combatStance.js');
     expect(stance.STANCE_ROSTER_VIOLATION, 'SETUP: the mocked roster did not break RETREAT_FLOOR').toMatch(/crawler pursues at 1\.5\) is under RETREAT_FLOOR/);
     expect(stance.STANCE_CAPS.slowest, 'SETUP: the caps were not read from the mocked roster').toBe('crawler');
     expect(stance.STANCE_CAPS.retreat, 'the retreat cap was not held at the floor').toBe(stance.RETREAT_FLOOR);

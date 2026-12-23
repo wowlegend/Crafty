@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import {
   water, waterShape, waterKind, toWind, fromWind, swell, swellHeight, wash, washPhase, caustics, skyAlong, rainRings, onScreen, gradable,
 } from './waterNodes.js';
-import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { FAR_WATER_Y } from '../world/farWater.js';
 import { windAt, windTime } from './windNode.js';
 import { WAKE_SIZE, WAKE_STEP } from './waterWakes.js';

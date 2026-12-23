@@ -3,8 +3,8 @@ import { useGameStore } from '../store/useGameStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useSounds } from '../SoundManager';
 import { isCaptureMode } from '../devtest/captureMode';
-import { onUserGesture } from '../audio/audioRecovery.ts';
-import { MUSIC, musicScene } from '../audio/musicScene.ts';
+import { onUserGesture } from '../audio/audioRecovery.js';
+import { MUSIC, musicScene } from '../audio/musicScene.js';
 
 // The background music: audio/musicScene.js says which track and how loud, and this crossfades between them.
 // musicEnabled-gated; capture-safe (under capture no track starts, and a gesture pauses one already playing); renders

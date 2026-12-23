@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hasLineOfSight } from '../../src/game/mobLineOfSight.ts';
+import { hasLineOfSight } from '../../src/game/mobLineOfSight.js';
 
 describe('mob LOS — off-grid endpoints are clamped', () => {
   it('the pure reference clamps an off-grid endpoint so a wall still blocks (no false clear)', () => {

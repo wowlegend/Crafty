@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { questRewards, QUEST_COIN_RATE } from './questRewards.ts';
+import { questRewards, QUEST_COIN_RATE } from './questRewards.js';
 
 // B4 (Phase B) — quest rewards. Quests were XP-ONLY (no payoff beyond a number). Now every quest
 // also grants COINS (explicit `coinReward`, else derived from xp) and optionally an ITEM

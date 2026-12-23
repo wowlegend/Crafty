@@ -3,7 +3,7 @@ import {
   joystickToMove, DEFAULT_DEADZONE,
   applyLook, LOOK_BASE_SENSITIVITY, MAX_PITCH,
   makeTouchRouter,
-} from './touchMath.ts';
+} from './touchMath.js';
 
 // ---------------------------------------------------------------------------
 // Task 1 — joystickToMove

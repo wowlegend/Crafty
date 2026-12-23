@@ -3,20 +3,20 @@
 // view space, so nothing here casts or receives a shadow and nothing here lights the world: the gauntlets' ember cores
 // are HDR colours the composer's bloom carries (render/viewmodel.js).
 import React, { useRef, useMemo, useEffect, useState, useCallback, useSyncExternalStore } from 'react';
-import { lineHand, travelPose } from '../travel/travel.ts';
-import { fishPose } from '../fishing/fishPose.ts';
+import { lineHand, travelPose } from '../travel/travel.js';
+import { fishPose } from '../fishing/fishPose.js';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SPELL_COLORS } from '../GameSystems';
-import { fillRibbonIndices } from '../combat/ribbonIndices.ts';
-import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, TRAIL_CAPACITY } from '../combat/ribbonRing.ts';
+import { fillRibbonIndices } from '../combat/ribbonIndices.js';
+import { makeTrailRing, pushTrailPoint, dropExpiredTrailPoints, TRAIL_LIFE_SEC, TRAIL_CAPACITY } from '../combat/ribbonRing.js';
 import { BLOCK_TYPES } from '../world/Blocks';
 import { useGameStore } from '../store/useGameStore';
 import { WAND_CONFIGS } from '../game/spellVisualProfiles';
 import { makeRibbonMaterial } from './ribbonMaterial.js';
-import { heavyChargeLevel } from '../game/heavyAttack.ts';
-import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.ts';
-import { handSwing, slashSweep } from '../game/meleeString.ts';
+import { heavyChargeLevel } from '../game/heavyAttack.js';
+import { isWorldFrozen, realDelta, worldDelta } from '../game/worldClock.js';
+import { handSwing, slashSweep } from '../game/meleeString.js';
 import { lookbookHandPose, lookbookHandPoseKind, lookbookPinned, subscribeLookbook } from './lookbookState.js';
 import { HAND_REST_ROT, VIEWMODEL, handAnchors, makeCoreMaterial, makeHeldMaterial, stepFormTint } from './viewmodel.js';
 import { WAND, heldBlade } from './heldItems.js';

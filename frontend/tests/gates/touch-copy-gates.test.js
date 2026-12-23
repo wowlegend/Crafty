@@ -1,11 +1,11 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { t, setTouchStrings, loadTouchStrings } from '../../src/i18n/i18n.ts';
+import { t, setTouchStrings, loadTouchStrings } from '../../src/i18n/i18n.js';
 import { STRINGS } from '../../src/i18n/strings.js';
 import { TOUCH_STRINGS } from '../../src/i18n/touchStrings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
-import { COOP_STRINGS } from '../../src/net/ui/coopStrings.ts';
+import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
 import { FISHING_STRINGS } from '../../src/fishing/strings.js';
-import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.ts';
+import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
 import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
 import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';

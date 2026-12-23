@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useAfterPhysicsStep, useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
-import { realDelta } from '../game/worldClock.ts';
+import { realDelta } from '../game/worldClock.js';
 import { makeWarmUp } from '../render/warmUp.js';
-import { debrisBursts } from './debrisBursts.ts';
+import { debrisBursts } from './debrisBursts.js';
 import { createDebrisPool, DEBRIS_CAP, DEBRIS_SIZE } from './debrisPool.js';
 
 /** The cubes a broken block bursts into: eight Rapier bodies a block (world/debrisPool.js), drawn as one instanced mesh

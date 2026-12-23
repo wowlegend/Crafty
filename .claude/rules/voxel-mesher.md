@@ -1,21 +1,21 @@
 ---
 paths:
-  - "frontend/src/world/mesher.js"
-  - "frontend/src/world/smooth*.js"
-  - "frontend/src/world/terrain*.js"
+  - "frontend/src/world/mesher.ts"
+  - "frontend/src/world/smooth*"
+  - "frontend/src/world/terrain*.[jt]s"
   - "frontend/src/world/Terrain.jsx"
-  - "frontend/src/world/vertexAO.js"
+  - "frontend/src/world/vertexAO.ts"
 ---
 # The land's mesh: smooth ground, and the cubes in it
 
-Natural ground is one smooth surface (`smoothMesher.js`), about 98% of the land's triangles. `mesher.js` draws what is
+Natural ground is one smooth surface (`smoothMesher.ts`), about 98% of the land's triangles. `mesher.ts` draws what is
 still a cube (placed blocks, the Hearth, dungeon walls, cactus) and the trees' colliders. `smoothChunk.js` joins the two
 into one geometry. `?ground=cubes` draws every cell as a cube.
 
 - **The mesh is also the collider** (`Terrain.jsx`). Moving a vertex moves what players and mobs stand on: run the
   `smooth-ground-*`, `cell-solid-smooth` and `hearth-ground` gates.
 - **A height or a hit on smooth ground is not a cell.** The surface runs up to half a cell either side of a block's top.
-  Ask `smoothHitCell` or `groundCellUnder` (`smoothHit.js`), never `floor(y)` (`smooth-ground-physics-gates`).
+  Ask `smoothHitCell` or `groundCellUnder` (`smoothHit.ts`), never `floor(y)` (`smooth-ground-physics-gates`).
 - **Change the look in both materials:** `terrainNodeMaterial.js` for WebGPU, `terrainMaterial.js` for the rest. Shared
   constants carry over; a term changed in one file alone passes every test.
 - **A stamp of a block the rock is made of must clear its cells in `terrainPass`,** as `stampStructures` does, or its walls

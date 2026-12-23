@@ -18,10 +18,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { setActive } from '../../src/input/inputState.ts';
-import { PANEL_FLAGS } from '../../src/ui/panelState.ts';
+import { setActive } from '../../src/input/inputState.js';
+import { PANEL_FLAGS } from '../../src/ui/panelState.js';
 
-vi.mock('../../src/input/touchDevice.ts', () => ({ isTouchDevice: () => true }));
+vi.mock('../../src/input/touchDevice.js', () => ({ isTouchDevice: () => true }));
 vi.mock('@react-three/fiber', () => ({ useFrame: () => {}, useThree: () => ({ camera: null }) }));
 
 /** Dispatch a real touchstart on window whose target is scenery — not a HUD control. */

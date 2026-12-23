@@ -4,7 +4,7 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { worldDelta } from '../game/worldClock.ts';
+import { worldDelta } from '../game/worldClock.js';
 
 const COUNT = 420;
 /** Each kind's colour as it lives: hot, burning, gone (added to what is behind it, so black is nothing). */

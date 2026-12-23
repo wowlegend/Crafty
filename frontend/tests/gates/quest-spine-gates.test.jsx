@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, act } from '@testing-library/react';
-import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.ts';
-import { ecs } from '../../src/ecs/world.ts';
+import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
+import { ecs } from '../../src/ecs/world.js';
 import { talkToNearest } from '../../src/input/talk.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { on, emit as busEmit, EVENTS } from '../../src/game/eventBus.ts';
-import { emitMobKill } from '../../src/game/mobKillBus.ts';
-import { buildSaveData, PERSISTED_KEYS } from '../../src/game/saveSchema.ts';
-import { makeQuestSpine, OFFER_TAKE_MS } from '../../src/night/questSpineRun.ts';
+import { on, emit as busEmit, EVENTS } from '../../src/game/eventBus.js';
+import { emitMobKill } from '../../src/game/mobKillBus.js';
+import { buildSaveData, PERSISTED_KEYS } from '../../src/game/saveSchema.js';
+import { makeQuestSpine, OFFER_TAKE_MS } from '../../src/night/questSpineRun.js';
 import { SpineCard, SpineObjective } from '../../src/night/questSpineViews.jsx';
-import { currentBeat } from '../../src/night/questSpine.ts';
+import { currentBeat } from '../../src/night/questSpine.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { ObjectiveLine } from '../../src/ui/hud/Way.jsx';
 
