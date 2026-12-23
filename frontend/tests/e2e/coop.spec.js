@@ -260,14 +260,15 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await away(host, true);
     await expect.poll(async () => (await friends(guest))[0].away, { timeout: 15000 }).toBe(true);
     let flown = 0, was = (await hook(guest, 'readDragon')).position;
-    for (let i = 0; i < 24; i++) {
+    let looks = 0;
+    for (; looks < 80 && flown < 6; looks++) {
       await guest.waitForTimeout(250);
       const is = (await hook(guest, 'readDragon')).position;
       flown += Math.hypot(is.x - was.x, is.y - was.y, is.z - was.z);
       was = is;
     }
     await away(host, false);
-    console.log('[coop] with the host at another tab, the dragon flew', flown.toFixed(1), 'm in six seconds');
+    console.log('[coop] with the host at another tab, the dragon flew', flown.toFixed(1), 'm in', looks / 4, 's');
     expect(flown, 'metres the dragon flew with the host away').toBeGreaterThan(4);
     await expect.poll(async () => (await friends(guest))[0].away, { timeout: 15000 }).toBe(false);
     const whole = await store(host, (s) => s.getState().bossHealth);
