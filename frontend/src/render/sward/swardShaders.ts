@@ -8,7 +8,7 @@ export const CELL = 0.36, SIDE = 128, SLOTS = SIDE * SIDE * 2;
 /** Blades a word of bits, words a tuft, blades an instance, the most blades one level of detail draws, the most tufts in sight. */
 export const WORDS = 25, GROUP = 256, ROOM = 1 << 17, MOST = 8192;
 /** The levels of detail: rows up the blade, points across a row, and how much wider it is drawn for the area fewer rows leave out. */
-export const LODS = [[5, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]] as const;
+export const LODS = [[7, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]] as const;
 export const trianglesOf = (rows: number, across: number) => (rows - 1) * (across - 1) * 2 + across - 1;
 export const TUFTS = 14;
 const BODIES = BEND_SLOTS + WAKE;
@@ -57,7 +57,7 @@ fn groundAt(xz: vec2f) -> f32 { let p = xz - .5; let c = vec2i(floor(p)); let f 
   let away = length(xz - F.eye.xz); if (away > F.how.y || (g.z == 1u && away > F.how.y * .55)) { return; }
   let uv = xz / ${COVER_SIZE}.; let shape = textureSampleLevel(shapes, smooth_, uv, 0.); let tip = textureSampleLevel(tips, smooth_, uv, 0.); let root = textureSampleLevel(roots, smooth_, uv, 0.);
   // where the ground is dry or cold whole tufts are missing
-  if (shape.w * 1.15 < mix(d.z * .9, d.z, root.w) + .02) { return; } var tall = shape.z * 1.38 * mix(.72, 1.22, e.x); if (g.z == 1u) { tall = min(tall * .45, .1); } if (tall < .025) { return; }
+  if (shape.w * 1.15 < mix(d.z * .9, d.z, root.w) + .02) { return; } var tall = shape.z * 1.38 * mix(.72, 1.22, e.x); tall = tall / pow(1. + pow(tall / .85, 3.), 1. / 3.); if (g.z == 1u) { tall = min(tall * .45, .1); } if (tall < .025) { return; }
   // the field sinks at its end into the plainer grass beyond
   tall *= 1. - smoothstep(.72, 1., (away + e.y * 1.5) / F.how.y);
   var kind = u32(e.z * 3.999); if (tall > .42) { kind = 8u + u32(e.z * 2.999); } else if (tall > .13) { kind = 4u + u32(e.z * 3.999); } if (tip.w > .55 && tall > .2 && e.w < .5) { kind = 11u + u32(e.z * 2.999); }
@@ -121,14 +121,16 @@ const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec3f(0.), vec3f(0.), 0
   let rt = unpack2x16snorm(tufts[o]); let hw = unpack2x16float(tufts[o + 1u]); let f = unpack4x8unorm(tufts[o + 2u]); let g = unpack4x8unorm(tufts[o + 3u]);
   let h = hw.x * me.high; let az = f.x * 6.2584 + me.yaw; let tw = f.y * 6.2584; let lean = f.z * 2.; let droop = f.w; let fold = ${across === 3 ? 'g.x' : '0.'}; let taper = g.y * 4.;
   let row = v / ${across}u; let t = select(f32(row) / ${rows}., 1., tip); let H = vec3f(cos(az), 0., -sin(az)); let S = vec3f(-sin(az + tw), 0., -cos(az + tw)); let q = ROW[select(row, ${rows}u, tip)];
-  let x = lean * h * q.x; let y = h * (t - droop * q.y); let T = normalize(H * lean * h * q.z + vec3f(0., h * (1. - droop * q.w), 0.)); let N = normalize(cross(S, T)); let left = clamp(me.many - f32(k), 0., 1.);
-  let w = hw.y * ${wide} * me.scale * ${rows === 1 ? 'select(1., 0., tip)' : 'min(1., .55 + 2.2 * t) * (1. - pow(t, taper))'} * min(count / max(me.many, 1.), 9.) * left; let side = select(f32(v % ${across}u) / ${across - 1}. * 2. - 1., 0., tip);
+  let x = lean * h * q.x; let y = h * (t - droop * q.y); let T = normalize(H * lean * h * q.z + vec3f(0., h * (1. - droop * q.w), 0.)); var N = normalize(cross(S, T)); let left = clamp(me.many - f32(k), 0., 1.);
   let cs = vec2f(cos(me.yaw), sin(me.yaw)); let foot = vec2f(rt.x * cs.x + rt.y * cs.y, rt.y * cs.x - rt.x * cs.y) * me.scale;
+  let off_ = distance(me.at + vec3f(foot.x, y, foot.y) + H * x, F.eye.xyz); let w = smoothstep(.35, .75, off_) * max(select(.75, 0., tip) * off_ / F.eye.w, hw.y * ${wide} * me.scale * ${rows === 1 ? 'select(1., 0., tip)' : 'min(1., .55 + 2.2 * t) * (1. - pow(t, taper))'} * min(count / max(me.many, 1.), 9.)) * left; let side = select(f32(v % ${across}u) / ${across - 1}. * 2. - 1., 0., tip);
   var P = me.at + vec3f(foot.x, -dot(foot, me.tilt) - .012, foot.y) + H * x + vec3f(0., y, 0.) + S * side * w * .5 + N * w * fold * select(-.35, .5, side != 0.);
   // the wind lays it over, and so does whoever walks through it
   let wind = windAt(me.at.xz); let own = g.z; let flutter = sin(F.how.z * 5.5 + own * 31. - dot(me.at.xz, wind.xy) * 1.4) * wind.z; var push = wind.xy * (wind.z * .55 + .02) + vec2f(-wind.y, wind.x) * flutter * .12; var pressed = 0.;
   for (var i = 0; i < ${BODIES}; i++) { let b = F.bodies[i]; let off = P.xz - b.xz; let far = length(off); let p = clamp(1. - far / 1.5, 0., 1.) * (1. - smoothstep(1.6, 3., abs(b.y - me.at.y))) * b.w; push += off / max(far, .05) * p * p * 2.4; pressed = max(pressed, p * p); }
-  let up = max(y, 0.); let bow = up * min(t, 1.) * (1. - pressed * .3); let gone = push * bow; P += vec3f(gone.x, -min(.5 * dot(gone, gone) / max(up, .04), up * .8), gone.y);
+  // it bends as a blade does, in an arc that keeps its length
+  let up = max(y, 0.); let force = length(push); let dir = push / max(force, 1e-4); let a = clamp(force * 2. * min(t, 1.), .001, 1.9); let arc = up * vec2f(1. - cos(a), sin(a)) / a; P += vec3f(dir.x * arc.x, arc.y - up, dir.y * arc.x);
+  let nd = dot(N.xz, dir); let flat = N.xz - dir * nd; let nt = vec2f(nd * cos(a) + N.y * sin(a), N.y * cos(a) - nd * sin(a)); N = vec3f(flat + dir * nt.x, nt.y).xzy;
   let c = mix(mix(colour(tufts[o + 4u]), colour(tufts[o + 5u]), clamp(t / .4, 0., 1.)), colour(tufts[o + 6u]), clamp((t - .4) / .6, 0., 1.));
   let high = clamp((P.y - me.at.y) / max(me.whole, .05), 0., 1.2); return V(F.viewProj * vec4f(P, 1.), normalize(N - S * side * fold * .9), c, vec3f(high, side, own), entry + 1u);
 }
@@ -138,7 +140,7 @@ fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); ret
 const JUNE = vec3f(.25, .43, .047);
 @fragment fn told(i: V, @builtin(front_facing) front: bool) -> Told {
   let me = near.at[(i.id - 1u) >> 10u]; let tip = unpack4x8unorm(me.tip); let root = unpack4x8unorm(me.root); let own = me.stray; let n = normalize(i.n);
-  let here = tip.rgb * tip.rgb * vec3f(1.22, 1.14, .98); var c = i.col * select(here / JUNE, mix(vec3f(1.), here / JUNE, .25), me.kind > 10u); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, me.whole))); let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * own) * mix(.8, 1.2, i.at.z) * vec3f(1. + .16 * (own - .4), 1., 1. - .2 * (own - .4));
+  let here = tip.rgb * tip.rgb * vec3f(1.22, 1.14, .98); var c = i.col * mix(here / JUNE, vec3f(1.), max(smoothstep(.72, .95, i.col.r / max(i.col.g, .001)), select(0., .75, me.kind > 10u))); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, me.whole))); let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * own) * mix(.8, 1.2, i.at.z) * vec3f(1. + .16 * (own - .4), 1., 1. - .2 * (own - .4));
   return Told(vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), 1. - .45 * tip.w), vec4f(oct(n) * .5 + .5, clamp(i.at.x / 1.2, 0., 1.), clamp(me.whole / 1.6, 0., 1.)), i.id);
 }
 `; };
