@@ -16,6 +16,7 @@ import { bendIf } from '../fight/playerFight.ts';
 import { fightLook } from '../fight/fightView.ts';
 import { eyeOf } from './playerEye.ts';
 import { showsAs } from '../fight/seen.ts';
+import { isCreatureType } from '../game/creatureIds.js';
 import { recordingOf } from '../motion/recordings.ts';
 import { useShadersBuilt } from './useShadersBuilt.js';
 import { RankWear, rankWear } from './RankWear.tsx';
@@ -124,6 +125,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const crustRef = useRef(null);
   const realRef = useRef([]);
   const ally = !!(entity?.isAlly || entity?.isCompanion);
+  const bound = ally && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
@@ -184,7 +186,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     if (bend && !bend.still) { bend.step(dt, realDelta(frameDelta)); bend.lay(inst.bones, 1, !!inst.recorded); }
     if (far > FAR_M) return;
     const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && !(pose?.clip === 'work');
-    lookAt(inst, dt, watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null);
+    lookAt(inst, dt, watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null, inst.headY);
     if (far < NEAR_M) swing(inst, dt, dying ? 0.25 : 1);
   });
 
@@ -204,7 +206,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
             boundingSphere={sphere}
             onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
           >
-            <meshBasicMaterial vertexColors={!ally} color={ally ? ALLY_GLOW : glow} />
+            <meshBasicMaterial vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
           </skinnedMesh>
         )
       ) : (
@@ -222,8 +224,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
           onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
         >
           {real
-            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={ally ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} emissive={ally ? ALLY_GLOW : blood ? bloodGlow(entity.type) : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : glow} />
-            : <MobToonMaterial color={ally ? ALLY_TINT : '#ffffff'} vertexColors />}
+            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity.type) : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : glow} />
+            : <MobToonMaterial color={bound ? ALLY_TINT : '#ffffff'} vertexColors />}
           {/* angle 0: the hull shares the body's own vertices and smooth normals, where creasing would copy them for every mob. */}
           {outline && inked && !real && <Outlines angle={0} thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
         </skinnedMesh>

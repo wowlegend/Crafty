@@ -114,7 +114,7 @@ const ENTERS_MS = 2200;
 
 export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionRef, bossPhase, bossHealth, bossTier = 0 }) => {
     // C3: a returning dragon's per-phase speed and damage are its TIER's (game/bossTier.js); tier 0 is BOSS_CONFIG.
-    const tierPhases = useMemo(() => bossTierStats(bossTier).phases, [bossTier]);
+    const { phases: tierPhases, health: fullHealth } = useMemo(() => bossTierStats(bossTier), [bossTier]);
     const meshRef = useRef();
     const headMatRef = useRef();
     // The box head's own material: the box and the authored body are both up while the body's shaders build.
@@ -326,6 +326,7 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
         const bx = pos[0], by = pos[1], bz = pos[2];
         rec.active = true;
         rec.health = bossHealth;
+        rec.maxHealth = fullHealth;
         rec.position.x = bx; rec.position.y = by; rec.position.z = bz;
 
         // A dragon the lookbook holds (render/lookbookSeam.js dragon()) stays where it was woken, facing the camera, and
@@ -458,7 +459,8 @@ export const BossEntity = React.memo(({ bossActive, dying = false, bossPositionR
                 showDecal(decalFor(ev, rec.position), ev.until, ev.until - now);
                 if (lead) net.dragonMove?.(ev.move, [rec.aimX, rec.aimY, rec.aimZ], Math.round(ev.until - now));
             } else if (ev.type === 'strike') {
-                s.damagePlayer?.(ev.damage, STRIKE_SOURCE[ev.move], [nextX, nextY, nextZ]);
+                // The wind of its takeoff and of its rage throws and does not hurt; a blow of 0 handed on would take 1, the least any does.
+                if (ev.damage > 0) s.damagePlayer?.(ev.damage, STRIKE_SOURCE[ev.move], [nextX, nextY, nextZ]);
                 if (ev.knockback) s.playerRigidBodyRef?.current?.applyImpulse(ev.knockback, true);
             } else if (ev.type === 'launch') {
                 // From the mouth (the LOCAL offset turned by the dragon's rotation, then at its world position) to the

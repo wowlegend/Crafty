@@ -6,7 +6,7 @@
  *   the crack  what the weapon does: an edge, a point, a blunt head. The first few milliseconds; it is what cuts through music.
  *   the body   what was struck: hide, bone, stone. It says who you hit with your eyes shut.
  *   the knock  how hard, where a phone's speaker can play it: a struck skin at 150 to 500 Hz. This is most of the punch.
- *   the low    how hard, for headphones and rooms. Under force 2 there is none; at 5 it is felt more than heard.
+ *   the low    how hard, for headphones and rooms. At 5 it is felt more than heard.
  *   the after  what comes off it: straw, splinters, a ring. It starts as the hold ends, when the picture moves again.
  * Force sets all of it, damage none of it, as in the fight itself.
  */
@@ -25,7 +25,16 @@ export type Result = 'hit' | 'broke' | 'killed' | 'guarded' | 'guardBroke' | 'pa
 export interface Layer { grain: Grain; db: number; rate: number; at: number }
 /** How far the music and the rest of the world drop for a moment, in dB, and how long they stay there before coming back. */
 export interface Dip { music: number; world: number; ms: number }
-export interface Sound { layers: Layer[]; dip?: Dip }
+export interface Sound {
+  layers: Layer[];
+  dip?: Dip;
+  /** How much of it the place gives back, in dB: only what is heavy enough to fill one. */
+  room?: number | null;
+  /** It lands a second time after this many ms, out of a hole left just before: two hits, not one long one. */
+  twice?: number;
+  /** A swing that means it: how far everything else drops for the moment before its edge lands. */
+  hold?: Dip;
+}
 
 const layer = (grain: Grain, db = 0, rate = 1, at = 0): Layer => ({ grain, db, rate, at });
 
@@ -47,7 +56,7 @@ export function swingSound(weapon: Weapon, weight: Weight = 'light'): Sound {
   const layers = [layer(a.air[weight === 'light' ? 0 : 1], weight === 'light' ? 0 : 2, weight === 'charged' ? a.rate * 0.88 : a.rate)];
   if (a.sing) layers.push(layer(a.sing, a.singDb + (weight === 'light' ? 0 : 3), a.rate, 15));
   if (weight === 'charged') layers.push(layer('air:gust', 1, 1, 0));
-  return { layers };
+  return { layers, hold: weight === 'light' ? undefined : weight === 'heavy' ? { music: -12, world: -14, ms: 90 } : { music: -24, world: -30, ms: 130 } };
 }
 
 // ---- contact ---------------------------------------------------------------------------------------------------------
@@ -55,17 +64,17 @@ export function swingSound(weapon: Weapon, weight: Weight = 'light'): Sound {
 export { HOLD_MS };
 
 /**
- * What a force sounds like. The steps are wide on purpose: a light blow is a crack and a knock and is over in a tenth of a
- * second, so that a heavy one has somewhere to go. `knock` is the weight where a phone's speaker can play it, `low` the weight
- * where it cannot.
+ * What a force sounds like. Every blow is as big as it can be made (Kevin chose the version that went too far), so a heavy one
+ * is told apart by what is round it: the quiet before, the music gone, the place answering, a second landing. `knock` is the
+ * weight where a phone's speaker can play it, `low` the weight where it cannot.
  */
-interface Weigh { crack: number; body: number; knock: [grain: Grain, db: number]; low: number | null; rate: number; dip: Dip | null }
+interface Weigh { crack: number; body: number; knock: [grain: Grain, db: number]; low: number; rate: number; room: number | null; dip: Dip }
 const BY_FORCE: Readonly<Record<Force, Weigh>> = {
-  1: { crack: -4, body: -8, knock: ['knock:light', -7], low: null, rate: 1.2, dip: null },
-  2: { crack: 0, body: -4, knock: ['knock:light', 1], low: -9, rate: 1.06, dip: { music: -4, world: -4, ms: 60 } },
-  3: { crack: 1, body: -1, knock: ['knock:heavy', 1], low: -3, rate: 0.98, dip: { music: -8, world: -7, ms: 110 } },
-  4: { crack: 4, body: 2, knock: ['knock:heavy', 6], low: 0, rate: 0.88, dip: { music: -14, world: -12, ms: 170 } },
-  5: { crack: 4, body: 4, knock: ['knock:heavy', 8], low: 3, rate: 0.76, dip: { music: -18, world: -16, ms: 230 } },
+  1: { crack: 0, body: -4, knock: ['knock:light', 1], low: -8, rate: 1.06, room: null, dip: { music: -7, world: -6, ms: 60 } },
+  2: { crack: 2, body: -2, knock: ['knock:heavy', 2], low: -4, rate: 0.98, room: null, dip: { music: -12, world: -10, ms: 90 } },
+  3: { crack: 4, body: 2, knock: ['knock:heavy', 5], low: 1, rate: 0.88, room: -13, dip: { music: -20, world: -18, ms: 170 } },
+  4: { crack: 6, body: 5, knock: ['knock:heavy', 9], low: 5, rate: 0.74, room: -7, dip: { music: -40, world: -40, ms: 330 } },
+  5: { crack: 7, body: 7, knock: ['knock:heavy', 11], low: 8, rate: 0.64, room: -4, dip: { music: -50, world: -50, ms: 460 } },
 };
 
 const CRACK: Readonly<Record<BlowKind, Grain>> = {
@@ -92,16 +101,16 @@ const down = (force: Force): Force => Math.max(1, force - 1) as Force;
  */
 export function contactSound(blow: { kind: BlowKind; force: Force }, material: Material, result: Result, size = 1): Sound {
   const f = BY_FORCE[blow.force];
-  const low = (db = 0): Layer[] => (f.low === null ? [] : [layer('low', f.low + db, f.rate, 3)]);
+  const low = (db = 0) => layer('low', f.low + db, f.rate, 3);
   switch (result) {
     case 'missed': return { layers: [] };
     case 'dodged': return { layers: [layer('dodge')], dip: { music: -9, world: -9, ms: 260 } };
     case 'parried':
-      return { layers: [layer('parry', 0, 1.02), layer('crack:blunt', -4), layer('knock:heavy', -1, 1.15, 1), layer('low', -4, 1.1, 3)], dip: { music: -16, world: -14, ms: 240 } };
+      return { layers: [layer('parry', 2, 1.02), layer('crack:blunt', 0), layer('knock:heavy', 4, 1.05, 1), layer('low', 0, 1, 3)], room: -8, dip: { music: -34, world: -34, ms: 320 } };
     case 'guarded':
-      return { layers: [layer(blow.force > 2 ? 'guard:heavy' : 'guard:steel', f.body + 1, f.rate), layer(f.knock[0], f.knock[1] - 3, f.rate, 1), ...low(-3)], dip: f.dip ?? undefined };
+      return { layers: [layer(blow.force > 2 ? 'guard:heavy' : 'guard:steel', f.body + 1, f.rate), layer(f.knock[0], f.knock[1] - 3, f.rate, 1), low(-3)], dip: f.dip, room: f.room };
     case 'guardBroke':
-      return { layers: [layer('break'), layer('guard:heavy', 0, 0.85), layer('knock:heavy', 3, 0.85, 1), layer('low', 2, 0.85, 3)], dip: { music: -16, world: -14, ms: 260 } };
+      return { layers: [layer('break', 2), layer('guard:heavy', 3, 0.8), layer('knock:heavy', 8, 0.78, 1), layer('low', 5, 0.78, 3)], room: -7, dip: { music: -36, world: -36, ms: 340 } };
     default:
   }
   const m = BODY[material];
@@ -113,16 +122,19 @@ export function contactSound(blow: { kind: BlowKind; force: Force }, material: M
   const layers = [
     layer(CRACK[blow.kind], f.crack + m.crackDb, f.rate),
     layer(m.body, f.body, pitch * m.rate, 2),
-    ...(f.low === null && end ? [layer('low', -8, 1.05, 3)] : low(end ? 2 : 0)),
+    low(end ? 2 : 0),
+    layer(f.knock[0], f.knock[1], pitch, 1),
   ];
-  layers.push(layer(f.knock[0], f.knock[1], pitch, 1));
   // A great blow lands twice: once on contact, and once as the hold ends and the body is thrown.
-  if (blow.force > 3) layers.push(layer('knock:heavy', f.knock[1] - 7, pitch * 0.7, HOLD_MS[blow.force]), layer('air:mid', 1, 0.7, HOLD_MS[blow.force] - 30));
+  if (blow.force > 3) {
+    const thrown = HOLD_MS[blow.force];
+    layers.push(layer('drum', blow.force * 2 - 6, 0.8, 2), layer('knock:heavy', f.knock[1] - 3, pitch * 0.84, thrown), layer('low', f.low - 5, f.rate * 0.85, thrown), layer('crack:blunt', f.crack - 3, 0.8, thrown));
+  }
   // The slap of a hit on something soft: what the ear takes for contact when the body itself is a thud.
   if ((material === 'flesh' || material === 'hide') && blow.force > 1) layers.push(layer('slap', f.crack - 4, f.rate));
-  if (m.after) layers.push(layer(m.after, (blow.force - 4) * 2 + (end ? 4 : 0), m.afterRate, HOLD_MS[blow.force] * 0.7));
-  const dip = result === 'killed' ? BY_FORCE[Math.max(3, blow.force) as Force].dip : f.dip;
-  return { layers, dip: dip ?? undefined };
+  if (m.after) layers.push(layer(m.after, (blow.force - 4) * 2 + (end ? 4 : 0), m.afterRate, HOLD_MS[blow.force] * (blow.force > 3 ? 1 : 0.7)));
+  const { dip, room } = result === 'killed' ? BY_FORCE[Math.max(3, blow.force) as Force] : f;
+  return { layers, dip, room, twice: blow.force > 3 ? HOLD_MS[blow.force] : undefined };
 }
 
 /** The player is struck: close, dull and in the head, not out where the claws are. */
@@ -131,8 +143,8 @@ export function hurtSound(force: Force, guarded = false): Sound {
   const heavy = force > 2;
   const f = BY_FORCE[force];
   return {
-    layers: [layer(heavy ? 'hurt:heavy' : 'hurt:light', heavy ? f.body - 2 : f.body + 1, heavy ? f.rate + 0.05 : f.rate), layer('crack:claw', -7, f.rate), layer(f.knock[0], f.knock[1] - 1, f.rate, 1), ...(heavy ? [layer('low', f.low ?? 0, f.rate, 3)] : [])],
-    dip: heavy ? { music: -12, world: -14, ms: 280 } : { music: -4, world: -5, ms: 90 },
+    layers: [layer(heavy ? 'hurt:heavy' : 'hurt:light', heavy ? f.body - 2 : f.body + 1, heavy ? f.rate + 0.05 : f.rate), layer('crack:claw', -7, f.rate), layer(f.knock[0], f.knock[1] - 1, f.rate, 1), ...(heavy ? [layer('low', f.low, f.rate, 3)] : [])],
+    dip: heavy ? { music: -26, world: -30, ms: 380 } : f.dip,
   };
 }
 
@@ -141,20 +153,20 @@ export function fallSound(force: Force, size = 1, ground: 'grass' | 'stone' | 'w
   const heavy = force > 3 || size > 1.4;
   const rate = size ** -0.35;
   return heavy
-    ? { layers: [layer('fall:heavy', 0, rate), layer('low', force - 5, rate * 0.9, 6), layer('after:stone', -5, 1, 60)], dip: size > 2 ? { music: -7, world: -6, ms: 180 } : undefined }
+    ? { layers: [layer('fall:heavy', 3, rate), layer('knock:heavy', force, rate * 0.75, 2), layer('low', force - 1, rate * 0.85, 6), layer('after:stone', -5, 1, 60)], room: -10, dip: size > 2 ? { music: -24, world: -22, ms: 300 } : { music: -8, world: -7, ms: 120 } }
     : { layers: [layer(ground === 'grass' ? 'fall:light' : `fall:${ground}`, force - 2, rate), ...(ground === 'grass' ? [layer('after:hide', 0, 1, 50)] : [])] };
 }
 export function wallSound(force: Force, size = 1): Sound {
   const f = BY_FORCE[force];
-  return { layers: [layer('wall', f.body + 1, size ** -0.35), layer('knock:heavy', f.knock[1] - 1, f.rate, 1), layer('low', f.low ?? -8, f.rate, 3), layer('after:stone', force - 3, 1, 70)], dip: f.dip ?? undefined };
+  return { layers: [layer('wall', f.body + 1, size ** -0.35), layer('knock:heavy', f.knock[1] - 1, f.rate, 1), layer('low', f.low, f.rate, 3), layer('after:stone', force - 3, 1, 70)], dip: f.dip, room: f.room };
 }
 /** Poise gone: something in the guard or the stance gives way. High and brittle, so it reads over any blow. */
-export const staggerSound = (): Sound => ({ layers: [layer('break', -3, 1.18), layer('low', -4, 1.1, 3)], dip: { music: -6, world: -5, ms: 180 } });
+export const staggerSound = (): Sound => ({ layers: [layer('break', 0, 1.18), layer('knock:heavy', 0, 1, 1), layer('low', -1, 1, 3)], dip: { music: -16, world: -14, ms: 220 } });
 /** The finisher: `drive` as the blade goes home, `pull` as it comes free. */
 export function finishSound(part: 'drive' | 'pull', material: Material): Sound {
   if (part === 'pull') return { layers: [layer('sing:steel', 6, 0.95), layer('air:mid', -2, 0.9, 40)] };
   const s = contactSound({ kind: 'point', force: 4 }, material, 'killed');
-  return { layers: [...s.layers, layer('drum', 0, 1, 2)], dip: { music: -14, world: -14, ms: 420 } };
+  return { ...s, layers: [...s.layers, layer('drum', 5, 0.8, 2)], room: -3, dip: { music: -60, world: -60, ms: 620 } };
 }
 /** A foe winding up. A quick one glints; a heavy one is felt; one no guard stops has a sound of its own. */
 export function tellSound(kind: 'quick' | 'heavy' | 'unguardable'): Sound {

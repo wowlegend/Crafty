@@ -6,7 +6,7 @@ import { addAfterEffect, addEffect } from '@react-three/fiber';
 import { Vector3, type PerspectiveCamera } from 'three';
 import { mobsQuery } from '../ecs/world.ts';
 import { standsOff } from '../render/playerEye.ts';
-import { moveSight } from '../input/reticle.js';
+import { moveSight } from '../input/reticle.ts';
 import { playerFight } from './playerFight.ts';
 import type { Off } from './shake.ts';
 

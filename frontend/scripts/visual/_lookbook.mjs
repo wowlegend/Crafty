@@ -3,7 +3,7 @@
 // server here. Leading underscore: a helper, not a probe; it binds no port.
 
 import { LOOK_TIMES } from '../../src/render/colourScript.js';
-import { blightHeartSite } from '../../src/world/blightHeart.js';
+import { blightHeartSite } from '../../src/world/blightHeart.ts';
 import { DRAGON_POSES } from '../../src/render/lookbookSeam.js';
 
 /** The programme's four times of day, as DAWN-origin cycle fractions (game/dayPhase.cycleFraction: 0 dawn, 0.25 noon,
