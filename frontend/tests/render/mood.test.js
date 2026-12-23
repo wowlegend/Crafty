@@ -83,23 +83,16 @@ describe('sampleMood.grade (magic-hour colour script)', () => {
   });
 });
 
-import { MOOD_SCALARS } from '../../src/render/mood.js';
-
 describe('W2-T1 warm magic-hour explore grade', () => {
-  it('daytime explore fill light is ON (warm) — was 0', () => {
-    expect(MOOD_SCALARS.explore.fillIntensity).toBeGreaterThanOrEqual(0.30);
-    expect(MOOD_SCALARS.explore.fillIntensity).toBeLessThanOrEqual(0.45);
-  });
   it('explore grade is glowier/warmer than the old neutral lock', () => {
     expect(MOOD_GRADE.explore.saturation).toBeGreaterThanOrEqual(0.28);
     expect(MOOD_GRADE.explore.brightness).toBeGreaterThanOrEqual(0.08);
   });
-  // sampleMood(0) reads neither the explore grade nor the fill: the day's warmth comes from the colour script's lights
+  // sampleMood(0) does not read the explore grade: the day's warmth comes from the colour script's lights
   // (a warm sun, golden keys), because a +0.30 global saturation, through the toe of NEUTRAL, turns the iPad's stone
-  // navy. The frame takes the day key's grade (saturation 0.12) and no fill light.
-  it('sampleMood(0) takes the day key\'s grade and no fill light (the W2 warmth moved into the script)', () => {
+  // navy. The frame takes the day key's grade (saturation 0.12).
+  it('sampleMood(0) takes the day key\'s grade (the W2 warmth moved into the script)', () => {
     const m = sampleMood(0);
-    expect(m.fillIntensity).toBe(0);
     expect(m.grade.saturation).toBeCloseTo(SCRIPT_KEYS.day.grade.saturation, 6);
     expect(m.sunColor.r).toBeGreaterThan(m.sunColor.b); // the day sun is warm
   });

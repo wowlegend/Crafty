@@ -1,5 +1,5 @@
 // The atmosphere: one component owns the gradient skydome, fog, the light rig (ambient, the one directional KEY light,
-// fill, hemisphere) and the smoothed danger mood. Each frame it lerps moodRef toward moodTarget(dangerLevel,
+// hemisphere) and the smoothed danger mood. Each frame it lerps moodRef toward moodTarget(dangerLevel,
 // weatherBoost), resolves THE SKY FRAME for the clock's cycle (render/mood.js sampleMood: the colour script under the
 // danger overlays) into the one frame (skyFrameRef) every other reader reads: the sun
 // billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (tests/gates/sky-readers-wiring-gates.test.jsx).
@@ -28,7 +28,6 @@ import { CASCADE_SPLITS, disposeCascades, sunCascadeFactory } from './sunCascade
 import { aimShadow, makeShadowAim } from './shadowAim.js';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.js';
-import { WorldPointLight } from './lightPool.jsx';
 import { FOG_SEA_LEVEL, FOG_HEIGHT_FALLOFF, FOG_RESIDUAL, heightFogNodeFactory } from './heightFog.js';
 
 // The shadow's DYNAMIC CASTERS that live in the ECS (render/shadowSchedule.js): mobs and villagers, squad allies, and the
@@ -202,7 +201,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     });
   }, [shadowSched]);
   const sunAboveHorizonRef = useRef(true);
-  const fillRef = useRef();
   const hemiRef = useRef();
   const domeRef = useRef();
   const domeMat = useMemo(makeSkyDomeMaterial, []);
@@ -496,10 +494,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
         }
       }
     }
-    if (fillRef.current) {
-      fillRef.current.color.copy(m.fill);
-      fillRef.current.intensity = m.fillIntensity;
-    }
     if (hemiRef.current) {
       // Sky bounce (top) and ground bounce (bottom). STORM LIGHTNING (render/LightningDriver.jsx): the flash is sky
       // light, so it rides the hemisphere's sky term — as WHITE light added to it, not as intensity on the night sky's
@@ -547,7 +541,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
         shadow-camera-far={shadowConfig.camera.far}
         shadow-bias={-0.0001}
       />
-      <WorldPointLight ref={fillRef} position={[0, 20, 0]} intensity={0} distance={50} />
       <hemisphereLight ref={hemiRef} intensity={0.55} />
     </>
   );
