@@ -114,7 +114,7 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     arms.current!.visible = !outside;
 
     // How it goes over the ground.
-    const p = rb.translation(), h = Math.max(real, 1e-3), soles = p.y - SOLES_M, view = camera.rotation.y + Math.PI;
+    const p = rb.nextTranslation(), h = Math.max(real, 1e-3), soles = p.y - SOLES_M, view = camera.rotation.y + Math.PI;
     const goes = under.step(p, playerFight.shell), vx = under.x / h, vz = under.z / h, k = 1 - Math.exp(-real * 14);
     if (goes && Math.hypot(vx, vz) < 40) { w.vx += (vx - w.vx) * k; w.vz += (vz - w.vz) * k; }
     w.turn += under.turned; rec.body.yaw += under.turned;
