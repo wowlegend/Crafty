@@ -118,6 +118,9 @@ function TouchControlsLive({ talentsOpen, otherPanelOpen, onOpenTalents }) {
     };
   }, [roarHold, actionClaim]);
   useEffect(() => { if (!wheelOpen) roarHold.close(); }, [wheelOpen, roarHold]);
+  // The first fight asks for the paw: it is there to be held (night/firstFight.ts).
+  const askedToRoar = useGameStore((s) => s.coach === 'coach.roar');
+  useEffect(() => { if (askedToRoar) setWheelOpen(true); }, [askedToRoar]);
   useEffect(() => () => dropHolds(roarHold, actionClaim), [roarHold, actionClaim]);
 
   useEffect(() => {

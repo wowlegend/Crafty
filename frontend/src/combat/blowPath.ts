@@ -9,7 +9,7 @@ import type { GameState } from '../store/gameState.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { EYE_HEIGHT_M, SWING_APEX_OVER_BODY_M } from './swingOrigin.ts';
 
-type FloorAt = GameState['getMobFloor'];
+export type FloorAt = GameState['getMobFloor'];
 
 /** A line this high over the feet passes over anything a body steps over, and meets anything it cannot. */
 const SHOULDER = 1.5;

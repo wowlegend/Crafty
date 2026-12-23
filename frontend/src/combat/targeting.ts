@@ -36,7 +36,7 @@ import { isPointInCone } from './cone.ts';
 type Maybe = Mob | null | undefined;
 
 /** The hub questgivers. Nothing may damage these — the hard invariant. */
-export function isProtected(e: Maybe) {
+export function isProtected(e: Partial<Pick<Mob, 'isNPC'>> | null | undefined) {
   return !!(e && e.isNPC);
 }
 
@@ -54,7 +54,7 @@ export function isHostile(e: Maybe) {
  * `ecs.with('isMob','position','type')`, which carries no health component, so corpses stay in the very
  * list every targeter walks. For most of that window the model is scaled to 0.001, i.e. INVISIBLE.
  */
-export function isDefeated(e: Maybe) {
+export function isDefeated(e: Partial<Pick<Mob, 'health' | 'dyingUntil'>> | null | undefined) {
   return !!(e && ((typeof e.health === 'number' && e.health <= 0) || e.dyingUntil));
 }
 
@@ -69,7 +69,7 @@ export function isDefeated(e: Maybe) {
  * omission, and it is the one the projectile hit-resolution goes through. Excluding here also stops a
  * second hit from re-running the whole damage side-effect chain on something already dead.
  */
-export function canPlayerDamage(e: Maybe) {
+export function canPlayerDamage(e: Partial<Pick<Mob, 'isNPC' | 'health' | 'dyingUntil'>> | null | undefined) {
   return !!(e && !isProtected(e) && !isDefeated(e));
 }
 

@@ -94,7 +94,7 @@ button.crate-window { cursor: pointer; }
 .crate-reel { display: flex; gap: 12px; width: max-content; will-change: transform; }
 .crate-window > .crate-reel { margin-left: 50%; translate: calc(var(--tile) / -2) 0; }
 /* the crate itself: it rattles, then throws its lid up */
-.crate-box { position: relative; width: clamp(150px, 42vh, 360px); } button.crate-box { cursor: pointer; }
+.crate-box { position: relative; width: clamp(110px, min(42vh, 100vh - 415px), 360px); /* the odds stand under it */ } button.crate-box { cursor: pointer; }
 .crate-glow { position: absolute; inset: -22%; background: radial-gradient(closest-side, rgb(var(--ui-ember) / 0.6), transparent); opacity: 0.6; transition: opacity 300ms, scale 300ms; } .crate-box-open .crate-glow { opacity: 1; scale: 1.25; }
 .crate-box-rattle { animation: crate-rattle 420ms linear infinite; } .crate-box-open { animation: crate-up 400ms ease-out both; }
 @keyframes crate-rattle { 20% { rotate: -2.4deg; translate: 0 -3px; } 40% { rotate: 2.4deg; } 60% { rotate: -2deg; translate: 0 -2px; } 80% { rotate: 2deg; } }
