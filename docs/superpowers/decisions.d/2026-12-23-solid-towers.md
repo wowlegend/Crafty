@@ -9,3 +9,6 @@ boxes and each building its own drawn shape.
 - **A shrine's plinth stays open**: its steps are two metres high and its trial is fought standing in it. So does the
   Blight Heart's monolith.
 - Stone never closes on a player: one who stands inside it (an old save) walks out first.
+- **A building is a wall to a monster, and still not ground.** `world/groundIndex.js` `setWalls` makes `getMobFloor` answer a
+  wall in the columns a building fills (`world/hubLayout.js` `outpostWalls`), so a siege walks round the houses and nothing
+  spawns in one, while `getMobGroundLevel` goes on answering the land. A new building needs its `walls` there.
