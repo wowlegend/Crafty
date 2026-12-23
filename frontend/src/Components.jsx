@@ -112,7 +112,6 @@ import { useGameStore } from './store/useGameStore';
 import { isCaptureMode, getCaptureOpts } from './devtest/captureMode';
 import { titleViewBegin, titleViewEnd, titleViewOn } from './render/titleView.js';
 import { lookbookPose, applyLookbookPose, subscribeLookbook, lookbookHidesHands } from './render/lookbookState.js';
-import { isPerfProbe } from './devtest/perfProbe';
 import { getInput, setIntent, setActive, resetInput } from './input/inputState';
 import { installBlurReset } from './input/blurReset';
 import { installPrimaryMouse } from './input/compatMouse.js';
@@ -815,10 +814,7 @@ export const Player = ({ isWorldBuilt }) => {
     // (Game-Loop-Isolation). A grab is ALWAYS a phantom (never a voxel edit -> no re-mesh). canGrab is the
     // voidhand_grasp talent and canPay the ember bar; release is a hurl or slam (the attack/cast edges), a re-press, or
     // the max-hold timer.
-    // S2-B2-M2: under perf-probe mode the runner writes `voidhandHeld` directly (no real grab happened,
-    // so the SM's hold timer never started and would auto-drop it) — the probe's store-driven
-    // held state is authoritative, so the SM tick is skipped. isPerfProbe() is constant-false in prod.
-    if (!isPerfProbe()) {
+    {
       const vin = getInput();
       const grab = vin.grab;
       const grabEdge = grab && !prevGrabRef.current;

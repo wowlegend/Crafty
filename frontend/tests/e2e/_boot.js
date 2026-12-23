@@ -159,15 +159,6 @@ export async function holdActive(page) {
   }
 }
 
-/** Wait until the in-game HUD is actually mounted (active + alive + world built). */
-export async function waitForHud(page) {
-  await page.waitForFunction(
-    () => window.useGameStore.getState().isSpawnChunkLoaded === true,
-    null,
-    { timeout: 45000 }
-  );
-}
-
 /** Read a value out of the live store. */
 export const store = (page, fn) => page.evaluate(fn);
 

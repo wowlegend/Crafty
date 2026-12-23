@@ -17,7 +17,7 @@ const AI_TICK_SEC = 1 / 15; // the AIWorkerSystem cadence (SimplifiedNPCSystem :
  * transiently: positions ground-snapped (the worker-reply precedent), attacks via
  * damageMob(...,'ally') (no hitstop/shake/XP — the M1 attribution contract) + the
  * victim's isAggro set (persists through the worker; the siege turns toward the fight).
- * NO voxel/worker seams (noremesh-gated).
+ * NO voxel/worker seams.
  */
 export function SquadAISystem() {
   const accumRef = useRef(0);

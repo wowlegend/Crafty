@@ -18,7 +18,6 @@ import {
 import { makeSkyDomeMaterial } from './skyDome.js';
 import { cloudTint } from './cloudField.js';
 import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.js';
-import { frameElapsed } from '../devtest/captureClock.js';
 import { realDelta } from '../game/worldClock.js';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
 import { resetShadowForConfig } from './shadowReset.js';
@@ -446,7 +445,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
       sunDirRef.current.copy(u.sunDir.value);
       u.uStar.value = m.stars;           // the script's stars (night 1, twilight 0.5), less the storm overlay
       u.uMoonDir.value.fromArray(m.moonDir); // the painted moon rides its own arc, where the moon key light comes from
-      u.uTime.value = frameElapsed(state.clock.elapsedTime); // cloud drift: the CAPTURE clock under capture
+      u.uTime.value = state.clock.elapsedTime; // cloud drift
       cloudTint(m, u.uCloudTint.value);                     // clouds take the mood, not a painted white
       // The sky-studio subject cards sit ~74 m under the cloud plane, where clouds loom behind the subject:
       // a declared reset for those cards only (the same call LightMotes makes), never an early return.

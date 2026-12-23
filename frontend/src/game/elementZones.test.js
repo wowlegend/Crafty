@@ -381,7 +381,7 @@ describe('spawnChain and a widened zone', () => {
 
 // THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): a zone reaches a body with a
 // bodyRadius (the dragon's record, game/bossCombat.js) at its edge; a mob, with none, only at its centre as before.
-// Mutation-Proof: via scripts/dev/mutate.sh, each observed RED, an identity mutant GREEN: Z1 the burn ignores bodyRadius;
+// Mutation-Proof: each observed RED, an identity mutant GREEN: Z1 the burn ignores bodyRadius;
 // Z2 the frost ignores bodyRadius.
 describe('a zone reaches a big body at its edge (row 25)', () => {
   it('a burning zone 3.5 m from the dragon\'s centre burns it; the same distance from a mob does not', () => {
