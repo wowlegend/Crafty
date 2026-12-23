@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { surfaceBlockAt } from '../world/climate.js';
+import { BLOCK_ID } from '../world/blockIds.js';
 import { WEATHER, WEATHER_FIELDS, PLANS, planFor, weatherAt, fallsOn } from './weather.js';
 import { CYCLE_UNITS } from './dayNight.js';
 
@@ -51,7 +53,20 @@ describe('the weather a world has', () => {
     expect(weatherAt(NaN, 5).kind).toBe('fair');
   });
 
-  it('falls as snow in the cold, not at all on sand, as rain elsewhere', () => {
-    expect([5, 4, 1, 2, 3, 99].map(fallsOn)).toEqual(['snow', 'none', 'rain', 'rain', 'rain', 'rain']);
+  it('falls as snow in the cold, not at all in the dry country, as rain elsewhere and on the sea off a desert', () => {
+    const on = (biome, isWater = false) => fallsOn({ biome, isWater });
+    expect(['snow', 'desert', 'mesa', 'plains', 'taiga', 'jungle'].map((b) => on(b))).toEqual(['snow', 'none', 'none', 'rain', 'rain', 'rain']);
+    expect([on('desert', true), on('snow', true)]).toEqual(['rain', 'snow']);
+  });
+
+  it('rains on the beaches and the sea of green country, whose ground is sand like a desert\'s', () => {
+    let beach = 0, sea = 0;
+    for (let x = -1200; x <= 1200; x += 12) for (let z = -1200; z <= 1200; z += 12) {
+      const here = surfaceBlockAt(x, z);
+      if (here.surfaceBlock !== BLOCK_ID.sand || ['snow', 'desert', 'mesa'].includes(here.biome)) continue;
+      if (here.isWater) sea += 1; else beach += 1;
+      expect(fallsOn(here), `${here.biome} at ${x}, ${z}`).toBe('rain');
+    }
+    expect(Math.min(beach, sea)).toBeGreaterThan(20);
   });
 });
