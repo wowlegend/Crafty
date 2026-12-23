@@ -1,14 +1,23 @@
 // build.ts: what this player wears: the family in each place, how great each rune is, and the Heart.
 import { worldNow } from '../game/worldClock.ts';
+import type { Book } from './book.ts';
 import { CAST, type Cast } from './elements.ts';
-import { FAMILIES, HEART_OF, PLACES, familyOf, isRune, placeOf, runeOf, type Family, type Heart, type Place, type Rune } from './runes.ts';
+import { FAMILIES, HEART_OF, PLACES, TIERS, familyOf, isRune, placeOf, runeOf, type Family, type Heart, type Place, type Rune } from './runes.ts';
 
-export interface Build { worn: Partial<Record<Place, Family>>; tier: Partial<Record<Rune, number>>; heart: Heart; open: Cast[] }
-export const build: Build = { worn: {}, tier: {}, heart: 'beast', open: [...CAST] };
+export interface Build { worn: Partial<Record<Place, Family>>; tier: Partial<Record<Rune, number>>; heart: Heart; open: Cast[]; /** The rune the worn relic is, and how great (game/relics.ts). */ relic: readonly [Rune, number] | null }
+export const build: Build = { worn: {}, tier: {}, heart: 'beast', open: [...CAST], relic: null };
 
 /** How great the rune of `f` in place `p` is, 1 to 3; 0 when another is worn there or none. */
-export const wears = (f: Family, p: Place) => (build.worn[p] === f ? build.tier[runeOf(f, p)] ?? 1 : 0);
-export function wear(f: Family, p: Place, tier = build.tier[runeOf(f, p)] ?? 1) { build.worn[p] = f; build.tier[runeOf(f, p)] = tier; }
+export const wears = (f: Family, p: Place) => (build.worn[p] === f ? Math.min(TIERS, (build.tier[runeOf(f, p)] ?? 1) + (build.relic?.[0] === runeOf(f, p) ? 1 : 0)) : 0);
+export function wear(f: Family, p: Place, tier = build.tier[runeOf(f, p)] ?? 1) { build.worn[p] = f; build.tier = { ...build.tier, [runeOf(f, p)]: tier }; }
+
+/** The player's book (book.ts), as the fight reads it. */
+export function putOn(b: Book) {
+  build.worn = Object.fromEntries(Object.entries(b.worn).map(([p, r]) => [p, familyOf(r!)]));
+  build.tier = b.owned;
+  build.heart = b.heart ?? 'beast';
+  build.open = b.open;
+}
 
 export const AWAKE_MS = 15000;
 /** The Heart awake now, or null. */

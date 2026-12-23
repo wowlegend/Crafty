@@ -37,11 +37,11 @@
 import {
   parseLookbookParam, lookbookPose, setLookbookPose, setLookbookHandPose, setLookbookDragonHold, lookbookHandPose,
   lookbookDragonHold, _resetLookbookStateForTest,
-} from './lookbookState.js';
+} from './lookbookState.ts';
 import type { Camera, Scene, WebGLRenderer } from 'three';
 import type { Entity, Mob } from '../ecs/entity.ts';
 import type { EliteRank } from '../game/eliteRank.ts';
-import type { useGameStore } from '../store/useGameStore';
+import type { useGameStore } from '../store/useGameStore.tsx';
 import type { Triple } from '../types/place.ts';
 import { WINDUP_MS } from '../game/attackTelegraph.ts';
 import type { castHazard as CastHazard, HazardSpec } from '../game/mobHazards.ts';
@@ -366,6 +366,8 @@ export function installLookbookSeam(win: { location?: { search?: string }; __cra
     },
     /** Every live mob, read from the ECS (mobList), or null when the build hands the seam no mob query. Read-only. */
     mobs: () => (hostiles ? mobList(hostiles()) : null),
+    /** Every live hostile back to `health`, so that a measured fight keeps the same bodies from its first frame to its last. */
+    mend: (health = 590) => { for (const e of hostiles?.() ?? []) if (isLiveHostile(e)) e.health = e.maxHealth = health; },
     /** Put a `type` mob `distance` m along the eye's level forward (and `side` m to its right), on the floor, facing the
      *  eye turned by `yawDeg`, and HOLD `moment` (STAGE_MOMENTS): the world is frozen through the store's own hitstop, so
      *  the AI neither moves it nor replaces its windup; 'windup' plants windupUntil at 0.8 of the ramp, and 'hit' renews

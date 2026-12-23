@@ -11,6 +11,8 @@ import type { IconName } from './primitives/Icon.tsx';
 
 const FOV = Math.PI; // the half of the horizon ahead
 const TICKS = 12; // one every 15 degrees
+/** How soon the strip hears of a chest opened or a siege begun by a player who neither walks nor turns, ms. */
+const STILL_MS = 250;
 
 const KIND_LOOK: Readonly<Record<MarkerKind, { color: string; icon?: IconName }>> = {
   cardinal: { color: 'rgb(var(--ui-text))' },
@@ -38,7 +40,7 @@ const TURN = { left: '\u2039', right: '\u203A' };
 interface Nodes { pip?: HTMLElement | null; label?: HTMLElement | null; text?: HTMLElement | null; turn?: HTMLElement | null }
 type SetRef = (id: string, part: keyof Nodes, node: HTMLElement | null) => void;
 /** What each part was last given. */
-interface Written { text?: string; followed?: boolean; width?: number | null; turn?: string; pip?: string; pipShown?: boolean; label?: string; labelShown?: boolean }
+interface Written { text?: string; shape?: string; followed?: boolean; width?: number | null; turn?: string; pip?: string; pipShown?: boolean; label?: string; labelShown?: boolean }
 
 const Marks = React.memo(({ setRef, letters }: { setRef: SetRef; letters: boolean }) => SLOTS.filter((s) => (s.kind === 'cardinal') === letters).map(({ id, kind }) => {
   const look = KIND_LOOK[kind];
@@ -84,6 +86,7 @@ export const Compass = React.memo(({ treasureChests, bossSystem }: CompassSource
     };
     window.addEventListener('resize', onResize);
 
+    let still = { x: NaN, z: NaN, heading: NaN, at: -Infinity };
     const tick = () => {
       const state = useGameStore.getState();
       const camera = state.gameCamera;
@@ -94,6 +97,10 @@ export const Compass = React.memo(({ treasureChests, bossSystem }: CompassSource
       }
       const el = camera.matrixWorld.elements;
       const heading = Math.atan2(-el[8], el[10]);
+      const now = performance.now();
+      // a tenth of a pixel, or a centimetre: a breath and a body at rest are no move
+      if (Math.abs(heading - still.heading) < 5e-4 && Math.abs(pp.x - still.x) + Math.abs(pp.z - still.z) < 0.01 && now - still.at < STILL_MS) return;
+      still = { x: pp.x, z: pp.z, heading, at: now };
       const at = `${(strip / 2 - (heading / FOV) * strip).toFixed(1)}px`;
       if (at !== ticksAt && ticksRef.current) { ticksAt = at; ticksRef.current.style.setProperty('--at', at); }
 
@@ -103,7 +110,11 @@ export const Compass = React.memo(({ treasureChests, bossSystem }: CompassSource
       for (const m of markers) {
         const s = slotRefs.current[m.id];
         const w = written[m.id] || (written[m.id] = {});
-        if (s?.text && w.text !== m.text) { w.text = m.text; s.text.textContent = m.text; w.width = null; }
+        if (s?.text && w.text !== m.text) {
+          w.text = m.text; s.text.textContent = m.text;
+          const shape = m.text.replace(/\d/g, '0'); // its digits are all as wide (theme/hud.css .num): 43 m needs no measuring after 42 m
+          if (w.shape !== shape) { w.shape = shape; w.width = null; }
+        }
         if (s?.label && w.followed !== !!m.followed) { w.followed = !!m.followed; s.label.dataset.followed = String(w.followed); w.width = null; }
         if (s?.label && w.width == null) { w.width = s.label.offsetWidth; measured = true; }
         m.labelWidth = w.width || 0;

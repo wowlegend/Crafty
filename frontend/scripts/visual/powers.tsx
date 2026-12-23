@@ -17,7 +17,8 @@ import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
 import { HeartPage, RuneChoice } from '../../src/ui/powers/HeartPage.tsx';
 import { PanelTabs } from '../../src/ui/PanelTabs.jsx';
 import { FightPad } from '../../src/ui/touch/FightPadView.tsx';
-import { ViewRow, viewIcon, type View } from '../../src/ui/viewChoice.tsx';
+import { ViewRow, viewIcon } from '../../src/ui/viewChoice.tsx';
+import type { View } from '../../src/fight/viewPick.ts';
 import { Icon } from '../../src/ui/primitives/index.js';
 import { TOP_CLUSTER } from '../../src/ui/thumbCluster.js';
 import type { PowersView } from '../../src/ui/powers/roster.ts';
@@ -40,7 +41,7 @@ function Look() {
   return (
     <>
       <div className="menu-frame" />
-      <PanelTabs flags={{ showSpellUpgrades: true, gameStarted: true }} onSelect={() => {}} onClose={() => {}} />
+      <PanelTabs flags={{ showPowers: true, gameStarted: true }} onSelect={() => {}} onClose={() => {}} />
       <HeartPage view={view} onClose={() => {}} acts={{
         wear: (p, rune) => setView((v) => ({ ...v, places: { ...v.places, [p]: { ...v.places[p], rune } } })), wake: (heart) => setView((v) => ({ ...v, heart })) }} />
       {at === 'choice' && <RuneChoice offer={['pull-heavy', 'steel-heavy', 'wild-heavy']} owned={{ 'steel-heavy': 1 }} onTake={() => {}} />}

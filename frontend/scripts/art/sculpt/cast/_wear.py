@@ -1,0 +1,298 @@
+"""A wardrobe for people built on a real body: garments cut and dropped on them, straps and bands that lie on whatever is under
+them, boots, gloves, eyes and brows. Everything takes the Human first and reads its measures from him or her."""
+import numpy as np
+
+from _people import Human, Made, Worn, given  # noqa: F401
+from drape import Cloth, drape, ring  # noqa: F401
+from human import Skin
+from matter import ridge, smooth
+from sdf import Prim, V, ball, box, cone, curve, ell, noise, plane, rot, shift, torus  # noqa: F401
+
+
+def gauss(x, w):
+    return np.exp(-(x / w) ** 2)
+
+
+def stitches(p, hem, at=0.012, roll=0.0016):
+    """A turned hem and the line that holds it."""
+    return roll * smooth(at + 0.001, at - 0.006, hem) - 0.0012 * gauss(hem - at - 0.002, 0.0018)
+
+
+def trousers(m, hem=1.9, ease=0.016, top=None, key=''):
+    top = m.at['spine'][1] - 0.02 if top is None else top
+    return drape(m, lambda p: (p[:, 1] < top) & (m.down(p) < 0) & (m.down(p, 'leg') < hem), ease=ease,
+                 tight=lambda p: 0.30 * gauss(p[:, 1] - top + 0.02, 0.02) - 0.06 * np.clip((0.75 - p[:, 1]) / 0.3, 0, 1), frames=40, key=key)
+
+
+def shirt(m, sleeve=1.92, ease=0.024, tail=None, open_=0.10, wide=0.10, cuff=0.30, wear=(), key='', extra=-0.06, high=0.030):
+    """A loose shirt, gathered at the cuffs. open_: how deep its neck is cut in front, wide: how wide there."""
+    neck, tail = m.at['neck'][1], m.at['hips'][1] - 0.02 if tail is None else tail
+
+    def keep(p):
+        dn = m.down(p)
+        collar = np.hypot(p[:, 0], (p[:, 2] - 0.012) * 1.05) > 0.066 - 0.5 * np.maximum(0, neck - 0.03 - p[:, 1])
+        slit = (np.abs(p[:, 0]) < wide * np.maximum(0, p[:, 1] - neck + open_)) & (p[:, 2] > 0.02)
+        return (p[:, 1] > tail) & (dn < sleeve) & collar & (p[:, 1] < neck + high) & ~slit
+    return drape(m, keep, ease=ease, tight=lambda p: cuff * gauss(m.down(p) - sleeve + 0.05, 0.03) * (m.down(p) > 0) + extra, frames=42, wear=wear, key=key)
+
+
+def band(over, point, normal, half, thick, centre=None, reach=0.35, sink=0.004, only=None, bevel=0.0015):
+    """A strap lying on `over` (a field), where the plane through point with this normal cuts it: a belt, a baldric, a cuff."""
+    n, q = V(normal) / np.linalg.norm(normal), V(point)
+
+    def f(p):  # what it lies on is asked only near the strap: that is the slow part
+        away = np.maximum(np.abs((p - q) @ n) - half, np.linalg.norm(p - mid, axis=1) - reach)
+        got, near = away.copy(), away < 0.02
+        if near.any():
+            got[near] = close(p[near])
+        return got
+
+    def close(p):
+        d = over(p)
+        across = np.abs((p - q) @ n) - half
+        up = np.abs(d - (thick - sink) / 2) - (thick + sink) / 2
+        a, b = across + bevel, up + bevel
+        out = np.hypot(np.maximum(a, 0), np.maximum(b, 0)) + np.minimum(np.maximum(a, b), 0) - bevel
+        out = np.maximum(out, np.linalg.norm(p - mid, axis=1) - reach)
+        return np.maximum(out, only(p)) if only else out
+    mid = V(point if centre is None else centre)
+    return Prim(f, mid, reach)
+
+
+class Straps(Made):
+    """Belts and baldrics: each is pulled tight round everything it crosses, so it bridges the folds under it as leather does."""
+
+    def __init__(self, m, name, wears, follow=30, **k):
+        super().__init__(name, **k)
+        self.m, self.wears, self.names = m, wears, m.bones
+        self.skin = lambda v: dict(zip(m.bones, m.weights(v, m.bones, follow).T))
+
+    def round(self, point, normal, half, thick, colour, edge=None, n=64, off=0.001, keep=None, loose=0.0):
+        """The strap where the plane through point cuts the figure (arms apart). Returns its line, for what is fixed on it."""
+        from scipy.spatial import ConvexHull
+        m, q, z = self.m, V(point), V(normal) / np.linalg.norm(normal)
+        pts = np.vstack([v[m.down(v) < 0.12] for v in (m.v1, *[w.v + w.n * 0.003 for w in self.wears])])
+        pts = pts[(np.abs((pts - q) @ z) < half) & (np.abs(pts[:, 0]) < 0.30)]
+        if keep:
+            pts = pts[keep(pts)]
+        x = np.cross((0, 1, 0) if abs(z[1]) < 0.8 else (0, 0, 1), z)
+        x /= np.linalg.norm(x)
+        y = np.cross(z, x)
+        P = np.stack([(pts - q) @ x, (pts - q) @ y], 1)
+        H = P[ConvexHull(P).vertices]
+        c = H.mean(0)
+        H = c + (H - c) * (1 + (off + loose) / np.linalg.norm(H - c, axis=1, keepdims=True))
+        L = np.vstack([H, H[:1]])
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]
+        t = np.linspace(0, s[-1], n, endpoint=False)
+        R = np.stack([np.interp(t, s, L[:, i]) for i in (0, 1)], 1)
+        for _ in range(3):
+            R = R * 0.5 + 0.25 * (np.roll(R, 1, 0) + np.roll(R, -1, 0))
+        T = np.roll(R, -1, 0) - np.roll(R, 1, 0)
+        N = np.stack([T[:, 1], -T[:, 0]], 1) / np.linalg.norm(T, axis=1, keepdims=True)
+        N *= np.sign(((R - c) * N).sum(1))[:, None]
+        line, out = q + R[:, :1] * x + R[:, 1:] * y, N[:, :1] * x + N[:, 1:] * y
+        b = min(thick * 0.45, half * 0.3)
+        prof = ((-half + b, thick), (0, thick * 1.12), (half - b, thick), (half, thick - b), (half, -0.002), (-half, -0.002), (-half, thick - b))
+        rows = np.stack([line + z * u + out * w for u, w in prof], 1)
+        rows = np.concatenate([rows, rows[:1]])
+        heart = np.vstack([line, line[:1]]) + 0 * z + np.vstack([out, out[:1]]) * thick / 2
+        self._grid(rows, colour, None, heart)
+        return line, out
+
+    def attributes(self, p, bones):
+        v = np.vstack(self.v)
+        W = np.zeros((len(v), len(bones)))
+        for b, w in self.skin(v).items():
+            W[:, bones.index(b)] = w
+        return np.vstack(self.c), W / W.sum(1, keepdims=True)
+
+
+def beside(line, out, way):
+    """The place on a strap's line that faces `way`, and the way out of it there."""
+    i = (out @ (V(way) / np.linalg.norm(way)) + 2 * (line - line.mean(0)) @ (V(way) / np.linalg.norm(way))).argmax()
+    return line[i], out[i]
+
+
+def least(*fields):
+    def f(p):
+        d = fields[0](p)
+        for g in fields[1:]:
+            d = np.minimum(d, g(p))
+        return d
+    return f
+
+
+def cape(m, length=0.95, half=95, flare=0.10, wear=(), key='', frames=60, across=1.0, stiff=0.9, lift=0.012):
+    """A cloak hung from the shoulders: `half` degrees round each way from the middle of the back, `length` metres from the neck."""
+    A = m.at
+    neck, sh = A['neck'][1], abs(A['arm_L'][0])
+    top = V(0, neck - 0.005, A['neck'][2] + 0.004)
+
+    def at(u, v):
+        a = np.radians((u * 2 - 1) * half) + np.pi
+        d = v * length
+        out = np.minimum(d, sh * 0.80)                       # first over the shoulder, then down
+        drop = np.maximum(d - out, 0)
+        r = 0.088 + out * (0.55 + 0.45 * np.abs(np.sin(a))) + flare * drop
+        y = top[1] + 0.012 - out * 0.30 * (0.6 + 0.4 * np.abs(np.sin(a))) - drop + lift
+        ripple = 0.018 * np.sin(a * 9 + 1) * np.clip(drop / 0.3, 0, 1)
+        return np.stack([np.sin(a) * (r + ripple) * across, y, top[2] + np.cos(a) * (r * 0.92 + ripple)], 1)
+    col = int(2 * np.radians(half) * 0.26 / 0.012)
+    P, Q = ring(int(length / 0.012), col, at, closed=False)
+    fn = np.cross(P[Q[:, 2]] - P[Q[:, 0]], P[Q[:, 3]] - P[Q[:, 1]])
+    if (fn * (P[Q].mean(1) - [0, neck - 0.4, 0])).sum() < 0:
+        Q = Q[:, ::-1]
+    y0 = np.arange(len(P)) < 2 * (col + 1)
+    where = {tuple(p.round(5)) for p in P[y0]}
+    return drape(m, None, cut=(P, Q), pin=lambda p: np.array([1.0 if tuple(x.round(5)) in where else 0.0 for x in p]), frames=frames, wear=wear, stiff=stiff, key=key)
+
+
+def outside(fall, body, thick=0.006):
+    """How far a place is from the outside of a garment or, past its edges, of the body it is on."""
+    return lambda p: np.minimum(np.where(fall.edge.query(p)[0] < 0.004, 1, fall.cloud(p)) - thick / 2, body(p) - 0.004)
+
+
+def boots(m, colour, sole, cuff, top=1.52, thick=0.009, heel=0.016, wrinkle=0.003, strap=None, metal=None, tris=2600):
+    """A pair to `top` down the leg, over whatever the leg wears."""
+    A = m.at
+    leg, last = m.plain(9), m.plain(60)
+
+    def form(p):  # over the foot no toe shows
+        w = smooth(A['foot_L'][1] + 0.05, A['foot_L'][1] - 0.01, p[:, 1]) * smooth(-0.02, 0.05, p[:, 2])
+        return leg(p) * (1 - w) + (last(p) - 0.006) * w
+    s = Worn(m, 'boots', 0.0045, tris, follow=4, edge=0.002)
+    ank = A['foot_L'][1]
+    high = A['shin_L'][1] + (A['foot_L'][1] - A['shin_L'][1]) * (top - 1)
+
+    def grown(p):
+        y = p[:, 1]
+        fold = wrinkle * noise(p * [0.6, 2.4, 0.6], 0.036, 21) * gauss(y - ank - 0.055, 0.06)
+        return form(p) - thick - 0.014 * smooth(ank + 0.02, ank + 0.20, y) - fold
+    s.add(Prim(grown, (0, ank + 0.1, 0.03), 0.55), colour, 'skin', 0)
+    s.keep(plane((0, high, 0), (0, 1, 0)), 0.003)
+    s.cut(Prim(lambda p: np.maximum(form(p) - 0.017, high - 0.05 - p[:, 1]), (0, high, 0), 0.30), 0.002, cuff)
+    s.add(Prim(lambda p: np.maximum(grown(p) - 0.005, np.abs(p[:, 1] - high + 0.022) - 0.020) , (0, high, 0), 0.32), cuff, 'skin', 0.003)
+    s.add(Prim(lambda p: np.maximum(form(np.stack([p[:, 0], np.full(len(p), 0.024), p[:, 2]], 1)) - thick - 0.003, np.abs(p[:, 1] - 0.003) - 0.011), (0, 0, 0.05), 0.40), sole, 'skin', 0.002)
+    s.keep(plane((0, -0.006, 0), (0, -1, 0)), 0.002)
+    lo = m.v[m.v[:, 1] < high]
+    s.within((lo[:, 0].min() - 0.05, -0.02, lo[:, 2].min() - 0.05), (lo[:, 0].max() + 0.05, high + 0.02, lo[:, 2].max() + 0.06))
+    if strap:
+        for y, tilt in ((ank + 0.035, 0.35), (ank + 0.115, -0.12)):
+            for sg in (1, -1):
+                c = A['foot_L'] * [sg, 1, 1] + V(0, y - ank, 0)
+                s.add(band(lambda p: grown(p), c, (0, 1, tilt), 0.009, 0.004, reach=0.12), strap, 'skin', 0.001)
+        if metal:
+            for sg in (1, -1):
+                for y in (ank + 0.035, ank + 0.115):
+                    q = A['foot_L'] * [sg, 1, 1] + V(sg * 0.2, y - ank, 0.0)
+                    for _ in range(40):
+                        q = q - V(sg, 0, 0) * max(grown(q[None])[0] - 0.004, 0) * 0.7
+                    s.add(box(q, (0.004, 0.012, 0.010), 0.002), metal, 'shin_L' if sg > 0 else 'shin_R', 0.001)
+    return s
+
+
+def gloves(m, colour, upto=0.55, start=1.86, thick=0.0022, tris=1300):
+    """Thin leather to the middle of the fingers, the tips bare."""
+    A = m.at
+
+    def keep(p):
+        dn = m.down(p)
+        on = dn > start
+        for s in ('_L', '_R'):
+            a, b = A['fing0' + s], A['fing1' + s]
+            d = b - a
+            far = ((p - a) @ d) / (d @ d)
+            sg = 1 if s == '_L' else -1
+            on &= ~((p[:, 0] * sg > 0) & (far > 0.75 + upto))
+        return on
+    return Skin(m, 'gloves', keep, colour, relief=lambda p: thick + 0.0007 * ridge(p, 0.02, 31), tris=tris)
+
+
+def eyes(m, iris, rim='#1E1A18', white='#C9BFB4', r=None):
+    """Wet eyeballs with an iris that is darker at its edge, lashes, and the little pink corner."""
+    s = Worn(m, 'eyes', 0.0014, 900, edge=0.0006, ao=0.55)
+    for sd in ('_L', '_R'):
+        v = m.given('helper-l-eye' if sd == '_L' else 'helper-r-eye')[0]
+        c = (v.min(0) + v.max(0)) / 2
+        q = np.ptp(v[:, 0]) / 2
+        s.add(ball(c, q), white, 'head', 0)
+        look = V(0, 0, 1)
+        at = c + look * q
+        s.paint(ball(at, q * 0.60), rim, 0.0014)
+        s.paint(ball(at, q * 0.545), iris, 0.0022)
+        s.paint(ball(at + V(0, -q * 0.16, 0), q * 0.36), tuple(np.clip(np.array(_hex(iris)) * 1.7 + 0.01, 0, 1)), 0.0035, 0.5)
+        s.paint(ball(at, q * 0.25), '#0A0808', 0.0010)
+        s.paint(ball(at + V(q * 0.20, q * 0.22, 0), q * 0.085), '#FFFFFF', 0.0008)
+    return [s, lashes(m)]
+
+
+def lashes(m, colour='#1C1412'):
+    from hair import Hair
+    from scipy.spatial import cKDTree
+    n = [np.unique(np.array(m.groups[f'helper-{l}-eyelashes-{k}'])) for l in 'lr' for k in (1, 2)]
+    pts = np.vstack([m.all[i] for i in n])
+    tree, mid = cKDTree(pts), {s: m.eyes[s][1] for s in ('_L', '_R')}
+
+    def where(p):
+        return ((tree.query(p)[0] < 0.0022) & (p[:, 2] > mid['_L'][2] - 0.012)).astype(float)
+
+    def flow(p, t, root):
+        c = np.where(root[:, :1] > 0, mid['_L'], mid['_R'])
+        d = root - c
+        up = np.where(d[:, 1] > 0, 1.0, -0.55)
+        return np.stack([d[:, 0] * 30, up * (0.25 + 0.9 * t), np.full(len(p), 0.9)], 1)
+    return Hair('lashes', m, where, 130, lambda p: np.where(p[:, 1] > mid['_L'][1], 0.0095, 0.0045), flow, (colour, colour, colour), width=0.0030, steps=2, lift=0.2, stiff=0.9, weight=0, off=-1, layers=1, seed=6)
+
+
+def _hex(h):
+    from sdf import srgb
+    return srgb(h)
+
+
+def marks(m):
+    """Where a face keeps its features."""
+    e = {s: m.eyes[s][1] for s in ('_L', '_R')}
+    mid = (e['_L'] + e['_R']) / 2
+    teeth = m.given('helper-upper-teeth')[0]
+    ty = teeth[:, 1].mean()
+    f = m.v[(np.abs(m.v[:, 0]) < 0.004) & (m.v[:, 1] < mid[1]) & (m.v[:, 1] > ty)]
+    nose = f[f[:, 2].argmax()]
+    lip = m.v[(np.abs(m.v[:, 0]) < 0.004) & (np.abs(m.v[:, 1] - ty) < 0.012)]
+    return {'eye': e['_L'], 'mid': mid, 'nose': nose, 'mouth': V(0, ty - 0.004, lip[:, 2].max()), 'top': m.v[:, 1].max()}
+
+
+def face(m, skin, blush, lip, shade, keep, freckles=0.0, tris=4600, more=None):
+    """The head and whatever else of the skin shows, painted as skin is: warmer at the cheeks, nose, ears and knuckles."""
+    k = marks(m)
+    s = Skin(m, 'head', keep, skin, tris=tris, edge=0.004)
+    e, mo, no = k['eye'], k['mouth'], k['nose']
+    s.paint(ell((e[0] + 0.012, no[1] + 0.006, no[2] - 0.045), (0.034, 0.024, 0.045)), blush, 0.040, 0.42, sym=True)
+    s.paint(ball(no + V(0, 0, -0.006), 0.017), blush, 0.024, 0.45)
+    s.paint(ell((0.075, k['mid'][1] - 0.02, 0.02), (0.016, 0.034, 0.03)), blush, 0.02, 0.5, sym=True)
+    s.paint(ell(e + V(0, 0.004, 0.006), (0.020, 0.0135, 0.02)), shade, 0.011, 0.50, sym=True)
+    s.paint(ell(mo + V(0, 0.0, -0.004), (0.0235, 0.0105, 0.016)), lip, 0.0055, 0.78)
+    s.paint(ell(mo + V(0, 0.0004, -0.004), (0.022, 0.0012, 0.02)), shade, 0.0022, 0.9)
+    if freckles:
+        dots = Prim(lambda p: 0.0016 - 0.0034 * np.maximum(0, noise(p, 0.0032, 61)), (0, no[1] + 0.01, no[2]), 0.09)
+        zone = ell((0, no[1] + 0.012, no[2] - 0.03), (0.062, 0.022, 0.06))
+        s.paint(Prim(lambda p: np.maximum(dots(p), zone(p) * 0.4), zone.centre, 0.09), shade, 0.0010, freckles)
+    if more:
+        more(s, k)
+    return s
+
+
+def brows(m, colour, thick=1.0, lift=0.0, arch=0.004):
+    from hair import Hair
+    k = marks(m)
+    e = k['eye']
+
+    def where(p):
+        x = np.abs(p[:, 0]) - e[0]
+        y = e[1] + 0.0205 + lift + arch * (1 - (x / 0.02) ** 2) - 0.10 * np.maximum(0, x - 0.006)
+        return ((np.abs(p[:, 1] - y) < 0.0030 * thick * np.clip(1.15 - 14 * np.maximum(0, x), 0.45, 1)) & (x > -0.021) & (x < 0.022) & (p[:, 2] > e[2] - 0.02)).astype(float)
+
+    def flow(p, t, root):
+        sg = np.sign(root[:, 0])
+        return np.stack([sg, 0.25 - 12 * (np.abs(root[:, 0]) - e[0]), 0 * sg - 0.2], 1)
+    return Hair('brows', m, where, int(170 * thick), 0.0095, flow, (colour, colour, colour), width=0.0022, steps=2, lift=0.06, stiff=0.5, weight=0, off=0.0008, layers=1, seed=4)

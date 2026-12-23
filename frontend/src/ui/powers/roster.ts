@@ -8,22 +8,22 @@ export type Place = typeof PLACES[number];
 export const FAMILIES = ['steel', 'weave', 'pull', 'wild', 'many'] as const;
 export type Family = typeof FAMILIES[number];
 export type RuneId = `${Family}-${Place}`;
-export const HEARTS = ['beast', 'blade', 'storm', 'void', 'pack', 'dragon', 'giant'] as const;
+export const HEARTS = ['beast', 'blade', 'prism', 'void', 'pack', 'dragon', 'giant'] as const;
 export type HeartId = typeof HEARTS[number];
 export const ELEMENTS = ['fire', 'frost', 'storm', 'void'] as const;
 export type ElementId = typeof ELEMENTS[number];
 
 /** The Heart three runes of a family wake. The dragon's and the giant's are won from them. */
-export const HEART_OF: Record<Family, HeartId> = { steel: 'blade', weave: 'storm', pull: 'void', wild: 'beast', many: 'pack' };
+export const HEART_OF: Record<Family, HeartId> = { steel: 'blade', weave: 'prism', pull: 'void', wild: 'beast', many: 'pack' };
 export const TO_WAKE = 3;
 export const TIERS = 3;
 
 export const ELEMENT_LOOK: Record<ElementId, { icon: IconName; tone: string }> = {
-  fire: { icon: 'fire', tone: '#FF7A3C' }, frost: { icon: 'ice', tone: '#6FC8FF' }, storm: { icon: 'lightning', tone: '#FFE066' }, void: { icon: 'void', tone: '#B98BFF' },
+  fire: { icon: 'fire', tone: '#FF7A3C' }, frost: { icon: 'ice', tone: '#6FC8FF' }, storm: { icon: 'lightning', tone: '#7FA2FF' }, void: { icon: 'void', tone: '#B98BFF' },
 };
 export const FAMILY_TONE: Record<Family, string> = { steel: '#D3E2EA', weave: '#FF93C9', pull: '#97A5FF', wild: '#93E08B', many: '#62D9E3' };
 export const HEART_TONE: Record<HeartId, string> = {
-  beast: FAMILY_TONE.wild, blade: FAMILY_TONE.steel, storm: FAMILY_TONE.weave, void: FAMILY_TONE.pull, pack: FAMILY_TONE.many, dragon: '#C89BFF', giant: '#E3CFA8',
+  beast: FAMILY_TONE.wild, blade: FAMILY_TONE.steel, prism: FAMILY_TONE.weave, void: FAMILY_TONE.pull, pack: FAMILY_TONE.many, dragon: '#C89BFF', giant: '#E3CFA8',
 };
 
 export const runeId = (family: Family, place: Place): RuneId => `${family}-${place}`;

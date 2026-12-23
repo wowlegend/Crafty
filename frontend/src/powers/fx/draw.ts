@@ -7,13 +7,17 @@ import { worldNow } from '../../game/worldClock.ts';
 import { bodyRadius } from '../../game/mobSlide.ts';
 import { LIGHT, type Tint } from '../elements.ts';
 import { heightOf } from '../bodies.ts';
-import { flights, fresh, patches, pictures, type Picture } from '../stage.ts';
+import { flights, fresh, patches, pictures, type Picture, middle, type Flight } from '../stage.ts';
+import { holes, idols, mantle, orbs, pillars } from '../fields.ts';
+import { hand, playerBody } from '../spells.ts';
+import { eye as hands } from '../eye.ts';
+import { seeds } from '../runes/wild.ts';
 import { burning, charged, hanging, sizeOf, wet } from '../states.ts';
 import { MOTE, RING, type Looks } from './looks.ts';
 
 type RGB = [number, number, number];
 const rgb = (hex: string): RGB => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
-const TINT = Object.fromEntries((Object.keys(LIGHT) as Tint[]).map((k) => [k, { core: rgb(LIGHT[k].core), glow: rgb(LIGHT[k].glow), deep: rgb(LIGHT[k].deep) }])) as Record<Tint, { core: RGB; glow: RGB; deep: RGB }>;
+export const TINT = Object.fromEntries((Object.keys(LIGHT) as Tint[]).map((k) => [k, { core: rgb(LIGHT[k].core), glow: rgb(LIGHT[k].glow), deep: rgb(LIGHT[k].deep) }])) as Record<Tint, { core: RGB; glow: RGB; deep: RGB }>;
 const SMOKE: RGB = rgb('#6d625b'), STEAM: RGB = rgb('#dfeaf0'), ICE: RGB = rgb('#d8f4ff'), DUST: RGB = rgb('#a89a86');
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -338,6 +342,76 @@ export function makeFx(looks: Looks) {
   const stream: { x: number; y: number; z: number; vx: number; vy: number; vz: number; at: number; life: number; seed: number; r: number }[] = [];
   let toStream = 0;
 
+  /** A beast of the element at a gallop: its back in one stroke from tail to head, four legs under it, and what flies off it. */
+  const runner = (f: Flight, now: number, dt: number) => {
+    const c = TINT[f.el], v = Math.hypot(f.vx, f.vz) || 1, dx = f.vx / v, dz = f.vz / v, t = (now - f.born) * 0.02 + h1(f.born + f.x) * 6, lit = Math.min(1, (now - f.born) / 90, (f.life - now + f.born) / 200);
+    const bob = Math.sin(t) * 0.16, pitch = Math.cos(t) * 0.22, at = (along: number, up: number, side = 0): [number, number, number] => [f.x + dx * along - dz * side, f.y + up + bob + along * pitch * 0.4, f.z + dz * along + dx * side];
+    pts.length = 0;
+    for (const [a, u] of [[-1.25, 0.55], [-0.9, 0.32], [-0.45, 0.36], [0, 0.3], [0.45, 0.42], [0.75, 0.68], [1.02, 0.78], [1.32, 0.6]] as const) pts.push(...at(a, u));
+    ribbon((u) => (u < 0.15 ? 0.05 + u : u < 0.6 ? 0.24 : u < 0.86 ? 0.2 : 0.17 * (1 - u) * 6 + 0.03) * f.size, () => 1.15 * lit, c.glow);
+    for (let i = 0; i < 4; i++) {
+      const fore = i < 2 ? 1 : -1, side = i % 2 ? 0.17 : -0.17, k = Math.sin(t + (i < 2 ? 0 : 2.3) + (i % 2) * 0.6);
+      pts.length = 0;
+      pts.push(...at(0.5 * fore, 0.22, side), ...at(0.5 * fore + 0.22 * k, -0.12, side), ...at(0.5 * fore + 0.62 * k, -0.42 + Math.max(0, k) * 0.14, side));
+      ribbon((u) => 0.1 * (1 - u * 0.75), () => 0.95 * lit, c.glow);
+    }
+    const [hx, hy, hz] = at(1.12, 0.74);
+    mote(MOTE.glow, hx, hy, hz, 0, 0, 0, c.core, 0.16, 0.04);
+    for (let n = dt * 55; n > 0; n -= 1) if (n >= 1 || Math.random() < n) { const [x, y, z] = at(rand(-1.2, 1), rand(0.1, 0.7)); mote(f.el === 'frost' ? MOTE.flake : f.el === 'fire' ? MOTE.ember : MOTE.spark, x, y, z, rand(-1, 1), rand(0.4, 2.4), rand(-1, 1), Math.random() < 0.4 ? c.core : c.glow, f.el === 'frost' ? rand(0.1, 0.2) : rand(0.05, 0.1), rand(0.25, 0.7), 1, 1.2, 0.3); }
+    if (f.el === 'fire' && chance(30, dt)) { const [x, y, z] = at(rand(-1, 0.8), 0.5); mote(MOTE.glow, x, y, z, 0, 1.4, 0, c.glow, rand(0.4, 0.7), rand(0.2, 0.4), 0, 1); }
+    if (f.el === 'storm' && Math.random() < 0.5) { const a = at(rand(-1, 1), 0.4), b = at(rand(-1.4, 1.2), rand(-0.4, 1)); lightning(...a, ...b, 0.05, 0.8 * lit, Math.random(), c.glow, 0, 0.25); }
+  };
+  /** A small one of an element, for what circles and what is worn. */
+  const bead = (el: Tint, x: number, y: number, z: number, k: number, now: number, dt: number, seed: number) => {
+    const c = TINT[el];
+    if (el === 'void') { star(x, y, z, 0.42 * k, 1, seed); return; }
+    if (el === 'fire') flame(x, y - 0.3 * k, z, 0.62 * k, 0.75 * k, 1, seed);
+    else { mote(MOTE.glow, x, y, z, 0, 0, 0, c.glow, 0.46 * k, 0.05); mote(el === 'frost' ? MOTE.flake : MOTE.glow, x, y, z, 0, 0, 0, c.core, 0.22 * k, 0.05); }
+    if (el === 'storm' && h1(Math.floor(now / 60) + seed * 91) < 0.6) lightning(x + rand(-0.3, 0.3) * k, y + rand(-0.3, 0.3) * k, z + rand(-0.3, 0.3) * k, x + rand(-0.3, 0.3) * k, y + rand(-0.3, 0.3) * k, z + rand(-0.3, 0.3) * k, 0.03, 0.9, seed + now, c.glow, 0, 0.3);
+    if (chance(12, dt)) mote(el === 'frost' ? MOTE.flake : el === 'fire' ? MOTE.ember : MOTE.spark, x, y, z, rand(-0.6, 0.6), rand(-0.2, 0.9), rand(-0.6, 0.6), c.core, 0.07, rand(0.3, 0.6), 0.5, 1);
+  };
+  /** What a rune leaves standing. */
+  const standing = (now: number, dt: number) => {
+    for (const p of pillars) {
+      const c = TINT[p.el], on = Math.min(1, (now - p.from) / 160, (p.until - now) / 400), u = ((now - p.from) / 1300 + p.seed) % 1;
+      ring({ x: p.x, y: p.y + 0.03, z: p.z }, 3.4 * on, 0.2 + u * 0.75, c.glow, p.el === 'fire' ? RING.burn : p.el === 'storm' ? RING.crackle : p.el === 'void' ? RING.pull : p.el === 'frost' ? RING.frost : RING.wave, p.seed);
+      if (p.el === 'fire') for (let i = 0; i < 6; i++) flame(p.x + rand(-0.06, 0.06), p.y - 0.15 + i * 0.42 * on, p.z + rand(-0.06, 0.06), (1.3 - i * 0.13) * on, 1.35 * on, on, h1(p.seed + i));
+      else if (p.el === 'storm') for (let i = 0; i < 2; i++) lightning(p.x + rand(-0.2, 0.2), p.y + 0.05, p.z + rand(-0.2, 0.2), p.x + rand(-0.25, 0.25), p.y + 3.4 * on, p.z + rand(-0.25, 0.25), 0.11, 1.1 * on, p.seed + i + Math.floor(now / 50), c.glow, 3, 0.16);
+      else if (p.el === 'void') star(p.x, p.y + 1.5, p.z, 1.1 * on, 1, p.seed);
+      if (p.el !== 'steel' && chance(26 * on, dt)) { const a = Math.random() * TAU, r = rand(0.2, 0.9); mote(p.el === 'frost' ? MOTE.flake : p.el === 'fire' ? MOTE.ember : MOTE.spark, p.x + Math.cos(a) * r, p.y + rand(0, 2.2), p.z + Math.sin(a) * r, -Math.sin(a) * 1.2, rand(0.8, 2.2), Math.cos(a) * 1.2, Math.random() < 0.5 ? c.core : c.glow, rand(0.07, 0.16), rand(0.4, 1), -0.4, 0.6); }
+    }
+    for (const h of holes) {
+      const on = Math.min(1, (now - h.from) / 200, (h.until - now) / 160 + 0.4);
+      star(h.x, h.y, h.z, (0.9 + h.r * 0.12) * on * (1 + 0.05 * Math.sin(now / 50)), 1, h.seed);
+      for (let n = dt * 46; n > 0; n -= 1) if (n >= 1 || Math.random() < n) { const a = Math.random() * TAU, R = h.r * rand(0.4, 1), life = rand(0.35, 0.65), y = rand(-0.9, 1.2); mote(MOTE.spark, h.x + Math.cos(a) * R, h.y + y, h.z + Math.sin(a) * R, -Math.cos(a) * R / life - Math.sin(a) * 4, -y / life, -Math.sin(a) * R / life + Math.cos(a) * 4, Math.random() < 0.35 ? TINT.void.core : TINT.void.glow, rand(0.04, 0.09), life, 0, 0, 0.24); }
+      if (chance(3, dt)) ring({ x: h.x, y: h.y - 0.88, z: h.z }, h.r * 0.8, rand(0.3, 0.7), TINT.void.glow, RING.pull, h.seed);
+    }
+    for (const o of orbs) if (!o.rock) bead(o.el, o.x, o.y, o.z, 1, now, dt, h1(o.since));
+    for (const d of idols) {
+      const on = Math.min(1, (now - d.from) / 300, (d.until - now) / 400);
+      bead(d.el, d.x, d.y + 1.95 * on + Math.sin(now * 0.003) * 0.06, d.z, 1.35 * on, now, dt, h1(d.from));
+      ring({ x: d.x, y: d.y + 0.03, z: d.z }, 1.7, ((now - d.from) / 1600) % 1, TINT[d.el].glow, RING.wave, h1(d.from));
+    }
+    const b = playerBody()?.translation();
+    if (b && mantle.el) {
+      const c = TINT[mantle.el], R = 1.5;
+      for (let i = 0; i < 3; i++) { const a = now * 0.0045 + i * TAU / 3; bead(mantle.el, b.x + Math.cos(a) * R, b.y - 0.35 + 0.35 * Math.sin(now * 0.003 + i), b.z + Math.sin(a) * R, 0.7, now, dt, i / 3); }
+      if (chance(4, dt)) ring({ x: b.x, y: b.y - 0.87, z: b.z }, 2.6, rand(0.2, 0.6), c.glow, mantle.el === 'fire' ? RING.burn : mantle.el === 'frost' ? RING.frost : mantle.el === 'storm' ? RING.crackle : RING.pull, Math.random());
+    }
+    for (const [e, l] of seeds) l.forEach((sd, i) => { const a = i * 2.4 + 0.5, k = 0.8 + 0.2 * Math.sin(now * 0.012 + i); mote(MOTE.glow, e.position.x + Math.cos(a) * 0.34, e.position.y + 0.25 + i * 0.28, e.position.z + Math.sin(a) * 0.34, 0, 0, 0, TINT[sd.el].glow, 0.34 * k, 0.05); mote(MOTE.glow, e.position.x + Math.cos(a) * 0.34, e.position.y + 0.25 + i * 0.28, e.position.z + Math.sin(a) * 0.34, 0, 0, 0, TINT[sd.el].core, 0.14 * k, 0.05); });
+    // The hand's hold: three strands from the palm round what it has.
+    const to = hand.mob ? middle(hand.mob, heightOf(hand.mob)) : hand.rock;
+    if (to) {
+      const from = hands.hand;
+      for (let i = 0; i < 3; i++) {
+        pts.length = 0;
+        for (let k = 0; k <= 8; k++) { const u = k / 8, w = Math.sin(u * Math.PI) * 0.34, a = now * 0.006 + i * TAU / 3 + u * 5; pts.push(from.x + (to.x - from.x) * u + Math.cos(a) * w, from.y + (to.y - from.y) * u + Math.sin(a) * w, from.z + (to.z - from.z) * u + Math.sin(a) * w * 0.6); }
+        ribbon((u) => 0.025 + 0.05 * u, (u) => 0.5 + 0.6 * u, TINT.void.glow);
+      }
+      if (chance(30, dt)) { const a = Math.random() * TAU, R = 0.9; mote(MOTE.spark, to.x + Math.cos(a) * R, to.y + rand(-0.7, 0.7), to.z + Math.sin(a) * R, -Math.sin(a) * 3, rand(-0.5, 1), Math.cos(a) * 3, TINT.void.glow, rand(0.05, 0.1), rand(0.3, 0.6), 0, 0.4); }
+    }
+  };
+
   return {
     group,
     mats,
@@ -418,7 +492,16 @@ export function makeFx(looks: Looks) {
           const u = (now - f.born) / f.life, k = Math.min(1, u * 6) * (1 + 0.08 * Math.sin(now / 60));
           star(f.x, f.y, f.z, 1.15 * k * f.size, 1, h1(f.born));
           for (let n = dt * 60; n > 0; n -= 1) if (n >= 1 || Math.random() < n) { const a = Math.random() * TAU, R = f.r * rand(0.35, 0.8), life = rand(0.35, 0.6), z = rand(-0.8, 1.2); mote(MOTE.spark, f.x + Math.cos(a) * R, f.y + z, f.z + Math.sin(a) * R, -Math.cos(a) * R / life + f.vx - Math.sin(a) * 3, -z / life + f.vy, -Math.sin(a) * R / life + f.vz + Math.cos(a) * 3, Math.random() < 0.4 ? c.core : c.glow, rand(0.04, 0.08), life, 0, 0, 0.22); }
-        } else {
+        } else if (f.kind === 'rock') {
+          for (let n = dt * 40; n > 0; n -= 1) if (n >= 1 || Math.random() < n) mote(MOTE.puff, f.x + rand(-0.3, 0.3), f.y + rand(-0.3, 0.3), f.z + rand(-0.3, 0.3), f.vx * 0.1, 0.4, f.vz * 0.1, TINT.dust.glow, rand(0.3, 0.7), rand(0.3, 0.7), 0.4, 1);
+        } else if (f.kind === 'seed') {
+          mote(MOTE.glow, f.x, f.y, f.z, 0, 0, 0, c.glow, 0.42, 0.05);
+          mote(MOTE.glow, f.x, f.y, f.z, 0, 0, 0, c.core, 0.2, 0.05);
+          pts.length = 0;
+          for (let i = 0; i <= 4; i++) pts.push(f.x - f.vx * i * 0.012, f.y - f.vy * i * 0.012, f.z - f.vz * i * 0.012);
+          ribbon((u) => 0.12 * (1 - u), (u) => 0.9 * (1 - u), c.glow);
+        } else if (f.kind === 'beast') runner(f, now, dt);
+        else {
           const u = (now - f.born) / f.life, lit = Math.min(1, (1 - u) * 2.5);
           crescent(f, f.vx, f.vz, f.r * (0.8 + u * 0.35), lit * 1.25, c.glow, f.tilt ?? 0.3);
           for (let n = dt * 80; n > 0; n -= 1) if (n >= 1 || Math.random() < n) { const s = rand(-1, 1) * f.r; mote(f.el === 'frost' ? MOTE.flake : MOTE.spark, f.x - f.vz / v * s, f.y + rand(-0.1, 0.1), f.z + f.vx / v * s, f.vx * 0.2, rand(-1, 2), f.vz * 0.2, Math.random() < 0.5 ? c.core : c.glow, f.el === 'frost' ? rand(0.1, 0.2) : rand(0.04, 0.07), rand(0.15, 0.4), 5, 1.4, 0.35); }
@@ -451,6 +534,7 @@ export function makeFx(looks: Looks) {
           if (p.el === 'storm' && chance(8 * on, dt)) { const a = Math.random() * TAU; show2(p, a); }
         }
       }
+      standing(now, dt);
       for (const e of bodies) drawBody(e, now, dt);
     },
     /** After everything of a frame is written, held spells included. */

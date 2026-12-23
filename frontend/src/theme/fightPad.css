@@ -5,7 +5,7 @@
 .fp svg { position: relative; filter: drop-shadow(0 1px 2px rgb(var(--ui-ink) / 0.9)); }
 .fp[data-held] { transform: scale(0.93); }
 .fp-main { --tone: rgb(var(--ui-accent-raise)); box-shadow: inset 0 0 0 2px rgb(var(--ui-accent) / 0.85), 0 3px 14px rgb(var(--ui-ink) / 0.5); background: radial-gradient(circle at 50% 118%, rgb(var(--ui-ember) / 0.55), transparent 66%), radial-gradient(circle at 50% 22%, rgb(var(--ui-line) / 0.5), rgb(var(--ui-ink) / 0.62) 72%); }
-.fp-finish { --tone: #fff; box-shadow: inset 0 0 0 3px #fff, 0 0 26px rgb(255 255 255 / 0.55); animation: fp-call 620ms ease-in-out infinite alternate; }
+.fp-finish { --tone: #fff; color: #fff; box-shadow: inset 0 0 0 3px #fff, 0 0 26px rgb(255 255 255 / 0.55); animation: fp-call 620ms ease-in-out infinite alternate; }
 .fp-guard { --tone: #CFE8FF; box-shadow: inset 0 0 0 2px rgb(207 232 255 / 0.7), 0 2px 10px rgb(var(--ui-ink) / 0.45); }
 .fp-guard[data-held] { background: radial-gradient(circle, rgb(207 232 255 / 0.42), rgb(var(--ui-ink) / 0.6) 74%); box-shadow: inset 0 0 0 3px #CFE8FF, 0 0 20px rgb(207 232 255 / 0.5); }
 .fp-power { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 80%, transparent), 0 2px 12px rgb(var(--ui-ink) / 0.5); background: radial-gradient(circle at 50% 116%, color-mix(in srgb, var(--tone) 48%, transparent), transparent 68%), radial-gradient(circle at 50% 22%, rgb(var(--ui-line) / 0.5), rgb(var(--ui-ink) / 0.62) 72%); }

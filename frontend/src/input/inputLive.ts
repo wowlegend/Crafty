@@ -2,7 +2,7 @@
 //
 // The input gate (input/inputState.js `active`) says whether the game has the input: the pointer lock on desktop, play
 // on touch. It does not say what is on the screen, and an opener need not drop it: a chest opened from the world on touch
-// has no lock to lose, and VICTORY goes up as a store write under a held lock. Read alone, the gate leaves the world
+// has no lock to lose, and the ending goes up as a store write under a held lock. Read alone, the gate leaves the world
 // running and the verbs live behind such a surface. So the answer is derived from what is up, whatever put it there:
 // the world clock's pause (game/worldClock.js), the verb seams (performVerb, the primary press, the express keys, the
 // panel and spell keys, the wheel, the touch router, the Player loop) and the relock (input/pointerLock.js) all read it.

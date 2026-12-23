@@ -4,26 +4,26 @@
  * and a talent that touch the same verb add up. Keyed by display name, as loot and the inventory are (data/lootTables.js,
  * `inventory.blocks`). Pure data.
  */
+import type { Rune } from '../powers/runes.ts';
 import { SNARE_ARC } from './soulbind.js';
 
 // What each does in words, at the tier it is tempered to, is ui/relicText.js, through the locale.
 interface Relic {
   /** The Aspect verb it changes, and how. */
-  readonly verb: 'roar' | 'grab' | 'snare' | 'imbue';
+  readonly verb: 'roar' | 'snare';
   readonly power?: undefined;
+  readonly rune?: undefined;
   readonly n?: undefined;
-  readonly mod: { readonly key: 'roarSec' | 'grabThrows' | 'snareArc' | 'imbueChain'; readonly add: number };
+  readonly mod: { readonly key: 'roarSec' | 'snareArc'; readonly add: number };
 }
 export const RELICS = Object.freeze({
   'Ember Fang': Object.freeze({ verb: 'roar', mod: Object.freeze({ key: 'roarSec', add: 4 }) }),
-  Lodestone: Object.freeze({ verb: 'grab', mod: Object.freeze({ key: 'grabThrows', add: 1 }) }),
   'Snare Knot': Object.freeze({ verb: 'snare', mod: Object.freeze({ key: 'snareArc', add: SNARE_ARC }) }),
-  'Prism Shard': Object.freeze({ verb: 'imbue', mod: Object.freeze({ key: 'imbueChain', add: 1 }) }),
 } as const satisfies Record<string, Relic>);
 
 export type BattlePower = 'storm' | 'burst' | 'blood' | 'echo' | 'winter' | 'glass' | 'thorns' | 'blades';
 /** A relic that changes a fight itself (arms/relicPowers.ts): `n` is its number at tiers I, II and III. */
-interface BattleRelic { readonly power: BattlePower; readonly n: readonly number[]; readonly verb?: undefined; readonly mod?: undefined }
+interface BattleRelic { readonly power: BattlePower; readonly n: readonly number[]; readonly rune?: undefined; readonly verb?: undefined; readonly mod?: undefined }
 export const BATTLE_RELICS = Object.freeze({
   'Storm Anklet': Object.freeze({ power: 'storm', n: Object.freeze([3, 4, 6]) }), // a dodge calls lightning down on the n nearest
   'Last Word': Object.freeze({ power: 'burst', n: Object.freeze([40, 55, 70]) }), // a kill bursts for n% of its health
@@ -34,9 +34,20 @@ export const BATTLE_RELICS = Object.freeze({
   'Thorn Heart': Object.freeze({ power: 'thorns', n: Object.freeze([2, 3, 4]) }), // what strikes you takes it back n times over
   'Ghost Blades': Object.freeze({ power: 'blades', n: Object.freeze([2, 3, 4]) }), // n blades of light circle you
 } as const satisfies Record<string, BattleRelic>);
-export type RelicName = keyof typeof RELICS | keyof typeof BATTLE_RELICS;
-type AnyRelic = Relic | BattleRelic;
-export const ALL_RELICS: Readonly<Record<RelicName, AnyRelic>> = Object.freeze({ ...RELICS, ...BATTLE_RELICS });
+/** A relic that is a rune, and answers a kill beside the one worn there (powers/build.ts). */
+interface RuneRelic { readonly rune: Extract<Rune, 'pull-kill' | 'weave-kill'>; /** How many it reaches at tiers I to III (powers/runes/). */ readonly n: readonly number[]; readonly power?: undefined; readonly verb?: undefined; readonly mod?: undefined }
+export const RUNE_RELICS = Object.freeze({
+  Lodestone: Object.freeze({ rune: 'pull-kill', n: Object.freeze([3, 4, 5]) }),
+  'Prism Shard': Object.freeze({ rune: 'weave-kill', n: Object.freeze([2, 3, 4]) }),
+} as const satisfies Record<string, RuneRelic>);
+export type RelicName = keyof typeof RELICS | keyof typeof BATTLE_RELICS | keyof typeof RUNE_RELICS;
+type AnyRelic = Relic | BattleRelic | RuneRelic;
+export const ALL_RELICS: Readonly<Record<RelicName, AnyRelic>> = Object.freeze({ ...RELICS, ...BATTLE_RELICS, ...RUNE_RELICS });
+/** The rune the worn relic is, and how great, or null. */
+export function wornRune(s: Wearer): readonly [Rune, number] | null {
+  const relic = relicByName(s?.equipment?.relic);
+  return relic?.rune ? [relic.rune, relicTier(s.relicTiers, s.equipment?.relic)] : null;
+}
 
 export const isRelic = (name: unknown): name is RelicName => typeof name === 'string' && Object.hasOwn(ALL_RELICS, name);
 /** The relic named `name`, or null. */

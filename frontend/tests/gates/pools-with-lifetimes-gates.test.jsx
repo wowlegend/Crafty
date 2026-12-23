@@ -187,7 +187,7 @@ afterEach(() => {
   for (const e of [...ecs.entities]) ecs.remove(e);
 });
 
-const mountSystems = () => render(<><CombatSystem setDamageNumbers={() => {}} setShockwaves={() => {}} damageId={{ current: 0 }} /><XPOrbSystem /><LootSystem /></>);
+const mountSystems = () => render(<><CombatSystem /><XPOrbSystem /><LootSystem /></>);
 
 describe('pickups: the ones in reach are collected, and the ones out of it are banked, not lost', () => {
   it('CONTROL: kills beside the player are collected by the magnets, each point of XP and each item', () => {

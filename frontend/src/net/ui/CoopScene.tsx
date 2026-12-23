@@ -20,19 +20,20 @@ type Light = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 
 /** A beam and a falling ring where a friend points, for six seconds. */
 function Ping({ at, colour, born }: Pointed) {
-  const root = useRef<THREE.Group>();
-  const ring = useRef<Light>();
+  const root = useRef<THREE.Group>(null);
+  const ring = useRef<Light>(null);
   useFrame(({ camera }) => {
     const age = Math.min(performance.now() - born, PING_MS);
-    const g = root.current;
+    const g = root.current, falling = ring.current;
+    if (!g || !falling) return;
     const far = _p.set(at[0], at[1], at[2]).distanceTo(camera.position);
     const s = Math.max(1, far * 0.05);
     const fade = Math.min(1, (PING_MS - age) / 800);
     g.scale.set(s, Math.max(6, far * 0.25), s);
     (g.children[0] as Light).material.opacity = 0.75 * fade;
     const beat = (age % 900) / 900;
-    ring.current.scale.set(s * (1 + beat), 1, s * (1 + beat));
-    ring.current.material.opacity = (1 - beat) * fade;
+    falling.scale.set(s * (1 + beat), 1, s * (1 + beat));
+    falling.material.opacity = (1 - beat) * fade;
   });
   const mat = <meshBasicMaterial color={colour} transparent depthWrite={false} depthTest={false} toneMapped={false} fog={false} side={THREE.DoubleSide} />;
   return (

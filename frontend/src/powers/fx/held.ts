@@ -2,6 +2,7 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { worldNow } from '../../game/worldClock.ts';
+import { fightLook, grip } from '../../fight/fightView.ts';
 import { getViewmodel } from '../../render/viewmodel.js';
 import { heldBlade } from '../../render/heldItems.js';
 import { useGameStore } from '../../store/useGameStore.jsx';
@@ -19,7 +20,7 @@ const rgb = (hex: string): RGB => { const c = new THREE.Color(hex); return [c.r,
 const TINT = Object.fromEntries((Object.keys(LIGHT) as Tint[]).map((k) => [k, { core: rgb(LIGHT[k].core), glow: rgb(LIGHT[k].glow) }])) as Record<Tint, { core: RGB; glow: RGB }>;
 const _r = new THREE.Vector3(), _p = new THREE.Vector3();
 
-/** The element about the blade in the first-person hand: three planes through it, a metre long and one wide until it is sized. */
+/** The element about the blade in the hand: three planes through it, a metre long and one wide until it is sized. */
 function makeSheath(looks: Looks) {
   const pos: number[] = [], uv: number[] = [], index: number[] = [];
   for (const [ax, az] of [[1, 0], [0.5, 0.87], [-0.5, 0.87]]) {
@@ -49,7 +50,8 @@ export function useHeldPowers(looks: Looks) {
     _r.crossVectors(eye.dir, camera.up).normalize();
 
     // ---- the blade in the hand
-    const g = bladeGlow(), arm = getViewmodel().hands.getObjectByName('hand-right-anchor')?.children.find((c: THREE.Object3D) => c.userData.rest) as THREE.Object3D | undefined;
+    // In the hero's own fist where the body is drawn, else in the first-person hand.
+    const g = bladeGlow(), arm = grip.R ?? getViewmodel().hands.getObjectByName('hand-right-anchor')?.children.find((c: THREE.Object3D) => c.userData.rest) as THREE.Object3D | undefined;
     if (arm && kit.on !== arm) { kit.on = arm; arm.add(kit.mesh); }
     const steel = heldBlade(useGameStore.getState().equipment?.weapon);
     kit.mesh.visible = !!arm && !!steel && !!g.el && g.glow > 0.01;
@@ -59,9 +61,13 @@ export function useHeldPowers(looks: Looks) {
       kit.look.uTint.value.set(LIGHT[g.el].glow);
       kit.look.uCore.value.set(LIGHT[g.el].core);
       kit.look.uHow.value.set(g.glow, CAST.indexOf(g.el));
-      kit.mesh.position.set(0, from, 0);
-      const long = (to - from) * (big ? 1.75 : 1.22), wide = (g.el === 'fire' ? 0.3 : 0.2) * (big ? 1.7 : 1);
-      kit.mesh.scale.set(wide, long, wide);
+      // The fist's blade points along its +z and is a little longer; the first-person one is the hand's own +y.
+      const k = grip.R ? 1.15 : 1;
+      kit.mesh.rotation.x = grip.R ? Math.PI / 2 : 0;
+      kit.mesh.position.set(0, grip.R ? 0 : from, grip.R ? from * k : 0);
+      // Wider seen from behind, where the blade is a tenth of the picture.
+      const long = (to - from) * (big ? 1.75 : 1.22), wide = (g.el === 'fire' ? 0.3 : 0.2) * (big ? 1.7 : 1) * (1 + 0.6 * fightLook.out);
+      kit.mesh.scale.set(wide * k, long * k, wide * k);
     }
 
     // ---- the great spell in the hand

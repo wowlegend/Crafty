@@ -1,0 +1,49 @@
+name: pictures
+
+# Is anything missing from the picture? The land by day and by night, the shore, every mission's place, every model, the cast
+# and the dragon, drawn by the game's own renderer with no graphics card (frontend/tests/pictures/run.mjs), and each part
+# looked for. About two minutes. It holds up nothing, and red means a player would see it.
+# The pictures: git fetch origin refs/pictures/<sha> && git archive FETCH_HEAD | tar x -C <dir>
+on:
+  push:
+    branches: [main]
+    paths: ['frontend/src/**', 'frontend/public/**', 'frontend/package-lock.json']
+  pull_request:
+    paths: ['frontend/src/**', 'frontend/public/**', 'frontend/package-lock.json', 'frontend/tests/pictures/**', 'frontend/scripts/dev/draw.mjs', '.github/workflows/pictures.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pictures-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  draw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write # the pictures go to refs/pictures/<sha>, outside refs/heads
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers
+      - run: node tests/pictures/run.mjs --measure
+      - name: Publish the pictures
+        if: always()
+        env:
+          REF: refs/pictures/${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          [ -d pictures ] || exit 0
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/pictures-index"
+          cd pictures && git read-tree --empty && git --work-tree=. add -A -f .
+          commit=$(git -c user.name=pictures -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "$REF")
+          git push --quiet --force origin "$commit:$REF"

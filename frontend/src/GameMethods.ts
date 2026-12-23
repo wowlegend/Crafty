@@ -69,6 +69,8 @@ interface Methods {
   castPose(el: string): void;
   /** Send the player's own body up or down at once, metres a second (Components.jsx). */
   loft(speed: number): void;
+  /** Turn into the beast, as holding the roar's key does: false when the fire does not pay for it. */
+  roar(): boolean;
   /** Put the player's body, and its collider with it, at `p`: a power carries it. */
   carry(p: Point): void;
 

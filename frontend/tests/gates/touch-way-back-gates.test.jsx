@@ -29,8 +29,8 @@ function Game() {
       {!isAlive && <HUD isPointerLocked={false} isWorldBuilt gameState={gameState} gameSystems={gameSystems} experienceSystem={{}}
         questSystem={QUEST_STUB} treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{}} />}
       <TouchControls />
-      <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={() => {}} showSpellUpgrades={false}
-        setShowSpellUpgrades={() => {}} isPointerLocked={isPointerLocked} setIsPointerLocked={setActive} showStats={false}
+      <MenuSystem gameState={gameState} showAchievements={false} setShowAchievements={() => {}} showPowers={false}
+        setShowPowers={() => {}} isPointerLocked={isPointerLocked} setIsPointerLocked={setActive} showStats={false}
         setShowStats={() => {}} questSystem={QUEST_STUB} />
     </SoundProvider>
   );

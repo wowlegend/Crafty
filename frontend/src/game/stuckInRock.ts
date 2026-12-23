@@ -25,6 +25,7 @@
 import type * as Rapier from '@dimforge/rapier3d-compat';
 import type { Point } from '../types/place.ts';
 import { pointSolid, fitLoadedSpot } from './formFit.ts';
+import { carrierOf } from './movingGround.ts';
 
 /** Rapier's module, as useRapier() hands it over. */
 type RapierApi = typeof Rapier;
@@ -51,7 +52,7 @@ const UPRIGHT = { w: 1, x: 0, y: 0, z: 0 } as const;
 
 function reachesIntoRock(world: Rapier.World, rapier: RapierApi, body: Rapier.RigidBody, c: Rapier.Collider, at: Point): boolean {
   const shape = new rapier.Capsule(c.halfHeight(), Math.max(0, c.radius() - REACH_READ_TOL));
-  const terrain = (o: Rapier.Collider) => o.shapeType() === rapier.ShapeType.TriMesh;
+  const terrain = (o: Rapier.Collider) => o.shapeType() === rapier.ShapeType.TriMesh && !carrierOf(o);
   return !!world.intersectionWithShape(at, UPRIGHT, shape, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body, terrain);
 }
 

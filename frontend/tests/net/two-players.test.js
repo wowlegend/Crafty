@@ -343,8 +343,9 @@ describe('a power in a friend\'s hand', () => {
 
 describe('two in a mission together', () => {
   it('every mission in the game is played here', () => {
-    // The Ember Rift has no end to win: its waves are src/missions/rift/rift.test.ts's.
-    expect(Object.keys(FIGHTS)).toEqual(Object.keys(w.host.game.live.missionRuns()).filter((id) => id !== 'rift'));
+    // The Ember Rift has no end to win: its waves are src/missions/rift/rift.test.ts's. The giant is climbed, not only struck:
+    // tests/net/giant-two.test.js.
+    expect(Object.keys(FIGHTS)).toEqual(Object.keys(w.host.game.live.missionRuns()).filter((id) => id !== 'rift' && id !== 'giant'));
   });
 
   each('the friend wins it as the host would, and ends it; both are paid, each thing once', async (id) => {

@@ -1,7 +1,7 @@
 // playerTravel.ts: the Player loop's side of travel (Components.jsx): reads the world for travel.ts and says what the
 // player should hear.
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { Quaternion, Vector3, type Camera } from 'three';
+import { Vector3, type Camera } from 'three';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import type { Input } from '../input/inputState.ts';
 import type { Point } from '../types/place.ts';
@@ -18,14 +18,17 @@ import { opensItself, noteFlown } from './lookout.ts';
 import { updraftAt } from './updrafts.ts';
 import { takePress } from '../input/inputState.ts';
 import { riding } from '../pets/ride.ts';
-import { stepTravel, noteKite, noteHook, hookCue, travelPose, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
+import { stepTravel, noteKite, noteHook, hookCue, tossDue, dropToss, travelPose, type ClimbWord, type HookWord, type Travel, type TravelFrame, type Trip } from './travel.ts';
 import { HOOK, AIM_RINGS, type Anchor } from './hook.ts';
+import { anyHolds, holdAt } from './climb.ts';
+import { carrierOf, dirFromBody, dirToBody, fromBody, toBody, type V3 } from '../game/movingGround.ts';
 
 const FEET_M = 0.9; // the base capsule's half height
 const DOWN: Readonly<Point> = { x: 0, y: -1, z: 0 };
 const CLEARANCE_RAY_M = 8;
 const HELD: Readonly<Trip> = { on: true, vel: { x: 0, y: 0, z: 0 }, opened: false, closed: null, hook: null };
 const HOOK_NEAR_M = 2.5;
+const FALL_CATCH_MPS = -5; // falling this fast past a hold, a hand catches it
 
 /** The frame, as the Player loop has it (Components.jsx). */
 interface Now {
@@ -53,14 +56,14 @@ interface Now {
 /** An anchor on what it bit: on a thing that moves, that body and its place and face in the body's own frame. */
 interface Bite extends Anchor {
   on?: RAPIER.RigidBody;
-  local?: Vector3;
-  face?: Vector3;
+  local?: V3;
+  face?: V3;
   /** Seconds since a still one was last looked at. */
   look?: number;
 }
 
 let ray: RAPIER.Ray | null = null;
-const _dir = new Vector3(), _right = new Vector3(), _up = new Vector3(), _aim = new Vector3(), _q = new Quaternion(), _p = new Vector3();
+const _dir = new Vector3(), _right = new Vector3(), _up = new Vector3(), _aim = new Vector3(), _p = new Vector3();
 
 /** A ray at everything solid but the player and loose debris. */
 function cast(now: Now, o: Readonly<Point>, d: Readonly<Point>, reach: number) {
@@ -83,13 +86,11 @@ export function aimHook(now: Now, rings = AIM_RINGS): Bite | null {
     const d = hit.timeOfImpact;
     const a: Bite = { x: eye.x + _aim.x * d, y: eye.y + _aim.y * d, z: eye.z + _aim.z * d, nx: hit.normal.x, ny: hit.normal.y, nz: hit.normal.z, d };
     // Something that moves (the giant) carries the hook: the anchor is kept in its own frame.
-    const parent = hit.collider.parent();
-    if (parent && !parent.isFixed()) {
-      const t = parent.translation(), r4 = parent.rotation();
-      _q.set(r4.x, r4.y, r4.z, r4.w).invert();
-      a.on = parent;
-      a.local = new Vector3(a.x - t.x, a.y - t.y, a.z - t.z).applyQuaternion(_q);
-      a.face = new Vector3(a.nx, a.ny, a.nz).applyQuaternion(_q);
+    const on = carrierOf(hit.collider);
+    if (on) {
+      a.on = on;
+      a.local = toBody(on, a);
+      a.face = dirToBody(on, { x: a.nx, y: a.ny, z: a.nz });
     }
     return a;
   }
@@ -107,11 +108,9 @@ function followAnchor(a: Bite) {
     return !!cast(now_!, _p, _dir.set(-a.nx, -a.ny, -a.nz), 1.2);
   }
   if (!a.on.isValid()) return false;
-  const t = a.on.translation(), r = a.on.rotation();
-  _q.set(r.x, r.y, r.z, r.w);
-  _p.copy(a.local).applyQuaternion(_q);
-  a.x = t.x + _p.x; a.y = t.y + _p.y; a.z = t.z + _p.z;
-  _p.copy(a.face).applyQuaternion(_q);
+  fromBody(a.on, a.local, _p);
+  a.x = _p.x; a.y = _p.y; a.z = _p.z;
+  dirFromBody(a.on, a.face, _p);
   a.nx = _p.x; a.ny = _p.y; a.nz = _p.z;
   return true;
 }
@@ -189,7 +188,10 @@ const frame: TravelFrame = {
   aim: () => aimHook(now_!),
   edge: (a) => edgeAt(now_!, a),
   follow: followAnchor,
+  hold: () => (anyHolds() ? holdAt(frame.pos, frame.wish, frame.wx, frame.wz, !frame.grounded && frame.vel.y < FALL_CATCH_MPS) : null),
 };
+
+const CLIMB_VOICE: Record<ClimbWord, VoiceName | null> = { took: 'kiteFold', leapt: 'jump', off: 'jump', over: 'swing', let: null };
 
 const HOOK_VOICE: Record<HookWord, VoiceName | null> = { thrown: 'hookShot', missed: 'hookMiss', bit: 'hookBite', arrived: 'kiteFold', hung: null, leapt: 'jump', let: 'hookLoose' };
 
@@ -199,6 +201,7 @@ export function handsFull(tr: Travel, input: Readonly<Input>) {
   noteHook(tr, input.hook, takePress('hook'));
   tr.pressed = tr.hookPressed = false;
   tr.next = null;
+  dropToss();
   travelPose.line = 0;
   hookCue.on = false;
   return null;
@@ -220,7 +223,7 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   }
   if (kite && own && now.live && !tr.mode && !now.grounded && opensItself(pos, now.vy, s.travelGear.flown)) tr.pressed = true;
   cueHook(tr, now, hook && own);
-  if (!tr.mode && !tr.guard && !tr.next && !(kite && tr.pressed) && !(hook && thrown)) { tr.pressed = tr.hookPressed = false; return null; }
+  if (!tr.mode && !tr.guard && !tr.next && !(kite && tr.pressed) && !(hook && thrown) && !anyHolds() && !tossDue()) { tr.pressed = tr.hookPressed = false; return null; }
   now_ = now;
   frame.dt = now.dt;
   frame.grounded = now.grounded;
@@ -232,6 +235,7 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   frame.vel.x = now.vx; frame.vel.y = now.vy; frame.vel.z = now.vz;
   frame.allowed = kite && own;
   frame.hookAllowed = hook && own;
+  frame.climbAllowed = own;
   camera.rotation.order = 'YXZ';
   frame.yaw = camera.rotation.y;
   frame.pitch = camera.rotation.x;
@@ -251,6 +255,8 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   } else if (trip.closed) {
     s.playSpatialSound?.('kiteFold', at, 1, 12);
   }
+  const grip = trip.climb && CLIMB_VOICE[trip.climb];
+  if (grip) s.playSpatialSound?.(grip, at, 1, 12);
   if (trip.hook) {
     const voice = HOOK_VOICE[trip.hook];
     if (trip.hook === 'bit' && tr.hook) {

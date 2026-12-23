@@ -53,6 +53,7 @@ class Cut:
     over: str = None                # a gait's own legs under another's back and arms: that one's name
     square: bool = False            # over: the back keeps facing as it does there, however these hips turn
     pole: bool = False              # the shaft lies through both hands (wear.py): a spear
+    upright: float = 0              # degrees a stoop is taken out of the back by (wear.py)
     stance: float = 1.0
     reach: float = 1.0
     give: dict = None               # a beast's: how much of the dog's bend a joint of its trunk takes (beast.py)
@@ -79,7 +80,7 @@ class Made:
         if beast:
             w = Beast(body, s, stance=cut.stance, give=cut.give)
         else:
-            w = Wearer(body, s, second=cut.second, stance=cut.stance, reach=cut.reach, pole=cut.pole)
+            w = Wearer(body, s, second=cut.second, stance=cut.stance, reach=cut.reach, pole=cut.pole, upright=cut.upright)
         ms1 = cut.keys[-1][0]
         self.fps = cut.fps
         self.n = max(2, int(round(ms1 / 1000 * cut.fps)) + 1)
@@ -150,7 +151,18 @@ class Made:
                     j = body.i('spine')
                     p.R[j] = p.world('hips')[0].T @ between(a.world('hips')[0], b.world('hips')[0], u % 1) @ p.R[j]
         self.poses = poses
-        self.two = bool(cut.loop and cut.second and not beast and w.holds[0] > 0.5)
+        # When both fists are on the shaft, ms: the game keeps them there through a blend, which would part them.
+        self.both = []
+        if cut.second and not beast:
+            for i, p in enumerate(poses):
+                if w.off(p) > 0.045:
+                    continue
+                if self.both and self.ms[i] - self.both[-1][1] < max(60, 1500 / cut.fps):
+                    self.both[-1][1] = int(round(self.ms[i]))
+                else:
+                    self.both.append([int(round(self.ms[i]))] * 2)
+            self.both = [b for b in self.both if b[1] - b[0] > 40]
+        self.two = bool(cut.loop and self.both and self.both[0][0] == 0)
         self.mps = float(np.linalg.norm((hip[-1] - hip[0])[[0, 2]]) * k / (ms1 / 1000)) if cut.loop else 0.0
         if cut.ahead:
             m, a, b = cut.ahead

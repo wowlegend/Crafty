@@ -16,7 +16,6 @@ import { ObjectiveLine } from '../../src/ui/hud/Way.jsx';
 import { NotificationStack } from '../../src/ui/hud/News.jsx';
 import { ActPrompt } from '../../src/ui/hud/ActPrompt.jsx';
 import { DeathScreen } from '../../src/ui/hud/Over.jsx';
-import { VictoryScreen } from '../../src/ui/panels/panelBundle.js';
 import { Belt } from '../../src/ui/hud/Belt.jsx';
 import { Compass } from '../../src/ui/Compass.jsx';
 import { SimpleLevelUpEffect } from '../../src/SimpleExperienceSystem.jsx';
@@ -58,11 +57,11 @@ const HUNT = { id: 'zombie_slayer', mobType: 'zombie', title: 'Zombie Slayer', d
 const HUD_STATE = { selectedBlock: null, inventory: { blocks: {} }, setSelectedBlock: () => {}, setShowSettings: () => {} };
 const HUNT_DONE = { ...HUNT, progress: 10, completed: true };
 const TOASTS = [
-  { id: 1, type: 'warn', key: 'notice.dusk' },
+  { id: 1, type: 'warn', key: 'notice.dusk', vars: { how: '' } },
   { id: 2, type: 'danger', key: 'notice.siege.ferocious', vars: { n: 5 } },
   { id: 3, type: 'warn', key: 'notice.dawnReward', vars: { xp: 250, coins: 50, item: { key: 'loot.dawn.legendary' } } },
   { id: 4, type: 'danger', key: 'notice.bossDefeated', vars: { boss: { key: 'boss.dragonRisenN', vars: { roman: 'II', n: 2 } }, xp: 900 } },
-  { id: 5, type: 'success', key: 'notice.aspect.roar', vars: { key: 'R' } },
+  { id: 5, type: 'success', key: 'notice.element.frost', vars: { key: '2' } },
   ...[
     ['notice.questComplete', 'quest', { vars: { title: questTitleVar(HUNT_DONE) }, each: true }],
     ['notice.achievementUnlocked', 'achievement', { vars: { title: '\u521d\u6218' }, each: true }],
@@ -99,14 +98,13 @@ function renderAll() {
   take('controls card', render(<ControlsCard />).getByTestId('controls-card'));
   take('level-up banner', render(<SimpleLevelUpEffect levelUpEffects={[{ id: 1, level: 5 }]} />).container);
   take('death', render(<DeathScreen onRespawn={() => {}} />).container);
-  take('victory', render(<VictoryScreen onKeepExploring={() => {}} onNewWorld={() => {}} onPlayAgain={() => {}} />).container);
   return out;
 }
 
 describe('the play screen at rest under zh-CN', () => {
   it('every piece rendered, each with Chinese in it (the instrument sees text before it judges it)', () => {
     const pieces = renderAll();
-    expect(pieces.map(([n]) => n), 'a piece went unrendered').toHaveLength(9);
+    expect(pieces.map(([n]) => n), 'a piece went unrendered').toHaveLength(8);
     for (const [name, text] of pieces) expect(text, `${name} rendered no Chinese: "${text}"`).toMatch(HAN);
   });
 

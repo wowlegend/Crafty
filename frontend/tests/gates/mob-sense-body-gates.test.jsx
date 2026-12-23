@@ -158,7 +158,7 @@ describe('the player\'s blow during the reveal', () => {
     const cam = new THREE.PerspectiveCamera();
     cam.position.set(...REVEAL);
     useGameStore.setState({ gameCamera: cam });
-    render(<CombatSystem setDamageNumbers={() => {}} setShockwaves={() => {}} damageId={{ current: 0 }} />);
+    render(<CombatSystem />);
     // A zombie 2.5 m across from the body: away from the body is +x, away from the reveal camera mostly +z.
     const mob = ecs.add({ isMob: true, id: 'struck', type: 'zombie', passive: false, health: 100, maxHealth: 100, xp: 1,
       position: new THREE.Vector3(BODY.x + 2.5, BODY.y - 0.45, BODY.z) });

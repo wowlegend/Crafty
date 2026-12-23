@@ -2,6 +2,8 @@
 // leads the quest tracker's line while the player is on a mission's ground. Both mount through the boot chunk's slots.
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
+import { m } from 'framer-motion';
+import { Sparks } from '../ui/title/Flame.jsx';
 import { useT, type Line } from '../i18n/i18n.ts';
 import { Icon, Key } from '../ui/primitives/index.ts';
 import { useHudMode } from '../ui/hudLayout.ts';
@@ -27,7 +29,9 @@ export function Journey() {
 
 export function MissionCard() {
   const t = useT();
-  const shown = useGameStore((s) => s.missionCard);
+  const card = useGameStore((s) => s.missionCard);
+  // Another adventure's news waits for the giant's fight to end.
+  const shown = useGameStore((s) => !!s.giantFight) && !card?.id.startsWith('mission.giant') ? null : card;
   useEffect(() => {
     if (!shown) return undefined;
     const id = setTimeout(() => {
@@ -36,6 +40,7 @@ export function MissionCard() {
     return () => clearTimeout(id);
   }, [shown]);
   if (!shown) return <RiftFlash />;
+  if (shown.grand) return <><RiftFlash /><GrandCard key={shown.at} id={shown.id as CardId} /></>;
   return (
     <>
       <RiftFlash />
@@ -45,6 +50,25 @@ export function MissionCard() {
         <p>{t(shown.text ?? `${shown.id as CardId}.text`, shown.vars)}</p>
       </div>
     </>
+  );
+}
+
+/** A card for the few moments a player tells of afterwards (`grand`): a line of light across the sky over the fight, with
+ *  the game going on under it. */
+function GrandCard({ id }: { id: CardId }) {
+  const t = useT();
+  return (
+    <m.div data-testid="mission-card" data-mission-card={id} data-grand
+      className="pointer-events-none absolute inset-x-0 top-[19%] z-30 text-center max-sm:top-[27%]"
+      initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: CARD_MS / 1000, times: [0, 0.05, 0.9, 1] }}>
+      <Sparks n={16} rise={150} spread={260} className="absolute inset-x-0 bottom-2 top-0" />
+      <div className="relative py-3" style={{ background: 'linear-gradient(90deg, transparent, rgb(var(--ui-ink) / 0.74) 24%, rgb(var(--ui-ink) / 0.74) 76%, transparent)' }}>
+        <div className="mx-auto h-px w-3/5" style={{ background: 'linear-gradient(90deg, transparent, rgb(var(--ui-accent)), transparent)' }} />
+        <div className="px-4 pt-2 font-display font-bold text-accent-raise" style={{ fontSize: 'clamp(29px, 4.6vw, 60px)', lineHeight: 1.05, textShadow: '0 2px 0 rgb(66 26 8 / 0.7), 0 0 34px rgb(var(--ui-ember) / 0.6)' }}>{t(id)}</div>
+        <div className="mx-auto max-w-[36em] px-4 pb-2 pt-1 text-md text-text" style={{ textWrap: 'balance' }}>{t(`${id}.text`)}</div>
+        <div className="mx-auto h-px w-3/5" style={{ background: 'linear-gradient(90deg, transparent, rgb(var(--ui-accent)), transparent)' }} />
+      </div>
+    </m.div>
   );
 }
 

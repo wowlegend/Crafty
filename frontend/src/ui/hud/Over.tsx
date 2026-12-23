@@ -1,10 +1,9 @@
-// The two screens that end a stretch of play: you fell, or you won.
-import React, { Suspense } from 'react';
+// The screen that ends a stretch of play: you fell. The ending is its own (ui/ending).
+import React from 'react';
 import { m } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.js';
 import { Button } from '../primitives/index.js';
-import { VictoryScreen } from '../panels/lazyPanels.js';
 import { Flame } from '../title/Flame.jsx';
 import { onTap } from '../../input/touchTap.ts';
 
@@ -38,11 +37,3 @@ export const DeathScreen = ({ onRespawn }: { onRespawn: () => void }) => {
     </m.div>
   );
 };
-
-/** The story won. Raised once, by the event of the win (world/bossSystem.js 'victory'), never from saved state. The screen is
- *  ui/VictoryScreen.jsx, in the panels' chunk; if that chunk cannot be fetched the player is given the game back. */
-export const VictoryOverlay = ({ onDismiss }: { onDismiss: () => void }) => (
-  <Suspense fallback={null}>
-    <VictoryScreen onClose={onDismiss} onKeepExploring={onDismiss} onNewWorld={() => useGameStore.setState({ victoryPending: false, showWorldManager: true })} />
-  </Suspense>
-);

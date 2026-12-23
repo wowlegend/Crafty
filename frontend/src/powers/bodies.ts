@@ -8,6 +8,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { bodySizeOf, slideMob } from '../game/mobSlide.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { net } from '../net/role.ts';
 import { reached, dragonOnLine } from '../arms/armsWorld.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { burning, charged, touch, wet, type By, type Way, type World } from './states.ts';
@@ -24,8 +25,10 @@ interface Loose { e: Mob; vx: number; vy: number; vz: number; flying: boolean; u
 const loose = new Map<Mob, Loose>();
 export const isLoose = (e: Mob) => loose.has(e);
 
-/** Whether it can leave the ground: not a guardian's body, a captain, or one another browser runs. */
-export const canLift = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !e.remote && !isMighty(e) && !e.dyingUntil;
+/** Whether it can leave the ground: not a guardian's body, or a captain. */
+const light = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !isMighty(e) && !e.dyingUntil;
+/** And whether it can be taken hold of here: not one another browser runs. */
+export const canLift = (e: Mob) => light(e) && !e.remote;
 
 const groundAt = (x: number, z: number, y: number) => {
   const s = useGameStore.getState();
@@ -33,6 +36,8 @@ const groundAt = (x: number, z: number, y: number) => {
 };
 
 export function hang(e: Mob, ms: number, by: By, high = HANG_M) {
+  // The browser that runs it hangs it up, once it hears (net/holdSync.ts).
+  if (e.remote) return light(e);
   if (!canLift(e) || (e.gripped && !loose.has(e))) return false;
   e.gripped = true;
   e.slide = null;
@@ -45,7 +50,7 @@ export function hang(e: Mob, ms: number, by: By, high = HANG_M) {
 /** The hand takes it: it goes where `heldAt` puts it until it is flung. */
 export function grip(e: Mob) {
   if (loose.has(e)) loose.get(e)!.until = worldNow() + 60000;
-  else if (!hang(e, 60000, 'player')) return false;
+  else if (e.remote || !hang(e, 60000, 'player')) return false;
   loose.get(e)!.inHand = true;
   e.liftedUntil = worldNow() + 60000;
   return true;
@@ -83,6 +88,7 @@ export function dash(e: Mob, x: number, y: number, z: number) {
 }
 
 export function fling(e: Mob, way: Way, by: By, size: number) {
+  if (e.remote) { if (light(e)) net.throws?.(e, way, size); return; }
   let l = loose.get(e);
   if (!l) { if (!hang(e, 100, by)) return; l = loose.get(e)!; }
   const d = Math.hypot(way.x, way.z) || 1;

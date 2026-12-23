@@ -47,6 +47,12 @@ export const AIM_CONE_ARC = Math.PI / 8;   // narrow crosshair cone (vs the wide
 // `undefined`, which downstream reads as no verb — a click that silently does nothing while the player
 // keeps clicking. Deleting these as "dead code" is exactly the mistake this comment exists to prevent;
 // src/input/verbRouter.test.js pins both halves so the next reader does not have to re-derive it.
+/** The hand's own button, which a mouse has no need of: it opens what is aimed at or puts the block in hand there, and never casts. */
+export function routeUse({ terrainDist, chestTargeted }: Readonly<ClickAim>): Verb | 'none' {
+  if (!(terrainDist < Infinity)) return 'none';
+  return chestTargeted ? 'interact' : 'place';
+}
+
 export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 'none' {
   const { held, meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace } = ctx;
   if (button === 0) {

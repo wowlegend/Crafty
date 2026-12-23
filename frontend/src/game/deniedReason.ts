@@ -3,10 +3,11 @@ import { t } from '../i18n/i18n.ts';
 
 export const DENIED = {
   'no-mana': 'deny.noMana',
-  // An unlocked Aspect verb the ember bar cannot pay for: an Aspect reducer's 'short' or 'unpaid' (Components.jsx).
+  // The fire is not full yet (powers/moments.ts awaken).
   'no-ember': 'deny.noEmber',
-  // Teaches the way to it: Talents, in Character.
-  'aspect-locked': 'deny.aspectLocked',
+  // An element, and the binding, before the level it comes at.
+  'element-shut': 'deny.elementShut',
+  'bind-shut': 'deny.bindShut',
   // No key is named: Mara's Forge opens from G on a keyboard and Talk on touch.
   'no-block': 'deny.noBlock',
   'no-block-forge': 'deny.noBlockForge',
@@ -31,9 +32,9 @@ export const DENIED = {
 } as const;
 export type DenyKind = keyof typeof DENIED;
 
-/** `ctx`: the name of the block or the Aspect the line is about. */
-export function deniedReason(kind: DenyKind, ctx = ''): string {
-  if (kind === 'aspect-locked') return ctx ? t(DENIED[kind], { aspect: ctx }) : t('deny.aspectLockedBare');
+/** `ctx`: the name of the block the line is about, or the level the thing comes at. */
+export function deniedReason(kind: DenyKind, ctx: string | number = ''): string {
+  if (kind === 'element-shut' || kind === 'bind-shut') return t(DENIED[kind], { level: ctx });
   if (kind === 'no-block' || kind === 'no-block-forge') return t(DENIED[kind], { item: ctx || t('deny.block') });
   return t(DENIED[kind]);
 }
