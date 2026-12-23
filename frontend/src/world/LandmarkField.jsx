@@ -90,11 +90,11 @@ export function LandmarkField() {
   });
 
   return (
-    <group name="landmark-field">
-      <mesh geometry={body} frustumCulled={false} castShadow={false} receiveShadow>
+    <group name="landmark-field" matrixAutoUpdate={false}>
+      <mesh geometry={body} matrixAutoUpdate={false} frustumCulled={false} castShadow={false} receiveShadow>
         <MobToonMaterial color="#ffffff" vertexColors alphaHash />
       </mesh>
-      <mesh geometry={glow} frustumCulled={false} castShadow={false}>
+      <mesh geometry={glow} matrixAutoUpdate={false} frustumCulled={false} castShadow={false}>
         <meshBasicMaterial vertexColors alphaHash toneMapped={false} />
       </mesh>
       {/* A relit shrine's column of light, unfogged and additive like FarBeacon's guiding beam, seen across the frontier. */}

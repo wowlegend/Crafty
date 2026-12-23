@@ -1,5 +1,6 @@
 import React from 'react';
 import { Cube } from './mascots/voxelKit';
+import { Static } from './Static.jsx';
 import { CaptureNullGlow } from './captureGlow.jsx';
 import { HUB_BUILDINGS } from '../world/hubLayout.js';
 import { HEARTH_Y } from '../world/homeAnchor.js';
@@ -62,7 +63,7 @@ const HubModels = React.lazy(() => import('./HubModels.jsx'));
 
 function Placed({ render }) {
   return HUB_BUILDINGS.map((b, i) => (
-    <group key={i} position={[b.pos[0], 0, b.pos[1]]} rotation={[0, b.rot || 0, 0]}>{render(b.kind)}</group>
+    <Static key={i} position={[b.pos[0], 0, b.pos[1]]} rotation={[0, b.rot || 0, 0]}>{render(b.kind)}</Static>
   ));
 }
 const glow = (kind) => { const G = GLOWS[kind]; return G ? <G /> : null; };
