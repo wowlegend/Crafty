@@ -5,12 +5,15 @@
 // body, so dug tunnels and built walls stop a kite as they stop a walker. `movedTravel` then hears what the sweep let
 // through. What the player's friends and the third-person body need is in `travelPose`, plain numbers.
 import { openGlide, stepGlide, glideVelocity, GLIDE } from './glide.js';
+import { takePress } from '../input/inputState.js';
 import { HOOK, throwHook, biteHook, stepHaul, flingFrom, leapFrom, mantle, stepFling, speedOf } from './hook.js';
 
 /** The ground must be this far under the feet for a jump press in the air to open the kite, not to wait for the landing. */
 export const OPEN_CLEARANCE_M = 3.2;
 const LAND_AFTER_S = 0.25; // a kite opened from the ground in rising air has not landed yet
 const STALL_S = 0.12; // this long stopped by a wall folds it
+const STALL_FRAME_S = 1 / 30; // the most one frame can add to that: a single slow one is not a stop
+const HANG_CLEAR_M = 1.1;
 const LOOKAHEAD_S = 0.45;
 const UNLOADED_CLEAR_M = 3;
 
@@ -22,6 +25,9 @@ export const travelPose = { mode: null, speed: 0, heading: 0, path: 0, bank: 0, 
 
 /** The left hand on the hook's line, in the hands' own view space: `k` is how far it has reached out, 0 to 1 (TravelRig writes it). */
 export const lineHand = { k: 0, x: -0.17, y: -0.2, z: -1.02 };
+
+/** Where a hook thrown now would bite, for the mark the player sees; `on` while there is somewhere worth going. */
+export const hookCue = { on: false, x: 0, y: 0, z: 0, d: 0 };
 
 function clearPose() {
   travelPose.mode = null;
@@ -74,8 +80,8 @@ function stepHook(tr, f, jump) {
   const press = noteHook(tr, f.hookDown);
   tr.hookPressed = false;
   let said = null;
-  if (press && f.live && f.hookAllowed) {
-    const anchor = f.aim();
+  if (press && f.live) {
+    const anchor = f.hookAllowed ? f.aim() : null;
     if (anchor) { tr.next = throwHook(anchor, anchor.d); said = 'thrown'; } else said = 'missed';
   }
   if (!f.hookAllowed) tr.next = null;
@@ -88,6 +94,7 @@ function stepHook(tr, f, jump) {
       close(tr); // a kite folds, a hang lets go
       tr.next = null;
       biteHook(h, from);
+      if (f.grounded) h.vel.y = Math.max(0, h.vel.y); // the step that holds a walker down is not the line's
       tr.hook = h;
       tr.mode = 'haul';
       tr.guard = true;
@@ -97,27 +104,31 @@ function stepHook(tr, f, jump) {
   }
   const h = tr.hook;
   if (tr.mode === 'haul') {
-    f.follow?.(h.anchor);
-    if (!f.hookAllowed || !f.live) { fling(tr, h.vel); return 'let'; }
+    if (f.follow?.(h.anchor) === false || !f.hookAllowed || !f.live) { fling(tr, h.vel); return 'let'; }
     if (jump) { const v = flingFrom(h); v.y += 4; fling(tr, v); return 'leapt'; }
     if (f.hookDown && h.held) h.heldFor += f.dt;
     else if (h.heldFor > HOOK.tap) { fling(tr, flingFrom(h)); return 'let'; }
     else h.held = false; // a tap rides the line to its end
-    let end = stepHaul(h, f.pos, f, f.dt);
+    // Back swings on the line, pressed since the bite and off the ground: a player backing away on foot still gets hauled.
+    if (!f.back) h.braced = true;
+    let end = stepHaul(h, f.pos, f, f.dt, f.back && h.braced && !f.grounded);
     if (tr.blocked > STALL_S) end = Math.hypot(h.anchor.x - f.pos.x, h.anchor.y - f.pos.y, h.anchor.z - f.pos.z) < 4 ? 'arrived' : 'gave';
-    if (end === 'gave') { fling(tr, { x: 0, y: 0, z: 0 }); return 'let'; }
+    if (end === 'gave') { fling(tr, tr.blocked > STALL_S ? { x: 0, y: 0, z: 0 } : h.vel); return 'let'; }
     if (end === 'arrived') {
       if (h.anchor.ny > 0.7) { fling(tr, { x: h.vel.x * 0.3, y: 3, z: h.vel.z * 0.3 }); return 'arrived'; }
       const rise = f.edge(h.anchor);
       if (rise !== null) { fling(tr, mantle(h, rise)); return 'arrived'; }
+      // Feet at the ground: there is nothing to hang from here.
+      if (f.grounded || f.clearance() < HANG_CLEAR_M) { close(tr); return 'arrived'; }
       tr.mode = 'hang';
+      h.braced = !f.back;
       return 'hung';
     }
   } else if (tr.mode === 'hang') {
-    f.follow?.(h.anchor);
-    if (!f.hookAllowed) { close(tr); return 'let'; }
+    if (!f.back) h.braced = true;
+    if (f.follow?.(h.anchor) === false || !f.hookAllowed || f.grounded) { close(tr); return 'let'; }
     if (f.live && jump) { fling(tr, leapFrom(h, f.fx, f.fz)); return 'leapt'; }
-    if (f.live && f.back && !tr.next) { close(tr); return 'let'; }
+    if (f.live && f.back && h.braced && !tr.next) { close(tr); return 'let'; }
   } else if (tr.mode === 'fling') {
     tr.t += f.dt;
     if ((f.grounded && tr.t > 0.12 && tr.vel.y <= 0) || tr.blocked > STALL_S || f.water || !stepFling(tr.vel, f, f.dt)) tr.mode = null;
@@ -151,7 +162,7 @@ export function unloadedFloor(f, vel) {
  *   hookDown, hookAllowed    the hook's key; the player owns one and wears their own shape
  *   aim()                    where a hook thrown now would bite, { x, y, z, nx, ny, nz, d }, or null
  *   edge(anchor)             metres from the feet up to a ledge the player can climb onto there, or null
- *   follow(anchor)           moves an anchor with the thing it bit
+ *   follow(anchor)           moves an anchor with the thing it bit; false once that is gone
  *   ready(x, z), landY(x, z) the streamed land (unloadedFloor)
  * Returns { on, vel, opened, closed, hook }: `on` while the velocity `vel` (m/s) is the body's; the rest for one frame,
  * `hook` being 'thrown', 'missed', 'bit', 'arrived', 'hung', 'leapt', 'let' or null.
@@ -239,13 +250,13 @@ export function movedTravel(tr, moved, asked, dt) {
     const want = Math.hypot(asked.x, asked.z);
     if (want < 1e-4) return;
     const share = Math.min(1, Math.hypot(moved.x, moved.z) / want);
-    tr.blocked = share < 0.35 ? tr.blocked + dt : 0;
+    tr.blocked = share < 0.35 ? tr.blocked + Math.min(dt, STALL_FRAME_S) : 0;
     // A brush along a wall bleeds speed rather than holding a cruise against it.
     if (share < 0.9) tr.glide.speed = Math.max(6, tr.glide.speed * (1 - (1 - share) * Math.min(1, 5 * dt)));
   } else if (tr.mode === 'haul' || tr.mode === 'fling') {
     const want = Math.hypot(asked.x, asked.y, asked.z);
     if (want < 1e-4) return;
-    tr.blocked = Math.hypot(moved.x, moved.y, moved.z) / want < 0.3 ? tr.blocked + dt : 0;
+    tr.blocked = Math.hypot(moved.x, moved.y, moved.z) / want < 0.3 ? tr.blocked + Math.min(dt, STALL_FRAME_S) : 0;
     if (tr.mode === 'fling' && tr.vel.y > 0 && moved.y < asked.y * 0.3) tr.vel.y = 0; // a ceiling
   }
 }
@@ -267,6 +278,9 @@ export function foldTravel(tr) {
 /** Death, a respawn, a load: nothing is carried through. */
 export function resetTravel(tr) {
   tr.next = null;
+  tr.pressed = tr.hookPressed = false;
+  takePress('kite'); takePress('hook');
+  hookCue.on = false;
   close(tr);
   tr.guard = false;
   clearPose();

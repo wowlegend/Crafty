@@ -21,7 +21,7 @@ const STEP = 1 / 60;
 const len = (v) => Math.hypot(v.x, v.y, v.z);
 
 /** A hook thrown at `anchor` ({ x, y, z, nx, ny, nz }: the point and the face's normal) from `d` metres. */
-export const throwHook = (anchor, d) => ({ phase: 'shot', anchor, t: 0, eta: d / HOOK.shot, vel: { x: 0, y: 0, z: 0 }, rope: d, held: true, heldFor: 0 });
+export const throwHook = (anchor, d) => ({ phase: 'shot', anchor, t: 0, eta: d / HOOK.shot, vel: { x: 0, y: 0, z: 0 }, rope: d, held: true, heldFor: 0, braced: false });
 
 /** The hook bites: the player's speed is the line's to change from here. */
 export function biteHook(h, vel) {
@@ -31,11 +31,11 @@ export function biteHook(h, vel) {
 }
 
 /**
- * Haul for `dt` from `pos` toward the anchor. `c` is { back, forward, fx, fz }: the keys and the gaze's forward on the
- * ground plane. Returns 'haul', 'arrived' or 'gave' (too long, or held off by something for good).
+ * Haul for `dt` from `pos` toward the anchor, or swing on the line while `back`. `c` is { forward, fx, fz }: the key and
+ * the gaze's forward on the ground plane. Returns 'haul', 'arrived' or 'gave' (too long, or held off by something for good).
  */
-export function stepHaul(h, pos, c, dt) {
-  h.t += dt;
+export function stepHaul(h, pos, c, dt, back = false) {
+  if (!back) h.t += dt; // a swing may last
   const at = { x: pos.x, y: pos.y, z: pos.z };
   for (let left = dt; left > 1e-6; left -= STEP) {
     const s = Math.min(left, STEP);
@@ -43,7 +43,7 @@ export function stepHaul(h, pos, c, dt) {
     const d = Math.hypot(dx, dy, dz) || 1;
     if (d < HOOK.arrive) return 'arrived';
     const ux = dx / d, uy = dy / d, uz = dz / d;
-    if (c.back) {
+    if (back) {
       // The pendulum: gravity, and a line that is never longer than it was.
       h.vel.y -= HOOK.gravity * s;
       if (c.forward) { h.vel.x += c.fx * 9 * s; h.vel.z += c.fz * 9 * s; }
@@ -59,7 +59,7 @@ export function stepHaul(h, pos, c, dt) {
     }
     at.x += h.vel.x * s; at.y += h.vel.y * s; at.z += h.vel.z * s;
   }
-  return h.t > HOOK.longest && !c.back ? 'gave' : 'haul';
+  return h.t > HOOK.longest && !back ? 'gave' : 'haul';
 }
 
 /** Let go: what is left of the haul, with a lift that turns a pull into an arc. */

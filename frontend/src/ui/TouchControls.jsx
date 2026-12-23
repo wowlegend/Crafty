@@ -59,11 +59,12 @@ function capturePointer(e) {
 const releaseHandlers = (end) => ({ onPointerUp: end, onPointerCancel: end, onLostPointerCapture: end, onPointerLeave: end });
 // A long press must not raise a platform menu over a hold control. Defensive: not verified on a device.
 const noMenu = (e) => e.preventDefault();
-// Ends both holds at once: the roar's intent drops and the touch heavy is CANCELLED, never thrown. For every way a held
+// Ends every hold at once: the hook's and the jump's intents drop, the roar's too, and the touch heavy is CANCELLED, never thrown. For every way a held
 // control loses its finger without a lift reaching it.
 function dropHolds(roarHold, actionClaim) {
   roarHold.drop();
   if (actionClaim.clear()) cancelHeavy();
+  for (const held of ['hook', 'kite', 'jump']) setIntent(held, false);
 }
 
 // isWorldBuilt is App-LOCAL useState (App.jsx:105 -- verified NOT a store key) -> passed as a prop.
@@ -122,7 +123,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
     };
   }, [roarHold, actionClaim]);
   useEffect(() => { if (!wheelOpen) roarHold.close(); }, [wheelOpen, roarHold]);
-  useEffect(() => () => roarHold.drop(), [roarHold]);
+  useEffect(() => () => dropHolds(roarHold, actionClaim), [roarHold, actionClaim]);
 
   useEffect(() => {
     const el = rootRef.current;

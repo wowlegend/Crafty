@@ -293,6 +293,36 @@ describe('the hook, thrown by the real Player', () => {
     run(0.3);
     expect(at().y).toBeGreaterThan(y0 + 1.5);
   });
+  for (const hz of [5, 8]) {
+    it(`${hz} Hz: a machine that slow still hauls a player off the ground`, () => {
+      standPlayer(60);
+      aim([-6, 8], [-6, 35.4, -5]);
+      tapHook(hz);
+      run(1.5, hz);
+      expect(at().y).toBeGreaterThan(FACE.top);
+    });
+  }
+  it('thrown at a wall straight ahead it brings the player to it and leaves them on their feet', () => {
+    standPlayer(60);
+    aim([-6, 6], [-6, at().y + 0.6, -5]);
+    tapHook();
+    run(1.5);
+    expect(travelPose.mode).toBe(null);
+    const x0 = at().x;
+    setIntent('moveR', true);
+    run(0.5);
+    setIntent('moveR', false);
+    expect(Math.abs(at().x - x0)).toBeGreaterThan(1);
+  });
+  it('thrown while backing away, it still hauls', () => {
+    standPlayer(60);
+    aim([-6, 8], [-6, 35.4, -5]);
+    setIntent('moveB', true);
+    tapHook();
+    run(1.5);
+    setIntent('moveB', false);
+    expect(at().y).toBeGreaterThan(FACE.top);
+  });
   it('held past the bite, letting the key go lets the line go, and the speed is kept', () => {
     standPlayer(60);
     aim([-6, 15], [-6, 34, -5]);
