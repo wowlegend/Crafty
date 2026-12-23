@@ -145,6 +145,8 @@ if (import.meta.main ?? process.argv[1] === fileURLToPath(import.meta.url)) {
     const base = baseCommit(flag === '--base' ? value : null);
     const [before, now] = await Promise.all([checkAt(base), check(APP)]);
     const fresh = added(before, now);
+    const js = git('diff', '--name-only', '--diff-filter=A', '-M', base, '--', 'src').split('\n').filter((f) => /\.jsx?$/.test(f) && !/\.test\./.test(f));
+    if (js.length) console.log(`types: new and in JavaScript, where a new file is TypeScript: ${js.map((f) => f.replace('frontend/', '')).join(', ')}`);
     if (fresh.length) {
       console.error(`${show(fresh)}\n\ntypes: ${fresh.length} new since ${base.slice(0, 10)}. Each is a value used as something it is not: fix the code, or its type where the type is wrong.`);
       process.exit(1);
