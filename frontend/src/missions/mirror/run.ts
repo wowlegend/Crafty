@@ -224,7 +224,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
       }
       if (e && !e.crusted && t > (e.bareUntil ?? 0)) e.crusted = true;
     },
-    frame(_dt: number, _feet: Point, look?: Point) { if (look) shine(look); },
+    frame(_dt: number, _feet: Point | null, look?: Point) { if (look) shine(look); },
     reset() { keeperAt = 0; litSince = null; hurt = Infinity; beams = []; tracedFor = null; kit.reset(); },
   };
 }

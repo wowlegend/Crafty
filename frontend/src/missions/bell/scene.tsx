@@ -1,34 +1,38 @@
-// scene.jsx — what stands in the Sunken Bell beside its stone: the water, the bells and the stripes that say how high each
+// scene.tsx — what stands in the Sunken Bell beside its stone: the water, the bells and the stripes that say how high each
 // calls it, the bars, the gate, the chests, the drowned lights and the wall that shows what sleeps under the island. All of
-// it is drawn from the run (missions/bell/run.js) and the plan's numbers; nothing here decides anything.
-import React, { useEffect, useMemo, useRef } from 'react';
+// it is drawn from the run (missions/bell/run.ts) and the plan's numbers; nothing here decides anything.
+import React, { useEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
-import { useGameStore } from '../../store/useGameStore';
-import { worldDelta, worldNow } from '../../game/worldClock.js';
-import { mobsQuery } from '../../ecs/world';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { worldDelta, worldNow } from '../../game/worldClock.ts';
+import type { Mob } from '../../ecs/entity.ts';
+import { mobsQuery } from '../../ecs/world.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
-import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, Post, Ring, Rock, VERDIGRIS, glowing } from '../pieces.tsx';
+import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, Post, Ring, Rock, VERDIGRIS, glowing, type Look } from '../pieces.tsx';
 import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.js';
-import { RoomWater } from '../water.jsx';
-import { Chest, GlowLamp, SEA_GLOW } from '../props.jsx';
+import { RoomWater } from '../water.tsx';
+import { Chest, GlowLamp, SEA_GLOW } from '../props.tsx';
 import { siteYaw } from '../sites.ts';
 import { Stonework } from '../Stonework.tsx';
-import { bellPlan, LAND_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE } from './plan.js';
-import { TOLL } from './run.js';
-import { WARDEN } from './warden.js';
-import { sanitize } from './rules.js';
+import type { Shade } from '../stonework.ts';
+import { bellPlan, LAND_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
+import { TOLL, type BellRun } from './run.ts';
+import { WARDEN } from './warden.ts';
+import { sanitize } from './rules.ts';
 
-const SLAB = { kind: 'marble', color: '#8FC9BC' };
+interface RunProps { run: BellRun }
+
+const SLAB: Look = { kind: 'marble', color: '#8FC9BC' };
 const TIDE_GLOW = ['#5AA9FF', '#3FE0C8', '#FFE08A'];
 
 /** How far a struck bell swings, radians, `ms` after the blow. */
-const swingOf = (ms, reach, slow = 1) => (ms > 0 && ms < 9000 ? reach * Math.sin((ms / 1000) * 5.2 * slow) * Math.exp(-(ms / 1000) * 0.9 * slow) : 0);
+const swingOf = (ms: number, reach: number, slow = 1) => (ms > 0 && ms < 9000 ? reach * Math.sin((ms / 1000) * 5.2 * slow) * Math.exp(-(ms / 1000) * 0.9 * slow) : 0);
 
 /** A tide bell on its bracket, with a stripe for each mark it calls the water to. */
-function TideBell({ run, name, back }) {
-  const swing = useRef(null);
+function TideBell({ run, name, back }: RunProps & { name: BellKey; back: number }) {
+  const swing = useRef<THREE.Group>(null);
   const { at, tide } = BELLS[name];
   useFrame(() => { if (swing.current) swing.current.rotation.x = swingOf(worldNow() - run.rungAt(name), 0.55); });
   return (
@@ -52,9 +56,9 @@ function TideBell({ run, name, back }) {
 const CLUMPS = [[1.9, 0.5, 0.6, 0.5], [-1.4, 0.9, 1.5, 0.62], [0.3, 0.3, -2.1, 0.55], [-2.0, 1.4, -0.4, 0.44], [1.3, 2.0, -1.2, 0.5], [0.8, 1.6, 1.6, 0.4], [-0.9, 2.6, -1.1, 0.46], [1.2, 3.1, 0.5, 0.36]];
 
 
-const RUNG = { ...GILT, glow: '#FFB347', glowing: 0.9 };
-function GreatBell({ run, tolled }) {
-  const swing = useRef(null);
+const RUNG: Look = { ...GILT, glow: '#FFB347', glowing: 0.9 };
+function GreatBell({ run, tolled }: RunProps & { tolled: boolean }) {
+  const swing = useRef<THREE.Group>(null);
   const { at, height, radius } = GREAT_BELL;
   useFrame(() => { if (swing.current) swing.current.rotation.z = swingOf(worldNow() - run.rungAt('great'), run.record().tolled ? 0.2 : 0.02, 0.45); });
   const top = 17 - at.h;
@@ -78,8 +82,8 @@ function GreatBell({ run, tolled }) {
 }
 
 /** The gate of the sanctum: a slab with a bell cut in it, that sinks into the floor when the Warden falls. */
-function Gate({ open }) {
-  const slab = useRef(null);
+function Gate({ open }: { open: boolean }) {
+  const slab = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
     if (!slab.current) return;
     const to = open ? -(GATE.h[1] + 0.4) : 0;
@@ -139,10 +143,10 @@ function TideMarks() {
 
 /** The island on the sanctum's wall, as steps of a hill, and its foot under the water. */
 const HILL = [[3.7, 2.68], [3.0, 3.1], [2.3, 3.55], [1.5, 4.0], [0.8, 4.4]], FOOT = [[5.4, 2.1], [6.4, 1.6], [5.2, 1.1]];
-const PANEL = { kind: 'marble', color: '#3FB4C8', glow: '#1B7F98', glowing: 0.35 }, SAND = { kind: 'marble', color: '#FFE2A0', glow: '#C98F3E', glowing: 0.3 }, DEEP = { kind: 'marble', color: '#1F6F86' };
+const PANEL: Look = { kind: 'marble', color: '#3FB4C8', glow: '#1B7F98', glowing: 0.35 }, SAND: Look = { kind: 'marble', color: '#FFE2A0', glow: '#C98F3E', glowing: 0.3 }, DEEP: Look = { kind: 'marble', color: '#1F6F86' };
 
 /** The sanctum's wall: an island on the sea, five lights over it, and an eye under the water. */
-function Mural({ lit }) {
+function Mural({ lit }: { lit: boolean }) {
   return (
     <group position={[0.5, 0, HALL_Z - 22.9]}>
       <Block position={[0, 3.1, -0.02]} size={[8.6, 5.4, 0.12]} look={PANEL} />
@@ -163,13 +167,14 @@ function Mural({ lit }) {
   );
 }
 
+type Band = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 /** Rings that run out over the floor: the Toll's, and the Warden's wave with the glow that warns of it. Drawn in the
  *  world, not the site's frame. */
-function Rings({ run }) {
-  const toll = useRef(null), wave = useRef(null), warn = useRef(null);
+function Rings({ run }: RunProps) {
+  const toll = useRef<Band>(null), wave = useRef<Band>(null), warn = useRef<Band>(null);
   useFrame(() => {
     const t = worldNow();
-    const show = (ref, on, x, y, z, r, opacity) => {
+    const show = (ref: RefObject<Band | null>, on: boolean, x: number, y: number, z: number, r: number, opacity: number) => {
       if (!ref.current) return;
       ref.current.visible = on;
       if (!on) return;
@@ -179,15 +184,15 @@ function Rings({ run }) {
     };
     const f = run.fx.toll;
     const k = f ? (t - f.t) / 520 : 2;
-    show(toll, k < 1, f?.x, (f?.y ?? 0) + 0.2, f?.z, 0.6 + TOLL.reach * Math.sqrt(k), 0.9 * (1 - k));
+    show(toll, k < 1, f?.x ?? 0, (f?.y ?? 0) + 0.2, f?.z ?? 0, 0.6 + TOLL.reach * Math.sqrt(k), 0.9 * (1 - k));
     const w = run.wave();
-    show(wave, !!w, w?.x, (w?.y ?? 0) + 0.22, w?.z, Math.max(0.1, w?.r ?? 0), 0.95);
-    let told = null;
+    show(wave, !!w, w?.x ?? 0, (w?.y ?? 0) + 0.22, w?.z ?? 0, Math.max(0.1, w?.r ?? 0), 0.95);
+    let told: Mob | null = null;
     for (const e of mobsQuery.entities) if (e.warden && e.warnAt && e.health > 0) told = e;
-    const g = told ? (t - told.warnAt) / WARDEN.stampWarnMs : 0;
-    show(warn, !!told, told?.position.x, run.site().floor + 0.08, told?.position.z, 1.2 + 2.2 * g, 0.35 + 0.45 * g);
+    const g = told?.warnAt ? (t - told.warnAt) / WARDEN.stampWarnMs : 0;
+    show(warn, !!told, told?.position.x ?? 0, (run.site()?.floor ?? 0) + 0.08, told?.position.z ?? 0, 1.2 + 2.2 * g, 0.35 + 0.45 * g);
   });
-  const ring = (ref, inner, color, h) => (
+  const ring = (ref: RefObject<Band | null>, inner: number, color: string, h: number) => (
     <mesh ref={ref} visible={false} renderOrder={4}>
       <cylinderGeometry args={[1, inner, h, 48, 1, true]} />
       <meshBasicMaterial color={color} transparent opacity={0.8} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
@@ -199,15 +204,15 @@ function Rings({ run }) {
 const SANDSTONE = new THREE.Color('#FFCF85'), SEA_GLAZE = new THREE.Color('#5FE0CF'), CORAL_GLAZE = new THREE.Color('#FF8A73');
 const tone = new THREE.Color();
 /** Warm sandstone where the sea never comes, sea-green below the high water, and a course of glazed stone over it. */
-const tideShade = ({ x, h, z, open, course, indoors, side }) => {
+const tideShade: Shade = ({ x, h, z, open, course, indoors, side }) => {
   const wave = 0.8 * Math.sin(x * 0.7 + z * 0.31) + 0.5 * Math.sin(z * 0.9 - x * 0.23);
   tone.copy(SANDSTONE).lerp(SEA_GLAZE, 0.75 * THREE.MathUtils.smoothstep(HIGH + 0.4 + wave - h, 0, 2.6));
   if (side && indoors && course === HIGH + 4) tone.copy(CORAL_GLAZE);
-  return tone.multiplyScalar((0.4 + 0.6 * open) * (indoors ? 1.7 : 1)).toArray();
+  return tone.multiplyScalar((0.4 + 0.6 * open) * (indoors ? 1.7 : 1)).toArray() as [number, number, number];
 };
-const TIDE_WALL = { kind: 'ashlar', color: '#FFFFFF', tile: 3.4 }, TIDE_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.36 };
+const TIDE_WALL = { kind: 'ashlar', color: '#FFFFFF', tile: 3.4 } as const, TIDE_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.36 } as const;
 
-export function BellScene({ run }) {
+export function BellScene({ run }: RunProps) {
   const site = run.site();
   // The guardian's body, fetched before it rises.
   useEffect(() => { loadCharacterModel(WARDEN_MODEL_URL); }, []);
@@ -222,6 +227,7 @@ export function BellScene({ run }) {
   const face = run.face;
   const west = () => (face() > MID ? Math.min(face(), MID + 3.6) : null);
   const joined = () => (run.dug() ? face() : null);
+  if (!site) return null;
   return (
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>

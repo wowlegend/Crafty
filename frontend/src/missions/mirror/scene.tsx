@@ -1,29 +1,34 @@
-// scene.jsx — what stands in the Mirror Shrine beside its stone: the lens, the standing mirrors, the sleeping doors and
+// scene.tsx — what stands in the Mirror Shrine beside its stone: the lens, the standing mirrors, the sleeping doors and
 // their eyes, the light itself and the chests. All of it is drawn from the run
-// (missions/mirror/run.js) and the plan's numbers.
+// (missions/mirror/run.ts) and the plan's numbers.
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
-import { useGameStore } from '../../store/useGameStore';
-import { worldDelta, worldNow } from '../../game/worldClock.js';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { GLOAM_MODEL_URL, loadCharacterModel } from '../../render/characterModels.js';
-import { BRONZE, Block, GILT, GLASS, Glow, Post, Ring } from '../pieces.tsx';
-import { Chest, GlowLamp } from '../props.jsx';
+import { BRONZE, Block, GILT, GLASS, Glow, Post, Ring, type Look } from '../pieces.tsx';
+import { Chest, GlowLamp } from '../props.tsx';
 import { siteYaw } from '../sites.ts';
 import { Stonework } from '../Stonework.tsx';
-import { mirrorPlan, DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE } from './plan.js';
-import { sanitize } from './rules.js';
+import type { Shade } from '../stonework.ts';
+import type { Local } from '../types.ts';
+import { mirrorPlan, DOORS, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE, type Door as Doorway, type MirrorKey } from './plan.ts';
+import type { MirrorRun } from './run.ts';
+import { sanitize } from './rules.ts';
 
-const STONE = { kind: 'marble', color: '#F4ECDC' }, SLAB = { kind: 'marble', color: '#4FA6C4' };
+interface RunProps { run: MirrorRun }
+
+const STONE: Look = { kind: 'marble', color: '#F4ECDC' }, SLAB: Look = { kind: 'marble', color: '#4FA6C4' };
 const LIGHT = '#FFF0B8', GOLD = '#FFD98A';
 const SEGMENTS = 28;
 const Z = new THREE.Vector3(0, 0, 1);
 
 /** The light, a bright core in a soft halo for each straight run of it. A fixed pool of runs, moved every frame. */
-function Beams({ run }) {
-  const core = useRef(null), halo = useRef(null);
+function Beams({ run }: RunProps) {
+  const core = useRef<THREE.InstancedMesh>(null), halo = useRef<THREE.InstancedMesh>(null);
   const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), d: new THREE.Vector3(), p: new THREE.Vector3(), s: new THREE.Vector3() }), []);
   useFrame(() => {
     if (!core.current || !halo.current) return;
@@ -59,8 +64,8 @@ function Beams({ run }) {
 }
 
 /** A standing mirror: a bronze ring and its glass on a stone foot, ground round an eighth of a turn by a blow. */
-function StandingMirror({ run, name }) {
-  const head = useRef(null);
+function StandingMirror({ run, name }: RunProps & { name: MirrorKey }) {
+  const head = useRef<THREE.Group>(null);
   const { at } = MIRRORS[name];
   useFrame((_, delta) => {
     if (!head.current) return;
@@ -85,10 +90,10 @@ function StandingMirror({ run, name }) {
   );
 }
 
-const SUN_GLASS = { ...GLASS, glow: '#FFE3A0', glowing: 0.35 };
+const SUN_GLASS: Look = { ...GLASS, glow: '#FFE3A0', glowing: 0.35 };
 /** The great mirror over the roof, turning slowly with the day. */
 function SunMirror() {
-  const glass = useRef(null);
+  const glass = useRef<THREE.Group>(null);
   useFrame(() => { if (glass.current) glass.current.rotation.y = 0.35 * Math.sin(worldNow() / 9000); });
   const { at, radius } = SUN_MIRROR;
   return (
@@ -103,8 +108,8 @@ function SunMirror() {
 }
 
 /** A stone eye: shut to a line while it sleeps, wide and gold once woken. */
-function Eye({ at, yaw, awake }) {
-  const lid = useRef(null);
+function Eye({ at, yaw, awake }: { at: Readonly<Local>; yaw: number; awake: boolean }) {
+  const lid = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
     if (!lid.current) return;
     const to = awake ? 1 : 0.12;
@@ -123,8 +128,8 @@ function Eye({ at, yaw, awake }) {
 }
 
 /** A door slab that sinks into the floor once it is `open`. */
-function Door({ door, open }) {
-  const slab = useRef(null);
+function Door({ door, open }: { door: Doorway; open: boolean }) {
+  const slab = useRef<THREE.Group>(null);
   const { at, width, height, across } = door;
   useFrame((_, delta) => {
     if (!slab.current) return;
@@ -146,13 +151,13 @@ function Door({ door, open }) {
 const IVORY = new THREE.Color('#FFE0A8'), LAPIS = new THREE.Color('#3E8FE8'), ROSE = new THREE.Color('#F5A878');
 const tone = new THREE.Color();
 /** Ivory stone, a rose foot and a course of lapis round every room. */
-const dayShade = ({ open, course, indoors, side }) => {
+const dayShade: Shade = ({ open, course, indoors, side }) => {
   tone.copy(side && indoors && course === 4 ? LAPIS : side && indoors && course === 0 ? ROSE : IVORY);
-  return tone.multiplyScalar((0.45 + 0.55 * open) * (indoors ? 1.5 : 1)).toArray();
+  return tone.multiplyScalar((0.45 + 0.55 * open) * (indoors ? 1.5 : 1)).toArray() as [number, number, number];
 };
-const SUN_WALL = { kind: 'ashlar', color: '#FFFFFF' }, SUN_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.32 };
+const SUN_WALL = { kind: 'ashlar', color: '#FFFFFF' } as const, SUN_FLOOR = { kind: 'tiles', color: '#FFFFFF', rough: 0.32 } as const;
 
-export function MirrorScene({ run }) {
+export function MirrorScene({ run }: RunProps) {
   const site = run.site();
   const camera = useThree((s) => s.camera);
   const look = useMemo(() => new THREE.Vector3(), []);
@@ -160,6 +165,7 @@ export function MirrorScene({ run }) {
   const r = useMemo(() => sanitize(raw), [raw]);
   useEffect(() => { if (r.hand && !r.keeper) loadCharacterModel(GLOAM_MODEL_URL); }, [r.hand, r.keeper]);
   useFrame(() => run.frame(0, null, camera.getWorldDirection(look)));
+  if (!site) return null;
   return (
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>

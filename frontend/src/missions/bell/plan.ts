@@ -8,7 +8,7 @@
 //   east, at the floor: a plug of sand, and behind it a shaft whose chest lies at ten: the way up is the water
 //   north, at the floor: the gate the great bell's fall wakes, and the sanctum with its treasure and the well home
 import { BLOCK_ID } from '../../world/blockIds.js';
-import { AIR, box, room, rasterize, type Blueprint, type BoxWrite } from '../blueprint.ts';
+import { AIR, box, room, rasterize, type Blueprint, type BoxWrite, type Span } from '../blueprint.ts';
 import type { Local } from '../types.ts';
 
 const T = BLOCK_ID.tidestone;
@@ -118,12 +118,12 @@ export const GRATE = Object.freeze({ x: [-1, 2], h: 6.8, z: [HALL_Z - 22, HALL_Z
 export const PLUG = Object.freeze({ x: [10, 11], h: [0, 2], z: [HALL_Z - 1, HALL_Z + 1] } as const);
 /** The water's own rooms, as boxes [x0, x1), [z0, z1) with a floor: the hall and the barred room share a tide; the shaft
  *  joins it when its plug is dug; the well stands full of its own. */
-export const WATER = Object.freeze({
-  hall: Object.freeze({ x: [-9, 10], z: [HALL_Z - 9, HALL_Z + 10], floor: 0 }),
-  west: Object.freeze({ x: [-20, -9], z: [HALL_Z - 4, HALL_Z + 5], floor: MID }),
-  shaft: Object.freeze({ x: [10, 15], z: [HALL_Z - 1, HALL_Z + 2], floor: 0 }),
-  shelf: Object.freeze({ x: [15, 20], z: [HALL_Z - 1, HALL_Z + 2], floor: HIGH }),
-  well: Object.freeze({ x: [-1, 2], z: [HALL_Z - 22, HALL_Z - 19], floor: 0 }),
+export const WATER: Readonly<Record<'hall' | 'west' | 'shaft' | 'shelf' | 'well', Readonly<{ x: Span; z: Span; floor: number }>>> = Object.freeze({
+  hall: { x: [-9, 10], z: [HALL_Z - 9, HALL_Z + 10], floor: 0 },
+  west: { x: [-20, -9], z: [HALL_Z - 4, HALL_Z + 5], floor: MID },
+  shaft: { x: [10, 15], z: [HALL_Z - 1, HALL_Z + 2], floor: 0 },
+  shelf: { x: [15, 20], z: [HALL_Z - 1, HALL_Z + 2], floor: HIGH },
+  well: { x: [-1, 2], z: [HALL_Z - 22, HALL_Z - 19], floor: 0 },
 });
 /** The well stands over its own ground, brimming under its lip: a swimmer at the top is a hop from the grass. */
 export const WELL_FACE = LAND_H + 1.6;
