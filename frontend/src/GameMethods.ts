@@ -5,10 +5,14 @@
 import type { Color } from 'three';
 import type { EntityId, Mob } from './ecs/entity.ts';
 import type { BuildHit, MissionDoor } from './missions/types.ts';
+import type { ShipDoor } from './ship/ship.ts';
 import type { Point, Triple } from './types/place.ts';
 import type { createCellEdits } from './world/cellEdits.js';
 import type { createPlacedCellColliders } from './world/placedCellColliders.js';
 
+/** What a blow is made of: the colour it bursts in, and what it does to what it hits (systems/CombatSystem.jsx damageMob). */
+export const DAMAGE_KINDS = ['physical', 'fireball', 'iceball', 'lightning', 'arcane'] as const;
+export type DamageKind = (typeof DAMAGE_KINDS)[number];
 /** Who is behind a blow: only the player's own pay XP and count for their quests (combat/damageSource.js). */
 export type DamageSource = 'player' | 'player-dot' | 'ally' | 'friend' | 'hazard';
 export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
@@ -17,7 +21,7 @@ type Tint = string | number | Color;
 interface Methods {
   // systems/CombatSystem.jsx
   /** The mob it hurt, the dragon's combat record for the dragon, or null when the blow did nothing. */
-  damageMob(id: EntityId, damage?: number, type?: string, source?: DamageSource, spawnRing?: boolean): { id?: EntityId; health: number } | null;
+  damageMob(id: EntityId, damage?: number, type?: DamageKind, source?: DamageSource, spawnRing?: boolean): { id?: EntityId; health: number } | null;
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;
@@ -58,6 +62,9 @@ interface Methods {
   // missions/missions.js
   mission: MissionDoor;
   hasPower(name: Power): boolean;
+
+  // ship/ship.ts
+  ship: ShipDoor;
 
   // fishing/fishing.js
   fishing: {

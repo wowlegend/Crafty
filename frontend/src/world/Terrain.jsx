@@ -43,8 +43,8 @@ import { travelLead } from '../travel/travel.js';
 import { loadedTrees } from './loadedTrees.js';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 
-// The authored trees load with their models and the glTF loader, after the world first draws.
 const LandmarkField = React.lazy(() => import('./LandmarkField.jsx').then((m) => ({ default: m.LandmarkField })));
+// The trees load after the world first draws (render/trees).
 const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
 // The meadow too: its shaders and driver come in one lazy chunk, and the ground draws bare until it lands.
 const MeadowChunk = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowChunk })));
@@ -346,6 +346,11 @@ const HoldRingSlot = () => {
 // mission gave them, wherever they are.
 const MissionSlot = () => {
     const Scene = useGameStore((s) => s.missionViews?.Scene ?? null);
+    return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
+};
+// The player's ship (ship/ShipScene.tsx), once her chunk has come.
+const ShipSlot = () => {
+    const Scene = useGameStore((s) => s.shipViews?.Scene ?? null);
     return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
 };
 // W3 M-HUD.10 — far-LOD spawn beacons: a goal cue from the first frame (Kevin 2026-06-16: "I spawn with no guide;
@@ -718,6 +723,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <LookoutSlot />
             <HoldRingSlot />
             <MissionSlot />
+            <ShipSlot />
             <FarBeacon />
         </group>
     );
