@@ -39,6 +39,9 @@ const CLASP_S = 0.09;      // how long a second fist takes to close on the shaft
 const LEGWORK: ReadonlySet<string> = new Set(['stop', 'turnL', 'turnR', 'readyTurnL', 'readyTurnR', 'about', 'pivot', 'air', 'drop', 'land', 'landHard']);
 /** How far under the water's face the hips are, metres: of one who lies in it, and of one who treads it; deeper than UNDER_M it dives. */
 const LIES_M = 0.13, TREADS_M = 0.5, UNDER_M = 1.75;
+const WIDE_M = 0.05;      // stood with a foot this far off its place for this long, it takes a step of this length in time to bring it in
+const WIDE_S = 0.45;
+const SHIFT_S = 0.3;
 const TOE_M = 0.2;        // how far off its ankle a sole feels for the slope
 const OFF_M = 0.18;       // a body whose soles are this far off the ground under it stands on something else
 const STEEP = 0.9;        // more than this in so short a way is a step's edge, and a sole stays level on a step
@@ -54,8 +57,12 @@ interface Leg {
   /** Where it goes, in the same. */
   to: Float32Array; long: number;
   down: boolean; lockX: number; lockZ: number;
+  /** How long it has stood off its place, and what is left of the small step that puts that right, s. */
+  wide: number; shift: number;
   /** What the foot is moved by from where the clip has it, in the world. */
   offX: number; offZ: number; lift: number;
+  /** Where it is in the world, the ground's height there, and whether that is an edge it is held out over. */
+  x: number; z: number; y: number | null; over: boolean;
   /** How the ground slopes under it, along the body and across: metres up a metre. */
   rises: number; leans: number;
 }
@@ -115,7 +122,7 @@ export class LivingBody extends BodyMotion {
     const l = arm('L'), r = arm('R');
     this.arms = [l, r].every((a) => a.arm >= 0 && a.fore >= 0 && a.hand >= 0) ? [l, r] : null;
     for (const s of LEGS) {
-      const leg = { thigh: ix(`thigh_${s}`), shin: ix(`shin_${s}`), foot: ix(`foot_${s}`), at: off(`thigh_${s}`), toShin: off(`shin_${s}`), toFoot: off(`foot_${s}`), rest: 0, p: new Float32Array(3), q: new Float32Array(4), to: new Float32Array(3), long: 0, down: false, lockX: 0, lockZ: 0, offX: 0, offZ: 0, lift: 0, rises: 0, leans: 0 };
+      const leg = { thigh: ix(`thigh_${s}`), shin: ix(`shin_${s}`), foot: ix(`foot_${s}`), at: off(`thigh_${s}`), toShin: off(`shin_${s}`), toFoot: off(`foot_${s}`), rest: 0, p: new Float32Array(3), q: new Float32Array(4), to: new Float32Array(3), long: 0, down: false, lockX: 0, lockZ: 0, wide: 0, shift: 0, offX: 0, offZ: 0, lift: 0, x: 0, z: 0, y: null, over: false, rises: 0, leans: 0 };
       leg.rest = off('hips')[1] + leg.at[1] + leg.toShin[1] + leg.toFoot[1];
       leg.long = Math.hypot(...leg.toShin) + Math.hypot(...leg.toFoot);
       if (leg.thigh >= 0 && leg.shin >= 0 && leg.foot >= 0) this.legs.push(leg);
@@ -330,13 +337,20 @@ export class LivingBody extends BodyMotion {
     // A deck, a paving, a roof is no part of that ground: what it stands on then is level.
     let low = 0;
     const under = afoot && t.floor ? t.floor(t.x, t.z, t.y) : null, land = under !== null && Math.abs(under - t.y) < OFF_M;
+    if (land && t.floor) {
+      for (const l of legs) {
+        l.x = t.x + this.size * (l.p[0] * c + l.p[2] * s) + l.offX; l.z = t.z + this.size * (l.p[2] * c - l.p[0] * s) + l.offZ;
+        l.y = t.floor(l.x, l.z, t.y); l.over = false;
+      }
+      if (this.v < HOLD_MPS) onTheEdge(legs[0], legs[1], t.y, t.floor);
+    }
     for (const l of legs) {
       let want = 0, rises = 0, leans = 0;
       if (land && t.floor) {
-        const x = t.x + this.size * (l.p[0] * c + l.p[2] * s) + l.offX, z = t.z + this.size * (l.p[2] * c - l.p[0] * s) + l.offZ, y = t.floor(x, z, t.y);
+        const { x, z, y } = l;
         if (y !== null && Number.isFinite(y)) {
           want = Math.max(-0.5, Math.min(0.5, (y - t.y) / this.size));
-          rises = slope((t.floor(x + s * TOE_M, z + c * TOE_M, t.y) ?? y) - y); leans = slope((t.floor(x + c * TOE_M, z - s * TOE_M, t.y) ?? y) - y);
+          if (!l.over) { rises = slope((t.floor(x + s * TOE_M, z + c * TOE_M, t.y) ?? y) - y); leans = slope((t.floor(x + c * TOE_M, z - s * TOE_M, t.y) ?? y) - y); }
         }
       }
       l.lift += (want - l.lift) * (1 - Math.exp(-dt * 22));
@@ -350,13 +364,21 @@ export class LivingBody extends BodyMotion {
     let hip = q[P + 1];
     for (const l of legs) {
       const x = t.x + this.size * (l.p[0] * c + l.p[2] * s), z = t.z + this.size * (l.p[2] * c - l.p[0] * s);
-      const down = afoot && this.v < HOLD_MPS && l.p[1] < l.rest + SOLE_M;
+      const down = afoot && this.v < HOLD_MPS && l.p[1] < l.rest + SOLE_M && l.shift <= 0;
       if (down && !l.down) { l.lockX = x + l.offX; l.lockZ = z + l.offZ; }
       l.down = down && Math.hypot(l.lockX - x, l.lockZ - z) < SLIP_M * this.size;
-      if (l.down) { l.offX = l.lockX - x; l.offZ = l.lockZ - z; } else { const e = Math.exp(-dt * 13); l.offX *= e; l.offZ *= e; if (Math.abs(l.offX) + Math.abs(l.offZ) < 1e-3) l.offX = l.offZ = 0; }
+      if (l.down) { l.offX = l.lockX - x; l.offZ = l.lockZ - z; } else if (l.shift > 0) {
+        const u = Math.min(1, dt / l.shift), k = l.shift / SHIFT_S, left = (v: number) => v * v * (3 - 2 * v);
+        const e = u < 1 ? left(k - dt / SHIFT_S) / left(k) : 0;
+        l.offX *= e; l.offZ *= e;
+      } else { const e = Math.exp(-dt * 13); l.offX *= e; l.offZ *= e; if (Math.abs(l.offX) + Math.abs(l.offZ) < 1e-3) l.offX = l.offZ = 0; }
+      // Where a landing or a stop left it standing wide, it brings that foot in with a small step, one foot at a time.
+      l.wide = l.down && this.v < 0.1 && Math.hypot(l.offX, l.offZ) > WIDE_M * this.size ? l.wide + dt : 0;
+      if (l.shift > 0) l.shift = afoot ? Math.max(0, l.shift - dt) : 0;
+      else if (l.wide > WIDE_S && legs.every((o) => o.shift <= 0)) { l.shift = SHIFT_S; l.wide = 0; l.down = false; }
       const { to } = l;
       to[0] = l.p[0] + (l.offX * c - l.offZ * s) / this.size;
-      to[1] = l.p[1] + l.lift;
+      to[1] = l.p[1] + l.lift + (l.shift > 0 ? 0.07 * Math.sin((l.shift / SHIFT_S) * Math.PI) : 0);
       to[2] = l.p[2] + (l.offX * s + l.offZ * c) / this.size;
       // Legs apart, or a foot on lower ground, bring the hips down rather than lift the foot.
       if (!l.down) continue;
@@ -432,6 +454,15 @@ export class LivingBody extends BodyMotion {
 
 const f0 = (ahead: number, v: number): number => (v > 0 ? Math.max(0, ahead / v) : 0);
 /** A rise over a sole's length as a slope; a step's edge, or no ground there, is none. */
+/** One who stands with a foot over the edge of a paving or a step keeps it level with the other: the hips do not go down after it, as
+ *  they do on a hillside, which goes on falling between the two. */
+function onTheEdge(a: Leg, b: Leg, at: number, floor: NonNullable<Told['floor']>): void {
+  if (a.y === null || b.y === null) return;
+  const over = a.y < b.y ? a : b, on = over === a ? b : a, fall = on.y! - over.y!;
+  if (!(fall > 0.08 && Math.abs(on.y! - at) < 0.1)) return;
+  const mid = floor((a.x + b.x) / 2, (a.z + b.z) / 2, at);
+  if (mid !== null && Math.abs(on.y! - mid - fall / 2) > fall * 0.3) { over.y = on.y; over.over = true; }
+}
 const slope = (up: number): number => (Math.abs(up) < STEEP * TOE_M ? up / TOE_M : 0);
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const angle = (cos: number): number => Math.acos(Math.max(-1, Math.min(1, cos)));

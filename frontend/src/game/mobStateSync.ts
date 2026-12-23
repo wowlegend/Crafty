@@ -93,6 +93,7 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
     moveTimer: e.moveTimer,
     wanderRoll: e.wanderRoll || 0,
     prey: e.prey ?? 0,
+    lure: (e.lureUntil ?? 0) > now && e.lureAt ? { x: e.lureAt.x, y: e.lureAt.y, z: e.lureAt.z } : null, // MAIN-thread-owned (powers, Decoy)
     act: e.act || '',
     actPhase: e.actPhase || '',
     actAt: e.actAt || 0,

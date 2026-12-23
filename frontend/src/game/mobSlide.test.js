@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { slideMob, stepSlides, tossHeight, heft } from './mobSlide.js';
+import { slams, slideMob, stepSlides, tossHeight, heft } from './mobSlide.js';
 import { freezeMob, isFrozen, shatter } from './frost.js';
 
 const mob = (type, extra) => ({ id: 1, type, health: 100, maxHealth: 100, position: { x: 0, y: 1, z: 0 }, ...extra });
@@ -30,6 +30,18 @@ describe('a blow throws a monster', () => {
     slideMob(e, 0, -1, 3, 0);
     run(e, 1 / 60, (_x, z) => (z < -1 ? 6 : 0.5));
     expect(e.position.z).toBeGreaterThan(-1.2);
+  });
+
+  it('against a wall once, with what it had left to go, and never for a nudge', () => {
+    const heard = [], floor = (_x, z) => (z < -1 ? 6 : 0.5);
+    slams.hear = (e, left, way) => { heard.push([e.id, left > 0.55, Math.round(way.z)]); };
+    const e = mob('zombie');
+    slideMob(e, 0, -1, 3, 0); run(e, 1 / 60, floor);
+    expect(heard).toEqual([[1, true, -1]]);
+    slideMob(e, 0, -1, 0.3, 0); run(e, 1 / 60, floor);
+    slideMob(mob('zombie'), 0, 1, 3, 0);
+    expect(heard).toHaveLength(1);
+    slams.hear = null;
   });
 
   it('into the air and down again when the blow lifts', () => {

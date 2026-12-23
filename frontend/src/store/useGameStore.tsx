@@ -38,6 +38,7 @@ import { playerPoint } from '../game/playerPoint.ts';
 import { hurtStopMs } from '../game/hurtFeel.ts';
 import { stackHitstop } from '../game/hitstop.ts';
 import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.ts';
+import { STARTING_BAG } from '../game/startingBag.ts';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.ts';
 import { voxelIndex } from '../world/chunkLayout.ts';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.ts';
@@ -862,12 +863,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
     // reachable, not gifted) and a modest 2+1 potion safety net. Better blades are reforged at Mara's Forge
     // (game/forge.js); diamond and gold ore are mined. Locked by tests/store/startingLoadout.test.js.
     inventory: {
-        blocks: {
-            grass: 32, dirt: 32, stone: 16, wood: 16, glass: 8, sand: 16,
-            coal: 8, iron: 4,
-            'Stone Sword': 1,
-            'Health Potion': 2, 'Mana Potion': 1,
-        },
+        blocks: { ...STARTING_BAG },
         tools: { shovel: 1, axe: 1, sword: 1 },
         magic: {}
     },
@@ -1171,7 +1167,10 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
 
         // Apply Armor Damage Mitigation
         const effective = state.getEffectiveAttributes();
-        const finalDamage = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
+        const wound = mitigateDamage(effective, amount * glassTaken(state) * formHide(state.beastFormActive ? state.activeBeastForm : null));
+        const finalDamage = wound > 0 ? GameMethods.powers?.bears(wound) ?? wound : wound;
+        // All of it met the shield (powers/ward.ts).
+        if (wound > 0 && finalDamage <= 0) { set({ damageLockouts: { ...lockouts, [key]: now } }); return; }
 
         if (import.meta.env.DEV) {
             const armor = effective.armor || 0;

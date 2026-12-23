@@ -9,12 +9,13 @@ import { dash, hang } from '../bodies.ts';
 import { woken } from '../build.ts';
 import { MANA, bladeHolds, emptyBlade, feed, lightBlade } from '../caster.ts';
 import { breakIt, grow, lightUp, nearest, woundDragon, world } from '../deeds.ts';
-import type { Cast, Element } from '../elements.ts';
+import type { Cast, Element, Tint } from '../elements.ts';
 import { eye } from '../eye.ts';
 import { QUICK, floorAt } from '../spells.ts';
 import { flights, later, lay, show } from '../stage.ts';
 import { S, me, shake, type Blow, type Deed } from './kit.ts';
 import type { Place } from '../runes.ts';
+import { drink } from '../ward.ts';
 import { pounds, slash, sound } from '../weight.ts';
 
 // ---- up, and down again
@@ -58,13 +59,14 @@ function slamDown() {
 const sheath: { el: Cast | null; left: number } = { el: null, left: 0 };
 
 // ---- the great blade
-export const great: { el: Cast | null; at: number; dir: THREE.Vector3; side: 1 | -1 } = { el: null, at: 0, dir: new THREE.Vector3(), side: 1 };
 export const GREAT_MS = 340, GREAT_M = 8;
+/** `reach` metres long, `over` the player's middle. */
+export const great: { el: Tint | null; at: number; dir: THREE.Vector3; side: 1 | -1; reach: number; over: number } = { el: null, at: 0, dir: new THREE.Vector3(), side: 1, reach: GREAT_M, over: 0 };
 /** One huge weapon of the element, all the way across. */
 export function swingGreat(el: Cast, n: number) {
   const b = me();
   if (!b) return;
-  Object.assign(great, { el, at: worldNow(), side: great.side === 1 ? -1 : 1 });
+  Object.assign(great, { el, at: worldNow(), side: great.side === 1 ? -1 : 1, reach: GREAT_M, over: 0 });
   const d0 = great.dir.set(eye.dir.x, 0, eye.dir.z).normalize();
   slash(3, b);
   let met = 0;
@@ -160,14 +162,14 @@ export const steel: Record<Place, Deed> = {
   },
   /** Return: what was parried goes back where it came from. */
   guard: {
-    parried(by, n) {
-      const b = me(), el = bladeHolds();
-      if (!b || !by) return;
-      const x = by.position.x - b.x, z = by.position.z - b.z, d = Math.hypot(x, z) || 1;
+    parried(by, n, from) {
+      const b = me(), el = bladeHolds(), to = by?.position ?? from;
+      if (!b || !to) return;
+      const x = to.x - b.x, z = to.z - b.z, d = Math.hypot(x, z) || 1;
       flights.push({ kind: 'crescent', el: el ?? 'steel', x: b.x, y: b.y + 0.2, z: b.z, vx: (x / d) * 26, vy: 0, vz: (z / d) * 26, born: worldNow(), life: 750, r: 1.5 + 0.25 * n, hit: new Set(), worth: 1 + 0.4 * n, by: 'player', size: 1, tilt: 1.3 });
       slash(2, b);
     },
   },
-  /** Thirst: a kill heals. */
-  kill: { killed(_e, n) { S().healPlayer?.(Math.round(S().maxHealth * (0.03 + 0.025 * n))); } },
+  /** Thirst: a kill heals, and what is too much becomes a shield. */
+  kill: { killed(_e, n) { drink(Math.round(S().maxHealth * (0.03 + 0.025 * n))); } },
 };

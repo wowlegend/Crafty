@@ -29,6 +29,8 @@ export interface BeastForm extends CapsuleSize {
   readonly id: 'comet' | 'bull' | 'hawk' | 'golem';
   readonly damageMult: number;
   readonly cooldownMult: number;
+  /** From the press to the blow, ms: a horn or a fist of stone has a way to come. */
+  readonly landMs: number;
   /** The share of a blow it still feels. */
   readonly hide: number;
   readonly moveMult: number;
@@ -45,10 +47,10 @@ export const BASE_CAPSULE: CapsuleSize = { halfHeight: 0.5, radius: 0.4 };
 // element -> collider mass-shape (id/halfHeight/radius) + M5 combat (damageMult/cooldownMult) +
 // M5 locomotion (moveMult/gravityMult/jumpMult). Distinct per axis = the two-axis sampler-trap defense.
 export const BEAST_FORMS: Readonly<Record<Element, BeastForm>> = {
-  fire:      { id: 'comet', halfHeight: 0.42, radius: 0.30, damageMult: 1.30, cooldownMult: 0.55, hide: 0.75, moveMult: 1.40, gravityMult: 1.00, jumpMult: 1.05 },
-  ice:       { id: 'bull',  halfHeight: 0.45, radius: 0.62, damageMult: 2.20, cooldownMult: 1.30, hide: 0.50, moveMult: 0.70, gravityMult: 1.10, jumpMult: 0.80 },
-  lightning: { id: 'hawk',  halfHeight: 0.62, radius: 0.30, damageMult: 1.25, cooldownMult: 0.70, hide: 0.75, moveMult: 1.25, gravityMult: 0.55, jumpMult: 1.50 },
-  arcane:    { id: 'golem', halfHeight: 0.70, radius: 0.50, damageMult: 2.40, cooldownMult: 1.40, hide: 0.40, moveMult: 0.60, gravityMult: 1.20, jumpMult: 0.70 },
+  fire:      { id: 'comet', halfHeight: 0.42, radius: 0.30, damageMult: 1.30, cooldownMult: 0.55, landMs: 0, hide: 0.75, moveMult: 1.40, gravityMult: 1.00, jumpMult: 1.05 },
+  ice:       { id: 'bull',  halfHeight: 0.45, radius: 0.62, damageMult: 2.20, cooldownMult: 1.30, landMs: 130, hide: 0.50, moveMult: 0.70, gravityMult: 1.10, jumpMult: 0.80 },
+  lightning: { id: 'hawk',  halfHeight: 0.62, radius: 0.30, damageMult: 1.25, cooldownMult: 0.70, landMs: 0, hide: 0.75, moveMult: 1.25, gravityMult: 0.55, jumpMult: 1.50 },
+  arcane:    { id: 'golem', halfHeight: 0.70, radius: 0.50, damageMult: 2.40, cooldownMult: 1.40, landMs: 130, hide: 0.40, moveMult: 0.60, gravityMult: 1.20, jumpMult: 0.70 },
 };
 
 /** getBeastForm(element) -> the form object, or null for an unknown/missing element. */

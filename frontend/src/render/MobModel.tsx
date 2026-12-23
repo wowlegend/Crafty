@@ -120,12 +120,21 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     return () => clearInterval(interval);
   }, [entity.position, entity.type]);
 
+  const sizeRef = useRef<THREE.Group>(null), sized = useRef(entity.missionSize || 1);
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // the whole model holds through a hitstop (R2.6)
     // The windup telegraph and the leg cycle read the WORLD clock — the worker stamps windupUntil in it (R2.7).
     // The hit flash and the death dissolve stay on the wall clock: they are stamped by it, and the flash IS the impact.
     const wnow = worldNow();
     if (!groupRef.current) return;
+    // One that grows, or shrinks back (powers/hearts.ts), does it in a breath.
+    const size = entity.missionSize || 1;
+    if (sizeRef.current && sized.current !== size) {
+      sized.current += (size - sized.current) * (1 - Math.exp(-delta * 9));
+      if (Math.abs(size - sized.current) < 0.01) sized.current = size;
+      sizeRef.current.scale.setScalar(sized.current);
+      sizeRef.current.position.y = (sized.current - 1) / 2;
+    }
 
     // 1. Sync position/rotation from the ECS entity (No React State!). The AI worker ticks at
     // 15Hz now (see AIWorkerSystem) — this exponential damp is what turns 15Hz authority updates
@@ -298,7 +307,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
     <group ref={groupRef} name="mob" userData={{ entity }} position={[entity.position.x, entity.position.y, entity.position.z]} rotation={[0, entity.rotation, 0]}>
       {/* A giant of its kind (missionSize) grows from its feet, half a metre under the mob's own point. */}
-      <group scale={entity.missionSize || 1} position={[0, ((entity.missionSize || 1) - 1) / 2, 0]}>
+      <group ref={sizeRef} scale={entity.missionSize || 1} position={[0, ((entity.missionSize || 1) - 1) / 2, 0]}>
       <group ref={modelRef}><group {...rankStature(entity.elite)}>
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
         {entity.missionBody ? null : (<>
