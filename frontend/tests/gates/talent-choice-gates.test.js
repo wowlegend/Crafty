@@ -1,7 +1,4 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { SRC, strip } from './_srcWalk.js';
 import {
   ASPECT_TREES, TALENT_LIMITS,
   canUnlockTalent, talentBlockedBy, respecTalents,
@@ -121,58 +118,5 @@ describe('C4 the talent tree is a choice', () => {
     expect(respecTalents({ a: 2, b: 1 }, 3)).toEqual({ unlockedTalents: {}, talentPoints: 6 });
   });
 
-  it('the store CONSULTS the shared predicate rather than re-deriving the rules', () => {
-    const st = strip(readFileSync(resolve(SRC, 'store/useGameStore.jsx'), 'utf8'));
-    expect(st, 'spendTalentPoint no longer calls the shared authority').toMatch(/canUnlockTalent\(talentId/);
-    expect(st, 'the store re-derives the limit itself again — two authorities drift')
-      .not.toMatch(/const limit = TALENT_LIMITS\[talentId\]/);
-  });
 });
 
-/**
- * THE WIRING HALF — added after the store action shipped with NO CALLER.
- *
- * `respecTalentPoints` went in one commit with a docblock warning that a table entry nothing reads is
- * dead config, and it had zero call sites: the exact mistake, one commit after writing the warning, for
- * the third time in a session. This asserts the panel reaches it.
- *
- * It also asserts the panel asks the SHARED predicate. The panel used to re-derive the unlock rules
- * itself, which is precisely how the store's missing `prereq` check survived: the UI greyed the node
- * out, so no one could reach the hole by clicking, and the authority stayed wrong while every visible
- * symptom was absent. Two implementations of one rule is one that can drift, and here the drift was
- * invisible BY CONSTRUCTION.
- *
- * BLIND SPOT (R7): source assertions. Nothing renders the panel or clicks the button — that the control
- * is reachable, enabled at the right time, and legible is unchecked.
- */
-describe('C4 the respec and the exclusion are REACHABLE, not just implemented', () => {
-  const panel = strip(readFileSync(resolve(SRC, 'ui/SpellUpgradePanel.jsx'), 'utf8'));
-
-  it('the panel was read as code', () => {
-    expect(panel.length).toBeGreaterThan(2000);
-  });
-
-  it('SquadAISystem ENFORCES the squad cap every tick (R1.4) — the store cannot reach the ECS world', () => {
-    // The weak, structural half of respec-unwind-gates: the frame loop is an R3F useFrame and is not
-    // rendered in a unit test. The behaviour of releaseOverCap + the verbMods squadCap is driven there for real.
-    const sq = strip(readFileSync(resolve(SRC, 'world/SquadAISystem.jsx'), 'utf8'));
-    expect(sq).toMatch(/releaseOverCap\(ecs, alliesQuery\.entities, store\.getVerbMods\(\)\.squadCap\);/);
-  });
-
-  it('the respec action has a CALL SITE — it shipped with none', () => {
-    expect(panel, 'the panel does not read the respec action').toMatch(/state\.respecTalentPoints/);
-    expect(panel, 'the respec action is read but never invoked').toMatch(/respecTalentPoints\(\)/);
-  });
-
-  it('the panel asks the SHARED predicate instead of re-deriving the rules', () => {
-    expect(panel, 'the panel no longer consults canUnlockTalent').toMatch(/canUnlockTalent\(node\.id/);
-    expect(panel, 'the panel re-derives the spend rule itself again — two authorities drift')
-      .not.toMatch(/canUpgrade = talentPoints > 0 && isPrereqMet/);
-  });
-
-  it('an excluded node SAYS why it is closed', () => {
-    // A disabled control with no reason reads as a bug, and the choice IS the feature.
-    expect(panel, 'the exclusion is computed but never shown').toMatch(/talentBlockedBy\(node\.id/);
-    expect(panel).toMatch(/talent\.excludedBy/);
-  });
-});

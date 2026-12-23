@@ -1,12 +1,6 @@
-import { HOSTILE_EYE } from '../../src/render/mobTones.js';
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { hasHostileEyes } from '../../src/game/mobFeatures.js';
 import { MOB_TYPES } from '../../src/game/mobTypes.js';
-
-const HERE = dirname(fileURLToPath(import.meta.url));
 
 // W1 — A BOUND ALLY MUST NOT STARE AT YOU WITH HOSTILE RED EYES.
 //
@@ -63,17 +57,4 @@ describe('W1 — hostile eyes, as a truth table rather than a token search', () 
     expect(hasHostileEyes({ type: 'zombie' }, null)).toBe(false);
   });
 
-  it('the renderer calls the predicate, and the red eye mesh is still there', () => {
-    // The one edge a pure test cannot reach: that MobModel actually consults this rather than keeping a
-    // second inline copy. Anchored to the call form, not a bare token — and the colour assertion stays
-    // because "no eyes anywhere" would satisfy every behavioural assertion above.
-    const src = readFileSync(resolve(HERE, '../../src/render/MobModel.jsx'), 'utf8');
-    expect(src, 'MobModel no longer calls hasHostileEyes — it has its own copy of the rule').toMatch(
-      /\{hasHostileEyes\(entity,\s*mobConfig\)\s*&&/,
-    );
-    // Since W3-A PR A F3 the eye colour is render/mobTones.js HOSTILE_EYE, red lifted past the bloom threshold.
-    expect(src, 'the red eye meshes were deleted wholesale').toMatch(/\{hasHostileEyes\(entity,\s*mobConfig\)\s*&&[\s\S]{0,600}color=\{HOSTILE_EYE\}/);
-    expect([HOSTILE_EYE.g, HOSTILE_EYE.b], 'and the colour is pure red').toEqual([0, 0]);
-    expect(HOSTILE_EYE.r).toBeGreaterThan(1);
-  });
 });

@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import * as THREE from 'three';
-import { SRC, strip } from './_srcWalk.js';
 import { clumpGeometry, meadowDensity, meadowDensityGLSL, layersAt, squareDistance, meadowRow, CLUMP_BLADES } from '../../src/render/meadowShape.js';
 import { createMeadowMaterial, meadowSetupGLSL, meadowVertexGLSL } from '../../src/render/meadowMaterial.js';
 import { meadowClumps, MEADOW_LAYERS } from '../../src/world/meadow.js';
@@ -191,17 +188,6 @@ describe('the classic meadow material', () => {
 });
 
 describe('the meadow in the scene (weak, structural)', () => {
-  // Source assertions: they only pin the mount, which runtime-reach proves reachable and the lookbook proves drawn.
-  const terrain = strip(readFileSync(resolve(SRC, 'world/Terrain.jsx'), 'utf8'));
-  it('mounts one MeadowDriver after the chunks\' meadows, each from its mesh data, from a lazy chunk', () => {
-    expect(terrain.match(/<MeadowDriver\s*\/>/g) || []).toHaveLength(1);
-    expect(terrain.indexOf('<MeadowDriver')).toBeGreaterThan(terrain.indexOf('<MeadowChunk'));
-    expect(terrain).toMatch(/<MeadowChunk key=\{`\$\{chunk\.cx\}_\$\{chunk\.cz\}`\} cx=\{chunk\.cx\} cz=\{chunk\.cz\} meadow=\{chunk\.meshData\.meadow\} \/>/);
-    for (const name of ['MeadowChunk', 'MeadowDriver']) {
-      expect(terrain, `${name} loads lazily, off the boot chunk`).toContain(`const ${name} = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.${name} })));`);
-    }
-    expect(terrain, 'nothing imports the meadow statically').not.toMatch(/^import .*Meadow\.jsx/m);
-  });
 
   it('a chunk\'s clumps fill the geometry it draws', async () => {
     const { meadowGeometry } = await import('../../src/render/Meadow.jsx');

@@ -6,11 +6,12 @@ name: First Night, awaiting beats
 # its piece of a beat (N5's siege in beat b) proved it nowhere but in a session with a browser, and the cloud session
 # has none. NOT A REQUIRED CHECK: `ci ok` (ci.yml) does not need it; a red here is the unit's work to finish, read in the
 # run's log (each beat prints the reds it recorded).
-# By hand and once a day: its three macOS jobs are three of the account's five macOS runners. A session tuning the night
-# starts it on its branch: gh api -X POST repos/wowlegend/crafty/actions/workflows/first-night-awaiting.yml/dispatches -f ref=<branch>
+# Once a day, and on a PR given the `first-night` label: its three macOS jobs are three of the account's five macOS runners.
 on:
   schedule:
     - cron: '40 9 * * *'
+  pull_request:
+    types: [labeled, synchronize]
   workflow_dispatch:
 
 permissions:
@@ -26,6 +27,7 @@ defaults:
 
 jobs:
   first-night:
+    if: &asked github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'first-night')
     name: first night (awaiting beats)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -70,6 +72,7 @@ jobs:
   # day where the take on 0019c45f, one siege change later, met seven, so a verdict reads both takes, never one.
   # Each take plays its own fixed seed (src/game/simRandom.js), so take 1 on two heads meets the same rolls.
   played:
+    if: *asked
     name: first night (played, J1 take ${{ matrix.take }})
     runs-on: macos-26
     timeout-minutes: 30
@@ -148,6 +151,7 @@ jobs:
   # on software GL (ubuntu, --allow-software) the day clock reached 172 of 600 in 560 s of play and a hound killed the
   # bot four times at the Hearth between its slow ticks, so no economy field was ever reached (E1 on afff99c4).
   economy:
+    if: *asked
     name: first night economy (E1)
     runs-on: macos-26
     timeout-minutes: 40

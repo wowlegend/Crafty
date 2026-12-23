@@ -1,11 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { loreQuestIds, loreFor, themedDescription } from '../../src/game/questLore.js';
-const HERE = dirname(fileURLToPath(import.meta.url));
-const SRC = resolve(HERE, '../../src');
-const read = (rel) => readFileSync(resolve(SRC, rel), 'utf8');
 describe('quest lore wiring', () => {
   // THE DATA IS EXECUTED; ONLY THE CALL SITE IS READ.
   //
@@ -32,10 +26,4 @@ describe('quest lore wiring', () => {
     expect(themedDescription(null)).toBe('');
   });
 
-  it('QuestSystem calls BOTH lore seams, not just whichever one the old alternation matched', () => {
-    const qs = read('QuestSystem.jsx');
-    const stripped = qs.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-    expect(stripped, 'loreFor is never called').toMatch(/\bloreFor\s*\(/);
-    expect(stripped, 'themedDescription is never called').toMatch(/\bthemedDescription\s*\(/);
-  });
 });

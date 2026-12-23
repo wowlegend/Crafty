@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CASCADE_SPLITS, CASCADE_COUNT, cascadeData, writeBreaks, cascadeWidth, cascadeTexelsPerMetre } from './sunCascades.js';
+import { CASCADE_SPLITS, CASCADE_COUNT, cascadeData, writeBreaks, cascadeWidth, cascadeTexelsPerMetre, disposeCascades } from './sunCascades.js';
 import { TIERS } from './quality.js';
 
 // The one map these cascades replace under WebGPU: shadowMapSize over the loaded square, (renderDistance + 0.5) x 32 m.
@@ -53,5 +53,13 @@ describe('the sun cascades', () => {
   it('size a slice the way CSMShadowNode does: the far plane diagonal for a slice from the eye', () => {
     const t = Math.tan((75 * Math.PI) / 360);
     expect(cascadeWidth(0, 10)).toBeCloseTo(2 * Math.hypot(10 * t * 16 / 9, 10 * t), 6);
+  });
+
+  it('free every cascade light\'s shadow map with the node, so stepping onto high and off grows no GPU textures', () => {
+    const disposed = [];
+    const light = (n) => ({ shadow: { dispose: () => disposed.push(n) } });
+    const node = { lights: [light('near'), light('mid'), light('far')], dispose: () => disposed.push('node') };
+    disposeCascades(node);
+    expect(disposed).toEqual(['near', 'mid', 'far', 'node']);
   });
 });

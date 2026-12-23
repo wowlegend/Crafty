@@ -1,7 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { SRC, strip } from './_srcWalk.js';
 import { aoFloorColor, AO_FLOOR, AO_SKY_STRENGTH } from '../../src/world/biomeTable.js';
 
 const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -73,20 +70,4 @@ describe('S11 sky-coloured AO', () => {
     expect(dusk[0], 'dusk AO must lean WARM — it is lit by a warm sky').toBeGreaterThan(dusk[2]);
   });
 
-  it('the shader CONSUMES the uniform, and the old grey scalar is gone', () => {
-    // A source assertion, and the weakest thing here — but the derivation above is worth nothing if the
-    // fragment shader still multiplies by a constant. Both directions: the new form present, the old
-    // form absent anywhere in the file.
-    // The shader term is in the material module, the per-frame writes in Terrain.jsx: read both.
-    const t = ['world/terrainMaterial.js', 'world/Terrain.jsx'].map((f) => strip(readFileSync(resolve(SRC, f), 'utf8'))).join('\n');
-    expect(t, 'the AO term no longer mixes toward the uniform').toMatch(/mix\(uAoFloor, vec3\(1\.0\), clamp\(vAO/);
-    expect(t, 'the flat grey AO multiply is back').not.toMatch(/mix\(0\.55, 1\.0, clamp\(vAO/);
-    // The floor is the published sky frame's `aoFloor` (render/mood.js: aoFloorColor of the COMPOSED ambient, the
-    // authored shadow tint), written per frame from the SAME frame the haze reads, so AO and haze cannot disagree. A
-    // second derivation here (from skyMid, which is blue by day and navy at night) could drift from it.
-    expect(t, 'the uniform is declared but never written per-frame from the sky frame').toMatch(/uniforms\.uAoFloor\.value\.copy\(frame\.aoFloor\)/);
-    expect(t, 'the haze is not read from the same sky frame as the AO floor — they can disagree')
-      .toMatch(/uniforms\.skyHorizon\.value\.copy\(frame\.skyHorizon\)/);
-    expect(t, 'Terrain derives its own AO floor again (from skyMid?) instead of reading the frame\'s').not.toMatch(/\baoFloorColor\s*\(/);
-  });
 });

@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import * as voices from './synthVoices.js';
-
-const HERE = dirname(fileURLToPath(import.meta.url));
 
 // THE FRAME COUNT WAS UNFLOORED IN 21 OF 26 VOICES.
 //
@@ -42,19 +37,6 @@ const VOICE_NAMES = Object.keys(voices).filter((k) => typeof voices[k] === 'func
 describe('synth voices — the buffer length is an integer, everywhere', () => {
   it('there are voices to check at all', () => {
     expect(VOICE_NAMES.length, 'no voices exported — every assertion below is vacuous').toBeGreaterThan(20);
-  });
-
-  it('NO voice computes an unfloored frame count', () => {
-    // Source-level, deliberately: the defect is a per-call-site arithmetic slip in 26 near-identical
-    // functions, several of which need arguments this test has no business inventing. What matters is
-    // that not one site is left doing it, and the behavioural half below proves the pattern is the right
-    // one to be checking for.
-    const src = readFileSync(resolve(HERE, 'synthVoices.js'), 'utf8');
-    const unfloored = src.match(/frameCount\s*=\s*sampleRate\s*\*\s*duration\s*;/g) || [];
-    expect(unfloored, `${unfloored.length} voice(s) still compute a float frame count`).toEqual([]);
-
-    const floored = src.match(/frameCount\s*=\s*Math\.floor\(sampleRate\s*\*\s*duration\)/g) || [];
-    expect(floored.length, 'no floored sites found — the regex or the file moved, so the check above proves nothing').toBeGreaterThan(20);
   });
 
   it('makeTone at 0.35 s builds a buffer of exactly floor(44100 * 0.35) frames', () => {

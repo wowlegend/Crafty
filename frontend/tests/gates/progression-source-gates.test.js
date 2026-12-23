@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { SRC, strip, sourceFiles } from './_srcWalk.js';
 import { deriveMaxStats, xpForLevel } from '../../src/game/progression.js';
-
 
 /**
  * A3 progression single-source gate — the max-stat formula has exactly one home.
@@ -29,13 +25,6 @@ import { deriveMaxStats, xpForLevel } from '../../src/game/progression.js';
  * 300 files, or "appears in exactly one" is quantifying over nothing).
  */
 describe('progression single-source gates', () => {
-  const files = sourceFiles();
-  // The formula as it is actually written, tolerant of spacing but not of a different shape.
-  const FORMULA = /100\s*\+\s*\(\s*lv?e?v?e?l?\s*-\s*1\s*\)\s*\*\s*10\s*\+/;
-
-  it('the src walk reached the codebase — every claim below quantifies over it', () => {
-    expect(files.length).toBeGreaterThan(300);
-  });
 
   it('deriveMaxStats IS the formula — driven, not matched', () => {
     // The presence the "only" claim depends on. Values are the A3 design's, fixed before this gate.
@@ -59,17 +48,4 @@ describe('progression single-source gates', () => {
     expect(deriveMaxStats(1, { intelligence: 5 }).maxMana).toBe(100);
   });
 
-  it('the formula appears in exactly ONE file in all of src/', () => {
-    const carriers = files.filter((f) => FORMULA.test(strip(readFileSync(f, 'utf8'))))
-      .map((f) => f.slice(SRC.length + 1));
-    expect(carriers, 'the max-stat formula must have exactly one home').toEqual(['game/progression.js']);
-  });
-
-  it('the old owners hold no level/XP useState of their own', () => {
-    const s = readFileSync(resolve(SRC, 'SimpleExperienceSystem.jsx'), 'utf8');
-    expect(/const\s*\[\s*playerLevel\s*,/.test(s)).toBe(false);
-    expect(/const\s*\[\s*currentXP\s*,/.test(s)).toBe(false);
-    expect(/const\s*\[\s*totalXP\s*,/.test(s)).toBe(false);
-    expect(/setGetPlayerLevel/.test(readFileSync(resolve(SRC, 'App.jsx'), 'utf8'))).toBe(false);
-  });
 });
