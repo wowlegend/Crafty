@@ -59,7 +59,7 @@ vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () 
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
-const { Player } = await import('../../src/Components.jsx');
+const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { buildSaveData } = await import('../../src/game/saveSchema.js');
 const { BASE_CAPSULE, BEAST_FORMS } = await import('../../src/game/beasts.js');
