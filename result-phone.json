@@ -1,0 +1,120 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 5.584900000000023,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-phone.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Stormcaller"
+   },
+   "game": 50.226,
+   "real": 10.6315,
+   "did": {
+    "steps": 1522,
+    "swings": 27,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 327
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-phone.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 19,
+      "crowd": 9,
+      "run": {
+       "page": 354,
+       "card": 707,
+       "cardMost": 714
+      },
+      "dawn": {
+       "page": 355,
+       "card": 707,
+       "cardMost": 714
+      }
+     },
+     {
+      "minutes": 14,
+      "crowd": 1,
+      "run": {
+       "page": 349,
+       "card": 726,
+       "cardMost": 734
+      },
+      "dawn": {
+       "page": 358,
+       "card": 727,
+       "cardMost": 734
+      }
+     },
+     {
+      "minutes": 20,
+      "crowd": 22,
+      "run": {
+       "page": 367,
+       "card": 736,
+       "cardMost": 736
+      },
+      "dawn": {
+       "page": 353,
+       "card": 746,
+       "cardMost": 746
+      }
+     }
+    ],
+    "most": 746,
+    "mobs": 13
+   },
+   "game": 3204.267,
+   "real": 588.3863,
+   "did": {
+    "steps": 97099,
+    "swings": 757,
+    "casts": 163,
+    "dodges": 236,
+    "heavies": 10,
+    "roars": 27,
+    "jumps": 282,
+    "falls": 2,
+    "metres": 22955
+   },
+   "said": [
+    "323s walking to corner 2 (117, 202) took over 150 s | {\"at\":[69.8,28,685.6],\"health\":\"245/295\",\"alive\":true,\"level\":5,\"coins\"",
+    "501s walking to corner 3 (-113, 202) took over 150 s | {\"at\":[102.2,43.1,143.5],\"health\":\"315/315\",\"alive\":true,\"level\":6,\"co",
+    "923s walking to corner 6 (117, -197) took over 150 s | {\"at\":[101.9,43.6,-77.1],\"health\":\"335/335\",\"alive\":true,\"level\":7,\"co",
+    "1035s fell: {\"at\":[101.9,43.6,-77.1],\"health\":\"0/355\",\"alive\":false,\"level\":8,\"coins\":459,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 0.5 m\",\"zombie 3.4 m\",\"moss_brute 3.9 m\",\"emberhusk 5.9 m\"],\"panel\":[]}",
+    "1422s walking to corner 1 (232, 2) took over 150 s | {\"at\":[813.4,62.2,33.6],\"health\":\"355/355\",\"alive\":true,\"level\":8,\"coins\"",
+    "2031s walking to corner 6 (117, -197) took over 150 s | {\"at\":[-219,29,133.9],\"health\":\"395/395\",\"alive\":true,\"level\":10,\"coin",
+    "2413s walking to corner 2 (117, 202) took over 150 s | {\"at\":[74.2,47.9,106.5],\"health\":\"123/395\",\"alive\":true,\"level\":10,\"coi",
+    "3166s fell: {\"at\":[32.9,55.7,-8.8],\"health\":\"0/415\",\"alive\":false,\"level\":11,\"coins\":1638,\"day\":false,\"night\":8,\"story\":{\"index\":0,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 3.5 m\",\"zombie 4.4 m\",\"zombie 4.4 m\",\"zombie 5.4 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long-haul-phone.jpg"
+  }
+ ],
+ "turned": []
+}
