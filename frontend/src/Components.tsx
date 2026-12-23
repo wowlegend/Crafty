@@ -45,7 +45,7 @@ import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal } f
 import { weaponMoves, SWORD_MOVES } from './game/weapons.ts';
 import { landStrike, landNova, blowsOf } from './arms/strike.ts';
 import { deeds, noteSwing } from './game/playerDeeds.ts';
-import { FIGHT_ON, playerFight } from './fight/playerFight.ts';
+import { playerFight } from './fight/playerFight.ts';
 import { Follow } from './fight/follow.ts';
 import { padPlay } from './input/gamepad.ts';
 import { padHeld } from './input/pad.ts';
@@ -2039,7 +2039,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
           Each now asserts an untransformed parent at dev time via sceneSpace.js, so re-parenting either
           of them back under a moving node says so out loud instead of silently offsetting the render. */}
       <PanelBoundary><Suspense fallback={null}><HurlSystem /><SnareTetherSystem /></Suspense></PanelBoundary>
-      {FIGHT_ON && !inCapture && <PanelBoundary><Suspense fallback={null}><FightHero body={rigidBodyRef} wallAt={wallAt} /></Suspense></PanelBoundary>}
+      {!inCapture && <PanelBoundary><Suspense fallback={null}><FightHero body={rigidBodyRef} wallAt={wallAt} /></Suspense></PanelBoundary>}
       <TravelSlot part="air" />
       <FishingSlot part="Air" />
       <primitive object={camera} />
