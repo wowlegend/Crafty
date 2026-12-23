@@ -61,7 +61,7 @@ export function TitleScreen({ onPlay, onOpen }) {
   const list = useRef(null);
   const onKeyDown = useCallback((e) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (!step) return;
+    if (!step || useGameStore.getState().panelCovering) return; // a page over the title has the arrows, to scroll and to turn its dials
     e.preventDefault();
     const items = [...list.current.querySelectorAll('button')];
     const at = items.indexOf(document.activeElement);

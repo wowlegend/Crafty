@@ -53,3 +53,18 @@ describe('graphics lost behind the title', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('the arrow keys on the title', () => {
+  it('walk its list, and leave a page that stands over it to scroll and to turn its own dials', () => {
+    mount();
+    const walk = () => fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+    walk();
+    const first = document.activeElement;
+    expect(first?.closest('[data-testid=title-screen]'), 'the arrows no longer walk the title').toBeTruthy();
+    useGameStore.setState({ panelCovering: true });
+    try { walk(); } finally { useGameStore.setState({ panelCovering: false }); }
+    expect(document.activeElement).toBe(first);
+    walk();
+    expect(document.activeElement).not.toBe(first);
+  });
+});

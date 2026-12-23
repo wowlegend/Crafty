@@ -30,6 +30,7 @@ import { e2eDpr } from './devtest/e2eDpr.js';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
 import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
+import { DiaryKeeper } from './render/DiaryKeeper.tsx';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU } from './render/rendererBackend.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
@@ -374,6 +375,7 @@ export const GameScene = React.memo(function GameSceneRender({
             acts only on performance.regress(), and nothing in src calls it — it was mounted and never did anything. The
             dpr is the pixel budget's (render/pixelBudget.js), stepped by the tier. */}
         {import.meta.env.DEV && <FrameStall />}
+        {!isCaptureMode && <DiaryKeeper playing={pace.governor && governorSamples(pace, frameCap)} />}
         {/* FRAME CAP (render/FrameCap.jsx): paces the 'demand' loop the Canvas prop above switches on. */}
         <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud />
 

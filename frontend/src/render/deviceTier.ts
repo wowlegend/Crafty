@@ -55,7 +55,11 @@ function kept(storage: Storage | undefined): Kept | null {
 function keep(storage: Storage | undefined, v: Kept) {
   try { storage?.setItem(DEVICE_KEY, JSON.stringify(v)); } catch { /* a full or private store: measured again next time */ }
 }
-const own = (): Storage | undefined => { try { return window.localStorage; } catch { return undefined; } };
+/** This origin's storage, or undefined where the browser blocks it. */
+export const own = (): Storage | undefined => { try { return window.localStorage; } catch { return undefined; } };
+
+/** The card's measured speed, or null where none is kept. */
+export const cardSpeed = (storage = own()): number | null => kept(storage)?.speed ?? null;
 
 /** The tier to open on, and whether it was measured rather than guessed. */
 export function openingTier(storage = own(), now = Date.now(), screen = readScreen()): { tier: Tier; measured: boolean } {
