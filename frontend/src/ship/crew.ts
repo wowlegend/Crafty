@@ -55,7 +55,6 @@ export function mindTheWheel() {
 }
 
 interface Gun { yaw: number; pitch: number }
-interface Shot { at: number[]; v: number[]; left: number }
 const isTriple = (v: unknown): v is number[] => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && Math.abs(n) < 1e6);
 
 /** Join her to the session. `fly` puts a friend's shot in the air as a true one, which hurts and breaks: the leader's alone. */
