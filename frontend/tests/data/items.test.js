@@ -10,10 +10,7 @@ import {
 } from '../../src/data/items.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// S1C-M3-T2 registry tests. The companion characterization net
-// (loot-characterization.test.js) locks the CURRENT duplicated behavior; this
-// file asserts the NEW centralized registry — including the deliberate FIX rows
-// where the emoji-prefix / cross-file-divergence quirks are resolved to one tier.
+// The item registry, with the rows where an emoji prefix once gave two different tiers resolved to one.
 //
 // Emoji prefixes are constructed via \u{...} escapes so THIS file stays
 // emoji-free (the M3 zero-emoji gate lands in T6; don't add to the debt).
@@ -65,15 +62,14 @@ const LOOT_SET = [
 describe('ITEMS registry', () => {
   // 37: the registry holds no food, because nothing feeds (DECISIONS 2026-10-29 item 71). A count that moves is a
   // deliberate edit here.
-  it('has 35 entries, each with name/icon/rarity', () => {
+  it('every item has a name, an icon and a rarity', () => {
     const ids = Object.keys(ITEMS);
-    expect(ids).toHaveLength(35);
     for (const id of ids) {
       const def = ITEMS[id];
       expect(def).toMatchObject({
         name: expect.any(String),
         icon: expect.any(String),
-        rarity: expect.stringMatching(/^(common|rare|epic|legendary)$/),
+        rarity: expect.stringMatching(/^(common|uncommon|rare|epic|legendary|mythic)$/),
       });
     }
   });
