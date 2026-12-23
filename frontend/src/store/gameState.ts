@@ -14,6 +14,7 @@ import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Crates } from '../game/crates.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
+import type { DamageSource } from '../GameMethods.ts';
 import type { Duel } from '../net/duel.ts';
 import type { Pup } from '../pets/pup.ts';
 import type { Shot } from '../game/enemyProjectiles.ts';
@@ -197,7 +198,7 @@ interface Filled {
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
   friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */
-  damageBoss: Published<(amount: number, source?: 'player' | 'player-dot' | 'ally' | 'hazard', mine?: boolean) => void>;
+  damageBoss: Published<(amount: number, source?: DamageSource, mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;
   getBossPosition: Published<() => any>;
   forceBossSpawn: Published<(at: Triple | number[]) => unknown>;
