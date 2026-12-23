@@ -445,7 +445,7 @@ it('a quick spell takes what the gear page says of it', () => {
 
 it('a player who falls with their Heart awake fills the fire again as soon as they rise', () => {
   act(() => useGameStore.setState((s) => ({ ember: 100, runeBook: { ...s.runeBook, won: ['prism'], heart: 'prism' } })));
-  const burn = () => { const e = mob('zombie', 0, -4); lightUp(e, 'fire'); const { ember } = S(); act(() => breakIt(e, { x: 0, z: -1 })); return S().ember - ember; };
+  const burn = (el = 'fire') => { const e = mob('zombie', 0, -4); lightUp(e, el); const { ember } = S(); act(() => breakIt(e, { x: 0, z: -1 })); return S().ember - ember; };
   act(() => GameMethods.powers.awaken());
   run(500);
   expect(burn(), 'an awakened Heart pays for itself').toBe(0);
@@ -453,5 +453,5 @@ it('a player who falls with their Heart awake fills the fire again as soon as th
   run(1000);
   act(() => useGameStore.setState({ isAlive: true }));
   run(100);
-  expect(burn()).toBeGreaterThan(0);
+  expect(burn('storm')).toBeGreaterThan(0);
 });
