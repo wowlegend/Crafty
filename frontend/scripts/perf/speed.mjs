@@ -3,7 +3,7 @@
 //
 // It builds this commit and the last good one, opens both in one browser and lets them take turns of a few seconds in each
 // scene of _scenes.mjs, the other one standing still: _speed.mjs says why, and when a scene counts as slower. A scene that
-// fails is timed again in fresh pages before it is believed. Then it looks for the landing by halves while there is time.
+// fails is timed twice more in fresh pages before it is believed. Then it looks for the landing by halves while there is time.
 //
 //   READ IT   the job's log: two lines a scene, a table at the end. The `speed` status on the commit is the answer in one line.
 //             `git fetch origin refs/speed/last && git show FETCH_HEAD:speed.json` has the last good commit, every number of the
@@ -179,21 +179,25 @@ function buildOf(sha) {
   return out;
 }
 
-/** Two builds through every scene, each scene that fails a second time in fresh pages, the other build first. */
+/** Two builds through every scene, each scene that fails twice more in fresh pages, for as long as it goes on failing. */
 async function timeAll(was, now) {
   const hosts = { was: await serveBuild(was), now: await serveBuild(now) }, gpu = {};
   const all = {}, found = [], crept = [], missing = [];
   try {
     for (const tier of TIERS) {
       const r = all[tier] = await timeTier(hosts, tier, WANT, { gpu });
-      const bad = Object.keys(r).filter((s) => !r[s].missing && fails(r[s].slices));
-      const again = bad.length ? await timeTier(hosts, tier, bad, { first: 'now', whole: false }) : {};
+      const timings = Object.fromEntries(Object.entries(r).map(([scene, { slices }]) => [scene, slices ? [slices] : []]));
+      for (const first of ['now', 'was']) {
+        const bad = Object.keys(r).filter((scene) => timings[scene].length && fails(...timings[scene]));
+        if (!bad.length) break;
+        const again = await timeTier(hosts, tier, bad, { first, whole: false });
+        for (const scene of bad) timings[scene].push(again[scene].slices ?? []); // not timed is not slower
+      }
       for (const [scene, one] of Object.entries(r)) {
         if (one.missing) { if (one.missing.now) missing.push(`${scene} on ${tier}`); continue; }
-        const two = again[scene]?.slices ?? null, f = bad.includes(scene) && two ? fails(one.slices, two) : null;
+        const f = fails(...timings[scene]);
         if (f) { found.push({ tier, scene, ...f }); continue; }
-        const both = [...one.slices, ...(two ?? [])];
-        for (const metric of ['main', 'frame']) { const c = compare(both, metric); if (c.crept) { crept.push({ tier, scene, metric, was: c.was, now: c.now, ratio: c.ratio }); break; } }
+        for (const metric of ['main', 'frame']) { const c = compare(timings[scene].flat(), metric); if (c.crept) { crept.push({ tier, scene, metric, was: c.was, now: c.now, ratio: c.ratio }); break; } }
       }
     }
   } finally { hosts.was.close(); hosts.now.close(); }
