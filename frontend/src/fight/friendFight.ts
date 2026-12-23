@@ -1,0 +1,94 @@
+// friendFight.ts: a friend's fight, as this browser shows it. Their own browser says which move they are in and how far (net/codec.ts), twenty
+// times a second; here it is played on their body, its blade leaves its light, and what it meets sparks and sounds. Nothing here hurts anyone:
+// that is theirs to say (net/mobSync.ts).
+import type { Style } from '../game/weapons.ts';
+import { sweep, type Stand } from './contact.ts';
+import { begin, makeFighter, type Fighter } from './fighter.ts';
+import type { Kit } from './heroKit.ts';
+import { HERO_SHAPES, armShapes } from './moves/shapes.ts';
+import { playerFight } from './playerFight.ts';
+import type { Landed } from './strike.ts';
+import type { Move, Vec3 } from './types.ts';
+
+/** What of a fight crosses to a friend: a move by its place in `movesFor`, one more than that, 0 for none; which one since they came; and how far into
+ *  it they are, ms. Whether their guard is up is `guard`, 0 for down. */
+export interface Acting { act: number; acts: number; actMs: number }
+
+const lists = new Map<Style, readonly string[]>();
+/** Everything a hero with this weapon can be in the middle of, in an order that every browser with the same game agrees on. */
+export function movesFor(style: Style): readonly string[] {
+  let l = lists.get(style);
+  if (!l) lists.set(style, l = Object.keys({ ...HERO_SHAPES, ...armShapes(style) }).sort());
+  return l;
+}
+
+const own: Acting & { of: Move | null } = { act: 0, acts: 0, actMs: 0, of: null };
+/** This player's own, now. */
+export function ownActing(): Acting {
+  const { me, kit } = playerFight, m = playerFight.ready && kit ? me.move : null;
+  if (m !== own.of || (m && me.ms < own.actMs - 1)) { own.of = m; own.acts = (own.acts + 1) & 255; own.act = m && kit ? movesFor(kit.style).indexOf(m.id.slice(m.id.indexOf('.') + 1)) + 1 : 0; }
+  own.actMs = m ? me.ms : 0;
+  return own;
+}
+
+type Hear = (l: Landed) => void;
+const told = new Set<Hear>();
+/** What a friend's blade meets, for whoever draws and sounds it. */
+export const onFriendBlow = (f: Hear) => { told.add(f); return () => { told.delete(f); }; };
+
+/** What their body is to show of it (net/ui/friendLife.ts): `n` is another for each new one. */
+export interface Shown { clip: string; ms: number; n: number; strikes: boolean }
+
+/** What each answer of theirs was to. */
+const ANSWERS = [['guardHit', 'guarded'], ['guardBreak', 'guardBroke'], ['parry', 'parried'], ['flinch', 'hit'], ['reel', 'hit'], ['knock', 'broke']] as const;
+
+/** As deep as a blade goes before it is held (fight/fighter.ts). */
+const BITE = 0.5;
+export class FriendFight {
+  readonly f;
+  kit: Kit | null = null;
+  private n = -1;
+  private readonly was: Stand = { x: 0, y: 0, z: 0, yaw: 0 };
+  private readonly shown: Shown = { clip: '', ms: 0, n: 0, strikes: false };
+  constructor(id: number) { this.f = makeFighter(`friend ${id}`, 0); }
+
+  /** One frame: they stand at `at` on their soles and face `yaw` (a body's own). `near`: close enough for what their blade meets to be seen. */
+  step(r: Acting & { guard?: number }, at: Vec3, yaw: number, near: boolean): Shown | null {
+    const { f, kit, was, shown } = this, name = kit && r.act ? movesFor(kit.style)[r.act - 1] : undefined, m = name && kit ? kit.moves[name] ?? null : null;
+    Object.assign(was, { x: f.x, y: f.y, z: f.z, yaw: f.yaw });
+    f.x = at.x; f.y = at.y; f.z = at.z; f.yaw = yaw;
+    f.guard.up = !!r.guard;
+    if (!m) { f.move = null; f.held = 0; this.n = r.acts; return null; }
+    const fresh = r.acts !== this.n || f.move !== m, from = fresh ? 0 : f.ms;
+    if (fresh) {
+      this.n = r.acts; begin(f, m, null); Object.assign(was, { x: at.x, y: at.y, z: at.z, yaw });
+      const answer = r.actMs < 400 && near && ANSWERS.find(([k]) => name!.startsWith(k))?.[1];
+      if (answer) this.struck(answer, at);
+    }
+    f.ms = Math.min(m.end, Math.max(from, r.actMs));
+    f.held = f.ms - from < 0.5 ? 1 : 0; // held in what it cut: it sheds nothing
+    if (near) for (const [a, b] of m.live) {
+      if (f.ms < a || from >= b) continue;
+      for (const o of playerFight.bodiesNear(at, 4.5)) {
+        if (f.met.has(o.id)) continue;
+        const hit = sweep(m.path, m.edge, Math.max(a, from), Math.min(b, f.ms), was, f, o.shape, o, 0.1, BITE);
+        if (!hit) continue;
+        f.met.add(o.id);
+        const l: Landed = { blow: { ...m.blow, by: f.id, to: o.id, at: hit.at, dir: hit.dir, move: m.id }, answer: 'hit', by: f, to: o, hold: 0, reaction: null };
+        for (const h of told) h(l);
+      }
+    }
+    shown.clip = m.clip; shown.ms = f.ms; shown.n = r.acts; shown.strikes = m.live.length > 0;
+    return shown;
+  }
+  /** What they do says that they were struck: by whoever is nearest, or from ahead. */
+  private struck(answer: Landed['answer'], at: Vec3) {
+    const { f } = this;
+    let by: Fighter | null = null, least = 3.5;
+    for (const o of playerFight.bodiesNear(at, 3.5)) { const d = Math.hypot(o.x - at.x, o.z - at.z); if (d < least) { least = d; by = o; } }
+    const x = by ? (at.x - by.x) / (least || 1) : -Math.sin(f.yaw), z = by ? (at.z - by.z) / (least || 1) : -Math.cos(f.yaw), side = f.met.size + this.n & 1 ? 0.7 : -0.7;
+    const dir = { x: (x + z * side) * 0.8, y: -0.15, z: (z - x * side) * 0.8 }, where = { x: at.x - x * 0.34, y: at.y + 1.2, z: at.z - z * 0.34 };
+    const l: Landed = { blow: { damage: 0, force: answer === 'broke' || answer === 'guardBroke' ? 4 : 3, poise: 0, kind: 'claw', by: by?.id ?? 'stranger', to: f.id, at: where, dir, move: 'claw' }, answer, by: by ?? f, to: f, hold: 0, reaction: null };
+    for (const h of told) h(l);
+  }
+}

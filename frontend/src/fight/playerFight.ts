@@ -553,6 +553,14 @@ export class PlayerFight {
       if (toss && toss !== k.fell && worldNow() - toss.at >= toss.ms) { k.fell = toss; if (toss.h > 0.12) thud({ at: { x: k.f.x, y: k.f.y, z: k.f.z }, weight: Math.min(2.5, 0.5 + toss.h + k.f.shape[1].b[1] * 0.3), loud: true }); }
     }
   }
+  /** Everyone a friend's blade could meet within `far` metres of `at` (friendFight.ts). */
+  *bodiesNear(at: Vec3, far: number) {
+    for (const e of mobsQuery.entities as Iterable<Mob>) {
+      if (Math.abs(e.position.x - at.x) > far || Math.abs(e.position.z - at.z) > far || Math.abs(e.position.y - at.y) > 5) continue;
+      const { f } = this.known(e);
+      if (!f.dead && f.side === 1) yield f;
+    }
+  }
   private known(e: Mob): Foe {
     let k = this.foes.get(e.id as number);
     if (!k) {
