@@ -13,6 +13,9 @@ import { playerSensePoint } from './playerSensePoint.js';
 const _sense = { x: 0, y: 0, z: 0 };
 const _target = { x: 0, y: 0, z: 0 };
 
+/** The player a mob's attack is meant for: this browser's (null), or a friend's record (net/players.js). */
+const friendPrey = (attack) => players().find((p) => !p.self && p.id === attack.prey) ?? null;
+
 // Per-frame scratch + probe cadence for the ambient hub-NPC routine below. The routine ran a Rapier
 // castRay PER NPC PER RENDER FRAME and allocated two object literals per NPC per frame, for a lerp that
 // moves each NPC a few centimetres.
@@ -35,6 +38,8 @@ import { buildMobPayload, applyMobUpdate } from '../game/mobStateSync.js';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { noticeVoice } from '../audio/voicePick.js';
 import { simSeed } from '../game/simRandom.js';
+import { net } from '../net/role.js';
+import { players } from '../net/players.js';
 
 // AIWorkerSystem -- bridges mob AI to a Web Worker at 15Hz (movement/attacks/aggro), processes
 // knockback main-thread, and runs the ambient hub-NPC routine. Extracted VERBATIM from
@@ -64,17 +69,19 @@ export const AIWorkerSystem = () => {
         // Handle attacks — minus any from a mob the player's perfect dodge staggered after this reply was computed.
         const byId = (id) => mobsQuery.entities.find((ent) => ent.id === id);
         for (const attack of strikesToApply(attacks, byId, worldNow())) {
+          const friend = friendPrey(attack);
           if (attack.type === 'projectile') {
             // Phase 12: Archer System - Spawn Arrow
             if (store.spawnEnemyProjectile) {
-              const p = playerSensePoint(camera, _target);
+              const p = friend ?? playerSensePoint(camera, _target);
               store.spawnEnemyProjectile(attack.position, [p.x, p.y, p.z]);
+              net.arrow?.(attack.position, [p.x, p.y, p.z]);
             }
           } else if (attack.type === 'leap') {
             // Phase 12: Leap System - Physics Impulse
             const entity = mobsQuery.entities.find(ent => ent.id === attack.id);
             if (entity) {
-                const p = playerSensePoint(camera, _target);
+                const p = friend ?? playerSensePoint(camera, _target);
                 const dir = [
                     p.x - entity.position.x,
                     0, // no vertical term: the knockback consumer (below) applies X/Z only, so the leap is horizontal
@@ -83,6 +90,8 @@ export const AIWorkerSystem = () => {
                 const mag = Math.sqrt(dir[0]*dir[0] + dir[2]*dir[2]) || 1; // guard: mob directly under player -> 0 -> NaN position
                 entity.knockback = [dir[0]/mag * 15, dir[1], dir[2]/mag * 15]; // Reuse knockback for leap
             }
+          } else if (friend) {
+            net.strike?.(friend.id, attack); // their browser holds their dodge, their armour and their health
           } else if (store.damagePlayer) {
             // (amount, displaySource, sourcePos -> directional hit cue, ATTACKER KEY). This passed only
             // (damage, type, position) and discarded `attack.id`, so every melee mob in the world shared
@@ -101,7 +110,7 @@ export const AIWorkerSystem = () => {
         // Apply updates
         const entityMap = new Map();
         for (const entity of mobsQuery.entities) {
-          if (entity.health <= 0) continue;
+          if (entity.health <= 0 || entity.remote) continue;
           entityMap.set(entity.id, entity);
         }
 
@@ -239,7 +248,7 @@ export const AIWorkerSystem = () => {
 
     const store = useGameStore.getState();
     const getMobFloor = store.getMobFloor;
-    const mobsData = mobsQuery.entities.filter(e => e && e.health > 0 && !e.isStatic).map(e => {
+    const mobsData = mobsQuery.entities.filter(e => e && e.health > 0 && !e.isStatic && !e.remote).map(e => {
       let grids = { heightGrid: null, sightGrid: null };
       if (!e.passive && (e.isAggro || Number.isFinite(e.marchX))) {
         // The one grid framing (game/localPath.js, review #4 R5.1), of FLOORS as the mob's feet see them — a roof
@@ -256,9 +265,12 @@ export const AIWorkerSystem = () => {
     // The worker measures every sense and reach test from this point, and the combat stance reads the same one
     // (game/mobSenses.js mobSensePoint), so the two cannot disagree about which mobs can reach the player.
     const sense = playerSensePoint(camera, _sense);
+    const everyone = players();
+    const awake = everyone.length > 1 ? everyone.filter((p) => p.alive && !p.away) : everyone;
     workerRef.current.postMessage({
       type: 'TICK',
       playerPos: [sense.x, sense.y, sense.z],
+      players: (awake.length ? awake : everyone).map((p) => (p.self ? { id: p.id, x: sense.x, y: sense.y, z: sense.z } : { id: p.id, x: p.x, y: p.y, z: p.z })),
       now,
       delta: tickDelta,
       mobs: mobsData,

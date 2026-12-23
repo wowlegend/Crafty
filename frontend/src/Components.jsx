@@ -38,6 +38,7 @@ import { logImpulse } from './devtest/impulseLog.js';
 import { cancelHeavy, heavyWalkMult, isHeavyReady, isHeavyHeld, meleeRefusal } from './game/heavyAttack.js';
 import { weaponMoves, SWORD_MOVES } from './game/weapons.js';
 import { landStrike, landNova, blowsOf } from './arms/strike.js';
+import { deeds, noteSwing } from './game/playerDeeds.js';
 import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS } from './game/meleeString.js';
 import { stanceFrame, stanceWalk, dodgeBurst, resetStance } from './game/combatStance.js';
 import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick } from './game/cameraKick.js';
@@ -371,6 +372,7 @@ export const Player = ({ isWorldBuilt }) => {
     lastAttackTime.current = now;
     // Every committed swing whooshes, hit or miss; what it lands on sounds at the target (the mob's 'hit', below the boss's).
     store.playAttackSounds?.(!!heavy);
+    noteSwing(step, heavy);
 
     setAttackType('melee');
     // The hand plays its sweep out on its own clock (game/meleeString.js handSwing); this clears the attack type after.
@@ -426,6 +428,7 @@ export const Player = ({ isWorldBuilt }) => {
     if (store.castSpell) {
       const currentSpell = store.activeSpell || 'fireball';
       cast = store.castSpell(currentSpell) === true;
+      if (cast) deeds.casts += 1;
     }
 
     // The latch's decision is applied only to a cast that went out. castSpell refuses one it has no mana for, and says
@@ -456,6 +459,9 @@ export const Player = ({ isWorldBuilt }) => {
       else if (e.code === 'KeyS') setIntent('moveB', true);
       else if (e.code === 'KeyA') setIntent('moveL', true);
       else if (e.code === 'KeyD') setIntent('moveR', true);
+
+      // The hook: a press throws it, and holding the key past the bite lets go at the release (src/travel/hook.js).
+      if (e.code === 'KeyQ' && !e.repeat) setIntent('hook', true);
 
       if (e.code === 'Space') {
         if (!e.repeat) setIntent('kite', true);
@@ -548,6 +554,7 @@ export const Player = ({ isWorldBuilt }) => {
       }
 
       if (e.code === 'KeyC') setIntent('forcePlace', false);
+      if (e.code === 'KeyQ') setIntent('hook', false);
 
       // Shift was the ONE held key with no release branch. Releasing it must clear the intent even if the
       // press was refused above, so a Shift held across a panel open/close cannot arrive as a queued roll.
@@ -1320,6 +1327,8 @@ export const Player = ({ isWorldBuilt }) => {
 
     // W4 game-feel: maintain coyote + jump-buffer timestamps (seconds; pure refs, no React state).
     const nowSec = performance.now() / 1000;
+    deeds.grounded = isGrounded;
+    deeds.dodging = dodge.isActive;
     if (isGrounded) lastGroundedAtRef.current = nowSec; // refresh the coyote anchor each grounded frame
     // DEEP WATER (game/swim.js): the face the running mission says stands over this column, or none. The body's own lower
     // end is what the water holds, whatever shape it wears.
@@ -1425,7 +1434,7 @@ export const Player = ({ isWorldBuilt }) => {
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
     // walk's and gravity's below.
     const trip = travelPlayer(travelRef.current, {
-      dt: delta, grounded: isGrounded || swimming, live: isLocked, jumped: jumps, input, camera, pos: currentTrans,
+      dt: delta, grounded: isGrounded || swimming, live: isLocked, jumped: jumps, input, world, rapier, body: rigidBodyRef.current, filter: filterPredicate, camera, pos: currentTrans,
       vx: planarVelRef.current.x + knockbackVelocity.current.x, vy: velocityY.current, vz: planarVelRef.current.z + knockbackVelocity.current.z,
     });
     if (trip) velocityY.current = trip.vel.y;
@@ -1544,10 +1553,10 @@ export const Player = ({ isWorldBuilt }) => {
     if (collider && controllerRef.current) {
       // moveKinematic answers for this frame's move and any the last step has not taken yet, so both are asked for.
       const rb = rigidBodyRef.current, was = rb.translation(), due = rb.nextTranslation();
-      const asked = Math.hypot(displacement.x + due.x - was.x, displacement.z + due.z - was.z);
+      const asked = { x: displacement.x + due.x - was.x, y: displacement.y + due.y - was.y, z: displacement.z + due.z - was.z };
       const moved = moveKinematic(rigidBodyRef.current, controllerRef.current, collider, displacement, filterPredicate, GameMethods.placedCells?.unindexed(),
         rapier.QueryFilterFlags.EXCLUDE_DYNAMIC);
-      if (trip?.on && asked > 1e-4) movedTravel(travelRef.current, Math.min(1, Math.hypot(moved.x, moved.z) / asked), delta);
+      if (trip?.on) movedTravel(travelRef.current, moved, asked, delta);
     }
 
     // Phase 9: Dynamic FOV Momentum & Camera Bobbing

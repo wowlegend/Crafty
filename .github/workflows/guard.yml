@@ -1,0 +1,56 @@
+name: guard
+
+# WHAT BROKE, AND UNDO IT (frontend/scripts/ci/guard.mjs). full.yml calls it when a spec failed on main. One at a time; one
+# that waits is replaced by a later one, which judges everything since the last good commit anyway.
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: the full suite's run, required: true }
+      sha: { description: the commit it ran on, required: true }
+
+permissions:
+  contents: write # the revert, and refs/full/green
+  statuses: write
+  actions: write # reads the results; starts ci.yml on the revert
+  issues: write # the broke-main label
+  pull-requests: write
+
+concurrency:
+  group: guard
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: frontend
+
+env:
+  E2E_GPU: '1'
+  E2E_WORKERS: '2'
+
+jobs:
+  guard:
+    name: what broke, and undo it
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: results-*
+          path: guard-results
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - run: |
+          git config user.name 'crafty guard'
+          git config user.email 'actions@users.noreply.github.com'
+          node scripts/ci/guard.mjs "$GITHUB_WORKSPACE/guard-results" 3
+        env:
+          GH_TOKEN: ${{ github.token }}

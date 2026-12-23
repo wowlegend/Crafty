@@ -9,7 +9,8 @@ import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { notifyDenied } from '../ui/denyToast.js';
-import { mobsQuery, ecs } from '../ecs/world';
+import { mobsQuery } from '../ecs/world';
+import { retireMob } from '../game/retireMob.js';
 import { on, EVENTS } from '../game/eventBus.js';
 import { hitsMission, sitesHere, softCells, wardHere } from './ward.js';
 import { MISSION_STRINGS } from './strings.js';
@@ -77,7 +78,7 @@ export function installMissions() {
     deny: notifyDenied,
     sites: sitesHere,
     mobs: () => mobsQuery.entities,
-    remove: (e) => ecs.remove(e),
+    remove: retireMob,
     now: worldNow,
   });
   GameMethods.mission = door;

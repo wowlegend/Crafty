@@ -1,7 +1,8 @@
 // TravelRig.jsx: what flying looks like. A lazy chunk: it loads once the player owns a way to travel.
 //   TravelView  in the hands' own scene (render/ViewmodelLayer.jsx): the kite over the player's head and its two cords.
 //               The wing keeps the flight's own heading, so a look round finds it where a real one would hang.
-//   TravelAir   in the world: motes the kite flies through, drawn out by its speed, and the embers over a relit shrine.
+//   TravelAir   in the world: motes the traveller flies through, drawn out by their speed, and the embers over a relit shrine.
+//   HookLine    in the world: the hook's line and claw, and the mark on what it would bite.
 // Everything reads travelPose transiently; nothing here re-renders in flight.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -18,6 +19,7 @@ import { UPDRAFT } from './updrafts.js';
 import { buildWing, CORD_AT } from './wingShape.js';
 import { TRAVEL_VOICES } from './voices.js';
 import { makeWindBed } from './windBed.js';
+import { HookLine } from './HookLine.jsx';
 
 registerVoices(TRAVEL_VOICES);
 
@@ -125,7 +127,7 @@ export function TravelAir() {
   useFrame((state, delta) => {
     const cam = state.camera.position;
     const dt = worldDelta(delta);
-    const flying = travelPose.mode === 'glide';
+    const flying = !!travelPose.mode && travelPose.mode !== 'hang';
     wind.current ||= makeWindBed();
     wind.current.set(flying && dt > 0 ? travelPose.speed : 0);
 
@@ -181,6 +183,7 @@ export function TravelAir() {
 
   return (
     <group name="travel-air">
+      <HookLine />
       <instancedMesh ref={motes} args={[undefined, materials.mote, MOTES]} visible={false} frustumCulled={false}>
         <boxGeometry args={[0.022, 0.022, 1]} />
       </instancedMesh>

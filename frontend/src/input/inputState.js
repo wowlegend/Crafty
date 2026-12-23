@@ -40,9 +40,10 @@
  * `forcePlace` is held while C is down (Components' keydown/keyup); the click's verb router reads it (input/verbRouter.js).
  * `kite` is the jump key or button as the finger has it: down at a real press, never raised by the key's auto-repeat nor
  * spent by a jump, which `jump` is (a held Space hops). The kite opens and folds on its rising edge (src/travel).
+ * `hook` is the grappling hook's key or button, down while it is held.
  * @type {readonly string[]}
  */
-export const INTENT_KEYS = ['moveF', 'moveB', 'moveL', 'moveR', 'jump', 'dodge', 'attack', 'cast', 'interact', 'roar', 'grab', 'snare', 'imbue', 'forcePlace', 'kite'];
+export const INTENT_KEYS = ['moveF', 'moveB', 'moveL', 'moveR', 'jump', 'dodge', 'attack', 'cast', 'interact', 'roar', 'grab', 'snare', 'imbue', 'forcePlace', 'kite', 'hook'];
 
 /**
  * Module singleton — the one live intent object. Built from INTENT_KEYS (all
@@ -82,8 +83,15 @@ export function getInput() {
  */
 export function setIntent(key, val) {
   if (!INTENT_KEYS.includes(key)) throw new Error('unknown intent: ' + key);
+  if (val && !_state[key]) _pressed.add(key);
   _state[key] = !!val;
 }
+
+/** Intents raised since they were last taken: a tap that began and ended between two frames is in here and nowhere else. */
+const _pressed = new Set();
+
+/** Whether `key` was pressed since the last call for it. */
+export const takePress = (key) => _pressed.delete(key);
 
 /**
  * Set the `active` gate (replaces scattered document.pointerLockElement checks).
@@ -127,6 +135,7 @@ export function getActiveSnapshot() {
  */
 export function resetInput() {
   for (const k of INTENT_KEYS) _state[k] = false;
+  _pressed.clear();
   setActive(false);
 }
 

@@ -222,6 +222,7 @@ export const STRINGS = {
     // The title's world choice (MenuSystem): Start on a first visit; Continue, its world, and New World once one is saved.
     'menu.start': 'Start adventure',
     'menu.continue': 'Continue',
+    'menu.friends': 'Play with friends',
     'menu.newWorld': 'New world',
     'menu.worlds': 'Worlds',
     'menu.level': 'Level {n}',
@@ -274,6 +275,8 @@ export const STRINGS = {
     'hud.questsDone': 'All quests completed!',
     'hud.quests': 'Quests',
     'controls.move': 'Move', 'controls.jump': 'Jump', 'controls.glide': 'In the air: open or fold the Ember Kite',
+    'controls.hook': 'Throw the Ember Hook (hold, then let go to swing)', 'a11y.hook': 'Throw the hook',
+    'notice.power.hook': 'The Ember Hook is yours! Look at a cliff or a tower and press Q to zip to it. Hold Q and let go halfway to swing. Hanging there, Space leaps and S drops.',
     'notice.power.glider': 'The Ember Kite is yours! Jump from somewhere high, then press Space again to sail. Look down to dive, up to climb.',
     'controls.dodge': 'Dodge-roll (at a lunge: perfect)',
     'controls.attack': 'Attack (hold: heavy) / mine', 'controls.use': 'Cast / place / interact', 'controls.cast': 'Cast spell',
