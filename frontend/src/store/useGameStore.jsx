@@ -171,7 +171,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // Whether the tab's last save failed to write (a full or refused storage): the first failure of a run raises the
     // save.failed notice, and a save that lands ends the run (saveActiveWorld). Transient.
     _saveFailing: false,
-    // Set when the World Manager deleted the world this tab plays: the tab saves nothing more, and the page reloads
+    // Set when the World Manager deleted or put back the world this tab plays: the tab saves nothing more, and the page reloads
     // (WorldManager.jsx). Transient.
     _slotDeleted: false,
     // The world the boot loaded, for the title's Continue: { id, name, level, savedAt } or null (game/worldBoot.js
@@ -430,17 +430,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         
         if (!found) return {};
 
-        if (currentEquipped) {
-            if (currentEquipped in updatedBlocks) {
-                updatedBlocks[currentEquipped]++;
-            } else if (currentEquipped in updatedTools) {
-                updatedTools[currentEquipped]++;
-            } else if (currentEquipped in updatedMagic) {
-                updatedMagic[currentEquipped]++;
-            } else {
-                updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
-            }
-        }
+        // To the bag the Gear panel and a chest show (inventory.blocks), whichever bag it came from.
+        if (currentEquipped) updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -466,19 +457,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         if (!currentEquipped) return {};
         
         const newEquipment = { ...state.equipment, [slot]: null };
-        const updatedBlocks = { ...state.inventory.blocks };
-        const updatedTools = { ...state.inventory.tools };
-        const updatedMagic = { ...state.inventory.magic };
-        
-        if (currentEquipped in updatedBlocks) {
-            updatedBlocks[currentEquipped]++;
-        } else if (currentEquipped in updatedTools) {
-            updatedTools[currentEquipped]++;
-        } else if (currentEquipped in updatedMagic) {
-            updatedMagic[currentEquipped]++;
-        } else {
-            updatedBlocks[currentEquipped] = (updatedBlocks[currentEquipped] || 0) + 1;
-        }
+        const blocks = { ...state.inventory.blocks, [currentEquipped]: (state.inventory.blocks[currentEquipped] || 0) + 1 };
 
         const effective = effectiveWith(state.level, newEquipment);
         const level = state.level;
@@ -486,12 +465,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
         return {
             equipment: newEquipment,
-            inventory: {
-                ...state.inventory,
-                blocks: updatedBlocks,
-                tools: updatedTools,
-                magic: updatedMagic
-            },
+            inventory: { ...state.inventory, blocks },
             maxHealth: newMaxHealth,
             maxMana: newMaxMana,
             playerHealth: Math.min(state.playerHealth, newMaxHealth),

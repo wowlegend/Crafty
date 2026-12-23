@@ -10,6 +10,7 @@ import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, waitAnswe
 import type { Knock, Room } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
+import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
 import { worldPart, readWorldPart } from './guestSave.ts';
 import type { WorldPart } from './guestSave.ts';
 import { SHARED_STATE } from './shared.ts';
@@ -199,9 +200,12 @@ export async function letIn(id: string) {
     if (play !== p) { to.close(); return; }
     if (hello.v !== SPEAKS) { to.send({ t: 'no', why: 'version' }); setTimeout(to.close, 500); return; }
     if (p.friends.length >= MAX_PLAYERS - 1) { to.send({ t: 'no', why: 'full' }); setTimeout(to.close, 500); return; }
+    const first = !p.friends.length;
     p.let(to, { name, colour: k.name.colour }, (w) => {
       const st = useGameStore.getState();
-      to.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(st, { position: savePosition(st) })), at: footing(), slot: st._sessionWorldId, level: st.level });
+      const save = buildSaveData(st, { position: savePosition(st) });
+      if (first && st._sessionWorldId) keepBeforeVisit(st._sessionWorldId, save);
+      to.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(save), at: footing(), slot: st._sessionWorldId, level: st.level });
     });
   } catch (err) {
     link?.close();
@@ -235,6 +239,8 @@ export function closeWorld() {
   play?.stop('closed');
   play = null;
   set({ role: 'solo', status: 'idle', problem: null, code: null, link: null, requests: [] });
+  const { _sessionWorldId, addNotification } = useGameStore.getState();
+  if (_sessionWorldId && keptBeforeVisit()?.id === _sessionWorldId) addNotification?.('coop.putBack', 'info');
 }
 
 /* ---------- the friend ---------- */

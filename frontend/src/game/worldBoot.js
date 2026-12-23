@@ -46,20 +46,20 @@ export function bootNoteWaits(storage) {
 
 /**
  * Take the note: read it and remove it, whether or not it resolves, so a second load of the tab is a plain visit.
- * Returns `{ world }`, `{ fresh, world }` (world null when none) or null for no note, or one this build cannot read.
+ * Returns what readBootNote does.
  * @param {Storage} storage
  */
 export function takeBootNote(storage) {
-  let raw = null;
-  try {
-    raw = storage.getItem(BOOT_NOTE_KEY);
-    if (raw !== null) storage.removeItem(BOOT_NOTE_KEY);
-  } catch {
-    return null;
-  }
-  if (!raw) return null;
+  const note = readBootNote(storage);
+  try { storage.removeItem(BOOT_NOTE_KEY); } catch { return null; }
+  return note;
+}
+
+/** The note as it stands: `{ world }`, `{ fresh, world }` (world null when none) or null for no note, or one this build
+ *  cannot read. */
+function readBootNote(storage) {
   let note = null;
-  try { note = JSON.parse(raw); } catch { return null; }
+  try { note = JSON.parse(storage.getItem(BOOT_NOTE_KEY)); } catch { return null; }
   if (!note || typeof note !== 'object') return null;
   const world = typeof note.world === 'string' && note.world ? note.world : null;
   if (note.fresh === true) return { fresh: true, world };
@@ -133,6 +133,17 @@ export function latestOwnedWorld(saves) {
     newest = newest || { entry, data };
   }
   return newest;
+}
+
+/**
+ * The world a visit to a friend is played from: the one this tab's note names, whose hero its title showed, or the one a
+ * plain visit continues. One nobody named and nothing was earned in is passed over, as there. The note stays, for a visit
+ * that does not come about.
+ */
+export function visitorsWorld(saves, session) {
+  const note = session ? readBootNote(session) : null;
+  const noted = note?.world ? notedWorld(saves, note.world) : null;
+  return noted && !saves.emptyPlaceholder?.(noted.entry, noted.data) ? noted : latestOwnedWorld(saves);
 }
 
 function notedWorld(saves, id) {

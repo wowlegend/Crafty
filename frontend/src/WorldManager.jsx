@@ -1,11 +1,15 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useGameStore } from './store/useGameStore';
 import { useT } from './i18n/i18n.js';
 import { mintWorldSeed } from './world/worldMint.ts';
 import { buildSaveData, savePosition } from './game/saveSchema.js';
 import { listWorlds, readWorld, writeWorld, deleteWorld as deleteWorldSave, mintWorldId } from './game/worldSaves.js';
-import { goToWorld } from './game/worldSwitch.js';
+import { goToWorld, sessionStore } from './game/worldSwitch.js';
+import { writeBootNote } from './game/worldBoot.js';
+import { net } from './net/role.js';
+import { keptBeforeVisit, putBackBeforeVisit } from './net/beforeVisit.ts';
 import { reloadPage } from './game/pageReload.js';
+import { lastPlayedText } from './ui/lastPlayed.js';
 import { worldName } from './ui/worldName.ts';
 import { Button, Icon, Modal, Panel, Toast } from './ui/primitives/index.js';
 import './ui/panels/panelStrings.js';
@@ -16,6 +20,9 @@ export const WorldManager = ({ onClose }) => {
   const locale = useGameStore((s) => s.locale);
   const playing = useGameStore((s) => s._sessionWorldId);
   const [worlds, setWorlds] = useState(listWorlds);
+  // On a visit of this player's own, nothing here is theirs to undo.
+  const kept = useMemo(() => (net.save ? null : keptBeforeVisit()), [worlds]);
+  const visitedAt = kept && lastPlayedText(kept.at, Date.now(), locale);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const [notice, setNotice] = useState(null); // { ok, key }
@@ -64,6 +71,25 @@ export const WorldManager = ({ onClose }) => {
       console.error('Error loading world:', error);
       say(false, 'world.loadFailed');
     }
+  };
+
+  // Friends dig and build in the world for real; this undoes a visit (net/beforeVisit.ts).
+  const putBack = (world) => {
+    if (!window.confirm(t('world.putBackAsk', { name: worldName(world, locale), when: visitedAt }))) return;
+    const s = useGameStore.getState();
+    const here = world.id === s._sessionWorldId;
+    // The character keeps what it has now, so the world in play is saved first.
+    if (here && s.gameStarted && !s.saveActiveWorld(savePosition(s))) return say(false, 'world.saveFailed');
+    if (!putBackBeforeVisit(world.id)) return say(false, 'world.saveFailed');
+    if (here) {
+      // This page still stands in the world as it was left: it saves nothing more over it, and loads it again.
+      useGameStore.setState({ _slotDeleted: true });
+      if (sessionStore()) writeBootNote(sessionStore(), { world: world.id });
+      reloadPage();
+      return;
+    }
+    setWorlds(listWorlds());
+    say(true, 'world.putBackDone');
   };
 
   const deleteWorld = (world) => {
@@ -129,7 +155,7 @@ export const WorldManager = ({ onClose }) => {
           {worlds.length === 0 && <p className="py-6 text-center text-text-muted">{t('world.none')}</p>}
           <ul className="flex flex-col gap-2">
             {worlds.map((world) => (
-              <li key={world.id} className="cut lit-row flex items-center gap-3 p-3" aria-current={world.id === playing} data-testid={`world-row-${world.id}`}>
+              <li key={world.id} className="cut lit-row flex flex-wrap items-center gap-3 p-3" aria-current={world.id === playing} data-testid={`world-row-${world.id}`}>
                 <div className="flex-1 min-w-0">
                   <h3 className="font-display text-md text-text truncate">{worldName(world, locale)}</h3>
                   <div className="text-xs text-text-muted">
@@ -142,6 +168,11 @@ export const WorldManager = ({ onClose }) => {
                   aria-label={t('world.delete', { name: worldName(world, locale) })} data-testid={`world-delete-${world.id}`}>
                   <Icon name="trash" size={18} />
                 </Button>
+                {world.id === kept?.id && (
+                  <Button variant="secondary" size="sm" className="basis-full min-h-11" onClick={() => putBack(world)} data-testid={`world-put-back-${world.id}`}>
+                    <Icon name="replay" size={18} />{t('world.putBack', { when: visitedAt })}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
