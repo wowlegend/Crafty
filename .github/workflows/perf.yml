@@ -38,7 +38,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[measure') || github.event.label.name == 'speed-test'
     # One Mac at a time, in turn. Not coop.yml's: a branch's outdated runs wait there for an hour before a measurement.
     # But where a frame goes is asked for by itself: it holds the game still, and waits for nobody.
-    concurrency: { group: "${{ contains(fromJSON('["split","stops"]'), matrix.what) && 'mac-split' || 'mac-measure' }}", queue: max }
+    concurrency: { group: "${{ (matrix.what == 'split' || matrix.what == 'stops') && 'mac-split' || 'mac-measure' }}", queue: max }
     runs-on: macos-26
     timeout-minutes: 25
     strategy:
