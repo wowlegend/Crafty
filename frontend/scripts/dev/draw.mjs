@@ -202,6 +202,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
     };
     const { createWebGPURenderer } = await load('/src/render/webgpuRenderer');
     const renderer = await createWebGPURenderer({ canvas, antialias: !finish });
+    (await load('/src/render/packer')).packWith(renderer);
     renderer.setSize(width, height, false);
     renderer.shadowMap.enabled = true;
     renderer.toneMapping = THREE.NeutralToneMapping; // render/createdRenderer.js
@@ -223,10 +224,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, wgsl = f
         was = n;
       }
     };
-    const model = async (name) => {
-      const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')]);
-      return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/src/render/models/${name}.glb`)).scene;
-    };
+    const model = async (name) => (await (await load('/src/render/modelLoader')).loadModel(`/src/render/models/${name}.glb`)).scene;
     const day = () => {
       scene.background = new THREE.Color('#9cc7e8');
       const sun = Object.assign(new THREE.DirectionalLight('#fff2d8', 3.4), { castShadow: true });

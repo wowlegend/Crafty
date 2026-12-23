@@ -27,6 +27,8 @@
 /* at a friend's door: longer than a low window, so it scrolls, and what scrolls also cuts what hangs over its edge */
 .title .join-list { gap: 14px; min-height: 0; max-height: 100%; overflow-y: auto; scrollbar-width: none; } .join-list > .title-note { max-width: 34em; }
 @media (max-aspect-ratio: 1/1), (max-height: 460px) { .join-list .me-colours { margin-left: 0; } } @media (max-height: 460px) and (min-aspect-ratio: 1/1) { .title .join-list { gap: 6px; } }
+/* a phone on its side: the game's name gives its place, so that the way in is on the screen, and stays there when an answer makes the list longer */
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) { .title:has(.join-list) .title-mark { display: none; } .join-list .me-card { grid-template-columns: auto auto; align-items: center; gap: 2px 22px; } .join-list .me-colours { grid-column: 1 / -1; order: 3; } .join-list .title-play { position: sticky; bottom: 0; z-index: 1; flex: none; } }
 
 /* ── In play ── */
 .hud.coop { z-index: 40; }

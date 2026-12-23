@@ -51,7 +51,7 @@ interface Methods {
   spawnDeathFx(body: { position: Point; bodyTop?: number }): void;
 
   // scatter/ScatterView.tsx: dust, water thrown up, and what a block falls into
-  scatter: Pick<Scatter, 'dust' | 'breakUp' | 'settle' | 'splash'>;
+  scatter: Scatter;
 
   // world/Terrain.jsx
   /** The colliders of cells placed since the last physics step, which a sweep cannot see yet. */
