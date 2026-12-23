@@ -271,6 +271,7 @@ export const STRINGS = {
     'hud.level': 'Lv {level}',
     // The level-up banner at the screen's centre (SimpleExperienceSystem.jsx): a celebration, not a notice in the stack.
     'hud.levelUp': 'LEVEL UP',
+    'hud.xp': 'XP',
     'hud.levelReached': 'Level {level}',
     'hud.questsDone': 'All quests completed!',
     'hud.quests': 'Quests',
