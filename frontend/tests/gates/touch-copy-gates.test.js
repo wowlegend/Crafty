@@ -21,7 +21,7 @@ const TABLES = [NIGHT_STRINGS, COOP_STRINGS, FISHING_STRINGS, CREATURE_STRINGS, 
   ...Object.values(import.meta.glob(['../../src/missions/*/words.ts', '../../src/ship/words.ts'], { eager: true })).flatMap(Object.values)];
 for (const table of TABLES) if (table?.en && table['zh-CN']) mergeStrings(table);
 /** A keyboard key, a mouse button or a hover, in either language. */
-const KEYBOARD = /\b([Pp]ress|[Hh]over|([Rr]ight-|[Ll]eft-)?[Cc]lick|G|R|V|X|Z|B|J|Q|Tab|Esc|Shift|RMB|LMB)\b|按\s*\{?[A-Za-z]|右键|左键|悬停|鼠标|\{key\}/;
+const KEYBOARD = /\b([Pp]ress|[Hh]over|([Rr]ight-|[Ll]eft-)?[Cc]lick|G|R|V|X|Z|B|J|Q|Tab|Esc|F3|Shift|RMB|LMB)\b|按\s*\{?[A-Za-z]|右键|左键|悬停|鼠标|\{key\}/;
 /** Lines a finger never reads, or that name no key: why each is here. */
 const NOT_FOR_TOUCH = {
   'ui.resume_hint': 'the browser let go of a mouse',

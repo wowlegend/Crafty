@@ -96,6 +96,14 @@ const GAME = [
   ['capture read at module scope', 'const still = isCaptureMode();', 'const still = () => isCaptureMode();'],
   ['a fragmentNode set', 'm.fragmentNode = n;', 'm.colorNode = n;'],
   ['a fragmentNode passed', 'new M({ fragmentNode: n });', 'new M({ colorNode: n });'],
+  ['a theme colour in rgba()', "const glow = 'rgba(var(--ui-accent), 0.5)';", "const glow = 'rgb(var(--ui-accent) / 0.5)';"],
+  ['a theme colour with no rgb()', "const shadow = '3px 3px 0 var(--ui-ink)';", "const shadow = '3px 3px 0 rgb(var(--ui-ink))';"],
+  ['a word on screen', 'export const X = () => <b>\n  Locked\n</b>;', "export const X = () => <b>{t('talent.locked')}</b>;"],
+  ['a word around a number', 'export const X = ({ n }) => <b>Rank {n}</b>;', "export const X = ({ n }) => <b>{t('talent.rank', { n })} / {n}</b>;"],
+  ['a word in one arm', "export const X = ({ on }) => <b>{on ? 'Ready' : null}</b>;", "export const X = ({ on }) => <b>{on === 'Ready' ? t('a') : 5}</b>;"],
+  ['a word in a template', 'export const X = ({ n }) => <b>{`${n} left`}</b>;', 'export const X = ({ n }) => <b className={`w-${n} grid`}>{`${n}%`}</b>;'],
+  ['a spoken label', 'export const X = () => <Modal label="Settings" />;', "export const X = () => <Modal label={t('ui.settings')} testId=\"settings\" />;"],
+  ['a name, which is the same in both languages', 'export const X = () => <b>Crafty</b>;', "export const X = () => <b>{'Crafty'}</b>;"],
 ].map(([label, wrong, right]) => [label, ...['src/world/x.jsx', 'src/world/x.tsx'].flatMap((f) => [fixture(wrong, f), fixture(right, f)])]);
 const unknown = fixture('export const X = () => <Missing size={gone} />;', 'src/ui/x.jsx');
 
