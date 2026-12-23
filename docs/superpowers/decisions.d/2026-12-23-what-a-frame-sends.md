@@ -26,3 +26,9 @@ Later the same day:
 - **The sky a weapon mirrors** is repainted eight rows a frame and a third as often: three filters each new one in a hundred
   small passes.
 - **Sounds are synthesised in a worker** (`audio/voiceMaker.js`). A long bell held the page for a third of a second.
+- **What is seen for the first time joins over a few frames** (`render/stagedDraws.ts`). three writes, compiles and links an
+  object's shader inside its first draw, 40 to 90 ms for a new kind of thing. A frame spends 4 ms on such work, pipelines
+  compile off the page, and the rest of the new things wait their turn, so one may appear a tenth of a second late. What has
+  been drawn once is never held back.
+- **A mission's site mounts deferred** (`missions/scene.jsx`): its stone and coral took up to 280 ms in one go on the walk
+  towards it. The far land's rings get 1.5 ms a frame.
