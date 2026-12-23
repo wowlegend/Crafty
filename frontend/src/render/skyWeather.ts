@@ -28,13 +28,16 @@ export const skyWeather: SkyWeather = {
  *  whether it was a bolt to the ground or only a flash inside far cloud (`sheet`). A new `id` is a new stroke. */
 export const strikeNow = { id: 0, bolt: false, x: 0, z: 0, ground: 0, dist: 0, flash: 0, sheet: { x: 0, y: 0.1, z: 1, flash: 0 } };
 
+/** The share of the light lost in each metre of fog, blown snow, blown sand and rain. */
+export const hazeOf = (w: SkyWeather) => w.fog * 0.0085 + Math.max(0, w.snow - 0.35) * 0.0195 + w.dust * 0.013 + w.rain * 0.0006;
+
 /** Fog, blown snow and blown sand on the hour's own air: `out` is render/colourScript.js's frame. Nothing changes in fair weather. */
 export function weatherTheAir(out: ScriptFrame, w = skyWeather) {
   const mist = w.fog;
   const white = Math.max(0, w.snow - 0.35) * 1.5;
   const sand = w.dust;
   if (mist + white + sand + w.storm <= 0.001) return out;
-  out.fog.density += mist * 0.0085 + white * 0.013 + sand * 0.013 + w.rain * 0.0006;
+  out.fog.density += hazeOf(w);
   const lum = (c: Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   const pull = (c: Color, r: number, g: number, b: number, k: number) => { const y = lum(c); c.r += (r * y - c.r) * k; c.g += (g * y - c.g) * k; c.b += (b * y - c.b) * k; };
   // A closed sky takes the light out of the distance too, and turns it slate.
