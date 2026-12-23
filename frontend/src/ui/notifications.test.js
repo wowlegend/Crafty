@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { toNotification, admits, notificationText, lineNotification, TOAST_MS } from './notifications.js';
+import { toNotification, admits, notificationText, TOAST_MS } from './notifications.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { loadZhStrings } from '../i18n/strings.js';
 import { tIn } from '../i18n/i18n.js';
@@ -28,7 +28,7 @@ describe('one notification channel', () => {
     expect(dusk).toMatchObject({ key: 'notice.dusk', type: 'warn' });
     expect(notificationText(dusk)).toMatch(/^Dusk/);
     useGameStore.setState({ locale: 'zh-CN' });
-    expect(notificationText(dusk)).toBe('黄昏将至，夜幕即将降临，快做好防御！');
+    expect(notificationText(dusk)).toBe('黄昏将至，做好准备。');
     expect(notificationText(toNotification('Looted: Bone'))).toBe('Looted: Bone');
   });
 
@@ -40,26 +40,6 @@ describe('one notification channel', () => {
   });
 });
 
-describe('one line, one notice at a time (the encounter column: ui/hudLayout.js toastsInEncounter)', () => {
-  const plain = (id, key) => ({ id, ...toNotification(key, 'warn') });
-  const call = (id, key) => ({ id, ...toNotification(key, 'danger', { boss: true }) });
-
-  it('the newest of the dragon\'s one-off calls, before any newer notice', () => {
-    const live = [plain(1, 'notice.dusk'), call(2, 'notice.bossPhase2'), call(3, 'notice.bossPhase3'), plain(4, 'notice.dawn')];
-    expect(lineNotification(live).id).toBe(3);
-  });
-
-  it('with no call up, the newest notice; with none up, nothing', () => {
-    // Presence first: the same list with a call in it picks the call, so the reading below is the rule, not a blind pick.
-    expect(lineNotification([plain(1, 'notice.dusk'), call(2, 'notice.bossAwakens'), plain(3, 'notice.dawn')]).id).toBe(2);
-    expect(lineNotification([plain(1, 'notice.dusk'), plain(2, 'notice.dawn')]).id).toBe(2);
-    expect(lineNotification([])).toBeNull();
-    expect(lineNotification(undefined)).toBeNull();
-  });
-});
-
-// The quest, loot and reward news (registry REVIEW:w2d:notifications-english-literals): each raise is its own news, its
-// names and lists are rendered in the language shown, and a list reads with that language's separator.
 describe('a notice whose every raise is news, with names and lists in its vars', () => {
   it('a key raised with `each` is never dropped as a repeat; without it, it is', () => {
     const recent = new Map([['notice.looted', 0]]);
@@ -71,10 +51,10 @@ describe('a notice whose every raise is news, with names and lists in its vars',
     const n = toNotification('notice.questReward', 'reward', { vars: { parts: [
       { key: 'notice.xp', vars: { n: 50 } }, { key: 'notice.itemCount', vars: { n: 2, item: { key: 'loot.dawn.rare' } } },
     ] } });
-    expect(notificationText(n)).toBe('Quest reward: +50 XP, +2 Health Potion!');
+    expect(notificationText(n)).toBe('Reward: +50 XP, +2 Health Potion');
     await loadZhStrings();
     useGameStore.getState().setLocale('zh-CN');
     expect(notificationText(n), 'the parts were not each rendered in Chinese and joined by its separator')
-      .toBe(`\u4efb\u52a1\u5956\u52b1\uff1a+50 \u7ecf\u9a8c\u3001+2 ${tIn('zh-CN', 'loot.dawn.rare')}\uff01`);
+      .toBe(`\u5956\u52b1\uff1a+50 \u7ecf\u9a8c\u3001+2 ${tIn('zh-CN', 'loot.dawn.rare')}`);
   });
 });

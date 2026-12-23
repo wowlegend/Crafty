@@ -50,6 +50,8 @@ const MAX_THEIRS = 120;
 /** How far past its kind's own a mob of a friend's may be: a captain in the last ring of the land, and room to spare. */
 const STRONGEST = { maxHealth: ['health', 8], damage: ['damage', 2], speed: ['speed', 3] } as const;
 
+/** How far a snarl carries. */
+const SNARL_M = 22;
 /** A friend keeps a mob another friend is nearer to until they are this much nearer, so two side by side trade none. */
 const HOLD_M = 12;
 
@@ -124,7 +126,8 @@ function vetted({ id, y, f }: PackedMob, was: Facts | null): PackedMob {
   for (const k of Object.keys(ok)) if (isGuardians(k) && was?.[k] === undefined) delete ok[k];
   for (const [k, [of, times]] of Object.entries(STRONGEST)) {
     const v = ok[k], had = was?.[k];
-    if (isNumber(v)) ok[k] = Math.min(v, Math.max((kind?.[of] ?? 0) * times, isNumber(had) ? had : 0));
+    if (!kind) delete ok[k]; // its chunk is still on its way here: it will be as strong as its kind
+    else if (isNumber(v)) ok[k] = Math.min(v, Math.max(kind[of] * times, isNumber(had) ? had : 0));
   }
   return { id, y, f: ok };
 }
@@ -372,6 +375,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
   function onState(from: PlayerId, mobs: MobState[]) {
     const now = worldNow();
     const wall = performance.now();
+    const p = me();
     for (const m of mobs) {
       const r = known.get(m.id);
       if (!r || (host && r.owner !== from)) continue;
@@ -391,8 +395,9 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (hurt && wall - r.blowAt > 500) e.lastHit = wall;
       const until = m.windup > 0 ? now + m.windup : 0;
       if (!((e.staggerUntil || 0) > now) && Math.abs((e.windupUntil || 0) - until) > 60) e.windupUntil = until;
-      const cry = notices && !e.passive ? noticeCry(e.type, wall) : null;
-      if (cry) useGameStore.getState().playSpatialSound?.(cry, [m.x, m.y, m.z], 0.9, 22);
+      // One too far off to be heard takes no turn from one that is near.
+      const cry = notices && !e.passive && Math.hypot(m.x - p.x, m.z - p.z) < SNARL_M ? noticeCry(e.type, wall) : null;
+      if (cry) useGameStore.getState().playSpatialSound?.(cry, [m.x, m.y, m.z], 0.9, SNARL_M);
       if (m.windup > 0 && !wound) emit(EVENTS.windupStart, e.type, [m.x, m.y, m.z], e);
       if (m.stagger > 0 && now + m.stagger > (e.staggerUntil || 0) + 60) {
         e.staggerUntil = now + m.stagger;
