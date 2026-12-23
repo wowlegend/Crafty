@@ -74,7 +74,7 @@ describe('the giant', () => {
     expect(p.run.goal()).toBe('mission.giant.go.treasure');
     expect(p.run.use()).toBe(true);
     expect(p.run.record()).toMatchObject({ open: false, beaten: 1, done: true, broken: 0 });
-    p.seconds(4);
+    p.seconds(5);
     expect(won).toBe(1);
     expect(p.run.use(), 'a second treasure').toBe(false);
     // Out of its open crown and off, and up again from the sand: the chest lies in the top as before, and it sleeps on.

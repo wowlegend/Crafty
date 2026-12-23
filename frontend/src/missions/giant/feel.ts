@@ -9,7 +9,7 @@ import { SLOWMO, slowMoAllowed } from '../../game/slowMo.ts';
 export type Struck = 'crust' | 'crystal' | 'bud' | 'claw' | 'beam' | 'eye';
 const OF: Readonly<Record<Struck, { material: Material; hold: number; shake: number; colour: string }>> = {
   crust: { material: 'stone', hold: 60, shake: 0.6, colour: '#FFE2A8' },
-  crystal: { material: 'ice', hold: 70, shake: 0.7, colour: '#FF5AD8' },
+  crystal: { material: 'ice', hold: 70, shake: 0.7, colour: '#6FF5E4' },
   bud: { material: 'flesh', hold: 50, shake: 0.4, colour: '#CFF3E0' },
   claw: { material: 'chitin', hold: 60, shake: 0.6, colour: '#FFE2A8' },
   beam: { material: 'spirit', hold: 130, shake: 1.4, colour: '#FFFFFF' },
@@ -44,7 +44,7 @@ export function makeFeel(getState: () => Game) {
       s.playSpatialSound?.('glassRing', at, 0.5, 80);
       if (m > 30) return;
       s.triggerHitstop?.(110); s.triggerCameraShake?.(1.2); s.triggerBloomSpike?.(160);
-      s.triggerGPUSparks?.(w, '#FF5AD8', 120, 'arcane');
+      s.triggerGPUSparks?.(w, '#6FF5E4', 120, 'arcane');
     },
     /** A crystal goes, and with it a quarter of what held the giant awake. */
     shatters(w: Point, m: number, last: boolean) {
@@ -56,6 +56,13 @@ export function makeFeel(getState: () => Game) {
       if (m > 90) return;
       s.triggerHitstop?.(180); s.triggerBloomSpike?.(last ? 900 : 480); s.triggerCameraShake?.(2);
       slow();
+    },
+    /** The treasure is lifted out of its shell. */
+    taken(w: Point) {
+      const s = getState();
+      s.playSpatialSound?.('greatBell', [w.x, w.y, w.z], 0.75, 120);
+      s.triggerGPUSparks?.(w, '#FFD36B', 260, 'arcane');
+      s.triggerBloomSpike?.(900);
     },
     /** Something as big as a house comes down `m` metres off. */
     crashes(w: Point, m: number) {

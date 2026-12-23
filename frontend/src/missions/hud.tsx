@@ -25,7 +25,9 @@ export function Journey() {
 
 export function MissionCard() {
   const t = useT();
-  const shown = useGameStore((s) => s.missionCard);
+  const card = useGameStore((s) => s.missionCard);
+  // Another adventure's news waits for the giant's fight to end.
+  const shown = useGameStore((s) => !!s.giantFight) && !card?.id.startsWith('mission.giant') ? null : card;
   useEffect(() => {
     if (!shown) return undefined;
     const id = setTimeout(() => {

@@ -9,7 +9,8 @@ import { giantTier } from './tiers.ts';
 export function GiantBar() {
   const t = useT();
   const f = useGameStore((s) => s.giantFight);
-  if (!f || f.act === 'rise' || f.crystal >= ALL_CRYSTALS) return null;
+  const told = useGameStore((s) => !!s.missionCard?.id.startsWith('mission.giant')); // its card stands where this does
+  if (!f || told || f.act === 'rise' || f.crystal >= ALL_CRYSTALS) return null;
   const { name } = giantTier(f.tier), crusted = f.crust > 0;
   const share = crusted ? f.crust / CRUST : f.hp / Math.max(1, f.full);
   return (
