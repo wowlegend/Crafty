@@ -14,7 +14,7 @@ import { me } from '../net/players.ts';
 import type { Ally, EntityId } from '../ecs/entity.ts';
 import type { Flat } from '../types/place.ts';
 import type { GameState } from '../store/gameState.ts';
-import { playerBlow } from '../utils/combat.js';
+import { playerBlow } from '../combat/damage.js';
 import { poiseOf } from '../game/poise.ts';
 import { groundForMover } from '../game/mobFloor.ts';
 

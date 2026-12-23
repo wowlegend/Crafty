@@ -11,7 +11,7 @@ import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
-import { mindOf, playerBlow } from '../utils/combat.ts';
+import { mindOf, playerBlow } from '../combat/damage.ts';
 import { bodyRadius } from '../game/mobSlide.ts';
 import { KIND, type Element, type Tint } from './elements.ts';
 import { fling, hang, heightOf } from './bodies.ts';
