@@ -8,7 +8,7 @@ from hair import Hair
 
 DYE = os.environ.get('DYE')
 SKIN, BLUSH, LIP, SHADE = '#8A5636', '#8C4630', '#7A3B34', '#4A2A1C'
-HAIR, HAIR2, HAIR3 = '#1B1210', '#2E1D18', '#4A2E22'
+HAIR, HAIR2, HAIR3 = '#231714', '#38231C', '#5A3827'
 LINEN, TROUSER, BOOT, BOOT2, SOLE, SASH = '#D8CBB0', '#3B3A44', '#5C3B2A', '#7A5238', '#241B16', '#C88A3E'
 LEATHER, LEATHER2, SILVER = '#6B4129', '#47291C', '#B4BABF'
 CLOTH, LINING = DYE or '#E4E4E6', '#C9BBA0'
@@ -17,13 +17,13 @@ DYED = ('coat',)
 
 def body():
     return Human({'gender': 0.0, 'age': 0.45, 'muscle': 0.66, 'weight': 0.22, 'proportions': 1.0, 'race': {'caucasian': 0.1, 'asian': 0.2, 'african': 0.7}},
-                 {'eyes/*-eye-scale-incr': 0.25, 'eyes/*-eye-height2-decr': 0.40, 'cheek/*-cheek-bones-incr': 0.4, 'expression/units/caucasian/mouth-corner-puller': 0.34, 'neck/neck-scale-vert-incr': 0.3}, tall=1.73)
+                 {'eyes/*-eye-scale-incr': 0.25, 'eyes/*-eye-height2-decr': 0.40, 'cheek/*-cheek-bones-incr': 0.4, 'expression/units/caucasian/mouth-corner-puller': 0.34, 'neck/neck-scale-vert-incr': 0.3}, onto='hero')
 
 
 def make():
     m = body()
     A, k = m.at, marks(m)
-    r = m.rig()
+    r = m.rig(grips=True)
     neck, top, waist = A['neck'][1], k['top'], A['spine'][1]
     tails = [V(0.10, waist - 0.12, -0.13), V(0.12, waist - 0.36, -0.17), V(0.13, waist - 0.60, -0.20)]
     r.chain('tail', 'hips', tails, spring=(0.34, 0.20, 7), sym=True)
@@ -32,13 +32,12 @@ def make():
     sh = []
     bare = lambda p: (p[:, 1] > neck - 0.16) & (m.down(p) < 0) | (m.down(p) > 0.05)  # noqa: E731
     sh.append(face(m, SKIN, BLUSH, LIP, SHADE, bare, tris=8000))
+    browed(sh[-1], m, HAIR, 1.1, arch=0.005)
     sh += eyes(m, '#7A5226', white='#CFC4B6')
     sh += [given(m, 'teeth', ['helper-upper-teeth'], '#E8E0CF', 'head', tris=200)]
 
-    legs = trousers(m, hem=1.62, ease=0.034, key='call')
-    sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=stitches, tris=2000, follow=6))
-    vest = shirt(m, sleeve=0.10, ease=0.010, tail=waist - 0.06, open_=0.12, wide=0.42, cuff=0.0, wear=[legs], extra=0.0, key='call')
-    sh.append(Cloth(m, 'vest', vest, LINEN, relief=stitches, tris=1500, follow=20))
+    legs = trousers(m, hem=1.62, ease=0.034, key='call2')
+    vest = shirt(m, sleeve=0.10, ease=0.010, tail=waist - 0.06, open_=0.12, wide=0.42, cuff=0.0, wear=[legs], extra=0.0, key='call2')
     # The coat: sleeveless, collar up, open from the breastbone down, its tails cut deep behind.
     hem = A['shin_L'][1] - 0.13
     skirt = cone((0, waist, -0.005), (0, hem - 0.05, -0.02), 0.13, 0.37, flat=((0, 0, 1), 0.80))
@@ -50,7 +49,10 @@ def make():
         neckline = np.hypot(p[:, 0], (p[:, 2] - 0.010) * 1.0) > 0.070 - 0.5 * np.maximum(0, neck - 0.02 - y)
         low = hem + 0.10 * np.clip(p[:, 2] / 0.2 + 0.5, 0, 1)
         return (y > low) & (m.down(p) < 0.20) & neckline & ~behind & ~front & (y < neck + 0.040)
-    coat = drape(m, cut, ease=0.020, tight=lambda p: 0.24 * gauss(p[:, 1] - waist, 0.03) - 0.01, pin=lambda p: 0.6 * (gauss(p[:, 1] - waist, 0.02) > 0.5), frames=50, stiff=1.3, form=skirt, wear=[vest, legs], key='call')
+    coat = drape(m, cut, ease=0.020, tight=lambda p: 0.24 * gauss(p[:, 1] - waist, 0.03) - 0.01, pin=lambda p: 0.6 * (gauss(p[:, 1] - waist, 0.02) > 0.5), frames=50, stiff=1.3, form=skirt, neat=14, wear=[vest, legs], key='call2')
+
+    sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=stitches, tris=2000, follow=6))
+    sh.append(Cloth(m, 'vest', vest, LINEN, relief=stitches, tris=1500, follow=30, hide=covered(coat)))
 
     class Coat(Cloth):
         """Down to the waist the body's; below it each tail hangs on its own chain."""
@@ -140,24 +142,24 @@ def make():
         f = np.clip(np.linalg.norm(p - knot, axis=1) / 0.17, 0, 1)
         W[:, names.index('hair0')], W[:, names.index('hair1')] = 1 - f, f
         return W
-    puff = Hair('puff', m, lambda p: (np.linalg.norm(p - knot, axis=1) < 0.050).astype(float), 330, 0.21, lambda p, t, root: np.zeros_like(p), (HAIR, HAIR2, HAIR3), width=0.020, steps=9, off=-1, layers=3, seed=9, bones=loosed)
+    puff = Hair('puff', m, lambda p: (np.linalg.norm(p - knot, axis=1) < 0.050).astype(float), 330, 0.21, lambda p, t, root: np.zeros_like(p), (HAIR, HAIR2, HAIR3), width=0.026, steps=9, off=-1, layers=3, seed=9, bones=loosed)
 
     def burst():
         """Every way out of the knot, back and down more than ahead, each curl its own corkscrew."""
         rng = np.random.default_rng(5)
-        n_ = 360
+        n_ = 520
         d = rng.normal(0, 1, (n_, 3)) + [0, 0.10, -0.75]
         d /= np.linalg.norm(d, axis=1, keepdims=True)
         d = d[(d[:, 2] < 0.45)]
         n_ = len(d)
-        L = rng.uniform(0.13, 0.23, n_)
+        L = rng.uniform(0.12, 0.20, n_)
         t = np.linspace(0, 1, 10)[None]
         P = knot + d[:, None] * (L[:, None] * t)[..., None] + np.stack([0 * t, -0.15 * t ** 2, -0.02 * t], 2)
         x = np.cross(d, rng.normal(0, 1, (n_, 3)))
         x /= np.linalg.norm(x, axis=1, keepdims=True)
         z_ = np.cross(d, x)
-        a = rng.uniform(0, 6.28, (n_, 1)) + t * 2 * np.pi * rng.uniform(1.6, 2.6, (n_, 1))
-        q_ = 0.0125 * np.minimum(1, t * 3)
+        a = rng.uniform(0, 6.28, (n_, 1)) + t * 2 * np.pi * rng.uniform(1.8, 2.8, (n_, 1))
+        q_ = 0.0170 * np.minimum(1, t * 3)
         P = P + x[:, None] * (np.cos(a) * q_)[..., None] + z_[:, None] * (np.sin(a) * q_)[..., None]
         gap, o = m.cloud.near(P.reshape(-1, 3))
         P = P + (o * np.maximum(0, 0.012 - gap)[:, None] * (gap > -0.05)[:, None]).reshape(P.shape)
@@ -171,10 +173,11 @@ def make():
     wisps = lambda p: ((np.abs(np.abs(p[:, 0]) - 0.055) < 0.010) & (p[:, 2] > 0.030) & (p[:, 1] > mid[1] + 0.02) & (scalp(p) > 0)).astype(float)  # noqa: E731
     sh.append(Hair('wisps', m, wisps, 24, 0.10, lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.8 - t), -0.5 - t, 0.3 - 0.5 * t], 1), (HAIR2, HAIR2, HAIR3), width=0.010, steps=8, lift=0.6, stiff=0.6, weight=0.4, off=0.008, layers=2, seed=5, wave=0.006))
     sh.append(brows(m, HAIR, 1.1, arch=0.005))
-    return Character('hero-caller', r, sh, [], scale=1.0, lift=0.0)
+    return Character('hero-caller', r, sh, [], scale=1.0, lift=0.0, extras={'fists': r.fists})
 
 
-FAR_KEEPS = ()
+COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.84, {'hairs': 60, 'wide': (0.010, 0.020), 'spread': 0.86, 'blunt': 0.8}
+FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'coat': 0.5, 'vest': 0.5, 'head': 0.8}
-MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#CFC4B6': 'wet', '#1E1A18': 'wet', '#7A5226': 'wet', '#0A0808': 'wet', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth', TROUSER: 'cloth',
+MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#CFC4B6': 'wet', '#1E1A18': 'wet', '#7A5226': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#1C1412': 'skin', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth', TROUSER: 'cloth',
           CLOTH: 'wool', LINING: 'cloth', '#9A9AA2': 'wool', SASH: 'cloth', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', SILVER: 'metal', '#D9CDB2': 'smooth', '#E8E0CF': 'smooth', '*': 'wet'}

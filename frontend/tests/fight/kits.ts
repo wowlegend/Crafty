@@ -22,7 +22,7 @@ function body(name: string) {
   root.position.y = -(root.getObjectByName('root')?.position.y ?? 0);
   return { root, stand, shaft: doc.scenes[0].extras?.fists?.R.shaft ?? [0, -1, 0] };
 }
-const hero = body('hero-a'), shared = pack('hero');
+const hero = body('hero-warden'), shared = pack('hero');
 const kit = (style: Style) => movesOf(style, { ...HERO_SHAPES, ...armShapes(style) }, hero.stand, hero.root, joinMotion(shared, pack(`hero-${style}`)), { bone: 'grip_R', shaft: hero.shaft });
 export const STYLES: Style[] = ['sword', 'knives', 'spear', 'axe', 'great', 'hammer'];
 export const KITS = Object.fromEntries(STYLES.map((s) => [s, kit(s)])) as Record<Style, Record<string, Move>>;

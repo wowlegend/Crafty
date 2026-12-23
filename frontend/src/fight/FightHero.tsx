@@ -34,7 +34,7 @@ import { drawnBody } from './seen.ts';
 import { groundAt } from '../motion/ground.ts';
 import type { Told } from '../motion/life.ts';
 
-const COLOUR = '#2F93A8'; // the teal of the player's own sleeves (ship/Sailor.tsx)
+const COLOUR = '#A63A3E'; // the red of the cloak on the player's own shoulders (ship/Sailor.tsx)
 const SKY = 0.42;
 const HELD_SIZE = 1.15;
 /** The soles are this far under the body's middle, and the eye this far over them. */

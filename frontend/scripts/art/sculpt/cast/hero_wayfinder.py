@@ -19,30 +19,28 @@ DYED = ('tunic', 'cowl')
 def body():
     return Human({'gender': 0.0, 'age': 0.44, 'muscle': 0.58, 'weight': 0.24, 'proportions': 1.0, 'race': {'caucasian': 0.7, 'asian': 0.2, 'african': 0.1}},
                  {'eyes/*-eye-scale-incr': 0.30, 'eyes/*-eye-height2-decr': 0.45, 'eyes/*-eye-height1-decr': 0.2, 'expression/units/caucasian/mouth-corner-puller': 0.34, 'mouth/mouth-upperlip-volume-incr': 0.4, 'mouth/mouth-lowerlip-volume-incr': 0.4,
-                  'nose/nose-scale-vert-decr': 0.3, 'nose/nose-point-up': 0.3, 'chin/chin-width-decr': 0.3}, tall=1.72)
+                  'nose/nose-scale-vert-decr': 0.3, 'nose/nose-point-up': 0.3, 'chin/chin-width-decr': 0.3}, onto='hero')
 
 
 def make():
     m = body()
     A, k = m.at, marks(m)
-    r = m.rig()
+    r = m.rig(grips=True)
     neck, top, waist = A['neck'][1], k['top'], A['spine'][1]
     nape = V(0, neck + 0.055, -0.075)
     path = [nape, V(0.01, neck - 0.02, -0.120), V(0.015, neck - 0.13, -0.150), V(0.01, neck - 0.25, -0.150), V(0.0, neck - 0.36, -0.140)]
     r.chain('tail', 'head', path[1:], spring=(0.30, 0.22, 6))
     sh = []
     bare = lambda p: (p[:, 1] > neck - 0.12) & (m.down(p) < 0) | (m.down(p) > 1.84)  # noqa: E731
-    sh.append(face(m, SKIN, BLUSH, LIP, SHADE, bare, freckles=0.5, tris=7000))
+    sh.append(face(m, SKIN, BLUSH, LIP, SHADE, bare, freckles=0.45, tris=7000))
+    browed(sh[-1], m, '#6B3820', 0.9)
     sh += eyes(m, '#3E7A5C')
     sh += [given(m, 'teeth', ['helper-upper-teeth'], '#E4DCCB', 'head', tris=200)]
 
-    legs = trousers(m, hem=1.30, ease=0.014, key='way')
-    sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=stitches, tris=1500, follow=4))
-    linen = shirt(m, sleeve=1.46, ease=0.018, open_=0.11, wear=[legs], key='way')
-    under = lambda p: (m.down(p) < -0.5) & ~((p[:, 1] > neck - 0.27) & (p[:, 2] > 0.0) & (np.abs(p[:, 0]) < 0.12)) & (p[:, 1] < neck - 0.02)  # noqa: E731  the tunic has it
-    sh.append(Cloth(m, 'shirt', linen, LINEN, relief=stitches, tris=2600, hide=under, follow=30))
+    legs = trousers(m, hem=1.30, ease=0.014, key='way2')
+    linen = shirt(m, sleeve=1.46, ease=0.018, open_=0.11, wear=[legs], key='way2')
     # The tunic: sleeveless, belted, its skirts split at the sides.
-    hem = A['shin_L'][1] + 0.17
+    hem = A['shin_L'][1] + 0.19
     skirt = cone((0, waist, 0.0), (0, hem - 0.05, 0.01), 0.13, 0.27, flat=((0, 0, 1), 0.74))
 
     def cut(p):
@@ -50,11 +48,15 @@ def make():
         slit = (np.abs(p[:, 2] - 0.0) < 0.10 * np.clip((A['hips'][1] - p[:, 1]) / 0.3, 0, 1)) & (p[:, 1] < A['hips'][1])
         neckline = np.hypot(p[:, 0], (p[:, 2] - 0.012) * 0.95) > 0.105 - 0.5 * np.maximum(0, neck - 0.05 - p[:, 1])
         vee = (np.abs(p[:, 0]) < 0.42 * np.maximum(0, p[:, 1] - neck + 0.20)) & (p[:, 2] > 0.02)
-        return (p[:, 1] > hem) & (dn < 0.16) & neckline & ~slit & ~vee
-    tunic = drape(m, cut, ease=0.022, tight=lambda p: 0.34 * gauss(p[:, 1] - waist, 0.026) - 0.01, frames=46, stiff=1.6, wear=[linen], form=skirt, key='way')
+        legs_ = (p[:, 1] < A['hips'][1] - 0.05) & (skirt(p) > 0.003)      # below the hips it is the skirt alone, no seat between the thighs
+        return (p[:, 1] > hem) & (dn < 0.16) & neckline & ~slit & ~vee & ~legs_
+    tunic = drape(m, cut, ease=0.022, tight=lambda p: 0.34 * gauss(p[:, 1] - waist, 0.026) - 0.01, frames=46, stiff=1.6, wear=[linen, legs], form=skirt, neat=14, key='way2')
+    sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=stitches, tris=1600, follow=4, hide=covered(tunic, above=A['hips'][1] - 0.03)))
+    sh.append(Cloth(m, 'shirt', linen, LINEN, relief=stitches, tris=2400, hide=covered(tunic, margin=0.022), follow=30))
     t = Cloth(m, 'tunic', tunic, CLOTH, relief=stitches, tris=3600, thick=0.007, follow=30)
     t.paint(Prim(lambda p: tunic.cloud.near(p, tunic.hem)[2] - 0.016, (0, 1, 0), 1.2), TRIM if DYE else '#FFFFFF', 0.002, 0.9)
     sh.append(t)
+
     # The cowl: a tube of cloth let fall round the neck.
     def tube(u, v):
         a = 2 * np.pi * u
@@ -156,7 +158,7 @@ def make():
         return Pp - root + end + V(0, 0.012, 0) + c, np.broadcast_to((c / 0.006 * [1, 0, 1] + V(0, 0, -0.6)), O.shape) / 1.5, lay_
     tuft.walk = moved
     sh.append(tuft)
-    return Character('hero-wayfinder', r, sh, [], scale=1.0, lift=0.0)
+    return Character('hero-wayfinder', r, sh, [], scale=1.0, lift=0.0, extras={'fists': r.fists})
 
 
 def curve_(pts, n):
@@ -169,7 +171,8 @@ def both_(a, b):
     return Prim(lambda p: np.maximum(a(p), -b(p)), a.centre, a.radius)
 
 
-FAR_KEEPS = ()
+COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.80, {'hairs': 70, 'wide': (0.008, 0.017), 'spread': 0.86, 'blunt': 0.55}
+FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'tunic': 0.5, 'cowl': 0.5, 'shirt': 0.5, 'head': 0.8}
-MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#C9BFB4': 'wet', '#1E1A18': 'wet', '#3E7A5C': 'wet', '#0A0808': 'wet', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth',
-          TROUSER: 'cloth', CLOTH: 'wool', TRIM: 'cloth', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', BRASS: 'metal', STEEL: 'metal', '#1C1412': 'hair', '#E4DCCB': 'smooth', '*': 'wet'}
+MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#C9BFB4': 'wet', '#1E1A18': 'wet', '#3E7A5C': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#6B3820': 'skin', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth',
+          TROUSER: 'cloth', CLOTH: 'wool', TRIM: 'cloth', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', BRASS: 'metal', STEEL: 'steel', '#1C1412': 'skin', '#E4DCCB': 'smooth', '*': 'wet'}

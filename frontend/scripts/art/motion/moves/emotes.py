@@ -2,7 +2,7 @@
 weapon, so what one hand does the left one does."""
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'hero-a', 'hero-emotes', None, (0.12, 0.79)
+BODY, PACK, WEAPON, BLADE = 'hero-warden', 'hero-emotes', None, (0.12, 0.79)
 
 
 def arm(*keys):

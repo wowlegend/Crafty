@@ -2,7 +2,7 @@
 from _two import carried
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'hero-a', 'hero-spear', 'arm-hunting-spear', (0.55, 0.9)
+BODY, PACK, WEAPON, BLADE = 'hero-warden', 'hero-spear', 'arm-hunting-spear', (0.55, 0.9)
 POLE = (0.36, 9)        # the left fist ahead on the shaft
 UP = [(0, {'neck': (-9, 0, 0), 'head': (-13, 0, 0)}), (3000, {'neck': (-9, 0, 0), 'head': (-13, 0, 0)})]     # the eyes stay on the foe
 LOW = [(0, {'chest': (6, -8, 0), 'spine': (4, -4, 0)}), (900, {'chest': (8, -10, 0), 'spine': (6, -5, 0)}), (1800, {'chest': (6, -8, 0), 'spine': (4, -4, 0)})]

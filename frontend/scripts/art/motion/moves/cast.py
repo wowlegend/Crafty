@@ -2,7 +2,7 @@
 Each element has a quick throw, a stance it gathers its great spell in, and the great spell let go; `live` is when the magic leaves."""
 from cut import Cut
 
-BODY, PACK, WEAPON, BLADE = 'hero-a', 'hero-cast', 'arm-militia-sword', (0.12, 0.79)
+BODY, PACK, WEAPON, BLADE = 'hero-warden', 'hero-cast', 'arm-militia-sword', (0.12, 0.79)
 CUTS = [
     Cut('fire', 'Standing_1H_Magic_Attack_01', [(0, 13), (110, 20), (170, 24), (330, 32), (540, 52)], mirror=True, live=[[135, 180]], next=300, out=230),
     Cut('frost', 'Standing_1H_Magic_Attack_02', [(0, 8), (90, 12), (220, 20), (380, 28), (580, 46)], mirror=True, live=[[110, 220]], next=320, out=250),

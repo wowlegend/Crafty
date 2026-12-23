@@ -202,7 +202,7 @@ def write(path, name, joints, meshes, clips, extras=None, textures=None, cut=Fal
         doc['materials'] = [{'name': name, 'normalTexture': {'index': 1}, 'occlusionTexture': {'index': 2}, 'pbrMetallicRoughness': {
             'baseColorTexture': {'index': 0}, 'metallicRoughnessTexture': {'index': 2}}}]
         if cut:
-            doc['materials'][0].update(alphaMode='MASK', alphaCutoff=0.45, doubleSided=True)
+            doc['materials'][0].update(alphaMode='MASK', alphaCutoff=0.42)
         if 'glow' in textures:
             doc['materials'][0].update(emissiveTexture={'index': 3}, emissiveFactor=[1, 1, 1])
     if anims:

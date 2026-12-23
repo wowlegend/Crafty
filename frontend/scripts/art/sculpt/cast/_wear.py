@@ -3,10 +3,15 @@ them, boots, gloves, eyes and brows. Everything takes the Human first and reads 
 import numpy as np
 
 from _people import Human, Made, Worn, given  # noqa: F401
-from drape import Cloth, drape, ring  # noqa: F401
+from drape import Cloth, covered, drape, ring  # noqa: F401
 from human import Skin
 from matter import ridge, smooth
+from scipy.spatial import cKDTree
+
 from sdf import Prim, V, ball, box, cone, curve, ell, noise, plane, rot, shift, torus  # noqa: F401
+
+
+LASH = '#1C1412'
 
 
 def gauss(x, w):
@@ -148,6 +153,47 @@ def cape(m, length=0.95, half=95, flare=0.10, wear=(), key='', frames=60, across
     return drape(m, None, cut=(P, Q), pin=lambda p: np.array([1.0 if tuple(x.round(5)) in where else 0.0 for x in p]), frames=frames, wear=wear, stiff=stiff, key=key)
 
 
+class Cloak(Cloth):
+    """A cloak on the game's own strings (src/render/cloak.ts): three columns of joints hang in the cloth itself, at the left, the
+    middle and the right, `rows` metres below `top`; the cloth between is shared by the four joints round it. The last row is the hem."""
+    COLUMNS = (('L', 58.0), ('C', 0.0), ('R', -58.0))
+
+    def __init__(self, man, name, fall, colour, rig, top, rows, parent='chest', axis=-0.02, **more):
+        super().__init__(man, name, fall, colour, **more)
+        self.top, self.rows, self.axis, self.parent = top, np.array(rows, float), axis, parent
+        v = fall.cloud.v
+        phi, down = self._where(v)
+        self.names, spots = [], []
+        for c, a in self.COLUMNS:
+            col = []
+            for r in self.rows:
+                near = np.argsort((phi - a) ** 2 / 14 ** 2 + (down - r) ** 2 / 0.02 ** 2)[:24]
+                col.append(v[near].mean(0))
+            self.names.append([f'cloak_{c}{i}' for i in range(len(rows) - 1)])
+            for i, n in enumerate(self.names[-1]):
+                rig.joint(n, self.names[-1][i - 1] if i else parent, col[i])
+            spots.append((col[-1] - col[-2]).round(4).tolist())
+        self.extras = {'columns': self.names, 'hems': spots}
+
+    def _where(self, p):
+        return np.degrees(np.arctan2(p[:, 0], self.axis - p[:, 2])), self.top - p[:, 1]
+
+    def attributes(self, p, bones):
+        c, W = super().attributes(p, bones)
+        phi, down = self._where(p)
+        at = np.clip(1 - phi / self.COLUMNS[0][1], 0, 2)
+        row = np.clip(np.interp(down, self.rows, np.arange(len(self.rows))) - 0.5, 0, len(self.rows) - 2)
+        K = np.zeros_like(W)
+        for i in range(3):
+            across = np.clip(1 - np.abs(at - i), 0, 1)
+            for j, n in enumerate(self.names[i]):
+                K[:, bones.index(n)] = across * np.clip(1 - np.abs(row - j), 0, 1)
+        S = np.zeros_like(W)
+        S[:, bones.index(self.parent)] = 1
+        own = smooth(self.rows[0] - 0.05, self.rows[0] + 0.12, down)[:, None]
+        return c, (0.5 * W + 0.5 * S) * (1 - own) + K / np.maximum(K.sum(1, keepdims=True), 1e-9) * own
+
+
 def outside(fall, body, thick=0.006):
     """How far a place is from the outside of a garment or, past its edges, of the body it is on."""
     return lambda p: np.minimum(np.where(fall.edge.query(p)[0] < 0.004, 1, fall.cloud(p)) - thick / 2, body(p) - 0.004)
@@ -223,13 +269,14 @@ def eyes(m, iris, rim='#1E1A18', white='#C9BFB4', r=None):
         s.paint(ball(at, q * 0.545), iris, 0.0022)
         s.paint(ball(at + V(0, -q * 0.16, 0), q * 0.36), tuple(np.clip(np.array(_hex(iris)) * 1.7 + 0.01, 0, 1)), 0.0035, 0.5)
         s.paint(ball(at, q * 0.25), '#0A0808', 0.0010)
-        s.paint(ball(at + V(q * 0.20, q * 0.22, 0), q * 0.085), '#FFFFFF', 0.0008)
+        s.paint(ell(c + V(0, q * 1.02, q * 0.4), (q * 1.4, q * 0.62, q * 1.2)), '#4A3530', 0.0032, 0.62)   # the upper lid's shade
+        s.paint(ball(at + V(q * 0.17, q * 0.20, 0), q * 0.125), '#FFFFFF', 0.0007)
+        s.paint(ball(at + V(-q * 0.20, -q * 0.24, 0), q * 0.07), '#BFD4E6', 0.0009, 0.8)
     return [s, lashes(m)]
 
 
 def lashes(m, colour='#1C1412'):
     from hair import Hair
-    from scipy.spatial import cKDTree
     n = [np.unique(np.array(m.groups[f'helper-{l}-eyelashes-{k}'])) for l in 'lr' for k in (1, 2)]
     pts = np.vstack([m.all[i] for i in n])
     tree, mid = cKDTree(pts), {s: m.eyes[s][1] for s in ('_L', '_R')}
@@ -265,7 +312,7 @@ def marks(m):
 def face(m, skin, blush, lip, shade, keep, freckles=0.0, tris=4600, more=None):
     """The head and whatever else of the skin shows, painted as skin is: warmer at the cheeks, nose, ears and knuckles."""
     k = marks(m)
-    s = Skin(m, 'head', keep, skin, tris=tris, edge=0.004)
+    s = Skin(m, 'head', keep, skin, tris=tris, edge=0.004, ao=0.62)
     e, mo, no = k['eye'], k['mouth'], k['nose']
     s.paint(ell((e[0] + 0.012, no[1] + 0.006, no[2] - 0.045), (0.034, 0.024, 0.045)), blush, 0.040, 0.42, sym=True)
     s.paint(ball(no + V(0, 0, -0.006), 0.017), blush, 0.024, 0.45)
@@ -273,6 +320,9 @@ def face(m, skin, blush, lip, shade, keep, freckles=0.0, tris=4600, more=None):
     s.paint(ell(e + V(0, 0.004, 0.006), (0.020, 0.0135, 0.02)), shade, 0.011, 0.50, sym=True)
     s.paint(ell(mo + V(0, 0.0, -0.004), (0.0235, 0.0105, 0.016)), lip, 0.0055, 0.78)
     s.paint(ell(mo + V(0, 0.0004, -0.004), (0.022, 0.0012, 0.02)), shade, 0.0022, 0.9)
+    pts = np.vstack([m.all[np.unique(np.array(m.groups[f'helper-{l}-eyelashes-{n}']))] for l in 'lr' for n in (1, 2)])
+    rim = cKDTree(pts)
+    s.paint(Prim(lambda p: rim.query(p)[0] - 0.0013, k['mid'], 0.09), LASH, 0.0016, 0.85)  # the line the lashes stand on
     if freckles:
         dots = Prim(lambda p: 0.0016 - 0.0034 * np.maximum(0, noise(p, 0.0032, 61)), (0, no[1] + 0.01, no[2]), 0.09)
         zone = ell((0, no[1] + 0.012, no[2] - 0.03), (0.062, 0.022, 0.06))
@@ -280,6 +330,18 @@ def face(m, skin, blush, lip, shade, keep, freckles=0.0, tris=4600, more=None):
     if more:
         more(s, k)
     return s
+
+
+def browed(s, m, colour, thick=1.0, lift=0.0, arch=0.004, strength=0.62):
+    """The skin under a brow, as seen through its hairs: what is left of it from ten metres."""
+    e = marks(m)['eye']
+
+    def f(p):
+        x = np.abs(p[:, 0]) - e[0]
+        y = e[1] + 0.0205 + lift + arch * (1 - (x / 0.02) ** 2) - 0.10 * np.maximum(0, x - 0.006)
+        half = 0.0027 * thick * np.clip(1.1 - 16 * np.maximum(0, x), 0.35, 1)
+        return np.maximum.reduce([np.abs(p[:, 1] - y) - half, -0.0195 - x, x - 0.0225, e[2] - 0.02 - p[:, 2]])
+    s.paint(Prim(f, (0, e[1] + 0.02, e[2]), 0.09), colour, 0.0042, strength)
 
 
 def brows(m, colour, thick=1.0, lift=0.0, arch=0.004):
@@ -295,4 +357,4 @@ def brows(m, colour, thick=1.0, lift=0.0, arch=0.004):
     def flow(p, t, root):
         sg = np.sign(root[:, 0])
         return np.stack([sg, 0.25 - 12 * (np.abs(root[:, 0]) - e[0]), 0 * sg - 0.2], 1)
-    return Hair('brows', m, where, int(170 * thick), 0.0095, flow, (colour, colour, colour), width=0.0022, steps=2, lift=0.06, stiff=0.5, weight=0, off=0.0008, layers=1, seed=4)
+    return Hair('brows', m, where, int(120 * thick), 0.0085, flow, (colour, colour, colour), width=0.0019, steps=2, lift=0.05, stiff=0.5, weight=0, off=0.0008, layers=1, seed=4)
