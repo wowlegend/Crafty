@@ -43,6 +43,8 @@ export interface SpeedResult {
   /** What was going on each time the browser took the graphics away; the game got them back unless `stoppedAt` says otherwise. */
   lost: string[];
   chips: Chips[]; minutes: number;
+  /** The most batches of work the graphics chip was sent for one frame. */
+  sends: number | null;
   /** Where it was stopped, if it was. */
   stoppedAt?: string;
 }
@@ -125,7 +127,7 @@ export function asText(r: SpeedResult): string {
     '(in brackets: lowest-highest, over parts of the scene, and over the times the graphics chip was asked)',
     ...(r.parts.length ? [`graphics ms by part, walk: ${r.parts.map((p) => `${p.part} ${p.ms < SEEN ? `<${SEEN}` : r1(p.ms)}`).join(', ')}${r.whole ? `; the whole came out at ${r1(r.whole[0])}-${r1(r.whole[1])}` : ''}`] : []),
     ...(r.tiers.length ? [`graphics ms by picture setting, walk: ${r.tiers.map((t) => `${t.tier} ${t.card === null ? 'lost the graphics' : r1(t.card)}`).join(', ')}`] : []),
-    `end against start, ${r1(r.minutes)} min: walk ${minus(s.walk)}, graphics chip ${minus(s.card)}, script ${minus(s.script)}${r.chips[0]?.card ? `, chip score ${r1(r.chips[0].card)}` : ''}`,
+    `end against start, ${r1(r.minutes)} min: walk ${minus(s.walk)}, graphics chip ${minus(s.card)}, script ${minus(s.script)}${r.chips[0]?.card ? `, chip score ${r1(r.chips[0].card)}` : ''}${r.sends ? `, ${r.sends} batches a frame` : ''}`,
     ...(r.lost.length ? [`graphics lost ${r.lost.length}x: ${r.lost.join(', ')}`] : []),
     ...(r.stoppedAt ? [`stopped at: ${r.stoppedAt}`] : []),
     `not measured: ${missing.join('; ')}`,

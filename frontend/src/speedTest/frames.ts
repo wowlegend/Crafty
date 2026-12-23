@@ -35,8 +35,9 @@ export function watchFrames(page: Window & typeof globalThis = window) {
   page.performance.now = () => still ?? clock() + ahead;
 
   let held: [number, FrameRequestCallback][] | null = null, heldIds = 0;
+  const renamed = new Map<number, number>(); // what was held goes on under a new number, and may be cancelled by its old one
   let open: Tick | null = null, drew = false;
-  let ticks: Tick[] | null = null, all: number[] | null = null;
+  let ticks: Tick[] | null = null;
 
   // Handled once the frame has been laid out and handed over.
   const after = new MessageChannel();
@@ -46,7 +47,6 @@ export function watchFrames(page: Window & typeof globalThis = window) {
     if (open) {
       open.drew = drew;
       if (ticks) ticks.push({ ...open, gap: at - open.at });
-      all?.push(at - open.at);
     }
     open = { at, from: clock(), gap: 0, script: 0, page: 0, drew: false };
     drew = false;
@@ -62,10 +62,10 @@ export function watchFrames(page: Window & typeof globalThis = window) {
     });
     return id;
   };
-  page.cancelAnimationFrame = (id) => { if (held) held = held.filter(([k]) => k !== id); cancel(id); };
+  page.cancelAnimationFrame = (id) => { if (held) held = held.filter(([k]) => k !== id); cancel(renamed.get(id) ?? id); };
 
   const hold = () => { held ??= []; open = null; };
-  const go = () => { const waiting = held; held = null; for (const [, cb] of waiting ?? []) page.requestAnimationFrame(cb); };
+  const go = () => { const waiting = held; held = null; renamed.clear(); for (const [id, cb] of waiting ?? []) renamed.set(id, page.requestAnimationFrame(cb)); };
 
   return {
     clock,
@@ -79,17 +79,14 @@ export function watchFrames(page: Window & typeof globalThis = window) {
     /** How many so far. */
     seen: () => ticks?.filter((t) => t.drew).length ?? 0,
     stop(): Frame[] { const got = ticks ?? []; ticks = null; return pictures(got); },
-    /** How long apart the browser's own frames come, drawn on or not, over `ms`. */
+    /** How long apart the browser's own frames come with nothing drawn on them, over `ms`: the game is held meanwhile. */
     async beat(ms: number): Promise<number | null> {
-      all = [];
-      let on = true;
-      const turn = () => { if (on) page.requestAnimationFrame(turn); };
-      turn();
-      await new Promise((done) => { page.setTimeout(done, ms); });
-      on = false;
-      const got = all.toSorted((a, b) => a - b);
-      all = null;
-      return got.length > 10 ? got[got.length >> 1] : null;
+      const all: number[] = [];
+      let on = true, last: number | null = null;
+      const turn = (at: number) => { if (last !== null) all.push(at - last); last = at; if (on) ask(turn); };
+      hold();
+      try { ask(turn); await new Promise((done) => { page.setTimeout(done, ms); }); } finally { on = false; go(); }
+      return all.length > 10 ? all.toSorted((a, b) => a - b)[all.length >> 1] : null;
     },
     /** Steps the held game on by `n` frames at once, each a sixtieth of a second to it. Milliseconds of script a frame. */
     step(n: number, advance: (at: number) => void) {

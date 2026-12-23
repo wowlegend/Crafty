@@ -19,6 +19,8 @@ const store = useGameStore.getState;
 const TIER = { low: 0, med: 1, high: 2 };
 /** Seconds: a scene plays this long before it is timed, and is timed this long. */
 const LEAD = 2.5, TIMED = 12;
+/** The first one plays longer first: what a page draws for the first time it has to get ready, once. */
+const FIRST = 6;
 
 export class Left extends Error {}
 
@@ -62,7 +64,7 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
     left.addEventListener('abort', off, { once: true });
   });
   const root = stage(), three = (): RootState => root.getState();
-  const card = openCard(three(), frames, quick), unfollow = frames.follow(three(), root), fed = keepUp();
+  const card = openCard(three(), frames, { quick, left }), unfollow = frames.follow(three(), root), fed = keepUp();
   const tier = store().qualityTier as Tier;
   /** One picture setting from the first scene to the last, and the pace players have. */
   const pin = () => useGameStore.setState({ qualityTier: tier, frameCap: 60 });
@@ -81,9 +83,9 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
   };
   const result: SpeedResult = {
     at: today(), build: document.querySelector<HTMLMetaElement>('meta[name=build]')?.content.slice(0, 8) ?? 'none', device: deviceOf({ userAgent: navigator.userAgent, touchPoints: navigator.maxTouchPoints }),
-    screen: [w, h, dpr], ...drawn(), tier, beat: null, cap: 60, clock: clockStep(frames.clock), scenes: [], parts: [], whole: null, tiers: [], lost: [], chips: [], minutes: 0,
+    screen: [w, h, dpr], ...drawn(), tier, beat: null, cap: 60, clock: clockStep(frames.clock), scenes: [], parts: [], whole: null, tiers: [], lost: [], chips: [], sends: null, minutes: 0,
   };
-  const wrote = () => { result.minutes = (frames.clock() - began) / 60000; keep(result); };
+  const wrote = () => { result.minutes = (frames.clock() - began) / 60000; result.sends = card?.sends() ?? null; keep(result); };
 
   const steps: Record<Step, () => Promise<void>> = {
     walk: () => scene('walk'), fight: () => scene('fight'), night: () => scene('night'), again: () => scene('again'),
@@ -111,7 +113,7 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
   const scene = async (id: SceneId) => {
     const end = await PLAY[id]();
     try {
-      await wait(quick ? 0.5 : LEAD);
+      await wait(quick ? 0.5 : id === 'walk' ? LEAD + FIRST : LEAD);
       frames.start();
       await wait(quick ? 2 : TIMED);
       for (let more = 0; frames.seen() < 8 && more < 40; more++) await wait(0.5); // a machine with no card draws one or two a second
@@ -149,5 +151,5 @@ export async function run(frames: Frames, { quick, left, at, keep }: Asked): Pro
     }
     if (quick) { result.chips.push(await chips()); wrote(); }
     return result;
-  } finally { fed(); unfollow(); unwatch(); }
+  } finally { fed(); unfollow(); unwatch(); pin(); }
 }

@@ -10,7 +10,7 @@ import { STEPS, type Step } from './run.ts';
 import './speed.css';
 
 /** Where the test stands: waiting for its one press, getting the world ready, playing, or done. */
-export type At = { is: 'asked' | 'ready' } | { is: 'playing'; step: Step } | { is: 'done'; result: SpeedResult | null; whole: boolean };
+export type At = { is: 'asked' | 'ready' } | { is: 'playing'; step: Step } | { is: 'done'; result: SpeedResult | null; /** It may be asked for again here: it was not finished, or was measured before this page was opened. */ again: boolean };
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const stepName = (t: Say, step: Step) => (step === 'parts' ? t('speed.step.parts') : step === 'tiers' ? t('speed.step.tiers') : t(`speed.scene.${step}`));
@@ -27,7 +27,7 @@ export function SpeedTest({ at, onStart, onStop, onLeave, onAgain }: { at: At; o
       </div>
     );
   }
-  if (at.is === 'done') return <Result result={at.result} whole={at.whole} onLeave={onLeave} onAgain={onAgain} />;
+  if (at.is === 'done') return <Result result={at.result} again={at.again} onLeave={onLeave} onAgain={onAgain} />;
   return (
     <div className="speed-cover" role="dialog" aria-label={t('speed.title')} data-testid="speed-cover">
       <TitleBackdrop />
@@ -77,7 +77,7 @@ function SceneRow({ s, t }: { s: Scene; t: Say }) {
   );
 }
 
-function Result({ result: r, whole, onLeave, onAgain }: { result: SpeedResult | null; whole: boolean; onLeave: () => void; onAgain: () => void }) {
+function Result({ result: r, again, onLeave, onAgain }: { result: SpeedResult | null; again: boolean; onLeave: () => void; onAgain: () => void }) {
   const t = useT();
   const [copied, setCopied] = useState<'no' | 'yes' | 'byHand'>('no');
   const text = useRef<HTMLTextAreaElement>(null);
@@ -98,7 +98,7 @@ function Result({ result: r, whole, onLeave, onAgain }: { result: SpeedResult | 
     <div className="speed-page scroll" role="dialog" aria-label={t('speed.title')} data-testid="speed-result">
       <header>
         <h1>{verdict(t, r)}</h1>
-        <p>{[whole ? heat(t, r) : t('speed.stopped'), r.lost.length > 0 && t(r.lost.length === 1 ? 'speed.lost.one' : 'speed.lost.many', { n: r.lost.length })].filter(Boolean).join(' ')}</p>
+        <p>{[r.stoppedAt ? t('speed.stopped') : heat(t, r), r.lost.length > 0 && t(r.lost.length === 1 ? 'speed.lost.one' : 'speed.lost.many', { n: r.lost.length })].filter(Boolean).join(' ')}</p>
       </header>
       <ul className="speed-scenes">{r.scenes.map((s) => <SceneRow key={s.id} s={s} t={t} />)}</ul>
       <section className="speed-parts">
@@ -113,6 +113,7 @@ function Result({ result: r, whole, onLeave, onAgain }: { result: SpeedResult | 
       <footer className="speed-press">
         <Button size="lg" onClick={copy} data-testid="speed-copy"><Icon name={copied === 'yes' ? 'check' : 'copy'} size={22} />{t(copied === 'yes' ? 'speed.copied' : 'speed.copy')}</Button>
         <Button size="lg" variant="secondary" onClick={onLeave} data-testid="speed-leave">{t('speed.leave')}</Button>
+        {again && <Button size="lg" variant="ghost" onClick={onAgain}>{t('speed.again')}</Button>}
       </footer>
     </div>
   );

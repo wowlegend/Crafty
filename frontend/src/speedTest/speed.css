@@ -41,6 +41,7 @@
   .speed-page { grid-template-columns: minmax(0, 520px) minmax(0, 440px); }
   .speed-page header, .speed-page footer { grid-column: 1 / -1; }
 }
+@media (max-width: 480px) { .speed-page .btn { padding: 12px 15px; font-size: 19px; } .speed-page footer { gap: 8px 10px; } }
 @media (min-width: 1000px) and (min-height: 700px) { .speed-page { zoom: 1.25; } }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   .speed-page { gap: 8px 32px; padding-top: 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
