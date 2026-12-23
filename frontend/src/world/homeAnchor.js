@@ -10,7 +10,7 @@
 // Re-measured under the W2-T7 enlarged continent (seed 12345): the footprint[-7..7] base grade is
 // min 45 / max 53 / avg 49 — so 51 caps ~1.5 above the average and ~2 BELOW the footprint max: a
 // gently-raised pad flush with the land, still well above the water fill (y<=28) so it never floods.
-import { HUB_BUILDINGS } from './hubLayout.js';
+import { HUB_BUILDINGS, HUB_FIRE } from './hubLayout.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from './chunkLayout.js';
 
 export const HEARTH_Y = 51;       // a flush pad nestled in the ≈y45-53 origin grade; >> the water fill (y<=28)
@@ -29,7 +29,7 @@ const LEAVES = 7;
 export const HEARTH_APRON = HEARTH_Y - 45;
 
 /**
- * The brazier's point light (world/Terrain.jsx HomeAnchorRender), with `height` its height above the pad's top. The
+ * The fire's point light (render/HubRender.jsx), with `height` its height above the pad's top. The
  * colour gates light the pad with these same values (tests/gates/colour-script-gates.test.js), because the fire's
  * colour on the pad, mixed with the cool night and twilight light, is what reads maroon. It is amber, not orange: in the
  * colour model (gate G2b) an orange fire's red, added to the night light's violet, lands on magenta-red by the brazier,
@@ -39,10 +39,10 @@ export const HEARTH_APRON = HEARTH_Y - 45;
 export const HEARTH_FIRE = Object.freeze({ color: '#FFB050', intensity: 1.6, distance: 9, height: 1.6 });
 
 /**
- * Where the brazier stands on the pad, world x and z (world/Terrain.jsx HomeAnchorRender's brazier group): the Hearth as
+ * Where the fire burns on the pad, world x and z (render/HubRender.jsx draws it): the Hearth as
  * a light (game/lights.js), which the siege marches on (night/siegeRun.js).
  */
-export const HEARTH_BRAZIER = Object.freeze({ x: 2.4, z: 2.4 });
+export const HEARTH_BRAZIER = HUB_FIRE;
 
 /** Metres from (x, z) to the square of half-width `half` centred on (cx, cz), 0 on it. */
 const squareDistance = (x, z, cx, cz, half) => Math.hypot(Math.max(Math.abs(x - cx) - half, 0), Math.max(Math.abs(z - cz) - half, 0));

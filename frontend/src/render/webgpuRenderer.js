@@ -29,8 +29,9 @@ import { setHeightFogNodeFactory } from './heightFog.js';
 import { createHeightFogNode } from './heightFogNode.js';
 import { makeSunCascades } from './sunCascadesNode.js';
 import { setSunCascadeFactory } from './sunCascades.js';
-import { setPlaceMaterialFactory } from './placeMaterial.js';
+import { setPlaceMaterialFactory, setHearthFireFactory } from './placeMaterial.js';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.js';
+import { hearthFireNodes } from './hearthFireNode.js';
 
 /**
  * R3F's async `gl` factory under `?renderer=webgpu` (render/rendererBackend.js). GameScene imports this module
@@ -58,5 +59,6 @@ export async function createWebGPURenderer(defaults, options) {
   setHeightFogNodeFactory(createHeightFogNode);
   setSunCascadeFactory(makeSunCascades);
   setPlaceMaterialFactory(createPlaceNodeMaterial);
+  setHearthFireFactory(hearthFireNodes);
   return renderer;
 }

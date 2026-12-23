@@ -15,3 +15,9 @@ export function makePlaceMaterial(variant = {}) {
     prepare: classicColours,
   };
 }
+
+let fire = null;
+/** render/hearthFireNode.js, under WebGPU: { flame(), embers(), smoke() }, each a node material. */
+export function setHearthFireFactory(f) { fire = f; }
+/** The fire's own materials, or null under WebGL, which draws a plain flame and no smoke. */
+export const hearthFireMaterials = () => fire;

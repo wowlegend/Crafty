@@ -13,15 +13,16 @@ import { landmarkAt } from './shrines.js';
 import { isLandmarkChunk } from './landmarks.js';
 import { getClimateSeed, surfaceBlockAt } from './climate.js';
 import { blightHeartSite } from './blightHeart.js';
+import { GREAT_CELL } from './landmarkGrade.js';
 import { landmarkKind, landmarkYaw, siteHash, placedLandmarks } from './landmarkDesigns.js';
+
+export { GREAT_CELL };
 
 const CHUNK = 16;
 export const NEAR_REACH = 200;
 export const NEAR_FADE = 70;
 export const FAR_REACH = 2400;
 export const FAR_FADE = 450;
-/** Chunks on a side of the square that has one great landmark (768 m). */
-export const GREAT_CELL = 48;
 
 const greatCache = new Map();
 let greatSeed = null;
@@ -79,16 +80,10 @@ export function landmarkStanding(site) {
   return s;
 }
 
-// The smooth ground is drawn half a cell over its height field (world/heightAt.js hearthGrade).
+// The smooth ground is drawn half a cell over its height field (world/smoothChunk.js).
 const DRAWN = 0.5;
-/** The ground a landmark at (x, z) stands on: its middle's, or a little higher where the land beside it rises over its
- *  floor, so a slope never lies across it. */
-function groundUnder(x, z) {
-  const mid = surfaceBlockAt(x, z).groundY;
-  let high = mid;
-  for (let i = 0; i < 6; i++) high = Math.max(high, surfaceBlockAt(x + 4.5 * Math.cos(i * 1.047), z + 4.5 * Math.sin(i * 1.047)).groundY);
-  return mid + DRAWN + Math.max(0, high - mid - 0.5) * 0.7;
-}
+/** The drawn ground at a landmark's middle: the land is level round it (world/landmarkGrade.js). */
+const groundUnder = (x, z) => surfaceBlockAt(x, z).groundY + DRAWN;
 
 /** The shrine within 40 m of a site, or null: a gate stands across the way to it. */
 function shrineBeside(site) {

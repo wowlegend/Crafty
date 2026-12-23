@@ -10,13 +10,14 @@ cool shade rather than black, and writes a small quantised GLB.
 What the vertex carries (render/placeNodeMaterial.js reads it, and nothing else does):
   COLOR_0  rgb the painted albedo with the baked shade in it, a the baked occlusion on its own
   _FX      x how much the surface is stone (it takes moss, snow and wear), y how strongly it gives light,
-           z how far it moves in the wind, w when it gives light (0 always, 0.5 only at night, 1 only when relit)
+           z how far it moves in the wind, w when it gives light (0 always, a quarter as the Hearth burns, a half only at night, 1 only when relit)
 
 Blender is Z-up and a front faces -Y; the file is written Y-up with the front facing +Z. The origin is the ground.
 """
 import json
 import math
 import struct
+import subprocess
 
 import bpy  # first: bpy puts bmesh and mathutils on the path
 import bmesh
@@ -24,7 +25,7 @@ import numpy as np
 from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
-ALWAYS, NIGHT, RELIT = 0.0, 0.5, 1.0
+ALWAYS, HEARTH, NIGHT, RELIT = 0.0, 0.25, 0.5, 1.0
 
 
 def srgb(hexstr):
@@ -456,12 +457,15 @@ class Kit:
             FX[i] = (m.stone, glow, wind, m.when)
         return P, N, np.clip(C, 0, 1), ao, FX, idx
 
-    def write(self, path, name, **kw):
-        """Write the model to `path`; prints its size."""
-        P, N, C, ao, FX, idx = self.arrays(**kw)
-        write_glb(path, [(name, P, N, C, ao, FX, idx)])
-        report(path, len(idx), len(P))
-        return P, N, C, FX, idx
+
+# gltf-transform (MIT, Don McCurdy, the three.js glTF maintainer), pinned so a rebuild is byte-identical.
+PACK = ['npx', '--yes', '@gltf-transform/cli@4.5.1', 'meshopt', '--level', 'high', '--quantize-position', '14', '--quantize-normal', '8',
+        '--quantize-color', '8', '--quantize-generic', '8']
+
+
+def pack(path):
+    """Compress a written model in place (EXT_meshopt_compression): about two fifths of its size."""
+    subprocess.run([*PACK, path, path], check=True, stdout=subprocess.DEVNULL)
 
 
 def report(path, tris, verts):

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { HazedStandardNodeMaterial, landGradeNode, cloudShadeNode } from './landNodes.js';
 import { skyFrameRef, sunDirRef, cloudCoverRef, moodRef } from './mood.js';
 import { windAt } from './windNode.js';
+import { hearthGlowRef } from './hearthGlow.js';
 
 // The built places' look (the landmarks and the Hearth; scripts/art/placekit.py paints the models). The vertex colour
 // holds the paint and the baked shade; this adds what a vertex every half metre cannot: the brush's patches and grain, so
@@ -39,8 +40,8 @@ const mood = uniform(0).onFrameUpdate(() => moodRef.current);
 /** How dark it is, 0 by day to 1 once the sun is down: what turns the night lights on. */
 const night = float(1).sub(smoothstep(-0.06, 0.16, sunDir.y));
 
-/** The Hearth's flame, 0 cold to 1 full: how far its light lies on the village (HubRender writes it). */
-export const hearthGlow = uniform(1);
+/** The Hearth's flame, 0 cold to 1 full: how far its light lies on the village. */
+const hearthGlow = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
 
 const own = (name, fallback) => uniform(fallback).onObjectUpdate(({ object }) => object.userData[name] ?? fallback);
 const ownColour = (name, fallback) => uniform(new THREE.Color(fallback)).onObjectUpdate(({ object }, n) => { n.value.set(object.userData[name] ?? fallback); });
@@ -105,27 +106,28 @@ export function createPlaceNodeMaterial({ fading = false, lamps = false, side = 
     // MOSS on what faces up and in the damp near the ground; its edge is the brush's.
     const edge = broad.mul(0.55).add(brush.mul(0.4)).add(grain.mul(0.18));
     const damp = float(1).sub(smoothstep(0.4, 7, height));
-    const m = smoothstep(0.42, 0.66, up.mul(0.62).add(damp.mul(0.42)).add(edge.mul(0.62)).add(mossAmount.sub(1).mul(0.35))).mul(stone).mul(min(mossAmount, 1));
-    const green = moss.mul(brush.mul(0.35).add(0.95)).mul(mix(vec3(0.62, 0.78, 0.72), vec3(1), paint.a));
-    col.assign(mix(col, green, m.mul(0.92)));
+    const m = smoothstep(0.4, 0.78, up.mul(0.56).add(damp.mul(0.36)).add(edge.mul(0.8)).add(mossAmount.sub(1).mul(0.35))).mul(stone).mul(min(mossAmount, 1));
+    const green = mix(moss.mul(vec3(0.55, 0.74, 0.7)), moss.mul(vec3(1.12, 1.08, 0.9)), smoothstep(-0.6, 0.7, brush.add(grain.mul(0.6)))).mul(mix(vec3(0.62, 0.78, 0.72), vec3(1), paint.a));
+    col.assign(mix(col, green, m.mul(0.88)));
     // SAND in every lap, SNOW on every ledge.
     const lap = smoothstep(0.5, 0.72, up.add(edge.mul(0.3)).add(damp.mul(0.25)));
     col.assign(mix(col, vec3(SAND.r, SAND.g, SAND.b).mul(brush.mul(0.12).add(0.95)), lap.mul(sand).mul(0.85)));
     const cap = smoothstep(0.34, 0.5, up.add(edge.mul(0.28)).add(damp.mul(0.1)));
     col.assign(mix(col, vec3(SNOW.r, SNOW.g, SNOW.b).mul(mix(vec3(0.72, 0.82, 1), vec3(1), paint.a)), cap.mul(snow)));
-    col.assign(mix(col, paint.rgb.mul(paint.rgb), smoothstep(0.05, 0.3, glow)));
+    // An inlay by day is amber glass in its groove, not a painted line.
+    col.assign(mix(col, paint.rgb.mul(paint.rgb).mul(mix(vec3(0.62, 0.42, 0.3), vec3(1), night)), smoothstep(0.05, 0.3, glow)));
     return landGradeNode(col, mood);
   })();
 
-  // What gives light: always, by night, or once relit (fx.w: 0, a half, 1).
+  // What gives light: always, as the Hearth burns, by night, or once relit (fx.w: 0, a quarter, a half, 1).
   const glowing = Fn(() => {
     const glow = fx.y;
     const own = paint.rgb.mul(paint.rgb);
-    const whenNight = float(1).sub(clamp(abs(fx.w.sub(0.5)).mul(4), 0, 1));
+    const whenNight = float(1).sub(clamp(abs(fx.w.sub(0.5)).mul(8), 0, 1));
     const whenLit = clamp(fx.w.sub(0.75).mul(8), 0, 1);
-    const always = float(1).sub(clamp(fx.w.mul(4), 0, 1));
+    const always = float(1).sub(clamp(fx.w.mul(8), 0, 1)).add(float(1).sub(clamp(abs(fx.w.sub(0.25)).mul(8), 0, 1)).mul(hearthGlow));
     const breath = sin(time.mul(1.3).add(rest.x.mul(0.2))).mul(0.12).add(1);
-    const e = own.mul(always.mul(3.4).add(whenNight.mul(mix(float(0.3), float(3.0), night)))).toVar();
+    const e = own.mul(always.mul(3.4).add(whenNight.mul(mix(float(0.16), float(3.0), night)))).toVar();
     e.addAssign(mix(vec3(COLD.r, COLD.g, COLD.b).mul(mix(float(0.55), float(1.7), night)), own.mul(5.5), lit).mul(whenLit));
     e.mulAssign(glow.mul(breath));
     // Light through a leaf or a cloth with the sun behind it.
