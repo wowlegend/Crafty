@@ -30,7 +30,7 @@ export const wayAt = (i: number) => { const a = (i - 2) * 0.36; return { x: Math
 /** A piece's joining, ms from its own start; `each` between one's and the next's. */
 export const JOIN = Object.freeze({ rise: 1700, gold: 1400, full: 3000, each: 1100, over: 4800 });
 
-const HOME_M = 32, NEAR_M = 1.05, SEAL_M = 5.2, LEAVE_MS = 420;
+const HOME_M = 32, NEAR_M = 1.2, SEAL_M = 5.2, LEAVE_MS = 420;
 
 export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<GameState>, mend: Mend, loud = true) {
   let began: { at: number; ids: Part[] } | null = null;
@@ -58,8 +58,9 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
     began = { at: now(), ids };
     const ms = JOIN.over + (ids.length - 1) * JOIN.each, n = PARTS.filter((id) => done(id)).length, mid = spot(0, MIDDLE, 0);
     film([
-      { from: spot(-6.5, 1.5, 9.5), to: spot(-3.4, 2.2, 11.5), look: spot(0, 1.6, 0), lookTo: mid, ms: ms * 0.5 },
-      { from: spot(3.2, 2, 11), to: spot(1.2, 3.3, 12.2), look: mid, lookTo: spot(0, MIDDLE + 0.3, 0), ms: ms * 0.5, title: `ring.${n}` },
+      // From inside the village's banners, its flower beds and its fire (world/hubDressing.js).
+      { from: spot(-5.8, 1.3, 7.4), to: spot(-2.8, 1.9, 8.6), look: spot(0, 1.8, 0), lookTo: mid, ms: ms * 0.5 },
+      { from: spot(2.6, 2, 9.2), to: spot(0.8, 2.9, 10.2), look: mid, lookTo: spot(0, MIDDLE + 0.3, 0), ms: ms * 0.5, title: `ring.${n}` },
     ]);
     if (loud) getState().playSpatialSound?.('stoneRoll', [mid.x, mid.y, mid.z], 0.6, 80);
   };
@@ -77,6 +78,8 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
 
   return {
     way,
+    /** Standing on a stone that leads away, which nobody does by chance: it comes before the pup at their heels. */
+    onWay: () => { const to = way(); return to !== null && to !== 'home'; },
     stepsAt(x: number, z: number) {
       if (Math.hypot(x - HOME_RING.x, z - HOME_RING.z) > STEPS.ends[0]) return null;
       const at = local(x, z), dx = Math.abs(at.x), dz = at.z, r = Math.hypot(dx, dz);
