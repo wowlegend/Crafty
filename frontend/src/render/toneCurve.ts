@@ -10,7 +10,7 @@ const SHOULDER = 0.6;
 /** How fast light past the shoulder runs to white. */
 const TO_WHITE = 0.06;
 /** How far each channel bends on its own: fire runs from orange to yellow as it burns, as it does to the eye. */
-const BURN = 0.45;
+const BURN = 0.7;
 
 /**
  * Light to screen: as it is up to the shoulder, then bent over so that nothing clips, its hue kept and its colour let go
