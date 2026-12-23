@@ -8,6 +8,7 @@ import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 import { combatPose, lookAt, makeCharacterInstance, stepCharacter, swing } from './characterInstance.js';
+import { isFrozen } from '../game/frost.js';
 import { useShadersBuilt } from './useShadersBuilt.js';
 
 // An authored character body (render/characterModels.js), drawn inside MobModel in place of the box body, so it keeps
@@ -101,6 +102,7 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
       me.z = _at.z;
     }
     const wnow = worldNow();
+    if (isFrozen(entity, wnow)) return; // ice holds the pose it was caught in
     // The entity is the mob's live record (read here, never subscribed): its stamps say which clip holds.
     let pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs);
     if (!pose && entity?.isNPC) pose = folkPose(inst, me, entity, wnow, me.mps < 0.1);
