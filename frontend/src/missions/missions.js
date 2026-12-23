@@ -146,7 +146,7 @@ export function installMissions() {
   });
   GameMethods.mission = door;
   GameMethods.hasPower = hasPower;
-  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, open: (s) => !!s.callStone || !!missionRuns()[s.missionHere]?.goal() } });
+  store.setState({ missionViews: { Card: MissionCard, Objective: MissionObjective, Scene: MissionScene, open: (s) => !!missionRuns()[s.missionHere]?.goal() } });
   let loadedAt = store.getState().worldLoadedAt;
   reset();
   store.subscribe((s, prev) => {

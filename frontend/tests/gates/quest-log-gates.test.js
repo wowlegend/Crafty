@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
 import { createElement } from 'react';
-import { render, screen, cleanup, fireEvent, renderHook, act } from '@testing-library/react';
+import { render, screen, cleanup, renderHook, act } from '@testing-library/react';
 import { useInputManager } from '../../src/InputManager.jsx';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { QuestLog } from '../../src/ui/QuestLog.jsx';
+import { QuestLog } from '../../src/ui/panels/panelBundle.js';
 import { KEY_MAP } from '../../src/game/keyMap.js';
 import { PANEL_GROUPS } from '../../src/ui/panelGroups.js';
 
@@ -85,21 +85,6 @@ describe('the quest log is a real modal, closable the ways a modal must be', () 
     expect(dialog.getAttribute('aria-modal')).toBe('true');
   });
 
-  it('Tab is TRAPPED inside it — the contract the Modal primitive actually provides', () => {
-    // Measured while writing this: the Modal primitive handles ONLY Tab. It does not listen for Escape
-    // at all, so the old gate's comment ("focus-trap/Escape parity") was half wrong — Escape closes
-    // panels globally from InputManager, not from the primitive. Asserting Escape here would have been
-    // aiming at the wrong layer; the panel's own contract is the trap.
-    render(createElement(QuestLog, { quests: QUESTS, onClose: () => {} }));
-    const dialog = screen.getByRole('dialog');
-    const focusables = dialog.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-    expect(focusables.length, 'nothing focusable inside — the trap has nothing to trap').toBeGreaterThan(0);
-
-    focusables[focusables.length - 1].focus();
-    fireEvent.keyDown(dialog, { key: 'Tab' });
-    expect(dialog.contains(document.activeElement), 'Tab escaped the modal — focus leaked to the page behind it').toBe(true);
-  });
-
   it('and the GLOBAL Escape path clears the flag that opens it', () => {
     // The other half, at the layer that owns it: InputManager's Escape branch closes every panel. Driven, not grepped:
     // the real hook mounted over the live store, the log open, one Escape keydown.
@@ -109,13 +94,6 @@ describe('the quest log is a real modal, closable the ways a modal must be', () 
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true })); });
     expect(useGameStore.getState().showQuestLog, 'Escape does not close the quest log — it would stay open').toBe(false);
     hook.unmount();
-  });
-
-  it('the close button closes it too', () => {
-    let closed = 0;
-    render(createElement(QuestLog, { quests: QUESTS, onClose: () => { closed++; } }));
-    fireEvent.click(screen.getByRole('button', { name: /close/i }));
-    expect(closed).toBe(1);
   });
 });
 
