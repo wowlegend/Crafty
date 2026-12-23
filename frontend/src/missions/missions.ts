@@ -16,7 +16,7 @@ import { notifyDenied } from '../ui/denyToast.js';
 import { mobsQuery } from '../ecs/world';
 import { retireMob } from '../game/retireMob.js';
 import { on, EVENTS } from '../game/eventBus.js';
-import { players } from '../net/players.js';
+import { me, players } from '../net/players.js';
 import { builtAt, hitsMission, sitesHere, softCells, takenByMission, wardHere } from './ward.ts';
 import { climateNoise } from '../world/climate.js';
 import { findPupSite } from './pup/where.ts';
@@ -45,6 +45,7 @@ import { overdue } from './shot.ts';
 import { GiantBar } from './giant/bar.tsx';
 import { MissionScene } from './scene.tsx';
 import { RiftLine } from './rift/hud.tsx';
+import { risen } from './rift/powers.ts';
 
 /** How near a mission's ground the player is when it wakes, and how far when it rests, metres from its middle. */
 const WAKE_M = 80;
@@ -136,8 +137,8 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     tale: secrets.tales.leads,
     mend, ring, secrets,
     deck: () => missionRuns().giant?.deck ?? null,
-    stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,
-    catches: () => all.some((run) => run.catches?.()),
+    stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? secrets.stands.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,
+    catches: () => all.some((run) => run.catches?.()) || (secrets.stands.catches() && (risen(me()), true)),
     riseAt: (fell) => { for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; } return null; },
     /** What the compass shows: the mission the player is at, or else the first in the story that has something to show.
      *  Nothing else calls while they are in the middle of one. */
@@ -198,7 +199,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     secrets.tick();
     overdue();
   };
-  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); secrets.reset(); told = getState().missions; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
+  return { door, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); secrets.reset(); told = getState().missions; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** The one place that takes a search, found between frames before the missions ask for it. */

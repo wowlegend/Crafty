@@ -84,6 +84,19 @@ describe('the kneeling knight, with the host at home', () => {
   });
 });
 
+describe('the stands at home, with the host away', () => {
+  it('bring a statue home for a friend who is there, once, for both', async () => {
+    const { statuesNear } = await import('../../src/missions/secrets/statues.ts'), { HOME_RING } = await import('../../src/world/hubLayout.ts');
+    const owl = statuesNear({ x: 0, z: 0 }, 1500, ['owl'])[0], { stands } = g.guest.GameMethods.mission.secrets;
+    g.host.stand(400, 60, 400);
+    g.guest.stand(HOME_RING.x, HOME_RING.y + 1, HOME_RING.z + 8);
+    g.host.store.setState({ missions: { secrets: { [owl.key]: 4 } } });
+    g.run(4000);
+    expect(g.host.store.getState().missions.stands).toEqual({ owl: true });
+    expect([stands.up('owl'), stands.age('owl') < 1e6, stands.age('king')]).toEqual([true, true, -1]);
+  });
+});
+
 describe('a mission\'s story', () => {
   it('is the host\'s too when a friend ends it without them: paid once, wherever they are', () => {
     const won = { bell: { ...TOLLED.bell, warden: true } };
