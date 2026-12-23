@@ -1,0 +1,57 @@
+// farTrees.js: the trees past the loaded chunks, planted by the generator's own rule (world/treePlanting.js) without
+// building a chunk: a tree drawn on a hill 600 m off is the tree, in its own size and turn, that stands there when the
+// player arrives. tests/world/far-trees.test.js holds the two to each other. Pure.
+import { CHUNK_SIZE } from './chunkLayout.js';
+import { columnSurface } from './columnSurface.js';
+import { vegRandom } from './worldNoise.js';
+import { TREE_KIND } from './treeKinds.js';
+import { plantChunk } from './treePlanting.js';
+import { makeTree } from '../render/trees/forest.js';
+
+/** Metres a side of a tile of far trees. */
+export const TREE_TILE = 128;
+/** Numbers per tree: x, the ground y it stands on, z, its size; its turn (radians), hue, value, and packTree's. */
+export const FAR_TREE_STRIDE = 8;
+/** The share of trees that stand for all of them past the full ring. */
+export const THIN_KEEP = 0.22;
+/** How many of a kind's grown shapes are seen from afar (render/trees/growTree.js VARIANTS). */
+export const FAR_SHAPES = 2;
+/** A tree's foot stands this far under the smooth surface (terrain.worker.js treeFootY). */
+const FOOT = 0.15;
+
+/** Every tree of chunk (cx, cz): `emit(x, y, z, kind number, seed)`, x and z the trunk's middle. The great trees are the
+ *  near forest's to draw at every distance (render/TreeField.jsx). */
+export function chunkTrees(noise2D, seed, cx, cz, emit) {
+  const tops = new Map();
+  const surfaceAt = (x, z) => {
+    const key = x * 65536 + z;
+    let top = tops.get(key);
+    if (!top) { const c = columnSurface(noise2D, x, z); tops.set(key, top = { y: c.surfaceY, block: c.surfaceBlock, groundY: c.groundY }); }
+    return top;
+  };
+  for (const t of plantChunk({ noise2D, hash: (x, z, salt) => vegRandom(seed, x, z, salt), cx, cz, surfaceAt })) {
+    if (t.kind !== 'great') emit(t.x + 0.5, surfaceAt(t.x, t.z).groundY + 0.5 - FOOT, t.z + 0.5, TREE_KIND[t.kind], t.seed);
+  }
+}
+
+/** Which picture (kind and shape) and whether the tree survives thinning, in the whole part, and a phase in the fraction. */
+export const packTree = (kind, shape, kept, phase) => (kind * FAR_SHAPES + shape) * 2 + (kept ? 1 : 0) + Math.min(0.998, phase);
+
+/**
+ * One tile's trees, the ones that survive thinning first: { data (FAR_TREE_STRIDE numbers a tree), count, kept }.
+ */
+export function tileTrees(noise2D, seed, tx, tz) {
+  const kept = [], rest = [];
+  const n = TREE_TILE / CHUNK_SIZE;
+  for (let cz = tz * n; cz < (tz + 1) * n; cz++) {
+    for (let cx = tx * n; cx < (tx + 1) * n; cx++) {
+      chunkTrees(noise2D, seed, cx, cz, (x, y, z, kind, s) => {
+        const keep = vegRandom(seed, Math.floor(x), Math.floor(z), 11) < THIN_KEEP;
+        const t = makeTree(x, y, z, kind, s), [, , , size, c, sn, , , hue, value, phase] = t.data;
+        const shape = Number(t.shape.slice(t.shape.indexOf('-') + 1)) % FAR_SHAPES;
+        (keep ? kept : rest).push(x, y, z, size, Math.atan2(sn, c), hue, value, packTree(kind, shape, keep, phase));
+      });
+    }
+  }
+  return { data: Float32Array.from([...kept, ...rest]), count: (kept.length + rest.length) / FAR_TREE_STRIDE, kept: kept.length / FAR_TREE_STRIDE };
+}
