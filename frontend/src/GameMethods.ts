@@ -42,12 +42,12 @@ interface Methods {
   grantXP(amount: number, reason?: string): void;
 
   // SimplifiedNPCSystem.jsx: words and bursts over the world
-  spawnXPText(amount: number, position: Point): void;
-  /** The purse a blood monster spills, over where it stood (night/bloodPay.ts). */
-  spawnCoinText(coins: number, at: Triple): void;
   spawnPerfectText(position: Point): void;
+
+  // drops/DropsView.tsx: a thing is in the bag, a wisp is in, a monster gives up its light as it falls
   spawnLootPop(position: Point, color: Tint): void;
-  spawnDeathFx(position: Triple, flashY: number, color: Tint): void;
+  spawnWispPop(position: Point): void;
+  spawnDeathFx(body: { position: Point; bodyTop?: number }): void;
 
   // world/Terrain.jsx
   /** The colliders of cells placed since the last physics step, which a sweep cannot see yet. */

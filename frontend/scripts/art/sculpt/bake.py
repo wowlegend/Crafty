@@ -153,7 +153,7 @@ def _texels(job):
     p = p.astype(float)
     if s.kind == 'glow':
         one = np.ones(len(p), np.float32)
-        return n, (s.attributes(p, CH.rig.names)[0] if carved(s) else colour).astype(np.float32), one * 0.5, one * 0, one * 0
+        return n, (s.attributes(p, CH.rig.names)[0] if carved(s) else colour).astype(np.float32), one * 0.5, one * 0, one * 0, None
     if carved(s):
         for _ in range(2):
             N, g = s.normal(p, max(texel, 1e-4))
@@ -188,7 +188,7 @@ def _texels(job):
     albedo = colour * tint * (1 + 0.45 * np.clip(wear, -0.3, 0.6))[:, None]
     shade = (0.55 + 0.45 * ao)[:, None]
     albedo = albedo * shade + (1 - shade) * albedo * albedo * 0.6
-    return out.astype(np.float32), np.clip(albedo, 0.004, 0.95).astype(np.float32), rough.astype(np.float32), metal.astype(np.float32), cav.astype(np.float32)
+    return out.astype(np.float32), np.clip(albedo, 0.004, 0.95).astype(np.float32), rough.astype(np.float32), metal.astype(np.float32), cav.astype(np.float32), s.burn(p).astype(np.float32) if hasattr(s, 'burn') else None
 
 
 def raster(uv, tri, size):
@@ -240,7 +240,11 @@ def lighter(m, tri, most, target):
 
     def fewer(src, count, error, prune=True):
         dst = np.zeros_like(src)
-        n = call(dst.ctypes.data, src.ctypes.data, len(src), v.ctypes.data, len(v), 12, attr.ctypes.data, 20, weights.ctypes.data, 5, None, count * 3, error, mo.SIMPLIFY_PRUNE if prune else 0, None)
+        # A body in many small charts (ribs, rags) cannot come down far while its seams hold: then they may go (SIMPLIFY_PERMISSIVE).
+        for flags, err in ((mo.SIMPLIFY_PRUNE if prune else 0, error), (mo.SIMPLIFY_PRUNE | 32, error * 2)):
+            n = call(dst.ctypes.data, src.ctypes.data, len(src), v.ctypes.data, len(v), 12, attr.ctypes.data, 20, weights.ctypes.data, 5, None, count * 3, err, flags, None)
+            if n <= count * 3 * 1.25 or not prune:
+                break
         return dst[:n].copy()
     kind = lock[near.reshape(-1, 3)[:, 0]]
     whole = kind == 1
@@ -325,10 +329,13 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
                 back.append((px[r], tr[r], N[r], A[r], U, Vv))
         img = {'alpha': np.ones((size * size, 1), np.float32), 'albedo': np.zeros((size * size, 3), np.float32), 'normal': np.tile(np.float32([0, 0, 1]), (size * size, 1)), 'orm': np.tile(np.float32([1, 0.9, 0]), (size * size, 1))}
         full, lit = np.zeros(size * size, bool), np.zeros((size * size, 3), np.float32)
-        for (px, tr, N, A, U, Vv), (nn, al, ro, me, cav), glows_ in zip(back, pool.map(_texels, jobs), glows):
+        for (px, tr, N, A, U, Vv), (nn, al, ro, me, cav, fire), glows_ in zip(back, pool.map(_texels, jobs), glows):
             if glows_[0]:
                 lit[px] = al
                 al = al * 0.25
+            elif fire is not None:  # a surface with a fire in its cracks
+                lit[px] = fire
+                al = al * (1 - 0.92 * np.clip(fire.max(1, keepdims=True) * 1.6, 0, 1))
             T, B = U[tr], Vv[tr]
             T, B = T - (T * N).sum(1, keepdims=True) * N, B - (B * N).sum(1, keepdims=True) * N
             m = np.sqrt(np.maximum((T * T).sum(1), (B * B).sum(1)))[:, None] + 1e-12
@@ -366,12 +373,13 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
     byte = lambda a: np.round(np.clip(a[near].reshape(size, size, 3), 0, 1) * 255).astype(np.uint8)  # noqa: E731
     pics = {'albedo': byte(enc(img['albedo'])), 'normal': byte(img['normal'] * 0.5 + 0.5), 'orm': byte(img['orm'])}
     glow = lit.max(1) > 0
-    if glow.any():  # what glows, on a sheet a quarter as wide: soft light, and black everywhere else
+    if glow.any():  # what glows, on a sheet a quarter as wide (or GLOW_FINE of one): soft light, and black everywhere else
         mean = lit[glow].mean(0) @ [0.2126, 0.7152, 0.0722]
         near2 = distance_transform_edt(~glow.reshape(size, size), return_distances=False, return_indices=True)
         reach = distance_transform_edt(~glow.reshape(size, size)) < 4
         spread = np.where(reach[..., None], lit.reshape(size, size, 3)[near2[0], near2[1]], 0)
-        spread = spread.reshape(size // 4, 4, size // 4, 4, 3).mean((1, 3))
+        k = getattr(cast, 'GLOW_FINE', 4)
+        spread = spread.reshape(size // k, k, size // k, k, 3).mean((1, 3))
         pics['glow'] = np.round(np.clip(enc(spread), 0, 1) * 255).astype(np.uint8)
     if coats:
         cut = np.round(np.clip(img['alpha'], 0, 1).reshape(size, size, 1) * 255).astype(np.uint8)
@@ -393,7 +401,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
         base = np.cumsum([0] + [len(p['v']) for p in ps])
         m = {a: np.concatenate([p[a] for p in ps]) for a in ps[0] if a != 't'}
         m['v'] = m['v'] * k + up
-        m['t'], m['far'] = lighter(m, np.concatenate([p['t'] + b for p, b in zip(ps, base)]), tris, FAR if kind == 'body' else 700)
+        m['t'], m['far'] = lighter(m, np.concatenate([p['t'] + b for p, b in zip(ps, base)]), tris, getattr(cast, 'FAR_TRIS', FAR) if kind == 'body' else 700)
         if coats:
             m.setdefault('c', np.ones((len(m['v']), 4)))  # a hero's cloth has said already what its player dyes
             for g in coats:
@@ -406,8 +414,8 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
                 # Both faces, drawn one at a time: a double-sided material would light a lock's back as if it faced the skull.
                 both = np.vstack([g[3], g[3][:, ::-1]])
                 m['t'] = np.concatenate([m['t'], both + b])
-                if getattr(cast, 'FAR_KEEPS', ()) and hasattr(ch.shells[g[0]], 'steps'):  # a head of hair: a few of its locks, whole
-                    m['far'] = np.concatenate([m['far'], both[(both.min(1) // (2 * ch.shells[g[0]].steps + 2)) % (3 if ch.shells[g[0]].count < 500 else 7) == 0] + b])
+                if getattr(cast, 'FAR_KEEPS', ()) and hasattr(ch.shells[g[0]], 'steps') and ch.shells[g[0]].name not in ('brows', 'lashes'):  # a head of hair: a few of its locks, whole
+                    m['far'] = np.concatenate([m['far'], both[(both.min(1) // (2 * ch.shells[g[0]].steps + 2)) % getattr(cast, 'FAR_EVERY', 3 if ch.shells[g[0]].count < 500 else 7) == 0] + b])
         meshes.append((ch.name + SUFFIX[kind], m))
     if lamps:
         base = np.cumsum([0] + [len(g[1]) for g in lamps])

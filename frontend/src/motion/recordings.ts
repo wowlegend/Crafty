@@ -1,8 +1,8 @@
 // recordings.ts: which bodies move by recorded clips (motion/pack.ts): a model with a pack of its own name in packs/.
 import { loadMotion, type Motion } from './pack.ts';
 
-const MODELS = import.meta.glob('../render/models/{boss,creature,form,mob,pet}-*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
-const PACKS = import.meta.glob('./packs/{boss,creature,form,mob,pet}-*.bin', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+const MODELS = import.meta.glob('../render/models/{boss,creature,form,hub,mob,pet}-*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+const PACKS = import.meta.glob('./packs/{boss,creature,form,hub,mob,pet}-*.bin', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 const named = (file: string) => file.slice(file.lastIndexOf('/') + 1, file.lastIndexOf('.'));
 const MODEL_AT = new Map(Object.entries(MODELS).map(([file, url]) => [named(file), url]));
 const RECORDED = new Map(Object.entries(PACKS).map(([file, pack]) => [MODEL_AT.get(named(file)), pack]));

@@ -54,6 +54,8 @@ class Cut:
     square: bool = False            # over: the back keeps facing as it does there, however these hips turn
     pole: bool = False              # the shaft lies through both hands (wear.py): a spear
     upright: float = 0              # degrees a stoop is taken out of the back by (wear.py)
+    staff: tuple = None             # where the right fist holds a pole upright (wear.py)
+    free: bool = False              # the right hand is empty
     stance: float = 1.0
     reach: float = 1.0
     give: dict = None               # a beast's: how much of the dog's bend a joint of its trunk takes (beast.py)
@@ -96,7 +98,7 @@ class Made:
         if beast:
             w = Beast(body, s, stance=cut.stance, give=cut.give)
         else:
-            w = Wearer(body, s, second=cut.second, stance=cut.stance, reach=cut.reach, pole=cut.pole, upright=cut.upright)
+            w = Wearer(body, s, second=cut.second, stance=cut.stance, reach=cut.reach, pole=cut.pole, upright=cut.upright, staff=cut.staff, free=cut.free)
         ms1 = cut.keys[-1][0]
         self.fps = cut.fps
         self.n = max(2, int(round(ms1 / 1000 * cut.fps)) + 1)
