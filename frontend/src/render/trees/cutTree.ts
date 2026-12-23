@@ -9,7 +9,7 @@ export type TreePart = 'stump' | 'top' | 'log';
 const P = 5, L = 16;
 type Rgb = readonly [number, number, number];
 /** Fresh wood, linear: under the bark, and at the heart. */
-const PALE: Rgb = [0.72, 0.5, 0.25], HEART: Rgb = [0.4, 0.21, 0.085];
+const PALE: Rgb = [0.95, 0.68, 0.36], HEART: Rgb = [0.6, 0.34, 0.14];
 const WOODS: Partial<Record<TreeKind, readonly [Rgb, Rgb]>> = {
   birch: [[0.8, 0.66, 0.42], [0.55, 0.38, 0.18]], snag: [[0.42, 0.34, 0.25], [0.2, 0.14, 0.09]], jungle: [[0.66, 0.4, 0.2], [0.34, 0.13, 0.06]],
   pine: [[0.78, 0.52, 0.22], [0.52, 0.24, 0.08]], snowpine: [[0.78, 0.54, 0.26], [0.5, 0.25, 0.1]], coral: [[0.8, 0.55, 0.45], [0.5, 0.25, 0.2]], coralbare: [[0.8, 0.55, 0.45], [0.5, 0.25, 0.2]],

@@ -17,7 +17,7 @@ export interface Around {
   /** The trunk gives, at the last blow. */
   crack(at: Point, big: number): void;
   /** It strikes along the line from `a` to `b`. */
-  land(a: Point, b: Point, big: number, colour: string): void;
+  land(a: Point, b: Point, big: number, colour: string, mine: boolean): void;
   /** Its crown is leaves in the air, at `at`, over `wide` metres. */
   shed(at: Point, wide: number, colour: string): void;
   /** Where the logs go, or null for nobody. */
@@ -27,18 +27,20 @@ export interface Around {
 
 /** How hard it goes: a rod of its height would take four seconds, which is a wait. */
 const PULL = 2.6, START = 0.05, SPEED = 0.12;
-/** Seconds it lies whole, and its logs lie apart, before they are taken. */
-const LIES = 0.7, LOGS_LIE = 0.55, FLIES = 0.5;
+/** Seconds it lies whole; that its crown takes to go to leaves; that its logs lie apart; and that each is on its way. */
+const LIES = 0.55, GOES = 0.7, LOGS_LIE = 1, FLIES = 0.5;
 const UP = new THREE.Vector3(0, 1, 0);
 const _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _back = new THREE.Matrix4();
 
+/** A mesh whose tree can be drawn in part (treePainter.ts `one`). */
+type Fading = THREE.Mesh & { share?(share: number): void };
 interface Log { mesh: THREE.Mesh; from: THREE.Vector3; turn: THREE.Quaternion; at: number }
 interface Fall {
   tree: Tree; colour: string; dir: [number, number]; mine: boolean; big: number;
   /** The hinge at the cut, and where the butt comes to rest. */
   hinge: THREE.Vector3; rests: THREE.Vector3;
   end: number; angle: number; speed: number; still: number;
-  mesh: THREE.Mesh | null; logs: Log[] | null; done: number;
+  mesh: Fading | null; logs: Log[] | null; done: number; shed: number;
 }
 
 /** The colours of what a kind sheds. */
@@ -74,9 +76,6 @@ export function createFelling({ grownOf, one, add, remove, around }: {
   function toLogs(f: Fall) {
     const { tree, dir, rests, end } = f, grown = grownOf(partOf(tree, 'log'))?.[0];
     const kind = tree.kind, length = LOG_LENGTH(CUT[kind][1]) * tree.scale, along = new THREE.Vector3(dir[0] * Math.sin(end), Math.cos(end), dir[1] * Math.sin(end));
-    const crown = _p.copy(rests).addScaledVector(along, tree.tall * 0.62);
-    around.shed({ x: crown.x, y: crown.y, z: crown.z }, tree.wide, f.colour);
-    if (f.mesh) { remove(f.mesh); f.mesh.geometry.dispose(); f.mesh = null; }
     f.logs = [];
     if (!grown) return;
     const n = Math.min(kind === 'great' ? 6 : 4, Math.max(1, Math.floor((tree.tall * 0.5) / (length + 0.25))));
@@ -107,7 +106,7 @@ export function createFelling({ grownOf, one, add, remove, around }: {
       const rests = new THREE.Vector3(hinge.x + dir[0] * (girth + 0.25), 0, hinge.z + dir[1] * (girth + 0.25));
       rests.y = Math.min(hinge.y, (around.ground(rests.x, rests.z) ?? y) + girth * 0.9);
       const big = Math.min(2.5, tree.tall / 10);
-      falls.push({ tree, colour: LEAVES[tree.kind], dir, mine: source === 'player', big, hinge, rests, end: restingAngle(rests, dir, tree.tall, girth), angle: START, speed: SPEED, still: 0, mesh: null, logs: null, done: 0 });
+      falls.push({ tree, colour: LEAVES[tree.kind], dir, mine: source === 'player', big, hinge, rests, end: restingAngle(rests, dir, tree.tall, girth), angle: START, speed: SPEED, still: 0, mesh: null, logs: null, done: 0, shed: 0 });
       around.crack({ x, y: hinge.y, z }, big);
       if (falls.length > 6) drop(falls[0]);
     },
@@ -130,7 +129,7 @@ export function createFelling({ grownOf, one, add, remove, around }: {
               f.angle = f.end;
               if (was < f.end && f.done === 0) {
                 const top = _p.set(f.dir[0] * Math.sin(f.end), Math.cos(f.end), f.dir[1] * Math.sin(f.end)).multiplyScalar(f.tree.tall * 0.75).add(f.rests);
-                around.land(f.rests, { x: top.x, y: top.y, z: top.z }, f.big, f.colour);
+                around.land(f.rests, { x: top.x, y: top.y, z: top.z }, f.big, f.colour, f.mine);
               }
               f.done += 1;
               f.speed *= -0.16;
@@ -142,8 +141,17 @@ export function createFelling({ grownOf, one, add, remove, around }: {
           _q.setFromAxisAngle(_s.set(f.dir[1], 0, -f.dir[0]), f.angle);
           f.mesh.matrix.makeRotationFromQuaternion(_q).setPosition(at).multiply(_back.makeTranslation(-f.hinge.x, -f.hinge.y, -f.hinge.z));
           f.mesh.matrixWorldNeedsUpdate = true;
-          if (f.still > LIES) { f.done = 0; toLogs(f); }
-          continue;
+          if (f.still <= LIES) continue;
+          // The crown goes to leaves from the tip down, and the trunk to logs under it.
+          if (!f.logs) { f.done = 0; toLogs(f); }
+          const gone = (f.still - LIES) / GOES;
+          while (f.shed <= gone * 4 && f.shed < 4) {
+            const s = f.tree.tall * (0.86 - f.shed * 0.14);
+            around.shed({ x: f.rests.x + f.dir[0] * Math.sin(f.end) * s, y: f.rests.y + Math.cos(f.end) * s, z: f.rests.z + f.dir[1] * Math.sin(f.end) * s }, f.tree.wide, f.colour);
+            f.shed += 1;
+          }
+          f.mesh.share?.(1 - gone);
+          if (gone >= 1 || !f.mesh.share) { remove(f.mesh); f.mesh.geometry.dispose(); f.mesh = null; }
         }
         f.done += dt;
         const to = f.mine ? around.taker() : null;
