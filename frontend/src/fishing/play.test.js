@@ -68,7 +68,7 @@ describe('fishing by the key and the button, as the game drives it', () => {
     play(byButton);
     expect(state().coins - first).toBeLessThan(10);
   });
-  const wyrm = (c) => { if (c.phase === 'wait' && !c.prey.monster) c.prey = { id: 'tidewyrm', rarity: 'mythic', cm: 4000, coins: 250, fish: TIDEWYRM, monster: true }; };
+  const wyrm = (c) => { if (c.phase === 'wait' && !c.prey.monster) c.prey = { id: 'tidewyrm', rarity: 'mythic', cm: 4000, coins: 250, fish: TIDEWYRM, monster: true }, c.runs = TIDEWYRM.stamina; };
   it('the Tidewyrm is beaten the same way, hits whoever stands, and passes under a jump', () => {
     const hurt = vi.fn();
     useGameStore.setState({ damagePlayer: hurt });
@@ -77,7 +77,7 @@ describe('fishing by the key and the button, as the game drives it', () => {
     expect(state().fishBook.tidewyrm?.n).toBe(1);
     expect(shown).toBe(true);
     expect(state().fishMonster).toBe(false);
-    expect(hurt.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(hurt).toHaveBeenCalledTimes(TIDEWYRM.stamina);
     hurt.mockClear();
     play({ ...byButton, each: (c) => { wyrm(c); deeds.grounded = !(c.rear > 0); } });
     expect(hurt).not.toHaveBeenCalled();
