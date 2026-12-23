@@ -9,7 +9,7 @@ import { relicTier, normalizeRelicTiers } from '../game/relics.js';
 import { buy as forgeBuy } from '../game/forge.js';
 import { sellLoot } from '../game/merchant.js';
 import { aspectUnlockHint } from '../game/aspectHints.js';
-import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
+import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
 import { resolvePlacement } from '../world/placementEconomy.js';
 import { motionIntensity } from '../game/a11y.js';
 import { teleportPlayer } from '../game/stanceState.js';
@@ -598,6 +598,13 @@ export const useGameStore = create((set, get) => ({
     // The shrines relit (W3-B), chunk keys: each is a light (game/lights.js).
     litShrines: [],
     lightShrine: (key) => set((s) => (s.litShrines.includes(key) ? s : { litShrines: [...s.litShrines, key] })),
+    // The missions (missions/): each one's record by its id, saved in game_state.missions and replaced, never mutated. The
+    // rest is the missions chunk's and is not saved: the mission whose ground the player is on, the card it is showing, and
+    // what it draws (missions/missions.js), null until it installs.
+    missions: {},
+    missionHere: null,
+    missionCard: null,
+    missionViews: null,
     // The quest spine's record { index, accepted, done } (night/questSpine.js), saved in questState.spine; the night chunk
     // keeps it safe and moves it (night/questSpineRun.js). spineCard is the dialogue card's line while it shows; spineTalk
     // and spineViews are the chunk's, null until it installs.
@@ -1286,6 +1293,7 @@ export const useGameStore = create((set, get) => ({
             const fieldGuide = liveGuide(prog?.fieldGuide);
             // The save's own shrine record, and none when it holds none: the facts of another world never count here.
             const shrines = liveShrines(saveData.game_state?.shrines);
+            const missions = liveMissions(saveData.game_state?.missions);
 
             // The retired items leave every chest too (the tombstone holds them for the save).
             const chests = saveData.chests ? new Map(liveChests(saveData.chests)) : state.chests;
@@ -1347,6 +1355,9 @@ export const useGameStore = create((set, get) => ({
                 reachedShrines: shrines.reached,
                 rewardedShrines: shrines.rewarded,
                 litShrines: shrines.lit,
+                missions,
+                missionHere: null,
+                missionCard: null,
                 chests,
                 maxHealth,
                 maxMana,

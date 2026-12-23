@@ -1,6 +1,7 @@
 // talk.js — the talk verb: G on a keyboard, the tray's Talk button on touch (ui/touchTray.js). One routine for both, so a
 // tablet reaches every villager a keyboard does.
 import { mobsQuery } from '../ecs/world.js';
+import { GameMethods } from '../GameMethods.js';
 import { notifyDenied } from '../ui/denyToast.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { loadNight } from '../night/nightLoader.js';
@@ -85,11 +86,12 @@ export function nearestVillager(x, z) {
  * Talk to the nearest villager, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * gives a hint, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
  * beside the player instead. Returns what happened: 'kindle' (the cold or doused Hearth, W3-A D2 and H1) | 'forge' | 'trade' (a panel opened) | 'heal' |
- * 'busy' (the healer, mid-fight) | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | 'spine' (the quest spine's
+ * 'busy' (the healer, mid-fight) | 'mission' (a mission's chest)  | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | 'spine' (the quest spine's
  * beat, night/questSpineRun.js) | null (nothing near).
  */
 export function talkToNearest(store) {
   if (kindleIfNear(store)) return 'kindle';
+  if (GameMethods.mission?.use()) return 'mission';
   const cam = store.gameCamera;
   const villager = cam ? nearestVillager(cam.position.x, cam.position.z) : null;
   if (!villager) {

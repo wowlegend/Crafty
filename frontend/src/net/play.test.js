@@ -9,13 +9,13 @@ let clock;
 /** One browser: its own store, its own mobs, its own net. */
 async function browser() {
   vi.resetModules();
-  const [{ useGameStore }, play, { ecs, mobsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE] = await Promise.all([
+  const [{ useGameStore }, play, { ecs, mobsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE, { worldNow, tickWorldClock }] = await Promise.all([
     import('../store/useGameStore'), import('./play.js'), import('../ecs/world'), import('../game/mobTypes.js'), import('./role.js'),
-    import('./players.js'), import('../game/playerDeeds.js'), import('../GameMethods'), import('three'),
+    import('./players.js'), import('../game/playerDeeds.js'), import('../GameMethods'), import('three'), import('../game/worldClock.js'),
   ]);
   const camera = { position: { x: 0, y: 40, z: 0 }, rotation: { x: 0, y: 0 } };
   useGameStore.setState({ gameCamera: camera, gameStarted: true });
-  const b = { store: useGameStore, ...play, ecs, mobsQuery, role, players, deeds, GameMethods, camera, said: [], version: 0 };
+  const b = { store: useGameStore, ...play, ecs, mobsQuery, role, players, deeds, GameMethods, camera, said: [], version: 0, now: worldNow, tickWorldClock };
   b.mob = (type, id, x, z, more = {}) => { const e = mobEntity(type, id, new THREE.Vector3(x, 30, z)); Object.assign(e, more); return ecs.add(e); };
   b.find = (id) => mobsQuery.entities.find((e) => e.id === id);
   b.start = (host, card) => { b.play = play.createPlay({ host, card, changed: () => { b.version += 1; }, said: (w, f) => b.said.push([w, f.id, f.emote?.kind ?? f.at]) }); return b.play; };
@@ -38,7 +38,7 @@ function wire({ late = 60, lose = 0.2 } = {}) {
 
 describe('two browsers in one world', () => {
   let host, guest, net;
-  const run = (ms) => { for (const until = clock + ms; clock < until;) { clock += 16; net.deliver(); host.play.tick(clock); guest.play.tick(clock); } };
+  const run = (ms) => { for (const until = clock + ms; clock < until;) { clock += 16; host.tickWorldClock(clock); guest.tickWorldClock(clock); net.deliver(); host.play.tick(clock); guest.play.tick(clock); } };
 
   beforeEach(async () => {
     clock = 1000;
@@ -253,6 +253,21 @@ describe('two browsers in one world', () => {
     run(300);
     expect(guest.store.getState().worldBlocks.has('900_41_5')).toBe(false);
     expect(host.store.getState().worldBlocks.has('900_41_5')).toBe(false);
+  });
+
+  it('a mission\'s guardian is the leader\'s to warn with, whoever runs it, on each screen\'s own clock', () => {
+    guest.store.setState({ slowMoLostTotal: -9000 }); // the friend's clock runs nine seconds ahead
+    guest.camera.position.x = 90;
+    host.camera.position.x = 20;
+    const e = host.mob('zombie', 14, 88, 0, { mission: 'bell', warden: true, crusted: true, warnAt: 0 });
+    run(1500);
+    expect(guest.find(14).remote).toBeUndefined();
+    expect(guest.find(14)).toMatchObject({ mission: 'bell', warden: true, crusted: true });
+    const lead = host.now() - guest.now();
+    Object.assign(e, { crusted: false, waveAt: host.now(), waveX: 88, waveZ: 0 });
+    run(1000);
+    expect(guest.find(14).crusted).toBe(false);
+    expect(Math.abs(guest.find(14).waveAt + lead - e.waveAt)).toBeLessThan(250);
   });
 
   it('no friend is given a number another had', () => {

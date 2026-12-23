@@ -45,21 +45,30 @@ const HOLD_M = 12;
 const isText = (v) => typeof v === 'string' && v.length <= 64;
 const isPlace = (v) => typeof v === 'number' && Math.abs(v) < 1e6;
 const isFlag = (v) => typeof v === 'boolean';
+const isTime = (v) => typeof v === 'number' && v >= 0 && v < 1e12;
 const between = (lo, hi) => (v) => typeof v === 'number' && v >= lo && v <= hi;
 const FACTS = {
   passive: isFlag, natural: isFlag, calmed: isFlag, routed: isFlag, elite: (v) => Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
   siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), marchX: isPlace, marchZ: isPlace,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
+  warden: isFlag, crusted: isFlag, warnAt: isTime, waveAt: isTime, waveX: isPlace, waveZ: isPlace,
 };
 /** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. */
-const LED = ['siegeRole', 'siegeWave', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural'];
+const LED = ['siegeRole', 'siegeWave', 'holdKey', 'marchX', 'marchZ', 'routed', 'natural', 'crusted', 'warnAt', 'waveAt', 'waveX', 'waveZ'];
+/** Moments on the world's clock. Each browser's clock is its own, so these travel as the leader's. */
+const TIMES = ['warnAt', 'waveAt'];
 const MARK = /^(quest|mission)[A-Za-z0-9]{0,24}$/;
 const fact = (k, v) => (Object.hasOwn(FACTS, k) ? FACTS[k](v) : MARK.test(k) && (isText(v) || isFlag(v) || isPlace(v)));
+
+/** How far the leader's world clock stands ahead of this browser's, ms; 0 on the leader's own. */
+let ahead = 0;
+const shift = (f, by) => { if (by) for (const k of TIMES) if (f[k] > 0) f[k] += by; return f; };
 
 /** A mob's standing facts as plain JSON: what another browser needs to draw it, or to run it. */
 export function packMob(e) {
   const f = {};
   for (const k in e) if (fact(k, e[k])) f[k] = e[k];
+  shift(f, ahead);
   return { id: e.id, y: e.type, f };
 }
 
@@ -76,7 +85,7 @@ export function unpackMob(m, x, y, z) {
 
 /** Put the facts `f` on `e`, and take off those of `was`, its record before, that are no longer true. */
 function applyFacts(e, f, was = null, but = null) {
-  const now = f && typeof f === 'object' ? f : {};
+  const now = shift(f && typeof f === 'object' ? { ...f } : {}, -ahead);
   for (const k in was ?? {}) if (fact(k, was[k]) && !Object.hasOwn(now, k) && !but?.includes(k)) delete e[k];
   for (const k of Object.keys(now).slice(0, 60)) if (fact(k, now[k]) && !but?.includes(k)) e[k] = now[k];
 }
@@ -327,6 +336,7 @@ export function createMobSync({ host, self, send, friends, everyone }) {
     return ++b.n <= MAX_BLOWS_PER_S;
   };
 
+  ahead = 0;
   const handlers = {
     mob(from, { o, m, p }) {
       if (!packed(m) || !place(p)) return;
@@ -365,7 +375,8 @@ export function createMobSync({ host, self, send, friends, everyone }) {
     lead(from, { id, f }) {
       const e = find(id);
       if (host || !isMine(e) || !f || typeof f !== 'object') return;
-      for (const k of LED) if (fact(k, f[k])) e[k] = f[k]; else delete e[k];
+      const led = shift({ ...f }, -ahead);
+      for (const k of LED) if (fact(k, led[k])) e[k] = led[k]; else delete e[k];
     },
     retire(from, { id }) {
       const e = find(id);
@@ -494,6 +505,8 @@ export function createMobSync({ host, self, send, friends, everyone }) {
     settle,
     snapshot,
     onState,
+    /** The leader's world clock as its last packet had it. Followed in steps, so what was told of a moment stays told. */
+    leaderClock(t) { const d = Math.round(t - worldNow()); if (Math.abs(d - ahead) > 60) ahead = d; },
     /** Every frame, before the mobs' own systems: send the blows landed since, with what the verb that struck them left on the mob. */
     flush() {
       if (blows.length) {

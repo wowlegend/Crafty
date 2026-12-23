@@ -47,6 +47,8 @@ The recorded sound effects, frontend/public/sfx/bank.bin, are mixed from the sou
   Copyright (c) 2026 Leon Lin (https://github.com/Leonxlnx/earshot), MIT License
   taken from the npm package @storytype/sounds-earshot 1.6.1. The licence and the people whose public-domain
   recordings those sounds were made from are in frontend/public/sfx/CREDITS.md.
+  Some monster voices are synthesised with soundgen 1.7.1 (PyPI, Apache-2.0), parts of which derive from Klang by
+  Chris Nash (Klang Open License 1.0). Powered by Klang.
 
 
 MUSIC

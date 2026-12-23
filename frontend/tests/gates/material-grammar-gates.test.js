@@ -95,7 +95,7 @@ describe('the painted grammar on the array the terrain samples', () => {
         framed++;
       }
     }
-    expect([periodic, lip, framed]).toEqual([13, 2, 3]);
+    expect([periodic, lip, framed]).toEqual([15, 2, 3]);
   });
 
   it('structure moved, palette did not: each layer\'s linear luminance within 15% and chromaticity within 0.03 of before', () => {
@@ -230,12 +230,13 @@ describe('the face grammar: which layer each face of each block shows', () => {
   });
 
   it('the derivation follows the id space: a new block id moves the variants up by one', () => {
-    const g = buildGrammar({ ...BLOCK_ID, lantern: 16 });
-    expect(g.BLOCK_LAYER_COUNT).toBe(17);
-    expect(g.variantLayer('grass_side')).toBe(17);
-    expect(g.TEXTURE_LAYER_COUNT).toBe(20);
-    expect(g.faceLayer(BLOCK_ID.grass, side)).toBe(17);
-    expect(g.faceLayer(16, side)).toBe(16);
+    const next = BLOCK_LAYER_COUNT; // the first id no block has
+    const g = buildGrammar({ ...BLOCK_ID, another: next });
+    expect(g.BLOCK_LAYER_COUNT).toBe(next + 1);
+    expect(g.variantLayer('grass_side')).toBe(next + 1);
+    expect(g.TEXTURE_LAYER_COUNT).toBe(next + 4);
+    expect(g.faceLayer(BLOCK_ID.grass, side)).toBe(next + 1);
+    expect(g.faceLayer(next, side)).toBe(next);
     expect(BLOCK_LAYER_COUNT).toBe(Math.max(...Object.values(BLOCK_ID)) + 1);
   });
 
