@@ -117,7 +117,8 @@ export function createOceanNodeMaterial({ time = 0 } = {}) {
   const away = positionView.length();
   const shut = mix(smoothstep(...SEEN_THROUGH.deep, away), smoothstep(...SEEN_THROUGH.shallow, away), pale);
   const alpha = mix(mix(0.5, 0.93, smoothstep(0, SHALLOWS.clear, depth)), 1, shut);
-  const lace = min(1, a.z.mul(0.65).add(b.z.mul(0.75)));
+  const fine = mix(texture(picture, vSea.xy.mul(0.41).add(vec2(0.03, -0.02).mul(u.uTime))).b, 0.55, smoothstep(6, 40, away));
+  const lace = min(1, a.z.mul(0.65).add(b.z.mul(0.75)).mul(fine.mul(1.1).add(0.4)));
   const coming = depth.add(a.x.sub(0.5).mul(1.1));
   const falls = (from, to, x) => float(1).sub(smoothstep(to, from, x));
   const surf = falls(0.75, 0.15, coming.add(sin(u.uTime.mul(0.9).add(b.y.mul(4))).mul(0.22)))
