@@ -91,7 +91,7 @@ beforeEach(() => {
   resetInput();
   _resetShake();
   useGameStore.setState({
-    ...CLEAR, isCaptureMode: false, isAlive: true, gameStarted: true, atTitle: false, getMobGroundLevel: () => TOP, addNotification: () => {},
+    ...CLEAR, isAlive: true, gameStarted: true, atTitle: false, getMobGroundLevel: () => TOP, addNotification: () => {},
     terrainWorker: { postMessage: () => {} }, worldBlocks: new Map(), chests: new Map(),
   });
 });

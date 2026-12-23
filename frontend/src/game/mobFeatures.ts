@@ -3,7 +3,7 @@
 // axis-aligned BOX in the MobModel body-local space (body centered at y=bodyH/2, spanning y∈[0,bodyH];
 // head centered at y=bodyH+headH/2, z=bodyD/3). T3 maps these to <mesh> boxes with the SAME toon
 // material + inverted-hull outline as the body, so a featured mob reads as ONE creature whose
-// SILHOUETTE (not just color) identifies the species. Static geometry only (capture-deterministic).
+// SILHOUETTE (not just color) identifies the species. Static geometry only.
 //
 // Positions/sizes are DERIVED from the body dims so features scale with each type's size.
 
@@ -22,7 +22,7 @@ export interface MobDims { bodyW: number; bodyH: number; bodyD: number; headW: n
 
 // Humanoid ARMS (B5 mob-art): two boxes at the body sides — the silhouette cue that reads an upright mob
 // as a CREATURE with limbs, not a box-stack torso. `reach` tilts them forward (the zombie shamble); `tone`
-// shades them (skeleton = bone). Derived from the body dims so they scale per type; static (capture-safe).
+// shades them (skeleton = bone). Derived from the body dims so they scale per type.
 const humanoidArms = (d: MobDims, { tone, reach = 0 }: { tone?: FeatureBox['tone']; reach?: number } = {}) => {
   const x = d.bodyW * 0.5 + d.bodyW * 0.11;
   const spec = (sx: number): FeatureBox => ({ box: [d.bodyW * 0.20, d.bodyH * 0.62, d.bodyD * 0.42], pos: [sx * x, d.bodyH * 0.52, 0], rot: [reach, 0, 0], ...(tone ? { tone } : {}) });

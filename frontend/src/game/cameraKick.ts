@@ -3,8 +3,7 @@
  * A kick is a transient positional offset (camera-local; the caller converts to world) injected
  * instantly via addKick and exponentially decayed toward zero by stepKick -- giving actions a brief
  * tactile lurch + fast recovery. Distinct from the random damage-jitter (cameraShakeIntensity).
- * Consumed by the Player follow-cam (added to the shake offset, below the isCaptureMode early-return,
- * so it never touches the visual baselines). Spec, a closed record:
+ * Consumed by the Player follow-cam (added to the shake offset). Spec, a closed record:
  * git show records/2026-10-29:docs/archive/2026-Q2/plans/2026-06-13-crafty-camera-kick-juice.md
  */
 

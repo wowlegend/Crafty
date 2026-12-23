@@ -2,8 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { MORPH_SEC, BURST_SEC, morphEntrance, burstFlash, chargeGlow } from './beastMorph.js';
 
 // S2-B1-M7c: the morph choreography is PURE timing/easing -> the entrance pop, the swap-masking burst,
-// and the anticipation glow are unit-testable. BeastAvatar tracks the clock + applies them; capture
-// freezes to the SETTLED state.
+// and the anticipation glow are unit-testable. BeastAvatar tracks the clock + applies them.
 
 describe('morphEntrance (the scale-pop + entry flash)', () => {
   it('starts small + bright-flashing, settles to scale 1 + no flash', () => {
@@ -13,7 +12,7 @@ describe('morphEntrance (the scale-pop + entry flash)', () => {
     const settled = morphEntrance(MORPH_SEC);
     expect(settled).toEqual({ scale: 1, flash: 0 });
   });
-  it('past the window + non-finite = the SETTLED state (what capture renders, deterministic)', () => {
+  it('past the window + non-finite = the SETTLED state', () => {
     expect(morphEntrance(MORPH_SEC + 5)).toEqual({ scale: 1, flash: 0 });
     expect(morphEntrance(NaN)).toEqual({ scale: 1, flash: 0 });
     expect(morphEntrance(undefined)).toEqual({ scale: 1, flash: 0 });

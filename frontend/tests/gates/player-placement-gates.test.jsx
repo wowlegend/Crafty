@@ -154,7 +154,7 @@ beforeEach(() => {
   h.camera = new THREE.PerspectiveCamera(75, 1, 0.1, 500);
   t = 0; acc = 0; steps = 0;
   useGameStore.setState({
-    isCaptureMode: false, isAlive: true, getMobGroundLevel: groundProbe, addNotification: () => {}, terrainWorker: { postMessage: () => {} },
+    isAlive: true, getMobGroundLevel: groundProbe, addNotification: () => {}, terrainWorker: { postMessage: () => {} },
     worldBlocks: new Map(), chests: new Map(),
   });
 });
