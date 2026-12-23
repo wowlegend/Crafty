@@ -57,7 +57,7 @@ export function FishGrid({ picked, onPick }: { picked: string | null; onPick: (i
   const book = useGameStore((s) => s.fishBook);
   const now = looked(book, picked);
   return (
-    <div className="guide-grid fish-grid">
+    <div className="guide-grid">
       {ALL.map((f) => {
         const caught = book[f.id];
         return (

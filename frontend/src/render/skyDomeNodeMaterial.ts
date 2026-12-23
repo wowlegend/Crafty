@@ -278,7 +278,6 @@ export function createSkyDomeNodeMaterial() {
 
   const material = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
   material.colorNode = sky();
-  material.uniforms = u;
   material.name = 'sky dome (node)';
-  return material as MeshBasicNodeMaterial & { uniforms: typeof u };
+  return Object.assign(material, { uniforms: u });
 }

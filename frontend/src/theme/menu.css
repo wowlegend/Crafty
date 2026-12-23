@@ -68,6 +68,7 @@
 .look-name { font: 600 25px/1.1 theme('fontFamily.display'); color: rgb(var(--ui-text)); }
 .look-kind { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
 .look-text { font-size: 16px; line-height: 1.35; color: rgb(var(--ui-text) / 0.9); text-wrap: pretty; }
+.look-ask { grid-column: 1 / -1; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .look-ask p { grid-column: 1 / -1; margin: 0; line-height: 1.35; text-wrap: pretty; }
 .stats { display: grid; gap: 7px; width: 100%; }
 .stats > div { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 9px; font-size: 16px; text-align: left; }
 .stats > div > span:nth-child(2) { color: rgb(var(--ui-text-muted)); }
