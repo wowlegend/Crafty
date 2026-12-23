@@ -11,7 +11,7 @@ export const LEAVES: Kind = { words: 3, most: 49152, room: 1 << 17, slots: TREES
 /** By the picture its twigs wore: how long a leaf is, metres, how wide for that, how many a twig carries, how it is folded, and its outline. */
 const OAK = [0.08, 0.42, 0.36, 0.8, 0.64, 0.92, 0], OVAL = [0.1, 0.74, 1, 0.94, 0.7, 0.38, 0], DELTA = [0.12, 0.98, 1, 0.78, 0.5, 0.24, 0], LOBED = [0.12, 0.66, 0.46, 1, 0.5, 0.44, 0], LONG = [0.07, 0.56, 0.9, 1, 0.8, 0.42, 0], SHOOT = [0.3, 1, 0.42, 0.95, 0.36, 0.7, 0], NEEDLE = [0.7, 1, 1, 1, 0.9, 0.7, 0];
 const SORTS: readonly (readonly [long: number, wide: number, many: number, fold: number, outline: readonly number[]])[] = [ // twigs.ts LEAFY's order
-  [0.107, 0.68, 96, 0.3, OAK], [0.096, 0.6, 96, 0.35, OVAL], [0.068, 0.82, 96, 0.25, DELTA], [0.124, 1.05, 82, 0.3, LOBED], [0.114, 1.05, 86, 0.3, LOBED], [0.19, 0.46, 86, 0.4, LONG], [0.072, 0.38, 96, 0.2, LONG], [0.17, 0.26, 96, 0.5, SHOOT], [0.24, 0.05, 96, 0.1, NEEDLE],
+  [0.107, 0.68, 96, 0.3, OAK], [0.096, 0.6, 96, 0.35, OVAL], [0.068, 0.82, 96, 0.25, DELTA], [0.124, 1.05, 82, 0.3, LOBED], [0.114, 1.05, 86, 0.3, LOBED], [0.19, 0.46, 86, 0.4, LONG], [0.125, 0.44, 96, 0.2, LONG], [0.17, 0.26, 96, 0.5, SHOOT], [0.24, 0.05, 96, 0.1, NEEDLE],
 ];
 const SORT_TABLE = `const SORT = array<vec4f, ${SORTS.length}>(${SORTS.map((q) => `vec4f(${q.slice(0, 4).join(', ')})`).join(', ')});`;
 const outlineAt = (o: readonly number[], t: number) => { const f = t * 6, i = Math.min(5, Math.floor(f)); return o[i] + (o[i + 1] - o[i]) * (f - i); };
@@ -68,7 +68,7 @@ const BUNCHES = 13u;
   let fan = (f32(k / BUNCHES) - 3.2 + (h.x - .5) * 1.1) * .66; let ahead = normalize(stem * .62 + right * s * (.35 + .6 * bh.w)); let aside = cross(face, ahead); let dir = normalize(ahead * cos(fan) + aside * sin(fan) + face * (h.y - .42) * .8 + vec3f(0., -.22, 0.)); let lay = normalize(face + (vec3f(h.z, h.w, h2.x) - .5) * 1.25); let S = normalize(cross(dir, lay)); var N = cross(S, dir);
   var L = kind.x * me.size * mix(.68, 1.22, h2.y) * look.y * clamp(me.many - f32(k), 0., 1.); let row = v / ${across}u; let t = select(f32(row) / ${rows}., 1., tip); let side = select(f32(v % ${across}u) / ${across - 1}. * 2. - 1., 0., tip);
   L *= smoothstep(.35, .95, distance(bunch, F.eye.xyz)); // none fills the lens
-  let w = L * kind.y * ${wide} * OUTLINE[sort * ${rows + 1}u + select(row, ${rows}u, tip)]; let curl = .2 + .35 * h2.z; let wind = windAt(me.at.xz); let shake = F.how.z * (6.5 + 3. * h2.w) + h.x * 40.; let shiver = (sin(shake) * vec3f(1., .4, 0.) + sin(shake * 1.31) * vec3f(0., .6, 1.)) * (wind.z * .05 + .006) * t;
+  let w = select(max(L * kind.y * ${wide} * OUTLINE[sort * ${rows + 1}u + select(row, ${rows}u, tip)], step(1e-3, L) * distance(bunch, F.eye.xyz) / F.eye.w), 0., tip); /* a needle is a point wide at least */ let curl = .2 + .35 * h2.z; let wind = windAt(me.at.xz); let shake = F.how.z * (6.5 + 3. * h2.w) + h.x * 40.; let shiver = (sin(shake) * vec3f(1., .4, 0.) + sin(shake * 1.31) * vec3f(0., .6, 1.)) * (wind.z * .05 + .006) * t;
   let P = bunch + dir * L * (.06 + t) + N * L * (-curl * t * t + abs(side) * kind.w * .5 * w / max(L, 1e-4)) + S * side * w * .5 + shiver * L * 2.;
   N = normalize(N + dir * curl * 1.4 * t - S * side * kind.w * .8); N = select(N, -N, dot(N, P - F.eye.xyz) > 0.);
   let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * 1.3) * mix(.74, 1.26, h2.x) * me.value * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
