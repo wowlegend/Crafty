@@ -9,7 +9,8 @@ Each line cost a player something once. Change one when you have a better way, a
 **Looks**
 - Judge a look in the world with the grade on, never on a studio card or in capture mode. In a cloud session, see it
   yourself in a minute: `npx vite build --outDir /tmp/look && node scripts/visual/local-eyes.mjs --build-dir /tmp/look
-  --shots eye:120@0.25,hearth@0.5` (its header is the manual). Shape, colour and light read true there; frame time does not.
+  --shots eye:120@0.25,hearth@0.5` (its header is the manual; `apt-get install -y mesa-vulkan-drivers libvulkan-dev` first
+  makes it five times faster). Shape, colour and light read true there; frame time does not.
 - **Every GLSL look needs a TSL twin.** Most players draw on WebGPU, which ignores `onBeforeCompile` and
   `THREE.ShaderChunk`; without the twin the look is missing for them and every check stays green. A derivative used
   inside a TSL `If` is assigned at the top of the `Fn` (`smooth-surface-gates`).

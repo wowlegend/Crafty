@@ -538,6 +538,12 @@ export function installLookbookSeam(win, {
         forgeAffordable: forgeOffers(s).filter((o) => canAfford(s, o)).map((o) => o.id),
       };
     },
+    /** The live scene, camera and renderer, so a look can be tuned by hand before it is written down. */
+    three: () => {
+      const cam = camera();
+      const root = [...(roots?.()?.values() ?? [])].map((r) => r?.store?.getState?.()).find((x) => x?.camera === cam);
+      return root ? { scene: root.scene, camera: cam, gl: root.gl } : null;
+    },
     /** What the probe records per shot. */
     info: () => {
       const s = store.getState();
@@ -563,6 +569,8 @@ export function installLookbookSeam(win, {
         form: s.activeBeastForm ?? null,
         handPose: hand === null ? null : { ...hand },
         worldBuilt: s.isSpawnChunkLoaded === true,
+        // The chunks on screen, so a shot of a far place can wait for its ground.
+        chunks: [...(s.getGeneratedChunks?.() ?? [])],
         body: t ? [t.x, t.y, t.z] : null,
         eye: cam ? cam.position.toArray() : null,
         heading: cam?.matrixWorld ? headingOf(cam) : null,
