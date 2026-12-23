@@ -44,6 +44,8 @@ export function armShapes(style: Style, long = 1): Record<string, Shape> {
     dash: { turn: turn(10), edge, blow: blow(1.6, 1, 2, 2.6, 'stagger') },
     fall: { turn: turn(8), edge, blow: blow(2, 2, 3, 2, 'stagger') },
     counter: { turn: turn(18), edge, blow: blow(2.4, 2, 4, 3, 'reel') },
+    // The end of someone already beaten: nobody comes between.
+    finish: { turn: 30, safe: [0, 1e9], edge, tell: 'heavy', blow: { ...blow(7, 5, 20, 3, 'knockdown'), guard: 'no' } },
     riposte: { turn: turn(20), edge, blow: { ...blow(3, 2, 10, 3.4, 'reel'), kind: style === 'hammer' ? 'blunt' : 'point' } },
   };
   // The last of the string is its great one.

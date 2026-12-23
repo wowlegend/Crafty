@@ -79,6 +79,11 @@ rest of the land, which are written in three's nodes, and two shader languages w
 **Rust, tried once:** the land's generator, ported and compared. The same land to the last bit, 3.9 ms a chunk against 4.3 in
 a worker that is seldom waited for. Not worth a second toolchain.
 
+**React's and three's own types are taken as they are.** For the JavaScript, a ref could be made with no type and a material
+could wear any `uniforms`; both are off now, so a ref says what it holds and may be empty, and a material's uniforms are read off
+the material that made them.
+
 **Tried and not taken:** strict settings for the JavaScript (6,000 reports, nearly all "this parameter has no type"); renaming
-everything in one go (thirteen sessions have files open); `noUncheckedIndexedAccess` (53 reports, none a mistake);
+everything in one go (thirteen sessions have files open); `noUncheckedIndexedAccess` (6,000 reports, nearly all a row of numbers read in a
+loop; the 55 that read a record by a name were gone through, none a mistake); `exactOptionalPropertyTypes` (116, none a mistake);
 `strictNullChecks` on the JavaScript (1,444 more, 244 of them read through, none a mistake). A file gets both when it moves.
