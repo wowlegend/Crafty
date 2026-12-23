@@ -12,7 +12,7 @@ import { SEA_R, SHORE_EDGE } from './seaSite.js';
 import { BERTH, DOCK, ISLANDS, OLD_MAN, REEF_GAPS, SLEEPER_SHELF, TAVERN, coveBeach, coveShore, islandAt } from './seaLand.js';
 import { seaPlace } from './seaColumn.js';
 
-export { seaAt, seaKeepsClear, seaKeepsWhole, seaTreeless } from './seaColumn.js';
+export { seaAt, seaKeepsWhole, seaTreeless } from './seaColumn.js';
 
 const { stone: STONE, dirt: PATH } = BLOCK_ID;
 
