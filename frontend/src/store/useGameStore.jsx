@@ -22,6 +22,7 @@ import { getBeastForm } from '../game/beasts.js';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
 import { liveSquad } from '../game/squadRoster.js';
+import { liveGear } from '../travel/gear.js';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
 import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
@@ -41,6 +42,7 @@ import { EVENTS, emit } from '../game/eventBus.js';
 import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.js';
 import { rewardParts } from '../game/rewardNotice.js';
 import { net } from '../net/role.js';
+import { invitedTo } from '../net/invited.js';
 
 // How long ONE attacker must wait before it can damage the player again. This was an inline 500 applied
 // to a single global timestamp, which made it a world-wide budget rather than a per-attacker cooldown —
@@ -665,6 +667,9 @@ export const useGameStore = create((set, get) => ({
     missionHere: null,
     missionCard: null,
     missionViews: null,
+    // What this player found to travel with (travel/gear.js), saved; and the word on how to use it while it shows, not saved.
+    travelGear: {},
+    travelHint: null,
     // The quest spine's record { index, accepted, done } (night/questSpine.js), saved in questState.spine; the night chunk
     // keeps it safe and moves it (night/questSpineRun.js). spineCard is the dialogue card's line while it shows; spineTalk
     // and spineViews are the chunk's, null until it installs.
@@ -956,7 +961,9 @@ export const useGameStore = create((set, get) => ({
     setShowWorldManager: (show) => set((state) => ({ showWorldManager: typeof show === 'function' ? show(state.showWorldManager) : show })),
 
     showFriends: false,
-    setShowFriends: (show) => set({ showFriends: !!show }),
+    // The friends' part of the game is a chunk of its own: fetched when the player first asks for it, or comes by an invite.
+    withFriends: invitedTo !== null,
+    setShowFriends: (show) => set(show ? { showFriends: true, withFriends: true } : { showFriends: false }),
     showCredits: false,
     setShowCredits: (show) => set((state) => ({ showCredits: typeof show === 'function' ? show(state.showCredits) : show })),
 
@@ -1364,6 +1371,7 @@ export const useGameStore = create((set, get) => ({
             const squad = liveSquad(prog?.squad);
             // The save's own Field Guide, and an empty one when it holds none, for the squad's reason.
             const fieldGuide = liveGuide(prog?.fieldGuide);
+            const travelGear = liveGear(prog?.travelGear);
             const pup = livePup(prog?.pup);
             // The save's own shrine record, and none when it holds none: the facts of another world never count here.
             const shrines = liveShrines(saveData.game_state?.shrines);
@@ -1429,6 +1437,8 @@ export const useGameStore = create((set, get) => ({
                 emberBuildDay,
                 squad,
                 fieldGuide,
+                travelGear,
+                travelHint: null,
                 pup,
                 reachedShrines: shrines.reached,
                 rewardedShrines: shrines.rewarded,

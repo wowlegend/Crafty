@@ -52,7 +52,7 @@ export function makeHeldSky() {
     if (far < DRIFT) return false;
     was.set(now);
     key.fromArray(f.keyDir).normalize();
-    // The land's own colour, half greyed: silver over warm earth otherwise reads as brass.
+    // The land under a haze of sky: silver that mirrors bare warm earth reads as brown iron.
     const lit = 0.42 * Math.min(1.2, f.hemiIntensity + f.keyIntensity * 0.25);
     const grey = (f.hemiGround.r + f.hemiGround.g + f.hemiGround.b) / 3;
     const cloud = 0.55 + 0.75 * f.daylight;
@@ -75,7 +75,7 @@ export function makeHeldSky() {
           s += (f.skyTop[p] - s) * toTop;
           s += (Math.max(f.skyHorizon[p], f.skyMid[p]) * 1.25 - s) * Math.min(1, c);
           s += glow * k * f.keyColor[p] * 0.4;
-          data[o + i] = half(s * (1 - land) + (f.hemiGround[p] * 0.45 + grey * 0.55) * lit * deep * land);
+          data[o + i] = half(s * (1 - land) + ((f.hemiGround[p] * 0.2 + grey * 0.35) * lit + f.skyMid[p] * 0.45) * deep * land);
         }
       }
     }
@@ -86,8 +86,13 @@ export function makeHeldSky() {
   return { texture, paint };
 }
 
+let shared = null;
+/** The one sky every held weapon mirrors, in the player's hands and in a friend's. ViewmodelLayer paints it. */
+export const heldSky = () => (shared ??= makeHeldSky());
+
 /** How bright a forged model's own light is, over the bloom's threshold. */
 export const HELD_GLOW = Object.freeze({ emissive: 1.25, glow: 2.4, veil: 0.9 });
+const ICE_GLOW = 0.3;
 
 /** The kind of a forged part, from its mesh's name. */
 const kindOf = (name) => /-(glow|ice|veil)$/.exec(name)?.[1] ?? 'paint';
@@ -108,6 +113,9 @@ function iceMaterials(source) {
   for (const m of [far, near, shine]) { m.transparent = true; m.depthWrite = false; m.aoMap = null; }
   far.side = THREE.BackSide;
   far.opacity = 0.75;
+  // Ice holds a little light of its own, or it goes black at night with nothing bright to mirror.
+  near.emissive.setScalar(ICE_GLOW);
+  near.emissiveMap = near.map;
   Object.assign(shine, { map: null, blending: THREE.AdditiveBlending });
   shine.color.setScalar(0);
   return [far, near, shine];
@@ -116,23 +124,27 @@ function iceMaterials(source) {
 /**
  * What to draw for a forged model (scripts/art/forge): a list of { key, node, geometry, material, order }, where `node` is
  * the name of the part the game may move by itself (a shard, a lid) or '', and `order` the renderOrder. The caller disposes
- * the materials; the geometry and the pictures stay with the file. `at` is each moving part's pivot.
+ * the materials; the geometry and the pictures stay with the file. `at` is each moving part's pivot. `sky` is what they mirror
+ * where the scene has nothing to.
  */
-export function heldParts(gltf, { floor = 0.2 } = {}) {
+export function heldParts(gltf, { floor = 0.2, sky = null } = {}) {
   const parts = [];
   const at = {};
   const own = gltf.scene.name;
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
-    const kind = kindOf(o.name);
-    const node = o.name.replace(own, '').replace(/^-/, '').replace(/-?(glow|ice|veil)$/, '');
+    const name = o.name.replace(/_\d+$/, ''); // the loader numbers a mesh that shares its file's name
+    const kind = kindOf(name);
+    const node = name.replace(own, '').replace(/^-/, '').replace(/-?(glow|ice|veil)$/, '');
     if (node) at[node] ||= o.position.toArray();
-    const put = (material, order, k = '') => parts.push({ key: o.name + k, node, kind, geometry: o.geometry, material, order });
+    const put = (material, order, k = '') => parts.push({ key: name + k, node, kind, geometry: o.geometry, material, order });
     if (kind === 'glow') put(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(HELD_GLOW.glow) }), 0);
     else if (kind === 'veil') put(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(HELD_GLOW.veil), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), 2);
     else if (kind === 'ice') iceMaterials(o.material).forEach((m, i) => put(m, [1, 3, 4][i], `-${i}`));
     else put(paintMaterial(o.material, floor), 0);
   });
+  // A scene with no environment of its own, like the world's, hands the sky to each material.
+  if (sky) for (const { material } of parts) if (material.isMeshStandardMaterial) material.envMap = sky;
   const { light = null } = gltf.scene.userData;
   const drift = [...new Set(parts.map((p) => p.node))].filter((n) => /^shard-/.test(n));
   return { parts, at, light, drift, alive: !!light || drift.length > 0 };

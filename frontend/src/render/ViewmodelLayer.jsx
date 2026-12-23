@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { getViewmodel, mirrorSkyLight, mirrorPointLights, easeKeyVisibility, HAND_SHADE } from './viewmodel.js';
 import { worldPointLights } from './lightPool.jsx';
 import { skyFrameRef, lightningFlashRef } from './mood.js';
-import { makeHeldSky } from './heldLook.js';
+import { heldSky } from './heldLook.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { worldDelta } from '../game/worldClock.js';
 
@@ -20,7 +20,7 @@ export function ViewmodelLayer({ children }) {
   const { rapier, world } = useRapier();
   const q = useMemo(() => new THREE.Quaternion(), []);
   // What polished metal and ice in the hands mirror: the sky, turned against the head so it stays with the world.
-  const sky = useMemo(makeHeldSky, []);
+  const sky = useMemo(heldSky, []);
   useEffect(() => {
     vm.scene.environment = sky.texture;
     return () => { vm.scene.environment = null; sky.texture.dispose(); };
