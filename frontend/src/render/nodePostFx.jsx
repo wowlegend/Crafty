@@ -21,6 +21,7 @@ import { TIERS } from './quality.js';
 import { renderScaleFor } from './pixelBudget.js';
 import { useGameStore } from '../store/useGameStore';
 import { compileWorld, createWarmGate } from './warmWorld.js';
+import { stageDraws } from './stagedDraws.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
 
 // The post chain for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
@@ -492,7 +493,9 @@ function NodePostChain({ sun, budgetDpr }) {
     pipeline.outputColorTransform = false;
     // A renderer with no compileAsync (the tests' stand-ins) has nothing to build ahead.
     const warm = gl.compileAsync ? createWarmGate(scene, () => compileWorld(gl, c.world)) : null;
-    return { ...c, pipeline, warm };
+    const three = /** @type {any} */ (gl);
+    const stage = three._renderObjectDirect ? stageDraws(three, [scene, c.world.viewmodel.scene]) : null;
+    return { ...c, pipeline, warm, stage };
   });
   useEffect(() => () => chain.pipeline.dispose(), [chain]);
   useEffect(() => {
@@ -514,7 +517,9 @@ function NodePostChain({ sun, budgetDpr }) {
     if (chain.shafts) {
       driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]));
     }
-    if (!chain.warm?.hold(st.titleCovering)) chain.pipeline.render();
+    if (chain.warm?.hold(st.titleCovering)) return;
+    chain.pipeline.render();
+    chain.stage?.(); // from the second frame on: the first shows the whole world or nothing
   }, 1);
   return null;
 }
