@@ -1,6 +1,6 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
-import { holdWeatherCycle, weatherCyclesHeld } from './_weatherHold.js';
+import { holdFairWeather } from './_weatherHold.js';
 import { installPageProgress } from './_pageProgress.js';
 import { TOAST_MS } from '../../src/ui/notifications.js';
 
@@ -121,7 +121,6 @@ const pairs = (list) => {
  *  held world does not stop either), so the only toast in a notice state is the staged one. */
 async function enterPlayWithHud(page, touch) {
   await page.addInitScript(() => { try { localStorage.setItem('crafty_onboarded', '1'); } catch { /* the stack guard names any toast that shows */ } });
-  await page.addInitScript(holdWeatherCycle);
   await page.addInitScript(installPageProgress);
   await bootDev(page);
   await page.waitForFunction(() => window.useGameStore.getState().isSpawnChunkLoaded === true, null, { timeout: 90000 })
@@ -134,7 +133,7 @@ async function enterPlayWithHud(page, touch) {
     attached = await page.evaluate(() => !!document.querySelector('[data-testid="stat-health"]'));
   }
   if (!attached) throw new Error('SETUP: the in-game HUD never mounted after forcePlay');
-  expect(await weatherCyclesHeld(page), 'SETUP: WeatherSystem\'s 90 s weather cycle was not held').toBeGreaterThan(0);
+  await holdFairWeather(page);
   // The ember bar shows only with ember banked (ui/EmberBar.jsx) and the coin count only with coins (HUD.jsx
   // CoinReadout); bank both, so the layout read includes them.
   await page.evaluate(() => { window.useGameStore.setState({ ember: 25 }); window.useGameStore.getState().addCoins(120); });

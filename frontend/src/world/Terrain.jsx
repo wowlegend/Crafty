@@ -42,8 +42,8 @@ import { travelLead } from '../travel/travel.js';
 import { loadedTrees } from './loadedTrees.js';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 
-// The authored trees load with their models and the glTF loader, after the world first draws.
 const LandmarkField = React.lazy(() => import('./LandmarkField.jsx').then((m) => ({ default: m.LandmarkField })));
+// The trees load after the world first draws (render/trees).
 const TreeField = React.lazy(() => import('../render/TreeField.jsx'));
 // The meadow too: its shaders and driver come in one lazy chunk, and the ground draws bare until it lands.
 const MeadowChunk = React.lazy(() => import('../render/Meadow.jsx').then((m) => ({ default: m.MeadowChunk })));

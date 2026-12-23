@@ -4,7 +4,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 // Reads the store, mobs, camera and DOM, never a pixel or a draw: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });
 
-// THE LIGHT STRING IN PLAY, through real clicks. Every landing waits for it (ci.yml).
+// THE LIGHT STRING IN PLAY, through real clicks.
 //
 // src/game/meleeString.test.js proves the string's rules as a pure module. This drives the running game: real mouse
 // events through the controller's window listeners, the verb router, triggerMeleeAttack's cone and damage, the frame's

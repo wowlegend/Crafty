@@ -7,8 +7,8 @@ test.use({ lean: 'blind' });
 // A PLAYER ON AN iPAD: a chest opened from the world holds the game while it is up, a death shows YOU DIED and a tap on
 // Respawn brings the player back with what they had. iPadOS has no Pointer Lock API at all (Document.exitPointerLock,
 // pointerLockElement and Element.requestPointerLock are all missing in WebKit there); Chromium has it, so the page deletes
-// it before the game loads: a call the game forgot to guard once turned a death into the crash page. Every landing waits
-// for it (ci.yml). The same on a keyboard, under a held lock: input-live.spec.js.
+// it before the game loads: a call the game forgot to guard once turned a death into the crash page.
+// The same on a keyboard, under a held lock: input-live.spec.js.
 const IPAD = devices['iPad Pro 11 landscape'];
 test.use({ viewport: IPAD.viewport, userAgent: IPAD.userAgent, isMobile: IPAD.isMobile, hasTouch: IPAD.hasTouch, deviceScaleFactor: 1 });
 

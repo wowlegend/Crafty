@@ -5,7 +5,7 @@ test.use({ lean: 'blind' });
 
 // BUILDING, THROUGH THE VERBS THE MOUSE ROUTER CALLS, against a booted world and its terrain worker. A unit test of
 // buildFootprint proves the maths; only this proves Terrain consults it: the Build panel once sat inert, advertised on four
-// surfaces, and nothing noticed. One boot, each step in its own column of sky. Every landing waits for it (ci.yml).
+// surfaces, and nothing noticed. One boot, each step in its own column of sky.
 //   a build mode places its whole shape; every cell of it is paid for, and what cannot be paid for is not placed;
 //   the Delete Tool takes back only the player's own blocks, each paid back as itself, and leaves the ground;
 //   C held turns a right click that would open a chest into a placement on its face, by a real key and a real click.

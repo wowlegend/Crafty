@@ -4,9 +4,9 @@ import { bootDev, startPlayActive } from './_boot.js';
 test.use({ lean: 'blind' });
 
 // WHAT TAKES THE GAME OVER TAKES THE INPUT, ON A KEYBOARD UNDER A HELD POINTER LOCK: VICTORY, Esc and a death each hand the
-// pointer back, hold the world and turn no click or key into a verb; and the way back gives the controls again. Every
-// landing waits for it (ci.yml). tests/gates/input-live-gates.test.jsx holds every surface and opener in jsdom; the same on
-// an iPad, which has no pointer lock: gameplay-flow.spec.js.
+// pointer back, hold the world and turn no click or key into a verb; and the way back gives the controls again.
+// tests/gates/input-live-gates.test.jsx holds every surface and opener in jsdom. The same on an iPad, which has no pointer
+// lock: gameplay-flow.spec.js.
 //
 // Headless Chromium holds no pointer lock, so the page stands one in before the app loads: pointerLockElement reads the
 // body until exitPointerLock is called, which counts the call and fires `pointerlockchange` as the browser would. The

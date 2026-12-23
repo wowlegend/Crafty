@@ -1,14 +1,13 @@
 name: CI
 
 # WHAT MUST PASS BEFORE A CHANGE REACHES THE LIVE GAME, and nothing else. Main deploys on every push, so this is the
-# only thing between a change and a player: the game builds, its logic holds, and in a real browser it boots, takes
-# input, fights, builds, saves and loads. It is meant to finish in about five minutes. Everything slower or less certain
-# (the whole browser suite, the look frames, the played First Night) runs on main after the landing, in full.yml and
-# look.yml. `ci ok` is main's one required check: keep its name.
+# only thing between a change and a player: the code is whole, its logic holds, and in a real browser the game builds, boots,
+# draws, plays, saves and loads. It is meant to finish in about two minutes. Everything slower (the whole browser suite,
+# the look frames) runs on main after the landing, in full.yml and look.yml. `ci ok` is main's one required check: keep its
+# name.
 #
-# A push to a PR runs lint, the build and the logic tests, which name most mistakes in two minutes (`quick ok`). The play
-# specs run once, on the commit that will be main: the landing train starts this file on each of its cars (train.mjs).
-# With every PR playing on every push the account's forty machines were all taken, and the landings waited for one.
+# A push to a PR runs all but the play specs (`quick ok`). Those run once, on the commit that will be main: the landing
+# train starts this file on each of its cars (train.mjs).
 on:
   pull_request:
     branches: [main]
@@ -52,41 +51,29 @@ jobs:
         run: node scripts/ci/bundle-budget.mjs
 
   unit:
-    name: logic ${{ matrix.shard }}/2
+    name: logic ${{ matrix.shard }}/3
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: *node
       - run: npm install --no-audit --no-fund
-      - run: npx vitest run --shard=${{ matrix.shard }}/2 --reporter=dot
+      - run: npx vitest run --shard=${{ matrix.shard }}/3 --reporter=dot
 
-  # The specs a landing waits for: one per thing a player does in the first minutes, picked for being cheap and steady on
-  # a software renderer. Keep each group under about 3 minutes of test time; a spec that is slow or wobbles belongs in
-  # full.yml alone.
+  # What a landing waits for in the browser: the game boots, draws, plays and keeps a save. Six groups of specs used to hold
+  # it; in 47 cars and 168 pushes on 23 Dec 2026 they found no broken game (the ten reds were lint and logic), and the
+  # slowest of them was most of the wait. They all run in full.yml, minutes after.
   play:
-    name: play · ${{ matrix.group.name }}
+    name: play · boot, save
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     # Twice the usual. A runner slower than that is replaced: landing runs a job that timed out once more.
-    timeout-minutes: 6
-    strategy:
-      fail-fast: false
-      matrix:
-        group:
-          # Dealt so they end together, by tests as much as by time: each test loads the game anew, which on a slow machine
-          # is most of it. The longest group is what a landing waits for.
-          - { name: 'input', specs: 'input-live' }
-          - { name: 'panels', specs: 'panels' }
-          - { name: 'gameplay flow', specs: 'gameplay-flow' }
-          - { name: 'forge, save, death', specs: 'forge save-load soft-death-protections' }
-          - { name: 'boot, melee, gear', specs: 'smoke melee-string equip-roundtrip' }
-          - { name: 'build', specs: 'build-placement' }
+    timeout-minutes: 5
     env:
       COVERAGE: '0'
     steps:
@@ -97,11 +84,11 @@ jobs:
       - run: npx playwright install chromium
       # One retry: with two, a spec that is really red runs into the time limit and reads as a slow machine.
       - name: Play
-        run: npx playwright test $(printf 'tests/e2e/%s.spec.js ' ${{ matrix.group.specs }}) --grep-invert="@local-only" --retries=1
+        run: npx playwright test tests/e2e/smoke.spec.js tests/e2e/save-load.spec.js --retries=1
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()
         with:
-          name: traces-${{ strategy.job-index }}
+          name: traces
           path: frontend/test-results/
           retention-days: 3
 

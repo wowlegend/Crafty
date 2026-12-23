@@ -23,20 +23,21 @@ import { REPO, api, dispatch, failedJobs, fullReports, git, setStatus, tryGit, w
 export const GREEN = 'refs/full/green';
 const log = (s) => console.log(`[guard] ${s}`);
 
-/** PURE. The failed specs of Playwright JSON reports: [{ file, titles, errors }]. */
+/** PURE. The failed specs of Playwright JSON reports: [{ file, titles, errors, first }], `first` the whole name of the first
+ *  test that failed. */
 export function failedSpecs(reports) {
   const out = new Map();
-  const walk = (suite, file) => {
-    for (const s of suite.suites || []) walk(s, s.file || file);
+  const walk = (suite, file, path) => {
+    for (const s of suite.suites || []) walk(s, s.file || file, [...path, s.title]);
     for (const spec of suite.specs || []) {
       if (spec.ok) continue;
-      const row = out.get(spec.file || file) || { file: spec.file || file, titles: [], errors: '' };
+      const row = out.get(spec.file || file) || { file: spec.file || file, titles: [], errors: '', first: [...path, spec.title].join(' ') };
       row.titles.push(spec.title);
       for (const t of spec.tests || []) for (const r of t.results || []) for (const e of r.errors || []) row.errors += `${e.message || ''}\n`;
       out.set(row.file, row);
     }
   };
-  for (const r of reports) for (const s of r.suites || []) walk(s, s.file);
+  for (const r of reports) for (const s of r.suites || []) walk(s, s.file, []);
   return [...out.values()];
 }
 
@@ -101,15 +102,25 @@ function stand(sha) {
   at = sha;
 }
 
-/** Which of these specs fail on a commit, run together. One the commit does not have passes: nothing was broken there yet. */
+// Of each failed spec only the first test that failed is asked about: a spec can hold ten that take half a minute each.
+const first = new Map();
+const quote = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** PURE. Which of the files are broken by this report. A test the commit does not have passes: nothing was broken there yet. */
+export function broke(files, report) {
+  const ran = verdicts([report]);
+  const died = (report.errors || []).some((e) => !/No tests found/.test(e.message || ''));
+  return files.filter((f) => (ran.has(f) ? !ran.get(f) : died));
+}
+
+/** Which of these specs fail on a commit, run together. */
 function failing(sha, files) {
   stand(sha);
   const there = files.filter((f) => tryGit('cat-file', '-e', `${sha}:frontend/tests/e2e/${f}`) !== null);
   if (!there.length) return [];
   const out = join(mkdtempSync(join(tmpdir(), 'guard-')), 'results.json');
-  spawnSync('npx', ['playwright', 'test', ...there.map((f) => `tests/e2e/${f}`), '--retries=1', '--reporter=line,json'], { cwd: join(tree, 'frontend'), stdio: 'inherit', env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: out } });
-  const ran = verdicts([JSON.parse(readFileSync(out, 'utf8'))]);
-  const bad = there.filter((f) => ran.get(f) !== true);
+  spawnSync('npx', ['playwright', 'test', ...there.map((f) => `tests/e2e/${f}`), '--grep', there.map((f) => quote(first.get(f))).join('|'), '--retries=1', '--reporter=line,json'], { cwd: join(tree, 'frontend'), stdio: 'inherit', env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: out } });
+  const bad = broke(there, JSON.parse(readFileSync(out, 'utf8')));
   log(`on ${sha.slice(0, 10)}: ${there.map((f) => `${f} ${bad.includes(f) ? 'fails' : 'passes'}`).join(', ')}`);
   return bad;
 }
@@ -186,6 +197,7 @@ async function main(dir, shards) {
   // What stops play first, and no more than the job has time for.
   const all = failedSpecs(reports).sort((a, b) => Number(unplayable(b.errors)) - Number(unplayable(a.errors)));
   const failed = all.slice(0, 8);
+  for (const f of all) first.set(f.file, f.first);
   if (!failed.length) return say('failure', `${reports.length} of ${shards} shards reported, and none named a failed spec`);
   log(`failed on ${head.slice(0, 10)}: ${names(all)}`);
   tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
