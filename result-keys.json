@@ -1,0 +1,98 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 5.215399999999965,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver"
+   },
+   "game": 26.202,
+   "real": 10.523200000000012,
+   "did": {
+    "steps": 794,
+    "swings": 17,
+    "casts": 8,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 148
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 69,
+    "at": "9",
+    "left": 17
+   },
+   "game": 2.211,
+   "real": 0.5767999999999883,
+   "did": {
+    "steps": 67,
+    "metres": 24
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Reaver"
+   },
+   "game": 9.405,
+   "real": 3.0407000000000117,
+   "did": {
+    "steps": 285,
+    "metres": 51
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 31,
+    "steps": 91,
+    "health": 225
+   },
+   "game": 9.603,
+   "real": 2.4302000000000117,
+   "did": {
+    "steps": 291,
+    "swings": 1,
+    "metres": 67
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-keys.jpg"
+  }
+ ]
+}
