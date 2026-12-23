@@ -78,8 +78,7 @@ async function main() {
     const shoot = async (name) => {
       const file = join(out, `${name.replace(/\W+/g, '-')}-${hands}.jpg`);
       try {
-        // The browser's own animations run on real time: let the ones the leg left behind end first.
-        await page.evaluate(async () => { for (let i = 0; i < 30; i++) { await window.__robot.step(1); await window.__robot.rest(25); } window.__robot.blind(false); await window.__robot.step(2); });
+        await page.evaluate(async () => { await window.__robot.step(60); window.__robot.blind(false); await window.__robot.step(2); });
         await page.screenshot({ path: file, type: 'jpeg', quality: 70, timeout: 20000 });
         await page.evaluate(() => window.__robot.blind(true));
       } catch (e) { console.error(`  no picture: ${e.message.split('\n')[0]}`); }
