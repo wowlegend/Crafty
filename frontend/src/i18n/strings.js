@@ -250,6 +250,7 @@ export const STRINGS = {
     'a11y.jump': 'Jump',
     'a11y.dodge': 'Dodge-roll',
     'combat.perfectDodge': 'PERFECT!',
+    'combat.wallHit': 'WALL HIT!',
     'a11y.panels': 'Panels',
     'a11y.aspects': 'Aspect powers',
     // A locked ring sector (Phase 0c): it opens the Talents panel, so its name says why it will not fire.

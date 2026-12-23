@@ -32,7 +32,7 @@ function Tag({ entity }) {
   useFrame(() => {
     const g = groupRef.current;
     if (!g) return;
-    if (titleViewOn()) { g.visible = false; return; } // the title names no one
+    if (titleViewOn() || isCaptureMode()) { g.visible = false; return; } // the title and a captured frame name no one
     const st = useGameStore.getState();
     const pp = st.playerPosition;
     if (!pp || !entity.position) { g.visible = false; return; }
@@ -76,11 +76,8 @@ function Tag({ entity }) {
 }
 
 export const Nametags = React.memo(function NametagsRender() {
-  // Hooks must run unconditionally (Rules of Hooks) — subscribe first, then capture-suppress the
-  // OUTPUT so the deterministic visual baselines never see the overlay.
   const mobs = useEntities(mobsQuery);
   const allies = [...useEntities(alliesQuery), ...useEntities(companionsQuery)];
-  if (isCaptureMode()) return null;
   return (
     <group>
       {mobs.map((e) => (e && e.id != null ? <Tag key={'mob-' + e.id} entity={e} /> : null))}
