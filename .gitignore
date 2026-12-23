@@ -4,6 +4,7 @@ node_modules
 
 # build output
 build/
+build-e2e/
 dist/
 
 # env files
