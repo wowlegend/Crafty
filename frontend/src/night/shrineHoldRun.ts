@@ -4,7 +4,7 @@
 // At the start it makes room for both waves under the night's mob cap (the horn's clearance, night/siegeDirector.js:
 // the day's calm mobs farthest away dissolve without a reward). Each wave's members go through the spawn door
 // (systems/spawnMob.js) as source 'shrine', so they spend the shared budget and never pass the cap; a member the door
-// refuses waits, in order, for a later step. They march on the crystal, aggroed. The live hold is the store's
+// refuses waits, in order, for a later step, and tries a little further round. They march on the crystal, aggroed. The live hold is the store's
 // shrineHold ({ key, x, z, startedAt, durationMs, outsideSince }), written only when it starts, when the player
 // crosses the ring and when it ends: the HUD bar and the ring read it (night/shrineHoldViews.jsx).
 import type { StoreApi } from 'zustand';
@@ -22,6 +22,9 @@ import { zoneTier } from '../world/zoneTier.ts';
 export const HOLD_NOTICE = Object.freeze({
   dragon: 'notice.holdDragon', begun: 'notice.holdBegun', wave: 'notice.holdWave', lit: 'notice.shrineLit', left: 'notice.holdLeft', fell: 'notice.holdFell',
 });
+
+/** How far round the ring a member looks for clear ground, radians: about 2 m. */
+const RING_STEP = 0.11;
 
 export interface HoldDeps extends Pick<StoreApi<GameState>, 'getState' | 'setState'> {
   spawn: Spawn;
@@ -42,7 +45,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
   /** Whoever holds the light: with friends, the one nearest it, so any of them inside the ring keeps it. */
   const near = (site: Flat) => holder?.(site.x, site.z) ?? { ...getState().playerPosition, alive: getState().isAlive !== false };
   let ev: Hold | null = null;
-  let queue: (Flat & { type: string; wave: number })[] = []; // wave by wave, leader first
+  let queue: (Flat & { type: string; wave: number; tries: number })[] = []; // wave by wave, leader first
   const placedIn = new Set<number>(); // the waves at least one member of which stands
 
   const notify = (key: string, kind: NoticeKind) => { getState().addNotification?.(key, kind); net.tell?.(key, kind); };
@@ -69,12 +72,18 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
 
   const place = (ev: Hold) => {
     while (queue.length) {
-      const { x, z, type, wave } = queue[0];
+      const first = queue[0];
+      const { type, wave } = first;
+      // A tree, a rock or water where it should stand: it looks a step further round the ring each time, both ways, or
+      // one bad spot would hold up everyone behind it to the end.
+      const a = Math.ceil(first.tries / 2) * (first.tries % 2 ? RING_STEP : -RING_STEP);
+      const dx = first.x - ev.x, dz = first.z - ev.z;
+      const x = ev.x + dx * Math.cos(a) - dz * Math.sin(a), z = ev.z + dx * Math.sin(a) + dz * Math.cos(a);
       const id = spawn(x, z, type, null, {
         source: 'shrine', group: `hold#${ev.key}#w${wave}`,
         tag: { holdKey: ev.key, isAggro: true, marchX: ev.x, marchZ: ev.z },
       });
-      if (id == null) break;
+      if (id == null) { first.tries++; break; }
       queue.shift();
       // The second wave's line comes with its first mob, never for a wave still waiting on the door.
       if (!placedIn.has(wave)) {
@@ -131,7 +140,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
     ev = hold;
     for (const w of r.waves) {
       const types = shrineWaves(hold.tier)[w];
-      waveSpawnPoints(hold.key, w, types.length, hold.x, hold.z).forEach((pt, i) => queue.push({ ...pt, type: types[i], wave: w }));
+      waveSpawnPoints(hold.key, w, types.length, hold.x, hold.z).forEach((pt, i) => queue.push({ ...pt, type: types[i], wave: w, tries: 0 }));
     }
     place(hold);
     return null;
