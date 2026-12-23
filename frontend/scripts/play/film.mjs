@@ -34,7 +34,7 @@ try {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('pageerror', (e) => { code = 1; console.error(`page error: ${(e.stack || e.message).slice(0, 700)}`); });
   await page.addInitScript(installSteppedClock);
-  await page.addInitScript(() => { localStorage.setItem('crafty_onboarded', '1'); window.__e2eLean = 'blind'; });
+  await page.addInitScript(() => { performance.setResourceTimingBufferSize(5000); localStorage.setItem('crafty_onboarded', '1'); window.__e2eLean = 'blind'; });
   await page.goto(`${url}/?renderer=webgl&seed=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.__craftyTest?.ready?.(), null, { timeout: 90000, polling: 200 });
   await page.evaluate((q) => { window.__craftyTest.call('setQualityTier', q); }, arg('tier', 'low'));
@@ -45,7 +45,11 @@ try {
   }, null, { timeout: 60000, polling: 200 });
   const shots = await page.evaluate(async (o) => {
     const [{ mobsQuery }, { useGameStore }, { ecs }, { GameMethods }, { setActive }] = await Promise.all(
-      ['/src/ecs/world.js', '/src/store/useGameStore.jsx', '/src/ecs/world.js', '/src/GameMethods.js', '/src/input/inputState.js'].map((u) => import(u)));
+      ['/src/ecs/world.js', '/src/store/useGameStore.jsx', '/src/ecs/world.js', '/src/GameMethods.js', '/src/input/inputState.js'].map((u) => {
+        // The copy the game runs: a server that saw an edit serves it under ?t=, and the bare path would load a second one.
+        const live = performance.getEntriesByType('resource').map((r) => r.name).findLast((n) => new URL(n).pathname === u);
+        return import(live ?? u);
+      }));
     const clock = window.__clock;
     clock.take();
     document.documentElement.style.display = '';
