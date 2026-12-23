@@ -62,16 +62,21 @@ export const works = {
     // ---- a wall, and its end ----
     await p.walk({ x: pit.x - 5, z: pit.z - 4 }, { within: 1.2, limit: 30, what: 'beside the pit' }).catch(() => p.still());
     const at = body(), base = { x: at.x + 2.3, y: at.feet, z: at.z }, placed = [];
+    const solid = () => new Map([...S().worldBlocks].filter(([, block]) => block > 0));
     for (const [dz, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]]) {
-      const spot = { x: base.x, y: base.y + dy, z: base.z + dz };
-      if (await p.put(spot)) placed.push(spot);
+      const was = solid();
+      await p.put({ x: base.x, y: base.y + dy, z: base.z + dz });
+      const cell = [...solid().keys()].find((k) => !was.has(k));
+      if (cell) placed.push(cell);
       if (placed.length === 3) await p.picture('wall half built');
     }
     if (placed.length < 3) p.fail(`six blocks of ${S().selectedBlock} set in a row, and ${placed.length} stand`);
     await p.picture('wall built');
     let broken = 0;
-    for (const spot of placed.reverse()) {
-      if (await p.dig({ x: spot.x, y: spot.y + 0.5, z: spot.z })) broken += 1;
+    for (const cell of placed.reverse()) {
+      const [x, y, z] = cell.split(/[,_]/).map(Number);
+      for (let i = 0; i < 3 && solid().has(cell); i++) await p.dig({ x: x + 0.5, y: y + 0.5, z: z + 0.5 });
+      if (!solid().has(cell)) broken += 1;
       if (broken === 2) await p.picture('wall half broken');
     }
     if (broken < placed.length - 1) p.fail(`${placed.length} blocks set and ${broken} of them broken again`);

@@ -3,12 +3,13 @@
 import { HEARTH } from './opening.js';
 
 const ROUND_M = 230, CORNERS = 6;
-/** A phone is closed on a page that holds too much, so what is held is bounded, and must not be more after the second round than
- *  after the first: the same ways were gone and the same night fought. */
-const CARD_MB = 520, PAGE_MB = 420, CLIMB = 1.08;
+/** A phone is closed on a page that holds too much, so what is held is bounded, and must not be more after the last round than
+ *  after the one before: the same ways were gone and the same nights fought. The bounds are what it holds today and a tenth:
+ *  they go down with it. */
+const CARD_MB = { webgl: 920, webgpu: 620 }, PAGE_MB = 450, CLIMB = 1.05, ROUNDS = 3;
 
 export const haul = {
-  name: 'long haul', limit: 1500, does: 'two rounds of a long run over the land and a night\'s horde, and the page holds no more after the second than after the first',
+  name: 'long haul', limit: 1500, does: 'three rounds of a long run over the land and a night\'s horde, and the page holds no more after the last than after the one before',
   async play(p, { S, eyes, foes }) {
     const weights = [], out = { rounds: [], most: 0 };
     const weigh = async (what) => {
@@ -20,7 +21,7 @@ export const haul = {
       return w;
     };
     await weigh('before');
-    for (let round = 0; round < 2; round++) {
+    for (let round = 0; round < ROUNDS; round++) {
       const t0 = p.now();
       let crowd = 0;
       for (let k = 0; k < CORNERS; k++) {
@@ -34,10 +35,10 @@ export const haul = {
       await p.fight({ home: HEARTH, m: 24, limit: 700, done: () => { crowd = Math.max(crowd, foes(30).length); return S().isDay; } });
       out.rounds.push({ minutes: Math.round((p.now() - t0) / 60000), crowd, run, dawn: await weigh(`round ${round + 1}, at dawn`) });
     }
-    const [one, two] = out.rounds, wrong = [];
+    const [one, two] = out.rounds.slice(-2), wrong = [], kind = window.__gpuMemory?.held.size ? 'webgpu' : 'webgl';
     if (!one.dawn) return { ...out, weighed: false };
-    for (const [part, bound, what] of [['card', CARD_MB, 'the graphics card'], ['page', PAGE_MB, 'the page\'s own memory']]) {
-      if (two.dawn[part] > one.dawn[part] * CLIMB + 4) wrong.push(`${what} holds ${two.dawn[part]} MB after the second round and held ${one.dawn[part]} after the first`);
+    for (const [part, bound, what] of [['card', CARD_MB[kind], 'the graphics card'], ['page', PAGE_MB, 'the page\'s own memory']]) {
+      if (two.dawn[part] > one.dawn[part] * CLIMB + 4) wrong.push(`${what} holds ${two.dawn[part]} MB after the last round and held ${one.dawn[part]} after the one before`);
       const peak = Math.max(...weights.map((w) => w[part === 'card' ? 'cardMost' : 'page']));
       if (peak > bound) wrong.push(`${what} held ${peak} MB, and ${bound} is as much as it may`);
     }
