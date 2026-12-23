@@ -1,0 +1,150 @@
+// _shots.mjs: every moving picture of the game shown outside it (the README's), as the camera and the scene that make it. media.mjs
+// films them in the running game. A look that changes, or a new thing to see, is a line here and one run of media.yml.
+//
+//   size      the window filmed, CSS pixels        at        the time of day, 0 dawn, .25 noon, .5 dusk, .75 midnight
+//   seconds   of the finished film                 weather   game/weather.ts, held
+//   camera    t (0 to 1, over the film) to { eye: [x, metres over the ground, z], look: [x, y, z], fov }
+//   where     runs in the page first and answers with the frame the camera's path is in (then `eye` is a place, not a height over the ground)
+//   ready     runs in the page before the film, with { S, store, use, clock, step }: what stands in the picture
+//   wait      ms of real time for what `ready` put there to load, `each` keeping its place
+//   begin     runs in the page as the film starts
+//   each      runs in the page before every frame, with { t, ms, ...the same }
+//   loop      the seconds its end is laid over its beginning, so it comes round with no cut (0: it does not)
+
+const TAU = Math.PI * 2;
+/** Once round a slow path and back to where it began. */
+const sway = (t, by, turns = 1, lag = 0) => Math.sin((t * turns + lag) * TAU) * by;
+
+/** The path up to the village with the Ember Rift over it: the first thing anyone sees. The same way by day and by night. */
+const home = (look, fov) => (t) => ({ eye: [-9.5 + sway(t, 0.9), 11 + sway(t, 0.3, 1, 0.25), 62 + sway(t, 0.9, 1, 0.25)], look, fov });
+const WIDE = home([-5.5, 50.4, 0], 64), TALL = home([-5.5, 50, 0], 76);
+/** By day nothing hunts. */
+const calm = ({ L }) => { L.clearHostiles({ radius: 400 }); };
+/** Night's own come up the path to the village, their backs to us. */
+const comers = async ({ S, store, use }) => {
+  const { mobsQuery, ecs } = await use('/src/ecs/world.ts');
+  store.setState({ hearthLit: true, hearthFlame: 1 });
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  window.__comers = [['zombie', -7.4, 19], ['zombie', -9.6, 24], ['zombie', -10.8, 28.5], ['skeleton', -8.9, 30], ['duskhound', -6.4, 29], ['zombie', -11.6, 34], ['duskhound', -7.6, 36], ['zombie', -10.2, 40], ['zombie', -6.2, 33], ['moss_brute', -12.8, 38], ['skeleton', -12.6, 44], ['zombie', -11.4, 48]].map(([type, x, z]) => {
+    const id = S().spawnMob(x, z, type);
+    return [[...mobsQuery.entities].find((e) => e.id === id), x, z];
+  }).filter(([m]) => m);
+};
+/** They wait where they stand till the film begins. */
+const coming = ({ ms }) => { if (ms < 1) for (const [m, x, z] of window.__comers) { m.position.x = x; m.position.z = z; m.rotation = Math.atan2(-4 - x, -z); } };
+
+/** All twenty-eight you can befriend, in rows before the village gate like a class for its picture, each breathing its own way. */
+const family = async ({ S, use }) => {
+  const [{ CREATURE_IDS, CREATURES }, { mobsQuery, ecs }, { loadCreatures }] = await Promise.all(['/src/game/creatures.ts', '/src/ecs/world.ts', '/src/creatures/creatureLoader.ts'].map(use));
+  await loadCreatures();
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  const rows = [[], [], []];
+  for (const id of CREATURE_IDS) rows[CREATURES[id].legend ? 2 : CREATURES[id].stage - 1].push(id);
+  window.__family = rows.flatMap((row, r) => row.map((type, i) => {
+    const x = -1.6 + (i - (row.length - 1) / 2) * [1.15, 1.35, 1.6][r], z = [22, 20, 17.5][r];
+    const id = S().spawnMob(x, z, type);
+    return [[...mobsQuery.entities].find((e) => e.id === id), x, z];
+  })).filter(([m]) => m);
+};
+const stay = ({ t }) => {
+  for (const [m, x, z] of window.__family) { m.speed = 0; m.passive = true; m.position.x = x; m.position.z = z; m.rotation = Math.atan2(-3 + Math.sin(t * 6.283) * 2 - x, 29 - z); }
+};
+
+/** The night the moon comes up red, and what comes over the snow with it. */
+const horde = async ({ S, store, use }) => {
+  const [{ mobsQuery, ecs }, { FIRST_BLOOD_NIGHT }] = await Promise.all(['/src/ecs/world.ts', '/src/game/bloodMoon.ts'].map(use));
+  store.setState({ nightCount: FIRST_BLOOD_NIGHT, hearthLit: true, hearthFlame: 1 });
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  window.__horde = [['moss_brute', 0, 0], ['zombie', -3.4, 1.5], ['skeleton', 3.2, 0.6], ['duskhound', -1.9, -2.4], ['duskhound', 2.1, -2.9], ['spider', 5.4, -1.2], ['zombie', 5.9, 4], ['skeleton', -5.8, 3.6], ['emberhusk', -7.4, 0.4], ['moss_brute', -4.4, 7.6], ['zombie', 1.8, 5.2], ['zombie', 8.4, 6.5], ['skeleton', -9, 6.8], ['emberhusk', 3.6, 8.8]].map(([type, x, z]) => {
+    const id = S().spawnMob(x - 2, -36 - z, type);
+    return [...mobsQuery.entities].find((e) => e.id === id);
+  }).filter(Boolean);
+  for (const m of window.__horde) m.rotation = Math.atan2(-4 - m.position.x, -20 - m.position.z);
+};
+
+/** The great stone by the Upside-Down Tower: broken, then joined in gold, and its tree in leaf. */
+const stone = async ({ store, S, use, clock }) => {
+  const { GameMethods } = await use('/src/GameMethods.ts');
+  while (!GameMethods.mission) await clock.step(50); // their code comes once the world is up
+  store.setState({ missions: { ...S().missions, tower: { ...S().missions?.tower, done: true } } });
+  return GameMethods.mission.mend.places().find((p) => p.id === 'tower');
+};
+const mend = async ({ use }) => { (await use('/src/net/role.ts')).act('missions.mend', { id: 'tower' }); };
+/** A point of a place's own frame in the world. */
+const inPlace = (p, [x, h, z]) => [p.x + Math.cos(p.yaw) * x + Math.sin(p.yaw) * z, p.y + h, p.z - Math.sin(p.yaw) * x + Math.cos(p.yaw) * z];
+/** The ship out from her cove on an evening, all sail set, and the sea she is on. */
+const SAIL_MS = 7.5;
+const atSea = async ({ use, clock, store }) => {
+  const { GameMethods } = await use('/src/GameMethods.ts');
+  while (!GameMethods.ship || !store.getState().shipViews) await clock.step(50);
+  const [{ seaHere }, { shipHull, look }] = await Promise.all(['/src/sea/seaHere.ts', '/src/ship/ship.ts'].map(use));
+  const sea = seaHere(), { berth } = sea.cove;
+  // Halfway from her berth to the middle of the sea, and off across it.
+  const x = berth.x + (sea.x - berth.x) * 0.45, z = berth.z + (sea.z - berth.z) * 0.45, out = Math.atan2(-(sea.x - berth.x), -(sea.z - berth.z));
+  window.__hull = shipHull(); window.__sails = look;
+  store.setState({ ship: { x, z, yaw: out + 0.5 } });
+  window.__from = { x, z, yaw: out + 0.5 };
+  return { ...window.__from, y: 30 };
+};
+const sailing = ({ ms }) => {
+  const h = window.__hull, { x, z, yaw } = window.__from, run = (ms / 1000) * 7.5;
+  h.x = x - Math.sin(yaw) * run; h.z = z - Math.cos(yaw) * run; h.yaw = yaw;
+  h.vx = -Math.sin(yaw) * 7.5; h.vz = -Math.cos(yaw) * 7.5; h.set = window.__sails.fill = 1;
+};
+/** The treasure island, whose hill is a giant asleep: it wakes as the film starts. */
+const island = async ({ store, S, use, clock }) => {
+  const { missionRuns } = await use('/src/missions/live.ts');
+  while (!missionRuns().giant?.site?.()) await clock.step(50);
+  store.setState({ missions: { ...S().missions, maps: { ...S().missions?.maps, done: true }, giant: { heard: true, seen: true, woke: true } } });
+  const { x, z, floor } = missionRuns().giant.site();
+  return { x, y: floor, z, yaw: 0 };
+};
+const wake = async ({ use, store }) => {
+  const [{ wakeFight }, { worldNow }] = await Promise.all(['/src/missions/giant/brain.ts', '/src/game/worldClock.ts'].map(use));
+  store.setState({ giantFight: wakeFight(worldNow(), 0, 0) });
+};
+/** A fight on the path below the village, from behind the hero: what the player does, by the millisecond. */
+const duel = async ({ S, store, use, clock }) => {
+  const { mobsQuery, ecs } = await use('/src/ecs/world.ts');
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 5, equipment: { ...s.equipment, weapon: 'Iron Sword' }, playerHealth: s.maxHealth, mana: s.maxMana }));
+  const rb = S().playerRigidBodyRef.current, y = S().getMobGroundLevel(-26, 44);
+  rb.setTranslation({ x: -26, y: y + 1.6, z: 44 }, true);
+  const cam = S().gameCamera; cam.rotation.order = 'YXZ'; cam.rotation.set(-0.04, -0.46, 0);
+  for (let i = 0; i < 20; i++) await clock.step(33);
+  window.__foes = [['zombie', -23.9, 39.6], ['zombie', -25.6, 37.6], ['zombie', -21.2, 38.6], ['zombie', -22.8, 35.6], ['moss_brute', -20.2, 34]].map(([type, x, z]) => { const id = S().spawnMob(x, z, type); return [[...mobsQuery.entities].find((e) => e.id === id), x, z]; }).filter(([m]) => m);
+  const key = (code, down) => () => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code.slice(-1), bubbles: true }));
+  const down = (s) => s.pressPrimary(0, 'mouse'), up = (s) => s.releasePrimary('mouse');
+  // Storm thrown into them, three cuts, a heavy that breaks what they hold; then the great fire, and in again.
+  window.__do = [[250, key('Digit3', true)], [330, key('Digit3', false)], [1000, down], [1080, up], [1450, down], [1530, up], [1950, down], [2030, up], [2450, down], [3200, up], [3700, key('Digit1', true)], [4400, key('Digit1', false)], [5000, down], [5080, up], [5500, down], [5580, up]];
+};
+const fighting = ({ S, ms }) => {
+  if (ms < 1) { window.__did = 0; for (const [m, x, z] of window.__foes ?? []) { m.position.x = x; m.position.z = z; m.rotation = Math.atan2(-26 - x, 44 - z); } return; }
+  while (window.__do[window.__did]?.[0] <= ms) window.__do[window.__did++][1](S());
+  // The player looks at whoever is nearest, as a player does.
+  const cam = S().gameCamera, at = S().playerRigidBodyRef.current.translation();
+  const near = window.__foes.map(([m]) => m).filter((m) => m.health > 0 && !m.dying).map((m) => [Math.hypot(m.position.x - at.x, m.position.z - at.z), m]).sort((a, b) => a[0] - b[0])[0]?.[1];
+  if (near) { const off = Math.atan2(at.x - near.position.x, at.z - near.position.z) - cam.rotation.y; cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * 0.03; }
+};
+const ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
+const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+
+export const SHOTS = {
+  fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 6, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
+  giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
+    camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },
+  ship: { size: [1280, 640], at: 0.44, weather: 'fair', seconds: 6, loop: 0.8, where: atSea, each: sailing, wait: 1500,
+    camera: (t, p) => { const run = t * 6 * SAIL_MS; return { eye: inPlace(p, [15 - ease(t) * 4, 3.2, -14 - run]), look: inPlace(p, [0, 5, 1 - run]), fov: 56 }; } },
+  dragon: { size: [1280, 640], at: 0.52, seconds: 6, loop: 0.8, wait: 1500,
+    where: async ({ use }) => { const [{ lookbookDragonSpot }, { surfaceBlockAt }] = await Promise.all(['/src/world/bossSystem.ts', '/src/world/climate.ts'].map(use)); const [x, z] = lookbookDragonSpot(); return { x, y: surfaceBlockAt(x, z).groundY, z, yaw: Math.atan2(-x, -z) }; },
+    ready: ({ L }) => { L.dragon({ pose: 'roar' }); },
+    camera: (t, p) => ({ eye: inPlace(p, [10.5 - t * 2.5, 9.5, 7.5]), look: inPlace(p, [-0.5, 13.6, 0]), fov: 58 }) },
+  mend: { size: [1280, 640], at: 0.34, weather: 'fair', seconds: 7, loop: 0.8, where: stone, begin: mend,
+    camera: (t, p) => ({ eye: inPlace(p, lerp([-5.2, 1.5, 9], [1.2, 2.6, 11], ease(t))), look: inPlace(p, lerp([0.8, 2.2, 0], [2, 3.4, 0], ease(t))), fov: 52 }) },
+  'blood-moon': { size: [1280, 600], at: 0.7, weather: 'clear', seconds: 5, loop: 0.8, ready: horde, wait: 600, camera: (t) => ({ eye: [-1.2 + sway(t, 0.6), 1.5, -27.6], look: [-3, 52.6, -42], fov: 56 }) },
+  family: { size: [1280, 600], at: 0.08, weather: 'fair', seconds: 6, loop: 1, ready: family, each: stay, wait: 5000, camera: (t) => ({ eye: [-4 + sway(t, 0.8), 2.5, 30], look: [-2.6 + sway(t, 0.3), 50.3, 18], fov: 48 }) },
+  'home-day': { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 7, loop: 1, each: calm, camera: WIDE },
+  'home-day-tall': { size: [640, 800], at: 0.17, weather: 'clear', seconds: 7, loop: 1, each: calm, camera: TALL },
+  'home-night': { size: [1280, 720], at: 0.74, weather: 'clear', seconds: 7, loop: 1, ready: comers, each: coming, begin: () => {}, wait: 3000, camera: WIDE },
+  'home-night-tall': { size: [640, 800], at: 0.74, weather: 'clear', seconds: 7, loop: 1, ready: comers, each: coming, begin: () => {}, wait: 3000, camera: TALL },
+};
