@@ -6,8 +6,9 @@
 // (systems/AIWorkerSystem.jsx keeps a worker's older one out).
 import type { Mob } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
-import { shoveAgainstWalls, type FloorAt } from './captureRest.ts';
-import { CLIMBERS } from './localPath.js';
+import { shoveAgainstWalls } from './captureRest.ts';
+import type { FloorAt } from './mobFloor.ts';
+import { CLIMBERS } from './localPath.ts';
 import { isFrozen } from './frost.ts';
 import { MOB_TYPES } from './mobTypes.ts';
 

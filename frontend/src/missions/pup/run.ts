@@ -55,7 +55,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
   const den = () => site()!;
   const point = (n: number) => site()!.points[n];
   const nook = () => point(LAST);
-  const floorAt = (x: number, z: number, feet: number): number => groundForMover(getState().getMobFloor, getState().getMobGroundLevel, x, z, feet, true);
+  const floorAt = (x: number, z: number, feet: number): number => groundForMover(getState().getMobFloor, getState().getMobGroundLevel, x, z, feet, true) ?? NaN;
   const toTrail = (p: Spot) => {
     let best = Infinity;
     const pts = site()!.points;

@@ -1,5 +1,5 @@
 /**
- * aStarNeighbors.js — the 8-way traversal offsets, hoisted out of the A* expansion loop.
+ * aStarNeighbors.ts — the 8-way traversal offsets, hoisted out of the A* expansion loop.
  *
  * They were built INSIDE that loop as a fresh array of eight fresh pairs: nine allocations per expanded
  * node, per aggro mob, at 15 Hz, to hold eight constants. Its home is ai.worker.js, which assigns
@@ -9,9 +9,9 @@
  */
 
 /** Frozen so a consumer cannot write through it into every later expansion. */
-export const NEIGHBOR_OFFSETS = Object.freeze([
-  Object.freeze([0, 1]), Object.freeze([0, -1]), Object.freeze([1, 0]), Object.freeze([-1, 0]),
-  Object.freeze([1, 1]), Object.freeze([1, -1]), Object.freeze([-1, 1]), Object.freeze([-1, -1]),
+export const NEIGHBOR_OFFSETS: readonly (readonly [dx: number, dz: number])[] = Object.freeze([
+  [0, 1], [0, -1], [1, 0], [-1, 0],
+  [1, 1], [1, -1], [-1, 1], [-1, -1],
 ]);
 
 /**
@@ -33,7 +33,7 @@ export const NEIGHBOR_OFFSETS = Object.freeze([
  */
 export const DIAG_COST = 1.414;
 
-export function octileHeuristic(ax, az, bx, bz) {
+export function octileHeuristic(ax: number, az: number, bx: number, bz: number) {
   const dx = Math.abs(ax - bx);
   const dz = Math.abs(az - bz);
   return (dx + dz) + (DIAG_COST - 2) * Math.min(dx, dz);

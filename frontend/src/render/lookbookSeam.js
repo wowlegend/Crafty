@@ -41,7 +41,7 @@ import {
   parseLookbookParam, lookbookPose, setLookbookPose, setLookbookHandPose, setLookbookPassesOff, setLookbookDragonHold,
   lookbookHandPose, lookbookPassesOff, lookbookDragonHold, _resetLookbookStateForTest,
 } from './lookbookState.js';
-import { WINDUP_MS } from '../game/attackTelegraph.js';
+import { WINDUP_MS } from '../game/attackTelegraph.ts';
 import { forgeOffers, canAfford } from '../game/forge.ts';
 import { Vector3 } from 'three';
 import { simSeed } from '../game/simRandom.js';

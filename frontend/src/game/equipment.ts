@@ -2,7 +2,7 @@
  * equipment.ts — pure, single source of truth for item->slot + weapon->base-damage
  * metadata (consumed by the combat loop AND the build UI). React/store-free.
  */
-import { RELICS } from './relics.js';
+import { RELICS } from './relics.ts';
 import type { Slot } from '../store/gameState.ts';
 import { ALL_WEAPONS, weaponBase } from './weapons.ts';
 

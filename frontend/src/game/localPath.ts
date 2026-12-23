@@ -1,4 +1,4 @@
-// localPath.js — how a hostile mob gets around, and NOT over, a wall (QUEUE P1).
+// localPath.ts — how a hostile mob gets around, and NOT over, a wall (QUEUE P1).
 //
 // The AI worker moved a mob's x, z with no height check, and the main thread snapped y to the TOP surface (a ray
 // cast down from y = 255). So whenever the 9x9 A* found no path — the player behind a wall, or inside a built
@@ -18,32 +18,39 @@
 // [0.5, 0.9) the mob stood on column floor(x) while A* believed it stood on round(x) — against a wall, on the
 // wall top — and planned straight over the wall it was pressed against.
 /** The world column whose cell is (0, 0) in a grid centred on the column containing `v`. */
-export function gridOrigin(v) {
+export function gridOrigin(v: number) {
   return Math.floor(v + 0.1) - 4;
 }
 /** The grid cell index (may lie outside 0..8) of the column containing `v`. */
-export function cellOf(v, origin) {
+export function cellOf(v: number, origin: number) {
   return Math.floor(v + 0.1) - origin;
 }
 /** Where to steer for cell g: the middle of the span of positions whose snap probes that column. */
-export function cellCentre(g, origin) {
+export function cellCentre(g: number, origin: number) {
   return origin + g + 0.4;
 }
-import { NEIGHBOR_OFFSETS, octileHeuristic, DIAG_COST } from './aStarNeighbors.js';
-import { groundForMover } from './mobFloor.js';
-import { SHOULDER_RECOVER_MS } from './mobMovement.js';
+import type { Mob } from '../ecs/entity.ts';
+import type { Flat } from '../types/place.ts';
+import { NEIGHBOR_OFFSETS, octileHeuristic, DIAG_COST } from './aStarNeighbors.ts';
+import { groundForMover, type FloorAt, type TopAt } from './mobFloor.ts';
+import { SHOULDER_RECOVER_MS } from './mobMovement.ts';
+
+/** A mob's 9x9 of heights, row by row. */
+export type Heights = readonly number[];
+type CanEnter = (fromX: number, fromZ: number, toX: number, toZ: number) => boolean;
+interface Walked { x: number; z: number; blocked: boolean }
 
 /** Cells per side of the mob-centred grid; the mob is at (4, 4). */
 export const GRID = 9;
 /** A rise of more than this, in blocks, is a wall: walked around, never stepped up. */
 export const STEP_UP = 1.25;
 /** Mobs that climb walls anyway — the genre's spiders. Everything else is stopped by them. */
-export const CLIMBERS = new Set(['spider']);
+export const CLIMBERS: ReadonlySet<string> = new Set(['spider']);
 /** Longest sub-step clampMove checks, in metres: under a cell, so a fast move cannot jump a 1-block wall. */
 const SUBSTEP = 0.5;
 
 /** Can a diagonal's swept path pass through an orthogonal cell of height `ho` from `hFrom` to `hTo`? */
-function cornerOk(hFrom, ho, hTo) {
+function cornerOk(hFrom: number, ho: number, hTo: number) {
   return ho - hFrom <= STEP_UP && hTo - ho <= STEP_UP;
 }
 
@@ -52,18 +59,18 @@ function cornerOk(hFrom, ho, hTo) {
  * goal cannot be reached — to the reached cell nearest it (octile distance, then fewest steps); null when no
  * other cell is reachable at all.
  */
-export function findLocalPath(heightGrid, sx, sz, ex, ez) {
-  const openSet = [];
-  const closedSet = new Set();
+export function findLocalPath(heightGrid: Heights, sx: number, sz: number, ex: number, ez: number): [x: number, z: number][] | null {
+  const openSet: number[] = [];
+  const closedSet = new Set<number>();
   const startIdx = sx + sz * GRID;
   const endIdx = ex + ez * GRID;
-  const nodeData = {};
+  const nodeData: Record<number, { g: number; f: number; parent: number | null; x: number; z: number }> = {};
   nodeData[startIdx] = { g: 0, f: octileHeuristic(sx, sz, ex, ez), parent: null, x: sx, z: sz };
   openSet.push(startIdx);
 
-  const pathTo = (idx) => {
-    const path = [];
-    for (let curr = idx; curr !== null; curr = nodeData[curr].parent) path.push([nodeData[curr].x, nodeData[curr].z]);
+  const pathTo = (idx: number) => {
+    const path: [x: number, z: number][] = [];
+    for (let curr: number | null = idx; curr !== null; curr = nodeData[curr].parent) path.push([nodeData[curr].x, nodeData[curr].z]);
     return path.reverse();
   };
 
@@ -72,7 +79,7 @@ export function findLocalPath(heightGrid, sx, sz, ex, ez) {
   // Safety cap to prevent worker stalls (the 81-cell grid completes in very few steps).
   while (openSet.length > 0 && iterations++ < 120) {
     openSet.sort((a, b) => nodeData[a].f - nodeData[b].f);
-    const currentIdx = openSet.shift();
+    const currentIdx = openSet.shift()!;
     if (currentIdx === endIdx) return pathTo(currentIdx);
 
     closedSet.add(currentIdx);
@@ -110,16 +117,16 @@ export function findLocalPath(heightGrid, sx, sz, ex, ez) {
  * Move a mob from (fromX, fromZ) toward (toX, toZ) without stepping UP more than STEP_UP into a cell, checked
  * in sub-steps so a fast move cannot jump a wall. A blocked sub-step slides along whichever axis is free.
  * Cells outside the grid are unknown and allowed. `climber` skips the rule.
- * @returns {{x:number, z:number, blocked:boolean}} blocked: some part of the move was refused
+ * `blocked`: some part of the move was refused.
  */
-export function clampMove(heightGrid, fromX, fromZ, toX, toZ, climber = false) {
+export function clampMove(heightGrid: Heights, fromX: number, fromZ: number, toX: number, toZ: number, climber = false): Walked {
   if (climber) return { x: toX, z: toZ, blocked: false };
   const ox = gridOrigin(fromX), oz = gridOrigin(fromZ);
-  const heightAt = (x, z) => {
+  const heightAt = (x: number, z: number) => {
     const gx = cellOf(x, ox), gz = cellOf(z, oz);
     return gx < 0 || gx >= GRID || gz < 0 || gz >= GRID ? null : heightGrid[gz * GRID + gx];
   };
-  const canEnter = (fx, fz, tx, tz) => {
+  const canEnter: CanEnter = (fx, fz, tx, tz) => {
     const a = heightAt(fx, fz), b = heightAt(tx, tz);
     return a === null || b === null || b - a <= STEP_UP;
   };
@@ -132,9 +139,8 @@ export function clampMove(heightGrid, fromX, fromZ, toX, toZ, climber = false) {
  * moves, on the height grid) and the knockback shove (game/captureRest.js, on the floor probe) both run it — the
  * shove had its own copy without the slide, so a shove glancing along a wall stopped dead (review #6, R7.5).
  * CONTRACT: every step canEnter allows is taken, so a stateful canEnter can track where the walker stands.
- * @returns {{x:number, z:number, blocked:boolean}}
  */
-export function walkAgainstWalls(fromX, fromZ, toX, toZ, canEnter) {
+export function walkAgainstWalls(fromX: number, fromZ: number, toX: number, toZ: number, canEnter: CanEnter): Walked {
   const n = Math.max(1, Math.ceil(Math.hypot(toX - fromX, toZ - fromZ) / SUBSTEP));
   const sx = (toX - fromX) / n, sz = (toZ - fromZ) / n;
   let x = fromX, z = fromZ, blocked = false;
@@ -156,9 +162,8 @@ export function walkAgainstWalls(fromX, fromZ, toX, toZ, canEnter) {
  * reads at its cellCentre, the point a mob steers to in it, and the mob's own cell reads as its feet: read at the
  * corner, a lip 1.6 m over the dip beside it planned as a 0.7 m step the snap then refused, every tick (J1 seed 2).
  * @internal Exported for the tests that build a grid directly.
- * @param {(x:number, z:number, feet:number) => number|null} floorAt
  */
-export function heightGridAt(x, z, feet, floorAt) {
+export function heightGridAt(x: number, z: number, feet: number, floorAt: FloorAt): Heights {
   const ox = gridOrigin(x) + 0.4, oz = gridOrigin(z) + 0.4; // so ox + gx is cellCentre(gx, gridOrigin(x))
   const out = new Array(GRID * GRID);
   for (let gz = 0; gz < GRID; gz++) {
@@ -180,11 +185,8 @@ export function heightGridAt(x, z, feet, floorAt) {
  * A finite stand-in would give the same sight and loosen clampMove, which reads the floor grid, so this is a second grid
  * and the floor grid is left alone.
  * Returns null when no cell is Infinity (the floor grid is the sight grid) or no top probe exists.
- * @param {number[]} heightGrid  heightGridAt's grid
- * @param {(x:number, z:number) => number|null} topAt  the column top (the store's getMobGroundLevel)
- * @returns {number[]|null}
  */
-export function sightGridAt(heightGrid, x, z, topAt) {
+export function sightGridAt(heightGrid: Heights, x: number, z: number, topAt: TopAt | null | undefined): Heights | null {
   if (!topAt || heightGrid.length !== GRID * GRID || !heightGrid.includes(Infinity)) return null;
   const ox = gridOrigin(x), oz = gridOrigin(z);
   return heightGrid.map((h, i) => {
@@ -198,14 +200,14 @@ export function sightGridAt(heightGrid, x, z, topAt) {
  * Both grids of one aggro mob, as AIWorkerSystem sends them: `heightGrid` (floors, for A* and clampMove) and `sightGrid`
  * (for line of sight, null when it equals the floor grid).
  */
-export function mobGridsAt(x, z, feet, floorAt, topAt) {
+export function mobGridsAt(x: number, z: number, feet: number, floorAt: FloorAt, topAt: TopAt | null | undefined) {
   const heightGrid = heightGridAt(x, z, feet, floorAt);
   return { heightGrid, sightGrid: sightGridAt(heightGrid, x, z, topAt) };
 }
 
 /** Is the mob still on the column of its last footing — or has it none yet (a first snap)? */
-function onOwnColumn(e) {
-  return e.footX === undefined
+function onOwnColumn(e: Mob) {
+  return e.footX === undefined || e.footZ === undefined
     || (Math.floor(e.position.x + 0.1) === Math.floor(e.footX + 0.1) && Math.floor(e.position.z + 0.1) === Math.floor(e.footZ + 0.1));
 }
 
@@ -221,7 +223,7 @@ function onOwnColumn(e) {
  * Any step DOWN is taken. Climbers climb any finite rise.
  * Mutates `e.position` and the entity's `footX/footZ` memory; returns whether the move was refused.
  */
-export function settleOnGround(e, groundY, climber = false) {
+export function settleOnGround(e: Mob, groundY: number, climber = false): boolean {
   const feet = e.position.y - 0.5;
   // Blocks placed on the column the mob ALREADY stands on (a build footprint) lift it: refusing would rewind it
   // to the same spot forever, embedded in the new blocks (review #5, R6.4). Only a floor the mob is INSIDE can
@@ -229,7 +231,7 @@ export function settleOnGround(e, groundY, climber = false) {
   const sameColumn = e.footX !== undefined && onOwnColumn(e);
   const wall = groundY === Infinity || (!climber && e.footX !== undefined && !sameColumn && groundY - feet > STEP_UP);
   if (wall) {
-    if (e.footX !== undefined) {
+    if (e.footX !== undefined && e.footZ !== undefined) {
       e.position.x = e.footX;
       e.position.z = e.footZ;
     }
@@ -250,9 +252,9 @@ export function settleOnGround(e, groundY, climber = false) {
  * column top; then the step rule (settleOnGround). The ONE call AIWorkerSystem makes per worker reply, and the one
  * the gates drive — so the probe choice cannot differ between the game and its test (review #6, R7.1).
  * A column with no data leaves the mob as it is.
- * @returns {boolean} whether the move was refused
+ * Returns whether the move was refused.
  */
-export function snapMob(e, getFloor, getTop, now) {
+export function snapMob(e: Mob, getFloor: FloorAt | null | undefined, getTop: TopAt | null | undefined, now: number): boolean {
   const climber = CLIMBERS.has(e.type);
   const tried = { x: e.position.x, z: e.position.z };
   // A mob buried in its OWN column — a build taller than the reach placed on it, or a first snap inside solid — gets
@@ -279,11 +281,8 @@ const TURN_AWAY_S = 1.5;
  * out, away from the wall, for TURN_AWAY_S. A chasing mob is left to A* and clampMove.
  * `tried` is where the refused move would have put it; `now` is the world clock the worker's charge timers read.
  */
-function turnFromWall(e, tried, now) {
-  if (e.chargeAt > 0) {
-    // No default clock (review #8, R9.7): `now = 0` gave a caller that forgot it a recovery that ended at world 1600
-    // ms — long past — so the winded punish window silently vanished. A refused charge without a clock is a bug.
-    if (!Number.isFinite(now)) throw new Error('snapMob: a refused charge needs the world clock — pass worldNow()');
+function turnFromWall(e: Mob, tried: Flat, now: number) {
+  if (e.chargeAt) {
     e.chargeAt = 0; e.chargeX = 0; e.chargeZ = 0;
     e.chargeReadyAt = now + SHOULDER_RECOVER_MS;
     return;

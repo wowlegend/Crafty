@@ -12,10 +12,8 @@
 import type { Object3D } from 'three';
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
-import { STEP_UP, CLIMBERS, walkAgainstWalls } from './localPath.js';
-
-/** The floor under a mover whose feet are at `feet` (the store's getMobFloor): Infinity for a wall, null with no ground yet. */
-export type FloorAt = (x: number, z: number, feet: number) => number | null;
+import { STEP_UP, CLIMBERS, walkAgainstWalls } from './localPath.ts';
+import type { FloorAt } from './mobFloor.ts';
 
 /**
  * The dragon's declared rest pose. `rotation` is the part that was MISSING: the old capture branch reset
