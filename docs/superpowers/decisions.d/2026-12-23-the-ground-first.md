@@ -7,5 +7,3 @@ frames instead, or its world would take minutes to stand.
 
 The Lost Pup's trail is searched a few milliseconds at a time before the missions are installed (`missions/pup/where.ts`
 findPupSite): the search took a tenth of a second or more on the main thread, and must give the same trail as before.
-
-Measured on a software renderer, from the click on Start to the first step: 5.9 s before, about 3.1 s after.
