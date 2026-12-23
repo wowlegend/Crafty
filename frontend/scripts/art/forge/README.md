@@ -15,7 +15,8 @@ close look at a hilt, `--time 0.75` midnight. Then see it in the game: `local-ey
   `src/render/models/`: a crate weapon joins by its file's name (`src/render/heldItems.js`).
 - **Its small picture,** for the bag and the crates: `sheet.mjs --icons src/ui/arms src/render/models/arm-everfrost.glb`, 7 to 17 KB.
 - **The crate** (`crate.glb`) stands on its origin facing +Z. The lid is the node `lid`, its pivot on the hinge: open it with
-  `rotation.x = -angle`. Its seam, gem and inner light are white, for the game to tint by rarity.
+  `rotation.x = -angle`. Its seam, gem and inner light are white, for the game to tint by rarity. The crate panel shows it opening from
+  two strips of frames: `sheet.mjs --film src/ui/arms src/render/models/crate.glb`.
 - **Kinds:** `paint` is baked; `ice` is see-through; `glow` and `veil` are light, solid and added. A part with a `node` named `shard-*`
   drifts in the hand. `extras={'light': 'breathe' | 'ember' | 'storm'}` moves the light (`src/render/heldLook.js`).
 - **Rarity is shape first:** black it out and it must still say what it is. Then light, then colour.

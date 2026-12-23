@@ -8,3 +8,6 @@
   (7 to 17 KB), and `ItemIcon` shows it where there is one and the glyph where there is none. A real picture says "trident" or
   "hammer of cracked rock" at 40 px, which one glyph a kind could not.
 - **Ice carries a little light of its own.** At midnight there is nothing bright to mirror, and Everfrost went black.
+- **The crate opens on screen.** The panel plays fourteen frames of the model (`sheet.mjs --film`, 240 KB, fetched with the panel) rather
+  than a second renderer over the first. The light inside is a strip of its own, used as a mask, so one set of frames shines in any rarity's
+  colour. It stays warm until the reel stops: the crate never tells what it holds before the reel does.
