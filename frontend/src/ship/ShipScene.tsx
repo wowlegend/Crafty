@@ -36,7 +36,7 @@ export function ShipScene() {
   });
   return (
     <>
-      <group ref={root}>
+      <group ref={root} name="ship">
         <ShipBody look={look} />
         <Helmsman />
       </group>

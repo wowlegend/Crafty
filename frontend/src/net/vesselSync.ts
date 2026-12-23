@@ -67,6 +67,7 @@ export function createVesselSync({ host, self, peers }: { host: boolean; self: (
         const pilot = pilotOf(name);
         if (pilot === self()) {
           heard.delete(name);
+          if (![...peers()].length) continue;
           const pose = vessel.read(), was = said.get(name) ?? { pose: null, at: -Infinity, movedAt: now };
           if (moved(pose, was.pose)) was.movedAt = now;
           if (now - was.at < (now - was.movedAt < SETTLES_MS ? EVERY_MS : STILL_MS) - 4) continue;
