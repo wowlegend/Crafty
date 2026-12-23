@@ -1,15 +1,18 @@
 import { useShallow } from 'zustand/react/shallow';
-import React, { createContext, useContext, useEffect, useRef } from 'react';
-import { useGameStore } from './store/useGameStore';
+import React, { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import type { SpellId } from './game/spells.ts';
+import type { GameState } from './store/gameState.ts';
+import { useGameStore } from './store/useGameStore.jsx';
 import { MAGIC } from './theme/tokens.js';
-import { isWorldFrozenNow, worldNow } from './game/worldClock.js';
-import { getStance } from './game/combatStance.js';
-import { regenTick, REGEN_PERIOD_MS } from './game/vitality.js';
+import { isWorldFrozenNow, worldNow } from './game/worldClock.ts';
+import { getStance } from './game/combatStance.ts';
+import { regenTick, REGEN_PERIOD_MS } from './game/vitality.ts';
 
 
-const GameSystemsContext = createContext();
+type Vitals = Pick<GameState, 'playerHealth' | 'maxHealth' | 'mana' | 'maxMana' | 'isAlive' | 'damagePlayer' | 'healPlayer' | 'useMana' | 'respawn'> & Partial<Pick<GameState, 'damageFlash' | 'screenShake'>>;
+const GameSystemsContext = createContext<Vitals | undefined>(undefined);
 
-export const useGameSystems = () => {
+export const useGameSystems = (): Vitals => {
     const context = useContext(GameSystemsContext);
     if (!context) {
         return {
@@ -27,7 +30,7 @@ export const useGameSystems = () => {
     return context;
 };
 
-export const GameSystemsProvider = ({ children }) => {
+export const GameSystemsProvider = ({ children }: { children?: ReactNode }) => {
     const gameState = useGameStore(useShallow(state => ({
         playerHealth: state.playerHealth,
         maxHealth: state.maxHealth,
@@ -50,7 +53,7 @@ export const GameSystemsProvider = ({ children }) => {
     })));
     const { playerHealth, maxHealth, isAlive, damageFlash, screenShake, mana, maxMana } = gameState;
 
-    const manaRegenTimer = useRef(null);
+    const manaRegenTimer = useRef<ReturnType<typeof setInterval>>(undefined);
 
     // getMaxHealthBonus, getSpellDamageMultiplier, attributes, equipment and getEffectiveAttributes are not on this
     // context: nothing reads them (its only consumer forwards the whole object to useInputManager and to <HUD>, and
@@ -71,7 +74,7 @@ export const GameSystemsProvider = ({ children }) => {
 
     // Mana regeneration - FAST REGEN for action combat. Held with the world, so a pause is not a free refill.
     useEffect(() => {
-        let last = null;
+        let last: number | null = null;
         manaRegenTimer.current = setInterval(() => {
             if (isWorldFrozenNow()) { last = null; return; }
             // Ten a second of play, whatever the machine's ticks come at.
@@ -89,7 +92,7 @@ export const GameSystemsProvider = ({ children }) => {
     // hit has landed for 4 s of world time, credited by the world time each tick covers. Held with the world, like the
     // mana above: a held tick credits nothing and the next one counts from the release.
     useEffect(() => {
-        let last = null;
+        let last: number | null = null;
         let carry = 0;
         const id = setInterval(() => {
             if (isWorldFrozenNow()) { last = null; return; }
@@ -126,14 +129,14 @@ export const GameSystemsProvider = ({ children }) => {
 };
 // B2 spell-color unify: the wand/spell indicator hue derives from the canonical MAGIC
 // palette (theme/tokens), the one element-color SoT. Was legacy-drifted (#FF4500 etc.).
-export const SPELL_COLORS = {
+export const SPELL_COLORS: Readonly<Record<SpellId, string>> = {
     fireball: MAGIC.fire,
     iceball: MAGIC.ice,
     lightning: MAGIC.lightning,
     arcane: MAGIC.arcane,
 };
 
-export const SPELL_MANA_COSTS = {
+export const SPELL_MANA_COSTS: Readonly<Record<SpellId, number>> = {
     fireball: 15,
     iceball: 12,
     lightning: 25,

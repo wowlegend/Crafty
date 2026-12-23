@@ -1,22 +1,19 @@
-import { useGameStore } from './store/useGameStore';
+import { useGameStore } from './store/useGameStore.jsx';
 import { useState, useEffect, useRef } from 'react';
-import { HOTBAR_BLOCKS } from './world/Blocks';
-// `setActive` is intentionally imported-but-unused: tests/gates/input-abstraction-gates.test.js
-// REQUIRES InputManager to import it, so the centralized active gate stays declared at this seam
-// (Components.jsx remains the authoritative writer). Deleting it pleases the linter and breaks the gate.
-// oxlint-disable-next-line no-unused-vars
-import { getInput, setActive } from './input/inputState';
-import { isAnyPanelOpen, coveringSurfaceUp } from './ui/panelState.js';
-import { isInputLive } from './input/inputLive.js';
-import { talk } from './input/talk.js';
+import { HOTBAR_BLOCKS } from './world/Blocks.js';
+import { getInput } from './input/inputState.ts';
+import { isAnyPanelOpen, coveringSurfaceUp } from './ui/panelState.ts';
+import { isInputLive } from './input/inputLive.ts';
+import { talk } from './input/talk.ts';
 import { toggleGroupTarget, openTab, stepTab, panelWrites, applyPanelWrites, closeAllPanels } from './ui/panelGroups.js';
-import { releasePointerLock, requestGameLock } from './input/pointerLock.js';
-import { makeWheelStepper, nextHotbarSlot } from './input/wheelStep.js';
+import { releasePointerLock, requestGameLock } from './input/pointerLock.ts';
+import { makeWheelStepper, nextHotbarSlot } from './input/wheelStep.ts';
 
 // The input types a key types into. A checkbox, a button or a slider takes no text, so the game's keys stay live on them.
 const NON_TEXT_INPUTS = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image']);
-function isTextEntry(target) {
-  if (!target || typeof target !== 'object') return false;
+function isTextEntry(at: EventTarget | null) {
+  if (!at || typeof at !== 'object') return false;
+  const target = at as Partial<HTMLInputElement>;
   if (target.isContentEditable) return true;
   const tag = target.tagName;
   if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
@@ -25,7 +22,7 @@ function isTextEntry(target) {
 // The keys that toggle something: a held one's auto-repeat must not toggle it again at the repeat rate.
 const TOGGLE_KEYS = new Set(['KeyB', 'KeyH', 'KeyJ', 'Tab', 'KeyG', 'KeyQ', 'KeyE', 'F3']);
 
-export function useInputManager(gameState, gameSystems) {
+export function useInputManager(gameState: unknown, gameSystems: { isAlive: boolean } | null) {
   const [showStats, setShowStats] = useState(false);
   // The Talents panel and the Journal's Feats tab are store flags (ui/panelState.js), returned here as they always were.
   const showAchievements = useGameStore((s) => s.showAchievements);
@@ -36,7 +33,7 @@ export function useInputManager(gameState, gameSystems) {
   useEffect(() => {
     // One slot per notch, not per event (input/wheelStep.js): a trackpad swipe used to spin the bar through 30 slots.
     const step = makeWheelStepper();
-    const handleWheel = (event) => {
+    const handleWheel = (event: WheelEvent) => {
       const state = useGameStore.getState();
       if (!isInputLive(state, getInput().active)) return;
       const dir = step(event);
@@ -55,7 +52,7 @@ export function useInputManager(gameState, gameSystems) {
   });
 
   useEffect(() => {
-    const handleKeyDown = (event) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       // This listener runs on the window in the capture phase, ahead of every field. A key mid-composition is the IME's
       // (keyCode 229 is the signal some engines send for the key that ends one), and a key aimed at a text field is text:
       // b, h and j are panel keys, and World Manager's name field must take them. Esc still closes the field's panel.

@@ -26,4 +26,5 @@ export const BLOCK_TYPES = Object.freeze({
 
 // Nine slots (ui/hud/Belt.jsx sizes the bar for nine). The lantern, the night's build verb, stands among the builder's
 // blocks; diamond does not, since placing one spends what the Forge's Diamond Sword and relic tiers take.
+/** @type {readonly (keyof typeof BLOCK_TYPES)[]} */
 export const HOTBAR_BLOCKS = ['grass', 'dirt', 'stone', 'wood', 'glass', 'lantern', 'sand', 'cobblestone', 'chest'];
