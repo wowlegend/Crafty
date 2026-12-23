@@ -378,6 +378,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
 
   const triggerMeleeAttack = useCallback((opts?: { heavy?: boolean; bufferedStep?: number }) => {
     const now = performance.now();
+    if (GameMethods.powers?.strikes(!!opts?.heavy)) { lastAttackTime.current = now; return; } // a dragon's jaws
     const store = useGameStore.getState();
     // M5: in a beast form the melee re-skins — per-form cooldown, scaled damage, element spark. Read
     // the form once (transient getState); human (null element) = the identity (cooldown/damage x1).
@@ -1127,7 +1128,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
     // jump + gravity sites below.
     const locoState = useGameStore.getState();
     const mounted = rideLoco(); // in the saddle (src/pets/ride.ts), null on foot
-    const loco = mounted ?? formLocomotion(locoState.beastFormActive ? locoState.activeBeastForm : null);
+    const loco = mounted ?? GameMethods.powers?.strides() ?? formLocomotion(locoState.beastFormActive ? locoState.activeBeastForm : null);
     const now = performance.now();
     const walkMult = heavyWalkMult(now) * stringWalkMult(now); // charging a heavy, or throwing a swing, slows the walk
     const speed = moveSpeed(loco) * walkMult;
@@ -1579,7 +1580,9 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
 
     // THE KITE (src/travel/travel.js): a jump press in the air opens it, and while it is open its velocity replaces the
     // walk's and gravity's below.
-    const trip = aboard?.steering ? handsFull(travel, input) : travelPlayer(travel, {
+    // As the dragon the player flies (powers/form.ts), with the kite and the hook put by.
+    const wings = !aboard && !swimming ? GameMethods.powers?.flies(camera.rotation.y, camera.rotation.x, isLocked, bodyDt) : null;
+    const trip = wings ? handsFull(travel, input) ?? { on: true, vel: wings } : aboard?.steering ? handsFull(travel, input) : travelPlayer(travel, {
       over: aboard?.over, dt: delta, grounded: isGrounded || swimming, face: waterFace, live: isLocked, jumped: jumps, input, world, rapier, body: rigidBodyRef.current, filter: filterPredicate, camera, pos: currentTrans,
       vx: planarVelRef.current.x + knockbackVelocity.current.x, vy: velocityY.current, vz: planarVelRef.current.z + knockbackVelocity.current.z,
     });
