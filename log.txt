@@ -1,0 +1,19 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   death (5 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":4} {"steps":156,"falls":1,"metres":5}
+       5s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (52 s played in 8 s) {"metres":28,"level":7} {"steps":1590,"swings":4,"casts":4,"dodges":3,"heavies":1,"metres":149}
+STOP bell (51 s played in 8 s) {} {"steps":1537,"jumps":6,"metres":277}
+       99s walked 182 m to the bell
+::warning title=The robot stopped at "bell" the first time (touch)::Unexpected token 'l', "local_1797745295223" is not valid JSON
+STOP bell (51 s played in 10 s) {} {"steps":1549,"jumps":5,"metres":277}
+       22s walked 181 m to the bell
+::error title=The robot stopped at "bell" (touch)::Unexpected token 'l', "local_1797745295223" is not valid JSON
+ok   mirror (93 s played in 17 s) {"walked":184,"level":8,"falls":0} {"steps":2804,"swings":6,"casts":6,"dodges":1,"roars":1,"jumps":34,"metres":535}
+       63s walked 184 m to the mirror
+ok   pup (184 s played in 33 s) {"metres":513,"rode":456,"rodeFor":28} {"steps":5569,"swings":116,"casts":21,"dodges":19,"heavies":3,"roars":1,"jumps":9,"metres":1523}
+ok   tower (111 s played in 16 s) {"walked":400,"level":10,"falls":0} {"steps":3378,"swings":5,"casts":2,"jumps":6,"metres":655}
+       342s walked 400 m to the tower
+ok   dragon (125 s played in 19 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":3787,"swings":32,"casts":10,"dodges":3,"roars":1,"jumps":8,"metres":1185}
+ok   save and reload (21 s played in 8 s) {"moved":0} {}
+
+robot (touch): 8 of 9 legs, 11 min of play in 1.9 min; stopped at "bell"
