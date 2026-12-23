@@ -4,7 +4,7 @@
 for them to drop away more coins and crates." So all of it comes out of a monster the player beat, and none for reaching
 the morning.
 
-- **Coins** (`src/game/killCoins.js`). An ordinary early night's kills are worth about one crate (45 coins). A blood moon's
+- **Coins** (`src/game/killCoins.ts`). An ordinary early night's kills are worth about one crate (45 coins). A blood moon's
   are worth about three, for 10 to 14 of its monsters and three lords. Each rank names its own share of coins, apart from
   its XP: at the XP's rate a blood moon would have paid four to six crates.
 - **A whole crate from each lord**, on the ground, where it waits to be walked over. It is the player's from the moment it
@@ -15,6 +15,6 @@ the morning.
   is told kindly where the coins and crates were. An ordinary dawn still pays coins.
 - **The spoils are the night chunk's** (`src/night/spoils.ts`), drawing included, so the boot carries only the calendar
   and the count's place in the save. A drop may carry its own `step`, `landed` and `taken`; the loot system asks nothing else of it.
-- Nametags now read the player's language (`src/game/mobName.ts`). They were English in Chinese.
+- A Blood Husk and a Blood Lord are called that wherever a creature is named (`src/game/creatureName.ts`).
 
 The crate on the ground is the forge's own (`src/render/CrateModel.tsx`, `crate.glb`), fetched when a lord arrives.
