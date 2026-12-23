@@ -18,6 +18,8 @@ export const fightLook = {
   out: 0,
   /** How far round the hero it has come from where the player looks, so that hero and foe stand side by side: what "ahead" means turns with it. */
   round: 0,
+  /** The roar's own camera has the picture: it draws back from the hero's eye and comes home to it. */
+  staged: false,
   /** Until when (performance.now) the hands are at work, digging or building, or aim something held: the eye comes in over the shoulder. */
   workUntil: 0,
 };

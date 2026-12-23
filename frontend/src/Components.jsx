@@ -1921,6 +1921,7 @@ export const Player = ({ isWorldBuilt }) => {
     }
     // Behind the hero on foot, under the kite, in the water and in the saddle; a rod is held in one's own eyes.
     steppedRef.current = true;
+    fightLook.staged = tc.active;
     afootRef.current = playerFight.able && !asBeast && !aboard?.steering && !tc.active && !GameMethods.fishing?.out();
 
     // Sync attackStartTime at-action-time in game loop
