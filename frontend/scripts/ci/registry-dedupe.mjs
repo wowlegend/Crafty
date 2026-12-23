@@ -1,15 +1,18 @@
 // registry-dedupe.mjs — collapse a row that a merge left twice in memory/registry.jsonl.
 //
 // The registry merges by union (.gitattributes). A row that one side edited while the other side moved it (an earlier
-// union merge reordered the tail) comes out of a merge twice, and registry-harvest refuses the repeated id. This keeps
+// union merge reordered the tail) comes out of a merge twice. This keeps
 // one row per id: the copy further along (closed, then in flight, then open). Two copies at the same state must be
 // identical, or it refuses and names them for a hand merge. The kept row takes the first copy's place.
 //
 //   node scripts/ci/registry-dedupe.mjs          rewrite the registry in place, printing what it collapsed
 //   node scripts/ci/registry-dedupe.mjs --check  exit 1 if anything would collapse; write nothing
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { ROOT, REGISTRY } from './registry-harvest.mjs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+export const REGISTRY = 'memory/registry.jsonl';
 
 export const RANK = Object.freeze({ open: 0, 'in-flight': 1, closed: 2 });
 

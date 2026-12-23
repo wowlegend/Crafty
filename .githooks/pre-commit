@@ -1,76 +1,13 @@
 #!/bin/sh
-# Crafty pre-commit gate — the fast commit tier, on the COMMIT.
-#
-# WHY THE COMMIT AND NOT ONLY THE PUSH. A break is cheapest to fix in the minute you wrote it, and by push time it may
-# be buried under three more commits. From 2026-09-22 the whole offline core ran here; B7 cut it to the static gates and
-# the unit tests that import the staged files, and moved the rest to the push and certify (DECISIONS 2026-10-28 item
-# 22, which names what a commit no longer proves).
-#
-# ─────────────────────────────────────────────────────────────────────────────────────────────────────
-# WHY THIS FILE EXISTS AT ALL, which is the part worth reading.
-#
-# This hook used to be an UNTRACKED SYMLINK into ~/Code/Agentic-Brain/hooks/git-attribution-guard.sh, and
-# the pipeline call was added by editing THAT file. Two defects in one move:
-#
-#   1. BLAST RADIUS. The guard is estate-wide — every repo Kevin owns symlinks it. Gating it on
-#      `[ -f "$ROOT/ci/pipeline.sh" ]` felt polymorphic, but Inkbloom ALSO has a `ci/pipeline.sh` and it
-#      does NOT accept `--tier=commit`; it would have ignored the unknown flag and run its whole pipeline
-#      on every Inkbloom commit. A repo-specific invocation does not belong in a shared file, however
-#      carefully it is guarded — gate-authoring class 10: the exception is where the next defect lives.
-#
-#   2. IT DID NOT SURVIVE A CLONE. An untracked symlink is operator machine wiring, not repo content
-#      (class 11). A fresh clone got NO pre-commit at all, silently — byte-identical to a pass. The
-#      commit-msg hook and pre-push are tracked files; this one now is too.
-#
-# The guard's own install notes prescribe exactly this: "If a repo already has a pre-commit, source this
-# from it instead of replacing." So Crafty owns its hook and CHAINS the guard, rather than the guard
-# growing a Crafty limb.
-# ─────────────────────────────────────────────────────────────────────────────────────────────────────
-#
-# WHAT RUNS: `ci/pipeline.sh --tier=commit` — the static gates (opsec, doc-currency, eslint, gate-shape)
-# and the unit tests that statically import a staged file (`vitest related`). The full suite,
-# build and bundle budget run in CI on every sha (and by hand in `--tier=certify`), never in a hook
-# (DECISIONS 2026-10-28 item 24).
-# Deliberately NOT the network or browser gates: a registry outage reddening a commit teaches people to
-# pass --no-verify, and a bypassed gate is worth less than no gate.
-#
-# ESCAPE HATCH, and its cost: `git commit --no-verify` skips this. The push re-runs only opsec-scan of these, so
-# the other static gates first see such a commit in CI.
-
+# Lint what is staged and run the unit tests that import it. Everything else is CI's (.github/workflows/ci.yml).
 set -u
-
 ROOT=$(git rev-parse --show-toplevel) || exit 1
-
-# ── 1. attribution / identity: the estate-wide guard, invoked as a dispatcher ──
-# GIT_HOOK_NAME is the guard's own sanctioned dispatcher channel; without it the guard derives its mode
-# from basename "$0", which is this file, and would fall through to its catch-all. Naming it is free and
-# exact. If the guard is absent (a clone on a machine with no Agentic-Brain), PRINT THE SKIP — a silent
-# skip is byte-identical to a pass, and this one would let a Claude-attributed commit through.
 GUARD="$HOME/Code/Agentic-Brain/hooks/git-attribution-guard.sh"
-if [ -x "$GUARD" ]; then
-  GIT_HOOK_NAME=pre-commit "$GUARD" || exit 1
-else
-  printf '\033[33m⚠ attribution guard NOT FOUND at %s — identity is UNCHECKED on this commit\033[0m\n' "$GUARD" >&2
-fi
-
-# ── 2. the commit tier ──
-# Only when something is actually staged. An empty commit has nothing to check.
-if git diff --cached --quiet; then
-  exit 0
-fi
-
-if [ ! -f "$ROOT/ci/pipeline.sh" ]; then
-  printf '\033[33m⚠ ci/pipeline.sh NOT FOUND — the commit tier is UNRUN on this commit\033[0m\n' >&2
-  exit 0
-fi
-
-# bash, not sh: pipeline.sh uses `set -o pipefail`, which dash (Linux /bin/sh) rejects; macOS sh is bash, so the
-# break showed only in Linux cloud sessions.
-if ! bash "$ROOT/ci/pipeline.sh" --tier=commit; then
-  printf '\n\033[31m✖ commit blocked — the commit tier is RED on the staged change\033[0m\n' >&2
-  printf '  Fix it now, while the change is one commit old. Deliberate override: git commit --no-verify\n' >&2
-  printf '  (the push will not re-run these: CI is the next check)\n\n' >&2
-  exit 1
-fi
-
-exit 0
+if [ -x "$GUARD" ]; then GIT_HOOK_NAME=pre-commit "$GUARD" || exit 1; fi
+FILES=$(git diff --cached --name-only --relative=frontend/ --diff-filter=ACMR | grep -E '\.(js|jsx|mjs)$')
+[ -z "$FILES" ] && exit 0
+cd "$ROOT/frontend" || exit 1
+# A hook's GIT_DIR must not reach a test that makes a throwaway repository.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+npx eslint --no-warn-ignored $FILES || exit 1
+npx vitest related --run --passWithNoTests --reporter=dot $FILES

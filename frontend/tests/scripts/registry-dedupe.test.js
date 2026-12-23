@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dedupe } from '../../scripts/ci/registry-dedupe.mjs';
-import { ROOT, REGISTRY } from '../../scripts/ci/registry-harvest.mjs';
+import { ROOT, REGISTRY } from '../../scripts/ci/registry-dedupe.mjs';
 
 const row = (id, state, extra = {}) => JSON.stringify({ id, key: id, title: `t ${id}`, state, ...extra });
 const file = (...rows) => `${rows.join('\n')}\n`;
