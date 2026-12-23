@@ -25,8 +25,8 @@ interface Loose { e: Mob; vx: number; vy: number; vz: number; flying: boolean; u
 const loose = new Map<Mob, Loose>();
 export const isLoose = (e: Mob) => loose.has(e);
 
-/** Whether it can leave the ground: not a guardian's body, or a captain. */
-const light = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !isMighty(e) && !e.dyingUntil;
+/** Whether it can leave the ground: not a guardian's body, or a captain. In a mission only the Ember Rift is built to have them thrown about. */
+const light = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !isMighty(e) && (!e.mission || e.mission === 'rift') && !e.dyingUntil;
 /** And whether it can be taken hold of here: not one another browser runs. */
 export const canLift = (e: Mob) => light(e) && !e.remote;
 
