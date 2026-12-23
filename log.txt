@@ -1,0 +1,18 @@
+ok   title (0 s played in 7 s) {} {"steps":15}
+ok   death (3 s played in 2 s) {"fellAt":[273,-114],"roseAt":[44,-77],"coinsLost":0,"mobs":7} {"steps":102,"falls":1,"metres":5}
+       9s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":4,"accepted":true,"done":false},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (55 s played in 11 s) {"metres":28,"level":7} {"steps":1652,"swings":6,"casts":4,"dodges":4,"metres":191}
+ok   bell (1311 s played in 29 s) {"walked":184,"level":8,"picks":2,"falls":1} {"steps":3370,"swings":2,"casts":2,"jumps":7,"metres":436}
+       105s walked 184 m to the bell
+       1342s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+ok   mirror (59 s played in 18 s) {"walked":172,"level":8,"falls":1} {"steps":1802,"swings":4,"casts":2,"roars":1,"jumps":9,"metres":391}
+       1433s walked 172 m to the mirror
+  ... pup, 45 s: 13119 steps, {"at":[104.1,55.7,449.4],"health":"343/365","alive":true,"level":9,"coins":2062,"day":true,"night":4,"story":{"index":4,"accepted":true,"done":true},"missionHere":"pup","goal":"mission.pup.go.call","record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":false,"done":false,"way":7,"calm":0},"foes":["zombie 2.7 m"],"panel":[]}
+ok   pup (196 s played in 57 s) {"metres":509,"rode":456,"rodeFor":28} {"steps":5930,"swings":119,"casts":25,"dodges":15,"heavies":8,"roars":2,"jumps":23,"metres":1478}
+ok   tower (114 s played in 29 s) {"walked":400,"level":10,"falls":1} {"steps":3464,"swings":9,"casts":1,"dodges":2,"roars":1,"jumps":9,"metres":676}
+       1727s walked 400 m to the tower
+  ... dragon, 45 s: 23429 steps, {"at":[700.2,47.3,752.7],"health":"111/385","alive":true,"level":10,"coins":2695,"day":false,"night":5,"story":{"index":4,"accepted":true,"done":true},"missionHere":null,"foes":["moss_brute 10.5 m","dragon 24.3 m"],"panel":[]}
+ok   dragon (164 s played in 46 s) {"tries":1,"level":10,"weapon":"Iron Sword"} {"steps":4961,"swings":136,"casts":26,"dodges":34,"heavies":2,"roars":3,"jumps":5,"metres":1534}
+ok   save and reload (21 s played in 13 s) {"moved":0} {}
+
+robot (touch): 9 of 9 legs, 32 min of play in 3.5 min
