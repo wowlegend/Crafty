@@ -11,7 +11,6 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { GameMethods } from '../GameMethods';
 import { getInput } from '../input/inputState';
 import { moodRef, skyFrameRef, sunDirRef, cloudCoverRef } from '../render/mood';
-import { registerTestHook } from '../devtest/testBridge.js';
 import { HubRender } from '../render/HubRender';
 import { LookoutSlot } from '../travel/LookoutSlot.jsx';
 import { LAND_ONLY } from './structureColliders.js';
@@ -175,12 +174,6 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         return () => { delete GameMethods.editCells; };
     }, []);
     useAfterPhysicsStep(() => placedCells.afterStep());
-    // DEV-only: how many placed cells a stand-in still holds, for tests/e2e/place-clear-of-player.spec.js to log the live
-    // delay from a click to the trimesh. Tree-shaken in production with the bridge.
-    useEffect(() => {
-        if (!import.meta.env.DEV) return;
-        registerTestHook('readPlacedCells', () => placedCells.size());
-    }, [placedCells]);
 
     // Update shared terrain shader uniforms (the surviving LAND grade: danger-mood + aerial haze).
     // W2: the water clock (time/timeOfDay) is gone — Ocean.jsx owns the animated surface + its own
@@ -205,25 +198,6 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             opaqueShader.uniforms.uCloudCover.value = cloudCoverRef.current;
         }
     });
-    // DEV-only: the land material's LIVE sky uniforms, for tests/e2e/light-script.spec.js: `sunDir` must be the SUN at
-    // every hour (ore glow, leaf translucency and cloud shadows read it), never the moon key. Null until the material
-    // has compiled. Tree-shaken in production with the bridge.
-    useEffect(() => {
-        if (!import.meta.env.DEV) return;
-        registerTestHook('readTerrainSky', () => {
-            const u = activeTerrainMaterial().userData.shader?.uniforms;
-            return u ? { sunDir: u.uSunDir.value.toArray(), aoFloor: u.uAoFloor.value.toArray(), skyHorizon: u.skyHorizon.value.toArray() } : null;
-        });
-    }, []);
-
-    // DEV-only: how many chunks the streamer has asked the worker for that are not yet mounted. The worker answers an
-    // edit after the generations queued before it, so a test that judges how soon a click's edit lands waits for 0 first
-    // (tests/e2e/first-night.spec.js). Tree-shaken in production with the bridge.
-    useEffect(() => {
-        if (!import.meta.env.DEV) return;
-        registerTestHook('readChunksInFlight', () => streamer.pending());
-    }, []);
-
     // The chunks that stand, drawn, solid and answering for their floor (world/land.js). Which are asked for, in what order,
     // and when each lands is the streamer's (world/chunkStreamer.js).
     const land = React.useMemo(() => createLand({ world, rapier, material: activeTerrainMaterial(), placedCells, ground, radius: viewRadius() }), [world, rapier, placedCells, ground]);
