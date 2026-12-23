@@ -20,6 +20,8 @@ import type { Pup } from '../pets/pup.ts';
 import type { Shot } from '../game/enemyProjectiles.ts';
 import type { CallStone } from '../missions/rematch.ts';
 import type { SpawnSource } from '../systems/spawnMob.ts';
+import type { Gear } from '../travel/gear.ts';
+import type { LookoutWord } from '../travel/lookout.ts';
 import type { firstState } from './useGameStore.jsx';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
@@ -181,6 +183,10 @@ interface Filled {
 
   /** The friendly battle, or null. */
   duel: Duel | null;
+
+  /** What they have found to travel with (travel/gear.ts), and what they are told about the kite now. */
+  travelGear: Gear;
+  travelHint: LookoutWord | null;
 
   // The player's ship (ship/ship.ts)
   ship: { x: number; z: number; yaw: number } | null;

@@ -4,7 +4,7 @@ import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { useGameStore } from '../store/useGameStore';
 import { t } from '../i18n/i18n.js';
-import { hasPower } from './powers.js';
+import { hasPower } from './powers.ts';
 
 const load = () => import('./TravelRig.jsx');
 const PARTS = {

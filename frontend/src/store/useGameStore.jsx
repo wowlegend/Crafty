@@ -22,7 +22,7 @@ import { formHide, getBeastForm } from '../game/beasts.js';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
 import { liveSquad } from '../game/squadRoster.js';
-import { liveGear } from '../travel/gear.js';
+import { liveGear } from '../travel/gear.ts';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
 import { liveBook } from '../fishing/book.js';
 import { livePup } from '../pets/pup.ts';

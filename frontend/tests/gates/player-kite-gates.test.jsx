@@ -35,7 +35,7 @@ vi.mock('../../src/world/SnareTetherSystem.jsx', () => ({ SnareTetherSystem: () 
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
-vi.mock('../../src/travel/powers.js', () => ({ hasPower: (name) => h.owns.includes(name) }));
+vi.mock('../../src/travel/powers.ts', () => ({ hasPower: (name) => h.owns.includes(name) }));
 
 const { Player } = await import('../../src/Components.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
@@ -46,7 +46,7 @@ const { generateMesh } = await import('../../src/world/mesher.js');
 const { CHUNK_SIZE, CHUNK_VOLUME, voxelIndex } = await import('../../src/world/chunkLayout.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
-const { travelPose } = await import('../../src/travel/travel.js');
+const { travelPose } = await import('../../src/travel/travel.ts');
 const { markChunkLoaded, markChunkUnloaded } = await import('../../src/world/loadedChunks.js');
 
 const DT = 1 / 60; // @react-three/rapier 2.2.0's fixed step

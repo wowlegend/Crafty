@@ -39,7 +39,7 @@ import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, CHUNK_SIZE } from '
 import { createChunkStreamer, footingChunks } from './chunkStreamer.js';
 import { createGroundIndex } from './groundIndex.js';
 import { groundMode } from './groundMode.js';
-import { travelLead } from '../travel/travel.js';
+import { travelLead } from '../travel/travel.ts';
 import { loadedTrees } from './loadedTrees.js';
 import { PanelBoundary } from '../ui/panels/lazyPanels.js';
 

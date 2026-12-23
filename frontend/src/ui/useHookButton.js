@@ -1,6 +1,6 @@
 // useHookButton.js: where the touch hook button sits, or null for a player who owns no hook. Both touch layers read it.
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { hasPower } from '../travel/powers.js';
+import { hasPower } from '../travel/powers.ts';
 import { subscribeResize } from './hudLayout.js';
 import { hookButtonAt } from './thumbCluster.js';
 
