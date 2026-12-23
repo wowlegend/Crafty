@@ -1,0 +1,136 @@
+// @vitest-environment jsdom
+// The powers as the game runs them: the real rig, its door, the real wounds, over a flat floor and a body that stands where it is put.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import React from 'react';
+import { act, cleanup, render } from '@testing-library/react';
+import * as THREE from 'three';
+
+const h = vi.hoisted(() => ({ frames: new Set(), camera: null }));
+vi.mock('@react-three/fiber', async (orig) => {
+  const R = await import('react');
+  return {
+    ...(await orig()),
+    useFrame: (cb) => { const r = R.useRef(cb); r.current = cb; R.useEffect(() => { const f = (...a) => r.current(...a); h.frames.add(f); return () => h.frames.delete(f); }, []); },
+    useThree: (sel) => (sel ? sel({ camera: h.camera }) : { camera: h.camera }),
+  };
+});
+vi.mock('../../src/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
+vi.mock('../../src/powers/fx/draw.ts', () => ({ makeFx: () => ({ step() {}, send() {}, dispose() {}, group: {} }) }));
+vi.mock('../../src/powers/fx/held.ts', () => ({ useHeldPowers: () => () => {} }));
+vi.mock('../../src/render/lightPool.jsx', () => ({ PooledLight: () => null }));
+
+const { ecs, mobsQuery } = await import('../../src/ecs/world.ts');
+const { GameMethods } = await import('../../src/GameMethods.ts');
+const { useGameStore } = await import('../../src/store/useGameStore.jsx');
+const { setActive } = await import('../../src/input/inputState.ts');
+const { tickWorldClock } = await import('../../src/game/worldClock.ts');
+const { stepSlides } = await import('../../src/game/mobSlide.ts');
+const { mobEntity } = await import('../../src/game/mobTypes.ts');
+const { weaponMoves } = await import('../../src/game/weapons.ts');
+const { CombatSystem } = await import('../../src/systems/CombatSystem.tsx');
+const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
+const { gain } = await import('../../src/powers/book.ts');
+const { hand, held } = await import('../../src/powers/spells.ts');
+const { landStrike } = await import('../../src/arms/strike.ts');
+
+const S = () => useGameStore.getState();
+const at = { x: 0, y: 0.95, z: 0 };
+const body = { translation: () => ({ ...at }) };
+const FIRE = 0, FROST = 1, STORM = 2, VOID = 3;
+let id = 0, sounds = [];
+const mob = (type, x, z, more = {}) => {
+  const e = mobEntity(type, ++id, new THREE.Vector3(x, 0.5, z));
+  Object.assign(e, { isAggro: true, health: 1e4 }, more);
+  ecs.add(e);
+  return e;
+};
+const run = (ms, step = 16) => {
+  for (let t = 0; t < ms; t += step) act(() => {
+    vi.advanceTimersByTime(step);
+    tickWorldClock(performance.now());
+    h.camera.position.set(at.x, at.y + 0.7, at.z);
+    h.camera.updateMatrixWorld(true);
+    for (const f of [...h.frames]) f({ camera: h.camera, clock: { elapsedTime: performance.now() / 1000 } }, step / 1000);
+    stepSlides(mobsQuery.entities, step / 1000);
+  });
+};
+const look = (x, y, z) => { h.camera.lookAt(x, y, z); run(32); };
+const swing = (heavy, n = 0) => {
+  const moves = weaponMoves(S().equipment?.weapon);
+  landStrike({ moves, shape: moves.shapes[n], heavy: heavy ? moves.heavy : null, dealt: 40, isCrit: false, sparkType: 'physical', last: true }, { camera: h.camera, body, wallAt: (_d, r) => r });
+};
+const wear = (...runes) => useGameStore.setState((s) => ({ runeBook: runes.reduce((b, r) => gain(b, r, 9), { ...s.runeBook, worn: {} }) }));
+const press = (n) => act(() => GameMethods.powers.press(n)), release = (n) => act(() => GameMethods.powers.release(n));
+const heard = (name) => sounds.filter((s) => s === name).length;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  sounds = [];
+  Object.assign(at, { x: 0, y: 0.95, z: 0 });
+  h.camera = new THREE.PerspectiveCamera();
+  h.camera.position.set(0, 1.65, 0);
+  h.camera.lookAt(0, 1.2, -10);
+  useGameStore.setState(useGameStore.getInitialState(), true);
+  useGameStore.setState({
+    isAlive: true, gameStarted: true, level: 9, mana: 100, maxMana: 100, getMobGroundLevel: () => 0, playerRigidBodyRef: { current: body }, playerPosition: { x: 0, y: 1.6, z: 0 },
+    addNotification: vi.fn(), playSpatialSound: (name) => sounds.push(name), runeBook: { ...S().runeBook, open: ['fire', 'frost', 'storm', 'void'] },
+  });
+  GameMethods.carry = (p) => Object.assign(at, p);
+  setActive(true);
+  render(<><CombatSystem setDamageNumbers={() => {}} setShockwaves={() => {}} damageId={{ current: 0 }} /><PowersRig looks={{}} /></>);
+  run(400);
+});
+afterEach(() => {
+  cleanup();
+  for (const e of [...mobsQuery.entities]) ecs.remove(e);
+  setActive(false);
+  delete GameMethods.carry;
+  vi.useRealTimers();
+});
+
+describe('a great spell held', () => {
+  it.each([['a panel', () => useGameStore.setState({ showInventory: true }), () => useGameStore.setState({ showInventory: false })],
+    ['the pause', () => setActive(false), () => setActive(true)]])('%s opened on it calls it off: nothing is thrown and nothing more is paid', (_name, open, close) => {
+    for (const [n, el] of [[STORM, 'storm'], [FROST, 'frost']]) {
+      press(n);
+      run(500);
+      expect(held.el, 'the hold never began').toBe(el);
+      const { mana } = S();
+      act(open);
+      release(n);
+      act(close);
+      run(500);
+      expect([held.el, S().mana, at.z], el).toEqual([null, mana, 0]);
+    }
+  });
+
+  it('the key let go in another window: coming back, nothing is held', () => {
+    press(FIRE);
+    run(500);
+    expect(held.el).toBe('fire');
+    act(() => setActive(false));
+    run(100);
+    act(() => setActive(true));
+    run(1000);
+    expect(held.el).toBeNull();
+    press(STORM);
+    run(500);
+    expect(held.el, 'another element\'s great spell cannot begin').toBe('storm');
+    release(STORM);
+  });
+
+  it('the monster in the hand is set down, and walks again', () => {
+    const e = mob('zombie', 0, -5);
+    look(0, 1, -5);
+    press(VOID);
+    run(700);
+    expect(hand.mob).toBe(e);
+    act(() => setActive(false));
+    run(50);
+    release(VOID);
+    act(() => setActive(true));
+    run(400);
+    expect([hand.mob, e.gripped, e.position.y < 0.7]).toEqual([null, false, true]);
+    expect(Math.hypot(e.position.x, e.position.z), 'it was thrown').toBeLessThan(7);
+  });
+});

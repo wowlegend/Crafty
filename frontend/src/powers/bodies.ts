@@ -64,6 +64,14 @@ export function heldAt(e: Mob, x: number, y: number, z: number, k: number) {
   return true;
 }
 
+/** The hand opens: it comes down where it is. */
+export function putDown(e: Mob) {
+  const l = loose.get(e);
+  if (!l?.inHand) return;
+  l.inHand = false;
+  l.until = worldNow();
+}
+
 /** Push a hanging one: it drifts. */
 export function nudge(e: Mob, x: number, y: number, z: number) {
   const l = loose.get(e);
