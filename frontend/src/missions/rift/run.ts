@@ -58,7 +58,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
   const { getState, setState, now } = deps;
   const id = 'rift';
   const kit: MissionKit<RiftStory, RiftSite> & { near(p: { x: number; z: number }, m: number): boolean; world(p: Local): Xyz; me(): Local; sound(name: VoiceName, p: Local, rate?: number, reach?: number): void }
-    = missionKit(id, { sanitize, step, fresh: FRESH }, deps, changedTo as (...records: object[]) => void);
+    = missionKit(id, { sanitize, step, fresh: FRESH, leads: ['heard', 'begin', 'clear', 'next', 'end'] }, deps, changedTo as (...records: object[]) => void);
   const { record, ask, site } = kit;
   const powers = makeRiftPowers();
 
@@ -162,7 +162,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     request('missions.rift.ready');
   }
   onAct('missions.rift.ready', (_args, by) => { ready.add(by.id); });
-  onAct('missions.rift.wake', () => { if (!record().run) { clearAway(); ask('begin', Math.max(1, Math.round(Date.now() / 1000))); } });
+  onAct('missions.rift.wake', (_args, by) => { if (!record().run && upThere(by)) { clearAway(); ask('begin', Math.max(1, Math.round(Date.now() / 1000))); } });
 
   /** The run is over for this player, whichever way: what they carry off, said once. */
   function finish(way: Way) {

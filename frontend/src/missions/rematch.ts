@@ -60,8 +60,10 @@ export function makeRematches(deps: MissionDeps<GameState>, runs: () => readonly
     return at && boss ? [{ id, at, name: boss.name, tier: (id === 'dragon' ? getState().bossTier : falls(id) + 1) }] : [];
   });
 
-  onAct('missions.rematch', (args) => {
-    const boss = typeof args?.id === 'string' ? find(args.id) : null;
+  onAct('missions.rematch', (args, by) => {
+    const boss = typeof args?.id === 'string' ? find(args.id) : null, at = boss?.at();
+    // Whoever calls it stands by its stone; where the ground there is not loaded here, only their browser can say.
+    if (at && !near(by, at, USE_M + 5)) return;
     if (boss && !boss.live()) boss.start(falls(args.id) + 1);
   });
 

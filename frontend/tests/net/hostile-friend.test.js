@@ -1,0 +1,95 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { twoFriends } from '../_support/friendsInMissions.js';
+
+/** What a friend's page that someone has changed can do to the host with monsters. */
+let g, hurt;
+beforeEach(async () => {
+  g = await twoFriends();
+  hurt = [];
+  g.host.store.setState({ damagePlayer: (...a) => hurt.push(a) });
+}, 60000);
+afterEach(() => g.stop());
+
+const mob = (id, more = {}, y = 'zombie') => ({ id, y, f: { maxHealth: 100, speed: 2, damage: 10, passive: false, ...more } });
+
+it('a blow lands only from a monster that is there, near, and no harder than it hits', () => {
+  for (let i = 0; i < 20; i++) g.send({ t: 'strike', id: 1000100 + i, to: 0, y: 'leap', d: 500, p: [0, 40, 0] });
+  g.run(300);
+  expect(hurt).toEqual([]);
+
+  g.guest.stand(90, 31, 0);
+  g.guest.mob('zombie', 1000001, 88, 0);
+  g.run(1000);
+  for (const y of ['melee', 'leap']) g.send({ t: 'strike', id: 1000001, to: 0, y, d: 500, p: [0, 40, 0] });
+  g.run(300);
+  expect(hurt, 'one 88 m away').toEqual([]);
+
+  g.host.stand(85, 40, 0);
+  g.guest.stand(86, 40, 0);
+  g.run(100);
+  g.send({ t: 'strike', id: 1000001, to: 0, y: 'melee', d: 500, p: [88, 40, 0] });
+  g.run(100);
+  expect(hurt).toHaveLength(1);
+  expect(hurt[0][0]).toBe(10);
+});
+
+it('an arrow flies only from an archer that is there, and hits as hard as it does', () => {
+  const flown = [];
+  g.host.store.setState({ spawnEnemyProjectile: (from, to, { damage }) => flown.push(damage) });
+  g.send({ t: 'arrow', p: [3, 40, 0], q: [0, 40, 0], i: 1000200, d: 500 });
+  g.guest.stand(90, 31, 0);
+  g.guest.mob('skeleton', 1000002, 88, 0);
+  g.run(1000);
+  g.send({ t: 'arrow', p: [3, 40, 0], q: [0, 40, 0], i: 1000002, d: 500 });
+  g.run(300);
+  expect(flown).toEqual([]);
+  g.send({ t: 'arrow', p: [88, 31, 0], q: [0, 40, 0], i: 1000002, d: 500 });
+  g.run(300);
+  expect(flown).toEqual([15]);
+});
+
+it('brings so many monsters and no more, whoever is made to run them, and none stronger than its kind', () => {
+  for (let i = 0; i < 600; i++) {
+    g.send({ t: 'give', to: 0, m: mob(1000100 + i, { maxHealth: 60000, damage: 500, speed: 20 }), p: [30, 40, i % 40], r: 0, h: 60000, a: true, w: 0 });
+    if (i % 5 === 0) g.run(32);
+  }
+  g.run(500);
+  const here = [...g.host.mobsQuery.entities];
+  expect(here.length).toBeGreaterThan(20);
+  expect(here.length).toBeLessThanOrEqual(120);
+  for (const e of here) {
+    expect(e.health).toBeLessThanOrEqual(800);
+    expect(e.damage).toBeLessThanOrEqual(20);
+    expect(e.speed).toBeLessThanOrEqual(6);
+  }
+  // One that dies makes room for another.
+  g.host.ecs.remove(here[0]);
+  g.send({ t: 'give', to: 0, m: mob(1002000), p: [30, 40, 0], r: 0, h: 100, a: true, w: 0 });
+  g.run(300);
+  expect(g.host.mobsQuery.entities.some((e) => e.id === 1002000)).toBe(true);
+});
+
+it('a creature this page has not met yet is as strong as its kind, once that is known', () => {
+  g.send({ t: 'mob', m: mob(1000400, { maxHealth: 60000, speed: 3, damage: 18 }, 'latecomer'), p: [5, 40, 0] });
+  g.run(300);
+  g.host.kinds.latecomer = { ...g.host.kinds.zombie, health: 200, speed: 3, damage: 18 };
+  g.run(300);
+  expect(g.host.mobsQuery.entities.find((e) => e.id === 1000400)).toMatchObject({ health: 200, maxHealth: 200, speed: 3, damage: 18 });
+});
+
+it('makes no guardian, and one the host lent comes back as strong as it was', () => {
+  g.send({ t: 'mob', m: mob(1000300, { mission: 'bell', warden: true, crusted: true }), p: [5, 40, 0] });
+  g.run(300);
+  const fake = g.host.mobsQuery.entities.find((e) => e.id === 1000300);
+  for (const k of ['mission', 'warden', 'crusted']) expect(fake, k).not.toHaveProperty(k);
+
+  g.guest.stand(150, 31, 0);
+  const lent = g.host.mob('zombie', 9, 148, 0, { mission: 'another', keeper: true, crusted: true, maxHealth: 5000, health: 4000 });
+  g.run(1500);
+  expect(lent.remote).toBe(true);
+  g.host.stand(150, 40, 0);
+  g.run(1500);
+  expect(lent.remote).toBeUndefined();
+  expect(lent).toMatchObject({ mission: 'another', keeper: true, crusted: true, maxHealth: 5000, health: 4000 });
+});
