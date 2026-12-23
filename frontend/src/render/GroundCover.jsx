@@ -10,9 +10,10 @@ import { coverMap } from './coverMap.js';
 import { LEVELS, patchBlades, patchGeometry, levelBlades, choosePatches, PATCH } from './grassPatch.js';
 import { TIERS } from './quality.js';
 import { Meadow } from './Meadow.jsx';
+import { CoverProps } from './CoverProps.jsx';
 
 // What grows and lies on the land: the grass (render/grassPatch.js), drawn from the loaded chunks' cover tiles
-// (world/coverTile.js). One lazy chunk, mounted once the world streams.
+// (world/coverTile.js), and everything else (render/CoverProps.jsx). One lazy chunk, mounted once the world streams.
 
 // render/webgpuRenderer.js installs the node materials after init, before the Canvas mounts. Under the WebGL renderer
 // there are none, and the old clumps of render/Meadow.jsx stand in.
@@ -22,6 +23,7 @@ export function setCoverMaterials(factories) { materials = factories; }
 /** More patches than any tier can hold in view at once. */
 const PATCH_CAPACITY = 420;
 let shown = true;
+const isShown = () => shown;
 
 function grassMeshes(material, { blades, near }) {
   const total = blades * PATCH * PATCH;
@@ -88,6 +90,11 @@ export default function GroundCover() {
     registerTestHook('showMeadow', (on) => { shown = on !== false; });
     return () => { shown = true; };
   }, []);
-  if (!materials) return <Meadow shown={() => shown} />;
-  return <Grass map={coverMap} />;
+  if (!materials) return <Meadow shown={isShown} />;
+  return (
+    <>
+      <Grass map={coverMap} />
+      <CoverProps createMaterial={materials.props} map={coverMap} isShown={isShown} />
+    </>
+  );
 }

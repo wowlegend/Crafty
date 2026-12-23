@@ -13,7 +13,7 @@ import { coverReader, groundNormal, coverVaryings, CoverNodeMaterial } from './c
 // bent and coloured in the vertex stage from the ground's own textures, so the field costs the CPU a list of patches.
 
 /** A blade's half-width at its root, metres. */
-const HALF_WIDTH = 0.021;
+const HALF_WIDTH = 0.026;
 /** How far a body presses the grass aside, metres. */
 export const PRESS_RADIUS = 1.5;
 
@@ -57,7 +57,7 @@ export function createGrassMaterial(textures) {
     const wind = windAt(xz).toVar();
     const flutter = sin(windTime.mul(5.5).add(blade.mul(31)).sub(dot(xz, wind.xy).mul(1.4))).mul(wind.z);
     const lean = lean2.mul(mix(0.2, 0.5, fract(blade.mul(7.3))))
-      .add(wind.xy.mul(wind.z.mul(1.35).add(0.05)))
+      .add(wind.xy.mul(wind.z.mul(0.85).add(0.04)))
       .add(vec2(wind.y.negate(), wind.x).mul(flutter.mul(0.14))).toVar();
     // Bodies press the grass down and away.
     const pressed = float(0).toVar();
@@ -98,17 +98,17 @@ export function createGrassMaterial(textures) {
     const gust = smoothstep(0.12, 0.55, wind.z).mul(t.mul(t));
     const warmth = mix(0.86, 1.12, tuft).mul(mix(0.92, 1.08, blade));
     const high2 = mix(tip.rgb.mul(warmth), tip.rgb.mul(1.22).add(vec3(0.05, 0.05, 0.02)), gust.mul(0.55));
-    const body = mix(root.rgb.mul(0.72), high2, smoothstep(0, 0.95, t));
+    const body = mix(root.rgb.mul(0.86), high2, smoothstep(0, 0.9, t));
     // The last stretch turns to the ground's own colour, so the field ends without an edge.
     albedo.assign(mix(body, mix(root.rgb, tip.rgb, 0.35), smoothstep(u.end.mul(0.55), u.end.mul(0.92), d).mul(0.85)));
     // Lit as the hillside it covers, with a little of the blade's own roundness near the eye.
     const face = normalize(cross(vec3(wide.x, 0, wide.y), along.add(up.mul(rise))));
     const toEye = select(dot(face.xz, away).greaterThan(0), face.negate(), face);
     const round = normalize(toEye.add(vec3(wide.x, 0, wide.y).mul(side.mul(0.7))));
-    normal.assign(normalize(mix(up, round, float(1).sub(smoothstep(6, 34, d)).mul(0.34).mul(t.mul(0.7).add(0.3)))));
+    normal.assign(normalize(mix(up, round, float(1).sub(smoothstep(6, 34, d)).mul(0.24).mul(t.mul(0.7).add(0.3)))));
     world.assign(p);
     const sap = mix(float(1), float(0.55), tip.w);
-    fx.assign(vec4(sap.mul(t.mul(0.85).add(0.1)), t.mul(t).mul(gust.mul(1.6).add(0.35)), mix(float(0.5), float(1), smoothstep(0, 0.7, t)), 0));
+    fx.assign(vec4(sap.mul(t.mul(0.85).add(0.1)), t.mul(t).mul(gust.mul(1.6).add(0.35)), mix(float(0.68), float(1), smoothstep(0, 0.6, t)), 0));
     return p;
   });
 

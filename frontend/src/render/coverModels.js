@@ -1,0 +1,700 @@
+// The models of world/coverKinds.js, built in code when the cover's chunk loads: petals, leaves, stems and stones, each
+// painted by vertex. A model stands on the origin with y up, in metres. Per vertex:
+//   position, normal
+//   color  r g b in linear light, and how much of the thing's own tint it takes (petals all of it, stems none)
+//   aFx    how far the wind carries it, how much sun shines through it, how much it glows at night, and how far the
+//          land's own colour (moss, snow, sand) may lie on it
+// Each builder answers { near, far }: the model up close and a lighter one for `lod` metres and beyond. No three import,
+// so a node test can weigh them.
+
+const TAU = Math.PI * 2;
+const lin = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+const mix = (a, b, t) => a + (b - a) * t;
+const mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const UP = [0, 1, 0];
+
+/** A stream of numbers in [0, 1) of its own for each model. */
+function dice(seed) {
+  let a = (seed * 2654435761) >>> 0;
+  const r = () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  r.in = (lo, hi) => lo + (hi - lo) * r();
+  r.pick = (list) => list[Math.floor(r() * list.length)];
+  /** A direction, anywhere on the sphere. */
+  r.way = () => { const y = r() * 2 - 1, t = r() * TAU, s = Math.sqrt(1 - y * y); return [s * Math.cos(t), y, s * Math.sin(t)]; };
+  return r;
+}
+
+class Mesh {
+  constructor() { this.p = []; this.n = []; this.c = []; this.f = []; this.i = []; }
+  get count() { return this.p.length / 3; }
+  v(p, n, c, tint = 0, fx = [0, 0, 0, 0]) {
+    this.p.push(...p); this.n.push(...n); this.c.push(...c, tint); this.f.push(...fx);
+    return this.count - 1;
+  }
+  t(a, b, c) { this.i.push(a, b, c); }
+  done() {
+    return {
+      position: new Float32Array(this.p), normal: new Float32Array(this.n), color: new Float32Array(this.c), fx: new Float32Array(this.f),
+      index: new Uint16Array(this.i), triangles: this.i.length / 3,
+    };
+  }
+}
+
+/**
+ * A leaf or petal: a strip from `at` along `way`, `long` metres, its widest `wide` at `belly` of its length, arching
+ * toward `droop` as it goes (a share of its length by the tip), creased by `fold`. `from` and `to` colour its two ends;
+ * `round` a point it is lit as part of a ball about (a leaf in a bush is lit as the bush is).
+ */
+function leaf(m, { at, way, side, long, wide, segs = 2, belly = 0.45, droop = 0, fold = 0, from, to, tint = 0, sap = 0.8, bend = 0, bendTo = bend, glow = 0, round = null, blunt = 0, moss = 0 }) {
+  const w = unit(way);
+  let s = side ?? cross(w, UP);
+  if (len(s) < 1e-3) s = [1, 0, 0];
+  s = unit(s);
+  let up = unit(cross(s, w));
+  if (up[1] < 0) up = mul(up, -1);
+  const ring = [];
+  for (let k = 0; k <= segs; k++) {
+    const t = k / segs;
+    const c = add(add(at, w, long * t), [0, -1, 0], long * droop * t * t);
+    const tangent = unit(add(w, [0, -1, 0], 2 * droop * t));
+    const shape = t < belly ? Math.sin((t / belly) * Math.PI / 2) ** 0.7 : Math.cos(((t - belly) / (1 - belly)) * Math.PI / 2) ** 0.8;
+    const half = (wide / 2) * (k === segs ? blunt : k === 0 ? Math.max(0.18, blunt * 0.4) : shape);
+    let n = unit(cross(s, tangent));
+    if (n[1] < 0) n = mul(n, -1);
+    if (round) n = unit(add(n, unit(sub(c, round)), 2.2));
+    const col = mix3(from, to, t);
+    const fx = [mix(bend, bendTo, t), sap, glow, moss];
+    const lift = mul(up, fold * half);
+    if (half < 1e-4) ring.push([m.v(c, n, col, tint, fx)]);
+    else if (fold) {
+      const l = add(add(c, s, -half), lift), r = add(add(c, s, half), lift);
+      ring.push([m.v(l, unit(add(n, s, fold * 0.8)), col, tint, fx), m.v(c, n, mul(col, 0.9), tint, fx), m.v(r, unit(add(n, s, -fold * 0.8)), col, tint, fx)]);
+    } else ring.push([m.v(add(c, s, -half), n, col, tint, fx), m.v(add(c, s, half), n, col, tint, fx)]);
+  }
+  for (let k = 0; k < segs; k++) {
+    const a = ring[k], b = ring[k + 1];
+    if (b.length === 1) for (let j = 0; j + 1 < a.length; j++) m.t(a[j], a[j + 1], b[0]);
+    else for (let j = 0; j + 1 < a.length; j++) { m.t(a[j], a[j + 1], b[j]); m.t(a[j + 1], b[j + 1], b[j]); }
+  }
+}
+
+/** A tube through `path`, its radius and colour by share along it, open at both ends unless `cap`. */
+function tube(m, path, radius, colour, { sides = 5, tint = 0, fx = () => [0, 0, 0, 0], cap = false, bumps = null } = {}) {
+  let s = unit(cross(unit(sub(path[1], path[0])), Math.abs(sub(path[1], path[0])[1]) > 0.9 * len(sub(path[1], path[0])) ? [1, 0, 0] : UP));
+  const rings = path.map((c, k) => {
+    const t = k / (path.length - 1);
+    const w = unit(sub(path[Math.min(path.length - 1, k + 1)], path[Math.max(0, k - 1)]));
+    s = unit(sub(s, mul(w, dot(s, w))));
+    const u = cross(w, s), r = radius(t);
+    const ring = [];
+    for (let j = 0; j < sides; j++) {
+      const a = (j / sides) * TAU, d = add(mul(s, Math.cos(a)), u, Math.sin(a));
+      const k2 = bumps ? bumps(j, t) : 1;
+      ring.push(m.v(add(c, d, r * k2), d, colour(t, j), tint, fx(t, d)));
+    }
+    return { ring, c, w, r };
+  });
+  for (let k = 0; k + 1 < rings.length; k++) {
+    for (let j = 0; j < sides; j++) {
+      const a = rings[k].ring[j], b = rings[k].ring[(j + 1) % sides], c = rings[k + 1].ring[j], d = rings[k + 1].ring[(j + 1) % sides];
+      m.t(a, b, c); m.t(b, d, c);
+    }
+  }
+  if (cap) {
+    for (const [e, sign] of [[rings[0], -1], [rings[rings.length - 1], 1]]) {
+      const n = mul(e.w, sign);
+      const rim = e.ring.map((q) => m.v([m.p[q * 3], m.p[q * 3 + 1], m.p[q * 3 + 2]], n, cap.rim, 0, [0, 0, 0, 0]));
+      const mid = e.ring.map((q) => m.v(add(e.c, sub([m.p[q * 3], m.p[q * 3 + 1], m.p[q * 3 + 2]], e.c), 0.55), n, cap.ring, 0, [0, 0, 0, 0]));
+      const c = m.v(add(e.c, n, 0.01), n, cap.heart, 0, [0, 0, 0, 0]);
+      for (let j = 0; j < sides; j++) {
+        const q = (j + 1) % sides;
+        const tri = (a, b, d) => (sign > 0 ? m.t(a, b, d) : m.t(a, d, b));
+        tri(rim[j], rim[q], mid[j]); tri(rim[q], mid[q], mid[j]); tri(mid[j], mid[q], c);
+      }
+    }
+  }
+  return rings;
+}
+
+const spheres = new Map();
+/** A unit ball's corners and triangles, each side of an icosahedron split `detail` times. */
+function sphere(detail) {
+  if (spheres.has(detail)) return spheres.get(detail);
+  const g = (1 + Math.sqrt(5)) / 2;
+  let p = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]].map(unit);
+  let f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  for (let d = 0; d < detail; d++) {
+    const mids = new Map(), next = [];
+    const mid = (a, b) => {
+      const key = a < b ? `${a}_${b}` : `${b}_${a}`;
+      if (!mids.has(key)) { mids.set(key, p.length); p.push(unit(add(p[a], p[b]))); }
+      return mids.get(key);
+    };
+    for (const [a, b, c] of f) { const x = mid(a, b), y = mid(b, c), z = mid(c, a); next.push([a, x, z], [b, y, x], [c, z, y], [x, y, z]); }
+    f = next;
+  }
+  const s = { p, f };
+  spheres.set(detail, s);
+  return s;
+}
+
+/** A ball pushed about by `at(direction)` and coloured by `colour(point, normal)`, its normals those of what it became. */
+function blob(m, detail, at, colour, { tint = 0, fx = () => [0, 0, 0, 0], keepNormals = false } = {}) {
+  const { p, f } = sphere(detail);
+  const q = p.map(at);
+  const n = q.map(() => [0, 0, 0]);
+  for (const [a, b, c] of f) {
+    const face = cross(sub(q[b], q[a]), sub(q[c], q[a]));
+    for (const k of [a, b, c]) n[k] = add(n[k], face);
+  }
+  const first = m.count;
+  q.forEach((v, k) => { const u = keepNormals ? p[k] : unit(n[k]); m.v(v, u, colour(v, u, k), tint, fx(v, u)); });
+  for (const [a, b, c] of f) m.t(first + a, first + b, first + c);
+  return { q, n, f, first };
+}
+
+const PETAL_WHITE = lin('#FFFFFF');
+const GREEN = lin('#7FA850'), DEEP = lin('#4E7F43'), PALE = lin('#BFD98A');
+const both = (build) => { const near = new Mesh(), far = new Mesh(); build(near, true); build(far, false); return { near: near.done(), far: far.done() }; };
+
+/** A stem from (x, z), leaning, `high` tall: a three-sided tube; answers its top and which way it points there. */
+function stem(m, x, z, high, lean, { near = true, r = 0.008, colour = GREEN, segs = near ? 3 : 1, curl = 0, sides = 3 } = {}) {
+  const path = [];
+  for (let k = 0; k <= segs; k++) {
+    const t = k / segs;
+    path.push([x + lean[0] * t * t, high * (t - curl * t * t * t), z + lean[1] * t * t]);
+  }
+  tube(m, path, () => r, (t) => mix3(mul(colour, 0.7), colour, t), { sides, fx: (t) => [t * t * high * 1.4, 0.6, 0, 0] });
+  const top = path[segs], before = path[segs - 1];
+  return { top, way: unit(sub(top, before)) };
+}
+
+/** A flower's head: `petals` about `way` at `at`, opened by `open` (0 a cup to 1 flat), with an eye. */
+function head(m, { at, way, petals, long, wide, open, from, to, eye, eyeSize, tint = 1, bend, near, droop = 0, glow = 0, segs = near ? 2 : 1, start = 0 }) {
+  const a = unit(Math.abs(way[1]) > 0.95 ? cross(way, [1, 0, 0]) : cross(way, UP)), b = cross(way, a);
+  for (let k = 0; k < petals; k++) {
+    const t = start + (k / petals) * TAU;
+    const out = add(mul(a, Math.cos(t)), b, Math.sin(t));
+    const dir = unit(add(mul(out, open), way, 1 - open));
+    leaf(m, {
+      at: add(at, out, eyeSize * 0.6), way: dir, side: cross(dir, unit(add(way, out, -0.2))), long, wide, segs, belly: 0.62, droop, from, to,
+      tint, sap: 0.85, bend, blunt: near ? 0.45 : 0.6, glow,
+    });
+  }
+  if (!eye) return;
+  const c = m.v(add(at, way, eyeSize * 0.7), way, mul(eye, 1.15), 0, [bend, 0.2, 0, 0]);
+  const ring = [];
+  const n = near ? 6 : 4;
+  for (let k = 0; k < n; k++) {
+    const t = (k / n) * TAU, out = add(mul(a, Math.cos(t)), b, Math.sin(t));
+    ring.push(m.v(add(add(at, out, eyeSize), way, eyeSize * 0.15), unit(add(out, way)), mul(eye, 0.8), 0, [bend, 0.2, 0, 0]));
+  }
+  for (let k = 0; k < n; k++) m.t(ring[k], ring[(k + 1) % n], c);
+}
+
+/** Flowers standing about the origin, `n` of them within `spread`. */
+function posy(seed, n, spread, one) {
+  return both((m, near) => {
+    const r = dice(seed);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * TAU + r.in(-0.5, 0.5), d = spread * Math.sqrt(r.in(0.05, 1));
+      one(m, near, dice(seed * 31 + k), Math.cos(a) * d, Math.sin(a) * d);
+    }
+  });
+}
+const tuftLeaves = (m, near, r, x, z, n, long, wide, colour = GREEN) => {
+  for (let k = 0; k < (near ? n : Math.ceil(n / 2)); k++) {
+    const a = r() * TAU, tilt = r.in(0.35, 0.9);
+    leaf(m, { at: [x, 0, z], way: [Math.cos(a) * tilt, 1 - tilt * 0.6, Math.sin(a) * tilt], long: long * r.in(0.7, 1.15), wide, segs: near ? 3 : 1, droop: 0.3, from: mul(colour, 0.62), to: colour, sap: 0.8, bendTo: 0.12 });
+  }
+};
+
+const daisy = () => posy(3, 6, 0.3, (m, near, r, x, z) => {
+  const h = r.in(0.34, 0.56);
+  const { top, way } = stem(m, x, z, h, [r.in(-0.1, 0.1), r.in(-0.1, 0.1)], { near });
+  head(m, { at: top, way: unit(add(way, [r.in(-0.4, 0.4), 0.7, r.in(-0.4, 0.4)])), petals: near ? 11 : 5, long: 0.062, wide: near ? 0.03 : 0.07, open: 0.92, from: mul(PETAL_WHITE, 0.86), to: PETAL_WHITE, eye: lin('#FFC52E'), eyeSize: 0.021, bend: h * h * 1.4, near, segs: 1 });
+  if (near) tuftLeaves(m, near, r, x, z, 2, 0.16, 0.03);
+});
+
+const poppy = () => posy(5, 4, 0.34, (m, near, r, x, z) => {
+  const h = r.in(0.46, 0.74);
+  const { top, way } = stem(m, x, z, h, [r.in(-0.14, 0.14), r.in(-0.14, 0.14)], { near });
+  head(m, { at: top, way: unit(add(way, [r.in(-0.3, 0.3), 0.4, r.in(-0.3, 0.3)])), petals: near ? 5 : 4, long: 0.115, wide: 0.13, open: 0.62, droop: -0.2, from: mul(PETAL_WHITE, 0.42), to: PETAL_WHITE, eye: lin('#2B2430'), eyeSize: 0.02, bend: h * h * 1.4, near, start: r() });
+  if (near) tuftLeaves(m, near, r, x, z, 2, 0.24, 0.04, lin('#86A06A'));
+});
+
+const buttercup = () => posy(9, 8, 0.34, (m, near, r, x, z) => {
+  const h = r.in(0.2, 0.4);
+  const { top, way } = stem(m, x, z, h, [r.in(-0.08, 0.08), r.in(-0.08, 0.08)], { near, segs: near ? 2 : 1, r: 0.006 });
+  head(m, { at: top, way: unit(add(way, [r.in(-0.4, 0.4), 0.6, r.in(-0.4, 0.4)])), petals: near ? 5 : 3, long: 0.042, wide: near ? 0.042 : 0.07, open: 0.66, from: mul(PETAL_WHITE, 0.8), to: PETAL_WHITE, eye: near ? lin('#E8A21E') : null, eyeSize: 0.009, bend: h * h * 1.4, near, segs: 1 });
+});
+
+const crocus = () => posy(13, 6, 0.24, (m, near, r, x, z) => {
+  const h = r.in(0.09, 0.17);
+  const { top } = stem(m, x, z, h, [r.in(-0.03, 0.03), r.in(-0.03, 0.03)], { near, segs: 1, r: 0.01, colour: lin('#D8E8C8') });
+  head(m, { at: top, way: unit([r.in(-0.25, 0.25), 1, r.in(-0.25, 0.25)]), petals: near ? 6 : 4, long: 0.115, wide: 0.055, open: 0.3, from: mul(PETAL_WHITE, 0.7), to: PETAL_WHITE, eye: near ? lin('#FF9A2E') : null, eyeSize: 0.012, bend: 0.04, near });
+  if (near) tuftLeaves(m, near, r, x, z, 3, 0.15, 0.012);
+});
+
+/** A bell hanging from `at`: a flared skirt of `n` sides. */
+function bell(m, at, way, size, n, from, to, bend, glow = 0) {
+  const a = unit(cross(way, Math.abs(way[1]) > 0.9 ? [1, 0, 0] : UP)), b = cross(way, a);
+  const rows = [[0, 0.16], [0.45, 0.42], [0.8, 0.44], [1, 0.66]];
+  let last = null;
+  rows.forEach(([t, r]) => {
+    const ring = [];
+    for (let k = 0; k < n; k++) {
+      const u = (k / n) * TAU, out = add(mul(a, Math.cos(u)), b, Math.sin(u));
+      ring.push(m.v(add(add(at, way, size * t), out, size * r), unit(add(out, way, -0.2)), mix3(from, to, t), 1, [bend, 0.85, glow, 0]));
+    }
+    if (last) for (let k = 0; k < n; k++) { const q = (k + 1) % n; m.t(last[k], last[q], ring[k]); m.t(last[q], ring[q], ring[k]); }
+    last = ring;
+  });
+}
+
+const bluebell = () => posy(17, 4, 0.24, (m, near, r, x, z) => {
+  const h = r.in(0.34, 0.52), a = r() * TAU, lean = [Math.cos(a) * 0.17, Math.sin(a) * 0.17];
+  stem(m, x, z, h, lean, { near, curl: 0.12, colour: lin('#6E9A5C') });
+  const n = near ? 6 : 3;
+  for (let k = 0; k < n; k++) {
+    const t = mix(0.52, 1, k / (n - 1)), s = k % 2 ? 1 : -1;
+    const at = [x + lean[0] * t * t, h * (t - 0.12 * t ** 3), z + lean[1] * t * t];
+    const way = unit([Math.cos(a) * 0.5 - Math.sin(a) * 0.55 * s, -0.85, Math.sin(a) * 0.5 + Math.cos(a) * 0.55 * s]);
+    if (near) bell(m, at, way, 0.062 - 0.02 * t, 5, mul(PETAL_WHITE, 0.6), PETAL_WHITE, t * t * h * h * 1.4);
+    else leaf(m, { at, way, long: 0.075, wide: 0.075, segs: 1, blunt: 0.9, from: mul(PETAL_WHITE, 0.6), to: PETAL_WHITE, tint: 1, bend: t * t * h * h * 1.4 });
+  }
+  tuftLeaves(m, near, r, x, z, 3, 0.3, 0.022, lin('#6FA05A'));
+});
+
+const moonbell = () => posy(19, 3, 0.2, (m, near, r, x, z) => {
+  const h = r.in(0.5, 0.8), a = r() * TAU, lean = [Math.cos(a) * 0.24, Math.sin(a) * 0.24];
+  const { top } = stem(m, x, z, h, lean, { near, curl: 0.2, colour: lin('#5E8C86'), segs: near ? 5 : 2, r: 0.011 });
+  bell(m, top, unit([Math.cos(a) * 0.35, -1, Math.sin(a) * 0.35]), near ? 0.16 : 0.18, near ? 7 : 4, mul(PETAL_WHITE, 0.62), PETAL_WHITE, h * h * 1.2, 1);
+  for (let k = 0; k < (near ? 3 : 1); k++) {
+    const t = 0.5 + k * 0.16;
+    bell(m, [x + lean[0] * t * t, h * (t - 0.2 * t ** 3), z + lean[1] * t * t], unit([Math.sin(a + k * 2), -1.1, Math.cos(a + k * 2)]), 0.085, near ? 5 : 3, mul(PETAL_WHITE, 0.62), PETAL_WHITE, t * t * h * h, 0.8);
+  }
+  tuftLeaves(m, near, r, x, z, 4, 0.34, 0.06, lin('#4F8078'));
+});
+
+const lupin = () => posy(23, 3, 0.26, (m, near, r, x, z) => {
+  const h = r.in(0.72, 1.12), lean = [r.in(-0.08, 0.08), r.in(-0.08, 0.08)];
+  stem(m, x, z, h, lean, { near, r: 0.013, colour: lin('#7DA35A') });
+  const rows = near ? 13 : 4, round = near ? 6 : 4;
+  for (let k = 0; k < rows; k++) {
+    const t = k / (rows - 1), y = mix(0.4, 1, t) * h, ty = y / h;
+    const size = mix(0.075, 0.024, t ** 1.4) * (near ? 1 : 1.9);
+    for (let j = 0; j < round; j++) {
+      const a = (j / round) * TAU + k * 0.55, out = [Math.cos(a), 0, Math.sin(a)];
+      const at = [x + lean[0] * ty * ty, y, z + lean[1] * ty * ty];
+      leaf(m, {
+        at: add(at, out, 0.01), way: unit(add(out, UP, 0.55)), long: size, wide: size * (near ? 0.85 : 1.1), segs: 1, blunt: 0.75,
+        // Each spire is dark in its heart and at its opened foot pale, and its buds are tipped with white.
+        from: mul(PETAL_WHITE, 0.45), to: mul(PETAL_WHITE, mix(0.82, 1.1, t)), tint: mix(1, 0.72, t), sap: 0.7, bend: ty * ty * h * 0.55, round: [at[0], y - 0.03, at[2]],
+      });
+    }
+  }
+  const leaves = near ? 5 : 2;
+  for (let k = 0; k < leaves; k++) {
+    const a = (k / leaves) * TAU + r(), y = r.in(0.08, 0.3), hub = [x + Math.cos(a) * 0.15, y + 0.06, z + Math.sin(a) * 0.15];
+    for (let j = 0; j < (near ? 7 : 3); j++) {
+      const b = (j / (near ? 7 : 3)) * TAU;
+      leaf(m, { at: hub, way: unit([Math.cos(b), 0.35, Math.sin(b)]), long: 0.12, wide: near ? 0.034 : 0.07, segs: 1, belly: 0.6, blunt: 0.3, from: mul(DEEP, 0.9), to: GREEN, bend: 0.06, sap: 0.8 });
+    }
+  }
+});
+
+const fern = () => both((m, near) => {
+  const r = dice(29), n = near ? 10 : 7;
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * TAU + r.in(-0.25, 0.25), long = r.in(0.62, 0.95), rise = r.in(0.75, 1.25);
+    const out = [Math.cos(a), 0, Math.sin(a)], side = [-Math.sin(a), 0, Math.cos(a)];
+    const at = (t) => add([0, long * (rise * t - 0.78 * t * t * (0.6 + rise * 0.5)), 0], out, long * t * 0.92);
+    if (!near) {
+      const steps = 3;
+      let last = null;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps, half = 0.13 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.18)) * (s === steps ? 0 : 1), c = at(t);
+        const col = mix3(mul(DEEP, 0.8), PALE, t * 0.8), fx = [t * t * 0.4, 0.9, 0, 0], nrm = unit(add(UP, out, t * 0.7));
+        const row = [m.v(add(c, side, -half), nrm, col, 1, fx), m.v(add(c, side, half), nrm, col, 1, fx)];
+        if (last) { m.t(last[0], last[1], row[0]); m.t(last[1], row[1], row[0]); }
+        last = row;
+      }
+      continue;
+    }
+    // The leaflets run up both sides of the frond, longest a third of the way, each a blade swept toward the tip.
+    const pairs = 11;
+    for (let s = 1; s <= pairs; s++) {
+      const t = s / (pairs + 0.6), c = at(t), ahead = unit(sub(at(Math.min(1, t + 0.06)), c));
+      const size = 0.2 * Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.14)) ** 0.8 * (1 - t * 0.35);
+      for (const sgn of [-1, 1]) {
+        leaf(m, {
+          at: c, way: unit(add(mul(side, sgn), ahead, 0.5)), side: ahead, long: size, wide: 0.058 * (1 - t * 0.45), segs: 1, belly: 0.2, droop: 0.14,
+          from: mix3(mul(DEEP, 0.85), GREEN, t), to: mix3(GREEN, PALE, t), tint: 1, sap: 0.9, bend: t * t * 0.4, blunt: 0.22,
+        });
+      }
+    }
+    leaf(m, { at: at(0.88), way: sub(at(1), at(0.88)), long: 0.12, wide: 0.05, segs: 1, from: GREEN, to: PALE, tint: 1, bend: 0.34 });
+    tube(m, [0, 0.35, 0.7, 1].map(at), (t) => 0.009 * (1 - t * 0.7), () => lin('#6B7F45'), { sides: 3, fx: (t) => [t * t * 0.4, 0.3, 0, 0] });
+  }
+});
+
+const broadleaf = () => both((m, near) => {
+  const r = dice(31), n = near ? 9 : 6;
+  for (let k = 0; k < n; k++) {
+    const a = k * 2.4 + r.in(-0.3, 0.3), long = r.in(0.75, 1.15), out = [Math.cos(a), 0, Math.sin(a)];
+    const foot = mul(out, 0.05), rise = r.in(0.7, 1.3), stalk = 0.36 * long;
+    const hub = add(foot, unit([out[0], rise * 1.4, out[2]]), stalk);
+    tube(m, [foot, hub], () => 0.013, () => lin('#6E9A4E'), { sides: 3, fx: (t) => [t * 0.1, 0.4, 0, 0] });
+    leaf(m, { at: hub, way: unit([out[0], rise * 0.7, out[2]]), side: [-out[2], 0, out[0]], long: long * 0.8, wide: long * 0.36, segs: near ? 5 : 2, belly: 0.36, droop: 0.55, fold: 0.38, from: mul(DEEP, 0.95), to: lin('#9CCB66'), tint: 1, sap: 1, bend: 0.1, bendTo: 0.42 });
+  }
+});
+
+/** A leafy mound: a dark heart and leaves over a handful of round lumps, every leaf lit as part of the mound. */
+function shrubbery(m, near, seed, lumps, leaves, { size = 0.13, dark = lin('#2F5B38'), light = lin('#A7CB6A'), lift = 0 } = {}) {
+  const r = dice(seed);
+  const whole = lumps.reduce((a, l) => add(a, l.at, 1 / lumps.length), [0, 0, 0]);
+  const top = Math.max(...lumps.map((l) => l.at[1] + l.r));
+  for (const l of lumps) {
+    blob(m, near ? 1 : 0, (d) => add(l.at, d, l.r * (near ? 0.84 : 0.94)), (v) => mix3(mul(dark, 0.75), light, 0.5 * smooth(0, top, v[1])), { tint: 1, fx: (v) => [Math.max(0, v[1] - lift) * 0.12, 0.35, 0, 0], keepNormals: true });
+  }
+  const area = lumps.reduce((a, l) => a + l.r * l.r, 0);
+  for (const l of lumps) {
+    const n = Math.round(((near ? leaves : leaves * 0.3) * l.r * l.r) / area);
+    for (let k = 0; k < n; k++) {
+      // Even over the lump: a golden spiral, jogged.
+      const y = 1 - (2 * (k + 0.5)) / n, t = k * 2.39996 + r.in(-0.3, 0.3), s = Math.sqrt(1 - y * y);
+      const d = [s * Math.cos(t), y, s * Math.sin(t)];
+      const c = add(l.at, d, l.r * r.in(0.86, 1.02));
+      if (c[1] < 0.02 || lumps.some((o) => o !== l && len(sub(c, o.at)) < o.r * 0.8)) continue;
+      const way = unit(add(add(mul(d, 0.75), UP, 0.25), r.way(), 0.55));
+      const shade = clamp01(0.62 * smooth(0, top, c[1]) + 0.3 * Math.max(0, d[1]) + r.in(-0.08, 0.16));
+      const big = size * r.in(0.8, 1.25) * (near ? 1 : 1.9);
+      leaf(m, {
+        at: c, way, side: unit(cross(way, add(d, r.way(), 0.3))), long: big, wide: big * 0.62, segs: near ? 2 : 1, belly: 0.42, blunt: near ? 0 : 0.5, droop: 0.15,
+        from: mix3(dark, light, shade * 0.75), to: mix3(dark, light, shade), tint: 1, sap: 0.75, bend: Math.max(0, c[1] - lift) * 0.14, round: mix3(l.at, whole, 0.4),
+      });
+    }
+  }
+}
+const BUSH = [{ at: [0, 0.4, 0], r: 0.42 }, { at: [0.38, 0.28, 0.12], r: 0.31 }, { at: [-0.34, 0.3, 0.16], r: 0.33 }, { at: [0.05, 0.27, -0.4], r: 0.3 }, { at: [-0.12, 0.24, 0.42], r: 0.26 }];
+const bush = () => both((m, near) => shrubbery(m, near, 37, BUSH, 300));
+const rosebush = () => both((m, near) => {
+  const dark = lin('#2E5A3A'), light = lin('#8FBF63');
+  const before = m.count;
+  shrubbery(m, near, 41, BUSH.map((l) => ({ at: mul(l.at, 0.92), r: l.r * 0.92 })), 240, { dark, light });
+  // The bush keeps its own green: only the roses are tinted.
+  for (let v = before; v < m.count; v++) m.c[v * 4 + 3] = 0;
+  const r = dice(43);
+  for (let k = 0; k < (near ? 24 : 15); k++) {
+    const l = BUSH[k % BUSH.length], y = r.in(-0.1, 1), t = r() * TAU, s = Math.sqrt(1 - y * y), d = [s * Math.cos(t), y, s * Math.sin(t)];
+    const at = add(mul(l.at, 0.92), d, l.r * 0.98);
+    if (at[1] < 0.08) continue;
+    head(m, { at, way: unit(add(d, UP, 0.3)), petals: near ? 5 : 3, long: 0.058, wide: near ? 0.062 : 0.1, open: 0.75, from: mul(PETAL_WHITE, 0.62), to: PETAL_WHITE, eye: near ? lin('#FFD66B') : null, eyeSize: 0.014, bend: at[1] * 0.14, near, segs: 1 });
+  }
+});
+
+const sapling = () => both((m, near) => {
+  const bark = lin('#8A6A4E');
+  tube(m, [[0, -0.05, 0], [0.03, 0.5, 0.02], [-0.02, 1, 0.03], [0.02, 1.5, 0]], (t) => 0.035 * (1 - t * 0.6), (t) => mix3(mul(bark, 0.7), bark, t), { sides: near ? 6 : 3, fx: (t) => [t * t * 0.18, 0, 0, 0] });
+  tube(m, [[0.01, 0.75, 0.02], [0.25, 1.05, 0.12]], (t) => 0.016 * (1 - t * 0.5), () => bark, { sides: 3, fx: (t) => [0.06 + t * 0.06, 0, 0, 0] });
+  shrubbery(m, near, 47, [{ at: [0.02, 1.6, 0], r: 0.36 }, { at: [0.3, 1.2, 0.14], r: 0.24 }, { at: [-0.24, 1.32, -0.1], r: 0.25 }, { at: [0.06, 1.98, 0.02], r: 0.22 }], 190, { size: 0.12, light: lin('#B9D873'), dark: lin('#4C7F3E'), lift: 0.3 });
+});
+
+const clover = () => both((m, near) => {
+  const r = dice(53);
+  for (let k = 0; k < (near ? 26 : 12); k++) {
+    const a = r() * TAU, d = 0.42 * Math.sqrt(r()), x = Math.cos(a) * d, z = Math.sin(a) * d, y = r.in(0.05, 0.12), turn = r() * TAU;
+    if (near && k % 7 === 0) {
+      blob(m, 0, (q) => add([x, y + 0.06, z], q, 0.022), (v, n) => mix3(lin('#D7B4D6'), PETAL_WHITE, n[1] * 0.5 + 0.5), { fx: () => [0.03, 0.5, 0, 0] });
+      continue;
+    }
+    for (let j = 0; j < 3; j++) {
+      const t = turn + (j / 3) * TAU;
+      leaf(m, { at: [x, y, z], way: [Math.cos(t), 0.12, Math.sin(t)], side: [-Math.sin(t), 0, Math.cos(t)], long: near ? 0.055 : 0.08, wide: near ? 0.056 : 0.08, segs: near ? 2 : 1, belly: 0.75, blunt: 0.6, from: mul(PALE, 0.85), to: mul(GREEN, 0.92), tint: 1, sap: 0.6, bend: 0.02 });
+    }
+  }
+});
+
+const litter = () => both((m, near) => {
+  const r = dice(59);
+  for (let k = 0; k < (near ? 26 : 12); k++) {
+    const a = r() * TAU, d = 0.62 * Math.sqrt(r()), t = r() * TAU, shade = r.in(0.6, 1.15), long = r.in(0.08, 0.14) * (near ? 1 : 1.4);
+    leaf(m, { at: [Math.cos(a) * d, r.in(0.02, 0.05), Math.sin(a) * d], way: [Math.cos(t), r.in(-0.05, 0.25), Math.sin(t)], side: unit([-Math.sin(t), r.in(-0.3, 0.3), Math.cos(t)]), long, wide: long * 0.55, segs: near ? 2 : 1, belly: 0.45, blunt: near ? 0 : 0.5, droop: 0.12, fold: near ? 0.3 : 0, from: mul(PETAL_WHITE, shade * 0.8), to: mul(PETAL_WHITE, shade), tint: 1, sap: 0.3 });
+  }
+});
+
+/** A cap on a stalk: `rows` its profile as (radius, height) from rim to crown, in cap sizes. */
+function mushroom(m, near, r, x, z, high, cap, { colour, gill, stalk, spots = 0, tint = 1, dome = 0.7 }) {
+  const lean = [r.in(-0.12, 0.12) * high, r.in(-0.12, 0.12) * high], at = [x + lean[0], high, z + lean[1]];
+  tube(m, [[x, -0.02, z], [x + lean[0] * 0.3, high * 0.5, z + lean[1] * 0.3], at], (t) => cap * mix(0.3, 0.17, t), (t) => mix3(mul(stalk, 0.72), stalk, t), { sides: near ? 7 : 4, fx: () => [0, 0.2, 0, 0] });
+  const sides = near ? 12 : 6;
+  const rows = near ? [[0.2, -0.1, gill], [0.95, -0.13, gill], [1, -0.02, colour], [0.86, dome * 0.45, colour], [0.5, dome * 0.86, colour], [0, dome, colour]] : [[0.2, -0.1, gill], [1, -0.06, colour], [0.7, dome * 0.66, colour], [0, dome, colour]];
+  let last = null;
+  rows.forEach(([rad, y, col], k) => {
+    const ring = [], under = k < (near ? 2 : 1);
+    for (let j = 0; j < sides; j++) {
+      const a = (j / sides) * TAU, d = [Math.cos(a), 0, Math.sin(a)];
+      ring.push(m.v(add([at[0], at[1] + y * cap, at[2]], d, rad * cap), under ? [0, -1, 0] : unit([d[0] * rad, 0.35 + y / dome, d[2] * rad]), mul(col, under ? 0.8 : mix(0.82, 1.08, y / dome)), under ? 0 : tint, [0, under ? 0.1 : 0.3, 0, 0]));
+    }
+    if (last) for (let j = 0; j < sides; j++) { const q = (j + 1) % sides; m.t(last[j], ring[j], last[q]); m.t(last[q], ring[j], ring[q]); }
+    last = ring;
+  });
+  if (!near) return;
+  for (let s = 0; s < spots; s++) {
+    const a = s * 2.4 + 0.3, q = Math.sqrt((s + 0.4) / spots) * 0.86, y = dome * Math.cos((q * Math.PI) / 2) ** 0.85;
+    const n = unit([Math.cos(a) * q, 0.35 + y / dome, Math.sin(a) * q]), c = [at[0] + Math.cos(a) * q * cap, at[1] + y * cap + 0.004, at[2] + Math.sin(a) * q * cap];
+    const u = unit(cross(n, [0.3, 0.1, 1])), w = cross(n, u), size = cap * r.in(0.08, 0.15);
+    const mid = m.v(add(c, n, size * 0.45), n, lin('#FFF8EA'), 0, [0, 0.2, 0, 0]), ring = [];
+    for (let j = 0; j < 6; j++) { const t = (j / 6) * TAU; ring.push(m.v(add(add(c, u, Math.cos(t) * size), w, Math.sin(t) * size), unit(add(n, add(mul(u, Math.cos(t)), w, Math.sin(t)), 0.6)), lin('#F2E6D0'), 0, [0, 0.2, 0, 0])); }
+    for (let j = 0; j < 6; j++) m.t(ring[j], ring[(j + 1) % 6], mid);
+  }
+}
+const CREAM = lin('#F4EAD6');
+const toadstool = () => both((m, near) => {
+  const r = dice(61);
+  for (const [x, z, h, c, s] of [[0, 0, 0.27, 0.15, 13], [0.19, 0.08, 0.17, 0.095, 9], [-0.12, 0.16, 0.11, 0.065, 6], [0.06, -0.17, 0.08, 0.045, 0]]) mushroom(m, near, r, x, z, h, c, { colour: PETAL_WHITE, gill: CREAM, stalk: CREAM, spots: s });
+});
+const browncap = () => both((m, near) => {
+  const r = dice(67);
+  for (let k = 0; k < (near ? 6 : 4); k++) { const a = k * 2.4, d = 0.05 * Math.sqrt(k) * 1.7; mushroom(m, near, r, Math.cos(a) * d, Math.sin(a) * d, r.in(0.07, 0.17), r.in(0.035, 0.07), { colour: PETAL_WHITE, gill: lin('#D8C2A0'), stalk: lin('#EAD9BC'), dome: 0.85 }); }
+});
+
+/** Bark along a tube: furrows by side, lighter ridges. */
+const BARK = lin('#7A5C44'), BARK_LIGHT = lin('#A58A6C');
+const WOOD_END = { rim: lin('#8D6E50'), ring: lin('#D9B98A'), heart: lin('#B98F62') };
+const log = () => both((m, near) => {
+  const r = dice(71), sides = near ? 14 : 7;
+  const ridge = Array.from({ length: sides }, () => r.in(0.9, 1.08));
+  tube(m, [[-1.25, 0.24, 0.05], [-0.75, 0.25, 0], [-0.2, 0.26, -0.03], [0.35, 0.25, 0], [0.9, 0.24, 0.05], [1.3, 0.22, 0.09]], (t) => 0.28 - 0.05 * t, (t, j) => mul(mix3(BARK, BARK_LIGHT, (ridge[j] - 0.9) / 0.18), 0.9 + 0.2 * Math.sin(t * 17 + j)), {
+    sides, cap: WOOD_END, tint: 1, bumps: (j, t) => ridge[j] * (1 + 0.03 * Math.sin(t * 23 + j * 2)), fx: (t, d) => [0, 0, 0, smooth(0.1, 0.75, d[1] + 0.22 * Math.sin(t * 13))],
+  });
+  tube(m, [[0.45, 0.4, 0.05], [0.55, 0.66, 0.2], [0.62, 0.8, 0.24]], (t) => 0.07 * (1 - t * 0.45), () => BARK, { sides: near ? 7 : 4, cap: WOOD_END, tint: 1 });
+  if (near) {
+    // A few brackets and brown caps where it is damp.
+    for (const [x, y, z] of [[-0.55, 0.3, 0.26], [-0.42, 0.22, 0.27], [-0.68, 0.2, 0.26]]) blob(m, 1, (d) => [x + d[0] * 0.09, y + d[1] * 0.02, z + Math.max(-0.02, d[2]) * 0.09], (v, n) => mix3(lin('#D9A86A'), CREAM, n[1] * 0.5 + 0.5));
+    for (const [x, z] of [[0.05, -0.05], [0.13, 0.04], [0.0, 0.08]]) { const at = m.count; mushroom(m, true, r, x, z, r.in(0.06, 0.1), 0.035, { colour: lin('#C98F5C'), gill: CREAM, stalk: CREAM, tint: 0 }); for (let v = at; v < m.count; v++) m.p[v * 3 + 1] += 0.5; }
+  }
+});
+const stump = () => both((m, near) => {
+  const r = dice(73), sides = near ? 14 : 7, ridge = Array.from({ length: sides }, (_, j) => r.in(0.94, 1.06) + 0.1 * Math.max(0, Math.sin((j / sides) * TAU * 3)));
+  tube(m, [[0, -0.12, 0], [0, 0.03, 0], [0, 0.16, 0], [0.01, 0.42, 0]], (t) => mix(0.5, 0.3, smooth(0, 0.7, t)), (t, j) => mul(mix3(BARK, BARK_LIGHT, ridge[j] - 0.94), 0.7 + 0.35 * t), {
+    sides, cap: WOOD_END, tint: 1, bumps: (j, t) => mix(ridge[j] * 1.05, ridge[j], t), fx: (t, d) => [0, 0, 0, 0.55 * smooth(-0.3, 0.8, Math.sin(d[0] * 4 + 1) * 0.6 + 0.35 - t)],
+  });
+});
+
+/**
+ * A chiselled stone: a ball cut by planes, its edges a little worn. Its faces take the light flat, its edges catch it
+ * and its hollows and foot hold shade, all painted in; the land's own colour settles on what faces up.
+ */
+function stone(m, detail, seed, { at = [0, 0, 0], size = [1, 0.8, 0.9], cuts = 15, sink = 0.28, depth = [0.56, 0.86], strata = 0, tint = 1 } = {}) {
+  const r = dice(seed), planes = [];
+  for (let k = 0; k < cuts; k++) {
+    const d = r.way();
+    planes.push({ d, o: r.in(...depth), tone: r.in(-0.09, 0.09) });
+  }
+  planes.push({ d: unit([r.in(-0.3, 0.3), 1, r.in(-0.3, 0.3)]), o: r.in(0.5, 0.68), tone: 0.05 });
+  const cutBy = [];
+  const { p, f } = sphere(detail);
+  const shape = p.map((d) => {
+    let q = mul(d, 1 + 0.07 * Math.sin(d[0] * 5 + seed) * Math.cos(d[2] * 4 - seed)), by = 0;
+    for (let pass = 0; pass < 2; pass++) for (const c of planes) { const over = dot(q, c.d) - c.o; if (over > 0) { q = add(q, c.d, -over * 0.93); by = c.tone; } }
+    if (strata) q[1] += strata * Math.sin(q[1] * 21) * 0.02;
+    cutBy.push(by);
+    return [q[0] * size[0], (q[1] + 1 - sink * 2) * size[1] * 0.5 / 0.5, q[2] * size[2]];
+  });
+  // How far each corner stands out from its neighbours' mean: an edge or a crease.
+  const near = shape.map(() => [0, 0, 0, 0]);
+  for (const [a, b, c] of f) for (const [u, v] of [[a, b], [b, c], [c, a]]) { for (const [s, t] of [[u, v], [v, u]]) { near[s][0] += shape[t][0]; near[s][1] += shape[t][1]; near[s][2] += shape[t][2]; near[s][3]++; } }
+  const top = Math.max(...shape.map((q) => q[1]));
+  let k = 0;
+  blob(m, detail, () => { const q = shape[k++]; return [q[0] + at[0], q[1] + at[1], q[2] + at[2]]; }, (v, n, i) => {
+    const w = near[i], mean = [w[0] / w[3], w[1] / w[3], w[2] / w[3]];
+    const edge = dot(sub(shape[i], mean), n) / (size[0] * (detail > 2 ? 0.03 : 0.07));
+    const lit = 0.8 + cutBy[i] + clamp01(edge - 0.25) * 0.24 - clamp01(-edge) * 0.2 + 0.14 * n[1];
+    const low = smooth(0, top * 0.42, v[1] - at[1]);
+    // Shade is cool and light is warm.
+    const g = lit * mix(0.62, 1, low);
+    return [g * mix(0.92, 1.02, low), g, g * mix(1.1, 0.96, low)];
+  }, { tint, fx: (v, n) => [0, 0, 0, smooth(0.42, 0.86, n[1] + 0.16 * Math.sin(v[0] * 7 + v[2] * 5 + seed))] });
+}
+const boulderA = () => both((m, near) => stone(m, near ? 3 : 1, 81, { size: [0.95, 0.86, 0.8], cuts: 17 }));
+const boulderB = () => both((m, near) => stone(m, near ? 3 : 1, 97, { size: [0.7, 1.12, 0.66], cuts: 14, depth: [0.5, 0.84], sink: 0.24 }));
+const slab = () => both((m, near) => {
+  stone(m, near ? 3 : 1, 113, { size: [1.15, 0.3, 0.8], cuts: 12, sink: 0.1, depth: [0.62, 0.9], strata: 1 });
+  stone(m, near ? 2 : 1, 127, { at: [-0.25, 0.32, 0.08], size: [0.66, 0.22, 0.5], cuts: 11, sink: 0.12, strata: 1 });
+});
+const pebbles = () => both((m, near) => {
+  const r = dice(131);
+  for (let k = 0; k < 9; k++) {
+    const a = k * 2.4 + r.in(-0.4, 0.4), d = 0.17 * Math.sqrt(k) * r.in(0.8, 1.2), s = r.in(0.045, 0.13) * (k === 0 ? 1.3 : 1);
+    stone(m, near ? 1 : 0, 140 + k, { at: [Math.cos(a) * d, -0.01, Math.sin(a) * d], size: [s * r.in(0.9, 1.3), s * 0.7, s], cuts: 9 });
+  }
+});
+
+const CACTUS_DARK = lin('#3E7A4C'), CACTUS_LIGHT = lin('#8FC07A'), SPINE = lin('#F0E8C0');
+/** A ribbed trunk through `path`: every second side stands out as a rib, pale along its spines; its end is a dome. */
+function ribbed(m, near, path, r, ribs, { round = true } = {}) {
+  const sides = near ? ribs * 2 : ribs, way = unit(sub(path[path.length - 1], path[path.length - 2])), end = path[path.length - 1];
+  const full = [...path], radii = path.map((_, k) => (k === 0 ? r * 0.86 : r));
+  if (round) for (const [y, k] of near ? [[0.45, 0.88], [0.8, 0.58], [0.96, 0.22]] : [[0.8, 0.55]]) { full.push(add(end, way, r * y)); radii.push(r * k); }
+  tube(m, full, (t) => radii[Math.round(t * (full.length - 1))], (t, j) => {
+    const crest = near ? j % 2 === 0 : true;
+    return mul(crest ? mix3(CACTUS_LIGHT, SPINE, 0.22) : CACTUS_DARK, mix(0.72, 1.06, smooth(0, 0.4, t)));
+  }, { sides, tint: 1, bumps: near ? (j) => (j % 2 === 0 ? 1.07 : 0.8) : null, fx: () => [0.012, 0.12, 0, 0] });
+  const tip = m.v(add(end, way, r * (round ? 1 : 0.1)), way, CACTUS_LIGHT, 1, [0.012, 0.12, 0, 0]);
+  const last = m.count - 1 - sides;
+  for (let j = 0; j < sides; j++) m.t(last + j, last + ((j + 1) % sides), tip);
+  return add(end, way, r);
+}
+const blossom = (m, near, at, way, size, colour) => head(m, { at, way, petals: near ? 7 : 4, long: size, wide: size * 0.7, open: 0.6, from: mul(colour, 0.8), to: mix3(colour, PETAL_WHITE, 0.25), eye: near ? lin('#FFD85A') : null, eyeSize: size * 0.25, tint: 0, bend: 0.012, near, segs: 1 });
+const PINK = lin('#FF6FA8'), CORAL = lin('#FF7F5A');
+const saguaro = () => both((m, near) => {
+  const top = ribbed(m, near, [[0, -0.12, 0], [0, 0.4, 0], [0.01, 1.1, 0], [0, 1.8, 0.01], [0, 2.3, 0]], 0.25, 9);
+  const arms = [[[0.16, 0.95, 0.05], [0.42, 1.0, 0.1], [0.55, 1.18, 0.12], [0.56, 1.7, 0.12]], [[-0.15, 1.25, -0.06], [-0.38, 1.29, -0.12], [-0.48, 1.44, -0.15], [-0.49, 1.86, -0.15]]].map((a) => ribbed(m, near, a, 0.13, 7));
+  blossom(m, near, add(top, [0.09, -0.05, 0.03]), unit([0.5, 1, 0.2]), 0.09, PETAL_WHITE);
+  blossom(m, near, add(top, [-0.07, -0.04, 0.06]), unit([-0.5, 1, 0.4]), 0.08, PETAL_WHITE);
+  for (const a of arms) blossom(m, near, a, UP, 0.085, PETAL_WHITE);
+});
+const barrel = () => both((m, near) => {
+  const ribs = near ? 14 : 8, sides = ribs * (near ? 2 : 1), rows = near ? 8 : 4;
+  let last = null;
+  for (let k = 0; k <= rows; k++) {
+    const t = k / rows, a = mix(-0.75, Math.PI / 2 - 0.12, t), rad = 0.34 * Math.cos(a), y = 0.3 + 0.36 * Math.sin(a), ring = [];
+    for (let j = 0; j < sides; j++) {
+      const u = (j / sides) * TAU, crest = !near || j % 2 === 0, d = [Math.cos(u), 0, Math.sin(u)], b = near ? (crest ? 1.05 : 0.84) : 1;
+      ring.push(m.v([d[0] * rad * b, y, d[2] * rad * b], unit([d[0] * Math.cos(a), Math.sin(a), d[2] * Math.cos(a)]), mul(crest ? mix3(CACTUS_LIGHT, SPINE, near ? 0.35 : 0.1) : CACTUS_DARK, mix(0.7, 1.08, t)), 1, [0, 0.12, 0, 0]));
+    }
+    if (last) for (let j = 0; j < sides; j++) { const q = (j + 1) % sides; m.t(last[j], ring[j], last[q]); m.t(last[q], ring[j], ring[q]); }
+    last = ring;
+  }
+  const c = m.v([0, 0.64, 0], UP, SPINE, 0, [0, 0.1, 0, 0]);
+  for (let j = 0; j < sides; j++) m.t(last[j], c, last[(j + 1) % sides]);
+  for (let k = 0; k < (near ? 7 : 4); k++) { const a = (k / (near ? 7 : 4)) * TAU; blossom(m, near, [Math.cos(a) * 0.12, 0.62, Math.sin(a) * 0.12], unit([Math.cos(a), 1.4, Math.sin(a)]), 0.1, k % 2 ? CORAL : PINK); }
+});
+const pricklypear = () => both((m, near) => {
+  const r = dice(151);
+  const pad = (at, way, face, size, depth) => {
+    const w = unit(way), s = unit(cross(w, face)), n = cross(s, w), c = add(at, w, size * 0.5);
+    blob(m, near ? 1 : 0, (d) => add(add(add(c, w, d[1] * size * 0.55), s, d[0] * size * 0.4 * (1 + d[1] * 0.18)), n, d[2] * size * 0.09), (v, q, i) => mul(near && i % 7 === 0 ? SPINE : mix3(CACTUS_DARK, CACTUS_LIGHT, clamp01(0.35 + 0.5 * dot(sub(v, c), w) / size + 0.3 * q[1])), 1.02), { tint: 1, fx: () => [0.02, 0.2, 0, 0] });
+    if (depth === 0) { if (r() < 0.75) blossom(m, near, add(c, w, size * 0.54), w, 0.075, r() < 0.5 ? CORAL : lin('#FFD34A')); return; }
+    const kids = depth === 2 ? 3 : 2;
+    for (let k = 0; k < kids; k++) {
+      const q = (k / Math.max(1, kids - 1) - 0.5) * 1.7 + r.in(-0.2, 0.2);
+      pad(add(c, unit(add(mul(w, Math.cos(q)), s, Math.sin(q))), size * 0.47), unit(add(add(mul(w, Math.cos(q)), s, Math.sin(q)), UP, 0.5)), unit(add(n, s, r.in(-0.7, 0.7))), size * r.in(0.68, 0.84), depth - 1);
+    }
+  };
+  pad([0, -0.05, 0], UP, [0.2, 0, 1], 0.44, 2);
+  pad([0.22, -0.05, 0.12], [0.5, 1, 0.2], [0.8, 0, 0.6], 0.36, 1);
+});
+const dryshrub = () => both((m, near) => {
+  const r = dice(163), wood = lin('#B79B78'), n = near ? 15 : 9;
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * TAU + r.in(-0.3, 0.3), rise = r.in(0.6, 1.6), way = unit([Math.cos(a), rise, Math.sin(a)]), long = r.in(0.4, 0.68);
+    const mid = add(mul(way, long * 0.5), r.way(), 0.05), end = add(mul(way, long), r.way(), 0.09);
+    tube(m, [[0, 0, 0], mid, end], (t) => (near ? 0.013 : 0.02) * (1 - t * 0.75), (t) => mix3(mul(wood, 0.62), mul(wood, 1.15), t), { sides: 3, tint: 1, fx: (t) => [t * t * 0.18, 0.2, 0, 0] });
+    for (let j = 0; j < (near ? 4 : 2); j++) {
+      const from = mix3(mid, end, r()), out = add(from, unit(add(way, r.way(), 0.9)), r.in(0.12, 0.24));
+      leaf(m, { at: from, way: sub(out, from), long: len(sub(out, from)), wide: near ? 0.02 : 0.05, segs: 1, belly: 0.3, blunt: 0.2, from: wood, to: mul(wood, 1.25), tint: 1, sap: 0.4, bend: 0.12 });
+    }
+  }
+});
+
+const BONE = lin('#F1E9D6'), BONE_DARK = lin('#B9AC90');
+const bones = () => both((m, near) => {
+  const sides = near ? 7 : 4, bone = (t) => mix3(BONE_DARK, BONE, 0.35 + 0.65 * Math.sin(Math.PI * clamp01(t * 0.8 + 0.2)));
+  tube(m, [[-1.1, 0.06, 0], [-0.6, 0.3, 0.02], [0, 0.42, 0], [0.55, 0.34, 0], [1, 0.2, 0.02]], (t) => 0.055 * (1 - 0.3 * t), () => BONE, { sides, fx: (t, d) => [0, 0, 0, smooth(0.6, 1, d[1]) * 0.3], bumps: near ? (j, t) => 1 + 0.25 * Math.sin(t * 60) : null });
+  for (let k = 0; k < 6; k++) {
+    const x = -0.62 + k * 0.24, y = 0.4 - Math.abs(k - 2.5) * 0.02, s = 1 - Math.abs(k - 2.2) * 0.13;
+    for (const g of [-1, 1]) tube(m, [[x, y, 0], [x + 0.03, y + 0.16 * s, g * 0.24 * s], [x + 0.05, y + 0.02, g * 0.47 * s], [x + 0.03, y - 0.28, g * 0.5 * s], [x, -0.06, g * 0.36 * s]], (t) => 0.03 * (1.1 - t * 0.6), bone, { sides: near ? 5 : 3 });
+  }
+  // The skull, looking down its long nose, with its horns.
+  blob(m, near ? 3 : 1, (d) => {
+    const nose = smooth(0, 1, d[0]);
+    const eye = Math.exp(-((d[0] - 0.28) ** 2 + (Math.abs(d[2]) - 0.75) ** 2 + (d[1] - 0.45) ** 2) * 16);
+    const k = 1 - 0.34 * eye;
+    return [1.32 + (d[0] * 0.3 + nose * 0.22) * k, 0.2 + d[1] * 0.18 * (1 - 0.42 * nose) * k, d[2] * 0.19 * (1 - 0.45 * nose) * k];
+  }, (v) => { const e = Math.hypot(v[0] - 1.4, v[1] - 0.27, Math.abs(v[2]) - 0.13); return mix3(lin('#4A3F38'), mix3(BONE_DARK, BONE, smooth(0, 0.3, v[1])), smooth(0.035, 0.085, e)); });
+  for (const g of [-1, 1]) tube(m, [[1.2, 0.32, g * 0.13], [1.14, 0.46, g * 0.32], [1.2, 0.62, g * 0.44], [1.32, 0.72, g * 0.42]], (t) => 0.045 * (1 - t * 0.92), (t) => mix3(BONE_DARK, BONE, t), { sides: near ? 6 : 3 });
+});
+
+const driftwood = () => both((m, near) => {
+  const wood = lin('#C9BBA6'), grey = lin('#94897A'), sides = near ? 9 : 5;
+  const look = { sides, tint: 1, bumps: (j, t) => 1 + 0.12 * Math.sin(j * 2.4 + t * 9), fx: (t, d) => [0, 0, 0, 0.35 * smooth(0.4, 1, -d[1])], cap: { rim: grey, ring: wood, heart: grey } };
+  const paint = (t, j) => mix3(grey, wood, 0.5 + 0.5 * Math.sin(j * 2.1 + t * 3));
+  tube(m, [[-1, 0.03, 0.1], [-0.5, 0.12, 0], [0, 0.11, -0.05], [0.55, 0.16, 0.08], [1, 0.32, 0.2]], (t) => 0.11 * (1 - t * 0.55), paint, look);
+  tube(m, [[0.1, 0.12, -0.04], [0.35, 0.25, -0.26], [0.5, 0.42, -0.42]], (t) => 0.055 * (1 - t * 0.6), paint, look);
+  tube(m, [[-0.55, 0.12, 0], [-0.75, 0.2, 0.22], [-0.8, 0.34, 0.36]], (t) => 0.045 * (1 - t * 0.6), paint, look);
+});
+
+const shells = () => both((m, near) => {
+  const fan = (x, z, size, turn, a, b) => {
+    const n = near ? 9 : 5, c = m.v([x, 0.02, z], UP, mul(a, 0.8), 1), ring = [];
+    for (let k = 0; k <= n; k++) {
+      const t = turn + (k / n - 0.5) * 2.3, d = [Math.cos(t), 0, Math.sin(t)], up = near && k % 2 ? 1 : 0;
+      ring.push([m.v([x + d[0] * size * 0.6, size * (0.3 + up * 0.05), z + d[2] * size * 0.6], unit(add(UP, d, 0.3)), mul(a, up ? 1 : 0.84), 1), m.v([x + d[0] * size, size * 0.06, z + d[2] * size], unit(add(UP, d, 1)), mul(b, up ? 1.05 : 0.85), 1)]);
+    }
+    for (let k = 0; k < n; k++) { const [p, q] = [ring[k], ring[k + 1]]; m.t(c, q[0], p[0]); m.t(p[0], q[0], p[1]); m.t(q[0], q[1], p[1]); }
+  };
+  fan(0, 0, 0.085, 0.6, lin('#FFF1E4'), lin('#F2B8A2'));
+  fan(0.26, 0.14, 0.055, 2.6, lin('#FFFFFF'), lin('#E9D3C2'));
+  fan(-0.2, 0.2, 0.05, 4.4, lin('#F8DDE4'), lin('#E3A6B8'));
+  // A starfish, arms humped along the middle.
+  const o = [-0.16, 0, -0.18], star = lin('#F08A4B'), c = m.v([o[0], 0.035, o[2]], UP, mul(star, 1.15), 0), ring = [];
+  for (let k = 0; k < 10; k++) {
+    const t = (k / 10) * TAU + 0.4, r = k % 2 ? 0.035 : 0.115;
+    ring.push(m.v([o[0] + Math.cos(t) * r, 0.008, o[2] + Math.sin(t) * r], unit([Math.cos(t), 1, Math.sin(t)]), mul(star, k % 2 ? 0.75 : 1), 0));
+  }
+  for (let k = 0; k < 10; k++) m.t(ring[k], c, ring[(k + 1) % 10]);
+  if (near) tube(m, [[0.12, 0.028, -0.2], [0.16, 0.03, -0.17], [0.2, 0.026, -0.15], [0.25, 0.015, -0.12]], (t) => 0.032 * (1 - t * 0.94) * (1 + 0.12 * Math.sin(t * 30)), (t) => mix3(CREAM, lin('#D79A78'), t), { sides: 7 });
+});
+
+const reeds = () => both((m, near) => {
+  const r = dice(173), green = lin('#A3B765'), dark = lin('#5F7F45');
+  for (let k = 0; k < (near ? 16 : 8); k++) {
+    const a = r() * TAU, d = 0.24 * Math.sqrt(r()), t = r() * TAU, lean = r.in(0.08, 0.34), long = r.in(0.9, 1.6);
+    leaf(m, { at: [Math.cos(a) * d, -0.1, Math.sin(a) * d], way: unit([Math.cos(t) * lean, 1, Math.sin(t) * lean]), side: [-Math.sin(t), 0, Math.cos(t)], long, wide: near ? 0.034 : 0.06, segs: near ? 4 : 2, belly: 0.3, droop: lean * 0.7, from: mul(dark, 0.8), to: green, tint: 1, sap: 0.8, bend: 0, bendTo: 0.5 });
+  }
+  for (let k = 0; k < (near ? 4 : 3); k++) {
+    const a = k * 2.2, x = Math.cos(a) * 0.13, z = Math.sin(a) * 0.13, h = r.in(1.25, 1.7), lean = [r.in(-0.12, 0.12), r.in(-0.12, 0.12)];
+    stem(m, x, z, h, lean, { near, r: 0.009, colour: lin('#9DAE66') });
+    const at = (t) => [x + lean[0] * t * t, h * t, z + lean[1] * t * t];
+    tube(m, near ? [at(0.79), at(0.81), at(0.93), at(0.95)] : [at(0.79), at(0.95)], (t) => (near && (t < 0.1 || t > 0.9) ? 0.012 : 0.03), () => lin('#8A5A36'), { sides: near ? 7 : 4, fx: () => [h * 0.55, 0.1, 0, 0] });
+  }
+});
+
+const lilypads = () => both((m, near) => {
+  const r = dice(181), sides = near ? 13 : 7;
+  for (const [x, z, size] of [[0, 0, 0.42], [0.62, 0.28, 0.3], [-0.42, 0.55, 0.34], [0.2, -0.66, 0.27], [-0.62, -0.25, 0.22]]) {
+    const turn = r() * TAU, c = m.v([x, 0.035, z], UP, lin('#A9CB6E'), 1, [0, 0.4, 0, 0]), ring = [];
+    for (let k = 0; k <= sides; k++) {
+      const t = turn + 0.22 + (k / sides) * (TAU - 0.44), w = 1 + 0.03 * Math.sin(k * 2.7);
+      ring.push(m.v([x + Math.cos(t) * size * w, 0.05 + 0.008 * Math.sin(k * 1.9), z + Math.sin(t) * size * w], unit([-Math.cos(t) * 0.25, 1, -Math.sin(t) * 0.25]), lin(k % 2 ? '#6FA354' : '#7DB05C'), 1, [0, 0.4, 0, 0]));
+    }
+    for (let k = 0; k < sides; k++) m.t(ring[k], c, ring[k + 1]);
+  }
+  const at = [0.12, 0.05, 0.1];
+  for (const [n, long, open, tone] of near ? [[8, 0.2, 0.8, 0.95], [7, 0.17, 0.5, 1], [5, 0.12, 0.25, 1.05]] : [[6, 0.2, 0.7, 1]]) head(m, { at, way: UP, petals: n, long, wide: 0.085, open, from: mul(PETAL_WHITE, tone), to: mul(lin('#FFB3D1'), tone), eye: null, eyeSize: 0.02, tint: 0, bend: 0, near, start: n });
+  head(m, { at: add(at, UP, 0.03), way: UP, petals: 5, long: 0.05, wide: 0.03, open: 0.3, from: lin('#FFC93C'), to: lin('#FFE17A'), eye: null, eyeSize: 0.01, tint: 0, bend: 0, near: false });
+});
+
+const BUILDERS = {
+  daisy, poppy, bluebell, buttercup, lupin, crocus, moonbell, fern, broadleaf, bush, rosebush, sapling, clover, litter, toadstool, browncap, log, stump,
+  boulderA, boulderB, slab, pebbles, saguaro, barrel, pricklypear, dryshrub, bones, driftwood, shells, reeds, lilypads,
+};
+/** The kind's model: { near, far }, each { position, normal, color, fx, index, triangles }. */
+export const coverModel = (name) => BUILDERS[name]();

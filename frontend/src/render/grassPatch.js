@@ -16,8 +16,8 @@ export function bladeShare(d, near) {
 }
 
 /** Tuft centres on a jittered grid this far apart, metres, and how far a blade is drawn toward its tuft's centre. */
-const TUFT = 0.62;
-const GATHER = 0.42;
+const TUFT = 0.5;
+const GATHER = 0.3;
 
 function mulberry(seed) {
   let a = seed >>> 0;

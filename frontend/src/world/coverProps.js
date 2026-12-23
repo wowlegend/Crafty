@@ -1,0 +1,192 @@
+// Where the flowers, bushes, ferns, stones and the rest stand in one chunk. Placement is a hash of the world column and
+// the world's own noise, so a chunk grows the same things whatever order it loads in. Flowers come in drifts: a species
+// fills the patches where its noise is high and is absent between them. Pure; the terrain worker calls it with the
+// chunk's cover tile (world/coverTile.js), which holds each column's biomes and how clear of stonework it is.
+import { hash01 } from '../game/grassVariation.js';
+import { CHUNK_SIZE, voxelIndex } from './chunkLayout.js';
+import { BIOME_NAMES } from './biomeTable.js';
+import { SEA_LEVEL } from './oceanProfile.js';
+import { COVER_KIND as K, COVER_KINDS, PROP_STRIDE } from './coverKinds.js';
+import { smoothstep } from './coverBiomes.js';
+import { columnHeight } from './coverTile.js';
+import { computeHeight } from './heightAt.js';
+
+const linear = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+const tints = (...list) => list.map(linear);
+
+/**
+ * A kind's rule: `in` its likelihood a column in each biome (of a drift's heart when it has `drift`: [wavelength in
+ * metres, the noise level a drift starts at]), `size` its least and greatest scale, `tint` the colours it takes, `lean`
+ * how far it stands along the ground's normal and not straight up, `sink` metres into the ground, `cap` how much of the
+ * land's own colour (moss, snow, sand) lies on its upward faces, `flat` the slope it needs (the normal's least y).
+ */
+const RULES = [
+  [K.daisy, { in: { meadow: 1.1, plains: 0.9, forest: 0.12, taiga: 0.15 }, drift: [26, 0.28], size: [0.8, 1.25], tint: tints('#FFFFFF', '#FFFFFF', '#FFE3EE') }],
+  [K.poppy, { in: { meadow: 0.7, plains: 0.8, savanna: 0.3 }, drift: [34, 0.36], size: [0.85, 1.3], tint: tints('#FF5A36', '#FF4A3A', '#FF7A3C') }],
+  [K.bluebell, { in: { forest: 1, taiga: 0.45, meadow: 0.35, jungle: 0.25 }, drift: [22, 0.3], size: [0.85, 1.25], tint: tints('#7C8CFF', '#8F7BFF', '#6FA2FF') }],
+  [K.buttercup, { in: { meadow: 0.9, plains: 1, swamp: 0.3, savanna: 0.25 }, drift: [19, 0.34], size: [0.8, 1.2], tint: tints('#FFD83A', '#FFE45C') }],
+  [K.lupin, { in: { meadow: 0.36, taiga: 0.4, plains: 0.2, forest: 0.12 }, drift: [40, 0.42], size: [0.8, 1.35], tint: tints('#9A6BF0', '#7E79F5', '#E07BC8', '#F4B6DC') }],
+  [K.crocus, { in: { snow: 0.3, taiga: 0.25 }, drift: [24, 0.42], size: [0.8, 1.2], tint: tints('#B79CFF', '#D9CBFF', '#8FB2FF') }],
+  [K.moonbell, { in: { forest: 0.05, swamp: 0.09, jungle: 0.05, meadow: 0.022, taiga: 0.03 }, drift: [30, 0.4], size: [0.8, 1.3], tint: tints('#7FE8FF', '#9FD0FF') }],
+  [K.fern, { in: { forest: 0.2, jungle: 0.26, taiga: 0.12, swamp: 0.12 }, drift: [15, 0.0], size: [0.7, 1.35], tint: tints('#FFFFFF', '#E4FFD0', '#D8F4D8'), lean: 0.5 }],
+  [K.broadleaf, { in: { jungle: 0.12, swamp: 0.02 }, drift: [18, 0.05], size: [0.7, 1.4], tint: tints('#FFFFFF', '#E2FFC8') }],
+  [K.bush, { in: { forest: 0.011, jungle: 0.012, plains: 0.0045, meadow: 0.004, taiga: 0.007, swamp: 0.008, savanna: 0.006, snow: 0.004 }, size: [0.7, 1.5], tint: tints('#FFFFFF', '#E6F5C0', '#CFEBC8'), cap: 0, sink: 0.08 }],
+  [K.rosebush, { in: { meadow: 0.005, plains: 0.0022, forest: 0.0022, jungle: 0.004 }, size: [0.7, 1.3], tint: tints('#FF9EC4', '#FFFFFF', '#FFC46B', '#FF7D8E'), sink: 0.08 }],
+  [K.sapling, { in: { forest: 0.005, plains: 0.0012, meadow: 0.0015, taiga: 0.0015, jungle: 0.003 }, size: [0.7, 1.3], tint: tints('#FFFFFF', '#F2FFC0') }],
+  [K.clover, { in: { forest: 0.05, meadow: 0.04, plains: 0.035, jungle: 0.03 }, drift: [12, 0.1], size: [0.8, 1.4], tint: tints('#FFFFFF', '#E8FFE0'), lean: 1 }],
+  [K.litter, { in: { forest: 0.2, jungle: 0.1, taiga: 0.09, swamp: 0.1 }, drift: [9, -0.15], size: [0.8, 1.5], tint: tints('#D98A3C', '#C46A34', '#E2B24C', '#A9743F'), lean: 1 }],
+  [K.toadstool, { in: { forest: 0.012, taiga: 0.01, swamp: 0.004 }, drift: [20, 0.1], size: [0.7, 1.5], tint: tints('#E8402F', '#F05A35') }],
+  [K.browncap, { in: { forest: 0.018, taiga: 0.01, swamp: 0.02, jungle: 0.012 }, drift: [14, 0.1], size: [0.7, 1.3], tint: tints('#C98F5C', '#E0C09A', '#B8794A') }],
+  [K.log, { in: { forest: 0.0016, taiga: 0.0012, swamp: 0.0016, jungle: 0.0012 }, size: [0.8, 1.25], tint: tints('#FFFFFF', '#E8DCCB'), lean: 1, cap: 0.9, sink: 0.05, flat: 0.93 }],
+  [K.stump, { in: { forest: 0.0012, taiga: 0.001, plains: 0.0002 }, size: [0.8, 1.3], tint: tints('#FFFFFF'), cap: 0.7, sink: 0.05, flat: 0.9 }],
+  [K.boulderA, { in: { taiga: 0.0036, snow: 0.0032, plains: 0.0013, meadow: 0.0012, forest: 0.0022, swamp: 0.0012, jungle: 0.0016, savanna: 0.0018, desert: 0.0016, mesa: 0.004 }, rocky: 1, size: [0.45, 1.5], cap: 1 }],
+  [K.boulderB, { in: { taiga: 0.0036, snow: 0.0032, plains: 0.0013, meadow: 0.0012, forest: 0.0022, swamp: 0.0012, jungle: 0.0016, savanna: 0.0018, desert: 0.0012, mesa: 0.004 }, rocky: 1, size: [0.4, 1.3], cap: 1 }],
+  [K.slab, { in: { desert: 0.0016, mesa: 0.005, savanna: 0.001, snow: 0.001, taiga: 0.001 }, rocky: 0.5, size: [0.6, 1.5], lean: 1, cap: 0.7, sink: 0.12 }],
+  [K.pebbles, { in: { taiga: 0.014, snow: 0.012, plains: 0.007, meadow: 0.006, forest: 0.009, swamp: 0.008, jungle: 0.007, savanna: 0.012, desert: 0.022, mesa: 0.04 }, rocky: 0.6, size: [0.7, 1.5], lean: 1, cap: 0.6 }],
+  [K.barrel, { in: { desert: 0.006, mesa: 0.002 }, drift: [20, -0.3], size: [0.6, 1.3], tint: tints('#FFFFFF', '#F4FFD8'), sink: 0.05 }],
+  [K.pricklypear, { in: { desert: 0.004, mesa: 0.0016, savanna: 0.001 }, size: [0.8, 1.4], tint: tints('#FFFFFF', '#EAFFF0'), sink: 0.03 }],
+  [K.dryshrub, { in: { desert: 0.013, mesa: 0.012, savanna: 0.006 }, size: [0.7, 1.5], tint: tints('#FFFFFF', '#F2DFC0', '#D8C0A0') }],
+  [K.bones, { in: { desert: 0.00035, mesa: 0.0002 }, size: [0.9, 1.4], tint: tints('#FFFFFF'), lean: 1, flat: 0.94 }],
+].map(([k, r]) => ({ k, size: [1, 1], tint: tints('#FFFFFF'), lean: 0, sink: 0, cap: 0, flat: 0.72, rocky: 0, ...r, in: BIOME_NAMES.map((n) => r.in[n] ?? 0) }));
+
+/** The stone's own colour by biome: warm grey, sandstone in the dry lands, cold blue-grey in the snow. */
+const STONE_TINT = BIOME_NAMES.map((n) => linear({ desert: '#E2BE8C', mesa: '#D08A5C', savanna: '#CDB08A', snow: '#B4BCC8', taiga: '#B5B8B4' }[n] ?? '#BDB8AC'));
+
+/** A scratch list that grows; one a worker. */
+let buf = new Float32Array(PROP_STRIDE * 1024);
+let kinds = new Uint8Array(1024);
+let count = 0;
+function put(k, x, y, z, scale, yaw, nx, nz, seed, tint, cap) {
+  if (count === kinds.length) {
+    const b = new Float32Array(buf.length * 2); b.set(buf); buf = b;
+    const n = new Uint8Array(kinds.length * 2); n.set(kinds); kinds = n;
+  }
+  kinds[count] = k;
+  const o = count * PROP_STRIDE;
+  buf[o] = x; buf[o + 1] = y; buf[o + 2] = z; buf[o + 3] = scale;
+  buf[o + 4] = yaw; buf[o + 5] = nx; buf[o + 6] = nz; buf[o + 7] = seed;
+  buf[o + 8] = tint[0]; buf[o + 9] = tint[1]; buf[o + 10] = tint[2]; buf[o + 11] = cap;
+  count++;
+}
+
+/** The scratch list as one array grouped by kind, and where each kind starts in it (in things, one past the last at the end). */
+function packed() {
+  const starts = new Uint32Array(COVER_KINDS.length + 1);
+  for (let i = 0; i < count; i++) starts[kinds[i] + 1]++;
+  for (let k = 0; k < COVER_KINDS.length; k++) starts[k + 1] += starts[k];
+  const at = starts.slice(), data = new Float32Array(count * PROP_STRIDE);
+  for (let i = 0; i < count; i++) data.set(buf.subarray(i * PROP_STRIDE, (i + 1) * PROP_STRIDE), at[kinds[i]]++ * PROP_STRIDE);
+  return { data, starts };
+}
+
+/**
+ * @param {object} p `tile` is coverTile's answer (its height, shape and the worker-side `site`: each column's biome
+ *   shares, normal y and clearance); `trees` the chunk's standing trees; `cacti` its saguaros (world/cactusSpots.js).
+ */
+export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cacti }) {
+  count = 0;
+  const { site, height, shape } = tile;
+  const biomes = BIOME_NAMES.length;
+  const groundAt = (lx, lz) => {
+    const x0 = Math.floor(lx - 0.5), z0 = Math.floor(lz - 0.5), u = lx - 0.5 - x0, v = lz - 0.5 - z0;
+    return (1 - v) * ((1 - u) * columnHeight(columns, x0, z0) + u * columnHeight(columns, x0 + 1, z0)) + v * ((1 - u) * columnHeight(columns, x0, z0 + 1) + u * columnHeight(columns, x0 + 1, z0 + 1));
+  };
+  for (const c of cacti) {
+    const seed = hash01(cx * CHUNK_SIZE + c.x, cz * CHUNK_SIZE + c.z, 210);
+    put(K.saguaro, cx * CHUNK_SIZE + c.x + 0.5, height[c.z * CHUNK_SIZE + c.x] - 0.06, cz * CHUNK_SIZE + c.z + 0.5, c.cells / 2.5, seed * 6.283, 0, 0, seed, linear('#FFFFFF'), 0);
+  }
+  for (let z = 0; z < CHUNK_SIZE; z++) {
+    for (let x = 0; x < CHUNK_SIZE; x++) {
+      const i = z * CHUNK_SIZE + x;
+      const wx = cx * CHUNK_SIZE + x, wz = cz * CHUNK_SIZE + z;
+      const h = height[i], ny = site.ny[i];
+      const nx = shape[i * 4] / 127.5 - 1, nz = shape[i * 4 + 1] / 127.5 - 1;
+      if (site.clear[i] <= 0.6) continue;
+      const wet = h < SEA_LEVEL + 0.35;
+      if (!wet && !site.whole[i]) continue;
+      let roll = 0;
+      const next = () => hash01(wx, wz, 300 + roll++);
+      const spot = (k, r, tint, sizeK = 1) => {
+        const u = x + next(), v = z + next(), s = next();
+        put(k, cx * CHUNK_SIZE + u, groundAt(u, v) - r.sink, cz * CHUNK_SIZE + v, (r.size[0] + (r.size[1] - r.size[0]) * s * s) * sizeK, next() * 6.2831853, nx * r.lean, nz * r.lean, next(), tint, r.cap);
+      };
+      if (wet) { waterside(wx, wz, h, cx, cz, x, z, noise2D, groundAt, site, i, blocks); continue; }
+      const beach = 1 - smoothstep(SEA_LEVEL + 1.6, SEA_LEVEL + 3, h);
+      if (beach > 0) shore(wx, wz, h, beach, cx, cz, x, z, groundAt);
+      if (beach > 0.5) continue;
+      for (let r = 0; r < RULES.length; r++) {
+        const rule = RULES[r];
+        if (ny < rule.flat) { roll += 8; continue; }
+        let p = 0;
+        for (let b = 0; b < biomes; b++) { const w = site.shares[i * biomes + b]; if (w > 0) p += w * rule.in[b]; }
+        if (p <= 0) continue;
+        if (rule.drift) {
+          const f = noise2D(wx / rule.drift[0] + r * 37.7, wz / rule.drift[0] - r * 19.3) * 0.75 + noise2D(wx / 5.5 - r * 11.1, wz / 5.5 + r * 7.7) * 0.25;
+          p *= smoothstep(rule.drift[1], rule.drift[1] + 0.3, f);
+        }
+        // Stones break out where the land is steep.
+        if (rule.rocky) p *= 1 + rule.rocky * 7 * smoothstep(0.06, 0.3, 1 - ny);
+        if (p <= 0) continue;
+        const own = hash01(wx, wz, 60 + r);
+        let n = Math.floor(p) + (own < p - Math.floor(p) ? 1 : 0);
+        if (n === 0) continue;
+        roll = r * 40;
+        if (trees && nearTree(trees, wx + 0.5, wz + 0.5, rule.k)) continue;
+        while (n-- > 0) {
+          const stone = rule.rocky > 0;
+          const tint = stone ? stoneTint(site.shares, i) : rule.tint[Math.floor(next() * rule.tint.length) % rule.tint.length];
+          spot(rule.k, rule, tint);
+          // A boulder has its broken pieces about it.
+          if ((rule.k === K.boulderA || rule.k === K.boulderB) && next() < 0.7) spot(K.pebbles, { ...rule, size: [0.9, 1.6], sink: 0 }, tint);
+          if (rule.k === K.boulderA && next() < 0.45) spot(K.boulderB, { ...rule, size: [0.3, 0.7] }, tint);
+        }
+      }
+    }
+  }
+  return packed();
+}
+
+const stone = [0, 0, 0];
+function stoneTint(shares, i) {
+  stone[0] = stone[1] = stone[2] = 0;
+  for (let b = 0; b < STONE_TINT.length; b++) for (let k = 0; k < 3; k++) stone[k] += shares[i * STONE_TINT.length + b] * STONE_TINT[b][k];
+  return stone;
+}
+
+/** Whether a tree's trunk stands within arm's reach (a stone or a bush through a trunk reads as a fault; a flower does not). */
+function nearTree(trees, x, z, k) {
+  const room = COVER_KINDS[k].casts ? 1.5 : 0.45;
+  for (let t = 0; t < trees.length; t += 5) if (Math.abs(trees[t] - x) < room && Math.abs(trees[t + 2] - z) < room) return true;
+  return false;
+}
+
+const SWAMP = BIOME_NAMES.indexOf('swamp');
+const WHITE = linear('#FFFFFF');
+const REED = tints('#FFFFFF', '#F2F4C8'), SHELL = tints('#FFFFFF', '#FFE0D0', '#FFD6E2'), DRIFT = tints('#FFFFFF', '#EADFD0');
+
+/** Above the tide line: shells, driftwood, a few stones. */
+function shore(wx, wz, h, beach, cx, cz, x, z, groundAt) {
+  const at = (k, p, salt, lo, hi, tint) => {
+    if (hash01(wx, wz, salt) >= p * beach) return;
+    const u = x + hash01(wx, wz, salt + 1), v = z + hash01(wx, wz, salt + 2), s = hash01(wx, wz, salt + 3);
+    put(k, cx * CHUNK_SIZE + u, groundAt(u, v), cz * CHUNK_SIZE + v, lo + (hi - lo) * s, hash01(wx, wz, salt + 4) * 6.283, 0, 0, hash01(wx, wz, salt + 5), tint[Math.floor(hash01(wx, wz, salt + 6) * tint.length)], 0.3);
+  };
+  at(K.shells, 0.035, 810, 0.8, 1.6, SHELL);
+  at(K.driftwood, 0.0035, 820, 0.7, 1.4, DRIFT);
+  at(K.pebbles, 0.02, 830, 0.7, 1.3, STONE_TINT);
+}
+
+/** In the shallows: reed beds at the edge, lily pads on water a metre or two deep, each in its own patches. */
+function waterside(wx, wz, h, cx, cz, x, z, noise2D, groundAt, site, i, blocks) {
+  const u = x + hash01(wx, wz, 840), v = z + hash01(wx, wz, 841), s = hash01(wx, wz, 842);
+  const depth = SEA_LEVEL - h;
+  const lush = 1 - Math.min(1, site.dry[i] * 1.2);
+  if (depth < 0.75 && site.ny[i] > 0.75) {
+    const bed = smoothstep(0.05, 0.4, noise2D(wx / 21 + 9.1, wz / 21 - 4.4));
+    if (hash01(wx, wz, 843) < 0.5 * bed * lush) put(K.reeds, cx * CHUNK_SIZE + u, groundAt(u, v), cz * CHUNK_SIZE + v, 0.8 + 0.6 * s, s * 40, 0, 0, s, REED[s < 0.5 ? 0 : 1], 0);
+  } else if (depth > 0.8 && depth < 3.2 && blocks[voxelIndex(x, SEA_LEVEL, z)] === 9) {
+    // Still water: a river's, or a swamp's own shore.
+    const calm = Math.max(computeHeight(noise2D, wx, wz).river.strength, site.shares[i * BIOME_NAMES.length + SWAMP]) * smoothstep(0.2, 0.5, noise2D(wx / 17 - 3.7, wz / 17 + 8.8));
+    if (hash01(wx, wz, 844) < 0.16 * calm * lush) put(K.lilypads, cx * CHUNK_SIZE + u, SEA_LEVEL, cz * CHUNK_SIZE + v, 0.8 + 0.7 * s, s * 40, 0, 0, s, WHITE, 0);
+  }
+}
