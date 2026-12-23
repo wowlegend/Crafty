@@ -1,7 +1,7 @@
 /**
  * mobArchetypes.ts — per-type combat behaviour, so ten silhouettes stop playing identically (STATUS §E3).
  *
- * THE GAP. `ai.worker.js` branches on `type === 'skeleton'` (archery) and `type === 'spider'` (leap); every
+ * THE GAP. `ai.worker.ts` branches on `type === 'skeleton'` (archery) and `type === 'spider'` (leap); every
  * other hostile falls through to one beeline-and-bonk arm. Of the seven hostiles in `MOB_TYPES`, **five**
  * — zombie, skitterling, duskhound, moss_brute, emberhusk — are behaviourally the same creature wearing
  * different meshes. STATUS §D2 put it exactly right: *the moss-brute looks like a tank and plays like a
@@ -10,7 +10,7 @@
  * (STATUS §E3 said all ten share ONE tree. Verified against live code: there are THREE arms, and D2's
  * "3 AI brains" was the accurate line. The registry entry is corrected rather than repeated.)
  *
- * WHAT THIS IS. A data table, not a new behaviour tree. Every value here is a lever `ai.worker.js` ALREADY
+ * WHAT THIS IS. A data table, not a new behaviour tree. Every value here is a lever `ai.worker.ts` ALREADY
  * reads — aggro radius, the de-aggro leash multiplier, melee reach, attack cooldown, vertical reach — moved
  * from module-scope constants to a per-type lookup. That keeps the change small and auditable, and it makes
  * the next archetype a table entry rather than another `else if`.
@@ -47,7 +47,7 @@ export interface Archetype {
   readonly movement: Movement;
 }
 
-/** Exactly the constants `ai.worker.js` used before this table existed. Changing one re-tunes every mob. */
+/** Exactly the constants `ai.worker.ts` used before this table existed. Changing one re-tunes every mob. */
 export const DEFAULT_ARCHETYPE: Archetype = Object.freeze({
   aggroRange: 20,
   leashMult: 1.5, // de-aggro past aggroRange * leashMult

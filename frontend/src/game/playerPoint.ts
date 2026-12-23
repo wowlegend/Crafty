@@ -5,13 +5,14 @@
 // heldPose), and a magnet pulling orbs to the camera, or a playerPosition there, would be 4.5 m off the player. The
 // Player loop writes the body's steady eye here once a frame; the readers take it, and the camera only while it is
 // unset: capture and a lookbook pose clear it, so those keep their camera-placed world (render/lookbookSeam.js).
-import { steadyEye } from '../combat/swingOrigin.js';
+import type { Point } from '../types/place.ts';
+import { steadyEye } from '../combat/swingOrigin.ts';
 
 const point = { x: 0, y: 0, z: 0 };
 let set = false;
 
-/** Write the frame's point from the body's translation `body` ({x, y, z}). */
-export function setPlayerPoint(body) {
+/** Write the frame's point from the body's translation. */
+export function setPlayerPoint(body: Point) {
   steadyEye(body, point);
   set = true;
 }
@@ -22,6 +23,6 @@ export function clearPlayerPoint() {
 }
 
 /** The player's point, or `fallback` (the camera's position) while none is set. Read it, never keep it: it moves. */
-export function playerPoint(fallback) {
+export function playerPoint(fallback: Readonly<Point>): Readonly<Point> {
   return set ? point : fallback;
 }

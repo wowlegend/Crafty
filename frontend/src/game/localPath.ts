@@ -5,7 +5,7 @@
 // enclosure — the mob walked straight at the player and rose onto the wall top. A player-built wall stopped
 // nothing that was not already pathing around it.
 //
-// Two rules, pure so they are testable outside the worker (workers/ai.worker.js imports them):
+// Two rules, pure so they are testable outside the worker (workers/ai.worker.ts imports them):
 //  - findLocalPath: the local A*, which now returns the path to the reached cell NEAREST the goal when the goal
 //    itself is unreachable, so a blocked mob goes to the wall face rather than beelining at it;
 //  - clampMove: a move may not enter a cell more than STEP_UP above the one it leaves (the same rule A* uses);
