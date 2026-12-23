@@ -52,10 +52,10 @@ export async function loadVillageModels(load = loadPlace) {
 }
 
 // The fire's sheets of flame about its middle: [x, z, metres across, metres high, how bright].
-const FLAMES = [[0, 0, 1.75, 2.55, 0.9], [0.3, 0.16, 1.15, 1.6, 0.75], [-0.32, 0.1, 1.1, 1.75, 0.75], [0.04, -0.34, 1.2, 1.5, 0.7], [-0.1, 0.36, 0.95, 1.15, 0.7], [0.42, -0.14, 0.8, 1.05, 0.65]];
+const FLAMES = [[0, 0, 1.7, 2.2, 0.9], [0.26, 0.14, 1.15, 1.45, 0.75], [-0.28, 0.1, 1.1, 1.55, 0.75], [0.04, -0.3, 1.2, 1.35, 0.7], [-0.1, 0.3, 0.95, 1.05, 0.7], [0.36, -0.12, 0.8, 0.95, 0.65]];
 /** They as one geometry: a quad each (render/hearthFireNode.js flameMaterial). */
 function flameGeometry() {
-  const g = puffGeometry(FLAMES.map(([x, z]) => ({ p: new THREE.Vector3(HUB_FIRE.x + x, PAD_TOP + 0.3, HUB_FIRE.z + z), size: 1 })), 1);
+  const g = puffGeometry(FLAMES.map(([x, z]) => ({ p: new THREE.Vector3(HUB_FIRE.x + x, PAD_TOP + 0.24, HUB_FIRE.z + z), size: 1 })), 1);
   FLAMES.forEach(([, , wide, high, bright], i) => g.getAttribute('aPuff').array.set([i * 0.37, wide, high, bright], i * 4));
   return g;
 }

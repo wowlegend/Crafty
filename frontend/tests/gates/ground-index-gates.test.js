@@ -219,6 +219,9 @@ describe('when the ground changes', () => {
   });
 
   it('an aggro mob\'s two grids are the ones the rays build', () => {
+    // An overhang among them: a floor under a roof is what makes the two grids differ, and level village ground has none.
+    const roof = Math.floor(g.index.topAt(5.4, 5.4)) + 3;
+    for (let x = 2; x < 9; x++) for (let z = 2; z < 9; z++) g.edit(x, roof, z, 3);
     const top = raycastTop(RAPIER, g.world), floor = raycastFloor(RAPIER, g.world);
     let cells = 0;
     for (let i = 0; i < 60; i++) {

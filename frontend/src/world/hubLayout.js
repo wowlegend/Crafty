@@ -11,7 +11,7 @@
 // cuts a stone terrace under each of HUB_BUILDINGS and eases the land from all of them.
 
 /** The square's middle and the fire's place (world/homeAnchor.js HEARTH_BRAZIER is the same point). */
-export const HUB_FIRE = Object.freeze({ x: 0.5, z: -3.4 });
+export const HUB_FIRE = Object.freeze({ x: 0.5, z: -3.9 });
 
 /** The yaw that turns a front at (x, z) to look at (tx, tz). */
 const facing = (x, z, tx = 0.5, tz = 0.5) => Math.atan2(tx - x, tz - z);

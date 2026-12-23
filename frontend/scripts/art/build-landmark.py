@@ -465,7 +465,7 @@ def tree(k, at, h, lean=0.0):
         a = i * 2.4
         q = h * (0.0 if i == 0 else 0.24)
         s = h * (0.27 if i == 0 else 0.16 + 0.07 * rnd(i, h))
-        k.foliage((x + lean + math.cos(a) * q, y + math.sin(a) * q, z + h * (0.86 if i == 0 else 0.6 + 0.14 * rnd(i, 3, h))), s, LEAF, s * 0.36, squash=(1.08, 1.08, 0.86), seed=i)
+        k.foliage((x + lean + math.cos(a) * q, y + math.sin(a) * q, z + h * (0.86 if i == 0 else 0.6 + 0.14 * rnd(i, 3, h))), s, LEAF, s * 0.4, squash=(1.08, 1.08, 0.86), thick=2.1, seed=i)
 
 
 def mask(k, w, h):

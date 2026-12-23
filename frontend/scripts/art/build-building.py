@@ -835,12 +835,15 @@ def hearth(k):
             path = [(c * r, s * r, z) for r, z in ((1.62, -0.4), (1.78, 0.5), (1.92, 1.3), (1.82, 2.1), (1.45, 2.9), (0.98, 3.55), (0.62, 3.95))]
             k.tube(path, [(0.30, 0.42), (0.28, 0.40), (0.25, 0.35), (0.22, 0.29), (0.17, 0.22), (0.11, 0.14), (0.05, 0.06)], pale, profile=blade)
     k.sculpt(horns, 0.06, 1500, pale, wear=0.025, wear_size=0.5, soften=1)
+    # A player wakes four metres from it: low enough to see the lodge over.
+    for p in k.parts:
+        p.V = p.V * 0.8
 
 
 def plaza(k):
     """The square's paving: rings of worn flagstone about the fire (at the origin), mossed joints, a kerb where it meets
-    the grass. The square is 15 m across; its middle lies 3.9 m before the fire (-Y here is south)."""
-    cx, cy, half = 0.0, -3.9, 7.55
+    the grass. The square is 15 m across; its middle lies 4.4 m before the fire (-Y here is south)."""
+    cx, cy, half = 0.0, -4.4, 7.55
 
     def inside(x, y, m=0.0):
         dx, dy = abs(x - cx), abs(y - cy)

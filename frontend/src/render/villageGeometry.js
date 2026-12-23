@@ -144,10 +144,10 @@ export function villageWalls(ground, top) {
   }
   // The fire: a ring of stone to the knee, and its three horns.
   const c = new THREE.Vector3(HUB_FIRE.x, top, HUB_FIRE.z);
-  for (let i = 0; i < 4; i++) out.push({ p: c.clone().setY(top + 0.15), q: new THREE.Quaternion().setFromAxisAngle(Y, (i * Math.PI) / 4), half: [1.6, 0.42, 0.68] });
+  for (let i = 0; i < 4; i++) out.push({ p: c.clone().setY(top + 0.15), q: new THREE.Quaternion().setFromAxisAngle(Y, (i * Math.PI) / 4), half: [1.3, 0.36, 0.55] });
   for (let i = 0; i < 3; i++) {
     const a = Math.PI / 2 + (i * 2 * Math.PI) / 3;
-    out.push({ p: new THREE.Vector3(c.x + Math.cos(a) * 1.78, top + 1.0, c.z - Math.sin(a) * 1.78), q: new THREE.Quaternion(), half: [0.3, 1.3, 0.3] });
+    out.push({ p: new THREE.Vector3(c.x + Math.cos(a) * 1.42, top + 0.8, c.z - Math.sin(a) * 1.42), q: new THREE.Quaternion(), half: [0.26, 1.05, 0.26] });
   }
   return out;
 }
