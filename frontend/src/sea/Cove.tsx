@@ -14,35 +14,36 @@ import { palmSpots, seaToWorld } from './pirateSea.js';
 import { buildDock, dockEnd, dockSolids, dockStand, LAMPS, PILES } from './dock.ts';
 import { buildPalm } from './palm.ts';
 
-/** Palms further off than this are the far islands' own (FarIsles.jsx). */
-const PALMS_M = 260;
-const SWAYS_M = 90;
+/** Past this the haze has them. */
+const PALMS_M = 700;
+/** Nearer than this a palm has every leaflet, and sways. */
+const CLOSE_M = 60;
 
 interface Palm { x: number; y: number; z: number; scale: number; yaw: number }
 
 function Palms({ spots }: { spots: readonly Palm[] }) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
+  const meshes = [useRef<THREE.InstancedMesh>(null), useRef<THREE.InstancedMesh>(null)];
   const camera = useThree((s) => s.camera);
-  const { geometry, material } = useMemo(() => ({ geometry: buildPalm(), material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide, emissive: '#1E3A10', emissiveIntensity: 0.12 }) }), []);
-  useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
+  const { shapes, material } = useMemo(() => ({ shapes: [buildPalm(), buildPalm(true)], material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide, emissive: '#1E3A10', emissiveIntensity: 0.12 }) }), []);
+  useEffect(() => () => { shapes.forEach((g) => g.dispose()); material.dispose(); }, [shapes, material]);
   const t = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'ZXY'), p: new THREE.Vector3(), s: new THREE.Vector3() }), []);
   useFrame(() => {
-    const it = mesh.current;
-    if (!it) return;
-    const now = worldNow() / 1000;
-    let n = 0;
+    const now = worldNow() / 1000, n = [0, 0];
     for (const p of spots) {
-      const off = Math.hypot(p.x - camera.position.x, p.z - camera.position.z);
-      if (off > PALMS_M) continue;
-      const k = off < SWAYS_M ? 1 : 0;
-      t.e.set(k * 0.022 * Math.sin(now * 0.9 + p.x * 0.13), p.yaw, k * 0.028 * Math.sin(now * 0.7 + p.z * 0.11 + 1));
-      it.setMatrixAt(n++, t.m.compose(t.p.set(p.x, p.y - 0.15, p.z), t.q.setFromEuler(t.e), t.s.setScalar(p.scale)));
+      const off = Math.hypot(p.x - camera.position.x, p.z - camera.position.z), k = off < CLOSE_M ? 0 : 1, it = meshes[k].current;
+      if (off > PALMS_M || !it) continue;
+      const sway = k === 0 ? 1 : 0;
+      t.e.set(sway * 0.022 * Math.sin(now * 0.9 + p.x * 0.13), p.yaw, sway * 0.028 * Math.sin(now * 0.7 + p.z * 0.11 + 1));
+      it.setMatrixAt(n[k]++, t.m.compose(t.p.set(p.x, p.y - 0.15, p.z), t.q.setFromEuler(t.e), t.s.setScalar(p.scale)));
     }
-    it.count = n;
-    it.visible = n > 0;
-    it.instanceMatrix.needsUpdate = true;
+    meshes.forEach(({ current: it }, k) => {
+      if (!it) return;
+      it.count = n[k];
+      it.visible = n[k] > 0;
+      if (it.visible) it.instanceMatrix.needsUpdate = true;
+    });
   });
-  return <instancedMesh ref={mesh} args={[geometry, material, spots.length]} frustumCulled={false} castShadow receiveShadow />;
+  return <>{shapes.map((g, k) => <instancedMesh key={k} ref={meshes[k]} args={[g, material, spots.length]} frustumCulled={false} castShadow={k === 0} receiveShadow />)}</>;
 }
 
 function Dock() {

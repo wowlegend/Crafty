@@ -45,6 +45,7 @@ const rider = { on: false, steering: false, at: { x: 0, y: 0, z: 0, grounded: tr
 let known: unknown; // the store's record as last read or written here
 let world: unknown = null; // the world she was last put in
 let savedAt = 0;
+let drifting = false;
 let creakAt = 0;
 let bumpAt = -Infinity;
 const heard = { jump: false, dodge: false };
@@ -183,6 +184,10 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
     turn.setFromEuler(_e.set(hull.pitch, hull.yaw, hull.roll));
     dress(dt, keys, s.isDay === false);
     stepGun(dt, camera, rider.steering && live);
+    // Where she drifts to with nobody at the wheel is kept too, and once more when she has come to rest.
+    const under = Math.hypot(hull.vx, hull.vz) > 0.25;
+    if (leadsWorld() && (under ? worldNow() - savedAt > SAVE_MS : drifting)) save();
+    drifting = under;
     if (rider.on) {
       camera.rotation.order = 'YXZ';
       camera.rotation.y += hull.yaw - yaw; // the deck turns, and the sailor's head with it
@@ -194,7 +199,6 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
     keepAstern(camera, dt, !!keys && Object.values(keys).some(Boolean));
     const v = Math.hypot(hull.vx, hull.vz);
     Object.assign(travelPose, { mode: 'sail', speed: v, heading: hull.yaw, path: 0, bank: 0, vx: hull.vx, vz: hull.vz });
-    if (worldNow() - savedAt > SAVE_MS && v > 0.5) save();
   }
   if (rider.on && body) {
     const was = rider.put;

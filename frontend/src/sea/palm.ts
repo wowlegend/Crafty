@@ -7,13 +7,14 @@ export const PALM_H = 7.6;
 /** The trunk's middle at a share `t` of its height: it leans out, then rights itself. */
 const trunkAt = (t: number, out: THREE.Vector3) => out.set(1.5 * Math.pow(t, 1.7), PALM_H * t, 0.25 * Math.sin(t * 2.6));
 
-export function buildPalm() {
+/** `far`: the palm as it looks past a stone's throw, a twelfth of the triangles: a plain trunk, and each frond one long blade. */
+export function buildPalm(far = false) {
   const pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [];
   const c = new THREE.Color(), n = new THREE.Vector3(), p = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
   const put = (v: THREE.Vector3, w: THREE.Vector3, k: THREE.Color) => { pos.push(v.x, v.y, v.z); nor.push(w.x, w.y, w.z); col.push(k.r, k.g, k.b); return pos.length / 3 - 1; };
 
   // The trunk: every ring flares a little at its top, where a frond once stood.
-  const RINGS = 26, SIDES = 9;
+  const RINGS = far ? 3 : 15, SIDES = far ? 4 : 7;
   for (let i = 0; i <= RINGS * 2; i++) {
     const step = Math.floor(i / 2), lip = i % 2, t = Math.min(1, (step + (lip ? 0.94 : 0)) / RINGS);
     trunkAt(t, p);
@@ -28,15 +29,15 @@ export function buildPalm() {
   }
   const crown = trunkAt(1, new THREE.Vector3());
   // Nuts under the crown.
-  for (let i = 0; i < 6; i++) {
-    const g = new THREE.IcosahedronGeometry(0.15, 1), u = i * 1.05 + 0.4, at = g.getAttribute('position');
+  for (let i = 0; i < (far ? 0 : 6); i++) {
+    const g = new THREE.IcosahedronGeometry(0.16, 0), u = i * 1.05 + 0.4, at = g.getAttribute('position');
     const base = pos.length / 3;
     c.set(i % 2 ? '#8A6A2E' : '#6E8A34');
     for (let k = 0; k < at.count; k++) { a.fromBufferAttribute(at, k); n.copy(a).normalize(); put(a.add(b.set(crown.x + Math.cos(u) * 0.27, crown.y - 0.22 - 0.09 * (i % 3), crown.z + Math.sin(u) * 0.27)), n, c); }
     for (let k = 0; k < at.count; k++) idx.push(base + k);
   }
   // Fronds.
-  const FRONDS = 15, LEAVES = 17, side = new THREE.Vector3(), run = new THREE.Vector3(), up = new THREE.Vector3(), tip = new THREE.Vector3();
+  const FRONDS = 13, LEAVES = 14, side = new THREE.Vector3(), run = new THREE.Vector3(), up = new THREE.Vector3(), tip = new THREE.Vector3();
   const green = new THREE.Color(), pale = new THREE.Color();
   for (let f = 0; f < FRONDS; f++) {
     const dead = f >= FRONDS - 2, u = f * 2.39996 + 0.3 * luck(f, 4), rise = dead ? -0.75 : 1.0 - 1.25 * (f / FRONDS) + 0.15 * luck(f, 5), long = dead ? 2.4 : 3.5 + 0.7 * luck(f, 6), droop = dead ? 0.6 : 1.5 + 0.5 * luck(f, 7);
@@ -44,6 +45,16 @@ export function buildPalm() {
     side.set(-Math.sin(u), 0, Math.cos(u));
     green.set(dead ? '#9A7A3C' : ['#4E9A2E', '#5FAE36', '#3F8A34', '#6DB63C'][f % 4]).multiplyScalar(0.85 + 0.3 * luck(f, 8));
     pale.copy(green).lerp(c.set(dead ? '#C9A35C' : '#C6E268'), 0.55);
+    if (far) {
+      // One blade, bent twice, folded along its rib.
+      for (let i = 0; i <= 3; i++) {
+        const t = i / 3, w = 0.62 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.88)) + 0.04;
+        at(t, p);
+        for (const h of [-1, 0, 1]) { a.copy(p).addScaledVector(side, h * w); a.y -= Math.abs(h) * w * 0.42; put(a, n.set(side.x * h * 0.5, 1, side.z * h * 0.5).normalize(), h ? pale : green); }
+        if (i) { const q = pos.length / 3; idx.push(q - 6, q - 5, q - 3, q - 5, q - 2, q - 3, q - 5, q - 4, q - 2, q - 4, q - 1, q - 2); }
+      }
+      continue;
+    }
     // The rib.
     for (let i = 0; i <= 8; i++) {
       at(i / 8, p);
