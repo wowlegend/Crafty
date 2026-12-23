@@ -228,7 +228,8 @@ export function createWorldSync({ host, send, friends }: { host: boolean; send: 
   });
 
   const offs = [store.subscribe(heard)];
-  if (host) for (const n of SHARED_MOMENTS) offs.push(on(EVENTS[n], (...a) => tell({ t: 'moment', n, a })));
+  // The bus always hands four arguments over, whatever a moment carries, and JSON would make a null of each empty one.
+  if (host) for (const n of SHARED_MOMENTS) offs.push(on(EVENTS[n], (...a) => tell({ t: 'moment', n, a: a.filter((v) => v !== undefined) })));
 
   if (host) net.tell = (k, y) => tell({ t: 'notice', k, y });
 
