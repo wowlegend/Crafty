@@ -12,15 +12,65 @@
 // CCW-from-outside on all six faces because `Terrain.jsx` renders `FrontSide` — a CW face is invisible,
 // which is how the terrain once went see-through.
 import { cornerAO } from './vertexAO.js';
-import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex, columnIndex } from './chunkLayout.js';
+import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, voxelIndex } from './chunkLayout.js';
 
 // 32-bit: the key needs 26 bits (8 type + 2 dir + 8 AO + 8 biome). It was 16-bit while the key was only
 // type + dir, which is exactly why AO and biome could not be in it.
-const mask = new Uint32Array(4096);
+const mask = new Uint32Array(CHUNK_SIZE * CHUNK_HEIGHT);
 
 // A 1x1 face cell's four corners in (u, v) order (lo,lo) (hi,lo) (hi,hi) (lo,hi), as outward steps.
 const CORNER_SU = [-1, 1, 1, -1];
 const CORNER_SV = [-1, -1, 1, 1];
+
+// The four corner levels (2 bits each, corner k at 2k) of a face cell, by which of the 3x3 cells of the air layer round
+// it are solid: bit (dv + 1) * 3 + (du + 1) for the cell at (du, dv) from it. The ONE place a level is worked out, so
+// the merge key and the emitted corners cannot disagree.
+const AO_OF = Uint8Array.from({ length: 512 }, (_, around) => {
+  const solid = (du, dv) => (around >> ((dv + 1) * 3 + du + 1)) & 1;
+  let levels = 0;
+  for (let k = 0; k < 4; k++) {
+    const su = CORNER_SU[k], sv = CORNER_SV[k];
+    levels |= cornerAO(solid(su, 0), solid(0, sv), solid(su, sv)) << (k * 2);
+  }
+  return levels;
+});
+
+// OCCUPANCY, one bit a solid cell (not air, not water), so a slice's faces are one bit operation a row and a chunk of
+// smooth ground, which leaves this mesher a few cells or none, costs a scan of its blocks and no more. Three views of
+// the same cells, each with its sweep's u axis along the bits: rows of 16 along x and along z, and columns of 256 along y.
+const ALONG_X = new Uint16Array(CHUNK_HEIGHT * CHUNK_SIZE); // [y * 16 + z], bit x
+const ALONG_Z = new Uint16Array(CHUNK_HEIGHT * CHUNK_SIZE); // [y * 16 + x], bit z
+const COLUMN_WORDS = CHUNK_HEIGHT / 32;
+const ALONG_Y = new Uint32Array(CHUNK_AREA * COLUMN_WORDS); // [(z * 16 + x) * 8 + (y >> 5)], bit y & 31
+const WATER = 9;
+const WATER4 = 0x09090909;
+
+/** Fills the three views from `blocks`; the layers holding a solid cell are [solidFrom, solidTo). */
+let solidFrom = 0, solidTo = 0;
+function readOccupancy(blocks) {
+  // Only the layers the last chunk marked can hold a bit.
+  ALONG_X.fill(0, solidFrom * CHUNK_SIZE, solidTo * CHUNK_SIZE);
+  ALONG_Z.fill(0, solidFrom * CHUNK_SIZE, solidTo * CHUNK_SIZE);
+  if (solidTo > solidFrom) ALONG_Y.fill(0);
+  solidFrom = CHUNK_HEIGHT; solidTo = 0;
+  // Four cells of a row at a time: most of a chunk is air, or water in the sea.
+  const words = blocks.byteOffset % 4 === 0 ? new Uint32Array(blocks.buffer, blocks.byteOffset, blocks.length >> 2) : new Uint32Array(blocks.slice().buffer);
+  for (let w = 0; w < words.length; w++) {
+    const four = words[w];
+    if (four === 0 || four === WATER4) continue;
+    const at = w << 2, y = (at / CHUNK_AREA) | 0, z = (at >> 4) & 15;
+    for (let i = at; i < at + 4; i++) {
+      const b = blocks[i];
+      if (b === 0 || b === WATER) continue;
+      const x = i & 15;
+      ALONG_X[y * CHUNK_SIZE + z] |= 1 << x;
+      ALONG_Z[y * CHUNK_SIZE + x] |= 1 << z;
+      ALONG_Y[(z * CHUNK_SIZE + x) * COLUMN_WORDS + (y >> 5)] |= 1 << (y & 31);
+      if (y < solidFrom) solidFrom = y;
+      solidTo = y + 1;
+    }
+  }
+}
 
 // The vertices are written into scratch buffers that live as long as the worker and double when a chunk needs more,
 // so meshing a chunk allocates nothing per quad. The result is copied out at the exact length, because the worker
@@ -72,27 +122,44 @@ const NORMALS = [[1, 0, 0, -1, 0, 0], [0, 1, 0, 0, -1, 0], [0, 0, 1, 0, 0, -1]];
 // The key's slot (faceKey's k, in CORNER_SU / CORNER_SV order) of the corner at u end hiU and v end hiV, by hiU * 2 + hiV.
 const KEY_CORNER = [0, 3, 1, 2];
 
+/** Bits u - 1, u and u + 1 of a 16-bit row, as bits 0, 1 and 2. */
+const around16 = (row, u) => ((row << 1) >> u) & 7;
+/** The same of column `c` of ALONG_Y. */
+function around256(c, u) {
+  const base = c * COLUMN_WORDS, w = u >> 5, b = u & 31;
+  let bits = b === 0 ? (ALONG_Y[base + w] << 1) & 7 : (ALONG_Y[base + w] >>> (b - 1)) & 7;
+  if (b === 0 && w > 0) bits |= ALONG_Y[base + w - 1] >>> 31;
+  if (b === 31 && w + 1 < COLUMN_WORDS) bits |= (ALONG_Y[base + w + 1] & 1) << 2;
+  return bits;
+}
+
+/** Which of the 3x3 cells of layer `ad` of sweep axis `d` round in-plane (cu, cv) are solid: AO_OF's index. A cell
+ *  outside the chunk is air. */
+function solidAround(d, ad, cu, cv) {
+  if (d === 0) {
+    if (ad < 0 || ad >= CHUNK_SIZE) return 0;
+    const c = cv * CHUNK_SIZE + ad;
+    return (cv > 0 ? around256(c - CHUNK_SIZE, cu) : 0) | (around256(c, cu) << 3) | (cv < CHUNK_SIZE - 1 ? around256(c + CHUNK_SIZE, cu) << 6 : 0);
+  }
+  if (d === 1) {
+    if (ad < 0 || ad >= CHUNK_HEIGHT) return 0;
+    const r = ad * CHUNK_SIZE + cv;
+    return (cv > 0 ? around16(ALONG_Z[r - 1], cu) : 0) | (around16(ALONG_Z[r], cu) << 3) | (cv < CHUNK_SIZE - 1 ? around16(ALONG_Z[r + 1], cu) << 6 : 0);
+  }
+  if (ad < 0 || ad >= CHUNK_SIZE) return 0;
+  const r = cv * CHUNK_SIZE + ad;
+  return (cv > 0 ? around16(ALONG_X[r - CHUNK_SIZE], cu) : 0) | (around16(ALONG_X[r], cu) << 3) | (cv < CHUNK_HEIGHT - 1 ? around16(ALONG_X[r + CHUNK_SIZE], cu) << 6 : 0);
+}
+
+// The rows (or, sweeping x, column words) of the slice in hand that hold a face, each with its bits: what the greedy pass
+// walks, in the order the cells are emitted in (v, then u).
+const ROW_CV = new Int16Array(CHUNK_HEIGHT), ROW_U0 = new Int16Array(CHUNK_HEIGHT), ROW_BITS = new Int32Array(CHUNK_HEIGHT);
+
 export function generateMesh(cx, cz, blocks, biomeIds) {
   let quads = 0;
+  readOccupancy(blocks);
 
-  // Helper to read blocks safely with boundary culling
-  function getBlock(bx, by, bz) {
-    if (bx < 0 || bx >= CHUNK_SIZE || by < 0 || by >= CHUNK_HEIGHT || bz < 0 || bz >= CHUNK_SIZE) return 0;
-    return blocks[voxelIndex(bx, by, bz)];
-  }
-
-  // Is the voxel at in-plane (uc, vc) of the AIR layer `ad` on sweep axis `d` an AO occluder (opaque,
-  // non-water)? The ONE implementation both the merge key and the emitted corners read, so the key can
-  // never disagree with what is drawn.
-  function occluderAt(d, ad, uc, vc) {
-    let b;
-    if (d === 0) b = getBlock(ad, uc, vc);
-    else if (d === 1) b = getBlock(vc, ad, uc);
-    else b = getBlock(uc, vc, ad);
-    return b > 0 && b !== 9 ? 1 : 0;
-  }
-
-  // The greedy-merge KEY of one 1x1 face cell: `face` (blockType | dir << 8) plus the four corner AO
+  // The greedy-merge KEY of one 1x1 face cell: blockType | dir << 8, plus the four corner AO
   // levels and the biome of the face's OWN column. Everything that changes how a face looks has to be in
   // the key, or the merge smears it:
   //  - AO: with only type+dir in the key, a floor strip merged 16 cells deep beside a wall got one wall-side
@@ -102,22 +169,11 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
   //  - biome: one merged quad spanning a biome border took ONE tint, so borders snapped to quad rectangles
   //    and disagreed with the per-column grass blades on top (QUEUE R1.1). The old read took the column off
   //    corner c0, which for four of six directions lies OUTSIDE the quad.
-  // The face's column is the SOLID block's, which is inside the chunk by construction (the mask pass reads a layer
-  // outside the chunk as air, and a face needs a solid side).
-  function faceKey(d, q, cu, cv, face) {
-    const dirFlag = face >> 8;
-    const ad = dirFlag === 1 ? q + 1 : q;
-    let aoKey = 0;
-    for (let k = 0; k < 4; k++) {
-      const su = CORNER_SU[k], sv = CORNER_SV[k];
-      aoKey |= cornerAO(occluderAt(d, ad, cu + su, cv), occluderAt(d, ad, cu, cv + sv), occluderAt(d, ad, cu + su, cv + sv)) << (k * 2);
-    }
-    let bx, bz;
-    if (d === 1) { bx = cv; bz = cu; }
-    else if (d === 0) { bx = dirFlag === 1 ? q : q + 1; bz = cv; }
-    else { bx = cu; bz = dirFlag === 1 ? q : q + 1; }
-    const biome = biomeIds ? (biomeIds[columnIndex(bx, bz)] & 0xFF) : 0;
-    return face | (aoKey << 10) | (biome << 18);
+  // The face's column is the SOLID block's, which is inside the chunk by construction (a cell outside the chunk is air,
+  // and a face needs a solid side). `at` is that block's slot, `dirFlag` 1 for a face toward +d and 2 toward -d.
+  function faceKey(d, q, cu, cv, at, dirFlag) {
+    const biome = biomeIds ? biomeIds[at % CHUNK_AREA] : 0;
+    return blocks[at] | (dirFlag << 8) | (AO_OF[solidAround(d, dirFlag === 1 ? q + 1 : q, cu, cv)] << 10) | (biome << 18);
   }
 
   // Sweep along the 3 primary axes: d = 0 (X), 1 (Y), 2 (Z)
@@ -126,62 +182,53 @@ export function generateMesh(cx, cz, blocks, biomeIds) {
     const u = (d + 1) % 3;
     const v = (d + 2) % 3;
 
-    const sizeD = d === 1 ? CHUNK_HEIGHT : CHUNK_SIZE;
     const sizeU = u === 1 ? CHUNK_HEIGHT : CHUNK_SIZE;
     const sizeV = v === 1 ? CHUNK_HEIGHT : CHUNK_SIZE;
-    // The block-array strides of one step along d, u and v, from chunkLayout.js's one definition. The mask pass
-    // indexes the array directly: u and v stay inside the chunk, and only the two layers q and q + 1 can leave it.
+    // The block-array strides of one step along d, u and v, from chunkLayout.js's one definition.
     const strideOf = (axis) => voxelIndex(axis === 0 ? 1 : 0, axis === 1 ? 1 : 0, axis === 2 ? 1 : 0);
     const sd = strideOf(d), su = strideOf(u), sv = strideOf(v);
+    // The slices and rows that can hold a face: those beside or over a solid layer.
+    const qFrom = d === 1 ? solidFrom - 1 : -1, qTo = d === 1 ? solidTo : CHUNK_SIZE;
+    const vFrom = d === 2 ? solidFrom : 0, vTo = d === 2 ? solidTo : CHUNK_SIZE;
+    const wFrom = solidFrom >> 5, wTo = (solidTo + 31) >> 5;
 
     // Slice boundary q between voxel coordinate q and q+1 along axis d
-    for (let q = -1; q < sizeD; q++) {
-      // 1. Reset our reusable mask — only the part this axis actually uses.
-      // The buffer is sized for the worst axis (4096 = 256*16) but every access is
-      // mask[cu + cv*sizeU] with cu < sizeU and cv < sizeV, so the live region is exactly
-      // sizeU*sizeV. On the Y sweep that is 16*16 = 256 of 4096, repeated over 257 slices:
-      // clearing the whole buffer there costs ~987k redundant writes per chunk, per mesh.
-      // X and Z already use the full 4096, where this is a no-op.
-      mask.fill(0, 0, sizeU * sizeV);
-
-      const hasA = q >= 0;
-      const hasB = q + 1 < sizeD;
-      // Populate mask for this slice boundary
-      for (let cv = 0; cv < sizeV; cv++) {
-        for (let cu = 0; cu < sizeU; cu++) {
-          // Resolve A (voxels at q) and B (voxels at q+1) along direction d
+    for (let q = qFrom; q < qTo; q++) {
+      // 1. The slice's faces: a solid cell at q against air or water at q + 1 faces +d, one at q + 1 against air or water
+      // at q faces -d (Ocean.jsx owns the water's own surface, so water emits none; a seabed cell under water does). The
+      // mask holds a key exactly where a face is, and the greedy pass zeroes every cell it takes, so it is all zeros here.
+      let rows = 0;
+      const put = (cv, u0, a, b) => {
+        let faces = a ^ b;
+        if (faces === 0) return;
+        ROW_CV[rows] = cv; ROW_U0[rows] = u0; ROW_BITS[rows++] = faces;
+        while (faces !== 0) {
+          const low = faces & -faces;
+          faces ^= low;
+          const cu = u0 + 31 - Math.clz32(low);
           const at = cu * su + cv * sv + q * sd;
-          const blockA = hasA ? blocks[at] : 0;
-          const blockB = hasB ? blocks[at + sd] : 0;
-
-          // Evaluate face culling rules
-          const aIsSolid = blockA > 0 && blockA !== 9;
-          const aIsWater = blockA === 9;
-          const bIsSolid = blockB > 0 && blockB !== 9;
-          const bIsWater = blockB === 9;
-
-          let face = 0;
-          if (blockA > 0 && blockA !== 9 && blockB === 0) {
-            // Positive face of SOLID block A (facing +d) against air
-            face = blockA | (1 << 8);
-          } else if (blockA === 0 && blockB > 0 && blockB !== 9) {
-            // Negative face of SOLID block B (facing -d) against air
-            face = blockB | (2 << 8);
-          } else if (aIsSolid && bIsWater) {
-            // Solid block next to water -> still draw the solid face (the seabed/shore wall)
-            face = blockA | (1 << 8);
-          } else if (bIsSolid && aIsWater) {
-            face = blockB | (2 << 8);
-          }
-          if (face !== 0) mask[cu + cv * sizeU] = faceKey(d, q, cu, cv, face);
-          // Water emits NO faces (Ocean.jsx owns the water surface): water-vs-air top/bottom,
-          // water-vs-water, and water-vs-solid (the solid side is drawn above) are all skipped.
+          mask[cu + cv * sizeU] = (a & low) !== 0 ? faceKey(d, q, cu, cv, at, 1) : faceKey(d, q, cu, cv, at + sd, 2);
+        }
+      };
+      for (let cv = vFrom; cv < vTo; cv++) {
+        if (d === 0) {
+          const a = (cv * CHUNK_SIZE + q) * COLUMN_WORDS;
+          for (let w = wFrom; w < wTo; w++) put(cv, w << 5, q >= 0 ? ALONG_Y[a + w] : 0, q < CHUNK_SIZE - 1 ? ALONG_Y[a + COLUMN_WORDS + w] : 0);
+        } else if (d === 1) {
+          put(cv, 0, q >= 0 ? ALONG_Z[q * CHUNK_SIZE + cv] : 0, q < CHUNK_HEIGHT - 1 ? ALONG_Z[(q + 1) * CHUNK_SIZE + cv] : 0);
+        } else {
+          put(cv, 0, q >= 0 ? ALONG_X[cv * CHUNK_SIZE + q] : 0, q < CHUNK_SIZE - 1 ? ALONG_X[cv * CHUNK_SIZE + q + 1] : 0);
         }
       }
 
       // 2. Greedy search inside the populated mask to combine adjacent matching faces
-      for (let cv = 0; cv < sizeV; cv++) {
-        for (let cu = 0; cu < sizeU; cu++) {
+      for (let r = 0; r < rows; r++) {
+        const cv = ROW_CV[r];
+        let left = ROW_BITS[r];
+        while (left !== 0) {
+          const low = left & -left;
+          left ^= low;
+          const cu = ROW_U0[r] + 31 - Math.clz32(low);
           const val = mask[cu + cv * sizeU];
           if (val === 0) continue;
 
