@@ -1,0 +1,53 @@
+name: phone
+
+# The game in an iPhone's own Safari, with its bars showing (frontend/tests/phone/run.mjs, in a simulator on GitHub's Mac): the
+# screen upright and on its side, turned in play, and with another app in front for a while. The Macs are few, so it runs on
+# main every few hours and on a pull request that asks by the label `phone`.
+# The pictures and the log: git fetch origin refs/phone/<sha> && git archive FETCH_HEAD | tar x -C <dir>
+on:
+  pull_request:
+    types: [labeled, synchronize]
+  schedule: [{ cron: '20 */3 * * *' }]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-${{ github.head_ref || github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name != 'phone' && github.run_id || '' }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  safari:
+    if: github.event_name != 'pull_request' || (github.event.action == 'labeled' && github.event.label.name == 'phone') || (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'phone'))
+    name: an iPhone's Safari
+    runs-on: macos-26
+    timeout-minutes: 35
+    permissions:
+      contents: write # pushes the pictures to refs/phone/<sha>, outside refs/heads
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run --silent build
+        env: { CRAFTY_SAYS: '1' } # the shipped code, with what it would say to the console
+      - name: Play, and publish the log and the pictures
+        env: { REF: "refs/phone/${{ github.event.pull_request.head.sha || github.sha }}" }
+        run: |
+          mkdir -p phone-out
+          set -o pipefail
+          ok=0; node tests/phone/run.mjs --out phone-out 2>&1 | tee phone-out/log.txt || ok=$?
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/phone-index"
+          git read-tree --empty
+          (cd phone-out && git --work-tree=. add -A -f .)
+          commit=$(git -c user.name='phone' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "phone, $REF")
+          git push --quiet --force origin "$commit:$REF"
+          exit $ok
