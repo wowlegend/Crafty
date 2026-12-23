@@ -14,9 +14,8 @@ import { onTap } from '../input/touchTap.ts';
 // A hotbar slot is a `<button data-hotbar-block>` inside the `data-hud-interactive` container below. The full-screen touch
 // layer (ui/TouchControls.jsx, z-40) sits above the HUD (z-20) and takes any touch on scenery for the move and look
 // zones. `input/touchOwnership.js` (`ownsTouch`) therefore claims both `button[data-touch-btn]` and
-// `[data-hud-interactive]`, so a slot's tap is the slot's (input/touchTap.ts). The check that keeps
-// the wiring honest is `scripts/visual/touch-probe.mjs`, which reads `selectedBlock` from the store after a real touch;
-// the unit tests cover the predicate, not the wiring.
+// `[data-hud-interactive]`, so a slot's tap is the slot's (input/touchTap.ts). The unit tests cover the predicate, not the
+// wiring: only a real touch in a browser does.
 /** The share of a level's XP earned, as a CSS width: 0 to 100%, whatever the caller hands in. */
 export const xpWidth = (xpProgress) => `${Math.max(0, Math.min(100, Number(xpProgress) || 0))}%`;
 

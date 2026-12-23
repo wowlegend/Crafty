@@ -1,6 +1,7 @@
 import {
   MeshToonNodeMaterial, MeshStandardNodeMaterial, MeshPhysicalNodeMaterial, MeshLambertNodeMaterial, MeshPhongNodeMaterial,
 } from 'three/webgpu';
+import { MobRealNodeMaterial } from './mobToonNodeMaterial.js';
 import { materialReference, vec4, max, diffuseColor } from 'three/tsl';
 
 // The hands' value floor for three's WebGPURenderer (`?renderer=webgpu`; docs/superpowers/plans/
@@ -45,11 +46,12 @@ function flooredClass(Base) {
  * Its floor is `userData.valueFloor.value`, live, as the classic one's.
  */
 export function installValueFloorNode(material, floor) {
-  const Base = NODE_CLASS[material.type];
+  // A material with the edge light and flash (characterStyle.js installRim) keeps them: they are its twin's own nodes.
+  const Base = material.userData.rim ? MobRealNodeMaterial : NODE_CLASS[material.type];
   if (!Base) throw new Error(`installValueFloorNode: no node twin for ${material.type}`);
   const node = new (flooredClass(Base))();
   for (const key in material) {
-    if (key === 'type' || key === 'uuid') continue;
+    if (key === 'type' || key === 'uuid' || key === 'onBeforeCompile' || key === 'customProgramCacheKey') continue;
     node[key] = material[key];
   }
   node.userData = { ...material.userData, valueFloor: { value: floor } };

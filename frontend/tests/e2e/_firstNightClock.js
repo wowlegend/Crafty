@@ -1,5 +1,5 @@
 // _firstNightClock.js — how beats (c), (d) and (e) of tests/e2e/first-night.spec.js read time on a slow page. Pure, so
-// tests/gates/first-night-clock-gates.test.js drives each on logs whose answer is known by construction.
+// tests/gates/spec-verdicts.test.js drives each on logs whose answer is known by construction.
 //
 // CI's software renderer draws a frame seconds long and fires a 1 s interval every 1 to 2 s. A beat that read a wall
 // second there read one frame of easing, a tick short of a rate, or three ticks of a four-tick rush. Each reading here

@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { ecs, alliesQuery } from '../ecs/world.ts';
 import type { Ally } from '../ecs/entity.ts';
-import { MOB_TYPES, mobEntity } from '../game/mobTypes.js';
+import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { HYBRIDS, hybridAlly } from '../game/hybrids.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Triple } from '../types/place.ts';

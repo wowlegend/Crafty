@@ -20,9 +20,11 @@ export interface Room {
   /** The host's alone. */
   secret: string;
 }
-/** A friend at the door: their name as list indexes, and a WebRTC offer. `who` is their browser, the same at every knock. */
-export interface Knock { id: string; slot: number; who?: string; name: { first: number; second: number; colour: number }; offer: string }
-export type Ticket = object;
+/** A friend at the door: their name as list indexes, and a WebRTC offer. `who` is their browser, the same at every knock;
+ *  `again` the knock of theirs that was let in and could not connect. */
+export interface Knock { id: string; slot: number; who?: string; again?: string | null; name: { first: number; second: number; colour: number }; offer: string }
+/** `id` names the knock to the service, and to nobody else but the host. */
+export interface Ticket { code: string; slot: number; id: string; at: number }
 
 export class SignalError extends Error {
   kind: Why;
@@ -77,23 +79,26 @@ export async function answerKnock({ code, secret }: Room, { id, slot }: Knock, s
 export const closeRoom = ({ code, secret }: Room): Promise<void> => call('close', { code, secret }, { keepalive: true }).then(() => {}, () => {});
 
 /** Ask to be let in; the ticket is what waitAnswer takes. */
-export async function knock(code: string, { name, offer, who }: Pick<Knock, 'name' | 'offer' | 'who'>): Promise<Ticket> {
-  return (await call('knock', { code: normalizeCode(code), name, offer, who })).ticket;
+export async function knock(code: string, { name, offer, who, again }: Pick<Knock, 'name' | 'offer' | 'who' | 'again'>): Promise<Ticket> {
+  return (await call('knock', { code: normalizeCode(code), name, offer, who, again: again ?? undefined })).ticket;
 }
 
 /** Go away from the door unanswered. Never throws, and outlives the page. */
 export const leaveDoor = (ticket: Ticket): Promise<void> => call('leave', ticket, { keepalive: true }).then(() => {}, () => {});
 
 /** What became of a knock. On `gone`, knock again. */
-export const waitAnswer = (ticket: Ticket): Promise<{ state: 'waiting' | 'gone' } | { state: 'refused'; why?: 'full' } | { state: 'answer'; sdp: string }> => call('wait', ticket);
+export const waitAnswer = (ticket: Ticket): Promise<{ state: 'waiting' } | { state: 'gone' } | { state: 'refused'; why?: 'full' } | { state: 'answer'; sdp: string }> => call('wait', ticket);
 
-/** What to give RTCPeerConnection. Inside a live room it may hold a relay; it never fails, STUN alone is the least. */
-export async function iceServers(code: string | null): Promise<RTCIceServer[]> {
-  if (!code) return STUN_SERVERS;
+/** What to give RTCPeerConnection for a straight link. */
+export const STRAIGHT: RTCIceServer[] = STUN_SERVERS;
+
+/** A relay for the pair whose straight link failed after the host let knock `id` in. `spent`: today's are all lent. */
+export async function lendRelay(code: string, id: string): Promise<{ servers: RTCIceServer[] | null; spent: boolean }> {
   try {
-    return (await call('ice', { code: normalizeCode(code) })).iceServers;
+    const { iceServers, relay } = await call('ice', { code: normalizeCode(code), id });
+    return { servers: relay === 'lent' ? iceServers : null, spent: relay === 'spent' };
   } catch {
-    return STUN_SERVERS;
+    return { servers: null, spent: false };
   }
 }
 

@@ -19,8 +19,13 @@ export const STUN_SERVERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stu
 
 const ROOM_TTL = 600;
 const KNOCK_TTL = 120;
-const TURN_TTL = 4 * 3600;
-const TURN_KEPT = 1800;
+// THE RELAY'S LIMIT. Cloudflare gives 1,000 GB a month and bills what comes after, and counts nothing once a loan has run
+// out. So each loan lasts LOAN_TTL, and a day has LOANS_A_DAY of them. A pair that sends all the game can send (30 KB a
+// second each way) takes two thirds of a gigabyte in that time: every loan of a 31-day month at that rate is about 600 GB.
+// A day is counted by itself, so a count the store loses costs one day and not the month.
+export const LOAN_TTL = 3 * 3600;
+export const LOANS_A_DAY = 30;
+const LOAN_KEPT = 300;
 const MAX_SDP = 8192;
 const MAX_BODY = 12288;
 const MISS_WAITS = [150, 350];
@@ -121,6 +126,19 @@ export function createRooms({
 
   const saveRoom = (code, hash) => store.set(roomKey(code), { hash, exp: now() + ROOM_TTL * 1000 }, ROOM_TTL);
 
+  /** Count one more loan of the relay today; false when the day is spent, or when the store will not keep the count. */
+  const lentHere = { day: '', n: 0 }; // this instance's own count, for a store that shows a write late
+  async function countLoan() {
+    const day = new Date(now()).toISOString().slice(0, 10);
+    const key = `loans:${day}`;
+    if (lentHere.day !== day) Object.assign(lentHere, { day, n: 0 });
+    const n = Math.max(lentHere.n, await store.get(key) ?? 0) + 1;
+    if (n > LOANS_A_DAY) return false;
+    lentHere.n = n;
+    await store.set(key, n, 2 * 86400);
+    return await settle(async () => (await store.get(key) ?? 0) >= n, WRITE_WAITS);
+  }
+
   // Someone else holds the place this knock was written to. A record from well before it is an old one still showing.
   const lostTo = (held, id, at) => held && held.id !== id && held.at > at - 3000;
 
@@ -151,7 +169,7 @@ export function createRooms({
       const knocks = [];
       held.forEach((k, slot) => {
         // A friend who lost a place in a tie may have left a second copy of the same knock behind.
-        if (k && !knocks.some((other) => other.id === k.id)) knocks.push({ slot, id: k.id, who: k.who, name: k.name, offer: k.offer });
+        if (k && !knocks.some((other) => other.id === k.id)) knocks.push({ slot, id: k.id, who: k.who, name: k.name, offer: k.offer, again: k.again ?? null });
       });
       return { knocks };
     },
@@ -172,10 +190,13 @@ export function createRooms({
       return {};
     },
 
-    /** `who` is the same each time one browser knocks, so that a host can turn it away for good. */
-    async knock({ code, name, offer, who }) {
+    /**
+     * `who` is the same each time one browser knocks, so that a host can turn it away for good. `again`: the id of this
+     * friend's knock that was let in and could not connect. The host knows it by that.
+     */
+    async knock({ code, name, offer, who, again = null }) {
       const called = readName(name);
-      if (!isSdp(offer) || !(who === undefined || ID_SHAPE.test(who))) throw bad();
+      if (!isSdp(offer) || !(who === undefined || ID_SHAPE.test(who)) || !(again === null || ID_SHAPE.test(again))) throw bad();
       await needRoom(code);
       const id = base64url(random(12));
       const tried = new Set();
@@ -186,7 +207,7 @@ export function createRooms({
         const slot = free.map((s) => [random(1)[0], s]).sort((a, b) => a[0] - b[0])[0][1];
         tried.add(slot);
         const at = now();
-        await store.set(knockKey(code, slot), { id, at, who, name: called, offer }, KNOCK_TTL);
+        await store.set(knockKey(code, slot), { id, at, who, name: called, offer, again }, KNOCK_TTL);
         // The first look waits, so that a friend who saw this place free at the same moment has written by then.
         let mine = false;
         for (const ms of WRITE_WAITS) {
@@ -223,17 +244,26 @@ export function createRooms({
       return late ? told(late) : { state: 'gone' };
     },
 
-    // The relay costs its owner per gigabyte, so its key is lent only inside a live room, and once per room.
-    async ice({ code } = {}) {
-      if (!mintTurn || !CODE_SHAPE.test(code) || !await settle(() => liveRoom(code), MISS_WAITS)) return { iceServers: STUN_SERVERS };
-      const key = `turn:${code}`;
-      let kept = await store.get(key);
-      if (!kept) {
-        const servers = await mintTurn(TURN_TTL).catch(() => null);
-        kept = { servers };
-        await store.set(key, kept, servers ? TURN_KEPT : 60);
-      }
-      return { iceServers: kept.servers ? [...STUN_SERVERS, ...kept.servers] : STUN_SERVERS };
+    /**
+     * The relay, for one friend whose straight link to their host failed: `id` is their knock, which the host has let in
+     * and only the two of them know. The same loan for both. `relay` says why there is none: 'none' is set up, the day's
+     * loans are 'spent', or Cloudflare would not give it ('down').
+     */
+    async ice({ code, id } = {}) {
+      const without = (relay) => ({ iceServers: STUN_SERVERS, relay });
+      if (id === undefined) return without('none');
+      if (!CODE_SHAPE.test(code) || !ID_SHAPE.test(id)) throw bad();
+      if (!mintTurn) return without('none');
+      const key = `loan:${code}:${id}`;
+      const kept = await store.get(key);
+      if (kept) return { iceServers: [...STUN_SERVERS, ...kept], relay: 'lent' };
+      await needRoom(code);
+      if (!(await settle(() => store.get(answerKey(code, id)), MISS_WAITS))?.sdp) throw gone();
+      if (!await countLoan()) return without('spent');
+      const servers = await mintTurn(LOAN_TTL).catch(() => null);
+      if (!servers) return without('down');
+      await store.set(key, servers, LOAN_KEPT);
+      return { iceServers: [...STUN_SERVERS, ...servers], relay: 'lent' };
     },
   };
 }
@@ -276,7 +306,7 @@ export function createLimiter({ now = Date.now, capacity = 60, perSecond = 2, ma
   };
 }
 
-const COST = { open: 10, knock: 5, ice: 2, renew: 1, poll: 1, answer: 1, close: 1, leave: 1, wait: 1 };
+const COST = { open: 10, knock: 5, ice: 5, renew: 1, poll: 1, answer: 1, close: 1, leave: 1, wait: 1 };
 
 const reply = (body, status = 200, headers = {}) =>
   Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } });

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createCoopHandler, createRooms, STUN_SERVERS } from '../../api/_coop/rooms.js';
+import { createCoopHandler, createRooms } from '../../api/_coop/rooms.js';
 import { memoryStore } from '../../scripts/dev/coopApi.mjs';
-import { answerKnock, closeRoom, iceServers, inviteLink, knock, normalizeCode, openRoom, pollRoom, renewRoom, waitAnswer } from './signal.js';
+import { answerKnock, closeRoom, inviteLink, knock, lendRelay, normalizeCode, openRoom, pollRoom, renewRoom, waitAnswer } from './signal.js';
 
 const OFFER = 'v=0\r\ns=offer\r\n';
 const ANSWER = 'v=0\r\ns=answer\r\n';
@@ -77,10 +77,10 @@ describe('what goes wrong', () => {
     ['a page where the service should be', async () => new Response('<!doctype html>', { status: 200 })],
     ['a missing service', async () => new Response('not found', { status: 404 })],
     ['a service that is down', async () => Response.json({ error: 'down' }, { status: 503 })],
-  ])('says offline for %s, and still offers STUN', async (_, answer) => {
+  ])('says offline for %s, and has no relay', async (_, answer) => {
     vi.stubGlobal('fetch', answer);
     await expect(openRoom()).rejects.toMatchObject({ kind: 'offline' });
-    expect(await iceServers('CDF234')).toEqual(STUN_SERVERS);
+    expect(await lendRelay('CDF234', 'x'.repeat(16))).toEqual({ servers: null, spent: false });
   });
 });
 

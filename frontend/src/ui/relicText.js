@@ -18,6 +18,7 @@ const WORDS = Object.freeze({
 /** What relic `name` does at `tier`, through `t`; '' for a name no relic has. */
 export function relicEffectText(t, name, tier) {
   const relic = relicByName(name);
+  if (relic?.power) return t(`relic.power.${relic.power}`, { n: relic.n[Math.min(relic.n.length, Math.max(1, tier)) - 1] });
   const words = relic && WORDS[relic.verb];
   if (!words) return '';
   const { key } = relic.mod;

@@ -86,7 +86,7 @@ export function CoopPanel({ onClose }) {
               <Gem colour={r.colour} />
               <span className="flex-1 text-text">{t('coop.wants', { name: nameText(r.name, locale) })}</span>
               <Button size="sm" onClick={() => letIn(r.id)} data-testid="coop-let-in">{t('coop.letIn')}</Button>
-              <Button size="sm" variant="secondary" onClick={() => turnAway(r.id)}>{r.again ? t('coop.block') : t('coop.notNow')}</Button>
+              <Button size="sm" variant="secondary" onClick={() => turnAway(r.id)}>{r.refused ? t('coop.block') : t('coop.notNow')}</Button>
             </div>
           ))}
           {role !== 'solo' && (

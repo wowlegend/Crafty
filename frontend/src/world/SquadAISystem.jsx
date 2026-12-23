@@ -6,6 +6,7 @@ import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { releaseOverCap } from '../game/allegiance.js';
 import { isCaptureMode } from '../devtest/captureMode';
 import { squadOrders, ALLY_DPS_HIT } from '../game/squadAI';
+import { playerBlow } from '../utils/combat.js';
 import { worldDelta } from '../game/worldClock.js';
 import { groundForMover } from '../game/mobFloor.js';
 
@@ -17,7 +18,7 @@ const AI_TICK_SEC = 1 / 15; // the AIWorkerSystem cadence (SimplifiedNPCSystem :
  * transiently: positions ground-snapped (the worker-reply precedent), attacks via
  * damageMob(...,'ally') (no hitstop/shake/XP — the M1 attribution contract) + the
  * victim's isAggro set (persists through the worker; the siege turns toward the fight).
- * NO voxel/worker seams (noremesh-gated).
+ * NO voxel/worker seams.
  */
 export function SquadAISystem() {
   const accumRef = useRef(0);
@@ -53,7 +54,7 @@ export function SquadAISystem() {
     for (const at of attacks) {
       const a = alliesQuery.entities.find((e) => e.id === at.id);
       if (a) a.lastAllyAttack = now;
-      if (GameMethods.damageMob) GameMethods.damageMob(at.targetId, ALLY_DPS_HIT, 'physical', 'ally');
+      if (GameMethods.damageMob) GameMethods.damageMob(at.targetId, Math.round(Math.max(ALLY_DPS_HIT, playerBlow(store) * 0.6)), 'physical', 'ally');
       const victim = mobsQuery.entities.find((e) => e.id === at.targetId);
       if (victim) victim.isAggro = true; // the siege notices (persists through the worker)
     }

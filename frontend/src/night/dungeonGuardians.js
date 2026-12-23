@@ -44,9 +44,10 @@ export function guardianSpots(site, n) {
 
 /**
  * The watch, over `deps`: { player() -> {x, y, z}, spawn(x, z, type, y, opts) -> id | null (the door), mobs() -> live
- * mobs, rng, chunkSize }. `tick()` runs once a second; it returns how many guardians stood this tick.
+ * mobs, rng, chunkSize, built(x, z) -> whether the room the hash puts there was made }. `tick()` runs once a second; it
+ * returns how many guardians stood this tick.
  */
-export function makeDungeonGuardians({ player, spawn, mobs, rng = Math.random, chunkSize = 16 }) {
+export function makeDungeonGuardians({ player, spawn, mobs, rng = Math.random, chunkSize = 16, built = () => true }) {
   const cleared = new Set();
   let queue = []; // { x, z, member, tier, group }, leader first, room by room
   let serial = 0;
@@ -72,7 +73,7 @@ export function makeDungeonGuardians({ player, spawn, mobs, rng = Math.random, c
     const at = player();
     if (at) {
       const site = dungeonSiteNear(at.x, at.z, chunkSize);
-      if (guardiansDue(at, site, cleared)) guard(site);
+      if (guardiansDue(at, site, cleared) && built(site.x, site.z)) guard(site);
     }
     let stood = 0;
     while (queue.length) {

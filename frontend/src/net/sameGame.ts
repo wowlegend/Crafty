@@ -14,8 +14,8 @@ import { missionSites } from '../missions/sites.js';
 import { missionRooms } from '../missions/stamp.js';
 import { encodeState } from './codec.ts';
 
-/** The land is looked at this far out from the Hearth, on a grid this wide; near the Hearth, on a close one. */
-const GRIDS = [[1500, 150], [48, 6]];
+/** The land is looked at this far out from the Hearth (past the pirate sea), on a grid this wide; near it, on a close one. */
+const GRIDS = [[1650, 110], [48, 6]];
 
 /** One world stands for all: the ground is a function of its seed, so code that changes any land changes this one's. */
 function markOf(seed: number): string {
