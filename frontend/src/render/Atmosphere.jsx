@@ -17,6 +17,7 @@ import {
 } from './mood.js';
 import { advanceWind } from './wind.js';
 import { makeSkyDomeMaterial } from './skyDome.js';
+import { bloodSky } from './colourScript.js';
 import { cloudTint } from './cloudField.js';
 import { makeSkyClock, followSkyClock, resetSkyClock } from './skyClock.js';
 import { realDelta } from '../game/worldClock.js';
@@ -246,7 +247,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
     const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
     const cycle = cap ? captureCycle(st) : liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
     advanceWind(delta, st.weatherMoodBoost);
-    const m = sampleMood(moodRef.current, cycle, skyFrameRef.current); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+    const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
     // Above the horizon? The GodRays shaft is a screen-space effect whose light source is the sun
     // BILLBOARD, and three.js#18446 records that the official godrays example flips the shaft downwards
     // when "the signs of the sun's screen space position vector components change" — which an arcing sun
@@ -296,6 +297,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }) {
       // so this is never the key's direction, which is the moon's at night.
       sunDirRef.current.copy(u.sunDir.value);
       u.uStar.value = m.stars;           // the script's stars (night 1, twilight 0.5), less the storm overlay
+      u.uBlood.value = m.bloodMoon; // the pale moon turns into the huge red one
       u.uMoonDir.value.fromArray(m.moonDir); // the painted moon rides its own arc, where the moon key light comes from
       u.uTime.value = state.clock.elapsedTime; // cloud drift
       cloudTint(m, u.uCloudTint.value);                     // clouds take the mood, not a painted white

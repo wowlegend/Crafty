@@ -72,7 +72,12 @@ export function objective(s: TowerStory, room: string | null, copy: Copy): strin
     return copy === 'up' ? 'mission.tower.go.turnback' : 'mission.tower.go.hatch';
   }
   if (room === 'works') {
-    if (!s.works) return s.stone.ix === RAIL.steps ? 'mission.tower.go.stone2' : 'mission.tower.go.stone';
+    if (!s.works) {
+      if (stoneHome(s)) return copy === 'up' ? 'mission.tower.go.stone3' : null;
+      // Each rail is on its own face: the stone is hit where it lies on the one it is to follow.
+      const first = s.stone.ix < RAIL.steps;
+      return first === (copy === 'down') ? 'mission.tower.go.stone' : first ? 'mission.tower.go.turnback' : 'mission.tower.go.stone2';
+    }
     return copy === 'up' ? 'mission.tower.go.turnback' : 'mission.tower.go.hall';
   }
   return room === 'hall' ? 'mission.tower.go.keeper' : 'mission.tower.go.back';
