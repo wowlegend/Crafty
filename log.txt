@@ -1,0 +1,5 @@
+brave 159.0.8154.59 gives {"webgpu":"apple","webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","largest":16384,"cores":3,"memory":8,"storage":"2048 MB","worker":true,"sound":48000,"clock":0.1,"canvas":"made up a little","agent":"Chrome/159.0.0.0 Safari/537.36"}
+  drawn by WebGPU
+the page stopped answering during "title"
+
+robot (keys): 0 of 5 legs, 0 min of play in 0.0 min; stopped at the start
