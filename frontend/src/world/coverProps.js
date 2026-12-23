@@ -52,7 +52,7 @@ const RULES = [
 ].map(([k, r]) => ({ k, size: [1, 1], tint: tints('#FFFFFF'), lean: 0, sink: 0, cap: 0, flat: 0.72, rocky: 0, ...r, in: BIOME_NAMES.map((n) => r.in[n] ?? 0) }));
 
 /** The stone's own colour by biome: warm grey, sandstone in the dry lands, cold blue-grey in the snow. */
-const STONE_TINT = BIOME_NAMES.map((n) => linear({ desert: '#E2BE8C', mesa: '#D08A5C', savanna: '#CDB08A', snow: '#B4BCC8', taiga: '#B5B8B4' }[n] ?? '#BDB8AC'));
+const STONE_TINT = BIOME_NAMES.map((n) => linear({ desert: '#E2BE8C', mesa: '#D08A5C', savanna: '#CDB08A', snow: '#B4BCC8', taiga: '#C6C9C4' }[n] ?? '#CFC9BB'));
 
 const SOLID = new Set([K.boulderA, K.boulderB, K.log, K.stump]);
 
