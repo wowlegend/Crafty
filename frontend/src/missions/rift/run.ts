@@ -308,7 +308,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const p = me();
       if (upThere(p)) return record().run ? null : 'mission.rift.go.heart';
       const l = kit.me();
-      return Math.hypot(l.x - BEAM.x, l.z - BEAM.z) < 26 ? 'mission.rift.go.beam' : null;
+      return Math.hypot(l.x - BEAM.x, l.z - BEAM.z) < 34 ? 'mission.rift.go.beam' : null;
     },
     sheds: (x: number, y: number, z: number) => { if (!site() || y < site()!.floor || y > site()!.floor + 24) return false; const l = kit.local(x + 0.5, y, z + 0.5); return overRock(l.x, l.z, -2) && 'rift-sheds'; },
     /** A swing at the heart begins a run; at a power's stone, takes it. */
