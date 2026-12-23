@@ -188,7 +188,7 @@ describe('adoptHurlRequest and flightSlot — a paid throw always throws', () =>
 
 // THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): a body with a bodyRadius (the
 // dragon's record, game/bossCombat.js) is hit at its surface; a mob, with none, at its centre as before.
-// Mutation-Proof: via scripts/dev/mutate.sh, each observed RED, an identity mutant GREEN: H1 stepHurl ignores bodyRadius;
+// Mutation-Proof: each observed RED, an identity mutant GREEN: H1 stepHurl ignores bodyRadius;
 // H2 resolveSlam ignores bodyRadius.
 describe('a big body is hit at its surface (row 25)', () => {
   it('a block passing 2.5 m from the dragon\'s centre hits it; the same pass by a mob misses', () => {

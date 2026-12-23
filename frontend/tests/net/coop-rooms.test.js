@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CODE_SHAPE, STUN_SERVERS, cloudflareTurn, createCoopHandler, createLimiter, createRooms } from '../../api/_coop/rooms.js';
+import { CODE_SHAPE, LOANS_A_DAY, LOAN_TTL, STUN_SERVERS, cloudflareTurn, createCoopHandler, createLimiter, createRooms } from '../../api/_coop/rooms.js';
 
 const OFFER = 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\n';
 const ANSWER = 'v=0\r\no=- 3 4 IN IP4 127.0.0.1\r\ns=-\r\n';
@@ -66,7 +66,7 @@ describe.each([['at once', 0], ['400 ms late', 400]])('with a store that shows w
     expect((await send({ op: 'wait', ...ticket })).state).toBe('waiting');
 
     const { knocks: [k] } = await send({ op: 'poll', code, secret });
-    expect(k).toEqual({ slot: ticket.slot, id: ticket.id, name: NAME, offer: OFFER });
+    expect(k).toEqual({ slot: ticket.slot, id: ticket.id, name: NAME, offer: OFFER, again: null });
     expect((await send({ op: 'answer', code, secret, slot: k.slot, id: k.id, sdp: ANSWER })).status).toBe(200);
 
     await vi.advanceTimersByTimeAsync(lag);
@@ -242,27 +242,71 @@ describe('the relay', () => {
     { urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turn:turn.cloudflare.com:53?transport=udp'], username: 'u', credential: 'c' },
   ] };
 
-  it('is lent once per live room, and to nobody else', async () => {
+  const relay = { urls: ['turn:turn.cloudflare.com:3478?transport=udp'], username: 'u', credential: 'c' };
+  /** A friend who knocked at a new world and was answered: { code, id }. */
+  async function letIn(send, sdp = ANSWER) {
+    const { code, secret } = await send({ op: 'open' });
+    const { ticket } = await send({ op: 'knock', code, name: NAME, offer: OFFER });
+    await send({ op: 'answer', code, secret, slot: ticket.slot, id: ticket.id, sdp });
+    return { code, secret, id: ticket.id };
+  }
+
+  it('is lent to a friend who was let in, once for the two of them, and to nobody else', async () => {
     const fetchFn = vi.fn(async () => Response.json(lent, { status: 201 }));
     const { send } = service({ mintTurn: cloudflareTurn(env, fetchFn) });
-    expect((await send({ op: 'ice' })).iceServers).toEqual(STUN_SERVERS);
-    expect((await send({ op: 'ice', code: 'CCCCCC' })).iceServers).toEqual(STUN_SERVERS);
+    const { code, id } = await letIn(send);
+    const refused = await letIn(send, null);
+    expect(await send({ op: 'ice', code })).toMatchObject({ iceServers: STUN_SERVERS, relay: 'none' });
+    expect((await send({ op: 'ice', ...refused })).status).toBe(404);
+    expect((await send({ op: 'ice', code, id: 'x'.repeat(16) })).status).toBe(404);
+    expect((await send({ op: 'ice', code: 'CCCCCC', id })).status).toBe(404);
     expect(fetchFn).not.toHaveBeenCalled();
 
-    const { code } = await send({ op: 'open' });
-    const relay = { urls: ['turn:turn.cloudflare.com:3478?transport=udp'], username: 'u', credential: 'c' };
-    expect((await send({ op: 'ice', code })).iceServers).toEqual([...STUN_SERVERS, relay]);
-    expect((await send({ op: 'ice', code })).iceServers).toEqual([...STUN_SERVERS, relay]);
+    for (let i = 0; i < 2; i++) expect(await send({ op: 'ice', code, id })).toMatchObject({ iceServers: [...STUN_SERVERS, relay], relay: 'lent' });
     expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body)).toEqual({ ttl: LOAN_TTL });
   });
 
-  it('falls back to STUN when it cannot be had', async () => {
+  it('is lent so often a day and no more, on every instance, and again the next day', async () => {
+    const fetchFn = vi.fn(async () => Response.json(lent, { status: 201 }));
+    const store = laggingStore();
+    const one = service({ store, mintTurn: cloudflareTurn(env, fetchFn) }), two = service({ store, mintTurn: cloudflareTurn(env, fetchFn) });
+    const ask = async ({ send }) => { const { code, id } = await letIn(send); return (await send({ op: 'ice', code, id })).relay; };
+    for (let i = 0; i < LOANS_A_DAY; i++) expect(await ask(i % 2 ? one : two)).toBe('lent');
+    expect([await ask(one), await ask(two)]).toEqual(['spent', 'spent']);
+    expect(fetchFn).toHaveBeenCalledTimes(LOANS_A_DAY);
+    vi.setSystemTime(Date.now() + 86400_000);
+    expect(await ask(one)).toBe('lent');
+    // The free month, with room to spare: all the game can send to both, for as long as every loan lasts.
+    const gigabytes = (31 * LOANS_A_DAY * LOAN_TTL * 2 * 30_000) / 1e9;
+    expect(gigabytes).toBeLessThan(610);
+  });
+
+  it('is not lent when the count cannot be kept', async () => {
+    const fetchFn = vi.fn(async () => Response.json(lent, { status: 201 }));
+    const store = laggingStore();
+    const set = store.set.bind(store);
+    store.set = async (key, ...rest) => { if (!key.startsWith('loans:')) await set(key, ...rest); };
+    const { send } = service({ store, mintTurn: cloudflareTurn(env, fetchFn) });
+    const { code, id } = await letIn(send);
+    expect((await send({ op: 'ice', code, id })).relay).toBe('spent');
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('is said to be missing when it is not set up or Cloudflare will not give it', async () => {
     expect(cloudflareTurn({})).toBe(null);
-    const fetchFn = vi.fn(async () => new Response('no', { status: 500 }));
-    const { send } = service({ mintTurn: cloudflareTurn(env, fetchFn) });
-    const { code } = await send({ op: 'open' });
-    expect((await send({ op: 'ice', code })).iceServers).toEqual(STUN_SERVERS);
-    expect((await send({ op: 'ice', code })).iceServers).toEqual(STUN_SERVERS);
-    expect(fetchFn).toHaveBeenCalledTimes(1);
+    for (const [mintTurn, why] of [[null, 'none'], [cloudflareTurn(env, async () => new Response('no', { status: 500 })), 'down']]) {
+      const { send } = service({ mintTurn });
+      const { code, id } = await letIn(send);
+      expect(await send({ op: 'ice', code, id })).toMatchObject({ status: 200, iceServers: STUN_SERVERS, relay: why });
+    }
+  });
+
+  it('a friend who comes back by it says which knock was theirs', async () => {
+    const { send } = service();
+    const { code, secret, id } = await letIn(send);
+    expect((await send({ op: 'knock', code, name: NAME, offer: OFFER, again: 'no id' })).status).toBe(400);
+    await send({ op: 'knock', code, name: NAME, offer: OFFER, again: id });
+    expect((await send({ op: 'poll', code, secret })).knocks).toMatchObject([{ again: id }]);
   });
 });
