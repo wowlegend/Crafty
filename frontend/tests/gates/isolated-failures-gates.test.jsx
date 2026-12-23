@@ -142,7 +142,7 @@ describe('the real boss hook reports its isolated effects when they throw', () =
     useGameStore.setState(INITIAL, true);
     const lair = blightHeartSite();
     useGameStore.setState({
-      bossActive: false, bossHealth: bossTierStats(0).health, bossDefeated: false, bossTier: 0, gameWon: false, victoryPending: false,
+      bossActive: false, bossHealth: bossTierStats(0).health, bossDefeated: false, bossTier: 0, gameWon: false, endingPending: false,
       playerPosition: { x: lair.x, y: 20, z: lair.z }, addNotification: notify,
     });
     const origGrant = GameMethods.grantXP;

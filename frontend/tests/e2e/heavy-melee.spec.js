@@ -240,7 +240,7 @@ test.describe('heavy melee', () => {
         const input = window.__craftyTest.call('readIntents');
         const sig = JSON.stringify({ active: !!input.active, dodge: !!input.dodge, alive: st.isAlive, form: !!st.beastFormActive,
           hit: st.lastHitDir?.t ?? null, lock: !!document.pointerLockElement, lost: !!st.isWebGLContextLost,
-          victory: !!st.victoryPending, conflict: !!st.slotConflict,
+          victory: !!st.endingPending, conflict: !!st.slotConflict,
           open: Object.keys(st).filter((k) => /Open$/.test(k) && st[k] === true),
           // A re-run of the input effect installs fresh mouse handlers, whose counters start again at 0.
           cam: window.__threeCamera?.uuid?.slice(0, 8), tier: st.qualityTier, mouse: window.__craftyTest.call('readCompatMouse'),

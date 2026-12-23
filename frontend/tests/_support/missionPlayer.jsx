@@ -164,7 +164,7 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
     };
     let nextId = 1;
     useGameStore.setState({
-      ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), gameStarted: true, isAlive: true, victoryPending: false,
+      ...Object.fromEntries(PANEL_FLAGS.map((f) => [f, false])), gameStarted: true, isAlive: true, endingPending: false,
       isCaptureMode: false, resumeSpawn: { x: from.x, y: from.y, z: from.z }, gameCamera: h.camera, worldBlocks: new Map(), missions: {}, missionHere: null,
       playerRigidBodyRef: { current: h.body },
       getMobGroundLevel: raycastTop(RAPIER, h.world),

@@ -15,9 +15,9 @@ import {
   PlayerHealthBar,
   PlayerManaBar,
   DamageOverlay,
-  DeathScreen,
-  VictoryOverlay
+  DeathScreen
 } from './GameSystems';
+import { EndingSlot } from './ui/ending/EndingSlot.tsx';
 import { SimpleXPGainVisual, SimpleLevelUpEffect } from './SimpleExperienceSystem';
 import { QuestTracker, NotificationStack, ChestIndicator } from './QuestSystem';
 import { CombatLog } from './ui/CombatLog';
@@ -386,8 +386,6 @@ export function HUD({
   treasureChests,
   bossSystem
 }) {
-  // S9c: the post-climax victory beat is dismissed once ("Keep exploring" -> endless handoff).
-  const victoryPending = useGameStore((s) => s.victoryPending); // a rare event, not a per-frame value
   return (
     <>
       <AnimatePresence>
@@ -469,16 +467,7 @@ export function HUD({
         }} />
       )}
       
-      {/* VICTORY is an EVENT of the first dragon's death (world/bossSystem.js 'victory'), never derived from saved
-          state — so a reload cannot resurrect it and a return kill never raises it (review #4, R5.5). */}
-      {victoryPending && (
-        <VictoryOverlay onDismiss={() => {
-          useGameStore.setState({ victoryPending: false });
-          // The screen took the pointer back when it went up (InputManager); the click on Keep exploring is the gesture
-          // that can take it again. On touch there is no lock, and play was never dropped.
-          requestGameLock(useGameStore.getState());
-        }} />
-      )}
+      <EndingSlot />
 
       {/* It shows what a left click would do from this aim (ui/Crosshair.jsx, input/reticle.js). */}
       {isPointerLocked && <Crosshair />}

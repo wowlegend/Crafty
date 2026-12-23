@@ -21,6 +21,7 @@ import { STRINGS } from '../../src/i18n/strings.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
+import { WORDS as ENDING_WORDS } from '../../src/ui/ending/words.ts';
 import { classifyKeys, deadKeys, tallyKinds } from '../../src/i18n/keyReachability.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -40,6 +41,7 @@ export function tableKeys() {
   mergeStrings(NIGHT_STRINGS);
   mergeStrings(CREATURE_STRINGS);
   mergeStrings(COOP_STRINGS);
+  mergeStrings(ENDING_WORDS);
   return Object.keys(STRINGS.en);
 }
 /** Where a key's two locales live, for the advice that names the file to remove it from. */

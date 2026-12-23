@@ -95,7 +95,7 @@ describe('each Aspect kit lowers the dragon\'s HP through damageMob', () => {
     } finally {
       GameMethods.grantXP = keep;
       // The kill's beat (hitstop, slow motion, bloom, the dying dragon, the tier) would carry into the next case.
-      const keys = ['dangerLevel', 'hitstopUntil', 'hitstopStart', 'slowMoStart', 'dragonDying', 'bloomSpikeUntil', 'bossTier', 'victoryPending'];
+      const keys = ['dangerLevel', 'hitstopUntil', 'hitstopStart', 'slowMoStart', 'dragonDying', 'bloomSpikeUntil', 'bossTier', 'endingPending'];
       useGameStore.setState(Object.fromEntries(keys.map((k) => [k, before[k]])));
     }
   });
