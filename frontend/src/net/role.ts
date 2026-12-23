@@ -11,7 +11,7 @@
 import type { DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Point, Triple } from '../types/place.ts';
-import { me } from './players.ts';
+import { inCompany, me } from './players.ts';
 import type { Player } from './players.ts';
 
 export type Role = 'solo' | 'host' | 'guest';
@@ -26,8 +26,8 @@ const handlers = new Map<string, Handler>();
 
 /** Whether this browser decides what happens to the shared world. False only for a guest. */
 export const leadsWorld = () => role !== 'guest';
-/** Whether friends share this world now. */
-export const inSession = () => role !== 'solo';
+/** Whether friends share this world now, so it stops for nobody. A host whose door is open and whose house is empty is alone. */
+export const inSession = () => role === 'guest' || inCompany();
 
 /**
  * Handle the action `name`, `system.action`, on the leader; one owner each. `args` came from a friend's browser, so check it

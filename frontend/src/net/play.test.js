@@ -9,7 +9,7 @@ let clock;
 /** One browser: its own store, its own mobs, its own net. */
 async function browser() {
   vi.resetModules();
-  const [{ useGameStore }, play, { ecs, mobsQuery, companionsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE, { worldNow, tickWorldClock }, { bossCombat }, { dragonFeed }, bus] = await Promise.all([
+  const [{ useGameStore }, play, { ecs, mobsQuery, companionsQuery }, { mobEntity }, role, players, { deeds }, { GameMethods }, THREE, { worldNow, tickWorldClock, isPlayPaused }, { bossCombat }, { dragonFeed }, bus] = await Promise.all([
     import('../store/useGameStore'), import('./play.js'), import('../ecs/world'), import('../game/mobTypes.js'), import('./role.js'),
     import('./players.js'), import('../game/playerDeeds.js'), import('../GameMethods'), import('three'), import('../game/worldClock.js'),
     import('../game/bossCombat.js'), import('./dragonFeed.js'), import('../game/eventBus.js'),
@@ -19,6 +19,7 @@ async function browser() {
   const b = { store: useGameStore, ...play, ecs, mobsQuery, companionsQuery, role, players, deeds, GameMethods, camera, said: [], version: 0, now: worldNow, tickWorldClock, bossCombat, dragonFeed, bus };
   b.mob = (type, id, x, z, more = {}) => { const e = mobEntity(type, id, new THREE.Vector3(x, 30, z)); Object.assign(e, more); return ecs.add(e); };
   b.find = (id) => mobsQuery.entities.find((e) => e.id === id);
+  b.paused = () => isPlayPaused(useGameStore.getState(), false, false); // the player's hands are off: a panel, Esc, another tab
   b.start = (host, card) => { b.play = play.createPlay({ host, card, changed: () => { b.version += 1; }, said: (w, f) => b.said.push([w, f.id, f.emote?.kind ?? f.at]) }); return b.play; };
   return b;
 }
@@ -34,7 +35,7 @@ function wire({ late = 60, lose = 0.2 } = {}) {
     me.sendFast = (buf) => { n += 1; if (n % Math.round(1 / lose) === 0) return; queue.push({ at: clock + late + (n % 3) * 15, run: () => you.onFast?.(buf.slice(0)) }); };
     me.close = () => { for (const e of [a, b]) if (!e.closed) { e.closed = true; e.onClose?.(); } };
   }
-  return { a, b, deliver: () => { for (let i = 0; i < queue.length;) { if (queue[i].at <= clock) queue.splice(i, 1)[0].run(); else i += 1; } } };
+  return { a, b, slow: (ms) => { late = ms; }, deliver: () => { for (let i = 0; i < queue.length;) { if (queue[i].at <= clock) queue.splice(i, 1)[0].run(); else i += 1; } } };
 }
 
 describe('two browsers in one world', () => {
@@ -81,6 +82,16 @@ describe('two browsers in one world', () => {
     let last = seen.x, worst = 0;
     for (let i = 0; i < 120; i++) { host.camera.position.x += 0.16; run(16); if (i > 40) worst = Math.max(worst, Math.abs(seen.x - last - 0.16)); last = seen.x; }
     expect(worst).toBeLessThan(0.2);
+  });
+
+  it('walks smoothly again within seconds of the link becoming ten times slower', () => {
+    const seen = guest.play.friends[0];
+    const still = (ms) => { let n = 0; for (let t = 0; t < ms; t += 16) { const was = seen.x; host.camera.position.x += 0.16; run(16); if (seen.x === was) n += 1; } return n; };
+    net.slow(40);
+    still(2000);
+    net.slow(400);
+    expect(still(3000), 'the change itself is felt').toBeGreaterThan(5);
+    expect(still(2000)).toBe(0);
   });
 
   it('a swing made while packets are lost is still seen', () => {
@@ -369,13 +380,24 @@ describe('two browsers in one world', () => {
     expect(host.mobsQuery.entities.length).toBeLessThan(130);
   });
 
-  it('no friend is given a number another had', () => {
+  it('no friend is given a number another had, in this opening of the world or the next', () => {
+    const given = () => { let id = null; host.play.let(wire().a, { name: [3, 3], colour: 2 }, (w) => { id = w.id; }); return id; };
     net.a.close();
     run(100);
-    const again = wire();
-    let hello = null;
-    host.play.let(again.a, { name: [3, 3], colour: 2 }, (w) => { hello = w; });
-    expect(hello.id).toBe(2);
+    expect(given()).toBe(2);
+    host.play.stop();
+    host.start(true, { name: [1, 1], colour: 0 });
+    expect(given()).toBe(3);
+    for (let i = 4; i < 256; i++) given();
+    expect(given(), 'a packet holds a number in one byte').toBe(1);
+  });
+
+  it('a host whose world is open can still pause it, until a friend is on their way in', () => {
+    expect([host.paused(), guest.paused()], 'with a friend here').toEqual([false, false]);
+    net.a.close();
+    expect(host.paused(), 'they went home').toBe(true);
+    host.play.let(wire().a, { name: [3, 3], colour: 2 }, () => {});
+    expect(host.paused(), 'the next is loading the world').toBe(false);
   });
 
   it('a friend is seen with the weapon they hold, whatever its name', () => {
