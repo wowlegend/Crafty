@@ -268,7 +268,7 @@ export class PlayerFight {
     me.vx = vx * c - vz * s; me.vz = vx * s + vz * c;
     const m = me.move, x0 = me.x, z0 = me.z, dodge = this.dodging > 0;
     if (!m) { me.vx = me.vz = 0; }
-    if (dodge) this.dodging -= dt * 1000;
+    if (dodge) this.dodging = Math.max(0, this.dodging - dt * 1000);
     // A leap's blow waits over the head for the ground, or for one who is up there too, and the weapon's weight brings the hero down.
     const plunges = m?.clip === 'fall' && me.ms < m.live[0][0];
     this.drop = plunges && !this.grounded && me.ms > 90;
