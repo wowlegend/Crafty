@@ -23,7 +23,7 @@ const LAID = [
   [1.1, 1.3, 0.92, 1.0], [0.5, 1.0, 0.95, 0.7], [0.9, 0.7, 0.5, 0.85], [1.2, 1.1, 0.95, 1.0],
   [1.5, 1.1, 0.9, 1.0], [0.85, 1.1, 0.7, 0.9], ...Array.from({ length: 6 }, () => [4, 0, 0.8, 0]),
 ];
-const IRON = 6, MOSS = 7, ROCK = 2, CLIFF = 3;
+const IRON = 6, MOSS = 7, ROCK = 2, CLIFF = 3, BARK = 4;
 
 const hash3 = (p) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
 const noise3 = Fn(([p]) => {
@@ -56,11 +56,10 @@ const own = (name, fallback) => uniform(fallback).onObjectUpdate(({ object }) =>
 const ownColour = (name, fallback) => uniform(new THREE.Color(fallback)).onObjectUpdate(({ object }, n) => { n.value.set(object.userData[name] ?? fallback); });
 
 /**
- * A node material for a built place. Each object sets, in userData: `fade` (1 solid, 0 gone; drawn only by a `fading`
- * material), `lit` (0 a sleeping light, 1 relit), `moss` (colour), `mossAmount`, `snow`, `sand` (shares). `lamps` true
+ * A node material for a built place. Each object sets, in userData: `lit` (0 a sleeping light, 1 relit), `moss` (colour), `mossAmount`, `snow`, `sand` (shares). `lamps` true
  * reads the `lamp` attribute: the lanterns' and the fire's light lying on the walls (HubModels bakes it).
  */
-export function createPlaceNodeMaterial({ fading = false, lamps = false, loose = false, side = THREE.FrontSide } = {}) {
+export function createPlaceNodeMaterial({ lamps = false, loose = false, side = THREE.FrontSide } = {}) {
   const laidAt = lamps; // the village's parts each carry their own frame; a landmark's stone is one mass
   const lit = own('lit', 0);
   const mossAmount = own('mossAmount', 0);
@@ -102,7 +101,8 @@ export function createPlaceNodeMaterial({ fading = false, lamps = false, loose =
 
   /** The surface's own colour over its mean, the way its relief turns the normal (view space) and its roughness, once a pixel. */
   const look = Fn(() => {
-    const p = at.toVar();
+    const bark = layer.equal(BARK); // a standing trunk's ridges run up it, not along x
+    const p = (laidAt ? at : select(bark, at.yxz, at)).toVar();
     const px = dFdx(p).toVar(), py = dFdy(p).toVar();
     const n = normalize(normalViewGeometry).toVar();
     const vx = dFdx(positionView).toVar(), vy = dFdy(positionView).toVar();
@@ -113,7 +113,7 @@ export function createPlaceNodeMaterial({ fading = false, lamps = false, loose =
     const along = (a, b) => r1.mul(a).add(r2.mul(b)).mul(inv);
     const gx = along(px.x, py.x).toVar(), gy = along(px.y, py.y).toVar(), gz = along(px.z, py.z).toVar();
     // The two axes that see it best share it, sharply.
-    const facet = laidAt ? cross(px, py) : varying(normalGeometry, 'vOwnNormal');
+    const facet = laidAt ? cross(px, py) : select(bark, varying(normalGeometry, 'vOwnNormal').yxz, varying(normalGeometry, 'vOwnNormal'));
     const way = abs(normalize(facet.add(vec3(0, 0, 1e-6)))).toVar();
     const least = min(way.x, min(way.y, way.z));
     const w = max(way.sub(least), 0).pow(4).toVar();
@@ -147,17 +147,17 @@ export function createPlaceNodeMaterial({ fading = false, lamps = false, loose =
     };
     const own = laid.element(int(layer)).toVar();
     const shows = own.w.greaterThan(0);
-    If(shows, () => { lay(int(layer), own.x, own.y); }).Else(() => { tone.assign(vec3(1)); rough.assign(own.z); });
+    If(shows, () => { lay(int(layer), laidAt ? own.x : select(bark, float(6.5), own.x), own.y); }).Else(() => { tone.assign(vec3(1)); rough.assign(own.z); });
     const colour = mix(vec3(1), tone, own.w).toVar();
     const glint = mix(own.z, clamp(own.z.add(rough.sub(0.6).mul(0.5)), 0.2, 1), own.w).toVar();
     // Great stone is broad cracks and beds from afar; close to, its own grain opens.
     if (!laidAt) {
-      If(layer.equal(CLIFF).and(far.lessThan(70)), () => {
+      If(layer.equal(CLIFF).or(bark).and(far.lessThan(70)), () => {
         const close = float(1).sub(smoothstep(35, 70, far));
         tone.assign(vec3(0)); rough.assign(0);
         const before = bend.toVar();
         bend.assign(vec3(0));
-        lay(int(ROCK), float(1.7), float(0.8));
+        lay(select(bark, int(BARK), int(ROCK)), float(1.7), float(0.8));
         colour.mulAssign(mix(vec3(1), tone, close.mul(0.75)));
         bend.assign(before.add(bend.mul(close)));
       });
@@ -197,6 +197,9 @@ export function createPlaceNodeMaterial({ fading = false, lamps = false, loose =
     col.assign(mix(col, vec3(SNOW.r, SNOW.g, SNOW.b).mul(mix(vec3(0.72, 0.82, 1), vec3(1), paint.a)), cap.mul(snow)));
     // An inlay by day is amber glass in its groove, not a painted line.
     col.assign(mix(col, paint.rgb.mul(paint.rgb).mul(mix(vec3(0.62, 0.42, 0.3), vec3(1), night)), smoothstep(0.05, 0.3, glow)));
+    // A light that sleeps is cold glass; relit, it takes its own colour.
+    const soul = clamp(fx.w.sub(0.75).mul(8), 0, 1).mul(step(0.05, glow));
+    col.assign(mix(col, vec3(COLD.r, COLD.g, COLD.b).mul(0.55), soul.mul(float(1).sub(lit))));
     return landGradeNode(col, mood);
   })();
 
@@ -209,7 +212,7 @@ export function createPlaceNodeMaterial({ fading = false, lamps = false, loose =
     const always = float(1).sub(clamp(fx.w.mul(8), 0, 1)).add(float(1).sub(clamp(abs(fx.w.sub(0.25)).mul(8), 0, 1)).mul(hearthGlow));
     const breath = sin(time.mul(1.3).add(rest.x.mul(0.2))).mul(0.12).add(1);
     const e = own.mul(always.mul(3.4).add(whenNight.mul(mix(float(0.16), float(3.0), night)))).toVar();
-    e.addAssign(mix(vec3(COLD.r, COLD.g, COLD.b).mul(mix(float(0.55), float(1.7), night)), own.mul(5.5), lit).mul(whenLit));
+    e.addAssign(mix(vec3(COLD.r, COLD.g, COLD.b).mul(mix(float(0.22), float(1.7), night)), own.mul(5.5), lit).mul(whenLit));
     e.mulAssign(glow.mul(breath));
     // Light through a leaf or a cloth with the sun behind it.
     const thin = clamp(fx.z.mul(6), 0, 1).mul(float(1).sub(clamp(glow.mul(8), 0, 1)));
@@ -234,10 +237,6 @@ export function createPlaceNodeMaterial({ fading = false, lamps = false, loose =
   material.aoNode = mix(float(0.7), float(1), paint.a);
   const shade = cloudShadeNode(rest, sunDir, time, cover);
   material.receivedShadowNode = Fn(([shadow]) => shadow.mul(shade));
-  if (fading) {
-    material.alphaHash = true;
-    material.opacityNode = own('fade', 1);
-  }
   material.name = 'place (node)';
   return material;
 }

@@ -94,8 +94,9 @@ class Mat:
 
 
 class Part:
-    def __init__(self, V, F, mat, tint, crease=35, glow=None, wind=None, colour=None, solid=True, loc=None):
+    def __init__(self, V, F, mat, tint, crease=35, glow=None, wind=None, colour=None, solid=True, loc=None, soft=None, fine=False):
         self.V = np.asarray(V, float)
+        self.soft, self.fine = soft, fine  # soft: its normals as given; fine: too small to be seen from a way off
         self.loc = self.V if loc is None else np.asarray(loc, float)
         self.F = F
         self.mat, self.tint, self.crease = mat, tint, crease
@@ -271,6 +272,46 @@ class Kit:
             k = r * (1 + lump * n3(v.co, 1.3, s))
             v.co = Vector((v.co.x * k * squash[0], v.co.y * k * squash[1], v.co.z * k * squash[2]))
         return self.add_bm(bm, mat, at, R, **{'crease': 80 if sub > 1 else 60, **kw})
+
+    def foliage(self, at, r, mat, leaf, squash=(1, 1, 0.8), thick=2.6, seed=0):
+        """A mass of leaves `r` across its half: a dark heart, and over it leaves of `leaf` metres that each stand a little
+        their own way, lit as the round they make up. From a way off the heart alone is drawn, in the leaves' colour."""
+        dark = Mat('#000000', drift=0.2, patch=mat.patch, wind=mat.wind)
+        dark.tone, dark.deep, dark.warm, dark.surface = mat.deep * 0.95, mat.deep * 0.6, mat.tone * 0.5, mat.surface
+        heart = self.ball(at, r * 0.88, dark, sub=2 if thick > 2 else 1, squash=squash, lump=0.35)
+        heart.from_afar = mat
+        n = int(thick * (r / leaf) ** 2 * 5)
+        V, F, S = [], [], []
+        c = np.array(at, float)
+        sq = np.array(squash, float)
+        for i in range(n):
+            z = 1 - 2 * (i + 0.5) / n
+            a = i * 2.399963 + rnd(seed, i, 1)
+            q = math.sqrt(max(0, 1 - z * z))
+            d = np.array([q * math.cos(a), q * math.sin(a), z])
+            out = d / sq
+            out /= np.linalg.norm(out)
+            lump = 1 + 0.35 * n3(d, 1.3, (self.count - 1) * 3.7)  # the heart's own lumps
+            p = c + d * sq * r * (0.86 * lump + 0.2 * rnd(seed, i, 2))
+            # It hangs out and down from the mass, turned about its stalk.
+            side = np.cross(out, [0.3 * (rnd(seed, i, 3) - 0.5), 0.3 * (rnd(seed, i, 4) - 0.5), 1.0])
+            side /= max(np.linalg.norm(side), 1e-6)
+            fall = np.cross(side, out)
+            t = (rnd(seed, i, 5) - 0.5) * 2.6
+            along = fall * -math.cos(t) + side * math.sin(t) + out * (0.25 + 0.5 * rnd(seed, i, 6))
+            along /= np.linalg.norm(along)
+            wide = np.cross(along, out)
+            wide /= max(np.linalg.norm(wide), 1e-6)
+            up = np.cross(wide, along)
+            s = leaf * (0.7 + 0.6 * rnd(seed, i, 7))
+            o = len(V)
+            V += [p, p + along * s * 0.45 + wide * s * 0.34 + up * s * 0.06, p + along * s, p + along * s * 0.45 - wide * s * 0.34 + up * s * 0.06]
+            F += [(o, o + 1, o + 2), (o, o + 2, o + 3), (o + 2, o + 1, o), (o + 3, o + 2, o)]
+            nn = out * 0.75 + np.array([0, 0, 0.35]) + up * 0.25 * np.sign(up @ out)
+            S += [nn / np.linalg.norm(nn)] * 4
+        lit = Mat('#000000', wind=mat.wind, patch=(leaf * 0.8, 1.0))
+        lit.tone, lit.deep, lit.warm, lit.drift, lit.surface = mat.tone * 1.12, mat.deep * 1.15, mat.warm * 1.1, 0.3, mat.surface
+        return self.add(V, F, lit, crease=179, soft=np.array(S), fine=True, solid=False)
 
     def sheet(self, f, nu, nv, mat, thick=0.0, closed_u=False, **kw):
         """A surface f(u, v) -> (x, y, z), u and v 0 to 1, facing its u x v side; `thick` gives it a back and edges."""
@@ -448,6 +489,12 @@ class Kit:
                     P.append(V[v]); N.append(s / l if l > 1e-12 else un[t]); K.append(owner[t]); at.append(v)
                 idx[t, j] = made[g]
         P, N = np.array(P), np.array(N)
+        o = 0
+        for part in self.parts:
+            if part.soft is not None:
+                mine = [i for i, v in enumerate(at) if o <= v < o + len(part.V)]
+                N[mine] = part.soft[[at[i] - o for i in mine]]
+            o += len(part.V)
         # Occlusion: rays over each corner's hemisphere, against the model and the ground it stands on.
         VV, TT = V.tolist(), T.tolist()
         if ground:
@@ -585,6 +632,13 @@ def write_glb(path, models, hull=None, laid=True):
         f.write(struct.pack('<II', len(blob), 0x004E4942) + blob)
 
 
+def from_afar(k):
+    """The parts a way off shows: no leaf by itself, and each heart of leaves in the colour its leaves gave it."""
+    k.parts = [p for p in k.parts if not p.fine]
+    for p in k.parts:
+        p.mat = getattr(p, 'from_afar', p.mat)
+
+
 def decimated(arrays, tris):
     """A model's arrays with about `tris` triangles left: the far version, the same form and paint with the small things gone."""
     P, N, C, ao, FX, idx = arrays
@@ -613,14 +667,23 @@ def decimated(arrays, tris):
     me2.color_attributes['c'].data.foreach_get('color', cf)
     me2.color_attributes['f'].data.foreach_get('color', ff)
     cf, ff = cf.reshape(-1, 4), ff.reshape(-1, 4)
-    # What it is made of does not blend: each corner takes the surface of the full model's nearest.
+    # What it is made of does not blend: a face is wholly of the surface most of its corners lie nearest to.
     tree = KDTree(len(P))
     for i, p in enumerate(P):
         tree.insert(p, i)
     tree.balance()
     near = [tree.find(p)[1] for p in Pf]
-    ff[:, 0], ff[:, 3] = FX[near, 0], FX[near, 3]
     I = np.array([tuple(p.vertices) for p in me2.polygons])
+    made, corner = {}, []
+    for f in I:
+        own = [(FX[near[v], 0], FX[near[v], 3], FX[near[v], 1] > 0) for v in f]
+        best = max(own, key=own.count)
+        corner.append([made.setdefault((v, *best), len(made)) for v in f])
+    keys = list(made)
+    at = [q[0] for q in keys]
+    Pf, Nf, cf, ff, I = Pf[at], Nf[at], cf[at], ff[at], np.array(corner)
+    ff[:, 0], ff[:, 3] = [q[1] for q in keys], [q[2] for q in keys]
+    ff[[not q[3] for q in keys], 1] = 0
     return Pf, Nf, cf[:, :3], cf[:, 3], ff, I
 
 

@@ -1,5 +1,6 @@
-// LandmarkModels.jsx: the landmarks, drawn. One mesh to a landmark in sight, all of them on two shared materials (one
-// solid, one that dithers out at the edge of a landmark's reach), so three culls each against the view and a turn of the
+// LandmarkModels.jsx: the landmarks, drawn. One mesh to a landmark in sight, all of them on one shared material. Over the
+// last of its reach a landmark grows from nothing, a few pixels high in the haze: dithered out, it was a column of black
+// specks against the sky. So three culls each against the view and a turn of the
 // camera costs what it shows. A model's file loads the first time a landmark of its kind comes into sight; the full
 // model is drawn near and the simple one far (world/landmarkDesigns.js `near`), and the near ones are walls.
 //
@@ -94,8 +95,7 @@ export default function LandmarkModels() {
   const { world, rapier } = useRapier();
   const state = useMemo(() => {
     const solid = makePlaceMaterial();
-    const fading = makePlaceMaterial({ fading: true });
-    const s = { solid: solid.material, fading: fading.material, drawn: new Map(), walls: new Map(), key: '', stale: true };
+    const s = { solid: solid.material, drawn: new Map(), walls: new Map(), key: '', stale: true };
     s.stars = createStars();
     s.library = createLibrary(solid.prepare, () => { s.stale = true; });
     return s;
@@ -105,7 +105,6 @@ export default function LandmarkModels() {
     state.walls.clear();
     state.library.dispose();
     state.solid.dispose();
-    state.fading.dispose();
     state.stars?.geometry.dispose();
     state.stars?.material.dispose();
   }, [state, world]);
@@ -147,8 +146,8 @@ export default function LandmarkModels() {
         g.add(mesh);
       }
       mesh.geometry = dist < design.near ? parts.near : parts.far;
-      mesh.material = m.fade < 1 ? state.fading : state.solid;
-      mesh.userData.fade = m.fade;
+      const size = m.fade * (2 - m.fade);
+      if (mesh.scale.x !== size) { mesh.scale.setScalar(size); mesh.updateMatrix(); mesh.updateMatrixWorld(true); }
       mesh.userData.lit = m.lit ? 1 : 0;
       const casts = dist < SHADOW_M + design.reach;
       if (casts !== mesh.castShadow || casts) casters = true;
