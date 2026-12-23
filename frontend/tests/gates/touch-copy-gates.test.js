@@ -13,7 +13,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // ON A TOUCH DEVICE NO LINE NAMES A KEY THE TABLET LACKS (AUDIT:replica-1101:4-ui-21). A touch device loads
 // i18n/touchStrings.js (App.jsx), and t() then reads each line that names a key, a mouse button or a hover from it: what a
-// finger does (the Aspect ring, the Talk button) or, where the line was only keys, nothing. A desktop never loads it.
+// finger does (the power button, the Talk button) or, where the line was only keys, nothing. A desktop never loads it.
 // Every table of words the game merges is swept here, so a new line that names a key fails until it has its touch line.
 //
 // BLIND SPOT: the strings are read through the real t() with the real table installed, not off a mounted panel on a
@@ -39,7 +39,7 @@ describe('touch copy names no key', () => {
     it(`${locale}: every line that names a key says what a finger does instead`, () => {
       useGameStore.setState({ locale });
       setTouchStrings(TOUCH_STRINGS);
-      expect(names(locale).length).toBeGreaterThan(20);
+      expect(names(locale).length).toBeGreaterThan(15);
       const leaked = names(locale).filter((k) => KEYBOARD.test(t(k, { key: 'R' })));
       expect(leaked.map((k) => `${k}: ${t(k, { key: 'R' })}`), 'give each a line in i18n/touchStrings.js').toEqual([]);
     });

@@ -17,7 +17,6 @@ import { useInputManager } from './InputManager';
 import { setActive, getInput } from './input/inputState';
 import { useActiveInput } from './input/useActiveInput';
 import TouchSlot from './ui/TouchSlot.jsx';
-import { panelWrites, applyPanelWrites } from './ui/panelGroups.js';
 import { isTouchDevice } from './input/touchDevice';
 import { GameScene, HUD } from './ui/lazyScene.js';
 import { MenuSystem } from './MenuSystem';
@@ -150,7 +149,7 @@ function GameApp({ experienceSystem }) {
   const {
     showStats, setShowStats,
     showAchievements, setShowAchievements,
-    showSpellUpgrades, setShowSpellUpgrades
+    showPowers, setShowPowers
   } = useInputManager(gameState, gameSystems);
 
   // Reactive projection of inputState.active (the single pointer-lock/active SoT).
@@ -179,11 +178,11 @@ function GameApp({ experienceSystem }) {
     prevLockedRef.current = isPointerLocked;
     if (was && !isPointerLocked) {
       const s = useGameStore.getState();
-      if (shouldOpenPauseOnUnlock({ ...s, showSpellUpgrades, showAchievements, isTouch: isTouchDevice() })) {
+      if (shouldOpenPauseOnUnlock({ ...s, showPowers, showAchievements, isTouch: isTouchDevice() })) {
         s.setShowSettings(true);
       }
     }
-  }, [isPointerLocked, showSpellUpgrades, showAchievements]);
+  }, [isPointerLocked, showPowers, showAchievements]);
 
   // Select the device quality tier once at startup (runs in prod + dev). On a coarse pointer the render distance is
   // pinned to this boot tier: a runtime step there must not re-stream the world (render/tierGovernor.js).
@@ -286,7 +285,7 @@ function GameApp({ experienceSystem }) {
       className="w-full h-screen bg-panel-inset overflow-hidden relative"
       style={{ width: '100vw', height: '100vh', position: 'fixed', top: 0, left: 0 }}
     >
-      {/* gameState / showAchievements / showSpellUpgrades were passed here and DELETED 2026-08-11:
+      {/* gameState / showAchievements / showPowers were passed here and DELETED 2026-08-11:
           GameScene's signature destructures exactly isWorldBuilt, the boss PRIMITIVES and showStats (the
           bossSystem object itself went 2026-09-23: a new object every render defeated GameScene's memo), has no rest
           element and no spread onto a child, and no identifier in the file reads the other three. Nothing
@@ -328,8 +327,7 @@ function GameApp({ experienceSystem }) {
 
       {/* Phase 0c (F9): touch gets the Talents and Feats flags and the Talents opener as props — the locked ring sector
           opens Talents (nothing else on touch can), and tap-to-play stays off it while it is open. */}
-      <TouchSlot isWorldBuilt={isWorldBuilt} talentsOpen={showSpellUpgrades} otherPanelOpen={showAchievements}
-        onOpenTalents={() => applyPanelWrites(panelWrites('showSpellUpgrades'), useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements })} />
+      <TouchSlot isWorldBuilt={isWorldBuilt} powersOpen={showPowers} otherPanelOpen={showAchievements} />
 
       {/* MenuSystem's setIsPointerLocked prop is wired to setActive — the OPTIMISTIC
           active writer, used by the touch entry path (the prop NAME is kept to avoid
@@ -339,8 +337,8 @@ function GameApp({ experienceSystem }) {
         gameState={gameState}
         showAchievements={showAchievements}
         setShowAchievements={setShowAchievements}
-        showSpellUpgrades={showSpellUpgrades}
-        setShowSpellUpgrades={setShowSpellUpgrades}
+        showPowers={showPowers}
+        setShowPowers={setShowPowers}
         isPointerLocked={isPointerLocked}
         setIsPointerLocked={setActive}
         showStats={showStats}

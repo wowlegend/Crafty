@@ -55,7 +55,7 @@ const inApp = ({ children }) => <MotionProvider><SoundProvider>{children}</Sound
 // file: the module the component lives in (what the failure names). marker: what proves THIS component rendered.
 const ROWS = [
   { file: 'MenuSystem.jsx', name: 'the title', marker: () => screen.getByRole('button', { name: /start adventure/i }),
-    ui: () => <MenuSystem showAchievements={false} setShowAchievements={NOOP} showSpellUpgrades={false} setShowSpellUpgrades={NOOP}
+    ui: () => <MenuSystem showAchievements={false} setShowAchievements={NOOP} showPowers={false} setShowPowers={NOOP}
       showStats={false} setShowStats={NOOP} isPointerLocked={false} setIsPointerLocked={NOOP}
       questSystem={{ achievements: [], unlockedAchievements: [], stats: {}, quests: [] }}
       gameState={{ ...PANELS_CLOSED, gameStarted: false, isAlive: true, requestPointerLock: NOOP }} /> },

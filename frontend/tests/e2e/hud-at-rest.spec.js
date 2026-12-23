@@ -10,7 +10,7 @@ test.use({ lean: 'blind' });
 // none leaves the screen: at rest, with two notices and a foe in the aim, and in the dragon's fight.
 
 const HUD = ['stat-stack', 'powers', 'hotbar', 'hud-compass', 'objective-line', 'clue-line', 'radial-minimap', 'coin-readout'];
-const THUMBS = ['touch-pause', 'touch-bag', 'touch-action', 'touch-cast', 'touch-dodge', 'touch-jump', 'touch-aspects', 'touch-spells'];
+const THUMBS = ['touch-pause', 'touch-bag', 'touch-action', 'touch-power', 'touch-awaken', 'touch-dodge', 'touch-jump', 'touch-aspects'];
 const CENTRE = 48; // the crosshair's keep-out, px on a side
 
 async function enter(page) {
@@ -25,8 +25,9 @@ async function enter(page) {
     const s = window.useGameStore.getState();
     s.addCoins(120);
     s.triggerHitstop(600000);
-    window.useGameStore.setState({ ember: 62, playerHealth: 38, mana: 40, setTargetEntity: () => {}, targetEntity: null,
-      unlockedTalents: { ...s.unlockedTalents, wildheart_roar: 1, voidhand_grasp: 1, soulbind_snare: 1, elemancer_imbue: 1 },
+    window.useGameStore.setState({ ember: 100, playerHealth: 38, mana: 40, setTargetEntity: () => {}, targetEntity: null,
+      unlockedTalents: { ...s.unlockedTalents, soulbind_snare: 1 },
+      runeBook: { ...s.runeBook, open: ['fire', 'frost', 'storm', 'void'], owed: ['spell', 'heavy'] },
       clue: 'The bell rings where the river goes under the hill',
       powers: [{ id: 'dive', icon: 'mana', label: 'Dive' }, { id: 'glide', icon: 'stamina', label: 'Glide' }] });
   });

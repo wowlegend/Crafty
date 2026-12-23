@@ -7,7 +7,6 @@
  */
 import { bankForKill } from './mobBank.ts';
 import { isPlainObject } from './saveSchema.ts';
-import { KEY_MAP } from './keyMap.js';
 
 export const EMBER_MAX = 100;
 
@@ -98,32 +97,5 @@ export function emberFromSave(progression: unknown) {
   return migrateBanks(progression);
 }
 
-/** The ranks taken, by talent (store unlockedTalents). */
-type Ranks = Readonly<Record<string, number>> | null | undefined;
-export type AspectVerb = 'grab' | 'imbue' | 'snare' | 'roar';
-const PRICE: Record<AspectVerb, number> = { grab: GRAB_COST, imbue: IMBUE_COST, snare: SNARE_COST, roar: ROAR_COST };
-
-/**
- * What the fire can pay for (ui/hud/Vitals.jsx): one per Aspect verb unlocked, in ascending price. Which talent
- * unlocks a verb is KEY_MAP's (its verb rows); the fuse rides the snare's key and talent.
- */
-export function emberMarks(unlockedTalents: Ranks) {
-  const out: { verb: AspectVerb | 'fuse'; cost: number }[] = [];
-  for (const r of KEY_MAP) {
-    const verb = r.verb as AspectVerb | undefined;
-    if (!verb || !r.talent || !((unlockedTalents?.[r.talent] ?? 0) > 0)) continue;
-    out.push({ verb, cost: PRICE[verb] });
-    if (r.verb === 'snare') out.push({ verb: 'fuse', cost: FUSE_COST });
-  }
-  return out.sort((a, b) => a.cost - b.cost);
-}
-
-/**
- * The dusk warning (ui/DuskWarning.jsx): once the roar is unlocked it adds that a full bar wakes the beast, on its key
- * where there is a keyboard. On touch the roar is a sector of the Aspect ring, so the line names no key there.
- */
-export function duskNotice(unlockedTalents: Ranks, touch = false) {
-  const roar = KEY_MAP.find((r) => r.verb === 'roar');
-  if (!roar?.talent || !((unlockedTalents?.[roar.talent] ?? 0) > 0)) return { key: 'notice.dusk' };
-  return { key: 'notice.dusk.roar', vars: { how: touch ? '' : { key: 'notice.keyHint', vars: { key: roar.key } } } };
-}
+/** The dusk warning (ui/DuskWarning.jsx): a full fire wakes the Heart, on its key where there is a keyboard. */
+export const duskNotice = (touch = false) => ({ key: 'notice.dusk.heart', vars: { how: touch ? '' : { key: 'notice.keyHint', vars: { key: 'R' } } } });

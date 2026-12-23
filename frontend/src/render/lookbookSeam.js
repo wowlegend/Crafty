@@ -335,6 +335,8 @@ export function installLookbookSeam(win, {
     },
     /** Every live mob, read from the ECS (mobList), or null when the build hands the seam no mob query. Read-only. */
     mobs: () => (hostiles ? mobList(hostiles()) : null),
+    /** Every live hostile back to `health`, so that a measured fight keeps the same bodies from its first frame to its last. */
+    mend: (health = 590) => { for (const e of hostiles?.() ?? []) if (isLiveHostile(e)) e.health = e.maxHealth = health; },
     /** Put a `type` mob `distance` m along the eye's level forward (and `side` m to its right), on the floor, facing the
      *  eye turned by `yawDeg`, and HOLD `moment` (STAGE_MOMENTS): the world is frozen through the store's own hitstop, so
      *  the AI neither moves it nor replaces its windup; 'windup' plants windupUntil at 0.8 of the ramp, and 'hit' renews

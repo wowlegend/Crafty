@@ -35,7 +35,12 @@ export function PowerPad({ live }: { live: boolean }) {
     setPicking(false);
   };
   // A press ends however its control goes away: a panel, death, the page left.
-  useEffect(() => { if (!live && press.current) { clearTimeout(press.current.timer); press.current = null; GameMethods.powers?.releaseAll(); setPicking(false); } }, [live]);
+  useEffect(() => {
+    const lose = () => { if (press.current) { clearTimeout(press.current.timer); press.current = null; GameMethods.powers?.releaseAll(); setPicking(false); } };
+    if (!live) lose();
+    for (const gone of ['blur', 'pagehide']) window.addEventListener(gone, lose);
+    return () => { for (const gone of ['blur', 'pagehide']) window.removeEventListener(gone, lose); };
+  }, [live]);
   if (!live) return null;
   const end = (e: PointerEvent) => drop(e.pointerId);
   const at: CSSProperties = THUMB_CLUSTER.cast;

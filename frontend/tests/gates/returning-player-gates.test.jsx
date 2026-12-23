@@ -192,14 +192,14 @@ describe('a returning player continues their world from the title', () => {
     p.unload();
   }, 30000);
 
-  it('a load the boot runs still tells the player what it changed (the Cut\'s respec, once the quest system is up)', async () => {
+  it('a load the boot runs still tells the player what it changed (its talents are runes to choose, once the quest system is up)', async () => {
     const { writeWorld } = await import('../../src/game/worldSaves.js');
     writeWorld(PRE_CUT.id, { name: 'Pre-cut', created_at: '2026-10-01T00:00:00Z', is_owner: true }, structuredClone(PRE_CUT));
     const p = await pageLoad(20);
     expect(p.S().continueWorld?.id, 'SETUP: the boot did not load the pre-cut save').toBe(PRE_CUT.id);
     const notices = (globalThis.__hudQuest?.notifications || []).map((n) => n.key || n.message);
-    expect(notices.some((k) => /talentsRespec/.test(String(k))),
-      `the respec notice the load raised was lost: ${JSON.stringify(notices)}`).toBe(true);
+    expect(notices.some((k) => /powersNew/.test(String(k))),
+      `the notice the load raised was lost: ${JSON.stringify(notices)}`).toBe(true);
     p.unload();
   }, 30000);
 });

@@ -9,12 +9,11 @@ import {
   CratePanel,
   BuildingTools,
   SettingsPanel,
-  MagicSystem,
   CreditsScreen,
   WorldManager,
   TradingInterface,
   QuestLog,
-  SpellUpgradePanel,
+  PowersPanel,
   ChestInventoryPanel,
   AchievementsPanel,
   ControlsPanel,
@@ -38,8 +37,8 @@ export function MenuSystem({
   gameState,
   showAchievements,
   setShowAchievements,
-  showSpellUpgrades,
-  setShowSpellUpgrades,
+  showPowers,
+  setShowPowers,
   isPointerLocked,
   setIsPointerLocked,
   showStats,
@@ -50,7 +49,7 @@ export function MenuSystem({
   // The title/pause menu shows on pointer-unlock, but opening ANY panel exits pointer-lock, so it must be
   // suppressed whenever a panel is open. The whole gate lives in panelState.js (shouldShowTitleMenu) so the
   // old hardcoded `!showInventory && ...` list can't silently omit panels (it omitted 8 -> menu-over-panel).
-  const titleMenuVisible = shouldShowTitleMenu({ isPointerLocked, ...gameState, showSpellUpgrades, showAchievements });
+  const titleMenuVisible = shouldShowTitleMenu({ isPointerLocked, ...gameState, showPowers, showAchievements });
   // The pointer-lock RECOVERY surface (Kevin, 2026-08-05: "ESC to open the menu, ESC to quit it, and
   // the character is frozen and dies"). The browser refuses to re-lock the mouse immediately after the
   // player's own ESC, so the optimistic relock every panel's onClose performs is guaranteed to fail on
@@ -66,12 +65,12 @@ export function MenuSystem({
   // Published here, where every panel flag arrives (two of them as props from App). Every panel draws
   // a full-screen scrim (panelState.js says what a panel is); Show Stats is not one, so F3 does not pace the game it is
   // measuring.
-  const panelCovering = isAnyPanelOpen({ ...gameState, showSpellUpgrades, showAchievements });
+  const panelCovering = isAnyPanelOpen({ ...gameState, showPowers, showAchievements });
   useEffect(() => {
     useGameStore.setState({ panelCovering });
   }, [panelCovering]);
   const resumeOverlayVisible = !isCaptureMode() &&
-    shouldShowResumeOverlay({ isPointerLocked, ...gameState, showSpellUpgrades, showAchievements });
+    shouldShowResumeOverlay({ isPointerLocked, ...gameState, showPowers, showAchievements });
 
   // Enter (or re-enter) play = open the active gate. On desktop the active SoT is Pointer Lock
   // (Components.jsx's pointerlockchange -> setActive). iPad/iPhone have NO Pointer Lock, and the title
@@ -92,9 +91,9 @@ export function MenuSystem({
   const openFromTitle = (panel) => ({ worlds: gameState.setShowWorldManager, friends: gameState.setShowFriends }[panel] ?? gameState.setShowSettings)(true);
 
   // A tab in the strip opens its page and closes every other (ui/panelGroups.js).
-  const tabFlags = { ...gameState, showSpellUpgrades, showAchievements };
-  const selectTab = (flag) => applyPanelWrites(panelWrites(flag), useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements });
-  const closeMenu = () => { closeAllPanels(useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements }); leavePanel(); };
+  const tabFlags = { ...gameState, showPowers, showAchievements };
+  const selectTab = (flag) => applyPanelWrites(panelWrites(flag), useGameStore.getState(), { setShowPowers, setShowAchievements });
+  const closeMenu = () => { closeAllPanels(useGameStore.getState(), { setShowPowers, setShowAchievements }); leavePanel(); };
   // The pages the settings lead to, and the way back from them.
   const toSettings = () => selectTab('showSettings');
 
@@ -132,11 +131,11 @@ export function MenuSystem({
       </AnimatePresence>
  
       <AnimatePresence>
-        {showSpellUpgrades && (
-          <Suspense key="SpellUpgradePanel" fallback={null}>
-            <SpellUpgradePanel
+        {showPowers && (
+          <Suspense key="PowersPanel" fallback={null}>
+            <PowersPanel
               onClose={() => {
-                setShowSpellUpgrades(false);
+                setShowPowers(false);
                 leavePanel();
               }}
             />
@@ -218,16 +217,6 @@ export function MenuSystem({
             <CratePanel
               onClose={() => {
                 gameState.setShowCrates(false);
-                leavePanel();
-              }}
-            />
-          </Suspense>
-        )}
-        {gameState.showMagic && (
-          <Suspense key="MagicSystem" fallback={null}>
-            <MagicSystem
-              onClose={() => {
-                gameState.setShowMagic(false);
                 leavePanel();
               }}
             />

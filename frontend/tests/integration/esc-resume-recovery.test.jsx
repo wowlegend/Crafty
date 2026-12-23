@@ -59,7 +59,7 @@ function menuProps(overrides = {}) {
   useGameStore.setState({ requestPointerLock: gameState.requestPointerLock ?? null });
   return {
     showAchievements: false, setShowAchievements: NOOP,
-    showSpellUpgrades: false, setShowSpellUpgrades: NOOP,
+    showPowers: false, setShowPowers: NOOP,
     showStats: false, setShowStats: NOOP,
     isPointerLocked: false, setIsPointerLocked: NOOP,
     questSystem: QUEST_STUB,

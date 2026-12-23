@@ -5,7 +5,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 test.use({ lean: 'blind' });
 
 // THE MENU BY REAL INPUT.
-//   desktop: Tab opens it on the gear, its strip reaches spells and talents, Tab closes it; J opens it on the quests and
+//   desktop: Tab opens it on the gear, its strip reaches the powers, Tab closes it; J opens it on the quests and
 //     its strip reaches the feats; B opens Build; H opens the controls; E, M, U, L and Q open nothing. A fresh profile
 //     shows the controls card, and once H has opened the controls a reload does not.
 //   phone 390x844: the bag, by a real tap, opens the gear; a tab turns the page; Close ends it.
@@ -44,20 +44,18 @@ test.describe('desktop', () => {
       await press(page, k);
       await page.waitForTimeout(300);
     }
-    for (const id of ['inventory-modal', 'magic-panel', 'progression-panel', 'quest-log-panel']) {
+    for (const id of ['inventory-modal', 'powers-heart', 'quest-log-panel']) {
       await expect(shown(page, id), `an old key opened ${id}`).toHaveCount(0);
     }
 
     await press(page, 'Tab');
     await expect(shown(page, 'inventory-modal'), 'Tab did not open Character on its gear tab').toBeVisible({ timeout: 15000 });
     await expect(shown(page, 'panel-tab-gear')).toHaveAttribute('aria-selected', 'true');
-    await shown(page, 'panel-tab-spells').click();
-    await expect(shown(page, 'magic-panel'), 'the spells tab did not open the spells').toBeVisible();
-    await expect(shown(page, 'inventory-modal')).toHaveCount(0);
     await shown(page, 'panel-tab-talents').click();
-    await expect(shown(page, 'progression-panel'), 'the talents tab did not open the talents').toBeVisible();
+    await expect(shown(page, 'powers-heart'), 'the powers tab did not open the powers').toBeVisible();
+    await expect(shown(page, 'inventory-modal')).toHaveCount(0);
     await page.keyboard.press('Tab');
-    await expect(shown(page, 'panel-tabs'), 'Tab did not close Character from its talents tab').toHaveCount(0);
+    await expect(shown(page, 'panel-tabs'), 'Tab did not close Character from its powers tab').toHaveCount(0);
 
     await press(page, 'j');
     await expect(shown(page, 'quest-log-panel'), 'J did not open the Journal on its quests').toBeVisible({ timeout: 15000 });

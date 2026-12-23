@@ -37,7 +37,7 @@ function Look() {
   return (
     <>
       <div className="menu-frame" />
-      <PanelTabs flags={{ showSpellUpgrades: true, gameStarted: true }} onSelect={() => {}} onClose={() => {}} />
+      <PanelTabs flags={{ showPowers: true, gameStarted: true }} onSelect={() => {}} onClose={() => {}} />
       <HeartPage view={view} onClose={() => {}} acts={{
         wear: (p, rune) => setView((v) => ({ ...v, places: { ...v.places, [p]: { ...v.places[p], rune } } })), wake: (heart) => setView((v) => ({ ...v, heart })) }} />
       {at === 'choice' && <RuneChoice offer={['pull-heavy', 'steel-heavy', 'wild-heavy']} owned={{ 'steel-heavy': 1 }} onTake={() => {}} />}

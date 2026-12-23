@@ -1,9 +1,8 @@
-// thumbCluster.js — where the right thumb's four buttons sit: the primary, cast, jump and dodge. One rectangle each,
+// thumbCluster.js — where the right thumb's buttons sit: the primary, the power (`cast`), jump, dodge and the binding. One rectangle each,
 // read by the glyph a player sees (ui/TouchControlsSurface.jsx) and by the hit-target a finger lands on
 // (ui/TouchControls.jsx), so the two layers cannot drift apart: they did, and 11 to 40% of each drawn button took no tap
 // (AUDIT:ultra-1101:4-ui-3). The glyphs took the hit-targets' rectangles, not the other way: the hit-targets' are the
-// ones tests/gates/touch-layout-gates.test.jsx proves clear of every other control in every viewport, and the larger
-// glyph rectangles overlapped the Aspect ring and the spell opener. That gate holds the two layers to one rectangle.
+// ones tests/gates/touch-layout-gates.test.jsx proves clear of every other control in every viewport. That gate holds the two layers to one rectangle.
 
 const fromRight = (px) => `calc(env(safe-area-inset-right,0px) + ${px}px)`;
 
@@ -13,6 +12,7 @@ export const THUMB_CLUSTER = Object.freeze({
   cast: Object.freeze({ right: fromRight(124), bottom: '9%', width: 64, height: 64 }),
   dodge: Object.freeze({ right: fromRight(124), bottom: 'calc(9% + 86px)', width: 60, height: 60 }),
   jump: Object.freeze({ right: fromRight(40), bottom: 'calc(11% + 96px)', width: 60, height: 60 }),
+  bind: Object.freeze({ right: fromRight(26), bottom: 'calc(13% + 156px)', width: 52, height: 52 }),
 });
 
 const TOP = 'max(env(safe-area-inset-top,0px), 12px)';
@@ -22,7 +22,7 @@ export const TOP_CLUSTER = Object.freeze({
   bag: Object.freeze({ right: fromRight(68), top: TOP, width: 46, height: 46 }),
 });
 /** The hook's button, for a player who owns one: beside the cast where the screen is wide enough to leave the joystick
- *  clear, above the spell row on a phone held upright. */
+ *  clear, above the binding on a phone held upright. */
 export const HOOK_BUTTON = Object.freeze({
   wide: Object.freeze({ right: fromRight(200), bottom: 'calc(9% + 34px)', width: 60, height: 60 }),
   tall: Object.freeze({ right: fromRight(26), bottom: 'calc(13% + 274px)', width: 56, height: 56 }),

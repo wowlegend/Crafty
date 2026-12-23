@@ -3,6 +3,7 @@ import { readControlsSeen, writeControlsSeen, readControlsCardDone, writeControl
 import { mitigateDamage } from '../utils/combat';
 import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.js';
 import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.js';
+import { atLevel, choose, fromOld, gain, liveBook as liveRunes, newBook, offered, wearHeart, wearRune } from '../powers/book.ts';
 import { spellStatsAt } from '../game/spellTiers.js';
 import { foldVerbMods } from '../game/verbMods.js';
 import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.js';
@@ -13,7 +14,6 @@ import { isBloodNight } from '../game/bloodMoon.js';
 import { GameMethods } from '../GameMethods';
 import { CRATE, CRATE_PRICE, EMPTY_CRATES, copiesOf, forgeCopies, liveCrates, liveTempers, rollCrate, sellSpare } from '../game/crates.js';
 import { ALL_WEAPONS, giantOf } from '../game/weapons.js';
-import { aspectUnlockHint } from '../game/aspectHints.js';
 import { buildSaveData, asRespawned, migrateSaveData, splitTombstone, liveQuestState, migrateRetired, liveInventory, liveChests, liveBlocks, liveEquipment, liveShrines, liveMissions, loadedVital, TALENT_CUT, BOSS_WIPE_REPAIR } from '../game/saveSchema.js';
 import { resolvePlacement } from '../world/placementEconomy.js';
 import { motionIntensity } from '../game/a11y.js';
@@ -141,9 +141,6 @@ const writtenSince = (disk, known) => {
   const k = Date.parse(known);
   return !Number.isFinite(k) || d > k;
 };
-
-// The notice a load's talent refund raises, by the plural form of the points it leaves to spend.
-const RESPEC_NOTICE = Object.freeze({ one: 'notice.talentsRespec.one', other: 'notice.talentsRespec.other' });
 
 const skyBoosts = { weather: 0, mission: 0 };
 /** The store's fields and what may be done to them, as a page starts with them (types: store/gameState.ts). */
@@ -627,19 +624,17 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         let level = state.level;
         let currentXP = state.currentXP + (amount || 0);
         const totalXP = state.totalXP + (amount || 0);
-        let talentPoints = state.talentPoints;
         let leveledUp = false;
         while (currentXP >= xpForLevel(level)) {
             currentXP -= xpForLevel(level);
             level += 1;
-            talentPoints += 1; // a level's one choice; its stats come from the level itself (effectiveWith)
             leveledUp = true;
         }
         const effective = effectiveWith(level, state.equipment);
         const { maxHealth, maxMana } = deriveMaxStats(level, effective);
         return {
-            level, currentXP, totalXP, talentPoints, maxHealth, maxMana,
-            ...(leveledUp ? { playerHealth: maxHealth, mana: maxMana } : {}),
+            level, currentXP, totalXP, maxHealth, maxMana,
+            ...(leveledUp ? { playerHealth: maxHealth, mana: maxMana, runeBook: atLevel(state.runeBook, state.level, level) } : {}),
         };
     }),
 
@@ -798,11 +793,17 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // Phase 23: Skill Talent Tree & Placeable Container Chests
     talentPoints: 0,
     unlockedTalents: {},
+    // The powers (powers/book.ts): the elements, the runes found and worn, the Heart, and the choices still to make.
+    runeBook: newBook(),
+    wearRune: (place, rune) => set((s) => ({ runeBook: wearRune(s.runeBook, place, rune) })),
+    wearHeart: (heart) => set((s) => ({ runeBook: wearHeart(s.runeBook, heart) })),
+    // The first choice that is owed shows its three runes, the same three until one is taken.
+    offerRunes: () => set((s) => ({ runeBook: offered(s.runeBook, s.level) })),
+    takeRune: (rune) => set((s) => ({ runeBook: offered(choose(s.runeBook, rune, s.level), s.level) })),
+    gainRune: (rune, tiers = 1) => set((s) => ({ runeBook: gain(s.runeBook, rune, s.level, tiers) })),
     // The Aspect verbs' numbers for the player's talents and equipped relic (game/verbMods.js). Every verb site reads it
     // through getState(), so a talent or a relic changes a verb with no subscription in the frame loop.
     getVerbMods: () => verbModsFor(get().unlockedTalents, get().equipment?.relic, get().relicTiers),
-    aspectHint: null, // just-in-time teaching toast on a fresh Aspect-verb unlock (auto-cleared by AspectHintToast)
-    setAspectHint: (v) => set({ aspectHint: v }),
     // S2a: serializable mirror of useQuestSystem's persistable state (quest
     // progress + achievement counters). The gameplay hook owns the working
     // state; this is a JSON-safe snapshot for buildSaveData.
@@ -846,12 +847,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         const currentVal = state.unlockedTalents[talentId] || 0;
         
         const newUnlocked = { ...state.unlockedTalents, [talentId]: currentVal + 1 };
-        // just-in-time teaching: on the FIRST unlock of an Aspect verb-talent, surface a hint toast.
-        const hint = currentVal === 0 ? aspectUnlockHint(talentId) : null;
         return {
             talentPoints: state.talentPoints - 1,
             unlockedTalents: newUnlocked,
-            aspectHint: hint || state.aspectHint,
         };
     }),
     transferItem: (coords, item, quantity = 1, direction) => set((state) => {
@@ -998,8 +996,6 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     showForge: false,
     setShowForge: (show) => set((state) => ({ showForge: typeof show === 'function' ? show(state.showForge) : show })),
 
-    showMagic: false,
-    setShowMagic: (show) => set((state) => ({ showMagic: typeof show === 'function' ? show(state.showMagic) : show })),
 
     showSettings: false,
     setShowSettings: (show) => set((state) => ({ showSettings: typeof show === 'function' ? show(state.showSettings) : show })),
@@ -1019,8 +1015,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
 
     // The Talents panel and the Journal's Feats tab. Store flags like every other panel, so one read of the store answers
     // whether any panel is up (ui/panelState.js) for the world clock and the verb gate, which cannot see React state.
-    showSpellUpgrades: false,
-    setShowSpellUpgrades: (show) => set((state) => ({ showSpellUpgrades: typeof show === 'function' ? show(state.showSpellUpgrades) : show })),
+    showPowers: false,
+    setShowPowers: (show) => set((state) => ({ showPowers: typeof show === 'function' ? show(state.showPowers) : show })),
 
     showAchievements: false,
     setShowAchievements: (show) => set((state) => ({ showAchievements: typeof show === 'function' ? show(state.showAchievements) : show })),
@@ -1409,6 +1405,13 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             // A pre-Cut save gets every rank back and its attribute points as talent points (saveSchema talents.cut).
             const _cut = owed.respec ? respecTalents(_known.unlockedTalents, _known.talentPoints) : _known;
             const _talentRefund = { unlockedTalents: _cut.unlockedTalents, talentPoints: _cut.talentPoints + owed.talentPoints };
+            // A save from before the powers turns its talents into choices, once; the beast's root and the snare's stay as they were.
+            const _book = liveRunes(prog?.runeBook);
+            const runeBook = _book ?? (prog ? fromOld(level, _talentRefund.unlockedTalents, _talentRefund.talentPoints) : state.runeBook);
+            if (!_book && prog) {
+                _talentRefund.unlockedTalents = Object.fromEntries(['wildheart_roar', 'soulbind_snare'].filter((id) => _talentRefund.unlockedTalents[id] > 0).map((id) => [id, 1]));
+                _talentRefund.talentPoints = 0;
+            }
             const coins = prog?.coins ?? state.coins;
             const bloodTally = liveTally(prog?.bloodTally);
             // Siege progression (durable across reload): siege intensity + reward scaling.
@@ -1488,6 +1491,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 frostCharge: 0,
                 talentPoints: _talentRefund.talentPoints,
                 unlockedTalents: _talentRefund.unlockedTalents,
+                runeBook,
                 coins,
                 nightCount,
                 lastRewardedNight,
@@ -1547,11 +1551,10 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
         if (owed.paidTitles.length) {
             s.addNotification?.('notice.questRewardFor', 'reward', { vars: { titles: owed.paidTitles, parts: rewardParts(owed.xp, owed.coins, owed.items) }, each: true });
         }
-        // Read after the grants above: a retired quest's XP can level the player up, and each level adds a point.
-        const points = get().talentPoints;
-        if (owed.respec && points > 0) {
-            s.addNotification?.(RESPEC_NOTICE[points === 1 ? 'one' : 'other'], 'reward', { vars: { n: points } });
-        }
+        // A save from before the powers: its talents are runes now, some of them to choose. Read after the grants above, whose XP
+        // can bring a level more.
+        const choices = saveData.progression && !liveRunes(saveData.progression.runeBook) ? get().runeBook.owed.length : 0;
+        if (choices > 0) s.addNotification?.('notice.powersNew', 'reward', { vars: { n: choices, key: 'K' } });
 
         // Teleport the live Rapier body (imperative; outside the reactive set) if present, leaving any fight behind
         // (game/stanceState.js teleportPlayer resets the stance).

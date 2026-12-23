@@ -6,7 +6,7 @@
 // (systems/AIWorkerSystem.jsx keeps a worker's older one out).
 import type { Mob } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
-import { shoveAgainstWalls } from './captureRest.ts';
+import { KNOCKBACK_SHOVE_S, shoveAgainstWalls } from './captureRest.ts';
 import type { FloorAt } from './mobFloor.ts';
 import { CLIMBERS } from './localPath.ts';
 import { isFrozen } from './frost.ts';
@@ -38,6 +38,8 @@ export function slideMob(e: Mob | null | undefined, dx: number, dz: number, metr
   const d = Math.hypot(dx, dz);
   if (d < 1e-3) return;
   const m = metres * heft(e);
+  // A friend's browser runs it, and throws it (net/mobSync.ts flush).
+  if (e.remote) { const k = m / d / KNOCKBACK_SHOVE_S; e.knockback = [dx * k, 0, dz * k]; return; }
   e.slide = { x: (dx / d) * m, z: (dz / d) * m };
   e.knockback = null;
   if (toss > 0) e.toss = { at: now, h: toss * heft(e), ms: 380 + 160 * toss * heft(e) };

@@ -25,7 +25,6 @@ import HeartbeatAudio from './ui/HeartbeatAudio';
 import DayNightAudio from './ui/DayNightAudio';
 import DuskWarning from './ui/DuskWarning';
 import UISounds from './ui/UISounds';
-import AspectHintToast from './ui/AspectHintToast';
 import { PanelBoundary, onceRetrying, BossHealthBar } from './ui/panels/lazyPanels.js';
 
 // The music waits for the player's first press anyway.
@@ -196,7 +195,6 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
       <DuskWarning />
       <PanelBoundary><React.Suspense fallback={null}><MusicPlayer /></React.Suspense></PanelBoundary>
       <UISounds />
-      <AspectHintToast live={playing} />
 
       {!gameSystems.isAlive && (
         <DeathScreen onRespawn={() => {
