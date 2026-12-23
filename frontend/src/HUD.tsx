@@ -17,6 +17,7 @@ import { ActPrompt } from './ui/hud/ActPrompt.tsx';
 import { DeathScreen, VictoryOverlay } from './ui/hud/Over.tsx';
 import { Crosshair } from './ui/Crosshair.tsx';
 import { ControlsCardUntilSeen } from './ui/CombatInstructions.tsx';
+import { useHush } from './ui/useHush.ts';
 import { Coin } from './ui/primitives/index.ts';
 import type { Quest } from './ui/QuestLog.tsx';
 import { useT } from './i18n/i18n.ts';
@@ -95,7 +96,7 @@ function ShipHudSlot() {
   return Hud ? <Hud /> : null;
 }
 
-// How to reach the kite on the watchtower, and how to fly it (travel/lookout.js), one short line while it is wanted.
+// How to reach the kite on the watchtower, and how to fly it (travel/lookoutSpot.ts), one short line while it is wanted.
 function TravelHint({ live }: { live: boolean }) {
   const word = useGameStore((s) => (live ? s.travelHint : null));
   const t = useT();
@@ -152,7 +153,7 @@ export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: Rea
 
 // A phone's news stands over the sight's own column, so it keeps to what fits above the sight: one while the dragon's name
 // has the room.
-const newsMax = (mode: HudMode, boss: boolean) => (mode === 'phone' ? (boss ? 1 : 2) : mode === 'keys' ? 5 : mode === 'tall' ? 4 : 2);
+const newsMax = (mode: HudMode, boss: boolean) => (mode === 'keys' || mode === 'tall' ? 3 : mode === 'phone' && boss ? 1 : 2);
 
 interface HudProps extends Pick<ComponentProps<typeof Way>, 'treasureChests'> {
   isPointerLocked: boolean;
@@ -174,12 +175,13 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
   const mode = useHudMode();
   const victoryPending = useGameStore((s) => s.victoryPending); // a rare event, not a per-frame value
   const playing = isPointerLocked && gameSystems.isAlive && isWorldBuilt;
+  const hush = useHush(playing, isTouchUIMode());
   const news = <NotificationStack notifications={questSystem.notifications} max={newsMax(mode, bossSystem.bossActive)} />;
   return (
     <>
       <AnimatePresence>
         {playing && (
-          <m.div key="hud" className="hud" data-hud={mode} data-testid="hud" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+          <m.div key="hud" className="hud" data-hud={mode} data-hush={hush || undefined} data-testid="hud" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
             <Way quests={questSystem.quests} treasureChests={treasureChests} bossSystem={bossSystem}>
               <Fight bossSystem={bossSystem} news={mode === 'phone' ? news : null} />
             </Way>
@@ -192,7 +194,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, gameSystems, exp
             <ActPrompt />
             <SpineCardSlot />
             <MissionCardSlot />
-      <JourneySlot />
+            <JourneySlot />
             <TravelHint live={playing} />
             <FishingHudSlot live={playing} />
             <ShipHudSlot />

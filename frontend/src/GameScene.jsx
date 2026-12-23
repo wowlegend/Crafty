@@ -28,7 +28,7 @@ import { LazyDragon, dragonMounted } from './render/dragonLoader.js';
 import { GPUSparkSystem } from './world/GPUSparkSystem';
 import { e2eDpr } from './devtest/e2eDpr.js';
 import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
-import { FrameCap, governorBounds } from './render/FrameCap.jsx';
+import { FrameCap, governorBounds } from './render/FrameCap.ts';
 import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU } from './render/rendererBackend.js';
@@ -233,7 +233,7 @@ export const GameScene = React.memo(function GameSceneRender({
         camera={{
           fov: 75,
           near: 0.1,
-          // Past the horizon ring (world/farField.js HORIZON_OUTER, 2.6 km): the wild lands' ranges stand that far off.
+          // Past the horizon ring (world/farRings.ts HORIZON_OUTER, 2.6 km): the wild lands' ranges stand that far off.
           far: 3000,
           position: [0, 30, 0]
         }}
@@ -386,7 +386,7 @@ export const GameScene = React.memo(function GameSceneRender({
         <Ocean />
 
         {/* The far horizon: land and sea beyond the loaded chunks, sunk under them, from the same surface
-            formula (world/farField.js). Without it the world ended in fog at ~72 m while the camera sees 500. */}
+            formula (world/farRings.ts). Without it the world ended in fog at ~72 m while the camera sees 500. */}
         <FarFieldSlot renderDistance={renderDistance} />
 
         {/* S1-D-M3: always-on warm light motes (spec §5① "drifting light motes").

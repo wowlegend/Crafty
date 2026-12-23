@@ -10,6 +10,8 @@
 
 import type { DamageKind, DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
+import type { ArrowShot } from '../game/enemyProjectiles.ts';
+import type { Hazard } from '../game/mobHazards.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { me } from './players.ts';
 import type { Player } from './players.ts';
@@ -70,8 +72,9 @@ interface Session {
   /** A mob run here struck the friend `prey`. */
   strike(prey: number, attack: { id: number; type: string; damage: number; position: Triple }): void;
   /** An archer run here let fly. */
-  /** Archer `id` looses at `to`, for `damage`. */
-  arrow(from: Triple, to: Triple, id: number, damage: number): void;
+  arrow(from: Triple, to: Triple, shot?: ArrowShot): void;
+  /** A mob run here put a mark on the ground or threw fire (game/mobHazards.ts castHazard). */
+  hazard(h: Hazard): void;
   /** A mob run here died; answers whose kill it is for this browser's player. */
   killed(mob: Mob, source?: DamageSource): DamageSource | undefined;
   /** A mob was bound into this player's squad. */
@@ -97,6 +100,6 @@ interface Session {
   save(position: Point): boolean;
 }
 export const net: { [K in keyof Session]: Session[K] | null } = {
-  hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
+  hit: null, strike: null, arrow: null, hazard: null, killed: null, taken: null, retire: null, tell: null, groundFor: null, spawnsHere: null,
   dragonMove: null, cast: null, swing: null, boltHits: null, rivals: null, save: null,
 };

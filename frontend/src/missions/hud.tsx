@@ -9,7 +9,7 @@ import type { CardId } from './types.ts';
 
 const CARD_MS = 9000;
 
-/** The light a player goes through between two mended places (mend/ring.ts), with the name of where they are going. */
+/** The light a player goes through between two mended places (mend/ringStone.ts), with the name of where they are going. */
 export function Journey() {
   const t = useT();
   const to = useGameStore((s) => s.journey?.to);
@@ -37,7 +37,7 @@ export function MissionCard() {
     <>
       <RiftFlash />
       <div data-testid="mission-card" data-mission-card={shown.id} className="earned">
-        {shown.over && <small>{t(shown.over)}</small>}
+        {shown.over && <small>{t(shown.over, shown.vars)}</small>}
         <h3>{t(shown.title ?? shown.id, shown.vars)}</h3>
         <p>{t(shown.text ?? `${shown.id as CardId}.text`, shown.vars)}</p>
       </div>
