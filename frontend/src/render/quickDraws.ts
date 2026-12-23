@@ -538,6 +538,7 @@ export function installQuickDraws(renderer: QuickRenderer) {
       if (!mine) cards.set(object, mine = []);
       for (let i = mine.length - 1; i >= 0; i--) if (!mine[i]!.live) mine.splice(i, 1);
       mine.push(card);
+      if (object.pieces && card.plain) send(card, object, at); // three drew none of them
     }
   };
 }

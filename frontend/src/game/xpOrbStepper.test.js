@@ -1,94 +1,82 @@
 import { describe, it, expect } from 'vitest';
-import { stepXPOrb, stepLootDrop, cutXPOrbs, cutLootDrops, PICKUP_LIFETIME_S, PICKUP_CULL_RANGE, MAX_XP_ORBS, MAX_LOOT_DROPS } from './xpOrbStepper.js';
+import { stepCoin, stepXPOrb, stepLootDrop, cutXPOrbs, cutLootDrops, PICKUP_LIFETIME_S, PICKUP_CULL_RANGE, MAX_XP_ORBS, MAX_LOOT_DROPS } from './xpOrbStepper.js';
 
 const orb = (o = {}) => ({ position: { x: 0, y: 10, z: 0 }, velocity: { x: 0, y: 5, z: 0 }, age: 0, ...o });
 const ctx = (over = {}) => ({ playerPos: { x: 0, y: 1, z: 0 }, groundYAt: () => null, ...over });
+/** Steps it for `s` seconds at `fps`, and hands back each answer that said something with when it did. */
+const run = (step, o, s, over, fps = 60) => {
+  const said = [];
+  for (let i = 1; i <= s * fps; i++) { const r = step(o, 1 / fps, ctx(over)); if (r.collected || r.landed) said.push([i / fps, r]); if (r.collected) break; }
+  return said;
+};
+const away = { playerPos: { x: 40, y: 1.5, z: 0 }, groundYAt: () => 0 };
 
-describe('stepXPOrb', () => {
-  it('explosion phase (age<0.8): gravity pulls velocity.y down + integrates position', () => {
-    const o = orb();
-    stepXPOrb(o, 0.1, ctx());
-    expect(o.age).toBeCloseTo(0.1, 6);
-    expect(o.velocity.y).toBeCloseTo(5 - 12 * 0.1, 6);            // gravity -12*dt
-    expect(o.position.y).toBeCloseTo(10 + (5 - 12 * 0.1) * 0.1, 6); // integrate AFTER gravity
+describe('a wisp of experience', () => {
+  it('is in the body until its time, wherever the body has been thrown to', () => {
+    const body = { x: 0, y: 1, z: 0 }, o = orb({ age: -0.3, body, rise: 0.5 });
+    run(stepXPOrb, o, 0.1, away);
+    Object.assign(body, { x: 3, y: 2, z: -1 });
+    run(stepXPOrb, o, 0.1, away);
+    expect(o.position).toEqual({ x: 3, y: 2.5, z: -1 });
   });
-
-  it('explosion phase: bounces off ground (damp + friction) when below groundY+0.1', () => {
-    const o = orb({ position: { x: 0, y: 0.0, z: 0 }, velocity: { x: 2, y: -3, z: 2 } });
-    stepXPOrb(o, 0.016, ctx({ groundYAt: () => 0 })); // ground at y=0 -> floor y=0.1
-    expect(o.position.y).toBeCloseTo(0.1, 6);
-    expect(o.velocity.y).toBeGreaterThan(0);            // bounced (sign flipped, damped)
-    expect(Math.abs(o.velocity.x)).toBeLessThan(2);     // friction *0.7
+  it('hangs near where it came out, and waits over the ground for a player who is far', () => {
+    const o = orb({ position: { x: 0, y: 1, z: 0 }, velocity: { x: 2, y: 2, z: 0 } });
+    expect(run(stepXPOrb, o, 4, away)).toEqual([]);
+    expect(Math.hypot(o.position.x, o.position.z)).toBeLessThan(1);
+    expect(o.position.y).toBeGreaterThan(0.4);
+    expect(o.position.y).toBeLessThan(0.8);
   });
-
-  it('pull phase (age>=0.8): magnetic pull toward player when dist<12, not collected yet', () => {
-    const o = orb({ position: { x: 5, y: 1, z: 0 }, age: 1.0 });
-    const r = stepXPOrb(o, 0.016, ctx({ playerPos: { x: 0, y: 1.5, z: 0 } }));
-    expect(o.position.x).toBeLessThan(5);               // pulled toward player (-x)
-    expect(r.collected).toBe(false);
+  it('comes to a player 11 m off within two seconds, faster and faster, and one who runs from it', () => {
+    const o = orb({ position: { x: 11, y: 1, z: 0 }, velocity: { x: 0, y: 1, z: 0 }, spin: 1.3 });
+    const said = run(stepXPOrb, o, 2, { playerPos: { x: 0, y: 1.5, z: 0 } });
+    expect(said).toEqual([[expect.any(Number), { collected: true }]]);
+    const chased = orb({ position: { x: 5, y: 1, z: 0 } }), player = { x: 0, y: 1.5, z: 0 };
+    let got = false;
+    for (let i = 0; i < 180 && !got; i++) { player.x -= 9 / 60; got = stepXPOrb(chased, 1 / 60, ctx({ playerPos: player })).collected; }
+    expect(got, 'a sprint outran it').toBe(true);
   });
-
-  it('pull phase: collects when dist<1.2 (returns collected:true)', () => {
-    const o = orb({ position: { x: 0.5, y: 1, z: 0 }, age: 1.0 });
-    const r = stepXPOrb(o, 0.016, ctx({ playerPos: { x: 0, y: 1.5, z: 0 } }));
-    expect(r.collected).toBe(true);
-  });
-
-  it('pull phase: far orb (dist>=12) is NOT pulled or collected (just ground-snapped if groundY)', () => {
-    const o = orb({ position: { x: 50, y: 9, z: 0 }, age: 1.0 });
-    const r = stepXPOrb(o, 0.016, ctx({ groundYAt: () => 4 }));
-    expect(o.position.x).toBe(50);                      // no pull
-    expect(o.position.y).toBeCloseTo(4.1, 6);           // snapped to groundY+0.1
-    expect(r.collected).toBe(false);
+  it('takes as long at 30 frames a second as at 120', () => {
+    const when = (fps) => run(stepXPOrb, orb({ position: { x: 9, y: 1, z: 0 }, velocity: { x: 1, y: 2, z: 0 } }), 3, { playerPos: { x: 0, y: 1.5, z: 0 } }, fps)[0][0];
+    expect(when(30)).toBeCloseTo(when(120), 0);
   });
 });
 
-// The magnet and the collect read the player's distance from a point half a metre below the camera (the chest of the body,
-// not the eye). A pickup straight below at 11.8 m from that point is 12.3 m from the eye: only the true point pulls it.
-describe('where the player is for a pickup: half a metre below the camera', () => {
-  const below = (gap) => orb({ position: { x: 0, y: 1.0 - gap, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, age: 1.0 });
-  it('the orb magnet pulls a pickup 11.8 m below that point and not one 12.2 m below it', () => {
-    const inside = below(11.8);
-    stepXPOrb(inside, 0.016, ctx({ playerPos: { x: 0, y: 1.5, z: 0 } }));
-    expect(inside.position.y, 'a pickup inside the magnet, measured from the body, was not pulled').toBeGreaterThan(1.0 - 11.8);
-    const outside = below(12.2);
-    stepXPOrb(outside, 0.016, ctx({ playerPos: { x: 0, y: 1.5, z: 0 } }));
-    expect(outside.position.y, 'a pickup outside the magnet was pulled').toBe(1.0 - 12.2);
+describe('a coin and a drop', () => {
+  for (const [name, step] of [['coin', stepCoin], ['drop', stepLootDrop]]) {
+    it(`a ${name} goes up, comes down, strikes the ground once to the ear, and lies where it stopped`, () => {
+      const o = orb({ position: { x: 0, y: 0.6, z: 0 }, velocity: { x: 1.5, y: 5, z: 0 } });
+      let top = 0;
+      const said = [];
+      for (let i = 0; i < 180; i++) { const r = step(o, 1 / 60, ctx(away)); top = Math.max(top, o.position.y); if (r.landed) said.push(i / 60); }
+      expect(top).toBeGreaterThan(1.2);
+      expect(said).toHaveLength(1);
+      expect(said[0]).toBeGreaterThan(0.5);
+      expect(o.position.y).toBeCloseTo(0.16, 2);
+      const x = o.position.x;
+      run(step, o, 1, away);
+      expect(o.position.x, 'it slid').toBe(x);
+    });
+  }
+  it('a coin comes from 9 m, and a drop from no more than 7: a thing is walked to', () => {
+    const lying = () => orb({ position: { x: 9, y: 0.16, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, age: 1, landedAt: 0.5 });
+    const near = { playerPos: { x: 0, y: 1.5, z: 0 }, groundYAt: () => 0 };
+    expect(run(stepCoin, lying(), 2, near)[0]?.[1]).toEqual({ collected: true });
+    const drop = lying();
+    expect(run(stepLootDrop, drop, 2, near)).toEqual([]);
+    drop.position.x = 6;
+    expect(run(stepLootDrop, drop, 2, near)[0]?.[1]).toEqual({ collected: true });
   });
-  it('the cut reads the same point: the one 11.8 m below is within reach, so a pickup at the feet is cut before it', () => {
-    const player = { x: 0, y: 1.5, z: 0 };
-    const feet = (id, age) => ({ id, age, position: { x: 0, y: 1.0, z: 0 } });
-    const pool = [...Array.from({ length: MAX_XP_ORBS }, (_, i) => feet(i, 50)), { id: 'below', age: 1, position: { x: 0, y: 1.0 - 11.8, z: 0 } }];
-    expect([...cutXPOrbs(pool, player).keys()].map((e) => e.id), 'the cut read the player at the eye, so a pickup within the magnet counted as out of reach').not.toContain('below');
+  it('one called in comes from wherever it lies', () => {
+    const o = orb({ position: { x: 30, y: 0.16, z: 0 }, age: 1, landedAt: 0.5, called: true });
+    expect(run(stepLootDrop, o, 3, { playerPos: { x: 0, y: 1.5, z: 0 } })[0]?.[1]).toEqual({ collected: true });
   });
-});
-
-describe('stepLootDrop (same physics, tighter magnet: range 7 / base 40 / floor 3)', () => {
-  it('shares the explosion-phase gravity (age<0.8)', () => {
-    const o = orb();
-    stepLootDrop(o, 0.1, ctx());
-    expect(o.velocity.y).toBeCloseTo(5 - 12 * 0.1, 6);
-  });
-
-  it('pulls when dist<7', () => {
-    const o = orb({ position: { x: 4, y: 1, z: 0 }, age: 1.0 });
-    stepLootDrop(o, 0.016, ctx({ playerPos: { x: 0, y: 1.5, z: 0 } }));
-    expect(o.position.x).toBeLessThan(4);              // pulled toward player
-  });
-
-  it('does NOT pull at dist 7..12 (the key diff from the XP-orb, which WOULD pull there)', () => {
-    const at9 = () => ({ position: { x: 9, y: 6, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, age: 1.0 });
-    const loot = at9(), xp = at9();
-    stepLootDrop(loot, 0.016, ctx({ playerPos: { x: 0, y: 1.5, z: 0 }, groundYAt: () => 5 }));
-    stepXPOrb(xp, 0.016, ctx({ playerPos: { x: 0, y: 1.5, z: 0 }, groundYAt: () => 5 }));
-    expect(loot.position.x).toBe(9);                   // loot: out of its 7-range -> no pull (ground-snapped)
-    expect(loot.position.y).toBeCloseTo(5.1, 6);
-    expect(xp.position.x).toBeLessThan(9);             // orb: within its 12-range -> pulled
-  });
-
-  it('collects at dist<1.2', () => {
-    const o = orb({ position: { x: 0.5, y: 1, z: 0 }, age: 1.0 });
-    expect(stepLootDrop(o, 0.016, ctx({ playerPos: { x: 0, y: 1.5, z: 0 } })).collected).toBe(true);
+  it('one that the player walks away from lies down again, on ground somebody dug meanwhile', () => {
+    let ground = 0;
+    const o = orb({ position: { x: 5, y: 0.16, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, age: 1, landedAt: 0.5 });
+    run(stepLootDrop, o, 0.2, { playerPos: { x: 0, y: 1.5, z: 0 }, groundYAt: () => ground });
+    ground = -1;
+    run(stepLootDrop, o, 2, { ...away, groundYAt: () => ground });
+    expect(o.position.y).toBeCloseTo(-0.84, 1);
   });
 });
 
@@ -99,7 +87,7 @@ describe('stepLootDrop (same physics, tighter magnet: range 7 / base 40 / floor 
 // inside its magnet is the player's to collect in hand, whatever its age: the magnet finishes it within the second.
 describe('a pickup has a lifetime and a cull range', () => {
   const LIFE = 90, RANGE = 100; // the contract numbers (DECISIONS 2026-10-30 lane L9), not read back from the module
-  const far = (o = {}) => orb({ position: { x: 40, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, age: 1.0, ...o });
+  const far = (o = {}) => orb({ position: { x: 40, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, age: 1.0, landedAt: 0.5, ...o });
   const probe = () => { const calls = []; return { calls, ground: (x, z, y) => { calls.push([x, z, y]); return 0; } }; };
 
   it('the exports are the contract numbers', () => {
@@ -123,7 +111,7 @@ describe('a pickup has a lifetime and a cull range', () => {
         expect(o.position.x, 'an expiring pickup was pulled before it was banked').toBe(40);
         expect(g.calls, 'an expiring pickup paid for a floor probe it does not need').toHaveLength(0);
       });
-      it('is culled beyond the range at any age, but not at it', () => {
+      it('is culled beyond the range once it lies, but not at it', () => {
         const young = far({ position: { x: RANGE + 20, y: 1, z: 0 }, age: 1.0 });
         expect(step(young, 0.016, ctx({ playerPos: { x: 0, y: 1.5, z: 0 } }))).toEqual({ collected: true, expired: true });
         const edge = far({ position: { x: RANGE - 5, y: 1, z: 0 }, age: 1.0 });
@@ -131,7 +119,7 @@ describe('a pickup has a lifetime and a cull range', () => {
         expect(r.collected, 'a pickup inside the cull range was culled').toBe(false);
       });
       it('a pickup in the player\'s hands at its expiry is an ordinary collect, with the pop and the sound', () => {
-        const o = orb({ position: { x: 0.5, y: 1, z: 0 }, age: LIFE + 1 });
+        const o = far({ position: { x: 0.5, y: 1, z: 0 }, age: LIFE + 1 });
         const r = step(o, 0.016, ctx({ playerPos: { x: 0, y: 1.5, z: 0 } }));
         expect(r.collected).toBe(true);
         expect(r.expired, 'an expiry swallowed an ordinary collect').toBeFalsy();
@@ -145,7 +133,7 @@ describe('a pickup has a lifetime and a cull range', () => {
         const outside = far({ position: { x: magnet + 2, y: 1, z: 0 }, age: LIFE + 5 });
         expect(step(outside, 0.016, ctx({ playerPos: { x: 0, y: 1.5, z: 0 } })), 'a pickup outside its magnet was not banked at its expiry').toEqual({ collected: true, expired: true });
       });
-      it('never expires while it is still in its first 0.8 s burst', () => {
+      it('never expires while it is still coming out', () => {
         const o = orb({ age: 0 });
         const r = step(o, 0.1, ctx());
         expect(r.collected).toBe(false);

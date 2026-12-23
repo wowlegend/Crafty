@@ -6,7 +6,6 @@
 // for a Hearth that was cold when the night's chunk came in, once; a page left halfway does not take it up again.
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState, NoticeKind } from '../store/gameState.ts';
-import type { ItemName } from '../data/items.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { MOB_TYPES } from '../game/mobTypes.ts';
@@ -48,7 +47,7 @@ export interface FirstFightDeps {
   /** Lights the Hearth. */
   kindle: () => void;
   /** Leaves a pickup in the world. */
-  drop: (item: ItemName, at: Triple) => void;
+  drop: (at: Triple) => void;
   /** What to do now, for the line under the compass (ui/hud/Way.jsx); null once the fight has no more to teach. */
   coach: (line: Line | null) => void;
 }
@@ -163,7 +162,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
       if (stage === 'husk' && !entity.passive && !spark && getState().hearthLit === false) {
         spark = { x: pos[0], y: pos[1] + 1, z: pos[2], to: pos[1] + 1.4, since: now() };
       } else if (stage === 'brute' && bodies.includes(entity.id)) {
-        drop(CRATE, pos);
+        drop(pos);
         go('crate');
       }
     },
