@@ -3,7 +3,7 @@ import { bootDev, startPlayActive } from './_boot.js';
 import { PNG } from 'pngjs';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.js';
 import { RIM } from '../../src/render/characterStyle.js';
-import { holdWeatherCycle, weatherCyclesHeld } from './_weatherHold.js';
+import { holdFairWeather } from './_weatherHold.js';
 
 // THE FEEDBACK GRAMMAR IN THE RUNNING GAME (plan docs/superpowers/plans/2026-10-27-crafty-feedback-grammar.md M1;
 // W3-A PR A F1). tests/gates/edge-telegraph-gates.test.js proves the pure decision (render/feedbackGrammar.js mobLook);
@@ -26,13 +26,11 @@ async function stageZombie(page, distance) {
 }
 
 async function bootGame(page) {
-  await page.addInitScript(holdWeatherCycle);
   await bootDev(page);
   await startPlayActive(page);
   await page.waitForFunction(() => window.__craftyTest?.call('readMobs') && window.__threeCamera && window.GameMethods?.damageMob
     && window.useGameStore.getState().spawnMob && window.__threeScene, null, { timeout: 60000 });
-  expect(await weatherCyclesHeld(page), 'SETUP: WeatherSystem\'s 90 s weather cycle was not held')
-    .toBeGreaterThan(0);
+  await holdFairWeather(page);
 }
 
 async function placeMob(page, distance, type) {

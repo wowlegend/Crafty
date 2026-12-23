@@ -36,6 +36,7 @@
     "knip": "knip",
     "knip:production": "knip --production",
     "orient": "node scripts/dev/orient.mjs",
+    "draw": "node scripts/dev/draw.mjs",
     "land": "node scripts/dev/land.mjs",
     "test:look": "node scripts/visual/look-e2e.mjs",
     "test:e2e": "playwright test",
