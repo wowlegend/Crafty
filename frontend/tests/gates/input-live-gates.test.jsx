@@ -229,8 +229,6 @@ function runCase(device, c) {
 
 afterEach(() => { cleanup(); removeLock(); setActive(false); TOUCH = false; });
 
-vi.mock('../../src/net/coopFlag.js', () => ({ COOP: true, JOIN_CODE: null })); // the friends panel
-
 describe('INVARIANT: a surface over the game takes the input (device x surface x opener)', () => {
   it('holds for every surface by a bare store write and for every real opener, on desktop and on touch', () => {
     const cases = [

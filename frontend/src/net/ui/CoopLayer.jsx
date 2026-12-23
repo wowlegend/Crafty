@@ -1,5 +1,6 @@
 // CoopLayer.jsx — the friends' part of the screen: the button that opens their panel, who is at the door, how each friend
-// is doing, and the emotes. Mounted by App behind `?coop` (net/coopFlag.js), its own chunk.
+// is doing, and the emotes. Mounted by App once the player asks for
+// friends or comes by an invite (the store's withFriends), its own chunk.
 import React, { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { useT } from '../../i18n/i18n.js';
@@ -113,7 +114,6 @@ export function CoopLayer() {
   const built = useGameStore((s) => s.isSpawnChunkLoaded);
   const active = useActiveInput();
   const open = useGameStore((s) => s.setShowFriends);
-  const paused = useGameStore((s) => s.showSettings);
   const [picking, setPicking] = useState(false);
   const [own, setOwn] = useState(null);
   const knock = requests[0] ?? null;
@@ -164,10 +164,9 @@ export function CoopLayer() {
   const touch = isTouchDevice();
   return (
     <>
-      {/* The title has its own line for it; in play it stands by the pause panel, and on touch in the open. */}
-      {started && (paused || (touch && active)) && (
-        <Button variant="secondary" size={touch && active ? 'sm' : 'md'} data-testid="coop-button" onClick={() => { useGameStore.getState().setShowSettings(false); open(true); }}
-          className={`fixed z-50 ${touch && active ? 'left-4 top-1/4' : 'bottom-6 left-6'}`}>
+      {/* The title and the pause panel each have their own line for it; on touch it stands in the open too. */}
+      {started && touch && active && (
+        <Button variant="secondary" size="sm" data-testid="coop-button" onClick={() => open(true)} className="fixed left-4 top-1/4 z-50">
           {t('coop.title')}{friends.length > 0 && ` (${friends.length + 1})`}
         </Button>
       )}

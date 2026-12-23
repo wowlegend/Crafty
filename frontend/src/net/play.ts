@@ -28,6 +28,7 @@ import { createWorldSync } from './worldSync.ts';
 
 export const MAX_PLAYERS = 4;
 const SEND_MS = 50;
+const SLOWEST_MS = 400;
 const ROLL_MS = 250;
 const SETTLE_MS = 1000;
 /** How far behind a friend is drawn: two packets and a little, so one lost packet leaves no gap. */
@@ -190,8 +191,13 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     const mine = selfPacket();
     const at = me();
     const state = (peer: Pick<Player, 'id' | 'x' | 'y' | 'z'> & { all?: boolean }, players: PlayerState[]) => {
+      const link = links.get(peer.id)?.link;
+      // A page drawing a few frames a second hears about one message between two of them: told twenty times a second it
+      // fell further behind with each, until its friend stood where they had been ten seconds ago. Told less, it keeps up.
+      if (!link || now - link.toldAt < Math.min(link.rtt / 4, SLOWEST_MS) - 4) return;
+      link.toldAt = now;
       const buf = encodeState({ seq, time: now, world: worldNow(), origin: peer.all ? at : peer, players, mobs: mobs.snapshot(peer, mobRoom(players.length)), boss });
-      links.get(peer.id)?.link.sendFast(buf);
+      link.sendFast(buf);
     };
     seq = (seq + 1) & 0xffff;
     if (!host) { state({ id: 0, x: at.x, y: at.y, z: at.z, all: true }, [mine]); return; }
@@ -391,12 +397,12 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     enter(link: Link, { id: mine, players, state }: { id: PlayerId; players: unknown; state: unknown }) {
       id = mine;
       world.as(() => id);
-      attach(0, link);
       for (const p of Array.isArray(players) ? players.slice(0, MAX_PLAYERS) : []) if (isCard(p)) friends.push(newFriend(p));
       setFriends(friends, id); // the state below may name this player
       setNetRole('guest', (n, a) => { send(0, { t: 'act', n, a }); return true; });
       world.hear(state);
       publish();
+      attach(0, link); // last: what changed since that state was taken is waiting in the link
     },
     /** The guest's world stands and they have started: the others may see them. */
     here() { send(0, { t: 'here' }); lastLook = ''; look(); this.shown = true; },
