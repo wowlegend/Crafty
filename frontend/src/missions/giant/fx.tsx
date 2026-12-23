@@ -11,8 +11,8 @@ import { PooledLight } from '../../render/lightPool.jsx';
 import { mirroredSky, surface } from '../../render/surface.ts';
 import { skyFrameRef } from '../../render/mood.js';
 import { rockShape } from '../pieces.tsx';
-import { BEAT, REACH, beamAt, waveAt, type Fight } from './moves.ts';
-import { BARNACLES, footOf } from './plan.ts';
+import { BEAT, REACH, beamAt, rise, waveAt, type Fight } from './moves.ts';
+import { BARNACLES, footOf, shellPoint } from './plan.ts';
 import { CELL, fightSheet } from './fxArt.ts';
 import { Quads, type Rgb, type Xyz } from './quads.ts';
 import { TINT, makeDust, rockAt, type Dust } from './dust.ts';
@@ -20,7 +20,7 @@ import type { GiantRun } from './run.ts';
 
 interface RunProps { run: GiantRun }
 type Lit = { intensity: number; color?: unknown } | null;
-const TAU = Math.PI * 2, MARKS = 14, RIM = 22, SPRAYS = 120;
+const TAU = Math.PI * 2, MARKS = 14, RIM = 22, SPRAYS = 120, SHEETS = 72;
 
 /** The fight's dust, one for the page: the camera frames of a test drive it by hand. */
 export const dust: Dust = makeDust();
@@ -52,11 +52,11 @@ function drawGround(q: Quads, run: GiantRun, f: Fight | null, s: number, t: numb
     q.flat(CELL.shade, x, y + 0.01, z, r * 1.02, m.x, dark, 0.60 + 0.25 * k);
     hot.r = (bolt ? 0.35 : 2.5) * beat; hot.g = (bolt ? 1.9 : 0.72 - 0.30 * k) * beat; hot.b = (bolt ? 2.0 : 0.09) * beat;
     q.flat(CELL.crackle, x, y + 0.025, z, r * (0.20 + 0.80 * k), m.z, hot, Math.min(1, k * 6));
-    hot.r = (bolt ? 0.9 : 2.7) * beat; hot.g = (bolt ? 0.9 : 0.60 - 0.34 * k) * beat; hot.b = (bolt ? 2.6 : 0.05) * beat;
+    hot.r = (bolt ? 1.15 : 2.7) * beat; hot.g = (bolt ? 0.10 : 0.60 - 0.34 * k) * beat; hot.b = (bolt ? 2.3 : 0.05) * beat;
     q.flat(CELL.rim, x, y + 0.04, z, r * 1.08, m.z, hot, 1);
     // Seen from a man's height a ring on the ground is a line: tongues of fire stand along it.
     const high = (0.5 + 0.8 * k) * (m.r / 4.4), top = C.pale;
-    top.r = hot.r * 0.85; top.g = hot.g * (bolt ? 0.5 : 0.30); top.b = hot.b * (bolt ? 1 : 0.4); hot.g *= bolt ? 1.2 : 1.35;
+    top.r = hot.r * 0.85; top.g = hot.g * 0.30; top.b = hot.b * (bolt ? 1 : 0.4); hot.g *= bolt ? 4 : 1.35;
     for (let i = 0; i < RIM; i++) {
       const a = (i / RIM) * TAU, b = ((i + 1) / RIM) * TAU, u = Math.floor(wave01(i + Math.floor(t / 70) * 3.7) * 6) / 9, d = r * 0.96;
       q.fence(CELL.veil, x + Math.sin(a) * d, z + Math.cos(a) * d, x + Math.sin(b) * d, z + Math.cos(b) * d, y, high * (0.75 + 0.45 * wave01(i * 3.1 + Math.floor(t / 70))), hot, top, 0.95, u, u + 0.3333);
@@ -77,6 +77,13 @@ function drawGround(q: Quads, run: GiantRun, f: Fight | null, s: number, t: numb
       const beat = (0.8 + 0.2 * Math.sin(t * 0.03 - i)) * blaze;
       hot.r = 2.5 * beat; hot.g = 0.42 * beat; hot.b = 0.10 * beat;
       q.lane(CELL.scar, a.x, a.z, b.x, b.z, y + 0.03, REACH.beam * (0.52 + 0.1 * Math.sin(t * 0.02)), hot, 0.95, v(Math.max(k0, gone)), v(Math.min(k1, run1)));
+    }
+    for (let j = 0; j < 3; j++) { // and tongues of it, to be seen from a man's height
+      const f0 = k0 + ((k1 - k0) * j) / 3, f1 = k0 + ((k1 - k0) * (j + 1)) / 3;
+      if (f0 < gone || f1 > run1) continue;
+      const a = at(f0, P.a), b = at(f1, P.b), n = i * 3 + j, u = Math.floor(wave01(n + Math.floor(t / 70) * 3.7) * 6) / 9;
+      C.fire.r = 2.7 * blaze; C.fire.g = 0.75 * blaze; C.fire.b = 0.06 * blaze; C.pale.r = 2.3 * blaze; C.pale.g = 0.14 * blaze; C.pale.b = 0.03 * blaze;
+      q.fence(CELL.veil, a.x, a.z, b.x, b.z, y, (0.6 + 0.7 * wave01(n * 3.1 + Math.floor(t / 70))) * Math.min(1, s / W.warn + 0.2), C.fire, C.pale, 0.95, u, u + 0.3333);
     }
     if (k0 < gone) {
       const a = at(k0, P.a), b = at(Math.min(k1, gone), P.b), age = Math.max(0, gone - (k0 + k1) / 2) * W.run + cool * 1.2, heat = Math.exp(-age * 1.5);
@@ -111,7 +118,10 @@ function drawAir(takes: Quads, gives: Quads, run: GiantRun, f: Fight | null, s: 
       a.x = x; a.y = y; a.z = z; b.x = x - (p.vx / m) * v; b.y = y - (vy / m) * v; b.z = z - (p.vz / m) * v;
       const fade = p.alpha * Math.min(1, k * 10) * (1 - k ** 3);
       q.strip(p.cell, a, b, size, size * (p.glows ? 0.7 : 0.8), c, fade, fade, !p.glows);
-    } else q.ball(p.cell, x, y, z, size, p.spin + p.turn * age, c, p.alpha * Math.min(1, k * 11) * (1 - k) ** (p.glows ? 1.2 : 0.95), !p.glows);
+    } else {
+      if (p.how === 'flash') q.flat(CELL.glow, x, site.floor + 0.12, z, size * 1.15, 0, c, p.alpha * (1 - k));
+      q.ball(p.cell, x, y, z, size, p.spin + p.turn * age, c, p.alpha * Math.min(1, k * 11) * (1 - k) ** (p.glows ? 1.2 : 0.95), !p.glows);
+    }
   }
   if (run.pose.crown > 0.3 && (run.record().open || (f?.crystal ?? 0) > 3)) {
     // Gold in the hollow of its shell: a glow that breathes, and glints that drift up out of it.
@@ -127,23 +137,40 @@ function drawAir(takes: Quads, gives: Quads, run: GiantRun, f: Fight | null, s: 
   BARNACLES.forEach((spot, i) => {
     if (f.buds[i]) return;
     const o = footOf(spot), foot = run.bodyWorld({ x: o.x, y: o.y + 0.35, z: o.z }), up = 1 + 0.12 * Math.sin(t * 0.011 + i * 2);
+    for (let j = 0; j < 2; j++) {
+      const v = 0.5 * frac(-t / 260 + j * 0.4), h = (3.6 + 0.5 * j) * up;
+      a.x = foot.x; a.y = foot.y - 0.3; a.z = foot.z; b.x = foot.x + 0.10 * Math.sin(t * 0.005 + j); b.y = foot.y + h; b.z = foot.z + 0.10 * Math.cos(t * 0.004 + j);
+      takes.strip(CELL.ray, a, b, 0.34 + 0.12 * j, 0.62 + 0.3 * j, j ? TINT.water : TINT.foam, 0.62, 0.22, true, v, v + 0.5);
+    }
     for (let j = 0; j < 4; j++) {
       const k = frac(t / 520 + j / 4 + i * 0.3), h = (2.2 + 3.2 * k) * up, w = 0.42 + 0.5 * k, sway = 0.18 * Math.sin(t * 0.004 + j * 1.7);
       a.x = foot.x; a.y = foot.y - 0.3; a.z = foot.z; b.x = foot.x + sway; b.y = foot.y + h; b.z = foot.z + 0.16 * Math.cos(t * 0.005 + j);
-      takes.strip(CELL.water, a, b, w, w * 1.2, j % 2 ? TINT.foam : TINT.water, Math.sin(k * Math.PI) * 0.95 + 0.05, Math.sin(k * Math.PI) * 0.9, true);
+      takes.strip(CELL.water, a, b, w, w * 1.2, j % 2 ? TINT.foam : TINT.water, Math.sin(k * Math.PI) * 0.75, Math.sin(k * Math.PI) * 0.75, true);
     }
-    takes.ball(CELL.wisp, foot.x, foot.y + 4.4 * up, foot.z, 1.15, t * 0.0007 + i, TINT.foam, 0.7);
+    takes.ball(CELL.wisp, foot.x, foot.y + 4.2 * up, foot.z, 1.25, t * 0.0007 + i, TINT.foam, 0.85);
+    takes.ball(CELL.cloud, foot.x, foot.y + 0.35, foot.z, 0.8, 0.2, TINT.foam, 0.55);
   });
+  // Sand runs off its edges in sheets as it heaves itself up.
+  const spill = f.act === 'rise' ? rise(s, BEAT.rise.up, BEAT.rise.up + 0.5) * (1 - rise(s, BEAT.rise.stood + 0.2, BEAT.rise.stood + 2)) : f.act === 'stomp' && s < BEAT.stomp.hit ? 0.55 * rise(s, 0.2, 0.7) : 0;
+  if (spill > 0.02) for (let j = 0; j < SHEETS; j++) {
+    const thin = wave01(j * 1.7) - 0.75 * (1 - spill), turn = ((j + wave01(j)) / SHEETS) * TAU;
+    if (thin < 0.12) continue;
+    const e = shellPoint(27.0, -0.5, turn, P.c), o = run.bodyWorld(e), h = o.y - site.floor;
+    if (h < 0.4) continue;
+    a.x = o.x; a.y = site.floor; a.z = o.z; b.x = o.x; b.y = o.y + 0.2; b.z = o.z;
+    const w = 0.35 + 1.5 * wave01(j + 9) * thin, v = 0.5 * frac(t / 340 + wave01(j + 5));
+    takes.strip(CELL.ray, a, b, w * 1.5, w, TINT.sand, 0.35 * Math.min(1, thin * 2), 0.9 * Math.min(1, thin * 2.5), true, v, v + 0.5);
+  }
   // Spray along the crest of the wave.
   const r = waveAt(f, s);
   if (r !== null) {
     const k = (r - REACH.waveFrom) / (REACH.waveOut - REACH.waveFrom), fade = Math.min(1, (1 - k) * 4) * Math.min(1, k * 14), cx = site.x + run.pose.x, cz = site.z + run.pose.z;
     for (let j = 0; j < SPRAYS; j++) {
-      const g = frac(t / 430 + wave01(j)), turn = ((j + 0.8 * wave01(j + 3)) / SPRAYS) * TAU, sn = Math.sin(turn), cs = Math.cos(turn), out = r + 0.35 - 1.0 * g, wide = ((r * TAU) / SPRAYS) * 0.40 + 0.7, h = (1.5 + 1.9 * wave01(j + 7)) * (0.5 + 0.5 * Math.sin(g * Math.PI)) * (1 - 0.35 * k);
+      const g = frac(t / 430 + wave01(j)), turn = ((j + 0.8 * wave01(j + 3)) / SPRAYS) * TAU, sn = Math.sin(turn), cs = Math.cos(turn), out = r + 0.35 - 1.0 * g, wide = ((r * TAU) / SPRAYS) * 0.40 + 0.7, h = (1.9 + 2.5 * wave01(j + 7)) * (0.5 + 0.5 * Math.sin(g * Math.PI)) * (1 - 0.35 * k);
       a.x = cx + sn * out; a.y = site.floor + 0.2; a.z = cz + cs * out; b.x = cx + sn * (out + 0.9); b.y = a.y + h; b.z = cz + cs * (out + 0.9);
       takes.strip(CELL.plume, a, b, wide, wide * 1.2, TINT.sand, fade, fade * Math.sin(g * Math.PI) ** 0.5, true);
       // The crest smokes, and leaves its smoke behind.
-      takes.ball(j % 2 ? CELL.cloud : CELL.cloud2, cx + sn * (r - 0.5 - 3.2 * g), site.floor + 0.9 + 0.7 * g, cz + cs * (r - 0.5 - 3.2 * g), 0.9 + 1.3 * g, wave01(j) - 0.5, TINT.sand, 0.85 * fade * Math.sin(Math.min(1, g * 1.6 + 0.2) * Math.PI) ** 0.7);
+      takes.ball(j % 2 ? CELL.cloud : CELL.cloud2, cx + sn * (r - 0.5 - 3.2 * g), site.floor + 1.1 + 0.9 * g, cz + cs * (r - 0.5 - 3.2 * g), 1.2 + 2.0 * g, wave01(j) - 0.5, TINT.sand, 0.85 * fade * Math.sin(Math.min(1, g * 1.6 + 0.2) * Math.PI) ** 0.7);
     }
   }
   if (f.act !== 'beam' && f.act !== 'storm') return;
@@ -166,7 +193,8 @@ function drawAir(takes: Quads, gives: Quads, run: GiantRun, f: Fight | null, s: 
   const on = beamAt(f, s);
   if (on) {
     P.c.x = site.x + on.x; P.c.y = site.floor + 0.05; P.c.z = site.z + on.z;
-    shaft(top, P.c, 1.05 * flick, Math.min(1, (s - BEAT.beam.warn) * 9));
+    shaft(top, P.c, 1.3 * flick, Math.min(1, (s - BEAT.beam.warn) * 9));
+    gives.flat(CELL.glow, P.c.x, P.c.y + 0.08, P.c.z, 6 * flick, 0, C.halo, 1);
     gives.ball(CELL.glow, P.c.x, P.c.y + 0.7, P.c.z, 4.6 * flick, 0, C.halo, 1);
     gives.ball(CELL.glow, P.c.x, P.c.y + 0.5, P.c.z, 2.3 * flick, 0, TINT.ember, 1);
     gives.ball(CELL.star, P.c.x, P.c.y + 0.6, P.c.z, 4.2 * flick, t * 0.002, TINT.white, 0.9);
@@ -191,7 +219,7 @@ function drawAir(takes: Quads, gives: Quads, run: GiantRun, f: Fight | null, s: 
   }
 }
 const P = { a: xyz(), b: xyz(), c: xyz() };
-const C = { hot: rgb(), dark: rgb(), pale: rgb(), body: rgb(0.02, 0.62, 0.78), halo: rgb(0.10, 0.95, 1.05), gold: rgb(2.0, 1.25, 0.35) };
+const C = { hot: rgb(), dark: rgb(), pale: rgb(), fire: rgb(), body: rgb(0.02, 0.62, 0.78), halo: rgb(0.10, 0.95, 1.05), gold: rgb(2.0, 1.25, 0.35) };
 const SUN = { dir: [0, 1, 0] as readonly number[], key: rgb(), shade: rgb() };
 
 function Heaps({ run }: RunProps) {
