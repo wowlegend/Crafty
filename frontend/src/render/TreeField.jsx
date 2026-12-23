@@ -1,6 +1,6 @@
 // The world's trees, drawn (render/trees): the forest deals the standing trees to near, mid and far draws each frame, and
-// this mounts a mesh for each draw as its shape first comes into the world. A worker grows the shapes and paints their
-// texture. This module is one lazy chunk, mounted once the world streams.
+// this mounts a mesh for each draw as its shape first comes into the world. A worker grows the shapes and unpacks
+// their textures. This module is one lazy chunk, mounted once the world streams.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import TreeModelsWorker from './trees/treeModels.worker.js?worker';
@@ -50,7 +50,7 @@ export function createTreeStage({ group, webgpu, grow }) {
   return {
     forest,
     told(message) {
-      if (message.type === 'layers') painter = treePainter(message.levels, webgpu);
+      if (message.type === 'layers') painter = treePainter(message.layers, webgpu, useGameStore.getState().qualityTier);
       else shapes.set(message.shape, message.grown);
     },
     frame({ camera, loaded, tier, key, now, time }) {

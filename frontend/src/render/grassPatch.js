@@ -9,12 +9,14 @@ export const WAKE = 3;
 
 /** The levels: from `from` metres (a patch's nearest point) a blade has `cuts` segments. */
 export const LEVELS = Object.freeze([
-  { from: 0, cuts: 5 }, { from: 5, cuts: 3 }, { from: 13, cuts: 3 }, { from: 22, cuts: 2 }, { from: 34, cuts: 1 }, { from: 52, cuts: 1 },
+  { from: 0, cuts: 5 }, { from: 3, cuts: 4 }, { from: 7, cuts: 3 }, { from: 12, cuts: 2 }, { from: 19, cuts: 2 }, { from: 28, cuts: 1 }, { from: 42, cuts: 1 },
 ]);
 
+/** How fast the blades thin with distance: a little faster than they shrink on screen, each widening for the rest. */
+export const THIN = 1.8;
 /** The share of a patch's blades standing `d` metres away: all of them inside `near`, then as the blades' size on screen falls. */
 export function bladeShare(d, near) {
-  return d <= near ? 1 : Math.pow(near / d, 1.45);
+  return d <= near ? 1 : Math.pow(near / d, THIN);
 }
 
 /** Tuft centres on a jittered grid this far apart, metres, and how far a blade is drawn toward its tuft's centre. */

@@ -57,7 +57,7 @@ function growShapes() {
   let layers = null;
   const done = new Promise((resolve) => {
     worker.onmessage = ({ data }) => {
-      if (data.type === 'layers') layers = data.levels; else shapes.set(data.shape, data.grown[SAT_FOR]);
+      if (data.type === 'layers') layers = data.layers; else shapes.set(data.shape, data.grown[SAT_FOR]);
       if (layers && shapes.size === ATLAS_KINDS.length * FAR_SHAPES) { worker.terminate(); resolve({ shapes, layers }); }
     };
   });
