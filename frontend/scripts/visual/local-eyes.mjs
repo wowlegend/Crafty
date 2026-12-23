@@ -156,7 +156,8 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
 
 const seedOf = () => Number(process.argv[process.argv.indexOf('--seed') + 1] * (process.argv.includes('--seed') ? 1 : NaN)) || undefined;
 let noise = null;
-const groundAt = (x, z) => computeHeight((noise ??= makeWorldNoise(seedOf())).noise2D, x, z).baseHeight;
+/** The ground of the default seed, by the generator. */
+export const groundAt = (x, z) => computeHeight((noise ??= makeWorldNoise(seedOf())).noise2D, x, z).baseHeight;
 
 /** PURE. A free camera shot as the lookbook's pose. The ground is the generator's own height. */
 export function camPose({ x, z, up, heading, pitch }) {
