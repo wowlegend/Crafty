@@ -1,5 +1,6 @@
 // kind.ts: what a kind of statue's secret is made of, and what they all share (secrets.ts gives it).
 import type { Cast } from '../../powers/elements.ts';
+import type { Mob } from '../../ecs/entity.ts';
 import type { Line, Vars } from '../../i18n/i18n.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { Flat, Point } from '../../types/place.ts';
@@ -30,6 +31,13 @@ export interface Shared {
   later(ms: number, then: () => void): void;
   /** Dark enough for what wakes at night. */
   night(): boolean;
+  mobs(): readonly Mob[];
+  /** Takes a creature out of the world with no kill. */
+  remove(mob: Mob): void;
+  /** Stands one of a secret's own up on the ground at a place. The leader only. */
+  spawn(x: number, z: number, type: string, tag: Partial<Mob>): void;
+  /** This player's level. */
+  level(): number;
 }
 
 export interface Kind {

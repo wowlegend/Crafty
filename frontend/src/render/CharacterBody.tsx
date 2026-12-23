@@ -44,10 +44,22 @@ import { isBloodRank } from '../game/eliteRank.ts';
 /** Whose body it is: a creature's live record, or the stamps of a hound, which is no creature. */
 type Owner = Fighter & HoundMind;
 /** What a body remembers between frames. */
-interface Memory { x: number; z: number; mps: number; met: boolean; waved: number; standing: number; skipped: number; frame: number; crusted: boolean }
+interface Memory { x: number; z: number; mps: number; met: boolean; waved: number; standing: number; skipped: number; frame: number; crusted: boolean; veil: number }
 
 const _at = new THREE.Vector3();
 const _to = new THREE.Vector3();
+const _ray = new THREE.Ray(), _box = new THREE.Box3(), _hit = new THREE.Vector3();
+
+/** This body stands between the lens at `eye` and the hero, whose own eye is at `head`. */
+function hides(root: THREE.Object3D, box: THREE.Box3, eye: THREE.Vector3, head: THREE.Vector3) {
+  _ray.origin.copy(root.worldToLocal(_to.copy(eye)));
+  const to = root.worldToLocal(_to.set(head.x, head.y - 0.45, head.z)), far = to.distanceTo(_ray.origin);
+  _ray.direction.copy(to).sub(_ray.origin).divideScalar(far || 1);
+  _box.copy(box).expandByScalar(0.12);
+  return _box.containsPoint(_ray.origin) || !!_ray.intersectBox(_box, _hit) && _hit.distanceTo(_ray.origin) < far - 0.25;
+}
+/** How much of a companion is left to see there. */
+const VEILED = 0.16;
 
 // Past NEAR_M from the eye the loose parts hold still; past FAR_M, or where neither it nor its shadow has been drawn for some frames, a
 // body takes every third frame's step.
@@ -149,13 +161,15 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   const realRef = useRef<(Skinned | null)[]>([]);
   const ally = !!(entity?.isAlly || entity?.isCompanion);
   const bound = ally && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours
+  // The player's own: a hound has no id, being no creature. They never leave the hero's side, so they thin out where they would hide them.
+  const own = ally || !!entity && !('id' in entity);
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
   useLayoutEffect(() => { if (entity) entity.bodyTop = drawnTop(inst.body, worn); }, [entity, inst, worn]);
   // A rank's stuff is a program of its own: the first body to wear it builds before it shows, though its model has been seen.
-  const built = useShadersBuilt(rootRef, inst, onReady, worn ?? gltf);
-  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, met: false, waved: -Infinity, standing: 0, skipped: 0, frame: 0, crusted: false }).current;
+  const built = useShadersBuilt(rootRef, inst, onReady, worn ?? (own ? gltf.scene : gltf)); // and so is one that can thin out
+  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, met: false, waved: -Infinity, standing: 0, skipped: 0, frame: 0, crusted: false, veil: 0 }).current;
 
   useFrame((state, frameDelta) => {
     const root = rootRef.current;
@@ -167,6 +181,13 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
     inst.far = far > DETAIL_M;
     // One whose body the picture's own eye stands in, behind the hero, is not drawn.
     if (built) root.visible = !(fightLook.out > 0.5 && far < 8 && inst.box.distanceToPoint(root.worldToLocal(_to.copy(eye))) < (root.visible ? 0.2 : 0.45));
+    if (own) {
+      const want = fightLook.out > 0.5 && far < 12 && hides(root, inst.box, eye, eyeOf(state.camera).position) ? 1 : 0;
+      if (want !== me.veil) {
+        me.veil = Math.abs(want - me.veil) < 0.01 ? want : me.veil + (want - me.veil) * (1 - Math.exp(-realDelta(frameDelta) * (want ? 12 : 5)));
+        root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m?.alphaHash) m.opacity = 1 - me.veil * (1 - VEILED); });
+      }
+    }
     if (far > FAR_M || ++inst.unseen > UNSEEN) {
       me.skipped += dt;
       if (++me.frame % 3) return;
@@ -231,7 +252,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
             boundingSphere={sphere}
             onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
           >
-            <meshBasicMaterial vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
+            <meshBasicMaterial alphaHash={own} vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
           </skinnedMesh>
         )
       ) : (
@@ -249,8 +270,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
           onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
         >
           {real
-            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity?.type ?? '') : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : lift} />
-            : <MobToonMaterial color={bound ? ALLY_TINT : '#ffffff'} vertexColors />}
+            ? <MobRealMaterial alphaHash={own} like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity?.type ?? '') : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : lift} />
+            : <MobToonMaterial alphaHash={own} color={bound ? ALLY_TINT : '#ffffff'} vertexColors />}
           {/* angle 0: the hull shares the body's own vertices and smooth normals, where creasing would copy them for every mob. */}
           {outline && inked && !real && <Outlines angle={0} thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
         </skinnedMesh>

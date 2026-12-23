@@ -9,6 +9,7 @@ import { FACE, FLY } from './king.ts';
 import { OPEN, fromStatue } from './kind.ts';
 import { AIR, DREAMS, airAt, dreamAt } from './sleeper.ts';
 import { glideVelocity, openGlide, stepGlide } from '../../travel/glide.ts';
+import { DUEL, registerSworn } from './knight.ts';
 import { makeSecrets } from './secrets.ts';
 import { statuesNear, type Statue } from './statues.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
@@ -22,12 +23,13 @@ vi.mock('../../net/role.ts', () => {
 vi.mock('../../net/players.ts', () => ({ me: () => net.at, players: () => [net.at], anyPlayerWithin: (x: number, z: number, r: number) => Math.hypot(net.at.x - x, net.at.z - z) <= r }));
 
 const owls = () => statuesNear({ x: 0, z: 0 }, 1500, ['owl']);
+let mobs: any[] = [];
 let state: any, clock: number, said: string[], secrets: ReturnType<typeof makeSecrets>;
 beforeAll(() => { seedClimate(12345); });
 beforeEach(() => {
   clock = 5000; said = []; net.leads = true;
   state = { missions: {}, isDay: true, gameTime: 100, level: 1, runeBook: newBook(), coins: 0, addNotification: (k: string) => said.push(k), addCoins: (n: number) => { state.coins += n; } };
-  secrets = makeSecrets({ getState: () => state, setState: (p) => { const was = state.missions; Object.assign(state, p); if (state.missions !== was) secrets.changed(); }, now: () => clock });
+  secrets = makeSecrets({ getState: () => state, setState: (p) => { const was = state.missions; Object.assign(state, p); if (state.missions !== was) secrets.changed(); }, now: () => clock, mobs: () => mobs, remove: (e) => { mobs = mobs.filter((m) => m !== e); } });
 });
 const run = (ms: number) => { for (const end = clock + ms; clock < end; clock += 250) secrets.tick(); };
 const stand = (p: { x: number; z: number }) => Object.assign(net.at, { x: p.x, z: p.z });
@@ -117,4 +119,66 @@ it('breathes a wind that carries a kite past every dream in one flight', () => {
     for (const i of [...left]) { const d = dreamAt(head, i); if (Math.hypot(d.x - p.x, d.y - p.y, d.z - p.z) < DREAMS.catch) left.delete(i); }
   }
   expect([...left]).toEqual([]);
+});
+
+it('tells a story that begins with Old Pike, turns at the owl and ends with him', () => {
+  const [owl] = statuesNear({ x: 0, z: 0 }, 400, ['owl']).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+  stand({ x: 0, z: 0 }); run(500);
+  expect([secrets.tales.talk('guide'), said]).toEqual([false, []]); // the gate comes first
+  state.questSpine = { index: 1, accepted: false, done: false }; run(500);
+  expect(said).toEqual(['tale.guide.heard']);
+  expect(secrets.tales.talk('guide')).toBe(true);
+  expect([state.spineCard.mode, secrets.tales.leads()]).toEqual(['offer', { x: owl.x, z: owl.z, to: null }]);
+  expect(secrets.tales.talk('guide')).toBe(true); // asked again, he says when to go
+  expect(state.spineCard.mode).toBe('wait');
+  // The owl's chest is opened.
+  stand(owl); run(250);
+  state.missions = { ...state.missions, secrets: { [owl.key]: HOME } }; secrets.changed(); run(3000);
+  stand(secrets.owl.of(owl).burrow); expect(secrets.use()).toBe(true);
+  expect(secrets.tales.leads()).toEqual({ x: 0, z: 0, to: 'guide' });
+  run(12000); expect(state.missionCard.id).toBe('tale.guide.found');
+  stand({ x: 0, z: 0 }); const had = state.coins;
+  expect(secrets.tales.talk('guide')).toBe(true);
+  expect([state.spineCard.mode, state.coins > had, secrets.tales.leads(), secrets.tales.talk('guide')]).toEqual(['done', true, null, false]);
+});
+
+it('bows to the knight, meets his guard, opens it, and is paid once for beating him', () => {
+  registerSworn();
+  const knight = statuesNear({ x: 0, z: 0 }, 900, ['guardian'])[0], front = fromStatue(knight, { x: 0, z: 11 });
+  expect(knight, 'one kneels within reach of home').toBeTruthy();
+  mobs = [];
+  state.spawnMob = (x: number, z: number, type: string, _y: null, { tag }: any) => { mobs.push({ id: mobs.length + 1, type, position: { x, y: 0, z }, ...tag }); return mobs.length; };
+  stand(front); run(500);
+  expect(secrets.offer()).toBe('secret.knight.bow');
+  expect(secrets.use()).toBe(true);
+  secrets.use(); // one at a time
+  expect(mobs).toHaveLength(1);
+  const he = mobs[0], frame = () => secrets.knight.frame(he, clock);
+  expect(frame(), 'while he gets up he is open').toBe(false);
+  run(DUEL.wakeMs + 250);
+  expect(frame()).toBe(true);
+  stand({ x: he.position.x - Math.sin(he.rotation) * 2, z: he.position.z - Math.cos(he.rotation) * 2 });
+  expect(frame(), 'from behind').toBe(false);
+  stand(front);
+  Object.assign(he, { act: 'light1', windupUntil: clock + 500 }); frame(); run(750);
+  expect(frame(), 'his blow is spent').toBe(false);
+  run(1000);
+  expect(frame()).toBe(true);
+  secrets.swing({ ...front, y: 0 }, { x: Math.sin(knight.yaw + Math.PI), y: 0, z: Math.cos(knight.yaw + Math.PI) }, true);
+  expect(frame(), 'a great blow breaks it, near enough').toBe(Math.hypot(front.x - he.position.x, front.z - he.position.z) > 4.4);
+  he.health = 1; run(250);
+  expect(he.missionLit).toBe(true);
+  he.dyingUntil = 1; secrets.killed(he); secrets.killed(he); mobs = [];
+  run(8000);
+  expect([secrets.found(knight.key), state.runeBook.owed, said.filter((k) => k === 'secret.knight.rune').length]).toEqual([OPEN, ['spell'], 1]);
+  run(3000);
+  expect(secrets.offer()).toBe('secret.knight.again');
+});
+
+it('sends the knight back to his post when everyone has gone', () => {
+  registerSworn();
+  const knight = statuesNear({ x: 0, z: 0 }, 900, ['guardian'])[0];
+  mobs = [{ id: 1, type: 'sworn', missionSworn: knight.key, position: { x: knight.x, y: 0, z: knight.z }, health: 100, maxHealth: 100 }];
+  stand(fromStatue(knight, { x: 0, z: 52 })); run(500);
+  expect(mobs).toEqual([]);
 });
