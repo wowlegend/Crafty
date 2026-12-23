@@ -22,7 +22,7 @@ import type { FloorAt } from './mobFloor.ts';
  * when the flag flipped — a different one per run, which is exactly what the guard existed to prevent.
  */
 export const BOSS_REST = Object.freeze({
-  rotation: Object.freeze([0, 0, 0]),
+  rotation: Object.freeze([0, 0, 0] as const),
   leftWingZ: 0.2,
   rightWingZ: -0.2,
 });

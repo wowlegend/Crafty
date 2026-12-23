@@ -138,8 +138,10 @@ function canvasOf(t: THREE.Texture): { c: HTMLCanvasElement; g: CanvasRenderingC
   return { c, g, d: g.getImageData(0, 0, c.width, c.height) };
 }
 function asTexture(c: HTMLCanvasElement): THREE.Texture {
-  const t = new THREE.CanvasTexture(c);
-  t.flipY = false; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace;
+  // Its pixels and not the canvas: render/paintedTexture.ts says why.
+  const { data, width, height } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height), t = new THREE.DataTexture(new Uint8Array(data.buffer), width, height);
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
   return t;
 }
 const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

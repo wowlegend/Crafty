@@ -1,12 +1,15 @@
-// seaSite.js — where a world's pirate sea lies. Pure, and a function of the world's own noise (as missions/sites.ts is), so
+// seaSite.ts — where a world's pirate sea lies. Pure, and a function of the world's own noise (as missions/sites.ts is), so
 // the terrain worker, the far field and the main thread find the same water for any seed.
 //
 // The sea is a disc of open water too wide to miss: it wants ground that is mostly sea already, so little land drowns, and
 // a dry walk from the Hearth to its cove. Every world gets one: the search scores each place and takes the best.
-import { missionSites, missionPlan, BEFORE_THE_SEA, MISSION_SITES, toWorld } from '../missions/sites.ts';
+import { missionSites, BEFORE_THE_SEA, MISSION_SITES, toWorld } from '../missions/sites.ts';
 import { isLandmarkChunk } from '../world/landmarks.ts';
 import { CHUNK_SIZE } from '../world/chunkLayout.ts';
 import { climateFields, LAIR_CALM_INNER, LAIR_SITE } from '../world/wilds.ts';
+import type { LandAt, Noise } from '../world/worldNoise.ts';
+import type { Frame } from '../missions/sites.ts';
+import type { SitePlan } from '../missions/types.ts';
 
 /** Radius of the water no shore reaches into (but the cove's), metres. */
 export const SEA_R = 460;
@@ -32,25 +35,26 @@ const N = Math.ceil((2 * HALF) / GRID) + 1;
 const WET = -0.4;
 
 /** How far a mission's shaped land reaches from its site, metres. */
-const missionReach = (id) => {
-  const { box, blend } = missionPlan(id);
+const missionReach = ({ box, blend }: SitePlan) => {
   return Math.max(Math.abs(box.x0), box.x1, Math.abs(box.z0), box.z1) + blend;
 };
 
-/**
- * The best place for the sea: { x, z, turn } and how good it is: `share` of its disc that was sea already, `wet` metres of
- * water on the straight walk from the Hearth to the cove, `cost`. `landAt(x, z)` is the land before any mission shapes it.
- * @param {import('../world/worldNoise.ts').Noise} noise2D
- * @param {import('../world/worldNoise.ts').LandAt} landAt
- * @returns {{ x: number, z: number, turn: number, share: number, wet: number, cost: number }}
- */
-export function findSea(noise2D, landAt) {
+/** Where a world's sea lies, and how good a place that is. */
+export interface FoundSea extends Frame {
+  /** How much of its disc was sea already. */
+  share: number;
+  /** Metres of water on the straight walk from the Hearth to the cove. */
+  wet: number;
+  cost: number;
+}
+/** The best place for the sea. `landAt` is the land before any mission shapes it. */
+export function findSea(noise2D: Noise, landAt: LandAt): FoundSea {
   const wet = new Uint8Array(N * N);
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     wet[i * N + j] = noise2D((-HALF + i * GRID) * 0.0011, (-HALF + j * GRID) * 0.0011) < WET ? 1 : 0;
   }
-  const isWet = (x, z) => wet[Math.round((x + HALF) / GRID) * N + Math.round((z + HALF) / GRID)] === 1;
-  const shrines = [];
+  const isWet = (x: number, z: number) => wet[Math.round((x + HALF) / GRID) * N + Math.round((z + HALF) / GRID)] === 1;
+  const shrines: number[] = [];
   const C = Math.ceil(HALF / CHUNK_SIZE);
   for (let cx = -C; cx < C; cx++) for (let cz = -C; cz < C; cz++) {
     if (!isLandmarkChunk(cx, cz)) continue;
@@ -58,10 +62,10 @@ export function findSea(noise2D, landAt) {
     if (!isWet(x, z)) shrines.push(x, z);
   }
   const sites = missionSites(noise2D, landAt);
-  const keepOff = MISSION_SITES.slice(0, BEFORE_THE_SEA).map(({ id }) => ({ ...sites[id], r: SEA_R + SHORE_WANDER + SHORE_EDGE + missionReach(id) }));
+  const keepOff = MISSION_SITES.slice(0, BEFORE_THE_SEA).map((plan) => ({ ...sites[plan.id], r: SEA_R + SHORE_WANDER + SHORE_EDGE + missionReach(plan) }));
 
   const first = (noise2D(311.7, 829.3) * 0.5 + 0.5) * BEARINGS;
-  let best = null;
+  let best: FoundSea | null = null;
   for (let k = 0; k < BEARINGS; k++) {
     const a = ((first + k) % BEARINGS) * (2 * Math.PI / BEARINGS);
     for (const r of RINGS) {
@@ -103,5 +107,5 @@ export function findSea(noise2D, landAt) {
       if (!best || cost < best.cost) best = { x, z, turn, share, wet: water * 20, cost };
     }
   }
-  return best;
+  return best!;
 }
