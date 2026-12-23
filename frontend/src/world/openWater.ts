@@ -1,26 +1,21 @@
 // openWater.ts: where the sea and the rivers stand, for a body in them (Components.jsx, travel/playerTravel.js). They
 // share one level, and the voxels under it hold no water of their own, so a column is water by its ground alone.
-import { SEA_LEVEL, waveHeight } from './oceanProfile.js';
+import { SEA_LEVEL } from './oceanProfile.js';
 import { surfaceBlockUnderfoot } from './climate.js';
+import { seaFaceAt } from './seaFace.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 
 /** Higher over the sea than this, nobody asks: a kite looks for the water this far down before it opens. */
 const ASK_M = 12;
 
-// The clock of the waves the plain sea draws, or null where the sea is drawn some other way: its swell is not known here,
-// and a swimmer rides the level it rolls about.
-let waves: number | null = null;
-/** render/Ocean.jsx, on each frame it draws. */
-export function setWaveClock(seconds: number | null) { waves = seconds; }
-
 /**
- * The height of the water in the column at (x, z), or null for none. `y` is the body's middle, and `roof(up)` whether
- * anything solid stands within `up` metres over it: a tunnel under the sea and a sealed room on its bed are dry.
+ * The height of the drawn water in the column at (x, z), or null for none. `y` is the body's middle, and `roof(up)` whether
+ * anything solid stands within `up` metres over it: a tunnel under the sea and a sealed room on its bed are dry. Looked for
+ * only up to the sea's level, so ice laid on it (arms/iceWalk.ts) does not dry out the diver below.
  */
 export function openWaterFace(x: number, y: number, z: number, roof: (up: number) => boolean): number | null {
   if (y > SEA_LEVEL + ASK_M || !surfaceBlockUnderfoot(x, z).isWater) return null;
-  const face = waves === null ? SEA_LEVEL : SEA_LEVEL + waveHeight(x, z, waves);
-  return y < face && roof(face - y) ? null : face;
+  return y < SEA_LEVEL && roof(SEA_LEVEL - y) ? null : seaFaceAt(x, z);
 }
 
 const TOLD_KEY = 'crafty-swam';

@@ -21,8 +21,8 @@
 
 /** The steepest face the player walks up (the controller's setMaxSlopeClimbAngle): a face steeper than this is a wall. */
 export const MAX_SLOPE_CLIMB_RAD = Math.PI / 4;
-/** The steepest bank a swimmer hauls out on. Two shores in three are steeper than a walk (measured round the default
- *  seed's coast: median 47 degrees, one in a hundred over 60), and the sea held whoever fell in. */
+/** The steepest bank a swimmer hauls out on. One shore in eight is steeper than a walk (measured round the default seed's
+ *  coast and rivers), and would hold whoever fell in there. */
 export const HAUL_OUT_RAD = (62 / 180) * Math.PI;
 /** How long wet feet keep that grip after the water, or after the last step on such a bank, seconds. */
 export const HAUL_OUT_S = 0.6;

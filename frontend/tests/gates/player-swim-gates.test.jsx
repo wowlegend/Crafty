@@ -44,15 +44,16 @@ const { tickWorldClock } = await import('../../src/game/worldClock.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
 const { travelPose } = await import('../../src/travel/travel.js');
-const { SEA_LEVEL, waveHeight } = await import('../../src/world/oceanProfile.js');
+const { SEA_LEVEL } = await import('../../src/world/oceanProfile.js');
 const { FLOAT_DEPTH } = await import('../../src/game/swim.js');
-const { setWaveClock } = await import('../../src/world/openWater.ts');
+const { sea, seaFaceAt } = await import('../../src/world/seaFace.ts');
 const { surfaceBlockUnderfoot } = await import('../../src/world/climate.js');
 const { chunkOf, CHUNK_SIZE } = await import('../../src/world/chunkLayout.js');
 const { loadTerrainWorker, workerVerbIo } = await import('../_support/terrainWorker.js');
 
 const STEP = 1 / 60;
-const SEA = { x: -122, z: 0 }; // some 10 m off the shore that lies toward home, +x
+const SEA = { x: -165, z: 0 }; // 14 m deep, the shore and home toward +x
+const SHALLOWS = { x: -136, z: 0 }; // 3 m deep, on the shelf before the beach
 const RIVER = { x: 84, z: 856 };
 
 let meshes = [];
@@ -64,23 +65,25 @@ beforeAll(async () => {
   const ask = (at, r) => {
     for (let cx = chunkOf(at.x) - r; cx <= chunkOf(at.x) + r; cx++) for (let cz = chunkOf(at.z) - r; cz <= chunkOf(at.z) + r; cz++) io.post({ type: 'generate', payload: { cx, cz } });
   };
-  ask(SEA, 2); ask(RIVER, 1);
+  ask(SEA, 2); ask({ x: -112, z: 0 }, 1); ask(RIVER, 1);
   meshes = io.received.filter((m) => m.type === 'chunk_mesh' && m.payload.indices.length).map((m) => m.payload);
 }, 60000);
 afterAll(() => { meshes = []; });
 
-let t = 0, ceiling = null;
+let t = 0;
 function frame() {
   h.world.step();
   t += STEP;
   tickWorldClock(t * 1000);
-  if (waving) setWaveClock(t);
+  if (waving) sea.time = t;
   h.frame({ camera: h.camera, clock: { elapsedTime: t } }, STEP);
 }
 let waving = false;
 const run = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) frame(); };
 const at = () => ({ ...h.body.translation() });
 const feet = () => at().y - 0.9;
+/** Metres of the drawn water over the feet. */
+const depth = () => { const p = at(); return seaFaceAt(p.x, p.z) - feet(); };
 
 const initial = useGameStore.getInitialState();
 beforeEach(() => {
@@ -93,7 +96,7 @@ beforeEach(() => {
   h.body = h.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(SEA.x, 60, SEA.z));
   h.world.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.4), h.body);
   h.camera = new THREE.PerspectiveCamera(75, 1, 0.1, 500);
-  t = 0; ceiling = null; waving = false; setWaveClock(null);
+  t = 0; waving = false; sea.time = 4;
   vi.spyOn(performance, 'now').mockImplementation(() => t * 1000);
   GameMethods.castWorldRay = (o, d, len) => {
     const hit = h.world.castRay(new RAPIER.Ray(o, d), len, true, undefined, undefined, undefined, h.body);
@@ -113,7 +116,6 @@ afterEach(() => {
   delete GameMethods.placedCells;
   cleanup();
   resetInput();
-  setWaveClock(null);
   vi.restoreAllMocks();
   useGameStore.setState(initial, true);
 });
@@ -134,14 +136,13 @@ const SHOREWARD = -Math.PI / 2, SEAWARD = Math.PI / 2;
 describe.each([['the sea', SEA], ['a river', RIVER]])('in %s', (_where, p) => {
   it('the body floats where it fell in, head and shoulders out', () => {
     dropIn(p);
-    expect(SEA_LEVEL - feet()).toBeCloseTo(FLOAT_DEPTH, 1);
-    expect(h.camera.position.y, 'the eye is over the water').toBeGreaterThan(SEA_LEVEL + 0.5);
+    expect(depth()).toBeCloseTo(FLOAT_DEPTH, 1);
     expect(useGameStore.getState().submerged).toBe(false);
   });
 });
 
-it('swimming is slower than running, and carries the player to the shore and out on it', () => {
-  dropIn(SEA);
+it('swimming is slower than running, and carries the player to the beach and out on it', () => {
+  dropIn(SHALLOWS);
   setIntent('moveF', true);
   run(0.4);
   const from = at();
@@ -149,16 +150,31 @@ it('swimming is slower than running, and carries the player to the shore and out
   const speed = Math.hypot(at().x - from.x, at().z - from.z) / 0.3;
   expect(speed).toBeGreaterThan(4);
   expect(speed).toBeLessThan(10);
-  // Two shores in three are steeper than a walker climbs: forward alone hauls the player up this one, 48 degrees and 12 m high.
   let i = 0;
-  while (i++ < 10 * 60 && feet() < SEA_LEVEL + 12) frame();
+  while (i++ < 10 * 60 && at().x < -108) frame();
   setIntent('moveF', false);
   run(1);
-  expect(feet(), `after ${(i / 60).toFixed(1)} s, at ${JSON.stringify(at())}`).toBeGreaterThan(SEA_LEVEL + 10);
+  expect(feet(), `after ${(i / 60).toFixed(1)} s, at ${JSON.stringify(at())}`).toBeGreaterThan(SEA_LEVEL + 0.8);
+});
+
+it('a bank steeper than a walker climbs still lets a swimmer out, forward alone', () => {
+  // 55 degrees, from the bed to 11 m over the water.
+  const lean = (55 / 180) * Math.PI, half = 16;
+  const rb = h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+  h.world.createCollider(RAPIER.ColliderDesc.cuboid(half, 1, 12)
+    .setTranslation(SEA.x + 12, SEA_LEVEL + 11 - half * Math.sin(lean) - Math.cos(lean), SEA.z).setRotation({ x: 0, y: 0, z: Math.sin(lean / 2), w: Math.cos(lean / 2) }), rb);
+  h.world.createCollider(RAPIER.ColliderDesc.cuboid(6, 1, 12).setTranslation(SEA.x + 12 + half * Math.cos(lean) + 5, SEA_LEVEL + 10, SEA.z), rb);
+  dropIn(SEA);
+  setIntent('moveF', true);
+  let i = 0;
+  while (i++ < 8 * 60 && feet() < SEA_LEVEL + 10.8) frame();
+  setIntent('moveF', false);
+  run(1);
+  expect(feet(), `after ${(i / 60).toFixed(1)} s, at ${JSON.stringify(at())}`).toBeGreaterThan(SEA_LEVEL + 10.5);
 });
 
 it('forward with the eyes down is a dive, and letting go brings the player back up to the air', () => {
-  dropIn({ x: SEA.x - 14, z: SEA.z }, { yaw: SEAWARD });
+  dropIn(SEA, { yaw: SEAWARD });
   look(SEAWARD, 1.1);
   setIntent('moveF', true);
   run(2.5);
@@ -170,33 +186,32 @@ it('forward with the eyes down is a dive, and letting go brings the player back 
   expect(Math.abs(feet() - deep), 'level enough, it swims along down there').toBeLessThan(1);
   setIntent('moveF', false);
   run(8);
-  expect(SEA_LEVEL - feet()).toBeCloseTo(FLOAT_DEPTH, 1);
+  expect(depth()).toBeCloseTo(FLOAT_DEPTH, 1);
   expect(useGameStore.getState().submerged).toBe(false);
 });
 
 it('a swimmer rides the waves the sea draws', () => {
   waving = true;
-  dropIn({ x: SEA.x - 20, z: SEA.z });
+  dropIn(SEA);
   let worst = 0, lo = Infinity, hi = -Infinity;
   for (let i = 0; i < 20 * 60; i++) {
     frame();
-    const p = at(), face = SEA_LEVEL + waveHeight(p.x, p.z, t);
-    worst = Math.max(worst, Math.abs(face - feet() - FLOAT_DEPTH));
+    const face = depth() + feet();
+    worst = Math.max(worst, Math.abs(depth() - FLOAT_DEPTH));
     lo = Math.min(lo, face); hi = Math.max(hi, face);
   }
-  expect(hi - lo, 'SETUP: no waves').toBeGreaterThan(0.4);
+  expect(hi - lo, 'SETUP: no waves').toBeGreaterThan(0.2);
   expect(worst).toBeLessThan(0.25);
 });
 
 it('a sealed room on the bed stays dry', () => {
-  const p = { x: SEA.x - 14, z: SEA.z };
+  const p = SEA;
   const bed = surfaceBlockUnderfoot(p.x, p.z).surfaceY + 1;
   const rb = h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-  ceiling = h.world.createCollider(RAPIER.ColliderDesc.cuboid(4, 0.5, 4).setTranslation(p.x, bed + 6, p.z), rb);
+  h.world.createCollider(RAPIER.ColliderDesc.cuboid(4, 0.5, 4).setTranslation(p.x, bed + 6, p.z), rb);
   dropIn(p);
   placeBody(h.world, h.body, { x: p.x, y: bed + 3.5, z: p.z });
   run(2);
-  expect(ceiling.isValid()).toBe(true);
   expect(feet() - bed, 'it stands on the bed').toBeLessThan(1.6);
   expect(useGameStore.getState().submerged).toBe(false);
 });

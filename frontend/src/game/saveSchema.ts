@@ -347,8 +347,8 @@ export const PERSISTED_KEYS = Object.freeze([
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'talentPoints', 'unlockedTalents', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
   'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
-  'questSpine', 'missions', 'travelGear',
-  'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight',
+  'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
+  'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
 ] as const);
 /** What buildSaveData may read: a field not listed above would be saved and never cause a save. */
@@ -411,6 +411,8 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       ...tomb.progression,
       // What the player found to travel with (travel/gear.js).
       travelGear: state.travelGear,
+      // Their catches (fishing/book.js).
+      fishBook: state.fishBook,
       level: state.level,
       currentXP: state.currentXP,
       totalXP: state.totalXP,
@@ -459,6 +461,8 @@ export function buildSaveData(state: Persisted, { position }: { position?: Point
       shrines: { reached: state.reachedShrines, rewarded: state.rewardedShrines, lit: state.litShrines },
       // Each mission's record (missions/): its puzzles, and the power it gave.
       missions: state.missions,
+      // Where the ship was left (ship/ship.ts checks it when it reads it).
+      ship: state.ship ?? undefined, // a save from before she was ever sailed stays as it was
       // A-bis B2g: the boss FIGHT survives a reload too, not just the win. gameWon alone only stopped a
       // slain dragon respawning; a fight in progress was hook-local React state, so a refresh at 5% HP
       // restored the dragon to all 700. Phase is not stored — it re-derives from health on load.

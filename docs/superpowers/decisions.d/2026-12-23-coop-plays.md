@@ -30,7 +30,18 @@ lossy link.
 positions allowed to wait in it, a link that lost one packet in twenty ran five seconds behind, and a friend's asking for
 a battle did not arrive in fifteen. Now a state is skipped while the last one has not left (`WAITING` in net/link.js).
 
-**Some pairs of networks cannot meet without a relay.** The live check (`coop-live.mjs`) opened a world, knocked and was
-let in on the live site, and then GitHub's own machines could not link: they let nothing in from outside. Most homes do
-let it in, some phones and offices do not, and those friends are told that their networks would not connect. The invite
-service already hands out a relay when `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` are set (api/_coop/rooms.js).
+**Some pairs of networks cannot meet without a relay.** The live check (`coop-live.mjs`) plays the live site from two
+machines on two networks: two Macs linked straight and saw each other in one world, and so did a Mac and a Linux one; two
+Windows ones, and Linux ones on a strict network, could not. Most homes can, some phones and offices cannot, and those friends are told that their networks would
+not connect. They get a relay (Cloudflare's) once `TURN_KEY_ID` and
+`TURN_KEY_API_TOKEN` are set in Vercel: when the straight link has failed, the friend knocks again with the relay, and the
+host, who let them in once, is not asked again. `scripts/dev/coop-relay.mjs` says whether it works.
+
+**The relay stays inside the free 1,000 GB a month by counting loans, not bytes.** Reading the bytes needs a third key.
+Cloudflare stops counting when a loan runs out, so a loan of three hours and thirty loans a day bound a month at about
+600 GB for a pair that sends all the game can send; most send a sixth of that. A visit by the relay ends after three
+hours, and the friend can come straight back. The bound is on the game: somebody who wrote their own program to push
+other traffic through a loan could go past it, for three hours at a time.
+
+**A silent friend is gone only when their browser is.** A slow computer building the world says nothing for longer than the
+12 seconds after which a link was closed. The browser answers for a busy page, so while it does the friend has a minute.

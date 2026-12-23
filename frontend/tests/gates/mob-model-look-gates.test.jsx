@@ -53,6 +53,7 @@ const hex = (c) => new THREE.Color(c).getHex();
 async function mount(type, { elite = null, juice = 1 } = {}) {
   useGameStore.setState({ qualityTier: 'high', juiceIntensity: juice });
   const entity = mobEntity(type, 7, new THREE.Vector3(0, 0, 0));
+  entity.bodySize = MOB_TYPES[type].bodySize; // a hybrid's: the kind that is still drawn in boxes
   if (elite) entity.elite = elite;
   const h = await mountR3F(<MobModel entity={entity} />);
   await h.step(1);
