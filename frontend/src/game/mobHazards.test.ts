@@ -1,18 +1,20 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { hazards, spawnHazard, castHazard, clearHazards, stepHazards, hazardKey, lobAt, MARK_CAP, LOB_CAP, FIRE_CAP } from './mobHazards.js';
-import { net } from '../net/role.js';
+import { hazards, spawnHazard, castHazard, clearHazards, stepHazards, hazardKey, lobAt, MARK_CAP, LOB_CAP, FIRE_CAP } from './mobHazards.ts';
+import type { HazardSink, HazardSpec, HazardWorld } from './mobHazards.ts';
+import type { Mob } from '../ecs/entity.ts';
+import { net } from '../net/role.ts';
 
 // Flat ground at y 40, a player on it, and one monster (id 7) standing by.
-const mob = { id: 7, health: 100 };
-const world = { feet: { x: 0, y: 40, z: 0 }, now: 1000, wall: 1000, mob: (id) => (id === 7 ? mob : null), floorAt: () => 40, blocked: null };
-let hurts, told;
-const sink = {
+const mob = { id: 7, health: 100 } as Mob;
+const world: HazardWorld = { feet: { x: 0, y: 40, z: 0 }, now: 1000, wall: 1000, mob: (id) => (id === 7 ? mob : null), floorAt: () => 40, blocked: null };
+let hurts: [kind: string, damage: number, key: string][] = [], told: string[] = [];
+const sink: HazardSink = {
   hurt: (h) => hurts.push([h.kind, h.damage, hazardKey(h)]),
   struck: () => told.push('struck'), landed: (h, short) => told.push(short ? 'stopped' : 'landed'),
   ended: (h, off) => told.push(off ? 'called off' : 'ended'),
 };
 /** Play `ms` of world time in frames of `dt`; `each` runs before every frame. */
-const play = (ms, dt = 16, each = null) => { for (let t = 0; t < ms; t += dt) { each?.(t); stepHazards(Math.min(dt, ms - t), world, sink); world.now += dt; } };
+const play = (ms: number, dt = 16, each: ((t: number) => void) | null = null) => { for (let t = 0; t < ms; t += dt) { each?.(t); stepHazards(Math.min(dt, ms - t), world, sink); world.now += dt; } };
 
 beforeEach(() => {
   clearHazards();
@@ -20,12 +22,12 @@ beforeEach(() => {
   world.feet = { x: 0, y: 40, z: 0 };
   world.floorAt = () => 40;
   world.blocked = null;
-  for (const k of ['staggerUntil', 'dyingUntil', 'spellSlowUntil', 'spellSlowMult']) delete mob[k];
+  for (const k of ['staggerUntil', 'dyingUntil', 'spellSlowUntil', 'spellSlowMult', 'gripped'] as const) delete mob[k];
   mob.health = 100;
 });
 afterEach(() => { net.hazard = null; });
 
-const slam = (more = {}) => spawnHazard({ kind: 'slam', x: 1, y: 40.5, z: 0, r: 3, warnMs: 900, damage: 22, owner: 7, ...more });
+const slam = (more: Partial<HazardSpec> = {}) => spawnHazard({ kind: 'slam', x: 1, y: 40.5, z: 0, r: 3, warnMs: 900, damage: 22, owner: 7, ...more });
 
 describe('a slam', () => {
   it('strikes whoever stands in its ring when it has filled, once', () => {
@@ -67,6 +69,7 @@ describe('a slam', () => {
   it.each([
     ['staggered', () => { mob.staggerUntil = world.now + 1400; }],
     ['killed', () => { mob.health = 0; }],
+    ['in the player\'s grip', () => { mob.gripped = true; }],
     ['frozen', () => { mob.spellSlowUntil = 1e9; mob.spellSlowMult = 0; }],
   ])('is called off when its monster is %s before it strikes', (_, stop) => {
     slam();
@@ -90,9 +93,9 @@ describe('a slam', () => {
 });
 
 describe('a lob', () => {
-  const lob = (more = {}) => spawnHazard({ kind: 'lob', x: 0, y: 41, z: 0, r: 2, from: [12, 42, 0], warnMs: 1000, damage: 18, owner: 7, ttlMs: 2000, ...more });
+  const lob = (more: Partial<HazardSpec> = {}) => spawnHazard({ kind: 'lob', x: 0, y: 41, z: 0, r: 2, from: [12, 42, 0], warnMs: 1000, damage: 18, owner: 7, ttlMs: 2000, ...more });
   it('flies an arc from the hand to its mark, and lands when it says', () => {
-    const h = lob();
+    const h = lob()!;
     play(500);
     const at = lobAt(h, 0.5, { x: 0, y: 0, z: 0 });
     expect(at.x).toBeCloseTo(6);
@@ -129,7 +132,7 @@ describe('a lob', () => {
 });
 
 describe('a fire', () => {
-  const fire = (more = {}) => spawnHazard({ kind: 'fire', x: 0, y: 40, z: 0, r: 2, ttlMs: 2600, tickMs: 500, damage: 6, owner: 7, ...more });
+  const fire = (more: Partial<HazardSpec> = {}) => spawnHazard({ kind: 'fire', x: 0, y: 40, z: 0, r: 2, ttlMs: 2600, tickMs: 500, damage: 6, owner: 7, ...more });
   it('burns the one standing in it at its own pace, however the frames fall', () => {
     for (const dt of [8, 16, 90, 250]) {
       hurts = [];
@@ -184,7 +187,7 @@ describe('a line', () => {
 
 describe('the list', () => {
   it('holds still while the world does: no time passes in a hitstop', () => {
-    const h = slam();
+    const h = slam()!;
     play(500);
     const at = h.age;
     for (let i = 0; i < 200; i++) stepHazards(0, world, sink);
@@ -192,7 +195,7 @@ describe('the list', () => {
     expect(told).toEqual([]);
   });
   it('refuses nonsense and a mark too many, so no blow lands that had no mark', () => {
-    expect(spawnHazard({ kind: 'toString', x: 0, y: 0, z: 0 })).toBeNull();
+    expect(spawnHazard({ kind: 'toString' as 'slam', x: 0, y: 0, z: 0 })).toBeNull();
     expect(slam({ x: NaN })).toBeNull();
     expect(spawnHazard({ kind: 'lob', x: 0, y: 0, z: 0 })).toBeNull();
     for (let i = 0; i < LOB_CAP; i++) expect(spawnHazard({ kind: 'lob', x: 0, y: 0, z: 0, from: [1, 1, 1] })).not.toBeNull();
@@ -214,7 +217,7 @@ describe('the list', () => {
     expect(hazards).toHaveLength(0);
   });
   it('casting tells the friends, and tells them nothing that was refused', () => {
-    const sent = [];
+    const sent: string[] = [];
     net.hazard = (h) => sent.push(h.kind);
     castHazard({ kind: 'slam', x: 0, y: 40, z: 0 });
     castHazard({ kind: 'slam', x: NaN, y: 40, z: 0 });

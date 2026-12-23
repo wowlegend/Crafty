@@ -16,7 +16,7 @@ import { XPOrbSystem } from './systems/XPOrbSystem';
 import { LootSystem } from './systems/LootSystem';
 import { CombatSystem } from './systems/CombatSystem';
 
-const MobStrikes = lazy(() => import('./systems/MobStrikes.jsx'));
+const MobStrikes = lazy(() => import('./systems/MobStrikes.tsx'));
 
 
 // XP/loot queries + _spawnId/spawnLootDrop + the useEntities miniplex hook hoisted ->
@@ -39,7 +39,7 @@ const MobStrikes = lazy(() => import('./systems/MobStrikes.jsx'));
 // CombatSystem extracted -> src/systems/CombatSystem.jsx (v6 de-monolith A1.8).
 
 // --- ORCHESTRATOR ---
-// EnemyProjectileSystem extracted -> src/systems/EnemyProjectileSystem.jsx (v6 de-monolith A1.2).
+// EnemyProjectileSystem extracted -> src/systems/EnemyProjectileSystem.tsx (v6 de-monolith A1.2).
 
 // XPOrbSystem extracted -> src/systems/XPOrbSystem.jsx (v6 de-monolith A1.6).
 

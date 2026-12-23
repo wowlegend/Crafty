@@ -10,6 +10,7 @@ import type { PlaySpatial } from '../audio/voiceNames.ts';
 import type { RapierRigidBody } from '@react-three/rapier';
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { Crates } from '../game/crates.ts';
+import type { ArrowShot } from '../game/enemyProjectiles.ts';
 import type { LandWorker } from '../world/landMessages.ts';
 import type { Tombstone } from '../game/saveSchema.ts';
 import type { Duel } from '../net/duel.ts';
@@ -102,6 +103,8 @@ interface Filled {
   getMobGroundLevel: Published<(x: number, z: number) => number | null>;
   /** The floor under a mover whose feet are at `feet`: Infinity where the column is a wall to it, null with no ground yet. */
   getMobFloor: Published<(x: number, z: number, feet: number, clearance?: number, reach?: number) => number | null>;
+  /** A number that goes up whenever any of that ground changes: a chunk lands or goes, a cell is placed (world/groundIndex.js rev). */
+  getGroundRev: Published<() => number>;
   debugChunks: any;
 
   // The player
@@ -179,7 +182,8 @@ interface Filled {
   /** Stands a mob at (x, z), on the ground unless told a height; its id, or null where nothing would take it. */
   spawnMob: Published<(x: number, z: number, type?: string | null, y?: number | null, options?: SpawnOptions | null) => number | null>;
   recentSpawns: any;
-  spawnEnemyProjectile: Published<(from: any, at: Place) => boolean>;
+  /** An archer at `from`, a mob's place, looses at `at`: false when solid ground stands in the way or the air is full of arrows. */
+  spawnEnemyProjectile: Published<(from: Triple | number[], at: Triple | number[], shot?: ArrowShot) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
   friendSpell: Published<(spell: string, from: Triple, dir: Triple) => void>;
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */
@@ -236,6 +240,7 @@ interface Takes {
   setGetGeneratedChunks: [fn: Filled['getGeneratedChunks']];
   setGetMobGroundLevel: [fn: Filled['getMobGroundLevel']];
   setGetMobFloor: [fn: Filled['getMobFloor']];
+  setGetGroundRev: [fn: Filled['getGroundRev']];
   setPlayerPosition: [at: Point];
 
   addCoins: [coins: number];

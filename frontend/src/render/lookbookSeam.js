@@ -219,7 +219,7 @@ function finite(v, name) {
  *          React Three Fiber's roots (its `_roots`), where three() finds the scene the game camera draws. `beforeFrame`:
  *          React Three Fiber's addEffect, a callback run at the start of every render-loop frame (it returns the
  *          unsubscribe), where a staged hit renews its stamp. `castHazard` and `runHazards`: the monsters' marks and
- *          thrown fire (game/mobHazards.js), and their clock.
+ *          thrown fire (game/mobHazards.ts), and their clock.
  */
 export function installLookbookSeam(win, {
   store, setActive, getActive, cycleOf, glInfo, contextLosses, hostiles, removeEntity, sunDir, handNodes,
@@ -379,7 +379,7 @@ export function installLookbookSeam(win, {
       }
       return { id: mob.id ?? null, position: [mob.position.x, mob.position.y, mob.position.z] };
     },
-    /** Put a monster's hazard (game/mobHazards.js) `ahead` metres along the eye's level forward and `side` to its right,
+    /** Put a monster's hazard (game/mobHazards.ts) `ahead` metres along the eye's level forward and `side` to its right,
      *  play it on to `at` ms and HOLD the world there. A lob's or a lane's start is `back` metres beyond it. Several calls
      *  share one frame: each is played on by its own `at`, so cast the furthest along first. unstage() lets go. */
     hazard: ({ ahead = 7, side = 0, back = 9, at = 0, ...h } = {}) => {

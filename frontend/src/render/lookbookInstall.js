@@ -11,7 +11,7 @@ import { ecs, mobsQuery } from '../ecs/world.js';
 import { skyFrameRef } from './mood.js';
 import { handNodeCount } from './viewmodel.js';
 import { worldNow } from '../game/worldClock.js';
-import { castHazard, clearHazards } from '../game/mobHazards.js';
+import { castHazard, clearHazards } from '../game/mobHazards.ts';
 import { GameMethods } from '../GameMethods';
 
 /** Installs `window.__craftyLookbook` (the seam checks the page's parameter itself too); inert until a script calls it.

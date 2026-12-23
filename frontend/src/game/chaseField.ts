@@ -1,4 +1,4 @@
-// chaseField.js: one map of the ways to a player, that every monster after them reads.
+// chaseField.ts: one map of the ways to a player, that every monster after them reads.
 //
 // A monster used to see four cells round itself and search them alone, so anything longer than that held it. The field is
 // searched once for the player instead, outward from their feet over a window of columns, and each column then knows the
@@ -6,7 +6,7 @@
 //
 // THE FLOOD WALKS BACKWARD. A move is judged as the monster would make it, from the column it leaves into the one nearer
 // the player: up a STEP_UP at most, down any height, across a corner only when both columns beside it can be crossed
-// (the rules of game/localPath.js), and onto the floor its feet would find there (game/mobFloor.js). A column with several
+// (the rules of game/localPath.ts), and onto the floor its feet would find there (game/mobFloor.ts). A column with several
 // floors, a cave under a hill or a roof over a room, holds one place for each floor the flood walks to.
 //
 // NO WAY IN. When the walk ends and columns are left over, the player is walled in, up a pillar or over a ledge. The flood
@@ -14,8 +14,9 @@
 //
 // Pure: floors come in as a function, and nothing here reads a clock. Nothing is allocated after makeChaseField but what
 // the first few floods grow the queue by.
-import { STEP_UP } from './localPath.js';
-import { MOB_CLEARANCE } from './mobFloor.js';
+import { STEP_UP } from './localPath.ts';
+import { MOB_CLEARANCE } from './mobFloor.ts';
+import type { FloorAt } from './mobFloor.ts';
 
 /** A straight and a diagonal step, and what a deep drop adds: fifths of a metre, so the queue counts in whole numbers. */
 const STRAIGHT = 5, DIAGONAL = 7, DROP = 7;
@@ -51,20 +52,38 @@ const UNREACHED = 0x7fffffff;
 const DX = [1, -1, 0, 0, 1, 1, -1, -1];
 const DZ = [0, 0, 1, -1, 1, -1, 1, -1];
 
-const columnOf = (v) => Math.floor(v + 0.1);
-/** Where a monster steers to in a column: localPath.js cellCentre. */
+const columnOf = (v: number) => Math.floor(v + 0.1);
+/** Where a monster steers to in a column: localPath.ts cellCentre. */
 const CENTRE = 0.4;
 
-/**
- * @typedef {(x: number, z: number, feet: number, clearance?: number, reach?: number) => number|null} FloorAt
- *   the store's getMobFloor (world/groundIndex.js floorAt)
- * @typedef {{x: number, z: number, dist: number, open: boolean}} ChaseStep
- *   where to walk in a straight line, how far the player is on foot, and whether the whole way can be walked: false when
- *   it goes through a wall or up a ledge, where the monster comes to stand
- */
+/** Where to walk next, in a straight line. */
+export interface ChaseStep {
+  x: number;
+  z: number;
+  /** How far the player is on foot, metres. */
+  dist: number;
+  /** Whether the whole way can be walked: false when it goes through a wall or up a ledge, where the monster comes to stand. */
+  open: boolean;
+}
 
-/** @param {{ size?: number }} [options] the window's side in columns, the player in its middle */
-export function makeChaseField({ size = 48 } = {}) {
+/** The ways to one player. */
+export interface ChaseField {
+  /**
+   * The player stands at (px, py, pz), py their feet. `rev`, when given, is a number that changes when the ground does:
+   * with the player in the same column and the ground the same, the field stands. Left out, every call floods again.
+   * Answers whether the field was made again.
+   */
+  update(px: number, py: number, pz: number, floorAt: FloorAt, rev?: number): boolean;
+  /**
+   * Where a monster at (x, z) walks next: the point, in one object that the next call writes over. Null outside the
+   * window, or where the flood never came. `feet`, its feet's height, tells the floors of one column apart; without it the
+   * one nearest the player is taken.
+   */
+  step(x: number, z: number, feet?: number): ChaseStep | null;
+}
+
+/** `size` is the window's side in columns, the player in its middle. */
+export function makeChaseField({ size = 48 }: { size?: number } = {}): ChaseField {
   const columns = size * size, half = size >> 1;
   const cap = columns * 2;
   // One place is one floor of one column. `head` and `next` list a column's places.
@@ -76,26 +95,21 @@ export function makeChaseField({ size = 48 } = {}) {
   const lo = new Float64Array(cap), hi = new Float64Array(cap);
   const cost = new Int32Array(cap), toward = new Int32Array(cap), aim = new Int32Array(cap);
   let places = 0;
-  /** @type {number[][]} */
-  const ring = Array.from({ length: RING }, () => []);
+  const ring: number[][] = Array.from({ length: RING }, () => []);
   // Walls met on the way, in the order they were met, which is the order of their cost.
-  /** @type {number[]} */
-  const wallFrom = [];
-  /** @type {number[]} */
-  const wallInto = [];
+  const wallFrom: number[] = [];
+  const wallInto: number[] = [];
 
   let ox = 0, oz = 0, goal = NONE;
   let lastRev = NaN, lastColumnX = NaN, lastColumnZ = NaN, lastFloor = NaN;
-  /** @type {FloorAt} */
-  let ground = () => null;
-  /** @type {ChaseStep} */
-  const out = { x: 0, z: 0, dist: 0, open: true };
+  let ground: FloorAt = () => null;
+  const out: ChaseStep = { x: 0, z: 0, dist: 0, open: true };
 
   /**
    * The place of floor `h` in column c, answered from `feet`; NONE when there is no room for another. From a step under
    * it the answer is the same unasked: what lies between is lower than a mob is tall.
    */
-  function place(c, h, feet) {
+  function place(c: number, h: number, feet: number) {
     const a = Math.min(h - STEP_UP, feet), b = Math.max(h, feet);
     for (let n = head[c]; n !== NONE; n = next[n]) {
       if (Math.abs(floor[n] - h) > SAME) continue;
@@ -116,7 +130,7 @@ export function makeChaseField({ size = 48 } = {}) {
    * The place column c offers feet at height `feet`: the bottom of the gap they are in, or the lowest floor above them,
    * however far up (a wall is a floor nobody can step to). NONE where there is no ground.
    */
-  function look(c, feet) {
+  function look(c: number, feet: number) {
     for (let n = head[c]; n !== NONE; n = next[n]) if (feet >= lo[n] - SAME && feet <= hi[n] + SAME) return n;
     const x = ox + (c % size) + CENTRE, z = oz + Math.floor(c / size) + CENTRE;
     // Asked from above first: a floor found from there, a step up at most, is the floor from `feet` too and from everywhere
@@ -129,7 +143,7 @@ export function makeChaseField({ size = 48 } = {}) {
     return h === null || !Number.isFinite(h) ? NONE : place(c, h, feet);
   }
 
-  function reach(n, from, d) {
+  function reach(n: number, from: number, d: number) {
     if (d >= cost[n]) return;
     cost[n] = d;
     toward[n] = from;
@@ -137,13 +151,13 @@ export function makeChaseField({ size = 48 } = {}) {
   }
 
   /** Whether a monster crossing from height a to height b may brush column c on the way. */
-  function cornerOk(c, a, b) {
+  function cornerOk(c: number, a: number, b: number) {
     const n = look(c, a);
     return n !== NONE && floor[n] - a <= STEP_UP && b - floor[n] <= STEP_UP;
   }
 
   /** Every column that can step into place n. */
-  function spread(n, d) {
+  function spread(n: number, d: number) {
     const c = column[n], gx = c % size, gz = (c - gx) / size, to = floor[n];
     for (let i = 0; i < 8; i++) {
       const x = gx + DX[i], z = gz + DZ[i];
@@ -184,7 +198,7 @@ export function makeChaseField({ size = 48 } = {}) {
   }
 
   /** The reached place that feet at height h walk level onto in column (gx, gz), or NONE. */
-  function levelPlace(gx, gz, h) {
+  function levelPlace(gx: number, gz: number, h: number) {
     if (gx < 0 || gx >= size || gz < 0 || gz >= size) return NONE;
     for (let n = head[gz * size + gx]; n !== NONE; n = next[n]) {
       if (h >= lo[n] - SAME && h <= hi[n] + SAME) return cost[n] !== UNREACHED && Math.abs(floor[n] - h) <= LEVEL ? n : NONE;
@@ -197,7 +211,7 @@ export function makeChaseField({ size = 48 } = {}) {
    * the way is there, and no two it could step between are further apart than LEVEL. Those columns lie in the wedge from
    * the column's square to b, which is checked slice by slice along its longer axis.
    */
-  function straight(a, b) {
+  function straight(a: number, b: number) {
     const ax = column[a] % size, az = Math.floor(column[a] / size);
     const dx = (column[b] % size) - ax, dz = Math.floor(column[b] / size) - az;
     const alongX = Math.abs(dx) >= Math.abs(dz);
@@ -226,7 +240,7 @@ export function makeChaseField({ size = 48 } = {}) {
   }
 
   /** The furthest place on n's way that it can walk to in a straight line: open ground is crossed, not walked in eighths. */
-  function aimOf(n) {
+  function aimOf(n: number) {
     if (aim[n] !== NONE) return aim[n];
     let best = toward[n];
     for (let i = 1, far = best; i < LOOK_AHEAD; i++) {
@@ -238,12 +252,6 @@ export function makeChaseField({ size = 48 } = {}) {
   }
 
   return {
-    /**
-     * The player stands at (px, py, pz), py their feet. `rev`, when given, is a number that changes when the ground does:
-     * with the player in the same column and the ground the same, the field stands. Left out, every call floods again.
-     * @param {number} px @param {number} py @param {number} pz @param {FloorAt} floorAt @param {number} [rev]
-     * @returns {boolean} whether the field was made again
-     */
     update(px, py, pz, floorAt, rev = NaN) {
       const x = columnOf(px), z = columnOf(pz);
       ground = floorAt;
@@ -260,16 +268,10 @@ export function makeChaseField({ size = 48 } = {}) {
       // Whatever headroom the player has: they are where they are.
       const h = floorAt(x + CENTRE, z + CENTRE, py, 0, Infinity);
       goal = h === null || !Number.isFinite(h) ? NONE : place(half * size + half, h, py);
-      lastFloor = goal === NONE ? NaN : h;
+      lastFloor = goal === NONE || h === null ? NaN : h;
       if (goal !== NONE) flood();
       return true;
     },
-    /**
-     * Where a monster at (x, z) walks next: the point, in one object that the next call writes over. Null outside the
-     * window, or where the flood never came. `feet`, its feet's height, tells the floors of one column apart; without it the
-     * one nearest the player is taken.
-     * @param {number} x @param {number} z @param {number} [feet] @returns {ChaseStep|null}
-     */
     step(x, z, feet) {
       const gx = columnOf(x) - ox, gz = columnOf(z) - oz;
       if (goal === NONE || gx < 0 || gx >= size || gz < 0 || gz >= size) return null;

@@ -1,28 +1,30 @@
-// MobHazardSystem.jsx: steps the monsters' hazards (the rules are game/mobHazards.js), hands their hits to the store and
+// MobHazardSystem.tsx: steps the monsters' hazards (the rules are game/mobHazards.ts), hands their hits to the store and
 // draws them: the marks draped on the ground (one mesh), their fire, smoke and dust (one instanced quad), the stones a
 // slam throws, and the light a fire lays on the land. Everything is pooled, nothing re-renders, and an idle world draws none of it.
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
-import { useGameStore } from '../store/useGameStore';
-import { GameMethods } from '../GameMethods';
-import { mobsQuery } from '../ecs/world';
-import { worldDelta, worldNow } from '../game/worldClock.js';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { GameMethods } from '../GameMethods.ts';
+import type { VoiceName } from '../audio/voiceNames.ts';
+import { mobsQuery } from '../ecs/world.ts';
+import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { stance } from '../game/stanceState.js';
-import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
-import { hazards, stepHazards, clearHazards, hazardKey, lobAt, MARK_CAP, FIRE_CAP } from '../game/mobHazards.js';
+import { BODY_OVER_FEET_M, EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
+import { hazards, stepHazards, clearHazards, hazardKey, lobAt, MARK_CAP, FIRE_CAP } from '../game/mobHazards.ts';
+import type { Blocked, Hazard, HazardSink, HazardWorld } from '../game/mobHazards.ts';
+import type { FloorAt } from '../game/mobFloor.ts';
 import { makeSegmentProbe } from '../world/segmentProbe.js';
 import { footstepTypeAt } from '../world/climate.js';
-import { SHEET_VERTS, sheetIndex, layDisc, layLane } from '../render/groundDrape.js';
-import { makeHazardMarkMaterial, MARK_SLOTS, MARK_LOOK } from '../render/hazardMarkMaterial.js';
-import { makeHazardPuffMaterial, PUFF } from '../render/hazardPuffMaterial.js';
+import { SHEET_VERTS, sheetIndex, layDisc, layLane } from '../render/groundDrape.ts';
+import { makeHazardMarkMaterial, MARK_SLOTS, MARK_LOOK } from '../render/hazardMarkMaterial.ts';
+import { makeHazardPuffMaterial, PUFF } from '../render/hazardPuffMaterial.ts';
 import { debrisLaunch, debrisPose } from '../render/impactGrammar.js';
 import { makeLightRequest, registerPooledLight } from '../render/lightPool.jsx';
 import { skyFrameRef } from '../render/mood.js';
+import type { Point, Triple } from '../types/place.ts';
 
-/** The body's centre rides this far over the ground under it (combat/swingOrigin.js). */
-const FEET_M = 0.95;
 /** Past this from the player a strike is neither heard nor felt. */
 const FAR_M = 70;
 const FLASH_MS = 360;
@@ -39,13 +41,14 @@ const CHIPS = 56;
 const FREE = 0, LIVE = 1, FLASH = 2, FADE = 3;
 
 /** Dust, and the stones in it, by what the ground is made of (world/climate.js). */
-const GROUND = Object.freeze({
+interface Matter { dust: Triple; stones: readonly string[] }
+const GROUND: Readonly<Record<string, Matter>> = Object.freeze({
   grass: { dust: [0.42, 0.34, 0.22], stones: ['#6e6450', '#8b8474', '#5a4a33'] },
   dirt: { dust: [0.42, 0.31, 0.2], stones: ['#6b5239', '#857257', '#544331'] },
   sand: { dust: [0.78, 0.65, 0.42], stones: ['#cdb27c', '#b09566', '#dcc797'] },
   snow: { dust: [0.86, 0.9, 0.96], stones: ['#e8eef6', '#c3cfdd', '#8f98a3'] },
-  stone: { dust: [0.46, 0.45, 0.43], stones: ['#8a8781', '#6d6a66', '#a5a29b'] },
 });
+const STONE: Matter = { dust: [0.46, 0.45, 0.43], stones: ['#8a8781', '#6d6a66', '#a5a29b'] };
 
 // A cheap stream for where a puff goes: nothing here has to match on two screens.
 let seed = 1;
@@ -62,40 +65,52 @@ const _c = new THREE.Color();
 const NOTHING = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /** The mob of an id, walked and not searched with a closure: this runs each frame a slam is up. */
-function mobById(id) {
+function mobById(id: number) {
   const list = mobsQuery.entities;
   for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
   return null;
 }
 
+type Attr = THREE.InstancedBufferAttribute & { array: Float32Array };
+type Sheets = THREE.BufferAttribute & { array: Float32Array };
+type Debris = ReturnType<typeof debrisLaunch>[number];
+/** One sheet of the marks' mesh and what lies on it; `t` is the ms since it was taken or let go. */
+interface Slot { state: number; h: Hazard | null; t: number; fill: number; length: number; seed: number }
+interface Chip { d: Debris | null; born: number; life: number; x: number; y: number; z: number; floor: number }
+type Chips = THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>;
+
 /** Everything the system draws with, and the numbers it writes. One of it lives as long as the system is mounted. */
+type Stage = ReturnType<typeof makeStage>;
 function makeStage() {
   const marks = new THREE.BufferGeometry();
-  const place = new THREE.BufferAttribute(new Float32Array(MARK_SLOTS * SHEET_VERTS * 3), 3).setUsage(THREE.DynamicDrawUsage);
-  const cell = new THREE.BufferAttribute(new Float32Array(MARK_SLOTS * SHEET_VERTS * 4), 4).setUsage(THREE.DynamicDrawUsage);
+  const place = new THREE.BufferAttribute(new Float32Array(MARK_SLOTS * SHEET_VERTS * 3), 3).setUsage(THREE.DynamicDrawUsage) as Sheets;
+  const cell = new THREE.BufferAttribute(new Float32Array(MARK_SLOTS * SHEET_VERTS * 4), 4).setUsage(THREE.DynamicDrawUsage) as Sheets;
   for (let v = 0; v < MARK_SLOTS * SHEET_VERTS; v++) cell.array[v * 4 + 3] = Math.floor(v / SHEET_VERTS);
   marks.setAttribute('position', place);
   marks.setAttribute('aCell', cell);
   marks.setIndex(new THREE.BufferAttribute(sheetIndex(MARK_SLOTS), 1));
 
   const puffs = new THREE.PlaneGeometry(1, 1);
-  const attr = {};
-  for (const name of ['aFrom', 'aMove', 'aLook', 'aTone']) {
-    attr[name] = new THREE.InstancedBufferAttribute(new Float32Array(PUFFS * 4), 4).setUsage(THREE.DynamicDrawUsage);
-    puffs.setAttribute(name, attr[name]);
-  }
+  const numbers = () => new THREE.InstancedBufferAttribute(new Float32Array(PUFFS * 4), 4).setUsage(THREE.DynamicDrawUsage) as Attr;
+  const attr = { aFrom: numbers(), aMove: numbers(), aLook: numbers(), aTone: numbers() };
+  for (const [name, a] of Object.entries(attr)) puffs.setAttribute(name, a);
   return {
     marks, place, cell, puffs, attr, attrs: Object.values(attr),
     markMat: makeHazardMarkMaterial(), puffMat: makeHazardPuffMaterial(),
     chip: new THREE.DodecahedronGeometry(0.62, 0), chipMat: new THREE.MeshLambertMaterial({ color: '#ffffff' }),
-    slots: Array.from({ length: MARK_SLOTS }, () => ({ state: FREE, h: null, t: 0, fill: 0, length: 0, seed: 0, lit: 0 })),
-    lights: Array.from({ length: MARK_SLOTS }, () => Object.assign(makeLightRequest(), { anchor: new THREE.Object3D() })),
-    chips: Array.from({ length: CHIPS }, () => ({ d: null, born: 0, life: 0, x: 0, y: 0, z: 0, floor: 0 })),
+    slots: Array.from({ length: MARK_SLOTS }, (): Slot => ({ state: FREE, h: null, t: 0, fill: 0, length: 0, seed: 0 })),
+    lights: Array.from({ length: MARK_SLOTS }, () => ({ ...makeLightRequest(), anchor: new THREE.Object3D() })),
+    chips: Array.from({ length: CHIPS }, (): Chip => ({ d: null, born: 0, life: 0, x: 0, y: 0, z: 0, floor: 0 })),
+    chipMesh: null as Chips | null,
     clock: 0, puffsUntil: 0, chipsUntil: 0, nextPuff: 0, nextChip: 0, dirty: false,
   };
 }
 
-function writePuff(g, i, what, x, y, z, vx, vy, vz, pull, from, to, r, gr, b, life, born = g.clock) {
+/** Puff `i`: what it is, where it starts, its speed and what pulls it, its size at both ends, its colour, and its life, seconds. */
+function writePuff(
+  g: Stage, i: number, what: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, pull: number,
+  from: number, to: number, r: number, gr: number, b: number, life: number, born = g.clock,
+) {
   const { aFrom, aMove, aLook, aTone } = g.attr;
   const o = i * 4;
   aFrom.array[o] = x; aFrom.array[o + 1] = y; aFrom.array[o + 2] = z; aFrom.array[o + 3] = born;
@@ -107,16 +122,22 @@ function writePuff(g, i, what, x, y, z, vx, vy, vz, pull, from, to, r, gr, b, li
 }
 
 /** The next place in the ring, the oldest puff's. */
-function next(g) {
+function next(g: Stage) {
   const i = RING_AT + g.nextPuff;
   g.nextPuff = (g.nextPuff + 1) % (PUFFS - RING_AT);
   return i;
 }
-const thick = (k) => PUFF.matter + k * 0.9;
-const cut = (g, i, in_) => { const o = i * 4 + 3; g.attr.aTone.array[o] = Math.min(g.attr.aTone.array[o], Math.max(0.01, g.clock - g.attr.aFrom.array[o] + in_)); g.dirty = true; };
+/** Dust or smoke of thickness `k`, 0..1. */
+const thick = (k: number) => PUFF.matter + k * 0.9;
+/** Puff `i` is gone `left` seconds from now, if not before. */
+function cut(g: Stage, i: number, left: number) {
+  const o = i * 4 + 3, life = g.attr.aTone.array;
+  life[o] = Math.min(life[o], Math.max(0.01, g.clock - g.attr.aFrom.array[o] + left));
+  g.dirty = true;
+}
 
 /** Give `h` a sheet on the ground, and what stands on it. Its `y` is settled by the rules' first step. */
-function take(g, h, floorAt) {
+function take(g: Stage, h: Hazard, floorAt: FloorAt | null) {
   const lo = h.kind === 'fire' ? MARK_CAP : 0, hi = h.kind === 'fire' ? MARK_SLOTS : MARK_CAP;
   let slot = -1;
   for (let i = lo; i < hi; i++) {
@@ -126,7 +147,7 @@ function take(g, h, floorAt) {
   if (slot < 0) return;
   h.slot = slot;
   const s = g.slots[slot];
-  Object.assign(s, { state: LIVE, h, t: 0, fill: 0, length: 0, seed: rnd(), lit: 0 });
+  Object.assign<Slot, Slot>(s, { state: LIVE, h, t: 0, fill: 0, length: 0, seed: rnd() });
   if (h.kind === 'line') s.length = layLane(g.place.array, g.cell.array, slot, h, floorAt);
   else layDisc(g.place.array, g.cell.array, slot, h, floorAt);
   g.place.addUpdateRange(slot * SHEET_VERTS * 3, SHEET_VERTS * 3);
@@ -150,18 +171,19 @@ function take(g, h, floorAt) {
   }
 }
 
-const floorOr = (floorAt, x, z, y) => {
+/** The ground at (x, z) beside ground at `y`, or `y` where it is another floor. */
+const floorOr = (floorAt: FloorAt | null, x: number, z: number, y: number) => {
   const f = floorAt ? floorAt(x, z, y + 0.3) : null;
   return typeof f === 'number' && Math.abs(f - y) < 2.5 ? f : y;
 };
 
-function play(name, at, rate, reach) {
+function play(name: VoiceName, at: Triple, rate: number, reach: number) {
   const p = world.feet;
   if (Math.hypot(at[0] - p.x, at[2] - p.z) < FAR_M) useGameStore.getState().playSpatialSound?.(name, at, rate, reach);
 }
 
 /** The camera's kick from a blow at `h`, whole inside its ring and gone 18 m past it. */
-function kick(h, weight) {
+function kick(h: Hazard, weight: number) {
   const p = world.feet;
   const d = Math.hypot(h.x - p.x, h.z - p.z), near = 1 - Math.max(0, d - h.r) / 18;
   if (near > 0) useGameStore.getState().triggerCameraShake?.(weight * near * near, d > 0.1 ? (p.x - h.x) / d : 0, d > 0.1 ? (p.z - h.z) / d : 0);
@@ -171,8 +193,8 @@ function kick(h, weight) {
 const air = () => (useGameStore.getState().qualityTier === 'low' ? 0.5 : 1);
 
 /** The blow into the ground: a ring of dust running out over it, stones thrown up, and the thump. */
-function strikeLooks(g, h, floorAt) {
-  const ground = GROUND[footstepTypeAt(h.x, h.z)] ?? GROUND.stone;
+function strikeLooks(g: Stage, h: Hazard, floorAt: FloorAt | null) {
+  const ground = GROUND[footstepTypeAt(h.x, h.z)] ?? STONE;
   const [r, gr, b] = ground.dust;
   const n = Math.round(Math.min(56, 20 + h.r * 7) * air());
   for (let i = 0; i < n; i++) {
@@ -191,7 +213,7 @@ function strikeLooks(g, h, floorAt) {
   kick(h, Math.min(1.7, 0.75 + h.r * 0.16));
 }
 
-function throwChips(g, h, count, colors, floorAt) {
+function throwChips(g: Stage, h: Hazard, count: number, colors: readonly string[], floorAt: FloorAt | null) {
   const launch = debrisLaunch(rnd, { count, colors, size: [0.09, 0.26], speed: [4, 7 + h.r * 0.7], ms: 1500 });
   for (const d of launch) {
     const i = g.nextChip;
@@ -206,7 +228,7 @@ function throwChips(g, h, count, colors, floorAt) {
 }
 
 /** The burst of a lob at (x, y, z): flame thrown out, embers, a gulp of smoke. */
-function burstLooks(g, h, x, y, z) {
+function burstLooks(g: Stage, h: Hazard, x: number, y: number, z: number) {
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * 6.283 + rnd() * 0.4, v = h.r * (1.2 + rnd() * 1.5);
     writePuff(g, next(g), PUFF.burst, x, y + 0.35, z, Math.cos(a) * v, 0.8 + rnd() * 3.2, Math.sin(a) * v, 1.2, 0.7, 1.3 + h.r * 0.25, 1, 1, 1, 0.5 + rnd() * 0.35);
@@ -217,7 +239,7 @@ function burstLooks(g, h, x, y, z) {
   kick(h, 0.9);
 }
 
-function embers(g, x, y, z, n, v) {
+function embers(g: Stage, x: number, y: number, z: number, n: number, v: number) {
   for (let i = 0; i < n; i++) {
     const a = rnd() * 6.283, flat = rnd() * v;
     writePuff(g, next(g), PUFF.ember, x, y, z, Math.cos(a) * flat, 1.5 + rnd() * v, Math.sin(a) * flat, -6, 0.07 + rnd() * 0.07, 0.03, 1, 0.42, 0.1, 0.6 + rnd() * 0.7);
@@ -225,7 +247,7 @@ function embers(g, x, y, z, n, v) {
 }
 
 /** What a hazard gives off while it lives: a lob its trail, a fire its smoke and sparks, each at its own pace in world time. */
-function breathe(g, h) {
+function breathe(g: Stage, h: Hazard) {
   if (h.kind === 'lob') {
     for (; h.trail <= Math.min(h.age, h.warnMs); h.trail += 20) {
       const born = g.clock - (h.age - h.trail) / 1000;
@@ -242,7 +264,7 @@ function breathe(g, h) {
   }
 }
 
-function letGo(g, h, state) {
+function letGo(g: Stage, h: Hazard, state: number) {
   const s = g.slots[h.slot];
   if (!s || s.h !== h) return;
   s.state = state;
@@ -251,14 +273,14 @@ function letGo(g, h, state) {
   h.slot = -1;
 }
 
-/** What the rules read: filled in place each frame. @type {import('../game/mobHazards.js').HazardWorld} */
-const world = { feet: { x: 0, y: 0, z: 0 }, now: 0, wall: 0, mob: mobById, floorAt: null, blocked: null };
+/** What the rules read: filled in place each frame. */
+const world: HazardWorld = { feet: { x: 0, y: 0, z: 0 }, now: 0, wall: 0, mob: mobById, floorAt: null, blocked: null };
 
-function readWorld(camera) {
+function readWorld(camera: { position: Point }) {
   if (stance.bodySeen) {
-    world.feet.x = stance.bodyX; world.feet.y = stance.bodyY - FEET_M; world.feet.z = stance.bodyZ;
+    world.feet.x = stance.bodyX; world.feet.y = stance.bodyY - BODY_OVER_FEET_M; world.feet.z = stance.bodyZ;
   } else {
-    world.feet.x = camera.position.x; world.feet.y = camera.position.y - EYE_HEIGHT_M - FEET_M; world.feet.z = camera.position.z;
+    world.feet.x = camera.position.x; world.feet.y = camera.position.y - EYE_HEIGHT_M - BODY_OVER_FEET_M; world.feet.z = camera.position.z;
   }
   world.now = worldNow();
   world.wall = performance.now();
@@ -266,12 +288,12 @@ function readWorld(camera) {
 }
 
 /** What the rules tell: the hits go to the store, the rest to the looks. */
-function makeSink(g) {
-  const seenTo = (h) => { if (h.slot < 0) take(g, h, world.floorAt); }; // struck in the very step it was born in
+function makeSink(g: Stage): HazardSink {
+  const seenTo = (h: Hazard) => { if (h.slot < 0) take(g, h, world.floorAt); }; // struck in the very step it was born in
   return {
     hurt(h) {
       const by = h.owner === null ? null : mobById(h.owner);
-      const at = h.kind === 'slam' && by ? [by.position.x, by.position.y, by.position.z] : h.kind === 'lob' ? [h.fx, h.fy, h.fz] : [h.x, h.y, h.z];
+      const at: Triple = h.kind === 'slam' && by ? [by.position.x, by.position.y, by.position.z] : h.kind === 'lob' ? [h.fx, h.fy, h.fz] : [h.x, h.y, h.z];
       useGameStore.getState().damagePlayer?.(h.damage, h.kind, at, hazardKey(h));
     },
     struck(h) { seenTo(h); letGo(g, h, FLASH); strikeLooks(g, h, world.floorAt); },
@@ -287,7 +309,7 @@ function makeSink(g) {
 }
 
 /** One step of `ms` world time: the rules, then what each hazard and each mark on its way out does by itself. */
-function step(g, ms, sink) {
+function step(g: Stage, ms: number, sink: HazardSink) {
   g.clock += ms / 1000;
   stepHazards(ms, world, sink);
   for (const h of hazards) {
@@ -300,7 +322,7 @@ function step(g, ms, sink) {
     if (s.state === FREE) continue;
     s.t += ms;
     if (s.state !== LIVE) { if (s.t >= (s.state === FLASH ? FLASH_MS : FADE_MS)) s.state = FREE; continue; }
-    if (hazards.includes(s.h)) continue;
+    if (s.h && hazards.includes(s.h)) continue;
     // Taken out of the world without a word (clearHazards): so is everything of its own.
     if (i >= MARK_CAP) for (let k = 0; k < TONGUES; k++) cut(g, (i - MARK_CAP) * TONGUES + k, 0.3);
     else cut(g, BALLS_AT + i, 0);
@@ -309,7 +331,7 @@ function step(g, ms, sink) {
 }
 
 /** Write this frame's marks and lights; whether any mark is up. */
-function writeMarks(g) {
+function writeMarks(g: Stage) {
   const { uMark, uMore, uTime } = g.markMat.uniforms;
   uTime.value = g.clock;
   let any = false;
@@ -321,7 +343,7 @@ function writeMarks(g) {
     let alpha = 1, flash = 0;
     if (s.state === FLASH) { flash = 1 - s.t / FLASH_MS; s.fill = 1; more.w = 0.5 * flash * flash; }
     else if (s.state === FADE) alpha = 1 - s.t / FADE_MS;
-    else {
+    else if (h) {
       s.fill = h.kind === 'fire' ? 1 : Math.min(1, h.age / h.warnMs);
       if (h.kind === 'fire') alpha = Math.max(0, Math.min(1, h.age / 200, (h.ttlMs - h.age) / FIRE_FADE_MS));
       mark.x = h.kind === 'fire' ? MARK_LOOK.fire : h.kind === 'line' ? MARK_LOOK.lane : MARK_LOOK.ring;
@@ -347,7 +369,7 @@ function writeMarks(g) {
 }
 
 /** What falls on a puff of dust: the sky's light and the key's, as a matte thing turned every way takes them. */
-function writeLight(out) {
+function writeLight(out: THREE.Vector3) {
   const f = skyFrameRef.current;
   const key = f.keyIntensity * 0.55;
   out.set(
@@ -357,7 +379,7 @@ function writeLight(out) {
   ).multiplyScalar(1 / Math.PI);
 }
 
-function writeChips(g) {
+function writeChips(g: Stage) {
   const mesh = g.chipMesh;
   if (!mesh) return;
   mesh.visible = g.clock < g.chipsUntil;
@@ -375,15 +397,16 @@ function writeChips(g) {
  * `blocked(a, b)` says whether solid ground lies between two points: a wall or a roof stops a lob. Without it (a scene with
  * no physics world) a lob flies through everything.
  */
-export function MobHazardSystem({ blocked = null }) {
+export function MobHazardSystem({ blocked = null }: { blocked?: Blocked | null }) {
   const { camera } = useThree();
   const g = useMemo(makeStage, []);
   const sink = useMemo(() => makeSink(g), [g]);
-  const markRef = useRef(null), puffRef = useRef(null), chipRef = useRef(null);
+  const markRef = useRef<THREE.Mesh>(null), puffRef = useRef<THREE.InstancedMesh>(null), chipRef = useRef<Chips>(null);
 
   useLayoutEffect(() => {
     const chips = chipRef.current;
     g.chipMesh = chips;
+    if (!chips) return undefined;
     for (let i = 0; i < CHIPS; i++) { chips.setMatrixAt(i, NOTHING); chips.setColorAt(i, _c.set('#ffffff')); }
     for (const l of g.lights) l.color.set('#ff7a2c');
     const offs = g.lights.map(registerPooledLight);
@@ -392,7 +415,7 @@ export function MobHazardSystem({ blocked = null }) {
   useEffect(() => {
     // The lookbook plays a staged hazard on to a moment while it holds the world (render/lookbookSeam.js).
     GameMethods.runHazards = (ms) => { readWorld(camera); for (let t = 0; t < ms; t += 16) step(g, Math.min(16, ms - t), sink); };
-    return () => { GameMethods.runHazards = null; };
+    return () => { delete GameMethods.runHazards; };
   }, [g, sink, camera]);
   useEffect(() => () => {
     clearHazards();

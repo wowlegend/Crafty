@@ -1,30 +1,33 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
+import type { Node } from 'three/webgpu';
 import {
   Fn, If, Discard, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, exp, float, floor, fract, length, max, min, mix,
   modelViewMatrix, positionGeometry, positionLocal, pow, select, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4,
 } from 'three/tsl';
 import * as THREE from 'three';
-import { PREMULTIPLIED } from './hazardMarkMaterial.js';
-import { rough } from './hazardMarkNodeMaterial.js';
+import { PREMULTIPLIED } from './hazardMarkMaterial.ts';
+import type { HazardMaterial } from './hazardMarkMaterial.ts';
+import { rough } from './hazardMarkNodeMaterial.ts';
+import type { PuffUniforms } from './hazardPuffMaterial.ts';
 
-// The hazards' fire, smoke and dust for three's WebGPURenderer: render/hazardPuffMaterial.js's GLSL written again as nodes,
+// The hazards' fire, smoke and dust for three's WebGPURenderer: render/hazardPuffMaterial.ts's GLSL written again as nodes,
 // term for term. Only the WebGPU path imports this module (render/webgpuRenderer.js).
 
 /** Leaves the instanced mesh's matrices alone, as the GLSL did: each puff's own attributes carry its place, and a matrix
  *  nothing reads would only cost vertex buffers, of which WebGPU grants eight. */
 class PuffNodeMaterial extends MeshBasicNodeMaterial {
-  setupPosition() {
+  override setupPosition() {
     return positionLocal;
   }
 }
 
-const blaze = Fn(([heat]) => {
+const blaze = Fn(([heat]: [Node<'float'>]) => {
   const c = mix(vec3(0.7, 0.03, 0.004), vec3(1, 0.17, 0.018), smoothstep(0.08, 0.45, heat));
   return mix(c, vec3(1, 0.6, 0.16), smoothstep(0.5, 0.95, heat)).mul(heat.mul(1.2).add(0.9));
 });
 
 /** The puffs' node material, the twin of the classic ShaderMaterial, its uniforms under the same names. */
-export function createHazardPuffNodeMaterial() {
+export function createHazardPuffNodeMaterial(): HazardMaterial<PuffUniforms> {
   const uTime = uniform(0);
   const uLight = uniform(new THREE.Vector3(1, 1, 1));
   const aFrom = attribute('aFrom', 'vec4');
@@ -105,7 +108,6 @@ export function createHazardPuffNodeMaterial() {
     If(a.lessThan(0.004), () => { Discard(); });
     return vec4(color.mul(a), cover.mul(a));
   })();
-  material.uniforms = { uTime, uLight };
   material.name = 'hazard fire and dust (node)';
-  return material;
+  return Object.assign(material, { uniforms: { uTime, uLight } });
 }

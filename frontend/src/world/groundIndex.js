@@ -1,5 +1,5 @@
 // groundIndex.js — the floors and the top of every ground column, read off the chunks' own triangles with no physics ray.
-// Terrain.jsx registers its floorAt and topAt as the store's getMobFloor and getMobGroundLevel.
+// Terrain.jsx registers its floorAt, topAt and rev as the store's getMobFloor, getMobGroundLevel and getGroundRev.
 //
 // Everything a mob can stand on is a chunk's mesh, its trees' collider shape or a placed cell waiting for its chunk to
 // re-mesh, and the main thread holds all three as plain arrays: a vertical line through them is a handful of 2D
@@ -95,6 +95,7 @@ export function createGroundIndex() {
   // One column's crossings, the highest first; scratch, so a question allocates nothing. None under `cut` is taken.
   const ys = [], entering = [], faces = [];
   let count = 0, cut = -Infinity, topOnly = false;
+  let changes = 0;
 
   function cross(y, enters) {
     if (y > SKY || y < cut) return;
@@ -170,7 +171,9 @@ export function createGroundIndex() {
     return columnFaces(ys, entering, count, faces);
   }
 
+  /** A cell came or went over the column. */
   function forgetColumn(x, z) {
+    changes++;
     const cx = chunkOf(x), cz = chunkOf(z);
     const chunk = chunks.get(keyOf(cx, cz));
     if (chunk) chunk.centres[columnIndex(x - cx * CHUNK_SIZE, z - cz * CHUNK_SIZE)] = null;
@@ -183,11 +186,12 @@ export function createGroundIndex() {
      */
     setChunk(cx, cz, meshData) {
       const meshes = [meshData, meshData?.treeShape].filter((m) => m?.positions && m.indices);
+      changes++;
       chunks.set(keyOf(cx, cz), { meshes, bins: null, centres: new Array(CHUNK_AREA).fill(null) });
     },
     /** The chunk unloaded. */
     dropChunk(cx, cz) {
-      chunks.delete(keyOf(cx, cz));
+      if (chunks.delete(keyOf(cx, cz))) changes++;
     },
     /** The placed cell at world (x, y, z) is solid from now. */
     addCell(x, y, z) {
@@ -212,6 +216,8 @@ export function createGroundIndex() {
      * null (no data). `clearance` and `reach` default to a mob's (game/mobFloor.js floorInColumn).
      */
     floorAt: (x, z, feet, clearance, reach) => floorInColumn(facesAt(x + OFF_SEAM, z + OFF_SEAM, feet), feet, clearance, reach),
+    /** A number that goes up whenever any of this ground changes: what was worked out from it at the same number still holds. */
+    rev: () => changes,
     /** (x, z) -> the height of the first ground down from the sky | null (no data). */
     topAt(x, z) {
       crossings(x + OFF_SEAM, z + OFF_SEAM, -Infinity, true);

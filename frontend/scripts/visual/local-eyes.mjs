@@ -21,6 +21,8 @@
  *   hand:<weapon>[/<bearing>[/<swing step>/<t>]] is the player's own eye with that weapon in hand, its name's spaces as dots:
  *   hand:Iron.Sword/120, or hand:Everfrost/120/3/0.5 halfway through the third cut.
  *   mob:<type>[/<moment>] is a monster held three metres off at a moment of the seam's stage() (idle, windup, hit).
+ *   hazard:<slam|lob|fire|line>/<ms>[/<bearing>] is one of the monsters' marks (src/game/mobHazards.ts) seven metres off, held
+ *   that long after it was cast: hazard:slam/700, or hazard:fire/1200/80.
  *   a shot is a lookbook place (scripts/visual/_lookbook.mjs), or eye:<bearing>, at a dawn-origin time of day
  *   (0.02 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight).
  * Exit 0 = every shot written; 3 = could not look, with the reason.
@@ -126,6 +128,10 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
       const [type, moment = 'idle'] = what.slice(4).split('/');
       return { name: name.replace('/', '-'), heading: MOB_HEADING, mob: { type, moment, yawDeg: MOB_TURN }, cycle };
     }
+    if (what.startsWith('hazard:')) {
+      const [kind, ms = '600', bearing = String(MOB_HEADING)] = what.slice(7).split('/');
+      return { name: name.replaceAll('/', '-'), heading: Number(bearing), hazard: { kind, at: Number(ms) }, cycle };
+    }
     if (what.startsWith('cam:')) {
       // cam:x/z/up/heading/pitch: a free camera `up` metres over the ground (or the sea) of the default seed.
       const [x, z, up, heading, pitch = 0] = what.slice(4).split('/').map(Number);
@@ -133,7 +139,7 @@ export function parseShots(text, places = [...LOOKBOOK_PLACES, ...WILD_PLACES]) 
       return { name: name.replaceAll('/', '_'), cam: { x, z, up, heading, pitch }, cycle };
     }
     const place = places.find((p) => p.id === what);
-    if (!place) throw new RangeError(`local-eyes: no place "${what}"; give eye:<bearing>, mob:<type> or one of ${places.map((p) => p.id).join(', ')}`);
+    if (!place) throw new RangeError(`local-eyes: no place "${what}"; give eye:<bearing>, mob:<type>, hazard:<kind> or one of ${places.map((p) => p.id).join(', ')}`);
     return { name, place, cycle };
   });
 }
@@ -223,10 +229,11 @@ async function main() {
       await clearHostiles(page);
       await setCycle(page, s.cycle);
       if (s.mob) await page.evaluate((m) => window.__craftyLookbook.stage({ distance: 3, ...m }), s.mob);
-      await frames(page, s.mob ? 6 : 2);
+      if (s.hazard) await page.evaluate((h) => window.__craftyLookbook.hazard(h), s.hazard);
+      await frames(page, s.mob || s.hazard ? 6 : 2);
       if (process.argv.includes('--hud') || renderer !== 'webgpu') await page.screenshot({ path: join(out, `${s.name}.png`), timeout: 60000 });
       else writeFileSync(join(out, `${s.name}.png`), Buffer.from((await page.evaluate(() => window.__grab())).split(',')[1], 'base64'));
-      if (s.mob) await page.evaluate(() => window.__craftyLookbook.unstage());
+      if (s.mob || s.hazard) await page.evaluate(() => window.__craftyLookbook.unstage());
       say(`${s.name}.png`);
     }
     const end = await info(page);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-// The material of the monsters' marks on the ground (systems/MobHazardSystem.jsx): every ring, lane and burning patch is
-// one sheet of one mesh (render/groundDrape.js lays them), and this draws each from its cell and its slot's numbers.
+// The material of the monsters' marks on the ground (systems/MobHazardSystem.tsx): every ring, lane and burning patch is
+// one sheet of one mesh (render/groundDrape.ts lays them), and this draws each from its cell and its slot's numbers.
 //
 // Danger is one language: hot red-orange, an outline at the full reach from the first moment, a fill that grows to meet
 // it at the strike, and a low wall of light on the rim, which is what an eye near the ground sees of a ring ten metres off.
@@ -12,7 +12,7 @@ export const MARK_SLOTS = 20;
 /** What a slot draws, uMark.x. */
 export const MARK_LOOK = Object.freeze({ ring: 0, lane: 2, fire: 3 });
 
-/** Value noise, two octaves, for this material and the puffs' (render/hazardPuffMaterial.js). */
+/** Value noise, two octaves, for this material and the puffs' (render/hazardPuffMaterial.ts). */
 export const NOISE_GLSL = /* glsl */ `
   float hash21(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -122,22 +122,31 @@ export const PREMULTIPLIED = Object.freeze({
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
 });
 
+/** What the system writes each frame, under one name in both materials. */
+export interface MarkUniforms {
+  /** The hazards' clock, seconds. */
+  uTime: { value: number };
+  /** Each slot's look, reach (m), fill 0..1 and opacity. */
+  uMark: { value: THREE.Vector4[] };
+  /** Each slot's length (m), flash 0..1, seed, and the rim wall's height (m). */
+  uMore: { value: THREE.Vector4[] };
+}
+export type HazardMaterial<U> = THREE.Material & { uniforms: U };
+
 /** The uniforms' starting values, one vec4 of each kind a slot. */
 export function markSlots() {
   return Array.from({ length: MARK_SLOTS }, () => new THREE.Vector4());
 }
 
 /** The marks' WebGL material. Its uniforms are written each frame by the system. */
-function makeClassicHazardMarkMaterial() {
-  return new THREE.ShaderMaterial({
-    vertexShader, fragmentShader, uniforms: { uTime: { value: 0 }, uMark: { value: markSlots() }, uMore: { value: markSlots() } },
-    ...PREMULTIPLIED,
-  });
+function makeClassicHazardMarkMaterial(): HazardMaterial<MarkUniforms> {
+  const uniforms: MarkUniforms = { uTime: { value: 0 }, uMark: { value: markSlots() }, uMore: { value: markSlots() } };
+  return Object.assign(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...uniforms }, ...PREMULTIPLIED }), { uniforms });
 }
 
 // WebGPURenderer draws no ShaderMaterial: render/webgpuRenderer.js installs the node twin before the scene mounts.
 let make = makeClassicHazardMarkMaterial;
-export function setHazardMarkMaterialFactory(m) { make = m; }
+export function setHazardMarkMaterialFactory(m: typeof make) { make = m; }
 /** @internal No game code calls it; only its tests do, to see what render/webgpuRenderer.js installed. */
 export const hazardMarkMaterialFactory = () => make;
 /** The marks' material from whichever factory is installed. */
