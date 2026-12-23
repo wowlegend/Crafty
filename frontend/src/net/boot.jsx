@@ -33,14 +33,15 @@ export function saveHome(home, slot) {
     const live = st.isAlive === false ? asRespawned(built) : built;
     if (!home.id) home.id = mintWorldId();
     const entry = listWorlds().find((w) => w.id === home.id);
-    if (savedAt && !entry) return false; // their own world was deleted, in the World Manager or another tab
+    // Their own world was deleted, in the World Manager or another tab: nothing is left to save, or to keep them here.
+    if (savedAt && !entry) { useGameStore.setState({ _slotDeleted: true }); return false; }
     // The same character is being played in another tab, which saved since: this one stops, as a world's own save does.
     if (entry?.saved_at && savedAt && entry.saved_at > savedAt) {
       if (!st.slotConflict) useGameStore.setState({ slotConflict: { id: home.id } });
       return false;
     }
     const now = new Date().toISOString();
-    const meta = { name: home.name || live.save_name, created_at: entry?.created_at || now, is_owner: true, saved_at: now };
+    const meta = { name: entry?.name || home.name || live.save_name, created_at: entry?.created_at || now, is_owner: true, saved_at: now };
     if (entry && 'is_public' in entry) meta.is_public = entry.is_public;
     const ok = writeWorld(home.id, meta, homeSave(home.data, live, slot));
     if (ok) savedAt = now;

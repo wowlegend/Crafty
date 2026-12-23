@@ -281,9 +281,9 @@ export function leaveTabNote(state, session) {
  *   notice's key
  */
 export function switchWorld(note, { getState, storage, reload, orPlainVisit = false }) {
-  const { gameStarted, isCaptureMode, _slotDeleted } = getState();
-  const saves = gameStarted && !isCaptureMode && !_slotDeleted;
-  if (!saveWorldInPlay(getState) && saves && !orPlainVisit) return { refused: getState().slotConflict ? 'save.otherTab' : 'save.failed' };
+  const saved = saveWorldInPlay(getState);
+  const { gameStarted, isCaptureMode, _slotDeleted, slotConflict } = getState();
+  if (!saved && gameStarted && !isCaptureMode && !_slotDeleted && !orPlainVisit) return { refused: slotConflict ? 'save.otherTab' : 'save.failed' };
   const left = typeof note === 'function' ? note(getState()) : note;
   if (!(storage && writeBootNote(storage, left)) && !orPlainVisit) return { refused: 'save.switchRefused' };
   reload();

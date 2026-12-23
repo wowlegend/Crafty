@@ -32,6 +32,8 @@ const SEND_MS = 50;
 const SLOWEST_MS = 400;
 const ROLL_MS = 250;
 const SETTLE_MS = 1000;
+/** A host that has not answered in this long is not hearing. */
+const DEAD_LINE_MS = 2000;
 /** How far behind a friend is drawn: two packets and a little, so one lost packet leaves no gap. */
 const BEHIND_MS = 110;
 /** Past the newest packet a friend runs on this long the way they were going, then stops. */
@@ -440,9 +442,11 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
       if (host) for (const f of friends) send(f.id, { t: 'ping', i: 0, p }); else send(0, { t: 'ping', p });
     },
     duel,
-    /** End it for this browser. `why` is what the others are told. */
+    /** End it for this browser. `why` is what the others are told; a guest's is 'lost' or 'closed' when its host is gone. */
     stop(why = 'closed') {
       if (over) return;
+      // One who leaves still has what they last did heard, unless the line was dead already.
+      if (!host) world.giveBack(why === 'lost' || why === 'closed' ? 0 : DEAD_LINE_MS);
       for (const { link } of links.values()) { link.onClose = null; link.send({ t: 'bye', r: why }); }
       over = true;
       const open = [...links.values()];

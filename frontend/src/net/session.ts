@@ -76,6 +76,7 @@ const get = () => useCoop.getState();
 let play: Play | null = null;
 let room: Room | null = null;
 const doors = new Map<string, Knock & { taken?: boolean }>(); // knock id -> the knock, for the host
+let visited = false; // a friend has come in since this world was opened
 
 /** The running session, for the frame loop (net/ui/FriendsLayer.jsx). */
 export const currentPlay = () => play;
@@ -218,6 +219,7 @@ export async function letIn(id: string) {
       const st = useGameStore.getState();
       const save = buildSaveData(st, { position: savePosition(st) });
       if (first && st._sessionWorldId) keepBeforeVisit(st._sessionWorldId, save);
+      visited = true;
       to.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(save), at: footing(), slot: st._sessionWorldId, level: st.level });
     });
   } catch (err) {
@@ -254,7 +256,8 @@ export function closeWorld() {
   play = null;
   set({ role: 'solo', status: 'idle', problem: null, code: null, link: null, requests: [] });
   const { _sessionWorldId, addNotification } = useGameStore.getState();
-  if (_sessionWorldId && keptBeforeVisit()?.id === _sessionWorldId) addNotification?.('coop.putBack', 'info');
+  if (visited && _sessionWorldId && keptBeforeVisit()?.id === _sessionWorldId) addNotification?.('coop.putBack', 'info');
+  visited = false;
 }
 
 /* ---------- the friend ---------- */
@@ -371,7 +374,7 @@ export function arrive() {
 function end(why: Problem) {
   if (!play || get().role !== 'guest') return;
   window.removeEventListener('pagehide', leaveWorld);
-  play.stop('left');
+  play.stop(why);
   play = null;
   const s = useGameStore.getState();
   s.saveActiveWorld(savePosition(s));

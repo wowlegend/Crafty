@@ -66,11 +66,11 @@ describe('the host\'s world, kept as it was when friends came in', () => {
     expect(new Map(saves.worldCopy().world_data.blocks), 'the next day\'s visit').not.toEqual(HOUSE);
   });
 
-  it('never costs a save: with no room for both, the copy goes', () => {
+  it.each(['crafty_world_save_', 'crafty_world_saves'])('never costs a save: with no room for both the copy and %s, the copy goes', (key) => {
     const id = visited();
     const real = Storage.prototype.setItem;
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (k, v) {
-      if (k.startsWith('crafty_world_save_') && this.getItem('crafty_world_before_visit')) throw new DOMException('full', 'QuotaExceededError');
+      if (k.startsWith(key) && this.getItem('crafty_world_before_visit')) throw new DOMException('full', 'QuotaExceededError');
       return real.call(this, k, v);
     });
     useGameStore.setState({ coins: 99 });

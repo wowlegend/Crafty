@@ -166,6 +166,48 @@ describe('two browsers in one world', () => {
     expect([bag(guest, 'Iron Sword'), chest(host), chest(guest)]).toEqual([1, undefined, undefined]);
   });
 
+  it('what was on its way to a chest when the host was lost is in the bag still, and what was taken is not', () => {
+    stands({ Diamond: 3 });
+    guest.store.getState().addToInventory('Iron Sword', 1);
+    put(guest, 'Iron Sword');
+    run(400);
+    guest.store.getState().addToInventory('Health Potion', 2);
+    const before = bag(guest, 'Health Potion');
+    put(guest, 'Health Potion', 2);
+    take(guest, 'Diamond');
+    guest.play.stop('lost');
+    expect([bag(guest, 'Iron Sword'), bag(guest, 'Health Potion'), bag(guest, 'Diamond')]).toEqual([0, before, 0]);
+  });
+
+  it('one who leaves a moment after leaves it in the chest; one who gives up on a dead line keeps it', () => {
+    stands({});
+    guest.store.getState().addToInventory('Iron Sword', 2);
+    net.b.send = () => {}; // nothing they send arrives
+    put(guest, 'Iron Sword');
+    run(3000);
+    put(guest, 'Iron Sword');
+    guest.play.stop('left');
+    expect(bag(guest, 'Iron Sword')).toBe(1);
+  });
+
+  it('nothing goes into a chest that is no longer there', () => {
+    stands({});
+    guest.store.getState().addToInventory('Iron Sword', 1);
+    host.store.setState({ chests: new Map() });
+    run(400);
+    put(guest, 'Iron Sword');
+    run(400);
+    expect([bag(guest, 'Iron Sword'), chest(host), chest(guest)]).toEqual([1, undefined, undefined]);
+  });
+
+  it('an empty chest goes with its cell: nothing is put into it before the word that it is gone', () => {
+    stands({});
+    host.store.getState().addToInventory('Iron Sword', 1);
+    host.play.world.on(1, { t: 'dig', c: [[KEY, 0]] });
+    put(host, 'Iron Sword');
+    expect([bag(host, 'Iron Sword'), chest(host)]).toEqual([1, undefined]);
+  });
+
   it('a friend cannot break a chest that holds something, and can take an empty one away', () => {
     const smash = () => { guest.store.getState().setWorldBlocks(new Map(guest.store.getState().worldBlocks).set(KEY, 0)); guest.store.setState({ chests: new Map() }); run(400); };
     stands({ 'Health Potion': 5 });
