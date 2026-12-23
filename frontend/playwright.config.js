@@ -31,6 +31,7 @@ export default defineConfig({
   timeout: 120000,
   expect: { timeout: 15000 },
   use: {
+    actionTimeout: 30000, // a click on something that never comes says so in half a minute, not when the whole test runs out
     baseURL: URL,
     browserName: 'chromium',
     ...(GPU ? { channel: 'chromium' } : {}),
