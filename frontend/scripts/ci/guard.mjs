@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * THE GUARD. full.yml runs it on main when a spec of the whole suite failed: is the game broken, and which landing did it?
+ * THE GUARD. full.yml calls it (guard.yml) when a spec of the whole suite failed on main: is the game broken, and which landing did it?
  *
  *   1. Each failed spec runs once more on this commit: one that passes now is unsteady. Then on the last commit the guard
  *      passed (refs/full/green), on this same machine: one that fails there too is old. Neither is a break; both are named.
@@ -89,7 +89,11 @@ function passes(sha, file) {
   return ok;
 }
 
-const setGreen = (sha) => git('push', '--quiet', '--force', 'origin', `${sha}:${GREEN}`);
+/** Mark a commit good, unless a later one already is: a newer full suite can finish while the guard works. */
+function setGreen(sha) {
+  git('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
+  if (tryGit('merge-base', '--is-ancestor', sha, GREEN) === null) git('push', '--quiet', '--force', 'origin', `${sha}:${GREEN}`);
+}
 
 /** PURE. The PR comment: what broke, with each spec's first error. */
 export function report(text, broken, unit) {
@@ -138,6 +142,7 @@ async function main(dir, shards) {
   log(`failed on ${head.slice(0, 10)}: ${names(all)}`);
   if (tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`) === null) return say('failure', `no earlier good run to compare with: ${names(all)}`);
   const green = git('rev-parse', GREEN);
+  if (tryGit('merge-base', '--is-ancestor', head, green) !== null) return say('success', `main passed since, at ${green.slice(0, 10)}; failed here: ${names(all)}`);
   // Once more on this commit: one that passes now is unsteady. Then on the good one: one that fails there is old.
   const again = failed.filter((f) => !passes(head, f.file));
   if (again.length && !passes(green, 'smoke.spec.js')) return say('failure', `failing, and the last good commit cannot be run to compare: ${names(again)}`);

@@ -4,8 +4,8 @@
 //
 // Hitstop holds the WORLD (game/hitstop.js). It used to reach only the consumers that had each been edited to
 // read worldTimeScale, so allies, projectiles, particles, zones, orbs and loot moved through every freeze.
-// Now every useFrame that takes a delta routes it through worldDelta or realDelta, and a census gate
-// (world-delta-census-gates) fails on any that reads its frame delta raw — so a new world system cannot
+// Now every useFrame that takes a delta routes it through worldDelta or realDelta, and a lint rule
+// (eslint.config.js) fails any that reads its frame delta raw — so a new world system cannot
 // forget to freeze without saying, at its own call site, that it runs on real time.
 //
 // ONE ANSWER PER FRAME (review #3, R4.10): the freeze scale is computed once, by systems/WorldClockTicker.jsx
@@ -19,6 +19,7 @@ import { isCaptureMode } from '../devtest/captureMode';
 import { worldTimeScale } from './hitstop.js';
 import { frameStep } from './frameStep.js';
 import { slowMoScale, slowMoLost } from './slowMo.js';
+import { inSession } from '../net/role.js';
 
 let scale = 1;
 let worldMs = null;
@@ -39,12 +40,12 @@ let playPausedTotal = 0; // wall ms spent in every finished pause
  * menu. A desktop window losing focus pauses too, because the browser must exit pointer lock then (Pointer Lock 2.0,
  * "Pointer lock must be exited if ... the user agent, window, or tab loses focus"). On touch nothing clears the gate
  * when the page is hidden (input/blurReset.js clears only held intents), so switching apps does not pause.
- * The world behind the title keeps running, the death screen is not a pause, and under capture the visual harness
+ * A world with friends in it never stops for one of them. The world behind the title keeps running, the death screen is not a pause, and under capture the visual harness
  * holds the world its own way.
  * @param {object} s the store's state, or any object carrying its flags; `active` and `captureMode` default to its own
  */
 export function isPlayPaused(s = {}, active = s.active, captureMode = s.captureMode) {
-  return !!s.gameStarted && s.isAlive !== false && !captureMode && !isInputLive(s, active);
+  return !!s.gameStarted && s.isAlive !== false && !captureMode && !inSession() && !isInputLive(s, active);
 }
 
 function pausedIn(state) {

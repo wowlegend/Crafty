@@ -10,7 +10,7 @@
 // `blockType | dir << 8 | cornerAO << 10 | biome << 18` (built inline in the mask pass) — and emits 4
 // unindexed verts + 2 tris per merged quad, returning transferable typed arrays. Winding is
 // CCW-from-outside on all six faces because `Terrain.jsx` renders `FrontSide` — a CW face is invisible,
-// which is how the terrain once went see-through (see .claude/rules/voxel-mesher.md).
+// which is how the terrain once went see-through.
 import { cornerAO } from './vertexAO.js';
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_AREA, voxelIndex } from './chunkLayout.js';
 
@@ -112,7 +112,7 @@ export const scratchQuads = () => quadCap;
 
 // A merged quad's four corners, c0..c3, for each face direction ([d][dirFlag - 1]), as which end of the quad's u and v
 // extents each corner sits at: 0 is the low end (cu or cv), 1 the high end (cu + w or cv + h). The orders are the
-// CCW-from-outside windings of .claude/rules/voxel-mesher.md §1; +Y and -Y differ, as they must.
+// CCW-from-outside windings (mesher-geometry-gates); +Y and -Y differ, as they must.
 const CORNER_ENDS = [
   [[0, 0, 1, 0, 1, 1, 0, 1], [0, 1, 1, 1, 1, 0, 0, 0]], // +X, -X (u = Y, v = Z)
   [[1, 0, 1, 1, 0, 1, 0, 0], [1, 0, 0, 0, 0, 1, 1, 1]], // +Y, -Y (u = Z, v = X)

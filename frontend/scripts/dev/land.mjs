@@ -17,26 +17,30 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { api, ciRuns, ciVerdict, failedJobs, git, sh, sleep, tryGit } from '../ci/_gh.mjs';
+import { api, ciRuns, ciVerdict, failedJobs, git, ownRed, sh, sleep, tryGit } from '../ci/_gh.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const REPO = 'wowlegend/Crafty';
 const LAND = 'land';
 const STOPPED = 'land:stopped';
+const BY_HAND = 'land:by-hand';
 
 const open = () => api(`repos/${REPO}/pulls?state=open&base=main&per_page=100`);
 const has = (pr, name) => pr.labels.some((l) => l.name === name);
 const statusOf = (sha, context) => api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === context) || null;
 const unlabel = (n, name) => { try { sh('gh', ['api', '-X', 'DELETE', `repos/${REPO}/issues/${n}/labels/${encodeURIComponent(name)}`]); } catch { /* not on it */ } };
 
-/** main's health as the full suite last said it: the newest commit on main that carries its status. */
+/** main's health as the full suite last said it, with what it is running now. */
 export function health() {
-  for (const c of api(`repos/${REPO}/commits?sha=main&per_page=30`)) {
-    const s = statusOf(c.sha, 'full suite');
-    if (s) return `full suite  ${s.state === 'success' ? 'good' : 'BROKEN'} at ${c.sha.slice(0, 10)}: ${s.description}`;
+  const runs = api(`repos/${REPO}/actions/workflows/full.yml/runs?branch=main&per_page=20`).workflow_runs;
+  const now = runs.find((r) => r.status === 'in_progress');
+  const going = now ? ` (running on ${now.head_sha.slice(0, 10)})` : '';
+  for (const r of runs) {
+    const s = r.status === 'completed' && r.conclusion !== 'cancelled' && statusOf(r.head_sha, 'full suite');
+    if (s) return `full suite  ${s.state === 'success' ? 'good' : 'BROKEN'} at ${r.head_sha.slice(0, 10)}: ${s.description}${going}`;
   }
-  return 'full suite  no verdict on the last 30 commits';
+  return `full suite  no verdict yet${going}`;
 }
 
 /** The landing lines `orient` prints. */
@@ -74,12 +78,22 @@ function mergeMain() {
 
 /** The landing of a PR that edits a workflow. Same exit codes as `go --wait`. */
 async function byHand(pr, until) {
+  // The next train waits while this one's checks run; the label comes off when it lands or is red.
+  api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${BY_HAND}`);
   mergeMain();
   let sha = git('rev-parse', 'HEAD');
   if (sha !== pr.head.sha) git('push', '--quiet', 'origin', 'HEAD');
+  let again = false;
   for (; Date.now() < until; await sleep(15_000)) {
     const v = ciVerdict(sha);
-    if (v === 'failure') return console.log(`red: ${failedJobs(sha)}`), 1;
+    if (v === 'failure' && !again && !ownRed(sha)) {
+      console.log(`timed out on a slow machine (${failedJobs(sha)}): running that once more`);
+      api(`repos/${REPO}/actions/runs/${ciRuns(sha)[0].id}/rerun-failed-jobs`, '-X', 'POST');
+      again = true;
+      await sleep(20_000);
+      continue;
+    }
+    if (v === 'failure') return unlabel(pr.number, BY_HAND), console.log(`red: ${failedJobs(sha)}`), 1;
     if (v !== 'success') continue;
     git('fetch', '--quiet', 'origin', 'main');
     if (tryGit('merge-base', '--is-ancestor', 'origin/main', sha) === null) {
@@ -89,6 +103,7 @@ async function byHand(pr, until) {
       continue;
     }
     git('push', '--quiet', 'origin', `${sha}:main`);
+    unlabel(pr.number, BY_HAND);
     return console.log(`landed #${pr.number}: main is ${sha.slice(0, 10)}`), 0;
   }
   return console.log(`#${pr.number} at ${sha.slice(0, 10)}: ${ciRuns(sha)[0]?.status || 'no run yet'}. Call go --wait again`), 3;

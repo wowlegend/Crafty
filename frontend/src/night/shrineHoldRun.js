@@ -10,7 +10,8 @@
 import { shrineWaves, waveSpawnPoints, canStartHold, createHold, stepHold } from './shrineHold.js';
 import { hornClearance } from './siegeDirector.js';
 import { siegeParams } from '../game/dayNight.js';
-import { DEATH_DISSOLVE_MS } from '../game/deathFx.js';
+import { retireMob } from '../game/retireMob.js';
+import { net } from '../net/role.js';
 import { zoneTier } from '../world/zoneTier.js';
 
 export const HOLD_NOTICE = Object.freeze({
@@ -23,12 +24,14 @@ export const HOLD_NOTICE = Object.freeze({
  * the ring lies on) and returns
  * canStartHold's verdict; `tick()` steps it.
  */
-export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow = () => performance.now() }) {
+export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow = () => performance.now(), holder = null }) {
+  /** Whoever holds the light: with friends, the one nearest it, so any of them inside the ring keeps it. */
+  const near = (site) => holder?.(site.x, site.z) ?? { ...getState().playerPosition, alive: getState().isAlive !== false };
   let ev = null;
   let queue = []; // { x, z, type, wave }, wave by wave, leader first
   const placedIn = new Set(); // the waves at least one member of which stands
 
-  const notify = (key, kind) => getState().addNotification?.(key, kind);
+  const notify = (key, kind) => { getState().addNotification?.(key, kind); net.tell?.(key, kind); };
 
   const end = () => {
     ev = null;
@@ -39,7 +42,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
 
   const room = (need) => {
     const s = getState();
-    const p = s.playerPosition;
+    const p = near(ev);
     const list = [...mobs()];
     const alive = list.filter((e) => e.health > 0).length;
     const cap = siegeParams(s.isDay ? 0 : s.nightCount, zoneTier(p.x, p.z)).maxMobs;
@@ -47,8 +50,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
       list.map((e) => ({ id: e.id, x: e.position.x, z: e.position.z, isStatic: e.isStatic, isAggro: e.isAggro, siegeRole: e.siegeRole ?? e.holdKey, health: e.health })),
       { px: p.x, pz: p.z, free: cap - alive, need },
     ));
-    const until = wallNow() + DEATH_DISSOLVE_MS;
-    for (const e of list) if (ids.has(e.id)) { e.health = 0; e.dyingUntil = until; }
+    for (const e of list) if (ids.has(e.id)) retireMob(e, wallNow());
   };
 
   const place = () => {
@@ -70,7 +72,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
 
   function begin(site) {
     const s = getState();
-    const p = s.playerPosition;
+    const p = near(site);
     const verdict = canStartHold(s, site, p.x, p.z);
     // Only the dragon's refusal is said: the rest are a press at the wrong moment.
     if (!verdict.ok) {
@@ -93,12 +95,11 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
     const s = getState();
     // A load in the hold's middle cleared it (the store's loadWorldData): that world's hold is over, unlit.
     if (!s.shrineHold) { ev = null; queue = []; placedIn.clear(); return 'dropped'; }
-    const p = s.playerPosition;
-    const r = stepHold(ev, { now: now(), x: p.x, z: p.z, alive: s.isAlive !== false });
+    const p = near(ev);
+    const r = stepHold(ev, { now: now(), x: p.x, z: p.z, alive: p.alive });
     if (r.outcome === 'lit') {
       const key = ev.key;
-      const until = wallNow() + DEATH_DISSOLVE_MS;
-      for (const e of mobs()) if (e.holdKey === key && e.health > 0) { e.health = 0; e.dyingUntil = until; }
+      for (const e of [...mobs()]) if (e.holdKey === key && e.health > 0) retireMob(e, wallNow());
       s.lightShrine?.(key);
       notify(HOLD_NOTICE.lit, 'success');
       end();

@@ -9,9 +9,9 @@ export function LocaleToggle({ className }) {
   const locale = useGameStore((s) => s.locale);
   const setLocale = useGameStore((s) => s.setLocale);
   return (
-    <Button variant="secondary" size="sm" className={className} aria-label={t('a11y.language')} data-testid="locale-toggle"
+    <Button variant="ghost" size="sm" className={className} aria-label={t('a11y.language')} data-testid="locale-toggle"
       onClick={() => setLocale(locale === 'en' ? 'zh-CN' : 'en')}>
-      {t('ui.locale')}
+      <span style={{ fontFamily: "system-ui, sans-serif" }}>{t("ui.locale")}</span>
     </Button>
   );
 }

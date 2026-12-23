@@ -13,7 +13,7 @@ const UNBINDABLE = new Set(['villager']);
 export const isBindable = (type) => !UNBINDABLE.has(type);
 
 /** Whether this mob may be bound: a bindable type, and no elite (an ember elite or a siege captain fights to the end). */
-export const canBind = (entity) => !!entity && isBindable(entity.type) && !entity.elite;
+export const canBind = (entity) => !!entity && isBindable(entity.type) && !entity.elite && !entity.mission;
 
 /** convertMobToAlly(world, entity) -> the same entity (now an ally) or null (refused). */
 export function convertMobToAlly(world, entity) {

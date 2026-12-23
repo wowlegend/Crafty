@@ -9,7 +9,9 @@ import { applyCaveCA } from './caveCA.js';
 // at the surface silhouette.
 const CAVE_CA_RANGE_HEIGHT = 20;
 import { pineShape, acaciaShape, swampShape, jungleShape } from './foliage.js';
-import { computeHeight } from './heightAt.js';
+import { computeHeight, landBeforeMissions } from './heightAt.js';
+import { stampMissions, wardAt } from '../missions/stamp.js';
+import { missionTreeless } from '../missions/sites.js';
 import { aboveTreeLine } from './columnSurface.js';
 import { oreCodeFor } from './oreGen.js';
 import { linearRgbToHex } from '../game/colorHex.js';
@@ -176,6 +178,40 @@ self.onmessage = function(e) {
   else if (type === 'meadow_layers') {
     meadowLayers = payload.layers;
     if (!regrowing) regrowNext();
+  }
+  // Cells a friend changed (net/worldSync.js), wherever they are: every one is kept for when its chunk loads, and only a
+  // chunk drawn now is written and meshed again.
+  else if (type === 'friend_edits') {
+    const drawn = new Map();
+    // Null puts a cell back as it was made, which only making its chunk again can tell.
+    const remade = new Set();
+    for (const [x, , z, blockType] of payload.cells) if (blockType === null) remade.add(`${chunkOf(x)}_${chunkOf(z)}`);
+    for (const [x, y, z, blockType] of payload.cells) {
+      const cx = chunkOf(x), cz = chunkOf(z);
+      const lx = x - cx * CHUNK_SIZE, lz = z - cz * CHUNK_SIZE;
+      const key = `${cx}_${cz}`;
+      const blocks = remade.has(key) ? null : chunks.get(key);
+      const index = getIndex(lx, y, lz);
+      if (blockType === null) chunkModifications.get(key)?.delete(index);
+      else if (blocks) {
+        const was = blocks[index];
+        const groundChanged = writeVoxel(cx, cz, lx, lz, blocks, index, blockType);
+        if (blockType === 0 && was !== 0) self.postMessage({ type: 'block_broken', payload: { ...brokenBlock(cx, cz, lx, y, lz, was), source: 'friend' } });
+        drawn.set(key, [cx, cz]);
+        if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) drawn.set(`${ncx}_${ncz}`, [ncx, ncz]);
+      } else {
+        if (!chunkModifications.has(key)) chunkModifications.set(key, new Map());
+        chunkModifications.get(key).set(index, blockType);
+      }
+    }
+    for (const key of remade) {
+      if (!chunks.has(key)) continue;
+      const [cx, cz] = key.split('_').map(Number);
+      dropChunk(key);
+      forgetSent(key);
+      drawn.set(key, [cx, cz]);
+    }
+    for (const [key, [cx, cz]] of drawn) if (smoothGround ? loadedKeys.has(key) : chunks.has(key) || remade.has(key)) postChunkMesh(cx, cz, key);
   }
   else if (type === 'unload') {
     const { cx, cz } = payload;
@@ -681,6 +717,7 @@ function generateChunkData(cx, cz) {
       }
 
       const fh = surfaceY > SEA_LEVEL && hearthDistance(worldX, worldZ) > HEARTH_CLEAR
+        && !missionTreeless(noise2D, worldX, worldZ, landBeforeMissions(noise2D))
         ? computeHeight(noise2D, worldX, worldZ) : null;
       treeCells.length = 0;
       treeVals.length = 0;
@@ -837,6 +874,9 @@ function generateChunkData(cx, cz) {
   // 5c. Flatten a small terrace under each frontier-outpost building so they sit flush (M-HUB). Same
   //     timing/constraints as stampHomeAnchor (after foliage, before player-mod replay). NO-RE-MESH.
   stampHub(blocks, cx, cz);
+  // 5d. The missions' places (missions/stamp.js), over whatever grew there and under the player's own edits.
+  const landAt = landBeforeMissions(noise2D);
+  stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt);
 
   // Natural ground is what the terrain pass left and nothing after it touched; an edit below takes its cell from it.
   const ground = terrainPass ? groundMask(blocks, terrainPass, terrainCells) : null;
@@ -846,6 +886,10 @@ function generateChunkData(cx, cz) {
   if (chunkModifications.has(modKey)) {
     const mods = chunkModifications.get(modKey);
     for (const [idx, type] of mods.entries()) {
+      // A save from before a mission stood here may have dug or built where its walls are now: the walls win, or the room
+      // would open onto the rock (nothing in play can make such an edit).
+      const kind = wardAt(noise2D, landAt, startX + (idx % CHUNK_SIZE), Math.floor(idx / (CHUNK_SIZE * CHUNK_SIZE)), startZ + (Math.floor(idx / CHUNK_SIZE) % CHUNK_SIZE))?.kind;
+      if (kind === 'stone') continue;
       blocks[idx] = type;
       if (ground) clearGround(ground, idx);
     }
@@ -892,6 +936,8 @@ const BLOCK_COLORS = {
   //                          second transparent draw pass, tracked as a follow-up. Correct identity beats
   //                          a silent substitution to stone.)
   16: toLinear('#F2A93B'), // Lantern: debris in its flame's amber
+  17: toLinear('#9EBEB2'), // Tidestone
+  18: toLinear('#BC625C'), // Crusted stone
   255: [1, 1, 1]
 };
 

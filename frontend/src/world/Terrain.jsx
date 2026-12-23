@@ -38,6 +38,7 @@ import { markChunkLoaded, markChunkUnloaded, loadedChunkSet, CHUNK_SIZE } from '
 import { createChunkStreamer, footingChunks } from './chunkStreamer.js';
 import { createGroundIndex } from './groundIndex.js';
 import { groundMode } from './groundMode.js';
+import { travelLead } from '../travel/travel.js';
 import { loadedTrees } from './loadedTrees.js';
 
 // The authored trees load with their models and the glTF loader, after the world first draws.
@@ -337,6 +338,11 @@ const HoldRingSlot = () => {
     const Ring = useGameStore((s) => (s.shrineHold ? s.holdViews?.Ring : null));
     return Ring ? <Ring /> : null;
 };
+// A mission's place: its water, bells, doors and lights (missions/scene.jsx), mounted while the player is near it.
+const MissionSlot = () => {
+    const Scene = useGameStore((s) => (s.missionHere ? s.missionViews?.Scene : null));
+    return Scene ? <React.Suspense fallback={null}><Scene /></React.Suspense> : null;
+};
 // W3 M-HUD.10 — far-LOD spawn beacons: a goal cue from the first frame (Kevin 2026-06-16: "I spawn with no guide;
 // where do I go?"), whether or not the landmark itself stands in sight (LandmarkField). FarBeacon draws two tall additive
 // light-shafts — cyan toward the NEAREST shrine, violet toward the Blight-Heart — DECOUPLED from chunk
@@ -425,6 +431,11 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             placedCells.clear();
         };
     }, [placedCells]);
+    // The batched cell edit, for what breaks the world's blocks from outside a build verb (missions/bell/run.js).
+    useEffect(() => {
+        GameMethods.editCells = cellEdits.request;
+        return () => { delete GameMethods.editCells; };
+    }, []);
     useAfterPhysicsStep(() => placedCells.afterStep());
     // DEV-only: how many placed cells a stand-in still holds, for tests/e2e/place-clear-of-player.spec.js to log the live
     // delay from a click to the trimesh. Tree-shaken in production with the bridge.
@@ -578,6 +589,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
     // a coarse pointer it is pinned to the boot tier (render/tierGovernor.js renderDistanceFor).
     useEffect(() => {
         let timer = null;
+        const leadOut = { x: 0, z: 0 };
         const tick = () => {
             const tier = useGameStore.getState().qualityTier;
             if (meadowLayersFor(tier) !== meadowLayers) {
@@ -588,7 +600,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             const e = camera.matrixWorld.elements;
             const l = Math.hypot(e[8], e[10]) || 1;
             const at = useGameStore.getState().resumeSpawn ?? camera.position;
-            streamer.follow({ x: at.x, z: at.z, hx: -e[8] / l, hz: -e[10] / l, radius });
+            const lead = travelLead(radius, CHUNK_SIZE, leadOut);
+            streamer.follow({ x: at.x + lead.x, z: at.z + lead.z, hx: -e[8] / l, hz: -e[10] / l, radius });
             streamer.cull();
             if (document.visibilityState !== 'visible') streamer.landAll();
             timer = setTimeout(tick, FOLLOW_MS);
@@ -693,6 +706,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <HubRender />
             <LandmarkField />
             <HoldRingSlot />
+            <MissionSlot />
             <FarBeacon />
         </group>
     );

@@ -233,6 +233,15 @@ export function liveShrines(shrines) {
 }
 
 /**
+ * A save's missions: each mission's own record by its id, as saved, for missions/ to make safe when it reads one. A save
+ * from before them has begun none. Pure.
+ * @returns {Record<string, object>}
+ */
+export function liveMissions(missions) {
+  return isPlainObject(missions) ? Object.fromEntries(Object.entries(missions).filter(([, r]) => isPlainObject(r))) : {};
+}
+
+/**
  * A save's chest entries ([coords, chest]) with the retired keys taken out of each chest's inventory. An entry that is
  * no pair, or chests that are no list, are dropped, as liveBlocks drops its: a hand-edited blob threw in the load's
  * reducer (the deep audit's ultra-state-saves-input-2). Pure.
@@ -295,7 +304,7 @@ export const PERSISTED_KEYS = Object.freeze([
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'talentPoints', 'unlockedTalents', 'coins',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide',
   'worldSeed', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'reachedShrines', 'rewardedShrines', 'litShrines',
-  'questSpine',
+  'questSpine', 'missions',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
 ]);
@@ -397,6 +406,8 @@ export function buildSaveData(state, { position } = {}) {
       hearthLit: state.hearthLit,
       // The frontier shrines this world has reached, and those whose reward chest has been opened (QuestSystem.jsx).
       shrines: { reached: state.reachedShrines, rewarded: state.rewardedShrines, lit: state.litShrines },
+      // Each mission's record (missions/): its puzzles, and the power it gave.
+      missions: state.missions,
       // A-bis B2g: the boss FIGHT survives a reload too, not just the win. gameWon alone only stopped a
       // slain dragon respawning; a fight in progress was hook-local React state, so a refresh at 5% HP
       // restored the dragon to all 700. Phase is not stored — it re-derives from health on load.
