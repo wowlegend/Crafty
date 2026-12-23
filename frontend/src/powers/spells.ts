@@ -126,7 +126,8 @@ function stream() {
   const now = worldNow();
   if (now < streamed) return;
   streamed = now + STREAM.everyMs;
-  if (!pay(COST.fire.great * STREAM.everyMs / 1000)) { letGo('fire'); return; }
+  // Out of mana it goes out, and only a new press lights it again.
+  if (!pay(COST.fire.great * STREAM.everyMs / 1000)) { delete down.fire; letGo('fire'); notifyDenied('no-mana'); return; }
   for (const e of nearest(eye.at, STREAM.m, undefined, 6)) {
     const c = chest(e);
     _a.set(c.x - eye.at.x, c.y - eye.at.y, c.z - eye.at.z);
