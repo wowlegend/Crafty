@@ -259,7 +259,7 @@ interface Filled {
   creatureSpawn: Published<(at: { biome: string; isDay: boolean; rolls: [number, number]; liveTypes?: ReadonlySet<string> }) => string | null>;
   creatureSkillStep: Published<() => void>;
   /** The colour a form of this element burns with while its legendary is bound. */
-  legendCrest: Published<(element: string, bound: string[] | undefined) => string | null>;
+  legendCrest: Published<(element: Element, bound: string[] | undefined) => string | null>;
 
   // Spells, sounds and effects
   activeSpell: SpellId;

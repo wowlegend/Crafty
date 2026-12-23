@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { growTree, VARIANTS } from '../../src/render/trees/growTree.js';
 import { plainLayers, LAYERS, FIRST_BARK } from '../../src/render/trees/leafLayers.js';
 import { createForest, levelShares, makeTree, LEVEL_AT, TREE_SHADOW_REACH } from '../../src/render/trees/forest.js';
+import { treePainter } from '../../src/render/trees/treePainter.js';
 import { greatTreesAround } from '../../src/render/trees/greatTrees.js';
 import { plantChunk } from '../../src/world/treePlanting.js';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
@@ -109,6 +110,16 @@ describe('the forest', () => {
     }
     expect(crossings).toBeGreaterThan(20);
     expect([levelShares(2, at)[0], levelShares(40, at)[0], levelShares(80, at)[0]]).toEqual([0, 1, 2]);
+  });
+
+  it('without the new renderer a crossing tree is drawn whole by one level, never by both', () => {
+    const painter = treePainter([{ width: 256, height: 256, data: new Uint8Array(256 * 256 * 4) }], false), grown = growTree('oak', 0, 2);
+    const mesh = painter.mesh(grown, false), tree = makeTree(0, 0, 0, TREE_KIND.oak, 0.3);
+    const drawn = (shares) => { painter.fill(mesh, { trees: shares.map(() => tree), shares, count: shares.length }); return mesh.count; };
+    for (const f of [0.02, 0.3, 0.5, 0.7, 0.98]) expect(drawn([f]) + drawn([-f]), `share ${f}`).toBe(1);
+    expect(drawn([0.98]), 'mostly the near shape').toBe(1);
+    expect(drawn([-0.02]), 'mostly the far shape').toBe(1);
+    expect(drawn([1])).toBe(1);
   });
 
   it('deals the trees in view, nearest shapes near, and a tree behind the eye only as the shadow it throws into view', () => {
