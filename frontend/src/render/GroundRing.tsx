@@ -1,4 +1,4 @@
-// GroundRing.jsx — a ring of light laid over the land: the edge of a friendly battle (net/ui/DuelRing.jsx) and of a hold at
+// GroundRing.tsx — a ring of light laid over the land: the edge of a friendly battle (net/ui/DuelRing.jsx) and of a hold at
 // a shrine (night/shrineHoldViews.jsx). A flat disc at one height is under the ground uphill and in the air downhill.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -18,25 +18,25 @@ const EDGE = new THREE.Color('#FFB454');
 const TOP = new THREE.Color('#F2703A');
 
 /** The ground at (x, z) for a ring round someone standing at height `y`: what is dug or raised there, and a floor they built. */
-function groundAt(x, z, y) {
+function groundAt(x: number, z: number, y: number): number {
   const { getMobFloor, getMobGroundLevel } = useGameStore.getState();
   const land = surfaceBlockAt(x, z).groundY + 0.5;
   const g = floorUnderPoint(getMobFloor, getMobGroundLevel, x, z, y + 1);
-  return Number.isFinite(g) && (Math.abs(g - land) <= LAND_M || Math.abs(g - y) <= 1) ? g : land;
+  return g !== null && Number.isFinite(g) && (Math.abs(g - land) <= LAND_M || Math.abs(g - y) <= 1) ? g : land;
 }
 
 /** A bright line on the ground and a low fence of light, its stakes taller than what is between them, both walking the
  *  land's own height, about (x, z). An even sheet read as orange hills behind it. */
-export function ringGeometry([cx, cy, cz], radius) {
+function ringGeometry([cx, cy, cz]: [number, number, number], radius: number): THREE.BufferGeometry {
   const turns = Math.ceil((Math.PI * 2 * radius) / STEP_M / STAKE_EVERY) * STAKE_EVERY;
-  const pos = [], col = [], index = [];
+  const pos: number[] = [], col: number[] = [], index: number[] = [];
   for (let i = 0; i <= turns; i++) {
     const a = (i / turns) * Math.PI * 2;
     const x = Math.cos(a), z = Math.sin(a);
     const y = groundAt(cx + x * radius, cz + z * radius, cy);
     const stake = i % STAKE_EVERY === 0;
     // inner edge, outer edge, then the fence's foot and top
-    for (const [r, up, c, alpha] of [[radius - EDGE_M, LIFT_M, EDGE, 0], [radius, LIFT_M, EDGE, 1], [radius, LIFT_M, TOP, stake ? 1 : 0.25], [radius, stake ? WALL_M : 0.5, TOP, 0]]) {
+    for (const [r, up, c, alpha] of [[radius - EDGE_M, LIFT_M, EDGE, 0], [radius, LIFT_M, EDGE, 1], [radius, LIFT_M, TOP, stake ? 1 : 0.25], [radius, stake ? WALL_M : 0.5, TOP, 0]] as const) {
       pos.push(x * r, y + up, z * r);
       col.push(c.r, c.g, c.b, alpha);
     }
@@ -53,9 +53,9 @@ export function ringGeometry([cx, cy, cz], radius) {
 }
 
 /** The ring round (x, z) for someone standing at `y`. `tint` colours it over its own embers. */
-export function GroundRing({ x, y, z, radius, tint = '#ffffff', name }) {
-  const mesh = useRef();
-  const born = useRef(null);
+export function GroundRing({ x, y, z, radius, tint = '#ffffff', name }: { x: number; y: number; z: number; radius: number; tint?: string; name: string }) {
+  const mesh = useRef<THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>(null);
+  const born = useRef<number | null>(null);
   const geometry = useMemo(() => ringGeometry([x, y, z], radius), [x, y, z, radius]);
   useEffect(() => { born.current = null; return () => geometry.dispose(); }, [geometry]);
   useFrame(({ clock }) => {
