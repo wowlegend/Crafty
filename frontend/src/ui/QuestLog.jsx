@@ -2,16 +2,15 @@ import React from 'react';
 import { Modal, Panel, Icon, Button } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { questTitle, questDescription } from '../game/questText.js';
+import { questTitle, questDescription, questGiver, questLore } from '../game/questText.js';
+import { useStoryTasks } from './storyTasks.js';
 
-// The full quest LOG panel (the Journal's Quests tab, J). Reuses the AchievementsPanel Modal grammar (bold-flat,
-// Escape/backdrop close via the Modal primitive). Each active quest shows its giver + lore
-// (questLore.js, applied in QuestSystem at M-NARRATIVE.2) + the themed objective + progress.
-// Read-only narrative surface — claiming still happens via Q in the QuestTracker. Mounted in
-// MenuSystem's panel AnimatePresence; capture-irrelevant (a modal, never in the world baselines).
+// The Journal's Quests tab (J): what the story asks and the mission in hand, whole, then each counter quest with its giver,
+// what they said (game/questLore.js), its objective and its count. It is only read: a quest claims itself.
 export const QuestLog = React.memo(({ quests = [], onClose }) => {
     const t = useT();
     const locale = useGameStore((s) => s.locale) || 'en';
+    const tasks = useStoryTasks(t);
     return (
         <Modal
             testId="quest-log-panel"
@@ -36,8 +35,18 @@ export const QuestLog = React.memo(({ quests = [], onClose }) => {
                     </Button>
                 </div>
 
-                {/* Body — active quest list */}
                 <div className="flex flex-col gap-3 px-5 pt-5 pb-5 overflow-y-auto">
+                    {tasks.map((task) => (
+                        <Panel key={task.id} variant="inset" className="p-3" style={{ '--edge': 'rgb(var(--ui-accent) / 0.8)' }} data-testid={`journal-task-${task.id}`}>
+                            <div className="flex items-center gap-2 text-text font-bold text-sm">
+                                <Icon name="compass" size={16} className="text-accent flex-none" />
+                                <span className="flex-1 min-w-0">{task.title}</span>
+                            </div>
+                            {task.giver && <div className="text-[11px] text-accent uppercase tracking-wider mt-0.5">{task.giver}</div>}
+                            {task.said && <div className="text-xs text-text-muted italic mt-1 leading-snug">{task.said}</div>}
+                            <div className="text-xs text-text font-bold mt-2 leading-snug first-letter:uppercase">{task.next}</div>
+                        </Panel>
+                    ))}
                     {quests.map((q) => {
                         const target = q.target || 1;
                         const pct = Math.min(100, Math.round(((q.progress || 0) / target) * 100));
@@ -48,8 +57,8 @@ export const QuestLog = React.memo(({ quests = [], onClose }) => {
                                     <span className="flex-1 min-w-0">{questTitle(t, locale, q)}</span>
                                     {q.completed && <Icon name="check" size={15} className="text-success flex-none" />}
                                 </div>
-                                {q.giver && <div className="text-[11px] text-accent uppercase tracking-wider mt-0.5">{q.giver}</div>}
-                                {q.lore && <div className="text-xs text-text-muted italic mt-1 leading-snug">{q.lore}</div>}
+                                {q.giver && <div className="text-[11px] text-accent uppercase tracking-wider mt-0.5">{questGiver(t, q)}</div>}
+                                {q.lore && <div className="text-xs text-text-muted italic mt-1 leading-snug">{questLore(t, q)}</div>}
                                 <div className="text-[11px] text-text-muted mt-2">{questDescription(t, locale, q)}</div>
                                 {/* Objective progress */}
                                 <div className="mt-1.5">
@@ -61,7 +70,7 @@ export const QuestLog = React.memo(({ quests = [], onClose }) => {
                             </Panel>
                         );
                     })}
-                    {quests.length === 0 && (
+                    {quests.length + tasks.length === 0 && (
                         <div className="text-text-muted text-sm text-center py-6">{t('quest.none')}</div>
                     )}
                 </div>

@@ -18,7 +18,7 @@ export const ITEMS = {
   diamond_gem:        { name: 'Diamond',             icon: 'diamond',    rarity: 'legendary' },
   golden_crown:       { name: 'Golden Crown',        icon: 'crown',      rarity: 'legendary' },
   star_fragment:      { name: 'Star Fragment',       icon: 'star',       rarity: 'legendary' },
-  sword:              { name: 'Sword',               icon: 'sword',      rarity: 'common' },
+  sword:              { name: 'sword',               icon: 'sword',      rarity: 'common' },
   wooden_shield:      { name: 'Wooden Shield',       icon: 'shield',     rarity: 'common' },
   stone_sword:        { name: 'Stone Sword',         icon: 'sword',      rarity: 'common' },
   leather_helmet:     { name: 'Leather Helmet',      icon: 'helmet',     rarity: 'common' },

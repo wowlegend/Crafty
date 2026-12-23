@@ -5,6 +5,7 @@ import React, { useEffect } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';
 import { Panel } from '../ui/primitives/index.js';
+import { useHudMode, cardPlace } from '../ui/hudLayout.js';
 import { BEATS, currentBeat } from './questSpine.js';
 
 /** How long the dialogue card stays up, ms: a giver's two lines read in that, and a Talk again inside it takes the beat. */
@@ -15,8 +16,9 @@ const FOOT = { offer: 'spine.takeHint', taken: 'spine.taken', wait: 'spine.waitH
 
 /** The dialogue card: the giver's name and their line for the beat, then what to do next. Non-modal: the game keeps its
  *  input, and a second Talk is the answer. */
-export function SpineCard() {
+function SpineCard() {
   const t = useT();
+  const mode = useHudMode();
   const shown = useGameStore((s) => s.spineCard);
   useEffect(() => {
     if (!shown) return undefined;
@@ -30,8 +32,8 @@ export function SpineCard() {
   const line = shown.mode === 'done' ? 'done' : shown.mode === 'wait' ? 'wait' : 'offer';
   return (
     <div data-testid="spine-card" data-spine-beat={beat.id} data-spine-mode={shown.mode}
-      className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30" style={{ bottom: 128, width: 380, maxWidth: '92vw' }}>
-      <Panel variant="raise" className="px-4 py-3">
+      className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30" style={{ width: 380, ...cardPlace(mode) }}>
+      <Panel variant="raise" className={mode.touch ? 'px-3 py-2' : 'px-4 py-3'}>
         <div className="font-display uppercase tracking-wide text-accent text-sm">{t(`spine.who.${beat.giver}`)}</div>
         <div className="mt-1 text-text text-sm leading-snug">{t(`spine.${beat.id}.${line}`)}</div>
         <div className="mt-2 text-text-muted text-xs font-bold">
@@ -42,19 +44,29 @@ export function SpineCard() {
   );
 }
 
-/** The story's one line for the quest tracker: the beat's objective, then who to see (to take it, or to hand it in), or
- *  nothing once the story is told. */
-export function SpineObjective() {
-  const t = useT();
-  const spine = useGameStore((s) => s.questSpine);
+/** What the story asks of the player now, in words, for the quest tracker and the Journal: the beat's title, who gives
+ *  it, what they said when it was taken on, and the next step (who to see, to take it or to hand it in, or the beat's
+ *  ask); null once the story is told. */
+function spineTask(t, spine) {
   const beat = currentBeat(spine);
   if (!beat) return null;
-  const who = t(`spine.who.${beat.giver}`);
-  const next = !spine.accepted ? t('spine.seeGiver', { who }) : spine.done ? t('spine.returnTo', { who }) : t(`spine.${beat.id}.ask`);
+  const giver = t(`spine.who.${beat.giver}`);
+  const next = !spine.accepted ? t('spine.seeGiver', { who: giver }) : spine.done ? t('spine.returnTo', { who: giver }) : t(`spine.${beat.id}.ask`);
+  return { id: beat.id, title: t(`spine.${beat.id}.title`), giver, said: spine.accepted ? t(`spine.${beat.id}.offer`) : null, next };
+}
+
+/** The story's one line for the quest tracker. */
+function SpineObjective() {
+  const t = useT();
+  const task = spineTask(t, useGameStore((s) => s.questSpine));
+  if (!task) return null;
   return (
-    <span data-testid="spine-objective" data-spine-beat={beat.id} className="min-w-0 truncate text-xs">
-      <span className="font-bold text-text">{t(`spine.${beat.id}.title`)}</span>
-      <span className="text-text-muted">{' · '}{next}</span>
+    <span data-testid="spine-objective" data-spine-beat={task.id} className="min-w-0 text-xs leading-snug">
+      <span className="font-bold text-text">{task.title}</span>
+      <span className="text-text-muted">{' \u00B7 '}{task.next}</span>
     </span>
   );
 }
+
+/** What the boot chunk mounts and asks of the story once the night chunk is in (the store's spineViews). */
+export const SPINE_VIEWS = { Card: SpineCard, Objective: SpineObjective, task: spineTask, open: (spine) => !!currentBeat(spine) };
