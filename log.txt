@@ -1,0 +1,2 @@
+ok   title (0 s played in 6 s) {} {"steps":15}
+  ... first fight, 52 s: 217 steps, {"at":[-14.1,49.2,25.2],"health":"150/150","alive":true,"level":1,"coins":6,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":["spider 11.8 m"],"panel":[]}
