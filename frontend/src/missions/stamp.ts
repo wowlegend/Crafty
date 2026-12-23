@@ -2,25 +2,26 @@
 // terrain worker stamps (after the trees, before the player's own edits); the main thread asks wardAt before a pick, a
 // block or a blast touches a cell.
 import { CHUNK_SIZE, CHUNK_HEIGHT, voxelIndex } from '../world/chunkLayout.js';
-import { AIR, UNTOUCHED, planCell, wardOf } from './blueprint.js';
-import { missionSites, toLocal, MISSION_SITES } from './sites.js';
-import { bellPlan } from './bell/plan.js';
-import { mirrorPlan } from './mirror/plan.js';
+import { AIR, UNTOUCHED, planCell, wardOf, type Blueprint } from './blueprint.ts';
+import { missionSites, toLocal, MISSION_SITES, type LandAt, type Noise } from './sites.ts';
+import { bellPlan } from './bell/plan.ts';
+import { mirrorPlan } from './mirror/plan.ts';
 import { towerPlan } from './tower/plan.ts';
 import { riftMadeAt, stampRift } from './rift/site.ts';
+import type { BuiltSite } from './types.ts';
 
 /** Each mission's rooms, by id. */
-const PLANS = { bell: bellPlan, mirror: mirrorPlan, tower: towerPlan };
+const PLANS: Readonly<Record<string, () => Blueprint>> = { bell: bellPlan, mirror: mirrorPlan, tower: towerPlan };
 
 /** A world column's and height's cell in the site's own frame. */
-function localCell(site, wx, y, wz) {
+function localCell(site: BuiltSite, wx: number, y: number, wz: number) {
   const p = toLocal(site, wx + 0.5, wz + 0.5);
   return { x: Math.floor(p.x), h: y - site.floor, z: Math.floor(p.z) };
 }
 
-const reaches = {};
+const reaches: Record<string, number> = {};
 /** How far a blueprint reaches from its site, metres: past it a chunk is never asked cell by cell. */
-const reachOf = (id) => {
+const reachOf = (id: string) => {
   if (!reaches[id]) {
     const p = PLANS[id]();
     reaches[id] = Math.max(-p.x0, p.x0 + p.nx, -p.z0, p.z0 + p.nz) + 1;
@@ -32,7 +33,7 @@ const reachOf = (id) => {
  * Write the missions' rooms into chunk (cx, cz). With `terrainPass`, clear each cell written there too, so a wall that
  * matches the rock it replaced is still a wall and not ground (world/smoothChunk.js groundMask).
  */
-export function stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt) {
+export function stampMissions(blocks: Uint8Array, cx: number, cz: number, terrainPass: Uint8Array | null, noise2D: Noise, landAt: LandAt) {
   const sites = missionSites(noise2D, landAt);
   const baseX = cx * CHUNK_SIZE, baseZ = cz * CHUNK_SIZE;
   for (const { id } of MISSION_SITES) {
@@ -60,14 +61,14 @@ export function stampMissions(blocks, cx, cz, terrainPass, noise2D, landAt) {
   stampRift(blocks, cx, cz, terrainPass, noise2D, landAt, voxelIndex);
 }
 
-function columnTouched(plan, x, z) {
+function columnTouched(plan: Blueprint, x: number, z: number) {
   for (let h = plan.h0; h < plan.h0 + plan.nh; h++) if (planCell(plan, x, h, z) !== UNTOUCHED) return true;
   return false;
 }
 
 /** What a mission made of a cell: 'stone', 'crack' or 'soft' (blueprint.js wardOf), 'air' where it carved the cell out, or
  *  null where the ground is the world's. */
-export function madeAt(noise2D, landAt, wx, y, wz) {
+export function madeAt(noise2D: Noise, landAt: LandAt, wx: number, y: number, wz: number) {
   const rift = riftMadeAt(noise2D, landAt, wx, y, wz);
   if (rift !== null) return rift === AIR ? 'air' : wardOf(rift);
   const sites = missionSites(noise2D, landAt);
@@ -82,7 +83,7 @@ export function madeAt(noise2D, landAt, wx, y, wz) {
 }
 
 /** The ward on a cell: 'stone', 'crack' or 'soft', or null where the ground is the world's own to dig. */
-export function wardAt(noise2D, landAt, wx, y, wz) {
+export function wardAt(noise2D: Noise, landAt: LandAt, wx: number, y: number, wz: number) {
   const made = madeAt(noise2D, landAt, wx, y, wz);
   return made === 'air' ? null : made;
 }

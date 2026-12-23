@@ -33,7 +33,7 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
-const { hasPower } = await import('../../src/missions/powers.js');
+const { hasPower } = await import('../../src/missions/powers.ts');
 const plan = await import('../../src/missions/mirror/plan.js');
 const { KEEP } = await import('../../src/missions/mirror/run.js');
 const { landBeforeMissions } = await import('../../src/world/heightAt.js');

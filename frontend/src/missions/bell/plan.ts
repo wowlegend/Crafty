@@ -1,6 +1,6 @@
-// plan.js — the Sunken Bell's rooms and where its parts stand, in the site's local frame (missions/sites.js): +z is the way
+// plan.ts — the Sunken Bell's rooms and where its parts stand, in the site's local frame (missions/sites.ts): +z is the way
 // home, and h is metres over the hall's floor. Pure data: the worker builds the stone from ROOMS, and the running mission
-// (missions/bell/run.js), its props and its tests read the same numbers.
+// (missions/bell/run.ts), its props and its tests read the same numbers.
 //
 //   the bowl (0, 0) -> an arch choked with sand, and a stair behind it north and down -> the hall's south gallery, ten
 //   metres over its floor
@@ -9,7 +9,8 @@
 //   east, at the floor: a plug of sand, and behind it a shaft whose chest lies at ten: the way up is the water
 //   north, at the floor: the gate the great bell's fall wakes, and the sanctum with its treasure and the well home
 import { BLOCK_ID } from '../../world/blockIds.js';
-import { AIR, box, room, rasterize } from '../blueprint.js';
+import { AIR, box, room, rasterize, type Blueprint, type BoxWrite } from '../blueprint.ts';
+import type { Local } from '../types.ts';
 
 const T = BLOCK_ID.tidestone;
 const S = BLOCK_ID.sand;
@@ -26,16 +27,16 @@ export const MID = 5;
 export const LAND_H = 24;
 export const BOWL_H = 21;
 
-const octagon = (r) => (x, _h, z) => {
+const octagon = (r: number) => (x: number, _h: number, z: number) => {
   const dx = Math.abs(x), dz = Math.abs(z - HALL_Z);
   return dx <= r && dz <= r && dx + dz <= Math.round(r * 1.45);
 };
 
-const BOUNDS = { x: [-24, 21], h: [-2, 31], z: [-46, 11] };
+const BOUNDS = { x: [-24, 21], h: [-2, 31], z: [-46, 11] } as const;
 
 /** Which step of the stair the arch stands over. */
 const ARCH_K = 2;
-const stairs = [];
+const stairs: BoxWrite[] = [];
 for (let k = 0; k <= 11; k++) {
   const z = 2 - k, step = BOWL_H - k; // the step's top
   // Two steps stand open to the sky, then the stair goes in under its arch. Sand fills the arch two metres deep: it is the
@@ -49,7 +50,7 @@ for (let k = 0; k <= 11; k++) {
 export const ARCH = Object.freeze({ x: 0.5, h: BOWL_H - ARCH_K + 5, z: 3 - ARCH_K });
 
 /** What still stands of the bell tower over the bowl, seen from the Hearth's side of the land: four broken pillars. */
-const pillar = (x, z, top) => [box(T, [x, x + 1], [17, top], [z, z + 1]), box(T, [x - 1, x + 2], [17, 22], [z - 1, z + 2])];
+const pillar = (x: number, z: number, top: number) => [box(T, [x, x + 1], [17, top], [z, z + 1]), box(T, [x - 1, x + 2], [17, 22], [z - 1, z + 2])];
 
 const ROOMS = [
   ...stairs,
@@ -90,16 +91,19 @@ const ROOMS = [
   box(AIR, [-1, 1], [7, LAND_H + 1], [HALL_Z - 22, HALL_Z - 20]),
 ];
 
-let plan = null;
+let plan: Blueprint | null = null;
 /** The rooms as one block array, made on the first ask: the worker's, and the main thread's for the ward. */
 export function bellPlan() {
   plan ||= rasterize(ROOMS, BOUNDS);
   return plan;
 }
 
-const at = (x, h, z) => Object.freeze({ x, h, z });
+const at = (x: number, h: number, z: number): Readonly<Local> => Object.freeze({ x, h, z });
+/** Where the water stands: low, middle, high. */
+export type Tide = 0 | 1 | 2;
+export type BellKey = 'low' | 'mid' | 'high';
 /** The tide bells: each calls the water to its own mark. */
-export const BELLS = Object.freeze({
+export const BELLS: Readonly<Record<BellKey, { readonly at: Readonly<Local>; readonly tide: Tide }>> = Object.freeze({
   mid: Object.freeze({ at: at(4.5, HIGH + 1.7, HALL_Z + 8), tide: 1 }),
   high: Object.freeze({ at: at(-7.9, MID + 2.3, HALL_Z - 3.4), tide: 2 }),
   low: Object.freeze({ at: at(-15, MID + 1.6, HALL_Z - 10.4), tide: 0 }),
@@ -107,7 +111,7 @@ export const BELLS = Object.freeze({
 /** The great bell: where it hangs (the middle of its mouth), and how wide it is there. */
 export const GREAT_BELL = Object.freeze({ at: at(0.5, HIGH - 2.6, HALL_Z + 0.5), radius: 2.5, height: 5 });
 /** The water's face at each tide, metres over the floor; the hall stands dry at the first. */
-export const TIDES = Object.freeze([-0.6, MID - 0.2, HIGH - 0.2]);
+export const TIDES = Object.freeze([-0.6, MID - 0.2, HIGH - 0.2] as const);
 /** The chests: the bell's tongue at the shaft's head, and the sanctum's treasure. */
 export const POWER_CHEST = at(17.5, HIGH, HALL_Z + 0.5);
 export const TREASURE = at(0.5, 0, HALL_Z - 15.5);
@@ -119,7 +123,7 @@ export const BARS = Object.freeze({ x: [-17, -13], h: [MID + 1, MID + 3], z: HAL
 /** The well's grate, under its shaft. */
 export const GRATE = Object.freeze({ x: [-1, 2], h: 6.8, z: [HALL_Z - 22, HALL_Z - 19] });
 /** Every sand cell of the plug: the shaft takes the hall's water once one of them is gone. */
-export const PLUG = Object.freeze({ x: [10, 11], h: [0, 2], z: [HALL_Z - 1, HALL_Z + 1] });
+export const PLUG = Object.freeze({ x: [10, 11], h: [0, 2], z: [HALL_Z - 1, HALL_Z + 1] } as const);
 /** The water's own rooms, as boxes [x0, x1), [z0, z1) with a floor: the hall and the barred room share a tide; the shaft
  *  joins it when its plug is dug; the well stands full of its own. */
 export const WATER = Object.freeze({
