@@ -1,5 +1,5 @@
-import { beforeEach, expect, test } from 'vitest';
-import { crowns } from './crowns.ts';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { crowns, thickOn } from './crowns.ts';
 import { TREES, TREE_WORDS, TWIGS } from './leafShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
 
@@ -46,4 +46,28 @@ test('far off fewer twigs stand for the whole crown', () => {
 test('with no room left a tree is told so', () => {
   const room = Math.floor(TREES / 3);
   expect(frame(Array.from({ length: room + 1 }, () => tree(3))).lastIndexOf(true)).toBe(room - 1);
+});
+
+afterEach(() => { vi.unstubAllGlobals(); });
+test('the high tier wears blades and leaves, until the address asks for more or for none', () => {
+  expect((['low', 'med', 'high'] as const).map(thickOn)).toEqual([false, false, true]);
+  vi.stubGlobal('location', { search: '?grass=thick' });
+  expect(thickOn('low')).toBe(true);
+  vi.stubGlobal('location', { search: '?grass=plain' });
+  expect(thickOn('high')).toBe(false);
+});
+
+test('a new list on the card is filled again, though nobody came or went', () => {
+  frame([tree(3)]);
+  expect(crowns.fresh()).toBeGreaterThan(0);
+  expect(crowns.fresh()).toBe(0);
+  crowns.forget();
+  expect(crowns.fresh()).toBeGreaterThan(0);
+});
+
+test('a phone or a tablet keeps the painted grass, however strong its card', async () => {
+  vi.resetModules();
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('coarse') }));
+  const { thickOn: onTouch } = await import('./crowns.ts');
+  expect(onTouch('high')).toBe(false);
 });
