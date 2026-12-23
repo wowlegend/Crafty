@@ -10,7 +10,6 @@ on:
 permissions:
   contents: write # refs/by-hand/<number>, outside refs/heads
   pull-requests: read
-  issues: read
 
 concurrency:
   group: by-hand-${{ github.event.pull_request.number }}
