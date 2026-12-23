@@ -74,6 +74,7 @@ def main():
     parts.append(glow.maw())
     parts += glow.druse(chitin, props.PETALS, props.PETAL_R)
     glow.light_sheet(light, crack, out)
+    land.grain(out)
     sheet.save(os.path.join(out, 'leaf.color.webp'))
     print(f'ground {time.time() - t0:.1f}s')
     half = (int(1024 * q),) * 2

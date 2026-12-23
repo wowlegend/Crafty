@@ -7,6 +7,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
+import { grabInit } from '../../visual/_grab.mjs';
 import { llvmpipeChromium, localChromium, softwareLaunch } from '../../visual/local-eyes.mjs';
 
 const app = resolve(import.meta.dirname, '../../..');
@@ -35,7 +36,8 @@ try {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   page.on('console', (m) => { if (m.type() !== 'debug' && !/GL Driver/.test(m.text())) console.log('page:', m.text().slice(0, 600)); });
   page.on('pageerror', (e) => console.error('page:', e.message, e.stack?.slice(0, 600)));
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  if (o.renderer === 'webgpu') await page.addInitScript(grabInit);
+  await page.goto(`http://127.0.0.1:${server.address().port}/?renderer=${o.renderer}`);
   await page.waitForFunction(() => window.ready, null, { timeout: 20000 });
   await page.evaluate((a) => window.start(a), o);
   for (const v of o.views) {

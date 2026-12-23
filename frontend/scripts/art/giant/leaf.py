@@ -262,11 +262,12 @@ def rope(sheet, name, length, half, free):
     """The stems of a vine: three as thick as an arm that wind about each other in the middle, and a thinner pair that wander out
     to its edges. y runs up it, z stands off the face. A free one thins to a point below."""
     V, N, U, T = [], [], [], []
-    seg, side = (34 if free else 22), 5
-    y = np.linspace(-0.25, length + 0.3, seg)
+    many = 32 if free else 22
     rng = np.random.default_rng(len(name))
     lines = [(0.30 * half, 1.5, k * 2 * np.pi / 3, 0.16, 0.15) for k in range(3)] + [(0.62 * half, 3.4, 0.6, 0.085, 0.04), (0.66 * half, 3.9, 3.5, 0.085, 0.04)]
     for amp, turn_, ph, r, z in lines:
+        seg, side = (many, 5) if r > 0.1 else (many * 5 // 8, 3)
+        y = np.linspace(-0.25, length + 0.3, seg)
         a = y / turn_ * 2 * np.pi / 1.6 + ph
         x = amp * np.sin(a) + (0.08 * np.sin(y * 2.1 + ph))
         d = z + 0.14 * np.cos(a) * (r > 0.1) + 0.10

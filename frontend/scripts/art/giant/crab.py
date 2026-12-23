@@ -429,12 +429,13 @@ EYE_R = 1.38
 def face(atlas, form):
     """The front between the arms: brows, sockets, cheeks and a heavy jaw, pushed out of the rim's own line."""
     _, _, W, H = atlas.at['face']
-    a = np.linspace(33, -33, W) * D
+    a = np.linspace(34.6, -34.6, W) * D
     plain, s0 = __import__('shellform').rounded(RIM_LINE, H, 0.35)
     jaw, _ = __import__('shellform').rounded([(27.12, 0.06), (27.5, -0.4), (27.0, -1.4), (26.9, -2.4), (26.5, -3.7), (25.2, -5.1), (22.6, -5.5), (19.0, -4.0)], H, 0.5)
     m = (step(30, 17, np.abs(a) / D))[None, :, None]
     line = plain[:, None] * (1 - m) + jaw[:, None] * m
     P = form.point(line[..., 0], line[..., 1], a[None])
+    P0 = P
     x, y = P[..., 0], P[..., 1]
     s = np.linspace(0, 1, H)[:, None]
     dark, ivory = np.zeros((H, W)), np.zeros((H, W))
@@ -482,6 +483,8 @@ def face(atlas, form):
         push(-0.16 * crease)
         dark = np.maximum(dark, crease * 0.9)
     P[..., 1] = np.minimum(P[..., 1], top)
+    # Toward the arms it lies down on the rim's own line, and over the first of its plates.
+    P = P0 + (P - P0) * step(33.4, 28.5, np.abs(a) / D)[None, :, None]
     up = np.clip(0.95 + 0.62 * (y + 0.3), -1, 1)
     cream = step(-2.5, -4.4, y + 0.5 * noise(P, 1.7, 3, 82)) * 0.9 * (1 - np.clip(dark, 0, 1))
     N = normals(P)
@@ -516,23 +519,20 @@ def mouthparts(atlas, form):
     z = form.point(27.4, -0.9, 3 * D)[2]
     for i, s in enumerate((1, -1)):  # its bone lays it down along the shell while the crab sleeps
         parts.append(Part('whip', 'chitin', f'whip{i}', whip.v, whip.n, whip.uv, whip.t))
-    # The rings the limbs' first joints sit in, seen from below.
+    # The rings the legs' first joints sit in, seen from below.
     _, _, W, H = atlas.at['socket']
     th, q = np.meshgrid(np.linspace(0, -2 * np.pi, W), np.linspace(-0.5, 1.15 * np.pi, H))
     R = 2.0 + 0.10 * np.sin(th * 5)
     P = np.stack([np.sin(th) * (R + 0.55 * np.cos(q)), 0.75 * np.sin(q), np.cos(th) * (R + 0.55 * np.cos(q))], -1)
     color, relief, rough = paint(P, normals(P), 8 / W * 1.6, np.full(P.shape[:2], -0.3), dark=0.8 * step(2.4, 3.2, q), cream=np.full(P.shape[:2], 0.25), seed=15, moss=0.1, crust=0.9)
-    ringed = patch(atlas, 'socket', P, np.linspace(0, H - 1, 6).round(), np.linspace(0, W - 1, 15).round(), relief, color.astype(np.float32), np.clip(1 - 0.6 * step(2.2, 3.2, q), 0, 1), rough, wrap=True, name='socket')
+    ringed = patch(atlas, 'socket', P, np.linspace(0, H - 1, 6).round(), np.linspace(0, W - 1, 15).round(), relief, color.astype(np.float32), np.clip(1 - 0.6 * step(2.2, 3.2, q), 0, 1), rough, wrap=True, name='socket', flip=True)
     rows = []
-    for l in form.plan['LEGS'] + form.plan['ARMS']:
-        arm = 'fore' in l
-        p = form.point(l['r'] if arm else l['hip'], l['y'] if arm else l['hipY'], l['a'])
-        out = form.out(l['a'])
-        up = unit(out * (0.75 if arm else 0.35) - np.array([0, 1.0, 0]) * (0.35 if arm else 1.0))
-        x = unit(np.cross(up, out + 1e-3))
+    for l in form.plan['LEGS']:
+        p, out = form.point(l['hip'], l['hipY'], l['a']), form.out(l['a'])
+        up = unit(out * 0.263 - np.array([0, 0.965, 0]))  # the belly's own slope there
+        x = unit(np.cross(up, out))
         M = np.stack([x, up, np.cross(x, up)], -1)
-        k = 1.22 if arm else 1.0
-        rows.append([*(p + up * (0.35 if arm else 0.15)), np.arctan2(M[0, 2], M[2, 2]), np.arcsin(np.clip(-M[1, 2], -1, 1)), np.arctan2(M[1, 0], M[1, 1]), k, k, k, 1, 1, 1])
+        rows.append([*(p + up * 0.42), np.arctan2(M[0, 2], M[2, 2]), np.arcsin(np.clip(-M[1, 2], -1, 1)), np.arctan2(M[1, 0], M[1, 1]), 0.94, 0.9, 0.94, 1, 1, 1])
     ringed.at = rows
     parts.append(ringed)
     # A lid: the upper half of a shell round the eye, turned about x by the bone; the lower one is the same, turned over.

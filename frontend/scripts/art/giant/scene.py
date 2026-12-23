@@ -145,7 +145,7 @@ def stand(hill, sheet, atlas):
     # The brows: long stones over each eye, tipped down toward the middle.
     for s in (1, -1):
         e = form.point(26.6, 0.0, s * 13 * D)
-        for dx, dy, dz, w, h, d, roll, k, yaw in ((0.15, 0.02, 0.62, 3.3, 1.45, 1.9, 0.24, 0, 0.0), (2.2, 0.50, -0.15, 2.3, 1.7, 1.9, 0.38, 1, 0.5), (-1.95, -0.32, 0.72, 2.1, 1.0, 1.5, 0.16, 2, -0.15)):
+        for dx, dy, dz, w, h, d, roll, k, yaw in ((0.15, -0.12, 0.55, 3.5, 1.75, 2.1, 0.24, 0, 0.0), (2.2, 0.35, -0.15, 2.4, 1.8, 2.0, 0.38, 1, 0.5), (-1.95, -0.42, 0.68, 2.2, 1.2, 1.7, 0.16, 2, -0.15)):
             stones[k].append(row(e + [s * dx, dy - 0.45, dz], turn(s * (0.22 + yaw), 0.10, s * roll), (w, h, d), 1.05))
     for k in range(3):
         b = props.boulder(atlas, k, (0.8, 0.95, 0.72)[k], 8, 12)
@@ -160,7 +160,7 @@ def stand(hill, sheet, atlas):
 
     # The old steps: planks that somebody once drove into both cliffs. Half are gone.
     plank = props.box(atlas, 'wood', (1.9, 0.13, 0.46), 0.02, 0.05, 0.5, 0.42, 'plank')
-    post = props.box(atlas, 'wood', (1.3, 0.16, 0.16), 0.55, 0.5, 0.35, 0.3, 'post')
+    post = props.box(atlas, 'wood', (1.3, 0.16, 0.16), 0.55, 0.5, 0.35, 0.3, 'post', (-1, 1))
     planks, posts = [], []
     for (r0, y0), (r1, y1), a0, a1, n, gone in (((21.35, 2.9), (20.75, 7.3), 62, 47, 11, (2, 5, 6, 9)), ((13.5, 9.4), (12.95, 13.3), 47, 24, 10, (1, 4, 7)), ((7.5, 14.5), (7.2, 15.4), 20, 12, 3, ())):
         for i in range(n):
@@ -195,8 +195,8 @@ def stand(hill, sheet, atlas):
         p = hill.at(r, a, -0.03)
         kk = rng.choice(3, p=(0.42, 0.36, 0.22)) if k is None else k
         t = rng.uniform(0.85, 1.15)
-        tufts[kk].append(row(p, turn(rng.uniform(0, 6.28), rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12)), s * rng.uniform(0.75, 1.3), (t * rng.uniform(0.92, 1.12), t, t * 0.9)))
-    for i in range(150):
+        tufts[kk].append(row(p, turn(rng.uniform(0, 6.28), rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12)), s * rng.uniform(0.75, 1.3), (t * rng.uniform(0.76, 0.98), t, t * 0.95)))
+    for i in range(230):
         a = rng.uniform(0, 360)
         zone = i % 5
         if zone == 0 and away(a, hill.low, 5):
@@ -209,7 +209,7 @@ def stand(hill, sheet, atlas):
             sow(rng.uniform(11.7, 12.6), a, 0.75)
         elif zone == 4 and away(a, hill.high + [128, 232], 12):
             sow(rng.uniform(7.7, 8.6), a, 0.75)
-    for i in range(60):
+    for i in range(110):
         a, r = rng.uniform(0, 360), rng.choice([rng.uniform(15.2, 19.2), rng.uniform(9.0, 11.6)])
         if away(a, ways_low if r > 14 else ways_high, 9):
             sow(r, a, 0.55, 2 if i % 2 else 0)

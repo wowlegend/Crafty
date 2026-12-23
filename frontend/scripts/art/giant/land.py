@@ -9,7 +9,7 @@ from shellform import along, rounded
 TURN = 34.0       # metres of ground across the picture, at a strip's own middle
 GRASS = [(0.0, '#31591a'), (0.3, '#527f26'), (0.55, '#7ba63a'), (0.8, '#a9c855'), (1.0, '#d9e08a')]
 SAND = [(0.0, '#c39a5f'), (0.3, '#e0bd80'), (0.6, '#f3daa4'), (0.85, '#fdecc6'), (1.0, '#fff8e6')]
-ROCK = [(0.0, '#4a3f35'), (0.2, '#7a6c5d'), (0.45, '#a8998a'), (0.68, '#cbbdab'), (0.88, '#e6dac6'), (1.0, '#f8efdf')]
+ROCK = [(0.0, '#4b443d'), (0.2, '#7a7066'), (0.45, '#a99e91'), (0.68, '#ccc1b1'), (0.88, '#e7dccb'), (1.0, '#f8f0e2')]
 MOSS = [(0.0, '#2c4a10'), (0.45, '#5a8a1c'), (0.8, '#93bc36'), (1.0, '#c6dc66')]
 
 #         rows of the picture: metres each strip is deep
@@ -120,6 +120,12 @@ def sand(g, wet, seed=0):
     return col, relief, rough
 
 
+def sober(col):
+    """Stone's shadows kept grey: the game's tone curve takes the least channel off dark colours, and warm grey comes out brown."""
+    l = lum(col)[..., None]
+    return mix(l * np.array([1.0, 1.0, 1.0], np.float32), col, 0.15 + 0.85 * step(0.05, 0.5, l[..., 0]))
+
+
 def rock(g, seed=0, top=1.0, warm=1.0):
     """Bedded rock broken by weather: slabs that each face their own way, big over small, their beds leaning a little, with the
     library's own cracks laid over. (colour, relief, roughness, moss)."""
@@ -148,17 +154,18 @@ def rock(g, seed=0, top=1.0, warm=1.0):
     t = 0.60 + tone + 0.20 * band + 0.08 * beds + 0.22 * (np.clip(a, 0.4, 2.0) - 1) + 0.22 * (np.clip(b, 0.4, 2) - 1) + 0.10 * g.n(2.4, 3, 167 + seed) + 0.35 * photo
     col = ramp(np.clip(t, 0, 1), ROCK)
     hue = np.clip(0.5 + 0.9 * g.n(3.4, 2, 168 + seed, squash=0.25, y=bed), 0, 1)
-    col = col * mix(np.array([0.93, 1.0, 1.09]), np.array([1.14, 0.98, 0.80]), hue)  # warm beds beside cool ones
-    rust = step(0.22, 0.6, g.n(1.9, 4, 169 + seed)) * 0.5
-    col = mix(col, col * np.array([1.28, 0.88, 0.56]), rust * warm)
+    col = col * mix(np.array([0.93, 1.0, 1.09]), np.array([1.09, 0.99, 0.88]), hue)  # warm beds beside cool ones
+    rust = step(0.30, 0.7, g.n(1.9, 4, 169 + seed)) * 0.4
+    col = mix(col, col * np.array([1.18, 0.95, 0.74]), rust * warm)
     weep = step(0.12, 0.6, g.n(0.8, 3, 170 + seed, squash=8.0)) * 0.45
     col = col * (1 - 0.42 * weep)[..., None]
     fl, _, kl = g.c(0.36, 171 + seed)
     lich = step(0.55, 0.30, fl + 0.45 * g.n(0.16, 2, 172 + seed)) * (kl > 0.62) * step(0.05, 0.4, g.n(2.8, 2, 173 + seed))
     col = mix(col, ramp((kl * 53) % 1, [(0, '#e9e6c8'), (0.5, '#c9d49a'), (0.8, '#e8c367'), (1, '#f3efdf')]), lich * 0.7)
-    col = col * (1 - 0.6 * np.clip(creases, 0, 1))[..., None]
+    col = col * (1 - 0.48 * np.clip(creases, 0, 1))[..., None]
     cav = np.mean([g.soft(h, 0.10) - h, g.soft(h, 0.4) - h], 0)
-    col = col * np.clip(1 - 3.2 * cav, 0.38, 1.5)[..., None]
+    col = col * np.clip(1 - 2.8 * cav, 0.62, 1.5)[..., None]
+    col = sober(col)
     # Moss sits on the ledges, where the face lies back, and in families, not everywhere.
     lie = -np.gradient(g.soft(h, 0.07), axis=0) / g.px[1]
     m = step(0.22, 0.62, lie * 0.7 + g.n(3.0, 4, 174 + seed) * 1.0 + 0.16 * g.n(0.12, 2, 175) - 0.05) * top
@@ -188,7 +195,7 @@ def crag(g):
     h = g.soft(h, 0.03) - 0.07 * crease + 0.05 * (g.pic('rock-rough', 'orh', 2.6)[..., 2] - 0.5)
     col = ramp(np.clip(0.66 + tone + 0.3 * (np.clip(a, 0.4, 2) - 1) + 0.12 * g.n(1.4, 3, 187), 0, 1), ROCK) * np.array([0.94, 1.0, 1.03])
     cav = np.mean([g.soft(h, 0.10) - h, g.soft(h, 0.4) - h], 0)
-    return col * (1 - 0.55 * crease)[..., None] * np.clip(1 - 3.5 * cav, 0.35, 1.4)[..., None], h, crease
+    return sober(col * (1 - 0.55 * crease)[..., None] * np.clip(1 - 3.5 * cav, 0.35, 1.4)[..., None]), h, crease
 
 
 def strips(atlas):
@@ -235,13 +242,13 @@ def strips(atlas):
     foot = BEACH - 0.10 + 0.16 * g.n(1.5, 3, 174) + 0.10 * g.n(0.3, 2, 175)
     up = step(-0.02, 0.05, s - foot)
     col, h, r = mix(col, kc, up), mix(h, kh, up), mix(r, kr, up)
-    col = col * (1 - 0.35 * np.exp(-((s - foot) / 0.22) ** 2))[..., None]
+    col = col * (1 - 0.25 * np.exp(-((s - foot) / 0.22) ** 2))[..., None]
     lipline = BEACH + CLIFF - drip(g, 0)
     turf = step(-0.015, 0.03, s - lipline)
     col, h, r = mix(col, gc * mix(np.array([0.62, 0.74, 0.62]), 1.0, step(0.0, 0.5, s - lipline)), turf), mix(h, 0.16 + gh, turf * step(BEACH + CLIFF + 0.4, BEACH + CLIFF - 0.3, s)) , mix(r, gr, turf)
     h = np.where(s > BEACH + CLIFF - 0.3, mix(h, gh, step(BEACH + CLIFF - 0.3, BEACH + CLIFF + 0.5, s)), h)
     shade = np.exp(-np.clip(lipline - s, 0, 9) / 0.22) * (1 - turf) * up
-    col = col * (1 - 0.55 * shade)[..., None]
+    col = col * (1 - 0.38 * shade)[..., None]
     lay('outer', col, h, r, 1 - 0.3 * shade, 0.16)
 
     # Inner: the second cliff, greener, its foot in the grass.
@@ -253,13 +260,13 @@ def strips(atlas):
     foot = 0.55 + 0.30 * g.n(1.3, 3, 176) + 0.12 * g.n(0.2, 2, 177)
     up = step(-0.02, 0.06, s - foot)
     col, h, r = mix(gc, kc, up), mix(gh + 0.05, kh, up), mix(gr, kr, up)
-    col = col * (1 - 0.4 * np.exp(-((s - foot) / 0.2) ** 2))[..., None]
+    col = col * (1 - 0.25 * np.exp(-((s - foot) / 0.2) ** 2))[..., None]
     lipline = 5.15 - drip(g, 9, 0.4, 1.1)
     turf = step(-0.015, 0.03, s - lipline)
     col, h, r = mix(col, gc * mix(np.array([0.62, 0.74, 0.62]), 1.0, step(0.0, 0.5, s - lipline)), turf), mix(h, 0.16 + gh, turf * step(5.5, 4.8, s)), mix(r, gr, turf)
     h = np.where(s > 4.8, mix(h, gh, step(4.8, 5.6, s)), h)
     shade = np.exp(-np.clip(lipline - s, 0, 9) / 0.22) * (1 - turf) * up
-    col = col * (1 - 0.55 * shade)[..., None]
+    col = col * (1 - 0.38 * shade)[..., None]
     lay('inner', col, h, r, 1 - 0.3 * shade, 0.16)
 
     # Crown: a kerb of rock, then turf that gives way to bare stone veined with the crystals' own light.
@@ -281,6 +288,33 @@ def strips(atlas):
 
 
 RATE = 1.0
+
+
+def grain(folder, side=512):
+    """What the ground is made of from an arm's length, laid over it many times: red is stone, green turf, blue sand and shell,
+    each its light and dark about a middle grey, so that far off it fades to nothing by itself."""
+    import os
+    from PIL import Image
+    y, x = np.mgrid[0:side, 0:side] / side
+    ring = np.stack([np.cos(x * 2 * np.pi), np.sin(x * 2 * np.pi), np.cos(y * 2 * np.pi), np.sin(y * 2 * np.pi)], -1) * 0.5
+
+    def even(a, spread, px=40):
+        a = a - blur_all(a, px)
+        return np.clip(0.5 + a / max(a.std(), 1e-6) * spread, 0, 1)
+
+    def blur_all(a, s):
+        from scipy.ndimage import gaussian_filter
+        return gaussian_filter(a, s, mode='wrap')
+    pic = lambda n, k, px: np.asarray(picture(n, k, px))
+    stone = even(lum(pic('rock-rough', 'color', side)) ** 0.6 + 0.35 * pic('rock-rough', 'orh', side)[..., 2], 0.17)
+    turf = even(lum(pic('grass', 'color', side)) ** 0.5, 0.17)
+    p = np.stack([ring[..., 0] * 26, ring[..., 1] * 26, ring[..., 2] * 26 + ring[..., 3] * 57], -1)
+    f, _, k = cells(p, 1.0, 77)
+    sandy = even(0.6 * lum(pic('sand-ripples', 'color', side)) ** 0.5 + 0.10 * noise(p, 0.9, 2, 78) + 0.05 * (k - 0.5) * (f < 0.4), 0.13)
+    a = np.stack([stone, turf, sandy], -1)
+    path = os.path.join(folder, 'grain.webp')
+    Image.fromarray((a * 255 + 0.5).astype(np.uint8)).save(path, quality=72, method=6)
+    print(f'  grain.webp {side}x{side} {os.path.getsize(path) // 1024} KB')
 
 
 def strip_uv(atlas, key, y, u):
@@ -343,8 +377,8 @@ def ground(atlas, form):
 
     def tint_outer(V, n, s, a):
         t = macro(V, 0)
-        crease = 1 - 0.42 * np.exp(-np.abs(s - BEACH + 0.15) / 0.55)
-        inner = 1 - 0.40 * np.exp(-np.abs(s - (BEACH + CLIFF + GREEN)) / 0.8)
+        crease = 1 - 0.30 * np.exp(-np.abs(s - BEACH + 0.15) / 0.55)
+        inner = 1 - 0.28 * np.exp(-np.abs(s - (BEACH + CLIFF + GREEN)) / 0.8)
         return t * (crease * inner)[..., None]
     line = [(26.95, -0.12), (27.22, 0.12)] + prof[2:9]
     line[-1] = (13.35, 8.86)
@@ -358,7 +392,7 @@ def ground(atlas, form):
 
     def tint_inner(V, n, s, a):
         t = macro(V, 5)
-        return t * (1 - 0.40 * np.exp(-np.abs(s - 0.3) / 0.6))[..., None] * (1 - 0.35 * np.exp(-np.abs(s - s.max()) / 0.7))[..., None]
+        return t * (1 - 0.28 * np.exp(-np.abs(s - 0.3) / 0.6))[..., None] * (1 - 0.25 * np.exp(-np.abs(s - s.max()) / 0.7))[..., None]
     line = [(14.0, 8.62), (13.62, 8.80), (12.9, 13.3), (12.1, 13.6), (9.6, 14.0), (7.3, 14.34)]
     p, s = rounded(line, 2000, 0.16)
     lip, end = float(np.interp(-12.85, -p[:, 0], s)), s[-1]

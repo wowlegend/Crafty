@@ -129,9 +129,10 @@ def paint_gem(atlas):
     n[..., 0] = 0.10 * streak
     atlas.paste('gem', col.astype(np.float32), unit(n), np.stack([np.ones((h, w)), np.clip(0.10 + 0.10 * np.abs(cloud), 0.08, 1), np.zeros((h, w))], -1).astype(np.float32))
     v, streak, crack, plane, rim, cloud = fields(376, 504)
-    e = 0.20 + 0.42 * np.exp(-((v - 0.78) / 0.28) ** 2) + 0.24 * streak + 0.34 * (plane - 0.5) + 0.50 * crack + 0.40 * rim + 0.30 * cloud
+    soft = ndi.gaussian_filter(crack, (3, 3), mode=('nearest', 'wrap')) * 0.9 + ndi.gaussian_filter(crack, (14, 14), mode=('nearest', 'wrap')) * 1.3
+    e = 0.10 + 0.40 * np.exp(-((v - 0.86) / 0.26) ** 2) + 0.24 * streak + 0.30 * (plane - 0.5) + 0.45 * soft + 0.34 * rim + 0.34 * cloud
     e = np.clip(e, 0.03, 1.4)
-    return ramp(np.clip(e, 0, 1), [(0.0, '#01161c'), (0.3, '#0a5a66'), (0.55, '#17a9ab'), (0.8, '#6cf0e0'), (1.0, '#e8fffa')])
+    return ramp(np.clip(e, 0, 1), [(0.0, '#010e12'), (0.3, '#0b4750'), (0.55, '#1f9490'), (0.8, '#6fe6d2'), (1.0, '#e8fff6')])
 
 
 def eyes(atlas, parts):
