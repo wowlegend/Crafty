@@ -3,6 +3,7 @@
 // how hard and where on the body they land is all in the bend.
 import { P, makePose, type Foot, type Pose, type Rig } from './rig.ts';
 import { readOne, readTrack } from './track.ts';
+import { B, Bend } from './bend.ts';
 import type { Stand } from './contact.ts';
 import type { Move, Track, Vec3 } from './types.ts';
 
@@ -29,11 +30,6 @@ const ease = (u: number) => u * u * (3 - 2 * u);
 /** How long the last pose takes to give way to a new move, ms. */
 const BLEND_MS = 110;
 
-// How each part of the pose answers a blow: how fast it swings and how soon it settles.
-const SPRING: [from: number, n: number, w: number, z: number][] = [
-  [P.hips, 3, 9.5, 0.7], [P.turn, 3, 9.5, 0.6], [P.chest, 3, 11, 0.42], [P.head, 3, 14, 0.32], [P.right, 3, 9.5, 0.45], [P.left, 3, 9, 0.42],
-];
-
 export class Body {
   readonly rig: Rig;
   readonly stance: Stance;
@@ -42,9 +38,10 @@ export class Body {
   /** The breath and the sway of someone who waits. */
   life = 1;
   private readonly want: Pose = makePose();
+  private readonly base: Pose = makePose(); // as it stands before any blow bends it
   private readonly left: Pose = makePose(); // what is left of the last pose
-  private readonly off: Pose = makePose();
-  private readonly vel: Pose = makePose();
+  /** How it gives way to blows. */
+  readonly bend = new Bend();
   private was: Move | null = null;
   private wasMs = 0;
   private since = 1e9;
@@ -52,7 +49,6 @@ export class Body {
   private edge = { x: 0, y: -0.4, z: 0.9 };
   private edgeL = { x: 0, y: -0.4, z: 0.9 };
   private clock = Math.random() * 10;
-  private shiver = { x: 0, z: 0, ms: 0, size: 0 };
   private started = false;
   /** The ground under a foot. */
   floorAt: (x: number, z: number) => number = () => 0;
@@ -79,83 +75,40 @@ export class Body {
     out.x = s.x + x * c + z * n; out.z = s.z - x * n + z * c;
   }
 
-  /** A blow of `force` meets it at `at` going `dir`, both in its own body space. It is bent most of the way at once, so the instant the two
-   *  are held is the picture of the blow, and it swings the rest when it is let go. */
-  strike(dir: Vec3, at: Vec3, force: number) {
-    const { off, vel } = this;
-    const f = 0.55 + 0.45 * force;
-    const h = clamp((at.y - 0.3) / 1.4, 0, 1);
-    const kick = (i: number, v: number) => { vel[i] += v; off[i] += v * 0.034; };
-    kick(0, dir.x * 1.1 * f); kick(2, dir.z * 1.1 * f); kick(1, -0.5 * f);
-    // About the body's own middle: a blow high up tips the chest, one at the side of it turns the chest round.
-    const spin = clamp((at.z * dir.x - at.x * dir.z) * 5, -1, 1);
-    kick(P.turn, spin * 2.2 * f);
-    kick(P.turn + 1, dir.z * 1.4 * f * h); kick(P.turn + 2, -dir.x * 1.4 * f * h);
-    kick(P.chest, (spin * 7.5 + dir.x * 2.5) * f);
-    kick(P.chest + 1, (dir.z * 5.4 + Math.max(0, -dir.y) * 4.2) * f * (0.4 + h)); kick(P.chest + 2, -dir.x * 5 * f * (0.4 + h));
-    // A head that is struck goes; one whose body is struck stays behind a moment.
-    const head = at.y > 1.5 ? 1 : -0.7;
-    kick(P.head, spin * 9 * f * head); kick(P.head + 1, (dir.z * 7 - dir.y * 5) * f * head); kick(P.head + 2, -dir.x * 7.5 * f * head);
-    for (const i of [P.right, P.left]) { kick(i, (dir.x * 2 + (i === P.left ? 0.9 : -0.9)) * f); kick(i + 1, 1.5 * f); kick(i + 2, (0.9 - dir.z * 0.6) * f); }
-    this.shiver.x = dir.x; this.shiver.z = dir.z; this.shiver.ms = 0; this.shiver.size = 0.014 + 0.007 * force;
-  }
+  /** A blow of `force` meets it at `at` going `dir`, both in its own body space. */
+  strike(dir: Vec3, at: Vec3, force: number, fling?: 'L' | 'R') { this.bend.tall = this.rig.hipY * 2; this.bend.strike(dir, at, force, fling); }
 
   /** One frame: `dt` seconds of the fighter's own clock; `real` of the world's, for what shakes while it is held. */
   update(dt: number, real: number, s: Stand, d: Doing, look: Vec3 | null) {
     if (!this.started) this.place(s);
-    const { want, out, left, off, vel } = this, ms = d.ms;
+    const { want, base, out, left, bend } = this, ms = d.ms;
     this.clock += dt;
     // Into a new move from wherever the last one had got to.
     if (d.move !== this.was || (d.move && ms < this.wasMs)) {
-      for (let i = 0; i < P.size; i++) left[i] = out[i] - off[i];
+      left.set(this.base);
       this.since = 0;
       this.was = d.move;
     }
     this.since += dt * 1000;
     const m = d.move;
     if (m) {
-      readTrack(m.drawn.hips, ms, want, P.hips);
-      readTrack(m.drawn.chest, ms, want, P.chest);
-      if (m.drawn.head) readTrack(m.drawn.head, ms, want, P.head); else want.fill(0, P.head, P.head + 3);
+      readTrack(m.drawn!.hips, ms, want, P.hips);
+      readTrack(m.drawn!.chest, ms, want, P.chest);
+      if (m.drawn!.head) readTrack(m.drawn!.head, ms, want, P.head); else want.fill(0, P.head, P.head + 3);
       readTrack(m.path, ms, want, P.right);
       this.edgeOf(m, ms, P.rightEdge, this.edge, m.path);
-      if (m.drawn.left === 'grip') { this.stand(P.left, this.stance.left); want[P.grip] = 1; } else { readTrack(m.drawn.left, ms, want, P.left); want[P.grip] = 0; this.edgeOf(m, ms, P.leftEdge, this.edgeL, m.drawn.left); }
+      if (m.drawn!.left === 'grip') { this.stand(P.left, this.stance.left); want[P.grip] = 1; } else { readTrack(m.drawn!.left, ms, want, P.left); want[P.grip] = 0; this.edgeOf(m, ms, P.leftEdge, this.edgeL, m.drawn!.left); }
     } else this.idle(d);
     this.wasMs = ms;
     // What is left of the last pose fades out.
     if (this.since < BLEND_MS) {
       const w = 1 - ease(this.since / BLEND_MS);
       if (this.since === dt * 1000) for (let i = 0; i < P.size; i++) left[i] -= want[i];
-      for (let i = 0; i < P.size; i++) out[i] = want[i] + left[i] * w;
-    } else out.set(want);
-    // Blows.
-    if (dt > 0) {
-      for (const [from, n, w, z] of SPRING) {
-        for (let i = from; i < from + n; i++) {
-          vel[i] += (-w * w * off[i] - 2 * z * w * vel[i]) * dt;
-          off[i] += vel[i] * dt;
-        }
-      }
-    }
-    for (let i = 0; i < P.size; i++) out[i] += off[i];
-    // The arms go with the back they hang from.
-    const yaw = (off[P.chest] + off[P.turn]) * 0.8, pitch = (off[P.chest + 1] + off[P.turn + 1]) * 0.7, roll = (off[P.chest + 2] + off[P.turn + 2]) * 0.7, mid = this.rig.hipY + 0.12;
-    if (Math.abs(yaw) + Math.abs(pitch) + Math.abs(roll) > 1e-3) {
-      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
-      for (let i = P.right; i < P.grip; i += 3) {
-        const at = i === P.right || i === P.left ? mid : 0;
-        const x = out[i] * cy + out[i + 2] * sy, z = out[i + 2] * cy - out[i] * sy, y = out[i + 1] - at;
-        const y1 = y * cp - z * sp, z1 = z * cp + y * sp;
-        out[i] = x * cr - y1 * sr; out[i + 1] = x * sr + y1 * cr + at; out[i + 2] = z1;
-      }
-    }
-    if (this.shiver.size > 0) {
-      this.shiver.ms += real * 1000;
-      const k = this.shiver.size * Math.exp(-this.shiver.ms / 110) * Math.sin(this.shiver.ms * 0.21);
-      if (this.shiver.ms > 420) this.shiver.size = 0;
-      out[0] += this.shiver.x * k; out[2] += this.shiver.z * k;
-      for (const i of [P.right, P.left]) { out[i] += this.shiver.x * k * 1.6; out[i + 2] += this.shiver.z * k * 1.6; }
-    }
+      for (let i = 0; i < P.size; i++) base[i] = want[i] + left[i] * w;
+    } else base.set(want);
+    out.set(base);
+    bend.step(dt, real);
+    if (!bend.still) this.bent(out);
     this.walk(dt, s, d);
     let to: Vec3 | null = null;
     if (look) {
@@ -163,6 +116,24 @@ export class Body {
       to = { x: dx * c - dz * n, y: look.y - s.y, z: dx * n + dz * c };
     }
     this.rig.pose(out, this.feet, to);
+  }
+
+  /** Lays the bend on a pose. */
+  private bent(p: Pose) {
+    const { off, shiver } = this.bend;
+    for (let i = 0; i < B.right; i++) p[i] += off[i];
+    for (let k = 0; k < 3; k++) { p[P.right + k] += off[B.right + k]; p[P.left + k] += off[B.left + k]; }
+    // The arms go with the back they hang from.
+    const yaw = (off[B.chest] + off[B.turn]) * 0.8, pitch = (off[B.chest + 1] + off[B.turn + 1]) * 0.7, roll = (off[B.chest + 2] + off[B.turn + 2]) * 0.7, mid = this.rig.hipY + 0.12;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
+    for (let i = P.right; i < P.grip; i += 3) {
+      const at = i === P.right || i === P.left ? mid : 0;
+      const x = p[i] * cy + p[i + 2] * sy, z = p[i + 2] * cy - p[i] * sy, y = p[i + 1] - at;
+      const y1 = y * cp - z * sp, z1 = z * cp + y * sp;
+      p[i] = x * cr - y1 * sr; p[i + 1] = x * sr + y1 * cr + at; p[i + 2] = z1;
+    }
+    p[0] += shiver.x; p[2] += shiver.z;
+    for (const i of [P.right, P.left]) { p[i] += shiver.x * 1.6; p[i + 2] += shiver.z * 1.6; }
   }
 
   private stand(i: number, k: readonly number[]) { for (let v = 0; v < k.length; v++) this.want[i + v] = k[v]; }
@@ -205,7 +176,7 @@ export class Body {
       const p = this.plant[f], k = this.stance.feet[f];
       let sent = false;
       if (m) {
-        for (const [from, to, side, x, z] of m.drawn.feet) {
+        for (const [from, to, side, x, z] of m.drawn!.feet) {
           if (side !== f || ms < from || ms >= to) continue;
           sent = true;
           const ahead = readOne(m.step, to) - readOne(m.step, ms);
@@ -238,7 +209,7 @@ export class Body {
       }
       // A leg is only so long: a foot the body has run away from is dragged after it on its toes.
       this.toWorld(s, this.out[0] + (f === 'L' ? 0.09 : -0.09), this.out[2], _w);
-      const gx = p.x - _w.x, gz = p.z - _w.z, gap = Math.hypot(gx, gz), most = this.rig.hipY * (m && m.drawn.hips.some((h) => h[2] < -0.22) ? 0.78 : 0.62);
+      const gx = p.x - _w.x, gz = p.z - _w.z, gap = Math.hypot(gx, gz), most = this.rig.hipY * (m && m.drawn!.hips.some((h) => h[2] < -0.22) ? 0.78 : 0.62);
       if (gap > most && p.t >= 1) { p.x = _w.x + (gx / gap) * most; p.z = _w.z + (gz / gap) * most; }
       const floor = this.floorAt(p.x, p.z);
       p.y += (floor - p.y) * (p.t < 1 ? 0.3 : 1);

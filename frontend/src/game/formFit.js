@@ -149,13 +149,16 @@ function columnIndex(collider) {
  * (e2e quest-text on 4c4cc305; tests/gates/cell-solid-smooth-gates.test.js).
  * (A shape query cannot tell either: a trimesh is hollow, so a capsule wholly inside the ground touches no face.)
  */
-export function cellSolid(world, rapier, x, y, z) {
-  const px = x + 0.5 + LINE_OFF_X, pz = z + 0.5 + LINE_OFF_Z, py = y + 0.5;
+export const cellSolid = (world, rapier, x, y, z) => pointSolid(world, rapier, x + 0.5, y + 0.5, z + 0.5);
+
+/** The same reading at one point: smooth ground climbs within a cell, so whoever stands low on a slope is under its middle. */
+export function pointSolid(world, rapier, x, py, z) {
+  const px = x + LINE_OFF_X, pz = z + LINE_OFF_Z, column = `${Math.floor(px)}_${Math.floor(pz)}`;
   let winding = 0;
   world.collidersWithAabbIntersectingAabb({ x: px, y: 0, z: pz }, { x: 0.01, y: 1024, z: 0.01 }, (c) => {
     if (c.shapeType() !== rapier.ShapeType.TriMesh) return true;
     const { corners, byColumn } = columnIndex(c);
-    for (const i of byColumn.get(`${x}_${z}`) ?? []) {
+    for (const i of byColumn.get(column) ?? []) {
       const o = i * 3;
       const ax = corners[o], ay = corners[o + 1], az = corners[o + 2];
       const bx = corners[o + 3], by = corners[o + 4], bz = corners[o + 5];

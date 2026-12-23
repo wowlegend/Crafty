@@ -11,6 +11,9 @@ export interface Clip {
   readonly mps: number;
   /** For a blow, when its edge is live: from the end of its wind-up, ms. */
   readonly live: readonly [number, number] | null;
+  /** From here the next blow may take over, and from here a dodge or a guard, ms; 0 where the recording does not say. */
+  readonly next: number;
+  readonly out: number;
   /** How far ahead its feet have carried the body by then, [ms, metres]; the clip itself stays in place. */
   readonly step: readonly (readonly [number, number])[] | null;
   /** x y z w for each joint of each frame. */
@@ -20,7 +23,7 @@ export interface Clip {
 }
 export interface Motion { readonly joints: readonly string[]; readonly clips: ReadonlyMap<string, Clip> }
 
-interface Head { joints: string[]; place: number; clips: Record<string, { at: number; n: number; fps: number; still: number[]; loop?: 1; mps?: number; live?: [number, number]; step?: [number, number][] }> }
+interface Head { joints: string[]; place: number; clips: Record<string, { at: number; n: number; fps: number; still: number[]; loop?: 1; mps?: number; live?: [number, number]; next?: number; out?: number; step?: [number, number][] }> }
 const STEP = 1 / (2047 * Math.SQRT2);
 
 /** Read an unzipped pack. */
@@ -47,7 +50,7 @@ export function readMotion(raw: ArrayBuffer): Motion {
       top += rows[j];
     }
     for (let q = 0; q < 3; q++) for (let i = 0, v = 0; i < n; i++) { v += next(); place[i * 3 + q] = v * head.place; }
-    clips.set(name, { name, frames: n, fps: c.fps, ms: ((n - 1) / c.fps) * 1000, loop: !!c.loop, mps: c.mps ?? 0, live: c.live ?? null, step: c.step ?? null, turns, place });
+    clips.set(name, { name, frames: n, fps: c.fps, ms: ((n - 1) / c.fps) * 1000, loop: !!c.loop, mps: c.mps ?? 0, live: c.live ?? null, next: c.next ?? 0, out: c.out ?? 0, step: c.step ?? null, turns, place });
   }
   return { joints: head.joints, clips };
 }

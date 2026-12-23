@@ -5,7 +5,7 @@ import { HUSK } from './moves/husk.ts';
 import { SWORD } from './moves/sword.ts';
 import type { Move } from './types.ts';
 
-const rules = (hp = 1e9): Rules => { let left = hp; return { poise: () => 60, hurt: (b) => { left -= b.damage; return left <= 0; } }; };
+const rules = (hp = 1e9): Rules => { let left = hp; return { poise: () => 60, hurt: (b) => { left -= b.damage; return left <= 0 ? 'killed' : null; } }; };
 const pair = (gap: number) => {
   const me = makeFighter('me', 0, { shape: person(1.65, 0.5) });
   const husk = makeFighter('husk', 1, { z: gap, yaw: Math.PI, shape: person(1.98, 0.66), mass: 1.15 });

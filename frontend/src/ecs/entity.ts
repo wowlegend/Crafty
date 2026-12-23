@@ -52,6 +52,10 @@ interface Body extends Marks {
   snapSync?: boolean;
   /** Its death's dissolve ends then, now; it is dead from the kill on and leaves the world after. */
   dyingUntil?: number;
+  /** A blow of the player's holds it still until then, on the wall's clock; its slide waits as long (fight/playerFight.ts). */
+  heldUntil?: number;
+  /** How the blow that killed it threw it: its body falls that way (fight/rag.ts). */
+  felled?: { dir: Point; away: Point; at: Point; force: number };
 
   // A fight
   hitDirection?: Vector3;
