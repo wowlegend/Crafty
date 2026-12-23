@@ -1,0 +1,25 @@
+ok   title (1 s played in 5 s) {} {"steps":16}
+ok   first fight (31 s played in 8 s) {"weapon":"Hunting Spear"} {"steps":943,"swings":28,"casts":8,"dodges":2,"roars":1,"jumps":4,"metres":128}
+ok   first errand (1 s played in 0 s) {"level":3,"coins":66,"at":"10","left":17} {"steps":35,"metres":5}
+STOP mine and forge (96 s played in 18 s) {} {"steps":2919,"jumps":25,"metres":48}
+::error title=The robot stopped at "mine and forge" (touch)::walking to the smith (12, -7) took over 90 s | {"at":[16.3,53.7,-5.4],"health":"210/210","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":1,"accepted":true,"done":false},"missionHere":null,"foes":["skitterling 18.2 m"],"panel":[]}
+ok   watchtower (7 s played in 3 s) {"metres":27,"steps":79,"health":205} {"steps":221,"jumps":1,"metres":41}
+STOP first night (7 s played in 2 s) {} {"steps":205,"metres":50}
+::error title=The robot stopped at "first night" (touch)::no act-prompt on the screen
+ok   save and reload (21 s played in 12 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[-40,9],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":96,"falls":1,"metres":3}
+       15s fell: {"at":[-40.2,44.7,8.8],"health":"0/230","alive":false,"level":4,"coins":84,"day":true,"night":0,"story":{"index":1,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (180 s played in 25 s) {"metres":113,"level":5} {"steps":5444,"swings":34,"casts":8,"dodges":8,"roars":2,"jumps":1,"metres":259}
+STOP bell (227 s played in 45 s) {} {"steps":6871,"swings":53,"casts":15,"dodges":10,"roars":2,"jumps":72,"metres":637}
+       381s walked 171 m to the bell
+::error title=The robot stopped at "bell" (touch)::waited 3 s for the low bell to ring through the bars | {"at":[160,36,41.2],"health":"270/270","alive":true,"level":6,"coins":285,"day":true,"night":0,"story":{"index":1,"accepted":false,"done":false},"missionHere":"bell","goal":"mission.bell.go.bars","local":[-15.8,5.1,-21],"record":{"tide":1,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   mirror (63 s played in 17 s) {"walked":187,"level":6,"falls":0} {"steps":1923,"swings":7,"casts":4,"dodges":1,"jumps":13,"metres":371}
+       29s walked 187 m to the mirror
+ok   pup (138 s played in 32 s) {"metres":372,"rode":456,"rodeFor":26} {"steps":4193,"swings":20,"casts":7,"dodges":5,"roars":1,"jumps":14,"metres":1191}
+ok   tower (132 s played in 31 s) {"walked":400,"level":8,"falls":0} {"steps":3991,"swings":55,"casts":7,"dodges":5,"roars":2,"jumps":10,"metres":762}
+       285s walked 400 m to the tower
+STOP captain (55 s played in 14 s) {} {"steps":1674,"swings":9,"casts":4,"dodges":2,"jumps":9,"metres":471}
+::error title=The robot stopped at "captain" (touch)::no act-prompt on the screen
+ok   dragon (153 s played in 35 s) {"tries":1,"level":9,"weapon":"Hunting Spear"} {"steps":4644,"swings":95,"casts":20,"dodges":9,"heavies":1,"roars":1,"jumps":10,"metres":1362}
+
+robot (touch): 11 of 15 legs, 19 min of play in 4.1 min; stopped at "mine and forge", "first night", "bell", "captain"
