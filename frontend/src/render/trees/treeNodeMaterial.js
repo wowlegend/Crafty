@@ -42,7 +42,7 @@ export class TreeLighting extends LightingModel {
     const facing = dot(normalView, lightDirection);
     // Bark takes a soft lambert. A crown is thousands of leaves at every angle: its light rolls over the edge.
     const bark = clamp(facing.mul(0.86).add(0.14), 0, 1);
-    const crown = smoothstep(-0.36, 0.98, facing).mul(mix(0.5, 1.08, ao));
+    const crown = smoothstep(-0.36, 0.98, facing).mul(mix(0.3, 1.1, ao));
     // Sun through the leaf: strongest looking into it, and a steady glow on whatever turns its back to it.
     const into = pow(clamp(dot(positionViewDirection.negate(), lightDirection), 0, 1), 3);
     const behind = clamp(facing.mul(-0.6).add(0.4), 0, 1);
@@ -60,7 +60,7 @@ export class TreeLighting extends LightingModel {
     const shut = mix(vec3(0.34, 0.3, 0.3), vec3(0.5, 0.64, 0.6), leaf);
     const sky = irradiance.mul(mix(shut, vec3(1.12), ao)).mul(mix(1, 1.15, leaf));
     // A sunlit crown is full of light that has already been through a leaf or two: it fills the shade under it.
-    const filled = key.mul(mix(vec3(0.075, 0.075, 0.07), vec3(0.2, 0.26, 0.13), leaf)).mul(ao.mul(0.7).add(0.3));
+    const filled = key.mul(mix(vec3(0.075, 0.075, 0.07), vec3(0.13, 0.17, 0.08), leaf)).mul(ao.mul(0.7).add(0.3));
     // A leaf's skin gives back a little of the sky as it is: it keeps deep shade airy and blue.
     const sheen = irradiance.mul(mix(vec3(0.02), vec3(0.036, 0.042, 0.052), leaf)).mul(ao.mul(0.65).add(0.35));
     reflectedLight.indirectDiffuse.addAssign(sky.add(filled).mul(diffuseColor.rgb).add(sheen).div(Math.PI));
