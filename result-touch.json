@@ -1,0 +1,127 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 4.051,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver"
+   },
+   "game": 44.88,
+   "real": 8.7965,
+   "did": {
+    "steps": 1360,
+    "swings": 38,
+    "casts": 10,
+    "dodges": 5,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 9,
+    "metres": 160
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 65,
+    "at": "11",
+    "left": 17
+   },
+   "game": 6.039,
+   "real": 1.5674000000000232,
+   "did": {
+    "steps": 183,
+    "jumps": 4,
+    "metres": 22
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 16,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Gravecleaver"
+   },
+   "game": 10.692,
+   "real": 2.4745,
+   "did": {
+    "steps": 324,
+    "metres": 55
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 21,
+    "lit": 10,
+    "blows": 1,
+    "grown": 6,
+    "greats": 8,
+    "burst": 2
+   },
+   "game": 198.132,
+   "real": 29.407399999999964,
+   "did": {
+    "steps": 6004,
+    "casts": 21,
+    "falls": 1,
+    "metres": 69
+   },
+   "said": [
+    "287s fell: {\"at\":[-9.7,52.9,-6],\"health\":\"0/265\",\"alive\":false,\"level\":4,\"coins\":101,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"zombie 2.5 m\",\"zombie 3.6 m\",\"emberhusk 6.1 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 19,
+    "steps": 61,
+    "health": 281
+   },
+   "game": 11.352,
+   "real": 3.384900000000023,
+   "did": {
+    "steps": 344,
+    "jumps": 5,
+    "metres": 51
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg",
+   "first": "walking to the watchtower's floor (-9, 12) took over 25 s | {\"at\":[-10.7,53.1,12.2],\"health\":\"305/305\",\"alive\":true,\"level\":6,\"coins\":223,\"day\":true,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
