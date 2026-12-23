@@ -6,6 +6,7 @@ import type { Mob } from '../ecs/entity.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { playerFight, type Books } from '../fight/playerFight.ts';
 import type { Move } from '../fight/types.ts';
+import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
 import { getWeaponBaseDamage } from '../game/equipment.ts';
 import { weaponMoves } from '../game/weapons.ts';
@@ -34,6 +35,11 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
       if (!(e.health > 0)) return 'killed';
       return !reeled && isStaggered(e, worldNow()) ? 'broke' : null;
     },
+    ends(e, share) {
+      const st = useGameStore.getState(), m = weaponMoves(st.equipment?.weapon);
+      return e.health > 0 && e.health <= e.maxHealth * 0.4 && e.health <= getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * share * m.might;
+    },
+    reaches: (e, from) => blowLands(useGameStore.getState().getMobFloor, from, from.y, e.position, feetOf(e)),
     swung(move) {
       const st = useGameStore.getState(), camera = st.gameCamera, s = strikeOf(move);
       fresh = true;
