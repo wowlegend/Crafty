@@ -40,7 +40,7 @@ const STATES = ['explore', 'dusk', 'obsidian']; // index === integer mood
 export const MOOD_SCALARS = {
   explore:  { ambientIntensity: 0.90, sunIntensity: 1.90, fogDensity: 0.0025, fillIntensity: 0.35, hemiIntensity: 0.55, sunPos: [-55, 48, -52] },
   dusk:     { ambientIntensity: 0.62, sunIntensity: 0.85, fogDensity: 0.0120, fillIntensity: 0.45, hemiIntensity: 0.30, sunPos: [-30, 40, -50] },
-  obsidian: { ambientIntensity: 0.38, sunIntensity: 0.35, fogDensity: 0.0200, fillIntensity: 0.85, hemiIntensity: 0.12, sunPos: [-50, 30, -50] },
+  obsidian: { ambientIntensity: 0.22, sunIntensity: 2.2, fogDensity: 0.0200, fillIntensity: 0.85, hemiIntensity: 0.8, sunPos: [-50, 30, -50] },
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -73,7 +73,7 @@ export const MOOD_SCALARS = {
 export const MOOD_GRADE = {
   explore:  { saturation: 0.30, brightness: 0.09, contrast: 0.06 }, // magic-hour: warm, lifted, tasteful
   dusk:     { saturation: 0.10, brightness: -0.02, contrast: 0.12 }, // cooler, slightly crushed, more punch
-  obsidian: { saturation: -0.45, brightness: -0.06, contrast: 0.18 }, // near-mono, crushed, dramatic
+  obsidian: { saturation: 0.02, brightness: 0, contrast: 0.08 }, // the arena's dread is in its light, not in a grey wash
 };
 
 const lerp = THREE.MathUtils.lerp;
@@ -135,11 +135,12 @@ const PLAIN_LEAF = new THREE.Color(1, 1, 1);
 // The boss state (mood 1..2, t2): every colour and scalar lerps to it, so at mood 2 the obsidian look replaces the
 // script at ANY hour. Only the key's DIRECTION stays the clock's (and its intensity keeps the horizon fade).
 const OBSIDIAN_FILL = '#FF3B5C';
+// The arena's light: violet from above, ember from the ground, and a hard pale-rose key that cuts the dragon out.
 const OB = {
-  ambient: new THREE.Color(PALETTE.obsidian.skyMid), fog: new THREE.Color(PALETTE.obsidian.fog),
+  ambient: new THREE.Color('#6A5AA8'), fog: new THREE.Color(PALETTE.obsidian.fog),
   skyTop: new THREE.Color(PALETTE.obsidian.skyTop), skyMid: new THREE.Color(PALETTE.obsidian.skyMid),
-  skyHorizon: new THREE.Color(PALETTE.obsidian.skyHorizon), hemiSky: new THREE.Color(PALETTE.obsidian.skyMid),
-  hemiGround: new THREE.Color(PALETTE.obsidian.fog), sun: new THREE.Color(PALETTE.obsidian.sun), fill: new THREE.Color(OBSIDIAN_FILL),
+  skyHorizon: new THREE.Color(PALETTE.obsidian.skyHorizon), hemiSky: new THREE.Color('#8A74D8'),
+  hemiGround: new THREE.Color('#A8482E'), sun: new THREE.Color('#FFB8A4'), fill: new THREE.Color(OBSIDIAN_FILL),
 };
 
 /** A fresh SkyFrame (persistent Colors and arrays). `skyFrameRef.current` is one; `sampleMood`'s scratch is another. */
