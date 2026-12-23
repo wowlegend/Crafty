@@ -1,0 +1,81 @@
+name: coop (two real browsers)
+
+# Two players in one world over a real WebRTC link (tests/e2e/coop.spec.js), for a change that could break it: once on a
+# real GPU, with pictures of the two together, and once with the link made slow and lossy. The cloud sessions have no
+# browser, so the pictures go to refs/coop/<head sha>: `git fetch origin refs/coop/<sha>`.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'frontend/src/net/**'
+      - 'frontend/api/**'
+      - 'frontend/tests/e2e/coop.spec.js'
+      - 'frontend/src/workers/ai.worker.js'
+      - 'frontend/src/systems/**'
+      - 'frontend/src/game/worldBoot.js'
+      - 'frontend/src/startGame.jsx'
+      - '.github/workflows/coop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write # the pictures, outside refs/heads
+
+concurrency:
+  group: coop-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  together:
+    name: two players · real GPU
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - name: Play
+        env: { E2E_GPU: '1', COOP_SHOTS: ../coop-shots }
+        run: mkdir -p ../coop-shots && npx playwright test tests/e2e/coop.spec.js --retries=0
+      - name: Publish the pictures
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          find test-results -name '*.png' -exec cp {} ../coop-shots/ \; 2>/dev/null || true
+          ls ../coop-shots | grep -q png || exit 0
+          for f in ../coop-shots/*.png; do sips -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/coop-index"
+          git read-tree --empty
+          (cd ../coop-shots && git --work-tree=. add -A .)
+          commit=$(git -c user.name='coop pictures' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "two players at $SHA")
+          git push -f origin "$commit:refs/coop/$SHA"
+
+  far-apart:
+    name: two players · slow and lossy link
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      # UDP alone, which is the link between the two: 90 ms each way, 30 ms of jitter, one packet in twenty lost.
+      - name: Slow the link
+        run: |
+          sudo modprobe sch_netem || (sudo apt-get update -qq && sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" && sudo modprobe sch_netem)
+          sudo tc qdisc add dev lo root handle 1: prio bands 4 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+          sudo tc qdisc add dev lo parent 1:4 handle 40: netem delay 90ms 30ms loss 5%
+          sudo tc filter add dev lo parent 1: protocol ip prio 1 u32 match ip protocol 17 0xff match ip dst 127.0.0.53/32 flowid 1:1
+          sudo tc filter add dev lo parent 1: protocol ip prio 2 u32 match ip protocol 17 0xff flowid 1:4
+      - name: Play
+        run: npx playwright test tests/e2e/coop.spec.js --retries=0
+      - name: What the slow link did
+        if: always()
+        run: sudo tc -s qdisc show dev lo

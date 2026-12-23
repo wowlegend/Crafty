@@ -19,6 +19,7 @@ import { nextSpawnId } from './_npcShared';
 import { playerSensePoint } from './playerSensePoint.js';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { simStream } from '../game/simRandom.js';
+import { net } from '../net/role.js';
 import { hitVoice, painVoice } from '../audio/voicePick.js';
 
 const DROP_POP = simStream('drop-pop');
@@ -32,6 +33,53 @@ const _from = { x: 0, y: 0, z: 0 };
 export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
   const { playHit } = useGameSounds();
   useEffect(() => {
+    /** A mob's death as this browser shows and pays it: the motes and the drops of `source`'s kill, the burst, the event. */
+    const killMob = (entity, source) => {
+      const store = useGameStore.getState();
+
+      // Spawn warm-gold XP motes (recoloured from the old garish green). XP drops only on YOUR kills
+      // (S2-B3-M1: ally kills would farm pickups). CAP the COUNT so a high-XP kill is a tasteful few
+      // motes, not a confetti storm — and scale each mote's value to totalXP/count so no XP is lost.
+      const totalXP = isPlayerSource(source) ? killXP(entity.type, entity.elite) : 0; // attribution: a burn kill is YOUR kill
+      const count = totalXP > 0 ? Math.min(6, Math.max(1, Math.round(totalXP / 8))) : 0;
+      const orbValue = count > 0 ? Math.ceil(totalXP / count) : 0;
+      for (let i = 0; i < count; i++) {
+        const angle = DROP_POP() * Math.PI * 2;
+        const speed = 1.0 + DROP_POP() * 1.4;  // gentler scatter (was 1.5 + 2.5 -> "spilled like confetti")
+        const vx = Math.cos(angle) * speed;
+        const vy = 3 + DROP_POP() * 2.2; // softer upward pop (was 4 + 4)
+        const vz = Math.sin(angle) * speed;
+
+        ecs.add({
+          id: nextSpawnId(),
+          isXPOrb: true,
+          position: new THREE.Vector3(entity.position.x, entity.position.y + 0.2, entity.position.z),
+          velocity: new THREE.Vector3(vx, vy, vz),
+          amount: orbValue,
+          spawnTime: performance.now(),
+          age: 0
+        });
+      }
+
+      // Death FINISHER: a bigger, mob-coloured spark burst so a kill reads as a payoff (was silent --
+      // the mob just vanished). Reuses the proven GPU spark pool; capture-safe (no kills under capture).
+      // W2-T5: pass the FULL deathBurst descriptor -- db.color carries the hue-preserving dark-mob
+      // tint floor, db.burst selects the upward-biased death velocity branch, hitDir gives the rise
+      // a directional lean away from the player. A t=0 flash + a fading ground decal are spawned too.
+      const db = deathBurst(entity.type);
+      const deathPos = new THREE.Vector3(entity.position.x, entity.position.y + 0.8, entity.position.z);
+      if (store.triggerGPUSparks) {
+        store.triggerGPUSparks(deathPos, db.color, db.count, db.burst, entity.hitDirection);
+      }
+      if (GameMethods.spawnDeathFx) {
+        GameMethods.spawnDeathFx([entity.position.x, entity.position.y, entity.position.z], deathPos.y, db.color);
+      }
+      emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity); // M3.5 fan-out + B3-M1 attribution
+      // M2 #7 death weight: defer removal behind a dissolve so a kill has WEIGHT (XP / spark / kill-bus
+      // already fired this frame). The dying-sweep removes the corpse after the dissolve elapses.
+      entity.dyingUntil = performance.now() + DEATH_DISSOLVE_MS;
+    };
+
     const damageMob = (id, damage = 25, type = 'physical', source = 'player', spawnRing = true) => {
       // THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): hurl and its slam, the
       // squad, the element zones and the burns find the dragon beside the mobs (game/bossCombat.js bossTargets) and
@@ -116,7 +164,11 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
         );
       }
 
-      entity.health -= damage;
+      // A mob a friend's browser runs is struck there; here it only shows the blow, and never dies of it (net/mobSync.js).
+      if (entity.remote) {
+        entity.health = Math.max(1, entity.health - damage);
+        net.hit?.(entity, damage, type, source);
+      } else entity.health -= damage;
       entity.lastHit = performance.now();
       const cry = entity.dyingUntil || !isDirectPlayerHit(source) && entity.health > 0 ? null : painVoice(entity, entity.lastHit);
       if (cry) store.playSpatialSound?.(cry, [entity.position.x, entity.position.y + 1, entity.position.z]);
@@ -139,50 +191,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
         position: [entity.position.x, entity.position.y + 0.1, entity.position.z]
       }]);
 
-      if (entity.health <= 0 && !entity.dyingUntil) {
-
-        // Spawn warm-gold XP motes (recoloured from the old garish green). XP drops only on YOUR kills
-        // (S2-B3-M1: ally kills would farm pickups). CAP the COUNT so a high-XP kill is a tasteful few
-        // motes, not a confetti storm — and scale each mote's value to totalXP/count so no XP is lost.
-        const totalXP = isPlayerSource(source) ? killXP(entity.type, entity.elite) : 0; // attribution: a burn kill is YOUR kill
-        const count = totalXP > 0 ? Math.min(6, Math.max(1, Math.round(totalXP / 8))) : 0;
-        const orbValue = count > 0 ? Math.ceil(totalXP / count) : 0;
-        for (let i = 0; i < count; i++) {
-          const angle = DROP_POP() * Math.PI * 2;
-          const speed = 1.0 + DROP_POP() * 1.4;  // gentler scatter (was 1.5 + 2.5 -> "spilled like confetti")
-          const vx = Math.cos(angle) * speed;
-          const vy = 3 + DROP_POP() * 2.2; // softer upward pop (was 4 + 4)
-          const vz = Math.sin(angle) * speed;
-
-          ecs.add({
-            id: nextSpawnId(),
-            isXPOrb: true,
-            position: new THREE.Vector3(entity.position.x, entity.position.y + 0.2, entity.position.z),
-            velocity: new THREE.Vector3(vx, vy, vz),
-            amount: orbValue,
-            spawnTime: performance.now(),
-            age: 0
-          });
-        }
-
-        // Death FINISHER: a bigger, mob-coloured spark burst so a kill reads as a payoff (was silent --
-        // the mob just vanished). Reuses the proven GPU spark pool; capture-safe (no kills under capture).
-        // W2-T5: pass the FULL deathBurst descriptor -- db.color carries the hue-preserving dark-mob
-        // tint floor, db.burst selects the upward-biased death velocity branch, hitDir gives the rise
-        // a directional lean away from the player. A t=0 flash + a fading ground decal are spawned too.
-        const db = deathBurst(entity.type);
-        const deathPos = new THREE.Vector3(entity.position.x, entity.position.y + 0.8, entity.position.z);
-        if (store.triggerGPUSparks) {
-          store.triggerGPUSparks(deathPos, db.color, db.count, db.burst, entity.hitDirection);
-        }
-        if (GameMethods.spawnDeathFx) {
-          GameMethods.spawnDeathFx([entity.position.x, entity.position.y, entity.position.z], deathPos.y, db.color);
-        }
-        emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity); // M3.5 fan-out + B3-M1 attribution
-        // M2 #7 death weight: defer removal behind a dissolve so a kill has WEIGHT (XP / spark / kill-bus
-        // already fired this frame). The dying-sweep removes the corpse after the dissolve elapses.
-        entity.dyingUntil = performance.now() + DEATH_DISSOLVE_MS;
-      }
+      if (entity.health <= 0 && !entity.dyingUntil) killMob(entity, net.killed ? net.killed(entity, source) : source);
       return entity;
     };
 
@@ -207,10 +216,13 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
     const captureMob = (id) => {
       const entity = mobsQuery.entities.find(e => e.id === id);
       if (!entity || entity.health <= 0) return null;
-      return convertMobToAlly(ecs, entity);
+      const ally = convertMobToAlly(ecs, entity);
+      if (ally) net.taken?.(ally);
+      return ally;
     };
 
     GameMethods.damageMob = damageMob;
+    GameMethods.killMob = killMob;
     GameMethods.captureMob = captureMob;
 
     // B1: projectile hit-resolution is a NEAREST test, not a first-in-ECS test. The old `.find()`
