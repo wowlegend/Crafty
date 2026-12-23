@@ -87,7 +87,7 @@ function Body({ gltf, element, read, seen, legend }: { gltf: GLTF; element: Elem
     g.getWorldPosition(_at);
     const off = _at.distanceTo(camera.position);
     it.far = off > DETAIL_M;
-    if (!it.far && it.springs.length) { g.updateWorldMatrix(true, true); stepSprings(it.springs, dt); }
+    if (!it.far && it.springs.length) { it.layers.root.updateWorldMatrix(true, false); stepSprings(it.springs, dt); }
     if (body.current) {
       const m = body.current.material as Rimmed;
       m.envMapIntensity = Math.max(0.3, skyLevel.value) * SKY;

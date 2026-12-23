@@ -288,6 +288,6 @@ export function lookAt(inst: Pick<CharacterInstance, 'look' | 'takenWeight' | 'n
 /** Follow-through, after the clip and the look: hair, cloth and tails. `weight` 0 leaves them where the clip has them. */
 export function swing(inst: Pick<CharacterInstance, 'springs' | 'root'>, dt: number, weight = 1) {
   if (!inst.springs.length) return;
-  inst.root.updateWorldMatrix(true, true);
+  inst.root.updateWorldMatrix(true, false);
   stepSprings(inst.springs, dt, weight);
 }
