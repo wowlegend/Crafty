@@ -1,11 +1,12 @@
 // The world's trees, drawn (render/trees): the forest deals the standing trees to near, mid and far draws each frame, and
-// this mounts a mesh for each draw as its shape first comes into the world. A worker grows the shapes and paints their
-// texture. This module is one lazy chunk, mounted once the world streams.
+// this mounts a mesh for each draw as its shape first comes into the world. A worker grows the shapes and unpacks
+// their textures. This module is one lazy chunk, mounted once the world streams.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import TreeModelsWorker from './trees/treeModels.worker.js?worker';
 import { createForest, LEVEL_AT } from './trees/forest.js';
 import { treePainter } from './trees/treePainter.js';
+import { foliageLayers, foliageTextures } from './trees/foliage.ts';
 import { TREE_KIND } from '../world/treeKinds.js';
 import { loadedTrees } from '../world/loadedTrees.js';
 import { getClimateSeed } from '../world/climate.js';
@@ -57,7 +58,10 @@ export function createTreeStage({ group, webgpu, grow }) {
   return {
     forest,
     told(message) {
-      if (message.type === 'layers') { painter = treePainter(message.levels, webgpu); if (painter.meshes) group.add(...painter.meshes); }
+      if (message.type === 'layers') {
+        painter = treePainter(message.layers, webgpu, (l) => foliageTextures(l, useGameStore.getState().qualityTier));
+        if (painter.meshes) group.add(...painter.meshes);
+      }
       else shapes.set(message.shape, message.grown);
     },
     frame({ camera, loaded, tier, key, now, time }) {
@@ -103,8 +107,11 @@ export default function TreeField({ loaded = loadedTrees }) {
   const worker = useMemo(() => ({ current: null }), []);
   useEffect(() => {
     const w = (worker.current = new TreeModelsWorker());
-    const s = (stage.current = createTreeStage({ group: group.current, webgpu, grow: (m) => w.postMessage(m) }));
-    w.onmessage = ({ data }) => { s.told(data); invalidate(); };
+    const hear = (data) => { if (stage.current !== s) return; s.told(data); invalidate(); };
+    const s = (stage.current = createTreeStage({ group: group.current, webgpu, grow: (m) => {
+      if (m.type === 'layers') foliageLayers().then((layers) => hear({ type: 'layers', layers })); else w.postMessage(m);
+    } }));
+    w.onmessage = ({ data }) => hear(data);
     return () => { stage.current = null; w.terminate(); s.dispose(); };
   }, [worker, webgpu, invalidate]);
   useFrame(({ camera, clock }) => {

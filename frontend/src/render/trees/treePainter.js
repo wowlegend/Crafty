@@ -2,21 +2,21 @@
 // installed by render/webgpuRenderer.js). The WebGL fallback gets these trees plain: the same shapes in three's own
 // lambert, a leaf cut out of the first painted layer, no wind and no cross-fade.
 import * as THREE from 'three';
-import { treeGeometry, setCapacity, leafTexture, INSTANCE_FLOATS } from './treeGeometry.js';
-import { LAYER_SIZE } from './leafLayers.js';
 import { PiecePool, drawPiece } from '../pieces.ts';
 import { drawsPieces } from '../quickDraws.ts';
+import { treeGeometry, setCapacity, INSTANCE_FLOATS } from './treeGeometry.js';
 
 let makeNodeMaterials = null;
-/** `make(texture)` answers { body, shadow }: render/webgpuRenderer.js installs it. */
+/** `make({ detail, relief })` answers { body, shadow }: render/webgpuRenderer.js installs it. */
 export function setTreeMaterials(make) { makeNodeMaterials = make; }
 
 /** Room a draw starts with; it doubles when full. */
 const ROOM = 16;
 
-export function treePainter(levels, webgpu) {
-  if (!webgpu || !makeNodeMaterials) return plainPainter(levels);
-  return drawsPieces ? poolPainter(leafTexture(levels)) : nodePainter(leafTexture(levels));
+/** `layers` is leafLayers.js's answer; `textures(layers)` puts them on the card for the node material (foliage.ts). */
+export function treePainter(layers, webgpu, textures) {
+  if (!webgpu || !makeNodeMaterials) return plainPainter(layers.detail);
+  return (drawsPieces ? poolPainter : nodePainter)(textures(layers));
 }
 
 /** Every shape and level in one pool, and the whole forest in two meshes: what stands in view, and what casts a shadow. */
@@ -65,7 +65,7 @@ export function poolPainter(layers, make = makeNodeMaterials) {
       pool.sent(at);
       return fresh;
     },
-    dispose() { layers.dispose(); body.dispose(); shadow.dispose(); pool.geometry.dispose(); },
+    dispose() { body.dispose(); shadow.dispose(); pool.geometry.dispose(); },
   };
 }
 
@@ -95,14 +95,14 @@ function nodePainter(layers) {
       trees.needsUpdate = true;
       g.instanceCount = d.count;
     },
-    dispose() { layers.dispose(); body.dispose(); shadow.dispose(); },
+    dispose() { body.dispose(); shadow.dispose(); },
   };
 }
 
 function plainPainter(levels) {
-  const px = levels[0].data.slice(0, LAYER_SIZE * LAYER_SIZE * 4);
+  const { width: size } = levels[0], px = levels[0].data.slice(0, size * size * 4);
   for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = 255;
-  const map = new THREE.DataTexture(px, LAYER_SIZE, LAYER_SIZE);
+  const map = new THREE.DataTexture(px, size, size);
   map.magFilter = THREE.LinearFilter;
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.generateMipmaps = true;
