@@ -1,0 +1,217 @@
+{
+ "card": "apple  Apple Paravirtual device",
+ "stamps": false,
+ "rows": [
+  {
+   "what": "while the light spreads",
+   "place": "hero",
+   "w": 1920,
+   "h": 1080,
+   "js": 2.5,
+   "wall": 70,
+   "meshTris": 2053049,
+   "hairTris": 1949844,
+   "slices": 0
+  },
+  {
+   "what": "all",
+   "place": "hero",
+   "w": 1280,
+   "h": 720,
+   "js": 2,
+   "wall": 44.9,
+   "meshTris": 1569562,
+   "hairTris": 1299894,
+   "slices": 0
+  },
+  {
+   "what": "all",
+   "place": "hero",
+   "w": 1920,
+   "h": 1080,
+   "js": 1.6,
+   "wall": 66.5,
+   "meshTris": 2048239,
+   "hairTris": 1949844,
+   "slices": 0
+  },
+  {
+   "what": "all",
+   "place": "hero",
+   "w": 2560,
+   "h": 1440,
+   "js": 1.8,
+   "wall": 98.1,
+   "meshTris": 2309157,
+   "hairTris": 2599782,
+   "slices": 0
+  },
+  {
+   "what": "without light",
+   "place": "hero",
+   "w": 1920,
+   "h": 1080,
+   "js": 1.2,
+   "wall": 58.1,
+   "meshTris": 2053049,
+   "hairTris": 1949844,
+   "slices": 0
+  },
+  {
+   "what": "without plants",
+   "place": "hero",
+   "w": 1920,
+   "h": 1080,
+   "js": 0.8,
+   "wall": 20.5,
+   "meshTris": 2053326,
+   "hairTris": 1949844,
+   "slices": 0
+  },
+  {
+   "what": "without things",
+   "place": "hero",
+   "w": 1920,
+   "h": 1080,
+   "js": 0.5,
+   "wall": 57.4,
+   "meshTris": 2053326,
+   "hairTris": 1949844,
+   "slices": 0
+  },
+  {
+   "what": "without strands",
+   "place": "hero",
+   "w": 1920,
+   "h": 1080,
+   "js": 1.2,
+   "wall": 59.7,
+   "meshTris": 2053183,
+   "hairTris": 1949844,
+   "slices": 0
+  },
+  {
+   "what": "finish alone",
+   "place": "hero",
+   "w": 1920,
+   "h": 1080,
+   "js": 0.4,
+   "wall": 7.4,
+   "meshTris": 2053183,
+   "hairTris": 1949844,
+   "slices": 0
+  },
+  {
+   "what": "with slice 0 of the shadow drawn anew",
+   "place": "hero",
+   "w": 1920,
+   "h": 1080,
+   "js": 1.8,
+   "wall": 75.5,
+   "meshTris": 2053208,
+   "hairTris": 1949844,
+   "slices": 1
+  },
+  {
+   "what": "with slice 1 of the shadow drawn anew",
+   "place": "hero",
+   "w": 1920,
+   "h": 1080,
+   "js": 2.7,
+   "wall": 70.7,
+   "meshTris": 2053208,
+   "hairTris": 1949844,
+   "slices": 1
+  },
+  {
+   "what": "with slice 2 of the shadow drawn anew",
+   "place": "hero",
+   "w": 1920,
+   "h": 1080,
+   "js": 2.5,
+   "wall": 68.4,
+   "meshTris": 2053208,
+   "hairTris": 1949844,
+   "slices": 1
+  },
+  {
+   "what": "with slice 3 of the shadow drawn anew",
+   "place": "hero",
+   "w": 1920,
+   "h": 1080,
+   "js": 1.5,
+   "wall": 61.5,
+   "meshTris": 2053208,
+   "hairTris": 1949844,
+   "slices": 1
+  },
+  {
+   "what": "all",
+   "place": "wolf",
+   "w": 1920,
+   "h": 1080,
+   "js": 1.8,
+   "wall": 67,
+   "meshTris": 2580347,
+   "hairTris": 3374956,
+   "slices": 0
+  },
+  {
+   "what": "all",
+   "place": "giant",
+   "w": 1920,
+   "h": 1080,
+   "js": 1.3,
+   "wall": 39.2,
+   "meshTris": 2022635,
+   "hairTris": 3374956,
+   "slices": 0
+  },
+  {
+   "what": "all",
+   "place": "path",
+   "w": 1920,
+   "h": 1080,
+   "js": 1.2,
+   "wall": 54.6,
+   "meshTris": 2144671,
+   "hairTris": 3183664,
+   "slices": 0
+  },
+  {
+   "what": "all",
+   "place": "right",
+   "w": 1920,
+   "h": 1080,
+   "js": 1.2,
+   "wall": 48.2,
+   "meshTris": 1963332,
+   "hairTris": 2593968,
+   "slices": 0
+  },
+  {
+   "what": "all",
+   "place": "oak",
+   "w": 1920,
+   "h": 1080,
+   "js": 0.7,
+   "wall": 32.5,
+   "meshTris": 1592874,
+   "hairTris": 2091516,
+   "slices": 0
+  },
+  {
+   "what": "all",
+   "place": "up",
+   "w": 1920,
+   "h": 1080,
+   "js": 0.9,
+   "wall": 16.3,
+   "meshTris": 1423214,
+   "hairTris": 1233512,
+   "slices": 0
+  }
+ ],
+ "wrong": [],
+ "done": true
+}
