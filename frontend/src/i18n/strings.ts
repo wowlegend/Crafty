@@ -318,7 +318,7 @@ const EN = {
     'compass.s': 'S', 'compass.sw': 'SW', 'compass.w': 'W', 'compass.nw': 'NW',
     'compass.villager': 'Villager',
     'deny.elementShut': 'This element comes at level {level}', 'deny.bindShut': 'Binding monsters comes at level {level}',
-    'notice.powersNew': 'Magic is new! {n} runes are yours to choose: press {key}',
+    'notice.powersNew': 'Magic is new! Runes for you to choose: {n}. Press {key}',
     'deny.noEmber': 'Your fire is not full yet', 'deny.noMana': 'Not enough mana', 'deny.noTalk': 'Nobody near enough to talk to',
     'deny.block': 'block', 'deny.noBlock': 'No {item} left', 'deny.noBlockForge': 'No {item} left. Mara\'s Forge makes more.',
     'deny.inTheWay': 'No room: you\'re standing there',

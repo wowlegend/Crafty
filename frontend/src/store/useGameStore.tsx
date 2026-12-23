@@ -10,7 +10,7 @@ import { readControlsSeen, writeControlsSeen, readControlsCardDone, writeControl
 import { mitigateDamage } from '../utils/combat.ts';
 import { computeEffective, deriveMaxStats, xpForLevel, levelAttributes } from '../game/progression.ts';
 import { refundUnknownTalents, canUnlockTalent, respecTalents } from '../game/talentTree.ts';
-import { atLevel, choose, fromOld, gain, liveBook as liveRunes, newBook, offered, wearHeart, wearRune } from '../powers/book.ts';
+import { atLevel, choicesNow, choose, fromOld, gain, liveBook as liveRunes, newBook, offered, wearHeart, wearRune } from '../powers/book.ts';
 import { spellStatsAt } from '../game/spellTiers.ts';
 import { foldVerbMods } from '../game/verbMods.ts';
 import { relicTier, normalizeRelicTiers, glassTaken } from '../game/relics.ts';
@@ -1546,7 +1546,7 @@ export const firstState = (set: GameStore['setState'], get: () => GameState) => 
         }
         // A save from before the powers: its talents are runes now, some of them to choose. Read after the grants above, whose XP
         // can bring a level more.
-        const choices = saveData.progression && !liveRunes(saveData.progression.runeBook) ? get().runeBook.owed.length : 0;
+        const choices = saveData.progression && !liveRunes(saveData.progression.runeBook) ? choicesNow(get().runeBook, get().level) : 0;
         if (choices > 0) s.addNotification?.('notice.powersNew', 'reward', { vars: { n: choices, key: 'K' } });
 
         // Teleport the live Rapier body (imperative; outside the reactive set) if present, leaving any fight behind

@@ -15,7 +15,7 @@ export const TOUCH_STRINGS = {
     'notice.element.void': 'Void is yours: flick the power button down. Hold to pick a monster up and throw it',
     'notice.bind': 'You can bind monsters: weaken one, then tap the new button and it fights for you',
     'notice.rune': 'A rune to choose: tap the glowing rune',
-    'notice.powersNew': 'Magic is new! {n} runes are yours to choose: tap the glowing rune',
+    'notice.powersNew': 'Magic is new! Runes for you to choose: {n}. Tap the glowing rune',
     'coach.roar': 'Tap the full fire to become a beast',
     'notice.tip.dodge': 'Tap dodge just as a foe lunges: it staggers, and your next hits land harder.',
     'villager.greet.attack': 'Greetings traveler! One button swings your blade, the glowing one beside it throws your magic!',

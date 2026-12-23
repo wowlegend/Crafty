@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atLevel, choose, fromOld, gain, heartsOf, liveBook, newBook, offered, wearRune } from './book.ts';
+import { atLevel, choicesNow, choose, fromOld, gain, heartsOf, liveBook, newBook, offered, wearRune } from './book.ts';
 import { FAMILIES, PLACES, TIERS, runeOf, type Rune } from './runes.ts';
 
 const seeded = (n = 7) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
@@ -66,6 +66,14 @@ describe('an old save', () => {
     expect(b.open).toHaveLength(4);
     expect(b.owed).toHaveLength(15);
     expect(b.was).toMatchObject({ points: 3 });
+  });
+  it('of level 1 keeps the choice it is owed until the first place is open to put it in', () => {
+    let b = offered(fromOld(1, { wildheart_roar: 1 }, 0), 1);
+    expect([b.owed, b.offer, choicesNow(b, 1)]).toEqual([['any'], null, 0]);
+    b = atLevel(b, 1, 2);
+    expect(choicesNow(b, 2)).toBe(2);
+    for (let i = 0; i < 2; i++) { b = offered(b, 2); b = choose(b, b.offer![0], 2); }
+    expect(Object.values(b.owned).reduce((n, k) => n + k!, 0)).toBe(2);
   });
   it('a level gives at least what a new player of that level has', () => {
     expect(fromOld(9, {}, 0).owed).toEqual(atLevel(newBook(), 1, 9).owed);

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore.jsx';
+import { choicesNow } from '../../powers/book.ts';
 import { SPELL as SPELL_OF } from '../../powers/elements.ts';
 import { ELEMENTS, ELEMENT_LOOK } from '../powers/roster.ts';
 import { applyPanelWrites, panelWrites } from '../panelGroups.ts';
@@ -64,7 +65,7 @@ function EmberFire() {
 /** The elements on a keyboard: each with its key, the one in hand bright, dark while the mana is short for it. A choice of three that waits stands
  *  beside them with the key that opens it, and the full fire's key beside the fire. */
 export const Elements = React.memo(function Elements({ keys }: { keys: boolean }) {
-  const { open, owed, heart } = useGameStore(useShallow((s) => ({ open: s.runeBook.open, owed: s.runeBook.owed.length, heart: s.runeBook.heart })));
+  const { open, owed, heart } = useGameStore(useShallow((s) => ({ open: s.runeBook.open, owed: choicesNow(s.runeBook, s.level), heart: s.runeBook.heart })));
   const inHand = useGameStore((s) => s.activeSpell);
   const short = useGameStore((s) => ELEMENTS.filter((e) => (s.mana || 0) < SPELL_COST[e]).join());
   const full = useGameStore((s) => (s.ember || 0) >= EMBER_MAX && !s.beastFormActive);
