@@ -27,6 +27,7 @@ import { isBloodRank } from '../game/eliteRank.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { simStream } from '../game/simRandom.ts';
 import { net } from '../net/role.ts';
+import { fightLine } from '../audio/fightLine.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';
 import { pressPoise } from '../game/poise.ts';
 import { HITSTOP } from '../game/trauma.ts';
@@ -93,7 +94,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
       if (GameMethods.spawnDeathFx) {
         GameMethods.spawnDeathFx([entity.position.x, entity.position.y, entity.position.z], deathPos.y, db.color);
       }
-      const purse = isPlayerSource(source) && !blood ? Math.round(killCoins(entity.type, entity.elite) * (entity.mission === 'rift' ? 0.4 : 1)) : 0; // up there they come by the dozen
+      const purse = isPlayerSource(source) && !blood ? Math.round(killCoins(entity.type, entity.elite) * (entity.mission === 'rift' ? 0.25 : 1)) : 0; // up there they come by the dozen
       if (purse > 0) {
         store.addCoins(purse);
         store.playSpatialSound?.('coin', [entity.position.x, entity.position.y, entity.position.z], 1, 14);
@@ -181,7 +182,9 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
       }
 
       // Phase 11: Spatial Hit Sound
-      if (store.playSpatialSound) {
+      if (type === 'physical' && !broken && isDirectPlayerHit(source) && fightLine.hear) {
+        fightLine.hear.strikes(entity.type, [entity.position.x, entity.position.y + 0.8, entity.position.z], entity.health <= damage);
+      } else if (store.playSpatialSound) {
         store.playSpatialSound(broken ? 'freezeShatter' : hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
       } else {
         playHit();
@@ -206,7 +209,8 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
         if (reels) {
           const at: Triple = [entity.position.x, entity.position.y + 0.6, entity.position.z];
           store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
-          store.playSpatialSound?.(reels === 'counter' ? 'parry' : 'slam', at, reels === 'counter' ? 1.1 : 1.5, 20);
+          if (reels !== 'counter' && fightLine.hear) fightLine.hear.stagger(at);
+          else store.playSpatialSound?.(reels === 'counter' ? 'parry' : 'slam', at, reels === 'counter' ? 1.1 : 1.5, 20);
           if (reels === 'counter' && performance.now() - counterSaidAt.current > 300) {
             counterSaidAt.current = performance.now();
             setDamageNumbers((nums) => [...nums, { id: damageId.current++, damage: 0, isCounter: true, position: at }]);

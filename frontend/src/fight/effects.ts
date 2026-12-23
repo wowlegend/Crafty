@@ -1,0 +1,297 @@
+// effects.ts: what a blow leaves in the air: the blade's trail, the cut's flash where it bit, sparks off steel, chaff and dust off a husk,
+// the star of a parry. Everything is a few hundred quads in two draws, turned to the eye here, so it costs the same on either renderer.
+// It runs on the world's clock while the two who met are held: the light flies on over the stopped blades.
+import * as THREE from 'three';
+import { edgeAt } from './contact.ts';
+import { readOne } from './track.ts';
+import type { Fighter } from './fighter.ts';
+import type { Landed } from './strike.ts';
+import type { Material, Move, Vec3 } from './types.ts';
+
+// ---- The pictures: four cells of one sheet, painted here so nothing is fetched for them.
+const CELL = 64;
+const GLOW = 0, LENS = 1, STAR = 2, RING = 3; // the sheet of lights
+const PUFF = 0, PUFF2 = 1, STRAW = 2, SHRED = 3; // the sheet of things
+function sheet(paint: (cell: number, x: number, y: number) => number) {
+  const px = new Uint8Array(CELL * 4 * CELL * 4);
+  for (let c = 0; c < 4; c++) for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) {
+    const o = (j * CELL * 4 + c * CELL + i) * 4;
+    px[o] = px[o + 1] = px[o + 2] = 255;
+    px[o + 3] = 255 * Math.min(1, Math.max(0, paint(c, ((i + 0.5) / CELL) * 2 - 1, ((j + 0.5) / CELL) * 2 - 1)));
+  }
+  const t = new THREE.DataTexture(px, CELL * 4, CELL, THREE.RGBAFormat);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+const noise = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+const smooth = (x: number, y: number) => {
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+  return (noise(i, j) * (1 - a) + noise(i + 1, j) * a) * (1 - b) + (noise(i, j + 1) * (1 - a) + noise(i + 1, j + 1) * a) * b;
+};
+const lights = () => sheet((c, x, y) => {
+  const r = Math.hypot(x, y), edge = Math.max(0, 1 - r);
+  if (c === GLOW) return edge ** 2.2;
+  if (c === LENS) { const w = Math.max(0, 1 - x * x) ** 1.6; return w <= 0 ? 0 : Math.max(0, 1 - Math.abs(y) / (0.36 * w + 0.02)) ** 1.4; }
+  if (c === STAR) {
+    const ray = (a: number, sharp: number) => { const u = x * Math.cos(a) + y * Math.sin(a), v = -x * Math.sin(a) + y * Math.cos(a); return Math.max(0, 1 - Math.abs(u)) ** 1.5 * Math.exp(-Math.abs(v) * sharp); };
+    return ray(0.3, 34) + ray(0.3 + Math.PI / 2, 34) + 0.6 * ray(1.1, 48) + 0.6 * ray(1.1 + Math.PI / 2, 48) + edge ** 5;
+  }
+  return Math.exp(-(((r - 0.8) / 0.07) ** 2)) * (1 - Math.max(0, r - 0.92) * 12);
+});
+const things = () => sheet((c, x, y) => {
+  const r = Math.hypot(x, y);
+  if (c === PUFF || c === PUFF2) { const k = c * 9.3, n = smooth(x * 2.2 + k + 5, y * 2.2 + 5) * 0.6 + smooth(x * 5 + k + 9, y * 5 + 3) * 0.4; return Math.max(0, 1 - r) ** 0.8 * Math.max(0, n * 1.7 - 0.25 - r * 0.35); }
+  if (c === STRAW) return Math.abs(y) < 0.16 * (1 - 0.5 * Math.abs(x)) && Math.abs(x) < 0.94 ? 1 : 0;
+  return Math.abs(y + 0.18 * Math.sin(x * 5)) < 0.5 * (1 - x * x) + 0.12 * noise(Math.floor(x * 6), 3) && Math.abs(x) < 0.9 ? 1 : 0;
+});
+
+/** One draw of many quads, laid out again each frame. */
+class Quads {
+  readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private pos: Float32Array; private col: Float32Array; private uv: Float32Array;
+  private n = 0;
+  private readonly most: number;
+  constructor(most: number, map: THREE.Texture, additive: boolean) {
+    this.most = most;
+    this.pos = new Float32Array(most * 12); this.col = new Float32Array(most * 16); this.uv = new Float32Array(most * 8);
+    const g = new THREE.BufferGeometry(), index = new Uint16Array(most * 6);
+    for (let i = 0; i < most; i++) index.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6);
+    for (const [name, a, size] of [['position', this.pos, 3], ['color', this.col, 4], ['uv', this.uv, 2]] as const) g.setAttribute(name, new THREE.BufferAttribute(a, size));
+    g.setIndex(new THREE.BufferAttribute(index, 1));
+    g.setDrawRange(0, 0);
+    const material = new THREE.MeshBasicMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false });
+    this.mesh = new THREE.Mesh(g, material);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = additive ? 12 : 11;
+  }
+  clear() { this.n = 0; }
+  /** A quad about (x, y, z) with half sides `a` and `b`. */
+  add(x: number, y: number, z: number, a: THREE.Vector3, b: THREE.Vector3, cell: number, r: number, g: number, bl: number, alpha: number) {
+    if (this.n >= this.most) return;
+    const i = this.n++, { pos, col, uv } = this;
+    for (let k = 0; k < 4; k++) {
+      const s = k & 1 ? 1 : -1, t = k & 2 ? 1 : -1, p = i * 12 + k * 3, c = i * 16 + k * 4, u = i * 8 + k * 2;
+      pos[p] = x + a.x * s + b.x * t; pos[p + 1] = y + a.y * s + b.y * t; pos[p + 2] = z + a.z * s + b.z * t;
+      col[c] = r; col[c + 1] = g; col[c + 2] = bl; col[c + 3] = alpha;
+      uv[u] = (cell + 0.5 + s * 0.49) / 4; uv[u + 1] = 0.5 + t * 0.49;
+    }
+  }
+  done() {
+    const g = this.mesh.geometry;
+    g.setDrawRange(0, this.n * 6);
+    for (const name of ['position', 'color', 'uv']) (g.getAttribute(name) as THREE.BufferAttribute).needsUpdate = true;
+    this.mesh.visible = this.n > 0;
+  }
+}
+
+interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; cell: number; r: number; g: number; b: number; a: number; drag: number; fall: number; spin: number; turn: number; tilt: number; kind: 'spark' | 'puff' | 'bit' }
+interface Flash { x: number; y: number; z: number; a: THREE.Vector3; cell: number; age: number; life: number; size: number; wide: number; r: number; g: number; b: number; face: boolean }
+
+const COLOURS: Record<Material, { bits: number[]; dust: number; sparks: number; cells: number[] }> = {
+  hide: { bits: [0xc9b27a, 0x8a7a4c, 0x7d3626, 0x5c6b3a], dust: 0xb9a888, sparks: 0.25, cells: [STRAW, STRAW, SHRED, SHRED] },
+  flesh: { bits: [0xd8c8a8, 0x9a8468], dust: 0xcbbda4, sparks: 0.2, cells: [SHRED, STRAW] },
+  bone: { bits: [0xefe6cf, 0xd6c9a8, 0xbfae8a], dust: 0xe6dcc4, sparks: 0.6, cells: [SHRED, STRAW] },
+  bark: { bits: [0x6b4a32, 0x94683f, 0x5a7a2a], dust: 0x9a8a6a, sparks: 0.2, cells: [STRAW, SHRED] },
+  chitin: { bits: [0x3d3346, 0x6a5a7a, 0x22202a], dust: 0x8f8a96, sparks: 0.5, cells: [SHRED] },
+  stone: { bits: [0xbfb19a, 0x857b6e, 0xecdcbc], dust: 0xcfc4b0, sparks: 1.5, cells: [SHRED] },
+  metal: { bits: [0xa9b0b5], dust: 0xc8ccd0, sparks: 2, cells: [SHRED] },
+  ember: { bits: [0x3a2a26, 0x5b2a1c], dust: 0x6a5a52, sparks: 1.3, cells: [SHRED] },
+  ice: { bits: [0xe6f6ff, 0xbfe6ff], dust: 0xe8f6ff, sparks: 0.5, cells: [SHRED] },
+  spirit: { bits: [0xb9a8ff, 0x8d7dd0], dust: 0xc8c0f0, sparks: 0.3, cells: [SHRED] },
+};
+const _c = new THREE.Color();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _v = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3();
+
+/** How much light there is for what gives none of its own: dust at night is dark. */
+export interface Lit { level: number }
+
+export class Effects {
+  readonly group = new THREE.Group();
+  private light = new Quads(700, lights(), true);
+  private thing = new Quads(420, things(), false);
+  private bits: Bit[] = [];
+  private flashes: Flash[] = [];
+  private trails = new Map<Fighter, Trail>();
+  readonly lamp = new THREE.PointLight('#fff1dc', 0, 5, 1.8);
+  lit: Lit = { level: 1 };
+  private random: () => number;
+
+  constructor(random: () => number = Math.random) {
+    this.random = random;
+    this.group.name = 'fight-effects';
+    this.group.add(this.thing.mesh, this.light.mesh, this.lamp);
+  }
+
+  /** The trail of `f`'s weapon, from now on. `colour`: what the blade leaves. */
+  trailOf(f: Fighter, colour: THREE.ColorRepresentation = '#dfe9ff') {
+    const t = new Trail(colour);
+    this.trails.set(f, t);
+    this.group.add(t.mesh);
+  }
+
+  private spark(at: Vec3, dir: Vec3, speed: number, spread: number, n: number, warm: boolean) {
+    const R = this.random;
+    for (let i = 0; i < n; i++) {
+      const v = speed * (0.35 + R() * 0.95), hot = 0.5 + R();
+      this.bits.push({ x: at.x, y: at.y, z: at.z, vx: dir.x * v + (R() - 0.5) * spread, vy: dir.y * v + (R() - 0.2) * spread, vz: dir.z * v + (R() - 0.5) * spread, age: 0, life: 0.16 + R() * 0.34, size: 0.006 + R() * 0.008, cell: GLOW,
+        r: 2.6 * hot, g: (warm ? 1.7 : 2.4) * hot, b: (warm ? 0.8 : 2.9) * hot, a: 1, drag: 2.2, fall: 13, spin: 0, turn: 0, tilt: 0, kind: 'spark' });
+    }
+  }
+  private puff(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, colour: number, a: number, life = 0.7) {
+    const R = this.random;
+    _c.setHex(colour);
+    this.bits.push({ x, y, z, vx, vy, vz, age: 0, life: life * (0.7 + R() * 0.6), size, cell: R() < 0.5 ? PUFF : PUFF2, r: _c.r, g: _c.g, b: _c.b, a, drag: 4.5, fall: -0.25, spin: (R() - 0.5) * 1.4, turn: R() * 6.3, tilt: 0, kind: 'puff' });
+  }
+  /** Dust off the ground at (x, y, z), thrown outward. */
+  dust(x: number, y: number, z: number, size: number, n = 8, colour = 0xb8a67e) {
+    const R = this.random;
+    for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + R() * 0.5, v = size * (2 + R() * 1.6); this.puff(x + Math.cos(a) * 0.15, y + 0.06, z + Math.sin(a) * 0.15, Math.cos(a) * v, 0.5 + R() * 0.5, Math.sin(a) * v, size * (0.32 + R() * 0.2), colour, 0.5, 0.75); }
+  }
+
+  /** A blow landed: what it shows. */
+  landed(l: Landed) {
+    const R = this.random, { at, dir, force } = l.blow, k = COLOURS[l.to.material];
+    const f = 0.7 + force * 0.24, claw = l.blow.kind === 'claw';
+    if (l.answer === 'dodged') {
+      this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: RING, age: 0, life: 0.34, size: 1.1, wide: 1, r: 0.55, g: 0.95, b: 0.85, face: true });
+      return;
+    }
+    if (l.answer === 'parried' || l.answer === 'guarded') {
+      const big = l.answer === 'parried' ? 1 : 0.5;
+      this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: STAR, age: 0, life: 0.2 * (0.6 + big * 0.5), size: 0.95 * big, wide: 1, r: 3.2, g: 3.7, b: 4.4, face: true });
+      this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: GLOW, age: 0, life: 0.13, size: 0.7 * big, wide: 1, r: 1.5, g: 1.8, b: 2.3, face: true });
+      if (big === 1) this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: RING, age: 0, life: 0.26, size: 1.25, wide: 1, r: 0.9, g: 1.2, b: 1.6, face: true });
+      this.spark(at, { x: -dir.x * 0.4, y: 0.5, z: -dir.z * 0.4 }, 6 * big + 1, 7, Math.round(34 * big), false);
+      this.lamp.color.set('#cfe8ff'); this.lamp.position.set(at.x, at.y + 0.2, at.z); this.lamp.intensity = 15 * big;
+      return;
+    }
+    // The cut itself: a line of light through the body the way the edge went, gone before the eye can hold it.
+    if (l.blow.kind !== 'blunt') {
+      this.flashes.push({ ...at, a: new THREE.Vector3(dir.x, dir.y, dir.z), cell: LENS, age: 0, life: 0.1 + force * 0.018, size: 0.46 * f, wide: 0.2, r: 3.6, g: claw ? 1.5 : 3.1, b: claw ? 1.1 : 2.5, face: false });
+      this.flashes.push({ ...at, a: new THREE.Vector3(dir.x, dir.y, dir.z), cell: LENS, age: 0, life: 0.16 + force * 0.02, size: 0.64 * f, wide: 0.09, r: 1.4, g: claw ? 0.35 : 0.85, b: claw ? 0.25 : 0.4, face: false });
+    }
+    this.flashes.push({ ...at, a: _v.set(1, 0, 0).clone(), cell: GLOW, age: 0, life: 0.09, size: 0.34 * f, wide: 1, r: 2.2, g: 1.7, b: 1.1, face: true });
+    this.spark(at, dir, 5 + force, 3.4, Math.round((5 + force * 4) * k.sparks), true);
+    const n = Math.round(7 + force * 5);
+    for (let i = 0; i < n; i++) {
+      const j = Math.floor(R() * k.bits.length), v = (2 + force * 0.7) * (0.3 + R());
+      _c.setHex(k.bits[j]);
+      this.bits.push({ x: at.x + (R() - 0.5) * 0.16, y: at.y + (R() - 0.5) * 0.2, z: at.z + (R() - 0.5) * 0.16, vx: dir.x * v + (R() - 0.5) * 2.4, vy: dir.y * v * 0.5 + 0.8 + R() * 2.2, vz: dir.z * v + (R() - 0.5) * 2.4, age: 0, life: 0.55 + R() * 0.6, size: 0.022 + R() * 0.03, cell: k.cells[j % k.cells.length],
+        r: _c.r, g: _c.g, b: _c.b, a: 1, drag: 2.6, fall: 6.5, spin: (R() - 0.5) * 26, turn: R() * 6.3, tilt: R() * 6.3, kind: 'bit' });
+    }
+    for (let i = 0; i < 2 + force; i++) this.puff(at.x, at.y, at.z, dir.x * (1.2 + R() * 1.8) + (R() - 0.5), 0.3 + R() * 0.5, dir.z * (1.2 + R() * 1.8) + (R() - 0.5), 0.1 + R() * 0.09 * f, k.dust, 0.42, 0.6);
+    this.lamp.color.set('#ffdcb0'); this.lamp.position.set(at.x, at.y + 0.1, at.z); this.lamp.intensity = 3 + force * 2.2;
+  }
+
+  private readonly warned = new WeakMap<Fighter, Move>();
+  /** A blow is coming: what will land it glints, coral, this long before it can. A guard raised at the glint is in time. */
+  warn(f: Fighter) {
+    const m = f.move, from = m?.live[0]?.[0] ?? 0, ahead = m?.tell === 'heavy' ? 420 : 300;
+    if (!m || f.ms >= from || f.ms < from - ahead || this.warned.get(f) === m) { if (!m || f.ms > from) this.warned.delete(f); return; }
+    this.warned.set(f, m);
+    edgeAt(m.path, m.edge, f.ms, f, _e);
+    const big = m.tell === 'heavy' ? 1.4 : 1, at = { x: _e[3], y: _e[4], z: _e[5] };
+    this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: STAR, age: 0, life: 0.24 * big, size: 0.5 * big, wide: 1, r: 4.2, g: 1.25, b: 0.95, face: true });
+    this.flashes.push({ ...at, a: new THREE.Vector3(1, 0, 0), cell: GLOW, age: 0, life: 0.26 * big, size: 0.3 * big, wide: 1, r: 2.6, g: 0.6, b: 0.4, face: true });
+  }
+
+  update(dt: number, camera: THREE.Camera, floorAt: (x: number, z: number) => number) {
+    const { light, thing } = this, day = this.lit.level;
+    light.clear(); thing.clear();
+    camera.matrixWorld.extractBasis(_r, _u, _f);
+    this.lamp.intensity *= Math.exp(-dt * 17);
+    if (this.lamp.intensity < 0.05) this.lamp.intensity = 0;
+    for (let i = this.flashes.length - 1; i >= 0; i--) {
+      const s = this.flashes[i];
+      const t = s.age / s.life;
+      if (t >= 1) { this.flashes.splice(i, 1); continue; }
+      const grow = s.cell === RING ? 0.25 + 0.75 * (1 - (1 - t) ** 3) : Math.min(1, 0.45 + t * 3.2), fade = (1 - t) ** (s.cell === LENS ? 1.1 : 1.7);
+      // One that goes off in front of the eye is no bigger to it than one across the room.
+      const near = Math.min(1, Math.max(0.3, camera.getWorldPosition(_f).distanceTo(_v.set(s.x, s.y, s.z)) / 2.6));
+      if (s.face) { _a.copy(_r).multiplyScalar(s.size * grow * near); _b.copy(_u).multiplyScalar(s.size * grow * near); } else {
+        // Along the cut, its width across the eye's line; it draws itself out the way the blade went.
+        _a.copy(s.a).normalize();
+        _b.crossVectors(_a, _v.set(s.x, s.y, s.z).sub(camera.getWorldPosition(_f))).normalize().multiplyScalar(s.size * s.wide * (1 - t * 0.6) * 2.6);
+        _a.multiplyScalar(s.size * (0.55 + grow));
+      }
+      const o = s.face ? 0 : (grow - 0.6) * s.size * 0.5;
+      _v.copy(s.a).multiplyScalar(o);
+      light.add(s.x + _v.x, s.y + _v.y, s.z + _v.z, _a, _b, s.cell, s.r, s.g, s.b, fade * (0.55 + 0.45 * near));
+      s.age += dt;
+    }
+    camera.matrixWorld.extractBasis(_r, _u, _f);
+    for (let i = this.bits.length - 1; i >= 0; i--) {
+      const p = this.bits[i];
+      p.age += dt;
+      const t = p.age / p.life;
+      if (t >= 1) { this.bits[i] = this.bits[this.bits.length - 1]; this.bits.pop(); continue; }
+      const drag = Math.exp(-p.drag * dt);
+      p.vx *= drag; p.vy = p.vy * drag - p.fall * dt; p.vz *= drag;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.kind !== 'puff') { const f = floorAt(p.x, p.z) + 0.015; if (p.y < f) { p.y = f; p.vy *= -0.3; p.vx *= 0.55; p.vz *= 0.55; p.spin *= 0.3; } }
+      p.turn += p.spin * dt;
+      if (p.kind === 'spark') {
+        const v = Math.hypot(p.vx, p.vy, p.vz) || 1, len = p.size + Math.min(0.22, v * 0.016);
+        _a.set(p.vx / v, p.vy / v, p.vz / v);
+        _b.crossVectors(_a, _v.set(p.x, p.y, p.z).sub(camera.getWorldPosition(_f))).normalize().multiplyScalar(p.size * 1.6);
+        light.add(p.x, p.y, p.z, _a.multiplyScalar(len), _b, GLOW, p.r, p.g * (1 - t * 0.45), p.b * (1 - t * 0.7), (1 - t) ** 0.7);
+      } else {
+        const c = Math.cos(p.turn), s = Math.sin(p.turn), size = p.kind === 'puff' ? p.size * (0.7 + 2.1 * Math.sqrt(t)) : p.size, flat = p.kind === 'bit' ? Math.abs(Math.cos(p.tilt + p.turn * 0.7)) * 0.8 + 0.2 : 1;
+        _a.copy(_r).multiplyScalar(c * size).addScaledVector(_u, s * size);
+        _b.copy(_r).multiplyScalar(-s * size * flat).addScaledVector(_u, c * size * flat);
+        thing.add(p.x, p.y, p.z, _a, _b, p.cell, p.r * day, p.g * day, p.b * day, p.kind === 'puff' ? p.a * (1 - t) ** 1.3 * Math.min(1, t * 9 + 0.25) : Math.min(1, (1 - t) * 4));
+      }
+    }
+    light.done(); thing.done();
+    for (const [f, t] of this.trails) t.update(f, dt);
+  }
+}
+
+const N = 30;
+const _w = [0, 0, 0, 0, 0, 0], _e = [0, 0, 0, 0, 0, 0];
+/** The air the edge has just gone through, for a few hundredths of a second: brightest at the point and where the blade is now. */
+class Trail {
+  readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private colour: THREE.Color;
+  private fade = 0;
+  constructor(colour: THREE.ColorRepresentation) {
+    this.colour = new THREE.Color(colour);
+    const g = new THREE.BufferGeometry(), index: number[] = [];
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 9), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 12), 4));
+    for (let i = 0; i < N - 1; i++) for (const k of [0, 1]) { const p = i * 3 + k; index.push(p, p + 3, p + 1, p + 1, p + 3, p + 4); }
+    g.setIndex(index);
+    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 10;
+    this.mesh.visible = false;
+  }
+  update(f: Fighter, dt: number) {
+    const m = f.move, live = m?.live.find(([a, b]) => f.ms >= a - 10 && f.ms < b + 90);
+    this.fade = live ? 1 : this.fade * Math.exp(-dt * 26);
+    if (!m || !live || m.blow.kind === 'blunt' && m.edge[1] < 0.3) { if (this.fade < 0.02) this.mesh.visible = false; else this.dim(Math.exp(-dt * 26)); return; }
+    this.mesh.visible = true;
+    const pos = this.mesh.geometry.getAttribute('position') as THREE.BufferAttribute, col = this.mesh.geometry.getAttribute('color') as THREE.BufferAttribute;
+    // It thins out once the edge has gone by.
+    const past = Math.max(0, f.ms - live[1]) / 90, span = 78 * (1 - past * 0.55), start = live[0] - 12, here = readOne(m.step, f.ms);
+    const s = Math.sin(f.yaw), c = Math.cos(f.yaw);
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1), ms = Math.max(start, Math.min(f.ms, live[1] + 30) - span * u), back = readOne(m.step, ms) - here;
+      edgeAt(m.path, m.edge, ms, f, _w);
+      const x = s * back, z = c * back, w = (1 - u) ** 2.2 * (1 - past) * Math.min(1, (f.ms - start) / 30);
+      for (let k = 0; k < 3; k++) {
+        const v = k / 2, p = i * 9 + k * 3, q = i * 12 + k * 4, a = v * v;
+        pos.array[p] = _w[0] + (_w[3] - _w[0]) * v + x; pos.array[p + 1] = _w[1] + (_w[4] - _w[1]) * v; pos.array[p + 2] = _w[2] + (_w[5] - _w[2]) * v + z;
+        const hot = 1 + 1.1 * w * a;
+        col.array[q] = this.colour.r * hot; col.array[q + 1] = this.colour.g * hot; col.array[q + 2] = this.colour.b * hot; col.array[q + 3] = w * (0.04 + 0.56 * a);
+      }
+    }
+    pos.needsUpdate = col.needsUpdate = true;
+  }
+  private dim(k: number) {
+    const col = this.mesh.geometry.getAttribute('color') as THREE.BufferAttribute;
+    for (let i = 3; i < col.array.length; i += 4) col.array[i] *= k;
+    col.needsUpdate = true;
+  }
+}

@@ -31,7 +31,6 @@ import { wayToFire } from '../world/villageWays.js';
 import { simStream } from '../game/simRandom.ts';
 import { leadsWorld, net } from '../net/role.ts';
 import { players as everyone } from '../net/players.ts';
-import { registerTestHook } from '../devtest/testBridge.js';
 
 /** Members placed a second, across every wave (the spawner's own refill rate). */
 export const PLACE_PER_TICK = 3;
@@ -379,10 +378,6 @@ export function createSiegeDirector(deps: SiegeDeps) {
       }
       return n;
     },
-    /** The next wave comes on the next tick, for a test that cannot fight its way there. */
-    hurry() {
-      if (pace) pace = { ...pace, at: -Infinity };
-    },
     /** @internal the plan in force, for tests. */
     get plan() { return plan; },
   };
@@ -416,7 +411,6 @@ export function startSiegeDirector() {
       s.addNotification?.(LEND_NOTICE, 'success');
     },
   });
-  registerTestHook('hurryWave', () => director.hurry());
   const offs = [
     on(EVENTS.nightfall, (night) => { if (leadsWorld()) director.nightfall(night); }),
     on(EVENTS.dawn, () => { if (leadsWorld()) director.dawn(); }),
