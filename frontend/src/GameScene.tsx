@@ -39,6 +39,7 @@ import { ChainDrawsAlone, NodePostFxSlot, PostFxSlot } from './render/postFxSlot
 import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
+import { leftTier } from './render/deviceTier.ts';
 import { createGovernor, governorDecline, governorIncline, governorSamples, governorWarm, renderDistanceFor } from './render/tierGovernor.js';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { holdLean } from './devtest/leanScene.ts';
@@ -151,7 +152,8 @@ export const GameScene = React.memo(function GameSceneRender({
     const now = performance.now();
     const next = kind === 'decline'
       ? governorDecline(governor, st.qualityTier, now)
-      : governorIncline(governor, st.qualityTier, now);
+      : governorIncline(governor, st.qualityTier, now, st.qualityCeiling);
+    if (next && kind === 'decline') leftTier(st.qualityTier);
     if (next) st.setQualityTier(next);
     return next;
   }).current;

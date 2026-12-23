@@ -57,11 +57,13 @@ export function governorDecline(g: Governor, cur: Tier, now: number): Tier | nul
   return next;
 }
 
-/** An incline decision. Returns the tier to step to, or null when settled, at the ceiling, or the target is blocked. */
-export function governorIncline(g: Governor, cur: Tier, now: number): Tier | null {
-  if (g.settled) return null;
+/** An incline decision. Returns the tier to step to, or null when settled, at the `ceiling` (the tier this device's card was
+ *  measured to hold with room to spare: a steady frame rate cannot tell a card at half its power from one flat out), or the
+ *  target is blocked. */
+export function governorIncline(g: Governor, cur: Tier, now: number, ceiling: Tier = 'high'): Tier | null {
+  if (g.settled || cur === ceiling) return null;
   const next = up(cur);
-  if (next === cur) return null;
+  if (next === cur || (cur === 'med' && ceiling === 'low')) return null;
   if (now < (g.blockedUntil[next] || 0)) return null;
   return next;
 }
