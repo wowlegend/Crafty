@@ -54,7 +54,7 @@ jobs:
         env:
           REF: refs/robot/${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.who }}
           HANDS: ${{ matrix.who == 'save' && 'touch' || matrix.who }}
-          LEGS: ${{ matrix.who == 'save' && 'title,death,shrine,bell,mirror,pup,tower,dragon,save and reload' || github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'robot') && 'title,first fight,first errand,mine and forge,watchtower' || '' }}
+          LEGS: ${{ matrix.who == 'save' && 'title,death,shrine,bell,mirror,pup,tower,dragon,save and reload' || github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'robot') && 'title,first fight,first errand,mine and forge,powers,watchtower' || '' }}
           SAVE: ${{ matrix.who == 'save' && 'tests/saves/2026-12-20-before-missions.json' || '' }}
         run: |
           mkdir -p robot-out

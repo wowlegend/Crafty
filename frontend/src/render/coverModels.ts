@@ -11,6 +11,7 @@
 import type { CoverName } from '../world/coverKinds.ts';
 import { LAYER } from './trees/leafLayers.ts';
 import { CARD } from './trees/growTree.ts';
+import { twigWords } from './sward/twigs.ts';
 
 const TAU = Math.PI * 2;
 /** A place, a direction or a colour in linear light. */
@@ -408,6 +409,8 @@ const broadleaf = () => both((m, near) => {
 });
 
 /** A leafy mound: a dark heart, and leafy twigs standing out of a handful of round lumps, each lit as part of the mound. */
+/** While it is a list, near leafy mounds tell their twigs to it and leave them out of their model. */
+let apart: number[] | null = null;
 function shrubbery(m: Mesh, near: boolean, seed: number, lumps: readonly { at: V3; r: number }[], twigs: number, { size = 0.34, dark = lin('#2F6A2C'), light = lin('#8FBE45'), lift = 0, layers = [LAYER.broad2] } = {}) {
   const r = dice(seed);
   const whole = lumps.reduce<V3>((a, l) => add(a, l.at, 1 / lumps.length), [0, 0, 0]);
@@ -427,6 +430,11 @@ function shrubbery(m: Mesh, near: boolean, seed: number, lumps: readonly { at: V
       if (foot[1] + way[1] * long < 0.06 || lumps.some((o) => o !== l && len(sub(add(foot, way, long * 0.6), o.at)) < o.r * 0.7)) continue;
       const right = unit(cross(way, add(UP, r.way(), 0.9))), face = cross(right, way);
       const shade = clamp01(0.55 * smooth(0, top, foot[1]) + 0.3 * Math.max(0, d[1]) + r.in(-0.05, 0.2)), layer = r.pick(layers), first = m.count;
+      if (near && apart) {
+        const p = add(foot, way, long * 0.6);
+        twigWords(apart, { at: foot, stem: way, face, size: long * 1.15, bow: 0.2, col: mix3(dark, light, clamp01(shade + 0.08)), ao: clamp01(0.35 + 0.65 * smooth(0, top, p[1]) * (0.6 + 0.4 * d[1])), crown: unit(add(add(unit(sub(p, mix3(l.at, whole, 0.4))), UP, 0.25), face, 0.2)), hue: r.in(-0.6, 0.6), layer, sway: [Math.max(0, p[1] - lift) * 0.4, 0.2, 0, r()], through: 0.9 });
+        continue;
+      }
       for (const [v, half] of CARD) for (const u of [-1, 1]) {
         const p = add(add(add(foot, way, long * v), right, u * half * long), sub([0, -0.7, 0], mul(face, 0.3)), long * (0.2 * v * v + 0.12 * half));
         m.v(p, unit(add(add(unit(sub(p, mix3(l.at, whole, 0.4))), UP, 0.25), face, 0.2)), mix3(dark, light, clamp01(shade + 0.25 * v - 0.1)), 1,
@@ -759,3 +767,10 @@ const BUILDERS: Record<CoverName, () => CoverModel> = {
 export type CoverModel = ReturnType<typeof both>;
 /** The kind's model: { near, far }, each { position, normal, color, fx, index, triangles }. */
 export const coverModel = (name: CoverName) => BUILDERS[name]();
+/** The kinds that are leafy mounds. */
+export const LEAFY_KINDS: readonly CoverName[] = ['bush', 'rosebush', 'sapling'];
+/** One's near model with its leafy twigs told apart (sward/twigs.ts). */
+export function leafyModel(name: CoverName) {
+  apart = [];
+  try { return { near: BUILDERS[name]().near, twigs: new Uint32Array(apart) }; } finally { apart = null; }
+}

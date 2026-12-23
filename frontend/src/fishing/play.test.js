@@ -56,6 +56,15 @@ describe('fishing by the key and the button, as the game drives it', () => {
     play(byButton);
     expect(state().fishBook.thunderfin?.n).toBe(2);
   });
+  it('the reel clicks as line comes in, and is still while it is let go', () => {
+    const before = state().playSpatialSound, heard = [];
+    let holding = false;
+    useGameStore.setState({ playSpatialSound: (voice) => { if (voice === 'reelClick') heard.push(holding); } });
+    play({ down: () => { holding = true; byButton.down(); }, up: () => { holding = false; byButton.up(); } });
+    useGameStore.setState({ playSpatialSound: before });
+    expect(heard.length).toBeGreaterThan(20);
+    expect(heard.every(Boolean)).toBe(true);
+  });
   it('a hit while the fish is in the air does not lose it', () => {
     play({ ...byButton, each: (c) => { if (c.phase === 'land') useGameStore.setState({ isAlive: true, voidhandHeld: true }); } });
     useGameStore.setState({ voidhandHeld: false });

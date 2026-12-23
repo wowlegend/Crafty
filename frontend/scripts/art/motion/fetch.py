@@ -24,7 +24,7 @@ UP = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)  # Blender's z up to y 
 
 def used():
     cuts = [p.read_text() for p in (Path(__file__).parent / 'moves').glob('*.py')]
-    return sorted({m[1] for text in cuts for m in re.finditer(r"Cut\('\w+', '(\w+)'", text)})
+    return sorted({m[1] for text in cuts for m in re.finditer(r"(?:Cut|gait)\('\w+', '([\w.]+)'", text)})
 
 
 def unit(M):

@@ -88,9 +88,14 @@ async function main() {
     await page.addInitScript(code);
     const save = arg('save');
     if (save) {
-      // A save is one world in the browser's own storage, as the game keeps them (src/game/worldSaves.js).
-      const world = JSON.parse(readFileSync(resolve(ROOT, save), 'utf8'));
-      await page.addInitScript((w) => { if (!localStorage.getItem('robot-save')) { localStorage.setItem('robot-save', '1'); for (const [k, v] of Object.entries(w.storage ?? w)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } }, world);
+      // A save is one world in the browser's own storage, as the game keeps them (src/game/worldSaves.ts).
+      const { id, name, created_at, is_owner, saved_at, ...data } = JSON.parse(readFileSync(resolve(ROOT, save), 'utf8'));
+      await page.addInitScript(({ id, entry, data }) => {
+        if (localStorage.getItem('robot-save')) return;
+        for (const [k, v] of Object.entries({ 'robot-save': 1, crafty_world_saves: [entry], [`crafty_world_save_${id}`]: data })) localStorage.setItem(k, JSON.stringify(v));
+        localStorage.setItem('crafty_active_world', id);
+      }, { id, entry: { id, name, created_at, is_owner, saved_at }, data });
+      results.kept = data.progression;
     }
     const open = async () => {
       await page.waitForFunction(() => window.useGameStore?.getState().isSpawnChunkLoaded && window.useGameStore.getState().playerRigidBodyRef?.current, null, { timeout: 90000, polling: 250 });
@@ -120,7 +125,7 @@ async function main() {
       r.error = !offered ? 'the title does not offer Continue after a reload' : !played.ok ? played.error : lost.join('; ') || null;
       return { ...r, ok: !r.error, out: { moved: +moved.toFixed(1) }, game: 20 + (played?.game ?? 0), real: (Date.now() - t0) / 1000 };
     };
-    const start = `${server.url}/?renderer=webgl&seed=${seed}`;
+    const start = `${server.url}/?renderer=webgl${save ? '' : `&seed=${seed}`}`;
     // After a leg that stopped, the next begins where the last good one ended: the save of that moment, opened again.
     let good = null;
     const keepGood = async () => { good = await page.evaluate(async () => { await window.__robot.wait(10); return Object.entries({ ...localStorage }); }); };
@@ -133,6 +138,7 @@ async function main() {
     };
     await page.goto(start, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await open();
+    if (save && !await page.evaluate((was) => !!document.querySelector('[data-testid="title-continue"]') && window.useGameStore.getState().level >= was.level, results.kept)) throw new Error('the title does not go on with the save it was given');
     const all = await page.evaluate(() => window.__robot.legs);
     const want = arg('legs')?.split(',').map((s) => s.trim());
     const legs = want ? want.map((n) => all.find((l) => l.name === n) ?? { name: n, missing: true }) : all;

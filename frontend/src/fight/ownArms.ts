@@ -27,10 +27,11 @@ export class OwnArms {
 
   /** Only the triangles of the arms, out of the body's own `geometry`. */
   static only(mesh: THREE.SkinnedMesh, geometry: THREE.BufferGeometry): THREE.BufferGeometry {
-    const own = new Set(mesh.skeleton.bones.map((b, i) => (/^(arm|fore|hand|grip|fing)/.test(b.name) ? i : -1)));
+    const own = new Set(mesh.skeleton.bones.map((b, i) => (/^(arm|fore|hand|grip|fing|thumb)/.test(b.name) ? i : -1)));
     const bones = geometry.getAttribute('skinIndex'), weights = geometry.getAttribute('skinWeight'), index = geometry.index!, keep: number[] = [];
     const mine = (v: number) => { let w = 0; for (let k = 0; k < 4; k++) if (own.has(bones.getComponent(v, k))) w += weights.getComponent(v, k); return w > 0.6; };
-    for (let i = 0; i < index.count; i += 3) { const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2); if (mine(a) && mine(b) && mine(c)) keep.push(a, b, c); }
+    const { near } = geometry.userData.ranges;
+    for (let i = near[0]; i < near[0] + near[1]; i += 3) { const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2); if (mine(a) && mine(b) && mine(c)) keep.push(a, b, c); }
     const out = geometry.clone();
     out.setIndex(keep);
     return out;

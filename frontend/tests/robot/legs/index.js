@@ -2,7 +2,7 @@
 // time), play(player, see) }; it throws, through player.fail, at the first thing a player could not get past. A mission's leg
 // is tests/robot/missions/<id>.js and a line here.
 import { title, firstFight, firstErrand, mineAndForge, nightAtHearth, glide } from './opening.js';
-import { death, dragon, shrine } from './world.js';
+import { death, dragon, powers, shrine } from './world.js';
 import { bell } from '../missions/bell.js';
 import { mirror } from '../missions/mirror.js';
 import { pup } from '../missions/pup.js';
@@ -13,6 +13,7 @@ export const LEGS = [
   firstFight,
   firstErrand,
   mineAndForge,
+  powers,
   glide,
   nightAtHearth('first night', 'dawn'),
   { name: 'save and reload', does: 'the page is closed and opened again, and the title goes on with the same world', reload: true, limit: 120 },
