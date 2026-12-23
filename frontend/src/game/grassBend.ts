@@ -24,15 +24,18 @@ export const BEND_SLOTS = 8;
 /** Sentinel the shader tests with `pos.y > 9990.0` to skip an unused slot. */
 export const INACTIVE = 9999;
 
+type Row = readonly [x: number, y: number, z: number];
+type AnyPoint = Point | Row;
+const isRow = (p: AnyPoint): p is Row => Array.isArray(p);
+
 /**
  * Read an {x,y,z} out of either supported position shape.
  * Returns null for anything that would produce a non-finite component, so a malformed entity is
  * DROPPED rather than being written as NaN — the failure mode that made this silent before.
  */
-type AnyPoint = Point | readonly [x: number, y: number, z: number];
 export function readPosition(p: AnyPoint | null | undefined): Point | null {
   if (!p) return null;
-  const [x, y, z] = 'x' in p ? [p.x, p.y, p.z] : p;
+  const [x, y, z] = isRow(p) ? p : [p.x, p.y, p.z];
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
   return { x, y, z };
 }
