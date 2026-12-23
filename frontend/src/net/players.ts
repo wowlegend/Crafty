@@ -5,6 +5,7 @@
 import { playerPoint } from '../game/playerPoint.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
+import { company } from './company.ts';
 import type { PlayerId } from './messages.ts';
 
 /** Someone in this world, at eye height. Read one, never keep it: it moves. */
@@ -69,7 +70,7 @@ export function nearestPlayer(x: number, z: number): { player: Player | null; di
 }
 
 /** Whether a friend is in this world, or on their way into it. */
-export const inCompany = () => all.length > 1;
+export const inCompany = () => company.friends > 0;
 
 /** Whether any living player stands within `r` metres of (x, z). */
 export const anyPlayerWithin = (x: number, z: number, r: number) => nearestPlayer(x, z).dist <= r;
@@ -78,4 +79,5 @@ export const anyPlayerWithin = (x: number, z: number, r: number) => nearestPlaye
 export function setFriends(friends: Player[], id: PlayerId = 0) {
   selfId = id;
   all = friends.length ? [self, ...friends] : alone;
+  company.friends = friends.length;
 }

@@ -1,0 +1,94 @@
+// panels.ts: what is up over the game: every panel's flag, what an open one is about, and the title. They are all here so that one read of
+// the store answers whether anything is up (ui/panelState.ts), for the world's clock and for the hands.
+import type { EntityId } from '../ecs/entity.ts';
+import type { Line } from '../i18n/i18n.ts';
+import { invitedTo } from '../net/invited.ts';
+import type { Triple } from '../types/place.ts';
+import type { NeighbourRole } from '../world/hubLayout.ts';
+import type { Flag, SetState, Slice } from './gameState.ts';
+
+export interface PanelsFields {
+  titleNotice: Line | null;
+  /** The open chest's key in `chests`, 'x_y_z'. */
+  activeChestCoords: string | null;
+  selectedVillager: { id: EntityId; type: string; role?: NeighbourRole; npcName?: string; position: Triple } | null;
+}
+export interface PanelsTakes {
+  setActiveChestCoords: [chest: string | null];
+  setSelectedVillager: [villager: PanelsFields['selectedVillager']];
+  setShowInventory: Flag;
+  setShowQuestLog: Flag;
+  setShowCrates: [show: boolean];
+  setShowForge: Flag;
+  setShowSettings: Flag;
+  setShowBuildingTools: Flag;
+  setShowWorldManager: Flag;
+  setShowFriends: [show: boolean];
+  setShowCredits: Flag;
+  setShowPowers: Flag;
+  setShowAchievements: Flag;
+  setShowFieldGuide: Flag;
+  setShowTradingInterface: Flag;
+  setShowChestInterface: [show: boolean];
+  setShowControls: [show: boolean];
+  setShowPupName: [show: boolean];
+  setShowSeaMap: [show: boolean];
+}
+
+export const panels = (set: SetState) => ({
+  showInventory: false,
+  setShowInventory: (show) => set((state) => ({ showInventory: typeof show === 'function' ? show(state.showInventory) : show })),
+  showQuestLog: false,
+  setShowQuestLog: (show) => set((state) => ({ showQuestLog: typeof show === 'function' ? show(state.showQuestLog) : show })),
+  showCrates: false,
+  setShowCrates: (show) => set({ showCrates: !!show }),
+  // Mara's Forge (ui/panels/ForgePanel.tsx), opened by talking to her.
+  showForge: false,
+  setShowForge: (show) => set((state) => ({ showForge: typeof show === 'function' ? show(state.showForge) : show })),
+  showSettings: false,
+  setShowSettings: (show) => set((state) => ({ showSettings: typeof show === 'function' ? show(state.showSettings) : show })),
+  showBuildingTools: false,
+  setShowBuildingTools: (show) => set((state) => ({ showBuildingTools: typeof show === 'function' ? show(state.showBuildingTools) : show })),
+  showWorldManager: false,
+  setShowWorldManager: (show) => set((state) => ({ showWorldManager: typeof show === 'function' ? show(state.showWorldManager) : show })),
+  showCredits: false,
+  setShowCredits: (show) => set((state) => ({ showCredits: typeof show === 'function' ? show(state.showCredits) : show })),
+  showPowers: false,
+  setShowPowers: (show) => set((state) => ({ showPowers: typeof show === 'function' ? show(state.showPowers) : show })),
+  // The Journal's Feats and Creatures.
+  showAchievements: false,
+  setShowAchievements: (show) => set((state) => ({ showAchievements: typeof show === 'function' ? show(state.showAchievements) : show })),
+  showFieldGuide: false,
+  setShowFieldGuide: (show) => set((state) => ({ showFieldGuide: typeof show === 'function' ? show(state.showFieldGuide) : show })),
+  showControls: false,
+  setShowControls: (v) => set({ showControls: v }),
+  // The storm pup's name (ui/PupNamePanel.tsx).
+  showPupName: false,
+  setShowPupName: (show) => set({ showPupName: !!show }),
+  // The treasure map of the Three Maps (ui/SeaMapPanel.tsx).
+  showSeaMap: false,
+  setShowSeaMap: (show) => set({ showSeaMap: !!show }),
+  showFriends: false,
+  // The friends' part of the game is a download of its own: fetched when the player first asks for it, or comes by an invite.
+  withFriends: invitedTo !== null,
+  setShowFriends: (show) => set(show ? { showFriends: true, withFriends: true } : { showFriends: false }),
+  showChestInterface: false,
+  setShowChestInterface: (show) => set({ showChestInterface: show }),
+  activeChestCoords: null,
+  setActiveChestCoords: (coords) => set({ activeChestCoords: coords }),
+  showTradingInterface: false,
+  setShowTradingInterface: (show) => set((state) => ({ showTradingInterface: typeof show === 'function' ? show(state.showTradingInterface) : show })),
+  selectedVillager: null,
+  setSelectedVillager: (villager) => set({ selectedVillager: villager }),
+
+  // Whether the title is up; whether it hides the game's picture, and whether a panel does, which slow the picture down
+  // (render/canvasPace.ts). One writer for each: MenuSystem.
+  atTitle: false,
+  titleCovering: false,
+  panelCovering: false,
+  // What went wrong at the title (a refused world switch, a panel that did not load), for the title to say.
+  titleNotice: null,
+  // Set the first time the player enters play, and never unset.
+  gameStarted: false,
+  markGameStarted: () => set((state) => (state.gameStarted ? {} : { gameStarted: true })),
+}) satisfies Slice;
