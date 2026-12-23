@@ -34,8 +34,10 @@ const ROLL_MS = 250;
 const SETTLE_MS = 1000;
 /** A host that has not answered in this long is not hearing. */
 const DEAD_LINE_MS = 2000;
-/** How far behind a friend is drawn: two packets and a little, so one lost packet leaves no gap. */
+/** How far behind a friend is drawn: two packets and a little, so one lost packet leaves no gap. More on a line whose packets
+ *  come seldom or unevenly (Friend `behind`), and never more than MOST_BEHIND_MS. */
 const BEHIND_MS = 110;
+const MOST_BEHIND_MS = 900;
 /** Past the newest packet a friend runs on this long the way they were going, then stops. */
 const AHEAD_MS = 150;
 /** A packet this much later than the quickest is no jitter: the link itself has become slower. */
@@ -81,6 +83,8 @@ export interface Friend extends Player {
   // Not drawn: the packets still to be shown, how the friend's clock stands to this one, the counts last seen.
   track: Moment[];
   ahead: number;
+  /** ms behind their clock they are drawn, so that the next packet is mostly here before the last one runs out. */
+  behind: number;
   swings: number | null;
   casts: number | null;
   hurts: number | null;
@@ -113,7 +117,7 @@ function newFriend({ id, name, colour }: { id: PlayerId; name?: unknown; colour?
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, held: false, away: false,
     beast: null, weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, heavy: false, castAt: 0, hurtAt: 0,
     emote: null, seen: false,
-    track: [], ahead: Infinity, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
+    track: [], ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity,
   };
 }
 
@@ -232,6 +236,11 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     // the link itself has slowed it follows in two or three seconds; till then the friend is asked for later than has come.
     const late = now - time;
     f.ahead = late - f.ahead > SLOWER_MS ? f.ahead + (late - f.ahead) * 0.03 : Math.min(f.ahead + 0.05, late);
+    const before = f.track.at(-1);
+    if (before) {
+      const need = Math.min(now - f.ahead - before.at, MOST_BEHIND_MS);
+      f.behind += need > f.behind ? (need - f.behind) * 0.1 : (BEHIND_MS - f.behind) * 0.01;
+    }
     f.track.push({ at: time, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch });
     if (f.track.length > 24) f.track.shift();
     f.alive = !!(p.flags & P.alive);
@@ -250,12 +259,12 @@ export function createPlay({ host, id = 0, card, changed, said = () => {}, ended
     f.hurts = p.hurts;
   }
 
-  /** Put each friend where they were BEHIND_MS ago, between the two packets either side. */
+  /** Put each friend where they were `behind` ms ago, between the two packets either side. */
   function glide(now: number) {
     for (const f of friends) {
       const tr = f.track;
       if (!tr.length) continue;
-      const t = now - f.ahead - BEHIND_MS;
+      const t = now - f.ahead - f.behind;
       while (tr.length > 2 && tr[1].at <= t) tr.shift();
       const [a, b = a] = tr;
       const span = b.at - a.at;
