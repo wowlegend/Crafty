@@ -54,8 +54,8 @@ export const aheadOnScreen = (way: Vector3) => way.applyAxisAngle(UP, fightLook.
 const UP = new Vector3(0, 1, 0);
 
 interface P3 { x: number; y: number; z: number }
-/** What is asked of the world: how far a ball goes from a point one way before it meets rock, and how far off what the player aims at is. */
-export interface Room { sweep(from: P3, dir: P3, far: number): number | null; ahead(from: P3, dir: P3, far: number): number | null }
+/** What is asked of the world: how far a ball goes from a point one way before it meets rock, how far off what the player aims at is, and how high the water stands in a column. */
+export interface Room { sweep(from: P3, dir: P3, far: number): number | null; ahead(from: P3, dir: P3, far: number): number | null; face(at: P3): number | null }
 
 /** Metres back, right and over the eye's own height; how far round; degrees off the field of view; a nod down. */
 interface Stand { back: number; side: number; up: number; round: number; fov: number; nod: number }
@@ -82,6 +82,10 @@ const KITE: Stand = { back: 4.6, side: 0.2, up: 0.75, round: 0, fov: 0, nod: 0.1
 /** The end of a foe: in close and low, from the side. */
 const END: Stand = { back: 2.15, side: 1.1, up: -0.38, round: 0.85, fov: -24, nod: 0.02 };
 const SWIM: Stand = { back: 4, side: 0.3, up: 1.05, round: 0, fov: -2, nod: 0.15 };
+/** Below the face: close over the diver, so that the lens is under it too. */
+const DIVE: Stand = { back: 2.8, side: 0.4, up: 0.12, round: 0, fov: -2, nod: 0.05 };
+/** How far off the water's face the lens keeps, metres, and how near the hero it may come for it. */
+const DRY = 0.3, STRIDE = 1;
 const SEAT: Stand = { back: 4.4, side: 0.35, up: 0.5, round: 0, fov: -2, nod: 0.06 };
 const now: Stand = { ...WALK };
 let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, under = 0, lastYaw = 0; // `under`: metres of its height a ceiling keeps from it
@@ -110,11 +114,13 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
   let right = o.x - h.x * near, up = o.y + h.y * near, ahead = o.z + h.z * near, yaw = o.yaw, pitch = o.pitch, c = Math.cos(rotation.y), s = Math.sin(rotation.y);
 
   if (behind || k > 0) {
+    // Whether the hero's head is under the water that the lens would hang in, and how much of the way back leaves it on the same side.
+    const face = room.face({ x: p.x + s * cp * now.back, y: p.y, z: p.z + c * cp * now.back }), dives = face !== null && p.y < face;
     const foe = playerFight.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
-    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = playerFight.ending ? END : doing === 'hang' ? KITE : doing === 'ride' ? SEAT : doing === 'swim' ? SWIM : pick(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
+    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = playerFight.ending ? END : doing === 'hang' ? KITE : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : pick(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
     const ending = playerFight.ending, ease = 1 - Math.exp(-dt * (ending ? 9 : 5));
     // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
-    now.back += (stand.back + big + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
+    now.back += ((dives && sp < 0 ? Math.min(stand.back, Math.max(STRIDE, (face - DRY - p.y - now.up) / -sp)) : stand.back) + big + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
     now.side += (stand.side * over - now.side) * ease;
     now.up += (stand.up + big * 0.3 - now.up) * ease;
     now.fov += (stand.fov + big * 3 - now.fov) * ease;
@@ -155,7 +161,8 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     const from = { x: p.x, y: p.y + climb, z: p.z }, to = Math.sign(now.side) || 1, beside = room.sweep(from, { x: c * to, y: 0, z: -s * to }, Math.abs(now.side)), across = to * Math.min(Math.abs(now.side), beside ?? 9);
     const at = { x: from.x + c * across, y: from.y, z: from.z - s * across };
     const wall = room.sweep(at, { x: s * cp, y: -sp, z: c * cp }, now.back), free = Math.min(now.back, wall ?? now.back);
-    boom += (free - boom) * (free < boom ? 1 : 1 - Math.exp(-dt * 5));
+    const dry = face !== null && !dives && sp > 0 ? Math.min(free, Math.max(STRIDE, (from.y - face - DRY) / sp)) : free;
+    boom += (dry - boom) * (dry < boom ? 1 : 1 - Math.exp(-dt * 5));
     // No room behind: into the eyes, until there is some again.
     tight = tight ? free < Math.min(1.5, now.back) : free < 0.9;
     right += across * k; up += (climb - sp * boom) * k; ahead -= cp * boom * k;
