@@ -19,6 +19,7 @@ import { nextSpawnId } from './_npcShared';
 import { playerSensePoint } from './playerSensePoint.js';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { simStream } from '../game/simRandom.js';
+import { hitVoice } from '../audio/voicePick.js';
 
 const DROP_POP = simStream('drop-pop');
 
@@ -94,7 +95,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
 
       // Phase 11: Spatial Hit Sound
       if (store.playSpatialSound) {
-        store.playSpatialSound('hit', [entity.position.x, entity.position.y, entity.position.z]);
+        store.playSpatialSound(hitVoice(entity.type), [entity.position.x, entity.position.y, entity.position.z]);
       } else {
         playHit();
       }
@@ -189,7 +190,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       store.damageBoss(damage, source);
       if (isDirectPlayerHit(source)) store.triggerHitstop(hitstopForHit(damage, store.juiceIntensity ?? 1));
       const p = bossCombat.position;
-      store.playSpatialSound?.('hit', [p.x, p.y, p.z]);
+      store.playSpatialSound?.('hit:scale', [p.x, p.y, p.z]);
       if (store.triggerGPUSparks) {
         const { color, count } = sparkFor(type, damage >= 40);
         store.triggerGPUSparks(new THREE.Vector3(p.x, p.y + 0.8, p.z), color, count, type);
