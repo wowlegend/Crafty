@@ -8,8 +8,8 @@ const { mountR3F } = await import('./_r3f.jsx');
 const { CanvasText, CanvasTextComponent } = await import('../../src/render/canvasText.jsx');
 
 /**
- * The game's text in the world (render/canvasText.jsx): a label drawn into a canvas on a plane. jsdom has no 2D canvas, so
- * the canvas's context is a recorder: the gate reads what was drawn, in what colour, and where the plane sits.
+ * NAMETAGS (render/canvasText.jsx): the label is drawn into a canvas on a plane, on both renderers. jsdom has no 2D
+ * canvas, so the canvas's context is a recorder: this reads what was drawn, in what colour, and where the plane sits.
  */
 
 let calls;
