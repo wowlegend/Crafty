@@ -308,7 +308,7 @@ const EN = {
     'controls.roar': 'WILDHEART: roar', 'controls.grab': 'VOIDHAND: grab and hurl', 'controls.snare': 'SOULBIND: snare and fuse',
     'controls.imbue': 'ELEMANCER: imbue a cast',
     'controls.character': 'Character: gear, spells, talents', 'controls.journal': 'Journal: quests, achievements', 'controls.build': 'Build',
-    'controls.talk': 'Talk (Mara: the Forge) / open chest', 'controls.controls': 'Controls', 'controls.stats': 'Show stats',
+    'controls.talk': 'Talk (Mara: the Forge) / open chest', 'controls.map': 'Treasure map', 'controls.controls': 'Controls', 'controls.stats': 'Show stats',
     'controls.pause': 'Settings / pause',
     'controls.group.move': 'Move', 'controls.group.combat': 'Combat', 'controls.group.aspects': 'Aspects', 'controls.group.panels': 'Panels',
     'controls.short.attack': 'Attack', 'controls.short.use': 'Cast', 'controls.short.character': 'Character',
