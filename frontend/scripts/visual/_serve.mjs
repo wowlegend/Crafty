@@ -121,6 +121,7 @@ export function serveVite(port, { cwd, preview = false, outDir = null } = {}) {
  * is visible. The e2e (4179) and prod-smoke (4180) servers are managed outside it.
  */
 export const PROBE_PORTS = Object.freeze({
+  'travel-eyes.mjs': 4227,
   'gpu-cost-probe.mjs': 4210,
   'ipad-probe.mjs': 4211,
   'look-e2e.mjs': 4212,
