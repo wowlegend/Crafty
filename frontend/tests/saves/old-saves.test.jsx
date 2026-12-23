@@ -60,9 +60,10 @@ function asItWas(save) {
   // The current format carries what this version no longer reads, for the version before to find; an older one leaves it.
   const over = (now, was = {}) => ({ ...now, ...Object.fromEntries(Object.entries(was).filter(([k]) => k in now || save.version === SAVE_VERSION)) });
   const { blocks, tools, magic } = save.player_data.inventory;
+  const game = over(fresh.game, save.game_state);
   return {
     blocks: save.world_data.blocks, chests: save.chests ?? [], bag: { blocks, tools, magic }, health: save.player_data.health, mana: save.player_data.mana,
-    quests: save.questState ?? null, progression: over(fresh.progression, save.progression), game: over(fresh.game, save.game_state),
+    quests: save.questState ?? null, progression: over(fresh.progression, save.progression), game: { ...game, bossState: { ...game.bossState, active: false } }, // however they left the fight, the dragon waits at its lair
   };
 }
 
@@ -286,7 +287,7 @@ describe.each(SAVES)('%s', (name, save) => {
     p.leave();
     p = null;
     expect(boot()).toEqual({ kind: 'world', id: save.id });
-    expect(kept()).toEqual({ ...left, questState: { ...left.questState, spine: DAYS_LATER.questSpine } });
+    expect(kept()).toEqual({ ...left, bossActive: false, questState: { ...left.questState, spine: DAYS_LATER.questSpine } });
     expect(S().resumeSpawn.y).toBeCloseTo(at.y, 1);
   });
 
