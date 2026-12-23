@@ -113,7 +113,7 @@ let browser;
 try {
   browser = await launch({ custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
-    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, init: leavePasses, search: arg('--search', '&grass=thick&points=1') });
+    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search: arg('--search', '&grass=thick&points=1') });
     for (const place of list('--places', 'field,night')) try {
       if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.pose(at); }, POSES[place]); await delay(4000); await settle(p, 30000); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {

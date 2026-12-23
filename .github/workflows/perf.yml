@@ -29,7 +29,7 @@ env:
   # work. Two builds on one runner compare; two runners do not.
   BASE: bfe3b292cd
   # Main as it was before the change that is asked about.
-  WAS: 6b34e7701a
+  WAS: 341d71e3f
 
 jobs:
   measure:
@@ -37,13 +37,14 @@ jobs:
     # A push measures only when its last commit asks for it, since the Macs are few and a waiting run cannot be taken back.
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[measure]') || github.event.label.name == 'speed-test'
     # One Mac at a time, in turn. Not coop.yml's: a branch's outdated runs wait there for an hour before a measurement.
-    concurrency: { group: mac-measure, queue: max }
+    # But where a frame goes is asked for by itself: it holds the game still, and waits for nobody.
+    concurrency: { group: "${{ matrix.what == 'split' && 'mac-split' || 'mac-measure' }}", queue: max }
     runs-on: macos-26
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        what: ${{ fromJSON(inputs.what || (github.event_name == 'pull_request' && '["test"]') || '["card"]') }}
+        what: ${{ fromJSON(inputs.what || (github.event_name == 'pull_request' && '["test"]') || '["split"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -56,9 +57,9 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - name: Build this commit
-        if: contains(fromJSON('["passes","profile","card","busy","begin","test"]'), matrix.what)
+        if: contains(fromJSON('["passes","profile","card","busy","begin","test","split"]'), matrix.what)
         env:
-          CRAFTY_READABLE: ${{ matrix.what == 'profile' && '1' || '' }}
+          CRAFTY_READABLE: ${{ (matrix.what == 'profile' || matrix.what == 'split') && '1' || '' }}
         run: npm run build
       - name: The start, before and after in turn
         if: matrix.what == 'start'
@@ -98,6 +99,17 @@ jobs:
         if: matrix.what == 'passes'
         shell: bash --noprofile --norc {0}
         run: for tier in high med; do node scripts/perf/play-perf.mjs --tier $tier --only walk,night --passes --size 1920x1200 --label head; done
+      - name: Where a frame goes, part by part
+        if: matrix.what == 'split'
+        shell: bash --noprofile --norc {0}
+        run: |
+          git worktree add -q ../../was "$WAS"
+          (cd ../../was/frontend && npm install --no-audit --no-fund --ignore-scripts && CRAFTY_READABLE=1 npx vite build --outDir "$OLDPWD/build-was" --emptyOutDir) || exit 1
+          sleep 20
+          for i in 1 2; do
+            node scripts/perf/split.mjs --scenes night,village --build build-was --parts 'people=skinned;all=.'
+            node scripts/perf/split.mjs --scenes night,village --parts 'people=skinned;all=.'
+          done
       # The title's test of the card, and what a frame asks of the same card at each tier and size: quality.js's tiers are
       # given out by the two together (src/render/deviceTier.ts).
       - name: What the card scores and what each tier asks of it

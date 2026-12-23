@@ -2,7 +2,7 @@
 
 **Date:** 2026-05-30 · **Method:** 6-lane live web research (Brave + Exa + Tavily + Serper + WebSearch + primary-source fetch) with adversarial fact-check pass per claim · synthesis lead
 **Question:** Which art-direction archetype best serves Crafty's *commercial* success — Stylized-PBR/Vanguard, Bold-cel/Toonshade, Vanguard+Toon blend, or Soft-illustrative/distinctive?
-**Audience frame:** kid ~8 (founder's son) + teens + young adults & friends · web + iPad + mobile/touch · NOT GPU-heavy AAA · cosmetic monetization + multiplayer later.
+**Audience frame:** kids + teens + young adults & friends · web + iPad + mobile/touch · NOT GPU-heavy AAA · cosmetic monetization + multiplayer later.
 
 ---
 

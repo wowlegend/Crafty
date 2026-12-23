@@ -26,6 +26,7 @@ import { TIERS, type Tier } from './quality.ts';
 import { gradeNode, toneCurveNode } from './toneCurve.ts';
 import { indirectShare } from './skyLightNode.ts';
 import { renderScaleFor } from './pixelBudget.ts';
+import { Crowd } from './crowd.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { compileWorld, createWarmGate } from './warmWorld.ts';
 import { stageDraws, type StagedRenderer } from './stagedDraws.ts';
@@ -57,6 +58,8 @@ export function vignetteNode(color: Vec3, offset: Float, darkness: Float) {
 export class WorldAndHandsPassNode extends PassNode {
   declare scene: THREE.Scene;
   viewmodel: Viewmodel;
+  /** The bodies drawn a kind at a time. */
+  crowd: Crowd;
   /** How many times the hands have been drawn over the world: once a frame, or they are drawn twice or not at all. */
   handDraws = 0;
   /** The targets the world's transparent surfaces draw under, once the temporal chain splits them from the opaque
@@ -66,6 +69,7 @@ export class WorldAndHandsPassNode extends PassNode {
   constructor(scene: THREE.Scene, camera: THREE.Camera, viewmodel: Viewmodel) {
     super(PassNode.COLOR, scene, camera);
     this.viewmodel = viewmodel;
+    this.crowd = new Crowd(scene);
   }
 
   /** Draw the world's opaque surfaces under the pass's own targets, then its transparent ones under `targets`, into
@@ -84,6 +88,9 @@ export class WorldAndHandsPassNode extends PassNode {
     const auto = world.matrixWorldAutoUpdate;
     if (auto) world.updateMatrixWorld();
     world.matrixWorldAutoUpdate = false;
+    // three brings the camera up to date as it draws, which is too late for who is in its view.
+    if (this.camera.parent === null) this.camera.updateMatrixWorld();
+    this.crowd.gather(this.camera, renderer.getDrawingBufferSize(_size).height * this.getResolutionScale());
     const onto = renderer.getRenderTarget(), under = renderer.getMRT();
     try {
       super.updateBefore(frame);
@@ -115,6 +122,11 @@ export class WorldAndHandsPassNode extends PassNode {
       renderer.setRenderTarget(target);
       renderer.autoClear = autoClear;
     }
+  }
+
+  override dispose() {
+    this.crowd.dispose();
+    super.dispose();
   }
 
   /** The world's transparent surfaces, drawn after its opaque ones under the pass's transparent targets. */
@@ -234,7 +246,7 @@ const gated = <B extends new (...args: any[]) => Draws>(Base: B) => class extend
 const GatedRTT = gated(RTTNode);
 const GatedBlur = gated(GaussianBlurNode);
 
-const _clear = new THREE.Color();
+const _clear = new THREE.Color(), _size = new THREE.Vector2();
 
 /** The sun alone, drawn from the world's camera onto black, with its own depth, which the light tests against the
  *  world's: GodRaysEffect's light pass. It draws a stand-in that shares the sun's geometry and material, placed where

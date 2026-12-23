@@ -11,6 +11,7 @@ import { AIR, DREAMS, airAt, dreamAt } from './sleeper.ts';
 import { glideVelocity, openGlide, stepGlide } from '../../travel/glide.ts';
 import { DUEL, registerSworn } from './knight.ts';
 import { makeSecrets } from './secrets.ts';
+import { NOSE } from './skull.ts';
 import { statuesNear, type Statue } from './statues.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 
@@ -181,4 +182,43 @@ it('sends the knight back to his post when everyone has gone', () => {
   mobs = [{ id: 1, type: 'sworn', missionSworn: knight.key, position: { x: knight.x, y: 0, z: knight.z }, health: 100, maxHealth: 100 }];
   stand(fromStatue(knight, { x: 0, z: 52 })); run(500);
   expect(mobs).toEqual([]);
+});
+
+/** This player looks along `to` from a statue's middle, in its own frame. */
+const lookAlong = (s: Statue, z: number) => { const e = Array(16).fill(0); e[8] = -Math.sin(s.yaw) * z; e[10] = -Math.cos(s.yaw) * z; state.gameCamera = { matrixWorld: { elements: e } }; };
+
+it('the lions throw out a turned back, and let through whoever keeps their eyes on them', () => {
+  const [gate] = statuesNear({ x: 0, z: 0 }, 900, ['gate']), thrown: { x: number; z: number }[] = [];
+  state.playerRigidBodyRef = { current: { applyImpulse: (v: { x: number; z: number }) => thrown.push(v) } };
+  const walk = (zs: number[]) => { for (const z of zs) { stand(fromStatue(gate, { x: 0, z })); run(250); } };
+  lookAlong(gate, -1); walk([12, 9, 6, 3.5, 1.5, -0.5]);
+  expect([thrown.length, secrets.found(gate.key)]).toEqual([1, 0]);
+  expect(thrown[0].x * Math.sin(gate.yaw) + thrown[0].z * Math.cos(gate.yaw), 'out of the front').toBeGreaterThan(50);
+  run(1000);
+  lookAlong(gate, 1); walk([-4, -1, 3, 9]); // the other way nobody minds
+  expect(thrown).toHaveLength(1);
+  walk([8, 6, 4, 2, 0]); run(3000);
+  expect([thrown.length, secrets.found(gate.key), state.runeBook.owed]).toEqual([1, OPEN, ['spell']]);
+});
+
+it('the forest spirit wakes for nine still seconds, and starts again at a step', () => {
+  const [spirit] = statuesNear({ x: 0, z: 0 }, 900, ['spirit']);
+  stand(fromStatue(spirit, { x: 0, z: 5 })); run(6000);
+  expect(secrets.spirit.calm(spirit.key)).toBeGreaterThan(0.4);
+  stand(fromStatue(spirit, { x: 1, z: 5 })); run(6000);
+  expect([secrets.found(spirit.key), said.includes('secret.spirit.moved')]).toEqual([0, true]);
+  run(4000);
+  expect(secrets.found(spirit.key)).toBe(OPEN);
+});
+
+it('three breaths of frost up its nose, and the skull sneezes a rune', () => {
+  const [skull] = statuesNear({ x: 0, z: 0 }, 900, ['skull']), at = fromStatue(skull, { x: 4, z: 5 }), n = fromStatue(skull, NOSE);
+  stand(at); run(500);
+  const from = { ...at, y: skull.y + 1.6 }, d = { x: n.x - from.x, y: skull.y + NOSE.up - from.y, z: n.z - from.z }, l = Math.hypot(d.x, d.y, d.z), dir = { x: d.x / l, y: d.y / l, z: d.z / l };
+  secrets.cast('fire', from, dir); expect([secrets.found(skull.key), said.at(-1)]).toEqual([0, 'secret.skull.warm']);
+  secrets.cast('frost', from, { x: -dir.x, y: 0, z: -dir.z }); expect(secrets.found(skull.key)).toBe(0);
+  for (let i = 0; i < 3; i++) { secrets.cast('frost', from, dir); run(1000); }
+  expect(secrets.found(skull.key)).toBe(OPEN);
+  run(6000);
+  expect(state.runeBook.owed).toEqual(['spell']);
 });
