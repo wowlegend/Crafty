@@ -16,7 +16,7 @@ import type { DamageSource } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { damageArgsForAttack, mobLockoutKey } from '../game/mobDamage.ts';
+import { damageArgsForAttack } from '../game/mobDamage.ts';
 import { retireMob } from '../game/retireMob.js';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { M } from './codec.ts';
@@ -26,6 +26,7 @@ import type { Handlers, Heard, Message, Messages, PackedMob, PlayerId } from './
 import { me } from './players.ts';
 import type { Player } from './players.ts';
 import { net } from './role.ts';
+import { isHazardKind, spawnHazard } from '../game/mobHazards.ts';
 import { createHoldSync } from './holdSync.ts';
 
 /** A mob is shown to a player within this, metres, and dropped past the second number: apart, so none flickers. */
@@ -145,6 +146,12 @@ const readHit = ({ id, d, y, o, k, s, w, l }: Heard<'hit'>): Messages['hit'] | n
   k: isShove(k) ? k : null, s: isNumber(s) && s > 0 && s < 10000 ? s : 0, w: w === true, l: isSlow(l) ? l : null,
 } : null);
 
+const orLeft = (v: unknown) => (isNumber(v) ? v : undefined);
+/** A hazard as it arrived; what is missing or no number is left for the rules to fill in (game/mobHazards.ts spawnHazard). */
+const readHazard = ({ k, p, r, w, d, o, f, l, i, h, b }: Heard<'hazard'>): Messages['hazard'] | null => (isHazardKind(k) && isPlace(p) && (f == null || isPlace(f)) ? {
+  k, p, r: orLeft(r), w: orLeft(w), d: orLeft(d), o: isInt(o) ? o : null, f: f ?? null, l: orLeft(l), i: orLeft(i), h: orLeft(h), b: orLeft(b),
+} : null);
+
 /** Someone packets go to: `all` is the host, who is told of every mob wherever it is. */
 type Peer = { id: PlayerId; all?: boolean } & Flat;
 
@@ -227,7 +234,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       if (!isMine(e) || !(e.health > 0) || !seen.has(e.id)) continue;
       out.push({
         id: e.id, x: e.position.x, y: e.position.y, z: e.position.z, rotation: e.rotation, health: e.health,
-        flags: (e.isAggro ? M.aggro : 0) | (e.isMoving ? M.moving : 0) | (e.isCoverSeeking ? M.cover : 0),
+        flags: (e.isAggro ? M.aggro : 0) | (e.isMoving ? M.moving : 0),
         windup: Math.max(0, (e.windupUntil || 0) - now), stagger: Math.max(0, (e.staggerUntil || 0) - now),
         struck: e.lastAttackTime ? now - e.lastAttackTime : 1020,
       });
@@ -347,6 +354,10 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
 
   /* ---------- what the others tell this browser ---------- */
 
+  /** Whether this browser's player is near enough to `p` to be shown what happens there. */
+  const inView = (p: Triple) => { const m = me(); return Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M; };
+  /** To every friend but the one it came from; the host alone is asked. */
+  const passOn = (from: PlayerId, msg: Message) => { if (host) for (const f of friends()) if (f.id !== from) send(f.id, msg); };
   // Its type need not be known yet: the creatures' own chunk may still be on its way here, and show() draws it after.
   const packed = (m: unknown): m is PackedMob => isObject(m) && isInt(m.id) && m.id > 0 && typeof m.y === 'string' && m.y.length < 40;
 
@@ -366,12 +377,12 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       e.rotation = m.rotation;
       e.isAggro = !!(m.flags & M.aggro);
       e.isMoving = !!(m.flags & M.moving);
-      e.isCoverSeeking = !!(m.flags & M.cover);
       // A blow struck here shows at once; its browser's count catches up a moment later, so it is not raised meanwhile.
       if (m.health < e.health || wall - r.blowAt > 500) e.health = Math.max(1, m.health);
       if (hurt && wall - r.blowAt > 500) e.lastHit = wall;
       const until = m.windup > 0 ? now + m.windup : 0;
       if (!((e.staggerUntil || 0) > now) && Math.abs((e.windupUntil || 0) - until) > 60) e.windupUntil = until;
+      if (m.windup > 0 && !wound) e.windupMs = m.windup;
       if (m.windup > 0 && !wound) emit(EVENTS.windupStart, e.type, [m.x, m.y, m.z], e);
       if (m.stagger > 0 && now + m.stagger > (e.staggerUntil || 0) + 60) {
         e.staggerUntil = now + m.stagger;
@@ -509,11 +520,21 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       st.damagePlayer?.(...damageArgsForAttack({ id, type, damage: Math.min(d, 500), position: p }));
       st.playSpatialSound?.('attack', p, 1.1, 15);
     },
-    arrow(from, { p, q, i, d }) {
-      if (!isPlace(p) || !isPlace(q) || !isInt(i) || !isNumber(d) || !(d > 0) || !may(from)) return;
-      if (host) for (const f of friends()) if (f.id !== from) send(f.id, { t: 'arrow', p, q, i, d });
-      const m = me();
-      if (Math.hypot(m.x - p[0], m.z - p[2]) < SHOW_M) useGameStore.getState().spawnEnemyProjectile?.(p, q, { damage: Math.min(d, 500), key: mobLockoutKey({ id: i }) });
+    arrow(from, { p, q, d, o, v }) {
+      if (!isPlace(p) || !isPlace(q) || !may(from)) return;
+      const damage = isNumber(d) && d >= 0 && d <= 500 ? d : undefined;
+      const speed = isNumber(v) && v >= 4 && v <= 60 ? v : undefined;
+      const owner = isInt(o) ? o : undefined;
+      passOn(from, { t: 'arrow', p, q, d: damage, o: owner, v: speed });
+      if (inView(p)) useGameStore.getState().spawnEnemyProjectile?.(p, q, { damage, owner, speed });
+    },
+    // A ring, a thrown fire or a lane a monster run elsewhere put on the ground: this browser judges it against its own player.
+    hazard(from, msg) {
+      const h = readHazard(msg);
+      if (!h || !may(from)) return;
+      passOn(from, { t: 'hazard', ...h });
+      if (!inView(h.p) && !(h.f && inView(h.f))) return;
+      spawnHazard({ kind: h.k, x: h.p[0], y: h.p[1], z: h.p[2], r: h.r, warnMs: h.w, damage: h.d, owner: h.o, from: h.f, ttlMs: h.l, tickMs: h.i, height: h.h, burn: h.b });
     },
     holds(from, msg) { if (may(from)) holds.heard(from, msg); },
     // A friend bound this mob into their squad: it is theirs now, and no longer in the crowd.
@@ -552,7 +573,12 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     blows.push({ e, d: Math.round(damage), y: type, own: source === 'player' || source === 'player-dot' });
   };
   net.strike = (prey, a) => send(prey, { t: 'strike', id: a.id, to: prey, y: a.type, d: a.damage, p: a.position });
-  net.arrow = (p, q, i, d) => { if (host) for (const f of friends()) send(f.id, { t: 'arrow', p, q, i, d }); else send(0, { t: 'arrow', p, q, i, d }); };
+  const toAll = (msg: Message) => { if (host) passOn(self(), msg); else send(0, msg); };
+  net.arrow = (p, q, shot = {}) => toAll({ t: 'arrow', p, q, d: shot.damage, o: shot.owner ?? undefined, v: shot.speed });
+  net.hazard = (h) => toAll({
+    t: 'hazard', k: h.kind, p: [h.x, h.y, h.z], r: h.r, w: Math.max(1, h.warnMs - h.age), d: h.damage, o: h.owner,
+    f: h.kind === 'lob' || h.kind === 'line' ? [h.fx, h.fy, h.fz] : null, l: h.ttlMs, i: h.tickMs, h: h.height, b: h.burn,
+  });
   net.killed = (e, source) => {
     const by = source === 'player' || source === 'player-dot' ? self() : source === 'friend' ? e.hitBy ?? -1 : -1;
     pass(-1, e.id, { t: 'kill', id: e.id, b: by, p: at(e) });
@@ -602,14 +628,17 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
       }
       rolled += 1;
       holds.step(rolled % 15 === 0);
-      // A perfect dodge staggers a mob with no blow: that is told too.
-      const now = worldNow();
+      // A perfect dodge staggers a mob with no blow, and a squad creature's chill slows one: those are told too.
+      const now = worldNow(), wall = performance.now();
       for (const r of known.values()) {
         const e = drawn(r);
-        const until = e?.staggerUntil ?? 0;
-        if (!(until > now) || until === r.seenStagger) continue;
-        r.seenStagger = until;
-        send(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, s: until - now, w: true, l: null });
+        const until = e?.staggerUntil ?? 0, chilled = e?.spellSlowUntil ?? 0;
+        const s = until > now && until !== r.seenStagger ? until - now : 0;
+        const l: [number, number] | null = chilled > wall && chilled !== r.seenSlow ? [e?.spellSlowMult ?? 1, chilled - wall] : null;
+        if (!s && !l) continue;
+        if (s) r.seenStagger = until;
+        if (l) r.seenSlow = chilled;
+        send(r.owner, { t: 'hit', id: r.id, d: 0, y: 'physical', k: null, s, w: s > 0, l });
       }
       show();
     },
@@ -620,7 +649,7 @@ export function createMobSync({ host, self, send, friends, everyone }: Deps) {
     stop() {
       for (const r of [...known.values()]) { if (host && drawn(r)) adopt(r); else forget(r.id); }
       holds.stop();
-      Object.assign(net, { hit: null, strike: null, arrow: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
+      Object.assign(net, { hit: null, strike: null, arrow: null, hazard: null, throws: null, killed: null, taken: null, retire: null, groundFor: null, spawnsHere: null });
     },
     /** @internal tests and the dev readout */
     known,

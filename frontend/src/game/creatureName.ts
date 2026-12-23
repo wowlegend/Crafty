@@ -3,7 +3,7 @@
 // by its kind, "Blood Husk" where the blood moon brought it and "Blood Lord" for one that leads them.
 import { npcName } from '../ui/npcName.js';
 
-type Say = (key: string, vars?: Record<string, unknown>) => string;
+type Say = typeof import('../i18n/i18n.ts').t;
 type Named = { type: string; elite?: string | null | undefined; role?: string | undefined; npcName?: string | undefined; nameKey?: string | undefined };
 
 export function entityName(t: Say, { type, elite, role, npcName: own, nameKey }: Named): string {

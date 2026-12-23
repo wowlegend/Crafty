@@ -62,7 +62,7 @@ const TOASTS = [
   { id: 2, type: 'danger', key: 'notice.siege.ferocious', vars: { n: 5 } },
   { id: 3, type: 'warn', key: 'notice.dawnReward', vars: { xp: 250, coins: 50, item: { key: 'loot.dawn.legendary' } } },
   { id: 4, type: 'danger', key: 'notice.bossDefeated', vars: { boss: { key: 'boss.dragonRisenN', vars: { roman: 'II', n: 2 } }, xp: 900 } },
-  { id: 5, type: 'success', key: 'notice.aspect.roar', vars: { key: 'R' } },
+  { id: 5, type: 'success', key: 'notice.element.frost', vars: { key: '2' } },
   ...[
     ['notice.questComplete', 'quest', { vars: { title: questTitleVar(HUNT_DONE) }, each: true }],
     ['notice.achievementUnlocked', 'achievement', { vars: { title: '\u521d\u6218' }, each: true }],

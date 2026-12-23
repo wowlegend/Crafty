@@ -8,6 +8,7 @@
 import type { DamageKind } from '../GameMethods.ts';
 import type { SHARED_MOMENTS, SHARED_STATE } from './shared.ts';
 import type { GameState, Chest } from '../store/gameState.ts';
+import type { HazardKind } from '../game/mobHazards.ts';
 import type { Triple } from '../types/place.ts';
 
 /** A player: 0 leads the world, a friend is 1 to 255. */
@@ -72,8 +73,11 @@ export interface Messages {
   kill: { id: number; b: PlayerId; p: Triple };
   /** It struck player `to`, from `p`. */
   strike: { id: number; to: PlayerId; y: string; d: number; p: Triple };
-  /** Archer `i` looses from `p` at `q`, for `d`. */
-  arrow: { p: Triple; q: Triple; i: number; d: number };
+  /** An archer let fly from `p` at `q`: damage, the archer, metres a second. */
+  arrow: { p: Triple; q: Triple; d?: number; o?: number; v?: number };
+  /** A mob put a mark on the ground or threw fire (game/mobHazards.ts), `k` at `p`: reach, ms to its strike, damage, the mob;
+   *  where it comes from, ms its fire burns, ms between burns, how high it flies, what a burn costs. */
+  hazard: { k: HazardKind; p: Triple; r?: number; w?: number; d?: number; o: number | null; f: Triple | null; l?: number; i?: number; h?: number; b?: number };
   bound: { id: number };
 }
 

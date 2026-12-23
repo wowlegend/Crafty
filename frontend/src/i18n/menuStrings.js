@@ -23,7 +23,7 @@ const ITEM_ZH = {
 };
 const BLOCK_ZH = {
   grass: '草方块', dirt: '泥土', stone: '石头', wood: '橡木', birch_wood: '桦木', leaves: '树叶', glass: '玻璃', water: '水', lava: '熔岩', diamond: '钻石矿', gold: '金矿',
-  iron: '铁矿', coal: '煤矿', sand: '沙子', cobblestone: '圆石', flower_red: '红花', flower_yellow: '黄花', chest: '木箱', lantern: '灯笼', tidestone: '潮石', crackstone: '硬壳石',
+  iron: '铁矿', coal: '煤矿', sand: '沙子', snow: '雪', cactus: '仙人掌', cobblestone: '圆石', flower_red: '红花', flower_yellow: '黄花', chest: '木箱', lantern: '灯笼', tidestone: '潮石', crackstone: '硬壳石',
 };
 // A name the zh table lacks reads in English there, as it would have; src/i18n/menuStrings.test.js names any.
 const enItems = Object.fromEntries([...Object.values(ITEMS).map((d) => [`item.${d.name}`, d.name === 'sword' ? 'Wooden Sword' : d.name]), ...Object.entries(BLOCK_TYPES).map(([k, d]) => [`item.${k}`, d.name])]);

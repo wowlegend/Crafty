@@ -18,6 +18,8 @@ import type { Point } from '../types/place.ts';
  * inside the ceiling block of any two-block passage the body fits through (DECISIONS 2026-10-28 item 34).
  */
 export const EYE_HEIGHT_M = 0.67;
+/** The body's centre over the ground it stands on. */
+export const BODY_OVER_FEET_M = 0.95;
 
 /** The walk bob's amplitude: the camera follow adds up to this over or under the eye while the body walks on the
  *  ground (Components.jsx). A test that asks whether the view is back at the head allows this much, and no more. */
