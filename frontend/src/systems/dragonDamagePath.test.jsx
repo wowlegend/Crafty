@@ -43,7 +43,7 @@ beforeEach(() => {
     isCaptureMode: false, hitstopUntil: 0, hitstopStart: 0, addNotification: vi.fn(), juiceIntensity: 1,
     playerPosition: { x: 0, y: 60, z: 0 }, getMobGroundLevel: null });
   hook = renderHook(() => useBossSystem(9));
-  render(<CombatSystem setDamageNumbers={() => {}} setShockwaves={() => {}} damageId={{ current: 0 }} />);
+  render(<CombatSystem />);
   resetBossCombat(bossCombat);
   Object.assign(bossCombat, { active: true, health: 300, airborne: false });
   Object.assign(bossCombat.position, AT);

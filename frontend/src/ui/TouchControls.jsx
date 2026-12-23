@@ -252,7 +252,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }) {
       {active && (
         // The hand: it puts the block in hand where the sight is, or opens the chest there.
         <button data-touch-btn aria-label={t('a11y.place')} data-testid="touch-use"
-          onPointerDown={() => { if (!panelOpen) useGameStore.getState().performVerb?.(2, true); }}
+          onPointerDown={() => { if (!panelOpen) useGameStore.getState().performVerb?.(2, 'use'); }}
           style={{ ...hit, ...THUMB_CLUSTER.use }} />
       )}
       {active && (

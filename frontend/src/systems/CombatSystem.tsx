@@ -1,4 +1,4 @@
-import { useRef, useEffect, type Dispatch, type RefObject, type SetStateAction } from 'react';
+import { useRef, useEffect } from 'react';
 import * as THREE from 'three';
 import { useGameSounds } from '../SoundManager';
 import { useGameStore } from '../store/useGameStore';
@@ -31,23 +31,15 @@ import { fightLine } from '../audio/fightLine.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';
 import { pressPoise } from '../game/poise.ts';
 import { HITSTOP } from '../game/trauma.ts';
+import { showNumber, showRing, showWord } from '../render/hitMarks.ts';
 
 const DROP_POP = simStream('drop-pop');
 
 const _from = { x: 0, y: 0, z: 0 };
 
-/** A number, or a word, that rises off what was struck. */
-export interface DamageNumber {
-  id: number; damage: number; position: Triple; type?: DamageKind | 'coin'; big?: boolean;
-  isXP?: boolean; isAnvil?: boolean; isPerfect?: boolean; isCounter?: boolean;
-}
-/** The ring a direct blow leaves. */
-export interface Shockwave { id: number; type: DamageKind; big: boolean; position: Triple }
-interface Shown { setDamageNumbers: Dispatch<SetStateAction<DamageNumber[]>>; setShockwaves: Dispatch<SetStateAction<Shockwave[]>>; damageId: RefObject<number> }
-
 /** Every blow on a monster lands here, and every death is paid here: it installs damageMob, killMob, captureMob and the two
  *  hit tests on GameMethods. */
-export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Shown) => {
+export const CombatSystem = () => {
   const counterSaidAt = useRef(-Infinity); // one word for a blow that countered several
   const { playHit } = useGameSounds();
   useEffect(() => {
@@ -98,7 +90,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
       if (purse > 0) {
         store.addCoins(purse);
         store.playSpatialSound?.('coin', [entity.position.x, entity.position.y, entity.position.z], 1, 14);
-        setDamageNumbers((nums) => [...nums, { id: damageId.current++, damage: purse, type: 'coin', position: [entity.position.x, entity.position.y + 0.5, entity.position.z] }]);
+        showWord('coin', [entity.position.x, entity.position.y + 0.5, entity.position.z], purse);
       }
       emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity); // M3.5 fan-out + B3-M1 attribution
       // M2 #7 death weight: defer removal behind a dissolve so a kill has WEIGHT (XP / spark / kill-bus
@@ -213,7 +205,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
           else store.playSpatialSound?.(reels === 'counter' ? 'parry' : 'slam', at, reels === 'counter' ? 1.1 : 1.5, 20);
           if (reels === 'counter' && performance.now() - counterSaidAt.current > 300) {
             counterSaidAt.current = performance.now();
-            setDamageNumbers((nums) => [...nums, { id: damageId.current++, damage: 0, isCounter: true, position: at }]);
+            showWord('counter', at);
           }
         }
       }
@@ -229,23 +221,12 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
       // A calm roster creature turns on whoever strikes it, and only then can Soulbind take it (game/creatures.js).
       provokeCreature(entity);
 
-      setDamageNumbers(nums => [...nums, {
-        id: damageId.current++,
-        damage,
-        type,
-        big: isCrit,
-        position: [entity.position.x, entity.position.y, entity.position.z]
-      }]);
+      showNumber(damage, [entity.position.x, entity.position.y, entity.position.z], { type, big: isCrit, of: entity });
 
       // spawnRing=false from spell-projectile hits, which render their own SpellImpactPop ring
-      // (EnhancedMagicSystem.createSpellImpact) — avoids the double ImpactShockwave+SpellImpactPop stack.
+      // (EnhancedMagicSystem.createSpellImpact).
       // Also direct-only: a shockwave ring is the visual report of an IMPACT, and a DoT tick is not one.
-      if (spawnRing && isDirectPlayerHit(source)) setShockwaves(waves => [...waves, {
-        id: damageId.current++,
-        type,
-        big: isCrit,
-        position: [entity.position.x, entity.position.y + 0.1, entity.position.z]
-      }]);
+      if (spawnRing && isDirectPlayerHit(source)) showRing([entity.position.x, entity.position.y + 0.1, entity.position.z], type, isCrit);
 
       if (broken && entity.health <= (entity.remote ? 1 : 0)) entity.inPieces = true; // the shards are the body
       if (entity.health <= 0 && !entity.dyingUntil) killMob(entity, net.killed ? net.killed(entity, source) : source);
@@ -298,7 +279,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
 
     GameMethods.checkMobCollision = checkMobCollision;
     GameMethods.checkMobsInMeleeCone = checkMobsInMeleeCone;
-  }, [setDamageNumbers, setShockwaves]);
+  }, []);
 
   return null;
 };
