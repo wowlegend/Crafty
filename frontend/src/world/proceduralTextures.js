@@ -341,32 +341,30 @@ function lipped(lipTile, bodyTile, seed, shadow) {
 
 /**
  * The full mip chain of a square RGBA layer stack, each level the linear-light box mean of the level-0 texels it
- * covers. Built from level 0 every time, not from the level above, so 8-bit rounding never compounds. Layers are
- * reduced independently: a texture array has no neighbours to bleed from, unlike an atlas.
+ * covers. The unrounded sums are carried from level to level, not the 8-bit means, so rounding never compounds. Layers
+ * are reduced independently: a texture array has no neighbours to bleed from, unlike an atlas.
  */
 export function linearLightMipChain(data, size, layers) {
   const chain = [{ data, width: size, height: size }];
+  let sums = new Float64Array(data.length);
+  for (let i = 0; i < data.length; i += 4) {
+    sums[i] = DECODE[data[i]]; sums[i + 1] = DECODE[data[i + 1]]; sums[i + 2] = DECODE[data[i + 2]]; sums[i + 3] = data[i + 3];
+  }
   for (let block = 2; block <= size; block *= 2) {
-    const n = size / block;
-    const out = new Uint8Array(n * n * 4 * layers);
-    const area = block * block;
-    for (let l = 0; l < layers; l++) {
+    const n = size / block, row = n * 2 * 4, area = block * block;
+    const next = new Float64Array(n * n * 4 * layers);
+    const out = new Uint8Array(next.length);
+    for (let l = 0, o = 0; l < layers; l++) {
       for (let y = 0; y < n; y++) {
-        for (let x = 0; x < n; x++) {
-          let r = 0, g = 0, b = 0, a = 0;
-          for (let v = y * block; v < (y + 1) * block; v++) {
-            for (let u = x * block; u < (x + 1) * block; u++) {
-              const i = ((l * size + v) * size + u) * 4;
-              r += DECODE[data[i]]; g += DECODE[data[i + 1]]; b += DECODE[data[i + 2]]; a += data[i + 3];
-            }
-          }
-          const o = ((l * n + y) * n + x) * 4;
-          out[o] = encode(r / area); out[o + 1] = encode(g / area); out[o + 2] = encode(b / area);
-          out[o + 3] = Math.round(a / area);
+        for (let x = 0, i = (l * n + y) * 2 * row; x < n; x++, i += 8, o += 4) {
+          for (let c = 0; c < 4; c++) next[o + c] = sums[i + c] + sums[i + 4 + c] + sums[i + row + c] + sums[i + row + 4 + c];
+          out[o] = encode(next[o] / area); out[o + 1] = encode(next[o + 1] / area); out[o + 2] = encode(next[o + 2] / area);
+          out[o + 3] = Math.round(next[o + 3] / area);
         }
       }
     }
     chain.push({ data: out, width: n, height: n });
+    sums = next;
   }
   return chain;
 }
