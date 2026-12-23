@@ -87,9 +87,7 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
   });
   return (
     <group ref={(g) => { groupRef.current = g; skipWhileHidden(g); }} visible={false}>
-      <Text ref={textRef} fontSize={0.34} anchorX="center" anchorY="bottom" outlineWidth={0.028} outlineColor={INK} position={[0, 0.08, 0]}>
-        {entity.type}
-      </Text>
+      <Text ref={textRef} fontSize={0.34} anchorX="center" anchorY="bottom" outlineWidth={0.028} outlineColor={INK} position={[0, 0.08, 0]} />
     </group>
   );
 }

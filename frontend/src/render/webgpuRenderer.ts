@@ -39,6 +39,7 @@ import { setHeightFogNodeFactory } from './heightFog.ts';
 import { createHeightFogNode } from './heightFogNode.ts';
 import { installUniformArena } from './uniformArena.ts';
 import { installQuickDraws } from './quickDraws.ts';
+import { drawInOnePass } from './onePass.ts';
 import { bringGraphicsBack } from './graphicsBack.ts';
 import { restage, type StagedRenderer } from './stagedDraws.ts';
 import { installPictureLoader } from './pictureLoader.ts';
@@ -67,6 +68,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   const backend = renderer.backend as typeof renderer.backend & { isWebGPUBackend?: boolean };
   if (backend?.isWebGPUBackend) {
     quicken(renderer);
+    drawInOnePass(renderer as unknown as Parameters<typeof drawInOnePass>[0]);
     installPictureLoader();
   }
   setActiveTerrainMaterial(createTerrainNodeMaterial());
