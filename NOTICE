@@ -44,6 +44,9 @@ TEXTURES
 The stone, wood, metal and moss of the Upside-Down Tower (frontend/src/missions/tower/textures) are cut from ambientCG
 (https://ambientcg.com), CC0 1.0. CC0 asks for no credit; it is given anyway.
 
+The ground (frontend/public/ground: turf, earth, pebbles, rock, moss, sand, snow, paving) is baked from ambientCG surfaces
+(https://ambientcg.com), CC0 1.0, by frontend/scripts/art/bake-ground.py.
+
 
 ICONS
 
