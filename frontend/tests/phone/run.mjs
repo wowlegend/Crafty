@@ -42,6 +42,17 @@ const fits = `({ root }) => {
   if (doc.scrollHeight > innerHeight + 1) wrong.push('the page scrolls by ' + (doc.scrollHeight - innerHeight) + ' px');
   return { page, seen, safe, screen: [screen.width, screen.height], wrong: wrong.concat((${screenFaults})({ root, touch: true, zh: false, keep: [], buttons: true, safe })) };
 }`;
+/** IN THE PAGE: where Safari says that everything is, for a picture that is told to stand where it does not. */
+const lies = `() => {
+  const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round).join(','); };
+  const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0], v = visualViewport, d = document.scrollingElement;
+  const probe = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;visibility:hidden' });
+  document.body.append(probe);
+  const said = 'canvas ' + box(c) + ' root ' + box(document.getElementById('root')) + ' fixed ' + box(probe) + ' html ' + box(document.documentElement) + ' body ' + box(document.body)
+    + ' scrolled ' + [scrollX, scrollY, d.scrollTop, d.scrollHeight, d.clientHeight] + ' seen ' + [v.offsetLeft, v.offsetTop, v.pageTop, v.width, v.height, v.scale].map((n) => Math.round(n * 10) / 10) + ' inner ' + [innerWidth, innerHeight, outerHeight];
+  probe.remove();
+  return said;
+}`;
 const PLAY = '.hud, [data-touch-layer], .hud-edge', TITLE = '[data-testid="title-screen"]', PAGE = '[role="dialog"], .menu-head, .menu-frame';
 
 async function main() {
@@ -77,6 +88,13 @@ async function main() {
       const it = await ask(fits, { root });
       say(`${name}: a page of ${it.page}, ${it.seen} seen of a screen of ${it.screen}, edges ${Object.values(it.safe)}; ${it.wrong.length ? it.wrong.join('; ') : 'nothing wrong'}`);
       for (const w of it.wrong) fault(`${name}: ${w}`);
+      if (it.wrong.some((w) => /^the pi|^the page/.test(w))) {
+        say(`${name}, as Safari has it: ${await ask(lies)}`);
+        for (const [how, fn] of [['three seconds later', '() => 0'], ['scrolled to its top', '() => { scrollTo(0, 1); scrollTo(0, 0); }'], ['laid out again', "() => { const s = document.documentElement.style; s.height = '100.1%'; document.body.offsetHeight; s.height = ''; }"]]) {
+          await ask(fn); await delay(3000);
+          say(`${name}, ${how}: ${await ask(lies)}`);
+        }
+      }
       await picture(name);
       return it;
     };
@@ -96,12 +114,14 @@ async function main() {
     await until(async () => (await ask(inPage.where, 'touch-action')).clear, 'the touch controls', 120);
     await delay(10000);
     say('in the world');
+    // A simulator plays a frame a second, and whoever stands still so long is struck down: here it is the screen that is asked about.
+    await ask('() => { setInterval(() => { const S = window.useGameStore, s = S.getState(); if (s.isAlive) S.setState({ playerHealth: s.maxHealth }); }, 100); }');
     await look('play-upright', PLAY);
 
     const turn = async (way) => {
       await phone.sideways(way);
       await until(async () => { const [w, h] = (await ask(inPage.controls)).page; return (w > h) === (way !== 'upright'); }, `the screen to turn ${way}`, 60);
-      onSide = way === 'upright' ? false : 90;
+      onSide = way === 'upright' ? false : 270;
       await delay(6000);
     };
     await turn('sideways');
