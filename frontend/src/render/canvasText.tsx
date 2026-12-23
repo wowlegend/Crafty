@@ -1,6 +1,7 @@
-import React, { forwardRef, useState, useLayoutEffect, useEffect } from 'react';
+import React, { type Ref, type ReactNode, useState, useLayoutEffect, useEffect } from 'react';
 import * as THREE from 'three';
-import { UI } from '../theme/tokens.js';
+import type { ThreeElements } from '@react-three/fiber';
+import { UI } from '../theme/tokens.ts';
 import { PaintedTexture } from './paintedTexture.ts';
 
 // The game's nametags. drei's <Text> (troika) asks cdn.jsdelivr.net which font holds each letter before it draws one, and
@@ -12,38 +13,44 @@ import { PaintedTexture } from './paintedTexture.ts';
 // Canvas pixels per em: sharp at a nametag's size on screen, small enough to redraw when a label changes.
 const FONT_PX = 64;
 const FONT = `600 ${FONT_PX}px ${UI.type.family.display}`;
-const ANCHOR_X = { left: 0.5, center: 0, right: -0.5 };
-const ANCHOR_Y = { bottom: 0.5, middle: 0, top: -0.5 };
+type AnchorX = 'left' | 'center' | 'right';
+type AnchorY = 'bottom' | 'middle' | 'top';
+const ANCHOR_X: Record<AnchorX, number> = { left: 0.5, center: 0, right: -0.5 };
+const ANCHOR_Y: Record<AnchorY, number> = { bottom: 0.5, middle: 0, top: -0.5 };
 
 /**
  * A plane that shows `text` in `color`, outlined in `outlineColor`. Like troika's Text, `text` and `color` may be
  * written at any time and the label is redrawn before the next draw, once, and only if one of them changed.
  */
-export class CanvasText extends THREE.Mesh {
+type Shown = THREE.MeshBasicMaterial & { map: PaintedTexture };
+export class CanvasText extends THREE.Mesh<THREE.PlaneGeometry, Shown> {
+  readonly canvas: HTMLCanvasElement;
+  fontSize = 0.1;
+  anchorX: AnchorX = 'center';
+  anchorY: AnchorY = 'middle';
+  outlineWidth = 0;
+  outlineColor: THREE.ColorRepresentation = 0x000000;
+  private _text = '';
+  private _color: THREE.ColorRepresentation = 0xffffff;
+  /** What the label showed when it was last drawn. */
+  private _drawn: string | null = null;
+
   constructor() {
     const map = new PaintedTexture(1, 1);
     // White, both sides, blended, and the same words in mist, at noon and at night.
-    super(new THREE.PlaneGeometry(0, 0), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+    super(new THREE.PlaneGeometry(0, 0), new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false, toneMapped: false }) as Shown);
     this.canvas = map.canvas;
-    this.fontSize = 0.1;
-    this.anchorX = 'center';
-    this.anchorY = 'middle';
-    this.outlineWidth = 0;
-    this.outlineColor = 0x000000;
-    this._text = '';
-    this._color = 0xffffff;
-    this._drawn = null;
   }
 
-  get text() { return this._text; }
+  get text(): string { return this._text; }
 
-  set text(v) { this._text = v == null ? '' : String(v); }
+  set text(v: string | number | null | undefined) { this._text = v == null ? '' : String(v); }
 
-  get color() { return this._color; }
+  get color(): THREE.ColorRepresentation { return this._color; }
 
-  set color(v) { this._color = v; }
+  set color(v: THREE.ColorRepresentation) { this._color = v; }
 
-  onBeforeRender() {
+  override onBeforeRender() {
     this.sync();
   }
 
@@ -80,12 +87,12 @@ export class CanvasText extends THREE.Mesh {
     map.take();
     const s = this.fontSize / FONT_PX;
     const geometry = new THREE.PlaneGeometry(w * s, h * s);
-    geometry.translate((ANCHOR_X[this.anchorX] ?? 0) * w * s, (ANCHOR_Y[this.anchorY] ?? 0) * h * s, 0);
+    geometry.translate(ANCHOR_X[this.anchorX] * w * s, ANCHOR_Y[this.anchorY] * h * s, 0);
     this.geometry.dispose();
     this.geometry = geometry;
   }
 
-  dispose() {
+  override dispose() {
     this.geometry.dispose();
     this.material.map.dispose();
     this.material.dispose();
@@ -93,10 +100,14 @@ export class CanvasText extends THREE.Mesh {
 }
 
 /** drei's <Text>, as the game uses it, on a CanvasText: the label is `text` or the children. */
-export const CanvasTextComponent = forwardRef(function CanvasTextComponent({
+interface Label {
+  children?: ReactNode; text?: string | number; fontSize?: number; anchorX?: AnchorX; anchorY?: AnchorY; outlineWidth?: number;
+  outlineColor?: THREE.ColorRepresentation; color?: THREE.ColorRepresentation | null; ref?: Ref<CanvasText>;
+}
+export function CanvasTextComponent({
   children, text, fontSize = 1, anchorX = 'center', anchorY = 'middle', outlineWidth = 0, outlineColor = 0x000000,
-  color, ...props
-}, ref) {
+  color, ref, ...props
+}: Label & Omit<ThreeElements['mesh'], keyof Label>) {
   const [mesh] = useState(() => new CanvasText());
   useLayoutEffect(() => {
     Object.assign(mesh, { fontSize, anchorX, anchorY, outlineWidth, outlineColor });
@@ -106,4 +117,4 @@ export const CanvasTextComponent = forwardRef(function CanvasTextComponent({
   });
   useEffect(() => () => mesh.dispose(), [mesh]);
   return <primitive object={mesh} ref={ref} {...props} />;
-});
+}

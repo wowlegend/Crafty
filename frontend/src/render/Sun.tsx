@@ -1,9 +1,9 @@
 import { useRef, useMemo, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { skyFrameRef } from './mood';
-import { skyWeather } from './skyWeather.js';
-import { sunMaterialFactory } from './skyLifeSlot.js';
+import { skyFrameRef } from './mood.ts';
+import { skyWeather } from './skyWeather.ts';
+import { sunMaterialFactory } from './skyLifeSlot.ts';
 
 // The sun as an object: what the light shafts are cast from. It rides the frame's `sunDir` at a fixed distance from the
 // camera and hides once it is under the horizon. Its colour is the SUN's, never the key light's, which is the moon's
@@ -15,8 +15,8 @@ import { sunMaterialFactory } from './skyLifeSlot.js';
 const SUN_HIDE_Y = -0.05;
 const SHAFTS_ONLY = 31;
 
-export const Sun = ({ onReady }) => {
-  const ref = useRef();
+export const Sun = ({ onReady }: { onReady: (sun: THREE.Mesh) => void }) => {
+  const ref = useRef<THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>(null);
   const { camera } = useThree();
   const _dir = useMemo(() => new THREE.Vector3(), []);
   const material = useMemo(() => sunMaterialFactory()?.() ?? null, []);
