@@ -12,14 +12,14 @@ import { EVENTS, on } from '../game/eventBus.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { playerBlow as blow } from '../utils/combat.js';
 import { freezeMob } from '../game/frost.ts';
-import { slideMob } from '../game/mobSlide.ts';
+import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { ALL_RELICS, BATTLE_RELICS, RELICS, RELIC_MAX_TIER, relicByName, relicTier, wornPower } from '../game/relics.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.js';
 import { t } from '../i18n/i18n.js';
 import { itemName } from '../ui/menu/names.js';
-import { reached, dragonOnLine, show, strikeLater, bodyRadius } from './armsWorld.ts';
+import { reached, dragonOnLine, show, strikeLater } from './armsWorld.ts';
 import { stagger } from './strike.ts';
 
 const STORM_M = 9;

@@ -32,8 +32,8 @@ vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null 
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
 
 const { S, onDisk, boot, leave, play } = await import('./_page.jsx');
-const { sitesHere, takenByMission, wardHere } = await import('../../src/missions/ward.js');
-const { missionRuns } = await import('../../src/missions/live.js');
+const { sitesHere, takenByMission, wardHere } = await import('../../src/missions/ward.ts');
+const { missionRuns } = await import('../../src/missions/live.ts');
 const { Inventory } = await import('../../src/ui/panels/panelBundle.js');
 const { PERSISTED_KEYS, SAVE_VERSION, buildSaveData } = await import('../../src/game/saveSchema.js');
 const { idForBlock } = await import('../../src/world/blockIds.js');

@@ -2,7 +2,7 @@
 // world's clock. It plays the build players get, so this ships in it. It only reads: every press goes in as a key, a click
 // or a touch.
 import { lootDropsQuery, mobsQuery } from './ecs/world.ts';
-import { missionRuns } from './missions/live.js';
+import { missionRuns } from './missions/live.ts';
 import { bossCombat } from './game/bossCombat.js';
 import { worldNow } from './game/worldClock.js';
 

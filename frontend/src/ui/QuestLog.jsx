@@ -6,7 +6,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { questTitle, questDescription } from '../game/questText.js';
 import { BEATS, currentBeat } from '../night/questSpine.js';
 import { STORY } from '../missions/story.ts';
-import { missionRuns } from '../missions/live.js';
+import { missionRuns } from '../missions/live.ts';
 import { Icon, Panel } from './primitives/index.js';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 
