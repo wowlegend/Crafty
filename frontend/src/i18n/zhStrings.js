@@ -127,6 +127,8 @@ export const ZH_STRINGS = {
   'overlay.victoryLine': '凋敝之心已被粉碎，这片边境属于你了。',
   'panel.questLog': '任务日志',
   'panel.controls': '操作说明',
+  'tip.loop': '白天建造，夜里守住围攻。打败敌人，解锁强大的化身之力。',
+  'tip.goal': '你的目标：前往边境的神龛，再去世界尽头击碎凋敝之心。跟着罗盘走。',
   'quest.none': '暂无进行中的任务。去与门口的守卫谈谈。',
   'quest.defeatType': '击败 {count} 个{mob}',
   'quest.zombie_slayer.title': '{mob}杀手',

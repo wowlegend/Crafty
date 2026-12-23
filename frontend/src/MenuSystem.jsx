@@ -260,6 +260,10 @@ export function MenuSystem({
                 gameState.setShowSettings(false);
                 gameState.setShowFriends(true);
               } : null}
+              onOpenControls={() => {
+                gameState.setShowSettings(false);
+                gameState.setShowControls(true);
+              }}
               onOpenCredits={() => {
                 gameState.setShowSettings(false);
                 gameState.setShowCredits(true);

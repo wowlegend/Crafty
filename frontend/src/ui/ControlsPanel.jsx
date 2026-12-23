@@ -2,6 +2,8 @@ import React from 'react';
 import { Panel, Modal, Button, Icon } from './primitives/index.js';
 import { KEY_MAP, KEY_GROUPS, KEY_GROUP_LABEL_KEYS } from '../game/keyMap.js';
 import { hasPower } from '../travel/powers.js';
+import { ONBOARDING_TIPS } from '../game/onboardingTips.js';
+import { isTouchUIMode } from '../input/touchDevice.js';
 import { useT } from '../i18n/i18n.js';
 
 // The controls panel H opens, generated from KEY_MAP (the binding single source of truth): grouped Move / Combat /
@@ -32,7 +34,9 @@ export const ControlsList = React.memo(({ size = 'sm' }) => {
   );
 });
 
-/** The controls panel H opens. */
+const TOUCH_HELP = ['touchHelp.move', 'touchHelp.sword', 'touchHelp.cast', 'touchHelp.panels'];
+
+/** The controls panel, which H opens, and How to Play in Settings: what the game asks of a player, then how to do it. */
 export const ControlsPanel = ({ onClose }) => {
   const t = useT();
   return (
@@ -45,7 +49,13 @@ export const ControlsPanel = ({ onClose }) => {
             <Icon name="close" size={18} />
           </Button>
         </div>
-        <div className="px-5 py-4 overflow-y-auto"><ControlsList size="lg" /></div>
+        <div className="px-5 py-4 overflow-y-auto flex flex-col gap-4">
+          <div data-testid="how-to-play" className="flex flex-col gap-2 text-sm text-text">
+            {ONBOARDING_TIPS.map((tip) => <p key={tip.key}>{t(tip.key)}</p>)}
+            {isTouchUIMode() && TOUCH_HELP.map((key) => <p key={key}>{t(key)}</p>)}
+          </div>
+          {!isTouchUIMode() && <ControlsList size="lg" />}
+        </div>
       </Panel>
     </Modal>
   );

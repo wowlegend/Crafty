@@ -101,7 +101,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     },
     after(t) {
       if (getState().showCrates) at = now();
-      else if (t > 1500) { say(ONBOARDING_TIPS[1].text, ONBOARDING_TIPS[1].type); go('done'); }
+      else if (t > 1500) { say(ONBOARDING_TIPS[1].key, ONBOARDING_TIPS[1].type); go('done'); }
     },
   };
 

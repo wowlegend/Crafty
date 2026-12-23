@@ -8,6 +8,7 @@ import { LocaleToggle } from '../LocaleToggle.jsx';
 import { useT } from '../../i18n/i18n.js';
 import { useGameStore } from '../../store/useGameStore';
 import { lastPlayedText } from '../lastPlayed.js';
+import { notificationText } from '../notifications.js';
 import { goToWorld } from '../../game/worldSwitch.js';
 import { net } from '../../net/role.js';
 import { recoverFromContextLoss } from '../../game/contextRecovery.js';
@@ -23,6 +24,9 @@ function continueCaption(world, t, locale) {
   if (when) parts.push(t('menu.lastPlayed', { when }));
   return parts.filter(Boolean).join(' · ');
 }
+
+/** Leave for another world, or say why the browser would not. */
+const go = (note) => { if (!goToWorld(note)) useGameStore.setState({ titleNotice: { key: 'save.switchRefused' } }); };
 
 /** The page shows a friend's world. */
 const visiting = () => !!net.save;
@@ -41,6 +45,7 @@ export function TitleScreen({ onPlay, onOpen }) {
   const locale = useGameStore((s) => s.locale);
   const world = useGameStore((s) => s.continueWorld);
   const held = useGameStore((s) => s.bootHeld);
+  const notice = useGameStore((s) => s.titleNotice);
   const built = useGameStore((s) => s.isSpawnChunkLoaded);
   // The painting leaves a beat after the world is built, so the first thing seen through it is a whole land.
   const [reveal, setReveal] = useState(false);
@@ -98,11 +103,12 @@ export function TitleScreen({ onPlay, onOpen }) {
               <p data-testid="title-held" className="title-note">{t(held.reason === 'stopped' ? 'menu.heldStopped' : 'menu.heldUnreadable', { name: held.name })}</p>
             )}
           </div>
-          {!world && held?.reason === 'stopped' && <Line icon="replay" onClick={() => goToWorld({ world: held.id })} data-testid="title-held-retry">{t('menu.openAnyway')}</Line>}
-          {world && <Line icon="seed" onClick={() => goToWorld({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
+          {!world && held?.reason === 'stopped' && <Line icon="replay" onClick={() => go({ world: held.id })} data-testid="title-held-retry">{t('menu.openAnyway')}</Line>}
+          {world && <Line icon="seed" onClick={() => go({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
           {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>
           <Line icon="settings" onClick={() => onOpen('settings')} data-testid="title-settings">{t('ui.settings')}</Line>
+          {notice && <p role="alert" data-testid="title-notice" className="title-note">{notificationText(notice, t)}</p>}
         </m.nav>
       </div>
       <div className="title-corner">
