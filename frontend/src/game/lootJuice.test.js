@@ -56,7 +56,7 @@ describe('rarityBeam', () => {
 });
 
 // iter-163 loot rarity AURA: a soft additive glow-shell around the drop gem (bloom-softened,
-// mirroring the spellVfx outer-glow-shell technique) so a drop reads as premium + rarity-legible
+// an outer glow shell) so a drop reads as premium + rarity-legible
 // from ANY angle (the beam is the across-map tell; the aura is the up-close "it glows" tell).
 // Radius climbs strictly by tier; opacity climbs but is capped so it always reads as a glow,
 // never a solid coloured ball (the taste guard).
