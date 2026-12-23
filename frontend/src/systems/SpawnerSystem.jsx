@@ -183,6 +183,7 @@ export const SpawnerSystem = () => {
         // A dissolving corpse belongs to the per-frame sweep above, not to this 1Hz pass.
         if (entity.dyingUntil) continue;
         if (entity.health <= 0) continue;
+        if (entity.mission) continue; // a mission keeps and clears its own guardians, by every player near them (missions/kit.js)
         if (entity.isStatic) continue; // hub NPCs hold their post — never distance-culled (no respawn path; mirrors the AI-tick + serializer isStatic skips)
         const dist = Math.sqrt((entity.position.x - playerX)**2 + (entity.position.z - playerZ)**2);
         if (dist > maxDistance) {
