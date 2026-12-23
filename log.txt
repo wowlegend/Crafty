@@ -1,0 +1,8 @@
+ok   title (0 s played in 11 s) {} {"steps":15}
+  no picture: page.screenshot: Timeout 20000ms exceeded.
+  ... first fight, 50 s: 116 steps, {"at":[1.2,53,1.2],"health":"150/150","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first fight, 94 s: 133 steps, {"at":[1.4,52.9,1],"health":"150/150","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+  ... first fight, 136 s: 151 steps, {"at":[8.6,52.8,-6.6],"health":"150/150","alive":true,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+the page stopped answering during "first fight"
+
+robot (keys): 1 of 15 legs, 0 min of play in 0.2 min; stopped at the start
