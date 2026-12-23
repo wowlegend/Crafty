@@ -13,9 +13,9 @@ import type { Hull, Way } from './sail.ts';
 
 export const NOBODY = -1;
 /** A friend at the wheel who has said nothing for this long has lost it, ms. */
-const SILENT_MS = 3000;
+const SILENT_MS = 4000;
 /** A pose older than this says nothing of where she is, seconds: she lies to until the next. */
-const LOST_S = 1.6;
+const LOST_S = 2.5;
 /** From this far off a friend may ask for the wheel, m: what the leader has of them is a little old. */
 const REACH_M = 40;
 

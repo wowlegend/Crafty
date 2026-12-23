@@ -101,7 +101,9 @@ function settle() {
   const fresh = world !== s.worldLoadedAt;
   known = s.ship;
   world = s.worldLoadedAt;
-  if (!fresh && (rider.steering || following)) return; // whoever sails her says it better
+  if (fresh) ashore = leadsWorld();
+  // Whoever sails her says it better (follow), and a friend aboard is never put off her by a word of where she was.
+  if (!fresh && (rider.steering || (!leadsWorld() && (rider.on || performance.now() - toldAt < 10000)))) return;
   const at = isBerth(s.ship) && waters.depth(s.ship.x, s.ship.z) > 0.8 ? s.ship : berth();
   Object.assign(hull, newHull(at, waters.face(at.x, at.z)));
   rider.on = rider.steering = false;
@@ -257,6 +259,7 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
   }
   const yaw = hull.yaw;
   following = !rider.steering && !sailsHere() && told.fresh;
+  if (following) toldAt = performance.now();
   told.fresh = false;
   if (following || dt > 0) {
     if (following) tell(follow(dt));
@@ -294,6 +297,7 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
       fromShip({ x: p.x, y: p.y - FEET_M, z: p.z }, _d);
       if (_d.y < 5 + DECK.quarter && landed(_d)) come(_d, body);
     }
+    if (!ashore) joinHer(p, body);
     const near = besideHer(p) < REACH_M && p.y < hull.y + 9, now = performance.now();
     if (near) calls = null;
     else if (now - askedAt > 250) { askedAt = now; calls = deeds.grounded || p.y < SEA_LEVEL + 1 ? mayCall({ x: p.x, y: p.y + EYE_HEIGHT_M, z: p.z }) : null; }
@@ -301,7 +305,17 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
   } else publish();
   if (rider.on) publish();
 }
-let following = false, followed = false;
+/** A friend who comes into the world while she is at sea comes aboard: the last ground the host stood on was her deck. */
+let ashore = true;
+function joinHer(p: Vec, body: Body) {
+  if (waters.depth(p.x, p.z) < 0.5 || rider.on) { ashore = true; return; }
+  if (!players().some((q) => !q.self && isAboard(q))) return;
+  ashore = true;
+  const at = room();
+  come({ x: at.x, y: DECK.quarter, z: at.z }, body);
+}
+
+let following = false, followed = false, toldAt = -Infinity;
 const off = { x: 0, z: 0, yaw: 0 };
 const way = { ...told.way };
 /** Her way as the browser that sails her tells it. What this one had made of her till then is let go of over half a second. */
