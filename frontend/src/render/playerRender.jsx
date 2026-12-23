@@ -3,6 +3,7 @@
 // view space, so nothing here casts or receives a shadow and nothing here lights the world: the gauntlets' ember cores
 // are HDR colours the composer's bloom carries (render/viewmodel.js).
 import React, { useRef, useMemo, useEffect, useSyncExternalStore } from 'react';
+import { lineHand } from '../travel/travel.js';
 import { useFrame } from '@react-three/fiber';
 import { Outlines } from './Outlines.jsx';
 import * as THREE from 'three';
@@ -25,6 +26,7 @@ import { frameScale, swingPose, swingFit, chargePose, chargeFit, castPose } from
 
 // Swing-ribbon scratch, allocated once at the ring's capacity: re-filled in place with needsUpdate, because swapping a
 // BufferAttribute re-uploads the whole buffer anyway. The anchors are the blade's base and tip in the hand's frame.
+const _line = new THREE.Vector3();
 const TRAIL_TIP_LOCAL = Object.freeze({ x: 0, y: 0.84, z: -0.04 });
 const TRAIL_BASE_LOCAL = Object.freeze({ x: 0, y: 0.15, z: -0.04 });
 const _ribbonTip = new THREE.Vector3();
@@ -392,6 +394,11 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime })
           wandRef.current.rotation.set(held.rotation[0], held.rotation[1], held.rotation[2]);
           wandRef.current.position.y = held.position[1];
         }
+      }
+      // The hook's line runs from the off hand (src/travel/HookLine.jsx), thrown out toward where it bites.
+      if (lineHand.k > 0) {
+        leftHandRef.current.position.lerp(_line.set(lineHand.x, lineHand.y, lineHand.z), lineHand.k);
+        leftHandRef.current.rotation.x += 0.5 * lineHand.k;
       }
 
       // The slash arc: sweeps diagonally, blooms in, then fades over the swing. In view space, so it reads like a blade arc.

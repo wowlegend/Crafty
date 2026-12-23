@@ -17,6 +17,7 @@ import { TRAY_PANELS, activateTrayRow } from './touchTray';
 import TouchControlsSurface from './TouchControlsSurface';
 import { coveringSurfaceUp } from './panelState.js';
 import { THUMB_CLUSTER } from './thumbCluster.js';
+import { useHookButton } from './useHookButton.js';
 
 /**
  * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Capture-safe + desktop-inert
@@ -235,6 +236,7 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
   // The spell row's right anchor: on the edge, or inward past the Pause where the viewport is too short for the stack
   // (review round 2 — aspectWheel.js TOP_BAND_PX). The glyph layer reads the same hook.
   const spellAnchor = useSpellAnchorRight();
+  const hookAt = useHookButton();
   // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).
   const hit = { position: 'absolute', background: 'transparent', border: 'none', padding: 0, opacity: 0, pointerEvents: 'auto' };
   return (
@@ -312,6 +314,14 @@ function TouchControlsLive({ isWorldBuilt, talentsOpen, otherPanelOpen, onOpenTa
             setTimeout(() => setIntent('dodge', false), TAP_HOLD_MS);
           }}
           style={{ ...hit, ...THUMB_CLUSTER.dodge }} />
+      )}
+      {active && hookAt && (
+        // Held like Q: the press throws, and the lift lets go of the line when the thumb stayed past the bite.
+        <button data-touch-btn aria-label={t('a11y.hook')} data-testid="touch-hook"
+          onPointerDown={(e) => { capturePointer(e); setIntent('hook', true); }}
+          {...releaseHandlers(() => setIntent('hook', false))}
+          onContextMenu={noMenu}
+          style={{ ...hit, ...hookAt }} />
       )}
 
       {/* M3a panel-access tray: grid icon toggles the column; each opener toggles its panel or talks, and yields control

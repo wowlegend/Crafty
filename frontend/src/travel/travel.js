@@ -5,6 +5,7 @@
 // body, so dug tunnels and built walls stop a kite as they stop a walker. `movedTravel` then hears what the sweep let
 // through. What the player's friends and the third-person body need is in `travelPose`, plain numbers.
 import { openGlide, stepGlide, glideVelocity, GLIDE } from './glide.js';
+import { HOOK, throwHook, biteHook, stepHaul, flingFrom, leapFrom, mantle, stepFling, speedOf } from './hook.js';
 
 /** The ground must be this far under the feet for a jump press in the air to open the kite, not to wait for the landing. */
 export const OPEN_CLEARANCE_M = 3.2;
@@ -13,23 +14,36 @@ const STALL_S = 0.12; // this long stopped by a wall folds it
 const LOOKAHEAD_S = 0.45;
 const UNLOADED_CLEAR_M = 3;
 
-/** What the local player's travel looks like now, for the wing, the camera, the wind and the session's friends. */
-export const travelPose = { mode: null, speed: 0, heading: 0, path: 0, bank: 0, since: 0, vx: 0, vz: 0 };
+/**
+ * What the local player's travel looks like now, for the wing, the line, the camera, the wind and the session's friends.
+ * mode: null, 'glide', 'haul', 'hang' or 'fling'. `line` is how much of the way to (hx, hy, hz) the hook has gone, 0 for none.
+ */
+export const travelPose = { mode: null, speed: 0, heading: 0, path: 0, bank: 0, since: 0, vx: 0, vz: 0, line: 0, hx: 0, hy: 0, hz: 0 };
+
+/** The left hand on the hook's line, in the hands' own view space: `k` is how far it has reached out, 0 to 1 (TravelRig writes it). */
+export const lineHand = { k: 0, x: -0.17, y: -0.2, z: -1.02 };
 
 function clearPose() {
   travelPose.mode = null;
-  travelPose.speed = travelPose.bank = travelPose.vx = travelPose.vz = 0;
+  travelPose.speed = travelPose.bank = travelPose.vx = travelPose.vz = travelPose.line = 0;
 }
 
-export const makeTravel = () => ({ mode: null, glide: null, blocked: 0, vel: { x: 0, y: 0, z: 0 }, guard: false, held: false, pressed: false });
+export const makeTravel = () => ({ mode: null, glide: null, hook: null, next: null, t: 0, blocked: 0, vel: { x: 0, y: 0, z: 0 }, guard: false, held: false, pressed: false, hookHeld: false, hookPressed: false });
 
 const HANDS_DOWN = Object.freeze({ yaw: 0, pitch: 0, left: false, right: false, back: false, updraft: 0 });
 
-/** The kite key as it is now. A press is kept until a frame spends it, so one made inside a hitstop still counts. */
-export function noteKite(tr, down) {
-  if (down && !tr.held) tr.pressed = true;
+/** The kite key as it is now, `tapped` a press since the last frame. A press is kept until a frame spends it, so one made inside a hitstop still counts. */
+export function noteKite(tr, down, tapped = false) {
+  if (tapped || (down && !tr.held)) tr.pressed = true;
   tr.held = !!down;
   return tr.pressed;
+}
+
+/** The hook's key, kept the same way. */
+export function noteHook(tr, down, tapped = false) {
+  if (tapped || (down && !tr.hookHeld)) tr.hookPressed = true;
+  tr.hookHeld = !!down;
+  return tr.hookPressed;
 }
 
 function open(tr, f) {
@@ -44,6 +58,71 @@ function open(tr, f) {
 function close(tr) {
   tr.mode = null;
   tr.glide = null;
+  tr.hook = null;
+}
+
+function fling(tr, v) {
+  tr.mode = 'fling';
+  tr.hook = null;
+  tr.t = 0;
+  tr.blocked = 0;
+  tr.vel.x = v.x; tr.vel.y = v.y; tr.vel.z = v.z;
+}
+
+/** The hook's frame: throws it, lets it bite, and moves the player on the line. Returns what happened, for the ear. */
+function stepHook(tr, f, jump) {
+  const press = noteHook(tr, f.hookDown);
+  tr.hookPressed = false;
+  let said = null;
+  if (press && f.live && f.hookAllowed) {
+    const anchor = f.aim();
+    if (anchor) { tr.next = throwHook(anchor, anchor.d); said = 'thrown'; } else said = 'missed';
+  }
+  if (!f.hookAllowed) tr.next = null;
+  if (tr.next) {
+    tr.next.t += f.dt;
+    if (!f.hookDown) tr.next.held = false;
+    if (tr.next.t >= tr.next.eta) {
+      const h = tr.next;
+      const from = tr.mode === 'hang' ? { x: 0, y: 0, z: 0 } : f.vel;
+      close(tr); // a kite folds, a hang lets go
+      tr.next = null;
+      biteHook(h, from);
+      tr.hook = h;
+      tr.mode = 'haul';
+      tr.guard = true;
+      tr.blocked = 0;
+      return 'bit';
+    }
+  }
+  const h = tr.hook;
+  if (tr.mode === 'haul') {
+    f.follow?.(h.anchor);
+    if (!f.hookAllowed || !f.live) { fling(tr, h.vel); return 'let'; }
+    if (jump) { const v = flingFrom(h); v.y += 4; fling(tr, v); return 'leapt'; }
+    if (f.hookDown && h.held) h.heldFor += f.dt;
+    else if (h.heldFor > HOOK.tap) { fling(tr, flingFrom(h)); return 'let'; }
+    else h.held = false; // a tap rides the line to its end
+    let end = stepHaul(h, f.pos, f, f.dt);
+    if (tr.blocked > STALL_S) end = Math.hypot(h.anchor.x - f.pos.x, h.anchor.y - f.pos.y, h.anchor.z - f.pos.z) < 4 ? 'arrived' : 'gave';
+    if (end === 'gave') { fling(tr, { x: 0, y: 0, z: 0 }); return 'let'; }
+    if (end === 'arrived') {
+      if (h.anchor.ny > 0.7) { fling(tr, { x: h.vel.x * 0.3, y: 3, z: h.vel.z * 0.3 }); return 'arrived'; }
+      const rise = f.edge(h.anchor);
+      if (rise !== null) { fling(tr, mantle(h, rise)); return 'arrived'; }
+      tr.mode = 'hang';
+      return 'hung';
+    }
+  } else if (tr.mode === 'hang') {
+    f.follow?.(h.anchor);
+    if (!f.hookAllowed) { close(tr); return 'let'; }
+    if (f.live && jump) { fling(tr, leapFrom(h, f.fx, f.fz)); return 'leapt'; }
+    if (f.live && f.back && !tr.next) { close(tr); return 'let'; }
+  } else if (tr.mode === 'fling') {
+    tr.t += f.dt;
+    if ((f.grounded && tr.t > 0.12 && tr.vel.y <= 0) || tr.blocked > STALL_S || f.water || !stepFling(tr.vel, f, f.dt)) tr.mode = null;
+  }
+  return said;
 }
 
 /**
@@ -68,13 +147,22 @@ export function unloadedFloor(f, vel) {
  *   clearance()              metres of air under the feet (Infinity for none found)
  *   pos, vel                 the body's place and the velocity it carries in
  *   yaw, pitch, left, right, back, updraft
+ *   forward, fx, fz, wish, wx, wz  W; the gaze's forward on the ground plane; whether the keys ask to move, and where
+ *   hookDown, hookAllowed    the hook's key; the player owns one and wears their own shape
+ *   aim()                    where a hook thrown now would bite, { x, y, z, nx, ny, nz, d }, or null
+ *   edge(anchor)             metres from the feet up to a ledge the player can climb onto there, or null
+ *   follow(anchor)           moves an anchor with the thing it bit
  *   ready(x, z), landY(x, z) the streamed land (unloadedFloor)
- * Returns { on, vel, opened, closed }: `on` while the velocity `vel` (m/s) is the body's; the flags for one frame.
+ * Returns { on, vel, opened, closed, hook }: `on` while the velocity `vel` (m/s) is the body's; the rest for one frame,
+ * `hook` being 'thrown', 'missed', 'bit', 'arrived', 'hung', 'leapt', 'let' or null.
  */
 export function stepTravel(tr, f) {
   let opened = false, closed = null;
   const press = noteKite(tr, f.down);
   tr.pressed = false;
+  const was = tr.mode;
+  const hook = f.hookDown || tr.hookHeld || tr.hookPressed || tr.next || (tr.mode && tr.mode !== 'glide') ? stepHook(tr, f, press) : null;
+  const spent = was === 'haul' || was === 'hang'; // the jump key was the line's this frame
   if (tr.mode === 'glide') {
     if (!f.allowed) closed = 'lost';
     else if (f.grounded && tr.glide.t > LAND_AFTER_S) closed = 'landed';
@@ -82,7 +170,7 @@ export function stepTravel(tr, f) {
     else if (tr.blocked > STALL_S) closed = 'wall';
     else if (press && f.live) closed = 'folded';
     if (closed) close(tr);
-  } else if (press && f.live && f.allowed && !f.water && (f.updraft > 1 || (!f.grounded && !f.jumped && f.clearance() > OPEN_CLEARANCE_M))) {
+  } else if (press && !spent && (tr.mode === null || tr.mode === 'fling') && f.live && f.allowed && !f.water && (f.updraft > 1 || (!f.grounded && !f.jumped && f.clearance() > OPEN_CLEARANCE_M))) {
     open(tr, f);
     opened = true;
   }
@@ -95,6 +183,17 @@ export function stepTravel(tr, f) {
     const c = f.live ? f : { ...HANDS_DOWN, yaw: tr.glide.heading, updraft: f.updraft };
     stepGlide(tr.glide, c, f.dt);
     glideVelocity(tr.glide, tr.vel);
+  } else if (tr.mode === 'haul') {
+    on = true;
+    tr.vel.x = tr.hook.vel.x; tr.vel.y = tr.hook.vel.y; tr.vel.z = tr.hook.vel.z;
+  } else if (tr.mode === 'hang') {
+    on = true;
+    // Drawn in to hang just under the hook, a body's width off the face; a moving anchor carries its rider.
+    const a = tr.hook.anchor;
+    const k = Math.min(10, 0.5 / Math.max(f.dt, 1e-3));
+    tr.vel.x = (a.x + a.nx * 0.5 - f.pos.x) * k; tr.vel.y = (a.y - 0.5 - f.pos.y) * k; tr.vel.z = (a.z + a.nz * 0.5 - f.pos.z) * k;
+  } else if (tr.mode === 'fling') {
+    on = true;
   } else {
     tr.vel.x = f.vel.x; tr.vel.y = f.vel.y; tr.vel.z = f.vel.z;
   }
@@ -106,7 +205,7 @@ export function stepTravel(tr, f) {
       if (tr.vel.y < up) tr.vel.y = Math.min(up, 24);
     }
   }
-  if (on) {
+  if (tr.mode === 'glide') {
     travelPose.mode = 'glide';
     travelPose.speed = tr.glide.speed;
     travelPose.heading = tr.glide.heading;
@@ -115,35 +214,59 @@ export function stepTravel(tr, f) {
     travelPose.since = tr.glide.t;
     travelPose.vx = tr.vel.x;
     travelPose.vz = tr.vel.z;
+  } else if (on) {
+    travelPose.mode = tr.mode;
+    travelPose.speed = speedOf(tr.vel);
+    travelPose.bank = 0;
+    if (travelPose.speed > 1 && tr.mode !== 'hang') {
+      travelPose.heading = Math.atan2(-tr.vel.x, -tr.vel.z);
+      travelPose.path = Math.asin(Math.max(-1, Math.min(1, tr.vel.y / travelPose.speed)));
+    }
+    travelPose.vx = tr.vel.x;
+    travelPose.vz = tr.vel.z;
   } else {
     clearPose();
   }
-  return { on, vel: tr.vel, opened, closed };
+  const line = tr.next ?? tr.hook;
+  travelPose.line = line ? (line.phase === 'shot' ? Math.min(1, line.t / Math.max(line.eta, 1e-3)) : 1) : 0;
+  if (line) { travelPose.hx = line.anchor.x; travelPose.hy = line.anchor.y; travelPose.hz = line.anchor.z; }
+  return { on, vel: tr.vel, opened, closed, hook };
 }
 
-/** What the sweep let through of the velocity asked for, as a share of the ground covered (0 stopped, 1 free). */
-export function movedTravel(tr, share, dt) {
-  if (tr.mode !== 'glide') return;
-  if (share < 0.35) tr.blocked += dt;
-  else tr.blocked = 0;
-  // A brush along a wall bleeds speed rather than holding a cruise against it.
-  if (share < 0.9) tr.glide.speed = Math.max(6, tr.glide.speed * (1 - (1 - share) * Math.min(1, 5 * dt)));
+/** What the sweep let through: `moved` of the move `asked` for, metres each ({ x, y, z }). */
+export function movedTravel(tr, moved, asked, dt) {
+  if (tr.mode === 'glide') {
+    const want = Math.hypot(asked.x, asked.z);
+    if (want < 1e-4) return;
+    const share = Math.min(1, Math.hypot(moved.x, moved.z) / want);
+    tr.blocked = share < 0.35 ? tr.blocked + dt : 0;
+    // A brush along a wall bleeds speed rather than holding a cruise against it.
+    if (share < 0.9) tr.glide.speed = Math.max(6, tr.glide.speed * (1 - (1 - share) * Math.min(1, 5 * dt)));
+  } else if (tr.mode === 'haul' || tr.mode === 'fling') {
+    const want = Math.hypot(asked.x, asked.y, asked.z);
+    if (want < 1e-4) return;
+    tr.blocked = Math.hypot(moved.x, moved.y, moved.z) / want < 0.3 ? tr.blocked + dt : 0;
+    if (tr.mode === 'fling' && tr.vel.y > 0 && moved.y < asked.y * 0.3) tr.vel.y = 0; // a ceiling
+  }
 }
 
 /** The view's lean in a turn, radians. `scale` is the player's motion setting, 0 for none. */
 export const viewRoll = (scale = 1) => (travelPose.mode === 'glide' ? travelPose.bank * 0.2 * scale : 0);
 /** The view's angle in flight, degrees: wider with speed. */
-export const viewFov = () => 82 + Math.max(0, travelPose.speed - GLIDE.cruise) * 0.75;
+export const viewFov = () => (travelPose.mode === 'glide' ? 82 + Math.max(0, travelPose.speed - GLIDE.cruise) * 0.75
+  : 75 + Math.min(14, travelPose.speed * 0.5));
 
 /** Fold it where it is, the flight's guard over land still on its way kept. */
 export function foldTravel(tr) {
   if (!tr.mode) return;
+  tr.next = null;
   close(tr);
   clearPose();
 }
 
 /** Death, a respawn, a load: nothing is carried through. */
 export function resetTravel(tr) {
+  tr.next = null;
   close(tr);
   tr.guard = false;
   clearPose();
