@@ -290,8 +290,7 @@ export function MenuSystem({
               }}
               onClose={() => {
                 gameState.setShowWorldManager(false);
-                // KEVIN-FIX C4: the relock-on-close the other panels already do (in-game only)
-                if (gameState.gameStarted) requestGameLock(useGameStore.getState());
+                leavePanel();
               }}
             />
           </Suspense>
@@ -332,8 +331,7 @@ export function MenuSystem({
               onClose={() => {
                 gameState.setShowTradingInterface(false);
                 gameState.setSelectedVillager(null);
-                // KEVIN-FIX C4: trading never relocked — the player landed unlocked needing a click
-                if (gameState.gameStarted) requestGameLock(useGameStore.getState());
+                leavePanel();
               }}
             />
           </Suspense>
