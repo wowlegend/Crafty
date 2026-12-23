@@ -151,7 +151,8 @@ interface Filled {
   /** The storm pup, or null before its mission gave it. */
   pup: Pup | null;
   chests: Map<string, Chest>;
-  activeChestCoords: Point | null;
+  /** The open chest's key in `chests`, 'x_y_z'. */
+  activeChestCoords: string | null;
   selectedVillager: { id: EntityId; type: string; role?: string; npcName?: string; position: Triple } | null;
   /** The treasure in the wild, shut (QuestSystem.jsx); `resolved` once the ground under it was known. */
   treasureChestsList: { id: number; position: number[]; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
