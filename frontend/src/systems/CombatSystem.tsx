@@ -30,6 +30,7 @@ import { net } from '../net/role.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';
 import { pressPoise } from '../game/poise.ts';
+import { playerBlow } from '../utils/combat.js';
 import { HITSTOP } from '../game/trauma.ts';
 
 const DROP_POP = simStream('drop-pop');
@@ -205,7 +206,7 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }: Show
 
       // Its poise wears down with every blow, and breaks (game/poise.js).
       if (isPlayersBlow(source) && !broken && !entity.passive && entity.health > damage && !entity.dyingUntil) {
-        const reels = pressPoise(entity, damage, worldNow());
+        const reels = pressPoise(entity, damage, worldNow(), playerBlow(store));
         if (reels) {
           const at: Triple = [entity.position.x, entity.position.y + 0.6, entity.position.z];
           if (source !== 'player-blade') store.triggerHitstop?.(HITSTOP.heavy * (store.juiceIntensity ?? 1));
