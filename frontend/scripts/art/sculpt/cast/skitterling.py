@@ -1,14 +1,18 @@
-"""The Skitterling: a lamp-eyed pest under a violet dome. Six quick legs, a crest of soft spines, whipping antennae, nippers
-it cannot keep still, and an underside it would rather you never saw."""
+"""The Skitterling: a carrion beetle as long as a forearm, violet-black and bronze like oil on water. Ribbed wing cases, a neck shield, feelers that
+never stop, and jaws made for whatever has stopped moving."""
 import numpy as np
 
 from _crawler import Leg, crawl, gait, ground, leg_marks, mix, shell_points
 from build import Character
+from fur import Fur
+from matter import smooth
 from rig import Pose, Rig, bake, ease_in, ease_out, keys, wave
-from sdf import Shell, V, ball, bezier, both, cone, curve, ell, plane, rot, torus
+from sdf import Prim, Shell, V, ball, bezier, cone, ell, noise, rot, shift
 
-VIOLET, LILAC, DUSK, CREAM, MAUVE, TIP = '#7363C6', '#C3B4F6', '#54499C', '#F3DDB8', '#A593DA', '#F3E4C8'
+VIOLET, BRONZE, BLACK, JOINT, HORN, EYE = '#5D3F9E', '#A0603C', '#2B2233', '#7B4A35', '#3A2620', '#F0A02C'
 WALK_MPS, WALK_S, RUN_MPS, RUN_S = 1.6, 1 / 3, 4.0, 0.2
+STRANDS = {'hairs': 40, 'wide': (0.009, 0.020), 'spread': 0.90, 'blunt': 0.35}
+COAT_ROUGH, FAR_EVERY = 0.85, 6
 
 
 def legs():
@@ -19,12 +23,26 @@ def legs():
 
 
 def leg_shell(leg):
-    s = Shell('leg' + leg.name, 0.0065, 140, soft=0.010, edge=0.002)
+    """A runner's leg: a flat thigh, a thin shin set with spines, and a foot of beads that ends in two hooks."""
+    s = Shell('leg' + leg.name, 0.0048, 420, soft=0.003, edge=0.002)
     f, t, z = leg.bones
     h, k, a, e = leg.hip, leg.knee, leg.ankle, leg.tip
-    s.add(cone(h, k, 0.030, 0.036), MAUVE, f, 0)
-    s.add(cone(k, a, 0.041, 0.024), MAUVE, t, 0.008)
-    s.add(cone(a, e, 0.027, 0.008), TIP, z, 0.004)
+    d = (k - h) / np.linalg.norm(k - h)
+    n = np.cross(leg.out, V(0, 1, 0))
+    s.add(cone(h, h + (k - h) * 0.45, 0.024, 0.031, flat=(n, 0.72)), BLACK, f, 0)
+    s.add(cone(h + (k - h) * 0.45, k - d * 0.006, 0.031, 0.019, flat=(n, 0.72)), BLACK, f, 0.004)
+    s.add(ball(k, 0.0185), JOINT, {f: 0.5, t: 0.5}, 0.003)
+    s.add(cone(k, k + (a - k) * 0.35, 0.0150, 0.0165), BLACK, t, 0.003)
+    s.add(cone(k + (a - k) * 0.35, a, 0.0165, 0.0135), BLACK, t, 0.003)
+    for i, u in enumerate((0.35, 0.55, 0.75, 0.95)):
+        q = k + (a - k) * u
+        for sg in (1, -1):
+            s.add(cone(q, q + n * sg * 0.022 + (a - k) * 0.12 + leg.out * 0.012, 0.0052, 0.0012), HORN, t, 0.001)
+    P = [a + (e - a) * u for u in np.linspace(0.04, 0.96, 6)]
+    for i in range(5):
+        s.add(cone(P[i], P[i] * 0.2 + P[i + 1] * 0.8, 0.0082, 0.0104), BLACK, z, 0.0015)
+    for sg in (1, -1):
+        s.add(cone(P[-1], e + leg.out * 0.016 + n * sg * 0.010 - V(0, 0.003, 0), 0.0058, 0.0014), HORN, z, 0.002)
     return s
 
 
@@ -38,64 +56,82 @@ def make():
         leg.joints(r, 'body')
     sh = [leg_shell(leg) for leg in L]
 
-    # The dome: a bowl of shell with a turned rim, open below where the soft part shows.
-    d = Shell('dome', 0.011, 560, soft=0.04)
-    d.add(ell((0, 0.235, -0.09), (0.275, 0.265, 0.335), rot(-6)), VIOLET, 'body', 0)
-    d.keep(plane((0, 0.215, 0), (0, -1, 0.10)), 0.02)
-    rim = torus((0, 0.222, -0.09), 0.276, 0.030, (0, 1, -0.10), squash=1.22)
-    rim.radius *= 1.3   # torus() leaves its squash out of its bounds
-    d.add(rim, LILAC, 'body', 0.006)
-    d.cut(ell((0, 0.20, 0.27), (0.21, 0.17, 0.16)), 0.02)                                        # the brow it glowers under
-    d.cut(curve([(0.30, 0.24, -0.06), (0.17, 0.46, -0.03), (0, 0.52, 0.0), (-0.17, 0.46, -0.03), (-0.30, 0.24, -0.06)], [0.013] * 2, 10), 0.010)
-    d.cut(curve([(0.29, 0.24, -0.20), (0.16, 0.42, -0.20), (0, 0.48, -0.19), (-0.16, 0.42, -0.20), (-0.29, 0.24, -0.20)], [0.013] * 2, 10), 0.010)
+    # The wing cases: one long dome, split down the middle, ribbed from end to end and pitted between the ribs.
+    C, R = V(0, 0.225, -0.115), V(0.218, 0.188, 0.312)
+
+    def ribs(p):
+        q = (p - C) / R
+        x = np.arctan2(q[:, 0], np.maximum(q[:, 1], 0.02))
+        run = smooth(1.0, 0.80, np.abs(q[:, 2]))
+        w = np.abs(x) * 5.6
+        pits = np.maximum(0, np.sin(p[:, 2] * 210 + 2 * np.floor(w))) ** 2 * np.exp(-((w - np.round(w)) / 0.16) ** 2)
+        return run * (0.0030 * np.cos(w * 2 * np.pi) - 0.0028 * pits) - 0.0085 * np.exp(-(p[:, 0] / 0.0048) ** 2) * (q[:, 1] > 0) + 0.0012 * noise(p, 0.02, 3)
+    d = Shell('cases', 0.0062, 2100, soft=0.004, edge=0.002)
+    d.add(shift(ell(C, R, rot(-4)), ribs), VIOLET, 'body', 0)
+    d.keep(Prim(lambda p: 0.196 + 0.05 * np.abs(p[:, 2] + 0.10) - p[:, 1], C, 0.6), 0.006)
+    d.add(Prim(lambda p: np.maximum(np.abs(np.linalg.norm((p - C) / (R * [1.03, 1, 1.02]) * [1, 0, 1], axis=1) - 1) * 0.21 - 0.0105, np.abs(p[:, 1] - 0.204 - 0.05 * np.abs(p[:, 2] + 0.10)) - 0.0105), C, 0.42), BRONZE, 'body', 0.004)
+    sheen = Prim(lambda p: 0.16 - np.abs((p[:, 0] / 0.22) ** 2 * 0.6 + (p[:, 2] + 0.30) / 0.42 * 0.5 + 0.10 * noise(p, 0.09, 6)) * 0.4, C, 0.5)
+    d.paint(sheen, BRONZE, 0.10, 0.55)
     sh.append(d)
-    c = Shell('crest', 0.008, 200, soft=0.03, ao=0.6)
-    for y, z, q, k in ((0.480, 0.075, 0.040, 0.105), (0.495, -0.105, 0.046, 0.125), (0.410, -0.275, 0.036, 0.095)):
-        c.add(curve([(0, y - 0.03, z + 0.02), (0.004, y + k * 0.45, z - 0.015), (0, y + k * 0.8, z - k * 0.8)], [q, q * 0.75, 0.006], 5, flat=((1, 0, 0), 0.7)), LILAC, 'body', 0)
-    sh.append(c)
-    b = Shell('belly', 0.012, 200, soft=0.04)
-    b.add(ell((0, 0.185, -0.07), (0.205, 0.095, 0.275)), CREAM, 'body', 0)
-    b.paint(torus((0, 0.10, -0.07), 0.10, 0.012, squash=1.5), '#D9B08A', 0.02)
+
+    # The neck shield, with its rolled edge, and the small plate behind it.
+    n = Shell('neck', 0.0056, 1000, soft=0.004, edge=0.002)
+    N, NR = V(0, 0.232, 0.150), V(0.168, 0.105, 0.110)
+    n.add(shift(ell(N, NR, rot(10)), lambda p: -0.006 * np.exp(-(p[:, 0] / 0.006) ** 2) * (p[:, 1] > 0.25) - 0.010 * np.exp(-((np.abs(p[:, 0]) - 0.075) / 0.022) ** 2 - ((p[:, 2] - 0.115) / 0.022) ** 2) + 0.0018 * noise(p, 0.016, 5)), VIOLET, 'body', 0)
+    n.add(cone((0.150, 0.222, 0.225), (0.166, 0.214, 0.085), 0.0145, 0.0155), BRONZE, 'body', 0.006, sym=True)
+    n.add(ell((0, 0.335, 0.045), (0.036, 0.020, 0.036), rot(6)), BLACK, 'body', 0.003)
+    n.keep(Prim(lambda p: 0.176 - p[:, 1], N, 0.4), 0.006)
+    sh.append(n)
+    b = Shell('belly', 0.0085, 700, soft=0.01, edge=0.002)
+    b.add(shift(ell((0, 0.190, -0.105), (0.188, 0.082, 0.285)), lambda p: 0.0045 * np.sin(p[:, 2] * 85)), BLACK, 'body', 0)
+    b.add(ell((0, 0.188, 0.135), (0.135, 0.070, 0.115)), BLACK, 'body', 0.02)
+    for leg in L:
+        b.add(ball(leg.hip * [0.92, 0.96, 1], 0.036), BLACK, 'body', 0.010)
     sh.append(b)
 
-    h = Shell('face', 0.0085, 340, soft=0.03)
-    h.add(ell((0, 0.255, 0.215), (0.165, 0.125, 0.125)), CREAM, 'head', 0)
-    h.cut(ell((0.012, 0.168, 0.325), (0.082, 0.022, 0.06), rot(0, 0, 8)), 0.008, '#5A3350')
+    h = Shell('face', 0.0050, 1050, soft=0.004, edge=0.002)
+    h.add(shift(ell((0, 0.232, 0.265), (0.098, 0.066, 0.090)), lambda p: 0.0016 * noise(p, 0.012, 6)), BLACK, 'head', 0)
+    h.add(ell((0, 0.218, 0.335), (0.066, 0.036, 0.048)), BLACK, 'head', 0.014)
+    h.add(cone((0.052, 0.272, 0.255), (0.045, 0.262, 0.335), 0.013, 0.008), BLACK, 'head', 0.010, sym=True)
+    h.add(ell((0, 0.232, 0.372), (0.044, 0.010, 0.018)), BRONZE, 'head', 0.003)
+    h.cut(ball((0.092, 0.252, 0.278), 0.036), 0.003, BLACK, sym=True)
+    h.paint(ell((0, 0.290, 0.27), (0.05, 0.03, 0.09)), VIOLET, 0.03, 0.8)
     sh.append(h)
-    # Heavy lids, low on the inside: the whole of its temper.
-    w = Shell('lids', 0.0065, 260, soft=0.03, ao=0.6)
-    for at, q, x in (((0.082, 0.300, 0.295), 0.088, 1), ((-0.080, 0.292, 0.300), 0.070, -1)):
-        w.add(both(ball(at, q + 0.016), plane(V(at) + V(0, 0.030, 0), (0.50 * x, -1, -0.25))), VIOLET, 'head', 0)
-        w.add(ball(V(at) + V(0, 0.02, -0.03), q * 0.9), VIOLET, 'head', 0)
-    sh.append(w)
-    k = Shell('teeth', 0.0045, 80, kind='face', ao=0.4, light=0.3)
-    for x, y, q in ((-0.040, 0.172, 1.0), (0.002, 0.176, 0.75), (0.050, 0.184, 1.15)):
-        k.add(cone((x, y + 0.008, 0.318 - abs(x) * 0.5), (x + 0.004, y - 0.030 * q, 0.330 - abs(x) * 0.5), 0.014, 0.003), '#FFF6E0', 'head', 0)
-    sh.append(k)
-    y = Shell('eyes', 0.0075, 280, kind='glow')
-    y.add(ball((0.082, 0.300, 0.295), 0.088), '#FFD23E', 'head', 0)
-    y.add(ball((-0.080, 0.292, 0.300), 0.070), '#FFD23E', 'head', 0)
-    y.paint(ball((0.07, 0.35, 0.39), 0.05), '#FFF6B8', 0.05).paint(ball((-0.085, 0.33, 0.37), 0.04), '#FFF6B8', 0.05)
+    y = Shell('eyes', 0.0036, 420, kind='glow')
+    y.add(ell((0.090, 0.252, 0.278), (0.030, 0.034, 0.036)), EYE, 'head', 0, sym=True)
+    y.paint(ball((0.108, 0.272, 0.300), 0.020), '#FFE59A', 0.016, sym=True)
+    y.paint(ball((0.098, 0.232, 0.262), 0.024), '#A8501A', 0.020, sym=True)
     sh.append(y)
-    u = Shell('pupils', 0.005, 90, kind='face', ao=0, light=0)
-    u.add(ell((0.062, 0.272, 0.376), (0.019, 0.040, 0.014), rot(14, -10, -10)), '#3A2A4A', 'head', 0)
-    u.add(ell((-0.060, 0.268, 0.364), (0.015, 0.032, 0.013), rot(14, 12, 10)), '#3A2A4A', 'head', 0)
-    sh.append(u)
 
-    f = Shell('feelers', 0.0055, 280, soft=0.03, ao=0.5)
+    f = Shell('feelers', 0.0040, 560, soft=0.002, edge=0.001, ao=0.5)
     for x in (1, -1):
-        P = [r.at(f'feeler{i}_{"L" if x > 0 else "R"}') for i in range(4)] + [V(0.235 * x, 0.585, 0.06)]
-        P, wide = bezier(P, 12), np.linspace(0.017, 0.008, 13)
-        for i in range(12):
-            f.add(cone(P[i], P[i + 1], wide[i], wide[i + 1]), LILAC, f'feeler{i // 3}_{"L" if x > 0 else "R"}', 0.004)
-        f.add(ball(P[-1], 0.024), TIP, f'feeler3_{"L" if x > 0 else "R"}', 0.006)
+        side = 'L' if x > 0 else 'R'
+        P = [r.at(f'feeler{i}_{side}') for i in range(4)] + [V(0.245 * x, 0.580, 0.05)]
+        P = bezier([V(0.050 * x, 0.268, 0.325), *P], 15)
+        for i in range(15):
+            b_ = 'head' if i < 3 else f'feeler{min((i - 3) // 3, 3)}_{side}'
+            w = 0.0115 if i == 0 else 0.0088 - 0.0002 * i
+            f.add(cone(P[i], P[i] * 0.15 + P[i + 1] * 0.85, w * 0.72, w), BLACK if i < 11 else JOINT, b_, 0.0014)
     sh.append(f)
-    n = Shell('nippers', 0.0065, 360, soft=0.014, edge=0.003)
-    n.add(curve([(0.11, 0.16, 0.24), (0.19, 0.165, 0.30), (0.187, 0.13, 0.37)], [0.026, 0.030, 0.026], 5), MAUVE, 'nip_L', 0, sym=True)
-    n.add(ell((0.180, 0.125, 0.405), (0.040, 0.036, 0.048)), MAUVE, 'claw_L', 0.01, sym=True)
-    n.add(curve([(0.205, 0.128, 0.43), (0.205, 0.128, 0.485), (0.160, 0.125, 0.525)], [0.024, 0.020, 0.005], 5), TIP, 'claw_L', 0.004, sym=True)
-    n.add(curve([(0.155, 0.122, 0.43), (0.136, 0.122, 0.465), (0.145, 0.122, 0.505)], [0.018, 0.015, 0.004], 5), TIP, 'claw_L', 0.004, sym=True)
-    sh.append(n)
+    # The jaws: two sickles with a tooth on the inside, on the arms that carry them, and the pair of small feelers under them.
+    m = Shell('jaws', 0.0042, 900, soft=0.002, edge=0.001)
+    for x in (1, -1):
+        side = 'L' if x > 0 else 'R'
+        arm = bezier([V(p) * [x, 1, 1] for p in ((0.075, 0.190, 0.270), (0.115, 0.170, 0.320), (0.112, 0.160, 0.370))], 5)
+        for i in range(5):
+            m.add(cone(arm[i], arm[i + 1], 0.0215 - 0.001 * i, 0.0205 - 0.001 * i), BLACK, f'nip_{side}', 0.004)
+        P = bezier([V(p) * [x, 1, 1] for p in ((0.112, 0.160, 0.370), (0.128, 0.156, 0.440), (0.092, 0.150, 0.505), (0.030, 0.146, 0.520))], 9)
+        w = np.interp(np.linspace(0, 1, 10), (0, 0.3, 1), (0.0235, 0.0200, 0.0024))
+        for i in range(9):
+            m.add(cone(P[i], P[i + 1], w[i], w[i + 1], flat=((0, 1, 0), 0.72)), HORN, f'claw_{side}', 0.003)
+        m.add(cone(P[4], P[4] + V(-0.040 * x, -0.002, 0.004), 0.0125, 0.0024), HORN, f'claw_{side}', 0.005)
+        m.add(cone(P[6], P[6] + V(-0.020 * x, -0.002, -0.008), 0.0080, 0.0020), HORN, f'claw_{side}', 0.004)
+        Q = bezier([V(p) * [x, 1, 1] for p in ((0.036, 0.180, 0.345), (0.052, 0.150, 0.395), (0.045, 0.110, 0.425), (0.050, 0.085, 0.415))], 6)
+        for i in range(6):
+            m.add(cone(Q[i], Q[i] * 0.15 + Q[i + 1] * 0.85, 0.0066, 0.0088), JOINT, 'head', 0.0015)
+    sh.append(m)
+    down = lambda p, w: np.stack([0.3 * np.sign(p[:, 0]), -1 + 0 * p[:, 0], -0.3 + 0 * p[:, 0]], 1)  # noqa: E731
+    sh.append(Fur('fringe', b, 260, lambda p, w: 0.034 + 0 * p[:, 0], down, width=0.55, lift=30, droop=14, seed=2, tip=lambda c: np.clip(c * 1.8 + 0.04, 0, 1)))
 
     # --- How it moves -------------------------------------------------------------------------------------------------
     def nips(p, lift=0.0, spread=0.0, snap=0.0):
@@ -188,8 +224,8 @@ def make():
         p.move('root', x=0.10 * roll, y=0.42 * np.sin(np.pi * np.clip(t / 0.34, 0, 1)), z=-0.10 * roll)
         return ground(p, MARKS)
 
-    DOME = shell_points((0, 0.235, -0.09), (0.275, 0.265, 0.335))
-    MARKS = leg_marks(L, 0.036) + [('body', DOME[DOME[:, 1] > 0.2], 0.0), ('body', V((0, 0.56, -0.01), (0, 0.595, -0.205)), 0.01)]
+    DOME = shell_points((0, 0.225, -0.115), (0.218, 0.188, 0.312))
+    MARKS = leg_marks(L, 0.036) + [('body', DOME[DOME[:, 1] > 0.2], 0.0), ('body', V((0, 0.41, -0.05), (0, 0.41, -0.20)), 0.01)]
     clips = [bake(r, 'idle', 3.0, idle, True), bake(r, 'walk', WALK_S, scurry(WALK_MPS, WALK_S, 0.55, 0.07, 0.008, 0, -10), True),
              bake(r, 'run', RUN_S, scurry(RUN_MPS, RUN_S, 0.45, 0.09, 0.016, 5, -26), True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.5, strike),
              bake(r, 'hit', 0.35, hit), bake(r, 'death', 1.0, death)]
@@ -197,4 +233,4 @@ def make():
 
 
 # What each colour is made of (matter.py).
-MATTER = {VIOLET: 'chitin', LILAC: 'chitin', DUSK: 'chitin', CREAM: 'bone', MAUVE: 'chitin', TIP: 'bone', '*': 'chitin'}
+MATTER = {VIOLET: 'chitin', BRONZE: 'chitin', BLACK: 'chitin', JOINT: 'chitin', HORN: 'chitin', '*': 'chitin'}

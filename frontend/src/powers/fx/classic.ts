@@ -1,21 +1,19 @@
 // classic.ts: the powers' materials for the WebGL renderer, the twins of fx/node.ts term for term (fx/looks.ts says what each draws).
 import * as THREE from 'three';
+import { grain, SPAN } from './grain.ts';
 import type { Looks } from './looks.ts';
 
 const NOISE = /* glsl */ `
   // A kind that came through a varying is not quite the number it was.
   #define IS(kind, k) (abs(kind - k) < 0.5)
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
-  }
-  float fbm(vec2 p) { return noise(p) * 0.55 + noise(p * 2.03 + 7.1) * 0.3 + noise(p * 4.1 + 3.7) * 0.15; }
+  uniform sampler2D uGrain;
+  float noise(vec2 p) { return texture2D(uGrain, p / ${SPAN}.0).r; }
+  float fbm(vec2 p) { return texture2D(uGrain, p / ${SPAN}.0).g; }
 `;
 const made = (name: string, vertexShader: string, fragmentShader: string, more: Record<string, { value: unknown }> = {}) => {
   const uTime = { value: 0 };
   const m = new THREE.ShaderMaterial({
-    uniforms: { uTime, ...more }, vertexShader: `uniform float uTime;\n${vertexShader}`, fragmentShader: `uniform float uTime;\n${NOISE}\n${fragmentShader}`,
+    uniforms: { uTime, uGrain: { value: grain() }, ...more }, vertexShader: `uniform float uTime;\n${vertexShader}`, fragmentShader: `uniform float uTime;\n${NOISE}\n${fragmentShader}`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
   });

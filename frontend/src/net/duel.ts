@@ -11,6 +11,8 @@ import type { Player } from './players.ts';
 import type { Flat, Triple } from '../types/place.ts';
 
 export type Blow = 'light' | 'finisher' | 'heavy' | 'spell';
+/** What a raised guard made of a blow: turned it away, or kept most of it out. */
+export type Answer = 'parry' | 'guard';
 type ById = Record<PlayerId, number>;
 
 /** `by` asked those in `asked`, who have not answered yet; `in` said yes. */
@@ -25,12 +27,12 @@ export interface Battle {
   /** The round, from 1. */
   n: number;
   /** The last blow that counted; `n` numbers them. */
-  hit: { n: number; by: PlayerId; to: PlayerId; k: Blow } | null;
+  hit: { n: number; by: PlayerId; to: PlayerId; k: Blow; a?: Answer } | null;
   /** Who took the last round, or the battle once it is over; null for nobody. */
   won: PlayerId | null;
 }
 export type Duel = Asking | Battle;
-type Fighter = Pick<Player, 'id' | 'x' | 'z' | 'dodging'>;
+type Fighter = Pick<Player, 'id' | 'x' | 'z' | 'dodging' | 'yaw' | 'guard'>;
 
 export const RING_M = 11;
 export const HEARTS = 100;
@@ -46,6 +48,12 @@ export const OVER_MS = 7000;
 /** What a blow of each kind takes, whatever made it, and how far off it may land. */
 export const BLOWS: Readonly<Record<Blow, number>> = Object.freeze({ light: 9, finisher: 15, heavy: 24, spell: 12 });
 const REACH: Readonly<Record<Blow, number>> = Object.freeze({ light: 7.5, finisher: 7.5, heavy: 7.5, spell: 70 });
+/** What a guard lets through of the blows it holds: those of a string. A heavy and a spell go through it. */
+const GUARDED = 0.25, GUARD_HOLDS: ReadonlySet<Blow> = new Set(['light', 'finisher']);
+/** How far to either side of the way they face a guard reaches, radians (fight/strike.ts). */
+const GUARD_ARC = 1.25;
+/** One whose blow was turned away lands none for this long. */
+export const OPEN_MS = 900;
 /** One fighter's blows come no quicker than this: the sword's own string is slower. */
 const GAP_MS = 180;
 /** Outside the ring the hearts run out this fast, a second. */
@@ -90,6 +98,14 @@ function lose(d: Battle, id: PlayerId, n: number, hit = d.hit): Battle {
   return up.length > 1 ? next : wonBy(next, up[0] ?? null);
 }
 
+/** What `to`'s guard makes of a blow of `kind` from `from`; null when it is down, turned the other way, or not enough. */
+function answered(from: Fighter, to: Fighter, kind: Blow): Answer | null {
+  if (!to.guard) return null;
+  const x = from.x - to.x, z = from.z - to.z, d = Math.hypot(x, z), yaw = to.yaw ?? 0;
+  if (d > 0.3 && Math.acos(Math.max(-1, Math.min(1, (-Math.sin(yaw) * x - Math.cos(yaw) * z) / d))) > GUARD_ARC) return null;
+  return to.guard === 2 ? 'parry' : GUARD_HOLDS.has(kind) ? 'guard' : null;
+}
+
 const isBlow = (k: unknown): k is Blow => typeof k === 'string' && Object.hasOwn(BLOWS, k);
 
 /** A blow of `kind` from one player to another, or the same record when it does not count. */
@@ -97,7 +113,8 @@ export function strike(d: Duel | null, from: Fighter | undefined, to: Fighter | 
   if (d?.phase !== 'fight' || !from || !to || from.id === to.id || !isBlow(kind) || !(sinceLast >= GAP_MS)) return d;
   if (!(d.hearts[from.id] > 0) || !(d.hearts[to.id] > 0) || to.dodging) return d;
   if (flat(from, to) > REACH[kind] || flat(to, { x: d.at[0], z: d.at[2] }) > RING_M + 4) return d;
-  return lose(d, to.id, BLOWS[kind], { n: (d.hit?.n ?? 0) + 1, by: from.id, to: to.id, k: kind });
+  const a = answered(from, to, kind);
+  return lose(d, to.id, BLOWS[kind] * (a === 'parry' ? 0 : a === 'guard' ? GUARDED : 1), { n: (d.hit?.n ?? 0) + 1, by: from.id, to: to.id, k: kind, ...(a && { a }) });
 }
 
 /** Whoever is outside the ring pays for each second of it. */
@@ -121,7 +138,7 @@ export function isDuel(d: unknown): d is Duel | null {
   if (d.phase === 'ask') return isId(d.by) && isIds(d.asked);
   return (d.phase === 'count' || d.phase === 'fight' || d.phase === 'over') && isInt(d.n) && counts(d.hearts, d.in) && counts(d.wins, d.in)
     && (d.won === null || isId(d.won)) && isPlace(d.at)
-    && (d.hit === null || (isObject(d.hit) && isInt(d.hit.n) && isId(d.hit.by) && isId(d.hit.to) && isBlow(d.hit.k)));
+    && (d.hit === null || (isObject(d.hit) && isInt(d.hit.n) && isId(d.hit.by) && isId(d.hit.to) && isBlow(d.hit.k) && (d.hit.a === undefined || d.hit.a === 'parry' || d.hit.a === 'guard')));
 }
 
 /** The round's time is up: the most hearts take it, and nobody when they are level. */

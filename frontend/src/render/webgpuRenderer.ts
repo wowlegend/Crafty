@@ -16,7 +16,7 @@ import { setSparkMaterialFactory } from '../world/GPUSparkSystem.tsx';
 import { createSparkNodeMaterial } from '../world/sparkNodeMaterial.ts';
 import { setMobToonMaterialClass } from './MobToonMaterial.tsx';
 import { setMobRealMaterialClass } from './MobRealMaterial.tsx';
-import { MobRealNodeMaterial, MobToonNodeMaterial } from './mobToonNodeMaterial.ts';
+import { GreatBodyNodeMaterial, GreatGlowNodeMaterial, MobRealNodeMaterial, MobToonNodeMaterial } from './mobToonNodeMaterial.ts';
 import { setRibbonMaterialFactory } from './ribbonMaterial.ts';
 import { createRibbonNodeMaterial } from './ribbonNodeMaterial.ts';
 import { setMoteMaterialFactory } from './moteMaterial.ts';
@@ -78,7 +78,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   setSkyLife(SkyLife, createSunNodeMaterial);
   setSparkMaterialFactory(createSparkNodeMaterial);
   setMobToonMaterialClass(MobToonNodeMaterial);
-  setMobRealMaterialClass(MobRealNodeMaterial);
+  setMobRealMaterialClass(MobRealNodeMaterial, GreatBodyNodeMaterial, GreatGlowNodeMaterial);
   setRibbonMaterialFactory(createRibbonNodeMaterial);
   setMoteMaterialFactory(createMoteNodeMaterial);
   setHazardMarkMaterialFactory(createHazardMarkNodeMaterial);

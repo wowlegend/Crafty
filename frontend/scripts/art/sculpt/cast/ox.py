@@ -89,7 +89,7 @@ def eyes(sh, r, at, look, size, lid, iris='#7A4526'):
         # Both glints sit toward the same light, so the pair looks at one thing.
         g = d * 0.80 + up * 0.46 + V(0.24, 0, 0)
         g /= np.linalg.norm(g)
-        w.add(ell(c + g * size * 0.98, V(0.27, 0.32, 0.10) * size, Rotation.align_vectors([g, up], [(0, 0, 1), (0, 1, 0)], weights=[1e6, 1])[0].as_matrix()), '#FFFFFF', 'head', 0)
+        w.add(ell(c + g * size * 0.98, V(0.13, 0.15, 0.06) * size, Rotation.align_vectors([g, up], [(0, 0, 1), (0, 1, 0)], weights=[1e6, 1])[0].as_matrix()), '#FFFFFF', 'head', 0)
         cap = both(ball(c, size * 1.17), plane(c, -up * 0.55 + d * 0.84))
         li.add(cap, lid, 'lid' + side, 0)
     sh += [e, w, li]
@@ -209,7 +209,7 @@ def make():
     d.add(cone((0.09, 1.175, 1.10), (0.175, 1.175, 1.03), 0.034, 0.038), HIDE, 'head', 0.03, sym=True)
     d.add(ell((0, 0.975, 1.405), (0.098, 0.056, 0.040), rot(-14)), NOSE, 'head', 0.02)
     d.cut(ell((0.058, 0.972, 1.440), (0.024, 0.018, 0.030), rot(0, 20, 30)), 0.010, '#6E4240', sym=True)
-    d.cut(ball(EYE_AT, 0.074), 0.014, HIDE_DEEP, sym=True)
+    d.cut(ball(EYE_AT, 0.052), 0.016, HIDE_DEEP, sym=True)
     d.paint(ell((0, 1.06, 1.20), (0.055, 0.16, 0.12), rot(-60)), CREAM, 0.05, 0.85)
     d.paint(ell((0.17, 1.075, 1.08), (0.085, 0.080, 0.085)), CREAM, 0.05, 0.55, sym=True)
     for s in (1, -1):
@@ -249,10 +249,10 @@ def make():
         q = V(np.sin(np.radians(a)), 0, np.cos(np.radians(a))) * 0.03
         lock(t, V(0, 0.59, -0.98) + q * 0.4, V(0, 0.45, -0.98) + q * 1.5, V(0, 0.28 - a * 0.0002, -0.98) + q * 0.6, 0.046, WOOL_LIT if a else CREAM, {'tuft0': 0.6, 'tuft1': 0.4}, None, 0.015)
     sh.append(t)
-    eyes(sh, r, EYE_AT, (0.70, 0.10, 0.70), 0.070, HIDE)
+    eyes(sh, r, EYE_AT, (0.70, 0.10, 0.70), 0.045, HIDE)
 
     clips = motion(b, sh)
-    sh += fur.over(sh, {'hide': (1100, .060), 'mantle': (1900, .115), 'hair': (320, .070)}, grain, width=.36, lift=18, droop=16)
+    sh += fur.over(sh, {'hide': (1100, .060), 'mantle': (1900, .130), 'hair': (480, .100)}, grain, width=.38, lift=18, droop=16)
     return Character('mob-ox', r, sh, clips, lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS}, size=1.4)
 
 
@@ -397,3 +397,5 @@ def motion(b, sh):
 
 # What each colour is made of (matter.py).
 MATTER = {HIDE: 'fur', HIDE_DEEP: 'fur', WOOL: 'fur', WOOL_DEEP: 'fur', WOOL_LIT: 'fur', CREAM: 'fur', NOSE: 'leather', HORN: 'bone', HORN_TIP: 'bone', HOOF: 'bone', EYE: 'smooth', '*': 'fur'}
+STRANDS = {'hairs': 46, 'wide': (0.011, 0.024), 'spread': 0.86, 'blunt': 0.35}
+COAT_ROUGH, DEPTH = 0.86, 0.6

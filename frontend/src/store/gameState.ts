@@ -293,7 +293,6 @@ interface Filled {
   /** Whether an arrow from there would get to there. */
   arrowFlies: Published<(from: Triple, at: Triple) => boolean>;
   /** A friend's spell, for show: it flies and bursts and harms nothing. */
-  friendSpell: Published<(spell: SpellId, from: Triple, dir: Triple) => void>;
   /** `mine` false: a friend's blow, already worth what their own gear makes it. */
   damageBoss: Published<(amount: number, source?: DamageSource, mine?: boolean) => void>;
   suspendBossEncounter: Published<() => void>;

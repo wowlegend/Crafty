@@ -2,7 +2,7 @@
 // play-perf.mjs — what a player waits for and what a frame costs, measured on the PRODUCTION build.
 //
 //   npm run build && node scripts/perf/play-perf.mjs [--json <path>] [--tier high|med|low] [--only load,walk,stream,night,village,storm,rift,places,fight,grass] [--passes] [--busy] [--scripts]
-//        [--slow <times>] [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--search <what=else>] [--shots <dir>] [--places <a,b>] [--profile] [--allow-software] [--chromium <path>]
+//        [--slow <times>] [--dpr 2] [--renderer webgpu|webgl] [--build <dir>] [--search <what=else>] [--shots <dir>] [--places <a,b>] [--profile] [--allow-software | --undrawn] [--chromium <path>]
 //
 // LOAD is a cold visit over an emulated home line (LINE below), files compressed as the live host serves them. Each time
 // is from navigation: first paint, the Start button drawn, the world built, the player moving under a held W (the moment
@@ -19,8 +19,8 @@
 // GRASS stands in a field and on the village's edge, and draws the thick grass (?grass=thick), the plain grass and none in
 // turn within one page, since two pages differ by more than grass costs. It runs only when it is named.
 //
-// FIGHT is six husks round a player who only swings, in turns with one who also casts the storm at them with the Heart awake:
-// `more` is how many per cent longer the frame is with the powers.
+// FIGHT is six husks round a player who only swings, in turns with one who also casts the storm at them with the Heart awake,
+// and with one who only swings and has no meters on the screen. `more` is how many per cent longer the frame is than the first's.
 // It runs only when it is named.
 //
 // An instrument: it prints and writes JSON and judges nothing. A frame time from a software renderer is refused (exit 3)
@@ -43,6 +43,8 @@ const has = (k) => process.argv.includes(k);
 const BUILD = resolve(arg('--build', join(APP, 'build')));
 const TIER = arg('--tier', 'high');
 const RENDERER = arg('--renderer', 'webgpu');
+// On a machine with no card nothing is sent to be drawn: the page's own work in a frame is what is read.
+const UNDRAWN = has('--undrawn'), SOFTWARE = UNDRAWN || has('--allow-software');
 const ONLY = new Set(arg('--only', 'load,walk,stream,night').split(','));
 const PORT = probePort(import.meta.url);
 const [VW, VH] = arg('--size', '1280x800').split('x').map(Number);
@@ -68,7 +70,7 @@ const PASSES = has('--passes'), BUSY = has('--busy');
 const SLOW = Number(arg('--slow', '1'));
 /** Seconds the title is looked at before Start is pressed: a player reads it, and the world warms up behind it. */
 const TITLE_S = Number(arg('--title', '0'));
-const PAGE = { viewport: VIEWPORT, dpr: DPR, slow: SLOW, clocks: BUSY, passes: PASSES };
+const PAGE = { viewport: VIEWPORT, dpr: DPR, slow: SLOW, clocks: BUSY, passes: PASSES, undrawn: UNDRAWN };
 const rendererSearch = RENDERER === 'webgl' ? 'renderer=webgl' : '';
 
 async function measureLoad(browser, url, { profile = false } = {}) {
@@ -322,7 +324,7 @@ async function measurePlay(browser, url, report) {
 const FIGHT_TURNS = 4;
 async function measureFight(browser, url, report) {
   const p = await openPlay(browser, url, { ...PAGE, tier: TIER, renderer: RENDERER, search: '&powers=steel' });
-  const took = { blade: [], powers: [] };
+  const took = { blade: [], powers: [], bare: [] }, NAMES = Object.keys(took);
   try {
     await p.page.evaluate(() => {
       const lb = window.__craftyLookbook, store = window.useGameStore;
@@ -332,6 +334,9 @@ async function measureFight(browser, url, report) {
       let i = 0;
       setInterval(() => {
         const s = store.getState(), powers = window.__ppPowers;
+        // A storm stroke carries the hero to whom it strikes. Both fights stay on the one spot, or the powers' would be charged for the land that comes in.
+        const body = s.playerRigidBodyRef.current, at = body.translation();
+        if (Math.hypot(at.x - b.x, at.z - b.z) > 2.5) body.setTranslation({ x: b.x, y: b.y + 0.05, z: b.z }, true);
         store.setState({ playerHealth: s.maxHealth, mana: s.maxMana, ember: powers ? 100 : 0 });
         lb.mend(); // the same six from first to last: a kill would measure how fast a husk is built
         for (let n = lb.mobs().filter((m) => m.hostile).length; n < 6; n++) { const a = (i++ % 6) * 0.42 - 1.05, d = 3.4 + (i % 2) * 1.6, x = b.x - Math.sin(a) * d, z = b.z - Math.cos(a) * d; s.spawnMob(x, z, 'zombie', s.getMobFloor?.(x, z, b.y - 1)); }
@@ -340,19 +345,20 @@ async function measureFight(browser, url, report) {
       setInterval(() => { const s = store.getState(); s.pressPrimary?.(0, 'mouse'); s.releasePrimary?.('mouse'); }, 400);
       setInterval(() => { if (!window.__ppPowers) return; key('Digit3', 'keydown'); setTimeout(() => key('Digit3', 'keyup'), 60); }, 900);
     });
-    for (let turn = 0; turn < FIGHT_TURNS * 2; turn++) {
-      const name = turn % 2 ? 'powers' : 'blade', last = turn >= FIGHT_TURNS * 2 - 2;
-      await p.page.evaluate((on) => { window.__ppPowers = on; }, name === 'powers');
-      await delay(turn < 2 ? 4000 : 2500);
+    await p.page.addStyleTag({ content: '.no-meters .hud, .no-meters .sight { display: none !important }' });
+    for (let turn = 0; turn < FIGHT_TURNS * NAMES.length; turn++) {
+      const name = NAMES[turn % NAMES.length], last = turn >= (FIGHT_TURNS - 1) * NAMES.length;
+      await p.page.evaluate((is) => { window.__ppPowers = is === 'powers'; document.documentElement.classList.toggle('no-meters', is === 'bare'); }, name);
+      await delay(turn < NAMES.length ? 4000 : 2500);
       took[name].push({ ...await scene(p, SCENE_S / 2, { profile: last && has('--profile') }), perFrame: await census(p.page) });
       if (last && has('--shot')) await p.page.screenshot({ path: `${arg('--shot', 'fight')}-${name}.png` });
     }
     const middle = (list) => list.toSorted((a, b) => a - b)[list.length >> 1], of = (name, read) => middle(took[name].map(read));
     report.fight = {};
-    for (const name of ['blade', 'powers']) report.fight[name] = { p50: of(name, (r) => r.frameMs.p50), p95: of(name, (r) => r.frameMs.p95), main50: of(name, (r) => r.mainMs.p50), main95: of(name, (r) => r.mainMs.p95), each: took[name].map((r) => r.frameMs.p50), perFrame: took[name].at(-1).perFrame, hot: took[name].at(-1).hot, gpu: took[name].at(-1).gpu };
+    for (const name of NAMES) report.fight[name] = { p50: of(name, (r) => r.frameMs.p50), p95: of(name, (r) => r.frameMs.p95), main50: of(name, (r) => r.mainMs.p50), main95: of(name, (r) => r.mainMs.p95), each: took[name].map((r) => r.frameMs.p50), perFrame: took[name].at(-1).perFrame, hot: took[name].at(-1).hot, gpu: took[name].at(-1).gpu };
     // Each turn against the one before it, so that a slow minute counts on both sides.
-    report.fight.powers.more = +(middle(took.powers.map((r, i) => r.frameMs.p50 / took.blade[i].frameMs.p50)) * 100 - 100).toFixed(1);
-    report.fight.powers.moreMain = +(middle(took.powers.map((r, i) => r.mainMs.p50 / took.blade[i].mainMs.p50)) * 100 - 100).toFixed(1);
+    for (const name of ['powers', 'bare']) for (const [key, what] of [['more', 'frameMs'], ['moreMain', 'mainMs']])
+      report.fight[name][key] = +(middle(took[name].map((r, i) => r[what].p50 / took.blade[i][what].p50)) * 100 - 100).toFixed(1);
     report.fight.powers.errors = p.errors;
   } finally { await p.context.close(); }
 }
@@ -365,7 +371,7 @@ async function main() {
   const report = { build: arg('--label', BUILD), at: new Date().toISOString(), host: { cpu: os.cpus()[0]?.model, cores: os.cpus().length, load: +os.loadavg()[0].toFixed(1) }, line: LINE, tier: TIER, viewport: VIEWPORT };
   try {
     browser = await launch({ custom: arg('--chromium', null) });
-    report.gpu = await cardOf(browser, host.url, { software: has('--allow-software') });
+    report.gpu = await cardOf(browser, host.url, { software: SOFTWARE });
     if (ONLY.has('load')) {
       const runs = [];
       for (let i = 0; i < Number(arg('--loads', '3')); i++) {
