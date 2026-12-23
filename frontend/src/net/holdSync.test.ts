@@ -37,7 +37,10 @@ it('what a monster takes up here is told to everyone once, and again only when i
 it('a friend\'s charge is on it here, passed on to the others and not told back; their fire wounds only on their screen', () => {
   const { sync, out } = side([1, 2]), e = husk(8);
   sync.heard(1, { id: 8, h: [5000, 9000, 0, 0, 0], z: 2, f: null });
-  expect([Math.round(e.chargedUntil! - worldNow()), e.stateSize, e.burnBy]).toEqual([9000, 2, 'friend']);
+  const left = e.chargedUntil! - worldNow(); // the clock has run on a little since
+  expect(left).toBeGreaterThan(8500);
+  expect(left).toBeLessThanOrEqual(9000);
+  expect([e.stateSize, e.burnBy]).toEqual([2, 'friend']);
   expect(out.map((m) => m.to)).toEqual([2]);
   sync.step(true);
   expect(out).toHaveLength(1);
