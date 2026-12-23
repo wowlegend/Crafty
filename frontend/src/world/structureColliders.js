@@ -10,8 +10,8 @@
 import { landmarkAt } from './shrines.js';
 import { archBoxes, shrineBoxes } from './landmarkShapes.js';
 import { chunkOf } from './chunkLayout.js';
-import { HUB_FOOT_Y, LODGE } from './hubLayout.js';
-import { HEARTH_BRAZIER } from './homeAnchor.js';
+import { HUB_FOOT_Y } from './hubLayout.js';
+import { HEARTH_BOXES } from './homeAnchor.js';
 
 const STRUCTURE_BIT = 0x8000;
 const ALL = 0xffff;
@@ -28,14 +28,9 @@ export function solidBoxes(site) {
     .map((b) => ({ x: site.worldX + b.position[0], y: b.position[1], z: site.worldZ + b.position[2], hx: b.size[0] / 2, hy: b.size[1] / 2, hz: b.size[2] / 2 }));
 }
 
-/** The lodge with its two roof steps, and the brazier's post and bowl, as world/Terrain.jsx HomeAnchorRender draws them. */
-export const HEARTH_SOLIDS = [
-  [LODGE.pos[0], 1, LODGE.pos[1], 3, 2.4, 3],
-  [LODGE.pos[0], 2.55, LODGE.pos[1], 3.6, 0.5, 3.6],
-  [LODGE.pos[0], 3.05, LODGE.pos[1], 2.4, 0.5, 2.4],
-  [HEARTH_BRAZIER.x, 0.5, HEARTH_BRAZIER.z, 0.4, 1, 0.4],
-  [HEARTH_BRAZIER.x, 1.1, HEARTH_BRAZIER.z, 0.7, 0.3, 0.7],
-].map(([x, y, z, w, h, d]) => ({ x, y: HUB_FOOT_Y + y, z, hx: w / 2, hy: h / 2, hz: d / 2 }));
+/** What stands on the Hearth's pad over a step's height: the lodge, its roof, and the brazier's post and bowl. */
+export const HEARTH_SOLIDS = HEARTH_BOXES.filter(({ at, size }) => at[1] + size[1] / 2 > 0.75)
+  .map(({ at: [x, y, z], size: [w, h, d] }) => ({ x, y: HUB_FOOT_Y + y, z, hx: w / 2, hy: h / 2, hz: d / 2 }));
 
 const REACH_CHUNKS = 5; // past the hook's reach and a second and a half of the fastest flight
 

@@ -30,7 +30,7 @@ import { HubRender } from '../render/HubRender';
 import { StructureColliders } from './StructureColliders.jsx';
 import { LookoutSlot } from '../travel/LookoutSlot.jsx';
 import { LAND_ONLY } from './structureColliders.js';
-import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER } from './homeAnchor.js';
+import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER, HEARTH_BOXES } from './homeAnchor.js';
 import { placeAtHit } from './placeAtHit.js';
 import { mineAtHit, creditBrokenBlock } from './mineAtHit.js';
 import { createCellEdits } from './cellEdits.js';
@@ -220,19 +220,6 @@ export const TreasureChestsRender = () => {
 // the studio cards stay clean; the toon cubes freeze naturally (no animation).
 const HEARTH_TOP = HEARTH_Y; // = the flushed plinth cap (single source of truth). W2-T7 flushed HEARTH_Y 56->51 but left this hard-coded at 56, so the lodge/brazier floated ~5 blocks above the pad — corrected (M-HUB live-look catch).
 const EMBER_LIT = '#FF7A1A', EMBER_COLD = '#2B2420';
-const WOOD = '#6B4A2F', STONE = '#8A8A8A', ROOF = '#7A3B2E', LEAF = '#3E7D32';
-// The lodge, set back so it frames the spawn vista, the brazier's bowl on its post, and two leaf planters beside the
-// lodge: everything on the pad that wears the ink line, as one mesh.
-const HEARTH_BOXES = [
-    { at: [-2.5, 0.15, -2.5], size: [3.4, 0.6, 3.4], color: STONE },
-    { at: [-2.5, 1.0, -2.5], size: [3.0, 2.4, 3.0], color: WOOD },
-    { at: [-2.5, 2.55, -2.5], size: [3.6, 0.5, 3.6], color: ROOF },
-    { at: [-2.5, 3.05, -2.5], size: [2.4, 0.5, 2.4], color: ROOF },
-    { at: [HEARTH_BRAZIER.x, 0.5, HEARTH_BRAZIER.z], size: [0.4, 1.0, 0.4], color: STONE },
-    { at: [HEARTH_BRAZIER.x, 1.1, HEARTH_BRAZIER.z], size: [0.7, 0.3, 0.7], color: '#5A5A5A' },
-    { at: [-2.5, 0.3, 1.4], size: [0.6, 0.6, 0.6], color: LEAF },
-    { at: [2.7, 0.3, -1.4], size: [0.6, 0.6, 0.6], color: LEAF },
-];
 const HomeAnchorRender = () => {
     const boxes = React.useMemo(() => boxesGeometry(HEARTH_BOXES), []);
     useEffect(() => () => boxes.dispose(), [boxes]);
