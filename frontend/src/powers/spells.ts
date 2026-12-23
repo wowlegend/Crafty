@@ -15,15 +15,19 @@ import { floorUnderPoint } from '../game/mobFloor.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { notifyDenied } from '../ui/denyToast.js';
 import { bodyRadius } from '../game/mobSlide.ts';
+import { canPlayerDamage } from '../combat/targeting.ts';
+import { feetUnderEye } from '../combat/blowPath.ts';
 import { freezeSea } from '../arms/iceWalk.ts';
-import { EVENTS, emit } from '../game/eventBus.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { net } from '../net/role.ts';
-import { SPELL, type Cast } from './elements.ts';
-import { fling as letFly, grip, heightOf, heldAt, nudge } from './bodies.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
+import { getInput } from '../input/inputState.ts';
+import { isInputLive } from '../input/inputLive.ts';
+import { QUICK_SHARE, SPELL, type Cast } from './elements.ts';
+import { asks, fling as letFly, grip, heightOf, heldAt, nudge, putDown } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
 import { eye } from './eye.ts';
-import { grow, lightUp, mayHold, nearest, setsOut, woundDragon, world } from './deeds.ts';
+import { along, grow, inOpen, lightUp, mayHold, nearDragon, nearest, opens, rings, setsOut, woundDragon, world } from './deeds.ts';
 import { bites, goesOff, pounds, slash, sound, stop } from './weight.ts';
 import { build, woken } from './build.ts';
 import { ELEMENT_AT } from './book.ts';
@@ -47,7 +51,9 @@ export const playerBody = () => S().playerRigidBodyRef?.current ?? null;
 export const floorAt = (x: number, z: number, y: number) => { const s = S(); const g = floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, x, z, y); return Number.isFinite(g) ? (g as number) : null; };
 const chest = (e: Mob): Point => middle(e, heightOf(e));
 
-/** The hostile body nearest the middle of the view within `far` metres and `wide` radians, or null. */
+/** Whether a wall leaves the player's eye a way to it. */
+const inSight = (e: Mob) => opens(eye.at, e, feetUnderEye(eye.at.y));
+/** The hostile body nearest the middle of the view within `far` metres and `wide` radians, and behind no wall, or null. */
 export function aimed(far: number, wide: number): Mob | null {
   let best: Mob | null = null, score = wide;
   for (const e of mobsQuery.entities) {
@@ -57,7 +63,7 @@ export function aimed(far: number, wide: number): Mob | null {
     const d = _a.length();
     if (d > far || d < 0.3) continue;
     const off = Math.max(0, _a.angleTo(eye.dir) - Math.atan(Math.max(bodyRadius(e), heightOf(e) * 0.4) / d)) + d * 0.0025;
-    if (off < score) { score = off; best = e; }
+    if (off < score && inSight(e)) { score = off; best = e; }
   }
   return best;
 }
@@ -65,6 +71,14 @@ export function aimed(far: number, wide: number): Mob | null {
 function looksAt(far: number): Point {
   const hit = GameMethods.castWorldRay?.(eye.at, eye.dir, far);
   return _b.copy(eye.dir).multiplyScalar(hit?.toi ?? far).add(eye.at);
+}
+
+/** In a friendly battle: whether a spell from `from` to `to` met the other player on its way (net/duelRun.ts). */
+function meetsRival(from: Point, to: Point, r: number) {
+  if (!net.boltHits) return false;
+  const n = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z)));
+  for (let i = 1; i <= n; i++) if (net.boltHits({ x: from.x + ((to.x - from.x) * i) / n, y: from.y + ((to.y - from.y) * i) / n, z: from.z + ((to.z - from.z) * i) / n }, r)) return true;
+  return false;
 }
 
 const fly = (f: Partial<Flight> & Pick<Flight, 'kind' | 'el' | 'vx' | 'vy' | 'vz' | 'life' | 'r'>, from: Point = eye.hand) => {
@@ -92,17 +106,26 @@ export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => 
     sound('freeze', from, 2, 14);
   },
   storm(k = 1, on = null, from = eye.hand) {
-    const e = on ?? aimed(28, 0.13), blow = world.blow('player') * 0.95 * k;
-    const to = e ? chest(e) : { ...looksAt(26) };
+    let e = on ?? aimed(28, 0.13);
+    const blow = world.blow('player') * QUICK_SHARE.storm * k, to = e ? chest(e) : { ...looksAt(26) }, way = _a.set(to.x - from.x, to.y - from.y, to.z - from.z), far = way.length();
+    // It ends at the first thing on its way: a mission's own, the dragon, or one it was not sent at, a crust or an ox.
+    let rang = false;
+    const end = along(from, way.normalize(), far, (p) => {
+      const other = e ? undefined : nearest(p, 0.4, undefined, 1.6, canPlayerDamage)[0];
+      if (other) e = other;
+      return !!other || (rang = rings(p)) || nearDragon(p, 0.6);
+    });
+    if (end !== null) Object.assign(to, { x: from.x + way.x * end, y: from.y + way.y * end, z: from.z + way.z * end });
     show('bolt', 'storm', { ...from }, 260, 0.75 + 0.4 * k, to);
     sound('zap', from, 0.8, 30);
-    if (woundDragon(to, 2.2, blow, 'storm')) return;
+    meetsRival(from, to, 1.2);
+    if (!rang && woundDragon(to, 2.2, blow, 'storm')) return;
     show('burst', 'storm', to, 260, 0.9);
-    if (!e) return;
+    if (!e || rang) return;
     world.hurt(e, blow, { el: 'storm', by: 'player', force: 2, stagger: 260 });
     const met = lightUp(e, 'storm');
     if (met === 'run' || met === 'blast') return;
-    const next = nearest(e.position, 8, e)[0];
+    const struck = e, next = nearest(e.position, 8, e).find((o) => opens(struck.position, o));
     if (next) {
       world.show('bolt', e, { to: next, size: 1 });
       later(90, () => { world.hurt(next, blow * 0.53, { el: 'storm', by: 'player', force: 1 }); lightUp(next, 'storm'); });
@@ -120,14 +143,17 @@ export const QUICK: Record<Cast, (k?: number, on?: Mob | null, from?: Point) => 
 /** The great spell being held, if one is. `u` runs 0 to 1 as it gathers, for the drawing. */
 export const held: { el: Cast | null; from: number; to: Point | null; own: boolean } = { el: null, from: 0, to: null, own: true };
 
-const STREAM = { m: 9, arc: 0.36, everyMs: 110, worth: 0.26 };
-let streamed = 0;
+/** `rivalMs`: a blow of it counts this often in a friendly battle, where each takes as much as a whole spell. */
+const STREAM = { m: 9, arc: 0.36, everyMs: 110, worth: 0.26, rivalMs: 500 };
+let streamed = 0, rangAt = 0, seared = 0;
 function stream() {
   const now = worldNow();
   if (now < streamed) return;
   streamed = now + STREAM.everyMs;
-  if (!pay(COST.fire.great * STREAM.everyMs / 1000)) { letGo('fire'); return; }
+  // Out of mana it goes out, and only a new press lights it again.
+  if (!pay(COST.fire.great * STREAM.everyMs / 1000)) { delete down.fire; letGo('fire'); notifyDenied('no-mana'); return; }
   for (const e of nearest(eye.at, STREAM.m, undefined, 6)) {
+    if (!inSight(e)) continue;
     const c = chest(e);
     _a.set(c.x - eye.at.x, c.y - eye.at.y, c.z - eye.at.z);
     const d = _a.length();
@@ -136,15 +162,17 @@ function stream() {
     lightUp(e, 'fire', 'player', 0.4);
     slideMob(e, eye.dir.x, eye.dir.z, 0.1, now);
   }
+  if (now - seared >= STREAM.rivalMs && net.swing?.(eye.at, eye.dir, STREAM.m, STREAM.arc, 'spell')) seared = now;
   woundDragon(_b.copy(eye.dir).multiplyScalar(5).add(eye.at), 4.5, world.blow('player') * STREAM.worth, 'fire');
-  // It licks the ground where it falls.
+  // It licks the ground where it falls, and a mission's own thing in it takes it as a blow, though not at every breath.
   const hit = GameMethods.castWorldRay?.(eye.at, eye.dir, STREAM.m);
+  if (now >= rangAt && along(eye.hand, eye.dir, hit?.toi ?? STREAM.m, rings) !== null) rangAt = now + 600;
   if (hit) lay('fire', _b.copy(eye.dir).multiplyScalar(hit.toi).add(eye.at), 1.1, 2600, 'player');
   lightBlade('fire');
 }
-
+const DOWN = { x: 0, y: -1, z: 0 };
 const RIDGE = { m: 11, everyM: 1.15, mps: 26, worth: 1.5, standsMs: 7000 };
-/** Ice standing out of the ground: what blocks and what is stood on (PowersRig gives each its body). */
+/** Ice standing out of the ground: what blocks and what is stood on (wall.ts gives each its body). */
 export interface Spike extends Point { from: number; until: number; yaw: number; h: number; seed: number }
 export const spikes: Spike[] = [];
 function ridge() {
@@ -152,13 +180,23 @@ function ridge() {
   const dx = eye.dir.x / flat, dz = eye.dir.z / flat, b = playerBody()?.translation();
   if (!b) return;
   const seen = new Set<Mob>();
-  let y = b.y - 0.9;
+  let y = b.y - 0.9, rang = false, met = false;
   sound('freeze', b, 0.8, 40);
   S().triggerCameraShake?.(1.1);
   for (let m = 1.8, i = 0; m <= RIDGE.m; m += RIDGE.everyM, i++) {
     const x = b.x + dx * m, z = b.z + dz * m;
-    const g = floorAt(x, z, y + 1.2);
-    if (g === null || g > y + 1.6) break;
+    const ground = (at: number, to: number) => {
+      // Over ice that stands already it grows from the same ground: that column is a wall now (wall.ts).
+      const ice = spikes.find((s) => Math.hypot(s.x - at, s.z - to) < 1.6);
+      if (ice) return ice.y;
+      // A deck or a giant's back is in no column of the land.
+      const land = floorAt(at, to, y + 1.2), deck = GameMethods.castWorldRay?.({ x: at, y: y + 1.6, z: to }, DOWN, 3.2);
+      return deck ? Math.max(land ?? -Infinity, y + 1.6 - deck.toi) : land;
+    };
+    const g = ground(x, z), back = RIDGE.everyM, up = { x, y: y + 0.6, z };
+    // It stops at a wall: at a block between two spikes, and at a house's, which is not ground.
+    if (g === null || Math.max(g, ground(x - dx * back / 2, z - dz * back / 2) ?? g) > y + 1.6) break;
+    if ((GameMethods.wallBetween?.({ x: x - dx * back, y: up.y, z: z - dz * back }, up) ?? null) !== null) break;
     y = Math.max(g, y - 1.4);
     const at = { x, y, z };
     later((m / RIDGE.mps) * 1000, () => {
@@ -167,13 +205,15 @@ function ridge() {
       spikes.push({ ...at, from: now, until: now + RIDGE.standsMs, yaw: Math.atan2(dx, dz), h: 1.3 + 0.9 * Math.min(1, i / 5) + 0.3 * Math.sin(i * 2.4), seed: Math.random() });
       show('spike', 'frost', at, 500, 1.2);
       if (i % 2 === 0) sound('blockBreak', at, 1.5, 25);
-      for (const e of nearest(at, 1.5, undefined, 3)) {
+      for (const e of inOpen({ x, y: at.y + 0.9, z }, 1.5, 3)) {
         if (seen.has(e)) continue;
         seen.add(e);
         world.hurt(e, world.blow('player') * RIDGE.worth, { el: 'frost', by: 'player', force: 4, from: { x: x - dx, y, z: z - dz }, toss: 1.6, stagger: 700 });
         lightUp(e, 'frost', 'player', 1);
       }
+      met ||= meetsRival(at, at, 1.8);
       woundDragon(at, 1.6, world.blow('player') * RIDGE.worth, 'frost');
+      rang ||= rings({ x, y: at.y + 0.9, z });
     });
   }
   freezeSea(b.x + dx * 6, b.z + dz * 6, 6.5);
@@ -200,11 +240,22 @@ function stepTo(out: THREE.Vector3): Mob | null {
     const hit = GameMethods.castWorldRay?.({ x: b.x, y: b.y + dy, z: b.z }, _way, far + 0.6);
     if (hit) far = Math.min(far, Math.max(0, hit.toi - 0.6));
   }
-  out.copy(_from).addScaledVector(_way, far);
-  const g = floorAt(out.x, out.z, out.y);
-  if (g !== null) out.y = Math.max(out.y, g + 0.95);
+  const dragon = along(_from, _way, far, (p) => nearDragon(p, 1.2));
+  if (dragon !== null) far = Math.max(0, dragon - 0.5);
+  setDown(out, _from, _way, far);
   return e;
 }
+/** `far` along the way, on the floor there; or as far short of it as its floor is no more than a step up: the rays pass beside a trunk or a wall that
+ *  the body would end inside of, and its top is a crown or the hill over a cave. */
+export function setDown(out: THREE.Vector3, from: THREE.Vector3, way: THREE.Vector3, far: number) {
+  for (let m = far; m > 0; m -= 0.5) {
+    out.copy(from).addScaledVector(way, m);
+    const g = floorAt(out.x, out.z, out.y), up = g === null ? 0 : g + 0.95 - out.y;
+    if (up < STEP_UP) { out.y += Math.max(0, up); return; }
+  }
+  out.copy(from);
+}
+export const STEP_UP = 1.2;
 function stormStep() {
   const b = playerBody()?.translation();
   if (!b) return;
@@ -239,12 +290,16 @@ function arrive() {
   goesOff('storm', 2, at);
   s.triggerBloomSpike?.(90);
   if (onto) stop(80);
-  for (const e of nearest(at, STEP.ring, undefined, 3.5)) {
+  for (const e of inOpen(at, STEP.ring, 3.5)) {
     if (e === onto) continue;
     world.hurt(e, world.blow('player') * STEP.ringWorth, { el: 'storm', by: 'player', force: 3, from: at, stagger: 500 });
     lightUp(e, 'storm', 'player', 0.8);
   }
+  meetsRival(at, at, STEP.ring);
   woundDragon(at, STEP.ring, world.blow('player') * 1.8, 'storm');
+  _way.subVectors(at, step.from);
+  const len = _way.length();
+  if (len > 0.1) along(step.from, _way.divideScalar(len), len + 1.6, rings);
   hooks.arrived('storm');
 }
 
@@ -271,9 +326,9 @@ function castQuick(el: Cast) {
   if (!pay(COST[el].quick)) { notifyDenied('no-mana'); return false; }
   nextQuick = now + PACE_MS;
   setsOut();
-  if (!hooks.thrown(el)) QUICK[el]();
+  // A friend is shown a bolt only when one left the hand: a rune may have kept the spell.
+  if (!hooks.thrown(el)) { QUICK[el](); net.cast?.(SPELL[el], eye.hand, eye.dir); }
   cast(el);
-  net.cast?.(SPELL[el], eye.hand, eye.dir);
   return true;
 }
 /** What every spell does to the caster: the blade takes its element, the quests count it, the hand moves. */
@@ -287,6 +342,7 @@ function cast(el: Cast) {
 }
 
 export function press(el: Cast) {
+  if (GameMethods.ship?.steering()) return; // both hands are on her wheel, and a click is her gun's
   if (!build.open.includes(el)) { notifyDenied('element-shut', String(ELEMENT_AT[el])); return; }
   if (S().activeSpell !== SPELL[el]) S().setActiveSpell?.(SPELL[el]);
   takeInHand(el);
@@ -294,18 +350,30 @@ export function press(el: Cast) {
   castQuick(el);
 }
 export function release(el: Cast) {
+  // Let go behind a panel or a film: as with the sword's heavy, what was held is called off and never thrown.
+  if (!isInputLive(S(), getInput().active)) { callOff(); return; }
   const at = down[el];
   delete down[el];
   if (at !== undefined && held.el === el) letGo(el);
 }
-export const releaseAll = () => { for (const k of Object.keys(down)) release(k as Cast); held.el = null; };
+/** Nothing is held any more, and nothing is sent: a panel opened, the window was lost, the player fell. */
+export function callOff() {
+  for (const k of Object.keys(down)) delete down[k as Cast];
+  queued = null;
+  held.el = null;
+  if (hand.mob) putDown(hand.mob);
+  hand.mob = hand.rock = hand.wants = hand.toss = null;
+}
 
 function begin(el: Cast) {
+  const own = !(hooks.replaces(el) && aimed(24, 0.45));
+  // The hand is paid for as it takes hold; the others as they are let go.
+  if (el === 'void' && own && !pay(COST.void.great)) { delete down.void; notifyDenied('no-mana'); return; }
   held.el = el;
   held.from = worldNow();
   held.to = null;
-  held.own = !(hooks.replaces(el) && aimed(24, 0.45));
-  if (el === 'void' && held.own) takeHold();
+  held.own = own;
+  if (el === 'void' && own) takeHold();
   if (el === 'fire' && held.own) sound('dragonBreath', eye.hand, 1.4, 24);
   else sound('rune', eye.hand, el === 'storm' ? 1.6 : 1, 16);
 }
@@ -320,18 +388,20 @@ function letGo(el: Cast) {
 }
 
 // ---- the hand (void, held): it takes whoever is in view, or a stone out of the ground, and throws it when it is let go
-/** What the hand holds: a body (bodies.ts carries it) or a stone. */
-export const hand: { mob: Mob | null; rock: Point | null; since: number } = { mob: null, rock: null, since: 0 };
-const HAND_M = 3.4;
-function takeHold() {
-  const e = aimed(16, 0.4);
+/** What the hand holds: a body (bodies.ts carries it) or a stone; `wants` is a body a friend's
+ *  browser has been asked for, and `toss` the way it is to go if the hand let go before it came. */
+export const hand: { mob: Mob | null; rock: Point | null; wants: Mob | null; toss: Point | null; since: number } = { mob: null, rock: null, wants: null, toss: null, since: 0 };
+const HAND_M = 3.4, WAIT_MS = 600;
+function takeHold(e = aimed(16, 0.4)) {
   hand.since = worldNow();
   emit(EVENTS.verbUsed, 'grab');
+  hand.wants = hand.toss = null;
   if (e && grip(e)) {
     hand.mob = e;
     show('ring', 'void', { x: e.position.x, y: e.position.y - 0.45, z: e.position.z }, 520, 1.8);
     show('motes', 'void', chest(e), 420, 1.2);
-  } else {
+  } else if (e && asks(e)) hand.wants = e;
+  else {
     const b = playerBody()?.translation();
     if (!b) return;
     const x = b.x + eye.dir.x * 2.4, z = b.z + eye.dir.z * 2.4, g = floorAt(x, z, b.y) ?? b.y - 0.9;
@@ -346,6 +416,7 @@ export function throwHeld(dir: { x: number; y: number; z: number }): boolean {
   const e = hand.mob, k = hand.rock;
   hand.mob = hand.rock = null;
   if (held.el === 'void') held.el = null;
+  if (hand.wants) hand.toss = { x: dir.x, y: dir.y, z: dir.z };
   if (!e && !k) return false;
   const at = aimedPast(e);
   const from = e ? e.position : k!, to = at ? chest(at) : { x: eye.at.x + dir.x * 24, y: eye.at.y + dir.y * 24, z: eye.at.z + dir.z * 24 };
@@ -366,12 +437,18 @@ function aimedPast(but: Mob | null) {
     const c = chest(e);
     _a.set(c.x - eye.at.x, c.y - eye.at.y, c.z - eye.at.z);
     const d = _a.length(), off = _a.angleTo(eye.dir) + d * 0.004;
-    if (d > 4 && d < 30 && off < score) { score = off; best = e; }
+    if (d > 4 && d < 30 && off < score && inSight(e)) { score = off; best = e; }
   }
   return best;
 }
 /** Every frame it holds something: before the eye, and never through the ground. */
 function carryHeld(dt: number) {
+  if (hand.wants) {
+    const e = hand.wants, way = hand.toss, late = worldNow() - hand.since > WAIT_MS;
+    if (e.remote && !late) return;
+    takeHold(late ? null : e);
+    if (way) throwHeld(way);
+  }
   if (!hand.mob && !hand.rock) return;
   const far = HAND_M + (hand.mob ? bodyRadius(hand.mob) : 0.3), x = eye.at.x + eye.dir.x * far, z = eye.at.z + eye.dir.z * far;
   const g = floorAt(x, z, eye.at.y) ?? -Infinity, y = Math.max(g + 0.9, eye.at.y + eye.dir.y * far - 0.4 + Math.sin(worldNow() * 0.005) * 0.1), k = 1 - Math.exp(-dt * 12);
@@ -395,7 +472,7 @@ export function stepHeld(dt: number) {
 
 // ---- what flies
 
-function endBall(f: Flight) {
+function endBall(f: Flight, on?: Mob) {
   f.over = true;
   const r = 2.9, at = { x: f.x, y: f.y, z: f.z }, blow = world.blow(f.by) * f.worth;
   show('burst', 'fire', at, 520, r);
@@ -403,14 +480,16 @@ function endBall(f: Flight) {
   show('flash', 'fire', at, 130, 1.8);
   goesOff('fire', 1, at);
   if (!f.worth) return;
+  // A crust or an ox: the blast leaves them alone, but not what struck them.
+  if (on && !mayHold(on)) world.hurt(on, blow * QUICK_SHARE.fire, { el: 'fire', by: f.by, force: 3, from: at });
   const g = floorAt(f.x, f.z, f.y + 0.5);
   if (g !== null && f.y - g < 1.8) lay('fire', { x: f.x, y: g, z: f.z }, 1.7, 5200, f.by);
-  for (const e of nearest(at, r, undefined, 3)) {
+  for (const e of inOpen(at, r, 3)) {
     const near = Math.hypot(e.position.x - at.x, e.position.z - at.z) < 1.2;
-    world.hurt(e, blow * (near ? 1.15 : 0.7), { el: 'fire', by: f.by, force: near ? 3 : 2, from: at, stagger: 350 });
+    world.hurt(e, blow * (near ? QUICK_SHARE.fire : 0.7), { el: 'fire', by: f.by, force: near ? 3 : 2, from: at, stagger: 350 });
     lightUp(e, 'fire', f.by);
   }
-  woundDragon(at, r, blow * 1.15, 'fire');
+  woundDragon(at, r, blow * QUICK_SHARE.fire, 'fire');
 }
 function endStar(f: Flight) {
   f.over = true;
@@ -418,7 +497,7 @@ function endStar(f: Flight) {
   show('implode', 'void', at, 420, 3.4);
   show('ring', 'void', { ...at, y: (floorAt(f.x, f.z, f.y) ?? f.y) + 0.05 }, 600, 3.6);
   goesOff('void', 1.6, at);
-  for (const e of nearest(at, 3.4, undefined, 4)) { world.hurt(e, world.blow(f.by) * 0.6, { el: 'void', by: f.by, force: 2 }); lightUp(e, 'void', f.by); }
+  for (const e of inOpen(at, 3.4, 4)) { world.hurt(e, world.blow(f.by) * QUICK_SHARE.void, { el: 'void', by: f.by, force: 2 }); lightUp(e, 'void', f.by); }
   woundDragon(at, 3, world.blow(f.by), 'void');
 }
 
@@ -432,14 +511,16 @@ function endHeavy(f: Flight) {
   show('burst', 'dust', at, 420, 2);
   show('ring', f.el === 'dust' ? 'steel' : f.el, { ...at, y: (floorAt(f.x, f.z, f.y + 0.5) ?? f.y) + 0.03 }, 460, r * 1.4);
   pounds(at, f.kind === 'rock' ? 4 : 3);
-  for (const e of nearest(at, r, undefined, 3)) { if (f.hit.has(e.id)) continue; world.hurt(e, world.blow(f.by) * f.worth * 0.8, { el, by: f.by, force: 4, from: at, toss: 1.2, stagger: 700 }); if (el) lightUp(e, el, f.by); }
+  for (const e of inOpen(at, r, 3)) { if (f.hit.has(e.id)) continue; world.hurt(e, world.blow(f.by) * f.worth * 0.8, { el, by: f.by, force: 4, from: at, toss: 1.2, stagger: 700 }); if (el) lightUp(e, el, f.by); }
 }
 
-const solid = (f: Flight) => {
-  if (f.kind === 'beast') return false;
-  const g = floorAt(f.x, f.z, f.y);
-  return (g !== null && f.y <= g + 0.15) || !!GameMethods.mission?.struckBySpell?.(new THREE.Vector3(f.x, f.y, f.z));
-};
+const inGround = (f: Flight) => { const g = floorAt(f.x, f.z, f.y); return g !== null && f.y <= g + 0.15; };
+/** A mission's own thing takes what flies into it as one blow, however long it is inside. */
+const ringsIt = (f: Flight) => !f.rang && (f.rang = rings(f));
+/** Whom it can meet: anyone a blade can. What is wide goes over the animals. */
+const wideMeets = (e: Mob) => mayHold(e) || (!!e.crusted && canPlayerDamage(e));
+/** What counts in a friendly battle: the spells everyone has, and nothing a rune throws. */
+const duels = (f: Flight) => f.by === 'player' && !f.rival && f.el !== 'steel' && (f.kind === 'ball' || f.kind === 'spear' || f.kind === 'star' || f.kind === 'rock');
 
 export function stepFlights(dt: number) {
   if (dt <= 0) return;
@@ -451,10 +532,27 @@ export function stepFlights(dt: number) {
     if (f.kind === 'rock') f.vy -= 13 * dt;
     if (f.kind === 'beast') { const g = floorAt(f.x + f.vx * 0.06, f.z + f.vz * 0.06, f.y + 1.2); if (g === null || g > f.y + 1.3) { endHeavy(f); flights.splice(i, 1); continue; } f.y += (g + 0.55 - f.y) * Math.min(1, dt * 14); }
     if (f.kind === 'star') { const k = Math.exp(-0.9 * dt); f.vx *= k; f.vy *= k; f.vz *= k; }
+    const wall = GameMethods.wallBetween?.(f, { x: f.x + f.vx * dt, y: f.y + f.vy * dt, z: f.z + f.vz * dt }) ?? Infinity, one = (Math.hypot(f.vx, f.vy, f.vz) * dt) / n;
     for (let k = 0; k < n && !f.over; k++) {
+      const x = f.x, y = f.y, z = f.z, walled = (k + 1) * one >= wall;
       f.x += (f.vx * dt) / n; f.y += (f.vy * dt) / n; f.z += (f.vz * dt) / n;
-      if (f.kind === 'star') { if (solid(f)) f.y += 0.3; continue; }
-      if (solid(f)) {
+      if (duels(f) && meetsRival(f, f, f.kind === 'star' ? 1.6 : f.r + 1)) {
+        f.rival = true;
+        if (f.kind === 'ball') { endBall(f); break; }
+        if (f.kind === 'star') { endStar(f); break; }
+        show('burst', f.el, f, 300, 1);
+      }
+      if (f.kind === 'star') {
+        ringsIt(f);
+        // It goes over the ground as it rises, and stays before a wall.
+        const g = floorAt(f.x, f.z, f.y) ?? -Infinity;
+        if (walled || g - f.y > STEP_UP) { Object.assign(f, { x, y, z, vx: 0, vy: 0, vz: 0 }); break; }
+        if (f.y <= g + 0.15) f.y = g + 0.3;
+        continue;
+      }
+      if (f.kind === 'beast') { ringsIt(f); if (walled) { endHeavy(f); break; } } else if (walled || inGround(f) || ringsIt(f)) {
+        // It goes off before what it met, not inside it: from in there nobody on this side is in the open.
+        Object.assign(f, { x, y, z });
         if (f.kind === 'ball') endBall(f);
         else if (f.kind === 'rock' || f.kind === 'seed') endHeavy(f);
         else if (f.kind === 'crescent' || f.el === 'steel') { f.over = true; show('burst', f.el, f, 260, 0.9); } else {
@@ -466,10 +564,11 @@ export function stepFlights(dt: number) {
         }
         break;
       }
-      for (const e of nearest(f, f.r, undefined, 2.2)) {
-        if (f.hit.has(e.id) || Math.abs(chest(e).y - f.y) > heightOf(e) * 0.75 + f.r) continue;
+      for (const e of nearest(f, f.r, undefined, 2.2, f.kind === 'crescent' || f.kind === 'beast' ? wideMeets : canPlayerDamage)) {
+        if (f.hit.has(e.id) || Math.abs(chest(e).y - f.y) > heightOf(e) * 0.75 + f.r || !opens(f, e)) continue;
         f.hit.add(e.id);
-        if (f.kind === 'ball') { endBall(f); break; }
+        if (f.kind === 'ball') { endBall(f, e); break; }
+        if (e.crusted) { world.hurt(e, 1, { el: null, by: f.by }); show('burst', f.el, f, 260, 0.9); f.over = true; break; }
         if (f.kind === 'seed') { hooks.planted(e, f.el as Cast, f.size); world.hurt(e, world.blow(f.by) * f.worth, { el: f.el as Cast, by: f.by, force: 1 }); lightUp(e, f.el as Cast, f.by, 0.5); f.over = true; break; }
         if (f.kind === 'spear' && f.el === 'steel') { world.hurt(e, world.blow(f.by) * f.worth, { el: null, by: f.by, force: 2 }); show('burst', 'steel', chest(e), 240, 0.8); continue; }
         if (f.kind === 'spear') {
@@ -521,11 +620,8 @@ export function stepPatches() {
 }
 
 export function clearSpells() {
-  releaseAll();
-  held.el = null;
-  hand.mob = hand.rock = null;
+  callOff();
   step.on = false;
   spikes.length = 0;
-  queued = null;
-  nextQuick = 0;
+  nextQuick = streamed = rangAt = 0;
 }

@@ -4,7 +4,7 @@
 // What a player learns of it: nothing strikes without a second's warning, and it never does one thing twice running. Close by
 // it stamps, and then sits low. In a claw's reach it slams, and the claw sticks. Far off it spits, and later burns. With
 // someone on its crown it shakes and swats, and between the two it stops for breath.
-import { BEAT, LEASH, REACH, TURN_RPS, WALK_MPS, fromStance, knows, stormLen, toStance, volleyLen, wrap, type Act, type Fight, type Flat, type Stand } from './moves.ts';
+import { BEAT, LEASH, REACH, TURN_RPS, WALK_MPS, fromStance, knows, shoulder, stormLen, toStance, volleyLen, wrap, type Act, type Fight, type Flat, type Stand } from './moves.ts';
 import { giantTier, type Trick } from './tiers.ts';
 import { BARNACLES, CRYSTALS, footOf } from './plan.ts';
 
@@ -43,7 +43,7 @@ const rest = (f: Fight, s = 0.8): Next => ({ act: 'stand', len: s * (f.crystal >
 const ahead = (p: Foe, s: number): Flat => ({ x: p.x + (p.mps?.x ?? 0) * s, z: p.z + (p.mps?.z ?? 0) * s });
 const inReach = (p: Flat, at: Stand, arm: 0 | 1): Flat => {
   // The claw's own shoulder, and no nearer than its fold allows.
-  const q = toStance(p, at), sx = arm ? -15 : 15, sz = 19.5, dx = q.x - sx, dz = q.z - sz, d = Math.hypot(dx, dz) || 1, k = Math.min(REACH.claw, Math.max(22, d)) / d;
+  const q = toStance(p, at), { x: sx, z: sz } = shoulder(arm), dx = q.x - sx, dz = q.z - sz, d = Math.hypot(dx, dz) || 1, k = Math.min(REACH.claw, Math.max(22, d)) / d;
   return fromStance({ x: sx + dx * k, z: sz + dz * k }, at);
 };
 
@@ -67,11 +67,9 @@ export function nextAct(f: Fight, at: Stand, foes: readonly Foe[], last: readonl
   let t = sand[0]!, best = Infinity;
   for (const p of sand) { const d = Math.hypot(p.x - at.x, p.z - at.z); if (d < best) { best = d; t = p; } }
   const off = wrap(Math.atan2(t.x - at.x, t.z - at.z) - at.yaw);
-  if (best < REACH.sweepIn + 1) {
-    // Underfoot: it stamps, or steps back to have them in front of it.
-    if (was !== 'stomp') return { act: 'stomp', len: BEAT.stomp.len };
-    return walk(at, facing(at, t, 42));
-  }
+  /** It stamps, or steps back to have them in front of it. */
+  const tooNear = (): Next => (was !== 'stomp' ? { act: 'stomp', len: BEAT.stomp.len } : walk(at, facing(at, t, 42)));
+  if (best < REACH.sweepIn + 1) return tooNear();
   if (Math.abs(off) > 0.62) return walk(at, facing(at, t, 40));
   // A rematch opens with what it has learned since the last one, before anybody is on its back and past it.
   const learned = tricks.at(-1);
@@ -84,8 +82,10 @@ export function nextAct(f: Fight, at: Stand, foes: readonly Foe[], last: readonl
   const slams = last.filter((a) => GROUND.includes(a)).slice(0, 2);
   // Never long without a claw in the sand: it is the easy way up.
   if (near && !(slams[0] === 'slam' && slams[1] === 'slam') && (slams[0] !== 'slam' || (knowsTrick('double') && roll(n, 6) < 0.7))) {
-    const s = toStance(t, at), use = (s.x >= 0 ? 0 : 1) as 0 | 1;
-    return { act: 'slam', len: BEAT.slam.len, arm: use, aim: inReach(ahead(t, 0.45), at, use), claw: CLAW_BLOWS };
+    const s = toStance(t, at), use = (s.x >= 0 ? 0 : 1) as 0 | 1, to = ahead(t, 0.45), aim = inReach(to, at, use);
+    // Too near its shoulder the claw would come down behind them: as good as underfoot.
+    if (best < 45 && Math.hypot(aim.x - to.x, aim.z - to.z) > 4) return tooNear();
+    return { act: 'slam', len: BEAT.slam.len, arm: use, aim, claw: CLAW_BLOWS };
   }
   if (near && was !== 'sweep' && best > REACH.sweepIn && best < REACH.sweepOut && (knowsTrick('spin') || f.crystal >= 2) && roll(n, 7) < 0.5) return { act: 'sweep', len: BEAT.sweep.len };
   const pick = far.filter((a) => a !== was)[Math.floor(roll(n, 8) * far.filter((a) => a !== was).length)] ?? 'volley';

@@ -108,12 +108,13 @@ describe('the build ray sees the cells and trimeshes made since the last world s
   });
 
   it('a ship\'s deck or a giant\'s shell is aimed at as nothing: a block set there would hang in the air as it moved on', () => {
-    const deck = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0.5, TOP + 0.4, -2.5));
-    world.createCollider(RAPIER.ColliderDesc.cuboid(2, 0.3, 2), deck);
-    const off = addCarrier(deck);
-    world.step();
+    const box = (desc) => { const b = world.createRigidBody(desc.setTranslation(0.5, TOP + 0.4, -2.5)); world.createCollider(RAPIER.ColliderDesc.cuboid(2, 0.3, 2), b); world.step(); return b; };
     const ray = () => castBuildRay(world, RAPIER, camera, cells.unindexed());
-    expect(ray()).toBeNull();
+    const hull = box(RAPIER.RigidBodyDesc.kinematicPositionBased());
+    expect(ray(), 'the ship').toBeNull();
+    world.removeRigidBody(hull);
+    const shell = box(RAPIER.RigidBodyDesc.fixed()), off = addCarrier(shell);
+    expect(ray(), 'the giant').toBeNull();
     off();
     expect(ray(), 'the same box, standing still').not.toBeNull();
   });
