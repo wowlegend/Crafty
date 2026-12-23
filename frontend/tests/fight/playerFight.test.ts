@@ -41,6 +41,19 @@ describe('a full charge', () => {
   });
 });
 
+describe('a press made as a blow lands', () => {
+  it.each(STYLES)('is the next cut of the string with the %s, however slow the machine and however long the blow holds', (style) => {
+    for (const fps of [1, 2, 5, 12, 30, 60, 120]) {
+      const e = husk(1.15, { health: 1e6, maxHealth: 1e6 }), { f, struck, run } = fighter(style), seen: string[] = [];
+      const landed = (n: number) => { for (let i = 0; i < 6 * fps + 12 && struck.length < n; i++) { run(0.5 / fps, fps); const c = f.me.move?.clip; if (c && c !== seen.at(-1)) seen.push(c); } };
+      f.press('light'); landed(1);
+      f.press('light'); landed(2);
+      expect([fps, seen.at(-1)]).toEqual([fps, 'light2']);
+      ecs.remove(e);
+    }
+  });
+});
+
 describe('a great blow of a monster', () => {
   const brute = () => husk(2, { type: 'moss_brute', act: 'charge', actPhase: 'go' } as Partial<Mob>);
   it('bowls the hero over, nobody strikes them while they lie, and a roll gets them up', () => {
