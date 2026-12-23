@@ -30,7 +30,7 @@ export function makeTree(x, y, z, kindNo, seed) {
   // Neighbours share a hue, as one stand grown from one soil does, and each keeps a little of its own.
   const region = Math.sin(x * 0.043 + Math.sin(z * 0.031) * 1.7) * 0.6 + Math.sin(z * 0.057 + 1.3) * 0.4;
   return {
-    kind, shape: `${kind}-${Math.floor(draw(seed, 5) * VARIANTS[kind])}`, x, y, z, scale, tall: h * scale, wide: w * scale, born: -1,
+    kind, shape: `${kind}-${Math.floor(draw(seed, 5) * VARIANTS[kind])}`, x, y, z, scale, tall: h * scale, wide: w * scale, born: -1, grown: false,
     data: [x, y, z, scale, Math.cos(yaw), Math.sin(yaw), Math.cos(tilt) * lt, Math.sin(tilt) * lt, hue * (region * 0.6 + (draw(seed, 6) - 0.5) * 1.1), 0.9 + 0.2 * draw(seed, 7), draw(seed, 8), 1],
   };
 }
@@ -39,8 +39,9 @@ export function makeTree(x, y, z, kindNo, seed) {
 export const LEVEL_AT = { low: [9, 24], med: [15, 36], high: [21, 48] };
 /** The span a crossing takes, as a share of its distance. */
 const CROSSING = 0.22;
-/** Seconds a newly loaded tree takes to come in. */
-const COME_IN = 0.9;
+/** Seconds a newly loaded tree takes to grow in. By size and not by dither: the temporal filter locks onto the sky it saw
+ *  through a dithered trunk and leaves it there as white specks. */
+const COME_IN = 0.8;
 /** The longest shadow a tree is drawn for, metres. The sun never climbs past 32 degrees, so every shadow is long. */
 export const TREE_SHADOW_REACH = 34;
 /** Casters past this from the eye are not drawn: no tier's shadow reaches so far (render/sunCascades.js). */
@@ -111,7 +112,7 @@ export function createForest() {
           if (!t) continue;
           // A chunk meshed again keeps the trees it had: only a new one comes in.
           const was = old?.trees.find((o) => o.x === t.x && o.z === t.z);
-          if (was) t.born = was.born;
+          if (was) { t.born = was.born; t.grown = was.grown; t.data[3] = was.data[3]; }
           trees.push(t);
         }
         chunks.set(key, { from, trees });
@@ -124,7 +125,7 @@ export function createForest() {
     /** The great trees in sight whose chunks are not loaded: { x, y, z, seed }. */
     setGreats(list, kindNo) {
       const at = new Set([...chunks].filter(([k]) => k !== GREATS).flatMap(([, c]) => c.trees.filter((t) => t.kind === 'great').map((t) => `${t.x},${t.z}`)));
-      const trees = list.filter((g) => !at.has(`${g.x},${g.z}`)).map((g) => { const t = makeTree(g.x, g.y, g.z, kindNo, g.seed); t.born = -9; return t; });
+      const trees = list.filter((g) => !at.has(`${g.x},${g.z}`)).map((g) => { const t = makeTree(g.x, g.y, g.z, kindNo, g.seed); t.grown = true; return t; });
       chunks.set(GREATS, { from: null, trees });
       all = [...chunks.values()].flatMap((c) => c.trees);
       version += 1;
@@ -139,22 +140,24 @@ export function createForest() {
       const planes = frustum.setFromProjectionMatrix(m.copy(camera.matrixWorld).invert().premultiply(camera.projectionMatrix)).planes;
       const e = camera.matrixWorld.elements, ex = e[12], ey = e[13], ez = e[14];
       const up = Math.max(key[1], 1e-3), ax = -key[0] / up, az = -key[2] / up;
-      let sig = version;
+      let sig = version, growing = false;
       for (let i = 0; i < all.length; i++) {
         const t = all[i];
         const dx = t.x - ex, dz = t.z - ez, dy = Math.max(0, Math.abs(t.y + t.tall * 0.5 - ey) - t.tall * 0.5);
         const d = Math.sqrt(dx * dx + dz * dz + dy * dy), cy = t.y + t.tall * 0.5, r = Math.max(t.tall * 0.5, t.wide) * 1.12;
         if (t.born === -1) t.born = now;
+        if (!t.grown) {
+          const k = Math.min(1, Math.max(0, (now - t.born) / COME_IN));
+          t.data[3] = t.scale * Math.max(0.001, 1 - (1 - k) ** 3);
+          t.grown = k === 1;
+          growing = true;
+        }
         const inView = meets(planes, t.x, cy, t.z, r);
         if (inView) {
           // A taller tree holds its near shape further out: what counts is how big it stands on screen.
           levelShares(d / Math.max(0.55, t.tall / 10), at, share);
-          const come = (now - t.born) / COME_IN;
-          if (come < 1) { if (come > 0) put(t, share[0], come, false); }
-          else {
-            put(t, share[0], share[1], false);
-            if (share[2] >= 0) put(t, share[2], share[3], false);
-          }
+          put(t, share[0], share[1], false);
+          if (share[2] >= 0) put(t, share[2], share[3], false);
         }
         if (d > SHADOW_FAR + t.wide) continue;
         // The tree and its shadow laid along the ground, in one sphere.
@@ -167,7 +170,7 @@ export function createForest() {
           sig = (sig * 33 + i * 2 + level) % 2147483647;
         }
       }
-      const changed = sig !== casters;
+      const changed = growing || sig !== casters;
       casters = sig;
       return changed;
     },

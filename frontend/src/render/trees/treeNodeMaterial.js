@@ -42,7 +42,9 @@ class TreeLighting extends LightingModel {
     const sky = irradiance.mul(mix(shut, vec3(1.12), ao)).mul(mix(1, 1.3, leaf));
     // A sunlit crown is full of light that has already been through a leaf or two: it fills the shade under it.
     const filled = key.mul(mix(vec3(0.03), vec3(0.15, 0.2, 0.1), leaf)).mul(ao.mul(0.75).add(0.25));
-    reflectedLight.indirectDiffuse.addAssign(sky.add(filled).mul(diffuseColor.rgb).div(Math.PI));
+    // A leaf's skin gives back a little of the sky as it is: it keeps deep shade airy and blue.
+    const sheen = irradiance.mul(mix(vec3(0.02), vec3(0.036, 0.042, 0.052), leaf)).mul(ao.mul(0.65).add(0.35));
+    reflectedLight.indirectDiffuse.addAssign(sky.add(filled).mul(diffuseColor.rgb).add(sheen).div(Math.PI));
   }
 }
 /** What sunlight becomes through a leaf: its blue gone, its green gold. */
