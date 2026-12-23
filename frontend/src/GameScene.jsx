@@ -41,7 +41,8 @@ import { WorldClockTicker } from './systems/WorldClockTicker.jsx';
 import { FrameCap, governorBounds } from './render/FrameCap.jsx';
 import { FrameStats } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
-import { WEBGPU, configureCreatedRenderer } from './render/rendererBackend.js';
+import { WEBGPU } from './render/rendererBackend.js';
+import { configureCreatedRenderer } from './render/createdRenderer.js';
 import { NodePostFxSlot } from './render/postFxSlot.jsx';
 import { paceFor } from './render/canvasPace.js';
 import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
@@ -56,6 +57,7 @@ import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralT
 import { FrameStall } from './devtest/FrameStall.jsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
+import { useSquadPersistence } from './world/useSquadPersistence.js';
 import { onContextLost, onContextRestored } from './game/contextRecovery.js';
 // particleProbe/weatherGate/stormBed/audioBridge/climate imports moved with WeatherSystem -> src/render/WeatherSystem.jsx (A2.5).
 
@@ -244,6 +246,7 @@ export const GameScene = React.memo(function GameSceneRender({
     registerTestHook('governorSignal', (kind) => governorStep(kind));
     registerTestHook('readGovernor', () => ({ ...governor.current, blockedUntil: { ...governor.current.blockedUntil } }));
   }, [governorStep]);
+  useSquadPersistence();
   // Sticky: GodRays mounts the first time any tier asks for it and stays mounted (toggled in place).
   const withGodRays = useLatch(q.godRays);
   const [sunMesh, setSunMesh] = useState(null);

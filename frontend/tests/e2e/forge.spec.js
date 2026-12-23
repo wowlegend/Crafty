@@ -261,7 +261,7 @@ test.describe('the Forge', () => {
     console.log(`[forge] authored body ${JSON.stringify(body)}`);
     expect(body.models, `the hub NPCs are not each drawn as their own authored body: ${JSON.stringify(body)}`)
       .toEqual(['hub-guide', 'hub-healer', 'hub-merchant', 'hub-smith']);
-    expect(body.meshes, 'her body and face paint are not both drawn').toEqual(['hub-smith', 'hub-smith-face']);
+    expect(body.meshes, 'her body, her face paint and her glow are not all drawn').toEqual(['hub-smith', 'hub-smith-face', 'hub-smith-glow']);
     expect(body.turned, `her head held still over 30 drawn frames: the idle clip is not playing (${JSON.stringify(body)})`).toBeGreaterThan(0.001);
 
     // 1c. A BONEPICKER IS DRAWN AS ITS AUTHORED BODY, eyes lit: one is spawned on the ground a few metres away.

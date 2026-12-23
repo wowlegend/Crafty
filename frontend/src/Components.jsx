@@ -104,6 +104,7 @@ import { isInputLive } from './input/inputLive.js';
 import { RigidBody, CapsuleCollider, useRapier } from '@react-three/rapier';
 import { useGameStore } from './store/useGameStore';
 import { isCaptureMode, getCaptureOpts } from './devtest/captureMode';
+import { titleViewBegin, titleViewEnd, titleViewOn } from './render/titleView.js';
 import { lookbookPose, applyLookbookPose, subscribeLookbook, lookbookHidesHands } from './render/lookbookState.js';
 import { isPerfProbe } from './devtest/perfProbe';
 import { getInput, setIntent, setActive, resetInput } from './input/inputState';
@@ -658,8 +659,11 @@ export const Player = ({ isWorldBuilt }) => {
     // Centralized active gate: the ONE pointer-lock read in the controller. Pointer-lock is the
     // KB+mouse "input is live" source today; setActive() routes it into the intent module so the
     // verb loop gates on getInput().active (a future touch layer sets active from its own focus).
-    const handlePointerLockChange = () => {
+    const handlePointerLockChange = (e) => {
       const locked = !!document.pointerLockElement;
+      // Called without an event as the controller mounts. A lock already held then counts; no lock says nothing, since a
+      // finger takes none, and it may have pressed Start while the scene was still downloading (ui/lazyScene.js).
+      if (!locked && !e) return;
       setActive(locked);
       // W1: the FIRST real pointer-lock = the player has entered play -> latch the gameStarted flag
       // (the single authoritative writer; the one-way latch makes repeated calls a no-op).
@@ -671,7 +675,7 @@ export const Player = ({ isWorldBuilt }) => {
     const handlePointerLockError = () => {
       setActive(false);
     };
-    handlePointerLockChange(); // sync initial active state on mount (single read above)
+    handlePointerLockChange();
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     // REVIEW F2 (input/compatMouse.js): a touch tap is followed by compatibility mousedown / mouseup events, which reached
@@ -697,7 +701,8 @@ export const Player = ({ isWorldBuilt }) => {
     }
   }, [camera, triggerMeleeAttack, triggerSpellCast]);
 
-  useFrame((state, frameDelta) => {
+  const handsRef = useRef(null);
+  const stepPlayer = (state, frameDelta) => {
     // R2.6: the player controller runs on REAL time — the camera and input never freeze — and applies the
     // hitstop to its own motion below (hitstopScale), so the blow lands without the view seizing up.
     const delta = realDelta(frameDelta);
@@ -1717,6 +1722,13 @@ export const Player = ({ isWorldBuilt }) => {
       }
       lastAttackTypeRef.current = attackType;
     }
+  };
+  // The title films the world with this camera between two steps of the loop (render/titleView.js), and gives it back.
+  useFrame((state, frameDelta) => {
+    titleViewBegin(state.camera);
+    stepPlayer(state, frameDelta);
+    titleViewEnd(state.camera, rigidBodyRef.current?.translation(), frameDelta);
+    if (handsRef.current) handsRef.current.visible = !useGameStore.getState().beastFormActive && !titleViewOn();
   });
 
   // Hide the first-person hands and held FX during capture, so the capture frame is the world alone.
@@ -1771,7 +1783,7 @@ export const Player = ({ isWorldBuilt }) => {
         {/* A worn form hides the hands rather than unmounting them: a remount compiles their programs again at the form's
             end, a hitch of a second on a software GPU, just as the view comes back to the eye. */}
         {!inCapture && !lookbookOn && (
-          <group visible={!inForm}>
+          <group ref={handsRef} visible={!inForm}>
             <StableMagicHands selectedBlock={selectedBlock} attackType={attackType} attackStartTime={attackStartTime} />
           </group>
         )}
