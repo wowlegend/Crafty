@@ -29,7 +29,7 @@ import type { GameState, PressSource, Pressed } from '../store/gameState.ts';
 import { pressHeavy, releaseHeavy, cancelHeavy } from '../game/heavyAttack.ts';
 
 interface Deps {
-  /** What a click of the mouse's `button` does here (Components.jsx). */
+  /** What a click of the mouse's `button` does here (Components.jsx). With no `by` it is a tap that nobody will let go of. */
   performVerb(button: number, by?: PressSource | 'use'): Pressed | undefined;
   setState(patch: Partial<GameState>): void;
   getState(): Partial<Pick<GameState, 'voidhandHeld' | 'beastFormActive'>>;
@@ -58,7 +58,7 @@ export function installPrimaryInput({ performVerb, setState, getState, isInputLi
     presses[source] = (presses[source] || 0) + 1;
     // A line in the water has the hands: the press strikes and reels (fishing/fishing.js).
     if (button === 0 && isInputLive() && rod()?.press()) { verbs[source] = 'fish'; return 'fish'; }
-    const verb = performVerb(button);
+    const verb = performVerb(button, source);
     verbs[source] = verb ?? null;
     const st = getState();
     // A beast's power (arms/beastPower.ts) is worth letting go at what claws cannot reach yet.

@@ -1,6 +1,7 @@
 // scene.tsx — what stands in the Mirror Shrine beside its stone: the lens, the standing mirrors, the sleeping doors and
 // their eyes, the light itself and the chests. All of it is drawn from the run
 // (missions/mirror/run.ts) and the plan's numbers.
+import { eyeOf } from '../../render/playerEye.ts';
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -260,7 +261,7 @@ export function MirrorScene({ run }: RunProps) {
   const raw = useGameStore((s) => s.missions?.mirror);
   const r = useMemo(() => sanitize(raw), [raw]);
   useEffect(() => { if (r.hand && !r.keeper) loadCharacterModel(GLOAM_MODEL_URL); }, [r.hand, r.keeper]);
-  useFrame(() => run.frame(0, null, camera.getWorldDirection(look)));
+  useFrame(() => run.frame(0, null, eyeOf(camera).getWorldDirection(look)));
   if (!site) return null;
   return (
     <>
