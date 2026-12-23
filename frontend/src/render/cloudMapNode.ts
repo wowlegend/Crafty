@@ -1,0 +1,348 @@
+import {
+  Fn, If, Loop, Break, uniform, texture, vec2, vec3, vec4, float, floor, fract, mix, max, min, sqrt, clamp, smoothstep, uv, exp,
+  log, sin, cos, atan, pow, normalize, length, dot,
+} from 'three/tsl';
+import * as THREE from 'three';
+import { NodeMaterial, QuadMesh, type WebGPURenderer } from 'three/webgpu';
+import type { Tier } from './tierGovernor.ts';
+import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
+import { CLOUD_BASE, CLOUD_THICK, SKY_RADIUS, FIELD_PERIOD, cloudLive } from './cloudShape.ts';
+import { WIND_DIR } from './wind.ts';
+import { billowNode, fieldNode, nearThinNode, drawCloudField } from './cloudFieldNode.ts';
+
+// THE SKY'S CLOUDS, marched into a picture of the whole sky (all round, horizon to zenith) a few columns a frame, and read
+// back by the dome with two texture reads a pixel. A finished picture is slid by the wind and by the player's own
+// movement until the next one is ready, and the two cross-fade, so the clouds move every frame though each part of the
+// sky is only marched every second or so.
+//
+// The picture holds light, not colour: x the sun's light that reaches the cloud, y the sky's, z how much air lies in front
+// of it, w how much of the sky it covers (the first three are weighed by w). The dome colours it, so the hour can turn
+// without marching anything again.
+
+const TAU = 6.2831853;
+const LOW = 0.05; // the picture starts this far under the horizon, radians
+const HIGH = Math.PI / 2;
+const CROWD = 0.72; // below 1 gives the horizon more rows than the zenith
+
+/** How each tier marches: the picture's size, the most steps a ray takes, and the frames a whole picture is spread over. */
+interface CloudTier { size: readonly [width: number, height: number]; steps: number; frames: number }
+export const CLOUD_TIERS: Readonly<Record<Tier, CloudTier>> = {
+  high: { size: [3072, 576], steps: 80, frames: 96 },
+  med: { size: [1792, 352], steps: 56, frames: 96 },
+  low: { size: [1024, 224], steps: 32, frames: 128 },
+};
+
+/** The frames a picture wanted at once is spread over, so that no one frame is long. */
+const HURRY = 6;
+
+/** Metres along a ray of slope `dy` from height `from` to the curved shell at height `to`. */
+const shellAt = (dy: Float, from: Float, to: number | Float) => {
+  const slope = dy.mul(SKY_RADIUS);
+  // `float` takes either; its types ask for one at a time.
+  return sqrt(max(slope.mul(slope).add(float(to as Float).sub(from).mul(2 * SKY_RADIUS)), 0)).sub(slope);
+};
+
+const dirToUv = (d: Vec3) => {
+  const el = atan(d.y, length(d.xz));
+  return vec2(atan(d.z, d.x).div(TAU).add(0.5), pow(clamp(el.add(LOW).div(HIGH + LOW), 0, 1), CROWD));
+};
+const uvToDir = (p: Vec2) => {
+  const az = p.x.sub(0.5).mul(TAU);
+  const el = pow(p.y, 1 / CROWD).mul(HIGH + LOW).sub(LOW);
+  return vec3(cos(az).mul(cos(el)), sin(el), sin(az).mul(cos(el)));
+};
+
+/** The weather a picture is drawn with. */
+type Weathered = 'cover' | 'deck' | 'anvil' | 'rain' | 'cirrus' | 'boss' | 'spin';
+/** The sky as the driver resolved it (render/skyDriver.ts). */
+export interface CloudState extends Record<Weathered, number> { eye: THREE.Vector3; sun: THREE.Vector3; lair: THREE.Vector2 }
+/** What a picture was drawn with. */
+const makeShot = () => ({
+  eye: new THREE.Vector3(), drift: new THREE.Vector2(), boil: 0, sun: new THREE.Vector3(0, 1, 0), cover: 0, deck: 0,
+  anvil: 0, rain: 0, cirrus: 0.5, boss: 0, spin: 0,
+});
+
+function marchMaterial(steps: number) {
+  const u = {
+    eye: uniform(new THREE.Vector3()), drift: uniform(new THREE.Vector2()), boil: uniform(0), sun: uniform(new THREE.Vector3(0, 1, 0)),
+    cover: uniform(0), deck: uniform(0), anvil: uniform(0), rain: uniform(0), cirrus: uniform(0.5), boss: uniform(0), spin: uniform(0),
+    lair: uniform(new THREE.Vector2()),
+  };
+
+  /** The cloud's edge at a point: above 0 inside it. `h` is the height over the bases in towers. x the edge with its
+   *  billows, y the heap's own height there, z the billows. */
+  const edge = Fn(([at, h, alt, dist]: [Vec2, Float, Float, Float]) => {
+    const p = at.sub(u.drift).toVar();
+    const lift = float(0).toVar();
+    const f = fieldNode(p);
+    const s = f.x.add(u.cover).sub(nearThinNode(dist).mul(float(1).sub(u.deck))).toVar();
+    // A closed deck fills the gaps with a low rolling layer.
+    const fold = f.z.sub(0.5).toVar(); // its floor heaves in long slow rolls, thin here and heavy there
+    s.assign(mix(s, max(s, f.y.mul(0.12).add(fold.mul(0.55)).add(0.22)), u.deck));
+    lift.assign(u.deck.mul(fold.mul(0.3)));
+    // A thunderhead's crown spreads into an anvil where it meets the ceiling.
+    const crown = smoothstep(0.74, 0.86, h).mul(float(1).sub(smoothstep(0.98, 1.08, h)));
+    s.assign(mix(s, max(s, f.y.mul(1.6).add(0.95)), u.anvil.mul(crown).mul(smoothstep(-0.25, 0, f.y.sub(0.1)))));
+    If(u.boss.greaterThan(0.001), () => {
+      // The boss's sky: one great wheel of cloud turning over the lair, its floor sagging toward the eye.
+      const rel = at.sub(u.lair);
+      const r = max(length(rel), 1);
+      const turn = log(r.div(300)).mul(1.25).add(u.spin);
+      const c = cos(turn);
+      const n = sin(turn);
+      const wound = vec2(rel.x.mul(c).sub(rel.y.mul(n)), rel.x.mul(n).add(rel.y.mul(c)));
+      p.assign(mix(p, wound, u.boss));
+      const arms = cos(atan(wound.y, wound.x).mul(3)).mul(0.5).add(0.5);
+      const w = arms.mul(0.42).add(0.34).sub(float(1).sub(smoothstep(70, 330, r)).mul(1.4)).sub(smoothstep(6500, 11000, r).mul(1.2));
+      s.assign(mix(s, w, u.boss));
+      lift.addAssign(u.boss.mul(exp(r.div(1100).mul(r.div(1100)).negate())).mul(0.22));
+    });
+    const hh = h.add(lift);
+    const rough = s.sub(hh).toVar();
+    const n = vec2(0.6, 0.6).toVar();
+    If(rough.greaterThan(-0.42), () => {
+      const v = vec3(p.x, p.y, alt.sub(u.boil)).toVar();
+      n.assign(billowNode(v.div(2048)));
+      // The giants on the horizon are built of bigger heaps, and lose the detail too small to draw there.
+      const giant = smoothstep(7000, 12000, dist).toVar();
+      // Close by, a third and finer billow keeps the edges crisp.
+      If(dist.lessThan(4200), () => {
+        const crisp = billowNode(v.div(512));
+        n.addAssign(vec2(0, crisp.x.sub(0.62).mul(0.55).add(crisp.y.sub(0.62).mul(0.25)).mul(float(1).sub(smoothstep(2200, 4200, dist)))));
+      });
+      If(giant.greaterThan(0), () => { n.assign(mix(n, billowNode(v.div(4096)), giant)); });
+      const grow = clamp(s.mul(1.2).add(0.3), 0.3, 1);
+      // Creases cut deep; heaps swell out by less, or a tower's top breaks into floating shreds.
+      const heave = n.x.sub(0.64);
+      rough.addAssign(min(heave.mul(0.9), heave.mul(0.58)).add(n.y.sub(0.66).mul(0.28)).mul(grow));
+      rough.assign(min(rough, hh.add(n.x.sub(0.6).mul(mix(float(0.05), float(0.14), max(u.deck, u.boss)))).mul(4)));
+    });
+    return vec4(rough, s, n);
+  }).setLayout({
+    name: 'cloudEdge', type: 'vec4',
+    inputs: [{ name: 'at', type: 'vec2' }, { name: 'h', type: 'float' }, { name: 'alt', type: 'float' }, { name: 'dist', type: 'float' }],
+  });
+
+  const march = Fn(() => {
+    const at = uv();
+    const d = uvToDir(at).toVar();
+    const eyeY = u.eye.y;
+    const reach = (s: Float) => mix(float(1), float(2.3), smoothstep(5000, 15000, s)); // giants stand on the horizon
+    const s0 = shellAt(d.y, eyeY, CLOUD_BASE - 60).toVar();
+    const s1 = shellAt(d.y, eyeY, float(CLOUD_THICK).mul(1.12).mul(reach(shellAt(d.y, eyeY, CLOUD_BASE + CLOUD_THICK))).add(CLOUD_BASE)).toVar();
+    const jitter = fract(sin(dot(floor(at.mul(4096)), vec2(12.9898, 78.233))).mul(43758.5453));
+    const s = s0.add(jitter.mul(30)).toVar();
+    const lit = vec3(0).toVar();
+    const clear = float(1).toVar();
+    const sunUp = normalize(vec3(u.sun.x, max(u.sun.y, 0.06), u.sun.z)).toVar();
+    // How far toward the sun each light sample stands.
+    const shadeAt = (p: Vec3, h: Float, alt: Float, tall: Float, far: Float, len: Float) => {
+      const q = p.add(sunUp.mul(far));
+      return clamp(edge(q.xz, h.add(sunUp.y.mul(far).div(tall)), alt.add(sunUp.y.mul(far)), s).x.mul(9), 0, 1).mul(len);
+    };
+    Loop(steps, () => {
+      If(s.greaterThan(s1).or(clear.lessThan(0.02)), () => { Break(); });
+      const p = u.eye.add(d.mul(s)).toVar();
+      const alt = p.y.add(s.mul(s).div(2 * SKY_RADIUS)).toVar();
+      const tall = reach(s).mul(CLOUD_THICK).toVar();
+      const h = alt.sub(CLOUD_BASE).div(tall).toVar();
+      const e = edge(p.xz, h, alt, s).toVar();
+      const texel = s.mul(0.0035);
+      If(e.x.lessThanEqual(0), () => {
+        s.addAssign(max(e.x.negate().mul(tall).mul(0.34), texel.add(16)));
+      }).Else(() => {
+        const len = texel.add(18);
+        const thick = clamp(e.x.mul(34), 0, 1);
+        const a = float(1).sub(exp(thick.mul(len).mul(-0.024)));
+        const q = p.add(sunUp.mul(70));
+        const near = edge(q.xz, h.add(sunUp.y.mul(70).div(tall)), alt.add(sunUp.y.mul(70)), s).x;
+        const depth = clamp(near.mul(9), 0, 1).mul(90)
+          .add(shadeAt(p, h, alt, tall, float(190), float(170)))
+          .add(shadeAt(p, h, alt, tall, float(430), float(300)))
+          .add(shadeAt(p, h, alt, tall, float(900), float(520)));
+        // Light goes round inside a cloud, so its far side is never black; a face turned to the sun is brightest.
+        const through = exp(depth.mul(-0.0085)).mul(0.78).add(exp(depth.mul(-0.0016)).mul(0.22));
+        const face = smoothstep(-0.16, 0.16, e.x.sub(near));
+        const sunLit = through.mul(mix(float(0.5), float(1), face));
+        const up = clamp(h.div(max(e.y, 0.18)), 0, 1);
+        const crease = mix(float(0.76), float(1.05), smoothstep(0.42, 0.8, e.z));
+        // Under a deck the light comes down through it: pale where it is thin, dark under its heavy folds.
+        const under = mix(float(1.3), mix(float(0.5), float(0.3), max(u.anvil, u.boss)), smoothstep(0.04, 0.55, e.y)).mul(mix(mix(float(0.86), float(0.55), u.boss), float(1.12), smoothstep(0.45, 0.8, e.z)));
+        const skyLit = mix(mix(float(0.62), float(1), up).mul(crease), under, max(u.deck, u.boss));
+        const air = float(1).sub(exp(s.div(-24000)));
+        lit.addAssign(vec3(sunLit, skyLit, air).mul(a).mul(clear));
+        clear.mulAssign(float(1).sub(a));
+        s.addAssign(len);
+      });
+    });
+
+    // Rain hanging under a far cloud, slanting down to the land, in front of what stands behind it.
+    If(u.rain.greaterThan(0.01).and(d.y.lessThan(0.2)), () => {
+      const sr = shellAt(d.y, eyeY, 420);
+      const g = u.eye.xz.add(d.xz.mul(sr)).sub(u.drift);
+      const f = fieldNode(g);
+      const wet = smoothstep(0.05, 0.5, max(f.x.add(u.cover), f.z.sub(0.45).mul(2.4)));
+      const streak = fieldNode(vec2(at.x.mul(FIELD_PERIOD * 5).add(d.y.mul(9000)), d.y.mul(2600))).z;
+      const a = clamp(u.rain.mul(wet).mul(smoothstep(0.3, 0.7, streak).mul(0.75).add(0.25)), 0, 0.9)
+        .mul(float(1).sub(smoothstep(0.07, 0.2, d.y))).mul(smoothstep(1200, 3600, sr));
+      const veil = float(1).sub(exp(sr.div(-16000)));
+      lit.assign(lit.mul(float(1).sub(a)).add(vec3(0.02, 0.42, veil.mul(0.5)).mul(a)));
+      clear.mulAssign(float(1).sub(a));
+    });
+
+    // Mares' tails, far above: combed out along the wind, thin enough to see the sky through.
+    If(u.cirrus.greaterThan(0.01).and(clear.greaterThan(0.03)), () => {
+      const sc = shellAt(d.y, eyeY, 7200);
+      const g = u.eye.xz.add(d.xz.mul(sc)).sub(u.drift.mul(2));
+      const along = dot(g, vec2(...WIND_DIR));
+      const across = dot(g, vec2(-WIND_DIR[1], WIND_DIR[0]));
+      const wisp = fieldNode(vec2(along.mul(0.85), across.mul(1.1))).w;
+      const where = smoothstep(0.35, 0.75, fieldNode(vec2(across.mul(0.31).add(4000), along.mul(0.23))).z.add(u.cirrus.mul(0.36)));
+      const a = where.mul(wisp).mul(0.6).mul(smoothstep(0.02, 0.2, d.y)).mul(clear);
+      lit.addAssign(vec3(0.95, 1, float(1).sub(exp(sc.div(-60000)))).mul(a));
+      clear.subAssign(a);
+    });
+    return vec4(lit, float(1).sub(clear));
+  });
+
+  const material = new NodeMaterial();
+  // oxlint-disable-next-line crafty/never -- a full-screen pass into its own target, not a surface of the world
+  material.fragmentNode = march();
+  material.depthTest = false;
+  material.depthWrite = false;
+  return { material, u };
+}
+
+const nearest = (v: number) => v - Math.round(v / FIELD_PERIOD) * FIELD_PERIOD;
+
+/** The pictures, the march that draws them, and the node the dome reads them with. One of each for the page. */
+export class CloudMap {
+  // What a tier brings: null until setTier has been called.
+  tier: CloudTier | null = null;
+  material: NodeMaterial | null = null;
+  quad: QuadMesh | null = null;
+  u: ReturnType<typeof marchMaterial>['u'] | null = null;
+  targets: THREE.RenderTarget[] = [];
+
+  shots = [makeShot(), makeShot(), makeShot()];
+  next = 2; // the picture being drawn
+  oldAt: number | null = null; // the two finished ones it is shown from
+  newAt: number | null = null;
+  hurry = false;
+  whole = false;
+  column = 0;
+  fresh = true;
+  blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+  older = texture(this.blank);
+  newer = texture(this.blank);
+  fade = uniform(1);
+  slideOld = uniform(new THREE.Vector3());
+  slideNew = uniform(new THREE.Vector3());
+  eyeY = uniform(60);
+  constructor() { this.blank.needsUpdate = true; }
+
+  setTier(name: Tier) {
+    const t = CLOUD_TIERS[name] ?? CLOUD_TIERS.med;
+    if (this.tier === t) return;
+    this.dispose();
+    this.tier = t;
+    this.targets = this.shots.map(() => {
+      const target = new THREE.RenderTarget(t.size[0], t.size[1], { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping });
+      target.texture.colorSpace = THREE.NoColorSpace;
+      target.scissorTest = true;
+      return target;
+    });
+    const { material, u } = marchMaterial(t.steps);
+    this.material = material;
+    this.u = u;
+    this.quad = new QuadMesh(material);
+    this.older.value = this.newer.value = this.blank;
+    this.whole = this.newAt !== null; // a tier step mid-game draws its first picture in one frame, so the sky never empties
+    this.oldAt = this.newAt = null;
+    this.fresh = true;
+  }
+
+  dispose() {
+    this.targets.forEach((t) => t.dispose());
+    this.material?.dispose();
+    this.targets = [];
+  }
+
+  /** What the next picture is drawn with: the world as it stands now. */
+  open(state: CloudState) {
+    const { u } = this;
+    if (!u) return;
+    const shot = this.shots[this.next];
+    shot.eye.copy(state.eye);
+    shot.sun.copy(state.sun);
+    shot.drift.set(cloudLive.x, cloudLive.z);
+    shot.boil = cloudLive.boil;
+    for (const k of ['cover', 'deck', 'anvil', 'rain', 'cirrus', 'boss', 'spin'] as const) shot[k] = state[k];
+    for (const k of ['boil', 'cover', 'deck', 'anvil', 'rain', 'cirrus', 'boss', 'spin'] as const) u[k].value = shot[k];
+    u.eye.value.copy(shot.eye);
+    u.sun.value.copy(shot.sun);
+    u.drift.value.copy(shot.drift);
+    u.lair.value.copy(state.lair);
+  }
+
+  march(renderer: WebGPURenderer, from: number, to: number) {
+    const { tier, quad } = this;
+    if (!tier || !quad) return;
+    const target = this.targets[this.next];
+    target.scissor.set(from, 0, to - from, tier.size[1]);
+    const was = renderer.getRenderTarget();
+    const autoClear = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(target);
+    quad.render(renderer);
+    renderer.setRenderTarget(was);
+    renderer.autoClear = autoClear;
+  }
+
+  /**
+   * One frame. `state` is the sky as the driver resolved it. `jump` says it has changed at once (the hour was set, not
+   * passed; the player was carried off): a new picture is then drawn in a few frames and takes over whole. `now` draws it
+   * all in this one.
+   */
+  update(renderer: WebGPURenderer, state: CloudState, jump = false, now = false) {
+    drawCloudField(renderer);
+    if (!this.tier) return;
+    const [width] = this.tier.size;
+    if (this.fresh || jump) { this.hurry = true; this.column = 0; this.fresh = false; }
+    if (this.column === 0) this.open(state);
+    const to = now || this.whole ? width : Math.min(width, this.column + Math.ceil(width / (this.hurry ? HURRY : this.tier.frames)));
+    this.march(renderer, this.column, to);
+    this.column = to;
+    if (to === width) {
+      this.oldAt = this.hurry ? this.next : this.newAt;
+      this.newAt = this.next;
+      this.next = [0, 1, 2].find((i) => i !== this.oldAt && i !== this.newAt) as number;
+      this.hurry = this.whole = false;
+      this.column = 0;
+    }
+    if (this.newAt === null || this.oldAt === null) return; // the first picture is not finished: no clouds yet
+    this.older.value = this.targets[this.oldAt].texture;
+    this.newer.value = this.targets[this.newAt].texture;
+    this.fade.value = this.hurry ? 1 : this.column / width;
+    this.eyeY.value = state.eye.y;
+    for (const [at, slide] of [[this.oldAt, this.slideOld], [this.newAt, this.slideNew]] as const) {
+      const s = this.shots[at];
+      slide.value.set(
+        state.eye.x - s.eye.x - nearest(cloudLive.x - s.drift.x), state.eye.y - s.eye.y, state.eye.z - s.eye.z - nearest(cloudLive.z - s.drift.y),
+      );
+    }
+  }
+
+  /** The clouds along a view direction: two texture reads. */
+  node(dir: Vec3) {
+    const reach = dir.mul(shellAt(max(dir.y, -0.02), this.eyeY, CLOUD_BASE + 420));
+    const a = this.older.sample(dirToUv(normalize(reach.add(this.slideOld)))).level(0);
+    const b = this.newer.sample(dirToUv(normalize(reach.add(this.slideNew)))).level(0);
+    const c = mix(a, b, this.fade).toVar();
+    // The picture is softer than the screen: steepen its edges again.
+    const w = c.w;
+    return c.mul(mix(w.mul(w).mul(w.mul(-2).add(3)).div(max(w, 0.001)), float(1), 0.35));
+  }
+}
+
+export const cloudMap = new CloudMap();

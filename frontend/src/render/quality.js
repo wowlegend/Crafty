@@ -69,9 +69,10 @@ export function selectTier({ coarsePointer = false, deviceMemory = 0, cores = 0,
 }
 
 const LOST_AT = 'crafty_graphics_lost_at';
-/** The tier this tab lost its graphics at, or null. The tab comes back a step below it and does not climb to it again. */
+/** The tier this tab lost its graphics at, or null. The tab comes back a step below it and does not climb to it again.
+ *  @returns {keyof typeof TIERS | null} */
 export function graphicsLostAt() {
-  try { return sessionStorage.getItem(LOST_AT); } catch { return null; }
+  try { const t = sessionStorage.getItem(LOST_AT); return t && t in TIERS ? /** @type {keyof typeof TIERS} */ (t) : null; } catch { return null; }
 }
 /** @param {string} tier */
 export function noteGraphicsLost(tier) {

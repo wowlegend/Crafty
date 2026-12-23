@@ -14,7 +14,7 @@ let ray: Rapier.Ray | null = null;
  * How many faces of ground and wall a sound at `from` crosses to an ear `dist` metres off along the unit vector `dir`: two for a
  * hill, two for a block, going in and coming out. The player, and rubble in the air, muffle nothing.
  */
-export function wallsBetween(rapier: typeof Rapier, world: Rapier.World, from: Point, dir: Point, dist: number, player?: Rapier.RigidBody | null): number {
+export function wallsBetween(rapier: Pick<typeof Rapier, 'Ray'>, world: Rapier.World, from: Point, dir: Point, dist: number, player?: Rapier.RigidBody | null): number {
   ray ??= new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
   const isWall = (collider: Rapier.Collider) => {
     if (collider.isSensor()) return false;
