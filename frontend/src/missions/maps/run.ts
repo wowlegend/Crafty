@@ -97,8 +97,10 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       if (here && after.ghost >= BLOWS) soon('mission.maps.card.sunk', 3200);
       else if (here && after.ghost === 3) kit.say('mission.maps.said.angry');
     }
-    for (const p of PIECES) if (has(after, p) && !has(before, p) && here) {
+    // Paid first, and wherever they are: what a friend wins for the leader's world is won once (kit.pay).
+    for (const p of PIECES) if (has(after, p) && !has(before, p)) {
       kit.pay(REWARD.piece);
+      if (!here) continue;
       taken = { piece: p, at: now() };
       sound('mapPiece', me(), 1, 40);
       kit.card(`mission.maps.card.${p === 'wreck' ? 'box' : p}`);
@@ -112,8 +114,9 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
       else if (here) { sound('mapPiece', at().x, 0.8, 40); kit.say('mission.maps.said.chest'); }
     }
     if (won('done') && before.dig) { kit.pay(REWARD.done); sound('missionWon', me(), 1, 80); sound('coin', me(), 0.8, 40); kit.card('mission.maps.card.done'); }
-    if (after.hoards !== before.hoards && here) {
+    if (after.hoards !== before.hoards) {
       kit.pay(REWARD.hoard);
+      if (!here) return;
       sound('mapPiece', me(), 1.2, 40); sound('coin', me(), 1, 30);
       kit.card(`mission.maps.card.sail${after.sail as 1 | 2 | 3 | 4 | 5}`);
     }
