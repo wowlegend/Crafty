@@ -1,0 +1,100 @@
+// build.mjs: node scripts/art/ship/build.mjs [out.glb] [--no-ao]. Builds the ship (ship.mjs), bakes how much sky each corner
+// sees into its colour, and packs one GLB: a mesh a node, no materials (ShipBody.jsx has them), meshopt-packed.
+import { writeFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { MeshBVH } from 'three-mesh-bvh';
+import { MeshoptEncoder } from 'meshoptimizer';
+import { build } from './ship.mjs';
+import { random } from './kit.mjs';
+
+const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? new URL('../../../src/ship/models/ship.glb', import.meta.url).pathname;
+const parts = build();
+
+/** Share of the sky a point sees within a few metres, darker the nearer the thing in its way. Casters: the body and itself. */
+function bake() {
+  const pos = [], idx = [];
+  const put = (m, at) => { const b = pos.length / 3; for (let i = 0; i < m.p.length; i += 3) pos.push(m.p[i] + at[0], m.p[i + 1] + at[1], m.p[i + 2] + at[2]); for (const i of m.i) idx.push(i + b); };
+  put(parts.body.mesh, [0, 0, 0]);
+  const tree = (P, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(I); return new MeshBVH(g); };
+  const world = tree(pos, idx), rnd = random(5), RAYS = 72, FAR = 2.6;
+  const dirs = Array.from({ length: RAYS }, (_, i) => { const u = (i + 0.5) / RAYS, a = i * 2.399963, r = Math.sqrt(u); return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });
+  const ray = new THREE.Ray(), n = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3();
+  for (const [name, { mesh: m, at }] of Object.entries(parts)) {
+    if (name === 'glow' || name === 'line') continue;
+    const own = name === 'body' ? world : tree(m.p, m.i), off = new THREE.Vector3(...(name === 'body' ? [0, 0, 0] : [0, 0, 0])), memo = new Map();
+    void at; void off;
+    for (let i = 0; i < m.count; i++) {
+      const key = [m.p[i * 3], m.p[i * 3 + 1], m.p[i * 3 + 2], m.n[i * 3], m.n[i * 3 + 1], m.n[i * 3 + 2]].map((x) => Math.round(x * 200)).join();
+      let ao = memo.get(key);
+      if (ao === undefined) {
+        n.fromArray(m.n, i * 3).normalize();
+        t.set(Math.abs(n.y) > 0.9 ? 1 : 0, Math.abs(n.y) > 0.9 ? 0 : 1, 0).cross(n).normalize(); b.copy(n).cross(t);
+        const spin = rnd() * Math.PI * 2, c = Math.cos(spin), s = Math.sin(spin);
+        let hit = 0;
+        for (const [x, y, z] of dirs) {
+          ray.origin.fromArray(m.p, i * 3).addScaledVector(n, 0.012);
+          ray.direction.set(0, 0, 0).addScaledVector(t, x * c - y * s).addScaledVector(b, x * s + y * c).addScaledVector(n, z);
+          const h = own.raycastFirst(ray, THREE.DoubleSide, 0, FAR);
+          if (h) hit += 1 - Math.sqrt(h.distance / FAR);
+        }
+        ao = Math.max(0, 1 - hit / RAYS * 1.5);
+        memo.set(key, ao);
+      }
+      // Shade in old wood is warm and brown, never grey.
+      const k = 0.16 + 0.84 * ao;
+      m.c[i * 3] *= k ** 0.9; m.c[i * 3 + 1] *= k; m.c[i * 3 + 2] *= k ** 1.12;
+    }
+  }
+}
+if (!process.argv.includes('--no-ao')) bake();
+
+// ---- the file --------------------------------------------------------------------------------------------------------
+await MeshoptEncoder.ready;
+const STEP = 0.0006, UV = 1 / 1024;
+const bin = [], views = [], accessors = [], meshes = [], nodes = [], report = [];
+let size = 0, raw = 0;
+function view(bytes, count, stride, mode) {
+  const packed = MeshoptEncoder.encodeGltfBuffer(bytes, count, stride, mode);
+  const pad = (4 - (packed.length % 4)) % 4;
+  const v = { buffer: 1, byteOffset: raw, byteLength: bytes.length, ...(mode === 'ATTRIBUTES' ? { byteStride: stride } : {}), target: mode === 'ATTRIBUTES' ? 34962 : 34963, extensions: { EXT_meshopt_compression: { buffer: 0, byteOffset: size, byteLength: packed.length, byteStride: stride, mode, count } } };
+  bin.push(Buffer.from(packed), Buffer.alloc(pad)); size += packed.length + pad; raw += bytes.length + ((4 - (bytes.length % 4)) % 4);
+  views.push(v);
+  return views.length - 1;
+}
+for (const [name, { mesh: m, at }] of Object.entries(parts)) {
+  // one vertex for each corner that is the same in every way
+  const seen = new Map(), map = new Uint32Array(m.count), keep = [];
+  const V = (i) => [Math.round(m.p[i * 3] / STEP), Math.round(m.p[i * 3 + 1] / STEP), Math.round(m.p[i * 3 + 2] / STEP), ...[0, 1, 2].map((q) => Math.round(m.n[i * 3 + q] * 127)), Math.round(m.uv[i * 2] / UV), Math.round(m.uv[i * 2 + 1] / UV * 8), ...[0, 1, 2].map((q) => Math.round(Math.min(1, m.c[i * 3 + q]) ** (1 / 2) * 255))];
+  for (let i = 0; i < m.count; i++) { const v = V(i), k = v.join(); let j = seen.get(k); if (j === undefined) { j = keep.length; keep.push(v); seen.set(k, j); } map[i] = j; }
+  let index = new Uint32Array(m.i.length); m.i.forEach((x, i) => { index[i] = map[x]; });
+  index = index.filter((_, i, a) => { const t = i - (i % 3); return a[t] !== a[t + 1] && a[t + 1] !== a[t + 2] && a[t] !== a[t + 2]; });
+  const [order, unique] = MeshoptEncoder.reorderMesh(index, true, true);
+  const n = unique, V2 = new Array(n);
+  keep.forEach((v, i) => { if (order[i] !== 0xffffffff) V2[order[i]] = v; });
+  const P = new Int16Array(n * 4), N = new Int8Array(n * 4), U = new Float32Array(n * 2), C = new Uint8Array(n * 4);
+  V2.forEach((v, i) => { P.set(v.slice(0, 3), i * 4); N.set(v.slice(3, 6), i * 4); U.set([v[6] * UV, v[7] * UV / 8], i * 2); C.set([v[8], v[9], v[10], 255], i * 4); });
+  const lo = [0, 1, 2].map((q) => Math.min(...V2.map((v) => v[q]))), hi = [0, 1, 2].map((q) => Math.max(...V2.map((v) => v[q])));
+  const bytes = (a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+  const acc = (o) => accessors.push(o) - 1;
+  const attributes = {
+    POSITION: acc({ bufferView: view(bytes(P), n, 8, 'ATTRIBUTES'), componentType: 5122, count: n, type: 'VEC3', min: lo, max: hi }),
+    NORMAL: acc({ bufferView: view(bytes(N), n, 4, 'ATTRIBUTES'), componentType: 5120, normalized: true, count: n, type: 'VEC3' }),
+    TEXCOORD_0: acc({ bufferView: view(bytes(U), n, 8, 'ATTRIBUTES'), componentType: 5126, count: n, type: 'VEC2' }),
+    COLOR_0: acc({ bufferView: view(bytes(C), n, 4, 'ATTRIBUTES'), componentType: 5121, normalized: true, count: n, type: 'VEC4' }),
+  };
+  const I = n < 65536 ? new Uint16Array(index) : new Uint32Array(index);
+  const indices = acc({ bufferView: view(bytes(I), I.length, I.BYTES_PER_ELEMENT, 'TRIANGLES'), componentType: I.BYTES_PER_ELEMENT === 2 ? 5123 : 5125, count: I.length, type: 'SCALAR' });
+  meshes.push({ name, primitives: [{ attributes, indices }] });
+  nodes.push({ name, mesh: meshes.length - 1, translation: at, scale: [STEP, STEP, STEP] });
+  report.push([name, index.length / 3, n]);
+}
+const doc = {
+  asset: { version: '2.0', generator: 'crafty scripts/art/ship' }, extensionsUsed: ['KHR_mesh_quantization', 'EXT_meshopt_compression'], extensionsRequired: ['KHR_mesh_quantization', 'EXT_meshopt_compression'],
+  scene: 0, scenes: [{ name: 'ship', nodes: nodes.map((_, i) => i) }], nodes, meshes, accessors, bufferViews: views, buffers: [{ byteLength: size }, { byteLength: raw, extensions: { EXT_meshopt_compression: { fallback: true } } }],
+};
+let js = Buffer.from(JSON.stringify(doc)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 32)]);
+const head = Buffer.alloc(20); head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + js.length + size, 8); head.writeUInt32LE(js.length, 12); head.writeUInt32LE(0x4e4f534a, 16);
+const mid = Buffer.alloc(8); mid.writeUInt32LE(size, 0); mid.writeUInt32LE(0x004e4942, 4);
+writeFileSync(out, Buffer.concat([head, js, mid, ...bin]));
+for (const [n, t, v] of report) console.log(n.padEnd(12), String(t).padStart(6), 'triangles', String(v).padStart(6), 'vertices');
+console.log('total', report.reduce((a, r) => a + r[1], 0), 'triangles,', Math.round((28 + js.length + size) / 1024), 'KB');
