@@ -489,12 +489,12 @@ describe('the audit gate: the player 600 m away for ten simulated minutes', () =
     seconds(150);
     expect(periodic(), 'the board never filled at the spawn: the fixture is not the scenario').toHaveLength(CHEST_BOUND);
 
-    // 75-100 m away: past the 60 m a miscounting spawner might use, inside 120 m. The board is full, so nothing spawns.
-    placePlayer(60, 0);
-    expect(Math.min(...dists(60)), 'the fixture is not past 60 m').toBeGreaterThan(60);
-    expect(Math.max(...dists(60)), 'the fixture is not within 120 m').toBeLessThanOrEqual(120);
+    // 82-107 m away (the first chest, by the village's road, 63 m): past the 60 m a miscounting spawner might use, inside 120 m. The board is full, so nothing spawns.
+    placePlayer(67, 0);
+    expect(Math.min(...dists(67)), 'the fixture is not past 60 m').toBeGreaterThan(60);
+    expect(Math.max(...dists(67)), 'the fixture is not within 120 m').toBeLessThanOrEqual(120);
     seconds(150);
-    expect(periodic(), 'a chest 75-100 m away stopped holding its slot').toHaveLength(CHEST_BOUND);
+    expect(periodic(), 'a chest 63-107 m away stopped holding its slot').toHaveLength(CHEST_BOUND);
 
     // 145-170 m away: past the count radius, inside the retire radius. Every chest on the board is out of reach, so the next
     // tick spawns one beside the player, and the old five stay on the board.

@@ -1,6 +1,8 @@
 import { makeWorldNoise, vegRandom as vegRandomFor } from './worldNoise.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from './worldSeed.js';
 import { stampHomeAnchor, stampHub } from './homeAnchor.js';
+import { seedClimate } from './climate.js';
+import { forgetBuilt } from './coverClear.js';
 import { SEA_LEVEL, seaFillsCell } from './oceanProfile.js';
 import { stampChunkRadius, blueprintHalfExtent, isDungeonChunk, DUNGEON_CENTRE_OFFSET, DUNGEON_FLOOR_Y } from './dungeonStamp.js';
 import { applyCaveCA } from './caveCA.js';
@@ -84,6 +86,8 @@ function vegRandom(worldX, worldZ, salt) {
 function seedWorld(seed) {
   worldSeed = resolveWorldSeed(seed);
   ({ noise2D, noise3D } = makeWorldNoise(worldSeed));
+  seedClimate(worldSeed); // where the landmarks stand (world/landmarkGround.js)
+  forgetBuilt();
   chunkModifications.clear();
   chunks.clear();
   biomeChunks.clear();
@@ -334,7 +338,7 @@ function postChunkMesh(cx, cz, key) {
   const held = coverHeld.get(key);
   // What of the cover is solid (a boulder, a log) stands in the trees' trimesh, so a dug tuft alone rebuilds no collider.
   const props = cover ? arraysDigest([cover.props.data]) : 0;
-  const tile = cover ? arraysDigest([cover.tile.height, cover.tile.shape, cover.tile.tip, cover.tile.root]) : 0;
+  const tile = cover ? arraysDigest([cover.tile.height, cover.tile.shape, cover.tile.tip, cover.tile.root, cover.tile.mat, cover.tile.wild]) : 0;
   if (!held || held.tile !== tile || held.props !== props) payload.cover = cover; else payload.kept.push('cover');
   if (treesHeld.has(key)) payload.kept.push('trees'); else payload.trees = trees;
   if (treesHeld.has(key) && held?.props === props) payload.kept.push('treeShape');

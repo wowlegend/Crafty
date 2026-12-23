@@ -96,6 +96,18 @@ const sunward = (dir) => {
  *  under a sunset glows as the sky behind it does. No texture read. */
 export const horizonAirNode = (dir) => mix(skyUniforms.horizonColor, skyUniforms.near0, sunward(dir).mul(0.85));
 
+/** The hour's own colours in the direction `dir`, no sun, no stars, no cloud: the sun's side and the far side each have
+ *  their own bands low down, and overhead they meet. What the sky is as a light too (render/skyLightNode.ts). */
+export const skyGradientNode = Fn(([dir]) => {
+  const u = skyUniforms;
+  const h = dir.y;
+  const near = sunward(dir).toVar();
+  const col = mix(horizonAirNode(dir), mix(u.far1, u.near1, near), smoothstep(0, 0.12, h)).toVar();
+  col.assign(mix(col, mix(u.far2, u.near2, near), smoothstep(0.07, 0.3, h)));
+  col.assign(mix(col, u.midColor, smoothstep(0.2, 0.52, h)));
+  return mix(col, u.topColor, smoothstep(0.34, 0.95, h));
+});
+
 const speck = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
 const smoothNoise = (p) => {
   const i = floor(p), q = fract(p);
@@ -116,18 +128,12 @@ export function createSkyDomeNodeMaterial() {
     const sun = normalize(u.sunDir);
     const s = max(dot(dir, sun), 0).toVar();
 
-    // THE HOUR. The sun's side and the far side each have their own bands low down; overhead they meet.
+    // THE HOUR.
     const near = sunward(dir).toVar();
     const b0 = horizonAirNode(dir);
-    const b1 = mix(u.far1, u.near1, near);
-    const b2 = mix(u.far2, u.near2, near);
-    const col = mix(b0, b1, smoothstep(0, 0.12, h)).toVar();
-    col.assign(mix(col, b2, smoothstep(0.07, 0.3, h)));
-    col.assign(mix(col, u.midColor, smoothstep(0.2, 0.52, h)));
-    col.assign(mix(col, u.topColor, smoothstep(0.34, 0.95, h)));
-    const air = mix(b0, b1, smoothstep(0, 0.12, h)).toVar(); // what far cloud fades to
-    // Under the horizon the dome is the colour the farthest land fades to, so no seam shows past its edge.
-    col.assign(mix(u.horizonColor, col, smoothstep(-0.012, 0.012, h)));
+    const air = mix(b0, mix(u.far1, u.near1, near), smoothstep(0, 0.12, h)).toVar(); // what far cloud fades to
+    // Under the horizon the dome is the colour the farthest land fades to along the same line, so no seam shows past its edge.
+    const col = mix(b0, skyGradientNode(dir), smoothstep(-0.012, 0.012, h)).toVar();
 
     // The sun: a wide warmth, a halo, and the disc.
     const glare = u.halo.mul(pow(s, 5).mul(0.2).add(pow(s, 28).mul(0.5)).add(pow(s, 260).mul(0.7))).toVar();

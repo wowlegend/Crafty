@@ -226,7 +226,7 @@ describe("the Hearth's ground", () => {
         }
       }
     }
-    expect(read, 'SETUP: the pad and four terraces').toBe(15 * 15 + 4 * 7 * 7);
+    expect(read, 'SETUP: the pad and every terrace').toBe(15 * 15 + HUB_BUILDINGS.length * 7 * 7);
     expect(shallow, 'stone too shallow to read as ground').toEqual([]);
     expect(refused, 'refused to a spawn').toEqual([]);
   });

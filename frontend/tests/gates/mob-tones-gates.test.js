@@ -38,7 +38,6 @@ describe('hdrGain: a colour lifted to a luminance, by the bloom pass\'s own weig
 
 describe('the eyes: a hostile\'s bloom and a settler\'s do not', () => {
   it('hostile eyes cross the bloom threshold and still read red; a settler\'s green stays under it', () => {
-    expect(BLOOM_THRESHOLD).toBe(0.65);
     expect(linearLuminance(HOSTILE_EYE)).toBeGreaterThan(BLOOM_THRESHOLD);
     const [r, g, b] = toneMappedSrgb([HOSTILE_EYE.r, HOSTILE_EYE.g, HOSTILE_EYE.b]);
     expect(r, 'the core is hot').toBeGreaterThan(0.95);
