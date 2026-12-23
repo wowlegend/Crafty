@@ -17,8 +17,8 @@ describe('the compass strip under a re-render', () => {
     const { container, rerender } = render(<Compass {...props()} />);
     await act(async () => { await new Promise((r) => setTimeout(r, 300)); }); // the game icons' chunk arrives
     const track = container.querySelector('[data-testid="compass-track"]');
-    expect(track.querySelectorAll('[data-compass-label]').length, 'SETUP: the slot pool did not render').toBe(27);
-    expect(track.querySelectorAll('[data-compass-label] svg g').length, 'SETUP: the game icons were never drawn').toBe(18);
+    expect(track.querySelectorAll('[data-compass-label]').length, 'SETUP: the slot pool did not render').toBe(28);
+    expect(track.querySelectorAll('[data-compass-label] svg g').length, 'SETUP: the game icons were never drawn').toBe(19);
     const records = [];
     const mo = new MutationObserver((rs) => records.push(...rs));
     mo.observe(track, { childList: true, subtree: true, attributes: true, characterData: true });

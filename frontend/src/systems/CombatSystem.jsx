@@ -48,6 +48,9 @@ export const CombatSystem = ({ setDamageNumbers, setShockwaves, damageId }) => {
       // a filter each caller has to remember. Refuse before any side effect fires.
       if (!canPlayerDamage(entity)) return null;
 
+      // A guardian under its crust (missions/): nothing gets through until the bell's toll cracks it off.
+      if (entity.crusted) { GameMethods.mission?.clang(entity, source); return null; }
+
       // THE RIPOSTE (game/perfectDodge.js): a mob a perfect dodge staggered takes 1.5x from the PLAYER's damage —
       // melee, spells and their burns — for as long as the stagger lasts on the world clock. Not an ally's or a
       // hazard's: the opening is the player's reward, and an ally's 30 must not become a 45 "crit" (R8.5).
