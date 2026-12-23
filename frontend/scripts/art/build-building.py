@@ -292,33 +292,55 @@ def stall(b):
 
 
 def watchtower(b):
-    b.box((0, 0, 0.3), (2.8, 2.8, 0.6), stone, cuts=6)
+    """The lookout: a ladder up the side the Hearth sees (+Y here, -Z in the game), a floor with room to stand under the
+    roof, and a board out over the drop on the sea's side (-X). world/hubLayout.js WATCHTOWER holds the same measures."""
+    b.box((0, 0, 0.3), (3.0, 3.0, 0.6), stone, cuts=6)
+    p = 1.2
     for sx in (-1, 1):
         for sy in (-1, 1):
-            b.box((0.95 * sx, 0.95 * sy, 3.95), (0.28, 0.28, 6.7), tone('timber'), bevel=0.03)
+            b.box((p * sx, p * sy, 4.8), (0.28, 0.28, 8.4), tone('timber'), bevel=0.03)
     for z0, z1 in ((0.7, 3.4), (3.4, 6.0)):
-        for sx in (-1, 1):  # braces crossed on every side
-            b.beam((0.95 * sx, -0.95, z0), (0.95 * sx, 0.95, z1), 0.14, tone('timber_dark'))
-            b.beam((0.95 * sx, 0.95, z0), (0.95 * sx, -0.95, z1), 0.14, tone('timber_dark'))
-            b.beam((-0.95, 0.95 * sx, z0), (0.95, 0.95 * sx, z1), 0.14, tone('timber_dark'))
-            b.beam((0.95, 0.95 * sx, z0), (-0.95, 0.95 * sx, z1), 0.14, tone('timber_dark'))
-    for z in (3.4,):
-        for s in (-1, 1):
-            b.box((0, 0.95 * s, z), (2.1, 0.18, 0.18), tone('timber'), bevel=0.02)
-            b.box((0.95 * s, 0, z), (0.18, 2.1, 0.18), tone('timber'), bevel=0.02)
-    b.box((0, 0, 6.1), (2.8, 2.8, 0.2), planks('plank', 0, 0.28), cuts=4)  # the floor
+        for s in (-1, 1):  # braces crossed on every side
+            b.beam((p * s, -p, z0), (p * s, p, z1), 0.14, tone('timber_dark'))
+            b.beam((p * s, p, z0), (p * s, -p, z1), 0.14, tone('timber_dark'))
+            b.beam((-p, p * s, z0), (p, p * s, z1), 0.14, tone('timber_dark'))
+            b.beam((p, p * s, z0), (-p, p * s, z1), 0.14, tone('timber_dark'))
     for s in (-1, 1):
-        for z in (6.6, 6.95):
-            b.box((0, 1.3 * s, z), (2.6, 0.1, 0.1), tone('timber_dark'))
-            b.box((1.3 * s, 0, z), (0.1, 2.6, 0.1), tone('timber_dark'))
-    b.box((0, 0, 6.75), (0.3, 0.3, 0.36), lambda f: P['lamp'] if abs(f.normal.z) < 0.5 else P['iron'])
-    b.pyramid((0, 0, 7.3), 2.5, 1.5, shingles(P['clay'], P['clay_dark'], 6))
-    b.beam((0, 0, 8.6), (0, 0, 9.5), 0.06, flat('timber_dark'))
-    b.box((0.22, 0, 9.3), (0.4, 0.03, 0.26), flat('red'))
-    for z in [0.6 + 0.4 * i for i in range(14)]:  # the ladder, up the front
-        b.box((0, -1.18, z + 0.2), (0.6, 0.06, 0.06), tone('timber_dark'))
-    for x in (-0.3, 0.3):
-        b.box((x, -1.18, 3.3), (0.07, 0.07, 5.4), tone('timber'))
+        b.box((0, p * s, 3.4), (2.6, 0.18, 0.18), tone('timber'), bevel=0.02)
+        b.box((p * s, 0, 3.4), (0.18, 2.6, 0.18), tone('timber'), bevel=0.02)
+    b.box((0, 0, 6.1), (3.3, 3.3, 0.2), planks('plank', 0, 0.28), cuts=5)  # the floor
+    e = 1.55
+    for z in (6.65, 7.05):
+        b.box((0, -e, z), (3.2, 0.1, 0.1), tone('timber_dark'))
+        b.box((e, 0, z), (0.1, 3.2, 0.1), tone('timber_dark'))
+        for s in (-1, 1):  # open where the ladder comes up, and where the board goes out
+            b.box((1.1 * s, e, z), (0.96, 0.1, 0.1), tone('timber_dark'))
+            b.box((-e, 1.1 * s, z), (0.1, 0.96, 0.1), tone('timber_dark'))
+    for s in (-1, 1):
+        b.box((0.62 * s, e, 6.65), (0.12, 0.12, 0.95), tone('timber'), bevel=0.015)
+        b.box((-e, 0.62 * s, 6.65), (0.12, 0.12, 0.95), tone('timber'), bevel=0.015)
+    # The board, held from under by two struts, its end painted.
+    b.box((-2.6, 0, 6.13), (2.3, 0.9, 0.12), planks('plank', 1, 0.23), cuts=3)
+    b.box((-3.85, 0, 6.13), (0.24, 0.92, 0.13), flat('red'))
+    for s in (-1, 1):
+        b.beam((-p, 0.36 * s, 4.9), (-3.1, 0.36 * s, 6.04), 0.12, tone('timber_dark'))
+    # The roof on its four posts, a lamp under it, and the flag.
+    for s in (-1, 1):
+        b.box((0, p * s, 8.86), (2.7, 0.18, 0.2), tone('timber'), bevel=0.02)
+        b.box((p * s, 0, 8.86), (0.18, 2.7, 0.2), tone('timber'), bevel=0.02)
+    b.pyramid((0, 0, 8.95), 2.9, 1.6, shingles(P['clay'], P['clay_dark'], 6))
+    b.beam((0, 0, 8.9), (0, 0, 8.72), 0.05, flat('iron'))
+    b.box((0, 0, 8.55), (0.3, 0.3, 0.36), lambda f: P['lamp'] if abs(f.normal.z) < 0.5 else P['iron'])
+    b.beam((0, 0, 10.4), (0, 0, 11.5), 0.06, flat('timber_dark'))
+    b.box((0.24, 0, 11.3), (0.44, 0.03, 0.28), flat('red'))
+    # The ladder, its rails standing over the floor to hold on to.
+    for i in range(17):
+        b.box((0, 1.74, 0.35 + 0.36 * i), (1.1, 0.07, 0.07), tone('timber_dark'))
+    for x in (-0.56, 0.56):
+        b.box((x, 1.74, 3.65), (0.09, 0.09, 7.3), tone('timber'))
+    # Hay under the board, bedded into the slope that falls away past the terrace.
+    for at, size, turn in (((-3.0, 0.1, 0.1), (2.2, 2.0, 1.1), 0.1), ((-3.1, 0.0, 0.8), (1.5, 1.4, 0.4), -0.25), ((-2.3, -1.2, 0.17), (0.9, 0.7, 0.54), 0.5)):
+        b.box(at, size, shingles(P['thatch'], P['thatch_dark'], 9), rot=Matrix.Rotation(turn, 3, 'Z'), cuts=3, bevel=0.09)
 
 
 def cabin(b):

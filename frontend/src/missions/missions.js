@@ -18,6 +18,7 @@ import { MISSION_VOICES } from './voices.js';
 import { MISSIONS } from './list.ts';
 import { growPet, resetPet, touchPet } from '../pets/petBrain.ts';
 import { missionRuns, setMissionRuns } from './live.js';
+import { makeSunstone } from './sunstone.ts';
 import { hasPower } from './powers.js';
 import { MissionCard, MissionObjective } from './hud.jsx';
 import { MissionScene } from './scene.jsx';
@@ -33,6 +34,7 @@ export function makeMissions(deps) {
   /** @type {import('./types.ts').MissionRun[]} */
   const all = Object.values(missionRuns());
   const { getState, setState } = deps;
+  const sunstone = makeSunstone(deps, () => all);
 
   const here = () => {
     const p = getState().playerPosition;
@@ -54,7 +56,11 @@ export function makeMissions(deps) {
       return null;
     },
     struckBySpell: (p) => all.some((run) => run.struckBySpell?.(p)),
-    swing: (at, dir, heavy) => all.map((run) => run.swing?.(at, dir, heavy)).some(Boolean),
+    swing(at, dir, heavy, wallAt) {
+      const landed = all.map((run) => run.swing?.(at, dir, heavy)).some(Boolean);
+      return (heavy && hasPower('sunstone', getState()) && sunstone.flash(at, dir, wallAt)) || landed;
+    },
+    flashFx: sunstone.fx,
     clang: (mob, source) => all.forEach((run) => run.clang?.(mob, source)),
     ward: wardHere,
     aimsPast(at, dir, hit, blocks) {
@@ -88,7 +94,7 @@ export function makeMissions(deps) {
     if (id !== was) { missionRuns()[was]?.away?.(); setState({ missionHere: id }); }
     for (const run of all) run.tick();
   };
-  return { door, tick, changed: () => all.forEach((run) => run.changed?.()), reset: () => { resetPet(); all.forEach((run) => run.reset?.()); freeChests(); } };
+  return { door, tick, changed: () => all.forEach((run) => run.changed?.()), reset: () => { resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); freeChests(); } };
 }
 
 /** Install the missions; called once per page by missions/missionLoader.js. */

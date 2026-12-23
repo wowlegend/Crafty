@@ -16,12 +16,13 @@ import { resolvePlacement } from '../world/placementEconomy.js';
 import { motionIntensity } from '../game/a11y.js';
 import { teleportPlayer } from '../game/stanceState.js';
 import { addShake, decayShake } from '../game/cameraShakeChannel.js';
-import { writeWorld, listWorlds, mintWorldId, setActiveWorldId, pruneEmptySlots } from '../game/worldSaves.js';
+import { writeWorld, listWorlds, readWorld, mintWorldId, setActiveWorldId, pruneEmptySlots } from '../game/worldSaves.js';
 import { crossedHalfCycle, crossedIntoNight, isDayAtUnit, dawnReward, gameTimeForTimeOfDay } from '../game/dayNight.js';
 import { getBeastForm } from '../game/beasts.js';
 import { BOSS_CONFIG } from '../game/bossConfig.js';
 import { hydrateBossState } from '../game/bossPersistence.js';
 import { liveSquad } from '../game/squadRoster.js';
+import { liveGear } from '../travel/gear.js';
 import { EMPTY_GUIDE, liveGuide, noteInGuide } from '../game/fieldGuide.js';
 import { livePup } from '../pets/pup.ts';
 import { clampEmber, canAfford, accrueBuild, readBuildDay, emberFromSave } from '../game/ember.js';
@@ -32,6 +33,7 @@ import { slowMoLost, slowMoBlocksHitstop } from '../game/slowMo.js';
 import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.js';
 import { voxelIndex } from '../world/chunkLayout.js';
 import { DEFAULT_WORLD_SEED, resolveWorldSeed } from '../world/worldSeed.js';
+import { mintWorldSeed } from '../world/worldMint.ts';
 import { seedClimate } from '../world/climate.js';
 import { BLOCK_ID } from '../world/blockIds.js';
 import { lanternsIn } from '../world/lanternIndex.js';
@@ -40,6 +42,7 @@ import { EVENTS, emit } from '../game/eventBus.js';
 import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.js';
 import { rewardParts } from '../game/rewardNotice.js';
 import { net } from '../net/role.js';
+import { invitedTo } from '../net/invited.js';
 
 // How long ONE attacker must wait before it can damage the player again. This was an inline 500 applied
 // to a single global timestamp, which made it a world-wide budget rather than a per-attacker cooldown —
@@ -666,6 +669,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     missionHere: null,
     missionCard: null,
     missionViews: null,
+    // What this player found to travel with (travel/gear.js), saved; and the word on how to use it while it shows, not saved.
+    travelGear: {},
+    travelHint: null,
     // The quest spine's record { index, accepted, done } (night/questSpine.js), saved in questState.spine; the night chunk
     // keeps it safe and moves it (night/questSpineRun.js). spineCard is the dialogue card's line while it shows; spineTalk
     // and spineViews are the chunk's, null until it installs.
@@ -868,8 +874,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // worldBlocks by every writer of it (a place, a mine, a boss smash) and by a load; derived, never saved.
     lanterns: lanternsIn(null),
     setWorldBlocks: (blocks) => set((s) => ({ worldBlocks: blocks, lanterns: lanternsIn(blocks, BLOCK_ID.lantern, s.lanterns) })),
-    // The open world's terrain seed (world/worldSeed.js). Set only by a load; New World loads the initial state, so it
-    // writes 12345.
+    // The open world's terrain seed (world/worldSeed.js). A first visit plays 12345; New World draws
+    // another (world/worldMint.ts), and a load brings the save's own.
     worldSeed: DEFAULT_WORLD_SEED,
 
     activeSpell: 'fireball',
@@ -957,7 +963,9 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     setShowWorldManager: (show) => set((state) => ({ showWorldManager: typeof show === 'function' ? show(state.showWorldManager) : show })),
 
     showFriends: false,
-    setShowFriends: (show) => set({ showFriends: !!show }),
+    // The friends' part of the game is a chunk of its own: fetched when the player first asks for it, or comes by an invite.
+    withFriends: invitedTo !== null,
+    setShowFriends: (show) => set(show ? { showFriends: true, withFriends: true } : { showFriends: false }),
     showCredits: false,
     setShowCredits: (show) => set((state) => ({ showCredits: typeof show === 'function' ? show(state.showCredits) : show })),
 
@@ -1365,6 +1373,7 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
             const squad = liveSquad(prog?.squad);
             // The save's own Field Guide, and an empty one when it holds none, for the squad's reason.
             const fieldGuide = liveGuide(prog?.fieldGuide);
+            const travelGear = liveGear(prog?.travelGear);
             const pup = livePup(prog?.pup);
             // The save's own shrine record, and none when it holds none: the facts of another world never count here.
             const shrines = liveShrines(saveData.game_state?.shrines);
@@ -1430,6 +1439,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
                 emberBuildDay,
                 squad,
                 fieldGuide,
+                travelGear,
+                travelHint: null,
                 pup,
                 reachedShrines: shrines.reached,
                 rewardedShrines: shrines.rewarded,
@@ -1515,6 +1526,8 @@ export const firstState = (/** @type {import('./gameState.ts').GameStore['setSta
     // what shipped this bug.
     startNewWorld: (id) => {
         const fresh = buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } });
+        // Land of its own (world/worldMint.ts): the slot's, when the world was named and made before this page.
+        fresh.game_state.worldSeed = (id && readWorld(id)?.game_state?.worldSeed) || mintWorldSeed();
         get().loadWorldData(fresh);
         set({ resumeSpawn: null }); // a new world's player is not held at the placeholder position
         set({ _sessionWorldId: id || null, _slotSavedAt: id ? slotSavedAt(id) : null });
