@@ -158,7 +158,7 @@ export type Hero = ReturnType<typeof makeHero>;
 
 /** Hair, scarf and cape follow through. */
 export function stepLoose(hero: Hero, dt: number) {
-  hero.root.updateWorldMatrix(true, true);
+  hero.root.updateWorldMatrix(true, false);
   stepSprings(hero.springs, dt);
 }
 
