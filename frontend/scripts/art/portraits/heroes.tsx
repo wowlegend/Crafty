@@ -1,7 +1,7 @@
 // The heroes' faces for the menu, side by side: npm run draw -- scripts/art/portraits/heroes.tsx --size 1152x384 --finish --out heroes.png, then
 // each third is src/ui/heroes/<id>.webp (heroes.py).
 import * as THREE from 'three';
-import { loadCharacterModel } from '/src/render/characterModels.js';
+import { loadCharacterModel } from '/src/render/characterModels.ts';
 import { HeroBody, makeHero } from '/src/net/ui/heroBody.tsx';
 import { HEROES } from '/src/game/heroes.ts';
 
