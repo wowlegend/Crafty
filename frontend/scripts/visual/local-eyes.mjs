@@ -220,6 +220,14 @@ async function main() {
       else {
         await page.evaluate(([p, h]) => { const l = window.__craftyLookbook; l.clear(); l.stand({ position: p }); l.look({ heading: h, pitch: 0 }); }, [stand, s.heading]);
       }
+      // The first shot of a run can come before play has faced the player its own way, once: turn until the view stays turned.
+      const turn = async () => {
+        for (let i = 0; i < 8 && s.heading !== undefined; i++) {
+          await page.evaluate((h) => window.__craftyLookbook.look({ heading: h, pitch: 0 }), s.heading);
+          await frames(page, 2);
+          if (Math.abs(((((await info(page)).heading - s.heading) % 360) + 540) % 360 - 180) < 1) return;
+        }
+      };
       if (s.cam) await groundIn(page, s.cam);
       if (s.hold) {
         await page.evaluate(([w, p]) => { window.__craftyLookbook.hold(w); window.__craftyLookbook.handPose(p); }, [s.hold, s.swing]);
@@ -230,6 +238,7 @@ async function main() {
       await frames(page, Number(arg('--frames', 3)));
       await clearHostiles(page);
       await setCycle(page, s.cycle);
+      await turn();
       for (const m of s.mobs ?? []) await page.evaluate((o) => window.__craftyLookbook.stage(o), m);
       await frames(page, s.mobs ? 6 : 2);
       if (process.argv.includes('--hud') || renderer !== 'webgpu') await page.screenshot({ path: join(out, `${s.name}.png`), timeout: 60000 });
