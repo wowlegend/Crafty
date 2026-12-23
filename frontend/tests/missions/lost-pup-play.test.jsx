@@ -35,7 +35,7 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
 const { LAST, LEGS } = await import('../../src/missions/pup/rules.ts');
-const { stonesOf } = await import('../../src/missions/pup/run.ts');
+const { stonesOf } = await import('../../src/missions/pup/trail.ts');
 const { MOUNTS, dismount, rideNow, riding } = await import('../../src/pets/ride.ts');
 const { pet, stepPet } = await import('../../src/pets/petBrain.ts');
 const { setActive } = await import('../../src/input/inputState');

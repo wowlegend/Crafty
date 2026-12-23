@@ -1,0 +1,52 @@
+name: robot player
+
+on:
+  push:
+    branches: [claude/test-rebuild-7uqgd9]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: robot-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  play:
+    name: robot · ${{ matrix.hands }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write # pushes the pictures to refs/robot/<sha>-<hands>, outside refs/heads
+    strategy:
+      fail-fast: false
+      matrix:
+        hands: [keys, touch]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run --silent build
+      - run: npx playwright install chromium
+      - name: Play
+        run: node tests/robot/run.mjs --hands ${{ matrix.hands }} --keep-going
+      # A cloud session cannot download artifacts but can fetch refs: git fetch origin refs/robot/<sha>-<hands>
+      - name: Publish the pictures
+        if: always() && hashFiles('frontend/robot-out/*') != ''
+        env:
+          REF: refs/robot/${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.hands }}
+        run: |
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/robot-index"
+          git read-tree --empty
+          (cd robot-out && git --work-tree=. add -A -f .)
+          commit=$(git -c user.name='robot player' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "robot player, $REF")
+          git push --force origin "$commit:$REF"
