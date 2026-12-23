@@ -12,7 +12,7 @@ export function createVoiceMaker(ctx: BaseAudioContext): VoiceMaker {
   const answer = (name: string, voice: AudioBuffer | null) => { const done = waiting.get(name); waiting.delete(name); done?.(voice); };
   const giveUp = () => { for (const name of [...waiting.keys()]) answer(name, null); };
   const start = () => {
-    worker = new VoiceWorker();
+    const worker = new VoiceWorker();
     worker.onerror = giveUp;
     worker.onmessage = ({ data: { name, channels } }: MessageEvent<MadeVoice>) => {
       if (!channels || ctx.state === 'closed') { answer(name, null); return; }
@@ -20,12 +20,13 @@ export function createVoiceMaker(ctx: BaseAudioContext): VoiceMaker {
       channels.forEach((c, i) => buffer.copyToChannel(c, i));
       answer(name, buffer);
     };
+    return worker;
   };
   return {
     make: (name) => new Promise((done) => {
-      if (!worker) start();
+      worker ??= start();
       waiting.set(name, done);
-      worker!.postMessage({ name, sampleRate: ctx.sampleRate });
+      worker.postMessage({ name, sampleRate: ctx.sampleRate });
     }),
     stop() { worker?.terminate(); worker = null; giveUp(); },
   };
