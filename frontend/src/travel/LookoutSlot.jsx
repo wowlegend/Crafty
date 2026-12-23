@@ -32,7 +32,10 @@ export function LookoutSlot() {
       const p = me();
       const feet = { x: p.x, y: p.y - EYE_M, z: p.z };
       const gliding = travelPose.mode === 'glide';
-      if (s.isAlive && !s.travelGear.glider && reachesKite(feet) && takeKite()) s.playSpatialSound?.('kiteOpen', [p.x, p.y, p.z], 1, 20);
+      if (s.isAlive && !s.travelGear.glider && reachesKite(feet) && takeKite()) {
+        const at = [p.x, p.y, p.z];
+        import('./TravelRig.jsx').then(() => s.playSpatialSound?.('kiteOpen', at, 1, 20), () => {}); // the rig's chunk brings the kite's sounds
+      }
       const g = useGameStore.getState().travelGear;
       if (g.flown && !flew && gliding) first = true;
       flew = g.flown;
