@@ -66,7 +66,8 @@ const BUNCHES = 13u;
   let out = s * half_ * (.18 + .82 * bh.y); let deep = (bh.z - .5) * .5 + (h2.w - .5) * .16; let down = vec3f(0., -1., 0.) - face * .35; let bunch = me.at + (stem * along + right * out + face * deep + down * me.bow * along * along) * me.size;
   // and itself in it: they fan out, and lie as the light would have them
   let fan = (f32(k / BUNCHES) - 3.2 + (h.x - .5) * 1.1) * .66; let ahead = normalize(stem * .62 + right * s * (.35 + .6 * bh.w)); let aside = cross(face, ahead); let dir = normalize(ahead * cos(fan) + aside * sin(fan) + face * (h.y - .42) * .8 + vec3f(0., -.22, 0.)); let lay = normalize(face + (vec3f(h.z, h.w, h2.x) - .5) * 1.25); let S = normalize(cross(dir, lay)); var N = cross(S, dir);
-  let L = kind.x * me.size * mix(.68, 1.22, h2.y) * look.y * clamp(me.many - f32(k), 0., 1.); let row = v / ${across}u; let t = select(f32(row) / ${rows}., 1., tip); let side = select(f32(v % ${across}u) / ${across - 1}. * 2. - 1., 0., tip);
+  var L = kind.x * me.size * mix(.68, 1.22, h2.y) * look.y * clamp(me.many - f32(k), 0., 1.); let row = v / ${across}u; let t = select(f32(row) / ${rows}., 1., tip); let side = select(f32(v % ${across}u) / ${across - 1}. * 2. - 1., 0., tip);
+  L *= smoothstep(.35, .95, distance(bunch, F.eye.xyz)); // none fills the lens
   let w = L * kind.y * ${wide} * OUTLINE[sort * ${rows + 1}u + select(row, ${rows}u, tip)]; let curl = .2 + .35 * h2.z; let wind = windAt(me.at.xz); let shake = F.how.z * (6.5 + 3. * h2.w) + h.x * 40.; let shiver = (sin(shake) * vec3f(1., .4, 0.) + sin(shake * 1.31) * vec3f(0., .6, 1.)) * (wind.z * .05 + .006) * t;
   let P = bunch + dir * L * (.06 + t) + N * L * (-curl * t * t + abs(side) * kind.w * .5 * w / max(L, 1e-4)) + S * side * w * .5 + shiver * L * 2.;
   N = normalize(N + dir * curl * 1.4 * t - S * side * kind.w * .8); N = select(N, -N, dot(N, P - F.eye.xyz) > 0.);

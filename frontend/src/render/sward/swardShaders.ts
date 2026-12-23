@@ -3,10 +3,11 @@ import { COVER_SIZE } from '../coverMap.js';
 import { BEND_SLOTS } from '../../game/grassBend.js';
 import { WAKE } from '../grassPatch.js';
 
-/** Metres between tufts, and how many a side the field round the eye holds; two layers of them, the tall and what fills in at its foot. */
-export const CELL = 0.36, SIDE = 128, SLOTS = SIDE * SIDE * 2;
+/** Metres between tufts, and how many a side the field round the eye holds; two layers of them, the tall and what fills in at its foot, and round both a
+ *  field of wider tufts further apart. */
+export const CELL = 0.36, FAR_CELL = 0.9, SIDE = 128, LAYERS = 3, SLOTS = SIDE * SIDE * LAYERS;
 /** Blades a word of bits, words a tuft, blades an instance, the most blades one level of detail draws, the most tufts in sight. */
-export const WORDS = 25, GROUP = 256, ROOM = 1 << 17, MOST = 8192;
+export const WORDS = 25, GROUP = 256, ROOM = 1 << 17, MOST = 12288;
 /** The levels of detail: rows up the blade, points across a row, and how much wider it is drawn for the area fewer rows leave out. */
 export const LODS = [[7, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]] as const;
 export const trianglesOf = (rows: number, across: number) => (rows - 1) * (across - 1) * 2 + across - 1;
@@ -20,7 +21,7 @@ struct Frame {
   eye: vec4f,                 // w: points a metre covers a metre off
   planes: array<vec4f, 4>,
   how: vec4f,                 // least points across a blade, where the field ends, the wind's time, how strong it blows
-  size: vec4f,                // the picture's
+  size: vec4f,                // the picture's, and where the far field ends
   grid: vec4i,                // the least cell of the field, what frame it is, whether all of it is drawn
   wine: vec4f,                // what a red moon's night leaves of the leaves' colour
   bodies: array<vec4f, ${BODIES}>,
@@ -52,16 +53,16 @@ struct Near { n: atomic<u32>, a: u32, b: u32, c: u32, at: array<Tuft> };
 @group(0) @binding(7) var smooth_: sampler;
 fn high(c: vec2i) -> f32 { return textureLoad(heights, c & vec2i(${COVER_SIZE - 1}), 0).r; }
 fn groundAt(xz: vec2f) -> f32 { let p = xz - .5; let c = vec2i(floor(p)); let f = fract(p); return mix(mix(high(c), high(c + vec2i(1, 0)), f.x), mix(high(c + vec2i(0, 1)), high(c + vec2i(1, 1)), f.x), f.y); }
-@compute @workgroup_size(8, 8, 2) fn choose(@builtin(global_invocation_id) g: vec3u) {
-  let slot = vec2i(g.xy); let lo = F.grid.xy; let cell = lo + ((slot - lo) % ${SIDE} + ${SIDE}) % ${SIDE}; let d = dice(vec3u(vec2u(cell + 1048576), g.z)); let e = dice(vec3u(vec2u(cell + 2097152), g.z + 7u)); let xz = (vec2f(cell) + .5 + (d.xy - .5) * 1.1) * ${CELL};
-  let away = length(xz - F.eye.xz); if (away > F.how.y || (g.z == 1u && away > F.how.y * .55)) { return; }
+@compute @workgroup_size(8, 8, 3) fn choose(@builtin(global_invocation_id) g: vec3u) {
+  let far = g.z == 2u; let apart = select(${CELL}, ${FAR_CELL.toFixed(1)}, far); let slot = vec2i(g.xy); let lo = select(F.grid.xy, vec2i(floor(F.eye.xz / ${FAR_CELL.toFixed(1)})) - ${SIDE / 2}, far); let cell = lo + ((slot - lo) % ${SIDE} + ${SIDE}) % ${SIDE}; let d = dice(vec3u(vec2u(cell + 1048576), g.z)); let e = dice(vec3u(vec2u(cell + 2097152), g.z + 7u)); let xz = (vec2f(cell) + .5 + (d.xy - .5) * 1.1) * apart;
+  let away = length(xz - F.eye.xz); let end = select(F.how.y, F.size.z, far); if (away > end || (far && away < F.how.y * .68) || (g.z == 1u && away > F.how.y * .55)) { return; }
   let uv = xz / ${COVER_SIZE}.; let shape = textureSampleLevel(shapes, smooth_, uv, 0.); let tip = textureSampleLevel(tips, smooth_, uv, 0.); let root = textureSampleLevel(roots, smooth_, uv, 0.);
   // where the ground is dry or cold whole tufts are missing
   if (shape.w * 1.15 < mix(d.z * .9, d.z, root.w) + .02) { return; } var tall = shape.z * 1.38 * mix(.72, 1.22, e.x); tall = tall / pow(1. + pow(tall / .85, 3.), 1. / 3.); if (g.z == 1u) { tall = min(tall * .45, .1); } if (tall < .025) { return; }
   // the field sinks at its end into the plainer grass beyond
-  tall *= 1. - smoothstep(.72, 1., (away + e.y * 1.5) / F.how.y);
+  tall *= 1. - smoothstep(select(.72, .6, far), 1., (away + e.y * 1.5) / end); if (far) { tall *= smoothstep(.68, .92, (away + e.y * 1.5) / F.how.y); if (tall < .02) { return; } }
   var kind = u32(e.z * 3.999); if (tall > .42) { kind = 8u + u32(e.z * 2.999); } else if (tall > .13) { kind = 4u + u32(e.z * 3.999); } if (tip.w > .55 && tall > .2 && e.w < .5) { kind = 11u + u32(e.z * 2.999); }
-  let own = bitcast<f32>(tufts[kind * 4u + 2u]); let up = clamp(tall / own, .35, 2.2); let wide = clamp(mix(up, 1.25, .55), .8, 1.7); let y = groundAt(xz); let at = vec3f(xz.x, y, xz.y); let reach = .4 * wide + tall;
+  let own = bitcast<f32>(tufts[kind * 4u + 2u]); let up = clamp(tall / own, .35, 2.2); let wide = clamp(mix(up, 1.25, .55), .8, 1.7) * select(1., 2.5, far); let y = groundAt(xz); let at = vec3f(xz.x, y, xz.y); let reach = .4 * wide + tall;
   for (var i = 0; i < 4; i++) { if (dot(F.planes[i].xyz, at + vec3f(0., tall * .5, 0.)) + F.planes[i].w < -reach) { return; } }
   let dist = max(length(at - F.eye.xyz) - .3, .3); let px = tall * F.eye.w / dist; let count = f32(tufts[kind * 4u + 1u]); let keep = min(1., .0047 * wide * F.eye.w / dist / F.how.x); let many = max(6., count * keep);
   let lod = select(select(select(select(4u, 3u, px > 7.), 2u, px > 20.), 1u, px > 44.), 0u, px > 100. && dist < 3.5); let n2 = shape.xy * 2. - 1.;
@@ -155,7 +156,7 @@ fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); ret
 const JUNE = vec3f(.25, .43, .047);
 @fragment fn told(i: V, @builtin(front_facing) front: bool) -> Told {
   let me = near.at[(i.id - 1u) >> 10u]; let tip = unpack4x8unorm(me.tip); let root = unpack4x8unorm(me.root); let own = me.stray; let n = normalize(i.n);
-  let here = tip.rgb * tip.rgb * vec3f(1.22, 1.14, .98); var c = i.col * mix(here / JUNE, vec3f(1.), max(smoothstep(.72, .95, i.col.r / max(i.col.g, .001)), select(0., .75, me.kind > 10u))); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, me.whole))); let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * own) * mix(.8, 1.2, i.at.z) * vec3f(1. + .16 * (own - .4), 1., 1. - .2 * (own - .4));
+  let here = tip.rgb * tip.rgb * vec3f(1.22, 1.14, .98); var c = i.col * mix(here / JUNE, vec3f(1.), max(smoothstep(.72, .95, i.col.r / max(i.col.g, .001)), select(0., .75, me.kind > 10u))); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, me.whole))); c = mix(c, here * .95, select(0., .62, me.scale > 1.9)); /* afar it is the hill's own colour */ let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * own) * mix(.8, 1.2, i.at.z) * vec3f(1. + .16 * (own - .4), 1., 1. - .2 * (own - .4));
   return Told(vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), 1. - .45 * tip.w), vec4f(oct(n) * .5 + .5, clamp(i.at.x / 1.2, 0., 1.), clamp(me.whole / 1.6, 0., 1.)), i.id);
 }
 `; };

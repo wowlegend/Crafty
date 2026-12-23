@@ -17,13 +17,16 @@ const _m = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _size = new THRE
 type Backend = { device: GPUDevice; get(t: object): { texture: GPUTexture } };
 const S = 0x80, D = 0x8, U = 0x40, INDIRECT = 0x100, SRC = 0x4, INDEX = 0x10; // GPUBufferUsage, which a page without WebGPU does not have
 
+/** How far the tufts stand close, how far the wider ones reach beyond, and the least points a blade covers, by tier (quality.js). */
+export const SWARD_TIERS = { low: { reach: 11, end: 30, least: 1.9 }, med: { reach: 16, end: 44, least: 1.45 }, high: { reach: 21, end: 62, least: 1.15 } };
+
 export class Sward {
   /** Colour and how much sun a blade lets through; its lie, how high up the tuft and how tall that is; and how far off. */
   readonly target = Object.assign(new THREE.RenderTarget(4, 4, { count: 2, format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType) }), { name: 'sward' });
   /** Who presses the grass (render/GroundCover.jsx). */
   bodies: THREE.Vector4[] = [];
-  /** Where it ends, metres; the least a blade may cover, in points; and whether every blade is drawn, seen or not. */
-  set = { reach: 21, least: 1.15, all: false };
+  /** Where its fields end, metres; the least a blade may cover, in points; and whether every blade is drawn, seen or not. */
+  set = { ...SWARD_TIERS.high, all: false };
   /** scripts/perf/play-perf.mjs does a part many times over, to price it. */
   times = { choose: 1, draw: 1, mark: 1 };
   private table: Uint32Array<ArrayBuffer> | null = null;
@@ -70,7 +73,7 @@ export class Sward {
     const [colour, lie] = this.target.textures.map((t) => backend.get(t).texture), depth = backend.get(this.target.depthTexture!).texture, eye = camera.matrixWorld.elements;
     _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).toArray(data, 0); _frustum.setFromProjectionMatrix(_m, camera.coordinateSystem, camera.reversedDepth);
     data.set([eye[12], eye[13], eye[14], h / 2 * camera.projectionMatrix.elements[5]], 16); for (let i = 0; i < 4; i++) { const p = _frustum.planes[i]; data.set([p.normal.x, p.normal.y, p.normal.z, p.constant], 20 + i * 4); }
-    data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, 0, 0], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); device.queue.writeBuffer(kit.frame, 0, data);
+    data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, 0], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); device.queue.writeBuffer(kit.frame, 0, data);
     if (this.told !== crowns.version) { this.told = crowns.version; device.queue.writeBuffer(kit.twigs, 0, crowns.twigs, 0, crowns.told * TWIG_WORDS); } if (crowns.count) device.queue.writeBuffer(kit.trees, 0, crowns.data, 0, crowns.count * TREE_WORDS);
     const enc = device.createCommandEncoder({ label: 'sward' }), run = (pipe: GPUComputePipeline, x: number, y = 1, z = 1, ...g: GPUBindGroup[]) => { const p = enc.beginComputePass(); p.setPipeline(pipe); g.forEach((q, i) => p.setBindGroup(i, q)); p.dispatchWorkgroups(x, y, z); p.end(); };
     // what the last picture showed of it, while that picture is still there
