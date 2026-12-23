@@ -30,8 +30,10 @@ Land small and often: a PR that does one thing rides, bisects and reverts cleanl
 leave the game playable, behind a `?flag` until it is better than what it replaces; then delete what it replaced.
 A change that makes a spec wrong changes or deletes that spec in the same PR.
 
-**Looks:** `look.yml` shoots a visual PR on a real GPU and publishes the frames (`git fetch origin refs/look/<sha>`). It
-holds nothing. Read your frames, before or after landing, and fix what looks wrong.
+**Looks:** a visual PR with the label `look` (`gh api repos/wowlegend/Crafty/issues/<n>/labels -f 'labels[]=look'`) is
+shot on a real GPU in about ten minutes, again at every push; main is shot as it moves. `git fetch origin refs/look/<sha>`
+has the frames. It holds nothing. Read them, before or after landing, and fix what looks wrong. Label only what you will
+read: these machines are few, and the full suite needs them.
 
 ## Bright lines
 
