@@ -707,6 +707,19 @@ describe('one crowd of monsters', () => {
     expect(host.mob(id).health).toBe(host.mob(id).maxHealth);
   });
 
+  it('one soaked before the friend came near is wet on their screen too', async () => {
+    const { host, friend } = w;
+    friend.go({ x: 200, z: 0 });
+    await w.seconds(0.5);
+    const id = host.spawn('zombie', 10, 0);
+    host.mob(id).wetUntil = host.game.clock.worldNow() + 14000;
+    await w.seconds(1);
+    expect(friend.mob(id)).toBe(undefined);
+    friend.go({ x: 20, z: 0 });
+    await w.seconds(1);
+    expect((friend.mob(id).wetUntil ?? 0) - friend.game.clock.worldNow()).toBeGreaterThan(10000);
+  });
+
   it('a friend\'s squad walks beside them here, and is no monster or ally of this player\'s', async () => {
     const { host, friend } = w;
     const shown = host.game.ecs.companionsQuery.entities;
