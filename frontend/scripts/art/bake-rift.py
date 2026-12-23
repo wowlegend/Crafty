@@ -1,7 +1,7 @@
 """Bakes the Ember Rift's own light (src/missions/rift/scene.tsx) into public/rift/: python3 scripts/art/bake-rift.py
 
-`cracks` is the fire in the island's broken rock, seen from straight above over 56 m; `tear` is the hole in the sky over
-it. Both are light alone, on black, and are drawn by adding them.
+`cracks` is the gold in the island's broken stone, seen from straight above over 56 m: its light, and as alpha the groove it
+lies in. `tear` is the hole in the sky over it, light alone on black, drawn by adding it.
 """
 from pathlib import Path
 
@@ -40,9 +40,9 @@ def voronoi_edges(size, points, warp):
     return (near[1] ** 2 - near[0] ** 2) / (2 * apart)
 
 
-def fire(v):
-    """0 to 1 as heat: black, deep red, orange, yellow, white."""
-    stops = np.array([[0, 0, 0, 0], [0.25, 90, 8, 2], [0.55, 235, 70, 12], [0.8, 255, 168, 50], [1, 255, 240, 190]])
+def gold(v):
+    """0 to 1 as gold: black, bronze, gold, pale gold, white."""
+    stops = np.array([[0, 0, 0, 0], [0.25, 112, 56, 8], [0.55, 232, 146, 34], [0.8, 255, 202, 88], [1, 255, 242, 200]])
     return np.stack([np.interp(v, stops[:, 0], stops[:, i]) for i in (1, 2, 3)], -1).astype(np.uint8)
 
 
@@ -58,7 +58,9 @@ def cracks(size=1024):
     line = np.exp(-(d / (1.2 + 3.4 * open_ * heat)) ** 2) * (0.5 + 0.5 * open_) + 0.34 * np.exp(-d / (7 + 11 * open_ * heat)) * open_
     fine = np.exp(-(voronoi_edges(size, rng.random((260, 2)) * size, 40) / 0.9) ** 2) * np.clip(smooth_noise(size, size, 5) * 2.2 - 1.1, 0, 1) * 0.5
     v = np.clip((line * (0.45 + 0.6 * heat) + fine * heat) * np.clip((0.49 - r) * 14, 0, 1), 0, 1)
-    Image.fromarray(fire(v)).save(OUT / 'cracks.webp', quality=82)
+    groove = np.exp(-(d / (3 + 5 * open_ * heat)) ** 2) * (0.6 + 0.4 * open_) * np.clip((0.49 - r) * 14, 0, 1)
+    a = np.clip(np.maximum(groove, v * 1.15), 0, 1)
+    Image.fromarray(np.dstack([gold(v), (a * 255).astype(np.uint8)])).save(OUT / 'cracks.webp', quality=60, alpha_quality=50, exact=True)
 
 
 def tear(w=384, h=768):
@@ -72,7 +74,7 @@ def tear(w=384, h=768):
     out = np.exp(-np.clip(d, 0, None) * 3.2) * (d > 0) * (0.45 + 0.9 * (m + 0.5))
     inside = (d < 0) * (0.1 + 0.3 * np.clip(np.sin((np.arctan2(v * 0.6, u) * 3 + np.hypot(u, v * 0.6) * 16) + n * 8), 0, 1) ** 3)
     fade = np.clip((1 - np.abs(v)) * 6, 0, 1) * np.clip((1 - np.abs(u)) * 5, 0, 1)
-    Image.fromarray(fire(np.clip((rim + out * 0.62 + inside) * fade, 0, 1))).save(OUT / 'tear.webp', quality=84)
+    Image.fromarray(gold(np.clip((rim + out * 0.62 + inside) * fade, 0, 1))).save(OUT / 'tear.webp', quality=84)
 
 
 OUT.mkdir(parents=True, exist_ok=True)
