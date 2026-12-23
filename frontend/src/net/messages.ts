@@ -60,8 +60,8 @@ export interface Messages {
   gone: { id: number };
   /** Run it from here on: its turn `r`, health, whether it is after someone, ms left of its windup. */
   give: { to: PlayerId; m: PackedMob; p: Triple; r: number; h: number; a: boolean; w: number };
-  /** The leader's word on what it is here for. */
-  lead: { id: number; f: Record<string, unknown> };
+  /** The leader's word on what it is here for, and where it stands and its turn `r` when a mission has moved it. */
+  lead: { id: number; f: Record<string, unknown>; p?: Triple; r?: number };
   retire: { id: number };
   /** A blow: damage, kind, whether the player's own, shove, ms of stagger, whether that broke its windup, [slow, ms]; `b` whose. */
   hit: { id: number; d: number; y: string; o?: boolean; k: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
