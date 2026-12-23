@@ -55,4 +55,31 @@ describe('the voice bank', () => {
     holdVoice(bank, 'roar', () => 'synth', null);
     expect(bank.roar).toBe(take);
   });
+
+  it('has the worker make the rest, makes here what it does not know, and drops an answer that comes too late', async () => {
+    const waiting = [];
+    vi.stubGlobal('requestIdleCallback', (fn) => waiting.push(fn));
+    vi.stubGlobal('cancelIdleCallback', () => { waiting.length = 0; });
+    const bank = {}, bell = maker('bell'), hum = maker('hum'), roar = maker('roar'), take = { takes: [{}] };
+    for (const [name, make] of Object.entries({ bell, hum, roar })) holdVoice(bank, name, make, {});
+    const answers = {};
+    const there = { make: vi.fn((name) => new Promise((done) => { answers[name] = done; })), stop: vi.fn() };
+    const idle = async () => { waiting.shift()(); await Promise.resolve(); };
+    const say = async (name, voice) => { answers[name](voice); await Promise.resolve(); };
+    makeVoicesWhenIdle(bank, there);
+    await idle();
+    await say('bell', { tag: 'made there' });
+    expect(bank.bell).toEqual({ tag: 'made there' });
+    expect(bell, 'the page made it too').not.toHaveBeenCalled();
+    await idle();
+    await say('hum', null);
+    await idle();
+    expect(bank.hum.tag).toBe('hum');
+    await idle();
+    bank.roar = take;
+    await say('roar', { tag: 'late' });
+    expect(bank.roar).toBe(take);
+    await idle();
+    expect(there.stop, 'the worker outlived its work').toHaveBeenCalledTimes(1);
+  });
 });
