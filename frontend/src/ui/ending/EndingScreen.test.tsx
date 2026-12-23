@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { net, setNetRole } from '../../net/role.ts';
+import { setFriends } from '../../net/players.ts';
 import { MotionProvider } from '../MotionProvider.jsx';
 import { EndingScreen, STILL_MS, TELLING_MS } from './EndingScreen.tsx';
 import { showEnding } from './ending.ts';
@@ -25,7 +26,7 @@ beforeEach(() => {
   startWorld.mockClear().mockReturnValue(true);
   goHome.mockClear();
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); setNetRole('solo'); net.save = null; useGameStore.setState(useGameStore.getInitialState(), true); });
+afterEach(() => { cleanup(); vi.useRealTimers(); setNetRole('solo'); setFriends([], 0); net.save = null; useGameStore.setState(useGameStore.getInitialState(), true); });
 
 describe('a stray press loses nothing', () => {
   it('nothing is a choice while the story is told, and the telling is not cut short by the last blows of the fight', () => {
@@ -121,6 +122,7 @@ describe('with friends', () => {
   });
   it('a host is told that leaving sends the friends home', () => {
     setNetRole('host');
+    setFriends([{ id: 1, self: false, alive: true, x: 0, y: 0, z: 0 }], 0);
     open();
     pass(TELLING_MS + STILL_MS);
     click('ending-again');

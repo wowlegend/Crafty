@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkName, NAME_IDEAS } from './names.ts';
 import { GROW_WINS, livePup, newPup, stageOf } from './pup.ts';
-import { MOUNTS, dismount, mount, rideEye, rideNow, stepRide } from './ride.ts';
+import { MOUNTS, dismount, mount, rideEye, rideNow, rideSight, riding, stepRide } from './ride.ts';
+import { pet, resetPet, stepPet } from './petBrain.ts';
+import { useGameStore } from '../store/useGameStore.jsx';
+import { clearPlayerPoint, setPlayerPoint } from '../game/playerPoint.js';
+import { floorInColumn } from '../game/mobFloor.js';
+import { tickWorldClock } from '../game/worldClock.js';
 
 const rot = (s) => s.replace(/[a-z]/gi, (c) => { const b = c <= 'Z' ? 65 : 97; return String.fromCharCode(((c.charCodeAt(0) - b + 13) % 26) + b); });
 
@@ -69,6 +74,25 @@ describe('riding', () => {
     run({}, 0, 3);
     expect(rideNow().speed).toBe(0);
   });
+  it('stops on the ground there is when it outruns the land, and backs off or turns away from the edge', () => {
+    const EDGE = -60; // no ground past this
+    mount('mother', 0);
+    let z = 0;
+    const go = (input, yaw, s) => {
+      for (let i = 0; i < s * 60; i++) {
+        const { heading } = rideNow(), at = z - Math.cos(heading) * rideSight();
+        z += stepRide(input, yaw, 1 / 60, at > EDGE).z / 60;
+        expect(z).toBeGreaterThan(EDGE);
+      }
+    };
+    go({ moveF: true }, 0, 6);
+    expect(z, 'as near as it dares').toBeLessThan(EDGE + 6);
+    expect(rideNow().speed).toBeCloseTo(0, 1);
+    go({ moveB: true }, 0, 1);
+    expect(z).toBeGreaterThan(EDGE + 5);
+    go({ moveF: true }, Math.PI, 3);
+    expect(z).toBeGreaterThan(-20);
+  });
   it('comes round to a look behind it, slower at a gallop than at a stand', () => {
     const time = (speed) => { mount('pup', 0); rideNow().speed = speed; let t = 0; while (Math.cos(rideNow().heading - 2) < 0.99 && t < 5) { stepRide({ moveF: true }, 2, 1 / 60); t += 1 / 60; } return t; };
     expect(time(0)).toBeLessThan(time(MOUNTS.pup.top));
@@ -81,5 +105,56 @@ describe('riding', () => {
     dismount();
     for (let i = 0; i < 120; i++) rideEye(1 / 60);
     expect(rideNow().eye).toBe(0);
+  });
+});
+
+describe('keeping up with its player', () => {
+  let ms = 1000;
+  /** The land's column at a place, its faces from the sky down. */
+  let column = () => [20];
+  /** `s` seconds with the player's feet at each `at(t)`, and the most it ever stood over the ground under it. */
+  const live = (s, at) => {
+    let over = 0;
+    for (let i = 0; i < s * 60; i++) {
+      const p = at(i / 60);
+      setPlayerPoint({ x: p.x, y: p.y + 0.9, z: p.z });
+      tickWorldClock(ms += 1000 / 60);
+      stepPet(1 / 60);
+      if (i) over = Math.max(over, pet.y - floorInColumn(column(pet.x, pet.z), pet.y));
+    }
+    return over;
+  };
+  const start = (over = {}) => {
+    useGameStore.setState({
+      pup: newPup(), isAlive: true, gameStarted: false, gameCamera: null, getMobFloor: (x, z, feet) => floorInColumn(column(x, z), feet), getMobGroundLevel: (x, z) => column(x, z)[0], ...over,
+    });
+    resetPet();
+  };
+  afterEach(() => { column = () => [20]; resetPet(); clearPlayerPoint(); useGameStore.setState({ pup: null, isAlive: true, getMobFloor: null, getMobGroundLevel: null }); });
+
+  it('runs along the ground under a player who flies high over it, and never hangs in the air by them', () => {
+    start();
+    live(1, () => ({ x: 0, y: 20, z: 0 }));
+    const over = live(8, (t) => ({ x: 12 * t, y: 20 + Math.min(45, t * 20), z: 0 }));
+    expect(over).toBeLessThan(1);
+    expect(Math.hypot(pet.x - 96, pet.z)).toBeLessThan(45);
+  });
+
+  it('comes down after a player who dropped to a floor under the ground it stands on', () => {
+    column = (x, z) => (Math.hypot(x, z) < 12 ? [20, 8, 2] : [20]);
+    start();
+    live(1, () => ({ x: -4, y: 20, z: 0 }));
+    expect(pet.y).toBeCloseTo(20, 1);
+    live(5, () => ({ x: 4, y: 2, z: 0 }));
+    expect(pet.y).toBeCloseTo(2, 1);
+    expect(Math.hypot(pet.x - 4, pet.z)).toBeLessThan(8);
+  });
+
+  it('a rider who dies is out of the saddle whether or not the mount was ever drawn', () => {
+    start();
+    mount('pup', 0);
+    useGameStore.setState({ isAlive: false });
+    stepPet(1 / 60);
+    expect(riding()).toBe(null);
   });
 });

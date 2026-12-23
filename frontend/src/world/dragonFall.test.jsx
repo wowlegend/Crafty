@@ -2,7 +2,7 @@
 // The first dragon's death: it pays, says what is left to do, and the game goes on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
-import { useBossSystem } from './bossSystem.js';
+import { DYING_MS, useBossSystem } from './bossSystem.js';
 import { blightHeartSite } from './blightHeart.js';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods';
@@ -35,12 +35,14 @@ afterEach(() => {
 });
 
 function slay(over = {}) {
-  useGameStore.setState({ addNotification: vi.fn(), addToInventory: vi.fn(), playerPosition: { x: lair.x, y: 40, z: lair.z }, nightCount: 5, ...over });
+  useGameStore.setState({ missionCard: null, addNotification: vi.fn(), addToInventory: vi.fn(), playerPosition: { x: lair.x, y: 40, z: lair.z }, nightCount: 5, ...over });
   const hook = renderHook(() => useBossSystem(BOSS_BASE_LEVEL));
   act(() => { vi.advanceTimersByTime(1600); });
   expect(S().bossActive, 'SETUP: the dragon never woke').toBe(true);
   act(() => S().damageBoss(99999));
   hook.rerender();
+  expect(S().missionCard, 'its fall was told over its dying').toBeNull();
+  act(() => { vi.advanceTimersByTime(DYING_MS + 100); });
 }
 
 describe('the first dragon falls, with the giant still to come', () => {

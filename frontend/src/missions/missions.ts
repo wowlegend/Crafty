@@ -23,6 +23,8 @@ import { MISSION_STRINGS } from './strings.ts';
 import { MISSION_VOICES } from './voices.ts';
 import { MISSIONS } from './list.ts';
 import type { MissionDeps, MissionDoor, MissionRun } from './types.ts';
+import { MISSION_CHESTS, missionChests } from './sites.ts';
+import { leadsWorld } from '../net/role.ts';
 import { growPet, resetPet, petOffer, touchPet } from '../pets/petBrain.ts';
 import { missionRuns, rematches, setMissionRuns } from './live.ts';
 import { makeRematches } from './rematch.ts';
@@ -30,7 +32,7 @@ import { makeSunstone } from './sunstone.ts';
 import { makeMend } from './mend/mend.ts';
 import { makeRing } from './mend/ring.ts';
 import { sealShapes } from './mend/Seal.tsx';
-import { ringShapes } from './mend/Ring.tsx';
+import { ringShapes } from './mend/RingView.tsx';
 import { hasPower } from './powers.ts';
 import { Journey, MissionCard, MissionObjective } from './hud.tsx';
 import { overdue } from './shot.ts';
@@ -140,21 +142,26 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   };
 
   /**
-   * What an old save left where a mission now stands. A chest gives its things back: nobody could reach it. A block that was
-   * built or dug where a wall is now is forgotten: the Delete Tool takes back what the record says the player built, and it
-   * took the wall.
+   * What an old save left where a mission now stands. A chest gives its things back: nobody could reach it. Once a world and
+   * mission, by the save's record of what it has run: a chest dug into the mountain since is its owner's to find there. A
+   * block that was built or dug where a wall is now is forgotten: the Delete Tool takes back what the record says the player
+   * built, and it took the wall.
    */
   const clearGround = () => {
+    if (!leadsWorld()) return; // a friend's world is cleared by its host
     const s = getState();
     const cell = (key: string) => key.split('_').map(Number) as [x: number, y: number, z: number];
-    if (s.chests?.size) {
-      const kept = new Map(s.chests);
-      for (const [key, chest] of s.chests) {
-        if (!takenByMission(...cell(key))) continue;
+    const ran = s._tombstone?.migrated ?? [];
+    const due = MISSION_CHESTS.filter((name) => !ran.includes(name));
+    if (due.length) {
+      const chests = new Map(s.chests);
+      for (const [key, chest] of s.chests ?? []) {
+        const id = takenByMission(...cell(key));
+        if (!id || !due.includes(missionChests(id))) continue;
         for (const [item, n] of Object.entries(chest?.inventory || {})) s.addToInventory?.(item, n);
-        kept.delete(key);
+        chests.delete(key);
       }
-      if (kept.size !== s.chests.size) setState({ chests: kept });
+      setState({ _tombstone: { ...s._tombstone, migrated: [...ran, ...due] }, ...(chests.size !== (s.chests?.size ?? 0) && { chests }) });
     }
     if (s.worldBlocks?.size) {
       const kept = new Map([...s.worldBlocks].filter(([key]) => wardHere(...cell(key)) !== 'stone'));

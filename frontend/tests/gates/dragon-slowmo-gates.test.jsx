@@ -9,6 +9,7 @@ import { blightHeartSite } from '../../src/world/blightHeart';
 import { bossTierStats, BOSS_BASE_LEVEL } from '../../src/game/bossTier.js';
 import { HITSTOP } from '../../src/game/trauma.js';
 import { SLOWMO } from '../../src/game/slowMo.js';
+import { DRAGON_CLIP_S } from '../../src/render/dragonPose.js';
 import { tickWorldClock, worldNow, worldDelta } from '../../src/game/worldClock.js';
 import { dragonMounted } from '../../src/render/dragonLoader.js';
 import { bossCombat } from '../../src/game/bossCombat.js';
@@ -33,13 +34,14 @@ const arm = (over = {}) => useGameStore.setState({
   playerPosition: atLair, gameWon: false, isCaptureMode: false, hitstopUntil: 0, hitstopStart: 0, hitstopFrozenTotal: 0,
   slowMoStart: 0, slowMoLostTotal: 0, dragonDying: false, juiceIntensity: 1, gameStarted: false,
   bossHealth: bossTierStats(0).health, bossActive: false, bossDefeated: false, bossTier: 0, bossKillNight: 0,
-  nightCount: 5, getMobGroundLevel: null, unlockedTalents: {}, endingPending: false, ...over,
+  nightCount: 5, getMobGroundLevel: null, unlockedTalents: {}, endingPending: false, missionCard: null, ...over,
 });
 
 const fightAndKill = (lvl = BOSS_BASE_LEVEL) => {
   const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: lvl } });
   poll();
   expect(useGameStore.getState().bossActive, 'the dragon never spawned').toBe(true);
+  tickWorldClock(performance.now());
   act(() => useGameStore.getState().damageBoss(99999 * BOSS_HIDE));
   hook.rerender({ l: lvl });
   return hook;
@@ -101,9 +103,31 @@ describe('the kill', () => {
     expect(dragonMounted(s), 'the slain dragon is unmounted at the kill').toBe(true);
     expect(s.slowMoStart, 'the kill took no slow motion').toBeGreaterThan(0);
     expect(s.slowMoStart).toBeGreaterThanOrEqual(s.hitstopUntil);
-    act(() => { vi.advanceTimersByTime(HITSTOP.boss + SLOWMO.ms + 100); });
-    expect(useGameStore.getState().dragonDying, 'the dying dragon outlived its slow motion').toBe(false);
+    // It dies where it is seen: its whole death clip on the world's clock, with nothing written over it till then.
+    let died = 0;
+    let gone = false;
+    let last = null;
+    for (let ms = 0; ms < 5000 && !gone; ms += 20) {
+      act(() => { vi.advanceTimersByTime(20); });
+      tickWorldClock(performance.now());
+      if (last !== null) died += worldNow() - last;
+      last = worldNow();
+      gone = !useGameStore.getState().dragonDying;
+      if (!gone) expect(useGameStore.getState().missionCard, `its fall was told ${ms} ms into its death`).toBeNull();
+    }
+    expect(died, 'the slain dragon was taken away before its death had played').toBeGreaterThan(DRAGON_CLIP_S.death * 1000);
+    expect(gone, 'the slain dragon was never taken away').toBe(true);
+    expect(useGameStore.getState().missionCard?.id, 'the first kill was never told').toBe('mission.dragon.fellFirst');
     expect(dragonMounted(useGameStore.getState())).toBe(false);
+  });
+
+  it('a menu opened over its death holds the rest of it, and the word of it', () => {
+    fightAndKill();
+    act(() => { vi.advanceTimersByTime(10000); }); // the world's clock stands still
+    expect(useGameStore.getState()).toMatchObject({ dragonDying: true, missionCard: null });
+    tickWorldClock(performance.now());
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(useGameStore.getState()).toMatchObject({ dragonDying: false, missionCard: { id: 'mission.dragon.fellFirst' } });
   });
 
   it('a hit that costs the dragon health stamps its flinch clock on the shared record', () => {

@@ -74,7 +74,7 @@ export function characterModelUrl(entity: Mob | Ally | null | undefined): string
 }
 
 /** A loaded model, the moves recorded for it where it has any, and the component that draws it, whose props are its own. */
-export interface CharacterModel { gltf: GLTF; motion?: Motion | null; Body: ComponentType<any> }
+export interface CharacterModel { gltf: GLTF; motion?: Motion | null; /** It goes on six legs or eight (render/crawling.ts). */ crawls?: boolean; Body: ComponentType<any> }
 interface Load { model: CharacterModel | null; promise: Promise<CharacterModel | null> }
 const cache = new Map<string, Load>();
 
