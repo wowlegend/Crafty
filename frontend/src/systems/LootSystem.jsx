@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGameSounds } from '../SoundManager';
 import { useGameStore } from '../store/useGameStore';
@@ -5,12 +6,23 @@ import { playerPoint } from '../game/playerPoint.js';
 import { ecs } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { isCaptureMode } from '../devtest/captureMode';
-import { stepLootDrop, cutLootDrops } from '../game/xpOrbStepper';
+import { stepLootDrop, stepCrate, cutLootDrops } from '../game/xpOrbStepper';
 import { getItemRarity } from '../data/items.js';
 import { rarityBeam } from '../game/lootJuice.js';
-import { lootDropsQuery } from './_npcShared';
+import { lootDropsQuery, takeCrate } from './_npcShared';
 import { worldDelta } from '../game/worldClock.js';
 import { floorUnderPoint } from '../game/mobFloor.js';
+
+const EMBER = '#FF7A2B'; // the crate's own light, on its dust as it lands and its pop as it is taken
+const CRATE_FELT_M = 14;
+
+/** A crate comes down: heard and seen where it lands, and felt underfoot by whoever stands near. */
+function crateLands(store, crate, playerPos) {
+  const p = crate.position;
+  store.playSpatialSound?.('crateThud', [p.x, p.y, p.z], 1, 40, false);
+  store.triggerGPUSparks?.(new THREE.Vector3(p.x, p.y + 0.15, p.z), EMBER, 26, 'physical');
+  if (Math.hypot(playerPos.x - p.x, playerPos.z - p.z) < CRATE_FELT_M) store.triggerCameraShake?.(0.7);
+}
 
 // LootSystem -- loot-drop magnet/pull + collect side-effects (physics is the pure game/xpOrbStepper.js
 // stepLootDrop). Extracted VERBATIM from SimplifiedNPCSystem.jsx (v6 de-monolith A1.7); behavior
@@ -49,11 +61,20 @@ export const LootSystem = () => {
     for (const entity of [...lootDropsQuery.entities]) {
       // physics extracted to the pure game/xpOrbStepper.js stepLootDrop (S3-M6, byte-equivalent;
       // magnet range 7 / base 40 / floor 3); the component keeps the loot collect side-effects.
-      const step = (cut && cut.get(entity)) || stepLootDrop(entity, delta, {
+      const step = (cut && cut.get(entity)) || (entity.crate ? stepCrate : stepLootDrop)(entity, delta, {
         playerPos,
         groundYAt, // the floor of the air gap the drop is in, not the column top (R7.9)
       });
-      if (step.collected) {
+      if (step.landed) crateLands(store, entity, playerPos);
+      if (step.collected && entity.crate) {
+        takeCrate();
+        if (!step.expired) {
+          playPickup();
+          GameMethods.spawnLootPop?.(entity.position, EMBER);
+        }
+        store.addNotification?.('notice.blood.crate', 'reward', { each: true });
+        ecs.remove(entity);
+      } else if (step.collected) {
         if (store.addToInventory) store.addToInventory(entity.item, 1);
         if (step.expired) {
           // Banked where the player is not (its lifetime ran out, or it is far behind, or the bound cut it): the item and

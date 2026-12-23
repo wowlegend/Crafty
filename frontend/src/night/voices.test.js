@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { EVENTS, emit, on } from '../game/eventBus.js';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import {
-  NIGHT_VOICES, VOICE_MS, MAX_WINDUP_VOICES, VOICE_COOLDOWN_MS, WINDUP_VOICE_OF_TYPE, installNightVoices,
+  NIGHT_VOICES, BLOOD_VOICES, VOICE_MS, MAX_WINDUP_VOICES, VOICE_COOLDOWN_MS, WINDUP_VOICE_OF_TYPE, installNightVoices,
 } from './voices.js';
 
 /**
@@ -140,7 +140,7 @@ describe('the night\'s moments', () => {
 describe('the buffers', () => {
   it('each voice is its length, audible and unclipped', () => {
     const ctx = fakeCtx();
-    for (const [name, make] of Object.entries(NIGHT_VOICES)) {
+    for (const [name, make] of Object.entries({ ...NIGHT_VOICES, ...BLOOD_VOICES })) {
       const buf = make(ctx);
       expect(buf.length, `${name} is not its length`).toBe(Math.floor(ctx.sampleRate * VOICE_MS[name] / 1000));
       const d = buf.getChannelData(0);
@@ -149,6 +149,6 @@ describe('the buffers', () => {
       expect(peak, `${name} is silent`).toBeGreaterThan(0.05);
       expect(peak, `${name} clips`).toBeLessThanOrEqual(0.9 + 1e-6);
     }
-    expect(NIGHT_VOICES.windupHusk(null)).toBeNull();
+    for (const make of [NIGHT_VOICES.windupHusk, ...Object.values(BLOOD_VOICES)]) expect(make(null)).toBeNull();
   });
 });
