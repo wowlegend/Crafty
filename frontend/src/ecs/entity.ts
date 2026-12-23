@@ -203,6 +203,8 @@ interface Body extends Marks {
   warden?: boolean;
   /** Nothing gets through until the mission's own way cracks it. */
   crusted?: boolean;
+  /** Its crust came off then, world: this browser's body of it saw it go, and reels (render/CharacterBody.tsx). */
+  crackedAt?: number;
   crustBackAt?: number;
   bareUntil?: number;
   keeper?: boolean;

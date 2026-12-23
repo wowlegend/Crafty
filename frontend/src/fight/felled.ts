@@ -25,7 +25,7 @@ export class Felled {
   static for(root: THREE.Object3D): Felled | null { return Rig.fits(root) ? new Felled(root) : null; }
 
   /** One frame of the fall: `dt` of the world's seconds. False while there is nothing to fall from. */
-  step(e: Mob, dt: number, bend: Bend | undefined, bones: Bones): boolean {
+  step(e: Partial<Omit<Mob, 'id'>>, dt: number, bend: Bend | undefined, bones: Bones): boolean {
     const { felled } = e;
     if (!felled) { this.rag = null; this.thrown = false; return false; }
     if (!this.rag) {
@@ -48,7 +48,7 @@ export class Felled {
     const g = this.ground;
     rag.step(Math.min(dt, 0.05), (x, z) => g.y + (x - g.x) * g.dx + (z - g.z) * g.dz, (speed, at) => { fightLine.hear?.fall(speed > 4.5 ? 4 : 2, [at.x, at.y, at.z]); });
     // Where it lies is where it is: what it leaves behind drops there.
-    e.position.x = hips.x; e.position.z = hips.z;
+    if (e.position) { e.position.x = hips.x; e.position.z = hips.z; }
     e.snapSync = true;
     const root = this.rig.boneOf('root');
     root.updateWorldMatrix(true, false);

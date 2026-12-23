@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -115,6 +116,18 @@ export function preloadScene() {
     };
 }
 
+// The commit a page was built from, in the page: `curl -s https://crafty-game.vercel.app/ | grep build`. A merge is not live
+// (scripts/ci/live.mjs), and this says what is.
+const buildMark = () => ({
+    name: 'crafty:build-mark',
+    apply: 'build',
+    transformIndexHtml: () => {
+        let sha = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA;
+        try { sha ||= execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { return []; }
+        return [{ tag: 'meta', attrs: { name: 'build', content: `${sha} ${new Date().toISOString()}` }, injectTo: 'head' }];
+    },
+});
+
 // The offline copy (src/pwa/sw.js): a build emits that file as /sw.js behind one line naming what to precache, which is
 // the page, every file the bundle wrote under assets/ (lazy chunks and workers included) but the models, which are listed
 // apart and kept as they are met, and the files of public/ a page shows at once: the fonts fonts.css loads at boot, read from it so the two cannot drift, the title's wordmark, and
@@ -221,6 +234,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
         streamRapier(),
         bakeBlockTexels(),
         preloadScene(),
+        buildMark(),
         serviceWorker(),
         coopApi(),
         ...(mode === 'e2e' && (command === 'build' || isPreview) ? [specModules()] : []),

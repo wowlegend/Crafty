@@ -240,7 +240,7 @@ export function windupMsFor(name: DragonMove, d: number) {
  * committed aim. Returns the windup event, which carries what the decal shows. The machine's start, a friend's browser
  * told of a move, and the tests' planted moves all come through here.
  */
-export function windUp(name: DragonMove, rec: BossCombat, aim: Point, until: number, now = 0): DragonEvent {
+export function windUp(name: DragonMove, rec: BossCombat, aim: Point, until: number, now = 0): Extract<DragonEvent, { type: 'windup' }> {
   const m = DRAGON_MOVES[name];
   rec.move = name;
   rec.moveFrom = now;
@@ -252,7 +252,7 @@ export function windUp(name: DragonMove, rec: BossCombat, aim: Point, until: num
   rec.aimHeading = name === 'tailSweep' ? rec.yaw || 0 : Math.atan2(aim.x - p.x, aim.z - p.z);
   rec.struck = false;
   const radius = 'reach' in m ? m.reach : 'radius' in m ? m.radius : m.length;
-  const ev: DragonEvent = { type: 'windup', move: name, until, at: { x: p.x, z: p.z }, heading: rec.aimHeading, radius };
+  const ev: Extract<DragonEvent, { type: 'windup' }> = { type: 'windup', move: name, until, at: { x: p.x, z: p.z }, heading: rec.aimHeading, radius };
   if ('arc' in m) ev.arc = m.arc;
   if (name === 'tailSweep') ev.heading = wrapAngle(rec.aimHeading + Math.PI);
   if (name === 'fireball' || name === 'diveBomb' || name === 'lava' || name === 'barrage') ev.at = { x: aim.x, z: aim.z };
