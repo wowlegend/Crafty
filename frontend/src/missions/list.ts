@@ -14,8 +14,13 @@ import { makeMirror } from './mirror/run.js';
 import { MirrorScene } from './mirror/scene.jsx';
 import { WORDS as mirrorWords } from './mirror/words.ts';
 import { VOICES as mirrorVoices } from './mirror/voices.ts';
+import { makePup } from './pup/run.ts';
+import { PupScene } from './pup/scene.tsx';
+import { WORDS as pupWords } from './pup/words.ts';
+import { VOICES as pupVoices } from './pup/voices.ts';
 
 export const MISSIONS: readonly Mission[] = [
   { id: 'bell', make: makeBell, Scene: BellScene, words: bellWords, voices: bellVoices },
   { id: 'mirror', make: makeMirror, Scene: MirrorScene, words: mirrorWords, voices: mirrorVoices },
+  { id: 'pup', make: makePup, Scene: PupScene, words: pupWords, voices: pupVoices },
 ];
