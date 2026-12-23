@@ -47,7 +47,9 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
 
   // GRASS AND SOIL. Hue wanders between a yellower and a bluer green, and value a little, in patches.
   const warm = smoothstep(0.32, 0.68, broad.r.mul(0.6).add(mid.a.mul(0.4)));
-  const turf0 = g.mul(mix(vec3(0.80, 0.95, 1.05), vec3(1.12, 1.05, 0.82), warm)).mul(mix(0.82, 1.14, mid.r).mul(mix(0.92, 1.08, fine.r)));
+  // Only what grows wanders so: sand and dry earth keep their own hue.
+  const green = smoothstep(0.02, 0.10, g.y.sub(g.x));
+  const turf0 = g.mul(mix(mix(vec3(0.94, 0.95, 0.97), vec3(1.05, 1.02, 0.95), warm), mix(vec3(0.80, 0.95, 1.05), vec3(1.12, 1.05, 0.82), warm), green)).mul(mix(0.82, 1.14, mid.r).mul(mix(0.92, 1.08, fine.r)));
   // Worn earth shows where the turf thins on a slope.
   const soil = mix(c3('#8B6F4C'), c3('#B98455'), arid);
   const turf = mix(turf0, soil, smoothstep(0.075, 0.17, slope.add(fine.g.sub(0.5).mul(0.09))).mul(0.3).mul(float(1).sub(snow))).toVar('turf');

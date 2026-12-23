@@ -22,14 +22,15 @@ import { windTime } from '../render/windNode.js';
 /** The crowns' middle over the ground, metres: how far a tree's shadow falls from it. */
 const CROWN_HEIGHT = 7;
 
-/** Whether `xz` lies over a loaded chunk, and stays over one 0.4 m further out, so the two grounds overlap by a hand. */
+/** Whether `xz` lies over a loaded chunk, and stays over one a little further out: a chunk's smooth surface stops half a
+ *  cell short of its far sides, so the far ground runs on under its edge. */
 function overLoaded(xz, maskTex, origin) {
   const on = (q) => {
     const c = floor(q.div(CHUNK_SIZE)).sub(origin);
     const inside = c.x.greaterThanEqual(0).and(c.y.greaterThanEqual(0)).and(c.x.lessThan(LOADED_MASK_SIZE)).and(c.y.lessThan(LOADED_MASK_SIZE));
     return inside.and(texture(maskTex, c.add(0.5).div(LOADED_MASK_SIZE)).level(0).r.greaterThan(0.5));
   };
-  return on(xz).and(on(xz.add(sign(fract(xz.div(CHUNK_SIZE)).sub(0.5)).mul(0.4))));
+  return on(xz).and(on(xz.add(sign(fract(xz.div(CHUNK_SIZE)).sub(0.5)).mul(1.2))));
 }
 
 /**
