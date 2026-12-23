@@ -3,6 +3,8 @@
 // audio/masterBus.js testability (pure over a caller-supplied AudioContext + a destination node) so it
 // unit-tests with a fake ctx. The WeatherSystem owns the lifecycle; this owns the synthesis. Routes into
 // the caller's destination (the master-bus input -> the limiter -> speakers) so it obeys the SFX slider.
+import { glide } from './glide.js';
+
 function makeNoiseBuffer(ctx, seconds) {
   const len = Math.floor((ctx.sampleRate || 48000) * seconds);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate || 48000);
@@ -47,14 +49,14 @@ export function createStormBed(ctx, destination) {
       if (!nodes) return;
       const now = ctx.currentTime || 0;
       const k = Math.max(0, Math.min(1, Number(level) || 0));
-      nodes.hissGain.gain.linearRampToValueAtTime(0.05 * k, now + 1.2);
-      nodes.rumbleGain.gain.linearRampToValueAtTime(0.07 * k, now + 1.2);
+      glide(nodes.hissGain.gain, 0.05 * k, now, 1.2);
+      glide(nodes.rumbleGain.gain, 0.07 * k, now, 1.2);
     },
     stop() {
       if (!nodes) { active = false; return; }
       const now = ctx.currentTime || 0;
-      nodes.hissGain.gain.linearRampToValueAtTime(0, now + 0.8);
-      nodes.rumbleGain.gain.linearRampToValueAtTime(0, now + 0.8);
+      glide(nodes.hissGain.gain, 0, now, 0.8);
+      glide(nodes.rumbleGain.gain, 0, now, 0.8);
       try { nodes.src.stop(now + 1.0); nodes.rumbleSrc.stop(now + 1.0); } catch { /* already stopped */ }
       nodes = null; active = false;
     },
