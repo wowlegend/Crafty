@@ -64,7 +64,11 @@ export function makeFx(looks: Looks) {
   const motes = instanced(MOTES, ['aPos', 'aVel', 'aTint', 'aHow']);
   add(motes.g, mats.motes, 14);
   let head = 0, first = -1, wrote = 0, most = 0;
+  /** What lasts only till the next frame is thrown anew each frame. While the clock stands none grows old, and they would pile up to a glare. */
+  const FRAME_S = 0.05;
+  let stopped = false;
   const mote = (kind: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, c: RGB, size: number, life: number, gravity = 0, drag = 0, stretch = 0, wait = 0) => {
+    if (stopped && life <= FRAME_S) return;
     const i = head;
     head = (head + 1) % MOTES;
     most = Math.max(most, i + 1);
@@ -463,6 +467,7 @@ export function makeFx(looks: Looks) {
     /** One frame: `bodies` are those near enough to see. */
     step(camera: THREE.Camera, dt: number, bodies: Iterable<Mob>) {
       const now = worldNow();
+      stopped = dt <= 0;
       camera.getWorldPosition(eye);
       nFlames = nRings = nV = nI = nStars = 0;
       for (const p of fresh) throwOut(p);
