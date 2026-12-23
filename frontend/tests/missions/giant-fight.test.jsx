@@ -243,4 +243,25 @@ describe('the giant', () => {
       expect(inIt(), `${back} m behind its tip, in the claw`).toBe(0);
     }
   });
+  it('takes a spell on whatever side of its stuck claw it stops', () => {
+    p.giant({});
+    p.place({ x: 70, y: GROUND, z: 0 });
+    hold('stand', 99);
+    p.seconds(1);
+    hold('slam', 60, { aim: { x: 0, z: 45 }, arm: 0 });
+    p.seconds(2);
+    const lost = [];
+    let met = 0;
+    for (let i = 0; i < 24; i++) for (const up of [0.7, 1.4, 2.4]) {
+      const a = (i * Math.PI) / 12, dir = { x: -Math.sin(a), y: 0, z: -Math.cos(a) }, from = { x: Math.sin(a) * 9, y: GROUND + up, z: 45 + Math.cos(a) * 9 };
+      const hit = h.world.castRay(new RAPIER.Ray(from, dir), 8, false, undefined, undefined, undefined, h.body);
+      if (!hit) continue;
+      met += 1;
+      p.store.setState({ giantFight: { ...p.S().giantFight, claw: 99 } });
+      const m = hit.timeOfImpact - 0.1, at = { x: from.x + dir.x * m, y: from.y, z: from.z + dir.z * m };
+      if (!p.run.struckBySpell(at)) lost.push([i * 15, up]);
+    }
+    expect(met).toBeGreaterThan(40);
+    expect(lost, 'bearing and height of the spells that went for nothing').toEqual([]);
+  });
 });

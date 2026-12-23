@@ -651,7 +651,8 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
       }
       if (f) {
         for (const e of EYES) { const b = shellPoint(e.r, e.y, e.a); if (Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < 2.6) { land_('eye', 1, w); return true; } }
-        if (clawDown(f, into(f, clock())) && Math.min(segment(f.arm, 'claw', p, 12.5), segment(f.arm, 'fore', p, 13)) < 3.2) { land_('claw', 1.1, w); return true; }
+        // As wide as a blade finds it: a spell stops on its shell, 3.6 m off its bone at a corner.
+        if (clawDown(f, into(f, clock())) && Math.min(segment(f.arm, 'claw', p, 12.5), segment(f.arm, 'fore', p, 13)) < 4) { land_('claw', 1.1, w); return true; }
         for (const [i, b] of BARNACLES.entries()) { const c = footOf(b); if (f.buds[i] && Math.hypot(q.x - c.x, q.y - c.y - 0.7, q.z - c.z) < 1.7) { land_('bud', 1.1, w, i); return true; } }
       }
       return r < 26.5 && q.y < heightAt(r) - 0.1 && q.y > -4.5;
