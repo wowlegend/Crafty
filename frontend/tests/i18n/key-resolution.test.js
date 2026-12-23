@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { globSync } from 'node:fs';
-import { STRINGS } from '../../src/i18n/strings.js';
+import { STRINGS } from '../../src/i18n/strings.ts';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { WORDS as PUP_WORDS } from '../../src/missions/pup/words.ts';
 import { WORDS as RIFT_WORDS } from '../../src/missions/rift/words.ts';
@@ -100,7 +100,7 @@ describe('i18n key resolution', () => {
     expect(
       missing,
       `These call sites pass a key the dictionary does not define. t() falls back to returning the key,\n` +
-        `so each of these renders its own key as UI text. Add it to BOTH locales in src/i18n/strings.js, or, for a line\n` +
+        `so each of these renders its own key as UI text. Add it to BOTH locales in src/i18n/strings.ts, or, for a line\n` +
         `only the night chunk speaks, to NIGHT_STRINGS in src/night/nightStrings.js.`
     ).toEqual([]);
   });

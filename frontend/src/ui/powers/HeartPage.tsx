@@ -87,7 +87,7 @@ function HeartList({ view, wake, t }: { view: PowersView; wake: PowersActs['wake
         const f = wakes[h], open = view.hearts.includes(h), has = f ? Math.min(TO_WAKE, n[f]) : 0;
         const body = <><span className="rune-art"><Drawn glyph={heartGlyph(h)} size={44} /></span>
           <span className="rune-words"><b>{t(`heart.${h}`)}</b><span>{t(`heart.${h}.what`)}</span>
-            {!open && <small>{f && <span className="rune-tier">{Array.from({ length: TO_WAKE }, (_, i) => <i key={i} data-on={i < has} />)}</span>}{f ? t('powers.woken', { family: t(`family.${f}`) }) : t('powers.won', { who: t(`powers.who.${h}`) })}</small>}</span></>;
+            {!open && <small>{f && <span className="rune-tier">{Array.from({ length: TO_WAKE }, (_, i) => <i key={i} data-on={i < has} />)}</span>}{f ? t('powers.woken', { family: t(`family.${f}`) }) : t('powers.won', { who: t(`powers.who.${h as 'dragon' | 'giant'}`) })}</small>}</span></>;
         return open
           ? <button key={h} type="button" className="lit-row cut rune-row" aria-pressed={h === view.heart} data-testid={`heart-${h}`} style={tone(HEART_TONE[h])} onClick={() => wake(h)}>{body}{h === view.heart && <Icon name="check" size={20} className="rune-in" />}</button>
           : <div key={h} className="rune-row rune-far" style={tone(HEART_TONE[h])}>{body}</div>;
@@ -155,7 +155,7 @@ export function RuneChoice({ offer, owned, onTake }: { offer: readonly RuneId[];
       <div className="choice-cards">
         {offer.map((r, i) => (
           <button key={r} type="button" className="cut choice-card" data-testid={`choice-${r}`} style={{ ...tone(FAMILY_TONE[familyOf(r)]), '--turn': i } as CSSProperties} onClick={() => onTake(r)}>
-            <small>{t(`place.${r.split('-')[1]}`)}</small>
+            <small>{t(`place.${r.split('-')[1] as Place}`)}</small>
             <span className="choice-art"><Drawn glyph={runeGlyph(r)} size={104} /></span>
             <b>{t(`rune.${r}`)}</b>
             <span className="choice-what">{t(`rune.${r}.what`)}</span>
