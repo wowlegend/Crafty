@@ -6,7 +6,7 @@ import numpy as np
 
 from rig import Pose, rot
 from source import Source
-from wear import Wearer, blend, grip_path
+from wear import Wearer, between, grip_path
 
 
 def curve(keys, t):
@@ -46,6 +46,7 @@ class Cut:
     lean: list = None               # [(ms, {joint: (x, y, z)})]: turns laid on top, degrees, about the body's own axes
     air: bool = False               # the hips' height is the game's to give: take it out
     aside: bool = False             # keep the sideways travel in the root too
+    pole: bool = False              # the shaft lies through both hands (wear.py): a spear
     stance: float = 1.0
     reach: float = 1.0
     hand: str = 'R'                 # the hand that strikes
@@ -67,7 +68,7 @@ class Made:
         s = Source(cut.src, mirror=cut.mirror)
         if cut.face:
             s.turned(cut.face)
-        w = Wearer(body, s, second=cut.second, stance=cut.stance, reach=cut.reach)
+        w = Wearer(body, s, second=cut.second, stance=cut.stance, reach=cut.reach, pole=cut.pole)
         ms1 = cut.keys[-1][0]
         self.fps = cut.fps
         self.n = max(2, int(round(ms1 / 1000 * cut.fps)) + 1)
@@ -111,7 +112,10 @@ class Made:
             for i, p in enumerate(poses):
                 u = np.clip((self.ms[i] - t0) / (ms1 - t0), 0, 1)
                 if u > 0:
-                    mix(p, to, u * u * (3 - 2 * u))
+                    u = u * u * (3 - 2 * u)
+                    held = w.held(p) * (1 - u) + w.held(to) * u
+                    mix(p, to, u)
+                    w.both(p, held)     # both hands stay on the shaft all the way
         if cut.loop:
             poses[-1] = poses[0]
         self.poses = poses
@@ -143,7 +147,7 @@ class Made:
 
 def mix(p, q, u):
     for j in range(len(p.R)):
-        p.R[j] = blend(p.R[j], q.R[j], u)
+        p.R[j] = between(p.R[j], q.R[j], u)
         p.T[j] = p.T[j] * (1 - u) + q.T[j] * u
 
 

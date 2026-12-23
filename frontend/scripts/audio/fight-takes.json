@@ -48,28 +48,28 @@
    [{"src": "oga_clangs-clang-Marker-8", "start": 0.06, "skip": 0.06, "fin": 0.08, "len": 1.1, "hp": 250}],
    [{"src": "oga_clangs-clang-Marker-10", "start": 0.06, "skip": 0.06, "fin": 0.08, "len": 1.1, "hp": 250}]
   ]},
-  "crack:edge": {"level": -17, "takes": [
-   [{"src": "fs159652", "start": 2.04, "len": 0.18, "hp": 350}, {"src": "oga_weapons-apparel-sfx-sword-knife-clash-13", "start": 0.02, "gain": -13, "len": 0.06, "hp": 3000, "fade": 0.04}],
-   [{"src": "fs159647", "start": 0.99, "len": 0.117, "hp": 350}, {"src": "oga_weapons-apparel-sfx-sword-knife-clash-41", "start": 0.046, "gain": -13, "len": 0.06, "hp": 3000, "fade": 0.04}],
-   [{"src": "fs159649", "start": 1.251, "len": 0.172, "hp": 350}, {"src": "oga_weapons-apparel-sfx-sword-knife-clash-14", "start": 0.033, "gain": -13, "len": 0.06, "hp": 3000, "fade": 0.04}],
-   [{"src": "fs159652", "start": 1.898, "len": 0.142, "hp": 350}, {"src": "oga_weapons-apparel-sfx-sword-knife-clash-07", "start": 0.062, "gain": -13, "len": 0.06, "hp": 3000, "fade": 0.04}],
-   [{"src": "fs159652", "start": 2.527, "len": 0.119, "hp": 350}, {"src": "oga_weapons-apparel-sfx-sword-knife-clash-37", "start": 0.038, "gain": -13, "len": 0.06, "hp": 3000, "fade": 0.04}],
-   [{"src": "fs159652", "start": 1.087, "len": 0.18, "hp": 350}, {"src": "oga_weapons-apparel-sfx-sword-knife-clash-30", "start": 0.027, "gain": -13, "len": 0.06, "hp": 3000, "fade": 0.04}]
+  "crack:edge": {"level": -15, "takes": [
+   [{"src": "fs159652", "start": 2.04, "len": 0.12, "hp": 500, "snap": 9, "tail": 0.022, "drive": 1.6}, {"src": "oga_weapons-apparel-sfx-sword-knife-clash-13", "start": 0.02, "gain": -11, "len": 0.05, "hp": 3000, "fade": 0.035}, {"src": "fs477625", "start": 0.1, "gain": -5, "len": 0.05, "hp": 900, "snap": 6}],
+   [{"src": "fs159647", "start": 0.99, "len": 0.117, "hp": 500, "snap": 9, "tail": 0.022, "drive": 1.6}, {"src": "oga_weapons-apparel-sfx-sword-knife-clash-41", "start": 0.046, "gain": -11, "len": 0.05, "hp": 3000, "fade": 0.035}, {"src": "fs477639", "start": 0.121, "gain": -5, "len": 0.05, "hp": 900, "snap": 6}],
+   [{"src": "fs159649", "start": 1.251, "len": 0.12, "hp": 500, "snap": 9, "tail": 0.022, "drive": 1.6}, {"src": "oga_weapons-apparel-sfx-sword-knife-clash-14", "start": 0.033, "gain": -11, "len": 0.05, "hp": 3000, "fade": 0.035}, {"src": "fs477639", "start": 0.0, "gain": -5, "len": 0.05, "hp": 900, "snap": 6}],
+   [{"src": "fs159652", "start": 1.898, "len": 0.12, "hp": 500, "snap": 9, "tail": 0.022, "drive": 1.6}, {"src": "oga_weapons-apparel-sfx-sword-knife-clash-07", "start": 0.062, "gain": -11, "len": 0.05, "hp": 3000, "fade": 0.035}, {"src": "fs477625", "start": 0.0, "gain": -5, "len": 0.05, "hp": 900, "snap": 6}],
+   [{"src": "fs159652", "start": 2.527, "len": 0.119, "hp": 500, "snap": 9, "tail": 0.022, "drive": 1.6}, {"src": "oga_weapons-apparel-sfx-sword-knife-clash-37", "start": 0.038, "gain": -11, "len": 0.05, "hp": 3000, "fade": 0.035}, {"src": "fs477635", "start": 0.0, "gain": -5, "len": 0.05, "hp": 900, "snap": 6}],
+   [{"src": "fs159652", "start": 1.087, "len": 0.12, "hp": 500, "snap": 9, "tail": 0.022, "drive": 1.6}, {"src": "oga_weapons-apparel-sfx-sword-knife-clash-30", "start": 0.027, "gain": -11, "len": 0.05, "hp": 3000, "fade": 0.035}, {"src": "z_twig_snaps", "start": 4.85, "gain": -5, "len": 0.05, "hp": 900, "snap": 6}]
   ]},
-  "crack:point": {"level": -17, "takes": [
-   [{"src": "fs395373", "start": 1.617, "len": 0.134, "hp": 200}, {"src": "oga_impact-starninjas-impact-8", "start": 0.174, "gain": -8, "len": 0.12, "hp": 400}],
-   [{"src": "fs395370", "start": 2.229, "len": 0.2, "hp": 200}, {"src": "oga_impact-starninjas-impact-9", "start": 0.46, "gain": -8, "len": 0.12, "hp": 400}],
-   [{"src": "fs395373", "start": 0.532, "len": 0.106, "hp": 200}, {"src": "oga_impact-starninjas-impact-3", "start": 0.365, "gain": -8, "len": 0.12, "hp": 400}],
-   [{"src": "fs395373", "start": 1.241, "len": 0.052, "hp": 200}, {"src": "oga_impact-starninjas-impact-7", "start": 0.281, "gain": -8, "len": 0.12, "hp": 400}],
-   [{"src": "fs395365", "start": 0.49, "len": 0.084, "hp": 200}, {"src": "oga_impact-starninjas-impact-6", "start": 0.275, "gain": -8, "len": 0.12, "hp": 400}]
+  "crack:point": {"level": -15, "takes": [
+   [{"src": "fs395373", "start": 1.617, "len": 0.13, "hp": 300, "snap": 9, "tail": 0.025, "drive": 1.6}, {"src": "oga_impact-starninjas-impact-8", "start": 0.174, "gain": -6, "len": 0.08, "hp": 500, "snap": 6}],
+   [{"src": "fs395370", "start": 2.229, "len": 0.13, "hp": 300, "snap": 9, "tail": 0.025, "drive": 1.6}, {"src": "oga_impact-starninjas-impact-9", "start": 0.46, "gain": -6, "len": 0.08, "hp": 500, "snap": 6}],
+   [{"src": "fs395373", "start": 0.532, "len": 0.106, "hp": 300, "snap": 9, "tail": 0.025, "drive": 1.6}, {"src": "oga_impact-starninjas-impact-3", "start": 0.365, "gain": -6, "len": 0.08, "hp": 500, "snap": 6}],
+   [{"src": "fs395373", "start": 1.241, "len": 0.052, "hp": 300, "snap": 9, "tail": 0.025, "drive": 1.6}, {"src": "oga_impact-starninjas-impact-7", "start": 0.281, "gain": -6, "len": 0.08, "hp": 500, "snap": 6}],
+   [{"src": "fs395365", "start": 0.49, "len": 0.084, "hp": 300, "snap": 9, "tail": 0.025, "drive": 1.6}, {"src": "oga_impact-starninjas-impact-6", "start": 0.275, "gain": -6, "len": 0.08, "hp": 500, "snap": 6}]
   ]},
-  "crack:blunt": {"level": -16, "takes": [
-   [{"src": "fs266346", "start": 30.3, "len": 0.2, "hp": 120}, {"src": "z_twig_snaps", "start": 4.85, "gain": -9, "len": 0.08, "hp": 1200}],
-   [{"src": "fs266346", "start": 0.374, "len": 0.085, "hp": 120}, {"src": "z_twig_snaps", "start": 6.061, "gain": -9, "len": 0.08, "hp": 1200}],
-   [{"src": "fs266346", "start": 27.749, "len": 0.2, "hp": 120}, {"src": "z_twig_snaps", "start": 1.927, "gain": -9, "len": 0.08, "hp": 1200}],
-   [{"src": "fs266346", "start": 4.005, "len": 0.144, "hp": 120}, {"src": "z_twig_snaps", "start": 3.063, "gain": -9, "len": 0.08, "hp": 1200}],
-   [{"src": "fs234853", "start": 5.65, "len": 0.144, "hp": 120}, {"src": "z_twig_snaps", "start": 0.468, "gain": -9, "len": 0.08, "hp": 1200}],
-   [{"src": "fs234853", "start": 1.33, "len": 0.147, "hp": 120}, {"src": "z_twig_snaps", "start": 9.872, "gain": -9, "len": 0.08, "hp": 1200}]
+  "crack:blunt": {"level": -14, "takes": [
+   [{"src": "fs266346", "start": 30.3, "len": 0.13, "hp": 180, "snap": 9, "tail": 0.03, "drive": 2}, {"src": "z_twig_snaps", "start": 4.85, "gain": -6, "len": 0.05, "hp": 1200, "snap": 6}],
+   [{"src": "fs266346", "start": 0.374, "len": 0.085, "hp": 180, "snap": 9, "tail": 0.03, "drive": 2}, {"src": "z_twig_snaps", "start": 6.061, "gain": -6, "len": 0.05, "hp": 1200, "snap": 6}],
+   [{"src": "fs266346", "start": 27.749, "len": 0.13, "hp": 180, "snap": 9, "tail": 0.03, "drive": 2}, {"src": "z_twig_snaps", "start": 1.927, "gain": -6, "len": 0.05, "hp": 1200, "snap": 6}],
+   [{"src": "fs266346", "start": 4.005, "len": 0.13, "hp": 180, "snap": 9, "tail": 0.03, "drive": 2}, {"src": "z_twig_snaps", "start": 3.063, "gain": -6, "len": 0.05, "hp": 1200, "snap": 6}],
+   [{"src": "fs234853", "start": 5.65, "len": 0.13, "hp": 180, "snap": 9, "tail": 0.03, "drive": 2}, {"src": "z_twig_snaps", "start": 0.468, "gain": -6, "len": 0.05, "hp": 1200, "snap": 6}],
+   [{"src": "fs234853", "start": 1.33, "len": 0.13, "hp": 180, "snap": 9, "tail": 0.03, "drive": 2}, {"src": "z_twig_snaps", "start": 9.872, "gain": -6, "len": 0.05, "hp": 1200, "snap": 6}]
   ]},
   "crack:claw": {"level": -18, "takes": [
    [{"src": "fs565624", "start": 1.122, "len": 0.26, "hp": 500}, {"src": "fs559079", "start": 1.144, "gain": -4, "len": 0.199}],
@@ -84,21 +84,21 @@
    [{"src": "fs395426", "start": 0.328, "len": 0.13, "hp": 150}, {"src": "fs336615", "start": 0.213, "gain": -7, "len": 0.15, "at": 0.012}],
    [{"src": "fs395425", "start": 0.652, "len": 0.101, "hp": 150}, {"src": "fs336615", "start": 0.062, "gain": -7, "len": 0.15, "at": 0.012}]
   ]},
-  "body:flesh": {"level": -15, "takes": [
-   [{"src": "oga_qubodupPunch-qubodupPunch-qubodupPunch03", "start": 0.001, "len": 0.3, "lp": 6500}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit04-mp3", "start": 0.245, "gain": -4, "len": 0.22, "hp": 150}],
-   [{"src": "oga_qubodupPunch-qubodupPunch-qubodupPunch04", "start": 0.0, "len": 0.3, "lp": 6500}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit37-mp3", "start": 0.118, "gain": -4, "len": 0.22, "hp": 150}],
-   [{"src": "oga_qubodupPunch-qubodupPunch-qubodupPunch02", "start": 0.004, "len": 0.3, "lp": 6500}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit22-mp3", "start": 0.21, "gain": -4, "len": 0.22, "hp": 150}],
-   [{"src": "oga_qubodupPunch-qubodupPunch-qubodupPunch01", "start": 0.001, "len": 0.3, "lp": 6500}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit07-mp3", "start": 0.18, "gain": -4, "len": 0.22, "hp": 150}],
-   [{"src": "oga_qubodupPunch-qubodupPunch-qubodupPunch05", "start": 0.0, "len": 0.3, "lp": 6500}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit10-mp3", "start": 0.047, "gain": -4, "len": 0.22, "hp": 150}],
-   [{"src": "oga_qubodupPunch-qubodupPunch-qubodupPunch03", "start": 0.001, "len": 0.3, "lp": 6500}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit21-mp3", "start": 0.201, "gain": -4, "len": 0.22, "hp": 150}]
+  "body:flesh": {"level": -14, "takes": [
+   [{"src": "oga_qubodupPunch-qubodupPunch-qubodupPunch03", "start": 0.001, "len": 0.28, "lp": 6500, "hp": 70, "snap": 5, "tail": 0.075, "drive": 2}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit04-mp3", "start": 0.245, "gain": -3, "len": 0.2, "hp": 150, "snap": 5, "tail": 0.06}],
+   [{"src": "oga_qubodupPunch-qubodupPunch-qubodupPunch04", "start": 0.0, "len": 0.28, "lp": 6500, "hp": 70, "snap": 5, "tail": 0.075, "drive": 2}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit37-mp3", "start": 0.118, "gain": -3, "len": 0.2, "hp": 150, "snap": 5, "tail": 0.06}],
+   [{"src": "oga_qubodupPunch-qubodupPunch-qubodupPunch02", "start": 0.004, "len": 0.28, "lp": 6500, "hp": 70, "snap": 5, "tail": 0.075, "drive": 2}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit22-mp3", "start": 0.21, "gain": -3, "len": 0.2, "hp": 150, "snap": 5, "tail": 0.06}],
+   [{"src": "oga_qubodupPunch-qubodupPunch-qubodupPunch01", "start": 0.001, "len": 0.28, "lp": 6500, "hp": 70, "snap": 5, "tail": 0.075, "drive": 2}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit07-mp3", "start": 0.18, "gain": -3, "len": 0.2, "hp": 150, "snap": 5, "tail": 0.06}],
+   [{"src": "oga_qubodupPunch-qubodupPunch-qubodupPunch05", "start": 0.0, "len": 0.28, "lp": 6500, "hp": 70, "snap": 5, "tail": 0.075, "drive": 2}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit10-mp3", "start": 0.047, "gain": -3, "len": 0.2, "hp": 150, "snap": 5, "tail": 0.06}],
+   [{"src": "oga_qubodupPunch-qubodupPunch-qubodupPunch03", "start": 0.001, "len": 0.28, "lp": 6500, "hp": 70, "snap": 5, "tail": 0.075, "drive": 2}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit21-mp3", "start": 0.201, "gain": -3, "len": 0.2, "hp": 150, "snap": 5, "tail": 0.06}]
   ]},
-  "body:hide": {"level": -15, "takes": [
-   [{"src": "fs185541", "start": 0.083, "len": 0.34, "lp": 6000}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit21-mp3", "start": 0.201, "gain": -5, "len": 0.16, "lp": 3000}, {"src": "fs483123", "start": 0.492, "gain": -15, "len": 0.12, "hp": 900}],
-   [{"src": "fs185540", "start": 0.092, "len": 0.34, "lp": 6000}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit24-mp3", "start": 0.182, "gain": -5, "len": 0.16, "lp": 3000}, {"src": "fs483123", "start": 2.412, "gain": -15, "len": 0.12, "hp": 900}],
-   [{"src": "fs185543", "start": 0.228, "len": 0.34, "lp": 6000}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit12-mp3", "start": 0.148, "gain": -5, "len": 0.16, "lp": 3000}, {"src": "fs483123", "start": 6.69, "gain": -15, "len": 0.12, "hp": 900}],
-   [{"src": "fs185536", "start": 0.174, "len": 0.34, "lp": 6000}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit31-mp3", "start": 0.163, "gain": -5, "len": 0.16, "lp": 3000}, {"src": "fs483123", "start": 0.096, "gain": -15, "len": 0.12, "hp": 900}],
-   [{"src": "fs185542", "start": 0.082, "len": 0.34, "lp": 6000}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit19-mp3", "start": 0.059, "gain": -5, "len": 0.16, "lp": 3000}, {"src": "fs483123", "start": 0.492, "gain": -15, "len": 0.12, "hp": 900}],
-   [{"src": "fs185539", "start": 0.165, "len": 0.34, "lp": 6000}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit08-mp3", "start": 0.237, "gain": -5, "len": 0.16, "lp": 3000}, {"src": "fs483123", "start": 2.412, "gain": -15, "len": 0.12, "hp": 900}]
+  "body:hide": {"level": -14, "takes": [
+   [{"src": "fs185541", "start": 0.083, "len": 0.3, "lp": 6000, "hp": 70, "snap": 6, "tail": 0.08, "drive": 2.4}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit21-mp3", "start": 0.201, "gain": -3, "len": 0.16, "hp": 140, "lp": 4000, "snap": 5, "tail": 0.05}, {"src": "fs483123", "start": 0.492, "gain": -15, "len": 0.12, "hp": 900}],
+   [{"src": "fs185540", "start": 0.092, "len": 0.3, "lp": 6000, "hp": 70, "snap": 6, "tail": 0.08, "drive": 2.4}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit24-mp3", "start": 0.182, "gain": -3, "len": 0.16, "hp": 140, "lp": 4000, "snap": 5, "tail": 0.05}, {"src": "fs483123", "start": 2.412, "gain": -15, "len": 0.12, "hp": 900}],
+   [{"src": "fs185543", "start": 0.228, "len": 0.3, "lp": 6000, "hp": 70, "snap": 6, "tail": 0.08, "drive": 2.4}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit12-mp3", "start": 0.148, "gain": -3, "len": 0.16, "hp": 140, "lp": 4000, "snap": 5, "tail": 0.05}, {"src": "fs483123", "start": 6.69, "gain": -15, "len": 0.12, "hp": 900}],
+   [{"src": "fs185536", "start": 0.174, "len": 0.3, "lp": 6000, "hp": 70, "snap": 6, "tail": 0.08, "drive": 2.4}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit31-mp3", "start": 0.163, "gain": -3, "len": 0.16, "hp": 140, "lp": 4000, "snap": 5, "tail": 0.05}, {"src": "fs483123", "start": 0.096, "gain": -15, "len": 0.12, "hp": 900}],
+   [{"src": "fs185542", "start": 0.082, "len": 0.3, "lp": 6000, "hp": 70, "snap": 6, "tail": 0.08, "drive": 2.4}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit19-mp3", "start": 0.059, "gain": -3, "len": 0.16, "hp": 140, "lp": 4000, "snap": 5, "tail": 0.05}, {"src": "fs483123", "start": 0.492, "gain": -15, "len": 0.12, "hp": 900}],
+   [{"src": "fs185539", "start": 0.165, "len": 0.3, "lp": 6000, "hp": 70, "snap": 6, "tail": 0.08, "drive": 2.4}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit08-mp3", "start": 0.237, "gain": -3, "len": 0.16, "hp": 140, "lp": 4000, "snap": 5, "tail": 0.05}, {"src": "fs483123", "start": 2.412, "gain": -15, "len": 0.12, "hp": 900}]
   ]},
   "body:bone": {"level": -15, "takes": [
    [{"src": "oga_deep-breaks-Deep-Break-1", "start": 0.609, "len": 0.114, "hp": 110}, {"src": "fs477625", "start": 0.1, "gain": -4, "len": 0.066}, {"src": "fs395426", "start": 0.458, "gain": -6, "len": 0.14, "at": 0.012, "hp": 300}],
@@ -269,6 +269,115 @@
   "warn": {"level": -17, "takes": [
    [{"src": "oga_clangs-clang-Marker-9", "start": 0.06, "rev": 1, "len": 0.42, "rate": 0.8}, {"src": "oga_clangs-clang-Marker-9", "start": 0.06, "gain": -1, "at": 0.42, "len": 0.9, "rate": 0.62}, {"src": "fs573248", "start": 0.0, "gain": -1, "at": 0.42, "len": 0.5, "rate": 0.7}],
    [{"src": "oga_clangs-clang-Marker-11", "start": 0.06, "rev": 1, "len": 0.42, "rate": 0.8}, {"src": "oga_clangs-clang-Marker-11", "start": 0.06, "gain": -1, "at": 0.42, "len": 0.9, "rate": 0.62}, {"src": "fs573250", "start": 0.001, "gain": -1, "at": 0.42, "len": 0.5, "rate": 0.7}]
+  ]},
+  "effort:high:great": {"level": -19, "takes": [
+   [{"src": "fs439515", "start": 45.97, "len": 0.55}],
+   [{"src": "fs439515", "start": 25.8, "len": 0.4}],
+   [{"src": "fs439515", "start": 44.65, "len": 0.47}],
+   [{"src": "fs439515", "start": 40.77, "len": 0.75}]
+  ]},
+  "effort:high:hurt": {"level": -21, "takes": [
+   [{"src": "fs439515", "start": 38.96, "len": 0.32}],
+   [{"src": "fs439515", "start": 37.42, "len": 0.38}],
+   [{"src": "fs439515", "start": 28.8, "len": 0.31}],
+   [{"src": "fs439515", "start": 43.09, "len": 0.3}]
+  ]},
+  "effort:low:great": {"level": -19, "takes": [
+   [{"src": "fs524558", "start": 9.3, "len": 0.43}],
+   [{"src": "fs524558", "start": 27.89, "len": 0.31}],
+   [{"src": "fs524558", "start": 49.8, "len": 0.7}],
+   [{"src": "fs524558", "start": 48.01, "len": 0.47}]
+  ]},
+  "effort:low:hurt": {"level": -21, "takes": [
+   [{"src": "fs413182", "start": 0.02, "len": 0.33}],
+   [{"src": "fs413178", "start": 0.023, "len": 0.393}],
+   [{"src": "fs413175", "start": 0.03, "len": 0.283}],
+   [{"src": "fs413173", "start": 0.019, "len": 0.307}]
+  ]},
+  "husk:windup": {"level": -23, "takes": [
+   [{"src": "woosh_huskwindup-7", "start": 0.15, "len": 0.7}],
+   [{"src": "woosh_huskwindup-1", "start": 0.09, "len": 0.7}],
+   [{"src": "woosh_huskwindup-6", "start": 0.05, "len": 0.7}],
+   [{"src": "woosh_huskwindup-5", "start": 0.11, "len": 0.7}]
+  ]},
+  "husk:struck": {"level": -21, "takes": [
+   [{"src": "woosh_huskstruck-8", "start": 0.02, "len": 0.4}],
+   [{"src": "woosh_huskstruck-6", "start": 0.08, "len": 0.4}],
+   [{"src": "woosh_huskstruck-2", "start": 0.05, "len": 0.36}],
+   [{"src": "woosh_huskstruck-4", "start": 0.03, "len": 0.4}]
+  ]},
+  "husk:falls": {"level": -22, "takes": [
+   [{"src": "woosh_huskfalls-3", "start": 0.0, "len": 1.3}],
+   [{"src": "woosh_huskfalls-8", "start": 0.0, "len": 1.3}],
+   [{"src": "woosh_huskfalls-6", "start": 0.0, "len": 1.3}]
+  ]},
+  "glint": {"level": -25, "takes": [
+   [{"src": "ear_glass-tap", "start": 0.076, "len": 0.223, "hp": 1800, "rate": 1.25}, {"src": "ear_note-glass_clink", "start": 0.0, "at": 0.075, "gain": 1, "len": 0.32, "hp": 1800, "rate": 1.6}],
+   [{"src": "ear_glass-knock", "start": 0.949, "len": 0.24, "hp": 1800, "rate": 1.25}, {"src": "ear_glass-clink", "start": 0.0, "at": 0.075, "gain": 1, "len": 0.32, "hp": 1800, "rate": 1.6}],
+   [{"src": "ear_note-glass_clink", "start": 0.0, "len": 0.24, "hp": 1800, "rate": 1.25}, {"src": "ear_note-metal_ping", "start": 0.0, "at": 0.075, "gain": 1, "len": 0.32, "hp": 1800, "rate": 1.6}]
+  ]},
+  "roll": {"level": -24, "takes": [
+   [{"src": "fs495390", "start": 0.188, "len": 0.3, "bell": 0.3}, {"src": "fs504355", "start": 1.034, "gain": -3, "at": 0.05, "len": 0.252}, {"src": "oga_swoshes-swosh-20", "start": 0.027, "gain": -6, "len": 0.295, "bell": 0.3}],
+   [{"src": "fs495390", "start": 4.064, "len": 0.3, "bell": 0.3}, {"src": "fs504285", "start": 0.063, "gain": -3, "at": 0.05, "len": 0.28}, {"src": "oga_swoshes-swosh-03", "start": 0.033, "gain": -6, "len": 0.3, "bell": 0.3}],
+   [{"src": "fs493397", "start": 0.253, "len": 0.216, "bell": 0.3}, {"src": "fs483963", "start": 0.048, "gain": -3, "at": 0.05, "len": 0.28}, {"src": "oga_swoshes-swosh-08", "start": 0.022, "gain": -6, "len": 0.209, "bell": 0.3}],
+   [{"src": "fs493442", "start": 0.312, "len": 0.211, "bell": 0.3}, {"src": "fs452045", "start": 6.836, "gain": -3, "at": 0.05, "len": 0.217}, {"src": "oga_swoshes-swosh-28", "start": 1.001, "gain": -6, "len": 0.261, "bell": 0.3}]
+  ]},
+  "fall:stone": {"level": -17, "takes": [
+   [{"src": "fs325270", "start": 0.911, "len": 0.255}, {"src": "z_step_stone", "start": 1.259, "gain": -6, "at": 0.05, "len": 0.101}, {"src": "fs325270", "start": 0.911, "gain": -7, "at": 0.21, "len": 0.255, "lp": 2500}],
+   [{"src": "fs568799", "start": 4.156, "len": 0.401}, {"src": "z_step_stone", "start": 0.099, "gain": -6, "at": 0.05, "len": 0.065}, {"src": "fs568799", "start": 4.156, "gain": -7, "at": 0.21, "len": 0.35, "lp": 2500}],
+   [{"src": "fs568799", "start": 4.041, "len": 0.133}, {"src": "z_step_stone", "start": 2.399, "gain": -6, "at": 0.05, "len": 0.082}, {"src": "fs568799", "start": 4.041, "gain": -7, "at": 0.21, "len": 0.133, "lp": 2500}]
+  ]},
+  "fall:wood": {"level": -17, "takes": [
+   [{"src": "fs235702", "start": 9.795, "len": 0.164}, {"src": "z_step_wood", "start": 8.881, "gain": -5, "at": 0.02, "len": 0.226, "rate": 0.75}, {"src": "ear_thump-door", "start": 0.016, "gain": -6, "at": 0.22, "len": 0.115, "lp": 2500}],
+   [{"src": "fs235702", "start": 1.715, "len": 0.306}, {"src": "z_step_wood", "start": 5.969, "gain": -5, "at": 0.02, "len": 0.188, "rate": 0.75}, {"src": "ear_land-wood", "start": 0.008, "gain": -6, "at": 0.22, "len": 0.169, "lp": 2500}],
+   [{"src": "fs235702", "start": 21.552, "len": 0.178}, {"src": "z_step_wood", "start": 13.593, "gain": -5, "at": 0.02, "len": 0.158, "rate": 0.75}, {"src": "ear_thump-door", "start": 0.016, "gain": -6, "at": 0.22, "len": 0.115, "lp": 2500}]
+  ]},
+  "skid": {"level": -20, "takes": [
+   [{"src": "fs574187", "start": 6.505, "len": 0.45, "hp": 700}, {"src": "fs569734", "start": 0.578, "gain": -6, "at": 0.04, "len": 0.337, "hp": 900}],
+   [{"src": "oga_weapons-apparel-sfx-sword-table-leg-scrape-04", "start": 0.053, "len": 0.45, "hp": 700}, {"src": "fs569746", "start": 0.306, "gain": -6, "at": 0.04, "len": 0.276, "hp": 900}],
+   [{"src": "fs574187", "start": 9.909, "len": 0.45, "hp": 700}, {"src": "fs569739", "start": 0.681, "gain": -6, "at": 0.04, "len": 0.207, "hp": 900}],
+   [{"src": "fs574187", "start": 17.736, "len": 0.45, "hp": 700}, {"src": "fs569744", "start": 0.134, "gain": -6, "at": 0.04, "len": 0.222, "hp": 900}]
+  ]},
+  "slap": {"level": -17, "takes": [
+   [{"src": "fs574189", "start": 12.833, "len": 0.103, "lp": 7000}],
+   [{"src": "fs574189", "start": 0.762, "len": 0.155, "lp": 7000}],
+   [{"src": "fs574189", "start": 19.381, "len": 0.098, "lp": 7000}],
+   [{"src": "fs574189", "start": 17.844, "len": 0.144, "lp": 7000}],
+   [{"src": "fs574189", "start": 11.168, "len": 0.1, "lp": 7000}]
+  ]},
+  "knock:light": {"level": -15, "takes": [
+   [{"tone": [520, 172, 0.011, 0.034, 2.6]}, {"src": "fs185538", "start": 0.104, "gain": -3, "len": 0.12, "hp": 130, "lp": 1100, "snap": 5, "tail": 0.035, "drive": 3}],
+   [{"tone": [566.8, 187.48, 0.011, 0.034, 2.6]}, {"src": "fs185536", "start": 0.174, "gain": -3, "len": 0.12, "hp": 130, "lp": 1100, "snap": 5, "tail": 0.035, "drive": 3}],
+   [{"tone": [483.6, 159.96, 0.011, 0.034, 2.6]}, {"src": "fs185540", "start": 0.092, "gain": -3, "len": 0.12, "hp": 130, "lp": 1100, "snap": 5, "tail": 0.035, "drive": 3}],
+   [{"tone": [608.4, 201.24, 0.011, 0.034, 2.6]}, {"src": "fs185541", "start": 0.083, "gain": -3, "len": 0.12, "hp": 130, "lp": 1100, "snap": 5, "tail": 0.035, "drive": 3}],
+   [{"tone": [452.4, 149.64, 0.011, 0.034, 2.6]}, {"src": "fs185543", "start": 0.228, "gain": -3, "len": 0.12, "hp": 130, "lp": 1100, "snap": 5, "tail": 0.035, "drive": 3}]
+  ]},
+  "knock:heavy": {"level": -13, "takes": [
+   [{"tone": [430, 122, 0.016, 0.062, 3.2]}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit10-mp3", "start": 0.047, "gain": -2, "len": 0.2, "hp": 100, "lp": 1400, "snap": 6, "tail": 0.065, "drive": 4}],
+   [{"tone": [468.7, 132.98, 0.016, 0.062, 3.2]}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit23-mp3", "start": 0.131, "gain": -2, "len": 0.2, "hp": 100, "lp": 1400, "snap": 6, "tail": 0.065, "drive": 4}],
+   [{"tone": [399.9, 113.46, 0.016, 0.062, 3.2]}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit15-mp3", "start": 0.15, "gain": -2, "len": 0.2, "hp": 100, "lp": 1400, "snap": 6, "tail": 0.065, "drive": 4}],
+   [{"tone": [503.1, 142.74, 0.016, 0.062, 3.2]}, {"src": "oga_independent-nu-ljudbank-hits-and-punches-hits-hit32-mp3", "start": 0.219, "gain": -2, "len": 0.2, "hp": 100, "lp": 1400, "snap": 6, "tail": 0.065, "drive": 4}],
+   [{"tone": [374.1, 106.14, 0.016, 0.062, 3.2]}, {"src": "oga_qubodupPunch-qubodupPunch-qubodupPunch04", "start": 0.0, "gain": -2, "len": 0.2, "hp": 100, "lp": 1400, "snap": 6, "tail": 0.065, "drive": 4}]
+  ]},
+  "low": {"level": -13, "takes": [
+   [{"tone": [190, 50, 0.026, 0.12, 3]}],
+   [{"tone": [170, 46, 0.026, 0.14, 3]}],
+   [{"tone": [205, 54, 0.026, 0.11, 3]}],
+   [{"tone": [160, 44, 0.026, 0.15, 3]}]
+  ]},
+  "effort:high:light": {"level": -26, "takes": [
+   [{"src": "fs439515", "start": 69.98, "len": 0.42}],
+   [{"src": "fs439515", "start": 67.14, "len": 0.36}],
+   [{"src": "fs439515", "start": 71.85, "len": 0.41}],
+   [{"src": "fs439515", "start": 71.03, "len": 0.42}],
+   [{"src": "fs439515", "start": 52.07, "len": 0.42}]
+  ]},
+  "effort:low:light": {"level": -26, "takes": [
+   [{"src": "fs524558", "start": 5.05, "len": 0.23}],
+   [{"src": "fs524558", "start": 0.78, "len": 0.2}],
+   [{"src": "fs524558", "start": 2.26, "len": 0.22}],
+   [{"src": "fs524558", "start": 6.69, "len": 0.21}],
+   [{"src": "fs524558", "start": 11.49, "len": 0.23}]
   ]}
  },
  "sources": {
@@ -316,6 +425,10 @@
   "oga_weapons-apparel-sfx-sword-knife-clash-07": {"title": "Fantasy Weapons and Apparel SFX Library", "by": "Vehicle", "url": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library", "file": "sfx/sword-knife-clash-07.wav"},
   "oga_weapons-apparel-sfx-sword-knife-clash-37": {"title": "Fantasy Weapons and Apparel SFX Library", "by": "Vehicle", "url": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library", "file": "sfx/sword-knife-clash-37.wav"},
   "oga_weapons-apparel-sfx-sword-knife-clash-30": {"title": "Fantasy Weapons and Apparel SFX Library", "by": "Vehicle", "url": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library", "file": "sfx/sword-knife-clash-30.wav"},
+  "fs477625": {"title": "Knuckles Bone Crack 2 2", "by": "Joao_Janz", "url": "https://freesound.org/s/477625/", "shard": ["train-00075-of-01352.parquet", 0, 73]},
+  "fs477639": {"title": "Knuckles Bone Crack 2 1", "by": "Joao_Janz", "url": "https://freesound.org/s/477639/", "shard": ["train-00915-of-01352.parquet", 1, 96]},
+  "fs477635": {"title": "Knuckles Bone Crack 1 1", "by": "Joao_Janz", "url": "https://freesound.org/s/477635/", "shard": ["train-00697-of-01352.parquet", 1, 65]},
+  "z_twig_snaps": {"title": "twig_snaps", "by": "@zaisma/sound 1.8.1", "url": "https://www.npmjs.com/package/@zaisma/sound"},
   "fs395373": {"title": "Sword stab 2", "by": "ihitokage", "url": "https://freesound.org/s/395373/", "shard": ["train-01307-of-01352.parquet", 1, 82]},
   "fs395370": {"title": "Sword stab 1", "by": "ihitokage", "url": "https://freesound.org/s/395370/", "shard": ["test-00096-of-00123.parquet", 0, 60]},
   "fs395365": {"title": "Sword stab 4", "by": "ihitokage", "url": "https://freesound.org/s/395365/", "shard": ["train-00832-of-01352.parquet", 0, 9]},
@@ -326,7 +439,6 @@
   "oga_impact-starninjas-impact-6": {"title": "10 Impact/Shield Blocks", "by": "StarNinjas", "url": "https://opengameart.org/content/10-impactshield-blocks", "file": "impact.6.ogg"},
   "fs266346": {"title": "body falls", "by": "Ephisus", "url": "https://freesound.org/s/266346/", "shard": ["train-00055-of-01352.parquet", 1, 78]},
   "fs234853": {"title": "Body Hits Concrete", "by": "mlsulli", "url": "https://freesound.org/s/234853/", "shard": ["train-00503-of-01352.parquet", 1, 91]},
-  "z_twig_snaps": {"title": "twig_snaps", "by": "@zaisma/sound 1.8.1", "url": "https://www.npmjs.com/package/@zaisma/sound"},
   "fs565624": {"title": "Celery 1", "by": "jc.sg", "url": "https://freesound.org/s/565624/", "shard": ["train-00451-of-01352.parquet", 1, 82]},
   "fs565621": {"title": "Celery 12", "by": "jc.sg", "url": "https://freesound.org/s/565621/", "shard": ["train-01340-of-01352.parquet", 0, 60]},
   "fs559079": {"title": "Foley Leather Stress Mono", "by": "Nox_Sound", "url": "https://freesound.org/s/559079/", "shard": ["train-01062-of-01352.parquet", 2, 70]},
@@ -364,9 +476,6 @@
   "oga_deep-breaks-Deep-Break-6": {"title": "Deep Bone Crack/Break SFX", "by": "Zane Little Music", "url": "https://opengameart.org/content/deep-bone-crackbreak-sfx", "file": "Deep Break 6.wav"},
   "oga_deep-breaks-Deep-Break-4": {"title": "Deep Bone Crack/Break SFX", "by": "Zane Little Music", "url": "https://opengameart.org/content/deep-bone-crackbreak-sfx", "file": "Deep Break 4.wav"},
   "oga_deep-breaks-Deep-Break-9": {"title": "Deep Bone Crack/Break SFX", "by": "Zane Little Music", "url": "https://opengameart.org/content/deep-bone-crackbreak-sfx", "file": "Deep Break 9.wav"},
-  "fs477625": {"title": "Knuckles Bone Crack 2 2", "by": "Joao_Janz", "url": "https://freesound.org/s/477625/", "shard": ["train-00075-of-01352.parquet", 0, 73]},
-  "fs477639": {"title": "Knuckles Bone Crack 2 1", "by": "Joao_Janz", "url": "https://freesound.org/s/477639/", "shard": ["train-00915-of-01352.parquet", 1, 96]},
-  "fs477635": {"title": "Knuckles Bone Crack 1 1", "by": "Joao_Janz", "url": "https://freesound.org/s/477635/", "shard": ["train-00697-of-01352.parquet", 1, 65]},
   "fs477640": {"title": "Knuckles Bone Crack 1 2", "by": "Joao_Janz", "url": "https://freesound.org/s/477640/", "shard": ["test-00007-of-00123.parquet", 2, 72]},
   "fs395428": {"title": "Bone break/crack 5", "by": "ihitokage", "url": "https://freesound.org/s/395428/", "shard": ["train-00049-of-01352.parquet", 2, 99]},
   "fs569445": {"title": "Wood impact Board Mid", "by": "Sheyvan", "url": "https://freesound.org/s/569445/", "shard": ["train-00989-of-01352.parquet", 2, 84]},
@@ -490,6 +599,45 @@
   "oga_swoshes-swosh-20": {"title": "Swish - bamboo stick weapon swhoshes", "by": "qubodup", "url": "https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes", "file": "swosh-20.flac"},
   "oga_swoshes-swosh-03": {"title": "Swish - bamboo stick weapon swhoshes", "by": "qubodup", "url": "https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes", "file": "swosh-03.flac"},
   "oga_swoshes-swosh-08": {"title": "Swish - bamboo stick weapon swhoshes", "by": "qubodup", "url": "https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes", "file": "swosh-08.flac"},
-  "oga_clangs-clang-Marker-11": {"title": "Metal clang sounds", "by": "bart", "url": "https://opengameart.org/content/metal-clang-sounds", "file": "clang - Marker #11.wav"}
+  "oga_clangs-clang-Marker-11": {"title": "Metal clang sounds", "by": "bart", "url": "https://opengameart.org/content/metal-clang-sounds", "file": "clang - Marker #11.wav"},
+  "fs439515": {"title": "Female Battle Cries v1 wav", "by": "Volonda", "url": "https://freesound.org/s/439515/", "shard": ["train-00027-of-01352.parquet", 1, 4]},
+  "fs524558": {"title": "Various male grunts", "by": "InfrawaveSound", "url": "https://freesound.org/s/524558/", "shard": ["train-00416-of-01352.parquet", 3, 29]},
+  "fs413182": {"title": "male hurt4", "by": "micahlg", "url": "https://freesound.org/s/413182/", "shard": ["train-00449-of-01352.parquet", 1, 22]},
+  "fs413178": {"title": "male hurt2", "by": "micahlg", "url": "https://freesound.org/s/413178/", "shard": ["train-01186-of-01352.parquet", 0, 58]},
+  "fs413175": {"title": "male hurt10", "by": "micahlg", "url": "https://freesound.org/s/413175/", "shard": ["train-00857-of-01352.parquet", 0, 71]},
+  "fs413173": {"title": "male hurt12", "by": "micahlg", "url": "https://freesound.org/s/413173/", "shard": ["test-00000-of-00123.parquet", 2, 54]},
+  "woosh_huskwindup-7": {"title": "woosh_huskwindup-7", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskwindup-1": {"title": "woosh_huskwindup-1", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskwindup-6": {"title": "woosh_huskwindup-6", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskwindup-5": {"title": "woosh_huskwindup-5", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskstruck-8": {"title": "woosh_huskstruck-8", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskstruck-6": {"title": "woosh_huskstruck-6", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskstruck-2": {"title": "woosh_huskstruck-2", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskstruck-4": {"title": "woosh_huskstruck-4", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskfalls-3": {"title": "woosh_huskfalls-3", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskfalls-8": {"title": "woosh_huskfalls-8", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "woosh_huskfalls-6": {"title": "woosh_huskfalls-6", "by": "Woosh, Sony AI (made, not recorded)", "url": "https://github.com/SonyResearch/Woosh"},
+  "ear_glass-tap": {"title": "glass-tap", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "ear_glass-knock": {"title": "glass-knock", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "ear_note-glass_clink": {"title": "note-glass_clink", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "ear_glass-clink": {"title": "glass-clink", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "ear_note-metal_ping": {"title": "note-metal_ping", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "fs495390": {"title": "Foley Whoosh Clothes", "by": "Nox_Sound", "url": "https://freesound.org/s/495390/", "shard": ["train-00066-of-01352.parquet", 1, 12]},
+  "fs493397": {"title": "Clothes Shaking Movement 4 3", "by": "Joao_Janz", "url": "https://freesound.org/s/493397/", "shard": ["train-00463-of-01352.parquet", 3, 22]},
+  "fs493442": {"title": "Clothes Shaking Movement 3 14", "by": "Joao_Janz", "url": "https://freesound.org/s/493442/", "shard": ["train-00360-of-01352.parquet", 2, 35]},
+  "fs504355": {"title": "Boots Gravel Feet Slide  1 2", "by": "Joao_Janz", "url": "https://freesound.org/s/504355/", "shard": ["train-00201-of-01352.parquet", 1, 79]},
+  "fs504285": {"title": "Boots Dirt Foot Slide  2 4", "by": "Joao_Janz", "url": "https://freesound.org/s/504285/", "shard": ["train-01019-of-01352.parquet", 0, 70]},
+  "fs483963": {"title": "Ceramic Floor Rubber Shoe Slide 1 2", "by": "Joao_Janz", "url": "https://freesound.org/s/483963/", "shard": ["train-00158-of-01352.parquet", 1, 66]},
+  "fs452045": {"title": "footsteps snowshoes old wood2 deep snow scuffs", "by": "kyles", "url": "https://freesound.org/s/452045/", "shard": ["train-00631-of-01352.parquet", 0, 85]},
+  "oga_swoshes-swosh-28": {"title": "Swish - bamboo stick weapon swhoshes", "by": "qubodup", "url": "https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes", "file": "swosh-28.flac"},
+  "z_step_stone": {"title": "step_stone", "by": "@zaisma/sound 1.8.1", "url": "https://www.npmjs.com/package/@zaisma/sound"},
+  "fs235702": {"title": "Bodyfall wood surface", "by": "speedygonzo", "url": "https://freesound.org/s/235702/", "shard": ["train-00601-of-01352.parquet", 0, 37]},
+  "z_step_wood": {"title": "step_wood", "by": "@zaisma/sound 1.8.1", "url": "https://www.npmjs.com/package/@zaisma/sound"},
+  "ear_thump-door": {"title": "thump-door", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "ear_land-wood": {"title": "land-wood", "by": "earshot (MIT)", "url": "https://github.com/Leonxlnx/earshot"},
+  "fs574187": {"title": "Knife Sharpen - Stone", "by": "MWsfx", "url": "https://freesound.org/s/574187/", "shard": ["train-00712-of-01352.parquet", 1, 88]},
+  "oga_weapons-apparel-sfx-sword-table-leg-scrape-04": {"title": "Fantasy Weapons and Apparel SFX Library", "by": "Vehicle", "url": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library", "file": "sfx/sword-table-leg-scrape-04.wav"},
+  "fs574189": {"title": "Leather belt Slaps", "by": "MWsfx", "url": "https://freesound.org/s/574189/", "shard": ["train-00415-of-01352.parquet", 1, 8]},
+  "oga_independent-nu-ljudbank-hits-and-punches-hits-hit15-mp3": {"title": "37 hits/punches", "by": "Independent.nu", "url": "https://opengameart.org/content/37-hitspunches", "file": "hits/hit15.mp3.flac"}
  }
 }
