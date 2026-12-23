@@ -56,6 +56,20 @@ describe('the title borrows the player\'s camera and gives it back', () => {
     }
   });
 
+  it('stands still for a player who asked for less motion, and cuts to their eyes when they press Play', () => {
+    useGameStore.setState({ atTitle: true });
+    const travel = () => { step(); const from = camera.position.clone(); for (let i = 0; i < 200; i++) step(); return camera.position.distanceTo(from); };
+    expect(travel(), 'SETUP: the shot does not sway').toBeGreaterThan(0.5);
+    useGameStore.setState({ reducedMotion: true });
+    expect(travel()).toBe(0);
+    useGameStore.setState({ atTitle: false, gameStarted: true });
+    setActive(true);
+    step();
+    expect(titleViewOn()).toBe(false);
+    setActive(false);
+    useGameStore.setState({ reducedMotion: false });
+  });
+
   it('the look keeps what the mouse turned on the way down, and does not drift when it turned nothing', () => {
     const yaw = () => new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ').y;
     camera.quaternion.identity();

@@ -75,15 +75,16 @@ export function titleViewBegin(camera) {
 /** After it: film the title, or the way down from it. `body` is the player's translation. */
 export function titleViewEnd(camera, body, delta) {
   const s = useGameStore.getState();
+  const calm = s.reducedMotion; // the player's switch, or their system's (App.jsx)
   const films = titleFilms({ atTitle: s.atTitle, active: getInput().active, capture: isCaptureMode(), posed: !!lookbookPose() });
   if (films) weight = 1;
   else if (weight > 0) {
     // Only a game that began comes down; a harness that opens the gate itself gets the player's camera at once.
-    weight = s.gameStarted && delta < TOO_SLOW_S && !s.reducedMotion && !isCaptureMode() && !lookbookPose() ? Math.max(0, weight - Math.min(delta, 0.1) / DESCENT_S) : 0;
+    weight = s.gameStarted && delta < TOO_SLOW_S && !calm && !isCaptureMode() && !lookbookPose() ? Math.max(0, weight - Math.min(delta, 0.1) / DESCENT_S) : 0;
   }
   if (weight === 0) { place = null; return; }
   if (!body || !(body.y > -50)) return;
-  clock += Math.min(delta, 0.1);
+  if (!calm) clock += Math.min(delta, 0.1); // asked for less motion, the shot stands where it is
   if (!place || Math.hypot(place.x - body.x, place.z - body.z) > 3) {
     const mark = nearestLandmark(body.x, body.z);
     place = { x: body.x, z: body.z, bearing: mark ? Math.atan2(mark.worldX - body.x, mark.worldZ - body.z) : 0 };

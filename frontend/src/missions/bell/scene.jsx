@@ -10,6 +10,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { mobsQuery } from '../../ecs/world';
 import { PooledLight } from '../../render/lightPool.jsx';
+import { casterMoved } from '../../render/shadowSchedule.js';
 import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, OAK, Post, Ring, Rock, VERDIGRIS, glowing } from '../pieces.tsx';
 import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.js';
 import { RoomWater } from '../water.jsx';
@@ -32,7 +33,7 @@ const swingOf = (ms, reach, slow = 1) => (ms > 0 && ms < 9000 ? reach * Math.sin
 function TideBell({ run, name, back }) {
   const swing = useRef(null);
   const { at, tide } = BELLS[name];
-  useFrame(() => { if (swing.current) swing.current.rotation.x = swingOf(worldNow() - run.rungAt(name), 0.55); });
+  useFrame(() => { if (swing.current) { swing.current.rotation.x = swingOf(worldNow() - run.rungAt(name), 0.55); casterMoved(swing.current); } });
   return (
     <group position={[at.x, at.h, at.z]} rotation={[0, back, 0]}>
       <Block position={[0, 0.95, -0.35]} size={[0.22, 0.2, 1.1]} look={IRON} />
@@ -77,7 +78,7 @@ const RUNG = { ...GILT, glow: '#FFB347', glowing: 0.9 };
 function GreatBell({ run, tolled }) {
   const swing = useRef(null);
   const { at, height, radius } = GREAT_BELL;
-  useFrame(() => { if (swing.current) swing.current.rotation.z = swingOf(worldNow() - run.rungAt('great'), run.record().tolled ? 0.2 : 0.02, 0.45); });
+  useFrame(() => { if (swing.current) { swing.current.rotation.z = swingOf(worldNow() - run.rungAt('great'), run.record().tolled ? 0.2 : 0.02, 0.45); casterMoved(swing.current); } });
   const top = 17 - at.h;
   return (
     <group position={[at.x, at.h, at.z]}>
@@ -106,6 +107,7 @@ function Gate({ open }) {
     const to = open ? -(GATE.h[1] + 0.4) : 0;
     const step = worldDelta(delta) * 1.9;
     slab.current.position.y += Math.max(-step, Math.min(step, to - slab.current.position.y));
+    casterMoved(slab.current);
   });
   const x = (GATE.x[0] + GATE.x[1]) / 2, h = GATE.h[1];
   return (

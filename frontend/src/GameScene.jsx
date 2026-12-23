@@ -1,6 +1,5 @@
 import React, { Suspense, useMemo, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { NeutralToneMapping } from 'three';
 import { useGameStore } from './store/useGameStore';
 import { PerformanceMonitor } from '@react-three/drei';
 import { PointerLook } from './render/PointerLook';
@@ -33,7 +32,7 @@ import { FrameStats, PanelBoundary } from './ui/panels/lazyPanels.js';
 import { watchContextLoss, watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { WEBGPU } from './render/rendererBackend.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
-import { NodePostFxSlot, PostFxSlot } from './render/postFxSlot.jsx';
+import { ChainDrawsAlone, NodePostFxSlot, PostFxSlot } from './render/postFxSlot.jsx';
 import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr, CAPTURE_DPR_CAP } from './render/pixelBudget.js';
@@ -151,6 +150,8 @@ export const GameScene = React.memo(function GameSceneRender({
   useSquadPersistence();
   // Sticky: GodRays mounts the first time any tier asks for it and stays mounted (toggled in place).
   const withGodRays = useLatch(q.godRays);
+  // So does the ambient light under WebGPU: until a tier shows it, the world writes no albedo and no normal for it.
+  const withAmbient = useLatch(q.ambient);
   const [sunMesh, setSunMesh] = useState(null);
 
   useEffect(() => {
@@ -244,8 +245,7 @@ export const GameScene = React.memo(function GameSceneRender({
           camera.rotation.order = 'YXZ';
           camera.rotation.set(0, 0, 0);
           camera.lookAt(0, 30, -100);
-          // On WebGL tone mapping is the <ToneMapping> EFFECT in the composer (the EffectComposer overrides
-          // gl.toneMapping); only a WebGPURenderer, which has no composer yet, gets it here (configureCreatedRenderer).
+          // Under either renderer tone mapping is the post chain's (render/postChain.jsx, render/nodePostFx.jsx).
 
           if (typeof window !== 'undefined') {
             window.__threeScene = scene;
@@ -270,12 +270,10 @@ export const GameScene = React.memo(function GameSceneRender({
           watchDeviceLoss(gl, useGameStore, { lost: () => onContextLost({ setLost }) });
           configureCreatedRenderer(gl);
           setUpscaling(gl.backend?.isWebGPUBackend === true);
-          // DEV-only: which renderer and backend drew, and the tone mapping left on it after R3F's configure
-          // (tests/e2e/renderer-webgpu.spec.js reads both).
+          // DEV-only: which renderer and backend drew (tests/e2e/renderer-webgpu.spec.js).
           if (import.meta.env.DEV) {
             registerTestHook('readRenderer', () => ({
               backend: trackedRenderer(),
-              neutralToneMapping: gl.toneMapping === NeutralToneMapping,
               terrainMaterial: activeTerrainMaterial().name || activeTerrainMaterial().type,
               blockAnisotropy: sharedVoxelTextures().anisotropy,
             }));
@@ -371,6 +369,7 @@ export const GameScene = React.memo(function GameSceneRender({
         {/* <AdaptiveDpr pixelated /> DELETED 2026-10-27 (plan 2026-10-27-crafty-steady-cool item d): drei's AdaptiveDpr
             acts only on performance.regress(), and nothing in src calls it — it was mounted and never did anything. The
             dpr is the pixel budget's (render/pixelBudget.js), stepped by the tier. */}
+        {WEBGPU && <ChainDrawsAlone />}
         {import.meta.env.DEV && <FrameStall />}
         {/* FRAME CAP (render/FrameCap.jsx): paces the 'demand' loop the Canvas prop above switches on. */}
         <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud />
@@ -470,9 +469,8 @@ export const GameScene = React.memo(function GameSceneRender({
               This prop stays on its own merits: a redundant buffer is still redundant.
 
               To revert: delete the prop. */}
-          {/* pmndrs postprocessing is WebGL only: under `?renderer=webgpu` the chain is rebuilt on three's node
-              PostProcessing in the WebGPU plan's step 3, and until then the renderer tone maps (rendererBackend.js). */}
-          {WEBGPU ? <NodePostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} budgetDpr={budgetDpr} /> : <PostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} />}
+          {/* pmndrs postprocessing is WebGL only: under WebGPU the chain is three's nodes (render/nodePostFx.jsx). */}
+          {WEBGPU ? <NodePostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} withAmbient={withAmbient} budgetDpr={budgetDpr} /> : <PostFxSlot sunMesh={sunMesh} withGodRays={withGodRays} />}
         </Suspense>
 
         {/* Its own boundary: the readout is lazy (ui/panels/lazyPanels.js), and a suspend in the scene's boundary would

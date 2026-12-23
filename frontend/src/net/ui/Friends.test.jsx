@@ -12,6 +12,7 @@ modelsFromDisk();
 const { mountR3F } = await import('../../../tests/gates/_r3f.jsx');
 const { act } = await import('@react-three/fiber');
 const { default: Friends, EYE_OVER_FEET_M } = await import('./Friends.jsx');
+const { shadowCasterEpoch } = await import('../../render/shadowSchedule.js');
 const { SHIN_M } = await import('./heroBody.tsx');
 const { EMOTES, EMOTE_KINDS, EMOTE_MS } = await import('./emotes.js');
 
@@ -50,6 +51,23 @@ async function world(list) {
     at: (o, x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z).applyMatrix4(o.matrixWorld),
   };
 }
+
+describe('their shadow', () => {
+  it('is drawn anew as they walk or strike, and not while they stand or are far away', async () => {
+    const f = friend();
+    const w = await world([f]);
+    await w.step(5);
+    const redrawn = async (each) => { const from = shadowCasterEpoch(); await w.step(30, each); return shadowCasterEpoch() - from; };
+    expect(await redrawn(null), 'standing').toBe(0);
+    expect(await redrawn((dt) => { f.x += 5 * dt; }), 'walking').toBeGreaterThan(25);
+    await w.step(30);
+    f.swingAt = now; f.swingStep = 1;
+    expect(await redrawn(null), 'striking').toBeGreaterThan(5);
+    f.x = 200;
+    await w.step(2);
+    expect(await redrawn((dt) => { f.x += 5 * dt; }), 'far away').toBe(0);
+  });
+});
 
 describe('who is here', () => {
   it('a join mounts one body and a leave takes it away, and nothing else renders', async () => {

@@ -2,6 +2,7 @@ import { useRef, useMemo, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { skyFrameRef } from './mood';
+import { skyWeather } from './skyWeather.js';
 import { lookbookPassesOff } from './lookbookState.js';
 import { sunMaterialFactory } from './skyLifeSlot.js';
 
@@ -34,6 +35,7 @@ export const Sun = ({ onReady }) => {
     mesh.visible = _dir.y > SUN_HIDE_Y && !lookbookPassesOff().has('sun');
     mesh.position.copy(camera.position).addScaledVector(_dir, away);
     mesh.material.color.copy(f.sunColor);
+    if (!material) mesh.material.color.multiplyScalar(1 - 0.9 * Math.max(skyWeather.deck, skyWeather.storm)); // it stands in front of the clouds here
   });
   return (
     <mesh ref={ref} frustumCulled={false}>
