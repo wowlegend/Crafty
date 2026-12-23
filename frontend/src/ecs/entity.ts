@@ -82,6 +82,8 @@ interface Body extends Marks {
   /** A parry has stopped it where it stands (powers, Stillness); a shade has its eye (Decoy); when it last leapt for its master (Point); it was raised, and until when (Rise). */
   stillUntil?: number;
   lureUntil?: number;
+  /** Where that shade stands, at its eye. */
+  lure?: Point;
   leaptAt?: number;
   riseFor?: number;
   /** It was a blade that sent it up, and nothing of the void is in it. */

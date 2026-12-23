@@ -11,9 +11,13 @@ export const TURN_AT = 0.6;
 /** `vx`, `vz`: how it moves, metres a second. */
 export interface Prey extends Point { id: number; vx?: number; vz?: number }
 
+/** The prey a monster has while a shade of a player holds its eye (powers/runes/many.ts, Decoy): what it strikes there hurts nobody. */
+export const SHADE = -1;
+
 /** `players` holds at least one. */
-export function pickPrey<P extends Prey>(mob: Point & { prey?: number; isAggro?: boolean }, players: readonly P[]): P {
-  let nearest = players[0], held: P | null = null;
+export function pickPrey(mob: Point & { prey?: number; isAggro?: boolean; lure?: Point | null }, players: readonly Prey[]): Prey {
+  if (mob.lure) return { id: SHADE, x: mob.lure.x, y: mob.lure.y, z: mob.lure.z };
+  let nearest = players[0], held: Prey | null = null;
   if (players.length === 1) return players[0];
   let nearestSq = Infinity, heldSq = Infinity;
   for (const p of players) {

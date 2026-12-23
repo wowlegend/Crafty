@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { think } from './mobBrain.ts';
 import { KINDS } from './mobMoves.ts';
+import { SHADE } from './mobPrey.ts';
 import { buildMobPayload, applyMobUpdate } from './mobStateSync.ts';
 import { MOB_TYPES } from './mobTypes.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
@@ -54,6 +55,15 @@ describe('every kind fights', () => {
     expect(landed.length, 'it never struck').toBeGreaterThan(1);
     expect(landed.length, 'it never let up').toBeLessThan(12);
     expect(Math.min(...waits)).toBeGreaterThanOrEqual(0.25);
+  });
+
+  it('a shade with its eye is what it goes for and strikes, and then the player again', () => {
+    const until = 100_000 + 5000;
+    const m = mob('zombie', 3, 0, { lureUntil: until, lure: { x: 6, y: 1.65, z: 0 } });
+    const blows = fight([m], { seconds: 14 }).filter((b) => b.type === 'melee');
+    const then = (b) => 100_000 + b.t * 1000 <= until;
+    expect(new Set(blows.filter(then).map((b) => b.prey))).toEqual(new Set([SHADE]));
+    expect(new Set(blows.filter((b) => !then(b)).map((b) => b.prey))).toEqual(new Set([0]));
   });
 
   it('a player who walks backward in the fighting stance is still caught, by every one that hunts', () => {
