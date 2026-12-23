@@ -308,7 +308,7 @@ export function burst(e: Mob, w: World, way: Way, by: By = 'player', how: 'break
     w.show('burst:void', e, { size: n, by });
     w.fling(e, way, by, n);
   }
-  if (holds(e.crackedUntil, now)) { e.crackedUntil = 0; e.pressed = (e.pressed ?? 0) + 1e6; }
+  if (holds(e.crackedUntil, now)) { e.crackedUntil = 0; e.pressed = (e.pressed ?? 0) + 1e6; e.pressedAt = now; }
   if (out.length) e.stateSize = 1;
   return out;
 }
