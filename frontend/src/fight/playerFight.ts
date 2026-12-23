@@ -156,6 +156,8 @@ export class PlayerFight {
   press(act: Act) { if (act === 'heavy') this.meant = false; this.want = { act, at: this.clock }; this.busy = this.fought = this.clock; }
   /** The button is still down long enough to mean it: the weapon goes back for a great one. */
   charge(on: boolean) { this.charging = on; }
+  /** No hand is at the controls: nothing that was held is held on to. */
+  forget() { this.guard(false); this.charging = this.meant = false; }
   /** The hand let go before the great blow was ready: a weapon drawn back still comes round. */
   letGo() { if (this.meant || this.me.move?.clip === 'charge') this.press('early'); this.meant = false; }
   /** The great blow is asked for by a button of its own: let go however early, it still swings. */
@@ -176,6 +178,7 @@ export class PlayerFight {
     if (!m) return;
     // A roll gets the hero out of whatever a blow did to them, off the ground too.
     me.reaction = null;
+    this.meant = false;
     begin(me, m, null);
     this.dodging = DODGE_MS;
     this.want = null;
@@ -192,6 +195,8 @@ export class PlayerFight {
     // What comes next finds them open.
     this.open = { until: this.clock + 1.1, move: 'counter', who: f };
   }
+  /** Knocked off their feet, and not up again: a roll is the quick way. */
+  get lies() { return this.me.reaction?.kind === 'knockdown'; }
   /** A parry or a slipped blow has left someone open: the next light blow is the great answer to it. */
   get opening() { return !!this.open && this.clock < this.open.until && !this.open.who.dead; }
   private open: { until: number; move: string; who: Fighter } | null = null;
@@ -254,10 +259,10 @@ export class PlayerFight {
       if (kit.moves.guardHit) begin(me, kit.moves.guardHit, null);
       this.shake.kick({ z: -0.05, pitch: 0.01 });
     } else {
-      if (l.answer === 'guardBroke') { through = 0.5; if (kit.moves.guardBreak) begin(me, kit.moves.guardBreak, null); }
+      if (l.answer === 'guardBroke') { through = 0.5; if (kit.moves.guardBreak) { begin(me, kit.moves.guardBreak, null); me.reaction = { kind: 'stagger', ms: 0, for: kit.moves.guardBreak.end }; } }
       this.shake.hurt(inView(me.yaw, dir), force);
       this.want = null;
-      this.charging = false;
+      this.charging = this.meant = false;
     }
     return through;
   }
@@ -314,7 +319,7 @@ export class PlayerFight {
     // The controller moves a dodge itself.
     if (!dodge) { out.x = me.x - x0; out.z = me.z - z0; }
     out.walk = me.held > 0 ? 0 : m && !dodge ? (m.clip === 'charge' ? 0.45 : m.live.length && me.ms < m.out ? 0.18 : 0.6) : me.guard.up ? 0.5 : 1;
-    if (me.reaction) out.walk = Math.min(out.walk, 0.4);
+    if (me.reaction) out.walk = Math.min(out.walk, this.lies ? 0 : 0.4);
     for (const { f, e } of this.foes.values()) this.spend(e, f);
     this.wears = me.guard.up && !m ? 'guard' : null;
     return out;
@@ -417,6 +422,7 @@ export class PlayerFight {
       if (!harm || f.dead || Math.abs(f.y - me.y) > 1.8 || Math.hypot(f.x - me.x, f.z - me.z) - f.shape[0].r > far) continue;
       if (Math.abs(wrap(Math.atan2(f.x - me.x, f.z - me.z) - this.look)) < (this.behind ? 1.4 : 1) && this.reaches(e)) return true;
     }
+    for (const { f } of this.greats) if (this.near.includes(f) && Math.hypot(f.x - me.x, f.z - me.z) - f.shape[0].r <= far && Math.abs(wrap(Math.atan2(f.x - me.x, f.z - me.z) - this.look)) < (this.behind ? 1.4 : 1)) return true;
     return false;
   }
 
@@ -487,7 +493,7 @@ export class PlayerFight {
       e.felled = { dir: { ...l.blow.dir }, away: { x: dx / d, y: 0, z: dz / d }, at: { ...l.blow.at }, force: l.blow.force };
     }
     // The great ones take whoever they meet off their feet.
-    this.spend(e, foe, l.blow.force >= 5 ? 0.75 : move.blow.least === 'knockdown' ? 0.55 : 0);
+    this.spend(e, foe, l.blow.force >= 5 ? 0.75 : move.blow.least === 'knockdown' ? 0.55 : 0, true);
     this.shake.land(inView(by.yaw, l.blow.dir), l.answer === 'killed' ? Math.min(5, l.blow.force + 1) : l.blow.force);
     this.busy = this.clock;
   };
@@ -523,13 +529,14 @@ export class PlayerFight {
   /** No wall stands between the hero and this one. */
   private reaches(e: Mob) { return this.books?.reaches?.(e, this.me) ?? true; }
 
-  /** Hands what a blow drove a monster back by to the game's own slide, against its walls and floors. */
-  private spend(e: Mob, f: Fighter, toss = 0) {
+  /** Hands what drove a monster back to the game's own slide, against its walls and floors. `blow`: it was one, and is told to whoever runs it. */
+  private spend(e: Mob, f: Fighter, toss = 0, blow = false) {
     const { x, z } = f.slide, far = Math.hypot(x, z);
     if (far < 0.02) return;
     f.slide.x = f.slide.z = 0;
-    if (e.remote) return; // its owner moves it
+    if (e.remote && !blow) return; // its owner moves it
     slideMob(e, x, z, far, worldNow(), toss);
+    if (e.slide && far > 0.9) e.slide.hard = true;
   }
 }
 

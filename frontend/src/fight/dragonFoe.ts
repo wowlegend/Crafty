@@ -1,7 +1,7 @@
 // dragonFoe.ts: the Shadow Dragon as one who can be fought blade to body: its limbs as rods, where its bones have them now, and the give a
 // blow puts on it. A hero reaches its legs, its belly and, when it bites, its jaws; the limb nearest to them is the one they face.
 import type { Object3D } from 'three';
-import { bossCombat } from '../game/bossCombat.ts';
+import { BOSS_TARGET_ID, bossCombat } from '../game/bossCombat.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { Bend } from './bend.ts';
 import type { Capsule } from './contact.ts';
@@ -47,7 +47,7 @@ const loose = (r: number, part: Capsule['part']): Loose => ({ a: [0, 0, 0], b: [
 
 class DragonFoe implements Great {
   readonly bend = new Bend(3.4);
-  readonly f = makeFighter('dragon', 1, { mass: 7, material: 'chitin' });
+  readonly f = makeFighter(BOSS_TARGET_ID, 1, { mass: 7, material: 'chitin' });
   heldUntil = 0;
   hurt: Great['hurt'] = null;
   private bones: Map<string, Object3D> | null = null;
@@ -136,7 +136,7 @@ class DragonFoe implements Great {
     const { bend, from } = this;
     if (bend.still) return;
     bend.step(dt, real);
-    for (const b of [bones.hips, bones.spine, bones.chest, bones.neck, bones.head]) if (b) from.set(b, { x: b.quaternion.x, y: b.quaternion.y, z: b.quaternion.z, w: b.quaternion.w });
+    for (const b of [bones.hips, bones.spine, bones.chest, bones.neck, bones.head, bones.arm_L, bones.arm_R]) if (b) from.set(b, { x: b.quaternion.x, y: b.quaternion.y, z: b.quaternion.z, w: b.quaternion.w });
     bend.lay(bones, 1, false);
   }
   lift() {

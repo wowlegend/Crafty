@@ -52,6 +52,15 @@ describe('a great blow of a monster', () => {
     f.dodge(1, 0);
     expect(f.me.reaction).toBeNull();
   });
+  it('held on a guard breaks it, and nobody falls who stood', () => {
+    const e = brute(), { f, run } = fighter();
+    f.guard(true); run(0.5);
+    expect(f.receive(9, 'melee', { x: 0, y: 1, z: 2 }, `mob:${e.id}`, 100)).toBe(0.5);
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) { run(0.05); seen.add(f.me.move?.clip ?? ''); }
+    expect(seen).toContain('guardBreak');
+    expect(seen).not.toContain('rise');
+  });
   it('is no more than a sting where the move is a quick one', () => {
     const e = husk(1.5, { act: 'swing' } as Partial<Mob>), { f } = fighter();
     f.receive(6, 'melee', { x: 0, y: 1, z: 1.5 }, `mob:${e.id}`, 100);

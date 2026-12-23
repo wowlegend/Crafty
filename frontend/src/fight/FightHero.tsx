@@ -13,6 +13,7 @@ import { registerTestHook } from '../devtest/testBridge.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { damageBy } from '../arms/bladeBooks.ts';
 import type { Stance } from '../arms/strike.ts';
+import { getWeaponBaseDamage } from '../game/equipment.ts';
 import { weaponMoves, type Moves } from '../game/weapons.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { rideNow } from '../pets/ride.ts';
@@ -110,9 +111,12 @@ function Traveller({ gltf, body, wallAt }: Props & { gltf: GLTF }) {
     slams.hear = (e, left, way) => {
       const h = bodySizeOf(e)[1], at = { x: e.position.x + way.x * 0.4, y: e.position.y - 0.55 + h * 0.6, z: e.position.z + way.z * 0.4 };
       thud({ at, weight: Math.min(2.6, 0.7 + left * 0.7), wall: { x: -way.x, y: 0, z: -way.z }, loud: true });
-      if (!(e.health > 0) || e.remote) return;
-      e.staggerUntil = Math.max(e.staggerUntil ?? 0, worldNow() + 1100);
-      GameMethods.damageMob?.(e.id, Math.max(1, Math.round(e.maxHealth * Math.min(0.14, 0.05 + left * 0.05))), 'physical', 'player-blade', false);
+      const wnow = worldNow(), st = useGameStore.getState();
+      if (!(e.health > 0) || e.remote || wnow - (e.slammedAt ?? -1e9) < 900) return;
+      e.slammedAt = wnow;
+      // As much as a good cut of the weapon in hand, and never much of a small one's life: a boss is no weaker for the wall behind it.
+      GameMethods.damageMob?.(e.id, Math.max(1, Math.round(Math.min(e.maxHealth * 0.14, getWeaponBaseDamage(st.equipment?.weapon, st.weaponTemper) * Math.min(1.6, 0.5 + left * 0.4)))), 'physical', 'player-blade', false);
+      e.staggerUntil = Math.max(e.staggerUntil ?? 0, wnow + 1100);
     };
     return () => { slams.hear = null; };
   }, []);
