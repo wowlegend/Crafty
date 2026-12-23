@@ -17,7 +17,7 @@ import { HUD } from './HUD';
 import { useInputManager } from './InputManager';
 import { setActive, getInput } from './input/inputState';
 import { useActiveInput } from './input/useActiveInput';
-import TouchControls from './ui/TouchControls';
+import TouchSlot from './ui/TouchSlot.jsx';
 import { openTalents } from './ui/touchTray';
 import { isTouchDevice } from './input/touchDevice';
 import { GameScene } from './ui/lazyScene.js';
@@ -339,7 +339,7 @@ function GameApp({ experienceSystem }) {
 
       {/* Phase 0c (F9): touch gets the Talents and Feats flags and the Talents opener as props — the locked ring sector
           opens Talents (nothing else on touch can), and tap-to-play stays off it while it is open. */}
-      <TouchControls isWorldBuilt={isWorldBuilt} talentsOpen={showSpellUpgrades} otherPanelOpen={showAchievements}
+      <TouchSlot isWorldBuilt={isWorldBuilt} talentsOpen={showSpellUpgrades} otherPanelOpen={showAchievements}
         onOpenTalents={() => openTalents(useGameStore.getState(), { setShowSpellUpgrades, setShowAchievements })} />
 
       {/* MenuSystem's setIsPointerLocked prop is wired to setActive — the OPTIMISTIC
