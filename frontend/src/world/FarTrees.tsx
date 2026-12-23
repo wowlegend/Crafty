@@ -19,8 +19,8 @@ const pictureSize = (reach: number) => (reach >= 600 ? 128 : reach >= 380 ? 96 :
 /** The grown level the pictures are taken of: near enough whole, a quarter of the leaves. */
 const SAT_FOR = 1;
 
-/** The tiles within `reach` metres of (x, z), nearest first; `d` is the distance to the tile's middle. */
 type TileAt = [tx: number, tz: number, d: number];
+/** The tiles within `reach` metres of (x, z), nearest first; `d` is the distance to the tile's middle. */
 function tilesRound(x: number, z: number, reach: number) {
   const out: TileAt[] = [], half = TREE_TILE / 2, far = reach + half * Math.SQRT2;
   for (let tz = Math.floor((z - reach) / TREE_TILE); tz * TREE_TILE <= z + reach; tz++) {

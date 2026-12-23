@@ -106,9 +106,9 @@ export function makeFarMaterial(maskTex: THREE.Texture, maskOrigin: THREE.Vector
   return mat;
 }
 
+type FarView = ComponentType<{ renderDistance: number }>;
 // What draws the far land under WebGPU (world/FarLand.jsx), which render/webgpuRenderer.js installs before the Canvas
 // mounts; null under WebGL, which draws the rings of this file.
-type FarView = ComponentType<{ renderDistance: number }>;
 let FarLand: FarView | null = null;
 export function setFarLandComponent(Component: FarView | null) {
   FarLand = Component;

@@ -18,8 +18,8 @@ import { LOADED_MASK_SIZE, buildLoadedMask, loadedChunkSet, loadedChunksVersion,
 import { skyFrameRef } from '../render/mood.js';
 import { FarTrees } from './FarTrees.tsx';
 
-/** By tier: the grid's stride in cells, and how far single trees stand (all of them, then a thinned share), metres. */
 type Tier = 'low' | 'med' | 'high';
+/** By tier: the grid's stride in cells, and how far single trees stand (all of them, then a thinned share), metres. */
 export const FAR_TIERS: Readonly<Record<Tier, { step: number; trees: readonly [all: number, thinned: number] }>> = {
   low: { step: 2, trees: [200, 420] },
   med: { step: 2, trees: [420, 1100] },

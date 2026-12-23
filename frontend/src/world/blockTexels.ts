@@ -7,10 +7,10 @@
 // This module loads with the title, so it imports no three.
 import bakedUrl from './blockTexelsUrl.ts';
 
+export type Bytes = Uint8Array<ArrayBuffer>;
 // A texel is predicted from its left, upper and upper-left neighbours (JPEG-LS's median predictor) and only the miss is
 // kept, with red and blue read as their difference from green: smooth paint leaves small numbers, which deflate packs a
 // third tighter than the texels themselves. One plane a channel, one tile a layer; alpha is a flag a layer.
-export type Bytes = Uint8Array<ArrayBuffer>;
 const at = (d: Bytes, i: number, ch: number) => (ch === 1 ? d[i + 1] : (d[i + ch] - d[i + 1]) & 255);
 function predict(left: number, up: number, corner: number) {
   if (corner >= Math.max(left, up)) return Math.min(left, up);

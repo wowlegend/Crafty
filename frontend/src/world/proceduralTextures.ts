@@ -70,13 +70,13 @@ const VARIANT_PARTS: Readonly<Record<FaceVariant, { lip?: BlockName; body: Block
   wood_side: { body: 'wood' },
 };
 
+type Tiling = 'periodic' | 'lip' | 'framed' | 'unused';
 /**
  * How a layer must tile: 'periodic' wraps seamlessly in both axes (a face merged over many blocks repeats it);
  * 'lip' wraps along u only, since every block of a stacked wall shows its own lip; 'framed' has a one-tone border
  * (glass, the wood end grain, the lantern); 'unused' is never sampled (air; water, whose surface the ocean owns).
  * Any block not named here is periodic, so a new block needs a line here only when it is framed or unsampled.
  */
-type Tiling = 'periodic' | 'lip' | 'framed' | 'unused';
 const BLOCK_TILING: Readonly<Partial<Record<BlockName, Tiling>>> = { water: 'unused', wood: 'framed', glass: 'framed', lantern: 'framed' };
 /** @internal Exported for the tests that enumerate it. */
 export const LAYER_TILING: readonly Tiling[] = [
