@@ -29,6 +29,9 @@ export const CLOUD_TIERS = Object.freeze({
   low: { size: [1024, 224], steps: 32, frames: 128 },
 });
 
+/** The frames a picture wanted at once is spread over, so that no one frame is long. */
+const HURRY = 6;
+
 /** Metres along a ray of slope `dy` from height `from` to the curved shell at height `to`. */
 const shellAt = (dy, from, to) => {
   const slope = dy.mul(SKY_RADIUS);
@@ -208,7 +211,9 @@ export class CloudMap {
   constructor() {
     this.tier = null;
     this.shots = [makeShot(), makeShot(), makeShot()];
-    this.next = 2; // the picture being drawn; next+1 the older finished one, next+2 the newer
+    this.next = 2; // the picture being drawn
+    this.oldAt = this.newAt = null; // the two finished ones it is shown from
+    this.hurry = this.whole = false;
     this.column = 0;
     this.fresh = true;
     this.blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
@@ -236,6 +241,9 @@ export class CloudMap {
     this.material = material;
     this.u = u;
     this.quad = new QuadMesh(material);
+    this.older.value = this.newer.value = this.blank;
+    this.whole = this.newAt !== null; // a tier step mid-game draws its first picture in one frame, so the sky never empties
+    this.oldAt = this.newAt = null;
     this.fresh = true;
   }
 
@@ -273,36 +281,30 @@ export class CloudMap {
     renderer.autoClear = autoClear;
   }
 
-  /** One frame. `state` is the sky as the driver resolved it; `jump` asks for a whole picture now (the hour was set, not
-   *  passed; the player was carried off). */
-  update(renderer, state, jump = false) {
+  /**
+   * One frame. `state` is the sky as the driver resolved it. `jump` says it has changed at once (the hour was set, not
+   * passed; the player was carried off): a new picture is then drawn in a few frames and takes over whole. `now` draws it
+   * all in this one.
+   */
+  update(renderer, state, jump = false, now = false) {
     drawCloudField(renderer);
     const [width] = this.tier.size;
-    if (this.fresh || jump) {
-      this.open(state);
-      this.march(renderer, 0, width);
-      const only = this.next;
-      this.oldAt = only;
-      this.newAt = only;
-      this.next = (only + 1) % 3;
-      this.fresh = false;
+    if (this.fresh || jump) { this.hurry = true; this.column = 0; this.fresh = false; }
+    if (this.column === 0) this.open(state);
+    const to = now || this.whole ? width : Math.min(width, this.column + Math.ceil(width / (this.hurry ? HURRY : this.tier.frames)));
+    this.march(renderer, this.column, to);
+    this.column = to;
+    if (to === width) {
+      this.oldAt = this.hurry ? this.next : this.newAt;
+      this.newAt = this.next;
+      this.next = [0, 1, 2].find((i) => i !== this.oldAt && i !== this.newAt);
+      this.hurry = this.whole = false;
       this.column = 0;
-    } else {
-      if (this.column === 0) this.open(state);
-      const step = Math.ceil(width / this.tier.frames);
-      const to = Math.min(width, this.column + step);
-      this.march(renderer, this.column, to);
-      this.column = to;
-      if (to === width) {
-        this.oldAt = this.newAt;
-        this.newAt = this.next;
-        this.next = [0, 1, 2].find((i) => i !== this.oldAt && i !== this.newAt);
-        this.column = 0;
-      }
     }
+    if (this.newAt === null) return; // the first picture is not finished: no clouds yet
     this.older.value = this.targets[this.oldAt].texture;
     this.newer.value = this.targets[this.newAt].texture;
-    this.fade.value = this.column / width;
+    this.fade.value = this.hurry ? 1 : this.column / width;
     this.eyeY.value = state.eye.y;
     for (const [at, slide] of [[this.oldAt, this.slideOld], [this.newAt, this.slideNew]]) {
       const s = this.shots[at];

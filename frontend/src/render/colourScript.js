@@ -94,7 +94,7 @@ const AUTHORED = {
     ambient: { color: '#C4C6CC', intensity: 0.26 },
     hemi: { sky: '#9DB8D6', ground: '#B49670', intensity: 0.80 },
     fog: { color: '#CFE3EC', density: 0.00045 },
-    sky: { top: '#2A64C8', mid: '#5A9AE0', horizon: '#CFE6F2' },
+    sky: { top: '#3C6CCB', mid: '#5F9DE2', horizon: '#CFE6F2' },
     glow: { color: '#FFF0D8', strength: 0.20 },
     grade: { saturation: 0.12, brightness: 0.04, contrast: 0.06 },
     stars: 0, motes: 0, exposure: 1.0,

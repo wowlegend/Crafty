@@ -16,7 +16,7 @@ export const WEATHER = Object.freeze({
   rain: { storm: 0.6, cover: 0.18, deck: 1, anvil: 0, cirrus: 0, rain: 0.55, fog: 0.12, rainbow: 0, lightning: 0 },
   storm: { storm: 0.9, cover: 0.3, deck: 0.75, anvil: 1, cirrus: 0, rain: 1, fog: 0.1, rainbow: 0, lightning: 1 },
   fog: { storm: 0.1, cover: -0.35, deck: 0, anvil: 0, cirrus: 0.5, rain: 0, fog: 1, rainbow: 0, lightning: 0 },
-  clearing: { storm: 0.08, cover: -0.08, deck: 0, anvil: 0.4, cirrus: 0.7, rain: 0.04, fog: 0.04, rainbow: 1, lightning: 0 },
+  clearing: { storm: 0.08, cover: -0.08, deck: 0, anvil: 0, cirrus: 0.7, rain: 0.04, fog: 0.04, rainbow: 1, lightning: 0 },
 });
 export const WEATHER_FIELDS = Object.freeze(Object.keys(WEATHER.fair));
 

@@ -84,7 +84,7 @@ function rain(count) {
   m.vertexNode = project(p);
   const x = uv().x.sub(0.5).mul(2);
   const y = uv().y;
-  m.colorNode = vec4(mix(u.air, vec3(0.86, 0.93, 1), 0.4).mul(1.12), float(1).sub(x.mul(x)).mul(smoothstep(0, 0.25, y)).mul(float(1).sub(smoothstep(0.7, 1, y))).mul(vA).mul(0.55));
+  m.colorNode = vec4(mix(u.air, vec3(0.86, 0.93, 1), 0.4).mul(1.12), float(1).sub(x.mul(x)).mul(smoothstep(0, 0.25, y)).mul(float(1).sub(smoothstep(0.7, 1, y))).mul(vA).mul(0.45));
   return { mesh: mesh(quads('rain', count), m), count, amount, wants: () => skyWeather.rain, floor: 0.35 };
 }
 
@@ -204,7 +204,7 @@ const leaves = (count) => drifters('leaves', count, {
 const embers = (count) => drifters('embers', count, {
   box: [40, 22, 40], size: [0.05, 0.07], drop: -1.1, drift: 0.5, sway: [0.9, 1.4], params: { blending: THREE.AdditiveBlending }, ground: 'any',
   wants: (s) => s.lair,
-  paint: (q, a, s) => vec4(mix(vec3(2.6, 0.42, 0.06), vec3(3, 1, 0.16), s.x).mul(sin(u.time.mul(s.y.mul(5).add(3)).add(s.x.mul(40))).mul(0.4).add(0.7)), soft(q, 3).mul(a)),
+  paint: (q, a, s) => vec4(mix(vec3(1.5, 0.22, 0.03), vec3(1.9, 0.62, 0.08), s.x).mul(sin(u.time.mul(s.y.mul(5).add(3)).add(s.x.mul(40))).mul(0.4).add(0.7)), soft(q, 3).mul(a)),
 });
 
 // ---- birds ----

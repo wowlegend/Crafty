@@ -120,7 +120,7 @@ export function createSkyDomeNodeMaterial() {
     col.assign(mix(u.horizonColor, col, smoothstep(-0.012, 0.012, h)));
 
     // The sun: a wide warmth, a halo, and the disc.
-    const glare = u.halo.mul(pow(s, 5).mul(0.2).add(pow(s, 28).mul(0.38)).add(pow(s, 260).mul(0.7))).toVar();
+    const glare = u.halo.mul(pow(s, 5).mul(0.2).add(pow(s, 28).mul(0.5)).add(pow(s, 260).mul(0.7))).toVar();
     col.addAssign(glare);
     const disc = smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s).mul(smoothstep(-0.012, 0.004, h));
     col.assign(mix(col, u.sunFace, disc));

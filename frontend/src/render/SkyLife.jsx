@@ -37,7 +37,9 @@ export function SkyLife() {
     const sky = skyFrameRef.current;
     driver.update({
       renderer: gl, eye: camera.position, sky, mood: moodRef.current, cycle: cap ? captureCycle(st) : liveCycle(t),
-      day: Number.isFinite(st.gameTime) ? Math.floor(st.gameTime / CYCLE_UNITS) : 0, uniforms: skyUniforms, tier: st.qualityTier, delta, moving: !cap,
+      day: Number.isFinite(st.gameTime) ? Math.floor(st.gameTime / CYCLE_UNITS) : 0, uniforms: skyUniforms, delta, moving: !cap,
+      // three's WebGL 2 stand-in is a browser with no GPU for WebGPU, often none at all: the smallest pictures.
+      tier: gl.backend?.isWebGPUBackend === false ? 'low' : st.qualityTier,
     });
     air.group.visible = !cap && !st.captureStudio;
     if (!air.group.visible) return;

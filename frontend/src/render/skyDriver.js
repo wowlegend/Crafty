@@ -50,7 +50,7 @@ export class SkyDriver {
       || Math.abs(boss - (this.lastBoss ?? boss)) > 0.2;
     this.lastCycle = cycle; this.lastEye.copy(eye); this.lastLeap = w.leaps; this.lastBoss = boss;
     cloudMap.setTier(tier);
-    cloudMap.update(renderer, st, jump);
+    cloudMap.update(renderer, st, jump, !moving);
 
     // The colours.
     const grey = Math.min(1, Math.max(w.deck * 0.85, w.storm));
