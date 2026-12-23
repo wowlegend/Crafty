@@ -179,7 +179,7 @@ def twig(card, sp, *, length, sides=4, per=5, spread=0.95, droop=0.0, fold=0.55,
         for shrink in (1, 0.82, 0.66):
             e = at + L * shrink * np.array([np.cos(a), np.sin(a)])
             if inside(*e):
-                card.leaf(sp, at[0], at[1], a, L * shrink, wide=wide, roll=r.normal(0, fold), light=0.62 + 0.5 * i / n + r.normal(0, 0.1), warm=r.normal(0, 0.16) + 0.12 * i / n)
+                card.leaf(sp, at[0], at[1], a, L * shrink, wide=wide, roll=r.normal(0, fold), light=max(0.3, 0.55 + 0.6 * i / n + r.normal(0, 0.2)), warm=r.normal(0, 0.2) + 0.15 * i / n)
                 break
 
 
@@ -322,14 +322,14 @@ def main():
     spray = with_(11, bough, sp('norwaySpruceShoot'), sp('whiteSpruceShoot'))
     frond = Card(9); frond.leaf(sp('queenFrond'), BIG / 2, 0, np.pi / 2, BIG * 0.985, roll=0, wide=0.98)
     layers = {
-        'broad': leafy(1, 'oak', length=0.17, sides=4, per=4),
-        'broad2': leafy(2, 'beech', length=0.135, sides=5, per=5),
-        'birch': leafy(3, 'birch', length=0.105, sides=5, per=6, droop=0.3),
-        'maple': leafy(4, 'norMaple', length=0.19, sides=4, per=3, fold=0.45),
-        'maple2': leafy(5, 'maple', length=0.18, sides=4, per=3, fold=0.45),
+        'broad': leafy(1, 'oak', length=0.125, sides=5, per=5),
+        'broad2': leafy(2, 'beech', length=0.1, sides=6, per=6),
+        'birch': leafy(3, 'birch', length=0.085, sides=6, per=7, droop=0.3),
+        'maple': leafy(4, 'norMaple', length=0.14, sides=5, per=4, fold=0.45),
+        'maple2': leafy(5, 'maple', length=0.135, sides=5, per=4, fold=0.45),
         'spray': spray.done(),
         'snow': snow(spray).done(),
-        'jungle': leafy(8, 'sweetChestnut', length=0.25, sides=4, per=3),
+        'jungle': leafy(8, 'sweetChestnut', length=0.19, sides=5, per=4),
         'frond': frond.done(),
         'willow': with_(10, strands, sp('willow'), n=6, length=0.15, step=36, spread=0.4).done(),
         'vine': with_(12, strands, sp('deltoid'), n=4, length=0.13, step=60, spread=0.9, wander=70, short=0.6).done(),

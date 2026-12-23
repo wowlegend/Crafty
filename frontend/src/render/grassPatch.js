@@ -13,7 +13,7 @@ export const LEVELS = Object.freeze([
 ]);
 
 /** How fast the blades thin with distance: a little faster than they shrink on screen, each widening for the rest. */
-export const THIN = 1.8;
+export const THIN = 1.68;
 /** The share of a patch's blades standing `d` metres away: all of them inside `near`, then as the blades' size on screen falls. */
 export function bladeShare(d, near) {
   return d <= near ? 1 : Math.pow(near / d, THIN);

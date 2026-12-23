@@ -215,10 +215,10 @@ class Tree {
         // The twig bows as it goes, and its two sides fall away from its rib.
         const p = add(add(add(foot, c.stem, h * v), right, u * h * half), add([0, -1, 0], c.face, -0.35), h * (c.bow * v * v + 0.1 * half * 2));
         const nb = norm([(p[0] - c.b.c[0]) / c.b.r[0] ** 2, (p[1] - c.b.c[1]) / c.b.r[1] ** 2, (p[2] - c.b.c[2]) / c.b.r[2] ** 2]);
-        const n3 = norm(add(mix3(nb, norm(sub(p, heart)), bendTo), c.face, 0.3));
+        const n3 = norm(add(mix3(nb, norm(sub(p, heart)), bendTo), c.face, 0.14));
         const lit = clamp01(0.5 + 0.5 * n3[1]) * smooth(0.45, 1, c.k), ao = clamp01(sky * (0.86 + 0.14 * v));
         let col = mix3(deep, body, smooth(0.02, 0.4, ao));
-        col = mix3(col, tip, clamp01(lit * lit * smooth(0.35, 0.9, ao) * 0.62 + c.hue * 0.4 + 0.12 * v));
+        col = mix3(col, tip, clamp01(lit * lit * smooth(0.35, 0.9, ao) * 0.62 + c.hue * 0.22 + 0.12 * v));
         this.m.vert(p, n3, 0.5 + u * half * across, v * across, col, ao, [this.bend(p[1]), swing * (0.35 + 0.65 * c.k), 0.15 + 0.85 * v, (c.b.phase + c.phase * 0.12) % 1], c.layer, 1, through * lerp(0.45, 1, sky));
       }
       for (let i = 0; i + 1 < rows.length; i++) { const o = first + i * 2; this.m.i.push(o, o + 1, o + 3, o, o + 3, o + 2); }
