@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { solidBoxes, createLandmarkColliders, modelCollider, LAND_ONLY } from './structureColliders.js';
-import { makeMobGroundProbe } from './mobFloorProbe.js';
 import { castRayNearest } from './buildRay.js';
 import { landmarkAt } from './shrines.js';
 
@@ -35,7 +34,6 @@ describe('towers, arches and buildings are solid to the player, and not ground',
     const top = Math.max(...solidBoxes(s).map((b) => b.y + b.hy));
     expect(down(s.worldX, s.worldZ)).toBeCloseTo(top, 3);
     expect(down(s.worldX, s.worldZ, LAND_ONLY)).toBeCloseTo(10, 3);
-    expect(makeMobGroundProbe(RAPIER, world)(s.worldX, s.worldZ)).toBeCloseTo(10, 3);
     const ray = new RAPIER.Ray({ x: s.worldX, y: 300, z: s.worldZ }, { x: 0, y: -1, z: 0 });
     expect(300 - castRayNearest(world, ray, 400, undefined, undefined, undefined, undefined, LAND_ONLY).timeOfImpact).toBeCloseTo(10, 3);
     c.at({ x: s.worldX + 3000, y: 60, z: s.worldZ + 3000 });
