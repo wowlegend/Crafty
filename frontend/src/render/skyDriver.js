@@ -3,7 +3,7 @@ import { cloudMap } from './cloudMapNode.js';
 import { advanceClouds, cloudLive } from './cloudShape.js';
 import { sampleSkyPalette } from './skyPalette.js';
 import { solarPhase } from './colourScript.js';
-import { skyWeather } from './skyWeather.js';
+import { skyWeather, strikeNow } from './skyWeather.js';
 import { LAIR_SITE } from '../world/heightAt.js';
 
 // What the sky does each frame, under the WebGPU renderer: it moves the clouds, gives the dome its colours for the hour
@@ -47,7 +47,7 @@ export class SkyDriver {
     st.sun.fromArray(moonlit ? sky.moonDir : sky.sunDir);
 
     const turned = this.lastCycle === null ? 1 : Math.abs(cycle - this.lastCycle);
-    const jump = Math.min(turned, 1 - turned) > 0.004 || this.lastEye.distanceTo(eye) > 400 || this.lastHeld !== w.held
+    const jump = Math.min(turned, 1 - turned) > 0.02 || this.lastEye.distanceTo(eye) > 400 || this.lastHeld !== w.held
       || Math.abs(boss - (this.lastBoss ?? boss)) > 0.2;
     this.lastCycle = cycle; this.lastEye.copy(eye); this.lastHeld = w.held; this.lastBoss = boss;
     cloudMap.setTier(tier);
@@ -71,6 +71,13 @@ export class SkyDriver {
     u.moonPhase.value = MOON_AGE[day % MOON_AGE.length];
     u.aurora.value = w.cold * (1 - smooth(-0.5, -0.2, s)) * (1 - grey) * (day % 3 === 0 ? 1 : 0.35) * (1 - boss);
     u.rainbow.value = w.rainbow * smooth(0.03, 0.2, s) * (1 - boss) * 0.5;
+    // Lightning lights the cloud it came from.
+    const k = strikeNow;
+    const reach = Math.hypot(k.x - eye.x, k.z - eye.z) || 1;
+    _v.set((k.x - eye.x) / reach, 0.4, (k.z - eye.z) / reach).normalize();
+    u.strike.value.set(_v.x, _v.y, _v.z, k.flash);
+    _v.set(k.sheet.x, k.sheet.y, k.sheet.z).normalize();
+    u.sheet.value.set(_v.x, _v.y, _v.z, k.sheet.flash);
     this.shoot(u, delta, moving && s < -0.2);
   }
 
@@ -96,6 +103,7 @@ export class SkyDriver {
   }
 }
 
+const _v = new THREE.Vector3();
 const WHITE = new THREE.Color(1, 1, 1);
 /** The moon's age by the day, as the angle its light comes round from: the first nights near full, then a crescent. */
 const MOON_AGE = Object.freeze([0.35, 0.1, -0.35, -0.8, -1.35, -1.9, 1.95, 1.4, 0.85]);

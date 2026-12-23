@@ -14,6 +14,10 @@ export const skyWeather = {
   held: null,
 };
 
+/** The lightning of this moment (render/LightningDriver.jsx): where the last stroke came down, how bright it still is, and
+ *  whether it was a bolt to the ground or only a flash inside far cloud (`sheet`). A new `id` is a new stroke. */
+export const strikeNow = { id: 0, bolt: false, x: 0, z: 0, ground: 0, dist: 0, flash: 0, sheet: { x: 0, y: 0.1, z: 1, flash: 0 } };
+
 /** Hold one kind of weather (game/weather.js WEATHER) until told otherwise; null hands it back to the plan. */
 export function holdWeather(kind) {
   if (kind !== null && !WEATHER[kind]) throw new TypeError(`weather: one of ${Object.keys(WEATHER).join(', ')} or null, got ${JSON.stringify(kind)}`);
@@ -21,11 +25,14 @@ export function holdWeather(kind) {
 }
 
 const _plan = {};
+let _held = null;
 const toward = (a, b, k) => a + (b - a) * k;
 
 /** One frame. `country` is { cold, dry } where the player stands, each 0 or 1; `snap` lands on it all at once. */
 export function advanceWeather({ gameTime, seed, delta, country, snap = false }) {
   const w = skyWeather;
+  snap ||= w.held !== _held; // a kind asked for by name is there at once
+  _held = w.held;
   const plan = w.held ? Object.assign(_plan, WEATHER[w.held], { kind: w.held }) : weatherAt(gameTime, seed, _plan);
   const k = snap ? 1 : Math.min(1, delta / 4);
   w.cold = toward(w.cold, country.cold, k);

@@ -78,3 +78,12 @@ export function weatherAt(gameTime, seed = 0, out = {}) {
   out.kind = kind;
   return out;
 }
+
+const SNOW_SURFACE = 5;
+const SAND_SURFACE = 4;
+/** What a front brings where the ground is `surfaceBlock` (world/climate.js surfaceBlockAt): 'snow' in the cold, 'rain' on
+ *  temperate land, 'none' in the dry, where it is the sand that blows. */
+export function fallsOn(surfaceBlock) {
+  if (surfaceBlock === SNOW_SURFACE) return 'snow';
+  return surfaceBlock === SAND_SURFACE ? 'none' : 'rain';
+}

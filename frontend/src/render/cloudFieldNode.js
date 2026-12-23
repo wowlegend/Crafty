@@ -1,5 +1,5 @@
 import {
-  Fn, Loop, uniform, texture, vec2, vec3, vec4, float, floor, fract, mod, mix, max, min, dot, smoothstep,
+  Fn, Loop, uniform, texture, vec2, vec3, vec4, float, floor, fract, mix, max, min, dot, smoothstep,
   uv, normalize, select, abs, length, distance, cameraPosition,
 } from 'three/tsl';
 import * as THREE from 'three';
@@ -11,6 +11,8 @@ import { CLOUD_BASE, FIELD_PERIOD, cloudLive } from './cloudShape.js';
 // (cloudMapNode.js) marches them for the sky, and `cloudShadowNode` reads the same two for the shadows on the land, so a
 // shadow lies under the cloud that casts it.
 
+/** The floored remainder: WGSL's own keeps the sign of a negative number, which would break the repeat at its edge. */
+const wrap = (v, b) => v.sub(floor(v.div(b)).mul(b));
 const hash33 = Fn(([p]) => {
   const a = fract(p.mul(vec3(0.1031, 0.103, 0.0973))).toVar();
   a.addAssign(dot(a, a.yxz.add(33.33)));
@@ -31,7 +33,7 @@ const domes = Fn(([p, f]) => {
   const best = float(1).toVar();
   Loop(27, ({ i: n }) => {
     const o = vec3(float(n.mod(3)), float(n.div(3).mod(3)), float(n.div(9))).sub(1);
-    const h = hash33(mod(i.add(o), f).add(f.mul(7.3)));
+    const h = hash33(wrap(i.add(o), f).add(f.mul(7.3)));
     const d = o.add(h).sub(w);
     best.assign(min(best, dot(d, d)));
   });
@@ -64,7 +66,7 @@ const blobs = Fn(([p, f, seed, reach, lo, hi, keep]) => {
   const best = float(-1).toVar();
   Loop(25, ({ i: n }) => {
     const o = vec2(float(n.mod(5)), float(n.div(5))).sub(2);
-    const cell = mod(i.add(o), f);
+    const cell = wrap(i.add(o), f);
     const h = hash33(vec3(cell, seed));
     const g = hash33(vec3(cell, seed.add(17)));
     // Clouds gather: a slow swell over the field thins one stretch of sky and crowds another.
@@ -85,7 +87,7 @@ const soft = Fn(([p, f]) => {
   const i = floor(q);
   const w = q.sub(i);
   const e = w.mul(w).mul(w).mul(w.mul(w.mul(6).sub(15)).add(10));
-  const at = (x, y) => hash33(vec3(mod(i.add(vec2(x, y)), f), f.x.mul(3.7).add(f.y))).x;
+  const at = (x, y) => hash33(vec3(wrap(i.add(vec2(x, y)), f), f.x.mul(3.7).add(f.y))).x;
   return mix(mix(at(0, 0), at(1, 0), e.x), mix(at(0, 1), at(1, 1), e.x), e.y);
 });
 
@@ -156,7 +158,7 @@ export function billowNode(p) {
   const q = fract(p);
   const z = q.z.mul(N);
   const z0 = floor(z);
-  const tile = vec2(mod(z0, ACROSS), floor(z0.div(ACROSS)));
+  const tile = vec2(wrap(z0, float(ACROSS)), floor(z0.div(ACROSS)));
   const at = tile.mul(TILE).add(1).add(q.xy.mul(N)).div(SIZE);
   const t = texture(billows.target.texture, at).level(0);
   return mix(t.xz, t.yw, z.sub(z0));
