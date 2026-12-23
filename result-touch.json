@@ -1,0 +1,127 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 4.985399999999965,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/title-touch.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe"
+   },
+   "game": 35.442,
+   "real": 6.725899999999965,
+   "did": {
+    "steps": 1074,
+    "swings": 23,
+    "casts": 13,
+    "dodges": 7,
+    "roars": 2,
+    "jumps": 5,
+    "metres": 146
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-fight-touch.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 69,
+    "at": "11",
+    "left": 16
+   },
+   "game": 4.092,
+   "real": 1.4475,
+   "did": {
+    "steps": 124,
+    "metres": 46
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/first-errand-touch.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "armour:Wooden Shield",
+    "weapon": "Wood Axe"
+   },
+   "game": 10.659,
+   "real": 2.451,
+   "did": {
+    "steps": 323,
+    "metres": 55
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/mine-and-forge-touch.jpg"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 6,
+    "lit": 4,
+    "blows": 1,
+    "grown": 3,
+    "greats": 3,
+    "burst": 1
+   },
+   "game": 181.071,
+   "real": 24.940600000000035,
+   "did": {
+    "steps": 5487,
+    "casts": 6,
+    "metres": 37
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/powers-touch.jpg"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 20,
+    "steps": 66,
+    "health": 0
+   },
+   "game": 30.36,
+   "real": 7.1854000000000235,
+   "did": {
+    "steps": 920,
+    "swings": 3,
+    "roars": 1,
+    "jumps": 19,
+    "falls": 1,
+    "metres": 99
+   },
+   "said": [
+    "39s fell: {\"at\":[-20.7,49.4,-6.3],\"health\":\"0/255\",\"alive\":false,\"level\":5,\"coins\":166,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[\"duskhound 6.5 m\",\"duskhound 7.1 m\",\"spider 9.9 m\",\"skeleton 11.2 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/watchtower-touch.jpg",
+   "first": "walking to the watchtower's floor (-9, 12) took over 25 s | {\"at\":[-9,58.6,9.9],\"health\":\"118/255\",\"alive\":true,\"level\":5,\"coins\":170,\"day\":false,\"night\":1,\"story\":{\"index\":2,\"accepted\":false,\"done\":false},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
