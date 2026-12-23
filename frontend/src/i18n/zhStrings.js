@@ -13,7 +13,7 @@ export const ZH_STRINGS = {
   'notice.panelLoadFailed': '面板加载失败。请检查网络；如果游戏刚刚更新，请刷新页面。',
   'notice.dragonLoadFailed': '巨龙加载失败，正在重试……',
   'notice.dragonLoadGaveUp': '巨龙加载失败。请刷新页面（尤其是游戏刚刚更新的时候），或者离开巢穴再回来重试。它的生命值会保留。',
-  'notice.dusk': '黄昏将至，做好准备。火焰积满即可唤醒你的心{how}。',
+  'notice.dusk': '黄昏将至。火焰积满即可唤醒你的心{how}。',
   'notice.keyHint': '（{key}）',
   'notice.siege.first': '第 {n} 夜。坚守到黎明！',
   'notice.siege.harder': '第 {n} 夜。怪物攻势更猛了。',
