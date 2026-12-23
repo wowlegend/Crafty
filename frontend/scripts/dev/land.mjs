@@ -55,8 +55,9 @@ function mine() {
   const pr = open().find((p) => p.head.ref === branch);
   if (!pr) throw new Error(`no open PR has head ${branch}: open one first`);
   git('fetch', '--quiet', 'origin', 'main', branch);
-  if (git('rev-parse', 'HEAD') !== pr.head.sha) throw new Error('HEAD is not what the PR has on GitHub: push first');
-  return pr;
+  // The branch as git has it: the API can lag a push by some seconds.
+  if (git('rev-parse', 'HEAD') !== git('rev-parse', `origin/${branch}`)) throw new Error('HEAD is not what the PR has on GitHub: push first');
+  return { ...pr, head: { ...pr.head, sha: git('rev-parse', 'HEAD') } };
 }
 
 /** Merge main into this branch, the registry row by row. Throws on a real conflict. */
