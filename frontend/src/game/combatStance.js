@@ -257,7 +257,7 @@ export function stanceStep(state, mobs, player, nowMs, dtS) {
     if (d > ENGAGE_RADIUS_M) continue;
     const r = reachOf(m.type);
     if (Math.abs(m.position.y - py) > r.dy) continue;
-    if (d > r.strike + MELEE_MARGIN_M && nowMs - a.at >= STALL_MS) continue;
+    if (d > Math.max(r.strike, m.missionReach || 0) + MELEE_MARGIN_M && nowMs - a.at >= STALL_MS) continue;
     if (d < nearD) { nearD = d; nearId = m.id; nearX = mx; nearZ = mz; }
     if (m.id === state.threatId) { curD = d; curX = mx; curZ = mz; }
   }
