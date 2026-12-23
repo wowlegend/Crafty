@@ -83,6 +83,8 @@ export interface Messages {
    *  where it comes from, ms its fire burns, ms between burns, how high it flies, what a burn costs. */
   hazard: { k: HazardKind; p: Triple; r?: number; w?: number; d?: number; o: number | null; f: Triple | null; l?: number; i?: number; h?: number; b?: number };
   bound: { id: number };
+  /** A player's hand is to carry it, so give it to them: `b` whose, when the leader passes it on. */
+  take: { id: number; b?: PlayerId };
 }
 
 export type Kind = keyof Messages;
