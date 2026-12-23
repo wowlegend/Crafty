@@ -124,6 +124,10 @@ describe('in the water', () => {
       expect([down, fightLook.out, picture.y < EYE + 1.6 - 0.25]).toEqual([down, 1, true]);
     }
   });
+  it('and one with their back to rock is not looked down on from the air', () => {
+    playerFight.doing = 'swim';
+    for (let i = 0; i < 90; i++) { see(DT, { feet: false, room: rock({ face: EYE + 0.9, back: 1.5 }) }); expect(picture.y).toBeLessThan(EYE + 0.9); }
+  });
 });
 
 it('what the hero looks at is asked of their own eye, in a frame and between two', () => {
