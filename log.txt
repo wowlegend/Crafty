@@ -1,0 +1,21 @@
+ok   title (0 s played in 10 s) {} {"steps":15}
+ok   first fight (40 s played in 24 s) {"weapon":"Hunting Spear"} {"steps":1200,"swings":9,"casts":14,"dodges":1,"roars":2,"jumps":18,"metres":121}
+ok   first errand (3 s played in 1 s) {"level":4,"coins":86,"at":"14","left":16} {"steps":104,"metres":36}
+ok   mine and forge (10 s played in 3 s) {"stone":15,"bought":"armour:Wooden Shield","weapon":"Hunting Spear"} {"steps":291,"metres":59}
+ok   watchtower (7 s played in 2 s) {"metres":28,"steps":62,"health":235} {"steps":200,"metres":57}
+ok   first night (366 s played in 66 s) {"night":1,"level":5,"flameLow":1,"lit":true} {"steps":11093,"swings":14,"casts":16,"heavies":1,"jumps":1,"metres":412}
+ok   save and reload (20 s played in 16 s) {"moved":0} {}
+ok   death (3 s played in 1 s) {"fellAt":[9,7],"roseAt":[2,2],"coinsLost":0,"mobs":20} {"steps":104,"falls":1,"metres":3}
+       18s fell: {"at":[8.8,52.9,6.9],"health":"0/255","alive":false,"level":5,"coins":164,"day":true,"night":1,"story":{"index":3,"accepted":false,"done":false},"missionHere":null,"foes":[],"panel":[]}
+ok   shrine (70 s played in 17 s) {"metres":113,"level":6} {"steps":2123,"casts":5,"metres":267}
+ok   bell (105 s played in 33 s) {"walked":144,"level":7,"picks":20,"falls":1} {"steps":3188,"swings":14,"casts":3,"dodges":1,"jumps":3,"metres":347}
+       127s walked 144 m to the bell
+ok   mirror (37 s played in 13 s) {"walked":170,"level":7,"falls":1} {"steps":1126,"swings":3,"casts":2,"jumps":1,"metres":311}
+       248s walked 170 m to the mirror
+ok   pup (107 s played in 29 s) {"metres":375,"rode":317,"rodeFor":17} {"steps":3245,"swings":3,"casts":1,"jumps":16,"metres":937}
+ok   tower (106 s played in 38 s) {"walked":400,"level":9,"falls":1} {"steps":3197,"swings":11,"casts":1,"jumps":3,"metres":613}
+       436s walked 400 m to the tower
+ok   captain (320 s played in 71 s) {"night":3,"level":9,"flameLow":1,"lit":true} {"steps":9703,"swings":6,"casts":14,"roars":1,"jumps":6,"metres":785}
+ok   dragon (128 s played in 49 s) {"tries":1,"level":9,"weapon":"Hunting Spear"} {"steps":3866,"swings":44,"casts":12,"dodges":2,"heavies":1,"roars":1,"jumps":7,"metres":1172}
+
+robot (keys): 15 of 15 legs, 22 min of play in 6.2 min
