@@ -1,0 +1,157 @@
+/**
+ * What stands in the world: monsters, the player's squad, the hub's people, and what a kill drops. A field a monster may carry
+ * is named here, with the clock it runs on: `now` is performance.now, `world` is worldNow (game/worldClock.js), which stops
+ * with the game.
+ */
+import type { Vector3 } from 'three';
+import type { Flat, Triple } from '../types/place.ts';
+
+export type EntityId = number | string;
+
+/** What a mission marks its monsters with; the mark crosses to a friend's browser (net/mobSync.js). */
+type Marks = { [mark: `quest${string}` | `mission${string}`]: string | number | boolean | undefined };
+
+export interface Mob extends Marks {
+  id: EntityId;
+  /** A key of MOB_TYPES (game/mobTypes.js), a hybrid's id, or 'villager'. */
+  type: string;
+  /** Its feet. */
+  position: Vector3;
+  rotation: number;
+  color: string;
+  health: number;
+  maxHealth: number;
+  speed: number;
+  damage: number;
+  passive: boolean;
+  isAggro: boolean;
+  isMoving: boolean;
+  targetX: number;
+  targetZ: number;
+  moveTimer: number;
+  lastAttackTime: number;
+  /** Last struck, now. */
+  lastHit: number;
+  /** A shove it has yet to take: game/captureRest.js moves it a set distance per unit and clears it. */
+  knockback: Triple | null;
+
+  // Which list it is on: one of these three, never two (ecs/world.ts)
+  isMob?: boolean;
+  isAlly?: boolean;
+  isCompanion?: boolean;
+
+  // How it looks
+  /** The rank of an elite (game/eliteRanks), or none. */
+  elite?: string | null;
+  legMode?: string;
+  /** The type whose body it is drawn with, where that is not its own. */
+  baseType?: string;
+  bodySize?: readonly number[];
+  headSize?: readonly number[];
+  /** Drawn at its exact place this frame, not eased to it. */
+  snapSync?: boolean;
+  /** Its death's dissolve ends then, now; it is dead from the kill on and leaves the world after. */
+  dyingUntil?: number;
+
+  // A fight
+  hitDirection?: Vector3;
+  /** Its blow lands then, world: the tell before it can be dodged. */
+  windupUntil?: number;
+  /** It neither moves nor strikes until then, world. */
+  staggerUntil?: number;
+  /** Held in Everfrost's ice until then, world (game/frost.js). */
+  frozenUntil?: number;
+  /** Its ice broke with it inside: the shards are the body. */
+  inPieces?: boolean;
+  spellSlowMult?: number;
+  spellSlowUntil?: number;
+  zoneSlowMult?: number;
+  isCoverSeeking?: boolean;
+  chargeReadyAt?: number;
+  wanderRoll?: number;
+
+  // The night: where the siege sends it, and what the Hearth's light does to it
+  /** Placed by the wild, not by a wave or a mission. */
+  natural?: boolean;
+  siegeRole?: string;
+  siegeWave?: number;
+  /** The shrine whose relighting it is here to stop. */
+  holdKey?: string;
+  marchX?: number;
+  marchZ?: number;
+  routed?: boolean;
+  routUntil?: number;
+  routFrom?: Flat;
+  calmed?: boolean;
+
+  // The hub's people
+  isNPC?: boolean;
+  /** Keeps its post: no AI, no knockback. */
+  isStatic?: boolean;
+  role?: string;
+  npcName?: string;
+  glyph?: string;
+  facing?: number;
+  homeX?: number;
+  homeZ?: number;
+  /** The player stands near enough to be greeted. */
+  met?: boolean;
+
+  // The player's squad
+  hybridId?: string;
+  creatureWins?: number;
+  lastAllyAttack?: number;
+  skillReadyAt?: number;
+  toldAttack?: number;
+  /** A friend's ally struck: shown once here. */
+  swung?: boolean;
+
+  // Friends' worlds: another browser runs it, and this one shows it
+  remote?: boolean;
+  /** The friend who struck it last. */
+  hitBy?: number;
+
+  // A mission's guardian
+  mission?: string;
+  warden?: boolean;
+  /** Nothing gets through until the mission's own way cracks it. */
+  crusted?: boolean;
+  crustBackAt?: number;
+  bareUntil?: number;
+  keeper?: boolean;
+  stampAt?: number;
+  warnAt?: number;
+  waveAt?: number;
+  waveX?: number;
+  waveZ?: number;
+  clangAt?: number;
+}
+
+export type LootDrop = {
+  id: EntityId;
+  isLootDrop: true;
+  item: string;
+  xp: number;
+  position: Vector3;
+  velocity: Vector3;
+  /** Where it comes to rest. */
+  spawnY: number;
+  spawnTime: number;
+  age: number;
+  magnetized?: boolean;
+};
+
+export type XpOrb = {
+  id: EntityId;
+  isXPOrb: true;
+  amount: number;
+  position: Vector3;
+  velocity: Vector3;
+  spawnTime?: number;
+  spawnY?: number;
+  age: number;
+  magnetized?: boolean;
+};
+
+/** Any of them, as the world holds it: a query says which fields it can count on. */
+export interface Entity extends Partial<Mob>, Partial<Omit<LootDrop, keyof Mob>>, Partial<Omit<XpOrb, keyof Mob | keyof LootDrop>> {}

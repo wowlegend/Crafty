@@ -25,7 +25,8 @@ const KEYS = [
   'panel.showStats', 'panel.gearHint', 'panel.footer.gear', 'panel.footer.spells', 'panel.footer.build', 'panel.footer.settings', 'panel.footer.journal',
   'talent.voidhand_grasp.desc', 'talent.wildheart_roar.desc', 'talent.soulbind_snare.desc', 'talent.elemancer_imbue.desc',
   'guide.wildheart.1', 'guide.voidhand.1', 'guide.voidhand.2', 'guide.soulbind.2', 'guide.soulbind.3', 'guide.elemancer.1', 'guide.elemancer.2',
-  'notice.hearthLends', 'notice.lightHearth', 'notice.hearthDoused', 'notice.power.glider', 'notice.power.hook', 'notice.holdLeft', 'notice.holdFell', 'spine.takeHint',
+  'notice.hearthLends', 'notice.hearthDoused', 'notice.power.glider', 'notice.power.hook', 'notice.holdLeft', 'notice.holdFell', 'spine.takeHint',
+  'kite.word.fly', 'kite.word.again',
 ];
 mergeStrings(NIGHT_STRINGS);
 /** A keyboard key, a mouse button or a hover, in either language. */

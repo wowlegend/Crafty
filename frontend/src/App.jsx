@@ -13,14 +13,13 @@ import { useBossSystem } from './world/bossSystem';
 import { useSurvivalMode } from './world/survivalSystem';
 import { useEmberAccrual } from './world/accrualHooks';
 
-import { HUD } from './HUD';
 import { useInputManager } from './InputManager';
 import { setActive, getInput } from './input/inputState';
 import { useActiveInput } from './input/useActiveInput';
 import TouchSlot from './ui/TouchSlot.jsx';
 import { openTalents } from './ui/touchTray';
 import { isTouchDevice } from './input/touchDevice';
-import { GameScene } from './ui/lazyScene.js';
+import { GameScene, HUD } from './ui/lazyScene.js';
 import { MenuSystem } from './MenuSystem';
 import { Waking } from './ui/title/Waking.jsx';
 import { MotionProvider } from './ui/MotionProvider.jsx';
@@ -39,7 +38,6 @@ import { sessionStore } from './game/worldSwitch.js';
 import { useDayNightClock } from './game/useDayNightClock';
 import { shouldOpenPauseOnUnlock } from './ui/panelState.js';
 import { requestGameLock, notePress } from './input/pointerLock.js';
-import { COOP } from './net/coopFlag.js';
 import { leadsWorld } from './net/role.js';
 
 // The DEV debug overlay is a lazy import a production build drops: a static one kept its module-load WebGL probe in production, which built and
@@ -48,7 +46,7 @@ const DebugOverlay = import.meta.env.DEV
   ? lazy(() => import('./ui/DebugOverlay').then((m) => ({ default: m.DebugOverlay })))
   : () => null;
 
-const CoopLayer = COOP ? lazy(() => import('./net/ui/CoopLayer.jsx').then((m) => ({ default: m.CoopLayer }))) : null;
+const CoopLayer = lazy(() => import('./net/ui/CoopLayer.jsx').then((m) => ({ default: m.CoopLayer })));
 
 loadTouchStrings(isTouchDevice());
 
@@ -94,6 +92,7 @@ const COLD_HEARTH_AT_BOOT = readPrologueEligible();
 if (COLD_HEARTH_AT_BOOT) useGameStore.setState({ hearthLit: false });
 
 function GameApp({ experienceSystem }) {
+  const withFriends = useGameStore((s) => s.withFriends);
   const gameState = useGameStore(useShallow(selectHudState));
   // Capture-only HUD suppression (character-studio shots). Default false in gameplay.
   const hudHidden = useGameStore(s => s.hudHidden);
@@ -128,7 +127,8 @@ function GameApp({ experienceSystem }) {
             // S10: name the CAMPAIGN goal once (after the loop toast) so a new player knows the point. The
             // compass already shows the SHRINE + BLIGHT HEART markers this references. Capture-safe (inside
             // the !isCaptureMode + localStorage-once guard).
-            setTimeout(() => {
+            // The first fight says it instead, once it is over (night/firstFight.js).
+            if (!cold) setTimeout(() => {
               const add2 = useGameStore.getState().addNotification;
               if (add2) add2(ONBOARDING_TIPS[1].text, ONBOARDING_TIPS[1].type);
             }, 8600);
@@ -326,7 +326,7 @@ function GameApp({ experienceSystem }) {
       {!isWorldBuilt && gameState.gameStarted && <Waking />}
 
       {!hudHidden && (
-        <HUD
+        <Suspense fallback={null}><HUD
           isPointerLocked={isPointerLocked}
           isWorldBuilt={isWorldBuilt}
           gameState={gameState}
@@ -335,7 +335,7 @@ function GameApp({ experienceSystem }) {
           questSystem={questSystem}
           treasureChests={treasureChests}
           bossSystem={bossSystem}
-        />
+        /></Suspense>
       )}
 
       {/* Phase 0c (F9): touch gets the Talents and Feats flags and the Talents opener as props — the locked ring sector
@@ -360,7 +360,7 @@ function GameApp({ experienceSystem }) {
         questSystem={questSystem}
       />
 
-      {CoopLayer && !hudHidden && <Suspense fallback={null}><CoopLayer /></Suspense>}
+      {withFriends && !hudHidden && <Suspense fallback={null}><CoopLayer /></Suspense>}
 
       {import.meta.env.DEV && !hudHidden && (<Suspense fallback={null}><DebugOverlay isWorldBuilt={isWorldBuilt} /></Suspense>)}
 

@@ -1,8 +1,10 @@
 name: coop (two real browsers)
 
 # Two players in one world over a real WebRTC link (tests/e2e/coop.spec.js), for a change that could break it: once on a
-# real GPU, with pictures of the two together, and once with the link made slow and lossy. The cloud sessions have no
-# browser, so the pictures go to refs/coop/<head sha>: `git fetch origin refs/coop/<sha>`.
+# real GPU, with pictures of the two together, and once with the link made slow and lossy. The full suite plays the spec
+# after every landing on a real GPU, so a change to the rest of the game does not start this, and the pictures are taken only
+# on a pull request with the label `look`: the account has five Macs. The cloud sessions have no browser, so the pictures
+# go to refs/coop/<head sha>: `git fetch origin refs/coop/<sha>`.
 on:
   pull_request:
     branches: [main]
@@ -10,34 +12,26 @@ on:
       - 'frontend/src/net/**'
       - 'frontend/api/**'
       - 'frontend/tests/e2e/coop.spec.js'
-      - 'frontend/src/workers/ai.worker.js'
-      - 'frontend/src/systems/**'
-      - 'frontend/src/game/worldBoot.js'
-      - 'frontend/src/startGame.jsx'
       - '.github/workflows/coop.yml'
   workflow_dispatch:
 
 permissions:
   contents: write # the pictures, outside refs/heads
 
-concurrency:
-  group: coop-${{ github.ref }}
-  cancel-in-progress: true
-
 defaults:
   run:
     working-directory: frontend
 
 jobs:
-  # By hand: the live site, from two machines on two networks.
+  # The live site, from two machines on two networks: by hand, or at a push to a pull request with the label `live`.
   live:
     name: live site · ${{ matrix.side }}
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'live')
     strategy:
       fail-fast: false
-      matrix: { include: [{ side: host, os: macos-26 }, { side: join, os: ubuntu-24.04 }] }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+      matrix: { side: [host, join] }
+    runs-on: macos-26 # GitHub's Linux and Windows machines let no one in without a relay: seen five times, asked 73 times, heard nothing
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -55,7 +49,8 @@ jobs:
 
   together:
     name: two players · real GPU
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'look')
+    concurrency: { group: mac-other, queue: max } # look.yml says why
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -84,6 +79,7 @@ jobs:
   far-apart:
     name: two players · slow and lossy link
     if: github.event_name == 'pull_request'
+    concurrency: { group: 'coop-far-apart-${{ github.ref }}', cancel-in-progress: true }
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

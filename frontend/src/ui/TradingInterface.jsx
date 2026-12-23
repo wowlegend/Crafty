@@ -7,6 +7,8 @@ import { useGameSounds } from '../SoundManager';
 import { Panel, Button, Icon, Toast, Modal } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
 import { sellable } from '../game/merchant.js';
+import { spares } from '../game/crates.js';
+import './crates/armsStrings.js';
 
 // The villager merchant sells consumables for coins and buys the night's drops (game/merchant.js); mined blocks buy
 // nothing here.
@@ -16,6 +18,8 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
     coins: state.coins,
     inventory: state.inventory,
     sellToMerchant: state.sellToMerchant,
+    sellSpareWeapon: state.sellSpareWeapon,
+    gift: state.crates.gift,
     spendCoins: state.spendCoins,
     addToInventory: state.addToInventory,
   })));
@@ -42,7 +46,19 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
     playPickup();
     setTradeMessage(t('merchant.sold', { item: row.item, price: row.price }));
   };
+  const sellSpareOne = (row) => {
+    if (!gameState.sellSpareWeapon(row.name)) return;
+    playPickup();
+    setTradeMessage(t('merchant.sold', { item: row.name, price: row.price }));
+  };
+  const seeCrates = () => {
+    const s = useGameStore.getState();
+    s.setShowTradingInterface(false);
+    s.setSelectedVillager(null);
+    s.setShowCrates(true);
+  };
   const toSell = sellable(gameState);
+  const toSpare = spares(gameState);
 
   const trades = [
     { cost: 12, get: 1, getItem: 'Health Potion' },
@@ -96,6 +112,13 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
               </m.div>
             )}
 
+            <Panel variant="inset" className="flex items-center justify-between gap-3 p-3 mb-3" data-testid="merchant-crates">
+              <div className="flex items-center gap-3 min-w-0">
+                <Icon name="chest-closed" size={34} className="text-warn flex-none" />
+                <span className="text-sm text-text">{t(gameState.gift ? 'crate.bram' : 'crate.bramMore')}</span>
+              </div>
+              <Button size="sm" onClick={seeCrates} data-testid="merchant-see-crates">{t('crate.see')}</Button>
+            </Panel>
             {/* Trades Scroll Area */}
             <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
               {trades.map((trade, idx) => {
@@ -135,7 +158,13 @@ export const TradingInterface = React.memo(({ villager, onClose }) => {
 
             <div className="mt-4 space-y-2" data-testid="merchant-sell">
               <h3 className="font-display text-xs font-bold tracking-[2px] uppercase text-accent">{t('merchant.sell')}</h3>
-              {toSell.length === 0
+              {toSpare.map((row) => (
+                <Panel key={row.name} variant="inset" className="flex items-center justify-between p-3" data-testid={`merchant-spare-${row.name}`}>
+                  <span className="text-sm text-text">{t('merchant.sellRow', { item: row.name, have: row.have, price: row.price })}</span>
+                  <Button variant="secondary" size="sm" onClick={() => sellSpareOne(row)}>{t('merchant.sellOne')}</Button>
+                </Panel>
+              ))}
+              {toSell.length === 0 && toSpare.length === 0
                 ? <Panel variant="inset" text="text-text-muted" className="p-3 text-xs">{t('merchant.nothingToSell')}</Panel>
                 : toSell.map((row) => (
                   <Panel key={row.item} variant="inset" className="flex items-center justify-between p-3" data-testid={`merchant-sell-${row.item}`}>

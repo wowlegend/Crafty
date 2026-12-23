@@ -139,9 +139,13 @@ describe('B2a save-slot ownership — an autosave may not overwrite a world it n
 
     const after = buildSaveData(useGameStore.getState(), { position: { x: 0, y: 18, z: 0 } });
 
-    // save_name is a fresh timestamp on every serialize — the only field expected to differ.
+    // save_name is a fresh timestamp on every serialize.
     delete pristine.save_name;
     delete after.save_name;
+    // And its land, which is its own (world/worldMint.ts).
+    expect(after.game_state.worldSeed).not.toBe(pristine.game_state.worldSeed);
+    delete pristine.game_state.worldSeed;
+    delete after.game_state.worldSeed;
     expect(after).toEqual(pristine);
   });
 

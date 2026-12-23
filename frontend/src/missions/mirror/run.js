@@ -39,7 +39,6 @@ export function makeMirror(deps) {
   let beams = []; // [{ segments, held }] as last traced here
   let keeperAt = 0;
   let hurt = Infinity; // the health a keeper that left its dark comes back with
-  let quietFrom = null;
   let litSince = null; // when this browser's light first fell on the keeper, without a break
 
   function changedTo(before, after) {
@@ -102,9 +101,9 @@ export function makeMirror(deps) {
     else if (now() - litSince > KEEP.tearMs) { litSince = now(); request('missions.mirror.light'); }
   };
 
-  onAct('missions.mirror.light', () => {
-    const e = keeper();
-    if (!e) return;
+  onAct('missions.mirror.light', () => { const e = keeper(); if (e) tear(e); });
+  /** Light on the keeper: its dark comes off, for a while. */
+  function tear(e) {
     if (e.crusted) {
       e.crusted = false;
       e.staggerUntil = Math.max(e.staggerUntil || 0, now() + 1600);
@@ -112,7 +111,7 @@ export function makeMirror(deps) {
       getState().playSpatialSound?.('shadeTear', [e.position.x, e.position.y, e.position.z], 1, 40);
     }
     e.bareUntil = now() + KEEP.bareMs;
-  });
+  }
 
   /** The mirror a hand or a blow at `p` (local, eye height) reaches, by key, or null. `dir` limits it to what is ahead. */
   const mirrorBy = (p, reach, dir = null) => {
@@ -176,15 +175,14 @@ export function makeMirror(deps) {
       return { kind: 'mission', x: w.x, z: w.z, y: w.y };
     },
     mark() { const s = site(); return s && !record().done ? { x: s.x, z: s.z, key: 'compass.mirror', hideWithin: 14 } : null; },
+    /** A flash of the sunstone (missions/sunstone.ts) is light too. */
+    flashed(e) { if (e.mission !== id || !e.keeper) return false; tear(e); return true; },
     killed(e) { if (e?.mission === id && e.keeper) ask('keeper'); },
 
     tick() {
       if (!site() || !leadsWorld()) return;
       const s = getState(), r = record(), t = now();
-      if (!r.heard && s.missions?.bell?.done) {
-        quietFrom ??= t;
-        if (t - quietFrom > 25000) ask('heard');
-      }
+      kit.hearOfIt();
       const all = players().filter((p) => p.alive && near(p, 110));
       const e = keeper();
       if (!all.length) { if (e) kit.sweep(() => true); keeperAt = 0; hurt = Infinity; return; }
@@ -205,6 +203,6 @@ export function makeMirror(deps) {
       if (e && !e.crusted && t > e.bareUntil) e.crusted = true;
     },
     frame(_dt, _feet, look) { if (look) shine(look); },
-    reset() { quietFrom = null; keeperAt = 0; litSince = null; hurt = Infinity; beams = []; tracedFor = null; kit.reset(); },
+    reset() { keeperAt = 0; litSince = null; hurt = Infinity; beams = []; tracedFor = null; kit.reset(); },
   };
 }

@@ -8,11 +8,12 @@ import * as THREE from 'three';
 import { getItemRarity } from '../data/items.js';
 import { rarityBeam } from '../game/lootJuice.js';
 import { isCaptureMode } from '../devtest/captureMode';
+import { worldDelta } from '../game/worldClock.js';
 
 export const XPOrbRender = React.memo(({ entity }) => {
   const meshRef = useRef();
 
-  useFrame(() => {
+  useFrame((_, frameDelta) => {
     if (!meshRef.current) return;
     meshRef.current.position.copy(entity.position);
     // A DECLARED RESTING POSE under capture, not an accumulating one. Both siblings in this file are
@@ -24,8 +25,9 @@ export const XPOrbRender = React.memo(({ entity }) => {
       meshRef.current.rotation.set(0, 0, 0);
       return;
     }
-    meshRef.current.rotation.x += 0.02;
-    meshRef.current.rotation.y += 0.02;
+    const turn = 1.2 * worldDelta(frameDelta);
+    meshRef.current.rotation.x += turn;
+    meshRef.current.rotation.y += turn;
   });
 
   return (
@@ -52,6 +54,7 @@ export const LootDropRender = React.memo(({ entity }) => {
   // drop reads across the map.
   const beam = useMemo(() => rarityBeam(rarity), [rarity]);
   const color = beam.color;
+  const plain = rarity === 'common' || rarity === 'uncommon'; // what every fight leaves: a glint, and no light over it
 
   // M3-T3: the loot-drop glyph sprite painted a leading emoji from the (now
   // emoji-free) item name into a CanvasTexture. With item identity decoupled
@@ -60,7 +63,7 @@ export const LootDropRender = React.memo(({ entity }) => {
   // (SVG Icon glyphs can't render into a Three.js CanvasTexture without a new
   // texture pipeline — out of T3 scope).
 
-  useFrame((state) => {
+  useFrame((state, frameDelta) => {
     if (!meshRef.current) return;
     meshRef.current.position.copy(entity.position);
     // Capture-determinism (mirrors MobModel): in capture mode the bob/spin must hold
@@ -71,7 +74,7 @@ export const LootDropRender = React.memo(({ entity }) => {
     if (isCaptureMode()) {
       meshRef.current.rotation.y = 0;
     } else {
-      meshRef.current.rotation.y += 0.03;
+      meshRef.current.rotation.y += 1.8 * worldDelta(frameDelta);
     }
     meshRef.current.rotation.x = Math.sin(elapsed * 2) * 0.2;
 
@@ -85,7 +88,7 @@ export const LootDropRender = React.memo(({ entity }) => {
   return (
     <group>
       <mesh ref={meshRef} castShadow>
-        <octahedronGeometry args={[0.25, 0]} />
+        <octahedronGeometry args={[plain ? 0.14 : 0.22, 0]} />
         <meshStandardMaterial
           color={color}
           emissive={color}
@@ -97,7 +100,7 @@ export const LootDropRender = React.memo(({ entity }) => {
             toneMapped:false so the global Bloom blows it into a halo (the spellVfx outer-glow
             technique). Nested under the gem so it tracks its position; the up-close "it glows"
             tell that reads from any angle (the beam is the across-map tell). */}
-        <mesh>
+        <mesh visible={!plain}>
           <sphereGeometry args={[beam.auraRadius, 16, 16]} />
           <meshBasicMaterial
             color={color}
@@ -110,7 +113,7 @@ export const LootDropRender = React.memo(({ entity }) => {
         </mesh>
       </mesh>
 
-      <mesh ref={beamRef}>
+      <mesh ref={beamRef} visible={!plain}>
         <cylinderGeometry args={[0.08, 0.25, beam.height, 8, 1, true]} />
         <meshBasicMaterial
           color={color}
