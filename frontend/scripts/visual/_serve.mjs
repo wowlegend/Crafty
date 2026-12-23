@@ -131,7 +131,8 @@ export const PROBE_PORTS = Object.freeze({
   'run-scenarios.mjs': 4217,
   'media.mjs': 4218,
   'first-night.mjs': 4219,
-  'local-eyes.mjs': 4220
+  'local-eyes.mjs': 4220,
+  'travel-eyes.mjs': 4227
 });
 
 /** Resolve THIS probe's port from its own `import.meta.url`. Throws if the file is unregistered. */
