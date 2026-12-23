@@ -129,7 +129,7 @@ describe('the Lost Pup, start to finish', () => {
   });
 
   it('it asks for a name once, and follows', () => {
-    seconds(8); // the pup and its mother are looked at first (missions/shot.ts)
+    seconds(8); // the pup and its mother are looked at first (missions/shotFrames.ts)
     expect(S().showPupName).toBe(true);
     p.act(() => { S().setShowPupName(false); p.store.setState({ pup: { ...S().pup, name: 'Rex' } }); });
     p.act(() => { for (let i = 0; i < 60; i++) stepPet(1 / 60); });

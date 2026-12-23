@@ -15,7 +15,7 @@ import type { GameState } from '../../store/gameState.ts';
 import type { MissionDeps, MissionRun, Placed } from '../types.ts';
 import type { Flat } from '../../types/place.ts';
 import { missionPlan, siteYaw, toWorld } from '../sites.ts';
-import { film } from '../shot.ts';
+import { film } from '../shotFrames.ts';
 import { stepHeight } from './shards.ts';
 
 /** The stone: its radius and depth, the steps it stands on by how far out each ends, how tall one is. Metres. */

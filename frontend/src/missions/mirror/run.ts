@@ -13,7 +13,7 @@ import {
 import { aimFrom, traceBeam, type Beam, type Hall, type Holder, type Solid } from './beam.ts';
 import { AIR, UNTOUCHED, planCell } from '../blueprint.ts';
 import { missionKit } from '../kit.ts';
-import { UNVEIL_MS } from '../shot.ts';
+import { UNVEIL_MS } from '../shotFrames.ts';
 import { strength } from '../rematch.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.js';

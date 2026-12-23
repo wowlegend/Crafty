@@ -28,7 +28,7 @@ import { OCEAN_SURFACE, oceanLookUniforms, writeOceanLight, patchOceanFragment }
 // B8: surface world-Y sampler for the visibility gate (shares the terrain formula via climate.js).
 const sampleSurfaceY = (x: number, z: number) => surfaceBlockAt(x, z).surfaceY;
 
-// The sheet reaches out to the far field's near ring (world/farField.js FAR_OUTER), so a ship on open water never sees its
+// The sheet reaches out to the far field's near ring (world/farRings.ts FAR_OUTER), so a ship on open water never sees its
 // edge. Its cells are a metre wide under the eye and widen outward, and each wave is left out where they grow too wide for it.
 const REACH = 430;      // metres each way (re-centred under the camera each frame)
 const SEG = 176;        // cells per axis

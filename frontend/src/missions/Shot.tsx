@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
 import { t } from '../i18n/i18n.js';
 import { worldNow } from '../game/worldClock.js';
-import { cutAt, endShot, HOLD_MS } from './shot.ts';
+import { cutAt, endShot, HOLD_MS } from './shotFrames.ts';
 
 const PASSES = new Set(['Space', 'Enter', 'Escape']);
 

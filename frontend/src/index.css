@@ -17,7 +17,7 @@ code {
         monospace;
 }
 
-/* A filmed moment (missions/shot.ts): the picture alone, between two bars. */
+/* A filmed moment (missions/shotFrames.ts): the picture alone, between two bars. */
 html[data-shot] [data-app] > *:not(:first-child) { opacity: 0 !important; pointer-events: none !important; }
 html[data-shot] body::before, html[data-shot] body::after {
   content: ''; position: fixed; left: 0; right: 0; height: 9vh; background: #000; z-index: 90; pointer-events: none;

@@ -4,7 +4,7 @@ import { climateNoise, seedClimate, surfaceBlockAt } from '../world/climate.ts';
 import { landBeforeMissions } from '../world/heightAt.ts';
 import { plantChunk, type PlantedTree } from '../world/treePlanting.ts';
 import { vegRandom } from '../world/worldNoise.ts';
-import { isleSteps } from './farIsles.ts';
+import { isleSteps } from './farIsleShapes.ts';
 import { seaPlace } from './seaColumn.ts';
 import { ISLANDS } from './seaLand.ts';
 

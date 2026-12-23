@@ -5,7 +5,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import { TREE_KIND } from './treeKinds.ts';
-import { FAR_SHAPES } from './farTrees.ts';
+import { FAR_SHAPES } from './farTreeTiles.ts';
 import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.ts';
 import { ATLAS_SIDES, ATLAS_LIFTS, ATLAS_COLUMNS, ATLAS_KINDS, type TreeAtlas } from './farTreeAtlas.ts';
 import type { ChunkCut } from './farLandNodeMaterial.ts';

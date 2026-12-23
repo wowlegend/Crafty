@@ -9,7 +9,7 @@ import { HOME_RING } from '../../world/hubLayout.ts';
 import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { MissionDeps } from '../types.ts';
-import { film } from '../shot.ts';
+import { film } from '../shotFrames.ts';
 import { clearRound, type Mend } from './mend.ts';
 import { RING } from './arcs.ts';
 import { stepHeight } from './shards.ts';
