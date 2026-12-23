@@ -192,6 +192,7 @@ export const Player = ({ isWorldBuilt }) => {
   // S2-B1-M3: the transform state machine (charge + duration + cooldown) + roar edge-detection.
   const beastSMRef = useRef(makeTransformState());
   const prevRoarRef = useRef(false);
+  const roarAskedRef = useRef(0); // the verb clock's second a press on the full fire roars until; Infinity until the next frame has read it
   const voidhandSMRef = useRef(makeVoidhandState()); // S2-B2-M1: the VOIDHAND grab SM state
   const soulbindSMRef = useRef(makeSoulbindState()); // S2-B3-M4: the SOULBIND snare SM state
   const _lastCdMirror = useRef(0); // W3 M-HUD.2: throttle clock for the ability-bar cooldown mirror
@@ -454,11 +455,10 @@ export const Player = ({ isWorldBuilt }) => {
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
       velocityY.current = 0;
     };
-    // One press turns: the intent is held for as long as the change takes (game/beastTransform.js).
+    // One press turns: the roar is held for as long as the change takes (game/beastTransform.ts), by the frame loop's own clock.
     const roar = () => {
       if (useGameStore.getState().beastFormActive || useGameStore.getState().beastCharging) return false;
-      setIntent('roar', true);
-      setTimeout(() => setIntent('roar', false), ANTICIPATION_SEC * 1000 + 250);
+      roarAskedRef.current = Infinity;
       return true;
     };
     Object.assign(GameMethods, { loft, castPose, carry, roar });
@@ -812,7 +812,8 @@ export const Player = ({ isWorldBuilt }) => {
     // touch ring, which write the same intents, are told alike.
     let emberShort = false;
     {
-      const roar = input.roar;
+      if (roarAskedRef.current === Infinity) roarAskedRef.current = verbNow + ANTICIPATION_SEC + 0.25;
+      const roar = input.roar || verbNow < roarAskedRef.current;
       const roarEdge = roar && !prevRoarRef.current;
       prevRoarRef.current = roar;
       const st = useGameStore.getState();
