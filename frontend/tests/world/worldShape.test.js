@@ -4,7 +4,7 @@ import {
   computeHeight, HIGHLAND_THRESHOLD, HIGHLAND_AMP, wildness, wildRelief,
   HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_SITE, landBeforeMissions,
 } from '../../src/world/heightAt.js';
-import { missionSites } from '../../src/missions/sites.js';
+import { missionSites } from '../../src/missions/sites.ts';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { OCEAN_CONTINENT_THRESHOLD, oceanBlend, SEA_LEVEL } from '../../src/world/oceanProfile.js';
 import { HEARTH_Y } from '../../src/world/homeAnchor.js';

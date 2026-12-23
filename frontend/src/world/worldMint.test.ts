@@ -5,7 +5,7 @@ import { computeHeight, landBeforeMissions } from './heightAt.js';
 import { columnSurface } from './columnSurface.js';
 import { isSeaColumn } from './oceanProfile.js';
 import { blightHeartSite } from './blightHeart.js';
-import { missionSites } from '../missions/sites.js';
+import { missionSites } from '../missions/sites.ts';
 import { pupSite } from '../missions/pup/where.ts';
 import { seaAt } from '../sea/seaColumn.js';
 
