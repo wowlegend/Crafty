@@ -17,7 +17,7 @@ const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t
 export const DENSEST = 0.075;
 /** Trees keep this far apart, metres, trunk to trunk. */
 const ROOM = { great: 14, jungle: 4, acacia: 7, willow: 5 };
-const ROOM_MOST = 3;
+export const ROOM_MOST = 3;
 /** Rise over the four metres round a trunk that nothing grows on. */
 const STEEP = 3.4;
 
@@ -71,6 +71,13 @@ function woodOf(block, flora, surfaceY) {
   // Palms lean over a warm beach, just above the tide.
   if (block === SAND && surfaceY > SEA_LEVEL && surfaceY < BEACH_BAND_TOP + 2 && WARM.has(flora)) return WOODS.shore;
   return null;
+}
+
+/** The chance that a column roots a tree, before neighbours thin it: for a reader that wants a wood's density and not
+ *  its trees (world/farLevels.js). `block` is the column's top block, `flora` its biome's. */
+export function woodDensity(noise2D, block, flora, surfaceY, x, z) {
+  const wood = woodOf(block, flora, surfaceY);
+  return wood ? wood.density(woodland(noise2D, x, z)) : 0;
 }
 
 /** How far the ground climbs over the four metres round (x, z). */
@@ -168,7 +175,8 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt }) {
   return out;
 }
 
-function crowded(hash, x, z, h, room) {
+/** Whether a neighbour within `room` drew lower than `h`, and so stands instead. */
+export function crowded(hash, x, z, h, room) {
   for (let dz = -room; dz <= room; dz++) for (let dx = -room; dx <= room; dx++) {
     if ((dx || dz) && dx * dx + dz * dz <= room * room && hash(x + dx, z + dz, 1) < h) return true;
   }

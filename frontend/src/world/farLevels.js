@@ -5,11 +5,13 @@
 // (world/farLand.worker.js) fills and moves the maps; render/FarLand.jsx draws them. Pure.
 import * as THREE from 'three';
 import { computeHeight } from './heightAt.js';
-import { oceanGroundY, OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL } from './oceanProfile.js';
+import { oceanGroundY, OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL, BEACH_BAND_TOP } from './oceanProfile.js';
 import { wanderedLine, TREE_LINE, ROCK_LINE, SNOW_LINE } from './columnSurface.js';
 import { RIVER_WATER_STRENGTH, RIVER_BED_Y } from './heightAt.js';
 import { vegRandom } from './worldNoise.js';
-import { climateTable, CLIMATE_CHANNELS, TREE_ROLL } from './farPalette.js';
+import { climateTable, CLIMATE_CHANNELS } from './farPalette.js';
+import { pickBiome } from './biomeTable.js';
+import { woodDensity, crowded, DENSEST, ROOM_MOST } from './treePlanting.js';
 
 /** Texels a side of a map, and how many maps. */
 export const FAR_N = 384;
@@ -36,6 +38,7 @@ export function makeLevel(level) {
   const n = FAR_N * FAR_N;
   return {
     level, ox: NaN, oz: NaN,
+    wood: new Float32Array(n), // the chance a column here roots a tree; the worker's own, not sent
     h: new Float32Array(n), a: new Uint16Array(n * 4), b: new Uint8Array(n * 4), c: new Uint8Array(n * 4),
     d0: new Uint8Array(n * 4), d1: new Uint8Array(n * 4),
   };
@@ -49,11 +52,17 @@ const toSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.0
 const SRGB = new Uint8Array(4097).map((_, i) => byte(toSrgb(i / 4096)));
 const half = THREE.DataUtils.toHalfFloat;
 
+const SAND = 4;
+const ROOM = Math.PI * ROOM_MOST * ROOM_MOST;
+/** A crown's radius from above, metres: a broad tree's, a pine's. */
+const CROWN_R = 4.1, CONIFER_R = 2.3;
+
 let table = null;
 const climate = new Float32Array(CLIMATE_CHANNELS);
 
 /**
- * One column as the far land keeps it, into `out`: height, linear ground colour, snow, arid, bare, trees. A river
+ * One column as the far land keeps it, into `out`: height, linear ground colour, snow, arid, bare, the wood's density and
+ * how much of the ground its crowns cover. A river
  * narrower than the map's texels is widened to them, so it stays one line to the horizon.
  */
 export function farPoint(noise2D, x, z, cell, out) {
@@ -68,8 +77,16 @@ export function farPoint(noise2D, x, z, cell, out) {
   out.snow = Math.max(climate[3], cap);
   out.arid = climate[4];
   out.bare = smooth(-8, 8, h - wanderedLine(ROCK_LINE, n));
-  out.conifer = climate[6];
-  out.trees = climate[5] * (1 - smooth(-6, 6, h - wanderedLine(TREE_LINE, n))) * smooth(29.5, 31.5, h);
+  out.conifer = climate[5];
+  const y = h - 0.5, grows = 1 - smooth(-6, 6, h - wanderedLine(TREE_LINE, n));
+  out.wood = 0;
+  if (grows > 0 && y > SEA_LEVEL && cap < 1) {
+    const biome = pickBiome(cap > 0.5 ? 0 : temperature, moisture, continent);
+    out.wood = grows * woodDensity(noise2D, y < BEACH_BAND_TOP ? SAND : biome.surfaceBlock, biome.flora, Math.floor(y), x, z);
+  }
+  // Neighbours thin a dense wood to about one tree in ROOM_MOST metres' round; what is left spreads its crown.
+  const stand = (1 - Math.exp(-out.wood * ROOM)) / ROOM, crown = CROWN_R + (CONIFER_R - CROWN_R) * out.conifer;
+  out.trees = 1 - Math.exp(-stand * Math.PI * crown * crown);
   return out;
 }
 
@@ -94,7 +111,7 @@ function fillColumns(map, noise2D, i0, i1, j0, j1) {
     for (let i = i0; i < i1; i++) {
       const p = farPoint(noise2D, (map.ox + i) * cell, (map.oz + j) * cell, cell, point);
       const o = j * FAR_N + i, q = o * 4;
-      map.h[o] = p.h;
+      map.h[o] = p.h; map.wood[o] = p.wood;
       map.a[q + 2] = half(p.arid); map.a[q + 3] = half(p.bare);
       map.b[q] = SRGB[Math.round(clamp01(p.r) * 4096)]; map.b[q + 1] = SRGB[Math.round(clamp01(p.g) * 4096)]; map.b[q + 2] = SRGB[Math.round(clamp01(p.b) * 4096)];
       map.b[q + 3] = byte(p.trees);
@@ -119,34 +136,32 @@ function fillNormals(map, i0, i1, j0, j1) {
 
 /** Levels whose texels are small enough to show single trees: their crowns are splatted one by one. */
 export const CROWN_LEVELS = 3;
-const CROWN_R = 2.8;
 
 /**
- * The trees' crowns as the ground under them sees them, where a texel can show it: every column the generator will roll a
- * tree on darkens the texels its crown lies over. The biome's own density decides which rolls count, so this follows the
- * forest's edge without asking each column's exact surface.
+ * The trees' crowns as the ground under them sees them, where a texel can show it: every column that roots a tree darkens
+ * the texels its crown lies over. The wood's density is the map's own, so this asks no column for its exact surface.
  */
 function fillCrowns(map, seed, i0, i1, j0, j1) {
   const cell = farCell(map.level), N = FAR_N;
   const w = i1 - i0, open = new Float32Array(w * (j1 - j0)).fill(1);
-  const full = TREE_ROLL * Math.PI * CROWN_R * CROWN_R;
   const reach = Math.ceil((CROWN_R + cell) / cell) * cell;
-  const spread = cell <= CROWN_R ? 0 : (Math.PI * CROWN_R * CROWN_R) / (cell * cell);
+  const hash = (x, z, salt) => vegRandom(seed, x, z, salt);
   for (let z = (map.oz + j0) * cell - reach; z < (map.oz + j1) * cell + reach; z++) {
     for (let x = (map.ox + i0) * cell - reach; x < (map.ox + i1) * cell + reach; x++) {
-      if (vegRandom(seed, x, z, 1) >= TREE_ROLL) continue;
+      const h = vegRandom(seed, x, z, 1);
+      if (h >= DENSEST) continue;
       const u = x / cell - map.ox, v = z / cell - map.oz;
       const near = Math.min(N - 1, Math.max(0, Math.round(v))) * N + Math.min(N - 1, Math.max(0, Math.round(u)));
-      const share = map.c[near * 4 + 2] / 255 / full;
-      if (share < 0.05 || (share < 0.75 && vegRandom(seed, x, z, 5) >= share)) continue;
-      const e = spread ? 1 : Math.ceil((CROWN_R + cell) / cell);
+      if (h >= map.wood[near] || crowded(hash, x, z, h, ROOM_MOST)) continue;
+      const crown = CROWN_R + (CONIFER_R - CROWN_R) * (map.c[near * 4 + 3] / 255);
+      const e = Math.ceil((crown + cell) / cell);
       for (let j = Math.floor(v) - e + 1; j <= Math.floor(v) + e; j++) {
         if (j < j0 || j >= j1) continue;
         for (let i = Math.floor(u) - e + 1; i <= Math.floor(u) + e; i++) {
           if (i < i0 || i >= i1) continue;
-          const cover = spread
-            ? spread * Math.max(0, 1 - Math.abs(i - u)) * Math.max(0, 1 - Math.abs(j - v))
-            : clamp01((CROWN_R + cell * 0.5 - Math.hypot(i - u, j - v) * cell) / cell);
+          const cover = cell > crown
+            ? ((Math.PI * crown * crown) / (cell * cell)) * Math.max(0, 1 - Math.abs(i - u)) * Math.max(0, 1 - Math.abs(j - v))
+            : clamp01((crown + cell * 0.5 - Math.hypot(i - u, j - v) * cell) / cell);
           open[(j - j0) * w + i - i0] *= 1 - Math.min(1, cover);
         }
       }
@@ -208,7 +223,7 @@ export function moveLevel(map, outer, noise2D, seed, ox, oz) {
   const strips = [];
   if (fresh) strips.push([0, N, 0, N]);
   else {
-    for (const [name, k] of [['h', 1], ['a', 4], ['b', 4], ['c', 4]]) shift(map[name], k, di, dj);
+    for (const [name, k] of [['h', 1], ['wood', 1], ['a', 4], ['b', 4], ['c', 4]]) shift(map[name], k, di, dj);
     if (di) strips.push(di > 0 ? [N - di, N, 0, N] : [0, -di, 0, N]);
     if (dj) strips.push(dj > 0 ? [0, N, N - dj, N] : [0, N, 0, -dj]);
   }
