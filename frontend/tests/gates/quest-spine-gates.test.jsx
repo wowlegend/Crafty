@@ -13,6 +13,7 @@ import { SpineCard, SpineObjective } from '../../src/night/questSpineViews.jsx';
 import { currentBeat } from '../../src/night/questSpine.js';
 import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
 import { ObjectiveLine } from '../../src/ui/hud/Way.jsx';
+import { setNetRole } from '../../src/net/role.js';
 
 /**
  * THE QUEST SPINE IN THE GAME (W3-B; plans/2026-10-28-crafty-brief-quest-spine.md). The Hearth's people tell the story
@@ -135,6 +136,34 @@ describe('the beats that stand on the world', () => {
     busEmit(EVENTS.dawn, 2, 0);
     expect(record().done).toBe(false);
     busEmit(EVENTS.siegeBroken, 2, 9);
+    expect(record().done).toBe(true);
+  });
+});
+
+describe('in a friend\'s world', () => {
+  afterEach(() => setNetRole('solo'));
+  const visit = (index) => {
+    setNetRole('guest');
+    const saved = buildSaveData({ ...useGameStore.getInitialState(), litShrines: ['3_4'], gameWon: true, bossDefeated: true, bossTier: 1, questSpine: { index, accepted: false, done: false } }, { position: { x: 0, y: 20, z: 0 } });
+    act(() => useGameStore.getState().loadWorldData(saved));
+    expect(useGameStore.getState(), 'SETUP').toMatchObject({ bossDefeated: true, litShrines: ['3_4'] });
+    talkTo('guide');
+    clock += 2000;
+    talkTo('guide');
+  };
+
+  it('the dragon they slew before meets nothing; one slain together does', () => {
+    visit(5);
+    expect(record()).toEqual({ index: 5, accepted: true, done: false });
+    useGameStore.setState({ bossDefeated: false });
+    useGameStore.setState({ bossDefeated: true });
+    expect(record().done).toBe(true);
+  });
+
+  it('the shrine they lit before meets nothing; one lit together does', () => {
+    visit(3);
+    expect(record()).toEqual({ index: 3, accepted: true, done: false });
+    useGameStore.setState({ litShrines: ['3_4', '5_5'] });
     expect(record().done).toBe(true);
   });
 });

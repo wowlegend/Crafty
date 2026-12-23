@@ -75,17 +75,23 @@ export function landings(activity, green, head) {
   return null;
 }
 
-/** Split a push the train made into the PRs it carried: each `Land #n` merge on its first-parent line. */
-function split({ before, after }) {
-  const line = git('rev-list', '--first-parent', '--reverse', '--format=%H %s', '--no-commit-header', `${before}..${after}`).split('\n');
-  if (!line.every((l) => /^\w+ Land #\d+/.test(l))) return [{ before, after, pr: null }];
+/** PURE. Split a push into the PRs it carried. `commits` are the push's, oldest first: { sha, parent, subject }, `parent` the
+ *  first one. The train's cars are a chain of `Land #n` merges from the old main; what is left after it is a landing made by
+ *  hand, which may have taken cars in on its way. */
+export function split({ before, after }, commits) {
+  const units = [];
   let from = before;
-  return line.map((l) => {
-    const unit = { before: from, after: l.slice(0, 40), pr: Number(/#(\d+)/.exec(l)[1]) };
-    from = unit.after;
-    return unit;
-  });
+  for (const { sha, parent, subject } of commits) {
+    const pr = /^Land #(\d+)/.exec(subject)?.[1];
+    if (!pr || parent !== from) continue;
+    units.push({ before: from, after: sha, pr: Number(pr) });
+    from = sha;
+  }
+  if (from !== after) units.push({ before: from, after, pr: null });
+  return units;
 }
+const carried = (push) => split(push, git('rev-list', '--topo-order', '--reverse', '--no-commit-header', '--format=%H%x09%P%x09%s', `${push.before}..${push.after}`).split('\n').filter(Boolean)
+  .map((l) => l.split('\t')).map(([sha, parents, subject]) => ({ sha, parent: parents.split(' ')[0], subject })));
 
 const top = () => git('rev-parse', '--show-toplevel');
 const tree = resolve('..', '..', 'guard-tree');
@@ -197,12 +203,13 @@ async function main(dir) {
   const left = readdirSync(dir, { recursive: true });
   const want = Number(readFileSync(join(dir, left.find((f) => /(^|\/)pieces$/.test(f))), 'utf8'));
   const reports = left.filter((f) => f.endsWith('results.json')).map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
-  const whole = reports.length === want && reports.every((r) => !r.errors?.length);
+  const pieces = new Set(left.filter((f) => f.endsWith('results.json')).map((f) => f.split('/').at(-2))).size; // one can be played twice
+  const whole = pieces === want && reports.every((r) => !r.errors?.length);
   // What stops play first, and no more than the job has time for.
   const all = failedSpecs(reports).sort((a, b) => Number(unplayable(b.errors)) - Number(unplayable(a.errors)));
   const failed = all.slice(0, 8);
   for (const f of all) first.set(f.file, f.first);
-  if (!failed.length) return say('failure', `${reports.length} of ${want} pieces reported, and none named a failed spec`);
+  if (!failed.length) return say('failure', `${pieces} of ${want} pieces reported, and none named a failed spec`);
   log(`failed on ${head.slice(0, 10)}: ${names(all)}`);
   tryGit('fetch', '--quiet', 'origin', `+${GREEN}:${GREEN}`);
   const green = tryGit('rev-parse', '-q', '--verify', GREEN);
@@ -215,7 +222,7 @@ async function main(dir) {
   if (!fresh.length) return say('failure', still);
   // The landings since each one passed. The longest range holds them all.
   const activity = api(`repos/${REPO}/activity?ref=refs/heads/main&per_page=100`);
-  const line = [...new Set(fresh.map((f) => f.since ?? green))].map((from) => landings(activity, from, head)).filter(Boolean).sort((a, b) => b.length - a.length)[0]?.flatMap(split);
+  const line = [...new Set(fresh.map((f) => f.since ?? green))].map((from) => landings(activity, from, head)).filter(Boolean).sort((a, b) => b.length - a.length)[0]?.flatMap(carried);
   if (!line) return say('failure', `broke, and no landing to look in: ${names(fresh)}`);
   for (const f of fresh) {
     f.lo = Math.max(0, line.findIndex((u) => u.before === (f.since ?? green)));
@@ -233,7 +240,7 @@ async function main(dir) {
   const bad = unseen.length ? failing(head, unseen) : [];
   const broken = fresh.filter((f) => f.seen || bad.includes(f.file));
   if (!broken.length) {
-    if (!whole || all.length > failed.length) return say('failure', `not every spec was judged (${reports.length} of ${want} pieces reported): ${names(all)}`);
+    if (!whole || all.length > failed.length) return say('failure', `not every spec was judged (${pieces} of ${want} pieces reported): ${names(all)}`);
     if (old.length) return say('failure', `${still}; unsteady: ${names(fresh)}`);
     setGreen(head);
     return say('success', `nothing broke; unsteady: ${names(fresh)}`);

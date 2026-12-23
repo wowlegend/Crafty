@@ -129,6 +129,11 @@ export function isWorldFrozen() {
   return scale === 0;
 }
 
+/** Has the player stopped the game this frame (isPlayPaused)? A hitstop is not a pause: isWorldFrozen answers for both. */
+export function isWorldPaused() {
+  return pausedAt !== null;
+}
+
 /**
  * A useFrame that runs on REAL time on purpose — the player controller (it applies the freeze to its own
  * motion), the sky's mood lerp, the weather, the physics debris. It does not freeze: the name is the decision, made

@@ -10,9 +10,14 @@ import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './modelDecoder.ts';
 import { worldDelta, worldNow } from '../game/worldClock.js';
-import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, swing } from './characterInstance.js';
+import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter, stepRecordedCharacter, swing } from './characterInstance.js';
 import { isFrozen } from '../game/frost.js';
+import { recordingOf } from '../motion/recordings.ts';
 import { useShadersBuilt } from './useShadersBuilt.js';
+import { RankWear, rankWear } from './RankWear.tsx';
+import { LordMist } from './LordMist.tsx';
+import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
+import { isBloodRank } from '../game/eliteRank.js';
 
 // An authored character body (render/characterModels.js), drawn inside MobModel in place of the box body, so it keeps
 // every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. A mesh
@@ -83,13 +88,15 @@ function glowGain(mesh, margin = 1.25) {
 
 // The sky's share of a realistic body's light at noon, beside the world's own hemisphere and ambient light.
 const SKY = 0.42;
+// What a blood monster's glow is lifted by: its map is painted in ember colours, whose red is about 0.6 of full.
+const BLOOD_LIFT = 1.7;
 
 const ALLY_TINT = '#B9FFE2'; // a bound ally's coat, washed with the bind's jade
 const ALLY_GLOW = new THREE.Color('#3DFFB0');
 
-export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = null, onReady }) => {
+export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = true, entity = null, onReady }) => {
   const inst = useMemo(() => {
-    const i = makeCharacterInstance(gltf);
+    const i = makeCharacterInstance(gltf, motion);
     // Only bones are left in it, and the renderer walks what is visible in every pass: some 700 joints on a full night.
     i.root.visible = false;
     // The meshes are drawn below as JSX so they can wear the toon material; their bones stay in the copied tree.
@@ -105,12 +112,18 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
       if (m.real) m.glow = Math.min(6, (BLOOM_THRESHOLD * 1.25) / Math.max(0.05, gltf.scene.userData.glow || 1));
       if (m.part === 'glow') m.glow = new THREE.Color(1, 1, 1).multiplyScalar(glowGain(m.mesh));
     }
+    i.body = i.meshes.find((m) => m.part === 'body').mesh;
     return i;
-  }, [gltf]);
+  }, [gltf, motion]);
   const rootRef = useRef(null);
   const crustRef = useRef(null);
   const realRef = useRef([]);
-  const built = useShadersBuilt(rootRef, inst, onReady, gltf);
+  const ally = !!(entity?.isAlly || entity?.isCompanion);
+  const blood = !ally && isBloodRank(entity?.elite);
+  const rank = (!ally && entity?.elite) || null;
+  const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
+  // A rank's stuff is a program of its own: the first body to wear it builds before it shows, though its model has been seen.
+  const built = useShadersBuilt(rootRef, inst, onReady, worn ?? gltf);
   const me = useRef({ x: NaN, z: NaN, mps: 0, met: false, waved: -Infinity, standing: 0, skipped: 0, frame: 0 }).current;
 
   useFrame((state, frameDelta) => {
@@ -145,22 +158,27 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
       crustRef.current.visible = on;
     }
     for (const m of realRef.current) if (m) m.material.envMapIntensity = skyLevel.value * SKY;
-    let pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
-    if (!pose && entity?.isNPC) pose = folkPose(inst, me, entity, wnow, me.mps < 0.1);
-    if (!pose && (entity?.happyUntil || entity?.howlUntil)) pose = petPose(inst, entity, wnow);
-    stepCharacter(inst, dt, me.mps, pose);
+    let pose = null, dying = false;
+    if (inst.recorded) dying = stepRecordedCharacter(inst, entity, dt, me.mps, performance.now(), wnow);
+    else {
+      pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
+      if (!pose && entity?.isNPC) pose = folkPose(inst, me, entity, wnow, me.mps < 0.1);
+      if (!pose && (entity?.happyUntil || entity?.howlUntil)) pose = petPose(inst, entity, wnow);
+      stepCharacter(inst, dt, me.mps, pose);
+      dying = pose?.clip === 'death';
+    }
     if (far > FAR_M) return;
-    const dying = pose?.clip === 'death';
     const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && !(pose?.clip === 'work');
     lookAt(inst, dt, watching ? root.worldToLocal(_to.copy(eye)) : null);
     if (far < NEAR_M) swing(inst, dt, dying ? 0.25 : 1);
   });
 
-  const ally = !!(entity?.isAlly || entity?.isCompanion);
   return (
     // name: what a test or the lookbook finds an authored body by
     <group ref={rootRef} name="character-body" visible={built}>
       <primitive object={inst.root} />
+      {worn && <RankWear mesh={inst.body} worn={worn} />}
+      {blood && entity.elite === 'bloodlord' && <LordMist entity={entity} />}
       {inst.meshes.map(({ mesh, part, real, outline: inked, sphere, glow, drawn, shaded }, i) => (part === 'glow' ? (
         eyes && (
           <skinnedMesh
@@ -189,7 +207,7 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
           onUpdate={(m) => m.bind(mesh.skeleton, mesh.bindMatrix)}
         >
           {real
-            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={ally ? ALLY_TINT : '#ffffff'} emissive={ally ? ALLY_GLOW : '#ffffff'} emissiveIntensity={eyes ? glow : 0} />
+            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={ally ? ALLY_TINT : blood ? BLOOD_COAT : '#ffffff'} emissive={ally ? ALLY_GLOW : blood ? bloodGlow(entity.type) : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : glow} />
             : <MobToonMaterial color={ally ? ALLY_TINT : '#ffffff'} vertexColors />}
           {/* angle 0: the hull shares the body's own vertices and smooth normals, where creasing would copy them for every mob. */}
           {outline && inked && !real && <Outlines angle={0} thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
@@ -199,8 +217,8 @@ export const CharacterBody = React.memo(({ gltf, outline, eyes = true, entity = 
   );
 });
 
-/** Load the model at `url`: the glTF, and this component to draw it (render/characterModels.js caches the pair). */
+/** Load the model at `url`: the glTF, its recorded moves where it has them (motion/recordings.ts), and this component to draw it (render/characterModels.js caches the pair). */
 export async function loadCharacter(url) {
-  const gltf = foldFar(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url));
-  return { gltf, Body: CharacterBody };
+  const [gltf, motion] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), recordingOf(url)]);
+  return { gltf: foldFar(gltf), motion, Body: CharacterBody };
 }

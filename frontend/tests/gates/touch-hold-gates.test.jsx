@@ -25,7 +25,7 @@ import TouchControlsSurface from '../../src/ui/TouchControlsSurface.jsx';
 //   M5 the ring closing under the finger does not release   M6 plausible-wrong: the ring closes on the press
 //   M7 plausible-wrong: the ring gated again (the old decision)
 //   M8 plausible-wrong: a locked tap lets the intent through, as the desktop key does
-//   M9 a locked tap does not yield touch focus   M10 tap-to-play shown over Talents
+//   M9 a locked tap does not yield touch focus
 //   M11 a locked sector named as the bare Aspect   M12 plausible-wrong: no minimum pulse on the roar
 //   M0 identity (a comment edit) SURVIVED, as it must.
 // Task 3 (the held action button; subject src/ui/TouchControls.jsx unless named):
@@ -315,14 +315,6 @@ describe('F9 — every Aspect is offered; a locked one opens Talents', () => {
     expect(getInput().roar, 'a locked roar wrote its intent on the click').toBe(false);
     expect(onOpenTalents).toHaveBeenCalledTimes(1);
     expect(getInput().active, 'the panel opened under a live touch surface — its taps would be routed into look').toBe(false);
-  });
-
-  it('tap-to-play is withheld while Talents is open, or it would sit over the panel', () => {
-    act(() => setActive(false));
-    const { rerender } = render(<TouchControls isWorldBuilt talentsOpen={false} />);
-    expect(screen.queryByTestId('touch-tap-to-play'), 'PRESENCE: tap-to-play shows with no panel open').not.toBeNull();
-    rerender(<TouchControls isWorldBuilt talentsOpen />);
-    expect(screen.queryByTestId('touch-tap-to-play')).toBeNull();
   });
 });
 

@@ -47,7 +47,7 @@ export function governorBounds(refreshrate, frameCap) {
 
 /**
  * PURE: switch R3F's frame loop WITHOUT moving the clock. R3F's setFrameloop stops the clock and zeroes elapsedTime
- * on every switch — and the player's state machines read `state.clock.getElapsedTime()` against stored start times
+ * on every switch — and the player's state machines read `state.clock.elapsedTime` against stored start times
  * (the attack cooldown, the snare and fuse channels), so a reset to 0 after twenty minutes of play would leave every
  * `now - start` negative for twenty minutes. The clock resumes from where it stood.
  */

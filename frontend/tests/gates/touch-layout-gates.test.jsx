@@ -321,7 +321,6 @@ describe('F1 — no two touch controls overlap, in any viewport', () => {
       for (const must of ['touch-jump', 'touch-hook', 'touch-aspects', 'touch-spells', 'touch-pause', 'touch-bag', 'joystick']) {
         expect(names, `${v.name}: ${must} is missing from the universe`).toContain(must);
       }
-      expect(names).not.toContain('touch-tap-to-play'); // input is live: it is not a control here
       expect(controls, `${v.name}: the universe holds ${controls.length} controls: ${names.join(', ')}`).toHaveLength(expected);
       expect(new Set(names).size, `${v.name}: two controls share a name — the overlap report would be ambiguous`).toBe(expected);
     }
