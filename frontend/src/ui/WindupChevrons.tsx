@@ -9,7 +9,6 @@ import { mobsQuery } from '../ecs/world.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 
 /**
  * WindupChevrons — a chevron at the screen edge for each windup the player cannot see (masterpiece Phase 1,
@@ -26,8 +25,6 @@ import { isCaptureMode } from '../devtest/captureMode.ts';
  * O(mobs) plus at most four projections, and write-on-change already bounds the DOM cost.
  *
  * GPU: none. transform and opacity only; no filter, no box-shadow.
- * CAPTURE: renders nothing when mounted in capture, and the tick RESETS every chevron off under capture (the harness
- * enters capture after boot, so the check lives inside the tick).
  */
 const ndc = new THREE.Vector3();
 let projCamera: THREE.Camera | null = null;
@@ -78,7 +75,6 @@ function WindupChevrons() {
     const tick = () => {
       const box = boxRef.current;
       if (!box) return;
-      if (isCaptureMode()) { allOff(); return; }
       const camera = useGameStore.getState().gameCamera;
       if (!camera || !camera.projectionMatrix || !camera.matrixWorldInverse) { allOff(); return; }
       projCamera = camera;
@@ -107,8 +103,6 @@ function WindupChevrons() {
       window.removeEventListener('resize', remeasure);
     };
   }, []);
-
-  if (isCaptureMode()) return null;
 
   return (
     <div

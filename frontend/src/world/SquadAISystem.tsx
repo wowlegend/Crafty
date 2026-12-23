@@ -5,7 +5,6 @@ import { GameMethods } from '../GameMethods';
 import { ecs, mobsQuery, alliesQuery } from '../ecs/world';
 import { bound, releaseOverCap } from '../game/allegiance.ts';
 import { squadCap } from '../game/soulbind.ts';
-import { isCaptureMode } from '../devtest/captureMode';
 import { squadOrders, natureOf } from '../game/squadAI.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { takeTick } from '../game/frameStep.ts';
@@ -37,7 +36,6 @@ export function SquadAISystem() {
   const settled = useMemo(settledAt, []);
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // allies hold still through a hitstop, like the mobs (R2.6)
-    if (isCaptureMode()) return;
     accumRef.current += delta;
     const tickSec = takeTick(accumRef, AI_TICK_SEC);
     if (!tickSec) return;

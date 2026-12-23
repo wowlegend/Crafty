@@ -3,7 +3,7 @@ import { addTrauma, decayTrauma, shakeOffset, HITSTOP, traumaFromWeight, SHAKE_W
 
 // SOTA M1 game-feel core (audit #1). The "trauma" screenshake model: shake magnitude = trauma^2 * intensity
 // (small hits barely shake, big hits PUNCH), trauma added per event + decayed per frame. Seeded value-noise
-// (NOT Math.random) keeps it capture-deterministic + unit-testable. Plus the weight-tiered HITSTOP table
+// (NOT Math.random) keeps it deterministic + unit-testable. Plus the weight-tiered HITSTOP table
 // that replaces the flat 28ms.
 describe('trauma — game-feel core', () => {
   it('addTrauma clamps to [0,1] and is additive', () => {

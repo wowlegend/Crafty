@@ -10,7 +10,7 @@ import { BEASTS, beastPose, faceWay, makeBeastPose, type BeastDeed, type Element
 import { makeLayers, stepLayers } from './clipLayers.ts';
 import { characterModel, loadCharacterModel } from './characterModels.js';
 import { drawAs } from './characterInstance.js';
-import { wantPictures } from './packPictures.ts';
+import { wantPictures } from './nearPictures.ts';
 import { makeSprings, stepSprings } from './springBones.js';
 import { MobRealMaterial } from './MobRealMaterial.jsx';
 import { skyLevel } from './skyLight.js';

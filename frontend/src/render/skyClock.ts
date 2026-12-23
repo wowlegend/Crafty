@@ -32,8 +32,8 @@ export function makeSkyClock(): SkyClock {
   return { t: null, carry: 0, seen: null };
 }
 
-/** Forget the followed time, so the next frame snaps to the game clock (capture renders a declared fraction instead). */
-export function resetSkyClock(clock: SkyClock) {
+/** Forget the followed time, so the next frame snaps to the game clock. */
+function resetSkyClock(clock: SkyClock) {
   clock.t = null;
   clock.carry = 0;
   clock.seen = null;

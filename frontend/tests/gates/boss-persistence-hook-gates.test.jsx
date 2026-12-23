@@ -109,7 +109,7 @@ describe('a suspended encounter keeps its HP and re-arms the lair', () => {
     resetBossCombat(bossCombat); // the dragon's body, which does it, is not mounted here
     vi.useFakeTimers();
     useGameStore.setState({ bossHealth: MAX, bossActive: false, bossDefeated: false, bossTier: 0, gameWon: false,
-      isCaptureMode: false, hitstopUntil: 0, hitstopStart: 0, getMobGroundLevel: null, addNotification: vi.fn(),
+      hitstopUntil: 0, hitstopStart: 0, getMobGroundLevel: null, addNotification: vi.fn(),
       playerPosition: atLair });
   });
   afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -152,7 +152,7 @@ describe('a dragon with nobody left to fight goes back to its lair', () => {
     resetBossCombat(bossCombat);
     vi.useFakeTimers();
     useGameStore.setState({ bossHealth: MAX, bossActive: false, bossDefeated: false, bossTier: 0, gameWon: false, isAlive: true,
-      isCaptureMode: false, hitstopUntil: 0, hitstopStart: 0, getMobGroundLevel: null, addNotification: vi.fn() });
+      hitstopUntil: 0, hitstopStart: 0, getMobGroundLevel: null, addNotification: vi.fn() });
     at(0);
     renderHook(() => useBossSystem(9));
     pass(1600);
@@ -231,7 +231,7 @@ describe('a give-up at the lair leaves the player standing in a quiet lair', () 
     const s = useGameStore.getState();
     for (const k of ['triggerHitstop', 'triggerCameraShake', 'triggerBloomSpike']) real[k] = s[k];
     useGameStore.setState({ bossHealth: MAX, bossActive: false, bossDefeated: false, bossTier: 0, gameWon: false,
-      isCaptureMode: false, hitstopUntil: 0, hitstopStart: 0, getMobGroundLevel: null, addNotification: vi.fn(),
+      hitstopUntil: 0, hitstopStart: 0, getMobGroundLevel: null, addNotification: vi.fn(),
       triggerHitstop: vi.fn(), triggerCameraShake: vi.fn(), triggerBloomSpike: vi.fn(), playerPosition: atLair });
   });
   afterEach(() => { cleanup(); useGameStore.setState(real); vi.useRealTimers(); vi.restoreAllMocks(); });

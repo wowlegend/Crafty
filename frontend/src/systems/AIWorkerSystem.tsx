@@ -4,7 +4,6 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Camera } from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { mobsQuery } from '../ecs/world.ts';
-import { isCaptureMode } from '../devtest/captureMode';
 import { routinePositionInto, npcFollowT, turnToward } from '../game/npcRoutine.ts';
 import { floorsFor, heightGridAt, snapMob } from '../game/localPath.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
@@ -209,19 +208,13 @@ export const AIWorkerSystem = () => {
   // M-AMBIENT.2: gentle ambient routine for the static hub NPCs (the AI worker + knockback skip them).
   // Each isNPC follows its routine (work at its post, a lap round it, home at night; game/npcRoutine.ts), stops and turns
   // to a player who comes near, and re-reads ground Y so it stays FLUSH even at the patrol extremes (the M-HUB float
-  // class). Capture-suppressed -> NPCs freeze + don't even spawn in capture, so baselines are byte-stable.
+  // class).
   const npcProbeFrame = useRef(0);
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // hub NPCs hold through a hitstop like the rest of the world (R4.6)
     const store = useGameStore.getState();
     const isDay = store.isDay;
     const seconds = leaderNow() / 1000; // one round, on every friend's screen
-    const capture = isCaptureMode();
-    // SNAP, do not stop. Under capture this used to `return` before the lerp, which freezes each NPC
-    // wherever it happened to be -- and capture is entered after a boot of run-dependent length, so the
-    // frozen pose is itself run-dependent. A capture guard must RESET TO A DECLARED VALUE. This is a
-    // no-op today (SpawnerSystem never spawns the hub NPCs under capture, so the query is empty), which
-    // is exactly why it was safe to leave wrong and why fixing it costs no baseline.
     const frame = npcProbeFrame.current++;
     const player = store.playerPosition;
     const follow = npcFollowT(delta); // per SECOND, not per frame: the pace no longer depends on the refresh rate
@@ -229,32 +222,26 @@ export const AIWorkerSystem = () => {
     for (const e of mobsQuery.entities) {
       if (!e?.isNPC || e.homeX === undefined || e.homeZ === undefined) continue;
       routinePositionInto(_npcTarget, e.homeX, e.homeZ, seconds, isDay, e.roam);
-      if (capture) {
-        e.position.x = _npcTarget.x;
-        e.position.z = _npcTarget.z;
-      } else {
-        const px = player ? player.x - e.position.x : 0;
-        const pz = player ? player.z - e.position.z : 0;
-        e.met = !!player && px * px + pz * pz < NPC_GREET_M * NPC_GREET_M;
-        let face = e.met ? Math.atan2(px, pz) : e.facing ?? 0;
-        if (!e.met) {
-          const dx = _npcTarget.x - e.position.x;
-          const dz = _npcTarget.z - e.position.z;
-          e.position.x += dx * follow;
-          e.position.z += dz * follow;
-          if (dx * dx + dz * dz > 0.01) face = Math.atan2(dx, dz);
-        }
-        e.rotation = turnToward(e.rotation, face, Math.min(1, delta * 4));
+      const px = player ? player.x - e.position.x : 0;
+      const pz = player ? player.z - e.position.z : 0;
+      e.met = !!player && px * px + pz * pz < NPC_GREET_M * NPC_GREET_M;
+      let face = e.met ? Math.atan2(px, pz) : e.facing ?? 0;
+      if (!e.met) {
+        const dx = _npcTarget.x - e.position.x;
+        const dz = _npcTarget.z - e.position.z;
+        e.position.x += dx * follow;
+        e.position.z += dz * follow;
+        if (dx * dx + dz * dz > 0.01) face = Math.atan2(dx, dz);
       }
+      e.rotation = turnToward(e.rotation, face, Math.min(1, delta * 4));
       // At a 0.04 lerp an NPC moves a few centimetres a frame, so asking every frame answers the same question sixty
       // times a second. Staggered by index so the four hub NPCs do not all ask on the same frame.
-      if (store.getMobGroundLevel && (capture || (frame + i) % NPC_GROUND_PROBE_EVERY === 0)) {
+      if (store.getMobGroundLevel && (frame + i) % NPC_GROUND_PROBE_EVERY === 0) {
         // The floor under its feet (a hub NPC under an awning stays under it, R7.1), asked as a point: the patrol is
         // scripted, not stepped, and brushes the houses, whose columns are a wall to a body (world/groundIndex.js).
         const gy = floorUnderPoint(store.getMobFloor, store.getMobGroundLevel, e.position.x, e.position.z, e.position.y);
         if (gy != null && Number.isFinite(gy)) {
-          // Under capture, SNAP to the ground too -- a lerp toward it is another run-dependent pose.
-          e.position.y = capture ? gy + 0.5 : e.position.y + ((gy + 0.5) - e.position.y) * 0.1;
+          e.position.y += ((gy + 0.5) - e.position.y) * 0.1;
         }
       }
       i++;
@@ -264,21 +251,13 @@ export const AIWorkerSystem = () => {
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // 0 through a hitstop: the AI clock stops with the world (R2.6)
     if (!camera || !workerRef.current) return;
-    if (isCaptureMode()) {
-      // CLEAR without displacing — that IS the declared reset. Returning past the drain left any impulse
-      // stamped in the instant before the flag flipped sitting on the entity for the whole capture (this
-      // loop is its only reader) to fire on the way out. Whether a mob carries one at capture time is a
-      // race, i.e. exactly the run-dependence the guard exists to remove.
-      drainKnockback(mobsQuery.entities, true);
-      return; // AI/movement stays frozen so capture frames are byte-stable
-    }
     const now = worldNow(); // the WORLD clock: the worker's timers hold through a hitstop (R2.7)
     // Hitstop holds the WORLD (EXTERNAL-BASELINE #3). The knockback shove is a ONE-frame impulse, spent in
     // full by whichever frame drains it — draining it at a frozen scale would spend it at zero length and
     // the hit would never shove. So a frozen frame HOLDS it, and it lands the frame the freeze ends: the
     // blow connects, the world holds its breath, then the mob flies.
     if (delta > 0) {
-      drainKnockback(mobsQuery.entities, false, useGameStore.getState().getMobFloor);
+      drainKnockback(mobsQuery.entities, useGameStore.getState().getMobFloor);
       stepSlides(mobsQuery.entities, delta, useGameStore.getState().getMobFloor);
     }
 

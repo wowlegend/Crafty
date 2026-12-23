@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { useHeldModel } from '../../src/render/playerRender.jsx';
 
 const failing = (times) => {
-  const load = vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockResolvedValue(/** @type {any} */ ({ scene: { traverse() {} }, animations: [], parser: {} }));
+  const load = vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockResolvedValue(/** @type {any} */ ({ scene: { traverse() {} }, animations: [] }));
   for (let i = 0; i < times; i++) load.mockRejectedValueOnce(new Error('timed out'));
   return load;
 };

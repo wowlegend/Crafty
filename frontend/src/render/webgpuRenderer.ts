@@ -38,6 +38,7 @@ import { installQuickDraws } from './quickDraws.ts';
 import { drawInOnePass } from './onePass.ts';
 import { bringGraphicsBack } from './graphicsBack.ts';
 import { restage, type StagedRenderer } from './stagedDraws.ts';
+import { installLetGo } from './letGo.ts';
 import { installPictureLoader } from './pictureLoader.ts';
 import { makeSunCascades } from './sunCascadesNode.ts';
 import { setPlaceMaterialFactory, setHearthFireFactory } from './placeMaterial.ts';
@@ -98,6 +99,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
 /** What the game puts over three's own drawing, once the backend has its device. */
 function quicken(renderer: WebGPURenderer) {
   installUniformArena(renderer.backend as unknown as Parameters<typeof installUniformArena>[0]);
+  installLetGo(renderer.backend as unknown as Parameters<typeof installLetGo>[0]);
   installQuickDraws(renderer as unknown as Parameters<typeof installQuickDraws>[0]);
 }
 

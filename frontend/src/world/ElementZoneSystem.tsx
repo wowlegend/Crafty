@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import { isCaptureMode } from '../devtest/captureMode.ts';
 import { makeZoneRegistry, spawnZone, stepZones, clearZones, tickZoneEffects, consumeZoneRequest } from '../game/elementZones.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 
@@ -17,7 +16,7 @@ export function getLiveZones() { return liveZones; }
 
 /**
  * ElementZoneSystem: the ground a comet's dash left alight burns who stands on it. The rules are game/elementZones.ts;
- * this is plumbing: the accumulator, the ask consumed, the dawn-clear, and the capture gate.
+ * this is plumbing: the accumulator, the ask consumed, and the dawn-clear.
  */
 export function ElementZoneSystem() {
   const accumRef = useRef(0);
@@ -28,7 +27,6 @@ export function ElementZoneSystem() {
 
   useFrame((state, frameDelta) => {
     const delta = worldDelta(frameDelta); // zones stop ticking through a hitstop (R2.6)
-    if (isCaptureMode()) return;
     const store = useGameStore.getState();
 
     // the dawn contract: zones never survive the night->day flip

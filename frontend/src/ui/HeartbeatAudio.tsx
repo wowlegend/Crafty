@@ -8,7 +8,7 @@ import { useDanger } from './useDanger.ts';
  * player's health is critical (< 35% of max) a soft low "lub-dub" repeats, quickening as HP falls toward 0.
  * The interval is keyed on a QUANTIZED intensity bucket so it only re-arms on a meaningful change (not
  * every HP point) — a reactive store read on a low-frequency field (Game-Loop-safe, like UISounds). At
- * safe HP -> no interval (silent). Capture-safe: audio is null under capture + the player is full HP there.
+ * safe HP -> no interval (silent).
  */
 export default function HeartbeatAudio() {
   const intensity = useDanger();

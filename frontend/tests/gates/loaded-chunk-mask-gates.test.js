@@ -29,7 +29,7 @@ import { FAR_OUTER } from '../../src/world/farField.ts';
  *
  * BLIND SPOT: the texture model encodes three's DataTexture convention (flipY false, NearestFilter, row j at
  * v = (j + 0.5) / size) — verified in node_modules/three/src/textures/DataTexture.js, not by a GPU. Whether the
- * ring really vanishes over loaded ground is judged from the capture A/B.
+ * ring really vanishes over loaded ground is judged from pictures.
  */
 const S = LOADED_MASK_SIZE;
 

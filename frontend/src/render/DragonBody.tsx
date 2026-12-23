@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadModel } from './modelLoader.ts';
-import { wantPictures } from './packPictures.ts';
+import { wantPictures } from './nearPictures.ts';
 import { GreatGlowMaterial, MobRealMaterial } from './MobRealMaterial.tsx';
 import { dragonEdge } from './characterStyle.ts';
 import { skyLevel } from './skyLight.ts';
