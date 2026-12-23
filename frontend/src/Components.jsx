@@ -46,6 +46,7 @@ import { deeds, noteSwing } from './game/playerDeeds.js';
 import { FIGHT_ON, playerFight } from './fight/playerFight.ts';
 import { eyeIs } from './render/playerEye.ts';
 import { fightLook, otherView, seeFight, skipFight, unseeFight } from './fight/fightView.ts';
+import { HERO_SPELL } from './fight/heroLife.ts';
 import { gateSwing, takeBufferedSwing, cancelIntoDodge, endString, stringWalkMult, swingShape, slashSweep, SWING_COOLDOWN_MS } from './game/meleeString.js';
 import { stanceFrame, stanceWalk, dodgeBurst, resetStance } from './game/combatStance.js';
 import { makeKick, addKick, stepKick, KICK_PROFILES, localToWorldKick, hurtKick } from './game/cameraKick.js';
@@ -394,6 +395,7 @@ export const Player = ({ isWorldBuilt }) => {
     if (heavy) emit(EVENTS.verbUsed, 'heavy');
     const shape = swingShape(step, moves); // step 0 -> the light cone
     { const _kf = new THREE.Vector3(); camera.getWorldDirection(_kf); addKick(kickRef.current, localToWorldKick(_kf.x, _kf.z, KICK_PROFILES.melee)); } // game-feel: melee recoil
+    playerFight.act(heavy ? 'heavy' : `light${Math.min(3, Math.max(1, step))}`); // from the saddle or the water
     lastAttackTime.current = now;
     // Every committed swing whooshes, hit or miss; what it lands on sounds at the target (the mob's 'hit', below the boss's).
     store.playAttackSounds?.(!!heavy);
@@ -429,7 +431,8 @@ export const Player = ({ isWorldBuilt }) => {
   // What the powers ask of the body and the hand (powers/PowersRig.tsx).
   useEffect(() => {
     const loft = (speed) => { loftRef.current = speed; };
-    const castPose = () => {
+    const castPose = (el) => {
+      if (el) playerFight.act(el);
       const _kf = new THREE.Vector3(); camera.getWorldDirection(_kf); addKick(kickRef.current, localToWorldKick(_kf.x, _kf.z, KICK_PROFILES.cast));
       setAttackType('spell');
       endAttackAfter(150);
@@ -471,7 +474,7 @@ export const Player = ({ isWorldBuilt }) => {
     if (store.castSpell) {
       const currentSpell = store.activeSpell || 'fireball';
       cast = store.castSpell(currentSpell) === true;
-      if (cast) deeds.casts += 1;
+      if (cast) { deeds.casts += 1; playerFight.act(HERO_SPELL[currentSpell] ?? 'void'); }
     }
 
     // The latch's decision is applied only to a cast that went out. castSpell refuses one it has no mana for, and says
@@ -656,7 +659,7 @@ export const Player = ({ isWorldBuilt }) => {
       } else if (verb === 'mine') GameMethods.terrainVerbs?.mine(hit);
       else if (verb === 'place') GameMethods.terrainVerbs?.place(hit);
       else if (verb === 'interact') GameMethods.terrainVerbs?.open(hit);
-      if (verb === 'mine' || verb === 'place') fightLook.workUntil = performance.now() + 3000;
+      if (verb === 'mine' || verb === 'place') { fightLook.workUntil = performance.now() + 3000; playerFight.act(verb === 'mine' ? 'dig' : 'place', verb === 'mine' ? 420 : 0); }
       return verb;
     };
     // HEAVY MELEE (game/heavyAttack.js): the tap has already swung inside performVerb; HOLDING the primary on an attack
@@ -737,6 +740,7 @@ export const Player = ({ isWorldBuilt }) => {
   }, [camera, triggerMeleeAttack, triggerSpellCast]);
 
   const handsRef = useRef(null);
+  const quakeRef = useRef(0); // the old shake's size as last seen: what it rose by is a new one
   const afootRef = useRef(false); // on the player's own feet: the view behind the hero is for them
   const stepPlayer = (state, frameDelta) => {
     // R2.6: the player controller runs on REAL time — the camera and input never freeze — and applies the
@@ -1595,6 +1599,8 @@ export const Player = ({ isWorldBuilt }) => {
     // THE FIGHT (fight/playerFight.ts): it says how much of the walk is left while a blow is thrown, and carries the body itself.
     const fights = playerFight.able && !asBeast && !mounted && !trip?.on && !swimming && !aboard?.steering;
     playerFight.afoot(fights);
+    playerFight.grounded = isGrounded; playerFight.rises = velocityY.current;
+    playerFight.doing = swimming ? 'swim' : trip?.on ? 'hang' : travelRef.current.ladder?.on ? 'climb' : mounted ? 'ride' : '';
     if (fights) {
       const held = isHeavyHeld() && performance.now() - lastAttackTime.current > 240;
       playerFight.charge(isLocked && held);
@@ -1721,7 +1727,16 @@ export const Player = ({ isWorldBuilt }) => {
     let shakeZ = 0;
     const store = useGameStore.getState();
     const trauma0 = shakeTrauma(); // module transient, not the store -- see game/cameraShakeChannel.js
-    if (trauma0 > 0.01) {
+    if (playerFight.able) {
+      // The fight's own springs carry it: a turn and a dip of the view, never the hero's place.
+      const rose = trauma0 - quakeRef.current;
+      if (rose > 0.01) {
+        const [dx, dz] = shakeDir(), far = Math.hypot(dx, dz) || 1, c = Math.cos(camera.rotation.y), s = Math.sin(camera.rotation.y);
+        playerFight.shake.quake(rose * SHAKE_WEIGHT_MAX, (dx * c - dz * s) / far, (-dx * s - dz * c) / far);
+      }
+      decayShake(delta);
+      quakeRef.current = shakeTrauma();
+    } else if (trauma0 > 0.01) {
       // SOTA game-feel: the decaying cameraShakeIntensity IS the "trauma" value -> shake magnitude scales
       // with trauma^2 (a light hit barely shakes, a crit PUNCHES), via seeded value-noise (game/trauma.js)
       // scaled by the global juiceIntensity dial. Seed off the wall clock (this block is below the
@@ -1850,7 +1865,8 @@ export const Player = ({ isWorldBuilt }) => {
       camera.rotation.set(0, store.hearthLit === false ? Math.atan2(-HEARTH_BRAZIER.x, -HEARTH_BRAZIER.z) : 0, 0);
       cameraInitialized.current = true;
     }
-    afootRef.current = fights && !tc.active;
+    // Behind the hero on foot, under the kite, in the water and in the saddle; a rod is held in one's own eyes.
+    afootRef.current = playerFight.able && !asBeast && !aboard?.steering && !tc.active && !GameMethods.fishing?.out();
 
     // Sync attackStartTime at-action-time in game loop
     if (attackType !== lastAttackTypeRef.current) {

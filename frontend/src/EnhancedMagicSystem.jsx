@@ -1,3 +1,4 @@
+import { castPoint } from './fight/fightView.ts';
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { floorUnderPoint } from './game/mobFloor.js';
 import { consumeImbueCast } from './game/elemancerChannel';
@@ -254,6 +255,8 @@ export const EnhancedMagicSystem = React.memo(function EnhancedMagicSystemRender
       camera.getWorldDirection(direction);
 
       const startPos = camera.position.clone().add(direction.clone().multiplyScalar(2));
+      // From the hero's own hand, to where the sight stands.
+      if (castPoint('L', startPos)) { const aim = camera.position.clone().addScaledVector(direction, 24); direction.copy(aim.sub(startPos)).normalize(); startPos.addScaledVector(direction, 0.5); }
 
       // S1-D-M2: telegraph the cast at the muzzle (cast-start rune-circle), oriented to
       // face the cast direction. Per-element hue. Gameplay-inert (purely cosmetic).

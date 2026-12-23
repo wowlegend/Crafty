@@ -26,8 +26,10 @@ export const fightLook = {
   workUntil: 0,
 };
 const hands: Record<'R' | 'L' | 'blade', Vector3> = { R: new Vector3(), L: new Vector3(), blade: new Vector3() };
+let drawn = false;
+export const handsAt = (on: boolean) => { drawn = on; };
 /** Where the hero's hand (or the tip of what it holds) is drawn now, in either view: light and thrown things start there. False while the hero is not. */
-export function castPoint(which: keyof typeof hands, out: Vector3): boolean { out.copy(hands[which]); return playerFight.ready && hands.R.lengthSq() > 0; }
+export function castPoint(which: keyof typeof hands, out: Vector3): boolean { if (drawn) out.copy(hands[which]); return drawn; }
 /** The hero's body says where they are, each frame it is drawn (FightHero.tsx). */
 export const handsNow = hands;
 
@@ -66,15 +68,20 @@ const WORK: Stand = { back: 1.7, side: 0.62, up: 0.08, round: 0, fov: -8, nod: 0
 const TALL: Stand[] = [
   { back: 4.4, side: 0.4, up: 0.95, round: 0.32, fov: -9, nod: 0.22 },
   { back: 2.7, side: 0.4, up: 0.5, round: 0, fov: -8, nod: 0.08 },
-  { back: 4.2, side: 0.3, up: 0.8, round: 0, fov: -6, nod: 0.16 },
+  { back: 4.2, side: 0.3, up: 0.8, round: 0, fov: -6, nod: 0.2 },
 ];
 const WIDE = [FIGHT, WORK, WALK], mix: Stand = { ...WALK };
 /** The stand for this shape of picture: all of the upright one below 0.6 wide, all of the wide one from a square on. */
 function pick(which: number, aspect: number): Stand {
-  const t = Math.max(0, Math.min(1, (1 - aspect) / 0.4)), a = WIDE[which], b = TALL[which];
+  const t = narrow = Math.max(0, Math.min(1, (1 - aspect) / 0.4)), a = WIDE[which], b = TALL[which];
   for (const k of Object.keys(mix) as (keyof Stand)[]) mix[k] = a[k] + (b[k] - a[k]) * t;
   return mix;
 }
+/** How upright the picture is, 0 to 1: there the nod always counts, so that the hero stands over the thumbs and not behind them. */
+let narrow = 0;
+/** Under the kite, and in the water or the saddle: further off, and nothing to stand beside. */
+const KITE: Stand = { back: 4.6, side: 0.2, up: 0.75, round: 0, fov: 0, nod: 0.12 };
+const SEAT: Stand = { back: 4.4, side: 0.35, up: 0.5, round: 0, fov: -2, nod: 0.06 };
 const now: Stand = { ...WALK };
 let boom = WALK.back, tight = false, roundV = 0, toeX = 0, toeY = 0, over = 1, still = 1, rise = 0, lastYaw = 0;
 const FAR = 60;
@@ -103,7 +110,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
 
   if (behind || k > 0) {
     const foe = playerFight.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
-    const fighting = gap < 4.5 + tall * 0.5, stand = pick(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
+    const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight, stand = doing === 'hang' ? KITE : doing === 'ride' ? SEAT : pick(fighting ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
     const ease = 1 - Math.exp(-dt * 5);
     // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
     now.back += (stand.back + big + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
@@ -152,7 +159,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     const look = { x: -Math.sin(rotation.y) * cp, y: sp, z: -Math.cos(rotation.y) * cp }, d = aimedAt(p, look, room), ease2 = 1 - Math.exp(-dt * 6), toe = 1 - Math.min(1, Math.abs(fightLook.round) * 3);
     toeX += (Math.atan2(across, boom + d) * toe - toeX) * ease2;
     toeY += (-Math.atan2(now.up, boom + d) * toe - toeY) * ease2;
-    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * (1 - toe) - rise * 0.24) * k;
+    yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24) * k;
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
   } else { fightLook.round = roundV = 0; tight = false; }
 
